@@ -53,7 +53,7 @@ export type CollapsePanelProps = Omit<
  * has to wait for it.
  */
 export function CollapsePanel({ children, className, ...props }: CollapsePanelProps) {
-	const { open, animate, mount, onOpenComplete, onCloseComplete, panelProps } = useCollapseContext()
+	const { open, animate, mount, onOpenComplete, panelProps } = useCollapseContext()
 
 	const hold = useMountHold(open, mount, { defer: animate !== false })
 
@@ -70,19 +70,8 @@ export function CollapsePanel({ children, className, ...props }: CollapsePanelPr
 	// already open announces nothing. The animated branches keep that contract
 	// for free, because the motion library plays no entrance on mount.
 	useReportedChange(open, (next) => {
-		if (preset) return
-
-		if (next) report()
-		else onCloseComplete?.()
+		if (!preset && next) report()
 	})
-
-	// The exit lands on the same handler as the enter. The motion library hands
-	// back the preset's own `exit` on the way out, held or unheld.
-	const landed = (definition: unknown) => {
-		if (preset && definition === preset.exit) onCloseComplete?.()
-
-		onAnimationComplete(definition)
-	}
 
 	// The panel takes only the id that the trigger's `aria-controls` points to.
 	// The disclosure pattern gives the panel no role, and a named section is a
@@ -143,7 +132,7 @@ export function CollapsePanel({ children, className, ...props }: CollapsePanelPr
 			hold={hold}
 			preset={preset}
 			name="collapse-panel"
-			onAnimationComplete={landed}
+			onAnimationComplete={onAnimationComplete}
 		>
 			{(motionProps, targets) => panel(motionProps, content && targets(content))}
 		</MountPresence>

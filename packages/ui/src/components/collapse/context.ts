@@ -13,15 +13,13 @@ type CollapseContextValue = {
 	mount: Mount
 	/** The root's arrival callback, raised by the panel that owns the motion. */
 	onOpenComplete?: () => void
-	/** The root's rest callback for a close, raised by the panel that owns the motion. */
-	onCloseComplete?: () => void
 	triggerProps: A11yDisclosure['triggerProps']
 	panelProps: A11yDisclosure['panelProps']
 }
 
 /**
  * Reads the enclosing {@link Collapse} state: its open flag and `toggle`, the resolved
- * `animate` and `mount` policies, the root's arrival and close callbacks, and the a11y
+ * `animate` and `mount` policies, the root's arrival callback, and the a11y
  * `triggerProps`/`panelProps` wiring.
  *
  * @remarks
