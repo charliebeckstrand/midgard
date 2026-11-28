@@ -162,11 +162,81 @@ describe('PasswordInput onVisibleChange', () => {
 		expect(onVisibleChange).toHaveBeenLastCalledWith(false)
 	})
 
-	// Nothing can flip the reveal without the toggle, so the absent button is the
-	// whole of it; the mount silence is asserted by the first case above.
+	// Without the toggle, only `visible` and the disabled state change the
+	// reveal; the cases below cover them, and the first case above covers the
+	// silence at mount.
 	it('renders no toggle to report from when suppressed', () => {
 		renderUI(<PasswordInput showToggle={false} />)
 
 		expect(screen.queryByRole('button', { name: 'Show password' })).not.toBeInTheDocument()
+	})
+})
+
+describe('PasswordInput visible', () => {
+	it('starts revealed from defaultVisible and keeps the toggle in charge', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(<PasswordInput defaultVisible />)
+
+		expect(bySlot(container, 'password-input')).toHaveAttribute('type', 'text')
+
+		await user.click(screen.getByRole('button', { name: 'Show password' }))
+
+		expect(bySlot(container, 'password-input')).toHaveAttribute('type', 'password')
+	})
+
+	// A controlled owner gets the request and decides. A refused request
+	// changes nothing on screen, and the next click asks again.
+	it('reports the request of the toggle and shows only the controlled value', async () => {
+		const user = setupUser()
+
+		const onVisibleChange = vi.fn()
+
+		const { container, rerender } = renderUI(
+			<PasswordInput visible={false} onVisibleChange={onVisibleChange} />,
+		)
+
+		const toggle = screen.getByRole('button', { name: 'Show password' })
+
+		await user.click(toggle)
+
+		expect(onVisibleChange).toHaveBeenCalledExactlyOnceWith(true)
+
+		expect(bySlot(container, 'password-input')).toHaveAttribute('type', 'password')
+
+		await user.click(toggle)
+
+		expect(onVisibleChange).toHaveBeenCalledTimes(2)
+
+		expect(onVisibleChange).toHaveBeenLastCalledWith(true)
+
+		rerender(<PasswordInput visible onVisibleChange={onVisibleChange} />)
+
+		expect(bySlot(container, 'password-input')).toHaveAttribute('type', 'text')
+
+		expect(toggle).toBePressed()
+
+		// A change of `visible` from the owner is not a request.
+		expect(onVisibleChange).toHaveBeenCalledTimes(2)
+	})
+
+	it('masks a controlled reveal while disabled and reports each change', () => {
+		const onVisibleChange = vi.fn()
+
+		const { container, rerender } = renderUI(
+			<PasswordInput visible onVisibleChange={onVisibleChange} />,
+		)
+
+		rerender(<PasswordInput visible disabled onVisibleChange={onVisibleChange} />)
+
+		expect(bySlot(container, 'password-input')).toHaveAttribute('type', 'password')
+
+		expect(onVisibleChange).toHaveBeenCalledExactlyOnceWith(false)
+
+		rerender(<PasswordInput visible onVisibleChange={onVisibleChange} />)
+
+		expect(bySlot(container, 'password-input')).toHaveAttribute('type', 'text')
+
+		expect(onVisibleChange).toHaveBeenLastCalledWith(true)
 	})
 })

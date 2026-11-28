@@ -1605,7 +1605,7 @@
 	},
 	"docs.demo.1ea442a134b2": {
 		"defaultMessage": "No",
-		"description": "Text of a demo in the docs, in modules/grid/editing/editor-types.tsx, modules/grid/filters/filter-types.tsx."
+		"description": "Text of a demo in the docs, in components/password-input/controlled.tsx, modules/grid/editing/editor-types.tsx, modules/grid/filters/filter-types.tsx."
 	},
 	"docs.demo.1eb74bbfd4f9": {
 		"defaultMessage": "Select one image.",
@@ -3565,7 +3565,7 @@
 	},
 	"docs.demo.85a39ab345d6": {
 		"defaultMessage": "Yes",
-		"description": "Text of a demo in the docs, in modules/grid/editing/editor-types.tsx, modules/grid/filters/filter-types.tsx."
+		"description": "Text of a demo in the docs, in components/password-input/controlled.tsx, modules/grid/editing/editor-types.tsx, modules/grid/filters/filter-types.tsx."
 	},
 	"docs.demo.85c3f9fa6f30": {
 		"defaultMessage": "Animals",
@@ -4126,6 +4126,10 @@
 	"docs.demo.9bfd52bc6522": {
 		"defaultMessage": "⌘C",
 		"description": "Text of a demo in the docs, in components/menu/right-click.tsx."
+	},
+	"docs.demo.9c7f9a49779d": {
+		"defaultMessage": "Visible:",
+		"description": "Text of a demo in the docs, in components/password-input/controlled.tsx."
 	},
 	"docs.demo.9ce89005fd37": {
 		"defaultMessage": "⌃⌘K",
@@ -8198,6 +8202,10 @@
 	"docs.prop.variant.tab": {
 		"defaultMessage": "Tab",
 		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'tab' on Tabs."
+	},
+	"docs.prop.visible": {
+		"defaultMessage": "Visible",
+		"description": "The label of a field of a playground in the docs. The field sets the prop visible of PasswordInput."
 	},
 	"docs.prop.width": {
 		"defaultMessage": "Width",
