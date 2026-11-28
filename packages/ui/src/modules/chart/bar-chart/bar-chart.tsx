@@ -197,26 +197,30 @@ export function BarChart<T>(props: BarChartProps<T>) {
 
 	// One track for each bar slot, so the series that the layout holds set the
 	// slots, as they do for the marks. The spark tier draws no chrome.
+	// The track spans the value domain of the drawn bars, through the scale that
+	// they read.
+	const scale = drawn[0]?.scale
+
 	const tracks = useMemo(
 		() =>
-			track && chart.tier !== 'spark'
+			track && scale && chart.tier !== 'spark'
 				? barTracks(
 						stacked ? 1 : drawn.length,
 						chart.bandPositions.length,
 						chart.band,
-						chart.plot,
+						[scale.map(scale.domain[0]), scale.map(scale.domain[1])],
 						chart.orientation,
 						thick,
 					)
 				: '',
 		[
 			track,
+			scale,
 			chart.tier,
 			stacked,
 			drawn.length,
 			chart.bandPositions.length,
 			chart.band,
-			chart.plot,
 			chart.orientation,
 			thick,
 		],

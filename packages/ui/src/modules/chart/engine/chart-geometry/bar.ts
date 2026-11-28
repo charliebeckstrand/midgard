@@ -8,7 +8,7 @@
 
 import { BAR_END_RADIUS, BAR_MAX_WIDTH, MARK_GAP } from '../chart-constants'
 import { coord } from '../chart-coords'
-import type { ChartOrientation, PlotRect } from '../chart-orientation'
+import type { ChartOrientation } from '../chart-orientation'
 import type { BandScale } from '../chart-scale'
 
 /** One drawable bar: its path, hit rect, and the animation facts about it. @internal */
@@ -318,19 +318,22 @@ export function stackedBarMarks(
 
 /**
  * The track behind the bars, as one path: a rect for each bar slot, across the
- * full extent of the plot on the value axis. Grouped bars take one track for
- * each series, and a stacked column takes one track. A category with no bar
- * keeps its track, so the tracks stay even across the band axis.
+ * full extent of the value axis. Grouped bars take one track for each series,
+ * and a stacked column takes one track. A category with no bar keeps its
+ * track, so the tracks stay even across the band axis.
  *
  * @param seriesCount - The number of bars in each category: the drawn series,
  * or 1 for a stacked column.
+ * @param extent - The positions of the two ends of the value domain, from its
+ * scale. A horizontal axis insets its ends from the plot for its tick labels,
+ * so the plot edges are not the ends of the axis.
  * @internal
  */
 export function barTracks(
 	seriesCount: number,
 	count: number,
 	band: BandScale,
-	plot: PlotRect,
+	extent: readonly [number, number],
 	orientation: ChartOrientation = 'vertical',
 	thick = false,
 ): string {
@@ -338,10 +341,9 @@ export function barTracks(
 
 	const vertical = orientation === 'vertical'
 
-	// The value axis runs the full plot: down y when vertical, across x when not.
-	const v0 = coord(vertical ? plot.y : plot.x)
+	const v0 = coord(Math.min(...extent))
 
-	const v1 = coord(vertical ? plot.y + plot.height : plot.x + plot.width)
+	const v1 = coord(Math.max(...extent))
 
 	const rects: string[] = []
 
