@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react'
-import { memo, use, useEffect, useMemo, useRef } from 'react'
+import { memo, use, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { Collapse, CollapsePanel, CollapseTrigger } from 'ui/collapse'
 import { dataAttr } from 'ui/core'
@@ -103,6 +103,10 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 	// rail shows no letter.
 	const components = sections[0]
 
+	// The rail stays while the components close, and goes when the panel is at
+	// rest. If it went at the press, the items would widen during the close.
+	const [railClosing, setRailClosing] = useState(false)
+
 	return (
 		<Sidebar aria-label={intl.formatMessage(appMessages.pages)}>
 			{/* Hides each section that the root marks as closed, until the stored state applies. */}
@@ -130,7 +134,14 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 								<Collapse
 									mount="always"
 									open={isOpen(section)}
-									onOpenChange={(open) => setOpen(section, open)}
+									onOpenChange={(open) => {
+										if (section === components?.section) setRailClosing(!open)
+
+										setOpen(section, open)
+									}}
+									onCloseComplete={
+										section === components?.section ? () => setRailClosing(false) : undefined
+									}
 								>
 									{/*
 									 * The muted tone is 4.4:1 on the gray of the sidebar, under the 4.5:1 of small text.
@@ -165,7 +176,7 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 						)
 					})}
 				</SidebarBody>
-				{components && isOpen(components.section) && (
+				{components && (isOpen(components.section) || railClosing) && (
 					<div data-docs-rail={components.section} className="contents">
 						<LetterRail pages={components.links} bodyRef={bodyRef} />
 					</div>
