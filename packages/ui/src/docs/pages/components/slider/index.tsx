@@ -11,10 +11,10 @@ export default function SliderPage() {
 	return (
 		<>
 			<Playground of={SliderPlayground} api={api} />
-			<Example of={Controlled} />
 			<Example of={DecimalStep} />
 			<Example of={Range} />
 			<Example of={ClampedRange} />
+			<Example of={Controlled} />
 			<Example of={Disabled} />
 			<ApiTable api={api} />
 		</>

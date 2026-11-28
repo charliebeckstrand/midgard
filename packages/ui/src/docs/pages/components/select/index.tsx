@@ -11,11 +11,11 @@ export default function SelectPage() {
 	return (
 		<FrameDefaults box="column">
 			<Playground of={SelectPlayground} api={api} omit={['open', 'required']} />
-			<Example of={InAField} />
 			<Example of={WithDescriptions} />
+			<Example of={Controlled} />
 			<Example of={DisabledOption} />
 			<Example of={Validation} />
-			<Example of={Controlled} />
+			<Example of={InAField} />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)

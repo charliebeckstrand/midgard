@@ -11,9 +11,9 @@ export default function SwitchPage() {
 		<>
 			<Playground of={SwitchPlayground} api={api} />
 			<Example of={WithDescription} />
+			<Example of={ThreePositions} />
 			<Example of={Controlled} />
 			<Example of={Disabled} />
-			<Example of={ThreePositions} />
 			<ApiTable api={api} />
 		</>
 	)

@@ -10,8 +10,8 @@ export default function StepperPage() {
 		<>
 			<Playground of={StepperPlayground} api={api} omit={['mount']} />
 			<Example of={WithContentPanels} />
-			<Example of={ReadOnly} />
 			<Example of={WithDescriptions} />
+			<Example of={ReadOnly} />
 			<ApiTable api={api} />
 		</>
 	)

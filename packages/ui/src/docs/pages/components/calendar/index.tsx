@@ -11,11 +11,11 @@ export default function CalendarPage() {
 	return (
 		<>
 			<Playground of={CalendarPlayground} api={api} omit={['multiselectable']} />
-			<Example of={Controlled} />
 			<Example of={MinAndMax} />
-			<Example of={DisabledDays} />
 			<Example of={Range} />
 			<Example of={Locale} />
+			<Example of={Controlled} />
+			<Example of={DisabledDays} />
 			<ApiTable api={api} />
 		</>
 	)

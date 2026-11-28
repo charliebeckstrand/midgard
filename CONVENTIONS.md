@@ -435,6 +435,18 @@ A translation of `ui`, `shared`, or the docs gets a word list of its own in this
 
 13.13 The docs app uses React, Vite, TypeScript, and CSS as they are, with as few parts as possible. Make it fast through correct code and bug fixes, not through a trick. A link that blocks the render, such as `rel="expect"`, is a trick. A script that runs before the paint is a trick (§3.13).
 
+13.14 A component page lists its sections in one order. The Playground comes first, and the API table comes last. The features of the component come after the Playground, in the order of the author: the most common feature first. The examples of the states come after the features, in this order:
+
+1. Controlled (`controlled`).
+2. Disabled (`disabled`).
+3. A disabled part, such as `disabled-item` or `disabled-option`.
+4. Read-only (`read-only`).
+5. Validation (`validation`). An `in-a-form` example that validates fills this place, and so does the `invalid-message` example of DateInput.
+6. In a form (`in-a-form` or `in-a-field`).
+7. Skeleton (`skeleton`), then Glass (`glass`).
+
+A page shows a state when its component has the state. A text field, a choice field, a disclosure, and an overlay show Controlled. The Controlled example keeps the state in `useState`, gives the value and its change event, and shows the state (§13.6). A feature example that controls the state does not replace it, because the reader looks for the title. A field shows Disabled, Read-only, and Validation when it takes them. Components that share examples, such as Alert and Banner, list them in the same order. `demo-order-boundary.test.ts` holds the order. Review holds the presence.
+
 ---
 
 **See also:** [CLAUDE.md](CLAUDE.md), [STE.md](STE.md), [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md).

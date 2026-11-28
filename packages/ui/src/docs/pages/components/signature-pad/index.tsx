@@ -11,9 +11,9 @@ export default function SignaturePadPage() {
 		<>
 			<Playground of={SignaturePadPlayground} api={api} free={{ placeholder: '' }} />
 			<Example of={PreviewAndDownload} />
-			<Example of={InAForm} />
 			<Example of={ImperativeHandle} />
 			<Example of={StrokeStyle} />
+			<Example of={InAForm} />
 			<ApiTable api={api} />
 		</>
 	)
