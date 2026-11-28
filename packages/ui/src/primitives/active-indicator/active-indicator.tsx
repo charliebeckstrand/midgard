@@ -1,6 +1,12 @@
 'use client'
 
-import { LayoutGroup, type MotionStyle, useComposedRefs, visualElementStore } from 'motion/react'
+import {
+	LayoutGroup,
+	type MotionStyle,
+	PresenceContext,
+	useComposedRefs,
+	visualElementStore,
+} from 'motion/react'
 import { type ComponentProps, type ReactNode, useId } from 'react'
 import { cn } from '../../core/cn'
 import { createContext } from '../../core/create-context'
@@ -162,6 +168,8 @@ export type ActiveIndicatorProps = Omit<
  * with a 2D transform. Thus it gets no compositing layer in WebKit, and the
  * label of the item stays above it in each frame. A marker that a hidden
  * `<Activity>` shows again paints at its item at once, with no morph.
+ * The exit of an `AnimatePresence` above the marker, such as the close of a
+ * drawer, does not morph it: the marker stays on its item.
  * @see {@link ActiveIndicatorScope}
  */
 export function ActiveIndicator({ className, style, ref, ...props }: ActiveIndicatorProps) {
@@ -175,23 +183,33 @@ export function ActiveIndicator({ className, style, ref, ...props }: ActiveIndic
 	// constant, external reflow does not animate the indicator.
 	const instanceId = useId()
 
+	// The marker does not take part in the presence of an `AnimatePresence`
+	// above it, such as the overlay of a drawer or the panel of a collapse.
+	// Motion measures a layout node when its presence changes, and morphs it
+	// from the box before the change to the box after it. When the exit of the
+	// ancestor starts to move the marker before Motion measures, as in iOS
+	// Safari, the marker then slides across its item for the exit. Out of the
+	// presence, the marker moves with its item, and it morphs only to another
+	// marker of its group.
 	return (
-		<ReducedMotion layout>
-			<m.span
-				data-slot="active-indicator"
-				{...props}
-				ref={setMarker}
-				// The axis of the morph. A `layoutId` alone morphs on the two axes.
-				layout={scope?.axis}
-				layoutId={layoutId}
-				layoutDependency={instanceId}
-				className={cn('pointer-events-none absolute inset-0', k().base, className)}
-				// Motion's layout projection applies inverse-scale correction to inline
-				// `borderRadius` during the shared-element transition.
-				style={{ borderRadius: INDICATOR_RADIUS, ...style }}
-				transformTemplate={flatTransform}
-				transition={k.spring}
-			/>
-		</ReducedMotion>
+		<PresenceContext value={null}>
+			<ReducedMotion layout>
+				<m.span
+					data-slot="active-indicator"
+					{...props}
+					ref={setMarker}
+					// The axis of the morph. A `layoutId` alone morphs on the two axes.
+					layout={scope?.axis}
+					layoutId={layoutId}
+					layoutDependency={instanceId}
+					className={cn('pointer-events-none absolute inset-0', k().base, className)}
+					// Motion's layout projection applies inverse-scale correction to inline
+					// `borderRadius` during the shared-element transition.
+					style={{ borderRadius: INDICATOR_RADIUS, ...style }}
+					transformTemplate={flatTransform}
+					transition={k.spring}
+				/>
+			</ReducedMotion>
+		</PresenceContext>
 	)
 }
