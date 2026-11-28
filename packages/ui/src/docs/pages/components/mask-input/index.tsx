@@ -7,6 +7,9 @@ import InternationalPhone from './international-phone.tsx'
 import MaskInputPlayground from './playground.tsx'
 import PostalCode from './postal-code.tsx'
 
+import ReadOnly from './read-only.tsx'
+import Validation from './validation.tsx'
+
 export default function MaskInputPage() {
 	return (
 		<FrameDefaults box="column">
@@ -16,6 +19,8 @@ export default function MaskInputPage() {
 			<Example of={CustomFormat} />
 			<Example of={Controlled} />
 			<Example of={Disabled} />
+			<Example of={ReadOnly} />
+			<Example of={Validation} />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)

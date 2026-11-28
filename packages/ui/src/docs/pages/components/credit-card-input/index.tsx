@@ -5,6 +5,7 @@ import CardDetails from './card-details.tsx'
 import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
 import CreditCardInputPlayground from './playground.tsx'
+import ReadOnly from './read-only.tsx'
 import Validation from './validation.tsx'
 
 export default function CreditCardInputPage() {
@@ -15,6 +16,7 @@ export default function CreditCardInputPage() {
 			<Example of={CardDetails} />
 			<Example of={Controlled} />
 			<Example of={Disabled} />
+			<Example of={ReadOnly} />
 			<Example of={Validation} />
 			<ApiTable api={api} />
 		</FrameDefaults>

@@ -1,6 +1,7 @@
 import api from 'virtual:docs/api/components/input'
 import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index.ts'
 import Clearable from './clearable.tsx'
+import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
 import InputPlayground from './playground.tsx'
 import ReadOnly from './read-only.tsx'
@@ -15,6 +16,7 @@ export default function InputPage() {
 			<Example of={WithPrefix} />
 			<Example of={WithSuffix} />
 			<Example of={Clearable} />
+			<Example of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
 			<Example of={Validation} />

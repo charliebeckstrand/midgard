@@ -7,6 +7,9 @@ import Disabled from './disabled.tsx'
 import NoFractionDigits from './no-fraction-digits.tsx'
 import CurrencyInputPlayground from './playground.tsx'
 
+import ReadOnly from './read-only.tsx'
+import Validation from './validation.tsx'
+
 export default function CurrencyInputPage() {
 	return (
 		<FrameDefaults box="column">
@@ -16,6 +19,8 @@ export default function CurrencyInputPage() {
 			<Example of={CustomPrecision} />
 			<Example of={Controlled} />
 			<Example of={Disabled} />
+			<Example of={ReadOnly} />
+			<Example of={Validation} />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)
