@@ -40,11 +40,18 @@ export function describeTarget(target: unknown): string {
 	return name && name.length <= TEXT_LENGTH ? `${tag} "${name}"` : tag
 }
 
-/** The frames of the caller: each line of the stack after the patch, with each URL cut to its file name. */
+/**
+ * The frames of the caller: each frame of the stack after the patch, with
+ * each URL cut to its file name. A V8 stack starts with the line of the error,
+ * and a WebKit or a Gecko stack starts with the first frame.
+ */
 export function readCaller(stack: string | undefined): string[] {
-	return (stack ?? '')
-		.split('\n')
-		.slice(2)
+	const lines = (stack ?? '').split('\n')
+
+	const frames = lines[0]?.startsWith('Error') ? lines.slice(1) : lines
+
+	return frames
+		.slice(1)
 		.map((frame) =>
 			frame
 				.trim()
