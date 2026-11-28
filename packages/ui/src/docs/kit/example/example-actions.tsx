@@ -33,10 +33,10 @@ const messages = defineMessages({
  * first, such as `Tabs onValueChange("Payment")`. The calls go to the Actions
  * while the debug tools run (`debug/debug.ts`), and on each load for a
  * Controlled example (`logsEachLoad`). The Actions show nothing until the
- * first call, and with `always` they show `None` until then. The list is a
- * log that does not speak each call, because a drag can call a callback on
- * each frame. While the log overflows, it is a Tab stop, so a keyboard can
- * scroll it.
+ * first call, and with `always` they show `None` and no Clear until then. The
+ * list is a log that does not speak each call, because a drag can call a
+ * callback on each frame. While the log overflows, it is a Tab stop, so a
+ * keyboard can scroll it.
  */
 export function ExampleActions({
 	files,
@@ -64,10 +64,12 @@ export function ExampleActions({
 		>
 			<Flex align="center" justify="between" gap="sm">
 				<span className="text-sm font-medium">{label}</span>
+				{/* Clear shows only when the log holds a call. It keeps its space while
+				    it is hidden, so the first call does not move the row. */}
 				<Button
 					variant="plain"
 					size="sm"
-					disabled={actions.length === 0}
+					className={cn(actions.length === 0 && 'invisible')}
 					onClick={() => {
 						for (const file of files) clearActions(file)
 					}}

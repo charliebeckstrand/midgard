@@ -46,12 +46,12 @@ describe('ExampleActions', () => {
 		expect(container).toBeEmptyDOMElement()
 	})
 
-	it('shows None before the first call when always, with Clear off', () => {
+	it('shows None before the first call when always, with Clear hidden', () => {
 		render(<ExampleActions files={[FILE]} always />)
 
 		expect(screen.getByRole('log', { name: 'Actions' })).toHaveTextContent('None')
 
-		expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled()
+		expect(screen.getByText('Clear')).toHaveClass('invisible')
 	})
 
 	it('shows only the calls of its own file', async () => {
