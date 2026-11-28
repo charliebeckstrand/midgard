@@ -185,6 +185,26 @@ export type ChoroplethChartProps<T = never> = AccessibleName & {
 	 */
 	animate?: boolean | 'sweep'
 	/**
+	 * Marks the region values as still loading: the atlas is drawn and its numbers
+	 * are not in yet.
+	 *
+	 * The shapes pulse while it holds, and a reader who asked for reduced motion
+	 * gets a standing dim in place of the pulse. A choropleth with no data takes
+	 * the no-data fill on every region, and a fully gray map reads as "nobody
+	 * covers anywhere". That is a statement about the subject rather than about a
+	 * request in flight.
+	 *
+	 * It is distinct from an absent `geography`, which reserves the frame and
+	 * draws nothing at all. Here there is something to look at, and only the paint
+	 * is still loading.
+	 *
+	 * Say it in words too. This is nothing at all to a screen reader, so a caption
+	 * or a status line remains the load's actual disclosure. This only stops the
+	 * drawn map lying in the meantime. See {@link MapPlatProps.loading}.
+	 * @defaultValue false
+	 */
+	loading?: boolean
+	/**
 	 * Names the right-click menu's fullscreen dialog and seeds the download
 	 * filenames. The choropleth draws no header, so it is not painted on the map.
 	 */

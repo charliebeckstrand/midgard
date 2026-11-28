@@ -14,7 +14,7 @@ import { List, ListItem } from '../../../components/list'
 import { LoadingDots } from '../../../components/loading'
 import { NavItem, NavList } from '../../../components/nav'
 import { PasswordStrength } from '../../../components/password-strength'
-import { ProgressBar } from '../../../components/progress'
+import { ProgressBar, ProgressGauge } from '../../../components/progress'
 import { Rating } from '../../../components/rating'
 import { Segment, SegmentItem } from '../../../components/segment'
 import {
@@ -132,6 +132,63 @@ describe('controls show their state under forced colors (real browser)', () => {
 		it('progress bar: 10% and 90% paint differently', async () => {
 			const low = await pixels(<ProgressBar aria-label="Upload" value={10} />)
 			const high = await pixels(<ProgressBar aria-label="Upload" value={90} />)
+			expect(high).not.toBe(low)
+		})
+
+		it('progress bar with steps: 1 and 4 of 5 paint differently', async () => {
+			// The browser suite mocks `motion/react`, so each fill takes no animated
+			// width. Write the width that each fill animates to: the first `filled`
+			// steps are full.
+			const settle = (filled: number) => (host: HTMLElement) => {
+				Array.from(getSlot(host, 'progress-steps').children).forEach((step, index) => {
+					const fill = present(step.firstElementChild as HTMLElement | null, 'fill')
+					fill.style.width = index < filled ? '100%' : '0%'
+				})
+			}
+			const low = await pixels(
+				<ProgressBar aria-label="Onboarding" steps={5} max={5} value={1} />,
+				settle(1),
+			)
+			const high = await pixels(
+				<ProgressBar aria-label="Onboarding" steps={5} max={5} value={4} />,
+				settle(4),
+			)
+			expect(high).not.toBe(low)
+		})
+
+		it('progress bar with steps: each empty step draws an edge', async () => {
+			const { container, unmount } = renderUI(
+				<ProgressBar aria-label="Onboarding" steps={5} max={5} value={1} />,
+			)
+			const step = present(
+				getSlot(container, 'progress-steps').lastElementChild as HTMLElement | null,
+				'step',
+			)
+			const style = getComputedStyle(step)
+			expect(`${style.outlineStyle} ${style.outlineWidth}`).toBe('solid 1px')
+			unmount()
+		})
+
+		it('progress gauge with steps: 1 and 7 of 8 paint differently', async () => {
+			// The browser suite mocks `motion/react`, so each arc of fill takes no
+			// animated offset. Write the offset that each arc animates to: the first
+			// `filled` arcs are full, and the rest are empty and hidden.
+			const settle = (filled: number) => (host: HTMLElement) => {
+				const circles = Array.from(host.querySelectorAll<SVGCircleElement>('circle'))
+				circles.slice(circles.length / 2).forEach((fill, index) => {
+					const length = Number(fill.getAttribute('stroke-dasharray')?.split(' ')[0])
+					fill.style.strokeDashoffset = index < filled ? '0' : `${length}`
+					fill.style.opacity = index < filled ? '1' : '0'
+				})
+			}
+			const low = await pixels(
+				<ProgressGauge aria-label="Tasks" steps={8} max={8} value={1} />,
+				settle(1),
+			)
+			const high = await pixels(
+				<ProgressGauge aria-label="Tasks" steps={8} max={8} value={7} />,
+				settle(7),
+			)
 			expect(high).not.toBe(low)
 		})
 
