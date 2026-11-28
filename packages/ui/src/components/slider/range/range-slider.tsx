@@ -10,6 +10,7 @@ import { useFormValue } from '../../../primitives/form/use-form-value'
 import { defineMessages } from '../../../primitives/intl/intl-messages'
 import { useIntl } from '../../../primitives/intl/use-intl'
 import { k, type RangeSliderVariants } from '../../../recipes/kata/slider-range'
+import { focusFromInput } from '../../../utilities/last-input'
 import { pct } from '../../../utilities/pct'
 import { useControl } from '../../control/context'
 import { useControlProps } from '../../control/use-control-props'
@@ -282,7 +283,7 @@ export function RangeSlider({
 	// button. This handler focuses the start thumb, as a label click focuses the native input
 	// of `Slider`. The focus does not change a value. A press captures the pointer on the root,
 	// so the click of a press goes to the root and not to a thumb.
-	const focusStartThumb = () => loThumbRef.current?.focus()
+	const focusStartThumb = () => focusFromInput(loThumbRef.current)
 
 	const overlap = allowCross ? 'swap' : 'clamp'
 

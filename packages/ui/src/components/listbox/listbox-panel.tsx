@@ -15,6 +15,7 @@ import { PopoverPanel } from '../../primitives/popover'
 import { Portal } from '../../primitives/portal'
 import type { scale } from '../../recipes/kata/listbox'
 import { k } from '../../recipes/kata/listbox'
+import { focusFromInput } from '../../utilities/last-input'
 
 type ListboxPanelProps = {
 	id: string
@@ -95,7 +96,7 @@ export function ListboxPanel({
 
 		if (!open || !node || node.contains(document.activeElement)) return
 
-		initialFocusTarget(node).focus({ preventScroll: true })
+		focusFromInput(initialFocusTarget(node), { preventScroll: true })
 	}, [open])
 
 	// The portal carries the density scope of the listbox. An explicit `size` is

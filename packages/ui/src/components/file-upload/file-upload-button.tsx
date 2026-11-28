@@ -8,6 +8,7 @@ import { invalidAttrs } from '../../core/invalid-attrs'
 import { useIntl } from '../../primitives/intl/use-intl'
 import type { scale as buttonScale } from '../../recipes/kata/button'
 import { k } from '../../recipes/kata/file-upload'
+import { focusFromInput } from '../../utilities/last-input'
 import { Button } from '../button'
 import { lockedProps } from '../button/button-constants'
 import { Icon } from '../icon'
@@ -89,7 +90,7 @@ export function FileUploadButton(allProps: FileUploadButtonProps) {
 
 	const triggerId = useId()
 
-	const focusTrigger = () => triggerRef.current?.focus()
+	const focusTrigger = () => focusFromInput(triggerRef.current)
 
 	const handleClear = () => {
 		clearFiles()

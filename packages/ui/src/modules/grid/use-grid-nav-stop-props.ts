@@ -1,6 +1,7 @@
 'use client'
 
 import type { ComponentProps, MouseEvent } from 'react'
+import { focusFromInput } from '../../utilities/last-input'
 import { useGridNavContext } from './context'
 import { GRID_CELL_PROPS } from './engine/grid-cell-controls'
 import { GRID_ROLE } from './engine/grid-constants'
@@ -38,7 +39,7 @@ export function useGridNavStopProps(key: string): ComponentProps<'td'> {
 			if (element?.closest(GRID_ROLE) !== grid) return
 
 			// As on a data cell, the pressed cell is in view, so the focus does not scroll.
-			grid?.focus({ preventScroll: true })
+			focusFromInput(grid, { preventScroll: true })
 
 			store.seatStop(key)
 		},

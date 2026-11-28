@@ -1,4 +1,5 @@
 import { getTabbableElements } from '../../utilities/focusable-selector'
+import { focusFromInput } from '../../utilities/last-input'
 
 /**
  * Compares two elements by their position in the document. An element that
@@ -60,13 +61,13 @@ export function focusControl(doc: Document, id: string): boolean {
 
 	const previous = doc.activeElement
 
-	target.focus()
+	focusFromInput(target)
 
 	if (doc.activeElement === target) return true
 
 	if (doc.activeElement !== previous && doc.activeElement !== doc.body) return true
 
-	getTabbableElements(target)[0]?.focus()
+	focusFromInput(getTabbableElements(target)[0])
 
 	return target.contains(doc.activeElement)
 }

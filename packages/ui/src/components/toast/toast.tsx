@@ -15,6 +15,7 @@ import { ReducedMotion } from '../../primitives/reduced-motion'
 import { k } from '../../recipes/kata/toast'
 import { subscribeDocumentEvent } from '../../utilities/document-listener'
 import { getTabbableElements } from '../../utilities/focusable-selector'
+import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { adaptive, mapResponsive, type Responsive, withInitial } from '../../utilities/responsive'
 import { useToastViewport } from './context'
@@ -168,7 +169,7 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 
 			event.preventDefault()
 
-			target.focus()
+			focusFromInput(target)
 		})
 	}, [hasToasts])
 
@@ -270,7 +271,7 @@ function returnFocus(returnTo: HTMLElement | null) {
 			)
 			.find(Boolean) ?? (returnTo?.isConnected ? returnTo : null)
 
-	target?.focus()
+	focusFromInput(target)
 }
 
 /** A physical {@link ToastPosition}: the recipe's key for each position. @internal */

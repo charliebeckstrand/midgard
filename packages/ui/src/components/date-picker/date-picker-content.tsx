@@ -19,6 +19,7 @@ import type { scale } from '../../recipes/kata/date-picker'
 import { k } from '../../recipes/kata/date-picker'
 import { Box } from '../../structure/box'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
+import { focusFromInput } from '../../utilities/last-input'
 import { Drawer, DrawerBody, DrawerClose, DrawerHeader, DrawerPanel, DrawerTitle } from '../drawer'
 import { datePickerMessages } from './date-picker-messages'
 import { RECLAIM_KEYS } from './use-date-picker-keyboard'
@@ -190,7 +191,7 @@ export function DatePickerContent({
 		if (RECLAIM_KEYS.has(event.key) && event.target !== event.currentTarget) {
 			const seed = focusRef.current ?? event.currentTarget
 
-			seed.focus()
+			focusFromInput(seed)
 		}
 
 		onKeyDown(event)

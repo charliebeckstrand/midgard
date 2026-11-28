@@ -65,7 +65,7 @@ describe('Overlay return focus ring (real browser)', () => {
 
 		await waitFor(() => expect(document.activeElement).toBe(trigger))
 
-		expect(focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: undefined })
+		expect(focus).toHaveBeenCalledWith({ preventScroll: true })
 
 		expect(trigger.matches(':focus-visible')).toBe(true)
 	})

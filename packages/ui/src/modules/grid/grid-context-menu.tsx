@@ -19,6 +19,7 @@ import { useTimeout } from '../../hooks/use-timeout'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { copyRichText } from '../../utilities/export-output'
 import { isDataColumn } from '../../utilities/is-data-column'
+import { focusFromInput } from '../../utilities/last-input'
 import { isNativeContextMenuRequest } from '../../utilities/native-context-menu'
 import { describeResize } from './engine/grid-announcements'
 import { columnLabel } from './engine/grid-column/label'
@@ -426,7 +427,7 @@ export function GridContextMenu<T>({
 	// where it left off.
 	const handleOpenChange = useCallback((next: boolean) => {
 		if (!next && returnFocus.current) {
-			returnFocus.current.focus()
+			focusFromInput(returnFocus.current)
 
 			returnFocus.current = null
 		}

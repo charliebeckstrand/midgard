@@ -12,6 +12,7 @@ import {
 	useSyncExternalStore,
 } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
+import { focusFromInput } from '../../utilities/last-input'
 import { useGridNavContext } from './context'
 import { GRID_CELL, GRID_CELL_PROPS } from './engine/grid-cell-controls'
 import { GRID_ROLE } from './engine/grid-constants'
@@ -208,7 +209,9 @@ export function seatingCellProps<T>(args: {
 					// The pressed cell is in view, and the cursor reveals it. A focus that
 					// scrolls would reveal the whole table, and WebKit then scrolls the
 					// page under the finger between the two taps of a double tap.
-					event.currentTarget.closest<HTMLElement>(GRID_ROLE)?.focus({ preventScroll: true })
+					focusFromInput(event.currentTarget.closest<HTMLElement>(GRID_ROLE), {
+						preventScroll: true,
+					})
 				}
 
 				seat({ row: rowIndex, col: colIndex }, event)
@@ -235,7 +238,7 @@ export function focusGridOnPress(event: MouseEvent<HTMLTableCellElement>): boole
 	if (!(target instanceof Node && event.currentTarget.contains(target))) return false
 
 	if (!fromInteractiveContent(target)) {
-		event.currentTarget.closest<HTMLElement>(GRID_ROLE)?.focus({ preventScroll: true })
+		focusFromInput(event.currentTarget.closest<HTMLElement>(GRID_ROLE), { preventScroll: true })
 	}
 
 	return true

@@ -722,6 +722,7 @@ export function useGridEditCursor<T>({
 				: base.onBlur,
 			onFocus: sessionLeave
 				? (event) => {
+						// biome-ignore lint/plugin/no-bare-focus-call: the call is the focus handler of the edit session, and it moves no focus
 						sessionLeave.focus(event)
 
 						base.onFocus(event)

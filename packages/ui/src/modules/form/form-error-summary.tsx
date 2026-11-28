@@ -17,6 +17,7 @@ import { useIntl } from '../../primitives/intl/use-intl'
 import type { HeadingLevel } from '../../recipes/kata/heading'
 import { k as linkK } from '../../recipes/kata/link'
 import { hasContent } from '../../utilities/children'
+import { focusFromInput } from '../../utilities/last-input'
 import { summarizeErrors } from './engine/form-error-summary'
 import { focusControl, sortByDocumentOrder } from './form-focus'
 
@@ -141,7 +142,7 @@ export function FormErrorSummary({
 
 		focusPending.current = false
 
-		rootRef.current?.focus()
+		focusFromInput(rootRef.current)
 	}, [failures, open, visible])
 
 	if (!visible) return null

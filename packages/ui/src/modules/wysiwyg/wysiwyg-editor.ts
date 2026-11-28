@@ -8,6 +8,7 @@ import { type Command, EditorState, TextSelection, type Transaction } from 'pros
 import { EditorView } from 'prosemirror-view'
 import type { MarkdownRange } from '../../components/markdown/markdown-ranges'
 import { isComposing } from '../../utilities/is-composing'
+import { focusFromInput } from '../../utilities/last-input'
 import { sameFields } from '../../utilities/same-elements'
 import { caretBlock, replaceInBlock } from './engine/wysiwyg-block'
 import {
@@ -169,11 +170,12 @@ export type WysiwygEditor = {
  */
 function focusView(view: EditorView): void {
 	if (!view.editable) {
-		view.dom.focus({ preventScroll: true })
+		focusFromInput(view.dom, { preventScroll: true })
 
 		return
 	}
 
+	// biome-ignore lint/plugin/no-bare-focus-call: ProseMirror moves the focus and puts back its selection, and its call takes no focus options
 	view.focus()
 }
 

@@ -18,6 +18,7 @@ import { intlMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { type AlertVariants, k } from '../../recipes/kata/alert'
 import { hasContent } from '../../utilities/children'
+import { focusFromInput } from '../../utilities/last-input'
 import { type ButtonDefaults, ButtonDefaultsProvider } from '../button/context'
 import { Icon } from '../icon'
 import { IconButton } from '../icon-button'
@@ -260,7 +261,7 @@ export function Alert({
 		closePressedRef.current = false
 
 		// Moves focus to the caller's element rather than <body> (WCAG 2.4.3).
-		returnFocusTo?.current?.focus()
+		focusFromInput(returnFocusTo?.current)
 	}, [open, returnFocusTo])
 
 	// Screen readers can miss `role="status"` (info/success) when the live

@@ -19,6 +19,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/grid'
+import { focusFromInput } from '../../utilities/last-input'
 import { isQueryActive } from '../query/engine/query-active'
 import { createGroup, createRule } from '../query/engine/query-node'
 import type { QueryField, QueryGroup } from '../query/engine/types'
@@ -111,7 +112,7 @@ function focusHeader(header: HTMLElement | null) {
 	const sort = header.querySelector('[data-grid-content]')?.closest('button')
 
 	if (sort) {
-		sort.focus()
+		focusFromInput(sort)
 
 		return
 	}
@@ -122,7 +123,7 @@ function focusHeader(header: HTMLElement | null) {
 		header.addEventListener('blur', () => header.removeAttribute('tabindex'), { once: true })
 	}
 
-	header.focus()
+	focusFromInput(header)
 }
 
 /** Props for {@link GridColumnFilterButton}. @internal */
@@ -276,7 +277,7 @@ export function GridColumnFilterButton({ column, filter, query }: GridColumnFilt
 
 		refocusRef.current = null
 
-		if (triggerRef.current) triggerRef.current.focus()
+		if (triggerRef.current) focusFromInput(triggerRef.current)
 		else focusHeader(headerRef.current)
 	}, [active])
 

@@ -14,6 +14,7 @@ import { cloneWithAction } from '../../../primitives/trigger-child/trigger-child
 import type { ButtonVariants } from '../../../recipes/kata/button'
 import { k } from '../../../recipes/kata/form-filters'
 import { getTabbableElements } from '../../../utilities/focusable-selector'
+import { focusFromInput } from '../../../utilities/last-input'
 import { useFormFilters } from './context'
 
 /**
@@ -97,7 +98,7 @@ export function FormFiltersClear({
 		// A click from the keyboard has no press count. A pointer press moves the
 		// focus to the bar, which opens no keyboard.
 		if (event.detail !== 0) {
-			bar?.focus()
+			focusFromInput(bar)
 
 			return
 		}
@@ -108,7 +109,7 @@ export function FormFiltersClear({
 			(element) => !trigger.contains(element) && element.getAttribute('role') !== 'region',
 		)
 
-		;(first ?? bar)?.focus()
+		focusFromInput(first ?? bar)
 	}
 
 	// A single element child is cloned with the clear handler; anything else (a

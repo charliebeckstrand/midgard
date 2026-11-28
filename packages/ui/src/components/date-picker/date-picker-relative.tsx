@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/date-picker'
+import { focusFromInput } from '../../utilities/last-input'
 import { Badge } from '../badge'
 import { Button } from '../button'
 import { DateInputResetContext, useDateInputResets } from '../date-input/context'
@@ -71,13 +72,13 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 	const showCustom = () => {
 		flushSync(state.enterCustom)
 
-		viewRef.current?.querySelector<HTMLElement>('input')?.focus()
+		focusFromInput(viewRef.current?.querySelector<HTMLElement>('input'))
 	}
 
 	const showList = () => {
 		flushSync(state.backToList)
 
-		viewRef.current?.querySelector<HTMLElement>('[data-relative-custom]')?.focus()
+		focusFromInput(viewRef.current?.querySelector<HTMLElement>('[data-relative-custom]'))
 	}
 
 	// The chip row owns the trigger's value area and wraps, so each chip that does

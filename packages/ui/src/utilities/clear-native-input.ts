@@ -1,3 +1,5 @@
+import { focusFromInput } from './last-input'
+
 /**
  * Clears `input` through the native value setter and a bubbling `input` event,
  * so controlled and uncontrolled consumers both observe the change. It then
@@ -10,5 +12,5 @@ export function clearNativeInput(input: HTMLInputElement | null) {
 
 	input.dispatchEvent(new Event('input', { bubbles: true }))
 
-	input.focus()
+	focusFromInput(input)
 }

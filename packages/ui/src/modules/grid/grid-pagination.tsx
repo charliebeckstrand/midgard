@@ -15,6 +15,7 @@ import type { IntlShape } from '../../primitives/intl/types'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/grid'
 import { focusDropped } from '../../utilities/focus-dropped'
+import { focusFromInput } from '../../utilities/last-input'
 import { gridMessages } from './engine/grid-messages'
 import { getVisiblePages } from './engine/grid-pagination-utilities'
 import type { GridPaginationView } from './engine/grid-table/pagination-view'
@@ -187,7 +188,7 @@ export function GridPagination({ pagination, label, labelledBy }: GridPagination
 						'[data-slot="pagination-previous"]:not(:disabled), [data-slot="pagination-next"]:not(:disabled)',
 					)
 
-		target?.focus()
+		focusFromInput(target)
 	}, [pageIndex])
 
 	return (

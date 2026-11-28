@@ -20,6 +20,7 @@ import { defineMessage } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../recipes/kata/lightbox'
+import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { scrollNodeWithin } from '../../utilities/scroll-within'
 import { IconButton } from '../icon-button'
@@ -406,8 +407,8 @@ export function LightboxStage({
 	const stepBy = (step: -1 | 1) => {
 		const to = at + step
 
-		if (to === 0) nextRef.current?.focus()
-		else if (to === count - 1) previousRef.current?.focus()
+		if (to === 0) focusFromInput(nextRef.current)
+		else if (to === count - 1) focusFromInput(previousRef.current)
 
 		track.step(step)
 	}
@@ -427,7 +428,7 @@ export function LightboxStage({
 
 		if (!row || !(current instanceof HTMLElement)) return
 
-		if (row.contains(document.activeElement)) current.focus({ preventScroll: true })
+		if (row.contains(document.activeElement)) focusFromInput(current, { preventScroll: true })
 
 		scrollNodeWithin(row, current, { inline: 'center' })
 	}, [at])

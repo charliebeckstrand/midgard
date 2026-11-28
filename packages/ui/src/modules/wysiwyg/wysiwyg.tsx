@@ -21,6 +21,7 @@ import { ControlActions, ControlFrame } from '../../primitives/control'
 import type { scale } from '../../recipes/kata/wysiwyg'
 import { hasContent } from '../../utilities/children'
 import { clamp } from '../../utilities/clamp'
+import { focusFromInput } from '../../utilities/last-input'
 import { noopSubscribe } from '../../utilities/noop'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { WysiwygContext, type WysiwygContextValue } from './context'
@@ -411,8 +412,9 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 	const focus = () => {
 		load()
 
+		// biome-ignore lint/plugin/no-bare-focus-call: the call goes to the editor, whose own focus goes through `focusFromInput` or ProseMirror
 		if (editor) editor.focus()
-		else element()?.focus()
+		else focusFromInput(element())
 	}
 
 	const replace = (from: number, to: number, text: string, range?: R) => {

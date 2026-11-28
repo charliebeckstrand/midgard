@@ -15,6 +15,7 @@ import { dataAttr } from '../../core/data-attr'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/chat-message'
+import { focusFromInput } from '../../utilities/last-input'
 import { useChatCitations } from './context'
 import type { ChatCitation } from './engine/chat-content/types'
 import { clickCanHover, focusPreviews } from './use-chat-citation-trigger'
@@ -352,7 +353,7 @@ function ChatCitationOpener({
 				onClick={(event) => {
 					// The panel gives the focus back to the element that had it at the
 					// open. This piece cannot take the focus, so piece 0 takes it.
-					findAnchor(event.currentTarget, id)?.focus()
+					focusFromInput(findAnchor(event.currentTarget, id))
 
 					onOpen()
 				}}
@@ -376,7 +377,7 @@ function ChatCitationOpener({
 				aria-describedby={description}
 				className={k().citation}
 				onClick={(event) => {
-					event.currentTarget.focus()
+					focusFromInput(event.currentTarget)
 
 					onOpen()
 				}}

@@ -1,4 +1,5 @@
 import { focusDropped } from '../../utilities/focus-dropped'
+import { focusFromInput } from '../../utilities/last-input'
 
 /** The root of a board, which takes the focus when no grip can. @internal */
 const BOARD_SELECTOR = '[data-slot="dashboard"]'
@@ -36,7 +37,7 @@ export function keepFocusOnBoard(element: HTMLElement | null): (() => void) | un
 
 			if (!focusDropped()) return
 
-			board.focus()
+			focusFromInput(board)
 		})
 	}
 }
@@ -52,5 +53,5 @@ export function focusGripOrBoard(tiles: readonly HTMLElement[], within: HTMLElem
 		.map((tile) => tile.querySelector<HTMLElement>(GRIP_SELECTOR))
 		.find((element) => element !== null)
 
-	;(grip ?? within.closest<HTMLElement>(BOARD_SELECTOR))?.focus()
+	focusFromInput(grip ?? within.closest<HTMLElement>(BOARD_SELECTOR))
 }

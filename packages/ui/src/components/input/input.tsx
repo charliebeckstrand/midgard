@@ -19,6 +19,7 @@ import type { scale } from '../../recipes/kata/input'
 import { type InputVariants, k } from '../../recipes/kata/input'
 import { hasContent } from '../../utilities/children'
 import { clearNativeInput } from '../../utilities/clear-native-input'
+import { focusFromInput } from '../../utilities/last-input'
 import type { ControlVariant } from '../control/context'
 import { InputClearButton } from './input-clear-button'
 import { InputFrame } from './input-frame'
@@ -153,7 +154,7 @@ export function Input({
 	// removes the button, so the button is still the active element.
 	const clearButtonRef = useCallback((button: HTMLButtonElement) => {
 		return () => {
-			if (button.ownerDocument.activeElement === button) inputRef.current?.focus()
+			if (button.ownerDocument.activeElement === button) focusFromInput(inputRef.current)
 		}
 	}, [])
 

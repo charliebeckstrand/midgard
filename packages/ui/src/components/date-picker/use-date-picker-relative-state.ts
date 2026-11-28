@@ -8,6 +8,7 @@ import { useToday } from '../../hooks/use-today'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { useLocale } from '../../providers/locale/context'
 import { wrap } from '../../utilities/keyboard-navigation'
+import { focusFromInput } from '../../utilities/last-input'
 import { orderDates, sameDay } from '../calendar/calendar-utilities'
 import { NAVIGATION_KEYS } from '../calendar/use-calendar-focus'
 import { useControlPickerField } from '../control/use-control-picker-field'
@@ -310,7 +311,7 @@ export function useDatePickerRelativeState({
 		// The cells follow the reading order, so the arrows swap in RTL.
 		const key = logicalArrowKey(event.key, event.currentTarget)
 
-		cells[rovingTargetIndex(key, index, cells.length)]?.focus()
+		focusFromInput(cells[rovingTargetIndex(key, index, cells.length)])
 	}, [])
 
 	// Custom mode runs no virtual-highlight model: the Start/End inputs, the back

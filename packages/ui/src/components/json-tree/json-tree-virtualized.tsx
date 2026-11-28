@@ -20,6 +20,7 @@ import { useVirtualWindow } from '../../hooks/use-virtual-window'
 import { k } from '../../recipes/kata/json-tree'
 import { focusDropped } from '../../utilities/focus-dropped'
 import { nextIndexForKey } from '../../utilities/keyboard-navigation'
+import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { DEFAULT_OVERSCAN, DEFAULT_ROW_HEIGHT, TREE_ITEM_SELECTOR } from './json-tree-constants'
 import {
@@ -162,9 +163,9 @@ function settleFocus(
 	const row = rowAt(container, stored)
 
 	if (row) {
-		if (active === container) row.focus({ preventScroll: true })
+		if (active === container) focusFromInput(row, { preventScroll: true })
 	} else if (focusDropped()) {
-		container.focus({ preventScroll: true })
+		focusFromInput(container, { preventScroll: true })
 	}
 
 	return stored
@@ -183,7 +184,7 @@ function focusRowOnMount(container: HTMLElement, index: number): MutationObserve
 		// Focus that went outside the tree in the meantime stays there.
 		const idle = focusDropped() || container.contains(document.activeElement)
 
-		if (row && idle) row.focus()
+		if (row && idle) focusFromInput(row)
 
 		return row !== null
 	}
@@ -404,7 +405,7 @@ export function JsonTreeVirtualized({
 			const mounted = rowAt(container, target)
 
 			if (mounted) {
-				mounted.focus()
+				focusFromInput(mounted)
 
 				return
 			}
