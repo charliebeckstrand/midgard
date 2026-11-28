@@ -46,7 +46,7 @@ type TreeItemContentProps = Pick<
  * checkable row, `Space` and a click on the box toggle the check. `ArrowRight`
  * opens a closed branch and `ArrowLeft` closes an open one. Reads depth and
  * ARIA position from tree context. A disabled row takes no focus, and a click
- * on it does nothing. While the label truncates, a hover of the row and a
+ * or a key on it toggles nothing. While the label truncates, a hover of the row and a
  * keyboard focus of the row show the full label in a tooltip (WCAG 1.4.10). The label names the row, so the tooltip adds no description.
  *
  * @internal
@@ -89,7 +89,6 @@ export function TreeItemContent({
 	}
 
 	const handleClick = (event: MouseEvent<HTMLDivElement>) => {
-		// A disabled row takes no focus, so only a click can reach it.
 		if (disabled) return
 
 		// A click on the box toggles the check only. It is not a row activation.
@@ -103,7 +102,9 @@ export function TreeItemContent({
 	}
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-		if (event.target !== event.currentTarget) return
+		// A row can hold the focus when it turns disabled, so a key does nothing
+		// on it. The tree still moves the focus off it.
+		if (event.target !== event.currentTarget || disabled) return
 
 		// On a checkable row, Space toggles the check, as on a checkbox.
 		if (event.key === ' ' && checkable) {

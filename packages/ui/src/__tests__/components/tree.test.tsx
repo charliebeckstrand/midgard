@@ -1127,6 +1127,40 @@ describe('TreeItem disabled', () => {
 		expect(treeItems(container).filter((item) => item.tabIndex === 0)).toEqual([row('b.ts')])
 	})
 
+	// The focus can stay on a row that turns disabled, for example when its own
+	// action disables it. A key on it then toggles nothing.
+	it('ignores Enter and Space on a focused row that turns disabled', () => {
+		const onAction = vi.fn()
+
+		const onCheckedChange = vi.fn()
+
+		const files = (disabled: boolean) => (
+			<Tree aria-label="Files">
+				<TreeItem
+					label="a.ts"
+					disabled={disabled}
+					checked={false}
+					onCheckedChange={onCheckedChange}
+					onAction={onAction}
+				/>
+			</Tree>
+		)
+
+		const { rerender } = renderUI(files(false))
+
+		act(() => row('a.ts').focus())
+
+		rerender(files(true))
+
+		fireEvent.keyDown(row('a.ts'), { key: 'Enter' })
+
+		fireEvent.keyDown(row('a.ts'), { key: ' ' })
+
+		expect(onAction).not.toHaveBeenCalled()
+
+		expect(onCheckedChange).not.toHaveBeenCalled()
+	})
+
 	it('has no axe violations', async () => {
 		const { container } = renderUI(
 			<Tree aria-label="Files">
