@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/segment'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import DisabledItem from './disabled-item.tsx'
 import Filter from './filter.tsx'
@@ -9,7 +9,7 @@ import SwitchViews from './switch-views.tsx'
 export default function SegmentPage() {
 	return (
 		<>
-			<Playground of={SegmentPlayground} api={api} />
+			<ExamplePlayground of={SegmentPlayground} api={api} />
 			<Example of={SwitchViews} />
 			<Example of={Filter} />
 			<Example of={Controlled} />

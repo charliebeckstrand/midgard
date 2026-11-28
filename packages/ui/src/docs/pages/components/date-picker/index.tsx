@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/date-picker'
-import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground, FrameDefaults } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
 import FooterButtons from './footer-buttons.tsx'
@@ -13,7 +13,7 @@ import TypedInput from './typed-input.tsx'
 export default function DatePickerPage() {
 	return (
 		<FrameDefaults box="column">
-			<Playground of={DatePickerPlayground} api={api} omit={['open', 'truncate']} />
+			<ExamplePlayground of={DatePickerPlayground} api={api} omit={['open', 'truncate']} />
 			<Example of={TypedInput} />
 			<Example of={RelativeRanges} />
 			<Example of={MultipleRanges} />

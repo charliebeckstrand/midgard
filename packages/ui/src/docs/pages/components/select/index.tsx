@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/select'
-import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground, FrameDefaults } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
 import DisabledOption from './disabled-option.tsx'
@@ -12,7 +12,7 @@ import WithDescriptions from './with-descriptions.tsx'
 export default function SelectPage() {
 	return (
 		<FrameDefaults box="column">
-			<Playground of={SelectPlayground} api={api} omit={['open', 'required']} />
+			<ExamplePlayground of={SelectPlayground} api={api} omit={['open', 'required']} />
 			<Example of={WithDescriptions} />
 			<Example of={Controlled} />
 			<Example of={Disabled} />

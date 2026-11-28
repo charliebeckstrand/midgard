@@ -177,7 +177,7 @@ function VisitedPaths({ visited, at }: { visited: Set<string>; at?: { path: stri
 
 /**
  * The id of each example in the document: the id of its heading, which is the
- * anchor of the example (`kit/example.tsx`).
+ * anchor of the example (`kit/example/example.tsx`).
  */
 function exampleIds(): Set<string> {
 	return new Set(
@@ -381,7 +381,7 @@ async function walkChecked(page: Page, locale: string, visited: Set<string>): Pr
 		await visitTabs(container, async () => {
 			for (const id of duplicateIds()) duplicates.add(id)
 
-			// The frame of an example and of a playground (`kit/example.tsx`).
+			// The frame of an example and of a playground (`kit/example/example.tsx`).
 			if (!document.body.querySelector('[data-slot="example"]')) bare++
 
 			// A page is live. Its timers and effects update it while axe runs, so the

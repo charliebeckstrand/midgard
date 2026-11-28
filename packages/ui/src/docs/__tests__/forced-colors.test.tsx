@@ -3,7 +3,7 @@ import { useRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { getSlot } from '../../__tests__/helpers/slot-queries.ts'
 import { LetterRail } from '../app/letter-rail.tsx'
-import { ExampleFrame } from '../kit/example.tsx'
+import { ExampleFrame } from '../kit/example/example.tsx'
 import type { PageLink } from '../plugin/pages.ts'
 
 // Under forced colors, a part of the docs that the reader sees only by its

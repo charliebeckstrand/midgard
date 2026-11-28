@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/slider'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
 import ClampedRange from './clamped-range.tsx'
 import Controlled from './controlled.tsx'
 import DecimalStep from './decimal-step.tsx'
@@ -11,7 +11,7 @@ import ReadOnly from './read-only.tsx'
 export default function SliderPage() {
 	return (
 		<>
-			<Playground of={SliderPlayground} api={api} />
+			<ExamplePlayground of={SliderPlayground} api={api} />
 			<Example of={DecimalStep} />
 			<Example of={Range} />
 			<Example of={ClampedRange} />

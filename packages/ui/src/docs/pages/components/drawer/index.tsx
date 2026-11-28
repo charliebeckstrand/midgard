@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/drawer'
-import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground, FrameDefaults } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import FitContent from './fit-content.tsx'
 import DrawerPlayground from './playground.tsx'
@@ -8,7 +8,7 @@ import Resize from './resize.tsx'
 export default function DrawerPage() {
 	return (
 		<FrameDefaults viewport>
-			<Playground of={DrawerPlayground} api={api} />
+			<ExamplePlayground of={DrawerPlayground} api={api} />
 			<Example of={FitContent} />
 			<Example of={Resize} />
 			<Example of={Controlled} />

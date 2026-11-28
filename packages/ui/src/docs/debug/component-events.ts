@@ -1,7 +1,7 @@
 import type { JsonValue } from 'ui/json-tree'
 import { getOrCompute } from '../../utilities/get-or-compute.ts'
 import { sameElements } from '../../utilities/same-elements.ts'
-import { addAction } from '../kit/actions.ts'
+import { addAction } from '../kit/example/example-action-log.ts'
 import { isDebugging } from './debug.ts'
 
 // The component events of the docs: each call of an `on…` callback that a
@@ -10,7 +10,7 @@ import { isDebugging } from './debug.ts'
 // the function of `bindComponentEvents` (`plugin/component-events.ts`), and
 // the callback can be the value, or it can be in the value, such as the
 // `onValueChange` of the `sort` of `Grid`. Each call goes to the Actions of
-// the example of its file (`kit/actions.ts`).
+// the example of its file (`kit/example/example-action-log.ts`).
 
 type Callback = (...args: unknown[]) => unknown
 

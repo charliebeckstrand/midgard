@@ -2,8 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { bindComponentEvents } from '../debug/component-events.ts'
 import { setDebugging } from '../debug/debug.ts'
-import { clearActions } from '../kit/actions.ts'
-import { ExampleActions } from '../kit/example-actions.tsx'
+import { clearActions } from '../kit/example/example-action-log.ts'
+import { ExampleActions } from '../kit/example/example-actions.tsx'
 
 const FILE = 'components/tabs/actions.tsx'
 

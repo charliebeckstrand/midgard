@@ -1,5 +1,5 @@
-import { createEmitter } from '../../utilities/emitter.ts'
-import type { ComponentCall } from '../debug/component-events.ts'
+import { createEmitter } from '../../../utilities/emitter.ts'
+import type { ComponentCall } from '../../debug/component-events.ts'
 
 // The Actions of each example: the last calls of the callbacks that its page
 // gives to a component, by the file of the page. The list stays through a

@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/checkbox'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
 import Group from './group.tsx'
@@ -11,7 +11,7 @@ import WithDescription from './with-description.tsx'
 export default function CheckboxPage() {
 	return (
 		<>
-			<Playground of={CheckboxPlayground} api={api} />
+			<ExamplePlayground of={CheckboxPlayground} api={api} />
 			<Example of={WithDescription} />
 			<Example of={Group} />
 			<Example of={SelectAll} />

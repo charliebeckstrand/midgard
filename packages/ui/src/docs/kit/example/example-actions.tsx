@@ -4,8 +4,8 @@ import { cn } from 'ui/core'
 import { Flex } from 'ui/flex'
 import { useScrollRegion } from 'ui/hooks'
 import { defineMessages, useIntl } from 'ui/primitives/intl'
-import { sen } from '../../recipes/kiso/index.ts'
-import { clearActions, getNoActions, readActions, subscribeActions } from './actions.ts'
+import { sen } from '../../../recipes/kiso/index.ts'
+import { clearActions, getNoActions, readActions, subscribeActions } from './example-action-log.ts'
 
 const messages = defineMessages({
 	actions: {

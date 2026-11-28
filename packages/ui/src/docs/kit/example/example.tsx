@@ -14,20 +14,20 @@ import { Flex } from 'ui/flex'
 import { Heading } from 'ui/heading'
 import { defineMessage, defineMessages, useIntl } from 'ui/primitives/intl'
 import { Stack } from 'ui/stack'
-import { ToastHost } from '../../components/toast/toast-host.tsx'
-import { useIsRtl } from '../../hooks/use-is-rtl.ts'
-import { usePanelResize } from '../../hooks/use-panel-resize.ts'
-import { BreakpointFrame } from '../../primitives/breakpoint-frame/breakpoint-frame.tsx'
-import { Splitter } from '../../primitives/splitter/splitter.tsx'
-import { sen } from '../../recipes/kiso/index.ts'
-import { getOrCompute } from '../../utilities/get-or-compute.ts'
-import { createLazyModule, type LazyModule } from '../../utilities/lazy-module.ts'
-import type { Size } from '../../utilities/size.ts'
-import type { ExampleCode, ExampleMeta } from '../plugin/examples.ts'
+import { ToastHost } from '../../../components/toast/toast-host.tsx'
+import { useIsRtl } from '../../../hooks/use-is-rtl.ts'
+import { usePanelResize } from '../../../hooks/use-panel-resize.ts'
+import { BreakpointFrame } from '../../../primitives/breakpoint-frame/breakpoint-frame.tsx'
+import { Splitter } from '../../../primitives/splitter/splitter.tsx'
+import { sen } from '../../../recipes/kiso/index.ts'
+import { getOrCompute } from '../../../utilities/get-or-compute.ts'
+import { createLazyModule, type LazyModule } from '../../../utilities/lazy-module.ts'
+import type { Size } from '../../../utilities/size.ts'
+import type { ExampleCode, ExampleMeta } from '../../plugin/examples.ts'
+import { HashAnchor } from '../hash-anchor.tsx'
+import { exampleTitle } from '../names.ts'
+import { useLoadThenOpen } from '../use-load-then-open.ts'
 import { ExampleActions } from './example-actions.tsx'
-import { HashAnchor } from './hash-anchor.tsx'
-import { exampleTitle } from './names.ts'
-import { useLoadThenOpen } from './use-load-then-open.ts'
 
 const messages = defineMessages({
 	showCode: {
@@ -245,7 +245,7 @@ const [FrameDefaultsContext, useFrameDefaults] = createContext<FrameOptions>('Fr
  *
  * @example
  * <FrameDefaults viewport>
- *   <Playground of={DialogPlayground} api={api} />
+ *   <ExamplePlayground of={DialogPlayground} api={api} />
  *   <Example of={WithForm} />
  * </FrameDefaults>
  */

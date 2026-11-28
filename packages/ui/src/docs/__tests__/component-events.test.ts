@@ -3,7 +3,7 @@ import { parseAst } from 'vite'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ARGUMENT_LENGTH, bindComponentEvents } from '../debug/component-events.ts'
 import { setDebugging } from '../debug/debug.ts'
-import { clearActions, getActions } from '../kit/actions.ts'
+import { clearActions, getActions } from '../kit/example/example-action-log.ts'
 import { labelPage, labelProps } from '../plugin/component-events.ts'
 
 const label = (code: string) => labelProps(parseAst(code, { lang: 'tsx' }), code)
