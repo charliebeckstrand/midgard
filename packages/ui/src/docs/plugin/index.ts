@@ -31,6 +31,7 @@ import {
 	loadCodes,
 	type Parser,
 	toCodeId,
+	toPageFile,
 } from './examples.ts'
 import type { HighlightTask } from './highlight-worker.ts'
 import { findPages, type Page, type PageLink } from './pages.ts'
@@ -454,7 +455,7 @@ async function labelExample(
 
 	const meta = EXAMPLE.test(file) ? attachMeta(program, code, file, pages, query) : undefined
 
-	const labeled = await labelPage(program, code, resolve)
+	const labeled = await labelPage(program, code, toPageFile(pages, file), resolve)
 
 	if (meta === undefined && labeled === undefined) return undefined
 

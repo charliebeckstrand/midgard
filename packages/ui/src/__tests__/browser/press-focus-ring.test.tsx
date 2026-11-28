@@ -8,7 +8,12 @@ import type { ExampleMeta } from '../../docs/plugin/examples.ts'
 import { getSlot, renderUI, screen } from '../helpers'
 import { nextPaint } from '../helpers/frames'
 
-const META: ExampleMeta = { title: 'Basic', id: 'basic', code: () => new Promise(() => {}) }
+const META: ExampleMeta = {
+	title: 'Basic',
+	id: 'basic',
+	file: 'basic.tsx',
+	code: () => new Promise(() => {}),
+}
 
 /**
  * A press on a drag surface moves the focus by script to the control that the

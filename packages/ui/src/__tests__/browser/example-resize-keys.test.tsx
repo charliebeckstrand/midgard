@@ -6,7 +6,12 @@ import { getSlot, present, renderUI, screen } from '../helpers'
 import { nextPaint } from '../helpers/frames'
 import { holdDir } from './helpers/root-state'
 
-const META: ExampleMeta = { title: 'Basic', id: 'basic', code: () => new Promise(() => {}) }
+const META: ExampleMeta = {
+	title: 'Basic',
+	id: 'basic',
+	file: 'basic.tsx',
+	code: () => new Promise(() => {}),
+}
 
 /**
  * The frame of a docs example has a window splitter on its end border, so a

@@ -4,13 +4,19 @@ import { parseAst } from 'vite'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
 	ARGUMENT_LENGTH,
-	componentEvent,
+	bindComponentEvents,
 	listenComponentEvents,
 } from '../debug/component-events.ts'
+import { clearActions, getActions } from '../kit/actions.ts'
 import { labelPage, labelProps } from '../plugin/component-events.ts'
 
 const label = (code: string, fromModules: string[] = []) =>
 	labelProps(parseAst(code, { lang: 'tsx' }), code, new Set(fromModules))
+
+/** The file of the test page. */
+const FILE = 'components/tabs/basic.tsx'
+
+const componentEvent = bindComponentEvents(FILE)
 
 /** A callback that takes any arguments. */
 const spy = () => vi.fn<(...args: unknown[]) => unknown>()
@@ -63,10 +69,27 @@ describe('labelProps', () => {
 })
 
 describe('componentEvent', () => {
-	it('gives the callback with no change while no listener is set', () => {
+	it('adds each call to the Actions of its file, newest first, with no listener set', async () => {
+		clearActions(FILE)
+
+		onTestFinished(() => clearActions(FILE))
+
 		const callback = spy()
 
-		expect(componentEvent('component', 'Tabs', 'onValueChange', callback)).toBe(callback)
+		const wrapped = componentEvent('component', 'Tabs', 'onValueChange', callback)
+
+		wrapped('Payment')
+
+		wrapped('Shipping')
+
+		expect(callback).toHaveBeenCalledTimes(2)
+
+		expect(getActions(FILE).map(({ name, text }) => `${name} ${text}`)).toEqual([
+			'Tabs onValueChange("Shipping")',
+			'Tabs onValueChange("Payment")',
+		])
+
+		expect(getActions('other.tsx')).toEqual([])
 	})
 
 	it('writes each call with its arguments, and calls the callback', () => {
@@ -233,12 +256,12 @@ describe('labelPage', () => {
 
 		vi.when(resolve).calledWith('ui/grid').thenResolve(grid)
 
-		const labeled = await labelPage(parseAst(code, { lang: 'tsx' }), code, resolve)
+		const labeled = await labelPage(parseAst(code, { lang: 'tsx' }), code, FILE, resolve)
 
 		expect(resolve.mock.calls).toEqual([['ui/grid']])
 
 		expect(labeled?.split('\n')[0]).toMatch(
-			/^import \{ componentEvent as __componentEvent \} from /,
+			/^import \{ bindComponentEvents as __bindComponentEvents \} from .*;const __componentEvent = __bindComponentEvents\("components\/tabs\/basic\.tsx"\);/,
 		)
 
 		expect(labeled).toContain('onSort={__componentEvent("module", "Grid", "onSort", useSort())}')
@@ -247,6 +270,8 @@ describe('labelPage', () => {
 	it('gives nothing for a page with no value to wrap', async () => {
 		const code = "import { Grid } from 'ui/grid'\nexport const a = <Grid />"
 
-		expect(await labelPage(parseAst(code, { lang: 'tsx' }), code, async () => grid)).toBeUndefined()
+		expect(
+			await labelPage(parseAst(code, { lang: 'tsx' }), code, FILE, async () => grid),
+		).toBeUndefined()
 	})
 })

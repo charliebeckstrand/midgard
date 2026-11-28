@@ -30,6 +30,8 @@ export type ExampleMeta = {
 	title: string
 	/** The id of the heading of the example, from {@link toCodeKey}: `with-icon.tsx` gives `with-icon`. */
 	id: string
+	/** The path of the example in `pages`, from {@link toPageFile}, which names its Actions. */
+	file: string
 	/** For a playground, the name of the component that takes the props. */
 	component?: string
 	/** Loads the code of the example, from the code module of its folder. */
@@ -52,6 +54,11 @@ export const CODE = 'virtual:docs/code/'
 /** The public id of the code module of the folder of the example at `file` in `pages`. */
 export function toCodeId(pages: string, file: string): string {
 	return CODE + normalizePath(path.relative(pages, path.dirname(file)))
+}
+
+/** The path of `file` in `pages`, such as `components/tabs/basic.tsx`, which names the Actions of the example. */
+export function toPageFile(pages: string, file: string): string {
+	return normalizePath(path.relative(pages, file))
 }
 
 /**
@@ -337,6 +344,7 @@ export function attachMeta(
 	const meta = [
 		`title: ${JSON.stringify(humanize(toCodeKey(file)))}`,
 		`id: ${JSON.stringify(toCodeKey(file))}`,
+		`file: ${JSON.stringify(toPageFile(pages, file))}`,
 		...(spread ? [`component: ${JSON.stringify(spread.component)}`] : []),
 		`code: () => import(${JSON.stringify(toCodeId(pages, file) + query)}).then((module) => module.default[${JSON.stringify(toCodeKey(file))}])`,
 	]

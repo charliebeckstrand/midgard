@@ -6,9 +6,11 @@ import { noStorage } from '../../__tests__/helpers/event-storage.ts'
 import { it } from '../../__tests__/helpers/fake-clock'
 import { listen } from '../../modules/events/engine/events-recorder.ts'
 import { EventStore } from '../../modules/events/engine/events-store.ts'
-import { componentEvent } from '../debug/component-events.ts'
+import { bindComponentEvents } from '../debug/component-events.ts'
 import { routerEvents } from '../debug/router.ts'
 import { DOCS_SOURCES } from '../debug/sources.ts'
+
+const componentEvent = bindComponentEvents('components/tabs/basic.tsx')
 
 /** Runs the sources of the module and of the docs into a new store, which the test stops when it ends. */
 function listenTo(): EventStore {
