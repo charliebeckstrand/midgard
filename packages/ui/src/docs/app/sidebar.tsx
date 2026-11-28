@@ -40,10 +40,16 @@ export function groupSections(
 // An item is current on its page. The shell gives `UIProvider` the path of the
 // matched page, which is the same on each tab of the page. The item reads the
 // path from `UIProvider`, so a navigation renders only the two items whose
-// match changes. Only a page of the letter rail has a letter.
+// match changes. Only a page of the letter rail has a letter. The start
+// padding is the tile of the section icon (7) plus the `sm` gap of the title,
+// so the name of a page lines up with the title of its section.
 const PageItem = memo(function PageItem({ page, lettered }: { page: PageLink; lettered: boolean }) {
 	return (
-		<SidebarItem href={page.path} data-letter={lettered ? getInitial(page) : undefined}>
+		<SidebarItem
+			href={page.path}
+			data-letter={lettered ? getInitial(page) : undefined}
+			className="density-ps-[8,8.5,9,9.5,10]"
+		>
 			<SidebarLabel>{page.name}</SidebarLabel>
 		</SidebarItem>
 	)
@@ -132,8 +138,11 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 									open={isOpen(section)}
 									onOpenChange={(open) => setOpen(section, open)}
 								>
-									{/* The muted tone is 4.4:1 on the gray of the sidebar, under the 4.5:1 of small text. */}
-									<CollapseTrigger className="density-px-ring-[1.5,2,2.5] relative mb-1 flex w-full items-center py-1 rounded-lg text-sm text-zinc-600 uppercase tracking-wide hover:text-zinc-950 focus-visible:-outline-offset-2 aria-expanded:text-zinc-600 dark:text-zinc-400 dark:aria-expanded:text-zinc-400 dark:hover:text-white">
+									{/*
+									 * The muted tone is 4.4:1 on the gray of the sidebar, under the 4.5:1 of small text.
+									 * The title has no start padding, so the tile of the icon lines up with the fill of an item.
+									 */}
+									<CollapseTrigger className="density-pe-ring-[1.5,2,2.5] relative mb-1 flex w-full items-center py-1 rounded-lg text-sm text-zinc-600 uppercase tracking-wide hover:text-zinc-950 focus-visible:-outline-offset-2 aria-expanded:text-zinc-600 dark:text-zinc-400 dark:aria-expanded:text-zinc-400 dark:hover:text-white">
 										<TouchTarget>
 											<Flex as="span" align="center" gap="sm" className="min-w-0">
 												<SectionIcon section={section} />
