@@ -9,7 +9,8 @@ import { srcDir, srcRelative, walkSource } from '../helpers/walk-source'
 // features, in the order of this list. The API table comes last.
 //
 // The name of the file of an example gives its kind (§13.5). A name that is not
-// in this list is a feature.
+// in this list is a feature. A component page shows no Skeleton and no Glass
+// example: the Skeleton page and the Glass page show them.
 const STATES: readonly (readonly [kind: string, test: (name: string) => boolean])[] = [
 	['controlled', (name) => name === 'controlled'],
 	['disabled', (name) => name === 'disabled'],
@@ -17,8 +18,6 @@ const STATES: readonly (readonly [kind: string, test: (name: string) => boolean]
 	['read-only', (name) => name === 'read-only'],
 	['validation', (name) => name === 'validation' || name === 'invalid-message'],
 	['in a form', (name) => name === 'in-a-form' || name === 'in-a-field'],
-	['skeleton', (name) => name === 'skeleton'],
-	['glass', (name) => name === 'glass'],
 ]
 
 // The rank of an example: 0 for a feature, and the place in STATES plus 1 for a state.
@@ -64,5 +63,19 @@ describe('demo order boundary', () => {
 		})
 
 		expect(found).toEqual({})
+	})
+
+	it('leaves the Skeleton and the Glass examples to their own pages', () => {
+		const found: string[] = []
+
+		walkSource(PAGES, (file, content) => {
+			if (basename(file) !== 'index.tsx') return
+
+			for (const name of examples(content)) {
+				if (name === 'skeleton' || name === 'glass') found.push(`${srcRelative(file)}: ${name}`)
+			}
+		})
+
+		expect(found).toEqual([])
 	})
 })

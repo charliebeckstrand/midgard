@@ -10,7 +10,7 @@ const items: ContextMenuItem[] = [
 	{ key: 'copy', label: 'Copy', icon: <Copy /> },
 ]
 
-export default function Glass() {
+export default function ContextMenuGlass() {
 	return (
 		<GlassProvider>
 			<ContextMenu aria-label="Image actions" items={items}>

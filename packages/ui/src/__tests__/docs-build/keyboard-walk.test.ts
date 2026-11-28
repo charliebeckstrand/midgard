@@ -157,7 +157,7 @@ const KEPT: readonly Entry[] = [
 	},
 	{
 		finding: 'role group menu/group',
-		paths: ['/context-menu'],
+		paths: ['/context-menu', '/providers/glass'],
 		reason:
 			'The content of each ContextMenu example holds no control, so the content is a named `group` Tab stop, as the ContextMenu TSDoc tells. A keyboard opens the menu from it.',
 	},

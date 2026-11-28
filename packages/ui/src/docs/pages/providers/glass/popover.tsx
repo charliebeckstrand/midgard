@@ -3,7 +3,7 @@ import { Popover, PopoverContent, PopoverTrigger } from 'ui/popover'
 import { GlassProvider } from 'ui/providers/glass'
 import { Text } from 'ui/text'
 
-export default function Glass() {
+export default function PopoverGlass() {
 	return (
 		<GlassProvider>
 			<Popover>
