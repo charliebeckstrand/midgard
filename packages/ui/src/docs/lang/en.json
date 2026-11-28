@@ -1673,7 +1673,7 @@
 	},
 	"docs.demo.224a3369a5c9": {
 		"defaultMessage": "Value:",
-		"description": "Text of a demo in the docs, in components/accordion/controlled.tsx, components/address-input/business-search.tsx, components/address-input/controlled.tsx and 44 more."
+		"description": "Text of a demo in the docs, in components/accordion/controlled.tsx, components/address-input/business-search.tsx, components/address-input/controlled.tsx and 43 more."
 	},
 	"docs.demo.2269fcf7ca5e": {
 		"defaultMessage": "Last event:",
@@ -2997,7 +2997,7 @@
 	},
 	"docs.demo.66f4804ee23d": {
 		"defaultMessage": "Archive",
-		"description": "Text of a demo in the docs as label, in components/command-palette/commands.tsx, components/confirm/cancel-or-close.tsx, components/menu/controlled.tsx and 7 more."
+		"description": "Text of a demo in the docs as label, in components/command-palette/commands.tsx, components/confirm/cancel-or-close.tsx, components/menu/controlled.tsx and 6 more."
 	},
 	"docs.demo.6786f87960fa": {
 		"defaultMessage": "Order filters",
@@ -4467,10 +4467,6 @@
 		"defaultMessage": "Update your payment method and download your invoices.",
 		"description": "Text of a demo in the docs as text, in components/tabs/settings.ts."
 	},
-	"docs.demo.abd66955a052": {
-		"defaultMessage": "Move the project out of the list.",
-		"description": "Text of a demo in the docs, in components/tooltip/controlled.tsx."
-	},
 	"docs.demo.ac2eb48819cf": {
 		"defaultMessage": "The privacy policy tells you what data the service collects and why. The service does not sell your data to other companies.",
 		"description": "Text of a demo in the docs as text, in components/dialog/long-content.tsx."
@@ -4929,7 +4925,7 @@
 	},
 	"docs.demo.c21ead0614e7": {
 		"defaultMessage": "Closed",
-		"description": "Text of a demo in the docs, in components/command-palette/controlled.tsx, components/dialog/controlled.tsx, components/drawer/controlled.tsx and 5 more."
+		"description": "Text of a demo in the docs, in components/command-palette/controlled.tsx, components/dialog/controlled.tsx, components/drawer/controlled.tsx and 4 more."
 	},
 	"docs.demo.c26072c05751": {
 		"defaultMessage": "One board and a week of history",
@@ -5825,7 +5821,7 @@
 	},
 	"docs.demo.ed077f3d8125": {
 		"defaultMessage": "Open",
-		"description": "Text of a demo in the docs, in components/command-palette/controlled.tsx, components/dialog/controlled.tsx, components/drawer/controlled.tsx and 6 more."
+		"description": "Text of a demo in the docs, in components/command-palette/controlled.tsx, components/dialog/controlled.tsx, components/drawer/controlled.tsx and 5 more."
 	},
 	"docs.demo.ed4bf072542c": {
 		"defaultMessage": "Atlas Haulage",
