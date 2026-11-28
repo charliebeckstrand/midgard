@@ -6304,8 +6304,8 @@
 		"description": "The common name of the Alert page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.appearance": {
-		"defaultMessage": "Appearance",
-		"description": "The common name of the Appearance page of the docs, which the search finds. Use the noun that a reader of the language searches for."
+		"defaultMessage": "Appearance provider",
+		"description": "The common name of the AppearanceProvider page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.aspect-ratio": {
 		"defaultMessage": "Aspect ratio",
@@ -6432,8 +6432,8 @@
 		"description": "The common name of the DateTime page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.density": {
-		"defaultMessage": "Density",
-		"description": "The common name of the Density page of the docs, which the search finds. Use the noun that a reader of the language searches for."
+		"defaultMessage": "Density provider",
+		"description": "The common name of the DensityProvider page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.description-list": {
 		"defaultMessage": "Description list",
@@ -6468,8 +6468,8 @@
 		"description": "The common name of the Form page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.glass": {
-		"defaultMessage": "Glass",
-		"description": "The common name of the Glass page of the docs, which the search finds. Use the noun that a reader of the language searches for."
+		"defaultMessage": "Glass provider",
+		"description": "The common name of the GlassProvider page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.grid": {
 		"defaultMessage": "Grid",
@@ -6484,8 +6484,8 @@
 		"description": "The common name of the Heading page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.headless": {
-		"defaultMessage": "Headless",
-		"description": "The common name of the Headless page of the docs, which the search finds. Use the noun that a reader of the language searches for."
+		"defaultMessage": "Headless provider",
+		"description": "The common name of the HeadlessProvider page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.hold-button": {
 		"defaultMessage": "Hold button",
@@ -6540,8 +6540,8 @@
 		"description": "The common name of the Loading page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.locale": {
-		"defaultMessage": "Locale",
-		"description": "The common name of the Locale page of the docs, which the search finds. Use the noun that a reader of the language searches for."
+		"defaultMessage": "Locale provider",
+		"description": "The common name of the LocaleProvider page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.map": {
 		"defaultMessage": "Map",
@@ -6748,8 +6748,8 @@
 		"description": "The common name of the Tree page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.ui": {
-		"defaultMessage": "UI",
-		"description": "The common name of the UI page of the docs, which the search finds. Use the noun that a reader of the language searches for."
+		"defaultMessage": "UI provider",
+		"description": "The common name of the UIProvider page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.wysiwyg": {
 		"defaultMessage": "WYSIWYG",
