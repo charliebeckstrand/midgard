@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { describeTarget, readCaller, watchCalls } from '../debug/calls.ts'
-import { readDebugFlag } from '../debug/debug.ts'
+import { keepDebug, readDebugFlag } from '../debug/debug.ts'
 import { formatViewport } from '../debug/viewport.ts'
 
 describe('readCaller', () => {
@@ -28,6 +28,28 @@ describe('readDebugFlag', () => {
 		expect(readDebugFlag('?debug=true')).toBe(true)
 
 		expect(readDebugFlag('?debug=false')).toBe(false)
+	})
+})
+
+describe('keepDebug', () => {
+	it('adds `?debug` to a page while the address holds it, before the hash', () => {
+		expect(keepDebug('/tabs', '?debug')).toBe('/tabs?debug')
+
+		expect(keepDebug('/tabs#controlled', '?debug=true')).toBe('/tabs?debug=true#controlled')
+
+		expect(keepDebug('sorting?page=2', '?debug')).toBe('sorting?page=2&debug')
+	})
+
+	it('keeps the search of the address for a hash alone', () => {
+		expect(keepDebug('#controlled', '?debug=true')).toBe('?debug=true#controlled')
+	})
+
+	it('leaves a target with no flag in the address, and a target with the flag', () => {
+		expect(keepDebug('/tabs', '')).toBe('/tabs')
+
+		expect(keepDebug('#controlled', '')).toBe('#controlled')
+
+		expect(keepDebug('/tabs?debug', '?debug')).toBe('/tabs?debug')
 	})
 })
 

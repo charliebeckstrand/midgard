@@ -5,6 +5,7 @@ import { accessibleName } from '../../core/accessible-name'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { queryItems, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
+import { StandInGlassContext } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/menu'
 import { hasContent } from '../../utilities/children'
 import {
@@ -28,6 +29,8 @@ type MenuSheetProps = {
 	'aria-label'?: string
 	/** The id of an element that names the menu. It does not change the heading. */
 	'aria-labelledby'?: string
+	/** The resolved glass of the popover. The sheet takes the same surface. */
+	glass: boolean
 	className?: string
 	children: ReactNode
 }
@@ -48,7 +51,8 @@ function triggerName(trigger: HTMLElement | null): string | undefined {
  * popover. It holds the same rows, at the full width of the screen, and grows
  * to them up to the stop of the drawer, where its body scrolls. The Close button
  * in its footer, a press on the backdrop, `Escape`, or a selected row closes
- * it. It has no handle, because the rows set its height.
+ * it. It has no handle, because the rows set its height. It is glass when the
+ * popover is glass, or when the Surfaces setting of the reader is `'glass'`.
  *
  * @remarks
  * The sheet is a modal dialog, so focus goes into it and the rows rove by real
@@ -71,6 +75,7 @@ export function MenuSheet({
 	description,
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledby,
+	glass,
 	className,
 	children,
 }: MenuSheetProps) {
@@ -128,37 +133,39 @@ export function MenuSheet({
 	})
 
 	return (
-		<Drawer open={open} onOpenChange={setOpen}>
-			<DrawerPanel
-				size={size}
-				initialFocus={initialFocusRef}
-				aria-label={heading === undefined || typeof heading === 'string' ? heading : undefined}
-			>
-				{hasHeading && (
-					<DrawerHeader>
-						<DrawerTitle id={titleId}>{heading}</DrawerTitle>
+		<StandInGlassContext value={glass}>
+			<Drawer open={open} onOpenChange={setOpen}>
+				<DrawerPanel
+					size={size}
+					initialFocus={initialFocusRef}
+					aria-label={heading === undefined || typeof heading === 'string' ? heading : undefined}
+				>
+					{hasHeading && (
+						<DrawerHeader>
+							<DrawerTitle id={titleId}>{heading}</DrawerTitle>
 
-						{hasContent(description) && <DrawerDescription>{description}</DrawerDescription>}
-					</DrawerHeader>
-				)}
+							{hasContent(description) && <DrawerDescription>{description}</DrawerDescription>}
+						</DrawerHeader>
+					)}
 
-				<DrawerBody className={k.sheet.body}>
-					<div
-						ref={setPanel}
-						id={menuId}
-						role="menu"
-						aria-label={ariaLabel}
-						aria-labelledby={labelledby}
-						tabIndex={-1}
-						data-slot="menu-sheet"
-						data-open={dataAttr(open)}
-						className={cn(k.sheet.base, className)}
-						onKeyDown={handleKeyDown}
-					>
-						{children}
-					</div>
-				</DrawerBody>
-			</DrawerPanel>
-		</Drawer>
+					<DrawerBody className={k.sheet.body}>
+						<div
+							ref={setPanel}
+							id={menuId}
+							role="menu"
+							aria-label={ariaLabel}
+							aria-labelledby={labelledby}
+							tabIndex={-1}
+							data-slot="menu-sheet"
+							data-open={dataAttr(open)}
+							className={cn(k.sheet.base, className)}
+							onKeyDown={handleKeyDown}
+						>
+							{children}
+						</div>
+					</DrawerBody>
+				</DrawerPanel>
+			</Drawer>
+		</StandInGlassContext>
 	)
 }
