@@ -1,7 +1,7 @@
 import { ArrowUp } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import { Badge } from '../../components/badge'
-import { BarChart, LineChart } from '../../modules/chart'
+import { AreaChart, BarChart, LineChart } from '../../modules/chart'
 import { CALLOUT_ROOM } from '../../modules/chart/engine/chart-constants'
 import type { ChartReferenceCallout } from '../../modules/chart/engine/chart-reference'
 import { allBySlot, bySlot, expectAnnouncement, fireEvent, getSlot, renderUI } from '../helpers'
@@ -174,6 +174,27 @@ describe('chart callout', () => {
 				aria-label="Items completed"
 				data={DATA}
 				series={[...SERIES]}
+				width={400}
+				reference={[UP]}
+			/>,
+		)
+
+		expect(allBySlot(container, 'chart-callout')).toHaveLength(1)
+	})
+
+	it('sits past the top of the stack on a stacked area chart, whose tooltip takes no snap', () => {
+		const { container } = renderUI(
+			<AreaChart
+				aria-label="Items by state"
+				data={[
+					{ member: 'Maya', done: 19, open: 10 },
+					{ member: 'Priya', done: 87, open: 5 },
+				]}
+				series={[
+					{ xKey: 'member', yKey: 'done', yName: 'Done' },
+					{ xKey: 'member', yKey: 'open', yName: 'Open' },
+				]}
+				stacked
 				width={400}
 				reference={[UP]}
 			/>,

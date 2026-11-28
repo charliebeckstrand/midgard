@@ -478,10 +478,12 @@ export function ChartCartesianFrame({
 	const points = labelled ? drawnPoints(labelled) : undefined
 
 	// Placed before the standing labels, which keep off the badges. The badges
-	// sit past the drawn edges that the snap reads: a stacked column at its top.
+	// sit past the drawn edges that the keyboard stops read: a stacked column or a
+	// stacked area at its top. The snap stops do not serve, because a stacked
+	// area hands the tooltip none.
 	const callouts = placeCallouts(
 		chart.callouts,
-		{ bandPositions: chart.bandPositions, points: snap.points, baseline: chart.baseline },
+		{ bandPositions: chart.bandPositions, points: focus.points, baseline: chart.baseline },
 		orientation,
 		{ x: 0, y: 0, width: chart.width, height: chart.height },
 	)
