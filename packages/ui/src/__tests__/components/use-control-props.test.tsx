@@ -145,3 +145,42 @@ describe('useControlProps', () => {
 		expect(result.current.validation).toEqual(expected.validation)
 	})
 })
+
+describe('useControlProps explicitInvalid', () => {
+	const invalidPair = { 'data-invalid': '', 'aria-invalid': true }
+
+	it.each([
+		{
+			name: 'sets the state on with no binding and no severity',
+			severity: undefined,
+			input: { explicitInvalid: true },
+			expected: { invalid: true, validation: invalidPair },
+		},
+		{
+			name: 'sets the state off over an error severity',
+			severity: 'error' as const,
+			input: { explicitInvalid: false },
+			expected: { invalid: false, validation: undefined },
+		},
+		{
+			name: 'sets the state off over a bound error',
+			severity: undefined,
+			input: { invalid: true, explicitInvalid: false },
+			expected: { invalid: false, validation: undefined },
+		},
+		{
+			name: 'turns off a warning ring',
+			severity: 'warning' as const,
+			input: { explicitInvalid: false },
+			expected: { invalid: false, validation: undefined },
+		},
+	])('$name', ({ severity, input, expected }) => {
+		const { result } = renderHook(() => useControlProps(input), {
+			wrapper: withControl({ id: 'x', severity }),
+		})
+
+		expect(result.current.invalid).toBe(expected.invalid)
+
+		expect(result.current.validation).toEqual(expected.validation)
+	})
+})

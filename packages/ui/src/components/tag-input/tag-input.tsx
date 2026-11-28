@@ -188,6 +188,13 @@ export type TagInputProps = Omit<
 	 */
 	invalidMessage?: ReactNode
 	/**
+	 * Sets the invalid state on or off, over the bound field, the refused draft,
+	 * and the Control. When omitted, a field error or a refused draft sets it,
+	 * and else it inherits from the enclosing Control.
+	 * @defaultValue `false`, or `true` when the bound form field has an error, `validate` refuses the draft, or the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
+	/**
 	 * Requires at least one tag. The typed draft does not count.
 	 *
 	 * @defaultValue `false`, or the state of the enclosing Control.
@@ -255,6 +262,7 @@ export function TagInput({
 	validate,
 	onReject,
 	invalidMessage: invalidMessageProp,
+	invalid: invalidProp,
 	ref,
 	className,
 	'aria-label': ariaLabel,
@@ -518,9 +526,10 @@ export function TagInput({
 				// prop goes as given, so the Input resolves it against the Control as
 				// the field does.
 				readOnly={atMax || readOnly}
-				// Field error forces invalid; otherwise the Input inherits ambient
-				// Control/Field state. The inner Input is intentionally nameless.
-				invalid={invalid || verdict.invalid || undefined}
+				// The `invalid` prop wins. Else a field error or a refused draft forces
+				// invalid, and otherwise the Input inherits ambient Control/Field
+				// state. The inner Input is intentionally nameless.
+				invalid={invalidProp ?? (invalid || verdict.invalid || undefined)}
 				placeholder={tags.length === 0 ? placeholder : undefined}
 				// Yields to a wrapping `<Field>`/`<Label>`: an own name shadows it, and a
 				// placeholder is not a programmatic name. Names the field only when

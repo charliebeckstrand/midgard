@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/icon-button'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
 import Actions from './actions.tsx'
 import AsLink from './as-link.tsx'
 import Disabled from './disabled.tsx'
@@ -11,7 +11,7 @@ import ThemeToggle from './theme-toggle.tsx'
 export default function IconButtonPage() {
 	return (
 		<>
-			<Playground of={IconButtonPlayground} api={api} />
+			<ExamplePlayground of={IconButtonPlayground} api={api} />
 			<Example of={Actions} />
 			<Example of={ThemeToggle} />
 			<Example of={MuteToggle} />

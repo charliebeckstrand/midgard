@@ -14,6 +14,8 @@ type PickerFieldOptions<T> = {
 	onValueChange: ((value: T | null) => void) | undefined
 	disabled: boolean | undefined
 	readOnly: boolean | undefined
+	/** The `invalid` prop of the picker. It sets the validation state on or off. */
+	invalid: boolean | undefined
 }
 
 /**
@@ -21,7 +23,7 @@ type PickerFieldOptions<T> = {
  * Control cascade, and the trigger id.
  *
  * An explicit prop wins over the enclosing Control. The field error merges
- * with an ambient error severity. While `readOnly` is on, `setValue` writes
+ * with an ambient error severity, and an explicit `invalid` wins over both. While `readOnly` is on, `setValue` writes
  * nothing. A controlled `open` can still show the panel, so this rule covers
  * each write path, and not only the open paths.
  *
@@ -36,10 +38,16 @@ export function useControlPickerField<T>({
 	onValueChange,
 	disabled,
 	readOnly,
+	invalid,
 }: PickerFieldOptions<T>) {
 	const bound = useFormValue<T>(name, { value, defaultValue, onValueChange })
 
-	const controlProps = useControlProps({ disabled, readOnly, invalid: bound.invalid })
+	const controlProps = useControlProps({
+		disabled,
+		readOnly,
+		invalid: bound.invalid,
+		explicitInvalid: invalid,
+	})
 
 	const scope = useControlScope(name, controlProps.id)
 

@@ -30,6 +30,13 @@ export type RadioGroupProps = AccessibleName & {
 	 * @defaultValue `false`, or the state of the enclosing Control.
 	 */
 	readOnly?: boolean
+	/**
+	 * Sets the invalid state of the group and of each radio in it on or off,
+	 * over the Control. The group sets `aria-invalid`. A radio that sets its own
+	 * `invalid` keeps it. When omitted, it inherits from the enclosing Control.
+	 * @defaultValue `false`, or `true` when the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
 } & Omit<ComponentProps<'div'>, 'aria-label' | 'aria-labelledby'>
 
 /**
@@ -57,6 +64,7 @@ export type RadioGroupProps = AccessibleName & {
 export function RadioGroup({
 	id,
 	readOnly,
+	invalid,
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: RadioGroupProps) {
@@ -65,20 +73,22 @@ export function RadioGroup({
 	const {
 		id: resolvedId,
 		readOnly: resolvedReadOnly,
+		invalid: resolvedInvalid,
 		'aria-describedby': resolvedDescribedBy,
 	} = useControlProps({
 		id,
 		readOnly,
+		explicitInvalid: invalid,
 		'aria-describedby': ariaDescribedBy,
 	})
 
 	const group = useMemo(
-		() => ({ readOnly: !!resolvedReadOnly, fieldId }),
-		[resolvedReadOnly, fieldId],
+		() => ({ readOnly: !!resolvedReadOnly, invalid, fieldId }),
+		[resolvedReadOnly, invalid, fieldId],
 	)
 
 	// Consumer props spread first; the id, the radiogroup role, the description,
-	// and the read-only state after them take precedence.
+	// the read-only state, and the validation state after them take precedence.
 	return (
 		<RadioGroupContext value={group}>
 			<ToggleGroup
@@ -87,6 +97,7 @@ export function RadioGroup({
 				role="radiogroup"
 				aria-describedby={resolvedDescribedBy}
 				aria-readonly={ariaAttr(resolvedReadOnly)}
+				aria-invalid={ariaAttr(resolvedInvalid)}
 			/>
 		</RadioGroupContext>
 	)

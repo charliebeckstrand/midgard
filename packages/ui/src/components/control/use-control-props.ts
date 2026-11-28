@@ -32,6 +32,12 @@ export type ControlPropsOptions = {
 	 * error and an ambient `<Field severity="error">` both surface.
 	 */
 	invalid?: boolean
+	/**
+	 * The `invalid` prop of the field. When it is set, it sets the validation
+	 * state on or off, and the bound flag and the Control severity do not change
+	 * it. When it is omitted, `invalid` and the severity give the state.
+	 */
+	explicitInvalid?: boolean
 }
 
 /** Resolved form-field props from {@link useControlProps}: input-over-context values for a field plus the spreadable {@link ControlPropsResult.validation} attributes. */
@@ -62,7 +68,7 @@ function strayIdWarning(explicitId: string, wrapperId: string): string {
  *
  * Resolution order: explicit input wins, then the wrapping `<Control>` /
  * `<Field>` context. `invalid` instead OR's the form-bound flag with the
- * context's. In a locked scope, such as a `Form` that submits, `readOnly` is
+ * context's, and `explicitInvalid` wins over both. In a locked scope, such as a `Form` that submits, `readOnly` is
  * `true` whatever the input says. In a disabled `Fieldset`, such as the one of a
  * disabled `Form`, `disabled` is `true` by the same rule.
  *
@@ -76,8 +82,9 @@ function strayIdWarning(explicitId: string, wrapperId: string): string {
  * @returns The resolved `id`, `autoComplete`, `disabled`, `required`,
  * `readOnly`, `invalid`, and composed `aria-describedby`; any field is
  * `undefined` when neither input nor context supplies it.
- * @remarks `invalid` resolves `true` from an explicit `invalid` (the field's
- * own prop or form binding), or when the Control / Field `severity` is `error`.
+ * @remarks An `explicitInvalid` sets `invalid` on or off. Else `invalid`
+ * resolves `true` from the form binding, or when the Control / Field
+ * `severity` is `error`.
  * A nested `<Message>` is presentational and never marks the control
  * invalid. `validation` collapses the resolved state into a single spreadable
  * attribute object: invalid wins, then a `warning` / `success` severity. The
@@ -110,14 +117,24 @@ export function useControlProps(input: ControlPropsOptions = {}): ControlPropsRe
 
 	const severity = control?.severity
 
-	// An explicit `invalid` (the field's own prop or a form binding) or an ambient
-	// `error` severity marks the control invalid. A nested `<Message>` is
-	// presentational: it never drives the chrome (the ring comes from severity).
-	const invalid = input.invalid || severity === 'error' || undefined
+	const { explicitInvalid } = input
+
+	// The `invalid` prop of the field sets the state on or off. Else a form
+	// binding or an ambient `error` severity marks the control invalid. A nested
+	// `<Message>` is presentational: it never drives the chrome (the ring comes
+	// from severity).
+	const invalid =
+		explicitInvalid === undefined
+			? input.invalid || severity === 'error' || undefined
+			: explicitInvalid
 
 	// Invalid wins the validation chrome; otherwise reflect a warning / success
-	// severity. The three states are mutually exclusive.
-	const reflectedSeverity = severity === 'warning' || severity === 'success' ? severity : undefined
+	// severity. The three states are mutually exclusive. The `invalid` prop of the
+	// field also turns off a warning or success ring.
+	const reflectedSeverity =
+		explicitInvalid === undefined && (severity === 'warning' || severity === 'success')
+			? severity
+			: undefined
 
 	const validation = validationAttrs(invalid ? 'error' : reflectedSeverity)
 

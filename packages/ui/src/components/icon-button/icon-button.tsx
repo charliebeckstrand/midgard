@@ -13,11 +13,10 @@ import { useControllableFlag } from '../../hooks/use-controllable'
 import type { FloatingPlacement } from '../../hooks/use-floating-panel'
 import type { LinkProps } from '../../primitives/link/context'
 import type { ButtonVariants } from '../../recipes/kata/button'
-import { hasContent } from '../../utilities/children'
 import { Button } from '../button'
 import { Icon, type IconProps } from '../icon'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
 import { IconButtonSwap } from './icon-button-swap'
+import { IconButtonTooltip } from './icon-button-tooltip'
 
 /** The attributes that IconButton owns. A caller cannot set them through the element props. @internal */
 type OwnedAttributes =
@@ -302,28 +301,6 @@ function isIconList(icon: IconButtonOwnProps['icon']): icon is readonly ReactEle
 	return Array.isArray(icon)
 }
 
-/** Puts the tooltip of an IconButton around it, or gives the button alone. @internal */
-function IconButtonTooltip({
-	tooltip,
-	label,
-	placement,
-	children,
-}: {
-	tooltip: ReactNode
-	label: string | undefined
-	placement: FloatingPlacement | undefined
-	children: ReactElement
-}) {
-	if (tooltip !== true && !hasContent(tooltip)) return children
-
-	return (
-		<Tooltip placement={placement}>
-			<TooltipTrigger>{children}</TooltipTrigger>
-			<TooltipContent>{tooltip === true ? label : tooltip}</TooltipContent>
-		</Tooltip>
-	)
-}
-
 /**
  * A button that shows only an icon. It is the one icon-only control of the
  * package: an action, a toggle, or a link.
@@ -397,11 +374,6 @@ export function IconButton(props: IconButtonProps) {
 
 	const { prefix, children } = iconButtonContent(icon, swapIcon, pressed, animate, mirror)
 
-	// A tooltip of `true` echoes the accessible name, so its description would
-	// say the name a second time. An explicit key wins over the description of
-	// the trigger. A description from the caller stays.
-	const echo = tooltip === true && !('aria-describedby' in rest)
-
 	return (
 		<IconButtonTooltip tooltip={tooltip} label={rest['aria-label']} placement={tooltipPlacement}>
 			<Button
@@ -416,7 +388,6 @@ export function IconButton(props: IconButtonProps) {
 				// it goes past a native disabled button. Only `disabled` writes these
 				// props, so the props of a lock that the caller spreads stay.
 				{...(disabled && disabledProps)}
-				{...(echo && { 'aria-describedby': undefined })}
 				// One handler serves the button and the link.
 				onClick={onClick as MouseEventHandler<HTMLElement> | undefined}
 				prefix={prefix}

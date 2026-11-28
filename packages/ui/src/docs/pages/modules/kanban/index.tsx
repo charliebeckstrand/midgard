@@ -1,12 +1,12 @@
 import api from 'virtual:docs/api/modules/kanban'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
 import KanbanPlayground from './playground.tsx'
 import ReadOnly from './read-only.tsx'
 
 export default function KanbanPage() {
 	return (
 		<>
-			<Playground of={KanbanPlayground} api={api} />
+			<ExamplePlayground of={KanbanPlayground} api={api} />
 			<Example of={ReadOnly} />
 			<ApiTable api={api} />
 		</>

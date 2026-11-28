@@ -9,7 +9,7 @@ import { tick } from '../../__tests__/helpers/frames.ts'
 import { getSlot } from '../../__tests__/helpers/slot-queries.ts'
 import { useNavigationScroll } from '../app/use-navigation-scroll.ts'
 import { ApiTable } from '../kit/api-table.tsx'
-import { ExampleFrame } from '../kit/example.tsx'
+import { ExampleFrame } from '../kit/example/example.tsx'
 import type { BarrelApi } from '../plugin/api.ts'
 import type { ExampleCode, ExampleMeta } from '../plugin/examples.ts'
 

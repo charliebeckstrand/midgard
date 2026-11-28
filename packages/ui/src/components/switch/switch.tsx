@@ -29,6 +29,12 @@ export type SwitchProps = SwitchVariants & {
 	 * @defaultValue `false`, or the state of the enclosing Control.
 	 */
 	readOnly?: boolean
+	/**
+	 * Sets the invalid state on or off, over the bound field and the Control.
+	 * When omitted, inherits from Control / Form context.
+	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
 } & Omit<ComponentProps<'input'>, 'type' | 'size' | 'defaultChecked' | 'readOnly'>
 
 /**
@@ -53,6 +59,7 @@ export function Switch({
 	disabled,
 	readOnly,
 	required,
+	invalid,
 	name,
 	checked,
 	defaultChecked,
@@ -64,7 +71,7 @@ export function Switch({
 	const {
 		checked: resolvedChecked,
 		onChange: resolvedOnChange,
-		invalid,
+		invalid: boundInvalid,
 	} = useFormToggle({ name, checked, onChange })
 
 	// `role="switch"` requires `aria-checked` to track the live value. Owning
@@ -100,7 +107,8 @@ export function Switch({
 		required,
 		readOnly,
 		'aria-describedby': ariaDescribedBy,
-		invalid,
+		invalid: boundInvalid,
+		explicitInvalid: invalid,
 	})
 
 	const scope = useControlScope(name, resolvedId)

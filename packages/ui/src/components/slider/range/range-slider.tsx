@@ -69,6 +69,12 @@ export type RangeSliderProps = {
 	 */
 	readOnly?: boolean
 	/**
+	 * Sets the invalid state on or off, over the bound field and the Control.
+	 * When omitted, inherits from Control / Form context.
+	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
+	/**
 	 * Swaps the roles of the thumbs when one moves past the other. When `false`,
 	 * each thumb is clamped at the other's value. On a swap, from a key or a
 	 * pointer drag, focus follows the moving value to the other thumb button.
@@ -187,6 +193,7 @@ export function RangeSlider({
 	color,
 	disabled,
 	readOnly,
+	invalid,
 	allowCross = true,
 	labels: labelsProp,
 	getValueText,
@@ -216,7 +223,7 @@ export function RangeSlider({
 		value: range,
 		setValue: setRange,
 		setTouched,
-		invalid,
+		invalid: boundInvalid,
 	} = useFormValue<[number, number]>(name, {
 		value,
 		defaultValue: defaultValue ?? [min, max],
@@ -238,7 +245,8 @@ export function RangeSlider({
 		id,
 		disabled,
 		readOnly,
-		invalid,
+		invalid: boundInvalid,
+		explicitInvalid: invalid,
 		'aria-describedby': ariaDescribedBy,
 	})
 
