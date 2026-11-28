@@ -16,6 +16,34 @@ export function readDebugFlag(search: string): boolean {
 }
 
 /**
+ * The target of a navigation in the docs, with `?debug` added while the
+ * current address holds the flag. Thus a link keeps the flag, and a reload of
+ * the next page starts the tools again. A hash alone keeps the search of the
+ * address, so it stays on this page with the flag. A target that has the flag
+ * stays as it is.
+ *
+ * @param to - A path of the docs, such as `/tabs#controlled`, or a relative path.
+ * @param search - The search of the current address.
+ */
+export function keepDebug(to: string, search: string): string {
+	if (!readDebugFlag(search)) return to
+
+	if (to.startsWith('#')) return `${search}${to}`
+
+	const hashAt = to.indexOf('#')
+
+	const path = hashAt === -1 ? to : to.slice(0, hashAt)
+
+	const hash = hashAt === -1 ? '' : to.slice(hashAt)
+
+	const queryAt = path.indexOf('?')
+
+	if (queryAt !== -1 && new URLSearchParams(path.slice(queryAt)).has('debug')) return to
+
+	return `${path}${queryAt === -1 ? '?' : '&'}debug${hash}`
+}
+
+/**
  * Starts the debug tools when the address holds the flag. Call it in the client
  * entry before the root hydrates, so the tools see the script calls of the
  * hydration. A load that fails leaves the tools off, and the page still

@@ -10,6 +10,7 @@ import {
 import { defineMessage, useIntl } from 'ui/primitives/intl'
 import { Stack } from 'ui/stack'
 import { Tab, TabContent, TabContents, TabList, Tabs } from 'ui/tabs'
+import { keepDebug } from '../debug/debug.ts'
 import { tabName, toSlug } from './names.ts'
 import { PageTitle } from './page-title.tsx'
 
@@ -80,7 +81,8 @@ export function PageTabs({ tabs, children }: { tabs: readonly string[]; children
 			onValueChange={(tab) => {
 				if (tab === null) return
 
-				navigate(tab === home ? '.' : tab)
+				// A tab keeps `?debug` while the address holds it (`debug/debug.ts`).
+				navigate(keepDebug(tab === home ? '.' : tab, window.location.search))
 			}}
 		>
 			<PageTitle page={link?.name ?? page} tab={tabName(intl, current, currentName)} />
