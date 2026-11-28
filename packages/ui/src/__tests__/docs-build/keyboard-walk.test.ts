@@ -1,5 +1,5 @@
 import type { Page, Request } from 'playwright'
-import { describe, it, type TestContext } from 'vitest'
+import { describe, inject, it, type TestContext } from 'vitest'
 import { launchChromium } from './helpers/chromium'
 import { waitForIdleLoads } from './helpers/idle-loads'
 import { loadBuildPage, openBuildTab, shardPaths } from './helpers/page-sweep'
@@ -509,11 +509,13 @@ async function keepAccessibilityTree(tab: Page): Promise<void> {
 /**
  * Collects each error of `tab` from now on as a finding: each uncaught error,
  * and each error that the console logs, such as an error that an error
- * boundary of React catches. A resource that fails to load is not an error of
- * the page here, because the tab blocks each other origin, and the base and
- * the hydration tests check the loads of the build.
+ * boundary of React catches, or a file of the build that fails to load. A
+ * resource of another origin that fails to load is not an error of the page,
+ * because the tab blocks each other origin.
  */
 function collectErrors(tab: Page): Finding[] {
+	const origin = inject('docsOrigin')
+
 	const errors: Finding[] = []
 
 	tab.on('pageerror', (error) => {
@@ -523,11 +525,13 @@ function collectErrors(tab: Page): Finding[] {
 	})
 
 	tab.on('console', (message) => {
+		if (message.type() !== 'error') return
+
 		const text = message.text()
 
-		if (message.type() !== 'error' || text.startsWith('Failed to load resource')) return
-
 		const { url, lineNumber } = message.location()
+
+		if (text.startsWith('Failed to load resource') && !url.startsWith(`${origin}/`)) return
 
 		errors.push({ finding: `error ${text}`, detail: `console.error at ${url}:${lineNumber}` })
 	})
