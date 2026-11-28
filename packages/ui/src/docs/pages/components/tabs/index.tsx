@@ -7,7 +7,6 @@ import KeepPanelState from './keep-panel-state.tsx'
 import Overflow from './overflow.tsx'
 import TabsPlayground from './playground.tsx'
 import Preload from './preload.tsx'
-import Skeleton from './skeleton.tsx'
 import Stretch from './stretch.tsx'
 
 export default function TabsPage() {
@@ -21,7 +20,6 @@ export default function TabsPage() {
 			<Example of={Preload} />
 			<Example of={Controlled} />
 			<Example of={DisabledTab} />
-			<Example of={Skeleton} />
 			<ApiTable api={api} />
 		</>
 	)

@@ -443,9 +443,8 @@ A translation of `ui`, `shared`, or the docs gets a word list of its own in this
 4. Read-only (`read-only`).
 5. Validation (`validation`). An `in-a-form` example that validates fills this place, and so does the `invalid-message` example of DateInput.
 6. In a form (`in-a-form` or `in-a-field`).
-7. Skeleton (`skeleton`), then Glass (`glass`).
 
-A page shows a state when its component has the state. A text field, a choice field, a disclosure, and an overlay show Controlled. The Controlled example keeps the state in `useState`, gives the value and its change event, and shows the state (§13.6). A feature example that controls the state does not replace it, because the reader looks for the title. A field shows Disabled, Read-only, and Validation when it takes them. Components that share examples, such as Alert and Banner, list them in the same order. `demo-order-boundary.test.ts` holds the order. Review holds the presence.
+A component page shows no Skeleton and no Glass example. The Skeleton page and the Glass page show them. A page shows a state when its component has the state. A text field, a choice field, a disclosure, and an overlay show Controlled. The Controlled example keeps the state in `useState`, gives the value and its change event, and shows the state (§13.6). A feature example that controls the state does not replace it, because the reader looks for the title. A field shows Disabled, Read-only, and Validation when it takes them. Components that share examples, such as Alert and Banner, list them in the same order. `demo-order-boundary.test.ts` holds the order. Review holds the presence.
 
 ---
 

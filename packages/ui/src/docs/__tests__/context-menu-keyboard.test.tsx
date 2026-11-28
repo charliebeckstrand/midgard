@@ -2,10 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentType } from 'react'
 import { describe, expect, it } from 'vitest'
 import { setupUser } from '../../__tests__/helpers/setup-user.ts'
-import Glass from '../pages/components/context-menu/glass.tsx'
 import ContextMenuPlayground from '../pages/components/context-menu/playground.tsx'
 import Submenus from '../pages/components/context-menu/submenus.tsx'
 import WithActions from '../pages/components/context-menu/with-actions.tsx'
+import ContextMenuGlass from '../pages/providers/glass/context-menu.tsx'
 
 // A keyboard opens a context menu from a focused element in its content (WCAG
 // 2.1.1). The content of each example is a box with no control, so the box is
@@ -20,7 +20,7 @@ const examples: [string, ComponentType, string][] = [
 	['playground', Playground, 'Image actions'],
 	['with actions', WithActions, 'File actions'],
 	['submenus', Submenus, 'Column actions'],
-	['glass', Glass, 'Image actions'],
+	['glass', ContextMenuGlass, 'Image actions'],
 ]
 
 /**
