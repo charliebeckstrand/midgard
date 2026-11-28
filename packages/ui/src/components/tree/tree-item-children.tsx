@@ -57,6 +57,8 @@ type TreeItemChildrenProps = {
 	/** The id that the treeitem row refers to through `aria-owns`. */
 	id: string
 	open: boolean
+	/** Whether the branch is disabled. Each item of the group is then disabled too. */
+	disabled: boolean
 	label: ReactNode
 	children: ReactNode
 }
@@ -75,14 +77,14 @@ type TreeItemChildrenProps = {
  *
  * @internal
  */
-export function TreeItemChildren({ id, open, label, children }: TreeItemChildrenProps) {
+export function TreeItemChildren({ id, open, disabled, label, children }: TreeItemChildrenProps) {
 	const { depth, indent, mount } = useTreeContext()
 
 	const hold = useMountHold(open, mount, DEFER)
 
 	const childContextValue = useMemo(
-		() => ({ depth: depth + 1, indent, mount }),
-		[depth, indent, mount],
+		() => ({ depth: depth + 1, disabled, indent, mount }),
+		[depth, disabled, indent, mount],
 	)
 
 	// A held group that closes stays mounted, and roving does not see its

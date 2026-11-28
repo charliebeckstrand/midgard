@@ -28,6 +28,8 @@ type TreeItemContentProps = Pick<
 > & {
 	/** The check state. `undefined` makes a row with no check box. */
 	checked?: boolean | 'mixed'
+	/** Whether the row is disabled, by its own prop or by a disabled ancestor. */
+	disabled: boolean
 	/** Runs when the user toggles the check box. */
 	onToggleChecked: () => void
 	hasChildren: boolean
@@ -43,9 +45,9 @@ type TreeItemContentProps = Pick<
  * Toggles expansion on a branch row and the check on a checkable leaf row. On a
  * checkable row, `Space` and a click on the box toggle the check. `ArrowRight`
  * opens a closed branch and `ArrowLeft` closes an open one. Reads depth and
- * ARIA position from tree context. While the label truncates, a hover of the
- * row and a keyboard focus of the row show the full label in a tooltip (WCAG
- * 1.4.10). The label names the row, so the tooltip adds no description.
+ * ARIA position from tree context. A disabled row takes no focus, and a click
+ * or a key on it toggles nothing. While the label truncates, a hover of the row and a
+ * keyboard focus of the row show the full label in a tooltip (WCAG 1.4.10). The label names the row, so the tooltip adds no description.
  *
  * @internal
  */
@@ -56,6 +58,7 @@ export function TreeItemContent({
 	suffix,
 	current,
 	checked,
+	disabled,
 	onToggleChecked,
 	hasChildren,
 	onAction,
@@ -86,6 +89,8 @@ export function TreeItemContent({
 	}
 
 	const handleClick = (event: MouseEvent<HTMLDivElement>) => {
+		if (disabled) return
+
 		// A click on the box toggles the check only. It is not a row activation.
 		if (event.target instanceof Element && event.target.closest(CHECK_SELECTOR)) {
 			onToggleChecked()
@@ -97,7 +102,9 @@ export function TreeItemContent({
 	}
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-		if (event.target !== event.currentTarget) return
+		// A row can hold the focus when it turns disabled, so a key does nothing
+		// on it. The tree still moves the focus off it.
+		if (event.target !== event.currentTarget || disabled) return
 
 		// On a checkable row, Space toggles the check, as on a checkbox.
 		if (event.key === ' ' && checkable) {
@@ -145,12 +152,17 @@ export function TreeItemContent({
 			aria-labelledby={hasSuffix ? `${labelId} ${suffixId}` : labelId}
 			aria-current={ariaAttr(current)}
 			aria-checked={checked}
+			aria-disabled={ariaAttr(disabled)}
 			aria-level={depth + 1}
 			aria-posinset={posinset}
 			aria-setsize={setsize}
-			tabIndex={-1}
+			// A disabled row has no tabindex, so it takes no focus, as a disabled button
+			// does. Roving watches the attribute, so the Tab stop leaves the row when
+			// it turns disabled.
+			tabIndex={disabled ? undefined : -1}
 			data-slot="tree-item-content"
 			data-open={dataAttr(open)}
+			data-disabled={dataAttr(disabled)}
 			className={cn(slots.item.content, className)}
 			onClick={handleClick}
 			onKeyDown={handleKeyDown}
