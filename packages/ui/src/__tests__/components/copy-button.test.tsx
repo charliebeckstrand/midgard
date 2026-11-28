@@ -10,6 +10,7 @@ import {
 	liveRegion,
 	present,
 	renderUI,
+	screen,
 	stubClipboard,
 } from '../helpers'
 import { it } from '../helpers/fake-clock'
@@ -322,6 +323,49 @@ describe('CopyButton', () => {
 		fireEvent.click(button)
 
 		await expectAnnouncement('Copied')
+	})
+
+	// A tooltip of `true` shows the name, so a description would say it two times.
+	it('shows the name as the tooltip of `true`, and follows the copied state', async ({ clock }) => {
+		const { button } = renderCopy({ 'aria-label': 'Copy link', tooltip: true })
+
+		await clock.user.tab()
+
+		expect(button).toHaveFocus()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Copy link')
+
+		expect(button).not.toHaveAttribute('aria-describedby')
+
+		await clock.user.keyboard('{Enter}')
+
+		await clock.advance(0)
+
+		expect(button).toHaveAccessibleName('Copied')
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Copied')
+
+		expect(button).not.toHaveAttribute('aria-describedby')
+	})
+
+	it('describes the button with tooltip content that says more than the name', async ({
+		clock,
+	}) => {
+		const { button } = renderCopy({ tooltip: 'Copy the share link' })
+
+		await clock.user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Copy the share link')
+
+		expect(button).toHaveAccessibleDescription('Copy the share link')
+	})
+
+	it('renders no tooltip without the prop', async ({ clock }) => {
+		renderCopy()
+
+		await clock.user.tab()
+
+		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
 	})
 })
 

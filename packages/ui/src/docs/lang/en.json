@@ -8005,71 +8005,71 @@
 	},
 	"docs.prop.tooltipPlacement": {
 		"defaultMessage": "Tooltip placement",
-		"description": "The label of a field of a playground in the docs. The field sets the prop tooltipPlacement of IconButton."
+		"description": "The label of a field of a playground in the docs. The field sets the prop tooltipPlacement of CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.bottom": {
 		"defaultMessage": "Bottom",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'bottom' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'bottom' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.bottom-auto": {
 		"defaultMessage": "Bottom auto",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'bottom-auto' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'bottom-auto' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.bottom-end": {
 		"defaultMessage": "Bottom end",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'bottom-end' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'bottom-end' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.bottom-start": {
 		"defaultMessage": "Bottom start",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'bottom-start' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'bottom-start' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.left": {
 		"defaultMessage": "Left",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'left' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'left' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.left-auto": {
 		"defaultMessage": "Left auto",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'left-auto' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'left-auto' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.left-end": {
 		"defaultMessage": "Left end",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'left-end' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'left-end' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.left-start": {
 		"defaultMessage": "Left start",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'left-start' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'left-start' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.right": {
 		"defaultMessage": "Right",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'right' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'right' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.right-auto": {
 		"defaultMessage": "Right auto",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'right-auto' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'right-auto' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.right-end": {
 		"defaultMessage": "Right end",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'right-end' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'right-end' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.right-start": {
 		"defaultMessage": "Right start",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'right-start' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'right-start' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.top": {
 		"defaultMessage": "Top",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'top' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'top' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.top-auto": {
 		"defaultMessage": "Top auto",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'top-auto' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'top-auto' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.top-end": {
 		"defaultMessage": "Top end",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'top-end' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'top-end' on CopyButton, IconButton."
 	},
 	"docs.prop.tooltipPlacement.top-start": {
 		"defaultMessage": "Top start",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'top-start' on IconButton."
+		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'top-start' on CopyButton, IconButton."
 	},
 	"docs.prop.totals": {
 		"defaultMessage": "Totals",
