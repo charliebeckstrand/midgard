@@ -42,6 +42,20 @@ export type TooltipProp = {
 	tooltip?: TooltipValue
 }
 
+/** Content that is not `true`, for a trigger with no name to show. */
+type UnnamedContent = Exclude<ReactNode, boolean>
+
+/**
+ * The `tooltip` prop of a trigger whose accessible name has no text to show,
+ * such as a name from `aria-labelledby`. `true` shows the name, so this type
+ * leaves it out. A component intersects it with {@link TooltipProp}.
+ * @internal
+ */
+export type UnnamedTooltipProp = {
+	/** Tooltip content. The name has no text to show, so `true` is not available. */
+	tooltip?: UnnamedContent | (Omit<TooltipConfig, 'content'> & { content: UnnamedContent })
+}
+
 /** A tooltip that {@link resolveTooltip} reads from a `tooltip` prop. @internal */
 export type ResolvedTooltip = Omit<TooltipConfig, 'content'> & {
 	content: ReactNode
