@@ -47,6 +47,8 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > A `file-upload` component shows the files that a pick or a drop refuses, and the reason of each, in its `invalidMessage`. The message shows below the component until the next pick, drop, or clear. Give `invalidMessage={null}` to show no message. The live region then announces the refusal, unless the caller sets `onReject` and shows its own message.
 
+> A `file-upload` component takes `readOnly`, `required`, and `invalid`, as `tag-input` does. Each prop wins over the enclosing Control. A read-only component keeps the focus, but opens no picker, takes no drop, and clears nothing.
+
 > The tags of a `tag-input` stay on one row and scroll on the inline axis. With `wrap`, they wrap onto more rows, and the add button stays at the end of the first row. The affixes of each other input stay on one row with the input.
 
 > A text field takes its `autoComplete` token from its own prop, else from an enclosing `Control`. With neither, `date-input`, `combobox`, and the typed field of a `date-picker` with `input` set `off`. A field with a fixed purpose keeps its own token over the token of a `Control`. These fields are the `credit-card-input` fields, the phone and zipcode presets of `mask-input`, and the `password-confirm` fields. The prop still wins over that token.

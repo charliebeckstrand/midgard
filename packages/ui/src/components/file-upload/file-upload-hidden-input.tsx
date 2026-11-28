@@ -22,6 +22,8 @@ export type FileUploadHiddenInputProps = {
 	disabled?: boolean
 	/** Cancels the click that opens the picker, as {@link lockedProps} do. A screen reader can click the input. */
 	readOnly?: boolean
+	/** The resolved `required` state. The input drops it while it holds files. */
+	required?: boolean
 	invalid?: boolean
 	filesEmpty: boolean
 	onChange: ChangeEventHandler<HTMLInputElement>
@@ -55,6 +57,7 @@ export function FileUploadHiddenInput({
 	multiple,
 	disabled,
 	readOnly,
+	required,
 	invalid,
 	filesEmpty,
 	onChange,
@@ -78,7 +81,7 @@ export function FileUploadHiddenInput({
 			// handleChange clears the input value, emptying the FileList; native
 			// `required` validation then fails despite a valid pick. Tracks the
 			// selection separately and drops the constraint once files are held.
-			required={control?.required && filesEmpty}
+			required={required && filesEmpty}
 			onChange={onChange}
 			onFocus={forwardFocus}
 			className="sr-only"

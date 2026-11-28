@@ -20,13 +20,14 @@ export type FileUploadRenderState = ReturnType<typeof useFileUploadHandlers> & {
 	/** The `disabled` prop, else the disabled state of the enclosing Control. */
 	disabled: boolean | undefined
 	/**
-	 * The read-only state of the enclosing Control, or of a locked scope, such as
-	 * a `Form` while a submit runs. Each trigger of the component spreads
-	 * `lockedProps` while it holds, so it keeps the focus and opens no picker.
+	 * The `readOnly` prop, else the read-only state of the enclosing Control, or
+	 * of a locked scope, such as a `Form` while a submit runs. Each trigger of
+	 * the component spreads `lockedProps` while it holds, so it keeps the focus
+	 * and opens no picker.
 	 */
 	readOnly: boolean | undefined
-	/** The error state of the enclosing Control, or an error on the bound Form field. */
-	invalid: true | undefined
+	/** The `invalid` prop, else the error state of the enclosing Control, a refusal, or an error on the bound Form field. */
+	invalid: boolean | undefined
 	/** The `aria-describedby` of each trigger: the ids of the Control, and the id of the refusal Message outside a Control. */
 	describedBy: string | undefined
 	/** The error Message of the last refusal, or `null`. Render it after the component. */
@@ -58,6 +59,9 @@ export function splitProps<P extends FileUploadSharedProps>({
 	accept,
 	multiple,
 	disabled,
+	readOnly,
+	required,
+	invalid,
 	maxSize,
 	maxCount,
 	onAccept,
@@ -74,6 +78,9 @@ export function splitProps<P extends FileUploadSharedProps>({
 		accept,
 		multiple,
 		disabled,
+		readOnly,
+		required,
+		invalid,
 		maxSize,
 		maxCount,
 		onAccept,
@@ -107,12 +114,16 @@ export function useFileUploadState(props: FileUploadSharedProps): FileUploadRend
 	// visible `<Input>` of FileUploadInput opts out of this context.
 	const control = useControl()
 
-	// An explicit `disabled` wins over the Control. The family takes no
-	// `readOnly` prop: it takes the read-only state of the Control, and a locked
-	// scope makes it read-only too. The hidden input takes the id of the
-	// Control, so the name registers that id, and a FormErrorSummary links the
-	// field to it.
-	const { disabled, readOnly } = useControlProps({ disabled: props.disabled, name: props.name })
+	// An explicit `disabled`, `readOnly`, or `required` wins over the Control,
+	// and a locked scope makes the field read-only too. The hidden input takes
+	// the id of the Control, so the name registers that id, and a
+	// FormErrorSummary links the field to it.
+	const { disabled, readOnly, required } = useControlProps({
+		disabled: props.disabled,
+		readOnly: props.readOnly,
+		required: props.required,
+		name: props.name,
+	})
 
 	// The files that the last pick or drop refused, until the next pick, drop,
 	// clear, or reset. The default text gives them back with their reasons.
@@ -167,7 +178,9 @@ export function useFileUploadState(props: FileUploadSharedProps): FileUploadRend
 		maxCount: limit,
 	})
 
-	const invalid = control?.severity === 'error' || handlers.invalid || undefined
+	// The refusal and the bound field come from the handlers, after the
+	// resolution of the Control, so the explicit prop applies here, as on TagInput.
+	const invalid = props.invalid ?? (control?.severity === 'error' || handlers.invalid || undefined)
 
 	const hasFiles = handlers.files.length > 0
 
@@ -189,6 +202,7 @@ export function useFileUploadState(props: FileUploadSharedProps): FileUploadRend
 			multiple,
 			disabled,
 			readOnly,
+			required,
 			invalid,
 			filesEmpty: !hasFiles,
 			onChange: handlers.handleChange,
