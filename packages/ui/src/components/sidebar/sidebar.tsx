@@ -7,7 +7,11 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { ActiveIndicatorScope } from '../../primitives/active-indicator'
-import { CurrentContext, CurrentStoreContext } from '../../primitives/current/context'
+import {
+	CurrentContext,
+	CurrentStoreContext,
+	useSharedCurrent,
+} from '../../primitives/current/context'
 import { useCurrentState } from '../../primitives/current/use-current-state'
 import { useCurrentStore } from '../../primitives/current/use-current-store'
 import { defineMessages } from '../../primitives/intl/intl-messages'
@@ -119,9 +123,28 @@ export function Sidebar({
 	// it is in the drawer. The panel and the floating sheet show the rail.
 	const resolvedMini = mini && use(OffcanvasContext) === null
 
+	// A `SidebarLayout` renders a copy of the sidebar in each of its surfaces. An
+	// uncontrolled sidebar there keeps its value in the store of the layout, so
+	// each copy marks the same item. Before the first change, `defaultValue`
+	// gives the value.
+	const shared = useSharedCurrent()
+
+	const sharedValue = value === undefined && shared !== undefined ? shared : undefined
+
 	// The same current-item cascade as Nav, so a `SidebarItem` with a `value`
 	// binds to it as a `NavItem` binds to its Nav.
-	const context = useCurrentState({ value, defaultValue, onValueChange })
+	const context = useCurrentState(
+		sharedValue
+			? {
+					value: sharedValue.value === undefined ? defaultValue : sharedValue.value,
+					onValueChange: (next) => {
+						sharedValue.setValue(next)
+
+						onValueChange?.(next)
+					},
+				}
+			: { value, defaultValue, onValueChange },
+	)
 
 	// Each item reads its own value from the store, so a change renders only the
 	// item that stops being current and the item that becomes current.
