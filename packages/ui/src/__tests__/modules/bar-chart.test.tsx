@@ -134,6 +134,40 @@ describe('BarChart', () => {
 		).toBeNull()
 	})
 
+	describe('cells', () => {
+		/** The revenue series alone, on a 0 to 100 axis with a cell of 20. */
+		const cells = (extra?: Parameters<typeof chart>[0]) =>
+			chart({
+				series: [SERIES[0]],
+				axes: { y: { max: 100 } },
+				cells: { step: 20 },
+				...extra,
+			})
+
+		it('draws each bar as its value in whole cells', () => {
+			// 40, 80, and 65 light 2, 4, and 3 cells (3.25 rounds down).
+			expect(barCount(renderUI(cells()).container)).toBe(9)
+		})
+
+		it('draws each cell of the domain under the bars as the track', () => {
+			const { container } = renderUI(cells({ track: true }))
+
+			const track = bySlot(container, 'chart-bar-track')
+
+			// Five cells to a column, in three columns.
+			expect(subpathCount(track?.querySelector(':scope > path')?.getAttribute('d'))).toBe(15)
+
+			// A flat fill: the hatch tile is for plain bars.
+			expect(track?.querySelector('pattern')).toBeNull()
+		})
+
+		it('draws plain bars on a log axis', () => {
+			const { container } = renderUI(cells({ axes: { y: { scale: 'log' } } }))
+
+			expect(barCount(container)).toBe(3)
+		})
+	})
+
 	it('shows the legend for two series and drops it for one', () => {
 		const two = renderUI(chart())
 

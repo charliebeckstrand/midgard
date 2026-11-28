@@ -9,7 +9,7 @@ import { k } from '../../../../recipes/kata/chart'
 import { rangeKeys } from '../../../../utilities/range-keys'
 import { type ChartPaint, fillClass, rawColor } from '../chart-color/paint'
 import type { BarMark } from '../chart-geometry/bar'
-import { BAR_GROW, BAR_SHRINK, barGrow, barGrowDelay } from '../chart-motion'
+import { BAR_GROW, BAR_SHRINK, barGrow, barGrowDelay, cellReveal, cellSteps } from '../chart-motion'
 import type { ChartOrientation } from '../chart-orientation'
 import { TrackTile, textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass, spotClass } from '../chart-series'
@@ -197,6 +197,8 @@ type AnimatedBarProps = {
 	textureActive: boolean
 	d: string
 	positive: boolean
+	/** The lit cells of a cell bar, which reveals through a clip in whole cells. A plain bar has none. */
+	cells: number | undefined
 	orientation: ChartOrientation
 	/** The grow delay of the bar in its series, in seconds ({@link barGrowDelay}). */
 	delay: number
@@ -224,6 +226,7 @@ const AnimatedBar = memo(function AnimatedBar({
 	textureActive,
 	d,
 	positive,
+	cells,
 	orientation,
 	delay,
 	tile,
@@ -232,7 +235,13 @@ const AnimatedBar = memo(function AnimatedBar({
 	const dim = !useChartMarkLit(series, datum)
 
 	return useMemo(() => {
-		const grow = barGrow(orientation, positive)
+		// A scale would squash each cell, so a cell bar opens a clip in whole cells.
+		const grow =
+			cells === undefined
+				? barGrow(orientation, positive)
+				: { ...cellReveal(orientation, positive), style: {} }
+
+		const steps = cells === undefined ? undefined : { ease: cellSteps(cells) }
 
 		return (
 			<m.path
@@ -247,12 +256,12 @@ const AnimatedBar = memo(function AnimatedBar({
 				// The bar shrinks back to the same baseline end it grew from (the
 				// reveal in reverse) when a data change swaps the marks generation, or a
 				// toggle hides its series.
-				exit={still ? undefined : { ...grow.initial, transition: BAR_SHRINK }}
+				exit={still ? undefined : { ...grow.initial, transition: { ...BAR_SHRINK, ...steps } }}
 				style={{ ...grow.style, ...textureStyle(tile) }}
-				transition={{ ...BAR_GROW, delay }}
+				transition={{ ...BAR_GROW, ...steps, delay }}
 			/>
 		)
-	}, [d, paint, dim, textureActive, tile, still, orientation, positive, delay])
+	}, [d, paint, dim, textureActive, tile, still, orientation, positive, cells, delay])
 })
 
 /**
@@ -356,6 +365,7 @@ const AnimatedBarSeries = memo(function AnimatedBarSeries({
 						textureActive={textureActive}
 						d={mark.d}
 						positive={mark.positive}
+						cells={mark.cells}
 						orientation={orientation}
 						delay={barGrowDelay(index, row.length)}
 						tile={tile}
@@ -386,6 +396,25 @@ export function ChartBarTrack({ d }: { d: string }) {
 			</defs>
 
 			<path d={d} fill={`url(#${id})`} />
+		</g>
+	)
+}
+
+/**
+ * The track of cell bars (`cells` with `track` of BarChart): one path of each
+ * cell of the domain (`cellTracks`), in a flat neutral fill. The lit cells draw
+ * over it, so it shows as the empty cells. It takes no pointer and no emphasis, and
+ * it does not animate. Unlike the hatched track, it shows under forced colors,
+ * with an edge of its own.
+ *
+ * @internal
+ */
+export function ChartBarCellTrack({ d }: { d: string }) {
+	if (!d) return null
+
+	return (
+		<g data-slot="chart-bar-track" pointerEvents="none">
+			<path d={d} strokeWidth={1} className={cn(k.barTrack.cell)} />
 		</g>
 	)
 }

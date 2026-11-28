@@ -8,17 +8,42 @@ import {
 	type BarMark,
 	barMarks,
 	barTracks,
+	groupSlots,
 	stackedBarMarks,
 	stackedBarSnaps,
 } from '../engine/chart-geometry/bar'
+import {
+	type CellGrid,
+	cellBarMarks,
+	cellGrid,
+	cellTracks,
+	markEndSnaps,
+	stackedCellBarMarks,
+} from '../engine/chart-geometry/cell'
 import { barMarkAt } from '../engine/chart-hit-test'
-import { AnimatedChartBarMarks, ChartBarMarks, ChartBarTrack } from '../engine/chart-marks/bar'
+import {
+	AnimatedChartBarMarks,
+	ChartBarCellTrack,
+	ChartBarMarks,
+	ChartBarTrack,
+} from '../engine/chart-marks/bar'
 import { BAR_SHRINK } from '../engine/chart-motion'
 import type { ChartOrientation } from '../engine/chart-orientation'
-import type { BandScale } from '../engine/chart-scale'
+import type { BandScale, ValueScale } from '../engine/chart-scale'
 import type { ChartValueLabelConfig } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
-import { useChartCartesian } from '../engine/use-chart-cartesian'
+import { type CartesianChart, useChartCartesian } from '../engine/use-chart-cartesian'
+
+/** The cell grid of a {@link BarChart} with `cells`. */
+export type BarChartCells = {
+	/**
+	 * The value of one cell on the value axis. A step whose cells would sit
+	 * closer than 8 px takes the smallest whole multiple of itself that fits, so
+	 * each cell stands for a whole number of steps.
+	 * @defaultValue a division of the tick step (1, 2, 4, 5, or 10 cells to a step) that gives square cells
+	 */
+	step?: number
+}
 
 /**
  * Props for {@link BarChart}. Requires an accessible name (`aria-label` or
@@ -64,6 +89,21 @@ export type BarChartProps<T = never> = CartesianChartProps<T> & {
 	 */
 	track?: boolean
 	/**
+	 * Draws each bar as a column of square cells, each cell one step of the value
+	 * axis, from zero. With `true`, the step is a division of the tick step, so
+	 * each gridline falls on a cell edge and the cells are square. An object pins
+	 * the step. A bar lights its value in steps, rounded, and a value other than
+	 * zero lights at least one cell. A stacked column rounds its running totals,
+	 * so its height holds its total, and a small segment can light no cell. The
+	 * tooltip and the data table read the exact value.
+	 * With `track`, each cell of the domain draws under the bars in a neutral fill,
+	 * so the cells that a bar does not light show empty. Unlike the hatched track,
+	 * they show under forced colors, with an edge of their own. Under `animate`, each bar
+	 * lights its cells one by one. On a log axis the bars draw plain.
+	 * @defaultValue false
+	 */
+	cells?: boolean | BarChartCells
+	/**
 	 * With `references`, each reference rule's label and value draw on it in
 	 * place of its hover tooltip. A bar takes no point labels, so `references` is the one
 	 * key. Off by default; the tooltip and data table carry the full readout.
@@ -90,6 +130,76 @@ function stackedColumns(
 	const scale = drawn[0]?.scale
 
 	return scale ? stackedBarMarks(seriesValues, band, scale.map, orientation, thick) : []
+}
+
+/**
+ * The cell step that `cells` asks for: `undefined` for an automatic step, or
+ * `null` when the bars draw plain. They draw plain with `cells` off, and on a
+ * log axis, which has no fixed step.
+ *
+ * @internal
+ */
+function cellsStep(
+	cells: boolean | BarChartCells,
+	axes: BarChartProps['axes'],
+): number | undefined | null {
+	if (cells === false) return null
+
+	const log = typeof axes === 'object' && (axes.y?.scale === 'log' || axes.y2?.scale === 'log')
+
+	if (log) return null
+
+	return cells === true ? undefined : cells.step
+}
+
+/** The cell grid of one scale, sized to the bar slots of the band. @internal */
+function buildCellGrid(
+	scale: ValueScale | undefined,
+	band: BandScale,
+	seriesCount: number,
+	thick: boolean,
+	step: number | undefined,
+): CellGrid | null {
+	return scale ? cellGrid(scale, groupSlots(band, seriesCount, thick).thickness, step) : null
+}
+
+/**
+ * The track under the bars: the cells of the domain for cell bars, or the
+ * hatch of plain bars.
+ *
+ * @internal
+ */
+function underlay(d: string, cells: boolean) {
+	if (!d) return undefined
+
+	return cells ? <ChartBarCellTrack d={d} /> : <ChartBarTrack d={d} />
+}
+
+/**
+ * The stops of the crosshair snap and the keyboard cursor, where they differ
+ * from the snap points of the chart. Stacked segments sit at cumulative tops,
+ * not at the from-zero values of `chart.snapPoints`, so the stops read the drawn
+ * edges. Cell bars stop on the last lit cell, not at the exact value inside it.
+ * Plain grouped bars each grow from one baseline and match as they are.
+ *
+ * @internal
+ */
+function barSnaps(
+	chart: CartesianChart,
+	marks: (BarMark | null)[][],
+	indices: number[],
+	stacked: boolean,
+	cells: boolean,
+) {
+	const count = chart.bandPositions.length
+
+	if (stacked) return stackedBarSnaps(marks, indices, count, chart.orientation)
+
+	if (!cells) return undefined
+
+	const stops = { points: chart.snapPoints, series: chart.snapSeries }
+
+	return markEndSnaps(stops, marks, indices, chart.orientation)
 }
 
 /**
@@ -131,6 +241,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 		stacked = false,
 		thick = false,
 		track = false,
+		cells = false,
 	} = props
 
 	const chart = useChartCartesian(props, {
@@ -148,10 +259,31 @@ export function BarChart<T>(props: BarChartProps<T>) {
 	// own baseline; a series whose scale never resolved takes no marks.
 	const { drawn, tex } = chart
 
+	// A log axis has no fixed step, so its bars draw plain.
+	const cellStep = cellsStep(cells, props.axes)
+
+	// The cell grid of each bar slot of a category, through the scale that its
+	// bars read: one for each series, or the one of a stacked column.
+	const grids = useMemo(() => {
+		if (cellStep === null) return null
+
+		if (stacked) return [buildCellGrid(drawn[0]?.scale, chart.band, 1, thick, cellStep)]
+
+		return drawn.map((entry) =>
+			buildCellGrid(entry.scale, chart.band, drawn.length, thick, cellStep),
+		)
+	}, [cellStep, stacked, drawn, chart.band, thick])
+
 	// The geometry keeps its identity while the drawn series and the band keep
 	// theirs, so the memos of the marks hold on a parent render.
 	const marks = useMemo(() => {
 		const seriesValues = drawn.map((entry) => entry.meta.values)
+
+		if (grids) {
+			return stacked
+				? stackedCellBarMarks(seriesValues, grids[0] ?? null, chart.band, chart.orientation, thick)
+				: cellBarMarks(seriesValues, grids, chart.band, chart.orientation, thick)
+		}
 
 		const projection = barProjection(drawn, chart.baseline)
 
@@ -165,7 +297,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 					chart.orientation,
 					thick,
 				)
-	}, [drawn, chart.baseline, stacked, chart.band, chart.orientation, thick])
+	}, [drawn, grids, chart.baseline, stacked, chart.band, chart.orientation, thick])
 
 	// Each drawn series' own index, aligned to `marks`, so the isolation and hit
 	// test speak the series identity the emphasis keys on rather than a draw slot.
@@ -198,33 +330,38 @@ export function BarChart<T>(props: BarChartProps<T>) {
 	// One track for each bar slot, so the series that the layout holds set the
 	// slots, as they do for the marks. The spark tier draws no chrome.
 	// The track spans the value domain of the drawn bars, through the scale that
-	// they read.
+	// they read. Cell bars take the cells of that domain as their track.
 	const scale = drawn[0]?.scale
 
-	const tracks = useMemo(
-		() =>
-			track && scale && chart.tier !== 'spark'
-				? barTracks(
-						stacked ? 1 : drawn.length,
-						chart.bandPositions.length,
-						chart.band,
-						[scale.map(scale.domain[0]), scale.map(scale.domain[1])],
-						chart.orientation,
-						thick,
-					)
-				: '',
-		[
-			track,
-			scale,
-			chart.tier,
-			stacked,
-			drawn.length,
-			chart.bandPositions.length,
-			chart.band,
-			chart.orientation,
-			thick,
-		],
-	)
+	const tracks = useMemo(() => {
+		if (!track || chart.tier === 'spark') return ''
+
+		const count = chart.bandPositions.length
+
+		if (grids) return cellTracks(grids, count, chart.band, chart.orientation, thick)
+
+		return scale
+			? barTracks(
+					stacked ? 1 : drawn.length,
+					count,
+					chart.band,
+					[scale.map(scale.domain[0]), scale.map(scale.domain[1])],
+					chart.orientation,
+					thick,
+				)
+			: ''
+	}, [
+		track,
+		chart.tier,
+		grids,
+		scale,
+		stacked,
+		drawn.length,
+		chart.bandPositions.length,
+		chart.band,
+		chart.orientation,
+		thick,
+	])
 
 	// Spark needs no gate here: the frame renders the drawing pointer-inert and the
 	// crosshair and hit layer stand themselves down through ChartTierContext.
@@ -234,7 +371,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			chart={chart}
 			fullscreen={<BarChart {...props} />}
 			marks={marksNode}
-			underlay={tracks ? <ChartBarTrack d={tracks} /> : undefined}
+			underlay={underlay(tracks, grids !== null)}
 			crosshairOver
 			markAt={(x, y) => {
 				// Isolation mirrors the readout: on a bar, that bar.
@@ -242,15 +379,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 
 				return hit && { series: indices[hit.series] ?? hit.series, datum: hit.datum }
 			}}
-			// Stacked segments sit at cumulative tops, not the individual from-zero
-			// values `chart.snapPoints` carries, so the crosshair snap and keyboard
-			// cursor read the drawn edges; grouped bars each grow from one baseline and
-			// match as they are.
-			snapStops={
-				stacked
-					? stackedBarSnaps(marks, indices, chart.bandPositions.length, chart.orientation)
-					: undefined
-			}
+			snapStops={barSnaps(chart, marks, indices, stacked, grids !== null)}
 			// Past the bars the emphasis goes to the stop the snapped readout anchors
 			// (the bar top nearest the pointer along the value axis in the snapped
 			// band), isolating that one bar.
