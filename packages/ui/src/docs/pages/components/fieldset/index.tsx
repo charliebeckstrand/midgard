@@ -3,6 +3,7 @@ import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index
 import Disabled from './disabled.tsx'
 import LabelWithHint from './label-with-hint.tsx'
 import FieldsetPlayground from './playground.tsx'
+import ReadOnly from './read-only.tsx'
 import Severity from './severity.tsx'
 
 export default function FieldsetPage() {
@@ -12,6 +13,7 @@ export default function FieldsetPage() {
 			<Example of={Severity} />
 			<Example of={LabelWithHint} />
 			<Example of={Disabled} />
+			<Example of={ReadOnly} />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)

@@ -1625,7 +1625,7 @@
 	},
 	"docs.demo.1f516acc49ba": {
 		"defaultMessage": "Billing address",
-		"description": "Text of a demo in the docs, in components/fieldset/disabled.tsx."
+		"description": "Text of a demo in the docs, in components/fieldset/disabled.tsx, components/fieldset/read-only.tsx."
 	},
 	"docs.demo.1f5c4cf15a7e": {
 		"defaultMessage": "Spring launch",
@@ -4989,7 +4989,7 @@
 	},
 	"docs.demo.c666591df053": {
 		"defaultMessage": "Street",
-		"description": "Text of a demo in the docs as aria-label, placeholder, in components/fieldset/disabled.tsx, components/group/with-inputs.tsx."
+		"description": "Text of a demo in the docs as aria-label, placeholder, in components/fieldset/disabled.tsx, components/fieldset/read-only.tsx, components/group/with-inputs.tsx."
 	},
 	"docs.demo.c699c59eb91e": {
 		"defaultMessage": "Fill in the blank row, then press Return to add the person.",
@@ -6137,7 +6137,7 @@
 	},
 	"docs.demo.fc33f73246f4": {
 		"defaultMessage": "City",
-		"description": "Text of a demo in the docs as aria-label, placeholder, in components/fieldset/disabled.tsx, components/group/with-inputs.tsx."
+		"description": "Text of a demo in the docs as aria-label, placeholder, in components/fieldset/disabled.tsx, components/fieldset/read-only.tsx, components/group/with-inputs.tsx."
 	},
 	"docs.demo.fc437294ca9e": {
 		"defaultMessage": "February 2026",
@@ -7665,7 +7665,7 @@
 	},
 	"docs.prop.readOnly": {
 		"defaultMessage": "Read only",
-		"description": "The label of a field of a playground in the docs. The field sets the prop readOnly of AddressInput, Checkbox, ColorPicker, Combobox, Control, DatePicker, Listbox, QueryBuilder, Radio, Rating, Select, SignaturePad, Slider, Switch, TagInput, Wysiwyg."
+		"description": "The label of a field of a playground in the docs. The field sets the prop readOnly of AddressInput, Checkbox, ColorPicker, Combobox, Control, DatePicker, Fieldset, Listbox, QueryBuilder, Radio, Rating, Select, SignaturePad, Slider, Switch, TagInput, Wysiwyg."
 	},
 	"docs.prop.recede": {
 		"defaultMessage": "Recede",
