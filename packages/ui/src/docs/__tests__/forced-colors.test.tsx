@@ -2,7 +2,7 @@ import { render } from '@testing-library/react'
 import { useRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { getSlot } from '../../__tests__/helpers/slot-queries.ts'
-import { LetterRail } from '../app/letter-rail.tsx'
+import { IndexRail } from '../app/index-rail.tsx'
 import { ExampleFrame } from '../kit/example.tsx'
 import type { PageLink } from '../plugin/pages.ts'
 
@@ -20,7 +20,13 @@ const page = (name: string): PageLink => ({
 function Rail() {
 	const bodyRef = useRef<HTMLDivElement>(null)
 
-	return <LetterRail pages={[page('Accordion'), page('Badge')]} bodyRef={bodyRef} />
+	return (
+		<IndexRail
+			sections={[{ section: 'components', links: [page('Accordion'), page('Badge')] }]}
+			lettered
+			bodyRef={bodyRef}
+		/>
+	)
 }
 
 describe('the docs under forced colors', () => {
@@ -45,10 +51,10 @@ describe('the docs under forced colors', () => {
 	})
 
 	// The bubble is a circle of background color with a letter in it.
-	it('outlines the letter bubble of the rail', () => {
+	it('outlines the bubble of the index rail', () => {
 		const { container } = render(<Rail />)
 
-		const bubble = getSlot(container, 'letter-rail-bubble')
+		const bubble = getSlot(container, 'index-rail-bubble')
 
 		expect([...bubble.classList]).toEqual(
 			expect.arrayContaining(['forced-colors:outline-solid', 'forced-colors:outline-1']),

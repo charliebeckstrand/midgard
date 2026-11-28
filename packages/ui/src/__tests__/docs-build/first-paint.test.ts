@@ -96,17 +96,17 @@ describe.concurrent('the sidebar of the docs build', () => {
 	})
 })
 
-/** The active letter of the letter rail, or `null` when no letter is active. */
-const READ_RAIL = `document.querySelector('[data-slot="letter-rail"] [data-active]')?.textContent ?? null`
+/** The key of the active mark of the index rail, or `null` when no mark is active. */
+const READ_RAIL = `document.querySelector('[data-slot="index-rail"] [data-active]')?.dataset.mark ?? null`
 
-// The rail paints the letter of the current page before hydration, and the
-// hydration keeps it. A page past the components has no letter.
-describe.concurrent('the letter rail of the docs build', () => {
+// The rail paints the mark of the current page before hydration, and the
+// hydration keeps it. A page past the components has the mark of its section.
+describe.concurrent('the index rail of the docs build', () => {
 	it.for([
 		['/badge', 'B'],
 		['/tree', 'T'],
-		['/modules/grid', null],
-	] as const)('%s paints its letter before hydration', async ([path, letter], context) => {
+		['/modules/grid', 'modules'],
+	] as const)('%s paints its mark before hydration', async ([path, letter], context) => {
 		const { expect } = context
 
 		const { painted, hydrated } = await readBoth<string | null>(context, path, 1280, READ_RAIL)

@@ -65,8 +65,8 @@ export function sectionRootClasses(cookies = ''): string[] {
  * The style rules that hide each closed section of the root classes until the
  * stored state applies. A section stamps `data-docs-live` from then on
  * (`useSectionsOpen`). A section that holds the current page stamps
- * `data-docs-current`, and does not hide. The letter rail of the components hides
- * with them.
+ * `data-docs-current`, and does not hide. The letters of the section on the
+ * index rail hide with them.
  */
 export function sectionRules(sections: readonly string[]): string {
 	return sections

@@ -46,7 +46,11 @@ const title = (name: string) => screen.getByRole('button', { name })
 /** Whether the section with the label `name` is open. */
 const isOpen = (name: string) => title(name).getAttribute('aria-expanded') === 'true'
 
-const rail = (container: HTMLElement) => container.querySelector('[data-slot="letter-rail"]')
+/** The key of each mark of the index rail. */
+const marks = (container: HTMLElement) =>
+	[...container.querySelectorAll<HTMLElement>('[data-slot="index-rail-track"] > [data-mark]')].map(
+		(mark) => mark.dataset.mark,
+	)
 
 afterEach(() => {
 	localStorage.clear()
@@ -202,18 +206,18 @@ describe('DocsSidebar sections', () => {
 		expect(localStorage.getItem('docs-section-components')).toBe('closed')
 	})
 
-	it('hides the letter rail while the components are closed', () => {
+	it('folds the letters of the index rail into the components while they are closed', () => {
 		const { container } = render(sidebar('/modules/grid'))
 
-		expect(rail(container)).not.toBeNull()
+		expect(marks(container)).toEqual(['components', 'B', 'modules', 'structure'])
 
 		fireEvent.click(title('Components'))
 
-		expect(rail(container)).toBeNull()
+		expect(marks(container)).toEqual(['components', 'modules', 'structure'])
 
 		fireEvent.click(title('Components'))
 
-		expect(rail(container)).not.toBeNull()
+		expect(marks(container)).toEqual(['components', 'B', 'modules', 'structure'])
 	})
 
 	it('applies a change in another tab', () => {

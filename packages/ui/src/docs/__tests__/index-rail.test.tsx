@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react'
+import { act, fireEvent, getByRole, render } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, vi } from 'vitest'
@@ -6,17 +6,19 @@ import { it, onFakeClock } from '../../__tests__/helpers/fake-clock'
 import { stubResizeObserver } from '../../__tests__/helpers/stub-resize-observer'
 import { UIProvider } from '../../providers/ui'
 import { clamp } from '../../utilities/clamp.ts'
-import { getLetters, getMarks, HOLD_DELAY, letterAt } from '../app/letter-rail.tsx'
+import { entryAt, getEntries, getLetters, getMarks, HOLD_DELAY } from '../app/index-rail.tsx'
 import { DocsSidebar } from '../app/sidebar.tsx'
 import type { PageLink } from '../plugin/pages.ts'
 import { DocsSearch } from '../search/ui/search-provider.tsx'
 
-// The letter rail of the docs sidebar. Each letter has an equal band of the
-// rail, so a press selects exactly one letter, and a slide moves from letter to
-// letter. A selection scrolls the body to the first page with the letter. The
-// rail shows the letter of the last jump that the scroll of the body is at or past.
-// The rail starts on the letter of the current page, in the server markup too.
-// A short rail collapses to some of the letters, with a dot between two of them.
+// The index rail of the docs sidebar. It has a mark for each section, and a
+// mark for each letter of the open components after their own. Each mark has
+// an equal band of the rail, so a press selects exactly one mark, and a slide
+// moves from mark to mark. A selection scrolls the body to the section or to
+// the first page with the letter. The rail shows the mark of the item at the
+// top of the body, or of the last jump that the body cannot bring to the top.
+// The rail starts on the mark of the current page, in the server markup too.
+// A short rail collapses to some of the marks, with a dot between two of them.
 
 const page = (category: string, name: string): PageLink => ({
 	category,
@@ -25,7 +27,7 @@ const page = (category: string, name: string): PageLink => ({
 	tabs: [],
 })
 
-/** The components, the pages of the rail. The letters are A, B, C, E, L, and U. */
+/** The components, the pages with a letter. The letters are A, B, C, E, L, and U. */
 const COMPONENTS = [
 	page('components', 'Accordion'),
 	page('components', 'Alert'),
@@ -38,7 +40,10 @@ const COMPONENTS = [
 	page('components', 'UI'),
 ]
 
-/** The pages in the order of the plugin: the components first, then each other section, by name. */
+/**
+ * The pages in the order of the plugin: the components first, then each other
+ * section, by name. The rail has eight marks: Components, the six letters, and Modules.
+ */
 const PAGES = [
 	...COMPONENTS,
 	page('modules', 'Chart'),
@@ -63,32 +68,40 @@ const TRACK_TOP = 100
 /**
  * Gives the body a layout that jsdom does not compute: a heading, then one
  * row for each item, in each section. The body scrolls between 0 and the end
- * of its content, as a browser clamps it.
+ * of its content, as a browser clamps it. An item of a closed section has no
+ * box, and the other boxes do not move.
  */
 function layOut(body: HTMLElement) {
 	let scroll = 0
 
 	let y = 0
 
-	const place = (element: Element, top: number, height: number) => {
+	const place = (element: Element, top: number, height: number, hidden = () => false) => {
 		Object.defineProperty(element, 'getBoundingClientRect', {
-			value: () => DOMRect.fromRect({ y: top - scroll, width: 200, height }),
+			value: () =>
+				hidden() ? new DOMRect() : DOMRect.fromRect({ y: top - scroll, width: 200, height }),
 		})
 	}
 
 	for (const section of body.querySelectorAll('[data-slot="sidebar-section"]')) {
 		const items = section.querySelectorAll('[data-slot="sidebar-item"]')
 
+		const title = section.querySelector('[data-slot="collapse-trigger"]')
+
+		const closed = () => title?.getAttribute('aria-expanded') === 'false'
+
 		place(section, y, HEADING + items.length * ITEM)
+
+		if (title) place(title, y, HEADING)
 
 		y += HEADING
 
 		for (const item of items) {
-			place(item, y, ITEM)
+			place(item, y, ITEM, closed)
 
-			const link = item.querySelector('[data-letter]')
+			const link = item.querySelector('[data-rail-mark]')
 
-			if (link) place(link, y, ITEM)
+			if (link) place(link, y, ITEM, closed)
 
 			y += ITEM
 		}
@@ -128,9 +141,9 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 
 	const body = container.querySelector<HTMLElement>('[data-slot="sidebar-body"]')
 
-	const rail = container.querySelector<HTMLElement>('[data-slot="letter-rail"]')
+	const rail = container.querySelector<HTMLElement>('[data-slot="index-rail"]')
 
-	const track = container.querySelector<HTMLElement>('[data-slot="letter-rail-track"]')
+	const track = container.querySelector<HTMLElement>('[data-slot="index-rail-track"]')
 
 	if (!body || !rail || !track) throw new Error('The sidebar did not render its body and its rail.')
 
@@ -151,13 +164,20 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 	// The layout comes after the mount, so a scroll makes the rail read it.
 	fireEvent.scroll(body)
 
-	const active = () => rail.querySelector('[data-active]')?.textContent
+	const active = () => readMark(rail.querySelector('[data-active]'))
 
 	const bubble = () =>
-		rail.querySelector('[data-slot="letter-rail-bubble"]')?.hasAttribute('data-visible')
+		rail.querySelector('[data-slot="index-rail-bubble"]')?.hasAttribute('data-visible')
 
-	return { body, track, active, bubble }
+	const marks = () =>
+		[...rail.querySelectorAll('[data-slot="index-rail-track"] > :not([data-slot])')].map(readMark)
+
+	return { container, body, rail, track, active, bubble, marks }
 }
+
+/** The key of a mark: its letter or its section, or the text of a dot. */
+const readMark = (mark: Element | null) =>
+	mark instanceof HTMLElement ? (mark.dataset.mark ?? mark.textContent) : undefined
 
 /** The y of a point in the band at `index`: `offset` from the top of the band. */
 const inBand = (index: number, offset = BAND / 2) => TRACK_TOP + index * BAND + offset
@@ -182,55 +202,55 @@ const tap = (track: HTMLElement, y: number, pointerType?: string) => {
 	release(track)
 }
 
-describe('letterAt', () => {
+describe('entryAt', () => {
 	it('gives each point of a full rail to exactly one band', () => {
-		expect(letterAt(100, 100, 120, 5, 5)).toBe(0)
+		expect(entryAt(100, 100, 120, 5, 5)).toBe(0)
 
-		expect(letterAt(123.9, 100, 120, 5, 5)).toBe(0)
+		expect(entryAt(123.9, 100, 120, 5, 5)).toBe(0)
 
-		expect(letterAt(124, 100, 120, 5, 5)).toBe(1)
+		expect(entryAt(124, 100, 120, 5, 5)).toBe(1)
 
-		expect(letterAt(219.9, 100, 120, 5, 5)).toBe(4)
+		expect(entryAt(219.9, 100, 120, 5, 5)).toBe(4)
 	})
 
-	it('gives a point past an end to the letter at that end', () => {
-		expect(letterAt(0, 100, 120, 5, 5)).toBe(0)
+	it('gives a point past an end to the entry at that end', () => {
+		expect(entryAt(0, 100, 120, 5, 5)).toBe(0)
 
-		expect(letterAt(220, 100, 120, 5, 5)).toBe(4)
+		expect(entryAt(220, 100, 120, 5, 5)).toBe(4)
 
-		expect(letterAt(1000, 100, 120, 5, 9)).toBe(8)
+		expect(entryAt(1000, 100, 120, 5, 9)).toBe(8)
 	})
 
-	// Five marks of 24 for nine letters: the letters 0, 4, and 8 have a mark.
-	it('gives the center of a letter mark to its letter on a collapsed rail', () => {
-		expect(letterAt(12, 0, 120, 5, 9)).toBe(0)
+	// Five marks of 24 for nine entries: the entries 0, 4, and 8 have a mark.
+	it('gives the center of a mark to its entry on a collapsed rail', () => {
+		expect(entryAt(12, 0, 120, 5, 9)).toBe(0)
 
-		expect(letterAt(60, 0, 120, 5, 9)).toBe(4)
+		expect(entryAt(60, 0, 120, 5, 9)).toBe(4)
 
-		expect(letterAt(108, 0, 120, 5, 9)).toBe(8)
+		expect(entryAt(108, 0, 120, 5, 9)).toBe(8)
 	})
 
-	it('gives the points of a collapsed rail to each letter, in order', () => {
-		const letters = Array.from({ length: 121 }, (_, y) => letterAt(y, 0, 120, 5, 9))
+	it('gives the points of a collapsed rail to each entry, in order', () => {
+		const entries = Array.from({ length: 121 }, (_, y) => entryAt(y, 0, 120, 5, 9))
 
-		expect([...new Set(letters)]).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8])
+		expect([...new Set(entries)]).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8])
 	})
 })
 
 describe('getMarks', () => {
 	const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']
 
-	it('gives each letter when each letter fits', () => {
+	it('gives each entry when each entry fits', () => {
 		expect(getMarks(LETTERS, 9)).toEqual(LETTERS)
 
 		expect(getMarks(LETTERS, 20)).toEqual(LETTERS)
 	})
 
-	it('gives the first letter, the last letter, and a dot between two letters when the letters do not fit', () => {
+	it('gives the first entry, the last entry, and a dot between two entries when the entries do not fit', () => {
 		expect(getMarks(LETTERS, 7)).toEqual(['A', undefined, 'D', undefined, 'F', undefined, 'I'])
 	})
 
-	it('gives an odd count of marks, so the last mark is a letter', () => {
+	it('gives an odd count of marks, so the last mark is an entry', () => {
 		expect(getMarks(LETTERS, 6)).toEqual(['A', undefined, 'E', undefined, 'I'])
 	})
 
@@ -245,8 +265,28 @@ describe('getLetters', () => {
 	})
 })
 
-describe('LetterRail', () => {
-	it('shows the letter of the pages at the top of the body', () => {
+describe('getEntries', () => {
+	const SECTIONS = [
+		{ section: 'components', links: COMPONENTS },
+		{ section: 'modules', links: PAGES.slice(COMPONENTS.length) },
+	]
+
+	it('gives each section, with the letters of the first section after it', () => {
+		expect(getEntries(SECTIONS, true)).toEqual([
+			{ section: 'components' },
+			...['A', 'B', 'C', 'E', 'L', 'U'].map((letter) => ({ section: 'components', letter })),
+			{ section: 'modules' },
+		])
+	})
+
+	// Chart and Editor start with C and E, but only the components have letters.
+	it('gives each section only, when the first section has no letters', () => {
+		expect(getEntries(SECTIONS, false)).toEqual([{ section: 'components' }, { section: 'modules' }])
+	})
+})
+
+describe('IndexRail', () => {
+	it('shows the letter of the component at the top of the body', () => {
 		const { body, active } = renderSidebar()
 
 		expect(active()).toBe('A')
@@ -259,7 +299,7 @@ describe('LetterRail', () => {
 		expect(active()).toBe('B')
 	})
 
-	it('shows no letter when the components are above the top', () => {
+	it('shows the section of a page past the components', () => {
 		const { body, active } = renderSidebar()
 
 		// UI, the last component, is half in view at the top.
@@ -269,28 +309,32 @@ describe('LetterRail', () => {
 
 		expect(active()).toBe('U')
 
-		// The modules are at the top. Their pages have no letter, though Chart and Editor start with C and E.
+		// The modules are at the top. Chart and Editor start with C and E, but their mark is the section.
 		body.scrollTop = HEADING * 2 + ITEM * 9
 
 		fireEvent.scroll(body)
 
-		expect(active()).toBeUndefined()
+		expect(active()).toBe('modules')
 	})
 
-	it('renders the letter of the current page in the server markup', () => {
+	it('renders the mark of the current page in the server markup', () => {
 		const markup = document.createElement('div')
 
 		markup.innerHTML = renderToString(sidebar(PAGES, '/locale'))
 
-		expect(markup.querySelector('[data-slot="letter-rail"] [data-active]')?.textContent).toBe('L')
-	})
-
-	it('renders no letter in the server markup when the current page is past the rail', () => {
-		const markup = document.createElement('div')
+		expect(readMark(markup.querySelector('[data-slot="index-rail"] [data-active]'))).toBe('L')
 
 		markup.innerHTML = renderToString(sidebar(PAGES, '/grid'))
 
-		expect(markup.querySelector('[data-slot="letter-rail"] [data-active]')).toBeNull()
+		expect(readMark(markup.querySelector('[data-slot="index-rail"] [data-active]'))).toBe('modules')
+	})
+
+	it('renders no active mark in the server markup without a current page', () => {
+		const markup = document.createElement('div')
+
+		markup.innerHTML = renderToString(sidebar(PAGES))
+
+		expect(markup.querySelector('[data-slot="index-rail"] [data-active]')).toBeNull()
 	})
 
 	it('keeps the letter of the current page until the body scrolls', () => {
@@ -306,18 +350,18 @@ describe('LetterRail', () => {
 		expect(active()).toBe('B')
 	})
 
-	it('selects the letter whose band holds the press, at each edge of the band', () => {
+	it('selects the mark whose band holds the press, at each edge of the band', () => {
 		const { track, active } = renderSidebar()
 
-		tap(track, inBand(2, 0))
-
-		expect(active()).toBe('C')
-
-		tap(track, inBand(2, BAND - 0.1))
-
-		expect(active()).toBe('C')
-
 		tap(track, inBand(3, 0))
+
+		expect(active()).toBe('C')
+
+		tap(track, inBand(3, BAND - 0.1))
+
+		expect(active()).toBe('C')
+
+		tap(track, inBand(4, 0))
 
 		expect(active()).toBe('E')
 	})
@@ -325,7 +369,7 @@ describe('LetterRail', () => {
 	it('scrolls the first page of the letter to the top of the body', () => {
 		const { body, track } = renderSidebar()
 
-		tap(track, inBand(2))
+		tap(track, inBand(3))
 
 		// Calendar is the first page with C, after a heading and four items.
 		expect(body.scrollTop).toBe(HEADING + 4 * ITEM)
@@ -336,15 +380,41 @@ describe('LetterRail', () => {
 
 		body.scrollTop = 150
 
-		tap(track, inBand(0))
+		tap(track, inBand(1))
 
 		expect(body.scrollTop).toBe(0)
 	})
 
-	it('keeps the letter of a jump that the body cannot bring to the top', () => {
+	it('scrolls the section of a section mark to the top of the body', () => {
+		// A section after the modules lets the modules come to the top.
+		const { body, track, active } = renderSidebar([
+			...PAGES,
+			page('structure', 'Box'),
+			page('structure', 'Flex'),
+			page('structure', 'Stack'),
+			page('structure', 'Split'),
+		])
+
+		tap(track, inBand(7))
+
+		// The modules come after the heading and the nine components.
+		expect(body.scrollTop).toBe(HEADING + ITEM * 9)
+
+		expect(active()).toBe('modules')
+
+		body.scrollTop = 150
+
+		tap(track, inBand(0))
+
+		expect(body.scrollTop).toBe(0)
+
+		expect(active()).toBe('components')
+	})
+
+	it('keeps the mark of a jump that the body cannot bring to the top', () => {
 		const { body, track, active } = renderSidebar(COMPONENTS)
 
-		tap(track, inBand(3))
+		tap(track, inBand(4))
 
 		// With no section after the components, Editor is near the end, so the body stops at the end of its content.
 		expect(body.scrollTop).toBe(HEADING + ITEM * 9 - VIEW)
@@ -360,52 +430,96 @@ describe('LetterRail', () => {
 		expect(active()).toBe('B')
 	})
 
-	it('follows a slide from letter to letter, and past an end of the rail', () => {
+	it('follows a slide from mark to mark, and past an end of the rail', () => {
 		const { track, active } = renderSidebar()
 
-		press(track, inBand(0))
+		press(track, inBand(1))
 
-		fireEvent.pointerMove(track, { clientY: inBand(1), pointerId: 1 })
+		fireEvent.pointerMove(track, { clientY: inBand(2), pointerId: 1 })
 
 		expect(active()).toBe('B')
 
-		fireEvent.pointerMove(track, { clientY: inBand(4), pointerId: 1 })
+		fireEvent.pointerMove(track, { clientY: inBand(5), pointerId: 1 })
 
 		expect(active()).toBe('L')
 
 		fireEvent.pointerMove(track, { clientY: TRACK_TOP + 1000, pointerId: 1 })
 
-		expect(active()).toBe('U')
+		expect(active()).toBe('modules')
 
 		fireEvent.pointerMove(track, { clientY: 0, pointerId: 1 })
 
-		expect(active()).toBe('A')
+		expect(active()).toBe('components')
 
 		release(track)
 
 		// A move after the release is a hover, not a slide.
-		fireEvent.pointerMove(track, { clientY: inBand(2), pointerId: 1 })
+		fireEvent.pointerMove(track, { clientY: inBand(3), pointerId: 1 })
 
-		expect(active()).toBe('A')
+		expect(active()).toBe('components')
+	})
+
+	describe('closed components', () => {
+		const close = (container: HTMLElement) => {
+			const title = getByRole(container, 'button', { name: 'Components' })
+
+			fireEvent.click(title)
+		}
+
+		it('fold their letters into their own mark', () => {
+			const { container, marks } = renderSidebar()
+
+			close(container)
+
+			expect(marks()).toEqual(['components', 'modules'])
+
+			close(container)
+
+			expect(marks()).toEqual(['components', 'A', 'B', 'C', 'E', 'L', 'U', 'modules'])
+		})
+
+		it('show a letter at the top as their own mark', () => {
+			const { container, body, active } = renderSidebar()
+
+			body.scrollTop = 100
+
+			fireEvent.scroll(body)
+
+			close(container)
+
+			expect(active()).toBe('components')
+		})
+
+		it('carry their mark on their title at the top of the body', () => {
+			const { container, body, active } = renderSidebar()
+
+			close(container)
+
+			body.scrollTop = 1
+
+			fireEvent.scroll(body)
+
+			expect(active()).toBe('components')
+		})
 	})
 
 	// While a pen slides, the touch of a palm is a primary press too.
 	it('keeps a pen slide from a palm that lands on the rail', () => {
 		const { track, active } = renderSidebar()
 
-		press(track, inBand(0), 'pen')
+		press(track, inBand(1), 'pen')
 
 		const palm = { pointerId: 2, pointerType: 'touch', isPrimary: true, button: 0 }
 
-		fireEvent.pointerDown(track, { ...palm, clientY: inBand(4) })
+		fireEvent.pointerDown(track, { ...palm, clientY: inBand(5) })
 
-		fireEvent.pointerMove(track, { ...palm, clientY: inBand(3) })
+		fireEvent.pointerMove(track, { ...palm, clientY: inBand(4) })
 
 		expect(active()).toBe('A')
 
 		fireEvent.pointerUp(track, { pointerId: 2 })
 
-		fireEvent.pointerMove(track, { clientY: inBand(1), pointerId: 1 })
+		fireEvent.pointerMove(track, { clientY: inBand(2), pointerId: 1 })
 
 		expect(active()).toBe('B')
 
@@ -448,12 +562,12 @@ describe('LetterRail', () => {
 			expect(bubble()).toBe(false)
 		})
 
-		it('shows the bubble when a touch slides to a second letter', () => {
+		it('shows the bubble when a touch slides to a second mark', () => {
 			const { track, bubble } = renderSidebar()
 
 			press(track, inBand(1, 2))
 
-			// A move in the band of the first letter is not a slide yet.
+			// A move in the band of the first mark is not a slide yet.
 			fireEvent.pointerMove(track, { clientY: inBand(1, BAND - 2), pointerId: 1 })
 
 			expect(bubble()).toBe(false)
@@ -480,6 +594,14 @@ describe('LetterRail', () => {
 		})
 	})
 
+	it('names the section of a section mark in the bubble', () => {
+		const { track, rail } = renderSidebar()
+
+		tap(track, inBand(7))
+
+		expect(rail.querySelector('[data-slot="index-rail-bubble"]')?.textContent).toBe('Modules')
+	})
+
 	it('holds the drag cursor through a mouse slide', () => {
 		const { track } = renderSidebar()
 
@@ -504,7 +626,7 @@ describe('LetterRail', () => {
 		const { body, track, active } = renderSidebar()
 
 		fireEvent.pointerDown(track, {
-			clientY: inBand(2),
+			clientY: inBand(3),
 			...init,
 			isPrimary: true,
 			pointerId: 1,
@@ -524,10 +646,6 @@ describe('LetterRail', () => {
 
 			const sidebar = renderSidebar()
 
-			const rail = sidebar.track.closest<HTMLElement>('[data-slot="letter-rail"]')
-
-			if (!rail) throw new Error('The track is not in the rail.')
-
 			act(() => {
 				for (const observer of observers) {
 					const entry = { contentRect: DOMRect.fromRect({ width: 28, height: slots * 14 }) }
@@ -536,55 +654,50 @@ describe('LetterRail', () => {
 				}
 			})
 
-			const marks = () =>
-				[...rail.querySelectorAll('[data-slot="letter-rail-track"] > :not([data-slot])')].map(
-					(mark) => mark.textContent,
-				)
+			const label = () => sidebar.rail.querySelector('[data-slot="index-rail-bubble"]')?.textContent
 
-			const letter = () => rail.querySelector('[data-slot="letter-rail-bubble"]')?.textContent
-
-			return { ...sidebar, rail, marks, letter }
+			return { ...sidebar, label }
 		}
 
 		/** The y of the center of the mark at `index`. */
 		const atMark = (index: number) => TRACK_TOP + index * BAND + BAND / 2
 
-		it('shows the first letter, the last letter, and a letter between them, with dots', () => {
+		it('shows the first entry, the last entry, and an entry between them, with dots', () => {
 			const { marks } = collapse(5)
 
-			expect(marks()).toEqual(['A', '•', 'E', '•', 'U'])
+			expect(marks()).toEqual(['components', '•', 'E', '•', 'modules'])
 		})
 
-		it('shows each letter when each letter fits', () => {
-			const { marks } = collapse(6)
+		it('shows each entry when each entry fits', () => {
+			const { marks } = collapse(8)
 
-			expect(marks()).toEqual(['A', 'B', 'C', 'E', 'L', 'U'])
+			expect(marks()).toEqual(['components', 'A', 'B', 'C', 'E', 'L', 'U', 'modules'])
 		})
 
 		it('shows no mark when the fewest marks do not fit', () => {
 			const { rail } = collapse(4)
 
-			expect(rail.querySelector('[data-slot="letter-rail-track"]')).toBeNull()
+			expect(rail.querySelector('[data-slot="index-rail-track"]')).toBeNull()
 		})
 
-		it('selects the letter of a letter mark, and the letters between two marks', () => {
-			const { track, letter } = collapse(5)
+		it('selects the entry of a mark, and the entries between two marks', () => {
+			const { track, label } = collapse(5)
 
 			tap(track, atMark(2))
 
-			expect(letter()).toBe('E')
+			expect(label()).toBe('E')
 
 			tap(track, atMark(1))
 
-			expect(letter()).toBe('B')
+			expect(label()).toBe('B')
 
 			tap(track, atMark(3))
 
-			expect(letter()).toBe('L')
+			expect(label()).toBe('L')
 		})
 
-		it('gets to each letter in a slide', () => {
-			const { track, letter } = collapse(5)
+		it('gets to each entry in a slide', () => {
+			const { track, label } = collapse(5)
 
 			const seen: (string | null | undefined)[] = []
 
@@ -593,22 +706,22 @@ describe('LetterRail', () => {
 			for (let y = TRACK_TOP; y < TRACK_TOP + 5 * BAND; y++) {
 				fireEvent.pointerMove(track, { clientY: y, pointerId: 1 })
 
-				seen.push(letter())
+				seen.push(label())
 			}
 
 			release(track)
 
-			expect([...new Set(seen)]).toEqual(['A', 'B', 'C', 'E', 'L', 'U'])
+			expect([...new Set(seen)]).toEqual(['Components', 'A', 'B', 'C', 'E', 'L', 'U', 'Modules'])
 		})
 
-		it('shows the mark nearest to a hidden active letter as active', () => {
+		it('shows the mark nearest to a hidden active entry as active', () => {
 			const { body, active } = collapse(5)
 
 			body.scrollTop = 100
 
 			fireEvent.scroll(body)
 
-			// B is hidden, and the dot after A is nearest to it.
+			// B is hidden, and the dot after Components is nearest to it.
 			expect(active()).toBe('•')
 		})
 
