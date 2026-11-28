@@ -1,6 +1,5 @@
 import api from 'virtual:docs/api/components/tooltip'
 import { ApiTable, Example, Playground } from '../../../kit/index.ts'
-import Controlled from './controlled.tsx'
 import Delay from './delay.tsx'
 import Disabled from './disabled.tsx'
 import HeldOpen from './held-open.tsx'
@@ -16,7 +15,6 @@ export default function TooltipPage() {
 			<Example of={Delay} />
 			<Example of={InAGroup} />
 			<Example of={HeldOpen} />
-			<Example of={Controlled} />
 			<Example of={Disabled} />
 			<ApiTable api={api} />
 		</>

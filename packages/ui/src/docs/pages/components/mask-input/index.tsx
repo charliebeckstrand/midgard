@@ -6,7 +6,6 @@ import Disabled from './disabled.tsx'
 import InternationalPhone from './international-phone.tsx'
 import MaskInputPlayground from './playground.tsx'
 import PostalCode from './postal-code.tsx'
-
 import ReadOnly from './read-only.tsx'
 import Validation from './validation.tsx'
 
