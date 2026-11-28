@@ -12,7 +12,7 @@ import {
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { FloatingSurface, type FloatingSurfaceProps } from '../../primitives/floating-surface'
-import { StandInGlassContext, useGlass } from '../../primitives/glass/context'
+import { PopoverGlassContext, useGlass } from '../../primitives/glass/context'
 import { useIntl } from '../../primitives/intl/use-intl'
 import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
 import type { scale } from '../../recipes/kata/date-picker'
@@ -210,7 +210,7 @@ export function DatePickerContent({
 		// dialog of the popover does.
 		return (
 			// The sheet takes the glass of the popover that it replaces.
-			<StandInGlassContext value={glass}>
+			<PopoverGlassContext value={glass}>
 				<Drawer open={open} onOpenChange={(next) => context.onOpenChange(next)}>
 					<DrawerPanel
 						ref={dialogRef}
@@ -239,7 +239,7 @@ export function DatePickerContent({
 						</DrawerBody>
 					</DrawerPanel>
 				</Drawer>
-			</StandInGlassContext>
+			</PopoverGlassContext>
 		)
 	}
 

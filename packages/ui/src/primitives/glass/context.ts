@@ -17,7 +17,7 @@ export const [GlassSurfacesContext, useGlassSurfaces] = createContext<boolean>('
 })
 
 /**
- * The glass of the overlay that a panel stands in for. On a phone, a Menu or a
+ * The glass of the popover that a panel replaces. On a phone, a Menu or a
  * DatePicker opens a Drawer in place of its popover, and writes the resolved
  * glass of the popover here. Then the Drawer has the surface that the popover
  * has on a desktop. A panel clears the flag for its contents, so a panel that
@@ -25,7 +25,7 @@ export const [GlassSurfacesContext, useGlassSurfaces] = createContext<boolean>('
  *
  * @internal
  */
-export const [StandInGlassContext, useStandInGlass] = createContext<boolean>('StandInGlass', {
+export const [PopoverGlassContext, usePopoverGlass] = createContext<boolean>('PopoverGlass', {
 	default: false,
 })
 
@@ -48,17 +48,17 @@ export function useGlass(): boolean {
  * Resolve the recipe `surface` variant for the panel of a Dialog, a Drawer, or
  * a Sheet. It follows the Surfaces setting of the reader: `'glass'` gives
  * `'glass'`, and `'solid'` gives `undefined`. A `<GlassProvider>` does not
- * change it. A panel that stands in for a glass popover is also glass
- * ({@link StandInGlassContext}).
+ * change it. A panel that replaces a glass popover is also glass
+ * ({@link PopoverGlassContext}).
  *
  * @returns `'glass'`, or `undefined` for the recipe's default variant.
  */
 export function useReaderSurface(): 'glass' | undefined {
 	const reader = useGlassSurfaces()
 
-	const standIn = useStandInGlass()
+	const popover = usePopoverGlass()
 
-	return reader || standIn ? 'glass' : undefined
+	return reader || popover ? 'glass' : undefined
 }
 
 /**
