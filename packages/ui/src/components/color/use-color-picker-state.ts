@@ -15,6 +15,8 @@ export type ColorPickerStateOptions = {
 	format: ColorFormat
 	alpha: boolean
 	onValueChange?: (value: string | Hsva) => void
+	open?: boolean
+	defaultOpen?: boolean
 	onOpenChange?: (open: boolean) => void
 	placement: FloatingPlacement
 	disabled?: boolean
@@ -50,6 +52,8 @@ export function useColorPickerState({
 	format,
 	alpha,
 	onValueChange,
+	open,
+	defaultOpen,
 	onOpenChange,
 	placement,
 	disabled,
@@ -88,10 +92,10 @@ export function useColorPickerState({
 		onValueChange: setValue,
 	})
 
-	// The picker is uncontrolled today, so no `open` prop goes in. The public
-	// callback only observes the open state.
 	const popover = useControlPickerPopover({
 		placement,
+		open,
+		defaultOpen,
 		onOpenChange,
 		readOnly: field.readOnly,
 		setTouched,

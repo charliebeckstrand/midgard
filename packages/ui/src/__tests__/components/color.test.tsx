@@ -948,6 +948,42 @@ describe('ColorPicker', () => {
 		expect(onOpenChange).toHaveBeenCalledTimes(2)
 	})
 
+	it('opens uncontrolled from defaultOpen', () => {
+		const { container } = renderUI(<ColorPicker defaultValue="#ef4444" defaultOpen />)
+
+		expect(getSlot(container, 'color-picker-button')).toBeExpanded()
+
+		expect(screen.getByRole('dialog')).toBeInTheDocument()
+	})
+
+	it('stays closed under a controlled open={false}, and reports the press', () => {
+		const onOpenChange = vi.fn()
+
+		const { container } = renderUI(
+			<ColorPicker defaultValue="#ef4444" open={false} onOpenChange={onOpenChange} />,
+		)
+
+		const button = getSlot(container, 'color-picker-button')
+
+		fireEvent.click(button)
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true)
+
+		expect(button).toBeCollapsed()
+
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+	})
+
+	// A read-only picker writes no color, so the panel that a controlled `open`
+	// shows takes no input, as the DatePicker under readOnly drops its footer.
+	it('shows a disabled panel under a controlled open while readOnly', () => {
+		renderUI(<ColorPicker defaultValue="#ef4444" readOnly open onOpenChange={() => {}} />)
+
+		const dialog = screen.getByRole('dialog')
+
+		expect(inside(dialog).getByRole('textbox')).toBeDisabled()
+	})
+
 	it('leaves the positioning wrapper free of floating-ui popup attributes', () => {
 		const { container } = renderUI(<ColorPicker defaultValue="#ef4444" />)
 

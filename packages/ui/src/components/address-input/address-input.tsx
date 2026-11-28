@@ -43,6 +43,7 @@ export type AddressInputProps = Omit<
 	| 'summarize'
 	| 'suffix'
 	| 'open'
+	| 'defaultOpen'
 	| 'onOpenChange'
 	| 'onQueryChange'
 	| 'clearOnEmpty'
