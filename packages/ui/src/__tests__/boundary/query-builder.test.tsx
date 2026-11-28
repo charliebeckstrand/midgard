@@ -1,6 +1,8 @@
+import { act } from '@testing-library/react'
 import { createRef, type ReactElement, type ReactNode, useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { JsonValue } from '../../components/json-tree'
+import { Form, FormReset } from '../../modules/form'
 import {
 	createGroup,
 	createRule,
@@ -11,7 +13,16 @@ import {
 import { findBuiltInOperator } from '../../modules/query/engine/query-operators'
 import { QueryBuilderRuleValue } from '../../modules/query/query-builder'
 import { ControlLockContext } from '../../primitives/control/context'
-import { allBySlot, bySlot, fireEvent, present, renderUI, screen, within } from '../helpers'
+import {
+	allBySlot,
+	bySlot,
+	fireEvent,
+	getSlot,
+	present,
+	renderUI,
+	screen,
+	within,
+} from '../helpers'
 
 // Overrides the shared `motion/react` mock: the pass-through `AnimatePresence`
 // never fires `onExitComplete`, blocking the Listbox's deferred-select flush.
@@ -1119,5 +1130,119 @@ describe('QueryBuilder reorder grips', () => {
 		)
 
 		for (const grip of grips()) expect(grip).toBeDisabled()
+	})
+})
+
+describe('QueryBuilder form binding', () => {
+	const textInput = (container: HTMLElement) =>
+		present<HTMLInputElement>(container.querySelector('input[type="text"]'), 'input[type="text"]')
+
+	const seed = () =>
+		createGroup('and', [
+			{ id: 'r1', type: 'rule', field: 'name', operator: 'contains', value: 'Ada' },
+		])
+
+	it('seeds the tree from Form.defaultValues and ignores its own defaultValue', () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ filter: seed() }}>
+				<QueryBuilder
+					fields={fields}
+					name="filter"
+					defaultValue={createGroup('and', [createRule(fields[0]), createRule(fields[1])])}
+				/>
+			</Form>,
+		)
+
+		expect(allBySlot(container, 'query-rule')).toHaveLength(1)
+
+		expect(textInput(container)).toHaveValue('Ada')
+	})
+
+	it('writes each edit to the field, and calls onValueChange', async () => {
+		const onSubmit = vi.fn()
+
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(
+			<Form defaultValues={{ filter: seed() }} onSubmit={onSubmit}>
+				<QueryBuilder fields={fields} name="filter" onValueChange={onValueChange} />
+			</Form>,
+		)
+
+		fireEvent.change(textInput(container), { target: { value: 'Grace' } })
+
+		expect(onValueChange.mock.calls.at(-1)?.[0].children[0]).toMatchObject({ value: 'Grace' })
+
+		await act(async () => {
+			fireEvent.submit(getSlot(container, 'form'))
+		})
+
+		expect(onSubmit.mock.calls.at(-1)?.[0].filter.children[0]).toMatchObject({ value: 'Grace' })
+	})
+
+	it('restores the field value on a reset of the Form', () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ filter: seed() }}>
+				<QueryBuilder fields={fields} name="filter" />
+				<FormReset>Reset</FormReset>
+			</Form>,
+		)
+
+		fireEvent.change(textInput(container), { target: { value: 'Grace' } })
+
+		expect(textInput(container)).toHaveValue('Grace')
+
+		fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+
+		expect(textInput(container)).toHaveValue('Ada')
+	})
+
+	it('lets an explicit value win over the field', () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ filter: seed() }}>
+				<QueryBuilder fields={fields} name="filter" value={createGroup('and')} />
+			</Form>,
+		)
+
+		expect(allBySlot(container, 'query-rule')).toHaveLength(0)
+	})
+
+	it('marks the root invalid on a field error, and takes the focus on a refused submit', async () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ filter: seed() }} validate={{ filter: () => 'Add a filter.' }}>
+				<QueryBuilder fields={fields} name="filter" aria-label="Filters" />
+				<button type="submit">Submit</button>
+			</Form>,
+		)
+
+		const root = screen.getByRole('group', { name: 'Filters' })
+
+		expect(root).not.toHaveAttribute('aria-invalid')
+
+		expect(root).not.toHaveAttribute('name')
+
+		await act(async () => {
+			fireEvent.submit(getSlot(container, 'form'))
+		})
+
+		expect(root).toHaveAttribute('aria-invalid', 'true')
+
+		expect(root).toHaveAttribute('data-invalid')
+
+		expect(root.contains(document.activeElement)).toBe(true)
+	})
+
+	it('lets an explicit invalid win over the field error', async () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ filter: seed() }} validate={{ filter: () => 'Add a filter.' }}>
+				<QueryBuilder fields={fields} name="filter" aria-label="Filters" invalid={false} />
+			</Form>,
+		)
+
+		await act(async () => {
+			fireEvent.submit(getSlot(container, 'form'))
+		})
+
+		expect(screen.getByRole('group', { name: 'Filters' })).not.toHaveAttribute('aria-invalid')
 	})
 })
