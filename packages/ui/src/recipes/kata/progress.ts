@@ -72,20 +72,30 @@ export const k = defineKata(
 					/** One segment. It shrinks with the others when the gaps need room, and the track rounds its ends. */
 					segment: ['min-w-0', 'shrink', 'rounded-none'],
 					/**
-					 * The row of fills of a bar with `steps`: it takes the track color,
-					 * and a mask cuts a 2 px gap between each two steps. The steps and
-					 * the gaps fill the row exactly, so the two ends of the row are
-					 * steps. The count is in `--progress-steps`. Under forced colors the
-					 * mask would hide the empty steps and the edge of the bar, so the
-					 * bar shows as one track.
+					 * One step of a bar with `steps`: a part of the track that holds its
+					 * own fill. The row of fills puts 2 px of surface between the steps.
+					 * The first and the last step round the two ends of the bar, so the
+					 * edge that a step draws under forced colors follows the round end.
+					 * Under forced colors the track color goes, so each step draws its
+					 * edge inside its box.
 					 */
-					steps: [
+					step: [
+						'relative',
+						'min-w-0',
+						'flex-1',
+						'overflow-hidden',
+						'first:rounded-s-full',
+						'last:rounded-e-full',
 						...track,
-						'[mask-image:repeating-linear-gradient(to_right,#000_0_calc((100%+2px)/var(--progress-steps)-2px),transparent_0_calc((100%+2px)/var(--progress-steps)))]',
-						'forced-colors:[mask-image:none]',
+						'forced-colors:outline-solid forced-colors:outline-1 forced-colors:-outline-offset-1',
 					],
-					/** The root of a bar with `steps`: the row of fills draws the track, so the gaps show the surface. */
-					stepped: mode('bg-transparent', 'dark:bg-transparent'),
+					/** A step of the `rounded` shape: round at each end. */
+					stepRounded: rounded.full,
+					/**
+					 * The root of a bar with `steps`: the steps draw the track, so the gaps
+					 * show the surface, and each step draws its own edge under forced colors.
+					 */
+					stepped: [...mode('bg-transparent', 'dark:bg-transparent'), 'forced-colors:outline-none'],
 					/** The free part of the track between the segments from the start and the segments from the end. */
 					spacer: ['min-w-0', 'flex-1'],
 					/**
@@ -138,6 +148,12 @@ export const k = defineKata(
 		spring: spring.settle,
 		/** Value-fill jump: under reduced motion, the bar and gauge go to their value at once. */
 		still: ugoki.instant,
+		/**
+		 * The fill of a bar or a gauge with steps: the steps fill one after
+		 * another, at a constant pace. A whole step takes `pace`, and a change
+		 * across many steps takes `total` at most.
+		 */
+		step: { pace: ugoki.duration[150], total: ugoki.duration[800], ease: ugoki.ease.linear },
 	},
 )
 

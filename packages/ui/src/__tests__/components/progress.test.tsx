@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ProgressBar, ProgressGauge } from '../../components/progress'
+import { GAUGE_STEP_GAP } from '../../components/progress/progress-gauge-constants'
+import { stepLevel, stepShare, stepTransition } from '../../components/progress/progress-steps'
 import { LocaleProvider } from '../../providers/locale'
 import { bySlot, renderUI, screen } from '../helpers'
 
@@ -186,6 +188,9 @@ describe('ProgressBar segments and marks', () => {
 })
 
 describe('ProgressBar steps', () => {
+	const findSteps = (container: HTMLElement) =>
+		Array.from(bySlot(container, 'progress-steps')?.children ?? []) as HTMLElement[]
+
 	it('has no steps row without steps', () => {
 		const { container } = renderUI(<ProgressBar value={40} aria-label="Progress" />)
 
@@ -193,15 +198,26 @@ describe('ProgressBar steps', () => {
 	})
 
 	it.each([
-		[5, '5'],
-		[3.4, '3'],
-		[1, '2'],
-	])('divides the track into the steps of steps=%s', (steps, drawn) => {
+		[5, 5],
+		[3.4, 3],
+		[1, 2],
+		[{ count: 4, shape: 'rounded' as const }, 4],
+	])('divides the track into the steps of steps=%o', (steps, drawn) => {
 		const { container } = renderUI(<ProgressBar value={40} steps={steps} aria-label="Progress" />)
 
-		expect(bySlot(container, 'progress-steps')?.style.getPropertyValue('--progress-steps')).toBe(
-			drawn,
+		expect(findSteps(container)).toHaveLength(drawn)
+	})
+
+	it('rounds each step of the rounded shape only', () => {
+		const flat = renderUI(<ProgressBar value={2} max={4} steps={4} aria-label="Flat" />)
+
+		const round = renderUI(
+			<ProgressBar value={2} max={4} steps={{ count: 4, shape: 'rounded' }} aria-label="Round" />,
 		)
+
+		expect(findSteps(flat.container)[1]?.className).not.toContain('rounded-full')
+
+		expect(findSteps(round.container)[1]?.className).toContain('rounded-full')
 	})
 
 	it('keeps the role and the value with steps', () => {
@@ -218,7 +234,7 @@ describe('ProgressBar steps', () => {
 		expect(el).toHaveAttribute('aria-valuemax', '5')
 	})
 
-	it('stays indeterminate with steps and no value', () => {
+	it('shows no steps when indeterminate', () => {
 		const { container } = renderUI(<ProgressBar steps={5} aria-label="Loading" />)
 
 		const el = bySlot(container, 'progress-bar')
@@ -226,6 +242,8 @@ describe('ProgressBar steps', () => {
 		expect(el).toHaveRole('progressbar')
 
 		expect(el).not.toHaveAttribute('aria-valuenow')
+
+		expect(bySlot(container, 'progress-steps')).toBeNull()
 	})
 })
 
@@ -321,14 +339,13 @@ describe('ProgressGauge', () => {
 		}
 	})
 
+	const findArcs = (container: HTMLElement) =>
+		Array.from(bySlot(container, 'progress-gauge')?.querySelectorAll('circle') ?? [])
+
 	it('draws a continuous ring with no steps', () => {
 		const { container } = renderUI(<ProgressGauge value={40} aria-label="Progress" />)
 
-		const gauge = bySlot(container, 'progress-gauge')
-
-		expect(gauge?.querySelector('mask')).toBeNull()
-
-		expect(gauge?.querySelector('g')).not.toHaveAttribute('mask')
+		expect(findArcs(container)).toHaveLength(2)
 	})
 
 	it.each([
@@ -336,36 +353,44 @@ describe('ProgressGauge', () => {
 		[3.4, 3],
 		[1, 2],
 		[100, 24],
-	])('divides the ring into the arcs of steps=%s (%i drawn)', (steps, drawn) => {
+		[{ count: 6, shape: 'rounded' as const }, 6],
+	])('draws a track arc and a fill arc for each step of steps=%o', (steps, drawn) => {
 		const { container } = renderUI(<ProgressGauge value={40} steps={steps} aria-label="Progress" />)
 
-		const gauge = bySlot(container, 'progress-gauge')
-
-		const mask = gauge?.querySelector('mask')
-
-		expect(gauge?.querySelector('g')).toHaveAttribute('mask', `url(#${mask?.id})`)
-
-		const [dash = 0, gap = 0] = (
-			mask?.querySelector('circle')?.getAttribute('stroke-dasharray') ?? ''
-		)
-			.split(' ')
-			.map(Number)
-
-		const radius = Number(mask?.querySelector('circle')?.getAttribute('r'))
-
-		expect((dash + gap) * drawn).toBeCloseTo(2 * Math.PI * radius)
+		expect(findArcs(container)).toHaveLength(drawn * 2)
 	})
 
-	it('does not fade a short arc of a ring with steps', () => {
+	it('gives each arc the pitch of a step, less the gap', () => {
+		const { container } = renderUI(<ProgressGauge value={40} steps={8} aria-label="Progress" />)
+
+		const [arc] = findArcs(container)
+
+		const radius = Number(arc?.getAttribute('r'))
+
+		const dash = Number(arc?.getAttribute('stroke-dasharray')?.split(' ')[0])
+
+		expect(dash + GAUGE_STEP_GAP).toBeCloseTo((2 * Math.PI * radius) / 8)
+	})
+
+	it('shortens a rounded arc by its caps and gives it round caps', () => {
 		const { container } = renderUI(
-			<ProgressGauge value={1} max={24} steps={24} strokeWidth={6} aria-label="Progress" />,
+			<ProgressGauge
+				value={40}
+				steps={{ count: 8, shape: 'rounded' }}
+				strokeWidth={3}
+				aria-label="Progress"
+			/>,
 		)
 
-		const fill = bySlot(container, 'progress-gauge')?.querySelector<SVGCircleElement>(
-			'g > circle:last-child',
-		)
+		const [arc] = findArcs(container)
 
-		expect(fill?.style.opacity).toBe('1')
+		const radius = Number(arc?.getAttribute('r'))
+
+		const dash = Number(arc?.getAttribute('stroke-dasharray')?.split(' ')[0])
+
+		expect(dash + GAUGE_STEP_GAP + 3).toBeCloseTo((2 * Math.PI * radius) / 8)
+
+		expect(arc).toHaveAttribute('stroke-linecap', 'round')
 	})
 
 	it('keeps the role and the value with steps', () => {
@@ -380,5 +405,53 @@ describe('ProgressGauge', () => {
 		expect(el).toHaveAttribute('aria-valuenow', '3')
 
 		expect(el).toHaveAttribute('aria-valuemax', '8')
+	})
+})
+
+describe('progress steps', () => {
+	it('gives the level of a value in steps, held between 0 and the count', () => {
+		expect(stepLevel(2.5, 5, 5)).toBe(2.5)
+
+		expect(stepLevel(50, 100, 8)).toBe(4)
+
+		expect(stepLevel(150, 100, 8)).toBe(8)
+
+		expect(stepLevel(1, 0, 8)).toBe(0)
+	})
+
+	it('gives each step its share of the level', () => {
+		expect([0, 1, 2, 3, 4].map((index) => stepShare(index, 2.5))).toEqual([1, 1, 0.5, 0, 0])
+	})
+
+	it('fills the steps of a rise one after another, from the first', () => {
+		const [first, second, third] = [0, 1, 2].map((index) => stepTransition(index, 0, 3, false))
+
+		expect(first?.delay).toBe(0)
+
+		expect(second?.delay).toBeCloseTo(first?.duration ?? 0)
+
+		expect(third?.delay).toBeCloseTo((first?.duration ?? 0) * 2)
+	})
+
+	it('empties the steps of a fall one after another, from the last', () => {
+		const [first, , third] = [0, 1, 2].map((index) => stepTransition(index, 3, 0, false))
+
+		expect(third?.delay).toBe(0)
+
+		expect(first?.delay).toBeCloseTo((third?.duration ?? 0) * 2)
+	})
+
+	it('moves at the same pace through a part of a step', () => {
+		const whole = stepTransition(0, 0, 1, false)
+
+		const half = stepTransition(1, 0, 1.5, false)
+
+		expect(half.duration).toBeCloseTo(whole.duration / 2)
+	})
+
+	it('does not move a step outside the change, or under reduced motion', () => {
+		expect(stepTransition(4, 0, 2, false).duration).toBe(0)
+
+		expect(stepTransition(0, 0, 2, true).duration).toBe(0)
 	})
 })

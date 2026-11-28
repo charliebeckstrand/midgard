@@ -1,7 +1,7 @@
 'use client'
 
 import { useMotionValue, useTransform } from 'motion/react'
-import { type ComponentProps, type ReactNode, useId } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useIntl } from '../../primitives/intl/use-intl'
@@ -18,6 +18,14 @@ import {
 	GAUGE_STROKE_WIDTH,
 	GAUGE_VIEW_BOX,
 } from './progress-gauge-constants'
+import {
+	type ProgressStepConfig,
+	resolveSteps,
+	stepLevel,
+	stepShare,
+	stepTransition,
+} from './progress-steps'
+import { useProgressStepStart } from './use-progress-step-start'
 
 type ProgressColor = keyof typeof k.color
 
@@ -63,13 +71,13 @@ export type ProgressGaugeProps = AccessibleName &
 		strokeWidth?: number
 		/**
 		 * The count of equal arcs that the ring divides into, with a gap between
-		 * each two. The fill does not snap to an arc: with `max` equal to `steps`,
-		 * each whole value fills whole arcs. The gauge rounds the count and holds
-		 * it between 2 and 24. Omit it for a continuous ring.
-		 * @minimum 2
-		 * @maximum 24
+		 * each two, or the count and the shape of the arcs. A rounded arc keeps
+		 * the same gap between its round ends. The fill does not snap to an arc:
+		 * with `max` equal to the count, each whole value fills whole arcs. The
+		 * arcs fill one after another. The gauge rounds the count and holds it
+		 * between 2 and 24. Omit it for a continuous ring.
 		 */
-		steps?: number
+		steps?: number | ProgressStepConfig
 	}
 
 /**
@@ -78,7 +86,7 @@ export type ProgressGaugeProps = AccessibleName &
  * readout. The ring mounts at its value and animates each change of value. The ring and the readout take the step of the nearest density
  * scope, and an explicit `size` opens a scope on the root. It respects
  * reduced-motion. With `steps`, the ring divides into equal arcs, with the
- * first gap at the top.
+ * first gap at the top. Each arc fills in turn, at a constant pace.
  *
  * @remarks
  * Always determinate: exposes `aria-valuenow`/`aria-valuemin`/`aria-valuemax`,
@@ -102,21 +110,9 @@ export function ProgressGauge({
 
 	const strokeWidth = clamp(rawStrokeWidth, GAUGE_STROKE_WIDTH.min, GAUGE_STROKE_WIDTH.max)
 
-	const radius = (GAUGE_VIEW_BOX - strokeWidth) / 2
-
 	const percent = clamp(pct(value, 0, max), 0, 100)
 
-	const circumference = 2 * Math.PI * radius
-
-	const offset = circumference - (percent / 100) * circumference
-
-	const steps =
-		rawSteps === undefined || Number.isNaN(rawSteps)
-			? undefined
-			: clamp(Math.round(rawSteps), GAUGE_STEPS.min, GAUGE_STEPS.max)
-
-	// A mask id is a fragment in `url()`, which does not take the colons of `useId`.
-	const maskId = `progress-gauge-steps-${useId().replace(/[^\w-]/g, '')}`
+	const steps = resolveSteps(rawSteps, GAUGE_STEPS.min, GAUGE_STEPS.max)
 
 	const intl = useIntl()
 
@@ -130,14 +126,7 @@ export function ProgressGauge({
 	// new value without a spring.
 	const still = usePrefersReducedMotion()
 
-	// The animation moves this value, which the fill reads through `style`.
-	const dashOffset = useMotionValue(offset)
-
-	// At 0% the dash has no length, but its round cap still paints a dot. The
-	// fill fades out over the last cap width of its length, so 0% shows the
-	// track only, and an arc longer than its caps shows at full opacity. A ring
-	// with steps has butt caps, which paint no dot, so its fill does not fade.
-	const fillOpacity = useTransform(dashOffset, [circumference - strokeWidth, circumference], [1, 0])
+	const ring = { strokeWidth, radius: (GAUGE_VIEW_BOX - strokeWidth) / 2, color, still }
 
 	return (
 		<div
@@ -155,68 +144,157 @@ export function ProgressGauge({
 				viewBox={`0 0 ${GAUGE_VIEW_BOX} ${GAUGE_VIEW_BOX}`}
 				className="size-full -rotate-90"
 			>
-				{steps !== undefined && (
-					<mask
-						id={maskId}
-						maskUnits="userSpaceOnUse"
-						x={0}
-						y={0}
-						width={GAUGE_VIEW_BOX}
-						height={GAUGE_VIEW_BOX}
-					>
-						{/*
-						 * The dashes are the arcs. Each dash is wider than the ring, so the
-						 * mask cuts only the gaps. The ring starts at the top, and the
-						 * offset puts the middle of a gap there.
-						 */}
-						<circle
-							cx={GAUGE_VIEW_BOX / 2}
-							cy={GAUGE_VIEW_BOX / 2}
-							r={radius}
-							fill="none"
-							stroke="white"
-							strokeWidth={strokeWidth + 2}
-							strokeDasharray={`${circumference / steps - GAUGE_STEP_GAP} ${GAUGE_STEP_GAP}`}
-							strokeDashoffset={-GAUGE_STEP_GAP / 2}
-						/>
-					</mask>
-				)}
-
-				<g mask={steps === undefined ? undefined : `url(#${maskId})`}>
-					{/* Track */}
-					<circle
-						cx={GAUGE_VIEW_BOX / 2}
-						cy={GAUGE_VIEW_BOX / 2}
-						r={radius}
-						fill="none"
-						strokeWidth={strokeWidth}
-						className={k().gauge.track}
+				{steps === undefined ? (
+					<ContinuousRing {...ring} percent={percent} />
+				) : (
+					<SteppedRing
+						{...ring}
+						level={stepLevel(clamp(value, 0, max), max, steps.count)}
+						steps={steps.count}
+						rounded={steps.rounded}
 					/>
-
-					{/* Fill. The `m` circle animates with the features that a `ReducedMotion` root loads. */}
-					<ReducedMotion>
-						<m.circle
-							cx={GAUGE_VIEW_BOX / 2}
-							cy={GAUGE_VIEW_BOX / 2}
-							r={radius}
-							fill="none"
-							strokeWidth={strokeWidth}
-							strokeLinecap={steps === undefined ? 'round' : 'butt'}
-							strokeDasharray={circumference}
-							className={cn(k.color[color].stroke)}
-							style={{
-								strokeDashoffset: dashOffset,
-								opacity: steps === undefined ? fillOpacity : 1,
-							}}
-							initial={false}
-							animate={{ strokeDashoffset: offset }}
-							transition={still ? k.still : k.spring}
-						/>
-					</ReducedMotion>
-				</g>
+				)}
 			</svg>
 
 			{hasContent(label) && <span className={k().gauge.label}>{label}</span>}
 		</div>
+	)
+}
+
+/** The geometry and the motion that both forms of the ring share. */
+type RingProps = { strokeWidth: number; radius: number; color: ProgressColor; still: boolean }
+
+/** The ring with no steps: the track, and one arc of fill from the top. */
+function ContinuousRing({
+	strokeWidth,
+	radius,
+	color,
+	still,
+	percent,
+}: RingProps & { percent: number }) {
+	const circumference = 2 * Math.PI * radius
+
+	const offset = circumference - (percent / 100) * circumference
+
+	// The animation moves this value, which the fill reads through `style`.
+	const dashOffset = useMotionValue(offset)
+
+	// At 0% the dash has no length, but its round cap still paints a dot. The
+	// fill fades out over the last cap width of its length, so 0% shows the
+	// track only, and an arc longer than its caps shows at full opacity.
+	const fillOpacity = useTransform(dashOffset, [circumference - strokeWidth, circumference], [1, 0])
+
+	return (
+		<>
+			{/* Track */}
+			<circle
+				cx={GAUGE_VIEW_BOX / 2}
+				cy={GAUGE_VIEW_BOX / 2}
+				r={radius}
+				fill="none"
+				strokeWidth={strokeWidth}
+				className={k().gauge.track}
+			/>
+
+			{/* Fill. The `m` circle animates with the features that a `ReducedMotion` root loads. */}
+			<ReducedMotion>
+				<m.circle
+					cx={GAUGE_VIEW_BOX / 2}
+					cy={GAUGE_VIEW_BOX / 2}
+					r={radius}
+					fill="none"
+					strokeWidth={strokeWidth}
+					strokeLinecap="round"
+					strokeDasharray={circumference}
+					className={cn(k.color[color].stroke)}
+					style={{ strokeDashoffset: dashOffset, opacity: fillOpacity }}
+					initial={false}
+					animate={{ strokeDashoffset: offset }}
+					transition={still ? k.still : k.spring}
+				/>
+			</ReducedMotion>
+		</>
+	)
+}
+
+/**
+ * The ring with steps: one arc of track and one arc of fill for each step. The
+ * first gap is at the top. Each arc of fill animates its own share, and the
+ * arcs take turns (`stepTransition`).
+ */
+function SteppedRing({
+	strokeWidth,
+	radius,
+	color,
+	still,
+	level,
+	steps,
+	rounded,
+}: RingProps & { level: number; steps: number; rounded: boolean }) {
+	const from = useProgressStepStart(level)
+
+	const circumference = 2 * Math.PI * radius
+
+	const pitch = circumference / steps
+
+	// A round cap stands half the stroke past each end of the dash, so a
+	// rounded dash is one stroke shorter, and the gap between the caps stays.
+	const cap = rounded ? strokeWidth : 0
+
+	const length = Math.max(pitch - GAUGE_STEP_GAP - cap, 0)
+
+	const arc = (index: number) => ({
+		cx: GAUGE_VIEW_BOX / 2,
+		cy: GAUGE_VIEW_BOX / 2,
+		r: radius,
+		fill: 'none',
+		strokeWidth,
+		strokeLinecap: rounded ? ('round' as const) : ('butt' as const),
+		strokeDasharray: `${length} ${circumference}`,
+		// The dash starts at the start of the circle, which is the top. Each arc
+		// turns to its place: past the steps before it, and half a gap and half a cap on.
+		transform: `rotate(${((index * pitch + (GAUGE_STEP_GAP + cap) / 2) / circumference) * 360} ${GAUGE_VIEW_BOX / 2} ${GAUGE_VIEW_BOX / 2})`,
+	})
+
+	const indexes = Array.from({ length: steps }, (_, index) => index)
+
+	return (
+		<>
+			{indexes.map((index) => (
+				<circle key={index} {...arc(index)} className={k().gauge.track} />
+			))}
+
+			{/* Fill. The `m` circles animate with the features that a `ReducedMotion` root loads. */}
+			<ReducedMotion>
+				{indexes.map((index) => {
+					const share = stepShare(index, level)
+
+					const transition = stepTransition(index, from, level, still)
+
+					return (
+						<m.circle
+							key={index}
+							{...arc(index)}
+							className={cn(k.color[color].stroke)}
+							initial={false}
+							animate={{
+								strokeDashoffset: length * (1 - share),
+								// An empty rounded dash still paints the dot of its caps, so an
+								// empty arc hides. It shows as the fill reaches it, and hides as
+								// the fill leaves it.
+								opacity: share > 0 ? 1 : 0,
+							}}
+							transition={{
+								strokeDashoffset: transition,
+								opacity: {
+									duration: 0,
+									delay: share > 0 ? transition.delay : transition.delay + transition.duration,
+								},
+							}}
+						/>
+					)
+				})}
+			</ReducedMotion>
+		</>
 	)
 }

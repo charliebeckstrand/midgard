@@ -1107,6 +1107,10 @@
 		"defaultMessage": "Underline",
 		"description": "Text of a demo in the docs as aria-label, label, in components/icon-button/held-toggle.tsx, components/toolbar/playground.tsx, components/toolbar/with-groups.tsx and 1 more."
 	},
+	"docs.demo.033955d469b6": {
+		"defaultMessage": "Fill",
+		"description": "Text of a demo in the docs, in components/progress/gauge/steps.tsx, components/progress/steps.tsx."
+	},
 	"docs.demo.0426ea0407ce": {
 		"defaultMessage": "Selected order",
 		"description": "Text of a demo in the docs as aria-label, in layouts/sidebar-layout/with-aside.tsx."
@@ -3207,6 +3211,10 @@
 		"defaultMessage": "Export to CSV",
 		"description": "Text of a demo in the docs, in components/menu/submenus.tsx."
 	},
+	"docs.demo.7346030400bf": {
+		"defaultMessage": "Checklist",
+		"description": "Text of a demo in the docs as aria-label, in components/progress/steps.tsx."
+	},
 	"docs.demo.735beee2e390": {
 		"defaultMessage": "Minimum",
 		"description": "Text of a demo in the docs as labels, in components/slider/range.tsx."
@@ -5021,7 +5029,7 @@
 	},
 	"docs.demo.c6c094bc0054": {
 		"defaultMessage": "Empty",
-		"description": "Text of a demo in the docs, in components/accordion/controlled.tsx, components/address-input/business-search.tsx, components/address-input/controlled.tsx and 25 more."
+		"description": "Text of a demo in the docs, in components/accordion/controlled.tsx, components/address-input/business-search.tsx, components/address-input/controlled.tsx and 27 more."
 	},
 	"docs.demo.c7c641427c0d": {
 		"defaultMessage": "People, server pages",
@@ -7918,10 +7926,6 @@
 	"docs.prop.step": {
 		"defaultMessage": "Step",
 		"description": "The label of a field of a playground in the docs. The field sets the prop step of NumberInput, Rating, Slider."
-	},
-	"docs.prop.steps": {
-		"defaultMessage": "Steps",
-		"description": "The label of a field of a playground in the docs. The field sets the prop steps of ProgressBar, ProgressGauge."
 	},
 	"docs.prop.streaming": {
 		"defaultMessage": "Streaming",

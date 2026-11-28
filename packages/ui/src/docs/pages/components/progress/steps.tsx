@@ -1,5 +1,28 @@
+import { useState } from 'react'
+import { Button } from 'ui/button'
+import { Flex } from 'ui/flex'
 import { ProgressBar } from 'ui/progress'
+import { Stack } from 'ui/stack'
+
+const COUNT = 5
 
 export default function Steps() {
-	return <ProgressBar steps={5} max={5} value={3} color="blue" aria-label="Onboarding" />
+	const [value, setValue] = useState(3)
+
+	return (
+		<Stack gap="md">
+			<ProgressBar steps={COUNT} max={COUNT} value={value} color="blue" aria-label="Onboarding" />
+			<ProgressBar
+				steps={{ count: COUNT, shape: 'rounded' }}
+				max={COUNT}
+				value={value}
+				color="green"
+				aria-label="Checklist"
+			/>
+			<Flex gap="sm">
+				<Button onClick={() => setValue(0)}>Empty</Button>
+				<Button onClick={() => setValue(COUNT)}>Fill</Button>
+			</Flex>
+		</Stack>
+	)
 }

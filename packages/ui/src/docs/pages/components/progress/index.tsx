@@ -12,7 +12,7 @@ export default function ProgressPage() {
 	return (
 		<>
 			<PageTabs tabs={TABS}>
-				<Playground of={ProgressPlayground} api={api} free={{ value: 60, steps: '' }} />
+				<Playground of={ProgressPlayground} api={api} free={{ value: 60 }} />
 				<Example of={Color} />
 				<Example of={Size} />
 				<Example of={Segments} />

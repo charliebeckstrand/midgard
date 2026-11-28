@@ -15,3 +15,4 @@ export {
 export { ProgressBarSkeleton, type ProgressBarSkeletonProps } from './progress-bar-skeleton'
 export { ProgressGauge, type ProgressGaugeProps } from './progress-gauge'
 export { ProgressGaugeSkeleton, type ProgressGaugeSkeletonProps } from './progress-gauge-skeleton'
+export type { ProgressStepConfig } from './progress-steps'

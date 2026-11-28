@@ -1,6 +1,6 @@
 'use client'
 
-import { type ComponentProps, type CSSProperties, type ReactNode, useId } from 'react'
+import { type ComponentProps, useId } from 'react'
 import { cn } from '../../core/cn'
 import { useAriaIds } from '../../hooks/use-aria-ids'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
@@ -16,6 +16,14 @@ import {
 import type { AccessibleName } from '../../types/accessible-name'
 import { clamp } from '../../utilities/clamp'
 import { pct } from '../../utilities/pct'
+import {
+	type ProgressStepConfig,
+	resolveSteps,
+	stepLevel,
+	stepShare,
+	stepTransition,
+} from './progress-steps'
+import { useProgressStepStart } from './use-progress-step-start'
 
 /** The palette color of a fill or a segment. */
 export type ProgressColor = NonNullable<ProgressBarFillVariants['color']>
@@ -94,22 +102,30 @@ export type ProgressBarProps = AccessibleName &
 		 * @defaultValue 'zinc'
 		 */
 		color?: ProgressColor
-		/**
-		 * The parts of the bar, in place of `value`, such as the seats of each
-		 * party. They keep their order, with 2 px of track between them.
-		 */
-		segments?: ProgressSegment[]
 		/** Lines across the bar at given values, such as a majority. */
 		marks?: ProgressMark[]
-		/**
-		 * The count of equal steps that the track divides into, with 2 px of
-		 * track between each two. The fill does not snap to a step: with `max`
-		 * equal to `steps`, each whole value fills whole steps. The bar rounds
-		 * the count and holds it at 2 or more. Omit it for a continuous track.
-		 * @minimum 2
-		 */
-		steps?: number
-	}
+	} & (
+		| {
+				/**
+				 * The parts of the bar, in place of `value`, such as the seats of each
+				 * party. They keep their order, with 2 px of track between them.
+				 */
+				segments?: ProgressSegment[]
+				steps?: never
+		  }
+		| {
+				segments?: never
+				/**
+				 * The count of equal steps that the track divides into, with 2 px
+				 * between each two, or the count and the shape of the steps. The fill
+				 * does not snap to a step: with `max` equal to the count, each whole
+				 * value fills whole steps. The steps fill one after another. The bar
+				 * rounds the count and holds it at 2 or more. An indeterminate bar
+				 * shows no steps. Omit it for a continuous track.
+				 */
+				steps?: number | ProgressStepConfig
+		  }
+	)
 
 /**
  * Linear progress indicator rendered as a `role="progressbar"`. Determinate
@@ -127,6 +143,7 @@ export type ProgressBarProps = AccessibleName &
  * description names each part and its value, then `max`. `marks` draw lines
  * across the bar, such as a majority, with an optional label above the track.
  * `steps` divides the track into equal steps, with a gap between each two.
+ * Each step fills in turn, at a constant pace.
  *
  * @remarks
  * Exposes `aria-valuenow`/`aria-valuemin`/`aria-valuemax` when determinate and
@@ -152,10 +169,7 @@ export function ProgressBar({
 	// spring.
 	const still = usePrefersReducedMotion()
 
-	const steps =
-		rawSteps === undefined || Number.isNaN(rawSteps)
-			? undefined
-			: Math.max(Math.round(rawSteps), PROGRESS_STEPS_MIN)
+	const steps = resolveSteps(rawSteps, PROGRESS_STEPS_MIN, Number.POSITIVE_INFINITY)
 
 	if (segments || marks?.length || steps !== undefined) {
 		return (
@@ -212,13 +226,18 @@ export function ProgressBar({
 /** The lowest count of steps of a bar with `steps`. One step is the continuous track. */
 const PROGRESS_STEPS_MIN = 2
 
-type LayeredBarProps = Omit<ProgressBarProps, 'max'> & { max: number; still: boolean }
+type LayeredBarProps = Omit<ProgressBarProps, 'max' | 'segments' | 'steps'> & {
+	max: number
+	still: boolean
+	segments: ProgressSegment[] | undefined
+	steps: ReturnType<typeof resolveSteps>
+}
 
 /**
  * The bar with segments, marks, or steps. A plain `value` is one segment in
  * the color of the bar. The root does not clip, so a mark stands past the
- * track. The row of fills clips the segments in its place. With steps, the
- * row of fills also draws the track and cuts the gaps, so a mark stays whole.
+ * track. The row of fills clips the segments in its place. With steps and a
+ * value, each step draws its part of the track, so a mark stays whole.
  */
 function LayeredBar({
 	value,
@@ -249,35 +268,32 @@ function LayeredBar({
 
 	const labelled = marks.some((mark) => mark.label)
 
+	// An indeterminate bar has no count of steps to show.
+	const stepped = parts.length ? steps : undefined
+
 	return (
 		<div
 			data-slot="progress-bar"
 			data-density={size}
 			{...props}
-			{...(single
-				? {
-						role: 'progressbar',
-						'aria-valuenow': parts[0] ? clamp(parts[0].value, 0, max) : undefined,
-						'aria-valuemin': 0,
-						'aria-valuemax': max,
-					}
-				: { role: 'img' })}
+			{...(single ? valueProps(parts[0], max) : { role: 'img' })}
 			aria-describedby={ariaDescribedBy}
 			className={cn(
 				k().base,
 				k().bar.layered,
 				labelled && k().bar.labelled,
-				steps !== undefined && k().bar.stepped,
+				stepped && k().bar.stepped,
 				className,
 			)}
 		>
-			<Fills steps={steps}>
-				{parts.length || segments ? (
-					<Segments parts={parts} max={max} still={still} />
-				) : (
-					<div className={cn(k({ color }).bar.fill, k().bar.indeterminate)} />
-				)}
-			</Fills>
+			<Fills
+				steps={stepped}
+				parts={parts}
+				indeterminate={!(parts.length || segments)}
+				max={max}
+				color={color}
+				still={still}
+			/>
 			{marks.map((mark) => (
 				<Mark key={mark.value} mark={mark} max={max} />
 			))}
@@ -290,21 +306,96 @@ function LayeredBar({
 	)
 }
 
+/** The role and the value of a layered bar with one value: the value of its one part, if any. */
+function valueProps(part: ProgressSegment | undefined, max: number) {
+	return {
+		role: 'progressbar',
+		'aria-valuenow': part ? clamp(part.value, 0, max) : undefined,
+		'aria-valuemin': 0,
+		'aria-valuemax': max,
+	} as const
+}
+
 /**
- * The row of fills of a layered bar. With steps, it also draws the track and
- * cuts the gaps between the steps.
+ * The row of fills of a layered bar: the steps of a bar with steps and a
+ * value, the segments, or the sweep of an indeterminate bar.
  */
-function Fills({ steps, children }: { steps: number | undefined; children: ReactNode }) {
-	if (steps === undefined) return <div className={k().bar.fills}>{children}</div>
+function Fills({
+	steps,
+	parts,
+	indeterminate,
+	max,
+	color,
+	still,
+}: {
+	steps: { count: number; rounded: boolean } | undefined
+	parts: ProgressSegment[]
+	indeterminate: boolean
+	max: number
+	color: ProgressColor | undefined
+	still: boolean
+}) {
+	// A bar with steps has one part: its value.
+	if (steps && parts[0]) {
+		return (
+			<div data-slot="progress-steps" className={k().bar.fills}>
+				<Steps
+					level={stepLevel(clamp(parts[0].value, 0, max), max, steps.count)}
+					{...steps}
+					color={color}
+					still={still}
+				/>
+			</div>
+		)
+	}
 
 	return (
-		<div
-			data-slot="progress-steps"
-			className={cn(k().bar.fills, k().bar.steps)}
-			style={{ '--progress-steps': steps } as CSSProperties}
-		>
-			{children}
+		<div className={k().bar.fills}>
+			{indeterminate ? (
+				<div className={cn(k({ color }).bar.fill, k().bar.indeterminate)} />
+			) : (
+				<Segments parts={parts} max={max} still={still} />
+			)}
 		</div>
+	)
+}
+
+/**
+ * The steps of a bar with `steps`: each step is a part of the track with its
+ * own fill. Each fill animates its own share, and the steps take turns
+ * (`stepTransition`).
+ */
+function Steps({
+	level,
+	count,
+	rounded,
+	color,
+	still,
+}: {
+	level: number
+	count: number
+	rounded: boolean
+	color: ProgressColor | undefined
+	still: boolean
+}) {
+	const from = useProgressStepStart(level)
+
+	return (
+		// The `m` fills animate with the features that a `ReducedMotion` root loads.
+		<ReducedMotion>
+			{Array.from({ length: count }, (_, index) => (
+				// The steps keep their order, so the index is their identity.
+				// biome-ignore lint/suspicious/noArrayIndexKey: the index is the step.
+				<div key={index} className={cn(k().bar.step, rounded && k().bar.stepRounded)}>
+					<m.div
+						className={cn(k({ color }).bar.fill, k().bar.segment)}
+						initial={false}
+						animate={{ width: `${stepShare(index, level) * 100}%` }}
+						transition={stepTransition(index, from, level, still)}
+					/>
+				</div>
+			))}
+		</ReducedMotion>
 	)
 }
 

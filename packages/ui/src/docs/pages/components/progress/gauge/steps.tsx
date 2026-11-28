@@ -1,5 +1,8 @@
+import { useState } from 'react'
+import { Button } from 'ui/button'
 import { Flex } from 'ui/flex'
 import { ProgressGauge } from 'ui/progress'
+import { Stack } from 'ui/stack'
 
 const stages = [
 	{ label: 'Backlog', value: 2, color: 'zinc' },
@@ -8,20 +11,32 @@ const stages = [
 	{ label: 'Completed', value: 6, color: 'green' },
 ] as const
 
+const COUNT = 8
+
 export default function Steps() {
+	const [fill, setFill] = useState<number>()
+
 	return (
-		<Flex gap="md" align="center" wrap>
-			{stages.map(({ label, value, color }) => (
-				<ProgressGauge
-					key={label}
-					steps={8}
-					max={8}
-					value={value}
-					color={color}
-					centerLabel={value}
-					aria-label={label}
-				/>
+		<Stack gap="md">
+			{(['flat', 'rounded'] as const).map((shape) => (
+				<Flex key={shape} gap="md" align="center" wrap>
+					{stages.map(({ label, value, color }) => (
+						<ProgressGauge
+							key={label}
+							steps={{ count: COUNT, shape }}
+							max={COUNT}
+							value={fill ?? value}
+							color={color}
+							centerLabel={fill ?? value}
+							aria-label={label}
+						/>
+					))}
+				</Flex>
 			))}
-		</Flex>
+			<Flex gap="sm">
+				<Button onClick={() => setFill(0)}>Empty</Button>
+				<Button onClick={() => setFill(COUNT)}>Fill</Button>
+			</Flex>
+		</Stack>
 	)
 }
