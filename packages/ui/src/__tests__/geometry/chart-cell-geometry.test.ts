@@ -40,9 +40,9 @@ describe('cellGrid', () => {
 
 		expect(grid?.side).toBe(16)
 
-		expect(grid?.up).toBe(15)
+		expect(grid?.first).toBe(0)
 
-		expect(grid?.down).toBe(0)
+		expect(grid?.last).toBe(15)
 
 		expect(grid?.direction).toBe(-1)
 
@@ -75,9 +75,9 @@ describe('cellGrid', () => {
 	it('counts the whole cells on each side of zero', () => {
 		const grid = cellGrid(scale([-100, 300], [-100, 0, 100, 200, 300], [400, 0]), 16, 20)
 
-		expect(grid?.up).toBe(15)
+		expect(grid?.first).toBe(-5)
 
-		expect(grid?.down).toBe(5)
+		expect(grid?.last).toBe(15)
 	})
 
 	it('has no grid for a domain with no span', () => {
@@ -86,7 +86,7 @@ describe('cellGrid', () => {
 })
 
 describe('cellCount', () => {
-	const grid = { step: 20, up: 15, down: 5 } as CellGrid
+	const grid = { step: 20 } as CellGrid
 
 	it('rounds the value to whole steps', () => {
 		expect(cellCount(49, grid)).toBe(2)
@@ -100,12 +100,6 @@ describe('cellCount', () => {
 		expect(cellCount(1, grid)).toBe(1)
 
 		expect(cellCount(0, grid)).toBe(0)
-	})
-
-	it('stops at the edge of the domain', () => {
-		expect(cellCount(1000, grid)).toBe(15)
-
-		expect(cellCount(-1000, grid)).toBe(5)
 	})
 })
 
@@ -175,6 +169,38 @@ describe('cellBarMarks', () => {
 		expect(bar?.x).toBe(0)
 
 		expect(bar?.x1).toBe(40)
+	})
+
+	it('draws only the slots in the domain, as a plain bar clamps to the plot', () => {
+		const one = bandScale({ count: 1, range: [0, 100] })
+
+		// The domain stops at 100: a bar of 1,000 fills its 5 slots and no more.
+		const capped = cellGrid(scale([0, 100], [0, 50, 100], [100, 0]), 24, 20)
+
+		const [tall] = cellBarMarks([[1000]], [capped], one)[0] ?? []
+
+		expect(tall?.cells).toBe(5)
+
+		expect(tall?.top).toBe(0)
+
+		// A pinned floor of 50 keeps zero out of the domain. The slots stay on whole
+		// steps from zero, and a bar of 100 lights the slots from 50 to 100, inside the plot.
+		const pinned = cellGrid(scale([50, 200], [50, 100, 150, 200]), 24, 25)
+
+		expect(pinned?.first).toBe(2)
+
+		const [bar] = cellBarMarks([[100]], [pinned], one)[0] ?? []
+
+		expect(bar?.cells).toBe(2)
+
+		expect(bar?.bottom).toBe(300)
+
+		expect(bar?.top).toBe(200)
+
+		expect(cellsIn(cellTracks([pinned], 1, one))).toBe(6)
+
+		// A bar under the floor draws nothing.
+		expect(cellBarMarks([[30]], [pinned], one)[0]?.[0]).toBeNull()
 	})
 
 	it('draws no marks for a series with no grid', () => {

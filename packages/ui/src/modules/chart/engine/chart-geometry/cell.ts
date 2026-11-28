@@ -49,10 +49,14 @@ export type CellGrid = {
 	zero: number
 	/** `1` when a larger value sits at a larger coordinate (horizontal), `-1` when it sits lower (vertical). */
 	direction: 1 | -1
-	/** The whole cells between zero and the ceiling of the domain. */
-	up: number
-	/** The whole cells between zero and the floor of the domain. */
-	down: number
+	/**
+	 * The first whole cell slot in the domain, as a signed index from zero: slot
+	 * `i` spans `i` to `i + 1` steps. It is above zero when a pinned floor of
+	 * the domain is above zero.
+	 */
+	first: number
+	/** The end of the whole cell slots in the domain, after the last slot. */
+	last: number
 }
 
 /** The tick step of a scale, or its span when it has fewer than two ticks. @internal */
@@ -129,9 +133,12 @@ export function cellGrid(scale: ValueScale, thickness: number, step?: number): C
 
 	const pitch = resolved * unit
 
-	// A tiny tolerance keeps a domain edge that sits on a cell edge, for a step
-	// that has no exact binary form, such as 0.1.
-	const whole = (value: number) => Math.max(0, Math.floor(value / resolved + 1e-9))
+	// The slots stay on whole steps from zero, so each gridline falls on a cell
+	// edge, also when a pinned bound keeps zero out of the domain. A tiny
+	// tolerance keeps a domain edge that sits on a cell edge, for a step that has
+	// no exact binary form, such as 0.1.
+	// `|| 0` writes a floor at zero as 0, not -0.
+	const first = Math.ceil(low / resolved - 1e-9) || 0
 
 	return {
 		step: resolved,
@@ -139,24 +146,22 @@ export function cellGrid(scale: ValueScale, thickness: number, step?: number): C
 		side: Math.max(1, Math.min(thickness, pitch - MARK_GAP)),
 		zero: scale.map(low) + (0 - low) * signed,
 		direction: signed > 0 ? 1 : -1,
-		up: whole(high),
-		down: whole(-low),
+		first,
+		last: Math.max(first, Math.floor(high / resolved + 1e-9)),
 	}
 }
 
 /**
  * The number of cells that a value lights: its value in steps, rounded. A
  * value other than zero lights at least one cell, so a small value does not
- * vanish. The count stops at the edge of the domain.
+ * vanish. The bar draws only the slots in the domain ({@link cellMark}).
  *
  * @internal
  */
 export function cellCount(value: number, grid: CellGrid): number {
 	if (value === 0 || !Number.isFinite(value)) return 0
 
-	const count = Math.max(1, Math.round(Math.abs(value) / grid.step))
-
-	return Math.min(count, value > 0 ? grid.up : grid.down)
+	return Math.max(1, Math.round(Math.abs(value) / grid.step))
 }
 
 /** A rounded square, as one closed subpath. @internal */
@@ -238,16 +243,19 @@ function cellMark(
 	thickness: number,
 	orientation: ChartOrientation,
 ): BarMark | null {
-	const [from, to] = range
+	// A bar grows away from zero, so its data end is the edge that is not zero.
+	const positive = range[1] > 0
 
-	if (from === to) return null
+	// Only the slots in the domain draw, as a plain bar clamps to the plot.
+	const from = Math.max(range[0], grid.first)
+
+	const to = Math.min(range[1], grid.last)
+
+	if (from >= to) return null
 
 	const a = slotEdge(grid, from)
 
 	const b = slotEdge(grid, to)
-
-	// A bar grows away from zero, so its data end is the edge that is not zero.
-	const positive = to > 0
 
 	const low = Math.min(a, b)
 
@@ -366,7 +374,7 @@ export function cellTracks(
 			if (!grid) return
 
 			runs.push(
-				cellRun(grid, -grid.down, grid.up, start(index, seriesIndex), thickness, orientation),
+				cellRun(grid, grid.first, grid.last, start(index, seriesIndex), thickness, orientation),
 			)
 		})
 	}
