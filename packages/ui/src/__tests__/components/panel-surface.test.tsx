@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Dialog, DialogPanel } from '../../components/dialog'
 import { Drawer, DrawerPanel } from '../../components/drawer'
 import { Sheet, SheetPanel } from '../../components/sheet'
-import { GlassSurfacesContext } from '../../primitives/glass/context'
+import { GlassSurfacesContext, StandInGlassContext } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/panel'
 import { attach, fireEvent, renderUI, screen } from '../helpers'
 
@@ -76,6 +76,26 @@ describe.each(FAMILIES)('$name panel surface', ({ Root, Panel }) => {
 		expect(surface.className).toContain('group/glass')
 
 		expect(surface).toHaveAttribute('data-glass', '')
+	})
+
+	// A Menu or a DatePicker on a phone writes the glass of its popover for the
+	// drawer that stands in for it. A panel that opens inside follows its own rule.
+	it('takes the stand-in glass, and clears it for a panel inside it', () => {
+		renderUI(
+			<StandInGlassContext value={true}>
+				<Root open onOpenChange={() => {}}>
+					<Panel aria-label="Outer">
+						<Root open onOpenChange={() => {}}>
+							<Panel aria-label="Inner">Body</Panel>
+						</Root>
+					</Panel>
+				</Root>
+			</StandInGlassContext>,
+		)
+
+		expect(screen.getByRole('dialog', { name: 'Outer' })).toHaveAttribute('data-glass', '')
+
+		expect(screen.getByRole('dialog', { name: 'Inner' })).not.toHaveAttribute('data-glass')
 	})
 
 	it('keeps the glass cascade closed when it is flat', () => {
