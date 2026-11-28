@@ -356,6 +356,18 @@ describe('ProgressGauge', () => {
 		expect((dash + gap) * drawn).toBeCloseTo(2 * Math.PI * radius)
 	})
 
+	it('does not fade a short arc of a ring with steps', () => {
+		const { container } = renderUI(
+			<ProgressGauge value={1} max={24} steps={24} strokeWidth={6} aria-label="Progress" />,
+		)
+
+		const fill = bySlot(container, 'progress-gauge')?.querySelector<SVGCircleElement>(
+			'g > circle:last-child',
+		)
+
+		expect(fill?.style.opacity).toBe('1')
+	})
+
 	it('keeps the role and the value with steps', () => {
 		const { container } = renderUI(
 			<ProgressGauge value={3} max={8} steps={8} centerLabel={3} aria-label="Working on" />,

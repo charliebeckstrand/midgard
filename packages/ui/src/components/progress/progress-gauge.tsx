@@ -135,7 +135,8 @@ export function ProgressGauge({
 
 	// At 0% the dash has no length, but its round cap still paints a dot. The
 	// fill fades out over the last cap width of its length, so 0% shows the
-	// track only, and an arc longer than its caps shows at full opacity.
+	// track only, and an arc longer than its caps shows at full opacity. A ring
+	// with steps has butt caps, which paint no dot, so its fill does not fade.
 	const fillOpacity = useTransform(dashOffset, [circumference - strokeWidth, circumference], [1, 0])
 
 	return (
@@ -203,7 +204,10 @@ export function ProgressGauge({
 							strokeLinecap={steps === undefined ? 'round' : 'butt'}
 							strokeDasharray={circumference}
 							className={cn(k.color[color].stroke)}
-							style={{ strokeDashoffset: dashOffset, opacity: fillOpacity }}
+							style={{
+								strokeDashoffset: dashOffset,
+								opacity: steps === undefined ? fillOpacity : 1,
+							}}
 							initial={false}
 							animate={{ strokeDashoffset: offset }}
 							transition={still ? k.still : k.spring}
