@@ -5,6 +5,7 @@ import { useTimeout } from 'ui/hooks'
 import type { LinkProps } from 'ui/primitives/link'
 import { hasBrowserModifier } from '../../utilities/modifier-keys.ts'
 import { isPrimaryPress } from '../../utilities/primary-press.ts'
+import { keepDebug } from '../debug/debug.ts'
 import { useShellNavigate } from './context.ts'
 
 /**
@@ -45,6 +46,8 @@ function isNativeClick(event: MouseEvent<HTMLAnchorElement>, target: string | un
  * adds the basename. The anchor and the prefetch do not use `navigate`, so the
  * link adds the basename for them. Thus a new tab and a copied link stay in the
  * docs, and the prefetch finds the route of the page.
+ *
+ * While the address holds `?debug`, a click keeps the flag on the next page.
  */
 export function RouterLink({
 	href,
@@ -105,7 +108,10 @@ export function RouterLink({
 
 					const current = href.startsWith('#') ? hash : pathname + search + hash
 
-					navigate(href, { replace: current === url })
+					// A page keeps `?debug` while the address holds it (`debug/debug.ts`).
+					navigate(keepDebug(href, search), {
+						replace: current === (href.startsWith('#') ? url : keepDebug(url, search)),
+					})
 				})}
 				onMouseEnter={composeEventHandlers(onMouseEnter, start)}
 				onMouseLeave={composeEventHandlers(onMouseLeave, cancel)}

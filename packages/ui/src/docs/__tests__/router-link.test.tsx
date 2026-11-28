@@ -88,6 +88,29 @@ describe('RouterLink', () => {
 		expect(router.state.historyAction).toBe('REPLACE')
 	})
 
+	it.each(['?debug', '?debug=true'])(
+		'keeps %s on the next page, and replaces the entry for a click on the current page',
+		(flag) => {
+			const { href } = window.location
+
+			window.history.replaceState(null, '', `/button${flag}`)
+
+			onTestFinished(() => window.history.replaceState(null, '', href))
+
+			const router = renderShell(`/button${flag}`)
+
+			expect(click('Button')).toBe(true)
+
+			expect(router.state.historyAction).toBe('REPLACE')
+
+			expect(click('Menu')).toBe(true)
+
+			expect(router.state.location).toMatchObject({ pathname: '/menu', search: flag })
+
+			expect(router.state.historyAction).toBe('PUSH')
+		},
+	)
+
 	it('goes to an element of the current page through the router', () => {
 		const router = renderShell('/button')
 
