@@ -15,6 +15,7 @@ import ReferenceLines from './reference-lines.tsx'
 import SelectACategory from './select-a-category.tsx'
 import TitleAndSubtitle from './title-and-subtitle.tsx'
 import TooltipTrigger from './tooltip-trigger.tsx'
+import Track from './track.tsx'
 
 const TABS = [
 	'Bar',
@@ -38,6 +39,7 @@ export default function ChartPage() {
 					<ExamplePlayground of={ChartPlayground} api={api} omit={['animate']} />
 					<Example of={NegativeValues} />
 					<Example of={ReferenceLines} />
+					<Example of={Track} />
 					<Example of={LegendPlacement} />
 					<Example of={Animated} />
 					<Example of={TooltipTrigger} />

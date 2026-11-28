@@ -28,6 +28,16 @@ export const k = {
 	order: palette.order,
 	/** Hairline gridlines, one step off the surface. */
 	grid: ink.grid,
+	/**
+	 * The track behind each bar of a bar chart (`track` of BarChart). The hatch (`hatch`) is one step
+	 * firmer than the grid. The track (`area`) does not show under forced colors:
+	 * there each bar fills with a hatched tile and has no edge, so a hatch behind
+	 * the bar hides where it ends.
+	 */
+	barTrack: {
+		hatch: mode('stroke-zinc-300', 'dark:stroke-zinc-700'),
+		area: 'forced-colors:hidden',
+	},
 	/** The axis baseline (`line`) and its value-axis title (`title`). */
 	axis: {
 		/** The axis baseline, a step firmer than the grid. */
