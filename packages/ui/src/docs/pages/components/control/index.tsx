@@ -3,7 +3,6 @@ import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index
 import NestedFields from './nested-fields.tsx'
 import ControlPlayground from './playground.tsx'
 import Required from './required.tsx'
-import Skeleton from './skeleton.tsx'
 
 export default function ControlPage() {
 	return (
@@ -11,7 +10,6 @@ export default function ControlPage() {
 			<Playground of={ControlPlayground} api={api} omit={['required']} />
 			<Example of={Required} />
 			<Example of={NestedFields} />
-			<Example of={Skeleton} />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)
