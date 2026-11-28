@@ -1,7 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import { Button } from 'ui/button'
+import { cn } from 'ui/core'
 import { Flex } from 'ui/flex'
+import { useScrollRegion } from 'ui/hooks'
 import { defineMessages, useIntl } from 'ui/primitives/intl'
+import { sen } from '../../recipes/kiso/index.ts'
 import { clearActions, getActions, getNoActions, subscribeActions } from './actions.ts'
 
 const messages = defineMessages({
@@ -22,12 +25,16 @@ const messages = defineMessages({
  * The Actions of an example: the last calls of the callbacks that its page
  * gives to a component, newest first, such as `Tabs onValueChange("Payment")`.
  * It shows nothing until the first call. The list is a log that does not
- * speak each call, because a drag can call a callback on each frame.
+ * speak each call, because a drag can call a callback on each frame. While the
+ * log overflows, it is a Tab stop, so a keyboard can scroll it.
  */
 export function ExampleActions({ file }: { file: string }) {
 	const intl = useIntl()
 
 	const actions = useSyncExternalStore(subscribeActions, () => getActions(file), getNoActions)
+
+	// The log has its own role and name, so the hook adds only the Tab stop.
+	const scrollRef = useScrollRegion()
 
 	if (actions.length === 0) return null
 
@@ -44,18 +51,24 @@ export function ExampleActions({ file }: { file: string }) {
 					{intl.formatMessage(messages.clear)}
 				</Button>
 			</Flex>
-			<ol
+			<div
+				ref={scrollRef}
 				role="log"
 				aria-label={label}
 				aria-live="off"
-				className="max-h-32 overflow-y-auto font-mono text-xs/5 text-zinc-700 dark:text-zinc-300"
+				className={cn(
+					'max-h-32 overflow-y-auto font-mono text-xs/5 text-zinc-700 dark:text-zinc-300',
+					sen.focus.inset,
+				)}
 			>
-				{actions.map(({ id, name, text }) => (
-					<li key={id} className="wrap-anywhere">
-						<span className="text-zinc-500 dark:text-zinc-400">{name}</span> {text}
-					</li>
-				))}
-			</ol>
+				<ol>
+					{actions.map(({ id, name, text }) => (
+						<li key={id} className="wrap-anywhere">
+							<span className="text-zinc-500 dark:text-zinc-400">{name}</span> {text}
+						</li>
+					))}
+				</ol>
+			</div>
 		</div>
 	)
 }
