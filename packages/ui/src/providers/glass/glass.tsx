@@ -10,9 +10,10 @@ export type GlassProviderProps = {
  * A provider that turns on the glass look for the components inside it. The
  * flag switches each glass-aware descendant to its glass variant. Form fields
  * adopt the glass variant when no explicit variant is set. Popover, Menu, and
- * Tooltip read the flag themselves through `useResolvedSurface`. Dialog,
- * Drawer, and Sheet do not read it: they follow the Surfaces setting of the
- * reader. Button does not read the flag. Renders a `display: contents` span.
+ * Tooltip read the flag themselves through `useResolvedSurface`. On a phone,
+ * the bottom sheet of a Menu or a DatePicker takes the glass of the popover
+ * that it replaces. Dialog, Drawer, and Sheet do not read the flag: they follow
+ * the Surfaces setting of the reader. Button does not read the flag. Renders a `display: contents` span.
  *
  * @remarks The file has no `'use client'`, so an RSC tree can host the
  * provider. A client leaf writes the context.

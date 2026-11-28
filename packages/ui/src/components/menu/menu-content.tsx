@@ -35,8 +35,9 @@ export type MenuContentProps = {
 	 * Opts the popover panel into the translucent glass chrome. An ambient
 	 * `<GlassProvider>` already turns it on; this is the per-surface opt-in for
 	 * a tree that has none. Set `false` to keep the flat surface inside a
-	 * `<GlassProvider>`. The bottom sheet on a phone does not read it: it
-	 * follows the Surfaces setting of the reader, as each Drawer does.
+	 * `<GlassProvider>`. The bottom sheet on a phone takes the same surface.
+	 * It is also glass when the Surfaces setting of the reader is `'glass'`, as
+	 * each Drawer is.
 	 *
 	 * @defaultValue `false`, or the flag of the enclosing `<GlassProvider>`.
 	 */
@@ -141,6 +142,7 @@ export function MenuContent({
 				description={description}
 				aria-label={ariaLabel}
 				aria-labelledby={ariaLabelledby}
+				glass={glass}
 				className={className}
 			>
 				{children}
