@@ -43,6 +43,7 @@ export type {
 } from './engine/chart-legend/schema'
 export type { ChartOrientation } from './engine/chart-orientation'
 export type {
+	ChartReferenceCallout,
 	ChartReferenceCategory,
 	ChartReferenceLine,
 	ChartReferenceValue,

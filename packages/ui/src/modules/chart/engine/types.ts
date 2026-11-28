@@ -24,6 +24,7 @@ import type {
 	ChartLegendPlacement,
 } from './chart-legend/schema'
 import type {
+	ChartReferenceCallout,
 	ChartReferenceCategory,
 	ChartReferenceLine,
 	ChartReferenceValue,
@@ -451,7 +452,9 @@ export type CartesianFrameProps = {
 	 * at a fixed value: a target, a threshold, or an average the marks read
 	 * against. Its value folds into the domain, so an off-data line stays
 	 * on-frame. A {@link ChartReferenceCategory} sits at a category: an event
-	 * such as a release on a trend. The rules draw over the marks, so a mark
+	 * such as a release on a trend. A {@link ChartReferenceCallout} draws its
+	 * label in a badge past the outermost mark of its category, such as a change
+	 * over a bar. The rules draw over the marks, so a mark
 	 * crossing one stays legible. Where the legend shows, each value rule also
 	 * names itself in it as a switch that toggles the rule. A rule that the
 	 * legend names in place of its label (`legend` of the rule, or

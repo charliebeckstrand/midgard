@@ -31,12 +31,17 @@ import {
 } from './chart-cartesian/series'
 import { resolveStackMode } from './chart-cartesian/stack'
 import {
+	CALLOUT_GAP,
+	CALLOUT_ICON,
+	CALLOUT_PAD,
+	CALLOUT_ROOM,
 	GUTTER_LABEL_ROOM,
 	LABEL_CHAR_WIDTH,
 	TICK_CHAR_WIDTH,
 	TICK_TARGET,
 } from './chart-constants'
 import { chartFrameLayout, frameFills } from './chart-frame/sizing'
+import type { CalloutInput } from './chart-geometry/callout'
 import {
 	bandLabelRoom,
 	type CartesianLayout,
@@ -44,6 +49,7 @@ import {
 	type ChartAxisTitlePlacement,
 	horizontalLayout,
 	markReach,
+	type VisibleValues,
 	verticalLayout,
 } from './chart-layout'
 import type { ChartLegendItem, ChartLegendReference } from './chart-legend/legend'
@@ -57,7 +63,10 @@ import {
 import { REFERENCE_FALL, seriesDataKey } from './chart-motion'
 import type { ChartOrientation, PlotRect } from './chart-orientation'
 import {
+	type ChartReferenceCallout,
+	type ChartReferenceLine,
 	categoryRows,
+	isCallout,
 	legendEntryRules,
 	legendRules,
 	referenceLegendItems,
@@ -194,6 +203,146 @@ export type CartesianConfig<T> = {
 	 * legend names it ({@link legendEntryRules}).
 	 */
 	referenceLabels: boolean
+}
+
+/**
+ * The estimated width of the badge of a callout: its label, its padding, and
+ * its icon.
+ *
+ * @internal
+ */
+function calloutWidth(line: ChartReferenceCallout, width: ReferenceLabelWidth): number {
+	return width({ lead: line.label, tail: '' }) + 2 * CALLOUT_PAD + (line.icon ? CALLOUT_ICON : 0)
+}
+
+/** The callouts of `reference` that have a label to draw. @internal */
+function drawnCallouts(reference: readonly ChartReferenceLine[] | undefined) {
+	return (reference ?? []).flatMap((line, index) =>
+		isCallout(line) && line.label ? [{ line, index }] : [],
+	)
+}
+
+/**
+ * The room past the end of the value axis that the callouts of `reference`
+ * take ({@link CartesianLayoutInput.endRoom}): the height of a badge and its
+ * gap in a vertical chart, and the width of the widest badge and its gap in a
+ * horizontal one. With no callout that draws, it is `0`.
+ *
+ * @internal
+ */
+function calloutRoom(
+	reference: readonly ChartReferenceLine[] | undefined,
+	orientation: ChartOrientation,
+	width: ReferenceLabelWidth,
+): number {
+	const callouts = drawnCallouts(reference)
+
+	if (callouts.length === 0) return 0
+
+	if (orientation === 'vertical') return CALLOUT_ROOM
+
+	return Math.max(...callouts.map(({ line }) => calloutWidth(line, width))) + CALLOUT_GAP
+}
+
+/**
+ * The room past the trough of the data that a callout under a falling mark
+ * takes, as the `floor` of a {@link ValueHeadroom}: the badge and its gap
+ * along the value axis. The room at the end of the value axis keeps the other
+ * side ({@link calloutRoom}). A callout falls where the value farthest from
+ * zero at its category is negative. With no such callout, it is `0`. A pinned
+ * `min` keeps the floor of the axis, and the badge then stays inside the plot.
+ *
+ * @internal
+ */
+function calloutFloor(
+	reference: readonly ChartReferenceLine[] | undefined,
+	rawCategories: readonly unknown[],
+	values: readonly (readonly (number | null)[])[],
+	orientation: ChartOrientation,
+	width: ReferenceLabelWidth,
+): number {
+	const rows = categoryRows(rawCategories)
+
+	const falling = drawnCallouts(reference).filter(({ line }) => {
+		const row = rows.get(line.category)
+
+		const at = row === undefined ? [] : values.flatMap((series) => series[row] ?? [])
+
+		const outermost = at.reduce(
+			(best, value) => (Math.abs(value) > Math.abs(best) ? value : best),
+			0,
+		)
+
+		return outermost < 0
+	})
+
+	if (falling.length === 0) return 0
+
+	if (orientation === 'vertical') return CALLOUT_ROOM
+
+	return Math.max(...falling.map(({ line }) => calloutWidth(line, width))) + CALLOUT_GAP
+}
+
+/**
+ * The room that the callouts of `reference` take: past the end of the value
+ * axis ({@link calloutRoom}), and past the trough of the data for a callout
+ * under a falling mark ({@link calloutFloor}), joined with the headroom of the
+ * chart (`own`).
+ *
+ * @internal
+ */
+function useCalloutRoom(
+	reference: readonly ChartReferenceLine[] | undefined,
+	rawCategories: readonly unknown[],
+	visibleValues: readonly VisibleValues[],
+	orientation: ChartOrientation,
+	width: ReferenceLabelWidth,
+	own: ValueHeadroom | undefined,
+): { endRoom: number; valueHeadroom: ValueHeadroom | undefined } {
+	const floor = calloutFloor(
+		reference,
+		rawCategories,
+		visibleValues.map((entry) => entry.values),
+		orientation,
+		width,
+	)
+
+	const ceiling = own?.ceiling ?? 0
+
+	const ownFloor = own?.floor ?? 0
+
+	// Keyed on the numbers, so a new reservation object on each render changes no memo.
+	const joined = useMemo(
+		() => ({ ceiling, floor: Math.max(ownFloor, floor) }),
+		[ceiling, ownFloor, floor],
+	)
+
+	return {
+		endRoom: calloutRoom(reference, orientation, width),
+		valueHeadroom: floor === 0 ? own : joined,
+	}
+}
+
+/**
+ * The callouts of `reference` ({@link CartesianChart.callouts}), in the order
+ * of the prop.
+ *
+ * @internal
+ */
+function calloutInputs(
+	reference: readonly ChartReferenceLine[] | undefined,
+	rawCategories: readonly unknown[],
+	width: ReferenceLabelWidth,
+): CalloutInput[] {
+	const rows = categoryRows(rawCategories)
+
+	return drawnCallouts(reference).flatMap(({ line, index }) => {
+		const row = rows.get(line.category)
+
+		return row === undefined
+			? []
+			: [{ index, row, text: line.label, width: calloutWidth(line, width) }]
+	})
 }
 
 /** The classes of a category label on the horizontal band axis, as the y axis draws it. @internal */
@@ -360,6 +509,11 @@ export type CartesianChart = {
 	 * category rule exists.
 	 */
 	categoryReferencePositions: (number | null)[]
+	/**
+	 * The callouts to place: each {@link ChartReferenceCallout} with a label, at
+	 * a category that a row carries, with the estimated width of its badge. Empty at the spark tier, which draws no callout.
+	 */
+	callouts: CalloutInput[]
 	/** Writes a raw category as the band axis does, for the reference list. */
 	formatCategory: (category: string) => string
 	/**
@@ -718,7 +872,7 @@ export function useChartCartesian<T>(
 	// changes no memo.
 	const markInset = markReach(visible, config.points, stack)
 
-	const valueHeadroom = config.valueHeadroom?.(visible)
+	const ownHeadroom = config.valueHeadroom?.(visible)
 
 	const visibleValues = useMemo(
 		() => plotted.map((meta) => ({ values: meta.values, axis: meta.axis, index: meta.index })),
@@ -726,6 +880,19 @@ export function useChartCartesian<T>(
 	)
 
 	const tickLayout = axes.x?.tickLayout
+
+	// Measured before the layout: the room of a horizontal callout is the width
+	// of its pill.
+	const referenceLabels = useReferenceLabelWidth(reference, formatAxisValue)
+
+	const { endRoom, valueHeadroom } = useCalloutRoom(
+		policy.tier === 'spark' ? undefined : reference,
+		rawCategories,
+		visibleValues,
+		orientation,
+		referenceLabels.width,
+		ownHeadroom,
+	)
 
 	const layoutInput: CartesianLayoutInput = useMemo(
 		() => ({
@@ -746,6 +913,7 @@ export function useChartCartesian<T>(
 			markInset,
 			valueHeadroom,
 			visibleValues,
+			endRoom,
 		}),
 		[
 			frameWidth,
@@ -765,6 +933,7 @@ export function useChartCartesian<T>(
 			markInset,
 			valueHeadroom,
 			visibleValues,
+			endRoom,
 		],
 	)
 
@@ -773,8 +942,6 @@ export function useChartCartesian<T>(
 		horizontal,
 		drawAxes && policy.bandAxis !== 'off',
 	)
-
-	const referenceLabels = useReferenceLabelWidth(reference, formatAxisValue)
 
 	// One host for the band labels and the standing reference labels.
 	const textHostRef = useComposedRefs(bandHostRef, referenceLabels.hostRef)
@@ -813,6 +980,12 @@ export function useChartCartesian<T>(
 	const readoutOrder = useMemo(
 		() => (readout ? orderReadout(visible, stack, orientation, config.legendByValue, metas) : []),
 		[readout, visible, stack, orientation, config.legendByValue, metas],
+	)
+
+	const callouts = useMemo(
+		() =>
+			policy.tier === 'spark' ? [] : calloutInputs(reference, rawCategories, referenceLabels.width),
+		[policy.tier, reference, rawCategories, referenceLabels.width],
 	)
 
 	// Reference lines map onto their own axis's scale the way the rules do, kept
@@ -951,6 +1124,7 @@ export function useChartCartesian<T>(
 		snapSeries: layout.snapSeries,
 		referencePositions,
 		categoryReferencePositions,
+		callouts,
 		formatCategory,
 		gridPositions,
 		categoryGridPositions,

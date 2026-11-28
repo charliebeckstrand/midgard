@@ -413,7 +413,7 @@ export function markerBox(point: { x: number; y: number }): LabelBox {
 }
 
 /** Two boxes share area. @internal */
-function overlaps(a: LabelBox, b: LabelBox): boolean {
+export function overlaps(a: LabelBox, b: LabelBox): boolean {
 	return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
 }
 

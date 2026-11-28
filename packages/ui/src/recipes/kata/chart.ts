@@ -109,6 +109,16 @@ export const k = {
 		'[paint-order:stroke] [stroke-linejoin:round]',
 		'forced-colors:fill-[CanvasText] forced-colors:stroke-[Canvas] forced-colors:stroke-3',
 	],
+	/**
+	 * The callout of a category reference (`mark: 'callout'`): the box that
+	 * anchors its badge at a point of the drawing (`anchor`), and the badge
+	 * (`badge`). The box takes the width of its content, so a badge near the
+	 * right edge of the drawing does not wrap.
+	 */
+	callout: {
+		anchor: 'absolute w-max',
+		badge: 'whitespace-nowrap tabular-nums',
+	},
 	/** The paint beside a mark: the ink of its label (`label`) and the stroke of a point marker (`stroke`). */
 	mark: {
 		/**
