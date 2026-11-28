@@ -43,7 +43,7 @@ A script of `shared` is in `scripts/<group>/`, with one folder for each group of
 
 ## 4. Consumers
 
-Each app uses the providers, the stylesheet, and the error and 404 pages. Each app other than admin also uses the navigation hook of `shared/events`. Admin, places, picks, and numbers also use the auth UI. [`apps/places`](../../apps/places/README.md), [`apps/picks`](../../apps/picks/README.md), and [`apps/numbers`](../../apps/numbers/README.md) use the Mimir types. This package depends on [`ui`](../ui/README.md).
+Each app uses the providers, the stylesheet, and the error and 404 pages. Admin, places, picks, and numbers also use the auth UI. [`apps/places`](../../apps/places/README.md), [`apps/picks`](../../apps/picks/README.md), and [`apps/numbers`](../../apps/numbers/README.md) use the Mimir types. This package depends on [`ui`](../ui/README.md).
 
 ---
 
