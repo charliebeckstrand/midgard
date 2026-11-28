@@ -7,7 +7,6 @@ import { useIntl } from 'ui/primitives/intl'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor.ts'
 import { PathnameContext, type PathnameStore } from '../../primitives/current/context.ts'
 import { sen } from '../../recipes/kiso/index.ts'
-import { clamp } from '../../utilities/clamp.ts'
 import { createPressOwner } from '../../utilities/primary-press.ts'
 import type { PageLink } from '../plugin/pages.ts'
 import { sectionLabel } from './app-messages.ts'
@@ -16,22 +15,19 @@ import { sectionIcon, sectionTint } from './section-icon.tsx'
 // The index rail at the side of the sidebar body. It has a mark for each
 // section, with the icon of the section, in the order of the sidebar. While
 // the first section, the components, is open, a mark for each letter of its
-// pages follows its icon. A press on a mark scrolls the body to the section or
-// to the first page with the letter, and a slide along the rail follows the
-// finger from mark to mark. The rail shows the mark of the item at the top of
-// the body: the letter of a component, or the section of another page or of a
-// closed section, and mutes the other marks. A muted letter keeps 4.5:1 on the
-// sidebar, because each letter is a target. An icon keeps 3:1.
+// pages follows its icon. The mark of a letter is a dot, so that each mark
+// fits the height of a phone, and the bubble of a gesture shows the letter. A
+// press on a mark scrolls the body to the section or to the first page with
+// the letter, and a slide along the rail follows the finger from mark to mark.
+// The rail shows the mark of the item at the top of the body: the letter of a
+// component, or the section of another page or of a closed section. Each mark
+// is a target, so a muted dot and an icon keep 3:1 on the sidebar.
 //
 // The rail starts on the mark of the current page, so the server markup
 // paints it. The first layout puts the current row at the top of the body
 // (`SidebarItem`), so the mark at the top is that mark. The mark stays until
 // the body scrolls, as after a jump, because a page near the end of the body
 // cannot come to the top.
-//
-// A short rail has no space for each mark. Then the rail collapses: it shows
-// some of the marks, with a dot between two of them, and a slide still gets
-// to each mark. A rail with no space for the fewest marks shows no mark.
 
 /** The letter that a page files under: the first character of its name, in upper case. */
 export function getInitial(page: PageLink): string {
@@ -68,68 +64,76 @@ export function getEntries(sections: readonly RailSection[], lettered: boolean):
 	])
 }
 
-/** The smallest height of a mark of the rail, in rem. A letter of the rail is 0.75rem high. */
-const MIN_SLOT = 0.875
-
-/** The fewest marks that a collapsed rail shows: three entries, with a dot between two of them. */
-export const MIN_MARKS = 5
-
 /**
- * The marks of a rail with space for `slots` marks. Each mark is an entry, or
- * `undefined` for a dot. When each entry fits, the marks are the entries.
- *
- * When some entries do not fit, the marks are an odd count of slots or fewer.
- * Each even mark is an entry, and each odd mark is a dot. The first mark is
- * the first entry, the last mark is the last entry, and the other entries
- * divide the gap between them equally. Below {@link MIN_MARKS}, there is no mark.
+ * The height of the mark of an entry, in quarters of a rem: an icon of a
+ * section is 1.75rem high, and the dot of a letter 0.75rem. A short rail
+ * shrinks each mark in this ratio, down to {@link MIN_SCALE} of its height.
  */
-export function getMarks<T>(entries: readonly T[], slots: number): (T | undefined)[] {
-	if (slots >= entries.length) return [...entries]
+export const toWeight = (entry: RailEntry): number => (entry.letter === undefined ? 7 : 3)
 
-	if (slots < MIN_MARKS) return []
+/** The smallest part of its height that a mark keeps when the rail shrinks. */
+const MIN_SCALE = 1 / 2
 
-	const count = slots % 2 === 0 ? slots - 1 : slots
+/** Whether a rail `room` rem high holds `entries`. Before a measure, it does. */
+function fits(entries: readonly RailEntry[], room: number | undefined): boolean {
+	const height = entries.reduce((sum, entry) => sum + toWeight(entry), 0) / 4
 
-	return Array.from({ length: count }, (_, mark) =>
-		mark % 2 === 0 ? entries[slotToEntry(mark, count, entries.length)] : undefined,
-	)
+	return room === undefined || room >= height * MIN_SCALE
 }
 
 /**
- * The position of the entry at `index` on a rail of `slots` marks, in marks.
- * The center of the first mark is 0, and the center of the last mark is
- * `slots - 1`. The entries divide that distance equally.
+ * The entries that a rail `room` rem high holds: each entry, or else the
+ * sections only, or else none.
  */
-export function entryToSlot(index: number, slots: number, count: number): number {
-	return count < 2 ? 0 : (index * (slots - 1)) / (count - 1)
-}
+function fitEntries(
+	sections: readonly RailSection[],
+	lettered: boolean,
+	room: number | undefined,
+): RailEntry[] {
+	const all = getEntries(sections, lettered)
 
-/** The index of the entry nearest to `slot`, the inverse of {@link entryToSlot}. */
-function slotToEntry(slot: number, slots: number, count: number): number {
-	const index = slots < 2 ? 0 : Math.round((slot * (count - 1)) / (slots - 1))
+	if (fits(all, room)) return all
 
-	return clamp(index, 0, count - 1)
+	const sectionsOnly = getEntries(sections, false)
+
+	return fits(sectionsOnly, room) ? sectionsOnly : []
 }
 
 /**
- * The index of the entry under `y` on a rail of `slots` marks and `count`
- * entries. The center of a mark selects its entry, so a press on a mark
- * selects that entry. A point between two marks selects the entry nearest to
- * it in {@link entryToSlot}.
- *
- * When each entry has a mark, the rail divides its height into one equal band
- * for each entry, with no gap between two bands, so each point selects
- * exactly one entry. A point above the rail selects the first entry, and a
- * point below it selects the last entry.
+ * The index of the entry under `y` on a rail from `top`, `height` high, with
+ * marks of `weights`. Each mark has a band as high as the mark, with no gap
+ * between two bands, so each point selects exactly one entry. A point above
+ * the rail selects the first entry, and a point below it selects the last
+ * entry.
  */
 export function entryAt(
 	y: number,
 	top: number,
 	height: number,
-	slots: number,
-	count: number,
+	weights: readonly number[],
 ): number {
-	return slotToEntry(((y - top) / height) * slots - 0.5, slots, count)
+	const total = weights.reduce((sum, weight) => sum + weight, 0)
+
+	const at = ((y - top) / height) * total
+
+	let end = 0
+
+	for (const [index, weight] of weights.entries()) {
+		end += weight
+
+		if (at < end) return index
+	}
+
+	return weights.length - 1
+}
+
+/** The center of the mark at `index` on a rail with marks of `weights`, as a part of the height of the rail. */
+export function getCenter(index: number, weights: readonly number[]): number {
+	const total = weights.reduce((sum, weight) => sum + weight, 0)
+
+	const before = weights.slice(0, index).reduce((sum, weight) => sum + weight, 0)
+
+	return (before + (weights[index] ?? 0) / 2) / total
 }
 
 /**
@@ -205,30 +209,40 @@ function currentMark(
  */
 export const HOLD_DELAY = 250
 
-/** One gesture on the rail: the measure of the rail, and the key of the entry that the gesture selected last. */
+/** One gesture on the rail: the measure of the track, and the key of the entry that the gesture selected last. */
 type Gesture = {
 	top: number
 	height: number
 	key?: string
 }
 
-/** One mark of the rail: the letter, or the icon of the section, tinted, with a wash when active. */
-function Mark({ entry, active }: { entry: RailEntry | undefined; active: boolean }) {
-	if (!entry) return '•'
-
-	if (entry.letter !== undefined) return entry.letter
+/**
+ * One mark of the rail: the dot of a letter, or the icon of a section, tinted,
+ * with a wash when active. The bubble shows the letter of a dot.
+ */
+function Mark({ entry, active }: { entry: RailEntry; active: boolean }) {
+	if (entry.letter !== undefined) {
+		return (
+			<span
+				className={cn(
+					'rounded-full bg-current forced-colors:bg-[CanvasText]',
+					active ? 'size-1.5' : 'size-1',
+				)}
+			/>
+		)
+	}
 
 	const { ink, wash } = sectionTint(entry.section)
 
 	return (
 		<span
 			className={cn(
-				'flex h-full max-h-5.5 w-5.5 items-center justify-center rounded-md',
+				'flex h-full max-h-6 w-6 items-center justify-center rounded-md',
 				ink,
 				active && `${wash} ${sen.forced.outline}`,
 			)}
 		>
-			<Icon icon={sectionIcon(entry.section)} size={14} />
+			<Icon icon={sectionIcon(entry.section)} size={16} />
 		</span>
 	)
 }
@@ -243,6 +257,9 @@ function Mark({ entry, active }: { entry: RailEntry | undefined; active: boolean
  * with the search and the arrow keys of the sidebar, so the rail is hidden from
  * the accessibility tree and its marks are not in the Tab order.
  *
+ * A rail too short for the dots of the letters shows the sections only, and a
+ * rail too short for the sections shows no mark.
+ *
  * @param lettered - Whether the first section is open, which gives it a mark for each letter.
  */
 export function IndexRail({
@@ -256,16 +273,12 @@ export function IndexRail({
 }) {
 	const intl = useIntl()
 
-	const entries = getEntries(sections, lettered)
+	// The height of the rail, in rem. A server render and jsdom make no measure.
+	const [room, setRoom] = useState<number | undefined>(undefined)
 
-	// The count of marks that the height of the rail holds. Before the first
-	// measure, which a server render and jsdom do not make, each entry shows.
-	const [slots, setSlots] = useState<number | undefined>(undefined)
+	const entries = fitEntries(sections, lettered, room)
 
-	const marks = getMarks(entries, slots ?? entries.length)
-
-	// A collapsed rail hides some entries, so the bubble shows the entry for a mouse too.
-	const collapsed = marks.length < entries.length
+	const weights = entries.map(toWeight)
 
 	const railRef = useRef<HTMLDivElement>(null)
 
@@ -277,9 +290,10 @@ export function IndexRail({
 
 	const [active, setActive] = useState(mountMark)
 
-	// A touch covers the mark under the finger, so a slide by touch shows the
-	// entry in a bubble at the side of the rail. The bubble shows when the slide
-	// gets to a second entry, or when the touch stays for `HOLD_DELAY`.
+	// A dot has no letter, and a touch covers the mark under the finger, so a
+	// gesture shows the entry in a bubble at the side of the rail. The bubble
+	// shows when the gesture slides to a second entry, or when it stays for
+	// `HOLD_DELAY`.
 	const [bubble, setBubble] = useState(false)
 
 	// The timer of a touch that shows the bubble. It clears on the unmount, so a
@@ -335,7 +349,7 @@ export function IndexRail({
 
 			const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
 
-			setSlots(Math.floor(entry.contentRect.height / (MIN_SLOT * rem)))
+			setRoom(entry.contentRect.height / rem)
 		})
 
 		observer.observe(rail)
@@ -350,7 +364,7 @@ export function IndexRail({
 
 		if (!body || !current) return
 
-		const entry = entries[entryAt(y, current.top, current.height, marks.length, entries.length)]
+		const entry = entries[entryAt(y, current.top, current.height, weights)]
 
 		if (entry === undefined || toKey(entry) === current.key) return
 
@@ -394,7 +408,7 @@ export function IndexRail({
 
 		gesture.current = { top, height }
 
-		if (event.pointerType !== 'mouse' || collapsed) hold.set(() => setBubble(true), HOLD_DELAY)
+		hold.set(() => setBubble(true), HOLD_DELAY)
 
 		// The capture keeps the moves of the gesture on the rail when the pointer
 		// leaves it, so the gesture ends on the rail too.
@@ -417,15 +431,9 @@ export function IndexRail({
 
 	const activeEntry = entries[index]
 
-	// The position of the active entry on the rail, in marks. A collapsed rail can
-	// hide the active entry, so the mark nearest to it shows as active.
-	const position = entryToSlot(Math.max(index, 0), marks.length, entries.length)
-
-	const activeMark = index === -1 ? -1 : Math.round(position)
-
 	return (
 		<div ref={railRef} aria-hidden data-slot="index-rail" className="flex flex-col justify-center">
-			{marks.length > 0 && (
+			{entries.length > 0 && (
 				<div
 					data-slot="index-rail-track"
 					className="relative flex min-h-0 cursor-pointer touch-none select-none flex-col [-webkit-touch-callout:none]"
@@ -437,17 +445,20 @@ export function IndexRail({
 					onPointerCancel={end}
 					onLostPointerCapture={end}
 				>
-					{marks.map((entry, mark) => (
+					{entries.map((entry, mark) => (
 						<span
-							// A dot has no entry, and its position is fixed for each count of marks.
-							key={entry ? toKey(entry) : `dot-${mark}`}
-							data-mark={entry && toKey(entry)}
-							data-active={dataAttr(mark === activeMark)}
+							key={toKey(entry)}
+							data-mark={toKey(entry)}
+							data-active={dataAttr(mark === index)}
 							// The letters of a section that the root marks as closed hide until the stored state applies (`sectionRules`).
-							data-docs-rail={entry?.letter === undefined ? undefined : entry.section}
-							className="flex h-6 min-h-3.5 w-7 shrink items-center justify-center font-medium text-xs/none text-zinc-600 transition-colors not-data-active:hover:text-zinc-800 data-active:font-semibold data-active:text-zinc-950 motion-reduce:transition-none dark:text-zinc-400 dark:data-active:text-white dark:not-data-active:hover:text-zinc-200"
+							data-docs-rail={entry.letter === undefined ? undefined : entry.section}
+							// The heights keep the ratio of `toWeight`, and the smallest heights keep `MIN_SCALE` of them.
+							className={cn(
+								'flex w-7 shrink items-center justify-center text-zinc-600 transition-colors not-data-active:hover:text-zinc-800 data-active:text-zinc-950 motion-reduce:transition-none dark:text-zinc-400 dark:data-active:text-white dark:not-data-active:hover:text-zinc-200',
+								entry.letter === undefined ? 'h-7 min-h-3.5' : 'h-3 min-h-1.5',
+							)}
 						>
-							<Mark entry={entry} active={mark === activeMark} />
+							<Mark entry={entry} active={mark === index} />
 						</span>
 					))}
 					<Flex
@@ -458,7 +469,7 @@ export function IndexRail({
 						data-slot="index-rail-bubble"
 						data-visible={dataAttr(bubble && activeEntry !== undefined)}
 						// The center of the active entry.
-						style={{ top: `${((position + 0.5) / marks.length) * 100}%` }}
+						style={{ top: `${getCenter(Math.max(index, 0), weights) * 100}%` }}
 						className={cn(
 							'pointer-events-none absolute end-full me-8 h-12 min-w-12 -translate-y-1/2 scale-75 whitespace-nowrap rounded-full bg-zinc-900 px-3 font-semibold text-white text-xl opacity-0 shadow-lg transition-[opacity,scale] duration-150 ease-out data-visible:scale-100 data-visible:opacity-100 motion-reduce:transition-none dark:bg-white dark:text-zinc-900',
 							activeEntry?.letter === undefined && 'ps-3 pe-4 text-base',

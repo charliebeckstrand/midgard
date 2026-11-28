@@ -6,19 +6,19 @@ import { it, onFakeClock } from '../../__tests__/helpers/fake-clock'
 import { stubResizeObserver } from '../../__tests__/helpers/stub-resize-observer'
 import { UIProvider } from '../../providers/ui'
 import { clamp } from '../../utilities/clamp.ts'
-import { entryAt, getEntries, getLetters, getMarks, HOLD_DELAY } from '../app/index-rail.tsx'
+import { entryAt, getCenter, getEntries, getLetters, HOLD_DELAY } from '../app/index-rail.tsx'
 import { DocsSidebar } from '../app/sidebar.tsx'
 import type { PageLink } from '../plugin/pages.ts'
 import { DocsSearch } from '../search/ui/search-provider.tsx'
 
 // The index rail of the docs sidebar. It has a mark for each section, and a
-// mark for each letter of the open components after their own. Each mark has
-// an equal band of the rail, so a press selects exactly one mark, and a slide
+// dot for each letter of the open components after their own. Each mark has
+// a band as high as the mark, so a press selects exactly one mark, and a slide
 // moves from mark to mark. A selection scrolls the body to the section or to
 // the first page with the letter. The rail shows the mark of the item at the
 // top of the body, or of the last jump that the body cannot bring to the top.
 // The rail starts on the mark of the current page, in the server markup too.
-// A short rail collapses to some of the marks, with a dot between two of them.
+// A short rail shows the sections only, and a shorter rail shows no mark.
 
 const page = (category: string, name: string): PageLink => ({
 	category,
@@ -59,8 +59,14 @@ const ITEM = 40
 /** The height of the visible part of the body. */
 const VIEW = 200
 
-/** The height of the band of each letter. */
-const BAND = 24
+/** The height of the band of a section, 1.75rem. */
+const ICON = 28
+
+/** The height of the band of a letter, 0.75rem. */
+const DOT = 12
+
+/** The count of the letters of the components. */
+const LETTER_COUNT = 6
 
 /** The top of the rail. */
 const TRACK_TOP = 100
@@ -149,13 +155,15 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 
 	layOut(body)
 
-	// Each mark of the track is a band high, so a collapsed track is shorter.
+	// The track is as high as its marks.
 	Object.defineProperty(track, 'getBoundingClientRect', {
 		value: () =>
 			DOMRect.fromRect({
 				y: TRACK_TOP,
 				width: 28,
-				height: BAND * track.querySelectorAll(':scope > :not([data-slot])').length,
+				height: marks()
+					.map((key) => (key?.length === 1 ? DOT : ICON))
+					.reduce((sum, height) => sum + height, 0),
 			}),
 	})
 
@@ -164,23 +172,32 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 	// The layout comes after the mount, so a scroll makes the rail read it.
 	fireEvent.scroll(body)
 
+	const marks = () =>
+		[...rail.querySelectorAll('[data-slot="index-rail-track"] > [data-mark]')].map(readMark)
+
 	const active = () => readMark(rail.querySelector('[data-active]'))
 
 	const bubble = () =>
 		rail.querySelector('[data-slot="index-rail-bubble"]')?.hasAttribute('data-visible')
 
-	const marks = () =>
-		[...rail.querySelectorAll('[data-slot="index-rail-track"] > :not([data-slot])')].map(readMark)
-
 	return { container, body, rail, track, active, bubble, marks }
 }
 
-/** The key of a mark: its letter or its section, or the text of a dot. */
+/** The key of a mark: its letter or its section. */
 const readMark = (mark: Element | null) =>
-	mark instanceof HTMLElement ? (mark.dataset.mark ?? mark.textContent) : undefined
+	mark instanceof HTMLElement ? mark.dataset.mark : undefined
 
-/** The y of a point in the band at `index`: `offset` from the top of the band. */
-const inBand = (index: number, offset = BAND / 2) => TRACK_TOP + index * BAND + offset
+/** The height of the band at `index` of a rail with the components open: their icon, their letters, and then a section. */
+const bandHeight = (index: number) => (index >= 1 && index <= LETTER_COUNT ? DOT : ICON)
+
+/** The y of a point in the band at `index`: `offset` from the top of the band, or its center. */
+function inBand(index: number, offset = bandHeight(index) / 2) {
+	let top = TRACK_TOP
+
+	for (let band = 0; band < index; band++) top += bandHeight(band)
+
+	return top + offset
+}
 
 const press = (track: HTMLElement, y: number, pointerType = 'touch') => {
 	fireEvent.pointerDown(track, {
@@ -202,60 +219,40 @@ const tap = (track: HTMLElement, y: number, pointerType?: string) => {
 	release(track)
 }
 
+// Weights of 6, 3, 3, and 6 on a rail 72 px high: bands of 24, 12, 12, and 24 px.
+const WEIGHTS = [6, 3, 3, 6]
+
 describe('entryAt', () => {
-	it('gives each point of a full rail to exactly one band', () => {
-		expect(entryAt(100, 100, 120, 5, 5)).toBe(0)
+	it('gives each point of the rail to exactly one band, as high as its mark', () => {
+		expect(entryAt(100, 100, 72, WEIGHTS)).toBe(0)
 
-		expect(entryAt(123.9, 100, 120, 5, 5)).toBe(0)
+		expect(entryAt(123.9, 100, 72, WEIGHTS)).toBe(0)
 
-		expect(entryAt(124, 100, 120, 5, 5)).toBe(1)
+		expect(entryAt(124, 100, 72, WEIGHTS)).toBe(1)
 
-		expect(entryAt(219.9, 100, 120, 5, 5)).toBe(4)
+		expect(entryAt(135.9, 100, 72, WEIGHTS)).toBe(1)
+
+		expect(entryAt(136, 100, 72, WEIGHTS)).toBe(2)
+
+		expect(entryAt(148, 100, 72, WEIGHTS)).toBe(3)
 	})
 
 	it('gives a point past an end to the entry at that end', () => {
-		expect(entryAt(0, 100, 120, 5, 5)).toBe(0)
+		expect(entryAt(0, 100, 72, WEIGHTS)).toBe(0)
 
-		expect(entryAt(220, 100, 120, 5, 5)).toBe(4)
+		expect(entryAt(172, 100, 72, WEIGHTS)).toBe(3)
 
-		expect(entryAt(1000, 100, 120, 5, 9)).toBe(8)
-	})
-
-	// Five marks of 24 for nine entries: the entries 0, 4, and 8 have a mark.
-	it('gives the center of a mark to its entry on a collapsed rail', () => {
-		expect(entryAt(12, 0, 120, 5, 9)).toBe(0)
-
-		expect(entryAt(60, 0, 120, 5, 9)).toBe(4)
-
-		expect(entryAt(108, 0, 120, 5, 9)).toBe(8)
-	})
-
-	it('gives the points of a collapsed rail to each entry, in order', () => {
-		const entries = Array.from({ length: 121 }, (_, y) => entryAt(y, 0, 120, 5, 9))
-
-		expect([...new Set(entries)]).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8])
+		expect(entryAt(1000, 100, 72, WEIGHTS)).toBe(3)
 	})
 })
 
-describe('getMarks', () => {
-	const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']
+describe('getCenter', () => {
+	it('gives the center of a mark as a part of the rail', () => {
+		expect(getCenter(0, WEIGHTS)).toBe(3 / 18)
 
-	it('gives each entry when each entry fits', () => {
-		expect(getMarks(LETTERS, 9)).toEqual(LETTERS)
+		expect(getCenter(1, WEIGHTS)).toBe(7.5 / 18)
 
-		expect(getMarks(LETTERS, 20)).toEqual(LETTERS)
-	})
-
-	it('gives the first entry, the last entry, and a dot between two entries when the entries do not fit', () => {
-		expect(getMarks(LETTERS, 7)).toEqual(['A', undefined, 'D', undefined, 'F', undefined, 'I'])
-	})
-
-	it('gives an odd count of marks, so the last mark is an entry', () => {
-		expect(getMarks(LETTERS, 6)).toEqual(['A', undefined, 'E', undefined, 'I'])
-	})
-
-	it('gives no mark when the fewest marks do not fit', () => {
-		expect(getMarks(LETTERS, 4)).toEqual([])
+		expect(getCenter(3, WEIGHTS)).toBe(15 / 18)
 	})
 })
 
@@ -357,7 +354,7 @@ describe('IndexRail', () => {
 
 		expect(active()).toBe('C')
 
-		tap(track, inBand(3, BAND - 0.1))
+		tap(track, inBand(3, DOT - 0.1))
 
 		expect(active()).toBe('C')
 
@@ -568,7 +565,7 @@ describe('IndexRail', () => {
 			press(track, inBand(1, 2))
 
 			// A move in the band of the first mark is not a slide yet.
-			fireEvent.pointerMove(track, { clientY: inBand(1, BAND - 2), pointerId: 1 })
+			fireEvent.pointerMove(track, { clientY: inBand(1, DOT - 2), pointerId: 1 })
 
 			expect(bubble()).toBe(false)
 
@@ -579,16 +576,15 @@ describe('IndexRail', () => {
 			release(track)
 		})
 
-		it('shows no bubble for a mouse', async ({ clock }) => {
+		// A dot has no letter, so a mouse gets the bubble too.
+		it('shows the bubble for a mouse that stays on the rail', async ({ clock }) => {
 			const { track, bubble } = renderSidebar()
 
 			press(track, inBand(1), 'mouse')
 
-			fireEvent.pointerMove(track, { clientY: inBand(2), pointerId: 1 })
-
 			await clock.advance(HOLD_DELAY)
 
-			expect(bubble()).toBe(false)
+			expect(bubble()).toBe(true)
 
 			release(track)
 		})
@@ -638,107 +634,41 @@ describe('IndexRail', () => {
 		expect(body.scrollTop).toBe(0)
 	})
 
-	describe('collapsed', () => {
-		// The root font size of jsdom is 16px, so the smallest mark is 14px high.
-		/** Gives the rail a height that holds `slots` marks of the smallest height. */
-		function collapse(slots: number) {
+	describe('short', () => {
+		/** Gives the rail a height of `rem`. The root font size of jsdom is 16px. */
+		function shorten(rem: number) {
 			const observers = stubResizeObserver()
 
 			const sidebar = renderSidebar()
 
 			act(() => {
 				for (const observer of observers) {
-					const entry = { contentRect: DOMRect.fromRect({ width: 28, height: slots * 14 }) }
+					const entry = { contentRect: DOMRect.fromRect({ width: 28, height: rem * 16 }) }
 
 					observer.callback([entry as ResizeObserverEntry], observer as unknown as ResizeObserver)
 				}
 			})
 
-			const label = () => sidebar.rail.querySelector('[data-slot="index-rail-bubble"]')?.textContent
-
-			return { ...sidebar, label }
+			return sidebar
 		}
 
-		/** The y of the center of the mark at `index`. */
-		const atMark = (index: number) => TRACK_TOP + index * BAND + BAND / 2
-
-		it('shows the first entry, the last entry, and an entry between them, with dots', () => {
-			const { marks } = collapse(5)
-
-			expect(marks()).toEqual(['components', '•', 'E', '•', 'modules'])
-		})
-
-		it('shows each entry when each entry fits', () => {
-			const { marks } = collapse(8)
+		// Two icons of 1.75rem and six dots of 0.75rem are 8rem, and each mark keeps half of its height.
+		it('shows each mark while each mark keeps half of its height', () => {
+			const { marks } = shorten(4)
 
 			expect(marks()).toEqual(['components', 'A', 'B', 'C', 'E', 'L', 'U', 'modules'])
 		})
 
-		it('shows no mark when the fewest marks do not fit', () => {
-			const { rail } = collapse(4)
+		it('shows the sections only when the dots do not fit', () => {
+			const { marks } = shorten(3.9)
+
+			expect(marks()).toEqual(['components', 'modules'])
+		})
+
+		it('shows no mark when the sections do not fit', () => {
+			const { rail } = shorten(1.7)
 
 			expect(rail.querySelector('[data-slot="index-rail-track"]')).toBeNull()
-		})
-
-		it('selects the entry of a mark, and the entries between two marks', () => {
-			const { track, label } = collapse(5)
-
-			tap(track, atMark(2))
-
-			expect(label()).toBe('E')
-
-			tap(track, atMark(1))
-
-			expect(label()).toBe('B')
-
-			tap(track, atMark(3))
-
-			expect(label()).toBe('L')
-		})
-
-		it('gets to each entry in a slide', () => {
-			const { track, label } = collapse(5)
-
-			const seen: (string | null | undefined)[] = []
-
-			press(track, TRACK_TOP)
-
-			for (let y = TRACK_TOP; y < TRACK_TOP + 5 * BAND; y++) {
-				fireEvent.pointerMove(track, { clientY: y, pointerId: 1 })
-
-				seen.push(label())
-			}
-
-			release(track)
-
-			expect([...new Set(seen)]).toEqual(['Components', 'A', 'B', 'C', 'E', 'L', 'U', 'Modules'])
-		})
-
-		it('shows the mark nearest to a hidden active entry as active', () => {
-			const { body, active } = collapse(5)
-
-			body.scrollTop = 100
-
-			fireEvent.scroll(body)
-
-			// B is hidden, and the dot after Components is nearest to it.
-			expect(active()).toBe('•')
-		})
-
-		describe('mouse', () => {
-			onFakeClock()
-
-			it('shows the bubble for a mouse that stays on the rail', async ({ clock }) => {
-				const { track, bubble } = collapse(5)
-
-				press(track, atMark(1), 'mouse')
-
-				await clock.advance(HOLD_DELAY)
-
-				expect(bubble()).toBe(true)
-
-				release(track)
-			})
 		})
 	})
 })
