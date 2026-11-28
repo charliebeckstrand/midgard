@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/components/date-picker'
-import { ApiTable, Example, ExamplePlayground, FrameDefaults } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	FrameDefaults,
+} from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
 import FooterButtons from './footer-buttons.tsx'
@@ -19,7 +25,7 @@ export default function DatePickerPage() {
 			<Example of={MultipleRanges} />
 			<Example of={RangesAsText} />
 			<Example of={FooterButtons} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
 			<ApiTable api={api} />

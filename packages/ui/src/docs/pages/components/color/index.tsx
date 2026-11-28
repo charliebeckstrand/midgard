@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/components/color'
-import { ApiTable, Example, ExamplePlayground, FrameDefaults } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	FrameDefaults,
+} from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import CustomSwatches from './custom-swatches.tsx'
 import Disabled from './disabled.tsx'
@@ -15,7 +21,7 @@ export default function ColorPage() {
 			<Example of={InlinePanel} />
 			<Example of={CustomSwatches} />
 			<Example of={ObjectValue} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
 			<ApiTable api={api} />

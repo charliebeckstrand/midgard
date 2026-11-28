@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/radio'
-import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExampleControlled, ExamplePlayground } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import DisabledOption from './disabled-option.tsx'
 import RadioPlayground from './playground.tsx'
@@ -11,7 +11,7 @@ export default function RadioPage() {
 		<>
 			<ExamplePlayground of={RadioPlayground} api={api} />
 			<Example of={WithDescriptions} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={DisabledOption} />
 			<Example of={ReadOnly} />
 			<ApiTable api={api} />

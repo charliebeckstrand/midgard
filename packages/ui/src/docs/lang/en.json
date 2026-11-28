@@ -1167,10 +1167,6 @@
 		"defaultMessage": "Mail",
 		"description": "Text of a demo in the docs as aria-label, in components/sidebar/with-suffix-slot.tsx."
 	},
-	"docs.demo.08251562b340": {
-		"defaultMessage": "Signed",
-		"description": "Text of a demo in the docs, in components/signature-pad/controlled.tsx."
-	},
 	"docs.demo.0881488d234e": {
 		"defaultMessage": "Simulate load",
 		"description": "Text of a demo in the docs as children, in primitives/skeleton/form.tsx, primitives/skeleton/playground.tsx, primitives/skeleton/profile-card.tsx."
@@ -1349,7 +1345,7 @@
 	},
 	"docs.demo.130011756125": {
 		"defaultMessage": "On",
-		"description": "Text of a demo in the docs, in components/checkbox/controlled.tsx, components/pdf-viewer/magnifier-settings.tsx, components/switch/controlled.tsx."
+		"description": "Text of a demo in the docs, in components/pdf-viewer/magnifier-settings.tsx."
 	},
 	"docs.demo.132fe0304136": {
 		"defaultMessage": "Add a skill",
@@ -1473,7 +1469,7 @@
 	},
 	"docs.demo.189cd4546eb8": {
 		"defaultMessage": "Last action:",
-		"description": "Text of a demo in the docs, in components/context-menu/with-actions.tsx, components/menu/controlled.tsx."
+		"description": "Text of a demo in the docs, in components/context-menu/with-actions.tsx."
 	},
 	"docs.demo.18fe6798720f": {
 		"defaultMessage": "Midgard",
@@ -1669,7 +1665,7 @@
 	},
 	"docs.demo.224a3369a5c9": {
 		"defaultMessage": "Value:",
-		"description": "Text of a demo in the docs, in components/accordion/controlled.tsx, components/address-input/business-search.tsx, components/address-input/controlled.tsx and 43 more."
+		"description": "Text of a demo in the docs, in components/address-input/business-search.tsx, components/address-input/coordinates.tsx, components/calendar/range.tsx and 9 more."
 	},
 	"docs.demo.2269fcf7ca5e": {
 		"defaultMessage": "Last event:",
@@ -4919,10 +4915,6 @@
 		"defaultMessage": "In progress",
 		"description": "Text of a demo in the docs as label, in components/list/horizontal.tsx, structure/flex/equal.tsx."
 	},
-	"docs.demo.c21ead0614e7": {
-		"defaultMessage": "Closed",
-		"description": "Text of a demo in the docs, in components/command-palette/controlled.tsx, components/dialog/controlled.tsx, components/drawer/controlled.tsx and 4 more."
-	},
 	"docs.demo.c26072c05751": {
 		"defaultMessage": "One board and a week of history",
 		"description": "Text of a demo in the docs as description, in components/select/with-descriptions.tsx."
@@ -5001,7 +4993,7 @@
 	},
 	"docs.demo.c6c094bc0054": {
 		"defaultMessage": "Empty",
-		"description": "Text of a demo in the docs, in components/accordion/controlled.tsx, components/address-input/business-search.tsx, components/address-input/controlled.tsx and 25 more."
+		"description": "Text of a demo in the docs, in components/address-input/business-search.tsx, components/address-input/coordinates.tsx, components/calendar/range.tsx and 6 more."
 	},
 	"docs.demo.c7c641427c0d": {
 		"defaultMessage": "People, server pages",
@@ -5093,7 +5085,7 @@
 	},
 	"docs.demo.ca7981b46ecf": {
 		"defaultMessage": "Off",
-		"description": "Text of a demo in the docs, in components/checkbox/controlled.tsx, components/pdf-viewer/magnifier-settings.tsx, components/switch/controlled.tsx and 1 more."
+		"description": "Text of a demo in the docs, in components/pdf-viewer/magnifier-settings.tsx, components/tabs/animation.tsx."
 	},
 	"docs.demo.ca8e826d9c2e": {
 		"defaultMessage": "Avatar",
@@ -5477,7 +5469,7 @@
 	},
 	"docs.demo.dc937b598926": {
 		"defaultMessage": "None",
-		"description": "Text of a demo in the docs, in components/command-palette/with-actions.tsx, components/context-menu/with-actions.tsx, components/hold-button/lifecycle-callbacks.tsx and 8 more."
+		"description": "Text of a demo in the docs, in components/command-palette/with-actions.tsx, components/context-menu/with-actions.tsx, components/hold-button/lifecycle-callbacks.tsx and 7 more."
 	},
 	"docs.demo.dcbbc656768e": {
 		"defaultMessage": "Accept agreement",
@@ -5817,7 +5809,7 @@
 	},
 	"docs.demo.ed077f3d8125": {
 		"defaultMessage": "Open",
-		"description": "Text of a demo in the docs, in components/command-palette/controlled.tsx, components/dialog/controlled.tsx, components/drawer/controlled.tsx and 5 more."
+		"description": "Text of a demo in the docs, in components/kbd/inside-a-button.tsx."
 	},
 	"docs.demo.ed4bf072542c": {
 		"defaultMessage": "Atlas Haulage",
@@ -5862,10 +5854,6 @@
 	"docs.demo.ef4cde272f0b": {
 		"defaultMessage": "Saved spec",
 		"description": "Text of a demo in the docs as aria-label, in modules/dashboard/build-and-save.tsx."
-	},
-	"docs.demo.ef53485f0121": {
-		"defaultMessage": " Empty",
-		"description": "Text of a demo in the docs, in modules/wysiwyg/controlled.tsx."
 	},
 	"docs.demo.ef55b8a0d974": {
 		"defaultMessage": "US time zones",
@@ -6242,6 +6230,10 @@
 	"docs.example.hideCode": {
 		"defaultMessage": "Hide code",
 		"description": "The label of the button under an example that hides the source code of the example."
+	},
+	"docs.example.noActions": {
+		"defaultMessage": "None",
+		"description": "The text in the list under an example before the first call of a callback of the example."
 	},
 	"docs.example.pixels": {
 		"defaultMessage": "{pixels} pixels",

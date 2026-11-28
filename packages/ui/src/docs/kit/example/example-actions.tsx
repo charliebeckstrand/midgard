@@ -14,6 +14,12 @@ const messages = defineMessages({
 		description:
 			'The heading of the list under an example that shows each call of a callback of the example, such as onValueChange("Payment").',
 	},
+	none: {
+		id: 'docs.example.noActions',
+		defaultMessage: 'None',
+		description:
+			'The text in the list under an example before the first call of a callback of the example.',
+	},
 	clear: {
 		id: 'docs.example.clearActions',
 		defaultMessage: 'Clear',
@@ -25,12 +31,21 @@ const messages = defineMessages({
  * The Actions of an example: the last calls of the callbacks that its page
  * and the modules of `pages` that it imports give to a component, newest
  * first, such as `Tabs onValueChange("Payment")`. The calls go to the Actions
- * only while the debug tools run (`debug/debug.ts`), so the Actions show
- * nothing until the first call under `?debug`. The list is a log that does not
- * speak each call, because a drag can call a callback on each frame. While the
- * log overflows, it is a Tab stop, so a keyboard can scroll it.
+ * while the debug tools run (`debug/debug.ts`), and on each load for a
+ * Controlled example (`logsEachLoad`). The Actions show nothing until the
+ * first call, and with `always` they show `None` until then. The list is a
+ * log that does not speak each call, because a drag can call a callback on
+ * each frame. While the log overflows, it is a Tab stop, so a keyboard can
+ * scroll it.
  */
-export function ExampleActions({ files }: { files: readonly string[] }) {
+export function ExampleActions({
+	files,
+	always = false,
+}: {
+	files: readonly string[]
+	/** Shows the Actions before the first call, with `None` in the log. */
+	always?: boolean
+}) {
 	const intl = useIntl()
 
 	const actions = useSyncExternalStore(subscribeActions, () => readActions(files), getNoActions)
@@ -38,7 +53,7 @@ export function ExampleActions({ files }: { files: readonly string[] }) {
 	// The log has its own role and name, so the hook adds only the Tab stop.
 	const scrollRef = useScrollRegion()
 
-	if (actions.length === 0) return null
+	if (actions.length === 0 && !always) return null
 
 	const label = intl.formatMessage(messages.actions)
 
@@ -52,6 +67,7 @@ export function ExampleActions({ files }: { files: readonly string[] }) {
 				<Button
 					variant="plain"
 					size="sm"
+					disabled={actions.length === 0}
 					onClick={() => {
 						for (const file of files) clearActions(file)
 					}}
@@ -69,13 +85,17 @@ export function ExampleActions({ files }: { files: readonly string[] }) {
 					sen.focus.inset,
 				)}
 			>
-				<ol>
-					{actions.map(({ id, name, text }) => (
-						<li key={id} className="wrap-anywhere">
-							<span className="text-zinc-500 dark:text-zinc-400">{name}</span> {text}
-						</li>
-					))}
-				</ol>
+				{actions.length === 0 ? (
+					<p className="text-zinc-500 dark:text-zinc-400">{intl.formatMessage(messages.none)}</p>
+				) : (
+					<ol>
+						{actions.map(({ id, name, text }) => (
+							<li key={id} className="wrap-anywhere">
+								<span className="text-zinc-500 dark:text-zinc-400">{name}</span> {text}
+							</li>
+						))}
+					</ol>
+				)}
 			</div>
 		</div>
 	)

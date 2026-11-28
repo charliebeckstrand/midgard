@@ -3,6 +3,7 @@
 export { ApiTable } from './api-table.tsx'
 export {
 	Example,
+	ExampleControlled,
 	ExampleFrame,
 	ExamplePlayground,
 	FrameDefaults,

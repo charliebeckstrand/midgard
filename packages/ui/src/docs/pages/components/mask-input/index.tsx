@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/components/mask-input'
-import { ApiTable, Example, ExamplePlayground, FrameDefaults } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	FrameDefaults,
+} from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import CustomFormat from './custom-format.tsx'
 import Disabled from './disabled.tsx'
@@ -16,7 +22,7 @@ export default function MaskInputPage() {
 			<Example of={InternationalPhone} />
 			<Example of={PostalCode} />
 			<Example of={CustomFormat} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
 			<Example of={Validation} />

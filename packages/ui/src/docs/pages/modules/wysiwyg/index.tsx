@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/modules/wysiwyg'
-import { ApiTable, Example, ExamplePlayground, FrameDefaults } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	FrameDefaults,
+} from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import MaxHeight from './max-height.tsx'
 import WysiwygPlayground from './playground.tsx'
@@ -21,7 +27,7 @@ export default function WysiwygPage() {
 			<Example of={WithToolbar} />
 			<Example of={WithHeadings} />
 			<Example of={Separated} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={WithActions} />
 			<Example of={MaxHeight} />
 			<Example of={Validation} />

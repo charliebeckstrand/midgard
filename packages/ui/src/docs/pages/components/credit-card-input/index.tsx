@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/components/credit-card-input'
-import { ApiTable, Example, ExamplePlayground, FrameDefaults } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	FrameDefaults,
+} from '../../../kit/index.ts'
 import BrandDetection from './brand-detection.tsx'
 import CardDetails from './card-details.tsx'
 import Controlled from './controlled.tsx'
@@ -14,7 +20,7 @@ export default function CreditCardInputPage() {
 			<ExamplePlayground of={CreditCardInputPlayground} api={api} />
 			<Example of={BrandDetection} />
 			<Example of={CardDetails} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
 			<Example of={Validation} />

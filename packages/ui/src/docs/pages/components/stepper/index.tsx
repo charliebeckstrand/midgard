@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/stepper'
-import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExampleControlled, ExamplePlayground } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import DisabledStep from './disabled-step.tsx'
 import StepperPlayground from './playground.tsx'
@@ -13,7 +13,7 @@ export default function StepperPage() {
 			<ExamplePlayground of={StepperPlayground} api={api} omit={['mount']} />
 			<Example of={WithContentPanels} />
 			<Example of={WithDescriptions} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={DisabledStep} />
 			<Example of={ReadOnly} />
 			<ApiTable api={api} />

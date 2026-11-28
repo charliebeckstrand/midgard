@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/collapse'
-import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExampleControlled, ExamplePlayground } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import DefaultOpen from './default-open.tsx'
 import CollapsePlayground from './playground.tsx'
@@ -11,7 +11,7 @@ export default function CollapsePage() {
 			<ExamplePlayground of={CollapsePlayground} api={api} omit={['open', 'mount']} />
 			<Example of={DefaultOpen} />
 			<Example of={TriggerLabelFromState} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<ApiTable api={api} />
 		</>
 	)

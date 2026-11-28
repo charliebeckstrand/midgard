@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/command-palette'
-import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExampleControlled, ExamplePlayground } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import CustomFooter from './custom-footer.tsx'
 import DisabledItem from './disabled-item.tsx'
@@ -18,7 +18,7 @@ export default function CommandPalettePage() {
 			<Example of={WithDescriptions} />
 			<Example of={CustomFooter} />
 			<Example of={Virtualized} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={DisabledItem} />
 			<ApiTable api={api} />
 		</>

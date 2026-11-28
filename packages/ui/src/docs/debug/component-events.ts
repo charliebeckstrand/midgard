@@ -1,7 +1,7 @@
 import type { JsonValue } from 'ui/json-tree'
 import { getOrCompute } from '../../utilities/get-or-compute.ts'
 import { sameElements } from '../../utilities/same-elements.ts'
-import { addAction } from '../kit/example/example-action-log.ts'
+import { addAction, logsEachLoad } from '../kit/example/example-action-log.ts'
 import { isDebugging } from './debug.ts'
 
 // The component events of the docs: each call of an `on…` callback that a
@@ -54,19 +54,22 @@ const reading = new WeakSet<object>()
  * a property at any depth of a plain object or an array in the value, such as
  * `Grid` with the text `sort.onValueChange([…])`. The line cuts a long
  * argument, and the detail of the line holds the arguments in full. Any other
- * value goes through with no change, and so does each value while the debug
- * tools do not run (`debug.ts`).
+ * value goes through with no change. Each value also goes through with no
+ * change while the debug tools do not run (`debug.ts`), except in the file of a
+ * Controlled example, whose Actions show on each load ({@link logsEachLoad}).
  *
  * @param file - The file of the page in `pages/`.
  */
 export function bindComponentEvents(file: string) {
+	const always = logsEachLoad(file)
+
 	/**
 	 * @param name - The component, such as `Tabs` or `Chat.Prompt`.
 	 * @param prop - The prop, such as `onValueChange`, or an empty string for a spread.
 	 * @param value - The value of the prop, or the object of the spread.
 	 */
 	return <T>(name: string, prop: string, value: T): T =>
-		isDebugging() ? (label({ file, name }, prop, value) as T) : value
+		always || isDebugging() ? (label({ file, name }, prop, value) as T) : value
 }
 
 /** The file of a page and the name of a component. */
@@ -179,7 +182,11 @@ export const ARGUMENT_LENGTH = 200
 
 /**
  * An argument as JSON, with each event as its type, such as `<click>`, a set
- * as an array, and a map as an array of its entries.
+ * as an array, and a map as an array of its entries. The event of a form
+ * control also gives the state of the control, such as `<change: Weekly>`: the
+ * `checked` of a checkbox, and the `value` of each other control. A date is
+ * its local date and time, such as `2026-06-15T00:00:00`, and a file is its
+ * name, such as `<File report.pdf>`.
  */
 function serialize(value: unknown): string {
 	try {
@@ -203,16 +210,48 @@ function parse(text: string): JsonValue {
 	}
 }
 
-function replace(_key: string, item: unknown): unknown {
-	if (isEvent(item)) return `<${item.type}>`
+function replace(this: Record<string, unknown>, key: string, item: unknown): unknown {
+	// `JSON.stringify` gives the replacer the JSON of a date, so the date
+	// comes from the holder.
+	const held = this[key]
+
+	if (held instanceof Date) return localDateTime(held)
+
+	if (isEvent(item)) return eventText(item)
+
+	if (item instanceof File) return `<File ${item.name}>`
 
 	if (item instanceof Set || item instanceof Map) return [...item]
 
 	return item
 }
 
+/** The form controls whose state an event gives, by the tag name. */
+const CONTROLS = new Set(['INPUT', 'SELECT', 'TEXTAREA'])
+
+/** The state of a form control that an event targets. */
+type Control = { tagName: string; type?: string; checked?: boolean; value?: string }
+
+/** The type of an event, and the state of the form control that it targets. */
+function eventText(event: { type: string; target?: unknown }): string {
+	const target = event.target as Partial<Control> | null | undefined
+
+	if (typeof target?.tagName !== 'string' || !CONTROLS.has(target.tagName)) return `<${event.type}>`
+
+	return `<${event.type}: ${target.type === 'checkbox' ? target.checked : target.value}>`
+}
+
+/** The local date and time of `date`, with no zone, such as `2026-06-15T00:00:00`. */
+function localDateTime(date: Date): string {
+	if (Number.isNaN(date.getTime())) return 'Invalid Date'
+
+	const pad = (part: number, width = 2) => String(part).padStart(width, '0')
+
+	return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
+
 /** Whether a value is a DOM event, or the React event that holds one. */
-function isEvent(value: unknown): value is { type: string } {
+function isEvent(value: unknown): value is { type: string; target?: unknown } {
 	return (
 		value instanceof Event ||
 		(typeof value === 'object' &&

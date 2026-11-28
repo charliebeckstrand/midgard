@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/tree'
-import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExampleControlled, ExamplePlayground } from '../../../kit/index.ts'
 import Checkboxes from './checkboxes.tsx'
 import Controlled from './controlled.tsx'
 import Nested from './nested.tsx'
@@ -15,7 +15,7 @@ export default function TreePage() {
 			<Example of={RichContent} />
 			<Example of={Checkboxes} />
 			<Example of={WithoutIcons} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<ApiTable api={api} />
 		</>
 	)

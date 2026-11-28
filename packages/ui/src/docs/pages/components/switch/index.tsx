@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/switch'
-import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExampleControlled, ExamplePlayground } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
 import SwitchPlayground from './playground.tsx'
@@ -13,7 +13,7 @@ export default function SwitchPage() {
 			<ExamplePlayground of={SwitchPlayground} api={api} />
 			<Example of={WithDescription} />
 			<Example of={ThreePositions} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
 			<ApiTable api={api} />

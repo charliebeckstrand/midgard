@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/components/combobox'
-import { ApiTable, Example, ExamplePlayground, FrameDefaults } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	FrameDefaults,
+} from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import Creatable from './creatable.tsx'
 import CustomSummary from './custom-summary.tsx'
@@ -19,7 +25,7 @@ export default function ComboboxPage() {
 			<Example of={CustomSummary} />
 			<Example of={Creatable} />
 			<Example of={Virtualized} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={DisabledOption} />
 			<Example of={ReadOnly} />

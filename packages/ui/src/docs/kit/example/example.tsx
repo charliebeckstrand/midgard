@@ -374,6 +374,8 @@ export function ExampleFrame(
 		actions?: ReactNode
 		/** Writes the code of the block. The block shows the code of the file when it is not given. */
 		print?: (code: ExampleCode) => string
+		/** Shows the Actions under the instance before the first call too, as a Controlled example does. */
+		showActions?: boolean
 		children: ReactNode
 	},
 ) {
@@ -381,6 +383,7 @@ export function ExampleFrame(
 		meta,
 		actions,
 		print,
+		showActions = false,
 		box = 'content',
 		viewport = false,
 		page = false,
@@ -555,7 +558,7 @@ export function ExampleFrame(
 							</div>
 						)}
 					</div>
-					<ExampleActions files={meta.files} />
+					<ExampleActions files={meta.files} always={showActions} />
 					<Collapse animate="slide" open={open} onOpenChange={(next) => change(() => next)}>
 						<div className="border-t border-zinc-200 dark:border-zinc-800">
 							<CollapseTrigger
