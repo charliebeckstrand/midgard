@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Dialog, DialogPanel } from '../../components/dialog'
 import { Drawer, DrawerPanel } from '../../components/drawer'
 import { Sheet, SheetPanel } from '../../components/sheet'
-import { GlassSurfacesContext, StandInGlassContext } from '../../primitives/glass/context'
+import { GlassSurfacesContext, PopoverGlassContext } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/panel'
 import { attach, fireEvent, renderUI, screen } from '../helpers'
 
@@ -79,10 +79,10 @@ describe.each(FAMILIES)('$name panel surface', ({ Root, Panel }) => {
 	})
 
 	// A Menu or a DatePicker on a phone writes the glass of its popover for the
-	// drawer that stands in for it. A panel that opens inside follows its own rule.
-	it('takes the stand-in glass, and clears it for a panel inside it', () => {
+	// drawer that replaces it. A panel that opens inside follows its own rule.
+	it('takes the popover glass, and clears it for a panel inside it', () => {
 		renderUI(
-			<StandInGlassContext value={true}>
+			<PopoverGlassContext value={true}>
 				<Root open onOpenChange={() => {}}>
 					<Panel aria-label="Outer">
 						<Root open onOpenChange={() => {}}>
@@ -90,7 +90,7 @@ describe.each(FAMILIES)('$name panel surface', ({ Root, Panel }) => {
 						</Root>
 					</Panel>
 				</Root>
-			</StandInGlassContext>,
+			</PopoverGlassContext>,
 		)
 
 		expect(screen.getByRole('dialog', { name: 'Outer' })).toHaveAttribute('data-glass', '')

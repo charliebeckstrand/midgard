@@ -8,7 +8,7 @@ import { dataAttr } from '../../core/data-attr'
 import { type A11yPanelRole, useA11yPanel } from '../../hooks/a11y/use-a11y-panel'
 import { useOpenComplete } from '../../hooks/use-open-complete'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
-import { StandInGlassContext, useReaderSurface } from '../../primitives/glass/context'
+import { PopoverGlassContext, useReaderSurface } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/panel'
 import { Overlay } from '../overlay'
 import { useOverlayContainer } from '../overlay/use-overlay-container'
@@ -65,9 +65,9 @@ export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
  *   outline of the panel edge stays, because its variant comes later in the
  *   CSS.
  * - The surface reads the Surfaces setting of the reader, or the glass of the
- *   popover that the panel stands in for. The backdrop follows it, and is the
+ *   popover that the panel replaces. The backdrop follows it, and is the
  *   backdrop of the panel group for each family. The panel clears the
- *   stand-in glass for its contents.
+ *   popover glass for its contents.
  * - A glass panel opens the glass cascade to its contents:
  *   `hannou.tint.glass` keys on `group-data-glass/glass`, which needs the named
  *   group and the attribute on one element. Rows inside then take their hover
@@ -133,10 +133,10 @@ export function PanelSurface<P extends PanelMotion>({
 			data-glass={dataAttr(surface === 'glass')}
 			data-open={dataAttr(open)}
 		>
-			{/* The stand-in glass is for this panel only, not for a panel inside it. */}
-			<StandInGlassContext value={false}>
+			{/* The popover glass is for this panel only, not for a panel inside it. */}
+			<PopoverGlassContext value={false}>
 				<PanelA11yContext value={a11y}>{children}</PanelA11yContext>
-			</StandInGlassContext>
+			</PopoverGlassContext>
 		</m.div>
 	)
 

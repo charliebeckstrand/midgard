@@ -5,7 +5,7 @@ import { accessibleName } from '../../core/accessible-name'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { queryItems, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
-import { StandInGlassContext } from '../../primitives/glass/context'
+import { PopoverGlassContext } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/menu'
 import { hasContent } from '../../utilities/children'
 import {
@@ -133,7 +133,7 @@ export function MenuSheet({
 	})
 
 	return (
-		<StandInGlassContext value={glass}>
+		<PopoverGlassContext value={glass}>
 			<Drawer open={open} onOpenChange={setOpen}>
 				<DrawerPanel
 					size={size}
@@ -166,6 +166,6 @@ export function MenuSheet({
 					</DrawerBody>
 				</DrawerPanel>
 			</Drawer>
-		</StandInGlassContext>
+		</PopoverGlassContext>
 	)
 }

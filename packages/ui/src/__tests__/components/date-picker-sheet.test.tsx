@@ -51,7 +51,7 @@ describe('DatePicker on a phone', () => {
 		expect(bySlot(document.body, 'datepicker-content')).toBeNull()
 	})
 
-	// The sheet stands in for the popover, so it takes the glass of the popover.
+	// The sheet replaces the popover, so it takes the glass of the popover.
 	it.each([
 		['flat by default', false],
 		['glass inside a GlassProvider', true],
