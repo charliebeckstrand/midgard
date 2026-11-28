@@ -254,8 +254,8 @@ const LINE =
 const REVEAL_STAGGER = 0.012
 
 /**
- * One mark of the rail: the dot of a letter, or the icon of a section,
- * tinted, with a wash when active. A dot shows only while the rail is
+ * One mark of the rail: the dot of a letter, in a soft tint of its section,
+ * or the icon of a section, tinted, with a wash when active. A dot shows only while the rail is
  * `revealed`, after `delay` seconds, so that the dots show from the entry of
  * the press outward. The bubble shows its letter.
  */
@@ -273,7 +273,10 @@ function Mark({
 	if (entry.letter !== undefined) {
 		return (
 			<m.span
-				className="absolute inset-0 m-auto size-1.25 rounded-full bg-current forced-colors:bg-[CanvasText]"
+				className={cn(
+					'absolute inset-0 m-auto size-1.25 rounded-full bg-current/40 dark:bg-current/55 forced-colors:bg-[CanvasText]',
+					sectionTint(entry.section).ink,
+				)}
 				initial={false}
 				animate={{ scale: revealed ? 1 : 0 }}
 				transition={revealed ? { ...ugoki.spring.snap, delay } : ugoki.spring.snap}
@@ -547,11 +550,12 @@ export function IndexRail({
 								/>
 							</span>
 						))}
-						{/* The dot of the current letter glides along the lines from letter to letter. */}
+						{/* The dot of the current letter glides along the lines from letter to letter, in the solid tint of its section. */}
 						<m.span
 							data-slot="index-rail-dot"
 							className={cn(
-								'pointer-events-none absolute inset-x-0 top-0 mx-auto size-1.75 -translate-y-1/2 rounded-full bg-zinc-950 dark:bg-white',
+								'pointer-events-none absolute inset-x-0 top-0 mx-auto size-1.75 -translate-y-1/2 rounded-full bg-current transition-colors motion-reduce:transition-none',
+								activeEntry && sectionTint(activeEntry.section).ink,
 								sen.forced.mark,
 							)}
 							initial={false}
