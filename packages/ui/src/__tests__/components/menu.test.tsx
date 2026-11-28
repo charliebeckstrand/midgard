@@ -1086,6 +1086,48 @@ describe('MenuSub', () => {
 		expect(onOpenChange).toHaveBeenCalledTimes(2)
 	})
 
+	// A submenu panel takes the surface of its MenuContent, also at a deeper
+	// level: the glass prop of the content wins over the ambient flag.
+	it.each([
+		['flat by default', {}, false],
+		['glass when the content is glass', { glass: true }, true],
+		['glass inside a GlassProvider', { inGlass: true }, true],
+		[
+			'flat when the content opts out inside a GlassProvider',
+			{ inGlass: true, glass: false },
+			false,
+		],
+	])(
+		'shows the submenu panels %s',
+		(_name, { glass, inGlass }: { glass?: boolean; inGlass?: boolean }, expected) => {
+			const Scope = inGlass ? GlassProvider : Fragment
+
+			renderUI(
+				<Scope>
+					<Menu defaultOpen>
+						<MenuContent glass={glass}>
+							<MenuSub label="More">
+								<MenuSub label="Deeper">
+									<MenuItem>Nested</MenuItem>
+								</MenuSub>
+							</MenuSub>
+						</MenuContent>
+					</Menu>
+				</Scope>,
+			)
+
+			fireEvent.click(screen.getByRole('menuitem', { name: /More/ }))
+
+			fireEvent.click(screen.getByRole('menuitem', { name: /Deeper/ }))
+
+			const panels = screen.getAllByRole('menu')
+
+			expect(panels).toHaveLength(3)
+
+			for (const panel of panels) expect(panel.hasAttribute('data-glass')).toBe(expected)
+		},
+	)
+
 	// The keyboard closes a submenu back to its parent row in the model of the menu
 	// it hangs off: real focus on the row in a static menu, and focus on the trigger
 	// with the row as its active descendant in a dropdown, whose trigger keeps focus

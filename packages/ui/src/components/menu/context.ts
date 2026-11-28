@@ -83,6 +83,21 @@ export const [MenuActionsContext, useMenuActions] = createContext<MenuActionsVal
 export const [MenuCappedContext, useMenuCapped] = createContext<boolean>('Menu', { default: false })
 
 /**
+ * Whether the panel of the enclosing {@link MenuContent} is glass, from its
+ * `glass` prop over the ambient flag. Each submenu panel under the content
+ * takes this value, so a menu and its submenus have the same surface. Outside
+ * a `MenuContent`, the value is `undefined`, and a submenu follows the ambient
+ * flag.
+ *
+ * Split from {@link MenuStateContext} for the reason that
+ * {@link MenuCappedContext} is: {@link MenuContent} sets the value, not the
+ * {@link Menu}.
+ */
+export const [MenuGlassContext, useMenuGlass] = createContext<boolean | undefined>('Menu', {
+	default: undefined,
+})
+
+/**
  * What one menu level does about the pointer: the arrivals that move its roving
  * cursor, and the submenu those arrivals open. A level is a panel. The root
  * {@link Menu} owns the first, and every {@link MenuSub} owns another for its

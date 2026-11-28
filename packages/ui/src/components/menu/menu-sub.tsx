@@ -25,13 +25,13 @@ import { useFloatingUI } from '../../hooks/use-floating-ui'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { FloatingSurface } from '../../primitives/floating-surface'
-import { useGlass } from '../../primitives/glass/context'
+import { useResolvedSurface } from '../../primitives/glass/context'
 import { PopoverPanel } from '../../primitives/popover'
 import { k } from '../../recipes/kata/menu'
 import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { Icon } from '../icon'
-import { useMenuOpenSub, useMenuPointer, useMenuState } from './context'
+import { useMenuGlass, useMenuOpenSub, useMenuPointer, useMenuState } from './context'
 import { isHeldActivation } from './menu-item-utilities'
 import { MenuPointerLevel } from './menu-pointer-level'
 import { MenuViewport } from './menu-viewport'
@@ -166,6 +166,7 @@ export type MenuSubProps = {
  * at once, as in a native menu. Tab is held inside the open panel, cycling its
  * rows. The panel portals out of the enclosing {@link MenuContent}, so its
  * height-capped, scrolling viewport can't clip it.
+ * The panel takes the surface of that `MenuContent` (its `glass` prop).
  *
  * In the bottom sheet of a phone dropdown (the `sheet` prop of {@link Menu}),
  * there is no space for a panel at the side. There the row is a disclosure
@@ -319,7 +320,7 @@ function MenuSubFloating({
 	className,
 	children,
 }: MenuSubProps) {
-	const glass = useGlass()
+	const glass = useResolvedSurface(useMenuGlass()) === 'glass'
 
 	const triggerRef = useRef<HTMLButtonElement>(null)
 
