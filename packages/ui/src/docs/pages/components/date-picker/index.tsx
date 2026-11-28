@@ -3,7 +3,6 @@ import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index
 import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
 import FooterButtons from './footer-buttons.tsx'
-import Glass from './glass.tsx'
 import MultipleRanges from './multiple-ranges.tsx'
 import DatePickerPlayground from './playground.tsx'
 import RangesAsText from './ranges-as-text.tsx'
@@ -23,7 +22,6 @@ export default function DatePickerPage() {
 			<Example of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
-			<Example of={Glass} />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)

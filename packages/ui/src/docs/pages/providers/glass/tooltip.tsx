@@ -3,7 +3,7 @@ import { useHasHover } from 'ui/hooks'
 import { GlassProvider } from 'ui/providers/glass'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
 
-export default function Glass() {
+export default function TooltipGlass() {
 	// A touch screen gives no hover, so the demo opens on a tap there.
 	const trigger = useHasHover() ? 'hover' : 'click'
 

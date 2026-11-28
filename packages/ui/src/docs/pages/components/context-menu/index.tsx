@@ -1,6 +1,6 @@
 import api from 'virtual:docs/api/components/context-menu'
 import { ApiTable, Example, Playground } from '../../../kit/index.ts'
-import Glass from './glass.tsx'
+import Disabled from './disabled.tsx'
 import ContextMenuPlayground from './playground.tsx'
 import Submenus from './submenus.tsx'
 import WithActions from './with-actions.tsx'
@@ -16,7 +16,7 @@ export default function ContextMenuPage() {
 			/>
 			<Example of={WithActions} />
 			<Example of={Submenus} />
-			<Example of={Glass} />
+			<Example of={Disabled} />
 			<ApiTable api={api} />
 		</>
 	)

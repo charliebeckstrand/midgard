@@ -1,6 +1,6 @@
 import api from 'virtual:docs/api/components/popover'
 import { ApiTable, Example, Playground } from '../../../kit/index.ts'
-import Glass from './glass.tsx'
+import Controlled from './controlled.tsx'
 import PopoverPlayground from './playground.tsx'
 import WithForm from './with-form.tsx'
 
@@ -9,7 +9,7 @@ export default function PopoverPage() {
 		<>
 			<Playground of={PopoverPlayground} api={api} omit={['open']} />
 			<Example of={WithForm} />
-			<Example of={Glass} />
+			<Example of={Controlled} />
 			<ApiTable api={api} />
 		</>
 	)
