@@ -1,5 +1,6 @@
 import api from 'virtual:docs/api/components/password-input'
 import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index.ts'
+import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
 import PasswordInputPlayground from './playground.tsx'
 import ReadOnly from './read-only.tsx'
@@ -11,6 +12,7 @@ export default function PasswordInputPage() {
 		<FrameDefaults box="column">
 			<Playground of={PasswordInputPlayground} api={api} />
 			<Example of={WithPrefix} />
+			<Example of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
 			<Example of={Validation} />

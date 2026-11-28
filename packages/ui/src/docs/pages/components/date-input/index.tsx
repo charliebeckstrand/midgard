@@ -5,6 +5,7 @@ import Disabled from './disabled.tsx'
 import InvalidMessage from './invalid-message.tsx'
 import MinAndMax from './min-and-max.tsx'
 import DateInputPlayground from './playground.tsx'
+import ReadOnly from './read-only.tsx'
 
 export default function DateInputPage() {
 	return (
@@ -13,6 +14,7 @@ export default function DateInputPage() {
 			<Example of={MinAndMax} />
 			<Example of={Controlled} />
 			<Example of={Disabled} />
+			<Example of={ReadOnly} />
 			<Example of={InvalidMessage} />
 			<ApiTable api={api} />
 		</FrameDefaults>

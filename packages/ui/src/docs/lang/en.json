@@ -1325,7 +1325,7 @@
 	},
 	"docs.demo.1254829bd999": {
 		"defaultMessage": "Release notes",
-		"description": "Text of a demo in the docs as label, title, in components/banner/sticky.tsx, components/textarea/validation.tsx, layouts/stacked-layout/scrolling-body.tsx and 3 more."
+		"description": "Text of a demo in the docs as label, title, in components/banner/sticky.tsx, components/textarea/controlled.tsx, components/textarea/disabled.tsx and 5 more."
 	},
 	"docs.demo.125926006a27": {
 		"defaultMessage": "Security code",
@@ -1517,7 +1517,7 @@
 	},
 	"docs.demo.1c6225ec7092": {
 		"defaultMessage": "Budget",
-		"description": "Text of a demo in the docs as title, in components/currency-input/controlled.tsx, modules/grid/editing/editor-types.tsx."
+		"description": "Text of a demo in the docs as title, in components/currency-input/controlled.tsx, components/currency-input/validation.tsx, modules/grid/editing/editor-types.tsx."
 	},
 	"docs.demo.1c6ac69f1e5d": {
 		"defaultMessage": "Neutral",
@@ -1645,7 +1645,7 @@
 	},
 	"docs.demo.224a3369a5c9": {
 		"defaultMessage": "Value:",
-		"description": "Text of a demo in the docs, in components/address-input/business-search.tsx, components/address-input/coordinates.tsx, components/calendar/controlled.tsx and 26 more."
+		"description": "Text of a demo in the docs, in components/address-input/business-search.tsx, components/address-input/controlled.tsx, components/address-input/coordinates.tsx and 30 more."
 	},
 	"docs.demo.2269fcf7ca5e": {
 		"defaultMessage": "Last event:",
@@ -1999,6 +1999,10 @@
 		"defaultMessage": "Item sizes",
 		"description": "Text of a demo in the docs as aria-label, in components/sidebar/item-size.tsx."
 	},
+	"docs.demo.349995f3a697": {
+		"defaultMessage": "Select an address from the list.",
+		"description": "Text of a demo in the docs, in components/address-input/validation.tsx."
+	},
 	"docs.demo.34d6f3d8029b": {
 		"defaultMessage": "Edit row",
 		"description": "Text of a demo in the docs as aria-label, in modules/grid/editing/editable.tsx."
@@ -2073,7 +2077,7 @@
 	},
 	"docs.demo.3933b1802161": {
 		"defaultMessage": "Bio",
-		"description": "Text of a demo in the docs as aria-label, placeholder, in components/fieldset/playground.tsx, components/sheet/with-form.tsx, components/textarea/validation.tsx and 2 more."
+		"description": "Text of a demo in the docs as aria-label, placeholder, in components/fieldset/playground.tsx, components/sheet/with-form.tsx, components/textarea/read-only.tsx and 3 more."
 	},
 	"docs.demo.394c36ddc82c": {
 		"defaultMessage": "Step 3",
@@ -2661,7 +2665,7 @@
 	},
 	"docs.demo.56ef8f20955f": {
 		"defaultMessage": "Address",
-		"description": "Text of a demo in the docs as aria-label, in components/address-input/coordinates.tsx, components/address-input/custom-provider.tsx, components/address-input/playground.tsx and 2 more."
+		"description": "Text of a demo in the docs as aria-label, in components/address-input/controlled.tsx, components/address-input/coordinates.tsx, components/address-input/custom-provider.tsx and 6 more."
 	},
 	"docs.demo.5707dde09739": {
 		"defaultMessage": "Enter a summary of the change.",
@@ -2845,7 +2849,7 @@
 	},
 	"docs.demo.63dceb8800b2": {
 		"defaultMessage": "Phone",
-		"description": "Text of a demo in the docs as aria-label, label, title, in components/input/validation.tsx, components/mask-input/disabled.tsx, components/mask-input/international-phone.tsx and 3 more."
+		"description": "Text of a demo in the docs as aria-label, label, title, in components/input/validation.tsx, components/mask-input/disabled.tsx, components/mask-input/international-phone.tsx and 5 more."
 	},
 	"docs.demo.6466e450a16b": {
 		"defaultMessage": "report.pdf",
@@ -3423,9 +3427,13 @@
 		"defaultMessage": "Start date",
 		"description": "Text of a demo in the docs as title, in modules/grid/data.tsx."
 	},
+	"docs.demo.8169e5c23d07": {
+		"defaultMessage": "Enter an amount above zero.",
+		"description": "Text of a demo in the docs, in components/currency-input/validation.tsx."
+	},
 	"docs.demo.816fca150c81": {
 		"defaultMessage": "Card number",
-		"description": "Text of a demo in the docs as aria-label, in components/credit-card-input/card-details.tsx, components/credit-card-input/controlled.tsx, components/credit-card-input/disabled.tsx and 2 more."
+		"description": "Text of a demo in the docs as aria-label, in components/credit-card-input/card-details.tsx, components/credit-card-input/controlled.tsx, components/credit-card-input/disabled.tsx and 3 more."
 	},
 	"docs.demo.8191888dd97c": {
 		"defaultMessage": "Assigned",
@@ -3901,7 +3909,7 @@
 	},
 	"docs.demo.969ccbd3cf63": {
 		"defaultMessage": "Email",
-		"description": "Text of a demo in the docs as aria-label, placeholder, title, in components/control/playground.tsx, components/description-list/playground.tsx, components/fieldset/playground.tsx and 17 more."
+		"description": "Text of a demo in the docs as aria-label, placeholder, title, in components/control/playground.tsx, components/description-list/playground.tsx, components/fieldset/playground.tsx and 18 more."
 	},
 	"docs.demo.96c348cb309f": {
 		"defaultMessage": "Flag {label}",
@@ -4302,6 +4310,10 @@
 	"docs.demo.a725bda1f33e": {
 		"defaultMessage": "Visa",
 		"description": "Text of a demo in the docs, in components/credit-card-input/brand-detection.tsx."
+	},
+	"docs.demo.a750d93e9d54": {
+		"defaultMessage": "Enter all 10 digits of the phone number.",
+		"description": "Text of a demo in the docs, in components/mask-input/validation.tsx."
 	},
 	"docs.demo.a78896d8a372": {
 		"defaultMessage": "Planned and driven routes",
@@ -4917,7 +4929,7 @@
 	},
 	"docs.demo.c6c094bc0054": {
 		"defaultMessage": "Empty",
-		"description": "Text of a demo in the docs, in components/address-input/business-search.tsx, components/address-input/coordinates.tsx, components/calendar/controlled.tsx and 18 more."
+		"description": "Text of a demo in the docs, in components/address-input/business-search.tsx, components/address-input/controlled.tsx, components/address-input/coordinates.tsx and 22 more."
 	},
 	"docs.demo.c7c641427c0d": {
 		"defaultMessage": "People, server pages",
@@ -5051,6 +5063,10 @@
 		"defaultMessage": "Build passed",
 		"description": "Text of a demo in the docs, in components/timeline/item-status.tsx."
 	},
+	"docs.demo.cd37834365fd": {
+		"defaultMessage": "Order date",
+		"description": "Text of a demo in the docs, in components/date-input/read-only.tsx."
+	},
 	"docs.demo.cd97faa984d9": {
 		"defaultMessage": ", and press",
 		"description": "Text of a demo in the docs, in components/kbd/icon-keys.tsx."
@@ -5098,6 +5114,10 @@
 	"docs.demo.d00a994d3394": {
 		"defaultMessage": "Track the tasks of the project. Upgrade to the Pro plan to open reports.",
 		"description": "Text of a demo in the docs, in components/tabs/disabled-tab.tsx."
+	},
+	"docs.demo.d05e07b7c14e": {
+		"defaultMessage": "Balance",
+		"description": "Text of a demo in the docs, in components/currency-input/read-only.tsx."
 	},
 	"docs.demo.d09030db8a7f": {
 		"defaultMessage": "The import reads a file of up to ten thousand rows.",
@@ -5311,6 +5331,10 @@
 		"defaultMessage": "Depot handover",
 		"description": "Text of a demo in the docs as title, in modules/chat/list/list.tsx."
 	},
+	"docs.demo.da51ca4df4c9": {
+		"defaultMessage": "Your plan sets the number of seats.",
+		"description": "Text of a demo in the docs, in components/number-input/read-only.tsx."
+	},
 	"docs.demo.dacca3cba3f3": {
 		"defaultMessage": "Reports",
 		"description": "Text of a demo in the docs as label, in components/sidebar/playground.tsx, components/sidebar/with-header-and-footer.tsx, components/tabs/disabled-tab.tsx."
@@ -5485,7 +5509,7 @@
 	},
 	"docs.demo.e22820fcf5cd": {
 		"defaultMessage": "Topics",
-		"description": "Text of a demo in the docs, in components/tag-input/disabled.tsx, components/tag-input/wrap.tsx."
+		"description": "Text of a demo in the docs, in components/tag-input/disabled.tsx, components/tag-input/read-only.tsx, components/tag-input/wrap.tsx."
 	},
 	"docs.demo.e26399294ed4": {
 		"defaultMessage": "Returns from Canada are free.",
@@ -5605,7 +5629,7 @@
 	},
 	"docs.demo.e7cf3ef4f17c": {
 		"defaultMessage": "Password",
-		"description": "Text of a demo in the docs as aria-label, placeholder, in components/password-confirm/in-a-form.tsx, components/password-confirm/playground.tsx, components/password-confirm/with-strength-meter.tsx and 12 more."
+		"description": "Text of a demo in the docs as aria-label, placeholder, in components/password-confirm/in-a-form.tsx, components/password-confirm/playground.tsx, components/password-confirm/with-strength-meter.tsx and 13 more."
 	},
 	"docs.demo.e7d3e769f3f5": {
 		"defaultMessage": "Administrator",
@@ -5845,7 +5869,7 @@
 	},
 	"docs.demo.f3b81325942e": {
 		"defaultMessage": "Seats",
-		"description": "Text of a demo in the docs, in modules/chart/seat/center-content.tsx."
+		"description": "Text of a demo in the docs, in components/number-input/read-only.tsx, modules/chart/seat/center-content.tsx."
 	},
 	"docs.demo.f3dce2762403": {
 		"defaultMessage": "Mastercard",
