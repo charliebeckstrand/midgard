@@ -49,6 +49,7 @@ import {
 	type ChartAxisTitlePlacement,
 	horizontalLayout,
 	markReach,
+	type VisibleValues,
 	verticalLayout,
 } from './chart-layout'
 import type { ChartLegendItem, ChartLegendReference } from './chart-legend/legend'
@@ -241,6 +242,85 @@ function calloutRoom(
 	if (orientation === 'vertical') return CALLOUT_ROOM
 
 	return Math.max(...callouts.map(({ line }) => calloutWidth(line, width))) + CALLOUT_GAP
+}
+
+/**
+ * The room past the trough of the data that a callout under a falling mark
+ * takes, as the `floor` of a {@link ValueHeadroom}: the badge and its gap
+ * along the value axis. The room at the end of the value axis keeps the other
+ * side ({@link calloutRoom}). A callout falls where the value farthest from
+ * zero at its category is negative. With no such callout, it is `0`. A pinned
+ * `min` keeps the floor of the axis, and the badge then stays inside the plot.
+ *
+ * @internal
+ */
+function calloutFloor(
+	reference: readonly ChartReferenceLine[] | undefined,
+	rawCategories: readonly unknown[],
+	values: readonly (readonly (number | null)[])[],
+	orientation: ChartOrientation,
+	width: ReferenceLabelWidth,
+): number {
+	const rows = categoryRows(rawCategories)
+
+	const falling = drawnCallouts(reference).filter(({ line }) => {
+		const row = rows.get(line.category)
+
+		const at = row === undefined ? [] : values.flatMap((series) => series[row] ?? [])
+
+		const outermost = at.reduce(
+			(best, value) => (Math.abs(value) > Math.abs(best) ? value : best),
+			0,
+		)
+
+		return outermost < 0
+	})
+
+	if (falling.length === 0) return 0
+
+	if (orientation === 'vertical') return CALLOUT_ROOM
+
+	return Math.max(...falling.map(({ line }) => calloutWidth(line, width))) + CALLOUT_GAP
+}
+
+/**
+ * The room that the callouts of `reference` take: past the end of the value
+ * axis ({@link calloutRoom}), and past the trough of the data for a callout
+ * under a falling mark ({@link calloutFloor}), joined with the headroom of the
+ * chart (`own`).
+ *
+ * @internal
+ */
+function useCalloutRoom(
+	reference: readonly ChartReferenceLine[] | undefined,
+	rawCategories: readonly unknown[],
+	visibleValues: readonly VisibleValues[],
+	orientation: ChartOrientation,
+	width: ReferenceLabelWidth,
+	own: ValueHeadroom | undefined,
+): { endRoom: number; valueHeadroom: ValueHeadroom | undefined } {
+	const floor = calloutFloor(
+		reference,
+		rawCategories,
+		visibleValues.map((entry) => entry.values),
+		orientation,
+		width,
+	)
+
+	const ceiling = own?.ceiling ?? 0
+
+	const ownFloor = own?.floor ?? 0
+
+	// Keyed on the numbers, so a new reservation object on each render changes no memo.
+	const joined = useMemo(
+		() => ({ ceiling, floor: Math.max(ownFloor, floor) }),
+		[ceiling, ownFloor, floor],
+	)
+
+	return {
+		endRoom: calloutRoom(reference, orientation, width),
+		valueHeadroom: floor === 0 ? own : joined,
+	}
 }
 
 /**
@@ -792,7 +872,7 @@ export function useChartCartesian<T>(
 	// changes no memo.
 	const markInset = markReach(visible, config.points, stack)
 
-	const valueHeadroom = config.valueHeadroom?.(visible)
+	const ownHeadroom = config.valueHeadroom?.(visible)
 
 	const visibleValues = useMemo(
 		() => plotted.map((meta) => ({ values: meta.values, axis: meta.axis, index: meta.index })),
@@ -805,10 +885,13 @@ export function useChartCartesian<T>(
 	// of its pill.
 	const referenceLabels = useReferenceLabelWidth(reference, formatAxisValue)
 
-	const endRoom = calloutRoom(
+	const { endRoom, valueHeadroom } = useCalloutRoom(
 		policy.tier === 'spark' ? undefined : reference,
+		rawCategories,
+		visibleValues,
 		orientation,
 		referenceLabels.width,
+		ownHeadroom,
 	)
 
 	const layoutInput: CartesianLayoutInput = useMemo(

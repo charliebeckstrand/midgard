@@ -139,7 +139,9 @@ export type ChartReferenceCategory = ChartReferenceShared & {
  * A callout at a category that draws no mark does not draw. Where two callouts
  * overlap, the later one in the prop does not draw. The chart keeps room for a
  * callout past the end of the value axis, so a pinned `max` stays the end of
- * the axis. It does not draw at the spark tier.
+ * the axis. A callout under a falling mark takes room past the trough of the
+ * data, unless `min` is pinned. It stays in the plot, clear of the category
+ * labels. It does not draw at the spark tier.
  */
 export type ChartReferenceCallout = Pick<ChartReferenceShared, 'description'> & {
 	/** The category the callout marks, as for a {@link ChartReferenceCategory}. */

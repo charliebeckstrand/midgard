@@ -18,7 +18,7 @@ import { type RuleStop, type ThinMark, thinMarksAt } from '../chart-hit-test'
 import { ChartLegend, ChartLegendNotes, ChartLegendReferences } from '../chart-legend/legend'
 import { legendAside } from '../chart-legend/schema'
 import { ChartMarksLayer } from '../chart-marks/layer'
-import type { ChartOrientation, Vec } from '../chart-orientation'
+import type { ChartOrientation, PlotRect, Vec } from '../chart-orientation'
 import { referenceText } from '../chart-reference'
 import {
 	ChartReferenceLines,
@@ -408,6 +408,21 @@ function CartesianLegendFooter({ chart }: { chart: CartesianChart }) {
 }
 
 /**
+ * The box that keeps the callouts: the drawing, less the side past the floor
+ * of the value axis, where the category labels or the axis band sit. So a
+ * badge under a falling mark at a pinned `min` stays in the plot.
+ *
+ * @internal
+ */
+function calloutFrame(chart: CartesianChart, orientation: ChartOrientation): PlotRect {
+	const { plot } = chart
+
+	return orientation === 'vertical'
+		? { x: 0, y: 0, width: chart.width, height: plot.y + plot.height }
+		: { x: plot.x, y: 0, width: chart.width - plot.x, height: chart.height }
+}
+
+/**
  * The frame and the layer stack that every cartesian chart (bar, line, area,
  * combo) shares. It is the {@link ChartFrame} wired to the resolved chart's
  * sizing, tier, cartesian legend, readout, and reference annotations. Inside
@@ -485,7 +500,7 @@ export function ChartCartesianFrame({
 		chart.callouts,
 		{ bandPositions: chart.bandPositions, points: focus.points, baseline: chart.baseline },
 		orientation,
-		{ x: 0, y: 0, width: chart.width, height: chart.height },
+		calloutFrame(chart, orientation),
 	)
 
 	const referenceLabels = placeReferenceLabels(

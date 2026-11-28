@@ -2,7 +2,7 @@ import { ArrowUp } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import { Badge } from '../../components/badge'
 import { AreaChart, BarChart, LineChart } from '../../modules/chart'
-import { CALLOUT_ROOM } from '../../modules/chart/engine/chart-constants'
+import { CALLOUT_HEIGHT, CALLOUT_ROOM } from '../../modules/chart/engine/chart-constants'
 import type { ChartReferenceCallout } from '../../modules/chart/engine/chart-reference'
 import { allBySlot, bySlot, expectAnnouncement, fireEvent, getSlot, renderUI } from '../helpers'
 import { CHART_RECEDE } from '../helpers/recede'
@@ -201,5 +201,35 @@ describe('chart callout', () => {
 		)
 
 		expect(allBySlot(container, 'chart-callout')).toHaveLength(1)
+	})
+
+	it('keeps room under the trough for a callout under a falling bar, clear of the category labels', () => {
+		const { container } = renderUI(
+			<BarChart
+				aria-label="Change by member"
+				data={[
+					{ member: 'Maya', change: -80 },
+					{ member: 'Priya', change: 20 },
+				]}
+				series={[{ xKey: 'member', yKey: 'change', yName: 'Change' }]}
+				width={400}
+				reference={[{ category: 'Maya', label: '-12%', mark: 'callout' }]}
+			/>,
+		)
+
+		const callout = getSlot(container, 'chart-callout')
+
+		// The badge hangs from its anchor, under the bar.
+		expect(callout.style.translate).toBe('-50% 0%')
+
+		const bottom = Number.parseFloat(callout.style.top) + CALLOUT_HEIGHT
+
+		const floor = Math.max(
+			...[...container.querySelectorAll('[data-slot=chart-grid-lines] line')].map((line) =>
+				Number(line.getAttribute('y1')),
+			),
+		)
+
+		expect(bottom).toBeLessThanOrEqual(floor)
 	})
 })
