@@ -34,7 +34,7 @@ export type RadioGroupProps = AccessibleName & {
 	 * Sets the invalid state of the group and of each radio in it on or off,
 	 * over the Control. The group sets `aria-invalid`. A radio that sets its own
 	 * `invalid` keeps it. When omitted, it inherits from the enclosing Control.
-	 * @defaultValue `true` when the enclosing Control has the `error` severity, else `false`.
+	 * @defaultValue `false`, or `true` when the enclosing Control has the `error` severity.
 	 */
 	invalid?: boolean
 } & Omit<ComponentProps<'div'>, 'aria-label' | 'aria-labelledby'>

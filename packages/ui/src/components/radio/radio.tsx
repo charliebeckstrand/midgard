@@ -26,7 +26,7 @@ export type RadioProps = RadioVariants & {
 	 * Sets the invalid state on or off, over the Control. When omitted, a radio
 	 * in an invalid {@link RadioGroup} is invalid too, and else it inherits from
 	 * the enclosing Control.
-	 * @defaultValue The state of the RadioGroup, else `true` when the enclosing Control has the `error` severity.
+	 * @defaultValue `false`, or the state of the RadioGroup, or `true` when the enclosing Control has the `error` severity.
 	 */
 	invalid?: boolean
 } & Omit<ComponentProps<'input'>, 'type' | 'size' | 'readOnly'>
