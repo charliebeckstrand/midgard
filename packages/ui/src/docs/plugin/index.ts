@@ -352,9 +352,7 @@ export function reactDocs({ clientDir }: { clientDir?: string } = {}): Plugin {
 
 				// A module of the demo data is not an example, and it labels no event.
 				const result = file.startsWith(`${pages}/`)
-					? await labelExample(parse(source), source, file, pages, query, (target) =>
-							this.resolve(target, id).then((resolved) => resolved?.id),
-						)
+					? labelExample(parse(source), source, file, pages, query)
 					: undefined
 
 				if (result === undefined) return source === code ? null : { code: source, map: null }
@@ -443,19 +441,18 @@ function staleExample(
  * ({@link attachMeta}) and the event labels of its JSX ({@link labelPage}), or
  * `undefined` when it needs neither. A data module has no JSX.
  */
-async function labelExample(
+function labelExample(
 	program: ESTree.Program,
 	code: string,
 	file: string,
 	pages: string,
 	query: string,
-	resolve: (source: string) => Promise<string | undefined>,
-): Promise<string | undefined> {
+): string | undefined {
 	if (!file.endsWith('.tsx')) return undefined
 
 	const meta = EXAMPLE.test(file) ? attachMeta(program, code, file, pages, query) : undefined
 
-	const labeled = await labelPage(program, code, toPageFile(pages, file), resolve)
+	const labeled = labelPage(program, code, toPageFile(pages, file))
 
 	if (meta === undefined && labeled === undefined) return undefined
 

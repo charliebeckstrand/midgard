@@ -115,8 +115,8 @@ export function pickEncoding(file: string, header: string | undefined): Encoding
 }
 
 /** A key that names `marks`: empty with no marks. */
-export function marksKey({ classes, attributes }: RootMarks): string {
-	return [...classes, ...attributes].join('+')
+export function marksKey({ classes }: RootMarks): string {
+	return classes.join('+')
 }
 
 /** The compressed bodies, by coding, file, the time and size of the file, and the marks of the root. */

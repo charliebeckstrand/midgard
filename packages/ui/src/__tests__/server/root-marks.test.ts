@@ -7,58 +7,45 @@ import { hasRootTag, markRoot, rootMarks } from '../../server/root-marks'
 
 describe('rootMarks', () => {
 	it('reads the stored settings of the reader from the cookies of the request', () => {
-		expect(rootMarks()).toEqual({ classes: [], attributes: [] })
+		expect(rootMarks()).toEqual({ classes: [] })
 
 		expect(
 			rootMarks(
 				'locale=es; theme=system; density=snug; motion=system; sidebar=locked; surfaces=solid',
 			),
-		).toEqual({
-			classes: [],
-			attributes: [],
-		})
+		).toEqual({ classes: [] })
 
 		expect(
-			rootMarks(
-				'theme=dark; density=compact; motion=reduced; sidebar=offcanvas; surfaces=glass; events-on=1; events-pinned=1',
-			),
+			rootMarks('theme=dark; density=compact; motion=reduced; sidebar=offcanvas; surfaces=glass'),
 		).toEqual({
 			classes: ['dark', 'density-root-sm', 'reduced-motion', 'sidebar-offcanvas', 'surfaces-glass'],
-			attributes: ['data-events', 'data-events-pinned'],
 		})
 
-		// A light theme on a dark OS needs its own class, and a pin with the events
-		// off shows no panel.
-		expect(rootMarks('theme=light; density=loose; events-on=0; events-pinned=1')).toEqual({
+		// A light theme on a dark OS needs its own class.
+		expect(rootMarks('theme=light; density=loose')).toEqual({
 			classes: ['light', 'density-root-lg'],
-			attributes: [],
 		})
 
 		// A value that is not one of the values of a setting reads as the default.
-		expect(rootMarks('theme=%3Cscript%3E; density=__proto__')).toEqual({
-			classes: [],
-			attributes: [],
-		})
+		expect(rootMarks('theme=%3Cscript%3E; density=__proto__')).toEqual({ classes: [] })
 	})
 })
 
 describe('markRoot', () => {
 	const html = '<!DOCTYPE html><html lang="en" class="antialiased"><head></head></html>'
 
-	it('adds the classes after the classes of the build, and the attributes after them', () => {
-		expect(
-			markRoot(html, { classes: ['dark', 'reduced-motion'], attributes: ['data-events'] }),
-		).toBe(
-			'<!DOCTYPE html><html lang="en" class="antialiased dark reduced-motion" data-events=""><head></head></html>',
+	it('adds the classes after the classes of the build', () => {
+		expect(markRoot(html, { classes: ['dark', 'reduced-motion'] })).toBe(
+			'<!DOCTYPE html><html lang="en" class="antialiased dark reduced-motion"><head></head></html>',
 		)
 	})
 
 	it('adds a class attribute to a root that has none, and leaves a page with no marks as it is', () => {
-		expect(markRoot('<html lang="es">', { classes: ['light'], attributes: [] })).toBe(
+		expect(markRoot('<html lang="es">', { classes: ['light'] })).toBe(
 			'<html lang="es" class="light">',
 		)
 
-		expect(markRoot(html, { classes: [], attributes: [] })).toBe(html)
+		expect(markRoot(html, { classes: [] })).toBe(html)
 	})
 })
 

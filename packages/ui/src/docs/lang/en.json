@@ -1373,7 +1373,7 @@
 	},
 	"docs.demo.1509f561f241": {
 		"defaultMessage": "Save",
-		"description": "Text of a demo in the docs, in components/button/disabled.tsx, components/button/playground.tsx, components/card/playground.tsx and 7 more."
+		"description": "Text of a demo in the docs, in components/button/disabled.tsx, components/button/playground.tsx, components/card/playground.tsx and 6 more."
 	},
 	"docs.demo.154060179c01": {
 		"defaultMessage": "Copy the code to the clipboard.",
@@ -1430,10 +1430,6 @@
 	"docs.demo.16d6659c3bf8": {
 		"defaultMessage": "6 Elm Row",
 		"description": "Text of a demo in the docs as label, in components/address-input/places.ts."
-	},
-	"docs.demo.16f0ee47f993": {
-		"defaultMessage": "API key",
-		"description": "Text of a demo in the docs, in modules/events/mask-a-secret.tsx."
 	},
 	"docs.demo.16f7475c455e": {
 		"defaultMessage": "This username is taken.",
@@ -1510,10 +1506,6 @@
 	"docs.demo.1b2e98dcc845": {
 		"defaultMessage": "Notify the team",
 		"description": "Text of a demo in the docs, in components/timeline/item-status.tsx."
-	},
-	"docs.demo.1b774f3cfe6a": {
-		"defaultMessage": "One-time code",
-		"description": "Text of a demo in the docs, in modules/events/mask-a-secret.tsx."
 	},
 	"docs.demo.1bdc71183f4f": {
 		"defaultMessage": "Archive the project?",
@@ -1851,10 +1843,6 @@
 		"defaultMessage": "Next day",
 		"description": "Text of a demo in the docs as detail, in modules/map/geofence/circle.tsx."
 	},
-	"docs.demo.2b7f6a84de91": {
-		"defaultMessage": "Display name",
-		"description": "Text of a demo in the docs, in modules/events/mask-a-secret.tsx."
-	},
 	"docs.demo.2bd873d6c734": {
 		"defaultMessage": "Breadcrumb",
 		"description": "Text of a demo in the docs as label, in components/breadcrumb/playground.tsx, primitives/skeleton/skeleton-variants.tsx, providers/ui/replaced-icons.tsx."
@@ -2030,10 +2018,6 @@
 	"docs.demo.358cc201f87d": {
 		"defaultMessage": "Operations",
 		"description": "Text of a demo in the docs as label, in modules/dashboard/build-and-save.tsx, structure/flex/wrap.tsx, structure/stack/wrap.tsx."
-	},
-	"docs.demo.35c63293b9fb": {
-		"defaultMessage": "Throw in a handler",
-		"description": "Text of a demo in the docs, in modules/events/report-a-bug.tsx."
 	},
 	"docs.demo.36205fe85f09": {
 		"defaultMessage": "Democrats",
@@ -2266,10 +2250,6 @@
 	"docs.demo.43af08d5a594": {
 		"defaultMessage": "Updated on March 3",
 		"description": "Text of a demo in the docs, in components/dialog/long-content.tsx."
-	},
-	"docs.demo.43fb3cc04136": {
-		"defaultMessage": "Turn on Debug in the settings, then open the Events sheet.",
-		"description": "Text of a demo in the docs, in modules/events/mask-a-secret.tsx, modules/events/record-an-event.tsx, modules/events/report-a-bug.tsx."
 	},
 	"docs.demo.444858c57119": {
 		"defaultMessage": "Type @ for a dataset, or / for a command",
@@ -2958,10 +2938,6 @@
 	"docs.demo.66e0a15b3006": {
 		"defaultMessage": "Enter a different email. This one is taken.",
 		"description": "Text of a demo in the docs as error, in modules/grid/editing/new-row.tsx."
-	},
-	"docs.demo.66f411b8d84f": {
-		"defaultMessage": "Reject a promise",
-		"description": "Text of a demo in the docs, in modules/events/report-a-bug.tsx."
 	},
 	"docs.demo.66f4804ee23d": {
 		"defaultMessage": "Archive",
@@ -4475,10 +4451,6 @@
 		"defaultMessage": "Postal code",
 		"description": "Text of a demo in the docs as aria-label, placeholder, in components/group/with-inputs.tsx, components/mask-input/postal-code.tsx."
 	},
-	"docs.demo.af73af020022": {
-		"defaultMessage": "Last error:",
-		"description": "Text of a demo in the docs, in modules/events/report-a-bug.tsx."
-	},
 	"docs.demo.af9c248fa8d8": {
 		"defaultMessage": "Select a product to filter the board",
 		"description": "Text of a demo in the docs as description, in modules/dashboard/build-and-save.tsx."
@@ -5459,10 +5431,6 @@
 		"defaultMessage": "Stage",
 		"description": "Text of a demo in the docs as aria-label, in components/select/playground.tsx."
 	},
-	"docs.demo.de8b226dda2d": {
-		"defaultMessage": "Last error: None",
-		"description": "Text of a demo in the docs, in modules/events/report-a-bug.tsx."
-	},
 	"docs.demo.df4fe8dd42cb": {
 		"defaultMessage": "One second",
 		"description": "Text of a demo in the docs, in components/tooltip/delay.tsx."
@@ -5599,10 +5567,6 @@
 		"defaultMessage": "Other members of your team see these details.",
 		"description": "Text of a demo in the docs, in components/sheet/with-form.tsx."
 	},
-	"docs.demo.e656872ac554": {
-		"defaultMessage": "Throw in render",
-		"description": "Text of a demo in the docs, in modules/events/report-a-bug.tsx."
-	},
 	"docs.demo.e697cc1e45af": {
 		"defaultMessage": "Attach files",
 		"description": "Text of a demo in the docs, in components/file-upload/selected-files.tsx."
@@ -5641,7 +5605,7 @@
 	},
 	"docs.demo.e7cf3ef4f17c": {
 		"defaultMessage": "Password",
-		"description": "Text of a demo in the docs as aria-label, placeholder, in components/password-confirm/in-a-form.tsx, components/password-confirm/playground.tsx, components/password-confirm/with-strength-meter.tsx and 13 more."
+		"description": "Text of a demo in the docs as aria-label, placeholder, in components/password-confirm/in-a-form.tsx, components/password-confirm/playground.tsx, components/password-confirm/with-strength-meter.tsx and 12 more."
 	},
 	"docs.demo.e7d3e769f3f5": {
 		"defaultMessage": "Administrator",
@@ -6107,10 +6071,6 @@
 		"defaultMessage": "Delivery date",
 		"description": "Text of a demo in the docs, in components/date-input/min-and-max.tsx."
 	},
-	"docs.demo.febb7b16b9c9": {
-		"defaultMessage": "Saves:",
-		"description": "Text of a demo in the docs, in modules/events/record-an-event.tsx."
-	},
 	"docs.demo.fee576afa011": {
 		"defaultMessage": "Get an email when someone comments on your post.",
 		"description": "Text of a demo in the docs, in components/checkbox/group.tsx."
@@ -6374,10 +6334,6 @@
 	"docs.page.drawer": {
 		"defaultMessage": "Drawer",
 		"description": "The common name of the Drawer page of the docs, which the search finds. Use the noun that a reader of the language searches for."
-	},
-	"docs.page.events": {
-		"defaultMessage": "Events",
-		"description": "The common name of the Events page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.fieldset": {
 		"defaultMessage": "Fieldset",
@@ -9183,10 +9139,6 @@
 		"defaultMessage": "Majority",
 		"description": "The title of an example on a page of the docs. It comes from the file name majority.tsx."
 	},
-	"docs.title.mask-a-secret": {
-		"defaultMessage": "Mask a secret",
-		"description": "The title of an example on a page of the docs. It comes from the file name mask-a-secret.tsx."
-	},
 	"docs.title.master-detail-window": {
 		"defaultMessage": "Master detail window",
 		"description": "The title of an example on a page of the docs. It comes from the file name master-detail-window.tsx."
@@ -9391,10 +9343,6 @@
 		"defaultMessage": "Reader zone",
 		"description": "The title of an example on a page of the docs. It comes from the file name reader-zone.tsx."
 	},
-	"docs.title.record-an-event": {
-		"defaultMessage": "Record an event",
-		"description": "The title of an example on a page of the docs. It comes from the file name record-an-event.tsx."
-	},
 	"docs.title.reference-labels": {
 		"defaultMessage": "Reference labels",
 		"description": "The title of an example on a page of the docs. It comes from the file name reference-labels.tsx."
@@ -9442,10 +9390,6 @@
 	"docs.title.replaced-icons": {
 		"defaultMessage": "Replaced icons",
 		"description": "The title of an example on a page of the docs. It comes from the file name replaced-icons.tsx."
-	},
-	"docs.title.report-a-bug": {
-		"defaultMessage": "Report a bug",
-		"description": "The title of an example on a page of the docs. It comes from the file name report-a-bug.tsx."
 	},
 	"docs.title.required": {
 		"defaultMessage": "Required",

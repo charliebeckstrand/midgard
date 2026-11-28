@@ -20,8 +20,9 @@
  *
  * An HTML file also takes the stored settings of the reader on its root
  * element: the theme, the density, the motion, and the sidebar of the
- * appearance, the events, and the closed sections of the sidebar of the docs. The cookies of the request hold them
- * ({@link rootMarks}). Thus the first paint shows the settings with no script.
+ * appearance, and the closed sections of the sidebar of the docs. The cookies
+ * of the request hold them ({@link rootMarks}). Thus the first paint shows the
+ * settings with no script.
  *
  * ```sh
  * pnpm --filter ui docs:preview   # http://localhost:3456
@@ -62,9 +63,7 @@ import {
  * for each closed section of the sidebar ({@link sectionRootClasses}).
  */
 function docsMarks(cookies?: string): RootMarks {
-	const { classes, attributes } = rootMarks(cookies)
-
-	return { classes: [...classes, ...sectionRootClasses(cookies)], attributes }
+	return { classes: [...rootMarks(cookies).classes, ...sectionRootClasses(cookies)] }
 }
 
 /**

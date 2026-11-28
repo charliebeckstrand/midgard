@@ -117,8 +117,7 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
 	 */
 	actions?: ReactNode
 	/**
-	 * A panel on the end edge in the inline layout, such as the pinned panel of
-	 * the events (`EventsAside`). It sticks to the top of the page, has the
+	 * A panel on the end edge in the inline layout. It sticks to the top of the page, has the
 	 * height of the viewport, and its content scrolls on its own, as the inline
 	 * sidebar does. The content column narrows to give it room. While it
 	 * scrolls, it is a Tab stop, so a keyboard can scroll content that has no
@@ -322,8 +321,8 @@ export function SidebarLayout({
 	const panelHold = useMountHold(inline && mode !== 'offcanvas', 'always')
 
 	// The aside shows in the inline layout only, and CSS hides it in the drawer
-	// layout. There it rests in a hidden Activity too, so content such as a pinned
-	// panel of the events does not run while no one sees it.
+	// layout. There it rests in a hidden Activity too, so its content does not run
+	// while no one sees it.
 	const asideHold = useMountHold(inline, 'always')
 
 	// The aside scrolls on its own. While it scrolls, it is a tab stop, so a

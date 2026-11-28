@@ -5,7 +5,6 @@ import { Links, Meta, Outlet, Scripts, useLocation, useNavigate } from 'react-ro
 import { Button } from 'ui/button'
 import { loadShiki } from 'ui/code'
 import { announce } from 'ui/core'
-import { EventsAside, EventsButton, EventsSwitch } from 'ui/events'
 import { Flex } from 'ui/flex'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
@@ -94,18 +93,13 @@ function warmShiki() {
 const ACTIONS = (
 	<>
 		<SearchIconButton />
-		<EventsButton />
 		<AppearanceSettings>
 			<DirectionListbox />
 			<AppearanceLanguageField />
 			<AppearanceSidebarField />
-			<EventsSwitch />
 		</AppearanceSettings>
 	</>
 )
-
-// The pinned panel of the events. It takes no props, for the same reason.
-const ASIDE = <EventsAside />
 
 // The box that scrolls the docs. It has the height of the viewport, so the
 // document is never taller than the screen. Chrome on iOS collapses its
@@ -220,12 +214,7 @@ function Shell() {
 			<Stylesheet />
 			<DocsSearch>
 				<div ref={scroller} className={SCROLLER}>
-					<SidebarLayout
-						stickyHeader
-						actions={ACTIONS}
-						sidebar={<DocsSidebar pages={pages} />}
-						aside={ASIDE}
-					>
+					<SidebarLayout stickyHeader actions={ACTIONS} sidebar={<DocsSidebar pages={pages} />}>
 						<SidebarLayoutHeader>
 							<Flex align="center" gap="md">
 								<Button

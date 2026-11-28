@@ -27,7 +27,7 @@ The apps compile this package from its source, as they do `ui`. The one build st
 
 ## 2. The server of the app images
 
-`src/server/serve-next.ts` runs a Next app in its image, in place of the `server.js` of the standalone output. It writes the stored settings of the reader on `<html>` of each HTML page (`markHtml`), from the cookies of the request, so the first paint shows the theme, the density, the motion, the sidebar, and the events with no script (CONVENTIONS §3.13). An HTML page is then private to the reader: `Cache-Control: private, no-cache`, `Vary: Cookie`, and no `ETag`. The server compresses each response with gzip, after the marks. `pnpm --filter shared build` writes the bundle to `dist/serve-next.js`, and the `Dockerfile` runs it beside the `server.js` of the app. `next dev` has no such layer, so there the settings apply at hydration.
+`src/server/serve-next.ts` runs a Next app in its image, in place of the `server.js` of the standalone output. It writes the stored settings of the reader on `<html>` of each HTML page (`markHtml`), from the cookies of the request, so the first paint shows the theme, the density, the motion, and the sidebar with no script (CONVENTIONS §3.13). An HTML page is then private to the reader: `Cache-Control: private, no-cache`, `Vary: Cookie`, and no `ETag`. The server compresses each response with gzip, after the marks. `pnpm --filter shared build` writes the bundle to `dist/serve-next.js`, and the `Dockerfile` runs it beside the `server.js` of the app. `next dev` has no such layer, so there the settings apply at hydration.
 
 ## 3. Commands
 

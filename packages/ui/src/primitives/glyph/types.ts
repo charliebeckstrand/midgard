@@ -6,7 +6,6 @@ import type { CSSProperties, ReactElement } from 'react'
  * that ui imports, and no other name.
  */
 export type IconName =
-	| 'Activity'
 	| 'ArrowDown'
 	| 'ArrowDownToLine'
 	| 'ArrowLeft'
@@ -79,7 +78,6 @@ export type IconName =
 	| 'Pin'
 	| 'PinOff'
 	| 'Pipette'
-	| 'Play'
 	| 'Plus'
 	| 'Printer'
 	| 'RotateCcw'

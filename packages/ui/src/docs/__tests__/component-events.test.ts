@@ -1,17 +1,11 @@
 // @vitest-environment node
-import path from 'node:path'
 import { parseAst } from 'vite'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import {
-	ARGUMENT_LENGTH,
-	bindComponentEvents,
-	listenComponentEvents,
-} from '../debug/component-events.ts'
+import { ARGUMENT_LENGTH, bindComponentEvents } from '../debug/component-events.ts'
 import { clearActions, getActions } from '../kit/actions.ts'
 import { labelPage, labelProps } from '../plugin/component-events.ts'
 
-const label = (code: string, fromModules: string[] = []) =>
-	labelProps(parseAst(code, { lang: 'tsx' }), code, new Set(fromModules))
+const label = (code: string) => labelProps(parseAst(code, { lang: 'tsx' }), code)
 
 /** The file of the test page. */
 const FILE = 'components/tabs/basic.tsx'
@@ -21,41 +15,38 @@ const componentEvent = bindComponentEvents(FILE)
 /** A callback that takes any arguments. */
 const spy = () => vi.fn<(...args: unknown[]) => unknown>()
 
-/** Collects the component events while the test runs. */
-function collect(): string[] {
-	const texts: string[] = []
+/** Empties the Actions of the test page, and gives a function that reads their lines, oldest first. */
+function collect(): () => string[] {
+	clearActions(FILE)
 
-	onTestFinished(
-		listenComponentEvents(({ source, name, text }) => {
-			texts.push(`${source} ${name} ${text}`)
-		}),
-	)
+	onTestFinished(() => clearActions(FILE))
 
-	return texts
+	return () =>
+		getActions(FILE)
+			.map(({ name, text }) => `${name} ${text}`)
+			.toReversed()
 }
 
 describe('labelProps', () => {
-	it('wraps each callback prop of a component with its source, and the tag and the prop as the label', () => {
+	it('wraps each callback prop of a component with the tag and the prop as the label', () => {
 		expect(label('const a = <Tabs value="Payment" onValueChange={(value) => set(value)} />')).toBe(
-			'const a = <Tabs value="Payment" onValueChange={__componentEvent("component", "Tabs", "onValueChange", (value) => set(value))} />',
+			'const a = <Tabs value="Payment" onValueChange={__componentEvent("Tabs", "onValueChange", (value) => set(value))} />',
 		)
 
-		expect(label('const a = <Chat.Prompt onSubmit={send} />', ['Chat'])).toBe(
-			'const a = <Chat.Prompt onSubmit={__componentEvent("module", "Chat.Prompt", "onSubmit", send)} />',
+		expect(label('const a = <Chat.Prompt onSubmit={send} />')).toBe(
+			'const a = <Chat.Prompt onSubmit={__componentEvent("Chat.Prompt", "onSubmit", send)} />',
 		)
 	})
 
 	it('wraps a component inside the callback of another component', () => {
 		expect(label('<A onRender={() => <B onPick={pick} />} />')).toBe(
-			'<A onRender={__componentEvent("component", "A", "onRender", () => <B onPick={__componentEvent("component", "B", "onPick", pick)} />)} />',
+			'<A onRender={__componentEvent("A", "onRender", () => <B onPick={__componentEvent("B", "onPick", pick)} />)} />',
 		)
 	})
 
 	it('wraps each value of a component that can hold a callback, and each spread', () => {
-		expect(
-			label('<Grid rows={rows} sort={{ value, onValueChange: set }} {...tree} />', ['Grid']),
-		).toBe(
-			'<Grid rows={__componentEvent("module", "Grid", "rows", rows)} sort={__componentEvent("module", "Grid", "sort", { value, onValueChange: set })} {...__componentEvent("module", "Grid", "", tree)} />',
+		expect(label('<Grid rows={rows} sort={{ value, onValueChange: set }} {...tree} />')).toBe(
+			'<Grid rows={__componentEvent("Grid", "rows", rows)} sort={__componentEvent("Grid", "sort", { value, onValueChange: set })} {...__componentEvent("Grid", "", tree)} />',
 		)
 	})
 
@@ -69,14 +60,12 @@ describe('labelProps', () => {
 })
 
 describe('componentEvent', () => {
-	it('adds each call to the Actions of its file, newest first, with no listener set', async () => {
-		clearActions(FILE)
-
-		onTestFinished(() => clearActions(FILE))
+	it('adds each call to the Actions of its file, newest first', () => {
+		collect()
 
 		const callback = spy()
 
-		const wrapped = componentEvent('component', 'Tabs', 'onValueChange', callback)
+		const wrapped = componentEvent('Tabs', 'onValueChange', callback)
 
 		wrapped('Payment')
 
@@ -97,72 +86,57 @@ describe('componentEvent', () => {
 
 		const callback = spy().mockReturnValue('kept')
 
-		const wrapped = componentEvent('component', 'Tabs', 'onValueChange', callback)
+		const wrapped = componentEvent('Tabs', 'onValueChange', callback)
 
 		expect(wrapped('Payment', { index: 1 })).toBe('kept')
 
 		expect(callback).toHaveBeenCalledWith('Payment', { index: 1 })
 
-		expect(texts).toEqual(['component Tabs onValueChange("Payment", {"index":1})'])
+		expect(texts()).toEqual(['Tabs onValueChange("Payment", {"index":1})'])
 	})
 
 	it('writes an event as its type', () => {
 		const texts = collect()
 
-		componentEvent('component', 'Button', 'onClick', spy())(new Event('click'))
+		componentEvent('Button', 'onClick', spy())(new Event('click'))
 
-		componentEvent(
-			'component',
-			'Button',
-			'onClick',
-			spy(),
-		)({ nativeEvent: new Event('click'), type: 'click' })
+		componentEvent('Button', 'onClick', spy())({ nativeEvent: new Event('click'), type: 'click' })
 
-		expect(texts).toEqual([
-			'component Button onClick("<click>")',
-			'component Button onClick("<click>")',
-		])
+		expect(texts()).toEqual(['Button onClick("<click>")', 'Button onClick("<click>")'])
 	})
 
 	it('writes a set as an array and a map as its entries', () => {
 		const texts = collect()
 
-		componentEvent('module', 'Grid', 'onValueChange', spy())(new Set([1, 2]), new Map([['a', 1]]))
+		componentEvent('Grid', 'onValueChange', spy())(new Set([1, 2]), new Map([['a', 1]]))
 
-		expect(texts).toEqual(['module Grid onValueChange([1,2], [["a",1]])'])
+		expect(texts()).toEqual(['Grid onValueChange([1,2], [["a",1]])'])
 	})
 
 	it('cuts a long argument', () => {
 		const texts = collect()
 
-		componentEvent(
-			'component',
-			'Input',
-			'onChange',
-			spy(),
-		)('x'.repeat(ARGUMENT_LENGTH * 2), 'short')
+		componentEvent('Input', 'onChange', spy())('x'.repeat(ARGUMENT_LENGTH * 2), 'short')
 
-		expect(texts).toEqual([
-			`component Input onChange(${JSON.stringify('x'.repeat(ARGUMENT_LENGTH * 2)).slice(0, ARGUMENT_LENGTH)}…, "short")`,
+		expect(texts()).toEqual([
+			`Input onChange(${JSON.stringify('x'.repeat(ARGUMENT_LENGTH * 2)).slice(0, ARGUMENT_LENGTH)}…, "short")`,
 		])
 	})
 
 	it('gives the full arguments as the detail, and no detail for a call with none', () => {
-		const details: unknown[] = []
-
-		onTestFinished(
-			listenComponentEvents(({ detail }) => {
-				details.push(detail)
-			}),
-		)
+		collect()
 
 		const long = 'x'.repeat(ARGUMENT_LENGTH * 2)
 
-		componentEvent('component', 'Input', 'onChange', spy())(long, new Event('input'), undefined)
+		componentEvent('Input', 'onChange', spy())(long, new Event('input'), undefined)
 
-		componentEvent('component', 'Dialog', 'onClose', spy())()
+		componentEvent('Dialog', 'onClose', spy())()
 
-		expect(details).toEqual([[long, '<input>', 'undefined'], undefined])
+		expect(
+			getActions(FILE)
+				.map(({ detail }) => detail)
+				.toReversed(),
+		).toEqual([[long, '<input>', 'undefined'], undefined])
 	})
 
 	it('keeps the identity of the wrapper while the callback keeps its own', () => {
@@ -170,8 +144,8 @@ describe('componentEvent', () => {
 
 		const callback = spy()
 
-		expect(componentEvent('component', 'Tab', 'onPreload', callback)).toBe(
-			componentEvent('component', 'Tab', 'onPreload', callback),
+		expect(componentEvent('Tab', 'onPreload', callback)).toBe(
+			componentEvent('Tab', 'onPreload', callback),
 		)
 	})
 
@@ -180,7 +154,7 @@ describe('componentEvent', () => {
 
 		const set = spy()
 
-		const sort = componentEvent('module', 'Grid', 'sort', { value: 'name', onValueChange: set })
+		const sort = componentEvent('Grid', 'sort', { value: 'name', onValueChange: set })
 
 		sort.onValueChange('age')
 
@@ -188,21 +162,18 @@ describe('componentEvent', () => {
 
 		expect(set).toHaveBeenCalledWith('age')
 
-		const items = componentEvent('component', 'Menu', 'items', [
-			{ key: 'a' },
-			{ key: 'b', onAction: spy() },
-		])
+		const items = componentEvent('Menu', 'items', [{ key: 'a' }, { key: 'b', onAction: spy() }])
 
 		items[1]?.onAction?.()
 
-		const tree = componentEvent('component', 'JsonTree', '', { data: {}, onExpandedChange: spy() })
+		const tree = componentEvent('JsonTree', '', { data: {}, onExpandedChange: spy() })
 
 		tree.onExpandedChange(new Set(['$']))
 
-		expect(texts).toEqual([
-			'module Grid sort.onValueChange("age")',
-			'component Menu items[1].onAction()',
-			'component JsonTree onExpandedChange(["$"])',
+		expect(texts()).toEqual([
+			'Grid sort.onValueChange("age")',
+			'Menu items[1].onAction()',
+			'JsonTree onExpandedChange(["$"])',
 		])
 	})
 
@@ -215,17 +186,15 @@ describe('componentEvent', () => {
 
 		const element = { $$typeof: Symbol.for('react.element'), props: { onClick: spy() } }
 
-		expect(componentEvent('module', 'Grid', 'rows', rows)).toBe(rows)
+		expect(componentEvent('Grid', 'rows', rows)).toBe(rows)
 
-		expect(componentEvent('component', 'List', 'render', render)).toBe(render)
+		expect(componentEvent('List', 'render', render)).toBe(render)
 
-		expect(componentEvent('component', 'Card', 'icon', element)).toBe(element)
+		expect(componentEvent('Card', 'icon', element)).toBe(element)
 
 		const sort = { onValueChange: spy() }
 
-		expect(componentEvent('module', 'Grid', 'sort', sort)).toBe(
-			componentEvent('module', 'Grid', 'sort', sort),
-		)
+		expect(componentEvent('Grid', 'sort', sort)).toBe(componentEvent('Grid', 'sort', sort))
 	})
 
 	it('stops at a value that holds itself', () => {
@@ -235,43 +204,31 @@ describe('componentEvent', () => {
 
 		loop.self = loop
 
-		componentEvent('component', 'Tree', 'node', loop).onPick()
+		componentEvent('Tree', 'node', loop).onPick()
 
-		expect(texts).toEqual(['component Tree node.onPick()'])
+		expect(texts()).toEqual(['Tree node.onPick()'])
 	})
 })
 
 describe('labelPage', () => {
-	const grid = path.resolve(import.meta.dirname, '..', '..', 'modules', 'grid', 'index.ts')
-
-	it('resolves only an import that gives the first name of a tag, and labels a module tag', async () => {
+	it('binds the events to the file of the page on the first line', () => {
 		const code = [
 			"import { Grid } from 'ui/grid'",
-			"import { useSort } from 'ui/hooks'",
-			"import { rows } from './data'",
-			'export const a = <Grid rows={rows} onSort={useSort()} />',
+			'export const a = <Grid onSort={useSort()} />',
 		].join('\n')
 
-		const resolve = vi.fn(async (_source: string): Promise<string | undefined> => undefined)
-
-		vi.when(resolve).calledWith('ui/grid').thenResolve(grid)
-
-		const labeled = await labelPage(parseAst(code, { lang: 'tsx' }), code, FILE, resolve)
-
-		expect(resolve.mock.calls).toEqual([['ui/grid']])
+		const labeled = labelPage(parseAst(code, { lang: 'tsx' }), code, FILE)
 
 		expect(labeled?.split('\n')[0]).toMatch(
 			/^import \{ bindComponentEvents as __bindComponentEvents \} from .*;const __componentEvent = __bindComponentEvents\("components\/tabs\/basic\.tsx"\);/,
 		)
 
-		expect(labeled).toContain('onSort={__componentEvent("module", "Grid", "onSort", useSort())}')
+		expect(labeled).toContain('onSort={__componentEvent("Grid", "onSort", useSort())}')
 	})
 
-	it('gives nothing for a page with no value to wrap', async () => {
+	it('gives nothing for a page with no value to wrap', () => {
 		const code = "import { Grid } from 'ui/grid'\nexport const a = <Grid />"
 
-		expect(
-			await labelPage(parseAst(code, { lang: 'tsx' }), code, FILE, async () => grid),
-		).toBeUndefined()
+		expect(labelPage(parseAst(code, { lang: 'tsx' }), code, FILE)).toBeUndefined()
 	})
 })

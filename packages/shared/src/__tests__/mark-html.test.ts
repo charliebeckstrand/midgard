@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 import { markHtml } from '../server/mark-html'
 
-const COOKIE = 'theme=dark; events-on=1'
+const COOKIE = 'theme=dark'
 
 let close: (() => void) | undefined
 
@@ -45,8 +45,7 @@ async function serve(
 
 const PAGE = '<!DOCTYPE html><html lang="en"><head></head><body>Café</body></html>'
 
-const MARKED =
-	'<!DOCTYPE html><html lang="en" class="dark" data-events=""><head></head><body>Café</body></html>'
+const MARKED = '<!DOCTYPE html><html lang="en" class="dark"><head></head><body>Café</body></html>'
 
 describe('markHtml', () => {
 	it('marks the root of a page that the handler ends in one chunk', async () => {

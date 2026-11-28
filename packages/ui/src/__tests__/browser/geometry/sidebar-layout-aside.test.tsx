@@ -8,8 +8,8 @@ import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
  * gray ground of the layout, and muted text there does not have the contrast
  * of WCAG 1.4.3, so its content goes in a `SidebarLayoutAside`. The card has
  * the surface and the gutter of the content card. A card that does not show
- * takes no room: the docs always pass `EventsAside`, which hides itself until
- * the events are pinned, and the column must then paint no edge and no gap.
+ * takes no room: content can hide itself, and the column must then paint no
+ * edge and no gap.
  *
  * Rides the real browser because jsdom loads no stylesheet and lays nothing out.
  */

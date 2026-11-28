@@ -18,7 +18,7 @@ export const [SidebarLayoutContext] = createContext<{
 /**
  * The `layout` of the enclosing {@link SidebarLayout}, or `null` outside one.
  * A part that shows only beside the inline panel, such as the Sidebar picker
- * of `AppearanceSettings` or the Pin of the events, resolves its classes from
+ * of `AppearanceSettings`, resolves its classes from
  * it, so it shows at the same breakpoints as the panel.
  *
  * @internal

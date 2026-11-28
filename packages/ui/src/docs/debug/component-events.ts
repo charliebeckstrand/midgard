@@ -9,19 +9,14 @@ import { addAction } from '../kit/actions.ts'
 // the function of `bindComponentEvents` (`plugin/component-events.ts`), and
 // the callback can be the value, or it can be in the value, such as the
 // `onValueChange` of the `sort` of `Grid`. Each call goes to the Actions of
-// the example of its file (`kit/actions.ts`), and to the listener of the
-// events while one is set.
+// the example of its file (`kit/actions.ts`).
 
 type Callback = (...args: unknown[]) => unknown
-
-/** Where a component comes from: a module of `ui`, such as `Grid`, or any other component, such as `Tabs`. */
-export type Source = 'component' | 'module'
 
 /** One call of a callback that a page gives to a component. */
 export type ComponentCall = {
 	/** The file of the page in `pages/`, such as `components/tabs/basic.tsx`. */
 	file: string
-	source: Source
 	/** The component, such as `Tabs`. */
 	name: string
 	/** The path of the callback in the value of the prop, such as `onValueChange` or `sort.onValueChange`. */
@@ -30,20 +25,6 @@ export type ComponentCall = {
 	text: string
 	/** The arguments. A call with no arguments has none. */
 	detail?: JsonValue
-}
-
-/** Receives each component event. */
-type Listener = (call: ComponentCall) => void
-
-let listener: Listener | undefined
-
-/** Sets the listener of the component events, and returns a function that removes it. */
-export function listenComponentEvents(next: Listener): () => void {
-	listener = next
-
-	return () => {
-		if (listener === next) listener = undefined
-	}
 }
 
 /** A prop that holds a callback: `on`, then a capital letter. */
@@ -74,24 +55,19 @@ const reading = new WeakSet<object>()
  * argument, and the detail of the line holds the arguments in full. Any other
  * value goes through with no change.
  *
- * The wrap does not wait for a listener, so the Actions of an example get the
- * calls from the first render.
- *
  * @param file - The file of the page in `pages/`.
  */
 export function bindComponentEvents(file: string) {
 	/**
-	 * @param source - Where the component comes from.
 	 * @param name - The component, such as `Tabs` or `Chat.Prompt`.
 	 * @param prop - The prop, such as `onValueChange`, or an empty string for a spread.
 	 * @param value - The value of the prop, or the object of the spread.
 	 */
-	return <T>(source: Source, name: string, prop: string, value: T): T =>
-		label({ file, source, name }, prop, value) as T
+	return <T>(name: string, prop: string, value: T): T => label({ file, name }, prop, value) as T
 }
 
-/** The file of a page, the source, and the name of a component. */
-type Origin = Pick<ComponentCall, 'file' | 'source' | 'name'>
+/** The file of a page and the name of a component. */
+type Origin = Pick<ComponentCall, 'file' | 'name'>
 
 function label(origin: Origin, path: string, value: unknown): unknown {
 	if (typeof value === 'function') {
@@ -189,8 +165,6 @@ function wrap(origin: Origin, path: string, original: Callback): Callback {
 				}
 
 				addAction(call)
-
-				listener?.(call)
 
 				return Reflect.apply(original, this, args)
 			},
