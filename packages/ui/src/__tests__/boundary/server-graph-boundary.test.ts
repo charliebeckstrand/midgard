@@ -11,9 +11,8 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // Each file that the entry reaches is plain TypeScript. It renders no React,
 // and it has no `'use client'`. A break shows only when a server loads the
 // module, so this gate walks the runtime imports from `server/index.ts` and
-// reads each file that it reaches. The walk reaches `providers/appearance`,
-// `providers/density`, and the events engine, so those files answer to the
-// same rule.
+// reads each file that it reaches. The walk reaches `providers/appearance`
+// and `providers/density`, so those files answer to the same rule.
 
 const ENTRY = join(srcDir, 'server', 'index.ts')
 

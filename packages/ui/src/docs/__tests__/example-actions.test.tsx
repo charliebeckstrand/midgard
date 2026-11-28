@@ -17,12 +17,7 @@ describe('ExampleActions', () => {
 
 		expect(container).toBeEmptyDOMElement()
 
-		const onValueChange = bindComponentEvents(FILE)(
-			'component',
-			'Tabs',
-			'onValueChange',
-			(_value: string) => {},
-		)
+		const onValueChange = bindComponentEvents(FILE)('Tabs', 'onValueChange', (_value: string) => {})
 
 		onValueChange('Payment')
 
@@ -51,9 +46,7 @@ describe('ExampleActions', () => {
 
 		const { container } = render(<ExampleActions file={FILE} />)
 
-		bindComponentEvents('other.tsx')('component', 'Tabs', 'onValueChange', (_value: string) => {})(
-			'Payment',
-		)
+		bindComponentEvents('other.tsx')('Tabs', 'onValueChange', (_value: string) => {})('Payment')
 
 		await settle()
 

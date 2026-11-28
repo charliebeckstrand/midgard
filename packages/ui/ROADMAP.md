@@ -4,7 +4,7 @@
 
 ## Status
 
-This file covers the foundation layers of `ui`: `core`, `primitives`, `hooks`, `providers`, `recipes`, `utilities`, `layouts`, `structure`, `server`, and `types`. It also covers the gates in `src/__tests__/boundary` and the Biome plugins in `.biome/plugins`. [`src/components/ROADMAP.md`](src/components/ROADMAP.md) covers the components. Each module has its own roadmap: [`chart`](src/modules/chart/ROADMAP.md), [`chat`](src/modules/chat/ROADMAP.md), [`dashboard`](src/modules/dashboard/ROADMAP.md), [`events`](src/modules/events/ROADMAP.md), [`form`](src/modules/form/ROADMAP.md), [`grid`](src/modules/grid/ROADMAP.md), [`kanban`](src/modules/kanban/ROADMAP.md), [`map`](src/modules/map/ROADMAP.md), and [`query`](src/modules/query/ROADMAP.md).
+This file covers the foundation layers of `ui`: `core`, `primitives`, `hooks`, `providers`, `recipes`, `utilities`, `layouts`, `structure`, `server`, and `types`. It also covers the gates in `src/__tests__/boundary` and the Biome plugins in `.biome/plugins`. [`src/components/ROADMAP.md`](src/components/ROADMAP.md) covers the components. Each module has its own roadmap: [`chart`](src/modules/chart/ROADMAP.md), [`chat`](src/modules/chat/ROADMAP.md), [`dashboard`](src/modules/dashboard/ROADMAP.md), [`form`](src/modules/form/ROADMAP.md), [`grid`](src/modules/grid/ROADMAP.md), [`kanban`](src/modules/kanban/ROADMAP.md), [`map`](src/modules/map/ROADMAP.md), and [`query`](src/modules/query/ROADMAP.md).
 
 The layers have an order. `utilities` and `types` are at the bottom, with `core` beside them. `hooks` and `primitives` read them, and a hook can read the context of a primitive. `structure`, `recipes`, `components`, `providers`, `layouts`, and `modules` sit above. The shipped source has no cycle of runtime imports, and [`import-cycle-boundary.test.ts`](src/__tests__/boundary/import-cycle-boundary.test.ts) holds it. [`REFERENCE.md`](REFERENCE.md) §1 gives the order of the layers.
 
@@ -35,8 +35,6 @@ The lazy-load hooks are one stack, not copies. `createLazyModule` in [`utilities
 - The `popover` attribute, CSS anchor positioning alone, or `showModal()` for the floating and overlay shells. A native close cannot wait for an exit animation in each engine, `showModal()` does not lock the scroll, and it makes the toasts inert ([`PRIMITIVES.md`](docs/PRIMITIVES.md)).
 
 - A move of `AppearanceSettings` out of `providers`. `UIProvider` also renders the hosts of the toast and the confirm, so the providers layer sits above the components in each case. The move also breaks a public import path for no gain.
-
-- A registry through which a module adds its marks to `rootMarks`. The events module is the one such module, and `ui/server` reaches only its pure engine files. [`server-graph-boundary.test.ts`](src/__tests__/boundary/server-graph-boundary.test.ts) holds that the server graph stays pure.
 
 - One hook in place of `useIdleLoad`, `useIntentLoad`, `useLazyModule`, and `useIdlePreload`. Each adds one layer over one `LazyModule`, and the apps import the two public ones.
 

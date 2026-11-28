@@ -14,8 +14,8 @@ import { markHtml } from './mark-html'
 //      Next is off, so the layer below reads plain HTML.
 //   2. `markHtml`, which writes the stored settings of the reader on the root
 //      element of each HTML page. Thus the first paint shows the theme, the
-//      density, the motion, the sidebar, and the events of the reader, with
-//      no script before the paint (CONVENTIONS §3.13). The static shell of a
+//      density, the motion, and the sidebar of the reader, with no script
+//      before the paint (CONVENTIONS §3.13). The static shell of a
 //      route stays the same for each reader, so Cache Components keeps it.
 //
 // The Dockerfile copies the bundle of this file (`dist/serve-next.js`) beside

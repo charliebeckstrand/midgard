@@ -82,10 +82,6 @@
 			"types": "./src/modules/dashboard/index.ts",
 			"default": "./src/modules/dashboard/index.ts"
 		},
-		"./events": {
-			"types": "./src/modules/events/index.ts",
-			"default": "./src/modules/events/index.ts"
-		},
 		"./form": {
 			"types": "./src/modules/form/index.ts",
 			"default": "./src/modules/form/index.ts"

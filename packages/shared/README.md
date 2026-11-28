@@ -27,7 +27,7 @@ The apps compile this package from its source, as they do `ui`. The one build st
 
 ## 2. The server of the app images
 
-`src/server/serve-next.ts` runs a Next app in its image, in place of the `server.js` of the standalone output. It writes the stored settings of the reader on `<html>` of each HTML page (`markHtml`), from the cookies of the request, so the first paint shows the theme, the density, the motion, the sidebar, and the events with no script (CONVENTIONS §3.13). An HTML page is then private to the reader: `Cache-Control: private, no-cache`, `Vary: Cookie`, and no `ETag`. The server compresses each response with gzip, after the marks. `pnpm --filter shared build` writes the bundle to `dist/serve-next.js`, and the `Dockerfile` runs it beside the `server.js` of the app. `next dev` has no such layer, so there the settings apply at hydration.
+`src/server/serve-next.ts` runs a Next app in its image, in place of the `server.js` of the standalone output. It writes the stored settings of the reader on `<html>` of each HTML page (`markHtml`), from the cookies of the request, so the first paint shows the theme, the density, the motion, and the sidebar with no script (CONVENTIONS §3.13). An HTML page is then private to the reader: `Cache-Control: private, no-cache`, `Vary: Cookie`, and no `ETag`. The server compresses each response with gzip, after the marks. `pnpm --filter shared build` writes the bundle to `dist/serve-next.js`, and the `Dockerfile` runs it beside the `server.js` of the app. `next dev` has no such layer, so there the settings apply at hydration.
 
 ## 3. Commands
 
@@ -43,7 +43,7 @@ A script of `shared` is in `scripts/<group>/`, with one folder for each group of
 
 ## 4. Consumers
 
-Each app uses the providers, the stylesheet, and the error and 404 pages. Each app other than admin also uses the navigation hook of `shared/events`. Admin, places, picks, and numbers also use the auth UI. [`apps/places`](../../apps/places/README.md), [`apps/picks`](../../apps/picks/README.md), and [`apps/numbers`](../../apps/numbers/README.md) use the Mimir types. This package depends on [`ui`](../ui/README.md).
+Each app uses the providers, the stylesheet, and the error and 404 pages. Admin, places, picks, and numbers also use the auth UI. [`apps/places`](../../apps/places/README.md), [`apps/picks`](../../apps/picks/README.md), and [`apps/numbers`](../../apps/numbers/README.md) use the Mimir types. This package depends on [`ui`](../ui/README.md).
 
 ---
 

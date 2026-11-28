@@ -46,24 +46,6 @@ describe('RegisterPage', () => {
 	})
 })
 
-describe('SecondStep', () => {
-	// No `autocomplete` token names a recovery code, so only the attribute masks it in the events trail.
-	it('masks the recovery code field in the events trail', () => {
-		const props = {
-			methods: ['recovery_code' as const],
-			onVerified: vi.fn(),
-			onCancel: vi.fn(),
-			cancelLabel: 'Cancel',
-		}
-
-		const html = renderInLocale('en', createElement(SecondStep, props))
-
-		const code = html.match(/<input[^>]* name="code"[^>]*>/)?.[0]
-
-		expect(code).toMatch(/ data-events-mask=/)
-	})
-})
-
 // `FormSubmit` shows the loading state of its form, and the loading state
 // cancels a second activation, so a double click sends one request.
 describe('the submit button of each auth form', () => {

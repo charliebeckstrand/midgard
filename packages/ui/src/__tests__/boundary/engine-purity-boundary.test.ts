@@ -31,7 +31,6 @@ import { isSourceFile, srcDir, srcRelative, walkSource } from '../helpers/walk-s
 const PURE_ENGINES = [
 	'chat',
 	'dashboard',
-	'events',
 	'form',
 	'grid',
 	'kanban',
