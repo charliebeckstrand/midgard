@@ -9,7 +9,7 @@ import { PopoverPanel } from '../../primitives/popover'
 import { k } from '../../recipes/kata/menu'
 import { hasContent } from '../../utilities/children'
 import { focusFromInput } from '../../utilities/last-input'
-import { useMenuActions, useMenuState } from './context'
+import { MenuGlassContext, useMenuActions, useMenuState } from './context'
 import { MenuSheet } from './menu-sheet'
 import { MenuViewport } from './menu-viewport'
 import { MENUITEM_SELECTOR } from './use-menu-root'
@@ -35,7 +35,8 @@ export type MenuContentProps = {
 	 * Opts the popover panel into the translucent glass chrome. An ambient
 	 * `<GlassProvider>` already turns it on; this is the per-surface opt-in for
 	 * a tree that has none. Set `false` to keep the flat surface inside a
-	 * `<GlassProvider>`. The bottom sheet on a phone takes the same surface.
+	 * `<GlassProvider>`. Each {@link MenuSub} panel and the bottom sheet on a
+	 * phone take the same surface.
 	 * It is also glass when the Surfaces setting of the reader is `'glass'`, as
 	 * each Drawer is.
 	 *
@@ -173,7 +174,12 @@ export function MenuContent({
 		</div>
 	) : null
 
-	const viewport = <MenuViewport>{children}</MenuViewport>
+	// The submenus take the surface of this panel.
+	const viewport = (
+		<MenuGlassContext value={glass}>
+			<MenuViewport>{children}</MenuViewport>
+		</MenuGlassContext>
+	)
 
 	if (isStatic) {
 		return (
