@@ -822,17 +822,19 @@ describe('TagInput consumer handlers', () => {
 	})
 })
 
-// B04-C12: an enclosing Control's `disabled` or `readOnly` locks the tags.
+// B04-C12: an enclosing Control's `disabled` or `readOnly`, or the own
+// `readOnly` prop, locks the tags.
 describe('TagInput ambient state', () => {
 	it.each([
-		['disabled', { disabled: true }],
-		['read-only', { readOnly: true }],
-	])('keeps the tags and refuses new ones under a %s Control', (_, lock) => {
+		['a disabled Control', { disabled: true }, {}],
+		['a read-only Control', { readOnly: true }, {}],
+		['its own readOnly', {}, { readOnly: true }],
+	])('keeps the tags and refuses new ones under %s', (_, lock, own) => {
 		const onChange = vi.fn()
 
 		const { container } = renderUI(
 			<Control {...lock}>
-				<TagInput defaultValue={['react']} onValueChange={onChange} />
+				<TagInput {...own} defaultValue={['react']} onValueChange={onChange} />
 			</Control>,
 		)
 
@@ -851,6 +853,77 @@ describe('TagInput ambient state', () => {
 		expect(badgeLabels(container)).toEqual(['react'])
 
 		expect(screen.getByRole('button', { name: 'Add tag' })).toHaveAttribute('aria-disabled', 'true')
+	})
+
+	it('gives the input the native readonly and keeps it focusable', () => {
+		const { container } = renderUI(<TagInput readOnly defaultValue={['react']} />)
+
+		const input = getInput(container)
+
+		expect(input).toHaveAttribute('readonly')
+
+		expect(input).not.toBeDisabled()
+	})
+
+	it('lets an own readOnly={false} win over a read-only Control, in the field and its input', async () => {
+		const onChange = vi.fn()
+
+		const { container } = renderUI(
+			<Control readOnly>
+				<TagInput readOnly={false} defaultValue={['react']} onValueChange={onChange} />
+			</Control>,
+		)
+
+		const input = getInput(container)
+
+		expect(input).not.toHaveAttribute('readonly')
+
+		expect(getRemoveButtons(container)).toHaveLength(1)
+
+		await setupUser().type(input, 'vue{Enter}')
+
+		expect(onChange).toHaveBeenLastCalledWith(['react', 'vue'])
+	})
+
+	it('keeps a read-only field locked when a removal would clear the cap', () => {
+		const { container } = renderUI(<TagInput readOnly max={1} defaultValue={['react']} />)
+
+		expect(getInput(container)).toHaveAttribute('readonly')
+
+		expect(getRemoveButtons(container)).toHaveLength(0)
+	})
+
+	// A locked chip has no remove button, so without the description a keyboard
+	// user who tabs to the field hears an empty read-only input.
+	it('describes a locked input by its tags', () => {
+		renderUI(
+			<TagInput
+				readOnly
+				aria-label="Topics"
+				aria-describedby="hint"
+				defaultValue={['react', 'vue']}
+			/>,
+		)
+
+		const input = screen.getByRole('textbox', { name: 'Topics' })
+
+		const [hint, tagsId] = input.getAttribute('aria-describedby')?.split(' ') ?? []
+
+		expect(hint).toBe('hint')
+
+		expect(document.getElementById(tagsId ?? '')).toHaveTextContent('react and vue')
+	})
+
+	it('gives an editable input no tag description', () => {
+		renderUI(<TagInput aria-label="Topics" defaultValue={['react']} />)
+
+		expect(screen.getByRole('textbox', { name: 'Topics' })).not.toHaveAttribute('aria-describedby')
+	})
+
+	it('gives a locked input with no tags no tag description', () => {
+		renderUI(<TagInput readOnly aria-label="Topics" />)
+
+		expect(screen.getByRole('textbox', { name: 'Topics' })).not.toHaveAttribute('aria-describedby')
 	})
 })
 

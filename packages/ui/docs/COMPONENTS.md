@@ -41,6 +41,8 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > A `required` `tag-input` needs at least one tag. An enclosing `Control` can also make it required. A native form submit stops while the list is empty, and the typed draft does not count as a tag.
 
+> A `readOnly` `tag-input` takes the state from its own prop or from an enclosing `Control`. It adds no tag and removes none, and its chips show no remove button. The input stays focusable, and a hidden list of the tags describes the input, so a keyboard user who tabs to it hears the tags. A disabled `tag-input` has the same description.
+
 > A `tag-input` keeps the tokens that `validate` refuses in the draft and shows its `invalidMessage` below the field until the next keystroke. Give `invalidMessage={null}` to show no message. The live region then announces the refusal.
 
 > A `file-upload` component shows the files that a pick or a drop refuses, and the reason of each, in its `invalidMessage`. The message shows below the component until the next pick, drop, or clear. Give `invalidMessage={null}` to show no message. The live region then announces the refusal, unless the caller sets `onReject` and shows its own message.
