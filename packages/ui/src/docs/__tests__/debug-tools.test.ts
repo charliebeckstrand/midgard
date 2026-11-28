@@ -35,7 +35,7 @@ describe('keepDebug', () => {
 	it('adds `?debug` to a page while the address holds it, before the hash', () => {
 		expect(keepDebug('/tabs', '?debug')).toBe('/tabs?debug')
 
-		expect(keepDebug('/tabs#controlled', '?debug=true')).toBe('/tabs?debug#controlled')
+		expect(keepDebug('/tabs#controlled', '?debug=true')).toBe('/tabs?debug=true#controlled')
 
 		expect(keepDebug('sorting?page=2', '?debug')).toBe('sorting?page=2&debug')
 	})

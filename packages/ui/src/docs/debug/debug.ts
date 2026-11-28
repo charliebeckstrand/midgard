@@ -40,7 +40,11 @@ export function keepDebug(to: string, search: string): string {
 
 	if (queryAt !== -1 && new URLSearchParams(path.slice(queryAt)).has('debug')) return to
 
-	return `${path}${queryAt === -1 ? '?' : '&'}debug${hash}`
+	// The flag keeps its form, `debug` or `debug=true`, so a link to the current
+	// page gives the address of the page.
+	const value = new URLSearchParams(search).get('debug')
+
+	return `${path}${queryAt === -1 ? '?' : '&'}debug${value ? `=${value}` : ''}${hash}`
 }
 
 /**
