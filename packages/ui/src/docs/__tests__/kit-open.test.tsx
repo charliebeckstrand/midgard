@@ -36,7 +36,12 @@ describe('ExampleFrame', () => {
 	it('opens "Show code" with the code in it when the code module loads', async () => {
 		const code = deferred<ExampleCode>()
 
-		const meta: ExampleMeta = { title: 'Basic', id: 'basic', code: () => code.promise }
+		const meta: ExampleMeta = {
+			title: 'Basic',
+			id: 'basic',
+			file: 'basic.tsx',
+			code: () => code.promise,
+		}
 
 		const { container } = renderFrame(meta)
 
@@ -66,7 +71,12 @@ describe('ExampleFrame', () => {
 	it('gives a failed code load to the error boundary when the reader opens "Show code"', async () => {
 		const code = deferred<ExampleCode>()
 
-		const meta: ExampleMeta = { title: 'Basic', id: 'basic', code: () => code.promise }
+		const meta: ExampleMeta = {
+			title: 'Basic',
+			id: 'basic',
+			file: 'basic.tsx',
+			code: () => code.promise,
+		}
 
 		renderFrame(meta, FailBoundary)
 
@@ -101,7 +111,7 @@ describe('ExampleFrame', () => {
 			.mockRejectedValueOnce(new Error('Failed to fetch dynamically imported module'))
 			.mockReturnValue(code.promise)
 
-		const meta: ExampleMeta = { title: 'Basic', id: 'basic', code: load }
+		const meta: ExampleMeta = { title: 'Basic', id: 'basic', file: 'basic.tsx', code: load }
 
 		const { container } = renderFrame(meta)
 
@@ -135,7 +145,7 @@ describe('ExampleFrame', () => {
 
 		const load = vi.fn(() => new Promise<ExampleCode>(() => {}))
 
-		renderFrame({ title: 'Basic', id: 'basic', code: load })
+		renderFrame({ title: 'Basic', id: 'basic', file: 'basic.tsx', code: load })
 
 		expect(load).not.toHaveBeenCalled()
 

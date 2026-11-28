@@ -1,14 +1,16 @@
 import type { JsonValue } from 'ui/json-tree'
 import { getOrCompute } from '../../utilities/get-or-compute.ts'
 import { sameElements } from '../../utilities/same-elements.ts'
+import { addAction } from '../kit/actions.ts'
 
-// The component events of the docs events: each call of an `on…` callback that
-// a page gives to a component, such as the `onValueChange` of `Tabs`. The
-// docs plugin sends each value that the JSX of a page gives to a component
-// through `componentEvent` (`plugin/component-events.ts`), and the callback
-// can be the value, or it can be in the value, such as the `onValueChange` of
-// the `sort` of `Grid`. While no listener is set, the value goes through with
-// no change, so the events add no cost while it is off.
+// The component events of the docs: each call of an `on…` callback that a
+// page gives to a component, such as the `onValueChange` of `Tabs`. The docs
+// plugin sends each value that the JSX of a page gives to a component through
+// the function of `bindComponentEvents` (`plugin/component-events.ts`), and
+// the callback can be the value, or it can be in the value, such as the
+// `onValueChange` of the `sort` of `Grid`. Each call goes to the Actions of
+// the example of its file (`kit/actions.ts`), and to the listener of the
+// events while one is set.
 
 type Callback = (...args: unknown[]) => unknown
 
@@ -17,6 +19,8 @@ export type Source = 'component' | 'module'
 
 /** One call of a callback that a page gives to a component. */
 export type ComponentCall = {
+	/** The file of the page in `pages/`, such as `components/tabs/basic.tsx`. */
+	file: string
 	source: Source
 	/** The component, such as `Tabs`. */
 	name: string
@@ -45,15 +49,15 @@ export function listenComponentEvents(next: Listener): () => void {
 /** A prop that holds a callback: `on`, then a capital letter. */
 const CALLBACK = /^on[A-Z]/
 
-// The wrapper of each callback, by the component and the path. A callback that
-// keeps its identity keeps the identity of its wrapper, so the memos and the
-// effects that read it do not run again.
+// The wrapper of each callback, by the file, the component, and the path. A
+// callback that keeps its identity keeps the identity of its wrapper, so the
+// memos and the effects that read it do not run again.
 const wrappers = new WeakMap<Callback, Map<string, Callback>>()
 
-// The copy of each object or array that holds a callback, by the component and
-// the path, with each callback in it wrapped. An object that keeps its
-// identity keeps the identity of its copy, for the same reason. An object that
-// holds no callback is its own copy.
+// The copy of each object or array that holds a callback, by the file, the
+// component, and the path, with each callback in it wrapped. An object that
+// keeps its identity keeps the identity of its copy, for the same reason. An
+// object that holds no callback is its own copy.
 const copies = new WeakMap<object, Map<string, object>>()
 
 // The objects and the arrays that `label` reads now. A value that holds
@@ -61,30 +65,38 @@ const copies = new WeakMap<object, Map<string, object>>()
 const reading = new WeakSet<object>()
 
 /**
- * The value that a page gives to a component, with each `on…` callback in it
- * wrapped while the events listen, so that each call writes a line of the
- * component, such as `Tabs` with the text `onValueChange("Payment")`. The
- * callback can be the value, or a property at any depth of a plain object or
- * an array in the value, such as `Grid` with the text
- * `sort.onValueChange([…])`. The line cuts a long argument, and the detail of
- * the line holds the arguments in full. Any other value goes through with no
- * change.
+ * The function that the plugin calls in the page at `file` for each value that
+ * its JSX gives to a component. It gives the value with each `on…` callback in
+ * it wrapped, so that each call writes a line of the component, such as `Tabs`
+ * with the text `onValueChange("Payment")`. The callback can be the value, or
+ * a property at any depth of a plain object or an array in the value, such as
+ * `Grid` with the text `sort.onValueChange([…])`. The line cuts a long
+ * argument, and the detail of the line holds the arguments in full. Any other
+ * value goes through with no change.
  *
- * @param source - Where the component comes from.
- * @param name - The component, such as `Tabs` or `Chat.Prompt`.
- * @param prop - The prop, such as `onValueChange`, or an empty string for a spread.
- * @param value - The value of the prop, or the object of the spread.
+ * The wrap does not wait for a listener, so the Actions of an example get the
+ * calls from the first render.
+ *
+ * @param file - The file of the page in `pages/`.
  */
-export function componentEvent<T>(source: Source, name: string, prop: string, value: T): T {
-	if (!listener) return value
-
-	return label(source, name, prop, value) as T
+export function bindComponentEvents(file: string) {
+	/**
+	 * @param source - Where the component comes from.
+	 * @param name - The component, such as `Tabs` or `Chat.Prompt`.
+	 * @param prop - The prop, such as `onValueChange`, or an empty string for a spread.
+	 * @param value - The value of the prop, or the object of the spread.
+	 */
+	return <T>(source: Source, name: string, prop: string, value: T): T =>
+		label({ file, source, name }, prop, value) as T
 }
 
-function label(source: Source, name: string, path: string, value: unknown): unknown {
+/** The file of a page, the source, and the name of a component. */
+type Origin = Pick<ComponentCall, 'file' | 'source' | 'name'>
+
+function label(origin: Origin, path: string, value: unknown): unknown {
 	if (typeof value === 'function') {
 		return CALLBACK.test(path.slice(path.lastIndexOf('.') + 1))
-			? wrap(source, name, path, value as Callback)
+			? wrap(origin, path, value as Callback)
 			: value
 	}
 
@@ -92,19 +104,24 @@ function label(source: Source, name: string, path: string, value: unknown): unkn
 
 	return getOrCompute(
 		getOrCompute(copies, value, () => new Map()),
-		`${name} ${path}`,
+		key(origin, path),
 		() => {
 			reading.add(value)
 
 			try {
-				return copy(value, (key, item) =>
-					label(source, name, typeof key === 'number' ? `${path}[${key}]` : join(path, key), item),
+				return copy(value, (index, item) =>
+					label(origin, typeof index === 'number' ? `${path}[${index}]` : join(path, index), item),
 				)
 			} finally {
 				reading.delete(value)
 			}
 		},
 	)
+}
+
+/** The key of a wrapper or a copy: the file, the component, and the path. */
+function key({ file, name }: Origin, path: string): string {
+	return `${file} ${name} ${path}`
 }
 
 /** The path of a property of the value at `path`. */
@@ -156,21 +173,24 @@ function copy(value: object, map: (key: string | number, item: unknown) => unkno
 }
 
 /** The callback, wrapped to write a line of the component on each call. */
-function wrap(source: Source, name: string, path: string, original: Callback): Callback {
+function wrap(origin: Origin, path: string, original: Callback): Callback {
 	return getOrCompute(
 		getOrCompute(wrappers, original, () => new Map()),
-		`${name} ${path}`,
+		key(origin, path),
 		() =>
 			function (this: unknown, ...args: unknown[]) {
 				const texts = args.map(serialize)
 
-				listener?.({
-					source,
-					name,
+				const call: ComponentCall = {
+					...origin,
 					path,
 					text: `${path}(${texts.map(cut).join(', ')})`,
 					detail: args.length > 0 ? texts.map(parse) : undefined,
-				})
+				}
+
+				addAction(call)
+
+				listener?.(call)
 
 				return Reflect.apply(original, this, args)
 			},

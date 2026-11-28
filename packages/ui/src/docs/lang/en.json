@@ -6163,6 +6163,14 @@
 		"defaultMessage": "Right to left",
 		"description": "The option of the direction setting that lays out the site right to left."
 	},
+	"docs.example.actions": {
+		"defaultMessage": "Actions",
+		"description": "The heading of the list under an example that shows each call of a callback of the example, such as onValueChange(\"Payment\")."
+	},
+	"docs.example.clearActions": {
+		"defaultMessage": "Clear",
+		"description": "The button that empties the list of the calls of the callbacks of an example."
+	},
 	"docs.example.hideCode": {
 		"defaultMessage": "Hide code",
 		"description": "The label of the button under an example that hides the source code of the example."

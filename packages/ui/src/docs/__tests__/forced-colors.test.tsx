@@ -27,7 +27,9 @@ describe('the docs under forced colors', () => {
 	// On a coarse pointer, the grip is the only resize control of an example.
 	it('paints the touch grip of an example in CanvasText', () => {
 		const { container } = render(
-			<ExampleFrame meta={{ title: 'Basic', id: 'basic', code: () => new Promise(() => {}) }}>
+			<ExampleFrame
+				meta={{ title: 'Basic', id: 'basic', file: 'basic.tsx', code: () => new Promise(() => {}) }}
+			>
 				<span>Instance</span>
 			</ExampleFrame>,
 		)

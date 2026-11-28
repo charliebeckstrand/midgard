@@ -24,6 +24,7 @@ import { getOrCompute } from '../../utilities/get-or-compute.ts'
 import { createLazyModule, type LazyModule } from '../../utilities/lazy-module.ts'
 import type { Size } from '../../utilities/size.ts'
 import type { ExampleCode, ExampleMeta } from '../plugin/examples.ts'
+import { ExampleActions } from './example-actions.tsx'
 import { HashAnchor } from './hash-anchor.tsx'
 import { exampleTitle } from './names.ts'
 import { useLoadThenOpen } from './use-load-then-open.ts'
@@ -554,6 +555,7 @@ export function ExampleFrame(
 							</div>
 						)}
 					</div>
+					<ExampleActions file={meta.file} />
 					<Collapse animate="slide" open={open} onOpenChange={(next) => change(() => next)}>
 						<div className="border-t border-zinc-200 dark:border-zinc-800">
 							<CollapseTrigger

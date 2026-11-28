@@ -1,0 +1,70 @@
+import { createEmitter } from '../../utilities/emitter.ts'
+import type { ComponentCall } from '../debug/component-events.ts'
+
+// The Actions of each example: the last calls of the callbacks that its page
+// gives to a component, by the file of the page. The list stays through a
+// navigation, so the Actions of an example show its calls when the reader
+// comes back to it.
+
+/** One call in the Actions of an example, with an id for its key. */
+export type Action = ComponentCall & { id: number }
+
+/** The most calls that the Actions of one example keep. The oldest goes first. */
+export const ACTION_LIMIT = 20
+
+const NONE: readonly Action[] = []
+
+const actions = new Map<string, readonly Action[]>()
+
+const changes = createEmitter()
+
+let lastId = 0
+
+let pending = false
+
+/**
+ * Tells the listeners one time for each task. A callback can run while React
+ * renders, such as a callback that a component calls in its render, and a
+ * listener that updated a view then would update a component in the render of
+ * another.
+ */
+function emit(): void {
+	if (pending) return
+
+	pending = true
+
+	queueMicrotask(() => {
+		pending = false
+
+		changes.emit()
+	})
+}
+
+/** Adds a call to the Actions of its file, newest first. */
+export function addAction(call: ComponentCall): void {
+	const list = actions.get(call.file) ?? NONE
+
+	actions.set(call.file, [{ ...call, id: ++lastId }, ...list].slice(0, ACTION_LIMIT))
+
+	emit()
+}
+
+/** The calls in the Actions of the page at `file`, newest first. */
+export function getActions(file: string): readonly Action[] {
+	return actions.get(file) ?? NONE
+}
+
+/** Empties the Actions of the page at `file`. */
+export function clearActions(file: string): void {
+	if (!actions.delete(file)) return
+
+	emit()
+}
+
+/** Calls `listener` after each change of the Actions. */
+export const subscribeActions = changes.subscribe
+
+/** The empty Actions, which the server renders. */
+export function getNoActions(): readonly Action[] {
+	return NONE
+}

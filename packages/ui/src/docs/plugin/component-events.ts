@@ -13,10 +13,13 @@ const INERT = new Set(['Literal', 'TemplateLiteral', 'JSXElement', 'JSXFragment'
 /** The values that are functions. */
 const FUNCTION = new Set(['ArrowFunctionExpression', 'FunctionExpression'])
 
-/** The local name of `componentEvent` in a page module. */
+/** The local name of the function of `bindComponentEvents` in a page module. */
 const WRAP = '__componentEvent'
 
-/** The module of `componentEvent`, which the events read. */
+/** The local name of `bindComponentEvents` in a page module. */
+const BIND = '__bindComponentEvents'
+
+/** The module of `bindComponentEvents`, which the Actions and the events read. */
 const EVENTS = JSON.stringify(
 	path.resolve(import.meta.dirname, '..', 'debug', 'component-events.ts'),
 )
@@ -28,8 +31,9 @@ const MODULES = `${path.resolve(import.meta.dirname, '..', '..', 'modules')}/`
  * The code of a module of `pages/` with each value that its JSX gives to a
  * component sent through the events (`debug/component-events.ts`),
  * which records each call of an `on…` callback in the value ({@link labelProps}).
- * `program` is the parse of `code`, and `resolve` gives the file of an import
- * source. It gives nothing for code with no value to wrap.
+ * `program` is the parse of `code`, `file` is the path of the page in
+ * `pages/`, which names the Actions of its example, and `resolve` gives the
+ * file of an import source. It gives nothing for code with no value to wrap.
  *
  * The name of the component comes from the tag in the source, so a line names
  * the component in the minified build too. A tag that the page imports from
@@ -40,6 +44,7 @@ const MODULES = `${path.resolve(import.meta.dirname, '..', '..', 'modules')}/`
 export async function labelPage(
 	program: ESTree.Program,
 	code: string,
+	file: string,
 	resolve: (source: string) => Promise<string | undefined>,
 ): Promise<string | undefined> {
 	const roots = new Set<string>()
@@ -69,15 +74,15 @@ export async function labelPage(
 
 	const labeled = labelProps(program, code, fromModules)
 
-	// The import goes on the first line, so the lines keep their numbers.
+	// The import and the binding go on the first line, so the lines keep their numbers.
 	return labeled === undefined
 		? undefined
-		: `import { componentEvent as ${WRAP} } from ${EVENTS};${labeled}`
+		: `import { bindComponentEvents as ${BIND} } from ${EVENTS};const ${WRAP} = ${BIND}(${JSON.stringify(file)});${labeled}`
 }
 
 /**
  * The code with each value that a component element gets wrapped in a call of
- * `componentEvent`, with the source, the tag, and the prop: `<Tabs onValueChange={f}>`
+ * the function of `bindComponentEvents`, with the source, the tag, and the prop: `<Tabs onValueChange={f}>`
  * gives `<Tabs onValueChange={__componentEvent("component", "Tabs", "onValueChange", f)}>`.
  * A spread gets an empty prop: `<JsonTree {...tree}>` gives
  * `<JsonTree {...__componentEvent("component", "JsonTree", "", tree)}>`. The
