@@ -18,9 +18,9 @@ import { sectionIcon, sectionTint } from './section-icon.tsx'
 // section, with the icon of the section, in the order of the sidebar. While a
 // section is open, a thin line follows its icon, with a band for each letter
 // of its pages. A dot on the line shows the current letter, and it glides to
-// the next letter as the mark changes. The dots of the other letters show
-// only while a gesture holds the rail, or while a mouse is on it, so the rail
-// at rest is calm. A dot has no letter, so that the rail fits the height of a
+// the next letter as the mark changes. The dots of all the letters show in
+// place of the line only while a gesture holds the rail, or while a mouse is
+// on it, so the rail at rest is calm. A dot has no letter, so that the rail fits the height of a
 // phone, and the bubble of a gesture shows the letter. The icons keep their
 // height, and the letters share the rest of the rail. A press on a mark
 // scrolls the body to the section or to the first page of the section with
@@ -240,6 +240,16 @@ type Gesture = {
 	key?: string
 }
 
+/**
+ * The line that the marks of the letters of an open section draw together at
+ * rest. The dots replace it while they show. The line is 1 px wide, and each
+ * dot has an odd width, and each one centers with auto margins. Thus each
+ * one has the same half pixel offset, and each one snaps to the same device
+ * pixel, so the dots are exactly on the line.
+ */
+const LINE =
+	'before:absolute before:inset-0 before:mx-auto before:w-px before:bg-zinc-950/15 dark:before:bg-white/20 forced-colors:before:bg-[CanvasText]'
+
 /** The delay between the dots of two neighbor letters as they show, in seconds. */
 const REVEAL_STAGGER = 0.012
 
@@ -263,7 +273,7 @@ function Mark({
 	if (entry.letter !== undefined) {
 		return (
 			<m.span
-				className="relative size-1 rounded-full bg-current forced-colors:bg-[CanvasText]"
+				className="absolute inset-0 m-auto size-1.25 rounded-full bg-current forced-colors:bg-[CanvasText]"
 				initial={false}
 				animate={{ scale: revealed ? 1 : 0 }}
 				transition={revealed ? { ...ugoki.spring.snap, delay } : ugoki.spring.snap}
@@ -297,8 +307,8 @@ function Mark({
  * the accessibility tree and its marks are not in the Tab order.
  *
  * At rest, an open section shows a line with one dot for the current letter.
- * The dots of all the letters show while a gesture holds the rail, or while a
- * mouse is on it. A rail too short for the letters shows the sections only,
+ * The dots of all the letters show in place of the line while a gesture holds
+ * the rail, or while a mouse is on it. A rail too short for the letters shows the sections only,
  * and a rail too short for the sections shows no mark.
  *
  * @param isOpen - Whether a section is open, which gives it a dot for each letter.
@@ -521,13 +531,12 @@ export function IndexRail({
 								data-active={dataAttr(mark === index)}
 								// The letters of a section that the root marks as closed hide until the stored state applies (`sectionRules`).
 								data-docs-rail={entry.letter === undefined ? undefined : entry.section}
-								// The heights are `ICON`, `DOT`, and `MIN_DOT` of `getHeights`. The marks of
-								// the letters of a section draw one line together.
+								// The heights are `ICON`, `DOT`, and `MIN_DOT` of `getHeights`.
 								className={cn(
 									'flex w-7 items-center justify-center text-zinc-600 transition-colors not-data-active:hover:text-zinc-800 data-active:text-zinc-950 motion-reduce:transition-none dark:text-zinc-400 dark:data-active:text-white dark:not-data-active:hover:text-zinc-200',
 									entry.letter === undefined
 										? 'h-7 shrink-0'
-										: 'relative h-3 min-h-1.5 shrink before:absolute before:inset-0 before:mx-auto before:w-px before:bg-zinc-950/15 dark:before:bg-white/20 forced-colors:before:bg-[CanvasText]',
+										: cn('relative h-3 min-h-1.5 shrink', !revealed && LINE),
 								)}
 							>
 								<Mark
@@ -542,7 +551,7 @@ export function IndexRail({
 						<m.span
 							data-slot="index-rail-dot"
 							className={cn(
-								'pointer-events-none absolute inset-x-0 top-0 mx-auto -mt-0.75 size-1.5 rounded-full bg-zinc-950 dark:bg-white',
+								'pointer-events-none absolute inset-x-0 top-0 mx-auto size-1.75 -translate-y-1/2 rounded-full bg-zinc-950 dark:bg-white',
 								sen.forced.mark,
 							)}
 							initial={false}
