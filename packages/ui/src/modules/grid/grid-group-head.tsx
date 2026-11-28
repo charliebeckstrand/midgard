@@ -230,7 +230,7 @@ function GridGroupBand({
 	)
 
 	// A description reveals as a tooltip over the Badge, whether or not it folds.
-	const badgeTooltipWrap: ReactNode = group.description ? (
+	const badgeWithTooltip: ReactNode = group.description ? (
 		<Tooltip>
 			<TooltipTrigger>{badge}</TooltipTrigger>
 
@@ -241,14 +241,14 @@ function GridGroupBand({
 	)
 
 	// Non-collapsible: the Badge alone, flush with its column's left edge.
-	if (!group.collapsible) return <span className={k().band.row}>{badgeTooltipWrap}</span>
+	if (!group.collapsible) return <span className={k().band.row}>{badgeWithTooltip}</span>
 
 	// Collapsible: the Badge leads (so it lines up with the column), then a bare
 	// icon Button folds the group (the chevron alone lives in the button, so it
 	// brightens on hover). The `+N` count trails the toggle when collapsed.
 	return (
 		<span className={k().band.row}>
-			{badgeTooltipWrap}
+			{badgeWithTooltip}
 
 			<Button
 				variant="bare"
