@@ -19,6 +19,7 @@ export type ColorPickerStateOptions = {
 	placement: FloatingPlacement
 	disabled?: boolean
 	readOnly?: boolean
+	invalid?: boolean
 }
 
 /**
@@ -53,6 +54,7 @@ export function useColorPickerState({
 	placement,
 	disabled,
 	readOnly,
+	invalid,
 }: ColorPickerStateOptions) {
 	// The §7.2 binding sits above the color state rather than inside it: a bound
 	// field is the value channel, and `useColorState` keeps the HSVA the swatch
@@ -72,6 +74,7 @@ export function useColorPickerState({
 		onValueChange: onValueChange && ((next) => next != null && onValueChange(next)),
 		disabled,
 		readOnly,
+		invalid,
 	})
 
 	// `useControlPickerField` owns the seed: it gives `defaultValue` when the picker is

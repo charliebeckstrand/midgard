@@ -22,6 +22,13 @@ export type RadioProps = RadioVariants & {
 	 * @defaultValue `false`, or the state of the enclosing Control, or `true` in a read-only RadioGroup.
 	 */
 	readOnly?: boolean
+	/**
+	 * Sets the invalid state on or off, over the Control. When omitted, a radio
+	 * in an invalid {@link RadioGroup} is invalid too, and else it inherits from
+	 * the enclosing Control.
+	 * @defaultValue The state of the RadioGroup, else `true` when the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
 } & Omit<ComponentProps<'input'>, 'type' | 'size' | 'readOnly'>
 
 /**
@@ -54,6 +61,7 @@ export function Radio({
 	disabled,
 	readOnly,
 	required,
+	invalid,
 	ref,
 	onChange,
 	'aria-describedby': ariaDescribedBy,
@@ -84,6 +92,7 @@ export function Radio({
 		required,
 		// A read-only group makes each radio read-only, whatever the radio sets.
 		readOnly: group.readOnly || readOnly,
+		explicitInvalid: invalid ?? group.invalid,
 		'aria-describedby': ariaDescribedBy,
 	})
 
