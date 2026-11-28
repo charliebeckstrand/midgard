@@ -2901,7 +2901,7 @@
 	},
 	"docs.demo.6466e450a16b": {
 		"defaultMessage": "report.pdf",
-		"description": "Text of a demo in the docs as label, in components/tree/controlled.tsx, components/tree/playground.tsx."
+		"description": "Text of a demo in the docs as label, in components/tree/controlled.tsx, components/tree/disabled-item.tsx, components/tree/playground.tsx."
 	},
 	"docs.demo.647294383b2c": {
 		"defaultMessage": "Japan",
@@ -2993,7 +2993,7 @@
 	},
 	"docs.demo.66f4804ee23d": {
 		"defaultMessage": "Archive",
-		"description": "Text of a demo in the docs as label, in components/command-palette/commands.tsx, components/confirm/cancel-or-close.tsx, components/menu/controlled.tsx and 5 more."
+		"description": "Text of a demo in the docs as label, in components/command-palette/commands.tsx, components/confirm/cancel-or-close.tsx, components/menu/controlled.tsx and 6 more."
 	},
 	"docs.demo.6786f87960fa": {
 		"defaultMessage": "Order filters",
@@ -4453,7 +4453,7 @@
 	},
 	"docs.demo.abc7e9892806": {
 		"defaultMessage": "Files",
-		"description": "Text of a demo in the docs as aria-label, title, in components/command-palette/commands.tsx, components/tree/controlled.tsx, components/tree/playground.tsx."
+		"description": "Text of a demo in the docs as aria-label, title, in components/command-palette/commands.tsx, components/tree/controlled.tsx, components/tree/disabled-item.tsx and 1 more."
 	},
 	"docs.demo.abccc78cc93c": {
 		"defaultMessage": "Permissions",
@@ -4633,7 +4633,7 @@
 	},
 	"docs.demo.b4e929d8bcfe": {
 		"defaultMessage": "Documents",
-		"description": "Text of a demo in the docs as label, in components/tree/controlled.tsx, components/tree/playground.tsx."
+		"description": "Text of a demo in the docs as label, in components/tree/controlled.tsx, components/tree/disabled-item.tsx, components/tree/playground.tsx."
 	},
 	"docs.demo.b51e09cdaf34": {
 		"defaultMessage": "Users land on the home page after sign-in instead of the page they asked for.",
@@ -6077,7 +6077,7 @@
 	},
 	"docs.demo.f92e7414c873": {
 		"defaultMessage": "budget.xlsx",
-		"description": "Text of a demo in the docs as label, in components/tree/controlled.tsx, components/tree/playground.tsx."
+		"description": "Text of a demo in the docs as label, in components/tree/controlled.tsx, components/tree/disabled-item.tsx, components/tree/playground.tsx."
 	},
 	"docs.demo.f9bfa3dc7c8f": {
 		"defaultMessage": "Discard changes",
