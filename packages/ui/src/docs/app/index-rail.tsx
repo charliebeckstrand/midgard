@@ -4,9 +4,11 @@ import { Flex } from 'ui/flex'
 import { useTimeout } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { useIntl } from 'ui/primitives/intl'
+import { ReducedMotion } from 'ui/primitives/reduced-motion'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor.ts'
 import { PathnameContext, type PathnameStore } from '../../primitives/current/context.ts'
-import { sen } from '../../recipes/kiso/index.ts'
+import * as m from '../../primitives/reduced-motion/reduced-motion-elements.ts'
+import { sen, ugoki } from '../../recipes/kiso/index.ts'
 import { createPressOwner } from '../../utilities/primary-press.ts'
 import type { PageLink } from '../plugin/pages.ts'
 import { sectionLabel } from './app-messages.ts'
@@ -14,15 +16,19 @@ import { sectionIcon, sectionTint } from './section-icon.tsx'
 
 // The index rail at the side of the sidebar body. It has a mark for each
 // section, with the icon of the section, in the order of the sidebar. While a
-// section is open, a dot for each letter of its pages follows its icon. A dot
-// has no letter, so that the rail fits the height of a phone, and the bubble
-// of a gesture shows the letter. The icons keep their height, and the dots
-// share the rest of the rail. A press on a mark scrolls the body to the
-// section or to the first page of the section with the letter, and a slide
-// along the rail follows the finger from mark to mark. The rail shows the mark
-// of the item at the top of the body: the letter of a page, or a closed
-// section. Each mark is a target, so a muted dot and an icon keep 3:1 on the
-// sidebar.
+// section is open, a thin line follows its icon, with a band for each letter
+// of its pages. A dot on the line shows the current letter, and it glides to
+// the next letter as the mark changes. The dots of the other letters show
+// only while a gesture holds the rail, or while a mouse is on it, so the rail
+// at rest is calm. A dot has no letter, so that the rail fits the height of a
+// phone, and the bubble of a gesture shows the letter. The icons keep their
+// height, and the letters share the rest of the rail. A press on a mark
+// scrolls the body to the section or to the first page of the section with
+// the letter, and a slide along the rail follows the finger from mark to mark.
+// The rail shows the mark of the item at the top of the body: the letter of a
+// page, or a closed section. Each mark is a target, so a muted dot and an icon
+// keep 3:1 on the sidebar. The dots move with Motion, and a reduced-motion
+// preference skips the movement.
 //
 // The rail starts on the mark of the current page, so the server markup
 // paints it. The first layout puts the current row at the top of the body
@@ -234,18 +240,33 @@ type Gesture = {
 	key?: string
 }
 
+/** The delay between the dots of two neighbor letters as they show, in seconds. */
+const REVEAL_STAGGER = 0.012
+
 /**
- * One mark of the rail: the dot of a letter, or the icon of a section, tinted,
- * with a wash when active. The bubble shows the letter of a dot.
+ * One mark of the rail: the dot of a letter, or the icon of a section,
+ * tinted, with a wash when active. A dot shows only while the rail is
+ * `revealed`, after `delay` seconds, so that the dots show from the entry of
+ * the press outward. The bubble shows its letter.
  */
-function Mark({ entry, active }: { entry: RailEntry; active: boolean }) {
+function Mark({
+	entry,
+	active,
+	revealed,
+	delay,
+}: {
+	entry: RailEntry
+	active: boolean
+	revealed: boolean
+	delay: number
+}) {
 	if (entry.letter !== undefined) {
 		return (
-			<span
-				className={cn(
-					'rounded-full bg-current forced-colors:bg-[CanvasText]',
-					active ? 'size-1.5' : 'size-1',
-				)}
+			<m.span
+				className="relative size-1 rounded-full bg-current forced-colors:bg-[CanvasText]"
+				initial={false}
+				animate={{ scale: revealed ? 1 : 0 }}
+				transition={revealed ? { ...ugoki.spring.snap, delay } : ugoki.spring.snap}
 			/>
 		)
 	}
@@ -275,8 +296,10 @@ function Mark({ entry, active }: { entry: RailEntry; active: boolean }) {
  * with the search and the arrow keys of the sidebar, so the rail is hidden from
  * the accessibility tree and its marks are not in the Tab order.
  *
- * A rail too short for the dots of the letters shows the sections only, and a
- * rail too short for the sections shows no mark.
+ * At rest, an open section shows a line with one dot for the current letter.
+ * The dots of all the letters show while a gesture holds the rail, or while a
+ * mouse is on it. A rail too short for the letters shows the sections only,
+ * and a rail too short for the sections shows no mark.
  *
  * @param isOpen - Whether a section is open, which gives it a dot for each letter.
  */
@@ -313,6 +336,16 @@ export function IndexRail({
 	// shows when the gesture slides to a second entry, or when it stays for
 	// `HOLD_DELAY`.
 	const [bubble, setBubble] = useState(false)
+
+	// The dots show while a gesture holds the rail, or while a mouse is on it.
+	// They show from the entry of the press outward.
+	const [scrubbing, setScrubbing] = useState(false)
+
+	const [hovered, setHovered] = useState(false)
+
+	const [origin, setOrigin] = useState(0)
+
+	const revealed = scrubbing || hovered
 
 	// The timer of a touch that shows the bubble. It clears on the unmount, so a
 	// gesture that the unmount interrupts does not show the bubble later.
@@ -414,6 +447,8 @@ export function IndexRail({
 		cursor.end()
 
 		setBubble(false)
+
+		setScrubbing(false)
 	}
 
 	const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -425,6 +460,10 @@ export function IndexRail({
 		const { top, height } = event.currentTarget.getBoundingClientRect()
 
 		gesture.current = { top, height }
+
+		setOrigin(entryAt(event.clientY, top, height, weights))
+
+		setScrubbing(true)
 
 		hold.set(() => setBubble(true), HOLD_DELAY)
 
@@ -444,60 +483,97 @@ export function IndexRail({
 
 	const activeEntry = entries[index]
 
+	// The center of the active entry from the top of the track, in rem.
+	const center =
+		getCenter(Math.max(index, 0), weights) * weights.reduce((sum, weight) => sum + weight, 0)
+
 	return (
 		<div ref={railRef} aria-hidden data-slot="index-rail" className="flex flex-col justify-center">
 			{entries.length > 0 && (
-				<div
-					data-slot="index-rail-track"
-					className="relative flex min-h-0 cursor-pointer touch-none select-none flex-col [-webkit-touch-callout:none]"
-					onPointerDown={onPointerDown}
-					onPointerMove={(event) => {
-						if (press.owns(event)) select(event.clientY)
-					}}
-					onPointerUp={end}
-					onPointerCancel={end}
-					onLostPointerCapture={end}
-				>
-					{entries.map((entry, mark) => (
-						<span
-							key={toKey(entry)}
-							data-mark={toKey(entry)}
-							data-active={dataAttr(mark === index)}
-							// The letters of a section that the root marks as closed hide until the stored state applies (`sectionRules`).
-							data-docs-rail={entry.letter === undefined ? undefined : entry.section}
-							// The heights are `ICON`, `DOT`, and `MIN_DOT` of `getHeights`.
+				<ReducedMotion>
+					<div
+						data-slot="index-rail-track"
+						className="relative flex min-h-0 cursor-pointer touch-none select-none flex-col [-webkit-touch-callout:none]"
+						onPointerEnter={(event) => {
+							if (event.pointerType !== 'mouse') return
+
+							const { top, height } = event.currentTarget.getBoundingClientRect()
+
+							setOrigin(entryAt(event.clientY, top, height, weights))
+
+							setHovered(true)
+						}}
+						onPointerLeave={(event) => {
+							if (event.pointerType === 'mouse') setHovered(false)
+						}}
+						onPointerDown={onPointerDown}
+						onPointerMove={(event) => {
+							if (press.owns(event)) select(event.clientY)
+						}}
+						onPointerUp={end}
+						onPointerCancel={end}
+						onLostPointerCapture={end}
+					>
+						{entries.map((entry, mark) => (
+							<span
+								key={toKey(entry)}
+								data-mark={toKey(entry)}
+								data-active={dataAttr(mark === index)}
+								// The letters of a section that the root marks as closed hide until the stored state applies (`sectionRules`).
+								data-docs-rail={entry.letter === undefined ? undefined : entry.section}
+								// The heights are `ICON`, `DOT`, and `MIN_DOT` of `getHeights`. The marks of
+								// the letters of a section draw one line together.
+								className={cn(
+									'flex w-7 items-center justify-center text-zinc-600 transition-colors not-data-active:hover:text-zinc-800 data-active:text-zinc-950 motion-reduce:transition-none dark:text-zinc-400 dark:data-active:text-white dark:not-data-active:hover:text-zinc-200',
+									entry.letter === undefined
+										? 'h-7 shrink-0'
+										: 'relative h-3 min-h-1.5 shrink before:absolute before:inset-0 before:mx-auto before:w-px before:bg-zinc-950/15 dark:before:bg-white/20 forced-colors:before:bg-[CanvasText]',
+								)}
+							>
+								<Mark
+									entry={entry}
+									active={mark === index}
+									revealed={revealed}
+									delay={Math.abs(mark - origin) * REVEAL_STAGGER}
+								/>
+							</span>
+						))}
+						{/* The dot of the current letter glides along the lines from letter to letter. */}
+						<m.span
+							data-slot="index-rail-dot"
 							className={cn(
-								'flex w-7 items-center justify-center text-zinc-600 transition-colors not-data-active:hover:text-zinc-800 data-active:text-zinc-950 motion-reduce:transition-none dark:text-zinc-400 dark:data-active:text-white dark:not-data-active:hover:text-zinc-200',
-								entry.letter === undefined ? 'h-7 shrink-0' : 'h-3 min-h-1.5 shrink',
+								'pointer-events-none absolute inset-x-0 top-0 mx-auto -mt-0.75 size-1.5 rounded-full bg-zinc-950 dark:bg-white',
+								sen.forced.mark,
+							)}
+							initial={false}
+							animate={{ y: `${center}rem`, scale: activeEntry?.letter === undefined ? 0 : 1 }}
+							transition={ugoki.spring.snap}
+						/>
+						<Flex
+							as="span"
+							align="center"
+							justify="center"
+							gap="sm"
+							data-slot="index-rail-bubble"
+							data-visible={dataAttr(bubble && activeEntry !== undefined)}
+							// The center of the active entry.
+							style={{ top: `${getCenter(Math.max(index, 0), weights) * 100}%` }}
+							className={cn(
+								'pointer-events-none absolute end-full me-8 h-12 min-w-12 -translate-y-1/2 scale-75 whitespace-nowrap rounded-full bg-zinc-900 ps-3 pe-4 font-semibold text-white opacity-0 shadow-lg transition-[opacity,scale] duration-150 ease-out data-visible:scale-100 data-visible:opacity-100 motion-reduce:transition-none dark:bg-white dark:text-zinc-900',
+								activeEntry?.letter === undefined ? 'text-base' : 'text-xl',
+								sen.forced.outline,
 							)}
 						>
-							<Mark entry={entry} active={mark === index} />
-						</span>
-					))}
-					<Flex
-						as="span"
-						align="center"
-						justify="center"
-						gap="sm"
-						data-slot="index-rail-bubble"
-						data-visible={dataAttr(bubble && activeEntry !== undefined)}
-						// The center of the active entry.
-						style={{ top: `${getCenter(Math.max(index, 0), weights) * 100}%` }}
-						className={cn(
-							'pointer-events-none absolute end-full me-8 h-12 min-w-12 -translate-y-1/2 scale-75 whitespace-nowrap rounded-full bg-zinc-900 ps-3 pe-4 font-semibold text-white opacity-0 shadow-lg transition-[opacity,scale] duration-150 ease-out data-visible:scale-100 data-visible:opacity-100 motion-reduce:transition-none dark:bg-white dark:text-zinc-900',
-							activeEntry?.letter === undefined ? 'text-base' : 'text-xl',
-							sen.forced.outline,
-						)}
-					>
-						{/* The icon tells the section of a letter, as `C` of the components from `C` of the modules. */}
-						{activeEntry && (
-							<>
-								<Icon icon={sectionIcon(activeEntry.section)} size={20} />
-								{activeEntry.letter ?? sectionLabel(intl, activeEntry.section)}
-							</>
-						)}
-					</Flex>
-				</div>
+							{/* The icon tells the section of a letter, as `C` of the components from `C` of the modules. */}
+							{activeEntry && (
+								<>
+									<Icon icon={sectionIcon(activeEntry.section)} size={20} />
+									{activeEntry.letter ?? sectionLabel(intl, activeEntry.section)}
+								</>
+							)}
+						</Flex>
+					</div>
+				</ReducedMotion>
 			)}
 		</div>
 	)
