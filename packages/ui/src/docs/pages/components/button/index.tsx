@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/button'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
 import AsLink from './as-link.tsx'
 import Disabled from './disabled.tsx'
 import IconOnly from './icon-only.tsx'
@@ -9,7 +9,7 @@ import WithIcon from './with-icon.tsx'
 export default function ButtonPage() {
 	return (
 		<>
-			<Playground of={ButtonPlayground} api={api} />
+			<ExamplePlayground of={ButtonPlayground} api={api} />
 			<Example of={WithIcon} />
 			<Example of={IconOnly} />
 			<Example of={AsLink} />

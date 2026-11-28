@@ -82,6 +82,12 @@ type ListboxBaseProps = {
 	 * @defaultValue `false`, or the state of the enclosing Control.
 	 */
 	required?: boolean
+	/**
+	 * Sets the invalid state on or off, over the bound field and the Control.
+	 * When omitted, inherits from Control / Form context.
+	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
 	className?: string
 	/** Id for the trigger; matches the `id` prop on Combobox. Resolves through the explicit prop, then an enclosing `<Control>`/`<Field>`. */
 	id?: string
@@ -213,6 +219,7 @@ export function Listbox<T>({
 	disabled,
 	readOnly,
 	required,
+	invalid,
 	className,
 	id,
 	truncate = true,
@@ -278,6 +285,7 @@ export function Listbox<T>({
 		readOnly,
 		required,
 		invalid: boundInvalid,
+		explicitInvalid: invalid,
 		'aria-describedby': ariaDescribedBy,
 	})
 

@@ -31,6 +31,12 @@ export type CheckboxProps = CheckboxVariants & {
 	 * @defaultValue `false`, or the state of the enclosing Control.
 	 */
 	readOnly?: boolean
+	/**
+	 * Sets the invalid state on or off, over the bound field and the Control.
+	 * When omitted, inherits from Control / Form context.
+	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
 } & Omit<ComponentProps<'input'>, 'type' | 'size' | 'readOnly'>
 
 /**
@@ -56,6 +62,7 @@ export function Checkbox({
 	disabled,
 	readOnly,
 	required,
+	invalid,
 	ref,
 	name,
 	checked,
@@ -67,7 +74,7 @@ export function Checkbox({
 	const {
 		checked: resolvedChecked,
 		onChange: resolvedOnChange,
-		invalid,
+		invalid: boundInvalid,
 	} = useFormToggle({ name, checked, onChange })
 
 	const group = useCheckboxGroup()
@@ -94,7 +101,8 @@ export function Checkbox({
 		required: group ? required === true : required,
 		readOnly,
 		'aria-describedby': ariaDescribedBy,
-		invalid,
+		invalid: boundInvalid,
+		explicitInvalid: invalid,
 	})
 
 	const resolvedId = groupField ? id : controlledId

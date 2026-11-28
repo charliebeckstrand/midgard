@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/modules/form'
-import { ApiTable, Example, FrameDefaults, PageTabs, Playground } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExamplePlayground,
+	FrameDefaults,
+	PageTabs,
+} from '../../../kit/index.ts'
 import Checkboxes from './checkboxes.tsx'
 import ControlledValues from './controlled-values.tsx'
 import ErrorSummary from './error-summary.tsx'
@@ -17,7 +23,7 @@ export default function FormPage() {
 		<>
 			<PageTabs tabs={TABS}>
 				<FrameDefaults box="column">
-					<Playground of={FormPlayground} api={api} />
+					<ExamplePlayground of={FormPlayground} api={api} />
 					<Example of={Validation} />
 					<Example of={ErrorSummary} />
 					<Example of={Checkboxes} />

@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/components/currency-input'
-import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	FrameDefaults,
+} from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import CurrencyAndLocale from './currency-and-locale.tsx'
 import CustomPrecision from './custom-precision.tsx'
@@ -12,11 +18,11 @@ import Validation from './validation.tsx'
 export default function CurrencyInputPage() {
 	return (
 		<FrameDefaults box="column">
-			<Playground of={CurrencyInputPlayground} api={api} />
+			<ExamplePlayground of={CurrencyInputPlayground} api={api} />
 			<Example of={CurrencyAndLocale} />
 			<Example of={NoFractionDigits} />
 			<Example of={CustomPrecision} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
 			<Example of={Validation} />

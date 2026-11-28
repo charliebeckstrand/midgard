@@ -1,10 +1,20 @@
-import { createEmitter } from '../../utilities/emitter.ts'
-import type { ComponentCall } from '../debug/component-events.ts'
+import { createEmitter } from '../../../utilities/emitter.ts'
+import type { ComponentCall } from '../../debug/component-events.ts'
 
 // The Actions of each example: the last calls of the callbacks that its page
 // gives to a component, by the file of the page. The list stays through a
 // navigation, so the Actions of an example show its calls when the reader
 // comes back to it.
+
+/**
+ * Whether the calls of the page at `file` go to its Actions on each load, and
+ * not only under `?debug`. The file of a Controlled example does, because
+ * `ExampleControlled` shows its Actions as the state of the example. The name
+ * of the file gives the kind of the example (CONVENTIONS.md §13.5).
+ */
+export function logsEachLoad(file: string): boolean {
+	return file === 'controlled.tsx' || file.endsWith('/controlled.tsx')
+}
 
 /** One call in the Actions of an example, with an id for its key. */
 export type Action = ComponentCall & { id: number }

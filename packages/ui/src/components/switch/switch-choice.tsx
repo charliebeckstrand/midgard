@@ -73,6 +73,12 @@ export type SwitchChoiceProps<T extends string = string> = Pick<SwitchVariants, 
 	 */
 	required?: boolean
 	/**
+	 * Sets the invalid state on or off, over the bound field and the Control.
+	 * When omitted, inherits from Control / Form context.
+	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
+	/**
 	 * The accessible name of the middle position.
 	 * @defaultValue `'Off'`, in the language of the reader.
 	 */
@@ -113,6 +119,7 @@ export function SwitchChoice<T extends string = string>({
 	readOnly,
 	disabled,
 	required,
+	invalid,
 	offLabel,
 	id,
 	className,
@@ -129,7 +136,7 @@ export function SwitchChoice<T extends string = string>({
 		resetRef,
 		setValue,
 		setTouched,
-		invalid,
+		invalid: boundInvalid,
 	} = useFormValue<T>(name, { value, defaultValue, onValueChange })
 
 	const control = useControl()
@@ -146,7 +153,8 @@ export function SwitchChoice<T extends string = string>({
 		disabled,
 		readOnly,
 		required,
-		invalid,
+		invalid: boundInvalid,
+		explicitInvalid: invalid,
 		'aria-describedby': ariaDescribedBy,
 	})
 

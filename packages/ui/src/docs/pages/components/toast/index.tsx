@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/toast'
-import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground, FrameDefaults } from '../../../kit/index.ts'
 import DismissReason from './dismiss-reason.tsx'
 import MaxToasts from './max-toasts.tsx'
 import Persist from './persist.tsx'
@@ -11,7 +11,7 @@ import WithId from './with-id.tsx'
 export default function ToastPage() {
 	return (
 		<FrameDefaults viewport>
-			<Playground of={ToastPlayground} api={api} />
+			<ExamplePlayground of={ToastPlayground} api={api} />
 			<Example of={Severity} />
 			<Example of={WithAction} />
 			<Example of={Persist} />

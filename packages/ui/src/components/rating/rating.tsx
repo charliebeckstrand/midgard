@@ -135,6 +135,13 @@ export type RatingProps = RatingVariants & {
 	 */
 	required?: boolean
 	/**
+	 * Sets the invalid state on or off, over the bound field and the Control.
+	 * When omitted, inherits from Control / Form context. The display form of a
+	 * {@link readOnly} rating takes no validation attributes.
+	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
+	/**
 	 * Lets a click on the current score clear it. A star rating has no other way
 	 * back to "unrated", because every star a reader can reach sets a score.
 	 *
@@ -234,6 +241,7 @@ export function Rating({
 	readOnly,
 	disabled,
 	required,
+	invalid,
 	color,
 	clearable = true,
 	getValueText: getValueTextProp,
@@ -262,7 +270,7 @@ export function Rating({
 		resetRef,
 		setValue,
 		setTouched,
-		invalid,
+		invalid: boundInvalid,
 	} = useFormValue<number>(name, { value, defaultValue, onValueChange })
 
 	// The score under the pointer, which stands in for the value while the
@@ -293,7 +301,8 @@ export function Rating({
 		disabled,
 		readOnly,
 		required,
-		invalid,
+		invalid: boundInvalid,
+		explicitInvalid: invalid,
 		'aria-describedby': ariaDescribedBy,
 	})
 

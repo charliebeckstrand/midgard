@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/components/address-input'
-import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	FrameDefaults,
+} from '../../../kit/index.ts'
 import BusinessSearch from './business-search.tsx'
 import Controlled from './controlled.tsx'
 import Coordinates from './coordinates.tsx'
@@ -13,7 +19,7 @@ import Validation from './validation.tsx'
 export default function AddressInputPage() {
 	return (
 		<FrameDefaults box="column">
-			<Playground
+			<ExamplePlayground
 				of={AddressInputPlayground}
 				api={api}
 				ranges={{ debounce: { step: 100 }, minQueryLength: { min: 1 } }}
@@ -22,7 +28,7 @@ export default function AddressInputPage() {
 			<Example of={Coordinates} />
 			<Example of={SuggestionsOnFocus} />
 			<Example of={BusinessSearch} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
 			<Example of={Validation} />

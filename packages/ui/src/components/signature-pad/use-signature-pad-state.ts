@@ -39,6 +39,8 @@ export type SignaturePadStateOptions = {
 	onValueChange?: (value: string | null) => void
 	disabled?: boolean
 	readOnly?: boolean
+	/** The `invalid` prop of the pad. It sets the validation state on or off. */
+	invalid?: boolean
 	strokeColor: string | undefined
 	strokeWidth: number
 	onDrawStart?: () => void
@@ -74,6 +76,7 @@ export function useSignaturePadState({
 	onValueChange,
 	disabled,
 	readOnly,
+	invalid,
 	strokeColor,
 	strokeWidth,
 	onDrawStart,
@@ -86,7 +89,7 @@ export function useSignaturePadState({
 		value: currentValue,
 		setValue: setCurrent,
 		setTouched,
-		invalid,
+		invalid: boundInvalid,
 	} = useFormValue<string | null>(name, {
 		value,
 		defaultValue: defaultValue ?? null,
@@ -95,7 +98,12 @@ export function useSignaturePadState({
 
 	// The Control cascade: an explicit prop wins over the enclosing Control, and
 	// the field error merges with an ambient error severity.
-	const control = useControlProps({ disabled, readOnly, invalid })
+	const control = useControlProps({
+		disabled,
+		readOnly,
+		invalid: boundInvalid,
+		explicitInvalid: invalid,
+	})
 
 	const scope = useControlScope(name, control.id)
 

@@ -154,6 +154,22 @@ describe('ChoroplethChart', () => {
 		expect(onHiddenChange).toHaveBeenLastCalledWith(new Set([binEmphasisId(RANGE.length - 1)]))
 	})
 
+	it('pulses the regions while the values load, and not once they are in', () => {
+		const { container, rerender } = renderUI(chart({ data: [], loading: true }))
+
+		const paint = () => bySlot(container, 'map-regions')?.getAttribute('class') ?? ''
+
+		// The prop reaches the map: its region layer pulses, with a standing dim
+		// under reduced motion.
+		expect(paint()).toContain('motion-safe:animate-pulse')
+
+		expect(paint()).toContain('motion-reduce:opacity-50')
+
+		rerender(chart())
+
+		expect(paint()).not.toContain('animate-pulse')
+	})
+
 	it('draws the data-less map with no series', () => {
 		const { container } = renderUI(chart({ series: [] }))
 

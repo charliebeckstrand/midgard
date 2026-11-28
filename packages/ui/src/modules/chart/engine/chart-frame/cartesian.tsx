@@ -96,6 +96,12 @@ export type ChartCartesianFrameProps = AccessibleName &
 		/** The chart's own marks, which the marks layer wraps. */
 		marks: ReactNode
 		/**
+		 * Chrome under the marks and over the axes, out of the marks layer: it
+		 * does not replay on a data change, and it does not recede with the marks.
+		 * The track of a bar chart.
+		 */
+		underlay?: ReactNode
+		/**
 		 * The mark under the pointer: a bar or a wash. The frame resolves the thin
 		 * marks first (the lines under `lineHits`, and the reference rules), and
 		 * adds the snapped fallback off the marks, so this reads only the other
@@ -403,7 +409,7 @@ function CartesianLegendFooter({ chart }: { chart: CartesianChart }) {
  * The frame and the layer stack that every cartesian chart (bar, line, area,
  * combo) shares. It is the {@link ChartFrame} wired to the resolved chart's
  * sizing, tier, cartesian legend, readout, and reference annotations. Inside
- * the plot it draws the texture defs, the axes, the crosshair, the marks, the
+ * the plot it draws the texture defs, the axes, the underlay, the crosshair, the marks, the
  * hit area, the reference rules, and the value labels, in that order. A bar
  * draws its marks before the crosshair, the line charts after.
  *
@@ -419,6 +425,7 @@ export function ChartCartesianFrame({
 	chart,
 	fullscreen,
 	marks,
+	underlay,
 	markAt,
 	crosshair,
 	defaultCrosshair,
@@ -558,6 +565,8 @@ export function ChartCartesianFrame({
 			{tex.defs}
 
 			<ChartCartesianAxes chart={chart} />
+
+			{underlay}
 
 			{crosshairOver && marksLayer}
 

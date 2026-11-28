@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/components/number-input'
-import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	FrameDefaults,
+} from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import DecimalStep from './decimal-step.tsx'
 import Disabled from './disabled.tsx'
@@ -12,11 +18,11 @@ import WithPrefix from './with-prefix.tsx'
 export default function NumberInputPage() {
 	return (
 		<FrameDefaults box="column">
-			<Playground of={NumberInputPlayground} api={api} />
+			<ExamplePlayground of={NumberInputPlayground} api={api} />
 			<Example of={DecimalStep} />
 			<Example of={WithPrefix} />
 			<Example of={Width} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
 			<Example of={Validation} />

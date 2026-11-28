@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Field, Label } from 'ui/fieldset'
 import { MaskInput } from 'ui/mask-input'
-import { Text } from 'ui/text'
 
 function formatLicensePlate(raw: string) {
 	const clean = raw
@@ -18,17 +17,14 @@ export default function Controlled() {
 	const [value, setValue] = useState('')
 
 	return (
-		<>
-			<Field>
-				<Label>License plate</Label>
-				<MaskInput
-					value={value}
-					onValueChange={setValue}
-					mask={formatLicensePlate}
-					placeholder="ABC-1234"
-				/>
-			</Field>
-			<Text>Value: {value || 'Empty'}</Text>
-		</>
+		<Field>
+			<Label>License plate</Label>
+			<MaskInput
+				value={value}
+				onValueChange={setValue}
+				mask={formatLicensePlate}
+				placeholder="ABC-1234"
+			/>
+		</Field>
 	)
 }
