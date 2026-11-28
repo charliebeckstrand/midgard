@@ -98,6 +98,13 @@ export const dataComplexCases: readonly Case[] = [
 				defaultValue: undefined,
 			},
 		],
+		touchOnBlur: [
+			{
+				render: (props) => <QueryBuilder {...props} fields={queryFields} />,
+				defaultValue: undefined,
+				slot: 'query-builder',
+			},
+		],
 	},
 	{
 		// The editor with reorder on: a drag grip and a move menu beside each of the

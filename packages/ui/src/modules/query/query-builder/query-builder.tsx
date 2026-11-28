@@ -1,6 +1,6 @@
 'use client'
 
-import { type ComponentProps, useCallback, useMemo, useState } from 'react'
+import { type ComponentProps, type FocusEvent, useCallback, useMemo, useState } from 'react'
 import { ControlContext, useControl } from '../../../components/control/context'
 import { useControlProps } from '../../../components/control/use-control-props'
 import { useControlScope } from '../../../components/control/use-control-scope'
@@ -173,6 +173,7 @@ export function QueryBuilder({
 	requireRule = false,
 	reorder = false,
 	className,
+	onBlur,
 	...props
 }: QueryBuilderProps) {
 	// The tree of a bound field with no value yet. It keeps its id across renders.
@@ -217,6 +218,15 @@ export function QueryBuilder({
 
 	const getRoot = useStableEvent(() => root)
 
+	// The builder is touched when the focus leaves it, and not when the focus
+	// moves to a different part of it. The handler of the consumer cannot stop
+	// the touch.
+	function handleBlur(event: FocusEvent<HTMLFieldSetElement>) {
+		onBlur?.(event)
+
+		if (!event.currentTarget.contains(event.relatedTarget)) form.setTouched()
+	}
+
 	const [move] = useState(() => createQueryMove(getRoot))
 
 	const getField = useCallback(
@@ -249,6 +259,7 @@ export function QueryBuilder({
 				{...shared.validation}
 				disabled={disabled}
 				className={cn(slots.base, className)}
+				onBlur={handleBlur}
 			>
 				{/* The id and the description of a wrapper are for the root alone. */}
 				<ControlContext value={undefined}>

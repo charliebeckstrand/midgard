@@ -24,6 +24,7 @@ import {
 	screen,
 	within,
 } from '../helpers'
+import { FieldProbe } from '../helpers/field-probe'
 
 // Overrides the shared `motion/react` mock: the pass-through `AnimatePresence`
 // never fires `onExitComplete`, blocking the Listbox's deferred-select flush.
@@ -1162,6 +1163,32 @@ describe('QueryBuilder form binding', () => {
 		)
 
 		expect(getSlot(document.body, 'query-builder')).toHaveAccessibleName('Rules')
+	})
+
+	// A move of the focus between two parts of the builder does not touch it.
+	it('touches the field when the focus leaves the builder', () => {
+		const onBlur = vi.fn()
+
+		const { container } = renderUI(
+			<Form defaultValues={{ filter: seed() }}>
+				<QueryBuilder fields={fields} name="filter" onBlur={onBlur} />
+				<FieldProbe name="filter" />
+			</Form>,
+		)
+
+		const probe = getSlot(container, 'field-probe')
+
+		const add = screen.getByRole('button', { name: 'Add' })
+
+		fireEvent.blur(textInput(container), { relatedTarget: add })
+
+		expect(probe).not.toHaveAttribute('data-touched', 'true')
+
+		fireEvent.blur(add, { relatedTarget: null })
+
+		expect(onBlur).toHaveBeenCalledTimes(2)
+
+		expect(probe).toHaveAttribute('data-touched', 'true')
 	})
 
 	it('seeds the tree from Form.defaultValues and ignores its own defaultValue', () => {
