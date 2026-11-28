@@ -6,7 +6,6 @@ import CustomPrecision from './custom-precision.tsx'
 import Disabled from './disabled.tsx'
 import NoFractionDigits from './no-fraction-digits.tsx'
 import CurrencyInputPlayground from './playground.tsx'
-
 import ReadOnly from './read-only.tsx'
 import Validation from './validation.tsx'
 
