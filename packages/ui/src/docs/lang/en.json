@@ -7709,7 +7709,7 @@
 	},
 	"docs.prop.required": {
 		"defaultMessage": "Required",
-		"description": "The label of a field of a playground in the docs. The field sets the prop required of AddressInput, Rating, TagInput, Wysiwyg."
+		"description": "The label of a field of a playground in the docs. The field sets the prop required of AddressInput, ColorPicker, DatePicker, Rating, TagInput, Wysiwyg."
 	},
 	"docs.prop.resize": {
 		"defaultMessage": "Resize",

@@ -68,6 +68,11 @@ type ColorPickerBaseProps = {
 	 */
 	readOnly?: boolean
 	/**
+	 * Marks the field required, and sets `aria-required` on the trigger.
+	 * @defaultValue `false`, or the state of the enclosing Control.
+	 */
+	required?: boolean
+	/**
 	 * Sets the invalid state on or off, over the bound field and the Control.
 	 * When omitted, inherits from Control / Form context.
 	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
@@ -79,6 +84,21 @@ type ColorPickerBaseProps = {
 	 * @defaultValue `'Color'`, in the language of the reader.
 	 */
 	'aria-label'?: string
+	/**
+	 * The id of the trigger. It wins over the id of an enclosing `<Control>` or
+	 * `<Field>`.
+	 */
+	id?: string
+	/**
+	 * Ids of the elements that describe the trigger, merged ahead of the
+	 * description and error ids of the enclosing Field.
+	 */
+	'aria-describedby'?: string
+	/**
+	 * Ids of the elements that name the trigger, merged after the label of the
+	 * enclosing Field. While it is set, `aria-label` does not name the trigger.
+	 */
+	'aria-labelledby'?: string
 	className?: string
 }
 
@@ -104,8 +124,9 @@ export type ColorPickerProps = ColorPickerBaseProps & ColorValueProps
  *
  * The trigger has `role="combobox"`, as the trigger of `DatePicker` has. Its
  * value is the hex code that it shows, so a screen reader announces the color
- * after the name. ArrowDown and ArrowUp open the panel, as on `DatePicker`. It sets `aria-required` from the enclosing Control, and
- * `aria-readonly` from its prop or from the enclosing Control.
+ * after the name. ArrowDown and ArrowUp open the panel, as on `DatePicker`. It
+ * sets `aria-required` and `aria-readonly` from its props or from the
+ * enclosing Control.
  *
  * @see {@link ColorPanel} for the inline variant.
  */
@@ -136,6 +157,10 @@ export function ColorPicker(props: ColorPickerProps) {
 		placement,
 		disabled,
 		readOnly,
+		required: props.required,
+		id: props.id,
+		'aria-describedby': props['aria-describedby'],
+		'aria-labelledby': props['aria-labelledby'],
 		invalid: props.invalid,
 	})
 
