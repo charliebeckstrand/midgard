@@ -7,7 +7,6 @@ import { Activity, useCallback, useEffect, useMemo, useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Alert } from 'ui/alert'
 import { type ConfirmOptions, useConfirm } from 'ui/confirm'
-import { EventsButton, EventsSwitch } from 'ui/events'
 import { useIdleLoad } from 'ui/hooks'
 import { IconButton } from 'ui/icon-button'
 import { useIntl } from 'ui/primitives/intl'
@@ -609,11 +608,7 @@ function PlacesHeader({
 			<Flex gap="sm" align="center" className="shrink-0">
 				<PlacePalette sources={paletteSources} />
 
-				<EventsButton />
-
-				<AppearanceSettings>
-					<EventsSwitch />
-				</AppearanceSettings>
+				<AppearanceSettings />
 
 				{/* A count shows only where the view is cut to one region, because it
 					    is the count of that region: the length of the list of the bar,

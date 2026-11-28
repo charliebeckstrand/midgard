@@ -7,7 +7,6 @@ import {
 	BreadcrumbList,
 	BreadcrumbSeparator,
 } from 'ui/breadcrumb'
-import { EventsButton, EventsSwitch } from 'ui/events'
 import { StackedLayoutHeader } from 'ui/layouts'
 import { Link } from 'ui/link'
 import { Placeholder } from 'ui/placeholder'
@@ -71,10 +70,7 @@ export function PicksHeader({ user, week }: PicksHeaderProps) {
 			}
 			menu={
 				<Flex align="center" gap="sm">
-					<EventsButton />
-					<AppearanceSettings>
-						<EventsSwitch />
-					</AppearanceSettings>
+					<AppearanceSettings />
 					<UserMenu user={user} />
 				</Flex>
 			}

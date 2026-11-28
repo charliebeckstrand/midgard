@@ -27,10 +27,6 @@
 			"types": "./src/pages/index.ts",
 			"default": "./src/pages/index.ts"
 		},
-		"./events": {
-			"types": "./src/events/index.ts",
-			"default": "./src/events/index.ts"
-		},
 		"./link-secrets": {
 			"types": "./src/link-secrets/index.ts",
 			"default": "./src/link-secrets/index.ts"
