@@ -68,7 +68,7 @@ Sets the ambient glass flag so glass-aware chrome switches to its glass variant.
 | `GlassProvider` | Sets the ambient glass flag for the subtree. An RSC tree can host it. |
 | `GlassProviderProps` *(type)* | Props for `GlassProvider`. |
 | `useGlass` | Reads the ambient glass flag; `false` outside a `<GlassProvider>`. |
-| `useResolvedSurface` | Resolves the `surface` variant of a Popover, a Menu, or a Tooltip. A set `glass` prop wins, so `false` opts out inside a `<GlassProvider>`; with no prop, the ambient flag decides. Dialog, Drawer, and Sheet panels follow the Surfaces setting instead. |
+| `useResolvedSurface` | Resolves the `surface` variant of a Popover, a Menu, or a Tooltip. A set `glass` prop wins, so `false` opts out inside a `<GlassProvider>`; with no prop, the ambient flag decides. Dialog, Drawer, and Sheet panels follow the Surfaces setting instead. The phone sheet of a Menu or a DatePicker takes the glass of its popover. |
 
 ## `ui/providers/headless`
 

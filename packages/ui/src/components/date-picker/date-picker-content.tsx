@@ -12,7 +12,7 @@ import {
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { FloatingSurface, type FloatingSurfaceProps } from '../../primitives/floating-surface'
-import { useGlass } from '../../primitives/glass/context'
+import { StandInGlassContext, useGlass } from '../../primitives/glass/context'
 import { useIntl } from '../../primitives/intl/use-intl'
 import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
 import type { scale } from '../../recipes/kata/date-picker'
@@ -209,34 +209,37 @@ export function DatePickerContent({
 		// The drawer is the dialog. It takes the open focus and the keys, as the
 		// dialog of the popover does.
 		return (
-			<Drawer open={open} onOpenChange={(next) => context.onOpenChange(next)}>
-				<DrawerPanel
-					ref={dialogRef}
-					size={size}
-					tabIndex={-1}
-					initialFocus={focusRef}
-					returnFocusTo={returnFocusRef}
-					className={cn(k.content.sheet.panel)}
-					onKeyDown={handleDialogKeyDown}
-					onMouseDown={handleMouseDown}
-					footer={
-						<>
-							<div className={cn(k.content.sheet.actions)}>{footer}</div>
-							<DrawerClose />
-						</>
-					}
-				>
-					<DrawerHeader>
-						<DrawerTitle>{label}</DrawerTitle>
-					</DrawerHeader>
+			// The sheet takes the glass of the popover that it replaces.
+			<StandInGlassContext value={glass}>
+				<Drawer open={open} onOpenChange={(next) => context.onOpenChange(next)}>
+					<DrawerPanel
+						ref={dialogRef}
+						size={size}
+						tabIndex={-1}
+						initialFocus={focusRef}
+						returnFocusTo={returnFocusRef}
+						className={cn(k.content.sheet.panel)}
+						onKeyDown={handleDialogKeyDown}
+						onMouseDown={handleMouseDown}
+						footer={
+							<>
+								<div className={cn(k.content.sheet.actions)}>{footer}</div>
+								<DrawerClose />
+							</>
+						}
+					>
+						<DrawerHeader>
+							<DrawerTitle>{label}</DrawerTitle>
+						</DrawerHeader>
 
-					<DrawerBody>
-						<div id={dialogId} data-slot="datepicker-sheet" className={cn(k.content.sheet.body)}>
-							{children}
-						</div>
-					</DrawerBody>
-				</DrawerPanel>
-			</Drawer>
+						<DrawerBody>
+							<div id={dialogId} data-slot="datepicker-sheet" className={cn(k.content.sheet.body)}>
+								{children}
+							</div>
+						</DrawerBody>
+					</DrawerPanel>
+				</Drawer>
+			</StandInGlassContext>
 		)
 	}
 
