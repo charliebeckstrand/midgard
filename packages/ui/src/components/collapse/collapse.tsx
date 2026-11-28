@@ -38,6 +38,16 @@ export type CollapseProps = Omit<ComponentProps<'div'>, 'children'> & {
 	 */
 	onOpenComplete?: () => void
 	/**
+	 * Fires when the panel has finished closing: after the height transition
+	 * lands, or at once on the close when `animate` is `false`.
+	 *
+	 * `onOpenChange` reports the flip, and the panel is still shrinking when it
+	 * does. Use this to remove or resize something next to the panel only once
+	 * the panel is at its closed height. Never fires for an open, and never for a
+	 * panel that mounts already closed.
+	 */
+	onCloseComplete?: () => void
+	/**
 	 * Animation style for the panel. `'fade'` animates height and opacity.
 	 * `'slide'` animates height and moves the content down with the panel edge.
 	 * `false` disables the animation.
@@ -75,6 +85,7 @@ export function Collapse({
 	open: openProp,
 	onOpenChange,
 	onOpenComplete,
+	onCloseComplete,
 	animate = 'fade',
 	mount = 'active',
 	children,
@@ -98,6 +109,10 @@ export function Collapse({
 		onOpenComplete?.()
 	})
 
+	const reportCloseComplete = useStableEvent(() => {
+		onCloseComplete?.()
+	})
+
 	const value = useMemo(
 		() => ({
 			open,
@@ -105,10 +120,20 @@ export function Collapse({
 			animate,
 			mount,
 			onOpenComplete: reportOpenComplete,
+			onCloseComplete: reportCloseComplete,
 			triggerProps,
 			panelProps,
 		}),
-		[open, toggle, animate, mount, reportOpenComplete, triggerProps, panelProps],
+		[
+			open,
+			toggle,
+			animate,
+			mount,
+			reportOpenComplete,
+			reportCloseComplete,
+			triggerProps,
+			panelProps,
+		],
 	)
 
 	return (

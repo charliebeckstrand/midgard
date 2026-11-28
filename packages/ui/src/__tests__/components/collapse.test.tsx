@@ -448,3 +448,59 @@ describe('Collapse onOpenComplete', () => {
 		expect(onOpenComplete).not.toHaveBeenCalled()
 	})
 })
+
+// The same held branch as above: the mock lands a change of the animate target.
+describe('Collapse onCloseComplete', () => {
+	const collapse = (props: { open: boolean; onCloseComplete: () => void }) => (
+		<Collapse mount="always" onOpenChange={() => {}} {...props}>
+			<CollapseTrigger>Toggle</CollapseTrigger>
+			<CollapsePanel>Body</CollapsePanel>
+		</Collapse>
+	)
+
+	const unanimated = (props: { open: boolean; onCloseComplete: () => void }) => (
+		<Collapse animate={false} onOpenChange={() => {}} {...props}>
+			<CollapsePanel>Body</CollapsePanel>
+		</Collapse>
+	)
+
+	it('reports the landing once the panel is at its closed height', () => {
+		const onCloseComplete = vi.fn()
+
+		const { rerender } = renderUI(collapse({ open: true, onCloseComplete }))
+
+		expect(onCloseComplete).not.toHaveBeenCalled()
+
+		rerender(collapse({ open: false, onCloseComplete }))
+
+		expect(onCloseComplete).toHaveBeenCalledOnce()
+	})
+
+	it('says nothing for the open, which lands on the same handler', () => {
+		const onCloseComplete = vi.fn()
+
+		const { rerender } = renderUI(collapse({ open: false, onCloseComplete }))
+
+		rerender(collapse({ open: true, onCloseComplete }))
+
+		expect(onCloseComplete).not.toHaveBeenCalled()
+	})
+
+	it('reports the close immediately when animate is false', () => {
+		const onCloseComplete = vi.fn()
+
+		const { rerender } = renderUI(unanimated({ open: true, onCloseComplete }))
+
+		rerender(unanimated({ open: false, onCloseComplete }))
+
+		expect(onCloseComplete).toHaveBeenCalledOnce()
+	})
+
+	it('says nothing for a panel that mounts already closed', () => {
+		const onCloseComplete = vi.fn()
+
+		renderUI(unanimated({ open: false, onCloseComplete }))
+
+		expect(onCloseComplete).not.toHaveBeenCalled()
+	})
+})
