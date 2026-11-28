@@ -3,12 +3,14 @@ import type { AccessibleName } from '../../../../types/accessible-name'
 import { once } from '../../../../utilities/once'
 import { ChartCartesianAxes } from '../chart-axes/cartesian'
 import type { ChartValueAxisId } from '../chart-axes/schema'
+import { ChartCallouts } from '../chart-callouts'
 import {
 	ChartCrosshair,
 	type Crosshair,
 	crosshairSnaps,
 	resolveCrosshair,
 } from '../chart-crosshair'
+import { placeCallouts } from '../chart-geometry/callout'
 import type { LabelLine } from '../chart-geometry/label'
 import type { ChartLineSeries } from '../chart-geometry/line'
 import { ChartHitArea, cartesianHitActive } from '../chart-hit-area'
@@ -409,8 +411,9 @@ function CartesianLegendFooter({ chart }: { chart: CartesianChart }) {
  * The frame and the layer stack that every cartesian chart (bar, line, area,
  * combo) shares. It is the {@link ChartFrame} wired to the resolved chart's
  * sizing, tier, cartesian legend, readout, and reference annotations. Inside
- * the plot it draws the texture defs, the axes, the underlay, the crosshair, the marks, the
- * hit area, the reference rules, and the value labels, in that order. A bar
+ * the plot it draws the texture defs, the axes, the underlay, the crosshair,
+ * the marks, the hit area, the reference rules, and the value labels, in that
+ * order. The callouts draw over the SVG, in the HTML layer of the frame. A bar
  * draws its marks before the crosshair, the line charts after.
  *
  * The chart hands in its own props, its marks, and its hit test on the marks.
@@ -474,12 +477,22 @@ export function ChartCartesianFrame({
 
 	const points = labelled ? drawnPoints(labelled) : undefined
 
+	// Placed before the standing labels, which keep off the badges. The badges
+	// sit past the drawn edges that the snap reads: a stacked column at its top.
+	const callouts = placeCallouts(
+		chart.callouts,
+		{ bandPositions: chart.bandPositions, points: snap.points, baseline: chart.baseline },
+		orientation,
+		{ x: 0, y: 0, width: chart.width, height: chart.height },
+	)
+
 	const referenceLabels = placeReferenceLabels(
 		chart,
 		reference,
 		{ values: standing, categories: !spark, withValue, listed: chart.listedReferences },
 		points,
 		labelled && drawnLines(labelled),
+		callouts.map((callout) => callout.box),
 	)
 
 	// The value rules that take the keyboard stops: each value rule that carries
@@ -525,6 +538,18 @@ export function ChartCartesianFrame({
 			reserve={chart.reserve}
 			fill={chart.fill}
 			aspect={chart.outerAspect ?? undefined}
+			// The callouts draw over the whole drawing, so no rule or label cuts a badge.
+			layer={
+				callouts.length > 0 && (
+					<ChartCallouts
+						callouts={callouts}
+						reference={reference}
+						selected={chart.selected}
+						animate={animate}
+						dataKey={chart.dataKey}
+					/>
+				)
+			}
 			tier={chart.tier}
 			{...cartesianLegend(chart)}
 			legendPlacement={resolvedLegend.placement}

@@ -5,6 +5,8 @@
  * import the rules that {@link ChartReferenceLines} draws.
  */
 
+import type { IconProps } from '../../../components/icon'
+import type { BadgeVariants } from '../../../recipes/kata/badge'
 import type { ChartColorSlot } from '../../../recipes/kata/chart'
 import type { Orientation } from '../../../types/orientation'
 import { keyByOccurrence } from '../../../utilities/key-by-occurrence'
@@ -73,6 +75,7 @@ export type ChartReferenceValue = ChartReferenceShared & {
 	/** The domain value the line sits at, in the same units the series are read in. */
 	value: number
 	category?: never
+	mark?: never
 	/**
 	 * The value axis the rule's `value` reads against. It folds into that
 	 * axis's domain and draws at that axis's projection, so a `y2` threshold
@@ -113,6 +116,12 @@ export type ChartReferenceCategory = ChartReferenceShared & {
 	 * the same category that `onCategoryClick` reports.
 	 */
 	category: string
+	/**
+	 * Draws a rule. A category reference with `mark: 'callout'` is a
+	 * {@link ChartReferenceCallout}.
+	 * @defaultValue 'rule'
+	 */
+	mark?: 'rule'
 	value?: never
 	axis?: never
 	valueColor?: never
@@ -120,15 +129,75 @@ export type ChartReferenceCategory = ChartReferenceShared & {
 }
 
 /**
- * One reference line: a {@link ChartReferenceValue} at a value, or a
- * {@link ChartReferenceCategory} at a category. Both take the same label,
+ * A callout at a category: its label in a badge past the outermost mark of the
+ * category, such as a change over a bar. The badge takes the `variant` and the
+ * palette `color` of a `Badge`, and an `icon` before the label. Its label
+ * and its description read in the readout of its category and in the
+ * visually-hidden list, as for a category rule. It takes no legend chip and no
+ * rule.
+ *
+ * A callout at a category that draws no mark does not draw. Where two callouts
+ * overlap, the later one in the prop does not draw. The chart keeps room for a
+ * callout past the end of the value axis, so a pinned `max` stays the end of
+ * the axis. It does not draw at the spark tier.
+ */
+export type ChartReferenceCallout = Pick<ChartReferenceShared, 'description'> & {
+	/** The category the callout marks, as for a {@link ChartReferenceCategory}. */
+	category: string
+	mark: 'callout'
+	/**
+	 * The text of the badge, such as `'12%'`. The readout and the hidden list
+	 * read it, and they do not read the `icon`. So where the icon gives the
+	 * direction, also give the direction in the text or in the `description`,
+	 * such as `'Up from last quarter'`.
+	 */
+	label: string
+	/**
+	 * The fill style of the badge.
+	 * @defaultValue 'solid'
+	 */
+	variant?: BadgeVariants['variant']
+	/**
+	 * The palette color of the badge. The key of the callout in the readout takes
+	 * the same hue.
+	 * @defaultValue 'zinc'
+	 */
+	color?: BadgeVariants['color']
+	/**
+	 * An icon before the label, such as `ArrowUp` from `lucide-react` for the
+	 * direction of a change: a Lucide icon or an element, as `Icon` takes. The
+	 * badge sizes it. It is decoration, and no text reads it.
+	 */
+	icon?: IconProps['icon']
+	dashed?: never
+	legend?: never
+	value?: never
+	axis?: never
+	valueColor?: never
+	valueDisplay?: never
+}
+
+/**
+ * One reference: a {@link ChartReferenceValue} at a value, a
+ * {@link ChartReferenceCategory} at a category, or a
+ * {@link ChartReferenceCallout} at a category. The rules take the same label,
  * description, color, and dash, and draw over the marks.
  */
-export type ChartReferenceLine = ChartReferenceValue | ChartReferenceCategory
+export type ChartReferenceLine =
+	| ChartReferenceValue
+	| ChartReferenceCategory
+	| ChartReferenceCallout
 
-/** Whether a reference line marks a category, not a value. @internal */
-export function isCategoryReference(line: ChartReferenceLine): line is ChartReferenceCategory {
+/** Whether a reference marks a category, not a value: a category rule or a callout. @internal */
+export function isCategoryReference(
+	line: ChartReferenceLine,
+): line is ChartReferenceCategory | ChartReferenceCallout {
 	return line.category !== undefined
+}
+
+/** Whether a reference draws a callout in place of a rule. @internal */
+export function isCallout(line: ChartReferenceLine): line is ChartReferenceCallout {
+	return line.mark === 'callout'
 }
 
 /** Formats a reference value with its own axis's formatter. @internal */
@@ -182,9 +251,12 @@ export function ruleKeys(lines: readonly ChartReferenceLine[]): string[] {
 	).map(({ key }) => key)
 }
 
-/** A value rule with a finite value, or a category rule: a rule that can take a legend chip. @internal */
+/**
+ * A value rule with a finite value, or a category rule: a rule that can take a
+ * legend chip. A callout takes none. @internal
+ */
 function chipped(line: ChartReferenceLine): boolean {
-	return isCategoryReference(line) || Number.isFinite(line.value)
+	return isCategoryReference(line) ? !isCallout(line) : Number.isFinite(line.value)
 }
 
 /**
@@ -349,10 +421,11 @@ export function referenceNotes(
 
 	const keys = ruleKeys(lines)
 
-	const marked = lines.flatMap((line, index): [ChartReferenceCategory, string, number][] =>
-		isCategoryReference(line) && (line.label || line.description) && !hidden.has(index)
-			? [[line, keys[index] ?? '', index]]
-			: [],
+	const marked = lines.flatMap(
+		(line, index): [ChartReferenceCategory | ChartReferenceCallout, string, number][] =>
+			isCategoryReference(line) && (line.label || line.description) && !hidden.has(index)
+				? [[line, keys[index] ?? '', index]]
+				: [],
 	)
 
 	if (marked.length === 0) return undefined
@@ -406,7 +479,8 @@ function ruleNote(
 		...reading,
 		swatchClass: textClass(paint) ?? '',
 		swatchColor: rawColor(paint),
-		dashed: line.dashed !== false,
+		// A callout has no line to dash, so its key runs solid.
+		dashed: !isCallout(line) && line.dashed !== false,
 		orientation: ruleOrientation(line, orientation),
 	}
 }

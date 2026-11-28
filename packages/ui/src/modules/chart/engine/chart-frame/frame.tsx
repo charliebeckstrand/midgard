@@ -176,6 +176,29 @@ function plotRegionProps(keyboard: PlotTabStopProps | null, aside: boolean, fill
 }
 
 /**
+ * The HTML layer over the SVG ({@link ChartFrameProps.layer}), at the pixel
+ * size of the drawing. With no layer, or before the width is measured, it
+ * renders nothing.
+ *
+ * @internal
+ */
+function PlotLayer({ width, height, layer }: { width: number; height: number; layer: ReactNode }) {
+	if (!layer || width === 0) return null
+
+	return (
+		<div
+			aria-hidden="true"
+			data-slot="chart-layer"
+			// biome-ignore lint/plugin/no-physical-side: the layer keeps the physical axis of the drawing that it covers
+			className="pointer-events-none absolute left-0 top-0"
+			style={{ width, height }}
+		>
+			{layer}
+		</div>
+	)
+}
+
+/**
  * The overlay node, and the plot's reference to it. See {@link ChartFrameProps.overlay}.
  *
  * @internal
@@ -424,6 +447,14 @@ export type ChartFrameProps = AccessibleName & {
 	 */
 	overlay?: ReactNode
 	/**
+	 * HTML drawn over the SVG, in the units of the drawing: a pixel from the top
+	 * left of the SVG is a pixel from the top left of the layer. It is hidden
+	 * from assistive tech and takes no pointer, so it holds marks that the
+	 * readout and the visually-hidden list already read, such as the callouts.
+	 * It draws once the width is measured, as the SVG does.
+	 */
+	layer?: ReactNode
+	/**
 	 * Content under the figure, out of the aspect box: the reference rules of a
 	 * stacked legend, as a row of chips or as notes. It adds to the height of the
 	 * chart, and takes none from the plot. Spark drops it with the legend.
@@ -503,6 +534,7 @@ export function ChartFrame({
 	orientation,
 	className,
 	overlay,
+	layer,
 	footer,
 	annotations,
 	contextMenu,
@@ -728,6 +760,8 @@ export function ChartFrame({
 			    already holds. The tooltip sits outside so its clip never touches it. */}
 			<ChartPlotBox reserve={reserve} height={height} fill={fill}>
 				{svg}
+
+				<PlotLayer width={width} height={height} layer={layer} />
 			</ChartPlotBox>
 
 			{plotOverlay.node}
