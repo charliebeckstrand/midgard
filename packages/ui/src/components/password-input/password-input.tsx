@@ -26,6 +26,7 @@ export type PasswordInputProps = Omit<InputProps, 'type' | 'suffix'> & {
 	 * Shows the password as plain text. Use it with `onVisibleChange` to keep
 	 * the reveal in the state of the caller, for example to show two fields
 	 * from one switch. A disabled field masks the password while this is `true`.
+	 * @defaultValue Uncontrolled, with `defaultVisible` as the first state.
 	 */
 	visible?: boolean
 	/**
