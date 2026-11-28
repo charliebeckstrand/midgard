@@ -5,6 +5,8 @@ import { ActiveIndicator } from '../../primitives/active-indicator'
 import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
 import { Polymorphic, type PolymorphicProps } from '../../primitives/polymorphic'
 import { k, type PageButtonVariants } from '../../recipes/kata/pagination'
+import { TooltipWrap } from '../tooltip'
+import type { TooltipProp } from '../tooltip/tooltip-prop'
 
 type PaginationPageBaseProps = {
 	/**
@@ -17,7 +19,7 @@ type PaginationPageBaseProps = {
 }
 
 /** Props for {@link PaginationPage}: a `current` flag plus polymorphic `<button>`/anchor attributes. */
-export type PaginationPageProps = PaginationPageBaseProps & PolymorphicProps<'button'>
+export type PaginationPageProps = TooltipProp & PaginationPageBaseProps & PolymorphicProps<'button'>
 
 /**
  * Single page control. Renders a `<button>` or, when `href` is set, an anchor,
@@ -30,6 +32,7 @@ export function PaginationPage({
 	children,
 	href,
 	'aria-current': ariaCurrent,
+	tooltip,
 	...props
 }: PaginationPageProps) {
 	const { ref: indicatorRef, tapHandlers } = useActiveIndicator()
@@ -37,18 +40,20 @@ export function PaginationPage({
 	return (
 		<li>
 			<span className={k().page.base} {...tapHandlers}>
-				<Polymorphic
-					as="button"
-					data-slot="pagination-page"
-					href={href}
-					className={cn(k({ current }).page.button, className)}
-					{...props}
-					// After the spread: `current` owns the state. A consumer value
-					// holds only while the page is not current.
-					aria-current={current ? 'page' : ariaCurrent}
-				>
-					{children}
-				</Polymorphic>
+				<TooltipWrap tooltip={tooltip} name={props['aria-label']}>
+					<Polymorphic
+						as="button"
+						data-slot="pagination-page"
+						href={href}
+						className={cn(k({ current }).page.button, className)}
+						{...props}
+						// After the spread: `current` owns the state. A consumer value
+						// holds only while the page is not current.
+						aria-current={current ? 'page' : ariaCurrent}
+					>
+						{children}
+					</Polymorphic>
+				</TooltipWrap>
 				{current && <ActiveIndicator ref={indicatorRef} />}
 			</span>
 		</li>

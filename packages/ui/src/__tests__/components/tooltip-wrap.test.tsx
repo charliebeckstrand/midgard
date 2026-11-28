@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { Button } from '../../components/button'
+import { HoldButton } from '../../components/hold-button'
+import { Link } from '../../components/link'
+import {
+	Pagination,
+	PaginationList,
+	PaginationNext,
+	PaginationPage,
+} from '../../components/pagination'
+import { Tab, TabList, Tabs } from '../../components/tabs'
 import { TooltipWrap } from '../../components/tooltip'
 import { resolveTooltip } from '../../components/tooltip/tooltip-prop'
 import { renderUI, screen, setupUser } from '../helpers'
@@ -145,5 +154,89 @@ describe('Button tooltip', () => {
 		await user.hover(screen.getByRole('button'))
 
 		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+	})
+})
+
+describe('tooltip on the controls', () => {
+	it('describes a link', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Link href="/about" tooltip="Opens the team page">
+				About
+			</Link>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('link', { name: 'About' })).toHaveAccessibleDescription(
+			'Opens the team page',
+		)
+	})
+
+	it('describes a tab and keeps its role and roving focus', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Tabs value="a">
+				<TabList aria-label="Sections">
+					<Tab value="a" tooltip="The first section">
+						A
+					</Tab>
+					<Tab value="b">B</Tab>
+				</TabList>
+			</Tabs>,
+		)
+
+		await user.tab()
+
+		const tab = screen.getByRole('tab', { name: 'A' })
+
+		expect(tab).toHaveFocus()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('The first section')
+
+		expect(tab).toHaveAccessibleDescription('The first section')
+	})
+
+	it('shows the name of a pagination page and of Next for `true`', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Pagination>
+				<PaginationList>
+					<PaginationPage aria-label="Page 1" tooltip>
+						1
+					</PaginationPage>
+				</PaginationList>
+				<PaginationNext tooltip />
+			</Pagination>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Page 1')
+
+		await user.tab()
+
+		const next = screen.getByRole('button', { name: /next/i })
+
+		expect(next).toHaveFocus()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent(next.getAttribute('aria-label') ?? '')
+	})
+
+	it('describes a hold button', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<HoldButton tooltip="Hold to delete the row" onHoldComplete={() => {}}>
+				Delete
+			</HoldButton>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Hold to delete the row')
 	})
 })

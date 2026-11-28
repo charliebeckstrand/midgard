@@ -3,7 +3,6 @@
 import { Group, Ungroup } from 'lucide-react'
 import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { Glyph } from '../../primitives/glyph'
@@ -49,25 +48,20 @@ export function GridGroupByButton({
 		: intl.formatMessage(gridMessages.groupBy, { column: columnLabel(column) })
 
 	return (
-		<Tooltip>
-			<TooltipTrigger>
-				<Button
-					type="button"
-					variant="bare"
-					// The blue accent marks the active group, matching an applied filter's
-					// button; `idle` is the resting muted tint, dropped once accented so it
-					// doesn't override the color.
-					color={grouped ? 'blue' : undefined}
-					data-active={dataAttr(grouped)}
-					aria-label={action}
-					className={cn(k.group.base, !grouped && k.group.idle)}
-					onClick={() => context.setGrouping(grouped ? null : column.id)}
-				>
-					<Icon icon={grouped ? <Glyph icon={Ungroup} /> : <Glyph icon={Group} />} />
-				</Button>
-			</TooltipTrigger>
-
-			<TooltipContent>{action}</TooltipContent>
-		</Tooltip>
+		<Button
+			type="button"
+			variant="bare"
+			// The blue accent marks the active group, matching an applied filter's
+			// button; `idle` is the resting muted tint, dropped once accented so it
+			// doesn't override the color.
+			color={grouped ? 'blue' : undefined}
+			data-active={dataAttr(grouped)}
+			aria-label={action}
+			tooltip
+			className={cn(k.group.base, !grouped && k.group.idle)}
+			onClick={() => context.setGrouping(grouped ? null : column.id)}
+		>
+			<Icon icon={grouped ? <Glyph icon={Ungroup} /> : <Glyph icon={Group} />} />
+		</Button>
 	)
 }

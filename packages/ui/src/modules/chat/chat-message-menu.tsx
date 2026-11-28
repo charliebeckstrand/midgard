@@ -15,7 +15,6 @@ import { Icon } from '../../components/icon'
 import { IconButton } from '../../components/icon-button'
 import { Menu, MenuContent, MenuTrigger } from '../../components/menu'
 import { Toolbar } from '../../components/toolbar'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
 import { useMediaQuery } from '../../hooks/use-media-query'
 import { Glyph } from '../../primitives/glyph'
 import { defineMessages } from '../../primitives/intl/intl-messages'
@@ -279,24 +278,20 @@ function ToolbarCopy({
  */
 function ToolbarAction({ item }: { item: InlineItem }) {
 	return (
-		<Tooltip>
-			<TooltipTrigger>
-				{/* The tooltip echoes the accessible name, so the trigger takes no
-				    description that repeats it. */}
-				<Button
-					type="button"
-					variant="bare"
-					size="sm"
-					aria-describedby={undefined}
-					disabled={item.disabled}
-					onClick={item.onAction}
-				>
-					<Icon icon={item.icon} />
-					<span className="sr-only">{item.label}</span>
-				</Button>
-			</TooltipTrigger>
-			<TooltipContent>{item.label}</TooltipContent>
-		</Tooltip>
+		<Button
+			type="button"
+			variant="bare"
+			size="sm"
+			// The tooltip echoes the accessible name, so the trigger takes no
+			// description that repeats it.
+			aria-describedby={undefined}
+			tooltip={item.label}
+			disabled={item.disabled}
+			onClick={item.onAction}
+		>
+			<Icon icon={item.icon} />
+			<span className="sr-only">{item.label}</span>
+		</Button>
 	)
 }
 
@@ -350,16 +345,9 @@ export function ChatMessageToolbar({
 			)}
 			{rest.length > 0 && (
 				<Menu placement={MENU_PLACEMENT[sender]} capped={config?.capped}>
-					<Tooltip>
-						<TooltipTrigger>
-							{/* The tooltip echoes the accessible name, so the trigger takes no
-							    description that repeats it. */}
-							<MenuTrigger aria-describedby={undefined}>
-								<IconButton size="sm" aria-label={more} icon={EllipsisVertical} />
-							</MenuTrigger>
-						</TooltipTrigger>
-						<TooltipContent>{more}</TooltipContent>
-					</Tooltip>
+					<MenuTrigger>
+						<IconButton size="sm" aria-label={more} icon={EllipsisVertical} tooltip />
+					</MenuTrigger>
 
 					<MenuContent>
 						<ContextMenuList entries={rest} />

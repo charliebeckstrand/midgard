@@ -13,6 +13,7 @@ import { useCurrentItem } from '../../primitives/current/use-current'
 import { HeadlessProvider } from '../../providers/headless'
 import { k } from '../../recipes/kata/tabs'
 import { Button } from '../button'
+import type { TooltipProp } from '../tooltip/tooltip-prop'
 import { useTabsContext } from './context'
 import { useTabSelectScroll } from './use-tab-select-scroll'
 import { useTabsPanels } from './use-tabs-panels'
@@ -70,7 +71,8 @@ export type TabProps = {
 	 * warms that half, under every mount policy.
 	 */
 	onPreload?: (value: string | undefined) => void
-} & Omit<ComponentProps<'button'>, 'id' | 'value' | 'color'>
+} & TooltipProp &
+	Omit<ComponentProps<'button'>, 'id' | 'value' | 'color'>
 
 /**
  * Resolves the tab's current state plus its auto-wired tab/panel id pair (an

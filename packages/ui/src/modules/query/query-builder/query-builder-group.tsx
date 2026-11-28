@@ -8,7 +8,6 @@ import { HoldButton } from '../../../components/hold-button'
 import { Icon } from '../../../components/icon'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../../components/menu'
 import { Segment, SegmentControl, SegmentItem } from '../../../components/segment'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
 import { cn } from '../../../core/cn'
 import { dataAttr } from '../../../core/data-attr'
 import { useIntl } from '../../../primitives/intl/use-intl'
@@ -240,24 +239,18 @@ function QueryBuilderGroupImpl({
 				</Menu>
 				{!root && removable && (
 					<Flex justify="end">
-						<Tooltip>
-							<TooltipTrigger>
-								<HoldButton
-									ref={removeRef}
-									variant="soft"
-									color="red"
-									aria-label={intl.formatMessage(queryBuilderMessages.removeGroup)}
-									disabled={disabled}
-									className={slots.remove}
-									onHoldComplete={() => remove(group.id)}
-								>
-									{intl.formatMessage(queryBuilderMessages.removeGroup)}
-								</HoldButton>
-							</TooltipTrigger>
-							<TooltipContent>
-								{intl.formatMessage(queryBuilderMessages.holdToRemoveGroup)}
-							</TooltipContent>
-						</Tooltip>
+						<HoldButton
+							ref={removeRef}
+							variant="soft"
+							color="red"
+							aria-label={intl.formatMessage(queryBuilderMessages.removeGroup)}
+							tooltip={intl.formatMessage(queryBuilderMessages.holdToRemoveGroup)}
+							disabled={disabled}
+							className={slots.remove}
+							onHoldComplete={() => remove(group.id)}
+						>
+							{intl.formatMessage(queryBuilderMessages.removeGroup)}
+						</HoldButton>
 					</Flex>
 				)}
 			</Flex>

@@ -30,6 +30,10 @@ const ADOPTERS = [
 	'components/button/button.tsx',
 	'components/copy-button/copy-button.tsx',
 	'components/icon-button/icon-button.tsx',
+	'components/link/link.tsx',
+	'components/pagination/pagination-nav-button.tsx',
+	'components/pagination/pagination-page.tsx',
+	'components/tabs/tab.tsx',
 ]
 
 const DECLARATION = /^\s*(tooltip\w*)\?:/gm

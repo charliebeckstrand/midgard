@@ -2,11 +2,17 @@ import { Tab, type TabProps } from '../tabs'
 
 /**
  * Props for {@link SegmentItem}: a required `value` plus `className`/`children`/`disabled`/`lockable`
- * from {@link TabProps}, and `aria-label` and `aria-keyshortcuts`.
+ * from {@link TabProps}, `aria-label`, `aria-keyshortcuts`, and `tooltip`.
  */
 export type SegmentItemProps = Pick<
 	TabProps,
-	'className' | 'children' | 'disabled' | 'lockable' | 'aria-label' | 'aria-keyshortcuts'
+	| 'className'
+	| 'children'
+	| 'disabled'
+	| 'lockable'
+	| 'aria-label'
+	| 'aria-keyshortcuts'
+	| 'tooltip'
 > & {
 	/** The key of the item. The item is selected when it matches the `value` of the SegmentControl. */
 	value: string
