@@ -42,6 +42,7 @@ import { SIDEBAR } from '../../providers/appearance/appearance-storage'
 import { k } from '../../recipes/kata/sidebar-layout'
 import { Flex } from '../../structure/flex'
 import { hasContent } from '../../utilities/children'
+import { focusFromInput } from '../../utilities/last-input'
 import type { Responsive } from '../../utilities/responsive'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { readChoice, subscribeChoices, writeChoice } from '../../utilities/stored-choice'
@@ -567,7 +568,7 @@ function focusSkipTarget(target: HTMLElement) {
 		target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
 	}
 
-	target.focus()
+	focusFromInput(target)
 }
 
 /** Props for {@link SidebarLayoutAside} (`<aside>` attributes). */

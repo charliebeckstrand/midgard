@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react'
 import { querySlot } from '../../core/query-slot'
+import { focusFromInput } from '../../utilities/last-input'
 
 /** Where the focus is in a list: the id of its row, and the child indexes from the row down to the focused element. */
 type FocusSpot = { id: string; path: readonly number[]; element: Element }
@@ -129,6 +130,6 @@ export function useListKeepFocus(
 		const target = row && follow(row, noted.path)
 
 		if (target instanceof HTMLElement || target instanceof SVGElement)
-			target.focus({ preventScroll: true })
+			focusFromInput(target, { preventScroll: true })
 	}, [remount, containerRef])
 }

@@ -8,6 +8,7 @@ import { dataAttr } from '../../core/data-attr'
 import type { DensityStep } from '../../core/density/steps'
 import { useA11yRoving, type VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { k } from '../../recipes/kata/popover'
+import { focusFromInput } from '../../utilities/last-input'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { Density } from '../density'
 import { ReducedMotion } from '../reduced-motion'
@@ -169,11 +170,11 @@ export function PopoverPanel({
 		// Floating UI places it a microtask later, so a focus that scrolled would take
 		// the page to the top. The scroll to the selected item stays within the panel.
 		if (selected) {
-			selected.focus({ preventScroll: true })
+			focusFromInput(selected, { preventScroll: true })
 
 			scrollWithin(selected, { block: 'nearest' })
 		} else {
-			panelRef.current.focus({ preventScroll: true })
+			focusFromInput(panelRef.current, { preventScroll: true })
 		}
 	}, [autoFocus, itemSelector])
 

@@ -1,4 +1,5 @@
 import { FOCUSABLE_SELECTOR } from '../../../utilities/focusable-selector'
+import { focusFromInput } from '../../../utilities/last-input'
 
 /**
  * The attribute that marks a cell of the keyboard cursor: a header cell, a
@@ -89,7 +90,7 @@ function cellControls(cell: HTMLElement): HTMLElement[] {
 export function focusFirstControl(cell: HTMLElement | null): boolean {
 	const control = cell ? cellControls(cell)[0] : undefined
 
-	control?.focus()
+	focusFromInput(control)
 
 	return control !== undefined
 }
@@ -103,7 +104,7 @@ export function focusFirstControl(cell: HTMLElement | null): boolean {
 export function focusOwnCell(cell: HTMLElement | null): boolean {
 	if (!cell || !isControl(cell)) return false
 
-	cell.focus()
+	focusFromInput(cell)
 
 	return true
 }

@@ -6,6 +6,7 @@ import { querySlot } from '../../core/query-slot'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useKeyboardReorder } from '../../hooks/use-keyboard-reorder'
 import type { Orientation } from '../../types/orientation'
+import { focusFromInput } from '../../utilities/last-input'
 
 /**
  * Accessible name of a list item, for announcements: the name of its content
@@ -75,7 +76,7 @@ export function useListKeyboard<T>({
 			// which, and the `tabindex` it wrote is what says so here.
 			const content = row?.querySelector<HTMLElement>('[data-slot="list-item-content"][tabindex]')
 
-			;(content ?? row)?.focus()
+			focusFromInput(content ?? row)
 		},
 		[containerRef],
 	)

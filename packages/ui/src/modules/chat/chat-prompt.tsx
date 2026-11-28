@@ -28,6 +28,7 @@ import { k } from '../../recipes/kata/chat-prompt'
 import { hasContent } from '../../utilities/children'
 import { isComposing } from '../../utilities/is-composing'
 import { keyByOccurrence } from '../../utilities/key-by-occurrence'
+import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { Wysiwyg, WysiwygToolbar } from '../wysiwyg'
 import type { WysiwygAction, WysiwygHandle } from '../wysiwyg/types'
@@ -339,7 +340,13 @@ export function ChatPrompt({
 
 	const setWysiwygRefs = useComposedRefs(wysiwygRef, fieldRef, ref)
 
-	const focusField = useCallback(() => fieldRef.current?.focus(), [])
+	const focusField = useCallback(() => {
+		const field = fieldRef.current
+
+		if (field instanceof HTMLTextAreaElement) focusFromInput(field)
+		// biome-ignore lint/plugin/no-bare-focus-call: the call goes to the handle of the Wysiwyg, whose own focus goes through `focusFromInput` or ProseMirror
+		else field?.focus()
+	}, [])
 
 	// The composer always gets an accessible name (WCAG 3.3.2 / 4.1.2):
 	// aria-labelledby wins over aria-label; falls back to 'Message'.

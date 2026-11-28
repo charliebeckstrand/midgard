@@ -26,6 +26,7 @@ import { useIntl } from '../../../../primitives/intl/use-intl'
 import { type ChartColorSlot, k } from '../../../../recipes/kata/chart'
 import type { Orientation } from '../../../../types/orientation'
 import { focusDropped } from '../../../../utilities/focus-dropped'
+import { focusFromInput } from '../../../../utilities/last-input'
 import { observeResizeBeforePaint } from '../../../../utilities/observe-resize-before-paint'
 import { chartMessages } from '../chart-messages'
 import { ChartSwatch, keptInk } from '../chart-pattern-defs'
@@ -631,7 +632,7 @@ function useLegendGroup<T extends { label: string }>(
 ): LegendGroup<T> {
 	// A cut that unmounts the focused control moves the focus back into the row.
 	const reseat = useStableEvent(() => {
-		findReseatTarget(rowRef.current)?.focus()
+		focusFromInput(findReseatTarget(rowRef.current))
 
 		onFocusLost()
 	})

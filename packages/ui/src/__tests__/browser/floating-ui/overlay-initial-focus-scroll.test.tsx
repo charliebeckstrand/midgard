@@ -199,8 +199,9 @@ describe('overlay initial focus (real floating engine)', () => {
 
 		await waitFor(() => expect(panel).toHaveFocus())
 
-		// A script focus after a field matches `:focus-visible`.
-		expect(panel.matches(':focus-visible')).toBe(true)
+		// A script focus after a field matches `:focus-visible`, but the focus
+		// after a touch asks for no ring (`focusFromInput`).
+		expect(panel.matches(':focus-visible')).toBe(false)
 
 		expect(getComputedStyle(panel).outlineStyle).toBe('none')
 	})

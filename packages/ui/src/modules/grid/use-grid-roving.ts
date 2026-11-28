@@ -5,6 +5,7 @@ import type { TableElementProps } from '../../components/table'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { queryItems, seatTabStop, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { isActivationKey, wrap } from '../../utilities/keyboard-navigation'
+import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { GRID_ROW } from './engine/grid-cell-controls'
 import { useGridTabStops } from './use-grid-tab-stops'
@@ -52,7 +53,7 @@ function focusItem(items: HTMLElement[], item: HTMLElement | undefined): void {
 
 	seatTabStop(items, item)
 
-	item.focus()
+	focusFromInput(item)
 }
 
 /** The group header row that holds a roving item, or `null` for an item of a data row. */

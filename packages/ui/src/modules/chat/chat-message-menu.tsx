@@ -21,6 +21,7 @@ import { Glyph } from '../../primitives/glyph'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { copyText } from '../../utilities/export-output'
+import { focusFromInput } from '../../utilities/last-input'
 import { NO_HOVER_QUERY } from '../../utilities/media-query'
 import { chatContentText } from './engine/chat-content/text'
 import type { ChatPart } from './engine/chat-content/types'
@@ -97,7 +98,8 @@ function useMenuEntries({ config, content, bubble }: ChatMessageMenuProps): {
 		// The focus goes to the bubble, and not to the button in the toolbar. The
 		// next Tab thus goes into the controls of the message again. The menu keeps
 		// the focus on an element that an action focused.
-		const focusBubble = () => document.getElementById(bubble)?.focus({ preventScroll: true })
+		const focusBubble = () =>
+			focusFromInput(document.getElementById(bubble), { preventScroll: true })
 
 		const copyItem: ContextMenuItem = {
 			key: 'copy',

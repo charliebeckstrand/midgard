@@ -57,23 +57,28 @@ const hover = mode(
 	'not-data-disabled:not-has-[>:disabled,[aria-readonly=true],[data-readonly],[readonly],[data-invalid],[data-valid],[data-warning]]:dark:hover:ring-zinc-400',
 )
 
-/** `::after` 2 px focus ring: blue when no validation state is active. */
+/**
+ * `::after` 2 px focus ring: blue when no validation state is active. The ring
+ * shows for a field that matches `:focus-visible`, as the ring of a button
+ * does. A text field matches it after a click or a tap too. A field that a
+ * script focuses after a press of a pointer (`focusFromInput`) shows no ring.
+ */
 const focus = [
 	// Lifts the focused element above its attached-group siblings via z-index;
 	// stacking context comes from `relative` in `control.frame`.
-	'focus-within:z-10',
+	'has-[:focus-visible]:z-10',
 	'data-open:z-10',
-	'focus-within:after:ring-2',
+	'has-[:focus-visible]:after:ring-2',
 	'data-open:after:ring-2',
 	// Forced colors remove the ring, which is a box-shadow. This inset outline
 	// marks the focused or open control there, in `Highlight`.
-	'forced-colors:focus-within:after:outline-solid forced-colors:focus-within:after:outline-2',
-	'forced-colors:focus-within:after:-outline-offset-2 forced-colors:focus-within:after:outline-[Highlight]',
+	'forced-colors:has-[:focus-visible]:after:outline-solid forced-colors:has-[:focus-visible]:after:outline-2',
+	'forced-colors:has-[:focus-visible]:after:-outline-offset-2 forced-colors:has-[:focus-visible]:after:outline-[Highlight]',
 	'forced-colors:data-open:after:outline-solid forced-colors:data-open:after:outline-2',
 	'forced-colors:data-open:after:-outline-offset-2 forced-colors:data-open:after:outline-[Highlight]',
 	...mode(
-		'not-has-[[data-invalid],[data-valid],[data-warning]]:focus-within:after:ring-blue-600',
-		'dark:not-has-[[data-invalid],[data-valid],[data-warning]]:focus-within:after:ring-blue-500',
+		'not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:after:ring-blue-600',
+		'dark:not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:after:ring-blue-500',
 	),
 	...mode(
 		'not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-blue-600',
@@ -96,7 +101,7 @@ const focus = [
  * `Highlight`.
  */
 const validation = [
-	'has-[[data-invalid],[data-valid],[data-warning]]:not-focus-within:after:ring-1',
+	'has-[[data-invalid],[data-valid],[data-warning]]:not-has-[:focus-visible]:after:ring-1',
 	'has-[[data-valid]]:ring-green-600 has-[[data-valid]]:after:ring-green-600',
 	'has-[[data-warning]]:ring-amber-600 has-[[data-warning]]:after:ring-amber-600',
 	...mode(

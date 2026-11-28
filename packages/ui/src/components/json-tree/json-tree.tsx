@@ -11,6 +11,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { defineMessage } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/json-tree'
+import { focusFromInput } from '../../utilities/last-input'
 import { toggleItem } from '../../utilities/toggle-item'
 import { treeMoveTarget } from '../tree/tree-keyboard'
 import { JsonTreeContext } from './context'
@@ -259,7 +260,7 @@ export function JsonTree({
 
 		event.preventDefault()
 
-		treeMoveTarget(event.currentTarget, item, move)?.focus()
+		focusFromInput(treeMoveTarget(event.currentTarget, item, move))
 	}
 
 	// One identity until an input of the tree changes. A new value would render

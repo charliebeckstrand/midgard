@@ -8,6 +8,7 @@ import { useTruncation } from '../../hooks/use-truncation'
 import { useIntl } from '../../primitives/intl/use-intl'
 import type { scale } from '../../recipes/kata/date-picker'
 import { k } from '../../recipes/kata/date-picker'
+import { focusFromInput } from '../../utilities/last-input'
 import {
 	ControlPickerTrigger,
 	type ControlPickerTriggerState,
@@ -130,7 +131,7 @@ export function DatePickerTrigger({
 						onClear={() => {
 							onClear?.()
 
-							buttonRef.current?.focus()
+							focusFromInput(buttonRef.current)
 						}}
 					/>
 				) : undefined

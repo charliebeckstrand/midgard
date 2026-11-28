@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react'
-import { memo, use, useEffect, useMemo, useRef } from 'react'
+import { memo, use, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { Collapse, CollapsePanel, CollapseTrigger } from 'ui/collapse'
 import { dataAttr } from 'ui/core'
@@ -22,6 +22,7 @@ import type { PageLink } from '../plugin/pages.ts'
 import { SearchButton } from '../search/ui/search-button.tsx'
 import { appMessages, sectionLabel } from './app-messages.ts'
 import { getInitial, LetterRail } from './letter-rail.tsx'
+import { SectionIcon } from './section-icon.tsx'
 import { sectionRules } from './section-marks.ts'
 import { useCurrentPage } from './use-current-page.ts'
 import { useSectionsOpen } from './use-sections-open.ts'
@@ -102,6 +103,10 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 	// rail shows no letter.
 	const components = sections[0]
 
+	// The rail stays while the components close, and goes when the panel is at
+	// rest. If it went at the press, the items would widen during the close.
+	const [railClosing, setRailClosing] = useState(false)
+
 	return (
 		<Sidebar aria-label={intl.formatMessage(appMessages.pages)}>
 			{/* Hides each section that the root marks as closed, until the stored state applies. */}
@@ -129,17 +134,30 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 								<Collapse
 									mount="always"
 									open={isOpen(section)}
-									onOpenChange={(open) => setOpen(section, open)}
+									onOpenChange={(open) => {
+										if (section === components?.section) setRailClosing(!open)
+
+										setOpen(section, open)
+									}}
+									onCloseComplete={
+										section === components?.section ? () => setRailClosing(false) : undefined
+									}
 								>
-									{/* The muted tone is 4.4:1 on the gray of the sidebar, under the 4.5:1 of small text. */}
-									<CollapseTrigger className="density-px-ring-[1.5,2,2.5] relative mb-1 flex w-full py-1 justify-between rounded-lg text-sm text-zinc-600 uppercase tracking-wide hover:text-zinc-950 focus-visible:-outline-offset-2 aria-expanded:text-zinc-600 dark:text-zinc-400 dark:aria-expanded:text-zinc-400 dark:hover:text-white">
+									{/*
+									 * The muted tone is 4.4:1 on the gray of the sidebar, under the 4.5:1 of small text.
+									 * The title has no start padding, so the tile of the icon lines up with the fill of an item.
+									 */}
+									<CollapseTrigger className="density-pe-ring-[1.5,2,2.5] relative mb-1 flex w-full items-center py-1 rounded-lg text-sm text-zinc-600 uppercase tracking-wide hover:text-zinc-950 focus-visible:-outline-offset-2 aria-expanded:text-zinc-600 dark:text-zinc-400 dark:aria-expanded:text-zinc-400 dark:hover:text-white">
 										<TouchTarget>
-											{label}
-											<Icon
-												icon={ChevronDown}
-												// Closed, the chevron points to the end of the line.
-												className="size-4 shrink-0 -rotate-90 transition-transform in-aria-expanded:rotate-0 motion-reduce:transition-none rtl:rotate-90 rtl:in-aria-expanded:rotate-0"
-											/>
+											<Flex as="span" align="center" gap="sm" className="min-w-0">
+												<SectionIcon section={section} />
+												{label}
+												<Icon
+													icon={ChevronDown}
+													// Closed, the chevron points to the end of the line.
+													className="size-4 shrink-0 -rotate-90 transition-transform in-aria-expanded:rotate-0 motion-reduce:transition-none rtl:rotate-90 rtl:in-aria-expanded:rotate-0"
+												/>
+											</Flex>
 										</TouchTarget>
 									</CollapseTrigger>
 									<CollapsePanel>
@@ -158,7 +176,7 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 						)
 					})}
 				</SidebarBody>
-				{components && isOpen(components.section) && (
+				{components && (isOpen(components.section) || railClosing) && (
 					<div data-docs-rail={components.section} className="contents">
 						<LetterRail pages={components.links} bodyRef={bodyRef} />
 					</div>

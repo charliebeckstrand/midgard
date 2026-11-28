@@ -7,6 +7,7 @@ import { useFrozenOnClose } from '../../hooks/use-frozen-on-close'
 import { useReportedChangeEvent } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useDeferredQueryValue } from '../../primitives/query/use-query-value'
+import { focusFromInput } from '../../utilities/last-input'
 
 type ComboboxStateParams<T> = {
 	multiple: boolean
@@ -183,7 +184,7 @@ export function useComboboxState<T>({
 
 		// The panel stays open, so the input keeps the focus for the next key. The
 		// layout effect above selects the text of the input after this commit.
-		inputRef.current?.focus()
+		focusFromInput(inputRef.current)
 
 		setPickCount((count) => count + 1)
 	}, [shouldClose, close, setQuery, inputRef])

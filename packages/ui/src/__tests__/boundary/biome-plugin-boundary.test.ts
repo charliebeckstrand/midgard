@@ -80,6 +80,20 @@ export const d = AbortSignal.timeout(1)
 `,
 		},
 	],
+	'no-bare-focus-call': [
+		{
+			file: 'focus.ts',
+			source: `declare const el: HTMLElement | null
+declare const host: HTMLElement
+host.focus() // flag
+el?.focus() // flag
+host.focus({ preventScroll: true }) // flag
+host.querySelector<HTMLElement>('button')?.focus() // flag
+export const focus = () => host
+// host.focus() in a comment
+`,
+		},
+	],
 	'no-camel-case-data-slot': [
 		{
 			file: 'slot.tsx',
@@ -591,6 +605,7 @@ const SCOPE: Record<string, { in: string; out: string }> = {
 	'no-abbreviated-binding': { in: 'packages/ui/src/hooks', out: 'patches' },
 	'no-alternate-predicate-binding': { in: 'apps/places/src', out: 'patches' },
 	'no-api-above-browser-floor': { in: 'apps/places/src', out: 'apps/places/src/server' },
+	'no-bare-focus-call': { in: 'packages/ui/src/components', out: 'packages/ui/src/docs' },
 	'no-camel-case-data-slot': { in: 'packages/ui/src/components', out: 'packages/shared/src' },
 	'no-camel-case-fixed-constant': { in: 'packages/ui/src/hooks', out: 'packages/ui/src/recipes' },
 	'no-client-directive-in-route-file': { in: 'apps/places/app', out: 'apps/places/src' },

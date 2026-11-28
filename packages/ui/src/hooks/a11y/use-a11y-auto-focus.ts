@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { focusFromInput } from '../../utilities/last-input'
 
 /**
  * Moves focus to `node` whenever `when` flips true: initial focus for a panel
@@ -20,6 +21,6 @@ import { useEffect } from 'react'
  */
 export function useA11yAutoFocus(node: HTMLElement | null, when: boolean) {
 	useEffect(() => {
-		if (when) node?.focus({ preventScroll: true })
+		if (when) focusFromInput(node, { preventScroll: true })
 	}, [when, node])
 }

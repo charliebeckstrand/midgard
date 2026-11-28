@@ -1,6 +1,7 @@
 'use client'
 
 import { type MouseEvent, type RefObject, useCallback } from 'react'
+import { focusFromInput } from '../../utilities/last-input'
 
 type ComboboxTriggerParams = {
 	open: boolean
@@ -41,7 +42,7 @@ export function useComboboxTrigger({
 			if (open) {
 				close()
 			} else {
-				inputRef.current?.focus()
+				focusFromInput(inputRef.current)
 				inputRef.current?.select()
 
 				setOpen(true)

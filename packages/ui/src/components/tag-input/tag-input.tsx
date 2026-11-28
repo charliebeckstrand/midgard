@@ -23,6 +23,7 @@ import type { Color } from '../../recipes'
 import { k } from '../../recipes/kata/tag-input'
 import { Flex } from '../../structure/flex'
 import { keyByOccurrence } from '../../utilities/key-by-occurrence'
+import { focusFromInput } from '../../utilities/last-input'
 import { BadgeRemovable } from '../badge/badge-removable'
 import { useControlFallbackLabel } from '../control/use-control-fallback-label'
 import { useControlProps } from '../control/use-control-props'
@@ -367,7 +368,7 @@ export function TagInput({
 	const handleSubmit = useCallback(() => {
 		commit(inputValue)
 
-		inputRef.current?.focus()
+		focusFromInput(inputRef.current)
 	}, [commit, inputValue])
 
 	// A consumer handler runs first, and its `preventDefault()` keeps the paste as
@@ -403,7 +404,7 @@ export function TagInput({
 		// Returns focus to the input after badge removal (WCAG 2.4.3). The field
 		// stays focusable at the cap (read-only, not disabled), so this lands even
 		// when the removal is what clears the cap.
-		inputRef.current?.focus()
+		focusFromInput(inputRef.current)
 	})
 
 	// Duplicate controlled values ('a','a') collide on a bare value key;

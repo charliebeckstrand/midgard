@@ -5,6 +5,7 @@ import type { PaletteColor } from '../../core/recipe/colors'
 import { useControllableBinding } from '../../hooks/use-controllable'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/use-intl'
+import { focusFromInput } from '../../utilities/last-input'
 import { groupValueLabel } from './engine/grid-column/label'
 import {
 	applyRowKeyOrder,
@@ -224,7 +225,7 @@ export function useGridRowManagerRegion<T>({
 
 		returnRef.current = null
 
-		if (target.isConnected) target.focus()
+		if (target.isConnected) focusFromInput(target)
 	}, [open])
 
 	// Reached only through the group-header menu, so it needs the context menu live.

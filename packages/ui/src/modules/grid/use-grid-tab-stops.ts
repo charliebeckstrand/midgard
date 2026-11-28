@@ -6,6 +6,7 @@ import {
 	referenceOpenedWithin,
 } from '../../utilities/floating-portal-registry'
 import { focusDropped } from '../../utilities/focus-dropped'
+import { focusFromInput } from '../../utilities/last-input'
 import {
 	entryScope,
 	GRID_CELL,
@@ -130,7 +131,7 @@ export function useGridTabStops(
 
 			if (focused.isConnected || !focusDropped()) return false
 
-			table.focus({ preventScroll: true })
+			focusFromInput(table, { preventScroll: true })
 
 			return true
 		}

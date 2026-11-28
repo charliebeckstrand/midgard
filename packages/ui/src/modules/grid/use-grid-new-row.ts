@@ -14,6 +14,7 @@ import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useMountedRef } from '../../hooks/use-mounted-ref'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/use-intl'
+import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import type { GridNewRowSession } from './context'
 import { describeRowAdd } from './engine/grid-announcements'
@@ -379,7 +380,7 @@ export function useGridNewRow<T>({
 			if (seed === undefined) {
 				const editor = findEditor(columnId)
 
-				editor?.focus()
+				focusFromInput(editor)
 
 				return
 			}

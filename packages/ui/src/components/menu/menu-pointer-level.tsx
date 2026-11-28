@@ -2,6 +2,7 @@
 
 import { type PointerEvent, type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { queryItems } from '../../hooks/a11y/use-a11y-roving'
+import { focusFromInput } from '../../utilities/last-input'
 import {
 	type MenuOpenSub,
 	MenuOpenSubContext,
@@ -155,7 +156,7 @@ export function MenuPointerLevel({ children }: MenuPointerLevelProps) {
 		// `preventScroll`: the row is already under the pointer, and letting focus
 		// scroll the capped viewport would shift the list out from under it
 		// mid-sweep. Keyboard roving still scrolls its target into view.
-		if (document.activeElement !== row) row.focus({ preventScroll: true })
+		if (document.activeElement !== row) focusFromInput(row, { preventScroll: true })
 	}, [])
 
 	/**
@@ -227,7 +228,7 @@ export function MenuPointerLevel({ children }: MenuPointerLevelProps) {
 
 		// No `preventScroll` here, unlike the pointer's cursor: the keyboard is
 		// reaching for a row it cannot see, so bringing it into view is the point.
-		row.focus()
+		focusFromInput(row)
 
 		return true
 	}, [])
@@ -250,7 +251,7 @@ export function MenuPointerLevel({ children }: MenuPointerLevelProps) {
 		const rows = event.currentTarget
 
 		if (rows.contains(document.activeElement)) {
-			rows.closest<HTMLElement>('[role="menu"]')?.focus({ preventScroll: true })
+			focusFromInput(rows.closest<HTMLElement>('[role="menu"]'), { preventScroll: true })
 		}
 	}, [])
 

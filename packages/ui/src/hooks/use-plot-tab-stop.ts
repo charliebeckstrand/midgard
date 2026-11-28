@@ -1,6 +1,7 @@
 'use client'
 
 import { type FocusEvent, type KeyboardEvent, useEffect, useRef } from 'react'
+import { focusFromInput } from '../utilities/last-input'
 
 /**
  * The exit half of a navigable plot region, shared by the chart and map
@@ -86,7 +87,7 @@ export function usePlotTabStop(navigated: boolean, clear: () => void): PlotTabSt
 
 			keydown.preventDefault()
 
-			region.focus()
+			focusFromInput(region)
 		}
 
 		doc.addEventListener('keydown', onDocKeyDown, true)

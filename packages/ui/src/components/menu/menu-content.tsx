@@ -8,6 +8,7 @@ import { useResolvedSurface } from '../../primitives/glass/context'
 import { PopoverPanel } from '../../primitives/popover'
 import { k } from '../../recipes/kata/menu'
 import { hasContent } from '../../utilities/children'
+import { focusFromInput } from '../../utilities/last-input'
 import { useMenuActions, useMenuState } from './context'
 import { MenuSheet } from './menu-sheet'
 import { MenuViewport } from './menu-viewport'
@@ -123,9 +124,9 @@ export function MenuContent({
 		const keyOpen = isDropdown ? openedByKey() : triggerRef.current !== null
 
 		if (keyOpen) {
-			queryItems(panelNode, MENUITEM_SELECTOR)[0]?.focus({ preventScroll: true })
+			focusFromInput(queryItems(panelNode, MENUITEM_SELECTOR)[0], { preventScroll: true })
 		} else if (!panelNode.contains(document.activeElement)) {
-			panelNode.focus({ preventScroll: true })
+			focusFromInput(panelNode, { preventScroll: true })
 		}
 	}, [open, isSheet, isStatic, isDropdown, panelNode, openedByKey, triggerRef])
 
@@ -233,7 +234,7 @@ export function MenuContent({
 					// the Tab goes on from the trigger to the tabbable after or before
 					// it. The `'focus-out'` close leaves the focus there.
 					if (event.key === 'Tab' && isDropdown) {
-						triggerRef.current?.focus({ preventScroll: true })
+						focusFromInput(triggerRef.current, { preventScroll: true })
 
 						dismissToTab(event.nativeEvent)
 

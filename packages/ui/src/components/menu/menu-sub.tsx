@@ -28,6 +28,7 @@ import { FloatingSurface } from '../../primitives/floating-surface'
 import { useGlass } from '../../primitives/glass/context'
 import { PopoverPanel } from '../../primitives/popover'
 import { k } from '../../recipes/kata/menu'
+import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { Icon } from '../icon'
 import { useMenuOpenSub, useMenuPointer, useMenuState } from './context'
@@ -260,7 +261,7 @@ function MenuSubSheet({
 
 		setOpen(false)
 
-		triggerRef.current?.focus()
+		focusFromInput(triggerRef.current)
 	})
 
 	return (
@@ -400,7 +401,7 @@ function MenuSubFloating({
 
 		// The panel mounts before Floating UI places it, so a focus that scrolled would
 		// take the page to where the panel first stands.
-		rows.querySelector<HTMLElement>(MENUITEM_SELECTOR)?.focus({ preventScroll: true })
+		focusFromInput(rows.querySelector<HTMLElement>(MENUITEM_SELECTOR), { preventScroll: true })
 	}, [open, rows])
 
 	const openWithFocus = useCallback(() => {

@@ -1,0 +1,22 @@
+language js
+
+// Each focus that the library moves goes through `focusFromInput` from
+// `utilities/last-input.ts`. After a press of a pointer, it gives the focus
+// without a focus ring. After a key press, the browser shows the ring. A bare
+// `focus()` leaves the ring to the browser, and WebKit shows it after a tap.
+//
+// The plugin matches a call of `focus` on a member, also an optional call. A
+// call that does not move the DOM focus, such as `window.focus()` or the focus
+// of a ProseMirror view, takes a `biome-ignore` comment with the reason.
+//
+// Reach is the `includes` beside this plugin in `biome.json`: the `ui` source,
+// minus tests, benchmarks, the docs app, and `last-input.ts` itself.
+or {
+	`$_.focus($...)`,
+	`$_?.focus($...)`
+} as $call where {
+	register_diagnostic(
+		span = $call,
+		message = "move the focus with `focusFromInput(element, options)` from `utilities/last-input`, which gives no focus ring after a press of a pointer"
+	)
+}

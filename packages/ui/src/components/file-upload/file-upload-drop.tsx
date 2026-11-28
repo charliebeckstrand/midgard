@@ -21,6 +21,7 @@ import { useTruncation } from '../../hooks/use-truncation'
 import { IntlMessage } from '../../primitives/intl'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/file-upload'
+import { focusFromInput } from '../../utilities/last-input'
 import { Button } from '../button'
 import { lockedProps } from '../button/button-constants'
 import { Icon } from '../icon'
@@ -300,7 +301,7 @@ export function FileUploadDrop(allProps: FileUploadDropProps) {
 	}
 
 	// The trigger of the state that shows takes the focus of the hidden input.
-	const focusTrigger = () => (overlayRef.current ?? emptyRef.current)?.focus()
+	const focusTrigger = () => focusFromInput(overlayRef.current ?? emptyRef.current)
 
 	const dragProps = {
 		'data-drag-over': dataAttr(dragOver),
@@ -323,7 +324,7 @@ export function FileUploadDrop(allProps: FileUploadDropProps) {
 
 		const target = filled ? overlayRef.current : emptyRef.current
 
-		target?.focus()
+		focusFromInput(target)
 	}, [filled])
 
 	return (

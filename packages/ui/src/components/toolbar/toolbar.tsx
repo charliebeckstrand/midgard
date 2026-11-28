@@ -18,6 +18,7 @@ import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k, type ToolbarVariants } from '../../recipes/kata/toolbar'
 import type { AccessibleName } from '../../types/accessible-name'
+import { focusFromInput } from '../../utilities/last-input'
 import { noop } from '../../utilities/noop'
 import { observeResizePausing } from '../../utilities/observe-resize-before-paint'
 import { IconButton } from '../icon-button'
@@ -158,8 +159,8 @@ export function Toolbar({
 
 	// After the marks, the focus goes where the page change sends it.
 	useLayoutEffect(() => {
-		if (view.focus === 'more') moreButton(ref.current)?.focus()
-		else if (view.focus === 'page') pageItem(ref.current)?.focus()
+		if (view.focus === 'more') focusFromInput(moreButton(ref.current))
+		else if (view.focus === 'page') focusFromInput(pageItem(ref.current))
 	}, [view])
 
 	useEffect(() => {

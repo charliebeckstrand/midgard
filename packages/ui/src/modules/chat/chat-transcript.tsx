@@ -25,6 +25,7 @@ import { useVirtualWindow } from '../../hooks/use-virtual-window'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/chat-transcript'
+import { focusFromInput } from '../../utilities/last-input'
 import { ChatMessage } from './chat-message'
 import { ChatRowContext } from './context'
 import { describeTranscript } from './engine/chat-announcements'
@@ -563,7 +564,7 @@ export function ChatTranscript({
 
 		glideToEnd()
 
-		containerRef.current?.focus({ preventScroll: true })
+		focusFromInput(containerRef.current, { preventScroll: true })
 	}
 
 	// Until the window holds rows, the newest ones stand in. No spacer goes with

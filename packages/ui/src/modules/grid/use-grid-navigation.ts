@@ -19,6 +19,7 @@ import { clamp } from '../../utilities/clamp'
 import { createEmitter } from '../../utilities/emitter'
 import { closestFloatingPortal } from '../../utilities/floating-portal-registry'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
+import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { noopSubscribe } from '../../utilities/noop'
 import { createPressOwner, isPrimaryPress, type PressOwner } from '../../utilities/primary-press'
@@ -479,7 +480,7 @@ function escapeFromCell(event: KeyboardEvent<HTMLTableElement>): void {
 
 	event.preventDefault()
 
-	event.currentTarget.focus({ preventScroll: true })
+	focusFromInput(event.currentTarget, { preventScroll: true })
 }
 
 /**
