@@ -286,23 +286,39 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 */
 	legend?: boolean | ChartLegendPlacement | ChartLegendConfig
 	/**
-	 * Fires when the legend switches a series on or off, with the set of series
-	 * indexes that it has switched off.
+	 * The controlled set of the legend entries that are switched off, by the key
+	 * of each entry. Pair it with {@link ChartBaseProps.onHiddenEntriesChange}.
+	 * Omitted, the legend owns the set.
 	 *
-	 * Observation only. The legend owns the set and there is no `hidden` option to
-	 * pair with: the same shape `onFullscreenChange` keeps. A click on a legend
-	 * entry changed what the reader sees and reported nothing, so the only readout
-	 * was a `MutationObserver` over `aria-pressed`. Use it to mirror one chart's
-	 * legend onto another, or to persist what a reader switched off. It sits beside
-	 * `legend` rather than inside its object form, so `legend={true}` keeps working.
-	 * The object form has no way to spell `true`, and a single-series chart that
-	 * moved to it would lose the legend the flag forced on. An `inert` legend has
-	 * no switches and never fires. The indexes are positions in the chart's own
-	 * series or category order. A switch stays with its series or category, not
-	 * its position. When a change to `series` or `data` moves a hidden entry, the
-	 * callback fires again with the new positions.
+	 * The key of a series is its `yKey`. On a scatter chart, it is
+	 * `` `${xKey}:${yKey}` ``. On a pie or a donut, the key of a slice is its
+	 * category label, `String(datum[xKey])`. When two entries have the same key,
+	 * the first entry keeps the key. Each next entry takes
+	 * `` `\u0000${n}\u0000${key}` ``, where `n` counts the earlier entries with
+	 * that key. A key that names no entry hides nothing.
+	 *
+	 * A switch stays with its entry, not with its position. When a change to
+	 * `series` or `data` moves an entry, the entry stays on or off. Use the set to
+	 * mirror the legend of one chart onto another, or to keep what a reader
+	 * switched off. It sits beside `legend` and not in the object form of
+	 * `legend`, so `legend={true}` keeps working. A chart with no legend, or
+	 * with an `inert` legend, has no switches, but the set still hides its
+	 * entries.
 	 */
-	onHiddenChange?: (hidden: ReadonlySet<number>) => void
+	hiddenEntries?: ReadonlySet<string>
+	/**
+	 * The set of hidden entry keys at mount, when
+	 * {@link ChartBaseProps.hiddenEntries} is omitted.
+	 * @defaultValue an empty set
+	 */
+	defaultHiddenEntries?: ReadonlySet<string>
+	/**
+	 * Fires when the legend switches an entry on or off, with the next set of
+	 * hidden entry keys ({@link ChartBaseProps.hiddenEntries}). It fires whether
+	 * or not the set is controlled. An `inert` legend has no switches and never
+	 * fires it.
+	 */
+	onHiddenEntriesChange?: (hiddenEntries: ReadonlySet<string>) => void
 	/**
 	 * The tooltip naming the pointed series or slice. `true` (the default) tracks
 	 * the pointer; `false` drops it. The object form keeps it on and sets how it

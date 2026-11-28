@@ -103,7 +103,9 @@ export type CartesianData<T> = Pick<
 	| 'aspectRatio'
 	| 'axes'
 	| 'legend'
-	| 'onHiddenChange'
+	| 'hiddenEntries'
+	| 'defaultHiddenEntries'
+	| 'onHiddenEntriesChange'
 	| 'texture'
 	| 'reference'
 	| 'onCategoryClick'
@@ -600,7 +602,11 @@ export function useChartCartesian<T>(
 
 	const { hidden, toggle } = useChartSeriesToggle(
 		series.map((entry) => entry.yKey),
-		props.onHiddenChange,
+		{
+			value: props.hiddenEntries,
+			defaultValue: props.defaultHiddenEntries,
+			onValueChange: props.onHiddenEntriesChange,
+		},
 	)
 
 	// A rule keeps its hide by its key, so a `reference` list that drops a rule

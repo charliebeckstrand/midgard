@@ -237,7 +237,9 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 		aspectRatio = '16/9',
 		axes,
 		legend,
-		onHiddenChange,
+		hiddenEntries,
+		defaultHiddenEntries,
+		onHiddenEntriesChange,
 		tooltip,
 		crosshair,
 		animate = false,
@@ -305,7 +307,11 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 
 	const { hidden, toggle } = useChartSeriesToggle(
 		series.map((entry) => `${entry.xKey}:${entry.yKey}`),
-		onHiddenChange,
+		{
+			value: hiddenEntries,
+			defaultValue: defaultHiddenEntries,
+			onValueChange: onHiddenEntriesChange,
+		},
 	)
 
 	// A series literal is new on each render of the caller, so the chart holds the

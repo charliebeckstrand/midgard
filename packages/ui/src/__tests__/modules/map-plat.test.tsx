@@ -1678,28 +1678,28 @@ describe('MapPlat legend reporting', () => {
 		bySlot(el as HTMLElement, 'map-legend-label')?.textContent ?? ''
 
 	it('reports the ids a legend switch turns off, and the set it restores', () => {
-		const onHiddenChange = vi.fn()
+		const onHiddenEntriesChange = vi.fn()
 
-		const { container } = renderUI(categoricalPlat({ onHiddenChange }))
+		const { container } = renderUI(categoricalPlat({ onHiddenEntriesChange }))
 
 		// Every entry shows on mount; the empty set is the rest state.
-		expect(onHiddenChange).not.toHaveBeenCalled()
+		expect(onHiddenEntriesChange).not.toHaveBeenCalled()
 
 		const [first] = entries(container)
 
 		fireEvent.click(first as HTMLButtonElement)
 
-		expect(onHiddenChange).toHaveBeenCalledExactlyOnceWith(new Set(['category:East']))
+		expect(onHiddenEntriesChange).toHaveBeenCalledExactlyOnceWith(new Set(['category:East']))
 
 		fireEvent.click(first as HTMLButtonElement)
 
-		expect(onHiddenChange).toHaveBeenLastCalledWith(new Set())
+		expect(onHiddenEntriesChange).toHaveBeenLastCalledWith(new Set())
 	})
 
 	it('carries every id switched off, not only the last', () => {
-		const onHiddenChange = vi.fn()
+		const onHiddenEntriesChange = vi.fn()
 
-		const { container } = renderUI(categoricalPlat({ onHiddenChange }))
+		const { container } = renderUI(categoricalPlat({ onHiddenEntriesChange }))
 
 		const [first, second] = entries(container)
 
@@ -1707,9 +1707,70 @@ describe('MapPlat legend reporting', () => {
 
 		fireEvent.click(second as HTMLButtonElement)
 
-		const hidden = onHiddenChange.mock.calls.at(-1)?.[0] as ReadonlySet<string>
+		const hidden = onHiddenEntriesChange.mock.calls.at(-1)?.[0] as ReadonlySet<string>
 
 		expect(hidden.size).toBe(2)
+	})
+
+	it('hides the groups of a controlled set, and holds them until the owner changes it', () => {
+		const onHiddenEntriesChange = vi.fn()
+
+		const pressedByLabel = (root: HTMLElement) =>
+			Object.fromEntries(
+				entries(root).map((el) => [readLabel(el), el.getAttribute('aria-pressed')]),
+			)
+
+		const { container, rerender } = renderUI(
+			categoricalPlat({ hiddenEntries: new Set(['category:West']), onHiddenEntriesChange }),
+		)
+
+		expect(pressedByLabel(container)).toEqual({ East: 'true', West: 'false' })
+
+		const [east] = entries(container)
+
+		fireEvent.click(east as HTMLButtonElement)
+
+		expect(onHiddenEntriesChange).toHaveBeenLastCalledWith(
+			new Set(['category:West', 'category:East']),
+		)
+
+		expect(pressedByLabel(container)).toEqual({ East: 'true', West: 'false' })
+
+		rerender(categoricalPlat({ hiddenEntries: new Set(), onHiddenEntriesChange }))
+
+		expect(pressedByLabel(container)).toEqual({ East: 'true', West: 'true' })
+	})
+
+	it('starts from defaultHiddenEntries and then owns the set', () => {
+		const { container } = renderUI(
+			categoricalPlat({ defaultHiddenEntries: new Set(['category:East']) }),
+		)
+
+		const [east] = entries(container)
+
+		expect(east).toBeUnpressed()
+
+		fireEvent.click(east as HTMLButtonElement)
+
+		expect(east?.getAttribute('aria-pressed')).toBe('true')
+	})
+
+	it('hides the same groups on a second plat that takes the reported set', () => {
+		const onHiddenEntriesChange = vi.fn()
+
+		const source = renderUI(categoricalPlat({ onHiddenEntriesChange }))
+
+		const [, west] = entries(source.container)
+
+		fireEvent.click(west as HTMLButtonElement)
+
+		const reported = onHiddenEntriesChange.mock.calls.at(-1)?.[0] as ReadonlySet<string>
+
+		const mirror = renderUI(categoricalPlat({ hiddenEntries: reported }))
+
+		expect(entries(mirror.container).map((el) => el.getAttribute('aria-pressed'))).toEqual(
+			entries(source.container).map((el) => el.getAttribute('aria-pressed')),
+		)
 	})
 
 	it('reports the id the legend emphasizes, and null when it clears', () => {

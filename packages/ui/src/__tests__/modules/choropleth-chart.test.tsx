@@ -142,16 +142,28 @@ describe('ChoroplethChart', () => {
 	})
 
 	it('reports the bins that its legend switches off', () => {
-		const onHiddenChange = vi.fn()
+		const onHiddenEntriesChange = vi.fn()
 
-		const { container } = renderUI(chart({ onHiddenChange }))
+		const { container } = renderUI(chart({ onHiddenEntriesChange }))
 
 		// The legend lists the bins high to low, so its first entry is the top bin.
 		const [top] = allBySlot(container, 'map-legend-item')
 
 		fireEvent.click(top as Element)
 
-		expect(onHiddenChange).toHaveBeenLastCalledWith(new Set([binEmphasisId(RANGE.length - 1)]))
+		expect(onHiddenEntriesChange).toHaveBeenLastCalledWith(
+			new Set([binEmphasisId(RANGE.length - 1)]),
+		)
+	})
+
+	it('hides the bins of a controlled set', () => {
+		const { container } = renderUI(
+			chart({ hiddenEntries: new Set([binEmphasisId(RANGE.length - 1)]) }),
+		)
+
+		const [top] = allBySlot(container, 'map-legend-item')
+
+		expect(top?.getAttribute('aria-pressed')).toBe('false')
 	})
 
 	it('pulses the regions while the values load, and not once they are in', () => {

@@ -1512,7 +1512,7 @@ describe('BarChart hidden series after a series change', () => {
 	] as const
 
 	it('keeps each series on or off when an earlier series leaves', () => {
-		const onHiddenChange = vi.fn()
+		const onHiddenEntriesChange = vi.fn()
 
 		const { container, rerender } = renderUI(
 			<BarChart
@@ -1520,7 +1520,7 @@ describe('BarChart hidden series after a series change', () => {
 				data={DATA}
 				series={[...ALL]}
 				width={400}
-				onHiddenChange={onHiddenChange}
+				onHiddenEntriesChange={onHiddenEntriesChange}
 			/>,
 		)
 
@@ -1528,7 +1528,7 @@ describe('BarChart hidden series after a series change', () => {
 
 		fireEvent.click(b as Element)
 
-		expect(onHiddenChange).toHaveBeenLastCalledWith(new Set([1]))
+		expect(onHiddenEntriesChange).toHaveBeenLastCalledWith(new Set(['b']))
 
 		// The consumer drops A. B stays off, and C stays on.
 		rerender(
@@ -1537,7 +1537,7 @@ describe('BarChart hidden series after a series change', () => {
 				data={DATA}
 				series={[ALL[1], ALL[2]]}
 				width={400}
-				onHiddenChange={onHiddenChange}
+				onHiddenEntriesChange={onHiddenEntriesChange}
 			/>,
 		)
 
@@ -1550,7 +1550,43 @@ describe('BarChart hidden series after a series change', () => {
 
 		expect(pressed).toEqual({ B: 'false', C: 'true' })
 
-		// B moved to position 0, so the report follows it.
-		expect(onHiddenChange).toHaveBeenLastCalledWith(new Set([0]))
+		// The set holds keys, so a move of B reports nothing new.
+		expect(onHiddenEntriesChange).toHaveBeenCalledTimes(1)
+	})
+
+	it('keeps a controlled set on the same series when the series list changes order', () => {
+		const hiddenEntries = new Set(['b'])
+
+		const { container, rerender } = renderUI(
+			<BarChart
+				aria-label="Series"
+				data={DATA}
+				series={[...ALL]}
+				width={400}
+				hiddenEntries={hiddenEntries}
+			/>,
+		)
+
+		const pressed = () =>
+			Object.fromEntries(
+				allBySlot(container, 'chart-legend-item').map((el) => [
+					el.textContent,
+					el.getAttribute('aria-pressed'),
+				]),
+			)
+
+		expect(pressed()).toEqual({ A: 'true', B: 'false', C: 'true' })
+
+		rerender(
+			<BarChart
+				aria-label="Series"
+				data={DATA}
+				series={[ALL[2], ALL[1], ALL[0]]}
+				width={400}
+				hiddenEntries={hiddenEntries}
+			/>,
+		)
+
+		expect(pressed()).toEqual({ C: 'true', B: 'false', A: 'true' })
 	})
 })

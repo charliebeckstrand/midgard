@@ -1,10 +1,12 @@
 'use client'
 
 import { useState } from 'react'
+import { type ControllableBinding, useControllableBinding } from '../../hooks/use-controllable'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
-import { useReportedChange } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { useStableValue } from '../../hooks/use-stable-value'
 import { useTimeout } from '../../hooks/use-timeout'
+import { sameOptionalMembers } from '../../utilities/same-elements'
 import { toggleItem } from '../../utilities/toggle-item'
 import { REGION_FADE } from './engine/map-motion'
 
@@ -19,6 +21,9 @@ export type MapToggle = {
 	/** The emphasized id while it is still visible; other marks dim against it. */
 	emphasis: string | null
 }
+
+/** The hidden set when the caller gives none. */
+const NO_IDS: ReadonlySet<string> = new Set()
 
 /**
  * Owns the map legend's interactions. It tracks which entries (region
@@ -51,14 +56,22 @@ export type MapToggle = {
  * mid-session takes effect on the next toggle.
  *
  * @param animate - Whether the plat animates, so a toggle has a wash to wait for.
- * @param onHiddenChange - Reports each committed hidden set to the caller.
+ * @param binding - The `hiddenEntries` triad of the plat: the controlled set
+ * of hidden legend ids, its default, and its change report.
  * @internal
  */
 export function useMapToggle(
 	animate: boolean,
-	onHiddenChange?: (hidden: ReadonlySet<string>) => void,
+	binding?: ControllableBinding<ReadonlySet<string>>,
 ): MapToggle {
-	const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set())
+	// Held by content, so a controlled set that is new on each render of the
+	// caller keeps one identity while its ids stay the same.
+	const controlled = useStableValue(binding?.value, sameOptionalMembers)
+
+	const [hidden, setHidden] = useControllableBinding(
+		binding && { ...binding, value: controlled },
+		NO_IDS,
+	)
 
 	const [focus, setFocus] = useState<string | null>(null)
 
@@ -92,10 +105,6 @@ export function useMapToggle(
 
 		settle.set(() => setWashing(false), REGION_FADE.duration * 1000)
 	})
-
-	// Read from the committed set rather than from `toggle`, because the set is
-	// written through an updater. A map with every entry shown says nothing.
-	useReportedChange(hidden, onHiddenChange)
 
 	const shown = focus !== null && !hidden.has(focus)
 
