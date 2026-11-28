@@ -40,16 +40,10 @@ export function groupSections(
 // An item is current on its page. The shell gives `UIProvider` the path of the
 // matched page, which is the same on each tab of the page. The item reads the
 // path from `UIProvider`, so a navigation renders only the two items whose
-// match changes. Only a page of the letter rail has a letter. The start
-// padding is the tile of the section icon (7) plus the `sm` gap of the title,
-// so the name of a page lines up with the title of its section.
+// match changes. Only a page of the letter rail has a letter.
 const PageItem = memo(function PageItem({ page, lettered }: { page: PageLink; lettered: boolean }) {
 	return (
-		<SidebarItem
-			href={page.path}
-			data-letter={lettered ? getInitial(page) : undefined}
-			className="density-ps-[8,8.5,9,9.5,10]"
-		>
+		<SidebarItem href={page.path} data-letter={lettered ? getInitial(page) : undefined}>
 			<SidebarLabel>{page.name}</SidebarLabel>
 		</SidebarItem>
 	)
