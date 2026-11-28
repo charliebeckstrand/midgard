@@ -8231,6 +8231,10 @@
 		"defaultMessage": "Tab",
 		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'tab' on Tabs."
 	},
+	"docs.prop.visible": {
+		"defaultMessage": "Visible",
+		"description": "The label of a field of a playground in the docs. The field sets the prop visible of PasswordInput."
+	},
 	"docs.prop.width": {
 		"defaultMessage": "Width",
 		"description": "The label of a field of a playground in the docs. The field sets the prop width of CommandPalette, Confirm, CreditCardInput, CurrencyInput, DateInput, DialogPanel, Grid, Input, MaskInput, NumberInput, PasswordInput, SearchInput, SheetPanel, TagInput."

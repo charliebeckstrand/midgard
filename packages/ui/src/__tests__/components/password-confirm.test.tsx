@@ -306,3 +306,29 @@ describe('PasswordConfirm values', () => {
 		expect(screen.queryByText('Passwords do not match')).not.toBeInTheDocument()
 	})
 })
+
+describe('PasswordConfirm visible', () => {
+	// One state of the caller reveals both fields, because each part gives
+	// `visible` to its PasswordInput.
+	it('reveals both fields from one controlled flag', () => {
+		const { rerender } = renderUI(
+			<PasswordConfirm>
+				<PasswordConfirmNew aria-label="Password" visible={false} />
+				<PasswordConfirmRepeat aria-label="Confirm password" visible={false} />
+			</PasswordConfirm>,
+		)
+
+		expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password')
+
+		rerender(
+			<PasswordConfirm>
+				<PasswordConfirmNew aria-label="Password" visible />
+				<PasswordConfirmRepeat aria-label="Confirm password" visible />
+			</PasswordConfirm>,
+		)
+
+		expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text')
+
+		expect(screen.getByLabelText('Confirm password')).toHaveAttribute('type', 'text')
+	})
+})
