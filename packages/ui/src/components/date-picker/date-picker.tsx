@@ -225,6 +225,12 @@ export type DatePickerBaseProps = {
 	 */
 	readOnly?: boolean
 	/**
+	 * Sets the invalid state on or off, over the bound field and the Control.
+	 * When omitted, inherits from Control / Form context.
+	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
+	/**
 	 * Controlled calendar open state. Pair it with `onOpenChange`.
 	 * @defaultValue Uncontrolled, with `defaultOpen` as the first state.
 	 */

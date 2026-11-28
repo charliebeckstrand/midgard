@@ -7309,7 +7309,7 @@
 	},
 	"docs.prop.invalid": {
 		"defaultMessage": "Invalid",
-		"description": "The label of a field of a playground in the docs. The field sets the prop invalid of CreditCardInput, CurrencyInput, DateInput, Input, MaskInput, NumberInput, PasswordInput, SearchInput, Textarea, Wysiwyg."
+		"description": "The label of a field of a playground in the docs. The field sets the prop invalid of AddressInput, Checkbox, ColorPicker, Combobox, CreditCardInput, CurrencyInput, DateInput, DatePicker, Input, Listbox, MaskInput, NumberInput, PasswordInput, Radio, Rating, SearchInput, Select, SignaturePad, Slider, Switch, TagInput, Textarea, Wysiwyg."
 	},
 	"docs.prop.justify": {
 		"defaultMessage": "Justify",

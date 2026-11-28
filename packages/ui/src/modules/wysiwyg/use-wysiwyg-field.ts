@@ -5,7 +5,6 @@ import { useControlProps } from '../../components/control/use-control-props'
 import { useControlScope } from '../../components/control/use-control-scope'
 import { useControlVariant } from '../../components/control/use-control-variant'
 import { cn } from '../../core/cn'
-import { invalidAttrs } from '../../core/invalid-attrs'
 import type { VariantProps } from '../../core/recipe/engine/types'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useHeadlessSlots } from '../../primitives/headless/use-headless-slots'
@@ -86,6 +85,7 @@ export function useWysiwygField(options: WysiwygFieldOptions) {
 		readOnly: options.readOnly,
 		required: options.required,
 		invalid: form.invalid,
+		explicitInvalid: options.invalid,
 		'aria-describedby': options['aria-describedby'],
 	})
 
@@ -118,7 +118,7 @@ export function useWysiwygField(options: WysiwygFieldOptions) {
 		'aria-required': shared.required,
 		'aria-readonly': readOnly,
 		'aria-disabled': disabled,
-		...(options.invalid === undefined ? shared.validation : invalidAttrs(options.invalid)),
+		...shared.validation,
 		'data-slot': 'wysiwyg-field',
 		class: cn(slots.field, options.className),
 		// A field that takes no edit is not `contenteditable`, so it needs a tab

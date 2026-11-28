@@ -60,6 +60,12 @@ type SliderBaseProps = SliderVariants & {
 	 * @defaultValue `false`, or the state of the enclosing Control.
 	 */
 	readOnly?: boolean
+	/**
+	 * Sets the invalid state on or off, over the bound field and the Control.
+	 * When omitted, inherits from Control / Form context.
+	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
 }
 
 /** Props for {@link Slider}: the controllable value triad, `min`/`max`/`step` bounds, `getValueText` for assistive tech, plus `size`/`color` variants atop native range-`<input>` attributes. */
@@ -112,6 +118,7 @@ export function Slider({
 	id,
 	disabled,
 	readOnly,
+	invalid,
 	name,
 	onBlur,
 	ref,
@@ -123,7 +130,7 @@ export function Slider({
 		resetRef,
 		setValue,
 		setTouched,
-		invalid,
+		invalid: boundInvalid,
 	} = useFormValue<number>(name, {
 		value,
 		defaultValue: defaultValue ?? min,
@@ -151,7 +158,8 @@ export function Slider({
 		disabled,
 		readOnly,
 		'aria-describedby': ariaDescribedBy,
-		invalid,
+		invalid: boundInvalid,
+		explicitInvalid: invalid,
 	})
 
 	const scope = useControlScope(name, controlProps.id)

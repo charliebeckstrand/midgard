@@ -1,7 +1,6 @@
 'use client'
 
 import type { ChangeEventHandler, ComponentProps, FocusEventHandler } from 'react'
-import { invalidAttrs } from '../../core/invalid-attrs'
 import type { ControlVariant } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
@@ -70,6 +69,7 @@ export function useInputControl<E extends HTMLInputElement | HTMLTextAreaElement
 		readOnly,
 		'aria-describedby': ariaDescribedBy,
 		invalid: valueState.invalid,
+		explicitInvalid: invalid,
 	})
 
 	const scope = useControlScope(name, shared.id)
@@ -87,7 +87,7 @@ export function useInputControl<E extends HTMLInputElement | HTMLTextAreaElement
 			onChange: valueState.onChange,
 			onBlur: valueState.onBlur,
 			'aria-describedby': shared['aria-describedby'],
-			...(invalid === undefined ? shared.validation : invalidAttrs(invalid)),
+			...shared.validation,
 		},
 		variant: useControlVariant(variant),
 	}
