@@ -17,6 +17,8 @@ describe('humanize', () => {
 		expect(humanize('equal-earth')).toBe('Equal Earth')
 
 		expect(humanize('albers-usa')).toBe('Albers USA')
+
+		expect(humanize('UIProvider')).toBe('UI provider')
 	})
 
 	it('keeps a code word in lowercase, also at the start of the label', () => {
