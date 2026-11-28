@@ -223,10 +223,10 @@ function splitToolbarEntries(entries: ContextMenuEntry[]): {
 
 /**
  * The copy button in the toolbar. It shows a check while the copied state
- * holds, and a live region says "Copied". The tooltip names the action, so it
- * says the label of the item also in that time: the check is the visual
- * confirmation. The check holds the toolbar open (`has-data-copied` in the
- * kata), so the reader sees it also after the pointer leaves the message.
+ * holds, and a live region says "Copied". The tooltip shows the accessible
+ * name, so it also says "Copied" in that time. The check holds the toolbar open
+ * (`has-data-copied` in the kata), so the reader sees it also after the pointer
+ * leaves the message.
  *
  * When the check goes, the focus goes to the bubble, as after the Copy item of
  * the menu. The next Tab thus goes into the toolbar again. The focus moves at
@@ -255,26 +255,19 @@ function ToolbarCopy({
 	}
 
 	return (
-		<Tooltip>
-			<TooltipTrigger>
-				{/* The tooltip echoes the accessible name, so the trigger takes no
-				    description that repeats it. */}
-				<CopyButton
-					ref={ref}
-					aria-describedby={undefined}
-					size="sm"
-					icon={<Glyph icon={Copy} />}
-					text={text}
-					disabled={disabled}
-					aria-label={label}
-					onCopiedChange={(copied) => {
-						if (!copied) done()
-					}}
-					onCopyError={done}
-				/>
-			</TooltipTrigger>
-			<TooltipContent>{label}</TooltipContent>
-		</Tooltip>
+		<CopyButton
+			ref={ref}
+			size="sm"
+			icon={<Glyph icon={Copy} />}
+			text={text}
+			disabled={disabled}
+			aria-label={label}
+			tooltip
+			onCopiedChange={(copied) => {
+				if (!copied) done()
+			}}
+			onCopyError={done}
+		/>
 	)
 }
 
