@@ -5,7 +5,7 @@
  */
 
 export { AreaChart, type AreaChartProps } from './area-chart'
-export { BarChart, type BarChartProps } from './bar-chart'
+export { BarChart, type BarChartCells, type BarChartProps } from './bar-chart'
 export { BubbleChart, type BubbleChartProps } from './bubble-chart'
 export {
 	ChoroplethChart,

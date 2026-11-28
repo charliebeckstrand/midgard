@@ -11,8 +11,11 @@
 import { MARK_GAP } from '../chart-constants'
 import { type BandScale, bandIndexAt } from '../chart-scale'
 
-/** Cell corner radius; reads as a tile, not a pill. Clamped per cell below. @internal */
-const CELL_RADIUS = 2
+/**
+ * Cell corner radius; reads as a tile, not a pill. Clamped per cell below. A
+ * cell of a cell bar takes it too. @internal
+ */
+export const CELL_RADIUS = 2
 
 /**
  * One drawable cell: its rect, corner radius, grid position, and raw value.
