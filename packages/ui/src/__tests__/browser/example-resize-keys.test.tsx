@@ -9,7 +9,7 @@ import { holdDir } from './helpers/root-state'
 const META: ExampleMeta = {
 	title: 'Basic',
 	id: 'basic',
-	file: 'basic.tsx',
+	files: ['basic.tsx'],
 	code: () => new Promise(() => {}),
 }
 

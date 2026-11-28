@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { parseAst } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { type Highlight, loadCodes } from '../plugin/examples.ts'
+import { attachMeta, type Highlight, loadCodes } from '../plugin/examples.ts'
 
 // "Show code" shows a playground with an attribute for each prop in the place
 // of its `{...props}` spread. The code that only the spread uses goes with
@@ -152,5 +152,31 @@ describe('the code of a playground', () => {
 		expect(code).toBe(source.replace(' {...props}', ''))
 
 		expect(printed).toContain('<AspectRatio ratio="4/3">')
+	})
+})
+
+describe('the files of an example', () => {
+	it('lists the example and each sibling .tsx module of pages that it imports', () => {
+		const pages = path.join(folder, 'pages')
+
+		const file = path.join(pages, 'modules', 'grid', 'editing', 'editable.tsx')
+
+		const code = [
+			"import { Grid } from 'ui/grid'",
+			"import { rows } from './data.ts'",
+			"import { People } from './people.tsx'",
+			"import { Shell } from '../../../../kit/shell.tsx'",
+			'',
+			'export default function Editable() {',
+			'\treturn <People rows={rows} />',
+			'}',
+			'',
+		].join('\n')
+
+		const meta = attachMeta(parse(code), code, file, pages)
+
+		expect(meta).toContain(
+			`files: ${JSON.stringify(['modules/grid/editing/editable.tsx', 'modules/grid/editing/people.tsx'])}`,
+		)
 	})
 })

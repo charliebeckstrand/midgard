@@ -555,7 +555,7 @@ export function ExampleFrame(
 							</div>
 						)}
 					</div>
-					<ExampleActions file={meta.file} />
+					<ExampleActions files={meta.files} />
 					<Collapse animate="slide" open={open} onOpenChange={(next) => change(() => next)}>
 						<div className="border-t border-zinc-200 dark:border-zinc-800">
 							<CollapseTrigger

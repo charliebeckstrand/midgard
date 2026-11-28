@@ -47,6 +47,18 @@ export function keepDebug(to: string, search: string): string {
 	return `${path}${queryAt === -1 ? '?' : '&'}debug${value ? `=${value}` : ''}${hash}`
 }
 
+let running = false
+
+/** Whether the debug tools run on this load of the page. The server renders with no tools. */
+export function isDebugging(): boolean {
+	return running
+}
+
+/** Marks the debug tools as running or not. `startDebug` sets it from the address, and a test sets it. */
+export function setDebugging(on: boolean): void {
+	running = on
+}
+
 /**
  * Starts the debug tools when the address holds the flag. Call it in the client
  * entry before the root hydrates, so the tools see the script calls of the
@@ -54,7 +66,9 @@ export function keepDebug(to: string, search: string): string {
  * hydrates.
  */
 export function startDebug(): Promise<void> {
-	if (!readDebugFlag(location.search)) return Promise.resolve()
+	setDebugging(readDebugFlag(location.search))
+
+	if (!running) return Promise.resolve()
 
 	return import('./tools.ts').then(({ startTools }) => startTools(), noop)
 }
