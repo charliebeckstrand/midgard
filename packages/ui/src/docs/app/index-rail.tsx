@@ -13,15 +13,16 @@ import { sectionLabel } from './app-messages.ts'
 import { sectionIcon, sectionTint } from './section-icon.tsx'
 
 // The index rail at the side of the sidebar body. It has a mark for each
-// section, with the icon of the section, in the order of the sidebar. While
-// the first section, the components, is open, a mark for each letter of its
-// pages follows its icon. The mark of a letter is a dot, so that each mark
-// fits the height of a phone, and the bubble of a gesture shows the letter. A
-// press on a mark scrolls the body to the section or to the first page with
-// the letter, and a slide along the rail follows the finger from mark to mark.
-// The rail shows the mark of the item at the top of the body: the letter of a
-// component, or the section of another page or of a closed section. Each mark
-// is a target, so a muted dot and an icon keep 3:1 on the sidebar.
+// section, with the icon of the section, in the order of the sidebar. While a
+// section is open, a dot for each letter of its pages follows its icon. A dot
+// has no letter, so that the rail fits the height of a phone, and the bubble
+// of a gesture shows the letter. The icons keep their height, and the dots
+// share the rest of the rail. A press on a mark scrolls the body to the
+// section or to the first page of the section with the letter, and a slide
+// along the rail follows the finger from mark to mark. The rail shows the mark
+// of the item at the top of the body: the letter of a page, or a closed
+// section. Each mark is a target, so a muted dot and an icon keep 3:1 on the
+// sidebar.
 //
 // The rail starts on the mark of the current page, so the server markup
 // paints it. The first layout puts the current row at the top of the body
@@ -42,43 +43,46 @@ export function getLetters(pages: readonly PageLink[]): string[] {
 /** The pages of one section of the sidebar, by the folder of the section. */
 export type RailSection = { section: string; links: readonly PageLink[] }
 
-/** One entry of the rail: a section, or a letter of the pages of the first section. */
+/** One entry of the rail: a section, or a letter of the pages of a section. */
 export type RailEntry = { section: string; letter?: string }
 
 /**
- * The key of an entry: its letter, or the folder of its section. A page item
- * and the title of a closed section carry the key in `data-rail-mark`. A letter
- * is one upper case character, and a folder is a lower case word, so no key is
- * both.
+ * The key of an entry: the folder of its section, and then its letter after a
+ * slash, as `modules/C`. A page item carries the key of its letter in
+ * `data-rail-mark`, and the title of a closed section carries the key of the
+ * section.
  */
-const toKey = (entry: RailEntry) => entry.letter ?? entry.section
+export const toKey = (entry: RailEntry) =>
+	entry.letter === undefined ? entry.section : `${entry.section}/${entry.letter}`
 
-/**
- * The entries of a rail for `sections`: each section, and after the first
- * section each letter of its pages when `lettered`.
- */
-export function getEntries(sections: readonly RailSection[], lettered: boolean): RailEntry[] {
-	return sections.flatMap(({ section, links }, index) => [
+/** The entries of a rail for `sections`: each section, and after each open section each letter of its pages. */
+export function getEntries(
+	sections: readonly RailSection[],
+	isOpen: (section: string) => boolean,
+): RailEntry[] {
+	return sections.flatMap(({ section, links }) => [
 		{ section },
-		...(index === 0 && lettered ? getLetters(links).map((letter) => ({ section, letter })) : []),
+		...(isOpen(section) ? getLetters(links).map((letter) => ({ section, letter })) : []),
 	])
 }
 
-/**
- * The height of the mark of an entry, in quarters of a rem: an icon of a
- * section is 1.75rem high, and the dot of a letter 0.75rem. A short rail
- * shrinks each mark in this ratio, down to {@link MIN_SCALE} of its height.
- */
-export const toWeight = (entry: RailEntry): number => (entry.letter === undefined ? 7 : 3)
+/** The height of the mark of a section, in rem. It does not shrink. */
+const ICON = 1.75
 
-/** The smallest part of its height that a mark keeps when the rail shrinks. */
-const MIN_SCALE = 1 / 2
+/** The height of the dot of a letter, in rem, when the rail has the room. */
+const DOT = 0.75
 
-/** Whether a rail `room` rem high holds `entries`. Before a measure, it does. */
+/** The smallest height of the dot of a letter, in rem. */
+const MIN_DOT = 0.375
+
+/** Whether a rail `room` rem high holds `entries`, each dot at its smallest. Before a measure, it does. */
 function fits(entries: readonly RailEntry[], room: number | undefined): boolean {
-	const height = entries.reduce((sum, entry) => sum + toWeight(entry), 0) / 4
+	const height = entries.reduce(
+		(sum, entry) => sum + (entry.letter === undefined ? ICON : MIN_DOT),
+		0,
+	)
 
-	return room === undefined || room >= height * MIN_SCALE
+	return room === undefined || room >= height
 }
 
 /**
@@ -87,21 +91,36 @@ function fits(entries: readonly RailEntry[], room: number | undefined): boolean 
  */
 function fitEntries(
 	sections: readonly RailSection[],
-	lettered: boolean,
+	isOpen: (section: string) => boolean,
 	room: number | undefined,
 ): RailEntry[] {
-	const all = getEntries(sections, lettered)
+	const all = getEntries(sections, isOpen)
 
 	if (fits(all, room)) return all
 
-	const sectionsOnly = getEntries(sections, false)
+	const sectionsOnly = getEntries(sections, () => false)
 
 	return fits(sectionsOnly, room) ? sectionsOnly : []
 }
 
 /**
+ * The height of the mark of each entry on a rail `room` rem high, in rem. A
+ * mark of a section keeps its height, and the dots share the rest of the rail,
+ * up to {@link DOT} each. Without a measure, each dot is {@link DOT} high.
+ */
+export function getHeights(entries: readonly RailEntry[], room: number | undefined): number[] {
+	const dots = entries.filter((entry) => entry.letter !== undefined).length
+
+	const icons = (entries.length - dots) * ICON
+
+	const dot = room === undefined || dots === 0 ? DOT : Math.min(DOT, (room - icons) / dots)
+
+	return entries.map((entry) => (entry.letter === undefined ? ICON : dot))
+}
+
+/**
  * The index of the entry under `y` on a rail from `top`, `height` high, with
- * marks of `weights`. Each mark has a band as high as the mark, with no gap
+ * marks in the ratio of `weights`. Each mark has a band as high as the mark, with no gap
  * between two bands, so each point selects exactly one entry. A point above
  * the rail selects the first entry, and a point below it selects the last
  * entry.
@@ -138,11 +157,11 @@ export function getCenter(index: number, weights: readonly number[]): number {
 
 /**
  * The element that a jump to `entry` brings to the top of `body`: the section
- * of a section entry, or the item of the first page with a letter. When that
- * item is the first in its section, the section comes to the top instead, so
- * that the title of the section comes with the first page. A page name is a
- * word of the code (`plugin/pages.ts`), and a section is a folder, so the key
- * needs no escape in the selector.
+ * of a section entry, or the item of the first page with the letter in the
+ * section. When that item is the first in its section, the section comes to
+ * the top instead, so that the title of the section comes with the first
+ * page. A page name is a word of the code (`plugin/pages.ts`), and a section
+ * is a folder, so the key needs no escape in the selector.
  */
 function getAnchor(body: HTMLElement, entry: RailEntry): Element | undefined | null {
 	const section = body.querySelector(`[data-docs-section="${entry.section}"]`)
@@ -150,7 +169,7 @@ function getAnchor(body: HTMLElement, entry: RailEntry): Element | undefined | n
 	if (entry.letter === undefined) return section
 
 	const item = body
-		.querySelector(`[data-rail-mark="${entry.letter}"]`)
+		.querySelector(`[data-rail-mark="${toKey(entry)}"]`)
 		?.closest('[data-slot="sidebar-item"]')
 
 	return section?.querySelector('[data-slot="sidebar-item"]') === item ? section : item
@@ -186,18 +205,17 @@ function markAtTop(body: HTMLElement): string | undefined {
 }
 
 /**
- * The key of the current page in `sections`, from the path of `UIProvider`:
- * its letter in the first section, or else its section. Without a current
- * page, there is no key.
+ * The key of the letter of the current page in `sections`, from the path of
+ * `UIProvider`. Without a current page, there is no key.
  */
 function currentMark(
 	sections: readonly RailSection[],
 	paths: PathnameStore | undefined,
 ): string | undefined {
-	for (const [index, { section, links }] of sections.entries()) {
+	for (const { section, links } of sections) {
 		const page = paths && links.find((candidate) => paths.exact.get(candidate.path))
 
-		if (page) return index === 0 ? getInitial(page) : section
+		if (page) return toKey({ section, letter: getInitial(page) })
 	}
 
 	return undefined
@@ -249,9 +267,9 @@ function Mark({ entry, active }: { entry: RailEntry; active: boolean }) {
 
 /**
  * The index rail. Each page item in `bodyRef` carries `data-rail-mark` with
- * its key: its letter ({@link getInitial}) in the first section, or else the
- * folder of its section. The title of a closed section carries the folder of
- * the section. Each section carries the folder in `data-docs-section`.
+ * the key of its letter ({@link toKey}, {@link getInitial}). The title of a
+ * closed section carries the folder of the section. Each section carries the
+ * folder in `data-docs-section`.
  *
  * The rail is for a pointer only. A keyboard and a screen reader get to a page
  * with the search and the arrow keys of the sidebar, so the rail is hidden from
@@ -260,15 +278,15 @@ function Mark({ entry, active }: { entry: RailEntry; active: boolean }) {
  * A rail too short for the dots of the letters shows the sections only, and a
  * rail too short for the sections shows no mark.
  *
- * @param lettered - Whether the first section is open, which gives it a mark for each letter.
+ * @param isOpen - Whether a section is open, which gives it a dot for each letter.
  */
 export function IndexRail({
 	sections,
-	lettered,
+	isOpen,
 	bodyRef,
 }: {
 	sections: readonly RailSection[]
-	lettered: boolean
+	isOpen: (section: string) => boolean
 	bodyRef: RefObject<HTMLDivElement | null>
 }) {
 	const intl = useIntl()
@@ -276,9 +294,9 @@ export function IndexRail({
 	// The height of the rail, in rem. A server render and jsdom make no measure.
 	const [room, setRoom] = useState<number | undefined>(undefined)
 
-	const entries = fitEntries(sections, lettered, room)
+	const entries = fitEntries(sections, isOpen, room)
 
-	const weights = entries.map(toWeight)
+	const weights = getHeights(entries, room)
 
 	const railRef = useRef<HTMLDivElement>(null)
 
@@ -419,13 +437,8 @@ export function IndexRail({
 		select(event.clientY)
 	}
 
-	const first = sections[0]
-
-	// While the first section is closed, its letters have no mark, so the mark of a letter is the section.
-	const shown =
-		!lettered && first && active !== undefined && getLetters(first.links).includes(active)
-			? first.section
-			: active
+	// A letter of a closed section has no dot, so the mark of the letter is its section.
+	const shown = entries.some((entry) => toKey(entry) === active) ? active : active?.split('/')[0]
 
 	const index = entries.findIndex((entry) => toKey(entry) === shown)
 
@@ -452,10 +465,10 @@ export function IndexRail({
 							data-active={dataAttr(mark === index)}
 							// The letters of a section that the root marks as closed hide until the stored state applies (`sectionRules`).
 							data-docs-rail={entry.letter === undefined ? undefined : entry.section}
-							// The heights keep the ratio of `toWeight`, and the smallest heights keep `MIN_SCALE` of them.
+							// The heights are `ICON`, `DOT`, and `MIN_DOT` of `getHeights`.
 							className={cn(
-								'flex w-7 shrink items-center justify-center text-zinc-600 transition-colors not-data-active:hover:text-zinc-800 data-active:text-zinc-950 motion-reduce:transition-none dark:text-zinc-400 dark:data-active:text-white dark:not-data-active:hover:text-zinc-200',
-								entry.letter === undefined ? 'h-7 min-h-3.5' : 'h-3 min-h-1.5',
+								'flex w-7 items-center justify-center text-zinc-600 transition-colors not-data-active:hover:text-zinc-800 data-active:text-zinc-950 motion-reduce:transition-none dark:text-zinc-400 dark:data-active:text-white dark:not-data-active:hover:text-zinc-200',
+								entry.letter === undefined ? 'h-7 shrink-0' : 'h-3 min-h-1.5 shrink',
 							)}
 						>
 							<Mark entry={entry} active={mark === index} />
@@ -471,18 +484,18 @@ export function IndexRail({
 						// The center of the active entry.
 						style={{ top: `${getCenter(Math.max(index, 0), weights) * 100}%` }}
 						className={cn(
-							'pointer-events-none absolute end-full me-8 h-12 min-w-12 -translate-y-1/2 scale-75 whitespace-nowrap rounded-full bg-zinc-900 px-3 font-semibold text-white text-xl opacity-0 shadow-lg transition-[opacity,scale] duration-150 ease-out data-visible:scale-100 data-visible:opacity-100 motion-reduce:transition-none dark:bg-white dark:text-zinc-900',
-							activeEntry?.letter === undefined && 'ps-3 pe-4 text-base',
+							'pointer-events-none absolute end-full me-8 h-12 min-w-12 -translate-y-1/2 scale-75 whitespace-nowrap rounded-full bg-zinc-900 ps-3 pe-4 font-semibold text-white opacity-0 shadow-lg transition-[opacity,scale] duration-150 ease-out data-visible:scale-100 data-visible:opacity-100 motion-reduce:transition-none dark:bg-white dark:text-zinc-900',
+							activeEntry?.letter === undefined ? 'text-base' : 'text-xl',
 							sen.forced.outline,
 						)}
 					>
-						{activeEntry?.letter ??
-							(activeEntry && (
-								<>
-									<Icon icon={sectionIcon(activeEntry.section)} size={20} />
-									{sectionLabel(intl, activeEntry.section)}
-								</>
-							))}
+						{/* The icon tells the section of a letter, as `C` of the components from `C` of the modules. */}
+						{activeEntry && (
+							<>
+								<Icon icon={sectionIcon(activeEntry.section)} size={20} />
+								{activeEntry.letter ?? sectionLabel(intl, activeEntry.section)}
+							</>
+						)}
 					</Flex>
 				</div>
 			)}

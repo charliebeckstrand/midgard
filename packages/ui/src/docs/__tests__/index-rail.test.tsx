@@ -6,16 +6,23 @@ import { it, onFakeClock } from '../../__tests__/helpers/fake-clock'
 import { stubResizeObserver } from '../../__tests__/helpers/stub-resize-observer'
 import { UIProvider } from '../../providers/ui'
 import { clamp } from '../../utilities/clamp.ts'
-import { entryAt, getCenter, getEntries, getLetters, HOLD_DELAY } from '../app/index-rail.tsx'
+import {
+	entryAt,
+	getCenter,
+	getEntries,
+	getHeights,
+	getLetters,
+	HOLD_DELAY,
+} from '../app/index-rail.tsx'
 import { DocsSidebar } from '../app/sidebar.tsx'
 import type { PageLink } from '../plugin/pages.ts'
 import { DocsSearch } from '../search/ui/search-provider.tsx'
 
 // The index rail of the docs sidebar. It has a mark for each section, and a
-// dot for each letter of the open components after their own. Each mark has
+// dot for each letter of each open section after its own. Each mark has
 // a band as high as the mark, so a press selects exactly one mark, and a slide
 // moves from mark to mark. A selection scrolls the body to the section or to
-// the first page with the letter. The rail shows the mark of the item at the
+// the first page of the section with the letter. The rail shows the mark of the item at the
 // top of the body, or of the last jump that the body cannot bring to the top.
 // The rail starts on the mark of the current page, in the server markup too.
 // A short rail shows the sections only, and a shorter rail shows no mark.
@@ -65,8 +72,8 @@ const ICON = 28
 /** The height of the band of a letter, 0.75rem. */
 const DOT = 12
 
-/** The count of the letters of the components. */
-const LETTER_COUNT = 6
+/** The bands of an icon on the rail of {@link PAGES}: Components, six dots, then Modules. */
+const ICON_BANDS = new Set([0, 7])
 
 /** The top of the rail. */
 const TRACK_TOP = 100
@@ -162,7 +169,7 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 				y: TRACK_TOP,
 				width: 28,
 				height: marks()
-					.map((key) => (key?.length === 1 ? DOT : ICON))
+					.map((key) => (key?.includes('/') ? DOT : ICON))
 					.reduce((sum, height) => sum + height, 0),
 			}),
 	})
@@ -175,20 +182,22 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 	const marks = () =>
 		[...rail.querySelectorAll('[data-slot="index-rail-track"] > [data-mark]')].map(readMark)
 
+	const label = () => rail.querySelector('[data-slot="index-rail-bubble"]')?.textContent
+
 	const active = () => readMark(rail.querySelector('[data-active]'))
 
 	const bubble = () =>
 		rail.querySelector('[data-slot="index-rail-bubble"]')?.hasAttribute('data-visible')
 
-	return { container, body, rail, track, active, bubble, marks }
+	return { container, body, rail, track, active, bubble, marks, label }
 }
 
 /** The key of a mark: its letter or its section. */
 const readMark = (mark: Element | null) =>
 	mark instanceof HTMLElement ? mark.dataset.mark : undefined
 
-/** The height of the band at `index` of a rail with the components open: their icon, their letters, and then a section. */
-const bandHeight = (index: number) => (index >= 1 && index <= LETTER_COUNT ? DOT : ICON)
+/** The height of the band at `index` of the rail of {@link PAGES}, or of the components alone. */
+const bandHeight = (index: number) => (ICON_BANDS.has(index) ? ICON : DOT)
 
 /** The y of a point in the band at `index`: `offset` from the top of the band, or its center. */
 function inBand(index: number, offset = bandHeight(index) / 2) {
@@ -268,17 +277,38 @@ describe('getEntries', () => {
 		{ section: 'modules', links: PAGES.slice(COMPONENTS.length) },
 	]
 
-	it('gives each section, with the letters of the first section after it', () => {
-		expect(getEntries(SECTIONS, true)).toEqual([
+	it('gives each section, with the letters of each open section after it', () => {
+		expect(getEntries(SECTIONS, (section) => section === 'modules')).toEqual([
 			{ section: 'components' },
-			...['A', 'B', 'C', 'E', 'L', 'U'].map((letter) => ({ section: 'components', letter })),
 			{ section: 'modules' },
+			...['C', 'E', 'F', 'G'].map((letter) => ({ section: 'modules', letter })),
 		])
 	})
 
-	// Chart and Editor start with C and E, but only the components have letters.
-	it('gives each section only, when the first section has no letters', () => {
-		expect(getEntries(SECTIONS, false)).toEqual([{ section: 'components' }, { section: 'modules' }])
+	it('gives each section only, when no section is open', () => {
+		expect(getEntries(SECTIONS, () => false)).toEqual([
+			{ section: 'components' },
+			{ section: 'modules' },
+		])
+	})
+})
+
+describe('getHeights', () => {
+	const ENTRIES = [
+		{ section: 'components' },
+		{ section: 'components', letter: 'A' },
+		{ section: 'components', letter: 'B' },
+		{ section: 'modules' },
+	]
+
+	it('gives an icon 1.75rem and a dot 0.75rem without a measure, or with the room', () => {
+		expect(getHeights(ENTRIES, undefined)).toEqual([1.75, 0.75, 0.75, 1.75])
+
+		expect(getHeights(ENTRIES, 10)).toEqual([1.75, 0.75, 0.75, 1.75])
+	})
+
+	it('gives the dots the rest of a short rail, and keeps the height of each icon', () => {
+		expect(getHeights(ENTRIES, 4.25)).toEqual([1.75, 0.375, 0.375, 1.75])
 	})
 })
 
@@ -286,17 +316,17 @@ describe('IndexRail', () => {
 	it('shows the letter of the component at the top of the body', () => {
 		const { body, active } = renderSidebar()
 
-		expect(active()).toBe('A')
+		expect(active()).toBe('components/A')
 
 		// Accordion and Alert are above the top, so Badge is the first page there.
 		body.scrollTop = 100
 
 		fireEvent.scroll(body)
 
-		expect(active()).toBe('B')
+		expect(active()).toBe('components/B')
 	})
 
-	it('shows the section of a page past the components', () => {
+	it('shows the letter of a page in another section', () => {
 		const { body, active } = renderSidebar()
 
 		// UI, the last component, is half in view at the top.
@@ -304,14 +334,14 @@ describe('IndexRail', () => {
 
 		fireEvent.scroll(body)
 
-		expect(active()).toBe('U')
+		expect(active()).toBe('components/U')
 
-		// The modules are at the top. Chart and Editor start with C and E, but their mark is the section.
+		// The modules are at the top. Chart starts with C, as Calendar does, but its mark is C of the modules.
 		body.scrollTop = HEADING * 2 + ITEM * 9
 
 		fireEvent.scroll(body)
 
-		expect(active()).toBe('modules')
+		expect(active()).toBe('modules/C')
 	})
 
 	it('renders the mark of the current page in the server markup', () => {
@@ -319,11 +349,15 @@ describe('IndexRail', () => {
 
 		markup.innerHTML = renderToString(sidebar(PAGES, '/locale'))
 
-		expect(readMark(markup.querySelector('[data-slot="index-rail"] [data-active]'))).toBe('L')
+		expect(readMark(markup.querySelector('[data-slot="index-rail"] [data-active]'))).toBe(
+			'components/L',
+		)
 
 		markup.innerHTML = renderToString(sidebar(PAGES, '/grid'))
 
-		expect(readMark(markup.querySelector('[data-slot="index-rail"] [data-active]'))).toBe('modules')
+		expect(readMark(markup.querySelector('[data-slot="index-rail"] [data-active]'))).toBe(
+			'modules/G',
+		)
 	})
 
 	it('renders no active mark in the server markup without a current page', () => {
@@ -338,13 +372,13 @@ describe('IndexRail', () => {
 		// With no section after the components, Editor cannot come to the top, and Badge is there.
 		const { body, active } = renderSidebar(COMPONENTS, '/editor')
 
-		expect(active()).toBe('E')
+		expect(active()).toBe('components/E')
 
 		body.scrollTop = 100
 
 		fireEvent.scroll(body)
 
-		expect(active()).toBe('B')
+		expect(active()).toBe('components/B')
 	})
 
 	it('selects the mark whose band holds the press, at each edge of the band', () => {
@@ -352,15 +386,15 @@ describe('IndexRail', () => {
 
 		tap(track, inBand(3, 0))
 
-		expect(active()).toBe('C')
+		expect(active()).toBe('components/C')
 
 		tap(track, inBand(3, DOT - 0.1))
 
-		expect(active()).toBe('C')
+		expect(active()).toBe('components/C')
 
 		tap(track, inBand(4, 0))
 
-		expect(active()).toBe('E')
+		expect(active()).toBe('components/E')
 	})
 
 	it('scrolls the first page of the letter to the top of the body', () => {
@@ -408,6 +442,26 @@ describe('IndexRail', () => {
 		expect(active()).toBe('components')
 	})
 
+	it('scrolls the first page of the letter in its own section', () => {
+		const { body, track, active, label } = renderSidebar([
+			...PAGES,
+			page('structure', 'Box'),
+			page('structure', 'Flex'),
+			page('structure', 'Stack'),
+			page('structure', 'Split'),
+		])
+
+		// E of the modules, after the six dots of the components and the icon of the modules.
+		tap(track, inBand(9))
+
+		// Editor of the modules, not Editor of the components.
+		expect(body.scrollTop).toBe(HEADING * 2 + ITEM * 10)
+
+		expect(active()).toBe('modules/E')
+
+		expect(label()).toBe('E')
+	})
+
 	it('keeps the mark of a jump that the body cannot bring to the top', () => {
 		const { body, track, active } = renderSidebar(COMPONENTS)
 
@@ -418,13 +472,13 @@ describe('IndexRail', () => {
 
 		fireEvent.scroll(body)
 
-		expect(active()).toBe('E')
+		expect(active()).toBe('components/E')
 
 		body.scrollTop = 100
 
 		fireEvent.scroll(body)
 
-		expect(active()).toBe('B')
+		expect(active()).toBe('components/B')
 	})
 
 	it('follows a slide from mark to mark, and past an end of the rail', () => {
@@ -434,15 +488,15 @@ describe('IndexRail', () => {
 
 		fireEvent.pointerMove(track, { clientY: inBand(2), pointerId: 1 })
 
-		expect(active()).toBe('B')
+		expect(active()).toBe('components/B')
 
 		fireEvent.pointerMove(track, { clientY: inBand(5), pointerId: 1 })
 
-		expect(active()).toBe('L')
+		expect(active()).toBe('components/L')
 
 		fireEvent.pointerMove(track, { clientY: TRACK_TOP + 1000, pointerId: 1 })
 
-		expect(active()).toBe('modules')
+		expect(active()).toBe('modules/G')
 
 		fireEvent.pointerMove(track, { clientY: 0, pointerId: 1 })
 
@@ -456,6 +510,11 @@ describe('IndexRail', () => {
 		expect(active()).toBe('components')
 	})
 
+	/** The marks of the open components and of the open modules. */
+	const LETTERS = ['A', 'B', 'C', 'E', 'L', 'U'].map((letter) => `components/${letter}`)
+
+	const MODULES = ['modules', ...['C', 'E', 'F', 'G'].map((letter) => `modules/${letter}`)]
+
 	describe('closed components', () => {
 		const close = (container: HTMLElement) => {
 			const title = getByRole(container, 'button', { name: 'Components' })
@@ -463,16 +522,16 @@ describe('IndexRail', () => {
 			fireEvent.click(title)
 		}
 
-		it('fold their letters into their own mark', () => {
+		it('fold their dots into their own mark', () => {
 			const { container, marks } = renderSidebar()
 
 			close(container)
 
-			expect(marks()).toEqual(['components', 'modules'])
+			expect(marks()).toEqual(['components', ...MODULES])
 
 			close(container)
 
-			expect(marks()).toEqual(['components', 'A', 'B', 'C', 'E', 'L', 'U', 'modules'])
+			expect(marks()).toEqual(['components', ...LETTERS, ...MODULES])
 		})
 
 		it('show a letter at the top as their own mark', () => {
@@ -512,13 +571,13 @@ describe('IndexRail', () => {
 
 		fireEvent.pointerMove(track, { ...palm, clientY: inBand(4) })
 
-		expect(active()).toBe('A')
+		expect(active()).toBe('components/A')
 
 		fireEvent.pointerUp(track, { pointerId: 2 })
 
 		fireEvent.pointerMove(track, { clientY: inBand(2), pointerId: 1 })
 
-		expect(active()).toBe('B')
+		expect(active()).toBe('components/B')
 
 		release(track)
 	})
@@ -591,11 +650,11 @@ describe('IndexRail', () => {
 	})
 
 	it('names the section of a section mark in the bubble', () => {
-		const { track, rail } = renderSidebar()
+		const { track, label } = renderSidebar()
 
 		tap(track, inBand(7))
 
-		expect(rail.querySelector('[data-slot="index-rail-bubble"]')?.textContent).toBe('Modules')
+		expect(label()).toBe('Modules')
 	})
 
 	it('holds the drag cursor through a mouse slide', () => {
@@ -629,7 +688,7 @@ describe('IndexRail', () => {
 			pointerType: 'mouse',
 		})
 
-		expect(active()).toBe('A')
+		expect(active()).toBe('components/A')
 
 		expect(body.scrollTop).toBe(0)
 	})
@@ -652,21 +711,21 @@ describe('IndexRail', () => {
 			return sidebar
 		}
 
-		// Two icons of 1.75rem and six dots of 0.75rem are 8rem, and each mark keeps half of its height.
-		it('shows each mark while each mark keeps half of its height', () => {
-			const { marks } = shorten(4)
+		// Two icons of 1.75rem keep their height, and ten dots shrink to 0.375rem: 7.25rem.
+		it('shows each mark while each dot keeps half of its height', () => {
+			const { marks } = shorten(7.25)
 
-			expect(marks()).toEqual(['components', 'A', 'B', 'C', 'E', 'L', 'U', 'modules'])
+			expect(marks()).toEqual(['components', ...LETTERS, ...MODULES])
 		})
 
 		it('shows the sections only when the dots do not fit', () => {
-			const { marks } = shorten(3.9)
+			const { marks } = shorten(7.2)
 
 			expect(marks()).toEqual(['components', 'modules'])
 		})
 
 		it('shows no mark when the sections do not fit', () => {
-			const { rail } = shorten(1.7)
+			const { rail } = shorten(3.4)
 
 			expect(rail.querySelector('[data-slot="index-rail-track"]')).toBeNull()
 		})

@@ -23,7 +23,7 @@ function Rail() {
 	return (
 		<IndexRail
 			sections={[{ section: 'components', links: [page('Accordion'), page('Badge')] }]}
-			lettered
+			isOpen={() => true}
 			bodyRef={bodyRef}
 		/>
 	)

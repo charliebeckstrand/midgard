@@ -206,18 +206,20 @@ describe('DocsSidebar sections', () => {
 		expect(localStorage.getItem('docs-section-components')).toBe('closed')
 	})
 
-	it('folds the letters of the index rail into the components while they are closed', () => {
+	it('folds the dots of the index rail into the components while they are closed', () => {
 		const { container } = render(sidebar('/modules/grid'))
 
-		expect(marks(container)).toEqual(['components', 'B', 'modules', 'structure'])
+		const rest = ['modules', 'modules/G', 'structure', 'structure/S']
+
+		expect(marks(container)).toEqual(['components', 'components/B', ...rest])
 
 		fireEvent.click(title('Components'))
 
-		expect(marks(container)).toEqual(['components', 'modules', 'structure'])
+		expect(marks(container)).toEqual(['components', ...rest])
 
 		fireEvent.click(title('Components'))
 
-		expect(marks(container)).toEqual(['components', 'B', 'modules', 'structure'])
+		expect(marks(container)).toEqual(['components', 'components/B', ...rest])
 	})
 
 	it('applies a change in another tab', () => {

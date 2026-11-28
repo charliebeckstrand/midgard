@@ -21,7 +21,7 @@ import {
 import type { PageLink } from '../plugin/pages.ts'
 import { SearchButton } from '../search/ui/search-button.tsx'
 import { appMessages, sectionLabel } from './app-messages.ts'
-import { getInitial, IndexRail } from './index-rail.tsx'
+import { getInitial, IndexRail, toKey } from './index-rail.tsx'
 import { SectionIcon } from './section-icon.tsx'
 import { sectionRules } from './section-marks.ts'
 import { useCurrentPage } from './use-current-page.ts'
@@ -40,11 +40,13 @@ export function groupSections(
 // An item is current on its page. The shell gives `UIProvider` the path of the
 // matched page, which is the same on each tab of the page. The item reads the
 // path from `UIProvider`, so a navigation renders only the two items whose
-// match changes. The mark of the index rail is the letter of a page of the
-// first section, or else the section of the page.
-const PageItem = memo(function PageItem({ page, lettered }: { page: PageLink; lettered: boolean }) {
+// match changes. The item carries the key of its letter on the index rail.
+const PageItem = memo(function PageItem({ page }: { page: PageLink }) {
 	return (
-		<SidebarItem href={page.path} data-rail-mark={lettered ? getInitial(page) : page.category}>
+		<SidebarItem
+			href={page.path}
+			data-rail-mark={toKey({ section: page.category, letter: getInitial(page) })}
+		>
 			<SidebarLabel>{page.name}</SidebarLabel>
 		</SidebarItem>
 	)
@@ -100,9 +102,6 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 
 	const { current, isOpen, isLive, setOpen } = useSectionsOpen(folders, useCurrentPage(pages))
 
-	// The pages of the first section, the components, have a letter on the index rail.
-	const components = sections[0]
-
 	return (
 		<Sidebar aria-label={intl.formatMessage(appMessages.pages)}>
 			{/* Hides each section that the root marks as closed, until the stored state applies. */}
@@ -155,11 +154,7 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 									<CollapsePanel>
 										<SidebarList aria-label={label}>
 											{links.map((page) => (
-												<PageItem
-													key={page.path}
-													page={page}
-													lettered={section === components?.section}
-												/>
+												<PageItem key={page.path} page={page} />
 											))}
 										</SidebarList>
 									</CollapsePanel>
@@ -168,9 +163,7 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 						)
 					})}
 				</SidebarBody>
-				{components && (
-					<IndexRail sections={sections} lettered={isOpen(components.section)} bodyRef={bodyRef} />
-				)}
+				<IndexRail sections={sections} isOpen={isOpen} bodyRef={bodyRef} />
 			</Flex>
 		</Sidebar>
 	)

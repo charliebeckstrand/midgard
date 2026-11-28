@@ -100,12 +100,12 @@ describe.concurrent('the sidebar of the docs build', () => {
 const READ_RAIL = `document.querySelector('[data-slot="index-rail"] [data-active]')?.dataset.mark ?? null`
 
 // The rail paints the mark of the current page before hydration, and the
-// hydration keeps it. A page past the components has the mark of its section.
+// hydration keeps it: the letter of the page in its section.
 describe.concurrent('the index rail of the docs build', () => {
 	it.for([
-		['/badge', 'B'],
-		['/tree', 'T'],
-		['/modules/grid', 'modules'],
+		['/badge', 'components/B'],
+		['/tree', 'components/T'],
+		['/modules/grid', 'modules/G'],
 	] as const)('%s paints its mark before hydration', async ([path, letter], context) => {
 		const { expect } = context
 
