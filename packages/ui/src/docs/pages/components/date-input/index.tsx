@@ -5,7 +5,6 @@ import Disabled from './disabled.tsx'
 import InvalidMessage from './invalid-message.tsx'
 import MinAndMax from './min-and-max.tsx'
 import DateInputPlayground from './playground.tsx'
-
 import ReadOnly from './read-only.tsx'
 
 export default function DateInputPage() {
