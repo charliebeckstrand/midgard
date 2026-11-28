@@ -20,6 +20,7 @@
 
 import { cn } from '../../../../core/cn'
 import { type ChartColorSlot, k } from '../../../../recipes/kata/chart'
+import { readableInk } from '../../../../utilities/contrast'
 
 /** The mark classes for one palette slot: `stroke` / `fill` / `text` / `label` / `ink`. @internal */
 export type SlotPaint = (typeof k.series)[ChartColorSlot]
@@ -101,6 +102,23 @@ export function strokeClass(paint: ChartPaint): string | undefined {
 /** An HTML swatch's `currentColor` class for a slot, or `undefined` for a raw color, which inks through {@link rawColor}. @internal */
 export function textClass(paint: ChartPaint): string | undefined {
 	return paint.kind === 'slot' ? cn(paint.text) : undefined
+}
+
+/**
+ * The ink of text set inside a mark in this paint: the white-first `label`
+ * class of a slot, or for a raw color, white or black by contrast. A raw
+ * color that the contrast parser cannot read takes white.
+ *
+ * @internal
+ */
+export function labelInk(paint: ChartPaint): { className?: string; fill?: string } {
+	if (paint.kind === 'slot') return { className: cn(k.series[paint.slot].label) }
+
+	try {
+		return { fill: readableInk(paint.color, ['white', 'black']) }
+	} catch {
+		return { fill: 'white' }
+	}
 }
 
 /**

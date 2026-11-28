@@ -8,6 +8,7 @@ import {
 	type BarMark,
 	barMarks,
 	barTracks,
+	barValueLabels,
 	groupSlots,
 	stackedBarMarks,
 	stackedBarSnaps,
@@ -26,6 +27,7 @@ import {
 	ChartBarCellTrack,
 	ChartBarMarks,
 	ChartBarTrack,
+	ChartBarValueLabels,
 } from '../engine/chart-marks/bar'
 import { BAR_SHRINK } from '../engine/chart-motion'
 import type { ChartOrientation } from '../engine/chart-orientation'
@@ -104,11 +106,30 @@ export type BarChartProps<T = never> = CartesianChartProps<T> & {
 	 */
 	cells?: boolean | BarChartCells
 	/**
-	 * With `references`, each reference rule's label and value draw on it in
-	 * place of its hover tooltip. A bar takes no point labels, so `references` is the one
-	 * key. Off by default; the tooltip and data table carry the full readout.
+	 * Standing labels on the plot, so a reader gets the numbers without the
+	 * tooltip. All off by default; the tooltip and data table carry the full
+	 * readout.
+	 *
+	 * - `values` draws the value of each bar inside the bar, centered across
+	 *   it, in the label ink of its series. `position` places it along the bar:
+	 *   at the baseline end, the middle, or the far end. A label that does not
+	 *   fit inside its bar does not draw.
+	 * - `references` draws the label and the value of each reference rule on it,
+	 *   in place of its hover tooltip.
 	 */
-	labels?: Pick<ChartValueLabelConfig, 'references'>
+	labels?: Pick<ChartValueLabelConfig, 'references'> & {
+		/** @defaultValue false */
+		values?:
+			| boolean
+			| {
+					/**
+					 * Where the label sits along its bar: at the baseline end (`'start'`),
+					 * the middle (`'center'`), or the far end (`'end'`).
+					 * @defaultValue 'center'
+					 */
+					position?: 'start' | 'center' | 'end'
+			  }
+	}
 }
 
 /** Every bar series takes a rect swatch. One function, so the series memo of the chart holds. @internal */
@@ -307,6 +328,30 @@ export function BarChart<T>(props: BarChartProps<T>) {
 
 	const fills = useMemo(() => drawn.map((entry) => tex.fillFor(entry.meta.slot)), [drawn, tex])
 
+	const values = Boolean(props.labels?.values) && chart.tier !== 'spark'
+
+	const valueConfig = props.labels?.values
+
+	const position = typeof valueConfig === 'object' ? valueConfig.position : undefined
+
+	// The formatted value of each bar, in the format of the axis of its series.
+	const valueLabels = useMemo(
+		() =>
+			values
+				? barValueLabels(
+						marks,
+						drawn.map(({ meta }) =>
+							meta.values.map((value) =>
+								value === null ? null : chart.formatAxisValue(value, meta.axis),
+							),
+						),
+						chart.orientation,
+						position,
+					)
+				: [],
+		[values, marks, drawn, chart.formatAxisValue, chart.orientation, position],
+	)
+
 	const marksNode = animate ? (
 		<AnimatedChartBarMarks
 			marks={marks}
@@ -363,6 +408,14 @@ export function BarChart<T>(props: BarChartProps<T>) {
 		thick,
 	])
 
+	const marksWithLabels = (
+		<>
+			{marksNode}
+
+			<ChartBarValueLabels labels={valueLabels} paints={paints} animate={animate} />
+		</>
+	)
+
 	// Spark needs no gate here: the frame renders the drawing pointer-inert and the
 	// crosshair and hit layer stand themselves down through ChartTierContext.
 	return (
@@ -370,7 +423,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			{...props}
 			chart={chart}
 			fullscreen={<BarChart {...props} />}
-			marks={marksNode}
+			marks={marksWithLabels}
 			underlay={underlay(tracks, grids !== null)}
 			crosshairOver
 			markAt={(x, y) => {
