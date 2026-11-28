@@ -69,6 +69,7 @@ export function useDatePickerRangeState({
 	placement = 'bottom-start',
 	disabled,
 	readOnly,
+	invalid,
 	open: openProp,
 	defaultOpen,
 	onOpenChange: onOpenChangeProp,
@@ -86,6 +87,7 @@ export function useDatePickerRangeState({
 		onValueChange,
 		disabled,
 		readOnly,
+		invalid,
 	})
 
 	const [state, dispatch] = useReducer(datePickerRangeReducer, initialDatePickerRangeState)

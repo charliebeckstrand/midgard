@@ -14,25 +14,31 @@ import {
 	type MessageDescriptor,
 	useIntl,
 } from 'ui/primitives/intl'
-import { type DensityStep, stepDown } from '../../core/density/steps.ts'
-import { omote } from '../../recipes/kiso/index.ts'
-import { SIZE_CLASSES } from '../../utilities/responsive.ts'
-import type { BarrelApi, Literal, Media } from '../plugin/api.ts'
-import type { ExampleCode } from '../plugin/examples.ts'
+import { type DensityStep, stepDown } from '../../../core/density/steps.ts'
+import { omote } from '../../../recipes/kiso/index.ts'
+import { SIZE_CLASSES } from '../../../utilities/responsive.ts'
+import type { BarrelApi, Literal, Media } from '../../plugin/api.ts'
+import type { ExampleCode } from '../../plugin/examples.ts'
+import { isWord } from '../humanize.ts'
+import { formatLiteral, propLabel, valueLabel } from '../names.ts'
 import { ExampleFrame, type FrameOptions, getMeta } from './example.tsx'
-import { buildFields, type ChoiceField, type Field, type FreeField, type Value } from './fields.ts'
-import { isWord } from './humanize.ts'
-import { formatLiteral, propLabel, valueLabel } from './names.ts'
+import {
+	buildFields,
+	type ChoiceField,
+	type Field,
+	type FreeField,
+	type Value,
+} from './example-playground-fields.ts'
 
 type Values = { readonly [prop: string]: Value | undefined }
 
 /** The props of the instance, from {@link buildProps}. */
 type Props = { readonly [prop: string]: Value }
 
-/** The value that each choice field starts at, from the `start` prop of {@link Playground}. */
+/** The value that each choice field starts at, from the `start` prop of {@link ExamplePlayground}. */
 type Start = { readonly [prop: string]: Literal | undefined }
 
-/** The `min`, the `max`, and the `step` of a number field, from the `ranges` prop of {@link Playground}. */
+/** The `min`, the `max`, and the `step` of a number field, from the `ranges` prop of {@link ExamplePlayground}. */
 type Range = Pick<FreeField, 'min' | 'max' | 'step'>
 
 type Ranges = { readonly [prop: string]: Range | undefined }
@@ -487,7 +493,7 @@ function FieldPicker({
  * `@media` tag shows only on the kind of device that the tag names, because
  * the prop has no effect on other devices.
  *
- * `pnpm intl` reads the fields of each `<Playground>` from the source, for the
+ * `pnpm intl` reads the fields of each `<ExamplePlayground>` from the source, for the
  * catalog entries of their labels and their options (`plugin/fields.ts`). So
  * `omit`, `values`, and `free` each take a literal, or an exported constant of
  * a local module. `start` gives no label of its own, because each start is an
@@ -497,9 +503,9 @@ function FieldPicker({
  * import api from 'virtual:docs/api/components/button'
  * import ButtonPlayground from './playground.tsx'
  *
- * <Playground of={ButtonPlayground} api={api} />
+ * <ExamplePlayground of={ButtonPlayground} api={api} />
  */
-export function Playground<P extends object>({
+export function ExamplePlayground<P extends object>({
 	of,
 	api,
 	omit = [],

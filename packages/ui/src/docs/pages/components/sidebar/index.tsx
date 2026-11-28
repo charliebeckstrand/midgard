@@ -1,7 +1,7 @@
 import api from 'virtual:docs/api/components/sidebar'
 import type { ComponentType } from 'react'
 import { cn } from 'ui/core'
-import { ApiTable, ExampleFrame, getMeta, Playground } from '../../../kit/index.ts'
+import { ApiTable, ExampleFrame, ExamplePlayground, getMeta } from '../../../kit/index.ts'
 import ItemSize from './item-size.tsx'
 import SidebarPlayground from './playground.tsx'
 import Sections from './sections.tsx'
@@ -34,7 +34,7 @@ function SidebarExample({ of: Of, height }: { of: ComponentType; height?: keyof 
 export default function SidebarPage() {
 	return (
 		<>
-			<Playground of={SidebarPlayground} api={api} />
+			<ExamplePlayground of={SidebarPlayground} api={api} />
 			<SidebarExample of={ItemSize} />
 			<SidebarExample of={WithHeaderAndFooter} height="tall" />
 			<SidebarExample of={Sections} height="taller" />

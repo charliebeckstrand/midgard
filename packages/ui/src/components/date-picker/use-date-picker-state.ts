@@ -66,6 +66,7 @@ export function useDatePickerState({
 	placement = 'bottom-start',
 	disabled,
 	readOnly,
+	invalid,
 	open: openProp,
 	defaultOpen,
 	onOpenChange: onOpenChangeProp,
@@ -92,6 +93,7 @@ export function useDatePickerState({
 		onValueChange,
 		disabled,
 		readOnly,
+		invalid,
 	})
 
 	// The native input of the DateInput in `input` mode. The dialog opens with

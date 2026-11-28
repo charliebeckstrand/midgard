@@ -60,6 +60,39 @@ describe('PivotTable', () => {
 		expect(screen.getByRole('table', { name: 'Loads by lane and month' })).toBeInTheDocument()
 	})
 
+	it('passes the rest to the root and tableProps to the <table>', () => {
+		let root: HTMLDivElement | null = null
+
+		renderUI(
+			<>
+				<h2 id="pivot-heading">Loads</h2>
+				<PivotTable
+					rows={data}
+					keys={{ row: 'lane', column: 'period', value: 'loads' }}
+					ref={(el) => {
+						root = el
+					}}
+					id="pivot"
+					data-testid="pivot-root"
+					tableProps={{ 'aria-labelledby': 'pivot-heading', 'data-testid': 'pivot-table' }}
+				/>
+			</>,
+		)
+
+		const scroll = screen.getByTestId('pivot-root')
+
+		expect(root).toBe(scroll)
+
+		expect(scroll).toHaveAttribute('id', 'pivot')
+
+		const table = screen.getByRole('table', { name: 'Loads' })
+
+		expect(table).toBe(screen.getByTestId('pivot-table'))
+
+		// The anchor of the pivot stays when `tableProps` does not set one.
+		expect(table).toHaveAttribute('data-slot', 'pivot-table')
+	})
+
 	it('exposes each row-dimension label as a row header', () => {
 		renderPivot()
 

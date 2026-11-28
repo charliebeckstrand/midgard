@@ -1,8 +1,8 @@
-import { type DensityStep, isDensityStep } from '../../core/density/steps.ts'
-import type { DefaultValue, Literal, Media, PropApi } from '../plugin/api.ts'
+import { type DensityStep, isDensityStep } from '../../../core/density/steps.ts'
+import type { DefaultValue, Literal, Media, PropApi } from '../../plugin/api.ts'
 
 // The fields of a playground, from the API data of its component. The
-// playground renders them (`playground.tsx`), and `pnpm intl` reads them for
+// playground renders them (`example-playground.tsx`), and `pnpm intl` reads them for
 // the catalog entries of their labels and their options (`plugin/fields.ts`).
 
 /**

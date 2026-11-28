@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/modules/map'
-import { ApiTable, Example, FrameDefaults, PageTabs, Playground } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExamplePlayground,
+	FrameDefaults,
+	PageTabs,
+} from '../../../kit/index.ts'
 import MapPlayground from './playground.tsx'
 import QuantileBins from './quantile-bins.tsx'
 import SelectAState from './select-a-state.tsx'
@@ -13,7 +19,7 @@ export default function MapPage() {
 		<>
 			<FrameDefaults box="ratio">
 				<PageTabs tabs={TABS}>
-					<Playground of={MapPlayground} api={api} omit={['animate', 'binning']} />
+					<ExamplePlayground of={MapPlayground} api={api} omit={['animate', 'binning']} />
 					<Example of={SelectAState} />
 					<Example of={SelectSeveralStates} />
 					<Example of={SplitTimeZones} />

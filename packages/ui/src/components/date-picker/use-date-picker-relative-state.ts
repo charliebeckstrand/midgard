@@ -66,6 +66,7 @@ export function useDatePickerRelativeState({
 	placement = 'bottom-start',
 	disabled,
 	readOnly,
+	invalid,
 	open: openProp,
 	defaultOpen,
 	onOpenChange: onOpenChangeProp,
@@ -94,6 +95,7 @@ export function useDatePickerRelativeState({
 		onValueChange,
 		disabled,
 		readOnly,
+		invalid,
 	})
 
 	const {

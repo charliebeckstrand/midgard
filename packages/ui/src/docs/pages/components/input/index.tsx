@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/components/input'
-import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	FrameDefaults,
+} from '../../../kit/index.ts'
 import Clearable from './clearable.tsx'
 import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
@@ -12,11 +18,11 @@ import WithSuffix from './with-suffix.tsx'
 export default function InputPage() {
 	return (
 		<FrameDefaults box="column">
-			<Playground of={InputPlayground} api={api} />
+			<ExamplePlayground of={InputPlayground} api={api} />
 			<Example of={WithPrefix} />
 			<Example of={WithSuffix} />
 			<Example of={Clearable} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
 			<Example of={Validation} />

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { getSlot } from '../../__tests__/helpers/slot-queries.ts'
-import { Playground } from '../kit/playground.tsx'
+import { ExamplePlayground } from '../kit/example/example-playground.tsx'
 import type { BarrelApi } from '../plugin/api.ts'
 import type { ExampleCode, ExampleMeta } from '../plugin/examples.ts'
 
@@ -80,9 +80,9 @@ function instanceProps(): ThingProps {
 	return JSON.parse(screen.getByTestId('instance').textContent ?? '{}')
 }
 
-describe('Playground', () => {
+describe('ExamplePlayground', () => {
 	it('gives a number field to a number prop whose default is a number, and none to a start state', () => {
-		render(<Playground of={ThingPlayground} api={API} />)
+		render(<ExamplePlayground of={ThingPlayground} api={API} />)
 
 		const max = screen.getByRole('spinbutton', { name: 'Max' })
 
@@ -103,13 +103,15 @@ describe('Playground', () => {
 	})
 
 	it('gives a start state a field only when `values` or `free` names it', () => {
-		const { unmount } = render(<Playground of={ThingPlayground} api={API} />)
+		const { unmount } = render(<ExamplePlayground of={ThingPlayground} api={API} />)
 
 		expect(screen.queryByRole('combobox', { name: 'Default open' })).toBeNull()
 
 		unmount()
 
-		render(<Playground of={ThingPlayground} api={API} values={{ defaultOpen: [false, true] }} />)
+		render(
+			<ExamplePlayground of={ThingPlayground} api={API} values={{ defaultOpen: [false, true] }} />,
+		)
 
 		fireEvent.click(screen.getByRole('combobox', { name: 'Default open' }))
 
@@ -119,7 +121,9 @@ describe('Playground', () => {
 	})
 
 	it('gives a field to each prop that `free` names, at the value that it gives', () => {
-		render(<Playground of={ThingPlayground} api={API} free={{ label: 'Say "hi"', page: 2 }} />)
+		render(
+			<ExamplePlayground of={ThingPlayground} api={API} free={{ label: 'Say "hi"', page: 2 }} />,
+		)
 
 		expect(screen.getByRole('textbox', { name: 'Label' })).toHaveProperty('value', 'Say "hi"')
 
@@ -146,7 +150,9 @@ describe('Playground', () => {
 			},
 		}
 
-		render(<Playground of={ThingPlayground} api={api} ranges={{ max: { min: 10, step: 10 } }} />)
+		render(
+			<ExamplePlayground of={ThingPlayground} api={api} ranges={{ max: { min: 10, step: 10 } }} />,
+		)
 
 		const max = screen.getByRole('spinbutton', { name: 'Max' })
 
@@ -159,12 +165,12 @@ describe('Playground', () => {
 
 	it('throws for a range of a prop with no number field', () => {
 		expect(() =>
-			render(<Playground of={ThingPlayground} api={API} ranges={{ label: { min: 1 } }} />),
+			render(<ExamplePlayground of={ThingPlayground} api={API} ranges={{ label: { min: 1 } }} />),
 		).toThrow('the prop label has a range but no number field')
 	})
 
 	it('omits the prop of an empty field, and shows its default as the placeholder', () => {
-		render(<Playground of={ThingPlayground} api={API} free={{ label: '' }} />)
+		render(<ExamplePlayground of={ThingPlayground} api={API} free={{ label: '' }} />)
 
 		const label = screen.getByRole('textbox', { name: 'Label' })
 
@@ -182,7 +188,7 @@ describe('Playground', () => {
 	})
 
 	it('gives a responsive prop its default for each breakpoint as the first option, Adaptive', () => {
-		render(<Playground of={ThingPlayground} api={API} />)
+		render(<ExamplePlayground of={ThingPlayground} api={API} />)
 
 		const orientation = screen.getByRole('combobox', { name: 'Orientation' })
 
@@ -209,7 +215,7 @@ describe('Playground', () => {
 
 	it('shows each value that is not the default as an attribute in the code', async () => {
 		const { container } = render(
-			<Playground of={ThingPlayground} api={API} free={{ label: 'Say "hi"' }} />,
+			<ExamplePlayground of={ThingPlayground} api={API} free={{ label: 'Say "hi"' }} />,
 		)
 
 		fireEvent.change(screen.getByRole('spinbutton', { name: 'Max' }), {
@@ -227,7 +233,7 @@ describe('Playground', () => {
 
 	it('starts a choice field at the value that `start` gives, and shows it once in the code', async () => {
 		const { container } = render(
-			<Playground of={ThingPlayground} api={API} start={{ orientation: 'horizontal' }} />,
+			<ExamplePlayground of={ThingPlayground} api={API} start={{ orientation: 'horizontal' }} />,
 		)
 
 		const orientation = screen.getByRole('combobox', { name: 'Orientation' })
@@ -257,14 +263,16 @@ describe('Playground', () => {
 
 	it('throws for a start that is not a value of its field', () => {
 		expect(() =>
-			render(<Playground of={ThingPlayground} api={API} start={{ orientation: 'diagonal' }} />),
+			render(
+				<ExamplePlayground of={ThingPlayground} api={API} start={{ orientation: 'diagonal' }} />,
+			),
 		).toThrow('the start of the prop orientation is not a value of its field')
 	})
 
 	it('throws for a start of a prop with no choice field', () => {
 		expect(() =>
 			render(
-				<Playground
+				<ExamplePlayground
 					of={ThingPlayground}
 					api={API}
 					omit={['orientation']}
@@ -273,9 +281,9 @@ describe('Playground', () => {
 			),
 		).toThrow('the prop orientation has a start but no choice field')
 
-		expect(() => render(<Playground of={ThingPlayground} api={API} start={{ max: 50 }} />)).toThrow(
-			'the prop max has a start but no choice field',
-		)
+		expect(() =>
+			render(<ExamplePlayground of={ThingPlayground} api={API} start={{ max: 50 }} />),
+		).toThrow('the prop max has a start but no choice field')
 	})
 
 	// A value with no word, such as `16/9`, is code. On a right-to-left page
@@ -297,7 +305,7 @@ describe('Playground', () => {
 			},
 		}
 
-		render(<Playground of={ThingPlayground} api={api} />)
+		render(<ExamplePlayground of={ThingPlayground} api={api} />)
 
 		const field = screen.getByRole('combobox', { name: 'Ratio' })
 
@@ -337,7 +345,7 @@ describe('Playground', () => {
 			},
 		}
 
-		render(<Playground of={ThingPlayground} api={api} />)
+		render(<ExamplePlayground of={ThingPlayground} api={api} />)
 
 		// jsdom matches no media query, so the test reads the class of each field.
 		const field = (name: string) =>

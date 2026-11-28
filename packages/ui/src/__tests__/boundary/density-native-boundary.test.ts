@@ -466,7 +466,7 @@ describe('density after backdrop', () => {
 // The check reads each name, not only each call, so an aliased import fails it.
 
 const STEP_READERS = [
-	'docs/kit/playground.tsx',
+	'docs/kit/example/example-playground.tsx',
 	'modules/grid/use-grid-data-setup.ts',
 	'primitives/density/index.ts',
 	'primitives/density/use-density-step.ts',

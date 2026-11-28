@@ -63,7 +63,7 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > `Control` broadcasts the state of a `Field` to one control-aware descendant. Its `variant` sets the surface of that control, also of a `Listbox`, `Combobox`, `DatePicker`, or `ColorPicker` trigger. A `soft` control has no border and a translucent wash, so it reads on a glass panel. A `bare` control draws no frame and no focus ring, for a host that draws them, such as a `Grid` cell around its editor. `Form` and its filter bar are parts of the `form` module ([`MODULES.md`](MODULES.md)).
 
-> A disabled `Fieldset` disables the Control cascade in it. Thus a control that is not form-associated, such as a `SignaturePad` or the track of a `RangeSlider`, is disabled too. `Fieldset` is a client component.
+> A disabled `Fieldset` disables the Control cascade in it. Thus a control that is not form-associated, such as a `SignaturePad` or the track of a `RangeSlider`, is disabled too. A read-only `Fieldset` locks its scope, as a `Form` does while it submits. Each field is then read-only, and each `Button` is inert unless it takes `lockable={false}`. A nested `Fieldset` cannot unlock a locked scope. `Fieldset` is a client component.
 
 > Only a `Message` with no form binding is a live region: an `error` message is `role="alert"`, and a `warning` or `success` message is `role="status"`. A polite message that mounts after its `Field` also sends its text to the shared announcer. A form-bound `Message` is not a live region. It stays in the `aria-describedby` of the control, and the focus move of a refused submit speaks it.
 
@@ -72,6 +72,8 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 `button` · `copy-button` · `hold-button` · `icon-button`
 
 > For a copy control with a text label, use `useCopyButtonState` from `copy-button`.
+
+> `CopyButton` takes `tooltip` and `tooltipPlacement` as `IconButton` does. A `true` tooltip follows the copied state: it shows the `aria-label`, and then "Copied" after a copy.
 
 > `IconButton` is the one icon-only control: an action, a toggle with `pressed`, `defaultPressed`, or `onPressedChange`, or a link with `href`. A toggle with no `pressedIcon` shows its state with the held-down wash of its variant. An action with `active` shows the same wash with no `aria-pressed`, for a button that opens a control while its target is on. `icon` also takes a list of elements, for a button that shows more than one glyph. Its `disabled` keeps the focus that the button has: the button is `aria-disabled`, leaves the tab order, and drops each press. `tooltip` adds a tooltip, and `true` shows the `aria-label`.
 
@@ -143,7 +145,9 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 `loading` · `progress`
 
-> A `ProgressBar` with `segments` draws parts of one whole, such as the seats of each party, from the inline start or the inline end. A bar of two or more segments is a `role="img"` with a description of each part. `marks` draw lines across the bar, such as a majority, with an optional label above the track.
+> A `ProgressBar` with `segments` draws parts of one whole, such as the seats of each party, from the inline start or the inline end. A bar of two or more segments is a `role="img"` with a description of each part. `marks` draw lines across the bar, such as a majority, with an optional label above the track. `steps` divides the track into equal steps, with 2 px between each two. A bar with segments takes no steps, and an indeterminate bar shows none.
+>
+> A `ProgressGauge` with `steps` divides its ring into equal arcs, with a gap between each two and the first gap at the top. On the bar and the gauge, `steps` takes a count or a `ProgressStepConfig`, which also gives the shape of the steps: `flat` or `rounded`. Each step has its own fill, and the steps fill one after another at a constant pace. The fill does not snap to a step. With `max` equal to the count, each whole value fills whole steps.
 
 ## Domain & specialized
 

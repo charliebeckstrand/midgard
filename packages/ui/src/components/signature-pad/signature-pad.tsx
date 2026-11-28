@@ -95,6 +95,12 @@ export type SignaturePadProps = Omit<
 	 */
 	readOnly?: boolean
 	/**
+	 * Sets the invalid state on or off, over the bound field and the Control.
+	 * When omitted, inherits from Control / Form context.
+	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
+	/**
 	 * Placeholder rendered over an empty pad. A disabled or read-only pad
 	 * hides it, because the pad takes no stroke.
 	 *
@@ -171,6 +177,7 @@ export function SignaturePad({
 	onDrawStart,
 	disabled,
 	readOnly,
+	invalid,
 	placeholder: placeholderProp,
 	strokeColor,
 	strokeWidth: rawStrokeWidth = 2,
@@ -220,6 +227,7 @@ export function SignaturePad({
 		onDrawStart,
 		disabled,
 		readOnly,
+		invalid,
 		strokeColor,
 		strokeWidth,
 		ref,

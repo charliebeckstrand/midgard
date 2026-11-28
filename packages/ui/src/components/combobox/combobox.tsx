@@ -151,6 +151,12 @@ type ComboboxBaseProps<T> = {
 	 * @defaultValue `false`, or the state of the enclosing Control.
 	 */
 	required?: boolean
+	/**
+	 * Sets the invalid state on or off, over the bound field and the Control.
+	 * When omitted, inherits from Control / Form context.
+	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
 	className?: string
 	/**
 	 * The `autocomplete` attribute of the input. The prop wins over the
@@ -465,6 +471,7 @@ export function Combobox<T>({
 	disabled,
 	readOnly,
 	required,
+	invalid,
 	nullable: nullableProp,
 	closeOnSelect,
 	clearOnEmpty = false,
@@ -532,7 +539,15 @@ export function Combobox<T>({
 		required: resolvedRequired,
 		invalid: resolvedInvalid,
 		autoComplete: resolvedAutoComplete,
-	} = useControlProps({ id, autoComplete, disabled, readOnly, required, invalid: boundInvalid })
+	} = useControlProps({
+		id,
+		autoComplete,
+		disabled,
+		readOnly,
+		required,
+		invalid: boundInvalid,
+		explicitInvalid: invalid,
+	})
 
 	const scope = useControlScope(name, resolvedId)
 

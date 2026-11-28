@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { CodeBlock } from 'ui/code'
 import { Field, Label } from 'ui/fieldset'
-import { Text } from 'ui/text'
 import { Wysiwyg, WysiwygToolbar } from 'ui/wysiwyg'
 import { drafts } from './drafts.ts'
 
 export default function Controlled() {
 	const [notes, setNotes] = useState(drafts.notes)
 
-	// The value is the Markdown source of the field.
+	// The value is the Markdown source of the field. The Actions cut a long
+	// value, so the code block shows the whole source.
 	return (
 		<>
 			<Field>
@@ -17,7 +17,6 @@ export default function Controlled() {
 					<WysiwygToolbar />
 				</Wysiwyg>
 			</Field>
-			<Text>Value:{notes === '' && ' Empty'}</Text>
 			{notes !== '' && <CodeBlock code={notes} lang="markdown" copy={false} />}
 		</>
 	)

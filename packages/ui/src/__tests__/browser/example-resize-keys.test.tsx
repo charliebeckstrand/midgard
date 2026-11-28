@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { ExampleFrame } from '../../docs/kit/example.tsx'
+import { ExampleFrame } from '../../docs/kit/example/example.tsx'
 import type { ExampleMeta } from '../../docs/plugin/examples.ts'
 import { getSlot, present, renderUI, screen } from '../helpers'
 import { nextPaint } from '../helpers/frames'
