@@ -1,5 +1,5 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { describeTarget, watchCalls } from '../debug/calls.ts'
+import { describeTarget, readCaller, watchCalls } from '../debug/calls.ts'
 import { readDebugFlag } from '../debug/debug.ts'
 import { formatViewport } from '../debug/viewport.ts'
 
@@ -13,6 +13,20 @@ function memoryStorage() {
 		removeItem: (key: string) => void items.delete(key),
 	}
 }
+
+describe('readCaller', () => {
+	it('drops the frame of the patch from a V8 stack and from a WebKit stack', () => {
+		expect(
+			readCaller(
+				'Error\n    at patch (https://a.test/calls.ts:1:1)\n    at giveBack (https://a.test/x.ts:2:3)',
+			),
+		).toEqual(['giveBack (x.ts:2:3)'])
+
+		expect(readCaller('@https://a.test/calls.ts:1:1\ngiveBack@https://a.test/x.ts:2:3')).toEqual([
+			'giveBack@x.ts:2:3',
+		])
+	})
+})
 
 describe('readDebugFlag', () => {
 	it('is off with no flag, and `?debug` turns it on for the tab', () => {

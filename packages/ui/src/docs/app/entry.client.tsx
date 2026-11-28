@@ -25,14 +25,16 @@ watchStaleBuild()
 
 watchFailedLoads()
 
-// With `?debug` in the address, the debug tools of the tab start before
-// hydration, so they see the script calls of the hydration (`debug/debug.ts`).
-await startDebug()
-
 // While the events run, the store records from before hydration: the sources
 // of the docs, and the script calls that scroll or move the focus. The demo
 // port shows Send in the view of a report.
 await startEvents({ sources: DOCS_SOURCES, calls: true, sendReport })
+
+// With `?debug` in the address, the debug tools of the tab start before
+// hydration, so they see the script calls of the hydration (`debug/debug.ts`).
+// They start after the events, so the first frame after their patch is the
+// real caller, and not the patch of the events.
+await startDebug()
 
 // The page hydrates in the locale that the HTML rendered in.
 const locale = readDocumentLocale()
