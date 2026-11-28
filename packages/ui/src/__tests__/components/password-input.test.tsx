@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Control } from '../../components/control'
 import { PasswordInput } from '../../components/password-input'
@@ -144,9 +145,9 @@ describe('PasswordInput onVisibleChange', () => {
 		expect(onVisibleChange).toHaveBeenCalledTimes(2)
 	})
 
-	// The field re-masks when it goes out of play, and the report follows what is
-	// actually on screen rather than the toggle's own flag.
-	it('reports the re-mask when the field becomes disabled while revealed', async () => {
+	// The field masks the password while it is out of play, but the reveal
+	// state stays, so the mask is not a report.
+	it('does not report the mask of a disabled field', async () => {
 		const user = setupUser()
 
 		const onVisibleChange = vi.fn()
@@ -159,7 +160,9 @@ describe('PasswordInput onVisibleChange', () => {
 
 		rerender(<PasswordInput disabled onVisibleChange={onVisibleChange} />)
 
-		expect(onVisibleChange).toHaveBeenLastCalledWith(false)
+		rerender(<PasswordInput onVisibleChange={onVisibleChange} />)
+
+		expect(onVisibleChange).toHaveBeenCalledExactlyOnceWith(true)
 	})
 
 	// Without the toggle, only `visible` and the disabled state change the
@@ -220,23 +223,23 @@ describe('PasswordInput visible', () => {
 		expect(onVisibleChange).toHaveBeenCalledTimes(2)
 	})
 
-	it('masks a controlled reveal while disabled and reports each change', () => {
-		const onVisibleChange = vi.fn()
+	// The owner writes each report back to `visible`, so a report of the mask
+	// would clear the reveal of the owner.
+	it('masks a controlled reveal while disabled and shows it again on enable', () => {
+		function Owned({ disabled }: { disabled?: boolean }) {
+			const [visible, setVisible] = useState(true)
 
-		const { container, rerender } = renderUI(
-			<PasswordInput visible onVisibleChange={onVisibleChange} />,
-		)
+			return <PasswordInput visible={visible} onVisibleChange={setVisible} disabled={disabled} />
+		}
 
-		rerender(<PasswordInput visible disabled onVisibleChange={onVisibleChange} />)
+		const { container, rerender } = renderUI(<Owned />)
+
+		rerender(<Owned disabled />)
 
 		expect(bySlot(container, 'password-input')).toHaveAttribute('type', 'password')
 
-		expect(onVisibleChange).toHaveBeenCalledExactlyOnceWith(false)
-
-		rerender(<PasswordInput visible onVisibleChange={onVisibleChange} />)
+		rerender(<Owned />)
 
 		expect(bySlot(container, 'password-input')).toHaveAttribute('type', 'text')
-
-		expect(onVisibleChange).toHaveBeenLastCalledWith(true)
 	})
 })

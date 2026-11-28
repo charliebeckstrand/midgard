@@ -2,7 +2,6 @@
 
 import { Eye, EyeOff } from 'lucide-react'
 import { useControllableFlag } from '../../hooks/use-controllable'
-import { useReportedChange } from '../../hooks/use-reported-change'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { useControlProps } from '../control/use-control-props'
@@ -37,10 +36,8 @@ export type PasswordInputProps = Omit<InputProps, 'type' | 'suffix'> & {
 	/**
 	 * Fires when the toggle asks to show or mask the password.
 	 *
-	 * It also fires when the field becomes disabled or enabled while `visible`
-	 * is `true`. A disabled field masks the password, so this reports `false`,
-	 * and enabling it again reports `true`. A change of `visible` from the
-	 * caller does not fire it.
+	 * A disabled field masks the password but keeps `visible`, so the mask does
+	 * not fire this. A change of `visible` from the caller does not fire it.
 	 */
 	onVisibleChange?: (visible: boolean) => void
 }
@@ -106,14 +103,6 @@ export function PasswordInput({
 	const { disabled } = useControlProps({ disabled: props.disabled })
 
 	const revealed = visible && !disabled
-
-	// The toggle reports its own set. A change of the disabled state masks or
-	// shows the password with no set, so that report comes from the committed
-	// state. The toggle is disabled while the field is, so the two never report
-	// the same change.
-	useReportedChange(Boolean(disabled), (nextDisabled) => {
-		if (visible) onVisibleChange?.(!nextDisabled)
-	})
 
 	return (
 		<Input
