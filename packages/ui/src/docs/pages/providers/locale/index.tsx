@@ -3,7 +3,7 @@ import { ApiTable, Example, Playground } from '../../../kit/index.ts'
 import LocalePlayground from './playground.tsx'
 import SwitchLocales from './switch-locales.tsx'
 
-export default function LocalePage() {
+export default function LocaleProviderPage() {
 	return (
 		<>
 			<Playground of={LocalePlayground} api={api} />

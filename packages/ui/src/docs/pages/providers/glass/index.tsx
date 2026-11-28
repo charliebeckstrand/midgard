@@ -6,7 +6,7 @@ import Menus from './menus.tsx'
 import PopoverGlass from './popover.tsx'
 import TooltipGlass from './tooltip.tsx'
 
-export default function GlassPage() {
+export default function GlassProviderPage() {
 	return (
 		<>
 			<Example of={FormControls} box="column" />
