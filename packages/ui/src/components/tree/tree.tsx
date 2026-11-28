@@ -16,6 +16,7 @@ import type { Mount } from '../../primitives/mount'
 import { k, type scale } from '../../recipes/kata/tree'
 import { Box } from '../../structure/box'
 import type { AccessibleName } from '../../types/accessible-name'
+import { focusFromInput } from '../../utilities/last-input'
 import { TreeContext } from './context'
 import { ITEM_SELECTOR, ROVING_ITEM_SELECTOR } from './tree-constants'
 import { stampTreePositions } from './tree-item-children'
@@ -110,7 +111,7 @@ export function Tree({
 			if (container && onItem && move) {
 				event.preventDefault()
 
-				treeMoveTarget(container, item, move)?.focus()
+				focusFromInput(treeMoveTarget(container, item, move))
 
 				return
 			}

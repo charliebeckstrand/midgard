@@ -20,6 +20,7 @@ import { defineMessages, intlMessages } from '../../primitives/intl/intl-message
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/chat-message'
 import { Stack } from '../../structure/stack'
+import { focusFromInput } from '../../utilities/last-input'
 import { Form, FormSubmit } from '../form'
 import type { Validators } from '../form/engine/types'
 import { ACTION_HEADING_LEVEL } from './chat-constants'
@@ -301,7 +302,7 @@ export function ChatAction({ part, className }: ChatActionProps) {
 
 		focusReview.current = false
 
-		node.focus()
+		focusFromInput(node)
 	}
 
 	const { input, result } = part

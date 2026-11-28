@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { FOCUSABLE_SELECTOR, getTabbableElements } from '../../utilities/focusable-selector'
+import { focusFromInput } from '../../utilities/last-input'
 import { findParent } from './engine/query-tree'
 import type { QueryGroup } from './engine/types'
 
@@ -92,7 +93,7 @@ export function useQueryFocus<E extends HTMLElement>(
 			const target = el?.isConnected ? focusTarget(el) : undefined
 
 			if (target) {
-				target.focus()
+				focusFromInput(target)
 
 				return
 			}

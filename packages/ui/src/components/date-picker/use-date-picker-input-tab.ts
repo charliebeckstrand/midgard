@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent, type RefObject, useCallback } from 'react'
 import { getTabbableElements } from '../../utilities/focusable-selector'
+import { focusFromInput } from '../../utilities/last-input'
 
 /** Options for {@link useDatePickerInputTab}. @internal */
 type DatePickerInputTabParams = {
@@ -31,7 +32,7 @@ function wrapTab(event: KeyboardEvent<Element>, from: Element, to: Element | nul
 
 	event.preventDefault()
 
-	;(event.shiftKey ? target.at(-1) : target[0])?.focus()
+	focusFromInput(event.shiftKey ? target.at(-1) : target[0])
 }
 
 /**

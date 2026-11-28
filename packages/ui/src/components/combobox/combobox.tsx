@@ -49,6 +49,7 @@ import { SelectTrigger } from '../../primitives/select-trigger'
 import { VirtualItemSourceContext } from '../../primitives/virtual-options/context'
 import { k, type scale } from '../../recipes/kata/combobox'
 import type { SelectionValueProps } from '../../types/selection-value'
+import { focusFromInput } from '../../utilities/last-input'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
@@ -839,7 +840,7 @@ export function Combobox<T>({
 					return
 				}
 
-				inputRef.current?.focus()
+				focusFromInput(inputRef.current)
 			}}
 		/>
 	) : null

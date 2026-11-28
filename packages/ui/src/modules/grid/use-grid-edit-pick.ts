@@ -1,6 +1,7 @@
 'use client'
 
 import { type DOMAttributes, type RefObject, useCallback, useRef } from 'react'
+import { focusFromInput } from '../../utilities/last-input'
 
 /** The key handlers that {@link useGridEditPick} gives the editor host. @internal */
 export type GridEditPickKeys = Pick<DOMAttributes<HTMLElement>, 'onKeyDownCapture' | 'onKeyDown'>
@@ -41,7 +42,7 @@ export function useGridEditPick(host: RefObject<HTMLElement | null>): {
 
 			const opener = node?.querySelector<HTMLElement>('[aria-expanded="true"]')
 
-			if (opener && !node?.contains(document.activeElement)) opener.focus()
+			if (opener && !node?.contains(document.activeElement)) focusFromInput(opener)
 
 			save()
 		},

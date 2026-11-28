@@ -251,7 +251,7 @@ describe('Grid editing on a phone', () => {
 
 		await user.click(screen.getByRole('gridcell', { name: 'Bob' }))
 
-		expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+		expect(focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false })
 
 		expect(screen.getByRole('grid')).toHaveFocus()
 	})

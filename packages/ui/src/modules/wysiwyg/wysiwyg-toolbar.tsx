@@ -6,6 +6,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { keepFocusOnPress } from '../../primitives/control/control-keep-focus-on-press'
 import { useIntl } from '../../primitives/intl/use-intl'
+import { focusFromInput } from '../../utilities/last-input'
 import { useWysiwyg } from './context'
 import type { WysiwygAction } from './types'
 import { WysiwygActionButton } from './wysiwyg-action-button'
@@ -138,7 +139,7 @@ export const WysiwygToolbar = memo(function WysiwygToolbar({
 		focusAfterSwap.current = false
 
 		if (!rail) {
-			headingRef.current?.focus()
+			focusFromInput(headingRef.current)
 
 			return
 		}
@@ -153,7 +154,7 @@ export const WysiwygToolbar = memo(function WysiwygToolbar({
 				'[data-slot="wysiwyg-heading-level"]:not([aria-disabled="true"])',
 			)
 
-		level?.focus()
+		focusFromInput(level)
 	}, [rail])
 
 	function swap(open: boolean) {

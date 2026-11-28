@@ -12,6 +12,7 @@ import { joinAriaIds } from '../../hooks/use-aria-ids'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/query-chips'
+import { focusFromInput } from '../../utilities/last-input'
 import { combinatorLabel } from './engine/query-messages'
 import {
 	formatQuerySummary,
@@ -225,7 +226,7 @@ export function QueryChips({
 	// ladder, and focus moves after the rule leaves the tree. With no chip left,
 	// the row takes focus with its empty text.
 	const { register, focusFirst } = useQueryFocus<HTMLButtonElement>(root, () =>
-		rowRef.current?.focus(),
+		focusFromInput(rowRef.current),
 	)
 
 	const remove = (token: QuerySummaryRuleToken) => {

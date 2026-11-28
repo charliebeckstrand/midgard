@@ -7,6 +7,7 @@ import {
 	nextIndexForKey,
 	wrap,
 } from '../../utilities/keyboard-navigation'
+import { focusFromInput } from '../../utilities/last-input'
 import { matchesMediaQuery, NO_HOVER_QUERY } from '../../utilities/media-query'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { scrollWithin } from '../../utilities/scroll-within'
@@ -366,7 +367,7 @@ function focusVirtualIndexed(
 
 		if (!row || !container.contains(row)) return false
 
-		row.focus()
+		focusFromInput(row)
 
 		return true
 	}
@@ -892,7 +893,7 @@ function moveTo(index: number, context: RovingKeyContext): void {
 			seatTabStop(ownItems(context.items, context.container), next)
 		}
 
-		next.focus()
+		focusFromInput(next)
 
 		return
 	}
@@ -961,7 +962,7 @@ function processRowContext(
 	event.preventDefault()
 
 	// Clamped at the row edges, unlike the wrapping main axis.
-	controls[controlIndex + crossDelta]?.focus()
+	focusFromInput(controls[controlIndex + crossDelta])
 
 	return { handled: true, currentIndex: index }
 }

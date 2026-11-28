@@ -15,6 +15,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/grid'
 import { getTabbableElements } from '../../utilities/focusable-selector'
+import { focusFromInput } from '../../utilities/last-input'
 import type { GridExportAction } from './engine/grid-export/types'
 import { gridMessages } from './engine/grid-messages'
 import type { GridColumnFilter, GridGlobalFilterView } from './engine/grid-table/filter-view'
@@ -239,7 +240,7 @@ export function GridToolbar({
 		const toolbar = toolbarRef.current
 
 		if (next.size === 0 && toolbar && batchRef.current?.contains(document.activeElement)) {
-			toolbarFocusFallback(toolbar)?.focus()
+			focusFromInput(toolbarFocusFallback(toolbar))
 		}
 
 		setSelection(next)
@@ -272,7 +273,7 @@ export function GridToolbar({
 							color="amber"
 							onClick={() => {
 								// Move focus before the clear unmounts this button.
-								if (toolbarRef.current) toolbarFocusFallback(toolbarRef.current)?.focus()
+								if (toolbarRef.current) focusFromInput(toolbarFocusFallback(toolbarRef.current))
 
 								columnFilters?.clear()
 							}}

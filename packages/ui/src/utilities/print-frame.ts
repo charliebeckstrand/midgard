@@ -45,6 +45,7 @@ export function printInHiddenFrame({ prepare, onFail }: PrintFrameOptions) {
 	const printThrough = (win: Window) => {
 		win.addEventListener('afterprint', cleanup)
 
+		// biome-ignore lint/plugin/no-bare-focus-call: the call focuses the window of the frame, not an element, so it shows no ring
 		win.focus()
 		win.print()
 	}

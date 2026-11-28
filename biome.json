@@ -615,6 +615,16 @@
 		{
 			"includes": [
 				"packages/ui/src/**",
+				"!**/__tests__/**",
+				"!**/__benchmarks__/**",
+				"!packages/ui/src/docs/**",
+				"!packages/ui/src/utilities/last-input.ts"
+			],
+			"plugins": ["./.biome/plugins/no-bare-focus-call.grit"]
+		},
+		{
+			"includes": [
+				"packages/ui/src/**",
 				"packages/shared/src/**",
 				"apps/*/app/**",
 				"apps/*/src/**",

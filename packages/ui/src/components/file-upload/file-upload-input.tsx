@@ -9,6 +9,7 @@ import { useHeadlessSlots } from '../../primitives/headless/use-headless-slots'
 import { useIntl } from '../../primitives/intl/use-intl'
 import type { scale as controlScale } from '../../recipes/kata/control'
 import { k } from '../../recipes/kata/file-upload'
+import { focusFromInput } from '../../utilities/last-input'
 import { lockedProps } from '../button/button-constants'
 import { useControlVariant } from '../control/use-control-variant'
 import { IconButton } from '../icon-button'
@@ -99,7 +100,7 @@ export function FileUploadInput(allProps: FileUploadInputProps) {
 
 	const fieldRef = useRef<HTMLButtonElement>(null)
 
-	const focusField = () => fieldRef.current?.focus()
+	const focusField = () => focusFromInput(fieldRef.current)
 
 	const handleClear = () => {
 		clearFiles()

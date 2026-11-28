@@ -915,14 +915,14 @@ export const k = {
 		// selectors exclude each other, so no ring stacks on another.
 		cell: [
 			'has-[[data-slot=grid-edit-host]]:ring-inset',
-			'has-[[data-slot=grid-edit-host]:not([data-invalid])]:not-data-active:not-focus-within:ring-1',
+			'has-[[data-slot=grid-edit-host]:not([data-invalid])]:not-data-active:not-has-[:focus-visible]:ring-1',
 			...mode(
-				'has-[[data-slot=grid-edit-host]:not([data-invalid])]:not-data-active:not-focus-within:ring-zinc-500',
-				'dark:has-[[data-slot=grid-edit-host]:not([data-invalid])]:not-data-active:not-focus-within:ring-zinc-500',
+				'has-[[data-slot=grid-edit-host]:not([data-invalid])]:not-data-active:not-has-[:focus-visible]:ring-zinc-500',
+				'dark:has-[[data-slot=grid-edit-host]:not([data-invalid])]:not-data-active:not-has-[:focus-visible]:ring-zinc-500',
 			),
-			'has-[[data-slot=grid-edit-host]:not([data-invalid])]:focus-within:ring-2',
-			'has-[[data-slot=grid-edit-host]:not([data-invalid])]:focus-within:ring-blue-600',
-			'dark:has-[[data-slot=grid-edit-host]:not([data-invalid])]:focus-within:ring-blue-500',
+			'has-[[data-slot=grid-edit-host]:not([data-invalid])]:has-[:focus-visible]:ring-2',
+			'has-[[data-slot=grid-edit-host]:not([data-invalid])]:has-[:focus-visible]:ring-blue-600',
+			'dark:has-[[data-slot=grid-edit-host]:not([data-invalid])]:has-[:focus-visible]:ring-blue-500',
 			'has-[[data-slot=grid-edit-host][data-invalid]]:ring-2',
 			...mode(
 				'has-[[data-slot=grid-edit-host][data-invalid]]:ring-red-600',
@@ -934,9 +934,9 @@ export const k = {
 			'forced-colors:has-[[data-slot=grid-edit-host]]:outline-solid',
 			'forced-colors:has-[[data-slot=grid-edit-host]]:outline-1',
 			'forced-colors:has-[[data-slot=grid-edit-host]]:-outline-offset-1',
-			'forced-colors:has-[[data-slot=grid-edit-host]]:focus-within:outline-2',
-			'forced-colors:has-[[data-slot=grid-edit-host]]:focus-within:-outline-offset-2',
-			'forced-colors:has-[[data-slot=grid-edit-host]]:focus-within:outline-[Highlight]',
+			'forced-colors:has-[[data-slot=grid-edit-host]]:has-[:focus-visible]:outline-2',
+			'forced-colors:has-[[data-slot=grid-edit-host]]:has-[:focus-visible]:-outline-offset-2',
+			'forced-colors:has-[[data-slot=grid-edit-host]]:has-[:focus-visible]:outline-[Highlight]',
 			'forced-colors:has-[[data-slot=grid-edit-host][data-invalid]]:outline-2',
 			'forced-colors:has-[[data-slot=grid-edit-host][data-invalid]]:-outline-offset-2',
 		],

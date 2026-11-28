@@ -14,6 +14,7 @@ import {
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { resolveFormat } from '../../utilities/format'
+import { focusFromInput } from '../../utilities/last-input'
 import { calendarMessages } from './calendar-messages'
 import type { CalendarPickerGridProps } from './calendar-picker-grid'
 import { calendarPickerReducer, initialCalendarPickerState } from './calendar-picker-reducer'
@@ -142,7 +143,7 @@ export function useCalendarPicker({
 
 				const selected = grid.querySelector<HTMLElement>(SELECTED_CELL)
 
-				;(selected ?? grid.querySelector<HTMLElement>('button:not(:disabled)'))?.focus()
+				focusFromInput(selected ?? grid.querySelector<HTMLElement>('button:not(:disabled)'))
 			}),
 		[],
 	)

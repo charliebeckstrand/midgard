@@ -8,6 +8,7 @@ import { Sheet, SheetBody, SheetFooter, SheetPanel, SheetTitle } from '../../com
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { Stack } from '../../structure/stack'
+import { focusFromInput } from '../../utilities/last-input'
 import { Form, FormSubmit } from '../form'
 import type { GridEditingSession } from './context'
 import { columnLabel } from './engine/grid-column/label'
@@ -422,7 +423,7 @@ function GridEditOverlayField<T>({
 
 		focusRef.current = editor
 
-		editor.focus({ preventScroll: true })
+		focusFromInput(editor, { preventScroll: true })
 	})
 
 	const update = (next: unknown) => {

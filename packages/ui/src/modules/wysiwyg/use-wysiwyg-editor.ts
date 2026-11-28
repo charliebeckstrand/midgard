@@ -216,6 +216,7 @@ export function useWysiwygEditor({
 			created.adopt(early.take(field))
 		}
 
+		// biome-ignore lint/plugin/no-bare-focus-call: the call goes to the editor, whose own focus goes through `focusFromInput` or ProseMirror
 		if (focused) created.focus()
 
 		return created

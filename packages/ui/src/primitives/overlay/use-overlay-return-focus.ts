@@ -2,7 +2,7 @@
 
 import { type RefObject, useEffectEvent, useLayoutEffect } from 'react'
 import { FOCUSABLE_SELECTOR, getTabbableElements } from '../../utilities/focusable-selector'
-import { lastInput } from '../../utilities/last-input'
+import { focusFromInput } from '../../utilities/last-input'
 
 /** A modal overlay, from its mount to its unmount. */
 type Entry = {
@@ -108,17 +108,10 @@ function giveBack(entry: Entry, target: Element | null): void {
 
 	if (active !== null && active !== doc.body) return
 
-	// After a press of a pointer, the target gets the focus without a focus
-	// ring, as it does after a click. WebKit shows the ring for a focus from a
-	// script, also after a tap. After a key press, the browser shows the ring.
-	const input = lastInput()
-
-	const focusVisible = input === null || input === 'keyboard' ? undefined : false
-
 	// A call to `focus()` does nothing on an element that cannot get the focus,
 	// such as a hidden one. The activeElement then tells if the call took.
 	for (const element of candidates(target, entry.path)) {
-		element.focus({ preventScroll: true, focusVisible })
+		focusFromInput(element, { preventScroll: true })
 
 		if (doc.activeElement === element) return
 	}

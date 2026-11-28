@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent, useCallback } from 'react'
 import { logicalArrowKey } from '../../../hooks/a11y/logical-arrow'
+import { focusFromInput } from '../../../utilities/last-input'
 import { hasBrowserModifier } from '../../../utilities/modifier-keys'
 import { crossesOtherThumb, snapValue } from './range-utilities'
 import type { OverlapMode, ThumbButtonRefs, ThumbIndex } from './types'
@@ -84,7 +85,7 @@ export function useRangeKeyboard(options: {
 			// In swap mode, a cross-thumb key flips the value's index; focus
 			// follows to the button that now holds the moving value.
 			if (overlap === 'swap' && crossesOtherThumb(index, snapValue(raw, min, max, step), current)) {
-				thumbRefs[index === 0 ? 1 : 0].current?.focus()
+				focusFromInput(thumbRefs[index === 0 ? 1 : 0].current)
 			}
 
 			update(index, raw)

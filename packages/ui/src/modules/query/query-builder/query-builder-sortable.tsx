@@ -36,6 +36,7 @@ import {
 } from '../../../primitives/intl/intl-reorder'
 import { useIntl } from '../../../primitives/intl/use-intl'
 import { k } from '../../../recipes/kata/query-builder'
+import { focusFromInput } from '../../../utilities/last-input'
 import { hasBrowserModifier } from '../../../utilities/modifier-keys'
 import { describeNode } from '../engine/query-announcements'
 import { queryMessages } from '../engine/query-messages'
@@ -241,9 +242,11 @@ export function QueryBuilderSortable({
 	// The keyboard moves focus to the grip of a node. The ids are unique in the
 	// tree, so the lookup cannot find a node of a nested group.
 	const focusItem = useCallback((id: string) => {
-		querySlot(listRef.current, 'query-sortable', 'node-id', id)
-			?.querySelector<HTMLElement>(':scope > [data-slot="query-reorder-handle"]')
-			?.focus()
+		focusFromInput(
+			querySlot(listRef.current, 'query-sortable', 'node-id', id)?.querySelector<HTMLElement>(
+				':scope > [data-slot="query-reorder-handle"]',
+			),
+		)
 	}, [])
 
 	// Under `requireRule` a group keeps its last node.

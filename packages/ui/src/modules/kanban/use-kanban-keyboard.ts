@@ -7,6 +7,7 @@ import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useKeyboardLifted } from '../../hooks/use-keyboard-lifted'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/use-intl'
+import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import type { KanbanCardMoves, KanbanCardTarget } from './context'
 import { describeCard, describeMove, describeReturn } from './engine/kanban-announcements'
@@ -125,7 +126,7 @@ export function useKanbanKeyboard<T, C extends KanbanColumnBase<T>>({
 	// The handle is the keyboard stop of a card.
 	const focusCard = useCallback(
 		(cardId: string) => {
-			querySlot(containerRef.current, 'kanban-card-handle', 'card-id', cardId)?.focus()
+			focusFromInput(querySlot(containerRef.current, 'kanban-card-handle', 'card-id', cardId))
 		},
 		[containerRef],
 	)

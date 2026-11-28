@@ -3,6 +3,7 @@
 import { getTabbableOptions } from '@floating-ui/react/utils'
 import { useLayoutEffect } from 'react'
 import { tabbable } from 'tabbable'
+import { focusFromInput } from '../../utilities/last-input'
 
 /**
  * Keeps the focus in an open modal overlay when the focused element of the
@@ -48,7 +49,7 @@ export function useOverlayKeepFocus(floating: HTMLElement | null): void {
 
 			const target = tabbable(floating, getTabbableOptions())[0] ?? floating
 
-			target.focus({ preventScroll: true })
+			focusFromInput(target, { preventScroll: true })
 		})
 
 		floating.addEventListener('focusin', track)

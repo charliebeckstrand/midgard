@@ -26,6 +26,7 @@ import { hasSelection, useOptionSelection } from '../../primitives/option/use-op
 import { SelectTrigger } from '../../primitives/select-trigger'
 import { k, type scale } from '../../recipes/kata/listbox'
 import type { SelectionValueProps } from '../../types/selection-value'
+import { focusFromInput } from '../../utilities/last-input'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
@@ -363,7 +364,7 @@ export function Listbox<T>({
 
 			onFloatingOpenChange(false, event.nativeEvent, 'focus-out')
 
-			triggerRef.current?.focus()
+			focusFromInput(triggerRef.current)
 		},
 		[onFloatingOpenChange],
 	)
@@ -469,7 +470,7 @@ export function Listbox<T>({
 			onClear={() => {
 				setValue(multiple ? ([] as T[]) : undefined)
 
-				triggerRef.current?.focus()
+				focusFromInput(triggerRef.current)
 			}}
 		/>
 	) : null

@@ -14,6 +14,7 @@ import { cn } from '../../core/cn'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
 import { k } from '../../recipes/kata/ready-reveal'
 import { FOCUSABLE_SELECTOR } from '../../utilities/focusable-selector'
+import { focusFromInput } from '../../utilities/last-input'
 import { ReducedMotion } from '../reduced-motion'
 import * as m from '../reduced-motion/reduced-motion-elements'
 
@@ -196,7 +197,7 @@ export function ReadyReveal({
 
 		if (!heldFocus) return
 
-		activating?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus()
+		focusFromInput(activating?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR))
 	}, [ready])
 
 	// The shared announcer speaks the label. A live region that mounts with the

@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { queryItems, rovedStop, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { wrap } from '../../utilities/keyboard-navigation'
+import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import {
 	clampDay,
@@ -291,14 +292,14 @@ function moveDay(
 	const date = fromCalendarDate(to)
 
 	if (isSameMonth(to, from)) {
-		buttons[to.day - 1]?.focus()
+		focusFromInput(buttons[to.day - 1])
 
 		return true
 	}
 
 	flushSync(() => dayGrid.navigateTo(date.getFullYear(), date.getMonth()))
 
-	queryItems(grid, DAY_BUTTON)[to.day - 1]?.focus()
+	focusFromInput(queryItems(grid, DAY_BUTTON)[to.day - 1])
 
 	return true
 }
@@ -318,7 +319,7 @@ function crossToHeader(
 ): boolean {
 	if (event.key !== 'ArrowUp' || !isTopRow(grid, cols)) return false
 
-	middleButton(header)?.focus()
+	focusFromInput(middleButton(header))
 
 	return true
 }
@@ -344,7 +345,7 @@ function focusAdjacentFooterButton(
 
 	preventAndStop(event, stopPropagation)
 
-	next.focus()
+	focusFromInput(next)
 }
 
 /** Does nothing. A steered zone leaves each key to the parent. @internal */
@@ -419,7 +420,7 @@ export function useCalendarFocus({
 			if (event.key === 'ArrowDown') {
 				preventAndStop(event, stopPropagation)
 
-				entryButton(gridRef.current, activeSelector, gridMounted, 'first')?.focus()
+				focusFromInput(entryButton(gridRef.current, activeSelector, gridMounted, 'first'))
 
 				return
 			}
@@ -461,7 +462,7 @@ export function useCalendarFocus({
 			if (event.key === 'ArrowUp') {
 				preventAndStop(event, stopPropagation)
 
-				entryButton(gridRef.current, activeSelector, gridMounted, 'last')?.focus()
+				focusFromInput(entryButton(gridRef.current, activeSelector, gridMounted, 'last'))
 
 				return
 			}

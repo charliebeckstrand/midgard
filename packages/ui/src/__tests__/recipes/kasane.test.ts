@@ -56,7 +56,7 @@ describe('kasane.softLayers', () => {
 
 	it('keeps the focus, validation, and disabled states of the framed stack', () => {
 		for (const state of [
-			'focus-within:after:ring-2',
+			'has-[:focus-visible]:after:ring-2',
 			'has-[[data-invalid]]:after:ring-red-600',
 			'has-[>:disabled]:opacity-50',
 		]) {

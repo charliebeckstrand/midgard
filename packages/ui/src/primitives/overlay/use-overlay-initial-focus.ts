@@ -3,7 +3,7 @@
 import { getTabbableOptions } from '@floating-ui/react/utils'
 import { type RefObject, useLayoutEffect } from 'react'
 import { tabbable } from 'tabbable'
-import { lastInput } from '../../utilities/last-input'
+import { focusFromInput, lastInput } from '../../utilities/last-input'
 
 /** The dialog of the overlay: its first element with the role of a dialog. */
 function findDialog(floating: HTMLElement): HTMLElement | null {
@@ -76,7 +76,7 @@ export function useOverlayInitialFocus(
 				(touch ? findDialog(floating) : tabbable(floating, getTabbableOptions())[0]) ??
 				floating
 
-			target.focus({ preventScroll: true })
+			focusFromInput(target, { preventScroll: true })
 		}
 
 		queueMicrotask(focusIn)

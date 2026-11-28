@@ -50,6 +50,7 @@ import type { IntlShape } from '../../primitives/intl/types'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { PortalDragOverlay } from '../../primitives/portal/portal-drag-overlay'
 import { k } from '../../recipes/kata/grid-group'
+import { focusFromInput } from '../../utilities/last-input'
 import { sameElements } from '../../utilities/same-elements'
 import { columnLabel } from './engine/grid-column/label'
 import { gridMessages } from './engine/grid-messages'
@@ -377,7 +378,7 @@ export function GridGroupManager({
 
 		const successor = names?.[removed.index] ?? names?.[removed.index - 1] ?? newGroupRef.current
 
-		successor?.focus()
+		focusFromInput(successor)
 	}, [groups])
 
 	// The column whose Move trigger held focus as its row unmounted. A move remounts
@@ -822,7 +823,7 @@ const GridGroupManagerColumnRow = memo(function GridGroupManagerColumnRow({
 		if (movedRef.current === item.id) {
 			movedRef.current = null
 
-			trigger.focus()
+			focusFromInput(trigger)
 		}
 
 		return () => {

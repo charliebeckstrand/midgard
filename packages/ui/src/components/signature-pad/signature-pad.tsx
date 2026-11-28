@@ -8,6 +8,7 @@ import { defineMessage, defineMessages, intlMessages } from '../../primitives/in
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/signature-pad'
 import { clamp } from '../../utilities/clamp'
+import { focusFromInput } from '../../utilities/last-input'
 import { Button } from '../button'
 import { useControl } from '../control/context'
 import { type SignaturePadHandle, useSignaturePadState } from './use-signature-pad-state'
@@ -228,7 +229,7 @@ export function SignaturePad({
 		clear()
 
 		// Moves focus to the canvas once the clear button unmounts (WCAG 2.4.3).
-		canvasRef.current?.focus()
+		focusFromInput(canvasRef.current)
 	}, [clear, canvasRef])
 
 	return (

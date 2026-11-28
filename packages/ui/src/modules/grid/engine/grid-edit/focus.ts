@@ -3,6 +3,7 @@
  * session, and how the grid marks its own focus moves for the commit on leave.
  */
 
+import { focusFromInput } from '../../../../utilities/last-input'
 import { type EditableColumn, type GridActiveEdit, inGrid, isColumnEditable } from './utilities'
 
 /**
@@ -17,7 +18,7 @@ import { type EditableColumn, type GridActiveEdit, inGrid, isColumnEditable } fr
  * @internal
  */
 function restoreFocus(grid: HTMLElement | null): void {
-	if (grid && inGrid(document.activeElement, grid)) grid.focus()
+	if (grid && inGrid(document.activeElement, grid)) focusFromInput(grid)
 }
 
 /**
@@ -108,7 +109,7 @@ export function returnFlagged(flag: { current: boolean }, target: HTMLElement): 
 	flag.current = true
 
 	try {
-		target.focus({ preventScroll: true })
+		focusFromInput(target, { preventScroll: true })
 	} finally {
 		flag.current = false
 	}

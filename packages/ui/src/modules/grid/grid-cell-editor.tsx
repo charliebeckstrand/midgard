@@ -26,6 +26,7 @@ import { FloatingSurface } from '../../primitives/floating-surface'
 import { Glyph } from '../../primitives/glyph'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/grid'
+import { focusFromInput } from '../../utilities/last-input'
 import type { GridEditingSession, GridSettleControls as SettleControls } from './context'
 import { useGridCellEditing } from './context'
 import { columnLabel } from './engine/grid-column/label'
@@ -410,7 +411,7 @@ export function GridCellEditor<T>({
 		// Do not use `preventScroll`: on iOS it also stops the scroll that
 		// keeps the field above the on-screen keyboard. The focus handler of the
 		// table then clears the field of the sticky chrome (`clearFocusTarget`).
-		editor?.focus()
+		focusFromInput(editor)
 	})
 
 	const cancel = () => {
