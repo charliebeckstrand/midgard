@@ -10,13 +10,12 @@ import {
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useControllableFlag } from '../../hooks/use-controllable'
-import type { FloatingPlacement } from '../../hooks/use-floating-panel'
 import type { LinkProps } from '../../primitives/link/context'
 import type { ButtonVariants } from '../../recipes/kata/button'
 import { Button } from '../button'
 import { Icon, type IconProps } from '../icon'
+import type { TooltipProp } from '../tooltip/tooltip-prop'
 import { IconButtonSwap } from './icon-button-swap'
-import { IconButtonTooltip } from './icon-button-tooltip'
 
 /** The attributes that IconButton owns. A caller cannot set them through the element props. @internal */
 type OwnedAttributes =
@@ -30,26 +29,17 @@ type OwnedAttributes =
 	| 'type'
 
 /**
- * The accessible name and the tooltip. A tooltip of `true` shows the
- * `aria-label`, so a name from `aria-labelledby` takes tooltip content instead.
+ * The accessible name. A tooltip of `true` shows the `aria-label`, so a name
+ * from `aria-labelledby` takes tooltip content instead.
  */
 type IconButtonName =
 	| {
 			/** The accessible name. Give it or `aria-labelledby`. */
 			'aria-label': string
-			/**
-			 * A tooltip on hover and focus. `true` shows the `aria-label`, so the
-			 * visible label and the accessible name agree (WCAG 2.5.3). Content shows
-			 * more than the name, such as the level of a zoom step or a shortcut.
-			 * @defaultValue no tooltip
-			 */
-			tooltip?: ReactNode
 	  }
 	| {
 			/** The ids of the elements whose text names the button. Give it or `aria-label`. */
 			'aria-labelledby': string
-			/** Tooltip content. A name from `aria-labelledby` has no text to show, so `true` is not available. @defaultValue no tooltip */
-			tooltip?: Exclude<ReactNode, boolean>
 	  }
 
 /** The props that each IconButton takes, a toggle or an action. */
@@ -79,12 +69,6 @@ type IconButtonOwnProps = {
 	 * @defaultValue false for a toggle, which writes no field. true for an action.
 	 */
 	lockable?: boolean
-	/**
-	 * The side of the tooltip. A group of icon buttons puts it across the axis
-	 * that the group runs along, so the tooltip does not cover the next button.
-	 * @defaultValue 'top'
-	 */
-	tooltipPlacement?: FloatingPlacement
 	/** The `data-slot` anchor of the button. A wrapper sets it to anchor the button as its own part. */
 	'data-slot'?: string
 	className?: string
@@ -216,7 +200,8 @@ type IconButtonActionProps = IconButtonActionLook & {
  * the button is a toggle. Without them, it is an action, and `href` makes it a
  * link.
  */
-export type IconButtonProps = IconButtonName &
+export type IconButtonProps = TooltipProp &
+	IconButtonName &
 	IconButtonOwnProps &
 	(IconButtonToggleProps | IconButtonActionProps)
 
@@ -315,7 +300,10 @@ function isIconList(icon: IconButtonOwnProps['icon']): icon is readonly ReactEle
  * - An action with `active` takes the held-down wash with no `aria-pressed`,
  *   for a button whose target is on, such as a search trigger with a query.
  *
- * `tooltip` adds a tooltip. `disabled` keeps the focus that the button has: the
+ * `tooltip` adds a tooltip, as on `Button`. A tooltip of `true` shows the
+ * `aria-label`. A group of icon buttons puts the tooltip across the axis that
+ * the group runs along (`{ content: true, placement: 'right' }`), so it does
+ * not cover the next button. `disabled` keeps the focus that the button has: the
  * button is `aria-disabled`, leaves the tab order, and drops each press.
  *
  * @remarks
@@ -342,8 +330,6 @@ export function IconButton(props: IconButtonProps) {
 		animate = true,
 		mirror = false,
 		variant = 'bare',
-		tooltip,
-		tooltipPlacement,
 		disabled = false,
 		lockable,
 		active = false,
@@ -355,8 +341,8 @@ export function IconButton(props: IconButtonProps) {
 			pressedIcon?: IconProps['icon']
 			animate?: boolean
 			variant?: IconButtonVariant
-			tooltip?: ReactNode
-		} & IconButtonRest
+		} & TooltipProp &
+		IconButtonRest
 
 	const { toggle, pressed, onClick } = usePress({
 		pressed: pressedProp,
@@ -375,25 +361,23 @@ export function IconButton(props: IconButtonProps) {
 	const { prefix, children } = iconButtonContent(icon, swapIcon, pressed, animate, mirror)
 
 	return (
-		<IconButtonTooltip tooltip={tooltip} label={rest['aria-label']} placement={tooltipPlacement}>
-			<Button
-				lockable={lockable ?? !toggle}
-				data-slot="icon-button"
-				{...(rest as ComponentProps<typeof Button>)}
-				type={rest.href === undefined ? 'button' : undefined}
-				variant={held && variant === 'plain' ? 'soft' : variant}
-				data-active={dataAttr(held && variant === 'bare')}
-				aria-pressed={toggle ? pressed : undefined}
-				// A disabled button keeps the focus that it has, but Tab goes past it, as
-				// it goes past a native disabled button. Only `disabled` writes these
-				// props, so the props of a lock that the caller spreads stay.
-				{...(disabled && disabledProps)}
-				// One handler serves the button and the link.
-				onClick={onClick as MouseEventHandler<HTMLElement> | undefined}
-				prefix={prefix}
-			>
-				{children}
-			</Button>
-		</IconButtonTooltip>
+		<Button
+			lockable={lockable ?? !toggle}
+			data-slot="icon-button"
+			{...(rest as ComponentProps<typeof Button>)}
+			type={rest.href === undefined ? 'button' : undefined}
+			variant={held && variant === 'plain' ? 'soft' : variant}
+			data-active={dataAttr(held && variant === 'bare')}
+			aria-pressed={toggle ? pressed : undefined}
+			// A disabled button keeps the focus that it has, but Tab goes past it, as
+			// it goes past a native disabled button. Only `disabled` writes these
+			// props, so the props of a lock that the caller spreads stay.
+			{...(disabled && disabledProps)}
+			// One handler serves the button and the link.
+			onClick={onClick as MouseEventHandler<HTMLElement> | undefined}
+			prefix={prefix}
+		>
+			{children}
+		</Button>
 	)
 }

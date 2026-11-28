@@ -1,16 +1,15 @@
 'use client'
 
 import { Check, Clipboard } from 'lucide-react'
-import type { ComponentProps, ReactElement, ReactNode } from 'react'
+import type { ComponentProps, ReactElement } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
-import type { FloatingPlacement } from '../../hooks/use-floating-panel'
 import { Glyph } from '../../primitives/glyph'
 import { useIntl } from '../../primitives/intl/use-intl'
 import type { ButtonVariants } from '../../recipes/kata/button'
 import { Button } from '../button'
 import { IconButtonSwap } from '../icon-button/icon-button-swap'
-import { IconButtonTooltip } from '../icon-button/icon-button-tooltip'
+import type { TooltipProp } from '../tooltip/tooltip-prop'
 import { copyButtonMessages } from './copy-button-messages'
 import { useCopyButtonState } from './use-copy-button-state'
 
@@ -63,19 +62,8 @@ export type CopyButtonProps = {
 	 * @defaultValue `'Copy to clipboard'`, in the language of the reader.
 	 */
 	'aria-label'?: string
-	/**
-	 * A tooltip on hover and focus, as on {@link IconButton}. `true` shows the
-	 * accessible name, so the tooltip shows "Copied" while the copied state
-	 * holds. Other content does not change with the state.
-	 * @defaultValue no tooltip
-	 */
-	tooltip?: ReactNode
-	/**
-	 * The side of the tooltip.
-	 * @defaultValue 'top'
-	 */
-	tooltipPlacement?: FloatingPlacement
-} & Omit<ComponentProps<'button'>, 'children' | 'type' | 'color' | 'aria-label'>
+} & TooltipProp &
+	Omit<ComponentProps<'button'>, 'children' | 'type' | 'color' | 'aria-label'>
 
 /**
  * A button that copies text to the clipboard. It has the look of
@@ -92,9 +80,9 @@ export type CopyButtonProps = {
  * state (`data-copied:` or `not-data-copied:`). A consumer cannot override the
  * attribute.
  *
- * `tooltip` adds a tooltip with the rule of IconButton. A tooltip of `true`
- * shows the accessible name and gives no description, so a screen reader does
- * not read the name two times.
+ * `tooltip` adds a tooltip, as on `Button`. A tooltip of `true` shows the
+ * accessible name, so it shows "Copied" while the copied state holds. Other
+ * content does not change with the state.
  *
  * A consumer `onClick` runs before the copy. Its `preventDefault()` does not
  * cancel the copy, because the copy is the activation of the button.
@@ -113,8 +101,6 @@ export function CopyButton({
 	onCopiedChange,
 	onCopyError,
 	'aria-label': ariaLabel,
-	tooltip,
-	tooltipPlacement,
 	...props
 }: CopyButtonProps) {
 	const intl = useIntl()
@@ -137,30 +123,28 @@ export function CopyButton({
 		: (ariaLabel ?? intl.formatMessage(copyButtonMessages.copy))
 
 	return (
-		<IconButtonTooltip tooltip={tooltip} label={label} placement={tooltipPlacement}>
-			<Button
-				// A copy changes no value, so a locked scope, such as a submitting form,
-				// leaves it live.
-				lockable={false}
-				data-slot="copy-button"
-				{...props}
-				type="button"
-				variant="bare"
-				color={copied ? 'green' : undefined}
-				size={size}
-				data-copied={dataAttr(copied)}
-				disabled={disabled}
-				onClick={handleClick}
-				aria-label={label}
-				className={className}
-				prefix={
-					<IconButtonSwap
-						icon={icon ?? <Glyph icon={Clipboard} />}
-						pressedIcon={<Glyph icon={Check} />}
-						pressed={copied}
-					/>
-				}
-			/>
-		</IconButtonTooltip>
+		<Button
+			// A copy changes no value, so a locked scope, such as a submitting form,
+			// leaves it live.
+			lockable={false}
+			data-slot="copy-button"
+			{...props}
+			type="button"
+			variant="bare"
+			color={copied ? 'green' : undefined}
+			size={size}
+			data-copied={dataAttr(copied)}
+			disabled={disabled}
+			onClick={handleClick}
+			aria-label={label}
+			className={className}
+			prefix={
+				<IconButtonSwap
+					icon={icon ?? <Glyph icon={Clipboard} />}
+					pressedIcon={<Glyph icon={Check} />}
+					pressed={copied}
+				/>
+			}
+		/>
 	)
 }

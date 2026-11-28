@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest'
+import { Button } from '../../components/button'
+import { TooltipWrap } from '../../components/tooltip'
+import { resolveTooltip } from '../../components/tooltip/tooltip-prop'
+import { renderUI, screen, setupUser } from '../helpers'
+
+describe('resolveTooltip', () => {
+	it('gives no tooltip for a value with no content', () => {
+		for (const value of [undefined, null, false, '', []]) {
+			expect(resolveTooltip(value, 'Name')).toBeNull()
+		}
+
+		expect(resolveTooltip({ content: '' }, 'Name')).toBeNull()
+	})
+
+	it('gives the name for `true`, and no tooltip with no name', () => {
+		expect(resolveTooltip(true, 'Name')).toEqual({ content: 'Name', echo: true })
+
+		expect(resolveTooltip({ content: true, delay: 0 }, 'Name')).toEqual({
+			content: 'Name',
+			delay: 0,
+			echo: true,
+		})
+
+		expect(resolveTooltip(true, undefined)).toBeNull()
+
+		expect(resolveTooltip(true, '')).toBeNull()
+	})
+
+	it('reads an element, an array, and a promise as content, not as a config', () => {
+		const element = <span>Text</span>
+
+		expect(resolveTooltip(element, undefined)).toEqual({ content: element, echo: false })
+
+		expect(resolveTooltip(['a', 'b'], undefined)).toEqual({ content: ['a', 'b'], echo: false })
+
+		const promise = Object.assign(Promise.resolve('a'), { content: 'b' })
+
+		expect(resolveTooltip(promise, undefined)?.content).toBe(promise)
+	})
+
+	it('reads the options of the object form', () => {
+		expect(resolveTooltip({ content: 'Text', placement: 'right', glass: true }, 'Name')).toEqual({
+			content: 'Text',
+			placement: 'right',
+			glass: true,
+			echo: false,
+		})
+	})
+})
+
+describe('TooltipWrap', () => {
+	it('gives the element alone with no tooltip', () => {
+		const { container } = renderUI(
+			<TooltipWrap tooltip={undefined}>
+				<button type="button">Save</button>
+			</TooltipWrap>,
+		)
+
+		expect(container.querySelector('[data-slot="tooltip-trigger"]')).toBeNull()
+	})
+
+	it('describes the element with the content of the object form', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<TooltipWrap tooltip={{ content: 'Saves a draft', placement: 'right' }}>
+				<button type="button">Save</button>
+			</TooltipWrap>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Saves a draft')
+
+		expect(screen.getByRole('button')).toHaveAccessibleDescription('Saves a draft')
+	})
+
+	it('keeps the description of the caller with a tooltip of `true`', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<>
+				<TooltipWrap tooltip name="Delete">
+					<button type="button" aria-label="Delete" aria-describedby="hint" />
+				</TooltipWrap>
+				<p id="hint">Deletes the row</p>
+			</>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Delete')
+
+		expect(screen.getByRole('button')).toHaveAccessibleDescription('Deletes the row')
+	})
+})
+
+describe('Button tooltip', () => {
+	it('describes a labeled button with its tooltip content', async () => {
+		const user = setupUser()
+
+		renderUI(<Button tooltip="Saves a draft">Save</Button>)
+
+		await user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Saves a draft')
+
+		expect(screen.getByRole('button', { name: 'Save' })).toHaveAccessibleDescription(
+			'Saves a draft',
+		)
+	})
+
+	it('shows the aria-label for `true`, with no description', async () => {
+		const user = setupUser()
+
+		renderUI(<Button aria-label="Close" tooltip={{ content: true, placement: 'bottom' }} />)
+
+		await user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Close')
+
+		expect(screen.getByRole('button')).not.toHaveAttribute('aria-describedby')
+	})
+
+	it('renders no tooltip for `true` with no aria-label', async () => {
+		const user = setupUser()
+
+		renderUI(<Button tooltip>Save</Button>)
+
+		await user.tab()
+
+		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+	})
+
+	it('shows no tooltip on a native disabled button', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Button tooltip="Saves a draft" disabled>
+				Save
+			</Button>,
+		)
+
+		await user.hover(screen.getByRole('button'))
+
+		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+	})
+})

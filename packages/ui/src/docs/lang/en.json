@@ -1389,7 +1389,7 @@
 	},
 	"docs.demo.1509f561f241": {
 		"defaultMessage": "Save",
-		"description": "Text of a demo in the docs, in components/button/disabled.tsx, components/button/playground.tsx, components/card/playground.tsx and 6 more."
+		"description": "Text of a demo in the docs as aria-label, in components/button/disabled.tsx, components/button/playground.tsx, components/card/playground.tsx and 7 more."
 	},
 	"docs.demo.154060179c01": {
 		"defaultMessage": "Copy the code to the clipboard.",
@@ -2830,6 +2830,10 @@
 	"docs.demo.5d772ebb89f0": {
 		"defaultMessage": "This username is available.",
 		"description": "Text of a demo in the docs, in components/input/validation.tsx."
+	},
+	"docs.demo.5d8e9b68160b": {
+		"defaultMessage": "Saves a draft of the order",
+		"description": "Text of a demo in the docs as content, in components/tooltip/tooltip-prop.tsx."
 	},
 	"docs.demo.5dbc4cdbaddb": {
 		"defaultMessage": "Type a date that does not exist, such as February 30.",
@@ -5621,7 +5625,7 @@
 	},
 	"docs.demo.e2d0a54968ea": {
 		"defaultMessage": "Delete",
-		"description": "Text of a demo in the docs as aria-label, label, in components/command-palette/commands.tsx, components/confirm/ask-with-a-hook.tsx, components/context-menu/with-actions.tsx and 12 more."
+		"description": "Text of a demo in the docs as aria-label, label, in components/command-palette/commands.tsx, components/confirm/ask-with-a-hook.tsx, components/context-menu/with-actions.tsx and 13 more."
 	},
 	"docs.demo.e2d0c55ef24b": {
 		"defaultMessage": "Zoom:",
@@ -8027,74 +8031,6 @@
 		"defaultMessage": "Tooltip",
 		"description": "The label of a field of a playground in the docs. The field sets the prop tooltip of MapPlat."
 	},
-	"docs.prop.tooltipPlacement": {
-		"defaultMessage": "Tooltip placement",
-		"description": "The label of a field of a playground in the docs. The field sets the prop tooltipPlacement of CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.bottom": {
-		"defaultMessage": "Bottom",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'bottom' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.bottom-auto": {
-		"defaultMessage": "Bottom auto",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'bottom-auto' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.bottom-end": {
-		"defaultMessage": "Bottom end",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'bottom-end' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.bottom-start": {
-		"defaultMessage": "Bottom start",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'bottom-start' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.left": {
-		"defaultMessage": "Left",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'left' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.left-auto": {
-		"defaultMessage": "Left auto",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'left-auto' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.left-end": {
-		"defaultMessage": "Left end",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'left-end' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.left-start": {
-		"defaultMessage": "Left start",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'left-start' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.right": {
-		"defaultMessage": "Right",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'right' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.right-auto": {
-		"defaultMessage": "Right auto",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'right-auto' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.right-end": {
-		"defaultMessage": "Right end",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'right-end' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.right-start": {
-		"defaultMessage": "Right start",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'right-start' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.top": {
-		"defaultMessage": "Top",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'top' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.top-auto": {
-		"defaultMessage": "Top auto",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'top-auto' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.top-end": {
-		"defaultMessage": "Top end",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'top-end' on CopyButton, IconButton."
-	},
-	"docs.prop.tooltipPlacement.top-start": {
-		"defaultMessage": "Top start",
-		"description": "An option of the Tooltip placement field of a playground in the docs. It sets the prop tooltipPlacement to 'top-start' on CopyButton, IconButton."
-	},
 	"docs.prop.totals": {
 		"defaultMessage": "Totals",
 		"description": "The label of a field of a playground in the docs. The field sets the prop totals of PivotTable."
@@ -9858,6 +9794,10 @@
 	"docs.title.tooltip": {
 		"defaultMessage": "Tooltip",
 		"description": "The title of an example on a page of the docs. It comes from the file name tooltip.tsx."
+	},
+	"docs.title.tooltip-prop": {
+		"defaultMessage": "Tooltip prop",
+		"description": "The title of an example on a page of the docs. It comes from the file name tooltip-prop.tsx."
 	},
 	"docs.title.tooltip-trigger": {
 		"defaultMessage": "Tooltip trigger",

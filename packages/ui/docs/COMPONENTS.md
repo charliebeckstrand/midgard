@@ -73,7 +73,7 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > For a copy control with a text label, use `useCopyButtonState` from `copy-button`.
 
-> `CopyButton` takes `tooltip` and `tooltipPlacement` as `IconButton` does. A `true` tooltip follows the copied state: it shows the `aria-label`, and then "Copied" after a copy.
+> `Button`, `CopyButton`, and `IconButton` take the one `tooltip` prop of `TooltipProp` from `tooltip`. A `true` tooltip of `CopyButton` follows the copied state: it shows the `aria-label`, and then "Copied" after a copy.
 
 > `IconButton` is the one icon-only control: an action, a toggle with `pressed`, `defaultPressed`, or `onPressedChange`, or a link with `href`. A toggle with no `pressedIcon` shows its state with the held-down wash of its variant. An action with `active` shows the same wash with no `aria-pressed`, for a button that opens a control while its target is on. `icon` also takes a list of elements, for a button that shows more than one glyph. Its `disabled` keeps the focus that the button has: the button is `aria-disabled`, leaves the tab order, and drops each press. `tooltip` adds a tooltip, and `true` shows the `aria-label`.
 
@@ -92,6 +92,8 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 `dialog` · `drawer` · `sheet` · `popover` · `tooltip` · `confirm` · `alert` · `banner` · `toast` · `lightbox`
 
 > A hover `Tooltip` stays open while the pointer moves onto its content. The reader can thus rest on the text (WCAG 2.2 SC 1.4.13). Escape closes it. `interactive` only lets the content hold controls. While the content is open, the trigger has `data-tooltip-open`. The content portals out of the host of the trigger. A host that shows on hover reads the attribute and stays while the pointer is on the content.
+
+> A component that a tooltip can describe takes the one `tooltip` prop (`TooltipProp`). It takes content, or a `TooltipConfig` object with the content and the options of `Tooltip`, such as `{ content: true, placement: 'right' }`. `true` shows the `aria-label` and adds no description. Other content describes the trigger. `TooltipWrap` puts the tooltip of the prop around an element, so a component of an app can take the prop too. `tooltip-prop-boundary.test.ts` holds the rule: no other props type declares a `tooltip` prop or a sibling prop such as `tooltipPlacement`.
 
 > A `TooltipGroup` makes its tooltips act as one set. The first tooltip waits for its `delay`. While a tooltip of the group is open, and for 300 ms after it closes, the next tooltip opens at once with no animation. The open tooltip then closes at once. Each `Toolbar` is a group.
 

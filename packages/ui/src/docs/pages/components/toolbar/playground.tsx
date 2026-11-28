@@ -13,7 +13,10 @@ export default function ToolbarPlayground(props: ToolbarProps) {
 
 	// A tooltip opens across the axis of the toolbar, so it does not cover the
 	// next button.
-	const placement = props.orientation === 'vertical' ? 'right' : 'top'
+	const tooltip = {
+		content: true,
+		placement: props.orientation === 'vertical' ? 'right' : 'top',
+	} as const
 
 	return (
 		<Toolbar {...props} aria-label="Formatting">
@@ -22,24 +25,21 @@ export default function ToolbarPlayground(props: ToolbarProps) {
 				aria-label="Bold"
 				variant="plain"
 				defaultPressed={false}
-				tooltip
-				tooltipPlacement={placement}
+				tooltip={tooltip}
 			/>
 			<IconButton
 				icon={<Italic />}
 				aria-label="Italic"
 				variant="plain"
 				defaultPressed={false}
-				tooltip
-				tooltipPlacement={placement}
+				tooltip={tooltip}
 			/>
 			<IconButton
 				icon={<Underline />}
 				aria-label="Underline"
 				variant="plain"
 				defaultPressed={false}
-				tooltip
-				tooltipPlacement={placement}
+				tooltip={tooltip}
 			/>
 			<ToolbarSeparator />
 			{alignments.map((alignment) => (
@@ -50,8 +50,7 @@ export default function ToolbarPlayground(props: ToolbarProps) {
 					variant="plain"
 					pressed={align === alignment.value}
 					onPressedChange={() => setAlign(alignment.value)}
-					tooltip
-					tooltipPlacement={placement}
+					tooltip={tooltip}
 				/>
 			))}
 		</Toolbar>
