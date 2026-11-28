@@ -25,6 +25,8 @@ export type BarMark = {
 	bottom: number
 	/** Whether the bar's data end sits past the baseline on the positive side: up, or to the right. */
 	positive: boolean
+	/** The number of lit cells of a cell bar (`cells` of BarChart). A plain bar has none. */
+	cells?: number
 }
 
 /**
@@ -138,7 +140,7 @@ function barSpanFields(
  *
  * @internal
  */
-function groupSlots(
+export function groupSlots(
 	band: BandScale,
 	seriesCount: number,
 	thick: boolean,

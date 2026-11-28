@@ -37,6 +37,18 @@ export const k = {
 	barTrack: {
 		hatch: mode('stroke-zinc-300', 'dark:stroke-zinc-700'),
 		area: 'forced-colors:hidden',
+		/**
+		 * The cells under cell bars (`cells` of BarChart), in the no-data fill of a heatmap cell, one
+		 * step off the surface. The cells that a bar does not light show as empty. Under forced colors
+		 * they stay: each is a shape of its own, so it hides no bar end. There each takes the ground
+		 * and a `GrayText` edge, so an empty cell reads as an empty slot beside the hatched lit cells.
+		 */
+		cell: [
+			...mode('fill-zinc-100', 'dark:fill-zinc-800'),
+			'forced-color-adjust-none',
+			'forced-colors:fill-[Canvas]',
+			'forced-colors:stroke-[GrayText]',
+		],
 	},
 	/** The axis baseline (`line`) and its value-axis title (`title`). */
 	axis: {

@@ -8,6 +8,7 @@ import {
 } from '../../../kit/index.ts'
 import Animated from './animated.tsx'
 import Callouts from './callouts.tsx'
+import Cells from './cells.tsx'
 import ContextMenuItems from './context-menu-items.tsx'
 import LegendPlacement from './legend-placement.tsx'
 import NegativeValues from './negative-values.tsx'
@@ -42,6 +43,7 @@ export default function ChartPage() {
 					<Example of={ReferenceLines} />
 					<Example of={Track} />
 					<Example of={Callouts} />
+					<Example of={Cells} />
 					<Example of={LegendPlacement} />
 					<Example of={Animated} />
 					<Example of={TooltipTrigger} />
