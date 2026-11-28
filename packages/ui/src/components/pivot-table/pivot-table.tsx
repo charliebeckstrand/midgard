@@ -13,8 +13,8 @@ import {
 	TableFoot,
 	TableHead,
 	TableHeader,
+	type TableProps,
 	TableRow,
-	type TableVariants,
 } from '../table'
 import type { PivotAggregation } from './types'
 import { type PivotTableKeys, usePivotTable } from './use-pivot-table'
@@ -31,14 +31,13 @@ const messages = defineMessages({
 export type PivotTotals = 'row' | 'col' | 'both' | 'none'
 
 /**
- * Props for {@link PivotTable}.
+ * Props for {@link PivotTable}: the props of {@link Table}, without `children`,
+ * plus the pivot props. The root `<div>`, which is the scroll container, takes
+ * the rest, as in {@link Table}. `tableProps` goes to the `<table>` element.
  *
  * @typeParam T - The shape of each source row.
  */
-export type PivotTableProps<T> = Pick<
-	TableVariants,
-	'size' | 'outline' | 'striped' | 'hover' | 'bleed'
-> & {
+export type PivotTableProps<T> = Omit<TableProps, 'children'> & {
 	/** Source rows to pivot. */
 	rows: readonly T[]
 	/** Fields that identify the row, column, and value dimension of the pivot. */
@@ -57,9 +56,10 @@ export type PivotTableProps<T> = Pick<
 	columnOrder?: readonly string[]
 	/** Rendered when no source rows match a (row × column) group. @defaultValue '—' */
 	emptyCell?: ReactNode
-	/** Classes for the `<table>` element. */
-	className?: string
-	/** Accessible name for the table: a caption-equivalent for a dense pivot. Optional; a native `<table>` is valid unnamed. */
+	/**
+	 * Accessible name for the table: a caption-equivalent for a dense pivot. Optional; a native `<table>` is valid unnamed.
+	 * To name the table from a visible heading, put `aria-labelledby` in `tableProps`.
+	 */
 	'aria-label'?: string
 }
 
@@ -90,7 +90,9 @@ export function PivotTable<T>({
 	hover,
 	bleed,
 	className,
+	tableProps,
 	'aria-label': ariaLabel,
+	...props
 }: PivotTableProps<T>) {
 	const { rowKeys, columnKeys, cellValue, rowTotal, columnTotals, grandTotal } = usePivotTable(
 		rows,
@@ -115,13 +117,14 @@ export function PivotTable<T>({
 
 	return (
 		<Table
+			{...props}
 			className={className}
 			size={size}
 			outline={outline}
 			striped={striped}
 			hover={hover}
 			bleed={bleed}
-			tableProps={{ 'data-slot': 'pivot-table', 'aria-label': ariaLabel }}
+			tableProps={{ 'data-slot': 'pivot-table', 'aria-label': ariaLabel, ...tableProps }}
 		>
 			<TableHead>
 				<TableRow>
