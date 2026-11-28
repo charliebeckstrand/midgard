@@ -40,7 +40,14 @@ import { LoadingDots, LoadingSpinner } from '../../../components/loading'
 import { MaskInput, phoneMask } from '../../../components/mask-input'
 import { Menu, MenuContent, MenuItem, MenuShortcut, MenuTrigger } from '../../../components/menu'
 import { NumberInput } from '../../../components/number-input'
-import { PaginationNext, PaginationPrevious } from '../../../components/pagination'
+import {
+	Pagination,
+	PaginationGap,
+	PaginationList,
+	PaginationNext,
+	PaginationPage,
+	PaginationPrevious,
+} from '../../../components/pagination'
 import {
 	PasswordConfirm,
 	PasswordConfirmNew,
@@ -265,6 +272,17 @@ const FIXTURES: { [N in SizedComponent]: (size: (typeof SIZE_AXES)[N][number]) =
 	),
 	MenuShortcut: (size) => <MenuShortcut size={size as never}>⌘E</MenuShortcut>,
 	NumberInput: (size) => <NumberInput size={size as never} aria-label="Count" defaultValue={1} />,
+	Pagination: (size) => (
+		<Pagination size={size}>
+			<PaginationPrevious href="#previous" />
+			<PaginationList>
+				<PaginationPage current>1</PaginationPage>
+				<PaginationGap />
+				<PaginationPage>9</PaginationPage>
+			</PaginationList>
+			<PaginationNext href="#next" />
+		</Pagination>
+	),
 	PaginationNext: (size) => <PaginationNext size={size as never} href="#next" />,
 	PaginationPrevious: (size) => <PaginationPrevious size={size as never} href="#previous" />,
 	PasswordConfirmNew: (size) => (
