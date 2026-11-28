@@ -91,7 +91,8 @@ type Entry = { finding: string; paths: readonly string[]; reason: string }
 
 /**
  * The findings that a known defect of `ui` causes, by finding. A finding is
- * `drop from <stop>`, `covered <stop>`, or `role <role> <stop>`. A stop is
+ * `drop from <stop>`, `covered <stop>`, `role <role> <stop>`, or `error
+ * <text>`. A stop is
  * `<owner>/<name>`: its name is its `data-slot`, or its role or tag, and its
  * owner is the `data-slot` of the nearest ancestor that has one. The case
  * fails when a finding of a page is gone, so the page goes from the entry
@@ -506,12 +507,51 @@ async function keepAccessibilityTree(tab: Page): Promise<void> {
 }
 
 /**
+ * Collects each error of `tab` from now on as a finding: each uncaught error,
+ * and each error that the console logs, such as an error that an error
+ * boundary of React catches. A resource that fails to load is not an error of
+ * the page here, because the tab blocks each other origin, and the base and
+ * the hydration tests check the loads of the build.
+ */
+function collectErrors(tab: Page): Finding[] {
+	const errors: Finding[] = []
+
+	tab.on('pageerror', (error) => {
+		const [, ...frames] = (error.stack ?? '').split('\n')
+
+		errors.push({ finding: `error ${error.message}`, detail: frames.join('\n').trim() })
+	})
+
+	tab.on('console', (message) => {
+		const text = message.text()
+
+		if (message.type() !== 'error' || text.startsWith('Failed to load resource')) return
+
+		const { url, lineNumber } = message.location()
+
+		errors.push({ finding: `error ${text}`, detail: `console.error at ${url}:${lineNumber}` })
+	})
+
+	return errors
+}
+
+/**
  * Walks the page at `route` forward and back, after its idle-time loads end
- * and its layout settles, and gives the findings of both walks.
+ * and its layout settles, and gives the findings of both walks, with each
+ * error of the page from its load to the end of the walks.
  */
 async function readPage(route: string, context: TestContext): Promise<Finding[]> {
 	const tab = await openTab(context)
 
+	const errors = collectErrors(tab)
+
+	const findings = await walkPage(tab, route)
+
+	return [...findings, ...errors]
+}
+
+/** Walks the page at `route` in `tab` forward and back, and gives the findings of both walks. */
+async function walkPage(tab: Page, route: string): Promise<Finding[]> {
 	await loadBuildPage(tab, route)
 
 	await waitForIdleLoads(tab, { limit: IDLE_LIMIT })
@@ -557,7 +597,7 @@ async function readPage(route: string, context: TestContext): Promise<Finding[]>
 // Each case opens its own tab, so the pages load side by side.
 describe.concurrent('a prerendered page of the docs build, by keyboard', () => {
 	it.for(PATHS)(
-		'%s keeps the focus on a visible interactive element at each Tab stop',
+		'%s keeps the focus on a visible interactive element at each Tab stop, with no error',
 		async (route, context) => {
 			const { expect } = context
 
