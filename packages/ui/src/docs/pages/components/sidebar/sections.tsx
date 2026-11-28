@@ -1,5 +1,4 @@
 import { Folder, House, Inbox, LogOut, MessageCircle, Plus, Settings } from 'lucide-react'
-import { useState } from 'react'
 import { Flex } from 'ui/flex'
 import { Heading } from 'ui/heading'
 import { IconButton } from 'ui/icon-button'
@@ -32,22 +31,15 @@ const chats = [
 ]
 
 export default function Sections() {
-	const [active, setActive] = useState('home')
-
 	return (
-		<Sidebar aria-label="Workspace">
+		<Sidebar aria-label="Workspace" defaultValue="home">
 			<SidebarHeader>
 				<Heading level={3}>Workspace</Heading>
 			</SidebarHeader>
 			<SidebarBody>
 				<SidebarList aria-label="Main">
 					{main.map((item) => (
-						<SidebarItem
-							key={item.value}
-							icon={item.icon}
-							current={active === item.value}
-							onClick={() => setActive(item.value)}
-						>
+						<SidebarItem key={item.value} icon={item.icon} value={item.value}>
 							<SidebarLabel>{item.label}</SidebarLabel>
 						</SidebarItem>
 					))}
@@ -70,12 +62,7 @@ export default function Sections() {
 					</Flex>
 					<SidebarList aria-label="Projects">
 						{projects.map((project) => (
-							<SidebarItem
-								key={project.value}
-								icon={<Folder />}
-								current={active === project.value}
-								onClick={() => setActive(project.value)}
-							>
+							<SidebarItem key={project.value} icon={<Folder />} value={project.value}>
 								<SidebarLabel>{project.label}</SidebarLabel>
 							</SidebarItem>
 						))}
@@ -91,12 +78,7 @@ export default function Sections() {
 					</Flex>
 					<SidebarList aria-label="Chats">
 						{chats.map((chat) => (
-							<SidebarItem
-								key={chat.value}
-								icon={<MessageCircle />}
-								current={active === chat.value}
-								onClick={() => setActive(chat.value)}
-							>
+							<SidebarItem key={chat.value} icon={<MessageCircle />} value={chat.value}>
 								<SidebarLabel>{chat.label}</SidebarLabel>
 							</SidebarItem>
 						))}
