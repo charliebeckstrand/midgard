@@ -1,16 +1,17 @@
 'use client'
 
 import { AnimatePresence } from 'motion/react'
-import { memo, useMemo } from 'react'
+import { memo, useId, useMemo } from 'react'
 import { cn } from '../../../../core/cn'
 import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-motion'
 import * as m from '../../../../primitives/reduced-motion/reduced-motion-elements'
+import { k } from '../../../../recipes/kata/chart'
 import { rangeKeys } from '../../../../utilities/range-keys'
 import { type ChartPaint, fillClass, rawColor } from '../chart-color/paint'
 import type { BarMark } from '../chart-geometry/bar'
 import { BAR_GROW, BAR_SHRINK, barGrow, barGrowDelay } from '../chart-motion'
 import type { ChartOrientation } from '../chart-orientation'
-import { textureClass, textureStyle } from '../chart-pattern-defs'
+import { TrackTile, textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass, spotClass } from '../chart-series'
 import { useChartMarkEmphasis, useChartMarkLit } from '../context'
 import { useChartSpot } from '../use-chart-spot'
@@ -365,3 +366,26 @@ const AnimatedBarSeries = memo(function AnimatedBarSeries({
 		</AnimatePresence>
 	)
 })
+
+/**
+ * The hatched track behind the bars (the `track` prop of BarChart): one path of
+ * every track (`barTracks`), filled with the track tile. It takes no
+ * pointer and no emphasis, and it does not animate.
+ *
+ * @internal
+ */
+export function ChartBarTrack({ d }: { d: string }) {
+	const id = `chart-track-${useId()}`
+
+	if (!d) return null
+
+	return (
+		<g data-slot="chart-bar-track" pointerEvents="none" className={k.barTrack.area}>
+			<defs>
+				<TrackTile id={id} />
+			</defs>
+
+			<path d={d} fill={`url(#${id})`} />
+		</g>
+	)
+}

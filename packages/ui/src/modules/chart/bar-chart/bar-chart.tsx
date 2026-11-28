@@ -7,11 +7,12 @@ import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
 import {
 	type BarMark,
 	barMarks,
+	barTracks,
 	stackedBarMarks,
 	stackedBarSnaps,
 } from '../engine/chart-geometry/bar'
 import { barMarkAt } from '../engine/chart-hit-test'
-import { AnimatedChartBarMarks, ChartBarMarks } from '../engine/chart-marks/bar'
+import { AnimatedChartBarMarks, ChartBarMarks, ChartBarTrack } from '../engine/chart-marks/bar'
 import { BAR_SHRINK } from '../engine/chart-motion'
 import type { ChartOrientation } from '../engine/chart-orientation'
 import type { BandScale } from '../engine/chart-scale'
@@ -51,6 +52,17 @@ export type BarChartProps<T = never> = CartesianChartProps<T> & {
 	 * @defaultValue false
 	 */
 	thick?: boolean
+	/**
+	 * Draws a hatched track behind each bar, across the full extent of the value
+	 * axis, so that a bar reads as a share of the whole range. Pin the end of the
+	 * value axis (`axes.y.max`), for example at 100, when that range is the whole.
+	 * Grouped bars take one track each, and a stacked column takes one. A
+	 * category with no bar keeps its track. The track takes no pointer, does not
+	 * recede with the marks, and does not animate. It does not show at the spark
+	 * tier or under forced colors.
+	 * @defaultValue false
+	 */
+	track?: boolean
 	/**
 	 * With `references`, each reference rule's label and value draw on it in
 	 * place of its hover tooltip. A bar takes no point labels, so `references` is the one
@@ -113,7 +125,13 @@ function stackedColumns(
  * ```
  */
 export function BarChart<T>(props: BarChartProps<T>) {
-	const { animate = false, orientation = 'vertical', stacked = false, thick = false } = props
+	const {
+		animate = false,
+		orientation = 'vertical',
+		stacked = false,
+		thick = false,
+		track = false,
+	} = props
 
 	const chart = useChartCartesian(props, {
 		referenceLabels: Boolean(props.labels?.references),
@@ -177,6 +195,33 @@ export function BarChart<T>(props: BarChartProps<T>) {
 		/>
 	)
 
+	// One track for each bar slot, so the series that the layout holds set the
+	// slots, as they do for the marks. The spark tier draws no chrome.
+	const tracks = useMemo(
+		() =>
+			track && chart.tier !== 'spark'
+				? barTracks(
+						stacked ? 1 : drawn.length,
+						chart.bandPositions.length,
+						chart.band,
+						chart.plot,
+						chart.orientation,
+						thick,
+					)
+				: '',
+		[
+			track,
+			chart.tier,
+			stacked,
+			drawn.length,
+			chart.bandPositions.length,
+			chart.band,
+			chart.plot,
+			chart.orientation,
+			thick,
+		],
+	)
+
 	// Spark needs no gate here: the frame renders the drawing pointer-inert and the
 	// crosshair and hit layer stand themselves down through ChartTierContext.
 	return (
@@ -185,6 +230,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			chart={chart}
 			fullscreen={<BarChart {...props} />}
 			marks={marksNode}
+			underlay={tracks ? <ChartBarTrack d={tracks} /> : undefined}
 			crosshairOver
 			markAt={(x, y) => {
 				// Isolation mirrors the readout: on a bar, that bar.

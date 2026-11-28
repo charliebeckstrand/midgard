@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
 	barMarks,
+	barTracks,
 	stackedBarMarks,
 	stackedBarSnaps,
 } from '../../modules/chart/engine/chart-geometry/bar'
@@ -83,6 +84,35 @@ describe('barMarks', () => {
 		expect((capped?.[0]?.x1 ?? 0) - (capped?.[0]?.x ?? 0)).toBe(24)
 
 		expect((full?.[0]?.x1 ?? 0) - (full?.[0]?.x ?? 0)).toBe(wide.width)
+	})
+})
+
+describe('barTracks', () => {
+	const band = bandScale({ count: 2, range: [0, 200] })
+
+	const plot = { x: 0, y: 10, width: 200, height: 90 }
+
+	it('spans the full plot on the value axis over each bar slot', () => {
+		const [bar] = barMarks([[40, null]], band, (value) => 100 - value, 100)[0] ?? []
+
+		const d = barTracks(1, 2, band, plot)
+
+		// One track for each category, a gap included.
+		expect(d.match(/M /g)).toHaveLength(2)
+
+		// The first track has the band span of its bar, from the plot top to the plot floor.
+		expect(d.startsWith(`M ${bar?.x} 10 H ${bar?.x1} V 100 H ${bar?.x} Z`)).toBe(true)
+	})
+
+	it('takes one track for each series of a group', () => {
+		expect(barTracks(3, 2, band, plot).match(/M /g)).toHaveLength(6)
+	})
+
+	it('transposes when horizontal', () => {
+		const d = barTracks(1, 1, bandScale({ count: 1, range: [10, 100] }), plot, 'horizontal')
+
+		// The value axis runs the plot width: x from 0 to 200.
+		expect(d).toMatch(/^M 0 \S+ V \S+ H 200 V \S+ Z$/)
 	})
 })
 

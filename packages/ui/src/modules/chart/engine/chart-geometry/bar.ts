@@ -8,7 +8,7 @@
 
 import { BAR_END_RADIUS, BAR_MAX_WIDTH, MARK_GAP } from '../chart-constants'
 import { coord } from '../chart-coords'
-import type { ChartOrientation } from '../chart-orientation'
+import type { ChartOrientation, PlotRect } from '../chart-orientation'
 import type { BandScale } from '../chart-scale'
 
 /** One drawable bar: its path, hit rect, and the animation facts about it. @internal */
@@ -131,6 +131,34 @@ function barSpanFields(
 }
 
 /**
+ * The slots of a grouped band: the thickness of each bar, and the band-axis
+ * start of the bar of one series in one category. The bars of a category sit
+ * side by side, apart by {@link MARK_GAP}, and center as a group in the band.
+ * Each bar caps at {@link BAR_MAX_WIDTH}, unless `thick` lifts the cap.
+ *
+ * @internal
+ */
+function groupSlots(
+	band: BandScale,
+	seriesCount: number,
+	thick: boolean,
+): { thickness: number; start: (index: number, seriesIndex: number) => number } {
+	const count = Math.max(1, seriesCount)
+
+	const slot = (band.width - (count - 1) * MARK_GAP) / count
+
+	const thickness = Math.max(1, thick ? slot : Math.min(BAR_MAX_WIDTH, slot))
+
+	const group = count * thickness + (count - 1) * MARK_GAP
+
+	return {
+		thickness,
+		start: (index, seriesIndex) =>
+			band.at(index) + (band.width - group) / 2 + seriesIndex * (thickness + MARK_GAP),
+	}
+}
+
+/**
  * Projects series-major values onto grouped bar marks. Each category's band
  * splits into per-series bars capped at the spec thickness. They are separated
  * by the surface gap, and centered as a group in their band. The `map` receives
@@ -152,13 +180,7 @@ export function barMarks(
 	orientation: ChartOrientation = 'vertical',
 	thick = false,
 ): (BarMark | null)[][] {
-	const seriesCount = Math.max(1, values.length)
-
-	const slot = (band.width - (seriesCount - 1) * MARK_GAP) / seriesCount
-
-	const thickness = Math.max(1, thick ? slot : Math.min(BAR_MAX_WIDTH, slot))
-
-	const group = seriesCount * thickness + (seriesCount - 1) * MARK_GAP
+	const { thickness, start } = groupSlots(band, values.length, thick)
 
 	const getBaseline = typeof baseline === 'number' ? () => baseline : baseline
 
@@ -166,7 +188,7 @@ export function barMarks(
 		series.map((value, index) => {
 			if (value === null || value === 0) return null
 
-			const c0 = band.at(index) + (band.width - group) / 2 + seriesIndex * (thickness + MARK_GAP)
+			const c0 = start(index, seriesIndex)
 
 			const valuePos = map(value, seriesIndex)
 
@@ -266,7 +288,7 @@ export function stackedBarMarks(
 ): (BarMark | null)[][] {
 	const count = values[0]?.length ?? 0
 
-	const thickness = Math.max(1, thick ? band.width : Math.min(BAR_MAX_WIDTH, band.width))
+	const { thickness, start } = groupSlots(band, 1, thick)
 
 	const lower = new Array<number>(count).fill(0)
 
@@ -283,7 +305,7 @@ export function stackedBarMarks(
 			lower[index] = hi
 
 			return stackedSegment(orientation, {
-				c0: band.at(index) + (band.width - thickness) / 2,
+				c0: start(index, 0),
 				thickness,
 				baseEdge: map(lo),
 				dataEdge: map(hi),
@@ -292,6 +314,54 @@ export function stackedBarMarks(
 			})
 		}),
 	)
+}
+
+/**
+ * The track behind the bars, as one path: a rect for each bar slot, across the
+ * full extent of the plot on the value axis. Grouped bars take one track for
+ * each series, and a stacked column takes one track. A category with no bar
+ * keeps its track, so the tracks stay even across the band axis.
+ *
+ * @param seriesCount - The number of bars in each category: the drawn series,
+ * or 1 for a stacked column.
+ * @internal
+ */
+export function barTracks(
+	seriesCount: number,
+	count: number,
+	band: BandScale,
+	plot: PlotRect,
+	orientation: ChartOrientation = 'vertical',
+	thick = false,
+): string {
+	const { thickness, start } = groupSlots(band, seriesCount, thick)
+
+	const vertical = orientation === 'vertical'
+
+	// The value axis runs the full plot: down y when vertical, across x when not.
+	const v0 = coord(vertical ? plot.y : plot.x)
+
+	const v1 = coord(vertical ? plot.y + plot.height : plot.x + plot.width)
+
+	const rects: string[] = []
+
+	for (let index = 0; index < count; index++) {
+		for (let seriesIndex = 0; seriesIndex < Math.max(1, seriesCount); seriesIndex++) {
+			const c0 = start(index, seriesIndex)
+
+			const a0 = coord(c0)
+
+			const a1 = coord(c0 + thickness)
+
+			rects.push(
+				vertical
+					? `M ${a0} ${v0} H ${a1} V ${v1} H ${a0} Z`
+					: `M ${v0} ${a0} V ${a1} H ${v1} V ${a0} Z`,
+			)
+		}
+	}
+
+	return rects.join(' ')
 }
 
 /**
