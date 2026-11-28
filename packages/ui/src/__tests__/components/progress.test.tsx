@@ -185,6 +185,50 @@ describe('ProgressBar segments and marks', () => {
 	})
 })
 
+describe('ProgressBar steps', () => {
+	it('has no steps row without steps', () => {
+		const { container } = renderUI(<ProgressBar value={40} aria-label="Progress" />)
+
+		expect(bySlot(container, 'progress-steps')).toBeNull()
+	})
+
+	it.each([
+		[5, '5'],
+		[3.4, '3'],
+		[1, '2'],
+	])('divides the track into the steps of steps=%s', (steps, drawn) => {
+		const { container } = renderUI(<ProgressBar value={40} steps={steps} aria-label="Progress" />)
+
+		expect(bySlot(container, 'progress-steps')?.style.getPropertyValue('--progress-steps')).toBe(
+			drawn,
+		)
+	})
+
+	it('keeps the role and the value with steps', () => {
+		const { container } = renderUI(
+			<ProgressBar value={3} max={5} steps={5} aria-label="Onboarding" />,
+		)
+
+		const el = bySlot(container, 'progress-bar')
+
+		expect(el).toHaveRole('progressbar')
+
+		expect(el).toHaveAttribute('aria-valuenow', '3')
+
+		expect(el).toHaveAttribute('aria-valuemax', '5')
+	})
+
+	it('stays indeterminate with steps and no value', () => {
+		const { container } = renderUI(<ProgressBar steps={5} aria-label="Loading" />)
+
+		const el = bySlot(container, 'progress-bar')
+
+		expect(el).toHaveRole('progressbar')
+
+		expect(el).not.toHaveAttribute('aria-valuenow')
+	})
+})
+
 describe('ProgressGauge', () => {
 	it('sets progressbar role and aria attributes', () => {
 		const { container } = renderUI(<ProgressGauge value={75} max={100} aria-label="Progress" />)

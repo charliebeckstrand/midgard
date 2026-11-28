@@ -33,6 +33,9 @@ const fill = {
 	},
 }
 
+/** The color of an empty track: the root of a bar, or the row of fills of a bar with steps. */
+const track = mode('bg-zinc-200', 'dark:bg-zinc-800')
+
 const gauge = ['relative', flex.inline, 'justify-center', dan.size.gauge]
 
 const label = {
@@ -41,13 +44,7 @@ const label = {
 
 export const k = defineKata(
 	{
-		base: [
-			'overflow-hidden',
-			rounded.full,
-			...mode('bg-zinc-200', 'dark:bg-zinc-800'),
-			forced.outline,
-			dan.size.line.tiny,
-		],
+		base: ['overflow-hidden', rounded.full, ...track, forced.outline, dan.size.line.tiny],
 		slots: {
 			bar: {
 				slots: {
@@ -74,6 +71,21 @@ export const k = defineKata(
 					fills: ['absolute', 'inset-0', 'flex', 'gap-0.5', 'overflow-hidden', rounded.full],
 					/** One segment. It shrinks with the others when the gaps need room, and the track rounds its ends. */
 					segment: ['min-w-0', 'shrink', 'rounded-none'],
+					/**
+					 * The row of fills of a bar with `steps`: it takes the track color,
+					 * and a mask cuts a 2 px gap between each two steps. The steps and
+					 * the gaps fill the row exactly, so the two ends of the row are
+					 * steps. The count is in `--progress-steps`. Under forced colors the
+					 * mask would hide the empty steps and the edge of the bar, so the
+					 * bar shows as one track.
+					 */
+					steps: [
+						...track,
+						'[mask-image:repeating-linear-gradient(to_right,#000_0_calc((100%+2px)/var(--progress-steps)-2px),transparent_0_calc((100%+2px)/var(--progress-steps)))]',
+						'forced-colors:[mask-image:none]',
+					],
+					/** The root of a bar with `steps`: the row of fills draws the track, so the gaps show the surface. */
+					stepped: mode('bg-transparent', 'dark:bg-transparent'),
 					/** The free part of the track between the segments from the start and the segments from the end. */
 					spacer: ['min-w-0', 'flex-1'],
 					/**

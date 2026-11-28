@@ -1,6 +1,6 @@
 'use client'
 
-import { type ComponentProps, useId } from 'react'
+import { type ComponentProps, type CSSProperties, type ReactNode, useId } from 'react'
 import { cn } from '../../core/cn'
 import { useAriaIds } from '../../hooks/use-aria-ids'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
@@ -101,6 +101,14 @@ export type ProgressBarProps = AccessibleName &
 		segments?: ProgressSegment[]
 		/** Lines across the bar at given values, such as a majority. */
 		marks?: ProgressMark[]
+		/**
+		 * The count of equal steps that the track divides into, with 2 px of
+		 * track between each two. The fill does not snap to a step: with `max`
+		 * equal to `steps`, each whole value fills whole steps. The bar rounds
+		 * the count and holds it at 2 or more. Omit it for a continuous track.
+		 * @minimum 2
+		 */
+		steps?: number
 	}
 
 /**
@@ -118,6 +126,7 @@ export type ProgressBarProps = AccessibleName &
  * or more is a `role="img"`, because a progressbar has one value: its
  * description names each part and its value, then `max`. `marks` draw lines
  * across the bar, such as a majority, with an optional label above the track.
+ * `steps` divides the track into equal steps, with a gap between each two.
  *
  * @remarks
  * Exposes `aria-valuenow`/`aria-valuemin`/`aria-valuemax` when determinate and
@@ -132,6 +141,7 @@ export function ProgressBar({
 	color,
 	segments,
 	marks,
+	steps: rawSteps,
 	className,
 	...props
 }: ProgressBarProps) {
@@ -142,7 +152,12 @@ export function ProgressBar({
 	// spring.
 	const still = usePrefersReducedMotion()
 
-	if (segments || marks?.length) {
+	const steps =
+		rawSteps === undefined || Number.isNaN(rawSteps)
+			? undefined
+			: Math.max(Math.round(rawSteps), PROGRESS_STEPS_MIN)
+
+	if (segments || marks?.length || steps !== undefined) {
 		return (
 			<LayeredBar
 				{...props}
@@ -152,6 +167,7 @@ export function ProgressBar({
 				color={color}
 				segments={segments}
 				marks={marks}
+				steps={steps}
 				still={still}
 				className={className}
 			/>
@@ -193,12 +209,16 @@ export function ProgressBar({
 	)
 }
 
+/** The lowest count of steps of a bar with `steps`. One step is the continuous track. */
+const PROGRESS_STEPS_MIN = 2
+
 type LayeredBarProps = Omit<ProgressBarProps, 'max'> & { max: number; still: boolean }
 
 /**
- * The bar with segments or marks. A plain `value` with marks is one segment in
+ * The bar with segments, marks, or steps. A plain `value` is one segment in
  * the color of the bar. The root does not clip, so a mark stands past the
- * track. The row of fills clips the segments in its place.
+ * track. The row of fills clips the segments in its place. With steps, the
+ * row of fills also draws the track and cuts the gaps, so a mark stays whole.
  */
 function LayeredBar({
 	value,
@@ -207,6 +227,7 @@ function LayeredBar({
 	color,
 	segments,
 	marks = [],
+	steps,
 	still,
 	className,
 	'aria-describedby': describedBy,
@@ -242,15 +263,21 @@ function LayeredBar({
 					}
 				: { role: 'img' })}
 			aria-describedby={ariaDescribedBy}
-			className={cn(k().base, k().bar.layered, labelled && k().bar.labelled, className)}
+			className={cn(
+				k().base,
+				k().bar.layered,
+				labelled && k().bar.labelled,
+				steps !== undefined && k().bar.stepped,
+				className,
+			)}
 		>
-			<div className={k().bar.fills}>
+			<Fills steps={steps}>
 				{parts.length || segments ? (
 					<Segments parts={parts} max={max} still={still} />
 				) : (
 					<div className={cn(k({ color }).bar.fill, k().bar.indeterminate)} />
 				)}
-			</div>
+			</Fills>
 			{marks.map((mark) => (
 				<Mark key={mark.value} mark={mark} max={max} />
 			))}
@@ -259,6 +286,24 @@ function LayeredBar({
 					{description}
 				</span>
 			) : null}
+		</div>
+	)
+}
+
+/**
+ * The row of fills of a layered bar. With steps, it also draws the track and
+ * cuts the gaps between the steps.
+ */
+function Fills({ steps, children }: { steps: number | undefined; children: ReactNode }) {
+	if (steps === undefined) return <div className={k().bar.fills}>{children}</div>
+
+	return (
+		<div
+			data-slot="progress-steps"
+			className={cn(k().bar.fills, k().bar.steps)}
+			style={{ '--progress-steps': steps } as CSSProperties}
+		>
+			{children}
 		</div>
 	)
 }

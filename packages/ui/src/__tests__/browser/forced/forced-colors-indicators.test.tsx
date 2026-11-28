@@ -135,6 +135,27 @@ describe('controls show their state under forced colors (real browser)', () => {
 			expect(high).not.toBe(low)
 		})
 
+		it('progress bar with steps: 1 and 4 of 5 paint differently', async () => {
+			// The browser suite mocks `motion/react`, so the segment takes no
+			// animated basis. The helper writes a width on the first child of the
+			// bar, which with steps is the row of fills, so the case puts it back.
+			const settle = (share: number) => (host: HTMLElement) => {
+				const row = getSlot(host, 'progress-steps')
+				row.style.width = ''
+				const segment = present(row.firstElementChild as HTMLElement | null, 'segment')
+				segment.style.flexBasis = `${share * 100}%`
+			}
+			const low = await pixels(
+				<ProgressBar aria-label="Onboarding" steps={5} max={5} value={1} />,
+				settle(1 / 5),
+			)
+			const high = await pixels(
+				<ProgressBar aria-label="Onboarding" steps={5} max={5} value={4} />,
+				settle(4 / 5),
+			)
+			expect(high).not.toBe(low)
+		})
+
 		it('progress gauge with steps: 1 and 7 of 8 paint differently', async () => {
 			// The browser suite mocks `motion/react`, so the fill takes no animated
 			// offset. Write the offset that the fill animates to.

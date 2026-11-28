@@ -4255,6 +4255,10 @@
 		"defaultMessage": "Enter email addresses, separated by commas.",
 		"description": "Text of a demo in the docs, in components/tag-input/validation.tsx."
 	},
+	"docs.demo.a2198f472ce2": {
+		"defaultMessage": "Onboarding",
+		"description": "Text of a demo in the docs as aria-label, in components/progress/steps.tsx."
+	},
 	"docs.demo.a238c3e91ed9": {
 		"defaultMessage": "An invoice can hold a note for the client.",
 		"description": "Text of a demo in the docs as text, in components/banner/sticky.tsx, layouts/stacked-layout/scrolling-body.tsx."
@@ -7917,7 +7921,7 @@
 	},
 	"docs.prop.steps": {
 		"defaultMessage": "Steps",
-		"description": "The label of a field of a playground in the docs. The field sets the prop steps of ProgressGauge."
+		"description": "The label of a field of a playground in the docs. The field sets the prop steps of ProgressBar, ProgressGauge."
 	},
 	"docs.prop.streaming": {
 		"defaultMessage": "Streaming",
