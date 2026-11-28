@@ -3,17 +3,6 @@ import { describeTarget, readCaller, watchCalls } from '../debug/calls.ts'
 import { readDebugFlag } from '../debug/debug.ts'
 import { formatViewport } from '../debug/viewport.ts'
 
-/** A `sessionStorage` in memory. */
-function memoryStorage() {
-	const items = new Map<string, string>()
-
-	return {
-		getItem: (key: string) => items.get(key) ?? null,
-		setItem: (key: string, value: string) => void items.set(key, value),
-		removeItem: (key: string) => void items.delete(key),
-	}
-}
-
 describe('readCaller', () => {
 	it('drops the frame of the patch from a V8 stack and from a WebKit stack', () => {
 		expect(
@@ -29,42 +18,16 @@ describe('readCaller', () => {
 })
 
 describe('readDebugFlag', () => {
-	it('is off with no flag, and `?debug` turns it on for the tab', () => {
-		const storage = memoryStorage()
+	it('is on only while the address holds `?debug` or `?debug=true`', () => {
+		expect(readDebugFlag('')).toBe(false)
 
-		expect(readDebugFlag('', storage)).toBe(false)
+		expect(readDebugFlag('?page=2')).toBe(false)
 
-		expect(readDebugFlag('?debug', storage)).toBe(true)
+		expect(readDebugFlag('?debug')).toBe(true)
 
-		expect(readDebugFlag('?page=2', storage)).toBe(true)
-	})
+		expect(readDebugFlag('?debug=true')).toBe(true)
 
-	it('turns off with `?debug=off`', () => {
-		const storage = memoryStorage()
-
-		readDebugFlag('?debug', storage)
-
-		expect(readDebugFlag('?debug=off', storage)).toBe(false)
-
-		expect(readDebugFlag('', storage)).toBe(false)
-	})
-
-	it('follows the address alone where the storage throws', () => {
-		const storage = {
-			getItem: () => {
-				throw new Error('denied')
-			},
-			setItem: () => {
-				throw new Error('denied')
-			},
-			removeItem: () => {
-				throw new Error('denied')
-			},
-		}
-
-		expect(readDebugFlag('?debug', storage)).toBe(true)
-
-		expect(readDebugFlag('', storage)).toBe(false)
+		expect(readDebugFlag('?debug=false')).toBe(false)
 	})
 })
 
