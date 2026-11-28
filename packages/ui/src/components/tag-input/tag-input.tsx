@@ -8,6 +8,7 @@ import {
 	type ReactNode,
 	useCallback,
 	useEffect,
+	useId,
 	useRef,
 	useState,
 } from 'react'
@@ -15,6 +16,7 @@ import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
+import { joinAriaIds } from '../../hooks/use-aria-ids'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import type { IntlShape } from '../../primitives/intl/types'
@@ -88,21 +90,39 @@ function resolveInvalidMessage(
 }
 
 /**
+ * The description of a locked field: a hidden list of its tags. A locked chip
+ * has no remove button, so a keyboard user who tabs to the field hears no tag.
+ * The visible list does not describe the input, because its name "Tags" would
+ * be the description.
+ *
+ * @returns The id for the `aria-describedby` of the input and the hidden
+ * element. Both are empty while the field is not locked or holds no tag.
+ */
+function useLockedTagsDescription(locked: boolean, tags: string[]) {
+	const intl = useIntl()
+
+	const id = useId()
+
+	if (!locked || tags.length === 0) return { id: undefined, element: null }
+
+	return {
+		id,
+		element: (
+			<span hidden id={id}>
+				{intl.formatList(tags, { type: 'conjunction' })}
+			</span>
+		),
+	}
+}
+
+/**
  * Props for {@link TagInput}: controlled/uncontrolled tag list plus `max`, `validate`, the `onReject` report, and `<Form>` binding via `name`.
  *
  * @see {@link TagInput}
  */
 export type TagInputProps = Omit<
 	InputProps,
-	| 'value'
-	| 'defaultValue'
-	| 'onChange'
-	| 'prefix'
-	| 'suffix'
-	| 'readOnly'
-	| 'invalid'
-	| 'type'
-	| 'children'
+	'value' | 'defaultValue' | 'onChange' | 'prefix' | 'suffix' | 'invalid' | 'type' | 'children'
 > & {
 	/** Binds the tag list to an enclosing Form field. `Form.defaultValues` seeds `string[]`. */
 	name?: string
@@ -123,8 +143,18 @@ export type TagInputProps = Omit<
 	 * placeholder either, the name is "Add tags", in the language of the reader.
 	 */
 	placeholder?: string
-	/** Maximum number of tags; at the cap the field goes read-only (further additions are rejected) while existing tags stay removable. */
+	/**
+	 * Maximum number of tags. At the cap the field refuses each addition, and the
+	 * tags stay removable.
+	 */
 	max?: number
+	/**
+	 * Shows the tags and refuses each change. The field adds no tag and removes
+	 * none, and the chips show no remove button. The input stays focusable, and
+	 * the tags describe it.
+	 * @defaultValue `false`, or the state of the enclosing Control.
+	 */
+	readOnly?: boolean
 	/**
 	 * Gates a trimmed tag before it is committed. Return `false` to reject.
 	 *
@@ -183,9 +213,11 @@ export type TagInputProps = Omit<
  * Binds to an enclosing `<Form>` field by `name` (the inner text input stays
  * nameless). A reset of that Form also drops the typed draft and the refused
  * mark. Resolves `disabled` and `readOnly` against an enclosing
- * `<Control>`. Then the tags stay, and no tag is added or removed. A consumer
+ * `<Control>`. Then the tags stay, and no tag is added or removed. A
+ * disabled or read-only field has no remove button, so a list of the tags describes
+ * the input, and a keyboard user who tabs to it hears the tags. A consumer
  * `onKeyDown`, `onPaste`, or `onBlur` runs before the handler of the field.
- * At the cap the field switches to read-only rather than disabled,
+ * At the cap the input is read-only rather than disabled,
  * so the tags stay removable and the control isn't grayed. A blur to the Add
  * button keeps the draft, so the Tab key can reach the button. The draft
  * commits when the focus leaves the button for a different element. Announces
@@ -217,6 +249,7 @@ export function TagInput({
 	onValueChange,
 	placeholder,
 	disabled,
+	readOnly,
 	required,
 	max,
 	validate,
@@ -239,7 +272,7 @@ export function TagInput({
 	// The Control cascade: an explicit `disabled` or `required` wins over the
 	// enclosing Control. A disabled or read-only field keeps its tags and adds
 	// none.
-	const ambient = useControlProps({ id: props.id, disabled, required })
+	const ambient = useControlProps({ id: props.id, disabled, readOnly, required })
 
 	// The inner Input is nameless, so the field registers the id that it renders.
 	const scope = useControlScope(name, ambient.id)
@@ -412,6 +445,8 @@ export function TagInput({
 	// controlled path can't).
 	const keyedTags = keyByOccurrence(tags)
 
+	const tagsDescription = useLockedTagsDescription(locked, tags)
+
 	// On one row, the list scrolls, and a new tag scrolls into view.
 	const listRef = useTagInputRowScroll(tags.length, wrap)
 
@@ -469,7 +504,7 @@ export function TagInput({
 			<Input
 				{...props}
 				id={scope.id}
-				aria-describedby={verdict.describedBy}
+				aria-describedby={joinAriaIds([verdict.describedBy, tagsDescription.id])}
 				ref={setRefs}
 				size={size}
 				disabled={disabled}
@@ -477,10 +512,12 @@ export function TagInput({
 				// validity above enforces it on the tag list.
 				required={false}
 				aria-required={ariaAttr(ambient.required)}
-				// At the cap the field is read-only, not disabled: a disabled child trips
+				// At the cap the input is read-only, not disabled: a disabled child trips
 				// the frame's has-[>:disabled] chrome and grays the whole control, so
-				// read-only blocks new entries while existing tags stay removable.
-				readOnly={atMax || undefined}
+				// read-only blocks new entries while existing tags stay removable. The
+				// prop goes as given, so the Input resolves it against the Control as
+				// the field does.
+				readOnly={atMax || readOnly}
 				// Field error forces invalid; otherwise the Input inherits ambient
 				// Control/Field state. The inner Input is intentionally nameless.
 				invalid={invalid || verdict.invalid || undefined}
@@ -512,6 +549,8 @@ export function TagInput({
 			/>
 
 			{verdict.message}
+
+			{tagsDescription.element}
 		</>
 	)
 }
