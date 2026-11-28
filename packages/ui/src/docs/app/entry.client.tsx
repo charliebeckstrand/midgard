@@ -2,6 +2,7 @@ import { StrictMode, startTransition } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { HydratedRouter } from 'react-router/dom'
 import { eventsRootOptions, startEvents } from 'ui/events'
+import { startDebug } from '../debug/debug.ts'
 import { sendReport } from '../debug/report.ts'
 import { routerEvents } from '../debug/router.ts'
 import { DOCS_SOURCES } from '../debug/sources.ts'
@@ -28,6 +29,12 @@ watchFailedLoads()
 // of the docs, and the script calls that scroll or move the focus. The demo
 // port shows Send in the view of a report.
 await startEvents({ sources: DOCS_SOURCES, calls: true, sendReport })
+
+// With `?debug` in the address, the debug tools of the tab start before
+// hydration, so they see the script calls of the hydration (`debug/debug.ts`).
+// They start after the events, so the first frame after their patch is the
+// real caller, and not the patch of the events.
+await startDebug()
 
 // The page hydrates in the locale that the HTML rendered in.
 const locale = readDocumentLocale()
