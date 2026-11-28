@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { Avatar } from '../../components/avatar'
+import { Badge } from '../../components/badge'
 import { Button } from '../../components/button'
 import { HoldButton } from '../../components/hold-button'
+import { Icon } from '../../components/icon'
+import { Kbd } from '../../components/kbd'
 import { Link } from '../../components/link'
 import {
 	Pagination,
@@ -8,7 +12,9 @@ import {
 	PaginationNext,
 	PaginationPage,
 } from '../../components/pagination'
+import { Swatch } from '../../components/swatch'
 import { Tab, TabList, Tabs } from '../../components/tabs'
+import { TimeAgo } from '../../components/time-ago'
 import { TooltipWrap } from '../../components/tooltip'
 import { resolveTooltip } from '../../components/tooltip/tooltip-prop'
 import { renderUI, screen, setupUser } from '../helpers'
@@ -238,5 +244,72 @@ describe('tooltip on the controls', () => {
 		await user.tab()
 
 		expect(screen.getByRole('tooltip')).toHaveTextContent('Hold to delete the row')
+	})
+})
+
+describe('tooltip on the display leaves', () => {
+	// jsdom has no hover, so `open` holds each tooltip open on its leaf.
+	const held = (content: string) => ({ content, open: true })
+
+	it.each([
+		[
+			'Badge',
+			<Badge key="a" tooltip={held('Shipped on time')}>
+				On time
+			</Badge>,
+			'badge',
+		],
+		[
+			'Kbd',
+			<Kbd key="a" tooltip={held('Opens the search')}>
+				K
+			</Kbd>,
+			'kbd',
+		],
+		['Avatar', <Avatar key="a" initials="WC" tooltip={held('Wade Cooper')} />, 'avatar'],
+		[
+			'Avatar with a status',
+			<Avatar key="a" initials="WC" status="active" tooltip={held('Wade Cooper')} />,
+			'avatar-with-status',
+		],
+		['Swatch', <Swatch key="a" color="blue" tooltip={held('Revenue')} />, 'swatch'],
+		[
+			'TimeAgo',
+			<TimeAgo key="a" value={new Date(2026, 0, 1)} tooltip={held('January 1')} />,
+			'time-ago',
+		],
+		['Icon', <Icon key="a" icon={<svg />} tooltip={held('Synced')} />, 'icon'],
+	])('describes a %s with its tooltip', async (_name, element, slot) => {
+		const { container } = renderUI(element)
+
+		const tooltip = await screen.findByRole('tooltip')
+
+		const trigger = container.querySelector(`[data-slot="${slot}"]`)
+
+		expect(trigger).toBeDescribedBy(tooltip)
+	})
+
+	it('shows the label of an Icon for `true`, with no description', async () => {
+		renderUI(<Icon icon={<svg />} label="Synced" tooltip={{ content: true, open: true }} />)
+
+		expect(await screen.findByRole('tooltip')).toHaveTextContent('Synced')
+
+		expect(screen.getByRole('img', { name: 'Synced' })).not.toHaveAttribute('aria-describedby')
+	})
+
+	it('gives a Badge link the tooltip on focus', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Badge href="/orders" tooltip="Opens the orders">
+				Orders
+			</Badge>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('link', { name: 'Orders' })).toHaveAccessibleDescription(
+			'Opens the orders',
+		)
 	})
 })

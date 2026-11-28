@@ -3,6 +3,8 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { PolymorphicStatic, type PolymorphicStaticProps } from '../../primitives/polymorphic'
 import { type BadgeVariants, k } from '../../recipes/kata/badge'
+import { TooltipWrap } from '../tooltip'
+import type { TooltipProp } from '../tooltip/tooltip-prop'
 
 // The badge sets `interactive` from `href`, so the prop is not open.
 type BadgeBaseProps = Omit<BadgeVariants, 'interactive'> & {
@@ -14,7 +16,7 @@ type BadgeBaseProps = Omit<BadgeVariants, 'interactive'> & {
 }
 
 /** Props for {@link Badge}; recipe variants plus prefix/suffix slots and the polymorphic `<span>`/`href`/`render` surface. */
-export type BadgeProps = BadgeBaseProps & PolymorphicStaticProps<'span', 'prefix'>
+export type BadgeProps = TooltipProp & BadgeBaseProps & PolymorphicStaticProps<'span', 'prefix'>
 
 /**
  * A small label for a status, a count, or a tag. It can show a `prefix` icon
@@ -45,25 +47,31 @@ export function Badge({
 	render,
 	prefix,
 	suffix,
+	tooltip,
 	...props
 }: BadgeProps) {
 	return (
-		<PolymorphicStatic
-			as="span"
-			density={size}
-			data-has-prefix={dataAttr(!!prefix)}
-			data-has-suffix={dataAttr(!!suffix)}
-			href={href}
-			render={render}
-			className={cn(k({ variant, color, radius, interactive: href !== undefined }).base, className)}
-			{...props}
-			// The affix of a control selects the anchor to fit a chip, so it comes
-			// after the spread (CONVENTIONS.md §3.9).
-			data-slot="badge"
-		>
-			{prefix}
-			{children}
-			{suffix}
-		</PolymorphicStatic>
+		<TooltipWrap tooltip={tooltip} name={props['aria-label']}>
+			<PolymorphicStatic
+				as="span"
+				density={size}
+				data-has-prefix={dataAttr(!!prefix)}
+				data-has-suffix={dataAttr(!!suffix)}
+				href={href}
+				render={render}
+				className={cn(
+					k({ variant, color, radius, interactive: href !== undefined }).base,
+					className,
+				)}
+				{...props}
+				// The affix of a control selects the anchor to fit a chip, so it comes
+				// after the spread (CONVENTIONS.md §3.9).
+				data-slot="badge"
+			>
+				{prefix}
+				{children}
+				{suffix}
+			</PolymorphicStatic>
+		</TooltipWrap>
 	)
 }

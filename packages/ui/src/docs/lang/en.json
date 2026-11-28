@@ -4375,6 +4375,10 @@
 		"defaultMessage": "Enter a valid card number.",
 		"description": "Text of a demo in the docs, in components/credit-card-input/validation.tsx."
 	},
+	"docs.demo.a6b48d9a9a3a": {
+		"defaultMessage": "On time",
+		"description": "Text of a demo in the docs, in components/tooltip/tooltip-prop.tsx."
+	},
 	"docs.demo.a6b86e26c48d": {
 		"defaultMessage": "Overnight",
 		"description": "Text of a demo in the docs as label, in components/radio/with-descriptions.tsx, components/select/disabled-option.tsx."
@@ -4950,6 +4954,10 @@
 	"docs.demo.c1f88e9d6c41": {
 		"defaultMessage": "In progress",
 		"description": "Text of a demo in the docs as label, in components/list/horizontal.tsx, structure/flex/equal.tsx."
+	},
+	"docs.demo.c23923096a34": {
+		"defaultMessage": "Shipped on Tuesday",
+		"description": "Text of a demo in the docs as content, in components/tooltip/tooltip-prop.tsx."
 	},
 	"docs.demo.c26072c05751": {
 		"defaultMessage": "One board and a week of history",

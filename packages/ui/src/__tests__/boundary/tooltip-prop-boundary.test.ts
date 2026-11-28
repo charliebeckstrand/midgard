@@ -27,13 +27,19 @@ const OTHER_MEANING = new Map([
 
 /** The files of the components that take `TooltipProp`. */
 const ADOPTERS = [
+	'components/avatar/avatar.tsx',
+	'components/badge/badge.tsx',
 	'components/button/button.tsx',
 	'components/copy-button/copy-button.tsx',
+	'components/icon/icon.tsx',
 	'components/icon-button/icon-button.tsx',
+	'components/kbd/kbd.tsx',
 	'components/link/link.tsx',
 	'components/pagination/pagination-nav-button.tsx',
 	'components/pagination/pagination-page.tsx',
+	'components/swatch/swatch.tsx',
 	'components/tabs/tab.tsx',
+	'components/time-ago/time-ago.tsx',
 ]
 
 const DECLARATION = /^\s*(tooltip\w*)\?:/gm

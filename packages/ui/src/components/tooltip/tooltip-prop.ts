@@ -36,7 +36,10 @@ export type TooltipProp = {
 	 * and `delay`.
 	 *
 	 * @remarks A tap does not open a hover tooltip, so a touch screen shows no
-	 * tooltip. A trigger that matches `:disabled` shows no tooltip.
+	 * tooltip. A trigger that matches `:disabled` shows no tooltip. An element
+	 * that takes no focus, such as a Badge with no `href`, opens its tooltip on a
+	 * pointer hover only. Its content must add to the page and not be the only
+	 * copy of a fact.
 	 * @defaultValue no tooltip
 	 */
 	tooltip?: TooltipValue

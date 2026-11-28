@@ -1,6 +1,8 @@
 import type { ComponentProps, CSSProperties } from 'react'
 import { cn } from '../../core/cn'
 import { k, type SeriesSlot, type SwatchVariants, series } from '../../recipes/kata/swatch'
+import { TooltipWrap } from '../tooltip'
+import type { TooltipProp } from '../tooltip/tooltip-prop'
 
 /**
  * Resolves a {@link SwatchProps.color} to its `currentColor` carrier:
@@ -37,35 +39,36 @@ function resolveColor(color: string | undefined): {
 }
 
 /** Props for {@link Swatch}: the `shape`/`variant`/`orientation`/`size` recipe axes, the `color` hue, an optional accessible `label`, plus `<span>` attributes. */
-export type SwatchProps = SwatchVariants & {
-	/**
-	 * The hue on `currentColor`, one of:
-	 *
-	 * - a data-viz palette slot name (`'blue'`, `'red'`, …), the slots of a chart
-	 *   series, inked through its CVD-validated `text-*` class;
-	 * - a raw hex (`'#2563eb'`) or `oklch()` string, inked inline;
-	 * - a `text-*` utility class, typically a data-viz palette token (the `text`
-	 *   class of a series slot) or a `zu.marker` shade.
-	 *
-	 * `solid` fills with it, `outline` frames with it, `soft` tints with it inside
-	 * a 1px edge, `dashed` strokes it. Omitted, the swatch inherits the ambient text color.
-	 */
-	color?: SeriesSlot | (string & {})
-	/**
-	 * Accessible name. Color alone conveys meaning, so a *standalone* swatch
-	 * needs a text alternative: when set, the swatch renders as `role="img"`
-	 * with this label (WCAG 1.4.1 / 1.1.1). Omit it when the swatch is
-	 * decorative and paired with adjacent visible text: a legend or tooltip
-	 * row already names its own entry.
-	 */
-	label?: string
-	/**
-	 * Overrides the `data-slot` attribute.
-	 *
-	 * @defaultValue 'swatch'
-	 */
-	'data-slot'?: string
-} & Omit<ComponentProps<'span'>, 'color'>
+export type SwatchProps = TooltipProp &
+	SwatchVariants & {
+		/**
+		 * The hue on `currentColor`, one of:
+		 *
+		 * - a data-viz palette slot name (`'blue'`, `'red'`, …), the slots of a chart
+		 *   series, inked through its CVD-validated `text-*` class;
+		 * - a raw hex (`'#2563eb'`) or `oklch()` string, inked inline;
+		 * - a `text-*` utility class, typically a data-viz palette token (the `text`
+		 *   class of a series slot) or a `zu.marker` shade.
+		 *
+		 * `solid` fills with it, `outline` frames with it, `soft` tints with it inside
+		 * a 1px edge, `dashed` strokes it. Omitted, the swatch inherits the ambient text color.
+		 */
+		color?: SeriesSlot | (string & {})
+		/**
+		 * Accessible name. Color alone conveys meaning, so a *standalone* swatch
+		 * needs a text alternative: when set, the swatch renders as `role="img"`
+		 * with this label (WCAG 1.4.1 / 1.1.1). Omit it when the swatch is
+		 * decorative and paired with adjacent visible text: a legend or tooltip
+		 * row already names its own entry.
+		 */
+		label?: string
+		/**
+		 * Overrides the `data-slot` attribute.
+		 *
+		 * @defaultValue 'swatch'
+		 */
+		'data-slot'?: string
+	} & Omit<ComponentProps<'span'>, 'color'>
 
 /**
  * A color key that stands in for a mark of a chart: a `square`, a `circle`, or
@@ -99,6 +102,7 @@ export function Swatch({
 	className,
 	style,
 	'data-slot': slot = 'swatch',
+	tooltip,
 	...props
 }: SwatchProps) {
 	// A bare <span> can't carry aria-label; name it only by promoting it to an
@@ -108,18 +112,20 @@ export function Swatch({
 	const { colorClass, colorStyle } = resolveColor(color)
 
 	return (
-		<span
-			data-slot={slot}
-			data-shape={shape ?? 'square'}
-			data-variant={variant ?? 'solid'}
-			data-orientation={shape === 'line' ? (orientation ?? 'horizontal') : undefined}
-			data-density={size}
-			className={cn(k({ shape, variant, orientation }).base, colorClass, className)}
-			// The consumer style spreads first, and a raw `color` wins (CONVENTIONS.md §3.9).
-			style={colorStyle ? { ...style, ...colorStyle } : style}
-			{...props}
-			// After the spread: `label` owns the role and the name, so they stay paired.
-			{...labelProps}
-		/>
+		<TooltipWrap tooltip={tooltip} name={label}>
+			<span
+				data-slot={slot}
+				data-shape={shape ?? 'square'}
+				data-variant={variant ?? 'solid'}
+				data-orientation={shape === 'line' ? (orientation ?? 'horizontal') : undefined}
+				data-density={size}
+				className={cn(k({ shape, variant, orientation }).base, colorClass, className)}
+				// The consumer style spreads first, and a raw `color` wins (CONVENTIONS.md §3.9).
+				style={colorStyle ? { ...style, ...colorStyle } : style}
+				{...props}
+				// After the spread: `label` owns the role and the name, so they stay paired.
+				{...labelProps}
+			/>
+		</TooltipWrap>
 	)
 }
