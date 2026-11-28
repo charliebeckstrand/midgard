@@ -13,9 +13,9 @@ export default function TagInputPage() {
 			<Playground of={TagInputPlayground} api={api} />
 			<Example of={Wrap} />
 			<Example of={MaxTags} />
-			<Example of={Validation} />
 			<Example of={Controlled} />
 			<Example of={Disabled} />
+			<Example of={Validation} />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)

@@ -16,9 +16,9 @@ export default function BannerPage() {
 				omit={['open', 'closable', 'sticky', 'announceOnMount', 'color']}
 			/>
 			<Example of={WithDescription} />
+			<Example of={WithActions} />
 			<Example of={Closable} />
 			<Example of={Color} />
-			<Example of={WithActions} />
 			<Example of={Sticky} />
 			<ApiTable api={api} />
 		</>

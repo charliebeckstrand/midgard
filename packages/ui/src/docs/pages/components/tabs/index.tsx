@@ -16,11 +16,11 @@ export default function TabsPage() {
 			<Playground of={TabsPlayground} api={api} />
 			<Example of={Animation} />
 			<Example of={Stretch} />
-			<Example of={DisabledTab} />
-			<Example of={Controlled} />
 			<Example of={Overflow} />
 			<Example of={KeepPanelState} />
 			<Example of={Preload} />
+			<Example of={Controlled} />
+			<Example of={DisabledTab} />
 			<Example of={Skeleton} />
 			<ApiTable api={api} />
 		</>

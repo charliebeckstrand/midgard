@@ -12,12 +12,12 @@ export default function NumberInputPage() {
 	return (
 		<FrameDefaults box="column">
 			<Playground of={NumberInputPlayground} api={api} />
-			<Example of={Controlled} />
 			<Example of={DecimalStep} />
 			<Example of={WithPrefix} />
 			<Example of={Width} />
-			<Example of={Validation} />
+			<Example of={Controlled} />
 			<Example of={Disabled} />
+			<Example of={Validation} />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)

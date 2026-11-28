@@ -22,9 +22,9 @@ export default function MenuPage() {
 			<Example of={Submenus} />
 			<Example of={TitleAndDescription} />
 			<Example of={KeepOpen} />
-			<Example of={Controlled} />
 			<Example of={RightClick} />
 			<Example of={Capped} />
+			<Example of={Controlled} />
 			<Example of={Glass} />
 			<ApiTable api={api} />
 		</>

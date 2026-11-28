@@ -15,9 +15,9 @@ export default function InputPage() {
 			<Example of={WithPrefix} />
 			<Example of={WithSuffix} />
 			<Example of={Clearable} />
-			<Example of={Validation} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
+			<Example of={Validation} />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)

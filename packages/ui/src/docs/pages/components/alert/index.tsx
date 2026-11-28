@@ -15,8 +15,8 @@ export default function AlertPage() {
 				omit={['open', 'closable', 'announceOnMount', 'color']}
 			/>
 			<Example of={WithDescription} />
-			<Example of={Closable} />
 			<Example of={WithActions} />
+			<Example of={Closable} />
 			<Example of={Color} />
 			<ApiTable api={api} />
 		</>

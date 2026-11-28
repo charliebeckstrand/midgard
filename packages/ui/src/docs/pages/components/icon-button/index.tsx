@@ -16,8 +16,8 @@ export default function IconButtonPage() {
 			<Example of={ThemeToggle} />
 			<Example of={MuteToggle} />
 			<Example of={HeldToggle} />
-			<Example of={Disabled} />
 			<Example of={AsLink} />
+			<Example of={Disabled} />
 			<ApiTable api={api} />
 		</>
 	)

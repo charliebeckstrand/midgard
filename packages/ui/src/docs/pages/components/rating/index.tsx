@@ -12,11 +12,11 @@ export default function RatingPage() {
 	return (
 		<>
 			<Playground of={RatingPlayground} api={api} />
-			<Example of={Controlled} />
 			<Example of={HalfStars} />
-			<Example of={ReadOnly} />
 			<Example of={StarCount} />
 			<Example of={NamedLevels} />
+			<Example of={Controlled} />
+			<Example of={ReadOnly} />
 			<Example of={InAForm} />
 			<ApiTable api={api} />
 		</>

@@ -13,12 +13,12 @@ export default function DatePickerPage() {
 	return (
 		<FrameDefaults box="column">
 			<Playground of={DatePickerPlayground} api={api} omit={['open', 'truncate']} />
-			<Example of={Controlled} />
 			<Example of={TypedInput} />
 			<Example of={RelativeRanges} />
 			<Example of={MultipleRanges} />
 			<Example of={RangesAsText} />
 			<Example of={FooterButtons} />
+			<Example of={Controlled} />
 			<Example of={Glass} />
 			<ApiTable api={api} />
 		</FrameDefaults>

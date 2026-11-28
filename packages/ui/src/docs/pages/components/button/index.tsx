@@ -12,8 +12,8 @@ export default function ButtonPage() {
 			<Playground of={ButtonPlayground} api={api} />
 			<Example of={WithIcon} />
 			<Example of={IconOnly} />
-			<Example of={Disabled} />
 			<Example of={AsLink} />
+			<Example of={Disabled} />
 			<ApiTable api={api} />
 		</>
 	)

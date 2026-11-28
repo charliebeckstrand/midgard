@@ -11,9 +11,9 @@ export default function DateInputPage() {
 		<FrameDefaults box="column">
 			<Playground of={DateInputPlayground} api={api} />
 			<Example of={MinAndMax} />
-			<Example of={InvalidMessage} />
 			<Example of={Controlled} />
 			<Example of={Disabled} />
+			<Example of={InvalidMessage} />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)

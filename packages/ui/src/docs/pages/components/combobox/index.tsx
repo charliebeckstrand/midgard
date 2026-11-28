@@ -11,11 +11,11 @@ export default function ComboboxPage() {
 	return (
 		<FrameDefaults box="column">
 			<Playground of={ComboboxPlayground} api={api} omit={['open', 'required']} />
-			<Example of={Controlled} />
 			<Example of={WithDescriptions} />
 			<Example of={CustomSummary} />
 			<Example of={Creatable} />
 			<Example of={Virtualized} />
+			<Example of={Controlled} />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)
