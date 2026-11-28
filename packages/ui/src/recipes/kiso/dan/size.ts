@@ -23,7 +23,7 @@ const inset = 'density-size-[3,3.5,4,4.5,5]'
  */
 const box = 'density-h-[6.5,8,9.5,11,12.5]'
 
-/** A square with the side of {@link box}: the Previous and Next square of a pagination skeleton, and a lightbox thumbnail. */
+/** A square with the side of {@link box}: the square of a pagination skeleton, and a lightbox thumbnail. */
 const square = 'density-size-[6.5,8,9.5,11,12.5]'
 
 /**
@@ -107,8 +107,15 @@ export const size = {
 		/** The height of a bare icon button, as the floor of a row that can hold one. */
 		row: 'density-min-h-[5.5,6.5,7.5,8.5,9.5]',
 	},
-	/** The square of the Previous and Next buttons in a pagination skeleton. */
-	pagination: square,
+	pagination: {
+		/** The square of each button in a pagination skeleton: the height of a button. */
+		square,
+		/**
+		 * The minimum width of a page button and of a gap: the height of a button.
+		 * Thus a page button with one digit is a square.
+		 */
+		page: 'density-min-w-[6.5,8,9.5,11,12.5]',
+	},
 	/**
 	 * A thumbnail in the row of a lightbox: the height of a button, so the row
 	 * has the height of the pill that it replaces.
