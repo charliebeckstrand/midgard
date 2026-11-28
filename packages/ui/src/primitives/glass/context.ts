@@ -17,12 +17,27 @@ export const [GlassSurfacesContext, useGlassSurfaces] = createContext<boolean>('
 })
 
 /**
+ * The glass of the overlay that a panel stands in for. On a phone, a Menu or a
+ * DatePicker opens a Drawer in place of its popover, and writes the resolved
+ * glass of the popover here. Then the Drawer has the surface that the popover
+ * has on a desktop. A panel clears the flag for its contents, so a panel that
+ * opens inside it follows its own rule.
+ *
+ * @internal
+ */
+export const [StandInGlassContext, useStandInGlass] = createContext<boolean>('StandInGlass', {
+	default: false,
+})
+
+/**
  * Whether the glass applies here: true inside a `<GlassProvider>`. Form fields
  * switch to the glass variant when no explicit variant is set. Popover, Menu,
  * and Tooltip read the flag themselves through {@link useResolvedSurface}, and
  * their `glass` prop overrides it. Dialog, Drawer, and Sheet do not read the
  * flag: they follow the Surfaces setting of the reader
- * ({@link useReaderSurface}). Button does not read the flag.
+ * ({@link useReaderSurface}). The phone sheet of a Menu or a DatePicker is the
+ * exception: it takes the glass of the popover that it replaces. Button does
+ * not read the flag.
  * Read at the leaf; does not compose into size resolution.
  */
 export function useGlass(): boolean {
@@ -31,14 +46,19 @@ export function useGlass(): boolean {
 
 /**
  * Resolve the recipe `surface` variant for the panel of a Dialog, a Drawer, or
- * a Sheet. It follows only the Surfaces setting of the reader: `'glass'` gives
+ * a Sheet. It follows the Surfaces setting of the reader: `'glass'` gives
  * `'glass'`, and `'solid'` gives `undefined`. A `<GlassProvider>` does not
- * change it.
+ * change it. A panel that stands in for a glass popover is also glass
+ * ({@link StandInGlassContext}).
  *
  * @returns `'glass'`, or `undefined` for the recipe's default variant.
  */
 export function useReaderSurface(): 'glass' | undefined {
-	return useGlassSurfaces() ? 'glass' : undefined
+	const reader = useGlassSurfaces()
+
+	const standIn = useStandInGlass()
+
+	return reader || standIn ? 'glass' : undefined
 }
 
 /**

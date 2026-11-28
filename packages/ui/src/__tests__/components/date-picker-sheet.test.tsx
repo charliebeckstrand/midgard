@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { DatePicker, type DatePickerProps } from '../../components/date-picker'
+import { GlassProvider } from '../../providers/glass'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
 import { bySlot, renderUI, screen, setupUser, stubMatchMedia, waitFor, within } from '../helpers'
 
@@ -9,12 +10,14 @@ import { bySlot, renderUI, screen, setupUser, stubMatchMedia, waitFor, within } 
  * query: no hover and a narrow viewport. The jsdom stub matches nothing, so the
  * other suites get the popover.
  */
-function renderPhonePicker(props: DatePickerProps) {
+function renderPhonePicker(props: DatePickerProps, { inGlass = false } = {}) {
 	stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
 
 	const user = setupUser()
 
-	const { container } = renderUI(<DatePicker aria-label="Due date" {...props} />)
+	const picker = <DatePicker aria-label="Due date" {...props} />
+
+	const { container } = renderUI(inGlass ? <GlassProvider>{picker}</GlassProvider> : picker)
 
 	return { user, container }
 }
@@ -46,6 +49,20 @@ describe('DatePicker on a phone', () => {
 		expect(trigger).toControl(bySlot(sheet, 'datepicker-sheet'))
 
 		expect(bySlot(document.body, 'datepicker-content')).toBeNull()
+	})
+
+	// The sheet stands in for the popover, so it takes the glass of the popover.
+	it.each([
+		['flat by default', false],
+		['glass inside a GlassProvider', true],
+	])('shows the sheet %s', async (_name, inGlass) => {
+		const { user } = renderPhonePicker({}, { inGlass })
+
+		await user.click(screen.getByRole('combobox', { name: 'Due date' }))
+
+		const sheet = screen.getByRole('dialog', { name: 'Select a date' })
+
+		expect(sheet.hasAttribute('data-glass')).toBe(inGlass)
 	})
 
 	it('commits a picked day and closes the sheet', async () => {

@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode, Ref } from 'react'
+import { type ComponentProps, Fragment, type ReactNode, type Ref } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import {
@@ -17,6 +17,7 @@ import {
 import { MenuCappedContext } from '../../components/menu/context'
 import { MenuPointerLevel } from '../../components/menu/menu-pointer-level'
 import { MenuViewport } from '../../components/menu/menu-viewport'
+import { GlassProvider } from '../../providers/glass'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
 import {
 	act,
@@ -1586,6 +1587,7 @@ describe('Menu on a phone', () => {
 		title,
 		description,
 		glass,
+		inGlass = false,
 		label,
 		labelledby,
 		trigger = <button type="button">Add tile</button>,
@@ -1594,6 +1596,8 @@ describe('Menu on a phone', () => {
 		title?: string
 		description?: string
 		glass?: boolean
+		/** Renders the menu inside a `<GlassProvider>`. */
+		inGlass?: boolean
 		label?: string
 		labelledby?: string
 		trigger?: ReactNode
@@ -1604,8 +1608,10 @@ describe('Menu on a phone', () => {
 
 		const user = setupUser()
 
+		const Scope = inGlass ? GlassProvider : Fragment
+
 		renderUI(
-			<>
+			<Scope>
 				<h2 id="tile-menu-name">Dashboard tiles</h2>
 
 				<span id="add-tile-name">Add tile</span>
@@ -1624,7 +1630,7 @@ describe('Menu on a phone', () => {
 						<MenuItem>Revenue</MenuItem>
 					</MenuContent>
 				</Menu>
-			</>,
+			</Scope>,
 		)
 
 		return { onAction, user }
@@ -1714,14 +1720,23 @@ describe('Menu on a phone', () => {
 		expect(screen.getByRole('dialog', { name: 'New tile' })).toBeInTheDocument()
 	})
 
-	// The sheet is a Drawer, so it follows the Surfaces setting of the reader
-	// (solid by default), and the `glass` of the content reaches only the popover.
-	it('keeps the flat sheet when the content is glass', async () => {
-		const { user } = renderPhoneMenu({ glass: true })
+	// The sheet stands in for the popover, so it takes the surface that the
+	// popover has. The Surfaces setting of the reader is solid by default.
+	it.each([
+		['flat by default', {}, false],
+		['glass when the content is glass', { glass: true }, true],
+		['glass inside a GlassProvider', { inGlass: true }, true],
+		[
+			'flat when the content opts out inside a GlassProvider',
+			{ inGlass: true, glass: false },
+			false,
+		],
+	])('shows the sheet %s', async (_name, props, glass) => {
+		const { user } = renderPhoneMenu(props)
 
 		await user.click(screen.getByRole('button', { name: 'Add tile' }))
 
-		expect(screen.getByRole('dialog', { name: 'Add tile' })).not.toHaveAttribute('data-glass')
+		expect(screen.getByRole('dialog', { name: 'Add tile' }).hasAttribute('data-glass')).toBe(glass)
 	})
 
 	it('closes the sheet when a row is selected', async () => {
