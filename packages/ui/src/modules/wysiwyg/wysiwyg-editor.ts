@@ -175,7 +175,11 @@ function focusView(view: EditorView): void {
 		return
 	}
 
-	// biome-ignore lint/plugin/no-bare-focus-call: ProseMirror moves the focus and puts back its selection, and its call takes no focus options
+	// ProseMirror gives no focus options, so the view gets the focus first. Its
+	// own call then only puts back its selection.
+	focusFromInput(view.dom, { preventScroll: true })
+
+	// biome-ignore lint/plugin/no-bare-focus-call: the view has the focus, so this call only puts back the selection of ProseMirror
 	view.focus()
 }
 
