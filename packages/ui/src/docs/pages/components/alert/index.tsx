@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/alert'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
 import Closable from './closable.tsx'
 import Color from './color.tsx'
 import AlertPlayground from './playground.tsx'
@@ -9,7 +9,7 @@ import WithDescription from './with-description.tsx'
 export default function AlertPage() {
 	return (
 		<>
-			<Playground
+			<ExamplePlayground
 				of={AlertPlayground}
 				api={api}
 				omit={['open', 'closable', 'announceOnMount', 'color']}

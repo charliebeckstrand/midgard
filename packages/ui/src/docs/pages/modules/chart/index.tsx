@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/modules/chart'
-import { ApiTable, Example, FrameDefaults, PageTabs, Playground } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExamplePlayground,
+	FrameDefaults,
+	PageTabs,
+} from '../../../kit/index.ts'
 import Animated from './animated.tsx'
 import ContextMenuItems from './context-menu-items.tsx'
 import LegendPlacement from './legend-placement.tsx'
@@ -29,7 +35,7 @@ export default function ChartPage() {
 		<>
 			<FrameDefaults box="ratio">
 				<PageTabs tabs={TABS}>
-					<Playground of={ChartPlayground} api={api} omit={['animate']} />
+					<ExamplePlayground of={ChartPlayground} api={api} omit={['animate']} />
 					<Example of={NegativeValues} />
 					<Example of={ReferenceLines} />
 					<Example of={LegendPlacement} />

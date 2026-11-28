@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/tabs'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExampleControlled, ExamplePlayground } from '../../../kit/index.ts'
 import Animation from './animation.tsx'
 import Controlled from './controlled.tsx'
 import DisabledTab from './disabled-tab.tsx'
@@ -12,13 +12,13 @@ import Stretch from './stretch.tsx'
 export default function TabsPage() {
 	return (
 		<>
-			<Playground of={TabsPlayground} api={api} />
+			<ExamplePlayground of={TabsPlayground} api={api} />
 			<Example of={Animation} />
 			<Example of={Stretch} />
 			<Example of={Overflow} />
 			<Example of={KeepPanelState} />
 			<Example of={Preload} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={DisabledTab} />
 			<ApiTable api={api} />
 		</>

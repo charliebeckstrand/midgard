@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/components/tag-input'
-import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	FrameDefaults,
+} from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
 import MaxTags from './max-tags.tsx'
@@ -11,10 +17,10 @@ import Wrap from './wrap.tsx'
 export default function TagInputPage() {
 	return (
 		<FrameDefaults box="column">
-			<Playground of={TagInputPlayground} api={api} />
+			<ExamplePlayground of={TagInputPlayground} api={api} />
 			<Example of={Wrap} />
 			<Example of={MaxTags} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
 			<Example of={Validation} />

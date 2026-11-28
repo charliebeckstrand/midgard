@@ -2,8 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { bindComponentEvents } from '../debug/component-events.ts'
 import { setDebugging } from '../debug/debug.ts'
-import { clearActions } from '../kit/actions.ts'
-import { ExampleActions } from '../kit/example-actions.tsx'
+import { clearActions } from '../kit/example/example-action-log.ts'
+import { ExampleActions } from '../kit/example/example-actions.tsx'
 
 const FILE = 'components/tabs/actions.tsx'
 
@@ -44,6 +44,14 @@ describe('ExampleActions', () => {
 		await settle()
 
 		expect(container).toBeEmptyDOMElement()
+	})
+
+	it('shows None before the first call when always, with Clear hidden', () => {
+		render(<ExampleActions files={[FILE]} always />)
+
+		expect(screen.getByRole('log', { name: 'Actions' })).toHaveTextContent('None')
+
+		expect(screen.getByText('Clear')).toHaveClass('invisible')
 	})
 
 	it('shows only the calls of its own file', async () => {

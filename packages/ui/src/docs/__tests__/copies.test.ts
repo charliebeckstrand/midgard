@@ -36,7 +36,7 @@ describe('the copy of a module in a language', () => {
 			"import { rows } from '../table/data.ts'",
 			"import { orderStatuses } from '../../../data/commerce.ts'",
 			"import { Button } from 'ui/button'",
-			"import { Playground } from '../../../kit/index.ts'",
+			"import { ExamplePlayground } from '../../../kit/index.ts'",
 			"import report from './report.pdf?url'",
 		].join('\n')
 

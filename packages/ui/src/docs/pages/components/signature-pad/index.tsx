@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/signature-pad'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExampleControlled, ExamplePlayground } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
 import ImperativeHandle from './imperative-handle.tsx'
@@ -12,11 +12,11 @@ import StrokeStyle from './stroke-style.tsx'
 export default function SignaturePadPage() {
 	return (
 		<>
-			<Playground of={SignaturePadPlayground} api={api} free={{ placeholder: '' }} />
+			<ExamplePlayground of={SignaturePadPlayground} api={api} free={{ placeholder: '' }} />
 			<Example of={PreviewAndDownload} />
 			<Example of={ImperativeHandle} />
 			<Example of={StrokeStyle} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
 			<Example of={InAForm} />
