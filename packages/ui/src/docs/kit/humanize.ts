@@ -32,6 +32,7 @@ const WORDS: Readonly<Record<string, string>> = {
 	span: 'span',
 	svg: 'SVG',
 	svh: 'svh',
+	ui: 'UI',
 	unionpay: 'UnionPay',
 	url: 'URL',
 	usa: 'USA',
@@ -50,7 +51,8 @@ export function isWord(value: unknown): value is string {
 
 /**
  * An identifier or a file name as words in sentence case: `groupTotalRow`
- * gives `Group total row`, and `with-icon` gives `With icon`. A word of
+ * gives `Group total row`, and `with-icon` gives `With icon`. A run of
+ * capitals is one word, so `UIProvider` gives `UI provider`. A word of
  * {@link WORDS} keeps its own form, so `compound-api` gives `Compound API`.
  * A value that is not a word ({@link isWord}) reads as written, such as
  * `MM/DD/YYYY` or `16/9`.
@@ -60,6 +62,7 @@ export function humanize(identifier: string): string {
 
 	const words = identifier
 		.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+		.replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
 		.replace(/[-_]+/g, ' ')
 		.toLowerCase()
 		.split(' ')

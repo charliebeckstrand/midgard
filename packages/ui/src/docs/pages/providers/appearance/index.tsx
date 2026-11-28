@@ -3,7 +3,7 @@ import { ApiTable, Example } from '../../../kit/index.ts'
 import CurrentAppearance from './current-appearance.tsx'
 import SettingsButton from './settings-button.tsx'
 
-export default function AppearancePage() {
+export default function AppearanceProviderPage() {
 	return (
 		<>
 			<Example of={SettingsButton} />

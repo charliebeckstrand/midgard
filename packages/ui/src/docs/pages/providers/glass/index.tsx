@@ -3,7 +3,7 @@ import { ApiTable, Example } from '../../../kit/index.ts'
 import FormControls from './form-controls.tsx'
 import Menus from './menus.tsx'
 
-export default function GlassPage() {
+export default function GlassProviderPage() {
 	return (
 		<>
 			<Example of={FormControls} box="column" />
