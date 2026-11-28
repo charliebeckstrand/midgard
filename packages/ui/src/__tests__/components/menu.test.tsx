@@ -1720,7 +1720,7 @@ describe('Menu on a phone', () => {
 		expect(screen.getByRole('dialog', { name: 'New tile' })).toBeInTheDocument()
 	})
 
-	// The sheet stands in for the popover, so it takes the surface that the
+	// The sheet replaces the popover, so it takes the surface that the
 	// popover has. The Surfaces setting of the reader is solid by default.
 	it.each([
 		['flat by default', {}, false],
