@@ -6,7 +6,6 @@ import DecimalStep from './decimal-step.tsx'
 import Disabled from './disabled.tsx'
 import SliderPlayground from './playground.tsx'
 import Range from './range.tsx'
-
 import ReadOnly from './read-only.tsx'
 
 export default function SliderPage() {
