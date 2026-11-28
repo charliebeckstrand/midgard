@@ -95,7 +95,10 @@ function probe(chain: readonly Scope[], className = PROBE, self?: Scope): HTMLEl
 }
 
 /** The computed value of a length property, in pixels. */
-function px(element: Element, property: 'paddingBottom' | 'paddingLeft' | 'paddingTop' | 'width') {
+function px(
+	element: Element,
+	property: 'paddingBottom' | 'paddingInlineEnd' | 'paddingLeft' | 'paddingTop' | 'width',
+) {
 	return Number.parseFloat(getComputedStyle(element)[property])
 }
 
@@ -433,7 +436,7 @@ describe('two stepped classes on one property (real browser)', () => {
 /**
  * A list of three values gives `sm`, `md`, and `lg`, and each outer step takes the value of its
  * neighbor. A ramp of `ui` has five values, so these classes come from consumers: the sidebar of the
- * docs (`density-px-ring-[1.5,2,2.5]`) and the category swatch of `apps/places`
+ * docs (`density-pe-ring-[1.5,2,2.5]`) and the category swatch of `apps/places`
  * (`density-w-[3,4,5] density-me-ring-[2.5,3,3.5]`).
  */
 describe('a list of three values (real browser)', () => {
@@ -447,7 +450,7 @@ describe('a list of three values (real browser)', () => {
 		['xl', ['xl'], 'xl', { pad: 9, width: 20, end: 13 }],
 		['a slot under lg', ['lg', 'slot'], 'md', { pad: 7, width: 16, end: 11 }],
 	])('gives each class its value at %s', (_, chain, step, expected) => {
-		const label = probe(chain, 'density-px-ring-[1.5,2,2.5]')
+		const label = probe(chain, 'density-pe-ring-[1.5,2,2.5]')
 
 		const swatch = document.createElement('span')
 
@@ -458,7 +461,7 @@ describe('a list of three values (real browser)', () => {
 		expect([readDensityStep(label), readDensityStep(swatch)]).toEqual([step, step])
 
 		expect({
-			pad: px(label, 'paddingLeft'),
+			pad: px(label, 'paddingInlineEnd'),
 			width: px(swatch, 'width'),
 			end: Number.parseFloat(getComputedStyle(swatch).marginInlineEnd),
 		}).toEqual(expected)
