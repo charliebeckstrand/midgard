@@ -68,7 +68,7 @@ function ThingPlayground(props: ThingProps) {
 const meta: ExampleMeta = {
 	title: 'Playground',
 	id: 'playground',
-	file: 'playground.tsx',
+	files: ['playground.tsx'],
 	component: 'Thing',
 	code: () => Promise.resolve(CODE),
 }

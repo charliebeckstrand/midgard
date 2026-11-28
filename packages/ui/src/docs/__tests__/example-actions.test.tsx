@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { bindComponentEvents } from '../debug/component-events.ts'
+import { setDebugging } from '../debug/debug.ts'
 import { clearActions } from '../kit/actions.ts'
 import { ExampleActions } from '../kit/example-actions.tsx'
 
@@ -10,10 +11,14 @@ const FILE = 'components/tabs/actions.tsx'
 const settle = () => act(() => Promise.resolve())
 
 describe('ExampleActions', () => {
+	beforeEach(() => setDebugging(true))
+
+	afterEach(() => setDebugging(false))
+
 	it('shows nothing until a call, then each call newest first, and Clear empties it', async () => {
 		onTestFinished(() => clearActions(FILE))
 
-		const { container } = render(<ExampleActions file={FILE} />)
+		const { container } = render(<ExampleActions files={[FILE]} />)
 
 		expect(container).toBeEmptyDOMElement()
 
@@ -44,12 +49,37 @@ describe('ExampleActions', () => {
 	it('shows only the calls of its own file', async () => {
 		onTestFinished(() => clearActions('other.tsx'))
 
-		const { container } = render(<ExampleActions file={FILE} />)
+		const { container } = render(<ExampleActions files={[FILE]} />)
 
 		bindComponentEvents('other.tsx')('Tabs', 'onValueChange', (_value: string) => {})('Payment')
 
 		await settle()
 
 		expect(container).toBeEmptyDOMElement()
+	})
+
+	it('shows the calls of each of its files together, newest first', async () => {
+		onTestFinished(() => {
+			clearActions(FILE)
+
+			clearActions('components/tabs/parts.tsx')
+		})
+
+		render(<ExampleActions files={[FILE, 'components/tabs/parts.tsx']} />)
+
+		bindComponentEvents(FILE)('Tabs', 'onValueChange', (_value: string) => {})('Payment')
+
+		bindComponentEvents('components/tabs/parts.tsx')('Switch', 'onChange', (_on: boolean) => {})(
+			true,
+		)
+
+		await settle()
+
+		const log = screen.getByRole('log', { name: 'Actions' })
+
+		expect([...log.querySelectorAll('li')].map((item) => item.textContent)).toEqual([
+			'Switch onChange(true)',
+			'Tabs onValueChange("Payment")',
+		])
 	})
 })

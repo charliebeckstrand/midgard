@@ -54,6 +54,36 @@ export function getActions(file: string): readonly Action[] {
 	return actions.get(file) ?? NONE
 }
 
+// The calls of each list of files, by the key of the list, with the lists of
+// the files that they come from. A snapshot keeps its identity while no list
+// of its files changes, as `useSyncExternalStore` needs.
+const merged = new Map<
+	string,
+	{ lists: readonly (readonly Action[])[]; calls: readonly Action[] }
+>()
+
+/** The calls of the pages at `files`, newest first, up to {@link ACTION_LIMIT}. */
+export function readActions(files: readonly string[]): readonly Action[] {
+	if (files.length === 1) return getActions(files[0] ?? '')
+
+	const key = files.join('\n')
+
+	const lists = files.map(getActions)
+
+	const last = merged.get(key)
+
+	if (last && last.lists.every((list, index) => list === lists[index])) return last.calls
+
+	const calls = lists
+		.flat()
+		.toSorted((a, b) => b.id - a.id)
+		.slice(0, ACTION_LIMIT)
+
+	merged.set(key, { lists, calls: calls.length === 0 ? NONE : calls })
+
+	return calls.length === 0 ? NONE : calls
+}
+
 /** Empties the Actions of the page at `file`. */
 export function clearActions(file: string): void {
 	if (!actions.delete(file)) return

@@ -28,7 +28,12 @@ describe('the docs under forced colors', () => {
 	it('paints the touch grip of an example in CanvasText', () => {
 		const { container } = render(
 			<ExampleFrame
-				meta={{ title: 'Basic', id: 'basic', file: 'basic.tsx', code: () => new Promise(() => {}) }}
+				meta={{
+					title: 'Basic',
+					id: 'basic',
+					files: ['basic.tsx'],
+					code: () => new Promise(() => {}),
+				}}
 			>
 				<span>Instance</span>
 			</ExampleFrame>,

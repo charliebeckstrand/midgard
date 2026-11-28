@@ -30,8 +30,12 @@ export type ExampleMeta = {
 	title: string
 	/** The id of the heading of the example, from {@link toCodeKey}: `with-icon.tsx` gives `with-icon`. */
 	id: string
-	/** The path of the example in `pages`, from {@link toPageFile}, which names its Actions. */
-	file: string
+	/**
+	 * The files whose calls the Actions of the example show, from
+	 * {@link toPageFile}: the example, then each module of `pages` that it
+	 * imports, such as a part that a sibling module gives.
+	 */
+	files: readonly string[]
 	/** For a playground, the name of the component that takes the props. */
 	component?: string
 	/** Loads the code of the example, from the code module of its folder. */
@@ -344,12 +348,29 @@ export function attachMeta(
 	const meta = [
 		`title: ${JSON.stringify(humanize(toCodeKey(file)))}`,
 		`id: ${JSON.stringify(toCodeKey(file))}`,
-		`file: ${JSON.stringify(toPageFile(pages, file))}`,
+		`files: ${JSON.stringify([toPageFile(pages, file), ...readPageImports(program, file, pages)])}`,
 		...(spread ? [`component: ${JSON.stringify(spread.component)}`] : []),
 		`code: () => import(${JSON.stringify(toCodeId(pages, file) + query)}).then((module) => module.default[${JSON.stringify(toCodeKey(file))}])`,
 	]
 
 	return `\nObject.assign(${name}, { ${meta.join(', ')} })\n`
+}
+
+/**
+ * The modules of `pages` that the module at `file` imports, from
+ * {@link toPageFile}. The docs plugin labels the JSX of each, so its calls go
+ * to the Actions of the file that holds the JSX.
+ */
+function readPageImports(program: ESTree.Program, file: string, pages: string): string[] {
+	return program.body.flatMap((statement) => {
+		if (statement.type !== 'ImportDeclaration' || !statement.source.value.startsWith('.')) return []
+
+		const target = path.resolve(path.dirname(file), statement.source.value)
+
+		return target.endsWith('.tsx') && target.startsWith(`${pages}${path.sep}`)
+			? [toPageFile(pages, target)]
+			: []
+	})
 }
 
 /**

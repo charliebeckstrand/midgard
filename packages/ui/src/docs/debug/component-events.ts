@@ -2,6 +2,7 @@ import type { JsonValue } from 'ui/json-tree'
 import { getOrCompute } from '../../utilities/get-or-compute.ts'
 import { sameElements } from '../../utilities/same-elements.ts'
 import { addAction } from '../kit/actions.ts'
+import { isDebugging } from './debug.ts'
 
 // The component events of the docs: each call of an `on…` callback that a
 // page gives to a component, such as the `onValueChange` of `Tabs`. The docs
@@ -53,7 +54,8 @@ const reading = new WeakSet<object>()
  * a property at any depth of a plain object or an array in the value, such as
  * `Grid` with the text `sort.onValueChange([…])`. The line cuts a long
  * argument, and the detail of the line holds the arguments in full. Any other
- * value goes through with no change.
+ * value goes through with no change, and so does each value while the debug
+ * tools do not run (`debug.ts`).
  *
  * @param file - The file of the page in `pages/`.
  */
@@ -63,7 +65,8 @@ export function bindComponentEvents(file: string) {
 	 * @param prop - The prop, such as `onValueChange`, or an empty string for a spread.
 	 * @param value - The value of the prop, or the object of the spread.
 	 */
-	return <T>(name: string, prop: string, value: T): T => label({ file, name }, prop, value) as T
+	return <T>(name: string, prop: string, value: T): T =>
+		isDebugging() ? (label({ file, name }, prop, value) as T) : value
 }
 
 /** The file of a page and the name of a component. */

@@ -39,7 +39,7 @@ describe('ExampleFrame', () => {
 		const meta: ExampleMeta = {
 			title: 'Basic',
 			id: 'basic',
-			file: 'basic.tsx',
+			files: ['basic.tsx'],
 			code: () => code.promise,
 		}
 
@@ -74,7 +74,7 @@ describe('ExampleFrame', () => {
 		const meta: ExampleMeta = {
 			title: 'Basic',
 			id: 'basic',
-			file: 'basic.tsx',
+			files: ['basic.tsx'],
 			code: () => code.promise,
 		}
 
@@ -111,7 +111,7 @@ describe('ExampleFrame', () => {
 			.mockRejectedValueOnce(new Error('Failed to fetch dynamically imported module'))
 			.mockReturnValue(code.promise)
 
-		const meta: ExampleMeta = { title: 'Basic', id: 'basic', file: 'basic.tsx', code: load }
+		const meta: ExampleMeta = { title: 'Basic', id: 'basic', files: ['basic.tsx'], code: load }
 
 		const { container } = renderFrame(meta)
 
@@ -145,7 +145,7 @@ describe('ExampleFrame', () => {
 
 		const load = vi.fn(() => new Promise<ExampleCode>(() => {}))
 
-		renderFrame({ title: 'Basic', id: 'basic', file: 'basic.tsx', code: load })
+		renderFrame({ title: 'Basic', id: 'basic', files: ['basic.tsx'], code: load })
 
 		expect(load).not.toHaveBeenCalled()
 

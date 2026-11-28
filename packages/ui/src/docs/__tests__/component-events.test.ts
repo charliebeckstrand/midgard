@@ -2,6 +2,7 @@
 import { parseAst } from 'vite'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ARGUMENT_LENGTH, bindComponentEvents } from '../debug/component-events.ts'
+import { setDebugging } from '../debug/debug.ts'
 import { clearActions, getActions } from '../kit/actions.ts'
 import { labelPage, labelProps } from '../plugin/component-events.ts'
 
@@ -17,6 +18,10 @@ const spy = () => vi.fn<(...args: unknown[]) => unknown>()
 
 /** Empties the Actions of the test page, and gives a function that reads their lines, oldest first. */
 function collect(): () => string[] {
+	setDebugging(true)
+
+	onTestFinished(() => setDebugging(false))
+
 	clearActions(FILE)
 
 	onTestFinished(() => clearActions(FILE))
@@ -60,6 +65,20 @@ describe('labelProps', () => {
 })
 
 describe('componentEvent', () => {
+	it('gives each value with no change while the debug tools do not run', () => {
+		const items = collect()
+
+		setDebugging(false)
+
+		const callback = spy()
+
+		expect(componentEvent('Tabs', 'onValueChange', callback)).toBe(callback)
+
+		callback('Payment')
+
+		expect(items()).toEqual([])
+	})
+
 	it('adds each call to the Actions of its file, newest first', () => {
 		collect()
 
