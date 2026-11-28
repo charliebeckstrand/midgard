@@ -91,7 +91,7 @@ export const dataComplexCases: readonly Case[] = [
 				// part of the builder: the Add trigger of an empty query.
 				render: ({ name }) => (
 					<>
-						<Label>Filters</Label>
+						<Label as="span">Filters</Label>
 						<QueryBuilder name={name} fields={queryFields} />
 					</>
 				),

@@ -1,7 +1,7 @@
 'use client'
 
 import { type ComponentProps, useCallback, useMemo, useState } from 'react'
-import { ControlContext } from '../../../components/control/context'
+import { ControlContext, useControl } from '../../../components/control/context'
 import { useControlProps } from '../../../components/control/use-control-props'
 import { useControlScope } from '../../../components/control/use-control-scope'
 import { Fieldset } from '../../../components/fieldset'
@@ -195,6 +195,14 @@ export function QueryBuilder({
 
 	const scope = useControlScope(name, shared.id)
 
+	// A fieldset is not a labelable element, so the Label of a Field names the
+	// group through its id. An explicit name wins.
+	const control = useControl()
+
+	const labelledBy =
+		props['aria-labelledby'] ??
+		(props['aria-label'] === undefined ? control?.labelledBy : undefined)
+
 	const disabled = Boolean(shared.disabled)
 
 	// A read-only builder locks its parts. It never unlocks a scope around it,
@@ -236,6 +244,7 @@ export function QueryBuilder({
 				data-slot="query-builder"
 				{...props}
 				id={scope.id}
+				aria-labelledby={labelledBy}
 				aria-describedby={shared['aria-describedby']}
 				{...shared.validation}
 				disabled={disabled}

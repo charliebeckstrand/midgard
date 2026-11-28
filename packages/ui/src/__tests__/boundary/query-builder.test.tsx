@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react'
 import { createRef, type ReactElement, type ReactNode, useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Field, Label } from '../../components/fieldset'
 import type { JsonValue } from '../../components/json-tree'
 import { Form, FormReset } from '../../modules/form'
 import {
@@ -1141,6 +1142,27 @@ describe('QueryBuilder form binding', () => {
 		createGroup('and', [
 			{ id: 'r1', type: 'rule', field: 'name', operator: 'contains', value: 'Ada' },
 		])
+
+	// A fieldset takes no `<label for>`, so the Label names the group by its id.
+	it('takes the name of the Label of a Field, and an explicit name wins', () => {
+		const { rerender } = renderUI(
+			<Field>
+				<Label as="span">Filters</Label>
+				<QueryBuilder fields={fields} />
+			</Field>,
+		)
+
+		expect(getSlot(document.body, 'query-builder')).toHaveAccessibleName('Filters')
+
+		rerender(
+			<Field>
+				<Label as="span">Filters</Label>
+				<QueryBuilder fields={fields} aria-label="Rules" />
+			</Field>,
+		)
+
+		expect(getSlot(document.body, 'query-builder')).toHaveAccessibleName('Rules')
+	})
 
 	it('seeds the tree from Form.defaultValues and ignores its own defaultValue', () => {
 		const { container } = renderUI(
