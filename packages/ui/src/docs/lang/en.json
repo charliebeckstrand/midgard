@@ -1063,6 +1063,10 @@
 		"defaultMessage": "Press and hold a group header and select Manage rows",
 		"description": "Text of a demo in the docs as touchText, in modules/grid/groups/row-manager.tsx."
 	},
+	"docs.demo.018e08066b8c": {
+		"defaultMessage": "Storage limit",
+		"description": "Text of a demo in the docs, in components/slider/read-only.tsx."
+	},
 	"docs.demo.02165c3b623b": {
 		"defaultMessage": "Most of the rise sits on the north routes.",
 		"description": "Text of a demo in the docs as text, in modules/chat/embeds/registered-renderer.tsx."
@@ -1163,6 +1167,10 @@
 		"defaultMessage": "Mail",
 		"description": "Text of a demo in the docs as aria-label, in components/sidebar/with-suffix-slot.tsx."
 	},
+	"docs.demo.08251562b340": {
+		"defaultMessage": "Signed",
+		"description": "Text of a demo in the docs, in components/signature-pad/controlled.tsx."
+	},
 	"docs.demo.0881488d234e": {
 		"defaultMessage": "Simulate load",
 		"description": "Text of a demo in the docs as children, in primitives/skeleton/form.tsx, primitives/skeleton/playground.tsx, primitives/skeleton/profile-card.tsx."
@@ -1230,6 +1238,10 @@
 	"docs.demo.0c9428622b47": {
 		"defaultMessage": "Late stops by day",
 		"description": "Text of a demo in the docs as aria-label, label, title, in modules/chat/citations/opens-a-chart-and-a-map.tsx, modules/chat/citations/selects-in-a-chart.tsx, modules/chat/citations/selects-in-a-map-and-a-chart.tsx and 2 more."
+	},
+	"docs.demo.0c9c9d93b375": {
+		"defaultMessage": "Accept the terms of service",
+		"description": "Text of a demo in the docs, in components/checkbox/read-only.tsx."
 	},
 	"docs.demo.0cd3ab18f5f6": {
 		"defaultMessage": "Icon button",
@@ -1337,7 +1349,7 @@
 	},
 	"docs.demo.130011756125": {
 		"defaultMessage": "On",
-		"description": "Text of a demo in the docs, in components/pdf-viewer/magnifier-settings.tsx, components/switch/controlled.tsx."
+		"description": "Text of a demo in the docs, in components/checkbox/controlled.tsx, components/pdf-viewer/magnifier-settings.tsx, components/switch/controlled.tsx."
 	},
 	"docs.demo.132fe0304136": {
 		"defaultMessage": "Add a skill",
@@ -1645,7 +1657,7 @@
 	},
 	"docs.demo.224a3369a5c9": {
 		"defaultMessage": "Value:",
-		"description": "Text of a demo in the docs, in components/address-input/business-search.tsx, components/address-input/controlled.tsx, components/address-input/coordinates.tsx and 30 more."
+		"description": "Text of a demo in the docs, in components/address-input/business-search.tsx, components/address-input/controlled.tsx, components/address-input/coordinates.tsx and 35 more."
 	},
 	"docs.demo.2269fcf7ca5e": {
 		"defaultMessage": "Last event:",
@@ -1713,7 +1725,7 @@
 	},
 	"docs.demo.262b4ff6afdd": {
 		"defaultMessage": "Starter",
-		"description": "Text of a demo in the docs as label, in components/select/with-descriptions.tsx, modules/form/error-summary.tsx."
+		"description": "Text of a demo in the docs as label, in components/radio/read-only.tsx, components/select/with-descriptions.tsx, modules/form/error-summary.tsx."
 	},
 	"docs.demo.26a62fff0e7a": {
 		"defaultMessage": "Twelve are late, and Route 12 carries most of them.",
@@ -2143,6 +2155,10 @@
 		"defaultMessage": "January 2026",
 		"description": "Text of a demo in the docs, in components/timeline/playground.tsx."
 	},
+	"docs.demo.3bc44ac28dcd": {
+		"defaultMessage": "Single sign-on",
+		"description": "Text of a demo in the docs, in components/switch/read-only.tsx."
+	},
 	"docs.demo.3bfcbf4f5645": {
 		"defaultMessage": "Give each endpoint an example request.",
 		"description": "Text of a demo in the docs as description, in data/tasks.ts."
@@ -2329,7 +2345,7 @@
 	},
 	"docs.demo.4816cbfd74aa": {
 		"defaultMessage": "Board",
-		"description": "Text of a demo in the docs, in components/segment/disabled-item.tsx, components/segment/playground.tsx."
+		"description": "Text of a demo in the docs as label, in components/segment/controlled.tsx, components/segment/disabled-item.tsx, components/segment/playground.tsx."
 	},
 	"docs.demo.481859b689b0": {
 		"defaultMessage": "Check your connection and try again.",
@@ -2429,7 +2445,7 @@
 	},
 	"docs.demo.4a9d087dc696": {
 		"defaultMessage": "Rate this dish",
-		"description": "Text of a demo in the docs, in components/rating/controlled.tsx."
+		"description": "Text of a demo in the docs, in components/rating/controlled.tsx, components/rating/disabled.tsx."
 	},
 	"docs.demo.4ae2b33364bc": {
 		"defaultMessage": "Search by name",
@@ -2570,6 +2586,10 @@
 	"docs.demo.528509c1fc78": {
 		"defaultMessage": "The code takes 25% off your order.",
 		"description": "Text of a demo in the docs, in components/fieldset/severity.tsx."
+	},
+	"docs.demo.52aa731ee021": {
+		"defaultMessage": "You accepted the terms of service when you signed up.",
+		"description": "Text of a demo in the docs, in components/checkbox/read-only.tsx."
 	},
 	"docs.demo.52bfe584a5fc": {
 		"defaultMessage": "Delivery",
@@ -2727,6 +2747,10 @@
 		"defaultMessage": "Total charges",
 		"description": "Text of a demo in the docs as label, in components/pdf-viewer/statement.ts."
 	},
+	"docs.demo.5a76a91c84a6": {
+		"defaultMessage": "Your plan sets the storage limit.",
+		"description": "Text of a demo in the docs, in components/slider/read-only.tsx."
+	},
 	"docs.demo.5ac265f396a2": {
 		"defaultMessage": "Confirm password",
 		"description": "Text of a demo in the docs as placeholder, in components/password-confirm/in-a-form.tsx, components/password-confirm/playground.tsx, components/password-confirm/with-strength-meter.tsx and 1 more."
@@ -2785,7 +2809,7 @@
 	},
 	"docs.demo.5e20d20e3978": {
 		"defaultMessage": "Assignee",
-		"description": "Text of a demo in the docs, in components/combobox/controlled.tsx, components/combobox/creatable.tsx."
+		"description": "Text of a demo in the docs, in components/combobox/controlled.tsx, components/combobox/creatable.tsx, components/combobox/disabled-option.tsx and 3 more."
 	},
 	"docs.demo.5e2b8e96503d": {
 		"defaultMessage": "Sign up",
@@ -2838,6 +2862,10 @@
 	"docs.demo.6300ef800bb8": {
 		"defaultMessage": "Never",
 		"description": "Text of a demo in the docs as label, in components/radio/controlled.tsx."
+	},
+	"docs.demo.634de1147750": {
+		"defaultMessage": "Attachments",
+		"description": "Text of a demo in the docs, in components/file-upload/controlled.tsx, components/file-upload/disabled.tsx."
 	},
 	"docs.demo.63718d617ed2": {
 		"defaultMessage": "Harbor Labs",
@@ -3057,7 +3085,7 @@
 	},
 	"docs.demo.6f202f54a7b2": {
 		"defaultMessage": "List",
-		"description": "Text of a demo in the docs as label, in components/segment/disabled-item.tsx, components/segment/playground.tsx, components/segment/switch-views.tsx and 1 more."
+		"description": "Text of a demo in the docs as label, in components/segment/controlled.tsx, components/segment/disabled-item.tsx, components/segment/playground.tsx and 2 more."
 	},
 	"docs.demo.6f32e692ede0": {
 		"defaultMessage": "Mentions",
@@ -3085,7 +3113,7 @@
 	},
 	"docs.demo.701d021d08c5": {
 		"defaultMessage": "Country",
-		"description": "Text of a demo in the docs as title, in components/select/controlled.tsx, components/select/in-a-field.tsx, modules/grid/groups/server-grouping.tsx."
+		"description": "Text of a demo in the docs as title, in components/select/controlled.tsx, components/select/disabled.tsx, components/select/in-a-field.tsx and 2 more."
 	},
 	"docs.demo.702ef921ed1d": {
 		"defaultMessage": "First name",
@@ -3209,7 +3237,7 @@
 	},
 	"docs.demo.76f68a75f01e": {
 		"defaultMessage": "Business",
-		"description": "Text of a demo in the docs as label, in components/select/with-descriptions.tsx."
+		"description": "Text of a demo in the docs as label, in components/radio/read-only.tsx, components/select/with-descriptions.tsx."
 	},
 	"docs.demo.76f8b8b2c983": {
 		"defaultMessage": "Senate seats",
@@ -3601,7 +3629,7 @@
 	},
 	"docs.demo.8a7e7f1bc563": {
 		"defaultMessage": "Search people",
-		"description": "Text of a demo in the docs as placeholder, in components/combobox/controlled.tsx, components/combobox/custom-summary.tsx, components/combobox/with-descriptions.tsx and 5 more."
+		"description": "Text of a demo in the docs as placeholder, in components/combobox/controlled.tsx, components/combobox/custom-summary.tsx, components/combobox/disabled-option.tsx and 7 more."
 	},
 	"docs.demo.8a966af884a0": {
 		"defaultMessage": "Enter a valid email address.",
@@ -3730,6 +3758,10 @@
 	"docs.demo.8f4f8efcbee1": {
 		"defaultMessage": "Align right",
 		"description": "Text of a demo in the docs as label, in components/toolbar/playground.tsx, components/toolbar/with-groups.tsx, components/toolbar/with-more.tsx."
+	},
+	"docs.demo.900327fefd8b": {
+		"defaultMessage": "Email me product updates",
+		"description": "Text of a demo in the docs, in components/checkbox/controlled.tsx."
 	},
 	"docs.demo.902de6ab8d9a": {
 		"defaultMessage": "Your content",
@@ -3874,6 +3906,10 @@
 	"docs.demo.9515ea61458c": {
 		"defaultMessage": ". It includes the shared folders, and the search finds ",
 		"description": "Text of a demo in the docs as text, in components/markdown/highlights.tsx."
+	},
+	"docs.demo.95175b66db90": {
+		"defaultMessage": "Out of office",
+		"description": "Text of a demo in the docs, in components/combobox/disabled-option.tsx."
 	},
 	"docs.demo.95236e3abc9d": {
 		"defaultMessage": "Orders by weekday and hour",
@@ -4635,6 +4671,10 @@
 		"defaultMessage": "Help",
 		"description": "Text of a demo in the docs, in components/drawer/fit-content.tsx, components/tabs/keep-panel-state.tsx."
 	},
+	"docs.demo.b7afc6cf6300": {
+		"defaultMessage": "Your organization manages single sign-on.",
+		"description": "Text of a demo in the docs, in components/switch/read-only.tsx."
+	},
 	"docs.demo.b7e8acdd522e": {
 		"defaultMessage": "Orders",
 		"description": "Text of a demo in the docs as aria-label, colorName, label, title, in layouts/dashboard-layout/filter-rail.tsx, layouts/sidebar-layout/app-shell.tsx, layouts/sidebar-layout/with-aside.tsx and 6 more."
@@ -4697,7 +4737,7 @@
 	},
 	"docs.demo.ba1947aaebf7": {
 		"defaultMessage": "Notify teams",
-		"description": "Text of a demo in the docs, in components/listbox/controlled.tsx, components/listbox/in-a-form.tsx."
+		"description": "Text of a demo in the docs, in components/listbox/controlled.tsx, components/listbox/disabled-option.tsx, components/listbox/disabled.tsx and 2 more."
 	},
 	"docs.demo.ba4520ab4f25": {
 		"defaultMessage": "Subdomain",
@@ -4713,7 +4753,7 @@
 	},
 	"docs.demo.baeefbad50a3": {
 		"defaultMessage": "Accent color",
-		"description": "Text of a demo in the docs, in components/color/playground.tsx."
+		"description": "Text of a demo in the docs, in components/color/controlled.tsx, components/color/disabled.tsx, components/color/playground.tsx and 1 more."
 	},
 	"docs.demo.bb7234ec1245": {
 		"defaultMessage": "Register",
@@ -4742,6 +4782,10 @@
 	"docs.demo.bc814a0fcb35": {
 		"defaultMessage": "Motion:",
 		"description": "Text of a demo in the docs, in providers/appearance/current-appearance.tsx."
+	},
+	"docs.demo.bd0b647ed6bc": {
+		"defaultMessage": "Select a person to own the task.",
+		"description": "Text of a demo in the docs, in components/combobox/validation.tsx."
 	},
 	"docs.demo.bd290d62ada2": {
 		"defaultMessage": "Line haul",
@@ -4877,7 +4921,7 @@
 	},
 	"docs.demo.c36964116f6b": {
 		"defaultMessage": "Select teams",
-		"description": "Text of a demo in the docs as placeholder, in components/listbox/controlled.tsx, components/listbox/in-a-form.tsx."
+		"description": "Text of a demo in the docs as placeholder, in components/listbox/controlled.tsx, components/listbox/disabled-option.tsx, components/listbox/in-a-form.tsx."
 	},
 	"docs.demo.c39c79ac1a5b": {
 		"defaultMessage": "Open Settings, then Security, and select Change password. You get a code by email before the change applies.",
@@ -4929,7 +4973,7 @@
 	},
 	"docs.demo.c6c094bc0054": {
 		"defaultMessage": "Empty",
-		"description": "Text of a demo in the docs, in components/address-input/business-search.tsx, components/address-input/controlled.tsx, components/address-input/coordinates.tsx and 22 more."
+		"description": "Text of a demo in the docs, in components/address-input/business-search.tsx, components/address-input/controlled.tsx, components/address-input/coordinates.tsx and 24 more."
 	},
 	"docs.demo.c7c641427c0d": {
 		"defaultMessage": "People, server pages",
@@ -5021,7 +5065,7 @@
 	},
 	"docs.demo.ca7981b46ecf": {
 		"defaultMessage": "Off",
-		"description": "Text of a demo in the docs, in components/pdf-viewer/magnifier-settings.tsx, components/switch/controlled.tsx, components/tabs/animation.tsx."
+		"description": "Text of a demo in the docs, in components/checkbox/controlled.tsx, components/pdf-viewer/magnifier-settings.tsx, components/switch/controlled.tsx and 1 more."
 	},
 	"docs.demo.ca8e826d9c2e": {
 		"defaultMessage": "Avatar",
@@ -5217,7 +5261,7 @@
 	},
 	"docs.demo.d5d0a30b517e": {
 		"defaultMessage": "Calendar",
-		"description": "Text of a demo in the docs as label, in components/segment/playground.tsx, primitives/skeleton/skeleton-variants.tsx."
+		"description": "Text of a demo in the docs as label, in components/segment/controlled.tsx, components/segment/playground.tsx, primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.d624dd1c0a44": {
 		"defaultMessage": "Seven days, north and south routes",
@@ -5242,6 +5286,10 @@
 	"docs.demo.d69d587c8165": {
 		"defaultMessage": "Bank transfer",
 		"description": "Text of a demo in the docs, in components/radio/disabled-option.tsx."
+	},
+	"docs.demo.d6a3d6c936f7": {
+		"defaultMessage": "An owner of the workspace can change the plan.",
+		"description": "Text of a demo in the docs, in components/radio/read-only.tsx."
 	},
 	"docs.demo.d6ab7b1db33c": {
 		"defaultMessage": "Your summary is saved.",
@@ -5409,7 +5457,7 @@
 	},
 	"docs.demo.dcc839a4015c": {
 		"defaultMessage": "View",
-		"description": "Text of a demo in the docs as aria-label, in components/menu/sections.tsx, components/segment/disabled-item.tsx, components/segment/playground.tsx and 1 more."
+		"description": "Text of a demo in the docs as aria-label, in components/menu/sections.tsx, components/segment/controlled.tsx, components/segment/disabled-item.tsx and 2 more."
 	},
 	"docs.demo.dcd1d5223f73": {
 		"defaultMessage": "Name",
@@ -5493,7 +5541,7 @@
 	},
 	"docs.demo.e1cb6d30fa3f": {
 		"defaultMessage": "Due date",
-		"description": "Text of a demo in the docs as aria-label, in components/date-picker/controlled.tsx, components/date-picker/footer-buttons.tsx, components/date-picker/playground.tsx and 2 more."
+		"description": "Text of a demo in the docs as aria-label, in components/date-picker/controlled.tsx, components/date-picker/disabled.tsx, components/date-picker/footer-buttons.tsx and 4 more."
 	},
 	"docs.demo.e1ffebaac249": {
 		"defaultMessage": "Double-tap a cell or tap the pencil to edit its row. On a phone the row opens in a drawer, with Cancel and Save.",
@@ -6013,7 +6061,7 @@
 	},
 	"docs.demo.fa8ed0bdabdd": {
 		"defaultMessage": "Plan",
-		"description": "Text of a demo in the docs as aria-label, label, in components/list/stages.ts, components/listbox/with-descriptions.tsx, components/radio/playground.tsx and 2 more."
+		"description": "Text of a demo in the docs as aria-label, label, in components/list/stages.ts, components/listbox/with-descriptions.tsx, components/radio/playground.tsx and 3 more."
 	},
 	"docs.demo.fa9487dc96d1": {
 		"defaultMessage": "The dark theme follows the setting of your system.",
