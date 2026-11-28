@@ -225,8 +225,8 @@ export type DatePickerBaseProps = {
 	 */
 	readOnly?: boolean
 	/**
-	 * Marks the field required, and sets `aria-required` on the trigger or on
-	 * the typed field in `input` mode.
+	 * Marks the field required. It sets `aria-required` on the trigger, or the
+	 * native `required` on the typed field in `input` mode.
 	 * @defaultValue `false`, or the state of the enclosing Control.
 	 */
 	required?: boolean
