@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/pdf-viewer'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
 import DrivenFromAList from './driven-from-a-list.tsx'
 import Empty from './empty.tsx'
 import FitToWidth from './fit-to-width.tsx'
@@ -12,7 +12,7 @@ import Search from './search.tsx'
 export default function PdfViewerPage() {
 	return (
 		<>
-			<Playground
+			<ExamplePlayground
 				of={PdfViewerPlayground}
 				api={api}
 				omit={['highlightUnit', 'search']}

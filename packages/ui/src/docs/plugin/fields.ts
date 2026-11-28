@@ -3,7 +3,7 @@ import path from 'node:path'
 import { type ESTree, Visitor } from 'vite'
 import type { CatalogEntry } from '../../../scripts/intl/catalog.ts'
 import { getOrCompute } from '../../utilities/get-or-compute.ts'
-import { buildFields, type Field, type Free } from '../kit/fields.ts'
+import { buildFields, type Field, type Free } from '../kit/example/example-playground-fields.ts'
 import { humanize, isWord } from '../kit/humanize.ts'
 import { formatValue, toPropId } from '../kit/names.ts'
 import type { BarrelApi, Literal } from './api.ts'
@@ -16,10 +16,10 @@ export type Extract = (barrel: string) => Promise<BarrelApi>
 /** The start of the id of a virtual module of API data, such as `virtual:docs/api/components/button`. */
 const API_MODULE = 'virtual:docs/api/'
 
-/** A value that a `<Playground>` attribute gives in the source. */
+/** A value that an `<ExamplePlayground>` attribute gives in the source. */
 type Data = Literal | readonly Data[] | { readonly [key: string]: Data }
 
-/** What a `<Playground>` of a page gives its fields. */
+/** What an `<ExamplePlayground>` of a page gives its fields. */
 type PlaygroundUse = {
 	/** The barrel of the API data, such as `components/button`. */
 	barrel: string
@@ -82,7 +82,7 @@ async function readData(
 		return Promise.all(
 			node.elements.map((element) => {
 				if (!element || element.type === 'SpreadElement') {
-					throw new Error(`${file}: a <Playground> list holds only values`)
+					throw new Error(`${file}: an <ExamplePlayground> list holds only values`)
 				}
 
 				return readData(parse, file, program, element)
@@ -94,7 +94,7 @@ async function readData(
 		const entries = await Promise.all(
 			node.properties.map(async (property) => {
 				if (property.type !== 'Property' || property.key.type !== 'Identifier') {
-					throw new Error(`${file}: a <Playground> object holds only named values`)
+					throw new Error(`${file}: an <ExamplePlayground> object holds only named values`)
 				}
 
 				return [property.key.name, await readData(parse, file, program, property.value)] as const
@@ -119,16 +119,16 @@ async function readData(
 	}
 
 	throw new Error(
-		`${file}: a <Playground> attribute gives a literal, a list, an object, or an exported constant of a local module`,
+		`${file}: an <ExamplePlayground> attribute gives a literal, a list, an object, or an exported constant of a local module`,
 	)
 }
 
-/** The playground module that the `of` of a `<Playground>` names. */
+/** The playground module that the `of` of an `<ExamplePlayground>` names. */
 function readModule(file: string, program: ESTree.Program, node: ESTree.Node): string {
 	const source = node.type === 'Identifier' ? findImport(program, node.name) : undefined
 
 	if (!source?.startsWith('.')) {
-		throw new Error(`${file}: the of of a <Playground> names an imported playground module`)
+		throw new Error(`${file}: the of of an <ExamplePlayground> names an imported playground module`)
 	}
 
 	return path.resolve(path.dirname(file), source)
@@ -165,7 +165,7 @@ function readAttributes(element: ESTree.JSXOpeningElement): Map<string, ESTree.N
 	return attributes
 }
 
-/** Each `<Playground>` of the page or the tab module `file`. */
+/** Each `<ExamplePlayground>` of the page or the tab module `file`. */
 async function readPlaygrounds(parse: Parser, file: string): Promise<PlaygroundUse[]> {
 	const program = parse(await readFile(file, 'utf8'), { lang: 'tsx' })
 
@@ -173,7 +173,7 @@ async function readPlaygrounds(parse: Parser, file: string): Promise<PlaygroundU
 
 	new Visitor({
 		JSXOpeningElement(element) {
-			if (element.name.type === 'JSXIdentifier' && element.name.name === 'Playground') {
+			if (element.name.type === 'JSXIdentifier' && element.name.name === 'ExamplePlayground') {
 				elements.push(element)
 			}
 		},
@@ -190,7 +190,9 @@ async function readPlaygrounds(parse: Parser, file: string): Promise<PlaygroundU
 			const of = attributes.get('of')
 
 			if (!barrel?.startsWith(API_MODULE) || !of) {
-				throw new Error(`${file}: a <Playground> takes an imported playground and its API data`)
+				throw new Error(
+					`${file}: an <ExamplePlayground> takes an imported playground and its API data`,
+				)
 			}
 
 			const read = async (name: string) => {
@@ -220,8 +222,8 @@ async function readPlaygrounds(parse: Parser, file: string): Promise<PlaygroundU
 type Shown = { field: Field; component: string }
 
 /**
- * Each field that a `<Playground>` of a page or a tab shows, from the same
- * builder that the playground renders with (`kit/fields.ts`).
+ * Each field that an `<ExamplePlayground>` of a page or a tab shows, from the same
+ * builder that the playground renders with (`kit/example/example-playground-fields.ts`).
  */
 async function findFields(docs: string, parse: Parser, extract: Extract): Promise<Shown[]> {
 	const files = findRouteFiles(docs)
@@ -264,7 +266,7 @@ function wordValues(field: Field): string[] {
  * The catalog entries of the fields of the playgrounds: the label of each
  * field, from the name of its prop, and each option of a field that is a
  * word, from its value. The entries come from the fields that each
- * `<Playground>` renders, so a field has an entry only when a page shows it. A
+ * `<ExamplePlayground>` renders, so a field has an entry only when a page shows it. A
  * label and an option have no descriptor in the source.
  */
 export async function fieldEntries(

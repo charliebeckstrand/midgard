@@ -3,7 +3,7 @@ import { parseAst } from 'vite'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ARGUMENT_LENGTH, bindComponentEvents } from '../debug/component-events.ts'
 import { setDebugging } from '../debug/debug.ts'
-import { clearActions, getActions } from '../kit/actions.ts'
+import { clearActions, getActions } from '../kit/example/example-action-log.ts'
 import { labelPage, labelProps } from '../plugin/component-events.ts'
 
 const label = (code: string) => labelProps(parseAst(code, { lang: 'tsx' }), code)
@@ -122,6 +122,60 @@ describe('componentEvent', () => {
 		componentEvent('Button', 'onClick', spy())({ nativeEvent: new Event('click'), type: 'click' })
 
 		expect(texts()).toEqual(['Button onClick("<click>")', 'Button onClick("<click>")'])
+	})
+
+	it('writes the event of a form control with the state of the control', () => {
+		const texts = collect()
+
+		const input = { tagName: 'INPUT', type: 'email', value: 'wade@example.com' }
+
+		const checkbox = { tagName: 'INPUT', type: 'checkbox', checked: false, value: 'on' }
+
+		const textarea = { tagName: 'TEXTAREA', value: 'Notes' }
+
+		const onChange = componentEvent('Input', 'onChange', spy())
+
+		for (const target of [input, checkbox, textarea, { tagName: 'BUTTON', value: 'Save' }]) {
+			onChange({ nativeEvent: new Event('change'), type: 'change', target })
+		}
+
+		expect(texts()).toEqual([
+			'Input onChange("<change: wade@example.com>")',
+			'Input onChange("<change: false>")',
+			'Input onChange("<change: Notes>")',
+			'Input onChange("<change>")',
+		])
+	})
+
+	it('writes a date as its local date and time, and a file as its name', () => {
+		const texts = collect()
+
+		componentEvent('DatePicker', 'onValueChange', spy())(new Date(2026, 5, 15))
+
+		componentEvent('FileUpload', 'onValueChange', spy())([new File([''], 'report.pdf')])
+
+		expect(texts()).toEqual([
+			'DatePicker onValueChange("2026-06-15T00:00:00")',
+			'FileUpload onValueChange(["<File report.pdf>"])',
+		])
+	})
+
+	it('writes the calls of a Controlled example while the debug tools do not run', () => {
+		const file = 'components/tabs/controlled.tsx'
+
+		clearActions(file)
+
+		onTestFinished(() => clearActions(file))
+
+		const callback = spy()
+
+		const wrapped = bindComponentEvents(file)('Tabs', 'onValueChange', callback)
+
+		expect(wrapped).not.toBe(callback)
+
+		wrapped('Payment')
+
+		expect(getActions(file).map(({ text }) => text)).toEqual(['onValueChange("Payment")'])
 	})
 
 	it('writes a set as an array and a map as its entries', () => {

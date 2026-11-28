@@ -8,7 +8,6 @@ import {
 } from 'ui/command-palette'
 import { foldText } from 'ui/core'
 import { Icon } from 'ui/icon'
-import { Text } from 'ui/text'
 import { groups } from './commands.tsx'
 
 const commands = groups.flatMap((group) => group.commands)
@@ -35,7 +34,6 @@ export default function Controlled() {
 			<CommandPalette open={open} onOpenChange={setOpen} triggerShortcut={false}>
 				<MatchingCommands />
 			</CommandPalette>
-			<Text>Value: {open ? 'Open' : 'Closed'}</Text>
 		</>
 	)
 }

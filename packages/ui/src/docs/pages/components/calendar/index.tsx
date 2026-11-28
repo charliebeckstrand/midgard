@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/calendar'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExampleControlled, ExamplePlayground } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import DisabledDays from './disabled-days.tsx'
 import Locale from './locale.tsx'
@@ -10,11 +10,11 @@ import Range from './range.tsx'
 export default function CalendarPage() {
 	return (
 		<>
-			<Playground of={CalendarPlayground} api={api} omit={['multiselectable']} />
+			<ExamplePlayground of={CalendarPlayground} api={api} omit={['multiselectable']} />
 			<Example of={MinAndMax} />
 			<Example of={Range} />
 			<Example of={Locale} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={DisabledDays} />
 			<ApiTable api={api} />
 		</>

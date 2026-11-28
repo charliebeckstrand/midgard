@@ -14,20 +14,20 @@ import { Flex } from 'ui/flex'
 import { Heading } from 'ui/heading'
 import { defineMessage, defineMessages, useIntl } from 'ui/primitives/intl'
 import { Stack } from 'ui/stack'
-import { ToastHost } from '../../components/toast/toast-host.tsx'
-import { useIsRtl } from '../../hooks/use-is-rtl.ts'
-import { usePanelResize } from '../../hooks/use-panel-resize.ts'
-import { BreakpointFrame } from '../../primitives/breakpoint-frame/breakpoint-frame.tsx'
-import { Splitter } from '../../primitives/splitter/splitter.tsx'
-import { sen } from '../../recipes/kiso/index.ts'
-import { getOrCompute } from '../../utilities/get-or-compute.ts'
-import { createLazyModule, type LazyModule } from '../../utilities/lazy-module.ts'
-import type { Size } from '../../utilities/size.ts'
-import type { ExampleCode, ExampleMeta } from '../plugin/examples.ts'
+import { ToastHost } from '../../../components/toast/toast-host.tsx'
+import { useIsRtl } from '../../../hooks/use-is-rtl.ts'
+import { usePanelResize } from '../../../hooks/use-panel-resize.ts'
+import { BreakpointFrame } from '../../../primitives/breakpoint-frame/breakpoint-frame.tsx'
+import { Splitter } from '../../../primitives/splitter/splitter.tsx'
+import { sen } from '../../../recipes/kiso/index.ts'
+import { getOrCompute } from '../../../utilities/get-or-compute.ts'
+import { createLazyModule, type LazyModule } from '../../../utilities/lazy-module.ts'
+import type { Size } from '../../../utilities/size.ts'
+import type { ExampleCode, ExampleMeta } from '../../plugin/examples.ts'
+import { HashAnchor } from '../hash-anchor.tsx'
+import { exampleTitle } from '../names.ts'
+import { useLoadThenOpen } from '../use-load-then-open.ts'
 import { ExampleActions } from './example-actions.tsx'
-import { HashAnchor } from './hash-anchor.tsx'
-import { exampleTitle } from './names.ts'
-import { useLoadThenOpen } from './use-load-then-open.ts'
 
 const messages = defineMessages({
 	showCode: {
@@ -245,7 +245,7 @@ const [FrameDefaultsContext, useFrameDefaults] = createContext<FrameOptions>('Fr
  *
  * @example
  * <FrameDefaults viewport>
- *   <Playground of={DialogPlayground} api={api} />
+ *   <ExamplePlayground of={DialogPlayground} api={api} />
  *   <Example of={WithForm} />
  * </FrameDefaults>
  */
@@ -374,6 +374,8 @@ export function ExampleFrame(
 		actions?: ReactNode
 		/** Writes the code of the block. The block shows the code of the file when it is not given. */
 		print?: (code: ExampleCode) => string
+		/** Shows the Actions under the instance before the first call too, as a Controlled example does. */
+		showActions?: boolean
 		children: ReactNode
 	},
 ) {
@@ -381,6 +383,7 @@ export function ExampleFrame(
 		meta,
 		actions,
 		print,
+		showActions = false,
 		box = 'content',
 		viewport = false,
 		page = false,
@@ -555,7 +558,7 @@ export function ExampleFrame(
 							</div>
 						)}
 					</div>
-					<ExampleActions files={meta.files} />
+					<ExampleActions files={meta.files} always={showActions} />
 					<Collapse animate="slide" open={open} onOpenChange={(next) => change(() => next)}>
 						<div className="border-t border-zinc-200 dark:border-zinc-800">
 							<CollapseTrigger

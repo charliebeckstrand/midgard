@@ -158,9 +158,10 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 						size={size}
 						disabled={disabled}
 						readOnly={readOnly}
-						// A field or Control error marks the input. Without one, `undefined`
-						// lets DateInput report its own typed-entry error.
-						invalid={invalid || undefined}
+						// The `invalid` prop, a field error, or a Control error marks the
+						// input. Without one, `undefined` lets DateInput report its own
+						// typed-entry error.
+						invalid={props.invalid ?? (invalid || undefined)}
 						clearable={clearable}
 						placeholder={props.placeholder}
 						aria-label={ariaLabel}

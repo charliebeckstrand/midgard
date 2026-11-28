@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/components/listbox'
-import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	FrameDefaults,
+} from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
 import DisabledOption from './disabled-option.tsx'
@@ -12,10 +18,10 @@ import WithPrefix from './with-prefix.tsx'
 export default function ListboxPage() {
 	return (
 		<FrameDefaults box="column">
-			<Playground of={ListboxPlayground} api={api} omit={['open', 'required']} />
+			<ExamplePlayground of={ListboxPlayground} api={api} omit={['open', 'required']} />
 			<Example of={WithPrefix} />
 			<Example of={WithDescriptions} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={DisabledOption} />
 			<Example of={ReadOnly} />

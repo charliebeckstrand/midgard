@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/modules/query'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
 import Builder from './builder.tsx'
 import Chips from './chips.tsx'
 import CustomEditor from './custom-editor.tsx'
@@ -12,7 +12,7 @@ import SaveInTheAddress from './save-in-the-address.tsx'
 export default function QueryPage() {
 	return (
 		<>
-			<Playground of={QueryPlayground} api={api} omit={['reorder']} />
+			<ExamplePlayground of={QueryPlayground} api={api} omit={['reorder']} />
 			<Example of={Builder} />
 			<Example of={FilterRows} />
 			<Example of={SaveInTheAddress} />

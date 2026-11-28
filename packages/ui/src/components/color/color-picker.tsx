@@ -68,6 +68,12 @@ type ColorPickerBaseProps = {
 	 */
 	readOnly?: boolean
 	/**
+	 * Sets the invalid state on or off, over the bound field and the Control.
+	 * When omitted, inherits from Control / Form context.
+	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
+	/**
 	 * The name of the trigger when no Field label names it. A Label of the
 	 * enclosing Field wins over it.
 	 * @defaultValue `'Color'`, in the language of the reader.
@@ -130,6 +136,7 @@ export function ColorPicker(props: ColorPickerProps) {
 		placement,
 		disabled,
 		readOnly,
+		invalid: props.invalid,
 	})
 
 	// `display: contents` wrapper: while open, floating-ui's modal focus manager

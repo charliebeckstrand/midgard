@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/modules/wysiwyg'
-import { ApiTable, Example, FrameDefaults, Playground } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	FrameDefaults,
+} from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import MaxHeight from './max-height.tsx'
 import WysiwygPlayground from './playground.tsx'
@@ -13,11 +19,15 @@ import WithToolbar from './with-toolbar.tsx'
 export default function WysiwygPage() {
 	return (
 		<FrameDefaults box="column">
-			<Playground of={WysiwygPlayground} api={api} omit={['aria-autocomplete', 'aria-haspopup']} />
+			<ExamplePlayground
+				of={WysiwygPlayground}
+				api={api}
+				omit={['aria-autocomplete', 'aria-haspopup']}
+			/>
 			<Example of={WithToolbar} />
 			<Example of={WithHeadings} />
 			<Example of={Separated} />
-			<Example of={Controlled} />
+			<ExampleControlled of={Controlled} />
 			<Example of={WithActions} />
 			<Example of={MaxHeight} />
 			<Example of={Validation} />
