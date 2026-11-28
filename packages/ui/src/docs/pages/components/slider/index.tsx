@@ -7,6 +7,8 @@ import Disabled from './disabled.tsx'
 import SliderPlayground from './playground.tsx'
 import Range from './range.tsx'
 
+import ReadOnly from './read-only.tsx'
+
 export default function SliderPage() {
 	return (
 		<>
@@ -16,6 +18,7 @@ export default function SliderPage() {
 			<Example of={ClampedRange} />
 			<Example of={Controlled} />
 			<Example of={Disabled} />
+			<Example of={ReadOnly} />
 			<ApiTable api={api} />
 		</>
 	)

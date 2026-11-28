@@ -3,6 +3,7 @@ import { ApiTable, Example, Playground } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import DisabledOption from './disabled-option.tsx'
 import RadioPlayground from './playground.tsx'
+import ReadOnly from './read-only.tsx'
 import WithDescriptions from './with-descriptions.tsx'
 
 export default function RadioPage() {
@@ -12,6 +13,7 @@ export default function RadioPage() {
 			<Example of={WithDescriptions} />
 			<Example of={Controlled} />
 			<Example of={DisabledOption} />
+			<Example of={ReadOnly} />
 			<ApiTable api={api} />
 		</>
 	)

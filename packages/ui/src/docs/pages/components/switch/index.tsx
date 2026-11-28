@@ -3,6 +3,7 @@ import { ApiTable, Example, Playground } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
 import SwitchPlayground from './playground.tsx'
+import ReadOnly from './read-only.tsx'
 import ThreePositions from './three-positions.tsx'
 import WithDescription from './with-description.tsx'
 
@@ -14,6 +15,7 @@ export default function SwitchPage() {
 			<Example of={ThreePositions} />
 			<Example of={Controlled} />
 			<Example of={Disabled} />
+			<Example of={ReadOnly} />
 			<ApiTable api={api} />
 		</>
 	)

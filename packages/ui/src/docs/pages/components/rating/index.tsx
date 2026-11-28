@@ -1,6 +1,7 @@
 import api from 'virtual:docs/api/components/rating'
 import { ApiTable, Example, Playground } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
+import Disabled from './disabled.tsx'
 import HalfStars from './half-stars.tsx'
 import InAForm from './in-a-form.tsx'
 import NamedLevels from './named-levels.tsx'
@@ -16,6 +17,7 @@ export default function RatingPage() {
 			<Example of={StarCount} />
 			<Example of={NamedLevels} />
 			<Example of={Controlled} />
+			<Example of={Disabled} />
 			<Example of={ReadOnly} />
 			<Example of={InAForm} />
 			<ApiTable api={api} />
