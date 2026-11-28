@@ -12,13 +12,14 @@ import { k, type scale } from '../../recipes/kata/sidebar'
 import { hasContent, partitionByType } from '../../utilities/children'
 import { Button } from '../button'
 import { Icon } from '../icon'
-import { type NavItemProps, useNavItem } from '../nav/use-nav-item'
+import type { NavMenuItemProps } from '../nav'
+import { useNavItem } from '../nav/use-nav-item'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
 import { useInSidebarList, useSidebarMini } from './context'
 import { SidebarLabel } from './sidebar-label'
 
-/** Props for {@link SidebarItem}: the `NavItem` surface plus a `size` step. */
-export type SidebarItemProps = NavItemProps & {
+/** Props for {@link SidebarItem}: the `NavItem` surface, with its `value`, plus a `size` step. */
+export type SidebarItemProps = NavMenuItemProps & {
 	/**
 	 * The density step of the row: `xs` to `xl`. Omit it to take the step of the
 	 * nearest density scope. A step makes the row a density scope, so the icon
@@ -30,9 +31,12 @@ export type SidebarItemProps = NavItemProps & {
 /**
  * Navigation row inside a `Sidebar`, rendering as a `Button` (or `Link` when
  * `href` is set) marked `aria-current` while `current`: `"page"` on a link, and
- * `"true"` on a button, which switches a view in the page. Without `current`, a
- * link is current when its `href` matches the `pathname` of `UIProvider` (see
- * `match`). Wraps in an
+ * `"true"` on a button, which switches a view in the page. The current state
+ * comes from `current` first. Without `current`, an item with a `value` is
+ * current when the `value` matches the `value` of the `Sidebar`, and a click
+ * sets the `value` of the `Sidebar`. Without `current` or `value`, a link is
+ * current when its `href` matches the `pathname` of `UIProvider` (see `match`).
+ * This order is the order of `NavItem`. Wraps in an
  * `<li>` inside a `SidebarList`, else a `<div>`. A `prefix`/`suffix` affix
  * flips the row to a flex layout. Its slots join the cross-axis roving model,
  * and sit inside the shared hover tint and focus ring. Trailing controls go in
@@ -49,6 +53,7 @@ export type SidebarItemProps = NavItemProps & {
  */
 export function SidebarItem({
 	icon,
+	value,
 	current,
 	match,
 	size,
@@ -66,7 +71,7 @@ export function SidebarItem({
 		ariaCurrent,
 		indicator: { ref: indicatorRef, tapHandlers },
 		handleClick,
-	} = useNavItem({ current, href: props.href, match, closeOnClick, onClick })
+	} = useNavItem({ current, value, href: props.href, match, closeOnClick, onClick })
 
 	// The row is the initial scroll target only while it stays current from its
 	// mount. When the current row changes, no row is a target, so a browser that

@@ -7,6 +7,9 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { ActiveIndicatorScope } from '../../primitives/active-indicator'
+import { CurrentContext, CurrentStoreContext } from '../../primitives/current/context'
+import { useCurrentState } from '../../primitives/current/use-current-state'
+import { useCurrentStore } from '../../primitives/current/use-current-store'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { OffcanvasContext } from '../../primitives/offcanvas/context'
@@ -22,8 +25,17 @@ const messages = defineMessages({
 	},
 })
 
-/** Props for {@link Sidebar}: the `mini` rail toggle plus native `<nav>` attributes. */
-export type SidebarProps = Omit<ComponentProps<'nav'>, 'aria-label'> & {
+/** Props for {@link Sidebar}: the active `value` and a change callback, the `mini` rail toggle, plus native `<nav>` attributes (less `onChange` and `defaultValue`). */
+export type SidebarProps = Omit<
+	ComponentProps<'nav'>,
+	'aria-label' | 'onChange' | 'defaultValue'
+> & {
+	/** Controlled active value. Pair it with `onValueChange`. */
+	value?: string | null
+	/** Initial active value when uncontrolled. */
+	defaultValue?: string
+	/** Fires when the active value changes. */
+	onValueChange?: (value: string | null) => void
 	/**
 	 * The accessible name of the landmark. Give each navigation landmark its
 	 * own name when a page shows more than one.
@@ -47,7 +59,9 @@ export type SidebarProps = Omit<ComponentProps<'nav'>, 'aria-label'> & {
  * arrows move focus between items, and Left/Right rove into an item's
  * prefix/suffix actions. The resting stop sits on the current item
  * (`aria-current`), falling back to the first item. Establishes an
- * active-indicator scope.
+ * active-indicator scope. Like `Nav`, it marks the item of its active `value`
+ * as current, so a sidebar that switches views in the page needs no state of
+ * its own.
  *
  * @remarks
  * The `<nav>` takes no composite role, so AT does not announce the arrow keys.
@@ -66,6 +80,9 @@ export type SidebarProps = Omit<ComponentProps<'nav'>, 'aria-label'> & {
  */
 export function Sidebar({
 	'aria-label': ariaLabel,
+	value,
+	defaultValue,
+	onValueChange,
 	mini = false,
 	className,
 	children,
@@ -102,25 +119,37 @@ export function Sidebar({
 	// it is in the drawer. The panel and the floating sheet show the rail.
 	const resolvedMini = mini && use(OffcanvasContext) === null
 
+	// The same current-item cascade as Nav, so a `SidebarItem` with a `value`
+	// binds to it as a `NavItem` binds to its Nav.
+	const context = useCurrentState({ value, defaultValue, onValueChange })
+
+	// Each item reads its own value from the store, so a change renders only the
+	// item that stops being current and the item that becomes current.
+	const store = useCurrentStore(context)
+
 	return (
-		<ActiveIndicatorScope>
-			<SidebarMiniContext value={resolvedMini}>
-				<nav
-					ref={composedRef}
-					data-slot="sidebar"
-					data-mini={dataAttr(resolvedMini)}
-					aria-label={ariaLabel ?? intl.formatMessage(messages.label)}
-					className={cn(k().base, className)}
-					// Roving is a keyboard model no consumer switches off, so a consumer's
-					// preventDefault() does not cancel it (CONVENTIONS.md §3.9).
-					onKeyDown={composeEventHandlers(onKeyDown, handleKeyDown, {
-						checkForDefaultPrevented: false,
-					})}
-					{...props}
-				>
-					{children}
-				</nav>
-			</SidebarMiniContext>
-		</ActiveIndicatorScope>
+		<CurrentContext value={context}>
+			<CurrentStoreContext value={store}>
+				<ActiveIndicatorScope>
+					<SidebarMiniContext value={resolvedMini}>
+						<nav
+							ref={composedRef}
+							data-slot="sidebar"
+							data-mini={dataAttr(resolvedMini)}
+							aria-label={ariaLabel ?? intl.formatMessage(messages.label)}
+							className={cn(k().base, className)}
+							// Roving is a keyboard model no consumer switches off, so a consumer's
+							// preventDefault() does not cancel it (CONVENTIONS.md §3.9).
+							onKeyDown={composeEventHandlers(onKeyDown, handleKeyDown, {
+								checkForDefaultPrevented: false,
+							})}
+							{...props}
+						>
+							{children}
+						</nav>
+					</SidebarMiniContext>
+				</ActiveIndicatorScope>
+			</CurrentStoreContext>
+		</CurrentContext>
 	)
 }

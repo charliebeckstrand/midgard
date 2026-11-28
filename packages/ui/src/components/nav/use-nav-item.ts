@@ -20,8 +20,8 @@ import { scrollWithin } from '../../utilities/scroll-within'
 
 /**
  * Canonical props shared by nav-item-style components ({@link NavItem},
- * `SidebarItem`). Each extends this with its own extras: {@link NavMenuItemProps}
- * adds `value` for selection binding, `SidebarItemProps` adds `size`.
+ * `SidebarItem`). {@link NavMenuItemProps} adds `value` for selection binding,
+ * and `SidebarItemProps` adds `size` to `NavMenuItemProps`.
  *
  * @see {@link useNavItem} for the behavior these props drive.
  */
