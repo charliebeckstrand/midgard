@@ -1035,6 +1035,10 @@
 		"defaultMessage": "pnpm install",
 		"description": "Text of a demo in the docs, in components/code/inline-with-text.tsx, components/code/playground.tsx."
 	},
+	"docs.demo.006abaf38590": {
+		"defaultMessage": "Working on",
+		"description": "Text of a demo in the docs as label, in components/progress/gauge/steps.tsx."
+	},
 	"docs.demo.0072e6b93494": {
 		"defaultMessage": "Design",
 		"description": "Text of a demo in the docs as label, in components/listbox/teams.ts, components/sidebar/sections.tsx, modules/form/filters/with-date-picker.tsx and 2 more."
@@ -1674,6 +1678,10 @@
 	"docs.demo.2269fcf7ca5e": {
 		"defaultMessage": "Last event:",
 		"description": "Text of a demo in the docs, in components/hold-button/lifecycle-callbacks.tsx."
+	},
+	"docs.demo.22a970d2e5b1": {
+		"defaultMessage": "Completed",
+		"description": "Text of a demo in the docs as label, in components/progress/gauge/steps.tsx."
 	},
 	"docs.demo.22b3467c1ba9": {
 		"defaultMessage": "Not saved",
@@ -4767,6 +4775,10 @@
 		"defaultMessage": "Notify teams",
 		"description": "Text of a demo in the docs, in components/listbox/controlled.tsx, components/listbox/disabled-option.tsx, components/listbox/disabled.tsx and 2 more."
 	},
+	"docs.demo.ba35f0c47d86": {
+		"defaultMessage": "Not started",
+		"description": "Text of a demo in the docs as label, in components/progress/gauge/steps.tsx."
+	},
 	"docs.demo.ba4520ab4f25": {
 		"defaultMessage": "Subdomain",
 		"description": "Text of a demo in the docs as aria-label, in components/input/with-suffix.tsx."
@@ -4878,6 +4890,10 @@
 	"docs.demo.bf3763383aaf": {
 		"defaultMessage": "Customer",
 		"description": "Text of a demo in the docs as title, in components/table/caption-and-totals.tsx, layouts/dashboard-layout/filter-rail.tsx, layouts/sidebar-layout/app-shell.tsx and 3 more."
+	},
+	"docs.demo.bf986e9a4f86": {
+		"defaultMessage": "Backlog",
+		"description": "Text of a demo in the docs as label, in components/progress/gauge/steps.tsx."
 	},
 	"docs.demo.bfd402b2f6f3": {
 		"defaultMessage": "Sign in",
@@ -7899,6 +7915,10 @@
 		"defaultMessage": "Step",
 		"description": "The label of a field of a playground in the docs. The field sets the prop step of NumberInput, Rating, Slider."
 	},
+	"docs.prop.steps": {
+		"defaultMessage": "Steps",
+		"description": "The label of a field of a playground in the docs. The field sets the prop steps of ProgressGauge."
+	},
 	"docs.prop.streaming": {
 		"defaultMessage": "Streaming",
 		"description": "The label of a field of a playground in the docs. The field sets the prop streaming of ChatMessage."
@@ -9742,6 +9762,10 @@
 	"docs.title.star-count": {
 		"defaultMessage": "Star count",
 		"description": "The title of an example on a page of the docs. It comes from the file name star-count.tsx."
+	},
+	"docs.title.steps": {
+		"defaultMessage": "Steps",
+		"description": "The title of an example on a page of the docs. It comes from the file name steps.tsx."
 	},
 	"docs.title.sticky": {
 		"defaultMessage": "Sticky",

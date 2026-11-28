@@ -14,7 +14,7 @@ import { List, ListItem } from '../../../components/list'
 import { LoadingDots } from '../../../components/loading'
 import { NavItem, NavList } from '../../../components/nav'
 import { PasswordStrength } from '../../../components/password-strength'
-import { ProgressBar } from '../../../components/progress'
+import { ProgressBar, ProgressGauge } from '../../../components/progress'
 import { Rating } from '../../../components/rating'
 import { Segment, SegmentItem } from '../../../components/segment'
 import {
@@ -132,6 +132,26 @@ describe('controls show their state under forced colors (real browser)', () => {
 		it('progress bar: 10% and 90% paint differently', async () => {
 			const low = await pixels(<ProgressBar aria-label="Upload" value={10} />)
 			const high = await pixels(<ProgressBar aria-label="Upload" value={90} />)
+			expect(high).not.toBe(low)
+		})
+
+		it('progress gauge with steps: 1 and 7 of 8 paint differently', async () => {
+			// The browser suite mocks `motion/react`, so the fill takes no animated
+			// offset. Write the offset that the fill animates to.
+			const settle = (share: number) => (host: HTMLElement) => {
+				const fill = host.querySelector<SVGCircleElement>('g > circle:last-child')
+				if (!fill) throw new Error('expected the fill of the gauge')
+				const circumference = 2 * Math.PI * fill.r.baseVal.value
+				fill.style.strokeDashoffset = `${circumference * (1 - share)}`
+			}
+			const low = await pixels(
+				<ProgressGauge aria-label="Tasks" steps={8} max={8} value={1} />,
+				settle(1 / 8),
+			)
+			const high = await pixels(
+				<ProgressGauge aria-label="Tasks" steps={8} max={8} value={7} />,
+				settle(7 / 8),
+			)
 			expect(high).not.toBe(low)
 		})
 

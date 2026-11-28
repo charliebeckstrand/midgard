@@ -1,7 +1,7 @@
 'use client'
 
 import { useMotionValue, useTransform } from 'motion/react'
-import type { ComponentProps, ReactNode } from 'react'
+import { type ComponentProps, type ReactNode, useId } from 'react'
 import { cn } from '../../core/cn'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useIntl } from '../../primitives/intl/use-intl'
@@ -12,7 +12,12 @@ import type { AccessibleName } from '../../types/accessible-name'
 import { hasContent } from '../../utilities/children'
 import { clamp } from '../../utilities/clamp'
 import { pct } from '../../utilities/pct'
-import { GAUGE_STROKE_WIDTH, GAUGE_VIEW_BOX } from './progress-gauge-constants'
+import {
+	GAUGE_STEP_GAP,
+	GAUGE_STEPS,
+	GAUGE_STROKE_WIDTH,
+	GAUGE_VIEW_BOX,
+} from './progress-gauge-constants'
 
 type ProgressColor = keyof typeof k.color
 
@@ -56,6 +61,15 @@ export type ProgressGaugeProps = AccessibleName &
 		 * @defaultValue 3.5
 		 */
 		strokeWidth?: number
+		/**
+		 * The count of equal arcs that the ring divides into, with a gap between
+		 * each two. The fill does not snap to an arc: with `max` equal to `steps`,
+		 * each whole value fills whole arcs. The gauge rounds the count and holds
+		 * it between 2 and 24. Omit it for a continuous ring.
+		 * @minimum 2
+		 * @maximum 24
+		 */
+		steps?: number
 	}
 
 /**
@@ -63,7 +77,8 @@ export type ProgressGaugeProps = AccessibleName &
  * an SVG ring whose arc shows the clamped percentage, with an optional center
  * readout. The ring mounts at its value and animates each change of value. The ring and the readout take the step of the nearest density
  * scope, and an explicit `size` opens a scope on the root. It respects
- * reduced-motion.
+ * reduced-motion. With `steps`, the ring divides into equal arcs, with the
+ * first gap at the top.
  *
  * @remarks
  * Always determinate: exposes `aria-valuenow`/`aria-valuemin`/`aria-valuemax`,
@@ -77,6 +92,7 @@ export function ProgressGauge({
 	color = 'zinc',
 	centerLabel,
 	strokeWidth: rawStrokeWidth = 3.5,
+	steps: rawSteps,
 	className,
 	...props
 }: ProgressGaugeProps) {
@@ -93,6 +109,14 @@ export function ProgressGauge({
 	const circumference = 2 * Math.PI * radius
 
 	const offset = circumference - (percent / 100) * circumference
+
+	const steps =
+		rawSteps === undefined || Number.isNaN(rawSteps)
+			? undefined
+			: clamp(Math.round(rawSteps), GAUGE_STEPS.min, GAUGE_STEPS.max)
+
+	// A mask id is a fragment in `url()`, which does not take the colons of `useId`.
+	const maskId = `progress-gauge-steps-${useId().replace(/[^\w-]/g, '')}`
 
 	const intl = useIntl()
 
@@ -130,33 +154,62 @@ export function ProgressGauge({
 				viewBox={`0 0 ${GAUGE_VIEW_BOX} ${GAUGE_VIEW_BOX}`}
 				className="size-full -rotate-90"
 			>
-				{/* Track */}
-				<circle
-					cx={GAUGE_VIEW_BOX / 2}
-					cy={GAUGE_VIEW_BOX / 2}
-					r={radius}
-					fill="none"
-					strokeWidth={strokeWidth}
-					className={k().gauge.track}
-				/>
+				{steps !== undefined && (
+					<mask
+						id={maskId}
+						maskUnits="userSpaceOnUse"
+						x={0}
+						y={0}
+						width={GAUGE_VIEW_BOX}
+						height={GAUGE_VIEW_BOX}
+					>
+						{/*
+						 * The dashes are the arcs. Each dash is wider than the ring, so the
+						 * mask cuts only the gaps. The ring starts at the top, and the
+						 * offset puts the middle of a gap there.
+						 */}
+						<circle
+							cx={GAUGE_VIEW_BOX / 2}
+							cy={GAUGE_VIEW_BOX / 2}
+							r={radius}
+							fill="none"
+							stroke="white"
+							strokeWidth={strokeWidth + 2}
+							strokeDasharray={`${circumference / steps - GAUGE_STEP_GAP} ${GAUGE_STEP_GAP}`}
+							strokeDashoffset={-GAUGE_STEP_GAP / 2}
+						/>
+					</mask>
+				)}
 
-				{/* Fill. The `m` circle animates with the features that a `ReducedMotion` root loads. */}
-				<ReducedMotion>
-					<m.circle
+				<g mask={steps === undefined ? undefined : `url(#${maskId})`}>
+					{/* Track */}
+					<circle
 						cx={GAUGE_VIEW_BOX / 2}
 						cy={GAUGE_VIEW_BOX / 2}
 						r={radius}
 						fill="none"
 						strokeWidth={strokeWidth}
-						strokeLinecap="round"
-						strokeDasharray={circumference}
-						className={cn(k.color[color].stroke)}
-						style={{ strokeDashoffset: dashOffset, opacity: fillOpacity }}
-						initial={false}
-						animate={{ strokeDashoffset: offset }}
-						transition={still ? k.still : k.spring}
+						className={k().gauge.track}
 					/>
-				</ReducedMotion>
+
+					{/* Fill. The `m` circle animates with the features that a `ReducedMotion` root loads. */}
+					<ReducedMotion>
+						<m.circle
+							cx={GAUGE_VIEW_BOX / 2}
+							cy={GAUGE_VIEW_BOX / 2}
+							r={radius}
+							fill="none"
+							strokeWidth={strokeWidth}
+							strokeLinecap={steps === undefined ? 'round' : 'butt'}
+							strokeDasharray={circumference}
+							className={cn(k.color[color].stroke)}
+							style={{ strokeDashoffset: dashOffset, opacity: fillOpacity }}
+							initial={false}
+							animate={{ strokeDashoffset: offset }}
+							transition={still ? k.still : k.spring}
+						/>
+					</ReducedMotion>
+				</g>
 			</svg>
 
 			{hasContent(label) && <span className={k().gauge.label}>{label}</span>}

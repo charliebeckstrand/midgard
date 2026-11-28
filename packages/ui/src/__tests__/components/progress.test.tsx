@@ -276,4 +276,53 @@ describe('ProgressGauge', () => {
 			expect(Number(circle.getAttribute('r'))).toBeGreaterThan(0)
 		}
 	})
+
+	it('draws a continuous ring with no steps', () => {
+		const { container } = renderUI(<ProgressGauge value={40} aria-label="Progress" />)
+
+		const gauge = bySlot(container, 'progress-gauge')
+
+		expect(gauge?.querySelector('mask')).toBeNull()
+
+		expect(gauge?.querySelector('g')).not.toHaveAttribute('mask')
+	})
+
+	it.each([
+		[8, 8],
+		[3.4, 3],
+		[1, 2],
+		[100, 24],
+	])('divides the ring into the arcs of steps=%s (%i drawn)', (steps, drawn) => {
+		const { container } = renderUI(<ProgressGauge value={40} steps={steps} aria-label="Progress" />)
+
+		const gauge = bySlot(container, 'progress-gauge')
+
+		const mask = gauge?.querySelector('mask')
+
+		expect(gauge?.querySelector('g')).toHaveAttribute('mask', `url(#${mask?.id})`)
+
+		const [dash = 0, gap = 0] = (
+			mask?.querySelector('circle')?.getAttribute('stroke-dasharray') ?? ''
+		)
+			.split(' ')
+			.map(Number)
+
+		const radius = Number(mask?.querySelector('circle')?.getAttribute('r'))
+
+		expect((dash + gap) * drawn).toBeCloseTo(2 * Math.PI * radius)
+	})
+
+	it('keeps the role and the value with steps', () => {
+		const { container } = renderUI(
+			<ProgressGauge value={3} max={8} steps={8} centerLabel={3} aria-label="Working on" />,
+		)
+
+		const el = bySlot(container, 'progress-gauge')
+
+		expect(el).toHaveRole('progressbar')
+
+		expect(el).toHaveAttribute('aria-valuenow', '3')
+
+		expect(el).toHaveAttribute('aria-valuemax', '8')
+	})
 })
