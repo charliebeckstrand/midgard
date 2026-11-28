@@ -12,7 +12,7 @@ export default function RecordAnEvent() {
 	// events do not run does nothing.
 	return (
 		<Stack gap="md">
-			<Text tone="muted">Turn on Debug in the settings, then open the Events sheet.</Text>
+			<Text tone="muted">Turn on Debug above, then open the Events sheet.</Text>
 			<Flex align="center" gap="md">
 				<Button
 					onClick={() => {

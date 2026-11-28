@@ -5,7 +5,7 @@ import { Links, Meta, Outlet, Scripts, useLocation, useNavigate } from 'react-ro
 import { Button } from 'ui/button'
 import { loadShiki } from 'ui/code'
 import { announce } from 'ui/core'
-import { EventsAside, EventsButton, EventsSwitch } from 'ui/events'
+import { EventsAside, EventsButton } from 'ui/events'
 import { Flex } from 'ui/flex'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
@@ -99,7 +99,6 @@ const ACTIONS = (
 			<DirectionListbox />
 			<AppearanceLanguageField />
 			<AppearanceSidebarField />
-			<EventsSwitch />
 		</AppearanceSettings>
 	</>
 )
