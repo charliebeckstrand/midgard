@@ -21,7 +21,7 @@ watchStaleBuild()
 
 watchFailedLoads()
 
-// With `?debug` in the address, the debug tools of the tab start before
+// With `?debug` in the address, the debug tools start before
 // hydration, so they see the script calls of the hydration (`debug/debug.ts`).
 await startDebug()
 
