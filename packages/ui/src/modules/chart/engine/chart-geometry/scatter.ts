@@ -700,8 +700,7 @@ const EDGE_EPSILON = 0.5
  * abuts the value gutter, and its ceiling tick nears the frame's right edge.
  * Centered there, they crowd the y-axis floor label at one corner and butt the
  * frame at the other. Reading the ends inward clears both without a width
- * estimate. That is the treatment {@link endBandTicks} gives the compact band
- * axis, and which the x axis already honors through {@link ChartAxisTick.anchor}.
+ * estimate. The x axis honors it through {@link ChartAxisTick.anchor}.
  * A tick sitting interior to the range keeps the centered default, since only an
  * edge label crowds. That is a pinned domain whose edge carries no tick of its
  * own.

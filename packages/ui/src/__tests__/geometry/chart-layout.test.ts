@@ -80,7 +80,7 @@ describe('verticalLayout value-label room', () => {
 })
 
 describe('verticalLayout value ticks', () => {
-	const sales = (frameHeight: number, bandAxis: 'ends' | 'off'): CartesianLayoutInput => ({
+	const sales = (frameHeight: number, bandAxis: 'thinned' | 'off'): CartesianLayoutInput => ({
 		...input(frameHeight),
 		tickTarget: 2,
 		zeroBaseline: true,
@@ -91,14 +91,17 @@ describe('verticalLayout value ticks', () => {
 	it('keeps the clean step while the ticks keep their gap', () => {
 		// A target from the frame height took a step of 200,000 here, so the axis
 		// ran to 400,000 and the bars filled half the plot.
-		for (const layout of [verticalLayout(sales(129, 'ends')), verticalLayout(sales(124, 'off'))]) {
+		for (const layout of [
+			verticalLayout(sales(129, 'thinned')),
+			verticalLayout(sales(124, 'off')),
+		]) {
 			expect(layout.valueScale?.ticks).toEqual([0, 100_000, 200_000, 300_000])
 		}
 	})
 
 	it('keeps the least gap between the ticks', () => {
 		for (let frameHeight = 130; frameHeight <= 400; frameHeight += 1) {
-			const layout = verticalLayout(sales(frameHeight, 'ends'))
+			const layout = verticalLayout(sales(frameHeight, 'thinned'))
 
 			expect(tickGap(layout.valueScale)).toBeGreaterThanOrEqual(MIN_TICK_GAP)
 		}
@@ -112,7 +115,6 @@ describe('verticalLayout value ticks', () => {
 				...input(frameHeight),
 				tickTarget: 2,
 				value: { domainValues: [3, 17], format: String },
-				bandAxis: 'ends',
 			})
 
 			expect(tickGap(layout.valueScale)).toBeGreaterThanOrEqual(MIN_TICK_GAP)
@@ -306,15 +308,6 @@ describe('bandLabelRoom', () => {
 		expect(bandLabelRoom(ticks, 400)).toBe(80 - GUTTER_GAP)
 	})
 
-	it('gives two end labels half of their spacing, less the gap', () => {
-		const ticks = [
-			{ at: 40, label: 'North America', key: 0, anchor: 'start' as const },
-			{ at: 240, label: 'Latin America', key: 3, anchor: 'end' as const },
-		]
-
-		expect(bandLabelRoom(ticks, 300)).toBe((200 - GUTTER_GAP) / 2)
-	})
-
 	it('keeps a centered label inside the frame', () => {
 		expect(bandLabelRoom([{ at: 60, label: 'A', key: 0 }], 400)).toBe(120)
 
@@ -479,40 +472,6 @@ describe('verticalLayout without axes', () => {
 })
 
 describe('verticalLayout band modes', () => {
-	const withCategories = (categories: string[]): CartesianLayoutInput => ({
-		...input(300),
-		categories,
-		count: categories.length,
-		bandAxis: 'ends',
-	})
-
-	it('shows only the first and last label in an ends band, each anchored inward', () => {
-		const ticks = verticalLayout(input(300)).bandTicks.length
-
-		const ends = verticalLayout({ ...input(300), bandAxis: 'ends' }).bandTicks
-
-		expect(ticks).toBeGreaterThan(2)
-
-		expect(ends.map((tick) => [tick.label, tick.anchor])).toEqual([
-			['a', 'start'],
-			['f', 'end'],
-		])
-	})
-
-	it('centers the one label of a single-category ends band', () => {
-		const [tick, ...rest] = verticalLayout(withCategories(['Only'])).bandTicks
-
-		expect(rest).toEqual([])
-
-		expect(tick?.label).toBe('Only')
-
-		expect(tick?.anchor).toBeUndefined()
-	})
-
-	it('draws no label for an empty ends band', () => {
-		expect(verticalLayout(withCategories([])).bandTicks).toEqual([])
-	})
-
 	it('drops the band row and its title, and keeps a floor pad for the zero label', () => {
 		const layout = verticalLayout({ ...input(300), bandAxis: 'off', bandTitle: 'Month' })
 
@@ -650,16 +609,6 @@ describe('horizontalLayout gutter and titles', () => {
 		categories,
 		count: categories.length,
 	}
-
-	it('sizes an ends gutter to the first and last label only', () => {
-		const thinnedBand = horizontalLayout(base)
-
-		const ends = horizontalLayout({ ...base, bandAxis: 'ends' })
-
-		expect(ends.plot.x).toBeLessThan(thinnedBand.plot.x)
-
-		expect(ends.bandTicks.map((tick) => tick.label)).toEqual(['a', 'b'])
-	})
 
 	it('frees the gutter, and drops the band title, when the band is off', () => {
 		const layout = horizontalLayout({ ...base, bandAxis: 'off', bandTitle: 'Region' })

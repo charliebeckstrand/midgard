@@ -1484,33 +1484,23 @@ describe('BarChart tickLayout', () => {
 				data={LONG_CATEGORIES.map((month, index) => ({ month, total: (index + 1) * 10 }))}
 				series={[{ xKey: 'month', yKey: 'total', yName: 'Total' }]}
 				// Standard width, where the band thins its labels (and rotate can
-				// tilt them instead); a compact frame would show only its ends.
+				// tilt them instead).
 				width={420}
 				{...extra}
 			/>,
 		)
 	}
 
-	it('shows only the first and last label in a compact frame, whatever the rotation', () => {
-		// Below the compact width the band drops to its ends: a more aggressive
-		// reduction than thinning that rotate does not override, since the
-		// tier already spent the room a tilted run would need.
-		const { container } = longChart({ width: 360, axes: { x: { tickLayout: 'rotate' } } })
+	it('thins the labels of a compact frame and centers each under its bar', () => {
+		// Below the compact width the band thins as it does at every width: each
+		// label that has room draws, centered under its band.
+		const { container } = longChart({ width: 360 })
 
 		const ticks = [...(bySlot(container, 'chart-axis-x')?.querySelectorAll('text') ?? [])]
 
-		expect(ticks).toHaveLength(2)
+		expect(ticks.length).toBeGreaterThan(1)
 
-		expect(ticks[0]?.textContent).toBe('January Sales')
-
-		expect(ticks[1]?.textContent).toBe('June Sales')
-
-		// The ends read flat and anchor inward, never tilted.
-		expect(ticks.every((tick) => tick.getAttribute('transform') === null)).toBe(true)
-
-		expect(ticks[0]?.getAttribute('text-anchor')).toBe('start')
-
-		expect(ticks[1]?.getAttribute('text-anchor')).toBe('end')
+		expect(ticks.every((tick) => tick.getAttribute('text-anchor') === 'middle')).toBe(true)
 	})
 
 	it('thins long labels by default instead of tilting them', () => {
