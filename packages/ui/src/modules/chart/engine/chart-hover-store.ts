@@ -1,4 +1,4 @@
-import { createEmitter } from '../../../utilities/emitter'
+import { createValueStore } from '../../../utilities/emitter'
 import { type ChartHoverState, type ChartHoverStore, samePoint } from './context'
 
 /**
@@ -9,21 +9,10 @@ import { type ChartHoverState, type ChartHoverStore, samePoint } from './context
  * @internal
  */
 export function createChartHoverStore(): ChartHoverStore {
-	let state: ChartHoverState = { index: null, point: null, onData: false }
+	const { get, set, subscribe } = createValueStore<ChartHoverState>(
+		{ index: null, point: null, onData: false },
+		(a, b) => a.index === b.index && a.onData === b.onData && samePoint(a.point, b.point),
+	)
 
-	const { subscribe, emit } = createEmitter()
-
-	return {
-		get: () => state,
-		set: (index, point, onData = true) => {
-			if (state.index === index && state.onData === onData && samePoint(state.point, point)) {
-				return
-			}
-
-			state = { index, point, onData }
-
-			emit()
-		},
-		subscribe,
-	}
+	return { get, set: (index, point, onData = true) => set({ index, point, onData }), subscribe }
 }

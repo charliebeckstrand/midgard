@@ -1,27 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { createEmitter } from '../../utilities/emitter'
+import { createValueStore } from '../../utilities/emitter'
 import type { HeaderActionsStore } from './context'
-
-/** Creates an empty {@link HeaderActionsStore}. @internal */
-function createStore(): HeaderActionsStore {
-	let element: HTMLElement | null = null
-
-	const { subscribe, emit } = createEmitter()
-
-	return {
-		set: (next) => {
-			if (next === element) return
-
-			element = next
-
-			emit()
-		},
-		get: () => element,
-		subscribe,
-	}
-}
 
 /**
  * Makes the {@link HeaderActionsStore} of a {@link HeaderActions}.
@@ -36,7 +17,7 @@ function createStore(): HeaderActionsStore {
  * @internal
  */
 export function useHeaderActionsStore(): HeaderActionsStore {
-	const [store] = useState(createStore)
+	const [store] = useState(() => createValueStore<HTMLElement | null>(null))
 
 	return store
 }
