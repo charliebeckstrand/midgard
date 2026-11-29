@@ -71,9 +71,10 @@ export const badgeHeight = (step: DensityStep) => lineHeight(step) + 6
 
 /**
  * The radius of a control and of a button: 4 px to 12 px. A marker on a
- * control, such as the active indicator of a nav item or a page button, reads
- * it in JS. Motion corrects only an inline radius in px during a morph, so the
- * marker cannot take the class of the ramp.
+ * control, such as the active indicator of a nav item or a page button, takes
+ * the class of the ramp, which gives the radius at the first paint. Motion
+ * corrects only an inline radius in px during a morph, so after hydration the
+ * marker also takes this value inline.
  */
 export const controlRadius = (step: DensityStep) => 8 + 2 * stepIndex[step]
 
