@@ -60,7 +60,9 @@ describe('chart Escape inside an overlay (real browser)', () => {
 	it('shows View data and keeps the expand control on a fine pointer while the chart menu has Fullscreen', async () => {
 		renderUI(<Board menu />)
 
-		await expect.poll(() => screen.queryByRole('button', { name: 'View data' })).not.toBeNull()
+		await expect
+			.poll(() => screen.queryByRole('button', { name: 'View data for Signups' }))
+			.not.toBeNull()
 
 		expect(screen.queryByRole('button', { name: 'Expand Trend' })).not.toBeNull()
 	})

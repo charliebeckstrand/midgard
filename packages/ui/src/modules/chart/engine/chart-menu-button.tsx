@@ -76,7 +76,7 @@ export function ChartMenuButton({ place }: ChartMenuButtonProps) {
 		<ChartMenuButtonBox place={place}>
 			<Menu placement="bottom-end" capped={chartMenu?.capped}>
 				<MenuTrigger>
-					<ChartMenuTriggerButton title={chartMenu?.name} />
+					<ChartMenuTriggerButton name={chartMenu?.name} />
 				</MenuTrigger>
 
 				<MenuContent>
@@ -99,7 +99,7 @@ export function ChartMenuButton({ place }: ChartMenuButtonProps) {
 		>
 			{viewData && (
 				<ChartViewDataButton
-					title={chartMenu?.name}
+					name={chartMenu?.name}
 					disabled={viewData.disabled}
 					onClick={viewData.onAction}
 				/>

@@ -13,8 +13,8 @@ import { chartMenuName, chartMessages } from './chart-messages'
 
 /** Props for {@link ChartViewDataButton}. @internal */
 type ChartViewDataButtonProps = {
-	/** The chart title, which names the button. */
-	title?: string
+	/** The name of the chart, which names the button: its title, else its accessible name. */
+	name?: string
 	disabled?: boolean
 	onClick?: () => void
 }
@@ -26,7 +26,7 @@ type ChartViewDataButtonProps = {
  *
  * @internal
  */
-export function ChartViewDataButton({ title, ...props }: ChartViewDataButtonProps) {
+export function ChartViewDataButton({ name, ...props }: ChartViewDataButtonProps) {
 	const intl = useIntl()
 
 	return (
@@ -34,8 +34,8 @@ export function ChartViewDataButton({ title, ...props }: ChartViewDataButtonProp
 			{...props}
 			data-slot="chart-view-data"
 			aria-label={
-				title
-					? intl.formatMessage(chartMessages.viewDataFor, { title })
+				name
+					? intl.formatMessage(chartMessages.viewDataFor, { title: name })
 					: intl.formatMessage(chartMessages.viewData)
 			}
 			icon={Table2}
@@ -79,8 +79,8 @@ type ChartMenuTriggerButtonProps = Omit<
 	ComponentProps<'button'>,
 	'type' | 'aria-label' | 'children' | 'color' | 'prefix'
 > & {
-	/** The chart title, which names the button. */
-	title?: string
+	/** The name of the chart, which names the button: its title, else its accessible name. */
+	name?: string
 }
 
 /**
@@ -88,15 +88,16 @@ type ChartMenuTriggerButtonProps = Omit<
  *
  * @internal
  */
-export function ChartMenuTriggerButton({ title, ...props }: ChartMenuTriggerButtonProps) {
+export function ChartMenuTriggerButton({ name, ...props }: ChartMenuTriggerButtonProps) {
 	const intl = useIntl()
 
-	return <IconButton {...props} aria-label={chartMenuName(intl, title)} icon={EllipsisVertical} />
+	return <IconButton {...props} aria-label={chartMenuName(intl, name)} icon={EllipsisVertical} />
 }
 
 /** The props of a chart that decide its buttons in the header row. @internal */
 type ChartHeaderProps = {
 	title?: string
+	'aria-label'?: string
 	contextMenu?: ChartContextMenuConfig | false
 	/** The rows of each chart but the seat chart. */
 	data?: readonly unknown[]
@@ -185,6 +186,9 @@ export function ChartHeaderActionsFallback({
 }: ChartHeaderActionsFallbackProps) {
 	const { title, contextMenu } = chart.props
 
+	// The one name of the menu, its button, and the data dialog (`ChartContextMenu`).
+	const name = title ?? chart.props['aria-label']
+
 	if (contextMenu === false) return null
 
 	// The rules of the chart menu, with stand-in default items: the chart gives
@@ -211,11 +215,11 @@ export function ChartHeaderActionsFallback({
 			data-own-fullscreen={dataAttr(ownFullscreen)}
 			className={cn('contents', className)}
 		>
-			{viewData && <ChartViewDataButton title={title} disabled={viewData.disabled} />}
+			{viewData && <ChartViewDataButton name={name} disabled={viewData.disabled} />}
 
 			{menu && (
 				<ChartMenuButtonBox place="host">
-					<ChartMenuTriggerButton title={title} />
+					<ChartMenuTriggerButton name={name} />
 				</ChartMenuButtonBox>
 			)}
 		</span>
