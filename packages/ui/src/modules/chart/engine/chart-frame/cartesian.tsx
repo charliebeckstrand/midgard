@@ -11,7 +11,12 @@ import {
 	resolveCrosshair,
 } from '../chart-crosshair'
 import { placeCallouts } from '../chart-geometry/callout'
-import type { LabelBox, LabelLine, ReferenceLabelMarks } from '../chart-geometry/label'
+import {
+	type LabelBox,
+	type LabelLine,
+	type ReferenceLabelMarks,
+	ruleBox,
+} from '../chart-geometry/label'
 import type { ChartLineSeries } from '../chart-geometry/line'
 import { ChartHitArea, cartesianHitActive } from '../chart-hit-area'
 import { type RuleStop, type ThinMark, thinMarksAt } from '../chart-hit-test'
@@ -23,7 +28,6 @@ import {
 	crossOrientation,
 	type PlotRect,
 	type Vec,
-	valueRule,
 } from '../chart-orientation'
 import {
 	type ChartReferenceLine,
@@ -36,6 +40,7 @@ import {
 	ChartReferenceList,
 	placeReferenceLabels,
 	referenceStops,
+	rulePosition,
 } from '../chart-reference-lines'
 import { snappedSeriesAt, snapTargets } from '../chart-snap'
 import { resolveTooltip } from '../chart-tooltip'
@@ -440,17 +445,13 @@ function calloutObstacles(
 	const { orientation, plot } = chart
 
 	const rules = (reference ?? []).flatMap((line, index) => {
-		if (isCallout(line)) return []
+		const at = isCallout(line) ? null : rulePosition(chart, line, index)
 
-		const category = isCategoryReference(line)
+		if (at === null) return []
 
-		const at = (category ? chart.categoryReferencePositions : chart.referencePositions)[index]
-
-		if (at === null || at === undefined) return []
-
-		const { from, to } = valueRule(category ? crossOrientation(orientation) : orientation, plot, at)
-
-		return [{ x0: from.x, x1: to.x, y0: from.y, y1: to.y }]
+		return [
+			ruleBox(at, isCategoryReference(line) ? crossOrientation(orientation) : orientation, plot),
+		]
 	})
 
 	const dots = points.map(({ x, y }) => ({ x0: x, x1: x, y0: y, y1: y }))

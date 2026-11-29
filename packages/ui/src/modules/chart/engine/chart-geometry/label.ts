@@ -633,7 +633,7 @@ function ruleAnchors(
  *
  * @internal
  */
-function ruleBox(at: number, orientation: ChartOrientation, plot: PlotRect): LabelBox {
+export function ruleBox(at: number, orientation: ChartOrientation, plot: PlotRect): LabelBox {
 	const { from, to } = valueRule(orientation, plot, at)
 
 	return { x0: from.x, x1: to.x, y0: from.y, y1: to.y }
