@@ -1,7 +1,12 @@
 'use client'
 
 import { useEffect, useEffectEvent, useMemo } from 'react'
-import { type KeybindingFilter, type KeybindingsMap, tinykeys } from 'tinykeys'
+import {
+	defaultKeybindingsHandlerIgnore,
+	type KeybindingFilter,
+	type KeybindingsMap,
+	tinykeys,
+} from 'tinykeys'
 
 /** Options for {@link useKeybindings}: the enable gate, the target, the capture phase, and the skip predicate. */
 export type KeybindingsOptions = {
@@ -45,36 +50,23 @@ export type KeybindingsOptions = {
  * @remarks SSR-safe: the subscription lives in an effect, which never runs on the server.
  */
 export function useKeybindings(bindings: KeybindingsMap, options: KeybindingsOptions = {}): void {
-	const { enabled = true, target, capture, ignore } = options
+	const { enabled = true, target, capture, ignore = defaultKeybindingsHandlerIgnore } = options
 
 	// Effect events read the newest bindings and `ignore` when a key fires, so a
-	// new identity of either never re-subscribes. For `ignore`, presence is the
-	// dep, not identity.
+	// new identity of either never re-subscribes.
 	const handle = useEffectEvent((key: string, event: KeyboardEvent) => bindings[key]?.(event))
 
-	const skip = useEffectEvent((event: KeyboardEvent) => ignore?.(event) ?? false)
-
-	const hasIgnore = ignore !== undefined
+	const skip = useEffectEvent((event: KeyboardEvent) => ignore(event))
 
 	const keySignature = useMemo(() => Object.keys(bindings).sort().join('\x00'), [bindings])
 
 	useEffect(() => {
-		if (!enabled) return
-
-		const resolvedTarget = target ?? window
-
-		const keys = keySignature ? keySignature.split('\x00') : []
-
-		if (keys.length === 0) return
+		if (!enabled || !keySignature) return
 
 		const wrapped: KeybindingsMap = Object.fromEntries(
-			keys.map((key) => [key, (event: KeyboardEvent) => handle(key, event)]),
+			keySignature.split('\x00').map((key) => [key, (event: KeyboardEvent) => handle(key, event)]),
 		)
 
-		const resolvedIgnore: KeybindingFilter | undefined = hasIgnore
-			? (event) => skip(event)
-			: undefined
-
-		return tinykeys(resolvedTarget, wrapped, { capture, ignore: resolvedIgnore })
-	}, [enabled, target, capture, hasIgnore, keySignature])
+		return tinykeys(target ?? window, wrapped, { capture, ignore: (event) => skip(event) })
+	}, [enabled, target, capture, keySignature])
 }
