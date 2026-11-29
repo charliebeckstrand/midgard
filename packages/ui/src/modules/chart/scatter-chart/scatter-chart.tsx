@@ -39,7 +39,7 @@ import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { cartesianFocus } from '../engine/use-chart-keyboard'
 import { useLaidOutHidden } from '../engine/use-chart-laid-out-hidden'
 import { markTargetAt } from '../engine/use-chart-pointer'
-import { useChartSeriesToggle } from '../engine/use-chart-toggle'
+import { useChartToggle } from '../engine/use-chart-toggle'
 import { ScatterChartChrome } from './scatter-chart-chrome'
 import {
 	plottedScatter,
@@ -301,7 +301,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 		policy.compactFormat,
 	)
 
-	const { hidden, toggle } = useChartSeriesToggle(
+	const { hidden, toggle } = useChartToggle(
 		series.map((entry) => `${entry.xKey}:${entry.yKey}`),
 		{
 			value: hiddenItems,
