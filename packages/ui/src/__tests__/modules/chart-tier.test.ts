@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { TICK_TARGET } from '../../modules/chart/engine/chart-constants'
 import {
 	AXIS_TITLE_HEIGHT,
 	AXIS_TITLE_WIDTH,
@@ -14,12 +15,14 @@ import {
 	chartPolicy,
 	EXPANDED_WIDTH,
 	headerLineCount,
+	MIN_TICK_GAP,
 	MIN_TICK_TARGET,
 	policyPlotHeight,
 	SPARK_HEIGHT,
 	SPARK_WIDTH,
 	TICK_SPACING,
 	TWO_ROW_LEGEND_HEIGHT,
+	valueTickTarget,
 } from '../../modules/chart/engine/chart-tier'
 
 // A roomy density cap, so the height-driven tick target is what varies unless a
@@ -138,6 +141,34 @@ describe('chartPolicy tick target', () => {
 		expect(chartPolicy(800, COMPACT_HEIGHT - 1, CAP).tickTarget).toBeGreaterThanOrEqual(
 			MIN_TICK_TARGET,
 		)
+	})
+})
+
+describe('valueTickTarget', () => {
+	const roomy = () => Number.POSITIVE_INFINITY
+
+	it('targets zero ticks at spark', () => {
+		expect(valueTickTarget(400, 0, roomy)).toBe(0)
+	})
+
+	it('targets one tick per gap along the axis', () => {
+		expect(valueTickTarget(3 * MIN_TICK_GAP, 2, roomy)).toBe(3)
+
+		expect(valueTickTarget(3 * MIN_TICK_GAP - 1, 2, roomy)).toBe(2)
+	})
+
+	it('holds the target between the floor and the cap', () => {
+		expect(valueTickTarget(10, 4, roomy)).toBe(MIN_TICK_TARGET)
+
+		expect(valueTickTarget(900, 4, roomy)).toBe(TICK_TARGET)
+	})
+
+	it('drops the target until the drawn gap holds', () => {
+		// The gap of each target: a domain that rounds out on both sides draws an
+		// interval more than its target, so only a target of 2 keeps the gap.
+		const gap = (target: number) => (target > 2 ? MIN_TICK_GAP - 1 : MIN_TICK_GAP)
+
+		expect(valueTickTarget(900, 4, gap)).toBe(2)
 	})
 })
 

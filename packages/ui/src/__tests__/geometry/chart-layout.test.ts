@@ -29,7 +29,8 @@ import {
 	valueAxisRange,
 	verticalLayout,
 } from '../../modules/chart/engine/chart-layout'
-import { bandScale, type ValueHeadroom } from '../../modules/chart/engine/chart-scale'
+import { bandScale, tickGap, type ValueHeadroom } from '../../modules/chart/engine/chart-scale'
+import { MIN_TICK_GAP } from '../../modules/chart/engine/chart-tier'
 
 /**
  * A band scale and a value scale divide the plot span, so a case checks an edge
@@ -74,6 +75,47 @@ describe('verticalLayout value-label room', () => {
 
 			// The floor is a tick, so the axis rule is its gridline.
 			expect(scale.map(scale.ticks[0] as number)).toBe(layout.plot.y + layout.plot.height)
+		}
+	})
+})
+
+describe('verticalLayout value ticks', () => {
+	const sales = (frameHeight: number, bandAxis: 'ends' | 'off'): CartesianLayoutInput => ({
+		...input(frameHeight),
+		tickTarget: 2,
+		zeroBaseline: true,
+		value: { domainValues: [42_000, 118_000, 214_000, 23_000], format: String },
+		bandAxis,
+	})
+
+	it('keeps the clean step while the ticks keep their gap', () => {
+		// A target from the frame height took a step of 200,000 here, so the axis
+		// ran to 400,000 and the bars filled half the plot.
+		for (const layout of [verticalLayout(sales(129, 'ends')), verticalLayout(sales(124, 'off'))]) {
+			expect(layout.valueScale?.ticks).toEqual([0, 100_000, 200_000, 300_000])
+		}
+	})
+
+	it('keeps the least gap between the ticks', () => {
+		for (let frameHeight = 130; frameHeight <= 400; frameHeight += 1) {
+			const layout = verticalLayout(sales(frameHeight, 'ends'))
+
+			expect(tickGap(layout.valueScale)).toBeGreaterThanOrEqual(MIN_TICK_GAP)
+		}
+	})
+
+	it('keeps the gap where the domain rounds out past zero', () => {
+		// Data from 3 to 17 rounds out to 0 and 20, an interval more than a
+		// target of 3 asks for.
+		for (let frameHeight = 105; frameHeight <= 400; frameHeight += 1) {
+			const layout = verticalLayout({
+				...input(frameHeight),
+				tickTarget: 2,
+				value: { domainValues: [3, 17], format: String },
+				bandAxis: 'ends',
+			})
+
+			expect(tickGap(layout.valueScale)).toBeGreaterThanOrEqual(MIN_TICK_GAP)
 		}
 	})
 })
