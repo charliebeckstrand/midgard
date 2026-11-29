@@ -7,6 +7,7 @@ import {
 	type MouseEvent,
 	type PointerEvent,
 	type ReactNode,
+	type Ref,
 	use,
 	useCallback,
 	useEffect,
@@ -118,8 +119,8 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
 	 */
 	actions?: ReactNode
 	/**
-	 * A panel on the end edge in the inline layout. It sticks to the top of the page, has the
-	 * height of the viewport, and its content scrolls on its own, as the inline
+	 * A panel on the end edge in the inline layout. It has the height of the
+	 * layout, and its content scrolls on its own, as the inline
 	 * sidebar does. The content column narrows to give it room. While it
 	 * scrolls, it is a Tab stop, so a keyboard can scroll content that has no
 	 * control in it. In the drawer layout it does not show.
@@ -131,6 +132,12 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
 	aside?: ReactNode
 	/** Keeps the header at the top of the content region in the inline layout. @defaultValue false */
 	stickyHeader?: boolean
+	/**
+	 * The ref of the scroller of the layout: the content column, which holds the
+	 * header, the body, and the footer. Give it to code that reads or sets the
+	 * scroll of the content, such as a scroll restoration.
+	 */
+	scrollRef?: Ref<HTMLDivElement>
 	/**
 	 * Where the sidebar is: in a `drawer` that a navbar button opens, or
 	 * `inline` beside the content. A per-breakpoint map sets the layout from
@@ -167,26 +174,28 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * the main landmark, as a skip does, so the next Tab does not start at the top
  * of the page.
  *
- * @remarks The page scrolls at each width, so the scroll restoration of a router
- * resets and restores the position of the page. In a box that scrolls (below),
- * the app restores the scroll of the box. In the drawer layout, the navbar
- * is the one bar that sticks to the top. The navbar is a region named "Navigation
- * bar", which holds the menu button, `navbar`, and `actions`. Inside the main
- * landmark of another layout, the navbar is not a region. The header scrolls
- * with the content. In the inline layout, the panel sticks to the top, has the
- * height of the viewport, and scrolls on its own. A scroll that reaches the end of the
- * panel stops there, and the page does not move. There, `stickyHeader` keeps the
- * header at the top of the page.
+ * @remarks The layout has the height of the viewport, and the content column
+ * scrolls in it at each width. The document does not scroll. While the
+ * column scrolls, it is a Tab stop, so a keyboard can scroll content that has
+ * no control in it. Thus the scroll
+ * restoration of a router, which sets the scroll of the document, does not
+ * apply: give `scrollRef` to the code that restores the scroll. In the drawer
+ * layout, the navbar is above the scroller, so the scroll bar starts below it.
+ * The navbar is a region named "Navigation bar", which holds the menu button,
+ * `navbar`, and `actions`. Inside the main landmark of another layout, the
+ * navbar is not a region. The header scrolls with the content. In the inline
+ * layout, the panel has the height of the layout and scrolls on its own. A
+ * scroll that reaches the end of the panel stops there, and the content does
+ * not move. There, `stickyHeader` keeps the header at the top of the scroller.
+ * In print, the layout has the height of its content and does not scroll.
  *
  * The layout sets the top `scroll-padding` of its scroller to the height of the
- * bar that sticks at the current width. A scroll into view, a jump to an
- * anchor, and the flight of a `Lightbox` photo then keep clear of the bar. The
- * padding is an inline style, so it wins over a `scroll-padding-top` that the
- * app sets on the same scroller.
+ * header while the header sticks. A scroll into view, a jump to an anchor, and
+ * the flight of a `Lightbox` photo then keep clear of the header.
  *
- * To show the layout inside another page, put it in a box that has a height and
- * scrolls. Make the box a size container (`@container-size`). The layout then
- * fills the box, and the box scrolls in place of the page. The breakpoints of
+ * To show the layout inside another page, put it in a box that has a height.
+ * Make the box a size container (`@container-size`). The layout then fills the
+ * box and scrolls in it. The breakpoints of
  * `layout` follow the width of the viewport, not the width of the box. Thus a
  * narrow box on a wide screen still shows the inline panel. In a breakpoint
  * frame, such as an example of the docs, they follow the width of the frame.
@@ -227,6 +236,7 @@ export function SidebarLayout({
 	aside,
 	actions,
 	stickyHeader = false,
+	scrollRef,
 	layout: layoutProp = OFFCANVAS_LAYOUT,
 	onOpenChange,
 	className,
@@ -277,10 +287,15 @@ export function SidebarLayout({
 
 	const offcanvasValue = useMemo(() => ({ close }), [close])
 
-	const { root: setStickyRoot, bar: setBar, measure } = useStickyBars()
+	const { scroller: setStickyScroller, bar: setBar, measure } = useStickyBars()
 
-	// The sticky bars read the root, so a consumer `ref` joins it.
-	const setRoot = useComposedRefs<HTMLDivElement>(setStickyRoot, ref)
+	// The content scrolls in its own box, and the document does not scroll. While
+	// the box scrolls, it is a Tab stop, so a keyboard can scroll content that has
+	// no control in it.
+	const scrollRegionRef = useScrollRegion()
+
+	// The sticky bars read the scroller, so the `scrollRef` of the app joins it.
+	const setScroller = useComposedRefs<HTMLDivElement>(setStickyScroller, scrollRegionRef, scrollRef)
 
 	// A change of `stickyHeader` makes the header stick or stop to stick at the
 	// same size. No resize tells the bars about it, so the layout measures them
@@ -366,12 +381,7 @@ export function SidebarLayout({
 
 	return (
 		<SidebarLayoutContext value={layoutValue}>
-			<div
-				data-slot="sidebar-layout"
-				{...props}
-				ref={setRoot}
-				className={cn(slots.base, className)}
-			>
+			<div data-slot="sidebar-layout" {...props} ref={ref} className={cn(slots.base, className)}>
 				{/* Hot zone to peek the floating sidebar. It shows only while offcanvas. */}
 				<div
 					aria-hidden
@@ -459,11 +469,10 @@ export function SidebarLayout({
 					{/* Navbar of the drawer layout. A named section, so the menu button, the
 					    navbar, and the actions are in a landmark. Inside the main landmark of
 					    another layout, they are in that landmark, and the section is not a
-					    region (`Landmark`). The section is the sticky bar, as a sticky child
-					    sticks only inside the box of its parent. */}
+					    region (`Landmark`). The bar is above the scroller, so it does
+					    not cover the content and is not a sticky bar. */}
 					<Landmark
 						as="section"
-						ref={setBar}
 						aria-label={intl.formatMessage(messages.navigationBar)}
 						className={slots.navbar}
 					>
@@ -477,10 +486,11 @@ export function SidebarLayout({
 					</Landmark>
 				</Drawer>
 
-				{/* Content: the main landmark of the page, so the header with the title of
-				    the page is in it, and the target of the skip link. Inside the main
-				    slot of another layout, it is a `<div>` (`Landmark`). */}
-				<div className={slots.content.wrapper}>
+				{/* The scroller of the layout. It holds the content: the main landmark of
+				    the page, so the header with the title of the page is in it, and the
+				    target of the skip link. Inside the main slot of another layout, it is
+				    a `<div>` (`Landmark`). */}
+				<div ref={setScroller} className={slots.content.wrapper}>
 					<Landmark
 						as="main"
 						id={enclosed ? undefined : mainId}
@@ -554,7 +564,7 @@ const bodyClass = k().body
 
 /**
  * Body slot for {@link SidebarLayout} (`data-slot="body"`). It scrolls
- * with the page at each width. It grows into the free height of the content
+ * with the content column at each width. It grows into the free height of the content
  * region, so the footer sits at the bottom of a short page. The content
  * column of the layout is the main landmark, so the header with the title of
  * the page is in it too, and the slot renders a `<div>`. Outside a layout, it

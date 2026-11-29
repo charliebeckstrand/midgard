@@ -2,9 +2,10 @@ import { describe, inject, it } from 'vitest'
 import { STYLED } from '../../../scripts/docs/probes'
 import { launchChromium } from './helpers/chromium'
 
-// A page of the docs scrolls in a box that has the height of the viewport
-// (`SCROLLER` in `root.tsx`). In print, the box has the height of its content,
-// so the whole page prints, and not only the part that is in view.
+// A page of the docs scrolls in the content column of `SidebarLayout`, which has
+// the height of the viewport. In print, the layout has the height of its
+// content, and the column does not scroll, so the whole page prints, and not
+// only the part that is in view.
 
 /** A page that is much taller than the viewport, on screen and on paper. */
 const PAGES = ['/menu', '/accordion']
