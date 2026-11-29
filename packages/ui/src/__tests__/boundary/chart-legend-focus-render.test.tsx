@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { useChartSeriesToggle } from '../../modules/chart/engine/use-chart-toggle'
+import { useChartToggle } from '../../modules/chart/engine/use-chart-toggle'
 import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
@@ -15,7 +15,7 @@ import { act, allBySlot, fireEvent, renderUI } from '../helpers'
  * then formatted each cell again. The frame now owns the emphasis, so a hover
  * renders the frame and the legend only.
  *
- * The body count reads the `useChartSeriesToggle` call that each body run makes.
+ * The body count reads the `useChartToggle` call that each body run makes.
  * The table count reads the `rangeKeys` call that keys the table rows, as
  * `chart-table-render.test.tsx` does. The counts need module mocks, so this
  * suite sits in `boundary/`.
@@ -29,7 +29,7 @@ vi.mock('../../utilities/range-keys', async (importActual) => {
 vi.mock('../../modules/chart/engine/use-chart-toggle', async (importActual) => {
 	const actual = await importActual<typeof import('../../modules/chart/engine/use-chart-toggle')>()
 
-	return { ...actual, useChartSeriesToggle: vi.fn(actual.useChartSeriesToggle) }
+	return { ...actual, useChartToggle: vi.fn(actual.useChartToggle) }
 })
 
 /** The table renders since the last clear: the `rangeKeys` calls for the `category` prefix. */
@@ -51,7 +51,7 @@ const mount = vi.defineHelper(async (ui: Parameters<typeof renderUI>[0]) => {
 	await act(async () => {})
 
 	// Each count fired on mount, so a later `toBe(0)` can fail.
-	expect(vi.mocked(useChartSeriesToggle).mock.calls.length).toBeGreaterThan(0)
+	expect(vi.mocked(useChartToggle).mock.calls.length).toBeGreaterThan(0)
 
 	expect(tableRenders()).toBeGreaterThan(0)
 
@@ -62,7 +62,7 @@ const mount = vi.defineHelper(async (ui: Parameters<typeof renderUI>[0]) => {
 async function hoverLegend(container: HTMLElement, position: number) {
 	const entry = allBySlot(container, 'chart-legend-item')[position] as HTMLElement
 
-	vi.mocked(useChartSeriesToggle).mockClear()
+	vi.mocked(useChartToggle).mockClear()
 
 	vi.mocked(rangeKeys).mockClear()
 
@@ -79,7 +79,7 @@ async function hoverLegend(container: HTMLElement, position: number) {
 	await act(async () => {})
 
 	return {
-		body: vi.mocked(useChartSeriesToggle).mock.calls.length,
+		body: vi.mocked(useChartToggle).mock.calls.length,
 		table: tableRenders(),
 		emphasized,
 	}

@@ -24,7 +24,7 @@ import type { ChartBaseProps, ChartItemClick, PieChartSeries } from '../engine/t
 import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { useChartTextWidth } from '../engine/use-chart-text-width'
 import { useChartTexture } from '../engine/use-chart-texture'
-import { useChartSeriesToggle } from '../engine/use-chart-toggle'
+import { useChartToggle } from '../engine/use-chart-toggle'
 import {
 	buildCallouts,
 	CALLOUT_FRAME,
@@ -199,7 +199,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 
 	// A slice keeps its toggle by its label, so a filter that drops an earlier row
 	// does not move the toggle onto another slice.
-	const { hidden, toggle } = useChartSeriesToggle(sliceLabels, {
+	const { hidden, toggle } = useChartToggle(sliceLabels, {
 		value: hiddenItems,
 		defaultValue: defaultHiddenItems,
 		onValueChange: onHiddenItemsChange,

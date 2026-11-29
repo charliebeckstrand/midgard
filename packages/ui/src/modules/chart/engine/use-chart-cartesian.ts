@@ -94,7 +94,7 @@ import {
 } from './use-chart-reference-label-width'
 import { useChartTextWidth } from './use-chart-text-width'
 import { type ChartTexture, useChartTexture } from './use-chart-texture'
-import { useChartReferenceToggle, useChartSeriesToggle } from './use-chart-toggle'
+import { useChartToggle } from './use-chart-toggle'
 
 /**
  * The props of a cartesian entry component that the hook reads. An entry gives
@@ -773,7 +773,7 @@ export function useChartCartesian<T>(
 	// gate on this downstream.
 	const drawAxes = draw && policy.tier !== 'spark'
 
-	const { hidden, toggle } = useChartSeriesToggle(
+	const { hidden, toggle } = useChartToggle(
 		series.map((entry) => entry.yKey),
 		{
 			value: props.hiddenItems,
@@ -784,7 +784,7 @@ export function useChartCartesian<T>(
 
 	// A rule keeps its hide by its key, so a `reference` list that drops a rule
 	// leaves each other rule as the reader left it.
-	const { hidden: referenceHidden, toggle: toggleReference } = useChartReferenceToggle(
+	const { hidden: referenceHidden, toggle: toggleReference } = useChartToggle(
 		ruleKeys(reference ?? []),
 	)
 

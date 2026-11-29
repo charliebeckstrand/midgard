@@ -110,7 +110,7 @@ export type ChartPointerOptions = {
 	onIndexClick?: (index: number, press: ChartPress) => void
 	/**
 	 * Reports a click on a mark, for a chart whose items are marks rather than
-	 * categories, such as a scatter point. It rides the same probe as
+	 * categories, such as a scatter point. It rides the same hit test as
 	 * {@link ChartPointerOptions.markAt}, so the mark it reports is the one the
 	 * isolation lit.
 	 */
@@ -186,22 +186,34 @@ export function useChartPointer({
 	// shadows what `point` last published.
 	const held = useRef<ChartTarget | null>(null)
 
-	// The target under a frame point, which also says whether a readout shows
+	// The hit under a viewport point, against the live box of the hit element, or
+	// `null` before the element mounts. The box anchors the frame point, the
+	// category index, and the target, which also says whether a readout shows
 	// there. A target that reads the data (a mark or a category rule) shows the
 	// readout. On value rules alone (`onRules`), their tooltip shows, and the
-	// readout shows nothing. Off every target, it shows nothing either. One probe, so the
-	// hit test and the emphasis never disagree. The resolved category index rides
-	// along, so a snapping chart can hand the emphasis to the stop the tooltip
-	// anchors in that category's column.
-	const probe = useCallback(
-		(x: number, y: number, index: number | null) => {
+	// readout shows nothing. Off every target, it shows nothing either. Each
+	// handler reads this one hit, so the hit test and the emphasis never disagree.
+	// The category index goes to the resolver, so a snapping chart can hand the
+	// emphasis to the stop the tooltip anchors in the column of that category.
+	const hitAt = useCallback(
+		(clientX: number, clientY: number) => {
+			const box = ref.current?.getBoundingClientRect()
+
+			if (box === undefined) return null
+
+			const { x, y } = toFrame(plot, box, clientX, clientY)
+
+			const index = resolveIndex(x, y)
+
 			const target = markAt(x, y, held.current, index)
 
 			const onData = target?.data === true
 
-			return { target, mark: targetMark(target), onRules: target !== null && !onData, onData }
+			const onRules = target !== null && !onData
+
+			return { box, x, y, index, target, mark: targetMark(target), onRules, onData }
 		},
-		[markAt],
+		[plot, resolveIndex, markAt],
 	)
 
 	// Every write to the pointed target goes through here, so the held ref never
@@ -247,9 +259,11 @@ export function useChartPointer({
 	// from under the pointer, so `guard` clears rather than snapping to an edge band.
 	const track = useCallback(
 		(clientX: number, clientY: number, guard: boolean) => {
-			const box = ref.current?.getBoundingClientRect()
+			const hit = hitAt(clientX, clientY)
 
-			if (box === undefined) return
+			if (hit === null) return
+
+			const { box, x, y, index } = hit
 
 			if (
 				guard &&
@@ -262,19 +276,13 @@ export function useChartPointer({
 				return
 			}
 
-			const { x, y } = toFrame(plot, box, clientX, clientY)
-
-			const index = resolveIndex(x, y)
-
-			const { target, onRules, onData: onDataHit } = probe(x, y, index)
-
 			// On value rules alone, the category readout and the crosshair stand down.
-			if (onRules) set(null, null)
-			else set(index, { x, y }, onDataHit)
+			if (hit.onRules) set(null, null)
+			else set(index, { x, y }, hit.onData)
 
-			point(target)
+			point(hit.target)
 		},
-		[plot, resolveIndex, probe, set, point],
+		[hitAt, set, point],
 	)
 
 	// A new hit path (the data, the plot, or the marks changed) re-resolves a
@@ -292,57 +300,45 @@ export function useChartPointer({
 	// one gesture both pins the readout and drives the consumer's activation.
 	const toggle = useCallback(
 		(clientX: number, clientY: number, press: ChartPress) => {
-			const box = ref.current?.getBoundingClientRect()
-
-			if (box === undefined) return
-
-			const { x, y } = toFrame(plot, box, clientX, clientY)
-
-			const index = resolveIndex(x, y)
-
-			const { mark, onRules, onData: onDataHit } = probe(x, y, index)
+			const hit = hitAt(clientX, clientY)
 
 			// A click on value rules alone reads no data, so it pins nothing and reports
 			// nothing.
-			if (onRules) return
+			if (hit === null || hit.onRules) return
+
+			const { x, y, index, mark, onData } = hit
 
 			// Toggle the shown category off; and a click that would read nothing (off
 			// the marks on a chart that doesn't snap) dismisses rather than pinning a
 			// hidden one, so the next click of a real mark still opens it.
-			pinned.current = !(index === hoverStore.get().index || !(snaps || onDataHit))
+			pinned.current = !(index === hoverStore.get().index || !(snaps || onData))
 
-			if (pinned.current) set(index, { x, y }, onDataHit)
+			if (pinned.current) set(index, { x, y }, onData)
 			else set(null, null)
 
 			if (index !== null) onIndexClick?.(index, press)
 
 			if (mark !== null) onMarkClick?.(mark, press)
 		},
-		[plot, resolveIndex, probe, snaps, hoverStore, set, onIndexClick, onMarkClick],
+		[hitAt, snaps, hoverStore, set, onIndexClick, onMarkClick],
 	)
 
 	// The hover trigger's activation click: resolve the band under the click and
 	// report it, leaving the tracked readout alone (hover keeps owning it).
 	const activate = useCallback(
 		(clientX: number, clientY: number, press: ChartPress) => {
-			const box = ref.current?.getBoundingClientRect()
+			if (onIndexClick === undefined && onMarkClick === undefined) return
 
-			if (box === undefined || (onIndexClick === undefined && onMarkClick === undefined)) return
-
-			const { x, y } = toFrame(plot, box, clientX, clientY)
-
-			const index = resolveIndex(x, y)
-
-			const { mark, onRules } = probe(x, y, index)
+			const hit = hitAt(clientX, clientY)
 
 			// A press on value rules alone reads no data, so it activates nothing.
-			if (onRules) return
+			if (hit === null || hit.onRules) return
 
-			if (index !== null) onIndexClick?.(index, press)
+			if (hit.index !== null) onIndexClick?.(hit.index, press)
 
-			if (mark !== null) onMarkClick?.(mark, press)
+			if (hit.mark !== null) onMarkClick?.(hit.mark, press)
 		},
-		[plot, resolveIndex, probe, onIndexClick, onMarkClick],
+		[hitAt, onIndexClick, onMarkClick],
 	)
 
 	// The click trigger's pointer move: isolation stays a hover affordance even with
@@ -354,22 +350,16 @@ export function useChartPointer({
 	// anywhere, so a static class carries its cursor and this leaves it be.
 	const pointCursor = useCallback(
 		(clientX: number, clientY: number) => {
-			const node = ref.current
+			const hit = hitAt(clientX, clientY)
 
-			if (node === null) return
+			if (hit === null) return
 
-			const box = node.getBoundingClientRect()
-
-			const { x, y } = toFrame(plot, box, clientX, clientY)
-
-			const { target, onData: onDataHit } = probe(x, y, resolveIndex(x, y))
-
-			point(target)
+			point(hit.target)
 
 			// A band click reads anywhere, as a snap does, so the class keeps the cursor.
-			if (!snaps && !onIndexClick) node.toggleAttribute('data-hit', onDataHit)
+			if (!snaps && !onIndexClick) ref.current?.toggleAttribute('data-hit', hit.onData)
 		},
-		[plot, resolveIndex, probe, snaps, onIndexClick, point],
+		[hitAt, snaps, onIndexClick, point],
 	)
 
 	// The scroll rescue only re-resolves while the pointer is engaged; a

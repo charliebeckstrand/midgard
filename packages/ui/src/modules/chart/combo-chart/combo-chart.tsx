@@ -14,9 +14,9 @@ import {
 	type ChartLineSeries,
 	type LineInterpolation,
 } from '../engine/chart-geometry/line'
-import { barMarkAt, nearestSeriesArea } from '../engine/chart-hit-test'
-import { AnimatedChartBarMarks, ChartBarMarks } from '../engine/chart-marks/bar'
-import { AnimatedChartLineMarks, ChartLineMarks } from '../engine/chart-marks/line'
+import { barMarkAt, washMarkAt } from '../engine/chart-hit-test'
+import { ChartBarMarks } from '../engine/chart-marks/bar'
+import { ChartLineMarks } from '../engine/chart-marks/line'
 import { BAR_SHRINK, LINE_UNDRAW } from '../engine/chart-motion'
 import type { ChartValueLabelConfig } from '../engine/chart-value-labels'
 import type { ChartMarkRef } from '../engine/context'
@@ -83,14 +83,9 @@ type ComboMarks = {
 function comboMarkAt(marks: ComboMarks, x: number, y: number): ChartMarkRef | null {
 	const { areas, areaBase, bars, barIndices } = marks
 
-	const area = nearestSeriesArea(
-		areas.map((entry) => entry.geometry.trace()),
-		areaBase,
-		x,
-		y,
-	)
+	const area = washMarkAt(areas, areaBase, x, y)
 
-	if (area !== null) return { series: areas[area]?.index ?? area, datum: null }
+	if (area) return area
 
 	const bar = barMarkAt(bars, x, y, MARK_GAP)
 
@@ -213,14 +208,10 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 			// The bar series' own indices, aligned to `bars`, so the isolation keys on
 			// the series identity rather than the bar's slot among the picked bar series.
 			barIndices: barEntries.map((entry) => entry.meta.index),
-			// The bars and the area washes resolve their fill from the texture; the
-			// line series carry no fill and stay flat.
-			barFills: barEntries.map((entry) => tex.fillFor(entry.meta.slot)),
-			areaFills: areaEntries.map((entry) => tex.fillFor(entry.meta.slot)),
 		}
-	}, [drawn, types, chart.baseline, chart.band, xs, floor, interpolation, points, tex])
+	}, [drawn, types, chart.baseline, chart.band, xs, floor, interpolation, points])
 
-	const { areaEntries, bars, lines, areas, barPaints, barIndices, barFills, areaFills } = geometry
+	const { areaEntries, bars, lines, areas, barPaints, barIndices } = geometry
 
 	// The hit test reads each wash down to the same zero line.
 	const areaBase = (order: number) => areaEntries[order]?.baseline ?? floor
@@ -232,54 +223,35 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 	// Bars sit at the back, then the translucent area washes over them (a wash
 	// behind opaque bars would vanish wherever the area falls short of them), and
 	// then the lines ride on top.
-	const marks = animate ? (
+	const marks = (
 		<>
-			<AnimatedChartBarMarks
+			<ChartBarMarks
 				marks={bars}
+				animate={animate}
 				paints={barPaints}
 				indices={barIndices}
-				fills={barFills}
-				textureActive={tex.active}
+				texture={tex}
 				hidden={chart.hidden}
 			/>
 
-			<AnimatedChartLineMarks
+			<ChartLineMarks
 				list={areas}
+				animate={animate}
 				fill={true}
 				stroke={stroke}
-				fills={areaFills}
-				textureActive={tex.active}
+				texture={tex}
 				plot={chart.plot}
 				hidden={chart.hidden}
 			/>
 
-			<AnimatedChartLineMarks
+			<ChartLineMarks
 				list={lines}
+				animate={animate}
 				fill={false}
 				stroke={stroke}
 				plot={chart.plot}
 				hidden={chart.hidden}
 			/>
-		</>
-	) : (
-		<>
-			<ChartBarMarks
-				marks={bars}
-				paints={barPaints}
-				indices={barIndices}
-				fills={barFills}
-				textureActive={tex.active}
-			/>
-
-			<ChartLineMarks
-				list={areas}
-				fill={true}
-				stroke={stroke}
-				fills={areaFills}
-				textureActive={tex.active}
-			/>
-
-			<ChartLineMarks list={lines} fill={false} stroke={stroke} />
 		</>
 	)
 

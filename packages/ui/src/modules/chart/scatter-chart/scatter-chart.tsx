@@ -8,7 +8,7 @@ import { sameFieldElements } from '../../../utilities/same-elements'
 import { resolveAxes, type ScatterAxes } from '../engine/chart-axes/schema'
 import { SCATTER_HIT_SLACK, TICK_TARGET } from '../engine/chart-constants'
 import type { Crosshair, ResolvedCrosshair } from '../engine/chart-crosshair'
-import { ChartCrosshair, crosshairSnaps, resolveCrosshair } from '../engine/chart-crosshair'
+import { ChartCrosshair, resolveCrosshair } from '../engine/chart-crosshair'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartFrameLayout, frameFills } from '../engine/chart-frame/sizing'
 import {
@@ -39,7 +39,7 @@ import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { cartesianFocus } from '../engine/use-chart-keyboard'
 import { useLaidOutHidden } from '../engine/use-chart-laid-out-hidden'
 import { markTargetAt } from '../engine/use-chart-pointer'
-import { useChartSeriesToggle } from '../engine/use-chart-toggle'
+import { useChartToggle } from '../engine/use-chart-toggle'
 import { ScatterChartChrome } from './scatter-chart-chrome'
 import {
 	plottedScatter,
@@ -48,11 +48,7 @@ import {
 	scatterMetas,
 	scatterScales,
 } from './scatter-chart-layout'
-import {
-	AnimatedScatterChartMarks,
-	type ChartScatterSeries,
-	ScatterChartMarks,
-} from './scatter-chart-marks'
+import { type ChartScatterSeries, ScatterChartMarks } from './scatter-chart-marks'
 import { sizeLabel, useScatterChartReadout } from './use-scatter-chart-readout'
 
 /**
@@ -171,7 +167,7 @@ function ScatterHitLayer(props: {
 
 	if (centers.length === 0 || !(tooltip || crosshair !== null || onPointClick)) return null
 
-	const snapping = crosshairSnaps(crosshair)
+	const snapping = crosshair?.snap === true
 
 	return (
 		<ChartHitArea
@@ -305,7 +301,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 		policy.compactFormat,
 	)
 
-	const { hidden, toggle } = useChartSeriesToggle(
+	const { hidden, toggle } = useChartToggle(
 		series.map((entry) => `${entry.xKey}:${entry.yKey}`),
 		{
 			value: hiddenItems,
@@ -489,12 +485,6 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 
 	const legendItems = scatterLegendItems(metas, resolvedLegend.value)
 
-	const marksNode = animate ? (
-		<AnimatedScatterChartMarks list={list} hidden={hidden} />
-	) : (
-		<ScatterChartMarks list={list} />
-	)
-
 	return (
 		<ChartFrame
 			{...label}
@@ -554,7 +544,9 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 				/>
 			)}
 
-			<ChartMarksLayer animate={animate}>{marksNode}</ChartMarksLayer>
+			<ChartMarksLayer animate={animate}>
+				<ScatterChartMarks list={list} animate={animate} hidden={hidden} />
+			</ChartMarksLayer>
 
 			<ScatterHitLayer
 				plot={plot}

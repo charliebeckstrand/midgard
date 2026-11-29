@@ -112,7 +112,7 @@ function chartChrome(
 				titleId={titleId}
 				subtitle={subtitle}
 				veil={spark}
-				action={<ChartMenuButton title={title} place="header" />}
+				action={<ChartMenuButton place="header" />}
 			/>
 		) : null
 
@@ -125,7 +125,7 @@ function chartChrome(
 		legend: spark ? null : legend,
 		footer: spark ? null : footer,
 		labelledBy: !spark && heading && title ? titleId : undefined,
-		corner: header ? null : <ChartMenuButton title={title} place="corner" />,
+		corner: header ? null : <ChartMenuButton place="corner" />,
 		rootClass: header ? undefined : 'relative',
 	}
 }
@@ -868,7 +868,7 @@ export function ChartFrame({
 			{/* Inside a box with a header row, such as a dashboard tile, the touch menu
 			    button goes to that row. Otherwise the chart header holds it, or the
 			    corner of the chart when it draws no header. */}
-			<ChartMenuButton title={title} place="host" />
+			<ChartMenuButton place="host" />
 
 			{corner}
 		</div>
