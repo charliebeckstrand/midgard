@@ -462,7 +462,7 @@ describe('Chart context menu', () => {
 	// A controlled set without its report would freeze each switch of the copy, so
 	// the copy takes the set as its default and owns its own legend.
 	it('opens the fullscreen copy with the controlled hidden set, and lets its legend switch', () => {
-		const onHiddenEntriesChange = vi.fn()
+		const onHiddenItemsChange = vi.fn()
 
 		const { container } = renderUI(
 			<BarChart
@@ -470,8 +470,8 @@ describe('Chart context menu', () => {
 				title="Revenue and costs"
 				data={data.map((row) => ({ ...row, costs: row.revenue / 2 }))}
 				series={[...series, { xKey: 'quarter', yKey: 'costs', yName: 'Costs' }]}
-				hiddenEntries={new Set(['revenue'])}
-				onHiddenEntriesChange={onHiddenEntriesChange}
+				hiddenItems={new Set(['revenue'])}
+				onHiddenItemsChange={onHiddenItemsChange}
 			/>,
 		)
 
@@ -490,7 +490,7 @@ describe('Chart context menu', () => {
 
 		expect(items()).toEqual(['true', 'true'])
 
-		expect(onHiddenEntriesChange).not.toHaveBeenCalled()
+		expect(onHiddenItemsChange).not.toHaveBeenCalled()
 	})
 })
 

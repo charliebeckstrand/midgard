@@ -79,11 +79,11 @@ function useKeyedToggle(
  * @remarks The toggle keeps each series by its key, not by its position. A
  * series list that drops or moves an entry therefore keeps each series on or
  * off as the reader left it. The controlled set and the report hold those keys,
- * as the `hiddenEntries` prop of the chart names them. The hidden set that the
+ * as the `hiddenItems` prop of the chart names them. The hidden set that the
  * chart reads holds the current positions of those keys. A repeated key names
  * each occurrence apart, as `keyByOccurrence` does.
  * @param keys - The identity of each series, in series order.
- * @param binding - The `hiddenEntries` triad of the chart.
+ * @param binding - The `hiddenItems` triad of the chart.
  * @internal
  */
 export function useChartSeriesToggle(

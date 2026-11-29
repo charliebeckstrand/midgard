@@ -112,9 +112,9 @@ export type CartesianData<T> = Pick<
 	| 'aspectRatio'
 	| 'axes'
 	| 'legend'
-	| 'hiddenEntries'
-	| 'defaultHiddenEntries'
-	| 'onHiddenEntriesChange'
+	| 'hiddenItems'
+	| 'defaultHiddenItems'
+	| 'onHiddenItemsChange'
 	| 'texture'
 	| 'reference'
 	| 'onCategoryClick'
@@ -757,9 +757,9 @@ export function useChartCartesian<T>(
 	const { hidden, toggle } = useChartSeriesToggle(
 		series.map((entry) => entry.yKey),
 		{
-			value: props.hiddenEntries,
-			defaultValue: props.defaultHiddenEntries,
-			onValueChange: props.onHiddenEntriesChange,
+			value: props.hiddenItems,
+			defaultValue: props.defaultHiddenItems,
+			onValueChange: props.onHiddenItemsChange,
 		},
 	)
 

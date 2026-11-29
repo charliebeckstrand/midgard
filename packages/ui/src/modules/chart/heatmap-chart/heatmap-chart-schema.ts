@@ -94,9 +94,9 @@ export type HeatmapChartProps<T = never> = AccessibleName &
 	Omit<
 		ChartBaseProps<T>,
 		| 'legend'
-		| 'hiddenEntries'
-		| 'defaultHiddenEntries'
-		| 'onHiddenEntriesChange'
+		| 'hiddenItems'
+		| 'defaultHiddenItems'
+		| 'onHiddenItemsChange'
 		| 'animate'
 		| 'texture'
 		| 'title'

@@ -67,9 +67,9 @@ export type SeatChartProps = AccessibleName &
 		| 'data'
 		| 'animate'
 		| 'texture'
-		| 'hiddenEntries'
-		| 'defaultHiddenEntries'
-		| 'onHiddenEntriesChange'
+		| 'hiddenItems'
+		| 'defaultHiddenItems'
+		| 'onHiddenItemsChange'
 		| 'aria-label'
 		| 'aria-labelledby'
 	> & {

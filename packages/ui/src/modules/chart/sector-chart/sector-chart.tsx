@@ -157,9 +157,9 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		height,
 		aspectRatio,
 		legend,
-		hiddenEntries,
-		defaultHiddenEntries,
-		onHiddenEntriesChange,
+		hiddenItems,
+		defaultHiddenItems,
+		onHiddenItemsChange,
 		tooltip,
 		animate = false,
 		texture = false,
@@ -200,9 +200,9 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	// A slice keeps its toggle by its label, so a filter that drops an earlier row
 	// does not move the toggle onto another slice.
 	const { hidden, toggle } = useChartSeriesToggle(sliceLabels, {
-		value: hiddenEntries,
-		defaultValue: defaultHiddenEntries,
-		onValueChange: onHiddenEntriesChange,
+		value: hiddenItems,
+		defaultValue: defaultHiddenItems,
+		onValueChange: onHiddenItemsChange,
 	})
 
 	// A toggled-off row leaves the sweep entirely, so the survivors re-share the whole.

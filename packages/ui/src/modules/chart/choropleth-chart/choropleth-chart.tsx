@@ -172,23 +172,23 @@ export type ChoroplethChartProps<T = never> = AccessibleName & {
 	/**
 	 * The controlled set of the bins that the legend has switched off: the id of
 	 * each bin, as `binEmphasisId` names it. Pair it with
-	 * {@link ChoroplethChartProps.onHiddenEntriesChange}. Omitted, the legend
+	 * {@link ChoroplethChartProps.onHiddenItemsChange}. Omitted, the legend
 	 * owns the set. The range legend has no switches, but the set still hides
-	 * its bins. See {@link MapPlatProps.hiddenEntries}.
+	 * its bins. See {@link MapPlatProps.hiddenItems}.
 	 */
-	hiddenEntries?: ReadonlySet<string>
+	hiddenItems?: ReadonlySet<string>
 	/**
 	 * The set of hidden bin ids at mount, when
-	 * {@link ChoroplethChartProps.hiddenEntries} is omitted.
+	 * {@link ChoroplethChartProps.hiddenItems} is omitted.
 	 * @defaultValue an empty set
 	 */
-	defaultHiddenEntries?: ReadonlySet<string>
+	defaultHiddenItems?: ReadonlySet<string>
 	/**
 	 * Fires when the legend switches a bin on or off, with the next set of hidden
 	 * bin ids. The range legend has no switches and never fires it. See
-	 * {@link MapPlatProps.onHiddenEntriesChange}.
+	 * {@link MapPlatProps.onHiddenItemsChange}.
 	 */
-	onHiddenEntriesChange?: (hiddenEntries: ReadonlySet<string>) => void
+	onHiddenItemsChange?: (hiddenItems: ReadonlySet<string>) => void
 	/**
 	 * Animates the scale in on mount: the neutral geography paints at once, then
 	 * the color washes in. `'sweep'` washes the regions in from east to west.

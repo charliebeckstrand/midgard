@@ -137,11 +137,7 @@ export type ChartContextMenuConfig = Omit<ContextMenuConfig, 'items'> & {
  *
  * @internal
  */
-const FULLSCREEN_SHED_REPORTS = [
-	'onHiddenEntriesChange',
-	'onEmphasisChange',
-	'onViewChange',
-] as const
+const FULLSCREEN_SHED_REPORTS = ['onHiddenItemsChange', 'onEmphasisChange', 'onViewChange'] as const
 
 /**
  * The shed, narrowed to the keys this element actually declares.
@@ -150,7 +146,7 @@ const FULLSCREEN_SHED_REPORTS = [
  * it. An unknown prop rides the chart's rest spread onto the plot element, where
  * React warns and drops it. Only keys already present are overridden.
  *
- * A controlled `hiddenEntries` becomes the `defaultHiddenEntries` of the copy.
+ * A controlled `hiddenItems` becomes the `defaultHiddenItems` of the copy.
  * The copy thus starts with the entries that the chart hides, and its own
  * legend can then switch them. A controlled set without its report would make
  * each switch in the copy do nothing.
@@ -162,10 +158,10 @@ function shedReports(props: Record<string, unknown>): Record<string, unknown> {
 		FULLSCREEN_SHED_REPORTS.filter((key) => key in props).map((key) => [key, undefined]),
 	)
 
-	if (props.hiddenEntries !== undefined) {
-		shed.hiddenEntries = undefined
+	if (props.hiddenItems !== undefined) {
+		shed.hiddenItems = undefined
 
-		shed.defaultHiddenEntries = props.hiddenEntries
+		shed.defaultHiddenItems = props.hiddenItems
 	}
 
 	return shed

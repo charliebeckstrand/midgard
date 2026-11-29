@@ -1673,7 +1673,7 @@ describe('BarChart hidden series after a series change', () => {
 	] as const
 
 	it('keeps each series on or off when an earlier series leaves', () => {
-		const onHiddenEntriesChange = vi.fn()
+		const onHiddenItemsChange = vi.fn()
 
 		const { container, rerender } = renderUI(
 			<BarChart
@@ -1681,7 +1681,7 @@ describe('BarChart hidden series after a series change', () => {
 				data={DATA}
 				series={[...ALL]}
 				width={400}
-				onHiddenEntriesChange={onHiddenEntriesChange}
+				onHiddenItemsChange={onHiddenItemsChange}
 			/>,
 		)
 
@@ -1689,7 +1689,7 @@ describe('BarChart hidden series after a series change', () => {
 
 		fireEvent.click(b as Element)
 
-		expect(onHiddenEntriesChange).toHaveBeenLastCalledWith(new Set(['b']))
+		expect(onHiddenItemsChange).toHaveBeenLastCalledWith(new Set(['b']))
 
 		// The consumer drops A. B stays off, and C stays on.
 		rerender(
@@ -1698,7 +1698,7 @@ describe('BarChart hidden series after a series change', () => {
 				data={DATA}
 				series={[ALL[1], ALL[2]]}
 				width={400}
-				onHiddenEntriesChange={onHiddenEntriesChange}
+				onHiddenItemsChange={onHiddenItemsChange}
 			/>,
 		)
 
@@ -1712,11 +1712,11 @@ describe('BarChart hidden series after a series change', () => {
 		expect(pressed).toEqual({ B: 'false', C: 'true' })
 
 		// The set holds keys, so a move of B reports nothing new.
-		expect(onHiddenEntriesChange).toHaveBeenCalledTimes(1)
+		expect(onHiddenItemsChange).toHaveBeenCalledTimes(1)
 	})
 
 	it('keeps a controlled set on the same series when the series list changes order', () => {
-		const hiddenEntries = new Set(['b'])
+		const hiddenItems = new Set(['b'])
 
 		const { container, rerender } = renderUI(
 			<BarChart
@@ -1724,7 +1724,7 @@ describe('BarChart hidden series after a series change', () => {
 				data={DATA}
 				series={[...ALL]}
 				width={400}
-				hiddenEntries={hiddenEntries}
+				hiddenItems={hiddenItems}
 			/>,
 		)
 
@@ -1744,7 +1744,7 @@ describe('BarChart hidden series after a series change', () => {
 				data={DATA}
 				series={[ALL[2], ALL[1], ALL[0]]}
 				width={400}
-				hiddenEntries={hiddenEntries}
+				hiddenItems={hiddenItems}
 			/>,
 		)
 

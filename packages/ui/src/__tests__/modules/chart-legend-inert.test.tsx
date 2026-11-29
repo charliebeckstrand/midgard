@@ -174,7 +174,7 @@ describe('chart legend inert prop', () => {
 	})
 })
 
-describe('chart legend hiddenEntries', () => {
+describe('chart legend hiddenItems', () => {
 	const firstEntry = (container: HTMLElement) =>
 		allBySlot(container, 'chart-legend-item')[0] as HTMLButtonElement
 
@@ -182,28 +182,28 @@ describe('chart legend hiddenEntries', () => {
 		allBySlot(container, 'chart-legend-item').map((el) => el.getAttribute('aria-pressed'))
 
 	it('reports the keys a legend switch turns off, and the set it restores', () => {
-		const onHiddenEntriesChange = vi.fn()
+		const onHiddenItemsChange = vi.fn()
 
-		const { container } = renderUI(chartWith({ onHiddenEntriesChange }))
+		const { container } = renderUI(chartWith({ onHiddenItemsChange }))
 
 		// Every series shows on mount; the empty set is the rest state.
-		expect(onHiddenEntriesChange).not.toHaveBeenCalled()
+		expect(onHiddenItemsChange).not.toHaveBeenCalled()
 
 		fireEvent.click(firstEntry(container))
 
-		expect(onHiddenEntriesChange).toHaveBeenCalledExactlyOnceWith(new Set(['revenue']))
+		expect(onHiddenItemsChange).toHaveBeenCalledExactlyOnceWith(new Set(['revenue']))
 
 		fireEvent.click(firstEntry(container))
 
-		expect(onHiddenEntriesChange).toHaveBeenLastCalledWith(new Set())
+		expect(onHiddenItemsChange).toHaveBeenLastCalledWith(new Set())
 
-		expect(onHiddenEntriesChange).toHaveBeenCalledTimes(2)
+		expect(onHiddenItemsChange).toHaveBeenCalledTimes(2)
 	})
 
 	it('carries every key switched off, not only the last', () => {
-		const onHiddenEntriesChange = vi.fn()
+		const onHiddenItemsChange = vi.fn()
 
-		const { container } = renderUI(chartWith({ onHiddenEntriesChange }))
+		const { container } = renderUI(chartWith({ onHiddenItemsChange }))
 
 		const items = allBySlot(container, 'chart-legend-item')
 
@@ -211,14 +211,14 @@ describe('chart legend hiddenEntries', () => {
 
 		fireEvent.click(items[1] as HTMLButtonElement)
 
-		expect(onHiddenEntriesChange).toHaveBeenLastCalledWith(new Set(['revenue', 'costs']))
+		expect(onHiddenItemsChange).toHaveBeenLastCalledWith(new Set(['revenue', 'costs']))
 	})
 
 	it('hides the entries of a controlled set, and holds them until the owner changes it', () => {
-		const onHiddenEntriesChange = vi.fn()
+		const onHiddenItemsChange = vi.fn()
 
 		const { container, rerender } = renderUI(
-			chartWith({ hiddenEntries: new Set(['costs']), onHiddenEntriesChange }),
+			chartWith({ hiddenItems: new Set(['costs']), onHiddenItemsChange }),
 		)
 
 		expect(pressed(container)).toEqual(['true', 'false'])
@@ -226,17 +226,17 @@ describe('chart legend hiddenEntries', () => {
 		// The owner refuses the change, so the set on screen stays.
 		fireEvent.click(firstEntry(container))
 
-		expect(onHiddenEntriesChange).toHaveBeenLastCalledWith(new Set(['costs', 'revenue']))
+		expect(onHiddenItemsChange).toHaveBeenLastCalledWith(new Set(['costs', 'revenue']))
 
 		expect(pressed(container)).toEqual(['true', 'false'])
 
-		rerender(chartWith({ hiddenEntries: new Set(['revenue']), onHiddenEntriesChange }))
+		rerender(chartWith({ hiddenItems: new Set(['revenue']), onHiddenItemsChange }))
 
 		expect(pressed(container)).toEqual(['false', 'true'])
 	})
 
-	it('starts from defaultHiddenEntries and then owns the set', () => {
-		const { container } = renderUI(chartWith({ defaultHiddenEntries: new Set(['revenue']) }))
+	it('starts from defaultHiddenItems and then owns the set', () => {
+		const { container } = renderUI(chartWith({ defaultHiddenItems: new Set(['revenue']) }))
 
 		expect(pressed(container)).toEqual(['false', 'true'])
 
@@ -246,7 +246,7 @@ describe('chart legend hiddenEntries', () => {
 	})
 
 	it('names a repeated key apart, as keyByOccurrence does', () => {
-		const onHiddenEntriesChange = vi.fn()
+		const onHiddenItemsChange = vi.fn()
 
 		const { container } = renderUI(
 			<LineChart
@@ -256,14 +256,14 @@ describe('chart legend hiddenEntries', () => {
 					{ xKey: 'quarter', yKey: 'revenue', yName: 'First' },
 					{ xKey: 'quarter', yKey: 'revenue', yName: 'Second' },
 				]}
-				onHiddenEntriesChange={onHiddenEntriesChange}
+				onHiddenItemsChange={onHiddenItemsChange}
 				width={600}
 			/>,
 		)
 
 		fireEvent.click(allBySlot(container, 'chart-legend-item')[1] as HTMLButtonElement)
 
-		expect(onHiddenEntriesChange).toHaveBeenLastCalledWith(new Set(['\u00001\u0000revenue']))
+		expect(onHiddenItemsChange).toHaveBeenLastCalledWith(new Set(['\u00001\u0000revenue']))
 	})
 
 	// The three engines behind the eight chart types each own their own toggle
@@ -274,8 +274,8 @@ describe('chart legend hiddenEntries', () => {
 			string,
 			string,
 			(extra: {
-				hiddenEntries?: ReadonlySet<string>
-				onHiddenEntriesChange?: () => void
+				hiddenItems?: ReadonlySet<string>
+				onHiddenItemsChange?: () => void
 			}) => ReactElement,
 		]
 	>([
@@ -309,17 +309,17 @@ describe('chart legend hiddenEntries', () => {
 			),
 		],
 	])('reports and takes keys on the %s engine', (_name, key, render) => {
-		const onHiddenEntriesChange = vi.fn()
+		const onHiddenItemsChange = vi.fn()
 
-		const { container, unmount } = renderUI(render({ onHiddenEntriesChange }))
+		const { container, unmount } = renderUI(render({ onHiddenItemsChange }))
 
 		fireEvent.click(firstEntry(container))
 
-		expect(onHiddenEntriesChange).toHaveBeenCalledExactlyOnceWith(new Set([key]))
+		expect(onHiddenItemsChange).toHaveBeenCalledExactlyOnceWith(new Set([key]))
 
 		unmount()
 
-		const controlled = renderUI(render({ hiddenEntries: new Set([key]) }))
+		const controlled = renderUI(render({ hiddenItems: new Set([key]) }))
 
 		expect(pressed(controlled.container)[0]).toBe('false')
 	})
@@ -329,7 +329,7 @@ describe('chart legend hiddenEntries', () => {
 	// cannot spell `true`, so a single-series chart moved into it loses the legend
 	// the flag forced on.
 	it('reports from a legend forced on by the boolean form', () => {
-		const onHiddenEntriesChange = vi.fn()
+		const onHiddenItemsChange = vi.fn()
 
 		const { container } = renderUI(
 			<BarChart
@@ -337,7 +337,7 @@ describe('chart legend hiddenEntries', () => {
 				data={DATA}
 				series={[{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }]}
 				legend
-				onHiddenEntriesChange={onHiddenEntriesChange}
+				onHiddenItemsChange={onHiddenItemsChange}
 				width={600}
 			/>,
 		)
@@ -346,7 +346,7 @@ describe('chart legend hiddenEntries', () => {
 
 		fireEvent.click(firstEntry(container))
 
-		expect(onHiddenEntriesChange).toHaveBeenCalledExactlyOnceWith(new Set(['revenue']))
+		expect(onHiddenItemsChange).toHaveBeenCalledExactlyOnceWith(new Set(['revenue']))
 	})
 })
 

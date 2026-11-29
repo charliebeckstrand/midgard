@@ -604,7 +604,7 @@ type MapPlatBaseProps = AccessibleName &
 		recede?: boolean
 		/**
 		 * The controlled set of the legend groups that are switched off, by legend
-		 * id. Pair it with {@link MapPlatProps.onHiddenEntriesChange}. Omitted, the
+		 * id. Pair it with {@link MapPlatProps.onHiddenItemsChange}. Omitted, the
 		 * legend owns the set.
 		 *
 		 * The ids are the legend's own. A region category has the id
@@ -618,19 +618,19 @@ type MapPlatBaseProps = AccessibleName &
 		 * reader switched off. With `legend={false}`, the set still hides its
 		 * groups.
 		 */
-		hiddenEntries?: ReadonlySet<string>
+		hiddenItems?: ReadonlySet<string>
 		/**
 		 * The set of hidden legend ids at mount, when
-		 * {@link MapPlatProps.hiddenEntries} is omitted.
+		 * {@link MapPlatProps.hiddenItems} is omitted.
 		 * @defaultValue an empty set
 		 */
-		defaultHiddenEntries?: ReadonlySet<string>
+		defaultHiddenItems?: ReadonlySet<string>
 		/**
 		 * Fires when the legend switches a group on or off, with the next set of
-		 * hidden legend ids ({@link MapPlatProps.hiddenEntries}). It fires whether
+		 * hidden legend ids ({@link MapPlatProps.hiddenItems}). It fires whether
 		 * or not the set is controlled.
 		 */
-		onHiddenEntriesChange?: (hiddenEntries: ReadonlySet<string>) => void
+		onHiddenItemsChange?: (hiddenItems: ReadonlySet<string>) => void
 		/**
 		 * Overlay marks: {@link MapRoute}, {@link MapPoint}, {@link MapPoints},
 		 * {@link MapMarker}, {@link MapGeofence}. They draw in the order they are
@@ -1045,9 +1045,9 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		emphasis: controlledEmphasis,
 		onEmphasisChange,
 		recede = true,
-		hiddenEntries,
-		defaultHiddenEntries,
-		onHiddenEntriesChange,
+		hiddenItems,
+		defaultHiddenItems,
+		onHiddenItemsChange,
 		className,
 		children,
 		ref,
@@ -1132,9 +1132,9 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		setFocus,
 		emphasis: activeFocus,
 	} = useMapToggle(animate, {
-		value: hiddenEntries,
-		defaultValue: defaultHiddenEntries,
-		onValueChange: onHiddenEntriesChange,
+		value: hiddenItems,
+		defaultValue: defaultHiddenItems,
+		onValueChange: onHiddenItemsChange,
 	})
 
 	const { entries, register } = useMapLegendRegistry()
