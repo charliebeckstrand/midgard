@@ -33,17 +33,6 @@ import { chartMessages } from '../chart-messages'
 import type { LegendBandBreakpoint } from './band'
 
 /**
- * Which way a range legend and its glyph lay out:
- *
- * - `'vertical'` stands the scale bar on end (low at the bottom, high at the
- *   top).
- * - `'horizontal'` lays it flat (low at the left, high at the right).
- *
- * @internal
- */
-export type RangeOrientation = Orientation
-
-/**
  * The classes of each part of the bar, for each layout. A `flat` bar lies
  * horizontal at every width: a top or bottom placement. An `sm` or `lg` bar
  * is a side placement. Below that container breakpoint, the frame stacks it
@@ -242,7 +231,7 @@ export type RangeLegendProps = RangeScale & {
 	 * so it does not depend on it.
 	 * @defaultValue 'horizontal'
 	 */
-	orientation?: RangeOrientation
+	orientation?: Orientation
 	/**
 	 * The `data-slot` of a box that holds the legend in the layout of its host
 	 * (`heatmap-legend-box`, `map-legend-box`). A vertical bar keeps its width
@@ -393,7 +382,7 @@ type RangeTrackProps = {
 	/** The accessible name and the `role="slider"` label. */
 	label?: string
 	/** The axis the bar announces through `aria-orientation`. */
-	orientation: RangeOrientation
+	orientation: Orientation
 	/** The classes of the bar's layout. */
 	layout: (typeof LAYOUT)[keyof typeof LAYOUT]
 	/** The ordered CSS color stops the gradient paints, low → high. */
