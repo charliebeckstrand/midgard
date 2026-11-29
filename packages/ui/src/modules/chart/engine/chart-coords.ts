@@ -4,6 +4,8 @@
  * React and styling.
  */
 
+import type { Vec } from './chart-orientation'
+
 /**
  * Formats a coordinate for a path `d`, rounded to sub-pixel precision. A raw
  * projected coordinate carries full float precision, up to seventeen digits.
@@ -18,4 +20,25 @@
  */
 export function coord(value: number): string {
 	return String(Math.round(value * 100) / 100)
+}
+
+/**
+ * The SVG path of a set of discs of radius `r`, in one string. Each disc is a
+ * closed subfigure of two half arcs around its center, so a stroke rings it
+ * with a join, as a circle does. The arcs read only the radius, so they format
+ * once. One path per group draws a few hundred seats, or a layer of scatter
+ * points, as one node.
+ *
+ * @internal
+ */
+export function discsPath(points: readonly Vec[], r: number): string {
+	const radius = coord(r)
+
+	const arcs = `a${radius} ${radius} 0 1 0 ${coord(2 * r)} 0a${radius} ${radius} 0 1 0 ${coord(-2 * r)} 0Z`
+
+	let d = ''
+
+	for (const point of points) d += `M${coord(point.x - r)} ${coord(point.y)}${arcs}`
+
+	return d
 }

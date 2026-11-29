@@ -7,7 +7,6 @@
  */
 
 import { clamp } from '../../../../utilities/clamp'
-import { coord } from '../chart-coords'
 import { CALLOUT_LINE } from './pie'
 
 /** The radius of the inner arc, as a fraction of the outer arc, when the chart has two or more rows. @internal */
@@ -547,25 +546,4 @@ export function nearestSeat(
 	})
 
 	return best
-}
-
-/**
- * The SVG path of a set of discs of radius `r`, each two half arcs, in one
- * string. One path per group draws a few hundred seats as a few nodes.
- *
- * @internal
- */
-export function discsPath(points: readonly { x: number; y: number }[], r: number): string {
-	// Each disc shares the radius, so the arcs format once.
-	const radius = coord(r)
-
-	const arcs = `a${radius} ${radius} 0 1 0 ${coord(2 * r)} 0a${radius} ${radius} 0 1 0 ${coord(-2 * r)} 0`
-
-	let d = ''
-
-	for (const point of points) {
-		d += `M${coord(point.x - r)} ${coord(point.y)}${arcs}`
-	}
-
-	return d
 }

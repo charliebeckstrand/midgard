@@ -273,7 +273,7 @@ describe('ScatterChart', () => {
 		const hit = getSlot(container, 'chart-hit')
 
 		// The first disc opens at its inline-start edge, a radius left of its center.
-		const [left, y] = (discsPath(container).match(/M ([\d.]+) ([\d.]+)/) ?? []).slice(1).map(Number)
+		const [left, y] = (discsPath(container).match(/M([\d.]+) ([\d.]+)/) ?? []).slice(1).map(Number)
 
 		const at = { ...clientAt(hit, (left ?? 0) + 3, y ?? 0), pointerType: 'mouse' }
 

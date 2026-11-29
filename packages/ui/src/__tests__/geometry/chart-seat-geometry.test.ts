@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { discsPath } from '../../modules/chart/engine/chart-coords'
 import { CALLOUT_LINE } from '../../modules/chart/engine/chart-geometry/pie'
 import {
-	discsPath,
 	majorityLabel,
 	majorityMark,
 	nearestSeat,
@@ -430,8 +430,8 @@ describe('nearestSeat', () => {
 })
 
 describe('discsPath', () => {
-	it('draws one disc per point, as two half arcs', () => {
-		expect(discsPath([{ x: 10, y: 20 }], 2)).toBe('M8 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0')
+	it('draws one closed disc per point, as two half arcs', () => {
+		expect(discsPath([{ x: 10, y: 20 }], 2)).toBe('M8 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z')
 
 		expect(discsPath([], 2)).toBe('')
 	})
