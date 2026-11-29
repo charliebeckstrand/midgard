@@ -517,7 +517,9 @@ function RuleRise({ rise, children }: { rise: ReferenceRuleProps['rise']; childr
  * draws in the label layer over every rule ({@link ReferenceLabel}). The label
  * reads what pointing would, so the rule drops the hover path (and the caller
  * drops its keyboard stop). A category rule still takes the pointer through the
- * hit area, and the readout of its category reads it.
+ * hit area, and the readout of its category reads it. The spark tier draws a
+ * rule this way too, with no label: spark removes the interaction, not the
+ * drawing, and the frame keeps the emphasis empty there.
  *
  * @internal
  */
@@ -765,35 +767,14 @@ function HoverReferenceRule(
 }
 
 /**
- * The spark rendering: the dashed rule alone, pointer-inert (no tooltip, no
- * standing label, no emphasis). A sparkline is read-only bare
- * marks, so a rule keeps only its ink. It still rides the mount rise, since
- * spark strips interactivity, not the drawing.
+ * One reference rule, in one of two renderings:
  *
- * @internal
- */
-function SparkReferenceRule(props: ReferenceRuleProps) {
-	const { rise } = props
-
-	return (
-		<g data-slot="chart-reference-line" pointerEvents="none">
-			<RuleRise rise={rise}>
-				<ReferenceRuleStroke {...props} />
-			</RuleRise>
-		</g>
-	)
-}
-
-/**
- * One reference rule, in one of three renderings:
- *
- * - The bare {@link SparkReferenceRule} at the spark tier, read through
- *   {@link ChartTierContext} so the frame decides and no chart gates it.
- * - The standing {@link LabeledReferenceRule} under `labels`, and for each
- *   category rule.
+ * - The standing {@link LabeledReferenceRule} at the spark tier, read through
+ *   {@link ChartTierContext} so the frame decides and no chart gates it. Also
+ *   under `labels`, and for each category rule.
  * - The interactive {@link HoverReferenceRule} otherwise.
  *
- * All draw the same dashed rule; they differ only in whether the value reads
+ * Both draw the same dashed rule; they differ only in whether the value reads
  * from nothing, a fixed label, or a hover-and-keyboard tooltip.
  *
  * @internal
@@ -801,13 +782,12 @@ function SparkReferenceRule(props: ReferenceRuleProps) {
 function ReferenceRule({ readouts, ...props }: ReferenceRuleProps & { readouts: RuleReadouts }) {
 	const spark = useChartTier() === 'spark'
 
-	if (spark) return <SparkReferenceRule {...props} />
-
 	const { line } = props
 
-	// A category rule floats no tooltip: the readout of its category reads it. A
-	// labeled rule whose value reads on hover keeps its tooltip.
-	return (props.label && !props.label.hover) || isCategoryReference(line) ? (
+	// A spark rule and a category rule float no tooltip: the readout of its
+	// category reads a category rule. A labeled rule whose value reads on hover
+	// keeps its tooltip.
+	return spark || (props.label && !props.label.hover) || isCategoryReference(line) ? (
 		<LabeledReferenceRule {...props} />
 	) : (
 		<HoverReferenceRule {...props} line={line} readouts={readouts} />
