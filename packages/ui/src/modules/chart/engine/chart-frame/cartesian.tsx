@@ -20,7 +20,7 @@ import {
 import type { ChartLineSeries } from '../chart-geometry/line'
 import { ChartHitArea, cartesianHitActive } from '../chart-hit-area'
 import { type RuleStop, type ThinMark, thinMarksAt } from '../chart-hit-test'
-import { ChartLegend, ChartLegendNotes, ChartLegendReferences } from '../chart-legend/legend'
+import { ChartLegend, ChartLegendReferences } from '../chart-legend/legend'
 import { legendAside } from '../chart-legend/schema'
 import { ChartMarksLayer } from '../chart-marks/layer'
 import {
@@ -390,38 +390,16 @@ function cartesianLegend(chart: CartesianChart): { legend: ReactNode; footer: Re
 				inert={resolvedLegend.inert}
 			/>
 		),
-		footer: !panel && referenceItems.length > 0 && <CartesianLegendFooter chart={chart} />,
-	}
-}
-
-/**
- * The rules of a stacked legend under the figure: a row of chips, or the notes
- * (`legend.references.variant`).
- *
- * @internal
- */
-function CartesianLegendFooter({ chart }: { chart: CartesianChart }) {
-	const { resolvedLegend, referenceItems } = chart
-
-	if (resolvedLegend.referenceVariant === 'notes') {
-		return (
-			<ChartLegendNotes
+		footer: !panel && referenceItems.length > 0 && (
+			<ChartLegendReferences
 				references={referenceItems}
+				variant={resolvedLegend.referenceVariant}
 				hidden={chart.referenceHidden}
 				onToggle={chart.toggleReference}
 				inert={resolvedLegend.inert}
 			/>
-		)
+		),
 	}
-
-	return (
-		<ChartLegendReferences
-			references={referenceItems}
-			hidden={chart.referenceHidden}
-			onToggle={chart.toggleReference}
-			inert={resolvedLegend.inert}
-		/>
-	)
 }
 
 /**

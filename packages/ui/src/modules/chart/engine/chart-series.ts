@@ -8,8 +8,7 @@ import { cn } from '../../../core/cn'
 import type { ChartColorSlot } from '../../../recipes/kata/chart'
 import { parseNumeric } from '../../../utilities/parse-numeric'
 import type { ChartValueAxisId } from './chart-axes/schema'
-import { rawColor, textClass } from './chart-color/paint'
-import type { ChartSeriesPaint } from './chart-color/palette'
+import { type ChartPaint, rawColor, textClass } from './chart-color/paint'
 import type { ChartReadout, DataKey } from './types'
 
 /** The em-dash a readout shows where a datum is non-finite. @internal */
@@ -83,7 +82,7 @@ export type SeriesMeta = {
 	/** The series' position in the caller's list: slot colors and toggles key off it. */
 	index: number
 	label: string
-	paint: ChartSeriesPaint
+	paint: ChartPaint
 	/** The resolved slot the texture tile keys off, or `null` for a raw color. */
 	slot: ChartColorSlot | null
 	/** Swatch shape, mirroring the mark. */

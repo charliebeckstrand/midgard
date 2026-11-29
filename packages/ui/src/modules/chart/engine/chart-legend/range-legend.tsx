@@ -11,7 +11,7 @@
 
 import {
 	type CSSProperties,
-	type FocusEvent,
+	type DOMAttributes,
 	type KeyboardEvent,
 	type PointerEvent,
 	type ReactNode,
@@ -31,17 +31,6 @@ import { hasBrowserModifier } from '../../../../utilities/modifier-keys'
 import { isPrimaryPress } from '../../../../utilities/primary-press'
 import { chartMessages } from '../chart-messages'
 import type { LegendBandBreakpoint } from './band'
-
-/**
- * Which way a range legend and its glyph lay out:
- *
- * - `'vertical'` stands the scale bar on end (low at the bottom, high at the
- *   top).
- * - `'horizontal'` lays it flat (low at the left, high at the right).
- *
- * @internal
- */
-export type RangeOrientation = Orientation
 
 /**
  * The classes of each part of the bar, for each layout. A `flat` bar lies
@@ -242,7 +231,7 @@ export type RangeLegendProps = RangeScale & {
 	 * so it does not depend on it.
 	 * @defaultValue 'horizontal'
 	 */
-	orientation?: RangeOrientation
+	orientation?: Orientation
 	/**
 	 * The `data-slot` of a box that holds the legend in the layout of its host
 	 * (`heatmap-legend-box`, `map-legend-box`). A vertical bar keeps its width
@@ -387,13 +376,16 @@ function probeFraction(value: number, [min, max]: [number, number]): number {
 }
 
 /** Props for {@link RangeTrack}. @internal */
-type RangeTrackProps = {
+type RangeTrackProps = Pick<
+	DOMAttributes<HTMLDivElement>,
+	'onPointerDown' | 'onPointerMove' | 'onPointerLeave' | 'onFocus' | 'onBlur' | 'onKeyDown'
+> & {
 	/** The host's `data-slot` prefix: the track, marker, and value key off it. */
 	slot: string
 	/** The accessible name and the `role="slider"` label. */
 	label?: string
 	/** The axis the bar announces through `aria-orientation`. */
-	orientation: RangeOrientation
+	orientation: Orientation
 	/** The classes of the bar's layout. */
 	layout: (typeof LAYOUT)[keyof typeof LAYOUT]
 	/** The ordered CSS color stops the gradient paints, low → high. */
@@ -406,12 +398,6 @@ type RangeTrackProps = {
 	valueText: string
 	/** The host's hover glyph pinned into the track. */
 	arrow?: ReactNode
-	onPointerDown: (event: PointerEvent<HTMLDivElement>) => void
-	onPointerMove: (event: PointerEvent<HTMLDivElement>) => void
-	onPointerLeave: (event: PointerEvent<HTMLDivElement>) => void
-	onFocus: (event: FocusEvent<HTMLDivElement>) => void
-	onBlur: () => void
-	onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void
 }
 
 /**
@@ -437,12 +423,7 @@ function RangeTrack({
 	probe,
 	valueText,
 	arrow,
-	onPointerDown,
-	onPointerMove,
-	onPointerLeave,
-	onFocus,
-	onBlur,
-	onKeyDown,
+	...handlers
 }: RangeTrackProps) {
 	const intl = useIntl()
 
@@ -458,6 +439,7 @@ function RangeTrack({
 
 	return (
 		<div
+			{...handlers}
 			data-slot={`${slot}-track`}
 			role="slider"
 			tabIndex={0}
@@ -478,12 +460,6 @@ function RangeTrack({
 				k.focus.track,
 			)}
 			style={gradient}
-			onPointerDown={onPointerDown}
-			onPointerMove={onPointerMove}
-			onPointerLeave={onPointerLeave}
-			onFocus={onFocus}
-			onBlur={onBlur}
-			onKeyDown={onKeyDown}
 		>
 			{probe !== null && (
 				<div

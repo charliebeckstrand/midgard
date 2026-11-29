@@ -13,27 +13,26 @@ import {
 import { Button } from '../../../../components/button'
 import { IconButton } from '../../../../components/icon-button'
 import { Popover, PopoverContent, PopoverTrigger } from '../../../../components/popover'
-import { Swatch } from '../../../../components/swatch'
 import { Text } from '../../../../components/text'
 import { ariaAttr } from '../../../../core/aria-attr'
 import { cn } from '../../../../core/cn'
 import { dataAttr } from '../../../../core/data-attr'
 import { isRtl } from '../../../../hooks/a11y/logical-arrow'
-import { useA11yRoving } from '../../../../hooks/a11y/use-a11y-roving'
 import { useReportedChange } from '../../../../hooks/use-reported-change'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
 import { useIntl } from '../../../../primitives/intl/use-intl'
-import { type ChartColorSlot, k } from '../../../../recipes/kata/chart'
+import { k } from '../../../../recipes/kata/chart'
 import type { Orientation } from '../../../../types/orientation'
 import { focusDropped } from '../../../../utilities/focus-dropped'
 import { focusFromInput } from '../../../../utilities/last-input'
 import { observeResizeBeforePaint } from '../../../../utilities/observe-resize-before-paint'
 import { chartMessages } from '../chart-messages'
-import { ChartSwatch, keptInk } from '../chart-pattern-defs'
+import { ChartSwatch, type ChartSwatchKey } from '../chart-pattern-defs'
 import { useChartActions } from '../context'
 import { OVERFLOW_CHIP_RESERVE, visibleLegendCount } from './fit'
 import { LEGEND_TOUCH_ROWS, LegendSwitch } from './legend-switch'
 import { type LegendEmphasis, useLegendEmphasis } from './use-legend-emphasis'
+import { useLegendToolbar } from './use-legend-toolbar'
 
 /** Entries per page once a side panel's switches would clip vertically. @internal */
 const PAGE_SIZE = 5
@@ -50,26 +49,36 @@ const PAGE_SIZE = 5
  * A new cut can unmount the control that holds the focus: a switch folds into
  * the `+N` chip, or the chip goes when every control fits. The focus would then
  * fall to the document body. The hook keeps the focused control of the row
- * before each cut, and calls `onFocusLost` after the commit when that control
- * is gone.
+ * before each cut. After the commit, when that control is gone, it moves the
+ * focus back into the row ({@link findReseatTarget}) and calls `onFocusLost`.
  *
- * @param labels - The labels of every control in render order, joined. A change
- * of them measures again.
+ * @param list - The series switches in render order. A change of their labels
+ * measures again.
  * @param row - The visible row, whose focus a cut can drop.
- * @param onFocusLost - Moves the focus after a cut unmounted the focused control.
- * @returns The ref of the ghost, and the count of controls that show.
+ * @param onFocusLost - Runs after the focus moves back into the row.
+ * @returns The ref of the ghost, the switches that show, and the switches that
+ * the `+N` chip holds.
  * @internal
  */
 function useLegendFit(
-	labels: string,
-	count: number,
+	list: ChartLegendItem[],
 	maxRows: number | undefined,
-	row: RefObject<HTMLElement | null>,
+	row: RefObject<HTMLDivElement | null>,
 	onFocusLost: () => void,
-): [RefObject<HTMLDivElement | null>, number] {
+) {
 	const ghostRef = useRef<HTMLDivElement>(null)
 
+	const labels = list.map((item) => item.label).join('\u0000')
+
+	const count = list.length
+
 	const [visible, setVisible] = useState(count)
+
+	const reseat = useStableEvent(() => {
+		focusFromInput(findReseatTarget(row.current))
+
+		onFocusLost()
+	})
 
 	// The control of the row that held the focus when the last cut was set, and
 	// that cut.
@@ -86,8 +95,8 @@ function useLegendFit(
 
 		if (control.isConnected) return
 
-		if (focusDropped()) onFocusLost()
-	}, [visible, onFocusLost])
+		if (focusDropped()) reseat()
+	}, [visible, reseat])
 
 	// A layout effect, so the first cut lands before paint: the visible row never
 	// flashes its full height then collapses. The ghost holds every control at all
@@ -165,43 +174,16 @@ function useLegendFit(
 
 	// Never exceed the real count: a stale larger measurement (a control removed
 	// between renders) can't over-slice the list.
-	return [ghostRef, maxRows === undefined ? count : Math.min(visible, count)]
+	const cut = maxRows === undefined ? count : Math.min(visible, count)
+
+	return { ghostRef, shown: list.slice(0, cut), overflow: list.slice(cut) }
 }
 
-/** The series switches and reference chips of a row, in render order. @internal */
-const ROW_CONTROLS =
-	'button[data-slot="chart-legend-item"], button[data-slot="chart-legend-reference"]'
+/** The series switches of a row, in render order. @internal */
+const ROW_CONTROLS = 'button[data-slot="chart-legend-item"]'
 
 /** The stable empty set a legend without a reference toggle reads for its off chips. @internal */
 const EMPTY_HIDDEN: ReadonlySet<number> = new Set()
-
-/** Props for {@link ChartLegendSwatch}. @internal */
-type ChartLegendSwatchProps = {
-	item: ChartLegendItem
-	/** The `texture` prop is on, so the square swatch hatches in every mode. */
-	texture: boolean
-}
-
-/**
- * The key of a series switch: the {@link ChartSwatch} that mirrors the marks of
- * the series. The row entry and the overflow switch use it.
- *
- * @internal
- */
-function ChartLegendSwatch({ item, texture }: ChartLegendSwatchProps) {
-	return (
-		<ChartSwatch
-			swatch={item.swatch}
-			swatchClass={item.swatchClass}
-			swatchColor={item.swatchColor}
-			color={item.color}
-			dashed={item.dashed}
-			hollow={item.hollow}
-			inked={item.inked}
-			active={texture}
-		/>
-	)
-}
 
 /** Props for {@link ChartLegendEntry}. @internal */
 type ChartLegendEntryProps = ChartLegendItem & {
@@ -256,7 +238,7 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 			label={item.label}
 			ghost={ghost}
 			className={cn(panel && 'w-full min-w-0 justify-start')}
-			keys={<ChartLegendSwatch item={item} texture={texture} />}
+			keys={<ChartSwatch {...item} active={texture} />}
 			detail={
 				item.detail && (
 					<Text
@@ -270,24 +252,13 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 				)
 			}
 			onToggle={() => onToggle(item.index)}
-			onPoint={(pointed) => emphasis.point(pointed ? item.index : null)}
-			onFocusChange={emphasis.sync}
+			emphasis={emphasis.bind(item.index)}
 		/>
 	)
 })
 
 /** Props for {@link ChartLegendOverflowSwitch}. @internal */
-type ChartLegendOverflowSwitchProps = {
-	item: ChartLegendItem
-	/** The series is toggled off: strike the label and dim the swatch. */
-	off: boolean
-	/** The `texture` prop is on, so the square swatch hatches in every mode. */
-	texture: boolean
-	/** Toggles this entry's series on or off. */
-	onToggle: (index: number) => void
-	/** The legend's shared pointer and focus emphasis. */
-	emphasis: LegendEmphasis<number>
-}
+type ChartLegendOverflowSwitchProps = Omit<ChartLegendEntryProps, 'panel' | 'ghost'>
 
 /**
  * One switch in the `+N` overflow popover: the same series toggle, and the same
@@ -302,11 +273,11 @@ type ChartLegendOverflowSwitchProps = {
  * @internal
  */
 function ChartLegendOverflowSwitch({
-	item,
 	off,
 	texture,
 	onToggle,
 	emphasis,
+	...item
 }: ChartLegendOverflowSwitchProps) {
 	return (
 		<Button
@@ -317,15 +288,9 @@ function ChartLegendOverflowSwitch({
 			className="w-full min-w-0 justify-start"
 			aria-pressed={!off}
 			onClick={() => onToggle(item.index)}
-			// A tap is not a point, as on `LegendSwitch`.
-			onPointerEnter={(event) => {
-				if (event.pointerType !== 'touch') emphasis.point(item.index)
-			}}
-			onPointerLeave={() => emphasis.point(null)}
-			onFocus={emphasis.sync}
-			onBlur={emphasis.sync}
+			{...emphasis.bind(item.index)}
 		>
-			<ChartLegendSwatch item={item} texture={texture} />
+			<ChartSwatch {...item} active={texture} />
 
 			<Text
 				as="span"
@@ -347,13 +312,6 @@ type ChartLegendReferenceSwitchProps = ChartLegendReference & {
 	onToggle: (index: number) => void
 	/** The legend's shared pointer and focus emphasis of the rules. */
 	emphasis: LegendEmphasis<number>
-	/**
-	 * Renders for measurement only, in the invisible ghost row. It carries a
-	 * distinct `chart-legend-reference-ghost` slot, so it never double-counts
-	 * with the interactive row.
-	 * @defaultValue false
-	 */
-	ghost?: boolean
 }
 
 /**
@@ -377,20 +335,17 @@ const ChartLegendReferenceSwitch = memo(function ChartLegendReferenceSwitch({
 	off,
 	onToggle,
 	emphasis,
-	ghost = false,
 	...reference
 }: ChartLegendReferenceSwitchProps) {
 	return (
 		<LegendSwitch
-			slot={ghost ? 'chart-legend-reference-ghost' : 'chart-legend-reference'}
+			slot="chart-legend-reference"
 			off={off}
 			label={reference.label}
-			ghost={ghost}
 			keys={<ChartLegendReferenceSwatch reference={reference} />}
 			detail={<ChartLegendReferenceValue value={reference.value} />}
 			onToggle={() => onToggle(reference.index)}
-			onPoint={(pointed) => emphasis.point(pointed ? reference.index : null)}
-			onFocusChange={emphasis.sync}
+			emphasis={emphasis.bind(reference.index)}
 		/>
 	)
 })
@@ -419,31 +374,28 @@ function ChartLegendReferenceValue({ value }: { value?: string }) {
 }
 
 /**
- * The key of a reference entry: a line {@link Swatch} that runs in the
- * direction of its rule, dashed unless the rule is solid. A palette slot inks
- * it through its `currentColor` class, and a raw color inks it inline. A
- * vertical line takes the width of a horizontal one, so the labels of a column
- * of entries start at one edge.
+ * The key of a reference entry: a line {@link ChartSwatch} that runs in the
+ * direction of its rule, dashed unless the rule is solid. A vertical line takes
+ * the width of a horizontal one, so the labels of a column of entries start at
+ * one edge.
  *
  * @internal
  */
 function ChartLegendReferenceSwatch({ reference }: { reference: ChartLegendReference }) {
-	const variant = reference.dashed === false ? 'solid' : 'dashed'
-
 	return (
-		<Swatch
-			shape="line"
-			variant={variant}
+		<ChartSwatch
+			swatch="line"
+			dashed={reference.dashed !== false}
+			swatchClass={reference.swatchClass}
+			swatchColor={reference.color}
 			orientation={reference.orientation}
-			color={reference.swatchClass || undefined}
-			style={reference.color ? { color: reference.color } : undefined}
-			className={cn(keptInk(variant), k.legend.off.key)}
+			active={false}
 		/>
 	)
 }
 
 /** One legend entry: the series name keyed by its mark-mirroring swatch. @internal */
-export type ChartLegendItem = {
+export type ChartLegendItem = ChartSwatchKey & {
 	/**
 	 * The series' own index. The toggle, emphasis, and `hidden` set key off it, not
 	 * the entry's position. The legend can therefore list its switches in a
@@ -451,35 +403,8 @@ export type ChartLegendItem = {
 	 */
 	index: number
 	label: string
-	/** currentColor class carrying the series color; empty for a raw color, which inks inline. */
-	swatchClass: string
-	/** A raw series color inked inline on the swatch's `currentColor`; unset for a palette slot. */
-	swatchColor?: string
-	/** Swatch shape, mirroring the mark: `rect` for bars and slices, `line` for lines. */
-	swatch: 'rect' | 'line'
-	/**
-	 * Whether the series' `line` swatch dashes, mirroring a dashed stroke: solid
-	 * by default, unlike a reference chip, which dashes by default. Only a `line`
-	 * swatch dashes; a `rect` ignores it.
-	 * @defaultValue false
-	 */
-	dashed?: boolean
-	/**
-	 * Whether the `rect` swatch is a frame, not a fill, mirroring a mark drawn
-	 * as a ring, such as a seat that is not called. A hollow swatch takes no
-	 * texture.
-	 * @defaultValue false
-	 */
-	hollow?: boolean
-	/** The slot color, so a textured legend swatch mirrors the mark's tile; unset for a raw color. */
-	color?: ChartColorSlot
 	/** A trailing readout: the side panel carries each slice's live share. */
 	detail?: string
-	/**
-	 * Whether the mark takes no tile and keeps its hue under forced colors, as a
-	 * disc does. The `rect` swatch then keeps the hue too, and takes no hatch.
-	 */
-	inked?: boolean
 }
 
 /**
@@ -603,54 +528,9 @@ export function findReseatTarget(row: ParentNode | null): HTMLElement | undefine
 	)
 }
 
-/** A group of legend controls that a row cap can cut. @internal */
-type LegendGroup<T> = {
-	/** The visible row, whose focus a cut can drop. */
-	rowRef: RefObject<HTMLDivElement | null>
-	/** The ghost row that the fit measures ({@link useLegendFit}). */
-	ghostRef: RefObject<HTMLDivElement | null>
-	/** The controls that show in the row. */
-	shown: T[]
-	/** The controls that the `+N` chip holds. */
-	overflow: T[]
-}
-
 /**
- * The fit of the series switches of a stacked legend against `maxRows`.
- * Uncapped (`maxRows` undefined), every switch shows.
- *
- * @param rowRef - The visible row of the group.
- * @param onFocusLost - Runs after the focus moves back into the row, when a
- * cut unmounted the focused control.
- * @internal
- */
-function useLegendGroup<T extends { label: string }>(
-	list: T[],
-	maxRows: number | undefined,
-	rowRef: RefObject<HTMLDivElement | null>,
-	onFocusLost: () => void,
-): LegendGroup<T> {
-	// A cut that unmounts the focused control moves the focus back into the row.
-	const reseat = useStableEvent(() => {
-		focusFromInput(findReseatTarget(rowRef.current))
-
-		onFocusLost()
-	})
-
-	const [ghostRef, count] = useLegendFit(
-		list.map((control) => control.label).join('\u0000'),
-		list.length,
-		maxRows,
-		rowRef,
-		reseat,
-	)
-
-	return { rowRef, ghostRef, shown: list.slice(0, count), overflow: list.slice(count) }
-}
-
-/**
- * The invisible ghost row of a capped group, which always holds every control
- * of the group. The cut measures it, so the cut is exact and never flashes on
+ * The invisible ghost of a capped row, which always holds every control
+ * of the row. The cut measures it, so the cut is exact and never flashes on
  * resize the way a measure-then-cut of the visible row would. It overlays the
  * legend from the top of a relative wrapper the width of the legend, and sits
  * out of flow (`absolute`), so it adds no height. `inert` and `invisible` keep it unpainted and out of the
@@ -695,7 +575,7 @@ type LegendOverflowProps = {
 }
 
 /**
- * The `+N` chip of a capped group, opening the controls that do not fit as a
+ * The `+N` chip of a capped row, opening the controls that do not fit as a
  * popover switchboard. The popover is a roomy surface, so a long label wraps,
  * and a deep overflow scrolls rather than paginating.
  *
@@ -742,26 +622,6 @@ function LegendOverflow({ count, listRef, onClose, children }: LegendOverflowPro
 	)
 }
 
-/**
- * The heading of a section of a side panel: the series, or the reference
- * rules. A panel shows them only when it holds both.
- *
- * @internal
- */
-function LegendHeading({ children }: { children: ReactNode }) {
-	return (
-		<Text
-			as="span"
-			data-slot="chart-legend-heading"
-			tone="muted"
-			size="xs"
-			className="px-2 pt-2 pb-0.5 font-medium"
-		>
-			{children}
-		</Text>
-	)
-}
-
 /** Props for {@link ChartLegendNote}. @internal */
 type ChartLegendNoteProps = ChartLegendReference & {
 	/** The rule is toggled off: the label strikes through and the swatch dims. */
@@ -798,13 +658,7 @@ const ChartLegendNote = memo(function ChartLegendNote({
 				className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-start justify-items-start gap-x-2 gap-y-0 text-start text-sm leading-5 font-normal"
 				aria-pressed={!off}
 				onClick={() => onToggle(reference.index)}
-				// A touch is a tap that toggles the rule, not a point, as on `LegendSwitch`.
-				onPointerEnter={(event) => {
-					if (event.pointerType !== 'touch') emphasis.point(reference.index)
-				}}
-				onPointerLeave={() => emphasis.point(null)}
-				onFocus={emphasis.sync}
-				onBlur={emphasis.sync}
+				{...emphasis.bind(reference.index)}
 			>
 				<span className="flex h-5 items-center">
 					<ChartLegendReferenceSwatch reference={reference} />
@@ -833,27 +687,48 @@ const ChartLegendNote = memo(function ChartLegendNote({
 	)
 })
 
-/** Props for {@link ChartLegendNoteList}. @internal */
-type ChartLegendNoteListProps = {
+/** Props for {@link ReferenceEntries}. @internal */
+type ReferenceEntriesProps = {
 	references: ChartLegendReference[]
+	/** How the entries show the rules: a chip for each rule, or a list of notes. */
+	variant: 'chips' | 'notes'
 	/** The indexes of the rules toggled off. */
 	hidden: ReadonlySet<number>
 	/** Toggles a rule on or off by its index. */
 	onToggle: (index: number) => void
 	/** The shared pointer and focus emphasis of the rules. */
 	emphasis: LegendEmphasis<number>
-	/** Panel layout: the notes fill the rail. Off, the block centers under the figure. */
+	/** Panel layout: the notes fill the rail. Off, the block of notes centers under the figure. */
 	panel?: boolean
 }
 
-/** The list of the notes of the reference rules ({@link ChartLegendNote}). @internal */
-function ChartLegendNoteList({
+/**
+ * The entries of the reference rules: a chip for each rule
+ * ({@link ChartLegendReferenceSwitch}), or a list of the notes of the rules
+ * ({@link ChartLegendNote}).
+ *
+ * @internal
+ */
+function ReferenceEntries({
 	references,
+	variant,
 	hidden,
 	onToggle,
 	emphasis,
 	panel = false,
-}: ChartLegendNoteListProps) {
+}: ReferenceEntriesProps) {
+	if (variant === 'chips') {
+		return references.map((reference) => (
+			<ChartLegendReferenceSwitch
+				key={`reference:${reference.index}`}
+				{...reference}
+				off={hidden.has(reference.index)}
+				onToggle={onToggle}
+				emphasis={emphasis}
+			/>
+		))
+	}
+
 	return (
 		<ul
 			data-slot="chart-legend-notes"
@@ -873,72 +748,6 @@ function ChartLegendNoteList({
 				/>
 			))}
 		</ul>
-	)
-}
-
-/** Props for {@link ChartLegendNotes}. @internal */
-type ChartLegendNotesProps = {
-	references: ChartLegendReference[]
-	/** The indexes of the rules toggled off. */
-	hidden: ReadonlySet<number>
-	/** Toggles a rule on or off by its index. */
-	onToggle: (index: number) => void
-	/**
-	 * The legend is a static key, so the notes take no toggle, emphasis, or tab
-	 * stop, as in the inert legend. Notes under the figure sit outside the
-	 * legend, so they take the flag themselves.
-	 * @defaultValue false
-	 */
-	inert?: boolean
-}
-
-/**
- * The notes of the reference rules of a stacked legend
- * (`legend.references.variant: 'notes'`), in a column under the figure, out of
- * the aspect box. Each note is a switch that toggles its rule
- * ({@link ChartLegendNote}). The column is a toolbar of its own, one Tab stop
- * with the arrow keys roving between its notes. A side panel puts the notes in
- * its References section.
- *
- * @internal
- */
-export function ChartLegendNotes({
-	references,
-	hidden,
-	onToggle,
-	inert = false,
-}: ChartLegendNotesProps) {
-	const ref = useRef<HTMLDivElement>(null)
-
-	const intl = useIntl()
-
-	const { emphasis, toggle } = useReferenceChips([ref], references, hidden, onToggle)
-
-	const onKeyDown = useA11yRoving(ref, {
-		itemSelector: 'button[data-slot="chart-legend-reference"]',
-		orientation: 'vertical',
-		manageTabIndex: true,
-		escapeBlurs: true,
-	})
-
-	const toolbarProps = inert
-		? {}
-		: ({
-				role: 'toolbar',
-				'aria-label': intl.formatMessage(chartMessages.references),
-				'aria-orientation': 'vertical',
-				onKeyDown,
-			} as const)
-
-	return (
-		<div ref={ref} inert={inert} {...toolbarProps} className="w-full min-w-0">
-			<ChartLegendNoteList
-				references={references}
-				hidden={hidden}
-				onToggle={toggle}
-				emphasis={emphasis}
-			/>
-		</div>
 	)
 }
 
@@ -986,28 +795,38 @@ function useReferenceChips(
 /** Props for {@link ChartLegendReferences}. @internal */
 type ChartLegendReferencesProps = {
 	references: ChartLegendReference[]
+	/**
+	 * How the rules show: a row of chips (`'chips'`), or a column of notes with
+	 * the description of each rule (`'notes'`).
+	 */
+	variant: 'chips' | 'notes'
 	/** The indexes of the rules toggled off. */
 	hidden: ReadonlySet<number>
 	/** Toggles a rule on or off by its index. */
 	onToggle: (index: number) => void
 	/**
-	 * The legend is a static key, so the chips take no toggle, emphasis, or tab
-	 * stop, as in the inert legend.
+	 * The legend is a static key, so the entries take no toggle, emphasis, or tab
+	 * stop, as in the inert legend. The entries sit outside the legend, so they
+	 * take the flag themselves.
 	 * @defaultValue false
 	 */
 	inert?: boolean
 }
 
 /**
- * The chips of the reference rules of a stacked legend, in a centered row under
- * the figure, out of the aspect box. The row takes no cap: it wraps to as many
- * lines as its chips need, and it takes no height from the plot. It is a toolbar
- * of its own, one Tab stop with the arrow keys roving between its chips.
+ * The reference rules of a stacked legend under the figure, out of the aspect
+ * box: a centered row of chips, or a column of notes
+ * (`legend.references.variant`). Each entry is a switch that toggles its rule.
+ * The row takes no cap: it wraps to as many lines as its chips need, and it
+ * takes no height from the plot. The entries are a toolbar of their own, one
+ * Tab stop with the arrow keys roving between them. A side panel puts the
+ * rules in its References section.
  *
  * @internal
  */
 export function ChartLegendReferences({
 	references,
+	variant,
 	hidden,
 	onToggle,
 	inert = false,
@@ -1016,45 +835,40 @@ export function ChartLegendReferences({
 
 	const intl = useIntl()
 
+	const notes = variant === 'notes'
+
 	const { emphasis, toggle } = useReferenceChips([ref], references, hidden, onToggle)
 
-	const onKeyDown = useA11yRoving(ref, {
+	const toolbarProps = useLegendToolbar(ref, {
 		itemSelector: 'button[data-slot="chart-legend-reference"]',
-		orientation: 'horizontal',
-		manageTabIndex: true,
-		escapeBlurs: true,
+		orientation: notes ? 'vertical' : 'horizontal',
+		label: intl.formatMessage(chartMessages.references),
+		interactive: !inert,
 	})
-
-	const toolbarProps = inert
-		? {}
-		: ({
-				role: 'toolbar',
-				'aria-label': intl.formatMessage(chartMessages.references),
-				'aria-orientation': 'horizontal',
-				onKeyDown,
-			} as const)
 
 	return (
 		<div
 			ref={ref}
-			data-slot="chart-legend-references"
+			data-slot={notes ? undefined : 'chart-legend-references'}
 			inert={inert}
 			{...toolbarProps}
-			className={cn(
-				'flex flex-wrap items-center justify-center',
-				'[--touch-target-gap-x:0px] [--touch-target-gap-y:0px]',
-				LEGEND_TOUCH_ROWS,
-			)}
+			className={
+				notes
+					? 'w-full min-w-0'
+					: cn(
+							'flex flex-wrap items-center justify-center',
+							'[--touch-target-gap-x:0px] [--touch-target-gap-y:0px]',
+							LEGEND_TOUCH_ROWS,
+						)
+			}
 		>
-			{references.map((reference) => (
-				<ChartLegendReferenceSwitch
-					key={`reference:${reference.index}`}
-					{...reference}
-					off={hidden.has(reference.index)}
-					onToggle={toggle}
-					emphasis={emphasis}
-				/>
-			))}
+			<ReferenceEntries
+				references={references}
+				variant={variant}
+				hidden={hidden}
+				onToggle={toggle}
+				emphasis={emphasis}
+			/>
 		</div>
 	)
 }
@@ -1103,6 +917,8 @@ export function ChartLegend({
 }: ChartLegendProps) {
 	const ref = useRef<HTMLDivElement>(null)
 
+	const intl = useIntl()
+
 	const overflowRef = useRef<HTMLDivElement>(null)
 
 	const pages = useLegendPages(items, panel)
@@ -1110,8 +926,6 @@ export function ChartLegend({
 	const pageItems = pages.items
 
 	const cap = !panel && maxRows !== undefined && maxRows > 0 ? maxRows : undefined
-
-	const notes = referenceVariant === 'notes'
 
 	const { focusSeries: setSeriesFocus } = useChartActions()
 
@@ -1122,7 +936,7 @@ export function ChartLegend({
 		setSeriesFocus,
 	)
 
-	const series = useLegendGroup(pageItems, cap, ref, emphasis.sync)
+	const series = useLegendFit(pageItems, cap, ref, emphasis.sync)
 
 	const chips = useReferenceChips([ref], references, referenceHidden, onToggleReference)
 
@@ -1132,7 +946,17 @@ export function ChartLegend({
 		setSeriesFocus(null)
 	}
 
-	const toolbarProps = useLegendToolbar(ref, panel, !inert && items.length + references.length > 0)
+	const toolbarProps = useLegendToolbar(ref, {
+		itemSelector: [
+			'button[data-slot="chart-legend-item"]',
+			'button[data-slot="chart-legend-page"]',
+			'button[data-slot="chart-legend-reference"]',
+			'button[data-slot="chart-legend-more"]',
+		].join(', '),
+		orientation: panel ? 'vertical' : 'horizontal',
+		label: intl.formatMessage(chartMessages.legend),
+		interactive: !inert && items.length + references.length > 0,
+	})
 
 	const renderEntry = (item: ChartLegendItem, ghost: boolean) => (
 		<ChartLegendEntry
@@ -1148,22 +972,28 @@ export function ChartLegend({
 	)
 
 	const seriesControls = (
-		<LegendControls
-			group={series}
-			listRef={overflowRef}
-			onClose={closeOverflow}
-			renderShown={(item) => renderEntry(item, false)}
-			renderOverflow={(item) => (
-				<ChartLegendOverflowSwitch
-					key={item.index}
-					item={item}
-					off={hidden.has(item.index)}
-					texture={texture}
-					onToggle={onToggle}
-					emphasis={emphasis}
-				/>
+		<>
+			{series.shown.map((item) => renderEntry(item, false))}
+
+			{series.overflow.length > 0 && (
+				<LegendOverflow
+					count={series.overflow.length}
+					listRef={overflowRef}
+					onClose={closeOverflow}
+				>
+					{series.overflow.map((item) => (
+						<ChartLegendOverflowSwitch
+							key={item.index}
+							{...item}
+							off={hidden.has(item.index)}
+							texture={texture}
+							onToggle={onToggle}
+							emphasis={emphasis}
+						/>
+					))}
+				</LegendOverflow>
 			)}
-		/>
+		</>
 	)
 
 	const rootProps = { ref, 'data-slot': 'chart-legend', inert, ...toolbarProps }
@@ -1179,26 +1009,16 @@ export function ChartLegend({
 				}
 				seriesControls={seriesControls}
 				referenceControls={
-					references.length > 0 &&
-					(notes ? (
-						<ChartLegendNoteList
+					references.length > 0 && (
+						<ReferenceEntries
 							references={references}
+							variant={referenceVariant}
 							hidden={referenceHidden}
 							onToggle={chips.toggle}
 							emphasis={chips.emphasis}
 							panel
 						/>
-					) : (
-						references.map((reference) => (
-							<ChartLegendReferenceSwitch
-								key={`reference:${reference.index}`}
-								{...reference}
-								off={referenceHidden.has(reference.index)}
-								onToggle={chips.toggle}
-								emphasis={chips.emphasis}
-							/>
-						))
-					))
+					)
 				}
 			/>
 		)
@@ -1263,83 +1083,6 @@ function useLegendPages(items: ChartLegendItem[], panel: boolean): LegendPages {
 		count,
 		setPage,
 	}
-}
-
-/**
- * The toolbar props of a legend with a control: one Tab stop, with the arrow
- * keys roving between its controls. A legend with no control, such as an inert
- * key or a legend of notes alone, takes none.
- *
- * @internal
- */
-function useLegendToolbar(
-	ref: RefObject<HTMLDivElement | null>,
-	panel: boolean,
-	interactive: boolean,
-) {
-	const intl = useIntl()
-
-	const orientation = panel ? 'vertical' : 'horizontal'
-
-	const onKeyDown = useA11yRoving(ref, {
-		itemSelector: [
-			'button[data-slot="chart-legend-item"]',
-			'button[data-slot="chart-legend-page"]',
-			'button[data-slot="chart-legend-reference"]',
-			'button[data-slot="chart-legend-more"]',
-		].join(', '),
-		orientation,
-		manageTabIndex: true,
-		escapeBlurs: true,
-	})
-
-	if (!interactive) return {}
-
-	return {
-		role: 'toolbar',
-		'aria-label': intl.formatMessage(chartMessages.legend),
-		'aria-orientation': orientation,
-		onKeyDown,
-	} as const
-}
-
-/** Props for {@link LegendControls}. @internal */
-type LegendControlsProps<T> = {
-	/** The group, cut by its fit. */
-	group: LegendGroup<T>
-	/** The list of the overflow popover. */
-	listRef: RefObject<HTMLDivElement | null>
-	/** Clears the emphasis when the popover closes. */
-	onClose: () => void
-	/** Renders a control that shows in the row. */
-	renderShown: (control: T) => ReactNode
-	/** Renders a control in the overflow popover. */
-	renderOverflow: (control: T) => ReactNode
-}
-
-/**
- * The controls of one group that show, and the `+N` chip of the rest.
- *
- * @internal
- */
-function LegendControls<T>({
-	group,
-	listRef,
-	onClose,
-	renderShown,
-	renderOverflow,
-}: LegendControlsProps<T>) {
-	return (
-		<>
-			{group.shown.map(renderShown)}
-
-			{group.overflow.length > 0 && (
-				<LegendOverflow count={group.overflow.length} listRef={listRef} onClose={onClose}>
-					{group.overflow.map(renderOverflow)}
-				</LegendOverflow>
-			)}
-		</>
-	)
 }
 
 /** Props for {@link ChartLegendPanel}. @internal */
@@ -1421,7 +1164,17 @@ type LegendSectionProps = {
 function LegendSection({ heading, slot, children }: LegendSectionProps) {
 	return (
 		<>
-			{heading && <LegendHeading>{heading}</LegendHeading>}
+			{heading && (
+				<Text
+					as="span"
+					data-slot="chart-legend-heading"
+					tone="muted"
+					size="xs"
+					className="px-2 pt-2 pb-0.5 font-medium"
+				>
+					{heading}
+				</Text>
+			)}
 
 			<div
 				data-slot={slot}

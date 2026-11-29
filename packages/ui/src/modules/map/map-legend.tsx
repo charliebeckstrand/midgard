@@ -3,7 +3,6 @@
 import { memo, useRef } from 'react'
 import { Text } from '../../components/text'
 import { cn } from '../../core/cn'
-import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k as chart } from '../../recipes/kata/chart'
 import { k } from '../../recipes/kata/map'
@@ -13,6 +12,7 @@ import {
 	type LegendEmphasis,
 	useLegendEmphasis,
 } from '../chart/engine/chart-legend/use-legend-emphasis'
+import { useLegendToolbar } from '../chart/engine/chart-legend/use-legend-toolbar'
 import type { MapLegendItem } from './engine/map-legend/items'
 import { mapMessages } from './map-messages'
 import { MapSwatch } from './map-swatch'
@@ -103,8 +103,7 @@ const MapLegendEntry = memo(function MapLegendEntry({
 				)
 			}
 			onToggle={() => onToggle(item.id)}
-			onPoint={(pointed) => emphasis.point(pointed ? item.id : null)}
-			onFocusChange={emphasis.sync}
+			emphasis={emphasis.bind(item.id)}
 		/>
 	)
 })
@@ -161,11 +160,11 @@ export function MapLegend({
 	// The side panel lays the entries in a column beside the map, so the arrows
 	// rove vertically there and horizontally in a row: the axis matches the
 	// layout. CSS draws the layout, and the measured `orientation` follows it.
-	const handleKeyDown = useA11yRoving(ref, {
+	const toolbarProps = useLegendToolbar(ref, {
 		itemSelector: '[data-slot="map-legend-item"]',
 		orientation,
-		manageTabIndex: true,
-		escapeBlurs: true,
+		label: intl.formatMessage(mapMessages.legend),
+		interactive: true,
 	})
 
 	// The pointed entry wins, else the keyboard-focused one, the same rule as the
@@ -181,10 +180,7 @@ export function MapLegend({
 		<div
 			ref={ref}
 			data-slot="map-legend"
-			role="toolbar"
-			aria-label={intl.formatMessage(mapMessages.legend)}
-			aria-orientation={orientation}
-			onKeyDown={handleKeyDown}
+			{...toolbarProps}
 			className={cn(
 				// Under the map, the entries wrap in a centered row, like the chart
 				// legend. A single column put each entry on its own line, which made the

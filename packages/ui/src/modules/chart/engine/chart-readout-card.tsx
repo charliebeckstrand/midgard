@@ -26,7 +26,7 @@ export const readoutSwatchShapes = {
 } as const satisfies Record<ReadoutSwatchShape, NonNullable<SwatchProps['shape']>>
 
 /** Props for {@link ReadoutSwatch}. @internal */
-type ReadoutSwatchProps = {
+type ReadoutSwatchProps = Pick<SwatchProps, 'data-slot'> & {
 	/** The shape of the mark. */
 	shape: ReadoutSwatchShape
 	/** The `currentColor` class of the mark. */
@@ -52,11 +52,13 @@ export function ReadoutSwatch({
 	color,
 	dashed = false,
 	orientation,
+	'data-slot': slot,
 }: ReadoutSwatchProps) {
 	const variant = dashed ? 'dashed' : 'solid'
 
 	return (
 		<Swatch
+			data-slot={slot}
 			shape={readoutSwatchShapes[shape]}
 			variant={variant}
 			orientation={orientation}
