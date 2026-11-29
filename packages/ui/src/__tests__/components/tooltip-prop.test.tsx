@@ -188,18 +188,40 @@ describe('Button tooltip', () => {
 		expect(await screen.findByRole('tooltip')).toHaveTextContent(/^Wade Cooper$/)
 	})
 
-	it('shows no tooltip on a native disabled button', async () => {
-		const user = setupUser()
+	it('shows the alt and the status of an avatar for `true`, with a space between them', async () => {
+		renderUI(<Avatar alt="Wade Cooper" status="active" tooltip={{ content: true, open: true }} />)
 
+		expect(await screen.findByRole('tooltip')).toHaveTextContent(/^Wade Cooper Active$/)
+	})
+
+	it('shows no panel for `true` on a trigger with no name', async () => {
 		renderUI(
-			<Button tooltip="Saves a draft" disabled>
-				Save
-			</Button>,
+			<>
+				<Icon icon={<svg />} tooltip={{ content: true, open: true }} />
+				<Button tooltip={{ content: 'Loaded', open: true }}>Save</Button>
+			</>,
 		)
 
-		await user.hover(screen.getByRole('button'))
+		// The held tooltip of the button shows that the panels loaded.
+		expect(await screen.findByRole('tooltip')).toHaveTextContent('Loaded')
 
-		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+		expect(screen.getAllByRole('tooltip')).toHaveLength(1)
+	})
+
+	it('shows no tooltip on a native disabled button', async () => {
+		renderUI(
+			<>
+				<Button tooltip={{ content: 'Saves a draft', open: true }} disabled>
+					Save
+				</Button>
+				<Button tooltip={{ content: 'Loaded', open: true }}>Send</Button>
+			</>,
+		)
+
+		// The held tooltip of the other button shows that the panels loaded.
+		expect(await screen.findByRole('tooltip')).toHaveTextContent('Loaded')
+
+		expect(screen.getAllByRole('tooltip')).toHaveLength(1)
 	})
 })
 
@@ -284,6 +306,28 @@ describe('tooltip on the controls', () => {
 		await user.tab()
 
 		expect(screen.getByRole('tooltip')).toHaveTextContent('Hold to delete the row')
+
+		const button = screen.getByRole('button', { name: 'Delete' })
+
+		expect(button).toHaveAccessibleDescription(/Hold to delete the row/)
+
+		expect(button).toHaveAccessibleDescription(/Press and hold to confirm/)
+	})
+
+	it('shows the name of a hold button for `true`, not its hidden instruction', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<HoldButton tooltip onHoldComplete={() => {}}>
+				Delete
+			</HoldButton>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent(/^Delete$/)
+
+		expect(screen.getByRole('button')).toHaveAccessibleDescription('Press and hold to confirm')
 	})
 })
 
