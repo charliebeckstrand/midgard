@@ -1194,7 +1194,7 @@ describe('QueryBuilder form binding', () => {
 
 	// The Add menu is a portal. It is in the builder, but not in the DOM of the
 	// builder.
-	it('does not touch the field when the focus moves into its portaled Add menu', async () => {
+	it('does not touch the field when the focus moves into its portaled Add menu', () => {
 		const { container } = renderUI(
 			<PortalContext value={document.body}>
 				<Form defaultValues={{ filter: seed() }}>
@@ -1217,16 +1217,11 @@ describe('QueryBuilder form binding', () => {
 
 		act(() => addGroupItem().focus())
 
-		await act(async () => {})
-
 		expect(container.contains(addGroupItem())).toBe(false)
 
 		expect(probe).not.toHaveAttribute('data-touched', 'true')
 
 		act(() => screen.getByRole('button', { name: 'Outside' }).focus())
-
-		// The touch waits one microtask for a focus in a portaled part.
-		await act(async () => {})
 
 		expect(probe).toHaveAttribute('data-touched', 'true')
 	})

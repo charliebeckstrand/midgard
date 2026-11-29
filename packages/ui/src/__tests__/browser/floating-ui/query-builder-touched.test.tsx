@@ -52,6 +52,26 @@ describe('QueryBuilder touched (real browser)', () => {
 		await waitFor(() => expect(probe).toHaveAttribute('data-touched', 'true'))
 	})
 
+	// A press on an item moves the focus to it natively, before the click picks it.
+	it('does not touch the field when a press picks an item of the Add menu', async () => {
+		renderUI(
+			<Form defaultValues={{ filter: createGroup('and') }}>
+				<QueryBuilder fields={fields} name="filter" />
+				<FieldProbe name="filter" />
+			</Form>,
+		)
+
+		await userEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+		await focusIn('menu')
+
+		await userEvent.click(screen.getByRole('menuitem', { name: 'Add rule' }))
+
+		await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+
+		expect(getFieldProbe('filter')).toHaveAttribute('data-touched', 'false')
+	})
+
 	it('does not touch the field when the panel of a rule Select has the focus', async () => {
 		renderUI(
 			<Form defaultValues={{ filter: createGroup('and', [createRule(fields[0])]) }}>

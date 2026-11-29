@@ -2,6 +2,7 @@
 
 import {
 	type CSSProperties,
+	type FocusEvent,
 	type MouseEvent,
 	type ReactNode,
 	type Ref,
@@ -504,10 +505,10 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 	// link dialog.
 	const focusLeave = useFocusLeave(setTouched)
 
-	function handleFocus() {
+	function handleFocus(event: FocusEvent<HTMLElement>) {
 		load()
 
-		focusLeave.onFocus()
+		focusLeave.onFocus(event)
 	}
 
 	// Below a toolbar, the space above the text is a margin of the field, so the

@@ -228,7 +228,7 @@ export function QueryBuilder({
 	function handleFocus(event: FocusEvent<HTMLFieldSetElement>) {
 		onFocus?.(event)
 
-		focusLeave.onFocus()
+		focusLeave.onFocus(event)
 	}
 
 	function handleBlur(event: FocusEvent<HTMLFieldSetElement>) {
