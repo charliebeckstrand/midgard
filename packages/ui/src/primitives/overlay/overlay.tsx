@@ -80,13 +80,12 @@ export type OverlayProps = {
 	 */
 	container?: HTMLElement | null
 	/**
-	 * Element to receive initial focus when the overlay opens. It also takes
-	 * the focus when a touch opens the overlay, so give it only for an element
-	 * that must have the focus on each device.
+	 * Element to receive the focus when a modal overlay opens. A field that
+	 * gets the focus opens the on-screen keyboard of a phone, so give it only
+	 * for a field that the reader always types in first.
 	 *
-	 * @defaultValue the first tabbable child. After a touch, the first child
-	 * with the role `dialog` or `alertdialog`, so the focus opens no on-screen
-	 * keyboard. Give that child `tabindex="-1"`.
+	 * @defaultValue the root of the overlay. Give the root the role of the
+	 * dialog, as `PanelSurface` does.
 	 */
 	initialFocus?: RefObject<HTMLElement | null>
 	/**
@@ -99,15 +98,6 @@ export type OverlayProps = {
 	 * still in the page.
 	 */
 	returnFocusTo?: RefObject<HTMLElement | null>
-	/**
-	 * Whether the panel is at rest in its open position. After a touch, the
-	 * focus moves in only when the panel is at rest (`useOverlayInitialFocus`).
-	 * A panel that slides in sets `false` until its enter animation lands.
-	 *
-	 * @defaultValue true
-	 * @internal
-	 */
-	arrived?: boolean
 	/**
 	 * Modal overlays (the default) trap focus, move it into the panel on open,
 	 * lock body scroll, and dim the page behind a blocking backdrop. Pass
@@ -196,7 +186,6 @@ export function Overlay({
 	container: containerProp,
 	initialFocus,
 	returnFocusTo,
-	arrived = true,
 	modal = true,
 	backdrop = modal,
 	className,
@@ -253,7 +242,7 @@ export function Overlay({
 
 	// A modal overlay moves the focus in itself, without a scroll of the page.
 	// The focus manager thus takes no initial focus.
-	useOverlayInitialFocus(modal ? floating : null, open, initialFocus, arrived)
+	useOverlayInitialFocus(modal ? floating : null, open, initialFocus)
 
 	// A modal press outside the panel lands on the backdrop. With no paint, the
 	// backdrop stays for that press alone.
@@ -340,6 +329,9 @@ export function Overlay({
 			ref={setPanel}
 			data-slot="overlay"
 			{...props}
+			// A modal overlay focuses its root at the open (`useOverlayInitialFocus`).
+			// A script focus only: Tab does not stop on the root.
+			tabIndex={-1}
 			// The second tap of the run stops in the capture phase, before the panel sees it.
 			onPointerDownCapture={composeEventHandlers(
 				props.onPointerDownCapture,
@@ -373,6 +365,7 @@ export function Overlay({
 			// container sets the gesture.
 			className={cn(
 				slots.base,
+				'outline-none',
 				!modal && 'pointer-events-none',
 				modal && !scoped && 'touch-none',
 				className,

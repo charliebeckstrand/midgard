@@ -24,6 +24,7 @@ import {
 	act,
 	bySlot,
 	fireEvent,
+	getSlot,
 	present,
 	renderUI,
 	screen,
@@ -411,7 +412,7 @@ describe('AppearanceSettings', () => {
 
 		const dialog = await openSettings()
 
-		expect(dialog).toHaveAttribute('data-glass', '')
+		expect(getSlot(dialog, 'dialog')).toHaveAttribute('data-glass', '')
 
 		expect(dialog).toHaveTextContent('Glass')
 	})

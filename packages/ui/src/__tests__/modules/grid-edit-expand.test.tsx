@@ -81,7 +81,7 @@ describe('Grid row form (expand)', () => {
 
 		const sheet = form()
 
-		expect(sheet).toHaveAttribute('data-slot', 'sheet')
+		expect(bySlot(sheet, 'sheet')).not.toBeNull()
 
 		expect(within(sheet).getByRole('textbox', { name: 'Name' })).toHaveValue('Alice')
 
@@ -221,7 +221,7 @@ describe('Grid row form (expand)', () => {
 
 		await expand(1)
 
-		expect(form()).toHaveAttribute('data-slot', 'drawer')
+		expect(bySlot(form(), 'drawer')).not.toBeNull()
 
 		expect(within(form()).getByRole('textbox', { name: 'Note' })).toBeInTheDocument()
 	})

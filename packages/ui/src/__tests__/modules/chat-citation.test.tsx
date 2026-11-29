@@ -997,9 +997,7 @@ describe('ChatCitationProvider render', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Twelve stops are late' }))
 
-		expect(bySlot(document.body, 'dialog')).toHaveRole('dialog')
-
-		expect(bySlot(document.body, 'dialog')).toHaveClass('sm:max-w-4xl')
+		expect(bySlot(screen.getByRole('dialog'), 'dialog')).toHaveClass('sm:max-w-4xl')
 
 		expect(bySlot(document.body, 'drawer')).toBeNull()
 	})
@@ -1013,9 +1011,9 @@ describe('ChatCitationProvider render', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Twelve stops are late' }))
 
-		expect(await screen.findByRole('dialog', { name: 'Late stops this week' })).toBe(
-			bySlot(document.body, 'drawer'),
-		)
+		expect(
+			bySlot(await screen.findByRole('dialog', { name: 'Late stops this week' }), 'drawer'),
+		).not.toBeNull()
 
 		expect(screen.getByTestId('view')).toHaveTextContent('View of late')
 	})

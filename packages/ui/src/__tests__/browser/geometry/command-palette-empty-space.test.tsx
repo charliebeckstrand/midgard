@@ -21,7 +21,7 @@ describe('Command palette empty space (real browser)', () => {
 		// The row of the search field holds the frame of the input and the X close.
 		const row = getSlot(document.body, 'command-palette-search')
 
-		const panel = present(input.closest('[role=dialog]'), 'the panel')
+		const panel = present(input.closest<HTMLElement>('[data-slot="dialog"]'), 'the panel')
 
 		const footer = getSlot(document.body, 'command-palette-footer')
 

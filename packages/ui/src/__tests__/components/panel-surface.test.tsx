@@ -5,7 +5,7 @@ import { Drawer, DrawerPanel } from '../../components/drawer'
 import { Sheet, SheetPanel } from '../../components/sheet'
 import { GlassSurfacesContext, PopoverGlassContext } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/panel'
-import { attach, fireEvent, renderUI, screen } from '../helpers'
+import { attach, fireEvent, getSlot, renderUI, screen } from '../helpers'
 
 type Family = {
 	name: string
@@ -27,9 +27,10 @@ const FAMILIES: Family[] = [
 
 /**
  * The three panels share one surface (`PanelSurface`), so each one
- * follows the same rules for modality, the glass cascade, and clicks.
+ * follows the same rules for modality, the glass cascade, and clicks. The root
+ * of the overlay is the dialog, and the panel slides in inside it.
  */
-describe.each(FAMILIES)('$name panel surface', ({ Root, Panel }) => {
+describe.each(FAMILIES)('$name panel surface', ({ name, Root, Panel }) => {
 	/** Renders the panel. `glass` stands for the Surfaces setting of the reader. */
 	function panel({
 		glass = false,
@@ -52,6 +53,16 @@ describe.each(FAMILIES)('$name panel surface', ({ Root, Panel }) => {
 		return screen.getByRole('dialog', { name: 'Panel' })
 	}
 
+	it('is a dialog at the root of the overlay, which does not move', () => {
+		const dialog = panel()
+
+		expect(dialog).toHaveAttribute('data-slot', 'overlay')
+
+		expect(dialog).toHaveAttribute('tabindex', '-1')
+
+		expect(getSlot(dialog, name)).not.toHaveAttribute('role')
+	})
+
 	it('is modal unless the consumer sets false', () => {
 		expect(panel()).toHaveAttribute('aria-modal', 'true')
 	})
@@ -63,15 +74,15 @@ describe.each(FAMILIES)('$name panel surface', ({ Root, Panel }) => {
 	})
 
 	it('takes its own pointer events, also when it is not modal', () => {
-		const surface = panel({ modal: false })
+		const dialog = panel({ modal: false })
 
-		expect(surface).not.toHaveAttribute('aria-modal')
+		expect(dialog).not.toHaveAttribute('aria-modal')
 
-		expect(surface.className).toContain('pointer-events-auto')
+		expect(getSlot(dialog, name).className).toContain('pointer-events-auto')
 	})
 
 	it('opens the glass cascade to its contents when it is glass', () => {
-		const surface = panel({ glass: true })
+		const surface = getSlot(panel({ glass: true }), name)
 
 		expect(surface.className).toContain('group/glass')
 
@@ -93,13 +104,18 @@ describe.each(FAMILIES)('$name panel surface', ({ Root, Panel }) => {
 			</PopoverGlassContext>,
 		)
 
-		expect(screen.getByRole('dialog', { name: 'Outer' })).toHaveAttribute('data-glass', '')
+		expect(getSlot(screen.getByRole('dialog', { name: 'Outer' }), name)).toHaveAttribute(
+			'data-glass',
+			'',
+		)
 
-		expect(screen.getByRole('dialog', { name: 'Inner' })).not.toHaveAttribute('data-glass')
+		expect(getSlot(screen.getByRole('dialog', { name: 'Inner' }), name)).not.toHaveAttribute(
+			'data-glass',
+		)
 	})
 
 	it('keeps the glass cascade closed when it is flat', () => {
-		const surface = panel()
+		const surface = getSlot(panel(), name)
 
 		expect(surface.className).not.toContain('group/glass')
 
@@ -132,7 +148,7 @@ describe.each(FAMILIES)('$name panel surface', ({ Root, Panel }) => {
 			</button>,
 		)
 
-		fireEvent.click(screen.getByRole('dialog', { name: 'Panel' }))
+		fireEvent.click(getSlot(screen.getByRole('dialog', { name: 'Panel' }), name))
 
 		expect(onAncestorClick).not.toHaveBeenCalled()
 	})

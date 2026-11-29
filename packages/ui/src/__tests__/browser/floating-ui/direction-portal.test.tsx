@@ -6,7 +6,7 @@ import { Listbox, ListboxOption } from '../../../components/listbox'
 import { Menu, MenuContent, MenuItem, MenuSub, MenuTrigger } from '../../../components/menu'
 import { Sheet, SheetPanel } from '../../../components/sheet'
 import { LocaleProvider } from '../../../providers/locale'
-import { fireEvent, renderUI, screen, waitFor } from '../../helpers'
+import { fireEvent, getSlot, renderUI, screen, waitFor } from '../../helpers'
 
 /**
  * A portal takes a surface out of the DOM subtree of the region that opened it, so a `dir` on the
@@ -148,7 +148,7 @@ describe('the start edge of a sheet under a direction scope (real browser)', () 
 			</LocaleProvider>,
 		)
 
-		const panel = await screen.findByRole('dialog', { name: 'Filters' })
+		const panel = getSlot(await screen.findByRole('dialog', { name: 'Filters' }), 'sheet')
 
 		await waitFor(() => {
 			const box = panel.getBoundingClientRect()

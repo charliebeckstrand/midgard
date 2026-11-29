@@ -1778,7 +1778,11 @@ describe('Menu on a phone', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Add tile' }))
 
-		expect(screen.getByRole('dialog', { name: 'Add tile' }).hasAttribute('data-glass')).toBe(glass)
+		expect(
+			getSlot(screen.getByRole('dialog', { name: 'Add tile' }), 'drawer').hasAttribute(
+				'data-glass',
+			),
+		).toBe(glass)
 	})
 
 	it('closes the sheet when a row is selected', async () => {

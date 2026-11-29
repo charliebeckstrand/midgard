@@ -1,8 +1,7 @@
 'use client'
 
 import type { HTMLMotionProps } from 'motion/react'
-import { type ReactNode, useState } from 'react'
-import { cn } from '../../core/cn'
+import type { ReactNode } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { type A11yPanelRole, useA11yPanel } from '../../hooks/a11y/use-a11y-panel'
@@ -57,15 +56,11 @@ export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
  *   root does not see it. React carries a click in the portal up the component
  *   tree. A consumer `preventDefault()` does not let the click past the panel
  *   (CONVENTIONS.md §3.9).
- * - The panel has `tabindex="-1"`. When a touch opens the panel, the panel
- *   takes the focus and not its first field, so no on-screen keyboard opens
- *   (`useOverlayInitialFocus`). That focus waits until the panel arrives, so
- *   iOS does not scroll the page to a panel that is still outside the view.
- *   The panel has no focus outline. A script focus
- *   that comes after a focused field matches `:focus-visible`, and the outline
- *   of the browser then goes around the full panel. In forced colors, the
- *   outline of the panel edge stays, because its variant comes later in the
- *   CSS.
+ * - The root of the overlay is the dialog: it has the role, the name, and the
+ *   `id` of the panel. It does not move, and the panel slides in inside it.
+ *   The overlay focuses the root at the open, so the focus never goes to an
+ *   element that is outside the view, and no on-screen keyboard opens
+ *   (`useOverlayInitialFocus`).
  * - The surface reads the Surfaces setting of the reader, or the glass of the
  *   popover that the panel replaces. The backdrop follows it, and is the
  *   backdrop of the panel group for each family. The panel clears the
@@ -78,9 +73,10 @@ export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
  * - A non-modal overlay turns off pointer events on its full-viewport root, so
  *   the page stays live. The panel turns them on again for itself.
  *
- * The wiring comes after the other props of the panel element, so the `id`, the
- * ARIA props, the motion, and the click handler are always those of the
- * family. The panel stamps `data-open` while it is open.
+ * The motion and the click handler come after the other props of the panel
+ * element, so they are always those of the family. The ARIA props and the `id`
+ * of the family go on the root of the overlay. The panel stamps `data-open`
+ * while it is open.
  *
  * @internal
  */
@@ -109,18 +105,7 @@ export function PanelSurface<P extends PanelMotion>({
 
 	const preset = motion(usePrefersReducedMotion())
 
-	// Whether the panel is at rest in its open position. After a touch, the
-	// overlay moves the focus in only then (`useOverlayInitialFocus`). A close
-	// clears it, so the next open waits for its own arrival.
-	const [arrived, setArrived] = useState(false)
-
-	if (!open && arrived) setArrived(false)
-
-	const { onAnimationComplete } = useOpenComplete(open, preset.animate, () => {
-		setArrived(true)
-
-		onOpenComplete?.()
-	})
+	const { onAnimationComplete } = useOpenComplete(open, preset.animate, onOpenComplete)
 
 	// An overlay in a container seals only the container, and Tab goes on into
 	// the page outside it. `aria-modal` would hide that page from assistive
@@ -135,11 +120,7 @@ export function PanelSurface<P extends PanelMotion>({
 			{...props}
 			{...preset}
 			onAnimationComplete={onAnimationComplete}
-			{...ariaProps}
-			aria-label={ariaProps['aria-labelledby'] ? undefined : ariaLabel}
-			id={panelId}
-			tabIndex={-1}
-			className={cn('outline-none', className)}
+			className={className}
 			onClick={composeEventHandlers(onClick, (event) => event.stopPropagation(), {
 				checkForDefaultPrevented: false,
 			})}
@@ -163,8 +144,10 @@ export function PanelSurface<P extends PanelMotion>({
 			container={container}
 			initialFocus={initialFocus}
 			returnFocusTo={returnFocusTo}
-			arrived={arrived}
 			backdropClassName={k({ surface }).backdrop}
+			{...ariaProps}
+			aria-label={ariaProps['aria-labelledby'] ? undefined : ariaLabel}
+			id={panelId}
 		>
 			{panel}
 		</Overlay>

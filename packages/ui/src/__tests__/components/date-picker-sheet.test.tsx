@@ -3,7 +3,16 @@ import { describe, expect, it, vi } from 'vitest'
 import { DatePicker, type DatePickerProps } from '../../components/date-picker'
 import { GlassProvider } from '../../providers/glass'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
-import { bySlot, renderUI, screen, setupUser, stubMatchMedia, waitFor, within } from '../helpers'
+import {
+	bySlot,
+	getSlot,
+	renderUI,
+	screen,
+	setupUser,
+	stubMatchMedia,
+	waitFor,
+	within,
+} from '../helpers'
 
 /**
  * A picker on a phone opens as a bottom sheet. The phone is a stubbed media
@@ -42,7 +51,7 @@ describe('DatePicker on a phone', () => {
 
 		const sheet = screen.getByRole('dialog', { name: 'Select a date' })
 
-		expect(sheet).toHaveAttribute('data-slot', 'drawer')
+		expect(bySlot(sheet, 'drawer')).not.toBeNull()
 
 		expect(within(sheet).getByRole('listbox')).toBeInTheDocument()
 
@@ -62,7 +71,7 @@ describe('DatePicker on a phone', () => {
 
 		const sheet = screen.getByRole('dialog', { name: 'Select a date' })
 
-		expect(sheet.hasAttribute('data-glass')).toBe(inGlass)
+		expect(getSlot(sheet, 'drawer').hasAttribute('data-glass')).toBe(inGlass)
 	})
 
 	it('commits a picked day and closes the sheet', async () => {

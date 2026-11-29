@@ -39,7 +39,12 @@ describe('dashboard expand dialog Escape (real focus manager)', () => {
 
 		const dialog = await screen.findByRole('dialog', { name: 'Trend' })
 
-		// The dialog focuses the plot, its first tab stop, once the chart measures its box.
+		// The overlay focuses the dialog, and Tab goes to the plot, its first tab
+		// stop, once the chart measures its box.
+		await expect.poll(() => document.activeElement).toBe(dialog)
+
+		await userEvent.keyboard('{Tab}')
+
 		await expect.poll(() => document.activeElement).toBe(bySlot(dialog, 'chart-plot'))
 
 		const plot = getSlot(dialog, 'chart-plot')

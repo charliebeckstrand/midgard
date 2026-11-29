@@ -1611,7 +1611,7 @@ describe('CommandPalette glass', () => {
 			</GlassSurfacesContext>,
 		)
 
-		expect(screen.getByRole('dialog')).toHaveAttribute('data-glass', '')
+		expect(getSlot(screen.getByRole('dialog'), 'dialog')).toHaveAttribute('data-glass', '')
 	})
 })
 
