@@ -14,6 +14,7 @@ import {
 import { findBuiltInOperator } from '../../modules/query/engine/query-operators'
 import { QueryBuilderRuleValue } from '../../modules/query/query-builder'
 import { ControlLockContext } from '../../primitives/control/context'
+import { PortalContext } from '../../primitives/portal'
 import {
 	allBySlot,
 	bySlot,
@@ -1187,6 +1188,45 @@ describe('QueryBuilder form binding', () => {
 		fireEvent.blur(add, { relatedTarget: null })
 
 		expect(onBlur).toHaveBeenCalledTimes(2)
+
+		expect(probe).toHaveAttribute('data-touched', 'true')
+	})
+
+	// The Add menu is a portal. It is in the builder, but not in the DOM of the
+	// builder.
+	it('does not touch the field when the focus moves into its portaled Add menu', async () => {
+		const { container } = renderUI(
+			<PortalContext value={document.body}>
+				<Form defaultValues={{ filter: seed() }}>
+					<QueryBuilder fields={fields} name="filter" />
+					<FieldProbe name="filter" />
+					<button type="button">Outside</button>
+				</Form>
+			</PortalContext>,
+		)
+
+		const probe = getSlot(container, 'field-probe')
+
+		const add = screen.getByRole('button', { name: 'Add' })
+
+		act(() => add.focus())
+
+		openAddMenu()
+
+		act(() => addRuleItem().focus())
+
+		act(() => addGroupItem().focus())
+
+		await act(async () => {})
+
+		expect(container.contains(addGroupItem())).toBe(false)
+
+		expect(probe).not.toHaveAttribute('data-touched', 'true')
+
+		act(() => screen.getByRole('button', { name: 'Outside' }).focus())
+
+		// The touch waits one microtask for a focus in a portaled part.
+		await act(async () => {})
 
 		expect(probe).toHaveAttribute('data-touched', 'true')
 	})

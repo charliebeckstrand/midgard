@@ -6,6 +6,7 @@ import { useControlProps } from '../../../components/control/use-control-props'
 import { useControlScope } from '../../../components/control/use-control-scope'
 import { Fieldset } from '../../../components/fieldset'
 import { cn } from '../../../core/cn'
+import { useFocusLeave } from '../../../hooks/use-focus-leave'
 import { useStableEvent } from '../../../hooks/use-stable-event'
 import { ControlLockContext } from '../../../primitives/control/context'
 import { useFormValue } from '../../../primitives/form/use-form-value'
@@ -173,6 +174,7 @@ export function QueryBuilder({
 	requireRule = false,
 	reorder = false,
 	className,
+	onFocus,
 	onBlur,
 	...props
 }: QueryBuilderProps) {
@@ -219,12 +221,20 @@ export function QueryBuilder({
 	const getRoot = useStableEvent(() => root)
 
 	// The builder is touched when the focus leaves it, and not when the focus
-	// moves to a different part of it. The handler of the consumer cannot stop
-	// the touch.
+	// moves to a different part of it, such as the portaled Add menu or the
+	// panel of a Select. The handler of the consumer cannot stop the touch.
+	const focusLeave = useFocusLeave(form.setTouched)
+
+	function handleFocus(event: FocusEvent<HTMLFieldSetElement>) {
+		onFocus?.(event)
+
+		focusLeave.onFocus()
+	}
+
 	function handleBlur(event: FocusEvent<HTMLFieldSetElement>) {
 		onBlur?.(event)
 
-		if (!event.currentTarget.contains(event.relatedTarget)) form.setTouched()
+		focusLeave.onBlur(event)
 	}
 
 	const [move] = useState(() => createQueryMove(getRoot))
@@ -259,6 +269,7 @@ export function QueryBuilder({
 				{...shared.validation}
 				disabled={disabled}
 				className={cn(slots.base, className)}
+				onFocus={handleFocus}
 				onBlur={handleBlur}
 			>
 				{/* The id and the description of a wrapper are for the root alone. */}
