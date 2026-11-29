@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Label } from 'ui/fieldset'
+import { Input } from 'ui/input'
 import {
 	FormFilters,
 	FormFiltersBar,
@@ -7,8 +8,7 @@ import {
 	FormFiltersPrefix,
 	FormFiltersRow,
 	FormFiltersSuffix,
-} from 'ui/form'
-import { Input } from 'ui/input'
+} from 'ui/modules/form'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
 import { Text } from 'ui/text'
 import { FiltersReset, FilterValue } from './parts.tsx'

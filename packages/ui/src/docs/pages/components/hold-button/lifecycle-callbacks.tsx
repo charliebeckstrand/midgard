@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { HoldButton } from 'ui/hold-button'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { holdEvents } from './hold-events.ts'
 

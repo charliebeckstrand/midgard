@@ -1,7 +1,7 @@
 import { Field, Label, Message } from 'ui/fieldset'
-import { Form, FormSubmit } from 'ui/form'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
-import { Stack } from 'ui/stack'
+import { Form, FormSubmit } from 'ui/modules/form'
+import { Stack } from 'ui/structure/stack'
 import { teamName, teams } from './teams.ts'
 
 type Announcement = { teams: string[] }

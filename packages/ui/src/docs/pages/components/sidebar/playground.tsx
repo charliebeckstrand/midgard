@@ -1,5 +1,4 @@
 import { Aperture, ChartBar, House, Inbox, Users } from 'lucide-react'
-import { Flex } from 'ui/flex'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
 import {
@@ -12,6 +11,7 @@ import {
 	type SidebarProps,
 	useSidebarMini,
 } from 'ui/sidebar'
+import { Flex } from 'ui/structure/flex'
 
 const items = [
 	{ value: 'home', label: 'Home', icon: <House /> },

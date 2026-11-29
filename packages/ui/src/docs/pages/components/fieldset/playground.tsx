@@ -1,6 +1,6 @@
 import { Description, Field, Fieldset, type FieldsetProps, Label, Legend } from 'ui/fieldset'
 import { Input } from 'ui/input'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Textarea } from 'ui/textarea'
 
 export default function FieldsetPlayground(props: FieldsetProps) {

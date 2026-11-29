@@ -1,7 +1,7 @@
 import { cn, dataAttr } from 'ui/core'
-import { Flex } from 'ui/flex'
 import { Icon } from 'ui/icon'
 import { useIntl } from 'ui/primitives/intl'
+import { Flex } from 'ui/structure/flex'
 import { sen } from '../../../recipes/kiso/index.ts'
 import { sectionLabel } from '../app-messages.ts'
 import { sectionIcon } from '../section-icon.tsx'

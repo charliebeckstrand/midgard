@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { ScatterChart } from 'ui/chart'
-import { Flex } from 'ui/flex'
-import { Stack } from 'ui/stack'
+import { ScatterChart } from 'ui/modules/chart'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { stops } from '../data.ts'
 
 export default function Animated() {

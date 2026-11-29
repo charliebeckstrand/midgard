@@ -1,7 +1,7 @@
 import { Button } from 'ui/button'
 import { Heading, type HeadingLevel } from 'ui/heading'
 import { defineMessages, IntlMessage, useIntl } from 'ui/primitives/intl'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 
 const messages = defineMessages({

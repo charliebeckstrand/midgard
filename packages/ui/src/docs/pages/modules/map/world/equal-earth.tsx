@@ -1,4 +1,4 @@
-import { MapPlat } from 'ui/map'
+import { MapPlat } from 'ui/modules/map'
 import { world } from './data.ts'
 
 export default function EqualEarth() {

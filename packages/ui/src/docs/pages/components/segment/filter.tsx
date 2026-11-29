@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Badge } from 'ui/badge'
 import { List, ListItem, ListLabel } from 'ui/list'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { campaignStatuses, campaigns } from './campaigns.ts'
 
 const colors = { active: 'green', archived: 'zinc' } as const

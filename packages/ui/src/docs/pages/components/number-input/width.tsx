@@ -1,5 +1,5 @@
-import { Flex } from 'ui/flex'
 import { NumberInput } from 'ui/number-input'
+import { Flex } from 'ui/structure/flex'
 
 export default function Width() {
 	return (

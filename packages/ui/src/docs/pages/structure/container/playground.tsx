@@ -1,4 +1,4 @@
-import { Container, type ContainerProps } from 'ui/container'
+import { Container, type ContainerProps } from 'ui/structure/container'
 
 export default function ContainerPlayground(props: ContainerProps) {
 	return (

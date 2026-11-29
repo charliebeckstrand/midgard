@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Button } from 'ui/button'
-import { HeatmapChart } from 'ui/chart'
-import { Flex } from 'ui/flex'
+import { HeatmapChart } from 'ui/modules/chart'
 import { useIntl } from 'ui/primitives/intl'
 import { useDateFormat } from 'ui/providers/locale'
-import { Stack } from 'ui/stack'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { activity, greens } from '../data.ts'
 
 export default function Animated() {

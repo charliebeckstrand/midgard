@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Flex } from 'ui/flex'
-import { MapPlat, MapPoints } from 'ui/map'
+import { MapPlat, MapPoints } from 'ui/modules/map'
 import { useIntl } from 'ui/primitives/intl'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
-import { Stack } from 'ui/stack'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { labelOfState, miles, stateFrame } from '../data.ts'
 import { deliveryStops } from './data.ts'
 

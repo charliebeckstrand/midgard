@@ -1,7 +1,7 @@
 import { Maximize2 } from 'lucide-react'
 import { useState } from 'react'
-import { Grid, type GridColumn } from 'ui/grid'
 import { IconButton } from 'ui/icon-button'
+import { Grid, type GridColumn } from 'ui/modules/grid'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
 import { applyChanges, EditHelp, initialPeople, type Person, personColumns } from './people.tsx'
 

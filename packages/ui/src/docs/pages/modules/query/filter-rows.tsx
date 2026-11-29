@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { evaluateQuery, QueryBuilder, type QueryGroup } from 'ui/query'
-import { Stack } from 'ui/stack'
+import { evaluateQuery, QueryBuilder, type QueryGroup } from 'ui/modules/query'
+import { Stack } from 'ui/structure/stack'
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from 'ui/table'
 import { fields, members, seed } from './data.ts'
 

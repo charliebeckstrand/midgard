@@ -286,7 +286,7 @@ describe('componentEvent', () => {
 describe('labelPage', () => {
 	it('binds the events to the file of the page on the first line', () => {
 		const code = [
-			"import { Grid } from 'ui/grid'",
+			"import { Grid } from 'ui/modules/grid'",
 			'export const a = <Grid onSort={useSort()} />',
 		].join('\n')
 
@@ -300,7 +300,7 @@ describe('labelPage', () => {
 	})
 
 	it('gives nothing for a page with no value to wrap', () => {
-		const code = "import { Grid } from 'ui/grid'\nexport const a = <Grid />"
+		const code = "import { Grid } from 'ui/modules/grid'\nexport const a = <Grid />"
 
 		expect(labelPage(parseAst(code, { lang: 'tsx' }), code, FILE)).toBeUndefined()
 	})

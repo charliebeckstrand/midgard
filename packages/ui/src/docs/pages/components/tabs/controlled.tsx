@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Button } from 'ui/button'
-import { Flex } from 'ui/flex'
+import { Flex } from 'ui/structure/flex'
 import { Tab, TabContent, TabContents, TabList, Tabs } from 'ui/tabs'
 import { Text } from 'ui/text'
 

@@ -1,5 +1,5 @@
 import { Divider, type DividerProps } from 'ui/divider'
-import { Flex } from 'ui/flex'
+import { Flex } from 'ui/structure/flex'
 
 export default function DividerPlayground(props: DividerProps) {
 	return (

@@ -1,7 +1,6 @@
 import { Fragment, useRef, useState } from 'react'
 import { Button } from 'ui/button'
 import { Card } from 'ui/card'
-import { Flex } from 'ui/flex'
 import {
 	Stepper,
 	StepperPanel,
@@ -10,6 +9,7 @@ import {
 	StepperStep,
 	StepperTitle,
 } from 'ui/stepper'
+import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 import { instructions, steps } from './steps.ts'
 

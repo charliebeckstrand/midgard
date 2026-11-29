@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from 'ui/button'
 import { Odometer } from 'ui/odometer'
 import { useFormat } from 'ui/providers/locale'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 
 export default function Currency() {

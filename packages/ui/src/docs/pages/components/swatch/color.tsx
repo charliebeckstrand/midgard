@@ -1,4 +1,4 @@
-import { Flex } from 'ui/flex'
+import { Flex } from 'ui/structure/flex'
 import { Swatch } from 'ui/swatch'
 import { Text } from 'ui/text'
 

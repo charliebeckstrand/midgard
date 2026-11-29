@@ -1,4 +1,4 @@
-import { Grid, type GridColumn } from 'ui/grid'
+import { Grid, type GridColumn } from 'ui/modules/grid'
 import { Text } from 'ui/text'
 import { personStatuses, roles } from '../../../../data/people.ts'
 import { columns, manyPeople, type Person } from '../data.tsx'

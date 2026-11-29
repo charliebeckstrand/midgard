@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Code } from 'ui/code'
-import { QueryBuilder, type QueryGroup, serializeQuery } from 'ui/query'
-import { Stack } from 'ui/stack'
+import { QueryBuilder, type QueryGroup, serializeQuery } from 'ui/modules/query'
+import { Stack } from 'ui/structure/stack'
 import { fields, seed } from './data.ts'
 
 // `serializeQuery` writes the query as the value of a search param. On load,

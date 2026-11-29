@@ -1,4 +1,4 @@
-import type { LngLat } from 'ui/map'
+import type { LngLat } from 'ui/modules/map'
 import { names } from '../../../kit/proper-names.ts'
 
 /** The hub of a distribution network in Kansas City. The network is not real. */

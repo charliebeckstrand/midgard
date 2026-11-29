@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { foldText } from 'ui/core'
 import {
 	type ChatCitation,
 	ChatPrompt,
@@ -7,9 +8,8 @@ import {
 	type ChatTransport,
 	useChatDraft,
 	useChatSend,
-} from 'ui/chat'
-import { foldText } from 'ui/core'
-import { Stack } from 'ui/stack'
+} from 'ui/modules/chat'
+import { Stack } from 'ui/structure/stack'
 
 const DATASETS = [
 	{ key: 'late', label: 'Late stops', description: 'Stops that missed their window' },

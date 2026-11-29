@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
-import { Flex } from 'ui/flex'
 import { useScrollRegion } from 'ui/hooks'
 import { defineMessages, useIntl } from 'ui/primitives/intl'
+import { Flex } from 'ui/structure/flex'
 import { sen } from '../../../recipes/kiso/index.ts'
 import { clearActions, getNoActions, readActions, subscribeActions } from './example-action-log.ts'
 

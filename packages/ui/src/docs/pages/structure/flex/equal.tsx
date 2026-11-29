@@ -1,5 +1,5 @@
 import { Card } from 'ui/card'
-import { Flex } from 'ui/flex'
+import { Flex } from 'ui/structure/flex'
 
 export default function Equal() {
 	return (

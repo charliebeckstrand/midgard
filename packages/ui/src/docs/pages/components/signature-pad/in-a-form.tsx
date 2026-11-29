@@ -1,9 +1,9 @@
 import { Description, Field, Label, Message } from 'ui/fieldset'
-import { Flex } from 'ui/flex'
-import { Form, FormSubmit } from 'ui/form'
 import { Input } from 'ui/input'
+import { Form, FormSubmit } from 'ui/modules/form'
 import { SignaturePad } from 'ui/signature-pad'
-import { Stack } from 'ui/stack'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 
 type Agreement = { signature: string | null; typedName: string }
 

@@ -1,5 +1,8 @@
 import { Pencil } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useConfirm } from 'ui/confirm'
+import type { ContextMenuConfig } from 'ui/context-menu'
+import { Drawer, DrawerBody, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
 import {
 	type ChatCitation,
 	ChatCitationProvider,
@@ -8,11 +11,8 @@ import {
 	ChatTranscript,
 	useChatDraft,
 	useChatSend,
-} from 'ui/chat'
-import { useConfirm } from 'ui/confirm'
-import type { ContextMenuConfig } from 'ui/context-menu'
-import { Drawer, DrawerBody, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
-import { Stack } from 'ui/stack'
+} from 'ui/modules/chat'
+import { Stack } from 'ui/structure/stack'
 import { transport } from './reply.ts'
 import { targets } from './targets.tsx'
 

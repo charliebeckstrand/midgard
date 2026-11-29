@@ -1,5 +1,5 @@
 import { Alert } from 'ui/alert'
-import { Grid } from 'ui/grid'
+import { Grid } from 'ui/modules/grid'
 import { columns } from '../data.tsx'
 
 export default function ErrorState() {

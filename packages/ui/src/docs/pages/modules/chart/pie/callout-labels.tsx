@@ -1,4 +1,4 @@
-import { PieChart } from 'ui/chart'
+import { PieChart } from 'ui/modules/chart'
 import { sources } from '../data.ts'
 
 export default function CalloutLabels() {

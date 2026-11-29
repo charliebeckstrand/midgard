@@ -1,4 +1,4 @@
-import { Stack, type StackProps } from 'ui/stack'
+import { Stack, type StackProps } from 'ui/structure/stack'
 import { items } from '../items.ts'
 
 export default function StackPlayground(props: StackProps) {

@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { PageSuggestions } from '../../search/ui/page-suggestions.tsx'
 
 /**

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { FileUploadDrop } from 'ui/file-upload'
 import { ProgressBar } from 'ui/progress'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 
 export default function UploadProgress() {

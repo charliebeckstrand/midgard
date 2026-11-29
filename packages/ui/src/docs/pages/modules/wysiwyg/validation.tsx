@@ -1,5 +1,5 @@
 import { Field, Label, Message } from 'ui/fieldset'
-import { Wysiwyg } from 'ui/wysiwyg'
+import { Wysiwyg } from 'ui/modules/wysiwyg'
 import { drafts } from './drafts.ts'
 
 export default function Validation() {

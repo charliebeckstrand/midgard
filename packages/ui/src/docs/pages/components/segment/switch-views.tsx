@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Card, CardBody, CardDescription, CardTitle } from 'ui/card'
-import { Columns } from 'ui/columns'
 import { List, ListItem, ListLabel } from 'ui/list'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
-import { Stack } from 'ui/stack'
+import { Columns } from 'ui/structure/columns'
+import { Stack } from 'ui/structure/stack'
 import { campaigns } from './campaigns.ts'
 
 // Each pick shows another view, so an arrow key moves only the focus, and

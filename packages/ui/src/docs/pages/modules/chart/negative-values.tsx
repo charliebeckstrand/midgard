@@ -1,4 +1,4 @@
-import { BarChart } from 'ui/chart'
+import { BarChart } from 'ui/modules/chart'
 import { swings } from './data.ts'
 
 export default function NegativeValues() {

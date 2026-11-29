@@ -1,4 +1,4 @@
-import type { QueryField } from 'ui/query'
+import type { QueryField } from 'ui/modules/query'
 import { monthNames } from '../../../data/calendar.ts'
 import { products as productWords, regions as regionWords } from '../../../data/commerce.ts'
 

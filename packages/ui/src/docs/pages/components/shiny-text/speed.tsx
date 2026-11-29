@@ -1,5 +1,5 @@
 import { ShinyText } from 'ui/shiny-text'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 
 const speeds = [1, 2, 4] as const
 

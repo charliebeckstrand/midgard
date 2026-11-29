@@ -6,7 +6,7 @@ import {
 	KanbanColumnBody,
 	KanbanColumnHeader,
 	KanbanColumnTitle,
-} from 'ui/kanban'
+} from 'ui/modules/kanban'
 import { Text } from 'ui/text'
 import { columns, type Load } from './loads.ts'
 

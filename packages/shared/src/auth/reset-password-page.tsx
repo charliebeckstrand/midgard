@@ -2,9 +2,9 @@
 
 import { useRouter } from 'next/navigation'
 import { Field, Label, Message } from 'ui/fieldset'
-import { Form, FormError, FormSubmit, type FormSubmitHandler } from 'ui/form'
 import { AuthLayout } from 'ui/layouts'
 import { Link } from 'ui/link'
+import { Form, FormError, FormSubmit, type FormSubmitHandler } from 'ui/modules/form'
 import { PasswordInput } from 'ui/password-input'
 import { useIntl } from 'ui/primitives/intl'
 import { Text } from 'ui/text'

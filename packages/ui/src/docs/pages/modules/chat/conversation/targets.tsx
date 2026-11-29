@@ -1,5 +1,5 @@
-import { BarChart } from 'ui/chart'
-import type { ChatCitation, ChatCitationTargets } from 'ui/chat'
+import { BarChart } from 'ui/modules/chart'
+import type { ChatCitation, ChatCitationTargets } from 'ui/modules/chat'
 
 /** The late stops of one day, on the north and the south routes. */
 export type LateDay = { day: string; north: number; south: number }

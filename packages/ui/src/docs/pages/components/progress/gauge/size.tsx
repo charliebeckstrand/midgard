@@ -1,5 +1,5 @@
-import { Flex } from 'ui/flex'
 import { ProgressGauge } from 'ui/progress'
+import { Flex } from 'ui/structure/flex'
 
 const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const
 

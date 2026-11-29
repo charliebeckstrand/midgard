@@ -1,4 +1,4 @@
-import type { MapFeatureCollection } from 'ui/map'
+import type { MapFeatureCollection } from 'ui/modules/map'
 
 /**
  * The call of the browser to the county shapes of a state. The route handler

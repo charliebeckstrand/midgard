@@ -1,7 +1,7 @@
 import { Checkbox, CheckboxField } from 'ui/checkbox'
 import { Label, Message } from 'ui/fieldset'
-import { Form, FormSubmit } from 'ui/form'
-import { Stack } from 'ui/stack'
+import { Form, FormSubmit } from 'ui/modules/form'
+import { Stack } from 'ui/structure/stack'
 
 export default function Checkboxes() {
 	return (

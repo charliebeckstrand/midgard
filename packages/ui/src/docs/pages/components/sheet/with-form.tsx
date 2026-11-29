@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
 import { Field, Label } from 'ui/fieldset'
-import { Form, FormSubmit } from 'ui/form'
 import { Input } from 'ui/input'
+import { Form, FormSubmit } from 'ui/modules/form'
 import {
 	Sheet,
 	SheetBody,
@@ -15,7 +15,7 @@ import {
 	SheetTitle,
 	SheetTrigger,
 } from 'ui/sheet'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Textarea } from 'ui/textarea'
 
 export default function WithForm() {

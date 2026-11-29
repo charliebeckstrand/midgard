@@ -1,5 +1,5 @@
-import { ChatMessage } from 'ui/chat'
 import { DateTime } from 'ui/date-time'
+import { ChatMessage } from 'ui/modules/chat'
 
 // The time of a message, as `formatTime` writes it.
 const TIME = { hour: 'numeric', minute: 'numeric' } as const

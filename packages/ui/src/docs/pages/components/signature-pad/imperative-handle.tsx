@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { Button } from 'ui/button'
-import { Flex } from 'ui/flex'
 import { useIntl } from 'ui/primitives/intl'
 import { SignaturePad, type SignaturePadHandle } from 'ui/signature-pad'
+import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 
 /** The state of the last save, or the length of the data URL of the saved PNG. */

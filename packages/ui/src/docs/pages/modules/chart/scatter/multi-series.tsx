@@ -1,4 +1,4 @@
-import { ScatterChart } from 'ui/chart'
+import { ScatterChart } from 'ui/modules/chart'
 import { useIntl } from 'ui/primitives/intl'
 import { stops } from '../data.ts'
 

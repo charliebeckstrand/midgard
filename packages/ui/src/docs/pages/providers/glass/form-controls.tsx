@@ -6,7 +6,7 @@ import { Field, Label } from 'ui/fieldset'
 import { NumberInput } from 'ui/number-input'
 import { GlassProvider } from 'ui/providers/glass'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 
 const people = ['Wade Cooper', 'Arlene McCoy', 'Devon Webb', 'Tom Cook']
 

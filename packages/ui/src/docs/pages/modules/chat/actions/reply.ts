@@ -7,7 +7,7 @@ import {
 	type ChatTransport,
 	fromAgUiEvents,
 	toAgUiToolMessage,
-} from 'ui/chat'
+} from 'ui/modules/chat'
 
 /** The name of the tool that asks the reader, as the agent declares it. */
 const TOOL = 'ask_reader'

@@ -1,4 +1,4 @@
-import type { ChartLegendPlacement } from 'ui/chart'
+import type { ChartLegendPlacement } from 'ui/modules/chart'
 import { dayNames, monthNames, weekNames } from '../../../data/calendar.ts'
 import { words } from '../../../data/words.ts'
 

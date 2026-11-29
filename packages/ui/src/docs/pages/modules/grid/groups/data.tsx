@@ -1,4 +1,4 @@
-import type { GridColumn, GridColumnGroup } from 'ui/grid'
+import type { GridColumn, GridColumnGroup } from 'ui/modules/grid'
 import { regions } from '../../../../data/commerce.ts'
 import { MoneyText } from '../data.tsx'
 

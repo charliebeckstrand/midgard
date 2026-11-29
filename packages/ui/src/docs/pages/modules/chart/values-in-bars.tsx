@@ -1,4 +1,4 @@
-import { BarChart } from 'ui/chart'
+import { BarChart } from 'ui/modules/chart'
 import { useIntl } from 'ui/primitives/intl'
 import { team } from './data.ts'
 

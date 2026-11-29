@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render } from '@testing-library/react'
 import { createElement as h, type ReactNode } from 'react'
-import type { ChartPress } from 'ui/chart'
+import type { ChartPress } from 'ui/modules/chart'
 import { describe, expect, it, vi } from 'vitest'
 import { PlacesMap, type PlacesMapProps } from '../../components/places-map/places-map'
 import { WORLD } from '../../utilities/places-view'

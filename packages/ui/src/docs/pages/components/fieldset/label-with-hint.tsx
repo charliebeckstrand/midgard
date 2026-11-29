@@ -1,8 +1,8 @@
 import { Info } from 'lucide-react'
 import { Field, Label } from 'ui/fieldset'
-import { Flex } from 'ui/flex'
 import { IconButton } from 'ui/icon-button'
 import { Input } from 'ui/input'
+import { Flex } from 'ui/structure/flex'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
 
 export default function LabelWithHint() {

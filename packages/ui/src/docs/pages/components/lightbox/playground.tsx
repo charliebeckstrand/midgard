@@ -1,5 +1,5 @@
-import { Columns } from 'ui/columns'
 import { Lightbox, type LightboxProps, LightboxTrigger } from 'ui/lightbox'
+import { Columns } from 'ui/structure/columns'
 import { photos } from './photos.ts'
 
 export default function LightboxPlayground(props: LightboxProps) {

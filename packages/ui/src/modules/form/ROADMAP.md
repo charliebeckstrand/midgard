@@ -4,7 +4,7 @@
 
 ## Status
 
-`ui/form` holds `Form` and its parts: `FormSubmit`, `FormReset`, `FormError`, and `FormErrorSummary`. It also holds the filter bar `FormFilters` and its parts, the schema adapter `zodResolver`, and the public hooks of the binding contract. The parts of the bar take the `FormFilters` prefix, and their anchors take the `form-filters` prefix.
+`ui/modules/form` holds `Form` and its parts: `FormSubmit`, `FormReset`, `FormError`, and `FormErrorSummary`. It also holds the filter bar `FormFilters` and its parts, the schema adapter `zodResolver`, and the public hooks of the binding contract. The parts of the bar take the `FormFilters` prefix, and their anchors take the `form-filters` prefix.
 
 The binding contract is in [`primitives/form`](../../primitives/form). It holds the store and the actions of a form, the slice hooks of a field and of the status, and the binding cascade. A component sits below a module, so the contract is a primitive with no entry point. The barrel of this module re-exports its public hooks. [`component-boundary.test.ts`](../../__tests__/boundary/component-boundary.test.ts) lets a module barrel re-export the internal primitive of its own name, and no other primitive.
 

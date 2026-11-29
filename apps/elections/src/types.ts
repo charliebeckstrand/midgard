@@ -1,4 +1,4 @@
-import type { MapSeriesColor } from 'ui/map'
+import type { MapSeriesColor } from 'ui/modules/map'
 import type { DateText } from 'ui/server'
 
 /**

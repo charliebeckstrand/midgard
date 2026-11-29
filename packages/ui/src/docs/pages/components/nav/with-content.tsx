@@ -1,5 +1,5 @@
 import { Nav, NavContent, NavContents, NavItem, NavList } from 'ui/nav'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 
 // `NavContents` is a direct child of `Nav`, so the panels render after the

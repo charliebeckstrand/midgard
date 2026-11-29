@@ -1,4 +1,4 @@
-import { AreaChart } from 'ui/chart'
+import { AreaChart } from 'ui/modules/chart'
 import { months } from '../data.ts'
 
 export default function SingleSeries() {

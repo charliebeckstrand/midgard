@@ -1,5 +1,5 @@
 import type { AddressSuggestion } from 'ui/address-input'
-import type { FormProps } from 'ui/form'
+import type { FormProps } from 'ui/modules/form'
 import type { PlaceCategory, Trip, TripDraft, TripStop, VisitDraft } from '../../types'
 import { fromDay, toDay } from '../../utilities/places-filter'
 import { withinTrip } from '../../utilities/places-trips'

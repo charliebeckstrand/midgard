@@ -1,7 +1,12 @@
 import { RotateCcw } from 'lucide-react'
 import { useCallback } from 'react'
-import { ChatCitationProvider, type ChatMessageData, ChatTranscript, useChatSend } from 'ui/chat'
 import type { ContextMenuConfig } from 'ui/context-menu'
+import {
+	ChatCitationProvider,
+	type ChatMessageData,
+	ChatTranscript,
+	useChatSend,
+} from 'ui/modules/chat'
 import { transport } from './reply.ts'
 import { targets } from './targets.tsx'
 

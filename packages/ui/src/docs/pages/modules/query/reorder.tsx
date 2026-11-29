@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { QueryBuilder, type QueryGroup, QuerySummary } from 'ui/query'
-import { Stack } from 'ui/stack'
+import { QueryBuilder, type QueryGroup, QuerySummary } from 'ui/modules/query'
+import { Stack } from 'ui/structure/stack'
 import { fields, filters } from './data.ts'
 
 export default function Reorder() {

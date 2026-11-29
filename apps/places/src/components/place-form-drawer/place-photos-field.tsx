@@ -10,10 +10,10 @@ import {
 	FileUploadInput,
 	formatFileNames,
 } from 'ui/file-upload'
-import { useFormStatus, useFormValue } from 'ui/form'
 import { Icon } from 'ui/icon'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import { List, ListItem } from 'ui/list'
+import { useFormStatus, useFormValue } from 'ui/modules/form'
 import { ProgressGauge } from 'ui/progress'
 import { Flex } from 'ui/structure/flex'
 import { MAX_PHOTO_BYTES, MAX_PHOTO_MB, PHOTO_TYPE_NAMES, PHOTO_TYPES } from '../../api/places-api'

@@ -1,4 +1,4 @@
-import { Grid } from 'ui/grid'
+import { Grid } from 'ui/modules/grid'
 import { people, searchableColumns } from '../data.tsx'
 
 export default function Search() {

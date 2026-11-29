@@ -1,4 +1,4 @@
-import { type LngLat, MapGeofence, MapPlat, MapPoint, type MapSeriesColor } from 'ui/map'
+import { type LngLat, MapGeofence, MapPlat, MapPoint, type MapSeriesColor } from 'ui/modules/map'
 import { cities } from '../../../../data/places.ts'
 import { states } from '../data.ts'
 

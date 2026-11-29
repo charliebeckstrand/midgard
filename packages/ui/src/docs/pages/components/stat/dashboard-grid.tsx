@@ -1,9 +1,9 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { Card, CardBody } from 'ui/card'
-import { Flex } from 'ui/flex'
 import { Icon } from 'ui/icon'
 import { useIntl } from 'ui/primitives/intl'
 import { Stat, StatDelta, StatLabel, StatValue } from 'ui/stat'
+import { Flex } from 'ui/structure/flex'
 
 // A change shows its sign, and no sign when it is zero.
 const delta = { style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 1 } as const

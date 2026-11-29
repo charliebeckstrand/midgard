@@ -1,5 +1,4 @@
 import { Folder, House, Inbox, LogOut, MessageCircle, Plus, Settings } from 'lucide-react'
-import { Flex } from 'ui/flex'
 import { Heading } from 'ui/heading'
 import { IconButton } from 'ui/icon-button'
 import {
@@ -12,7 +11,8 @@ import {
 	SidebarList,
 	SidebarSection,
 } from 'ui/sidebar'
-import { Spacer } from 'ui/spacer'
+import { Flex } from 'ui/structure/flex'
+import { Spacer } from 'ui/structure/spacer'
 import { Text } from 'ui/text'
 
 const main = [

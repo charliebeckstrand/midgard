@@ -1,9 +1,9 @@
 import { Checkbox, CheckboxField } from 'ui/checkbox'
 import { Field, Label, Message } from 'ui/fieldset'
-import { Form, FormErrorSummary, FormSubmit } from 'ui/form'
 import { Input } from 'ui/input'
+import { Form, FormErrorSummary, FormSubmit } from 'ui/modules/form'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 
 const plans = [
 	{ id: 'starter', label: 'Starter' },

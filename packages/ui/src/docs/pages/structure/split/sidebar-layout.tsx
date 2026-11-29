@@ -1,5 +1,5 @@
 import { Card } from 'ui/card'
-import { Split } from 'ui/split'
+import { Split } from 'ui/structure/split'
 
 export default function SidebarLayout() {
 	return (

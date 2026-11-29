@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
-import { BarChart } from 'ui/chart'
+import { useMediaQuery } from 'ui/hooks'
+import { BarChart } from 'ui/modules/chart'
 import {
 	type ChatCitation,
 	ChatCitationProvider,
@@ -7,11 +8,10 @@ import {
 	ChatTranscript,
 	toCategorySelection,
 	toStopSelection,
-} from 'ui/chat'
-import { useMediaQuery } from 'ui/hooks'
-import { MapPlat, MapPoints } from 'ui/map'
+} from 'ui/modules/chat'
+import { MapPlat, MapPoints } from 'ui/modules/map'
 import { ResizableGroup, ResizableHandle, ResizablePanel } from 'ui/resizable'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { dayNames as day } from '../../../../data/calendar.ts'
 import { states } from '../../map/data.ts'
 import { lateByDay, lateStops } from '../late-stops.ts'

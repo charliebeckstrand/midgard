@@ -1,4 +1,4 @@
-import { type LngLat, MapPlat, MapPoint } from 'ui/map'
+import { type LngLat, MapPlat, MapPoint } from 'ui/modules/map'
 import { cities } from '../../../../data/places.ts'
 import { states } from '../data.ts'
 

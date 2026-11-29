@@ -8,7 +8,7 @@ import {
 	useResolvedPath,
 } from 'react-router'
 import { defineMessage, useIntl } from 'ui/primitives/intl'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Tab, TabContent, TabContents, TabList, Tabs } from 'ui/tabs'
 import { keepDebug } from '../debug/debug.ts'
 import { tabName, toSlug } from './names.ts'

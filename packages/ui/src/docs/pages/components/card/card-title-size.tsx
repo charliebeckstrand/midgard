@@ -1,5 +1,5 @@
 import { Card, CardTitle } from 'ui/card'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 
 const sizes = [
 	{ size: 'sm', label: 'Small' },

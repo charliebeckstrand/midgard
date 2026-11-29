@@ -4,7 +4,7 @@ import { Checkbox, CheckboxField } from 'ui/checkbox'
 import { Confirm } from 'ui/confirm'
 import { DialogBody } from 'ui/dialog'
 import { Label } from 'ui/fieldset'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 
 export default function WithBodyContent() {

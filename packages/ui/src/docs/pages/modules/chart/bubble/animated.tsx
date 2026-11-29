@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { BubbleChart } from 'ui/chart'
-import { Flex } from 'ui/flex'
+import { BubbleChart } from 'ui/modules/chart'
 import { useIntl } from 'ui/primitives/intl'
-import { Stack } from 'ui/stack'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { stops } from '../data.ts'
 
 export default function Animated() {

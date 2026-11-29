@@ -3,7 +3,7 @@
 import { Activity, type ComponentType, lazy, Suspense } from 'react'
 import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
-import type { MapFeatureCollection } from 'ui/map'
+import type { MapFeatureCollection } from 'ui/modules/map'
 import { Odometer } from 'ui/odometer'
 import { Placeholder } from 'ui/placeholder'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'

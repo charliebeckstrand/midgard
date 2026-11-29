@@ -1,10 +1,15 @@
 import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { Flex } from 'ui/flex'
-import { Grid, type GridCellRefusal, type GridColumn, type GridEditableConfig } from 'ui/grid'
 import { Icon } from 'ui/icon'
+import {
+	Grid,
+	type GridCellRefusal,
+	type GridColumn,
+	type GridEditableConfig,
+} from 'ui/modules/grid'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
+import { Flex } from 'ui/structure/flex'
 import { isRole } from '../../../../data/people.ts'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
 import { applyChanges, EditHelp, initialPeople, type Person, personColumns } from './people.tsx'

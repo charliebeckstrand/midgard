@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Grid, type GridColumn } from 'ui/grid'
 import { HoldButton } from 'ui/hold-button'
+import { Grid, type GridColumn } from 'ui/modules/grid'
 import { ResetButton } from '../../../../kit/reset-button.tsx'
 import { columns, type Person, people } from '../data.tsx'
 

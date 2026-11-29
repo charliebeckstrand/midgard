@@ -1,7 +1,7 @@
 import { Field, Label, Message } from 'ui/fieldset'
-import { Form, type FormProps, FormSubmit } from 'ui/form'
 import { Input } from 'ui/input'
-import { Stack } from 'ui/stack'
+import { Form, type FormProps, FormSubmit } from 'ui/modules/form'
+import { Stack } from 'ui/structure/stack'
 
 type Invite = { name: string; email: string }
 

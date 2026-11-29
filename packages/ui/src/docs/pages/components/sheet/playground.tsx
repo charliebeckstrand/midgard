@@ -9,7 +9,7 @@ import {
 	SheetTitle,
 	SheetTrigger,
 } from 'ui/sheet'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 
 const activity = [

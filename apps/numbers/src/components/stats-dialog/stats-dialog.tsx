@@ -1,8 +1,8 @@
 'use client'
 
 import type { User } from 'auth'
-import { BarChart } from 'ui/chart'
 import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
+import { BarChart } from 'ui/modules/chart'
 import { useIntl } from 'ui/primitives/intl'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Stat, StatLabel, StatValue, StatValueSkeleton } from 'ui/stat'

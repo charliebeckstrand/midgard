@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Grid, type GridColumn, type GridSortState } from 'ui/grid'
+import { Grid, type GridColumn, type GridSortState } from 'ui/modules/grid'
 import { type IntlShape, useIntl } from 'ui/primitives/intl'
 import { Sparkline } from 'ui/sparkline'
 

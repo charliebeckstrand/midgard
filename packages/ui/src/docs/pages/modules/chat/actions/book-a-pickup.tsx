@@ -5,7 +5,7 @@ import {
 	type ChatMessageData,
 	ChatTranscript,
 	useChatSend,
-} from 'ui/chat'
+} from 'ui/modules/chat'
 import { agentTransport } from './reply.ts'
 
 // The line that stays, and the line that the answer makes stale.

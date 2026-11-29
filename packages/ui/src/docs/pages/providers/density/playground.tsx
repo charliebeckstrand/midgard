@@ -1,17 +1,16 @@
 import { Activity, Inbox, Pencil, Settings, Trash, Users } from 'lucide-react'
 import { useState } from 'react'
 import { foldText } from 'ui/core'
-import { Flex } from 'ui/flex'
+import { Heading } from 'ui/heading'
+import { IconButton } from 'ui/icon-button'
+import { SidebarLayout, SidebarLayoutBody, SidebarLayoutHeader } from 'ui/layouts'
 import {
 	FormFilters,
 	FormFiltersBar,
 	FormFiltersClear,
 	FormFiltersField,
 	FormFiltersRow,
-} from 'ui/form'
-import { Heading } from 'ui/heading'
-import { IconButton } from 'ui/icon-button'
-import { SidebarLayout, SidebarLayoutBody, SidebarLayoutHeader } from 'ui/layouts'
+} from 'ui/modules/form'
 import { useIntl } from 'ui/primitives/intl'
 import { DensityProvider, type DensityProviderProps } from 'ui/providers/density'
 import { SearchInput } from 'ui/search-input'
@@ -24,7 +23,8 @@ import {
 	SidebarLabel,
 	SidebarSection,
 } from 'ui/sidebar'
-import { Stack } from 'ui/stack'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui/table'
 import { Text } from 'ui/text'
 import { type OrderStatus, orderStatuses, orders } from '../../../data/commerce.ts'

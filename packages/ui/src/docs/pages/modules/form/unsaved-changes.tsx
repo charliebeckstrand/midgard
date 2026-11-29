@@ -1,9 +1,9 @@
 import { Badge } from 'ui/badge'
 import { Field, Label, Message } from 'ui/fieldset'
-import { Flex } from 'ui/flex'
-import { Form, FormReset, FormSubmit, useFormStatus } from 'ui/form'
 import { Input } from 'ui/input'
-import { Stack } from 'ui/stack'
+import { Form, FormReset, FormSubmit, useFormStatus } from 'ui/modules/form'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { Textarea } from 'ui/textarea'
 import { profile } from './profile.ts'
 

@@ -1,8 +1,8 @@
 import { CircleDashed } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { ChatPrompt } from 'ui/chat'
 import { Icon } from 'ui/icon'
+import { ChatPrompt } from 'ui/modules/chat'
 
 export default function WithActions() {
 	const [value, setValue] = useState('')

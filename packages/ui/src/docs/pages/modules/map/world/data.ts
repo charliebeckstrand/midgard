@@ -1,4 +1,4 @@
-import type { MapTopology } from 'ui/map'
+import type { MapTopology } from 'ui/modules/map'
 import countries from 'world-atlas/countries-110m.json'
 
 /**

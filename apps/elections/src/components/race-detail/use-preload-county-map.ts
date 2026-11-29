@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import type { MapFeatureCollection } from 'ui/map'
+import type { MapFeatureCollection } from 'ui/modules/map'
 import { countyShapesQuery } from '../../queries/county-queries'
 import { loadCountyMap } from './load-county-map'
 

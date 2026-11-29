@@ -1,9 +1,9 @@
 import { Trash } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Flex } from 'ui/flex'
 import { HoldButton } from 'ui/hold-button'
 import { Icon } from 'ui/icon'
+import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 import { ResetButton } from '../../../kit/reset-button.tsx'
 

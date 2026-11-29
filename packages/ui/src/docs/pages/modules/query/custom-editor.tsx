@@ -10,8 +10,8 @@ import {
 	type QueryValueEditorProps,
 	QueryValueEditorProvider,
 	setOperators,
-} from 'ui/query'
-import { Stack } from 'ui/stack'
+} from 'ui/modules/query'
+import { Stack } from 'ui/structure/stack'
 import { type Person, profiles } from '../../../data/people.ts'
 
 /** The name of the person with `id`, as the label of a key in the query. */

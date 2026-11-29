@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Grid, type GridColumn } from 'ui/grid'
+import { Grid, type GridColumn } from 'ui/modules/grid'
 import { columns, type Person, people } from '../data.tsx'
 
 const dragColumns: GridColumn<Person>[] = [{ id: 'drag', dragHandle: true }, ...columns]

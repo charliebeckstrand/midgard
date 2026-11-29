@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { PdfViewer } from 'ui/pdf-viewer'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { pages, regions } from './statement.ts'
 

@@ -1,4 +1,4 @@
-import { BubbleChart } from 'ui/chart'
+import { BubbleChart } from 'ui/modules/chart'
 import { useIntl } from 'ui/primitives/intl'
 import { stops } from '../data.ts'
 

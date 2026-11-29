@@ -31,7 +31,7 @@ function demoFiles(): string[] {
  * to the chart.
  */
 function findRatioCharts(code: string): { chart: string; before: string }[] {
-	if (!/from 'ui\/chart'/.test(code)) return []
+	if (!/from 'ui\/modules\/chart'/.test(code)) return []
 
 	return Array.from(code.matchAll(/<(\w*Chart)\b[\s\S]*?(?:\/>|<\/\1>)/g), (match) => ({
 		chart: match[0],

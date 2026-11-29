@@ -1,6 +1,6 @@
 import { Code } from 'ui/code'
-import { Flex } from 'ui/flex'
-import { Stack } from 'ui/stack'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { TimeAgo } from 'ui/time-ago'
 import { MINUTE, useNow } from './use-now.ts'
 

@@ -2,7 +2,7 @@
 
 import { useRef } from 'react'
 import type { AddressSuggestion } from 'ui/address-input'
-import { useFormActions } from 'ui/form'
+import { useFormActions } from 'ui/modules/form'
 
 /**
  * Writes the name of a picked match into the `name` field of the form.

@@ -1,4 +1,4 @@
-import type { ChartPress } from 'ui/chart'
+import type { ChartPress } from 'ui/modules/chart'
 import type { MapPointDatum } from 'ui/modules/map'
 import { CATEGORY_BY_VALUE, RECORD_KIND_META } from '../../constants'
 import type { MapRecord } from '../../types'

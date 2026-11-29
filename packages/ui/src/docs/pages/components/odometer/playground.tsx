@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
 import { Odometer, type OdometerProps } from 'ui/odometer'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 
 export default function OdometerPlayground(props: OdometerProps) {

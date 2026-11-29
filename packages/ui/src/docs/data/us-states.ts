@@ -1,4 +1,4 @@
-import type { MapFeature } from 'ui/map'
+import type { MapFeature } from 'ui/modules/map'
 import { words } from './words.ts'
 
 /**

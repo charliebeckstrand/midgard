@@ -4,10 +4,10 @@
 
 A module is larger than a component. It owns a family of sub-components and hooks behind one entry point, ships its own demo, and earns its own surface entry here. A module builds on the atomic `ui` components and primitives; it does not sit beside them.
 
-Each module is its own entry point under `ui/modules/*`. The bare `ui/<name>` shorthand resolves to the same barrel. It is an exact key in `package.json` `exports`, as for [structure](STRUCTURE.md). `package-exports-boundary.test.ts` holds a key for each module and holds the names apart from the components. Both specifiers work, and canonical docs and snippets use the nested path:
+Each module is its own entry point under `ui/modules/*`, and that is its one import path. A module has no bare `ui/<name>` path, as for [structure](STRUCTURE.md). `package-exports-boundary.test.ts` holds the rule:
 
 ```ts
-import { MapPlat } from 'ui/modules/map' // or the 'ui/map' shorthand
+import { MapPlat } from 'ui/modules/map'
 ```
 
 ## Modules

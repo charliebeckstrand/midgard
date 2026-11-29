@@ -4,7 +4,7 @@ import { ControlSkeleton } from 'ui/control'
 import { Heading, HeadingSkeleton } from 'ui/heading'
 import { Input } from 'ui/input'
 import { ReadyReveal } from 'ui/primitives/ready-reveal'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Textarea, TextareaSkeleton } from 'ui/textarea'
 import { resetButtonProps } from '../../../kit/reset-button.tsx'
 

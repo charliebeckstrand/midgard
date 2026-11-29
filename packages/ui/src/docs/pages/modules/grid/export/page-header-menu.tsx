@@ -1,11 +1,11 @@
 import { ChevronDown } from 'lucide-react'
 import { Button } from 'ui/button'
-import { Flex } from 'ui/flex'
-import { Grid, useGridExportActions } from 'ui/grid'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from 'ui/menu'
-import { Stack } from 'ui/stack'
+import { Grid, useGridExportActions } from 'ui/modules/grid'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { columns, people } from '../data.tsx'
 
 // The export menu sits in the header of the page, outside the grid.

@@ -1,4 +1,4 @@
-import { LineChart } from 'ui/chart'
+import { LineChart } from 'ui/modules/chart'
 import { monthNames } from '../../../../data/calendar.ts'
 import { months } from '../data.ts'
 

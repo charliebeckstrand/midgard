@@ -1,4 +1,4 @@
-import { BarChart, type BarChartProps } from 'ui/chart'
+import { BarChart, type BarChartProps } from 'ui/modules/chart'
 import { type Month, months } from './data.ts'
 
 export default function ChartPlayground(props: BarChartProps<Month>) {

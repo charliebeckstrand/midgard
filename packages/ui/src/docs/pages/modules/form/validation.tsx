@@ -1,7 +1,7 @@
 import { Field, Label, Message } from 'ui/fieldset'
-import { Form, FormSubmit } from 'ui/form'
+import { Form, FormSubmit } from 'ui/modules/form'
 import { PasswordInput } from 'ui/password-input'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 
 export default function Validation() {
 	return (

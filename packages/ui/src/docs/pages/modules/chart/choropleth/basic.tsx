@@ -1,4 +1,4 @@
-import { ChoroplethChart } from 'ui/chart'
+import { ChoroplethChart } from 'ui/modules/chart'
 import { useIntl } from 'ui/primitives/intl'
 import states from 'us-atlas/states-10m.json'
 import { stateLabel } from '../../../../data/us-states.ts'

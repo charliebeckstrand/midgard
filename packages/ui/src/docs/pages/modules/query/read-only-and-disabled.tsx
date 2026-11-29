@@ -1,5 +1,5 @@
-import { QueryBuilder, QueryChips } from 'ui/query'
-import { Stack } from 'ui/stack'
+import { QueryBuilder, QueryChips } from 'ui/modules/query'
+import { Stack } from 'ui/structure/stack'
 import { fields, filters } from './data.ts'
 
 export default function ReadOnlyAndDisabled() {

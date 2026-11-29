@@ -1,4 +1,4 @@
-import { MapPlat } from 'ui/map'
+import { MapPlat } from 'ui/modules/map'
 import { useIntl } from 'ui/primitives/intl'
 import { stateLabel } from '../../../data/us-states.ts'
 import { customersByState, heat } from '../chart/data.ts'

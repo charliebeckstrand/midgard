@@ -1,5 +1,5 @@
-import { FormFiltersClear, useFormFilters } from 'ui/form'
 import { JsonTree } from 'ui/json-tree'
+import { FormFiltersClear, useFormFilters } from 'ui/modules/form'
 import { useDateFormat } from 'ui/providers/locale'
 import { ResetButton } from '../../../../kit/reset-button.tsx'
 

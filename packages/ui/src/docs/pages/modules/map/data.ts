@@ -1,5 +1,5 @@
 import { feature } from 'topojson-client'
-import type { MapCategory, MapFeature, MapFeatureCollection } from 'ui/map'
+import type { MapCategory, MapFeature, MapFeatureCollection } from 'ui/modules/map'
 import type { IntlShape } from 'ui/primitives/intl'
 import statesAtlas from 'us-atlas/states-10m.json'
 import { stateLabel } from '../../../data/us-states.ts'
