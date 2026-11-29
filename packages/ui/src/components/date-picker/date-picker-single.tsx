@@ -60,6 +60,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 		disabled,
 		readOnly,
 		invalid,
+		labelledBy,
 		inputProps,
 		onOpenChange,
 		displayValue,
@@ -164,7 +165,15 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 						invalid={props.invalid ?? (invalid || undefined)}
 						clearable={clearable}
 						placeholder={props.placeholder}
+						id={props.id}
+						required={props.required}
 						aria-label={ariaLabel}
+						// The ids of the Field label and of the prop. An `aria-labelledby`
+						// hides the native label, so the merge keeps the Field label.
+						aria-labelledby={labelledBy}
+						// Passed raw: the DateInput runs the same `useControlProps` merge,
+						// so a resolved value would join the ids of the field twice.
+						aria-describedby={props['aria-describedby']}
 						// Focus stays on the input while the calendar is open, so the same
 						// keydown stream drives the grid highlight; DateInput composes this
 						// ahead of its own Enter-to-commit, which a handled key skips.

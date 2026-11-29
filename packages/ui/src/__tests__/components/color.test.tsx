@@ -18,7 +18,7 @@ import {
 import type { ColorFormat, Hsva } from '../../components/color/types'
 import { useColorState } from '../../components/color/use-color-state'
 import { Control } from '../../components/control'
-import { Field, Label, Message } from '../../components/fieldset'
+import { Description, Field, Label, Message } from '../../components/fieldset'
 import { Form, useFormActions } from '../../modules/form'
 import { contrastRatio, WCAG_NON_TEXT } from '../../utilities/contrast'
 import {
@@ -1013,6 +1013,93 @@ function PickerHarness({ open, initial, format, onValueChange }: PickerHarnessPr
 		</>
 	)
 }
+
+describe('ColorPicker field props', () => {
+	it('marks the trigger required', () => {
+		const { container } = renderUI(<ColorPicker aria-label="Brand color" required />)
+
+		expect(getSlot(container, 'color-picker-button')).toHaveAttribute('aria-required', 'true')
+	})
+
+	it('lets required={false} win over a required Control', () => {
+		const { container } = renderUI(
+			<Control required>
+				<ColorPicker aria-label="Brand color" required={false} />
+			</Control>,
+		)
+
+		expect(getSlot(container, 'color-picker-button')).not.toHaveAttribute('aria-required')
+	})
+
+	it('puts the id on the trigger', () => {
+		const { container } = renderUI(<ColorPicker aria-label="Brand color" id="brand" />)
+
+		expect(getSlot(container, 'color-picker-button')).toHaveAttribute('id', 'brand')
+	})
+
+	it('keeps an explicit id over the Control id, and warns', () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+		const { container } = renderUI(
+			<Control id="accent">
+				<ColorPicker aria-label="Brand color" id="brand" />
+			</Control>,
+		)
+
+		expect(getSlot(container, 'color-picker-button')).toHaveAttribute('id', 'brand')
+
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('htmlFor="brand"'))
+	})
+
+	it('merges aria-describedby ahead of the Field ids', () => {
+		const { container } = renderUI(
+			<>
+				<p id="hint">Use a dark color.</p>
+				<Field>
+					<Label>Brand color</Label>
+					<Description>The color of the header.</Description>
+					<ColorPicker aria-describedby="hint" />
+				</Field>
+			</>,
+		)
+
+		const ids =
+			getSlot(container, 'color-picker-button').getAttribute('aria-describedby')?.split(' ') ?? []
+
+		expect(ids[0]).toBe('hint')
+
+		expect(ids).toHaveLength(2)
+	})
+
+	it('names the trigger from the Field label, then aria-labelledby', () => {
+		const { container } = renderUI(
+			<>
+				<span id="theme">Theme</span>
+				<Field>
+					<Label>Brand color</Label>
+					<ColorPicker aria-labelledby="theme" />
+				</Field>
+			</>,
+		)
+
+		expect(getSlot(container, 'color-picker-button')).toHaveAccessibleName('Brand color Theme')
+	})
+
+	it('names a bare trigger from aria-labelledby, with no fallback name', () => {
+		const { container } = renderUI(
+			<>
+				<span id="theme">Theme</span>
+				<ColorPicker aria-labelledby="theme" />
+			</>,
+		)
+
+		const button = getSlot(container, 'color-picker-button')
+
+		expect(button).toHaveAccessibleName('Theme')
+
+		expect(button).not.toHaveAttribute('aria-label')
+	})
+})
 
 describe('ColorPanel in a ColorPicker', () => {
 	it('keeps the hue that hex drops after the panel mounts again', () => {

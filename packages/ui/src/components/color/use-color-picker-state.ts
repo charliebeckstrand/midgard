@@ -19,12 +19,16 @@ export type ColorPickerStateOptions = {
 	placement: FloatingPlacement
 	disabled?: boolean
 	readOnly?: boolean
+	required?: boolean
+	id?: string
+	'aria-describedby'?: string
+	'aria-labelledby'?: string
 	invalid?: boolean
 }
 
 /**
  * Wires the popover trigger: owns the color shared by the swatch and the
- * inline panel. It resolves id / disabled / readOnly / invalid from an enclosing
+ * inline panel. It resolves id / disabled / readOnly / required / invalid from an enclosing
  * Control, and drives the floating dialog's open state.
  *
  * @returns The color state (`hsva`, `setHsva`), the open state (`open`,
@@ -54,6 +58,10 @@ export function useColorPickerState({
 	placement,
 	disabled,
 	readOnly,
+	required,
+	id,
+	'aria-describedby': ariaDescribedBy,
+	'aria-labelledby': ariaLabelledby,
 	invalid,
 }: ColorPickerStateOptions) {
 	// The §7.2 binding sits above the color state rather than inside it: a bound
@@ -74,6 +82,10 @@ export function useColorPickerState({
 		onValueChange: onValueChange && ((next) => next != null && onValueChange(next)),
 		disabled,
 		readOnly,
+		required,
+		id,
+		'aria-describedby': ariaDescribedBy,
+		'aria-labelledby': ariaLabelledby,
 		invalid,
 	})
 
