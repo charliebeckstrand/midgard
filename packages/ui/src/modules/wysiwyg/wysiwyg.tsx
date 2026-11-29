@@ -16,6 +16,7 @@ import { type MarkdownRange, rangeWalk } from '../../components/markdown/markdow
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
+import { useFocusLeave } from '../../hooks/use-focus-leave'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { ControlActions, ControlFrame } from '../../primitives/control'
 import type { scale } from '../../recipes/kata/wysiwyg'
@@ -500,9 +501,14 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 	)
 
 	// The field is touched when the focus leaves the field and its rows, and not
-	// when it moves to a part of them, such as a toolbar button.
-	function handleBlur(event: FocusEvent<HTMLElement>) {
-		if (!event.currentTarget.contains(event.relatedTarget)) setTouched()
+	// when it moves to a part of them, such as a toolbar button or the portaled
+	// link dialog.
+	const focusLeave = useFocusLeave(setTouched)
+
+	function handleFocus(event: FocusEvent<HTMLElement>) {
+		load()
+
+		focusLeave.onFocus(event)
 	}
 
 	// Below a toolbar, the space above the text is a margin of the field, so the
@@ -529,9 +535,9 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 				data-slot="wysiwyg-root"
 				data-disabled={dataAttr(disabled)}
 				className={cn(slots.root)}
-				onBlur={handleBlur}
+				onBlur={focusLeave.onBlur}
 				onPointerEnter={load}
-				onFocus={load}
+				onFocus={handleFocus}
 			>
 				{apart && children}
 				<ControlFrame

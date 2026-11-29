@@ -2,10 +2,13 @@ import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Field, Label } from '../../components/fieldset'
 import type { MarkdownRange } from '../../components/markdown/markdown-ranges'
+import { Form } from '../../modules/form'
 import { Wysiwyg, type WysiwygHandle, WysiwygSkeleton, WysiwygToolbar } from '../../modules/wysiwyg'
 import { useWysiwyg } from '../../modules/wysiwyg/context'
+import { PortalContext } from '../../primitives/portal'
 import { HeadlessProvider } from '../../providers/headless'
 import { act, bySlot, fireEvent, getSlot, renderUI, screen, waitFor, within } from '../helpers'
+import { FieldProbe } from '../helpers/field-probe'
 
 /** Loads the editor through the first focus of the field, and gives its editable element. */
 async function loadEditor(): Promise<HTMLElement> {
@@ -738,6 +741,39 @@ describe('WysiwygToolbar', () => {
 		await waitFor(() => expect(within(dialog).getByRole('textbox', { name: 'Text' })).toHaveFocus())
 
 		expect(within(dialog).getByRole('textbox', { name: 'URL' })).toHaveValue('')
+	})
+
+	// The link dialog is a portal. It is in the field, but not in the DOM of the
+	// field.
+	it('does not touch the field when the focus moves into its link dialog', async () => {
+		const { container } = renderUI(
+			<PortalContext value={document.body}>
+				<Form defaultValues={{ notes: 'Text' }}>
+					<Wysiwyg aria-label="Notes" name="notes">
+						<WysiwygToolbar actions={['link']} />
+					</Wysiwyg>
+					<FieldProbe name="notes" />
+				</Form>
+			</PortalContext>,
+		)
+
+		await loadEditor()
+
+		const probe = getSlot(container, 'field-probe')
+
+		const link = screen.getByRole('button', { name: 'Link' })
+
+		act(() => link.focus())
+
+		fireEvent.click(link)
+
+		const dialog = await screen.findByRole('dialog', { name: 'Link' })
+
+		await waitFor(() => expect(within(dialog).getByRole('textbox', { name: 'Text' })).toHaveFocus())
+
+		expect(container.contains(dialog)).toBe(false)
+
+		expect(probe).not.toHaveAttribute('data-touched', 'true')
 	})
 
 	describe('the heading rail', () => {

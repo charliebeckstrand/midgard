@@ -1,0 +1,76 @@
+'use client'
+
+import { type FocusEvent, useEffect, useRef } from 'react'
+import { useStableEvent } from './use-stable-event'
+
+/** The focus handlers that {@link useFocusLeave} gives. @internal */
+export type FocusLeaveHandlers = {
+	onFocus: (event: FocusEvent<HTMLElement>) => void
+	onBlur: (event: FocusEvent<HTMLElement>) => void
+}
+
+/**
+ * Calls `onLeave` when the focus leaves an element and each part that React
+ * renders in it, and not when the focus moves between those parts.
+ *
+ * @remarks
+ * A portaled part, such as a menu or a dialog that opens from the element, is
+ * in the React tree of the element, but not in its DOM. DOM containment thus
+ * reads a focus move into the part as a leave. React sends the focus events of
+ * a portal along the React tree, so the `focusin` of the next element comes to
+ * `onFocus` when that element is in the tree.
+ *
+ * A blur to an element out of the DOM of the element thus waits for the
+ * `focusin` of that element on the document. React handles a `focusin` on its
+ * root or on a portal node, below the document, so `onFocus` has seen the
+ * event by then when the element is in the tree. The decision does not wait
+ * on a microtask or a timer: the browser runs a microtask checkpoint between
+ * the `focusout` and the `focusin` of a focus move that it makes, such as a
+ * Tab. A blur with no next element, such as a press on empty space, leaves at
+ * once.
+ *
+ * @param onLeave - Runs once for each leave.
+ * @returns The handlers to put on the element.
+ * @internal
+ */
+export function useFocusLeave(onLeave: () => void): FocusLeaveHandlers {
+	const leave = useStableEvent(onLeave)
+
+	// The last native focus event that came to the element through the React tree.
+	const entered = useRef<Event | null>(null)
+
+	// Removes the document listener of a blur that waits for its `focusin`.
+	const pending = useRef<(() => void) | null>(null)
+
+	useEffect(() => () => pending.current?.(), [])
+
+	const onFocus = useStableEvent((event: FocusEvent<HTMLElement>) => {
+		entered.current = event.nativeEvent
+	})
+
+	const onBlur = useStableEvent((event: FocusEvent<HTMLElement>) => {
+		if (event.currentTarget.contains(event.relatedTarget)) return
+
+		if (event.relatedTarget === null) return leave()
+
+		if (pending.current) return
+
+		const doc = event.currentTarget.ownerDocument
+
+		const settle = (next: Event) => {
+			pending.current?.()
+
+			if (entered.current !== next) leave()
+		}
+
+		doc.addEventListener('focusin', settle)
+
+		pending.current = () => {
+			doc.removeEventListener('focusin', settle)
+
+			pending.current = null
+		}
+	})
+
+	return { onFocus, onBlur }
+}
