@@ -453,6 +453,47 @@ describe('ContextMenu across a toggle', () => {
 		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 	})
 
+	it.each(toggles)('reports the close after the render when %s', (_, off) => {
+		const error = vi.spyOn(console, 'error').mockImplementation(noop)
+
+		const reported: boolean[] = []
+
+		/** A row that keeps the open state of its menu, as the TSDoc of `onOpenChange` suggests. */
+		function Row({ menu }: { menu: Partial<ContextMenuProps> }) {
+			const [open, setOpen] = useState(false)
+
+			const report = (next: boolean) => {
+				reported.push(next)
+
+				setOpen(next)
+			}
+
+			return (
+				<ContextMenu defaults={defaults} {...menu} onOpenChange={report}>
+					<div data-testid="surface" data-open={open || undefined}>
+						Right-click
+					</div>
+				</ContextMenu>
+			)
+		}
+
+		const { rerender } = renderUI(<Row menu={{}} />)
+
+		fireEvent.contextMenu(screen.getByTestId('surface'))
+
+		expect(screen.getByTestId('surface')).toHaveAttribute('data-open')
+
+		rerender(<Row menu={off} />)
+
+		expect(reported).toEqual([true, false])
+
+		expect(screen.getByTestId('surface')).not.toHaveAttribute('data-open')
+
+		expect(error).not.toHaveBeenCalled()
+
+		error.mockRestore()
+	})
+
 	it.each(toggles)('keeps the className on the wrapper when %s', (_, off) => {
 		renderUI(
 			<ContextMenu defaults={defaults} className="surface-tone" {...off}>
