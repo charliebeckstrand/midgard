@@ -38,7 +38,7 @@ import {
 import type { ChartLegendItem } from '../engine/chart-legend/legend'
 import { legendVisible, type ResolvedLegend } from '../engine/chart-legend/schema'
 import type { PlotRect } from '../engine/chart-orientation'
-import { type ValueScale, valueScale } from '../engine/chart-scale'
+import { tickGap, type ValueScale, valueScale } from '../engine/chart-scale'
 import { valueTickTarget } from '../engine/chart-tier'
 import type { ScatterChartSeries } from '../engine/types'
 
@@ -358,12 +358,18 @@ export function scatterScales(args: {
 		placeable ? meta.points.filter(placeable) : meta.points,
 	)
 
-	const yScale = valueScale(spacing.y, {
+	const yOptions = {
 		values: placed.map((point) => point.y),
-		range: [yFloor, yCeiling],
-		tickTarget: valueTickTarget(yFloor - yCeiling, scaleTicks),
+		range: [yFloor, yCeiling] as [number, number],
 		min: pins.min,
 		max: pins.max,
+	}
+
+	const yScale = valueScale(spacing.y, {
+		...yOptions,
+		tickTarget: valueTickTarget(yFloor - yCeiling, scaleTicks, (target) =>
+			tickGap(valueScale(spacing.y, { ...yOptions, tickTarget: target })),
+		),
 	})
 
 	const yTicks = buildValueTicks(yScale, format)

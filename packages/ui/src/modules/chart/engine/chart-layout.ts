@@ -30,6 +30,7 @@ import { bandExtent, type PlotRect, valueExtent } from './chart-orientation'
 import {
 	type BandScale,
 	bandScale,
+	tickGap,
 	type ValueHeadroom,
 	type ValueScale,
 	valueScale,
@@ -975,7 +976,16 @@ export function verticalLayout(input: CartesianLayoutInput): CartesianLayout {
 
 	// The ticks aim for the flat range. A tilt or a wrap below keeps that target,
 	// so the ticks that sized the gutters stay the ticks that draw.
-	const tickTarget = valueTickTarget(flatRange[0] - flatRange[1], input.tickTarget)
+	const tickTarget = valueTickTarget(flatRange[0] - flatRange[1], input.tickTarget, (target) =>
+		Math.min(
+			tickGap(
+				buildValueScale(input.value, flatRange, target, input.zeroBaseline, input.valueHeadroom),
+			),
+			tickGap(
+				buildValueScale(input.value2, flatRange, target, input.zeroBaseline, input.valueHeadroom),
+			),
+		),
+	)
 
 	const flatAxes = buildValueAxes(input, flatRange, tickTarget)
 

@@ -129,20 +129,32 @@ export const MIN_TICK_GAP = 24
 /**
  * The tick target of a vertical value axis: the most ticks that keep
  * {@link MIN_TICK_GAP} between them along the `length` of the axis, from
- * {@link MIN_TICK_TARGET} to `TICK_TARGET`. The scale rounds its step up to a
- * clean value, so each gap is at least `length / target`. The axis reads the
- * length that its ticks span, not the height of the frame. The band row and the
- * top pad thus do not count, and a band row that drops gives its length back
- * to the ticks.
+ * {@link MIN_TICK_TARGET} to `TICK_TARGET`. The axis reads the length that its
+ * ticks span, not the height of the frame. The band row and the top pad thus
+ * do not count, and a band row that drops gives its length back to the ticks.
+ *
+ * A domain that does not start at zero rounds each bound out to a step, so it
+ * can hold one interval more than the target. `gap` gives the least gap of the
+ * ticks that a target draws, and the target drops until that gap holds or the
+ * target is {@link MIN_TICK_TARGET}.
  *
  * @param tickTarget - The tick target of the policy. At `0` (spark) the axis
  * has no ticks, and the result is `0`.
+ * @param gap - The least distance, in px, between two ticks at a target.
  * @internal
  */
-export function valueTickTarget(length: number, tickTarget: number): number {
+export function valueTickTarget(
+	length: number,
+	tickTarget: number,
+	gap: (target: number) => number,
+): number {
 	if (tickTarget <= 0) return 0
 
-	return Math.max(MIN_TICK_TARGET, Math.min(Math.floor(length / MIN_TICK_GAP), TICK_TARGET))
+	let target = Math.max(MIN_TICK_TARGET, Math.min(Math.floor(length / MIN_TICK_GAP), TICK_TARGET))
+
+	while (target > MIN_TICK_TARGET && gap(target) < MIN_TICK_GAP) target--
+
+	return target
 }
 
 /**

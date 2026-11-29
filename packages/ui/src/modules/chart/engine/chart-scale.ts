@@ -376,6 +376,26 @@ export function linearScale({
 	return { domain: [low, high], ticks, map }
 }
 
+/**
+ * The least distance, in px, between two neighbor ticks of `scale`, or
+ * `Infinity` when it has fewer than two ticks.
+ *
+ * @internal
+ */
+export function tickGap(scale: ValueScale | null): number {
+	let least = Number.POSITIVE_INFINITY
+
+	if (!scale) return least
+
+	const at = scale.ticks.map(scale.map)
+
+	for (let index = 1; index < at.length; index++) {
+		least = Math.min(least, Math.abs((at[index] as number) - (at[index - 1] as number)))
+	}
+
+	return least
+}
+
 /** Options for {@link logScale}: the linear options less the zero baseline, which a log scale cannot reach. @internal */
 export type LogScaleOptions = Omit<LinearScaleOptions, 'zeroBaseline'>
 

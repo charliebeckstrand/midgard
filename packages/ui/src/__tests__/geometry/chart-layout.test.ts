@@ -29,7 +29,7 @@ import {
 	valueAxisRange,
 	verticalLayout,
 } from '../../modules/chart/engine/chart-layout'
-import { bandScale, type ValueHeadroom } from '../../modules/chart/engine/chart-scale'
+import { bandScale, tickGap, type ValueHeadroom } from '../../modules/chart/engine/chart-scale'
 import { MIN_TICK_GAP } from '../../modules/chart/engine/chart-tier'
 
 /**
@@ -100,13 +100,22 @@ describe('verticalLayout value ticks', () => {
 		for (let frameHeight = 130; frameHeight <= 400; frameHeight += 1) {
 			const layout = verticalLayout(sales(frameHeight, 'ends'))
 
-			const scale = layout.valueScale
+			expect(tickGap(layout.valueScale)).toBeGreaterThanOrEqual(MIN_TICK_GAP)
+		}
+	})
 
-			if (!scale) throw new Error('scale must resolve')
+	it('keeps the gap where the domain rounds out past zero', () => {
+		// Data from 3 to 17 rounds out to 0 and 20, an interval more than a
+		// target of 3 asks for.
+		for (let frameHeight = 105; frameHeight <= 400; frameHeight += 1) {
+			const layout = verticalLayout({
+				...input(frameHeight),
+				tickTarget: 2,
+				value: { domainValues: [3, 17], format: String },
+				bandAxis: 'ends',
+			})
 
-			const [first, second] = scale.ticks as [number, number]
-
-			expect(scale.map(first) - scale.map(second)).toBeGreaterThanOrEqual(MIN_TICK_GAP)
+			expect(tickGap(layout.valueScale)).toBeGreaterThanOrEqual(MIN_TICK_GAP)
 		}
 	})
 })

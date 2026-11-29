@@ -145,20 +145,30 @@ describe('chartPolicy tick target', () => {
 })
 
 describe('valueTickTarget', () => {
+	const roomy = () => Number.POSITIVE_INFINITY
+
 	it('targets zero ticks at spark', () => {
-		expect(valueTickTarget(400, 0)).toBe(0)
+		expect(valueTickTarget(400, 0, roomy)).toBe(0)
 	})
 
 	it('targets one tick per gap along the axis', () => {
-		expect(valueTickTarget(3 * MIN_TICK_GAP, 2)).toBe(3)
+		expect(valueTickTarget(3 * MIN_TICK_GAP, 2, roomy)).toBe(3)
 
-		expect(valueTickTarget(3 * MIN_TICK_GAP - 1, 2)).toBe(2)
+		expect(valueTickTarget(3 * MIN_TICK_GAP - 1, 2, roomy)).toBe(2)
 	})
 
 	it('holds the target between the floor and the cap', () => {
-		expect(valueTickTarget(10, 4)).toBe(MIN_TICK_TARGET)
+		expect(valueTickTarget(10, 4, roomy)).toBe(MIN_TICK_TARGET)
 
-		expect(valueTickTarget(900, 4)).toBe(TICK_TARGET)
+		expect(valueTickTarget(900, 4, roomy)).toBe(TICK_TARGET)
+	})
+
+	it('drops the target until the drawn gap holds', () => {
+		// The gap of each target: a domain that rounds out on both sides draws an
+		// interval more than its target, so only a target of 2 keeps the gap.
+		const gap = (target: number) => (target > 2 ? MIN_TICK_GAP - 1 : MIN_TICK_GAP)
+
+		expect(valueTickTarget(900, 4, gap)).toBe(2)
 	})
 })
 
