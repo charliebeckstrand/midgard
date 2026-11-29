@@ -14,7 +14,7 @@ import {
 	lineGeometry,
 } from '../engine/chart-geometry/line'
 import { nearestSeriesArea } from '../engine/chart-hit-test'
-import { AnimatedChartLineMarks, ChartLineMarks } from '../engine/chart-marks/line'
+import { ChartLineMarks } from '../engine/chart-marks/line'
 import { LINE_UNDRAW } from '../engine/chart-motion'
 import type { ChartValueLabelConfig } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
@@ -300,17 +300,16 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 
 	const fills = useMemo(() => drawn.map(({ meta }) => tex.fillFor(meta.slot)), [drawn, tex])
 
-	const marks = animate ? (
-		<AnimatedChartLineMarks
+	const marks = (
+		<ChartLineMarks
 			list={list}
+			animate={animate}
 			fill={true}
 			fills={fills}
 			textureActive={tex.active}
 			plot={chart.plot}
 			hidden={chart.hidden}
 		/>
-	) : (
-		<ChartLineMarks list={list} fill={true} fills={fills} textureActive={tex.active} />
 	)
 
 	return (

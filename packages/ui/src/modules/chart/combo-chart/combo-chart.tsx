@@ -15,8 +15,8 @@ import {
 	type LineInterpolation,
 } from '../engine/chart-geometry/line'
 import { barMarkAt, nearestSeriesArea } from '../engine/chart-hit-test'
-import { AnimatedChartBarMarks, ChartBarMarks } from '../engine/chart-marks/bar'
-import { AnimatedChartLineMarks, ChartLineMarks } from '../engine/chart-marks/line'
+import { ChartBarMarks } from '../engine/chart-marks/bar'
+import { ChartLineMarks } from '../engine/chart-marks/line'
 import { BAR_SHRINK, LINE_UNDRAW } from '../engine/chart-motion'
 import type { ChartValueLabelConfig } from '../engine/chart-value-labels'
 import type { ChartMarkRef } from '../engine/context'
@@ -232,10 +232,11 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 	// Bars sit at the back, then the translucent area washes over them (a wash
 	// behind opaque bars would vanish wherever the area falls short of them), and
 	// then the lines ride on top.
-	const marks = animate ? (
+	const marks = (
 		<>
-			<AnimatedChartBarMarks
+			<ChartBarMarks
 				marks={bars}
+				animate={animate}
 				paints={barPaints}
 				indices={barIndices}
 				fills={barFills}
@@ -243,8 +244,9 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 				hidden={chart.hidden}
 			/>
 
-			<AnimatedChartLineMarks
+			<ChartLineMarks
 				list={areas}
+				animate={animate}
 				fill={true}
 				stroke={stroke}
 				fills={areaFills}
@@ -253,33 +255,14 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 				hidden={chart.hidden}
 			/>
 
-			<AnimatedChartLineMarks
+			<ChartLineMarks
 				list={lines}
+				animate={animate}
 				fill={false}
 				stroke={stroke}
 				plot={chart.plot}
 				hidden={chart.hidden}
 			/>
-		</>
-	) : (
-		<>
-			<ChartBarMarks
-				marks={bars}
-				paints={barPaints}
-				indices={barIndices}
-				fills={barFills}
-				textureActive={tex.active}
-			/>
-
-			<ChartLineMarks
-				list={areas}
-				fill={true}
-				stroke={stroke}
-				fills={areaFills}
-				textureActive={tex.active}
-			/>
-
-			<ChartLineMarks list={lines} fill={false} stroke={stroke} />
 		</>
 	)
 

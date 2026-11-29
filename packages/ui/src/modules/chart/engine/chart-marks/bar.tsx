@@ -17,10 +17,12 @@ import { ChartLabelText } from '../chart-value-labels'
 import { useChartMarkEmphasis, useChartMarkLit } from '../context'
 import { useChartSpot } from '../use-chart-spot'
 
-/** Shared shape for the static and animated bar renderers. @internal */
+/** Props for {@link ChartBarMarks}. @internal */
 export type ChartBarMarksProps = {
 	/** Series-major marks; `null` entries are omitted bars. */
 	marks: (BarMark | null)[][]
+	/** Grow the bars through motion; off, they are plain SVG. */
+	animate: boolean
 	/** Paint per series, indexed like `marks`. */
 	paints: ChartPaint[]
 	/** Each series' own index (`meta.index`), aligned to `marks`: the identity the mark emphasis keys on. */
@@ -40,6 +42,16 @@ export type ChartBarMarksProps = {
 	 * bars ignore it.
 	 */
 	hidden?: ReadonlySet<number>
+}
+
+/**
+ * The bars of a chart: {@link AnimatedChartBarMarks} under `animate`, else
+ * {@link PlainChartBarMarks}.
+ *
+ * @internal
+ */
+export function ChartBarMarks(props: ChartBarMarksProps) {
+	return props.animate ? <AnimatedChartBarMarks {...props} /> : <PlainChartBarMarks {...props} />
 }
 
 /** One bar's classes: series fill, its texture tile, and the emphasis dim. @internal */
@@ -69,7 +81,7 @@ function barClass(
  *
  * @internal
  */
-export function ChartBarMarks({
+function PlainChartBarMarks({
 	marks,
 	paints,
 	indices,
@@ -278,7 +290,7 @@ const AnimatedBar = memo(function AnimatedBar({
  *
  * @internal
  */
-export const AnimatedChartBarMarks = memo(function AnimatedChartBarMarks({
+const AnimatedChartBarMarks = memo(function AnimatedChartBarMarks({
 	marks,
 	paints,
 	indices,

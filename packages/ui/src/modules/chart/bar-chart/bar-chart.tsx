@@ -28,7 +28,6 @@ import {
 } from '../engine/chart-geometry/cell'
 import { barMarkAt } from '../engine/chart-hit-test'
 import {
-	AnimatedChartBarMarks,
 	ChartBarCellTrack,
 	ChartBarMarks,
 	ChartBarTrack,
@@ -397,23 +396,16 @@ export function BarChart<T>(props: BarChartProps<T>) {
 		[valueLabels, chart.bandPositions.length, chart.orientation, chart.baseline],
 	)
 
-	const marksNode = animate ? (
-		<AnimatedChartBarMarks
+	const marksNode = (
+		<ChartBarMarks
 			marks={marks}
+			animate={animate}
 			paints={paints}
 			indices={indices}
 			fills={fills}
 			textureActive={tex.active}
 			orientation={chart.orientation}
 			hidden={chart.hidden}
-		/>
-	) : (
-		<ChartBarMarks
-			marks={marks}
-			paints={paints}
-			indices={indices}
-			fills={fills}
-			textureActive={tex.active}
 		/>
 	)
 

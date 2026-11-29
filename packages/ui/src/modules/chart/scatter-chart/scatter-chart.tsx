@@ -48,11 +48,7 @@ import {
 	scatterMetas,
 	scatterScales,
 } from './scatter-chart-layout'
-import {
-	AnimatedScatterChartMarks,
-	type ChartScatterSeries,
-	ScatterChartMarks,
-} from './scatter-chart-marks'
+import { type ChartScatterSeries, ScatterChartMarks } from './scatter-chart-marks'
 import { sizeLabel, useScatterChartReadout } from './use-scatter-chart-readout'
 
 /**
@@ -489,12 +485,6 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 
 	const legendItems = scatterLegendItems(metas, resolvedLegend.value)
 
-	const marksNode = animate ? (
-		<AnimatedScatterChartMarks list={list} hidden={hidden} />
-	) : (
-		<ScatterChartMarks list={list} />
-	)
-
 	return (
 		<ChartFrame
 			{...label}
@@ -554,7 +544,9 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 				/>
 			)}
 
-			<ChartMarksLayer animate={animate}>{marksNode}</ChartMarksLayer>
+			<ChartMarksLayer animate={animate}>
+				<ScatterChartMarks list={list} animate={animate} hidden={hidden} />
+			</ChartMarksLayer>
 
 			<ScatterHitLayer
 				plot={plot}

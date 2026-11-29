@@ -30,9 +30,11 @@ import { textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
 
-/** Shared shape for the static and animated line renderers. @internal */
+/** Props for {@link ChartLineMarks}. @internal */
 export type ChartLineMarksProps = {
 	list: ChartLineSeries[]
+	/** Reveal the marks through motion; off, they are plain SVG. */
+	animate: boolean
 	/** Render the area washes under the lines. */
 	fill: boolean
 	/** Stroke the markers with a surface outline: set only where dots cross opaque marks (the combo bars); soft fills read cleaner without it. */
@@ -334,35 +336,19 @@ function lineSeriesGroups(
 	)
 }
 
-/** The plain-SVG lines: the cheap default with no motion runtime work. @internal */
-export function ChartLineMarks({
-	list,
-	fill,
-	stroke = false,
-	fills,
-	textureActive = false,
-}: ChartLineMarksProps) {
-	const { lit } = useChartMarkEmphasis()
-
-	return lineSeriesGroups(list, lit, fills, {
-		fill,
-		stroke,
-		textureActive,
-		animated: false,
-		still: false,
-	})
-}
-
 /**
- * The Framer Motion lines: each segment draws itself, washes and dots follow.
- * A toggle that hides a series runs that series' reveal in reverse: the stroke
- * un-draws, a dashed stroke fades, and the wash and the dots fade out. A data
- * change does the same for each series, through the marks generation.
+ * The lines of a chart, with their washes and their markers. Under `animate`,
+ * each segment draws itself, and the washes and the dots follow. A toggle that
+ * hides a series runs that series' reveal in reverse: the stroke un-draws, a
+ * dashed stroke fades, and the wash and the dots fade out. A data change does
+ * the same for each series, through the marks generation. Off `animate`, the
+ * lines are plain SVG, with no motion runtime work.
  *
  * @internal
  */
-export function AnimatedChartLineMarks({
+export function ChartLineMarks({
 	list,
+	animate,
 	fill,
 	stroke = false,
 	fills,
@@ -370,6 +356,10 @@ export function AnimatedChartLineMarks({
 	plot,
 	hidden,
 }: ChartLineMarksProps) {
+	const { lit } = useChartMarkEmphasis()
+
+	const still = usePrefersReducedMotion()
+
 	// A dashed line can't ride the `pathLength` draw: motion reveals a stroke by
 	// driving its `strokeDasharray`, which would overwrite the dash and settle
 	// solid. So a dashed series holds its dash static and reveals under a clip
@@ -377,11 +367,17 @@ export function AnimatedChartLineMarks({
 	// trick, one draw-on beat with the solid lines' stroke.
 	const wipeId = `chart-line-wipe-${useId()}`
 
+	if (!animate) {
+		return lineSeriesGroups(list, lit, fills, {
+			fill,
+			stroke,
+			textureActive,
+			animated: false,
+			still: false,
+		})
+	}
+
 	const wipe = plot && list.some((series) => series.dashed)
-
-	const { lit } = useChartMarkEmphasis()
-
-	const still = usePrefersReducedMotion()
 
 	return (
 		<>
