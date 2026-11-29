@@ -2897,7 +2897,7 @@
 	},
 	"docs.demo.634de1147750": {
 		"defaultMessage": "Attachments",
-		"description": "Text of a demo in the docs, in components/file-upload/controlled.tsx, components/file-upload/disabled.tsx."
+		"description": "Text of a demo in the docs, in components/file-upload/controlled.tsx, components/file-upload/disabled.tsx, components/file-upload/read-only.tsx."
 	},
 	"docs.demo.63718d617ed2": {
 		"defaultMessage": "Harbor Labs",
@@ -7333,7 +7333,7 @@
 	},
 	"docs.prop.invalid": {
 		"defaultMessage": "Invalid",
-		"description": "The label of a field of a playground in the docs. The field sets the prop invalid of AddressInput, Checkbox, ColorPicker, Combobox, CreditCardInput, CurrencyInput, DateInput, DatePicker, Input, Listbox, MaskInput, NumberInput, PasswordInput, QueryBuilder, Radio, Rating, SearchInput, Select, SignaturePad, Slider, Switch, TagInput, Textarea, Wysiwyg."
+		"description": "The label of a field of a playground in the docs. The field sets the prop invalid of AddressInput, Checkbox, ColorPicker, Combobox, CreditCardInput, CurrencyInput, DateInput, DatePicker, FileUploadDrop, Input, Listbox, MaskInput, NumberInput, PasswordInput, QueryBuilder, Radio, Rating, SearchInput, Select, SignaturePad, Slider, Switch, TagInput, Textarea, Wysiwyg."
 	},
 	"docs.prop.justify": {
 		"defaultMessage": "Justify",
@@ -7717,7 +7717,7 @@
 	},
 	"docs.prop.readOnly": {
 		"defaultMessage": "Read only",
-		"description": "The label of a field of a playground in the docs. The field sets the prop readOnly of AddressInput, Checkbox, ColorPicker, Combobox, Control, DatePicker, Fieldset, Listbox, QueryBuilder, Radio, Rating, Select, SignaturePad, Slider, Switch, TagInput, Wysiwyg."
+		"description": "The label of a field of a playground in the docs. The field sets the prop readOnly of AddressInput, Checkbox, ColorPicker, Combobox, Control, DatePicker, Fieldset, FileUploadDrop, Listbox, QueryBuilder, Radio, Rating, Select, SignaturePad, Slider, Switch, TagInput, Wysiwyg."
 	},
 	"docs.prop.recede": {
 		"defaultMessage": "Recede",
@@ -7737,7 +7737,7 @@
 	},
 	"docs.prop.required": {
 		"defaultMessage": "Required",
-		"description": "The label of a field of a playground in the docs. The field sets the prop required of AddressInput, ColorPicker, DatePicker, Rating, TagInput, Wysiwyg."
+		"description": "The label of a field of a playground in the docs. The field sets the prop required of AddressInput, ColorPicker, DatePicker, FileUploadDrop, Rating, TagInput, Wysiwyg."
 	},
 	"docs.prop.resize": {
 		"defaultMessage": "Resize",
