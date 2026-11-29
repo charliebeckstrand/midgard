@@ -8,7 +8,7 @@ import * as m from '../../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../../recipes/kata/chart'
 import type { PlacedCallout } from './chart-geometry/callout'
 import { ChartGeneration } from './chart-marks/layer'
-import { POINT_POP, POINT_UNPOP } from './chart-motion'
+import { LABEL_FADE, LABEL_FADE_STILL } from './chart-motion'
 import { type ChartReferenceCallout, type ChartReferenceLine, isCallout } from './chart-reference'
 import { seriesGroupClass } from './chart-series'
 
@@ -23,15 +23,6 @@ export type ChartCalloutsProps = {
 	/** The generation signature of the marks: a data change fades the callouts out and in again. */
 	dataKey?: string
 }
-
-/** The fade of a callout, held at module scope so each render reuses it. @internal */
-const HIDDEN = { opacity: 0 }
-
-/** @internal */
-const SHOWN = { opacity: 1 }
-
-/** @internal */
-const EXIT = { opacity: 0, transition: POINT_UNPOP }
 
 /** The badge of one callout. @internal */
 function CalloutBadge({ line, text }: { line: ChartReferenceCallout; text: string }) {
@@ -107,14 +98,7 @@ export function ChartCallouts({
 				}
 
 				return animate ? (
-					<m.div
-						key={callout.index}
-						{...shared}
-						initial={still ? false : HIDDEN}
-						animate={SHOWN}
-						exit={EXIT}
-						transition={POINT_POP}
-					>
+					<m.div key={callout.index} {...shared} {...(still ? LABEL_FADE_STILL : LABEL_FADE)}>
 						<CalloutBadge line={line} text={callout.text} />
 					</m.div>
 				) : (

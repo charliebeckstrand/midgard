@@ -9,19 +9,11 @@ import { k } from '../../../../recipes/kata/chart'
 import { rangeKeys } from '../../../../utilities/range-keys'
 import { type ChartPaint, fillClass, inkClass, labelInk, rawColor } from '../chart-color/paint'
 import type { BarMark, BarValueLabel } from '../chart-geometry/bar'
-import {
-	BAR_GROW,
-	BAR_SHRINK,
-	barGrow,
-	barGrowDelay,
-	cellReveal,
-	cellSteps,
-	POINT_POP,
-	POINT_UNPOP,
-} from '../chart-motion'
+import { BAR_GROW, BAR_SHRINK, barGrow, barGrowDelay, cellReveal, cellSteps } from '../chart-motion'
 import type { ChartOrientation } from '../chart-orientation'
 import { TrackTile, textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass, spotClass } from '../chart-series'
+import { ChartLabelText } from '../chart-value-labels'
 import { useChartMarkEmphasis, useChartMarkLit } from '../context'
 import { useChartSpot } from '../use-chart-spot'
 
@@ -440,15 +432,6 @@ type ChartBarValueLabelsProps = {
 	animate: boolean
 }
 
-/** The fade of a value label, held at module scope so each render reuses it. @internal */
-const LABEL_HIDDEN = { opacity: 0 }
-
-/** @internal */
-const LABEL_SHOWN = { opacity: 1 }
-
-/** @internal */
-const LABEL_EXIT = { opacity: 0, transition: POINT_UNPOP }
-
 /**
  * The ink of a bar value label. Inside its bar, it is the label ink of the
  * series on its fill. Under forced colors each bar fills with a hatched tile on
@@ -503,37 +486,25 @@ export function ChartBarValueLabels({
 			{labels.map((label) => {
 				const ink = barLabelInk(paints[label.series], outside)
 
-				const shared = {
-					'data-slot': 'chart-bar-label',
-					x: label.x,
-					y: label.y,
-					textAnchor: 'middle' as const,
-					dominantBaseline: 'central' as const,
-					fill: ink.fill,
-					// A label recedes with its bar.
-					className: cn(
-						ink.className,
-						seriesGroupClass(!lit(indices[label.series] ?? label.series, label.datum)),
-					),
-				}
-
-				const key = `${label.series}:${label.datum}`
-
-				return animate ? (
-					<m.text
-						key={key}
-						{...shared}
-						initial={still ? false : LABEL_HIDDEN}
-						animate={LABEL_SHOWN}
-						exit={LABEL_EXIT}
-						transition={POINT_POP}
+				return (
+					<ChartLabelText
+						key={`${label.series}:${label.datum}`}
+						data-slot="chart-bar-label"
+						x={label.x}
+						y={label.y}
+						textAnchor="middle"
+						dominantBaseline="central"
+						fill={ink.fill}
+						// A label recedes with its bar.
+						className={cn(
+							ink.className,
+							seriesGroupClass(!lit(indices[label.series] ?? label.series, label.datum)),
+						)}
+						animate={animate}
+						still={still}
 					>
 						{label.text}
-					</m.text>
-				) : (
-					<text key={key} {...shared}>
-						{label.text}
-					</text>
+					</ChartLabelText>
 				)
 			})}
 		</g>
