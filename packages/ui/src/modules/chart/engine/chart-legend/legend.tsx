@@ -833,27 +833,48 @@ const ChartLegendNote = memo(function ChartLegendNote({
 	)
 })
 
-/** Props for {@link ChartLegendNoteList}. @internal */
-type ChartLegendNoteListProps = {
+/** Props for {@link ReferenceEntries}. @internal */
+type ReferenceEntriesProps = {
 	references: ChartLegendReference[]
+	/** How the entries show the rules: a chip for each rule, or a list of notes. */
+	variant: 'chips' | 'notes'
 	/** The indexes of the rules toggled off. */
 	hidden: ReadonlySet<number>
 	/** Toggles a rule on or off by its index. */
 	onToggle: (index: number) => void
 	/** The shared pointer and focus emphasis of the rules. */
 	emphasis: LegendEmphasis<number>
-	/** Panel layout: the notes fill the rail. Off, the block centers under the figure. */
+	/** Panel layout: the notes fill the rail. Off, the block of notes centers under the figure. */
 	panel?: boolean
 }
 
-/** The list of the notes of the reference rules ({@link ChartLegendNote}). @internal */
-function ChartLegendNoteList({
+/**
+ * The entries of the reference rules: a chip for each rule
+ * ({@link ChartLegendReferenceSwitch}), or a list of the notes of the rules
+ * ({@link ChartLegendNote}).
+ *
+ * @internal
+ */
+function ReferenceEntries({
 	references,
+	variant,
 	hidden,
 	onToggle,
 	emphasis,
 	panel = false,
-}: ChartLegendNoteListProps) {
+}: ReferenceEntriesProps) {
+	if (variant === 'chips') {
+		return references.map((reference) => (
+			<ChartLegendReferenceSwitch
+				key={`reference:${reference.index}`}
+				{...reference}
+				off={hidden.has(reference.index)}
+				onToggle={onToggle}
+				emphasis={emphasis}
+			/>
+		))
+	}
+
 	return (
 		<ul
 			data-slot="chart-legend-notes"
@@ -873,72 +894,6 @@ function ChartLegendNoteList({
 				/>
 			))}
 		</ul>
-	)
-}
-
-/** Props for {@link ChartLegendNotes}. @internal */
-type ChartLegendNotesProps = {
-	references: ChartLegendReference[]
-	/** The indexes of the rules toggled off. */
-	hidden: ReadonlySet<number>
-	/** Toggles a rule on or off by its index. */
-	onToggle: (index: number) => void
-	/**
-	 * The legend is a static key, so the notes take no toggle, emphasis, or tab
-	 * stop, as in the inert legend. Notes under the figure sit outside the
-	 * legend, so they take the flag themselves.
-	 * @defaultValue false
-	 */
-	inert?: boolean
-}
-
-/**
- * The notes of the reference rules of a stacked legend
- * (`legend.references.variant: 'notes'`), in a column under the figure, out of
- * the aspect box. Each note is a switch that toggles its rule
- * ({@link ChartLegendNote}). The column is a toolbar of its own, one Tab stop
- * with the arrow keys roving between its notes. A side panel puts the notes in
- * its References section.
- *
- * @internal
- */
-export function ChartLegendNotes({
-	references,
-	hidden,
-	onToggle,
-	inert = false,
-}: ChartLegendNotesProps) {
-	const ref = useRef<HTMLDivElement>(null)
-
-	const intl = useIntl()
-
-	const { emphasis, toggle } = useReferenceChips([ref], references, hidden, onToggle)
-
-	const onKeyDown = useA11yRoving(ref, {
-		itemSelector: 'button[data-slot="chart-legend-reference"]',
-		orientation: 'vertical',
-		manageTabIndex: true,
-		escapeBlurs: true,
-	})
-
-	const toolbarProps = inert
-		? {}
-		: ({
-				role: 'toolbar',
-				'aria-label': intl.formatMessage(chartMessages.references),
-				'aria-orientation': 'vertical',
-				onKeyDown,
-			} as const)
-
-	return (
-		<div ref={ref} inert={inert} {...toolbarProps} className="w-full min-w-0">
-			<ChartLegendNoteList
-				references={references}
-				hidden={hidden}
-				onToggle={toggle}
-				emphasis={emphasis}
-			/>
-		</div>
 	)
 }
 
@@ -986,28 +941,38 @@ function useReferenceChips(
 /** Props for {@link ChartLegendReferences}. @internal */
 type ChartLegendReferencesProps = {
 	references: ChartLegendReference[]
+	/**
+	 * How the rules show: a row of chips (`'chips'`), or a column of notes with
+	 * the description of each rule (`'notes'`).
+	 */
+	variant: 'chips' | 'notes'
 	/** The indexes of the rules toggled off. */
 	hidden: ReadonlySet<number>
 	/** Toggles a rule on or off by its index. */
 	onToggle: (index: number) => void
 	/**
-	 * The legend is a static key, so the chips take no toggle, emphasis, or tab
-	 * stop, as in the inert legend.
+	 * The legend is a static key, so the entries take no toggle, emphasis, or tab
+	 * stop, as in the inert legend. The entries sit outside the legend, so they
+	 * take the flag themselves.
 	 * @defaultValue false
 	 */
 	inert?: boolean
 }
 
 /**
- * The chips of the reference rules of a stacked legend, in a centered row under
- * the figure, out of the aspect box. The row takes no cap: it wraps to as many
- * lines as its chips need, and it takes no height from the plot. It is a toolbar
- * of its own, one Tab stop with the arrow keys roving between its chips.
+ * The reference rules of a stacked legend under the figure, out of the aspect
+ * box: a centered row of chips, or a column of notes
+ * (`legend.references.variant`). Each entry is a switch that toggles its rule.
+ * The row takes no cap: it wraps to as many lines as its chips need, and it
+ * takes no height from the plot. The entries are a toolbar of their own, one
+ * Tab stop with the arrow keys roving between them. A side panel puts the
+ * rules in its References section.
  *
  * @internal
  */
 export function ChartLegendReferences({
 	references,
+	variant,
 	hidden,
 	onToggle,
 	inert = false,
@@ -1016,11 +981,15 @@ export function ChartLegendReferences({
 
 	const intl = useIntl()
 
+	const notes = variant === 'notes'
+
+	const orientation = notes ? 'vertical' : 'horizontal'
+
 	const { emphasis, toggle } = useReferenceChips([ref], references, hidden, onToggle)
 
 	const onKeyDown = useA11yRoving(ref, {
 		itemSelector: 'button[data-slot="chart-legend-reference"]',
-		orientation: 'horizontal',
+		orientation,
 		manageTabIndex: true,
 		escapeBlurs: true,
 	})
@@ -1030,31 +999,33 @@ export function ChartLegendReferences({
 		: ({
 				role: 'toolbar',
 				'aria-label': intl.formatMessage(chartMessages.references),
-				'aria-orientation': 'horizontal',
+				'aria-orientation': orientation,
 				onKeyDown,
 			} as const)
 
 	return (
 		<div
 			ref={ref}
-			data-slot="chart-legend-references"
+			data-slot={notes ? undefined : 'chart-legend-references'}
 			inert={inert}
 			{...toolbarProps}
-			className={cn(
-				'flex flex-wrap items-center justify-center',
-				'[--touch-target-gap-x:0px] [--touch-target-gap-y:0px]',
-				LEGEND_TOUCH_ROWS,
-			)}
+			className={
+				notes
+					? 'w-full min-w-0'
+					: cn(
+							'flex flex-wrap items-center justify-center',
+							'[--touch-target-gap-x:0px] [--touch-target-gap-y:0px]',
+							LEGEND_TOUCH_ROWS,
+						)
+			}
 		>
-			{references.map((reference) => (
-				<ChartLegendReferenceSwitch
-					key={`reference:${reference.index}`}
-					{...reference}
-					off={hidden.has(reference.index)}
-					onToggle={toggle}
-					emphasis={emphasis}
-				/>
-			))}
+			<ReferenceEntries
+				references={references}
+				variant={variant}
+				hidden={hidden}
+				onToggle={toggle}
+				emphasis={emphasis}
+			/>
 		</div>
 	)
 }
@@ -1110,8 +1081,6 @@ export function ChartLegend({
 	const pageItems = pages.items
 
 	const cap = !panel && maxRows !== undefined && maxRows > 0 ? maxRows : undefined
-
-	const notes = referenceVariant === 'notes'
 
 	const { focusSeries: setSeriesFocus } = useChartActions()
 
@@ -1179,26 +1148,16 @@ export function ChartLegend({
 				}
 				seriesControls={seriesControls}
 				referenceControls={
-					references.length > 0 &&
-					(notes ? (
-						<ChartLegendNoteList
+					references.length > 0 && (
+						<ReferenceEntries
 							references={references}
+							variant={referenceVariant}
 							hidden={referenceHidden}
 							onToggle={chips.toggle}
 							emphasis={chips.emphasis}
 							panel
 						/>
-					) : (
-						references.map((reference) => (
-							<ChartLegendReferenceSwitch
-								key={`reference:${reference.index}`}
-								{...reference}
-								off={referenceHidden.has(reference.index)}
-								onToggle={chips.toggle}
-								emphasis={chips.emphasis}
-							/>
-						))
-					))
+					)
 				}
 			/>
 		)
