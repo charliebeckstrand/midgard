@@ -625,19 +625,11 @@ export function buildBandTicks(
 	// Keyed by the category index, not the band center `at`: a zero-width band
 	// collapses every center onto one coordinate, so `at` collides while the index
 	// stays the category's stable identity across resizes and thinning changes.
-	if (tilt) {
-		return thinned(categories.length, axisLength, TILTED_LABEL_SLOT).map((index) => ({
-			at: band.center(index),
-			label: categories[index] ?? '',
-			key: index,
-			rotate: TICK_ROTATION_ANGLE,
-		}))
-	}
-
-	return thinned(categories.length, axisLength, slot).map((index) => ({
+	return thinned(categories.length, axisLength, tilt ? TILTED_LABEL_SLOT : slot).map((index) => ({
 		at: band.center(index),
 		label: categories[index] ?? '',
 		key: index,
+		...(tilt && { rotate: TICK_ROTATION_ANGLE }),
 	}))
 }
 
