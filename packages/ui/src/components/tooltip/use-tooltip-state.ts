@@ -535,10 +535,12 @@ export function useTooltipState({
 			getReferenceProps,
 			getFloatingProps,
 			floatingContext: context,
+			reference: domReference,
 			triggerId: dialog ? generatedTriggerId : undefined,
 			reportTabbable: setTabbable,
 		}),
 		[
+			domReference,
 			dialog,
 			generatedTriggerId,
 			open,

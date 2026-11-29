@@ -53,7 +53,7 @@ export type ButtonProps = TooltipProp & ButtonBaseProps & PolymorphicProps<'butt
  */
 export function Button({ tooltip, ...props }: ButtonProps) {
 	return (
-		<Tooltip content={tooltip} name={props['aria-label']}>
+		<Tooltip content={tooltip}>
 			<ButtonElement {...props} />
 		</Tooltip>
 	)

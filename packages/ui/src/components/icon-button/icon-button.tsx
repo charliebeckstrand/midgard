@@ -14,7 +14,7 @@ import type { LinkProps } from '../../primitives/link/context'
 import type { ButtonVariants } from '../../recipes/kata/button'
 import { Button } from '../button'
 import { Icon, type IconProps } from '../icon'
-import type { TooltipProp, UnnamedTooltipProp } from '../tooltip/tooltip-prop'
+import type { TooltipProp } from '../tooltip/tooltip-prop'
 import { IconButtonSwap } from './icon-button-swap'
 
 /** The attributes that IconButton owns. A caller cannot set them through the element props. @internal */
@@ -28,19 +28,16 @@ type OwnedAttributes =
 	| 'prefix'
 	| 'type'
 
-/**
- * The accessible name. A tooltip of `true` shows the `aria-label`, so a name
- * from `aria-labelledby` takes tooltip content instead.
- */
+/** The accessible name, which a tooltip of `true` shows. */
 type IconButtonName =
 	| {
 			/** The accessible name. Give it or `aria-labelledby`. */
 			'aria-label': string
 	  }
-	| ({
+	| {
 			/** The ids of the elements whose text names the button. Give it or `aria-label`. */
 			'aria-labelledby': string
-	  } & UnnamedTooltipProp)
+	  }
 
 /** The props that each IconButton takes, a toggle or an action. */
 type IconButtonOwnProps = {

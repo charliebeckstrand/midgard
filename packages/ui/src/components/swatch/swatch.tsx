@@ -112,7 +112,7 @@ export function Swatch({
 	const { colorClass, colorStyle } = resolveColor(color)
 
 	return (
-		<Tooltip content={tooltip} name={label}>
+		<Tooltip content={tooltip}>
 			<span
 				data-slot={slot}
 				data-shape={shape ?? 'square'}

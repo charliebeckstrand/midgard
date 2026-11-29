@@ -37,7 +37,7 @@ export function Link({
 	const { component: LinkComponent } = useLink()
 
 	return (
-		<Tooltip content={tooltip} name={props['aria-label']}>
+		<Tooltip content={tooltip}>
 			<LinkComponent
 				href={href}
 				data-slot="link"

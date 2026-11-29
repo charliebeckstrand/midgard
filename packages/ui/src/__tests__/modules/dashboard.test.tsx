@@ -808,7 +808,7 @@ describe('Dashboard', () => {
 		expect(onRecoverableError).not.toHaveBeenCalled()
 	})
 
-	it('renders each tile once on mount, when the registered cell equals the cell of its entry', () => {
+	it('paints each tile once on mount, when the registered cell equals the cell of its entry', () => {
 		const { renders, Counted } = tileCounter()
 
 		renderUI(
@@ -824,7 +824,9 @@ describe('Dashboard', () => {
 		)
 
 		// Each tile paints its entry before it registers, and the registration gives the same cell.
-		expect(Object.fromEntries(renders)).toEqual({ a: 1, c: 1 })
+		// The second commit is the title tooltip, which keeps its trigger node in state, as
+		// floating-ui does. A registration that moves the tile adds a third.
+		expect(Object.fromEntries(renders)).toEqual({ a: 2, c: 2 })
 	})
 
 	it('renders only the dragged tile on a preview frame', async () => {

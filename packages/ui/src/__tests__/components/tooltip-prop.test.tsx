@@ -4,6 +4,7 @@ import { Badge } from '../../components/badge'
 import { Button } from '../../components/button'
 import { HoldButton } from '../../components/hold-button'
 import { Icon } from '../../components/icon'
+import { IconButton } from '../../components/icon-button'
 import { Kbd } from '../../components/kbd'
 import { Link } from '../../components/link'
 import {
@@ -22,40 +23,36 @@ import { renderUI, screen, setupUser } from '../helpers'
 describe('resolveTooltip', () => {
 	it('gives no tooltip for a value with no content', () => {
 		for (const value of [undefined, null, false, '', []]) {
-			expect(resolveTooltip(value, 'Name')).toBeNull()
+			expect(resolveTooltip(value)).toBeNull()
 		}
 
-		expect(resolveTooltip({ content: '' }, 'Name')).toBeNull()
+		expect(resolveTooltip({ content: '' })).toBeNull()
 	})
 
-	it('gives the name for `true`, and no tooltip with no name', () => {
-		expect(resolveTooltip(true, 'Name')).toEqual({ content: 'Name', echo: true })
+	it('keeps `true`, which shows the name of the trigger', () => {
+		expect(resolveTooltip(true)).toEqual({ content: true, echo: true })
 
-		expect(resolveTooltip({ content: true, delay: 0 }, 'Name')).toEqual({
-			content: 'Name',
+		expect(resolveTooltip({ content: true, delay: 0 })).toEqual({
+			content: true,
 			delay: 0,
 			echo: true,
 		})
-
-		expect(resolveTooltip(true, undefined)).toBeNull()
-
-		expect(resolveTooltip(true, '')).toBeNull()
 	})
 
 	it('reads an element, an array, and a promise as content, not as a config', () => {
 		const element = <span>Text</span>
 
-		expect(resolveTooltip(element, undefined)).toEqual({ content: element, echo: false })
+		expect(resolveTooltip(element)).toEqual({ content: element, echo: false })
 
-		expect(resolveTooltip(['a', 'b'], undefined)).toEqual({ content: ['a', 'b'], echo: false })
+		expect(resolveTooltip(['a', 'b'])).toEqual({ content: ['a', 'b'], echo: false })
 
 		const promise = Object.assign(Promise.resolve('a'), { content: 'b' })
 
-		expect(resolveTooltip(promise, undefined)?.content).toBe(promise)
+		expect(resolveTooltip(promise)?.content).toBe(promise)
 	})
 
 	it('reads the options of the object form', () => {
-		expect(resolveTooltip({ content: 'Text', placement: 'right', glass: true }, 'Name')).toEqual({
+		expect(resolveTooltip({ content: 'Text', placement: 'right', glass: true })).toEqual({
 			content: 'Text',
 			placement: 'right',
 			glass: true,
@@ -114,7 +111,7 @@ describe('Tooltip shorthand', () => {
 
 		renderUI(
 			<>
-				<Tooltip content name="Delete">
+				<Tooltip content>
 					<button type="button" aria-label="Delete" aria-describedby="hint" />
 				</Tooltip>
 				<p id="hint">Deletes the row</p>
@@ -156,14 +153,39 @@ describe('Button tooltip', () => {
 		expect(screen.getByRole('button')).not.toHaveAttribute('aria-describedby')
 	})
 
-	it('renders no tooltip for `true` with no aria-label', async () => {
+	it('shows the text of a labeled button for `true`', async () => {
 		const user = setupUser()
 
 		renderUI(<Button tooltip>Save</Button>)
 
 		await user.tab()
 
-		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Save')
+
+		expect(screen.getByRole('button')).not.toHaveAttribute('aria-describedby')
+	})
+
+	it('shows a name from aria-labelledby for `true`, and skips hidden text', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<>
+				<span id="like-name">
+					Like <span aria-hidden="true">♥</span> the post
+				</span>
+				<IconButton icon={<svg />} aria-labelledby="like-name" tooltip />
+			</>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent(/^Like the post$/)
+	})
+
+	it('shows the alt of an avatar for `true`, not its initials', async () => {
+		renderUI(<Avatar alt="Wade Cooper" initials="WC" tooltip={{ content: true, open: true }} />)
+
+		expect(await screen.findByRole('tooltip')).toHaveTextContent(/^Wade Cooper$/)
 	})
 
 	it('shows no tooltip on a native disabled button', async () => {

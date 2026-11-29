@@ -34,7 +34,7 @@ export type KbdProps = TooltipProp &
  */
 export function Kbd({ size, className, children, tooltip, ...props }: KbdProps) {
 	return (
-		<Tooltip content={tooltip} name={props['aria-label']}>
+		<Tooltip content={tooltip}>
 			<kbd data-slot="kbd" data-density={size} className={cn(k().base, className)} {...props}>
 				{children}
 			</kbd>

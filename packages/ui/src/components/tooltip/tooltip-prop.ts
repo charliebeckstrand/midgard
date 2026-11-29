@@ -24,15 +24,16 @@ export type TooltipValue = ReactNode | TooltipConfig
 /**
  * The `tooltip` prop of a component that can be the trigger of a tooltip. A
  * component adds it to its props type, and renders
- * `<Tooltip content={tooltip} name={label}>` around the element that the
- * tooltip describes.
+ * `<Tooltip content={tooltip}>` around the element that the tooltip describes.
  */
 export type TooltipProp = {
 	/**
 	 * A tooltip on hover and on keyboard focus. Content shows in the panel and
 	 * describes the trigger through `aria-describedby`. `true` shows the
-	 * `aria-label` of the trigger and adds no description, so a screen reader
-	 * does not read the name two times (WCAG 2.5.3). The object form takes the
+	 * accessible name of the trigger, from its `aria-labelledby`, its
+	 * `aria-label`, or its text, and follows a change of the name. It adds no
+	 * description, so a screen reader does not read the name two times (WCAG
+	 * 2.5.3). The object form takes the
 	 * content and the options of `<Tooltip>`, such as `placement`, `trigger`,
 	 * and `delay`.
 	 *
@@ -46,26 +47,12 @@ export type TooltipProp = {
 	tooltip?: TooltipValue
 }
 
-/** Content that is not `true`, for a trigger with no name to show. */
-type UnnamedContent = Exclude<ReactNode, boolean>
-
-/**
- * The `tooltip` prop of a trigger whose accessible name has no text to show,
- * such as a name from `aria-labelledby`. `true` shows the name, so this type
- * leaves it out. A component intersects it with {@link TooltipProp}.
- * @internal
- */
-export type UnnamedTooltipProp = {
-	/** Tooltip content. The name has no text to show, so `true` is not available. */
-	tooltip?: UnnamedContent | (Omit<TooltipConfig, 'content'> & { content: UnnamedContent })
-}
-
 /** A tooltip that {@link resolveTooltip} reads from a `tooltip` prop. @internal */
 export type ResolvedTooltip = Omit<TooltipConfig, 'content'> & {
 	content: ReactNode
 	/**
-	 * Whether the content is the accessible name of the trigger. The trigger
-	 * then takes no description from the tooltip.
+	 * Whether the content is the accessible name of the trigger (`true`). The
+	 * trigger then takes no description from the tooltip.
 	 */
 	echo: boolean
 }
@@ -91,21 +78,17 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
 }
 
 /**
- * Reads a `tooltip` prop. `true` gives the accessible name as the content, and
- * a name of `undefined` then gives no tooltip.
+ * Reads a `tooltip` prop. A content of `true` stays `true`, and the panel shows
+ * the accessible name of the trigger in its place.
  *
  * @param value - The value of the `tooltip` prop.
- * @param name - The accessible name of the trigger.
  * @returns The tooltip, or `null` for a value with no content.
  * @internal
  */
-export function resolveTooltip(
-	value: TooltipValue | undefined,
-	name: string | undefined,
-): ResolvedTooltip | null {
+export function resolveTooltip(value: TooltipValue | undefined): ResolvedTooltip | null {
 	const { content, ...options } = isTooltipConfig(value) ? value : { content: value }
 
-	if (content === true) return name ? { ...options, content: name, echo: true } : null
+	if (content === true) return { ...options, content, echo: true }
 
 	return isThenable(content) || hasContent(content) ? { ...options, content, echo: false } : null
 }

@@ -195,7 +195,7 @@ export function Avatar({
 
 	if (!status) {
 		return (
-			<Tooltip content={tooltip} name={alt}>
+			<Tooltip content={tooltip}>
 				<span
 					data-density={size}
 					className={cn(k({ variant, color }).base, className)}
@@ -212,7 +212,7 @@ export function Avatar({
 	// `className` and `{...props}` both land on the wrapper; consumer ids,
 	// handlers, and classes target one element, dot included.
 	return (
-		<Tooltip content={tooltip} name={alt}>
+		<Tooltip content={tooltip}>
 			<span
 				data-density={size}
 				className={cn(k().status.base, className)}

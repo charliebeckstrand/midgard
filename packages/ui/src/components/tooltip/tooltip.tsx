@@ -1,6 +1,7 @@
 import { cloneElement, isValidElement, type ReactNode } from 'react'
 import type { FloatingPlacement } from '../../hooks/use-floating-panel'
 import { TooltipContent } from './tooltip-content'
+import { TooltipName } from './tooltip-name'
 import { resolveTooltip, type TooltipValue } from './tooltip-prop'
 import { TooltipRoot } from './tooltip-root'
 import { TooltipTrigger } from './tooltip-trigger'
@@ -91,8 +92,6 @@ export type TooltipProps = TooltipOptions & {
 	 * @defaultValue a compound tooltip, with no shorthand
 	 */
 	content?: TooltipValue
-	/** The accessible name of the trigger, which a `content` of `true` shows. */
-	name?: string
 	/**
 	 * The parts of a compound tooltip: a `<TooltipTrigger>` and a
 	 * `<TooltipContent>`. With `content`, the element that the tooltip describes.
@@ -130,8 +129,8 @@ export type TooltipProps = TooltipOptions & {
  * tooltip starts the load and the state at once.
  *
  * With a `content` key, the tooltip is a shorthand for the `tooltip` prop of a
- * component: `<Tooltip content={tooltip} name={label}>{element}</Tooltip>`. A
- * content of `true` shows `name`. The trigger then takes an explicit
+ * component: `<Tooltip content={tooltip}>{element}</Tooltip>`. A content of
+ * `true` shows the accessible name of the element. The trigger then takes an explicit
  * `aria-describedby` of `undefined`, which wins over the description of the
  * tooltip, so a screen reader does not read the name two times. An
  * `aria-describedby` of the caller stays.
@@ -141,13 +140,13 @@ export type TooltipProps = TooltipOptions & {
  * alone, with no tooltip state.
  */
 export function Tooltip(props: TooltipProps) {
-	const { content, name, children, ...options } = props
+	const { content, children, ...options } = props
 
 	// A key of `undefined` still selects the shorthand: a component passes its
 	// `tooltip` prop through, and an absent tooltip gives the child alone.
 	if (!('content' in props)) return <TooltipRoot {...options}>{children}</TooltipRoot>
 
-	const resolved = resolveTooltip(content, name)
+	const resolved = resolveTooltip(content)
 
 	if (!resolved || !isValidElement<{ 'aria-describedby'?: string }>(children)) return children
 
@@ -166,7 +165,7 @@ export function Tooltip(props: TooltipProps) {
 				className={className}
 				surfaceClassName={surfaceClassName}
 			>
-				{body}
+				{echo ? <TooltipName /> : body}
 			</TooltipContent>
 		</TooltipRoot>
 	)

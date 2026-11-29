@@ -83,7 +83,7 @@ export function TimeAgo({
 	if (!valid) return <span data-slot="time-ago" className={className} {...props} />
 
 	return (
-		<Tooltip content={tooltip} name={props['aria-label']}>
+		<Tooltip content={tooltip}>
 			<time
 				data-slot="time-ago"
 				dateTime={then.toISOString()}

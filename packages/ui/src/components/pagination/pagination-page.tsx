@@ -40,7 +40,7 @@ export function PaginationPage({
 	return (
 		<li>
 			<span className={k().page.base} {...tapHandlers}>
-				<Tooltip content={tooltip} name={props['aria-label']}>
+				<Tooltip content={tooltip}>
 					<Polymorphic
 						as="button"
 						data-slot="pagination-page"

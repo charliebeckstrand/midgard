@@ -89,9 +89,5 @@ export function Icon({ icon, size, mirror = false, className, label, tooltip }: 
 		}),
 	})
 
-	return (
-		<Tooltip content={tooltip} name={label}>
-			{drawn}
-		</Tooltip>
-	)
+	return <Tooltip content={tooltip}>{drawn}</Tooltip>
 }

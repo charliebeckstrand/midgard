@@ -51,7 +51,7 @@ export function Badge({
 	...props
 }: BadgeProps) {
 	return (
-		<Tooltip content={tooltip} name={props['aria-label']}>
+		<Tooltip content={tooltip}>
 			<PolymorphicStatic
 				as="span"
 				density={size}
