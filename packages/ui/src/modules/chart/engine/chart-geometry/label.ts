@@ -262,38 +262,6 @@ function candidatesFor(
 	return [...byIndex.values()]
 }
 
-/**
- * The anchor of a label `width` wide at `x`, and its box across the axis: centered
- * on the point where that fits the plot, else anchored inward from the point,
- * else `null`. The box keeps {@link LABEL_PAD} past the point on the anchored
- * side, for the overlap test. That padding can cross the plot side; the text
- * itself stays inside.
- *
- * @internal
- */
-function anchorAt(
-	x: number,
-	width: number,
-	plot: PlotRect,
-): { anchor: PlacedValueLabel['anchor']; x0: number; x1: number } | null {
-	const [left, right] = [plot.x, plot.x + plot.width]
-
-	if (x - width / 2 >= left && x + width / 2 <= right) {
-		return { anchor: 'middle', x0: x - width / 2, x1: x + width / 2 }
-	}
-
-	// A label near the left side starts at its point; any other ends at it.
-	const start = x - width / 2 < left
-
-	const x0 = start ? x - LABEL_PAD : x + LABEL_PAD - width
-
-	const x1 = x0 + width
-
-	// Only the far side can clip the text. The padding on the anchored side is
-	// spacing for the overlap test, and a point near the side keeps its label.
-	return (start ? x1 > right : x0 < left) ? null : { anchor: start ? 'start' : 'end', x0, x1 }
-}
-
 /** A placed label and its collision box. @internal */
 type Placement = { label: PlacedValueLabel; box: LabelBox }
 
@@ -331,7 +299,7 @@ function extremeSpots(candidate: Candidate, width: number, plot: PlotRect): Spot
 
 	const past = y + outward * (LABEL_ROOM + LABEL_HALF)
 
-	const across = anchorAt(x, width, plot)
+	const [across] = ruleAnchors(x, width, plot)
 
 	if (across && fitsAcross(past, plot)) spots.push({ x, y: past, ...across })
 
@@ -358,8 +326,8 @@ function extremeSpots(candidate: Candidate, width: number, plot: PlotRect): Spot
  * The placements a candidate can take, in the order it tries them. An extreme
  * tries its outward spots ({@link extremeSpots}). An endpoint takes one spot:
  * centered on its point, or anchored inward from the point near a side of the
- * plot ({@link anchorAt}), on its preferred side, or on the other side where
- * the preferred one would clip the plot.
+ * plot (the first of {@link ruleAnchors}), on its preferred side, or on the
+ * other side where the preferred one would clip the plot.
  *
  * @internal
  */
@@ -370,8 +338,8 @@ function placements(candidate: Candidate, plot: PlotRect): Placement[] {
 
 	const spots: Spot[] = candidate.extreme
 		? extremeSpots(candidate, width, plot)
-		: [anchorAt(candidate.x, width, plot)]
-				.filter((across) => across !== null)
+		: ruleAnchors(candidate.x, width, plot)
+				.slice(0, 1)
 				.map((across) => ({
 					x: candidate.x,
 					y: labelBesideY(candidate.y, plot, candidate.above),
@@ -598,12 +566,14 @@ function referenceSpots(
 }
 
 /**
- * The ways that a label `width` wide can align on a vertical rule at `at`,
- * in the order it tries them: centered on the rule, then ending at the rule,
+ * The ways that a label `width` wide can align on a point or a vertical rule
+ * at `at`, in the order it tries them: centered on `at`, then ending at it,
  * then starting at it. Each one keeps its text inside the plot. A label that
  * ends or starts at its rule leaves the rule beside it, so it can step off a
  * neighbor rule that a centered label covers. Each box keeps
- * {@link LABEL_PAD} past the rule on the anchored side.
+ * {@link LABEL_PAD} past `at` on the anchored side. For each width of at
+ * least two pads, the first way is the centered box where it fits, else the
+ * box anchored inward from the near side of the plot.
  *
  * @internal
  */
