@@ -622,26 +622,6 @@ function LegendOverflow({ count, listRef, onClose, children }: LegendOverflowPro
 	)
 }
 
-/**
- * The heading of a section of a side panel: the series, or the reference
- * rules. A panel shows them only when it holds both.
- *
- * @internal
- */
-function LegendHeading({ children }: { children: ReactNode }) {
-	return (
-		<Text
-			as="span"
-			data-slot="chart-legend-heading"
-			tone="muted"
-			size="xs"
-			className="px-2 pt-2 pb-0.5 font-medium"
-		>
-			{children}
-		</Text>
-	)
-}
-
 /** Props for {@link ChartLegendNote}. @internal */
 type ChartLegendNoteProps = ChartLegendReference & {
 	/** The rule is toggled off: the label strikes through and the swatch dims. */
@@ -1184,7 +1164,17 @@ type LegendSectionProps = {
 function LegendSection({ heading, slot, children }: LegendSectionProps) {
 	return (
 		<>
-			{heading && <LegendHeading>{heading}</LegendHeading>}
+			{heading && (
+				<Text
+					as="span"
+					data-slot="chart-legend-heading"
+					tone="muted"
+					size="xs"
+					className="px-2 pt-2 pb-0.5 font-medium"
+				>
+					{heading}
+				</Text>
+			)}
 
 			<div
 				data-slot={slot}
