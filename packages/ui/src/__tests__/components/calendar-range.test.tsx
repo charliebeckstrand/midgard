@@ -1,5 +1,7 @@
+import type { ReactElement, ReactNode } from 'react'
 import { describe, expect, vi } from 'vitest'
 import { CalendarRange } from '../../components/calendar/calendar-range'
+import { Fieldset } from '../../components/fieldset'
 import { act, bySlot, fireEvent, renderUI, screen } from '../helpers'
 import { it } from '../helpers/fake-clock'
 
@@ -107,6 +109,39 @@ describe('CalendarRange', () => {
 		act(() => findDay(9)?.focus())
 
 		expect(onHoverDateChange).toHaveBeenCalledWith(d(2024, 3, 9))
+	})
+
+	describe.each<
+		[string, (range: ReactNode) => ReactElement, { disabled?: boolean; readOnly?: boolean }]
+	>([
+		['read-only', (range) => <>{range}</>, { readOnly: true }],
+		['disabled', (range) => <>{range}</>, { disabled: true }],
+		['in a disabled Fieldset', (range) => <Fieldset disabled>{range}</Fieldset>, {}],
+	])('while %s', (_, wrap, lock) => {
+		it('reports no hover and paints no preview band', () => {
+			const onHoverDateChange = vi.fn()
+
+			renderUI(
+				wrap(
+					<CalendarRange
+						{...lock}
+						rangeStart={d(2024, 3, 5)}
+						hoverDate={d(2024, 3, 8)}
+						onHoverDateChange={onHoverDateChange}
+					/>,
+				),
+			)
+
+			fireEvent.mouseEnter(findDay(10) as HTMLElement)
+
+			act(() => findDay(9)?.focus())
+
+			expect(onHoverDateChange).not.toHaveBeenCalled()
+
+			expect(findDay(8)).not.toHaveAttribute('data-variant', 'solid')
+
+			expect(findDay(7)?.className).not.toContain('rounded-none')
+		})
 	})
 
 	it('paints the hoverDate preview as the range end but selects only the start', () => {

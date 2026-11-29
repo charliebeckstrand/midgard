@@ -10,10 +10,12 @@ import {
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
+import { useAriaIds } from '../../hooks/use-aria-ids'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import type { scale } from '../../recipes/kata/color-panel'
 import { k } from '../../recipes/kata/color-panel'
 import { Box } from '../../structure/box'
+import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { ColorArea } from './color-area'
@@ -110,6 +112,10 @@ export type ColorPanelProps = ColorPanelNativeProps &
  * `<Field>`, a disabled `Fieldset`, and a locked `Form`, as `useControlProps`
  * does. An explicit prop wins over the Control.
  *
+ * The root is a `role="group"`. In a `Field`, it takes the id of the Field,
+ * the Label names it ahead of an `aria-labelledby`, and the description and
+ * the error describe it ahead of an `aria-describedby`.
+ *
  * @see {@link ColorPicker} for the popover variant.
  */
 export function ColorPanel({
@@ -122,6 +128,8 @@ export function ColorPanel({
 	disabled,
 	readOnly,
 	id,
+	'aria-labelledby': ariaLabelledby,
+	'aria-describedby': ariaDescribedby,
 	...props
 }: ColorPanelProps) {
 	// The format discriminant keeps callers' value/onValueChange paired; the
@@ -139,7 +147,21 @@ export function ColorPanel({
 		onValueChange: report && ((next) => next != null && report(next)),
 	})
 
-	const control = useControlProps({ id, disabled, readOnly, invalid: bound.invalid })
+	const control = useControlProps({
+		id,
+		disabled,
+		readOnly,
+		invalid: bound.invalid,
+		'aria-describedby': ariaDescribedby,
+	})
+
+	// The root is a group, so the Field names and describes it, and a screen
+	// reader reads the name, the error, and the invalid state when the focus
+	// enters a part. A `<label for>` does not name a group, so the Label of the
+	// Field names it through `aria-labelledby`, ahead of the consumer ids.
+	const field = useControl()
+
+	const labelledBy = useAriaIds(field?.labelledBy, ariaLabelledby)
 
 	// The root is the control of the field. It registers its id under `name`, so
 	// an error summary links to it, and a refused submit focuses its first
@@ -182,7 +204,10 @@ export function ColorPanel({
 			disabled={control.disabled === true}
 			readOnly={control.readOnly === true}
 			{...props}
+			role="group"
 			id={scope.id}
+			aria-labelledby={labelledBy}
+			aria-describedby={control['aria-describedby']}
 			{...control.validation}
 		/>
 	)

@@ -37,6 +37,10 @@ type CalendarGridProps = {
 	 * point at it. Each day cell then takes the id that {@link dayOptionId} gives.
 	 */
 	listboxId?: string
+	/** The `aria-labelledby` of the listbox: the Label of the bound Field, then the listbox itself. */
+	labelledBy?: string
+	/** The `aria-describedby` of the listbox: the description and the error of the bound Field. */
+	describedBy?: string
 	/** Marks the listbox `aria-multiselectable`, for a `getDayProps` that selects more than one day. */
 	multiselectable?: boolean
 	/** Marks the listbox `aria-disabled`. `isDisabled` disables each day of a disabled calendar. */
@@ -72,6 +76,8 @@ export const CalendarGrid = memo(function CalendarGrid({
 	monthLabel,
 	localeTag,
 	listboxId,
+	labelledBy,
+	describedBy,
 	multiselectable,
 	disabled,
 	readOnly,
@@ -92,6 +98,8 @@ export const CalendarGrid = memo(function CalendarGrid({
 				id={listboxId}
 				role="listbox"
 				aria-label={monthLabel}
+				aria-labelledby={labelledBy}
+				aria-describedby={describedBy}
 				aria-multiselectable={ariaAttr(multiselectable)}
 				aria-disabled={ariaAttr(disabled)}
 				aria-readonly={ariaAttr(readOnly)}

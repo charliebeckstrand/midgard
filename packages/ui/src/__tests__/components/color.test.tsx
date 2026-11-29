@@ -825,6 +825,31 @@ describe('ColorPanel + Form', () => {
 		expect(panel).toHaveAttribute('data-invalid')
 	})
 
+	it('names its group with the Field label and describes it with the error', async () => {
+		renderUI(
+			<Form defaultValues={{ color: '' }} validate={{ color: () => 'Pick a color.' }}>
+				<Field>
+					<Label>Brand color</Label>
+					<ColorPanel name="color" />
+					<Message name="color" />
+				</Field>
+				<button type="submit">Submit</button>
+			</Form>,
+		)
+
+		await act(async () => {
+			fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
+		})
+
+		const panel = screen.getByRole('group', { name: 'Brand color' })
+
+		expect(panel).toHaveAttribute('data-slot', 'color-panel')
+
+		expect(panel).toHaveAttribute('aria-invalid', 'true')
+
+		expect(panel).toHaveAccessibleDescription('Pick a color.')
+	})
+
 	it('takes the focus on a refused submit', async () => {
 		const { container } = renderUI(
 			<Form defaultValues={{ color: '' }} validate={{ color: () => 'Pick a color.' }}>

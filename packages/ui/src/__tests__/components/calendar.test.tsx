@@ -8,7 +8,8 @@ import {
 	CalendarRange,
 } from '../../components/calendar'
 import { Control } from '../../components/control'
-import { Fieldset } from '../../components/fieldset'
+import { Field, Fieldset, Label, Message } from '../../components/fieldset'
+import { Input } from '../../components/input'
 import { Form } from '../../modules/form'
 import { Box } from '../../structure/box'
 import {
@@ -47,6 +48,12 @@ describe('Calendar', () => {
 		expect(root).toBe(bySlot(container, 'calendar'))
 
 		expect(root).toHaveAttribute('aria-label', 'Due date')
+	})
+
+	it('names its root group with an aria-label', () => {
+		const { container } = renderUI(<Calendar aria-label="Due date" />)
+
+		expect(screen.getByRole('group', { name: 'Due date' })).toBe(bySlot(container, 'calendar'))
 	})
 
 	it('renders navigation buttons, weekday labels, and day buttons in a listbox', () => {
@@ -1524,6 +1531,55 @@ describe('Calendar + Form', () => {
 		await user.click(screen.getByRole('button', { name: 'Submit' }))
 
 		expect(day('15')).toHaveFocus()
+	})
+
+	it('takes the label, the description, and the error of the Field on a bound calendar', async () => {
+		renderUI(
+			<Form
+				defaultValues={{ date: new Date(2025, 5, 15) }}
+				validate={{ date: () => 'Pick a weekday.' }}
+			>
+				<Field>
+					<Label>Due</Label>
+					<Calendar name="date" />
+					<Message name="date" />
+				</Field>
+				<button type="submit">Submit</button>
+			</Form>,
+		)
+
+		await setupUser().click(screen.getByRole('button', { name: 'Submit' }))
+
+		const listbox = screen.getByRole('listbox')
+
+		expect(listbox).toHaveAccessibleName('Due June 2025')
+
+		expect(listbox).toHaveAccessibleDescription('Pick a weekday.')
+	})
+
+	it('leaves the Field id to the control of the Field when it has no name', () => {
+		const { container } = renderUI(
+			<Field>
+				<Label>Due</Label>
+				<Input />
+				<Calendar defaultValue={new Date(2025, 5, 15)} />
+				<CalendarRange rangeStart={new Date(2025, 5, 10)} />
+			</Field>,
+		)
+
+		const input = screen.getByRole('textbox')
+
+		expect(input.id).not.toBe('')
+
+		for (const listbox of screen.getAllByRole('listbox')) {
+			expect(listbox).not.toHaveAttribute('id')
+
+			expect(listbox).toHaveAccessibleName('June 2025')
+
+			expect(listbox).not.toHaveAttribute('aria-describedby')
+		}
+
+		expect(container.querySelectorAll(`[id="${input.id}"]`)).toHaveLength(1)
 	})
 
 	// The binding cascade ignores `defaultValue` for a controlled or a bound
