@@ -7,7 +7,12 @@ import Thumbnails from './thumbnails.tsx'
 export default function LightboxPage() {
 	return (
 		<>
-			<ExamplePlayground of={LightboxPlayground} api={api} box="ratio" />
+			<ExamplePlayground
+				of={LightboxPlayground}
+				api={api}
+				box="ratio"
+				values={{ thumbnails: [false, true] }}
+			/>
 			<Example of={SinglePhoto} box="ratio" />
 			<Example of={Thumbnails} box="ratio" />
 			<ApiTable api={api} />

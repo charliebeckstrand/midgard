@@ -7,8 +7,8 @@ import { useIntl } from '../../primitives/intl/use-intl'
 import { Overlay } from '../../primitives/overlay'
 import { LightboxContext, type LightboxContextValue } from './context'
 import { LightboxStage } from './lightbox-stage'
-import { getThumbnail, viewablePhotos } from './lightbox-utilities'
-import type { LightboxLoad, LightboxPhoto } from './types'
+import { getThumbnail, resolveThumbnails, viewablePhotos } from './lightbox-utilities'
+import type { LightboxLoad, LightboxPhoto, LightboxThumbnailsConfig } from './types'
 
 const messages = defineMessages({
 	photos: {
@@ -89,9 +89,12 @@ export type LightboxProps = {
 	 * are dim. A press on a thumbnail slides its photo in from its side, as a
 	 * step does, and passes no photo between. The row scrolls when the
 	 * thumbnails do not fit, and it keeps the current thumbnail in its center.
+	 * A press that travels along the row scrubs it. An object shows the row
+	 * with its options (see `LightboxThumbnailsConfig`), and `true` shows it
+	 * with the default of each.
 	 * @defaultValue false
 	 */
-	thumbnails?: boolean
+	thumbnails?: boolean | LightboxThumbnailsConfig
 	/**
 	 * Blurs the page behind the scrim. The blur fades in and out with the scrim,
 	 * and the scrim lets more of the page through.
@@ -122,7 +125,8 @@ export type LightboxProps = {
  * next buttons, `ArrowLeft` and `ArrowRight`, and a swipe on the stage or on
  * the pill of the buttons step in the reading order. With `thumbnails`, a row
  * of thumbnails takes the place of the step buttons, and a press on a
- * thumbnail shows its photo. Escape, the close button, and a press on the
+ * thumbnail shows its photo. A press that travels along the row scrubs it
+ * (see `LightboxThumbnailsConfig`). Escape, the close button, and a press on the
  * stage outside the photo close the viewer, and the focus goes back to the
  * thumbnail. With `dismissOnBackdrop` set to `false`, a press outside the
  * photo does not close the viewer, and the close button always shows.
@@ -297,7 +301,7 @@ export function Lightbox({
 						dismissOnBackdrop={dismissOnBackdrop}
 						controls={controls}
 						swipeControls={swipeControls}
-						thumbnails={thumbnails}
+						thumbnails={resolveThumbnails(thumbnails)}
 						blur={blur}
 						labels={{
 							viewer: ariaLabel ?? intl.formatMessage(messages.photos),
