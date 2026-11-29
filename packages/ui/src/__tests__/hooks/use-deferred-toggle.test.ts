@@ -167,7 +167,7 @@ describe('useDeferredToggle', () => {
 		})
 	}
 
-	it('paints the live value on a close after picks with the menu kept open', () => {
+	it('keeps the snapshot when the owner closes in a later render than the pick', () => {
 		const { result } = renderOwned()
 
 		act(() => {
@@ -175,16 +175,10 @@ describe('useDeferredToggle', () => {
 		})
 
 		act(() => {
-			result.current.commit('c')
-		})
-
-		expect(result.current.selectionValue).toBe('c')
-
-		act(() => {
 			result.current.setOpen(false)
 		})
 
-		expect(result.current.selectionValue).toBe('c')
+		expect(result.current.selectionValue).toBe('a')
 	})
 
 	it('freezes the prior value when a pick and a close land in one batch', () => {

@@ -15,8 +15,8 @@ export type DeferredToggleOptions<T> = {
 	/** Setter for the underlying value, called with an updater that receives the previous value. */
 	setValue: (updater: (prev: T | T[] | undefined) => T | T[] | undefined) => void
 	/**
-	 * Whether the menu is open. An open render clears the freeze; a reopen
-	 * interrupts the exit animation and `onExitComplete` (and thus
+	 * Whether the menu is open. A transition back to `true` clears the freeze;
+	 * a reopen interrupts the exit animation and `onExitComplete` (and thus
 	 * `flushPending`) never fires. While it is `true`, `selectionValue` gives the
 	 * live value, because a controlled owner can keep the menu open after a pick.
 	 */
