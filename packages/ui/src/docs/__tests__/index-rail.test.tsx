@@ -190,7 +190,11 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 	const bubble = () =>
 		rail.querySelector('[data-slot="index-rail-bubble"]')?.hasAttribute('data-visible')
 
-	return { container, body, rail, track, active, bubble, marks, label }
+	// Whether the mark of the letter `key` draws the line, in place of its dot.
+	const lined = (key: string) =>
+		rail.querySelector(`[data-mark="${key}"]`)?.className.includes('before:w-px') ?? false
+
+	return { container, body, rail, track, active, bubble, marks, label, lined }
 }
 
 /** The key of a mark: its letter or its section. */
@@ -514,7 +518,9 @@ describe('IndexRail', () => {
 	/** The marks of the open components and of the open modules. */
 	const LETTERS = ['A', 'B', 'C', 'E', 'L', 'U'].map((letter) => `components/${letter}`)
 
-	const MODULES = ['modules', ...['C', 'E', 'F', 'G'].map((letter) => `modules/${letter}`)]
+	const MODULE_LETTERS = ['C', 'E', 'F', 'G'].map((letter) => `modules/${letter}`)
+
+	const MODULES = ['modules', ...MODULE_LETTERS]
 
 	describe('closed components', () => {
 		const close = (container: HTMLElement) => {
@@ -630,6 +636,55 @@ describe('IndexRail', () => {
 			release(track)
 
 			expect(washed()).toBe(false)
+		})
+
+		it('shows the dots of the section under a hold only, and moves them with a slide', async ({
+			clock,
+		}) => {
+			const { track, lined } = renderSidebar()
+
+			press(track, inBand(1))
+
+			expect([...LETTERS, ...MODULE_LETTERS].every(lined)).toBe(true)
+
+			await clock.advance(HOLD_DELAY)
+
+			expect(LETTERS.some(lined)).toBe(false)
+
+			expect(MODULE_LETTERS.every(lined)).toBe(true)
+
+			// The icon of the modules brings their dots, and the components go back to their line.
+			fireEvent.pointerMove(track, { clientY: inBand(7), pointerId: 1 })
+
+			expect(LETTERS.every(lined)).toBe(true)
+
+			expect(MODULE_LETTERS.some(lined)).toBe(false)
+
+			release(track)
+
+			expect([...LETTERS, ...MODULE_LETTERS].every(lined)).toBe(true)
+		})
+
+		it('shows the dots of the section under a mouse only', () => {
+			const { track, lined } = renderSidebar()
+
+			const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
+
+			expect(LETTERS.some(lined)).toBe(false)
+
+			expect(MODULE_LETTERS.every(lined)).toBe(true)
+
+			fireEvent.pointerMove(track, { ...mouse, clientY: inBand(8) })
+
+			expect(LETTERS.every(lined)).toBe(true)
+
+			expect(MODULE_LETTERS.some(lined)).toBe(false)
+
+			fireEvent.pointerLeave(track, mouse)
+
+			expect([...LETTERS, ...MODULE_LETTERS].every(lined)).toBe(true)
 		})
 
 		it('shows the bubble when a touch stays on the rail', async ({ clock }) => {

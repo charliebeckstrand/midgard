@@ -26,8 +26,11 @@ import { sectionIcon, sectionTint } from './section-icon.tsx'
 // The rail follows the item at the top of the body: the letter of a page, or
 // a closed section. At rest, the rail is calm: a dot on the line shows the
 // current letter, and a current section shows no mark. While a gesture holds
-// the rail, or while a mouse is on it, the dots of all the letters show in
-// place of the line, and the icon of a current section has a wash. Each mark
+// the rail, or while a mouse is on it, the section under the pointer shows the
+// dots of its letters in place of its line, and its icon has a wash when it is
+// current. When the pointer goes to the icon or the line of another section,
+// that section changes into its dots, and the last section changes back into
+// its line. Each mark
 // is a target, so a muted dot and an icon keep 3:1 on the sidebar. The dots
 // move with Motion: the dot of the current letter is an `ActiveIndicator`,
 // and it glides to the next letter as the mark changes. A reduced-motion
@@ -236,6 +239,12 @@ function currentMark(
  */
 export const HOLD_DELAY = 250
 
+/**
+ * The section under the pointer, which shows its dots while the rail is
+ * revealed, and the index of the entry where the pointer came to it.
+ */
+type Aim = { section: string; origin: number }
+
 /** One gesture on the rail: the measure of the track, and the key of the entry that the gesture selected last. */
 type Gesture = {
 	top: number
@@ -245,13 +254,13 @@ type Gesture = {
 
 /**
  * The line that the marks of the letters of an open section draw together at
- * rest. The dots replace it while they show. The line is 1 px wide, and each
+ * rest, in the soft tint of the section, as the dots. The dots replace it while they show. The line is 1 px wide, and each
  * dot has an odd width, and each one centers with auto margins. Thus each
  * one has the same half pixel offset, and each one snaps to the same device
  * pixel, so the dots are exactly on the line.
  */
 const LINE =
-	'before:absolute before:inset-0 before:mx-auto before:w-px before:bg-zinc-950/15 dark:before:bg-white/20 forced-colors:before:bg-[CanvasText]'
+	'before:absolute before:inset-0 before:mx-auto before:w-px before:bg-current/40 dark:before:bg-current/55 forced-colors:before:bg-[CanvasText]'
 
 /** The delay between the dots of two neighbor letters as they show, in seconds. */
 const REVEAL_STAGGER = 0.012
@@ -259,9 +268,9 @@ const REVEAL_STAGGER = 0.012
 /**
  * One mark of the rail: the dot of a letter, in a soft tint of its section,
  * or the icon of a section, tinted. The icon of the active section has a
- * wash only while the rail is `revealed`. A dot shows only while the rail is
- * `revealed`, after `delay` seconds, so that the dots show from the entry of
- * the press outward. The bubble shows its letter.
+ * wash only while its section is `revealed`. A dot shows only while its
+ * section is `revealed`, after `delay` seconds, so that the dots show from
+ * the entry under the pointer outward. The bubble shows its letter.
  */
 function Mark({
 	entry,
@@ -314,8 +323,8 @@ function Mark({
  * the accessibility tree and its marks are not in the Tab order.
  *
  * At rest, an open section shows a line with one dot for the current letter.
- * The dots of all the letters show in place of the line while a gesture holds
- * the rail, or while a mouse is on it. A rail too short for the letters shows the sections only,
+ * While a gesture holds the rail, or while a mouse is on it, the section under
+ * the pointer shows the dots of its letters in place of its line. A rail too short for the letters shows the sections only,
  * and a rail too short for the sections shows no mark.
  *
  * @param isOpen - Whether a section is open, which gives it a dot for each letter.
@@ -355,13 +364,30 @@ export function IndexRail({
 	const [bubble, setBubble] = useState(false)
 
 	// The dots show with the bubble, or while a mouse is on the rail. Thus a tap
-	// jumps with no flash of the dots, and a hold or a slide shows them. They
-	// show from the entry of the press outward.
+	// jumps with no flash of the dots, and a hold or a slide shows them.
 	const [hovered, setHovered] = useState(false)
 
-	const [origin, setOrigin] = useState(0)
+	// Only the section under the pointer shows its dots. They show from the
+	// entry where the pointer came to the section outward.
+	const [aim, setAim] = useState<Aim | undefined>(undefined)
 
-	const revealed = bubble || hovered
+	const revealed = bubble || hovered ? aim?.section : undefined
+
+	// Aims at the section of the entry at `mark`. A move in the same section keeps the origin.
+	const aimAt = (mark: number) => {
+		const section = entries[mark]?.section
+
+		if (section === undefined) return
+
+		setAim((current) => (current?.section === section ? current : { section, origin: mark }))
+	}
+
+	// Aims at the entry under the mouse at `y` on the track.
+	const hover = (event: PointerEvent<HTMLDivElement>) => {
+		const { top, height } = event.currentTarget.getBoundingClientRect()
+
+		aimAt(entryAt(event.clientY, top, height, weights))
+	}
 
 	// The timer of a touch that shows the bubble. It clears on the unmount, so a
 	// gesture that the unmount interrupts does not show the bubble later.
@@ -431,9 +457,13 @@ export function IndexRail({
 
 		if (!body || !current) return
 
-		const entry = entries[entryAt(y, current.top, current.height, weights)]
+		const mark = entryAt(y, current.top, current.height, weights)
+
+		const entry = entries[mark]
 
 		if (entry === undefined || toKey(entry) === current.key) return
+
+		aimAt(mark)
 
 		// A slide to a second entry shows the bubble before the timer does.
 		if (current.key !== undefined && hold.pending()) {
@@ -475,8 +505,6 @@ export function IndexRail({
 
 		gesture.current = { top, height }
 
-		setOrigin(entryAt(event.clientY, top, height, weights))
-
 		hold.set(() => setBubble(true), HOLD_DELAY)
 
 		// The capture keeps the moves of the gesture on the rail when the pointer
@@ -508,9 +536,7 @@ export function IndexRail({
 						onPointerEnter={(event) => {
 							if (event.pointerType !== 'mouse') return
 
-							const { top, height } = event.currentTarget.getBoundingClientRect()
-
-							setOrigin(entryAt(event.clientY, top, height, weights))
+							hover(event)
 
 							setHovered(true)
 						}}
@@ -520,6 +546,7 @@ export function IndexRail({
 						onPointerDown={onPointerDown}
 						onPointerMove={(event) => {
 							if (press.owns(event)) select(event.clientY)
+							else if (event.pointerType === 'mouse') hover(event)
 						}}
 						onPointerUp={end}
 						onPointerCancel={end}
@@ -537,14 +564,18 @@ export function IndexRail({
 									'flex w-7 items-center justify-center',
 									entry.letter === undefined
 										? 'h-7 shrink-0'
-										: cn('relative h-3 min-h-1.5 shrink', !revealed && LINE),
+										: cn(
+												'relative h-3 min-h-1.5 shrink',
+												sectionTint(entry.section).ink,
+												entry.section !== revealed && LINE,
+											),
 								)}
 							>
 								<Mark
 									entry={entry}
 									active={mark === index}
-									revealed={revealed}
-									delay={Math.abs(mark - origin) * REVEAL_STAGGER}
+									revealed={entry.section === revealed}
+									delay={Math.abs(mark - (aim?.origin ?? 0)) * REVEAL_STAGGER}
 								/>
 								{/* The dot of the current letter, in the solid tint of its section. It is
 								in the mark, so the first paint puts it there also when the root hides the
