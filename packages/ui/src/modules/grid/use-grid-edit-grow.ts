@@ -246,28 +246,72 @@ function useGrow(slot: HTMLElement | null, cell: HTMLElement | null): number | n
 }
 
 /**
- * The space at the top of the scroll area that the head of the grid takes,
- * as the padding of `flip` and `size`. A grown editor then grows up only to
- * the bottom edge of the head, and it does not cover the column titles. A
- * sticky head always takes its height. A head that scrolls takes the part of
- * it that shows.
+ * The space at each edge of the scroll area that a grown editor must not
+ * cover, as the padding of `flip`, `shift`, and `size`.
+ *
+ * At the top, it is the space that the head of the grid takes. A grown editor
+ * then grows up only to the bottom edge of the head, and it does not cover the
+ * column titles. A sticky head always takes its height. A head that scrolls
+ * takes the part of it that shows.
+ *
+ * At each edge, it is also the part of the scroll area that shows past the
+ * scroll range that the area has without the editor: the table, and the area
+ * at its scroll origin. The editor is in the scroll area, so an editor in that
+ * part makes the scroll range larger. A scroll that moved the cell, such as a
+ * scroll of the caret into view while the editor grows, then stays. The
+ * editor fills the space that the scroll gave it, and the scroll needs the
+ * space that the editor fills. The area clamps a scroll to the range of its
+ * content, so an editor that stays in that range lets the scroll go back.
+ *
+ * The scroll area clips at its client box, or at the viewport when the page
+ * hides a part of the area.
  *
  * @internal
  */
-function headInset({ elements }: MiddlewareState): Padding {
-	const cell = elements.reference as Element
+function areaInset({ elements }: MiddlewareState): Padding {
+	const table = (elements.reference as Element).closest('table')
 
-	const head = cell.closest('table')?.tHead
+	if (!table) return 0
 
-	if (!head) return 0
+	const [area] = getOverflowAncestors(table)
 
-	// The scroll area clips at its top edge, or at the top edge of the viewport
-	// when the page hides its top.
-	const [area] = getOverflowAncestors(head)
+	const head = table.tHead?.getBoundingClientRect()
 
-	const top = Math.max(area instanceof Element ? area.getBoundingClientRect().top : 0, 0)
+	if (!(area instanceof Element)) return { top: Math.max(0, head?.bottom ?? 0) }
 
-	return { top: Math.max(0, head.getBoundingClientRect().bottom - top) }
+	const view = area.ownerDocument.documentElement
+
+	const box = area.getBoundingClientRect()
+
+	// The client box of the area at its scroll origin.
+	const left = box.left + area.clientLeft - area.scrollLeft
+
+	const top = box.top + area.clientTop - area.scrollTop
+
+	// The part of the area that shows.
+	const shown = {
+		left: Math.max(box.left + area.clientLeft, 0),
+		top: Math.max(box.top + area.clientTop, 0),
+		right: Math.min(box.left + area.clientLeft + area.clientWidth, view.clientWidth),
+		bottom: Math.min(box.top + area.clientTop + area.clientHeight, view.clientHeight),
+	}
+
+	// The scroll range without the editor.
+	const content = table.getBoundingClientRect()
+
+	const range = {
+		left: Math.min(content.left, left),
+		top: Math.min(content.top, top),
+		right: Math.max(content.right, left + area.clientWidth),
+		bottom: Math.max(content.bottom, top + area.clientHeight),
+	}
+
+	return {
+		top: Math.max(0, (head?.bottom ?? 0) - shown.top, range.top - shown.top),
+		right: Math.max(0, shown.right - range.right),
+		bottom: Math.max(0, shown.bottom - range.bottom),
+		left: Math.max(0, range.left - shown.left),
+	}
 }
 
 /**
@@ -287,7 +331,7 @@ function headInset({ elements }: MiddlewareState): Padding {
  */
 function growSize(grow: number): Middleware {
 	const sized = size((state) => ({
-		padding: headInset(state),
+		padding: areaInset(state),
 		apply({ rects, availableWidth, availableHeight, elements }) {
 			const { floating } = elements
 
@@ -313,17 +357,17 @@ function growSize(grow: number): Middleware {
  * editor back by the height of the cell, so it covers the cell from its top
  * edge and grows down. A tall editor that has more space above the cell than
  * below flips: it covers the cell from its bottom edge and grows up, to the
- * head at most ({@link headInset}). `shift`
- * keeps it in the scroll area of the grid, so near the end edge it moves
- * toward the start. {@link growSize} sets its size.
+ * head at most. `shift` keeps it in the scroll area of the grid, so near the
+ * end edge it moves toward the start. Each one keeps the editor in the part of
+ * the scroll area that {@link areaInset} gives. {@link growSize} sets its size.
  *
  * @internal
  */
 function growMiddleware(grow: number): Middleware[] {
 	return [
 		offset(({ rects }) => -rects.reference.height),
-		flip((state) => ({ padding: headInset(state) })),
-		shift(),
+		flip((state) => ({ padding: areaInset(state) })),
+		shift((state) => ({ padding: areaInset(state) })),
 		growSize(grow),
 	]
 }

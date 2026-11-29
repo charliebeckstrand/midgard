@@ -65,6 +65,17 @@ const openNotes = vi.defineHelper(async (cell: HTMLElement) => {
 })
 
 /**
+ * Writes `value` as a keystroke does: the text, then an `input` event. The
+ * range write goes past the value tracker of React, so React reads the new
+ * text as a change.
+ */
+const write = (field: HTMLTextAreaElement, value: string) => {
+	field.setRangeText(value, 0, field.value.length, 'end')
+
+	field.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+/**
  * Renders the grid with a cell-scoped session unless `props` sets another. The
  * box gives each column a width that is less than 28rem.
  */
@@ -260,17 +271,6 @@ describe('grid text area editor grow in the frame of a scroll (real floating eng
 		notes: 'Short',
 	}))
 
-	/**
-	 * Writes `value` as a keystroke does: the text, then an `input` event. The
-	 * range write goes past the value tracker of React, so React reads the new
-	 * text as a change.
-	 */
-	const write = (field: HTMLTextAreaElement, value: string) => {
-		field.setRangeText(value, 0, field.value.length, 'end')
-
-		field.dispatchEvent(new Event('input', { bubbles: true }))
-	}
-
 	it('grows with no ResizeObserver loop error', async () => {
 		const errors = resizeObserverLoopErrors()
 
@@ -313,5 +313,50 @@ describe('grid text area editor grow in the frame of a scroll (real floating eng
 		expect(Number.parseFloat(slot.style.maxHeight)).toBeGreaterThan(cap)
 
 		expect(errors).toEqual([])
+	})
+})
+
+/**
+ * A scroll of the grid that lands as the editor grows past the scroll range of
+ * the grid. In CI, the scroll of the caret into view moved the last row up. The
+ * editor then had space below the cell to the bottom edge of the scroll area,
+ * and it grew down into that space. The space was past the table, so the
+ * editor made the scroll range larger, and the scroll stayed. The editor
+ * stayed 16px past the bottom edge of the cell.
+ *
+ * The case writes the line and scrolls the grid to its end in an animation
+ * frame, before the editor grows up.
+ */
+describe('grid text area editor grow after a scroll past the table (real floating engine)', () => {
+	it('lets the scroll go back, and grows up from the last row', async () => {
+		const { container } = renderGrid()
+
+		const cell = gridCell(container, 'notes', 2)
+
+		const textarea = await openNotes(cell)
+
+		const slot = editorSlot(cell)
+
+		const area = getSlot(container, 'table')
+
+		await inFrame(() => {
+			write(textarea, 'Short\n2')
+
+			area.scrollTop = area.scrollHeight
+		})
+
+		// The new line made the grid scroll.
+		expect(area.scrollTop).toBeGreaterThan(0)
+
+		await waitFor(() => expect(area.scrollTop).toBe(0))
+
+		await waitFor(() =>
+			expect(slot.getBoundingClientRect().bottom).toBeNear(
+				cell.getBoundingClientRect().bottom,
+				PIXEL,
+			),
+		)
+
+		expect(slot.getBoundingClientRect().height).toBeGreaterThan(cell.getBoundingClientRect().height)
 	})
 })
