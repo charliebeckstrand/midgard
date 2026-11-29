@@ -7,8 +7,20 @@
 import type { Vec } from './chart-orientation'
 
 /**
- * Formats a coordinate for a path `d`, rounded to sub-pixel precision. A raw
- * projected coordinate carries full float precision, up to seventeen digits.
+ * Rounds a frame ordinate to two decimals. Each two-decimal writer of the
+ * chart and the map reads this one rule, so no two writers can settle on
+ * different precision.
+ *
+ * @internal
+ */
+export function round(value: number): number {
+	return Math.round(value * 100) / 100
+}
+
+/**
+ * Formats a coordinate for a path `d`, rounded to sub-pixel precision
+ * ({@link round}). A raw projected coordinate carries full float precision, up
+ * to seventeen digits.
  * At ten thousand points those digits are the path string: hundreds of
  * kilobytes the geometry builds, React commits, and the browser reparses and
  * rasterizes. Two decimals sit well under one device pixel at any real chart
@@ -19,7 +31,7 @@ import type { Vec } from './chart-orientation'
  * @internal
  */
 export function coord(value: number): string {
-	return String(Math.round(value * 100) / 100)
+	return String(round(value))
 }
 
 /**
