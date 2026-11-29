@@ -15,7 +15,7 @@ import { Input } from '../../components/input'
 import { Radio, RadioField, RadioGroup } from '../../components/radio'
 import { Select, SelectLabel, SelectOption } from '../../components/select'
 import { Textarea } from '../../components/textarea'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlLockContext, useControlLock } from '../../primitives/control/context'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/chat-message'
@@ -261,7 +261,8 @@ export type ChatActionProps = {
  * Where the message takes no answer, the block draws inside a locked scope.
  * Each control is then read-only and each button inert, with no rule of its
  * own. A transcript gives no answer while a reply streams, because the send
- * takes no answer then.
+ * takes no answer then. A block in a locked scope stays locked, as a
+ * `Fieldset` does.
  *
  * @internal
  */
@@ -269,6 +270,9 @@ export function ChatAction({ part, className }: ChatActionProps) {
 	const intl = useIntl()
 
 	const answer = useChatAction()
+
+	// A block in a locked scope stays locked, also when the message takes an answer.
+	const lockedByAncestor = useControlLock()
 
 	const headingId = useId()
 
@@ -311,7 +315,7 @@ export function ChatAction({ part, className }: ChatActionProps) {
 	// block opens only the review, which changes nothing, so the panel stays live.
 	return (
 		<>
-			<ControlLockContext value={answer === undefined}>
+			<ControlLockContext value={lockedByAncestor || answer === undefined}>
 				{result === undefined ? (
 					<Stack ref={askRef} data-slot="chat-action" gap="md" align="start" className={className}>
 						<Heading id={headingId} level={ACTION_HEADING_LEVEL}>

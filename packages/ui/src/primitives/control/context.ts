@@ -7,9 +7,10 @@ import { createContext } from '../../core/create-context'
  * read-only, and makes its buttons inert, while each part keeps the focus.
  *
  * @returns The flag of the nearest scope, or `false` outside a scope.
- * @remarks The nearest scope wins, so a scope inside a locked one can unlock
- * its own parts. A `Form` locks its parts while a submit runs, and a filter bar
- * inside it unlocks its own. The scope reads no form, so any region can lock.
+ * @remarks Each scope ORs its own lock with this flag. Thus a scope inside a
+ * locked scope stays locked. A `Form` locks its parts while a submit runs. A
+ * filter bar inside a `Form` escapes only that submit lock: it takes the lock
+ * outside the `Form`. The scope reads no form, so any region can lock.
  * @internal
  */
 export const [ControlLockContext, useControlLock] = createContext<boolean>('ControlLock', {

@@ -65,3 +65,15 @@ export function useFormFiltersAxis(): {
 } {
 	return formFiltersAxis(useFormFilters().layout)
 }
+
+/**
+ * The lock outside the nearest `Form`. A filter bar inside a `Form` takes this
+ * lock, so it escapes the submit lock of the `Form` but keeps a lock around it.
+ *
+ * @returns The flag, or `undefined` outside a `Form`.
+ * @internal
+ */
+export const [FormOuterLockContext, useFormOuterLock] = createContext<boolean | undefined>(
+	'FormOuterLock',
+	{ default: undefined },
+)

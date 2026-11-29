@@ -11,7 +11,7 @@ import { Rating } from '../../components/rating'
 import { Select } from '../../components/select'
 import { SignaturePad } from '../../components/signature-pad'
 import { RangeSlider } from '../../components/slider'
-import { Form } from '../../modules/form'
+import { Form, FormFilters, FormFiltersField, FormSubmit } from '../../modules/form'
 import {
 	bySlot,
 	deferred,
@@ -196,6 +196,51 @@ describe('Fieldset', () => {
 		})
 
 		expect(name).not.toHaveAttribute('readonly')
+	})
+
+	it('keeps a Form inside a read-only Fieldset locked', () => {
+		renderUI(
+			<Fieldset readOnly>
+				<Form defaultValues={{ name: 'Ada' }} onSubmit={() => {}}>
+					<Input name="name" aria-label="Name" />
+					<FormSubmit>Save</FormSubmit>
+				</Form>
+			</Fieldset>,
+		)
+
+		expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAttribute('readonly')
+
+		expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-disabled', 'true')
+	})
+
+	it('keeps a filter bar in a Form inside a read-only Fieldset locked', () => {
+		renderUI(
+			<Fieldset readOnly>
+				<Form defaultValues={{}} onSubmit={() => {}}>
+					<FormFilters aria-label="Filters" defaultValue={{ search: undefined }}>
+						<FormFiltersField name="search">
+							<Input aria-label="Search" />
+						</FormFiltersField>
+					</FormFilters>
+				</Form>
+			</Fieldset>,
+		)
+
+		expect(screen.getByRole('textbox', { name: 'Search' })).toHaveAttribute('readonly')
+	})
+
+	it('keeps a filter bar outside a Form inside a read-only Fieldset locked', () => {
+		renderUI(
+			<Fieldset readOnly>
+				<FormFilters aria-label="Filters" defaultValue={{ search: undefined }}>
+					<FormFiltersField name="search">
+						<Input aria-label="Search" />
+					</FormFiltersField>
+				</FormFilters>
+			</Fieldset>,
+		)
+
+		expect(screen.getByRole('textbox', { name: 'Search' })).toHaveAttribute('readonly')
 	})
 
 	it('leaves the controls of an enabled Fieldset enabled', () => {

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Fieldset } from '../../components/fieldset'
 import { ChatMessage, type ChatMessageProps } from '../../modules/chat'
 import type { ChatActionPart } from '../../modules/chat/engine/chat-content/types'
 import { renderUI, screen, setupUser, within } from '../helpers'
@@ -63,6 +64,20 @@ describe('ChatAction', () => {
 		await user.click(submit)
 
 		expect(onActionSubmit).toHaveBeenCalledWith('carrier', { carrier: 'atlas' })
+	})
+
+	it('keeps an answerable choice locked inside a read-only Fieldset', () => {
+		renderUI(
+			<Fieldset readOnly>
+				<ChatMessage contextMenu={false} onActionSubmit={vi.fn()}>
+					{[choice]}
+				</ChatMessage>
+			</Fieldset>,
+		)
+
+		const group = screen.getByRole('radiogroup', { name: 'Which carrier should take it?' })
+
+		expect(group).toHaveAttribute('aria-readonly', 'true')
 	})
 
 	it('moves the focus to Review details when a choice submit draws the alert', async () => {
