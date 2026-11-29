@@ -80,13 +80,12 @@ export type OverlayProps = {
 	 */
 	container?: HTMLElement | null
 	/**
-	 * Element to receive initial focus when the overlay opens. It also takes
-	 * the focus when a touch opens the overlay, so give it only for an element
-	 * that must have the focus on each device.
+	 * Element to receive the focus when a modal overlay opens. A field that
+	 * gets the focus opens the on-screen keyboard of a phone, so give it only
+	 * for a field that the reader always types in first.
 	 *
-	 * @defaultValue the first tabbable child. After a touch, the first child
-	 * with the role `dialog` or `alertdialog`, so the focus opens no on-screen
-	 * keyboard. Give that child `tabindex="-1"`.
+	 * @defaultValue the root of the overlay. Give the root the role of the
+	 * dialog, as `PanelSurface` does.
 	 */
 	initialFocus?: RefObject<HTMLElement | null>
 	/**
@@ -330,6 +329,9 @@ export function Overlay({
 			ref={setPanel}
 			data-slot="overlay"
 			{...props}
+			// A modal overlay focuses its root at the open (`useOverlayInitialFocus`).
+			// A script focus only: Tab does not stop on the root.
+			tabIndex={-1}
 			// The second tap of the run stops in the capture phase, before the panel sees it.
 			onPointerDownCapture={composeEventHandlers(
 				props.onPointerDownCapture,
@@ -363,6 +365,7 @@ export function Overlay({
 			// container sets the gesture.
 			className={cn(
 				slots.base,
+				'outline-none',
 				!modal && 'pointer-events-none',
 				modal && !scoped && 'touch-none',
 				className,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
 import { AppearanceProvider, AppearanceSettings } from '../../providers/appearance'
-import { renderUI, screen, within } from '../helpers'
+import { getSlot, renderUI, screen, within } from '../helpers'
 
 /**
  * The fill of a popover inside a glass panel (real paint). The glass panel has
@@ -44,7 +44,10 @@ describe('Popover fill in a glass panel (real browser)', () => {
 	it('paints the listbox of a glass Settings dialog opaque', async () => {
 		const listbox = await openPicker(true)
 
-		expect(screen.getByRole('dialog', { name: 'Settings' })).toHaveAttribute('data-glass', '')
+		expect(getSlot(screen.getByRole('dialog', { name: 'Settings' }), 'dialog')).toHaveAttribute(
+			'data-glass',
+			'',
+		)
 
 		expect(readAlpha(listbox)).toBe(1)
 	})

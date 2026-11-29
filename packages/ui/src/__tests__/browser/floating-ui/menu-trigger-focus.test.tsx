@@ -406,13 +406,15 @@ describe('MenuSheet key open (real browser)', () => {
 		await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus())
 	})
 
-	it('focuses the panel on a tap', async () => {
+	// The menu panel slides in, so a tap leaves the focus to the dialog root,
+	// which does not move.
+	it('focuses the dialog of the sheet on a tap', async () => {
 		const trigger = renderSheet()
 
 		await userEvent.click(trigger)
 
-		await screen.findByRole('dialog', { name: 'Open' })
+		const dialog = await screen.findByRole('dialog', { name: 'Open' })
 
-		await waitFor(() => expect(screen.getByRole('menu')).toHaveFocus())
+		await waitFor(() => expect(dialog).toHaveFocus())
 	})
 })

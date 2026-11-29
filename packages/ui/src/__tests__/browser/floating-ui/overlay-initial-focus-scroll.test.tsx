@@ -8,13 +8,15 @@ import { Grid, type GridColumn } from '../../../modules/grid'
 import { act, renderUI, screen, waitFor, within } from '../../helpers'
 
 /**
- * An overlay moves the focus into its panel without a scroll of the page.
+ * An overlay moves the focus to its dialog, or to its `initialFocus`, without a
+ * scroll of the page. The dialog is the root of the overlay, which does not
+ * move, and it is not a field, so no on-screen keyboard opens.
  *
  * On iOS, a focus that can scroll opens the keyboard, and Safari scrolls the
  * page under the overlay to show the field. The body lock does not stop this
  * scroll. The focus of a field with `preventScroll` does not move the page.
  * Chromium and the WebKit of Linux do not show the scroll, so each case reads
- * the options of each call to `focus` on the field.
+ * the options of each call to `focus` on the target.
  *
  * Rides the real floating engine: the jsdom mock of the focus manager moves
  * the focus only to `initialFocus`.
@@ -62,7 +64,7 @@ const columns: GridColumn<Row>[] = [
 ]
 
 describe('overlay initial focus (real floating engine)', () => {
-	it('focuses the first field of a drawer without a scroll', async () => {
+	it('focuses the dialog of a drawer and not its field, without a scroll', async () => {
 		renderUI(
 			<Drawer open onOpenChange={() => {}}>
 				<DrawerPanel aria-label="Edit">
@@ -74,14 +76,16 @@ describe('overlay initial focus (real floating engine)', () => {
 			</Drawer>,
 		)
 
-		const field = screen.getByRole('textbox', { name: 'Name' })
+		const dialog = screen.getByRole('dialog', { name: 'Edit' })
 
-		await waitFor(() => expect(field).toHaveFocus())
+		await waitFor(() => expect(dialog).toHaveFocus())
 
-		expectNoScroll(field)
+		expect(screen.getByRole('textbox', { name: 'Name' })).not.toHaveFocus()
+
+		expectNoScroll(dialog)
 	})
 
-	it('focuses the first field of a sheet without a scroll', async () => {
+	it('focuses the dialog of a sheet and not its field, without a scroll', async () => {
 		renderUI(
 			<Sheet open onOpenChange={() => {}}>
 				<SheetPanel aria-label="Edit">
@@ -93,11 +97,13 @@ describe('overlay initial focus (real floating engine)', () => {
 			</Sheet>,
 		)
 
-		const field = screen.getByRole('textbox', { name: 'Name' })
+		const dialog = screen.getByRole('dialog', { name: 'Edit' })
 
-		await waitFor(() => expect(field).toHaveFocus())
+		await waitFor(() => expect(dialog).toHaveFocus())
 
-		expectNoScroll(field)
+		expect(screen.getByRole('textbox', { name: 'Name' })).not.toHaveFocus()
+
+		expectNoScroll(dialog)
 	})
 
 	it('focuses the first field of a Grid row form without a scroll', async () => {
@@ -144,7 +150,7 @@ describe('overlay initial focus (real floating engine)', () => {
 		expectNoScroll(field)
 	})
 
-	it('focuses the panel of a drawer and not its field after a touch', async () => {
+	it('focuses the dialog of a drawer and not its field after a touch', async () => {
 		touch()
 
 		renderUI(<EditDrawer />)
@@ -158,7 +164,7 @@ describe('overlay initial focus (real floating engine)', () => {
 		expectNoScroll(panel)
 	})
 
-	it('draws no focus outline on the panel that a touch focuses after a field', async () => {
+	it('draws no focus outline on the dialog that a touch focuses after a field', async () => {
 		let open: () => void = () => {}
 
 		function Harness() {
@@ -206,19 +212,7 @@ describe('overlay initial focus (real floating engine)', () => {
 		expect(getComputedStyle(panel).outlineStyle).toBe('none')
 	})
 
-	it('focuses the first field of a drawer after a key press that follows a touch', async () => {
-		touch()
-
-		await userEvent.keyboard('{Shift}')
-
-		renderUI(<EditDrawer />)
-
-		const field = screen.getByRole('textbox', { name: 'Name' })
-
-		await waitFor(() => expect(field).toHaveFocus())
-	})
-
-	it('focuses the initialFocus of a drawer after a touch', async () => {
+	it('focuses the initialFocus of a drawer, also after a touch', async () => {
 		touch()
 
 		function WithInitialFocus() {

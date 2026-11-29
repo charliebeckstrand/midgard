@@ -180,7 +180,6 @@
 		"prosemirror-transform": "^1.12.7",
 		"prosemirror-view": "1.43.0",
 		"shiki": "^4.5.0",
-		"tabbable": "^6.4.0",
 		"tailwind-merge": "^3.7.0",
 		"tinykeys": "^4.0.0",
 		"topojson-client": "catalog:"

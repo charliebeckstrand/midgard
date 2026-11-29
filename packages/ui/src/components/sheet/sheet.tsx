@@ -201,7 +201,7 @@ export function SheetPanel({
 	// The physical edge. The recipe, the slide, and the drag all key on it.
 	const edge = physicalSide(side, rtl)
 
-	const { open, panelId } = usePanelState()
+	const { open, paneId } = usePanelState()
 
 	// The dimension this side is docked across, which is the one the gesture moves
 	// and the one the cap is measured on.
@@ -254,7 +254,7 @@ export function SheetPanel({
 				<SheetHandle
 					handleProps={resize.handleProps}
 					covers={resize.covers}
-					controls={panelId}
+					controls={paneId}
 					side={edge}
 				/>
 			) : null}

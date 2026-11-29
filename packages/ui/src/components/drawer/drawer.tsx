@@ -202,7 +202,7 @@ export function DrawerPanel({
 }: DrawerPanelProps) {
 	const surface = useReaderSurface()
 
-	const { open, panelId } = usePanelState()
+	const { open, paneId } = usePanelState()
 
 	// The grip only resizes, so only a panel with a fixed height shows it. A panel grown to
 	// its content (`auto` or `fit`) has no height for the grip to set.
@@ -276,11 +276,7 @@ export function DrawerPanel({
 			other panel gives `null`, so its content does not tell a `fit` drawer outside it. */}
 			<HeightMotionContext value={height === 'fit' ? fit.host : null}>
 				{grip ? (
-					<DrawerHandle
-						handleProps={resize.handleProps}
-						covers={resize.covers}
-						controls={panelId}
-					/>
+					<DrawerHandle handleProps={resize.handleProps} covers={resize.covers} controls={paneId} />
 				) : null}
 
 				<Density step={size}>

@@ -1,41 +1,31 @@
 'use client'
 
-import { getTabbableOptions } from '@floating-ui/react/utils'
 import { type RefObject, useLayoutEffect } from 'react'
-import { tabbable } from 'tabbable'
-import { focusFromInput, lastInput } from '../../utilities/last-input'
-
-/** The dialog of the overlay: its first element with the role of a dialog. */
-function findDialog(floating: HTMLElement): HTMLElement | null {
-	return floating.querySelector<HTMLElement>('[role="dialog"], [role="alertdialog"]')
-}
+import { focusFromInput } from '../../utilities/last-input'
 
 /**
  * Moves the focus into a modal overlay as it opens, without a scroll of the
- * page. The target is `initialFocus`, else the first element of the panel in
- * the tab order, else the root of the overlay. After a touch, the target is
- * the dialog of the overlay when no `initialFocus` is given. The dialog must
- * have `tabindex="-1"`, as the panel of `PanelSurface` has.
+ * page. The target is `initialFocus`, else the root of the overlay. The root
+ * of a panel overlay has the role of the dialog (`PanelSurface`), so a screen
+ * reader reads the name of the dialog, and Tab goes to the first control.
  *
- * @remarks The focus manager of Floating UI focuses a field with a scroll. On
- * iOS, that focus opens the keyboard, and Safari scrolls the page under the
- * overlay to show the field. The body lock does not stop this scroll, and the
- * page stays at the new position after the overlay closes. A focus with
- * `preventScroll` does not move the page. Thus the overlay gives the focus
- * manager no initial focus and moves the focus itself.
+ * @remarks The root does not move. The panel slides in inside it. A focus on
+ * an element that is outside the view makes iOS scroll the nearest scroll
+ * container to show it, also with `preventScroll`. At the start of its slide,
+ * the panel is outside the view, so a focus on the panel moved the page under
+ * an overlay in a container. The root is at its place from the first frame.
  *
- * After a touch, a focus on a field opens the on-screen keyboard, also with
- * `preventScroll`. The keyboard covers the panel, and the browser scrolls the
- * page to show the field. An overlay in a container, such as an example of the
- * docs with `viewport`, is in the flow of the page, so the page moves. Thus a
- * touch focuses the dialog, and no keyboard opens. A screen reader then reads
- * the name of the dialog. The reader taps a field to type.
+ * The root is not a field, so the focus opens no on-screen keyboard. A focus
+ * on a field opens the keyboard on a phone, and the browser scrolls the page
+ * to show the field, also with `preventScroll`.
  *
- * The focus moves in a microtask, after the layout effects of the commit set
- * their `tabindex`, as in the focus manager. The target comes from the same
- * list of tabbable elements. A press that opens the overlay on `pointerdown`
- * then gives the focus back to its target in its `mousedown`, so the next
- * frame moves the focus in again. A focus that already moved stays.
+ * The focus manager of Floating UI focuses with a scroll. Thus the overlay
+ * gives the focus manager no initial focus and moves the focus itself.
+ *
+ * The focus moves in a microtask, after the layout effects of the commit, as
+ * in the focus manager. A press that opens the overlay on `pointerdown` then
+ * gives the focus back to its target in its `mousedown`, so the next frame
+ * moves the focus in again. A focus that already moved stays.
  *
  * @param floating - The root of the overlay, or `null` before it mounts.
  * @param open - Whether the overlay is open.
@@ -55,10 +45,6 @@ export function useOverlayInitialFocus(
 		// The element that had the focus before the overlay opened.
 		const before = doc.activeElement
 
-		// Whether a touch opened the overlay. Read at the open, so a later input
-		// does not change the target.
-		const touch = lastInput() === 'touch'
-
 		let cancelled = false
 
 		// Moves the focus in while it is still on the element of before, or on
@@ -71,12 +57,7 @@ export function useOverlayInitialFocus(
 
 			if (active !== before && active !== doc.body && active !== null) return
 
-			const target =
-				initialFocus?.current ??
-				(touch ? findDialog(floating) : tabbable(floating, getTabbableOptions())[0]) ??
-				floating
-
-			focusFromInput(target, { preventScroll: true })
+			focusFromInput(initialFocus?.current ?? floating, { preventScroll: true })
 		}
 
 		queueMicrotask(focusIn)

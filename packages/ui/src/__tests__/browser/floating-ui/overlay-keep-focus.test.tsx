@@ -185,13 +185,11 @@ describe('overlay keeps the focus (real focus manager)', () => {
 
 		await userEvent.keyboard('{Enter}')
 
-		await screen.findByRole('dialog', { name: 'Result' })
+		const result = await screen.findByRole('dialog', { name: 'Result' })
 
 		await gone('Palette')
 
-		await waitFor(() =>
-			expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Inside' })),
-		)
+		await waitFor(() => expect(document.activeElement).toBe(result))
 
 		await userEvent.keyboard('{Escape}')
 

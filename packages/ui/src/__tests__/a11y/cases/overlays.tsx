@@ -95,7 +95,10 @@ export const overlays: readonly Case[] = [
 					</Dialog>
 				),
 				parts: ['panel-trigger', 'dialog'],
-				controls: { trigger: 'panel-trigger', panel: (root) => bySlot(root, 'dialog') },
+				controls: {
+					trigger: 'panel-trigger',
+					panel: (root) => root.querySelector<HTMLElement>('[role="dialog"]'),
+				},
 				disabledParts: ['panel-trigger'],
 			},
 		],
@@ -135,7 +138,10 @@ export const overlays: readonly Case[] = [
 					</Drawer>
 				),
 				parts: ['panel-trigger', 'drawer'],
-				controls: { trigger: 'panel-trigger', panel: (root) => bySlot(root, 'drawer') },
+				controls: {
+					trigger: 'panel-trigger',
+					panel: (root) => root.querySelector<HTMLElement>('[role="dialog"]'),
+				},
 				disabledParts: ['panel-trigger'],
 			},
 		],
@@ -163,7 +169,10 @@ export const overlays: readonly Case[] = [
 					</Sheet>
 				),
 				parts: ['panel-trigger', 'sheet'],
-				controls: { trigger: 'panel-trigger', panel: (root) => bySlot(root, 'sheet') },
+				controls: {
+					trigger: 'panel-trigger',
+					panel: (root) => root.querySelector<HTMLElement>('[role="dialog"]'),
+				},
 				disabledParts: ['panel-trigger'],
 			},
 		],

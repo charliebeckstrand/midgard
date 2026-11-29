@@ -87,12 +87,16 @@ describe('grid column filter sheet (real browser)', () => {
 	})
 
 	// The sheet loads its code on the first open, and mounts open when the code
-	// arrives. The focus manager must still find the query builder, not only the
-	// footer buttons.
-	it('moves focus into the query builder when the sheet opens', async () => {
+	// arrives. The focus must still go into the sheet, and Tab must reach the
+	// query builder, not only the footer buttons.
+	it('moves focus into the sheet when it opens, and Tab reaches the query builder', async () => {
 		await openFilter()
 
 		const operator = await screen.findByRole('combobox', { name: 'Operator' })
+
+		await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus())
+
+		await userEvent.keyboard('{Tab}')
 
 		await waitFor(() => expect(operator).toHaveFocus())
 	})

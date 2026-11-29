@@ -82,7 +82,7 @@ describe('Grid editing on a phone', () => {
 
 		const sheet = screen.getByRole('dialog', { name: 'Edit row 1' })
 
-		expect(sheet).toHaveAttribute('data-slot', 'drawer')
+		expect(bySlot(sheet, 'drawer')).not.toBeNull()
 
 		expect(within(sheet).getByRole('textbox', { name: 'Name' })).toHaveValue('Alice')
 
@@ -220,7 +220,7 @@ describe('Grid editing on a phone', () => {
 
 		const sheet = screen.getByRole('dialog', { name: 'Edit row 1' })
 
-		expect(sheet).toHaveAttribute('data-slot', 'sheet')
+		expect(bySlot(sheet, 'sheet')).not.toBeNull()
 
 		expect(within(sheet).getByRole('button', { name: 'Save' })).toBeInTheDocument()
 	})

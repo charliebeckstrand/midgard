@@ -4,7 +4,7 @@ import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { Drawer, DrawerBody, DrawerPanel } from '../../../components/drawer'
 import { Overlay } from '../../../primitives/overlay'
-import { noop, renderUI, screen, waitFor } from '../../helpers'
+import { getSlot, noop, renderUI, screen, waitFor } from '../../helpers'
 
 /**
  * A modal `Overlay` seals the box that it covers, against the real floating
@@ -18,8 +18,8 @@ import { noop, renderUI, screen, waitFor } from '../../helpers'
  * project both mock `@floating-ui/react`, so no focus guard renders and nothing
  * marks the page. Real Tab keystrokes engage or clear the trap.
  *
- * Each case starts with the focus on `Panel first` and walks out of the panel
- * backwards. The tab strip comes before the container in DOM order, so the
+ * Each case tabs from the root of the overlay to `Panel first`, and walks out
+ * of the panel backwards. The tab strip comes before the container in DOM order, so the
  * walk does not depend on how the engine wraps at the end of the document.
  */
 
@@ -66,6 +66,18 @@ function tabStrip(): HTMLElement {
 	return screen.getByText(/^Tab strip/).closest('button') as HTMLElement
 }
 
+/**
+ * The overlay focuses its root at the open, and Tab goes to the first control
+ * of the panel.
+ */
+async function tabIntoPanel() {
+	await waitFor(() => expect(getSlot(document.body, 'overlay')).toHaveFocus())
+
+	await userEvent.keyboard('{Tab}')
+
+	await waitFor(() => expect(screen.getByRole('button', { name: 'Panel first' })).toHaveFocus())
+}
+
 function covered(): HTMLElement {
 	return screen.getByText('Covered').closest('button') as HTMLElement
 }
@@ -74,7 +86,7 @@ describe('a11y focus order (real browser): Overlay seals the box that it covers'
 	it('seals the whole page from an overlay fixed to the viewport', async () => {
 		renderUI(<Surface scoped={false} />)
 
-		await waitFor(() => expect(screen.getByRole('button', { name: 'Panel first' })).toHaveFocus())
+		await tabIntoPanel()
 
 		// The guard bounces a backward Tab to the last tabbable of the panel.
 		await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
@@ -89,7 +101,7 @@ describe('a11y focus order (real browser): Overlay seals the box that it covers'
 	it('seals only the container of a scoped overlay', async () => {
 		renderUI(<Surface scoped />)
 
-		await waitFor(() => expect(screen.getByRole('button', { name: 'Panel first' })).toHaveFocus())
+		await tabIntoPanel()
 
 		// The page outside the container keeps its place in the accessibility
 		// tree and its pointer events. A role query resolves it through that tree.
@@ -113,7 +125,7 @@ describe('a11y focus order (real browser): Overlay seals the box that it covers'
 
 		const first = screen.getByRole('button', { name: 'Panel first' })
 
-		await waitFor(() => expect(first).toHaveFocus())
+		await tabIntoPanel()
 
 		// Backward out of the panel skips the covered content and reaches the tab
 		// strip. No guard is left to bounce it back inside.
@@ -149,7 +161,7 @@ describe('a11y focus order (real browser): Overlay seals the box that it covers'
 			/>,
 		)
 
-		await waitFor(() => expect(screen.getByRole('button', { name: 'Panel first' })).toHaveFocus())
+		await tabIntoPanel()
 
 		await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
 

@@ -61,6 +61,7 @@ describe('Overlay open in the server render (real floating-ui)', () => {
 
 		expect(frames).not.toContain(false)
 
-		await waitFor(() => expect(panel()).toContainElement(document.activeElement as HTMLElement))
+		// The overlay focuses its dialog, the root that holds the panel.
+		await waitFor(() => expect(document.activeElement).toBe(panel().closest('[role="dialog"]')))
 	})
 })
