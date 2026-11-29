@@ -70,8 +70,8 @@ type ColorPickerBaseProps = {
 	 * focusable and keeps its tab stop, so a keyboard or a screen reader can read
 	 * the color. A press, Enter, Space, or an arrow key does not open the panel. The trigger
 	 * sets `aria-readonly`. A panel that is open when `readOnly` turns on can
-	 * still close. A controlled `open` still shows the panel, but its controls
-	 * are disabled.
+	 * still close. A controlled `open` still shows the panel, but the panel is
+	 * read-only: its parts stay focusable and write no color.
 	 * @defaultValue `false`, or the state of the enclosing Control.
 	 */
 	readOnly?: boolean
