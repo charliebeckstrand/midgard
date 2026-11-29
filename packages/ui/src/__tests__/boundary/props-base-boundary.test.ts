@@ -168,6 +168,10 @@ const NO_BASE_EXEMPT = new Map<string, string>([
 		'the `menu` element is in a popover panel, a sheet, or a static panel, so no one element is its root',
 	],
 	[
+		'components/tooltip/tooltip-content.tsx → TooltipContentProps',
+		'its props go to two elements, `surfaceClassName` to the positioned wrapper and `className` to the panel, and the tooltip state writes the `id` and the `role` that the trigger names',
+	],
+	[
 		'components/toast/toast.tsx → ToastProps',
 		'its viewport renders in a portal only after hydration, so the props of the root would have no element on the server',
 	],
@@ -287,10 +291,11 @@ const NO_BASE_EXEMPT = new Map<string, string>([
 
 /**
  * The function of a component: its declaration, the function of a `const`, or
- * the function argument of a wrapper call such as `memo(…)`. A `const` that
- * names another component gives the function of that component. A
- * `createSlot('tag', …)` call has no function in the source, so it gives the
- * call.
+ * the function argument of a wrapper call such as `memo(…)`. A `const` or a
+ * property access that names another component gives the function of that
+ * component. A name that has no such declaration, such as a binding of a
+ * destructure, gives the function of its type. A `createSlot('tag', …)` call
+ * has no function in the source, so it gives the call.
  */
 function componentFunction(project: Project, node: Node | undefined, depth = 0): Node | undefined {
 	if (!node || depth > 8) return undefined
@@ -313,16 +318,40 @@ function componentFunction(project: Project, node: Node | undefined, depth = 0):
 		return undefined
 	}
 
-	if (isIdentifier(node)) {
-		const symbol = project.checker.getSymbolAtLocation(node)
+	if (isIdentifier(node) || isPropertyAccessExpression(node)) {
+		const { checker } = project
 
-		const declaration =
-			symbol && resolvedSymbol(project.checker, symbol).valueDeclaration?.resolve(project)
+		const symbol = checker.getSymbolAtLocation(isIdentifier(node) ? node : node.name)
 
-		return declaration === node ? undefined : componentFunction(project, declaration, depth + 1)
+		const declaration = symbol && resolvedSymbol(checker, symbol).valueDeclaration?.resolve(project)
+
+		const found =
+			declaration && declaration !== node
+				? componentFunction(project, declaration, depth + 1)
+				: undefined
+
+		if (found) return found
+
+		const typed = checker.getTypeAtLocation(node)?.getSymbol()?.valueDeclaration?.resolve(project)
+
+		return typed && isFunctionLike(typed) ? typed : undefined
 	}
 
 	return undefined
+}
+
+/** Whether `tag` is a component that React declares, such as `Fragment` or `Activity`. */
+function isReactTag(project: Project, tag: JsxTagNameExpression): boolean {
+	const { checker } = project
+
+	const symbol = checker.getSymbolAtLocation(isPropertyAccessExpression(tag) ? tag.name : tag)
+
+	return Boolean(
+		symbol &&
+			resolvedSymbol(checker, symbol).declarations?.some((node) =>
+				node.resolve(project)?.getSourceFile().fileName.includes('/@types/react/'),
+			),
+	)
 }
 
 /** Whether `node` is a `createSlot('tag', …)` call, which renders that tag. */
@@ -386,8 +415,9 @@ function returnedExpressions(fn: Node): Node[] {
 
 /**
  * The tags at the root of `node`: through parentheses, both arms of `?:`, and
- * the right side of `&&`. A context provider, or a fragment with exactly one
- * child, gives the tags of that child.
+ * the right side of `&&`. A context provider, or a component that React
+ * declares (a fragment, an `Activity`), with exactly one child, gives the tags
+ * of that child.
  */
 function rootTags(project: Project, node: Node): JsxTagNameExpression[] {
 	if (isParenthesizedExpression(node)) return rootTags(project, node.expression)
@@ -416,7 +446,7 @@ function rootTags(project: Project, node: Node): JsxTagNameExpression[] {
 	if (isJsxElement(node)) {
 		const tag = node.openingElement.tagName
 
-		const passes = (isIdentifier(tag) && tag.text === 'Fragment') || isProviderTag(project, tag)
+		const passes = isReactTag(project, tag) || isProviderTag(project, tag)
 
 		return passes ? onlyChild(node.children) : [tag]
 	}
@@ -427,7 +457,10 @@ function rootTags(project: Project, node: Node): JsxTagNameExpression[] {
 /**
  * Whether `fn` writes an element: a lowercase JSX tag or a Motion element
  * anywhere in its body, or a root component that writes an element. A
- * `createSlot` call writes its tag.
+ * `createSlot` call writes its tag. The gate fails closed: a root component
+ * whose function it cannot read counts as an element. An example is the `Tag`
+ * of `const Tag = as ?? 'div'`, or a library component that a declaration file
+ * types as a `const`.
  */
 function rendersElement(project: Project, fn: Node, visited = new Set<Node>()): boolean {
 	if (isSlotCall(fn)) return true
@@ -457,11 +490,9 @@ function rendersElement(project: Project, fn: Node, visited = new Set<Node>()): 
 
 	return returnedExpressions(fn).some((expression) =>
 		rootTags(project, expression).some((tag) => {
-			if (!isIdentifier(tag)) return false
-
 			const target = componentFunction(project, tag)
 
-			return target !== undefined && rendersElement(project, target, visited)
+			return target === undefined || rendersElement(project, target, visited)
 		}),
 	)
 }

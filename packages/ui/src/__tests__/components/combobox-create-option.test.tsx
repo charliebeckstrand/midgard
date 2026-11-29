@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	Combobox,
@@ -195,6 +195,20 @@ describe('ComboboxCreateOption', () => {
 		renderRow('Lee', 'Lee', { id: 'create-row' })
 
 		expect(screen.getByRole('option')).toHaveAttribute('id', 'create-row')
+	})
+
+	it('gives the ref and the native props to the row', () => {
+		const ref = createRef<HTMLDivElement>()
+
+		renderRow('Lee', 'Lee', { ref, title: 'Create', 'aria-setsize': 3 })
+
+		const row = screen.getByRole('option')
+
+		expect(ref.current).toBe(row)
+
+		expect(row).toHaveAttribute('title', 'Create')
+
+		expect(row).toHaveAttribute('aria-setsize', '3')
 	})
 
 	describe('while the deferred query lags', () => {

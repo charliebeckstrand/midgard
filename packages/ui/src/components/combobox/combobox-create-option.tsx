@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { defineMessage } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
-import { ComboboxOption } from './combobox-option'
+import { ComboboxOption, type ComboboxOptionProps } from './combobox-option'
 import { useComboboxQuery } from './use-combobox-query'
 
 /** The default label of the row, such as "Create “Design”". */
@@ -14,8 +14,12 @@ const createMessage = defineMessage<{ name: string }>({
 		'The option at the end of a combobox list that creates a new item from the typed text. The name is the typed text.',
 })
 
-/** Props for {@link ComboboxCreateOption}. */
-export type ComboboxCreateOptionProps = {
+/**
+ * Props for {@link ComboboxCreateOption}: the props of a {@link ComboboxOption},
+ * less the `value`, which is the query, and with a `children` that takes the
+ * name.
+ */
+export type ComboboxCreateOptionProps = Omit<ComboboxOptionProps, 'value' | 'children'> & {
 	/**
 	 * Labels the list already holds. The row withdraws when the query names one of
 	 * them. The comparison is trimmed and case-insensitive, which is how a reader
@@ -31,14 +35,6 @@ export type ComboboxCreateOptionProps = {
 	 * @defaultValue `Create “{name}”`, in the language of the reader.
 	 */
 	children?: (name: string) => ReactNode
-	className?: string
-	/**
-	 * Explicit id, which replaces the id that the row makes. Set it when the row
-	 * is one of the `items` of a `VirtualOptions` with `getOptionId`. Give it the
-	 * id that `getOptionId` returns for that item. The host points
-	 * `aria-activedescendant` at that id before the row mounts.
-	 */
-	id?: string
 }
 
 /**
@@ -78,12 +74,7 @@ export type ComboboxCreateOptionProps = {
  * catches up gets the full typed name. The label can trail the value by one
  * render. The row renders only when both texts name something to create.
  */
-export function ComboboxCreateOption({
-	taken,
-	children,
-	className,
-	id,
-}: ComboboxCreateOptionProps) {
+export function ComboboxCreateOption({ taken, children, ...props }: ComboboxCreateOptionProps) {
 	const intl = useIntl()
 
 	const { query, deferredQuery } = useComboboxQuery()
@@ -95,7 +86,7 @@ export function ComboboxCreateOption({
 	if (!isCreatable(name, taken) || (value !== name && !isCreatable(value, taken))) return null
 
 	return (
-		<ComboboxOption id={id} value={value} className={className}>
+		<ComboboxOption {...props} value={value}>
 			{children ? children(name) : intl.formatMessage(createMessage, { name })}
 		</ComboboxOption>
 	)
