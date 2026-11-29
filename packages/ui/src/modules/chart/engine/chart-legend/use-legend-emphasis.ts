@@ -1,6 +1,6 @@
 'use client'
 
-import { type RefObject, useRef, useState } from 'react'
+import { type PointerEvent, type RefObject, useRef, useState } from 'react'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
 
 /** The emphasis handlers that {@link useLegendEmphasis} gives each switch. @internal */
@@ -9,6 +9,20 @@ export type LegendEmphasis<Key> = {
 	point: (key: Key | null) => void
 	/** Focus enters or leaves a switch. The emphasis reads the focused switch again. */
 	sync: () => void
+	/**
+	 * The DOM handlers that tie the switch of `key` to the emphasis. A touch is a
+	 * tap that toggles the switch, not a point. A tap fires `pointerenter` before
+	 * its click, and the emphasis dimmed every other mark until the click landed.
+	 */
+	bind: (key: Key) => LegendSwitchHandlers
+}
+
+/** The DOM handlers of one switch ({@link LegendEmphasis.bind}). @internal */
+export type LegendSwitchHandlers = {
+	onPointerEnter: (event: PointerEvent) => void
+	onPointerLeave: () => void
+	onFocus: () => void
+	onBlur: () => void
 }
 
 /**
@@ -69,7 +83,18 @@ export function useLegendEmphasis<Key>(
 		sync()
 	})
 
-	const [handlers] = useState(() => ({ point, sync }))
+	const [handlers] = useState(() => ({
+		point,
+		sync,
+		bind: (key: Key) => ({
+			onPointerEnter: (event: PointerEvent) => {
+				if (event.pointerType !== 'touch') point(key)
+			},
+			onPointerLeave: () => point(null),
+			onFocus: sync,
+			onBlur: sync,
+		}),
+	}))
 
 	return handlers
 }

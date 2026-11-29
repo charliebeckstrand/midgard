@@ -103,8 +103,7 @@ const MapLegendEntry = memo(function MapLegendEntry({
 				)
 			}
 			onToggle={() => onToggle(item.id)}
-			onPoint={(pointed) => emphasis.point(pointed ? item.id : null)}
-			onFocusChange={emphasis.sync}
+			emphasis={emphasis.bind(item.id)}
 		/>
 	)
 })

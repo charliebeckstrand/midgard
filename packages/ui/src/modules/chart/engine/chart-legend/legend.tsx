@@ -281,24 +281,13 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 				)
 			}
 			onToggle={() => onToggle(item.index)}
-			onPoint={(pointed) => emphasis.point(pointed ? item.index : null)}
-			onFocusChange={emphasis.sync}
+			emphasis={emphasis.bind(item.index)}
 		/>
 	)
 })
 
 /** Props for {@link ChartLegendOverflowSwitch}. @internal */
-type ChartLegendOverflowSwitchProps = {
-	item: ChartLegendItem
-	/** The series is toggled off: strike the label and dim the swatch. */
-	off: boolean
-	/** The `texture` prop is on, so the square swatch hatches in every mode. */
-	texture: boolean
-	/** Toggles this entry's series on or off. */
-	onToggle: (index: number) => void
-	/** The legend's shared pointer and focus emphasis. */
-	emphasis: LegendEmphasis<number>
-}
+type ChartLegendOverflowSwitchProps = Omit<ChartLegendEntryProps, 'panel' | 'ghost'>
 
 /**
  * One switch in the `+N` overflow popover: the same series toggle, and the same
@@ -313,11 +302,11 @@ type ChartLegendOverflowSwitchProps = {
  * @internal
  */
 function ChartLegendOverflowSwitch({
-	item,
 	off,
 	texture,
 	onToggle,
 	emphasis,
+	...item
 }: ChartLegendOverflowSwitchProps) {
 	return (
 		<Button
@@ -328,13 +317,7 @@ function ChartLegendOverflowSwitch({
 			className="w-full min-w-0 justify-start"
 			aria-pressed={!off}
 			onClick={() => onToggle(item.index)}
-			// A tap is not a point, as on `LegendSwitch`.
-			onPointerEnter={(event) => {
-				if (event.pointerType !== 'touch') emphasis.point(item.index)
-			}}
-			onPointerLeave={() => emphasis.point(null)}
-			onFocus={emphasis.sync}
-			onBlur={emphasis.sync}
+			{...emphasis.bind(item.index)}
 		>
 			<ChartLegendSwatch item={item} texture={texture} />
 
@@ -391,8 +374,7 @@ const ChartLegendReferenceSwitch = memo(function ChartLegendReferenceSwitch({
 			keys={<ChartLegendReferenceSwatch reference={reference} />}
 			detail={<ChartLegendReferenceValue value={reference.value} />}
 			onToggle={() => onToggle(reference.index)}
-			onPoint={(pointed) => emphasis.point(pointed ? reference.index : null)}
-			onFocusChange={emphasis.sync}
+			emphasis={emphasis.bind(reference.index)}
 		/>
 	)
 })
@@ -755,13 +737,7 @@ const ChartLegendNote = memo(function ChartLegendNote({
 				className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-start justify-items-start gap-x-2 gap-y-0 text-start text-sm leading-5 font-normal"
 				aria-pressed={!off}
 				onClick={() => onToggle(reference.index)}
-				// A touch is a tap that toggles the rule, not a point, as on `LegendSwitch`.
-				onPointerEnter={(event) => {
-					if (event.pointerType !== 'touch') emphasis.point(reference.index)
-				}}
-				onPointerLeave={() => emphasis.point(null)}
-				onFocus={emphasis.sync}
-				onBlur={emphasis.sync}
+				{...emphasis.bind(reference.index)}
 			>
 				<span className="flex h-5 items-center">
 					<ChartLegendReferenceSwatch reference={reference} />
@@ -1087,7 +1063,7 @@ export function ChartLegend({
 					{series.overflow.map((item) => (
 						<ChartLegendOverflowSwitch
 							key={item.index}
-							item={item}
+							{...item}
 							off={hidden.has(item.index)}
 							texture={texture}
 							onToggle={onToggle}
