@@ -603,16 +603,34 @@ type MapPlatBaseProps = AccessibleName &
 		 */
 		recede?: boolean
 		/**
-		 * Fires when the plat's legend switches a group on or off, with the set of
-		 * legend ids that it has switched off.
+		 * The controlled set of the legend groups that are switched off, by legend
+		 * id. Pair it with {@link MapPlatProps.onHiddenItemsChange}. Omitted, the
+		 * legend owns the set.
 		 *
-		 * Observation only. The legend owns the set and there is no `hidden` option
-		 * to pair with. Hiding a group changes what the reader sees and reported
-		 * nothing, so the only readout was the DOM. Use it to mirror one plat's
-		 * legend onto another, or to persist what a reader switched off. The ids are
-		 * the legend's own: a region category or an overlay entry.
+		 * The ids are the legend's own. A region category has the id
+		 * `` `category:${value}` ``, and a numeric bin has the id that
+		 * {@link binEmphasisId} gives. An overlay mark has its `id`, and the marks
+		 * of one `group` share the id `` `group:${group}` ``. An overlay mark with
+		 * no `id` gets an id that the plat makes, so give an `id` to a mark that the
+		 * set must name. The report gives the same ids, so a set that the report
+		 * gave always fits. An id that names no group hides nothing. Use the
+		 * set to mirror the legend of one plat onto another, or to keep what a
+		 * reader switched off. With `legend={false}`, the set still hides its
+		 * groups.
 		 */
-		onHiddenChange?: (hidden: ReadonlySet<string>) => void
+		hiddenItems?: ReadonlySet<string>
+		/**
+		 * The set of hidden legend ids at mount, when
+		 * {@link MapPlatProps.hiddenItems} is omitted.
+		 * @defaultValue an empty set
+		 */
+		defaultHiddenItems?: ReadonlySet<string>
+		/**
+		 * Fires when the legend switches a group on or off, with the next set of
+		 * hidden legend ids ({@link MapPlatProps.hiddenItems}). It fires whether
+		 * or not the set is controlled.
+		 */
+		onHiddenItemsChange?: (hiddenItems: ReadonlySet<string>) => void
 		/**
 		 * Overlay marks: {@link MapRoute}, {@link MapPoint}, {@link MapPoints},
 		 * {@link MapMarker}, {@link MapGeofence}. They draw in the order they are
@@ -1027,7 +1045,9 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		emphasis: controlledEmphasis,
 		onEmphasisChange,
 		recede = true,
-		onHiddenChange,
+		hiddenItems,
+		defaultHiddenItems,
+		onHiddenItemsChange,
 		className,
 		children,
 		ref,
@@ -1111,7 +1131,11 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		toggle,
 		setFocus,
 		emphasis: activeFocus,
-	} = useMapToggle(animate, onHiddenChange)
+	} = useMapToggle(animate, {
+		value: hiddenItems,
+		defaultValue: defaultHiddenItems,
+		onValueChange: onHiddenItemsChange,
+	})
 
 	const { entries, register } = useMapLegendRegistry()
 

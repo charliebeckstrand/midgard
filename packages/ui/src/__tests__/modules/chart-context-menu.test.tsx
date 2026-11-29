@@ -458,6 +458,40 @@ describe('Chart context menu', () => {
 
 		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 	})
+
+	// A controlled set without its report would freeze each switch of the copy, so
+	// the copy takes the set as its default and owns its own legend.
+	it('opens the fullscreen copy with the controlled hidden set, and lets its legend switch', () => {
+		const onHiddenItemsChange = vi.fn()
+
+		const { container } = renderUI(
+			<BarChart
+				aria-label="Revenue and costs"
+				title="Revenue and costs"
+				data={data.map((row) => ({ ...row, costs: row.revenue / 2 }))}
+				series={[...series, { xKey: 'quarter', yKey: 'costs', yName: 'Costs' }]}
+				hiddenItems={new Set(['revenue'])}
+				onHiddenItemsChange={onHiddenItemsChange}
+			/>,
+		)
+
+		openFullscreen(container)
+
+		const items = () =>
+			[...screen.getByRole('dialog').querySelectorAll('[data-slot="chart-legend-item"]')].map(
+				(el) => el.getAttribute('aria-pressed'),
+			)
+
+		expect(items()).toEqual(['false', 'true'])
+
+		const [revenue] = screen.getByRole('dialog').querySelectorAll('[data-slot="chart-legend-item"]')
+
+		fireEvent.click(revenue as Element)
+
+		expect(items()).toEqual(['true', 'true'])
+
+		expect(onHiddenItemsChange).not.toHaveBeenCalled()
+	})
 })
 
 describe('readoutToCsv', () => {

@@ -35,7 +35,7 @@ const SERIES = [
 
 function bars(extra: {
 	animate?: boolean
-	onHiddenChange?: (hidden: ReadonlySet<number>) => void
+	onHiddenItemsChange?: (hiddenItems: ReadonlySet<string>) => void
 }) {
 	return (
 		<BarChart
@@ -45,7 +45,7 @@ function bars(extra: {
 			width={400}
 			stacked
 			animate={extra.animate ?? true}
-			onHiddenChange={extra.onHiddenChange}
+			onHiddenItemsChange={extra.onHiddenItemsChange}
 		/>
 	)
 }
@@ -112,17 +112,17 @@ describe('legend toggle layout hold', () => {
 	})
 
 	it('reports the hidden set at once', async ({ clock }) => {
-		const onHiddenChange = vi.fn()
+		const onHiddenItemsChange = vi.fn()
 
-		const { container } = renderUI(bars({ onHiddenChange }))
+		const { container } = renderUI(bars({ onHiddenItemsChange }))
 
 		fireEvent.click(legendItem(container, 'South'))
 
-		expect(onHiddenChange).toHaveBeenLastCalledWith(new Set([1]))
+		expect(onHiddenItemsChange).toHaveBeenLastCalledWith(new Set(['south']))
 
 		await clock.advance(BAR_SHRINK.duration * 1000)
 
-		expect(onHiddenChange).toHaveBeenCalledTimes(1)
+		expect(onHiddenItemsChange).toHaveBeenCalledTimes(1)
 	})
 
 	it('lays out a show at once', async ({ clock }) => {

@@ -137,7 +137,7 @@ export type ChartContextMenuConfig = Omit<ContextMenuConfig, 'items'> & {
  *
  * @internal
  */
-const FULLSCREEN_SHED_REPORTS = ['onHiddenChange', 'onEmphasisChange', 'onViewChange'] as const
+const FULLSCREEN_SHED_REPORTS = ['onHiddenItemsChange', 'onEmphasisChange', 'onViewChange'] as const
 
 /**
  * The shed, narrowed to the keys this element actually declares.
@@ -146,12 +146,25 @@ const FULLSCREEN_SHED_REPORTS = ['onHiddenChange', 'onEmphasisChange', 'onViewCh
  * it. An unknown prop rides the chart's rest spread onto the plot element, where
  * React warns and drops it. Only keys already present are overridden.
  *
+ * A controlled `hiddenItems` becomes the `defaultHiddenItems` of the copy.
+ * The copy thus starts with the entries that the chart hides, and its own
+ * legend can then switch them. A controlled set without its report would make
+ * each switch in the copy do nothing.
+ *
  * @internal
  */
-function shedReports(props: Record<string, unknown>): Record<string, undefined> {
-	return Object.fromEntries(
+function shedReports(props: Record<string, unknown>): Record<string, unknown> {
+	const shed: Record<string, unknown> = Object.fromEntries(
 		FULLSCREEN_SHED_REPORTS.filter((key) => key in props).map((key) => [key, undefined]),
 	)
+
+	if (props.hiddenItems !== undefined) {
+		shed.hiddenItems = undefined
+
+		shed.defaultHiddenItems = props.hiddenItems
+	}
+
+	return shed
 }
 
 /** Props for {@link ChartContextMenu}. @internal */
@@ -435,7 +448,7 @@ export function ChartContextMenu({
 										width: undefined,
 										height: undefined,
 										// The copy owns its own switchboard state: its legend starts
-										// with nothing hidden and is destroyed on close, so a report
+										// from the default hidden set and is destroyed on close, so a report
 										// from it describes a set the chart underneath never had. A
 										// consumer persisting one would come back to a chart that
 										// disagrees with what it stored. Action callbacks stay: a

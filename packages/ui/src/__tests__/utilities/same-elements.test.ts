@@ -1,6 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { sameElements, sameFieldElements, sameMembers } from '../../utilities/same-elements'
+import {
+	sameElements,
+	sameFieldElements,
+	sameMembers,
+	sameOptionalMembers,
+} from '../../utilities/same-elements'
 
 describe('sameElements', () => {
 	it('matches lists with the same items in the same order', () => {
@@ -75,5 +80,19 @@ describe('sameMembers', () => {
 		expect(sameMembers(new Set([1, 2]), new Set([1, 2, 3]))).toBe(false)
 
 		expect(sameMembers(new Set([1, 2]), new Set([1, 3]))).toBe(false)
+	})
+})
+
+describe('sameOptionalMembers', () => {
+	it('matches two absent sets, and two sets with the same members', () => {
+		expect(sameOptionalMembers(undefined, undefined)).toBe(true)
+
+		expect(sameOptionalMembers(new Set(['a', 'b']), new Set(['b', 'a']))).toBe(true)
+	})
+
+	it('rejects an absent set beside a set, even an empty one', () => {
+		expect(sameOptionalMembers(undefined, new Set())).toBe(false)
+
+		expect(sameOptionalMembers(new Set(), undefined)).toBe(false)
 	})
 })

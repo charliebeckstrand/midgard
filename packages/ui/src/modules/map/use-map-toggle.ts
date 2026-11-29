@@ -1,10 +1,12 @@
 'use client'
 
 import { useState } from 'react'
+import { type ControllableBinding, useControllableBinding } from '../../hooks/use-controllable'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
-import { useReportedChange } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { useStableValue } from '../../hooks/use-stable-value'
 import { useTimeout } from '../../hooks/use-timeout'
+import { sameOptionalMembers } from '../../utilities/same-elements'
 import { toggleItem } from '../../utilities/toggle-item'
 import { REGION_FADE } from './engine/map-motion'
 
@@ -20,11 +22,14 @@ export type MapToggle = {
 	emphasis: string | null
 }
 
+/** The hidden set when the caller gives none. */
+const NO_IDS: ReadonlySet<string> = new Set()
+
 /**
  * Owns the map legend's interactions. It tracks which entries (region
  * categories and overlays alike) are toggled off, and which one a hovered or
  * focused legend entry emphasizes. The chart's series switchboard re-keyed by string
- * id, since the map's legend merges two entry sources. A hidden entry can't
+ * id, since the map's legend merges two entry sources. A hidden item can't
  * hold the emphasis: dimming everything against an invisible entry would
  * read as a broken map.
  *
@@ -51,14 +56,22 @@ export type MapToggle = {
  * mid-session takes effect on the next toggle.
  *
  * @param animate - Whether the plat animates, so a toggle has a wash to wait for.
- * @param onHiddenChange - Reports each committed hidden set to the caller.
+ * @param binding - The `hiddenItems` triad of the plat: the controlled set
+ * of hidden legend ids, its default, and its change report.
  * @internal
  */
 export function useMapToggle(
 	animate: boolean,
-	onHiddenChange?: (hidden: ReadonlySet<string>) => void,
+	binding?: ControllableBinding<ReadonlySet<string>>,
 ): MapToggle {
-	const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set())
+	// Held by content, so a controlled set that is new on each render of the
+	// caller keeps one identity while its ids stay the same.
+	const controlled = useStableValue(binding?.value, sameOptionalMembers)
+
+	const [hidden, setHidden] = useControllableBinding(
+		binding && { ...binding, value: controlled },
+		NO_IDS,
+	)
 
 	const [focus, setFocus] = useState<string | null>(null)
 
@@ -79,7 +92,7 @@ export function useMapToggle(
 	// toggle would render every entry for a change to one.
 	const toggle = useStableEvent((id: string) => {
 		// Only the way back on has a wash to protect. Hiding an entry drops the
-		// emphasis on its own (a hidden entry can't hold one), so the hold could
+		// emphasis on its own (a hidden item can't hold one), so the hold could
 		// change nothing there, and arming it would spend a timer and the render
 		// that ends it for a beat no one can see.
 		const restoring = hidden.has(id)
@@ -92,10 +105,6 @@ export function useMapToggle(
 
 		settle.set(() => setWashing(false), REGION_FADE.duration * 1000)
 	})
-
-	// Read from the committed set rather than from `toggle`, because the set is
-	// written through an updater. A map with every entry shown says nothing.
-	useReportedChange(hidden, onHiddenChange)
 
 	const shown = focus !== null && !hidden.has(focus)
 

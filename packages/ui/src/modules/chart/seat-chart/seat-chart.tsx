@@ -64,7 +64,14 @@ export type SeatChartGroup = {
 export type SeatChartProps = AccessibleName &
 	Omit<
 		ChartBaseProps<never>,
-		'data' | 'animate' | 'texture' | 'onHiddenChange' | 'aria-label' | 'aria-labelledby'
+		| 'data'
+		| 'animate'
+		| 'texture'
+		| 'hiddenItems'
+		| 'defaultHiddenItems'
+		| 'onHiddenItemsChange'
+		| 'aria-label'
+		| 'aria-labelledby'
 	> & {
 		/**
 		 * The groups of seats, in order from the start of the hemicycle. The chamber

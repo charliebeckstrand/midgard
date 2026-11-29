@@ -26,6 +26,17 @@ export function sameMembers<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean {
 }
 
 /**
+ * Whether two sets that can be absent hold the same members. Two absent sets
+ * are the same, and an absent set differs from each set.
+ */
+export function sameOptionalMembers<T>(
+	a: ReadonlySet<T> | undefined,
+	b: ReadonlySet<T> | undefined,
+): boolean {
+	return a === b || (a !== undefined && b !== undefined && sameMembers(a, b))
+}
+
+/**
  * Whether two plain objects hold the same own fields, each the same by
  * reference. A field set to `undefined` and a field that is absent differ.
  */
