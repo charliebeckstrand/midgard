@@ -6,8 +6,8 @@ import type {
 	columnResizingState,
 	OnChangeFn,
 } from '@tanstack/react-table'
-import { isDataColumn } from '../../../../utilities/is-data-column'
 import type { GridColumn } from '../../types'
+import { isDataColumn } from '../grid-column/data'
 import {
 	DRAG_HANDLE_COLUMN_SIZE,
 	EXPANDER_COLUMN_SIZE,

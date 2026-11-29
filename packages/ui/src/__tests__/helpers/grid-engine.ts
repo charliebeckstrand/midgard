@@ -31,6 +31,7 @@ import type {
 	GridSortState,
 } from '../../modules/grid'
 import { columnAccessor } from '../../modules/grid/engine/grid-column/accessor'
+import { isDataColumn } from '../../modules/grid/engine/grid-column/data'
 import type { GridGroup, GridLeaf } from '../../modules/grid/engine/grid-group/tree'
 import {
 	isManualPagination,
@@ -47,7 +48,6 @@ import { toColumnDef } from '../../modules/grid/engine/grid-table/options'
 import { evaluateQuery } from '../../modules/query/engine/query-evaluate'
 import { isQueryGroup } from '../../modules/query/engine/query-node'
 import { getOrCompute } from '../../utilities/get-or-compute'
-import { isDataColumn } from '../../utilities/is-data-column'
 
 /**
  * The features of the reference table: the features of the grid, with the

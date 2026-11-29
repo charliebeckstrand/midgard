@@ -4,12 +4,12 @@ import { CreditCard } from 'lucide-react'
 import { useMemo } from 'react'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { digitsOnly } from '../../utilities/digits-only'
+import type { FieldValidity } from '../control/types'
 import { Icon } from '../icon'
 import { Input, type InputProps } from '../input'
 import { useInputAffixText } from '../input/use-input-affix-text'
 import { creditCardMessages } from './credit-card-input-messages'
 import {
-	type CardValidity,
 	detectCardBrand,
 	formatCardNumber,
 	validateCardNumber,
@@ -45,7 +45,7 @@ export type CreditCardInputProps = Omit<
 	 */
 	onBrandChange?: (brand: CreditCardBrand | undefined) => void
 	/** Fires when the value changes, with the card number's Luhn + length + pattern verdict. */
-	onValidityChange?: (validity: CardValidity) => void
+	onValidityChange?: (validity: FieldValidity) => void
 }
 
 /**

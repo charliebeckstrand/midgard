@@ -2,9 +2,10 @@
 
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { useIntl } from '../../primitives/intl/use-intl'
+import type { FieldValidity } from '../control/types'
 import { Input, type InputProps } from '../input'
 import { creditCardMessages } from './credit-card-input-messages'
-import { type CardValidity, formatCvv, validateCardCvv } from './credit-card-input-utilities'
+import { formatCvv, validateCardCvv } from './credit-card-input-utilities'
 import type { CreditCardBrand } from './types'
 import { useCreditCardInputField } from './use-credit-card-input-field'
 
@@ -40,7 +41,7 @@ export type CreditCardInputCvvProps = Omit<
 	 */
 	brand?: CreditCardBrand
 	/** Fires when the value changes, with the CVV's length verdict (against the brand-derived max). */
-	onValidityChange?: (validity: CardValidity) => void
+	onValidityChange?: (validity: FieldValidity) => void
 }
 
 function resolveLength(brand: CreditCardBrand | undefined): number {

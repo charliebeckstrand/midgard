@@ -249,7 +249,6 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `sameFieldElements` | Whether two lists hold plain objects with the same fields in the same order, each field the same by reference. A new list literal with the same entries matches. `undefined` matches only `undefined`. |
 | `keyByOccurrence` | Pairs each string with a React-key-safe id that is unique for any input, keying repeats by occurrence index. |
 | `rangeKeys` | Builds `count` stable `${prefix}-${index}` keys for fixed-length placeholder loops (skeletons). |
-| `isDataColumn` | True for a content column. False for the selection-checkbox, row-actions, drag-handle, and expander columns. |
 | `noop` | No-op function. |
 | `noopSubscribe` | A `useSyncExternalStore` subscription that never fires. It serves a read with no store, and a snapshot that changes only at hydration. |
 | `once` | Wraps a thunk so it computes at most once. A throw caches nothing, so the next call runs the thunk again. |
