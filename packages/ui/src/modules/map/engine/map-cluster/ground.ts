@@ -30,8 +30,8 @@
  */
 
 import { clamp } from '../../../../utilities/clamp'
+import { round } from '../../../chart/engine/chart-coords'
 import { POINT_HIT_RADIUS } from '../map-constants'
-import { round } from '../map-geometry/mark'
 import type { MapPoint2D } from '../types'
 import { bucket, squared, toCellKey, walkNear } from './grid'
 

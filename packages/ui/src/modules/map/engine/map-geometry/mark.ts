@@ -33,6 +33,7 @@
  */
 
 import { type GeoProjection, geoArea, geoCentroid } from 'd3-geo'
+import { round } from '../../../chart/engine/chart-coords'
 import type {
 	LngLat,
 	MapFeature,
@@ -594,17 +595,4 @@ export function ringArcs(at: MapPoint2D, radius: number, shares: readonly number
 
 		return d
 	})
-}
-
-/**
- * Two-decimal rounding keeping the attribute strings this module writes compact.
- *
- * Exported for the same reason `squared` sits with the grid. The `d` builders here and the `points`
- * builder in `map-cluster/ground.ts` both put frame ordinates into the DOM. One copy each is one
- * place for the two to settle on different precision.
- *
- * @internal
- */
-export function round(value: number): number {
-	return Math.round(value * 100) / 100
 }

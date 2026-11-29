@@ -11,7 +11,7 @@ import { MARK_GAP } from '../chart-constants'
 import { coord } from '../chart-coords'
 import type { ChartOrientation } from '../chart-orientation'
 import type { BandScale, ValueScale } from '../chart-scale'
-import { type BarMark, groupSlots } from './bar'
+import { type BarMark, barSpanFields, groupSlots } from './bar'
 import { CELL_RADIUS } from './heatmap'
 
 /**
@@ -248,9 +248,6 @@ function cellMark(
 	thickness: number,
 	orientation: ChartOrientation,
 ): BarMark | null {
-	// A bar grows away from zero, so its data end is the edge that is not zero.
-	const positive = range[1] > 0
-
 	// Only the slots in the domain draw, as a plain bar clamps to the plot.
 	const from = Math.max(range[0], grid.first)
 
@@ -262,18 +259,11 @@ function cellMark(
 
 	const b = slotEdge(grid, to)
 
-	const low = Math.min(a, b)
-
-	const high = Math.max(a, b)
-
-	const span =
-		orientation === 'vertical'
-			? { x: c0, x1: c0 + thickness, top: low, bottom: high }
-			: { x: low, x1: high, top: c0, bottom: c0 + thickness }
+	// A bar grows away from zero, so its data end is the edge that is not zero.
+	const [end, base] = range[1] > 0 ? [b, a] : [a, b]
 
 	return {
-		...span,
-		positive,
+		...barSpanFields(orientation, end, base, c0, c0 + thickness),
 		cells: to - from,
 		d: cellRun(grid, from, to, c0, thickness, orientation),
 	}

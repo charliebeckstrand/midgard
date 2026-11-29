@@ -6,6 +6,7 @@
  */
 
 import { clamp } from '../../../utilities/clamp'
+import { valueExtent } from '../../../utilities/color-scale'
 import { finiteOrUndefined } from '../../../utilities/parse-numeric'
 
 /**
@@ -302,45 +303,25 @@ export function linearScale({
 
 	const max = finiteOrUndefined(pinMax)
 
-	// One pass for the finite extent, folding the zero baseline and the pins in as
-	// they are seen: the filter-to-a-copy then `Math.min(...spread)` it replaces
-	// allocated an array the size of the series and spread it through `apply`
-	// twice, which also blows the argument limit on a large enough series. The
-	// loop allocates nothing and can't overflow, over exactly the same value set.
-	let dataLow = Number.POSITIVE_INFINITY
-
-	let dataHigh = Number.NEGATIVE_INFINITY
-
-	let any = false
-
-	const fold = (value: number) => {
-		if (value < dataLow) dataLow = value
-
-		if (value > dataHigh) dataHigh = value
-
-		any = true
-	}
-
-	for (const value of values) if (Number.isFinite(value)) fold(value)
+	const extent = valueExtent(values)
 
 	// Zero is an anchor, not a data extreme: no value label sits on it, so the
 	// headroom must not push the domain past it when the data stays clear of it.
-	const zeroFloor = zeroBaseline && any && dataLow > 0
+	const zeroFloor = zeroBaseline && extent !== null && extent[0] > 0
 
-	const zeroCeiling = zeroBaseline && any && dataHigh < 0
+	const zeroCeiling = zeroBaseline && extent !== null && extent[1] < 0
 
-	if (min !== undefined) fold(min)
-
-	if (max !== undefined) fold(max)
+	// At most five bounds, so the spread below is safe.
+	const bounds = [...(extent ?? []), ...[min, max].filter((pin) => pin !== undefined)]
 
 	// For the same reason, zero joins a domain that a value or a pin yields but
 	// yields none alone. An empty zero-baseline chart then draws the same empty
 	// frame as any other chart, not a `[0, 1]` grid.
-	if (!any) return null
+	if (bounds.length === 0) return null
 
-	if (zeroBaseline) fold(0)
+	if (zeroBaseline) bounds.push(0)
 
-	const [rawLow, rawHigh] = widen(dataLow, dataHigh, zeroBaseline)
+	const [rawLow, rawHigh] = widen(Math.min(...bounds), Math.max(...bounds), zeroBaseline)
 
 	// A spark scale carries no axis to align to (`tickTarget` 0), so it fits the
 	// domain to the data extent rather than nice-stepping it: a nice-stepped

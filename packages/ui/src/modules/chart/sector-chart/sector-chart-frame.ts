@@ -162,10 +162,9 @@ export function sliceShares(values: (number | null)[]): (number | null)[] {
 }
 
 /**
- * The values behind the slices for the tooltip and table; `null` with no rows.
- * A slice's cell trails its value with its share, for example `30 (50%)`, so the
- * share reads with no segment label or callout. A row with no slice reads its
- * value alone.
+ * The values behind the slices for the tooltip and table. A slice's cell
+ * trails its value with its share, for example `30 (50%)`, so the share reads
+ * with no segment label or callout. A row with no slice reads its value alone.
  *
  * @internal
  */
@@ -176,9 +175,7 @@ export function sectorReadout(
 	values: (number | null)[],
 	shares: (number | null)[],
 	format: { value: (value: number) => string; percent: (share: number) => string },
-): ChartReadout | null {
-	if (labels.length === 0) return null
-
+): ChartReadout {
 	return {
 		categories: labels,
 		rows: [
@@ -214,18 +211,12 @@ export function sectorLegendItems(
 	panel: boolean,
 	percent: (share: number) => string,
 ): ChartLegendItem[] {
-	return labels.map((label, index) => {
-		const value = shares[index]
-
-		const share = value == null ? '—' : percent(value)
-
-		return {
-			index,
-			label,
-			swatchClass: cn(paints[index]?.text),
-			swatch: 'rect' as const,
-			color: colors[index],
-			detail: panel ? share : undefined,
-		}
-	})
+	return labels.map((label, index) => ({
+		index,
+		label,
+		swatchClass: cn(paints[index]?.text),
+		swatch: 'rect' as const,
+		color: colors[index],
+		detail: panel ? readoutCell(shares[index], percent) : undefined,
+	}))
 }
