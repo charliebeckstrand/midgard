@@ -10,8 +10,7 @@ const LABEL_SLACK = 0.6
 /**
  * The intrinsic tiers resolved in a real browser, where computed layout is real:
  * a chart carves a different anatomy from each box (a full gutter and thinned
- * band when it has room, a compact-format gutter and end-only band labels when
- * it narrows, a floor pad where a short frame sheds its band row, and bare marks
+ * band when it has room, a compact-format gutter when it narrows, a floor pad where a short frame sheds its band row, and bare marks
  * at spark) and no tick label ever crosses the plot's own edge. jsdom resolves
  * none of these (no layout, no text metrics), so they live here.
  */
@@ -19,8 +18,7 @@ const LABEL_SLACK = 0.6
 describe('chart intrinsic tiers (real browser)', () => {
 	beforeAll(() => page.viewport(1200, 800))
 
-	// Long month names so the band must thin (wide) or drop to its ends (compact),
-	// and five-figure values so the compact format visibly differs from the full.
+	// Long month names so the band must thin, and five-figure values so the compact format visibly differs from the full.
 	const MONTHS = [
 		{ month: 'January', revenue: 42_000 },
 		{ month: 'February', revenue: 58_000 },
@@ -106,22 +104,30 @@ describe('chart intrinsic tiers (real browser)', () => {
 		expectClearsHorizontally(container, 'chart-axis-y')
 	})
 
-	it('shows only the first and last band labels in a compact frame, anchored inward', () => {
+	it('thins the band labels of a compact frame, each whole and centered under its bar', () => {
 		const { container } = renderUI(chart(300, 190))
 
 		const band = axisTexts(container, 'chart-axis-x')
 
-		expect(band).toHaveLength(2)
+		// The widest label sets the thinning, so some labels drop and each kept
+		// label draws whole.
+		expect(band.length).toBeGreaterThan(1)
 
-		expect(band[0]?.textContent).toBe('January')
+		expect(band.length).toBeLessThan(MONTHS.length)
 
-		expect(band[1]?.textContent).toBe('June')
+		for (const text of band) {
+			expect(text).toHaveAttribute('text-anchor', 'middle')
 
-		expect(band[0]).toHaveAttribute('text-anchor', 'start')
+			expect(text.textContent).not.toContain('…')
+		}
 
-		expect(band[1]).toHaveAttribute('text-anchor', 'end')
+		// Two neighbors never meet.
+		for (const [index, text] of band.entries()) {
+			const next = band[index + 1]
 
-		// The inward anchor keeps both ends inside the plot rather than overhanging it.
+			if (next) expect(measureBox(text).right).toBeLessThan(measureBox(next).left)
+		}
+
 		expectClearsHorizontally(container, 'chart-axis-x')
 	})
 
