@@ -232,4 +232,28 @@ describe('chart callout', () => {
 
 		expect(bottom).toBeLessThanOrEqual(floor)
 	})
+
+	it('drops a badge that would cover the bar of another category or a rule', () => {
+		const DOWN: ChartReferenceCallout = {
+			category: 'Maya',
+			label: '8%',
+			mark: 'callout',
+			icon: ArrowUp,
+		}
+
+		const callouts = (options: ChartOptions) =>
+			allBySlot(bar({ reference: [UP, DOWN], ...options }).container, 'chart-callout').map(
+				(callout) => callout.textContent,
+			)
+
+		// Wide, each badge sits over its own bar, clear of the others.
+		expect(callouts({})).toEqual(['12%', '8%'])
+
+		// Narrow and short, the badge over Maya is wider than its band, and meets
+		// the bar of Priya.
+		expect(callouts({ width: 160, height: 110 })).toEqual(['12%'])
+
+		// A rule across the badge over Maya drops it.
+		expect(callouts({ reference: [UP, DOWN, { value: 30, label: 'Floor' }] })).toEqual(['12%'])
+	})
 })

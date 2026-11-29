@@ -17,6 +17,7 @@ import {
 import { coord } from '../chart-coords'
 import type { ChartOrientation } from '../chart-orientation'
 import type { BandScale } from '../chart-scale'
+import type { LabelBox } from './label'
 
 /** One drawable bar: its path, hit rect, and the animation facts about it. @internal */
 export type BarMark = {
@@ -137,6 +138,27 @@ function barSpanFields(
 		bottom: c1,
 		positive: valuePos > baseline,
 	}
+}
+
+/**
+ * The box of each drawn bar of `marks`, which is series-major. The bars of a
+ * series whose index (`indices`, aligned to `marks`) `hidden` holds are out:
+ * they leave the drawing. The callouts keep off these boxes.
+ *
+ * @internal
+ */
+export function barBoxes(
+	marks: readonly (readonly (BarMark | null)[])[],
+	indices: readonly number[],
+	hidden: ReadonlySet<number>,
+): LabelBox[] {
+	return marks.flatMap((series, order) =>
+		hidden.has(indices[order] ?? -1)
+			? []
+			: series.flatMap((mark) =>
+					mark ? [{ x0: mark.x, x1: mark.x1, y0: mark.top, y1: mark.bottom }] : [],
+				),
+	)
 }
 
 /**

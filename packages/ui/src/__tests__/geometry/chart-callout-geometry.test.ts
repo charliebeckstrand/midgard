@@ -105,4 +105,61 @@ describe('placeCallouts', () => {
 
 		expect(placed.map((callout) => callout.index)).toEqual([0])
 	})
+
+	describe('obstacles', () => {
+		// Over a bar at 80, the badge spans 100 ± 18 across x and 46 to 74 across y.
+		const place = (obstacles: Parameters<typeof placeCallouts>[4]) =>
+			placeCallouts(
+				[item(0)],
+				{ bandPositions: [100], points: [[80]], baseline: 180 },
+				'vertical',
+				FRAME,
+				obstacles,
+			)
+
+		it('drops a badge that meets the bar of another category', () => {
+			expect(place({ markers: [{ x0: 110, x1: 140, y0: 60, y1: 180 }] })).toEqual([])
+		})
+
+		it('keeps a badge clear of a lower bar beside it, and of its own bar', () => {
+			const placed = place({
+				markers: [
+					{ x0: 110, x1: 140, y0: 90, y1: 180 },
+					{ x0: 85, x1: 115, y0: 80, y1: 180 },
+				],
+			})
+
+			expect(placed).toHaveLength(1)
+		})
+
+		it('drops a badge that a rule crosses', () => {
+			expect(place({ markers: [{ x0: 0, x1: 400, y0: 60, y1: 60 }] })).toEqual([])
+
+			expect(place({ markers: [{ x0: 0, x1: 400, y0: 30, y1: 30 }] })).toHaveLength(1)
+		})
+
+		it('drops a badge that a line crosses, and keeps one over a peak', () => {
+			const rising = {
+				points: [
+					{ x: 100, y: 80 },
+					{ x: 140, y: 20 },
+				],
+				smooth: false,
+			}
+
+			expect(place({ lines: [rising] })).toEqual([])
+
+			const falling = {
+				points: [
+					{ x: 100, y: 80 },
+					{ x: 140, y: 140 },
+				],
+				smooth: false,
+			}
+
+			expect(
+				place({ lines: [falling], markers: [{ x0: 100, x1: 100, y0: 80, y1: 80 }] }),
+			).toHaveLength(1)
+		})
+	})
 })
