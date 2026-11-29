@@ -3,6 +3,7 @@
 import { cn } from '../../core/cn'
 import { ActiveIndicator } from '../../primitives/active-indicator'
 import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
+import { useActiveIndicatorRadius } from '../../primitives/active-indicator/use-active-indicator-radius'
 import { Polymorphic, type PolymorphicProps } from '../../primitives/polymorphic'
 import { k, type PageButtonVariants } from '../../recipes/kata/pagination'
 import { Tooltip } from '../tooltip'
@@ -37,6 +38,9 @@ export function PaginationPage({
 }: PaginationPageProps) {
 	const { ref: indicatorRef, tapHandlers } = useActiveIndicator()
 
+	// The marker takes the radius of the button at each step.
+	const radius = useActiveIndicatorRadius()
+
 	return (
 		<li>
 			<span className={k().page.base} {...tapHandlers}>
@@ -54,7 +58,9 @@ export function PaginationPage({
 						{children}
 					</Polymorphic>
 				</Tooltip>
-				{current && <ActiveIndicator ref={indicatorRef} />}
+				{current && (
+					<ActiveIndicator ref={indicatorRef} className={radius.className} style={radius.style} />
+				)}
 			</span>
 		</li>
 	)

@@ -135,6 +135,26 @@ describe('PaginationPage', () => {
 
 		expect(screen.getByRole('button', { name: '2' })).toHaveAttribute('aria-current', 'page')
 	})
+
+	// The page button takes `dan.radius.button`, 4 px to 12 px. The marker sits
+	// on the button, so it takes the same radius at each step.
+	it.each([
+		['xs', '4px'],
+		['sm', '6px'],
+		['md', '8px'],
+		['lg', '10px'],
+		['xl', '12px'],
+	] as const)('gives the marker the radius of the page button at %s', (size, radius) => {
+		const { container } = renderUI(
+			<Pagination size={size}>
+				<PaginationList>
+					<PaginationPage current>1</PaginationPage>
+				</PaginationList>
+			</Pagination>,
+		)
+
+		expect(bySlot(container, 'active-indicator')?.style.borderRadius).toBe(radius)
+	})
 })
 
 describe.each([

@@ -5,6 +5,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import { ActiveIndicator } from '../../primitives/active-indicator'
+import { useActiveIndicatorRadius } from '../../primitives/active-indicator/use-active-indicator-radius'
 import { PolymorphicStatic } from '../../primitives/polymorphic'
 import { TouchTarget } from '../../primitives/touch-target'
 import { HeadlessProvider } from '../../providers/headless'
@@ -72,6 +73,9 @@ export function SidebarItem({
 		indicator: { ref: indicatorRef, tapHandlers },
 		handleClick,
 	} = useNavItem({ current, value, href: props.href, match, closeOnClick, onClick })
+
+	// The marker takes the radius of the item at each step.
+	const radius = useActiveIndicatorRadius(size)
 
 	// The row is the initial scroll target only while it stays current from its
 	// mount. When the current row changes, no row is a target, so a browser that
@@ -174,7 +178,11 @@ export function SidebarItem({
 			{isCurrent && (
 				// A current affixed row re-draws its focus ring on the active indicator,
 				// the topmost full-row surface; a plain row keeps the default.
-				<ActiveIndicator ref={indicatorRef} className={slots.indicator} />
+				<ActiveIndicator
+					ref={indicatorRef}
+					className={cn(radius.className, slots.indicator)}
+					style={radius.style}
+				/>
 			)}
 		</PolymorphicStatic>
 	)

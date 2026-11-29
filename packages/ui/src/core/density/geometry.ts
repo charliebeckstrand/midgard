@@ -69,6 +69,15 @@ export const bareBox = (step: DensityStep) => iconSize(step) + 2 * padBare(step)
 /** The height of a badge: the line of its label and a 3 px padding, 26 px to 34 px. */
 export const badgeHeight = (step: DensityStep) => lineHeight(step) + 6
 
+/**
+ * The radius of a control and of a button: 4 px to 12 px. A marker on a
+ * control, such as the active indicator of a nav item or a page button, takes
+ * the class of the ramp, which gives the radius at the first paint. Motion
+ * corrects only an inline radius in px during a morph, so after hydration the
+ * marker also takes this value inline.
+ */
+export const controlRadius = (step: DensityStep) => 8 + 2 * stepIndex[step]
+
 /** The thumb of a switch: the line height less 8 px, 12 px to 20 px. */
 export const thumbSize = (step: DensityStep) => lineHeight(step) - 8
 
@@ -131,6 +140,8 @@ export const geometry = {
 	'size.button.icon': bareBox,
 	'size.button.row': bareBox,
 	'size.badge.base': badgeHeight,
+	'radius.control': controlRadius,
+	'radius.button': controlRadius,
 	'space.button.base': padIcon,
 	'space.button.label': padY,
 	'space.button.bare': padBare,
