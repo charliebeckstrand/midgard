@@ -146,11 +146,24 @@ export const k = defineKata(
 			 * start. A step moves it to the next photo, with the slide (see `bar`).
 			 */
 			original: ['absolute start-(--lightbox-side) bottom-(--lightbox-edge)', stepTransition],
-			/**
-			 * The row of the step controls, one gap below the photo. A step moves it to
-			 * the next photo with the slide, and the move starts with the slide.
-			 */
-			bar: ['absolute inset-x-0 top-(--lightbox-edge) flex justify-center', stepTransition],
+			bar: {
+				base: 'absolute inset-x-0 flex justify-center',
+				pinned: {
+					/**
+					 * The row of thumbnails, at the bottom edge of the stage. It does not
+					 * move with the photo, so a step or a scrub to a photo of another
+					 * height leaves each thumbnail in its place. The frame holds the row,
+					 * so a tall photo ends one gap above it.
+					 */
+					true: 'bottom-4',
+					/**
+					 * The pill of the step controls, one gap below the photo. A step moves
+					 * it to the next photo with the slide, and the move starts with the
+					 * slide.
+					 */
+					false: ['top-(--lightbox-edge)', stepTransition],
+				},
+			},
 			/**
 			 * The pill that holds the previous button, the count, and the next button.
 			 * It does not follow the color scheme, and the buttons take its text color.
