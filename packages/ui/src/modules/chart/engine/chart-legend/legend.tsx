@@ -19,7 +19,6 @@ import { ariaAttr } from '../../../../core/aria-attr'
 import { cn } from '../../../../core/cn'
 import { dataAttr } from '../../../../core/data-attr'
 import { isRtl } from '../../../../hooks/a11y/logical-arrow'
-import { useA11yRoving } from '../../../../hooks/a11y/use-a11y-roving'
 import { useReportedChange } from '../../../../hooks/use-reported-change'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
 import { useIntl } from '../../../../primitives/intl/use-intl'
@@ -34,6 +33,7 @@ import { useChartActions } from '../context'
 import { OVERFLOW_CHIP_RESERVE, visibleLegendCount } from './fit'
 import { LEGEND_TOUCH_ROWS, LegendSwitch } from './legend-switch'
 import { type LegendEmphasis, useLegendEmphasis } from './use-legend-emphasis'
+import { useLegendToolbar } from './use-legend-toolbar'
 
 /** Entries per page once a side panel's switches would clip vertically. @internal */
 const PAGE_SIZE = 5
@@ -983,25 +983,14 @@ export function ChartLegendReferences({
 
 	const notes = variant === 'notes'
 
-	const orientation = notes ? 'vertical' : 'horizontal'
-
 	const { emphasis, toggle } = useReferenceChips([ref], references, hidden, onToggle)
 
-	const onKeyDown = useA11yRoving(ref, {
+	const toolbarProps = useLegendToolbar(ref, {
 		itemSelector: 'button[data-slot="chart-legend-reference"]',
-		orientation,
-		manageTabIndex: true,
-		escapeBlurs: true,
+		orientation: notes ? 'vertical' : 'horizontal',
+		label: intl.formatMessage(chartMessages.references),
+		interactive: !inert,
 	})
-
-	const toolbarProps = inert
-		? {}
-		: ({
-				role: 'toolbar',
-				'aria-label': intl.formatMessage(chartMessages.references),
-				'aria-orientation': orientation,
-				onKeyDown,
-			} as const)
 
 	return (
 		<div
@@ -1074,6 +1063,8 @@ export function ChartLegend({
 }: ChartLegendProps) {
 	const ref = useRef<HTMLDivElement>(null)
 
+	const intl = useIntl()
+
 	const overflowRef = useRef<HTMLDivElement>(null)
 
 	const pages = useLegendPages(items, panel)
@@ -1101,7 +1092,17 @@ export function ChartLegend({
 		setSeriesFocus(null)
 	}
 
-	const toolbarProps = useLegendToolbar(ref, panel, !inert && items.length + references.length > 0)
+	const toolbarProps = useLegendToolbar(ref, {
+		itemSelector: [
+			'button[data-slot="chart-legend-item"]',
+			'button[data-slot="chart-legend-page"]',
+			'button[data-slot="chart-legend-reference"]',
+			'button[data-slot="chart-legend-more"]',
+		].join(', '),
+		orientation: panel ? 'vertical' : 'horizontal',
+		label: intl.formatMessage(chartMessages.legend),
+		interactive: !inert && items.length + references.length > 0,
+	})
 
 	const renderEntry = (item: ChartLegendItem, ghost: boolean) => (
 		<ChartLegendEntry
@@ -1222,44 +1223,6 @@ function useLegendPages(items: ChartLegendItem[], panel: boolean): LegendPages {
 		count,
 		setPage,
 	}
-}
-
-/**
- * The toolbar props of a legend with a control: one Tab stop, with the arrow
- * keys roving between its controls. A legend with no control, such as an inert
- * key or a legend of notes alone, takes none.
- *
- * @internal
- */
-function useLegendToolbar(
-	ref: RefObject<HTMLDivElement | null>,
-	panel: boolean,
-	interactive: boolean,
-) {
-	const intl = useIntl()
-
-	const orientation = panel ? 'vertical' : 'horizontal'
-
-	const onKeyDown = useA11yRoving(ref, {
-		itemSelector: [
-			'button[data-slot="chart-legend-item"]',
-			'button[data-slot="chart-legend-page"]',
-			'button[data-slot="chart-legend-reference"]',
-			'button[data-slot="chart-legend-more"]',
-		].join(', '),
-		orientation,
-		manageTabIndex: true,
-		escapeBlurs: true,
-	})
-
-	if (!interactive) return {}
-
-	return {
-		role: 'toolbar',
-		'aria-label': intl.formatMessage(chartMessages.legend),
-		'aria-orientation': orientation,
-		onKeyDown,
-	} as const
 }
 
 /** Props for {@link LegendControls}. @internal */
