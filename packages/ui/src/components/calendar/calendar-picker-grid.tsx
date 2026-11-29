@@ -70,7 +70,8 @@ export function CalendarPickerGrid({
 				onPrev={onPrev}
 				onNext={onNext}
 			>
-				<Button type="button" variant="plain" onClick={onCenter}>
+				{/* A step of the view writes no field, so a locked scope leaves it live. */}
+				<Button lockable={false} type="button" variant="plain" onClick={onCenter}>
 					{centerLabel}
 				</Button>
 			</CalendarToolbar>
@@ -83,6 +84,8 @@ export function CalendarPickerGrid({
 			>
 				{cells.map((cell) => (
 					<Button
+						// A month or a year of the picker moves the view and writes no field.
+						lockable={false}
 						type="button"
 						key={cell.key}
 						role="option"

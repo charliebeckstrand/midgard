@@ -198,6 +198,29 @@ describe('DatePicker', () => {
 		expect(bySlot(container, 'datepicker-button')).toBeEnabled()
 	})
 
+	// The calendar takes the resolved state of the picker, not the Control.
+	it('lets an explicit readOnly={false} pick a day under a read-only Control', async () => {
+		const onValueChange = vi.fn()
+
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<Control readOnly>
+				<DatePicker
+					readOnly={false}
+					defaultValue={new Date(2025, 5, 15)}
+					onValueChange={onValueChange}
+				/>
+			</Control>,
+		)
+
+		await user.click(getSlot(container, 'datepicker-button'))
+
+		await user.click(findDay(20))
+
+		expect(onValueChange).toHaveBeenCalledTimes(1)
+	})
+
 	it('surfaces required state from an enclosing Control', () => {
 		const { container } = renderUI(
 			<Control required>

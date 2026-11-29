@@ -12,6 +12,8 @@ export type ColorPanelContextValue = {
 	/** Whether the alpha channel is editable (drives the alpha slider and `#rrggbbaa` output). */
 	alpha: boolean
 	disabled: boolean
+	/** Whether the panel shows its color and takes no change. The parts stay focusable. */
+	readOnly: boolean
 }
 
 /**

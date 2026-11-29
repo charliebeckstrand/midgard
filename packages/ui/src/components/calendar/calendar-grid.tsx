@@ -38,6 +38,10 @@ type CalendarGridProps = {
 	listboxId?: string
 	/** Marks the listbox `aria-multiselectable`, for a `getDayProps` that selects more than one day. */
 	multiselectable?: boolean
+	/** Marks the listbox `aria-disabled`. `isDisabled` disables each day of a disabled calendar. */
+	disabled: boolean
+	/** Marks the listbox `aria-readonly`. The calendar refuses each pick. */
+	readOnly: boolean
 }
 
 /**
@@ -66,6 +70,8 @@ export const CalendarGrid = memo(function CalendarGrid({
 	localeTag,
 	listboxId,
 	multiselectable,
+	disabled,
+	readOnly,
 }: CalendarGridProps) {
 	const dayInput = { today, value, activeGridDate, isDisabled, isDayDisabled, getDayProps }
 
@@ -83,6 +89,8 @@ export const CalendarGrid = memo(function CalendarGrid({
 				role="listbox"
 				aria-label={monthLabel}
 				aria-multiselectable={ariaAttr(multiselectable)}
+				aria-disabled={ariaAttr(disabled)}
+				aria-readonly={ariaAttr(readOnly)}
 				onKeyDown={onGridKeyDown}
 				className={k().days}
 			>

@@ -135,6 +135,10 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 				ref={calendarRef}
 				value={calendar.value}
 				onDayClick={calendar.onDayClick}
+				// The resolved state of the picker, so an explicit prop on the picker
+				// also wins over the Control in the calendar.
+				disabled={disabled}
+				readOnly={readOnly}
 				min={props.min}
 				max={props.max}
 				active={steered ? calendar.active : undefined}

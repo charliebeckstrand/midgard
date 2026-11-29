@@ -29,7 +29,7 @@ const RGB: ReadonlyArray<'r' | 'g' | 'b'> = ['r', 'g', 'b']
 export function ColorChannelInputs() {
 	const intl = useIntl()
 
-	const { hsva, setHsva, alpha, disabled } = useColorPanelContext()
+	const { hsva, setHsva, alpha, disabled, readOnly } = useColorPanelContext()
 
 	const control = useControl()
 
@@ -90,6 +90,7 @@ export function ColorChannelInputs() {
 				id={scope.sub(channel)}
 				onChange={handleChange(channel)}
 				disabled={disabled}
+				readOnly={readOnly}
 				variant={control?.variant}
 				data-slot="color-channel-input"
 				data-channel={channel}

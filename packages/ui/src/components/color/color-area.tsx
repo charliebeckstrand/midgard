@@ -29,7 +29,7 @@ import { type DragPosition, inDisabledFieldset, useColorDrag } from './use-color
 export function ColorArea() {
 	const intl = useIntl()
 
-	const { hsva, setHsva, disabled } = useColorPanelContext()
+	const { hsva, setHsva, disabled, readOnly } = useColorPanelContext()
 
 	const ref = useRef<HTMLDivElement>(null)
 
@@ -100,6 +100,7 @@ export function ColorArea() {
 				brightness: Math.round(hsva.v) / 100,
 			})}
 			aria-disabled={ariaAttr(disabled)}
+			aria-readonly={ariaAttr(readOnly)}
 			className={k().area.base}
 			style={{ backgroundColor: `hsl(${hsva.h} 100% 50%)` }}
 			onMouseDown={drag.onMouseDown}

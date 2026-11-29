@@ -71,8 +71,8 @@ type ColorPickerBaseProps = {
 	 * focusable and keeps its tab stop, so a keyboard or a screen reader can read
 	 * the color. A press, Enter, Space, or an arrow key does not open the panel. The trigger
 	 * sets `aria-readonly`. A panel that is open when `readOnly` turns on can
-	 * still close. A controlled `open` still shows the panel, but its controls
-	 * are disabled.
+	 * still close. A controlled `open` still shows the panel, but the panel is
+	 * read-only: its parts stay focusable and write no color.
 	 * @defaultValue `false`, or the state of the enclosing Control.
 	 */
 	readOnly?: boolean
@@ -212,13 +212,14 @@ export function ColorPicker(props: ColorPickerProps) {
 			>
 				{/* The picker owns the color, and the panel reads and writes its HSVA
 				    with no wire round trip. A read-only picker writes no color, so a
-				    panel that a controlled `open` shows is disabled. */}
+				    panel that a controlled `open` shows is read-only. */}
 				<ColorPanelView
 					hsva={state.hsva}
 					setHsva={state.setHsva}
 					alpha={alpha}
 					swatches={swatches}
-					disabled={state.disabled || state.readOnly}
+					disabled={state.disabled}
+					readOnly={state.readOnly}
 				/>
 			</ColorPickerContent>
 		</div>

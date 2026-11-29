@@ -1,6 +1,7 @@
 'use client'
 
 import { type ChangeEvent, type KeyboardEvent, useRef } from 'react'
+import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/color-panel'
@@ -32,7 +33,7 @@ type ColorSliderProps = {
 export function ColorSlider({ channel }: ColorSliderProps) {
 	const intl = useIntl()
 
-	const { hsva, setHsva, disabled } = useColorPanelContext()
+	const { hsva, setHsva, disabled, readOnly } = useColorPanelContext()
 
 	const ref = useRef<HTMLInputElement>(null)
 
@@ -132,6 +133,9 @@ export function ColorSlider({ channel }: ColorSliderProps) {
 				step={isHue ? 1 : 0.01}
 				value={isHue ? Math.round(value) : Math.round(value * 100) / 100}
 				disabled={disabled}
+				// A native range input ignores `readonly`. The panel refuses the write,
+				// and React holds the value of the input.
+				aria-readonly={ariaAttr(readOnly)}
 				aria-label={intl.formatMessage(isHue ? colorMessages.hue : colorMessages.alpha)}
 				aria-valuetext={
 					isHue

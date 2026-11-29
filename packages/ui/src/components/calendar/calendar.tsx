@@ -11,6 +11,7 @@ import {
 	useState,
 } from 'react'
 import { cn } from '../../core/cn'
+import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { useHydrated } from '../../hooks/use-hydrated'
@@ -23,6 +24,7 @@ import type { ButtonVariants } from '../../recipes/kata/button'
 import { k, scale } from '../../recipes/kata/calendar'
 import { Box } from '../../structure/box'
 import { resolveLocale } from '../../utilities/resolve-locale'
+import { useControlProps } from '../control/use-control-props'
 import { CalendarGrid } from './calendar-grid'
 import { CalendarHeader } from './calendar-header'
 import {
@@ -72,7 +74,7 @@ export type CalendarHandle = {
 	 * because the month buttons, the month picker, and the Page keys can move
 	 * the shown month away from the value.
 	 *
-	 * @returns The day, or `null` when the shown month holds no day between `min` and `max`.
+	 * @returns The day, or `null` when the shown month holds no day between `min` and `max`, or when the calendar is disabled.
 	 */
 	getEntryDate: () => Date | null
 }
@@ -80,7 +82,7 @@ export type CalendarHandle = {
 /** Per-day state passed to a {@link CalendarProps.getDayProps} callback so it can style or decorate individual cells. */
 export type CalendarDayContextValue = {
 	date: Date
-	/** The day cannot be picked: it is outside `min` and `max`, or `isDayDisabled` disables it. */
+	/** The day cannot be picked: it is outside `min` and `max`, `isDayDisabled` disables it, or the calendar is disabled. */
 	disabled: boolean
 	today: boolean
 	selected: boolean
@@ -99,7 +101,7 @@ export type CalendarDayProps = {
 	onFocus?: () => void
 }
 
-/** Props for {@link Calendar}: value binding, range bounds, the `isDayDisabled` day rule, locale/size, the `getDayProps` cell hook, and the imperative `ref`. */
+/** Props for {@link Calendar}: value binding, the lock props, range bounds, the `isDayDisabled` day rule, locale/size, the `getDayProps` cell hook, and the imperative `ref`. */
 export type CalendarProps = {
 	/** Binds the selected date to an enclosing Form field. `Form.defaultValues` must seed `Date | null`. */
 	name?: string
@@ -132,6 +134,24 @@ export type CalendarProps = {
 	 * closes a popover does.
 	 */
 	onDayClick?: (date: Date) => void
+	/**
+	 * Disables the calendar. No button of the header and no day takes a press,
+	 * and Tab reaches none of them. The day listbox sets `aria-disabled`, and
+	 * the root sets `data-disabled`. A disabled `Fieldset` has the same effect,
+	 * whatever the prop says.
+	 * @defaultValue `false`, or the state of the enclosing Control or Field.
+	 */
+	disabled?: boolean
+	/**
+	 * Shows the selected day and takes no pick. The reader can still move
+	 * through the months and the days. A press of a day fires no
+	 * `onValueChange` and no `onDayClick`. The day listbox sets
+	 * `aria-readonly`, and the root sets `data-readonly`. A locked scope, such
+	 * as a `Form` while a submit runs, makes the calendar read-only, whatever
+	 * the prop says.
+	 * @defaultValue `false`, or the state of the enclosing Control.
+	 */
+	readOnly?: boolean
 	/** The first day that a reader can select. Earlier days are disabled. */
 	min?: Date
 	/** The last day that a reader can select. Later days are disabled. */
@@ -229,7 +249,10 @@ export type CalendarProps = {
  * A month grid that selects one date. Binds to an enclosing Form field by
  * `name` (value-typed cascade) or falls back to controlled/uncontrolled
  * `value`; `min`/`max` bound the selectable range, and `isDayDisabled` disables
- * single days in it. Resolves `locale` against an enclosing Locale provider.
+ * single days in it. Resolves `disabled` and `readOnly` from an enclosing
+ * `<Control>` or `<Field>`, a disabled `Fieldset`, and a locked `Form`, as
+ * `useControlProps` does. An explicit prop wins over the Control. Resolves
+ * `locale` against an enclosing Locale provider.
  * The header, grid, and day cells take the step of the nearest density scope,
  * and a set `size` makes the calendar that scope. The calendar has three steps:
  * `sm`, `md`, and `lg`. In an `xs` or `xl` scope, it renders at `sm` or `lg`.
@@ -292,6 +315,8 @@ export function Calendar({
 	defaultValue,
 	onValueChange,
 	onDayClick,
+	disabled,
+	readOnly,
 	min,
 	max,
 	isDayDisabled,
@@ -322,6 +347,15 @@ export function Calendar({
 		onValueChange,
 	})
 
+	// An explicit prop wins over the Control. A disabled Fieldset disables the
+	// calendar, and a locked scope, such as a Form that submits, makes it
+	// read-only.
+	const control = useControlProps({ disabled, readOnly })
+
+	const resolvedDisabled = control.disabled === true
+
+	const resolvedReadOnly = control.readOnly === true
+
 	// The day is null until hydration, and it moves at each local midnight.
 	const today = useToday()
 
@@ -341,11 +375,20 @@ export function Calendar({
 
 	const [pickerOpen, setPickerOpen] = useState(false)
 
+	// The trigger of a disabled picker is disabled, so the picker does not stay open.
+	const pickerShown = pickerOpen && !resolvedDisabled
+
 	const openPicker = useCallback(() => {
 		setPickerOpen(true)
 	}, [])
 
-	const isDisabled = useCallback((date: Date) => !isDayInRange(date, min, max), [min, max])
+	// A disabled calendar treats each day as a day outside `min` and `max`: the
+	// day is natively disabled, it holds no Tab stop, and `getDayProps` reads it
+	// as disabled.
+	const isDisabled = useCallback(
+		(date: Date) => resolvedDisabled || !isDayInRange(date, min, max),
+		[resolvedDisabled, min, max],
+	)
 
 	const headerRef = useRef<HTMLDivElement>(null)
 	const gridRef = useRef<HTMLDivElement>(null)
@@ -406,6 +449,9 @@ export function Calendar({
 
 	const handleSelect = useCallback(
 		(date: Date) => {
+			// A locked calendar writes nothing and reports no press.
+			if (resolvedDisabled || resolvedReadOnly) return
+
 			// The selected day stays as it is: a new date of the same day is no change.
 			setValue((current) => (current != null && sameDay(current, date) ? current : date))
 
@@ -415,7 +461,7 @@ export function Calendar({
 			// (no-op outside a Form) so validateOn="touched" rules can fire.
 			setTouched()
 		},
-		[setValue, pressDay, setTouched],
+		[resolvedDisabled, resolvedReadOnly, setValue, pressDay, setTouched],
 	)
 
 	// The labels of `Intl` wait for hydration (see above).
@@ -456,7 +502,13 @@ export function Calendar({
 	const headerActiveIndex = active?.zone === 'header' ? active.index : null
 
 	return (
-		<Box data-slot="calendar" density={density} className={cn(k().base, className)}>
+		<Box
+			data-slot="calendar"
+			data-disabled={dataAttr(resolvedDisabled)}
+			data-readonly={dataAttr(resolvedReadOnly)}
+			density={density}
+			className={cn(k().base, className)}
+		>
 			<CalendarHeader
 				headerRef={headerRef}
 				onHeaderKeyDown={handleHeaderKeyDown}
@@ -468,7 +520,8 @@ export function Calendar({
 				pending={!hydrated}
 				monthLabels={monthLabels}
 				localeTag={localeTag}
-				pickerOpen={pickerOpen}
+				disabled={resolvedDisabled}
+				pickerOpen={pickerShown}
 				onPickerOpenChange={setPickerOpen}
 				onPickerNavigate={navigateTo}
 				onPrevMonth={prevMonth}
@@ -493,6 +546,8 @@ export function Calendar({
 				localeTag={localeTag}
 				listboxId={listboxId}
 				multiselectable={multiselectable}
+				disabled={resolvedDisabled}
+				readOnly={resolvedReadOnly}
 			/>
 		</Box>
 	)
