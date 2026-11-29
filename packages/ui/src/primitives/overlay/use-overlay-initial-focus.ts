@@ -31,6 +31,14 @@ function findDialog(floating: HTMLElement): HTMLElement | null {
  * touch focuses the dialog, and no keyboard opens. A screen reader then reads
  * the name of the dialog. The reader taps a field to type.
  *
+ * After a touch, the focus moves in only when the panel is at rest. A panel
+ * that slides in is outside the view at the start of its enter animation. iOS
+ * scrolls the nearest scroll container to show a focused element that is
+ * outside the view, also with `preventScroll`. For an overlay in a container
+ * on a page that scrolls, the page then moves. The focus stays on the element
+ * of before until the panel arrives. A keyboard focus moves in at once, so a
+ * key press does not go to the trigger.
+ *
  * The focus moves in a microtask, after the layout effects of the commit set
  * their `tabindex`, as in the focus manager. The target comes from the same
  * list of tabbable elements. A press that opens the overlay on `pointerdown`
@@ -40,24 +48,28 @@ function findDialog(floating: HTMLElement): HTMLElement | null {
  * @param floating - The root of the overlay, or `null` before it mounts.
  * @param open - Whether the overlay is open.
  * @param initialFocus - The element to focus first, if any.
+ * @param arrived - Whether the panel is at rest in its open position.
  * @internal
  */
 export function useOverlayInitialFocus(
 	floating: HTMLElement | null,
 	open: boolean,
 	initialFocus: RefObject<HTMLElement | null> | undefined,
+	arrived: boolean,
 ): void {
 	useLayoutEffect(() => {
 		if (!open || !floating) return
+
+		// Whether a touch opened the overlay. Read at the open, or at the arrival
+		// after a touch, so a later input does not change the target.
+		const touch = lastInput() === 'touch'
+
+		if (touch && !arrived) return
 
 		const doc = floating.ownerDocument
 
 		// The element that had the focus before the overlay opened.
 		const before = doc.activeElement
-
-		// Whether a touch opened the overlay. Read at the open, so a later input
-		// does not change the target.
-		const touch = lastInput() === 'touch'
 
 		let cancelled = false
 
@@ -88,5 +100,5 @@ export function useOverlayInitialFocus(
 
 			cancelAnimationFrame(frame)
 		}
-	}, [open, floating, initialFocus])
+	}, [open, floating, initialFocus, arrived])
 }

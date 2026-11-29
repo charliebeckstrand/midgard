@@ -100,6 +100,15 @@ export type OverlayProps = {
 	 */
 	returnFocusTo?: RefObject<HTMLElement | null>
 	/**
+	 * Whether the panel is at rest in its open position. After a touch, the
+	 * focus moves in only when the panel is at rest (`useOverlayInitialFocus`).
+	 * A panel that slides in sets `false` until its enter animation lands.
+	 *
+	 * @defaultValue true
+	 * @internal
+	 */
+	arrived?: boolean
+	/**
 	 * Modal overlays (the default) trap focus, move it into the panel on open,
 	 * lock body scroll, and dim the page behind a blocking backdrop. Pass
 	 * `false` for transient, pointer-driven surfaces that must not steal focus or
@@ -187,6 +196,7 @@ export function Overlay({
 	container: containerProp,
 	initialFocus,
 	returnFocusTo,
+	arrived = true,
 	modal = true,
 	backdrop = modal,
 	className,
@@ -243,7 +253,7 @@ export function Overlay({
 
 	// A modal overlay moves the focus in itself, without a scroll of the page.
 	// The focus manager thus takes no initial focus.
-	useOverlayInitialFocus(modal ? floating : null, open, initialFocus)
+	useOverlayInitialFocus(modal ? floating : null, open, initialFocus, arrived)
 
 	// A modal press outside the panel lands on the backdrop. With no paint, the
 	// backdrop stays for that press alone.

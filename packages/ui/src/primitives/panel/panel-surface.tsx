@@ -1,7 +1,7 @@
 'use client'
 
 import type { HTMLMotionProps } from 'motion/react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
@@ -59,7 +59,9 @@ export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
  *   (CONVENTIONS.md §3.9).
  * - The panel has `tabindex="-1"`. When a touch opens the panel, the panel
  *   takes the focus and not its first field, so no on-screen keyboard opens
- *   (`useOverlayInitialFocus`). The panel has no focus outline. A script focus
+ *   (`useOverlayInitialFocus`). That focus waits until the panel arrives, so
+ *   iOS does not scroll the page to a panel that is still outside the view.
+ *   The panel has no focus outline. A script focus
  *   that comes after a focused field matches `:focus-visible`, and the outline
  *   of the browser then goes around the full panel. In forced colors, the
  *   outline of the panel edge stays, because its variant comes later in the
@@ -107,7 +109,18 @@ export function PanelSurface<P extends PanelMotion>({
 
 	const preset = motion(usePrefersReducedMotion())
 
-	const { onAnimationComplete } = useOpenComplete(open, preset.animate, onOpenComplete)
+	// Whether the panel is at rest in its open position. After a touch, the
+	// overlay moves the focus in only then (`useOverlayInitialFocus`). A close
+	// clears it, so the next open waits for its own arrival.
+	const [arrived, setArrived] = useState(false)
+
+	if (!open && arrived) setArrived(false)
+
+	const { onAnimationComplete } = useOpenComplete(open, preset.animate, () => {
+		setArrived(true)
+
+		onOpenComplete?.()
+	})
 
 	// An overlay in a container seals only the container, and Tab goes on into
 	// the page outside it. `aria-modal` would hide that page from assistive
@@ -150,6 +163,7 @@ export function PanelSurface<P extends PanelMotion>({
 			container={container}
 			initialFocus={initialFocus}
 			returnFocusTo={returnFocusTo}
+			arrived={arrived}
 			backdropClassName={k({ surface }).backdrop}
 		>
 			{panel}

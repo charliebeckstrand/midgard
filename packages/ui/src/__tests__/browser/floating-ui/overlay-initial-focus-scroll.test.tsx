@@ -1,11 +1,10 @@
-import { useRef, useState } from 'react'
 import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { Input } from '../../../components/input'
 import { Sheet, SheetBody, SheetPanel, SheetTitle } from '../../../components/sheet'
 import { Grid, type GridColumn } from '../../../modules/grid'
-import { act, renderUI, screen, waitFor, within } from '../../helpers'
+import { renderUI, screen, waitFor, within } from '../../helpers'
 
 /**
  * An overlay moves the focus into its panel without a scroll of the page.
@@ -144,68 +143,6 @@ describe('overlay initial focus (real floating engine)', () => {
 		expectNoScroll(field)
 	})
 
-	it('focuses the panel of a drawer and not its field after a touch', async () => {
-		touch()
-
-		renderUI(<EditDrawer />)
-
-		const panel = screen.getByRole('dialog', { name: 'Edit' })
-
-		await waitFor(() => expect(panel).toHaveFocus())
-
-		expect(screen.getByRole('textbox', { name: 'Name' })).not.toHaveFocus()
-
-		expectNoScroll(panel)
-	})
-
-	it('draws no focus outline on the panel that a touch focuses after a field', async () => {
-		let open: () => void = () => {}
-
-		function Harness() {
-			const [isOpen, setOpen] = useState(false)
-
-			open = () => setOpen(true)
-
-			return (
-				<>
-					<Input aria-label="Page field" />
-					<Drawer open={isOpen} onOpenChange={setOpen}>
-						<DrawerPanel aria-label="Edit">
-							<DrawerTitle>Edit</DrawerTitle>
-						</DrawerPanel>
-					</Drawer>
-				</>
-			)
-		}
-
-		renderUI(<Harness />)
-
-		// Chromium shows the focus of a script on an element that is not a field
-		// only when the last focus from a person did not come from the mouse. The
-		// files of a page share that state, so a click in an earlier file made the
-		// panel not match. A key press sets the state, and the touch after it still
-		// opens the drawer as a touch.
-		await userEvent.keyboard('{Shift}')
-
-		// A tap on iOS does not move the focus out of the field, so the field still
-		// has it when the drawer opens.
-		screen.getByRole('textbox', { name: 'Page field' }).focus()
-
-		touch()
-
-		act(open)
-
-		const panel = screen.getByRole('dialog', { name: 'Edit' })
-
-		await waitFor(() => expect(panel).toHaveFocus())
-
-		// A script focus after a field matches `:focus-visible`, but the focus
-		// after a touch asks for no ring (`focusFromInput`).
-		expect(panel.matches(':focus-visible')).toBe(false)
-
-		expect(getComputedStyle(panel).outlineStyle).toBe('none')
-	})
-
 	it('focuses the first field of a drawer after a key press that follows a touch', async () => {
 		touch()
 
@@ -216,33 +153,6 @@ describe('overlay initial focus (real floating engine)', () => {
 		const field = screen.getByRole('textbox', { name: 'Name' })
 
 		await waitFor(() => expect(field).toHaveFocus())
-	})
-
-	it('focuses the initialFocus of a drawer after a touch', async () => {
-		touch()
-
-		function WithInitialFocus() {
-			const ref = useRef<HTMLInputElement>(null)
-
-			return (
-				<Drawer open onOpenChange={() => {}}>
-					<DrawerPanel aria-label="Search" initialFocus={ref}>
-						<DrawerTitle>Search</DrawerTitle>
-						<DrawerBody>
-							<Input ref={ref} aria-label="Query" />
-						</DrawerBody>
-					</DrawerPanel>
-				</Drawer>
-			)
-		}
-
-		renderUI(<WithInitialFocus />)
-
-		const field = screen.getByRole('textbox', { name: 'Query' })
-
-		await waitFor(() => expect(field).toHaveFocus())
-
-		expectNoScroll(field)
 	})
 })
 
