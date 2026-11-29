@@ -22,6 +22,8 @@ type CalendarHeaderProps = {
 	monthLabels: string[]
 	/** The resolved BCP 47 tag of the calendar. The picker writes its years in the digits of this locale. */
 	localeTag: string
+	/** Disables the three controls of the row. */
+	disabled: boolean
 	pickerOpen: boolean
 	onPickerOpenChange: (open: boolean) => void
 	onPickerNavigate: (year: number, month: number) => void
@@ -51,6 +53,7 @@ export const CalendarHeader = memo(function CalendarHeader({
 	pending,
 	monthLabels,
 	localeTag,
+	disabled,
 	pickerOpen,
 	onPickerOpenChange,
 	onPickerNavigate,
@@ -72,6 +75,7 @@ export const CalendarHeader = memo(function CalendarHeader({
 			nextClassName={cn(activeIndex === 2 && k().day.active)}
 			prevIndex={0}
 			nextIndex={2}
+			disabled={disabled}
 		>
 			<CalendarPicker
 				year={year}
@@ -86,6 +90,7 @@ export const CalendarHeader = memo(function CalendarHeader({
 				onOpenChange={onPickerOpenChange}
 				triggerClassName={cn(activeIndex === 1 && k().day.active)}
 				triggerIndex={1}
+				disabled={disabled}
 			/>
 		</CalendarToolbar>
 	)

@@ -7,6 +7,8 @@ import {
 	type CalendarProps,
 	CalendarRange,
 } from '../../components/calendar'
+import { Control } from '../../components/control'
+import { Fieldset } from '../../components/fieldset'
 import { Form } from '../../modules/form'
 import { Box } from '../../structure/box'
 import {
@@ -358,6 +360,144 @@ describe('Calendar day press', () => {
 		await user.click(screen.getAllByRole('option', { name: /\b12\b/ })[0] as HTMLElement)
 
 		expect(onDayClick).toHaveBeenCalledTimes(2)
+	})
+})
+
+describe('Calendar disabled', () => {
+	const seed = new Date(2025, 5, 15)
+
+	/** Each button of the calendar: the header and the days. */
+	const buttons = (container: HTMLElement) => [
+		...container.querySelectorAll<HTMLButtonElement>('[data-slot=calendar] button'),
+	]
+
+	it.each([
+		['its own prop', <Calendar key="prop" disabled defaultValue={seed} />],
+		[
+			'an enclosing Control',
+			<Control key="control" disabled>
+				<Calendar defaultValue={seed} />
+			</Control>,
+		],
+		[
+			'a disabled Fieldset',
+			<Fieldset key="fieldset" disabled>
+				<Calendar defaultValue={seed} disabled={false} />
+			</Fieldset>,
+		],
+	])('disables each button and marks the listbox from %s', (_, ui) => {
+		const { container } = renderUI(ui)
+
+		expect(buttons(container).length).toBeGreaterThan(30)
+
+		// A day is natively disabled. An IconButton of the header is aria-disabled
+		// and leaves the tab order, as each disabled IconButton does.
+		const live = buttons(container).filter(
+			(button) => !button.disabled && button.getAttribute('aria-disabled') !== 'true',
+		)
+
+		expect(live).toEqual([])
+
+		expect(screen.getByRole('listbox')).toHaveAttribute('aria-disabled', 'true')
+
+		expect(bySlot(container, 'calendar')).toHaveAttribute('data-disabled')
+	})
+
+	it('lets an explicit disabled={false} win over a disabled Control', () => {
+		const { container } = renderUI(
+			<Control disabled>
+				<Calendar defaultValue={seed} disabled={false} />
+			</Control>,
+		)
+
+		expect(day('20')).toBeEnabled()
+
+		expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-disabled')
+
+		expect(bySlot(container, 'calendar')).not.toHaveAttribute('data-disabled')
+	})
+
+	it('holds no entry day while disabled', () => {
+		const ref = createRef<CalendarHandle>()
+
+		renderUI(<Calendar ref={ref} disabled defaultValue={seed} />)
+
+		expect(ref.current?.getEntryDate()).toBeNull()
+	})
+})
+
+describe('Calendar readOnly', () => {
+	const seed = new Date(2025, 5, 15)
+
+	it.each([
+		['its own prop', (props: CalendarProps) => <Calendar readOnly {...props} />],
+		[
+			'an enclosing Control',
+			(props: CalendarProps) => (
+				<Control readOnly>
+					<Calendar {...props} />
+				</Control>
+			),
+		],
+		[
+			'a locked Fieldset',
+			(props: CalendarProps) => (
+				<Fieldset readOnly>
+					<Calendar {...props} />
+				</Fieldset>
+			),
+		],
+	])('refuses each pick but keeps the days and the months live, from %s', async (_, render) => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		const onDayClick = vi.fn()
+
+		const { container } = renderUI(render({ defaultValue: seed, onValueChange, onDayClick }))
+
+		expect(screen.getByRole('listbox')).toHaveAttribute('aria-readonly', 'true')
+
+		expect(bySlot(container, 'calendar')).toHaveAttribute('data-readonly')
+
+		// The days keep the focus, and no day is disabled.
+		expect(day('20')).not.toHaveAttribute('aria-disabled')
+
+		expect(dayStops()).toEqual(['15'])
+
+		await user.click(day('20'))
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		expect(onDayClick).not.toHaveBeenCalled()
+
+		expect(selectedDay()?.textContent).toBe('15')
+
+		// The arrows still move the focus through the days.
+		await user.keyboard('{ArrowRight}')
+
+		expect(day('21')).toHaveFocus()
+
+		// The header still steps the month.
+		await user.click(screen.getByRole('button', { name: 'Next month' }))
+
+		expect(screen.getByRole('listbox', { name: 'July 2025' })).toBeInTheDocument()
+	})
+
+	it('lets an explicit readOnly={false} win over a read-only Control', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Control readOnly>
+				<Calendar defaultValue={seed} readOnly={false} onValueChange={onValueChange} />
+			</Control>,
+		)
+
+		await user.click(day('20'))
+
+		expect(onValueChange).toHaveBeenCalledTimes(1)
 	})
 })
 

@@ -2,6 +2,7 @@
 
 import { Check } from 'lucide-react'
 import { useId, useMemo } from 'react'
+import { ariaAttr } from '../../core/aria-attr'
 import { useDevWarning } from '../../hooks/use-dev-warning'
 import { Glyph } from '../../primitives/glyph'
 import { useIntl } from '../../primitives/intl/use-intl'
@@ -34,7 +35,7 @@ type ColorSwatchesProps = {
 export function ColorSwatches({ swatches }: ColorSwatchesProps) {
 	const intl = useIntl()
 
-	const { hsva, setHsva, disabled } = useColorPanelContext()
+	const { hsva, setHsva, disabled, readOnly } = useColorPanelContext()
 
 	const name = useId()
 
@@ -79,6 +80,9 @@ export function ColorSwatches({ swatches }: ColorSwatchesProps) {
 			data-slot="color-swatches"
 			role="radiogroup"
 			aria-label={intl.formatMessage(colorMessages.swatches)}
+			// ARIA defines `aria-readonly` on the group. The panel refuses the write,
+			// and React keeps the checked radio.
+			aria-readonly={ariaAttr(readOnly)}
 			className={k().swatches}
 		>
 			{parsedSwatches.map(({ key, swatch, parsed }) => (
@@ -90,8 +94,8 @@ export function ColorSwatches({ swatches }: ColorSwatchesProps) {
 				>
 					<input
 						type="radio"
-						// ColorPanel takes no `name`, so a form must not submit these radios.
-						// An empty `form` gives each radio no form owner. The radios stay one
+						// The `name` of ColorPanel binds a ui Form, not a native form, so a
+						// native form must not submit these radios. An empty `form` gives each radio no form owner. The radios stay one
 						// group, because they have the same name and no form owner.
 						form=""
 						name={name}

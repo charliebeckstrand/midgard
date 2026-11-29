@@ -1,11 +1,20 @@
 'use client'
 
-import { type ComponentProps, useMemo } from 'react'
+import {
+	type ComponentProps,
+	type Dispatch,
+	type SetStateAction,
+	useCallback,
+	useMemo,
+} from 'react'
 import { cn } from '../../core/cn'
+import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
+import { useFormValue } from '../../primitives/form/use-form-value'
 import type { scale } from '../../recipes/kata/color-panel'
 import { k } from '../../recipes/kata/color-panel'
 import { Box } from '../../structure/box'
+import { useControlProps } from '../control/use-control-props'
 import { ColorArea } from './color-area'
 import { ColorChannelInputs } from './color-channel-inputs'
 import { DEFAULT_SWATCHES } from './color-constants'
@@ -45,20 +54,45 @@ type ColorPanelBaseProps = {
 	 */
 	size?: ScaleStep<typeof scale>
 	/**
-	 * Disables the controls of the panel and hides the eyedropper.
-	 * @defaultValue false
+	 * Disables the controls of the panel and hides the eyedropper. The root
+	 * sets `data-disabled`.
+	 * @defaultValue `false`, or the state of the enclosing Control or Field.
 	 */
 	disabled?: boolean
+	/**
+	 * Shows the color and takes no change. The area, the sliders, the inputs,
+	 * and the swatches keep the focus, so a reader can read each value. A drag,
+	 * a key, an entry, or a press of a swatch does not change the color, and
+	 * `onValueChange` does not fire. The panel hides the eyedropper. The area,
+	 * the sliders, and the swatch group set `aria-readonly`, the inputs are
+	 * `readonly`, and the root sets `data-readonly`.
+	 * @defaultValue `false`, or the state of the enclosing Control.
+	 */
+	readOnly?: boolean
 }
+
+/** An updater that refuses each write, for a locked panel. @internal */
+const refuseHsva: Dispatch<SetStateAction<Hsva>> = () => {}
 
 /** The native props of the root `<div>`. The value props own `defaultValue`. */
 type ColorPanelNativeProps = Omit<ComponentProps<'div'>, 'defaultValue' | 'children'>
 
 /**
- * Props for {@link ColorPanel}: the native props of its root `<div>`,
- * presentation options, and format-discriminated value props.
+ * Props for {@link ColorPanel}: the native props of its root `<div>`, the
+ * Form binding, presentation and lock options, and format-discriminated value
+ * props.
  */
-export type ColorPanelProps = ColorPanelNativeProps & ColorPanelBaseProps & ColorValueProps
+export type ColorPanelProps = ColorPanelNativeProps &
+	ColorPanelBaseProps &
+	ColorValueProps & {
+		/**
+		 * Binds the color to the enclosing Form field of this name (CONVENTIONS
+		 * §7.2). Seed `Form.defaultValues` in the panel's own `format`. A bound
+		 * panel ignores `defaultValue`. While the field is empty, the panel paints
+		 * black. The panel puts no value in a native form.
+		 */
+		name?: string
+	}
 
 /**
  * Inline color picker: a saturation/brightness field with hue and optional
@@ -67,29 +101,72 @@ export type ColorPanelProps = ColorPanelNativeProps & ColorPanelBaseProps & Colo
  * Holds HSVA internally so drags stay lossless. It speaks a hex string (default) or an HSVA object
  * through `value`/`onValueChange` per `format`. It takes the step of the
  * nearest density scope, and an explicit `size` opens a scope on the panel.
- * Controlled or uncontrolled.
+ * Controlled or uncontrolled, or bound to an enclosing Form field by `name`.
+ * Resolves `disabled` and `readOnly` from an enclosing `<Control>` or
+ * `<Field>`, a disabled `Fieldset`, and a locked `Form`, as `useControlProps`
+ * does. An explicit prop wins over the Control.
  *
  * @see {@link ColorPicker} for the popover variant.
  */
 export function ColorPanel({
+	name,
 	value,
 	defaultValue,
 	format = 'hex',
 	onValueChange,
 	alpha = false,
+	disabled,
+	readOnly,
 	...props
 }: ColorPanelProps) {
-	const { hsva, setHsva } = useColorState({
+	// The format discriminant keeps callers' value/onValueChange paired; the
+	// handler widens to both wire shapes.
+	const report = onValueChange as unknown as ((value: string | Hsva) => void) | undefined
+
+	// The §7.2 binding sits above the color state, as in ColorPicker: the binding
+	// owns the value and the seed, and `useColorState` keeps the HSVA. An
+	// emission comes back as `value`, which the echo guard of the state skips.
+	const bound = useFormValue<string | Hsva>(name, {
 		value,
 		defaultValue,
-		format,
-		alpha,
-		// The format discriminant keeps callers' value/onValueChange paired; the
-		// handler widens to both wire shapes.
-		onValueChange: onValueChange as unknown as ((value: string | Hsva) => void) | undefined,
+		// The panel always holds a color, so the cleared `null` of §7.3 never
+		// reaches the consumer.
+		onValueChange: report && ((next) => next != null && report(next)),
 	})
 
-	return <ColorPanelView hsva={hsva} setHsva={setHsva} alpha={alpha} {...props} />
+	const control = useControlProps({ disabled, readOnly })
+
+	const { setValue, setTouched } = bound
+
+	// A write is the interaction point of the field, as a pick is on Calendar: it
+	// marks the field touched (no-op outside a Form), so a touched rule runs.
+	const write = useCallback(
+		(next: string | Hsva) => {
+			setValue(next)
+			setTouched()
+		},
+		[setValue, setTouched],
+	)
+
+	// The color state is always controlled, so an empty value goes in as `null`
+	// and paints black.
+	const { hsva, setHsva } = useColorState({
+		value: bound.value ?? null,
+		format,
+		alpha,
+		onValueChange: write,
+	})
+
+	return (
+		<ColorPanelView
+			hsva={hsva}
+			setHsva={setHsva}
+			alpha={alpha}
+			disabled={control.disabled === true}
+			readOnly={control.readOnly === true}
+			{...props}
+		/>
+	)
 }
 
 /**
@@ -97,6 +174,8 @@ export function ColorPanel({
  * `ColorPicker` gives it the HSVA of the picker, so the picker and the panel
  * share one color. Thus a hue that hex drops stays after the popover unmounts
  * the panel, and the picker serializes the color one time, at its own edge.
+ * The caller gives the resolved `disabled` and `readOnly`, and the view reads
+ * no Control. A disabled or read-only view refuses each write.
  *
  * @internal
  */
@@ -107,19 +186,31 @@ export function ColorPanelView({
 	swatches = DEFAULT_SWATCHES,
 	size,
 	disabled = false,
+	readOnly = false,
 	className,
 	...props
 }: ColorPanelNativeProps & ColorPanelBaseProps & ColorState) {
+	// One rule covers each write path of the parts: a locked panel gives them a
+	// setter that writes nothing.
+	const locked = disabled || readOnly
+
 	const context = useMemo<ColorPanelContextValue>(
-		() => ({ hsva, setHsva, alpha, disabled }),
-		[hsva, setHsva, alpha, disabled],
+		() => ({ hsva, setHsva: locked ? refuseHsva : setHsva, alpha, disabled, readOnly }),
+		[hsva, setHsva, locked, alpha, disabled, readOnly],
 	)
 
 	const previewColor = hsvaToCss(hsva, alpha)
 
 	return (
 		<ColorPanelContext value={context}>
-			<Box {...props} data-slot="color-panel" density={size} className={cn(k().base, className)}>
+			<Box
+				{...props}
+				data-slot="color-panel"
+				data-disabled={dataAttr(disabled)}
+				data-readonly={dataAttr(readOnly)}
+				density={size}
+				className={cn(k().base, className)}
+			>
 				<ColorArea />
 
 				<div className={k().sliders}>
@@ -139,7 +230,7 @@ export function ColorPanelView({
 						<ColorHexInput />
 					</div>
 
-					{!disabled && <ColorEyedropper />}
+					{!locked && <ColorEyedropper />}
 				</div>
 
 				<ColorChannelInputs />

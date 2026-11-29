@@ -24,6 +24,8 @@ type CalendarPickerProps = {
 	triggerClassName?: string
 	/** The `data-index` of the trigger, for the header zone of a date picker. */
 	triggerIndex?: number
+	/** Disables the trigger. */
+	disabled?: boolean
 }
 
 /**
@@ -47,6 +49,7 @@ export function CalendarPicker({
 	onOpenChange,
 	triggerClassName,
 	triggerIndex,
+	disabled,
 }: CalendarPickerProps) {
 	const intl = useIntl()
 
@@ -66,10 +69,14 @@ export function CalendarPicker({
 		<Popover placement="bottom" open={open} onOpenChange={onOpenChange}>
 			<PopoverTrigger>
 				<Button
+					// The picker moves the view and writes no field, so a locked scope
+					// leaves it live.
+					lockable={false}
 					type="button"
 					variant="plain"
 					className={triggerClassName}
 					data-index={triggerIndex}
+					disabled={disabled}
 				>
 					{pending && monthLabel !== '' ? (
 						<DateTimePending>{monthLabel}</DateTimePending>

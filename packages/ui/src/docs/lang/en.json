@@ -7129,7 +7129,7 @@
 	},
 	"docs.prop.disabled": {
 		"defaultMessage": "Disabled",
-		"description": "The label of a field of a playground in the docs. The field sets the prop disabled of AddressInput, ColorPicker, Combobox, ContextMenu, Control, DatePicker, FileUploadDrop, Form, IconButton, Kanban, Listbox, QueryBuilder, Rating, Select, ShinyText, SignaturePad, Tooltip, Wysiwyg."
+		"description": "The label of a field of a playground in the docs. The field sets the prop disabled of AddressInput, Calendar, ColorPicker, Combobox, ContextMenu, Control, DatePicker, FileUploadDrop, Form, IconButton, Kanban, Listbox, QueryBuilder, Rating, Select, ShinyText, SignaturePad, Tooltip, Wysiwyg."
 	},
 	"docs.prop.dismissOnBackdrop": {
 		"defaultMessage": "Dismiss on backdrop",
@@ -7689,7 +7689,7 @@
 	},
 	"docs.prop.readOnly": {
 		"defaultMessage": "Read only",
-		"description": "The label of a field of a playground in the docs. The field sets the prop readOnly of AddressInput, Checkbox, ColorPicker, Combobox, Control, DatePicker, Fieldset, Listbox, QueryBuilder, Radio, Rating, Select, SignaturePad, Slider, Switch, TagInput, Wysiwyg."
+		"description": "The label of a field of a playground in the docs. The field sets the prop readOnly of AddressInput, Calendar, Checkbox, ColorPicker, Combobox, Control, DatePicker, Fieldset, Listbox, QueryBuilder, Radio, Rating, Select, SignaturePad, Slider, Switch, TagInput, Wysiwyg."
 	},
 	"docs.prop.recede": {
 		"defaultMessage": "Recede",

@@ -173,6 +173,7 @@ export function ColorPicker(props: ColorPickerProps) {
 					alpha={alpha}
 					swatches={swatches}
 					disabled={state.disabled}
+					readOnly={state.readOnly}
 				/>
 			</ColorPickerContent>
 		</div>
