@@ -4,6 +4,7 @@ import { commands, userEvent } from 'vitest/browser'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { Input } from '../../../components/input'
 import { act, frames, renderUI, screen, waitFor } from '../../helpers'
+import { budget } from '../helpers/wall-clock'
 
 /**
  * After a touch, a modal overlay moves the focus to its panel when the panel
@@ -90,7 +91,7 @@ describe('overlay focus after a touch (real Motion)', () => {
 			</DrawerPanel>
 		))
 
-		await waitFor(() => expect(panel).toHaveFocus(), { timeout: 3000 })
+		await waitFor(() => expect(panel).toHaveFocus(), { timeout: budget(3000) })
 
 		expect(callsAtArrival).toBe(0)
 
@@ -138,7 +139,7 @@ describe('overlay focus after a touch (real Motion)', () => {
 
 		const panel = screen.getByRole('dialog', { name: 'Edit' })
 
-		await waitFor(() => expect(panel).toHaveFocus(), { timeout: 3000 })
+		await waitFor(() => expect(panel).toHaveFocus(), { timeout: budget(3000) })
 
 		// A script focus after a field matches `:focus-visible`, but the focus
 		// after a touch asks for no ring (`focusFromInput`).
@@ -173,7 +174,7 @@ describe('overlay focus after a touch (real Motion)', () => {
 
 		const field = screen.getByRole('textbox', { name: 'Query' })
 
-		await waitFor(() => expect(field).toHaveFocus(), { timeout: 3000 })
+		await waitFor(() => expect(field).toHaveFocus(), { timeout: budget(3000) })
 
 		expect(callsAtArrival).toBe(0)
 
@@ -218,7 +219,7 @@ describe('overlay focus after a touch (real Motion)', () => {
 
 		const panel = await screen.findByRole('dialog')
 
-		await waitFor(() => expect(panel).toHaveFocus(), { timeout: 3000 })
+		await waitFor(() => expect(panel).toHaveFocus(), { timeout: budget(3000) })
 
 		await commands.tapPointer('[data-testid="opener"]')
 
