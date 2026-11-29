@@ -7,7 +7,7 @@
 
 import { CALLOUT_GAP, CALLOUT_HEIGHT } from '../chart-constants'
 import type { ChartOrientation, PlotRect } from '../chart-orientation'
-import { type LabelBox, overlaps } from './label'
+import { type LabelBox, meetsMarks, overlaps, type ReferenceLabelMarks } from './label'
 
 /** One callout to place: its reference index, its row, its text, and the width of its badge. @internal */
 export type CalloutInput = {
@@ -75,8 +75,13 @@ function clampSpan(start: number, size: number, low: number, high: number): numb
  * badge centers on the band, and sits {@link CALLOUT_GAP} from the end of the
  * mark. A badge stays inside the frame (`frame`), so a badge at the end of the
  * value axis takes the room that the layout keeps past the plot. A category
- * that draws no mark takes no callout. Where two badges overlap, the later one
- * in the order of the prop does not draw.
+ * that draws no mark takes no callout.
+ *
+ * A badge that meets a drawn mark or a rule (`obstacles`) does not draw. Where
+ * two badges overlap, the later one in the order of the prop does not draw.
+ * Thus no badge covers the data, a rule, or another badge. This occurs in a
+ * small chart, where a badge can be wider than its band. The readout of the
+ * category and the reference list still carry the text.
  *
  * @internal
  */
@@ -85,6 +90,7 @@ export function placeCallouts(
 	marks: CalloutMarks,
 	orientation: ChartOrientation,
 	frame: PlotRect,
+	obstacles: ReferenceLabelMarks = {},
 ): PlacedCallout[] {
 	const placed: PlacedCallout[] = []
 
@@ -101,6 +107,8 @@ export function placeCallouts(
 				: horizontalCallout(item, center, end, end >= marks.baseline, frame)
 
 		if (placed.some((other) => overlaps(other.box, callout.box))) continue
+
+		if (meetsMarks(callout.box, obstacles)) continue
 
 		placed.push(callout)
 	}

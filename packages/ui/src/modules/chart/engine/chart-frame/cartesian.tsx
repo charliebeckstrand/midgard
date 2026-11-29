@@ -11,15 +11,26 @@ import {
 	resolveCrosshair,
 } from '../chart-crosshair'
 import { placeCallouts } from '../chart-geometry/callout'
-import type { LabelLine } from '../chart-geometry/label'
+import type { LabelBox, LabelLine, ReferenceLabelMarks } from '../chart-geometry/label'
 import type { ChartLineSeries } from '../chart-geometry/line'
 import { ChartHitArea, cartesianHitActive } from '../chart-hit-area'
 import { type RuleStop, type ThinMark, thinMarksAt } from '../chart-hit-test'
 import { ChartLegend, ChartLegendNotes, ChartLegendReferences } from '../chart-legend/legend'
 import { legendAside } from '../chart-legend/schema'
 import { ChartMarksLayer } from '../chart-marks/layer'
-import type { ChartOrientation, PlotRect, Vec } from '../chart-orientation'
-import { referenceText } from '../chart-reference'
+import {
+	type ChartOrientation,
+	crossOrientation,
+	type PlotRect,
+	type Vec,
+	valueRule,
+} from '../chart-orientation'
+import {
+	type ChartReferenceLine,
+	isCallout,
+	isCategoryReference,
+	referenceText,
+} from '../chart-reference'
 import {
 	ChartReferenceLines,
 	ChartReferenceList,
@@ -139,6 +150,10 @@ export type ChartCartesianFrameProps = AccessibleName &
 		 * @defaultValue false
 		 */
 		bars?: boolean | ((series: number) => boolean)
+		/**
+		 * The box of each drawn bar. A callout that meets one does not draw.
+		 */
+		barBoxes?: readonly LabelBox[]
 		/**
 		 * The value labels of the chart. With `references`, each value rule draws
 		 * its label on it in place of its hover tooltip, its keyboard stop, and its
@@ -408,6 +423,42 @@ function CartesianLegendFooter({ chart }: { chart: CartesianChart }) {
 }
 
 /**
+ * What a callout keeps off: each drawn bar (`bars`), each drawn point and line
+ * of a line or an area series, and each drawn rule. A point is a box with no
+ * size, because the ring of a marker reaches past the gap between a badge and
+ * the point of its mark. A rule is a box with no thickness.
+ *
+ * @internal
+ */
+function calloutObstacles(
+	chart: CartesianChart,
+	reference: readonly ChartReferenceLine[] | undefined,
+	bars: readonly LabelBox[] = [],
+	points: readonly Vec[] = [],
+	lines: readonly LabelLine[] = [],
+): ReferenceLabelMarks {
+	const { orientation, plot } = chart
+
+	const rules = (reference ?? []).flatMap((line, index) => {
+		if (isCallout(line)) return []
+
+		const category = isCategoryReference(line)
+
+		const at = (category ? chart.categoryReferencePositions : chart.referencePositions)[index]
+
+		if (at === null || at === undefined) return []
+
+		const { from, to } = valueRule(category ? crossOrientation(orientation) : orientation, plot, at)
+
+		return [{ x0: from.x, x1: to.x, y0: from.y, y1: to.y }]
+	})
+
+	const dots = points.map(({ x, y }) => ({ x0: x, x1: x, y0: y, y1: y }))
+
+	return { markers: [...bars, ...dots, ...rules], lines }
+}
+
+/**
  * The box that keeps the callouts: the drawing, less the side past the floor
  * of the value axis, where the category labels or the axis band sit. So a
  * badge under a falling mark at a pinned `min` stays in the plot.
@@ -454,6 +505,7 @@ export function ChartCartesianFrame({
 	snapStops,
 	focusStops,
 	bars = false,
+	barBoxes,
 	labels,
 	valueLabels,
 	lineHits = false,
@@ -492,6 +544,8 @@ export function ChartCartesianFrame({
 
 	const points = labelled ? drawnPoints(labelled) : undefined
 
+	const lines = labelled && drawnLines(labelled)
+
 	// Placed before the standing labels, which keep off the badges. The badges
 	// sit past the drawn edges that the keyboard stops read: a stacked column or a
 	// stacked area at its top. The snap stops do not serve, because a stacked
@@ -501,6 +555,7 @@ export function ChartCartesianFrame({
 		{ bandPositions: chart.bandPositions, points: focus.points, baseline: chart.baseline },
 		orientation,
 		calloutFrame(chart, orientation),
+		calloutObstacles(chart, reference, barBoxes, points, lines),
 	)
 
 	const referenceLabels = placeReferenceLabels(
@@ -508,7 +563,7 @@ export function ChartCartesianFrame({
 		reference,
 		{ values: standing, categories: !spark, withValue, listed: chart.listedReferences },
 		points,
-		labelled && drawnLines(labelled),
+		lines,
 		callouts.map((callout) => callout.box),
 	)
 

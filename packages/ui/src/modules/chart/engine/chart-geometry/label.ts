@@ -418,6 +418,17 @@ export function overlaps(a: LabelBox, b: LabelBox): boolean {
 }
 
 /**
+ * Whether `box` meets the drawn data of `marks`: one of its `markers`, or one of
+ * its `lines`. The test is inclusive.
+ * @internal
+ */
+export function meetsMarks(box: LabelBox, marks: ReferenceLabelMarks): boolean {
+	const column = dataColumn(box.x0, box.x1, 0, marks.markers ?? [], marks.lines ?? [])
+
+	return marksMet(column, box, 0) > 0
+}
+
+/**
  * Places the selective value labels across every series, highest rank first.
  * Each label takes the first of its {@link placements} whose box meets no label
  * already placed and no obstacle. A label with no such spot drops.
