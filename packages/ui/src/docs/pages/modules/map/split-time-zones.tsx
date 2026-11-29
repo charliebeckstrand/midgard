@@ -1,4 +1,4 @@
-import { MapPlat } from 'ui/map'
+import { MapPlat } from 'ui/modules/map'
 import { stateLabel } from '../../../data/us-states.ts'
 import { splitTimezones, splitZoneCategories, stateName, states } from './data.ts'
 

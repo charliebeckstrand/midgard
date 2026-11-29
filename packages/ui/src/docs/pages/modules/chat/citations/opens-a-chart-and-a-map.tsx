@@ -1,4 +1,4 @@
-import { BarChart } from 'ui/chart'
+import { BarChart } from 'ui/modules/chart'
 import {
 	type ChatCitation,
 	ChatCitationProvider,
@@ -6,8 +6,8 @@ import {
 	type ChatMessageData,
 	ChatTranscript,
 	toCategorySelection,
-} from 'ui/chat'
-import { MapPlat, MapPoints } from 'ui/map'
+} from 'ui/modules/chat'
+import { MapPlat, MapPoints } from 'ui/modules/map'
 import { dayNames as day } from '../../../../data/calendar.ts'
 import { states } from '../../map/data.ts'
 import { lateByDay, lateStops } from '../late-stops.ts'

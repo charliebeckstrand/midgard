@@ -1,6 +1,6 @@
 import { Field, Fieldset, Label, Legend } from 'ui/fieldset'
 import { Input } from 'ui/input'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 
 export default function Disabled() {
 	return (

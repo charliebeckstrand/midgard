@@ -1,6 +1,6 @@
-import { Box, type BoxProps } from 'ui/box'
 import { Button } from 'ui/button'
-import { Stack } from 'ui/stack'
+import { Box, type BoxProps } from 'ui/structure/box'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 
 export default function BoxPlayground(props: BoxProps) {

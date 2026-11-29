@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { QueryBuilder, QueryChips, type QueryGroup } from 'ui/query'
-import { Stack } from 'ui/stack'
+import { QueryBuilder, QueryChips, type QueryGroup } from 'ui/modules/query'
+import { Stack } from 'ui/structure/stack'
 import { fields, filters } from './data.ts'
 
 export default function Chips() {

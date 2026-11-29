@@ -1,6 +1,6 @@
 import { Button } from 'ui/button'
 import { Group } from 'ui/group'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 
 export default function ItemCount() {
 	return (

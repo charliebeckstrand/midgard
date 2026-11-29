@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { Flex } from 'ui/flex'
 import { SignaturePad } from 'ui/signature-pad'
+import { Flex } from 'ui/structure/flex'
 
 export default function PreviewAndDownload() {
 	const [signature, setSignature] = useState<string | null>(null)

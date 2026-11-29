@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Label } from 'ui/fieldset'
+import { Input } from 'ui/input'
 import {
 	FormFilters,
 	FormFiltersBar,
 	FormFiltersField,
 	FormFiltersRow,
 	FormFiltersSuffix,
-} from 'ui/form'
-import { Input } from 'ui/input'
+} from 'ui/modules/form'
 import { NumberInput } from 'ui/number-input'
 import { FiltersReset, FilterValue } from './parts.tsx'
 

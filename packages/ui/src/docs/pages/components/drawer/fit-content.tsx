@@ -10,7 +10,7 @@ import {
 	DrawerTitle,
 	DrawerTrigger,
 } from 'ui/drawer'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 
 type Topic = { title: string; text: string }

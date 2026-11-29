@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Heading } from 'ui/heading'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 
 type AuthCardProps = {
 	/** The heading of the card. */

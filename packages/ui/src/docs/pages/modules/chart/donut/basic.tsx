@@ -1,4 +1,4 @@
-import { DonutChart } from 'ui/chart'
+import { DonutChart } from 'ui/modules/chart'
 import { sources } from '../data.ts'
 
 export default function Basic() {

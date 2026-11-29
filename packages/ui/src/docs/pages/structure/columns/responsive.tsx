@@ -1,5 +1,5 @@
 import { Card } from 'ui/card'
-import { Columns } from 'ui/columns'
+import { Columns } from 'ui/structure/columns'
 
 export default function Responsive() {
 	return (

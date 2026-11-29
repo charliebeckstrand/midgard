@@ -12,9 +12,9 @@ import {
 	DialogTrigger,
 } from 'ui/dialog'
 import { Field, Label, Message } from 'ui/fieldset'
-import { Form, FormSubmit } from 'ui/form'
 import { Input } from 'ui/input'
-import { Stack } from 'ui/stack'
+import { Form, FormSubmit } from 'ui/modules/form'
+import { Stack } from 'ui/structure/stack'
 import { Textarea } from 'ui/textarea'
 
 export default function WithForm() {

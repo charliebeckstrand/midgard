@@ -1,8 +1,8 @@
 import { Button } from 'ui/button'
 import { Card } from 'ui/card'
-import { Flex } from 'ui/flex'
 import { Heading } from 'ui/heading'
-import { Spacer, type SpacerProps } from 'ui/spacer'
+import { Flex } from 'ui/structure/flex'
+import { Spacer, type SpacerProps } from 'ui/structure/spacer'
 
 export default function SpacerPlayground(props: SpacerProps) {
 	return (

@@ -202,7 +202,7 @@ The `no-client-gateway-access` Biome plugin gates the rule. It also keeps a runt
 
 ## 7. Forms
 
-7.1 Forms compose `ui/form`, which owns form state via `useSyncExternalStore` and accepts optional schema resolvers for validation. `form` is a module. Its filter bar, `FormFilters`, binds controls in the same way.
+7.1 Forms compose `ui/modules/form`, which owns form state via `useSyncExternalStore` and accepts optional schema resolvers for validation. `form` is a module. Its filter bar, `FormFilters`, binds controls in the same way.
 
 The bindable controls read a form through `primitives/form`, an internal contract below the components. `Form` and `FormFilters` each provide the contract, and the barrel of the module re-exports its public hooks. Thus a component never imports the module. While a `Form` submits, it locks its parts. It renders the lock scope of Control (`ControlLockContext`), which knows nothing about forms. The Control cascade (`useControlProps`, `useControlFieldContext`) makes each field read-only, and each `Button` is inert but keeps the focus. A `Button` that must stay live takes `lockable={false}`. A drag surface reads the lock as it reads `disabled`. Its grip and its keys start no move, and a drag that runs when the lock arrives ends as a cancel and commits nothing new. This holds in `Kanban`, `Dashboard`, `Grid`, `List`, and `QueryBuilder`. The setter of `useFormField` also refuses a write. A part outside the module writes a field only through that setter, and `form-write-boundary.test.ts` holds the rule.
 
@@ -272,7 +272,7 @@ Use the shortest name that still tells what the function does (§8.4). A name do
 
 9.1 In apps, the `@/*` alias maps to the source root: `src` in `elections`, `numbers`, `places`, and `picks`, and `app` in `admin`. Use the alias in place of a deep relative chain, that is, three or more `../` segments.
 
-From `packages/ui`, import per-component entries (`ui/button`, `ui/dialog`) plus `ui/core`, `ui/hooks`, `ui/layouts`, `ui/modules/*` (or the `ui/<module>` shorthand), `ui/structure/*`, `ui/primitives/*`, `ui/providers/*`, and `ui/server`. A structure unit also has a `ui/<name>` shorthand, such as `ui/stack`. No root barrel. `src/types`, `src/recipes`, and `src/utilities` stay package-internal, reached by relative import; `internal-barrel-boundary.test.ts` holds `./types` off the `exports` map.
+From `packages/ui`, import per-component entries (`ui/button`, `ui/dialog`) plus `ui/core`, `ui/hooks`, `ui/layouts`, `ui/modules/*`, `ui/structure/*`, `ui/primitives/*`, `ui/providers/*`, and `ui/server`. A module or a structure unit has one path, the nested one, such as `ui/modules/form` or `ui/structure/stack`. No root barrel. `src/types`, `src/recipes`, and `src/utilities` stay package-internal, reached by relative import; `internal-barrel-boundary.test.ts` holds `./types` off the `exports` map.
 
 9.2 A file holds what its name says. In `ui`, a `types.ts` file and each file in `src/types` export types only. A constant goes to a constants file, such as `map-constants.ts`, or beside the one component that reads it. A function goes to a helper file. `types-file-boundary.test.ts` gates the rule.
 

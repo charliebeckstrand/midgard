@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChatPrompt } from 'ui/chat'
+import { ChatPrompt } from 'ui/modules/chat'
 
 export default function Streaming() {
 	const [value, setValue] = useState('')

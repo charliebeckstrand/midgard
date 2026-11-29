@@ -1,5 +1,5 @@
 import { geoBounds, geoContains } from 'd3-geo'
-import type { LngLat } from 'ui/map'
+import type { LngLat } from 'ui/modules/map'
 import { cities } from '../../../../data/places.ts'
 import { stateName, states } from '../data.ts'
 

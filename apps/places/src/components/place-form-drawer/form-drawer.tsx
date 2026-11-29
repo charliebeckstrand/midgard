@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { Button } from 'ui/button'
 import { Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
-import { Form, FormError, type FormProps, type SubmitResult } from 'ui/form'
+import { Form, FormError, type FormProps, type SubmitResult } from 'ui/modules/form'
 import { Columns } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'

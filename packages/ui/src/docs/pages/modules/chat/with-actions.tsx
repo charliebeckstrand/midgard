@@ -1,6 +1,6 @@
 import { Pencil, RotateCcw, Share, Trash } from 'lucide-react'
-import { ChatMessage } from 'ui/chat'
 import type { ContextMenuConfig } from 'ui/context-menu'
+import { ChatMessage } from 'ui/modules/chat'
 import { Text } from 'ui/text'
 import { PointerHint } from '../../../kit/pointer-hint.tsx'
 

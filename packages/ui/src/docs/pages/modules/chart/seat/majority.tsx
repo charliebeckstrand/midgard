@@ -1,4 +1,4 @@
-import { SeatChart } from 'ui/chart'
+import { SeatChart } from 'ui/modules/chart'
 
 export default function Majority() {
 	return (

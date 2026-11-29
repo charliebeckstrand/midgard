@@ -1,8 +1,8 @@
 import { Field, Label, Message } from 'ui/fieldset'
-import { Flex } from 'ui/flex'
-import { Form, FormSubmit } from 'ui/form'
+import { Form, FormSubmit } from 'ui/modules/form'
 import { Rating } from 'ui/rating'
-import { Stack } from 'ui/stack'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 
 type Review = { score: number | null }
 

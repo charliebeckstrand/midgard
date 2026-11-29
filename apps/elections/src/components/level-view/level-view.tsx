@@ -16,10 +16,10 @@ import {
 	DialogTitle,
 } from 'ui/dialog'
 import { Field, Label } from 'ui/fieldset'
-import { Form, FormSubmit } from 'ui/form'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
+import { Form, FormSubmit } from 'ui/modules/form'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'

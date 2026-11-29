@@ -1,8 +1,8 @@
 import { Plus } from 'lucide-react'
 import { Code } from 'ui/code'
-import { Flex } from 'ui/flex'
 import { Icon } from 'ui/icon'
-import { Stack } from 'ui/stack'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 
 const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const
 

@@ -1,4 +1,4 @@
-import { QueryBuilder, type QueryBuilderProps } from 'ui/query'
+import { QueryBuilder, type QueryBuilderProps } from 'ui/modules/query'
 import { fields, seed } from './data.ts'
 
 export default function QueryPlayground(props: QueryBuilderProps) {

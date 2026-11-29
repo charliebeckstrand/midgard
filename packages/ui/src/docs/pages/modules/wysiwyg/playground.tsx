@@ -1,4 +1,4 @@
-import { Wysiwyg, type WysiwygProps, WysiwygToolbar } from 'ui/wysiwyg'
+import { Wysiwyg, type WysiwygProps, WysiwygToolbar } from 'ui/modules/wysiwyg'
 
 export default function WysiwygPlayground(props: WysiwygProps) {
 	return (

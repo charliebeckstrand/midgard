@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import { Button } from 'ui/button'
-import { Flex } from 'ui/flex'
 import { Icon } from 'ui/icon'
+import { Flex } from 'ui/structure/flex'
 
 // The same button in a left-to-right and a right-to-left layout. The mirrored
 // chevron points along the line in each direction.

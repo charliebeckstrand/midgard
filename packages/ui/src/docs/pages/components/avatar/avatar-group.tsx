@@ -1,5 +1,5 @@
 import { Avatar, AvatarGroup } from 'ui/avatar'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { members } from './members.ts'
 
 const sizes = ['sm', 'md', 'lg'] as const

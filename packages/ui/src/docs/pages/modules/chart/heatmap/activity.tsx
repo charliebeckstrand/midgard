@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { HeatmapChart } from 'ui/chart'
+import { HeatmapChart } from 'ui/modules/chart'
 import { useIntl } from 'ui/primitives/intl'
 import { useDateFormat } from 'ui/providers/locale'
 import { activity, greens } from '../data.ts'

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { type MapFeatureCollection, MapPlat } from 'ui/map'
+import { type MapFeatureCollection, MapPlat } from 'ui/modules/map'
 import { useCountyShapes } from '../../queries/county-queries'
 import type { CountyResult } from '../../types'
 import { countyWinner, WINNER_CATEGORIES } from '../../utilities/results'

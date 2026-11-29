@@ -1,8 +1,8 @@
 import { Check, Pencil, Trash, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Flex } from 'ui/flex'
-import { Grid, type GridColumn } from 'ui/grid'
 import { IconButton } from 'ui/icon-button'
+import { Grid, type GridColumn } from 'ui/modules/grid'
+import { Flex } from 'ui/structure/flex'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
 import { applyChanges, EditHelp, initialPeople, type Person, personColumns } from './people.tsx'
 

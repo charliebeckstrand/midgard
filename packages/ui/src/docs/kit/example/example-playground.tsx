@@ -1,7 +1,6 @@
 import { type ComponentType, type ReactNode, useState } from 'react'
 import { Badge } from 'ui/badge'
 import { cn } from 'ui/core'
-import { Flex } from 'ui/flex'
 import { useScrollRegion } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { Listbox, ListboxDescription, ListboxLabel, ListboxOption, ListboxText } from 'ui/listbox'
@@ -14,6 +13,7 @@ import {
 	type MessageDescriptor,
 	useIntl,
 } from 'ui/primitives/intl'
+import { Flex } from 'ui/structure/flex'
 import { type DensityStep, stepDown } from '../../../core/density/steps.ts'
 import { omote } from '../../../recipes/kiso/index.ts'
 import { SIZE_CLASSES } from '../../../utilities/responsive.ts'

@@ -1,7 +1,7 @@
 import { Mail } from 'lucide-react'
 import { useState } from 'react'
-import { Grid, type GridContextMenu } from 'ui/grid'
-import { Stack } from 'ui/stack'
+import { Grid, type GridContextMenu } from 'ui/modules/grid'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { columns, type Person, people } from '../data.tsx'
 

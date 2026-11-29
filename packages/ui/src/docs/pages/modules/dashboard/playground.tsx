@@ -3,7 +3,7 @@ import {
 	type DashboardLayoutItem,
 	type DashboardProps,
 	DashboardTile,
-} from 'ui/dashboard'
+} from 'ui/modules/dashboard'
 import { FilterHint, Kpi, ProductMix, RevenueBars, Units } from './widgets.tsx'
 
 const layout: DashboardLayoutItem[] = [

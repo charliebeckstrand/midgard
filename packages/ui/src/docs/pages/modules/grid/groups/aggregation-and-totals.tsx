@@ -1,4 +1,4 @@
-import { Grid } from 'ui/grid'
+import { Grid } from 'ui/modules/grid'
 import { sales, salesColumns } from './data.tsx'
 
 export default function AggregationAndTotals() {

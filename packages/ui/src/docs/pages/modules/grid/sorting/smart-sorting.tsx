@@ -1,4 +1,4 @@
-import { Grid, type GridColumn } from 'ui/grid'
+import { Grid, type GridColumn } from 'ui/modules/grid'
 import { type InvoiceStatus, invoiceStatuses } from '../../../../data/commerce.ts'
 import { type Invoice, invoices } from './invoices.ts'
 

@@ -1,7 +1,7 @@
 import { File, Folder } from 'lucide-react'
 import { useState } from 'react'
-import { Stack } from 'ui/stack'
 import { StatusDot } from 'ui/status'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { Tree, TreeItem } from 'ui/tree'
 

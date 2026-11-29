@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
 import { Field, Label } from 'ui/fieldset'
-import { Flex } from 'ui/flex'
 import { PasswordInput } from 'ui/password-input'
 import { PasswordStrength, type StrengthLevel } from 'ui/password-strength'
-import { Stack } from 'ui/stack'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 
 export default function MinimumStrength() {
 	const [password, setPassword] = useState('')

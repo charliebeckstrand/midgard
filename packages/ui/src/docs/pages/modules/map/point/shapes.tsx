@@ -1,4 +1,4 @@
-import { MapPlat, MapPoints } from 'ui/map'
+import { MapPlat, MapPoints } from 'ui/modules/map'
 import { stateFrame } from '../data.ts'
 import { deliveryStops } from './data.ts'
 

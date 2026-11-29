@@ -3,7 +3,7 @@ import { Card, CardBody, CardFooter, CardHeader, CardTitle } from 'ui/card'
 import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { AuthLayout } from 'ui/layouts'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 
 // The layout centers the card on both axes, and stacks a second card or a
 // link under it with a gap. In an app it is as tall as the viewport

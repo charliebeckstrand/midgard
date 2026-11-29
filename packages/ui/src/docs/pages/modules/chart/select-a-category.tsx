@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BarChart } from 'ui/chart'
+import { BarChart } from 'ui/modules/chart'
 import { months } from './data.ts'
 
 // A click, a tap, or Enter on a month toggles it in the selection. The marks of

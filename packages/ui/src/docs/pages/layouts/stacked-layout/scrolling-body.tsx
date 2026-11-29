@@ -1,5 +1,4 @@
 import { Button } from 'ui/button'
-import { Flex } from 'ui/flex'
 import { Heading } from 'ui/heading'
 import {
 	StackedLayout,
@@ -7,7 +6,8 @@ import {
 	StackedLayoutFooter,
 	StackedLayoutHeader,
 } from 'ui/layouts'
-import { Stack } from 'ui/stack'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 
 const updates = [

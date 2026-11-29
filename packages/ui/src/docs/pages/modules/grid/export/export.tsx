@@ -1,4 +1,4 @@
-import { Grid } from 'ui/grid'
+import { Grid } from 'ui/modules/grid'
 import { filterableColumns, people } from '../data.tsx'
 
 export default function Export() {

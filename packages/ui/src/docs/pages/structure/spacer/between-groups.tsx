@@ -1,7 +1,7 @@
 import { Button } from 'ui/button'
 import { Card } from 'ui/card'
-import { Flex } from 'ui/flex'
-import { Spacer } from 'ui/spacer'
+import { Flex } from 'ui/structure/flex'
+import { Spacer } from 'ui/structure/spacer'
 
 export default function BetweenGroups() {
 	return (

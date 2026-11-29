@@ -1,4 +1,4 @@
-import { Grid, type GridColumn } from 'ui/grid'
+import { Grid, type GridColumn } from 'ui/modules/grid'
 import { type Employee, employeeColumns, employees } from '../data.tsx'
 
 // Name is locked to the left. Status is pinned to the right, so a reader can

@@ -1,5 +1,5 @@
 import { feature } from 'topojson-client'
-import type { MapFeatureCollection } from 'ui/map'
+import type { MapFeatureCollection } from 'ui/modules/map'
 import counties from 'us-atlas/counties-albers-10m.json'
 
 type Topology = Parameters<typeof feature>[0]

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Grid } from 'ui/grid'
 import { Kbd } from 'ui/kbd'
+import { Grid } from 'ui/modules/grid'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
 import { ShortcutHint } from '../../../../kit/shortcut-hint.tsx'
 import { applyChanges, EditHelp, initialPeople, personColumns } from './people.tsx'

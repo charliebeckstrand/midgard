@@ -1,4 +1,4 @@
-import { Grid, type GridColumn } from 'ui/grid'
+import { Grid, type GridColumn } from 'ui/modules/grid'
 import { Text } from 'ui/text'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
 import { type Employee, employeeColumns, employees } from '../data.tsx'

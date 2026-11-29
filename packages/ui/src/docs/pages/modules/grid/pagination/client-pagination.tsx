@@ -1,4 +1,4 @@
-import { Grid } from 'ui/grid'
+import { Grid } from 'ui/modules/grid'
 import { columns, manyPeople } from '../data.tsx'
 
 export default function ClientPagination() {

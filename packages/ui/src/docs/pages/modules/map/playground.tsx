@@ -1,4 +1,4 @@
-import { MapPlat, type MapPlatCategoricalProps } from 'ui/map'
+import { MapPlat, type MapPlatCategoricalProps } from 'ui/modules/map'
 import { stateLabel } from '../../../data/us-states.ts'
 import { type StateZone, stateName, states, timezones, zoneCategories } from './data.ts'
 

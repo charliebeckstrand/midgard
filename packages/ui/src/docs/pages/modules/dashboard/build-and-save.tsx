@@ -1,8 +1,19 @@
 import { ChevronDown, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert } from 'ui/alert'
-import { Box } from 'ui/box'
 import { Button } from 'ui/button'
+import { Divider } from 'ui/divider'
+import { Icon } from 'ui/icon'
+import { JsonTree, type JsonValue } from 'ui/json-tree'
+import {
+	Menu,
+	MenuContent,
+	MenuDescription,
+	MenuItem,
+	MenuLabel,
+	MenuText,
+	MenuTrigger,
+} from 'ui/menu'
 import {
 	addSpecTile,
 	Dashboard,
@@ -18,24 +29,13 @@ import {
 	parseDashboardSpec,
 	removeSpecTile,
 	startFromPreset,
-} from 'ui/dashboard'
-import { Divider } from 'ui/divider'
-import { Flex } from 'ui/flex'
-import { Icon } from 'ui/icon'
-import { JsonTree, type JsonValue } from 'ui/json-tree'
-import {
-	Menu,
-	MenuContent,
-	MenuDescription,
-	MenuItem,
-	MenuLabel,
-	MenuText,
-	MenuTrigger,
-} from 'ui/menu'
+} from 'ui/modules/dashboard'
 import { useIntl } from 'ui/primitives/intl'
 import { Select, SelectDescription, SelectLabel, SelectOption, SelectText } from 'ui/select'
-import { Spacer } from 'ui/spacer'
-import { Stack } from 'ui/stack'
+import { Box } from 'ui/structure/box'
+import { Flex } from 'ui/structure/flex'
+import { Spacer } from 'ui/structure/spacer'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { PointerHint } from '../../../kit/pointer-hint.tsx'
 import { ResetButton } from '../../../kit/reset-button.tsx'

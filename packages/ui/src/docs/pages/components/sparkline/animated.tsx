@@ -1,5 +1,5 @@
-import { Flex } from 'ui/flex'
 import { Sparkline } from 'ui/sparkline'
+import { Flex } from 'ui/structure/flex'
 import { series } from './series.ts'
 
 export default function Animated() {

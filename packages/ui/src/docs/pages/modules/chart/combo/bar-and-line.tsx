@@ -1,4 +1,4 @@
-import { ComboChart } from 'ui/chart'
+import { ComboChart } from 'ui/modules/chart'
 import { months } from '../data.ts'
 
 export default function BarAndLine() {

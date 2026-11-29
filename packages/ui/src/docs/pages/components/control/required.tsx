@@ -1,8 +1,8 @@
 import { Control } from 'ui/control'
 import { Label, Message } from 'ui/fieldset'
-import { Form, FormSubmit } from 'ui/form'
 import { Input } from 'ui/input'
-import { Stack } from 'ui/stack'
+import { Form, FormSubmit } from 'ui/modules/form'
+import { Stack } from 'ui/structure/stack'
 
 export default function Required() {
 	return (

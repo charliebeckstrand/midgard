@@ -6,11 +6,11 @@ import {
 	type DashboardLayoutItem,
 	type DashboardSelection,
 	DashboardTile,
-} from 'ui/dashboard'
-import { Flex } from 'ui/flex'
-import { QueryBuilder, type QueryGroup, QuerySummary } from 'ui/query'
-import { Spacer } from 'ui/spacer'
-import { Stack } from 'ui/stack'
+} from 'ui/modules/dashboard'
+import { QueryBuilder, type QueryGroup, QuerySummary } from 'ui/modules/query'
+import { Flex } from 'ui/structure/flex'
+import { Spacer } from 'ui/structure/spacer'
+import { Stack } from 'ui/structure/stack'
 import { fields } from './data.ts'
 import { FilterHint, Kpi, Orders, ProductMix, RevenueBars, Trend, Units } from './widgets.tsx'
 

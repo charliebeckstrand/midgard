@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { JsonTree } from 'ui/json-tree'
-import { QueryBuilder, type QueryGroup, QuerySummary } from 'ui/query'
-import { Stack } from 'ui/stack'
+import { QueryBuilder, type QueryGroup, QuerySummary } from 'ui/modules/query'
+import { Stack } from 'ui/structure/stack'
 import { fields, seed } from './data.ts'
 
 export default function Builder() {

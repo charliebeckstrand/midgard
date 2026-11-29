@@ -1,4 +1,4 @@
-import type { ChatTextPart, ChatToolPart, ChatTransport } from 'ui/chat'
+import type { ChatTextPart, ChatToolPart, ChatTransport } from 'ui/modules/chat'
 import { dayNames as day } from '../../../../data/calendar.ts'
 import type { LateDay } from './targets.tsx'
 

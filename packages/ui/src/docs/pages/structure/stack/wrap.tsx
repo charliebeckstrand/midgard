@@ -1,5 +1,5 @@
 import { Badge } from 'ui/badge'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 
 export default function Wrap() {
 	return (

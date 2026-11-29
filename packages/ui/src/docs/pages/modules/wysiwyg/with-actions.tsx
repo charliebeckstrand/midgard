@@ -2,7 +2,7 @@ import { ArrowUp } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Field, Label } from 'ui/fieldset'
 import { IconButton } from 'ui/icon-button'
-import { Wysiwyg, type WysiwygHandle, WysiwygToolbar } from 'ui/wysiwyg'
+import { Wysiwyg, type WysiwygHandle, WysiwygToolbar } from 'ui/modules/wysiwyg'
 
 export default function WithActions() {
 	const [message, setMessage] = useState('')

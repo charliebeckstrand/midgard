@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { type ChartLegendPlacement, PieChart } from 'ui/chart'
 import { Field, Label } from 'ui/fieldset'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
+import { type ChartLegendPlacement, PieChart } from 'ui/modules/chart'
 import { legendPlacements, sources } from '../data.ts'
 
 export default function LegendPlacement() {

@@ -5,14 +5,14 @@ import { Combobox, ComboboxLabel, ComboboxOption, useComboboxDeferredQuery } fro
 import { ControlSkeleton } from 'ui/control'
 import { foldText } from 'ui/core'
 import type { DatePickerRelativeValue } from 'ui/date-picker'
+import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import {
 	FormFilters,
 	FormFiltersBar,
 	FormFiltersClear,
 	FormFiltersField,
 	FormFiltersRow,
-} from 'ui/form'
-import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
+} from 'ui/modules/form'
 import { Swatch } from 'ui/swatch'
 import { RECORD_KIND_META } from '../../constants'
 import { flags } from '../../flags'

@@ -1,4 +1,4 @@
-import { Grid } from 'ui/grid'
+import { Grid } from 'ui/modules/grid'
 import { employeeColumns, employees } from '../data.tsx'
 
 export default function PinnedColumns() {

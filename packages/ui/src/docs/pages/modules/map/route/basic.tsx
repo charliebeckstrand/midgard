@@ -1,4 +1,4 @@
-import { type LngLat, MapPlat, MapRoute } from 'ui/map'
+import { type LngLat, MapPlat, MapRoute } from 'ui/modules/map'
 import { useIntl } from 'ui/primitives/intl'
 import { miles, states } from '../data.ts'
 import { corridors } from '../routes.ts'

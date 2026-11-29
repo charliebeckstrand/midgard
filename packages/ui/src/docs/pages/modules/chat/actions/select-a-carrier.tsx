@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { type ChatActionResult, type ChatMessageData, ChatTranscript, useChatSend } from 'ui/chat'
+import {
+	type ChatActionResult,
+	type ChatMessageData,
+	ChatTranscript,
+	useChatSend,
+} from 'ui/modules/chat'
 import { agentTransport } from './reply.ts'
 
 const carriers = [

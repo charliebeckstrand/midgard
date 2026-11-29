@@ -1,4 +1,4 @@
-import { MapMarker, MapPlat } from 'ui/map'
+import { MapMarker, MapPlat } from 'ui/modules/map'
 import { useIntl } from 'ui/primitives/intl'
 import { miles, states } from '../data.ts'
 import { lineHaul } from '../routes.ts'

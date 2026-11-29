@@ -1,4 +1,4 @@
-import type { ChatEmbedRenderer } from 'ui/chat'
+import type { ChatEmbedRenderer } from 'ui/modules/chat'
 import { Sparkline } from 'ui/sparkline'
 
 export const renderers = {

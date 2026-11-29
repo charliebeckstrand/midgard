@@ -3,7 +3,7 @@ import { Button } from 'ui/button'
 import { Group } from 'ui/group'
 import { defineMessages, type IntlCatalogs, useIntl } from 'ui/primitives/intl'
 import { LocaleProvider } from 'ui/providers/locale'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import es from './lang/es.json'
 

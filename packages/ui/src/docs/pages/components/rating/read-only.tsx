@@ -1,8 +1,8 @@
 import { Fragment } from 'react'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
-import { Flex } from 'ui/flex'
 import { useIntl } from 'ui/primitives/intl'
 import { Rating } from 'ui/rating'
+import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 import { restaurants } from './restaurants.ts'
 

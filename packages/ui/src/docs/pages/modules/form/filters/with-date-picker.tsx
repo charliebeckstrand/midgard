@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { DatePicker } from 'ui/date-picker'
 import { Label } from 'ui/fieldset'
+import { Input } from 'ui/input'
 import {
 	FormFilters,
 	FormFiltersBar,
 	FormFiltersField,
 	FormFiltersRow,
 	FormFiltersSuffix,
-} from 'ui/form'
-import { Input } from 'ui/input'
+} from 'ui/modules/form'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
 import { FiltersReset, FilterValue } from './parts.tsx'
 

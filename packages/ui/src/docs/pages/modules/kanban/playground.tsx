@@ -10,7 +10,7 @@ import {
 	KanbanColumnHeader,
 	KanbanColumnTitle,
 	type KanbanProps,
-} from 'ui/kanban'
+} from 'ui/modules/kanban'
 import { useIntl } from 'ui/primitives/intl'
 import { Text } from 'ui/text'
 import { type Column, columns as initialColumns, type Load } from './loads.ts'

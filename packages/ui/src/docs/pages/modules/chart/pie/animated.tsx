@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { PieChart } from 'ui/chart'
-import { Flex } from 'ui/flex'
-import { Stack } from 'ui/stack'
+import { PieChart } from 'ui/modules/chart'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { sources } from '../data.ts'
 
 export default function Animated() {

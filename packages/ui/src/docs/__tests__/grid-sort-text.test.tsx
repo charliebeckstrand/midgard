@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { GridColumn } from 'ui/grid'
+import type { GridColumn } from 'ui/modules/grid'
 import { describe, expect, it } from 'vitest'
 import { columnAccessor } from '../../modules/grid/engine/grid-column/accessor.ts'
 import { LOCALES } from '../app/language.ts'

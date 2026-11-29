@@ -1,5 +1,5 @@
 import { Button } from 'ui/button'
-import { Flex } from 'ui/flex'
+import { Flex } from 'ui/structure/flex'
 
 export default function WithActions() {
 	return (

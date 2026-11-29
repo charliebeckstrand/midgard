@@ -1,4 +1,4 @@
-import { LineChart } from 'ui/chart'
+import { LineChart } from 'ui/modules/chart'
 import { useIntl } from 'ui/primitives/intl'
 import { freight } from '../data.ts'
 

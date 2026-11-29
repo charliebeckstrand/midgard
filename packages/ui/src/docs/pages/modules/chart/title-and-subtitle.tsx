@@ -1,4 +1,4 @@
-import { BarChart } from 'ui/chart'
+import { BarChart } from 'ui/modules/chart'
 import { months } from './data.ts'
 
 export default function TitleAndSubtitle() {

@@ -1,10 +1,10 @@
 import { type FormEvent, useState } from 'react'
 import { Button } from 'ui/button'
 import { Field, Label } from 'ui/fieldset'
-import { Flex } from 'ui/flex'
 import { Input } from 'ui/input'
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from 'ui/popover'
-import { Stack } from 'ui/stack'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { files } from './files.ts'
 

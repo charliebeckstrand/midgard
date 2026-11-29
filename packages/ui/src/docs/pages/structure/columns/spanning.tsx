@@ -1,5 +1,5 @@
 import { Card } from 'ui/card'
-import { Columns, ColumnsItem } from 'ui/columns'
+import { Columns, ColumnsItem } from 'ui/structure/columns'
 
 export default function Spanning() {
 	return (

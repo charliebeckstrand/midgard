@@ -1,6 +1,6 @@
-import { Grid, type GridCellClickContext } from 'ui/grid'
 import { JsonTree } from 'ui/json-tree'
-import { Stack } from 'ui/stack'
+import { Grid, type GridCellClickContext } from 'ui/modules/grid'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { columns, type Person, people } from '../data.tsx'
 import { useClickInspector } from './use-click-inspector.ts'

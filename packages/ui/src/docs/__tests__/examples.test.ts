@@ -109,7 +109,7 @@ describe('the code of a playground', () => {
 	it('cuts a type that only the parameter names, and keeps a type that other code names', async () => {
 		const { code, printed } = await showCode(
 			[
-				"import { Kanban, type KanbanProps } from 'ui/kanban'",
+				"import { Kanban, type KanbanProps } from 'ui/modules/kanban'",
 				"import { type Column, type Load, loads } from './loads.ts'",
 				'',
 				'type Board = KanbanProps<Load, Column>',
@@ -124,7 +124,7 @@ describe('the code of a playground', () => {
 
 		expect(code).toBe(
 			[
-				"import { Kanban } from 'ui/kanban'",
+				"import { Kanban } from 'ui/modules/kanban'",
 				"import { type Load, loads } from './loads.ts'",
 				'',
 				'export default function KanbanPlayground() {',
@@ -162,7 +162,7 @@ describe('the files of an example', () => {
 		const file = path.join(pages, 'modules', 'grid', 'editing', 'editable.tsx')
 
 		const code = [
-			"import { Grid } from 'ui/grid'",
+			"import { Grid } from 'ui/modules/grid'",
 			"import { rows } from './data.ts'",
 			"import { People } from './people.tsx'",
 			"import { Shell } from '../../../../kit/shell.tsx'",

@@ -1,6 +1,6 @@
 import { connection } from 'next/server'
 import { seed } from 'shared/queries'
-import type { MapFeatureCollection } from 'ui/map'
+import type { MapFeatureCollection } from 'ui/modules/map'
 import type { DrawerSeed } from '../components/election-drawer'
 import { CountyMap } from '../components/race-detail/county-map'
 import type { Election } from '../elections/registry'

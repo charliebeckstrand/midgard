@@ -1,4 +1,4 @@
-import { SeatChart } from 'ui/chart'
+import { SeatChart } from 'ui/modules/chart'
 import { Stat, StatLabel, StatValue } from 'ui/stat'
 
 export default function CenterContent() {

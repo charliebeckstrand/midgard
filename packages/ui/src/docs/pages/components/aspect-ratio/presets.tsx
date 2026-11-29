@@ -1,7 +1,7 @@
 import { AspectRatio } from 'ui/aspect-ratio'
 import { Card } from 'ui/card'
 import { Code } from 'ui/code'
-import { Columns } from 'ui/columns'
+import { Columns } from 'ui/structure/columns'
 import { ratios } from './ratios.ts'
 
 export default function Presets() {

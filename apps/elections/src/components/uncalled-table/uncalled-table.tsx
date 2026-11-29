@@ -3,7 +3,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { Badge } from 'ui/badge'
 import { Collapse, CollapsePanel, CollapseTrigger } from 'ui/collapse'
-import type { GridSortState } from 'ui/grid'
+import type { GridSortState } from 'ui/modules/grid'
 import { Placeholder } from 'ui/placeholder'
 import { Flex } from 'ui/structure/flex'
 import type { Election } from '../../elections/registry'

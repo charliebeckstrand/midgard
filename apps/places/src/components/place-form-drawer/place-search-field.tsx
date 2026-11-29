@@ -2,7 +2,7 @@
 
 import { AddressInput, type AddressSuggestion } from 'ui/address-input'
 import { Field, Label, Message } from 'ui/fieldset'
-import { useFormActions } from 'ui/form'
+import { useFormActions } from 'ui/modules/form'
 import { addressLine } from './location-form'
 import { placeGeocoder } from './place-geocoder'
 import { useNameFill } from './use-name-fill'

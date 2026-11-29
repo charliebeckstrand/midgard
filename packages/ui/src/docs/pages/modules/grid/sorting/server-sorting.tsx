@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Grid, type GridSortState } from 'ui/grid'
 import { useTimeout } from 'ui/hooks'
+import { Grid, type GridSortState } from 'ui/modules/grid'
 import { useIntl } from 'ui/primitives/intl'
 import { personStatuses, roles } from '../../../../data/people.ts'
 import { columns, type Person, people } from '../data.tsx'

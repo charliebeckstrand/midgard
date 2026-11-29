@@ -1,4 +1,4 @@
-import type { QueryField, QueryGroup } from 'ui/query'
+import type { QueryField, QueryGroup } from 'ui/modules/query'
 
 export const fields: QueryField[] = [
 	{ name: 'name', label: 'Name', type: 'text' },

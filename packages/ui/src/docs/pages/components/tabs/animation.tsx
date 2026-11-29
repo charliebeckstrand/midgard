@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Tab, TabContent, TabContents, TabList, Tabs } from 'ui/tabs'
 import { Text } from 'ui/text'
 import { settings } from './settings.ts'

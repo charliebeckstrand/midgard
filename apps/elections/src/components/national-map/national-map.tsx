@@ -1,6 +1,6 @@
 'use client'
 
-import { MapPlat } from 'ui/map'
+import { MapPlat } from 'ui/modules/map'
 import { Stack } from 'ui/structure/stack'
 import statesAtlas from 'us-atlas/states-albers-10m.json'
 import type { Contest, Election } from '../../elections/registry'

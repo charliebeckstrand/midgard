@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Button } from 'ui/button'
 import { Card, CardBody, CardHeader, CardTitle } from 'ui/card'
-import { Flex } from 'ui/flex'
+import { Flex } from 'ui/structure/flex'
 
 // A pane beside the chat: a card with a title, a Clear control while a
 // selection applies, and a surface under them. The card is as tall as its

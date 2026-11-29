@@ -1,6 +1,6 @@
 import { Button } from 'ui/button'
-import { Flex } from 'ui/flex'
 import { useHasHover } from 'ui/hooks'
+import { Flex } from 'ui/structure/flex'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
 
 export default function InteractiveContent() {

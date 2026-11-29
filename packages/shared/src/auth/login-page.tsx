@@ -10,10 +10,16 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { type ReactNode, Suspense } from 'react'
 import { Button } from 'ui/button'
 import { Field, Label, Message } from 'ui/fieldset'
-import { Form, FormError, FormSubmit, type FormSubmitHandler, useFormActions } from 'ui/form'
 import { Input } from 'ui/input'
 import { AuthLayout } from 'ui/layouts'
 import { Link } from 'ui/link'
+import {
+	Form,
+	FormError,
+	FormSubmit,
+	type FormSubmitHandler,
+	useFormActions,
+} from 'ui/modules/form'
 import { PasswordInput } from 'ui/password-input'
 import { type MessageDescriptor, useIntl } from 'ui/primitives/intl'
 import { Text } from 'ui/text'

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { Flex } from 'ui/flex'
 import { PdfViewer } from 'ui/pdf-viewer'
-import { Stack } from 'ui/stack'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { pages, regions } from './statement.ts'
 
 export default function DrivenFromAList() {

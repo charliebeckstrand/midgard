@@ -6,7 +6,7 @@ import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { List, ListItem, ListLabel } from 'ui/list'
 import { defineMessages, IntlMessage, useIntl } from 'ui/primitives/intl'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { sectionLabel } from '../../app/app-messages.ts'
 import {

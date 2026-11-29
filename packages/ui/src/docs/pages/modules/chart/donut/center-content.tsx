@@ -1,4 +1,4 @@
-import { DonutChart } from 'ui/chart'
+import { DonutChart } from 'ui/modules/chart'
 import { useIntl } from 'ui/primitives/intl'
 import { Stat, StatLabel, StatValue } from 'ui/stat'
 import { sources } from '../data.ts'

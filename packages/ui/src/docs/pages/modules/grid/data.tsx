@@ -1,6 +1,6 @@
 import { Badge } from 'ui/badge'
 import { DateTime } from 'ui/date-time'
-import type { GridColumn } from 'ui/grid'
+import type { GridColumn } from 'ui/modules/grid'
 import { useIntl } from 'ui/primitives/intl'
 import {
 	departments,

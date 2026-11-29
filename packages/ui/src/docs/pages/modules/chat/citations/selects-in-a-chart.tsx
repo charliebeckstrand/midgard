@@ -1,14 +1,14 @@
 import { useCallback, useState } from 'react'
-import { BarChart } from 'ui/chart'
+import { BarChart } from 'ui/modules/chart'
 import {
 	type ChatCitation,
 	ChatCitationProvider,
 	type ChatMessageData,
 	ChatTranscript,
 	toCategorySelection,
-} from 'ui/chat'
+} from 'ui/modules/chat'
 import { ResizableGroup, ResizableHandle, ResizablePanel } from 'ui/resizable'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { dayNames as day } from '../../../../data/calendar.ts'
 import { lateByDay } from '../late-stops.ts'
 import { Pane } from './pane.tsx'

@@ -1,8 +1,8 @@
 'use client'
 
 import { Card } from 'ui/card'
-import { ChartHeaderActionsFallback, SeatChart } from 'ui/chart'
 import { Link } from 'ui/link'
+import { ChartHeaderActionsFallback, SeatChart } from 'ui/modules/chart'
 import { Odometer } from 'ui/odometer'
 import { HeaderActions, HeaderActionsSlot } from 'ui/primitives/header-actions'
 import { Flex } from 'ui/structure/flex'

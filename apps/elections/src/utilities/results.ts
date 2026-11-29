@@ -1,5 +1,5 @@
 import { foldText } from 'ui/core'
-import type { MapCategory } from 'ui/map'
+import type { MapCategory } from 'ui/modules/map'
 import type { Contest } from '../elections/registry'
 import { stateOfKey, type UsState } from '../elections/us-states'
 import type {

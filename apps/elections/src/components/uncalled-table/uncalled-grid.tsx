@@ -1,6 +1,6 @@
 'use client'
 
-import { Grid, type GridColumn, type GridSortState } from 'ui/grid'
+import { Grid, type GridColumn, type GridSortState } from 'ui/modules/grid'
 import { ProgressBar } from 'ui/progress'
 import { Flex } from 'ui/structure/flex'
 import { Swatch } from 'ui/swatch'

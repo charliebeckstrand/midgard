@@ -1,7 +1,7 @@
 import { Check, Clock, X } from 'lucide-react'
 import { Badge } from 'ui/badge'
-import { Flex } from 'ui/flex'
 import { Icon } from 'ui/icon'
+import { Flex } from 'ui/structure/flex'
 
 export default function WithIcon() {
 	return (

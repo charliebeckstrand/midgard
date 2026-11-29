@@ -1,7 +1,7 @@
 import { Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Flex } from 'ui/flex'
 import { IconButton } from 'ui/icon-button'
+import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 
 export default function Disabled() {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChatList, ChatListItem } from 'ui/chat'
+import { ChatList, ChatListItem } from 'ui/modules/chat'
 
 const conversations = [
 	{ id: '1', title: 'Monday route plan' },

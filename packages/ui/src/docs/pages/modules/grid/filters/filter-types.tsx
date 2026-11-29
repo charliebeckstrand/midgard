@@ -1,5 +1,5 @@
 import { Badge } from 'ui/badge'
-import { Grid, type GridColumn } from 'ui/grid'
+import { Grid, type GridColumn } from 'ui/modules/grid'
 import { type Task, tasks } from '../../../../data/tasks.ts'
 import { DayText } from '../data.tsx'
 

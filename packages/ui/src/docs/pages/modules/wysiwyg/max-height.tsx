@@ -1,5 +1,5 @@
 import { Field, Label } from 'ui/fieldset'
-import { Wysiwyg, WysiwygToolbar } from 'ui/wysiwyg'
+import { Wysiwyg, WysiwygToolbar } from 'ui/modules/wysiwyg'
 import { drafts } from './drafts.ts'
 
 export default function MaxHeight() {

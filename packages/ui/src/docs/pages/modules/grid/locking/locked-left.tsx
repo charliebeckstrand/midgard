@@ -1,4 +1,4 @@
-import { Grid, type GridColumn } from 'ui/grid'
+import { Grid, type GridColumn } from 'ui/modules/grid'
 import { type Employee, employeeColumns, employees } from '../data.tsx'
 
 // A locked column stays at its edge, and no control releases it. Name is

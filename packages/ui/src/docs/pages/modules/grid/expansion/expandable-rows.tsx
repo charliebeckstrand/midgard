@@ -1,5 +1,5 @@
-import { Grid, type GridColumn } from 'ui/grid'
-import { Stack } from 'ui/stack'
+import { Grid, type GridColumn } from 'ui/modules/grid'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { roles } from '../../../../data/people.ts'
 import { columns, type Person, people, StatusBadge } from '../data.tsx'

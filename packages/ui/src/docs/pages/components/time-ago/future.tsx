@@ -1,4 +1,4 @@
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { TimeAgo } from 'ui/time-ago'
 import { DAY, HOUR, MINUTE, useNow } from './use-now.ts'
 

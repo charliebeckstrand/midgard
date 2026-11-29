@@ -1,4 +1,4 @@
-import { type LngLat, MapMarker, MapPlat } from 'ui/map'
+import { type LngLat, MapMarker, MapPlat } from 'ui/modules/map'
 import { useIntl } from 'ui/primitives/intl'
 import { miles, states } from '../data.ts'
 import { destinations, hub } from '../routes.ts'

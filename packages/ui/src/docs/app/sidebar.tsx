@@ -3,7 +3,6 @@ import { memo, use, useEffect, useMemo, useRef } from 'react'
 import { useLocation } from 'react-router'
 import { Collapse, CollapsePanel, CollapseTrigger } from 'ui/collapse'
 import { cn, dataAttr } from 'ui/core'
-import { Flex } from 'ui/flex'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
 import { IntlMessage, useIntl } from 'ui/primitives/intl'
@@ -18,6 +17,7 @@ import {
 	SidebarList,
 	SidebarSection,
 } from 'ui/sidebar'
+import { Flex } from 'ui/structure/flex'
 import type { PageLink } from '../plugin/pages.ts'
 import { SearchButton } from '../search/ui/search-button.tsx'
 import { appMessages, sectionLabel } from './app-messages.ts'

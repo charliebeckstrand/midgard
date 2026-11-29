@@ -1,4 +1,4 @@
-import { Grid, type GridColumnGroup } from 'ui/grid'
+import { Grid, type GridColumnGroup } from 'ui/modules/grid'
 import { columns, people } from '../data.tsx'
 
 // A collapsible group folds to its first column. `defaultCollapsed` starts it

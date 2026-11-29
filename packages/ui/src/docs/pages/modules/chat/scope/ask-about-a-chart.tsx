@@ -1,5 +1,5 @@
 import { Button } from 'ui/button'
-import { BarChart } from 'ui/chart'
+import { BarChart } from 'ui/modules/chart'
 import {
 	type ChatCitation,
 	ChatPrompt,
@@ -7,9 +7,9 @@ import {
 	type ChatTransport,
 	useChatDraft,
 	useChatSend,
-} from 'ui/chat'
+} from 'ui/modules/chat'
 import { ResizableGroup, ResizableHandle, ResizablePanel } from 'ui/resizable'
-import { Stack } from 'ui/stack'
+import { Stack } from 'ui/structure/stack'
 import { lateByDay } from '../late-stops.ts'
 
 const dataset = { label: 'Late stops by day' }

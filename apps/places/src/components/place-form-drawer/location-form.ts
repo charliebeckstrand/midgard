@@ -1,5 +1,5 @@
 import type { AddressProvider, AddressSuggestion } from 'ui/address-input'
-import type { FormProps } from 'ui/form'
+import type { FormProps } from 'ui/modules/form'
 import type { LocationDraft } from '../../types'
 import { addressQueries } from './place-address-query'
 

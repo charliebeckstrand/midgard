@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { BarChart, type ChartLegendPlacement } from 'ui/chart'
 import { Field, Label } from 'ui/fieldset'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
+import { BarChart, type ChartLegendPlacement } from 'ui/modules/chart'
 import { legendPlacements, months } from './data.ts'
 
 export default function LegendPlacement() {

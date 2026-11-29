@@ -12,12 +12,12 @@ import {
 	DialogTitle,
 } from 'ui/dialog'
 import { Field, Label } from 'ui/fieldset'
-import { Flex } from 'ui/flex'
-import { Form, FormSubmit } from 'ui/form'
-import { Grid, type GridColumn } from 'ui/grid'
+import { Form, FormSubmit } from 'ui/modules/form'
+import { Grid, type GridColumn } from 'ui/modules/grid'
 import { NumberInput } from 'ui/number-input'
 import { useIntl } from 'ui/primitives/intl'
-import { Stack } from 'ui/stack'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { EditHelp } from './people.tsx'
 
 type BillingRate = { id: number; name: string; hourly: number; daily: number; billable: number }

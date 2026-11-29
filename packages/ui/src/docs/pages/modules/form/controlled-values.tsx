@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
 import { Field, Label } from 'ui/fieldset'
-import { Flex } from 'ui/flex'
-import { Form } from 'ui/form'
 import { Input } from 'ui/input'
-import { Stack } from 'ui/stack'
+import { Form } from 'ui/modules/form'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 
 type Profile = { name: string; email: string }
 

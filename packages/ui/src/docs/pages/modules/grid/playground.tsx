@@ -1,4 +1,4 @@
-import { Grid, type GridProps } from 'ui/grid'
+import { Grid, type GridProps } from 'ui/modules/grid'
 import { columns, type Person, people } from './data.tsx'
 
 export default function GridPlayground(props: GridProps<Person>) {
