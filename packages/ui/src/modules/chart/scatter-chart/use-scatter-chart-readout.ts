@@ -29,9 +29,7 @@ function scatterReadout(
 	format: (value: number) => string,
 	formatX: (value: number) => string,
 	formatSize: (value: number) => string,
-): ChartReadout | null {
-	if (visible.length === 0 || uniqueXs.length === 0) return null
-
+): ChartReadout {
 	return {
 		categories: uniqueXs.map(formatX),
 		rows: visible.map((meta) => ({
@@ -52,22 +50,7 @@ function scatterReadout(
  * decides one exists. The first consumer (the hover tooltip, the deferred
  * table) materializes it off that path.
  *
- * @internal
- */
-function buildReadout(
-	visible: ScatterMeta[],
-	uniqueXs: number[],
-	format: (value: number) => string,
-	formatX: (value: number) => string,
-	formatSize: (value: number) => string,
-): (() => ChartReadout | null) | null {
-	if (visible.length === 0 || uniqueXs.length === 0) return null
-
-	return once(() => scatterReadout(visible, uniqueXs, format, formatX, formatSize))
-}
-
-/**
- * The readout thunk, memoized on the visible metas, the x values, and the three
+ * The thunk is memoized on the visible metas, the x values, and the three
  * formats. The chart body holds the metas and the x values while the rows and
  * the series stay the same, so a parent render keeps the thunk. A new thunk
  * would format each cell of the hidden table again, and the deferred table
@@ -81,9 +64,12 @@ export function useScatterChartReadout(
 	format: (value: number) => string,
 	formatX: (value: number) => string,
 	formatSize: (value: number) => string,
-): (() => ChartReadout | null) | null {
+): (() => ChartReadout) | null {
 	return useMemo(
-		() => buildReadout(visible, uniqueXs, format, formatX, formatSize),
+		() =>
+			visible.length === 0 || uniqueXs.length === 0
+				? null
+				: once(() => scatterReadout(visible, uniqueXs, format, formatX, formatSize)),
 		[visible, uniqueXs, format, formatX, formatSize],
 	)
 }
