@@ -13,7 +13,6 @@ import {
 import { Button } from '../../../../components/button'
 import { IconButton } from '../../../../components/icon-button'
 import { Popover, PopoverContent, PopoverTrigger } from '../../../../components/popover'
-import { Swatch } from '../../../../components/swatch'
 import { Text } from '../../../../components/text'
 import { ariaAttr } from '../../../../core/aria-attr'
 import { cn } from '../../../../core/cn'
@@ -22,13 +21,13 @@ import { isRtl } from '../../../../hooks/a11y/logical-arrow'
 import { useReportedChange } from '../../../../hooks/use-reported-change'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
 import { useIntl } from '../../../../primitives/intl/use-intl'
-import { type ChartColorSlot, k } from '../../../../recipes/kata/chart'
+import { k } from '../../../../recipes/kata/chart'
 import type { Orientation } from '../../../../types/orientation'
 import { focusDropped } from '../../../../utilities/focus-dropped'
 import { focusFromInput } from '../../../../utilities/last-input'
 import { observeResizeBeforePaint } from '../../../../utilities/observe-resize-before-paint'
 import { chartMessages } from '../chart-messages'
-import { ChartSwatch, keptInk } from '../chart-pattern-defs'
+import { ChartSwatch, type ChartSwatchKey } from '../chart-pattern-defs'
 import { useChartActions } from '../context'
 import { OVERFLOW_CHIP_RESERVE, visibleLegendCount } from './fit'
 import { LEGEND_TOUCH_ROWS, LegendSwitch } from './legend-switch'
@@ -186,34 +185,6 @@ const ROW_CONTROLS = 'button[data-slot="chart-legend-item"]'
 /** The stable empty set a legend without a reference toggle reads for its off chips. @internal */
 const EMPTY_HIDDEN: ReadonlySet<number> = new Set()
 
-/** Props for {@link ChartLegendSwatch}. @internal */
-type ChartLegendSwatchProps = {
-	item: ChartLegendItem
-	/** The `texture` prop is on, so the square swatch hatches in every mode. */
-	texture: boolean
-}
-
-/**
- * The key of a series switch: the {@link ChartSwatch} that mirrors the marks of
- * the series. The row entry and the overflow switch use it.
- *
- * @internal
- */
-function ChartLegendSwatch({ item, texture }: ChartLegendSwatchProps) {
-	return (
-		<ChartSwatch
-			swatch={item.swatch}
-			swatchClass={item.swatchClass}
-			swatchColor={item.swatchColor}
-			color={item.color}
-			dashed={item.dashed}
-			hollow={item.hollow}
-			inked={item.inked}
-			active={texture}
-		/>
-	)
-}
-
 /** Props for {@link ChartLegendEntry}. @internal */
 type ChartLegendEntryProps = ChartLegendItem & {
 	/** The series is toggled off: strike the label and dim the swatch. */
@@ -267,7 +238,7 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 			label={item.label}
 			ghost={ghost}
 			className={cn(panel && 'w-full min-w-0 justify-start')}
-			keys={<ChartLegendSwatch item={item} texture={texture} />}
+			keys={<ChartSwatch {...item} active={texture} />}
 			detail={
 				item.detail && (
 					<Text
@@ -319,7 +290,7 @@ function ChartLegendOverflowSwitch({
 			onClick={() => onToggle(item.index)}
 			{...emphasis.bind(item.index)}
 		>
-			<ChartLegendSwatch item={item} texture={texture} />
+			<ChartSwatch {...item} active={texture} />
 
 			<Text
 				as="span"
@@ -403,31 +374,28 @@ function ChartLegendReferenceValue({ value }: { value?: string }) {
 }
 
 /**
- * The key of a reference entry: a line {@link Swatch} that runs in the
- * direction of its rule, dashed unless the rule is solid. A palette slot inks
- * it through its `currentColor` class, and a raw color inks it inline. A
- * vertical line takes the width of a horizontal one, so the labels of a column
- * of entries start at one edge.
+ * The key of a reference entry: a line {@link ChartSwatch} that runs in the
+ * direction of its rule, dashed unless the rule is solid. A vertical line takes
+ * the width of a horizontal one, so the labels of a column of entries start at
+ * one edge.
  *
  * @internal
  */
 function ChartLegendReferenceSwatch({ reference }: { reference: ChartLegendReference }) {
-	const variant = reference.dashed === false ? 'solid' : 'dashed'
-
 	return (
-		<Swatch
-			shape="line"
-			variant={variant}
+		<ChartSwatch
+			swatch="line"
+			dashed={reference.dashed !== false}
+			swatchClass={reference.swatchClass}
+			swatchColor={reference.color}
 			orientation={reference.orientation}
-			color={reference.swatchClass || undefined}
-			style={reference.color ? { color: reference.color } : undefined}
-			className={cn(keptInk(variant), k.legend.off.key)}
+			active={false}
 		/>
 	)
 }
 
 /** One legend entry: the series name keyed by its mark-mirroring swatch. @internal */
-export type ChartLegendItem = {
+export type ChartLegendItem = ChartSwatchKey & {
 	/**
 	 * The series' own index. The toggle, emphasis, and `hidden` set key off it, not
 	 * the entry's position. The legend can therefore list its switches in a
@@ -435,35 +403,8 @@ export type ChartLegendItem = {
 	 */
 	index: number
 	label: string
-	/** currentColor class carrying the series color; empty for a raw color, which inks inline. */
-	swatchClass: string
-	/** A raw series color inked inline on the swatch's `currentColor`; unset for a palette slot. */
-	swatchColor?: string
-	/** Swatch shape, mirroring the mark: `rect` for bars and slices, `line` for lines. */
-	swatch: 'rect' | 'line'
-	/**
-	 * Whether the series' `line` swatch dashes, mirroring a dashed stroke: solid
-	 * by default, unlike a reference chip, which dashes by default. Only a `line`
-	 * swatch dashes; a `rect` ignores it.
-	 * @defaultValue false
-	 */
-	dashed?: boolean
-	/**
-	 * Whether the `rect` swatch is a frame, not a fill, mirroring a mark drawn
-	 * as a ring, such as a seat that is not called. A hollow swatch takes no
-	 * texture.
-	 * @defaultValue false
-	 */
-	hollow?: boolean
-	/** The slot color, so a textured legend swatch mirrors the mark's tile; unset for a raw color. */
-	color?: ChartColorSlot
 	/** A trailing readout: the side panel carries each slice's live share. */
 	detail?: string
-	/**
-	 * Whether the mark takes no tile and keeps its hue under forced colors, as a
-	 * disc does. The `rect` swatch then keeps the hue too, and takes no hatch.
-	 */
-	inked?: boolean
 }
 
 /**
