@@ -50,26 +50,36 @@ const PAGE_SIZE = 5
  * A new cut can unmount the control that holds the focus: a switch folds into
  * the `+N` chip, or the chip goes when every control fits. The focus would then
  * fall to the document body. The hook keeps the focused control of the row
- * before each cut, and calls `onFocusLost` after the commit when that control
- * is gone.
+ * before each cut. After the commit, when that control is gone, it moves the
+ * focus back into the row ({@link findReseatTarget}) and calls `onFocusLost`.
  *
- * @param labels - The labels of every control in render order, joined. A change
- * of them measures again.
+ * @param list - The series switches in render order. A change of their labels
+ * measures again.
  * @param row - The visible row, whose focus a cut can drop.
- * @param onFocusLost - Moves the focus after a cut unmounted the focused control.
- * @returns The ref of the ghost, and the count of controls that show.
+ * @param onFocusLost - Runs after the focus moves back into the row.
+ * @returns The ref of the ghost, the switches that show, and the switches that
+ * the `+N` chip holds.
  * @internal
  */
 function useLegendFit(
-	labels: string,
-	count: number,
+	list: ChartLegendItem[],
 	maxRows: number | undefined,
-	row: RefObject<HTMLElement | null>,
+	row: RefObject<HTMLDivElement | null>,
 	onFocusLost: () => void,
-): [RefObject<HTMLDivElement | null>, number] {
+) {
 	const ghostRef = useRef<HTMLDivElement>(null)
 
+	const labels = list.map((item) => item.label).join('\u0000')
+
+	const count = list.length
+
 	const [visible, setVisible] = useState(count)
+
+	const reseat = useStableEvent(() => {
+		focusFromInput(findReseatTarget(row.current))
+
+		onFocusLost()
+	})
 
 	// The control of the row that held the focus when the last cut was set, and
 	// that cut.
@@ -86,8 +96,8 @@ function useLegendFit(
 
 		if (control.isConnected) return
 
-		if (focusDropped()) onFocusLost()
-	}, [visible, onFocusLost])
+		if (focusDropped()) reseat()
+	}, [visible, reseat])
 
 	// A layout effect, so the first cut lands before paint: the visible row never
 	// flashes its full height then collapses. The ghost holds every control at all
@@ -165,12 +175,13 @@ function useLegendFit(
 
 	// Never exceed the real count: a stale larger measurement (a control removed
 	// between renders) can't over-slice the list.
-	return [ghostRef, maxRows === undefined ? count : Math.min(visible, count)]
+	const cut = maxRows === undefined ? count : Math.min(visible, count)
+
+	return { ghostRef, shown: list.slice(0, cut), overflow: list.slice(cut) }
 }
 
-/** The series switches and reference chips of a row, in render order. @internal */
-const ROW_CONTROLS =
-	'button[data-slot="chart-legend-item"], button[data-slot="chart-legend-reference"]'
+/** The series switches of a row, in render order. @internal */
+const ROW_CONTROLS = 'button[data-slot="chart-legend-item"]'
 
 /** The stable empty set a legend without a reference toggle reads for its off chips. @internal */
 const EMPTY_HIDDEN: ReadonlySet<number> = new Set()
@@ -347,13 +358,6 @@ type ChartLegendReferenceSwitchProps = ChartLegendReference & {
 	onToggle: (index: number) => void
 	/** The legend's shared pointer and focus emphasis of the rules. */
 	emphasis: LegendEmphasis<number>
-	/**
-	 * Renders for measurement only, in the invisible ghost row. It carries a
-	 * distinct `chart-legend-reference-ghost` slot, so it never double-counts
-	 * with the interactive row.
-	 * @defaultValue false
-	 */
-	ghost?: boolean
 }
 
 /**
@@ -377,15 +381,13 @@ const ChartLegendReferenceSwitch = memo(function ChartLegendReferenceSwitch({
 	off,
 	onToggle,
 	emphasis,
-	ghost = false,
 	...reference
 }: ChartLegendReferenceSwitchProps) {
 	return (
 		<LegendSwitch
-			slot={ghost ? 'chart-legend-reference-ghost' : 'chart-legend-reference'}
+			slot="chart-legend-reference"
 			off={off}
 			label={reference.label}
-			ghost={ghost}
 			keys={<ChartLegendReferenceSwatch reference={reference} />}
 			detail={<ChartLegendReferenceValue value={reference.value} />}
 			onToggle={() => onToggle(reference.index)}
@@ -603,54 +605,9 @@ export function findReseatTarget(row: ParentNode | null): HTMLElement | undefine
 	)
 }
 
-/** A group of legend controls that a row cap can cut. @internal */
-type LegendGroup<T> = {
-	/** The visible row, whose focus a cut can drop. */
-	rowRef: RefObject<HTMLDivElement | null>
-	/** The ghost row that the fit measures ({@link useLegendFit}). */
-	ghostRef: RefObject<HTMLDivElement | null>
-	/** The controls that show in the row. */
-	shown: T[]
-	/** The controls that the `+N` chip holds. */
-	overflow: T[]
-}
-
 /**
- * The fit of the series switches of a stacked legend against `maxRows`.
- * Uncapped (`maxRows` undefined), every switch shows.
- *
- * @param rowRef - The visible row of the group.
- * @param onFocusLost - Runs after the focus moves back into the row, when a
- * cut unmounted the focused control.
- * @internal
- */
-function useLegendGroup<T extends { label: string }>(
-	list: T[],
-	maxRows: number | undefined,
-	rowRef: RefObject<HTMLDivElement | null>,
-	onFocusLost: () => void,
-): LegendGroup<T> {
-	// A cut that unmounts the focused control moves the focus back into the row.
-	const reseat = useStableEvent(() => {
-		focusFromInput(findReseatTarget(rowRef.current))
-
-		onFocusLost()
-	})
-
-	const [ghostRef, count] = useLegendFit(
-		list.map((control) => control.label).join('\u0000'),
-		list.length,
-		maxRows,
-		rowRef,
-		reseat,
-	)
-
-	return { rowRef, ghostRef, shown: list.slice(0, count), overflow: list.slice(count) }
-}
-
-/**
- * The invisible ghost row of a capped group, which always holds every control
- * of the group. The cut measures it, so the cut is exact and never flashes on
+ * The invisible ghost of a capped row, which always holds every control
+ * of the row. The cut measures it, so the cut is exact and never flashes on
  * resize the way a measure-then-cut of the visible row would. It overlays the
  * legend from the top of a relative wrapper the width of the legend, and sits
  * out of flow (`absolute`), so it adds no height. `inert` and `invisible` keep it unpainted and out of the
@@ -695,7 +652,7 @@ type LegendOverflowProps = {
 }
 
 /**
- * The `+N` chip of a capped group, opening the controls that do not fit as a
+ * The `+N` chip of a capped row, opening the controls that do not fit as a
  * popover switchboard. The popover is a roomy surface, so a long label wraps,
  * and a deep overflow scrolls rather than paginating.
  *
@@ -1082,7 +1039,7 @@ export function ChartLegend({
 		setSeriesFocus,
 	)
 
-	const series = useLegendGroup(pageItems, cap, ref, emphasis.sync)
+	const series = useLegendFit(pageItems, cap, ref, emphasis.sync)
 
 	const chips = useReferenceChips([ref], references, referenceHidden, onToggleReference)
 
@@ -1118,22 +1075,28 @@ export function ChartLegend({
 	)
 
 	const seriesControls = (
-		<LegendControls
-			group={series}
-			listRef={overflowRef}
-			onClose={closeOverflow}
-			renderShown={(item) => renderEntry(item, false)}
-			renderOverflow={(item) => (
-				<ChartLegendOverflowSwitch
-					key={item.index}
-					item={item}
-					off={hidden.has(item.index)}
-					texture={texture}
-					onToggle={onToggle}
-					emphasis={emphasis}
-				/>
+		<>
+			{series.shown.map((item) => renderEntry(item, false))}
+
+			{series.overflow.length > 0 && (
+				<LegendOverflow
+					count={series.overflow.length}
+					listRef={overflowRef}
+					onClose={closeOverflow}
+				>
+					{series.overflow.map((item) => (
+						<ChartLegendOverflowSwitch
+							key={item.index}
+							item={item}
+							off={hidden.has(item.index)}
+							texture={texture}
+							onToggle={onToggle}
+							emphasis={emphasis}
+						/>
+					))}
+				</LegendOverflow>
 			)}
-		/>
+		</>
 	)
 
 	const rootProps = { ref, 'data-slot': 'chart-legend', inert, ...toolbarProps }
@@ -1223,45 +1186,6 @@ function useLegendPages(items: ChartLegendItem[], panel: boolean): LegendPages {
 		count,
 		setPage,
 	}
-}
-
-/** Props for {@link LegendControls}. @internal */
-type LegendControlsProps<T> = {
-	/** The group, cut by its fit. */
-	group: LegendGroup<T>
-	/** The list of the overflow popover. */
-	listRef: RefObject<HTMLDivElement | null>
-	/** Clears the emphasis when the popover closes. */
-	onClose: () => void
-	/** Renders a control that shows in the row. */
-	renderShown: (control: T) => ReactNode
-	/** Renders a control in the overflow popover. */
-	renderOverflow: (control: T) => ReactNode
-}
-
-/**
- * The controls of one group that show, and the `+N` chip of the rest.
- *
- * @internal
- */
-function LegendControls<T>({
-	group,
-	listRef,
-	onClose,
-	renderShown,
-	renderOverflow,
-}: LegendControlsProps<T>) {
-	return (
-		<>
-			{group.shown.map(renderShown)}
-
-			{group.overflow.length > 0 && (
-				<LegendOverflow count={group.overflow.length} listRef={listRef} onClose={onClose}>
-					{group.overflow.map(renderOverflow)}
-				</LegendOverflow>
-			)}
-		</>
-	)
 }
 
 /** Props for {@link ChartLegendPanel}. @internal */

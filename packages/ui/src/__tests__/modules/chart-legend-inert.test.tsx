@@ -584,14 +584,14 @@ describe('chart legend fit after a label change', () => {
 })
 
 describe('findReseatTarget', () => {
-	/** A row with a chip for each label, and a `+N` chip if asked. */
+	/** A row with a series switch for each label, and a `+N` chip if asked. */
 	function row(labels: string[], more = false) {
 		const element = document.createElement('div')
 
 		for (const label of labels) {
 			const chip = document.createElement('button')
 
-			chip.dataset.slot = 'chart-legend-reference'
+			chip.dataset.slot = 'chart-legend-item'
 
 			chip.textContent = label
 
