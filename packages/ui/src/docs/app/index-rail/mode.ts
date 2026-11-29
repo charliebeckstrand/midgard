@@ -10,6 +10,12 @@ import type { StoredChoice } from '../../../utilities/stored-choice.ts'
 // The rules of {@link RAIL_RULES} hide the parts that the choice removes, from
 // the first paint to the render that applies the stored choice. Thus the first
 // paint has the final layout (CONVENTIONS §3.13).
+//
+// The root class tells the choice at the load of the page only. When the
+// choice changes, in this tab or in another, the class goes away
+// ({@link retireRailRootClass}), and the render alone shows the choice from
+// then on. Thus a copy of the sidebar that mounts later, as in a drawer that
+// opens, shows the choice too.
 
 /** The choices of the rail: the whole rail, the icons of the sections only, or no rail. */
 export type RailMode = 'rail' | 'icons' | 'none'
@@ -36,14 +42,25 @@ export function railRootClasses(cookies = ''): string[] {
 }
 
 /**
- * The style rules that apply the choice of the root class until the reader
- * changes the choice. The rail stamps `data-docs-live` from then on
- * (`useRailMode`).
- * "Icons" hides the letters of each section, and "None" hides the rail and
- * gives its room to the body.
+ * Removes the class of `root` for a choice that is not `mode`, the stored
+ * choice. The class does not come back, so the first change of the choice
+ * removes it for the life of the page. Call it in the browser only.
+ */
+export function retireRailRootClass(root: Element, mode: RailMode) {
+	for (const choice of RAIL_CHOICE.values) {
+		if (choice !== mode) root.classList.remove(`${CLASS_PREFIX}${choice}`)
+	}
+}
+
+/**
+ * The style rules that apply the choice of the root class while the class
+ * stays ({@link retireRailRootClass}). "Icons" hides the letters of each
+ * section, and "None" hides the rail and gives its room to the body. With
+ * "Icons", the letters that leave in the render after hydration thus stay
+ * hidden while their exit runs, and the icons do not move.
  */
 export const RAIL_RULES = [
-	`:root.${CLASS_PREFIX}icons [data-slot="index-rail"]:not([data-docs-live]) [data-docs-rail]{display:none}`,
-	`:root.${CLASS_PREFIX}none [data-slot="index-rail"]:not([data-docs-live]){display:none}`,
-	`:root.${CLASS_PREFIX}none :has(>[data-slot="index-rail"]:not([data-docs-live])){margin-inline-end:0}`,
+	`:root.${CLASS_PREFIX}icons [data-slot="index-rail"] [data-docs-rail]{display:none}`,
+	`:root.${CLASS_PREFIX}none [data-slot="index-rail"]{display:none}`,
+	`:root.${CLASS_PREFIX}none :has(>[data-slot="index-rail"]){margin-inline-end:0}`,
 ].join('')

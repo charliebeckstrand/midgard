@@ -109,7 +109,7 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 
 	const { current, isOpen, isLive, setOpen } = useSectionsOpen(folders, useCurrentPage(pages))
 
-	const { mode: railMode, live: railLive } = useRailMode()
+	const railMode = useRailMode()
 
 	return (
 		<Sidebar aria-label={intl.formatMessage(appMessages.pages)}>
@@ -182,7 +182,6 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 						sections={sections}
 						isOpen={railMode === 'icons' ? noLetters : isOpen}
 						bodyRef={bodyRef}
-						live={railLive}
 					/>
 				)}
 			</Flex>

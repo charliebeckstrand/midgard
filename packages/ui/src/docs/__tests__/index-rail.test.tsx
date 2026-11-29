@@ -8,6 +8,7 @@ import { it, onFakeClock } from '../../__tests__/helpers/fake-clock'
 import { stubResizeObserver } from '../../__tests__/helpers/stub-resize-observer'
 import { UIProvider } from '../../providers/ui'
 import { clamp } from '../../utilities/clamp.ts'
+import { writeCookie } from '../../utilities/cookie.ts'
 import { RAIL_RULES, railRootClasses } from '../app/index-rail/mode.ts'
 import { bandAt, getEntries, getGroups, getLetters, toKey } from '../app/index-rail/model.ts'
 import { HOLD_DELAY, useRailGesture } from '../app/index-rail/use-rail-gesture.ts'
@@ -915,6 +916,8 @@ describe('the choice of the rail', () => {
 		localStorage.clear()
 
 		clearCookies()
+
+		document.documentElement.classList.remove('docs-rail-icons', 'docs-rail-none')
 	})
 
 	it('shows the icons of the sections only, and the bubble of an icon', async ({ clock }) => {
@@ -953,27 +956,27 @@ describe('the choice of the rail', () => {
 
 		markup.innerHTML = renderToString(sidebar(PAGES))
 
-		const rail = markup.querySelector('[data-slot="index-rail"]')
-
-		expect(rail).not.toHaveAttribute('data-docs-live')
-
-		expect(rail?.querySelector('[data-docs-rail]')).not.toBeNull()
+		expect(markup.querySelector('[data-docs-rail]')).not.toBeNull()
 
 		expect(markup.querySelector('style')?.textContent).toContain(RAIL_RULES)
 	})
 
 	// The letters leave in the render after hydration, and their exit runs. The
 	// root class must still hide them, or they show again and the icons move.
-	it('keeps the root class in control with the stored choice', () => {
-		localStorage.setItem('docs-rail', 'icons')
+	it('keeps the root class while it gives the stored choice', () => {
+		document.documentElement.classList.add('docs-rail-icons')
 
-		const { rail } = renderSidebar()
+		writeCookie('docs-rail', 'icons')
 
-		expect(rail).not.toHaveAttribute('data-docs-live')
+		renderSidebar()
+
+		expect(document.documentElement).toHaveClass('docs-rail-icons')
 	})
 
-	it('stamps the rail as live once the reader changes the choice', () => {
-		localStorage.setItem('docs-rail', 'none')
+	it('removes the root class when the reader changes the choice', () => {
+		document.documentElement.classList.add('docs-rail-none')
+
+		writeCookie('docs-rail', 'none')
 
 		const { container } = render(
 			<>
@@ -984,9 +987,31 @@ describe('the choice of the rail', () => {
 
 		fireEvent.click(getByRole(container, 'combobox', { name: 'Sidebar navigation' }))
 
-		fireEvent.click(getByRole(document.body, 'option', { name: 'Icons' }))
+		fireEvent.click(getByRole(document.body, 'option', { name: 'Rail' }))
 
-		expect(container.querySelector('[data-slot="index-rail"]')).toHaveAttribute('data-docs-live')
+		expect(document.documentElement).not.toHaveClass('docs-rail-none')
+
+		expect(container.querySelector('[data-slot="index-rail"]')).not.toBeNull()
+	})
+
+	// A copy of the sidebar that mounts after the change, as in a drawer that
+	// opens, must not find the class of the load.
+	it('removes the root class on a change in another tab', () => {
+		document.documentElement.classList.add('docs-rail-none')
+
+		writeCookie('docs-rail', 'none')
+
+		const { container } = render(sidebar(PAGES))
+
+		writeCookie('docs-rail', 'rail')
+
+		act(() => {
+			window.dispatchEvent(new StorageEvent('storage', { key: 'docs-rail', newValue: 'rail' }))
+		})
+
+		expect(document.documentElement).not.toHaveClass('docs-rail-none')
+
+		expect(container.querySelector('[data-slot="index-rail"]')).not.toBeNull()
 	})
 
 	it('changes the rail from the settings, and stores the choice', () => {

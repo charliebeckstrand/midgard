@@ -1,32 +1,27 @@
-import { useState } from 'react'
-import { useHydrated } from 'ui/hooks'
+import { useEffect } from 'react'
 import { useStoredChoice } from '../../../hooks/use-stored-choice.ts'
-import { RAIL_CHOICE, type RailMode } from './mode.ts'
+import { readChoice, subscribeChoices } from '../../../utilities/stored-choice.ts'
+import { RAIL_CHOICE, type RailMode, retireRailRootClass } from './mode.ts'
 
 /**
- * The stored choice of the rail, and whether the root class no longer
- * decides it (`RAIL_RULES`). The server render and the hydration render have
- * the whole rail, and the render after hydration applies the stored choice.
- *
- * The root class stays in control while the choice is the one that the page
- * loaded with. Thus with "Icons", the letters that leave in the render after
- * hydration stay hidden while their exit runs, and the icons do not move.
- * When the reader changes the choice, in this tab or in another, the root
- * class is stale, so the rail is live from then on, and the change animates.
+ * The stored choice of the rail. The server render and the hydration render
+ * have the whole rail, and the render after hydration applies the stored
+ * choice. The root class hides the parts that the choice removes until the
+ * choice changes, in this tab or in another (`RAIL_RULES`). Then the class
+ * goes away, and the render alone shows the choice.
  */
-export function useRailMode(): { mode: RailMode; live: boolean } {
+export function useRailMode(): RailMode {
 	const [mode] = useStoredChoice(RAIL_CHOICE)
 
-	const hydrated = useHydrated()
+	useEffect(() => {
+		// The effect reads the store, not `mode`: after the hydration render,
+		// `mode` holds the fallback, which would remove a class that is current.
+		const retire = () => retireRailRootClass(document.documentElement, readChoice(RAIL_CHOICE))
 
-	// The choice that the first render after hydration applies.
-	const [loaded, setLoaded] = useState<RailMode | undefined>(undefined)
+		retire()
 
-	if (hydrated && loaded === undefined) setLoaded(mode)
+		return subscribeChoices(retire)
+	}, [])
 
-	const [live, setLive] = useState(false)
-
-	if (!live && loaded !== undefined && mode !== loaded) setLive(true)
-
-	return { mode, live }
+	return mode
 }
