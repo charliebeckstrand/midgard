@@ -1,4 +1,4 @@
-import api from 'virtual:docs/api/components/divider'
+import api from 'virtual:docs/api/structure/divider'
 import { ApiTable, ExamplePlayground } from '../../../kit/index.ts'
 import DividerPlayground from './playground.tsx'
 

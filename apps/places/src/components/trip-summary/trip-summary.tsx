@@ -1,10 +1,10 @@
 'use client'
 
 import { CalendarDays, MapPin } from 'lucide-react'
-import { Divider } from 'ui/divider'
 import { Heading } from 'ui/heading'
 import { List } from 'ui/list'
 import { useIntl } from 'ui/primitives/intl'
+import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import type { Place, Trip } from '../../types'

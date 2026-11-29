@@ -3,7 +3,7 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/toolbar'
-import { Divider } from '../divider'
+import { Divider } from '../../structure/divider'
 import { useToolbarContext } from './context'
 
 /**
