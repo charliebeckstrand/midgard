@@ -166,7 +166,7 @@ export function useTouchTap(
 
 			press.current = null
 
-			if (current === null || event.pointerType !== 'touch') return
+			if (current === null) return
 
 			// A drag, a pinch, or a lift at or past the tap window (a hold) is not a
 			// tap, and it ends the run.

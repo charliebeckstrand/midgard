@@ -391,6 +391,7 @@ export function ChoroplethChart<T = never>(props: ChoroplethChartProps<T>) {
 			rootRef={rootRef}
 			readout={readout}
 			title={title}
+			label={'aria-label' in map ? map['aria-label'] : undefined}
 			targetIndex={menuRegion}
 			fullscreen={<ChoroplethChart {...props} />}
 		>
@@ -415,9 +416,9 @@ export function ChoroplethChart<T = never>(props: ChoroplethChartProps<T>) {
 
 				{/* The touch menu button: in the header row of a box around the map, such
 				    as a dashboard tile, else in the corner of the map. */}
-				<ChartMenuButton title={title} place="host" />
+				<ChartMenuButton place="host" />
 
-				{mapRoot && createPortal(<ChartMenuButton title={title} place="corner" />, mapRoot)}
+				{mapRoot && createPortal(<ChartMenuButton place="corner" />, mapRoot)}
 			</div>
 		</ChartContextMenu>
 	)

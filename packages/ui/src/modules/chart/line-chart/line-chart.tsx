@@ -1,12 +1,11 @@
 'use client'
 
 import { useMemo } from 'react'
-import { once } from '../../../utilities/once'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
 import { valueLabelHeadroom } from '../engine/chart-geometry/label'
 import { buildLineSeries, type LineInterpolation } from '../engine/chart-geometry/line'
-import { nearestSeriesArea } from '../engine/chart-hit-test'
-import { AnimatedChartLineMarks, ChartLineMarks } from '../engine/chart-marks/line'
+import { washMarkAt } from '../engine/chart-hit-test'
+import { ChartLineMarks } from '../engine/chart-marks/line'
 import { LINE_UNDRAW } from '../engine/chart-motion'
 import type { ChartValueLabelConfig } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
@@ -99,26 +98,15 @@ export function LineChart<T>(props: LineChartProps<T>) {
 		[chart.drawn, chart.bandPositions, floor, interpolation, points],
 	)
 
-	// The drawn shape of each line, which the wash under it follows. The first
-	// pointer read builds it, so a render builds none.
-	const traces = useMemo(() => once(() => list.map((series) => series.geometry.trace())), [list])
-
-	const fills = useMemo(
-		() => chart.drawn.map(({ meta }) => chart.tex.fillFor(meta.slot)),
-		[chart.drawn, chart.tex],
-	)
-
-	const marks = animate ? (
-		<AnimatedChartLineMarks
+	const marks = (
+		<ChartLineMarks
 			list={list}
+			animate={animate}
 			fill={fill}
-			fills={fills}
-			textureActive={chart.tex.active}
+			texture={chart.tex}
 			plot={chart.plot}
 			hidden={chart.hidden}
 		/>
-	) : (
-		<ChartLineMarks list={list} fill={fill} fills={fills} textureActive={chart.tex.active} />
 	)
 
 	return (
@@ -127,13 +115,9 @@ export function LineChart<T>(props: LineChartProps<T>) {
 			chart={chart}
 			fullscreen={<LineChart {...props} />}
 			marks={marks}
-			markAt={(x, y) => {
-				// The frame catches the lines themselves (`lineHits`). Off every line, a
-				// filled chart reads the wash under the pointer.
-				const within = fill ? nearestSeriesArea(traces(), floor, x, y) : null
-
-				return within === null ? null : { series: list[within]?.index ?? within, datum: null }
-			}}
+			// The frame catches the lines themselves (`lineHits`). Off every line, a
+			// filled chart reads the wash under the pointer.
+			markAt={(x, y) => (fill ? washMarkAt(list, floor, x, y) : null)}
 			valueLabels={list}
 			lineHits
 		/>

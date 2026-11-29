@@ -18,6 +18,7 @@ import {
 import { coord } from '../chart-coords'
 import type { ChartOrientation, PlotRect } from '../chart-orientation'
 import type { BandScale, ValueHeadroom } from '../chart-scale'
+import { categoryStops } from '../chart-snap'
 import type { LabelBox } from './label'
 
 /** One drawable bar: its path, hit rect, and the animation facts about it. @internal */
@@ -407,10 +408,9 @@ export function barTracks(
  * snap and the keyboard cursor read these cumulative edges instead.
  *
  * Vertical reads the value off `top`, horizontal off `x1`: the segment's data
- * end either way, since stacked segments are positive-only. One pass builds
- * both lists, so a missing segment drops from each and the keyboard lane maps
- * back to the series it lands on. `seriesIndices[order]` names the series the
- * caller drew at stack position `order`.
+ * end either way, since stacked segments are positive-only.
+ * {@link categoryStops} builds the two lists. `seriesIndices[order]` names the
+ * series the caller drew at stack position `order`.
  *
  * @internal
  */
@@ -420,31 +420,17 @@ export function stackedBarSnaps(
 	count: number,
 	orientation: ChartOrientation = 'vertical',
 ): { points: number[][]; series: number[][] } {
-	const points = new Array<number[]>(count)
+	return categoryStops(
+		count,
+		marks.map((_, order) => seriesIndices[order] ?? order),
+		(order, category) => {
+			const mark = marks[order]?.[category]
 
-	const series = new Array<number[]>(count)
+			if (!mark) return null
 
-	for (let category = 0; category < count; category++) {
-		const positions: number[] = []
-
-		const owners: number[] = []
-
-		for (const [order, seriesMarks] of marks.entries()) {
-			const mark = seriesMarks[category]
-
-			if (!mark) continue
-
-			positions.push(orientation === 'vertical' ? mark.top : mark.x1)
-
-			owners.push(seriesIndices[order] ?? order)
-		}
-
-		points[category] = positions
-
-		series[category] = owners
-	}
-
-	return { points, series }
+			return orientation === 'vertical' ? mark.top : mark.x1
+		},
+	)
 }
 
 /** Where a value label sits along its bar: at the baseline end, the middle, or the far end. @internal */

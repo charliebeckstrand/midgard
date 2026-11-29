@@ -4,12 +4,7 @@ import { once } from '../../../../utilities/once'
 import { ChartCartesianAxes } from '../chart-axes/cartesian'
 import type { ChartValueAxisId } from '../chart-axes/schema'
 import { ChartCallouts } from '../chart-callouts'
-import {
-	ChartCrosshair,
-	type Crosshair,
-	crosshairSnaps,
-	resolveCrosshair,
-} from '../chart-crosshair'
+import { ChartCrosshair, type Crosshair, resolveCrosshair } from '../chart-crosshair'
 import { placeCallouts } from '../chart-geometry/callout'
 import {
 	type LabelBox,
@@ -501,7 +496,9 @@ export function ChartCartesianFrame({
 
 	const rails = resolveCrosshair(crosshair ?? defaultCrosshair)
 
-	const snapping = crosshairSnaps(rails)
+	// A snapping crosshair reads off the marks too, and a click there pins the
+	// snapped band rather than dismissing it.
+	const snapping = rails?.snap === true
 
 	const { show: showTooltip, trigger } = resolveTooltip(tooltip)
 

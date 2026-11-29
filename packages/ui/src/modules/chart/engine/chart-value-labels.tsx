@@ -1,5 +1,6 @@
 'use client'
 
+import type { ComponentProps } from 'react'
 import { cn } from '../../../core/cn'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
 import * as m from '../../../primitives/reduced-motion/reduced-motion-elements'
@@ -8,7 +9,7 @@ import type { ChartValueAxisId } from './chart-axes/schema'
 import { type ChartPaint, inkClass, rawColor } from './chart-color/paint'
 import { type LabelBox, type PlacedValueLabel, resolveValueLabels } from './chart-geometry/label'
 import { ChartGeneration } from './chart-marks/layer'
-import { POINT_POP, POINT_UNPOP } from './chart-motion'
+import { LABEL_FADE, LABEL_FADE_STILL } from './chart-motion'
 import type { PlotRect } from './chart-orientation'
 import { useChartTier } from './context'
 
@@ -139,14 +140,28 @@ export type ChartValueLabelsProps = {
 	dataKey?: string
 }
 
-/** The fade of a value label, held at module scope so each render reuses it. @internal */
-const LABEL_HIDDEN = { opacity: 0 }
+/** Props for {@link ChartLabelText}. @internal */
+type ChartLabelTextProps = Pick<
+	ComponentProps<'text'>,
+	'x' | 'y' | 'textAnchor' | 'dominantBaseline' | 'fill' | 'className' | 'children'
+> & {
+	/** Whether the label fades in and out with {@link LABEL_FADE}. */
+	animate: boolean
+	/** Whether a reduced-motion preference draws the label at rest. */
+	still: boolean
+}
 
-/** @internal */
-const LABEL_SHOWN = { opacity: 1 }
+/**
+ * The text of a value label: an `m.text` that fades under `animate`, else a
+ * plain `text`. The point labels and the bar labels draw with it.
+ *
+ * @internal
+ */
+export function ChartLabelText({ animate, still, ...props }: ChartLabelTextProps) {
+	if (!animate) return <text {...props} />
 
-/** @internal */
-const LABEL_EXIT = { opacity: 0, transition: POINT_UNPOP }
+	return <m.text {...props} {...(still ? LABEL_FADE_STILL : LABEL_FADE)} />
+}
 
 /**
  * The placed value labels, drawn over the marks in the color of each series.
@@ -179,36 +194,24 @@ export function ChartValueLabels({ labels, animate, dataKey }: ChartValueLabelsP
 			slot="chart-value-labels"
 			pointerEvents="none"
 		>
-			{labels.map((label) => {
-				const shared = {
-					'data-slot': 'chart-value-label',
-					x: label.x,
-					y: label.y,
-					textAnchor: label.anchor,
-					dominantBaseline: 'central' as const,
+			{labels.map((label) => (
+				<ChartLabelText
+					key={label.key}
+					data-slot="chart-value-label"
+					x={label.x}
+					y={label.y}
+					textAnchor={label.anchor}
+					dominantBaseline="central"
 					// A raw color inks through the `fill` attribute; a slot omits it and
 					// inks through its class.
-					fill: label.color,
-					className: cn(k.mark.label, label.fill),
-				}
-
-				return animate ? (
-					<m.text
-						key={label.key}
-						{...shared}
-						initial={still ? false : LABEL_HIDDEN}
-						animate={LABEL_SHOWN}
-						exit={LABEL_EXIT}
-						transition={POINT_POP}
-					>
-						{label.text}
-					</m.text>
-				) : (
-					<text key={label.key} {...shared}>
-						{label.text}
-					</text>
-				)
-			})}
+					fill={label.color}
+					className={cn(k.mark.label, label.fill)}
+					animate={animate}
+					still={still}
+				>
+					{label.text}
+				</ChartLabelText>
+			))}
 		</ChartGeneration>
 	)
 }

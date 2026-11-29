@@ -36,14 +36,30 @@ export type ChartScatterSeries = {
 	sized: boolean
 }
 
-/** Shared shape for the static and animated scatter renderers. @internal */
+/** Props for {@link ScatterChartMarks}. @internal */
 export type ScatterChartMarksProps = {
 	list: ChartScatterSeries[]
+	/** Pop the discs through motion; off, they are plain SVG. */
+	animate: boolean
 	/**
 	 * The series toggled off. The animated discs draw none of them, so a series
 	 * that the layout still holds plays its exit. The plain discs ignore it.
 	 */
 	hidden?: ReadonlySet<number>
+}
+
+/**
+ * The scatter discs: {@link AnimatedScatterChartMarks} under `animate`, else
+ * {@link PlainScatterChartMarks}.
+ *
+ * @internal
+ */
+export function ScatterChartMarks(props: ScatterChartMarksProps) {
+	return props.animate ? (
+		<AnimatedScatterChartMarks {...props} />
+	) : (
+		<PlainScatterChartMarks {...props} />
+	)
 }
 
 /**
@@ -83,7 +99,7 @@ function markProps(paint: ChartPaint, sized: boolean) {
  *
  * @internal
  */
-export function ScatterChartMarks({ list }: ScatterChartMarksProps) {
+function PlainScatterChartMarks({ list }: ScatterChartMarksProps) {
 	const { marks: emphasized, lit } = useChartMarkEmphasis()
 
 	// Stable across emphasis changes: the chart body holds `list` steady while
@@ -212,7 +228,7 @@ const DISC_EXIT = { scale: 0, opacity: 0, transition: POINT_UNPOP }
  *
  * @internal
  */
-export function AnimatedScatterChartMarks({ list, hidden }: ScatterChartMarksProps) {
+function AnimatedScatterChartMarks({ list, hidden }: ScatterChartMarksProps) {
 	const { lit } = useChartMarkEmphasis()
 
 	const still = usePrefersReducedMotion()

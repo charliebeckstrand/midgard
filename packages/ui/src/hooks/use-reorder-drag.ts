@@ -11,7 +11,7 @@ import {
 } from '../primitives/intl/intl-reorder'
 import { useIntl } from '../primitives/intl/use-intl'
 import { sameElements } from '../utilities/same-elements'
-import { useDragCursorHold } from './use-drag-cursor'
+import { useDragCursor } from './use-drag-cursor'
 
 /**
  * Options for {@link useReorderDrag}: the keys, the drop report, the names for
@@ -83,7 +83,7 @@ export function useReorderDrag({
 
 	const drag = useRef<Drag | null>(null)
 
-	const cursor = useDragCursorHold()
+	useDragCursor(draft !== null)
 
 	const setDraft = useCallback((next: string[] | null) => {
 		draftRef.current = next
@@ -145,8 +145,6 @@ export function useReorderDrag({
 
 			setDraft(ids)
 
-			cursor.start()
-
 			unlisten()
 
 			listen.current = onKeyDown
@@ -155,7 +153,7 @@ export function useReorderDrag({
 
 			announce(pickedUpText(intl, name(id), getSlot(ids, id)), { assertive: true })
 		},
-		[ids, onStart, setDraft, cursor, unlisten, onKeyDown, name, intl],
+		[ids, onStart, setDraft, unlisten, onKeyDown, name, intl],
 	)
 
 	const onDragEnd = useCallback(
@@ -167,8 +165,6 @@ export function useReorderDrag({
 			drag.current = null
 
 			setDraft(null)
-
-			cursor.end()
 
 			unlisten()
 
@@ -190,7 +186,7 @@ export function useReorderDrag({
 
 			onReorder(order, live.id)
 		},
-		[ids, onReorder, onDrop, setDraft, cursor, unlisten, name, intl],
+		[ids, onReorder, onDrop, setDraft, unlisten, name, intl],
 	)
 
 	return { order: draft ?? ids, sorting: draft !== null, setDraft, onDragStart, onDragEnd }

@@ -15,7 +15,7 @@ import { sameMembers } from '../../../utilities/same-elements'
  * the hold starts the wait again from that toggle. A show during the hold lays
  * out each toggle at once. A static chart, or a reduced-motion preference,
  * plays no exit, so it never holds.
- * @param hidden - The series toggled off, from {@link useChartSeriesToggle}.
+ * @param hidden - The series toggled off, from {@link useChartToggle}.
  * @param animate - The `animate` prop of the chart.
  * @param exit - How long the exit of a hidden series takes, in seconds.
  * @internal

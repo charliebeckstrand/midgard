@@ -64,10 +64,8 @@ describe('useSortableList', () => {
 		expect(result.current.itemIds).toEqual(['c', 'b', 'a'])
 	})
 
-	it('defaults to vertical orientation and strategy', () => {
+	it('defaults to the vertical strategy', () => {
 		const { result } = renderList()
-
-		expect(result.current.orientation).toBe('vertical')
 
 		expect(result.current.strategy).toBe(verticalListSortingStrategy)
 	})
@@ -79,13 +77,13 @@ describe('useSortableList', () => {
 	})
 
 	it.each([
-		['is not interactive without an onReorder callback', {}, false],
-		['is interactive when onReorder is provided and not disabled', { onReorder: vi.fn() }, true],
-		['is not interactive when disabled is set', { onReorder: vi.fn(), disabled: true }, false],
-	])('%s', (_name, options, expected) => {
+		['cancels each drop without an onReorder callback', {}, true],
+		['commits a drop when onReorder is provided and not disabled', { onReorder: vi.fn() }, false],
+		['cancels each drop when disabled is set', { onReorder: vi.fn(), disabled: true }, true],
+	])('%s', (_name, options, cancels) => {
 		const { result } = renderList(options)
 
-		expect(result.current.interactive).toBe(expected)
+		expect(result.current.dndContextProps.cancelDrop !== undefined).toBe(cancels)
 	})
 
 	it('activeId starts null', () => {

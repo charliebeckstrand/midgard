@@ -24,16 +24,25 @@ type ChartToggleSet = {
 const NO_KEYS: ReadonlySet<string> = new Set()
 
 /**
- * The toggle core that the series and the reference rules share. It keeps each
- * entry by its key, not by its position, and reads the hidden set back as the
- * current positions of those keys.
+ * Owns which entries of a legend switchboard are toggled off: the series of a
+ * chart, or its reference rules. The emphasis of a hovered or focused legend
+ * entry is not here. The frame owns it, so a legend hover does not run the
+ * chart body. The chart gives the hidden set to the frame, because a hidden
+ * series cannot hold the emphasis.
  *
- * @param keys - The unique identity of each entry, in list order.
- * @param binding - The controlled set of hidden keys, its default, and its
- * change report. Without it, the toggle owns the set and starts empty.
+ * @remarks The toggle keeps each entry by its key, not by its position. A list
+ * that drops or moves an entry therefore keeps each entry on or off as the
+ * reader left it. The controlled set and the report hold those keys, as the
+ * `hiddenItems` prop of the chart names them. The hidden set that the chart
+ * reads holds the current positions of those keys. A repeated key names each
+ * occurrence apart, as `keyByOccurrence` does.
+ * @param keys - The identity of each entry, in list order: the series key, or
+ * the key of each rule ({@link ruleKeys}).
+ * @param binding - The `hiddenItems` triad of the chart. Without it, the toggle
+ * owns the set and starts empty.
  * @internal
  */
-function useKeyedToggle(
+export function useChartToggle(
 	keys: readonly string[],
 	binding?: ControllableBinding<ReadonlySet<string>>,
 ): ChartToggleSet {
@@ -46,9 +55,11 @@ function useKeyedToggle(
 		NO_KEYS,
 	)
 
+	const unique = keyByOccurrence(keys).map(({ key }) => key)
+
 	// Held by content, so the derived set keeps its identity across a render that
 	// hands new arrays with the same keys.
-	const occurrences = useStableValue(keys, sameElements)
+	const occurrences = useStableValue(unique, sameElements)
 
 	const hidden = useMemo(
 		() =>
@@ -68,46 +79,4 @@ function useKeyedToggle(
 	)
 
 	return { hidden, toggle }
-}
-
-/**
- * Owns which series are toggled off, the legend interaction that every chart
- * shares. The emphasis of a hovered or focused legend entry is not here. The
- * frame owns it, so a legend hover does not run the chart body. The chart gives
- * the hidden set to the frame, because a hidden series cannot hold the emphasis.
- *
- * @remarks The toggle keeps each series by its key, not by its position. A
- * series list that drops or moves an entry therefore keeps each series on or
- * off as the reader left it. The controlled set and the report hold those keys,
- * as the `hiddenItems` prop of the chart names them. The hidden set that the
- * chart reads holds the current positions of those keys. A repeated key names
- * each occurrence apart, as `keyByOccurrence` does.
- * @param keys - The identity of each series, in series order.
- * @param binding - The `hiddenItems` triad of the chart.
- * @internal
- */
-export function useChartSeriesToggle(
-	keys: readonly string[],
-	binding: ControllableBinding<ReadonlySet<string>>,
-): ChartToggleSet {
-	return useKeyedToggle(
-		keyByOccurrence(keys).map(({ key }) => key),
-		binding,
-	)
-}
-
-/**
- * Which reference rules are toggled off: the reference chips' switchboard. It
- * carries no emphasis of its own. A chip's recede lives in the frame's
- * {@link ChartEmphasis} channel, reached only through the chip. The legend gates
- * that chip on this hidden set, so an off chip never recedes to a rule it just pulled.
- *
- * @remarks The toggle keeps each rule by its key ({@link ruleKeys}), not by its
- * position, as the series toggle does. A `reference` list that drops or moves a
- * rule therefore keeps each rule on or off as the reader left it.
- * @param keys - The unique key of each rule, in `reference` order.
- * @internal
- */
-export function useChartReferenceToggle(keys: readonly string[]): ChartToggleSet {
-	return useKeyedToggle(keys)
 }

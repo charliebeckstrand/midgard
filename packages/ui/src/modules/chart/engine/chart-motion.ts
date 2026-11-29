@@ -138,6 +138,23 @@ export const AREA_UNFADE = { duration: duration[300], ease: ease.in } as const
 export const POINT_UNPOP = { duration: duration[200], ease: ease.in } as const
 
 /**
+ * The fade of a value label or a callout, as the motion props of its `m`
+ * element. It fades in on the beat of the point markers, after its mark grows,
+ * and fades out with {@link POINT_UNPOP}.
+ *
+ * @internal
+ */
+export const LABEL_FADE = {
+	initial: { opacity: 0 },
+	animate: { opacity: 1 },
+	exit: { opacity: 0, transition: POINT_UNPOP },
+	transition: POINT_POP,
+}
+
+/** {@link LABEL_FADE} at rest on the first render, for a reduced-motion preference. @internal */
+export const LABEL_FADE_STILL = { ...LABEL_FADE, initial: false }
+
+/**
  * Reference-rule fall: the reverse of {@link REFERENCE_RISE}. A rule toggled off
  * through its legend chip slides back to the baseline and fades as it goes.
  * @internal

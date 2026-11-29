@@ -31,8 +31,6 @@ export type TouchHold = {
 	cancel: () => void
 	/** Whether a press is held, pending or fired. With a pointer id, whether that pointer holds. */
 	active: (pointerId?: number) => boolean
-	/** Whether the timer is set and has not fired or been cleared. */
-	pending: () => boolean
 }
 
 /**
@@ -106,7 +104,6 @@ export function useTouchHold(onHold: (press: TouchPress) => void): TouchHold {
 			},
 			cancel,
 			active: (pointerId) => (pointerId === undefined ? owner.held() : owner.owns({ pointerId })),
-			pending: timer.pending,
 		}
 	}, [timer, hold, owner])
 }

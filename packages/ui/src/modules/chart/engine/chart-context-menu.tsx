@@ -501,7 +501,13 @@ export function ChartContextMenu({
 		[items, defaultItems, insert, defaults],
 	)
 
-	const chartMenu = useMemo(() => ({ entries, button, capped }), [entries, button, capped])
+	// The menu, its button, and the data dialog take this one name.
+	const name = title ?? label
+
+	const chartMenu = useMemo(
+		() => ({ entries, button, capped, name }),
+		[entries, button, capped, name],
+	)
 
 	if (!shown) return <>{children}</>
 
@@ -513,9 +519,7 @@ export function ChartContextMenu({
 				defaultItems={defaultItems}
 				insert={insert}
 				capped={capped}
-				// The same name as the menu button that a touch screen can show, because
-				// the two hold the same entries.
-				aria-label={chartMenuName(intl, title ?? label)}
+				aria-label={chartMenuName(intl, name)}
 			>
 				<ChartMenuContext value={chartMenu}>{children}</ChartMenuContext>
 			</ContextMenu>
@@ -527,7 +531,7 @@ export function ChartContextMenu({
 					open={dataOpen}
 					onOpenChange={setDataOpen}
 					readout={readout}
-					title={title ?? label}
+					title={name}
 				/>
 			)}
 		</>

@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo } from 'react'
-import { once } from '../../../utilities/once'
 import type { DrawnSeries } from '../engine/chart-cartesian/series'
 import type { Crosshair } from '../engine/chart-crosshair'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
@@ -13,9 +12,10 @@ import {
 	type LineSeriesGeometry,
 	lineGeometry,
 } from '../engine/chart-geometry/line'
-import { nearestSeriesArea } from '../engine/chart-hit-test'
-import { AnimatedChartLineMarks, ChartLineMarks } from '../engine/chart-marks/line'
+import { washMarkAt } from '../engine/chart-hit-test'
+import { ChartLineMarks } from '../engine/chart-marks/line'
 import { LINE_UNDRAW } from '../engine/chart-motion'
+import { categoryStops } from '../engine/chart-snap'
 import type { ChartValueLabelConfig } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
 import { useChartCartesian } from '../engine/use-chart-cartesian'
@@ -98,33 +98,15 @@ function focusStops(
 ): { points: number[][]; series: number[][] } {
 	if (!stacked) return snap
 
-	const points: number[][] = []
+	return categoryStops(
+		count,
+		drawn.map(({ meta }) => meta.index),
+		(order, index) => {
+			const y = bands[order]?.points[index]?.y
 
-	const series: number[][] = []
-
-	for (let index = 0; index < count; index++) {
-		const edges: number[] = []
-
-		const owners: number[] = []
-
-		for (const [order, band] of bands.entries()) {
-			const y = band.points[index]?.y
-
-			const meta = drawn[order]?.meta
-
-			if (meta && y !== undefined && Number.isFinite(meta.values[index])) {
-				edges.push(y)
-
-				owners.push(meta.index)
-			}
-		}
-
-		points.push(edges)
-
-		series.push(owners)
-	}
-
-	return { points, series }
+			return y !== undefined && Number.isFinite(drawn[order]?.meta.values[index]) ? y : null
+		},
+	)
 }
 
 /**
@@ -293,23 +275,15 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 		[drawn, stackedGeometry, xs, stacked, interpolation, points],
 	)
 
-	// The drawn shape of each top edge, held for the hit test so a pointer move
-	// allocates none. The first pointer read builds it, so a render builds none.
-	const traces = useMemo(() => once(() => list.map((entry) => entry.geometry.trace())), [list])
-
-	const fills = useMemo(() => drawn.map(({ meta }) => tex.fillFor(meta.slot)), [drawn, tex])
-
-	const marks = animate ? (
-		<AnimatedChartLineMarks
+	const marks = (
+		<ChartLineMarks
 			list={list}
+			animate={animate}
 			fill={true}
-			fills={fills}
-			textureActive={tex.active}
+			texture={tex}
 			plot={chart.plot}
 			hidden={chart.hidden}
 		/>
-	) : (
-		<ChartLineMarks list={list} fill={true} fills={fills} textureActive={tex.active} />
 	)
 
 	return (
@@ -318,20 +292,9 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 			chart={chart}
 			fullscreen={<AreaChart {...props} />}
 			marks={marks}
-			markAt={(x, y) => {
-				// The ribbon or wash the pointer sits in isolates its whole series: a
-				// dot on a ribbon's boundary already reads as the ribbon whose edge it
-				// marks.
-				const within = nearestSeriesArea(
-					traces(),
-					(order) => drawn[order]?.baseline ?? floor,
-					x,
-					y,
-					stacked,
-				)
-
-				return within === null ? null : { series: list[within]?.index ?? within, datum: null }
-			}}
+			// The ribbon or wash the pointer sits in isolates its whole series: a dot
+			// on a ribbon's boundary already reads as the ribbon whose edge it marks.
+			markAt={(x, y) => washMarkAt(list, (order) => drawn[order]?.baseline ?? floor, x, y, stacked)}
 			// The area chart carries a snapping y-rule by default so the fills read
 			// against a category line; a smooth curve drops the snap to glide the rule
 			// and tooltip along the interpolation rather than jumping between points.

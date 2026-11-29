@@ -781,6 +781,30 @@ describe('Chart menu button', () => {
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
 	})
 
+	// The right-click menu and the data dialog take the accessible name of an
+	// untitled chart. The two buttons open the same menu and dialog, so they
+	// take the same name.
+	it('names its buttons with the accessible name of an untitled chart, as the menu', () => {
+		const { container } = renderUI(
+			<Box>
+				<BarChart aria-label="Revenue" data={data} contextMenu={BUTTON} series={[...series]} />
+			</Box>,
+		)
+
+		const host = getSlot(container, 'header-actions')
+
+		const button = present(
+			getSlot(host, 'chart-menu-button').querySelector('button'),
+			'menu button',
+		)
+
+		expect(button).toHaveAccessibleName('Revenue menu')
+
+		fireEvent.click(screen.getByRole('button', { name: 'View data for Revenue' }))
+
+		expect(screen.getByRole('dialog', { name: 'Revenue' })).toBeInTheDocument()
+	})
+
 	it('shows no View data button outside a box', () => {
 		renderUI(
 			<BarChart
@@ -987,6 +1011,30 @@ describe('Chart menu button on a chart with no header', () => {
 		clickMenuButton(container)
 
 		expect(screen.getByRole('menuitem', { name: 'View data' })).toBeInTheDocument()
+	})
+
+	it('names the menu and its button of an untitled choropleth with its accessible name', () => {
+		const { container } = renderUI(
+			<ChoroplethChart
+				aria-label="Population"
+				geography={FIXTURE_GEOJSON}
+				data={REGIONS}
+				contextMenu={BUTTON}
+				series={REGION_SERIES}
+				width={400}
+			/>,
+		)
+
+		const button = present(
+			getSlot(container, 'chart-menu-button').querySelector('button'),
+			'menu button',
+		)
+
+		expect(button).toHaveAccessibleName('Population menu')
+
+		fireEvent.contextMenu(getSlot(container, 'choropleth'))
+
+		expect(screen.getByRole('menu', { name: 'Population menu' })).toBeInTheDocument()
 	})
 
 	it('goes to the header actions of a box around a choropleth', () => {

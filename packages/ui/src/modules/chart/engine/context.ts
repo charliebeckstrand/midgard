@@ -388,8 +388,9 @@ export const [ChartTierContext, useChartTier] = createContext<ChartTier>('ChartT
 
 /**
  * The chart menu, which {@link ChartContextMenu} publishes: its `entries`,
- * whether {@link ChartMenuButton} shows (`button`), and whether its menu caps
- * its height as the right-click menu does (`capped`). It is `null` where the
+ * whether {@link ChartMenuButton} shows (`button`), whether its menu caps
+ * its height as the right-click menu does (`capped`), and the name of the chart
+ * (`name`): the title, else the accessible name. It is `null` where the
  * chart has no menu: under `contextMenu={false}`, in the fullscreen copy, or
  * outside a chart. The map of a choropleth lets a touch hold open the menu
  * only where it is not `null`.
@@ -400,4 +401,5 @@ export const [ChartMenuContext, useChartMenu] = createContext<{
 	entries: ContextMenuEntry[]
 	button: boolean
 	capped?: boolean
+	name?: string
 } | null>('ChartMenu', { default: null })

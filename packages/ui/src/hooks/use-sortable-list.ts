@@ -100,8 +100,6 @@ export type SortableListOptions<T> = {
 	 * @defaultValue false
 	 */
 	disabled?: boolean
-	/** Register dnd-kit's keyboard sensor. Disable when the caller handles keyboard reordering itself. @defaultValue true */
-	keyboardSensor?: boolean
 	/** Called when a drag begins, with the item being dragged. */
 	onDragStart?: (item: T) => void
 	/**
@@ -151,12 +149,11 @@ export const horizontalRtlSortingStrategy: SortingStrategy = (args) => {
  * position, in the language of the reader (see {@link sortableAnnouncements}),
  * and describes the drag keys of the handles.
  *
- * @returns `{ itemIds, strategy, interactive, activeId, orientation,
- * dndContextProps }`: the keyed id list and sorting `strategy` for
- * `<SortableContext>`, plus `interactive` (false when disabled or read-only).
- * `activeId` is the item being dragged (or `null`), `orientation` is the
- * resolved axis, and `dndContextProps` (an id that the server and the browser
- * agree on, sensors, collision detection, drag handlers) spreads onto `<DndContext>`.
+ * @returns `{ itemIds, strategy, activeId, dndContextProps }`: the keyed id
+ * list and sorting `strategy` for `<SortableContext>`. `activeId` is the item
+ * being dragged (or `null`), and `dndContextProps` (an id that the server and
+ * the browser agree on, sensors, collision detection, drag handlers) spreads
+ * onto `<DndContext>`.
  */
 export function useSortableList<T>({
 	items,
@@ -164,7 +161,6 @@ export function useSortableList<T>({
 	onReorder,
 	orientation = 'vertical',
 	disabled = false,
-	keyboardSensor = true,
 	onDragStart,
 	onDragEnd,
 	describe,
@@ -187,7 +183,7 @@ export function useSortableList<T>({
 	// both a drop and a cancel: the cancel event carries no reliable target.
 	const draggedItemRef = useRef<T | null>(null)
 
-	const sensors = useSortableSensors({ keyboard: keyboardSensor })
+	const sensors = useSortableSensors()
 
 	// Without an id, dnd-kit makes the id of the drag description from a counter
 	// that each render in the process shares. The server and the browser then
@@ -273,19 +269,15 @@ export function useSortableList<T>({
 		return describe?.(item) ?? id
 	})
 
-	// The keyboard sensor of dnd-kit drops with Space and cancels with Escape. A
-	// caller with no sensor handles the keys itself, with the lift model of
-	// `useKeyboardLifted`.
+	// The keyboard sensor of dnd-kit drops with Space and cancels with Escape.
 	const accessibility = useMemo(
 		() => ({
 			announcements: sortableAnnouncements(intl, itemIds, getName),
 			screenReaderInstructions: {
-				draggable: intl.formatMessage(
-					keyboardSensor ? reorderMessages.sensorInstructions : reorderMessages.liftInstructions,
-				),
+				draggable: intl.formatMessage(reorderMessages.sensorInstructions),
 			},
 		}),
-		[intl, itemIds, getName, keyboardSensor],
+		[intl, itemIds, getName],
 	)
 
 	const dndContextProps = useMemo(
@@ -303,12 +295,5 @@ export function useSortableList<T>({
 		[id, sensors, handleDragStart, handleDragEnd, handleDragCancel, commits, accessibility],
 	)
 
-	return {
-		itemIds,
-		strategy,
-		interactive,
-		activeId,
-		orientation,
-		dndContextProps,
-	}
+	return { itemIds, strategy, activeId, dndContextProps }
 }

@@ -35,6 +35,7 @@ import {
 	type ValueScale,
 	valueScale,
 } from './chart-scale'
+import { categoryStops } from './chart-snap'
 import { estimateTextWrap, type TextWidth } from './chart-text-width'
 import { type ChartBandAxisMode, valueTickTarget } from './chart-tier'
 import { timeTicks } from './chart-time'
@@ -547,8 +548,7 @@ type SnapTargets = Pick<CartesianLayout, 'snapPoints' | 'snapSeries'>
  * targets), and the series index behind each stop in the same order. Each
  * series projects through the scale of its own axis, so the crosshair, the
  * tooltip, and the keyboard cursor of a dual-axis chart land on the drawn
- * marks. One pass builds both lists, so a gap drops the same stop from each and
- * the keyboard lane always maps back to its series.
+ * marks. {@link categoryStops} builds the two lists.
  *
  * @internal
  */
@@ -559,33 +559,21 @@ function buildSnap(
 ): SnapTargets {
 	if (!scales.y && !scales.y2) return { snapPoints: [], snapSeries: [] }
 
-	const snapPoints = new Array<number[]>(count)
+	const { points, series } = categoryStops(
+		count,
+		visibleValues.map((entry) => entry.index),
+		(order, index) => {
+			const entry = visibleValues[order]
 
-	const snapSeries = new Array<number[]>(count)
+			const scale = entry && scales[entry.axis]
 
-	for (let index = 0; index < count; index++) {
-		const positions: number[] = []
+			const value = entry?.values[index]
 
-		const series: number[] = []
+			return scale && value != null && Number.isFinite(value) ? scale.map(value) : null
+		},
+	)
 
-		for (const entry of visibleValues) {
-			const scale = scales[entry.axis]
-
-			const value = entry.values[index]
-
-			if (!scale || value == null || !Number.isFinite(value)) continue
-
-			positions.push(scale.map(value))
-
-			series.push(entry.index)
-		}
-
-		snapPoints[index] = positions
-
-		snapSeries[index] = series
-	}
-
-	return { snapPoints, snapSeries }
+	return { snapPoints: points, snapSeries: series }
 }
 
 /** Every category's band center, along the band axis. @internal */

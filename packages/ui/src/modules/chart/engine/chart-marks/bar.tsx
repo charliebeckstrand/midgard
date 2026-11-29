@@ -7,36 +7,36 @@ import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-m
 import * as m from '../../../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../../../recipes/kata/chart'
 import { rangeKeys } from '../../../../utilities/range-keys'
-import { type ChartPaint, fillClass, inkClass, labelInk, rawColor } from '../chart-color/paint'
-import type { BarMark, BarValueLabel } from '../chart-geometry/bar'
 import {
-	BAR_GROW,
-	BAR_SHRINK,
-	barGrow,
-	barGrowDelay,
-	cellReveal,
-	cellSteps,
-	POINT_POP,
-	POINT_UNPOP,
-} from '../chart-motion'
+	type ChartPaint,
+	fillClass,
+	inkClass,
+	labelInk,
+	paintSlot,
+	rawColor,
+} from '../chart-color/paint'
+import type { BarMark, BarValueLabel } from '../chart-geometry/bar'
+import { BAR_GROW, BAR_SHRINK, barGrow, barGrowDelay, cellReveal, cellSteps } from '../chart-motion'
 import type { ChartOrientation } from '../chart-orientation'
 import { TrackTile, textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass, spotClass } from '../chart-series'
+import { ChartLabelText } from '../chart-value-labels'
 import { useChartMarkEmphasis, useChartMarkLit } from '../context'
 import { useChartSpot } from '../use-chart-spot'
+import type { ChartTexture } from '../use-chart-texture'
 
-/** Shared shape for the static and animated bar renderers. @internal */
+/** Props for {@link ChartBarMarks}. @internal */
 export type ChartBarMarksProps = {
 	/** Series-major marks; `null` entries are omitted bars. */
 	marks: (BarMark | null)[][]
+	/** Grow the bars through motion; off, they are plain SVG. */
+	animate: boolean
 	/** Paint per series, indexed like `marks`. */
 	paints: ChartPaint[]
 	/** Each series' own index (`meta.index`), aligned to `marks`: the identity the mark emphasis keys on. */
 	indices: number[]
-	/** Per-series texture-tile fill URLs, aligned with `paints`; a raw color or flat mode leaves the slot empty. */
-	fills?: (string | undefined)[]
-	/** Whether the `texture` prop is on, so tiles paint in every mode, not only forced-colors / print. */
-	textureActive?: boolean
+	/** The texture of the chart, which gives the tile of each series. */
+	texture?: ChartTexture
 	/**
 	 * Which way the bars grow, for the mount animation's axis and origin.
 	 * @defaultValue 'vertical'
@@ -48,6 +48,16 @@ export type ChartBarMarksProps = {
 	 * bars ignore it.
 	 */
 	hidden?: ReadonlySet<number>
+}
+
+/**
+ * The bars of a chart: {@link AnimatedChartBarMarks} under `animate`, else
+ * {@link PlainChartBarMarks}.
+ *
+ * @internal
+ */
+export function ChartBarMarks(props: ChartBarMarksProps) {
+	return props.animate ? <AnimatedChartBarMarks {...props} /> : <PlainChartBarMarks {...props} />
 }
 
 /** One bar's classes: series fill, its texture tile, and the emphasis dim. @internal */
@@ -77,13 +87,7 @@ function barClass(
  *
  * @internal
  */
-export function ChartBarMarks({
-	marks,
-	paints,
-	indices,
-	fills,
-	textureActive = false,
-}: ChartBarMarksProps) {
+function PlainChartBarMarks({ marks, paints, indices, texture }: ChartBarMarksProps) {
 	const { marks: emphasized, lit } = useChartMarkEmphasis()
 
 	// A pointed bar isolates one datum, so its series lifts even when that bar is
@@ -117,8 +121,8 @@ export function ChartBarMarks({
 				overlay={overlay}
 				dimmed={dimmed}
 				paint={paint}
-				tile={fills?.[seriesIndex]}
-				textureActive={textureActive}
+				tile={paint && texture?.fillFor(paintSlot(paint))}
+				textureActive={texture?.active ?? false}
 			/>
 		)
 	})
@@ -286,12 +290,11 @@ const AnimatedBar = memo(function AnimatedBar({
  *
  * @internal
  */
-export const AnimatedChartBarMarks = memo(function AnimatedChartBarMarks({
+const AnimatedChartBarMarks = memo(function AnimatedChartBarMarks({
 	marks,
 	paints,
 	indices,
-	fills,
-	textureActive = false,
+	texture,
 	orientation = 'vertical',
 	hidden,
 }: ChartBarMarksProps) {
@@ -310,14 +313,16 @@ export const AnimatedChartBarMarks = memo(function AnimatedChartBarMarks({
 
 				if (hidden?.has(series)) return null
 
+				const paint = paints[seriesIndex]
+
 				return (
 					<AnimatedBarSeries
 						key={`bar-${series}`}
 						row={row}
 						series={series}
-						paint={paints[seriesIndex]}
-						tile={fills?.[seriesIndex]}
-						textureActive={textureActive}
+						paint={paint}
+						tile={paint && texture?.fillFor(paintSlot(paint))}
+						textureActive={texture?.active ?? false}
 						orientation={orientation}
 						still={still}
 					/>
@@ -440,15 +445,6 @@ type ChartBarValueLabelsProps = {
 	animate: boolean
 }
 
-/** The fade of a value label, held at module scope so each render reuses it. @internal */
-const LABEL_HIDDEN = { opacity: 0 }
-
-/** @internal */
-const LABEL_SHOWN = { opacity: 1 }
-
-/** @internal */
-const LABEL_EXIT = { opacity: 0, transition: POINT_UNPOP }
-
 /**
  * The ink of a bar value label. Inside its bar, it is the label ink of the
  * series on its fill. Under forced colors each bar fills with a hatched tile on
@@ -503,37 +499,25 @@ export function ChartBarValueLabels({
 			{labels.map((label) => {
 				const ink = barLabelInk(paints[label.series], outside)
 
-				const shared = {
-					'data-slot': 'chart-bar-label',
-					x: label.x,
-					y: label.y,
-					textAnchor: 'middle' as const,
-					dominantBaseline: 'central' as const,
-					fill: ink.fill,
-					// A label recedes with its bar.
-					className: cn(
-						ink.className,
-						seriesGroupClass(!lit(indices[label.series] ?? label.series, label.datum)),
-					),
-				}
-
-				const key = `${label.series}:${label.datum}`
-
-				return animate ? (
-					<m.text
-						key={key}
-						{...shared}
-						initial={still ? false : LABEL_HIDDEN}
-						animate={LABEL_SHOWN}
-						exit={LABEL_EXIT}
-						transition={POINT_POP}
+				return (
+					<ChartLabelText
+						key={`${label.series}:${label.datum}`}
+						data-slot="chart-bar-label"
+						x={label.x}
+						y={label.y}
+						textAnchor="middle"
+						dominantBaseline="central"
+						fill={ink.fill}
+						// A label recedes with its bar.
+						className={cn(
+							ink.className,
+							seriesGroupClass(!lit(indices[label.series] ?? label.series, label.datum)),
+						)}
+						animate={animate}
+						still={still}
 					>
 						{label.text}
-					</m.text>
-				) : (
-					<text key={key} {...shared}>
-						{label.text}
-					</text>
+					</ChartLabelText>
 				)
 			})}
 		</g>
