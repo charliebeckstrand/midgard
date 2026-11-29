@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { useControllable, useControllableFlag } from '../../hooks/use-controllable'
 import { flattenFragments } from '../../utilities/children'
+import { useTreeContext } from './context'
 import { TreeItemChildren } from './tree-item-children'
 import { TreeItemContent } from './tree-item-content'
 
@@ -96,6 +97,19 @@ export type TreeItemProps = Omit<ComponentProps<'div'>, 'prefix' | 'defaultCheck
 	 * text alternative.
 	 */
 	suffix?: ReactNode
+	/**
+	 * Disables the row. The row gets `aria-disabled` and `data-disabled`. A
+	 * click does not activate it, so it does not toggle, does not check, and
+	 * does not fire `onAction`. The row is not focusable: the arrows, type-ahead,
+	 * and the Tab stop skip it, as they skip a disabled tab.
+	 *
+	 * @remarks
+	 * A disabled branch disables each item of its group too, because ARIA
+	 * applies `aria-disabled` to the owned group. The branch keeps its open
+	 * state: `defaultOpen` and `open` still show the group.
+	 * @defaultValue false
+	 */
+	disabled?: boolean
 	/** Nested tree items. */
 	children?: ReactNode
 	/** The class of the `role="treeitem"` row, not of the root. */
@@ -119,7 +133,8 @@ export type TreeItemProps = Omit<ComponentProps<'div'>, 'prefix' | 'defaultCheck
  * text of the `prefix` and of the owned group does not join the name. With `checked` or
  * `defaultChecked`, the row is a checkable item and reflects the state as
  * `aria-checked`. The row and its group stamp `data-open` while the branch is
- * open. Keyboard: Enter toggles a branch (or the check of a checkable
+ * open. A `disabled` row is `aria-disabled`, stamps `data-disabled`, and takes
+ * no focus. Keyboard: Enter toggles a branch (or the check of a checkable
  * leaf), Space toggles the check of a checkable row and acts as Enter on
  * another row, ArrowRight expands a collapsed branch, ArrowLeft collapses an
  * open one. Focus moves between items on {@link Tree}: ArrowRight on an open
@@ -138,12 +153,19 @@ export function TreeItem({
 	checked: controlledChecked,
 	defaultChecked,
 	onCheckedChange,
+	disabled: ownDisabled = false,
 	prefix,
 	suffix,
 	children,
 	className,
 	...props
 }: TreeItemProps) {
+	// A disabled branch disables its group, so an item is disabled when its own
+	// prop or an ancestor says so.
+	const { disabled: groupDisabled } = useTreeContext()
+
+	const disabled = ownDisabled || groupDisabled
+
 	const [open, setOpen] = useControllableFlag({
 		value: controlledOpen,
 		defaultValue: defaultOpen,
@@ -179,6 +201,7 @@ export function TreeItem({
 				suffix={suffix}
 				current={current}
 				checked={checked}
+				disabled={disabled}
 				onToggleChecked={toggleChecked}
 				hasChildren={hasChildren}
 				onAction={onAction}
@@ -188,7 +211,7 @@ export function TreeItem({
 				className={className}
 			/>
 			{hasChildren && (
-				<TreeItemChildren id={groupId} open={open} label={label}>
+				<TreeItemChildren id={groupId} open={open} disabled={disabled} label={label}>
 					{children}
 				</TreeItemChildren>
 			)}

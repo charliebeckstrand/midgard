@@ -22,7 +22,8 @@ export { NavSkeleton, type NavSkeletonProps } from './nav-skeleton'
 // `useNavItem` is the shared behavior hook for nav-item-style components;
 // SidebarItem reaches for it across the barrel (CONVENTIONS §3). `NavItemProps`
 // is the canonical base type: the Nav family's `<NavItem>` extends it with
-// `value` in `NavMenuItemProps`, SidebarItem with `size`.
+// `value` in `NavMenuItemProps`, and SidebarItem extends `NavMenuItemProps`
+// with `size`.
 export {
 	type NavItemProps,
 	useNavItem,

@@ -50,6 +50,8 @@ export function branchToggleKey(event: KeyboardEvent<HTMLElement>, open: boolean
  * DOM order and `aria-level`. The first child is the next treeitem when it is one
  * level deeper. The parent is the nearest earlier treeitem one level up.
  *
+ * @param selector - The treeitems that can be a target. `Tree` gives the items
+ * that roving reaches, so a move skips a disabled row.
  * @returns Null when the move has no target: an empty branch, or the root.
  * @internal
  */
@@ -57,8 +59,9 @@ export function treeMoveTarget(
 	container: HTMLElement,
 	item: HTMLElement,
 	move: 'child' | 'parent',
+	selector = ITEM_SELECTOR,
 ): HTMLElement | null {
-	const items = [...container.querySelectorAll<HTMLElement>(ITEM_SELECTOR)]
+	const items = [...container.querySelectorAll<HTMLElement>(selector)]
 
 	const index = items.indexOf(item)
 

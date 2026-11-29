@@ -62,6 +62,7 @@ export const SIZE_AXES = {
 	Menu: ['xs', 'sm', 'md', 'lg', 'xl'],
 	MenuShortcut: ['xs', 'sm', 'md', 'lg', 'xl'],
 	NumberInput: ['xs', 'sm', 'md', 'lg', 'xl'],
+	Pagination: ['xs', 'sm', 'md', 'lg', 'xl'],
 	PaginationNext: ['xs', 'sm', 'md', 'lg', 'xl'],
 	PaginationPrevious: ['xs', 'sm', 'md', 'lg', 'xl'],
 	PasswordConfirmNew: ['xs', 'sm', 'md', 'lg', 'xl'],

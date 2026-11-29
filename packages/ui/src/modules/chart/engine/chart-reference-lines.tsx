@@ -20,6 +20,7 @@ import {
 } from './chart-color/paint'
 import { LABEL_GAP, MARKER_REACH, REFERENCE_STROKE_WIDTH } from './chart-constants'
 import {
+	type LabelBox,
 	type LabelLine,
 	markerBox,
 	type PlacedReferenceLabel,
@@ -40,6 +41,7 @@ import {
 	type ChartReferenceLine,
 	type ChartReferenceValue,
 	DEFAULT_REFERENCE_COLOR,
+	isCallout,
 	isCategoryReference,
 	type ReferenceFormat,
 	referenceText,
@@ -219,10 +221,10 @@ export type StandingReferenceLabel = PlacedReferenceLabel & {
  * {@link ChartReferenceLines}, which draws them, and to the point value labels,
  * which drop where they meet one. Each label takes the most open free spot on
  * its rule ({@link referenceLabels}). Where it can, the spot is clear of the
- * drawn point markers in `points`, the drawn lines in `lines`, the other rules,
- * and the other labels. A value rule whose label finds none keeps its hover
- * tooltip. A category rule whose label finds none reads in the readout of its
- * category only.
+ * drawn point markers in `points`, the drawn lines in `lines`, the callout
+ * pills in `boxes`, the other rules, and the other labels. A value rule whose
+ * label finds none keeps its hover tooltip. A category rule whose label finds
+ * none reads in the readout of its category only.
  *
  * @internal
  */
@@ -232,6 +234,7 @@ export function placeReferenceLabels(
 	modes: ReferenceLabelModes,
 	points: readonly Vec[] = [],
 	lines: readonly LabelLine[] = [],
+	boxes: readonly LabelBox[] = [],
 ): (StandingReferenceLabel | null)[] | undefined {
 	if (!reference || reference.length === 0) return undefined
 
@@ -251,8 +254,11 @@ export function placeReferenceLabels(
 
 			const category = isCategoryReference(line)
 
+			// A callout draws its label in its own pill, not on a rule.
 			const shown =
-				!modes.listed.has(index) && (category ? modes.categories && text.lead !== '' : modes.values)
+				!modes.listed.has(index) &&
+				!isCallout(line) &&
+				(category ? modes.categories && text.lead !== '' : modes.values)
 
 			return {
 				at: rulePosition(chart, line, index),
@@ -268,7 +274,7 @@ export function placeReferenceLabels(
 		}),
 		chart.orientation,
 		chart.plot,
-		{ markers: points.map(markerBox), lines },
+		{ markers: [...points.map(markerBox), ...boxes], lines },
 	)
 
 	return placed.map((label, index) => {

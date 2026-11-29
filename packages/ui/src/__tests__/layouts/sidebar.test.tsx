@@ -1,5 +1,6 @@
 import { createRef, useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Sidebar, SidebarItem } from '../../components/sidebar'
 import {
 	SidebarLayout,
 	SidebarLayoutBody,
@@ -107,6 +108,38 @@ describe('SidebarLayout', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
 
 		expect(screen.getAllByText('drawer-sidebar')).toHaveLength(before + 1)
+	})
+
+	// Each surface holds a copy of the sidebar. An uncontrolled Sidebar keeps its
+	// value in the layout, so a copy that mounts after a change in another copy
+	// marks the same item.
+	it('keeps the value of an uncontrolled Sidebar the same in each copy', () => {
+		renderUI(
+			<SidebarLayout
+				sidebar={
+					<Sidebar defaultValue="home">
+						<SidebarItem value="home">Home</SidebarItem>
+						<SidebarItem value="inbox">Inbox</SidebarItem>
+					</Sidebar>
+				}
+			>
+				<SidebarLayoutBody>body</SidebarLayoutBody>
+			</SidebarLayout>,
+		)
+
+		const open = () => fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
+
+		open()
+
+		// The drawer copy is the one that shows.
+		fireEvent.click(screen.getByRole('button', { name: 'Inbox' }))
+
+		// The click closes the drawer. A new drawer copy mounts on the next open.
+		open()
+
+		expect(screen.getByRole('button', { name: 'Inbox' })).toHaveAttribute('aria-current', 'true')
+
+		expect(screen.getByRole('button', { name: 'Home' })).not.toHaveAttribute('aria-current')
 	})
 
 	it('runs the effects of the copy of the sidebar that shows, and not of the hidden copy', () => {

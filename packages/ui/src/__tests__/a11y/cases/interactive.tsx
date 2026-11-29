@@ -44,14 +44,16 @@ function FilteredPeople() {
 }
 
 /**
- * Clicks the first element with the `data-slot` of `slot` once, on mount. A
- * subject with no prop that opens it uses the click, as a reader does. Used by
- * the disclosure subject of the color picker.
+ * Fires `contextmenu` once, on mount, at the first element with the
+ * `data-testid` of `testId`. A context menu has no prop that opens it, so the
+ * disclosure subject of ContextMenu opens it as a right-click does.
  */
-function ClickOnMount({ slot }: { slot: string }) {
+function ContextMenuOnMount({ testId }: { testId: string }) {
 	useEffect(() => {
-		document.querySelector<HTMLElement>(`[data-slot="${slot}"]`)?.click()
-	}, [slot])
+		document
+			.querySelector(`[data-testid="${testId}"]`)
+			?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+	}, [testId])
 
 	return null
 }
@@ -323,13 +325,9 @@ export const interactive: readonly InteractiveCase[] = [
 		skeleton: [{ element: <ColorPanelSkeleton />, absentSlot: 'color-panel' }],
 		disclosure: [
 			{
-				// The picker has no prop that opens it, so a click opens it.
 				component: 'ColorPicker',
 				render: ({ open, disabled }) => (
-					<>
-						<ColorPicker defaultValue="#6366F1" disabled={disabled} />
-						{open && <ClickOnMount slot="color-picker-button" />}
-					</>
+					<ColorPicker defaultValue="#6366F1" defaultOpen={open} disabled={disabled} />
 				),
 				parts: ['color-picker-button', 'control-frame', 'floating-surface'],
 				controls: {
@@ -426,5 +424,19 @@ export const interactive: readonly InteractiveCase[] = [
 
 			await screen.findByRole('menu', { name: 'Image actions' })
 		},
+		disclosure: [
+			{
+				component: 'ContextMenu',
+				render: ({ open }) => (
+					<>
+						<ContextMenu aria-label="Image actions" defaults={[{ key: 'copy', label: 'Copy' }]}>
+							<div data-testid="context-surface">Chart of sales</div>
+						</ContextMenu>
+						{open && <ContextMenuOnMount testId="context-surface" />}
+					</>
+				),
+				parts: ['floating-surface', 'popover-panel'],
+			},
+		],
 	},
 ]

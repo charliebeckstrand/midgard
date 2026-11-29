@@ -224,3 +224,19 @@ export const team: { member: string; completed: number }[] = [
 	{ member: 'Priya', completed: 87 },
 	{ member: 'Alex', completed: 34 },
 ]
+
+/** The sales of each month of a year, in dollars. */
+export const sales: { month: string; sales: number }[] = [
+	{ month: monthNames.jan, sales: 42_000 },
+	{ month: monthNames.feb, sales: 118_000 },
+	{ month: monthNames.mar, sales: 64_000 },
+	{ month: monthNames.apr, sales: 23_000 },
+	{ month: monthNames.may, sales: 96_000 },
+	{ month: monthNames.jun, sales: 171_000 },
+	{ month: monthNames.jul, sales: 214_000 },
+	{ month: monthNames.aug, sales: 152_000 },
+	{ month: monthNames.sep, sales: 88_000 },
+	{ month: monthNames.oct, sales: 31_000 },
+	{ month: monthNames.nov, sales: 137_000 },
+	{ month: monthNames.dec, sales: 102_000 },
+]

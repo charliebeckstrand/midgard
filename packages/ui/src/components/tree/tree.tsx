@@ -56,8 +56,9 @@ export type TreeProps = AccessibleName &
  * A tree view with keyboard navigation. It is a `role="tree"` with a roving
  * tabindex and the APG arrow moves to a first child and to a parent. Type-ahead
  * moves to the next visible, enabled row whose label starts with the typed
- * text. It keeps the first item tabbable across open/close and filtering, and
- * shares depth and `indent` to nested items via context. Requires
+ * text. The arrows, type-ahead, and the Tab stop skip a disabled row. It
+ * keeps the first item tabbable across open/close and filtering, and shares
+ * depth and `indent` to nested items via context. Requires
  * `aria-label`/`aria-labelledby`. A consumer `ref` reaches the tree element. A
  * consumer `onKeyDown` runs before the arrow moves and the roving, so a
  * consumer can add a key, such as Delete.
@@ -111,7 +112,7 @@ export function Tree({
 			if (container && onItem && move) {
 				event.preventDefault()
 
-				focusFromInput(treeMoveTarget(container, item, move))
+				focusFromInput(treeMoveTarget(container, item, move, ROVING_ITEM_SELECTOR))
 
 				return
 			}
@@ -121,7 +122,10 @@ export function Tree({
 		[onKeyDown, rovingKeyDown],
 	)
 
-	const rootContextValue = useMemo(() => ({ depth: 0, indent, mount }), [indent, mount])
+	const rootContextValue = useMemo(
+		() => ({ depth: 0, disabled: false, indent, mount }),
+		[indent, mount],
+	)
 
 	return (
 		<TreeContext value={rootContextValue}>

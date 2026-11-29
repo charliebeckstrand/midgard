@@ -840,6 +840,21 @@ describe('skeleton parity (real browser)', () => {
 		).toBe(height(container.querySelector('[data-slot="pagination"]'), 'pagination'))
 	})
 
+	it.each(densitySteps)('a page button has the height of Previous at %s', (size) => {
+		const { container } = renderUI(
+			<Pagination size={size}>
+				<PaginationPrevious />
+				<PaginationList>
+					<PaginationPage current>1</PaginationPage>
+				</PaginationList>
+			</Pagination>,
+		)
+
+		expect(height(container.querySelector('[data-slot="pagination-page"]'), 'page')).toBe(
+			height(container.querySelector('[data-slot="pagination-previous"]'), 'previous'),
+		)
+	})
+
 	it('BreadcrumbSkeleton has the height of a breadcrumb', () => {
 		const { container } = renderUI(
 			<Breadcrumb>

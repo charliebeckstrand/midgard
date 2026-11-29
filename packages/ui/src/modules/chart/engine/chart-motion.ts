@@ -175,6 +175,47 @@ export function barGrow(orientation: ChartOrientation, positive: boolean) {
 }
 
 /**
+ * The mount reveal for one cell bar (`cells` of BarChart). A scale would squash
+ * each cell, so a clip opens along the value axis from the baseline end
+ * instead. The clip takes the fill box of the bar, the box of its lit cells. An
+ * SVG element with no box keyword clips against the view box, so the steps of
+ * {@link cellSteps} would not meet the gaps between the cells.
+ *
+ * @internal
+ */
+export function cellReveal(orientation: ChartOrientation, positive: boolean) {
+	const shown = 'inset(0% 0% 0% 0%) fill-box'
+
+	if (valueVertical(orientation)) {
+		return {
+			initial: {
+				clipPath: positive ? 'inset(100% 0% 0% 0%) fill-box' : 'inset(0% 0% 100% 0%) fill-box',
+			},
+			animate: { clipPath: shown },
+		}
+	}
+
+	return {
+		initial: {
+			clipPath: positive ? 'inset(0% 100% 0% 0%) fill-box' : 'inset(0% 0% 0% 100%) fill-box',
+		},
+		animate: { clipPath: shown },
+	}
+}
+
+/**
+ * The ease of a {@link cellReveal}: it moves in `count` even steps, so the clip
+ * stops only in the gaps between cells, and each cell lights whole.
+ *
+ * @internal
+ */
+export function cellSteps(count: number): (progress: number) => number {
+	const steps = Math.max(1, count)
+
+	return (progress) => Math.ceil(progress * steps) / steps
+}
+
+/**
  * The mount rise for one reference rule: it slides in along the value axis from
  * the baseline to its value. `offset` is the signed gap from the value back to
  * the baseline. Its sign points the reveal the way the value does: up or down

@@ -69,6 +69,10 @@ export function useDatePickerRangeState({
 	placement = 'bottom-start',
 	disabled,
 	readOnly,
+	required,
+	id,
+	'aria-describedby': ariaDescribedBy,
+	'aria-labelledby': ariaLabelledby,
 	invalid,
 	open: openProp,
 	defaultOpen,
@@ -87,6 +91,10 @@ export function useDatePickerRangeState({
 		onValueChange,
 		disabled,
 		readOnly,
+		required,
+		id,
+		'aria-describedby': ariaDescribedBy,
+		'aria-labelledby': ariaLabelledby,
 		invalid,
 	})
 
