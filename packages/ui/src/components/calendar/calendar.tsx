@@ -1,6 +1,7 @@
 'use client'
 
 import {
+	type ComponentProps,
 	type KeyboardEvent,
 	type Ref,
 	type RefObject,
@@ -102,8 +103,11 @@ export type CalendarDayProps = {
 	onFocus?: () => void
 }
 
-/** Props for {@link Calendar}: value binding, the lock props, range bounds, the `isDayDisabled` day rule, locale/size, the `getDayProps` cell hook, and the imperative `ref`. */
-export type CalendarProps = {
+/** Props for {@link Calendar}: value binding, the lock props, range bounds, the `isDayDisabled` day rule, locale/size, the `getDayProps` cell hook, the imperative `ref`, and the native `<div>` attributes of the root. */
+export type CalendarProps = Omit<
+	ComponentProps<'div'>,
+	'ref' | 'defaultValue' | 'onChange' | 'children'
+> & {
 	/**
 	 * Binds the selected date to an enclosing Form field. `Form.defaultValues`
 	 * must seed `Date | null`. The day listbox is the control of the field: an
@@ -249,7 +253,6 @@ export type CalendarProps = {
 	 * too.
 	 */
 	size?: ScaleStep<typeof scale>
-	className?: string
 }
 
 /**
@@ -337,6 +340,7 @@ export function Calendar({
 	locale,
 	size,
 	className,
+	...props
 }: CalendarProps) {
 	const density = useDensityScale(scale, size)
 
@@ -524,6 +528,7 @@ export function Calendar({
 
 	return (
 		<Box
+			{...props}
 			data-slot="calendar"
 			data-disabled={dataAttr(resolvedDisabled)}
 			data-readonly={dataAttr(resolvedReadOnly)}

@@ -1,11 +1,12 @@
+import type { ComponentProps } from 'react'
 import { rangeKeys } from '../../utilities/range-keys'
 import { TextSkeleton } from '../text'
 import { TableBody } from './table-body'
 import { TableCell } from './table-cell'
 import { TableRow } from './table-row'
 
-/** Props for {@link TableLoading}: the `columns` count per row, and the number of placeholder `rows`. */
-export type TableLoadingProps = {
+/** Props for {@link TableLoading}: the `columns` count per row, the number of placeholder `rows`, and the native `<tbody>` attributes. */
+export type TableLoadingProps = Omit<ComponentProps<'tbody'>, 'children'> & {
 	/** The number of columns in the table. Each placeholder row has one skeleton cell for each column. */
 	columns: number
 	/**
@@ -25,12 +26,12 @@ export type TableLoadingProps = {
  * `<tbody>` cannot hold one. To announce the load, the page must own a live
  * region.
  */
-export function TableLoading({ columns, rows = 2 }: TableLoadingProps) {
+export function TableLoading({ columns, rows = 2, ...props }: TableLoadingProps) {
 	const rowKeys = rangeKeys(rows, 'row')
 	const cellKeys = rangeKeys(columns, 'cell')
 
 	return (
-		<TableBody aria-busy>
+		<TableBody {...props} aria-busy>
 			{rowKeys.map((rowKey) => (
 				<TableRow key={rowKey}>
 					{cellKeys.map((cellKey) => (

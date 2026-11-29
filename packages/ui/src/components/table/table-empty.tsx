@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { IntlMessage } from '../../primitives/intl'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { k } from '../../recipes/kata/table'
@@ -15,8 +15,8 @@ const messages = defineMessages({
 	},
 })
 
-/** Props for {@link TableEmpty}: the `columns` count to span, and optional placeholder `children`. */
-export type TableEmptyProps = {
+/** Props for {@link TableEmpty}: the `columns` count to span, optional placeholder `children`, and the native `<tbody>` attributes. */
+export type TableEmptyProps = ComponentProps<'tbody'> & {
 	/** The number of columns in the table. The cell of the empty row spans all of them. */
 	columns: number
 	/**
@@ -37,13 +37,13 @@ const TableEmptyAlert = () => (
  * `columns` and shows the empty message. Render in place of {@link TableBody}
  * when there are no rows.
  */
-export function TableEmpty({ columns, children }: TableEmptyProps) {
+export function TableEmpty({ columns, children, ...props }: TableEmptyProps) {
 	// The default resolves in the body. The React Compiler cannot compile a JSX
 	// default in a parameter.
 	const content = children === undefined ? <TableEmptyAlert /> : children
 
 	return (
-		<TableBody>
+		<TableBody {...props}>
 			<TableRow>
 				<TableCell colSpan={columns} className={k().empty}>
 					{content}

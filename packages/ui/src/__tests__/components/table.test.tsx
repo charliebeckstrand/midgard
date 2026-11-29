@@ -265,6 +265,20 @@ describe('TableLoading', () => {
 
 		expect(bySlot(container, 'table-body')).toHaveAttribute('aria-busy', 'true')
 	})
+
+	it('passes the native attributes to its body and keeps it busy', () => {
+		const { container } = renderUI(
+			<Table>
+				<TableLoading columns={2} id="loading" aria-busy={false} />
+			</Table>,
+		)
+
+		const body = bySlot(container, 'table-body')
+
+		expect(body).toHaveAttribute('id', 'loading')
+
+		expect(body).toHaveAttribute('aria-busy', 'true')
+	})
 })
 
 describe('TableEmpty', () => {
@@ -288,5 +302,19 @@ describe('TableEmpty', () => {
 		expect(screen.getByText('Nothing yet')).toBeInTheDocument()
 
 		expect(screen.queryByText('No items')).not.toBeInTheDocument()
+	})
+
+	it('passes the native attributes to its body', () => {
+		const { container } = renderUI(
+			<Table>
+				<TableEmpty columns={2} id="empty" className="custom" />
+			</Table>,
+		)
+
+		const body = bySlot(container, 'table-body')
+
+		expect(body).toHaveAttribute('id', 'empty')
+
+		expect(body?.className).toContain('custom')
 	})
 })

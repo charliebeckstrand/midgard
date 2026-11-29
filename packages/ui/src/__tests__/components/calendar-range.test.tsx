@@ -14,6 +14,14 @@ function findDay(day: number) {
 }
 
 describe('CalendarRange', () => {
+	it('passes the native attributes to the calendar root', () => {
+		const { container } = renderUI(<CalendarRange id="stay" data-testid="stay" />)
+
+		expect(screen.getByTestId('stay')).toBe(bySlot(container, 'calendar'))
+
+		expect(screen.getByTestId('stay')).toHaveAttribute('id', 'stay')
+	})
+
 	it('applies a custom className to the calendar root', () => {
 		const { container } = renderUI(
 			<CalendarRange className="custom" rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 10)} />,
