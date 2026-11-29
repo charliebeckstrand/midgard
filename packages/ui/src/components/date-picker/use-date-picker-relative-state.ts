@@ -66,6 +66,10 @@ export function useDatePickerRelativeState({
 	placement = 'bottom-start',
 	disabled,
 	readOnly,
+	required,
+	id,
+	'aria-describedby': ariaDescribedBy,
+	'aria-labelledby': ariaLabelledby,
 	invalid,
 	open: openProp,
 	defaultOpen,
@@ -95,6 +99,10 @@ export function useDatePickerRelativeState({
 		onValueChange,
 		disabled,
 		readOnly,
+		required,
+		id,
+		'aria-describedby': ariaDescribedBy,
+		'aria-labelledby': ariaLabelledby,
 		invalid,
 	})
 

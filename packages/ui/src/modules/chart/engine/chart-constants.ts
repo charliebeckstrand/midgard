@@ -205,3 +205,34 @@ export const LABEL_GAP = 4
  * spot has it. @internal
  */
 export const LABEL_ROOM = 2 * LABEL_GAP
+
+/**
+ * The height of a callout (`mark: 'callout'` of a category reference): the
+ * height of a `Badge` at its `xs` step, which the callout draws.
+ *
+ * @internal
+ */
+export const CALLOUT_HEIGHT = 28
+
+/**
+ * The inline padding at each side of the label of a callout, and a little
+ * slack for the medium weight of the badge text, which the measure of the
+ * chart label face does not have.
+ *
+ * @internal
+ */
+export const CALLOUT_PAD = 7
+
+/** The width that the icon of a callout adds: the icon of an `xs` badge and its gap. @internal */
+export const CALLOUT_ICON = 18
+
+/** The space between a callout and the end of its mark. @internal */
+export const CALLOUT_GAP = 6
+
+/**
+ * The room that a callout takes past the end of its mark on the value axis, in
+ * a vertical chart: the badge and the gap.
+ *
+ * @internal
+ */
+export const CALLOUT_ROOM = CALLOUT_HEIGHT + CALLOUT_GAP

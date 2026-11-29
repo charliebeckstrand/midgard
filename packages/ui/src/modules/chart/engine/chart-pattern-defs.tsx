@@ -114,6 +114,27 @@ function patternTile(id: string, color: ChartColorSlot, shift?: string): ReactNo
 	)
 }
 
+/**
+ * The tile of the track behind the bars: the diagonal hatch of the first slot,
+ * in the neutral ink of the track, with no wash under it. The grid shows
+ * through between the lines.
+ *
+ * @internal
+ */
+export function TrackTile({ id }: { id: string }) {
+	return (
+		<pattern
+			id={id}
+			patternUnits="userSpaceOnUse"
+			width={TILE}
+			height={TILE}
+			patternTransform={TEXTURES[0]?.transform}
+		>
+			<path d={TEXTURES[0]?.d} fill="none" strokeWidth={STROKE} className={cn(k.barTrack.hatch)} />
+		</pattern>
+	)
+}
+
 /** One tile to define: the slot and the scoped `id` the marks reference. @internal */
 type ChartPatternEntry = { color: ChartColorSlot; id: string }
 

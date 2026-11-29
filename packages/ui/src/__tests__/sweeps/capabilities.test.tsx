@@ -483,8 +483,12 @@ const focusesOnRefusedSubmit = vi.defineHelper(
 		expect(field.contains(focused), 'the focus is in the field').toBe(true)
 
 		// A radio or a checkbox of a group takes the description of the Field
-		// through its group, and a Rating marks its row invalid.
-		const holder = focused.closest<HTMLElement>('[role="radiogroup"], [role="group"]') ?? focused
+		// through its group, and a Rating marks its row invalid. A QueryBuilder
+		// takes the description on its root fieldset, which has no explicit role.
+		const holder =
+			focused.closest<HTMLElement>(
+				'[role="radiogroup"], [role="group"], [data-slot="query-builder"]',
+			) ?? focused
 
 		expect(holder).toHaveAccessibleDescription(expect.stringContaining(FIELD_ERROR))
 

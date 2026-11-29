@@ -30,6 +30,7 @@ import { useKeybindings } from '../../hooks/use-keybindings'
 import { OFFCANVAS_LAYOUT, type OffcanvasLayout, useOffcanvas } from '../../hooks/use-offcanvas'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { useStoredChoice } from '../../hooks/use-stored-choice'
+import { SharedCurrentContext } from '../../primitives/current/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { Landmark } from '../../primitives/landmark'
@@ -200,7 +201,8 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * The panel, the drawer, and the floating sheet each hold a copy of `sidebar`.
  * While the panel does not show, its copy rests in a hidden `Activity`: it
  * stays in the DOM and keeps its state, but it runs no effects. Thus only the
- * copy that shows acts, and a store that the copies share stays in step. The
+ * copy that shows acts, and a store that the copies share stays in step. An
+ * uncontrolled `Sidebar` keeps its `value` in such a store. The
  * `aside` rests in a hidden `Activity` in the drawer layout in the same way.
  *
  * The sidebar sits on the start edge of the reading direction. In a
@@ -352,6 +354,16 @@ export function SidebarLayout({
 		[actions, setBar, layout, stickyHeader],
 	)
 
+	// The copies of `sidebar` share the value of an uncontrolled Sidebar.
+	const [currentValue, setCurrentValue] = useState<string | null | undefined>(undefined)
+
+	const sharedCurrent = useMemo(
+		() => ({ value: currentValue, setValue: setCurrentValue }),
+		[currentValue],
+	)
+
+	const sidebarCopy = <SharedCurrentContext value={sharedCurrent}>{sidebar}</SharedCurrentContext>
+
 	return (
 		<SidebarLayoutContext value={layoutValue}>
 			<div
@@ -391,7 +403,7 @@ export function SidebarLayout({
 				{/* Inline sidebar when locked. It hides while offcanvas. */}
 				<div ref={panelRef} data-slot="sidebar-panel" className={slots.panel}>
 					<MountHold hold={panelHold} name="sidebar-panel">
-						{sidebar}
+						{sidebarCopy}
 					</MountHold>
 				</div>
 
@@ -415,7 +427,7 @@ export function SidebarLayout({
 							onPointerEnter={() => setFloatingOpen(true)}
 							onPointerLeave={closeOnLeave}
 						>
-							{sidebar}
+							{sidebarCopy}
 						</div>
 					</SheetPanel>
 				</Sheet>
@@ -439,7 +451,7 @@ export function SidebarLayout({
 					<DrawerPanel footer={null} aria-label={intl.formatMessage(messages.navigation)}>
 						<OffcanvasContext value={offcanvasValue}>
 							<div ref={scrollToCurrent} className="contents">
-								{sidebar}
+								{sidebarCopy}
 							</div>
 						</OffcanvasContext>
 					</DrawerPanel>

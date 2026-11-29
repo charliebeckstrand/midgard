@@ -293,6 +293,28 @@ describe('ContextMenu', () => {
 		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 	})
 
+	it('reports the open and the close through onOpenChange', () => {
+		const onOpenChange = vi.fn()
+
+		renderUI(
+			<ContextMenu defaults={defaults} onOpenChange={onOpenChange}>
+				{surface}
+			</ContextMenu>,
+		)
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		fireEvent.contextMenu(screen.getByTestId('surface'))
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true)
+
+		fireEvent.click(screen.getByRole('menuitem', { name: 'Alpha' }))
+
+		expect(onOpenChange).toHaveBeenLastCalledWith(false)
+
+		expect(onOpenChange).toHaveBeenCalledTimes(2)
+	})
+
 	it('merges custom items after the defaults with a separator between', () => {
 		renderUI(
 			<ContextMenu defaults={defaults} items={[custom]}>

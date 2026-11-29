@@ -17,7 +17,7 @@ import ReadOnly from './read-only.tsx'
 export default function ColorPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={ColorPlayground} api={api} omit={['format']} />
+			<ExamplePlayground of={ColorPlayground} api={api} omit={['format', 'open']} />
 			<Example of={InlinePanel} />
 			<Example of={CustomSwatches} />
 			<Example of={ObjectValue} />

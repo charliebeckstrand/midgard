@@ -374,6 +374,14 @@ export type CartesianLayoutInput = {
 	 * labels. Unset, every other chart reserves nothing.
 	 */
 	valueHeadroom?: ValueHeadroom
+	/**
+	 * Pixels of room to keep past the end of the value axis, out of the plot: at
+	 * the top of a vertical chart, and at the right of a horizontal one. A
+	 * callout past a mark at the end of the axis draws in it. The value domain
+	 * does not change, so a pinned `max` stays the end of the axis.
+	 * @defaultValue 0
+	 */
+	endRoom?: number
 }
 
 /** One visible series, as {@link markReach} reads it. @internal */
@@ -948,9 +956,13 @@ export function verticalLayout(input: CartesianLayoutInput): CartesianLayout {
 	// it only ever widens.
 	const markPad = getMarkPad(input)
 
+	// The top of the plot: the pad that seats the top tick label, or the room
+	// past the end of the value axis where it is more.
+	const top = Math.max(PLOT_TOP_PAD, input.endRoom ?? 0)
+
 	const flatRange: [number, number] = axes
-		? [frameHeight - flatHeight, PLOT_TOP_PAD]
-		: [frameHeight - markPad, Math.max(PLOT_TOP_PAD, markPad)]
+		? [frameHeight - flatHeight, top]
+		: [frameHeight - markPad, Math.max(top, markPad)]
 
 	const flatAxes = buildValueAxes(input, flatRange)
 
@@ -992,13 +1004,13 @@ export function verticalLayout(input: CartesianLayoutInput): CartesianLayout {
 	const { valueScale, value2Scale, valueTicks, value2Ticks } =
 		axisBandHeight === flatHeight
 			? flatAxes
-			: buildValueAxes(input, [frameHeight - axisBandHeight, PLOT_TOP_PAD])
+			: buildValueAxes(input, [frameHeight - axisBandHeight, top])
 
 	const plot: PlotRect = {
 		x: leftGutter,
-		y: PLOT_TOP_PAD,
+		y: top,
 		width: plotWidth,
-		height: Math.max(0, frameHeight - PLOT_TOP_PAD - axisBandHeight),
+		height: Math.max(0, frameHeight - top - axisBandHeight),
 	}
 
 	const band = bandScale({
@@ -1190,7 +1202,7 @@ export function horizontalLayout(input: CartesianLayoutInput): CartesianLayout {
 	const plot: PlotRect = {
 		x: gutter,
 		y: PLOT_TOP_PAD + topBand,
-		width: Math.max(0, frameWidth - gutter),
+		width: Math.max(0, frameWidth - gutter - (input.endRoom ?? 0)),
 		height: Math.max(0, frameHeight - PLOT_TOP_PAD - topBand - bottomBand),
 	}
 

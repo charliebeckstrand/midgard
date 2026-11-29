@@ -237,9 +237,14 @@ type ComboboxBaseProps<T> = {
 	truncateTooltip?: boolean
 	/**
 	 * Controlled open state of the menu. Pair it with `onOpenChange`.
-	 * @defaultValue Uncontrolled, with the menu closed at first.
+	 * @defaultValue Uncontrolled, with `defaultOpen` as the first state.
 	 */
 	open?: boolean
+	/**
+	 * Initial open state of the menu when uncontrolled.
+	 * @defaultValue false
+	 */
+	defaultOpen?: boolean
 	/** Fires when the menu open state changes. */
 	onOpenChange?: (open: boolean) => void
 	/** Fires when the input query changes. */
@@ -480,6 +485,7 @@ export function Combobox<T>({
 	capitalize = true,
 	truncateTooltip,
 	open: openProp,
+	defaultOpen,
 	onOpenChange,
 	onQueryChange,
 	onPaste,
@@ -624,6 +630,7 @@ export function Combobox<T>({
 		value,
 		closeOnSelect,
 		open: openProp,
+		defaultOpen,
 		inputRef,
 		onOpenChange,
 		onQueryChange,

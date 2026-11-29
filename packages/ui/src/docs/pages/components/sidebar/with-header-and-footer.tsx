@@ -1,5 +1,4 @@
 import { ChartBar, CircleUser, House, Inbox, Users } from 'lucide-react'
-import { useState } from 'react'
 import { Heading } from 'ui/heading'
 import {
 	Sidebar,
@@ -19,22 +18,15 @@ const items = [
 ]
 
 export default function WithHeaderAndFooter() {
-	const [active, setActive] = useState('home')
-
 	return (
-		<Sidebar aria-label="Harbor Labs">
+		<Sidebar aria-label="Harbor Labs" defaultValue="home">
 			<SidebarHeader>
 				<Heading level={3}>Harbor Labs</Heading>
 			</SidebarHeader>
 			<SidebarBody>
 				<SidebarList aria-label="Main">
 					{items.map((item) => (
-						<SidebarItem
-							key={item.value}
-							icon={item.icon}
-							current={active === item.value}
-							onClick={() => setActive(item.value)}
-						>
+						<SidebarItem key={item.value} icon={item.icon} value={item.value}>
 							<SidebarLabel>{item.label}</SidebarLabel>
 						</SidebarItem>
 					))}
