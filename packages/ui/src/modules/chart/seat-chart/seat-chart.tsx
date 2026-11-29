@@ -32,7 +32,7 @@ import { type ChartMarkRef, useChartFullscreen } from '../engine/context'
 import type { ChartBaseProps, ChartReadout } from '../engine/types'
 import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { markTargetAt } from '../engine/use-chart-pointer'
-import { sectorFrame, sectorLegendItems } from '../sector-chart/sector-chart-frame'
+import { sectorFrame, sectorLegendItems, sliceShares } from '../sector-chart/sector-chart-frame'
 import { SeatChartHole } from './seat-chart-hole'
 import { SeatChartMajority } from './seat-chart-majority'
 import { SeatChartMarks } from './seat-chart-marks'
@@ -293,7 +293,7 @@ export function SeatChart(props: SeatChartProps) {
 		[stableGroups, seatsLabel, format],
 	)
 
-	const shares = counts.map((count) => (total > 0 && count > 0 ? count / total : null))
+	const shares = sliceShares(counts)
 
 	// A hollow group draws rings, so its legend key is a frame, not a fill.
 	const legendItems = hasLegend
