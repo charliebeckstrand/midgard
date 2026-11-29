@@ -8,7 +8,12 @@ const { focus } = sen
 export const k = defineKata({
 	// The ring of the library on keyboard focus, in place of the outline of the
 	// browser. The radius rounds the ring, as on a Breadcrumb link.
-	base: [rounded.sm, focus.ring],
+	//
+	// `inline` restates the display of an anchor. The tooltip trigger slot puts
+	// `inline-flex` ahead of the class of the link, and an inline-flex box does
+	// not wrap across lines in running text. A host that renders through Link,
+	// such as a Button with `href`, sets its own display after this one.
+	base: ['inline', rounded.sm, focus.ring],
 	color: {
 		...palette.bare,
 		// One class for both modes. A `dark:` half would outlive the merge with a host

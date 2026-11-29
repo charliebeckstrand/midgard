@@ -88,7 +88,7 @@ describe('PolymorphicStatic', () => {
 		expect(renderRef.current).toBe(bySlot(container, 'tag'))
 	})
 
-	it('gives the node to the call-site ref when both refs are set', () => {
+	it('gives the node to both refs when both are set', () => {
 		const renderRef = createRef<HTMLAnchorElement>()
 
 		const callRef = createRef<HTMLAnchorElement>()
@@ -107,6 +107,31 @@ describe('PolymorphicStatic', () => {
 		)
 
 		expect(callRef.current).toBe(bySlot(container, 'tag'))
+
+		expect(renderRef.current).toBe(bySlot(container, 'tag'))
+	})
+
+	it('clears both refs on unmount', () => {
+		const renderRef = createRef<HTMLAnchorElement>()
+
+		const callRef = createRef<HTMLAnchorElement>()
+
+		const { unmount } = renderUI(
+			<PolymorphicStatic
+				as="span"
+				href="/path"
+				render={<RouterLink href="" ref={renderRef} />}
+				ref={callRef}
+				data-slot="tag"
+				className=""
+			>
+				Link
+			</PolymorphicStatic>,
+		)
+
+		unmount()
+
+		expect(callRef.current).toBeNull()
 
 		expect(renderRef.current).toBeNull()
 	})
