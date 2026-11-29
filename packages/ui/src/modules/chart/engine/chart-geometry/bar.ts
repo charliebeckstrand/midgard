@@ -18,6 +18,7 @@ import {
 import { coord } from '../chart-coords'
 import type { ChartOrientation, PlotRect } from '../chart-orientation'
 import type { BandScale, ValueHeadroom } from '../chart-scale'
+import type { LabelBox } from './label'
 
 /** One drawable bar: its path, hit rect, and the animation facts about it. @internal */
 export type BarMark = {
@@ -138,6 +139,27 @@ function barSpanFields(
 		bottom: c1,
 		positive: valuePos > baseline,
 	}
+}
+
+/**
+ * The box of each drawn bar of `marks`, which is series-major. The bars of a
+ * series whose index (`indices`, aligned to `marks`) `hidden` holds are out:
+ * they leave the drawing. The callouts keep off these boxes.
+ *
+ * @internal
+ */
+export function barBoxes(
+	marks: readonly (readonly (BarMark | null)[])[],
+	indices: readonly number[],
+	hidden: ReadonlySet<number>,
+): LabelBox[] {
+	return marks.flatMap((series, order) =>
+		hidden.has(indices[order] ?? -1)
+			? []
+			: series.flatMap((mark) =>
+					mark ? [{ x0: mark.x, x1: mark.x1, y0: mark.top, y1: mark.bottom }] : [],
+				),
+	)
 }
 
 /**
@@ -553,6 +575,31 @@ export function barValueLabels(
 	return outside.every(Boolean) ? placed('outside', entries, outside) : NO_LABELS
 }
 
+/** The box of one value label, from its center and its estimated size. @internal */
+function valueLabelBox(label: BarValueLabel): LabelBox {
+	const halfWidth = labelWidth(label.text) / 2
+
+	const halfHeight = BAR_LABEL_HEIGHT / 2
+
+	return {
+		x0: label.x - halfWidth,
+		x1: label.x + halfWidth,
+		y0: label.y - halfHeight,
+		y1: label.y + halfHeight,
+	}
+}
+
+/**
+ * The box of each outside value label. The callouts of the other categories
+ * keep off these boxes, as they keep off the bars ({@link barBoxes}). Inside
+ * labels are in their bars, so they give none.
+ *
+ * @internal
+ */
+export function outsideLabelBoxes(values: BarValueLabels): LabelBox[] {
+	return values.placement === 'outside' ? values.labels.map(valueLabelBox) : []
+}
+
 /**
  * The value-axis position of the far edge of each outside label, per
  * category: the edge away from `baseline`. A callout of the category sits past
@@ -572,11 +619,13 @@ export function outsideLabelEdges(
 	const edges: number[][] = Array.from({ length: count }, () => [])
 
 	for (const label of values.labels) {
-		const center = orientation === 'vertical' ? label.y : label.x
+		const box = valueLabelBox(label)
 
-		const half = (orientation === 'vertical' ? BAR_LABEL_HEIGHT : labelWidth(label.text)) / 2
+		const [low, high] = orientation === 'vertical' ? [box.y0, box.y1] : [box.x0, box.x1]
 
-		edges[label.datum]?.push(center < baseline ? center - half : center + half)
+		const center = (low + high) / 2
+
+		edges[label.datum]?.push(center < baseline ? low : high)
 	}
 
 	return edges

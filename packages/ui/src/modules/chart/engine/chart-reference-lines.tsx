@@ -169,7 +169,7 @@ function ReferenceLabelGlyphs({
 }
 
 /** The position of a rule: along the band axis for a category rule, else along the value axis. @internal */
-function rulePosition(chart: ChartReferenceFrame, line: ChartReferenceLine, index: number) {
+export function rulePosition(chart: ChartReferenceFrame, line: ChartReferenceLine, index: number) {
 	const positions = isCategoryReference(line)
 		? chart.categoryReferencePositions
 		: chart.referencePositions

@@ -11,6 +11,7 @@ import {
 	barTracks,
 	barValueHeadroom,
 	barValueLabels,
+	outsideLabelBoxes,
 	outsideLabelEdges,
 	stackedBarMarks,
 	stackedBarSnaps,
@@ -270,6 +271,30 @@ describe('outsideLabelEdges', () => {
 		)
 
 		expect(outsideLabelEdges(inside, 2, 'vertical', 100)).toBeUndefined()
+	})
+})
+
+describe('outsideLabelBoxes', () => {
+	const band = bandScale({ count: 2, range: [0, 200] })
+
+	const frame = { x: 0, y: 0, width: 200, height: 200 }
+
+	it('gives the box of each outside label, and none for inside labels', () => {
+		const marks = barMarks([[10]], band, (value) => 100 - value, 100, 'vertical', true)
+
+		const [box] = outsideLabelBoxes(barValueLabels(marks, [['10']], { frame }))
+
+		// Two characters wide, over the bar that ends at 90.
+		expect(box).toEqual({
+			x0: 50 - TICK_CHAR_WIDTH,
+			x1: 50 + TICK_CHAR_WIDTH,
+			y0: 90 - LABEL_GAP - 16,
+			y1: 90 - LABEL_GAP,
+		})
+
+		const inside = barMarks([[60]], band, (value) => 100 - value, 100, 'vertical', true)
+
+		expect(outsideLabelBoxes(barValueLabels(inside, [['60']], { frame }))).toEqual([])
 	})
 })
 

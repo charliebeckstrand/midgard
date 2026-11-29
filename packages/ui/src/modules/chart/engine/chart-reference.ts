@@ -136,8 +136,10 @@ export type ChartReferenceCategory = ChartReferenceShared & {
  * visually-hidden list, as for a category rule. It takes no legend chip and no
  * rule.
  *
- * A callout at a category that draws no mark does not draw. Where two callouts
- * overlap, the later one in the prop does not draw. The chart keeps room for a
+ * A callout at a category that draws no mark does not draw. A callout that
+ * meets a drawn mark or a rule does not draw. This occurs in a small chart,
+ * where a badge can be wider than its band. Where two callouts overlap, the
+ * later one in the prop does not draw. The chart keeps room for a
  * callout past the end of the value axis, so a pinned `max` stays the end of
  * the axis. A callout under a falling mark takes room past the trough of the
  * data, unless `min` is pinned. It stays in the plot, clear of the category
