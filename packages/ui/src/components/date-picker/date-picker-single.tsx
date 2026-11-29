@@ -62,7 +62,6 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 		disabled,
 		readOnly,
 		invalid,
-		labelledBy,
 		inputProps,
 		onOpenChange,
 		displayValue,
@@ -180,9 +179,9 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 						id={props.id}
 						required={props.required}
 						aria-label={ariaLabel}
-						// The ids of the Field label and of the prop. An `aria-labelledby`
-						// hides the native label, so the merge keeps the Field label.
-						aria-labelledby={labelledBy}
+						// Passed raw: the Input beneath DateInput merges the Field label, so
+						// a merged value would join the Field label two times.
+						aria-labelledby={props['aria-labelledby']}
 						// Passed raw: the DateInput runs the same `useControlProps` merge,
 						// so a resolved value would join the ids of the field twice.
 						aria-describedby={props['aria-describedby']}

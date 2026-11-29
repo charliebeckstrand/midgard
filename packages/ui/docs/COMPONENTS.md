@@ -29,6 +29,8 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > A `RadioGroup` or a `CheckboxGroup` in a `Field` takes the id, the description, and the error message of the `Field`. Thus a refused submit of a `Form` and a link of a `FormErrorSummary` move the focus into the group. A bare `Radio` or `Checkbox` in the group does not take the id of the `Field`. Wrap each `Radio` in a `RadioField`, or each `Checkbox` in a `CheckboxField`, to give it an id and a `Label`. A checkbox in a `CheckboxGroup` does not take the `required` state of a `Control`, because that state is for the group.
 
+> An `aria-labelledby` on a control in a `Field` merges after the `Field` label, so the label stays in the name. This applies to `Input` and each field that is made from it, `Textarea`, `Rating`, and the pickers `Listbox`, `Select`, `Combobox`, `DatePicker`, and `ColorPicker`. The `aria-labelledby` wins over `aria-label`.
+
 > A `readOnly` or `disabled` `rating` renders one image. Its name is the name of the consumer or the `Field` label.
 
 > The floating pickers `Listbox`, `Combobox`, `DatePicker`, and `ColorPicker` take a `FloatingPlacement` ([`HOOKS.md`](HOOKS.md)). An explicit placement keeps its alignment.

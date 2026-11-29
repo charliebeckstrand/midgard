@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Control } from '../../components/control'
+import { Field, Label } from '../../components/fieldset'
 import { Input } from '../../components/input'
 import { Form } from '../../modules/form'
 import { HeadlessProvider } from '../../providers/headless'
@@ -68,6 +69,54 @@ describe('Input', () => {
 		expect(container.querySelector('[data-slot="prefix"]')?.textContent).toBe('$')
 
 		expect(container.querySelector('[data-slot="suffix"]')?.textContent).toBe('USD')
+	})
+})
+
+describe('Input name', () => {
+	it('merges aria-labelledby after the Field label', () => {
+		const { container } = renderUI(
+			<>
+				<span id="topic-hint">Comma separated</span>
+				<Field>
+					<Label>Topics</Label>
+					<Input aria-labelledby="topic-hint" />
+				</Field>
+			</>,
+		)
+
+		const input = getSlot(container, 'input')
+
+		const labelId = getSlot(container, 'label').getAttribute('id')
+
+		expect(input).toHaveAttribute('aria-labelledby', `${labelId} topic-hint`)
+
+		expect(input).toHaveAccessibleName('Topics Comma separated')
+	})
+
+	it('leaves the Field label to name the input through its for without aria-labelledby', () => {
+		const { container } = renderUI(
+			<Field>
+				<Label>Topics</Label>
+				<Input />
+			</Field>,
+		)
+
+		const input = getSlot(container, 'input')
+
+		expect(input).not.toHaveAttribute('aria-labelledby')
+
+		expect(input).toHaveAccessibleName('Topics')
+	})
+
+	it('keeps a bare aria-labelledby outside a Field', () => {
+		const { container } = renderUI(
+			<>
+				<span id="topic-name">Topics</span>
+				<Input aria-labelledby="topic-name" />
+			</>,
+		)
+
+		expect(getSlot(container, 'input')).toHaveAttribute('aria-labelledby', 'topic-name')
 	})
 })
 
