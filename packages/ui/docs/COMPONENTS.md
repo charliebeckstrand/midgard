@@ -33,6 +33,8 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > The floating pickers `Listbox`, `Combobox`, `DatePicker`, and `ColorPicker` take a `FloatingPlacement` ([`HOOKS.md`](HOOKS.md)). An explicit placement keeps its alignment.
 
+> The pickers `Listbox`, `Select`, `Combobox`, `AddressInput`, `DatePicker`, and `ColorPicker` take a `ref` to the element that takes the focus. `Combobox` and `AddressInput` give it their input. A `DatePicker` with `input` gives it the typed input. Each other picker gives it its trigger button. Give the ref as the `initialFocus` of a `DialogPanel`, or focus it on mount.
+
 > On a phone (`PHONE_QUERY`, [`UTILITIES.md`](UTILITIES.md)), a dropdown `Menu` and a `DatePicker` open as a bottom sheet in place of the popover. Set `sheet={false}` to keep the popover.
 
 > The dialog of a `DatePicker` follows the WAI-ARIA APG date picker dialog. The open moves DOM focus to the selected day, else today, else the first enabled day, and the `Calendar` keyboard moves the focus. The `input` mode keeps the focus in the text field and points its `aria-activedescendant` at the id of the highlighted day. A `Calendar` with a `listboxId` gives each day the id `<listboxId>-<YYYY-MM-DD>`. `CalendarRange` selects each day of the committed range.

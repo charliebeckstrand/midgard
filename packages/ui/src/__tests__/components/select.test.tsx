@@ -1,3 +1,4 @@
+import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Select, SelectOption } from '../../components/select'
 import { bySlot, fireEvent, renderUI, screen } from '../helpers'
@@ -58,5 +59,21 @@ describe('Select', () => {
 		fireEvent.keyDown(trigger, { key: 'ArrowDown' })
 
 		expect(trigger).toBeCollapsed()
+	})
+})
+
+describe('Select ref', () => {
+	it('gives the ref the trigger button', () => {
+		const ref = createRef<HTMLButtonElement>()
+
+		renderUI(
+			<Select ref={ref} aria-label="Page">
+				<SelectOption value="a">A</SelectOption>
+			</Select>,
+		)
+
+		expect(ref.current).toBe(screen.getByRole('combobox', { name: 'Page' }))
+
+		expect(ref.current).toBeInstanceOf(HTMLButtonElement)
 	})
 })

@@ -2,10 +2,12 @@
 
 import type { OpenChangeReason } from '@floating-ui/react'
 import { ChevronsUpDown } from 'lucide-react'
+import { useComposedRefs } from 'motion/react'
 import {
 	type FocusEvent,
 	type KeyboardEvent,
 	type ReactNode,
+	type Ref,
 	useCallback,
 	useEffect,
 	useId,
@@ -152,8 +154,8 @@ type ListboxBaseProps = {
 	 * Fires when the focus leaves the widget from the trigger, with the blur
 	 * event of the trigger.
 	 *
-	 * The prop bag is closed, with no rest spread and no `ref`, so a caller has
-	 * no other way to hear this blur. A blur into the portaled panel is not a
+	 * The prop bag is closed, with no rest spread, so a caller cannot give the
+	 * trigger an `onBlur` of its own. A blur into the portaled panel is not a
 	 * departure and does not fire. That is the part a native `onBlur` on the
 	 * trigger gets wrong: the panel is portaled, so a focus move into it reads as
 	 * a departure from the trigger.
@@ -170,6 +172,11 @@ type ListboxBaseProps = {
 	 * panel holds the focus, so a key press in the panel does not fire it.
 	 */
 	onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void
+	/**
+	 * The ref of the element that takes the focus: the trigger button. Give it as
+	 * the `initialFocus` of a `DialogPanel`, or focus it on mount.
+	 */
+	ref?: Ref<HTMLButtonElement>
 	/** Root slot identifier. Wrappers override it to stamp their own name. */
 	'data-slot'?: string
 	children: ReactNode
@@ -234,6 +241,7 @@ export function Listbox<T>({
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledby,
 	'aria-describedby': ariaDescribedBy,
+	ref,
 	'data-slot': slot = 'listbox',
 	children,
 }: ListboxProps<T>) {
@@ -294,6 +302,8 @@ export function Listbox<T>({
 	const listboxId = useId()
 
 	const triggerRef = useRef<HTMLButtonElement>(null)
+
+	const setTriggerRefs = useComposedRefs(triggerRef, ref)
 
 	const { open, setOpen, select, flushPending, selectionValue } = useListboxState<T>({
 		multiple,
@@ -549,7 +559,7 @@ export function Listbox<T>({
 				>
 					<ListboxButton
 						id={scope.id}
-						ref={triggerRef}
+						ref={setTriggerRefs}
 						open={open}
 						controlsId={listboxId}
 						ariaLabel={ariaLabel}

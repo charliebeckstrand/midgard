@@ -1,5 +1,10 @@
+import { createRef, type ReactElement, type RefObject } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { AddressInput } from '../../components/address-input'
 import { Card } from '../../components/card'
+import { ColorPicker } from '../../components/color'
+import { Combobox } from '../../components/combobox'
+import { DatePicker } from '../../components/date-picker'
 import {
 	Dialog,
 	DialogClose,
@@ -8,10 +13,12 @@ import {
 	type DialogPanelProps,
 	DialogTitle,
 } from '../../components/dialog'
+import { Listbox, ListboxOption } from '../../components/listbox'
+import { Select, SelectOption } from '../../components/select'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
 import { DensityProvider } from '../../providers/density'
 import { k as heading } from '../../recipes/kata/heading'
-import { bySlot, fireEvent, renderUI, screen } from '../helpers'
+import { bySlot, fireEvent, renderUI, screen, waitFor } from '../helpers'
 
 describe('Dialog', () => {
 	it('renders children with role="dialog" when open', () => {
@@ -362,5 +369,108 @@ describe('Dialog onOpenComplete', () => {
 		)
 
 		expect(onOpenComplete).not.toHaveBeenCalled()
+	})
+})
+
+/** A picker in a row of the `initialFocus` case, with the ref of its focus target. */
+type PickerCase = () => { ref: RefObject<HTMLElement | null>; picker: ReactElement }
+
+const pickers: [string, PickerCase][] = [
+	[
+		'Listbox',
+		() => {
+			const ref = createRef<HTMLButtonElement>()
+
+			const picker = (
+				<Listbox ref={ref} aria-label="Picker">
+					<ListboxOption value="a">A</ListboxOption>
+				</Listbox>
+			)
+
+			return { ref, picker }
+		},
+	],
+	[
+		'Select',
+		() => {
+			const ref = createRef<HTMLButtonElement>()
+
+			const picker = (
+				<Select ref={ref} aria-label="Picker">
+					<SelectOption value="a">A</SelectOption>
+				</Select>
+			)
+
+			return { ref, picker }
+		},
+	],
+	[
+		'DatePicker',
+		() => {
+			const ref = createRef<HTMLButtonElement>()
+
+			return { ref, picker: <DatePicker ref={ref} aria-label="Picker" /> }
+		},
+	],
+	[
+		'DatePicker with input',
+		() => {
+			const ref = createRef<HTMLInputElement>()
+
+			return { ref, picker: <DatePicker input ref={ref} aria-label="Picker" /> }
+		},
+	],
+	[
+		'ColorPicker',
+		() => {
+			const ref = createRef<HTMLButtonElement>()
+
+			return { ref, picker: <ColorPicker ref={ref} aria-label="Picker" /> }
+		},
+	],
+	[
+		'Combobox',
+		() => {
+			const ref = createRef<HTMLInputElement>()
+
+			const picker = (
+				<Combobox ref={ref} aria-label="Picker">
+					<div>Option</div>
+				</Combobox>
+			)
+
+			return { ref, picker }
+		},
+	],
+	[
+		'AddressInput',
+		() => {
+			const ref = createRef<HTMLInputElement>()
+
+			return {
+				ref,
+				picker: <AddressInput ref={ref} aria-label="Picker" provider={async () => []} />,
+			}
+		},
+	],
+]
+
+describe('Dialog initialFocus on a picker', () => {
+	// A button comes first, so the focus goes to the picker only through `initialFocus`.
+	it.each(pickers)('moves the focus to the ref of %s', async (_, makeCase) => {
+		const { ref, picker } = makeCase()
+
+		renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel initialFocus={ref}>
+					<button type="button">First</button>
+					{picker}
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		expect(ref.current).not.toBeNull()
+
+		await waitFor(() => expect(document.activeElement).toBe(ref.current))
 	})
 })

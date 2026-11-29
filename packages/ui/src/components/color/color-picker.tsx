@@ -1,5 +1,6 @@
 'use client'
 
+import type { Ref } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
 import type { FloatingPlacement } from '../../hooks/use-floating-panel'
 import type { scale } from '../../recipes/kata/color-picker'
@@ -93,6 +94,11 @@ type ColorPickerBaseProps = {
 	 */
 	'aria-label'?: string
 	/**
+	 * The ref of the element that takes the focus: the trigger button. Give it as
+	 * the `initialFocus` of a `DialogPanel`, or focus it on mount.
+	 */
+	ref?: Ref<HTMLButtonElement>
+	/**
 	 * The id of the trigger. It wins over the id of an enclosing `<Control>` or
 	 * `<Field>`.
 	 */
@@ -150,6 +156,7 @@ export function ColorPicker(props: ColorPickerProps) {
 		disabled,
 		readOnly,
 		'aria-label': ariaLabel,
+		ref,
 		className,
 	} = props
 
@@ -191,6 +198,7 @@ export function ColorPicker(props: ColorPickerProps) {
 				alpha={alpha}
 				size={size}
 				aria-label={ariaLabel}
+				ref={ref}
 				className={className}
 			/>
 			<ColorPickerContent
