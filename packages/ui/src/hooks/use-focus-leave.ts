@@ -29,6 +29,12 @@ export type FocusLeaveHandlers = {
  * Tab. A blur with no next element, such as a press on empty space, leaves at
  * once.
  *
+ * A menu or a dialog that closes with the focus inside sets `inert` on its
+ * surface and blurs the focused element, before the focus goes back to the
+ * trigger or to a different element in the tree. Thus a blur with no next
+ * element from an `inert` subtree also waits for the next `focusin`, and that
+ * event decides.
+ *
  * @param onLeave - Runs once for each leave.
  * @returns The handlers to put on the element.
  * @internal
@@ -51,7 +57,11 @@ export function useFocusLeave(onLeave: () => void): FocusLeaveHandlers {
 	const onBlur = useStableEvent((event: FocusEvent<HTMLElement>) => {
 		if (event.currentTarget.contains(event.relatedTarget)) return
 
-		if (event.relatedTarget === null) return leave()
+		// A surface that closes with the focus inside turns inert and blurs the
+		// focused element before the focus goes back into the tree.
+		const closing = event.target instanceof Element && event.target.closest('[inert]') !== null
+
+		if (event.relatedTarget === null && !closing) return leave()
 
 		if (pending.current) return
 
