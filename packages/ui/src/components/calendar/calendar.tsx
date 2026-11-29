@@ -108,7 +108,8 @@ export type CalendarProps = {
 	 * Binds the selected date to an enclosing Form field. `Form.defaultValues`
 	 * must seed `Date | null`. The day listbox is the control of the field: an
 	 * error of the field marks it `aria-invalid`, a `FormErrorSummary` links to
-	 * it, and a refused submit moves the focus to the Tab stop of its days.
+	 * it, and a refused submit moves the focus to the Tab stop of its days. A
+	 * calendar with no `name` takes no validation state.
 	 */
 	name?: string
 	/**
@@ -359,8 +360,13 @@ export function Calendar({
 
 	// An explicit prop wins over the Control. A disabled Fieldset disables the
 	// calendar, and a locked scope, such as a Form that submits, makes it
-	// read-only. The error of the bound field marks the day listbox invalid.
+	// read-only.
 	const control = useControlProps({ disabled, readOnly, invalid: boundInvalid })
+
+	// The validation state follows the field that the calendar binds. A calendar
+	// with no `name`, such as the calendar of a DatePicker, is not the control of
+	// a field, and its parent owns the state.
+	const validation = name === undefined ? undefined : control.validation
 
 	// The day listbox is the control of the field. It registers its id under
 	// `name`, so an error summary links to it, and a refused submit focuses the
@@ -563,7 +569,7 @@ export function Calendar({
 				multiselectable={multiselectable}
 				disabled={resolvedDisabled}
 				readOnly={resolvedReadOnly}
-				validation={control.validation}
+				validation={validation}
 			/>
 		</Box>
 	)
