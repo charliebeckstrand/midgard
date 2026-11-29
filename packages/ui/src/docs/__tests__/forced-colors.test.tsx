@@ -25,7 +25,6 @@ function Rail() {
 			sections={[{ section: 'components', links: [page('Accordion'), page('Badge')] }]}
 			isOpen={() => true}
 			bodyRef={bodyRef}
-			live
 		/>
 	)
 }

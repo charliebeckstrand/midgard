@@ -1,5 +1,4 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
-import { dataAttr } from 'ui/core'
 import { ActiveIndicatorScope } from '../../../primitives/active-indicator/index.ts'
 import { getEntries, getGroups, type RailSection, toKey } from './model.ts'
 import { RailBubble } from './rail-bubble.tsx'
@@ -83,18 +82,15 @@ function useRoom(ref: RefObject<HTMLDivElement | null>) {
  * sections shows no mark.
  *
  * @param isOpen - Whether a section is open, which gives it a dot for each letter.
- * @param live - Whether the root class no longer hides parts of the rail (`RAIL_RULES`, `useRailMode`).
  */
 export function IndexRail({
 	sections,
 	isOpen,
 	bodyRef,
-	live,
 }: {
 	sections: readonly RailSection[]
 	isOpen: (section: string) => boolean
 	bodyRef: RefObject<HTMLDivElement | null>
-	live: boolean
 }) {
 	const railRef = useRef<HTMLDivElement>(null)
 
@@ -110,13 +106,7 @@ export function IndexRail({
 	const shown = entries.some((entry) => toKey(entry) === active) ? active : active?.split('/')[0]
 
 	return (
-		<div
-			ref={railRef}
-			aria-hidden
-			data-slot="index-rail"
-			data-docs-live={dataAttr(live)}
-			className="flex flex-col justify-center"
-		>
+		<div ref={railRef} aria-hidden data-slot="index-rail" className="flex flex-col justify-center">
 			{entries.length > 0 && (
 				<ActiveIndicatorScope orientation="vertical">
 					<div
