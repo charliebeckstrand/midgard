@@ -236,8 +236,8 @@ const READ_DOCUMENT = `(() => ({
 
 // Chrome on iOS collapses its toolbars only on a document that is taller than
 // the screen. On a load of such a document, it draws the old page under the
-// toolbar for a frame. The page scrolls in a box, so the document is never
-// taller than the viewport, from the first paint on.
+// toolbar for a frame. The page scrolls in the content column of the layout,
+// so the document is never taller than the viewport, from the first paint on.
 describe.concurrent('the document of the docs build', () => {
 	it.for(TABS)('%s is as tall as the viewport', async (path, context) => {
 		const { expect } = context

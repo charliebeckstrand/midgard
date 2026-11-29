@@ -106,8 +106,6 @@ function createBars(): StickyBars {
  * The padding follows the bar that sticks at the current width, and it clears
  * when the layout unmounts.
  *
- * @remarks The padding is an inline style on the scroller, so it wins over a
- * `scroll-padding-top` that the app sets on the same element.
  * @internal
  */
 export function useStickyBars(): StickyBars {

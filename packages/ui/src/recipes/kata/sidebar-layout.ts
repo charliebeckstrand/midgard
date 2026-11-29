@@ -61,8 +61,8 @@ const actions = [flex.row, 'shrink-0', gap.default]
 // The column of the panel and of the aside, which show in the inline layout
 // only. The row of the layout stretches it to the height of the layout, and it
 // scrolls on its own. A long sidebar thus does not scroll with the content. A
-// scroll that reaches the end of the column stops there and does not move on
-// to the content (`overscroll-contain`).
+// scroll that reaches the end of the column stops there and does not chain to
+// the viewport (`overscroll-contain`), so iOS does not bounce the whole page.
 const column = ['shrink-0 min-w-0', 'overscroll-contain', 'overflow-x-hidden overflow-y-auto']
 
 // The card of the aside (`SidebarLayoutAside`) has the surface of the content
