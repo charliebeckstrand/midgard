@@ -251,7 +251,7 @@ describe('DocsSidebar sections', () => {
 			'data-docs-current',
 		)
 
-		expect(markup.querySelector('style')?.textContent).toBe(
+		expect(markup.querySelector('style')?.textContent).toContain(
 			sectionRules(['components', 'modules', 'structure']),
 		)
 	})

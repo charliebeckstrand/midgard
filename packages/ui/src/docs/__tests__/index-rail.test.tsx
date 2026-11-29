@@ -2,13 +2,16 @@ import { act, fireEvent, getByRole, render, renderHook } from '@testing-library/
 import type { PointerEvent } from 'react'
 import { renderToString } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, vi } from 'vitest'
+import { afterEach, describe, expect, vi } from 'vitest'
+import { clearCookies } from '../../__tests__/helpers/clear-cookies'
 import { it, onFakeClock } from '../../__tests__/helpers/fake-clock'
 import { stubResizeObserver } from '../../__tests__/helpers/stub-resize-observer'
 import { UIProvider } from '../../providers/ui'
 import { clamp } from '../../utilities/clamp.ts'
+import { RAIL_RULES, railRootClasses } from '../app/index-rail/mode.ts'
 import { bandAt, getEntries, getGroups, getLetters, toKey } from '../app/index-rail/model.ts'
 import { HOLD_DELAY, useRailGesture } from '../app/index-rail/use-rail-gesture.ts'
+import { RailModeField } from '../app/rail-mode-field.tsx'
 import { sectionTint } from '../app/section-icon.tsx'
 import { DocsSidebar } from '../app/sidebar.tsx'
 import type { PageLink } from '../plugin/pages.ts'
@@ -901,5 +904,123 @@ describe('IndexRail', () => {
 
 			expect(rail.querySelector('[data-slot="index-rail-track"]')).toBeNull()
 		})
+	})
+})
+
+// The reader chooses the whole rail, the icons of the sections only, or no
+// rail in the settings. The choice is stored, and the docs server marks the
+// root element with it, so the first paint has the final layout.
+describe('the choice of the rail', () => {
+	afterEach(() => {
+		localStorage.clear()
+
+		clearCookies()
+	})
+
+	it('shows the icons of the sections only, and the bubble of an icon', async ({ clock }) => {
+		localStorage.setItem('docs-rail', 'icons')
+
+		const { track, marks, bubble, label } = renderSidebar()
+
+		expect(marks()).toEqual(['components', 'modules'])
+
+		// The second icon is below the first: 1.75rem down, at the center of its band.
+		press(track, TRACK_TOP + ICON + ICON / 2)
+
+		await clock.advance(HOLD_DELAY)
+
+		expect(bubble()).toBe(true)
+
+		expect(label()).toContain('Modules')
+
+		release(track)
+	})
+
+	it('shows no rail, and the body keeps the padding of the sidebar', () => {
+		localStorage.setItem('docs-rail', 'none')
+
+		const { container } = render(sidebar(PAGES))
+
+		expect(container.querySelector('[data-slot="index-rail"]')).toBeNull()
+
+		expect(container.querySelector('[data-slot="sidebar-body"]')?.parentElement).not.toHaveClass(
+			'-me-4',
+		)
+	})
+
+	it('renders the whole rail in the server markup, which the root class then trims', () => {
+		const markup = document.createElement('div')
+
+		markup.innerHTML = renderToString(sidebar(PAGES))
+
+		const rail = markup.querySelector('[data-slot="index-rail"]')
+
+		expect(rail).not.toHaveAttribute('data-docs-live')
+
+		expect(rail?.querySelector('[data-docs-rail]')).not.toBeNull()
+
+		expect(markup.querySelector('style')?.textContent).toContain(RAIL_RULES)
+	})
+
+	// The letters leave in the render after hydration, and their exit runs. The
+	// root class must still hide them, or they show again and the icons move.
+	it('keeps the root class in control with the stored choice', () => {
+		localStorage.setItem('docs-rail', 'icons')
+
+		const { rail } = renderSidebar()
+
+		expect(rail).not.toHaveAttribute('data-docs-live')
+	})
+
+	it('stamps the rail as live once the reader changes the choice', () => {
+		localStorage.setItem('docs-rail', 'none')
+
+		const { container } = render(
+			<>
+				{sidebar(PAGES)}
+				<RailModeField />
+			</>,
+		)
+
+		fireEvent.click(getByRole(container, 'combobox', { name: 'Sidebar navigation' }))
+
+		fireEvent.click(getByRole(document.body, 'option', { name: 'Icons' }))
+
+		expect(container.querySelector('[data-slot="index-rail"]')).toHaveAttribute('data-docs-live')
+	})
+
+	it('changes the rail from the settings, and stores the choice', () => {
+		const { container } = render(
+			<>
+				{sidebar(PAGES)}
+				<RailModeField />
+			</>,
+		)
+
+		const picker = getByRole(container, 'combobox', { name: 'Sidebar navigation' })
+
+		expect(picker).toHaveTextContent('Rail')
+
+		fireEvent.click(picker)
+
+		fireEvent.click(getByRole(document.body, 'option', { name: 'None' }))
+
+		expect(container.querySelector('[data-slot="index-rail"]')).toBeNull()
+
+		expect(localStorage.getItem('docs-rail')).toBe('none')
+
+		expect(document.cookie).toContain('docs-rail=none')
+	})
+})
+
+describe('railRootClasses', () => {
+	it.each([
+		['docs-rail=icons', ['docs-rail-icons']],
+		['theme=dark; docs-rail=none', ['docs-rail-none']],
+		['docs-rail=rail', []],
+		['docs-rail=bad', []],
+		['', []],
+	])('gives the class of the choice in %j', (cookies, classes) => {
+		expect(railRootClasses(cookies)).toEqual(classes)
 	})
 })

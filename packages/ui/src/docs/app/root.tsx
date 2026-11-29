@@ -32,6 +32,7 @@ import { NavigateContext, useDocumentLocale } from './context.ts'
 import { DirectionListbox } from './direction.tsx'
 import { LOCALES } from './language.ts'
 import { PageError } from './page-error.tsx'
+import { RailModeField } from './rail-mode-field.tsx'
 import { RouterLink } from './router-link.tsx'
 import { DocsSidebar } from './sidebar.tsx'
 import { StaleBuildScript } from './stale-build.tsx'
@@ -97,6 +98,7 @@ const ACTIONS = (
 			<DirectionListbox />
 			<AppearanceLanguageField />
 			<AppearanceSidebarField />
+			<RailModeField />
 		</AppearanceSettings>
 	</>
 )

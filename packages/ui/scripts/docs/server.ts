@@ -20,7 +20,8 @@
  *
  * An HTML file also takes the stored settings of the reader on its root
  * element: the theme, the density, the motion, and the sidebar of the
- * appearance, and the closed sections of the sidebar of the docs. The cookies
+ * appearance, the closed sections of the sidebar of the docs, and the choice
+ * of its index rail. The cookies
  * of the request hold them ({@link rootMarks}). Thus the first paint shows the
  * settings with no script.
  *
@@ -41,6 +42,7 @@
 import { stat } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { fileURLToPath } from 'node:url'
+import { railRootClasses } from '../../src/docs/app/index-rail/mode.ts'
 import { requestLocale } from '../../src/docs/app/language.ts'
 import { rootRedirect } from '../../src/docs/app/root-redirect.ts'
 import { sectionRootClasses } from '../../src/docs/app/section-marks.ts'
@@ -60,10 +62,17 @@ import {
 
 /**
  * The marks of the root element for `cookies`: the marks of `ui`, and a class
- * for each closed section of the sidebar ({@link sectionRootClasses}).
+ * for each closed section of the sidebar ({@link sectionRootClasses}), and a
+ * class for the choice of the index rail ({@link railRootClasses}).
  */
 function docsMarks(cookies?: string): RootMarks {
-	return { classes: [...rootMarks(cookies).classes, ...sectionRootClasses(cookies)] }
+	return {
+		classes: [
+			...rootMarks(cookies).classes,
+			...sectionRootClasses(cookies),
+			...railRootClasses(cookies),
+		],
+	}
 }
 
 /**
