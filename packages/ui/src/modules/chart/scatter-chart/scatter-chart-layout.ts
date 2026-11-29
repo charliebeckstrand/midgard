@@ -29,7 +29,7 @@ import {
 	sizeRadius,
 } from '../engine/chart-geometry/scatter'
 import {
-	axisTitleAt,
+	axisTitles,
 	buildValueTicks,
 	type ChartAxisTitlePlacement,
 	plotRect,
@@ -223,28 +223,6 @@ type ScatterScales = {
 }
 
 /**
- * The scatter's placed axis titles. A rotated one sits in the left gutter for
- * the y axis, and a horizontal one under the x labels for the x axis. Each sits
- * in the band {@link scatterScales} reserved.
- *
- * @internal
- */
-function scatterTitles(
-	plot: PlotRect,
-	frameWidth: number,
-	xTitle: string | undefined,
-	yTitle: string | undefined,
-): ChartAxisTitlePlacement[] {
-	const titles: ChartAxisTitlePlacement[] = []
-
-	if (yTitle) titles.push(axisTitleAt('left', yTitle, plot, frameWidth))
-
-	if (xTitle) titles.push(axisTitleAt('bottom', xTitle, plot, frameWidth))
-
-	return titles
-}
-
-/**
  * How far the largest disc paints past its center: the widest disc radius
  * across the visible points at the `ceiling` of the frame, plus the half of the
  * surface ring that strokes outside that radius. A frame edge that keeps this
@@ -422,6 +400,15 @@ export function scatterScales(args: {
 		yScale,
 		xTicks: drawAxes ? anchorEndTicks(xTicks, xRange[0], xRange[1]) : xTicks,
 		yTicks,
-		titles: scatterTitles(plot, frameWidth, xTitle, yTitle),
+		// The y title rotated in the left gutter, and the x title under the x labels,
+		// each in the band that `scatterScales` reserved.
+		titles: axisTitles(
+			[
+				['left', yTitle],
+				['bottom', xTitle],
+			],
+			plot,
+			frameWidth,
+		),
 	}
 }
