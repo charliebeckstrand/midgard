@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useDeferredToggle } from '../../hooks/use-deferred-toggle'
 
@@ -119,6 +120,7 @@ describe('useDeferredToggle', () => {
 
 		expect(updater(value)).toEqual(expected)
 	})
+
 	it('keeps the identity of toggle when nullable changes, and toggles with the new flag', () => {
 		const setValue = vi.fn()
 
@@ -143,5 +145,63 @@ describe('useDeferredToggle', () => {
 
 		// A toggle of the selected value does not clear it when the flag is off.
 		expect(updater('a')).toBe('a')
+	})
+
+	// An owner with state for the value and for `open`, so that a pick and a close
+	// can land in one batch, as they do in a host.
+	function renderOwned() {
+		return renderHook(() => {
+			const [value, setValue] = useState<string | string[] | undefined>('a')
+
+			const [open, setOpen] = useState(true)
+
+			const toggle = useDeferredToggle<string>({
+				multiple: false,
+				nullable: false,
+				value,
+				setValue,
+				open,
+			})
+
+			return { ...toggle, setOpen }
+		})
+	}
+
+	it('paints the live value on a close after picks with the menu kept open', () => {
+		const { result } = renderOwned()
+
+		act(() => {
+			result.current.commit('b')
+		})
+
+		act(() => {
+			result.current.commit('c')
+		})
+
+		expect(result.current.selectionValue).toBe('c')
+
+		act(() => {
+			result.current.setOpen(false)
+		})
+
+		expect(result.current.selectionValue).toBe('c')
+	})
+
+	it('freezes the prior value when a pick and a close land in one batch', () => {
+		const { result } = renderOwned()
+
+		act(() => {
+			result.current.commit('b')
+
+			result.current.setOpen(false)
+		})
+
+		expect(result.current.selectionValue).toBe('a')
+
+		act(() => {
+			result.current.flushPending()
+		})
+
+		expect(result.current.selectionValue).toBe('b')
 	})
 })
