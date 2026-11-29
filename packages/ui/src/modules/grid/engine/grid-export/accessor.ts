@@ -1,6 +1,6 @@
-import { isDataColumn } from '../../../../utilities/is-data-column'
 import type { GridColumn } from '../../types'
 import { columnAccessor } from '../grid-column/accessor'
+import { isDataColumn } from '../grid-column/data'
 import { columnLabel } from '../grid-column/label'
 
 /** Escapes the three characters that end a text node (`& < >`), for markup that the print frame reads. @internal */

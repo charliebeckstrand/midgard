@@ -12,8 +12,8 @@ import {
 import { flushSync } from 'react-dom'
 import type { DensityStep } from '../../core/density/steps'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { isDataColumn } from '../../utilities/is-data-column'
 import { rewatchResize } from '../../utilities/rewatch-resize'
+import { isDataColumn } from './engine/grid-column/data'
 import { type GridFitMode, headerCells } from './engine/grid-sizing/fit-layout'
 import { isContentSized, measureColumns } from './engine/grid-sizing/measure'
 import {

@@ -14,9 +14,9 @@ import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/grid'
-import { isDataColumn } from '../../utilities/is-data-column'
 import { type GridNewRowSession, useGridNewRowSession } from './context'
 import { GRID_CELL_PROPS } from './engine/grid-cell-controls'
+import { isDataColumn } from './engine/grid-column/data'
 import {
 	collectNewRow,
 	type GridDraft,

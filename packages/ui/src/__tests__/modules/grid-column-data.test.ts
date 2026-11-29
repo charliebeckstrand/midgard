@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { isDataColumn } from '../../utilities/is-data-column'
+import { isDataColumn } from '../../modules/grid/engine/grid-column/data'
 
 describe('isDataColumn', () => {
 	it.each([

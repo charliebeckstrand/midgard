@@ -1,7 +1,7 @@
 import { clamp } from '../../../../utilities/clamp'
 import { getOrCompute } from '../../../../utilities/get-or-compute'
-import { isDataColumn } from '../../../../utilities/is-data-column'
 import type { GridColumn } from '../../types'
+import { isDataColumn } from '../grid-column/data'
 import { DEFAULT_MIN_COLUMN_SIZE, HEADER_TRUNCATE_ALLOWANCE } from '../grid-constants'
 import { parsePxWidth } from '../grid-table/resize-view'
 

@@ -1,6 +1,6 @@
 import { clamp } from '../../../../utilities/clamp'
-import { isDataColumn } from '../../../../utilities/is-data-column'
 import type { GridColumn } from '../../types'
+import { isDataColumn } from '../grid-column/data'
 import { DEFAULT_CONTENT_MAX } from '../grid-constants'
 import { sameNumberMap } from '../grid-table/equality'
 import { parsePxWidth } from '../grid-table/resize-view'

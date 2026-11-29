@@ -6,9 +6,9 @@ import type {
 } from 'react'
 import type { IntlShape } from '../../../../primitives/intl/types'
 import { hasContent } from '../../../../utilities/children'
-import { isDataColumn } from '../../../../utilities/is-data-column'
 import type { GridColumn } from '../../types'
 import { columnAccessor } from '../grid-column/accessor'
+import { isDataColumn } from '../grid-column/data'
 import { gridMessages } from '../grid-messages'
 
 /**

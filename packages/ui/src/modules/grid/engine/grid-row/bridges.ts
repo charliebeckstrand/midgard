@@ -1,6 +1,6 @@
 import type { KeyboardEvent, RefObject } from 'react'
-import { isDataColumn } from '../../../../utilities/is-data-column'
 import type { GridColumn } from '../../types'
+import { isDataColumn } from '../grid-column/data'
 import {
 	cellContext,
 	type GridCellClick,

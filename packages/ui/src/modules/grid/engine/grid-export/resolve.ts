@@ -1,6 +1,6 @@
 import type { IntlShape } from '../../../../primitives/intl/types'
-import { isDataColumn } from '../../../../utilities/is-data-column'
 import type { GridColumn } from '../../types'
+import { isDataColumn } from '../grid-column/data'
 import { gridMessages } from '../grid-messages'
 import {
 	DEFAULT_SURFACES,
