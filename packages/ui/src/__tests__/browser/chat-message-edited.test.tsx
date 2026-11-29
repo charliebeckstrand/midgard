@@ -39,6 +39,10 @@ describe('the "(edited)" label of a chat message (real browser)', () => {
 			expect(label.left).toBeCloseTo(text.left, 0)
 
 			expect(switcher.top).toBeGreaterThanOrEqual(bubble.bottom)
+
+			// The switcher stays on the side of the speaker.
+			if (sender === 'user') expect(switcher.right).toBeCloseTo(bubble.right, 0)
+			else expect(switcher.left).toBeCloseTo(bubble.left, 0)
 		})
 	}
 
