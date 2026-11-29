@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo } from 'react'
-import { once } from '../../../utilities/once'
 import type { DrawnSeries } from '../engine/chart-cartesian/series'
 import type { Crosshair } from '../engine/chart-crosshair'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
@@ -13,7 +12,7 @@ import {
 	type LineSeriesGeometry,
 	lineGeometry,
 } from '../engine/chart-geometry/line'
-import { nearestSeriesArea } from '../engine/chart-hit-test'
+import { washMarkAt } from '../engine/chart-hit-test'
 import { ChartLineMarks } from '../engine/chart-marks/line'
 import { LINE_UNDRAW } from '../engine/chart-motion'
 import type { ChartValueLabelConfig } from '../engine/chart-value-labels'
@@ -294,10 +293,6 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 		[drawn, stackedGeometry, xs, stacked, interpolation, points],
 	)
 
-	// The drawn shape of each top edge, held for the hit test so a pointer move
-	// allocates none. The first pointer read builds it, so a render builds none.
-	const traces = useMemo(() => once(() => list.map((entry) => entry.geometry.trace())), [list])
-
 	const marks = (
 		<ChartLineMarks
 			list={list}
@@ -315,20 +310,9 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 			chart={chart}
 			fullscreen={<AreaChart {...props} />}
 			marks={marks}
-			markAt={(x, y) => {
-				// The ribbon or wash the pointer sits in isolates its whole series: a
-				// dot on a ribbon's boundary already reads as the ribbon whose edge it
-				// marks.
-				const within = nearestSeriesArea(
-					traces(),
-					(order) => drawn[order]?.baseline ?? floor,
-					x,
-					y,
-					stacked,
-				)
-
-				return within === null ? null : { series: list[within]?.index ?? within, datum: null }
-			}}
+			// The ribbon or wash the pointer sits in isolates its whole series: a dot
+			// on a ribbon's boundary already reads as the ribbon whose edge it marks.
+			markAt={(x, y) => washMarkAt(list, (order) => drawn[order]?.baseline ?? floor, x, y, stacked)}
 			// The area chart carries a snapping y-rule by default so the fills read
 			// against a category line; a smooth curve drops the snap to glide the rule
 			// and tooltip along the interpolation rather than jumping between points.

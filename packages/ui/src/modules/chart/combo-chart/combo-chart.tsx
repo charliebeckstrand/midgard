@@ -14,7 +14,7 @@ import {
 	type ChartLineSeries,
 	type LineInterpolation,
 } from '../engine/chart-geometry/line'
-import { barMarkAt, nearestSeriesArea } from '../engine/chart-hit-test'
+import { barMarkAt, washMarkAt } from '../engine/chart-hit-test'
 import { ChartBarMarks } from '../engine/chart-marks/bar'
 import { ChartLineMarks } from '../engine/chart-marks/line'
 import { BAR_SHRINK, LINE_UNDRAW } from '../engine/chart-motion'
@@ -83,14 +83,9 @@ type ComboMarks = {
 function comboMarkAt(marks: ComboMarks, x: number, y: number): ChartMarkRef | null {
 	const { areas, areaBase, bars, barIndices } = marks
 
-	const area = nearestSeriesArea(
-		areas.map((entry) => entry.geometry.trace()),
-		areaBase,
-		x,
-		y,
-	)
+	const area = washMarkAt(areas, areaBase, x, y)
 
-	if (area !== null) return { series: areas[area]?.index ?? area, datum: null }
+	if (area) return area
 
 	const bar = barMarkAt(bars, x, y, MARK_GAP)
 

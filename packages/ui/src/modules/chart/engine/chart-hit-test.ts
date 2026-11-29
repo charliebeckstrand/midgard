@@ -12,8 +12,9 @@
 
 import { clamp } from '../../../utilities/clamp'
 import type { BarMark } from './chart-geometry/bar'
-import type { LinePoint } from './chart-geometry/line'
+import type { ChartLineSeries, LinePoint } from './chart-geometry/line'
 import type { ChartOrientation } from './chart-orientation'
+import type { ChartMarkRef } from './context'
 
 /**
  * How near the pointer must come to a thin mark (a line or a reference rule) to
@@ -306,6 +307,27 @@ export function nearestSeriesArea(
 	}
 
 	return inside ?? nearest
+}
+
+/**
+ * The wash that the pointer sits in ({@link nearestSeriesArea}), as the mark of
+ * its whole series. `list` gives the washes in their draw order, and each entry
+ * gives the own index of its series.
+ *
+ * @internal
+ */
+export function washMarkAt(
+	list: readonly ChartLineSeries[],
+	base: number | ((series: number) => number),
+	x: number,
+	y: number,
+	stacked = false,
+): ChartMarkRef | null {
+	const traces = list.map((entry) => entry.geometry.trace())
+
+	const within = nearestSeriesArea(traces, base, x, y, stacked)
+
+	return within === null ? null : { series: list[within]?.index ?? within, datum: null }
 }
 
 /** The top edge of a series at `x`: its runs never share an x, so at most one covers it. @internal */
