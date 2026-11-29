@@ -1329,6 +1329,44 @@ describe('useA11yRoving: itemSource in focus mode', () => {
 		expect(document.activeElement).toBe(next)
 	})
 
+	it('trapTab steps Tab to the next row of the source', () => {
+		const container = attach(document.createElement('div'))
+
+		mountRow(container, 'opt-0').focus()
+
+		const next = mountRow(container, 'opt-1')
+
+		const source = textSource(5_000)
+
+		renderRoving(container, { itemSource: { current: source }, trapTab: true }).current(
+			makeKeyEvent('Tab'),
+		)
+
+		expect(source.scrollToIndex).toHaveBeenCalledWith(1, { align: 'auto' })
+
+		expect(document.activeElement).toBe(next)
+	})
+
+	it('trapTab steps Tab past a disabled row of the source', () => {
+		const container = attach(document.createElement('div'))
+
+		mountRow(container, 'opt-0').focus()
+
+		mountRow(container, 'opt-1')
+
+		const next = mountRow(container, 'opt-2')
+
+		const source = makeSource(5_000, { isDisabled: (index) => index === 1 })
+
+		renderRoving(container, { itemSource: { current: source }, trapTab: true }).current(
+			makeKeyEvent('Tab'),
+		)
+
+		expect(source.scrollToIndex).toHaveBeenCalledWith(2, { align: 'auto' })
+
+		expect(document.activeElement).toBe(next)
+	})
+
 	it('type-ahead matches an index outside the window', () => {
 		const container = attach(document.createElement('div'))
 

@@ -250,32 +250,15 @@ function applyVirtualActiveDom(
 const pendingMountWatchers = new WeakMap<HTMLElement, MutationObserver>()
 
 /**
- * Watches `container` for `id`'s row to mount. A windowed target scrolled
- * into view via `scrollToIndex` doesn't mount synchronously, since the
- * virtualizer re-renders on its own schedule, decoupled from this call.
- * Scoped to this specific navigation via `index`. On each mutation, a stale
- * watcher (superseded by a newer move that already changed `activeIndexRef`)
- * disconnects instead of applying an outdated highlight.
+ * Calls `apply` on each mutation of `container` until it returns true. A
+ * windowed target scrolled into view via `scrollToIndex` doesn't mount
+ * synchronously, since the virtualizer re-renders on its own schedule.
  *
  * @internal
  */
-function watchForIndexedMount(
-	container: HTMLElement,
-	id: string,
-	index: number,
-	activeIndexRef: RefObject<number>,
-	activeDescendantRef: RefObject<HTMLElement | null> | undefined,
-	ariaSelected: boolean,
-): void {
+function watchUntil(container: HTMLElement, apply: () => boolean): void {
 	const observer = new MutationObserver(() => {
-		if (activeIndexRef.current !== index) {
-			observer.disconnect()
-
-			return
-		}
-
-		if (applyVirtualActiveDom(container, id, activeDescendantRef, ariaSelected))
-			observer.disconnect()
+		if (apply()) observer.disconnect()
 	})
 
 	pendingMountWatchers.set(container, observer)
@@ -323,7 +306,14 @@ export function setVirtualActiveIndexed(
 	const applied = applyVirtualActiveDom(container, id, activeDescendantRef, ariaSelected)
 
 	if (!applied && container && id) {
-		watchForIndexedMount(container, id, index, activeIndexRef, activeDescendantRef, ariaSelected)
+		// A stale watcher (superseded by a newer move that already changed
+		// `activeIndexRef`) disconnects instead of applying an outdated highlight.
+		watchUntil(
+			container,
+			() =>
+				activeIndexRef.current !== index ||
+				applyVirtualActiveDom(container, id, activeDescendantRef, ariaSelected),
+		)
 	}
 }
 
@@ -372,15 +362,7 @@ function focusVirtualIndexed(
 		return true
 	}
 
-	if (focusRow()) return
-
-	const observer = new MutationObserver(() => {
-		if (focusRow()) observer.disconnect()
-	})
-
-	pendingMountWatchers.set(container, observer)
-
-	observer.observe(container, { childList: true, subtree: true })
+	if (!focusRow()) watchUntil(container, focusRow)
 }
 
 /**
@@ -625,13 +607,6 @@ export function seatTabStop(items: HTMLElement[], active: HTMLElement | undefine
 		const desired = item === active ? 0 : -1
 
 		if (item.tabIndex !== desired) item.tabIndex = desired
-	}
-}
-
-/** Pins every row action at `tabIndex=-1`; they never hold the resting stop, but cross-axis arrows reach them. @internal */
-function pinRowActions(container: HTMLElement, actionSelector: string): void {
-	for (const action of queryItems(container, actionSelector)) {
-		if (action.tabIndex !== -1) action.tabIndex = -1
 	}
 }
 
@@ -1161,17 +1136,20 @@ function handleTabTrap(
 
 	event.preventDefault()
 
-	if (context.items.length === 0) return true
+	const count = context.itemSource?.count ?? context.items.length
+
+	const step = event.shiftKey ? -1 : 1
 
 	// From nothing focused (the container holds it), Tab enters at the head and
-	// Shift+Tab at the tail.
-	if (currentIndex === -1) {
-		moveTo(event.shiftKey ? context.items.length - 1 : 0, context)
+	// Shift+Tab at the tail. An indexed source has no selector that leaves out a
+	// disabled row, so the walk skips each one, as the arrows do.
+	let index = wrap((currentIndex === -1 && event.shiftKey ? count : currentIndex) + step, count)
 
-		return true
+	for (let steps = 1; steps < count && context.itemSource?.isDisabled?.(index); steps++) {
+		index = wrap(index + step, count)
 	}
 
-	moveTo(wrap(currentIndex + (event.shiftKey ? -1 : 1), context.items.length), context)
+	moveTo(index, context)
 
 	return true
 }
@@ -1452,7 +1430,8 @@ export function useA11yRoving(
 
 			const live = liveItems(container, items)
 
-			if (actionSelector) pinRowActions(container, actionSelector)
+			// Row actions never hold the resting stop, but cross-axis arrows reach them.
+			if (actionSelector) seatTabStop(queryItems(container, actionSelector), undefined)
 
 			if (!live.length) return
 

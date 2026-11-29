@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { accessibleName } from '../../core/accessible-name'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { type Timeout, useTimeout } from '../use-timeout'
@@ -15,11 +15,6 @@ export function isTypeaheadKey(
 	return event.key.length === 1 && event.key !== ' ' && !hasBrowserModifier(event)
 }
 
-/** Label that matches an item during type-ahead: its accessible name, lowercased. @internal */
-function itemLabel(el: HTMLElement): string {
-	return accessibleName(el).toLowerCase()
-}
-
 /**
  * Mutable buffer backing one type-ahead instance. `reset` is the idle timer
  * that clears `query`.
@@ -30,10 +25,10 @@ export type TypeaheadState = { query: string; reset: Timeout }
 
 /**
  * Extends the type-ahead buffer with `key` and walks `count` candidates from
- * `labelAt`, skipping any `isDisabled` index, to find the next match. Shared
- * by the DOM matcher ({@link matchTypeahead}) and the index-based matcher
- * ({@link matchTypeaheadIndexed}); see {@link matchTypeahead} for the buffer
- * semantics.
+ * `labelAt`, skipping any `isDisabled` index, to find the next match. The
+ * match ignores the case of the label. Shared by the DOM matcher
+ * ({@link matchTypeahead}) and the index-based matcher of {@link useTypeahead};
+ * see {@link matchTypeahead} for the buffer semantics.
  *
  * @internal
  */
@@ -62,7 +57,7 @@ function matchTypeaheadCore(
 
 		if (isDisabled?.(index)) continue
 
-		if (labelAt(index).startsWith(query)) return index
+		if (labelAt(index).toLowerCase().startsWith(query)) return index
 	}
 
 	return null
@@ -89,35 +84,9 @@ export function matchTypeahead(
 		(index) => {
 			const item = items[index]
 
-			return item ? itemLabel(item) : ''
+			return item ? accessibleName(item) : ''
 		},
 		undefined,
-		key,
-		currentIndex,
-	)
-}
-
-/**
- * Index-based counterpart to {@link matchTypeahead}: matches against
- * `getTextValue(index)` over a `count`-sized data source instead of DOM
- * elements, so type-ahead reaches items outside a virtualized window.
- * Skips indices `isDisabled` marks.
- *
- * @internal
- */
-function matchTypeaheadIndexed(
-	state: TypeaheadState,
-	count: number,
-	getTextValue: (index: number) => string,
-	isDisabled: ((index: number) => boolean) | undefined,
-	key: string,
-	currentIndex: number,
-): number | null {
-	return matchTypeaheadCore(
-		state,
-		count,
-		(index) => getTextValue(index).toLowerCase(),
-		isDisabled,
 		key,
 		currentIndex,
 	)
@@ -129,8 +98,9 @@ function matchTypeaheadIndexed(
  * unmount. It returns stable matchers over that shared buffer. `match` carries
  * `matchTypeahead` semantics, where labels come from each item's accessible
  * name (`aria-label`, an `aria-labelledby` target, else its spoken text).
- * `matchIndexed` carries {@link matchTypeaheadIndexed} semantics, for roving
- * over a virtual item source instead of DOM elements. A widget routes each keypress
+ * `matchIndexed` matches against `getTextValue(index)` over a `count`-sized
+ * data source, skipping the indices that `isDisabled` marks, so type-ahead
+ * reaches items outside a virtualized window. A widget routes each keypress
  * to exactly one of the two, so sharing the buffer is safe.
  *
  * @internal
@@ -140,23 +110,18 @@ export function useTypeahead() {
 
 	const stateRef = useRef<TypeaheadState>({ query: '', reset })
 
-	const match = useCallback(
-		(items: HTMLElement[], key: string, currentIndex: number) =>
-			matchTypeahead(stateRef.current, items, key, currentIndex),
+	return useMemo(
+		() => ({
+			match: (items: HTMLElement[], key: string, currentIndex: number) =>
+				matchTypeahead(stateRef.current, items, key, currentIndex),
+			matchIndexed: (
+				count: number,
+				getTextValue: (index: number) => string,
+				isDisabled: ((index: number) => boolean) | undefined,
+				key: string,
+				currentIndex: number,
+			) => matchTypeaheadCore(stateRef.current, count, getTextValue, isDisabled, key, currentIndex),
+		}),
 		[],
 	)
-
-	const matchIndexed = useCallback(
-		(
-			count: number,
-			getTextValue: (index: number) => string,
-			isDisabled: ((index: number) => boolean) | undefined,
-			key: string,
-			currentIndex: number,
-		) =>
-			matchTypeaheadIndexed(stateRef.current, count, getTextValue, isDisabled, key, currentIndex),
-		[],
-	)
-
-	return useMemo(() => ({ match, matchIndexed }), [match, matchIndexed])
 }
