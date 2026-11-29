@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest'
 import * as announcer from '../../core/announcer'
 import { type ReorderDragOptions, useReorderDrag } from '../../hooks/use-reorder-drag'
 
+const rule = () => document.head.querySelector('style[data-drag-cursor]')
+
 describe('useReorderDrag', () => {
 	const ids = ['a', 'b', 'c']
 
@@ -90,6 +92,24 @@ describe('useReorderDrag', () => {
 		expect(onReorder).not.toHaveBeenCalled()
 
 		expect(announce).toHaveBeenLastCalledWith('Returned A to position 1 of 3.', { assertive: true })
+	})
+
+	it('holds the drag cursor from the start of the drag to its end, through a cancel', () => {
+		const { result, dragPast } = setup()
+
+		dragPast()
+
+		expect(rule()).not.toBeNull()
+
+		act(() => {
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+		})
+
+		expect(rule()).not.toBeNull()
+
+		act(() => result.current.onDragEnd(new Event('pointerup')))
+
+		expect(rule()).toBeNull()
 	})
 
 	it('stops nothing when it turns disabled with no live drag', () => {
