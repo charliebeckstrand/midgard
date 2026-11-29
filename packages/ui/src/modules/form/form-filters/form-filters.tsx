@@ -214,7 +214,7 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 					tabIndex={-1}
 					className={cn(k().base, className)}
 				>
-					<FormProvider store={store} actions={formActions} resets={resets}>
+					<FormProvider store={store} actions={formActions} resets={resets} locked={locked}>
 						{/* A bar inside a Form holds its own fields. It escapes the submit lock
 						of the Form, and keeps its fields out of the targets of its summary. A
 						disabled bar disables the Control cascade, as a Fieldset does. */}

@@ -11,7 +11,7 @@ import { Rating } from '../../components/rating'
 import { Select } from '../../components/select'
 import { SignaturePad } from '../../components/signature-pad'
 import { RangeSlider } from '../../components/slider'
-import { Form, FormFilters, FormFiltersField, FormSubmit } from '../../modules/form'
+import { Form, FormFilters, FormFiltersField, FormSubmit, useFormField } from '../../modules/form'
 import {
 	bySlot,
 	deferred,
@@ -23,6 +23,7 @@ import {
 	renderUI,
 	screen,
 } from '../helpers'
+import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 
 type SetErrors = { setErrors: (errors: Record<string, string | string[]>) => void }
 
@@ -241,6 +242,37 @@ describe('Fieldset', () => {
 		)
 
 		expect(screen.getByRole('textbox', { name: 'Search' })).toHaveAttribute('readonly')
+	})
+
+	// A control with no read-only state leans on the lock of the form contract.
+	it('refuses a contract write in a Form inside a read-only Fieldset', () => {
+		const { container } = renderUI(
+			<Fieldset readOnly>
+				<Form defaultValues={{ name: 'Ada' }} onSubmit={() => {}}>
+					<ContractWrite name="name" />
+					<FieldProbe name="name" />
+				</Form>
+			</Fieldset>,
+		)
+
+		fireEvent.change(getSlot(container, 'contract-write'), { target: { value: 'Grace' } })
+
+		expect(getFieldProbe('name').textContent).toBe('Ada')
+	})
+
+	it('refuses a contract write in a filter bar inside a read-only Fieldset', () => {
+		const { container } = renderUI(
+			<Fieldset readOnly>
+				<FormFilters aria-label="Filters" defaultValue={{ search: 'a' }}>
+					<ContractWrite name="search" />
+					<FieldProbe name="search" />
+				</FormFilters>
+			</Fieldset>,
+		)
+
+		fireEvent.change(getSlot(container, 'contract-write'), { target: { value: 'b' } })
+
+		expect(getFieldProbe('search').textContent).toBe('a')
 	})
 
 	it('leaves the controls of an enabled Fieldset enabled', () => {
@@ -889,3 +921,16 @@ describe('Field aria-describedby: composite triggers', () => {
 		})
 	}
 })
+
+/** A bound input with no read-only state. Only the lock of the form contract refuses its write. */
+function ContractWrite({ name }: { name: string }) {
+	const field = useFormField(name)
+
+	return (
+		<input
+			data-slot="contract-write"
+			value={String(field?.value ?? '')}
+			onChange={(event) => field?.setValue(event.target.value)}
+		/>
+	)
+}

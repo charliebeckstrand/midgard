@@ -37,7 +37,7 @@ type PickerFieldOptions<T> = {
  * The consumer `aria-describedby` merges ahead of the ids of the field. A
  * consumer `aria-labelledby` merges after the id of the Field label, because
  * an `aria-labelledby` hides the native label of the trigger. While
- * `readOnly` is on, `setValue` writes nothing. A controlled `open` can still
+ * the picker is disabled or read-only, `setValue` writes nothing. A controlled `open` can still
  * show the panel, so this rule covers each write path, and not only the open
  * paths.
  *
@@ -80,15 +80,17 @@ export function useControlPickerField<T>({
 
 	const resolvedReadOnly = controlProps.readOnly === true
 
+	const refused = controlProps.disabled === true || resolvedReadOnly
+
 	const { setValue: setBound } = bound
 
 	const setValue = useCallback(
 		(next: SetValue<T>) => {
-			if (resolvedReadOnly) return
+			if (refused) return
 
 			setBound(next)
 		},
-		[resolvedReadOnly, setBound],
+		[refused, setBound],
 	)
 
 	return {
