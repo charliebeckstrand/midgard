@@ -6,9 +6,11 @@ import { Alert, type AlertProps } from '../alert'
  * 15% wash, and outline and plain have no fill, so the banner paints the fill of
  * its host under its own fill. `::before` takes `--surface-fill`, the fill of
  * the surface that holds the banner, or the page ground with no surface.
- * `::after` inherits the fill of the banner and paints it over that ground.
- * Sticky makes the banner a stacking context, so the two layers sit under its
- * content.
+ * `::after` inherits the fill and the box shadow of the banner and paints them
+ * over that ground. Sticky makes the banner a stacking context, so the two
+ * layers sit under its content. They also sit over the own background and inset
+ * ring of the banner, so `::after` repeats the inset ring of the outline
+ * variant.
  *
  * @internal
  */
@@ -17,7 +19,7 @@ const stickyFill = [
 	'before:absolute before:inset-0 before:-z-10',
 	'before:bg-(--surface-fill,var(--color-white))',
 	'dark:before:bg-(--surface-fill,var(--color-zinc-950))',
-	'after:absolute after:inset-0 after:-z-10 after:bg-inherit',
+	'after:absolute after:inset-0 after:-z-10 after:bg-inherit after:[box-shadow:inherit]',
 ]
 
 /** Props for {@link Banner}; the full {@link AlertProps} surface plus `sticky`. */

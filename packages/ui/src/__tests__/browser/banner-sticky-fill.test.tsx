@@ -39,6 +39,20 @@ describe('banner sticky fill (real browser)', () => {
 		expect(tint).toBe(fill)
 	})
 
+	it('repeats the inset ring of an outline banner over the ground', () => {
+		const { container } = renderUI(
+			<Banner sticky variant="outline" severity="info" title="Release notes" closable={false} />,
+		)
+
+		const banner = getSlot(container, 'banner')
+
+		const ring = getComputedStyle(banner).boxShadow
+
+		expect(ring).toContain('inset')
+
+		expect(getComputedStyle(banner, '::after').boxShadow).toBe(ring)
+	})
+
 	it('paints the page ground with no host fill', () => {
 		const { container } = renderUI(<Banner sticky title="Release notes" closable={false} />)
 
