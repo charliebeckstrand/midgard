@@ -2,7 +2,11 @@ import { ArrowUp } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import { Badge } from '../../components/badge'
 import { AreaChart, BarChart, LineChart } from '../../modules/chart'
-import { CALLOUT_HEIGHT, CALLOUT_ROOM } from '../../modules/chart/engine/chart-constants'
+import {
+	BAR_LABEL_HEIGHT,
+	CALLOUT_HEIGHT,
+	CALLOUT_ROOM,
+} from '../../modules/chart/engine/chart-constants'
 import type { ChartReferenceCallout } from '../../modules/chart/engine/chart-reference'
 import { allBySlot, bySlot, expectAnnouncement, fireEvent, getSlot, renderUI } from '../helpers'
 import { CHART_RECEDE } from '../helpers/recede'
@@ -231,6 +235,22 @@ describe('chart callout', () => {
 		)
 
 		expect(bottom).toBeLessThanOrEqual(floor)
+	})
+
+	it('sits past the outside value label of its category', () => {
+		// The default bars are too narrow for the values, so every value sits over its bar.
+		const { container } = bar({ reference: [UP], labels: { values: true } })
+
+		const label = allBySlot(container, 'chart-bar-label').find(
+			(entry) => entry.textContent === '87',
+		)
+
+		const labelTop = Number(label?.getAttribute('y')) - BAR_LABEL_HEIGHT / 2
+
+		// The anchor is the bottom edge of the badge.
+		expect(Number.parseFloat(getSlot(container, 'chart-callout').style.top)).toBeLessThanOrEqual(
+			labelTop,
+		)
 	})
 
 	it('drops a badge that would cover the bar of another category or a rule', () => {

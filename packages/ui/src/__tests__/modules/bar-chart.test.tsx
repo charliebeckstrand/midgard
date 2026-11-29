@@ -181,6 +181,36 @@ describe('BarChart', () => {
 		expect(bySlot(renderUI(chart()).container, 'chart-bar-label')).toBeNull()
 	})
 
+	it('moves every value label past the end of its bar where the bars are too narrow', () => {
+		// The default bars are 24 wide: too narrow for a value of two characters and its insets.
+		const { container } = renderUI(chart({ labels: { values: true } }))
+
+		const labels = allBySlot(container, 'chart-bar-label')
+
+		// All or none: every bar shows its value.
+		expect(labels.map((label) => label.textContent)).toEqual(['40', '80', '65', '24', '31', '28'])
+
+		// Outside, a label takes the series ink on the surface, not the label ink on the fill.
+		expect(labels[0]?.getAttribute('class')).toContain('stroke-3')
+
+		const tops = allBySlot(container, 'chart-bar').map((path) =>
+			Math.min(
+				...[...(path.getAttribute('d') ?? '').matchAll(/V (\S+)/g)].map((m) => Number(m[1])),
+			),
+		)
+
+		// Each label sits over the top of the highest bar of its series.
+		expect(Number(labels[1]?.getAttribute('y'))).toBeLessThan(tops[0] ?? 0)
+
+		expect(Number(labels[4]?.getAttribute('y'))).toBeLessThan(tops[1] ?? 0)
+	})
+
+	it('draws no value label where a stacked segment does not fit inside', () => {
+		const { container } = renderUI(chart({ labels: { values: true }, stacked: true, width: 160 }))
+
+		expect(bySlot(container, 'chart-bar-label')).toBeNull()
+	})
+
 	it('centers each value label in its bar, and moves it along the bar with position', () => {
 		const ys = (position?: 'start' | 'end') =>
 			allBySlot(

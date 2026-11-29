@@ -3,14 +3,18 @@
 import { useMemo } from 'react'
 import { barProjection, type DrawnSeries } from '../engine/chart-cartesian/series'
 import { MARK_GAP } from '../engine/chart-constants'
-import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
+import { annotationFrame, ChartCartesianFrame } from '../engine/chart-frame/cartesian'
 import {
 	type BarMark,
+	type BarValueLabels,
 	barBoxes,
 	barMarks,
 	barTracks,
+	barValueHeadroom,
 	barValueLabels,
 	groupSlots,
+	outsideLabelBoxes,
+	outsideLabelEdges,
 	stackedBarMarks,
 	stackedBarSnaps,
 } from '../engine/chart-geometry/bar'
@@ -111,10 +115,15 @@ export type BarChartProps<T = never> = CartesianChartProps<T> & {
 	 * tooltip. All off by default; the tooltip and data table carry the full
 	 * readout.
 	 *
-	 * - `values` draws the value of each bar inside the bar, centered across
-	 *   it, in the label ink of its series. `position` places it along the bar:
-	 *   at the baseline end, the middle, or the far end. A label that does not
-	 *   fit inside its bar does not draw.
+	 * - `values` draws the value of each bar, all at one placement. Where every
+	 *   value fits inside its bar, each sits inside, centered across it, in the
+	 *   label ink of its series. `position` places it along the bar: at the
+	 *   baseline end, the middle, or the far end. Else, where every value fits
+	 *   past the end of its bar, each sits there, in the ink of its series, and
+	 *   a callout of the category sits past it. Else no value draws: the values
+	 *   show all or none. Stacked values sit inside or not at all. The value
+	 *   axis keeps room past the data for an outside value in either case, so
+	 *   it holds still when a resize moves the values.
 	 * - `references` draws the label and the value of each reference rule on it,
 	 *   in place of its hover tooltip.
 	 */
@@ -124,14 +133,18 @@ export type BarChartProps<T = never> = CartesianChartProps<T> & {
 			| boolean
 			| {
 					/**
-					 * Where the label sits along its bar: at the baseline end (`'start'`),
-					 * the middle (`'center'`), or the far end (`'end'`).
+					 * Where the label sits along its bar when the labels sit inside: at
+					 * the baseline end (`'start'`), the middle (`'center'`), or the far
+					 * end (`'end'`).
 					 * @defaultValue 'center'
 					 */
 					position?: 'start' | 'center' | 'end'
 			  }
 	}
 }
+
+/** No value labels: the labels of a chart with `labels.values` off. @internal */
+const NO_VALUES: BarValueLabels = { placement: null, labels: [] }
 
 /** Every bar series takes a rect swatch. One function, so the series memo of the chart holds. @internal */
 const RECT_SWATCH = () => 'rect' as const
@@ -274,6 +287,18 @@ export function BarChart<T>(props: BarChartProps<T>) {
 		orientation,
 		stack: stacked,
 		stackPositive: true,
+		// The bar values keep their room past the data extremes. Stacked values
+		// sit inside or not at all, so they keep none.
+		valueHeadroom:
+			props.labels?.values && !stacked
+				? (visible, format) =>
+						barValueHeadroom(
+							visible.flatMap((meta) =>
+								meta.values.flatMap((value) => (value === null ? [] : [format(value, meta.axis)])),
+							),
+							orientation,
+						)
+				: undefined,
 		seriesExit: BAR_SHRINK.duration,
 	})
 
@@ -336,7 +361,13 @@ export function BarChart<T>(props: BarChartProps<T>) {
 	const position = typeof valueConfig === 'object' ? valueConfig.position : undefined
 
 	// Read off the chart, so the memo below keys on them, not on the chart.
-	const { formatAxisValue, hidden } = chart
+	const { formatAxisValue, hidden, plot, width, height } = chart
+
+	// The box that an outside value stays in.
+	const frame = useMemo(
+		() => annotationFrame({ plot, width, height }, orientation),
+		[plot, width, height, orientation],
+	)
 
 	// The formatted value of each bar, in the format of the axis of its series.
 	const valueLabels = useMemo(
@@ -353,11 +384,17 @@ export function BarChart<T>(props: BarChartProps<T>) {
 										value === null ? null : formatAxisValue(value, meta.axis),
 									),
 						),
-						chart.orientation,
-						position,
+						{ orientation: chart.orientation, position, stacked, frame },
 					)
-				: [],
-		[values, marks, drawn, hidden, formatAxisValue, chart.orientation, position],
+				: NO_VALUES,
+		[values, marks, drawn, hidden, formatAxisValue, chart.orientation, position, stacked, frame],
+	)
+
+	// A callout clears the outside value labels of its category.
+	const calloutClears = useMemo(
+		() =>
+			outsideLabelEdges(valueLabels, chart.bandPositions.length, chart.orientation, chart.baseline),
+		[valueLabels, chart.bandPositions.length, chart.orientation, chart.baseline],
 	)
 
 	const marksNode = animate ? (
@@ -421,7 +458,8 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			{marksNode}
 
 			<ChartBarValueLabels
-				labels={valueLabels}
+				labels={valueLabels.labels}
+				outside={valueLabels.placement === 'outside'}
 				paints={paints}
 				indices={indices}
 				animate={animate}
@@ -438,6 +476,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			fullscreen={<BarChart {...props} />}
 			marks={marksWithLabels}
 			underlay={underlay(tracks, grids !== null)}
+			calloutClears={calloutClears}
 			crosshairOver
 			markAt={(x, y) => {
 				// Isolation mirrors the readout: on a bar, that bar.
@@ -446,7 +485,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 				return hit && { series: indices[hit.series] ?? hit.series, datum: hit.datum }
 			}}
 			snapStops={barSnaps(chart, marks, indices, stacked, grids !== null)}
-			barBoxes={barBoxes(marks, indices, chart.hidden)}
+			barBoxes={[...barBoxes(marks, indices, chart.hidden), ...outsideLabelBoxes(valueLabels)]}
 			// Past the bars the emphasis goes to the stop the snapped readout anchors
 			// (the bar top nearest the pointer along the value axis in the snapped
 			// band), isolating that one bar.
