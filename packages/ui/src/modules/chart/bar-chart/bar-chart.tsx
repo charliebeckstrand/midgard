@@ -273,7 +273,6 @@ export function BarChart<T>(props: BarChartProps<T>) {
 	} = props
 
 	const chart = useChartCartesian(props, {
-		referenceLabels: Boolean(props.labels?.references),
 		zeroBaseline: true,
 		categoryRule: 'zero',
 		swatch: RECT_SWATCH,

@@ -77,7 +77,6 @@ export function LineChart<T>(props: LineChartProps<T>) {
 	const { animate = false, points = false, fill = false, interpolation = 'linear', labels } = props
 
 	const chart = useChartCartesian(props, {
-		referenceLabels: Boolean(props.labels?.references),
 		zeroBaseline: false,
 		swatch: LINE_SWATCH,
 		legendByValue: true,
@@ -135,7 +134,7 @@ export function LineChart<T>(props: LineChartProps<T>) {
 
 				return within === null ? null : { series: list[within]?.index ?? within, datum: null }
 			}}
-			valueLabels={{ list }}
+			valueLabels={list}
 			lineHits
 		/>
 	)

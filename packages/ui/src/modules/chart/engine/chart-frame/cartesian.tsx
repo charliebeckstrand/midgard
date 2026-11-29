@@ -70,18 +70,6 @@ export type CartesianStops = {
 }
 
 /**
- * The line and area series of a chart: they carry the point value labels, and
- * their point markers break the reference rules that they sit on. The standing
- * reference labels keep clear of their lines and markers where they can.
- *
- * @internal
- */
-export type CartesianValueLabelSeries = {
-	/** The drawn series, in the order the labels resolve their overlaps. */
-	list: ChartLineSeries[]
-}
-
-/**
  * The point markers that a list of line and area series draws: each point of a
  * series with markers on, and each isolated point of a series with them off,
  * as the marks draw them. @internal
@@ -167,12 +155,14 @@ export type ChartCartesianFrameProps = AccessibleName &
 		 */
 		labels?: ChartValueLabelConfig
 		/**
-		 * The line and area series: they carry the point value labels, and their
-		 * point markers break the reference rules. Omitted, no value label layer
-		 * mounts, no rule breaks for a point, and the reference labels place
-		 * without regard to the marks.
+		 * The drawn line and area series, in the order the labels resolve their
+		 * overlaps. They carry the point value labels, and their point markers break
+		 * the reference rules. The standing reference labels keep clear of their
+		 * lines and markers where they can. Omitted, no value label layer mounts, no
+		 * rule breaks for a point, and the reference labels place without regard to
+		 * the marks.
 		 */
-		valueLabels?: CartesianValueLabelSeries
+		valueLabels?: readonly ChartLineSeries[]
 		/**
 		 * Whether the frame catches each line of `valueLabels` as a thin mark,
 		 * with the reference rules, in one hit test ({@link thinMarksAt}). Off, as
@@ -554,7 +544,7 @@ export function ChartCartesianFrame({
 
 	// A hidden series drops its labels and its points at once, though the layout
 	// holds its place while its marks play their exit.
-	const labelled = valueLabels?.list.filter((entry) => !chart.hidden.has(entry.index))
+	const labelled = valueLabels?.filter((entry) => !chart.hidden.has(entry.index))
 
 	const points = labelled ? drawnPoints(labelled) : undefined
 

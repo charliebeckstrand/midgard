@@ -69,6 +69,7 @@ import type { ValueHeadroom } from './chart-scale'
 import { chartReadout, type SeriesMeta, selectedIndices } from './chart-series'
 import type { ChartTier } from './chart-tier'
 import { parseInstant } from './chart-time'
+import type { ChartValueLabelConfig } from './chart-value-labels'
 import type {
 	CartesianChartProps,
 	ChartPress,
@@ -114,7 +115,14 @@ export type CartesianData<T> = Pick<
 	| 'title'
 	| 'subtitle'
 	| 'animate'
->
+> & {
+	/**
+	 * The `labels` prop of the chart. With `references` on, the rules stand their
+	 * labels on the plot, and a rule that stands its label takes no legend entry,
+	 * unless the legend names it ({@link legendEntryRules}).
+	 */
+	labels?: Pick<ChartValueLabelConfig, 'references'>
+}
 
 /** Per-chart configuration for {@link useChartCartesian}. @internal */
 export type CartesianConfig<T> = {
@@ -196,12 +204,6 @@ export type CartesianConfig<T> = {
 	 * Absent, a toggle lays out at once.
 	 */
 	seriesExit?: number
-	/**
-	 * The rules stand their labels on the plot: the `labels.references` prop of
-	 * the chart. A rule that stands its label takes no legend entry, unless the
-	 * legend names it ({@link legendEntryRules}).
-	 */
-	referenceLabels: boolean
 }
 
 /**
@@ -650,9 +652,11 @@ export function useChartCartesian<T>(
 
 	// The rules that take a legend entry: the rules that the legend names, and
 	// each value rule that stands no label on the plot.
+	const standing = Boolean(props.labels?.references)
+
 	const legendEntries = useMemo(
-		() => legendEntryRules(reference, listedReferences, config.referenceLabels),
-		[reference, listedReferences, config.referenceLabels],
+		() => legendEntryRules(reference, listedReferences, standing),
+		[reference, listedReferences, standing],
 	)
 
 	// The one place the `axes` prop's boolean-or-object union is read: the draw
