@@ -14,6 +14,7 @@ import {
 	getLetters,
 	HOLD_DELAY,
 } from '../app/index-rail.tsx'
+import { sectionTint } from '../app/section-icon.tsx'
 import { DocsSidebar } from '../app/sidebar.tsx'
 import type { PageLink } from '../plugin/pages.ts'
 import { DocsSearch } from '../search/ui/search-provider.tsx'
@@ -544,6 +545,29 @@ describe('IndexRail', () => {
 			close(container)
 
 			expect(active()).toBe('components')
+		})
+
+		it('give their current mark a wash only while the rail shows its dots', () => {
+			const { container, rail, track, active } = renderSidebar()
+
+			close(container)
+
+			const { wash } = sectionTint('components')
+
+			const washed = () =>
+				rail.querySelector('[data-mark="components"] > span')?.className.includes(wash)
+
+			press(track, inBand(0))
+
+			expect(active()).toBe('components')
+
+			expect(washed()).toBe(true)
+
+			release(track)
+
+			expect(active()).toBe('components')
+
+			expect(washed()).toBe(false)
 		})
 
 		it('carry their mark on their title at the top of the body', () => {

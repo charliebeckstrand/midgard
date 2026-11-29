@@ -17,19 +17,21 @@ import { sectionIcon, sectionTint } from './section-icon.tsx'
 // The index rail at the side of the sidebar body. It has a mark for each
 // section, with the icon of the section, in the order of the sidebar. While a
 // section is open, a thin line follows its icon, with a band for each letter
-// of its pages. A dot on the line shows the current letter, and it glides to
-// the next letter as the mark changes. The dots of all the letters show in
-// place of the line only while a gesture holds the rail, or while a mouse is
-// on it, so the rail at rest is calm. A dot has no letter, so that the rail fits the height of a
+// of its pages. A dot has no letter, so that the rail fits the height of a
 // phone, and the bubble of a gesture shows the letter. The icons keep their
 // height, and the letters share the rest of the rail. A press on a mark
 // scrolls the body to the section or to the first page of the section with
 // the letter, and a slide along the rail follows the finger from mark to mark.
-// The rail shows the mark of the item at the top of the body: the letter of a
-// page, or a closed section. Each mark is a target, so a muted dot and an icon
-// keep 3:1 on the sidebar. The dots move with Motion: the dot of the current
-// letter is an `ActiveIndicator`. A reduced-motion preference skips the
-// movement.
+//
+// The rail follows the item at the top of the body: the letter of a page, or
+// a closed section. At rest, the rail is calm: a dot on the line shows the
+// current letter, and a current section shows no mark. While a gesture holds
+// the rail, or while a mouse is on it, the dots of all the letters show in
+// place of the line, and the icon of a current section has a wash. Each mark
+// is a target, so a muted dot and an icon keep 3:1 on the sidebar. The dots
+// move with Motion: the dot of the current letter is an `ActiveIndicator`,
+// and it glides to the next letter as the mark changes. A reduced-motion
+// preference skips the movement.
 //
 // The rail starts on the mark of the current page, so the server markup
 // paints it. The first layout puts the current row at the top of the body
