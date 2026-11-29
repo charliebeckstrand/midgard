@@ -4,6 +4,8 @@ import { IntlMessage } from '../../primitives/intl'
 import { type AvatarVariants, k } from '../../recipes/kata/avatar'
 import { StatusDot, type StatusDotProps } from '../status'
 import { statusMessages } from '../status/status-messages'
+import { Tooltip } from '../tooltip'
+import type { TooltipProp } from '../tooltip/tooltip-prop'
 
 // The StatusDot union is the single source of truth for status values.
 type Status = NonNullable<StatusDotProps['status']>
@@ -101,32 +103,33 @@ function cssUrl(src: string): string {
 }
 
 /** Props for {@link Avatar}; merges recipe variants with image/initials sources and optional status. */
-export type AvatarProps = AvatarVariants & {
-	/** The URL of the image. It paints as a CSS background over the initials. */
-	src?: string | null
-	/**
-	 * The accessible name of the avatar. An empty `alt` makes the avatar decorative.
-	 * @defaultValue ''
-	 */
-	alt?: string
-	/**
-	 * The text that shows under the image, or alone with no image. It is hidden from assistive tech, so give `alt` too.
-	 * Text that is too wide for the circle shrinks to fit, such as the overflow count `+100` of an AvatarGroup.
-	 * Text that fits, such as `AB` or `+99`, keeps the full size.
-	 */
-	initials?: string
-	/**
-	 * The status of a StatusDot on the corner of the avatar. Omit it to show no dot.
-	 *
-	 * @defaultValue No status: the avatar shows no dot.
-	 */
-	status?: Status
-	/**
-	 * Accessible text for the status dot.
-	 * @defaultValue The name of the `status`, such as `'Active'`, in the language of the reader.
-	 */
-	statusLabel?: string
-} & Omit<ComponentProps<'span'>, 'children'>
+export type AvatarProps = TooltipProp &
+	AvatarVariants & {
+		/** The URL of the image. It paints as a CSS background over the initials. */
+		src?: string | null
+		/**
+		 * The accessible name of the avatar. An empty `alt` makes the avatar decorative.
+		 * @defaultValue ''
+		 */
+		alt?: string
+		/**
+		 * The text that shows under the image, or alone with no image. It is hidden from assistive tech, so give `alt` too.
+		 * Text that is too wide for the circle shrinks to fit, such as the overflow count `+100` of an AvatarGroup.
+		 * Text that fits, such as `AB` or `+99`, keeps the full size.
+		 */
+		initials?: string
+		/**
+		 * The status of a StatusDot on the corner of the avatar. Omit it to show no dot.
+		 *
+		 * @defaultValue No status: the avatar shows no dot.
+		 */
+		status?: Status
+		/**
+		 * Accessible text for the status dot.
+		 * @defaultValue The name of the `status`, such as `'Active'`, in the language of the reader.
+		 */
+		statusLabel?: string
+	} & Omit<ComponentProps<'span'>, 'children'>
 
 /**
  * A circle that shows the image, the initials, or a fallback for a user. Pair
@@ -158,6 +161,7 @@ export function Avatar({
 	status,
 	statusLabel,
 	className,
+	tooltip,
 	...props
 }: AvatarProps) {
 	const content = (
@@ -191,37 +195,41 @@ export function Avatar({
 
 	if (!status) {
 		return (
-			<span
-				data-density={size}
-				className={cn(k({ variant, color }).base, className)}
-				{...props}
-				// The ring of AvatarGroup selects the anchor, so it comes after the spread.
-				data-slot="avatar"
-			>
-				{content}
-			</span>
+			<Tooltip content={tooltip}>
+				<span
+					data-density={size}
+					className={cn(k({ variant, color }).base, className)}
+					{...props}
+					// The ring of AvatarGroup selects the anchor, so it comes after the spread.
+					data-slot="avatar"
+				>
+					{content}
+				</span>
+			</Tooltip>
 		)
 	}
 
 	// `className` and `{...props}` both land on the wrapper; consumer ids,
 	// handlers, and classes target one element, dot included.
 	return (
-		<span
-			data-density={size}
-			className={cn(k().status.base, className)}
-			{...props}
-			// The size of an avatar in a SidebarItem selects the anchor, so it comes
-			// after the spread.
-			data-slot="avatar-with-status"
-		>
-			<span data-slot="avatar" className={cn(k({ variant, color }).base)}>
-				{content}
+		<Tooltip content={tooltip}>
+			<span
+				data-density={size}
+				className={cn(k().status.base, className)}
+				{...props}
+				// The size of an avatar in a SidebarItem selects the anchor, so it comes
+				// after the spread.
+				data-slot="avatar-with-status"
+			>
+				<span data-slot="avatar" className={cn(k({ variant, color }).base)}>
+					{content}
+				</span>
+				<StatusDot status={status} className={k().status.dot} />
+				{/* Color alone conveys status; the sr-only span names it for assistive technology. */}
+				<span className="sr-only">
+					{statusLabel ?? <IntlMessage message={statusMessages[status]} />}
+				</span>
 			</span>
-			<StatusDot status={status} className={k().status.dot} />
-			{/* Color alone conveys status; the sr-only span names it for assistive technology. */}
-			<span className="sr-only">
-				{statusLabel ?? <IntlMessage message={statusMessages[status]} />}
-			</span>
-		</span>
+		</Tooltip>
 	)
 }
