@@ -334,6 +334,9 @@ export function BarChart<T>(props: BarChartProps<T>) {
 
 	const position = typeof valueConfig === 'object' ? valueConfig.position : undefined
 
+	// Read off the chart, so the memo below keys on the formatter, not on the chart.
+	const { formatAxisValue } = chart
+
 	// The formatted value of each bar, in the format of the axis of its series.
 	const valueLabels = useMemo(
 		() =>
@@ -342,14 +345,14 @@ export function BarChart<T>(props: BarChartProps<T>) {
 						marks,
 						drawn.map(({ meta }) =>
 							meta.values.map((value) =>
-								value === null ? null : chart.formatAxisValue(value, meta.axis),
+								value === null ? null : formatAxisValue(value, meta.axis),
 							),
 						),
 						chart.orientation,
 						position,
 					)
 				: [],
-		[values, marks, drawn, chart.formatAxisValue, chart.orientation, position],
+		[values, marks, drawn, formatAxisValue, chart.orientation, position],
 	)
 
 	const marksNode = animate ? (
