@@ -458,8 +458,9 @@ function rootTags(project: Project, node: Node): JsxTagNameExpression[] {
  * Whether `fn` writes an element: a lowercase JSX tag or a Motion element
  * anywhere in its body, or a root component that writes an element. A
  * `createSlot` call writes its tag. The gate fails closed: a root component
- * whose function it cannot read, such as a property access or a binding of a
- * destructure, counts as an element.
+ * whose function it cannot read counts as an element. An example is the `Tag`
+ * of `const Tag = as ?? 'div'`, or a library component that a declaration file
+ * types as a `const`.
  */
 function rendersElement(project: Project, fn: Node, visited = new Set<Node>()): boolean {
 	if (isSlotCall(fn)) return true
