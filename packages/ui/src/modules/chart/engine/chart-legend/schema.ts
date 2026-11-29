@@ -118,9 +118,9 @@ export type ResolvedLegend = {
 export function resolveLegend(
 	legend: boolean | ChartLegendPlacement | ChartCartesianLegendConfig | undefined,
 ): ResolvedLegend {
-	const config = legend !== null && typeof legend === 'object' ? legend : undefined
+	const config = typeof legend === 'object' ? legend : undefined
 
-	const value = config ? config.placement : legend
+	const value = typeof legend === 'object' ? legend.placement : legend
 
 	const references = config?.references ?? false
 
