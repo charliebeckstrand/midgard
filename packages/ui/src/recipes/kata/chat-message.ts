@@ -80,9 +80,9 @@ export const k = defineKata({
 	},
 	slots: {
 		// The bubble and the row below it. The frame has the width of the skeleton
-		// bubble, so the row is as wide as the bubble, and its start is the start
-		// of the bubble. A row wider than a short bubble makes the frame wider, and
-		// the bubble stays on the side of the speaker. The toolbar is placed
+		// bubble, so the row is as wide as the bubble. A row wider than a short
+		// bubble makes the frame wider, and the bubble stays on the side of the
+		// speaker. The toolbar is placed
 		// against the frame, so it follows the bubble, also when the bubble is in
 		// the center of the row.
 		frame: {
@@ -94,9 +94,8 @@ export const k = defineKata({
 			},
 		},
 		bubble,
-		// The row below the bubble: the "(edited)" label at the start, and the
-		// branch switcher on the side of the speaker. It is quiet, as the
-		// timestamp is.
+		// The row below the bubble, which holds the branch switcher on the side of
+		// the speaker. It is quiet, as the timestamp is.
 		footer: {
 			base: [flex.row, 'mt-1 gap-2 self-stretch', size.xs, ...text.muted],
 			sender: {
@@ -105,9 +104,11 @@ export const k = defineKata({
 				system: 'justify-center',
 			},
 		},
-		// The label of a message that an edit sent or a revision changed. It takes
-		// the start of the row, so the switcher stays on the side of the speaker.
-		edited: 'me-auto',
+		// The label of a message that an edit sent or a revision changed. It is the
+		// last line of the bubble, at the start of the line, for each sender. It is
+		// quiet by size, and not by color: it keeps the foreground of the bubble,
+		// because a muted tone does not clear 4.5:1 on the blue of the user bubble.
+		edited: ['mt-1 block text-start', size.xs],
 		// The second line of an option of a choice ask. The description of a field
 		// is `text.muted`, which is right on the page and wrong in a bubble:
 		// zinc-500 on the assistant fill is 4.4:1. The wash rung clears 4.5:1 on

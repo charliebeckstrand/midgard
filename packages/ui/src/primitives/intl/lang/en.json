@@ -189,7 +189,7 @@
 	},
 	"ui.chat.edited": {
 		"defaultMessage": "(edited)",
-		"description": "The quiet label below a chat message that the reader edited. The edit sent the message in place of an earlier one."
+		"description": "The quiet label at the end of a chat message that the reader edited. The edit sent the message in place of an earlier one."
 	},
 	"ui.chat.failed": {
 		"defaultMessage": "Failed",
@@ -245,7 +245,7 @@
 	},
 	"ui.chat.revised": {
 		"defaultMessage": "(revised)",
-		"description": "The quiet label below a chat message that the assistant revised in place after it sent the message, such as after the reader answered a question in it."
+		"description": "The quiet label at the end of a chat message that the assistant revised in place after it sent the message, such as after the reader answered a question in it."
 	},
 	"ui.chat.running": {
 		"defaultMessage": "Running",

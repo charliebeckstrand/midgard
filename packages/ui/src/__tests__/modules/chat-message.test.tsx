@@ -85,7 +85,7 @@ describe('ChatMessage', () => {
 		expect(bySlot(container, 'chat-message-failure')).toBeNull()
 	})
 
-	it('shows an "(edited)" label below an edited bubble, and none by default', () => {
+	it('shows an "(edited)" label at the end of an edited bubble, and none by default', () => {
 		const { container, rerender } = renderUI(<ChatMessage sender="user">Late stops</ChatMessage>)
 
 		expect(bySlot(container, 'chat-message-edited')).toBeNull()
@@ -102,14 +102,34 @@ describe('ChatMessage', () => {
 
 		expect(label).toHaveTextContent('(edited)')
 
-		// The label is out of the bubble, in the row below it, so a screen reader
-		// reads it after the message.
-		expect(bySlot(container, 'chat-message-bubble')).not.toContainElement(label)
+		// The label is the last child of the bubble, so a screen reader reads it
+		// after the message. A message with no branches has no row below it.
+		expect(bySlot(container, 'chat-message-bubble')?.lastElementChild).toBe(label)
 
-		expect(bySlot(container, 'chat-message-footer')?.firstElementChild).toBe(label)
+		expect(bySlot(container, 'chat-message-footer')).toBeNull()
 	})
 
-	it('puts the "(edited)" label before the branch switcher, in one row', () => {
+	it('shows a "(revised)" label in the same place, and an edit wins', () => {
+		const { container, rerender } = renderUI(
+			<ChatMessage sender="assistant" revised>
+				Late stops
+			</ChatMessage>,
+		)
+
+		const bubble = bySlot(container, 'chat-message-bubble')
+
+		expect(bubble?.lastElementChild).toHaveTextContent('(revised)')
+
+		rerender(
+			<ChatMessage sender="assistant" revised edited>
+				Late stops
+			</ChatMessage>,
+		)
+
+		expect(bySlot(container, 'chat-message-edited')).toHaveTextContent('(edited)')
+	})
+
+	it('keeps the branch switcher below the bubble, apart from the label', () => {
 		const { container } = renderUI(
 			<ChatMessage sender="user" edited branch={{ index: 1, ids: ['u1', 'u2'] }}>
 				Late stops
@@ -118,11 +138,13 @@ describe('ChatMessage', () => {
 
 		const footer = bySlot(container, 'chat-message-footer')
 
-		expect(footer?.children).toHaveLength(2)
+		expect(footer?.children).toHaveLength(1)
 
-		expect(footer?.firstElementChild).toBe(bySlot(container, 'chat-message-edited'))
+		expect(footer?.firstElementChild).toBe(bySlot(container, 'chat-message-branch'))
 
-		expect(footer?.lastElementChild).toBe(bySlot(container, 'chat-message-branch'))
+		expect(bySlot(container, 'chat-message-bubble')).toContainElement(
+			bySlot(container, 'chat-message-edited'),
+		)
 	})
 
 	it('renders the timestamp slot when provided', () => {
