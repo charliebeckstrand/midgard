@@ -26,8 +26,10 @@ addEventListener('resize', () => {
  * next rendering update, and a case can render before that update. A listener
  * then gets the event in the case. Motion stops each layout animation for
  * 250ms after a change of the width, so a morph that the case starts gets no
- * frames. `active-indicator-morph-radius` failed on CI in this way, in the file
- * after `lightbox-corners`.
+ * frames. The wait holds only when the page runs one file at a time
+ * (`fileParallelism` in `vitest.browser.config.ts`). A file that runs beside
+ * another file can change the size in a case of that file, and no wait before
+ * the case can see that change.
  *
  * The read of the size lays out the page of the runner, so the iframe takes
  * its new size at once. In a rendering update, the browser sends `resize`
