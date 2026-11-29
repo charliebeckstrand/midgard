@@ -6,12 +6,13 @@ import { ControlTargetsContext } from '../../components/control/context'
 import { Fieldset } from '../../components/fieldset'
 import { cn } from '../../core/cn'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlLockContext, useControlLock } from '../../primitives/control/context'
 import { FormProvider } from '../../primitives/form/context'
 import { createFormFieldTargets } from '../../primitives/form/form-field-targets'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import type { FormSubmitHandler, SubmitOutcome, ValidateOn, Validators } from './engine/types'
+import { FormOuterLockContext } from './form-filters/context'
 import { useFormNativeLock } from './use-form-native-lock'
 import { useFormReducer } from './use-form-reducer'
 
@@ -109,7 +110,9 @@ export type FormProps<T extends Record<string, unknown>> = {
  * locks the Control scope, so each field is read-only and each `Button` is
  * inert, and a bound control cannot write its field. Nothing is disabled, so
  * the focused field or button keeps the focus. The form ignores a second
- * submit until the first one ends.
+ * submit until the first one ends. A form in a locked scope, such as a
+ * read-only `Fieldset`, stays locked. A filter bar in the form escapes only the
+ * submit lock: it keeps the lock around the form.
  *
  * A native field reads no lock scope, so the form locks it from the DOM. Each
  * `<input>`, `<select>`, and `<textarea>` that the `<form>` owns refuses an
@@ -184,6 +187,9 @@ export function Form<T extends Record<string, unknown>>({
 
 	useFormNativeLock(formRef, formState.submitting)
 
+	// A Form in a locked scope stays locked. The submit lock adds to that lock.
+	const lockedByAncestor = useControlLock()
+
 	return (
 		<FormProvider
 			store={store}
@@ -207,7 +213,11 @@ export function Form<T extends Record<string, unknown>>({
 				keeps it from an unnamed `group` around every form. */}
 				<Fieldset role="none" disabled={disabled} className="contents">
 					<ControlTargetsContext value={targets}>
-						<ControlLockContext value={formState.submitting}>{children}</ControlLockContext>
+						<FormOuterLockContext value={lockedByAncestor}>
+							<ControlLockContext value={lockedByAncestor || formState.submitting}>
+								{children}
+							</ControlLockContext>
+						</FormOuterLockContext>
 					</ControlTargetsContext>
 				</Fieldset>
 			</form>
