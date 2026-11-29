@@ -11,7 +11,7 @@
 
 import {
 	type CSSProperties,
-	type FocusEvent,
+	type DOMAttributes,
 	type KeyboardEvent,
 	type PointerEvent,
 	type ReactNode,
@@ -376,7 +376,10 @@ function probeFraction(value: number, [min, max]: [number, number]): number {
 }
 
 /** Props for {@link RangeTrack}. @internal */
-type RangeTrackProps = {
+type RangeTrackProps = Pick<
+	DOMAttributes<HTMLDivElement>,
+	'onPointerDown' | 'onPointerMove' | 'onPointerLeave' | 'onFocus' | 'onBlur' | 'onKeyDown'
+> & {
 	/** The host's `data-slot` prefix: the track, marker, and value key off it. */
 	slot: string
 	/** The accessible name and the `role="slider"` label. */
@@ -395,12 +398,6 @@ type RangeTrackProps = {
 	valueText: string
 	/** The host's hover glyph pinned into the track. */
 	arrow?: ReactNode
-	onPointerDown: (event: PointerEvent<HTMLDivElement>) => void
-	onPointerMove: (event: PointerEvent<HTMLDivElement>) => void
-	onPointerLeave: (event: PointerEvent<HTMLDivElement>) => void
-	onFocus: (event: FocusEvent<HTMLDivElement>) => void
-	onBlur: () => void
-	onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void
 }
 
 /**
@@ -426,12 +423,7 @@ function RangeTrack({
 	probe,
 	valueText,
 	arrow,
-	onPointerDown,
-	onPointerMove,
-	onPointerLeave,
-	onFocus,
-	onBlur,
-	onKeyDown,
+	...handlers
 }: RangeTrackProps) {
 	const intl = useIntl()
 
@@ -447,6 +439,7 @@ function RangeTrack({
 
 	return (
 		<div
+			{...handlers}
 			data-slot={`${slot}-track`}
 			role="slider"
 			tabIndex={0}
@@ -467,12 +460,6 @@ function RangeTrack({
 				k.focus.track,
 			)}
 			style={gradient}
-			onPointerDown={onPointerDown}
-			onPointerMove={onPointerMove}
-			onPointerLeave={onPointerLeave}
-			onFocus={onFocus}
-			onBlur={onBlur}
-			onKeyDown={onKeyDown}
 		>
 			{probe !== null && (
 				<div
