@@ -2,7 +2,6 @@
 
 import { AnimatePresence } from 'motion/react'
 import type { ReactNode } from 'react'
-import { Swatch } from '../../../components/swatch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
 import { cn } from '../../../core/cn'
 import { dataAttr } from '../../../core/data-attr'
@@ -36,8 +35,7 @@ import {
 	type Vec,
 	valueRule,
 } from './chart-orientation'
-import { keptInk } from './chart-pattern-defs'
-import { ChartReadoutRow } from './chart-readout-card'
+import { ChartReadoutRow, ReadoutSwatch } from './chart-readout-card'
 import {
 	type ChartReferenceLine,
 	type ChartReferenceValue,
@@ -697,15 +695,13 @@ function ReferenceReadout({
 			swatch={
 				// The same key as the legend chip of the rule, which keeps the hue of the
 				// rule under forced colors.
-				<Swatch
+				<ReadoutSwatch
 					data-slot="chart-reference-swatch"
 					shape="line"
-					size="sm"
-					variant={line.dashed === false ? 'solid' : 'dashed'}
-					className={keptInk(line.dashed === false ? 'solid' : 'dashed')}
+					dashed={line.dashed !== false}
 					orientation={ruleOrientation(line, orientation)}
-					color={textClass(paint) || undefined}
-					style={color ? { color } : undefined}
+					className={textClass(paint)}
+					color={color}
 				/>
 			}
 			value={lead}

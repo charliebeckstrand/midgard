@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../../../../components/
 import { cn } from '../../../../core/cn'
 import { useTruncation } from '../../../../hooks/use-truncation'
 import { k } from '../../../../recipes/kata/chart'
+import type { LegendSwitchHandlers } from './use-legend-emphasis'
 
 /**
  * The row gap of a box that stacks or wraps {@link LegendSwitch} entries, on a
@@ -50,10 +51,8 @@ export type LegendSwitchProps = {
 	ghost?: boolean
 	/** Toggles the entry. */
 	onToggle: () => void
-	/** The pointer enters (`true`) or leaves (`false`) the switch. */
-	onPoint: (pointed: boolean) => void
-	/** Focus enters or leaves the switch. */
-	onFocusChange: () => void
+	/** The pointer and focus handlers of the legend emphasis ({@link LegendSwitchHandlers}). */
+	emphasis: LegendSwitchHandlers
 }
 
 /**
@@ -82,8 +81,7 @@ export function LegendSwitch({
 	labelSlot,
 	ghost = false,
 	onToggle,
-	onPoint,
-	onFocusChange,
+	emphasis,
 }: LegendSwitchProps) {
 	// The whole switch triggers the tooltip, so its contact, not the label's, arms the measure.
 	const switchRef = useRef<HTMLButtonElement>(null)
@@ -102,15 +100,7 @@ export function LegendSwitch({
 			className={cn('max-w-full', className)}
 			aria-pressed={!off}
 			onClick={onToggle}
-			// A touch is a tap that toggles the entry, not a point. A tap fires
-			// `pointerenter` before its click, and the emphasis dimmed every other
-			// mark until the click landed.
-			onPointerEnter={(event) => {
-				if (event.pointerType !== 'touch') onPoint(true)
-			}}
-			onPointerLeave={() => onPoint(false)}
-			onFocus={onFocusChange}
-			onBlur={onFocusChange}
+			{...emphasis}
 		>
 			{keys}
 

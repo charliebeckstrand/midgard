@@ -5,11 +5,12 @@
  * every input arrives resolved, so the rules are testable without a frame.
  */
 
+import type { Orientation } from '../../../../types/orientation'
 import type { Size } from '../../../../utilities/size'
 import type { LegendBandBreakpoint } from '../../../chart/engine/chart-legend/band'
 import type { ChartRangeLegendConfig } from '../../../chart/engine/chart-legend/range'
 import { rangeLegendBeside, resolveRangeLegend } from '../../../chart/engine/chart-legend/range'
-import type { RangeOrientation, RangeScale } from '../../../chart/engine/chart-legend/range-legend'
+import type { RangeScale } from '../../../chart/engine/chart-legend/range-legend'
 import { legendAside } from '../../../chart/engine/chart-legend/schema'
 import { resolveValueFormat } from '../map-region/value'
 import type { MapLegendPlacement } from '../types'
@@ -128,7 +129,7 @@ export type MapLegendRange = RangeScale & {
 	 */
 	aside: LegendBandBreakpoint | undefined
 	/** The measured axis the bar announces through `aria-orientation`. */
-	orientation: RangeOrientation
+	orientation: Orientation
 }
 
 /**
@@ -152,7 +153,7 @@ type MapLegendPlan = {
 	 * keys: vertical while a side panel stands beside the map, horizontal in a
 	 * row. Under the map frame's `@lg`, a side panel stacks as a row.
 	 */
-	orientation: RangeOrientation
+	orientation: Orientation
 }
 
 /**

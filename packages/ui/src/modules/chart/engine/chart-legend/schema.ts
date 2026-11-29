@@ -118,28 +118,21 @@ export type ResolvedLegend = {
 export function resolveLegend(
 	legend: boolean | ChartLegendPlacement | ChartCartesianLegendConfig | undefined,
 ): ResolvedLegend {
-	if (legend !== null && typeof legend === 'object') {
-		const references = legend.references ?? false
+	const config = typeof legend === 'object' ? legend : undefined
 
-		const config = typeof references === 'object' ? references : {}
+	const value = typeof legend === 'object' ? legend.placement : legend
 
-		return {
-			value: legend.placement,
-			placement: legend.placement,
-			inert: legend.inert ?? false,
-			references: references !== false,
-			referenceVariant: config.variant ?? 'chips',
-			referenceValue: config.value ?? true,
-		}
-	}
+	const references = config?.references ?? false
+
+	const settings = typeof references === 'object' ? references : {}
 
 	return {
-		value: legend,
-		placement: typeof legend === 'string' ? legend : undefined,
-		inert: false,
-		references: false,
-		referenceVariant: 'chips',
-		referenceValue: true,
+		value,
+		placement: typeof value === 'string' ? value : undefined,
+		inert: config?.inert ?? false,
+		references: references !== false,
+		referenceVariant: settings.variant ?? 'chips',
+		referenceValue: settings.value ?? true,
 	}
 }
 

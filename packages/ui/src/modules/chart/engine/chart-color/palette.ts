@@ -4,7 +4,7 @@
  * takes its slot in the fixed, CVD-validated categorical order, cycling past
  * the eighth series. The order lives here once, so a colorless series, a scatter point,
  * and a pie slice all read the same slot for the same index. Resolution ends in
- * a {@link ChartSeriesPaint}, the value the marks and swatches paint through.
+ * a {@link ChartPaint}, the value the marks and swatches paint through.
  *
  * The ordinal half of the chart's color system; its sequential counterpart
  * (continuous range/bin color) would join as `chart-color/range`.
@@ -20,9 +20,6 @@ import { type ChartColor, type ChartPaint, resolvePaint } from './paint'
  * elements (labels, annotations) can name their own alias the same way.
  */
 export type ChartSeriesColor = ChartColor
-
-/** A series' resolved paint: {@link ChartPaint} as it applies to a series. @internal */
-export type ChartSeriesPaint = ChartPaint
 
 /**
  * The palette slot at a series index in the fixed categorical order, wrapping
@@ -91,6 +88,6 @@ export function seriesColor(
 export function seriesPaint(
 	series: Pick<ChartSeries<unknown>, 'color'>,
 	index: number,
-): ChartSeriesPaint {
+): ChartPaint {
 	return resolvePaint(seriesColor(series, index))
 }

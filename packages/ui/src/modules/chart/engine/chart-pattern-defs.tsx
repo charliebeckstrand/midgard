@@ -4,6 +4,7 @@ import { type CSSProperties, type ReactNode, useId } from 'react'
 import { Swatch } from '../../../components/swatch'
 import { cn } from '../../../core/cn'
 import { type ChartColorSlot, k } from '../../../recipes/kata/chart'
+import type { Orientation } from '../../../types/orientation'
 
 /** The pattern tile edge, in `viewBox` units: the hatch repeats every `TILE`. @internal */
 const TILE = 8
@@ -187,6 +188,38 @@ export function keptInk(variant: 'solid' | 'dashed' | 'outline' | undefined): st
 	return variant === 'dashed' ? k.legend.ink.dashed : k.legend.ink.solid
 }
 
+/** The fields of a series that its {@link ChartSwatch} mirrors. @internal */
+export type ChartSwatchKey = {
+	/** Swatch shape, mirroring the mark: `rect` for bars and slices, `line` for lines. */
+	swatch: 'rect' | 'line'
+	/** currentColor class carrying the series color; empty for a raw color, which inks inline. */
+	swatchClass: string
+	/** A raw series color inked inline on the swatch's `currentColor`; unset for a palette slot. */
+	swatchColor?: string
+	/** The slot color, so a textured legend swatch mirrors the mark's tile; unset for a raw color. */
+	color?: ChartColorSlot
+	/**
+	 * Whether the series' `line` swatch dashes, mirroring a dashed stroke: solid
+	 * by default, unlike a reference chip, which dashes by default. Only a `line`
+	 * swatch dashes; a `rect` ignores it.
+	 * @defaultValue false
+	 */
+	dashed?: boolean
+	/**
+	 * Whether the `rect` swatch is a frame, not a fill, mirroring a mark drawn
+	 * as a ring, such as a seat that is not called. A hollow swatch takes no
+	 * texture.
+	 * @defaultValue false
+	 */
+	hollow?: boolean
+	/**
+	 * Whether the mark takes no tile and keeps its hue under forced colors, as a
+	 * disc does. The `rect` swatch then keeps the hue too, and takes no hatch. A
+	 * `line` is always inked.
+	 */
+	inked?: boolean
+}
+
 /**
  * A legend swatch that mirrors a textured mark: the shared color key, with the
  * slot's hatch laid over a square (bar / slice) swatch. The hatch applies always
@@ -207,19 +240,12 @@ export function ChartSwatch({
 	dashed = false,
 	hollow = false,
 	inked = false,
+	orientation,
 	active,
-}: {
-	swatch: 'rect' | 'line'
-	swatchClass: string
-	/** A raw series color inked inline on the swatch's `currentColor`; unset for a palette slot. */
-	swatchColor?: string
-	color?: ChartColorSlot
-	/** Dash the `line` swatch, mirroring a dashed series stroke; ignored for a `rect`. */
-	dashed?: boolean
-	/** Frame the `rect` swatch in place of a fill, mirroring a ring mark; ignored for a `line`. */
-	hollow?: boolean
-	/** The mark takes no tile and keeps its hue under forced colors, as a disc does. A `line` is always inked. */
-	inked?: boolean
+}: ChartSwatchKey & {
+	/** The direction of a `line` swatch, to key a rule that runs in it. */
+	orientation?: Orientation
+	/** The `texture` prop is on, so the `rect` swatch hatches in every mode. */
 	active: boolean
 }) {
 	const id = `chart-sw-${useId()}`
@@ -236,6 +262,7 @@ export function ChartSwatch({
 			<Swatch
 				shape={swatch === 'rect' ? 'square' : 'line'}
 				variant={variant}
+				orientation={orientation}
 				color={swatchClass}
 				style={swatchColor ? { color: swatchColor } : undefined}
 				className={cn((swatch === 'line' || inked) && keptInk(variant), k.legend.off.key)}
