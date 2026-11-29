@@ -3,6 +3,7 @@
 import { useComposedRefs, useInView } from 'motion/react'
 import { type ComponentProps, useRef } from 'react'
 import { cn } from '../../core/cn'
+import { k } from '../../recipes/kata/shiny-text'
 
 /** Props for {@link ShinyText}; tunes the sweep animation and gradient colors atop a `<span>`. */
 export type ShinyTextProps = {
@@ -11,6 +12,13 @@ export type ShinyTextProps = {
 	 * @defaultValue false
 	 */
 	disabled?: boolean
+	/**
+	 * The inline edge that the shine sweeps toward. `start` moves it to the left
+	 * in a left-to-right layout and to the right in a right-to-left layout. `end`
+	 * moves it the other way.
+	 * @defaultValue 'start'
+	 */
+	direction?: 'start' | 'end'
 	/**
 	 * Seconds per sweep.
 	 * @defaultValue 2
@@ -52,7 +60,10 @@ export type ShinyTextProps = {
  * glyphs are transparent, so a print with no background graphics otherwise
  * shows no text.
  *
- * The five tuning props are deliberate. No app consumes this component, and
+ * The sweep moves toward the logical edge that `direction` names, so it
+ * mirrors in a right-to-left layout.
+ *
+ * The six tuning props are deliberate. No app consumes this component, and
  * its demo exercises every one of them. A decorative surface earns its knobs,
  * but the zero-usage rule deleted `delay`, `yoyo`, `pauseOnHover`, and `sweep`.
  *
@@ -60,6 +71,7 @@ export type ShinyTextProps = {
  */
 export function ShinyText({
 	disabled = false,
+	direction = 'start',
 	speed = 2,
 	color = 'var(--shiny-text-color)',
 	shineColor = 'var(--shiny-text-shine)',
@@ -77,6 +89,8 @@ export function ShinyText({
 
 	const composedRef = useComposedRefs(ref, own)
 
+	const sweep = k.sweep[direction]
+
 	return (
 		<span
 			ref={composedRef}
@@ -89,7 +103,9 @@ export function ShinyText({
 				'[--shiny-text-color:var(--color-zinc-600)] dark:[--shiny-text-color:var(--color-zinc-400)]',
 				// A white shine erases the glyphs on a light page, so the light shine is dark.
 				'[--shiny-text-shine:var(--color-zinc-950)] dark:[--shiny-text-shine:var(--color-white)]',
-				inView && !disabled && 'motion-safe:animate-shiny-text',
+				// At rest the shine is past the edge where the sweep starts.
+				sweep.rest,
+				inView && !disabled && sweep.run,
 				className,
 			)}
 			{...props}
@@ -97,8 +113,6 @@ export function ShinyText({
 				...style,
 				backgroundImage: `linear-gradient(${spread}deg, ${color} 0%, ${color} 35%, ${shineColor} 50%, ${color} 65%, ${color} 100%)`,
 				backgroundSize: '200% auto',
-				// At rest the shine is past the right edge, where the sweep starts.
-				backgroundPosition: '-50% center',
 				animationDuration: `${speed}s`,
 			}}
 		>

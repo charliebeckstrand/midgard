@@ -50,6 +50,8 @@
  * `animate-shiny-text` moves the gradient of ShinyText. The gradient is twice
  * the width of the text, so a higher percentage moves the shine to the left.
  * The shine starts past the right edge and stops past the left edge.
+ * `animate-shiny-text-reverse` is the same sweep from the left edge to the
+ * right edge. The `direction` prop of ShinyText selects one of the two, and
  * ShinyText sets the duration from its `speed` prop.
  *
  * `animate-drop-in` brings a surface in from a little above its place, as it
@@ -59,6 +61,7 @@
 	--animate-progress-sweep: progress-sweep 1.5s ease-in-out infinite;
 	--animate-progress-sweep-rtl: progress-sweep-rtl 1.5s ease-in-out infinite;
 	--animate-shiny-text: shiny-text 2s linear infinite;
+	--animate-shiny-text-reverse: shiny-text-reverse 2s linear infinite;
 	--animate-drop-in: drop-in 150ms ease-out;
 
 	@keyframes progress-sweep {
@@ -92,6 +95,15 @@
 		}
 		to {
 			background-position: 150% center;
+		}
+	}
+
+	@keyframes shiny-text-reverse {
+		from {
+			background-position: 150% center;
+		}
+		to {
+			background-position: -50% center;
 		}
 	}
 }
