@@ -129,11 +129,46 @@ describe('PolymorphicStatic', () => {
 			</PolymorphicStatic>,
 		)
 
+		expect(renderRef.current).toBeInstanceOf(HTMLAnchorElement)
+
 		unmount()
 
 		expect(callRef.current).toBeNull()
 
 		expect(renderRef.current).toBeNull()
+	})
+
+	it('keeps both refs attached across renders with the same refs', () => {
+		const callRef = vi.fn()
+
+		const renderRef = vi.fn()
+
+		const element = (title: string) => (
+			<PolymorphicStatic
+				as="span"
+				href="/path"
+				render={<RouterLink href="" ref={renderRef} />}
+				ref={callRef}
+				title={title}
+				data-slot="tag"
+				className=""
+			>
+				Link
+			</PolymorphicStatic>
+		)
+
+		const { container, rerender } = renderUI(element('a'))
+
+		rerender(element('b'))
+
+		const node = bySlot(container, 'tag')
+
+		expect(node).toHaveAttribute('title', 'b')
+
+		// One attach each, and no detach between renders.
+		expect(callRef.mock.calls).toEqual([[node]])
+
+		expect(renderRef.mock.calls).toEqual([[node]])
 	})
 
 	it('runs the handler of the render element, then the call-site handler', () => {
