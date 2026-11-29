@@ -48,7 +48,7 @@ const isOpen = (name: string) => title(name).getAttribute('aria-expanded') === '
 
 /** The key of each mark of the index rail. */
 const marks = (container: HTMLElement) =>
-	[...container.querySelectorAll<HTMLElement>('[data-slot="index-rail-track"] > [data-mark]')].map(
+	[...container.querySelectorAll<HTMLElement>('[data-slot="index-rail-track"] [data-mark]')].map(
 		(mark) => mark.dataset.mark,
 	)
 

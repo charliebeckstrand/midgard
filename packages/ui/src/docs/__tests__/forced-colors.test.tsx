@@ -2,7 +2,7 @@ import { render } from '@testing-library/react'
 import { useRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { getSlot } from '../../__tests__/helpers/slot-queries.ts'
-import { IndexRail } from '../app/index-rail.tsx'
+import { IndexRail } from '../app/index-rail/index-rail.tsx'
 import { ExampleFrame } from '../kit/example/example.tsx'
 import type { PageLink } from '../plugin/pages.ts'
 

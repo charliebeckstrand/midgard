@@ -3,8 +3,9 @@ import { describe, inject, it } from 'vitest'
 import { STYLED } from '../../../scripts/docs/probes'
 import { launchChromium } from './helpers/chromium'
 
-// The index rail of the docs sidebar (`docs/app/index-rail.tsx`) in the build:
-// the press area of its track, and the color of the dot of the current letter.
+// The index rail of the docs sidebar (`docs/app/index-rail/`) in the build:
+// the press area of its track, the color of the dot of the current letter, and
+// the collapse of the letters of a section that closes.
 
 const origin = inject('docsOrigin')
 
@@ -38,6 +39,45 @@ describe('the index rail of the docs build', () => {
 			})
 
 		await expect.poll(hits).toEqual([true, true])
+	})
+
+	it('collapses the letters of a section that closes', async (context) => {
+		const { expect } = context
+
+		const tab = await launch({ viewport: { width: 1280, height: 720 } }, context)
+
+		await tab.goto(`${origin}/button`)
+
+		await tab.waitForFunction(STYLED)
+
+		const letters = tab
+			.locator('[data-slot="sidebar"]')
+			.first()
+			.locator('[data-docs-rail="components"]')
+
+		await expect.poll(() => letters.count()).toBe(1)
+
+		// A frame after the close, the letters are still there and exit: an
+		// exit holds them until its height lands at zero.
+		const exiting = await tab.evaluate(async () => {
+			const sidebar = document.querySelector('[data-slot="sidebar"]')
+
+			const title = sidebar?.querySelector<HTMLElement>(
+				'[data-docs-section="components"] [data-slot="collapse-trigger"]',
+			)
+
+			title?.click()
+
+			await new Promise((resolve) => requestAnimationFrame(resolve))
+
+			const group = sidebar?.querySelector<HTMLElement>('[data-docs-rail="components"]')
+
+			return group?.inert ?? false
+		})
+
+		expect(exiting).toBe(true)
+
+		await expect.poll(() => letters.count()).toBe(0)
 	})
 
 	it('paints the dot of the current letter in the ink of its section in the dark theme', async (context) => {
