@@ -42,7 +42,7 @@
 
 3.9 Start from the docs of the area, not from a search of the code. For `ui`, read [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md): its §4 gives the commands, and its §5 gives the paths. For an app or another package, read its README. In [CONVENTIONS.md](CONVENTIONS.md), read the sections that the change touches, not the whole file.
 
-3.10 In a project with threads, give each independent item of a task its own thread. A pull request of a multi-PR plan is one item. Run at most five of these threads at a time. Queue the other items, and start the next one when a thread finishes. Assent to the plan covers this fan-out. §3.2 covers subagents in one session.
+3.10 In a project with threads, give each independent item of a task its own thread. Each pull request of a plan is one item. Get assent to the list of items before you start the threads. Run at most five of these threads at a time. Queue the other items, and start the next one when a thread finishes. §3.2 covers subagents in one session.
 
 ## 4. Version Control
 
