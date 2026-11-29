@@ -12,10 +12,10 @@ import { useIntl } from '../../primitives/intl/use-intl'
 import { useLocale } from '../../providers/locale/context'
 import { isComposing } from '../../utilities/is-composing'
 import { isDayInRange, sameDayOrEmpty } from '../calendar/calendar-utilities'
+import type { FieldValidity } from '../control/types'
 import { useControlLabelRef } from '../control/use-control-label-ref'
 import { useControlProps } from '../control/use-control-props'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
-import type { CardValidity } from '../credit-card-input/credit-card-input-utilities'
 import { Icon } from '../icon'
 import { Input, type InputProps } from '../input'
 import { dateInputMessages } from './date-input-messages'
@@ -82,7 +82,7 @@ export type DateInputProps = Omit<
 	 * and the reported verdict therefore never disagree. `CreditCardInputExpiry`
 	 * ships this callback on the same payload, and names this field as its model.
 	 */
-	onValidityChange?: (validity: CardValidity) => void
+	onValidityChange?: (validity: FieldValidity) => void
 	/**
 	 * Pattern that masks and parses the typed text.
 	 *

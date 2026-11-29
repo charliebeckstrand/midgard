@@ -1,6 +1,7 @@
 import cardValidator from 'card-validator'
 import { isDecimalDigit } from '../../utilities/caret'
 import { digitsOnly } from '../../utilities/digits-only'
+import type { FieldValidity } from '../control/types'
 import type { CreditCardBrand, CreditCardBrandInfo } from './types'
 
 const { cvv, expirationDate } = cardValidator
@@ -177,12 +178,6 @@ export function formatCvv(raw: string, maxLength: number): string {
 	return cardDigits(raw).slice(0, maxLength)
 }
 
-/** Validity verdict for a card field: `isValid` is the final pass, `isPotentiallyValid` allows in-progress input. */
-export type CardValidity = {
-	isValid: boolean
-	isPotentiallyValid: boolean
-}
-
 /**
  * Validates a card number via card-validator (brand pattern, length, and Luhn checksum).
  *
@@ -190,14 +185,14 @@ export type CardValidity = {
  * card-validator, because some real UnionPay numbers do not pass it. Thus a
  * UnionPay number with a typo can be valid here.
  */
-export function validateCardNumber(value: string): CardValidity {
+export function validateCardNumber(value: string): FieldValidity {
 	const { isValid, isPotentiallyValid } = number(digitsOnly(value))
 
 	return { isValid, isPotentiallyValid }
 }
 
 /** Validates a CVV against the brand-derived length (Amex 4, others 3; 3 or 4 when `brand` is omitted). */
-export function validateCardCvv(value: string, brand?: CreditCardBrand): CardValidity {
+export function validateCardCvv(value: string, brand?: CreditCardBrand): FieldValidity {
 	// Without a brand, both 3- and 4-digit CVVs pass (matching the 4-digit
 	// max that resolveLength allows before the brand is known).
 	const otherLength = brand === undefined ? [3, 4] : 3
@@ -217,7 +212,7 @@ export const EXPIRY_PATTERN = 'MM/YY'
  * enforcing the month range and rejecting past dates. A full-length entry
  * cannot grow, so its verdict is final: `isPotentiallyValid` equals `isValid`.
  */
-export function validateCardExpiry(value: string): CardValidity {
+export function validateCardExpiry(value: string): FieldValidity {
 	const { isValid, isPotentiallyValid } = expirationDate(value)
 
 	// card-validator reads a two-digit year that is the same as the first two

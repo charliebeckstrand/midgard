@@ -4,11 +4,11 @@ import { type ChangeEvent, type ReactNode, useState } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { formatDatePattern } from '../../primitives/intl/intl-date-pattern'
 import { useIntl } from '../../primitives/intl/use-intl'
+import type { FieldValidity } from '../control/types'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
 import { Input, type InputProps } from '../input'
 import { creditCardMessages, invalidExpiryMessage } from './credit-card-input-messages'
 import {
-	type CardValidity,
 	cardDigits,
 	EXPIRY_PATTERN,
 	formatExpiry,
@@ -80,7 +80,7 @@ export type CreditCardInputExpiryProps = Omit<
 	/** Fires when the value changes, with the new `MM/YY` text. */
 	onValueChange?: (value: string) => void
 	/** Fires when the value changes, with the expiry's month-range + not-in-past verdict. */
-	onValidityChange?: (validity: CardValidity) => void
+	onValidityChange?: (validity: FieldValidity) => void
 	/**
 	 * Error message shown while the typed entry is invalid, as an error
 	 * `<Message>` with an id of its own, wired into the `aria-describedby` of the

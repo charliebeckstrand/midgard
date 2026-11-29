@@ -4,5 +4,4 @@ export {
 	CreditCardInputExpiry,
 	type CreditCardInputExpiryProps,
 } from './credit-card-input-expiry'
-export type { CardValidity } from './credit-card-input-utilities'
 export type { CreditCardBrand, CreditCardBrandInfo } from './types'
