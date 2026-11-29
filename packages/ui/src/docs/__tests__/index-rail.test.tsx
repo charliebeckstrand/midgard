@@ -547,29 +547,6 @@ describe('IndexRail', () => {
 			expect(active()).toBe('components')
 		})
 
-		it('give their current mark a wash only while the rail shows its dots', () => {
-			const { container, rail, track, active } = renderSidebar()
-
-			close(container)
-
-			const { wash } = sectionTint('components')
-
-			const washed = () =>
-				rail.querySelector('[data-mark="components"] > span')?.className.includes(wash)
-
-			press(track, inBand(0))
-
-			expect(active()).toBe('components')
-
-			expect(washed()).toBe(true)
-
-			release(track)
-
-			expect(active()).toBe('components')
-
-			expect(washed()).toBe(false)
-		})
-
 		it('carry their mark on their title at the top of the body', () => {
 			const { container, body, active } = renderSidebar()
 
@@ -622,6 +599,37 @@ describe('IndexRail', () => {
 			await clock.advance(HOLD_DELAY)
 
 			expect(bubble()).toBe(false)
+		})
+
+		it('gives the current section a wash for a hold, and not for a tap', async ({ clock }) => {
+			const { container, rail, track, active } = renderSidebar()
+
+			fireEvent.click(getByRole(container, 'button', { name: 'Components' }))
+
+			const { wash } = sectionTint('components')
+
+			const washed = () =>
+				rail.querySelector('[data-mark="components"] > span')?.className.includes(wash)
+
+			tap(track, inBand(0))
+
+			expect(active()).toBe('components')
+
+			await clock.advance(HOLD_DELAY)
+
+			expect(washed()).toBe(false)
+
+			press(track, inBand(0))
+
+			expect(washed()).toBe(false)
+
+			await clock.advance(HOLD_DELAY)
+
+			expect(washed()).toBe(true)
+
+			release(track)
+
+			expect(washed()).toBe(false)
 		})
 
 		it('shows the bubble when a touch stays on the rail', async ({ clock }) => {
