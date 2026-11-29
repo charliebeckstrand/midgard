@@ -8,6 +8,7 @@
 import type { ChartValueAxisId } from '../chart-axes/schema'
 import { paintSlot, rawColor, textClass } from '../chart-color/paint'
 import { seriesPaint } from '../chart-color/palette'
+import type { CartesianLayout } from '../chart-layout'
 import type { ChartLegendItem } from '../chart-legend/legend'
 import { legendVisible, type ResolvedLegend } from '../chart-legend/schema'
 import type { ChartOrientation } from '../chart-orientation'
@@ -86,20 +87,17 @@ export type DrawnSeries = {
  *
  * @internal
  */
-export function drawnSeries(chart: {
-	visible: SeriesMeta[]
-	yScale: ValueScale | null
-	y2Scale: ValueScale | null
-	baseline: number
-	y2Baseline: number
-}): DrawnSeries[] {
+export function drawnSeries(
+	visible: SeriesMeta[],
+	layout: Pick<CartesianLayout, 'valueScale' | 'value2Scale' | 'baseline' | 'value2Baseline'>,
+): DrawnSeries[] {
 	// A stacked chart already carries one shared axis on every meta (`seriesMetas`
 	// binds them all to the stack side), so each series reads its own `meta.axis`
 	// whether stacked or grouped; no separate stack branch is needed.
-	return chart.visible.flatMap((meta) => {
-		const scale = meta.axis === 'y2' ? chart.y2Scale : chart.yScale
+	return visible.flatMap((meta) => {
+		const scale = meta.axis === 'y2' ? layout.value2Scale : layout.valueScale
 
-		const baseline = meta.axis === 'y2' ? chart.y2Baseline : chart.baseline
+		const baseline = meta.axis === 'y2' ? layout.value2Baseline : layout.baseline
 
 		return scale ? [{ meta, scale, baseline }] : []
 	})

@@ -29,18 +29,18 @@ export function ChartCartesianAxes({ chart }: ChartCartesianAxesProps) {
 	const {
 		orientation,
 		plot,
-		yTicks: valueTicks,
-		y2Ticks,
-		xTicks: categoryTicks,
-		yScale,
-		y2Scale,
+		valueTicks,
+		value2Ticks,
+		bandTicks,
+		valueScale,
+		value2Scale,
 		bandPositions,
 		axes,
 		gridPositions,
 		categoryGridPositions,
 		categorySeparator,
 		categoryBaseline,
-		axisTitles,
+		titles,
 	} = chart
 
 	const vertical = orientation === 'vertical'
@@ -62,7 +62,7 @@ export function ChartCartesianAxes({ chart }: ChartCartesianAxesProps) {
 				/>
 			)}
 
-			{axes && yScale !== null && (
+			{axes && valueScale !== null && (
 				<ChartAxis
 					axis={vertical ? 'y' : 'x'}
 					plot={plot}
@@ -71,12 +71,12 @@ export function ChartCartesianAxes({ chart }: ChartCartesianAxesProps) {
 				/>
 			)}
 
-			{axes && y2Scale !== null && (
+			{axes && value2Scale !== null && (
 				<ChartAxis
 					axis={vertical ? 'y' : 'x'}
 					position={vertical ? 'right' : 'top'}
 					plot={plot}
-					ticks={y2Ticks}
+					ticks={value2Ticks}
 				/>
 			)}
 
@@ -84,12 +84,12 @@ export function ChartCartesianAxes({ chart }: ChartCartesianAxesProps) {
 				<ChartAxis
 					axis={vertical ? 'x' : 'y'}
 					plot={plot}
-					ticks={categoryTicks}
+					ticks={bandTicks}
 					baseline={categoryBaseline}
 				/>
 			)}
 
-			{axes && <ChartAxisTitles titles={axisTitles} />}
+			{axes && <ChartAxisTitles titles={titles} />}
 		</>
 	)
 }

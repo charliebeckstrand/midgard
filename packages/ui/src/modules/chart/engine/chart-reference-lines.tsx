@@ -28,13 +28,7 @@ import {
 } from './chart-geometry/label'
 import { type RuleBreak, ruleDashArray } from './chart-geometry/rule'
 import { REFERENCE_FALL, REFERENCE_RISE, referenceRise } from './chart-motion'
-import {
-	type ChartOrientation,
-	crossOrientation,
-	type PlotRect,
-	type Vec,
-	valueRule,
-} from './chart-orientation'
+import { type ChartOrientation, crossOrientation, type Vec, valueRule } from './chart-orientation'
 import { keptInk } from './chart-pattern-defs'
 import { ChartReadoutRow } from './chart-readout-card'
 import {
@@ -48,14 +42,12 @@ import {
 	ruleKeys,
 	ruleOrientation,
 } from './chart-reference'
-import type { ValueScale } from './chart-scale'
 import { seriesGroupClass } from './chart-series'
 import { useChartEmphasis, useChartTier } from './context'
+import type { CartesianChart } from './use-chart-cartesian'
 import {
 	LABEL_PART_SPACE,
-	type ReferenceLabelCut,
 	type ReferenceLabelParts,
-	type ReferenceLabelWidth,
 	referenceLabelParts,
 } from './use-chart-reference-label-width'
 
@@ -66,36 +58,18 @@ import {
  *
  * @internal
  */
-export type ChartReferenceFrame = {
-	plot: PlotRect
-	/** The drawn width of a standing label ({@link useReferenceLabelWidth}). */
-	referenceLabelWidth: ReferenceLabelWidth
-	/** A standing label cut to fit a room ({@link useReferenceLabelWidth}). */
-	referenceLabelCut: ReferenceLabelCut
-	/** The resolved primary value scale, or `null` before a domain resolves. */
-	yScale: ValueScale | null
-	/** The secondary scale, for rules bound to `y2`. */
-	y2Scale: ValueScale | null
-	/**
-	 * Which way the value axis runs. A vertical chart draws horizontal rules, and a
-	 * horizontal chart draws vertical ones, as {@link ChartGridLines} does.
-	 */
-	orientation: ChartOrientation
-	/** Formats each rule's value with the formatter of its axis. */
-	formatAxisValue: ReferenceFormat
-	/**
-	 * The value-axis position of each rule, aligned with the `reference` prop.
-	 * `null` where the rule draws nothing: a non-finite value, a scale that did not
-	 * resolve, or a rule toggled off through its legend chip.
-	 */
-	referencePositions: (number | null)[]
-	/**
-	 * The band-axis position of each category rule, aligned with the
-	 * `reference` prop. `null`, or past its end, where the rule is a value rule
-	 * or its category draws no band.
-	 */
-	categoryReferencePositions: (number | null)[]
-}
+export type ChartReferenceFrame = Pick<
+	CartesianChart,
+	| 'plot'
+	| 'referenceLabelWidth'
+	| 'referenceLabelCut'
+	| 'valueScale'
+	| 'value2Scale'
+	| 'orientation'
+	| 'formatAxisValue'
+	| 'referencePositions'
+	| 'categoryReferencePositions'
+>
 
 /** Props for {@link ChartReferenceLines}. @internal */
 export type ChartReferenceLinesProps = {
@@ -895,7 +869,7 @@ export function ChartReferenceLines({
 		(line, index): (Omit<ReferenceRuleProps, 'dashes'> & { key: string; from: Vec; to: Vec })[] => {
 			const axis = line.axis ?? 'y'
 
-			const scale = axis === 'y2' ? chart.y2Scale : chart.yScale
+			const scale = axis === 'y2' ? chart.value2Scale : chart.valueScale
 
 			const category = isCategoryReference(line)
 

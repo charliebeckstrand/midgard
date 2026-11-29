@@ -9,7 +9,6 @@ import { useLocale } from '../../../providers/locale/context'
 import { k } from '../../../recipes/kata/chart'
 import { once } from '../../../utilities/once'
 import { sameFieldElements } from '../../../utilities/same-elements'
-import type { ChartAxisTick } from './chart-axes/axis'
 import { type ChartValueAxisId, resolveAxes } from './chart-axes/schema'
 import {
 	axisReadoutFormat,
@@ -45,7 +44,6 @@ import {
 	bandLabelRoom,
 	type CartesianLayout,
 	type CartesianLayoutInput,
-	type ChartAxisTitlePlacement,
 	horizontalLayout,
 	markReach,
 	type VisibleValues,
@@ -54,7 +52,7 @@ import {
 import type { ChartLegendItem, ChartLegendReference } from './chart-legend/legend'
 import { legendVisible, type ResolvedLegend, resolveLegend } from './chart-legend/schema'
 import { REFERENCE_FALL, seriesDataKey } from './chart-motion'
-import type { ChartOrientation, PlotRect } from './chart-orientation'
+import type { ChartOrientation } from './chart-orientation'
 import {
 	type ChartReferenceCallout,
 	type ChartReferenceLine,
@@ -67,7 +65,7 @@ import {
 	ruleKeys,
 	ruleNotes,
 } from './chart-reference'
-import type { BandScale, ValueHeadroom, ValueScale } from './chart-scale'
+import type { ValueHeadroom } from './chart-scale'
 import { chartReadout, type SeriesMeta, selectedIndices } from './chart-series'
 import type { ChartTier } from './chart-tier'
 import { parseInstant } from './chart-time'
@@ -352,8 +350,13 @@ const BAND_LABEL_CLASS = cn(k.tick)
 /** No labels to measure: the band axis is vertical, or it draws none. @internal */
 const NO_LABELS: readonly string[] = []
 
-/** Everything the cartesian frame and marks derive from the props. @internal */
-export type CartesianChart = {
+/**
+ * Everything the cartesian frame and marks derive from the props: the layout
+ * ({@link CartesianLayout}) and the state around it.
+ *
+ * @internal
+ */
+export type CartesianChart = CartesianLayout & {
 	ref: PlotFrameRef
 	/**
 	 * Attach to an element around the plot, so that the category labels and the
@@ -399,28 +402,12 @@ export type CartesianChart = {
 	axes: boolean
 	/** The spacing of each value axis, after the stack keeps it linear ({@link axisScales}). */
 	scales: Record<ChartValueAxisId, 'linear' | 'log'>
-	plot: PlotRect
-	band: BandScale
-	/** The primary (`y`) value scale; `null` when nothing yields its domain: render the empty frame. */
-	yScale: ValueScale | null
-	/** The secondary (`y2`) value scale; `null` while nothing binds to that axis. */
-	y2Scale: ValueScale | null
-	/** The primary zero line's position along the value axis, for bar baselines and the category axis. */
-	baseline: number
 	/**
 	 * Where the category axis rules, resolved from {@link CartesianConfig.categoryRule}
 	 * and gated on a domain that holds zero; `undefined` leaves the rule at the
 	 * plot floor.
 	 */
 	categoryBaseline: number | undefined
-	/** The `y2` scale's zero position, for the marks bound to it; the primary baseline when absent. */
-	y2Baseline: number
-	/** Primary value ticks along the value axis (y when vertical, x when horizontal). */
-	yTicks: ChartAxisTick[]
-	/** Secondary value ticks along the far side; empty without a `y2` scale. */
-	y2Ticks: ChartAxisTick[]
-	/** Category labels along the band axis (x when vertical, y when horizontal). */
-	xTicks: ChartAxisTick[]
 	/** The `legend` prop resolved to its show value, placement, and inert flag. */
 	resolvedLegend: ResolvedLegend
 	/** The texture defs and the fill of each slot, for the visible series. */
@@ -487,17 +474,6 @@ export type CartesianChart = {
 	referenceHidden: ReadonlySet<number>
 	/** Toggles a reference rule on or off by its index in the `reference` array. */
 	toggleReference: (index: number) => void
-	/** Per category, the band-axis center: a crosshair and tooltip band snap. */
-	bandPositions: number[]
-	/** Per category, the visible series' value-axis positions: a value crosshair's snap targets. */
-	snapPoints: number[][]
-	/**
-	 * Per category, the series index behind each {@link CartesianChart.snapPoints}
-	 * stop, in the same order. The keyboard cursor maps its value lane back through
-	 * this to the series it sits on. It can then emphasize that one, and recede the
-	 * rest.
-	 */
-	snapSeries: number[][]
 	/**
 	 * Each reference line's value-axis position, projected through its own axis's
 	 * scale. It is index-aligned to the `reference` prop, so a keyboard stop maps
@@ -534,8 +510,6 @@ export type CartesianChart = {
 	categoryGridPositions: number[]
 	/** The category axis's divider style, driving the dividers' dash; `undefined` draws none. */
 	categorySeparator?: 'solid' | 'dashed'
-	/** The value- and band-axis titles the layout placed; empty without titles. */
-	axisTitles: ChartAxisTitlePlacement[]
 	/** Formats a value with its axis's formatter: the readout, labels, and reference rules share it. */
 	formatAxisValue: (value: number, axis: ChartValueAxisId) => string
 	/** Which way the chart faces: the frame parts read it to draw the transpose. */
@@ -1038,12 +1012,11 @@ export function useChartCartesian<T>(
 	// scale never resolved takes no marks.
 	const drawn = useMemo(
 		() =>
-			drawnSeries({
-				visible: plotted,
-				yScale: layout.valueScale,
-				y2Scale: layout.value2Scale,
+			drawnSeries(plotted, {
+				valueScale: layout.valueScale,
+				value2Scale: layout.value2Scale,
 				baseline: layout.baseline,
-				y2Baseline: layout.value2Baseline,
+				value2Baseline: layout.value2Baseline,
 			}),
 		[plotted, layout.valueScale, layout.value2Scale, layout.baseline, layout.value2Baseline],
 	)
@@ -1080,17 +1053,9 @@ export function useChartCartesian<T>(
 		legendRows: policy.legendRows,
 		axes: drawAxes,
 		scales: { y: scaleY, y2: scaleY2 },
-		plot: layout.plot,
-		band: layout.band,
-		yScale: layout.valueScale,
-		y2Scale: layout.value2Scale,
-		baseline: layout.baseline,
+		...layout,
 		categoryBaseline:
 			config.categoryRule === 'zero' && config.zeroBaseline ? layout.baseline : undefined,
-		y2Baseline: layout.value2Baseline,
-		yTicks: layout.valueTicks,
-		y2Ticks: layout.value2Ticks,
-		xTicks: layout.bandTicks,
 		resolvedLegend,
 		tex,
 		metas,
@@ -1109,9 +1074,6 @@ export function useChartCartesian<T>(
 		referenceLabelCut: referenceLabels.cut,
 		referenceHidden,
 		toggleReference,
-		bandPositions: layout.bandPositions,
-		snapPoints: layout.snapPoints,
-		snapSeries: layout.snapSeries,
 		referencePositions,
 		categoryReferencePositions,
 		callouts,
@@ -1119,7 +1081,6 @@ export function useChartCartesian<T>(
 		gridPositions,
 		categoryGridPositions,
 		categorySeparator: axes.x?.separator,
-		axisTitles: layout.titles,
 		formatAxisValue,
 		orientation,
 		onBandClick,
