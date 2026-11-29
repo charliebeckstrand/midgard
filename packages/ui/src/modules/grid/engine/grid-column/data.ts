@@ -3,6 +3,8 @@
  * selection-checkbox column (`selectable`), the row-actions column (`actions`),
  * the row drag-handle column (`dragHandle`), and the row-expander column
  * (`expander`). None of those sort, filter, resize, or reorder as data.
+ *
+ * @internal
  */
 export function isDataColumn(col: {
 	selectable?: boolean
