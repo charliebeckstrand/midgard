@@ -34,10 +34,11 @@ export function scrollToEntry(body: HTMLElement, entry: RailEntry) {
 }
 
 /**
- * The key of the item at the top of `body`: the first item with a mark that
- * shows, and whose box is at least half in view. A page of a closed section
- * shows no box, and the title of a closed section carries the mark of the
- * section instead.
+ * The key of the page at the top of `body`: the first page item that shows,
+ * and whose box is at least half in view. A page of a closed section shows no
+ * box, so the rail goes past a closed section to the next letter. A closed
+ * section has no dot, so a mark for it would hide the dot, and the next letter
+ * would show it again with no move.
  */
 export function markAtTop(body: HTMLElement): string | undefined {
 	const top = body.getBoundingClientRect().top

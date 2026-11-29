@@ -148,11 +148,7 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 									 * The muted tone is 4.4:1 on the gray of the sidebar, under the 4.5:1 of small text.
 									 * The title has no start padding, so the tile of the icon lines up with the fill of an item.
 									 */}
-									{/* A closed section shows no page, so its title carries its mark of the index rail. */}
-									<CollapseTrigger
-										data-rail-mark={isOpen(section) ? undefined : section}
-										className="density-pe-ring-[1.5,2,2.5] relative mb-1 flex w-full items-center py-1 rounded-lg text-sm text-zinc-600 uppercase tracking-wide hover:text-zinc-950 focus-visible:-outline-offset-2 aria-expanded:text-zinc-600 dark:text-zinc-400 dark:aria-expanded:text-zinc-400 dark:hover:text-white"
-									>
+									<CollapseTrigger className="density-pe-ring-[1.5,2,2.5] relative mb-1 flex w-full items-center py-1 rounded-lg text-sm text-zinc-600 uppercase tracking-wide hover:text-zinc-950 focus-visible:-outline-offset-2 aria-expanded:text-zinc-600 dark:text-zinc-400 dark:aria-expanded:text-zinc-400 dark:hover:text-white">
 										<TouchTarget>
 											<Flex as="span" align="center" gap="sm" className="min-w-0">
 												<SectionIcon section={section} />
