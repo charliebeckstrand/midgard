@@ -15,6 +15,7 @@ import {
 import { washMarkAt } from '../engine/chart-hit-test'
 import { ChartLineMarks } from '../engine/chart-marks/line'
 import { LINE_UNDRAW } from '../engine/chart-motion'
+import { categoryStops } from '../engine/chart-snap'
 import type { ChartValueLabelConfig } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
 import { useChartCartesian } from '../engine/use-chart-cartesian'
@@ -97,33 +98,15 @@ function focusStops(
 ): { points: number[][]; series: number[][] } {
 	if (!stacked) return snap
 
-	const points: number[][] = []
+	return categoryStops(
+		count,
+		drawn.map(({ meta }) => meta.index),
+		(order, index) => {
+			const y = bands[order]?.points[index]?.y
 
-	const series: number[][] = []
-
-	for (let index = 0; index < count; index++) {
-		const edges: number[] = []
-
-		const owners: number[] = []
-
-		for (const [order, band] of bands.entries()) {
-			const y = band.points[index]?.y
-
-			const meta = drawn[order]?.meta
-
-			if (meta && y !== undefined && Number.isFinite(meta.values[index])) {
-				edges.push(y)
-
-				owners.push(meta.index)
-			}
-		}
-
-		points.push(edges)
-
-		series.push(owners)
-	}
-
-	return { points, series }
+			return y !== undefined && Number.isFinite(drawn[order]?.meta.values[index]) ? y : null
+		},
+	)
 }
 
 /**

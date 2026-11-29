@@ -40,6 +40,46 @@ export function snapTargets(
 }
 
 /**
+ * Per category, the stop of each series and the series behind it, in the order
+ * of `owners`. `at(order, category)` gives the position of the series at
+ * `order`, or `null` for a gap. One pass builds both lists, so a gap drops the
+ * same stop from each, and the keyboard lane maps back to its series.
+ *
+ * @internal
+ */
+export function categoryStops(
+	count: number,
+	owners: readonly number[],
+	at: (order: number, category: number) => number | null,
+): { points: number[][]; series: number[][] } {
+	const points = new Array<number[]>(count)
+
+	const series = new Array<number[]>(count)
+
+	for (let category = 0; category < count; category++) {
+		const stops: number[] = []
+
+		const behind: number[] = []
+
+		for (const [order, owner] of owners.entries()) {
+			const stop = at(order, category)
+
+			if (stop === null) continue
+
+			stops.push(stop)
+
+			behind.push(owner)
+		}
+
+		points[category] = stops
+
+		series[category] = behind
+	}
+
+	return { points, series }
+}
+
+/**
  * The position in `candidates` of the stop nearest `value`, or `null` when the
  * category has none. The first of two equidistant stops wins. The one
  * nearest-by-distance primitive: {@link nearestValue}, `scatterSnappedStop`, and
