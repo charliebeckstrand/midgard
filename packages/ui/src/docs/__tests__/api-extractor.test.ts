@@ -109,7 +109,7 @@ describe('API extractor', { timeout: 60_000 }, () => {
 		expect(initialFocus?.default).toBeUndefined()
 
 		expect(initialFocus?.description).toMatch(
-			/Default: the first tabbable element in the panel\. After a touch, the\s+panel, so the focus opens no on-screen keyboard\.$/,
+			/Default: the dialog: the root of the overlay, which does not move as\s+the panel slides in\. A screen reader reads its name, Tab goes to the first\s+control, and no on-screen keyboard opens\.$/,
 		)
 	})
 
