@@ -39,11 +39,18 @@ type ColorPickerBaseProps = {
 	 */
 	placement?: FloatingPlacement
 	/**
+	 * Controlled open state of the panel. Pair it with `onOpenChange`.
+	 * @defaultValue Uncontrolled, with `defaultOpen` as the first state.
+	 */
+	open?: boolean
+	/**
+	 * Initial open state of the panel when uncontrolled.
+	 * @defaultValue false
+	 */
+	defaultOpen?: boolean
+	/**
 	 * Fires when the floating panel opens or closes, whatever drove it: the trigger, an
 	 * outside press, or `Escape`.
-	 *
-	 * Observation only. The picker owns its open state and there is no `open` prop to pair
-	 * with. Use this to mirror the state elsewhere, not to drive it.
 	 */
 	onOpenChange?: (open: boolean) => void
 	/**
@@ -63,7 +70,8 @@ type ColorPickerBaseProps = {
 	 * focusable and keeps its tab stop, so a keyboard or a screen reader can read
 	 * the color. A press, Enter, Space, or an arrow key does not open the panel. The trigger
 	 * sets `aria-readonly`. A panel that is open when `readOnly` turns on can
-	 * still close.
+	 * still close. A controlled `open` still shows the panel, but its controls
+	 * are disabled.
 	 * @defaultValue `false`, or the state of the enclosing Control.
 	 */
 	readOnly?: boolean
@@ -134,6 +142,8 @@ export function ColorPicker(props: ColorPickerProps) {
 	const {
 		alpha = false,
 		swatches,
+		open,
+		defaultOpen,
 		onOpenChange,
 		placement = 'bottom-start',
 		size,
@@ -153,6 +163,8 @@ export function ColorPicker(props: ColorPickerProps) {
 		alpha,
 		// As in ColorPanel: the format discriminant erases into a widened handler.
 		onValueChange: props.onValueChange as unknown as ((value: string | Hsva) => void) | undefined,
+		open,
+		defaultOpen,
 		onOpenChange,
 		placement,
 		disabled,
@@ -191,13 +203,14 @@ export function ColorPicker(props: ColorPickerProps) {
 				size={size}
 			>
 				{/* The picker owns the color, and the panel reads and writes its HSVA
-				    with no wire round trip. */}
+				    with no wire round trip. A read-only picker writes no color, so a
+				    panel that a controlled `open` shows is disabled. */}
 				<ColorPanelView
 					hsva={state.hsva}
 					setHsva={state.setHsva}
 					alpha={alpha}
 					swatches={swatches}
-					disabled={state.disabled}
+					disabled={state.disabled || state.readOnly}
 				/>
 			</ColorPickerContent>
 		</div>
