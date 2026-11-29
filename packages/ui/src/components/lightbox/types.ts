@@ -42,8 +42,9 @@ export type LightboxThumbnailsConfig = {
 	 * Lets a press scrub the row: a press that travels along the row shows the
 	 * photo of each thumbnail that it comes to, at once, with no slide. The
 	 * scrub follows the pointer off the row, and a pointer past an end of the
-	 * row stays at that end. The row does not scroll while the scrub runs, and
-	 * it scrolls the current thumbnail to its center when the scrub ends. A
+	 * row stays at that end. The row does not follow the current thumbnail
+	 * while the scrub runs, and it scrolls that thumbnail to its center when
+	 * the scrub ends. A wheel still scrolls the row during a scrub. A
 	 * press that does not travel stays a press of its thumbnail. The row then
 	 * takes each touch, so a finger scrubs it and does not scroll it. Set it to
 	 * `false` to let a finger scroll the row.

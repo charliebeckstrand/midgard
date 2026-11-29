@@ -35,9 +35,12 @@ type ScrubPress = {
 	x: number
 	y: number
 	/**
-	 * The center of each thumbnail on the line, and the start and the end of the
-	 * row, in client px. The scrub reads them once, when it starts. `null` until
-	 * the press travels past the threshold.
+	 * The center of each thumbnail on the line, in px from the start of the
+	 * content of the row, and the start and the end of the box of the row, in
+	 * client px. The scrub reads them once, when it starts. A scroll of the row
+	 * moves the content and not the box, so the centers stay true through a
+	 * scroll that runs, such as the one of the last scrub or of a wheel. `null`
+	 * until the press travels past the threshold.
 	 */
 	layout: { centers: number[]; start: number; end: number } | null
 	/** The place of the thumbnail that the scrub showed last. */
@@ -72,8 +75,9 @@ function nearest(centers: readonly number[], x: number): number {
  * press of its thumbnail.
  *
  * The scrub reads the layout of the row once, when it starts, and the row does
- * not scroll while it runs. A thumbnail thus stays under the pointer while its
- * photo shows. When the scrub ends, `onEnd` can scroll the row to the current
+ * not scroll to the current thumbnail while it runs. A thumbnail thus stays
+ * under the pointer while its photo shows. A scroll that still runs, or a
+ * wheel, can move the row, and the scrub reads that scroll on each move. When the scrub ends, `onEnd` can scroll the row to the current
  * thumbnail.
  *
  * Once the press travels, the row captures its pointer, so the scrub follows
@@ -122,7 +126,7 @@ export function useLightboxScrub(
 			centers: [...row.children].map((child) => {
 				const rect = child.getBoundingClientRect()
 
-				return rect.left + rect.width / 2
+				return rect.left + rect.width / 2 - box.left + row.scrollLeft
 			}),
 			start: box.left,
 			end: box.right,
@@ -135,14 +139,20 @@ export function useLightboxScrub(
 		return true
 	}
 
-	// Shows the photo of the thumbnail nearest to the pointer at `x`, once for
-	// each thumbnail that the pointer comes to.
+	// Shows the photo of the thumbnail nearest to the pointer at the client `x`,
+	// once for each thumbnail that the pointer comes to. The point maps into the
+	// content of the row through its scroll now.
 	const scrubTo = (current: ScrubPress, x: number) => {
 		const { layout } = current
 
-		if (!layout) return
+		const row = rowRef.current
 
-		const place = nearest(layout.centers, clamp(x, layout.start, layout.end))
+		if (!layout || !row) return
+
+		const place = nearest(
+			layout.centers,
+			clamp(x, layout.start, layout.end) - layout.start + row.scrollLeft,
+		)
 
 		if (place < 0 || place === current.shown) return
 

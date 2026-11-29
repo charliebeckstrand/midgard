@@ -167,6 +167,37 @@ describe('Lightbox thumbnail scrub (real browser)', () => {
 			.toBeLessThan(1)
 	})
 
+	it('shows the thumbnail under the pointer after the row scrolls during the scrub', async () => {
+		await open(Array.from({ length: 16 }, (_, index) => `hsl(${index * 22} 60% 50%)`))
+
+		const row = thumbnailRow()
+
+		await press(SELECTOR)
+
+		await hoverThumbnail(1)
+
+		// A wheel, or the scroll of the last scrub that still runs, moves the row.
+		row.scrollTo({ left: row.scrollWidth, behavior: 'instant' })
+
+		await frames()
+
+		const box = row.getBoundingClientRect()
+
+		const under = [...row.children].findIndex((child) => {
+			const rect = child.getBoundingClientRect()
+
+			return rect.left <= box.left + box.width / 2 && box.left + box.width / 2 < rect.right
+		})
+
+		expect(under).toBeGreaterThan(1)
+
+		await hoverThumbnail(under)
+
+		expect(rowThumbnail(under)).toHaveAttribute('aria-current', 'true')
+
+		await commands.releasePointer()
+	})
+
 	it('keeps the photo when `scrub` of `thumbnails` is false', async () => {
 		await open(['teal', 'tomato', 'gold'], { scrub: false })
 
