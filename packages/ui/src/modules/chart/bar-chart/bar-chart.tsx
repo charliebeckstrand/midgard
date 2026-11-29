@@ -419,7 +419,12 @@ export function BarChart<T>(props: BarChartProps<T>) {
 		<>
 			{marksNode}
 
-			<ChartBarValueLabels labels={valueLabels} paints={paints} animate={animate} />
+			<ChartBarValueLabels
+				labels={valueLabels}
+				paints={paints}
+				indices={indices}
+				animate={animate}
+			/>
 		</>
 	)
 

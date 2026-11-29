@@ -221,6 +221,19 @@ describe('BarChart', () => {
 		])
 	})
 
+	it('recedes the value label of each bar off the emphasis, as the bar recedes', () => {
+		const { container } = renderUI(
+			chart({ labels: { values: true }, thick: true, selectedCategories: ['Q2'] }),
+		)
+
+		// Series-major: revenue Q1 to Q3, then costs Q1 to Q3. Only Q2 stays lit.
+		expect(
+			allBySlot(container, 'chart-bar-label').map((label) =>
+				label.getAttribute('class')?.includes(CHART_RECEDE),
+			),
+		).toEqual([true, false, true, true, false, true])
+	})
+
 	it('shows the legend for two series and drops it for one', () => {
 		const two = renderUI(chart())
 

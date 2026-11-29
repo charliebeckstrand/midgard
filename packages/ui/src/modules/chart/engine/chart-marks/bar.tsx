@@ -433,6 +433,8 @@ type ChartBarValueLabelsProps = {
 	labels: readonly BarValueLabel[]
 	/** Paint per series, indexed like the `series` of each label. */
 	paints: readonly ChartPaint[]
+	/** The own index of each series, indexed like the `series` of each label: the key of its emphasis. */
+	indices: readonly number[]
 	animate: boolean
 }
 
@@ -448,16 +450,25 @@ const LABEL_EXIT = { opacity: 0, transition: POINT_UNPOP }
 /**
  * The value labels inside the bars (`labels.values` of BarChart), in the label
  * ink of each series on its fill. They draw in the marks layer, so they recede
- * and replay with the bars, and they take no pointer. Under forced colors each
+ * and replay with the bars, and they take no pointer. A label off the mark
+ * emphasis (a pointed bar, a legend hover, or a held selection) recedes as its
+ * bar does. Under forced colors each
  * bar fills with a hatched tile on `Canvas`, so a label fills in `CanvasText`
  * with a halo in `Canvas` (`k.segment`). Under `animate`, a label fades in
  * after its bar grows. A reduced-motion preference draws it at rest.
  *
  * @internal
  */
-export function ChartBarValueLabels({ labels, paints, animate }: ChartBarValueLabelsProps) {
+export function ChartBarValueLabels({
+	labels,
+	paints,
+	indices,
+	animate,
+}: ChartBarValueLabelsProps) {
 	// The server cannot read the preference, so it renders the labels at rest.
 	const still = usePrefersReducedMotion()
+
+	const { lit } = useChartMarkEmphasis()
 
 	if (labels.length === 0) return null
 
@@ -475,7 +486,13 @@ export function ChartBarValueLabels({ labels, paints, animate }: ChartBarValueLa
 					textAnchor: 'middle' as const,
 					dominantBaseline: 'central' as const,
 					fill: ink.fill,
-					className: cn(k.mark.face, ink.className, k.segment),
+					// A label recedes with its bar.
+					className: cn(
+						k.mark.face,
+						ink.className,
+						k.segment,
+						seriesGroupClass(!lit(indices[label.series] ?? label.series, label.datum)),
+					),
 				}
 
 				const key = `${label.series}:${label.datum}`
