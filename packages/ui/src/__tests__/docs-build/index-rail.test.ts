@@ -57,6 +57,37 @@ describe('the index rail of the docs build', () => {
 
 		await expect.poll(() => letters.count()).toBe(1)
 
+		// The exit holds the letters only when the Motion features of the root are
+		// in. They load in a chunk after the hydration, and the DOM does not show
+		// when they arrive. Before them, Motion removes an exiting child at once.
+		// A dot scales up only with the features. A mouse on the letters reveals
+		// their dots, and a dot animates only on a change that comes after the
+		// features. Thus each try moves the mouse off and on again, and the poll
+		// waits until the first dot grows. A busy machine can load the chunk late.
+		const box = await letters.boundingBox()
+
+		if (!box) throw new Error('The letters have no box.')
+
+		const dot = letters.locator('[data-mark] > span').first()
+
+		const grows = async () => {
+			await tab.mouse.move(0, 0)
+
+			await tab.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+
+			return dot.evaluate(async (element) => {
+				for (let frame = 0; frame < 2; frame++) {
+					await new Promise((resolve) => requestAnimationFrame(resolve))
+				}
+
+				return getComputedStyle(element).transform !== 'matrix(0, 0, 0, 0, 0, 0)'
+			})
+		}
+
+		await expect.poll(grows, { timeout: 30_000 }).toBe(true)
+
+		await tab.mouse.move(0, 0)
+
 		// A frame after the close, the letters are still there and exit: an
 		// exit holds them until its height lands at zero.
 		const exiting = await tab.evaluate(async () => {

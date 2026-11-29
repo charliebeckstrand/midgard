@@ -1,6 +1,7 @@
 import type { FormEvent, ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Control } from '../../components/control'
+import { Field, Label } from '../../components/fieldset'
 import { TagInput } from '../../components/tag-input'
 import { Form } from '../../modules/form'
 import {
@@ -32,6 +33,24 @@ function badgeLabels(container: HTMLElement) {
 }
 
 describe('TagInput', () => {
+	it('merges aria-labelledby after the Field label on the draft input', () => {
+		const { container } = renderUI(
+			<>
+				<span id="topic-hint">Press Enter to add</span>
+				<Field>
+					<Label>Topics</Label>
+					<TagInput aria-labelledby="topic-hint" />
+				</Field>
+			</>,
+		)
+
+		const labelId = getSlot(container, 'label').getAttribute('id')
+
+		expect(getInput(container)).toHaveAttribute('aria-labelledby', `${labelId} topic-hint`)
+
+		expect(getInput(container)).toHaveAccessibleName('Topics Press Enter to add')
+	})
+
 	it('renders duplicate controlled values without key collisions', () => {
 		const { container } = renderUI(
 			<TagInput value={['a', 'a']} onValueChange={() => {}} aria-label="Tags" />,

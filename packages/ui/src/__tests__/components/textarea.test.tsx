@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Button } from '../../components/button'
 import { Control } from '../../components/control'
+import { Field, Label } from '../../components/fieldset'
 import { Textarea, TextareaSkeleton } from '../../components/textarea'
 import { Form } from '../../modules/form'
 import { HeadlessProvider } from '../../providers/headless'
@@ -15,6 +16,26 @@ import {
 } from '../helpers'
 
 describe('Textarea', () => {
+	it('merges aria-labelledby after the Field label', () => {
+		const { container } = renderUI(
+			<>
+				<span id="notes-hint">Markdown</span>
+				<Field>
+					<Label>Notes</Label>
+					<Textarea aria-labelledby="notes-hint" />
+				</Field>
+			</>,
+		)
+
+		const textarea = getSlot(container, 'textarea')
+
+		const labelId = getSlot(container, 'label').getAttribute('id')
+
+		expect(textarea).toHaveAttribute('aria-labelledby', `${labelId} notes-hint`)
+
+		expect(textarea).toHaveAccessibleName('Notes Markdown')
+	})
+
 	it('renders with data-slot="textarea"', () => {
 		const { container } = renderUI(<Textarea />)
 

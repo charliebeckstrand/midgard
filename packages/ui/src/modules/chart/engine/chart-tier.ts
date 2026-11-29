@@ -7,13 +7,15 @@
  * A chart resolves its anatomy from the box it is handed, never the viewport.
  * Each element binds to the dimension that pays for it. The value gutter and
  * the number format bind to width; the tick count and the band row of a
- * vertical chart bind to height. They yield in a fixed order as the box shrinks. One chart therefore
+ * vertical chart bind to height. The tick count of a vertical value axis binds
+ * to the length of the axis, less the band row and the top pad. They yield in a fixed order as the box shrinks. One chart therefore
  * stays legible from a wide tile down to a sparkline, rather than rendering a
  * squeezed copy of itself.
  * The marks, the tooltip, the keyboard layer, and the visually-hidden data table
  * are never on the ladder; only the chrome around them is.
  */
 
+import { TICK_TARGET } from './chart-constants'
 import type { ChartOrientation } from './chart-orientation'
 
 /**
@@ -52,10 +54,11 @@ export type ChartPolicy = {
 	/** Whether the band axis thins its labels, shows only its ends, or stands down. */
 	bandAxis: ChartBandAxisMode
 	/**
-	 * How many value ticks to aim for, driven by height (about one per
-	 * {@link TICK_SPACING} px). The fixed `TICK_TARGET` caps it, so space can
-	 * only take ticks away, never add past the cap. `0` at spark, where the axis
-	 * is off.
+	 * How many ticks a horizontal value axis or a time axis aims for, driven by
+	 * height (about one per {@link TICK_SPACING} px). The fixed `TICK_TARGET`
+	 * caps it, so space can only take ticks away, never add past the cap. `0` at
+	 * spark, where the axis is off. A vertical value axis aims for the gap on its
+	 * own length instead ({@link valueTickTarget}).
 	 */
 	tickTarget: number
 	/**
@@ -109,11 +112,50 @@ export const AXIS_TITLE_HEIGHT = 224
 /** Height a stacked legend needs before it can take a second row rather than one. @internal */
 export const TWO_ROW_LEGEND_HEIGHT = 224
 
-/** Plot height one value tick is given, so a taller plot targets more ticks (`TICK_TARGET` still caps it). @internal */
+/** Plot height one tick of a horizontal value axis or a time axis is given, so a taller plot targets more ticks (`TICK_TARGET` still caps it). @internal */
 export const TICK_SPACING = 44
 
 /** Fewest value ticks a live axis targets, so a short-but-drawn axis still reads two. @internal */
 export const MIN_TICK_TARGET = 2
+
+/**
+ * The least distance, in px, between two value ticks on a vertical value axis.
+ * It holds a tick label and the space under it, so the labels do not crowd.
+ *
+ * @internal
+ */
+export const MIN_TICK_GAP = 24
+
+/**
+ * The tick target of a vertical value axis: the most ticks that keep
+ * {@link MIN_TICK_GAP} between them along the `length` of the axis, from
+ * {@link MIN_TICK_TARGET} to `TICK_TARGET`. The axis reads the length that its
+ * ticks span, not the height of the frame. The band row and the top pad thus
+ * do not count, and a band row that drops gives its length back to the ticks.
+ *
+ * A domain that does not start at zero rounds each bound out to a step, so it
+ * can hold one interval more than the target. `gap` gives the least gap of the
+ * ticks that a target draws, and the target drops until that gap holds or the
+ * target is {@link MIN_TICK_TARGET}.
+ *
+ * @param tickTarget - The tick target of the policy. At `0` (spark) the axis
+ * has no ticks, and the result is `0`.
+ * @param gap - The least distance, in px, between two ticks at a target.
+ * @internal
+ */
+export function valueTickTarget(
+	length: number,
+	tickTarget: number,
+	gap: (target: number) => number,
+): number {
+	if (tickTarget <= 0) return 0
+
+	let target = Math.max(MIN_TICK_TARGET, Math.min(Math.floor(length / MIN_TICK_GAP), TICK_TARGET))
+
+	while (target > MIN_TICK_TARGET && gap(target) < MIN_TICK_GAP) target--
+
+	return target
+}
 
 /**
  * Height, in px, of one clipped header line: a title or a subtitle. The header

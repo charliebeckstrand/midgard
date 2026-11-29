@@ -31,6 +31,8 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > A `Calendar` with a `name` and a `ColorPanel` in a `Field` take the id, the label, the description, and the error message of the `Field`. A `Calendar` puts them on its day listbox, and the month stays in the name. A `ColorPanel` puts them on its root, a `role="group"`. A `Calendar` with no `name` takes none of them, so the id of the `Field` stays on its control. A read-only or disabled `CalendarRange` shows no hover preview and reports no hover.
 
+> An `aria-labelledby` on a control in a `Field` merges after the `Field` label, so the label stays in the name. This applies to `Input` and each field that is made from it, `Textarea`, `Rating`, and the pickers `Listbox`, `Select`, `Combobox`, `DatePicker`, and `ColorPicker`. The `aria-labelledby` wins over `aria-label`.
+
 > A `readOnly` or `disabled` `rating` renders one image. Its name is the name of the consumer or the `Field` label.
 
 > The floating pickers `Listbox`, `Combobox`, `DatePicker`, and `ColorPicker` take a `FloatingPlacement` ([`HOOKS.md`](HOOKS.md)). An explicit placement keeps its alignment.

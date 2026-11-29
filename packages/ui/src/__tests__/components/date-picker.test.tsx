@@ -1906,6 +1906,11 @@ describe('DatePicker field props', () => {
 				</>,
 			)
 
+			const ids = getSlot(container, slot).getAttribute('aria-labelledby')?.split(' ') ?? []
+
+			// The Field label joins one time.
+			expect(ids).toEqual([getSlot(container, 'label').getAttribute('id'), 'booking'])
+
 			expect(getSlot(container, slot)).toHaveAccessibleName('Due date Booking')
 		},
 	)

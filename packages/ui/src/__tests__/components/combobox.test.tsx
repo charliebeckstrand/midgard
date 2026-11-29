@@ -141,6 +141,14 @@ describe('Combobox', () => {
 			</>,
 		)
 
+		const labelId = bySlot(container, 'label')?.getAttribute('id')
+
+		// The Field label joins one time, though Combobox renders an Input.
+		expect(bySlot(container, 'combobox-input')).toHaveAttribute(
+			'aria-labelledby',
+			`${labelId} city-hint`,
+		)
+
 		expect(bySlot(container, 'combobox-input')).toHaveAccessibleName('City Nearest')
 
 		await user.click(screen.getByRole('combobox'))

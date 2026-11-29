@@ -323,6 +323,35 @@ describe('Rating', () => {
 		expect(group).not.toHaveAttribute('aria-label')
 	})
 
+	it('merges aria-labelledby after the Field label', () => {
+		renderUI(
+			<>
+				<span id="rating-hint">Out of five</span>
+				<Field>
+					<Label as="span">Quality</Label>
+					<Rating aria-labelledby="rating-hint" defaultValue={3} />
+				</Field>
+			</>,
+		)
+
+		expect(screen.getByRole('radiogroup')).toHaveAccessibleName('Quality Out of five')
+	})
+
+	it('keeps the Field label over aria-label', () => {
+		renderUI(
+			<Field>
+				<Label as="span">Quality</Label>
+				<Rating aria-label="Score" defaultValue={3} />
+			</Field>,
+		)
+
+		const group = screen.getByRole('radiogroup')
+
+		expect(group).toHaveAccessibleName('Quality')
+
+		expect(group).not.toHaveAttribute('aria-label')
+	})
+
 	it('puts the resolved id on the row', () => {
 		const { container } = renderUI(<Rating id="score" aria-label="Score" />)
 
@@ -499,6 +528,20 @@ describe('Rating', () => {
 			)
 
 			expect(screen.getByRole('img')).toHaveAccessibleName('Service 2 out of 5 stars')
+		})
+
+		it('joins the score to the Field label and a consumer aria-labelledby', () => {
+			renderUI(
+				<>
+					<span id="rating-name">Service</span>
+					<Field>
+						<Label as="span">Visit</Label>
+						<Rating readOnly aria-labelledby="rating-name" value={2} />
+					</Field>
+				</>,
+			)
+
+			expect(screen.getByRole('img')).toHaveAccessibleName('Visit Service 2 out of 5 stars')
 		})
 
 		it('joins the score to an enclosing Field label', () => {
