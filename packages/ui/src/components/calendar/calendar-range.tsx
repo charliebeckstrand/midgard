@@ -13,7 +13,7 @@ import {
 } from './calendar'
 import { isBeforeDay, isBetween, orderDates, sameDay } from './calendar-utilities'
 
-/** Props for {@link CalendarRange}: the controlled `rangeStart`/`rangeEnd` endpoints, hover-date tracking, bounds, locale/size, and `ref`. */
+/** Props for {@link CalendarRange}: the controlled `rangeStart`/`rangeEnd` endpoints, hover-date tracking, bounds, the disabled and read-only states, locale/size, and `ref`. */
 export type CalendarRangeProps = {
 	/**
 	 * Fires when the reader presses a day, by pointer or by keyboard, with that
@@ -22,6 +22,18 @@ export type CalendarRangeProps = {
 	 * endpoints, as DatePicker does.
 	 */
 	onDayClick?: (date: Date) => void
+	/**
+	 * Disables the calendar. No day and no button of the header takes a press.
+	 * The prop passes through to `<Calendar>`.
+	 * @defaultValue `false`, or the state of the enclosing Control or Field.
+	 */
+	disabled?: boolean
+	/**
+	 * Shows the range and takes no press of a day. The reader can still move
+	 * through the months and the days. The prop passes through to `<Calendar>`.
+	 * @defaultValue `false`, or the state of the enclosing Control.
+	 */
+	readOnly?: boolean
 	/** The first day that a reader can select. The prop passes through to `<Calendar>`. */
 	min?: Date
 	/** The last day that a reader can select. The prop passes through to `<Calendar>`. */
@@ -174,6 +186,8 @@ function isCommitted(
  */
 export function CalendarRange({
 	onDayClick,
+	disabled,
+	readOnly,
 	min,
 	max,
 	rangeStart,
@@ -229,6 +243,8 @@ export function CalendarRange({
 			// moves the range to another month. `getDayProps` owns the selection.
 			value={rangeStart ?? rangeEnd ?? null}
 			onDayClick={onDayClick}
+			disabled={disabled}
+			readOnly={readOnly}
 			min={min}
 			max={max}
 			active={active}

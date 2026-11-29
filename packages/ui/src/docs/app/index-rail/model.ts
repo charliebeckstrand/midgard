@@ -1,0 +1,101 @@
+import type { PageLink } from '../../plugin/pages.ts'
+
+// The model of the index rail: the sections and the letters that it shows,
+// the key of each mark, and the mark under a point. It reads no DOM, so each
+// function is pure.
+
+/** The letter that a page files under: the first character of its name, in upper case. */
+export function getInitial(page: PageLink): string {
+	return page.name.charAt(0).toUpperCase()
+}
+
+/** The letters that start one or more pages, in alphabetical order. */
+export function getLetters(pages: readonly PageLink[]): string[] {
+	return [...new Set(pages.map(getInitial))].sort((a, b) => a.localeCompare(b))
+}
+
+/** The pages of one section of the sidebar, by the folder of the section. */
+export type RailSection = { section: string; links: readonly PageLink[] }
+
+/** One entry of the rail: a section, or a letter of the pages of a section. */
+export type RailEntry = { section: string; letter?: string }
+
+/**
+ * One section as the rail draws it: the icon of the section, and after it
+ * the dot of each letter in `letters`. A closed section has no letters.
+ */
+export type RailGroup = { section: string; letters: readonly string[] }
+
+/**
+ * The key of an entry: the folder of its section, and then its letter after a
+ * slash, as `modules/C`. A page item carries the key of its letter in
+ * `data-rail-mark`, and the title of a closed section carries the key of the
+ * section.
+ */
+export const toKey = (entry: RailEntry) =>
+	entry.letter === undefined ? entry.section : `${entry.section}/${entry.letter}`
+
+/** The height of the mark of a section, in rem. It does not shrink. */
+export const ICON = 1.75
+
+/** The height of the dot of a letter, in rem, when the rail has the room. */
+export const DOT = 0.75
+
+/** The smallest height of the dot of a letter, in rem. */
+export const MIN_DOT = 0.375
+
+/** The groups of `sections`: each section, with the letters of its pages while it is open. */
+function toGroups(
+	sections: readonly RailSection[],
+	isOpen: (section: string) => boolean,
+): RailGroup[] {
+	return sections.map(({ section, links }) => ({
+		section,
+		letters: isOpen(section) ? getLetters(links) : [],
+	}))
+}
+
+/** Whether a rail `room` rem high holds `groups`, each dot at its smallest. Before a measure, it does. */
+function fits(groups: readonly RailGroup[], room: number | undefined): boolean {
+	const height = groups.reduce((sum, group) => sum + ICON + group.letters.length * MIN_DOT, 0)
+
+	return room === undefined || room >= height
+}
+
+/**
+ * The groups that a rail `room` rem high holds: each section with the letters
+ * of each open section, or else the sections with no letters, or else none.
+ */
+export function getGroups(
+	sections: readonly RailSection[],
+	isOpen: (section: string) => boolean,
+	room: number | undefined,
+): RailGroup[] {
+	const all = toGroups(sections, isOpen)
+
+	if (fits(all, room)) return all
+
+	const sectionsOnly = toGroups(sections, () => false)
+
+	return fits(sectionsOnly, room) ? sectionsOnly : []
+}
+
+/** The entries of `groups` in the order of the rail: each section, and after it each of its letters. */
+export function getEntries(groups: readonly RailGroup[]): RailEntry[] {
+	return groups.flatMap(({ section, letters }) => [
+		{ section },
+		...letters.map((letter) => ({ section, letter })),
+	])
+}
+
+/** The band of one mark on the rail: the key of the mark, and the top and the bottom of its box. */
+export type Band = { key: string; top: number; bottom: number }
+
+/**
+ * The band under `y`, from `bands` in the order of the rail. A point between
+ * two bands selects the band below it. A point above the rail selects the
+ * first band, and a point below it selects the last band.
+ */
+export function bandAt(y: number, bands: readonly Band[]): Band | undefined {
+	return bands.find((band) => y < band.bottom) ?? bands.at(-1)
+}

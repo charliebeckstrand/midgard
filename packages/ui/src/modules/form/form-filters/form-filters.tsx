@@ -9,6 +9,7 @@ import {
 	ControlDisabledContext,
 	ControlLockContext,
 	useControlDisabled,
+	useControlLock,
 } from '../../../primitives/control/context'
 import { type FormActions, FormProvider } from '../../../primitives/form/context'
 import { useIntl } from '../../../primitives/intl/use-intl'
@@ -24,7 +25,12 @@ import {
 } from '../engine/form-filters'
 import type { FormFiltersLayout } from '../engine/types'
 import { useFormStore } from '../use-form-store'
-import { FormFiltersContext, type FormFiltersContextValue, FormFiltersNameContext } from './context'
+import {
+	FormFiltersContext,
+	type FormFiltersContextValue,
+	FormFiltersNameContext,
+	useFormOuterLock,
+} from './context'
 
 type FilterValue = Record<string, unknown>
 
@@ -187,6 +193,14 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 
 	const disabledByAncestor = useControlDisabled()
 
+	// Inside a Form, the bar takes the lock outside the Form, so it escapes only
+	// the submit lock. Outside a Form, it keeps the lock that it sits in.
+	const lockedByScope = useControlLock()
+
+	const lockedOutsideForm = useFormOuterLock()
+
+	const locked = lockedOutsideForm ?? lockedByScope
+
 	return (
 		<FormFiltersContext value={context}>
 			<FormFiltersNameContext value={name}>
@@ -201,12 +215,12 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 					className={cn(k().base, className)}
 				>
 					<FormProvider store={store} actions={formActions} resets={resets}>
-						{/* A bar inside a Form holds its own fields. It unlocks them while the
-						Form submits, and keeps them out of the targets of its summary. A
+						{/* A bar inside a Form holds its own fields. It escapes the submit lock
+						of the Form, and keeps its fields out of the targets of its summary. A
 						disabled bar disables the Control cascade, as a Fieldset does. */}
 						<ControlTargetsContext value={undefined}>
 							<ControlDisabledContext value={disabledByAncestor || props.disabled === true}>
-								<ControlLockContext value={false}>{children}</ControlLockContext>
+								<ControlLockContext value={locked}>{children}</ControlLockContext>
 							</ControlDisabledContext>
 						</ControlTargetsContext>
 					</FormProvider>

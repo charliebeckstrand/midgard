@@ -8,9 +8,9 @@ import {
 	useCallback,
 	useEffect,
 	useId,
+	useLayoutEffect,
 	useMemo,
 	useRef,
-	useState,
 } from 'react'
 import { useFloatingDisclosure } from '../../hooks/use-floating-disclosure'
 import { useMediaQuery } from '../../hooks/use-media-query'
@@ -173,16 +173,14 @@ export function useMenuRoot({
 			gate: (next) => !next || !suppressed,
 		})
 
-	// Adjusted during render, as a tooltip does: a context menu that turns off
-	// while open closes in the same render. Thus it does not open again when it
-	// turns back on.
-	const [wasSuppressed, setWasSuppressed] = useState(suppressed)
-
-	if (wasSuppressed !== suppressed) {
-		setWasSuppressed(suppressed)
-
+	// A context menu that turns off while open closes before the paint. Thus it
+	// does not open again when it turns back on. The close runs in a layout
+	// effect, not in the render, because `setOpen` calls the `onOpenChange` of
+	// the caller, and the caller can set its own state there. The gate above
+	// refuses an open while the menu is off, so the effect cannot open it again.
+	useLayoutEffect(() => {
 		if (suppressed && open) setOpen(false)
-	}
+	}, [suppressed, open, setOpen])
 
 	// Tab in a dropdown closes the menu and goes on from the trigger
 	// (`MenuContent`). Routing through `context.onOpenChange` with `'focus-out'`

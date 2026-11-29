@@ -158,6 +158,51 @@ describe('Listbox', () => {
 		expect(screen.getByRole('listbox', { name: 'Country' })).toBeInTheDocument()
 	})
 
+	it('names the trigger and the listbox from the Field label, then aria-labelledby', () => {
+		const { container } = renderUI(
+			<>
+				<span id="region">Region</span>
+				<Field>
+					<Label>Country</Label>
+					<Listbox aria-labelledby="region">{option}</Listbox>
+				</Field>
+			</>,
+		)
+
+		const button = getSlot<HTMLButtonElement>(container, 'listbox-button')
+
+		expect(button).toHaveAccessibleName('Country Region')
+
+		fireEvent.click(button)
+
+		expect(screen.getByRole('listbox')).toHaveAccessibleName('Country Region')
+	})
+
+	it('names the trigger and the listbox from aria-labelledby over aria-label', () => {
+		const { container } = renderUI(
+			<>
+				<span id="pager">Pager</span>
+				<Listbox aria-label="Page" aria-labelledby="pager">
+					{option}
+				</Listbox>
+			</>,
+		)
+
+		const button = getSlot<HTMLButtonElement>(container, 'listbox-button')
+
+		expect(button).toHaveAccessibleName('Pager')
+
+		expect(button).not.toHaveAttribute('aria-label')
+
+		fireEvent.click(button)
+
+		const listbox = screen.getByRole('listbox')
+
+		expect(listbox).toHaveAccessibleName('Pager')
+
+		expect(listbox).not.toHaveAttribute('aria-label')
+	})
+
 	it('marks a multiple listbox as multiselectable', () => {
 		const { container } = renderUI(<Listbox multiple>{option}</Listbox>)
 

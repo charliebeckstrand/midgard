@@ -221,6 +221,59 @@ describe('DatePicker', () => {
 		expect(onValueChange).toHaveBeenCalledTimes(1)
 	})
 
+	it('lets an explicit readOnly={false} pick a range under a read-only Control', async () => {
+		const onValueChange = vi.fn()
+
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<Control readOnly>
+				<DatePicker
+					range
+					readOnly={false}
+					defaultValue={[new Date(2025, 5, 15), new Date(2025, 5, 18)]}
+					onValueChange={onValueChange}
+				/>
+			</Control>,
+		)
+
+		await user.click(getSlot(container, 'datepicker-button'))
+
+		await user.click(findDay(20))
+
+		await user.click(findDay(22))
+
+		expect(onValueChange).toHaveBeenCalledTimes(1)
+	})
+
+	it('lets an explicit disabled={false} enable the range days under a disabled Control', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<Control disabled>
+				<DatePicker
+					range
+					disabled={false}
+					defaultValue={[new Date(2025, 5, 15), new Date(2025, 5, 18)]}
+				/>
+			</Control>,
+		)
+
+		await user.click(getSlot(container, 'datepicker-button'))
+
+		expect(findDay(20)).toBeEnabled()
+
+		expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-disabled')
+	})
+
+	it('marks the range listbox read-only from the readOnly prop', () => {
+		renderUI(
+			<DatePicker range readOnly open value={[new Date(2025, 5, 15), new Date(2025, 5, 18)]} />,
+		)
+
+		expect(screen.getByRole('listbox')).toHaveAttribute('aria-readonly', 'true')
+	})
+
 	it('surfaces required state from an enclosing Control', () => {
 		const { container } = renderUI(
 			<Control required>

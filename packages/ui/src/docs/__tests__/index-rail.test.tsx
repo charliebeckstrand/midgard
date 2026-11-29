@@ -1,4 +1,5 @@
-import { act, fireEvent, getByRole, render } from '@testing-library/react'
+import { act, fireEvent, getByRole, render, renderHook } from '@testing-library/react'
+import type { PointerEvent } from 'react'
 import { renderToString } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, vi } from 'vitest'
@@ -6,14 +7,8 @@ import { it, onFakeClock } from '../../__tests__/helpers/fake-clock'
 import { stubResizeObserver } from '../../__tests__/helpers/stub-resize-observer'
 import { UIProvider } from '../../providers/ui'
 import { clamp } from '../../utilities/clamp.ts'
-import {
-	entryAt,
-	getCenter,
-	getEntries,
-	getHeights,
-	getLetters,
-	HOLD_DELAY,
-} from '../app/index-rail.tsx'
+import { bandAt, getEntries, getGroups, getLetters, toKey } from '../app/index-rail/model.ts'
+import { HOLD_DELAY, useRailGesture } from '../app/index-rail/use-rail-gesture.ts'
 import { sectionTint } from '../app/section-icon.tsx'
 import { DocsSidebar } from '../app/sidebar.tsx'
 import type { PageLink } from '../plugin/pages.ts'
@@ -163,16 +158,33 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 
 	layOut(body)
 
-	// The track is as high as its marks.
+	// The track is as high as its marks, and each mark is as high as its band,
+	// one under the other from the top of the track.
+	const height = (key: string | undefined) => (key?.includes('/') ? DOT : ICON)
+
 	Object.defineProperty(track, 'getBoundingClientRect', {
 		value: () =>
 			DOMRect.fromRect({
 				y: TRACK_TOP,
 				width: 28,
-				height: marks()
-					.map((key) => (key?.includes('/') ? DOT : ICON))
-					.reduce((sum, height) => sum + height, 0),
+				height: marks().reduce((sum, key) => sum + height(key), 0),
 			}),
+	})
+
+	const box = HTMLElement.prototype.getBoundingClientRect
+
+	vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+		this: HTMLElement,
+	) {
+		if (this.dataset.mark === undefined || !track.contains(this)) return box.call(this)
+
+		const keys = marks()
+
+		const before = keys.slice(0, keys.indexOf(this.dataset.mark))
+
+		const y = TRACK_TOP + before.reduce((sum, key) => sum + height(key), 0)
+
+		return DOMRect.fromRect({ y, width: 28, height: height(this.dataset.mark) })
 	})
 
 	track.setPointerCapture = vi.fn()
@@ -181,7 +193,7 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 	fireEvent.scroll(body)
 
 	const marks = () =>
-		[...rail.querySelectorAll('[data-slot="index-rail-track"] > [data-mark]')].map(readMark)
+		[...rail.querySelectorAll('[data-slot="index-rail-track"] [data-mark]')].map(readMark)
 
 	const label = () => rail.querySelector('[data-slot="index-rail-bubble"]')?.textContent
 
@@ -190,7 +202,13 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 	const bubble = () =>
 		rail.querySelector('[data-slot="index-rail-bubble"]')?.hasAttribute('data-visible')
 
-	return { container, body, rail, track, active, bubble, marks, label }
+	// Whether the letters of the section of the letter `key` draw the line, in place of their dots.
+	const lined = (key: string) =>
+		rail
+			.querySelector(`[data-docs-rail]:has(> [data-mark="${key}"])`)
+			?.className.includes('before:w-px') ?? false
+
+	return { container, body, rail, track, active, bubble, marks, label, lined }
 }
 
 /** The key of a mark: its letter or its section. */
@@ -229,40 +247,39 @@ const tap = (track: HTMLElement, y: number, pointerType?: string) => {
 	release(track)
 }
 
-// Weights of 6, 3, 3, and 6 on a rail 72 px high: bands of 24, 12, 12, and 24 px.
-const WEIGHTS = [6, 3, 3, 6]
+// Bands of 24, 12, 12, and 24 px from 100 px.
+const BANDS = [
+	{ key: 'components', top: 100, bottom: 124 },
+	{ key: 'components/A', top: 124, bottom: 136 },
+	{ key: 'components/B', top: 136, bottom: 148 },
+	{ key: 'modules', top: 160, bottom: 184 },
+]
 
-describe('entryAt', () => {
-	it('gives each point of the rail to exactly one band, as high as its mark', () => {
-		expect(entryAt(100, 100, 72, WEIGHTS)).toBe(0)
+describe('bandAt', () => {
+	it('gives each point of a band to that band', () => {
+		expect(bandAt(100, BANDS)?.key).toBe('components')
 
-		expect(entryAt(123.9, 100, 72, WEIGHTS)).toBe(0)
+		expect(bandAt(123.9, BANDS)?.key).toBe('components')
 
-		expect(entryAt(124, 100, 72, WEIGHTS)).toBe(1)
+		expect(bandAt(124, BANDS)?.key).toBe('components/A')
 
-		expect(entryAt(135.9, 100, 72, WEIGHTS)).toBe(1)
+		expect(bandAt(136, BANDS)?.key).toBe('components/B')
 
-		expect(entryAt(136, 100, 72, WEIGHTS)).toBe(2)
-
-		expect(entryAt(148, 100, 72, WEIGHTS)).toBe(3)
+		expect(bandAt(183.9, BANDS)?.key).toBe('modules')
 	})
 
-	it('gives a point past an end to the entry at that end', () => {
-		expect(entryAt(0, 100, 72, WEIGHTS)).toBe(0)
-
-		expect(entryAt(172, 100, 72, WEIGHTS)).toBe(3)
-
-		expect(entryAt(1000, 100, 72, WEIGHTS)).toBe(3)
+	it('gives a point between two bands to the band below it', () => {
+		expect(bandAt(150, BANDS)?.key).toBe('modules')
 	})
-})
 
-describe('getCenter', () => {
-	it('gives the center of a mark as a part of the rail', () => {
-		expect(getCenter(0, WEIGHTS)).toBe(3 / 18)
+	it('gives a point past an end to the band at that end', () => {
+		expect(bandAt(0, BANDS)?.key).toBe('components')
 
-		expect(getCenter(1, WEIGHTS)).toBe(7.5 / 18)
+		expect(bandAt(1000, BANDS)?.key).toBe('modules')
+	})
 
-		expect(getCenter(3, WEIGHTS)).toBe(15 / 18)
+	it('gives no band on a rail with no marks', () => {
+		expect(bandAt(100, [])).toBeUndefined()
 	})
 })
 
@@ -272,44 +289,116 @@ describe('getLetters', () => {
 	})
 })
 
-describe('getEntries', () => {
+describe('getGroups', () => {
 	const SECTIONS = [
 		{ section: 'components', links: COMPONENTS },
 		{ section: 'modules', links: PAGES.slice(COMPONENTS.length) },
 	]
 
-	it('gives each section, with the letters of each open section after it', () => {
-		expect(getEntries(SECTIONS, (section) => section === 'modules')).toEqual([
-			{ section: 'components' },
-			{ section: 'modules' },
-			...['C', 'E', 'F', 'G'].map((letter) => ({ section: 'modules', letter })),
+	const isModules = (section: string) => section === 'modules'
+
+	it('gives each section, with the letters of each open section', () => {
+		expect(getGroups(SECTIONS, isModules, undefined)).toEqual([
+			{ section: 'components', letters: [] },
+			{ section: 'modules', letters: ['C', 'E', 'F', 'G'] },
 		])
 	})
 
-	it('gives each section only, when no section is open', () => {
-		expect(getEntries(SECTIONS, () => false)).toEqual([
+	// Two icons of 1.75rem and four dots of 0.375rem at the smallest: 5rem.
+	it('keeps the letters while each dot keeps half of its height', () => {
+		expect(getGroups(SECTIONS, isModules, 5).map(({ letters }) => letters.length)).toEqual([0, 4])
+	})
+
+	it('gives the sections only when the dots do not fit, and no section when the icons do not', () => {
+		expect(getGroups(SECTIONS, isModules, 4.9).map(({ letters }) => letters.length)).toEqual([0, 0])
+
+		expect(getGroups(SECTIONS, isModules, 3.4)).toEqual([])
+	})
+})
+
+describe('getEntries', () => {
+	it('gives each section, with its letters after it', () => {
+		expect(
+			getEntries([
+				{ section: 'components', letters: [] },
+				{ section: 'modules', letters: ['C', 'E'] },
+			]),
+		).toEqual([
 			{ section: 'components' },
 			{ section: 'modules' },
+			{ section: 'modules', letter: 'C' },
+			{ section: 'modules', letter: 'E' },
 		])
 	})
 })
 
-describe('getHeights', () => {
+describe('useRailGesture', () => {
 	const ENTRIES = [
 		{ section: 'components' },
-		{ section: 'components', letter: 'A' },
-		{ section: 'components', letter: 'B' },
-		{ section: 'modules' },
+		...['A', 'B', 'C'].map((letter) => ({ section: 'components', letter })),
 	]
 
-	it('gives an icon 1.75rem and a dot 0.75rem without a measure, or with the room', () => {
-		expect(getHeights(ENTRIES, undefined)).toEqual([1.75, 0.75, 0.75, 1.75])
+	/** A track with a band 10 px high for each entry, from 0. */
+	function makeTrack() {
+		const track = document.createElement('div')
 
-		expect(getHeights(ENTRIES, 10)).toEqual([1.75, 0.75, 0.75, 1.75])
+		for (const [index, entry] of ENTRIES.entries()) {
+			const mark = document.createElement('span')
+
+			mark.dataset.mark = toKey(entry)
+
+			mark.getBoundingClientRect = () => DOMRect.fromRect({ y: index * 10, width: 28, height: 10 })
+
+			track.append(mark)
+		}
+
+		track.setPointerCapture = vi.fn()
+
+		return track
+	}
+
+	/** A pointer event of `pointerType` at `y` on `track`, with the fields that the hook reads. */
+	const pointer = (track: HTMLElement, y: number, pointerType: string) =>
+		({
+			pointerType,
+			pointerId: 1,
+			isPrimary: true,
+			button: 0,
+			clientY: y,
+			currentTarget: track,
+			preventDefault: vi.fn(),
+		}) as unknown as PointerEvent<HTMLDivElement>
+
+	it('shows the dots of a new hover from the letter where the mouse enters', () => {
+		const track = makeTrack()
+
+		const { result } = renderHook(() => useRailGesture(ENTRIES, vi.fn()))
+
+		act(() => result.current.handlers.onPointerEnter(pointer(track, 15, 'mouse')))
+
+		expect(result.current).toMatchObject({ revealed: 'components', from: 0 })
+
+		act(() => result.current.handlers.onPointerLeave(pointer(track, 15, 'mouse')))
+
+		act(() => result.current.handlers.onPointerEnter(pointer(track, 35, 'mouse')))
+
+		expect(result.current).toMatchObject({ revealed: 'components', from: 2 })
 	})
 
-	it('gives the dots the rest of a short rail, and keeps the height of each icon', () => {
-		expect(getHeights(ENTRIES, 4.25)).toEqual([1.75, 0.375, 0.375, 1.75])
+	it('shows the dots of a new press from the letter of the press', () => {
+		const track = makeTrack()
+
+		const { result } = renderHook(() => useRailGesture(ENTRIES, vi.fn()))
+
+		act(() => result.current.handlers.onPointerDown(pointer(track, 15, 'touch')))
+
+		act(() => result.current.handlers.onPointerUp(pointer(track, 15, 'touch')))
+
+		act(() => result.current.handlers.onPointerDown(pointer(track, 35, 'touch')))
+
+		expect(result.current.from).toBe(2)
+
+		act(() => result.current.handlers.onPointerUp(pointer(track, 35, 'touch')))
 	})
 })
 
@@ -514,7 +603,9 @@ describe('IndexRail', () => {
 	/** The marks of the open components and of the open modules. */
 	const LETTERS = ['A', 'B', 'C', 'E', 'L', 'U'].map((letter) => `components/${letter}`)
 
-	const MODULES = ['modules', ...['C', 'E', 'F', 'G'].map((letter) => `modules/${letter}`)]
+	const MODULE_LETTERS = ['C', 'E', 'F', 'G'].map((letter) => `modules/${letter}`)
+
+	const MODULES = ['modules', ...MODULE_LETTERS]
 
 	describe('closed components', () => {
 		const close = (container: HTMLElement) => {
@@ -630,6 +721,55 @@ describe('IndexRail', () => {
 			release(track)
 
 			expect(washed()).toBe(false)
+		})
+
+		it('shows the dots of the section under a hold only, and moves them with a slide', async ({
+			clock,
+		}) => {
+			const { track, lined } = renderSidebar()
+
+			press(track, inBand(1))
+
+			expect([...LETTERS, ...MODULE_LETTERS].every(lined)).toBe(true)
+
+			await clock.advance(HOLD_DELAY)
+
+			expect(LETTERS.some(lined)).toBe(false)
+
+			expect(MODULE_LETTERS.every(lined)).toBe(true)
+
+			// The icon of the modules brings their dots, and the components go back to their line.
+			fireEvent.pointerMove(track, { clientY: inBand(7), pointerId: 1 })
+
+			expect(LETTERS.every(lined)).toBe(true)
+
+			expect(MODULE_LETTERS.some(lined)).toBe(false)
+
+			release(track)
+
+			expect([...LETTERS, ...MODULE_LETTERS].every(lined)).toBe(true)
+		})
+
+		it('shows the dots of the section under a mouse only', () => {
+			const { track, lined } = renderSidebar()
+
+			const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
+
+			expect(LETTERS.some(lined)).toBe(false)
+
+			expect(MODULE_LETTERS.every(lined)).toBe(true)
+
+			fireEvent.pointerMove(track, { ...mouse, clientY: inBand(8) })
+
+			expect(LETTERS.every(lined)).toBe(true)
+
+			expect(MODULE_LETTERS.some(lined)).toBe(false)
+
+			fireEvent.pointerLeave(track, mouse)
+
+			expect([...LETTERS, ...MODULE_LETTERS].every(lined)).toBe(true)
 		})
 
 		it('shows the bubble when a touch stays on the rail', async ({ clock }) => {
