@@ -33,7 +33,9 @@ export type FocusLeaveHandlers = {
  * surface and blurs the focused element, before the focus goes back to the
  * trigger or to a different element in the tree. Thus a blur with no next
  * element from an `inert` subtree also waits for the next `focusin`, and that
- * event decides.
+ * event decides. A close by a press outside gives the focus back to nothing,
+ * and a press on text moves the focus to `<body>` with no `focusin`. Thus the
+ * `click` of a press also ends the wait, as a leave.
  *
  * @param onLeave - Runs once for each leave.
  * @returns The handlers to put on the element.
@@ -73,10 +75,25 @@ export function useFocusLeave(onLeave: () => void): FocusLeaveHandlers {
 			if (entered.current !== next) leave()
 		}
 
+		// A press moves the focus before its `click`. If the wait is still open
+		// at the `click`, the press put the focus on nothing, such as a press on
+		// text that closes a surface. The capture listener on the document does
+		// not get the `click` that is in progress, such as the press that picks
+		// an item and closes its surface.
+		const pressed = () => {
+			pending.current?.()
+
+			leave()
+		}
+
 		doc.addEventListener('focusin', settle)
+
+		doc.addEventListener('click', pressed, true)
 
 		pending.current = () => {
 			doc.removeEventListener('focusin', settle)
+
+			doc.removeEventListener('click', pressed, true)
 
 			pending.current = null
 		}

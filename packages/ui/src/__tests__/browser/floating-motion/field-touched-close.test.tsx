@@ -72,6 +72,26 @@ describe('Field touched at the close of a panel (real Motion)', () => {
 		await waitFor(() => expect(getFieldProbe('filter')).toHaveAttribute('data-touched', 'true'))
 	})
 
+	// A press on text moves the focus to `<body>` with no `focusin`, and the
+	// close of an outside press gives the focus back to nothing.
+	it('touches a QueryBuilder field when a press on text closes its Add menu', async () => {
+		renderUI(
+			<Form defaultValues={{ filter: createGroup('and') }}>
+				<p>Outside</p>
+				<QueryBuilder fields={fields} name="filter" />
+				<FieldProbe name="filter" />
+			</Form>,
+		)
+
+		await userEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+		await focusInMenu()
+
+		await userEvent.click(screen.getByText('Outside'))
+
+		await waitFor(() => expect(getFieldProbe('filter')).toHaveAttribute('data-touched', 'true'))
+	})
+
 	it('does not touch a QueryBuilder field when Enter picks an item of its Add menu', async () => {
 		renderUI(
 			<Form defaultValues={{ filter: createGroup('and') }}>
