@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, use, useEffect, useState } from 'react'
+import { type ComponentProps, createRef, type ReactNode, use, useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	Combobox,
@@ -1927,5 +1927,21 @@ describe('Combobox required in a locale', () => {
 		await setupUser().type(input, 'Ber')
 
 		expect(input.validationMessage).toBe('Select an option from the list.')
+	})
+})
+
+describe('Combobox ref', () => {
+	it('gives the ref the input', () => {
+		const ref = createRef<HTMLInputElement>()
+
+		const { container } = renderUI(
+			<Combobox ref={ref} aria-label="Fruit">
+				<div>Option</div>
+			</Combobox>,
+		)
+
+		expect(ref.current).toBe(bySlot(container, 'combobox-input'))
+
+		expect(ref.current).toBeInstanceOf(HTMLInputElement)
 	})
 })

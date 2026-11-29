@@ -1,8 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { BAR_LABEL_INSET, TICK_CHAR_WIDTH } from '../../modules/chart/engine/chart-constants'
 import {
+	type BarMark,
 	barMarks,
 	barTracks,
+	barValueLabels,
 	stackedBarMarks,
 	stackedBarSnaps,
 } from '../../modules/chart/engine/chart-geometry/bar'
@@ -111,6 +114,67 @@ describe('barTracks', () => {
 
 		// The value axis runs across: x from one end of the extent to the other.
 		expect(d).toMatch(/^M 12 \S+ V \S+ H 188 V \S+ Z$/)
+	})
+})
+
+describe('barValueLabels', () => {
+	const band = bandScale({ count: 2, range: [0, 200] })
+
+	const map = (value: number) => 100 - value
+
+	it('centers each label on its bar by default', () => {
+		const marks = barMarks([[60, -40]], band, map, 100, 'vertical', true)
+
+		const [up, down] = barValueLabels(marks, [['60', '-40']])
+
+		const [upMark, downMark] = marks[0] ?? []
+
+		const middle = (mark: BarMark | null) => ({
+			x: ((mark?.x ?? 0) + (mark?.x1 ?? 0)) / 2,
+			y: ((mark?.top ?? 0) + (mark?.bottom ?? 0)) / 2,
+		})
+
+		expect(up).toMatchObject(middle(upMark ?? null))
+
+		expect(down).toMatchObject(middle(downMark ?? null))
+	})
+
+	it('sets a label in from the baseline end at start, and from the far end at end', () => {
+		const marks = barMarks([[60, -40]], band, map, 100, 'vertical', true)
+
+		const at = (position: 'start' | 'end') =>
+			barValueLabels(marks, [['60', '-40']], 'vertical', position).map((label) => label.y)
+
+		// The baseline is at 100. The rising bar ends at 40, and the falling bar at 140.
+		expect(at('start')).toEqual([100 - 8 - 8, 100 + 8 + 8])
+
+		expect(at('end')).toEqual([40 + 8 + 8, 140 - 8 - 8])
+	})
+
+	it('drops a label that does not fit, along or across its bar', () => {
+		// The default bars are 24 wide: too narrow for a label of four characters.
+		expect(barValueLabels(barMarks([[60]], band, map, 100), [['100%']])).toHaveLength(0)
+
+		// A thick bar of 10 is too short for the label line and its insets.
+		expect(
+			barValueLabels(barMarks([[10]], band, map, 100, 'vertical', true), [['10']]),
+		).toHaveLength(0)
+	})
+
+	it('reads in from the baseline of a horizontal bar at start, either way, and centers across it', () => {
+		const horizontal = bandScale({ count: 1, range: [0, 40] })
+
+		const marks = barMarks([[-60]], horizontal, (value) => 100 + value, 100, 'horizontal')
+
+		const [label] = barValueLabels(marks, [['-60']], 'horizontal', 'start')
+
+		const [mark] = marks[0] ?? []
+
+		// Three characters of TICK_CHAR_WIDTH, and the inset, in from the baseline at 100.
+		expect(label).toMatchObject({
+			x: 100 - BAR_LABEL_INSET - (3 * TICK_CHAR_WIDTH) / 2,
+			y: ((mark?.top ?? 0) + (mark?.bottom ?? 0)) / 2,
+		})
 	})
 })
 

@@ -5,6 +5,7 @@ import { ColorPicker } from '../../components/color'
 import { Combobox } from '../../components/combobox'
 import { Control } from '../../components/control'
 import { DatePicker } from '../../components/date-picker'
+import { FileUploadButton, FileUploadDrop, FileUploadInput } from '../../components/file-upload'
 import { Listbox } from '../../components/listbox'
 import { Radio, RadioGroup } from '../../components/radio'
 import { Rating } from '../../components/rating'
@@ -69,6 +70,12 @@ const FIELDS: { name: string; render: (invalid: boolean) => ReactElement }[] = [
 	{ name: 'ColorPicker', render: (invalid) => <ColorPicker invalid={invalid} /> },
 	{ name: 'SignaturePad', render: (invalid) => <SignaturePad invalid={invalid} /> },
 	{ name: 'TagInput', render: (invalid) => <TagInput aria-label="Tags" invalid={invalid} /> },
+	{
+		name: 'FileUploadButton',
+		render: (invalid) => <FileUploadButton invalid={invalid}>Attach</FileUploadButton>,
+	},
+	{ name: 'FileUploadDrop', render: (invalid) => <FileUploadDrop invalid={invalid} /> },
+	{ name: 'FileUploadInput', render: (invalid) => <FileUploadInput invalid={invalid} /> },
 ]
 
 function invalidElements(container: HTMLElement): Element[] {

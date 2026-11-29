@@ -1,5 +1,6 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import type { FocusEvent } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
@@ -37,6 +38,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 		clearable = false,
 		className,
 		'aria-label': ariaLabel,
+		ref,
 	} = props
 
 	const intl = useIntl()
@@ -68,6 +70,12 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 		calendar: { calendarRef, ...calendar },
 		footer,
 	} = state
+
+	// The consumer ref gets the element that takes the focus: the typed input
+	// with `input`, else the trigger button. A ref callback accepts both types.
+	const setConsumerRef = useComposedRefs<HTMLButtonElement | HTMLInputElement>(ref)
+
+	const setInputRefs = useComposedRefs<HTMLInputElement>(inputRef, setConsumerRef)
 
 	// The DateInput gets no `name`, so the picker passes the reset count of its
 	// Form down. A reset then drops the typed text, also when the value stays.
@@ -151,7 +159,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 					{...getReferenceProps({ onKeyDown: onReferenceKeyDown, onBlur: handleGroupBlur })}
 				>
 					<DateInput
-						ref={inputRef}
+						ref={setInputRefs}
 						data-slot="datepicker-input"
 						value={value ?? null}
 						onValueChange={setValue}
@@ -209,6 +217,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 				truncate={truncate}
 				aria-label={ariaLabel}
 				clearable={clearable}
+				ref={setConsumerRef}
 				className={className}
 			/>
 			{content}

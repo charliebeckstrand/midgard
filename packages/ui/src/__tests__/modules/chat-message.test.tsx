@@ -152,7 +152,7 @@ describe('ChatMessage', () => {
 		expect(container.querySelector('strong')?.textContent).toBe('bold')
 	})
 
-	it('shows only loading dots in an empty streaming reply, and the content before them once it lands', () => {
+	it('shows only loading dots in an empty streaming reply, and the content before them once it lands', async () => {
 		const { container, rerender } = renderUI(<ChatMessage streaming>{''}</ChatMessage>)
 
 		// The transcript announces the wait, so the dots add no live region.
@@ -163,6 +163,10 @@ describe('ChatMessage', () => {
 		expect(bySlot(container, 'markdown')).not.toBeInTheDocument()
 
 		rerender(<ChatMessage streaming>Tuesday</ChatMessage>)
+
+		// The text turns on the Copy button. The observer of its `disabled` attribute
+		// reports in a microtask, and its tooltip renders again.
+		await act(async () => {})
 
 		expect(bySlot(container, 'markdown')).toHaveTextContent('Tuesday')
 

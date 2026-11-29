@@ -141,15 +141,15 @@ describe('props base boundary', () => {
 const NO_BASE_EXEMPT = new Map<string, string>([
 	[
 		'components/color/color-picker.tsx → ColorPickerProps',
-		'its root is a `display: contents` wrapper with no box, and `className` and the name go to its trigger',
+		'its root is a `display: contents` wrapper with no box, and `className`, the name, and the `ref` go to its trigger',
 	],
 	[
 		'components/date-picker/date-picker.tsx → DatePickerProps',
-		'its root is a `display: contents` wrapper with no box, and `className` and the name go to its trigger',
+		'its root is a `display: contents` wrapper with no box, and `className`, the name, and the `ref` go to its trigger',
 	],
 	[
 		'components/listbox/listbox.tsx → ListboxProps',
-		'its root is a `display: contents` wrapper with no box, and `className` and the name go to its trigger',
+		'its root is a `display: contents` wrapper with no box, and `className`, the name, and the `ref` go to its trigger',
 	],
 	[
 		'components/menu/menu-content.tsx → MenuContentProps',

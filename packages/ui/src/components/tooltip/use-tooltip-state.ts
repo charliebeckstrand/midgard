@@ -27,7 +27,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { subscribeOverlaySignal } from '../../primitives/overlay/overlay-signal'
 import { noop, noopSubscribe } from '../../utilities/noop'
 import { type TooltipContextValue, useTooltipGroup } from './context'
-import type { TooltipProps } from './tooltip'
+import type { TooltipOptions } from './tooltip'
 import { isReferenceDisabled, observeReferenceDisabled } from './tooltip-reference-disabled'
 import {
 	hoverOpens,
@@ -39,7 +39,7 @@ import {
 
 /** Options for {@link useTooltipState}. @internal */
 export type TooltipStateOptions = Pick<
-	TooltipProps,
+	TooltipOptions,
 	'placement' | 'trigger' | 'delay' | 'interactive' | 'open' | 'onOpenChange'
 > & {
 	enabled?: boolean
@@ -535,10 +535,12 @@ export function useTooltipState({
 			getReferenceProps,
 			getFloatingProps,
 			floatingContext: context,
+			reference: domReference,
 			triggerId: dialog ? generatedTriggerId : undefined,
 			reportTabbable: setTabbable,
 		}),
 		[
+			domReference,
 			dialog,
 			generatedTriggerId,
 			open,

@@ -7,9 +7,18 @@ import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-m
 import * as m from '../../../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../../../recipes/kata/chart'
 import { rangeKeys } from '../../../../utilities/range-keys'
-import { type ChartPaint, fillClass, rawColor } from '../chart-color/paint'
-import type { BarMark } from '../chart-geometry/bar'
-import { BAR_GROW, BAR_SHRINK, barGrow, barGrowDelay, cellReveal, cellSteps } from '../chart-motion'
+import { type ChartPaint, fillClass, labelInk, rawColor } from '../chart-color/paint'
+import type { BarMark, BarValueLabel } from '../chart-geometry/bar'
+import {
+	BAR_GROW,
+	BAR_SHRINK,
+	barGrow,
+	barGrowDelay,
+	cellReveal,
+	cellSteps,
+	POINT_POP,
+	POINT_UNPOP,
+} from '../chart-motion'
 import type { ChartOrientation } from '../chart-orientation'
 import { TrackTile, textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass, spotClass } from '../chart-series'
@@ -415,6 +424,96 @@ export function ChartBarCellTrack({ d }: { d: string }) {
 	return (
 		<g data-slot="chart-bar-track" pointerEvents="none">
 			<path d={d} strokeWidth={1} className={cn(k.barTrack.cell)} />
+		</g>
+	)
+}
+
+/** Props for {@link ChartBarValueLabels}. @internal */
+type ChartBarValueLabelsProps = {
+	labels: readonly BarValueLabel[]
+	/** Paint per series, indexed like the `series` of each label. */
+	paints: readonly ChartPaint[]
+	/** The own index of each series, indexed like the `series` of each label: the key of its emphasis. */
+	indices: readonly number[]
+	animate: boolean
+}
+
+/** The fade of a value label, held at module scope so each render reuses it. @internal */
+const LABEL_HIDDEN = { opacity: 0 }
+
+/** @internal */
+const LABEL_SHOWN = { opacity: 1 }
+
+/** @internal */
+const LABEL_EXIT = { opacity: 0, transition: POINT_UNPOP }
+
+/**
+ * The value labels inside the bars (`labels.values` of BarChart), in the label
+ * ink of each series on its fill. They draw in the marks layer, so they recede
+ * and replay with the bars, and they take no pointer. A label off the mark
+ * emphasis (a pointed bar, a legend hover, or a held selection) recedes as its
+ * bar does. Under forced colors each
+ * bar fills with a hatched tile on `Canvas`, so a label fills in `CanvasText`
+ * with a halo in `Canvas` (`k.segment`). Under `animate`, a label fades in
+ * after its bar grows. A reduced-motion preference draws it at rest.
+ *
+ * @internal
+ */
+export function ChartBarValueLabels({
+	labels,
+	paints,
+	indices,
+	animate,
+}: ChartBarValueLabelsProps) {
+	// The server cannot read the preference, so it renders the labels at rest.
+	const still = usePrefersReducedMotion()
+
+	const { lit } = useChartMarkEmphasis()
+
+	if (labels.length === 0) return null
+
+	return (
+		<g data-slot="chart-bar-labels" pointerEvents="none">
+			{labels.map((label) => {
+				const paint = paints[label.series]
+
+				const ink = paint ? labelInk(paint) : {}
+
+				const shared = {
+					'data-slot': 'chart-bar-label',
+					x: label.x,
+					y: label.y,
+					textAnchor: 'middle' as const,
+					dominantBaseline: 'central' as const,
+					fill: ink.fill,
+					// A label recedes with its bar.
+					className: cn(
+						k.mark.face,
+						ink.className,
+						k.segment,
+						seriesGroupClass(!lit(indices[label.series] ?? label.series, label.datum)),
+					),
+				}
+
+				const key = `${label.series}:${label.datum}`
+
+				return animate ? (
+					<m.text
+						key={key}
+						{...shared}
+						initial={still ? false : LABEL_HIDDEN}
+						animate={LABEL_SHOWN}
+						exit={LABEL_EXIT}
+						transition={POINT_POP}
+					>
+						{label.text}
+					</m.text>
+				) : (
+					<text key={key} {...shared}>
+						{label.text}
+					</text>
+				)
+			})}
 		</g>
 	)
 }

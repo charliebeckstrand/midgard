@@ -33,6 +33,8 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > The floating pickers `Listbox`, `Combobox`, `DatePicker`, and `ColorPicker` take a `FloatingPlacement` ([`HOOKS.md`](HOOKS.md)). An explicit placement keeps its alignment.
 
+> The pickers `Listbox`, `Select`, `Combobox`, `AddressInput`, `DatePicker`, and `ColorPicker` take a `ref` to the element that takes the focus. `Combobox` and `AddressInput` give it their input. A `DatePicker` with `input` gives it the typed input. Each other picker gives it its trigger button. Give the ref as the `initialFocus` of a `DialogPanel`, or focus it on mount.
+
 > On a phone (`PHONE_QUERY`, [`UTILITIES.md`](UTILITIES.md)), a dropdown `Menu` and a `DatePicker` open as a bottom sheet in place of the popover. Set `sheet={false}` to keep the popover.
 
 > The dialog of a `DatePicker` follows the WAI-ARIA APG date picker dialog. The open moves DOM focus to the selected day, else today, else the first enabled day, and the `Calendar` keyboard moves the focus. The `input` mode keeps the focus in the text field and points its `aria-activedescendant` at the id of the highlighted day. A `Calendar` with a `listboxId` gives each day the id `<listboxId>-<YYYY-MM-DD>`. `CalendarRange` selects each day of the committed range.
@@ -46,6 +48,8 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 > A `tag-input` keeps the tokens that `validate` refuses in the draft and shows its `invalidMessage` below the field until the next keystroke. Give `invalidMessage={null}` to show no message. The live region then announces the refusal.
 
 > A `file-upload` component shows the files that a pick or a drop refuses, and the reason of each, in its `invalidMessage`. The message shows below the component until the next pick, drop, or clear. Give `invalidMessage={null}` to show no message. The live region then announces the refusal, unless the caller sets `onReject` and shows its own message.
+
+> A `file-upload` component takes `readOnly`, `required`, and `invalid`, as `tag-input` does. Each prop wins over the enclosing Control. A read-only component keeps the focus, but opens no picker, takes no drop, and clears nothing.
 
 > The tags of a `tag-input` stay on one row and scroll on the inline axis. With `wrap`, they wrap onto more rows, and the add button stays at the end of the first row. The affixes of each other input stay on one row with the input.
 
@@ -73,7 +77,7 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > For a copy control with a text label, use `useCopyButtonState` from `copy-button`.
 
-> `CopyButton` takes `tooltip` and `tooltipPlacement` as `IconButton` does. A `true` tooltip follows the copied state: it shows the `aria-label`, and then "Copied" after a copy.
+> `Button`, `CopyButton`, and `IconButton` take the one `tooltip` prop of `TooltipProp` from `tooltip`. A `true` tooltip of `CopyButton` follows the copied state: it shows the `aria-label`, and then "Copied" after a copy.
 
 > `IconButton` is the one icon-only control: an action, a toggle with `pressed`, `defaultPressed`, or `onPressedChange`, or a link with `href`. A toggle with no `pressedIcon` shows its state with the held-down wash of its variant. An action with `active` shows the same wash with no `aria-pressed`, for a button that opens a control while its target is on. `icon` also takes a list of elements, for a button that shows more than one glyph. Its `disabled` keeps the focus that the button has: the button is `aria-disabled`, leaves the tab order, and drops each press. `tooltip` adds a tooltip, and `true` shows the `aria-label`.
 
@@ -92,6 +96,8 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 `dialog` · `drawer` · `sheet` · `popover` · `tooltip` · `confirm` · `alert` · `banner` · `toast` · `lightbox`
 
 > A hover `Tooltip` stays open while the pointer moves onto its content. The reader can thus rest on the text (WCAG 2.2 SC 1.4.13). Escape closes it. `interactive` only lets the content hold controls. While the content is open, the trigger has `data-tooltip-open`. The content portals out of the host of the trigger. A host that shows on hover reads the attribute and stays while the pointer is on the content.
+
+> A component that a tooltip can describe takes the one `tooltip` prop (`TooltipProp`). It takes content, or a `TooltipConfig` object with the content and the options of `Tooltip`, such as `{ content: true, placement: 'right' }`. `true` shows the accessible name of the trigger and adds no description. The panel reads the name from the trigger node, so it follows a change of the name. Other content describes the trigger. The controls take it: `Button`, `CopyButton`, `HoldButton`, `IconButton`, `Link`, `PaginationPage`, `PaginationPrevious`, `PaginationNext`, `SegmentItem`, and `Tab`. The display leaves take it too: `Avatar`, `Badge`, `Icon`, `Kbd`, `Swatch`, and `TimeAgo`. A leaf takes no focus, so its tooltip opens on a pointer hover only. Its content must not be the only copy of a fact. A form control takes no tooltip, because the description of its field is its help text. `Tooltip` with a `content` key is the shorthand of the prop. `<Tooltip content={tooltip}>` puts the tooltip around its child element, or gives the child alone. Thus a component of an app can take the prop too. `tooltip-prop-boundary.test.ts` holds the rule: no other props type declares a `tooltip` prop or a sibling prop such as `tooltipPlacement`.
 
 > A `TooltipGroup` makes its tooltips act as one set. The first tooltip waits for its `delay`. While a tooltip of the group is open, and for 300 ms after it closes, the next tooltip opens at once with no animation. The open tooltip then closes at once. Each `Toolbar` is a group.
 

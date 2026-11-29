@@ -168,6 +168,72 @@ describe('BarChart', () => {
 		})
 	})
 
+	it('draws the value of each bar inside it with labels.values, in the label ink of its series', () => {
+		const { container } = renderUI(chart({ labels: { values: true }, thick: true }))
+
+		const labels = allBySlot(container, 'chart-bar-label')
+
+		expect(labels.map((label) => label.textContent)).toEqual(['40', '80', '65', '24', '31', '28'])
+
+		// The labels draw with the marks, so they recede and replay with them.
+		expect(labels[0]?.closest('[data-slot=chart-marks]')).not.toBeNull()
+
+		expect(bySlot(renderUI(chart()).container, 'chart-bar-label')).toBeNull()
+	})
+
+	it('centers each value label in its bar, and moves it along the bar with position', () => {
+		const ys = (position?: 'start' | 'end') =>
+			allBySlot(
+				renderUI(chart({ labels: { values: position ? { position } : true }, thick: true }))
+					.container,
+				'chart-bar-label',
+			).map((label) => Number(label.getAttribute('y')))
+
+		const [center = 0] = ys()
+
+		const [start = 0] = ys('start')
+
+		const [end = 0] = ys('end')
+
+		// A rising bar: its baseline end is lower on the screen than its middle.
+		expect(start).toBeGreaterThan(center)
+
+		expect(end).toBeLessThan(center)
+
+		expect(
+			getSlot(
+				renderUI(chart({ labels: { values: true }, thick: true })).container,
+				'chart-bar-label',
+			),
+		).toHaveAttribute('text-anchor', 'middle')
+	})
+
+	it('drops the value labels of a series hidden from the legend at once, while its bars shrink', () => {
+		const { container } = renderUI(chart({ animate: true, labels: { values: true }, thick: true }))
+
+		fireEvent.click(allBySlot(container, 'chart-legend-item')[1] as HTMLElement)
+
+		// The costs bars still play their exit, but their labels are gone.
+		expect(allBySlot(container, 'chart-bar-label').map((label) => label.textContent)).toEqual([
+			'40',
+			'80',
+			'65',
+		])
+	})
+
+	it('recedes the value label of each bar off the emphasis, as the bar recedes', () => {
+		const { container } = renderUI(
+			chart({ labels: { values: true }, thick: true, selectedCategories: ['Q2'] }),
+		)
+
+		// Series-major: revenue Q1 to Q3, then costs Q1 to Q3. Only Q2 stays lit.
+		expect(
+			allBySlot(container, 'chart-bar-label').map((label) =>
+				label.getAttribute('class')?.includes(CHART_RECEDE),
+			),
+		).toEqual([true, false, true, true, false, true])
+	})
+
 	it('shows the legend for two series and drops it for one', () => {
 		const two = renderUI(chart())
 

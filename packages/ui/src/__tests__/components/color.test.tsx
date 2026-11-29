@@ -1461,3 +1461,15 @@ describe('useColorState', () => {
 		expect(result.current.hsva.a).toBe(1)
 	})
 })
+
+describe('ColorPicker ref', () => {
+	it('gives the ref the trigger button', () => {
+		const ref = createRef<HTMLButtonElement>()
+
+		const { container } = renderUI(<ColorPicker ref={ref} />)
+
+		expect(ref.current).toBe(getSlot(container, 'color-picker-button'))
+
+		expect(ref.current).toBeInstanceOf(HTMLButtonElement)
+	})
+})

@@ -1,7 +1,7 @@
 'use client'
 
 import { Calendar as CalendarIcon } from 'lucide-react'
-import { type ReactNode, useRef } from 'react'
+import { type ReactNode, type Ref, useRef } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { useTruncation } from '../../hooks/use-truncation'
@@ -63,6 +63,8 @@ type DatePickerTriggerProps = {
 	clearable?: boolean
 	/** Accessible name for the trigger when no Field label wraps it; the placeholder is not a programmatic name. */
 	'aria-label'?: string
+	/** The ref of the consumer of the picker, which the trigger button gets. */
+	ref?: Ref<HTMLButtonElement>
 	className?: string
 }
 
@@ -85,6 +87,7 @@ export function DatePickerTrigger({
 	'aria-label': ariaLabel,
 	truncate = true,
 	clearable = false,
+	ref,
 	className,
 	children,
 }: DatePickerTriggerProps) {
@@ -124,6 +127,7 @@ export function DatePickerTrigger({
 			label={ariaLabel ?? intl.formatMessage(dateInputMessages.name)}
 			data-slot="datepicker-button"
 			buttonRef={buttonRef}
+			ref={ref}
 			className={className}
 			suffix={
 				showClear ? (
