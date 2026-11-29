@@ -1528,6 +1528,39 @@ describe('BarChart tickLayout', () => {
 		expect(ticks.every((tick) => tick.getAttribute('transform')?.startsWith('rotate('))).toBe(true)
 	})
 
+	it('tilts every label under rotate in a compact frame too', () => {
+		// Below the compact width the band thins as at every width, so rotate
+		// applies there as well.
+		const { container } = longChart({ width: 360, axes: { x: { tickLayout: 'rotate' } } })
+
+		const ticks = [...getSlot(container, 'chart-axis-x').querySelectorAll('text')]
+
+		expect(ticks).toHaveLength(LONG_CATEGORIES.length)
+
+		expect(ticks.every((tick) => tick.getAttribute('transform')?.startsWith('rotate('))).toBe(true)
+	})
+
+	it('wraps every label under wrap in a compact frame too', () => {
+		const { container } = renderUI(
+			<BarChart
+				aria-label="Plans by quarter"
+				data={['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6'].map((quarter, index) => ({
+					plan: `${quarter} Plan`,
+					total: (index + 1) * 10,
+				}))}
+				series={[{ xKey: 'plan', yKey: 'total', yName: 'Total' }]}
+				width={360}
+				axes={{ x: { tickLayout: 'wrap' } }}
+			/>,
+		)
+
+		const ticks = [...getSlot(container, 'chart-axis-x').querySelectorAll('text')]
+
+		expect(
+			ticks.map((tick) => [...tick.querySelectorAll('tspan')].map((line) => line.textContent)),
+		).toEqual(['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6'].map((quarter) => [quarter, 'Plan']))
+	})
+
 	it('wraps every label on its own lines instead of thinning under wrap', () => {
 		// A wider frame, where each band holds its longest word.
 		const { container } = longChart({ width: 640, axes: { x: { tickLayout: 'wrap' } } })
