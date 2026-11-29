@@ -190,6 +190,8 @@ export function Form<T extends Record<string, unknown>>({
 	// A Form in a locked scope stays locked. The submit lock adds to that lock.
 	const lockedByAncestor = useControlLock()
 
+	const locked = lockedByAncestor || formState.submitting
+
 	return (
 		<FormProvider
 			store={store}
@@ -197,7 +199,7 @@ export function Form<T extends Record<string, unknown>>({
 			resets={resets}
 			failures={failures}
 			formErrorWrites={formErrorWrites}
-			locked={formState.submitting}
+			locked={locked}
 			targets={targets}
 		>
 			<form
@@ -214,9 +216,7 @@ export function Form<T extends Record<string, unknown>>({
 				<Fieldset role="none" disabled={disabled} className="contents">
 					<ControlTargetsContext value={targets}>
 						<FormOuterLockContext value={lockedByAncestor}>
-							<ControlLockContext value={lockedByAncestor || formState.submitting}>
-								{children}
-							</ControlLockContext>
+							<ControlLockContext value={locked}>{children}</ControlLockContext>
 						</FormOuterLockContext>
 					</ControlTargetsContext>
 				</Fieldset>

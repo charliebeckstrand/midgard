@@ -52,7 +52,7 @@ function isNativeField(element: Element): element is NativeField {
 
 /**
  * Whether the nearest lock scope of the field is the form. A filter bar inside
- * the form opens a scope with no lock, so its fields stay live.
+ * the form escapes the submit lock of the form, so its fields stay live.
  */
 function inFormScope(form: HTMLFormElement, field: NativeField): boolean {
 	const bar = field.closest('[data-slot="form-filters"]')
@@ -161,7 +161,7 @@ function restoreField(states: ReadonlyMap<EventTarget, NativeFieldState>, field:
  * a portal is outside the `<form>`, and the form does not own it, so it stays
  * live. A field that mounts during the submit has no recorded state, so it
  * stays live too. A field in a filter bar inside the form stays live, because
- * the bar opens a scope with no lock. A bound control is read-only in the
+ * the bar escapes the submit lock of the form. A bound control is read-only in the
  * scope already, so the lock changes nothing for it.
  * @internal
  */

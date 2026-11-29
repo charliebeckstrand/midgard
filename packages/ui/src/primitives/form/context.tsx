@@ -130,13 +130,14 @@ const [FormLockedContext, useFormLockedContext] = createContext<boolean>('FormLo
 
 /**
  * Whether the enclosing form locks its fields: `true` while a submit of a
- * `Form` runs.
+ * `Form` runs, or while the form sits in a locked scope.
  *
  * @returns The flag, or `false` outside a form.
  * @remarks The setter of {@link useFormField} refuses a write while the form
  * is locked, so no control can change its field. `Form` also locks the Control
- * scope of its parts, which shows each field as read-only. A filter bar inside
- * a `Form` provides its own `false`.
+ * scope of its parts, which shows each field as read-only. A filter bar gives
+ * the lock of the scope that it sits in. Inside a `Form`, that is the lock
+ * outside the `Form`, so the bar escapes only the submit lock.
  * @internal
  */
 export function useFormLocked(): boolean {
@@ -241,8 +242,9 @@ export type FormFieldState = {
  * field does not re-render its siblings. Used by the binding hooks
  * (`useInputValue`, {@link useFormToggle}, {@link useFormValue}).
  *
- * While a submit of the form runs, the form is locked, and `setValue` does
- * nothing. A write through {@link useFormActions} still lands.
+ * While the form is locked, `setValue` does nothing. A submit of the form or a
+ * locked scope around it locks the form. A write through
+ * {@link useFormActions} still lands.
  */
 export function useFormField(name: string | undefined): FormFieldState | undefined {
 	const store = useFormStoreContext()
@@ -289,7 +291,7 @@ export function useFormField(name: string | undefined): FormFieldState | undefin
 		() => select(store?.getServerState()),
 	)
 
-	// A locked form refuses the write, so no field changes while a submit runs.
+	// A locked form refuses the write, so no field changes while the form is locked.
 	const setValue = useCallback(
 		(value: unknown) => {
 			if (name && !locked) actions?.setValue(name, value)

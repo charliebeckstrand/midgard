@@ -611,6 +611,25 @@ describe('ColorPanel', () => {
 					</Fieldset>
 				),
 			],
+			[
+				'the disabled prop of a ColorPicker',
+				(locked: boolean, onValueChange: (value: string) => void) => (
+					<ColorPicker
+						defaultOpen
+						disabled={locked}
+						defaultValue="#3b82f6"
+						onValueChange={onValueChange}
+					/>
+				),
+			],
+			[
+				'an enclosing disabled Fieldset of a ColorPicker',
+				(locked: boolean, onValueChange: (value: string) => void) => (
+					<Fieldset disabled={locked}>
+						<ColorPicker defaultOpen defaultValue="#3b82f6" onValueChange={onValueChange} />
+					</Fieldset>
+				),
+			],
 		])('refuses a pick that settles after %s locks the panel', async (_, render) => {
 			let settle: (result: { sRGBHex: string }) => void = () => {}
 
