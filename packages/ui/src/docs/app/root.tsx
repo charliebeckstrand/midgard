@@ -103,19 +103,6 @@ const ACTIONS = (
 	</>
 )
 
-// The box that scrolls the docs. It has the height of the viewport, so the
-// document is never taller than the screen. Chrome on iOS collapses its
-// toolbars only on a page that is taller than the screen, and on a load of
-// such a page it draws the old page under the toolbar for a frame. The
-// toolbars of a phone thus stay at their full size while the box scrolls. The
-// box is a size container, so the layout fills the box (`SidebarLayout`).
-//
-// In print, the box has the height of its content and does not scroll, so each
-// page of the docs prints whole. The box is not a size container in print: a
-// size container gets no height from its content.
-const SCROLLER =
-	'h-dvh overflow-y-auto @container-size print:h-auto print:overflow-visible print:@container-normal'
-
 const messages = defineMessages({
 	toggleSidebar: {
 		id: 'docs.app.toggleSidebar',
@@ -215,33 +202,36 @@ function Shell() {
 			{!page?.tabs.length && <PageTitle page={title} />}
 			<Stylesheet />
 			<DocsSearch>
-				<div ref={scroller} className={SCROLLER}>
-					<SidebarLayout stickyHeader actions={ACTIONS} sidebar={<DocsSidebar pages={pages} />}>
-						<SidebarLayoutHeader>
-							<Flex align="center" gap="md">
-								<Button
-									variant="bare"
-									className="hidden lg:inline-flex"
-									aria-label={intl.formatMessage(messages.toggleSidebar)}
-									aria-expanded={sidebar === 'locked'}
-									aria-keyshortcuts={sidebarKeys}
-									onClick={() => setSidebar(sidebar === 'offcanvas' ? 'locked' : 'offcanvas')}
-								>
-									{/* The class of the root selects the icon, so the first paint shows the stored mode. */}
-									<Icon icon={<PanelLeftDashed />} className="sidebar-offcanvas:hidden" />
-									<Icon icon={<PanelLeft />} className="hidden sidebar-offcanvas:block" />
-								</Button>
-								<Heading>{title}</Heading>
-							</Flex>
-						</SidebarLayoutHeader>
-						<SearchPaletteHost />
-						<SidebarLayoutBody>
-							<Stack gap="xl">
-								<Outlet />
-							</Stack>
-						</SidebarLayoutBody>
-					</SidebarLayout>
-				</div>
+				<SidebarLayout
+					stickyHeader
+					scrollRef={scroller}
+					actions={ACTIONS}
+					sidebar={<DocsSidebar pages={pages} />}
+				>
+					<SidebarLayoutHeader>
+						<Flex align="center" gap="md">
+							<Button
+								variant="bare"
+								className="hidden lg:inline-flex"
+								aria-label={intl.formatMessage(messages.toggleSidebar)}
+								aria-expanded={sidebar === 'locked'}
+								aria-keyshortcuts={sidebarKeys}
+								onClick={() => setSidebar(sidebar === 'offcanvas' ? 'locked' : 'offcanvas')}
+							>
+								{/* The class of the root selects the icon, so the first paint shows the stored mode. */}
+								<Icon icon={<PanelLeftDashed />} className="sidebar-offcanvas:hidden" />
+								<Icon icon={<PanelLeft />} className="hidden sidebar-offcanvas:block" />
+							</Button>
+							<Heading>{title}</Heading>
+						</Flex>
+					</SidebarLayoutHeader>
+					<SearchPaletteHost />
+					<SidebarLayoutBody>
+						<Stack gap="xl">
+							<Outlet />
+						</Stack>
+					</SidebarLayoutBody>
+				</SidebarLayout>
 			</DocsSearch>
 		</UIProvider>
 	)

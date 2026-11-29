@@ -206,8 +206,8 @@ const READ_TAB_ROW = `(() => {
 	return {
 		scrollLeft: scroller.scrollLeft,
 		overflows: scroller.scrollWidth > scroller.clientWidth,
-		// The page scrolls in the box around the layout (\`SCROLLER\` in \`root.tsx\`).
-		pageY: document.querySelector('[data-slot="sidebar-layout"]').parentElement.scrollTop,
+		// The page scrolls in the content column of the layout, around the main landmark.
+		pageY: document.querySelector('[data-slot="sidebar-content"]').parentElement.scrollTop,
 	}
 })()`
 

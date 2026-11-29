@@ -1,13 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { getScroller } from '../../utilities/get-scroller'
 import { markStickyBar } from '../../utilities/sticky-cover'
 
 /** The ref callbacks that {@link useStickyBars} gives. @internal */
 export type StickyBars = {
-	/** The ref of the root of the layout. Its scroller takes the scroll padding. */
-	root: (node: HTMLElement | null) => (() => void) | undefined
+	/** The ref of the scroller of the layout, which takes the scroll padding. */
+	scroller: (node: HTMLElement | null) => (() => void) | undefined
 	/** The ref of a bar that sticks at some widths. */
 	bar: (node: HTMLElement | null) => (() => void) | undefined
 	/**
@@ -52,14 +51,10 @@ function createBars(): StickyBars {
 	}
 
 	return {
-		root: (node) => {
+		scroller: (node) => {
 			if (!node) return
 
-			// With no scroll container, the root takes the padding: the scroll padding
-			// of the root is the scroll padding of the viewport.
-			const own = getScroller(node.parentElement) ?? node.ownerDocument.documentElement
-
-			scroller = own
+			scroller = node
 
 			// A bar shows, hides, or sticks at a breakpoint, and each of those
 			// changes its size.
@@ -74,7 +69,7 @@ function createBars(): StickyBars {
 
 				observer = undefined
 
-				own.style.scrollPaddingTop = ''
+				node.style.scrollPaddingTop = ''
 
 				scroller = null
 			}

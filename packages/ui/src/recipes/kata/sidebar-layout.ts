@@ -14,54 +14,56 @@ const { flex, offcanvas } = narabi
 const { gap, space } = dan
 const { focus } = sen
 
-// The layout is in the flow, and the page scrolls at each width. A mobile
-// browser moves the scroll offset of the page when its toolbar changes size,
-// and only a page that can scroll takes that offset back. The scroll
-// restoration of a router also reads and sets the scroll position of the page.
+// The layout has the height of the viewport, and its content column scrolls
+// (`content.wrapper`). The document is thus never taller than the screen.
+// Chrome on iOS collapses its toolbars only on a page that is taller than the
+// screen, and on a load of such a page it draws the old page under the toolbar
+// for a frame. The toolbars of a phone thus stay at their full size.
 //
-// Do not clip the overflow of the layout. In the drawer layout, WebKit then
-// gives the sticky navbar an ancestor clipping layer, and on iOS the bar
-// stutters while the page scrolls (WebKit bug 247130). In the inline layout,
-// the sticky header and the sticky panel need the same rule, so no layout
-// clips.
+// The navbar of the drawer layout and the panels of the inline layout are
+// outside the scroller. iOS draws the scroll bar along the full height of the
+// scroller, so the bar starts below the navbar.
+//
+// Do not clip the overflow of the layout. In the inline layout, WebKit then
+// gives the sticky header an ancestor clipping layer, and on iOS the header
+// stutters while the content scrolls (WebKit bug 247130).
 //
 // The layout is a drawer or inline at each breakpoint (`layout`). Each part
 // that changes with it has a table of the two values below, as a responsive
 // axis, and the unit puts the prefix of each breakpoint on its classes.
 //
 // `100cqh` is the height of the nearest size container. With no size
-// container, it is the height of the small viewport (`svh`). The layout thus
-// fills the viewport in an app, and it fills its box in a demo.
+// container, it is the height of the small viewport (`svh`). The document does
+// not scroll, so the toolbars do not collapse, and `svh` is the height that
+// shows. The layout thus fills the viewport in an app, and it fills its box in
+// a demo. In print, the layout has the height of its content, so each page
+// prints whole.
 //
 // The layout takes the full width, so a parent that is a flex row does not
 // shrink it to the width of its content.
-const layout = ['relative w-full min-h-[100cqh]', 'isolate', 'flex', 'dark:bg-zinc-950']
+const layout = ['relative w-full h-[100cqh] print:h-auto', 'isolate', 'flex', 'dark:bg-zinc-950']
 
 // The width of the sidebar. It holds text, so its width follows the nearest
 // density scope, as the text does. The inline panel and the body of the
 // floating sheet both take it, so the text wraps the same in each.
 const sidebarWidth = dan.size.sidebar.width
 
-// Sticks to the top of the page in the drawer layout, over the content that scrolls under it.
+// The bar at the top of the drawer layout, above the content that scrolls.
 // Keep the background opaque and the bar full width. Safari on iOS 26 then paints
 // the color of the bar under the status bar. The padding follows the nearest
 // density scope.
-const navbar = ['sticky top-0 z-30', ...mode('bg-white', 'dark:bg-zinc-950'), space.shell.base]
+const navbar = ['shrink-0', ...mode('bg-white', 'dark:bg-zinc-950'), space.shell.base]
 
 // The actions of the layout, in the navbar of the drawer layout and in the
 // header of the inline layout. The gap between the actions follows the nearest density scope.
 const actions = [flex.row, 'shrink-0', gap.default]
 
 // The column of the panel and of the aside, which show in the inline layout
-// only. It sticks to the top of the page. It is as tall as the layout at its
-// minimum (`100cqh`), and it scrolls on its own. A long sidebar thus does not
-// scroll with the page. A scroll that reaches the end of the column stops there
-// and does not move on to the page (`overscroll-contain`).
-const column = [
-	'shrink-0 min-w-0',
-	'sticky top-0 h-[100cqh] overscroll-contain',
-	'overflow-x-hidden overflow-y-auto',
-]
+// only. The row of the layout stretches it to the height of the layout, and it
+// scrolls on its own. A long sidebar thus does not scroll with the content. A
+// scroll that reaches the end of the column stops there and does not move on
+// to the content (`overscroll-contain`).
+const column = ['shrink-0 min-w-0', 'overscroll-contain', 'overflow-x-hidden overflow-y-auto']
 
 // The card of the aside (`SidebarLayoutAside`) has the surface of the content
 // card in the inline layout, so text in the aside has the contrast that it has
@@ -109,16 +111,18 @@ const sheetBody = [flex.col, 'h-full', sidebarWidth]
 // floating sheet at each step.
 const buffer = [sou.overlay, 'fixed top-0 bottom-0 w-10', dan.size.sidebar.edge]
 
-// The content flows in the page. Do not give the content or this wrapper an
-// overflow. That box then becomes the scroller of the sticky header, and the
-// header does not stick to the top of the page.
-// In the inline layout, while the sidebar is offcanvas, no panel is at the
-// start edge, so the content takes a start gap too.
-const wrapper = [flex.col, 'flex-1', 'min-w-0']
+// The scroller of the layout. It holds the content, so the header, the body,
+// and the footer scroll in it. It has no padding: the sticky header sticks to
+// the top of the padding box, so a top padding shows content above the stuck
+// header. The gap of the inline card is a margin of the card (`content`). A
+// margin of a flex item counts in the scroll size, so the gap below the card
+// stays at the end of the scroll. In print, the wrapper does not scroll.
+const wrapper = [flex.col, 'flex-1', 'min-w-0 min-h-0', 'overflow-y-auto print:overflow-visible']
 
 // The content block is flat in the drawer layout and a card in the inline
 // layout (`content`). Each sets `--surface-fill`, which the sticky
-// header reads.
+// header reads. In the inline layout, while the sidebar is offcanvas, no panel
+// is at the start edge, so the card takes a start gap too.
 //
 // The block is the main landmark and the target of the skip link. It takes the
 // focus only from the skip link, and it is not a control, so it shows no focus
@@ -135,18 +139,17 @@ const content = [
 
 // The padding follows the nearest density scope. A header with `stickyHeader`
 // sticks in the inline layout only. In the drawer layout, the navbar
-// is the one sticky bar of the page, and the header scrolls with the content.
-// Two stacked sticky bars show a seam on iOS. The header takes these classes
+// is above the scroller, and the header scrolls with the content. The header takes these classes
 // itself from its own layout, so a header in a nested layout does not stick.
 const header = [flex.row, 'shrink-0', space.shell.bottom]
 
 // The body grows into the free height of the content region, so the footer
-// sits at the bottom of a short page. It scrolls with the page.
+// sits at the bottom of a short page. It scrolls with the content.
 const body = 'flex-1'
 
 // The skip link is first in the tab order. It is visually hidden until it has
-// the focus. Then it floats at the top center of the viewport, over the sticky
-// navbar (`z-30`), on the surface of a popover, and it drops in when the
+// the focus. Then it floats at the top center of the viewport, over the
+// navbar and the sticky header, on the surface of a popover, and it drops in when the
 // reader allows motion. The `not-focus` variant outranks `fixed`, so the link
 // is fixed only while it has the focus.
 const skip = [
@@ -196,20 +199,20 @@ export const k = defineKata({
 			base: content,
 			responsive: {
 				layout: {
-					drawer: [omote.content.flat, space.shell.headless.none],
-					inline: [omote.content.card, space.shell.headless.inline],
+					drawer: [
+						omote.content.flat,
+						space.shell.headless.none,
+						'my-0 me-0 sidebar-offcanvas:ms-0',
+					],
+					inline: [
+						omote.content.card,
+						space.shell.headless.inline,
+						'my-2 me-2 sidebar-offcanvas:ms-2',
+					],
 				},
 			},
 			slots: {
-				wrapper: {
-					base: wrapper,
-					responsive: {
-						layout: {
-							drawer: 'py-0 pe-0 sidebar-offcanvas:ps-0',
-							inline: 'py-2 pe-2 sidebar-offcanvas:ps-2',
-						},
-					},
-				},
+				wrapper,
 			},
 		},
 		header: {

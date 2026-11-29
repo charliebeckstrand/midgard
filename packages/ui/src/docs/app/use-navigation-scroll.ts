@@ -3,7 +3,7 @@ import { type Location, NavigationType, useLocation, useNavigationType } from 'r
 import { focusAnchor } from '../kit/pending-anchor.ts'
 
 /**
- * Scrolls the box of the docs (`SCROLLER` in `root.tsx`). A load of a page,
+ * Scrolls the box of the docs (the `scrollRef` of `SidebarLayout` in `root.tsx`). A load of a page,
  * also a reload, starts at the top or at the element of its hash. A navigation
  * in the app to a new page starts at the top, and a tab of the same page keeps
  * the scroll. A hash scrolls to its element, also on a second link to the same
