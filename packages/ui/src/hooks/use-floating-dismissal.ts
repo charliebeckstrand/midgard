@@ -19,6 +19,7 @@ import {
 } from '../utilities/floating-portal-registry'
 import { isScrollbarPress } from '../utilities/scrollbar-press'
 import { useEscapeLayer } from './use-escape-layer'
+import { referenceElement } from './use-floating-panel'
 
 /** Ref shape {@link isOutsidePress} needs from a floating panel's `refs`. @internal */
 type FloatingOutsidePressRefs = Pick<
@@ -27,23 +28,14 @@ type FloatingOutsidePressRefs = Pick<
 >
 
 /**
- * The DOM element a floating panel is anchored to: its `domReference` for a
- * normal disclosure. A right-click context menu anchored at the cursor via
- * `setPositionReference` takes the position reference's `contextElement`
- * instead. That route leaves `domReference` null. Both point at where in the DOM the
- * panel was opened from, which the ancestor-portal test needs even when no DOM
- * reference was set.
+ * The DOM element that a floating panel is anchored to: its `domReference`, or
+ * the element that holds its position reference, as for a context menu at the
+ * cursor. The ancestor-portal test needs it when no DOM reference is set.
  *
  * @internal
  */
 function floatingReferenceElement(refs: FloatingOutsidePressRefs): Element | null {
-	if (refs.domReference.current) return refs.domReference.current
-
-	const positionReference = refs.reference.current
-
-	return positionReference && 'contextElement' in positionReference
-		? (positionReference.contextElement ?? null)
-		: null
+	return refs.domReference.current ?? referenceElement(refs.reference.current)
 }
 
 /**
@@ -191,7 +183,6 @@ export type FloatingRole = 'listbox' | 'menu' | 'dialog' | 'tooltip'
 
 /** Options for {@link useFloatingDismissal}. @internal */
 type FloatingDismissalOptions = {
-	open: boolean
 	/** The popup role, or `null` for a surface that owns its roles. */
 	role: FloatingRole | null
 	/** Whether the surface answers Escape and an outside press. */
@@ -222,12 +213,12 @@ type FloatingDismissalOptions = {
 export function useFloatingDismissal(
 	context: FloatingRootContext,
 	refs: ExtendedRefs<ReferenceType>,
-	{ open, role: roleProp, dismissable }: FloatingDismissalOptions,
+	{ role: roleProp, dismissable }: FloatingDismissalOptions,
 ): { dismiss: ElementProps; role: ElementProps } {
 	const dismiss = useDismiss(context, { escapeKey: false, outsidePress: false })
 
 	useEscapeLayer({
-		open,
+		open: context.open,
 		enabled: dismissable,
 		layered: roleProp !== 'tooltip',
 		onDismiss: (event) => context.onOpenChange(false, event, 'escape-key'),
@@ -237,7 +228,7 @@ export function useFloatingDismissal(
 	// a sibling reads it to tell a nested surface from an unrelated one.
 	useFloatingPortalReference(context, refs)
 
-	useFloatingOutsidePress(context, refs, open && dismissable)
+	useFloatingOutsidePress(context, refs, context.open && dismissable)
 
 	// `enabled: false` keeps the Hook call unconditional (rules of hooks), and
 	// gives no role props to a component that owns its roles.

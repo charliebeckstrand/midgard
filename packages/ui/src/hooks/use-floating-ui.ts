@@ -38,33 +38,23 @@ export type FloatingUIOptions = FloatingPanelOptions & {
  * inside a nested floating-ui portal counts as inside, mirroring
  * floating-ui's own node-tree handling.
  *
- * @returns `useFloatingPanel`'s `{ refs, floatingStyles, context, placement, isPositioned, update }` plus
- * `getReferenceProps` / `getFloatingProps` prop-getters that fold in the
- * dismiss + role interactions; spread them on the reference and floating
- * elements respectively.
+ * @returns The result of `useFloatingPanel`, plus `getReferenceProps` /
+ * `getFloatingProps` prop-getters that fold in the dismiss + role
+ * interactions; spread them on the reference and floating elements
+ * respectively.
  */
 export function useFloatingUI({
 	role: roleProp = 'listbox',
 	...rest
 }: FloatingUIOptions): FloatingUIResult {
-	const { refs, floatingStyles, context, placement, isPositioned, update } = useFloatingPanel(rest)
+	const panel = useFloatingPanel(rest)
 
-	const { dismiss, role } = useFloatingDismissal(context, refs, {
-		open: rest.open,
+	const { dismiss, role } = useFloatingDismissal(panel.context, panel.refs, {
 		role: roleProp,
 		dismissable: true,
 	})
 
 	const { getReferenceProps, getFloatingProps } = useInteractions([dismiss, role])
 
-	return {
-		refs,
-		floatingStyles,
-		context,
-		placement,
-		isPositioned,
-		update,
-		getReferenceProps,
-		getFloatingProps,
-	}
+	return { ...panel, getReferenceProps, getFloatingProps }
 }

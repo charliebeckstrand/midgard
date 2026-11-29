@@ -118,6 +118,19 @@ const autoAlignMiddleware: Middleware = {
 	},
 }
 
+/**
+ * The element that holds `reference`: the element itself, or the
+ * `contextElement` of a virtual element.
+ *
+ * @internal
+ */
+export function referenceElement(reference: ReferenceType | null): Element | null {
+	// A server render has no `Element`, and no reference.
+	if (!reference) return null
+
+	return reference instanceof Element ? reference : (reference.contextElement ?? null)
+}
+
 /** The `hide` middleware of floating-ui, which reads the clip of each scroll container. */
 const clipHide = hide({ strategy: 'referenceHidden' })
 
@@ -140,7 +153,7 @@ const hideMiddleware: Middleware = {
 
 		const { reference } = state.elements
 
-		const anchor = reference instanceof Element ? reference : reference.contextElement
+		const anchor = referenceElement(reference)
 
 		if (!anchor) return result
 
@@ -399,7 +412,7 @@ function trackPanel(
 
 	const stop = autoUpdate(reference, floating, place, { elementResize: false })
 
-	const anchor = reference instanceof Element ? reference : reference.contextElement
+	const anchor = referenceElement(reference)
 
 	const targets = anchor ? [anchor, floating] : [floating]
 
@@ -659,7 +672,7 @@ export function useFloatingPanel({
 	middleware,
 	returnFocusTo,
 	track = 'auto',
-	strategy,
+	strategy = 'absolute',
 	reference,
 }: FloatingPanelOptions): FloatingPanelResult {
 	const side = autoSide(placement)
@@ -726,7 +739,7 @@ export function useFloatingPanel({
 		(trackedReference: ReferenceType, floating: HTMLElement, update: () => void) =>
 			trackPanel(trackedReference, floating, update, {
 				placement: initialPlacement,
-				strategy: strategy ?? 'absolute',
+				strategy,
 				middleware: resolvedMiddleware,
 			}),
 		[initialPlacement, strategy, resolvedMiddleware],
@@ -738,14 +751,13 @@ export function useFloatingPanel({
 		context,
 		middlewareData,
 		placement: resolvedPlacement,
-		strategy: resolvedStrategy,
 		isPositioned,
 		update,
 	} = useFloating({
 		placement: initialPlacement,
 		open,
 		onOpenChange: handleOpenChange,
-		...(strategy ? { strategy } : {}),
+		strategy,
 		// Only when the caller anchors by element. Left off otherwise so
 		// `refs.setReference` stays the reference for every ref-attached panel:
 		// passing `elements: { reference: undefined }` would clear it.
@@ -762,7 +774,7 @@ export function useFloatingPanel({
 	// point, has no box to anchor to, and keeps the `transform` of floating-ui.
 	const [anchorName] = useState(nextAnchorName)
 
-	const { reference: anchorReference, floating: floatingElement } = context.elements
+	const { domReference, reference: anchorReference, floating: floatingElement } = context.elements
 
 	const anchorElement =
 		anchorPositioning && anchorReference instanceof HTMLElement ? anchorReference : null
@@ -799,16 +811,9 @@ export function useFloatingPanel({
 			floatingElement &&
 			anchoredOffsetX !== undefined &&
 			anchoredOffsetY !== undefined
-				? anchoredStyles(resolvedStrategy, anchorName, { x: anchoredOffsetX, y: anchoredOffsetY })
+				? anchoredStyles(strategy, anchorName, { x: anchoredOffsetX, y: anchoredOffsetY })
 				: null,
-		[
-			anchorElement,
-			floatingElement,
-			anchoredOffsetX,
-			anchoredOffsetY,
-			resolvedStrategy,
-			anchorName,
-		],
+		[anchorElement, floatingElement, anchoredOffsetX, anchoredOffsetY, strategy, anchorName],
 	)
 
 	const positionStyles = anchored ?? transformStyles
@@ -818,13 +823,7 @@ export function useFloatingPanel({
 	// therefore hides the panel, as a scroll hides it. A panel at a point, such
 	// as a context menu or a pinned chart readout, is anchored in the element
 	// that holds the point.
-	const { domReference, reference: positionReference } = context.elements
-
-	const anchor =
-		domReference ??
-		(positionReference && 'contextElement' in positionReference
-			? (positionReference.contextElement ?? null)
-			: null)
+	const anchor = domReference ?? referenceElement(anchorReference)
 
 	const covered = useSyncExternalStore(
 		subscribeOverlayLayers,

@@ -163,11 +163,7 @@ export function useFloatingDisclosure({
 		return notifyOverlaySignal()
 	}, [signal, open])
 
-	const { dismiss, role } = useFloatingDismissal(context, refs, {
-		open,
-		role: roleProp,
-		dismissable,
-	})
+	const { dismiss, role } = useFloatingDismissal(context, refs, { role: roleProp, dismissable })
 
 	return { open, setOpen, close, triggerRef, refs, floatingStyles, context, dismiss, role }
 }
