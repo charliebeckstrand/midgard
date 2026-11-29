@@ -85,6 +85,26 @@ export const dataComplexCases: readonly Case[] = [
 		// Nested group / rule editor; renders an empty root group with its controls.
 		name: 'query builder',
 		element: <QueryBuilder key="qb" fields={queryFields} />,
+		formField: [
+			{
+				// The builder registers its root fieldset, so the focus goes to the first
+				// part of the builder: the Add trigger of an empty query.
+				render: ({ name }) => (
+					<>
+						<Label as="span">Filters</Label>
+						<QueryBuilder name={name} fields={queryFields} />
+					</>
+				),
+				defaultValue: undefined,
+			},
+		],
+		touchOnBlur: [
+			{
+				render: (props) => <QueryBuilder {...props} fields={queryFields} />,
+				defaultValue: undefined,
+				slot: 'query-builder',
+			},
+		],
 	},
 	{
 		// The editor with reorder on: a drag grip and a move menu beside each of the
