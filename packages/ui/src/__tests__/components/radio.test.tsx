@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Control } from '../../components/control'
 import { Description, Field, Label } from '../../components/fieldset'
 import { Radio, RadioField, RadioGroup } from '../../components/radio'
 import { act, bySlot, fireEvent, getSlot, present, renderUI, screen, setupUser } from '../helpers'
@@ -199,6 +200,75 @@ describe('RadioGroup readOnly', () => {
 				<Radio name="plan" value="starter" defaultChecked />
 				<Radio name="plan" value="business" />
 			</RadioGroup>,
+		)
+
+		const [, business] = container.querySelectorAll<HTMLInputElement>('input')
+
+		const input = present<HTMLInputElement>(business, 'radio business')
+
+		expect(fireEvent.click(input)).toBe(false)
+
+		expect(input.checked).toBe(false)
+	})
+
+	// The explicit prop of the group wins over the Control, and each radio takes
+	// the resolved state of the group.
+	it('lets readOnly={false} on the group check a radio under a read-only Control', () => {
+		const onChange = vi.fn()
+
+		const { container } = renderUI(
+			<Control readOnly>
+				<RadioGroup aria-label="Plan" readOnly={false}>
+					<Radio name="plan" value="starter" defaultChecked />
+					<Radio name="plan" value="business" onChange={onChange} />
+				</RadioGroup>
+			</Control>,
+		)
+
+		const [, business] = container.querySelectorAll<HTMLInputElement>('input')
+
+		const input = present<HTMLInputElement>(business, 'radio business')
+
+		expect(input).not.toHaveAttribute('aria-readonly')
+
+		expect(fireEvent.click(input)).toBe(true)
+
+		expect(input.checked).toBe(true)
+
+		expect(onChange).toHaveBeenCalledOnce()
+	})
+
+	it('keeps a radio read-only under a read-only Control in a group with no readOnly', () => {
+		const onChange = vi.fn()
+
+		const { container } = renderUI(
+			<RadioGroup aria-label="Plan">
+				<Radio name="plan" value="starter" defaultChecked />
+				<Control readOnly>
+					<Radio name="plan" value="business" onChange={onChange} />
+				</Control>
+			</RadioGroup>,
+		)
+
+		const [, business] = container.querySelectorAll<HTMLInputElement>('input')
+
+		const input = present<HTMLInputElement>(business, 'radio business')
+
+		expect(fireEvent.click(input)).toBe(false)
+
+		expect(input.checked).toBe(false)
+
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it('keeps a radio of a group with no readOnly read-only under a read-only Control', () => {
+		const { container } = renderUI(
+			<Control readOnly>
+				<RadioGroup aria-label="Plan">
+					<Radio name="plan" value="starter" defaultChecked />
+					<Radio name="plan" value="business" />
+				</RadioGroup>
+			</Control>,
 		)
 
 		const [, business] = container.querySelectorAll<HTMLInputElement>('input')

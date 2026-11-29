@@ -26,7 +26,10 @@ export type RadioGroupProps = AccessibleName & {
 	 * does not check a radio, and `onChange` does not fire. The arrow keys still
 	 * move the focus, and the checked radio submits its value. The group sets
 	 * `aria-readonly`. When omitted, it takes the value of an enclosing
-	 * `<Control>` or `<Field>`.
+	 * `<Control>` or `<Field>`. An explicit value reaches each radio in the
+	 * group, over a Control. `readOnly={false}` thus makes the radios of the
+	 * group editable under a read-only Control. A locked scope, such as a
+	 * read-only `<Fieldset>`, still wins.
 	 * @defaultValue `false`, or the state of the enclosing Control.
 	 */
 	readOnly?: boolean
@@ -82,9 +85,14 @@ export function RadioGroup({
 		'aria-describedby': ariaDescribedBy,
 	})
 
+	// A read-only group gives `true`. An explicit `readOnly={false}` gives
+	// `false`, so it wins over a Control for each radio. A group with no
+	// `readOnly` gives `undefined`, and each radio resolves from its own Control.
+	const groupReadOnly = resolvedReadOnly || (readOnly === false ? false : undefined)
+
 	const group = useMemo(
-		() => ({ readOnly: !!resolvedReadOnly, invalid, fieldId }),
-		[resolvedReadOnly, invalid, fieldId],
+		() => ({ readOnly: groupReadOnly, invalid, fieldId }),
+		[groupReadOnly, invalid, fieldId],
 	)
 
 	// Consumer props spread first; the id, the radiogroup role, the description,

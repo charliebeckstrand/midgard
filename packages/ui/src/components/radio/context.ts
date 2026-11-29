@@ -8,8 +8,14 @@ import { createContext } from '../../core/create-context'
  * @internal
  */
 export type RadioGroupContextValue = {
-	/** The group is read-only. Each radio in it blocks the check. */
-	readOnly: boolean
+	/**
+	 * The read-only state of the group. When it is `true`, each radio in the
+	 * group blocks the check. When it is `false`, the group sets
+	 * `readOnly={false}`, and a radio with no `readOnly` of its own does not take
+	 * it from a Control. When it is `undefined`, the group sets no `readOnly` or
+	 * there is no group, and each radio resolves from its own Control.
+	 */
+	readOnly: boolean | undefined
 	/**
 	 * The `invalid` prop of the group. A radio with no `invalid` of its own takes
 	 * it.
@@ -33,5 +39,5 @@ export type RadioGroupContextValue = {
  */
 export const [RadioGroupContext, useRadioGroup] = createContext<RadioGroupContextValue>(
 	'RadioGroup',
-	{ default: { readOnly: false, invalid: undefined, fieldId: undefined } },
+	{ default: { readOnly: undefined, invalid: undefined, fieldId: undefined } },
 )

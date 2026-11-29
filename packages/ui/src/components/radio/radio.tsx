@@ -16,10 +16,11 @@ export type RadioProps = RadioVariants & {
 	 * check it, and `onChange` does not fire. The radio keeps the focus, and it
 	 * submits its value when it is checked. It does not set `aria-readonly`,
 	 * because ARIA defines it on the group. It sets `data-readonly` on the
-	 * input, so the radio and its label show the default cursor. When omitted, it takes the value of
-	 * an enclosing `<Control>` or `<Field>`. A radio in a read-only
-	 * {@link RadioGroup} is read-only too.
-	 * @defaultValue `false`, or the state of the enclosing Control, or `true` in a read-only RadioGroup.
+	 * input, so the radio and its label show the default cursor. When omitted, it
+	 * takes the value of the {@link RadioGroup} when the group sets `readOnly`,
+	 * and else of an enclosing `<Control>` or `<Field>`. A radio in a read-only
+	 * group is read-only too, whatever it sets.
+	 * @defaultValue `false`, or the `readOnly` of the RadioGroup, or the state of the enclosing Control.
 	 */
 	readOnly?: boolean
 	/**
@@ -91,7 +92,9 @@ export function Radio({
 		disabled,
 		required,
 		// A read-only group makes each radio read-only, whatever the radio sets.
-		readOnly: group.readOnly || readOnly,
+		// A group with `readOnly={false}` gives `false`, so it wins over a Control,
+		// unless the radio sets `readOnly`. A locked scope still wins.
+		readOnly: group.readOnly === undefined ? readOnly : group.readOnly || readOnly === true,
 		explicitInvalid: invalid ?? group.invalid,
 		'aria-describedby': ariaDescribedBy,
 	})
