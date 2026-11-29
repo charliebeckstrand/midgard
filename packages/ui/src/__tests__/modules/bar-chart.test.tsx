@@ -166,6 +166,14 @@ describe('BarChart', () => {
 
 			expect(barCount(container)).toBe(3)
 		})
+
+		it('draws cells on a stacked chart, which keeps a log axis linear', () => {
+			const { container } = renderUI(
+				cells({ stacked: true, axes: { y: { max: 100, scale: 'log' } } }),
+			)
+
+			expect(barCount(container)).toBe(9)
+		})
 	})
 
 	it('draws the value of each bar inside it with labels.values, in the label ink of its series', () => {

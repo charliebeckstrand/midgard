@@ -404,6 +404,8 @@ export type CartesianChart = {
 	 * labels, and titles all gate on it downstream.
 	 */
 	axes: boolean
+	/** The spacing of each value axis, after the stack keeps it linear ({@link axisScales}). */
+	scales: Record<ChartValueAxisId, 'linear' | 'log'>
 	plot: PlotRect
 	band: BandScale
 	/** The primary (`y`) value scale; `null` when nothing yields its domain: render the empty frame. */
@@ -1114,6 +1116,7 @@ export function useChartCartesian<T>(
 		tier: policy.tier,
 		legendRows: policy.legendRows,
 		axes: drawAxes,
+		scales: { y: scaleY, y2: scaleY2 },
 		plot: layout.plot,
 		band: layout.band,
 		yScale: layout.valueScale,

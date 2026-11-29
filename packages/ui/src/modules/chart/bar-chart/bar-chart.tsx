@@ -174,15 +174,8 @@ function stackedColumns(
  *
  * @internal
  */
-function cellsStep(
-	cells: boolean | BarChartCells,
-	axes: BarChartProps['axes'],
-): number | undefined | null {
-	if (cells === false) return null
-
-	const log = typeof axes === 'object' && (axes.y?.scale === 'log' || axes.y2?.scale === 'log')
-
-	if (log) return null
+function cellsStep(cells: boolean | BarChartCells, log: boolean): number | undefined | null {
+	if (cells === false || log) return null
 
 	return cells === true ? undefined : cells.step
 }
@@ -307,7 +300,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 	const { drawn, tex } = chart
 
 	// A log axis has no fixed step, so its bars draw plain.
-	const cellStep = cellsStep(cells, props.axes)
+	const cellStep = cellsStep(cells, chart.scales.y === 'log' || chart.scales.y2 === 'log')
 
 	// The cell grid of each bar slot of a category, through the scale that its
 	// bars read: one for each series, or the one of a stacked column.
