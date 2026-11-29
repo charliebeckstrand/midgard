@@ -24,12 +24,9 @@ export function observeScrollExtent(node: HTMLElement, update: () => void): () =
 	observeChildren()
 
 	// Children added or removed after mount change the scroll extent without
-	// resizing any observed element; re-seat the observer and re-measure.
-	const mutations = new MutationObserver(() => {
-		observeChildren()
-
-		update()
-	})
+	// resizing any observed element. Re-seat the observer: the new observation
+	// reports the new extent before the paint.
+	const mutations = new MutationObserver(observeChildren)
 
 	mutations.observe(node, { childList: true })
 

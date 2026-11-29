@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useEffectEvent, useRef } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 
 /**
  * Milliseconds of scroll quiet that count as a settle; the readout re-resolves
@@ -44,10 +44,6 @@ export function useHoverAcrossScroll(
 	clear: () => void,
 	resolveAt: (clientX: number, clientY: number) => void,
 ): void {
-	const pointer = useRef<{ x: number; y: number } | null>(null)
-
-	const touch = useRef(false)
-
 	const clearReadout = useEffectEvent(clear)
 
 	const resolveHover = useEffectEvent(resolveAt)
@@ -57,11 +53,12 @@ export function useHoverAcrossScroll(
 
 		// The pointer's last viewport position: a scroll fires no `pointermove`, so
 		// this is where the pointer still sits when it does. It is tracked only while
-		// the readout is on, so a scroll before the first move resolves nothing.
-		const onMove = (event: PointerEvent) => {
-			pointer.current = { x: event.clientX, y: event.clientY }
+		// the readout is on, so a scroll before the first move resolves nothing. A
+		// finger that panned the surface has lifted, so a touch move holds no point.
+		let pointer: { x: number; y: number } | null = null
 
-			touch.current = event.pointerType === 'touch'
+		const onMove = (event: PointerEvent) => {
+			pointer = event.pointerType === 'touch' ? null : { x: event.clientX, y: event.clientY }
 		}
 
 		let settle: ReturnType<typeof setTimeout> | undefined
@@ -73,10 +70,7 @@ export function useHoverAcrossScroll(
 			clearTimeout(settle)
 
 			settle = setTimeout(() => {
-				const point = pointer.current
-
-				// A finger that panned the surface has lifted: nothing rests under it.
-				if (point !== null && !touch.current) resolveHover(point.x, point.y)
+				if (pointer) resolveHover(pointer.x, pointer.y)
 			}, SETTLE_MS)
 		}
 
@@ -90,9 +84,6 @@ export function useHoverAcrossScroll(
 			window.removeEventListener('scroll', onScroll, { capture: true })
 
 			clearTimeout(settle)
-
-			// A later turn-on must not resolve at a pointer that this effect no longer tracks.
-			pointer.current = null
 		}
 	}, [enabled])
 }
