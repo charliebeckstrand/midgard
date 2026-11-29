@@ -126,13 +126,15 @@ describe('formatViewport', () => {
 })
 
 describe('forgetEntryPosition', () => {
-	it('drops the stored position of the Eruda button, so the button starts in its corner', () => {
+	it('drops the stored position of the Eruda button, and turns off its memory', () => {
 		localStorage.setItem('eruda-entry-button', '{"rememberPos":true,"pos":{"x":335,"y":538}}')
 
 		onTestFinished(() => localStorage.removeItem('eruda-entry-button'))
 
 		forgetEntryPosition()
 
-		expect(localStorage.getItem('eruda-entry-button')).toBeNull()
+		expect(JSON.parse(localStorage.getItem('eruda-entry-button') ?? '')).toEqual({
+			rememberPos: false,
+		})
 	})
 })
