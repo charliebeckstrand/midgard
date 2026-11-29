@@ -62,8 +62,9 @@ export type FormValueResult<T> = {
  * Without either, the hook is plain controlled/uncontrolled state.
  * Subscribes through {@link useFormField}, re-rendering only on this field's
  * change. `setValue` and `setTouched` keep their identity across renders.
- * While a submit of the form runs, a bound write does nothing, and
- * `onValueChange` does not fire.
+ * While the form is locked, a bound write does nothing, and `onValueChange`
+ * does not fire. A submit of the form or a locked scope around it locks the
+ * form.
  */
 export function useFormValue<T>(
 	name: string | undefined,
