@@ -1973,6 +1973,25 @@ describe('DatePicker validation', () => {
 			expect(trigger).not.toHaveAttribute('data-warning')
 		},
 	)
+
+	// The picker owns the validation state of its field. The listbox of its
+	// calendar is not the control of the field, so it takes no state.
+	it.each(variants.slice(0, 2))(
+		'leaves the open %s listbox without the error pair',
+		(_, variant) => {
+			renderUI(
+				<Field severity="error">
+					<DatePicker {...variant} aria-label="Due date" defaultOpen />
+				</Field>,
+			)
+
+			const listbox = screen.getByRole('listbox')
+
+			expect(listbox).not.toHaveAttribute('aria-invalid')
+
+			expect(listbox).not.toHaveAttribute('data-invalid')
+		},
+	)
 })
 
 describe('DatePicker + Form', () => {

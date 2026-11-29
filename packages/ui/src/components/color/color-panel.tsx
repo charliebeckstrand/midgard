@@ -15,6 +15,7 @@ import type { scale } from '../../recipes/kata/color-panel'
 import { k } from '../../recipes/kata/color-panel'
 import { Box } from '../../structure/box'
 import { useControlProps } from '../control/use-control-props'
+import { useControlScope } from '../control/use-control-scope'
 import { ColorArea } from './color-area'
 import { ColorChannelInputs } from './color-channel-inputs'
 import { DEFAULT_SWATCHES } from './color-constants'
@@ -89,7 +90,10 @@ export type ColorPanelProps = ColorPanelNativeProps &
 		 * Binds the color to the enclosing Form field of this name (CONVENTIONS
 		 * §7.2). Seed `Form.defaultValues` in the panel's own `format`. A bound
 		 * panel ignores `defaultValue`. While the field is empty, the panel paints
-		 * black. The panel puts no value in a native form.
+		 * black. The panel puts no value in a native form. The root is the control
+		 * of the field: an error of the field marks it `aria-invalid`, a
+		 * `FormErrorSummary` links to it, and a refused submit moves the focus to
+		 * its first tabbable part.
 		 */
 		name?: string
 	}
@@ -117,6 +121,7 @@ export function ColorPanel({
 	alpha = false,
 	disabled,
 	readOnly,
+	id,
 	...props
 }: ColorPanelProps) {
 	// The format discriminant keeps callers' value/onValueChange paired; the
@@ -134,7 +139,12 @@ export function ColorPanel({
 		onValueChange: report && ((next) => next != null && report(next)),
 	})
 
-	const control = useControlProps({ disabled, readOnly })
+	const control = useControlProps({ id, disabled, readOnly, invalid: bound.invalid })
+
+	// The root is the control of the field. It registers its id under `name`, so
+	// an error summary links to it, and a refused submit focuses its first
+	// tabbable part.
+	const scope = useControlScope(name, control.id)
 
 	const { setValue, setTouched } = bound
 
@@ -172,6 +182,8 @@ export function ColorPanel({
 			disabled={control.disabled === true}
 			readOnly={control.readOnly === true}
 			{...props}
+			id={scope.id}
+			{...control.validation}
 		/>
 	)
 }

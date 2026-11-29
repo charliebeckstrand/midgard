@@ -25,6 +25,7 @@ import { k, scale } from '../../recipes/kata/calendar'
 import { Box } from '../../structure/box'
 import { resolveLocale } from '../../utilities/resolve-locale'
 import { useControlProps } from '../control/use-control-props'
+import { useControlScope } from '../control/use-control-scope'
 import { CalendarGrid } from './calendar-grid'
 import { CalendarHeader } from './calendar-header'
 import {
@@ -103,7 +104,13 @@ export type CalendarDayProps = {
 
 /** Props for {@link Calendar}: value binding, the lock props, range bounds, the `isDayDisabled` day rule, locale/size, the `getDayProps` cell hook, and the imperative `ref`. */
 export type CalendarProps = {
-	/** Binds the selected date to an enclosing Form field. `Form.defaultValues` must seed `Date | null`. */
+	/**
+	 * Binds the selected date to an enclosing Form field. `Form.defaultValues`
+	 * must seed `Date | null`. The day listbox is the control of the field: an
+	 * error of the field marks it `aria-invalid`, a `FormErrorSummary` links to
+	 * it, and a refused submit moves the focus to the Tab stop of its days. A
+	 * calendar with no `name` takes no validation state.
+	 */
 	name?: string
 	/**
 	 * The selected date of a controlled calendar. `null` selects no day.
@@ -338,10 +345,14 @@ export function Calendar({
 	const localeTag = resolveLocale(locale ?? ambient.locale)
 
 	// Binds the selected date to an enclosing Form field by `name` (value-typed
-	// cascade); falls back to controlled/uncontrolled state. No invalid wiring:
-	// a bare Calendar has no Control/error surface (it gains one inside
-	// DatePicker, which binds separately).
-	const { value, setValue, setTouched } = useFormValue<Date>(name, {
+	// cascade); falls back to controlled/uncontrolled state. A DatePicker binds
+	// its own field and gives its calendar no `name`.
+	const {
+		value,
+		setValue,
+		setTouched,
+		invalid: boundInvalid,
+	} = useFormValue<Date>(name, {
 		value: valueProp,
 		defaultValue,
 		onValueChange,
@@ -350,7 +361,17 @@ export function Calendar({
 	// An explicit prop wins over the Control. A disabled Fieldset disables the
 	// calendar, and a locked scope, such as a Form that submits, makes it
 	// read-only.
-	const control = useControlProps({ disabled, readOnly })
+	const control = useControlProps({ disabled, readOnly, invalid: boundInvalid })
+
+	// The validation state follows the field that the calendar binds. A calendar
+	// with no `name`, such as the calendar of a DatePicker, is not the control of
+	// a field, and its parent owns the state.
+	const validation = name === undefined ? undefined : control.validation
+
+	// The day listbox is the control of the field. It registers its id under
+	// `name`, so an error summary links to it, and a refused submit focuses the
+	// Tab stop of its days.
+	const scope = useControlScope(name, listboxId ?? control.id)
 
 	const resolvedDisabled = control.disabled === true
 
@@ -544,10 +565,11 @@ export function Calendar({
 				monthLabel={gridLabel}
 				pending={!hydrated}
 				localeTag={localeTag}
-				listboxId={listboxId}
+				listboxId={scope.id}
 				multiselectable={multiselectable}
 				disabled={resolvedDisabled}
 				readOnly={resolvedReadOnly}
+				validation={validation}
 			/>
 		</Box>
 	)

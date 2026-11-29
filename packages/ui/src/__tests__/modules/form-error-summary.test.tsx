@@ -1,8 +1,9 @@
 import { act, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Calendar } from '../../components/calendar'
 import { Checkbox } from '../../components/checkbox'
-import { ColorPicker } from '../../components/color'
+import { ColorPanel, ColorPicker } from '../../components/color'
 import { Combobox } from '../../components/combobox'
 import { useControlTarget } from '../../components/control/use-control-target'
 import { DatePicker } from '../../components/date-picker'
@@ -355,6 +356,8 @@ describe('FormErrorSummary', () => {
 		],
 		['TagInput', [], <TagInput key="control" name="field" aria-label="Field" />],
 		['SignaturePad', null, <SignaturePad key="control" name="field" aria-label="Field" />],
+		['Calendar', null, <Calendar key="control" name="field" />],
+		['ColorPanel', null, <ColorPanel key="control" name="field" />],
 	])('links a bare %s to the id that it renders', async (_, value, control) => {
 		const { container } = renderUI(
 			<Form defaultValues={{ field: value }} validate={{ field: () => 'Fix the field.' }}>

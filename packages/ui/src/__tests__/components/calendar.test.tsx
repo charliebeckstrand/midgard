@@ -1478,6 +1478,44 @@ describe('Calendar + Form', () => {
 		expect(selectedDay()?.textContent).toBe('20')
 	})
 
+	it('marks the day listbox invalid while the bound field has an error', async () => {
+		renderUI(
+			<Form
+				defaultValues={{ date: new Date(2025, 5, 15) }}
+				validate={{ date: () => 'Pick another day.' }}
+				validateOn="change"
+			>
+				<Calendar name="date" />
+			</Form>,
+		)
+
+		const listbox = screen.getByRole('listbox')
+
+		expect(listbox).not.toHaveAttribute('aria-invalid')
+
+		await setupUser().click(day('20'))
+
+		expect(listbox).toHaveAttribute('aria-invalid', 'true')
+	})
+
+	it('takes the focus on a refused submit', async () => {
+		renderUI(
+			<Form
+				defaultValues={{ date: new Date(2025, 5, 15) }}
+				validate={{ date: () => 'Pick another day.' }}
+			>
+				<Calendar name="date" />
+				<button type="submit">Submit</button>
+			</Form>,
+		)
+
+		const user = setupUser()
+
+		await user.click(screen.getByRole('button', { name: 'Submit' }))
+
+		expect(day('15')).toHaveFocus()
+	})
+
 	// The binding cascade ignores `defaultValue` for a controlled or a bound
 	// calendar. With no value, such a calendar takes the month of the clock.
 	const ignoredSeed = new Date(2020, 0, 15)
