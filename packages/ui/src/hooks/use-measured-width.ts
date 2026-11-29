@@ -21,8 +21,8 @@ export type MeasuredWidth = {
  * oscillates. `usePlotFrame` measures the plot box and deliberately answers a
  * different question, so neither caller can reach this through it.
  *
- * An explicit `width` wins outright and never observes, so a fixed-width chart
- * reads deterministically under SSR and in tests.
+ * An explicit `width` wins outright and commits no measurement, so a
+ * fixed-width chart reads deterministically under SSR and in tests.
  *
  * @remarks The write lands as a transition, the priority the plot's own refit
  * rides. A resize burst therefore coalesces, rather than an urgent write

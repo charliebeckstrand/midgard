@@ -170,15 +170,6 @@ type ScrollCorrection = {
 }
 
 /**
- * The scroll offset in the layout of the list. Since virtual-core 3.19, a
- * correction goes into `scrollOffset` at once, before the next `scroll` event,
- * and `scrollAdjustments` is always 0. @internal
- */
-function layoutOffset(instance: Virtualizer<HTMLElement, Element>): number {
-	return instance.scrollOffset ?? 0
-}
-
-/**
  * Measures a row as `measureElement` of virtual-core does, but a measurement
  * without a `ResizeObserver` entry reads the DOM. Since 3.17 the library
  * returns the cached size of the key there. A row that attaches again, such
@@ -293,7 +284,7 @@ function recordStartAnchor(
 ): StartAnchorRecord {
 	const measurements = freshMeasurements(instance)
 
-	const offset = layoutOffset(instance)
+	const offset = instance.scrollOffset ?? 0
 
 	const top = offset + instance.options.scrollPaddingStart
 
@@ -397,14 +388,14 @@ function holdStartAnchor(
 			// does not move the scroller, so it must not get such a move.
 			const max = Math.max(0, element.scrollHeight - element.clientHeight)
 
-			const delta = clamp(start - row.offset, 0, max) - layoutOffset(virtualizer)
+			const delta = clamp(start - row.offset, 0, max) - (virtualizer.scrollOffset ?? 0)
 
 			if (Math.abs(delta) >= 1) {
 				;(virtualizer as unknown as ScrollCorrection).applyScrollAdjustment(delta)
 			}
 		}
 
-		const offset = start - layoutOffset(virtualizer)
+		const offset = start - (virtualizer.scrollOffset ?? 0)
 
 		return { count, getItemKey, rows: [{ index, key: row.key, offset }] }
 	}
@@ -522,9 +513,8 @@ type WindowVirtualizerOptions = Omit<
  *
  * @param adjustAbove - Whether a row above the viewport that changes size
  * moves the scroll offset, in each direction. The measured path sets it.
- * @returns The virtualizer, the callback that records the window state of a
- * commit, and the window of this render: its items, the total size, and the
- * state to record. Call the callback in a layout effect with that state.
+ * @returns The virtualizer, the force-render dispatch, and the window of this
+ * render: its items, the total size, and its window state.
  * @internal
  */
 function useWindowVirtualizer(options: WindowVirtualizerOptions, adjustAbove: boolean) {
@@ -588,7 +578,7 @@ function useWindowVirtualizer(options: WindowVirtualizerOptions, adjustAbove: bo
 			// which `getMaxScrollOffset` gives.
 			const max = Math.max(0, correction.getMaxScrollOffset())
 
-			const offset = layoutOffset(virtualizer)
+			const offset = virtualizer.scrollOffset ?? 0
 
 			return applyScrollAdjustment(clamp(offset + delta, 0, max) - offset, behavior)
 		}
@@ -614,21 +604,19 @@ function useWindowVirtualizer(options: WindowVirtualizerOptions, adjustAbove: bo
 
 	useLayoutEffect(() => instance._willUpdate())
 
-	const record = useMemo(
-		() => (state: WindowState) => {
-			shown.current = state
-		},
-		[],
-	)
+	const virtualItems = instance.getVirtualItems()
 
-	return {
-		virtualizer: instance,
-		scrollToIndex,
-		record,
-		virtualItems: instance.getVirtualItems(),
-		totalSize: instance.getTotalSize(),
-		rendered: windowState(instance),
-	}
+	const totalSize = instance.getTotalSize()
+
+	// The state that this render read. A virtualizer change that keeps it renders
+	// nothing. It reads the range after `getVirtualItems` computes it.
+	const rendered = windowState(instance)
+
+	useLayoutEffect(() => {
+		shown.current = rendered
+	})
+
+	return { virtualizer: instance, scrollToIndex, rerender, virtualItems, totalSize, rendered }
 }
 
 type VirtualWindow = {
@@ -826,35 +814,25 @@ export function useVirtualWindow({
 	// virtualizer drops undefined options rather than writing them over its
 	// defaults. The same rule keeps the start anchor and no follow on the uniform
 	// path, and a zero scroll margin and paddings where the caller gives none.
-	const {
-		virtualizer,
-		scrollToIndex,
-		record: recordShown,
-		virtualItems,
-		totalSize,
-		rendered,
-	} = useWindowVirtualizer(
-		{
-			count,
-			getScrollElement,
-			estimateSize: getSize,
-			overscan,
-			scrollMargin,
-			gap,
-			scrollPaddingStart,
-			scrollPaddingEnd,
-			initialRect,
-			rangeExtractor,
-			getItemKey,
-			anchorTo,
-			followOnAppend,
-		},
-		getItemKey != null,
-	)
-
-	// A row above the viewport that measures while the reader scrolls up must not
-	// move the rows in view. The library default skips that adjustment, so the
-	// measured path replaces it. The uniform path writes nothing here.
+	const { virtualizer, scrollToIndex, rerender, virtualItems, totalSize, rendered } =
+		useWindowVirtualizer(
+			{
+				count,
+				getScrollElement,
+				estimateSize: getSize,
+				overscan,
+				scrollMargin,
+				gap,
+				scrollPaddingStart,
+				scrollPaddingEnd,
+				initialRect,
+				rangeExtractor,
+				getItemKey,
+				anchorTo,
+				followOnAppend,
+			},
+			getItemKey != null,
+		)
 
 	// The start anchor. virtual-core 3.19 holds only the end edge. The measured
 	// path holds the start edge in a layout effect below.
@@ -869,10 +847,8 @@ export function useVirtualWindow({
 	// recovers. This passive effect runs after every commit (refs all attached
 	// by then) and forces one re-render whenever the virtualizer's captured
 	// element diverges from the live one, letting it re-attach and measure.
-	const [, forceResync] = useReducer((x: number) => x + 1, 0)
-
 	useEffect(() => {
-		if (virtualizer.scrollElement !== getScrollElement()) forceResync()
+		if (virtualizer.scrollElement !== getScrollElement()) rerender()
 	})
 
 	// The start anchor needs each row to measure in the commit that attaches it.
@@ -915,13 +891,6 @@ export function useVirtualWindow({
 			? -1
 			: Math.min(rendered.end + overscan, count - 1)
 
-	// The state that this render read. A virtualizer change that keeps it renders
-	// nothing.
-
-	useLayoutEffect(() => {
-		recordShown(rendered)
-	})
-
 	// Each commit records the rendered rows that end below the top edge, so a
 	// later list change can hold the first of them still. The record reads the
 	// virtualizer alone, not the DOM.
@@ -935,16 +904,16 @@ export function useVirtualWindow({
 		// A render with a new list holds the first recorded row still. The move
 		// renders once more before the paint. The new record names the new list,
 		// so that render holds nothing, and the move does not start another one.
-		const before = layoutOffset(virtualizer)
+		const before = virtualizer.scrollOffset ?? 0
 
 		const prev = anchorRecord.current
 
 		const held = prev && holdStartAnchor(virtualizer, prev, count, getItemKey, virtualItems)
 
-		if (held && Math.abs(layoutOffset(virtualizer) - before) >= 1) {
+		if (held && Math.abs((virtualizer.scrollOffset ?? 0) - before) >= 1) {
 			anchorRecord.current = held
 
-			forceResync()
+			rerender()
 
 			return
 		}
