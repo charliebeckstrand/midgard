@@ -361,6 +361,32 @@ describe('Calendar day press', () => {
 
 		expect(onDayClick).toHaveBeenCalledTimes(2)
 	})
+
+	it('disables CalendarRange from its own prop', () => {
+		const { container } = renderUI(<CalendarRange disabled rangeStart={new Date(2025, 5, 15)} />)
+
+		expect(screen.getByRole('listbox')).toHaveAttribute('aria-disabled', 'true')
+
+		expect(bySlot(container, 'calendar')).toHaveAttribute('data-disabled')
+	})
+
+	it('refuses each press of a read-only CalendarRange', async () => {
+		const user = setupUser()
+
+		const onDayClick = vi.fn()
+
+		const { container } = renderUI(
+			<CalendarRange readOnly rangeStart={new Date(2025, 5, 15)} onDayClick={onDayClick} />,
+		)
+
+		expect(screen.getByRole('listbox')).toHaveAttribute('aria-readonly', 'true')
+
+		expect(bySlot(container, 'calendar')).toHaveAttribute('data-readonly')
+
+		await user.click(day('20'))
+
+		expect(onDayClick).not.toHaveBeenCalled()
+	})
 })
 
 describe('Calendar disabled', () => {
