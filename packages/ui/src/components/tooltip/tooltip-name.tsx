@@ -9,7 +9,7 @@ import { TooltipContent, type TooltipContentProps } from './tooltip-content'
 
 /**
  * The text of a node for its accessible name: the `aria-label` of an element,
- * or the text of its children. A node that `aria-hidden` or `hidden` hides
+ * the `alt` of an image, or the text of its children. A node that `aria-hidden` or `hidden` hides
  * gives no text, unless `aria-labelledby` names it (`referenced`). A label is
  * a word of its own, so spaces go around it.
  */
@@ -25,6 +25,8 @@ function readText(node: Node, referenced = false): string {
 	const label = node.getAttribute('aria-label')
 
 	if (label) return ` ${label} `
+
+	if (node instanceof HTMLImageElement) return ` ${node.alt} `
 
 	return [...node.childNodes].map((child) => readText(child)).join('')
 }
@@ -51,7 +53,7 @@ function readName(node: Element): string {
 }
 
 /** The attributes that can change the accessible name of a trigger. */
-const NAME_ATTRIBUTES = ['aria-label', 'aria-labelledby', 'aria-hidden', 'hidden']
+const NAME_ATTRIBUTES = ['aria-label', 'aria-labelledby', 'aria-hidden', 'hidden', 'alt']
 
 /**
  * Calls `onChange` when the name of `node` can change: an attribute or the

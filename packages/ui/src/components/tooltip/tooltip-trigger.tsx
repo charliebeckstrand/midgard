@@ -41,7 +41,6 @@ export type TooltipTriggerProps = Omit<ComponentProps<'span'>, 'children'> & {
  * The reference props of a trigger, with an `aria-describedby` that joins the
  * own ids of the trigger and the id of the panel. Floating UI lets the own key
  * replace the key of the panel, so the own key goes in only through the join.
- * An own key of `undefined` turns off the description of the panel.
  */
 function referenceProps(
 	getReferenceProps: (userProps?: object) => Record<string, unknown>,
@@ -52,11 +51,9 @@ function referenceProps(
 
 	const reference = getReferenceProps(rest)
 
-	const off = !describes || ('aria-describedby' in own && ids === undefined)
-
 	return {
 		...reference,
-		'aria-describedby': joinAriaIds([ids, !off && (reference['aria-describedby'] as string)]),
+		'aria-describedby': joinAriaIds([ids, describes && (reference['aria-describedby'] as string)]),
 	}
 }
 
@@ -90,9 +87,10 @@ function referenceProps(
  *
  * The `aria-describedby` of the trigger or of the child joins the id of the
  * panel, so a control with a description of its own, such as a `HoldButton`,
- * keeps both. An explicit `aria-describedby` of `undefined`, on the trigger or
- * on the child, turns off the description of the panel. On the trigger, the
- * ids of the child stay.
+ * keeps both. An explicit `aria-describedby` of `undefined` on the trigger
+ * turns off the description of the panel, and the ids of the child stay. On
+ * the child, a key of `undefined` is only the absence of an own id, so a
+ * conditional description keeps the description of the panel.
  *
  * The child's own ref merges with the floating ref. The non-element fallback
  * renders a plain `<span>`, which is valid in phrasing content. A `<button>`

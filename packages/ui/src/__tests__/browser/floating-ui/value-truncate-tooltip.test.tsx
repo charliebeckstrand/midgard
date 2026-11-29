@@ -67,6 +67,39 @@ describe('Combobox empty value (real browser)', () => {
 	})
 })
 
+describe('Combobox value truncation (real browser)', () => {
+	it('does not describe the input with the value it shows', async () => {
+		const { container } = renderUI(
+			<>
+				<span id="stage-hint">Pick a stage</span>
+				<div style={{ width: 120 }}>
+					<Combobox
+						aria-label="Stage"
+						aria-describedby="stage-hint"
+						defaultValue={LONG_PLACEHOLDER}
+						displayValue={(value: string) => value}
+						truncateTooltip
+					>
+						<ComboboxOption value={LONG_PLACEHOLDER}>
+							<ComboboxLabel>{LONG_PLACEHOLDER}</ComboboxLabel>
+						</ComboboxOption>
+					</Combobox>
+				</div>
+			</>,
+		)
+
+		const input = getSlot(container, 'combobox-input')
+
+		await userEvent.hover(input)
+
+		await waitFor(() =>
+			expect(screen.getByRole('tooltip')).toHaveTextContent(/stages of the order/),
+		)
+
+		expect(input).toHaveAttribute('aria-describedby', 'stage-hint')
+	})
+})
+
 describe('FileUploadDrop selection truncation (real browser)', () => {
 	/** Selects one file the way the native picker does, since a test cannot drive the picker. */
 	function pick(container: HTMLElement, name: string) {
