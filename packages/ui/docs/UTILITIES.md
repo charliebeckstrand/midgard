@@ -135,6 +135,8 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `clearNativeInput` | Clears an input through the native value setter and a bubbling `input` event, so controlled and uncontrolled consumers both observe it. Returns focus to the input. |
 | `createEmitter` | A listener set with no payload: `subscribe` returns the unsubscribe, and `emit` calls a copy of the set. |
 | `Emitter` *(type)* | The `{ subscribe, emit }` pair that `createEmitter` returns. |
+| `createValueStore` | One value that listeners can follow. A write that `same` (by default `Object.is`) matches to the current value calls no listener. Import it from `utilities/emitter`. |
+| `ValueStore` *(type)* | The `{ get, set, subscribe }` store that `createValueStore` returns. |
 | `createListenerRegistry` | Handlers for each key behind one shared native listener, which attaches for the first subscriber and detaches after the last. |
 | `ListenerRegistry` *(type)* | The `{ subscribe, source }` pair that `createListenerRegistry` returns. |
 | `ListenerRegistryOptions` *(type)* | How a registry makes the source of a key, attaches its listener, and whether it keeps an empty entry. |

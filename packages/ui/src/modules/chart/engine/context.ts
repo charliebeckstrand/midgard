@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import type { ContextMenuEntry } from '../../../components/context-menu/types'
 import { createContext } from '../../../core/create-context'
+import type { ValueStore } from '../../../utilities/emitter'
 import type { ChartTier } from './chart-tier'
 
 /** The pointer's position in the frame's coordinate space. @internal */
@@ -42,11 +43,7 @@ type ChartHoverSet = (index: number | null, point: ChartPoint | null, onData?: b
  *
  * @internal
  */
-export type ChartHoverStore = {
-	get: () => ChartHoverState
-	set: ChartHoverSet
-	subscribe: (listener: () => void) => () => void
-}
+export type ChartHoverStore = Omit<ValueStore<ChartHoverState>, 'set'> & { set: ChartHoverSet }
 
 /**
  * Whether two hover points coincide, so a redundant hover write can bail. The
@@ -188,11 +185,7 @@ export const [ChartMarkEmphasisContext, useChartMarkEmphasis] =
  *
  * @internal
  */
-export type ChartMarkEmphasisStore = {
-	get: () => ChartMarkEmphasis
-	set: (emphasis: ChartMarkEmphasis) => void
-	subscribe: (listener: () => void) => () => void
-}
+export type ChartMarkEmphasisStore = ValueStore<ChartMarkEmphasis>
 
 export const [ChartMarkEmphasisStoreContext, useChartMarkEmphasisStore] =
 	createContext<ChartMarkEmphasisStore>('ChartMarkEmphasisStore')

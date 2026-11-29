@@ -28,3 +28,41 @@ export function createEmitter(): Emitter {
 		},
 	}
 }
+
+/** One value that listeners can follow. @internal */
+export type ValueStore<T> = {
+	/** The current value. */
+	get: () => T
+	/** Writes `next`, and calls each listener when `next` differs from the current value. */
+	set: (next: T) => void
+	/** Adds `listener`, and returns the call that removes it. */
+	subscribe: (listener: () => void) => () => void
+}
+
+/**
+ * A new {@link ValueStore} that holds `initial`.
+ *
+ * @param same - Whether two values are equal. A write of a value equal to the
+ * current one keeps the current one and calls no listener.
+ * @internal
+ */
+export function createValueStore<T>(
+	initial: T,
+	same: (a: T, b: T) => boolean = Object.is,
+): ValueStore<T> {
+	let value = initial
+
+	const { subscribe, emit } = createEmitter()
+
+	return {
+		get: () => value,
+		set: (next) => {
+			if (same(value, next)) return
+
+			value = next
+
+			emit()
+		},
+		subscribe,
+	}
+}

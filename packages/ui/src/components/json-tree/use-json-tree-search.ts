@@ -1,7 +1,7 @@
 'use client'
 
 import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { createEmitter } from '../../utilities/emitter'
+import { createValueStore, type ValueStore } from '../../utilities/emitter'
 import {
 	buildSearchIndexReader,
 	packNodeSearch,
@@ -20,12 +20,7 @@ type SearchTerm = { term: string; filter: boolean }
  *
  * @internal
  */
-export type JsonTreeSearchStore = {
-	/** The current term and filter flag. */
-	get: () => SearchTerm
-	/** Calls `listener` each time the term or the filter flag changes, and returns the unsubscribe. */
-	subscribe: (listener: () => void) => () => void
-}
+export type JsonTreeSearchStore = Pick<ValueStore<SearchTerm>, 'get' | 'subscribe'>
 
 /**
  * Gives the search index of a term over the `data` of the render. A new `data`
@@ -48,29 +43,14 @@ export type JsonTreeSearchIndex = (term: string) => SearchIndex
  * @internal
  */
 export function useSearchStore(term: string, filter: boolean): JsonTreeSearchStore {
-	const [store] = useState(() => {
-		let current: SearchTerm = { term, filter }
+	const [store] = useState(() =>
+		createValueStore<SearchTerm>(
+			{ term, filter },
+			(a, b) => a.term === b.term && a.filter === b.filter,
+		),
+	)
 
-		const emitter = createEmitter()
-
-		return {
-			get: () => current,
-			subscribe: emitter.subscribe,
-			publish: (next: SearchTerm) => {
-				current = next
-
-				emitter.emit()
-			},
-		}
-	})
-
-	useLayoutEffect(() => {
-		const current = store.get()
-
-		if (current.term === term && current.filter === filter) return
-
-		store.publish({ term, filter })
-	}, [store, term, filter])
+	useLayoutEffect(() => store.set({ term, filter }), [store, term, filter])
 
 	return store
 }

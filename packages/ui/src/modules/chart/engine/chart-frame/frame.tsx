@@ -19,6 +19,7 @@ import type { FrameReserve } from '../../../../hooks/use-plot-frame'
 import type { PlotTabStopProps } from '../../../../hooks/use-plot-tab-stop'
 import { k } from '../../../../recipes/kata/chart'
 import type { AccessibleName } from '../../../../types/accessible-name'
+import { createValueStore } from '../../../../utilities/emitter'
 import { holdTextSelection } from '../../../../utilities/hold-text-selection'
 import type { ChartContextMenuConfig, ChartContextMenuTarget } from '../chart-context-menu'
 import { ChartContextMenu } from '../chart-context-menu'
@@ -26,7 +27,6 @@ import { ChartHeader } from '../chart-header'
 import { createChartHoverStore } from '../chart-hover-store'
 import { legendBandRow } from '../chart-legend/band'
 import { type ChartLegendPlacement, legendAside } from '../chart-legend/schema'
-import { createChartMarkEmphasisStore } from '../chart-mark-emphasis-store'
 import { ChartMenuButton } from '../chart-menu-button'
 import type { ChartOrientation } from '../chart-orientation'
 import { ChartPlotBox } from '../chart-plot-box'
@@ -684,7 +684,7 @@ export function ChartFrame({
 
 	// The same emphasis as a store, for the readers of one mark. It publishes after
 	// the commit, and each reader that flips renders again before the paint.
-	const [markStore] = useState(() => createChartMarkEmphasisStore(markEmphasis))
+	const [markStore] = useState(() => createValueStore(markEmphasis))
 
 	useLayoutEffect(() => markStore.set(markEmphasis), [markStore, markEmphasis])
 

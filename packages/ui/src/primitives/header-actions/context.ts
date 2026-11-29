@@ -1,22 +1,16 @@
 'use client'
 
 import { createContext } from '../../core/create-context'
+import type { ValueStore } from '../../utilities/emitter'
 
 /**
- * The store of the element in the header row of a box. {@link HeaderActionsSlot}
- * gives it the element, and {@link useHeaderActions} reads it.
- * {@link useHeaderActionsStore} makes it.
+ * The store of the element in the header row of a box, or `null` while the box
+ * shows no header row. {@link HeaderActionsSlot} gives it the element, and
+ * {@link useHeaderActions} reads it. {@link useHeaderActionsStore} makes it.
  *
  * @internal
  */
-export type HeaderActionsStore = {
-	/** Gives the element, or `null` while the box shows no header row. */
-	set: (element: HTMLElement | null) => void
-	/** The element, or `null` while the box shows no header row. */
-	get: () => HTMLElement | null
-	/** Calls `listener` when the element changes. It returns the function that stops the calls. */
-	subscribe: (listener: () => void) => () => void
-}
+export type HeaderActionsStore = ValueStore<HTMLElement | null>
 
 /**
  * Carries the {@link HeaderActionsStore} of the {@link HeaderActions} that
