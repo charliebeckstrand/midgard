@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { createRef, useState } from 'react'
 import { describe, expect, vi } from 'vitest'
 import type { AddressProvider, AddressSuggestion } from '../../components/address-input'
 import { AddressInput, createPhotonProvider, photonProvider } from '../../components/address-input'
@@ -980,5 +980,17 @@ describe('splitUsState', () => {
 		expect(splitUsState('Oregon')).toBeNull()
 
 		expect(splitUsState('New York')).toBeNull()
+	})
+})
+
+describe('AddressInput ref', () => {
+	it('passes the ref through to the input of the Combobox', () => {
+		const ref = createRef<HTMLInputElement>()
+
+		const { container } = renderUI(<AddressInput ref={ref} provider={mockProvider} />)
+
+		expect(ref.current).toBe(bySlot(container, 'combobox-input'))
+
+		expect(ref.current).toBeInstanceOf(HTMLInputElement)
 	})
 })

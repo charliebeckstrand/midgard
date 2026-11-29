@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactElement } from 'react'
+import type { ReactElement, Ref } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
 import type { FloatingPlacement } from '../../hooks/use-floating-panel'
 import type { scale } from '../../recipes/kata/date-picker'
@@ -58,6 +58,12 @@ export type DatePickerSingleProps = {
 	 * @defaultValue the `autoComplete` of the enclosing `<Control>`, else `'off'`.
 	 */
 	autoComplete?: DateInputProps['autoComplete']
+	/**
+	 * The ref of the element that takes the focus: the trigger button, or the
+	 * typed input while `input` is set. Give it as the `initialFocus` of a
+	 * `DialogPanel`, or focus it on mount.
+	 */
+	ref?: Ref<HTMLButtonElement | HTMLInputElement>
 }
 
 /** Range arm of {@link DatePickerProps} (`range: true`); value is a `[Date, Date]` pair. */
@@ -70,6 +76,11 @@ export type DatePickerRangeProps = {
 	defaultValue?: [Date, Date]
 	/** Fires when the value changes, with the new value. */
 	onValueChange?: (value: [Date, Date] | null) => void
+	/**
+	 * The ref of the element that takes the focus: the trigger button. Give it as
+	 * the `initialFocus` of a `DialogPanel`, or focus it on mount.
+	 */
+	ref?: Ref<HTMLButtonElement>
 }
 
 /**
@@ -108,6 +119,12 @@ export type DatePickerRelativeProps = {
 	defaultValue?: DatePickerRelativeValue[]
 	/** Fires when the value changes, with the new value. */
 	onValueChange?: (value: DatePickerRelativeValue[] | null) => void
+	/**
+	 * The ref of the element that takes the focus: the trigger button. Give it as
+	 * the `initialFocus` of a `DialogPanel`, or focus it on mount. The Start and
+	 * End fields of a custom range do not take it.
+	 */
+	ref?: Ref<HTMLButtonElement>
 }
 
 /**

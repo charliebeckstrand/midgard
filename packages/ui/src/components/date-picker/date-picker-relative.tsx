@@ -42,6 +42,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 		clearable = false,
 		className,
 		'aria-label': ariaLabel,
+		ref,
 	} = props
 
 	const state = useDatePickerRelativeState(props)
@@ -109,6 +110,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 				truncate={truncate}
 				aria-label={ariaLabel}
 				clearable={clearable}
+				ref={ref}
 				className={className}
 			>
 				{chipRow}

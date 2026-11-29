@@ -42,6 +42,8 @@ type ComboboxInputProps = {
 	ref: RefObject<HTMLInputElement | null>
 	/** The `resetRef` of the value binding: a native form reset ends the selection. */
 	resetRef?: Ref<HTMLInputElement>
+	/** The `ref` of the consumer of the combobox. */
+	consumerRef?: Ref<HTMLInputElement>
 	type?: ComponentProps<'input'>['type']
 	autoComplete?: ComponentProps<'input'>['autoComplete']
 	'aria-label'?: string
@@ -128,6 +130,7 @@ export function ComboboxInput({
 	id,
 	ref,
 	resetRef,
+	consumerRef,
 	type = 'text',
 	autoComplete,
 	'aria-label': ariaLabel,
@@ -168,7 +171,7 @@ export function ComboboxInput({
 		ref.current?.setCustomValidity(unselected ? unselectedMessage : '')
 	}, [ref, unselected, unselectedMessage])
 
-	const setRefs = useComposedRefs(ref, resetRef)
+	const setRefs = useComposedRefs(ref, resetRef, consumerRef)
 
 	const input = (inputRef: Ref<HTMLInputElement>) => (
 		<Input

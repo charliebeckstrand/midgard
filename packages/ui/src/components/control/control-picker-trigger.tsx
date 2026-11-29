@@ -1,6 +1,7 @@
 'use client'
 
-import { type KeyboardEvent, type ReactNode, type RefObject, useRef } from 'react'
+import { useComposedRefs } from 'motion/react'
+import { type KeyboardEvent, type ReactNode, type Ref, type RefObject, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -59,6 +60,8 @@ type ControlPickerTriggerProps = {
 	suffix?: ReactNode
 	/** The button node. The trigger uses its own ref when this is omitted. */
 	buttonRef?: RefObject<HTMLButtonElement | null>
+	/** The ref of the consumer of the picker. The button node joins it with `buttonRef`. */
+	ref?: Ref<HTMLButtonElement>
 	className?: string
 	/** The content of the button: the value and the icon of the picker. */
 	children: ReactNode
@@ -86,6 +89,7 @@ export function ControlPickerTrigger({
 	'data-slot': slot,
 	suffix,
 	buttonRef,
+	ref: consumerRef,
 	className,
 	children,
 }: ControlPickerTriggerProps) {
@@ -108,6 +112,8 @@ export function ControlPickerTrigger({
 
 	const ref = buttonRef ?? ownRef
 
+	const setRefs = useComposedRefs(ref, consumerRef)
+
 	const fallbackLabel = useControlFallbackLabel(label, ref)
 
 	return (
@@ -124,7 +130,7 @@ export function ControlPickerTrigger({
 		>
 			<HeadlessProvider>
 				<Button
-					ref={ref}
+					ref={setRefs}
 					type="button"
 					id={triggerId}
 					role="combobox"

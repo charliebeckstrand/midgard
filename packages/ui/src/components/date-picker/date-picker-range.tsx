@@ -26,6 +26,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 		clearable = false,
 		className,
 		'aria-label': ariaLabel,
+		ref,
 	} = props
 
 	const {
@@ -49,6 +50,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 				truncate={truncate}
 				aria-label={ariaLabel}
 				clearable={clearable}
+				ref={ref}
 				className={className}
 			/>
 			<DatePickerContent
