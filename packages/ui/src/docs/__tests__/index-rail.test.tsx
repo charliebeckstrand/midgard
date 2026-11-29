@@ -1,4 +1,5 @@
-import { act, fireEvent, getByRole, render } from '@testing-library/react'
+import { act, fireEvent, getByRole, render, renderHook } from '@testing-library/react'
+import type { PointerEvent } from 'react'
 import { renderToString } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, vi } from 'vitest'
@@ -6,8 +7,8 @@ import { it, onFakeClock } from '../../__tests__/helpers/fake-clock'
 import { stubResizeObserver } from '../../__tests__/helpers/stub-resize-observer'
 import { UIProvider } from '../../providers/ui'
 import { clamp } from '../../utilities/clamp.ts'
-import { bandAt, getEntries, getGroups, getLetters } from '../app/index-rail/model.ts'
-import { HOLD_DELAY } from '../app/index-rail/use-rail-gesture.ts'
+import { bandAt, getEntries, getGroups, getLetters, toKey } from '../app/index-rail/model.ts'
+import { HOLD_DELAY, useRailGesture } from '../app/index-rail/use-rail-gesture.ts'
 import { sectionTint } from '../app/section-icon.tsx'
 import { DocsSidebar } from '../app/sidebar.tsx'
 import type { PageLink } from '../plugin/pages.ts'
@@ -328,6 +329,76 @@ describe('getEntries', () => {
 			{ section: 'modules', letter: 'C' },
 			{ section: 'modules', letter: 'E' },
 		])
+	})
+})
+
+describe('useRailGesture', () => {
+	const ENTRIES = [
+		{ section: 'components' },
+		...['A', 'B', 'C'].map((letter) => ({ section: 'components', letter })),
+	]
+
+	/** A track with a band 10 px high for each entry, from 0. */
+	function makeTrack() {
+		const track = document.createElement('div')
+
+		for (const [index, entry] of ENTRIES.entries()) {
+			const mark = document.createElement('span')
+
+			mark.dataset.mark = toKey(entry)
+
+			mark.getBoundingClientRect = () => DOMRect.fromRect({ y: index * 10, width: 28, height: 10 })
+
+			track.append(mark)
+		}
+
+		track.setPointerCapture = vi.fn()
+
+		return track
+	}
+
+	/** A pointer event of `pointerType` at `y` on `track`, with the fields that the hook reads. */
+	const pointer = (track: HTMLElement, y: number, pointerType: string) =>
+		({
+			pointerType,
+			pointerId: 1,
+			isPrimary: true,
+			button: 0,
+			clientY: y,
+			currentTarget: track,
+			preventDefault: vi.fn(),
+		}) as unknown as PointerEvent<HTMLDivElement>
+
+	it('shows the dots of a new hover from the letter where the mouse enters', () => {
+		const track = makeTrack()
+
+		const { result } = renderHook(() => useRailGesture(ENTRIES, vi.fn()))
+
+		act(() => result.current.handlers.onPointerEnter(pointer(track, 15, 'mouse')))
+
+		expect(result.current).toMatchObject({ revealed: 'components', from: 0 })
+
+		act(() => result.current.handlers.onPointerLeave(pointer(track, 15, 'mouse')))
+
+		act(() => result.current.handlers.onPointerEnter(pointer(track, 35, 'mouse')))
+
+		expect(result.current).toMatchObject({ revealed: 'components', from: 2 })
+	})
+
+	it('shows the dots of a new press from the letter of the press', () => {
+		const track = makeTrack()
+
+		const { result } = renderHook(() => useRailGesture(ENTRIES, vi.fn()))
+
+		act(() => result.current.handlers.onPointerDown(pointer(track, 15, 'touch')))
+
+		act(() => result.current.handlers.onPointerUp(pointer(track, 15, 'touch')))
+
+		act(() => result.current.handlers.onPointerDown(pointer(track, 35, 'touch')))
+
+		expect(result.current.from).toBe(2)
+
+		act(() => result.current.handlers.onPointerUp(pointer(track, 35, 'touch')))
 	})
 })
 

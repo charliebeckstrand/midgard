@@ -83,7 +83,9 @@ export function useRailGesture(
 	const findEntry = (band: Band | undefined) =>
 		band && entries.find((entry) => toKey(entry) === band.key)
 
-	// Aims at the section of `entry`. A move in the same section keeps the place where the pointer came.
+	// Aims at the section of `entry`. A move in the same section keeps the place
+	// where the pointer came. A new gesture and a new hover clear the aim first,
+	// so the dots show from the place where they start.
 	const aimAt = (entry: RailEntry) => {
 		const from = entries
 			.filter((candidate) => candidate.section === entry.section && candidate.letter !== undefined)
@@ -144,6 +146,8 @@ export function useRailGesture(
 		onPointerEnter: (event: PointerEvent<HTMLDivElement>) => {
 			if (event.pointerType !== 'mouse') return
 
+			setAim(undefined)
+
 			hover(event)
 
 			setHovered(true)
@@ -163,6 +167,8 @@ export function useRailGesture(
 				top: track.getBoundingClientRect().top,
 				bands: measure(track, entries),
 			}
+
+			setAim(undefined)
 
 			hold.set(() => setBubble(true), HOLD_DELAY)
 
