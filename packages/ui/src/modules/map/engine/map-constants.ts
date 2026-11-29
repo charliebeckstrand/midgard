@@ -87,13 +87,6 @@ export const ROUTE_HIT_WIDTH = 24
 export const GEOFENCE_STROKE_WIDTH = 1.5
 
 /**
- * The geofence wash's opacity, sitting the fill inside its boundary without
- * muddying the geography under it. It is the chart module's area wash
- * (`AREA_FILL_OPACITY`), because the two draw the same thing. @internal
- */
-export const GEOFENCE_FILL_OPACITY = 0.16
-
-/**
  * How many segments a circular geofence's ring holds. The marks project point by
  * point and draw each edge straight, so the count is what makes a circle read
  * round. At 64 the widest gap between the ring and the true circle is under

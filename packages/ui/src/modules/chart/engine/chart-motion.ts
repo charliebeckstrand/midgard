@@ -151,17 +151,6 @@ export const SLICE_UNSWEEP = { duration: duration[500], ease: ease.inOut } as co
 export const SLICE_UNFADE = { duration: duration[200], ease: ease.in } as const
 
 /**
- * Whether the value axis runs vertically for this orientation. It is the one
- * place the mount reveals decide which screen axis to animate. It mirrors the
- * coordinate transpose the rest of the frame reads from `chart-orientation`.
- *
- * @internal
- */
-function valueVertical(orientation: ChartOrientation): boolean {
-	return orientation === 'vertical'
-}
-
-/**
  * The mount grow for one bar: it scales in along the value axis from its
  * baseline end. That is up y for vertical (origin the bottom of a positive
  * bar), and out x for horizontal (origin the left of a positive bar).
@@ -169,7 +158,7 @@ function valueVertical(orientation: ChartOrientation): boolean {
  * @internal
  */
 export function barGrow(orientation: ChartOrientation, positive: boolean) {
-	return valueVertical(orientation)
+	return orientation === 'vertical'
 		? { initial: { scaleY: 0 }, animate: { scaleY: 1 }, style: { originY: positive ? 1 : 0 } }
 		: { initial: { scaleX: 0 }, animate: { scaleX: 1 }, style: { originX: positive ? 0 : 1 } }
 }
@@ -186,7 +175,7 @@ export function barGrow(orientation: ChartOrientation, positive: boolean) {
 export function cellReveal(orientation: ChartOrientation, positive: boolean) {
 	const shown = 'inset(0% 0% 0% 0%) fill-box'
 
-	if (valueVertical(orientation)) {
+	if (orientation === 'vertical') {
 		return {
 			initial: {
 				clipPath: positive ? 'inset(100% 0% 0% 0%) fill-box' : 'inset(0% 0% 100% 0%) fill-box',
@@ -225,7 +214,7 @@ export function cellSteps(count: number): (progress: number) => number {
  * @internal
  */
 export function referenceRise(orientation: ChartOrientation, offset: number) {
-	return valueVertical(orientation)
+	return orientation === 'vertical'
 		? { initial: { y: offset }, animate: { y: 0 } }
 		: { initial: { x: offset }, animate: { x: 0 } }
 }

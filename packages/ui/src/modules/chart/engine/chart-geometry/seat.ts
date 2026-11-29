@@ -7,6 +7,7 @@
  */
 
 import { clamp } from '../../../../utilities/clamp'
+import type { Vec } from '../chart-orientation'
 import { CALLOUT_LINE } from './pie'
 
 /** The radius of the inner arc, as a fraction of the outer arc, when the chart has two or more rows. @internal */
@@ -55,9 +56,6 @@ export type SeatLayout = {
 	/** The angle of the aisle at the majority, or `null` where the chamber has no aisle. */
 	aisle: number | null
 }
-
-/** A point in unit space or in px. @internal */
-type Point = { x: number; y: number }
 
 /**
  * The number of rows that keeps the seats about as far apart along an arc as
@@ -308,11 +306,11 @@ export type MajorityMark = {
 	/** The dashes of the line down the aisle, from its outer end to its inner end. */
 	dashes: { x1: number; y1: number; x2: number; y2: number }[]
 	/** The outer end of the line, past the outer arc. */
-	top: Point
+	top: Vec
 }
 
 /** The point at `radius` from the center of the arcs, at `angle`. @internal */
-function polar(radius: number, angle: number): Point {
+function polar(radius: number, angle: number): Vec {
 	return { x: radius * Math.cos(angle), y: -radius * Math.sin(angle) }
 }
 

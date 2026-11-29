@@ -6,7 +6,8 @@
  */
 
 import { coord } from '../chart-coords'
-import { decimateRun, type LinePoint, polylinePath } from './line'
+import type { Vec } from '../chart-orientation'
+import { decimateRun, polylinePath } from './line'
 
 /** One stacked series' drawable marks. @internal */
 export type StackedAreaGeometry = {
@@ -15,7 +16,7 @@ export type StackedAreaGeometry = {
 	/** The filled ribbon between this top edge and the one below it. */
 	area: string
 	/** The top-edge points, for the opt-in markers. */
-	points: LinePoint[]
+	points: Vec[]
 }
 
 /**
@@ -44,10 +45,10 @@ export function stackedAreas(
 
 	// The drawn top edge of the ribbon below; `null` under the first ribbon, which
 	// closes on the zero line.
-	let below: LinePoint[] | null = null
+	let below: Vec[] | null = null
 
 	return seriesValues.map((values) => {
-		const points = new Array<LinePoint>(count)
+		const points = new Array<Vec>(count)
 
 		for (let index = 0; index < count; index++) {
 			const total = (totals[index] as number) + (values[index] ?? 0)
@@ -68,14 +69,14 @@ export function stackedAreas(
 
 		if (below) {
 			for (let index = below.length - 1; index >= 0; index--) {
-				const point = below[index] as LinePoint
+				const point = below[index] as Vec
 
 				area += ` L ${coord(point.x)} ${coord(point.y)}`
 			}
 		} else {
 			const zero = coord(map(0))
 
-			area += ` L ${coord((top.at(-1) as LinePoint).x)} ${zero} L ${coord((top[0] as LinePoint).x)} ${zero}`
+			area += ` L ${coord((top.at(-1) as Vec).x)} ${zero} L ${coord((top[0] as Vec).x)} ${zero}`
 		}
 
 		below = top

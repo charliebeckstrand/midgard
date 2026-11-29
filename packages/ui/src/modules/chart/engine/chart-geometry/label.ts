@@ -47,15 +47,6 @@ const LABEL_HALF = LABEL_HEIGHT / 2
 const LABEL_PAD = 3
 
 /**
- * The gap from a point to the near side of the box of a label level with it:
- * the reach of the marker ring, so the box clears the marker. The text starts
- * {@link LABEL_PAD} further out.
- *
- * @internal
- */
-const MARKER_CLEARANCE = MARKER_REACH
-
-/**
  * The y that a value label centers on beside a point at `y`. It takes its
  * preferred side, `above` or below, and flips to the other side where the
  * preferred one would clip the plot. The endpoint labels share this flip.
@@ -307,13 +298,14 @@ function extremeSpots(candidate: Candidate, width: number, plot: PlotRect): Spot
 
 	if (!fitsAcross(level, plot)) return spots
 
-	const right = x + MARKER_CLEARANCE
+	// The box clears the marker ring, and the text starts one pad further out.
+	const right = x + MARKER_REACH
 
 	if (right + width <= plot.x + plot.width) {
 		spots.push({ x: right + LABEL_PAD, y: level, anchor: 'start', x0: right, x1: right + width })
 	}
 
-	const left = x - MARKER_CLEARANCE
+	const left = x - MARKER_REACH
 
 	if (left - width >= plot.x) {
 		spots.push({ x: left - LABEL_PAD, y: level, anchor: 'end', x0: left - width, x1: left })
