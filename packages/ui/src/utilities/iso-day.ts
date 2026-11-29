@@ -26,23 +26,61 @@ export function toIsoDay(date: Date): string {
 }
 
 /**
+ * The fields of a wall-clock datetime. A month counts from 1. A Gregorian
+ * `CalendarDate` or `CalendarDateTime` fits this type.
+ *
+ * @internal
+ */
+type WallClock = {
+	era?: string
+	year: number
+	month: number
+	day: number
+	hour?: number
+	minute?: number
+	second?: number
+	millisecond?: number
+}
+
+/**
+ * The local `Date` of a wall-clock datetime in the runtime zone. A time that
+ * is not set is 0.
+ *
+ * @remarks An `era` of `'BC'` counts `year` back from 1 BC, which is the year
+ * 0 of `setFullYear`. `setFullYear` sets the day, because the
+ * `Date(year, month, day)` constructor reads the years 0 to 99 as 1900 to
+ * 1999. A wall time in a daylight-saving gap resolves forward past the gap.
+ * @param fields - The wall-clock fields.
+ * @returns The local `Date` of the fields.
+ * @internal
+ */
+export function localWallDate({
+	era,
+	year,
+	month,
+	day,
+	hour = 0,
+	minute = 0,
+	second = 0,
+	millisecond = 0,
+}: WallClock): Date {
+	const local = new Date(0)
+
+	local.setFullYear(era === 'BC' ? 1 - year : year, month - 1, day)
+
+	local.setHours(hour, minute, second, millisecond)
+
+	return local
+}
+
+/**
  * The local midnight of the day of an ISO date. It is the inverse of
  * {@link toIsoDay}.
  *
- * @remarks `setFullYear` sets the day, because the `Date(year, month, day)`
- * constructor reads the years 0 to 99 as 1900 to 1999.
  * @param iso - An ISO date, `YYYY-MM-DD`.
  * @returns The local-midnight `Date` of the day.
  * @throws When `iso` is not a valid ISO date.
  */
 export function fromIsoDay(iso: string): Date {
-	const { year, month, day } = parseDate(iso)
-
-	const local = new Date(0)
-
-	local.setFullYear(year, month - 1, day)
-
-	local.setHours(0, 0, 0, 0)
-
-	return local
+	return localWallDate(parseDate(iso))
 }

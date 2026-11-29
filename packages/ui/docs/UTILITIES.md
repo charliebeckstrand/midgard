@@ -191,6 +191,7 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 |---|---|
 | `toIsoDay` | The ISO date (`YYYY-MM-DD`) of the local day of a `Date`, with a four-digit year. A year outside 1 to 9999 throws, because the form holds no other year. The calendar keys each day cell with it. Import it from `utilities/iso-day`. An app imports it from `ui/core` ([`CORE.md`](CORE.md)). |
 | `fromIsoDay` | The local midnight of the day of an ISO date. The date picker reads the day of a focused cell with it. Import it from `utilities/iso-day`. An app imports it from `ui/core`. |
+| `localWallDate` | The local `Date` of wall-clock fields, with the month from 1. It reads the years 0 to 99 as those years, which the `Date` constructor does not. A `'BC'` era counts back from 1 BC. `fromIsoDay`, the calendar, the chart time axis, and the grid fill build a local `Date` through it. Import it from `utilities/iso-day`. |
 
 ## Measurement
 
