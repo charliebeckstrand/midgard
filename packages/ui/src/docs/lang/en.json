@@ -8271,6 +8271,22 @@
 		"defaultMessage": "Zoom overview",
 		"description": "The label of a field of a playground in the docs. The field sets the prop zoomOverview of MapPlat."
 	},
+	"docs.railMode.icons": {
+		"defaultMessage": "Icons",
+		"description": "The option of the sidebar navigation setting that shows only the icon of each section on the index rail."
+	},
+	"docs.railMode.label": {
+		"defaultMessage": "Sidebar navigation",
+		"description": "The label of the setting that chooses how the index rail at the side of the docs sidebar shows."
+	},
+	"docs.railMode.none": {
+		"defaultMessage": "None",
+		"description": "The option of the sidebar navigation setting that shows no index rail."
+	},
+	"docs.railMode.rail": {
+		"defaultMessage": "Rail",
+		"description": "The option of the sidebar navigation setting that shows the whole index rail: the icon of each section and the letters of its pages."
+	},
 	"docs.search.button": {
 		"defaultMessage": "Search",
 		"description": "The label of each button that opens the search of the docs: the button at the top of the sidebar, and the icon button in the bar at the top of a narrow screen."
