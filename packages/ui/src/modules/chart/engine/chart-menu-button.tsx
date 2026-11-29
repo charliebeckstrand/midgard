@@ -16,8 +16,6 @@ import { useChartMenu } from './context'
 
 /** Props for {@link ChartMenuButton}. @internal */
 export type ChartMenuButtonProps = {
-	/** The chart title, which names the button. */
-	title?: string
 	/**
 	 * Where this copy of the button renders. `'host'` puts it in the header row
 	 * of the box around the chart, and renders nothing outside such a box.
@@ -58,7 +56,7 @@ export type ChartMenuButtonProps = {
  *
  * @internal
  */
-export function ChartMenuButton({ title, place }: ChartMenuButtonProps) {
+export function ChartMenuButton({ place }: ChartMenuButtonProps) {
 	const chartMenu = useChartMenu()
 
 	const host = useHeaderActions()
@@ -78,7 +76,7 @@ export function ChartMenuButton({ title, place }: ChartMenuButtonProps) {
 		<ChartMenuButtonBox place={place}>
 			<Menu placement="bottom-end" capped={chartMenu?.capped}>
 				<MenuTrigger>
-					<ChartMenuTriggerButton title={title} />
+					<ChartMenuTriggerButton title={chartMenu?.name} />
 				</MenuTrigger>
 
 				<MenuContent>
@@ -101,7 +99,7 @@ export function ChartMenuButton({ title, place }: ChartMenuButtonProps) {
 		>
 			{viewData && (
 				<ChartViewDataButton
-					title={title}
+					title={chartMenu?.name}
 					disabled={viewData.disabled}
 					onClick={viewData.onAction}
 				/>
