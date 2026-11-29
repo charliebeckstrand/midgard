@@ -63,6 +63,10 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 				<CalendarRange
 					ref={calendarRef}
 					onDayClick={calendar.onDayClick}
+					// The resolved state of the picker, so an explicit prop on the picker
+					// also wins over the Control in the calendar.
+					disabled={state.disabled}
+					readOnly={state.readOnly}
 					min={props.min}
 					max={props.max}
 					rangeStart={calendar.rangeStart}
