@@ -231,8 +231,8 @@ function currentMark(
 }
 
 /**
- * How long a touch stays on the rail before the bubble shows, in milliseconds.
- * A tap ends sooner, so a tap does not flash the bubble.
+ * How long a touch stays on the rail before the bubble and the dots show, in
+ * milliseconds. A tap ends sooner, so a tap does not flash them.
  */
 export const HOLD_DELAY = 250
 
@@ -354,15 +354,14 @@ export function IndexRail({
 	// `HOLD_DELAY`.
 	const [bubble, setBubble] = useState(false)
 
-	// The dots show while a gesture holds the rail, or while a mouse is on it.
-	// They show from the entry of the press outward.
-	const [scrubbing, setScrubbing] = useState(false)
-
+	// The dots show with the bubble, or while a mouse is on the rail. Thus a tap
+	// jumps with no flash of the dots, and a hold or a slide shows them. They
+	// show from the entry of the press outward.
 	const [hovered, setHovered] = useState(false)
 
 	const [origin, setOrigin] = useState(0)
 
-	const revealed = scrubbing || hovered
+	const revealed = bubble || hovered
 
 	// The timer of a touch that shows the bubble. It clears on the unmount, so a
 	// gesture that the unmount interrupts does not show the bubble later.
@@ -464,8 +463,6 @@ export function IndexRail({
 		cursor.end()
 
 		setBubble(false)
-
-		setScrubbing(false)
 	}
 
 	const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -479,8 +476,6 @@ export function IndexRail({
 		gesture.current = { top, height }
 
 		setOrigin(entryAt(event.clientY, top, height, weights))
-
-		setScrubbing(true)
 
 		hold.set(() => setBubble(true), HOLD_DELAY)
 
