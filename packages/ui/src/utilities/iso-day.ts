@@ -28,6 +28,8 @@ export function toIsoDay(date: Date): string {
 /**
  * The fields of a wall-clock datetime. A month counts from 1. A Gregorian
  * `CalendarDate` or `CalendarDateTime` fits this type.
+ *
+ * @internal
  */
 type WallClock = {
 	era?: string
@@ -50,6 +52,7 @@ type WallClock = {
  * 1999. A wall time in a daylight-saving gap resolves forward past the gap.
  * @param fields - The wall-clock fields.
  * @returns The local `Date` of the fields.
+ * @internal
  */
 export function localWallDate({
 	era,
