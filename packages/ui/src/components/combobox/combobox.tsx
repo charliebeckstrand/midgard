@@ -7,6 +7,7 @@ import {
 	type ComponentProps,
 	type KeyboardEvent,
 	type ReactNode,
+	type Ref,
 	type RefObject,
 	useCallback,
 	useEffect,
@@ -266,6 +267,11 @@ type ComboboxBaseProps<T> = {
 	 * It does not run while the combobox is read-only or disabled, because the lock blocks each commit.
 	 */
 	onPaste?: ClipboardEventHandler<HTMLInputElement>
+	/**
+	 * The ref of the element that takes the focus: the input. Give it as the
+	 * `initialFocus` of a `DialogPanel`, or focus it on mount.
+	 */
+	ref?: Ref<HTMLInputElement>
 	/** Root slot identifier. Wrappers override it to stamp their own name. */
 	'data-slot'?: string
 	/**
@@ -494,6 +500,7 @@ export function Combobox<T>({
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledby,
 	'aria-describedby': ariaDescribedBy,
+	ref,
 	'data-slot': slot = 'combobox',
 	children,
 }: ComboboxProps<T>) {
@@ -933,6 +940,7 @@ export function Combobox<T>({
 							id={scope.id}
 							ref={inputRef}
 							resetRef={resetRef}
+							consumerRef={ref}
 							type="text"
 							// The prop wins, then the Control, then 'off'. The default is not a
 							// parameter default, because that counts as the prop and hides the

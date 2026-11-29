@@ -1,4 +1,4 @@
-import { type ReactElement, useState } from 'react'
+import { createRef, type ReactElement, useState } from 'react'
 import { describe, expect, vi } from 'vitest'
 import { Control } from '../../components/control'
 import { DatePicker, type DatePickerProps } from '../../components/date-picker'
@@ -196,6 +196,29 @@ describe('DatePicker', () => {
 		)
 
 		expect(bySlot(container, 'datepicker-button')).toBeEnabled()
+	})
+
+	// The calendar takes the resolved state of the picker, not the Control.
+	it('lets an explicit readOnly={false} pick a day under a read-only Control', async () => {
+		const onValueChange = vi.fn()
+
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<Control readOnly>
+				<DatePicker
+					readOnly={false}
+					defaultValue={new Date(2025, 5, 15)}
+					onValueChange={onValueChange}
+				/>
+			</Control>,
+		)
+
+		await user.click(getSlot(container, 'datepicker-button'))
+
+		await user.click(findDay(20))
+
+		expect(onValueChange).toHaveBeenCalledTimes(1)
 	})
 
 	it('surfaces required state from an enclosing Control', () => {
@@ -1985,5 +2008,43 @@ describe('DatePicker + Form', () => {
 		expect(submitted[0].getDate()).toBe(12)
 
 		expect(submitted[1].getDate()).toBe(18)
+	})
+})
+
+describe('DatePicker ref', () => {
+	it('gives the ref the trigger button without `input`', () => {
+		const ref = createRef<HTMLButtonElement>()
+
+		const { container } = renderUI(<DatePicker ref={ref} />)
+
+		expect(ref.current).toBe(getSlot(container, 'datepicker-button'))
+
+		expect(ref.current).toBeInstanceOf(HTMLButtonElement)
+	})
+
+	it('gives the ref the typed input with `input`', () => {
+		const ref = createRef<HTMLInputElement>()
+
+		const { container } = renderUI(<DatePicker input ref={ref} />)
+
+		expect(ref.current).toBe(getSlot(container, 'datepicker-input'))
+
+		expect(ref.current).toBeInstanceOf(HTMLInputElement)
+	})
+
+	it('gives the ref the trigger button of a range', () => {
+		const ref = createRef<HTMLButtonElement>()
+
+		const { container } = renderUI(<DatePicker range ref={ref} />)
+
+		expect(ref.current).toBe(getSlot(container, 'datepicker-button'))
+	})
+
+	it('gives the ref the trigger button of relative dates', () => {
+		const ref = createRef<HTMLButtonElement>()
+
+		const { container } = renderUI(<DatePicker relative ref={ref} />)
+
+		expect(ref.current).toBe(getSlot(container, 'datepicker-button'))
 	})
 })

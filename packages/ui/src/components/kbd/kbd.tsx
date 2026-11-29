@@ -1,12 +1,15 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { type KbdVariants, k } from '../../recipes/kata/kbd'
+import { Tooltip } from '../tooltip'
+import type { TooltipProp } from '../tooltip/tooltip-prop'
 
 /** Props for {@link Kbd}: an optional `size` atop native `<kbd>` attributes. */
-export type KbdProps = ComponentProps<'kbd'> & {
-	/** The density step. Omit it to take the step of the nearest density scope. A step makes the key a density scope. */
-	size?: KbdVariants['size']
-}
+export type KbdProps = TooltipProp &
+	ComponentProps<'kbd'> & {
+		/** The density step. Omit it to take the step of the nearest density scope. A step makes the key a density scope. */
+		size?: KbdVariants['size']
+	}
 
 /**
  * A key of the keyboard, shown as a keycap. Write a modifier as part of the
@@ -29,10 +32,12 @@ export type KbdProps = ComponentProps<'kbd'> & {
  * Button or Badge, the key keeps the text color of the fill. It then has no
  * fill of its own, so the text keeps 4.5:1, and an outline shows its edge.
  */
-export function Kbd({ size, className, children, ...props }: KbdProps) {
+export function Kbd({ size, className, children, tooltip, ...props }: KbdProps) {
 	return (
-		<kbd data-slot="kbd" data-density={size} className={cn(k().base, className)} {...props}>
-			{children}
-		</kbd>
+		<Tooltip content={tooltip}>
+			<kbd data-slot="kbd" data-density={size} className={cn(k().base, className)} {...props}>
+				{children}
+			</kbd>
+		</Tooltip>
 	)
 }

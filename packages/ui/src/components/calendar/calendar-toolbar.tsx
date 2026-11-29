@@ -28,6 +28,8 @@ type CalendarToolbarProps = {
 	 * that a date picker can map a focused button to its header zone.
 	 */
 	slot?: string
+	/** Disables the two chevron buttons. */
+	disabled?: boolean
 }
 
 /**
@@ -50,13 +52,17 @@ export function CalendarToolbar({
 	nextIndex,
 	children,
 	slot,
+	disabled,
 }: CalendarToolbarProps) {
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: a keydown delegation surface for the buttons in the row, not an interactive control. Each button is a Tab stop.
 		<div ref={toolbarRef} data-slot={slot} onKeyDown={onKeyDown} className={k().header}>
+			{/* A step of the view writes no field, so a locked scope leaves it live. */}
 			<IconButton
+				lockable={false}
 				variant="plain"
 				onClick={onPrev}
+				disabled={disabled}
 				aria-label={prevLabel}
 				icon={ChevronLeft}
 				mirror
@@ -65,8 +71,10 @@ export function CalendarToolbar({
 			/>
 			{children}
 			<IconButton
+				lockable={false}
 				variant="plain"
 				onClick={onNext}
+				disabled={disabled}
 				aria-label={nextLabel}
 				icon={ChevronRight}
 				mirror

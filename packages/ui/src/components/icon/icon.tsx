@@ -4,9 +4,11 @@ import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { Glyph } from '../../primitives/glyph'
 import { k, mirror as mirrorClass, type scale } from '../../recipes/kata/icon'
+import { Tooltip } from '../tooltip'
+import type { TooltipProp } from '../tooltip/tooltip-prop'
 
 /** Props for {@link Icon}: the `icon` to draw, plus `size` and an optional accessible `label`. */
-export type IconProps = {
+export type IconProps = TooltipProp & {
 	/**
 	 * A Lucide icon, such as `X` from `lucide-react`, or an element to clone. A
 	 * Lucide icon draws through `Glyph`, so the icon that `<UIProvider icons>`
@@ -58,7 +60,7 @@ export type IconProps = {
  * as `role="img"` with that accessible name; without one the icon is
  * decorative and stays `aria-hidden`.
  */
-export function Icon({ icon, size, mirror = false, className, label }: IconProps) {
+export function Icon({ icon, size, mirror = false, className, label, tooltip }: IconProps) {
 	const numeric = typeof size === 'number'
 
 	const a11yProps = label
@@ -67,7 +69,7 @@ export function Icon({ icon, size, mirror = false, className, label }: IconProps
 
 	const element = isValidElement(icon) ? icon : <Glyph icon={icon} />
 
-	return cloneElement(element as ReactElement<Record<string, unknown>>, {
+	const drawn = cloneElement(element as ReactElement<Record<string, unknown>>, {
 		...a11yProps,
 		'data-slot': 'icon',
 		'data-density': numeric ? undefined : size,
@@ -86,4 +88,6 @@ export function Icon({ icon, size, mirror = false, className, label }: IconProps
 			},
 		}),
 	})
+
+	return <Tooltip content={tooltip}>{drawn}</Tooltip>
 }

@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react'
+import { cloneElement, type ReactElement, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Control } from '../../components/control'
 import { Description, Field, Label, Message } from '../../components/fieldset'
@@ -390,6 +390,22 @@ describe('FileUpload + Control', () => {
 		expect(input).toBeRequired()
 	})
 
+	it('takes `required` and `invalid={false}` as props over the Control', () => {
+		const { container } = renderUI(
+			<Control severity="error">
+				<FileUploadDrop required invalid={false}>
+					Upload
+				</FileUploadDrop>
+			</Control>,
+		)
+
+		const input = fileInput(container)
+
+		expect(input).not.toHaveAttribute('aria-invalid')
+
+		expect(input).toBeRequired()
+	})
+
 	it('points the hidden file input aria-describedby at the control description and message', () => {
 		const { container } = renderUI(
 			<Control id="doc" severity="error">
@@ -583,10 +599,14 @@ describe('FileUpload disabled dropzone', () => {
 	})
 })
 
-// K4-C01: a read-only Control and a locked scope (a Form while a submit runs)
-// make the family read-only. It takes no `readOnly` prop of its own.
+// K4-C01: the `readOnly` prop, a read-only Control, and a locked scope (a Form
+// while a submit runs) make the family read-only.
 describe('FileUpload read-only', () => {
 	const scopes: [string, (node: ReactNode) => ReactElement][] = [
+		[
+			'the readOnly prop',
+			(node) => cloneElement(node as ReactElement<{ readOnly?: boolean }>, { readOnly: true }),
+		],
 		['a read-only Control', (node) => <Control readOnly>{node}</Control>],
 		['a locked scope', (node) => <ControlLockContext value>{node}</ControlLockContext>],
 	]

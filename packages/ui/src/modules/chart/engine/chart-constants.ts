@@ -236,3 +236,9 @@ export const CALLOUT_GAP = 6
  * @internal
  */
 export const CALLOUT_ROOM = CALLOUT_HEIGHT + CALLOUT_GAP
+
+/** The inset of a value label inside its bar, from the baseline end and the leading side. @internal */
+export const BAR_LABEL_INSET = 8
+
+/** The line box of a value label inside a bar, in the label face (`text-xs`). @internal */
+export const BAR_LABEL_HEIGHT = 16

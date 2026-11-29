@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactElement } from 'react'
+import { createRef, type KeyboardEvent, type ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Control } from '../../components/control'
 import { Field, Fieldset, Label } from '../../components/fieldset'
@@ -764,5 +764,21 @@ describe('ListboxOption outside a Listbox', () => {
 		expect(() => renderUI(<ListboxOption value="apple">Apple</ListboxOption>)).toThrow(
 			'ListboxOption must be used within <Listbox> or <Select>',
 		)
+	})
+})
+
+describe('Listbox ref', () => {
+	it('gives the ref the trigger button', () => {
+		const ref = createRef<HTMLButtonElement>()
+
+		const { container } = renderUI(
+			<Listbox ref={ref} aria-label="Page">
+				<ListboxOption value="a">A</ListboxOption>
+			</Listbox>,
+		)
+
+		expect(ref.current).toBe(bySlot(container, 'listbox-button'))
+
+		expect(ref.current).toBeInstanceOf(HTMLButtonElement)
 	})
 })

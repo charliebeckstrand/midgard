@@ -1,10 +1,7 @@
 import { Heart } from 'lucide-react'
 import { IconButton, type IconButtonProps } from 'ui/icon-button'
 
-type IconButtonPlaygroundProps = Pick<
-	IconButtonProps,
-	'variant' | 'color' | 'size' | 'loading' | 'tooltipPlacement'
-> & {
+type IconButtonPlaygroundProps = Pick<IconButtonProps, 'variant' | 'color' | 'size' | 'loading'> & {
 	animate?: boolean
 	defaultPressed?: boolean
 	disabled?: boolean

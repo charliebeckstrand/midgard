@@ -41,6 +41,12 @@ export type TooltipContextValue = {
 	 */
 	floatingContext?: FloatingRootContext
 	/**
+	 * The element that the trigger puts the floating reference on. A panel of
+	 * `true` content reads the accessible name from it. Absent for the
+	 * point-anchored readout.
+	 */
+	reference?: Element | null
+	/**
 	 * The id that `<TooltipTrigger>` stamps on a trigger that has no id of its
 	 * own. Set only while the panel is a dialog, which the trigger names
 	 * through `aria-labelledby`.

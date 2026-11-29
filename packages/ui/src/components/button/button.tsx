@@ -11,6 +11,8 @@ import { TouchTarget } from '../../primitives/touch-target'
 import { k } from '../../recipes/kata/button'
 import { Link } from '../link'
 import { LoadingSpinner } from '../loading'
+import { Tooltip } from '../tooltip'
+import type { TooltipProp } from '../tooltip/tooltip-prop'
 import { loadingProps, lockedProps } from './button-constants'
 import { ButtonHeadless } from './button-headless'
 import { type ButtonBaseProps, hasTextLabel } from './button-utilities'
@@ -21,7 +23,7 @@ import { useButtonDefaults } from './context'
  * behavior flag, `prefix`/`suffix` adornments, and the polymorphic surface (a
  * `<button>`, or an anchor when `href` is set).
  */
-export type ButtonProps = ButtonBaseProps & PolymorphicProps<'button', 'prefix'>
+export type ButtonProps = TooltipProp & ButtonBaseProps & PolymorphicProps<'button', 'prefix'>
 
 /**
  * A button that starts an action. It renders a `<button>`, or a `<Link>` anchor
@@ -45,8 +47,23 @@ export type ButtonProps = ButtonBaseProps & PolymorphicProps<'button', 'prefix'>
  * `type` attribute, so the DOM applies its native `submit` default and the
  * Button submits an enclosing `<Form>`/`<form>`. Pass `type="button"` for
  * non-submitting actions and `type="reset"` to reset.
+ *
+ * `tooltip` adds a tooltip. A tooltip of `true` shows the `aria-label`, so
+ * IconButton and CopyButton take the prop from here.
  */
-export function Button({
+export function Button({ tooltip, ...props }: ButtonProps) {
+	return (
+		<Tooltip content={tooltip}>
+			<ButtonElement {...props} />
+		</Tooltip>
+	)
+}
+
+/** The props of {@link ButtonElement}: the props of the button with no tooltip. @internal */
+type ButtonElementProps = ButtonBaseProps & PolymorphicProps<'button', 'prefix'>
+
+/** The element of a {@link Button}, which its tooltip describes. @internal */
+function ButtonElement({
 	variant: variantProp,
 	color: colorProp,
 	size,
@@ -61,7 +78,7 @@ export function Button({
 	type,
 	'data-slot': slot = 'button',
 	...props
-}: ButtonProps) {
+}: ButtonElementProps) {
 	const headless = useHeadless()
 
 	const { variant, color } = useButtonDefaults({ variant: variantProp, color: colorProp })

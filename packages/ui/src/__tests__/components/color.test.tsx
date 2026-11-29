@@ -18,7 +18,7 @@ import {
 import type { ColorFormat, Hsva } from '../../components/color/types'
 import { useColorState } from '../../components/color/use-color-state'
 import { Control } from '../../components/control'
-import { Description, Field, Label, Message } from '../../components/fieldset'
+import { Description, Field, Fieldset, Label, Message } from '../../components/fieldset'
 import { Form, useFormActions } from '../../modules/form'
 import { contrastRatio, WCAG_NON_TEXT } from '../../utilities/contrast'
 import {
@@ -442,7 +442,7 @@ describe('ColorPanel', () => {
 		expect(bySlot(container, 'color-swatch-check')).toBeNull()
 	})
 
-	// ColorPanel takes no `name`, so a native form must not submit a checked chip.
+	// The `name` of ColorPanel binds a ui Form only, so a native form must not submit a checked chip.
 	it('keeps a checked swatch out of the data of a native form', () => {
 		const { container } = renderUI(
 			<form>
@@ -610,6 +610,155 @@ describe('ColorPanel', () => {
 	})
 })
 
+describe('ColorPanel lock cascade', () => {
+	const swatches = ['#ef4444', '#3b82f6']
+
+	it.each([
+		['its own prop', <ColorPanel key="prop" disabled defaultValue="#ef4444" swatches={swatches} />],
+		[
+			'an enclosing Control',
+			<Control key="control" disabled>
+				<ColorPanel defaultValue="#ef4444" swatches={swatches} />
+			</Control>,
+		],
+		[
+			'a disabled Fieldset',
+			<Fieldset key="fieldset" disabled>
+				<ColorPanel defaultValue="#ef4444" swatches={swatches} disabled={false} />
+			</Fieldset>,
+		],
+	])('disables each part and hides the eyedropper from %s', (_, ui) => {
+		const { container } = renderUI(ui)
+
+		expect(getSlot(container, 'color-panel')).toHaveAttribute('data-disabled')
+
+		expect(getSlot(container, 'color-area')).toHaveAttribute('aria-disabled', 'true')
+
+		expect(getSlot(container, 'color-area')).toHaveAttribute('tabindex', '-1')
+
+		expect(getSlot(container, 'color-slider-input')).toBeDisabled()
+
+		expect(getSlot(container, 'color-hex-input')).toBeDisabled()
+
+		for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled()
+
+		expect(bySlot(container, 'color-eyedropper')).toBeNull()
+	})
+
+	it('lets an explicit disabled={false} win over a disabled Control', () => {
+		const { container } = renderUI(
+			<Control disabled>
+				<ColorPanel defaultValue="#ef4444" disabled={false} />
+			</Control>,
+		)
+
+		expect(getSlot(container, 'color-panel')).not.toHaveAttribute('data-disabled')
+
+		expect(getSlot(container, 'color-slider-input')).toBeEnabled()
+	})
+
+	it.each([
+		[
+			'its own prop',
+			(onValueChange: (value: string) => void) => (
+				<ColorPanel
+					readOnly
+					defaultValue="#ef4444"
+					swatches={swatches}
+					onValueChange={onValueChange}
+				/>
+			),
+		],
+		[
+			'an enclosing Control',
+			(onValueChange: (value: string) => void) => (
+				<Control readOnly>
+					<ColorPanel defaultValue="#ef4444" swatches={swatches} onValueChange={onValueChange} />
+				</Control>
+			),
+		],
+		[
+			'a locked Fieldset',
+			(onValueChange: (value: string) => void) => (
+				<Fieldset readOnly>
+					<ColorPanel defaultValue="#ef4444" swatches={swatches} onValueChange={onValueChange} />
+				</Fieldset>
+			),
+		],
+	])('keeps each part focusable and refuses each change from %s', (_, render) => {
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(render(onValueChange))
+
+		expect(getSlot(container, 'color-panel')).toHaveAttribute('data-readonly')
+
+		const area = getSlot(container, 'color-area')
+
+		expect(area).toHaveAttribute('aria-readonly', 'true')
+
+		expect(area).toHaveAttribute('tabindex', '0')
+
+		const slider = getSlot<HTMLInputElement>(container, 'color-slider-input')
+
+		expect(slider).toBeEnabled()
+
+		expect(slider).toHaveAttribute('aria-readonly', 'true')
+
+		expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-readonly', 'true')
+
+		const hex = getSlot<HTMLInputElement>(container, 'color-hex-input')
+
+		expect(hex).toHaveAttribute('readonly')
+
+		expect(bySlot(container, 'color-eyedropper')).toBeNull()
+
+		fireEvent.keyDown(area, { key: 'ArrowRight' })
+
+		fireEvent.keyDown(slider, { key: 'PageUp' })
+
+		fireEvent.change(slider, { target: { value: '200' } })
+
+		fireEvent.click(screen.getByRole('radio', { name: /#3B82F6/ }))
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		expect(slider).toHaveValue('0')
+
+		expect(screen.getByRole('radio', { name: /#EF4444/ })).toBeChecked()
+	})
+})
+
+describe('ColorPanel + Form', () => {
+	it('seeds the color from Form.defaultValues and writes a change back to the field', () => {
+		renderUI(
+			<Form defaultValues={{ color: '#ef4444' }}>
+				<ColorPanel name="color" defaultValue="#000000" swatches={['#ef4444', '#3b82f6']} />
+				<FieldProbe name="color" />
+			</Form>,
+		)
+
+		expect(screen.getByRole('radio', { name: /#EF4444/ })).toBeChecked()
+
+		fireEvent.click(screen.getByRole('radio', { name: /#3B82F6/ }))
+
+		expect(getFieldProbe('color')).toHaveTextContent('#3b82f6')
+
+		expect(getFieldProbe('color')).toHaveAttribute('data-touched', 'true')
+
+		expect(screen.getByRole('radio', { name: /#3B82F6/ })).toBeChecked()
+	})
+
+	it('paints black, not defaultValue, while the bound field is empty (§7.2)', () => {
+		const { container } = renderUI(
+			<Form defaultValues={{}}>
+				<ColorPanel name="color" defaultValue="#ef4444" />
+			</Form>,
+		)
+
+		expect(getSlot<HTMLInputElement>(container, 'color-hex-input')).toHaveValue('000000')
+	})
+})
+
 describe('ColorPicker', () => {
 	it('shows the warning ring of an enclosing Control', () => {
 		const { container } = renderUI(
@@ -629,6 +778,20 @@ describe('ColorPicker', () => {
 		)
 
 		expect(bySlot(container, 'color-picker-button')).toBeEnabled()
+	})
+
+	it('makes an open panel read-only when readOnly turns on', () => {
+		const { container, rerender } = renderUI(<ColorPicker defaultValue="#ef4444" />)
+
+		fireEvent.click(getSlot(container, 'color-picker-button'))
+
+		expect(getSlot(document.body, 'color-area')).not.toHaveAttribute('aria-readonly')
+
+		rerender(<ColorPicker defaultValue="#ef4444" readOnly />)
+
+		expect(getSlot(document.body, 'color-panel')).toHaveAttribute('data-readonly')
+
+		expect(getSlot(document.body, 'color-area')).toHaveAttribute('aria-readonly', 'true')
 	})
 
 	it('lets a panel that is open when readOnly turns on close from the trigger', () => {
@@ -976,12 +1139,12 @@ describe('ColorPicker', () => {
 
 	// A read-only picker writes no color, so the panel that a controlled `open`
 	// shows takes no input, as the DatePicker under readOnly drops its footer.
-	it('shows a disabled panel under a controlled open while readOnly', () => {
+	it('shows a read-only panel under a controlled open while readOnly', () => {
 		renderUI(<ColorPicker defaultValue="#ef4444" readOnly open onOpenChange={() => {}} />)
 
 		const dialog = screen.getByRole('dialog')
 
-		expect(inside(dialog).getByRole('textbox')).toBeDisabled()
+		expect(inside(dialog).getByRole('textbox')).toHaveAttribute('readonly')
 	})
 
 	it('leaves the positioning wrapper free of floating-ui popup attributes', () => {
@@ -1296,5 +1459,17 @@ describe('useColorState', () => {
 		rerender({ alpha: false })
 
 		expect(result.current.hsva.a).toBe(1)
+	})
+})
+
+describe('ColorPicker ref', () => {
+	it('gives the ref the trigger button', () => {
+		const ref = createRef<HTMLButtonElement>()
+
+		const { container } = renderUI(<ColorPicker ref={ref} />)
+
+		expect(ref.current).toBe(getSlot(container, 'color-picker-button'))
+
+		expect(ref.current).toBeInstanceOf(HTMLButtonElement)
 	})
 })

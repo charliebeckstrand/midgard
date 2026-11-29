@@ -30,6 +30,24 @@ export type FileUploadSharedProps = {
 	 * @defaultValue `false`, or the state of the enclosing Control or Field.
 	 */
 	disabled?: boolean
+	/**
+	 * Shows the selection and refuses each change. The trigger keeps the focus,
+	 * but opens no picker, takes no drop, and clears nothing.
+	 * @defaultValue `false`, or the state of the enclosing Control.
+	 */
+	readOnly?: boolean
+	/**
+	 * Requires at least one file. A held selection meets it.
+	 * @defaultValue `false`, or the state of the enclosing Control.
+	 */
+	required?: boolean
+	/**
+	 * Sets the invalid state on or off, over the bound field, a refused pick or
+	 * drop, and the Control. When omitted, a field error or a refusal sets it,
+	 * and else it inherits from the enclosing Control.
+	 * @defaultValue `false`, or `true` when the bound form field has an error, the last pick or drop refused files, or the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
 	/** Maximum size per file, in bytes. Oversized files are routed to `onReject`. */
 	maxSize?: number
 	/** Maximum number of accepted files. Overflow (in selection order) is routed to `onReject`. */

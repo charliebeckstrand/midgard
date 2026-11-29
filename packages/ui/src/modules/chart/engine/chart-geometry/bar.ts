@@ -6,7 +6,14 @@
  * {@link barPath} and {@link barSpanFields}.
  */
 
-import { BAR_END_RADIUS, BAR_MAX_WIDTH, MARK_GAP } from '../chart-constants'
+import {
+	BAR_END_RADIUS,
+	BAR_LABEL_HEIGHT,
+	BAR_LABEL_INSET,
+	BAR_MAX_WIDTH,
+	MARK_GAP,
+	TICK_CHAR_WIDTH,
+} from '../chart-constants'
 import { coord } from '../chart-coords'
 import type { ChartOrientation } from '../chart-orientation'
 import type { BandScale } from '../chart-scale'
@@ -415,4 +422,99 @@ export function stackedBarSnaps(
 	}
 
 	return { points, series }
+}
+
+/** Where a value label sits along its bar: at the baseline end, the middle, or the far end. @internal */
+export type BarValueLabelPosition = 'start' | 'center' | 'end'
+
+/** One value label inside a bar ({@link barValueLabels}): its text centers on (`x`, `y`). @internal */
+export type BarValueLabel = {
+	/** The index of the series in `marks`. */
+	series: number
+	datum: number
+	text: string
+	x: number
+	y: number
+}
+
+/**
+ * The value label inside each bar. It sits along the bar at `position`: the
+ * baseline end (`'start'`), the middle (`'center'`), or the far end (`'end'`),
+ * {@link BAR_LABEL_INSET} in from an end. Across the bar, it centers. A label
+ * that does not fit inside its bar, along it or across it, does not draw. The
+ * width of a label is an estimate at {@link TICK_CHAR_WIDTH} for each
+ * character: the labels are tabular numbers, and the estimate is a little
+ * wide, so a label that draws fits.
+ *
+ * @param texts - The text of each bar, aligned with `marks`; `null` draws no label.
+ * @internal
+ */
+export function barValueLabels(
+	marks: readonly (readonly (BarMark | null)[])[],
+	texts: readonly (readonly (string | null)[])[],
+	orientation: ChartOrientation = 'vertical',
+	position: BarValueLabelPosition = 'center',
+): BarValueLabel[] {
+	return marks.flatMap((row, series) =>
+		row.flatMap((mark, datum) => {
+			const text = texts[series]?.[datum]
+
+			const place = mark && text ? valueLabelAt(mark, text, orientation, position) : null
+
+			return place ? [{ series, datum, text: text ?? '', ...place }] : []
+		}),
+	)
+}
+
+/**
+ * The center of a label of `size` along a span from `low` to `high`, at
+ * `position`. The bar starts at its baseline at `low` where `fromLow`, and at
+ * `high` otherwise.
+ *
+ * @internal
+ */
+function alongSpan(
+	low: number,
+	high: number,
+	size: number,
+	position: BarValueLabelPosition,
+	fromLow: boolean,
+): number {
+	if (position === 'center') return (low + high) / 2
+
+	const atLow = (position === 'start') === fromLow
+
+	return atLow ? low + BAR_LABEL_INSET + size / 2 : high - BAR_LABEL_INSET - size / 2
+}
+
+/** Where the value label of one bar sits, or `null` where it does not fit ({@link barValueLabels}). @internal */
+function valueLabelAt(
+	mark: BarMark,
+	text: string,
+	orientation: ChartOrientation,
+	position: BarValueLabelPosition,
+): Pick<BarValueLabel, 'x' | 'y'> | null {
+	const textWidth = text.length * TICK_CHAR_WIDTH
+
+	const width = mark.x1 - mark.x
+
+	const height = mark.bottom - mark.top
+
+	// Along a vertical bar, the label keeps the inset from each end. Across a
+	// horizontal bar, it needs its line box alone.
+	const room =
+		orientation === 'vertical' ? BAR_LABEL_HEIGHT + 2 * BAR_LABEL_INSET : BAR_LABEL_HEIGHT
+
+	if (width < textWidth + 2 * BAR_LABEL_INSET || height < room) return null
+
+	// A positive vertical bar starts at its bottom, and a positive horizontal bar at its left.
+	return orientation === 'vertical'
+		? {
+				x: (mark.x + mark.x1) / 2,
+				y: alongSpan(mark.top, mark.bottom, BAR_LABEL_HEIGHT, position, !mark.positive),
+			}
+		: {
+				x: alongSpan(mark.x, mark.x1, textWidth, position, mark.positive),
+				y: (mark.top + mark.bottom) / 2,
+			}
 }

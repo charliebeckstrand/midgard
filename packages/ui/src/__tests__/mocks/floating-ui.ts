@@ -16,9 +16,15 @@ type MockContext = {
 	open?: boolean
 	onOpenChange?: (open: boolean, ...rest: unknown[]) => void
 	// The real context tracks the mounted reference/floating elements as state.
-	// Both stay null here (nothing mounts a real floating element) which is
-	// what consumers reading `context.elements.floating` expect off the browser.
-	elements?: { reference: Element | null; floating: HTMLElement | null }
+	// The position reference and the floating element stay null here (nothing
+	// mounts a real floating element), which is what consumers reading
+	// `context.elements.floating` expect off the browser. `domReference` holds
+	// the node that `refs.setReference` gets, as in the real context.
+	elements?: {
+		reference: Element | null
+		floating: HTMLElement | null
+		domReference?: Element | null
+	}
 	// The real context keeps the event of the last open in `dataRef`. The mock
 	// passes no event to `onOpenChange`, so the record stays empty.
 	dataRef?: RefObject<{ openEvent?: Event }>
@@ -58,7 +64,7 @@ function createMockEvents(): MockEvents {
  * it keeps one identity for the mount and calls the newest option, as the
  * effect event of the real context does (CONVENTIONS §10.7).
  */
-function useMockContext(options: MockContext): MockContext {
+function useMockContext(options: MockContext, domReference: Element | null = null): MockContext {
 	const [events] = useState(createMockEvents)
 
 	const onOpenChange = useStableEvent((open: boolean, ...rest: unknown[]) => {
@@ -70,9 +76,37 @@ function useMockContext(options: MockContext): MockContext {
 	return {
 		open: options?.open,
 		onOpenChange,
-		elements: { reference: null, floating: null },
+		elements: { reference: null, floating: null, domReference },
 		dataRef: useRef({}),
 		events,
+	}
+}
+
+/**
+ * The `useFloating` of the mock. The node that `refs.setReference` gets is
+ * state, as in the real hook, so `context.elements.domReference` holds it.
+ */
+function useMockFloating(options: MockContext) {
+	const [domReference, setReference] = useState<Element | null>(null)
+
+	return {
+		refs: {
+			setReference,
+			setPositionReference: noop,
+			setFloating: noop,
+			reference: { current: domReference },
+			floating: { current: null },
+			domReference: { current: domReference },
+		},
+		floatingStyles: { position: 'absolute', left: 0, top: 0 },
+		context: useMockContext(options, domReference),
+		x: 0,
+		y: 0,
+		strategy: 'absolute',
+		placement: 'bottom',
+		middlewareData: {},
+		isPositioned: true,
+		update: noop,
 	}
 }
 
@@ -252,25 +286,7 @@ const floatingUIMock = {
 	useHover: (): MockInteraction => ({}),
 	useMergeRefs,
 	useFloatingRootContext: useMockContext,
-	useFloating: (options: MockContext) => ({
-		refs: {
-			setReference: noop,
-			setPositionReference: noop,
-			setFloating: noop,
-			reference: { current: null },
-			floating: { current: null },
-			domReference: { current: null },
-		},
-		floatingStyles: { position: 'absolute', left: 0, top: 0 },
-		context: useMockContext(options),
-		x: 0,
-		y: 0,
-		strategy: 'absolute',
-		placement: 'bottom',
-		middlewareData: {},
-		isPositioned: true,
-		update: noop,
-	}),
+	useFloating: useMockFloating,
 	useInteractions: (interactions: MockInteraction[] = []) => ({
 		getReferenceProps: (userProps: MockProps = {}) =>
 			mergeProps([...interactions.map((interaction) => interaction?.reference), userProps]),

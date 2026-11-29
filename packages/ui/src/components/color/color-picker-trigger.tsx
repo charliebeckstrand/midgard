@@ -1,5 +1,6 @@
 'use client'
 
+import type { Ref } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { useIntl } from '../../primitives/intl/use-intl'
@@ -26,6 +27,8 @@ type ColorPickerTriggerProps = {
 	size?: ScaleStep<typeof scale>
 	/** The name of the trigger when no Field label names it. */
 	'aria-label'?: string
+	/** The ref of the consumer of the picker, which the trigger button gets. */
+	ref?: Ref<HTMLButtonElement>
 	className?: string
 }
 
@@ -46,6 +49,7 @@ export function ColorPickerTrigger({
 	alpha,
 	size,
 	'aria-label': ariaLabel,
+	ref,
 	className,
 }: ColorPickerTriggerProps) {
 	const intl = useIntl()
@@ -63,6 +67,7 @@ export function ColorPickerTrigger({
 			size={size}
 			label={ariaLabel ?? intl.formatMessage(colorMessages.picker)}
 			data-slot="color-picker-button"
+			ref={ref}
 			className={className}
 		>
 			<span

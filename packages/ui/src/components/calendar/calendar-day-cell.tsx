@@ -75,6 +75,9 @@ export const CalendarDayCell = memo(function CalendarDayCell({
 
 	return (
 		<Button
+			// The calendar owns its lock: a locked scope makes it read-only, so the
+			// day keeps the focus and the calendar refuses the pick.
+			lockable={false}
 			type="button"
 			id={id}
 			role="option"

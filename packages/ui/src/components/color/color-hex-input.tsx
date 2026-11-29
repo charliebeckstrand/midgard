@@ -32,7 +32,7 @@ const SHORT_HEX = /^#?[0-9a-f]{3,4}$/i
 export function ColorHexInput() {
 	const intl = useIntl()
 
-	const { hsva, setHsva, alpha, disabled } = useColorPanelContext()
+	const { hsva, setHsva, alpha, disabled, readOnly } = useColorPanelContext()
 
 	const control = useControl()
 
@@ -83,6 +83,7 @@ export function ColorHexInput() {
 					onChange={handleChange}
 					onBlur={handleBlur}
 					disabled={disabled}
+					readOnly={readOnly}
 					variant={control?.variant}
 					data-slot="color-hex-input"
 					prefix="#"

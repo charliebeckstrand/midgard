@@ -52,6 +52,8 @@ export function MapZoomControls({
 
 	// The tooltips face away from the plot, across the axis of the group. A
 	// flip then puts a tooltip on the plot, never on the next button.
+	const tooltip = { content: true, placement }
+
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is a form part, and the group holds no field.
 		<div
@@ -66,9 +68,8 @@ export function MapZoomControls({
 			<IconButton
 				variant="plain"
 				lockable={false}
-				tooltip
+				tooltip={tooltip}
 				aria-label={intl.formatMessage(mapMessages.zoomIn)}
-				tooltipPlacement={placement}
 				icon={<Glyph icon={ZoomIn} />}
 				disabled={transform.k >= max}
 				onClick={() => step('in')}
@@ -76,9 +77,8 @@ export function MapZoomControls({
 			<IconButton
 				variant="plain"
 				lockable={false}
-				tooltip
+				tooltip={tooltip}
 				aria-label={intl.formatMessage(mapMessages.zoomOut)}
-				tooltipPlacement={placement}
 				icon={<Glyph icon={ZoomOut} />}
 				disabled={transform.k <= MAP_ZOOM_FIT}
 				onClick={() => step('out')}
@@ -86,9 +86,8 @@ export function MapZoomControls({
 			<IconButton
 				variant="plain"
 				lockable={false}
-				tooltip
+				tooltip={tooltip}
 				aria-label={intl.formatMessage(mapMessages.zoomFit)}
-				tooltipPlacement={placement}
 				icon={<Glyph icon={Maximize} />}
 				disabled={sameTransform(transform, MAP_FIT_TRANSFORM)}
 				onClick={fit}

@@ -18,6 +18,7 @@ import SelectACategory from './select-a-category.tsx'
 import TitleAndSubtitle from './title-and-subtitle.tsx'
 import TooltipTrigger from './tooltip-trigger.tsx'
 import Track from './track.tsx'
+import ValuesInBars from './values-in-bars.tsx'
 
 const TABS = [
 	'Bar',
@@ -44,6 +45,7 @@ export default function ChartPage() {
 					<Example of={Track} />
 					<Example of={Callouts} />
 					<Example of={Cells} />
+					<Example of={ValuesInBars} />
 					<Example of={LegendPlacement} />
 					<Example of={Animated} />
 					<Example of={TooltipTrigger} />
