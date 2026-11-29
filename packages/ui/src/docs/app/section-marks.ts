@@ -66,7 +66,10 @@ export function sectionRootClasses(cookies = ''): string[] {
  * stored state applies. A section stamps `data-docs-live` from then on
  * (`useSectionsOpen`). A section that holds the current page stamps
  * `data-docs-current`, and does not hide. The letters of the section on the
- * index rail hide with them.
+ * index rail hide with the section of the same sidebar. Each copy of the
+ * sidebar, as the copy in the page and the copy in the drawer, applies the
+ * stored state in its own render, so a copy that has not applied it does not
+ * hide the letters of another copy.
  */
 export function sectionRules(sections: readonly string[]): string {
 	return sections
@@ -80,7 +83,7 @@ export function sectionRules(sections: readonly string[]): string {
 				`${root} ${hidden} [data-slot="collapse-panel"]{display:none}`,
 				`${root} ${hidden} [data-slot="collapse-trigger"] svg{rotate:-90deg}`,
 				`${root} ${hidden} [data-slot="collapse-trigger"] svg:dir(rtl){rotate:90deg}`,
-				`${root}:has(${hidden}) [data-docs-rail="${section}"]{display:none}`,
+				`${root} [data-slot="sidebar"]:has(${hidden}) [data-docs-rail="${section}"]{display:none}`,
 			].join('')
 		})
 		.join('')

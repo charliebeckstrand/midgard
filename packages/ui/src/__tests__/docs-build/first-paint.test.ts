@@ -165,6 +165,40 @@ describe('the dot of the index rail of the docs build', () => {
 	})
 })
 
+// The rule of a closed section hides the letters of the rail in its own copy
+// of the sidebar only. The copy in the page is hidden on a phone, and it keeps
+// the section closed. The letters of the copy in the drawer show when the reader
+// opens the section there.
+describe('the letters of the index rail of the docs build', () => {
+	it('show when the reader opens a closed section in the drawer', async (context) => {
+		const { expect } = context
+
+		const tab = await openTab(context, 430)
+
+		await tab
+			.context()
+			.addCookies([{ name: 'docs-section-components', value: 'closed', url: origin }])
+
+		await tab.goto(`${origin}/modules/grid`)
+
+		await tab.waitForFunction(STYLED)
+
+		await tab.getByRole('button', { name: 'Open navigation' }).click()
+
+		const drawer = tab.getByRole('dialog')
+
+		await drawer.getByRole('button', { name: 'Components' }).click()
+
+		await expect
+			.poll(() =>
+				drawer
+					.locator('[data-mark="components/B"]')
+					.evaluate((mark) => getComputedStyle(mark).display),
+			)
+			.toBe('flex')
+	})
+})
+
 /** The scroll of the tab row, whether it overflows, and the scroll of the page. */
 type TabRowState = { scrollLeft: number; overflows: boolean; pageY: number }
 
