@@ -1475,10 +1475,6 @@
 		"defaultMessage": "Load profile",
 		"description": "Text of a demo in the docs, in modules/form/controlled-values.tsx."
 	},
-	"docs.demo.189cd4546eb8": {
-		"defaultMessage": "Last action:",
-		"description": "Text of a demo in the docs, in components/context-menu/with-actions.tsx."
-	},
 	"docs.demo.18fe6798720f": {
 		"defaultMessage": "Midgard",
 		"description": "Text of a demo in the docs as label, in components/sidebar/sections.tsx."
@@ -1686,10 +1682,6 @@
 	"docs.demo.22b3467c1ba9": {
 		"defaultMessage": "Not saved",
 		"description": "Text of a demo in the docs, in components/signature-pad/imperative-handle.tsx."
-	},
-	"docs.demo.22d032105998": {
-		"defaultMessage": "Last action: Flag {flagged}",
-		"description": "Text of a demo in the docs as subtitle, in modules/chart/context-menu-items.tsx. The argument {flagged} is a value from the code."
 	},
 	"docs.demo.2313fe21ea84": {
 		"defaultMessage": "Edit {name}",
@@ -5521,7 +5513,7 @@
 	},
 	"docs.demo.dc937b598926": {
 		"defaultMessage": "None",
-		"description": "Text of a demo in the docs, in components/command-palette/with-actions.tsx, components/context-menu/with-actions.tsx, components/hold-button/lifecycle-callbacks.tsx and 7 more."
+		"description": "Text of a demo in the docs, in components/command-palette/with-actions.tsx, components/hold-button/lifecycle-callbacks.tsx, components/pdf-viewer/magnifier-settings.tsx and 6 more."
 	},
 	"docs.demo.dcae40b76d7b": {
 		"defaultMessage": "Up 12% on last week",
@@ -5722,10 +5714,6 @@
 	"docs.demo.e69e06144877": {
 		"defaultMessage": "Terms of service",
 		"description": "Text of a demo in the docs, in components/dialog/long-content.tsx."
-	},
-	"docs.demo.e6a852ea2ce7": {
-		"defaultMessage": "Last action: None",
-		"description": "Text of a demo in the docs as subtitle, in modules/chart/context-menu-items.tsx."
 	},
 	"docs.demo.e6a894540c4d": {
 		"defaultMessage": "Enter a full email address, such as wade@example.com.",
