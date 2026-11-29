@@ -37,8 +37,8 @@ const ASYNC_UTIL_TIMEOUT = budgets.provide.asyncUtilTimeout * COVERAGE_FACTOR
 
 /**
  * Whether the browser suite adds the instances in Firefox and WebKit: the
- * density instances (`DENSITY_FILES`) and the Wysiwyg instances
- * (`WYSIWYG_WEBKIT`). Playwright must have Firefox and WebKit installed.
+ * density instances (`DENSITY_FILES`), the press instances (`PRESS_FILES`),
+ * and the Wysiwyg instances (`WYSIWYG_WEBKIT`). Playwright must have Firefox and WebKit installed.
  */
 const ALL_ENGINES = Boolean(process.env.ALL_ENGINES)
 
@@ -61,7 +61,16 @@ const DENSITY_FILES = [
 ]
 
 /**
- * The Firefox preferences of `density-firefox`. Vitest sets
+ * The files whose subject is the order of the events of a press, and the
+ * default actions of those events, in each engine. The element that the
+ * default action of a `mousedown` focuses differs between Blink, Gecko, and
+ * WebKit. The instances `press-firefox` and `press-webkit` run these files
+ * with no module mock, as the density instances do.
+ */
+const PRESS_FILES = ['src/__tests__/browser/floating-ui/overlay-open-press-focus.test.tsx']
+
+/**
+ * The Firefox preferences of `density-firefox` and `press-firefox`. Vitest sets
  * `dom.multiple_import_maps.enabled` to `true`, but Firefox 157 ships with the
  * value `false`. With `true`, the import map probe of the Vitest orchestrator
  * page makes Firefox reset the module preloads of that page. If a preloaded
@@ -403,6 +412,9 @@ const releasePointer: BrowserCommand<[selector?: string]> = async (context, sele
  *   a case that reads a WebKit-only pseudo-element, calls `ctx.skip` with the
  *   reason when `server.browser` names that engine. They load no module mock.
  *
+ * - `press-firefox` and `press-webkit`: the files whose subject is the events
+ *   of a press (`PRESS_FILES`), in Firefox and in WebKit, with no module mock.
+ *
  * - `wysiwyg-webkit`, `wysiwyg-floating-ui-webkit`, and
  *   `wysiwyg-floating-motion-webkit`: the Wysiwyg files of `browser`,
  *   `floating-ui`, and `floating-motion`, in WebKit (`WYSIWYG_WEBKIT`).
@@ -698,6 +710,16 @@ export default defineConfig({
 								include: DENSITY_FILES,
 							},
 							{ browser: 'webkit' as const, name: 'density-webkit', include: DENSITY_FILES },
+							{
+								browser: 'firefox' as const,
+								name: 'press-firefox',
+								provider: playwright({
+									contextOptions: CONTEXT_OPTIONS,
+									launchOptions: { firefoxUserPrefs: FIREFOX_PREFS },
+								}),
+								include: PRESS_FILES,
+							},
+							{ browser: 'webkit' as const, name: 'press-webkit', include: PRESS_FILES },
 						]
 					: []),
 				...(ALL_ENGINES
