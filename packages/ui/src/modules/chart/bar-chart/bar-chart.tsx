@@ -351,8 +351,6 @@ export function BarChart<T>(props: BarChartProps<T>) {
 
 	const paints = useMemo(() => drawn.map((entry) => entry.meta.paint), [drawn])
 
-	const fills = useMemo(() => drawn.map((entry) => tex.fillFor(entry.meta.slot)), [drawn, tex])
-
 	const values = Boolean(props.labels?.values) && chart.tier !== 'spark'
 
 	const valueConfig = props.labels?.values
@@ -402,8 +400,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			animate={animate}
 			paints={paints}
 			indices={indices}
-			fills={fills}
-			textureActive={tex.active}
+			texture={tex}
 			orientation={chart.orientation}
 			hidden={chart.hidden}
 		/>

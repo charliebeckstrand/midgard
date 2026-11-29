@@ -7,7 +7,14 @@ import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-m
 import * as m from '../../../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../../../recipes/kata/chart'
 import { rangeKeys } from '../../../../utilities/range-keys'
-import { type ChartPaint, fillClass, inkClass, labelInk, rawColor } from '../chart-color/paint'
+import {
+	type ChartPaint,
+	fillClass,
+	inkClass,
+	labelInk,
+	paintSlot,
+	rawColor,
+} from '../chart-color/paint'
 import type { BarMark, BarValueLabel } from '../chart-geometry/bar'
 import { BAR_GROW, BAR_SHRINK, barGrow, barGrowDelay, cellReveal, cellSteps } from '../chart-motion'
 import type { ChartOrientation } from '../chart-orientation'
@@ -16,6 +23,7 @@ import { seriesGroupClass, spotClass } from '../chart-series'
 import { ChartLabelText } from '../chart-value-labels'
 import { useChartMarkEmphasis, useChartMarkLit } from '../context'
 import { useChartSpot } from '../use-chart-spot'
+import type { ChartTexture } from '../use-chart-texture'
 
 /** Props for {@link ChartBarMarks}. @internal */
 export type ChartBarMarksProps = {
@@ -27,10 +35,8 @@ export type ChartBarMarksProps = {
 	paints: ChartPaint[]
 	/** Each series' own index (`meta.index`), aligned to `marks`: the identity the mark emphasis keys on. */
 	indices: number[]
-	/** Per-series texture-tile fill URLs, aligned with `paints`; a raw color or flat mode leaves the slot empty. */
-	fills?: (string | undefined)[]
-	/** Whether the `texture` prop is on, so tiles paint in every mode, not only forced-colors / print. */
-	textureActive?: boolean
+	/** The texture of the chart, which gives the tile of each series. */
+	texture?: ChartTexture
 	/**
 	 * Which way the bars grow, for the mount animation's axis and origin.
 	 * @defaultValue 'vertical'
@@ -81,13 +87,7 @@ function barClass(
  *
  * @internal
  */
-function PlainChartBarMarks({
-	marks,
-	paints,
-	indices,
-	fills,
-	textureActive = false,
-}: ChartBarMarksProps) {
+function PlainChartBarMarks({ marks, paints, indices, texture }: ChartBarMarksProps) {
 	const { marks: emphasized, lit } = useChartMarkEmphasis()
 
 	// A pointed bar isolates one datum, so its series lifts even when that bar is
@@ -121,8 +121,8 @@ function PlainChartBarMarks({
 				overlay={overlay}
 				dimmed={dimmed}
 				paint={paint}
-				tile={fills?.[seriesIndex]}
-				textureActive={textureActive}
+				tile={paint && texture?.fillFor(paintSlot(paint))}
+				textureActive={texture?.active ?? false}
 			/>
 		)
 	})
@@ -294,8 +294,7 @@ const AnimatedChartBarMarks = memo(function AnimatedChartBarMarks({
 	marks,
 	paints,
 	indices,
-	fills,
-	textureActive = false,
+	texture,
 	orientation = 'vertical',
 	hidden,
 }: ChartBarMarksProps) {
@@ -314,14 +313,16 @@ const AnimatedChartBarMarks = memo(function AnimatedChartBarMarks({
 
 				if (hidden?.has(series)) return null
 
+				const paint = paints[seriesIndex]
+
 				return (
 					<AnimatedBarSeries
 						key={`bar-${series}`}
 						row={row}
 						series={series}
-						paint={paints[seriesIndex]}
-						tile={fills?.[seriesIndex]}
-						textureActive={textureActive}
+						paint={paint}
+						tile={paint && texture?.fillFor(paintSlot(paint))}
+						textureActive={texture?.active ?? false}
 						orientation={orientation}
 						still={still}
 					/>

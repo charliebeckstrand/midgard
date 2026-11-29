@@ -213,14 +213,10 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 			// The bar series' own indices, aligned to `bars`, so the isolation keys on
 			// the series identity rather than the bar's slot among the picked bar series.
 			barIndices: barEntries.map((entry) => entry.meta.index),
-			// The bars and the area washes resolve their fill from the texture; the
-			// line series carry no fill and stay flat.
-			barFills: barEntries.map((entry) => tex.fillFor(entry.meta.slot)),
-			areaFills: areaEntries.map((entry) => tex.fillFor(entry.meta.slot)),
 		}
-	}, [drawn, types, chart.baseline, chart.band, xs, floor, interpolation, points, tex])
+	}, [drawn, types, chart.baseline, chart.band, xs, floor, interpolation, points])
 
-	const { areaEntries, bars, lines, areas, barPaints, barIndices, barFills, areaFills } = geometry
+	const { areaEntries, bars, lines, areas, barPaints, barIndices } = geometry
 
 	// The hit test reads each wash down to the same zero line.
 	const areaBase = (order: number) => areaEntries[order]?.baseline ?? floor
@@ -239,8 +235,7 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 				animate={animate}
 				paints={barPaints}
 				indices={barIndices}
-				fills={barFills}
-				textureActive={tex.active}
+				texture={tex}
 				hidden={chart.hidden}
 			/>
 
@@ -249,8 +244,7 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 				animate={animate}
 				fill={true}
 				stroke={stroke}
-				fills={areaFills}
-				textureActive={tex.active}
+				texture={tex}
 				plot={chart.plot}
 				hidden={chart.hidden}
 			/>

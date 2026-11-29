@@ -8,7 +8,7 @@ import { useStrokeDraw } from '../../../../hooks/use-stroke-draw'
 import * as m from '../../../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../../../recipes/kata/chart'
 import { rangeKeys } from '../../../../utilities/range-keys'
-import { type ChartPaint, fillClass, rawColor, strokeClass } from '../chart-color/paint'
+import { type ChartPaint, fillClass, paintSlot, rawColor, strokeClass } from '../chart-color/paint'
 import {
 	AREA_FILL_OPACITY,
 	LINE_STROKE_WIDTH,
@@ -29,6 +29,7 @@ import type { PlotRect } from '../chart-orientation'
 import { textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
+import type { ChartTexture } from '../use-chart-texture'
 
 /** Props for {@link ChartLineMarks}. @internal */
 export type ChartLineMarksProps = {
@@ -39,10 +40,8 @@ export type ChartLineMarksProps = {
 	fill: boolean
 	/** Stroke the markers with a surface outline: set only where dots cross opaque marks (the combo bars); soft fills read cleaner without it. */
 	stroke?: boolean
-	/** Per-series texture-tile fill URLs, aligned with `list`; a raw color or flat mode leaves the slot empty. */
-	fills?: (string | undefined)[]
-	/** Whether the `texture` prop is on, so tiles paint in every mode, not only forced-colors / print. */
-	textureActive?: boolean
+	/** The texture of the chart, which gives the tile of each wash. A line with no wash takes none. */
+	texture?: ChartTexture
 	/** The plot rect, sizing the wipe clip an animated dashed line reveals under. */
 	plot?: PlotRect
 	/**
@@ -313,12 +312,12 @@ const LineSeriesBody = memo(function LineSeriesBody({
 function lineSeriesGroups(
 	list: ChartLineSeries[],
 	lit: (series: number) => boolean,
-	fills: (string | undefined)[] | undefined,
+	texture: ChartTexture | undefined,
 	options: LineBodyOptions,
 	clip?: string,
 	hidden?: ReadonlySet<number>,
 ) {
-	return list.map(({ index, label, paint, geometry, markers, dashed }, seriesIndex) =>
+	return list.map(({ index, label, paint, geometry, markers, dashed }) =>
 		hidden?.has(index) ? null : (
 			<g key={index} data-slot="chart-line-series" className={seriesGroupClass(!lit(index))}>
 				<LineSeriesBody
@@ -327,7 +326,7 @@ function lineSeriesGroups(
 					geometry={geometry}
 					markers={markers}
 					dashed={dashed}
-					patternFill={fills?.[seriesIndex]}
+					patternFill={texture?.fillFor(paintSlot(paint))}
 					clip={dashed ? clip : undefined}
 					{...options}
 				/>
@@ -351,8 +350,7 @@ export function ChartLineMarks({
 	animate,
 	fill,
 	stroke = false,
-	fills,
-	textureActive = false,
+	texture,
 	plot,
 	hidden,
 }: ChartLineMarksProps) {
@@ -367,15 +365,15 @@ export function ChartLineMarks({
 	// trick, one draw-on beat with the solid lines' stroke.
 	const wipeId = `chart-line-wipe-${useId()}`
 
-	if (!animate) {
-		return lineSeriesGroups(list, lit, fills, {
-			fill,
-			stroke,
-			textureActive,
-			animated: false,
-			still: false,
-		})
+	const options = {
+		fill,
+		stroke,
+		textureActive: texture?.active ?? false,
+		animated: animate,
+		still: animate && still,
 	}
+
+	if (!animate) return lineSeriesGroups(list, lit, texture, options)
 
 	const wipe = plot && list.some((series) => series.dashed)
 
@@ -412,8 +410,8 @@ export function ChartLineMarks({
 				{lineSeriesGroups(
 					list,
 					lit,
-					fills,
-					{ fill, stroke, textureActive, animated: true, still },
+					texture,
+					options,
 					wipe ? `url(#${wipeId})` : undefined,
 					hidden,
 				)}

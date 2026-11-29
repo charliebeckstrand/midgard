@@ -298,15 +298,12 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 	// allocates none. The first pointer read builds it, so a render builds none.
 	const traces = useMemo(() => once(() => list.map((entry) => entry.geometry.trace())), [list])
 
-	const fills = useMemo(() => drawn.map(({ meta }) => tex.fillFor(meta.slot)), [drawn, tex])
-
 	const marks = (
 		<ChartLineMarks
 			list={list}
 			animate={animate}
 			fill={true}
-			fills={fills}
-			textureActive={tex.active}
+			texture={tex}
 			plot={chart.plot}
 			hidden={chart.hidden}
 		/>

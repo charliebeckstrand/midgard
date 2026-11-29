@@ -104,18 +104,12 @@ export function LineChart<T>(props: LineChartProps<T>) {
 	// pointer read builds it, so a render builds none.
 	const traces = useMemo(() => once(() => list.map((series) => series.geometry.trace())), [list])
 
-	const fills = useMemo(
-		() => chart.drawn.map(({ meta }) => chart.tex.fillFor(meta.slot)),
-		[chart.drawn, chart.tex],
-	)
-
 	const marks = (
 		<ChartLineMarks
 			list={list}
 			animate={animate}
 			fill={fill}
-			fills={fills}
-			textureActive={chart.tex.active}
+			texture={chart.tex}
 			plot={chart.plot}
 			hidden={chart.hidden}
 		/>
