@@ -33,15 +33,21 @@ export function stampTreePositions(children: ReactNode): ReactNode {
 }
 
 /**
- * When an item of a closed group holds the Tab stop, demotes each item of the
- * group and gives the stop to the branch row that owns the group.
+ * When an item of a closed group holds the Tab stop, demotes that item and
+ * gives the stop to the branch row that owns the group.
+ *
+ * @remarks
+ * Only the stop changes. A disabled row has no `tabindex`, so it takes no
+ * focus, and a `-1` would make it focusable by a click.
  */
 function seatStopOnBranch(group: HTMLElement | null): void {
 	const items = group ? Array.from(group.querySelectorAll<HTMLElement>(ITEM_SELECTOR)) : []
 
-	if (!items.some((item) => item.tabIndex === 0)) return
+	const stop = items.find((item) => item.tabIndex === 0)
 
-	for (const item of items) item.tabIndex = -1
+	if (!stop) return
+
+	stop.tabIndex = -1
 
 	const branch = group
 		?.closest('[data-slot="tree-item"]')

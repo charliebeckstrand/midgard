@@ -213,6 +213,36 @@ describe('Tree', () => {
 		expect(tabStops()).toEqual([item('src')])
 	})
 
+	// A disabled row has no tabindex, so it takes no focus. A demoted row takes `-1`.
+	it('keeps a disabled row out of the focus order when a caller closes a held branch', async () => {
+		const files = (open: boolean) => (
+			<Tree aria-label="Files" mount="lazy">
+				<TreeItem label="src" open={open}>
+					<TreeItem label="a.ts" disabled />
+					<TreeItem label="b.ts" />
+				</TreeItem>
+			</Tree>
+		)
+
+		const { rerender } = renderUI(files(true))
+
+		const item = (name: string) => screen.getByRole('treeitem', { name, hidden: true })
+
+		act(() => item('b.ts').focus())
+
+		item('b.ts').blur()
+
+		rerender(files(false))
+
+		await Promise.resolve()
+
+		rerender(files(true))
+
+		await Promise.resolve()
+
+		expect(item('a.ts')).not.toHaveAttribute('tabindex')
+	})
+
 	it('renders with data-slot="tree", role="tree", and the required accessible name', () => {
 		const { container } = renderUI(
 			<Tree aria-label="Files">
