@@ -59,6 +59,17 @@ describe('cellGrid', () => {
 		expect(grid?.side).toBe(21)
 	})
 
+	it('keeps whole cells over a finer grid of small cells', () => {
+		// $0 to $300K over 108 px with a $100K tick step: 36 px a tick step. For a
+		// 9 px bar, a half step (18 px pitch, 14 px side) misses the thickness
+		// by a ratio of 1.56, and a quarter step (9 px pitch, 5 px side) by 1.8.
+		const grid = cellGrid(scale([0, 300_000], [0, 100_000, 200_000, 300_000], [108, 0]), 9)
+
+		expect(grid?.step).toBe(50_000)
+
+		expect(grid?.side).toBe(9)
+	})
+
 	it('takes a whole multiple of a step whose cells would sit too close', () => {
 		// A pinned step of 1 over 300 px for 0 to 1,000: 0.3 px a cell.
 		const grid = cellGrid(scale([0, 1000], [0, 500, 1000]), 24, 1)

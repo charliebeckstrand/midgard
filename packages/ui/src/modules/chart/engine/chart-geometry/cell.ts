@@ -73,11 +73,16 @@ function tickStep(scale: ValueScale): number {
  * come nearest to square, among the divisions whose pitch is not under
  * {@link MIN_CELL_PITCH}. With no such division, it is the tick step itself.
  *
+ * The miss is the ratio of the cell side (the pitch less the gap) to the bar
+ * thickness, on a log scale. Thus a cell at half the thickness misses as far
+ * as a cell at twice the thickness. The gap is fixed, so a pitch that is too
+ * small takes its loss from the cell, not from the space between the cells. A
+ * ratio keeps a finer grid with small cells from winning over a grid of whole
+ * cells when the plot grows, as when the band row of the x axis drops.
+ *
  * @internal
  */
 function autoStep(tick: number, unit: number, thickness: number): number {
-	const target = thickness + MARK_GAP
-
 	let best = tick
 
 	let bestMiss = Number.POSITIVE_INFINITY
@@ -89,7 +94,7 @@ function autoStep(tick: number, unit: number, thickness: number): number {
 
 		if (pitch < MIN_CELL_PITCH) break
 
-		const miss = Math.abs(pitch - target)
+		const miss = Math.abs(Math.log((pitch - MARK_GAP) / thickness))
 
 		if (miss < bestMiss) {
 			best = step
