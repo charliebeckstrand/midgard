@@ -138,14 +138,21 @@ export function ColorPanel({
 
 	const { setValue, setTouched } = bound
 
+	const locked = control.disabled === true || control.readOnly === true
+
 	// A write is the interaction point of the field, as a pick is on Calendar: it
-	// marks the field touched (no-op outside a Form), so a touched rule runs.
+	// marks the field touched (no-op outside a Form), so a touched rule runs. A
+	// locked panel refuses the write. The view also gives its parts a setter that
+	// writes nothing, but a part can hold the setter of the unlocked panel. The
+	// eyedropper holds it while the system picker is open.
 	const write = useCallback(
 		(next: string | Hsva) => {
+			if (locked) return
+
 			setValue(next)
 			setTouched()
 		},
-		[setValue, setTouched],
+		[locked, setValue, setTouched],
 	)
 
 	// The color state is always controlled, so an empty value goes in as `null`

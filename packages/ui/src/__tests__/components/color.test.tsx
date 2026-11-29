@@ -593,6 +593,51 @@ describe('ColorPanel', () => {
 			if (api) expect(button).not.toHaveAttribute('aria-disabled')
 			else expect(button).toHaveAttribute('aria-disabled', 'true')
 		})
+
+		// The pick settles after the panel locked. The write refuses it, though
+		// the eyedropper holds the setter of the unlocked panel.
+		it.each([
+			[
+				'its own readOnly',
+				(locked: boolean, onValueChange: (value: string) => void) => (
+					<ColorPanel readOnly={locked} defaultValue="#3b82f6" onValueChange={onValueChange} />
+				),
+			],
+			[
+				'an enclosing Fieldset',
+				(locked: boolean, onValueChange: (value: string) => void) => (
+					<Fieldset readOnly={locked}>
+						<ColorPanel defaultValue="#3b82f6" onValueChange={onValueChange} />
+					</Fieldset>
+				),
+			],
+		])('refuses a pick that settles after %s locks the panel', async (_, render) => {
+			let settle: (result: { sRGBHex: string }) => void = () => {}
+
+			vi.stubGlobal(
+				'EyeDropper',
+				class {
+					open = () =>
+						new Promise<{ sRGBHex: string }>((resolve) => {
+							settle = resolve
+						})
+				},
+			)
+
+			const onValueChange = vi.fn()
+
+			const { container, rerender } = renderUI(render(false, onValueChange))
+
+			fireEvent.click(getSlot(container, 'color-eyedropper'))
+
+			rerender(render(true, onValueChange))
+
+			await act(async () => settle({ sRGBHex: '#ff0000' }))
+
+			expect(onValueChange).not.toHaveBeenCalled()
+
+			expect(getSlot(container, 'color-hex-input')).toHaveValue('3b82f6')
+		})
 	})
 
 	// §7.3: `null` keeps the panel controlled with no color. The panel paints

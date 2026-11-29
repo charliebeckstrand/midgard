@@ -13,23 +13,36 @@ import { SignaturePad } from '../../components/signature-pad'
 import { RangeSlider, Slider } from '../../components/slider'
 import { Switch, SwitchChoice } from '../../components/switch'
 import { TagInput } from '../../components/tag-input'
-import { renderUI } from '../helpers'
+import { Form } from '../../modules/form'
+import { fireEvent, getSlot, renderUI } from '../helpers'
 
 // Each choice field takes the `invalid` prop of the text fields. It sets the
 // validation state on or off, over the bound field and the Control. The test
-// reads `aria-invalid` on each element of the field that has it.
+// reads `aria-invalid` on each element of the field that has it. A field that
+// a Form binds gets its error from a refused submit.
 
 const OPTIONS = [
 	{ value: 'a', label: 'A' },
 	{ value: 'b', label: 'B' },
 ] as const
 
-const FIELDS: { name: string; render: (invalid: boolean) => ReactElement }[] = [
-	{ name: 'Checkbox', render: (invalid) => <Checkbox aria-label="Agree" invalid={invalid} /> },
-	{ name: 'Switch', render: (invalid) => <Switch aria-label="On" invalid={invalid} /> },
+const FIELDS: {
+	name: string
+	render: (invalid: boolean | undefined, name?: string) => ReactElement
+}[] = [
+	{
+		name: 'Checkbox',
+		render: (invalid, name) => <Checkbox aria-label="Agree" name={name} invalid={invalid} />,
+	},
+	{
+		name: 'Switch',
+		render: (invalid, name) => <Switch aria-label="On" name={name} invalid={invalid} />,
+	},
 	{
 		name: 'SwitchChoice',
-		render: (invalid) => <SwitchChoice aria-label="Mode" options={OPTIONS} invalid={invalid} />,
+		render: (invalid, name) => (
+			<SwitchChoice aria-label="Mode" name={name} options={OPTIONS} invalid={invalid} />
+		),
 	},
 	{ name: 'Radio', render: (invalid) => <Radio aria-label="A" name="r" invalid={invalid} /> },
 	{
@@ -40,43 +53,71 @@ const FIELDS: { name: string; render: (invalid: boolean) => ReactElement }[] = [
 			</RadioGroup>
 		),
 	},
-	{ name: 'Slider', render: (invalid) => <Slider aria-label="Level" invalid={invalid} /> },
+	{
+		name: 'Slider',
+		render: (invalid, name) => <Slider aria-label="Level" name={name} invalid={invalid} />,
+	},
 	{
 		name: 'RangeSlider',
-		render: (invalid) => <RangeSlider aria-label="Span" invalid={invalid} />,
+		render: (invalid, name) => <RangeSlider aria-label="Span" name={name} invalid={invalid} />,
 	},
-	{ name: 'Rating', render: (invalid) => <Rating aria-label="Score" invalid={invalid} /> },
+	{
+		name: 'Rating',
+		render: (invalid, name) => <Rating aria-label="Score" name={name} invalid={invalid} />,
+	},
 	{
 		name: 'Listbox',
-		render: (invalid) => (
-			<Listbox aria-label="Pick" invalid={invalid}>
+		render: (invalid, name) => (
+			<Listbox aria-label="Pick" name={name} invalid={invalid}>
 				<div>Option</div>
 			</Listbox>
 		),
 	},
 	{
 		name: 'Combobox',
-		render: (invalid) => (
-			<Combobox aria-label="Find" invalid={invalid}>
+		render: (invalid, name) => (
+			<Combobox aria-label="Find" name={name} invalid={invalid}>
 				<div>Option</div>
 			</Combobox>
 		),
 	},
-	{ name: 'DatePicker', render: (invalid) => <DatePicker aria-label="Due" invalid={invalid} /> },
+	{
+		name: 'DatePicker',
+		render: (invalid, name) => <DatePicker aria-label="Due" name={name} invalid={invalid} />,
+	},
 	{
 		name: 'DatePicker input',
-		render: (invalid) => <DatePicker aria-label="Due" input invalid={invalid} />,
+		render: (invalid, name) => <DatePicker aria-label="Due" input name={name} invalid={invalid} />,
 	},
-	{ name: 'ColorPicker', render: (invalid) => <ColorPicker invalid={invalid} /> },
-	{ name: 'SignaturePad', render: (invalid) => <SignaturePad invalid={invalid} /> },
-	{ name: 'TagInput', render: (invalid) => <TagInput aria-label="Tags" invalid={invalid} /> },
+	{ name: 'ColorPicker', render: (invalid, name) => <ColorPicker name={name} invalid={invalid} /> },
+	{
+		name: 'SignaturePad',
+		render: (invalid, name) => <SignaturePad name={name} invalid={invalid} />,
+	},
+	{
+		name: 'TagInput',
+		render: (invalid, name) => <TagInput aria-label="Tags" name={name} invalid={invalid} />,
+	},
 	{
 		name: 'FileUploadButton',
-		render: (invalid) => <FileUploadButton invalid={invalid}>Attach</FileUploadButton>,
+		render: (invalid, name) => (
+			<FileUploadButton name={name} invalid={invalid}>
+				Attach
+			</FileUploadButton>
+		),
 	},
-	{ name: 'FileUploadDrop', render: (invalid) => <FileUploadDrop invalid={invalid} /> },
-	{ name: 'FileUploadInput', render: (invalid) => <FileUploadInput invalid={invalid} /> },
+	{
+		name: 'FileUploadDrop',
+		render: (invalid, name) => <FileUploadDrop name={name} invalid={invalid} />,
+	},
+	{
+		name: 'FileUploadInput',
+		render: (invalid, name) => <FileUploadInput name={name} invalid={invalid} />,
+	},
 ]
+
+// Radio and RadioGroup carry no Form binding, so a Form gives them no error.
+const BOUND = FIELDS.filter(({ name }) => name !== 'Radio' && name !== 'RadioGroup')
 
 function invalidElements(container: HTMLElement): Element[] {
 	return [...container.querySelectorAll('[aria-invalid="true"]')]
@@ -93,5 +134,31 @@ describe('the invalid prop of a choice field', () => {
 		const { container } = renderUI(<Control severity="error">{render(false)}</Control>)
 
 		expect(invalidElements(container)).toEqual([])
+	})
+	describe('over a bound field that has an error', () => {
+		/** Renders the field in a Form and refuses a submit, so the field has an error. */
+		function renderBound(element: ReactElement) {
+			const result = renderUI(
+				<Form defaultValues={{ field: null }} validate={{ field: () => 'Required' }}>
+					{element}
+				</Form>,
+			)
+
+			fireEvent.submit(getSlot<HTMLFormElement>(result.container, 'form'))
+
+			return result
+		}
+
+		it.each(BOUND)('$name: the error sets the state on', ({ render }) => {
+			const { container } = renderBound(render(undefined, 'field'))
+
+			expect(invalidElements(container).length).toBeGreaterThan(0)
+		})
+
+		it.each(BOUND)('$name: `invalid={false}` sets the state off', ({ render }) => {
+			const { container } = renderBound(render(false, 'field'))
+
+			expect(invalidElements(container)).toEqual([])
+		})
 	})
 })
