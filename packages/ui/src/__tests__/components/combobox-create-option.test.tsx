@@ -200,13 +200,13 @@ describe('ComboboxCreateOption', () => {
 	it('gives the ref and the native props to the row', () => {
 		const ref = createRef<HTMLDivElement>()
 
-		renderRow('Lee', 'Lee', { ref, 'data-testid': 'create-row', 'aria-setsize': 3 })
+		renderRow('Lee', 'Lee', { ref, title: 'Create', 'aria-setsize': 3 })
 
 		const row = screen.getByRole('option')
 
 		expect(ref.current).toBe(row)
 
-		expect(row).toHaveAttribute('data-testid', 'create-row')
+		expect(row).toHaveAttribute('title', 'Create')
 
 		expect(row).toHaveAttribute('aria-setsize', '3')
 	})
