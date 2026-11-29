@@ -172,11 +172,18 @@ export const k = defineKata(
 			 * the height of the pill. It is a rail, so it scrolls along the line when the
 			 * thumbnails do not fit, and the edge with more thumbnails behind it fades.
 			 */
-			thumbnails: [
-				...rail,
-				'flex max-w-full gap-1 scroll-smooth p-1 motion-reduce:scroll-auto',
-				...scrollbar.hidden,
-			],
+			thumbnails: {
+				base: [
+					...rail,
+					'flex max-w-full gap-1 scroll-smooth p-1 motion-reduce:scroll-auto',
+					...scrollbar.hidden,
+				],
+				/**
+				 * A row that a press scrubs. It takes each touch, so the browser does not
+				 * pan the row or the page, and a wheel still scrolls it.
+				 */
+				scrub: { true: 'touch-none select-none', false: '' },
+			},
 			thumbnail: {
 				/**
 				 * The button of one thumbnail. It does not follow the color scheme. A

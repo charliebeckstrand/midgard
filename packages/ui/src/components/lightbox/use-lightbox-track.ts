@@ -78,6 +78,12 @@ export type LightboxTrack = {
 	 */
 	go: (index: number) => void
 	/**
+	 * Shows the photo at a place in the photos at once, with no slide, as a
+	 * scrub of the thumbnails does. It first ends a live press and lands a slide
+	 * that runs.
+	 */
+	show: (index: number) => void
+	/**
 	 * Stops a step that runs and a swipe that a finger holds, and holds the
 	 * track and the photo where they are.
 	 */
@@ -354,11 +360,16 @@ export function useLightboxTrack(
 		}
 	}
 
-	const land = useStableEvent((step: -1 | 1) => {
-		flushSync(() => onIndexChange(placeAt(step)))
+	// Puts the photo at the place `to` in the center slot, with the track at rest.
+	const landAt = (to: number) => {
+		flushSync(() => onIndexChange(to))
 
 		rest(trackRef.current)
-	})
+	}
+
+	// Reads the place of the photo beside the center when the slide lands, not
+	// when it starts.
+	const land = useStableEvent((step: -1 | 1) => landAt(placeAt(step)))
 
 	const slide = (track: HTMLElement, to: number, step: -1 | 0 | 1, then: () => void) => {
 		// Each slide ends at rest: the commit that follows it puts the photo it
@@ -510,6 +521,16 @@ export function useLightboxTrack(
 
 	const go = (to: number) => {
 		if (takeTrack()) goFromRest(to)
+	}
+
+	// Reads `index` after `interrupt`, which can land a slide and move it.
+	const showFromRest = useStableEvent((to: number) => {
+		if (to === index || to < 0 || to >= count) rest(trackRef.current)
+		else landAt(to)
+	})
+
+	const show = (to: number) => {
+		if (takeTrack()) showFromRest(to)
 	}
 
 	// A swipe to close that does not close puts the photo back at rest, brings
@@ -895,6 +916,7 @@ export function useLightboxTrack(
 	return {
 		step,
 		go,
+		show,
 		halt,
 		settle,
 		zoom,

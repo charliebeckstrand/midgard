@@ -326,6 +326,41 @@ const tapPointer: BrowserCommand<[selector: string]> = async (context, selector)
 }
 
 /**
+ * Drags a real finger across the element that `selector` matches in the tester iframe, through
+ * the input pipeline of Chromium: a touch start at `from`, a touch move to each point of `path`,
+ * and a touch end. Each point is a fraction of the box of the element, as in {@link pressPointer}.
+ * The browser then decides, from `touch-action`, whether the touch pans the page or a scroller
+ * and cancels the pointer, as it does on a phone. A pointer event that a test dispatches has no
+ * such default action.
+ */
+const swipeTouch: BrowserCommand<
+	[selector: string, from: { x: number; y: number }, path: { x: number; y: number }[]]
+> = async (context, selector, from, path) => {
+	const box = await context.iframe.locator(selector).boundingBox()
+
+	if (!box) throw new Error(`swipeTouch: ${selector} has no box`)
+
+	const point = (at: { x: number; y: number }) => ({
+		x: box.x + box.width * at.x,
+		y: box.y + box.height * at.y,
+	})
+
+	const cdp = await context.page.context().newCDPSession(context.page)
+
+	try {
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point(from)] })
+
+		for (const at of path) {
+			await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point(at)] })
+		}
+
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+	} finally {
+		await cdp.detach()
+	}
+}
+
+/**
  * Releases the primary button that {@link pressPointer} holds. With a `selector`, it first moves
  * the real mouse to the center of the element that the selector matches in the tester iframe.
  */
@@ -583,7 +618,7 @@ export default defineConfig({
 		browser: {
 			enabled: true,
 			// `browser/setup/index.ts` calls `parkPointer` and `focusFrame` before every case.
-			commands: { focusFrame, parkPointer, pressPointer, releasePointer, tapPointer },
+			commands: { focusFrame, parkPointer, pressPointer, releasePointer, swipeTouch, tapPointer },
 			provider: playwright({ contextOptions: CONTEXT_OPTIONS }),
 			headless: true,
 			screenshotFailures: false,

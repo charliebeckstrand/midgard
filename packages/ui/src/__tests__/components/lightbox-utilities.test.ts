@@ -5,8 +5,27 @@ import {
 	dismissFrame,
 	parseMatrix,
 	placeBeside,
+	resolveThumbnails,
 	swipeStep,
 } from '../../components/lightbox/lightbox-utilities'
+
+describe('resolveThumbnails', () => {
+	it('shows no row for false and undefined', () => {
+		expect(resolveThumbnails(false)).toBeNull()
+
+		expect(resolveThumbnails(undefined)).toBeNull()
+	})
+
+	it('shows a row that scrubs for true and for an object that leaves `scrub` out', () => {
+		expect(resolveThumbnails(true)).toEqual({ scrub: true })
+
+		expect(resolveThumbnails({})).toEqual({ scrub: true })
+	})
+
+	it('turns the scrub off for `scrub: false`', () => {
+		expect(resolveThumbnails({ scrub: false })).toEqual({ scrub: false })
+	})
+})
 
 describe('swipeStep', () => {
 	it('steps forward on a far swipe to the left, and back on a far swipe to the right', () => {

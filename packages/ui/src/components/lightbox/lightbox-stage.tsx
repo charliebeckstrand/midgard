@@ -32,8 +32,9 @@ import {
 	placeBeside,
 	ZOOM_KEY_STEP,
 } from './lightbox-utilities'
-import type { LightboxViewPhoto } from './types'
+import type { LightboxThumbnailsConfig, LightboxViewPhoto } from './types'
 import { useLightboxFlight } from './use-lightbox-flight'
+import { useLightboxScrub } from './use-lightbox-scrub'
 import { useLightboxTrack } from './use-lightbox-track'
 import type { LightboxZoom } from './use-lightbox-zoom'
 
@@ -71,8 +72,11 @@ export type LightboxStageProps = {
 	dismissOnBackdrop: boolean
 	/** Whether the viewer shows the previous button, the count, and the next button. */
 	controls: boolean
-	/** Whether the controls show a row of thumbnails in place of the pill. */
-	thumbnails: boolean
+	/**
+	 * The options of the row of thumbnails that the controls show in place of
+	 * the pill, or `null` for the pill.
+	 */
+	thumbnails: Required<LightboxThumbnailsConfig> | null
 	/** Whether a swipe on the pill moves the photos, as a swipe on the stage does. */
 	swipeControls: boolean
 	/** Whether the page behind the scrim is blurred. */
@@ -374,12 +378,16 @@ export function LightboxStage({
 	// so the room above stays the same through each step.
 	const linked = photos.some((photo) => photo.original !== undefined)
 
+	// A press on the row of thumbnails scrubs it.
+	const scrubs = thumbnails?.scrub ?? false
+
 	// A tall photo leaves room above and below it for the controls that show.
 	const slots = k({
 		chrome: closable || bar || linked,
 		blurred: blur,
 		closable,
 		swipe: swipeControls,
+		scrub: scrubs,
 	})
 
 	// The place of the photo that the controls show. The photos follow `index`,
@@ -417,8 +425,26 @@ export function LightboxStage({
 
 	const setRow = useComposedRefs(rowRef, centerCurrentThumbnail)
 
+	const scrub = useLightboxScrub(rowRef, {
+		// A scrub that starts on the current thumbnail keeps the zoom of its photo.
+		onScrub: (place) => {
+			if (place !== at) track.show(place)
+		},
+		// The row scrolls to the current thumbnail when the scrub ends.
+		onEnd: () => {
+			const row = rowRef.current
+
+			const current = row?.querySelector<HTMLElement>('[aria-current]')
+
+			if (row && current) scrollNodeWithin(row, current, { inline: 'center' })
+		},
+	})
+
+	const { active: scrubbing } = scrub
+
 	// The thumbnail of the photo that the controls show stays in the center of
-	// the row, and the row scrolls to it with its own `scroll-behavior`. When the
+	// the row, and the row scrolls to it with its own `scroll-behavior`. A scrub
+	// holds the row, so the thumbnail under the pointer does not move. When the
 	// focus is in the row, it goes to that thumbnail, so the arrow keys move the
 	// focus with the photo.
 	useLayoutEffect(() => {
@@ -430,8 +456,8 @@ export function LightboxStage({
 
 		if (row.contains(document.activeElement)) focusFromInput(current, { preventScroll: true })
 
-		scrollNodeWithin(row, current, { inline: 'center' })
-	}, [at])
+		if (!scrubbing()) scrollNodeWithin(row, current, { inline: 'center' })
+	}, [at, scrubbing])
 
 	// A press on the stage, the photo, or the scrim has no focusable target, so
 	// the browser moves the focus to `<body>`, and the arrow keys stop. The viewer
@@ -540,7 +566,11 @@ export function LightboxStage({
 					{bar && (
 						<div className={slots.bar}>
 							{thumbnails ? (
-								<div ref={setRow} className={slots.thumbnails}>
+								<div
+									ref={setRow}
+									className={slots.thumbnails}
+									{...(scrubs ? scrub.handlers : undefined)}
+								>
 									{photos.map((photo, place) => (
 										<button
 											key={photo.index}

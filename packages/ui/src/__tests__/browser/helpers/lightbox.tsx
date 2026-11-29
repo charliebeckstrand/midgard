@@ -1,5 +1,11 @@
-import { Lightbox, type LightboxPhoto, LightboxTrigger } from '../../../components/lightbox'
+import {
+	Lightbox,
+	type LightboxPhoto,
+	type LightboxProps,
+	LightboxTrigger,
+} from '../../../components/lightbox'
 import { ReducedMotionContext } from '../../../primitives/reduced-motion/context'
+import { present } from '../../helpers'
 
 /** The size of a photo, in px. */
 type PhotoSize = { width: number; height: number }
@@ -42,7 +48,7 @@ export function Gallery({
 }: {
 	photos: LightboxPhoto[]
 	reduced?: boolean
-	thumbnails?: boolean
+	thumbnails?: LightboxProps['thumbnails']
 }) {
 	return (
 		<ReducedMotionContext value={reduced}>
@@ -67,3 +73,19 @@ export const viewerTweens = (): Animation[] =>
  */
 export const liveCount = () =>
 	document.querySelector('[aria-live="polite"]')?.textContent?.split(', ').at(-1)
+
+/** The row of thumbnails in the open viewer. */
+export const thumbnailRow = () =>
+	present(
+		document.querySelector<HTMLElement>('[data-slot="lightbox-controls"] button:has(img)')
+			?.parentElement,
+		'row of thumbnails',
+	)
+
+/** The thumbnail in the row of the open viewer of the photo at `index`. */
+export const rowThumbnail = (index: number) =>
+	present(thumbnailRow().children[index] as HTMLElement | undefined, `thumbnail ${index}`)
+
+/** The alt text of the photo in the center slot of the open viewer. */
+export const centerAlt = () =>
+	document.querySelector<HTMLImageElement>('[data-offset="0"] img')?.alt
