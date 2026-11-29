@@ -1,5 +1,6 @@
 import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
+import { Field, Label } from '../../components/fieldset'
 import { Select, SelectOption } from '../../components/select'
 import { bySlot, fireEvent, renderUI, screen } from '../helpers'
 
@@ -16,6 +17,22 @@ describe('Select', () => {
 		expect(button).toBeInTheDocument()
 
 		expect(button).toHaveRole('combobox')
+	})
+
+	it('names the trigger from the Field label, then aria-labelledby', () => {
+		const { container } = renderUI(
+			<>
+				<span id="hint">Seasonal</span>
+				<Field>
+					<Label>Fruit</Label>
+					<Select aria-labelledby="hint">
+						<div>Option</div>
+					</Select>
+				</Field>
+			</>,
+		)
+
+		expect(bySlot(container, 'listbox-button')).toHaveAccessibleName('Fruit Seasonal')
 	})
 
 	it('shows placeholder text by default', () => {

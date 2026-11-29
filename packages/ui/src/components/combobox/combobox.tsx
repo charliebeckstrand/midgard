@@ -33,6 +33,7 @@ import {
 	type VirtualItemSource,
 	virtualTopMatchIndex,
 } from '../../hooks/a11y/use-a11y-roving'
+import { useAriaIds } from '../../hooks/use-aria-ids'
 import { useEmptyResults } from '../../hooks/use-empty-results'
 import type { FloatingPlacement } from '../../hooks/use-floating-panel'
 import { useFloatingUI } from '../../hooks/use-floating-ui'
@@ -167,10 +168,14 @@ type ComboboxBaseProps<T> = {
 	autoComplete?: ComponentProps<'input'>['autoComplete']
 	/**
 	 * Accessible name for the input. Required when no `<Field>`/`<Label>` wraps
-	 * the combobox, since the placeholder is not a programmatic name.
+	 * the combobox, since the placeholder is not a programmatic name. An
+	 * `aria-labelledby` wins over it.
 	 */
 	'aria-label'?: string
-	/** Element naming the input, for a name already on the page. `aria-label` wins over it. */
+	/**
+	 * Ids of the elements that name the input, for a name already on the page,
+	 * merged after the label of the enclosing Field. It wins over `aria-label`.
+	 */
 	'aria-labelledby'?: string
 	/** Consumer-supplied `aria-describedby`, merged ahead of the field's registered description/error ids. */
 	'aria-describedby'?: string
@@ -511,6 +516,15 @@ export function Combobox<T>({
 	const control = useControl()
 
 	const surface = useControlSurface()
+
+	// An `aria-labelledby` hides the native label of the Field, so the Field label
+	// joins it. Without a consumer id, the input takes no `aria-labelledby`, and
+	// the Field label names it through its `for`.
+	const labelledBy = useAriaIds(ariaLabelledby && control?.labelledBy, ariaLabelledby)
+
+	// In the accessible name, `aria-labelledby` wins over `aria-label`. The input
+	// and the panel use the same rule, so both take one name.
+	const resolvedLabel = labelledBy ? undefined : ariaLabel
 
 	// Derived per render: while no value is held on either channel, clicking the
 	// selected option clears it. Resolved here and not as a parameter default,
@@ -946,11 +960,8 @@ export function Combobox<T>({
 							// parameter default, because that counts as the prop and hides the
 							// value of the Control.
 							autoComplete={resolvedAutoComplete ?? 'off'}
-							aria-label={ariaLabel}
-							// In the accessible name, aria-labelledby wins over aria-label, so an
-							// explicit aria-label removes it. The `<label>` of the field names the
-							// input, so the input takes no fallback.
-							aria-labelledby={ariaLabel ? undefined : ariaLabelledby}
+							aria-label={resolvedLabel}
+							aria-labelledby={labelledBy}
 							// Passed raw: the `<Input>` beneath runs the same `useControlProps`
 							// merge, so resolving it here would join the field's ids twice.
 							aria-describedby={ariaDescribedBy}
@@ -978,10 +989,10 @@ export function Combobox<T>({
 						multiple={multiple}
 						glass={glass}
 						size={size}
-						ariaLabel={ariaLabel}
-						// Names the listbox from the input's name: an explicit aria-label
-						// wins, else aria-labelledby, else the field's Label (via Control).
-						ariaLabelledby={ariaLabelledby ?? control?.labelledBy}
+						ariaLabel={resolvedLabel}
+						// Names the listbox from the input's name: aria-labelledby (with the
+						// Label of the field) wins, else aria-label, else the Label of the field.
+						ariaLabelledby={labelledBy ?? (ariaLabel ? undefined : control?.labelledBy)}
 						floatingStyles={floatingStyles}
 						getFloatingProps={getFloatingProps}
 						optionsRef={attachOptions}

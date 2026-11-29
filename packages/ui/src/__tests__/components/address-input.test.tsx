@@ -3,6 +3,7 @@ import { describe, expect, vi } from 'vitest'
 import type { AddressProvider, AddressSuggestion } from '../../components/address-input'
 import { AddressInput, createPhotonProvider, photonProvider } from '../../components/address-input'
 import { splitUsState } from '../../components/address-input/address-input-photon-query'
+import { Field, Label } from '../../components/fieldset'
 import { Form } from '../../modules/form'
 import { useFormState } from '../../primitives/form/context'
 import {
@@ -83,6 +84,35 @@ describe('AddressInput', () => {
 		const { container } = renderUI(<AddressInput aria-label="Shipping address" placeholder="…" />)
 
 		expect(bySlot(container, 'combobox-input')).toHaveAttribute('aria-label', 'Shipping address')
+	})
+
+	it('names the input from aria-labelledby, with no placeholder name', () => {
+		const { container } = renderUI(
+			<>
+				<span id="ship">Ship to</span>
+				<AddressInput aria-labelledby="ship" />
+			</>,
+		)
+
+		const input = bySlot(container, 'combobox-input')
+
+		expect(input).not.toHaveAttribute('aria-label')
+
+		expect(input).toHaveAccessibleName('Ship to')
+	})
+
+	it('names the input from the Field label, then aria-labelledby', () => {
+		const { container } = renderUI(
+			<>
+				<span id="ship">Ship to</span>
+				<Field>
+					<Label>Address</Label>
+					<AddressInput aria-labelledby="ship" />
+				</Field>
+			</>,
+		)
+
+		expect(bySlot(container, 'combobox-input')).toHaveAccessibleName('Address Ship to')
 	})
 
 	it('defaults autoComplete to "off"', () => {
