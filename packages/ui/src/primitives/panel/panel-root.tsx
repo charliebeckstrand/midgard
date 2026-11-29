@@ -36,9 +36,11 @@ export function PanelRoot({ open, defaultOpen, onOpenChange, children }: PanelRo
 
 	const panelId = useId()
 
+	const paneId = useId()
+
 	const value = useMemo(
-		() => ({ open: resolvedOpen, setOpen, panelId }),
-		[resolvedOpen, setOpen, panelId],
+		() => ({ open: resolvedOpen, setOpen, panelId, paneId }),
+		[resolvedOpen, setOpen, panelId, paneId],
 	)
 
 	return <PanelStateContext value={value}>{children}</PanelStateContext>

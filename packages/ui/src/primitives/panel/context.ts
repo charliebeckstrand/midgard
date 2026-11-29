@@ -7,8 +7,10 @@ type PanelStateContextValue = {
 	open: boolean
 	/** Sets the open state. The trigger, the close parts, and the dismissal all call it. A close part calls it with `false`. */
 	setOpen: (open: boolean) => void
-	/** The id of the panel. The trigger names it in `aria-controls`. */
+	/** The id of the dialog, the root of the overlay. The trigger names it in `aria-controls`. */
 	panelId: string
+	/** The id of the panel inside the dialog, which slides and resizes. A resize handle names it in `aria-controls`. */
+	paneId: string
 }
 
 /**

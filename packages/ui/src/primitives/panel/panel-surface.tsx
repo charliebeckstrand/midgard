@@ -115,7 +115,7 @@ export function PanelSurface<P extends PanelMotion>({
 	const { aria, props } = splitAria(rest)
 
 	// The root holds the state. One setter drives the Overlay and the close parts.
-	const { open, setOpen, panelId } = usePanelState()
+	const { open, setOpen, panelId, paneId } = usePanelState()
 
 	// The Surfaces setting of the reader sets the glass cascade and the backdrop.
 	// The backdrop of each family is the one of the panel group.
@@ -138,6 +138,7 @@ export function PanelSurface<P extends PanelMotion>({
 			{...props}
 			{...preset}
 			onAnimationComplete={onAnimationComplete}
+			id={paneId}
 			className={className}
 			onClick={composeEventHandlers(onClick, (event) => event.stopPropagation(), {
 				checkForDefaultPrevented: false,

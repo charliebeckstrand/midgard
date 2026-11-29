@@ -345,8 +345,8 @@ describe('Sheet handle', () => {
 
 		expect(handle.tabIndex).toBe(0)
 
-		// The APG window splitter names its primary pane: the dialog of the sheet.
-		const panel = handle.closest<HTMLElement>('[role="dialog"]')
+		// The APG window splitter names its primary pane: the sheet panel.
+		const panel = handle.closest<HTMLElement>('[data-slot="sheet"]')
 
 		expect(panel?.id).toBeTruthy()
 

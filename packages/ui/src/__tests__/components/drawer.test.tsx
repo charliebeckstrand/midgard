@@ -305,8 +305,8 @@ describe('Drawer drag handle', () => {
 
 		expect(handle.tabIndex).toBe(0)
 
-		// The APG window splitter names its primary pane: the dialog of the drawer.
-		const panel = handle.closest<HTMLElement>('[role="dialog"]')
+		// The APG window splitter names its primary pane: the drawer panel.
+		const panel = handle.closest<HTMLElement>('[data-slot="drawer"]')
 
 		expect(panel?.id).toBeTruthy()
 

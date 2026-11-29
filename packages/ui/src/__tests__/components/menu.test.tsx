@@ -1692,6 +1692,20 @@ describe('Menu on a phone', () => {
 		expect(screen.getByRole('button', { name: 'Add tile' })).toControl(menu)
 	})
 
+	// The menu panel slides in. A focus on it at the start of the slide makes
+	// iOS scroll the page, so a press leaves the focus to the dialog root.
+	it('focuses the dialog of the sheet, not the menu, after a press', async () => {
+		const { user } = renderPhoneMenu()
+
+		await user.click(screen.getByRole('button', { name: 'Add tile' }))
+
+		const sheet = screen.getByRole('dialog', { name: 'Add tile' })
+
+		await waitFor(() => expect(sheet).toHaveFocus())
+
+		expect(screen.getByRole('menu')).not.toHaveFocus()
+	})
+
 	it('takes the title of the content as its heading', async () => {
 		const { user } = renderPhoneMenu({ title: 'New tile' })
 
