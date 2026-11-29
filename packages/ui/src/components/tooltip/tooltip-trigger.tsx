@@ -4,6 +4,7 @@ import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode, Ref } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
+import { joinAriaIds } from '../../hooks/use-aria-ids'
 import { useFloatingReference } from '../../hooks/use-floating-reference'
 import {
 	mergeTriggerProps,
@@ -26,6 +27,37 @@ export type TooltipTriggerProps = Omit<ComponentProps<'span'>, 'children'> & {
 	 * element child for keyboard access.
 	 */
 	children: ReactNode
+	/**
+	 * Whether the panel describes the trigger. `<Tooltip>` turns it off for a
+	 * panel that shows the name of the trigger. The `aria-describedby` of the
+	 * trigger stays.
+	 * @defaultValue true
+	 * @internal
+	 */
+	describes?: boolean
+}
+
+/**
+ * The reference props of a trigger, with an `aria-describedby` that joins the
+ * own ids of the trigger and the id of the panel. Floating UI lets the own key
+ * replace the key of the panel, so the own key goes in only through the join.
+ * An own key of `undefined` turns off the description of the panel.
+ */
+function referenceProps(
+	getReferenceProps: (userProps?: object) => Record<string, unknown>,
+	own: Record<string, unknown>,
+	describes: boolean,
+): Record<string, unknown> {
+	const { 'aria-describedby': ids, ...rest } = own as { 'aria-describedby'?: string }
+
+	const reference = getReferenceProps(rest)
+
+	const off = !describes || ('aria-describedby' in own && ids === undefined)
+
+	return {
+		...reference,
+		'aria-describedby': joinAriaIds([ids, !off && (reference['aria-describedby'] as string)]),
+	}
 }
 
 /**
@@ -56,6 +88,12 @@ export type TooltipTriggerProps = Omit<ComponentProps<'span'>, 'children'> & {
  * attribute (`has-data-tooltip-open:`) and stays while the pointer rests on the
  * panel (WCAG 2.2 SC 1.4.13).
  *
+ * The `aria-describedby` of the trigger or of the child joins the id of the
+ * panel, so a control with a description of its own, such as a `HoldButton`,
+ * keeps both. An explicit `aria-describedby` of `undefined`, on the trigger or
+ * on the child, turns off the description of the panel. On the trigger, the
+ * ids of the child stay.
+ *
  * The child's own ref merges with the floating ref. The non-element fallback
  * renders a plain `<span>`, which is valid in phrasing content. A `<button>`
  * fallback nested inside interactive content is invalid markup. The fallback
@@ -72,7 +110,13 @@ export type TooltipTriggerProps = Omit<ComponentProps<'span'>, 'children'> & {
  * The other props of the trigger go to a cloned child, the props of the child
  * win a clash, and a handler on both runs the two.
  */
-export function TooltipTrigger({ children, className, ref, ...props }: TooltipTriggerProps) {
+export function TooltipTrigger({
+	children,
+	className,
+	ref,
+	describes = true,
+	...props
+}: TooltipTriggerProps) {
 	const { setReference, getReferenceProps, enabled, open, triggerId } = useTooltipTriggerContext()
 
 	const child = triggerChild(children)
@@ -89,6 +133,10 @@ export function TooltipTrigger({ children, className, ref, ...props }: TooltipTr
 
 	const triggerClassName = cn(k({ enabled }).trigger, className)
 
+	// An explicit `aria-describedby` of `undefined` on the trigger turns off the
+	// description of the panel. The ids of a cloned child stay.
+	const describesPanel = describes && !('aria-describedby' in props && !props['aria-describedby'])
+
 	if (child) {
 		const childProps = mergeTriggerProps(props, child.props)
 
@@ -97,7 +145,7 @@ export function TooltipTrigger({ children, className, ref, ...props }: TooltipTr
 				child={child}
 				props={{
 					...childProps,
-					...getReferenceProps(childProps),
+					...referenceProps(getReferenceProps, childProps, describesPanel),
 					id: childProps.id ?? triggerId,
 					'data-tooltip-open': dataAttr(open),
 				}}
@@ -112,7 +160,7 @@ export function TooltipTrigger({ children, className, ref, ...props }: TooltipTr
 		<span
 			data-slot="tooltip-trigger"
 			{...props}
-			{...(getReferenceProps(props) as ComponentProps<'span'>)}
+			{...(referenceProps(getReferenceProps, props, describesPanel) as ComponentProps<'span'>)}
 			ref={setTrigger}
 			id={props.id ?? triggerId}
 			data-tooltip-open={dataAttr(open)}

@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, type ReactNode } from 'react'
+import { isValidElement, type ReactNode } from 'react'
 import type { FloatingPlacement } from '../../hooks/use-floating-panel'
 import { TooltipContent } from './tooltip-content'
 import { TooltipName } from './tooltip-name'
@@ -130,10 +130,10 @@ export type TooltipProps = TooltipOptions & {
  *
  * With a `content` key, the tooltip is a shorthand for the `tooltip` prop of a
  * component: `<Tooltip content={tooltip}>{element}</Tooltip>`. A content of
- * `true` shows the accessible name of the element. The trigger then takes an explicit
- * `aria-describedby` of `undefined`, which wins over the description of the
- * tooltip, so a screen reader does not read the name two times. An
- * `aria-describedby` of the caller stays.
+ * `true` shows the accessible name of the element. The panel then does not
+ * describe the element, so a screen reader does not read the name two times,
+ * and an element with no name shows no panel. An `aria-describedby` of the
+ * caller stays.
  *
  * This function has no directive and calls no hook. A static component that
  * renders it stays static, and a shorthand with no content renders its child
@@ -148,25 +148,16 @@ export function Tooltip(props: TooltipProps) {
 
 	const resolved = resolveTooltip(content)
 
-	if (!resolved || !isValidElement<{ 'aria-describedby'?: string }>(children)) return children
+	if (!resolved || !isValidElement(children)) return children
 
 	const { content: body, echo, size, glass, className, surfaceClassName, ...config } = resolved
 
-	const describes = !echo || 'aria-describedby' in children.props
+	const panel = { size, glass, className, surfaceClassName }
 
 	return (
 		<TooltipRoot {...options} {...config}>
-			<TooltipTrigger>
-				{describes ? children : cloneElement(children, { 'aria-describedby': undefined })}
-			</TooltipTrigger>
-			<TooltipContent
-				size={size}
-				glass={glass}
-				className={className}
-				surfaceClassName={surfaceClassName}
-			>
-				{echo ? <TooltipName /> : body}
-			</TooltipContent>
+			<TooltipTrigger describes={!echo}>{children}</TooltipTrigger>
+			{echo ? <TooltipName {...panel} /> : <TooltipContent {...panel}>{body}</TooltipContent>}
 		</TooltipRoot>
 	)
 }

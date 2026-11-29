@@ -130,10 +130,6 @@ export function SidebarItem({
 			type={props.href === undefined ? 'button' : undefined}
 			data-slot="sidebar-item-inner"
 			aria-current={ariaCurrent}
-			// The rail tooltip echoes the accessible name, so its description would
-			// repeat the name. The explicit key wins over the description of the
-			// trigger, and keeps the description of the consumer.
-			aria-describedby={props['aria-describedby']}
 		>
 			<TouchTarget>
 				{icon && <Icon icon={icon} />}
@@ -160,8 +156,10 @@ export function SidebarItem({
 				{mini ? (
 					// The label renders twice: visually hidden inside the rail button
 					// (keeping the accessible name) and as the tooltip surface.
+					// The tooltip echoes the accessible name, so it does not describe the
+					// button. The description of the consumer stays.
 					<Tooltip placement="right">
-						<TooltipTrigger>{inner}</TooltipTrigger>
+						<TooltipTrigger describes={false}>{inner}</TooltipTrigger>
 						<TooltipContent>{tooltip}</TooltipContent>
 					</Tooltip>
 				) : (

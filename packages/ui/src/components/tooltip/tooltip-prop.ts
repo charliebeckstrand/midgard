@@ -29,11 +29,12 @@ export type TooltipValue = ReactNode | TooltipConfig
 export type TooltipProp = {
 	/**
 	 * A tooltip on hover and on keyboard focus. Content shows in the panel and
-	 * describes the trigger through `aria-describedby`. `true` shows the
+	 * describes the trigger through `aria-describedby`, after the own
+	 * description of the trigger. `true` shows the
 	 * accessible name of the trigger, from its `aria-labelledby`, its
 	 * `aria-label`, or its text, and follows a change of the name. It adds no
 	 * description, so a screen reader does not read the name two times (WCAG
-	 * 2.5.3). The object form takes the
+	 * 2.5.3). A trigger with no name shows no panel. The object form takes the
 	 * content and the options of `<Tooltip>`, such as `placement`, `trigger`,
 	 * and `delay`.
 	 *
