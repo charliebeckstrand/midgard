@@ -16,7 +16,7 @@ import {
 import { Swatch } from '../../components/swatch'
 import { Tab, TabList, Tabs } from '../../components/tabs'
 import { TimeAgo } from '../../components/time-ago'
-import { Tooltip } from '../../components/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
 import { resolveTooltip } from '../../components/tooltip/tooltip-prop'
 import { renderUI, screen, setupUser } from '../helpers'
 
@@ -123,6 +123,56 @@ describe('Tooltip shorthand', () => {
 		expect(screen.getByRole('tooltip')).toHaveTextContent('Delete')
 
 		expect(screen.getByRole('button')).toHaveAccessibleDescription('Deletes the row')
+	})
+})
+
+describe('TooltipTrigger description', () => {
+	it('joins the ids of the child and the id of the panel', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<>
+				<Tooltip>
+					<TooltipTrigger>
+						<button type="button" aria-describedby="hint">
+							Save
+						</button>
+					</TooltipTrigger>
+					<TooltipContent>Saves a draft</TooltipContent>
+				</Tooltip>
+				<p id="hint">Ctrl S</p>
+			</>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Saves a draft')
+
+		expect(screen.getByRole('button')).toHaveAccessibleDescription('Ctrl S Saves a draft')
+	})
+
+	it('keeps only the ids of the child when the trigger turns the description off', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<>
+				<Tooltip>
+					<TooltipTrigger aria-describedby={undefined}>
+						<button type="button" aria-describedby="hint">
+							Save
+						</button>
+					</TooltipTrigger>
+					<TooltipContent>Saves a draft</TooltipContent>
+				</Tooltip>
+				<p id="hint">Ctrl S</p>
+			</>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Saves a draft')
+
+		expect(screen.getByRole('button')).toHaveAccessibleDescription('Ctrl S')
 	})
 })
 
