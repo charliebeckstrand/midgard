@@ -44,6 +44,38 @@ describe('the scroll stops of the layouts (real browser)', () => {
 		expect(screen.getByRole('main')).not.toHaveAttribute('tabindex')
 	})
 
+	it('makes the content column of a SidebarLayout that scrolls a Tab stop', async () => {
+		renderUI(
+			<div className="h-[300px] @container-size">
+				<SidebarLayout sidebar={<a href="/home">Home</a>}>
+					<SidebarLayoutBody>{lines(60)}</SidebarLayoutBody>
+				</SidebarLayout>
+			</div>,
+		)
+
+		const scroller = screen.getByRole('main').parentElement
+
+		await expect.poll(() => scroller?.getAttribute('tabindex')).toBe('0')
+
+		// The column holds the main landmark, so it takes no role of its own.
+		expect(scroller).not.toHaveAttribute('role')
+	})
+
+	it('adds no Tab stop to the content column of a SidebarLayout that fits', async () => {
+		renderUI(
+			<div className="h-[300px] @container-size">
+				<SidebarLayout sidebar={<a href="/home">Home</a>}>
+					<SidebarLayoutBody>{lines(1)}</SidebarLayoutBody>
+				</SidebarLayout>
+			</div>,
+		)
+
+		// The hook decides on the first frame after the ref attaches.
+		await new Promise(requestAnimationFrame)
+
+		expect(screen.getByRole('main').parentElement).not.toHaveAttribute('tabindex')
+	})
+
 	it('makes an aside that scrolls a Tab stop in the inline layout', async () => {
 		const { container } = renderUI(
 			<div className="h-[300px] @container-size overflow-auto">
