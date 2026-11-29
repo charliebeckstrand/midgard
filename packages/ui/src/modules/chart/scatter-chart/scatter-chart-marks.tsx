@@ -8,7 +8,7 @@ import * as m from '../../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../../recipes/kata/chart'
 import { rangeKeys } from '../../../utilities/range-keys'
 import { type ChartPaint, fillClass, rawColor } from '../engine/chart-color/paint'
-import { BUBBLE_FILL_OPACITY, MARKER_RING_WIDTH } from '../engine/chart-constants'
+import { BUBBLE_FILL_OPACITY, MARKER_RADIUS, MARKER_RING_WIDTH } from '../engine/chart-constants'
 import { type ScatterMark, scatterDiscLayers } from '../engine/chart-geometry/scatter'
 import { POINT_POP, POINT_UNPOP } from '../engine/chart-motion'
 import { seriesGroupClass, spotClass } from '../engine/chart-series'
@@ -90,7 +90,8 @@ export function ScatterChartMarks({ list }: ScatterChartMarksProps) {
 	// the pointer moves, so a plain series' disc layers survive a crossing
 	// untouched; a sized series builds none.
 	const layers = useMemo(
-		() => list.map((series) => (series.sized ? [] : scatterDiscLayers(series.marks))),
+		() =>
+			list.map((series) => (series.sized ? [] : scatterDiscLayers(series.marks, MARKER_RADIUS))),
 		[list],
 	)
 

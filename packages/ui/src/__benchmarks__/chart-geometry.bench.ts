@@ -142,7 +142,7 @@ compareBenches('chart-geometry · scatter project + disc path', (bench) => {
 		})
 
 		bench(`${count.toLocaleString()} pts · disc layers`, () => {
-			scatterDiscLayers(marks[0] as ReturnType<typeof scatterMarks>)
+			scatterDiscLayers(marks[0] as ReturnType<typeof scatterMarks>, MARKER_RADIUS)
 		})
 	}
 })

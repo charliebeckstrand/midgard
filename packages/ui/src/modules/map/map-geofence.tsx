@@ -4,8 +4,9 @@ import { useCallback, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../recipes/kata/map'
+import { AREA_FILL_OPACITY } from '../chart/engine/chart-constants'
 import { useMapPlat } from './context'
-import { GEOFENCE_FILL_OPACITY, GEOFENCE_STROKE_WIDTH } from './engine/map-constants'
+import { GEOFENCE_STROKE_WIDTH } from './engine/map-constants'
 import { circleRing, zoneBudget, zoneSpare } from './engine/map-geofence'
 import { areaAnchor, projectArea, ringsPath } from './engine/map-geometry/mark'
 import { GEOFENCE_WASH, ROUTE_DRAW } from './engine/map-motion'
@@ -222,7 +223,8 @@ export function MapGeofence({ at, radius, boundary, area, ...shared }: MapGeofen
 		// See `ringsPath` for why even-odd; a single-ring zone fills the same under
 		// both rules, so the circle and the lone boundary are unaffected.
 		fillRule: 'evenodd' as const,
-		fillOpacity: GEOFENCE_FILL_OPACITY,
+		// The geofence wash is the area wash of the chart: the two draw the same thing.
+		fillOpacity: AREA_FILL_OPACITY,
 		// Off the pointer, as every other drawn shape in the module is
 		// (`MapDotCount`, the halo, the lit region copies): the hit shape below is
 		// this mark's sole target, so the hover resolve can never read one zone twice.

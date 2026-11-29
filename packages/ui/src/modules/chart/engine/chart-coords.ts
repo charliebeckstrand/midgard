@@ -4,9 +4,23 @@
  * React and styling.
  */
 
+import type { Vec } from './chart-orientation'
+
 /**
- * Formats a coordinate for a path `d`, rounded to sub-pixel precision. A raw
- * projected coordinate carries full float precision, up to seventeen digits.
+ * Rounds a frame ordinate to two decimals. Each two-decimal writer of the
+ * chart and the map reads this one rule, so no two writers can settle on
+ * different precision.
+ *
+ * @internal
+ */
+export function round(value: number): number {
+	return Math.round(value * 100) / 100
+}
+
+/**
+ * Formats a coordinate for a path `d`, rounded to sub-pixel precision
+ * ({@link round}). A raw projected coordinate carries full float precision, up
+ * to seventeen digits.
  * At ten thousand points those digits are the path string: hundreds of
  * kilobytes the geometry builds, React commits, and the browser reparses and
  * rasterizes. Two decimals sit well under one device pixel at any real chart
@@ -17,5 +31,26 @@
  * @internal
  */
 export function coord(value: number): string {
-	return String(Math.round(value * 100) / 100)
+	return String(round(value))
+}
+
+/**
+ * The SVG path of a set of discs of radius `r`, in one string. Each disc is a
+ * closed subfigure of two half arcs around its center, so a stroke rings it
+ * with a join, as a circle does. The arcs read only the radius, so they format
+ * once. One path per group draws a few hundred seats, or a layer of scatter
+ * points, as one node.
+ *
+ * @internal
+ */
+export function discsPath(points: readonly Vec[], r: number): string {
+	const radius = coord(r)
+
+	const arcs = `a${radius} ${radius} 0 1 0 ${coord(2 * r)} 0a${radius} ${radius} 0 1 0 ${coord(-2 * r)} 0Z`
+
+	let d = ''
+
+	for (const point of points) d += `M${coord(point.x - r)} ${coord(point.y)}${arcs}`
+
+	return d
 }

@@ -57,9 +57,7 @@ export type PieSlicesOptions = {
 
 /** The point at `angle` degrees (0 at the top, clockwise) on a circle. @internal */
 function at(cx: number, cy: number, radius: number, angle: number): { x: number; y: number } {
-	const radians = ((angle - 90) * Math.PI) / 180
-
-	return { x: cx + radius * Math.cos(radians), y: cy + radius * Math.sin(radians) }
+	return edgePoint(cx, cy, angle, radius, 0)
 }
 
 /**
@@ -745,11 +743,6 @@ export type PieCalloutFitOptions = {
 	maxRadius?: number
 }
 
-/** How far a callout's elbow pulls off center, `1` at 3/9 o'clock and `0` at 12/6: the sign matches {@link pieCallouts}' own `elbow.x >= cx` side test. @internal */
-function calloutPull(mid: number): number {
-	return Math.cos(((mid - 90) * Math.PI) / 180)
-}
-
 /**
  * One callout as the fit reads it: its natural height on the leader circle, and
  * the width of its text. The height is a fraction of the circle's radius, `-1`
@@ -772,12 +765,11 @@ function fitSide(
 	textWidth: TextWidth,
 	dir: 1 | -1,
 ): FitCallout[] {
+	// The side test is the one of {@link pieCallouts}: an elbow at or right of the center goes right.
 	return angles
-		.filter(({ mid }) => (calloutPull(mid) >= 0 ? 1 : -1) === dir)
-		.map(({ index, mid }) => ({
-			lift: Math.sin(((mid - 90) * Math.PI) / 180),
-			width: textWidth(texts[index] ?? ''),
-		}))
+		.map(({ index, mid }) => ({ index, ...at(0, 0, 1, mid) }))
+		.filter(({ x }) => (x >= 0 ? 1 : -1) === dir)
+		.map(({ index, y }) => ({ lift: y, width: textWidth(texts[index] ?? '') }))
 		.sort((a, b) => a.lift - b.lift)
 }
 

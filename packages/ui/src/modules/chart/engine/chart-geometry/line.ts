@@ -10,15 +10,10 @@ import { once } from '../../../../utilities/once'
 import type { DrawnSeries } from '../chart-cartesian/series'
 import type { ChartPaint } from '../chart-color/paint'
 import { coord } from '../chart-coords'
+import type { Vec } from '../chart-orientation'
 
 /** How a line connects its points: straight or a rounded monotone curve. */
 export type LineInterpolation = 'linear' | 'smooth'
-
-/** A resolved point on the line, in `viewBox` user units. @internal */
-export type LinePoint = {
-	x: number
-	y: number
-}
 
 /**
  * Monotone cubic tangents (Fritsch–Carlson) for the run's y values: the
@@ -27,13 +22,13 @@ export type LinePoint = {
  *
  * @internal
  */
-function monotoneTangents(run: LinePoint[]): number[] {
+function monotoneTangents(run: Vec[]): number[] {
 	const n = run.length
 
 	const slopes = Array.from({ length: n - 1 }, (_, i) => {
-		const dx = (run[i + 1] as LinePoint).x - (run[i] as LinePoint).x
+		const dx = (run[i + 1] as Vec).x - (run[i] as Vec).x
 
-		return dx === 0 ? 0 : ((run[i + 1] as LinePoint).y - (run[i] as LinePoint).y) / dx
+		return dx === 0 ? 0 : ((run[i + 1] as Vec).y - (run[i] as Vec).y) / dx
 	})
 
 	const tangents = run.map((_, i) => {
@@ -88,13 +83,13 @@ function monotoneTangents(run: LinePoint[]): number[] {
  *
  * @internal
  */
-export function polylinePath(run: LinePoint[]): string {
-	const start = run[0] as LinePoint
+export function polylinePath(run: Vec[]): string {
+	const start = run[0] as Vec
 
 	let d = `M ${coord(start.x)} ${coord(start.y)}`
 
 	for (let i = 1; i < run.length; i++) {
-		const point = run[i] as LinePoint
+		const point = run[i] as Vec
 
 		d += ` L ${coord(point.x)} ${coord(point.y)}`
 	}
@@ -103,19 +98,19 @@ export function polylinePath(run: LinePoint[]): string {
 }
 
 /** The path for one contiguous run, straight or smoothed. @internal */
-function segmentPath(run: LinePoint[], interpolation: LineInterpolation): string {
+function segmentPath(run: Vec[], interpolation: LineInterpolation): string {
 	if (interpolation === 'linear' || run.length < 3) return polylinePath(run)
 
-	const start = run[0] as LinePoint
+	const start = run[0] as Vec
 
 	const tangents = monotoneTangents(run)
 
 	let d = `M ${coord(start.x)} ${coord(start.y)}`
 
 	for (let i = 0; i < run.length - 1; i++) {
-		const p0 = run[i] as LinePoint
+		const p0 = run[i] as Vec
 
-		const p1 = run[i + 1] as LinePoint
+		const p1 = run[i + 1] as Vec
 
 		const dx = (p1.x - p0.x) / 3
 
@@ -140,9 +135,9 @@ export type LineSeriesGeometry = {
 	/** The wash under each segment, closed down to the baseline. */
 	areas: string[]
 	/** Every plotted point, for the opt-in markers. */
-	points: LinePoint[]
+	points: Vec[]
 	/** The contiguous runs of plotted points behind `segments`: a gap splits them. */
-	runs: LinePoint[][]
+	runs: Vec[][]
 	/**
 	 * The drawn shape of each run, for the pointer hit tests. A straight run is
 	 * its own points. A curved run is its curve, cut into chords of at most
@@ -153,9 +148,9 @@ export type LineSeriesGeometry = {
 	 * arrays, so a mount or an update that no pointer reads pays nothing for it.
 	 * Call it in the hit test, not during a render.
 	 */
-	trace: () => LinePoint[][]
+	trace: () => Vec[][]
 	/** Points with a gap on both sides: invisible without a marker, so they always get one. */
-	isolated: LinePoint[]
+	isolated: Vec[]
 	/** The segments follow a monotone curve, not straight lines between the points. */
 	smooth: boolean
 }
@@ -192,14 +187,14 @@ export type ChartLineSeries = {
  *
  * @internal
  */
-export function decimateRun(run: LinePoint[]): LinePoint[] {
-	const width = run.length < 2 ? 0 : Math.abs((run.at(-1) as LinePoint).x - (run[0] as LinePoint).x)
+export function decimateRun(run: Vec[]): Vec[] {
+	const width = run.length < 2 ? 0 : Math.abs((run.at(-1) as Vec).x - (run[0] as Vec).x)
 
 	if (width <= 0 || run.length <= width * 2) return run
 
-	const out: LinePoint[] = []
+	const out: Vec[] = []
 
-	let column = Math.round((run[0] as LinePoint).x)
+	let column = Math.round((run[0] as Vec).x)
 
 	let first = 0
 
@@ -217,14 +212,14 @@ export function decimateRun(run: LinePoint[]): LinePoint[] {
 		let prev = -1
 
 		for (const index of picks) {
-			if (index !== prev) out.push(run[index] as LinePoint)
+			if (index !== prev) out.push(run[index] as Vec)
 
 			prev = index
 		}
 	}
 
 	for (let i = 1; i < run.length; i++) {
-		const c = Math.round((run[i] as LinePoint).x)
+		const c = Math.round((run[i] as Vec).x)
 
 		if (c !== column) {
 			flush()
@@ -244,9 +239,9 @@ export function decimateRun(run: LinePoint[]): LinePoint[] {
 
 		last = i
 
-		if ((run[i] as LinePoint).y < (run[lo] as LinePoint).y) lo = i
+		if ((run[i] as Vec).y < (run[lo] as Vec).y) lo = i
 
-		if ((run[i] as LinePoint).y > (run[hi] as LinePoint).y) hi = i
+		if ((run[i] as Vec).y > (run[hi] as Vec).y) hi = i
 	}
 
 	flush()
@@ -288,17 +283,17 @@ export const TRACE_STEP = 4
  *
  * @internal
  */
-export function traceRun(run: LinePoint[], interpolation: LineInterpolation): LinePoint[] {
+export function traceRun(run: Vec[], interpolation: LineInterpolation): Vec[] {
 	if (interpolation === 'linear' || run.length < 3) return run
 
 	const tangents = monotoneTangents(run)
 
-	const out: LinePoint[] = [run[0] as LinePoint]
+	const out: Vec[] = [run[0] as Vec]
 
 	for (let i = 0; i < run.length - 1; i++) {
-		const p0 = run[i] as LinePoint
+		const p0 = run[i] as Vec
 
-		const p1 = run[i + 1] as LinePoint
+		const p1 = run[i + 1] as Vec
 
 		const dx = p1.x - p0.x
 
@@ -333,9 +328,9 @@ export function traceRun(run: LinePoint[], interpolation: LineInterpolation): Li
 
 /** Splits the values into contiguous non-null runs of plotted points. @internal */
 function runs(values: (number | null)[], xs: number[], map: (value: number) => number) {
-	const out: LinePoint[][] = []
+	const out: Vec[][] = []
 
-	let run: LinePoint[] = []
+	let run: Vec[] = []
 
 	values.forEach((value, index) => {
 		const x = xs[index]
@@ -385,9 +380,9 @@ export function lineGeometry(
 	const segments = drawnRuns.map((run) => segmentPath(run, interpolation))
 
 	const areas = drawnRuns.map((run, index) => {
-		const first = run[0] as LinePoint
+		const first = run[0] as Vec
 
-		const last = run.at(-1) as LinePoint
+		const last = run.at(-1) as Vec
 
 		return `${segments[index]} L ${coord(last.x)} ${coord(baseline)} L ${coord(first.x)} ${coord(baseline)} Z`
 	})
