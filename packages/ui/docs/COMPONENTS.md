@@ -119,6 +119,8 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > A `DialogPanel` or a `DrawerPanel` with `height="fit"` travels to each new height of its content. On the bottom edge, it goes up to the top edge of the screen when its content asks for that much. The default `auto` changes the height in one step and stops at 85% of the screen.
 
+> A `Lightbox` with `thumbnails` shows a row of thumbnails in place of the step pill. `thumbnails` takes `true` or a `LightboxThumbnailsConfig` object. Its `scrub` option is on by default: a press that travels along the row shows the photo of each thumbnail that the pointer comes to, at once, with no slide. The row does not follow the current thumbnail during a scrub, and it centers that thumbnail when the scrub ends. The row takes each touch, so a finger scrubs it. `{ scrub: false }` lets a finger scroll the row.
+
 ## Data display
 
 `table` · `pivot-table` · `list` · `listbox` · `tree` · `json-tree` · `pagination` · `description-list` · `timeline` · `stat` · `sparkline` · `odometer` · `date-time` · `time-ago` · `status` · `swatch` · `badge` · `avatar` · `kbd` · `code`
