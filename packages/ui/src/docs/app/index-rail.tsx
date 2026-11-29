@@ -256,7 +256,8 @@ const REVEAL_STAGGER = 0.012
 
 /**
  * One mark of the rail: the dot of a letter, in a soft tint of its section,
- * or the icon of a section, tinted, with a wash when active. A dot shows only while the rail is
+ * or the icon of a section, tinted. The icon of the active section has a
+ * wash only while the rail is `revealed`. A dot shows only while the rail is
  * `revealed`, after `delay` seconds, so that the dots show from the entry of
  * the press outward. The bubble shows its letter.
  */
@@ -271,12 +272,14 @@ function Mark({
 	revealed: boolean
 	delay: number
 }) {
+	const { ink, wash } = sectionTint(entry.section)
+
 	if (entry.letter !== undefined) {
 		return (
 			<m.span
 				className={cn(
 					'absolute inset-0 m-auto size-1.25 rounded-full bg-current/40 dark:bg-current/55 forced-colors:bg-[CanvasText]',
-					sectionTint(entry.section).ink,
+					ink,
 				)}
 				initial={false}
 				animate={{ scale: revealed ? 1 : 0 }}
@@ -285,14 +288,12 @@ function Mark({
 		)
 	}
 
-	const { ink, wash } = sectionTint(entry.section)
-
 	return (
 		<span
 			className={cn(
 				'flex h-full max-h-6 w-6 items-center justify-center rounded-md',
 				ink,
-				active && `${wash} ${sen.forced.outline}`,
+				active && revealed && `${wash} ${sen.forced.outline}`,
 			)}
 		>
 			<Icon icon={sectionIcon(entry.section)} size={16} />
@@ -503,7 +504,10 @@ export function IndexRail({
 				<ActiveIndicatorScope orientation="vertical">
 					<div
 						data-slot="index-rail-track"
-						className="relative flex min-h-0 cursor-pointer touch-none select-none flex-col [-webkit-touch-callout:none]"
+						// The press area reaches 0.5rem past each side of the track: the gap to
+						// the body and the rest of the sidebar to its edge. The track is 1.75rem
+						// wide, so the area is 2.75rem (44 px), the size of a touch target.
+						className="relative flex min-h-0 cursor-pointer touch-none select-none flex-col [-webkit-touch-callout:none] after:absolute after:inset-y-0 after:-inset-x-2"
 						onPointerEnter={(event) => {
 							if (event.pointerType !== 'mouse') return
 
@@ -533,7 +537,7 @@ export function IndexRail({
 								data-docs-rail={entry.letter === undefined ? undefined : entry.section}
 								// The heights are `ICON`, `DOT`, and `MIN_DOT` of `getHeights`.
 								className={cn(
-									'flex w-7 items-center justify-center text-zinc-600 transition-colors not-data-active:hover:text-zinc-800 data-active:text-zinc-950 motion-reduce:transition-none dark:text-zinc-400 dark:data-active:text-white dark:not-data-active:hover:text-zinc-200',
+									'flex w-7 items-center justify-center',
 									entry.letter === undefined
 										? 'h-7 shrink-0'
 										: cn('relative h-3 min-h-1.5 shrink', !revealed && LINE),
@@ -551,7 +555,8 @@ export function IndexRail({
 								{mark === index && entry.letter !== undefined && (
 									<ActiveIndicator
 										className={cn(
-											'm-auto size-1.75 bg-current',
+											// The fill of the indicator has a dark variant, so the ink replaces it in each theme.
+											'm-auto size-1.75 bg-current dark:bg-current',
 											sectionTint(entry.section).ink,
 											sen.forced.mark,
 										)}
