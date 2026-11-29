@@ -1,8 +1,9 @@
 /**
  * Query-builder kata: the unit of the `<QueryBuilder>` rule editor. The root
- * slot `base` is the container. `group` is a condition box, and its `nested`
- * axis frames a group inside another group. `rule` is a rule row, and `remove`
- * is its remove control. `value` is the fixed text that stands in for the
+ * slot `base` is the container, and its ring shows the validation state of
+ * the builder. `group` is a condition box, and its `nested` axis frames a
+ * group inside another group. `rule` is a rule row, and `remove` is its remove
+ * control. `value` is the fixed text that stands in for the
  * input of an operator with no value, and `actions` is the action cluster.
  * `parts` is the row of the parts of a rule, and `parts.item` and
  * `parts.range` size each part. The parts of a builder that reorders nest under
@@ -18,8 +19,21 @@ const { text } = iro
 const { size } = ji
 const { rounded } = kasane
 const { flex, nest } = narabi
-const { border, focus } = sen
+const { border, focus, forced } = sen
 const { css } = ugoki
+
+/**
+ * The validation ring of the root: red, amber, or green, from the `data-*`
+ * state that a bound Form field or an enclosing Field gives. Forced colors
+ * remove the ring, so an invalid root takes the outline of `forced.invalid`.
+ */
+const validation = [
+	'data-invalid:ring-2 data-warning:ring-2 data-valid:ring-2',
+	...mode('data-invalid:ring-red-600', 'dark:data-invalid:ring-red-500'),
+	'data-warning:ring-amber-600',
+	'data-valid:ring-green-600',
+	...forced.invalid.outset,
+]
 
 /** A part of a `vertical` rule, which stacks at full width. */
 const stacked = 'min-w-auto flex-initial'
@@ -39,6 +53,7 @@ export const k = defineKata(
 			border.default,
 			rounded.lg,
 			'[--nest-mark:--spacing(6)] [--nest-gap:--spacing(1.5)]',
+			...validation,
 		],
 		slots: {
 			/**

@@ -73,6 +73,101 @@ describe('BarChart', () => {
 		expect(bySlot(container, 'chart-plot')).toHaveAttribute('aria-label', 'Revenue by quarter')
 	})
 
+	it('draws a track for each bar slot under the marks with track', () => {
+		const { container } = renderUI(chart({ track: true }))
+
+		const track = bySlot(container, 'chart-bar-track')
+
+		// Two series in three categories: one track for each slot.
+		expect(subpathCount(track?.querySelector(':scope > path')?.getAttribute('d'))).toBe(6)
+
+		// The track sits before the marks, so the bars paint over it.
+		const marks = bySlot(container, 'chart-marks')
+
+		expect(
+			track && marks && track.compareDocumentPosition(marks) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy()
+	})
+
+	it('ends the track of a horizontal chart where a bar at the pinned max ends', () => {
+		const { container } = renderUI(
+			<BarChart
+				aria-label="Items completed"
+				data={[{ member: 'Priya', completed: 100 }]}
+				series={[{ xKey: 'member', yKey: 'completed' }]}
+				axes={{ y: { max: 100 } }}
+				orientation="horizontal"
+				track
+				width={400}
+			/>,
+		)
+
+		const xs = (d: string | null | undefined) =>
+			[...(d ?? '').matchAll(/[MLH] (-?[\d.]+)/g)].map((match) => Number(match[1]))
+
+		const track = xs(
+			bySlot(container, 'chart-bar-track')?.querySelector(':scope > path')?.getAttribute('d'),
+		)
+
+		const bar = xs(bySlot(container, 'chart-bar')?.getAttribute('d'))
+
+		// The axis insets its end from the plot for its last tick label, so the
+		// track ends with the axis, not at the plot edge.
+		expect(Math.max(...track)).toBe(Math.max(...bar))
+	})
+
+	it('draws one track for each stacked column', () => {
+		const { container } = renderUI(chart({ track: true, stacked: true }))
+
+		const track = bySlot(container, 'chart-bar-track')
+
+		expect(subpathCount(track?.querySelector(':scope > path')?.getAttribute('d'))).toBe(3)
+	})
+
+	// The forced half, that the track does not show under forced colors, is
+	// `browser/forced/chart-bar-track.test.tsx`.
+	it('draws no track without track, or at the spark tier', () => {
+		expect(bySlot(renderUI(chart()).container, 'chart-bar-track')).toBeNull()
+
+		expect(
+			bySlot(renderUI(chart({ track: true, width: 120 })).container, 'chart-bar-track'),
+		).toBeNull()
+	})
+
+	describe('cells', () => {
+		/** The revenue series alone, on a 0 to 100 axis with a cell of 20. */
+		const cells = (extra?: Parameters<typeof chart>[0]) =>
+			chart({
+				series: [SERIES[0]],
+				axes: { y: { max: 100 } },
+				cells: { step: 20 },
+				...extra,
+			})
+
+		it('draws each bar as its value in whole cells', () => {
+			// 40, 80, and 65 light 2, 4, and 3 cells (3.25 rounds down).
+			expect(barCount(renderUI(cells()).container)).toBe(9)
+		})
+
+		it('draws each cell of the domain under the bars as the track', () => {
+			const { container } = renderUI(cells({ track: true }))
+
+			const track = bySlot(container, 'chart-bar-track')
+
+			// Five cells to a column, in three columns.
+			expect(subpathCount(track?.querySelector(':scope > path')?.getAttribute('d'))).toBe(15)
+
+			// A flat fill: the hatch tile is for plain bars.
+			expect(track?.querySelector('pattern')).toBeNull()
+		})
+
+		it('draws plain bars on a log axis', () => {
+			const { container } = renderUI(cells({ axes: { y: { scale: 'log' } } }))
+
+			expect(barCount(container)).toBe(3)
+		})
+	})
+
 	it('shows the legend for two series and drops it for one', () => {
 		const two = renderUI(chart())
 

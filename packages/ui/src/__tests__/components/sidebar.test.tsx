@@ -761,3 +761,81 @@ describe('SidebarList', () => {
 		expect(bySlot(container, 'sidebar-item-suffix')?.tagName).toBe('DIV')
 	})
 })
+
+describe('Sidebar value binding', () => {
+	it('marks the item whose value matches the Sidebar value as current', () => {
+		renderUI(
+			<Sidebar value="inbox">
+				<SidebarItem value="home">Home</SidebarItem>
+				<SidebarItem value="inbox">Inbox</SidebarItem>
+			</Sidebar>,
+		)
+
+		expect(screen.getByRole('button', { name: 'Inbox' })).toHaveAttribute('aria-current', 'true')
+
+		expect(screen.getByRole('button', { name: 'Home' })).not.toHaveAttribute('aria-current')
+	})
+
+	it('moves the current item on a click when uncontrolled', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Sidebar defaultValue="home" onValueChange={onValueChange}>
+				<SidebarItem value="home">Home</SidebarItem>
+				<SidebarItem value="inbox">Inbox</SidebarItem>
+			</Sidebar>,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Inbox' }))
+
+		expect(onValueChange).toHaveBeenCalledWith('inbox')
+
+		expect(screen.getByRole('button', { name: 'Inbox' })).toHaveAttribute('aria-current', 'true')
+
+		expect(screen.getByRole('button', { name: 'Home' })).not.toHaveAttribute('aria-current')
+	})
+
+	it('keeps the controlled value until the consumer changes it', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Sidebar value="home" onValueChange={onValueChange}>
+				<SidebarItem value="home">Home</SidebarItem>
+				<SidebarItem value="inbox">Inbox</SidebarItem>
+			</Sidebar>,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Inbox' }))
+
+		expect(onValueChange).toHaveBeenCalledWith('inbox')
+
+		expect(screen.getByRole('button', { name: 'Home' })).toHaveAttribute('aria-current', 'true')
+	})
+
+	it('lets an explicit current prop win over the value binding', () => {
+		renderUI(
+			<Sidebar value="home">
+				<SidebarItem value="home" current={false}>
+					Home
+				</SidebarItem>
+				<SidebarItem value="inbox" current>
+					Inbox
+				</SidebarItem>
+			</Sidebar>,
+		)
+
+		expect(screen.getByRole('button', { name: 'Inbox' })).toHaveAttribute('aria-current', 'true')
+
+		expect(screen.getByRole('button', { name: 'Home' })).not.toHaveAttribute('aria-current')
+	})
+
+	it('does not write the selection value to the native button value', () => {
+		renderUI(
+			<Sidebar>
+				<SidebarItem value="home">Home</SidebarItem>
+			</Sidebar>,
+		)
+
+		expect(screen.getByRole('button', { name: 'Home' })).not.toHaveAttribute('value')
+	})
+})

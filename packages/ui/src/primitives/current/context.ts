@@ -166,3 +166,22 @@ export type PathnameStore = Record<PathMatch, KeyedStore<string, boolean>>
 export const [PathnameContext] = createContext<PathnameStore | undefined>('Pathname', {
 	default: undefined,
 })
+
+/**
+ * The current value that the copies of one root share. A layout that renders
+ * one root more than once, such as the panel, the drawer, and the sheet of a
+ * `SidebarLayout`, gives it. An uncontrolled root in it keeps its value here,
+ * so each copy marks the same item as current.
+ *
+ * @internal
+ */
+export type SharedCurrentValue = {
+	/** The value of the last change, or `undefined` before the first change. */
+	value: string | null | undefined
+	setValue: (value: string | null) => void
+}
+
+/** Gives the {@link SharedCurrentValue} of a layout to each copy of its root. @internal */
+export const [SharedCurrentContext, useSharedCurrent] = createContext<
+	SharedCurrentValue | undefined
+>('SharedCurrent', { default: undefined })

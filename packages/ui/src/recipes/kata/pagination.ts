@@ -1,12 +1,20 @@
+import { defineScale } from '../../core/density'
 import { defineKata, type VariantProps } from '../../core/recipe'
-import { dan, hannou, iro, ji, kasane, kokkaku, narabi, sen } from '../kiso'
+import { dan, hannou, iro, kokkaku, narabi, sen } from '../kiso'
 
 const { cursor, fg } = hannou
 const { text } = iro
-const { size } = ji
-const { rounded } = kasane
 const { flex } = narabi
 const { focus } = sen
+
+// Each step of a page button and of a gap is in a stepped `density-*` class,
+// as on Button. Thus the page list takes the step of its nearest density
+// scope, as Previous and Next do. The line of the small text and the `sm`
+// padding give the height of a button at each step, and the minimum width is
+// that height (`core/density/geometry.ts`).
+const pageText = dan.text.small
+const pagePadding = dan.space.scale.p.sm
+const pageWidth = dan.size.pagination.page
 
 /**
  * The page list. Below the `sm` width of the pagination container, the list
@@ -31,11 +39,11 @@ const button = {
 		'relative z-1',
 		flex.inline,
 		'justify-center',
-		'min-w-9',
-		'p-2',
-		size.sm,
+		pageWidth,
+		pagePadding,
+		pageText,
 		'font-medium',
-		rounded.lg,
+		dan.radius.button,
 		focus.ring,
 		...cursor,
 	],
@@ -46,7 +54,7 @@ const button = {
 }
 
 const gap = {
-	base: [flex.inline, 'justify-center', 'min-w-9', size.sm, ...text.muted, 'select-none'],
+	base: [flex.inline, 'justify-center', pageWidth, pageText, ...text.muted, 'select-none'],
 }
 
 export const k = defineKata(
@@ -73,6 +81,9 @@ export const k = defineKata(
 	},
 	{ skeleton: kokkaku.pagination },
 )
+
+/** The size scale of {@link Pagination}: the steps of the text, the padding, the radius, and the width of a page button. */
+export const scale = defineScale(pageText, pagePadding, dan.radius.button, pageWidth)
 
 /** Recipe variant props for the {@link PaginationPage} button: its styling axes (`current`), for consumers composing custom slots. */
 export type PageButtonVariants = {

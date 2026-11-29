@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/nav'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
 import Links from './links.tsx'
 import NavBarExample from './nav-bar.tsx'
 import NavPlayground from './playground.tsx'
@@ -9,7 +9,7 @@ import WithIcons from './with-icons.tsx'
 export default function NavPage() {
 	return (
 		<>
-			<Playground of={NavPlayground} api={api} />
+			<ExamplePlayground of={NavPlayground} api={api} />
 			<Example of={WithIcons} />
 			<Example of={Links} />
 			<Example of={NavBarExample} />

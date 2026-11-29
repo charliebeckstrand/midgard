@@ -986,6 +986,195 @@ describe('TreeItem checked', () => {
 	})
 })
 
+describe('TreeItem disabled', () => {
+	const row = (name: string) => screen.getByRole('treeitem', { name })
+
+	const key = (name: string) =>
+		fireEvent.keyDown(present(document.activeElement, 'focused row'), { key: name })
+
+	it('marks the row and takes it out of focus', () => {
+		renderUI(
+			<Tree aria-label="Files">
+				<TreeItem label="a.ts" disabled />
+			</Tree>,
+		)
+
+		expect(row('a.ts')).toHaveAttribute('aria-disabled', 'true')
+
+		expect(row('a.ts')).toHaveAttribute('data-disabled', '')
+
+		expect(row('a.ts')).not.toHaveAttribute('tabindex')
+	})
+
+	it('does not toggle, check, or report a click', () => {
+		const onAction = vi.fn()
+
+		const onOpenChange = vi.fn()
+
+		const onCheckedChange = vi.fn()
+
+		const { container } = renderUI(
+			<Tree aria-label="Files">
+				<TreeItem
+					label="src"
+					disabled
+					defaultChecked={false}
+					onAction={onAction}
+					onOpenChange={onOpenChange}
+					onCheckedChange={onCheckedChange}
+				>
+					<TreeItem label="a.ts" />
+				</TreeItem>
+			</Tree>,
+		)
+
+		fireEvent.click(row('src'))
+
+		fireEvent.click(getSlot(container, 'tree-item-check'))
+
+		expect(row('src')).toBeCollapsed()
+
+		expect(onAction).not.toHaveBeenCalled()
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		expect(onCheckedChange).not.toHaveBeenCalled()
+	})
+
+	it('is skipped by the arrows, type-ahead, and the Tab stop', () => {
+		renderUI(
+			<Tree aria-label="Files">
+				<TreeItem label="alpha" disabled />
+				<TreeItem label="beta" />
+				<TreeItem label="bravo" disabled />
+				<TreeItem label="gamma" />
+			</Tree>,
+		)
+
+		expect(row('beta').tabIndex).toBe(0)
+
+		act(() => row('beta').focus())
+
+		key('ArrowDown')
+
+		expect(row('gamma')).toHaveFocus()
+
+		key('Home')
+
+		expect(row('beta')).toHaveFocus()
+
+		key('b')
+
+		expect(row('beta')).toHaveFocus()
+	})
+
+	it('moves ArrowRight to the first enabled child', () => {
+		renderUI(
+			<Tree aria-label="Files">
+				<TreeItem label="src" defaultOpen>
+					<TreeItem label="a.ts" disabled />
+					<TreeItem label="b.ts" />
+				</TreeItem>
+			</Tree>,
+		)
+
+		act(() => row('src').focus())
+
+		key('ArrowRight')
+
+		expect(row('b.ts')).toHaveFocus()
+	})
+
+	// ARIA applies `aria-disabled` to the owned group, so each item in it is disabled.
+	it('disables each item in the group of a disabled branch', () => {
+		renderUI(
+			<Tree aria-label="Files">
+				<TreeItem label="src" disabled defaultOpen>
+					<TreeItem label="lib" defaultOpen>
+						<TreeItem label="a.ts" />
+					</TreeItem>
+				</TreeItem>
+				<TreeItem label="README" />
+			</Tree>,
+		)
+
+		for (const name of ['src', 'lib', 'a.ts']) {
+			expect(row(name)).toHaveAttribute('aria-disabled', 'true')
+		}
+
+		expect(row('README')).not.toHaveAttribute('aria-disabled')
+
+		expect(row('README').tabIndex).toBe(0)
+	})
+
+	it('moves the Tab stop off a row that turns disabled', async () => {
+		const files = (disabled: boolean) => (
+			<Tree aria-label="Files">
+				<TreeItem label="a.ts" disabled={disabled} />
+				<TreeItem label="b.ts" />
+			</Tree>
+		)
+
+		const { container, rerender } = renderUI(files(false))
+
+		expect(row('a.ts').tabIndex).toBe(0)
+
+		rerender(files(true))
+
+		// Let the roving MutationObserver run.
+		await Promise.resolve()
+
+		expect(treeItems(container).filter((item) => item.tabIndex === 0)).toEqual([row('b.ts')])
+	})
+
+	// The focus can stay on a row that turns disabled, for example when its own
+	// action disables it. A key on it then toggles nothing.
+	it('ignores Enter and Space on a focused row that turns disabled', () => {
+		const onAction = vi.fn()
+
+		const onCheckedChange = vi.fn()
+
+		const files = (disabled: boolean) => (
+			<Tree aria-label="Files">
+				<TreeItem
+					label="a.ts"
+					disabled={disabled}
+					checked={false}
+					onCheckedChange={onCheckedChange}
+					onAction={onAction}
+				/>
+			</Tree>
+		)
+
+		const { rerender } = renderUI(files(false))
+
+		act(() => row('a.ts').focus())
+
+		rerender(files(true))
+
+		fireEvent.keyDown(row('a.ts'), { key: 'Enter' })
+
+		fireEvent.keyDown(row('a.ts'), { key: ' ' })
+
+		expect(onAction).not.toHaveBeenCalled()
+
+		expect(onCheckedChange).not.toHaveBeenCalled()
+	})
+
+	it('has no axe violations', async () => {
+		const { container } = renderUI(
+			<Tree aria-label="Files">
+				<TreeItem label="src" disabled defaultOpen>
+					<TreeItem label="a.ts" />
+				</TreeItem>
+				<TreeItem label="README" />
+			</Tree>,
+		)
+
+		expect((await axe(container)).violations).toEqual([])
+	})
+})
+
 describe('TreeSkeleton', () => {
 	// Each row holds its depth spacers, the chevron column, and two placeholders.
 	const spacers = (row: Element) => row.querySelectorAll(':scope > span').length - 1

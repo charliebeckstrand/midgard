@@ -416,6 +416,42 @@ describe('Combobox', () => {
 	})
 })
 
+describe('Combobox open state', () => {
+	it('opens uncontrolled from defaultOpen, and a close reports through onOpenChange', async () => {
+		const user = setupUser()
+
+		const onOpenChange = vi.fn()
+
+		renderUI(
+			<Combobox defaultOpen aria-label="City" onOpenChange={onOpenChange}>
+				<ComboboxOption value="paris">Paris</ComboboxOption>
+			</Combobox>,
+		)
+
+		expect(screen.getByRole('listbox')).toBeInTheDocument()
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		await user.click(screen.getByRole('combobox'))
+
+		await user.keyboard('{Escape}')
+
+		expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+
+	it('lets a controlled open win over defaultOpen', () => {
+		renderUI(
+			<Combobox open={false} defaultOpen aria-label="City" onOpenChange={() => {}}>
+				<ComboboxOption value="paris">Paris</ComboboxOption>
+			</Combobox>,
+		)
+
+		expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+	})
+})
+
 // APG editable-combobox contract: DOM focus stays on the input while arrow keys
 // move a *virtual* highlight, surfaced to assistive tech via the input's
 // aria-activedescendant pointing at the active option's id, not by pulling

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Control } from '../../components/control'
 import { PasswordInput } from '../../components/password-input'
@@ -144,9 +145,9 @@ describe('PasswordInput onVisibleChange', () => {
 		expect(onVisibleChange).toHaveBeenCalledTimes(2)
 	})
 
-	// The field re-masks when it goes out of play, and the report follows what is
-	// actually on screen rather than the toggle's own flag.
-	it('reports the re-mask when the field becomes disabled while revealed', async () => {
+	// The field masks the password while it is out of play, but the reveal
+	// state stays, so the mask is not a report.
+	it('does not report the mask of a disabled field', async () => {
 		const user = setupUser()
 
 		const onVisibleChange = vi.fn()
@@ -159,14 +160,86 @@ describe('PasswordInput onVisibleChange', () => {
 
 		rerender(<PasswordInput disabled onVisibleChange={onVisibleChange} />)
 
-		expect(onVisibleChange).toHaveBeenLastCalledWith(false)
+		rerender(<PasswordInput onVisibleChange={onVisibleChange} />)
+
+		expect(onVisibleChange).toHaveBeenCalledExactlyOnceWith(true)
 	})
 
-	// Nothing can flip the reveal without the toggle, so the absent button is the
-	// whole of it; the mount silence is asserted by the first case above.
+	// Without the toggle, only `visible` and the disabled state change the
+	// reveal; the cases below cover them, and the first case above covers the
+	// silence at mount.
 	it('renders no toggle to report from when suppressed', () => {
 		renderUI(<PasswordInput showToggle={false} />)
 
 		expect(screen.queryByRole('button', { name: 'Show password' })).not.toBeInTheDocument()
+	})
+})
+
+describe('PasswordInput visible', () => {
+	it('starts revealed from defaultVisible and keeps the toggle in charge', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(<PasswordInput defaultVisible />)
+
+		expect(bySlot(container, 'password-input')).toHaveAttribute('type', 'text')
+
+		await user.click(screen.getByRole('button', { name: 'Show password' }))
+
+		expect(bySlot(container, 'password-input')).toHaveAttribute('type', 'password')
+	})
+
+	// A controlled owner gets the request and decides. A refused request
+	// changes nothing on screen, and the next click asks again.
+	it('reports the request of the toggle and shows only the controlled value', async () => {
+		const user = setupUser()
+
+		const onVisibleChange = vi.fn()
+
+		const { container, rerender } = renderUI(
+			<PasswordInput visible={false} onVisibleChange={onVisibleChange} />,
+		)
+
+		const toggle = screen.getByRole('button', { name: 'Show password' })
+
+		await user.click(toggle)
+
+		expect(onVisibleChange).toHaveBeenCalledExactlyOnceWith(true)
+
+		expect(bySlot(container, 'password-input')).toHaveAttribute('type', 'password')
+
+		await user.click(toggle)
+
+		expect(onVisibleChange).toHaveBeenCalledTimes(2)
+
+		expect(onVisibleChange).toHaveBeenLastCalledWith(true)
+
+		rerender(<PasswordInput visible onVisibleChange={onVisibleChange} />)
+
+		expect(bySlot(container, 'password-input')).toHaveAttribute('type', 'text')
+
+		expect(toggle).toBePressed()
+
+		// A change of `visible` from the owner is not a request.
+		expect(onVisibleChange).toHaveBeenCalledTimes(2)
+	})
+
+	// The owner writes each report back to `visible`, so a report of the mask
+	// would clear the reveal of the owner.
+	it('masks a controlled reveal while disabled and shows it again on enable', () => {
+		function Owned({ disabled }: { disabled?: boolean }) {
+			const [visible, setVisible] = useState(true)
+
+			return <PasswordInput visible={visible} onVisibleChange={setVisible} disabled={disabled} />
+		}
+
+		const { container, rerender } = renderUI(<Owned />)
+
+		rerender(<Owned disabled />)
+
+		expect(bySlot(container, 'password-input')).toHaveAttribute('type', 'password')
+
+		rerender(<Owned />)
+
+		expect(bySlot(container, 'password-input')).toHaveAttribute('type', 'text')
 	})
 })

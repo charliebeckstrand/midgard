@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/banner'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
 import Closable from './closable.tsx'
 import Color from './color.tsx'
 import BannerPlayground from './playground.tsx'
@@ -10,7 +10,7 @@ import WithDescription from './with-description.tsx'
 export default function BannerPage() {
 	return (
 		<>
-			<Playground
+			<ExamplePlayground
 				of={BannerPlayground}
 				api={api}
 				omit={['open', 'closable', 'sticky', 'announceOnMount', 'color']}

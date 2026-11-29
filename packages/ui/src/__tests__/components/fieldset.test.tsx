@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
+import { Button } from '../../components/button'
 import { Combobox } from '../../components/combobox'
 import { DatePicker } from '../../components/date-picker'
 import { Description, Field, Fieldset, Label, Legend, Message } from '../../components/fieldset'
@@ -13,6 +14,7 @@ import { RangeSlider } from '../../components/slider'
 import { Form } from '../../modules/form'
 import {
 	bySlot,
+	deferred,
 	expectAnnouncement,
 	fireEvent,
 	flushAnnouncer,
@@ -120,6 +122,80 @@ describe('Fieldset', () => {
 		expect(getSlot(container, 'signature-pad-canvas')).toHaveAttribute('aria-disabled', 'true')
 
 		expect(getSlot(container, 'slider-range')).toHaveAttribute('data-disabled')
+	})
+
+	it('locks the Control cascade when readOnly, and leaves a lockable={false} Button live', () => {
+		renderUI(
+			<Fieldset readOnly>
+				<Field>
+					<Label>Name</Label>
+					<Input defaultValue="Ada" />
+				</Field>
+				<Input aria-label="Bare" />
+				<Button>Add</Button>
+				<Button lockable={false}>Edit</Button>
+			</Fieldset>,
+		)
+
+		const fieldset = screen.getByRole('group')
+
+		// A fieldset has no read-only state, so the prop does not reach the DOM.
+		expect(fieldset).not.toHaveAttribute('readonly')
+
+		expect(fieldset).not.toBeDisabled()
+
+		const name = screen.getByRole('textbox', { name: 'Name' })
+
+		expect(name).toBeEnabled()
+
+		expect(name).toHaveAttribute('readonly')
+
+		expect(screen.getByRole('textbox', { name: 'Bare' })).toHaveAttribute('readonly')
+
+		expect(screen.getByRole('button', { name: 'Add' })).toHaveAttribute('aria-disabled', 'true')
+
+		expect(screen.getByRole('button', { name: 'Edit' })).not.toHaveAttribute('aria-disabled')
+	})
+
+	it('keeps a nested Fieldset locked inside a read-only Fieldset', () => {
+		renderUI(
+			<Fieldset readOnly>
+				<Fieldset readOnly={false}>
+					<Input aria-label="Name" />
+				</Fieldset>
+			</Fieldset>,
+		)
+
+		expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAttribute('readonly')
+	})
+
+	it('keeps the lock of a Form that submits inside a Fieldset with readOnly={false}', async () => {
+		const pending = deferred()
+
+		const { container } = renderUI(
+			<Form defaultValues={{ name: 'Ada' }} onSubmit={() => pending.promise}>
+				<Fieldset readOnly={false}>
+					<Input name="name" aria-label="Name" />
+				</Fieldset>
+			</Form>,
+		)
+
+		const name = screen.getByRole('textbox', { name: 'Name' })
+
+		// The control: the field is live before the submit.
+		expect(name).not.toHaveAttribute('readonly')
+
+		await act(async () => {
+			fireEvent.submit(getSlot<HTMLFormElement>(container, 'form'))
+		})
+
+		expect(name).toHaveAttribute('readonly')
+
+		await act(async () => {
+			pending.resolve()
+		})
+
+		expect(name).not.toHaveAttribute('readonly')
 	})
 
 	it('leaves the controls of an enabled Fieldset enabled', () => {

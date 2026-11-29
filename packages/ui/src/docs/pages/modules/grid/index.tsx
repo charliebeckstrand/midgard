@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/modules/grid'
-import { ApiTable, PageTabs, Playground } from '../../../kit/index.ts'
+import { ApiTable, ExamplePlayground, PageTabs } from '../../../kit/index.ts'
 import GridPlayground from './playground.tsx'
 
 const TABS = [
@@ -29,7 +29,7 @@ export default function GridPage() {
 	return (
 		<>
 			<PageTabs tabs={TABS}>
-				<Playground
+				<ExamplePlayground
 					of={GridPlayground}
 					api={api}
 					omit={[

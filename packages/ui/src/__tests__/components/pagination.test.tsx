@@ -41,6 +41,53 @@ describe('Pagination', () => {
 
 		expect(screen.getByRole('button', { name: 'Forward' })).toBeInTheDocument()
 	})
+
+	it('opens a density scope only for an explicit size', () => {
+		const { container, rerender } = renderUI(
+			<Pagination>
+				<PaginationList>
+					<PaginationPage>1</PaginationPage>
+				</PaginationList>
+			</Pagination>,
+		)
+
+		expect(bySlot(container, 'pagination')).not.toHaveAttribute('data-density')
+
+		rerender(
+			<Pagination size="sm">
+				<PaginationList>
+					<PaginationPage>1</PaginationPage>
+				</PaginationList>
+			</Pagination>,
+		)
+
+		expect(bySlot(container, 'pagination')).toHaveAttribute('data-density', 'sm')
+	})
+
+	it('steps the page buttons and the gaps with the density scope', () => {
+		const { container } = renderUI(
+			<Pagination>
+				<PaginationList>
+					<PaginationPage>1</PaginationPage>
+					<PaginationGap />
+				</PaginationList>
+			</Pagination>,
+		)
+
+		const page = bySlot(container, 'pagination-page')
+
+		const gap = bySlot(container, 'pagination-gap')
+
+		for (const el of [page, gap]) {
+			expect(el?.className).toMatch(/\bdensity-min-w-\[/)
+
+			expect(el?.className).toMatch(/\bdensity-text-\[/)
+
+			expect(el?.className).not.toMatch(/(^|\s)(min-w-9|text-sm)(\s|$)/)
+		}
+
+		expect(page?.className).toMatch(/\bdensity-p-\[/)
+	})
 })
 
 describe('PaginationPage', () => {

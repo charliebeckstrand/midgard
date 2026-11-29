@@ -28,6 +28,28 @@ export const k = {
 	order: palette.order,
 	/** Hairline gridlines, one step off the surface. */
 	grid: ink.grid,
+	/**
+	 * The track behind each bar of a bar chart (`track` of BarChart). The hatch (`hatch`) is one step
+	 * firmer than the grid. The track (`area`) does not show under forced colors:
+	 * there each bar fills with a hatched tile and has no edge, so a hatch behind
+	 * the bar hides where it ends.
+	 */
+	barTrack: {
+		hatch: mode('stroke-zinc-300', 'dark:stroke-zinc-700'),
+		area: 'forced-colors:hidden',
+		/**
+		 * The cells under cell bars (`cells` of BarChart), in the no-data fill of a heatmap cell, one
+		 * step off the surface. The cells that a bar does not light show as empty. Under forced colors
+		 * they stay: each is a shape of its own, so it hides no bar end. There each takes the ground
+		 * and a `GrayText` edge, so an empty cell reads as an empty slot beside the hatched lit cells.
+		 */
+		cell: [
+			...mode('fill-zinc-100', 'dark:fill-zinc-800'),
+			'forced-color-adjust-none',
+			'forced-colors:fill-[Canvas]',
+			'forced-colors:stroke-[GrayText]',
+		],
+	},
 	/** The axis baseline (`line`) and its value-axis title (`title`). */
 	axis: {
 		/** The axis baseline, a step firmer than the grid. */
@@ -87,6 +109,16 @@ export const k = {
 		'[paint-order:stroke] [stroke-linejoin:round]',
 		'forced-colors:fill-[CanvasText] forced-colors:stroke-[Canvas] forced-colors:stroke-3',
 	],
+	/**
+	 * The callout of a category reference (`mark: 'callout'`): the box that
+	 * anchors its badge at a point of the drawing (`anchor`), and the badge
+	 * (`badge`). The box takes the width of its content, so a badge near the
+	 * right edge of the drawing does not wrap.
+	 */
+	callout: {
+		anchor: 'absolute w-max',
+		badge: 'whitespace-nowrap tabular-nums',
+	},
 	/** The paint beside a mark: the ink of its label (`label`) and the stroke of a point marker (`stroke`). */
 	mark: {
 		/**

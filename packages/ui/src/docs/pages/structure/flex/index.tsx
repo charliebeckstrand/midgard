@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/structure/flex'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
 import AlignAndJustify from './align-and-justify.tsx'
 import Equal from './equal.tsx'
 import FlexPlayground from './playground.tsx'
@@ -11,7 +11,12 @@ import Wrap from './wrap.tsx'
 export default function FlexPage() {
 	return (
 		<>
-			<Playground of={FlexPlayground} api={api} omit={['as', 'wrap']} start={{ gap: 'sm' }} />
+			<ExamplePlayground
+				of={FlexPlayground}
+				api={api}
+				omit={['as', 'wrap']}
+				start={{ gap: 'sm' }}
+			/>
 			<Example of={Wrap} />
 			<Example of={Row} />
 			<Example of={AlignAndJustify} />

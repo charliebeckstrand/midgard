@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/json-tree'
-import { ApiTable, Example, Playground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
 import ArraysOfPrimitives from './arrays-of-primitives.tsx'
 import CollapsedByDefault from './collapsed-by-default.tsx'
 import CollapsibleChildren from './collapsible-children.tsx'
@@ -12,7 +12,7 @@ import SearchWithFilter from './search-with-filter.tsx'
 export default function JsonTreePage() {
 	return (
 		<>
-			<Playground of={JsonTreePlayground} api={api} />
+			<ExamplePlayground of={JsonTreePlayground} api={api} />
 			<Example of={ExpandAllLevels} />
 			<Example of={CollapsedByDefault} />
 			<Example of={NotCollapsible} />

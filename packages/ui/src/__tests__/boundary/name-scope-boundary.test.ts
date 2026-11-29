@@ -17,7 +17,7 @@ import {
 // This test checks the mechanical half of the rule. It splits the file name
 // into words, and it reports a file-private function whose name holds two or
 // more of those words after its first word. One repeated word is often the
-// object of the verb, as `scrollToLetter` in `letter-rail.tsx` shows, so the
+// object of the verb, as `scrollToLetter` is in a file `letter-rail.tsx`, so the
 // test does not report it. An export is exempt, because its importers do not
 // read the file name. Review covers the rest of the rule.
 
