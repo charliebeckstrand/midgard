@@ -77,15 +77,20 @@ function continuesRun(event: PointerEvent<Element>, start: Start | null): boolea
  * stops the `mousedown`, the click, and the `dblclick` of that press. The
  * backdrop closes on a click, and a control in the panel acts on a click or a
  * `dblclick`. The default action of `mousedown` moves the focus, so without
- * the stop the tap moves the focus out of the field that the overlay focused at
- * the open.
+ * the stop the tap moves the focus out of the element that the overlay
+ * focused at the open.
  *
- * The press that opened the overlay can also send its `mousedown` to the
- * overlay. A tap that opens the overlay on its lift does this, because the
- * mouse events of a tap come after the lift. The overlay stops the default
- * action of each `mousedown` whose press did not start in the overlay, for each
- * type of input. Thus that `mousedown` does not move the focus that the open
- * put in the overlay. The overlay does not stop its propagation.
+ * The press that opened the overlay sends its `mousedown` after the open when
+ * the overlay opens on its `pointerdown`, or on the lift of a tap. The
+ * default action of that `mousedown` moves the focus out of the overlay, or
+ * away from the element that had it before the open. A mouse sends it to the
+ * trigger, because the browser finds the target of a press one time. A tap
+ * sends it to the overlay, because the mouse events of a tap come after the
+ * lift. Thus at the open, the overlay stops the default action of the next
+ * `mousedown` on the page, wherever it lands, for each type of input. The next
+ * `pointerdown` ends the stop. A `mousedown` before that `pointerdown` can
+ * only be the one of the press that opened the overlay. The overlay does not
+ * stop its propagation.
  *
  * Each other press acts at once. A tap in the window on a control away from
  * the point of the first tap is a tap of its own, so it acts. A press after the
@@ -112,9 +117,6 @@ export function useOverlayAbsorb(open: boolean): OverlayAbsorb {
 	// Whether the overlay stops the mouse events of the current press.
 	const stoppingRef = useRef(false)
 
-	// Whether a press started in the overlay after the open.
-	const pressedRef = useRef(false)
-
 	useLayoutEffect(() => {
 		if (!open) return
 
@@ -126,7 +128,25 @@ export function useOverlayAbsorb(open: boolean): OverlayAbsorb {
 
 		stoppingRef.current = false
 
-		pressedRef.current = false
+		// The `mousedown` of the press that opened the overlay does not move the
+		// focus. A new press ends the stop before its own `mousedown`.
+		const hold = (event: globalThis.MouseEvent) => {
+			event.preventDefault()
+
+			release()
+		}
+
+		const release = () => {
+			window.removeEventListener('mousedown', hold, true)
+
+			window.removeEventListener('pointerdown', release, true)
+		}
+
+		window.addEventListener('mousedown', hold, true)
+
+		window.addEventListener('pointerdown', release, true)
+
+		return release
 	}, [open])
 
 	// The `mousedown`, the click, and the `dblclick` of a tap come after its
@@ -142,21 +162,9 @@ export function useOverlayAbsorb(open: boolean): OverlayAbsorb {
 
 	return {
 		onPointerDownCapture: (event) => {
-			pressedRef.current = true
-
 			stoppingRef.current = continuesRun(event, startRef.current)
 		},
-		onMouseDownCapture: (event) => {
-			// The `mousedown` of the tap that opened the overlay. Its press started
-			// before the overlay opened, so the overlay saw no `pointerdown` of it.
-			if (!pressedRef.current) {
-				event.preventDefault()
-
-				return
-			}
-
-			stop(event)
-		},
+		onMouseDownCapture: stop,
 		onClickCapture: stop,
 		onDoubleClickCapture: stop,
 	}

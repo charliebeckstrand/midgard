@@ -23,9 +23,10 @@ import { focusFromInput } from '../../utilities/last-input'
  * gives the focus manager no initial focus and moves the focus itself.
  *
  * The focus moves in a microtask, after the layout effects of the commit, as
- * in the focus manager. A press that opens the overlay on `pointerdown` then
- * gives the focus back to its target in its `mousedown`, so the next frame
- * moves the focus in again. A focus that already moved stays.
+ * in the focus manager. A focus that already moved stays. A press that opens
+ * the overlay on `pointerdown` sends its `mousedown` after the microtask. The
+ * overlay stops the default action of that `mousedown` (`useOverlayAbsorb`),
+ * so it does not move the focus back to the trigger.
  *
  * @param floating - The root of the overlay, or `null` before it mounts.
  * @param open - Whether the overlay is open.
@@ -62,12 +63,8 @@ export function useOverlayInitialFocus(
 
 		queueMicrotask(focusIn)
 
-		const frame = requestAnimationFrame(focusIn)
-
 		return () => {
 			cancelled = true
-
-			cancelAnimationFrame(frame)
 		}
 	}, [open, floating, initialFocus])
 }

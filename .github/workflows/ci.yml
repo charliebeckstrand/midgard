@@ -423,7 +423,8 @@ jobs:
   # The files of the browser suite that run in Firefox and WebKit, the
   # instances of packages/ui/vitest.browser.config.ts that `ALL_ENGINES`
   # adds: the density files in the two browsers (`density-firefox`,
-  # `density-webkit`), and the Wysiwyg files in WebKit (`wysiwyg-webkit`,
+  # `density-webkit`), the press files in the two browsers (`press-firefox`,
+  # `press-webkit`), and the Wysiwyg files in WebKit (`wysiwyg-webkit`,
   # `wysiwyg-floating-ui-webkit`, `wysiwyg-floating-motion-webkit`). A
   # separate job, not a matrix entry of `browser`: only this job runs the two
   # browsers. The instances hold a few files, so one job runs them with no
