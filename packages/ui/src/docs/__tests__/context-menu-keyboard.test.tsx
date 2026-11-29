@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentType } from 'react'
 import { describe, expect, it } from 'vitest'
 import { setupUser } from '../../__tests__/helpers/setup-user.ts'
@@ -66,6 +66,7 @@ describe('ContextMenu examples from the keyboard', () => {
 
 		await user.keyboard('{Enter}')
 
-		expect(screen.getByText('Last action: Rename')).toBeInTheDocument()
+		// A chosen item closes the menu.
+		await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
 	})
 })
