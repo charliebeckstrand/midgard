@@ -42,8 +42,6 @@ export type A11yScope<Slot extends string = never> = {
 	register: Record<Slot, (renderedId?: string) => () => void>
 	/** Spreadable bag: `aria-labelledby` / `aria-describedby` composed from the slots currently registered. */
 	ariaProps: AriaProps
-	/** Per-slot presence: `true` while at least one instance of the slot is mounted. */
-	registered: Record<Slot, boolean>
 }
 
 /**
@@ -81,11 +79,9 @@ function bucketAriaIds(
  * only the slots present in the DOM, never a dangling id. Specialized hooks
  * (`useA11yPanel`, `useA11yControl`) layer their slot vocabulary over this base.
  *
- * @typeParam Slot - Union of declared slot names; keys `ids`, `register`, and
- * `registered`.
+ * @typeParam Slot - Union of declared slot names; keys `ids` and `register`.
  * @returns An `A11yScope`: the stable `id` and `sub` deriver, per-slot `ids`,
- * the per-slot `register` mount registrars, the composed `ariaProps`, and
- * per-slot `registered` presence flags.
+ * the per-slot `register` mount registrars, and the composed `ariaProps`.
  * @see {@link useA11yPanel}
  * @see {@link useA11yControl}
  */
@@ -147,16 +143,8 @@ export function useA11yScope<Slot extends string = never>(
 		[labelledby, describedby],
 	)
 
-	const registered = useMemo(
-		() =>
-			Object.fromEntries(
-				slotKeys.map((key) => [key, Object.values(present[key] ?? {}).some((count) => count > 0)]),
-			) as Record<Slot, boolean>,
-		[present, slotKeys],
-	)
-
 	return useMemo(
-		() => ({ id: scopeId, sub, ids, register, ariaProps, registered }),
-		[scopeId, sub, ids, register, ariaProps, registered],
+		() => ({ id: scopeId, sub, ids, register, ariaProps }),
+		[scopeId, sub, ids, register, ariaProps],
 	)
 }
