@@ -14,6 +14,7 @@
  */
 
 import { CalendarDateTime, DateFormatter, startOfWeek } from '@internationalized/date'
+import { localWallDate } from '../../../utilities/iso-day'
 import { resolveLocale } from '../../../utilities/resolve-locale'
 import { DAY, HOUR, MINUTE, MONTH, SECOND, WEEK, YEAR } from '../../../utilities/time-units'
 import type { ChartAxisTick } from './chart-axes/axis'
@@ -69,12 +70,7 @@ function localInstant(
 
 	if (hour > 23 || minute > 59 || second > 59) return null
 
-	const date = new Date(year, month - 1, day, hour, minute, second)
-
-	// The constructor reads a year below 100 as a year in the 1900s.
-	if (year < 100) date.setFullYear(year, month - 1, day)
-
-	return date.getTime()
+	return localWallDate({ year, month, day, hour, minute, second }).getTime()
 }
 
 /**
@@ -264,24 +260,6 @@ function wallClock(time: number): CalendarDateTime {
 		date.getSeconds(),
 		date.getMilliseconds(),
 	)
-}
-
-/**
- * Inverse of {@link wallClock}: the instant of a wall-clock datetime in the
- * runtime zone. A wall time in a daylight-saving gap resolves forward past the
- * gap. `setFullYear` sets the day, because the `Date(year, month, day)`
- * constructor reads years 0–99 as 1900–1999.
- *
- * @internal
- */
-function localDate(at: CalendarDateTime): Date {
-	const date = new Date(0)
-
-	date.setFullYear(at.era === 'BC' ? 1 - at.year : at.year, at.month - 1, at.day)
-
-	date.setHours(at.hour, at.minute, at.second, at.millisecond)
-
-	return date
 }
 
 /** Formats one tick from its local wall-clock boundary and its instant. @internal */
@@ -476,7 +454,7 @@ export function timeTicks(options: TimeTicksOptions): ChartAxisTick[] | null {
 	let prevTime = Number.NEGATIVE_INFINITY
 
 	for (let guard = 0; guard < MAX_TICKS; guard++) {
-		const date = localDate(cursor)
+		const date = localWallDate(cursor)
 
 		const time = date.getTime()
 

@@ -9,7 +9,7 @@ import {
 } from '@internationalized/date'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { getOrCompute } from '../../utilities/get-or-compute'
-import { toIsoDay } from '../../utilities/iso-day'
+import { localWallDate, toIsoDay } from '../../utilities/iso-day'
 import { standDayText, toUtcDay } from '../date-time/date-time-stand'
 import type { CalendarDayContextValue, CalendarDayProps } from './calendar'
 
@@ -49,21 +49,11 @@ const GREGORIAN_CALENDAR = new GregorianCalendar()
  * Local midnight is in the runtime zone, which the local getters of `Date`
  * read. The zone of `@internationalized/date` can differ: an app can set it
  * with `setLocalTimeZone`, and the library keeps the zone of its first read.
- * `setFullYear` sets the day, because the `Date(year, month, day)` constructor
- * reads years 0–99 as 1900–1999 (`0001-01-01` → `1901-01-01`).
  *
  * @internal
  */
 export function fromCalendarDate(date: CalendarDate): Date {
-	const { era, year, month, day } = toCalendar(date, GREGORIAN_CALENDAR)
-
-	const local = new Date(0)
-
-	local.setFullYear(era === 'BC' ? 1 - year : year, month - 1, day)
-
-	local.setHours(0, 0, 0, 0)
-
-	return local
+	return localWallDate(toCalendar(date, GREGORIAN_CALENDAR))
 }
 
 /**

@@ -1,3 +1,4 @@
+import { localWallDate } from '../../../../utilities/iso-day'
 import { DAY } from '../../../../utilities/time-units'
 
 /**
@@ -72,17 +73,9 @@ function readDay(value: unknown, iso: boolean): CalendarDay | null {
 /** A day of the calendar as the type of its source: a local `Date`, or a `YYYY-MM-DD` string. */
 function writeDay({ year, month, day, time }: CalendarDay, iso: boolean): unknown {
 	if (!iso) {
-		const [hours = 0, minutes = 0, seconds = 0, ms = 0] = time
+		const [hour = 0, minute = 0, second = 0, millisecond = 0] = time
 
-		// `setFullYear`, not the constructor, which reads a year from 0 to 99 as
-		// 1900 to 1999 (see `utcDay`).
-		const date = new Date(0)
-
-		date.setFullYear(year, month, day)
-
-		date.setHours(hours, minutes, seconds, ms)
-
-		return date
+		return localWallDate({ year, month: month + 1, day, hour, minute, second, millisecond })
 	}
 
 	const pad = (value: number, width: number) => String(value).padStart(width, '0')
