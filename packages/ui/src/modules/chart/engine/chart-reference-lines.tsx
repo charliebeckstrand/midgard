@@ -28,13 +28,7 @@ import {
 } from './chart-geometry/label'
 import { type RuleBreak, ruleDashArray } from './chart-geometry/rule'
 import { REFERENCE_FALL, REFERENCE_RISE, referenceRise } from './chart-motion'
-import {
-	type ChartOrientation,
-	crossOrientation,
-	type PlotRect,
-	type Vec,
-	valueRule,
-} from './chart-orientation'
+import { type ChartOrientation, crossOrientation, type Vec, valueRule } from './chart-orientation'
 import { ChartReadoutRow, ReadoutSwatch } from './chart-readout-card'
 import {
 	type ChartReferenceLine,
@@ -47,14 +41,12 @@ import {
 	ruleKeys,
 	ruleOrientation,
 } from './chart-reference'
-import type { ValueScale } from './chart-scale'
 import { seriesGroupClass } from './chart-series'
 import { useChartEmphasis, useChartTier } from './context'
+import type { CartesianChart } from './use-chart-cartesian'
 import {
 	LABEL_PART_SPACE,
-	type ReferenceLabelCut,
 	type ReferenceLabelParts,
-	type ReferenceLabelWidth,
 	referenceLabelParts,
 } from './use-chart-reference-label-width'
 
@@ -65,36 +57,18 @@ import {
  *
  * @internal
  */
-export type ChartReferenceFrame = {
-	plot: PlotRect
-	/** The drawn width of a standing label ({@link useReferenceLabelWidth}). */
-	referenceLabelWidth: ReferenceLabelWidth
-	/** A standing label cut to fit a room ({@link useReferenceLabelWidth}). */
-	referenceLabelCut: ReferenceLabelCut
-	/** The resolved primary value scale, or `null` before a domain resolves. */
-	yScale: ValueScale | null
-	/** The secondary scale, for rules bound to `y2`. */
-	y2Scale: ValueScale | null
-	/**
-	 * Which way the value axis runs. A vertical chart draws horizontal rules, and a
-	 * horizontal chart draws vertical ones, as {@link ChartGridLines} does.
-	 */
-	orientation: ChartOrientation
-	/** Formats each rule's value with the formatter of its axis. */
-	formatAxisValue: ReferenceFormat
-	/**
-	 * The value-axis position of each rule, aligned with the `reference` prop.
-	 * `null` where the rule draws nothing: a non-finite value, a scale that did not
-	 * resolve, or a rule toggled off through its legend chip.
-	 */
-	referencePositions: (number | null)[]
-	/**
-	 * The band-axis position of each category rule, aligned with the
-	 * `reference` prop. `null`, or past its end, where the rule is a value rule
-	 * or its category draws no band.
-	 */
-	categoryReferencePositions: (number | null)[]
-}
+export type ChartReferenceFrame = Pick<
+	CartesianChart,
+	| 'plot'
+	| 'referenceLabelWidth'
+	| 'referenceLabelCut'
+	| 'valueScale'
+	| 'value2Scale'
+	| 'orientation'
+	| 'formatAxisValue'
+	| 'referencePositions'
+	| 'categoryReferencePositions'
+>
 
 /** Props for {@link ChartReferenceLines}. @internal */
 export type ChartReferenceLinesProps = {
@@ -540,7 +514,9 @@ function RuleRise({ rise, children }: { rise: ReferenceRuleProps['rise']; childr
  * draws in the label layer over every rule ({@link ReferenceLabel}). The label
  * reads what pointing would, so the rule drops the hover path (and the caller
  * drops its keyboard stop). A category rule still takes the pointer through the
- * hit area, and the readout of its category reads it.
+ * hit area, and the readout of its category reads it. The spark tier draws a
+ * rule this way too, with no label: spark removes the interaction, not the
+ * drawing, and the frame keeps the emphasis empty there.
  *
  * @internal
  */
@@ -786,35 +762,14 @@ function HoverReferenceRule(
 }
 
 /**
- * The spark rendering: the dashed rule alone, pointer-inert (no tooltip, no
- * standing label, no emphasis). A sparkline is read-only bare
- * marks, so a rule keeps only its ink. It still rides the mount rise, since
- * spark strips interactivity, not the drawing.
+ * One reference rule, in one of two renderings:
  *
- * @internal
- */
-function SparkReferenceRule(props: ReferenceRuleProps) {
-	const { rise } = props
-
-	return (
-		<g data-slot="chart-reference-line" pointerEvents="none">
-			<RuleRise rise={rise}>
-				<ReferenceRuleStroke {...props} />
-			</RuleRise>
-		</g>
-	)
-}
-
-/**
- * One reference rule, in one of three renderings:
- *
- * - The bare {@link SparkReferenceRule} at the spark tier, read through
- *   {@link ChartTierContext} so the frame decides and no chart gates it.
- * - The standing {@link LabeledReferenceRule} under `labels`, and for each
- *   category rule.
+ * - The standing {@link LabeledReferenceRule} at the spark tier, read through
+ *   {@link ChartTierContext} so the frame decides and no chart gates it. Also
+ *   under `labels`, and for each category rule.
  * - The interactive {@link HoverReferenceRule} otherwise.
  *
- * All draw the same dashed rule; they differ only in whether the value reads
+ * Both draw the same dashed rule; they differ only in whether the value reads
  * from nothing, a fixed label, or a hover-and-keyboard tooltip.
  *
  * @internal
@@ -822,13 +777,12 @@ function SparkReferenceRule(props: ReferenceRuleProps) {
 function ReferenceRule({ readouts, ...props }: ReferenceRuleProps & { readouts: RuleReadouts }) {
 	const spark = useChartTier() === 'spark'
 
-	if (spark) return <SparkReferenceRule {...props} />
-
 	const { line } = props
 
-	// A category rule floats no tooltip: the readout of its category reads it. A
-	// labeled rule whose value reads on hover keeps its tooltip.
-	return (props.label && !props.label.hover) || isCategoryReference(line) ? (
+	// A spark rule and a category rule float no tooltip: the readout of its
+	// category reads a category rule. A labeled rule whose value reads on hover
+	// keeps its tooltip.
+	return spark || (props.label && !props.label.hover) || isCategoryReference(line) ? (
 		<LabeledReferenceRule {...props} />
 	) : (
 		<HoverReferenceRule {...props} line={line} readouts={readouts} />
@@ -890,7 +844,7 @@ export function ChartReferenceLines({
 		(line, index): (Omit<ReferenceRuleProps, 'dashes'> & { key: string; from: Vec; to: Vec })[] => {
 			const axis = line.axis ?? 'y'
 
-			const scale = axis === 'y2' ? chart.y2Scale : chart.yScale
+			const scale = axis === 'y2' ? chart.value2Scale : chart.valueScale
 
 			const category = isCategoryReference(line)
 

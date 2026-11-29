@@ -242,6 +242,24 @@ export function axisTitleAt(
 }
 
 /**
+ * The axis titles of a layout: one for each edge of `entries` that has a text,
+ * in that order ({@link axisTitleAt}). The `labelBand` moves only a top or a
+ * bottom title.
+ *
+ * @internal
+ */
+export function axisTitles(
+	entries: readonly (readonly [AxisTitleEdge, string | undefined])[],
+	plot: PlotRect,
+	frameWidth: number,
+	labelBand?: number,
+): ChartAxisTitlePlacement[] {
+	return entries.flatMap(([edge, text]) =>
+		text ? [axisTitleAt(edge, text, plot, frameWidth, labelBand)] : [],
+	)
+}
+
+/**
  * Everything the cartesian frame parts and marks read once the orientation,
  * sizing, and scales resolve. One shape serves both orientations, so a chart
  * draws from it without knowing which way it faces. Positions are already
@@ -595,19 +613,11 @@ export function buildBandTicks(
 	// Keyed by the category index, not the band center `at`: a zero-width band
 	// collapses every center onto one coordinate, so `at` collides while the index
 	// stays the category's stable identity across resizes and thinning changes.
-	if (tilt) {
-		return thinned(categories.length, axisLength, TILTED_LABEL_SLOT).map((index) => ({
-			at: band.center(index),
-			label: categories[index] ?? '',
-			key: index,
-			rotate: TICK_ROTATION_ANGLE,
-		}))
-	}
-
-	return thinned(categories.length, axisLength, slot).map((index) => ({
+	return thinned(categories.length, axisLength, tilt ? TILTED_LABEL_SLOT : slot).map((index) => ({
 		at: band.center(index),
 		label: categories[index] ?? '',
 		key: index,
+		...(tilt && { rotate: TICK_ROTATION_ANGLE }),
 	}))
 }
 
@@ -734,33 +744,22 @@ function getZero(scale: ValueScale | null, other: ValueScale | null, edge: numbe
 }
 
 /**
- * The vertical layout's placed axis titles: a rotated title in each titled value
- * gutter. Where the band axis is titled, a horizontal one centers under its
- * labels, past the `bandLabelHeight` the labels occupy.
+ * The titles of the two value axes along `edges`, for {@link axisTitles}. An
+ * axis takes its title only where the axis chrome draws and its scale resolved.
  *
  * @internal
  */
-function verticalTitles(
+function valueTitles(
 	input: CartesianLayoutInput,
 	scales: ValueScales,
-	plot: PlotRect,
-	frameWidth: number,
-	bandTitle: string | undefined,
-	bandLabelHeight: number,
-): ChartAxisTitlePlacement[] {
-	const titles: ChartAxisTitlePlacement[] = []
+	edges: readonly [AxisTitleEdge, AxisTitleEdge],
+): [AxisTitleEdge, string | undefined][] {
+	if (!input.axes) return []
 
-	if (input.axes && scales.y && input.value?.title) {
-		titles.push(axisTitleAt('left', input.value.title, plot, frameWidth))
-	}
-
-	if (input.axes && scales.y2 && input.value2?.title) {
-		titles.push(axisTitleAt('right', input.value2.title, plot, frameWidth))
-	}
-
-	if (bandTitle) titles.push(axisTitleAt('bottom', bandTitle, plot, frameWidth, bandLabelHeight))
-
-	return titles
+	return [
+		[edges[0], scales.y ? input.value?.title : undefined],
+		[edges[1], scales.y2 ? input.value2?.title : undefined],
+	]
 }
 
 /** Both value scales of a layout and their formatted ticks, against one resolved range. @internal */
@@ -1011,7 +1010,13 @@ export function verticalLayout(input: CartesianLayoutInput): CartesianLayout {
 			: bandAxisTicks(input, band, plot.width, slot, bandMode, tilt),
 		bandPositions: bandCenters(band, count),
 		...buildSnap(scales, count, input.visibleValues),
-		titles: verticalTitles(input, scales, plot, frameWidth, bandTitle, labelHeight),
+		// A rotated title in each titled value gutter, and the band title under its labels.
+		titles: axisTitles(
+			[...valueTitles(input, scales, ['left', 'right']), ['bottom', bandTitle]],
+			plot,
+			frameWidth,
+			labelHeight,
+		),
 	}
 }
 
@@ -1069,34 +1074,6 @@ export function valueAxisRange(probes: ValueAxisProbe[], span: [number, number])
 		to - Math.max(...live.map((probe) => half(probe.ticks.at(-1) as number, probe.format)))
 
 	return insetFrom < insetTo ? [insetFrom, insetTo] : span
-}
-
-/**
- * The horizontal layout's placed axis titles: the value titles centered under
- * the bottom axis and over the top one. Where the band axis is titled, a rotated
- * one sits in the far-left gutter, past its labels.
- *
- * @internal
- */
-function horizontalTitles(
-	input: CartesianLayoutInput,
-	scales: ValueScales,
-	plot: PlotRect,
-	bandTitle: string | undefined,
-): ChartAxisTitlePlacement[] {
-	const titles: ChartAxisTitlePlacement[] = []
-
-	if (input.axes && scales.y && input.value?.title) {
-		titles.push(axisTitleAt('bottom', input.value.title, plot, input.frameWidth))
-	}
-
-	if (input.axes && scales.y2 && input.value2?.title) {
-		titles.push(axisTitleAt('top', input.value2.title, plot, input.frameWidth))
-	}
-
-	if (bandTitle) titles.push(axisTitleAt('left', bandTitle, plot, input.frameWidth))
-
-	return titles
 }
 
 /**
@@ -1207,6 +1184,12 @@ export function horizontalLayout(input: CartesianLayoutInput): CartesianLayout {
 		),
 		bandPositions: bandCenters(band, count),
 		...buildSnap(scales, count, input.visibleValues),
-		titles: horizontalTitles(input, scales, plot, bandTitle),
+		// The value titles under the bottom axis and over the top one, and the band
+		// title rotated in the far-left gutter, past its labels.
+		titles: axisTitles(
+			[...valueTitles(input, scales, ['bottom', 'top']), ['left', bandTitle]],
+			plot,
+			input.frameWidth,
+		),
 	}
 }

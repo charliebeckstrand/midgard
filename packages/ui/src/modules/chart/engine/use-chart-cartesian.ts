@@ -9,7 +9,6 @@ import { useLocale } from '../../../providers/locale/context'
 import { k } from '../../../recipes/kata/chart'
 import { once } from '../../../utilities/once'
 import { sameFieldElements } from '../../../utilities/same-elements'
-import type { ChartAxisTick } from './chart-axes/axis'
 import { type ChartValueAxisId, resolveAxes } from './chart-axes/schema'
 import {
 	axisReadoutFormat,
@@ -38,30 +37,22 @@ import {
 	GUTTER_LABEL_ROOM,
 	LABEL_CHAR_WIDTH,
 	TICK_CHAR_WIDTH,
-	TICK_TARGET,
 } from './chart-constants'
-import { chartFrameLayout, frameFills } from './chart-frame/sizing'
+import { chartFrameSizing } from './chart-frame/sizing'
 import type { CalloutInput } from './chart-geometry/callout'
 import {
 	bandLabelRoom,
 	type CartesianLayout,
 	type CartesianLayoutInput,
-	type ChartAxisTitlePlacement,
 	horizontalLayout,
 	markReach,
 	type VisibleValues,
 	verticalLayout,
 } from './chart-layout'
 import type { ChartLegendItem, ChartLegendReference } from './chart-legend/legend'
-import {
-	legendAside,
-	legendBands,
-	legendVisible,
-	type ResolvedLegend,
-	resolveLegend,
-} from './chart-legend/schema'
+import { legendVisible, type ResolvedLegend, resolveLegend } from './chart-legend/schema'
 import { REFERENCE_FALL, seriesDataKey } from './chart-motion'
-import type { ChartOrientation, PlotRect } from './chart-orientation'
+import type { ChartOrientation } from './chart-orientation'
 import {
 	type ChartReferenceCallout,
 	type ChartReferenceLine,
@@ -74,10 +65,11 @@ import {
 	ruleKeys,
 	ruleNotes,
 } from './chart-reference'
-import type { BandScale, ValueHeadroom, ValueScale } from './chart-scale'
+import type { ValueHeadroom } from './chart-scale'
 import { chartReadout, type SeriesMeta, selectedIndices } from './chart-series'
-import { type ChartChrome, type ChartTier, headerLineCount } from './chart-tier'
+import type { ChartTier } from './chart-tier'
 import { parseInstant } from './chart-time'
+import type { ChartValueLabelConfig } from './chart-value-labels'
 import type {
 	CartesianChartProps,
 	ChartPress,
@@ -123,7 +115,14 @@ export type CartesianData<T> = Pick<
 	| 'title'
 	| 'subtitle'
 	| 'animate'
->
+> & {
+	/**
+	 * The `labels` prop of the chart. With `references` on, the rules stand their
+	 * labels on the plot, and a rule that stands its label takes no legend entry,
+	 * unless the legend names it ({@link legendEntryRules}).
+	 */
+	labels?: Pick<ChartValueLabelConfig, 'references'>
+}
 
 /** Per-chart configuration for {@link useChartCartesian}. @internal */
 export type CartesianConfig<T> = {
@@ -205,12 +204,6 @@ export type CartesianConfig<T> = {
 	 * Absent, a toggle lays out at once.
 	 */
 	seriesExit?: number
-	/**
-	 * The rules stand their labels on the plot: the `labels.references` prop of
-	 * the chart. A rule that stands its label takes no legend entry, unless the
-	 * legend names it ({@link legendEntryRules}).
-	 */
-	referenceLabels: boolean
 }
 
 /**
@@ -359,8 +352,13 @@ const BAND_LABEL_CLASS = cn(k.tick)
 /** No labels to measure: the band axis is vertical, or it draws none. @internal */
 const NO_LABELS: readonly string[] = []
 
-/** Everything the cartesian frame and marks derive from the props. @internal */
-export type CartesianChart = {
+/**
+ * Everything the cartesian frame and marks derive from the props: the layout
+ * ({@link CartesianLayout}) and the state around it.
+ *
+ * @internal
+ */
+export type CartesianChart = CartesianLayout & {
 	ref: PlotFrameRef
 	/**
 	 * Attach to an element around the plot, so that the category labels and the
@@ -380,10 +378,10 @@ export type CartesianChart = {
 	fill: boolean
 	/**
 	 * The whole-chart `width / height` the figure carries as CSS `aspect-ratio`
-	 * when the legend shares the aspect box. It is `null` when the plot box holds
-	 * the ratio itself, or none is reserved.
+	 * when the legend shares the aspect box. It is `undefined` when the plot box
+	 * holds the ratio itself, or none is reserved.
 	 */
-	outerAspect: number | null
+	aspect?: number
 	/**
 	 * The resolved anatomy tier for the measured plot box. It is the `data-tier`
 	 * styling hook a dashboard tile reads. It is also the summary behind the axis /
@@ -404,28 +402,14 @@ export type CartesianChart = {
 	 * labels, and titles all gate on it downstream.
 	 */
 	axes: boolean
-	plot: PlotRect
-	band: BandScale
-	/** The primary (`y`) value scale; `null` when nothing yields its domain: render the empty frame. */
-	yScale: ValueScale | null
-	/** The secondary (`y2`) value scale; `null` while nothing binds to that axis. */
-	y2Scale: ValueScale | null
-	/** The primary zero line's position along the value axis, for bar baselines and the category axis. */
-	baseline: number
+	/** The spacing of each value axis, after the stack keeps it linear ({@link axisScales}). */
+	scales: Record<ChartValueAxisId, 'linear' | 'log'>
 	/**
 	 * Where the category axis rules, resolved from {@link CartesianConfig.categoryRule}
 	 * and gated on a domain that holds zero; `undefined` leaves the rule at the
 	 * plot floor.
 	 */
 	categoryBaseline: number | undefined
-	/** The `y2` scale's zero position, for the marks bound to it; the primary baseline when absent. */
-	y2Baseline: number
-	/** Primary value ticks along the value axis (y when vertical, x when horizontal). */
-	yTicks: ChartAxisTick[]
-	/** Secondary value ticks along the far side; empty without a `y2` scale. */
-	y2Ticks: ChartAxisTick[]
-	/** Category labels along the band axis (x when vertical, y when horizontal). */
-	xTicks: ChartAxisTick[]
 	/** The `legend` prop resolved to its show value, placement, and inert flag. */
 	resolvedLegend: ResolvedLegend
 	/** The texture defs and the fill of each slot, for the visible series. */
@@ -492,17 +476,6 @@ export type CartesianChart = {
 	referenceHidden: ReadonlySet<number>
 	/** Toggles a reference rule on or off by its index in the `reference` array. */
 	toggleReference: (index: number) => void
-	/** Per category, the band-axis center: a crosshair and tooltip band snap. */
-	bandPositions: number[]
-	/** Per category, the visible series' value-axis positions: a value crosshair's snap targets. */
-	snapPoints: number[][]
-	/**
-	 * Per category, the series index behind each {@link CartesianChart.snapPoints}
-	 * stop, in the same order. The keyboard cursor maps its value lane back through
-	 * this to the series it sits on. It can then emphasize that one, and recede the
-	 * rest.
-	 */
-	snapSeries: number[][]
 	/**
 	 * Each reference line's value-axis position, projected through its own axis's
 	 * scale. It is index-aligned to the `reference` prop, so a keyboard stop maps
@@ -539,8 +512,6 @@ export type CartesianChart = {
 	categoryGridPositions: number[]
 	/** The category axis's divider style, driving the dividers' dash; `undefined` draws none. */
 	categorySeparator?: 'solid' | 'dashed'
-	/** The value- and band-axis titles the layout placed; empty without titles. */
-	axisTitles: ChartAxisTitlePlacement[]
 	/** Formats a value with its axis's formatter: the readout, labels, and reference rules share it. */
 	formatAxisValue: (value: number, axis: ChartValueAxisId) => string
 	/** Which way the chart faces: the frame parts read it to draw the transpose. */
@@ -559,28 +530,6 @@ export type CartesianChart = {
 	 * recedes the rest.
 	 */
 	selected: ReadonlySet<number> | null
-}
-
-/**
- * The chrome a cartesian chart lays out around its plot inside a stacked
- * aspect-fill figure, for the tier's {@link chartChromeReserve chrome reserve}.
- * That is the header lines, and whether a stacked legend bands below. A side
- * legend never shares the aspect box, so it counts as no stacked band. The
- * legend otherwise shows for two or more entries unless forced, the same rule
- * {@link cartesianLegendItems} reads. The entries are the series and the
- * `rules` that the legend names in place of their labels.
- *
- * @internal
- */
-function cartesianChrome<T>(
-	props: CartesianData<T>,
-	legend: ResolvedLegend['value'],
-	rules: number,
-): ChartChrome {
-	return {
-		headerLines: headerLineCount(props.title, props.subtitle),
-		legend: legendBands(legend, props.series.length + rules),
-	}
 }
 
 /** No reference rule that the legend names. @internal */
@@ -703,9 +652,11 @@ export function useChartCartesian<T>(
 
 	// The rules that take a legend entry: the rules that the legend names, and
 	// each value rule that stands no label on the plot.
+	const standing = Boolean(props.labels?.references)
+
 	const legendEntries = useMemo(
-		() => legendEntryRules(reference, listedReferences, config.referenceLabels),
-		[reference, listedReferences, config.referenceLabels],
+		() => legendEntryRules(reference, listedReferences, standing),
+		[reference, listedReferences, standing],
 	)
 
 	// The one place the `axes` prop's boolean-or-object union is read: the draw
@@ -736,35 +687,27 @@ export function useChartCartesian<T>(
 	// locale on.
 	const { locale } = useLocale()
 
-	// A live ratio carries on the figure so a definite-height parent clamps the
-	// whole chart (the box-law); a side legend instead keeps the ratio on the plot
-	// box and bands beside it. Only the side / stacked distinction needs the prop
-	// (a legend shows for two or more series unless it is forced), so it takes no
-	// measurement.
-	const aside = legendAside(legend)
-
-	const { sizing, outerAspect } = chartFrameLayout(height, aspectRatio, aside)
-
 	// The measured plot box resolves the anatomy tier: the value gutter's compact
 	// format and the band-label density from width, the tick count from height,
 	// density still capping the ticks. Its budgets fold into the layout below.
-	// A stacked aspect-fill figure shares its ratio box with the header and legend,
-	// so measuring the plot's remainder for the tier loops: spark drops that
-	// chrome, the remainder jumps, the tier flips back. chartFramePolicy resolves
-	// it against the figure's own `width / ratio` less the chrome instead.
+	// A live ratio carries on the figure, so a definite-height parent clamps the
+	// whole chart, unless a side legend bands beside the plot. The legend entries
+	// are the series and the rules that the legend names in place of their labels.
 	const {
 		ref,
 		width: frameWidth,
 		height: frameHeight,
 		reserve,
 		policy,
+		fill,
+		aspect,
 	} = useChartFrameSizing({
 		width,
-		sizing,
-		aside,
-		aspect: outerAspect,
-		chrome: cartesianChrome(props, legend, listedReferences.size),
-		tickTarget: TICK_TARGET,
+		sizing: chartFrameSizing(height, aspectRatio),
+		legend,
+		entries: series.length + listedReferences.size,
+		title: props.title,
+		subtitle: props.subtitle,
 		orientation,
 	})
 
@@ -1073,12 +1016,11 @@ export function useChartCartesian<T>(
 	// scale never resolved takes no marks.
 	const drawn = useMemo(
 		() =>
-			drawnSeries({
-				visible: plotted,
-				yScale: layout.valueScale,
-				y2Scale: layout.value2Scale,
+			drawnSeries(plotted, {
+				valueScale: layout.valueScale,
+				value2Scale: layout.value2Scale,
 				baseline: layout.baseline,
-				y2Baseline: layout.value2Baseline,
+				value2Baseline: layout.value2Baseline,
 			}),
 		[plotted, layout.valueScale, layout.value2Scale, layout.baseline, layout.value2Baseline],
 	)
@@ -1109,22 +1051,15 @@ export function useChartCartesian<T>(
 		fixedWidth: width,
 		height: frameHeight,
 		reserve,
-		fill: frameFills(sizing),
-		outerAspect,
+		fill,
+		aspect,
 		tier: policy.tier,
 		legendRows: policy.legendRows,
 		axes: drawAxes,
-		plot: layout.plot,
-		band: layout.band,
-		yScale: layout.valueScale,
-		y2Scale: layout.value2Scale,
-		baseline: layout.baseline,
+		scales: { y: scaleY, y2: scaleY2 },
+		...layout,
 		categoryBaseline:
 			config.categoryRule === 'zero' && config.zeroBaseline ? layout.baseline : undefined,
-		y2Baseline: layout.value2Baseline,
-		yTicks: layout.valueTicks,
-		y2Ticks: layout.value2Ticks,
-		xTicks: layout.bandTicks,
 		resolvedLegend,
 		tex,
 		metas,
@@ -1143,9 +1078,6 @@ export function useChartCartesian<T>(
 		referenceLabelCut: referenceLabels.cut,
 		referenceHidden,
 		toggleReference,
-		bandPositions: layout.bandPositions,
-		snapPoints: layout.snapPoints,
-		snapSeries: layout.snapSeries,
 		referencePositions,
 		categoryReferencePositions,
 		callouts,
@@ -1153,7 +1085,6 @@ export function useChartCartesian<T>(
 		gridPositions,
 		categoryGridPositions,
 		categorySeparator: axes.x?.separator,
-		axisTitles: layout.titles,
 		formatAxisValue,
 		orientation,
 		onBandClick,

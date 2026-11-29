@@ -136,7 +136,6 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 	const { series, animate = false, points = false, interpolation = 'linear', labels } = props
 
 	const chart = useChartCartesian(props, {
-		referenceLabels: Boolean(props.labels?.references),
 		zeroBaseline: true,
 		categoryRule: 'zero',
 		swatch: comboSwatch,
@@ -265,7 +264,7 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 			bars={(index) => types[index] === 'bar'}
 			barBoxes={barBoxes(bars, barIndices, chart.hidden)}
 			// Value labels ride the line and area series only: bars read against the axis.
-			valueLabels={{ list: [...areas, ...lines] }}
+			valueLabels={[...areas, ...lines]}
 			lineHits
 		/>
 	)

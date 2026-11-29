@@ -2,9 +2,8 @@ import { cn } from '../../../core/cn'
 import type { FrameSizing, FrameStep } from '../../../hooks/use-plot-frame'
 import type { ChartColorSlot } from '../../../recipes/kata/chart'
 import type { SlotPaint } from '../engine/chart-color/paint'
-import { type ChartAspectRatio, chartFrameSizing, frameFills } from '../engine/chart-frame/sizing'
+import { type ChartAspectRatio, chartFrameSizing } from '../engine/chart-frame/sizing'
 import type { ChartLegendItem } from '../engine/chart-legend/legend'
-import { legendAside, legendVisible, type ResolvedLegend } from '../engine/chart-legend/schema'
 import { readoutCell } from '../engine/chart-series'
 import type { ChartItemClick, ChartPress, ChartReadout } from '../engine/types'
 import type { SectorLabels } from './sector-chart'
@@ -72,63 +71,6 @@ export function sectorFrameSizing(
 	}
 
 	return { mode: 'content', hMargin, vMargin, ...(wide && { wide }) }
-}
-
-/** The resolved pie frame: the plot's sizing plus the figure and legend layout. @internal */
-type SectorFrame = {
-	sizing: FrameSizing
-	/** The whole-chart aspect the figure carries; `undefined` when the plot box reserves its own. */
-	frameAspect?: number
-	/** The plot grows into its region's height rather than reserving one. */
-	fill: boolean
-	/** The legend is a side panel, so it lays out beside the pie. */
-	aside: boolean
-	/** The legend shows for two or more slices, or where the prop forces it. */
-	hasLegend: boolean
-	/** A stacked (top / bottom) legend bands inside the aspect box, sharing the pie's ratio. */
-	stackedLegend: boolean
-}
-
-/**
- * Folds a stacked legend into the pie's aspect box. A live ratio with a top /
- * bottom legend, or with no legend, hands the ratio to the figure wrapper and
- * measures the pie's remaining height. A pie and its legend band thus fill a
- * fixed-aspect box together, and a definite-height parent clamps the box, as it
- * clamps a cartesian chart. A side legend instead keeps the ratio on the pie box and bands
- * beside it at its own width. The pie then never squeezes to fit the panel. The
- * `content` fit (the default) and a `fixed` height band the legend beside the
- * plot as before, reserving nothing extra.
- *
- * @internal
- */
-export function sectorFrame(
-	sizing: FrameSizing,
-	legend: ResolvedLegend['value'],
-	dataLength: number,
-): SectorFrame {
-	const hasLegend = legendVisible(legend, dataLength)
-
-	const aside = legendAside(legend)
-
-	// The box is law: a definite-height parent clamps the pie, with a stacked
-	// legend or with none, as it clamps a cartesian chart. Only a side legend
-	// leaves the ratio on the pie box and bands beside it.
-	const shareAspect = sizing.mode === 'aspect' && !aside
-
-	const frameSizing: FrameSizing = shareAspect
-		? { mode: 'aspect-fill', ratio: sizing.ratio }
-		: sizing
-
-	return {
-		sizing: frameSizing,
-		frameAspect: shareAspect ? sizing.ratio : undefined,
-		fill: frameFills(frameSizing),
-		aside,
-		hasLegend,
-		// Only a stacked band shares the aspect box the chrome reserve applies to; a
-		// side legend bands beside the pie at its own width.
-		stackedLegend: hasLegend && !aside,
-	}
 }
 
 /**

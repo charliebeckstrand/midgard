@@ -76,7 +76,6 @@ export function LineChart<T>(props: LineChartProps<T>) {
 	const { animate = false, points = false, fill = false, interpolation = 'linear', labels } = props
 
 	const chart = useChartCartesian(props, {
-		referenceLabels: Boolean(props.labels?.references),
 		zeroBaseline: false,
 		swatch: LINE_SWATCH,
 		legendByValue: true,
@@ -119,7 +118,7 @@ export function LineChart<T>(props: LineChartProps<T>) {
 			// The frame catches the lines themselves (`lineHits`). Off every line, a
 			// filled chart reads the wash under the pointer.
 			markAt={(x, y) => (fill ? washMarkAt(list, floor, x, y) : null)}
-			valueLabels={{ list }}
+			valueLabels={list}
 			lineHits
 		/>
 	)

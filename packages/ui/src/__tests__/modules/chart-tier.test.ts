@@ -342,8 +342,6 @@ describe('policyPlotHeight', () => {
 	it('passes the measured height through when no figure ratio is carried', () => {
 		// A fixed, fill, or side-legend frame: the measured plot height is already
 		// tier-independent, so nothing is subtracted.
-		expect(policyPlotHeight(200, 360, null, chrome)).toBe(200)
-
 		expect(policyPlotHeight(200, 360, undefined, chrome)).toBe(200)
 	})
 

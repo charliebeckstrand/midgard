@@ -6,30 +6,29 @@ import {
 	type PlotFrameRef,
 	usePlotFrame,
 } from '../../../hooks/use-plot-frame'
+import { TICK_TARGET } from './chart-constants'
+import { chartFrameLayout } from './chart-frame/sizing'
+import { legendAside, legendBands, type ResolvedLegend } from './chart-legend/schema'
 import type { ChartOrientation } from './chart-orientation'
-import { type ChartChrome, type ChartPolicy, chartFramePolicy } from './chart-tier'
+import { type ChartPolicy, chartPolicy, headerLineCount, policyPlotHeight } from './chart-tier'
 
 /** The inputs of {@link useChartFrameSizing}. @internal */
 type ChartFrameSizingInput = {
 	/** An explicit drawing width, or `undefined` to measure the container. */
 	width: number | undefined
-	/** The policy that the plot box measures through, resolved from the props. */
+	/**
+	 * The plot-only sizing, resolved from the props ({@link chartFrameSizing}). The
+	 * hook moves a live ratio to the figure ({@link chartFrameLayout}).
+	 */
 	sizing: FrameSizing
-	/**
-	 * The legend bands beside the plot. It takes a share of an explicit `width`,
-	 * so the plot measures the width that remains.
-	 */
-	aside: boolean
-	/**
-	 * The `width / height` that the figure carries as CSS `aspect-ratio`. It is set
-	 * only when a stacked legend or no legend shares the aspect box, and `null` or
-	 * `undefined` otherwise.
-	 */
-	aspect: number | null | undefined
-	/** The header and the stacked legend that the figure lays out around the plot. */
-	chrome: ChartChrome
-	/** The tick target of the density step, which the tier can only lower. */
-	tickTarget: number
+	/** The resolved `legend` prop. */
+	legend: ResolvedLegend['value']
+	/** How many entries the legend lists, which decides whether it shows by default. */
+	entries: number
+	/** The `title` prop, which the header draws above the plot. */
+	title?: string
+	/** The `subtitle` prop, which the header draws above the plot. */
+	subtitle?: string
 	/** The direction of the bars of a cartesian chart, which the band axis reads. */
 	orientation?: ChartOrientation
 }
@@ -46,38 +45,57 @@ type ChartFrameSize = {
 	reserve: FrameReserve | null
 	/** The tier of the measured box, and the budgets that the tier sets. */
 	policy: ChartPolicy
+	/**
+	 * The plot grows into the height that its region holds, rather than reserving
+	 * one: the free-form `fill` and the stacked `aspect-fill` modes.
+	 */
+	fill: boolean
+	/**
+	 * The `width / height` that the figure carries as CSS `aspect-ratio`. It is set
+	 * only when a stacked legend or no legend shares the aspect box.
+	 */
+	aspect?: number
+	/** The legend is a side panel, so it bands beside the plot. */
+	aside: boolean
 }
 
 /**
- * Measures a chart frame through its resolved `sizing`, and resolves the tier of
- * the measured box. The cartesian charts, the scatter, and the pie share it. Each
- * chart resolves its own sizing from its props first, because a pie folds its
- * legend into the box by its own rule.
+ * Measures a chart frame, and resolves the tier of the measured box. The
+ * cartesian charts, the scatter, the pie, and the seat chart share it. A live
+ * ratio moves to the figure, unless a side legend bands beside the plot
+ * ({@link chartFrameLayout}).
  *
- * The tier reads the box through {@link chartFramePolicy}. A stacked aspect-fill
- * figure therefore resolves the tier from its `width / ratio` less the chrome,
- * and not from the plot height that the chrome changes. In the free-form `fill`
- * mode, the tier resolves the decisions that change the chrome from the width
- * alone.
+ * The tier reads the plot height of {@link policyPlotHeight}. A stacked
+ * aspect-fill figure therefore resolves the tier from its `width / ratio` less
+ * the header and the stacked legend, and not from the plot height that this
+ * chrome changes. In the free-form `fill` mode, {@link chartPolicy} resolves the
+ * decisions that change the chrome from the width alone.
  *
  * @remarks Destructure `ref` where you call the hook. The compiler then does not
  * read the other fields as refs.
  * @internal
  */
 export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSize {
-	const { sizing } = input
+	const aside = legendAside(input.legend)
 
-	const { ref, width, height, reserve } = usePlotFrame(input.width, sizing, input.aside)
+	const { sizing, aspect } = chartFrameLayout(input.sizing, aside)
 
-	const policy = chartFramePolicy({
+	const { ref, width, height, reserve } = usePlotFrame(input.width, sizing, aside)
+
+	const chrome = {
+		headerLines: headerLineCount(input.title, input.subtitle),
+		legend: legendBands(input.legend, input.entries),
+	}
+
+	const policy = chartPolicy(
 		width,
-		height,
-		aspect: input.aspect,
-		chrome: input.chrome,
-		tickTarget: input.tickTarget,
-		fill: sizing.mode === 'fill',
-		orientation: input.orientation,
-	})
+		policyPlotHeight(height, width, aspect, chrome),
+		TICK_TARGET,
+		sizing.mode === 'fill',
+		input.orientation,
+	)
 
-	return { ref, width, height, reserve, policy }
+	const fill = sizing.mode === 'fill' || sizing.mode === 'aspect-fill'
+
+	return { ref, width, height, reserve, policy, fill, aspect, aside }
 }
