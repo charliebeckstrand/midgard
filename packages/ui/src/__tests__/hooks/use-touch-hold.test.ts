@@ -46,16 +46,22 @@ describe('useTouchHold', () => {
 		expect(onHold).toHaveBeenCalledWith({ id: 1, x: 40, y: 60, target })
 	})
 
-	it('ends a pending hold whose pointer moves past the threshold, and keeps one inside it', async ({
-		clock,
-	}) => {
+	it('keeps a pending hold whose pointer moves inside the threshold', async ({ clock }) => {
 		const { onHold, hold } = setup()
 
 		hold().start(press(40, 60), 500)
 
 		expect(hold().move(press(40 + TAP_THRESHOLD, 60))).toBe(false)
 
-		expect(hold().pending()).toBe(true)
+		await clock.advance(500)
+
+		expect(onHold).toHaveBeenCalledOnce()
+	})
+
+	it('ends a pending hold whose pointer moves past the threshold', async ({ clock }) => {
+		const { onHold, hold } = setup()
+
+		hold().start(press(40, 60), 500)
 
 		expect(hold().move(press(40 + TAP_THRESHOLD + 1, 60))).toBe(true)
 
@@ -66,14 +72,16 @@ describe('useTouchHold', () => {
 		expect(onHold).not.toHaveBeenCalled()
 	})
 
-	it('ignores the moves of another pointer', () => {
-		const { hold } = setup()
+	it('ignores the moves of another pointer', async ({ clock }) => {
+		const { onHold, hold } = setup()
 
 		hold().start(press(40, 60), 500)
 
 		expect(hold().move(press(200, 200, { pointerId: 2 }))).toBe(false)
 
-		expect(hold().pending()).toBe(true)
+		await clock.advance(500)
+
+		expect(onHold).toHaveBeenCalledOnce()
 	})
 
 	it('keeps a fired hold, and its pointer, until it is canceled', async ({ clock }) => {
@@ -95,8 +103,8 @@ describe('useTouchHold', () => {
 		expect(hold().active()).toBe(false)
 	})
 
-	it('leaves the held press alone when a second finger lands', () => {
-		const { hold } = setup()
+	it('leaves the held press alone when a second finger lands', async ({ clock }) => {
+		const { onHold, hold } = setup()
 
 		hold().start(press(40, 60), 500)
 
@@ -104,7 +112,9 @@ describe('useTouchHold', () => {
 
 		expect(hold().active(1)).toBe(true)
 
-		expect(hold().pending()).toBe(true)
+		await clock.advance(500)
+
+		expect(onHold).toHaveBeenCalledExactlyOnceWith({ id: 1, x: 40, y: 60, target })
 	})
 
 	// While a pen holds, the touch of a palm is the primary touch.

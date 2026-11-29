@@ -55,11 +55,7 @@ export function useSortableItem({ id, disabled = false }: SortableItemOptions) {
 		transition,
 		isDragging: dragging,
 		isSorting: sorting,
-	} = useSortable(
-		still
-			? { id, disabled, attributes: role, transition: null }
-			: { id, disabled, attributes: role },
-	)
+	} = useSortable({ id, disabled, attributes: role, transition: still ? null : undefined })
 
 	// dnd-kit renders each sortable item again when the item under the pointer
 	// changes. The style keeps its identity while its values hold, so a memoized

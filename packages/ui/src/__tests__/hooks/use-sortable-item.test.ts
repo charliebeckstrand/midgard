@@ -1,9 +1,12 @@
 import { DndContext } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
-import { renderHook } from '@testing-library/react'
+import { act, fireEvent, renderHook, screen } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { useSortableItem } from '../../hooks/use-sortable-item'
+import { renderUI } from '../helpers'
+import { keyboardSensorAttached } from '../helpers/dnd-kit'
+import { lift, SortableHarness } from '../helpers/sortable-harness'
 
 function wrapper({ children }: { children: ReactNode }) {
 	return createElement(DndContext, null, createElement(SortableContext, { items: ['a'], children }))
@@ -32,5 +35,27 @@ describe('useSortableItem', () => {
 		rerender()
 
 		expect(result.current.style).toBe(settled)
+	})
+
+	it('keeps the reflow transition of dnd-kit for the displaced items', async () => {
+		renderUI(createElement(SortableHarness, { ids: ['a', 'b', 'c'] }))
+
+		const grip = screen.getByRole('button', { name: 'a' })
+
+		await lift(grip)
+
+		await act(async () => {
+			fireEvent.keyDown(grip, { code: 'ArrowDown', key: 'ArrowDown' })
+		})
+
+		await keyboardSensorAttached()
+
+		const transition = screen.getByTestId('b').style.transition
+
+		await act(async () => {
+			fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
+		})
+
+		expect(transition).toContain('transform 200ms')
 	})
 })

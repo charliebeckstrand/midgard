@@ -96,26 +96,19 @@ export function holdDragCursor(cursor: DragCursor = 'grabbing'): () => void {
 export function useDragCursorHold(cursor: DragCursor = 'grabbing') {
 	const release = useRef<(() => void) | null>(null)
 
-	useEffect(
-		() => () => {
-			release.current?.()
-
-			release.current = null
-		},
-		[],
-	)
-
-	/** Starts the hold. A second call during the same drag does nothing. */
-	const start = useCallback(() => {
-		if (release.current === null) release.current = holdDragCursor(cursor)
-	}, [cursor])
-
 	/** Ends the hold. A call with no live hold does nothing. */
 	const end = useCallback(() => {
 		release.current?.()
 
 		release.current = null
 	}, [])
+
+	useEffect(() => end, [end])
+
+	/** Starts the hold. A second call during the same drag does nothing. */
+	const start = useCallback(() => {
+		if (release.current === null) release.current = holdDragCursor(cursor)
+	}, [cursor])
 
 	// Stable across renders, so a handler that lists it as a dependency keeps its memo.
 	return useMemo(() => ({ start, end }), [start, end])
