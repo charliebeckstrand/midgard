@@ -7411,10 +7411,6 @@
 		"defaultMessage": "Nullable",
 		"description": "The label of a field of a playground in the docs. The field sets the prop nullable of AddressInput, Combobox, Listbox, Select."
 	},
-	"docs.prop.open": {
-		"defaultMessage": "Open",
-		"description": "The label of a field of a playground in the docs. The field sets the prop open of ColorPicker."
-	},
 	"docs.prop.orientation": {
 		"defaultMessage": "Orientation",
 		"description": "The label of a field of a playground in the docs. The field sets the prop orientation of BarChart, DescriptionList, Divider, Group, List, NavList, QueryBuilder, ResizableGroup, Split, Stepper, Swatch, Tabs, Timeline, Toolbar."
