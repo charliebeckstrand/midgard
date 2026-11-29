@@ -1138,15 +1138,18 @@ function handleTabTrap(
 
 	const count = context.itemSource?.count ?? context.items.length
 
-	// From nothing focused (the container holds it), Tab enters at the head and
-	// Shift+Tab at the tail.
-	if (currentIndex === -1) {
-		moveTo(event.shiftKey ? count - 1 : 0, context)
+	const step = event.shiftKey ? -1 : 1
 
-		return true
+	// From nothing focused (the container holds it), Tab enters at the head and
+	// Shift+Tab at the tail. An indexed source has no selector that leaves out a
+	// disabled row, so the walk skips each one, as the arrows do.
+	let index = wrap((currentIndex === -1 && event.shiftKey ? count : currentIndex) + step, count)
+
+	for (let steps = 1; steps < count && context.itemSource?.isDisabled?.(index); steps++) {
+		index = wrap(index + step, count)
 	}
 
-	moveTo(wrap(currentIndex + (event.shiftKey ? -1 : 1), count), context)
+	moveTo(index, context)
 
 	return true
 }
