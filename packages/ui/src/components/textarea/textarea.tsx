@@ -50,6 +50,12 @@ export type TextareaProps = Omit<TextareaVariants, 'size' | 'variant'> & {
 	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
 	 */
 	invalid?: boolean
+	/**
+	 * Ids of the elements that name the textarea, merged after the label of
+	 * the enclosing Field. An `aria-labelledby` hides the native label, so the
+	 * Field label joins it. In the name, it wins over `aria-label`.
+	 */
+	'aria-labelledby'?: string
 	/** Controlled value. `undefined` leaves the textarea uncontrolled; `null` keeps it controlled with no current value (CONVENTIONS §7.3). */
 	value?: ComponentProps<'textarea'>['value'] | null
 	/**
@@ -106,6 +112,7 @@ export function Textarea({
 	onBlur,
 	rows = 3,
 	ref,
+	'aria-labelledby': ariaLabelledby,
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: TextareaProps) {
@@ -122,6 +129,7 @@ export function Textarea({
 		defaultValue,
 		onChange,
 		onBlur,
+		'aria-labelledby': ariaLabelledby,
 		'aria-describedby': ariaDescribedBy,
 	})
 

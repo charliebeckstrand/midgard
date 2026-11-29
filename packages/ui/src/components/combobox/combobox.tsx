@@ -517,9 +517,9 @@ export function Combobox<T>({
 
 	const surface = useControlSurface()
 
-	// An `aria-labelledby` hides the native label of the Field, so the Field label
-	// joins it. Without a consumer id, the input takes no `aria-labelledby`, and
-	// the Field label names it through its `for`.
+	// The name of the panel. An `aria-labelledby` hides the native label of the
+	// Field, so the Field label joins it. The `<Input>` beneath runs the same
+	// merge for the input.
 	const labelledBy = useAriaIds(ariaLabelledby && control?.labelledBy, ariaLabelledby)
 
 	// In the accessible name, `aria-labelledby` wins over `aria-label`. The input
@@ -961,7 +961,9 @@ export function Combobox<T>({
 							// value of the Control.
 							autoComplete={resolvedAutoComplete ?? 'off'}
 							aria-label={resolvedLabel}
-							aria-labelledby={labelledBy}
+							// Passed raw: the `<Input>` beneath merges the Field label, so the
+							// merged list here would join the Field label two times.
+							aria-labelledby={ariaLabelledby}
 							// Passed raw: the `<Input>` beneath runs the same `useControlProps`
 							// merge, so resolving it here would join the field's ids twice.
 							aria-describedby={ariaDescribedBy}

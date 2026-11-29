@@ -64,6 +64,12 @@ export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
 	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
 	 */
 	invalid?: boolean
+	/**
+	 * Ids of the elements that name the input, merged after the label of the
+	 * enclosing Field. An `aria-labelledby` hides the native label, so the
+	 * Field label joins it. In the name, it wins over `aria-label`.
+	 */
+	'aria-labelledby'?: string
 	/** Controlled value. `undefined` leaves the input uncontrolled; `null` keeps it controlled with no current value (CONVENTIONS §7.3). */
 	value?: ComponentProps<'input'>['value'] | null
 } & Omit<ComponentProps<'input'>, 'size' | 'prefix' | 'value' | 'width'>
@@ -110,6 +116,7 @@ export function Input({
 	onChange,
 	onBlur,
 	ref,
+	'aria-labelledby': ariaLabelledby,
 	'aria-describedby': ariaDescribedBy,
 	...rest
 }: InputProps) {
@@ -128,6 +135,7 @@ export function Input({
 		defaultValue,
 		onChange,
 		onBlur,
+		'aria-labelledby': ariaLabelledby,
 		'aria-describedby': ariaDescribedBy,
 	})
 

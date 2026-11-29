@@ -14,6 +14,7 @@ import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
+import { useAriaIds } from '../../hooks/use-aria-ids'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useControlLock } from '../../primitives/control/context'
 import { useFormValue } from '../../primitives/form/use-form-value'
@@ -173,6 +174,12 @@ export type RatingProps = RatingVariants & {
 	 * @defaultValue `'Rating'`, in the language of the reader.
 	 */
 	'aria-label'?: string
+	/**
+	 * Ids of the elements that name the row, merged after the label of the
+	 * enclosing Field. It wins over `aria-label`. The display form puts the
+	 * {@link getValueText} readout after this name.
+	 */
+	'aria-labelledby'?: string
 	/**
 	 * Consumer-supplied `aria-describedby`, merged ahead of the field's
 	 * registered description / error ids. Both forms keep it: the radiogroup
@@ -392,11 +399,11 @@ export function Rating({
 		)
 	}
 
-	// A Label registered on the enclosing Field names the row; an explicit
-	// `aria-labelledby` wins over it. Only where neither stands does the row fall
-	// back to its own `aria-label`. The interactive form never sets both naming
-	// attributes. The display form sets both only to join the readout.
-	const labelledBy = ariaLabelledBy ?? control?.labelledBy
+	// A Label registered on the enclosing Field names the row, and an explicit
+	// `aria-labelledby` merges after it. Only where neither stands does the row
+	// fall back to its own `aria-label`. The interactive form never sets both
+	// naming attributes. The display form sets both only to join the readout.
+	const labelledBy = useAriaIds(control?.labelledBy, ariaLabelledBy)
 
 	// The press flag is a ref, so its writers are stable events. The compiler then
 	// keeps the row compiled, though the row composes them in the render.
