@@ -177,11 +177,17 @@ export type CartesianConfig<T> = {
 	 * Pixels of room to keep past each data extreme on the value axis (see
 	 * {@link CartesianLayoutInput.valueHeadroom}). The hook calls it with the
 	 * visible series, because the labels draw for the visible series and a legend
-	 * toggle changes them. The line, area, and combo charts set it when they draw
-	 * single-series point value labels. It returns a constant or `undefined`, so
-	 * the layout memo holds. Absent, no room is reserved.
+	 * toggle changes them. It also takes the value formatter of the chart, so a
+	 * room can fit the formatted labels. The line, area, and combo charts set it
+	 * when they draw single-series point value labels, and the bar chart when it
+	 * draws its bar values. The hook keys the room on its numbers, so a new
+	 * object on each render does not change the layout memo. Absent, no room is
+	 * reserved.
 	 */
-	valueHeadroom?: (visible: readonly SeriesMeta[]) => ValueHeadroom | undefined
+	valueHeadroom?: (
+		visible: readonly SeriesMeta[],
+		format: (value: number, axis: ChartValueAxisId) => string,
+	) => ValueHeadroom | undefined
 	/**
 	 * Where the category axis rules. `'zero'` draws it at the value scale's zero,
 	 * which is what a chart whose marks stand on that zero wants. That is bars,
@@ -321,7 +327,7 @@ function useCalloutRoom(
 
 	return {
 		endRoom: calloutRoom(reference, orientation, width),
-		valueHeadroom: floor === 0 ? own : joined,
+		valueHeadroom: floor === 0 && own === undefined ? undefined : joined,
 	}
 }
 
@@ -874,11 +880,10 @@ export function useChartCartesian<T>(
 
 	const horizontal = orientation === 'horizontal'
 
-	// A number and a constant, so a new `valueHeadroom` function on each render
-	// changes no memo.
+	// A number, so a new `valueHeadroom` function on each render changes no memo.
 	const markInset = markReach(visible, config.points, stack)
 
-	const ownHeadroom = config.valueHeadroom?.(visible)
+	const ownHeadroom = config.valueHeadroom?.(visible, formatAxisValue)
 
 	const visibleValues = useMemo(
 		() => plotted.map((meta) => ({ values: meta.values, axis: meta.axis, index: meta.index })),

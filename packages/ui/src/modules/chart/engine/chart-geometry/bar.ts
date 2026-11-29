@@ -11,12 +11,13 @@ import {
 	BAR_LABEL_HEIGHT,
 	BAR_LABEL_INSET,
 	BAR_MAX_WIDTH,
+	LABEL_GAP,
 	MARK_GAP,
 	TICK_CHAR_WIDTH,
 } from '../chart-constants'
 import { coord } from '../chart-coords'
-import type { ChartOrientation } from '../chart-orientation'
-import type { BandScale } from '../chart-scale'
+import type { ChartOrientation, PlotRect } from '../chart-orientation'
+import type { BandScale, ValueHeadroom } from '../chart-scale'
 
 /** One drawable bar: its path, hit rect, and the animation facts about it. @internal */
 export type BarMark = {
@@ -427,7 +428,10 @@ export function stackedBarSnaps(
 /** Where a value label sits along its bar: at the baseline end, the middle, or the far end. @internal */
 export type BarValueLabelPosition = 'start' | 'center' | 'end'
 
-/** One value label inside a bar ({@link barValueLabels}): its text centers on (`x`, `y`). @internal */
+/** Where the value labels of a chart sit: inside their bars, or past the end of each bar. @internal */
+export type BarValuePlacement = 'inside' | 'outside'
+
+/** One value label of a bar ({@link barValueLabels}): its text centers on (`x`, `y`). @internal */
 export type BarValueLabel = {
 	/** The index of the series in `marks`. */
 	series: number
@@ -437,12 +441,77 @@ export type BarValueLabel = {
 	y: number
 }
 
+/** The value labels of a chart ({@link barValueLabels}): one placement for all of them, or none. @internal */
+export type BarValueLabels = {
+	/** Where every label sits, or `null` where no label draws. */
+	placement: BarValuePlacement | null
+	labels: BarValueLabel[]
+}
+
+/** The options of {@link barValueLabels}. @internal */
+export type BarValueLabelOptions = {
+	/** @defaultValue 'vertical' */
+	orientation?: ChartOrientation
+	/** Where an inside label sits along its bar. @defaultValue 'center' */
+	position?: BarValueLabelPosition
+	/** Whether the bars are the segments of stacked columns. A segment has no outside. */
+	stacked?: boolean
+	/**
+	 * The box that an outside label stays in: the plot and the room past the
+	 * end of its value axis. Absent, no label goes outside.
+	 */
+	frame?: PlotRect
+}
+
+/** The room that an outside label takes past the end of its bar on the value axis: the gap and its line box. @internal */
+export const BAR_OUTSIDE_ROOM = LABEL_GAP + BAR_LABEL_HEIGHT
+
 /**
- * The value label inside each bar. It sits along the bar at `position`: the
- * baseline end (`'start'`), the middle (`'center'`), or the far end (`'end'`),
- * {@link BAR_LABEL_INSET} in from an end. Across the bar, it centers. A label
- * that does not fit inside its bar, along it or across it, does not draw. The
- * width of a label is an estimate at {@link TICK_CHAR_WIDTH} for each
+ * The room past the data extremes that the value labels of a bar chart keep:
+ * the room of an outside label ({@link BAR_OUTSIDE_ROOM} on a vertical chart,
+ * the gap and the widest label on a horizontal one), and one pixel of slack.
+ * The chart keeps it whether its labels sit inside or outside, so the value
+ * axis holds still when a resize moves the labels from one placement to the
+ * other.
+ *
+ * @param texts - The text of each label.
+ * @internal
+ */
+export function barValueHeadroom(
+	texts: readonly string[],
+	orientation: ChartOrientation,
+): ValueHeadroom | undefined {
+	if (texts.length === 0) return undefined
+
+	const room =
+		orientation === 'vertical' ? BAR_OUTSIDE_ROOM : LABEL_GAP + Math.max(...texts.map(labelWidth))
+
+	return { ceiling: room + 1, floor: room + 1 }
+}
+
+/** No value labels. @internal */
+const NO_LABELS: BarValueLabels = { placement: null, labels: [] }
+
+/** The estimated width of a value label: {@link TICK_CHAR_WIDTH} for each character. @internal */
+function labelWidth(text: string): number {
+	return text.length * TICK_CHAR_WIDTH
+}
+
+/**
+ * The value label of each bar, all at one placement. Every label sits inside
+ * its bar where every label fits inside its bar. Else every label sits outside,
+ * past the end of its bar, where every label fits there. Else no label draws.
+ * The labels thus show all or none, and they never mix the two placements.
+ *
+ * Inside, a label sits along the bar at `position`: the baseline end
+ * (`'start'`), the middle (`'center'`), or the far end (`'end'`),
+ * {@link BAR_LABEL_INSET} in from an end. Across the bar, it centers. Outside,
+ * a label sits {@link LABEL_GAP} past the far end, and centers across the
+ * bar. It can be wider than its bar, but it keeps {@link LABEL_GAP} clear of
+ * the label of the next bar, and it stays inside `frame`. A stacked segment
+ * has no outside, so stacked labels sit inside or not at all.
+ *
+ * The width of a label is an estimate at {@link TICK_CHAR_WIDTH} for each
  * character: the labels are tabular numbers, and the estimate is a little
  * wide, so a label that draws fits.
  *
@@ -452,18 +521,108 @@ export type BarValueLabel = {
 export function barValueLabels(
 	marks: readonly (readonly (BarMark | null)[])[],
 	texts: readonly (readonly (string | null)[])[],
-	orientation: ChartOrientation = 'vertical',
-	position: BarValueLabelPosition = 'center',
-): BarValueLabel[] {
-	return marks.flatMap((row, series) =>
+	options: BarValueLabelOptions = {},
+): BarValueLabels {
+	const { orientation = 'vertical', position = 'center', stacked = false, frame } = options
+
+	const entries = marks.flatMap((row, series) =>
 		row.flatMap((mark, datum) => {
 			const text = texts[series]?.[datum]
 
-			const place = mark && text ? valueLabelAt(mark, text, orientation, position) : null
-
-			return place ? [{ series, datum, text: text ?? '', ...place }] : []
+			return mark && text ? [{ series, datum, text, mark }] : []
 		}),
 	)
+
+	if (entries.length === 0) return NO_LABELS
+
+	const inside = entries.map((entry) => insideAt(entry.mark, entry.text, orientation, position))
+
+	if (inside.every(Boolean)) return placed('inside', entries, inside)
+
+	if (stacked || !frame) return NO_LABELS
+
+	const pitch = barPitch(
+		entries.map(({ mark }) => mark),
+		orientation,
+	)
+
+	const outside = entries.map((entry) =>
+		outsideAt(entry.mark, entry.text, orientation, frame, pitch),
+	)
+
+	return outside.every(Boolean) ? placed('outside', entries, outside) : NO_LABELS
+}
+
+/**
+ * The value-axis position of the far edge of each outside label, per
+ * category: the edge away from `baseline`. A callout of the category sits past
+ * it, so the badge does not cover the label. Inside labels take no room past
+ * their bars, so they give none.
+ *
+ * @internal
+ */
+export function outsideLabelEdges(
+	values: BarValueLabels,
+	count: number,
+	orientation: ChartOrientation,
+	baseline: number,
+): number[][] | undefined {
+	if (values.placement !== 'outside') return undefined
+
+	const edges: number[][] = Array.from({ length: count }, () => [])
+
+	for (const label of values.labels) {
+		const center = orientation === 'vertical' ? label.y : label.x
+
+		const half = (orientation === 'vertical' ? BAR_LABEL_HEIGHT : labelWidth(label.text)) / 2
+
+		edges[label.datum]?.push(center < baseline ? center - half : center + half)
+	}
+
+	return edges
+}
+
+/** The labels of `entries` at their spots, all of which are set. @internal */
+function placed(
+	placement: BarValuePlacement,
+	entries: readonly { series: number; datum: number; text: string }[],
+	spots: readonly (Pick<BarValueLabel, 'x' | 'y'> | null)[],
+): BarValueLabels {
+	return {
+		placement,
+		labels: entries.map(({ series, datum, text }, index) => ({
+			series,
+			datum,
+			text,
+			...(spots[index] ?? { x: 0, y: 0 }),
+		})),
+	}
+}
+
+/**
+ * The least distance between the centers of two bars on the band axis: the
+ * room across that an outside label can take, with the gap to the next label.
+ * One bar alone has no neighbor, so its pitch is unbounded.
+ *
+ * @internal
+ */
+function barPitch(marks: readonly BarMark[], orientation: ChartOrientation): number {
+	const centers = marks
+		.map((mark) =>
+			orientation === 'vertical' ? (mark.x + mark.x1) / 2 : (mark.top + mark.bottom) / 2,
+		)
+		.sort((a, b) => a - b)
+
+	let pitch = Number.POSITIVE_INFINITY
+
+	for (let index = 1; index < centers.length; index++) {
+		const step = (centers[index] ?? 0) - (centers[index - 1] ?? 0)
+
+		// Two series of one stack share a center; only distinct bars count.
+		if (step > 0) pitch = Math.min(pitch, step)
+	}
+
+	return pitch
 }
 
 /**
@@ -487,14 +646,14 @@ function alongSpan(
 	return atLow ? low + BAR_LABEL_INSET + size / 2 : high - BAR_LABEL_INSET - size / 2
 }
 
-/** Where the value label of one bar sits, or `null` where it does not fit ({@link barValueLabels}). @internal */
-function valueLabelAt(
+/** Where the label of one bar sits inside it, or `null` where it does not fit ({@link barValueLabels}). @internal */
+function insideAt(
 	mark: BarMark,
 	text: string,
 	orientation: ChartOrientation,
 	position: BarValueLabelPosition,
 ): Pick<BarValueLabel, 'x' | 'y'> | null {
-	const textWidth = text.length * TICK_CHAR_WIDTH
+	const textWidth = labelWidth(text)
 
 	const width = mark.x1 - mark.x
 
@@ -517,4 +676,49 @@ function valueLabelAt(
 				x: alongSpan(mark.x, mark.x1, textWidth, position, mark.positive),
 				y: (mark.top + mark.bottom) / 2,
 			}
+}
+
+/**
+ * Where the label of one bar sits past its far end, or `null` where it does
+ * not fit ({@link barValueLabels}). Across, the label keeps {@link LABEL_GAP}
+ * from the label of a bar `pitch` away, and it stays inside `frame`.
+ *
+ * @internal
+ */
+function outsideAt(
+	mark: BarMark,
+	text: string,
+	orientation: ChartOrientation,
+	frame: PlotRect,
+	pitch: number,
+): Pick<BarValueLabel, 'x' | 'y'> | null {
+	const textWidth = labelWidth(text)
+
+	if (orientation === 'vertical') {
+		const x = (mark.x + mark.x1) / 2
+
+		const y = mark.positive
+			? mark.top - LABEL_GAP - BAR_LABEL_HEIGHT / 2
+			: mark.bottom + LABEL_GAP + BAR_LABEL_HEIGHT / 2
+
+		const fits =
+			textWidth + LABEL_GAP <= pitch &&
+			y - BAR_LABEL_HEIGHT / 2 >= frame.y &&
+			y + BAR_LABEL_HEIGHT / 2 <= frame.y + frame.height &&
+			x - textWidth / 2 >= frame.x &&
+			x + textWidth / 2 <= frame.x + frame.width
+
+		return fits ? { x, y } : null
+	}
+
+	const y = (mark.top + mark.bottom) / 2
+
+	const x = mark.positive ? mark.x1 + LABEL_GAP + textWidth / 2 : mark.x - LABEL_GAP - textWidth / 2
+
+	const fits =
+		BAR_LABEL_HEIGHT + LABEL_GAP <= pitch &&
+		x - textWidth / 2 >= frame.x &&
+		x + textWidth / 2 <= frame.x + frame.width
+
+	return fits ? { x, y } : null
 }

@@ -7,7 +7,7 @@ import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-m
 import * as m from '../../../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../../../recipes/kata/chart'
 import { rangeKeys } from '../../../../utilities/range-keys'
-import { type ChartPaint, fillClass, labelInk, rawColor } from '../chart-color/paint'
+import { type ChartPaint, fillClass, inkClass, labelInk, rawColor } from '../chart-color/paint'
 import type { BarMark, BarValueLabel } from '../chart-geometry/bar'
 import {
 	BAR_GROW,
@@ -431,6 +431,8 @@ export function ChartBarCellTrack({ d }: { d: string }) {
 /** Props for {@link ChartBarValueLabels}. @internal */
 type ChartBarValueLabelsProps = {
 	labels: readonly BarValueLabel[]
+	/** Whether the labels sit past the ends of their bars, on the surface, not inside. */
+	outside: boolean
 	/** Paint per series, indexed like the `series` of each label. */
 	paints: readonly ChartPaint[]
 	/** The own index of each series, indexed like the `series` of each label: the key of its emphasis. */
@@ -448,19 +450,43 @@ const LABEL_SHOWN = { opacity: 1 }
 const LABEL_EXIT = { opacity: 0, transition: POINT_UNPOP }
 
 /**
- * The value labels inside the bars (`labels.values` of BarChart), in the label
- * ink of each series on its fill. They draw in the marks layer, so they recede
- * and replay with the bars, and they take no pointer. A label off the mark
- * emphasis (a pointed bar, a legend hover, or a held selection) recedes as its
- * bar does. Under forced colors each
- * bar fills with a hatched tile on `Canvas`, so a label fills in `CanvasText`
- * with a halo in `Canvas` (`k.segment`). Under `animate`, a label fades in
- * after its bar grows. A reduced-motion preference draws it at rest.
+ * The ink of a bar value label. Inside its bar, it is the label ink of the
+ * series on its fill. Under forced colors each bar fills with a hatched tile on
+ * `Canvas`, so the label fills in `CanvasText` with a halo in `Canvas`
+ * (`k.segment`). Outside its bar, it is the ink of the series on the surface,
+ * with a halo in the surface fill, as a point value label is (`k.mark.label`).
+ *
+ * @internal
+ */
+function barLabelInk(
+	paint: ChartPaint | undefined,
+	outside: boolean,
+): { className: string; fill?: string } {
+	if (outside) {
+		return {
+			className: cn(k.mark.label, paint && inkClass(paint)),
+			fill: paint && rawColor(paint),
+		}
+	}
+
+	const ink = paint ? labelInk(paint) : {}
+
+	return { className: cn(k.mark.face, ink.className, k.segment), fill: ink.fill }
+}
+
+/**
+ * The value labels of the bars (`labels.values` of BarChart), inside the bars
+ * or past their ends ({@link barLabelInk}). They draw in the marks layer, so
+ * they recede and replay with the bars, and they take no pointer. A label off
+ * the mark emphasis (a pointed bar, a legend hover, or a held selection)
+ * recedes as its bar does. Under `animate`, a label fades in after its bar
+ * grows. A reduced-motion preference draws it at rest.
  *
  * @internal
  */
 export function ChartBarValueLabels({
 	labels,
+	outside,
 	paints,
 	indices,
 	animate,
@@ -475,9 +501,7 @@ export function ChartBarValueLabels({
 	return (
 		<g data-slot="chart-bar-labels" pointerEvents="none">
 			{labels.map((label) => {
-				const paint = paints[label.series]
-
-				const ink = paint ? labelInk(paint) : {}
+				const ink = barLabelInk(paints[label.series], outside)
 
 				const shared = {
 					'data-slot': 'chart-bar-label',
@@ -488,9 +512,7 @@ export function ChartBarValueLabels({
 					fill: ink.fill,
 					// A label recedes with its bar.
 					className: cn(
-						k.mark.face,
 						ink.className,
-						k.segment,
 						seriesGroupClass(!lit(indices[label.series] ?? label.series, label.datum)),
 					),
 				}

@@ -160,6 +160,12 @@ export type ChartCartesianFrameProps = AccessibleName &
 		 * @defaultValue false
 		 */
 		lineHits?: boolean
+		/**
+		 * More value-axis positions per category that a callout of the category
+		 * keeps clear of, beside its marks: the far edges of the bar value labels
+		 * that sit outside their bars.
+		 */
+		calloutClears?: readonly (readonly number[])[]
 		className?: string
 	}
 
@@ -408,13 +414,18 @@ function CartesianLegendFooter({ chart }: { chart: CartesianChart }) {
 }
 
 /**
- * The box that keeps the callouts: the drawing, less the side past the floor
- * of the value axis, where the category labels or the axis band sit. So a
- * badge under a falling mark at a pinned `min` stays in the plot.
+ * The box that keeps the annotations past the marks, the callouts and the
+ * outside bar values: the drawing, less the side past the floor of the value
+ * axis, where the category labels or the axis band sit. So a badge under a
+ * falling mark at a pinned `min` stays in the plot, and a value over a bar at
+ * a pinned `max` can take the room over the plot.
  *
  * @internal
  */
-function calloutFrame(chart: CartesianChart, orientation: ChartOrientation): PlotRect {
+export function annotationFrame(
+	chart: Pick<CartesianChart, 'plot' | 'width' | 'height'>,
+	orientation: ChartOrientation,
+): PlotRect {
 	const { plot } = chart
 
 	return orientation === 'vertical'
@@ -457,6 +468,7 @@ export function ChartCartesianFrame({
 	labels,
 	valueLabels,
 	lineHits = false,
+	calloutClears,
 	className,
 	title,
 	subtitle,
@@ -495,12 +507,19 @@ export function ChartCartesianFrame({
 	// Placed before the standing labels, which keep off the badges. The badges
 	// sit past the drawn edges that the keyboard stops read: a stacked column or a
 	// stacked area at its top. The snap stops do not serve, because a stacked
-	// area hands the tooltip none.
+	// area hands the tooltip none. They also sit past the edges that the chart
+	// asks them to clear: the outside value labels of a bar chart.
 	const callouts = placeCallouts(
 		chart.callouts,
-		{ bandPositions: chart.bandPositions, points: focus.points, baseline: chart.baseline },
+		{
+			bandPositions: chart.bandPositions,
+			points: calloutClears
+				? focus.points.map((row, index) => [...row, ...(calloutClears[index] ?? [])])
+				: focus.points,
+			baseline: chart.baseline,
+		},
 		orientation,
-		calloutFrame(chart, orientation),
+		annotationFrame(chart, orientation),
 	)
 
 	const referenceLabels = placeReferenceLabels(

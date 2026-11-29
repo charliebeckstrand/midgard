@@ -1,11 +1,17 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { BAR_LABEL_INSET, TICK_CHAR_WIDTH } from '../../modules/chart/engine/chart-constants'
+import {
+	BAR_LABEL_INSET,
+	LABEL_GAP,
+	TICK_CHAR_WIDTH,
+} from '../../modules/chart/engine/chart-constants'
 import {
 	type BarMark,
 	barMarks,
 	barTracks,
+	barValueHeadroom,
 	barValueLabels,
+	outsideLabelEdges,
 	stackedBarMarks,
 	stackedBarSnaps,
 } from '../../modules/chart/engine/chart-geometry/bar'
@@ -122,10 +128,15 @@ describe('barValueLabels', () => {
 
 	const map = (value: number) => 100 - value
 
+	// The frame runs from 0 to 200 across and from 0 to 200 along.
+	const frame = { x: 0, y: 0, width: 200, height: 200 }
+
 	it('centers each label on its bar by default', () => {
 		const marks = barMarks([[60, -40]], band, map, 100, 'vertical', true)
 
-		const [up, down] = barValueLabels(marks, [['60', '-40']])
+		const { placement, labels } = barValueLabels(marks, [['60', '-40']])
+
+		const [up, down] = labels
 
 		const [upMark, downMark] = marks[0] ?? []
 
@@ -133,6 +144,8 @@ describe('barValueLabels', () => {
 			x: ((mark?.x ?? 0) + (mark?.x1 ?? 0)) / 2,
 			y: ((mark?.top ?? 0) + (mark?.bottom ?? 0)) / 2,
 		})
+
+		expect(placement).toBe('inside')
 
 		expect(up).toMatchObject(middle(upMark ?? null))
 
@@ -143,7 +156,7 @@ describe('barValueLabels', () => {
 		const marks = barMarks([[60, -40]], band, map, 100, 'vertical', true)
 
 		const at = (position: 'start' | 'end') =>
-			barValueLabels(marks, [['60', '-40']], 'vertical', position).map((label) => label.y)
+			barValueLabels(marks, [['60', '-40']], { position }).labels.map((label) => label.y)
 
 		// The baseline is at 100. The rising bar ends at 40, and the falling bar at 140.
 		expect(at('start')).toEqual([100 - 8 - 8, 100 + 8 + 8])
@@ -151,14 +164,53 @@ describe('barValueLabels', () => {
 		expect(at('end')).toEqual([40 + 8 + 8, 140 - 8 - 8])
 	})
 
-	it('drops a label that does not fit, along or across its bar', () => {
+	it('draws no label where one does not fit inside and no frame is given', () => {
 		// The default bars are 24 wide: too narrow for a label of four characters.
-		expect(barValueLabels(barMarks([[60]], band, map, 100), [['100%']])).toHaveLength(0)
+		expect(barValueLabels(barMarks([[60]], band, map, 100), [['100%']])).toEqual({
+			placement: null,
+			labels: [],
+		})
+	})
 
-		// A thick bar of 10 is too short for the label line and its insets.
+	it('moves every label outside where one bar is too short, never a mix', () => {
+		// A thick bar of 10 is too short for the label line and its insets; the bar of 60 is not.
+		const marks = barMarks([[10, 60]], band, map, 100, 'vertical', true)
+
+		const { placement, labels } = barValueLabels(marks, [['10', '60']], { frame })
+
+		expect(placement).toBe('outside')
+
+		// Each label sits the gap and half its line past the top of its bar.
+		expect(labels.map((label) => label.y)).toEqual([90 - LABEL_GAP - 8, 40 - LABEL_GAP - 8])
+	})
+
+	it('moves every label outside where the bars are too narrow, and below a falling bar', () => {
+		// The default bars are 24 wide; the band step of 100 holds the label across.
+		const marks = barMarks([[60, -40]], band, map, 100)
+
+		const { placement, labels } = barValueLabels(marks, [['100%', '-40%']], { frame })
+
+		expect(placement).toBe('outside')
+
+		expect(labels.map((label) => label.y)).toEqual([40 - LABEL_GAP - 8, 140 + LABEL_GAP + 8])
+	})
+
+	it('draws no label where one fits neither inside nor outside', () => {
+		const marks = barMarks([[10, 60]], band, map, 100, 'vertical', true)
+
+		// The frame ends at the top of the bar of 60, so its label has no room past it.
 		expect(
-			barValueLabels(barMarks([[10]], band, map, 100, 'vertical', true), [['10']]),
-		).toHaveLength(0)
+			barValueLabels(marks, [['10', '60']], { frame: { ...frame, y: 40, height: 160 } }).placement,
+		).toBeNull()
+
+		// A label wider than the band step would meet the label of the next bar.
+		expect(barValueLabels(marks, [['10', '1234567890ab']], { frame }).placement).toBeNull()
+	})
+
+	it('keeps stacked labels inside or draws none', () => {
+		const marks = barMarks([[10, 60]], band, map, 100, 'vertical', true)
+
+		expect(barValueLabels(marks, [['10', '60']], { frame, stacked: true }).placement).toBeNull()
 	})
 
 	it('reads in from the baseline of a horizontal bar at start, either way, and centers across it', () => {
@@ -166,7 +218,9 @@ describe('barValueLabels', () => {
 
 		const marks = barMarks([[-60]], horizontal, (value) => 100 + value, 100, 'horizontal')
 
-		const [label] = barValueLabels(marks, [['-60']], 'horizontal', 'start')
+		const {
+			labels: [label],
+		} = barValueLabels(marks, [['-60']], { orientation: 'horizontal', position: 'start' })
 
 		const [mark] = marks[0] ?? []
 
@@ -175,6 +229,63 @@ describe('barValueLabels', () => {
 			x: 100 - BAR_LABEL_INSET - (3 * TICK_CHAR_WIDTH) / 2,
 			y: ((mark?.top ?? 0) + (mark?.bottom ?? 0)) / 2,
 		})
+	})
+
+	it('sets an outside label past the end of a horizontal bar', () => {
+		const horizontal = bandScale({ count: 1, range: [0, 40] })
+
+		// A bar of 10 is too short along for the label of three characters.
+		const marks = barMarks([[10]], horizontal, (value) => 100 + value, 100, 'horizontal')
+
+		const {
+			placement,
+			labels: [label],
+		} = barValueLabels(marks, [['10%']], { orientation: 'horizontal', frame })
+
+		expect(placement).toBe('outside')
+
+		expect(label?.x).toBe(110 + LABEL_GAP + (3 * TICK_CHAR_WIDTH) / 2)
+	})
+})
+
+describe('outsideLabelEdges', () => {
+	const band = bandScale({ count: 2, range: [0, 200] })
+
+	const frame = { x: 0, y: 0, width: 200, height: 200 }
+
+	it('gives the far edge of each outside label per category, and none for inside labels', () => {
+		const marks = barMarks([[10, -40]], band, (value) => 100 - value, 100, 'vertical', true)
+
+		const values = barValueLabels(marks, [['10', '-40']], { frame })
+
+		expect(outsideLabelEdges(values, 2, 'vertical', 100)).toEqual([
+			[90 - LABEL_GAP - 16],
+			[140 + LABEL_GAP + 16],
+		])
+
+		const inside = barValueLabels(
+			barMarks([[60]], band, (value) => 100 - value, 100, 'vertical', true),
+			[['60']],
+			{ frame },
+		)
+
+		expect(outsideLabelEdges(inside, 2, 'vertical', 100)).toBeUndefined()
+	})
+})
+
+describe('barValueHeadroom', () => {
+	it('keeps the room of an outside label past each extreme', () => {
+		expect(barValueHeadroom(['10', '60'], 'vertical')).toEqual({
+			ceiling: LABEL_GAP + 16 + 1,
+			floor: LABEL_GAP + 16 + 1,
+		})
+
+		// A horizontal chart keeps the widest label.
+		expect(barValueHeadroom(['10', '100%'], 'horizontal')?.ceiling).toBe(
+			LABEL_GAP + 4 * TICK_CHAR_WIDTH + 1,
+		)
+
+		expect(barValueHeadroom([], 'vertical')).toBeUndefined()
 	})
 })
 
