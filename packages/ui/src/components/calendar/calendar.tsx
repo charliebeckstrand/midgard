@@ -26,7 +26,6 @@ import { k, scale } from '../../recipes/kata/calendar'
 import { Box } from '../../structure/box'
 import { resolveLocale } from '../../utilities/resolve-locale'
 import { useControlProps } from '../control/use-control-props'
-import { useControlScope } from '../control/use-control-scope'
 import { CalendarGrid } from './calendar-grid'
 import { CalendarHeader } from './calendar-header'
 import {
@@ -41,6 +40,7 @@ import {
 	isDayInRange,
 	sameDay,
 } from './calendar-utilities'
+import { useCalendarField } from './use-calendar-field'
 import { dayTabStop, useCalendarFocus } from './use-calendar-focus'
 import { useCalendarMonth } from './use-calendar-month'
 
@@ -112,8 +112,10 @@ export type CalendarProps = Omit<
 	 * Binds the selected date to an enclosing Form field. `Form.defaultValues`
 	 * must seed `Date | null`. The day listbox is the control of the field: an
 	 * error of the field marks it `aria-invalid`, a `FormErrorSummary` links to
-	 * it, and a refused submit moves the focus to the Tab stop of its days. A
-	 * calendar with no `name` takes no validation state.
+	 * it, and a refused submit moves the focus to the Tab stop of its days. The
+	 * listbox takes the id of the Field, and the Label, the description, and
+	 * the error of the Field name and describe it. A calendar with no `name`
+	 * takes no validation state and no identity of the Field.
 	 */
 	name?: string
 	/**
@@ -216,7 +218,9 @@ export type CalendarProps = Omit<
 	 * `aria-controls` at the grid the roving cursor moves through.
 	 *
 	 * With an id, each day cell has the id `<listboxId>-<YYYY-MM-DD>`, from the
-	 * local day of the cell. The id of a day does not move to another cell. The
+	 * local day of the cell. A calendar with a `name` and no `listboxId` takes
+	 * the id of the Field, or a generated id. A calendar with neither has no
+	 * listbox id and no day ids. The id of a day does not move to another cell. The
 	 * parent sets the `aria-activedescendant` of its input to the id of the day
 	 * that `active` highlights. That is the active-descendant pattern.
 	 */
@@ -293,6 +297,9 @@ export type CalendarProps = Omit<
  * A day that `isDayDisabled` disables keeps the focus, so the keys move to it
  * as to any other day.
  *
+ * The root is a `role="group"`, so an `aria-label` or an `aria-labelledby` on
+ * the calendar names the header and the grid together.
+ *
  * @remarks
  * Client component (`'use client'`). "Today" waits for hydration, so a
  * server-rendered today can never mismatch the client across a day boundary
@@ -367,15 +374,8 @@ export function Calendar({
 	// read-only.
 	const control = useControlProps({ disabled, readOnly, invalid: boundInvalid })
 
-	// The validation state follows the field that the calendar binds. A calendar
-	// with no `name`, such as the calendar of a DatePicker, is not the control of
-	// a field, and its parent owns the state.
-	const validation = name === undefined ? undefined : control.validation
-
-	// The day listbox is the control of the field. It registers its id under
-	// `name`, so an error summary links to it, and a refused submit focuses the
-	// Tab stop of its days.
-	const scope = useControlScope(name, listboxId ?? control.id)
+	// The identity of the field follows the field that the calendar binds.
+	const field = useCalendarField(name, listboxId, control)
 
 	const resolvedDisabled = control.disabled === true
 
@@ -529,6 +529,7 @@ export function Calendar({
 	return (
 		<Box
 			{...props}
+			role="group"
 			data-slot="calendar"
 			data-disabled={dataAttr(resolvedDisabled)}
 			data-readonly={dataAttr(resolvedReadOnly)}
@@ -570,11 +571,13 @@ export function Calendar({
 				monthLabel={gridLabel}
 				pending={!hydrated}
 				localeTag={localeTag}
-				listboxId={scope.id}
+				listboxId={field.listboxId}
+				labelledBy={field.labelledBy}
+				describedBy={field.describedBy}
 				multiselectable={multiselectable}
 				disabled={resolvedDisabled}
 				readOnly={resolvedReadOnly}
-				validation={validation}
+				validation={field.validation}
 			/>
 		</Box>
 	)

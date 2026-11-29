@@ -4,6 +4,7 @@ import { type ComponentProps, type Ref, type RefObject, useCallback } from 'reac
 import type { ScaleStep } from '../../core/density/scale'
 import { k, type scale } from '../../recipes/kata/calendar'
 import { getOrCompute } from '../../utilities/get-or-compute'
+import { useControlProps } from '../control/use-control-props'
 import {
 	Calendar,
 	type CalendarActive,
@@ -48,13 +49,15 @@ export type CalendarRangeProps = Omit<
 	/**
 	 * Day under the pointer, used as the provisional end of the band before the
 	 * second click commits `rangeEnd`. With no `rangeStart`, the calendar ignores
-	 * it: the day is not an endpoint and is not selected.
+	 * it: the day is not an endpoint and is not selected. A disabled or read-only
+	 * calendar also ignores it, because it takes no pick.
 	 */
 	hoverDate?: Date | null
 	/**
 	 * Fires when the pointer enters or leaves a day, with that day or `null`, so
 	 * the parent can drive the `hoverDate` preview. It also fires with the day
-	 * when the day gets DOM focus, so an arrow key previews the band too.
+	 * when the day gets DOM focus, so an arrow key previews the band too. A
+	 * disabled or read-only calendar does not fire it.
 	 */
 	onHoverDateChange?: (date: Date | null) => void
 	/** Fires when the month of the grid changes, with the first of that month. The prop passes through to `<Calendar>`. */
@@ -206,9 +209,21 @@ export function CalendarRange({
 	className,
 	...props
 }: CalendarRangeProps) {
+	// The lock of the calendar: the props, then the Control, by the rule that
+	// Calendar resolves.
+	const control = useControlProps({ disabled, readOnly })
+
+	const locked = control.disabled === true || control.readOnly === true
+
+	// A locked range takes no pick, so it shows no preview of one and reports no
+	// hover.
+	const preview = locked ? undefined : hoverDate
+
+	const onHover = locked ? undefined : onHoverDateChange
+
 	// A preview needs a start. With no `rangeStart`, the hover marks no day, and a
 	// lone `rangeEnd` stays the end.
-	const effectiveEnd = rangeStart != null ? (hoverDate ?? rangeEnd) : rangeEnd
+	const effectiveEnd = rangeStart != null ? (preview ?? rangeEnd) : rangeEnd
 
 	const getDayProps = useCallback(
 		(context: CalendarDayContextValue): CalendarDayProps => {
@@ -233,10 +248,10 @@ export function CalendarRange({
 				variant,
 				color: isInnerRange || isEdge ? 'blue' : undefined,
 				className: k({ inner: isInnerRange, start: isStartEdge, end: isEndEdge }).day.range,
-				...hoverHandlers(onHoverDateChange, date),
+				...hoverHandlers(onHover, date),
 			}
 		},
-		[rangeStart, rangeEnd, effectiveEnd, onHoverDateChange],
+		[rangeStart, rangeEnd, effectiveEnd, onHover],
 	)
 
 	return (
