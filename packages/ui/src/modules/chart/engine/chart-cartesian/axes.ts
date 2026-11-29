@@ -123,74 +123,51 @@ export function resolveValueAxes<T>(
 	// locale, as the band axis writes dates.
 	const tickDefault = compact ? compactTickFormat(locale) : tickFormat(locale)
 
-	const yTick = axes.y?.format ?? props.formatValue ?? tickDefault
-
-	const y2Tick = axes.y2?.format ?? props.formatValue ?? tickDefault
-
 	const scales = axisScales(axes, stack)
 
-	const yDomainValues = domainValuesFor({
-		axis: 'y',
-		visible,
-		stack,
-		data,
-		reference: props.reference,
-		referenceHidden,
-		log: scales.y === 'log',
-	})
+	// The layout input of one axis, and whether something binds to it: a visible
+	// series, a reference, or a domain pin.
+	const resolve = (axis: ChartValueAxisId) => {
+		const own = axes[axis]
 
-	const y2DomainValues = domainValuesFor({
-		axis: 'y2',
-		visible,
-		stack,
-		data,
-		reference: props.reference,
-		referenceHidden,
-		log: scales.y2 === 'log',
-	})
+		const input: ChartValueAxisInput = {
+			domainValues: domainValuesFor({
+				axis,
+				visible,
+				stack,
+				data,
+				reference: props.reference,
+				referenceHidden,
+				log: scales[axis] === 'log',
+			}),
+			min: own?.min,
+			max: own?.max,
+			integer: own?.integer,
+			scale: scales[axis],
+			format: own?.format ?? props.formatValue ?? tickDefault,
+			title: axisTitles ? own?.title : undefined,
+		}
 
-	// The y2 axis exists only while something binds to it (a visible y2-bound
-	// series, a y2 reference, or a domain pin), so a single-axis chart never
-	// reserves the gutter.
-	const hasY2Axis =
-		y2DomainValues.length > 0 ||
-		visible.some((meta) => meta.axis === 'y2') ||
-		axes.y2?.min !== undefined ||
-		axes.y2?.max !== undefined
+		const binds =
+			input.domainValues.length > 0 ||
+			visible.some((meta) => meta.axis === axis) ||
+			input.min !== undefined ||
+			input.max !== undefined
 
-	// The y axis stands down the same way once everything binds y2; with no y2
-	// axis it stays on as the default home, so a domain pin on an empty chart
-	// still frames its value axis.
-	const hasYAxis =
-		!hasY2Axis ||
-		yDomainValues.length > 0 ||
-		visible.some((meta) => meta.axis === 'y') ||
-		axes.y?.min !== undefined ||
-		axes.y?.max !== undefined
+		return { input, binds }
+	}
 
+	const y = resolve('y')
+
+	const y2 = resolve('y2')
+
+	// The y2 axis exists only while something binds to it, so a single-axis chart
+	// never reserves the gutter. The y axis stands down the same way once
+	// everything binds y2. With no y2 axis it stays on as the default home, so a
+	// domain pin on an empty chart still frames its value axis.
 	return {
-		value: hasYAxis
-			? {
-					domainValues: yDomainValues,
-					min: axes.y?.min,
-					max: axes.y?.max,
-					integer: axes.y?.integer,
-					scale: scales.y,
-					format: yTick,
-					title: axisTitles ? axes.y?.title : undefined,
-				}
-			: undefined,
-		value2: hasY2Axis
-			? {
-					domainValues: y2DomainValues,
-					min: axes.y2?.min,
-					max: axes.y2?.max,
-					integer: axes.y2?.integer,
-					scale: scales.y2,
-					format: y2Tick,
-					title: axisTitles ? axes.y2?.title : undefined,
-				}
-			: undefined,
+		value: !y2.binds || y.binds ? y.input : undefined,
+		value2: y2.binds ? y2.input : undefined,
 		bandTitle: axisTitles ? axes.x?.title : undefined,
 	}
 }
