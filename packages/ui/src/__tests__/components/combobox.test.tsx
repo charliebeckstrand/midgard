@@ -95,21 +95,57 @@ describe('Combobox', () => {
 		expect(input).toHaveAttribute('aria-describedby', 'city-hint')
 	})
 
-	it('names the input from aria-label over aria-labelledby when both are given', () => {
+	it('names the input and the listbox from aria-labelledby over aria-label', async () => {
+		const user = setupUser()
+
 		const { container } = renderUI(
 			<>
 				<span id="town-label">Town</span>
 				<Combobox aria-label="City" aria-labelledby="town-label">
-					<div>Option</div>
+					<ComboboxOption value="a">
+						<ComboboxLabel>A</ComboboxLabel>
+					</ComboboxOption>
 				</Combobox>
 			</>,
 		)
 
 		const input = bySlot(container, 'combobox-input')
 
-		expect(input).not.toHaveAttribute('aria-labelledby')
+		expect(input).not.toHaveAttribute('aria-label')
 
-		expect(input).toHaveAccessibleName('City')
+		expect(input).toHaveAccessibleName('Town')
+
+		await user.click(screen.getByRole('combobox'))
+
+		const listbox = screen.getByRole('listbox')
+
+		expect(listbox).not.toHaveAttribute('aria-label')
+
+		expect(listbox).toHaveAccessibleName('Town')
+	})
+
+	it('names the input and the listbox from the Field label, then aria-labelledby', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<>
+				<span id="city-hint">Nearest</span>
+				<Field>
+					<Label>City</Label>
+					<Combobox aria-labelledby="city-hint">
+						<ComboboxOption value="a">
+							<ComboboxLabel>A</ComboboxLabel>
+						</ComboboxOption>
+					</Combobox>
+				</Field>
+			</>,
+		)
+
+		expect(bySlot(container, 'combobox-input')).toHaveAccessibleName('City Nearest')
+
+		await user.click(screen.getByRole('combobox'))
+
+		expect(screen.getByRole('listbox')).toHaveAccessibleName('City Nearest')
 	})
 
 	it('names the listbox from aria-labelledby when no aria-label is given', async () => {

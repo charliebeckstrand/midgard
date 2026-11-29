@@ -122,7 +122,7 @@ export function ComboboxPanel({
 							role="listbox"
 							id={id}
 							aria-label={ariaLabel}
-							aria-labelledby={ariaLabel ? undefined : ariaLabelledby}
+							aria-labelledby={ariaLabelledby}
 							aria-multiselectable={ariaAttr(multiple)}
 							className={cn(k().list)}
 						>

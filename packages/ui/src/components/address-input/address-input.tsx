@@ -108,7 +108,10 @@ export type AddressInputProps = Omit<
 	 * a plain text field.
 	 */
 	onError?: (error: unknown) => void
-	/** Accessible name for the field. Defaults to the placeholder, where no `<Field>`/`<Label>` names it. */
+	/**
+	 * Accessible name for the field. Defaults to the placeholder, where no
+	 * `<Field>`/`<Label>` and no `aria-labelledby` names it.
+	 */
 	'aria-label'?: string
 }
 

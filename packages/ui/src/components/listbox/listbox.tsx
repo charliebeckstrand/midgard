@@ -16,6 +16,7 @@ import {
 } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
 import { isTypeaheadKey } from '../../hooks/a11y/use-typeahead'
+import { useAriaIds } from '../../hooks/use-aria-ids'
 import type { FloatingPlacement } from '../../hooks/use-floating-panel'
 import { useFloatingUI } from '../../hooks/use-floating-ui'
 import { useSelectableValueChange } from '../../hooks/use-selectable-value-change'
@@ -96,12 +97,13 @@ type ListboxBaseProps = {
 	/**
 	 * Names the trigger directly when no `<Field>`/`<Label>` wraps it. The
 	 * combobox trigger's text is its value, not its name; a bare Listbox
-	 * (e.g. in a toolbar) needs one of these to be reachable.
+	 * (e.g. in a toolbar) needs one of these to be reachable. An
+	 * `aria-labelledby` wins over it.
 	 */
 	'aria-label'?: string
 	/** Consumer-supplied `aria-describedby`, merged ahead of the field's registered description/error ids. */
 	'aria-describedby'?: string
-	/** Ids of the elements that name the listbox, merged with the label of the enclosing Field. */
+	/** Ids of the elements that name the listbox, merged after the label of the enclosing Field. It wins over `aria-label`. */
 	'aria-labelledby'?: string
 	/**
 	 * Clears the selection on a click of the selected option.
@@ -250,6 +252,15 @@ export function Listbox<T>({
 	const glass = useGlass()
 	const control = useControl()
 	const surface = useControlSurface()
+
+	// An `aria-labelledby` hides the native label of the Field, so the Field label
+	// joins it. Without a consumer id, the trigger takes no `aria-labelledby`, and
+	// the Field label names it through its `for`.
+	const labelledBy = useAriaIds(ariaLabelledby && control?.labelledBy, ariaLabelledby)
+
+	// In the accessible name, `aria-labelledby` wins over `aria-label`. The trigger
+	// and the panel use the same rule, so both take one name.
+	const resolvedLabel = labelledBy ? undefined : ariaLabel
 
 	// Derived per render: while no value is held on either channel, clicking the
 	// selected option clears it. Resolved here and not as a parameter default,
@@ -562,8 +573,8 @@ export function Listbox<T>({
 						ref={setTriggerRefs}
 						open={open}
 						controlsId={listboxId}
-						ariaLabel={ariaLabel}
-						ariaLabelledby={ariaLabelledby}
+						ariaLabel={resolvedLabel}
+						ariaLabelledby={labelledBy}
 						describedBy={describedBy}
 						disabled={resolvedDisabled}
 						readOnly={resolvedReadOnly}
@@ -585,10 +596,10 @@ export function Listbox<T>({
 					glass={glass}
 					multiple={multiple}
 					size={size}
-					ariaLabel={ariaLabel}
-					// Names the listbox from the trigger's name: an explicit aria-label
-					// wins, else aria-labelledby, else the field's Label (via Control).
-					ariaLabelledby={ariaLabel ? undefined : (ariaLabelledby ?? control?.labelledBy)}
+					ariaLabel={resolvedLabel}
+					// Names the listbox from the trigger's name: aria-labelledby (with the
+					// Label of the field) wins, else aria-label, else the Label of the field.
+					ariaLabelledby={labelledBy ?? (ariaLabel ? undefined : control?.labelledBy)}
 					floatingStyles={floatingStyles}
 					context={context}
 					getFloatingProps={getFloatingProps}
