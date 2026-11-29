@@ -44,6 +44,7 @@ export type ValueStore<T> = {
  *
  * @param same - Whether two values are equal. A write of a value equal to the
  * current one keeps the current one and calls no listener.
+ * @internal
  */
 export function createValueStore<T>(
 	initial: T,
