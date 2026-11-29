@@ -83,12 +83,10 @@ describe('chartPolicy tier', () => {
 })
 
 describe('chartPolicy band axis', () => {
-	it('thins labels in a wide box', () => {
+	it('thins labels in a wide box and in a compact-width one', () => {
 		expect(chartPolicy(COMPACT_WIDTH, 300, CAP).bandAxis).toBe('thinned')
-	})
 
-	it('shows only the ends in a compact-width box', () => {
-		expect(chartPolicy(COMPACT_WIDTH - 1, 300, CAP).bandAxis).toBe('ends')
+		expect(chartPolicy(COMPACT_WIDTH - 1, 300, CAP).bandAxis).toBe('thinned')
 	})
 
 	it('drops the band row below the band-row height even while the gutter stays', () => {
@@ -110,7 +108,7 @@ describe('chartPolicy band axis', () => {
 
 		expect(
 			chartPolicy(COMPACT_WIDTH - 1, BAND_ROW_HEIGHT - 1, CAP, false, 'horizontal').bandAxis,
-		).toBe('ends')
+		).toBe('thinned')
 	})
 
 	it('drops the band at spark', () => {

@@ -27,7 +27,7 @@ import type { ChartOrientation } from './chart-orientation'
  *
  * Only `spark` sets the anatomy. Above it, each part of the chrome binds to the
  * dimension that pays for it, not to the tier. A narrow box takes the compact
- * number format and end-only band labels. A short, wide box is also `compact`,
+ * number format. A short, wide box is also `compact`,
  * but it keeps the full number format. The tier is a readable summary, and a
  * label that a dashboard tile can style through `data-tier`.
  */
@@ -35,10 +35,10 @@ export type ChartTier = 'spark' | 'compact' | 'standard' | 'expanded'
 
 /**
  * How the band axis presents: every fitting label {@link ChartBandAxisMode
- * thinned} to every nth, only the first and last as `ends`, or nothing.
+ * thinned} to every nth, or nothing.
  * @internal
  */
-export type ChartBandAxisMode = 'thinned' | 'ends' | 'off'
+export type ChartBandAxisMode = 'thinned' | 'off'
 
 /**
  * The per-element anatomy a chart draws at its resolved {@link ChartTier}. Each
@@ -51,7 +51,7 @@ export type ChartBandAxisMode = 'thinned' | 'ends' | 'off'
 export type ChartPolicy = {
 	/** The resolved tier: the readable summary, and the `data-tier` styling hook. */
 	tier: ChartTier
-	/** Whether the band axis thins its labels, shows only its ends, or stands down. */
+	/** Whether the band axis thins its labels or stands down. */
 	bandAxis: ChartBandAxisMode
 	/**
 	 * How many ticks a horizontal value axis or a time axis aims for, driven by
@@ -91,7 +91,7 @@ export const SPARK_WIDTH = 160
 /** Height below which a chart is a bare sparkline: the marks alone. @internal */
 export const SPARK_HEIGHT = 96
 
-/** Width below which the frame runs compact: a gutter, but end-only band labels. @internal */
+/** Width below which the frame runs compact: a gutter, but compact tick numbers. @internal */
 export const COMPACT_WIDTH = 384
 
 /** Height below which the tier reads `compact`; it sets only the tier label. @internal */
@@ -200,19 +200,13 @@ function getTier(width: number, height: number): Exclude<ChartTier, 'spark'> {
  * - Dropped in a short vertical frame, where its row costs height. A
  *   horizontal chart puts its band labels in a column that the width pays
  *   for, so a short frame keeps them.
- * - Only the ends in a compact-width one.
- * - Thinned otherwise.
+ * - Thinned otherwise. The thinning keeps each label that has room, at every
+ *   width.
  *
  * @internal
  */
-function getBandAxis(
-	width: number,
-	height: number,
-	orientation: ChartOrientation,
-): ChartBandAxisMode {
-	if (orientation === 'vertical' && height < BAND_ROW_HEIGHT) return 'off'
-
-	return width < COMPACT_WIDTH ? 'ends' : 'thinned'
+function getBandAxis(height: number, orientation: ChartOrientation): ChartBandAxisMode {
+	return orientation === 'vertical' && height < BAND_ROW_HEIGHT ? 'off' : 'thinned'
 }
 
 /**
@@ -301,7 +295,7 @@ export function chartPolicy(
 
 	return {
 		tier: getTier(width, height),
-		bandAxis: getBandAxis(width, height, orientation),
+		bandAxis: getBandAxis(height, orientation),
 		tickTarget: Math.max(MIN_TICK_TARGET, Math.min(Math.floor(height / TICK_SPACING), tickCap)),
 		compactFormat: width < COMPACT_WIDTH,
 		axisTitles: width >= AXIS_TITLE_WIDTH && height >= AXIS_TITLE_HEIGHT,

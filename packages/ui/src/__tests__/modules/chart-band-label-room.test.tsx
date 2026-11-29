@@ -16,6 +16,13 @@ const REGIONS = [
 	{ region: 'Latin America', sales: 4 },
 ]
 
+const PEOPLE = [
+	{ name: 'Maya', score: 19 },
+	{ name: 'Josh', score: 65 },
+	{ name: 'Priya', score: 87 },
+	{ name: 'Alex', score: 34 },
+]
+
 /** The x tick labels of a chart, with the position and anchor of each. */
 function xLabels(container: HTMLElement) {
 	return axisTexts(container, 'chart-axis-x').map((text) => ({
@@ -26,29 +33,34 @@ function xLabels(container: HTMLElement) {
 }
 
 describe('vertical category labels', () => {
-	it('cuts the two end labels of a narrow chart so that they do not meet', () => {
+	it('centers the labels of a narrow chart under their bars, clear of each other', () => {
 		const { container } = renderUI(
 			<BarChart
-				aria-label="Sales by region"
-				data={REGIONS}
+				aria-label="Scores by person"
+				data={PEOPLE}
 				width={320}
-				series={[{ xKey: 'region', yKey: 'sales', yName: 'Sales' }]}
+				series={[{ xKey: 'name', yKey: 'score', yName: 'Score' }]}
 			/>,
 		)
 
-		const [first, last] = xLabels(container)
+		const labels = xLabels(container)
 
-		expect(first?.anchor).toBe('start')
+		// Every short name has room, so none drops.
+		expect(labels.map((label) => label.label)).toEqual(PEOPLE.map((person) => person.name))
 
-		expect(last?.anchor).toBe('end')
+		for (const label of labels) expect(label.anchor).toBe('middle')
 
-		const firstEnd = (first?.at ?? 0) + (first?.label.length ?? 0) * TICK_CHAR_WIDTH
+		for (const [index, label] of labels.entries()) {
+			const next = labels[index + 1]
 
-		const lastStart = (last?.at ?? 0) - (last?.label.length ?? 0) * TICK_CHAR_WIDTH
+			if (!next) continue
 
-		expect(firstEnd).toBeLessThan(lastStart)
+			const end = label.at + (label.label.length * TICK_CHAR_WIDTH) / 2
 
-		expect(first?.label.endsWith('…')).toBe(true)
+			const start = next.at - (next.label.length * TICK_CHAR_WIDTH) / 2
+
+			expect(end).toBeLessThan(start)
+		}
 	})
 
 	it('cuts a centered label wider than the frame so that it stays inside', () => {

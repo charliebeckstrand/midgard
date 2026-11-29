@@ -31,7 +31,8 @@ export type ChartAxisTick = {
 	 * Horizontal text anchor along an x axis, overriding the centered default.
 	 * The end labels anchor `'start'` (first) and `'end'` (last). They therefore
 	 * read inward from their position, and clear the frame edge without a width
-	 * estimate. The compact band axis and the scatter x axis set it. Ignored on a
+	 * estimate. Only the scatter x axis sets it: a category label centers
+	 * under its band. Ignored on a
 	 * y axis, whose gutter labels always right- (or left-) align, and
 	 * where a `rotate` is set, which anchors its own way.
 	 */

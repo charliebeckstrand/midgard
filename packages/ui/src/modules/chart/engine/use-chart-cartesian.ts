@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type Ref, type RefObject, useMemo } from 'react'
+import { type Ref, useMemo } from 'react'
 import { cn } from '../../../core/cn'
 import type { FrameReserve, PlotFrameRef } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
@@ -591,9 +591,9 @@ const NO_RULES: ReadonlySet<number> = new Set()
  * are proportional text, so each takes the width that it draws at, cut with an
  * ellipsis to the room of one label. A horizontal chart lines its left gutter
  * with them: the gutter holds their widths, and the room is the gutter's. A
- * vertical layout reads no label widths, so it resolves first, and the labels
- * then draw along the x axis in the room between its ticks
- * ({@link bandLabelRoom}). A wrapped label fits each of its lines to that room. The tooltip and the data table show the full label.
+ * vertical layout thins its labels by the whole width of the widest label. It
+ * reads no cut widths, so it resolves first, and the labels then draw along
+ * the x axis in the room between its ticks ({@link bandLabelRoom}). A wrapped label fits each of its lines to that room. The tooltip and the data table show the full label.
  * A band that draws no labels (`drawn` off) measures nothing.
  *
  * @internal
@@ -602,8 +602,19 @@ function useCartesianLayout(
 	input: CartesianLayoutInput,
 	horizontal: boolean,
 	drawn: boolean,
-): { layout: CartesianLayout; hostRef: RefObject<HTMLDivElement | null> } {
-	const vertical = useMemo(() => (horizontal ? null : verticalLayout(input)), [horizontal, input])
+): { layout: CartesianLayout; hostRef: Ref<HTMLDivElement> } {
+	// The whole width of each category label, which the vertical band thins by.
+	// A whole width does not depend on the layout, so the measure cannot feed back.
+	const whole = useChartTextWidth(
+		drawn && !horizontal ? input.categories : NO_LABELS,
+		BAND_LABEL_CLASS,
+		TICK_CHAR_WIDTH,
+	)
+
+	const vertical = useMemo(
+		() => (horizontal ? null : verticalLayout({ ...input, bandLabel: whole })),
+		[horizontal, input, whole],
+	)
 
 	// A wrapped label draws its lines, so each line takes the measure in place of the label.
 	const labels = useMemo(
@@ -638,7 +649,9 @@ function useCartesianLayout(
 		[vertical, input, text],
 	)
 
-	return { layout, hostRef: text.hostRef }
+	const hostRef = useComposedRefs(whole.hostRef, text.hostRef)
+
+	return { layout, hostRef }
 }
 
 /**
