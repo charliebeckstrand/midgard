@@ -115,7 +115,7 @@ function barPath(
  *
  * @internal
  */
-function barSpanFields(
+export function barSpanFields(
 	orientation: ChartOrientation,
 	valuePos: number,
 	baseline: number,
