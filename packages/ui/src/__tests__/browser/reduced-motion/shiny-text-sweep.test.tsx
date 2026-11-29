@@ -10,14 +10,14 @@ import { animationNames } from '../helpers/animation-names'
  * case of the Motion setting.
  */
 describe('ShinyText sweep under reduced motion (real browser)', () => {
-	it('runs no sweep', async () => {
-		const { container } = renderUI(<ShinyText>Shine</ShinyText>)
+	it.each(['start', 'end'] as const)('runs no sweep toward the %s', async (direction) => {
+		const { container } = renderUI(<ShinyText direction={direction}>Shine</ShinyText>)
 
 		// The class waits for the in-view report, so the text must be in view
 		// first for the empty list to mean anything.
 		await expect
 			.poll(() => bySlot(container, 'shiny-text')?.className)
-			.toContain('motion-safe:animate-shiny-text')
+			.toMatch(/(^| )motion-safe:animate-shiny-text/)
 
 		expect(animationNames(getSlot(container, 'shiny-text'))).toEqual([])
 	})

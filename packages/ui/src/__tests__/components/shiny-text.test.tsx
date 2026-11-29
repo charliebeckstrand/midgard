@@ -44,12 +44,43 @@ describe('ShinyText', () => {
 	})
 
 	// The gradient is twice the width of the text, so a position of p% puts the
-	// shine at (1 - p/100) of the text width. At rest the shine is past the right
-	// edge, where the sweep to the left starts.
-	it('parks the shine past the right edge', () => {
+	// shine at (1 - p/100) of the text width. At rest the shine is past the edge
+	// where the sweep starts. jsdom applies no class, so the cases read the
+	// classes; the browser suite reads the sweep that they run.
+	it('parks the shine past the right edge and sweeps it to the inline start by default', () => {
+		const observer = installControlledObserver()
+
 		const { container } = renderUI(<ShinyText>Shine</ShinyText>)
 
-		expect(bySlot(container, 'shiny-text')?.style.backgroundPosition).toBe('-50% center')
+		observer.report(true)
+
+		const el = bySlot(container, 'shiny-text')
+
+		expect(el).toHaveClass(
+			'[background-position:-50%_center]',
+			'rtl:[background-position:150%_center]',
+			SWEEP,
+			'rtl:motion-safe:animate-shiny-text-reverse',
+		)
+	})
+
+	it('parks the shine past the left edge and sweeps it to the inline end with direction end', () => {
+		const observer = installControlledObserver()
+
+		const { container } = renderUI(<ShinyText direction="end">Shine</ShinyText>)
+
+		observer.report(true)
+
+		const el = bySlot(container, 'shiny-text')
+
+		expect(el).toHaveClass(
+			'[background-position:150%_center]',
+			'rtl:[background-position:-50%_center]',
+			'motion-safe:animate-shiny-text-reverse',
+			'rtl:motion-safe:animate-shiny-text',
+		)
+
+		expect(el).not.toHaveClass(SWEEP)
 	})
 
 	it('takes the duration of a sweep from speed', () => {
