@@ -50,19 +50,19 @@ const AUTHOR = defineMessages({
 	},
 } satisfies Record<ChatMessageData['sender'], unknown>)
 
-/** The labels below the bubble of a message that changed after it was sent. @internal */
+/** The labels at the end of the bubble of a message that changed after it was sent. @internal */
 const CHANGED = defineMessages({
 	edited: {
 		id: 'ui.chat.edited',
 		defaultMessage: '(edited)',
 		description:
-			'The quiet label below a chat message that the reader edited. The edit sent the message in place of an earlier one.',
+			'The quiet label at the end of a chat message that the reader edited. The edit sent the message in place of an earlier one.',
 	},
 	revised: {
 		id: 'ui.chat.revised',
 		defaultMessage: '(revised)',
 		description:
-			'The quiet label below a chat message that the assistant revised in place after it sent the message, such as after the reader answered a question in it.',
+			'The quiet label at the end of a chat message that the assistant revised in place after it sent the message, such as after the reader answered a question in it.',
 	},
 })
 
@@ -113,39 +113,45 @@ function hasMenuItems(contextMenu: ContextMenuConfig | false | undefined): boole
 }
 
 /**
- * The row below the bubble: the "(edited)" or "(revised)" label at its start,
- * and the branch switcher of a message with more than one branch. A message
- * with neither has no row.
+ * The "(edited)" or "(revised)" label, the last line of the bubble. A message
+ * that did not change has no label.
  *
  * @internal
  */
-function ChatMessageFooter({
+function ChatMessageChanged({
 	edited,
 	revised,
-	branch,
-	onBranchChange,
 	className,
-	labelClassName,
-}: Pick<ChatMessageProps, 'edited' | 'revised' | 'branch' | 'onBranchChange'> & {
-	className: string
-	labelClassName: string
-}) {
-	const branched = branch !== undefined && branch.ids.length > 1
-
+}: Pick<ChatMessageProps, 'edited' | 'revised'> & { className: string }) {
 	// A reader's edit makes a new message, and a revision changes one in place,
 	// so a message takes one of the two labels, and an edit wins.
 	const changed = (edited && CHANGED.edited) || (revised && CHANGED.revised)
 
-	if (!changed && !branched) return null
+	if (!changed) return null
+
+	return (
+		<span data-slot="chat-message-edited" className={className}>
+			<IntlMessage message={changed} />
+		</span>
+	)
+}
+
+/**
+ * The row below the bubble, which holds the branch switcher of a message with
+ * more than one branch. A message with one branch has no row.
+ *
+ * @internal
+ */
+function ChatMessageFooter({
+	branch,
+	onBranchChange,
+	className,
+}: Pick<ChatMessageProps, 'branch' | 'onBranchChange'> & { className: string }) {
+	if (branch === undefined || branch.ids.length < 2) return null
 
 	return (
 		<div data-slot="chat-message-footer" className={className}>
-			{changed && (
-				<span data-slot="chat-message-edited" className={labelClassName}>
-					<IntlMessage message={changed} />
-				</span>
-			)}
-			{branched && <ChatMessageBranch branch={branch} onBranchChange={onBranchChange} />}
+			<ChatMessageBranch branch={branch} onBranchChange={onBranchChange} />
 		</div>
 	)
 }
@@ -174,18 +180,18 @@ export type ChatMessageProps = ChatMessageVariants &
 		editing?: boolean
 		/**
 		 * Marks a message that an edit sent in place of an earlier message. A quiet
-		 * "(edited)" label shows below the bubble, at its start. The `edit` of
-		 * `useChatSend` marks the message, and {@link ChatTranscript} passes the
-		 * mark on.
+		 * "(edited)" label shows on the last line of the bubble, at its start. The
+		 * `edit` of `useChatSend` marks the message, and {@link ChatTranscript}
+		 * passes the mark on.
 		 * @defaultValue false
 		 */
 		edited?: boolean
 		/**
 		 * Marks a message that its sender revised in place, such as after the
-		 * reader answered an ask in it. A quiet "(revised)" label shows below the
-		 * bubble, at its start. A {@link ChatRevision} that the transport of
-		 * `useChatSend` yields marks the message, and {@link ChatTranscript} passes
-		 * the mark on.
+		 * reader answered an ask in it. A quiet "(revised)" label shows on the last
+		 * line of the bubble, at its start. A {@link ChatRevision} that the
+		 * transport of `useChatSend` yields marks the message, and
+		 * {@link ChatTranscript} passes the mark on.
 		 * @defaultValue false
 		 */
 		revised?: boolean
@@ -293,10 +299,11 @@ export type ChatMessageProps = ChatMessageVariants &
  * A `failed` reply ends with a line that says so, after what it landed. The
  * line inherits the foreground of the bubble, and a red dot marks it.
  *
- * An `edited` message shows a quiet "(edited)" label below its bubble, at the
- * start of the bubble. The label and the branch switcher share one row, which
- * is as wide as the bubble, and the switcher stays on the side of the speaker.
- * The label follows the bubble, so a screen reader reads it after the message.
+ * An `edited` message shows a quiet "(edited)" label in its bubble, on a line
+ * of its own after the content, at the start of the line, for each sender.
+ * The label is smaller than the text, and it keeps the foreground of the
+ * bubble, so it keeps its contrast on each bubble. The label follows the content, so a screen reader
+ * reads it after the message.
  *
  * A `revised` message shows a quiet "(revised)" label in the same place. An
  * edit by the reader makes a new message, and a revision by the agent changes
@@ -422,6 +429,7 @@ export const ChatMessage = memo(function ChatMessage({
 					<IntlMessage message={replyFailed} />
 				</p>
 			)}
+			<ChatMessageChanged edited={edited} revised={revised} className={slots.edited} />
 		</div>
 	)
 
@@ -447,12 +455,9 @@ export const ChatMessage = memo(function ChatMessage({
 					</ChatMessageMenu>
 				)}
 				<ChatMessageFooter
-					edited={edited}
-					revised={revised}
 					branch={branch}
 					onBranchChange={onBranchChange}
 					className={slots.footer}
-					labelClassName={slots.edited}
 				/>
 				{toolbar && (
 					<div data-slot="chat-message-toolbar" className={slots.toolbar}>

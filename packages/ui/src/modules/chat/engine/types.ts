@@ -32,14 +32,14 @@ export type ChatMessageData = {
 	failed?: boolean
 	/**
 	 * Marks a user message that an edit sent in place of an earlier message. The
-	 * message shows an "(edited)" label below its bubble. `edit` of
-	 * `useChatSend` sets it on the new message.
+	 * message shows an "(edited)" label on the last line of its bubble. `edit`
+	 * of `useChatSend` sets it on the new message.
 	 */
 	edited?: boolean
 	/**
 	 * Marks a message that its sender revised in place, after it sent the
-	 * message. The message shows a "(revised)" label below its bubble. A
-	 * {@link ChatRevision} that a transport yields sets it.
+	 * message. The message shows a "(revised)" label on the last line of its
+	 * bubble. A {@link ChatRevision} that a transport yields sets it.
 	 */
 	revised?: boolean
 }
