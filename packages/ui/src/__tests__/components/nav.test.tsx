@@ -1,6 +1,8 @@
+import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Nav, NavBar, NavContent, NavContents, NavItem, NavList } from '../../components/nav'
+import { Density } from '../../primitives/density'
 import { OffcanvasContext } from '../../primitives/offcanvas'
 import { LocaleProvider } from '../../providers/locale'
 import { bySlot, fireEvent, readDensityStep, renderUI, screen } from '../helpers'
@@ -337,6 +339,46 @@ describe('NavItem', () => {
 		expect(bySlot(container, 'active-indicator')?.className).toContain(
 			'group-has-[>:focus-visible]:ring-2',
 		)
+	})
+
+	// The item takes `dan.radius.control`, 4 px to 12 px. The marker sits on the
+	// item, so it takes the same radius at each step.
+	it.each([
+		['xs', '4px'],
+		['sm', '6px'],
+		['md', '8px'],
+		['lg', '10px'],
+		['xl', '12px'],
+	] as const)('gives the marker the radius of the item at %s', (step, radius) => {
+		const { container } = renderUI(
+			<Density step={step}>
+				<Nav>
+					<NavList>
+						<NavItem current>Dashboard</NavItem>
+					</NavList>
+				</Nav>
+			</Density>,
+		)
+
+		expect(bySlot(container, 'active-indicator')?.style.borderRadius).toBe(radius)
+	})
+
+	// The server has no step in JS, so the class of the ramp gives the radius
+	// at the first paint, and no inline radius covers it.
+	it('gives the server marker the radius class and no inline radius', () => {
+		const html = renderToString(
+			<Nav>
+				<NavList>
+					<NavItem current>Dashboard</NavItem>
+				</NavList>
+			</Nav>,
+		)
+
+		const marker = /<span[^>]*data-slot="active-indicator"[^>]*>/.exec(html)?.[0] ?? ''
+
+		expect(marker).toContain('density-rounded-[1,1.5,2,2.5,3]')
+
+		expect(marker).not.toMatch(/border-radius/)
 	})
 
 	it('steps affix controls down one size, with an explicit size winning', () => {

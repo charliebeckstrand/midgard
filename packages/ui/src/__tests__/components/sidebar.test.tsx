@@ -11,6 +11,7 @@ import {
 	SidebarList,
 	useSidebarMini,
 } from '../../components/sidebar'
+import { Density } from '../../primitives/density'
 import { OffcanvasContext } from '../../primitives/offcanvas'
 import {
 	allBySlot,
@@ -456,6 +457,39 @@ describe('SidebarHeader', () => {
 })
 
 describe('SidebarItem', () => {
+	// The item takes `dan.radius.control`, 4 px to 12 px. The marker sits on the
+	// item, so it takes the same radius at each step, from the scope or from an
+	// explicit size.
+	it.each([
+		['xs', '4px'],
+		['sm', '6px'],
+		['md', '8px'],
+		['lg', '10px'],
+		['xl', '12px'],
+	] as const)('gives the marker the radius of the item at %s', (step, radius) => {
+		const { container, rerender } = renderUI(
+			<Density step={step}>
+				<Sidebar>
+					<SidebarItem current>Home</SidebarItem>
+				</Sidebar>
+			</Density>,
+		)
+
+		expect(bySlot(container, 'active-indicator')?.style.borderRadius).toBe(radius)
+
+		rerender(
+			<Density step={step === 'md' ? 'lg' : 'md'}>
+				<Sidebar>
+					<SidebarItem current size={step}>
+						Home
+					</SidebarItem>
+				</Sidebar>
+			</Density>,
+		)
+
+		expect(bySlot(container, 'active-indicator')?.style.borderRadius).toBe(radius)
+	})
+
 	it('keeps its type, current marker and roving anchor when a consumer supplies them', () => {
 		const { container } = renderUI(
 			<Sidebar>

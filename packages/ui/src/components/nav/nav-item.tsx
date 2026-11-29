@@ -4,6 +4,7 @@ import type { Ref } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { ActiveIndicator } from '../../primitives/active-indicator'
+import { useActiveIndicatorRadius } from '../../primitives/active-indicator/use-active-indicator-radius'
 import { TouchTarget } from '../../primitives/touch-target'
 import { HeadlessProvider } from '../../providers/headless'
 import { k } from '../../recipes/kata/nav'
@@ -75,6 +76,9 @@ export function NavItem({
 		handleClick,
 	} = useNavItem({ current, value, href: props.href, match, closeOnClick, onClick })
 
+	// The marker takes the radius of the item at each step.
+	const radius = useActiveIndicatorRadius()
+
 	// Affixes render as siblings of the inner button, not nested inside it; a
 	// slot can host its own interactive element. With an affix present the row
 	// goes flex and takes over the interaction chrome (the `affix` axis of the
@@ -128,7 +132,13 @@ export function NavItem({
 					{suffix}
 				</div>
 			)}
-			{isCurrent && <ActiveIndicator ref={indicatorRef} className={slots.indicator} />}
+			{isCurrent && (
+				<ActiveIndicator
+					ref={indicatorRef}
+					className={cn(radius.className, slots.indicator)}
+					style={radius.style}
+				/>
+			)}
 		</li>
 	)
 }
