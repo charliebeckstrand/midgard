@@ -1,21 +1,32 @@
 import { join } from 'node:path'
 import {
 	isArrowFunction,
+	isBinaryExpression,
+	isBlock,
 	isCallExpression,
+	isConditionalExpression,
 	isFunctionDeclaration,
 	isFunctionExpression,
 	isIdentifier,
 	isIntersectionTypeNode,
+	isJsxElement,
+	isJsxFragment,
 	isJsxOpeningElement,
 	isJsxSelfClosingElement,
+	isJsxText,
+	isParenthesizedExpression,
 	isParenthesizedTypeNode,
 	isPropertyAccessExpression,
 	isPropertySignatureDeclaration,
+	isReturnStatement,
+	isStringLiteral,
 	isTypeAliasDeclaration,
 	isTypeLiteralNode,
 	isTypeReferenceNode,
 	isVariableDeclaration,
+	type JsxTagNameExpression,
 	type Node,
+	SyntaxKind,
 	type TypeNode,
 	type TypeReferenceNode,
 } from 'typescript/unstable/ast'
@@ -27,6 +38,7 @@ import {
 	publicBarrels,
 	resolvedSymbol,
 } from '../helpers/public-barrels'
+import { isFunctionLike } from '../helpers/ts-ast'
 import { startTypeScript } from '../helpers/ts-server'
 import { isSourceFile, srcDir, srcRelative, walkSource } from '../helpers/walk-source'
 
@@ -160,6 +172,18 @@ const NO_BASE_EXEMPT = new Map<string, string>([
 		'its viewport renders in a portal only after hydration, so the props of the root would have no element on the server',
 	],
 	[
+		'components/control/control.tsx → ControlProps',
+		'it is a context wrapper: its `id` and its state are for the nested control, not for the wrapper',
+	],
+	[
+		'components/menu/menu-sub.tsx → MenuSubProps',
+		'each arm renders a fragment of the row and the panel, so no one element is its root',
+	],
+	[
+		'components/select/select.tsx → SelectProps',
+		'its root is a `display: contents` wrapper with no box, and `className`, the name, and the `ref` go to its trigger',
+	],
+	[
 		'modules/chart/choropleth-chart/choropleth-chart.tsx → ChoroplethChartProps',
 		'the fullscreen view renders the chart a second time, so an `id` or a `ref` would reach two elements',
 	],
@@ -192,6 +216,42 @@ const NO_BASE_EXEMPT = new Map<string, string>([
 		'it renders a fragment of SVG marks, with a selection halo that comes and goes, so no one element is its root',
 	],
 	[
+		'modules/chart/area-chart/area-chart.tsx → AreaChartProps',
+		'the fullscreen view renders the chart a second time, so an `id` or a `ref` would reach two elements',
+	],
+	[
+		'modules/chart/bar-chart/bar-chart.tsx → BarChartProps',
+		'the fullscreen view renders the chart a second time, so an `id` or a `ref` would reach two elements',
+	],
+	[
+		'modules/chart/bubble-chart/bubble-chart.tsx → BubbleChartProps',
+		'the fullscreen view renders the chart a second time, so an `id` or a `ref` would reach two elements',
+	],
+	[
+		'modules/chart/combo-chart/combo-chart.tsx → ComboChartProps',
+		'the fullscreen view renders the chart a second time, so an `id` or a `ref` would reach two elements',
+	],
+	[
+		'modules/chart/donut-chart/donut-chart.tsx → DonutChartProps',
+		'the fullscreen view renders the chart a second time, so an `id` or a `ref` would reach two elements',
+	],
+	[
+		'modules/chart/line-chart/line-chart.tsx → LineChartProps',
+		'the fullscreen view renders the chart a second time, so an `id` or a `ref` would reach two elements',
+	],
+	[
+		'modules/chart/pie-chart/pie-chart.tsx → PieChartProps',
+		'the fullscreen view renders the chart a second time, so an `id` or a `ref` would reach two elements',
+	],
+	[
+		'modules/chart/scatter-chart/scatter-chart.tsx → ScatterChartProps',
+		'the fullscreen view renders the chart a second time, so an `id` or a `ref` would reach two elements',
+	],
+	[
+		'modules/chart/seat-chart/seat-chart.tsx → SeatChartProps',
+		'the fullscreen view renders the chart a second time, so an `id` or a `ref` would reach two elements',
+	],
+	[
 		'primitives/polymorphic/polymorphic-static.tsx → PolymorphicStaticProps',
 		'its props are `ComponentProps` of a generic element, which the checker cannot resolve',
 	],
@@ -204,6 +264,10 @@ const NO_BASE_EXEMPT = new Map<string, string>([
 		'it has no root: it puts a hidden hit area before its children, inside the host',
 	],
 	[
+		'primitives/polymorphic/polymorphic.tsx → PolymorphicProps',
+		'its props are `ComponentProps` of a generic element, which the checker cannot resolve',
+	],
+	[
 		'providers/glass/glass.tsx → GlassProviderProps',
 		'a provider writes a `display: contents` span only to carry its state to the DOM (CONVENTIONS §3.8)',
 	],
@@ -211,12 +275,22 @@ const NO_BASE_EXEMPT = new Map<string, string>([
 		'providers/locale/locale.tsx → LocaleProviderProps',
 		'a provider writes a `display: contents` span only to carry its state to the DOM (CONVENTIONS §3.8)',
 	],
+	[
+		'providers/density/density.tsx → DensityProviderProps',
+		'a provider writes a `display: contents` span only to carry its state to the DOM (CONVENTIONS §3.8)',
+	],
+	[
+		'structure/box/box.tsx → BoxProps',
+		'its props are `ComponentProps` of a generic element, which the checker cannot resolve',
+	],
 ])
 
 /**
  * The function of a component: its declaration, the function of a `const`, or
  * the function argument of a wrapper call such as `memo(…)`. A `const` that
- * names another component gives the function of that component.
+ * names another component gives the function of that component. A
+ * `createSlot('tag', …)` call has no function in the source, so it gives the
+ * call.
  */
 function componentFunction(project: Project, node: Node | undefined, depth = 0): Node | undefined {
 	if (!node || depth > 8) return undefined
@@ -228,6 +302,8 @@ function componentFunction(project: Project, node: Node | undefined, depth = 0):
 	if (isVariableDeclaration(node)) return componentFunction(project, node.initializer, depth + 1)
 
 	if (isCallExpression(node)) {
+		if (isSlotCall(node)) return node
+
 		for (const argument of node.arguments) {
 			const found = componentFunction(project, argument, depth + 1)
 
@@ -249,28 +325,127 @@ function componentFunction(project: Project, node: Node | undefined, depth = 0):
 	return undefined
 }
 
+/** Whether `node` is a `createSlot('tag', …)` call, which renders that tag. */
+function isSlotCall(node: Node): boolean {
+	return (
+		isCallExpression(node) &&
+		isIdentifier(node.expression) &&
+		node.expression.text === 'createSlot' &&
+		node.arguments[0] !== undefined &&
+		isStringLiteral(node.arguments[0])
+	)
+}
+
+/** Whether `tag` is an element: a lowercase tag, or a Motion element such as `m.div`. */
+function isElementTag(tag: JsxTagNameExpression): boolean {
+	if (isIdentifier(tag)) return /^[a-z]/.test(tag.text)
+
+	return (
+		isPropertyAccessExpression(tag) && isIdentifier(tag.expression) && tag.expression.text === 'm'
+	)
+}
+
+/** Whether `tag` is a context provider: a context, or its `Provider`. */
+function isProviderTag(project: Project, tag: JsxTagNameExpression): boolean {
+	const { checker } = project
+
+	const context =
+		isPropertyAccessExpression(tag) && tag.name.text === 'Provider' ? tag.expression : tag
+
+	const type = checker.getTypeAtLocation(context)
+
+	return Boolean(
+		type &&
+			checker.getPropertyOfType(type, 'Provider') &&
+			checker.getPropertyOfType(type, 'Consumer'),
+	)
+}
+
+/** The JSX expressions that `fn` returns. A nested function is not entered. */
+function returnedExpressions(fn: Node): Node[] {
+	if (isArrowFunction(fn) && !isBlock(fn.body)) return [fn.body]
+
+	const found: Node[] = []
+
+	const visit = (node: Node) => {
+		if (isReturnStatement(node)) {
+			if (node.expression) found.push(node.expression)
+
+			return
+		}
+
+		if (isFunctionLike(node)) return
+
+		node.forEachChild(visit)
+	}
+
+	fn.forEachChild(visit)
+
+	return found
+}
+
 /**
- * Whether the body of `fn` writes an element: a lowercase JSX tag, or a Motion
- * element such as `<m.div>`.
+ * The tags at the root of `node`: through parentheses, both arms of `?:`, and
+ * the right side of `&&`. A context provider, or a fragment with exactly one
+ * child, gives the tags of that child.
  */
-function rendersElement(fn: Node): boolean {
+function rootTags(project: Project, node: Node): JsxTagNameExpression[] {
+	if (isParenthesizedExpression(node)) return rootTags(project, node.expression)
+
+	if (isConditionalExpression(node)) {
+		return [...rootTags(project, node.whenTrue), ...rootTags(project, node.whenFalse)]
+	}
+
+	if (isBinaryExpression(node) && node.operatorToken.kind === SyntaxKind.AmpersandAmpersandToken) {
+		return rootTags(project, node.right)
+	}
+
+	if (isJsxSelfClosingElement(node)) return [node.tagName]
+
+	// The one child, other than white space, of a fragment or a provider.
+	const onlyChild = (children: readonly Node[]) => {
+		const [only, ...rest] = children.filter(
+			(child) => !(isJsxText(child) && child.containsOnlyTriviaWhiteSpaces),
+		)
+
+		return only && rest.length === 0 ? rootTags(project, only) : []
+	}
+
+	if (isJsxFragment(node)) return onlyChild(node.children)
+
+	if (isJsxElement(node)) {
+		const tag = node.openingElement.tagName
+
+		const passes = (isIdentifier(tag) && tag.text === 'Fragment') || isProviderTag(project, tag)
+
+		return passes ? onlyChild(node.children) : [tag]
+	}
+
+	return []
+}
+
+/**
+ * Whether `fn` writes an element: a lowercase JSX tag or a Motion element
+ * anywhere in its body, or a root component that writes an element. A
+ * `createSlot` call writes its tag.
+ */
+function rendersElement(project: Project, fn: Node, visited = new Set<Node>()): boolean {
+	if (isSlotCall(fn)) return true
+
+	if (visited.has(fn) || visited.size > 8) return false
+
+	visited.add(fn)
+
 	let found = false
 
 	const visit = (node: Node) => {
 		if (found) return
 
-		if (isJsxOpeningElement(node) || isJsxSelfClosingElement(node)) {
-			const tag = node.tagName
-
-			if (isIdentifier(tag) && /^[a-z]/.test(tag.text)) found = true
-
-			if (
-				isPropertyAccessExpression(tag) &&
-				isIdentifier(tag.expression) &&
-				tag.expression.text === 'm'
-			) {
-				found = true
-			}
+		if (
+			(isJsxOpeningElement(node) || isJsxSelfClosingElement(node)) &&
+			isElementTag(node.tagName)
+		) {
+			found = true
 		}
 
 		node.forEachChild(visit)
@@ -278,7 +453,17 @@ function rendersElement(fn: Node): boolean {
 
 	visit(fn)
 
-	return found
+	if (found) return true
+
+	return returnedExpressions(fn).some((expression) =>
+		rootTags(project, expression).some((tag) => {
+			if (!isIdentifier(tag)) return false
+
+			const target = componentFunction(project, tag)
+
+			return target !== undefined && rendersElement(project, target, visited)
+		}),
+	)
 }
 
 /**
@@ -308,7 +493,7 @@ function propsWithNoBase(project: Project): string[] {
 				resolvedSymbol(checker, component).valueDeclaration?.resolve(project),
 			)
 
-			if (!fn || !rendersElement(fn)) continue
+			if (!fn || !rendersElement(project, fn)) continue
 
 			const props = resolvedSymbol(checker, symbol)
 

@@ -39,6 +39,16 @@ const dayStops = () =>
 		.map((option) => option.textContent)
 
 describe('Calendar', () => {
+	it('passes the native attributes to its root and keeps its own slot', () => {
+		const { container } = renderUI(<Calendar id="due" aria-label="Due date" data-slot="other" />)
+
+		const root = container.querySelector('#due')
+
+		expect(root).toBe(bySlot(container, 'calendar'))
+
+		expect(root).toHaveAttribute('aria-label', 'Due date')
+	})
+
 	it('renders navigation buttons, weekday labels, and day buttons in a listbox', () => {
 		const { container } = renderUI(<Calendar />)
 

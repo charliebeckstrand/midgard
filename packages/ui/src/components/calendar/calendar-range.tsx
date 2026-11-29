@@ -1,6 +1,6 @@
 'use client'
 
-import { type Ref, type RefObject, useCallback } from 'react'
+import { type ComponentProps, type Ref, type RefObject, useCallback } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
 import { k, type scale } from '../../recipes/kata/calendar'
 import { getOrCompute } from '../../utilities/get-or-compute'
@@ -13,8 +13,11 @@ import {
 } from './calendar'
 import { isBeforeDay, isBetween, orderDates, sameDay } from './calendar-utilities'
 
-/** Props for {@link CalendarRange}: the controlled `rangeStart`/`rangeEnd` endpoints, hover-date tracking, bounds, the disabled and read-only states, locale/size, and `ref`. */
-export type CalendarRangeProps = {
+/** Props for {@link CalendarRange}: the controlled `rangeStart`/`rangeEnd` endpoints, hover-date tracking, bounds, the disabled and read-only states, locale/size, `ref`, and the native `<div>` attributes of the root. */
+export type CalendarRangeProps = Omit<
+	ComponentProps<'div'>,
+	'ref' | 'defaultValue' | 'onChange' | 'children'
+> & {
 	/**
 	 * Fires when the reader presses a day, by pointer or by keyboard, with that
 	 * day. It fires also on a second press of the same day. It is an event, not
@@ -71,7 +74,6 @@ export type CalendarRangeProps = {
 	 * the nearest density scope.
 	 */
 	size?: ScaleStep<typeof scale>
-	className?: string
 }
 
 /**
@@ -202,6 +204,7 @@ export function CalendarRange({
 	locale,
 	size,
 	className,
+	...props
 }: CalendarRangeProps) {
 	// A preview needs a start. With no `rangeStart`, the hover marks no day, and a
 	// lone `rangeEnd` stays the end.
@@ -238,6 +241,7 @@ export function CalendarRange({
 
 	return (
 		<Calendar
+			{...props}
 			ref={ref}
 			// The first endpoint anchors the view, so the grid follows a parent that
 			// moves the range to another month. `getDayProps` owns the selection.
