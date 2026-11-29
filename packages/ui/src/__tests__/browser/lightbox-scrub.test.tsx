@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import type { LightboxProps } from '../../components/lightbox'
-import { frames, getSlot, renderUI, screen } from '../helpers'
+import { frames, getSlot, present, renderUI, screen } from '../helpers'
 import { press } from './helpers/drag'
 import {
 	centerAlt,
+	fieldPhoto,
 	fieldPhotos,
 	Gallery,
 	liveCount,
@@ -194,6 +195,46 @@ describe('Lightbox thumbnail scrub (real browser)', () => {
 		await hoverThumbnail(under)
 
 		expect(rowThumbnail(under)).toHaveAttribute('aria-current', 'true')
+
+		await commands.releasePointer()
+	})
+
+	it('keeps the row in place when the scrub shows a photo of another height', async () => {
+		const photos = [
+			fieldPhoto('teal', { width: 1500, height: 1000 }),
+			fieldPhoto('tomato', { width: 800, height: 1600 }),
+			fieldPhoto('gold', { width: 1600, height: 600 }),
+		]
+
+		renderUI(<Gallery photos={photos} thumbnails />)
+
+		await userEvent.click(screen.getByRole('button', { name: 'teal field' }))
+
+		await expect.poll(() => document.querySelector(SELECTOR)).not.toBeNull()
+
+		await waitForNoTween(tweens)
+
+		const top = thumbnailRow().getBoundingClientRect().top
+
+		const photo = () =>
+			present(document.querySelector('[data-offset="0"] img'), 'photo').getBoundingClientRect()
+
+		await press(SELECTOR)
+
+		await hoverThumbnail(1)
+
+		expect(centerAlt()).toBe('tomato field')
+
+		expect(thumbnailRow().getBoundingClientRect().top).toBe(top)
+
+		// The tall photo ends above the row.
+		expect(photo().bottom).toBeLessThanOrEqual(top)
+
+		await hoverThumbnail(2)
+
+		expect(centerAlt()).toBe('gold field')
+
+		expect(thumbnailRow().getBoundingClientRect().top).toBe(top)
 
 		await commands.releasePointer()
 	})

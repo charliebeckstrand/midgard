@@ -388,6 +388,7 @@ export function LightboxStage({
 		closable,
 		swipe: swipeControls,
 		scrub: scrubs,
+		pinned: thumbnails !== null,
 	})
 
 	// The place of the photo that the controls show. The photos follow `index`,
