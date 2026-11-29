@@ -19,6 +19,38 @@ export type PolymorphicStaticProps<
 	  } & Omit<LinkProps, 'className' | 'href' | Omitted>)
 
 /**
+ * Joins two refs into one callback ref. It returns the one ref when the other is
+ * absent, so a single ref keeps its identity across renders. The callback
+ * returns a cleanup that clears both refs.
+ *
+ * It is not a hook, because PolymorphicStatic renders in React Server
+ * Components.
+ */
+function joinRefs<T>(a: Ref<T> | undefined, b: Ref<T> | undefined): Ref<T> | undefined {
+	if (!a || !b) return a ?? b
+
+	return (node: T | null) => {
+		const cleanups = [a, b].map((ref) => {
+			if (typeof ref === 'function') return ref(node)
+
+			ref.current = node
+
+			return undefined
+		})
+
+		return () => {
+			for (const [index, ref] of [a, b].entries()) {
+				const cleanup = cleanups[index]
+
+				if (cleanup) cleanup()
+				else if (typeof ref === 'function') ref(null)
+				else ref.current = null
+			}
+		}
+	}
+}
+
+/**
  * Renders an `href`-driven element switch. With `href`, it clones `render` (the
  * call-site router link) with the resolved anchor props, or falls back to a
  * plain `<a>`. Without `href`, it renders the `as` element. Forwards `ref`,
@@ -34,8 +66,9 @@ export type PolymorphicStaticProps<
  *
  * The props of the `render` element merge with the resolved props. The
  * classes join, both event handlers run, and a resolved value wins on each
- * other key. The call-site `ref` wins over the `ref` of the `render` element,
- * and the `render` ref stays when the call site gives no `ref`. A link with
+ * other key. The call-site `ref` and the `ref` of the `render` element both
+ * get the node, so a wrapper that supplies a `ref`, such as a tooltip
+ * trigger, keeps the `ref` of the `render` element. A link with
  * `target="_blank"` and no `rel` gets `rel="noopener noreferrer"`.
  *
  * A `density` step makes the element a density scope. It writes
@@ -85,7 +118,7 @@ export function PolymorphicStatic<Fallback extends ElementType>({
 				<Link
 					key={render.key}
 					{...merged}
-					ref={(ref as Ref<HTMLAnchorElement> | undefined) ?? renderRef}
+					ref={joinRefs(ref as Ref<HTMLAnchorElement> | undefined, renderRef)}
 					rel={resolveLinkRel(merged.target, merged.rel)}
 				>
 					{children}

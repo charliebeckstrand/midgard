@@ -1,3 +1,4 @@
+import { type ComponentProps, createRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Avatar } from '../../components/avatar'
 import { Badge } from '../../components/badge'
@@ -220,6 +221,36 @@ describe('tooltip on the controls', () => {
 		)
 	})
 
+	// A link in running text must wrap across lines. The trigger slot is
+	// `inline-flex`, so the Link restates `inline` and wins the merge.
+	it('keeps a link inline', () => {
+		renderUI(
+			<Link href="/terms" tooltip="Updated May 1">
+				full terms of service
+			</Link>,
+		)
+
+		const link = screen.getByRole('link', { name: 'full terms of service' })
+
+		expect(link).toHaveClass('inline')
+
+		expect(link).not.toHaveClass('inline-flex')
+	})
+
+	it('keeps a Button link inline-flex', () => {
+		renderUI(
+			<Button href="/terms" tooltip="Updated May 1">
+				Terms
+			</Button>,
+		)
+
+		const link = screen.getByRole('link', { name: 'Terms' })
+
+		expect(link).toHaveClass('inline-flex')
+
+		expect(link).not.toHaveClass('inline')
+	})
+
 	it('describes a tab and keeps its role and roving focus', async () => {
 		const user = setupUser()
 
@@ -335,6 +366,26 @@ describe('tooltip on the display leaves', () => {
 		expect(await screen.findByRole('tooltip')).toHaveTextContent('Synced')
 
 		expect(screen.getByRole('img', { name: 'Synced' })).not.toHaveAttribute('aria-describedby')
+	})
+
+	it('keeps the ref of a Badge render link', () => {
+		function RouterLink(props: ComponentProps<'a'>) {
+			return <a data-router="" {...props} />
+		}
+
+		const linkRef = createRef<HTMLAnchorElement>()
+
+		renderUI(
+			<Badge
+				href="/orders"
+				render={<RouterLink href="" ref={linkRef} />}
+				tooltip="Opens the orders"
+			>
+				Orders
+			</Badge>,
+		)
+
+		expect(linkRef.current).toBe(screen.getByRole('link', { name: 'Orders' }))
 	})
 
 	it('gives a Badge link the tooltip on focus', async () => {
