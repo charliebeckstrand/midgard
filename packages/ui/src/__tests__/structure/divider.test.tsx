@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Divider } from '../../components/divider'
+import { Divider } from '../../structure/divider'
 import { bySlot, renderUI, screen } from '../helpers'
 
 describe('Divider', () => {

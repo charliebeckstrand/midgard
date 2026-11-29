@@ -133,7 +133,7 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 ## Layout & surfaces
 
-`group` · `card` · `divider` · `aspect-ratio` · `resizable` · `collapse` · `accordion` · `segment` · `placeholder`
+`group` · `card` · `aspect-ratio` · `resizable` · `collapse` · `accordion` · `segment` · `placeholder`
 
 > A double-click on a `ResizableHandle` moves it back to where the default sizes of its two panels put it. When the second press of the double-click drags, the drag stays.
 
