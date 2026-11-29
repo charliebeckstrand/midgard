@@ -12,5 +12,21 @@ export function startTools(): void {
 
 	watchViewport()
 
+	forgetEntryPosition()
+
 	eruda.init()
+}
+
+// Eruda keeps the position of its button in the local storage, and it moves
+// the button only when that position is off the screen. A position from an
+// earlier load, or from a screen of another size, thus stays, and the button
+// shows away from its corner. The docs forget the position before each start,
+// so the button starts in its corner on each load. A drag still moves it for
+// that load.
+export function forgetEntryPosition(): void {
+	try {
+		localStorage.removeItem('eruda-entry-button')
+	} catch {
+		// A page with no storage has no position to forget.
+	}
 }

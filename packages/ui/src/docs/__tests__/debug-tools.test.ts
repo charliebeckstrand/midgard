@@ -1,6 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { describeTarget, readCaller, watchCalls } from '../debug/calls.ts'
 import { keepDebug, readDebugFlag } from '../debug/debug.ts'
+import { forgetEntryPosition } from '../debug/tools.ts'
 import { formatViewport } from '../debug/viewport.ts'
 
 describe('readCaller', () => {
@@ -121,5 +122,17 @@ describe('formatViewport', () => {
 				safe: { top: 47, bottom: 34 },
 			}),
 		).toBe('window 664 visual 664+0 svh 664 dvh 745 lvh 745 safe 47/34')
+	})
+})
+
+describe('forgetEntryPosition', () => {
+	it('drops the stored position of the Eruda button, so the button starts in its corner', () => {
+		localStorage.setItem('eruda-entry-button', '{"rememberPos":true,"pos":{"x":335,"y":538}}')
+
+		onTestFinished(() => localStorage.removeItem('eruda-entry-button'))
+
+		forgetEntryPosition()
+
+		expect(localStorage.getItem('eruda-entry-button')).toBeNull()
 	})
 })
