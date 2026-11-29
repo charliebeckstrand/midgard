@@ -121,9 +121,7 @@ export function FileUploadInput(allProps: FileUploadInputProps) {
 	const slots = useHeadlessSlots(k.input, { variant: useControlVariant(), affixed: true })
 
 	// The display button is not the control, so it takes no Field id or
-	// `required`. It shows the state of the Field through its own props. The
-	// description goes on only when it exists, because the tooltip yields its
-	// own description to a key that the button writes, also an empty one.
+	// `required`. It shows the state of the Field through its own props.
 	const field = (
 		<Tooltip disabled={!showTooltip}>
 			<TooltipTrigger>
@@ -132,7 +130,7 @@ export function FileUploadInput(allProps: FileUploadInputProps) {
 					type="button"
 					data-slot="file-upload-field"
 					aria-labelledby={control?.labelledBy ? `${control.labelledBy} ${valueId}` : undefined}
-					{...(describedBy && { 'aria-describedby': describedBy })}
+					aria-describedby={describedBy}
 					disabled={disabled}
 					{...invalidAttrs(invalid)}
 					className={slots.field}

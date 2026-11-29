@@ -175,6 +175,25 @@ describe('TooltipTrigger description', () => {
 
 		expect(screen.getByRole('button')).toHaveAccessibleDescription('Ctrl S')
 	})
+
+	it('keeps the description of the panel when the child key is `undefined`', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Tooltip>
+				<TooltipTrigger>
+					<button type="button" aria-describedby={undefined}>
+						Save
+					</button>
+				</TooltipTrigger>
+				<TooltipContent>Saves a draft</TooltipContent>
+			</Tooltip>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('button')).toHaveAccessibleDescription('Saves a draft')
+	})
 })
 
 describe('Button tooltip', () => {
@@ -202,6 +221,38 @@ describe('Button tooltip', () => {
 		expect(screen.getByRole('tooltip')).toHaveTextContent('Close')
 
 		expect(screen.getByRole('button')).not.toHaveAttribute('aria-describedby')
+	})
+
+	it('describes a button with a conditional description of `undefined`', async () => {
+		const user = setupUser()
+
+		const error = false as boolean
+
+		renderUI(
+			<Button aria-describedby={error ? 'error' : undefined} tooltip="Saves a draft">
+				Save
+			</Button>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('button', { name: 'Save' })).toHaveAccessibleDescription(
+			'Saves a draft',
+		)
+	})
+
+	it('shows the alt of an image for `true`', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Button tooltip>
+				<img src="data:," alt="Save" />
+			</Button>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Save')
 	})
 
 	it('shows the text of a labeled button for `true`', async () => {

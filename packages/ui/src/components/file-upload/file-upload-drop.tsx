@@ -137,9 +137,7 @@ function DropSelection({
 						// A Field Label wins over `aria-label`, so the name is the Label
 						// and then the selection text.
 						aria-labelledby={labelledBy ? `${labelledBy} ${textId}` : undefined}
-						// Only a description that exists goes on, because the tooltip yields
-						// its own description to a key that the overlay writes, also an empty one.
-						{...(describedBy && { 'aria-describedby': describedBy })}
+						aria-describedby={describedBy}
 						disabled={disabled}
 						{...invalidAttrs(invalid)}
 						onClick={onPick}

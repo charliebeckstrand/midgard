@@ -113,7 +113,7 @@ function ComboboxTruncateTooltip({
 
 	return (
 		<Tooltip disabled={suppressed || !truncated}>
-			<TooltipTrigger>{children(ref)}</TooltipTrigger>
+			<TooltipTrigger describes={false}>{children(ref)}</TooltipTrigger>
 			<TooltipContent>{text}</TooltipContent>
 		</Tooltip>
 	)

@@ -94,7 +94,9 @@ function GridToolTooltip({ label, button, children }: GridToolTooltipProps) {
 
 	return (
 		<Tooltip>
-			<TooltipTrigger>{children}</TooltipTrigger>
+			{/* The tooltip echoes the accessible name, so its description would
+			    repeat the name. */}
+			<TooltipTrigger describes={false}>{children}</TooltipTrigger>
 			<TooltipContent>{label}</TooltipContent>
 		</Tooltip>
 	)
@@ -136,10 +138,7 @@ function GridExportMenu({ exportActions, exportButton, exporting }: GridExportMe
 	return (
 		<Menu placement="bottom-start" open={open} onOpenChange={(next) => setOpen(next && !exporting)}>
 			<GridToolTooltip label={label} button={exportButton}>
-				{/* The tooltip echoes the accessible name, so its description would
-				    repeat the name. The explicit key wins over the description of the
-				    tooltip trigger, as on the mini rail of the Sidebar. */}
-				<MenuTrigger aria-describedby={undefined}>
+				<MenuTrigger>
 					{/* The spinner takes the prefix slot of the download icon, so the two
 					    never show together. */}
 					<Button
@@ -300,8 +299,6 @@ export function GridToolbar({
 										type="button"
 										variant="plain"
 										aria-haspopup="dialog"
-										// The tooltip echoes the name. See the Export trigger.
-										aria-describedby={undefined}
 										onClick={onManageColumns}
 										onPointerEnter={preloadDataDialogs}
 										onFocus={preloadDataDialogs}
