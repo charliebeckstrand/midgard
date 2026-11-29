@@ -83,7 +83,7 @@ function useRoom(ref: RefObject<HTMLDivElement | null>) {
  * sections shows no mark.
  *
  * @param isOpen - Whether a section is open, which gives it a dot for each letter.
- * @param live - Whether the sidebar applies the stored choice of the rail, so the root class no longer hides its parts (`RAIL_RULES`).
+ * @param live - Whether the root class no longer hides parts of the rail (`RAIL_RULES`, `useRailMode`).
  */
 export function IndexRail({
 	sections,

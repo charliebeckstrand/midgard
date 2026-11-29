@@ -5,7 +5,6 @@ import { Collapse, CollapsePanel, CollapseTrigger } from 'ui/collapse'
 import { cn, dataAttr } from 'ui/core'
 import { Flex } from 'ui/flex'
 import { Heading } from 'ui/heading'
-import { useHydrated } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { IntlMessage, useIntl } from 'ui/primitives/intl'
 import { OffcanvasContext } from 'ui/primitives/offcanvas'
@@ -19,13 +18,13 @@ import {
 	SidebarList,
 	SidebarSection,
 } from 'ui/sidebar'
-import { useStoredChoice } from '../../hooks/use-stored-choice.ts'
 import type { PageLink } from '../plugin/pages.ts'
 import { SearchButton } from '../search/ui/search-button.tsx'
 import { appMessages, sectionLabel } from './app-messages.ts'
 import { IndexRail } from './index-rail/index-rail.tsx'
-import { RAIL_CHOICE, RAIL_RULES } from './index-rail/mode.ts'
+import { RAIL_RULES } from './index-rail/mode.ts'
 import { getInitial, toKey } from './index-rail/model.ts'
+import { useRailMode } from './index-rail/use-rail-mode.ts'
 import { SectionIcon } from './section-icon.tsx'
 import { sectionRules } from './section-marks.ts'
 import { useCurrentPage } from './use-current-page.ts'
@@ -92,7 +91,7 @@ const noLetters = () => false
 /**
  * The sidebar of the docs: the button of the search, the pages of each
  * section, and the index rail. The reader chooses the whole rail, the icons
- * of the sections only, or no rail in the settings (`RAIL_CHOICE`). The title of a section opens and closes the
+ * of the sections only, or no rail in the settings ({@link useRailMode}). The title of a section opens and closes the
  * section ({@link useSectionsOpen}). The shell renders again on each change of
  * the router state, and the props do not change, so the sidebar memoizes. It
  * renders again on a navigation, because the current page opens its section.
@@ -110,10 +109,7 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 
 	const { current, isOpen, isLive, setOpen } = useSectionsOpen(folders, useCurrentPage(pages))
 
-	const [railMode] = useStoredChoice(RAIL_CHOICE)
-
-	// The render after hydration applies the stored choice of the rail, so the root class no longer decides.
-	const railLive = useHydrated()
+	const { mode: railMode, live: railLive } = useRailMode()
 
 	return (
 		<Sidebar aria-label={intl.formatMessage(appMessages.pages)}>

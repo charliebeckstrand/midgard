@@ -36,8 +36,9 @@ export function railRootClasses(cookies = ''): string[] {
 }
 
 /**
- * The style rules that apply the choice of the root class until the rail
- * applies the stored choice. The rail stamps `data-docs-live` from then on.
+ * The style rules that apply the choice of the root class until the reader
+ * changes the choice. The rail stamps `data-docs-live` from then on
+ * (`useRailMode`).
  * "Icons" hides the letters of each section, and "None" hides the rail and
  * gives its room to the body.
  */

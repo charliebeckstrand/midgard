@@ -962,10 +962,31 @@ describe('the choice of the rail', () => {
 		expect(markup.querySelector('style')?.textContent).toContain(RAIL_RULES)
 	})
 
-	it('stamps the rail as live after hydration', () => {
+	// The letters leave in the render after hydration, and their exit runs. The
+	// root class must still hide them, or they show again and the icons move.
+	it('keeps the root class in control with the stored choice', () => {
+		localStorage.setItem('docs-rail', 'icons')
+
 		const { rail } = renderSidebar()
 
-		expect(rail).toHaveAttribute('data-docs-live')
+		expect(rail).not.toHaveAttribute('data-docs-live')
+	})
+
+	it('stamps the rail as live once the reader changes the choice', () => {
+		localStorage.setItem('docs-rail', 'none')
+
+		const { container } = render(
+			<>
+				{sidebar(PAGES)}
+				<RailModeField />
+			</>,
+		)
+
+		fireEvent.click(getByRole(container, 'combobox', { name: 'Sidebar navigation' }))
+
+		fireEvent.click(getByRole(document.body, 'option', { name: 'Icons' }))
+
+		expect(container.querySelector('[data-slot="index-rail"]')).toHaveAttribute('data-docs-live')
 	})
 
 	it('changes the rail from the settings, and stores the choice', () => {
