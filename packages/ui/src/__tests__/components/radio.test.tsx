@@ -238,6 +238,29 @@ describe('RadioGroup readOnly', () => {
 		expect(onChange).toHaveBeenCalledOnce()
 	})
 
+	it('keeps a radio read-only under a read-only Control in a group with no readOnly', () => {
+		const onChange = vi.fn()
+
+		const { container } = renderUI(
+			<RadioGroup aria-label="Plan">
+				<Radio name="plan" value="starter" defaultChecked />
+				<Control readOnly>
+					<Radio name="plan" value="business" onChange={onChange} />
+				</Control>
+			</RadioGroup>,
+		)
+
+		const [, business] = container.querySelectorAll<HTMLInputElement>('input')
+
+		const input = present<HTMLInputElement>(business, 'radio business')
+
+		expect(fireEvent.click(input)).toBe(false)
+
+		expect(input.checked).toBe(false)
+
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
 	it('keeps a radio of a group with no readOnly read-only under a read-only Control', () => {
 		const { container } = renderUI(
 			<Control readOnly>

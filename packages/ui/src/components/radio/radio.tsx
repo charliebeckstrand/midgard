@@ -91,8 +91,8 @@ export function Radio({
 		disabled,
 		required,
 		// A read-only group makes each radio read-only, whatever the radio sets.
-		// An editable group gives `false`, so its resolved state wins over the
-		// Control, unless the radio sets `readOnly`. A locked scope still wins.
+		// A group with `readOnly={false}` gives `false`, so it wins over a Control,
+		// unless the radio sets `readOnly`. A locked scope still wins.
 		readOnly: group.readOnly === undefined ? readOnly : group.readOnly || readOnly === true,
 		explicitInvalid: invalid ?? group.invalid,
 		'aria-describedby': ariaDescribedBy,

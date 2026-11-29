@@ -82,9 +82,14 @@ export function RadioGroup({
 		'aria-describedby': ariaDescribedBy,
 	})
 
+	// A read-only group gives `true`. An explicit `readOnly={false}` gives
+	// `false`, so it wins over a Control for each radio. A group with no
+	// `readOnly` gives `undefined`, and each radio resolves from its own Control.
+	const groupReadOnly = resolvedReadOnly || (readOnly === false ? false : undefined)
+
 	const group = useMemo(
-		() => ({ readOnly: !!resolvedReadOnly, invalid, fieldId }),
-		[resolvedReadOnly, invalid, fieldId],
+		() => ({ readOnly: groupReadOnly, invalid, fieldId }),
+		[groupReadOnly, invalid, fieldId],
 	)
 
 	// Consumer props spread first; the id, the radiogroup role, the description,

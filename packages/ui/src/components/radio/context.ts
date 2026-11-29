@@ -9,10 +9,11 @@ import { createContext } from '../../core/create-context'
  */
 export type RadioGroupContextValue = {
 	/**
-	 * The resolved read-only state of the group. When it is `true`, each radio in
-	 * the group blocks the check. When it is `false`, the group is editable, and
-	 * a radio with no `readOnly` of its own does not take it from the Control.
-	 * It is `undefined` outside a group.
+	 * The read-only state of the group. When it is `true`, each radio in the
+	 * group blocks the check. When it is `false`, the group sets
+	 * `readOnly={false}`, and a radio with no `readOnly` of its own does not take
+	 * it from a Control. When it is `undefined`, the group sets no `readOnly` or
+	 * there is no group, and each radio resolves from its own Control.
 	 */
 	readOnly: boolean | undefined
 	/**
