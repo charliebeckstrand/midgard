@@ -642,7 +642,8 @@ describe('IndexRail', () => {
 			expect(active()).toBe('components')
 		})
 
-		it('carry their mark on their title at the top of the body', () => {
+		// A closed section has no dot, so the dot goes past it to the next letter.
+		it('give the top of the body to the next letter', () => {
 			const { container, body, active } = renderSidebar()
 
 			close(container)
@@ -651,7 +652,7 @@ describe('IndexRail', () => {
 
 			fireEvent.scroll(body)
 
-			expect(active()).toBe('components')
+			expect(active()).toBe('modules/C')
 		})
 	})
 

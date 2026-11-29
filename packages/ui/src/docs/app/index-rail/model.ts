@@ -29,8 +29,7 @@ export type RailGroup = { section: string; letters: readonly string[] }
 /**
  * The key of an entry: the folder of its section, and then its letter after a
  * slash, as `modules/C`. A page item carries the key of its letter in
- * `data-rail-mark`, and the title of a closed section carries the key of the
- * section.
+ * `data-rail-mark`.
  */
 export const toKey = (entry: RailEntry) =>
 	entry.letter === undefined ? entry.section : `${entry.section}/${entry.letter}`

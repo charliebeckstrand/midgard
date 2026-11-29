@@ -15,8 +15,9 @@ import { useRailGesture } from './use-rail-gesture.ts'
 // scrolls the body to the section or to the first page of the section with
 // the letter, and a slide along the rail follows the finger from mark to mark.
 //
-// The rail follows the item at the top of the body: the letter of a page, or
-// a closed section. At rest, the rail is calm: a dot on the line shows the
+// The rail follows the page at the top of the body. A closed section shows no
+// page, so the dot goes past its icon to the next letter, as it goes past the
+// icon of an open section. At rest, the rail is calm: a dot on the line shows the
 // current letter, and a current section shows no mark. While a gesture holds
 // the rail, or while a mouse is on it, the section under the pointer shows the
 // dots of its letters in place of its line, and its icon has a wash when it is
@@ -67,9 +68,8 @@ function useRoom(ref: RefObject<HTMLDivElement | null>) {
 
 /**
  * The index rail. Each page item in `bodyRef` carries `data-rail-mark` with
- * the key of its letter (`toKey`, `getInitial`). The title of a closed section
- * carries the folder of the section. Each section carries the folder in
- * `data-docs-section`.
+ * the key of its letter (`toKey`, `getInitial`). Each section carries its
+ * folder in `data-docs-section`.
  *
  * The rail is for a pointer only. A keyboard and a screen reader get to a page
  * with the search and the arrow keys of the sidebar, so the rail is hidden from
