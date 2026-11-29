@@ -35,7 +35,7 @@ import {
 	valueScale,
 } from './chart-scale'
 import { estimateTextWrap, type TextWidth } from './chart-text-width'
-import type { ChartBandAxisMode } from './chart-tier'
+import { type ChartBandAxisMode, valueTickTarget } from './chart-tier'
 import { timeTicks } from './chart-time'
 
 /**
@@ -293,6 +293,11 @@ export type CartesianLayoutInput = {
 	frameWidth: number
 	frameHeight: number
 	axes: boolean
+	/**
+	 * The tick target of the policy. A value axis across the plot (horizontal)
+	 * and a time axis aim for it. A vertical value axis aims for the gap on its
+	 * own length instead ({@link valueTickTarget}), and reads `0` as spark.
+	 */
 	tickTarget: number
 	zeroBaseline: boolean
 	/**
@@ -813,11 +818,15 @@ type ValueAxes = Pick<CartesianLayout, 'valueScale' | 'value2Scale' | 'valueTick
  *
  * @internal
  */
-function buildValueAxes(input: CartesianLayoutInput, range: [number, number]): ValueAxes {
+function buildValueAxes(
+	input: CartesianLayoutInput,
+	range: [number, number],
+	tickTarget: number,
+): ValueAxes {
 	const valueScale = buildValueScale(
 		input.value,
 		range,
-		input.tickTarget,
+		tickTarget,
 		input.zeroBaseline,
 		input.valueHeadroom,
 	)
@@ -825,7 +834,7 @@ function buildValueAxes(input: CartesianLayoutInput, range: [number, number]): V
 	const value2Scale = buildValueScale(
 		input.value2,
 		range,
-		input.tickTarget,
+		tickTarget,
 		input.zeroBaseline,
 		input.valueHeadroom,
 	)
@@ -964,7 +973,11 @@ export function verticalLayout(input: CartesianLayoutInput): CartesianLayout {
 		? [frameHeight - flatHeight, top]
 		: [frameHeight - markPad, Math.max(top, markPad)]
 
-	const flatAxes = buildValueAxes(input, flatRange)
+	// The ticks aim for the flat range. A tilt or a wrap below keeps that target,
+	// so the ticks that sized the gutters stay the ticks that draw.
+	const tickTarget = valueTickTarget(flatRange[0] - flatRange[1], input.tickTarget)
+
+	const flatAxes = buildValueAxes(input, flatRange, tickTarget)
 
 	// Each side reserves its own gutter (tick labels plus a title band where a
 	// title is set), so the plot narrows only for the chrome actually drawn.
@@ -1004,7 +1017,7 @@ export function verticalLayout(input: CartesianLayoutInput): CartesianLayout {
 	const { valueScale, value2Scale, valueTicks, value2Ticks } =
 		axisBandHeight === flatHeight
 			? flatAxes
-			: buildValueAxes(input, [frameHeight - axisBandHeight, top])
+			: buildValueAxes(input, [frameHeight - axisBandHeight, top], tickTarget)
 
 	const plot: PlotRect = {
 		x: leftGutter,
@@ -1219,7 +1232,11 @@ export function horizontalLayout(input: CartesianLayoutInput): CartesianLayout {
 	// reserve for and the scales fill the whole span, less the marks' own reach.
 	const range = axes ? valueAxisRange(probes, span) : markInsetRange(span, markPad)
 
-	const { valueScale, value2Scale, valueTicks, value2Ticks } = buildValueAxes(input, range)
+	const { valueScale, value2Scale, valueTicks, value2Ticks } = buildValueAxes(
+		input,
+		range,
+		input.tickTarget,
+	)
 
 	const band = bandScale({
 		count,

@@ -39,6 +39,7 @@ import type { ChartLegendItem } from '../engine/chart-legend/legend'
 import { legendVisible, type ResolvedLegend } from '../engine/chart-legend/schema'
 import type { PlotRect } from '../engine/chart-orientation'
 import { type ValueScale, valueScale } from '../engine/chart-scale'
+import { valueTickTarget } from '../engine/chart-tier'
 import type { ScatterChartSeries } from '../engine/types'
 
 /** One series resolved to everything the frame parts read. @internal */
@@ -292,7 +293,7 @@ export function scatterScales(args: {
 	axes: boolean
 	/** Spark draws bare marks, so the gutter is reclaimed and the domain fits tight. */
 	spark: boolean
-	/** The tick target of the tier, which both axes aim for. */
+	/** The tick target of the tier. The x axis aims for it, and the y axis aims for the gap on its length ({@link valueTickTarget}). */
 	tickTarget: number
 	pins: ScatterPins
 	/** The y tick labels' format: compact in a narrow frame, unless the caller sets one. */
@@ -360,7 +361,7 @@ export function scatterScales(args: {
 	const yScale = valueScale(spacing.y, {
 		values: placed.map((point) => point.y),
 		range: [yFloor, yCeiling],
-		tickTarget: scaleTicks,
+		tickTarget: valueTickTarget(yFloor - yCeiling, scaleTicks),
 		min: pins.min,
 		max: pins.max,
 	})

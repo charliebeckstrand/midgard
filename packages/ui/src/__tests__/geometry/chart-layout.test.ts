@@ -30,6 +30,7 @@ import {
 	verticalLayout,
 } from '../../modules/chart/engine/chart-layout'
 import { bandScale, type ValueHeadroom } from '../../modules/chart/engine/chart-scale'
+import { MIN_TICK_GAP } from '../../modules/chart/engine/chart-tier'
 
 /**
  * A band scale and a value scale divide the plot span, so a case checks an edge
@@ -74,6 +75,38 @@ describe('verticalLayout value-label room', () => {
 
 			// The floor is a tick, so the axis rule is its gridline.
 			expect(scale.map(scale.ticks[0] as number)).toBe(layout.plot.y + layout.plot.height)
+		}
+	})
+})
+
+describe('verticalLayout value ticks', () => {
+	const sales = (frameHeight: number, bandAxis: 'ends' | 'off'): CartesianLayoutInput => ({
+		...input(frameHeight),
+		tickTarget: 2,
+		zeroBaseline: true,
+		value: { domainValues: [42_000, 118_000, 214_000, 23_000], format: String },
+		bandAxis,
+	})
+
+	it('keeps the clean step while the ticks keep their gap', () => {
+		// A target from the frame height took a step of 200,000 here, so the axis
+		// ran to 400,000 and the bars filled half the plot.
+		for (const layout of [verticalLayout(sales(129, 'ends')), verticalLayout(sales(124, 'off'))]) {
+			expect(layout.valueScale?.ticks).toEqual([0, 100_000, 200_000, 300_000])
+		}
+	})
+
+	it('keeps the least gap between the ticks', () => {
+		for (let frameHeight = 130; frameHeight <= 400; frameHeight += 1) {
+			const layout = verticalLayout(sales(frameHeight, 'ends'))
+
+			const scale = layout.valueScale
+
+			if (!scale) throw new Error('scale must resolve')
+
+			const [first, second] = scale.ticks as [number, number]
+
+			expect(scale.map(first) - scale.map(second)).toBeGreaterThanOrEqual(MIN_TICK_GAP)
 		}
 	})
 })

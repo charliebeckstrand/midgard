@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { TICK_TARGET } from '../../modules/chart/engine/chart-constants'
 import {
 	AXIS_TITLE_HEIGHT,
 	AXIS_TITLE_WIDTH,
@@ -14,12 +15,14 @@ import {
 	chartPolicy,
 	EXPANDED_WIDTH,
 	headerLineCount,
+	MIN_TICK_GAP,
 	MIN_TICK_TARGET,
 	policyPlotHeight,
 	SPARK_HEIGHT,
 	SPARK_WIDTH,
 	TICK_SPACING,
 	TWO_ROW_LEGEND_HEIGHT,
+	valueTickTarget,
 } from '../../modules/chart/engine/chart-tier'
 
 // A roomy density cap, so the height-driven tick target is what varies unless a
@@ -138,6 +141,24 @@ describe('chartPolicy tick target', () => {
 		expect(chartPolicy(800, COMPACT_HEIGHT - 1, CAP).tickTarget).toBeGreaterThanOrEqual(
 			MIN_TICK_TARGET,
 		)
+	})
+})
+
+describe('valueTickTarget', () => {
+	it('targets zero ticks at spark', () => {
+		expect(valueTickTarget(400, 0)).toBe(0)
+	})
+
+	it('targets one tick per gap along the axis', () => {
+		expect(valueTickTarget(3 * MIN_TICK_GAP, 2)).toBe(3)
+
+		expect(valueTickTarget(3 * MIN_TICK_GAP - 1, 2)).toBe(2)
+	})
+
+	it('holds the target between the floor and the cap', () => {
+		expect(valueTickTarget(10, 4)).toBe(MIN_TICK_TARGET)
+
+		expect(valueTickTarget(900, 4)).toBe(TICK_TARGET)
 	})
 })
 
