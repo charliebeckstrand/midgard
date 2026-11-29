@@ -191,11 +191,9 @@ describe('the letters of the index rail of the docs build', () => {
 
 		await expect
 			.poll(() =>
-				drawer
-					.locator('[data-mark="components/B"]')
-					.evaluate((mark) => getComputedStyle(mark).display),
+				drawer.locator('[data-mark="components/B"]').evaluate((mark) => mark.checkVisibility()),
 			)
-			.toBe('flex')
+			.toBe(true)
 	})
 })
 

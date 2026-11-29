@@ -1,0 +1,199 @@
+import { type PointerEvent, useRef, useState } from 'react'
+import { useTimeout } from 'ui/hooks'
+import { useDragCursorHold } from '../../../hooks/use-drag-cursor.ts'
+import { createPressOwner } from '../../../utilities/primary-press.ts'
+import { type Band, bandAt, type RailEntry, toKey } from './model.ts'
+
+/**
+ * How long a touch stays on the rail before the bubble and the dots show, in
+ * milliseconds. A tap ends sooner, so a tap does not flash them.
+ */
+export const HOLD_DELAY = 250
+
+/**
+ * The section under the pointer, and the place where the pointer came to it:
+ * the index of a letter of the section, or -1 for its icon. The dots of the
+ * section show from that place outward.
+ */
+export type Aim = { section: string; from: number }
+
+/** One gesture on the rail: the top of the track, the band of each mark, and the key of the entry that the gesture selected last. */
+type Gesture = { top: number; bands: Band[]; key?: string }
+
+/**
+ * The band of each mark of `entries` on `track`, in the order of the rail. A
+ * mark that has no entry, as a letter of a section that closes, has no band.
+ * A mark that the root hides has no box, and no band.
+ */
+function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
+	const keys = new Set(entries.map(toKey))
+
+	return Array.from(track.querySelectorAll<HTMLElement>('[data-mark]')).flatMap((mark) => {
+		const key = mark.dataset.mark
+
+		const box = mark.getBoundingClientRect()
+
+		return key !== undefined && keys.has(key) && box.height > 0
+			? [{ key, top: box.top, bottom: box.bottom }]
+			: []
+	})
+}
+
+/**
+ * The gestures of the index rail on its track, for `entries`. A press selects
+ * the entry under it, and a slide follows the pointer from mark to mark. Each
+ * selection calls `onSelect`. The bubble shows when the gesture slides to a
+ * second entry, or when it stays for {@link HOLD_DELAY}. `at` is the center
+ * of the selected mark, from the top of the track.
+ *
+ * The rail is `revealed` with the bubble, or while a mouse is on the track.
+ * Thus a tap jumps with no flash of the dots, and a hold or a slide shows
+ * them. `revealed` is the section under the pointer, the only section that
+ * shows its dots, and `from` is the place in it where the pointer came.
+ *
+ * The rail measures each mark at the press, and at each move of a mouse, so
+ * a band is the box of its mark. A section that collapses has its box only.
+ */
+export function useRailGesture(
+	entries: readonly RailEntry[],
+	onSelect: (entry: RailEntry) => void,
+) {
+	// A dot has no letter, and a touch covers the mark under the finger, so a
+	// gesture shows the entry in a bubble at the side of the rail.
+	const [bubble, setBubble] = useState(false)
+
+	const [at, setAt] = useState(0)
+
+	const [hovered, setHovered] = useState(false)
+
+	const [aim, setAim] = useState<Aim | undefined>(undefined)
+
+	// The timer of a touch that shows the bubble. It clears on the unmount, so a
+	// gesture that the unmount interrupts does not show the bubble later.
+	const hold = useTimeout()
+
+	const gesture = useRef<Gesture | undefined>(undefined)
+
+	const cursor = useDragCursorHold('pointer')
+
+	// The pointer of the gesture. While a pen drags, the touch of a palm is a primary
+	// press too, and it does not start, move, or end the gesture.
+	const [press] = useState(createPressOwner)
+
+	const findEntry = (band: Band | undefined) =>
+		band && entries.find((entry) => toKey(entry) === band.key)
+
+	// Aims at the section of `entry`. A move in the same section keeps the place
+	// where the pointer came. A new gesture and a new hover clear the aim first,
+	// so the dots show from the place where they start.
+	const aimAt = (entry: RailEntry) => {
+		const from = entries
+			.filter((candidate) => candidate.section === entry.section && candidate.letter !== undefined)
+			.findIndex((candidate) => candidate.letter === entry.letter)
+
+		setAim((current) =>
+			current?.section === entry.section ? current : { section: entry.section, from },
+		)
+	}
+
+	const select = (y: number) => {
+		const current = gesture.current
+
+		const band = current && bandAt(y, current.bands)
+
+		const entry = findEntry(band)
+
+		if (!current || !band || !entry || band.key === current.key) return
+
+		aimAt(entry)
+
+		// A slide to a second entry shows the bubble before the timer does.
+		if (current.key !== undefined && hold.pending()) {
+			hold.clear()
+
+			setBubble(true)
+		}
+
+		current.key = band.key
+
+		setAt((band.top + band.bottom) / 2 - current.top)
+
+		onSelect(entry)
+	}
+
+	// Aims at the entry under a mouse that is not pressed.
+	const hover = (event: PointerEvent<HTMLDivElement>) => {
+		const entry = findEntry(bandAt(event.clientY, measure(event.currentTarget, entries)))
+
+		if (entry) aimAt(entry)
+	}
+
+	const end = (event: PointerEvent<HTMLDivElement>) => {
+		if (!press.owns(event)) return
+
+		press.release()
+
+		hold.clear()
+
+		gesture.current = undefined
+
+		cursor.end()
+
+		setBubble(false)
+	}
+
+	const handlers = {
+		onPointerEnter: (event: PointerEvent<HTMLDivElement>) => {
+			if (event.pointerType !== 'mouse') return
+
+			setAim(undefined)
+
+			hover(event)
+
+			setHovered(true)
+		},
+		onPointerLeave: (event: PointerEvent<HTMLDivElement>) => {
+			if (event.pointerType === 'mouse') setHovered(false)
+		},
+		onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
+			if (!press.claim(event)) return
+
+			// The press keeps the focus where it is and starts no text selection.
+			event.preventDefault()
+
+			const track = event.currentTarget
+
+			gesture.current = {
+				top: track.getBoundingClientRect().top,
+				bands: measure(track, entries),
+			}
+
+			setAim(undefined)
+
+			hold.set(() => setBubble(true), HOLD_DELAY)
+
+			// The capture keeps the moves of the gesture on the rail when the pointer
+			// leaves it, so the gesture ends on the rail too.
+			track.setPointerCapture(event.pointerId)
+
+			cursor.start()
+
+			select(event.clientY)
+		},
+		onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
+			if (press.owns(event)) select(event.clientY)
+			else if (event.pointerType === 'mouse') hover(event)
+		},
+		onPointerUp: end,
+		onPointerCancel: end,
+		onLostPointerCapture: end,
+	}
+
+	return {
+		revealed: bubble || hovered ? aim?.section : undefined,
+		from: aim?.from ?? -1,
+		bubble,
+		at,
+		handlers,
+	}
+}
