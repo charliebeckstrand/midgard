@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { type KbdVariants, k } from '../../recipes/kata/kbd'
-import { TooltipWrap } from '../tooltip'
+import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 
 /** Props for {@link Kbd}: an optional `size` atop native `<kbd>` attributes. */
@@ -34,10 +34,10 @@ export type KbdProps = TooltipProp &
  */
 export function Kbd({ size, className, children, tooltip, ...props }: KbdProps) {
 	return (
-		<TooltipWrap tooltip={tooltip} name={props['aria-label']}>
+		<Tooltip content={tooltip} name={props['aria-label']}>
 			<kbd data-slot="kbd" data-density={size} className={cn(k().base, className)} {...props}>
 				{children}
 			</kbd>
-		</TooltipWrap>
+		</Tooltip>
 	)
 }

@@ -5,7 +5,7 @@ import { ActiveIndicator } from '../../primitives/active-indicator'
 import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
 import { Polymorphic, type PolymorphicProps } from '../../primitives/polymorphic'
 import { k, type PageButtonVariants } from '../../recipes/kata/pagination'
-import { TooltipWrap } from '../tooltip'
+import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 
 type PaginationPageBaseProps = {
@@ -40,7 +40,7 @@ export function PaginationPage({
 	return (
 		<li>
 			<span className={k().page.base} {...tapHandlers}>
-				<TooltipWrap tooltip={tooltip} name={props['aria-label']}>
+				<Tooltip content={tooltip} name={props['aria-label']}>
 					<Polymorphic
 						as="button"
 						data-slot="pagination-page"
@@ -53,7 +53,7 @@ export function PaginationPage({
 					>
 						{children}
 					</Polymorphic>
-				</TooltipWrap>
+				</Tooltip>
 				{current && <ActiveIndicator ref={indicatorRef} />}
 			</span>
 		</li>

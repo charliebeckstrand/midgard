@@ -15,7 +15,7 @@ import {
 import { Swatch } from '../../components/swatch'
 import { Tab, TabList, Tabs } from '../../components/tabs'
 import { TimeAgo } from '../../components/time-ago'
-import { TooltipWrap } from '../../components/tooltip'
+import { Tooltip } from '../../components/tooltip'
 import { resolveTooltip } from '../../components/tooltip/tooltip-prop'
 import { renderUI, screen, setupUser } from '../helpers'
 
@@ -64,12 +64,30 @@ describe('resolveTooltip', () => {
 	})
 })
 
-describe('TooltipWrap', () => {
+describe('Tooltip shorthand', () => {
+	it('lets an option of the config win over the same prop of the tooltip', async () => {
+		renderUI(
+			<Tooltip content={{ content: 'Held', open: true }} open={false}>
+				<button type="button">Save</button>
+			</Tooltip>,
+		)
+
+		expect(await screen.findByRole('tooltip')).toHaveTextContent('Held')
+	})
+
+	it('gives a child that is not an element alone', () => {
+		const { container } = renderUI(<Tooltip content="Text">Plain</Tooltip>)
+
+		expect(container).toHaveTextContent('Plain')
+
+		expect(container.querySelector('[data-slot="tooltip-trigger"]')).toBeNull()
+	})
+
 	it('gives the element alone with no tooltip', () => {
 		const { container } = renderUI(
-			<TooltipWrap tooltip={undefined}>
+			<Tooltip content={undefined}>
 				<button type="button">Save</button>
-			</TooltipWrap>,
+			</Tooltip>,
 		)
 
 		expect(container.querySelector('[data-slot="tooltip-trigger"]')).toBeNull()
@@ -79,9 +97,9 @@ describe('TooltipWrap', () => {
 		const user = setupUser()
 
 		renderUI(
-			<TooltipWrap tooltip={{ content: 'Saves a draft', placement: 'right' }}>
+			<Tooltip content={{ content: 'Saves a draft', placement: 'right' }}>
 				<button type="button">Save</button>
-			</TooltipWrap>,
+			</Tooltip>,
 		)
 
 		await user.tab()
@@ -96,9 +114,9 @@ describe('TooltipWrap', () => {
 
 		renderUI(
 			<>
-				<TooltipWrap tooltip name="Delete">
+				<Tooltip content name="Delete">
 					<button type="button" aria-label="Delete" aria-describedby="hint" />
-				</TooltipWrap>
+				</Tooltip>
 				<p id="hint">Deletes the row</p>
 			</>,
 		)

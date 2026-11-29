@@ -1,6 +1,6 @@
 import { isValidElement, type ReactNode } from 'react'
 import { hasContent } from '../../utilities/children'
-import type { TooltipProps } from './tooltip'
+import type { TooltipOptions } from './tooltip'
 import type { TooltipContentProps } from './tooltip-content'
 
 /**
@@ -12,7 +12,7 @@ import type { TooltipContentProps } from './tooltip-content'
  * click on a button with an action runs the action and also toggles the
  * tooltip.
  */
-export type TooltipConfig = Omit<TooltipProps, 'children'> &
+export type TooltipConfig = TooltipOptions &
 	Pick<TooltipContentProps, 'size' | 'glass' | 'className' | 'surfaceClassName'> & {
 		/** The content of the panel. `true` shows the accessible name of the trigger. */
 		content: ReactNode
@@ -23,8 +23,9 @@ export type TooltipValue = ReactNode | TooltipConfig
 
 /**
  * The `tooltip` prop of a component that can be the trigger of a tooltip. A
- * component adds it to its props type, and puts `<TooltipWrap>` around the
- * element that the tooltip describes.
+ * component adds it to its props type, and renders
+ * `<Tooltip content={tooltip} name={label}>` around the element that the
+ * tooltip describes.
  */
 export type TooltipProp = {
 	/**

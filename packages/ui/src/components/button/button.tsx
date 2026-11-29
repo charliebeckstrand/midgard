@@ -11,7 +11,7 @@ import { TouchTarget } from '../../primitives/touch-target'
 import { k } from '../../recipes/kata/button'
 import { Link } from '../link'
 import { LoadingSpinner } from '../loading'
-import { TooltipWrap } from '../tooltip'
+import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 import { loadingProps, lockedProps } from './button-constants'
 import { ButtonHeadless } from './button-headless'
@@ -53,9 +53,9 @@ export type ButtonProps = TooltipProp & ButtonBaseProps & PolymorphicProps<'butt
  */
 export function Button({ tooltip, ...props }: ButtonProps) {
 	return (
-		<TooltipWrap tooltip={tooltip} name={props['aria-label']}>
+		<Tooltip content={tooltip} name={props['aria-label']}>
 			<ButtonElement {...props} />
-		</TooltipWrap>
+		</Tooltip>
 	)
 }
 

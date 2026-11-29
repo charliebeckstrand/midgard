@@ -3,7 +3,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { PolymorphicStatic, type PolymorphicStaticProps } from '../../primitives/polymorphic'
 import { type BadgeVariants, k } from '../../recipes/kata/badge'
-import { TooltipWrap } from '../tooltip'
+import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 
 // The badge sets `interactive` from `href`, so the prop is not open.
@@ -51,7 +51,7 @@ export function Badge({
 	...props
 }: BadgeProps) {
 	return (
-		<TooltipWrap tooltip={tooltip} name={props['aria-label']}>
+		<Tooltip content={tooltip} name={props['aria-label']}>
 			<PolymorphicStatic
 				as="span"
 				density={size}
@@ -72,6 +72,6 @@ export function Badge({
 				{children}
 				{suffix}
 			</PolymorphicStatic>
-		</TooltipWrap>
+		</Tooltip>
 	)
 }

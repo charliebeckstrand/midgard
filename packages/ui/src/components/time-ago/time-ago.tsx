@@ -5,7 +5,7 @@ import { cn } from '../../core/cn'
 import { useLocale } from '../../providers/locale/context'
 import { k } from '../../recipes/kata/time-ago'
 import { Placeholder } from '../placeholder'
-import { TooltipWrap } from '../tooltip'
+import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 import { useTimeAgoRelativeTime } from './use-time-ago-relative-time'
 
@@ -83,7 +83,7 @@ export function TimeAgo({
 	if (!valid) return <span data-slot="time-ago" className={className} {...props} />
 
 	return (
-		<TooltipWrap tooltip={tooltip} name={props['aria-label']}>
+		<Tooltip content={tooltip} name={props['aria-label']}>
 			<time
 				data-slot="time-ago"
 				dateTime={then.toISOString()}
@@ -92,6 +92,6 @@ export function TimeAgo({
 			>
 				{pending ? <Placeholder as="span" className={k.skeleton.line} /> : text}
 			</time>
-		</TooltipWrap>
+		</Tooltip>
 	)
 }

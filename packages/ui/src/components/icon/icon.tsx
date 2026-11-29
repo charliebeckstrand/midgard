@@ -4,7 +4,7 @@ import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { Glyph } from '../../primitives/glyph'
 import { k, mirror as mirrorClass, type scale } from '../../recipes/kata/icon'
-import { TooltipWrap } from '../tooltip'
+import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 
 /** Props for {@link Icon}: the `icon` to draw, plus `size` and an optional accessible `label`. */
@@ -90,8 +90,8 @@ export function Icon({ icon, size, mirror = false, className, label, tooltip }: 
 	})
 
 	return (
-		<TooltipWrap tooltip={tooltip} name={label}>
+		<Tooltip content={tooltip} name={label}>
 			{drawn}
-		</TooltipWrap>
+		</Tooltip>
 	)
 }

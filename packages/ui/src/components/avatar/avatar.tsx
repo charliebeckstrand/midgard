@@ -4,7 +4,7 @@ import { IntlMessage } from '../../primitives/intl'
 import { type AvatarVariants, k } from '../../recipes/kata/avatar'
 import { StatusDot, type StatusDotProps } from '../status'
 import { statusMessages } from '../status/status-messages'
-import { TooltipWrap } from '../tooltip'
+import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 
 // The StatusDot union is the single source of truth for status values.
@@ -195,7 +195,7 @@ export function Avatar({
 
 	if (!status) {
 		return (
-			<TooltipWrap tooltip={tooltip} name={alt}>
+			<Tooltip content={tooltip} name={alt}>
 				<span
 					data-density={size}
 					className={cn(k({ variant, color }).base, className)}
@@ -205,14 +205,14 @@ export function Avatar({
 				>
 					{content}
 				</span>
-			</TooltipWrap>
+			</Tooltip>
 		)
 	}
 
 	// `className` and `{...props}` both land on the wrapper; consumer ids,
 	// handlers, and classes target one element, dot included.
 	return (
-		<TooltipWrap tooltip={tooltip} name={alt}>
+		<Tooltip content={tooltip} name={alt}>
 			<span
 				data-density={size}
 				className={cn(k().status.base, className)}
@@ -230,6 +230,6 @@ export function Avatar({
 					{statusLabel ?? <IntlMessage message={statusMessages[status]} />}
 				</span>
 			</span>
-		</TooltipWrap>
+		</Tooltip>
 	)
 }

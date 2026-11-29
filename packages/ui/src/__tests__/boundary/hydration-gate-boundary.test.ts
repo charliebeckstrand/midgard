@@ -29,7 +29,7 @@ const SKIPS_RENDER = 'the client snapshot equals the server snapshot in most ren
 /** Files that keep their own gate, each with the reason. */
 const KEPT: Record<string, string> = {
 	'primitives/mount/use-mount.ts': `${SKIPS_RENDER}: only the \`always\` policy differs`,
-	'components/tooltip/tooltip.tsx': `${SKIPS_RENDER}: the body module is not loaded yet`,
+	'components/tooltip/tooltip-root.tsx': `${SKIPS_RENDER}: the body module is not loaded yet`,
 	'hooks/use-apple-platform.ts': `${SKIPS_RENDER}: the server writes the Apple key`,
 }
 

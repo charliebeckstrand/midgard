@@ -1,17 +1,12 @@
-'use client'
-
-import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react'
+import { cloneElement, isValidElement, type ReactNode } from 'react'
 import type { FloatingPlacement } from '../../hooks/use-floating-panel'
-import { useLazyModule } from '../../hooks/use-lazy-module'
-import { noop, noopSubscribe } from '../../utilities/noop'
-import { TooltipContext, type TooltipContextValue, TooltipTriggerContext } from './context'
-import { tooltipBody } from './tooltip-body-loader'
-import { isTooltipOpen, useTooltipIntent } from './use-tooltip-intent'
-import type { TooltipState } from './use-tooltip-state'
-import { useTooltipTriggerValue } from './use-tooltip-trigger-value'
+import { TooltipContent } from './tooltip-content'
+import { resolveTooltip, type TooltipValue } from './tooltip-prop'
+import { TooltipRoot } from './tooltip-root'
+import { TooltipTrigger } from './tooltip-trigger'
 
-/** Props for {@link Tooltip}. */
-export type TooltipProps = {
+/** The options of a {@link Tooltip}: how it opens, where it sits, and its open state. */
+export type TooltipOptions = {
 	/**
 	 * Preferred side/alignment of the content relative to the trigger; flips on collision.
 	 * A `<side>-auto` value aligns the content to the edge of the trigger that is nearer to
@@ -31,7 +26,7 @@ export type TooltipProps = {
 	 *   as an info button that a reader opens on purpose.
 	 *
 	 * @defaultValue 'hover'
-	 * @remarks {@link TooltipProps.open} is the manual trigger.
+	 * @remarks {@link TooltipOptions.open} is the manual trigger.
 	 */
 	trigger?: 'hover' | 'click'
 	/**
@@ -78,22 +73,33 @@ export type TooltipProps = {
 	 * true, the trigger becoming `:disabled`, and the shared overlay-close signal also
 	 * report here.
 	 *
-	 * Observation only. The tooltip owns its open state, and {@link TooltipProps.open}
+	 * Observation only. The tooltip owns its open state, and {@link TooltipOptions.open}
 	 * only holds it open. Hover cannot be driven from outside, so `open` does not pair
 	 * with this callback as a controlled prop. Use this to mirror the state elsewhere,
 	 * not to control it.
 	 */
 	onOpenChange?: (open: boolean) => void
-	children: ReactNode
 }
 
-/** A closed tooltip sets no styles on a panel, and no props on the trigger or the panel. */
-const NO_STYLES = {}
-
-const noProps = () => ({})
-
-/** The server has no loaded module. */
-const serverModule = () => null
+/** Props for {@link Tooltip}. */
+export type TooltipProps = TooltipOptions & {
+	/**
+	 * The value of a `tooltip` prop, which makes the tooltip a shorthand. The
+	 * tooltip then puts the trigger on its child element and renders the panel
+	 * itself. Empty content gives the child alone. An option in a
+	 * `TooltipConfig` wins over the same prop of the tooltip.
+	 * @defaultValue a compound tooltip, with no shorthand
+	 */
+	content?: TooltipValue
+	/** The accessible name of the trigger, which a `content` of `true` shows. */
+	name?: string
+	/**
+	 * The parts of a compound tooltip: a `<TooltipTrigger>` and a
+	 * `<TooltipContent>`. With `content`, the element that the tooltip describes.
+	 * It must put its props and its `ref` on the focusable node.
+	 */
+	children: ReactNode
+}
 
 /**
  * A tooltip that opens on hover or focus. It wires up floating state and shares
@@ -122,108 +128,46 @@ const serverModule = () => null
  * state replays that intent when it takes over. A hover opens after the same
  * delay, a keyboard focus opens at once, and a click toggles. An `open`
  * tooltip starts the load and the state at once.
- * @see {@link useTooltipState}
+ *
+ * With a `content` key, the tooltip is a shorthand for the `tooltip` prop of a
+ * component: `<Tooltip content={tooltip} name={label}>{element}</Tooltip>`. A
+ * content of `true` shows `name`. The trigger then takes an explicit
+ * `aria-describedby` of `undefined`, which wins over the description of the
+ * tooltip, so a screen reader does not read the name two times. An
+ * `aria-describedby` of the caller stays.
+ *
+ * This function has no directive and calls no hook. A static component that
+ * renders it stays static, and a shorthand with no content renders its child
+ * alone, with no tooltip state.
  */
-export function Tooltip({ disabled, children, ...props }: TooltipProps) {
-	// The module as the tooltip mounts. A tooltip that mounts after the load
-	// runs the full state from its first render, so only a tooltip that mounts
-	// before the load takes the light state and the handover. The choice holds
-	// for the life of the tooltip, so the tree keeps its shape. A hydration reads
-	// the snapshot of the server, so it takes the light state as the server did,
-	// also when the client loaded the module before the hydration.
-	const mounting = useSyncExternalStore(noopSubscribe, tooltipBody.read, serverModule)
+export function Tooltip(props: TooltipProps) {
+	const { content, name, children, ...options } = props
 
-	const [module] = useState(mounting)
+	// A key of `undefined` still selects the shorthand: a component passes its
+	// `tooltip` prop through, and an absent tooltip gives the child alone.
+	if (!('content' in props)) return <TooltipRoot {...options}>{children}</TooltipRoot>
 
-	// The public polarity is `disabled`; the state hook and floating-ui's own
-	// hooks under it read `enabled`, so the inversion happens once, here.
-	const enabled = !disabled
+	const resolved = resolveTooltip(content, name)
 
-	return module ? (
-		<module.TooltipStateRoot {...props} enabled={enabled}>
-			{children}
-		</module.TooltipStateRoot>
-	) : (
-		<LightTooltip {...props} enabled={enabled}>
-			{children}
-		</LightTooltip>
-	)
-}
+	if (!resolved || !isValidElement<{ 'aria-describedby'?: string }>(children)) return children
 
-/** Props for {@link LightTooltip}. */
-type LightTooltipProps = Omit<TooltipProps, 'disabled'> & { enabled: boolean }
+	const { content: body, echo, size, glass, className, surfaceClassName, ...config } = resolved
 
-/**
- * A `<Tooltip>` that mounted before the state module loaded, or that hydrated
- * server markup. It shares a closed state and records the intent of the
- * reader. On the first hover, focus, or click, or when `open` holds it, it
- * renders `TooltipStateHost` beside its children when the module is loaded. It
- * then shares the value that the host gives, with the open state of its own
- * props.
- */
-function LightTooltip({ enabled, children, ...props }: LightTooltipProps) {
-	const { trigger = 'hover', interactive = false, open: held = false } = props
+	const describes = !echo || 'aria-describedby' in children.props
 
-	// A tooltip that `open` holds open needs its state now.
-	const module = useLazyModule(tooltipBody, enabled && held)
-
-	// The state starts on the first hover, focus, or click, or when `open` holds
-	// the tooltip, so a closed tooltip renders no state when the module loads.
-	const { setReference, takeIntent, started } = useTooltipIntent({ enabled, trigger, held })
-
-	// The loaded state, which `TooltipStateHost` gives back.
-	const [state, setState] = useState<TooltipState | null>(null)
-
-	// The host gives the state after it renders, so a render with new props
-	// shares the state of the last props. The open state comes from the props of
-	// this render. Thus a prop that closes the tooltip, such as the release of
-	// `open`, closes it in the render that changes the content, as in
-	// `TooltipStateRoot`, and the exit keeps the content of the last open render.
-	const open = state !== null && isTooltipOpen(enabled, held, state.requested, state.heldDisabled)
-
-	// The value of the host when the open states agree, so a change that the
-	// screen does not show renders no consumer.
-	const value = useMemo(
-		() => state && (state.value.open === open ? state.value : { ...state.value, open }),
-		[state, open],
-	)
-
-	// Until the state loads, the tooltip is closed. The trigger gives its node to
-	// the intent listeners.
-	const light = useMemo<TooltipContextValue>(
-		() => ({
-			open: false,
-			interactive,
-			takesPointer: interactive || trigger === 'hover',
-			enabled,
-			setReference,
-			setFloating: noop,
-			floatingStyles: NO_STYLES,
-			getReferenceProps: noProps,
-			getFloatingProps: noProps,
-		}),
-		[interactive, trigger, enabled, setReference],
-	)
-
-	const shared = value ?? light
-
-	// The trigger reads a part with no position, so a reposition renders only the
-	// panel.
-	const triggerValue = useTooltipTriggerValue(shared)
-
-	// The host sits before the children, and both keep their places when the
-	// host mounts, so the trigger does not mount again and keeps its focus.
 	return (
-		<TooltipContext value={shared}>
-			{module && started && (
-				<module.TooltipStateHost
-					{...props}
-					enabled={enabled}
-					takeIntent={takeIntent}
-					onState={setState}
-				/>
-			)}
-			<TooltipTriggerContext value={triggerValue}>{children}</TooltipTriggerContext>
-		</TooltipContext>
+		<TooltipRoot {...options} {...config}>
+			<TooltipTrigger>
+				{describes ? children : cloneElement(children, { 'aria-describedby': undefined })}
+			</TooltipTrigger>
+			<TooltipContent
+				size={size}
+				glass={glass}
+				className={className}
+				surfaceClassName={surfaceClassName}
+			>
+				{body}
+			</TooltipContent>
+		</TooltipRoot>
 	)
 }

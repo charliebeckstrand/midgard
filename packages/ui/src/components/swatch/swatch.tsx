@@ -1,7 +1,7 @@
 import type { ComponentProps, CSSProperties } from 'react'
 import { cn } from '../../core/cn'
 import { k, type SeriesSlot, type SwatchVariants, series } from '../../recipes/kata/swatch'
-import { TooltipWrap } from '../tooltip'
+import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 
 /**
@@ -112,7 +112,7 @@ export function Swatch({
 	const { colorClass, colorStyle } = resolveColor(color)
 
 	return (
-		<TooltipWrap tooltip={tooltip} name={label}>
+		<Tooltip content={tooltip} name={label}>
 			<span
 				data-slot={slot}
 				data-shape={shape ?? 'square'}
@@ -126,6 +126,6 @@ export function Swatch({
 				// After the spread: `label` owns the role and the name, so they stay paired.
 				{...labelProps}
 			/>
-		</TooltipWrap>
+		</Tooltip>
 	)
 }
