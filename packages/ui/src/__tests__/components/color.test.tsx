@@ -757,6 +757,45 @@ describe('ColorPanel + Form', () => {
 
 		expect(getSlot<HTMLInputElement>(container, 'color-hex-input')).toHaveValue('000000')
 	})
+
+	it('marks the panel invalid while the bound field has an error', () => {
+		const { container } = renderUI(
+			<Form
+				defaultValues={{ color: '' }}
+				validate={{ color: () => 'Pick a color.' }}
+				validateOn="change"
+			>
+				<ColorPanel name="color" swatches={['#ef4444']} />
+			</Form>,
+		)
+
+		const panel = getSlot(container, 'color-panel')
+
+		expect(panel).not.toHaveAttribute('aria-invalid')
+
+		fireEvent.click(screen.getByRole('radio', { name: /#EF4444/ }))
+
+		expect(panel).toHaveAttribute('aria-invalid', 'true')
+
+		expect(panel).toHaveAttribute('data-invalid')
+	})
+
+	it('takes the focus on a refused submit', async () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ color: '' }} validate={{ color: () => 'Pick a color.' }}>
+				<ColorPanel name="color" />
+				<button type="submit">Submit</button>
+			</Form>,
+		)
+
+		screen.getByRole('button', { name: 'Submit' }).focus()
+
+		await act(async () => {
+			fireEvent.submit(getSlot(container, 'form'))
+		})
+
+		expect(getSlot(container, 'color-panel').contains(document.activeElement)).toBe(true)
+	})
 })
 
 describe('ColorPicker', () => {

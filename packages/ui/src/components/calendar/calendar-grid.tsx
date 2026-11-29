@@ -2,6 +2,7 @@
 
 import { type KeyboardEventHandler, memo, type RefObject } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
+import type { ValidationAttrs } from '../../core/validation-attrs'
 import { k } from '../../recipes/kata/calendar'
 import { DateTimePending } from '../date-time/date-time-pending'
 import type { CalendarDayContextValue, CalendarDayProps } from './calendar'
@@ -42,6 +43,8 @@ type CalendarGridProps = {
 	disabled: boolean
 	/** Marks the listbox `aria-readonly`. The calendar refuses each pick. */
 	readOnly: boolean
+	/** The `data-*` and `aria-invalid` attributes of the validation state, on the listbox. */
+	validation: ValidationAttrs
 }
 
 /**
@@ -72,6 +75,7 @@ export const CalendarGrid = memo(function CalendarGrid({
 	multiselectable,
 	disabled,
 	readOnly,
+	validation,
 }: CalendarGridProps) {
 	const dayInput = { today, value, activeGridDate, isDisabled, isDayDisabled, getDayProps }
 
@@ -91,6 +95,7 @@ export const CalendarGrid = memo(function CalendarGrid({
 				aria-multiselectable={ariaAttr(multiselectable)}
 				aria-disabled={ariaAttr(disabled)}
 				aria-readonly={ariaAttr(readOnly)}
+				{...validation}
 				onKeyDown={onGridKeyDown}
 				className={k().days}
 			>
