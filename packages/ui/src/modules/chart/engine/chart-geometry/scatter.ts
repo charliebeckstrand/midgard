@@ -18,8 +18,9 @@ import {
 	BUBBLE_MIN_DIAMETER,
 	MARKER_RING_WIDTH,
 } from '../chart-constants'
-import { coord } from '../chart-coords'
+import { discsPath } from '../chart-coords'
 import { beatsHeldMark } from '../chart-hit-test'
+import type { Vec } from '../chart-orientation'
 import { READOUT_GAP } from '../chart-series'
 import { nearestStopIndex } from '../chart-snap'
 
@@ -246,6 +247,8 @@ const RING_REACH = MARKER_RING_WIDTH / 2
 type DiscGrid = {
 	/** The width and the height of one cell. */
 	cell: number
+	/** The distance between two centers under which two discs touch, rings included. */
+	reach: number
 	left: number
 	top: number
 	columns: number
@@ -261,16 +264,13 @@ type DiscGrid = {
 }
 
 /**
- * Builds an empty grid over the discs that draw. Its cells are at least as wide
- * as the largest reach between two discs. A disc can thus touch only discs in
- * its own cell and in the eight cells around it. Returns `null` when no disc
- * draws.
+ * Builds an empty grid over discs of radius `r`. Its cells are at least as wide
+ * as the reach between two discs. A disc can thus touch only discs in its own
+ * cell and in the eight cells around it.
  *
  * @internal
  */
-function buildDiscGrid(marks: ScatterMark[]): DiscGrid | null {
-	let largest = 0
-
+function buildDiscGrid(points: readonly Vec[], r: number): DiscGrid {
 	let left = Number.POSITIVE_INFINITY
 
 	let top = Number.POSITIVE_INFINITY
@@ -279,28 +279,20 @@ function buildDiscGrid(marks: ScatterMark[]): DiscGrid | null {
 
 	let bottom = Number.NEGATIVE_INFINITY
 
-	for (const mark of marks) {
-		if (!drawsMark(mark)) continue
+	for (const point of points) {
+		left = Math.min(left, point.x)
 
-		largest = Math.max(largest, mark.r)
+		right = Math.max(right, point.x)
 
-		left = Math.min(left, mark.x)
+		top = Math.min(top, point.y)
 
-		right = Math.max(right, mark.x)
-
-		top = Math.min(top, mark.y)
-
-		bottom = Math.max(bottom, mark.y)
+		bottom = Math.max(bottom, point.y)
 	}
 
-	if (largest <= 0) return null
+	const reach = 2 * r + RING_REACH
 
 	// A wider cell only adds checks, so the cap on the cell count is safe.
-	const cell = Math.max(
-		2 * largest + RING_REACH,
-		(right - left) / GRID_SPAN,
-		(bottom - top) / GRID_SPAN,
-	)
+	const cell = Math.max(reach, (right - left) / GRID_SPAN, (bottom - top) / GRID_SPAN)
 
 	const columns = Math.floor((right - left) / cell) + 1
 
@@ -308,20 +300,16 @@ function buildDiscGrid(marks: ScatterMark[]): DiscGrid | null {
 
 	return {
 		cell,
+		reach,
 		left,
 		top,
 		columns,
 		rows,
 		head: new Int32Array(columns * rows).fill(-1),
-		next: new Int32Array(marks.length).fill(-1),
+		next: new Int32Array(points.length).fill(-1),
 		topLayerByCell: new Int32Array(columns * rows).fill(-1),
-		layerByDisc: new Int32Array(marks.length),
+		layerByDisc: new Int32Array(points.length),
 	}
-}
-
-/** Whether a mark draws a disc: a non-positive radius draws nothing. @internal */
-function drawsMark(mark: ScatterMark): boolean {
-	return mark.r > 0
 }
 
 /**
@@ -333,8 +321,8 @@ function drawsMark(mark: ScatterMark): boolean {
  */
 function findCellLayer(
 	grid: DiscGrid,
-	marks: ScatterMark[],
-	mark: ScatterMark,
+	points: readonly Vec[],
+	point: Vec,
 	cell: number,
 	floor: number,
 ): number {
@@ -343,15 +331,15 @@ function findCellLayer(
 	for (let other = grid.head[cell] as number; other !== -1; other = grid.next[other] as number) {
 		const above = (grid.layerByDisc[other] as number) + 1
 
-		const earlier = marks[other] as ScatterMark
+		const earlier = points[other] as Vec
 
-		const reach = mark.r + earlier.r + RING_REACH
+		const offsetX = point.x - earlier.x
 
-		const offsetX = mark.x - earlier.x
+		const offsetY = point.y - earlier.y
 
-		const offsetY = mark.y - earlier.y
-
-		if (above > layer && offsetX * offsetX + offsetY * offsetY < reach * reach) layer = above
+		if (above > layer && offsetX * offsetX + offsetY * offsetY < grid.reach * grid.reach) {
+			layer = above
+		}
 	}
 
 	return layer
@@ -364,12 +352,12 @@ function findCellLayer(
  *
  * @internal
  */
-function placeDisc(grid: DiscGrid, marks: ScatterMark[], index: number): number {
-	const mark = marks[index] as ScatterMark
+function placeDisc(grid: DiscGrid, points: readonly Vec[], index: number): number {
+	const point = points[index] as Vec
 
-	const column = Math.floor((mark.x - grid.left) / grid.cell)
+	const column = Math.floor((point.x - grid.left) / grid.cell)
 
-	const row = Math.floor((mark.y - grid.top) / grid.cell)
+	const row = Math.floor((point.y - grid.top) / grid.cell)
 
 	let layer = 0
 
@@ -380,7 +368,7 @@ function placeDisc(grid: DiscGrid, marks: ScatterMark[], index: number): number 
 			const cell = near * grid.columns + across
 
 			if ((grid.topLayerByCell[cell] as number) >= layer) {
-				layer = findCellLayer(grid, marks, mark, cell, layer)
+				layer = findCellLayer(grid, points, point, cell, layer)
 			}
 		}
 	}
@@ -399,10 +387,9 @@ function placeDisc(grid: DiscGrid, marks: ScatterMark[], index: number): number 
 }
 
 /**
- * A series' discs as paint layers, each layer one path `d`. Each disc is a
- * closed subfigure, two half-arcs around its center, and the stroke rings each
- * one, as separate circles do. Marks with a non-positive radius are skipped: a
- * degenerate arc paints nothing and only makes the string longer.
+ * A plain series' discs of radius `r` as paint layers, each layer one path `d`
+ * ({@link discsPath}). A plain series shares one radius across every disc. A
+ * non-positive radius paints nothing, so it gives no layer.
  *
  * One path paints all of its fills before all of its rings. Thus, where two
  * discs of one path overlap, the ring of each disc cuts through the other disc.
@@ -413,49 +400,27 @@ function placeDisc(grid: DiscGrid, marks: ScatterMark[], index: number): number 
  * circles do. A sparse series is one layer. A dense cloud is a small number of
  * layers, not one node per disc.
  *
- * A plain series shares one radius across every disc. The two arc commands read
- * only the radius, not the center, so they are identical for all of them. The
- * builder caches that suffix and rebuilds it only when a radius changes. One
- * move-to per disc is left as the sole per-mark formatting.
- *
  * @internal
  */
-export function scatterDiscLayers(marks: ScatterMark[]): string[] {
-	const grid = buildDiscGrid(marks)
+export function scatterDiscLayers(points: readonly Vec[], r: number): string[] {
+	if (points.length === 0 || r <= 0) return []
 
-	if (!grid) return []
+	const grid = buildDiscGrid(points, r)
 
-	const layers: string[] = []
+	const layers: Vec[][] = []
 
-	let cachedR = Number.NaN
+	for (let index = 0; index < points.length; index++) {
+		const layer = placeDisc(grid, points, index)
 
-	let arc = ''
+		const point = points[index] as Vec
 
-	for (let index = 0; index < marks.length; index++) {
-		const mark = marks[index] as ScatterMark
+		const discs = layers[layer]
 
-		if (!drawsMark(mark)) continue
-
-		const layer = placeDisc(grid, marks, index)
-
-		if (mark.r !== cachedR) {
-			cachedR = mark.r
-
-			const r = coord(mark.r)
-
-			arc = `a ${r} ${r} 0 1 0 ${coord(mark.r * 2)} 0 a ${r} ${r} 0 1 0 ${coord(-mark.r * 2)} 0 Z`
-		}
-
-		const disc = `M ${coord(mark.x - mark.r)} ${coord(mark.y)} ${arc}`
-
-		// Accumulate into one buffer per layer, not a per-disc parts array joined
-		// at the end: the array is an N-string allocation the concatenation avoids.
-		const d = layers[layer]
-
-		layers[layer] = d === undefined ? disc : `${d} ${disc}`
+		if (discs) discs.push(point)
+		else layers[layer] = [point]
 	}
 
-	return layers
+	return layers.map((discs) => discsPath(discs, r))
 }
 
 /** One snapped column stop: its value-axis screen position and the point behind it. @internal */

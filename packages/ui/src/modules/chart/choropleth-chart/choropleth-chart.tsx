@@ -10,7 +10,6 @@ import type { AccessibleName } from '../../../types/accessible-name'
 import type { Binning } from '../../../utilities/color-scale'
 import { readoutFormat } from '../../../utilities/format-number'
 import { once } from '../../../utilities/once'
-import { parseNumeric } from '../../../utilities/parse-numeric'
 import { MapPlat, type MapPlatProps } from '../../map'
 import type { MapLegendInput } from '../../map/engine/map-legend/plan'
 import { numericRegionData, rowsByRegion } from '../../map/engine/map-region/data'
@@ -23,7 +22,7 @@ import type {
 import type { ChartContextMenuConfig } from '../engine/chart-context-menu'
 import { ChartContextMenu } from '../engine/chart-context-menu'
 import { ChartMenuButton } from '../engine/chart-menu-button'
-import { READOUT_GAP } from '../engine/chart-series'
+import { readoutCell, seriesValues } from '../engine/chart-series'
 import type { ChartItemClick, ChartReadout, DataKey } from '../engine/types'
 import { useChartMenuShown } from '../engine/use-chart-menu-shown'
 
@@ -266,11 +265,7 @@ function choroplethReadout<T>(
 				label: colorName ?? colorKey,
 				swatchClass: '',
 				swatch: 'rect',
-				values: data.map((row) => {
-					const value = parseNumeric(row[colorKey])
-
-					return value === null ? READOUT_GAP : format(value)
-				}),
+				values: seriesValues(data, colorKey).map((value) => readoutCell(value, format)),
 			},
 		],
 	}

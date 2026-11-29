@@ -186,41 +186,50 @@ describe('scatter geometry', () => {
 	})
 
 	describe('disc layers', () => {
-		/** The centers of each layer, read back from the `M cx-r cy a r …` subfigures. */
+		/** The centers of each layer, read back from the `M` subfigure of each disc. */
 		const centers = (layers: string[]) =>
 			layers.map((d) =>
-				[...d.matchAll(/M (-?[\d.]+) (-?[\d.]+) a (-?[\d.]+)/g)].map(
+				[...d.matchAll(/M(-?[\d.]+) (-?[\d.]+)a(-?[\d.]+)/g)].map(
 					(match) => `${Number(match[1]) + Number(match[3])},${match[2]}`,
 				),
 			)
 
 		it('keeps discs that do not touch on one layer', () => {
-			const layers = scatterDiscLayers([
-				{ x: 10, y: 10, r: 4 },
-				{ x: 30, y: 10, r: 4 },
-				{ x: 50, y: 10, r: 4 },
-			])
+			const layers = scatterDiscLayers(
+				[
+					{ x: 10, y: 10 },
+					{ x: 30, y: 10 },
+					{ x: 50, y: 10 },
+				],
+				4,
+			)
 
 			expect(centers(layers)).toEqual([['10,10', '30,10', '50,10']])
 		})
 
 		it('puts a later overlapping disc on a higher layer, so its ring paints over the earlier disc', () => {
-			const layers = scatterDiscLayers([
-				{ x: 10, y: 10, r: 4 },
-				{ x: 14, y: 10, r: 4 },
-				{ x: 40, y: 10, r: 4 },
-			])
+			const layers = scatterDiscLayers(
+				[
+					{ x: 10, y: 10 },
+					{ x: 14, y: 10 },
+					{ x: 40, y: 10 },
+				],
+				4,
+			)
 
 			expect(centers(layers)).toEqual([['10,10', '40,10'], ['14,10']])
 		})
 
 		it('lifts a disc above every earlier disc it touches, not only the latest', () => {
-			const layers = scatterDiscLayers([
-				{ x: 10, y: 10, r: 4 },
-				{ x: 14, y: 10, r: 4 },
-				{ x: 30, y: 10, r: 4 },
-				{ x: 18, y: 10, r: 4 },
-			])
+			const layers = scatterDiscLayers(
+				[
+					{ x: 10, y: 10 },
+					{ x: 14, y: 10 },
+					{ x: 30, y: 10 },
+					{ x: 18, y: 10 },
+				],
+				4,
+			)
 
 			// The last disc touches the second one, which sits on layer 1.
 			expect(centers(layers)).toEqual([['10,10', '30,10'], ['14,10'], ['18,10']])
@@ -228,34 +237,33 @@ describe('scatter geometry', () => {
 
 		it('counts the ring reach, so a ring cannot cut a fill on the same layer', () => {
 			// The edges are 0.5 apart, inside the 1 unit a 2-unit ring reaches out.
-			const layers = scatterDiscLayers([
-				{ x: 10, y: 10, r: 4 },
-				{ x: 18.5, y: 10, r: 4 },
-			])
+			const layers = scatterDiscLayers(
+				[
+					{ x: 10, y: 10 },
+					{ x: 18.5, y: 10 },
+				],
+				4,
+			)
 
 			expect(layers).toHaveLength(2)
 		})
 
 		it('finds touching discs across a grid cell edge', () => {
-			const layers = scatterDiscLayers([
-				{ x: 8.9, y: 8.9, r: 4 },
-				{ x: 9.1, y: 9.1, r: 4 },
-			])
+			const layers = scatterDiscLayers(
+				[
+					{ x: 8.9, y: 8.9 },
+					{ x: 9.1, y: 9.1 },
+				],
+				4,
+			)
 
 			expect(layers).toHaveLength(2)
 		})
 
-		it('skips a disc with no radius and draws nothing for an empty series', () => {
-			expect(scatterDiscLayers([])).toEqual([])
+		it('draws nothing for an empty series or a radius that is not positive', () => {
+			expect(scatterDiscLayers([], 4)).toEqual([])
 
-			expect(
-				centers(
-					scatterDiscLayers([
-						{ x: 10, y: 10, r: 0 },
-						{ x: 10, y: 10, r: 4 },
-					]),
-				),
-			).toEqual([['10,10']])
+			expect(scatterDiscLayers([{ x: 10, y: 10 }], 0)).toEqual([])
 		})
 	})
 })

@@ -19,6 +19,7 @@ import {
 	textClass,
 } from './chart-color/paint'
 import { LABEL_GAP, MARKER_REACH, REFERENCE_STROKE_WIDTH } from './chart-constants'
+import { round } from './chart-coords'
 import {
 	type LabelBox,
 	type LabelLine,
@@ -469,8 +470,6 @@ export function ruleBreaks(
  * add up along the rule, and each break keeps its place. @internal
  */
 function roundDashes(dashes: readonly number[]): string {
-	const round = (value: number) => Math.round(value * 100) / 100
-
 	let at = 0
 
 	return dashes

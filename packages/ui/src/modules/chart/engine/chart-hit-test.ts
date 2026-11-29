@@ -12,8 +12,8 @@
 
 import { clamp } from '../../../utilities/clamp'
 import type { BarMark } from './chart-geometry/bar'
-import type { ChartLineSeries, LinePoint } from './chart-geometry/line'
-import type { ChartOrientation } from './chart-orientation'
+import type { ChartLineSeries } from './chart-geometry/line'
+import type { ChartOrientation, Vec } from './chart-orientation'
 import type { ChartMarkRef } from './context'
 
 /**
@@ -112,7 +112,7 @@ export function barMarkAt(
 }
 
 /** Squared distance from the pointer to the segment `a`→`b`. @internal */
-function segmentDistanceSquared(x: number, y: number, a: LinePoint, b: LinePoint): number {
+function segmentDistanceSquared(x: number, y: number, a: Vec, b: Vec): number {
 	const dx = b.x - a.x
 
 	const dy = b.y - a.y
@@ -129,9 +129,9 @@ function segmentDistanceSquared(x: number, y: number, a: LinePoint, b: LinePoint
 }
 
 /** The least squared distance from the pointer to one run's polyline (or lone point). @internal */
-function runDistanceSquared(run: LinePoint[], x: number, y: number): number {
+function runDistanceSquared(run: Vec[], x: number, y: number): number {
 	if (run.length === 1) {
-		const only = run[0] as LinePoint
+		const only = run[0] as Vec
 
 		return segmentDistanceSquared(x, y, only, only)
 	}
@@ -139,10 +139,7 @@ function runDistanceSquared(run: LinePoint[], x: number, y: number): number {
 	let best = Number.POSITIVE_INFINITY
 
 	for (let i = 0; i < run.length - 1; i++) {
-		best = Math.min(
-			best,
-			segmentDistanceSquared(x, y, run[i] as LinePoint, run[i + 1] as LinePoint),
-		)
+		best = Math.min(best, segmentDistanceSquared(x, y, run[i] as Vec, run[i + 1] as Vec))
 	}
 
 	return best
@@ -191,7 +188,7 @@ function sameThinMark(a: ThinMark, b: ThinMark): boolean {
  * @internal
  */
 export function thinMarksAt(
-	lines: readonly LinePoint[][][],
+	lines: readonly Vec[][][],
 	rules: readonly (RuleStop | null)[],
 	band: number,
 	value: number,
@@ -222,11 +219,11 @@ export function thinMarksAt(
 }
 
 /** The run's top-edge y at `x` by chord interpolation, or `null` where the run doesn't cover `x`. @internal */
-function topEdgeY(run: LinePoint[], x: number): number | null {
+function topEdgeY(run: Vec[], x: number): number | null {
 	for (let i = 0; i < run.length - 1; i++) {
-		const a = run[i] as LinePoint
+		const a = run[i] as Vec
 
-		const b = run[i + 1] as LinePoint
+		const b = run[i + 1] as Vec
 
 		if (x < a.x || x > b.x) continue
 
@@ -261,7 +258,7 @@ function topEdgeY(run: LinePoint[], x: number): number | null {
  * @internal
  */
 export function nearestSeriesArea(
-	seriesRuns: LinePoint[][][],
+	seriesRuns: Vec[][][],
 	base: number | ((series: number) => number),
 	x: number,
 	y: number,
@@ -282,7 +279,7 @@ export function nearestSeriesArea(
 	const getBase = typeof base === 'number' ? () => base : base
 
 	for (let series = 0; series < seriesRuns.length; series++) {
-		const top = seriesTopAt(seriesRuns[series] as LinePoint[][], x)
+		const top = seriesTopAt(seriesRuns[series] as Vec[][], x)
 
 		const lower = stacked && series > 0 ? below : getBase(series)
 
@@ -331,7 +328,7 @@ export function washMarkAt(
 }
 
 /** The top edge of a series at `x`: its runs never share an x, so at most one covers it. @internal */
-function seriesTopAt(runs: LinePoint[][], x: number): number | null {
+function seriesTopAt(runs: Vec[][], x: number): number | null {
 	for (const run of runs) {
 		const top = topEdgeY(run, x)
 

@@ -64,7 +64,7 @@ describe('spark scatter fits and centers in its box (real browser)', () => {
 
 		const d = bySlot(container, 'chart-scatter-discs')?.getAttribute('d') ?? ''
 
-		const marks = [...d.matchAll(/M (-?[\d.]+) (-?[\d.]+) a (-?[\d.]+)/g)].map((match) => {
+		const marks = [...d.matchAll(/M(-?[\d.]+) (-?[\d.]+)a(-?[\d.]+)/g)].map((match) => {
 			const r = Number(match[3])
 
 			return { cx: Number(match[1]) + r, cy: Number(match[2]), r }

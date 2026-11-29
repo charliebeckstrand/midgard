@@ -3,7 +3,8 @@
 import { useMemo } from 'react'
 import { cn } from '../../../core/cn'
 import { k } from '../../../recipes/kata/chart'
-import { discsPath, type Seat, type SeatFit } from '../engine/chart-geometry/seat'
+import { discsPath } from '../engine/chart-coords'
+import type { Seat, SeatFit } from '../engine/chart-geometry/seat'
 import { seriesGroupClass } from '../engine/chart-series'
 import { useChartMarkEmphasis } from '../engine/context'
 import type { SeatChartGroup } from './seat-chart'
@@ -34,7 +35,7 @@ type SeatChartMarksProps = {
  * @internal
  */
 export function SeatChartMarks({ seats, owners, groups, dot, fit }: SeatChartMarksProps) {
-	const { marks: emphasized, lit } = useChartMarkEmphasis()
+	const { lit } = useChartMarkEmphasis()
 
 	const paths = useMemo(
 		() =>
@@ -58,7 +59,7 @@ export function SeatChartMarks({ seats, owners, groups, dot, fit }: SeatChartMar
 				const paint = k.series[group.color]
 
 				return (
-					<g key={group.label} className={seriesGroupClass(emphasized !== null && !lit(index))}>
+					<g key={group.label} className={seriesGroupClass(!lit(index))}>
 						<path
 							data-slot="chart-seat-group"
 							d={paths[index]}
