@@ -8,7 +8,7 @@ import { sameFieldElements } from '../../../utilities/same-elements'
 import { resolveAxes, type ScatterAxes } from '../engine/chart-axes/schema'
 import { SCATTER_HIT_SLACK, TICK_TARGET } from '../engine/chart-constants'
 import type { Crosshair, ResolvedCrosshair } from '../engine/chart-crosshair'
-import { ChartCrosshair, crosshairSnaps, resolveCrosshair } from '../engine/chart-crosshair'
+import { ChartCrosshair, resolveCrosshair } from '../engine/chart-crosshair'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartFrameLayout, frameFills } from '../engine/chart-frame/sizing'
 import {
@@ -167,7 +167,7 @@ function ScatterHitLayer(props: {
 
 	if (centers.length === 0 || !(tooltip || crosshair !== null || onPointClick)) return null
 
-	const snapping = crosshairSnaps(crosshair)
+	const snapping = crosshair?.snap === true
 
 	return (
 		<ChartHitArea

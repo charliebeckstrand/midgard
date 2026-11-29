@@ -98,12 +98,12 @@ function ChartHeaderLine({ text, subtitle = false, id }: ChartHeaderLineProps) {
  * a way to remove it without a move of the pointer. Escape removes it wherever the focus is, as it
  * closes a `Tooltip`. The veil comes back after the chart is neither hovered nor focused.
  *
- * @param veil - The veil. The hover and the focus of its chart root show it.
+ * @param root - The chart root, whose hover and focus show the veil.
  * @returns `shown`, whether the chart is hovered or holds focus, and `dismissed`,
  * whether an Escape press put the veil away since then.
  * @internal
  */
-function useVeilDismissed(veil: RefObject<HTMLElement | null>): {
+function useVeilDismissed(root: RefObject<HTMLElement | null>): {
 	shown: boolean
 	dismissed: boolean
 } {
@@ -127,7 +127,7 @@ function useVeilDismissed(veil: RefObject<HTMLElement | null>): {
 
 	useEffect(() => {
 		// The chart root carries the `group/chart` that the reveal classes read.
-		const node = veil.current?.closest<HTMLElement>('[data-slot="chart"]')
+		const node = root.current
 
 		if (!node) return
 
@@ -165,7 +165,7 @@ function useVeilDismissed(veil: RefObject<HTMLElement | null>): {
 
 			node.removeEventListener('focusout', focusOut)
 		}
-	}, [veil])
+	}, [root])
 
 	return { shown, dismissed }
 }
@@ -190,20 +190,16 @@ type ChartHeaderVeilProps = {
  * @internal
  */
 function ChartHeaderVeil({ title, titleId, subtitle }: ChartHeaderVeilProps) {
-	const ref = useRef<HTMLDivElement>(null)
-
 	// The chart root, whose hover or focus shows the veil, arms the measure of each line. The
 	// veil takes no pointer, so the contact of a line never comes. The callback ref sets it in
-	// the commit, before the effects of the measure bind to it.
+	// the commit, before the effects of the veil and of the measure bind to it.
 	const rootRef = useRef<HTMLElement | null>(null)
 
 	const setVeil = useCallback((node: HTMLDivElement | null) => {
-		ref.current = node
-
 		rootRef.current = node?.closest<HTMLElement>('[data-slot="chart"]') ?? null
 	}, [])
 
-	const { shown, dismissed } = useVeilDismissed(ref)
+	const { shown, dismissed } = useVeilDismissed(rootRef)
 
 	const [titleRef, titleCut] = useTruncation<HTMLSpanElement>({ armRef: rootRef })
 
