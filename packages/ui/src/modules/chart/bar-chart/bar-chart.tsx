@@ -334,8 +334,8 @@ export function BarChart<T>(props: BarChartProps<T>) {
 
 	const position = typeof valueConfig === 'object' ? valueConfig.position : undefined
 
-	// Read off the chart, so the memo below keys on the formatter, not on the chart.
-	const { formatAxisValue } = chart
+	// Read off the chart, so the memo below keys on them, not on the chart.
+	const { formatAxisValue, hidden } = chart
 
 	// The formatted value of each bar, in the format of the axis of its series.
 	const valueLabels = useMemo(
@@ -343,16 +343,20 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			values
 				? barValueLabels(
 						marks,
+						// A hidden series stays drawn while its bars shrink, and its labels go at once,
+						// as the point labels of the frame do.
 						drawn.map(({ meta }) =>
-							meta.values.map((value) =>
-								value === null ? null : formatAxisValue(value, meta.axis),
-							),
+							hidden.has(meta.index)
+								? []
+								: meta.values.map((value) =>
+										value === null ? null : formatAxisValue(value, meta.axis),
+									),
 						),
 						chart.orientation,
 						position,
 					)
 				: [],
-		[values, marks, drawn, formatAxisValue, chart.orientation, position],
+		[values, marks, drawn, hidden, formatAxisValue, chart.orientation, position],
 	)
 
 	const marksNode = animate ? (

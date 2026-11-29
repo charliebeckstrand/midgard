@@ -208,6 +208,19 @@ describe('BarChart', () => {
 		).toHaveAttribute('text-anchor', 'middle')
 	})
 
+	it('drops the value labels of a series hidden from the legend at once, while its bars shrink', () => {
+		const { container } = renderUI(chart({ animate: true, labels: { values: true }, thick: true }))
+
+		fireEvent.click(allBySlot(container, 'chart-legend-item')[1] as HTMLElement)
+
+		// The costs bars still play their exit, but their labels are gone.
+		expect(allBySlot(container, 'chart-bar-label').map((label) => label.textContent)).toEqual([
+			'40',
+			'80',
+			'65',
+		])
+	})
+
 	it('shows the legend for two series and drops it for one', () => {
 		const two = renderUI(chart())
 
