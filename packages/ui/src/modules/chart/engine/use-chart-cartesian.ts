@@ -38,9 +38,8 @@ import {
 	GUTTER_LABEL_ROOM,
 	LABEL_CHAR_WIDTH,
 	TICK_CHAR_WIDTH,
-	TICK_TARGET,
 } from './chart-constants'
-import { chartFrameLayout, frameFills } from './chart-frame/sizing'
+import { chartFrameSizing } from './chart-frame/sizing'
 import type { CalloutInput } from './chart-geometry/callout'
 import {
 	bandLabelRoom,
@@ -53,13 +52,7 @@ import {
 	verticalLayout,
 } from './chart-layout'
 import type { ChartLegendItem, ChartLegendReference } from './chart-legend/legend'
-import {
-	legendAside,
-	legendBands,
-	legendVisible,
-	type ResolvedLegend,
-	resolveLegend,
-} from './chart-legend/schema'
+import { legendVisible, type ResolvedLegend, resolveLegend } from './chart-legend/schema'
 import { REFERENCE_FALL, seriesDataKey } from './chart-motion'
 import type { ChartOrientation, PlotRect } from './chart-orientation'
 import {
@@ -76,7 +69,7 @@ import {
 } from './chart-reference'
 import type { BandScale, ValueHeadroom, ValueScale } from './chart-scale'
 import { chartReadout, type SeriesMeta, selectedIndices } from './chart-series'
-import { type ChartChrome, type ChartTier, headerLineCount } from './chart-tier'
+import type { ChartTier } from './chart-tier'
 import { parseInstant } from './chart-time'
 import type {
 	CartesianChartProps,
@@ -380,10 +373,10 @@ export type CartesianChart = {
 	fill: boolean
 	/**
 	 * The whole-chart `width / height` the figure carries as CSS `aspect-ratio`
-	 * when the legend shares the aspect box. It is `null` when the plot box holds
-	 * the ratio itself, or none is reserved.
+	 * when the legend shares the aspect box. It is `undefined` when the plot box
+	 * holds the ratio itself, or none is reserved.
 	 */
-	outerAspect: number | null
+	aspect?: number
 	/**
 	 * The resolved anatomy tier for the measured plot box. It is the `data-tier`
 	 * styling hook a dashboard tile reads. It is also the summary behind the axis /
@@ -563,28 +556,6 @@ export type CartesianChart = {
 	selected: ReadonlySet<number> | null
 }
 
-/**
- * The chrome a cartesian chart lays out around its plot inside a stacked
- * aspect-fill figure, for the tier's {@link chartChromeReserve chrome reserve}.
- * That is the header lines, and whether a stacked legend bands below. A side
- * legend never shares the aspect box, so it counts as no stacked band. The
- * legend otherwise shows for two or more entries unless forced, the same rule
- * {@link cartesianLegendItems} reads. The entries are the series and the
- * `rules` that the legend names in place of their labels.
- *
- * @internal
- */
-function cartesianChrome<T>(
-	props: CartesianData<T>,
-	legend: ResolvedLegend['value'],
-	rules: number,
-): ChartChrome {
-	return {
-		headerLines: headerLineCount(props.title, props.subtitle),
-		legend: legendBands(legend, props.series.length + rules),
-	}
-}
-
 /** No reference rule that the legend names. @internal */
 const NO_RULES: ReadonlySet<number> = new Set()
 
@@ -738,35 +709,27 @@ export function useChartCartesian<T>(
 	// locale on.
 	const { locale } = useLocale()
 
-	// A live ratio carries on the figure so a definite-height parent clamps the
-	// whole chart (the box-law); a side legend instead keeps the ratio on the plot
-	// box and bands beside it. Only the side / stacked distinction needs the prop
-	// (a legend shows for two or more series unless it is forced), so it takes no
-	// measurement.
-	const aside = legendAside(legend)
-
-	const { sizing, outerAspect } = chartFrameLayout(height, aspectRatio, aside)
-
 	// The measured plot box resolves the anatomy tier: the value gutter's compact
 	// format and the band-label density from width, the tick count from height,
 	// density still capping the ticks. Its budgets fold into the layout below.
-	// A stacked aspect-fill figure shares its ratio box with the header and legend,
-	// so measuring the plot's remainder for the tier loops: spark drops that
-	// chrome, the remainder jumps, the tier flips back. chartFramePolicy resolves
-	// it against the figure's own `width / ratio` less the chrome instead.
+	// A live ratio carries on the figure, so a definite-height parent clamps the
+	// whole chart, unless a side legend bands beside the plot. The legend entries
+	// are the series and the rules that the legend names in place of their labels.
 	const {
 		ref,
 		width: frameWidth,
 		height: frameHeight,
 		reserve,
 		policy,
+		fill,
+		aspect,
 	} = useChartFrameSizing({
 		width,
-		sizing,
-		aside,
-		aspect: outerAspect,
-		chrome: cartesianChrome(props, legend, listedReferences.size),
-		tickTarget: TICK_TARGET,
+		sizing: chartFrameSizing(height, aspectRatio),
+		legend,
+		entries: series.length + listedReferences.size,
+		title: props.title,
+		subtitle: props.subtitle,
 		orientation,
 	})
 
@@ -1111,8 +1074,8 @@ export function useChartCartesian<T>(
 		fixedWidth: width,
 		height: frameHeight,
 		reserve,
-		fill: frameFills(sizing),
-		outerAspect,
+		fill,
+		aspect,
 		tier: policy.tier,
 		legendRows: policy.legendRows,
 		axes: drawAxes,

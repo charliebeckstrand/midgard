@@ -6,11 +6,11 @@ import { useLocale } from '../../../providers/locale/context'
 import type { AccessibleName } from '../../../types/accessible-name'
 import { sameFieldElements } from '../../../utilities/same-elements'
 import { resolveAxes, type ScatterAxes } from '../engine/chart-axes/schema'
-import { SCATTER_HIT_SLACK, TICK_TARGET } from '../engine/chart-constants'
+import { SCATTER_HIT_SLACK } from '../engine/chart-constants'
 import type { Crosshair, ResolvedCrosshair } from '../engine/chart-crosshair'
 import { ChartCrosshair, crosshairSnaps, resolveCrosshair } from '../engine/chart-crosshair'
 import { ChartFrame } from '../engine/chart-frame/frame'
-import { chartFrameLayout, frameFills } from '../engine/chart-frame/sizing'
+import { chartFrameSizing } from '../engine/chart-frame/sizing'
 import {
 	bubbleCeiling,
 	type ScatterMark,
@@ -26,12 +26,11 @@ import {
 } from '../engine/chart-geometry/scatter'
 import { ChartHitArea } from '../engine/chart-hit-area'
 import { ChartLegend } from '../engine/chart-legend/legend'
-import { legendAside, legendBands, resolveLegend } from '../engine/chart-legend/schema'
+import { resolveLegend } from '../engine/chart-legend/schema'
 import { ChartMarksLayer } from '../engine/chart-marks/layer'
 import { POINT_UNPOP } from '../engine/chart-motion'
 import type { PlotRect } from '../engine/chart-orientation'
 import { snapTargets } from '../engine/chart-snap'
-import { headerLineCount } from '../engine/chart-tier'
 import { type ChartTooltipTrigger, resolveTooltip } from '../engine/chart-tooltip'
 import type { ChartMarkRef } from '../engine/context'
 import type { ChartBaseProps, ChartPress, ScatterChartSeries } from '../engine/types'
@@ -255,37 +254,28 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	// switch and each axis's domain, formatter, title, and grid participation.
 	const { draw, config: axesConfig } = useMemo(() => resolveAxes(axes), [axes])
 
-	// A live ratio carries on the figure wrapper, so a definite-height parent
-	// clamps the whole chart, and the plot measures the height a stacked legend
-	// leaves. A side legend instead keeps the ratio on the plot box and bands
-	// beside it. Resolved from the props, so it precedes the measurement below.
-	const aside = legendAside(resolvedLegend.value)
-
-	const { sizing, outerAspect } = chartFrameLayout(height, aspectRatio, aside)
-
 	// The scatter reads the intrinsic tier from its measured box, as a cartesian
 	// chart does: the `data-tier` styling hook, the legend's row cap, and the
-	// tick budget and number format of both value axes. The density target above
-	// caps the tick target, and a short box lowers it. The frame draws the title
-	// and subtitle inside the aspect box, so the chrome reserve holds their lines
-	// and the legend. chartFramePolicy resolves the tier against the figure's
-	// `width / ratio` less that chrome.
+	// tick budget and number format of both value axes. The density target
+	// caps the tick target, and a short box lowers it. A live ratio carries on the
+	// figure, so a definite-height parent clamps the whole chart, unless a side
+	// legend bands beside the plot.
 	const {
 		ref,
 		width: frameWidth,
 		height: frameHeight,
 		reserve,
 		policy,
+		fill,
+		aspect,
+		aside,
 	} = useChartFrameSizing({
 		width,
-		sizing,
-		aside,
-		aspect: outerAspect,
-		chrome: {
-			headerLines: headerLineCount(props.title, props.subtitle),
-			legend: legendBands(resolvedLegend.value, series.length),
-		},
-		tickTarget: TICK_TARGET,
+		sizing: chartFrameSizing(height, aspectRatio),
+		legend: resolvedLegend.value,
+		entries: series.length,
+		title: props.title,
+		subtitle: props.subtitle,
 	})
 
 	// Spark stands the chart's chrome down to bare marks: ScatterChartChrome and
@@ -504,8 +494,8 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 			fixedWidth={width}
 			height={frameHeight}
 			reserve={reserve}
-			fill={frameFills(sizing)}
-			aspect={outerAspect ?? undefined}
+			fill={fill}
+			aspect={aspect}
 			tier={policy.tier}
 			legend={
 				legendItems && (

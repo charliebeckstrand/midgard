@@ -11,7 +11,6 @@ import type { AccessibleName } from '../../../types/accessible-name'
 import { percentFormat, readoutFormat } from '../../../utilities/format-number'
 import { once } from '../../../utilities/once'
 import { sameFieldElements } from '../../../utilities/same-elements'
-import { TICK_TARGET } from '../engine/chart-constants'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartAspectRatio, chartFrameSizing } from '../engine/chart-frame/sizing'
 import {
@@ -24,15 +23,14 @@ import {
 } from '../engine/chart-geometry/seat'
 import { ChartHitArea } from '../engine/chart-hit-area'
 import { ChartLegend } from '../engine/chart-legend/legend'
-import { resolveLegend } from '../engine/chart-legend/schema'
+import { legendVisible, resolveLegend } from '../engine/chart-legend/schema'
 import { readoutCell } from '../engine/chart-series'
-import { headerLineCount } from '../engine/chart-tier'
 import { resolveTooltip } from '../engine/chart-tooltip'
 import { type ChartMarkRef, useChartFullscreen } from '../engine/context'
 import type { ChartBaseProps, ChartReadout } from '../engine/types'
 import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { markTargetAt } from '../engine/use-chart-pointer'
-import { sectorFrame, sectorLegendItems } from '../sector-chart/sector-chart-frame'
+import { sectorLegendItems } from '../sector-chart/sector-chart-frame'
 import { SeatChartHole } from './seat-chart-hole'
 import { SeatChartMajority } from './seat-chart-majority'
 import { SeatChartMarks } from './seat-chart-marks'
@@ -221,14 +219,7 @@ export function SeatChart(props: SeatChartProps) {
 		chartAspectRatio(aspectRatio, SEAT_ASPECT_RATIO, useChartFullscreen()),
 	)
 
-	const {
-		sizing: frameSizing,
-		frameAspect,
-		fill: fillFrame,
-		aside,
-		hasLegend,
-		stackedLegend,
-	} = sectorFrame(sizing, resolvedLegend.value, stableGroups.length)
+	const hasLegend = legendVisible(resolvedLegend.value, stableGroups.length)
 
 	const {
 		ref,
@@ -236,13 +227,16 @@ export function SeatChart(props: SeatChartProps) {
 		height: frameHeight,
 		reserve,
 		policy,
+		fill,
+		aspect,
+		aside,
 	} = useChartFrameSizing({
 		width,
-		sizing: frameSizing,
-		aside,
-		aspect: frameAspect,
-		chrome: { headerLines: headerLineCount(props.title, props.subtitle), legend: stackedLegend },
-		tickTarget: TICK_TARGET,
+		sizing,
+		legend: resolvedLegend.value,
+		entries: stableGroups.length,
+		title: props.title,
+		subtitle: props.subtitle,
 	})
 
 	const labels = stableGroups.map((group) => group.label)
@@ -357,8 +351,8 @@ export function SeatChart(props: SeatChartProps) {
 			fixedWidth={width}
 			height={frameHeight}
 			reserve={reserve}
-			fill={fillFrame}
-			aspect={frameAspect}
+			fill={fill}
+			aspect={aspect}
 			tier={policy.tier}
 			textHostRef={textHostRef}
 			legend={

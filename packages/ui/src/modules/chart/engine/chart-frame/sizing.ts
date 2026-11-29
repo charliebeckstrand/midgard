@@ -62,12 +62,12 @@ export function chartAspectRatio<Fit extends ChartAspectRatio | undefined>(
  * conflict with the ratio.
  *
  * @remarks The plot-only sizing: the ratio governs the drawing box alone. The
- * cartesian charts and the scatter read it through {@link chartFrameLayout}.
+ * cartesian charts, the scatter, the pie, and the seat chart measure through
+ * {@link useChartFrameSizing}, which reads it through {@link chartFrameLayout}.
  * That function moves a live ratio to the figure, unless a side legend bands
- * beside the plot. The pie and the donut read it through {@link sectorFrameSizing} when a
- * `height` or an `aspectRatio` is set. {@link sectorFrame} then folds a stacked
- * legend into the box. {@link HeatmapChart} reads it as it is, its range legend
- * never sharing the box.
+ * beside the plot. The pie reads it through {@link sectorFrameSizing} when a
+ * `height` or an `aspectRatio` is set. {@link HeatmapChart} reads it as it is,
+ * its range legend never sharing the box.
  * @internal
  */
 export function chartFrameSizing(
@@ -79,18 +79,6 @@ export function chartFrameSizing(
 	const ratio = parseAspectRatio(aspectRatio)
 
 	return ratio === null ? { mode: 'fill' } : { mode: 'aspect', ratio }
-}
-
-/**
- * Whether a frame's plot grows into its region's height rather than reserving
- * one: the free-form `fill` and stacked `aspect-fill` modes. The one place the
- * two fill modes are read together: distinct from {@link chartPolicy}'s `fill`
- * flag, which is the free-form mode alone.
- *
- * @internal
- */
-export function frameFills(sizing: FrameSizing): boolean {
-	return sizing.mode === 'fill' || sizing.mode === 'aspect-fill'
 }
 
 /**
@@ -113,31 +101,30 @@ export function frameFills(sizing: FrameSizing): boolean {
  * beside the plot at its own width. The drawing therefore holds its ratio next
  * to the panel, rather than sharing a box with it.
  *
+ * @param sizing - The plot-only sizing, from {@link chartFrameSizing} or
+ * {@link sectorFrameSizing}.
  * @param aside - Whether the legend bands beside the plot (a left / right panel)
  * rather than above or below it. A side legend keeps the ratio on the plot box.
  * Every other live-ratio frame carries it on the figure, so the parent can clamp
  * the chart.
  * @returns The `sizing` that {@link usePlotFrame} measures the plot box through,
- * and the `outerAspect`: the `width / height` that the figure reserves through
- * CSS `aspect-ratio`. The plot then fills the space that the natural size of
- * the legend leaves. `outerAspect` is `null` when the plot box carries the ratio
+ * and the `aspect`: the `width / height` that the figure reserves through CSS
+ * `aspect-ratio`. The plot then fills the space that the natural size of the
+ * legend leaves. `aspect` is `undefined` when the plot box carries the ratio
  * itself, or when nothing reserves one.
  * @internal
  */
 export function chartFrameLayout(
-	height: number | undefined,
-	aspectRatio: ChartAspectRatio,
+	sizing: FrameSizing,
 	aside: boolean,
-): { sizing: FrameSizing; outerAspect: number | null } {
-	const sizing = chartFrameSizing(height, aspectRatio)
-
-	// A fixed or free-form frame is legend-agnostic. A side legend bands beside
-	// the plot at its own width, so the plot box holds the ratio itself and the
-	// drawing never squeezes to fit the panel.
-	if (sizing.mode !== 'aspect' || aside) return { sizing, outerAspect: null }
+): { sizing: FrameSizing; aspect?: number } {
+	// A fixed, free-form, or content frame is legend-agnostic. A side legend bands
+	// beside the plot at its own width, so the plot box holds the ratio itself and
+	// the drawing never squeezes to fit the panel.
+	if (sizing.mode !== 'aspect' || aside) return { sizing }
 
 	// No legend or a stacked band: the figure carries the ratio and the plot
 	// measures its resolved height, so a definite-height parent clamps the chart
 	// (the box is law) rather than the drawing overflowing it.
-	return { sizing: { mode: 'aspect-fill', ratio: sizing.ratio }, outerAspect: sizing.ratio }
+	return { sizing: { mode: 'aspect-fill', ratio: sizing.ratio }, aspect: sizing.ratio }
 }

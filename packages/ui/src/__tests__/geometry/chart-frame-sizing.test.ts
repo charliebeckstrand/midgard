@@ -109,29 +109,36 @@ describe('chartFrameSizing', () => {
 
 describe('chartFrameLayout', () => {
 	it('carries a live ratio on the figure, and on the plot box beside a legend', () => {
-		expect(chartFrameLayout(undefined, '16/9', false)).toEqual({
+		expect(chartFrameLayout(chartFrameSizing(undefined, '16/9'), false)).toEqual({
 			sizing: { mode: 'aspect-fill', ratio: 16 / 9 },
-			outerAspect: 16 / 9,
+			aspect: 16 / 9,
 		})
 
-		expect(chartFrameLayout(undefined, '16/9', true)).toEqual({
+		expect(chartFrameLayout(chartFrameSizing(undefined, '16/9'), true)).toEqual({
 			sizing: { mode: 'aspect', ratio: 16 / 9 },
-			outerAspect: null,
 		})
 	})
 
-	// The figure carries `outerAspect` as a CSS `aspect-ratio` and the plot
-	// resolves its height from the ratio, so a negative one would both drop the
+	// The figure carries `aspect` as a CSS `aspect-ratio` and the plot resolves
+	// its height from the ratio, so a negative one would both drop the
 	// declaration and give the drawing a negative `viewBox` height.
 	it('rejects a negative "w/h" ratio on both the figure and the plot box', () => {
-		expect(chartFrameLayout(undefined, '-4/3', false)).toEqual({
+		expect(chartFrameLayout(chartFrameSizing(undefined, '-4/3'), false)).toEqual({
 			sizing: { mode: 'fill' },
-			outerAspect: null,
 		})
 
-		expect(chartFrameLayout(undefined, '-4/3', true)).toEqual({
+		expect(chartFrameLayout(chartFrameSizing(undefined, '-4/3'), true)).toEqual({
 			sizing: { mode: 'fill' },
-			outerAspect: null,
 		})
+	})
+
+	it('leaves a fixed or a content frame as it is', () => {
+		const content = { mode: 'content', hMargin: 8, vMargin: 8 } as const
+
+		expect(chartFrameLayout(chartFrameSizing(240, '16/9'), false)).toEqual({
+			sizing: { mode: 'fixed', height: 240 },
+		})
+
+		expect(chartFrameLayout(content, false)).toEqual({ sizing: content })
 	})
 })

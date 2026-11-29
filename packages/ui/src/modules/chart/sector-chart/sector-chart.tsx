@@ -8,16 +8,15 @@ import { k } from '../../../recipes/kata/chart'
 import { percentFormat, readoutFormat } from '../../../utilities/format-number'
 import { once } from '../../../utilities/once'
 import { categorySlots } from '../engine/chart-color/palette'
-import { MARK_GAP, TICK_TARGET } from '../engine/chart-constants'
+import { MARK_GAP } from '../engine/chart-constants'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartAspectRatio } from '../engine/chart-frame/sizing'
 import { CALLOUT_CHAR_WIDTH, pieSlices } from '../engine/chart-geometry/pie'
 import { ChartLegend } from '../engine/chart-legend/legend'
-import { resolveLegend } from '../engine/chart-legend/schema'
+import { legendVisible, resolveLegend } from '../engine/chart-legend/schema'
 import { ChartMarksLayer } from '../engine/chart-marks/layer'
 import { seriesDataKey } from '../engine/chart-motion'
 import { selectedIndices, seriesValues } from '../engine/chart-series'
-import { headerLineCount } from '../engine/chart-tier'
 import { resolveTooltip } from '../engine/chart-tooltip'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartBaseProps, ChartItemClick, PieChartSeries } from '../engine/types'
@@ -41,7 +40,6 @@ import {
 	donutCenterStyle,
 	drawnSelection,
 	resolveLabels,
-	sectorFrame,
 	sectorFrameSizing,
 	sectorLegendItems,
 	sectorReadout,
@@ -223,38 +221,31 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		showCallouts ? CALLOUT_FRAME : undefined,
 	)
 
-	// A live ratio with a stacked legend or with no legend describes the whole
-	// chart: the figure carries the ratio and the pie measures the height that the
-	// title and the legend leave. A side legend keeps the ratio on the pie box.
-	const {
-		sizing: frameSizing,
-		frameAspect,
-		fill: fillFrame,
-		aside,
-		hasLegend,
-		stackedLegend,
-	} = sectorFrame(sizing, resolvedLegend.value, data.length)
+	const hasLegend = legendVisible(resolvedLegend.value, data.length)
 
 	// The pie reads the same intrinsic tier as a cartesian chart from its measured
 	// box: the `data-tier` styling hook, and the legend's row cap so a many-slice
 	// stacked legend never overruns the frame the way it used to. It has no value
-	// ticks, so the density ceiling the tick target would clamp is moot here.
-	// The frame draws the title and subtitle inside the aspect box, so the chrome
-	// reserve holds their lines and the legend. chartFramePolicy resolves the tier
-	// against the figure's `width / ratio` less that chrome.
+	// ticks, so the density ceiling the tick target would clamp is moot here. A
+	// live ratio with a stacked legend or with no legend describes the whole chart:
+	// the figure carries the ratio and the pie measures the height that the title
+	// and the legend leave. A side legend keeps the ratio on the pie box.
 	const {
 		ref,
 		width: frameWidth,
 		height: frameHeight,
 		reserve,
 		policy,
+		fill,
+		aspect,
+		aside,
 	} = useChartFrameSizing({
 		width,
-		sizing: frameSizing,
-		aside,
-		aspect: frameAspect,
-		chrome: { headerLines: headerLineCount(props.title, props.subtitle), legend: stackedLegend },
-		tickTarget: TICK_TARGET,
+		sizing,
+		legend: resolvedLegend.value,
+		entries: data.length,
+		title: props.title,
+		subtitle: props.subtitle,
 	})
 
 	// The labels fit the column. Each share stays whole, and a name too long for
@@ -457,8 +448,8 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 			fixedWidth={width}
 			height={frameHeight}
 			reserve={reserve}
-			fill={fillFrame}
-			aspect={frameAspect}
+			fill={fill}
+			aspect={aspect}
 			tier={policy.tier}
 			legend={
 				legendItems && (

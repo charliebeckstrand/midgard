@@ -630,7 +630,7 @@ export function ChartCartesianFrame({
 			height={chart.height}
 			reserve={chart.reserve}
 			fill={chart.fill}
-			aspect={chart.outerAspect ?? undefined}
+			aspect={chart.aspect}
 			// The callouts draw over the whole drawing, so no rule or label cuts a badge.
 			layer={
 				callouts.length > 0 && (
