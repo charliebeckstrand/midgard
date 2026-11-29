@@ -947,6 +947,19 @@ describe('test isolation boundary', () => {
 		).toBe(true)
 	})
 
+	// The viewport rules below hold only when a page runs one file at a time.
+	// With `isolate: false`, Vitest sends the files of each worker to the same
+	// page, and a viewport that one file sets changes the window of each file
+	// beside it.
+	it('runs one browser file at a time in each page', () => {
+		const browser = readFileSync(join(uiRoot, 'vitest.browser.config.ts'), 'utf8')
+
+		expect(
+			/^\s*fileParallelism: false/m.test(browser),
+			'vitest.browser.config.ts runs files in parallel. The files of each worker then share one page at the same time, and a viewport that one file sets reaches the cases of the others',
+		).toBe(true)
+	})
+
 	it('sets a browser viewport only in a beforeAll', () => {
 		const loose = collectPatternViolations({
 			dir: join(testsDir, 'browser'),

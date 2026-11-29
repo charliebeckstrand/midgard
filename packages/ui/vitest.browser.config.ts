@@ -531,6 +531,17 @@ export default defineConfig({
 		// `module-mocks` setup files are the only doubles, and they toggle per
 		// instance).
 		isolate: false,
+		// One file at a time. With `isolate: false`, Vitest sends the files of
+		// each worker to the same page, so the files of three workers ran in one
+		// window at the same time. A file then changed the window of the files
+		// beside it. For example, the `beforeAll` viewport of `lightbox-corners`
+		// changed the width in a case of `active-indicator-morph-radius`. Motion
+		// starts no layout animation for 250ms after a change of the width, so the
+		// Segment marker moved with no morph. The viewport rules of
+		// `test-isolation-boundary.test.ts` and `settleViewport` in
+		// `browser/setup/viewport.ts` hold only when each page runs one file at a
+		// time. The CI job gets more shards to pay for the lost parallelism.
+		fileParallelism: false,
 		// The shuffle `vitest.config.ts` runs, and for the same reason: an order
 		// dependency between files that share a page fails early rather than once
 		// a file moves. It could not land while clicks died at random after a

@@ -251,20 +251,22 @@ jobs:
   # download that would otherwise serialize into every gate run. What it covers
   # is CONVENTIONS.md §10.5.
   #
-  # Two shards, each with half of the test files. Before, one
-  # job ran the whole suite beside `docs:build` (the `docs` job now). Each half
-  # pays the start of the browser and of its six Chromium instances again, and
-  # that start is a large part of a half. So a third shard gives less back than
-  # the second.
+  # Four shards, each with a quarter of the test files. Before, one
+  # job ran the whole suite beside `docs:build` (the `docs` job now). Each
+  # shard pays the start of the browser and of its six Chromium instances
+  # again. The suite runs one file at a time (`fileParallelism` in
+  # packages/ui/vitest.browser.config.ts), so a shard takes about twice as long
+  # as a shard with files in parallel. Four shards keep the time of the job
+  # near the time of two shards with files in parallel.
   browser:
-    name: browser (${{ matrix.shard }}/2)
+    name: browser (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       # Let the other shard finish, so that one run shows each failure.
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -276,7 +278,7 @@ jobs:
       - uses: ./.github/actions/playwright
       # Filtered to `ui`, as in `compiler`. `COVERAGE` turns on the coverage of
       # the suite and scales its budgets (packages/ui/vitest.browser.config.ts).
-      - run: pnpm turbo run test:browser --filter=ui --summarize -- --shard=${{ matrix.shard }}/2
+      - run: pnpm turbo run test:browser --filter=ui --summarize -- --shard=${{ matrix.shard }}/4
         env:
           COVERAGE: 1
       # The coverage of this shard, for the `coverage` job. A Turbo cache hit
