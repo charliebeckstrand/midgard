@@ -40,11 +40,18 @@ type ColorPickerBaseProps = {
 	 */
 	placement?: FloatingPlacement
 	/**
+	 * Controlled open state of the panel. Pair it with `onOpenChange`.
+	 * @defaultValue Uncontrolled, with `defaultOpen` as the first state.
+	 */
+	open?: boolean
+	/**
+	 * Initial open state of the panel when uncontrolled.
+	 * @defaultValue false
+	 */
+	defaultOpen?: boolean
+	/**
 	 * Fires when the floating panel opens or closes, whatever drove it: the trigger, an
 	 * outside press, or `Escape`.
-	 *
-	 * Observation only. The picker owns its open state and there is no `open` prop to pair
-	 * with. Use this to mirror the state elsewhere, not to drive it.
 	 */
 	onOpenChange?: (open: boolean) => void
 	/**
@@ -64,10 +71,16 @@ type ColorPickerBaseProps = {
 	 * focusable and keeps its tab stop, so a keyboard or a screen reader can read
 	 * the color. A press, Enter, Space, or an arrow key does not open the panel. The trigger
 	 * sets `aria-readonly`. A panel that is open when `readOnly` turns on can
-	 * still close.
+	 * still close. A controlled `open` still shows the panel, but its controls
+	 * are disabled.
 	 * @defaultValue `false`, or the state of the enclosing Control.
 	 */
 	readOnly?: boolean
+	/**
+	 * Marks the field required, and sets `aria-required` on the trigger.
+	 * @defaultValue `false`, or the state of the enclosing Control.
+	 */
+	required?: boolean
 	/**
 	 * Sets the invalid state on or off, over the bound field and the Control.
 	 * When omitted, inherits from Control / Form context.
@@ -85,6 +98,21 @@ type ColorPickerBaseProps = {
 	 * the `initialFocus` of a `DialogPanel`, or focus it on mount.
 	 */
 	ref?: Ref<HTMLButtonElement>
+	/**
+	 * The id of the trigger. It wins over the id of an enclosing `<Control>` or
+	 * `<Field>`.
+	 */
+	id?: string
+	/**
+	 * Ids of the elements that describe the trigger, merged ahead of the
+	 * description and error ids of the enclosing Field.
+	 */
+	'aria-describedby'?: string
+	/**
+	 * Ids of the elements that name the trigger, merged after the label of the
+	 * enclosing Field. While it is set, `aria-label` does not name the trigger.
+	 */
+	'aria-labelledby'?: string
 	className?: string
 }
 
@@ -110,8 +138,9 @@ export type ColorPickerProps = ColorPickerBaseProps & ColorValueProps
  *
  * The trigger has `role="combobox"`, as the trigger of `DatePicker` has. Its
  * value is the hex code that it shows, so a screen reader announces the color
- * after the name. ArrowDown and ArrowUp open the panel, as on `DatePicker`. It sets `aria-required` from the enclosing Control, and
- * `aria-readonly` from its prop or from the enclosing Control.
+ * after the name. ArrowDown and ArrowUp open the panel, as on `DatePicker`. It
+ * sets `aria-required` and `aria-readonly` from its props or from the
+ * enclosing Control.
  *
  * @see {@link ColorPanel} for the inline variant.
  */
@@ -119,6 +148,8 @@ export function ColorPicker(props: ColorPickerProps) {
 	const {
 		alpha = false,
 		swatches,
+		open,
+		defaultOpen,
 		onOpenChange,
 		placement = 'bottom-start',
 		size,
@@ -139,10 +170,16 @@ export function ColorPicker(props: ColorPickerProps) {
 		alpha,
 		// As in ColorPanel: the format discriminant erases into a widened handler.
 		onValueChange: props.onValueChange as unknown as ((value: string | Hsva) => void) | undefined,
+		open,
+		defaultOpen,
 		onOpenChange,
 		placement,
 		disabled,
 		readOnly,
+		required: props.required,
+		id: props.id,
+		'aria-describedby': props['aria-describedby'],
+		'aria-labelledby': props['aria-labelledby'],
 		invalid: props.invalid,
 	})
 
@@ -174,13 +211,14 @@ export function ColorPicker(props: ColorPickerProps) {
 				size={size}
 			>
 				{/* The picker owns the color, and the panel reads and writes its HSVA
-				    with no wire round trip. */}
+				    with no wire round trip. A read-only picker writes no color, so a
+				    panel that a controlled `open` shows is disabled. */}
 				<ColorPanelView
 					hsva={state.hsva}
 					setHsva={state.setHsva}
 					alpha={alpha}
 					swatches={swatches}
-					disabled={state.disabled}
+					disabled={state.disabled || state.readOnly}
 				/>
 			</ColorPickerContent>
 		</div>

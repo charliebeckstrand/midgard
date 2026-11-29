@@ -4,7 +4,7 @@ import { Control } from '../../components/control'
 import { DatePicker, type DatePickerProps } from '../../components/date-picker'
 import { DatePickerCalendarButton } from '../../components/date-picker/date-picker-calendar-button'
 import { useDatePickerState } from '../../components/date-picker/use-date-picker-state'
-import { Field, Label } from '../../components/fieldset'
+import { Description, Field, Label } from '../../components/fieldset'
 import { Form } from '../../modules/form'
 import { LocaleProvider } from '../../providers/locale'
 import {
@@ -1739,6 +1739,110 @@ describe('DatePicker input', () => {
 
 		// aria-controls persists while the calendar is open.
 		expect(input).toHaveAttribute('aria-controls')
+	})
+})
+
+describe('DatePicker field props', () => {
+	// Each mode takes the four props, as Listbox does. The `input` mode passes
+	// them to the typed field in place of the trigger.
+	const modes: [string, DatePickerProps, string][] = [
+		['single', {}, 'datepicker-button'],
+		['range', { range: true }, 'datepicker-button'],
+		['relative', { relative: true }, 'datepicker-button'],
+		['input', { input: true }, 'datepicker-input'],
+	]
+
+	it.for(modes)('marks the %s field required', ([, mode, slot]) => {
+		const { container } = renderUI(<DatePicker {...mode} aria-label="Due date" required />)
+
+		// The typed field takes the native `required`, and a trigger `aria-required`.
+		expect(getSlot(container, slot)).toBeRequired()
+	})
+
+	it.for(modes)(
+		'lets required={false} on the %s field win over a required Control',
+		([, mode, slot]) => {
+			const { container } = renderUI(
+				<Control required>
+					<DatePicker {...mode} aria-label="Due date" required={false} />
+				</Control>,
+			)
+
+			expect(getSlot(container, slot)).not.toBeRequired()
+		},
+	)
+
+	it.for(modes)('puts the id on the %s field', ([, mode, slot]) => {
+		const { container } = renderUI(<DatePicker {...mode} aria-label="Due date" id="due" />)
+
+		expect(getSlot(container, slot)).toHaveAttribute('id', 'due')
+	})
+
+	it.for(modes)(
+		'keeps an explicit id on the %s field over the Control id, and warns',
+		([, mode, slot]) => {
+			const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+			const { container } = renderUI(
+				<Control id="deadline">
+					<DatePicker {...mode} aria-label="Due date" id="due" />
+				</Control>,
+			)
+
+			expect(getSlot(container, slot)).toHaveAttribute('id', 'due')
+
+			expect(warn).toHaveBeenCalledWith(expect.stringContaining('htmlFor="due"'))
+		},
+	)
+
+	it.for(modes)(
+		'merges aria-describedby on the %s field ahead of the Field ids',
+		([, mode, slot]) => {
+			const { container } = renderUI(
+				<>
+					<p id="hint">Pick a weekday.</p>
+					<Field>
+						<Label>Due date</Label>
+						<Description>The day the task ends.</Description>
+						<DatePicker {...mode} aria-describedby="hint" />
+					</Field>
+				</>,
+			)
+
+			const ids = getSlot(container, slot).getAttribute('aria-describedby')?.split(' ') ?? []
+
+			expect(ids[0]).toBe('hint')
+
+			expect(ids).toHaveLength(2)
+		},
+	)
+
+	it.for(modes)(
+		'names the %s field from the Field label, then aria-labelledby',
+		([, mode, slot]) => {
+			const { container } = renderUI(
+				<>
+					<span id="booking">Booking</span>
+					<Field>
+						<Label>Due date</Label>
+						<DatePicker {...mode} aria-labelledby="booking" />
+					</Field>
+				</>,
+			)
+
+			expect(getSlot(container, slot)).toHaveAccessibleName('Due date Booking')
+		},
+	)
+
+	it.for(modes)('names a bare %s field from aria-labelledby over aria-label', ([, mode, slot]) => {
+		const { container } = renderUI(
+			<>
+				<span id="booking">Booking</span>
+				<DatePicker {...mode} aria-label="Due date" aria-labelledby="booking" />
+			</>,
+		)
+
+		expect(getSlot(container, slot)).toHaveAccessibleName('Booking')
 	})
 })
 

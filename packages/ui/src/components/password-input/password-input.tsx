@@ -1,8 +1,7 @@
 'use client'
 
 import { Eye, EyeOff } from 'lucide-react'
-import { useState } from 'react'
-import { useReportedChange } from '../../hooks/use-reported-change'
+import { useControllableFlag } from '../../hooks/use-controllable'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { useControlProps } from '../control/use-control-props'
@@ -18,18 +17,27 @@ const messages = defineMessages({
 	},
 })
 
-/** Props for {@link PasswordInput}: {@link InputProps} (less `type`/`suffix`) plus the visibility-toggle switch. */
+/** Props for {@link PasswordInput}: {@link InputProps} (less `type`/`suffix`) plus the reveal state and its toggle. */
 export type PasswordInputProps = Omit<InputProps, 'type' | 'suffix'> & {
 	/** Renders the suffix show/hide toggle. Pass `false` to suppress it. @defaultValue true */
 	showToggle?: boolean
 	/**
-	 * Fires when the plaintext goes on or off screen.
+	 * Shows the password as plain text. Use it with `onVisibleChange` to keep
+	 * the reveal in the state of the caller, for example to show two fields
+	 * from one switch. A disabled field masks the password while this is `true`.
+	 * @defaultValue Uncontrolled, with `defaultVisible` as the first state.
+	 */
+	visible?: boolean
+	/**
+	 * Shows the password as plain text at mount, when `visible` is not set.
+	 * @defaultValue false
+	 */
+	defaultVisible?: boolean
+	/**
+	 * Fires when the toggle asks to show or mask the password.
 	 *
-	 * The field owns the reveal and the button that flips it. Both `type` and
-	 * `suffix` are omitted from the props, so a caller has no channel to read it
-	 * through. Use it to log the reveal, or to hide something else beside the
-	 * field while the password shows. It reports what is actually on screen: a
-	 * disabled field re-masks, and that re-mask reports `false`.
+	 * A disabled field masks the password but keeps `visible`, so the mask does
+	 * not fire this. A change of `visible` from the caller does not fire it.
 	 */
 	onVisibleChange?: (visible: boolean) => void
 }
@@ -75,12 +83,18 @@ function VisibilityToggle({ visible, onToggle, label, disabled }: ToggleProps) {
  */
 export function PasswordInput({
 	showToggle = true,
+	visible: visibleProp,
+	defaultVisible,
 	onVisibleChange,
 	...props
 }: PasswordInputProps) {
 	const intl = useIntl()
 
-	const [visible, setVisible] = useState(false)
+	const [visible, setVisible] = useControllableFlag({
+		value: visibleProp,
+		defaultValue: defaultVisible,
+		onValueChange: onVisibleChange,
+	})
 
 	// The toggle reads the resolution of the Input, so the two cannot diverge. A
 	// disabled field disables the toggle and masks the value again, because the
@@ -89,10 +103,6 @@ export function PasswordInput({
 	const { disabled } = useControlProps({ disabled: props.disabled })
 
 	const revealed = visible && !disabled
-
-	// The flag is derived from the toggle and the resolved disabled state, so the
-	// report watches the committed value rather than the toggle's own call site.
-	useReportedChange(revealed, onVisibleChange)
 
 	return (
 		<Input

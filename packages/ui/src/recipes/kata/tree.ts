@@ -11,7 +11,7 @@ import { defineKata, mode } from '../../core/recipe'
 import { dan, hannou, iro, kasane, kokkaku, narabi, sen, ugoki } from '../kiso'
 import { rest } from '../kumi/check'
 
-const { cursor, fg, turn } = hannou
+const { cursor, disabled, fg, turn } = hannou
 const { text } = iro
 const { rounded } = kasane
 const { flex, nest, touch } = narabi
@@ -95,6 +95,7 @@ export const k = defineKata(
 							...row,
 							text.muted,
 							fg.hover,
+							...disabled.base,
 							rounded.lg,
 							focus.inset,
 							...cursor,

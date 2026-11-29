@@ -25,6 +25,11 @@ export type ControlPickerTriggerState = {
 	/** The id of the dialog panel. The trigger names it in `aria-controls` while open. */
 	dialogId?: string
 	describedBy?: string
+	/**
+	 * The ids that name the trigger. When it is set, the trigger takes no
+	 * fallback name.
+	 */
+	labelledBy?: string
 	setReference: (node: HTMLElement | null) => void
 	getReferenceProps: () => Record<string, unknown>
 	/** Sets the native `disabled` attribute. */
@@ -75,10 +80,11 @@ type ControlPickerTriggerProps = {
  * combobox takes its value from its content, so a screen reader announces the
  * value after the name. The role also makes `aria-readonly` and
  * `aria-required` valid. A Label of the enclosing Field names the trigger
- * through its `for`. Only where no label names it does the trigger take the
- * name `label` (WCAG 4.1.2). A read-only trigger keeps its tab stop, so a
- * keyboard or a screen reader can reach it and read the value. Only `disabled`
- * sets the native `disabled` attribute.
+ * through its `for`. An `aria-labelledby` from the state names the trigger
+ * in place of that native label. Only where no label names it does the
+ * trigger take the name `label` (WCAG 4.1.2). A read-only trigger keeps its
+ * tab stop, so a keyboard or a screen reader can reach it and read the value.
+ * Only `disabled` sets the native `disabled` attribute.
  * @internal
  */
 export function ControlPickerTrigger({
@@ -99,6 +105,7 @@ export function ControlPickerTrigger({
 		triggerId,
 		dialogId,
 		describedBy,
+		labelledBy,
 		setReference,
 		getReferenceProps,
 		disabled = false,
@@ -134,7 +141,10 @@ export function ControlPickerTrigger({
 					type="button"
 					id={triggerId}
 					role="combobox"
-					aria-label={fallbackLabel}
+					// An `aria-labelledby` wins over an `aria-label` in the name, so the
+					// fallback name stays off.
+					aria-label={labelledBy ? undefined : fallbackLabel}
+					aria-labelledby={labelledBy}
 					aria-haspopup="dialog"
 					aria-expanded={open}
 					aria-controls={open ? dialogId : undefined}

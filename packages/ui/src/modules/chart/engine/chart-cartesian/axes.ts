@@ -8,7 +8,12 @@
 import { compactTickFormat, readoutFormat, tickFormat } from '../../../../utilities/format-number'
 import type { CartesianAxes, ChartValueAxisId } from '../chart-axes/schema'
 import type { CartesianLayout, ChartValueAxisInput } from '../chart-layout'
-import { type ChartReferenceLine, categoryRows, isCategoryReference } from '../chart-reference'
+import {
+	type ChartReferenceLine,
+	categoryRows,
+	isCallout,
+	isCategoryReference,
+} from '../chart-reference'
 import { type BandScale, bandBoundaries, type ValueScale } from '../chart-scale'
 import type { SeriesMeta } from '../chart-series'
 import type { CartesianChartProps } from '../types'
@@ -303,8 +308,8 @@ export function buildReferences(
  * rule marks the row of its category ({@link categoryRows}). On a chart that draws bars it sits
  * at the leading edge of the slot, between its category and the one before, so
  * it does not cut through a bar. Otherwise it sits at the band center, where
- * the line points are. A value rule, a category that no row carries, or a rule
- * toggled off through its legend chip holds its slot with `null`.
+ * the line points are. A value rule, a callout, a category that no row carries,
+ * or a rule toggled off through its legend chip holds its slot with `null`.
  *
  * @internal
  */
@@ -320,7 +325,8 @@ export function buildCategoryReferences(
 	const rows = categoryRows(rawCategories)
 
 	return reference.map((line, at) => {
-		const index = isCategoryReference(line) ? rows.get(line.category) : undefined
+		const index =
+			isCategoryReference(line) && !isCallout(line) ? rows.get(line.category) : undefined
 
 		if (index === undefined || hidden.has(at)) return null
 

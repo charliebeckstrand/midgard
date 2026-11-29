@@ -26,6 +26,12 @@ export type ChartGenerationProps = {
 	className?: string
 	/** The pointer posture of the group; `'none'` for content that never takes the pointer. */
 	pointerEvents?: 'none'
+	/**
+	 * The element of the group: an SVG `g`, or an HTML `div` for content that
+	 * draws in HTML over the SVG.
+	 * @defaultValue 'g'
+	 */
+	element?: 'g' | 'div'
 	children: ReactNode
 }
 
@@ -35,7 +41,8 @@ export type ChartGenerationProps = {
  *
  * The reveal plays when the content first mounts. Later geometry changes animate
  * in place on stable keys and never replay it: that is the resize path. A
- * genuine data change replays it out-then-in. The group is a `m.g` keyed by
+ * genuine data change replays it out-then-in. The group is a `m.g` (or a
+ * `m.div`) keyed by
  * {@link ChartGenerationProps.dataKey}, in an `AnimatePresence mode="wait"`. The
  * outgoing generation runs its reverse reveal fully before the incoming
  * generation reveals the new data. Each child's `exit` target is the `initial`
@@ -59,6 +66,7 @@ export function ChartGeneration({
 	slot,
 	className,
 	pointerEvents,
+	element = 'g',
 	children,
 }: ChartGenerationProps) {
 	const reducedMotion = usePrefersReducedMotion()
@@ -78,28 +86,37 @@ export function ChartGeneration({
 		setHeld({ dataKey, generation })
 	}
 
+	// An HTML group takes the pointer posture as a style, not as an attribute.
+	const html = element === 'div' ? { style: { pointerEvents } } : null
+
 	if (!animate) {
-		return (
+		return html ? (
+			<div data-slot={slot} className={className} {...html}>
+				{children}
+			</div>
+		) : (
 			<g data-slot={slot} className={className} pointerEvents={pointerEvents}>
 				{children}
 			</g>
 		)
 	}
 
+	const shared = { 'data-slot': slot, 'data-generation': generation, className }
+
 	return (
 		<ReducedMotion>
 			{/* No mark animates its layout, so the presence keeps one context value
 			    through a render. */}
 			<AnimatePresence mode="wait" presenceAffectsLayout={false}>
-				<m.g
-					key={generation}
-					data-slot={slot}
-					data-generation={generation}
-					className={className}
-					pointerEvents={pointerEvents}
-				>
-					{children}
-				</m.g>
+				{html ? (
+					<m.div key={generation} {...shared} {...html}>
+						{children}
+					</m.div>
+				) : (
+					<m.g key={generation} {...shared} pointerEvents={pointerEvents}>
+						{children}
+					</m.g>
+				)}
 			</AnimatePresence>
 		</ReducedMotion>
 	)

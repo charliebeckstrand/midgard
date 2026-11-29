@@ -21,6 +21,17 @@ export type ContextMenuProps = ContextMenuConfig & {
 	 */
 	disabled?: boolean
 	/**
+	 * Fires when the menu opens or closes: a right-click, a key, or a long press
+	 * opens it, and an item, an outside press, or `Escape` closes it. Use it to
+	 * show the state on the content, such as a highlight on the row of an open
+	 * menu.
+	 *
+	 * Observation only. The menu opens at the point of the right-click, and a
+	 * controlled `open` has no point to open at, so there is no `open` or
+	 * `defaultOpen` prop.
+	 */
+	onOpenChange?: (open: boolean) => void
+	/**
 	 * Accessible name for the menu. A context menu has no trigger to name it, so
 	 * give it a name such as "Row actions".
 	 */
@@ -70,6 +81,7 @@ export function ContextMenu({
 	insert,
 	capped,
 	disabled = false,
+	onOpenChange,
 	'aria-label': ariaLabel,
 	className,
 	children,
@@ -84,7 +96,7 @@ export function ContextMenu({
 	const off = disabled || entries.length === 0
 
 	return (
-		<Menu className={className} capped={capped} disabled={off}>
+		<Menu className={className} capped={capped} disabled={off} onOpenChange={onOpenChange}>
 			{children}
 
 			<MenuContent aria-label={ariaLabel}>

@@ -1,13 +1,18 @@
 'use client'
 
-import { type ComponentProps, useCallback, useMemo, useState } from 'react'
+import { type ComponentProps, type FocusEvent, useCallback, useMemo, useState } from 'react'
+import { ControlContext, useControl } from '../../../components/control/context'
+import { useControlProps } from '../../../components/control/use-control-props'
+import { useControlScope } from '../../../components/control/use-control-scope'
 import { Fieldset } from '../../../components/fieldset'
 import { cn } from '../../../core/cn'
 import { useStableEvent } from '../../../hooks/use-stable-event'
-import { ControlLockContext, useControlLock } from '../../../primitives/control/context'
+import { ControlLockContext } from '../../../primitives/control/context'
+import { useFormValue } from '../../../primitives/form/use-form-value'
 import { k } from '../../../recipes/kata/query-builder'
 import type { Orientation } from '../../../types/orientation'
 import { adaptive, type Responsive } from '../../../utilities/responsive'
+import { createGroup } from '../engine/query-node'
 import type { QueryField, QueryGroup } from '../engine/types'
 import type { QueryBuilderStateValue } from './context'
 import { QueryBuilderProvider } from './context'
@@ -29,16 +34,36 @@ export const QUERY_BUILDER_ORIENTATION = adaptive({
  * The root `<fieldset>` takes the rest. The builder writes its groups itself, so it takes no
  * `children`. `defaultValue` holds a query tree.
  */
-export type QueryBuilderProps = Omit<ComponentProps<'fieldset'>, 'children' | 'defaultValue'> & {
+export type QueryBuilderProps = Omit<
+	ComponentProps<'fieldset'>,
+	'children' | 'defaultValue' | 'name'
+> & {
 	/** Fields available to rules, each with a type and operator set. */
 	fields: QueryField[]
 	/** Controlled query tree. Pair it with `onValueChange`. */
 	value?: QueryGroup
-	/** Initial query tree when uncontrolled. Omitted, the tree starts as an empty `and` group. */
+	/**
+	 * Initial query tree when uncontrolled. Omitted, the tree starts as an empty
+	 * `and` group. A bound field ignores it, because `Form.defaultValues` gives
+	 * the start value.
+	 */
 	defaultValue?: QueryGroup
-	/** Fires when an edit changes the query, with the next query tree. */
+	/** Fires when an edit changes the query, with the next query tree. It also fires when a Form field holds the query. */
 	onValueChange?: (value: QueryGroup) => void
-	/** Disables every control in the tree. @defaultValue false */
+	/**
+	 * Binds the query tree to the enclosing Form field of this name (CONVENTIONS
+	 * §7.2). An explicit `value` wins over the field. The builder registers its
+	 * root under the name, so a refused submit and a link of a `FormErrorSummary`
+	 * move the focus to the first part of the builder. The root `<fieldset>`
+	 * does not take the name.
+	 */
+	name?: string
+	/** Id for the root `<fieldset>`; resolves through the explicit prop, then an enclosing `<Control>` / `<Field>`. */
+	id?: string
+	/**
+	 * Disables every control in the tree.
+	 * @defaultValue `false`, or the state of the enclosing Control or Field.
+	 */
 	disabled?: boolean
 	/**
 	 * Shows the query and refuses each edit. The builder is a lock scope: each
@@ -46,9 +71,15 @@ export type QueryBuilderProps = Omit<ComponentProps<'fieldset'>, 'children' | 'd
 	 * in the tab order, so a reader can still reach and read the rules. A
 	 * builder in a locked scope, such as a `Form` while a submit runs, is
 	 * read-only too.
-	 * @defaultValue false
+	 * @defaultValue `false`, or the state of the enclosing Control or Field.
 	 */
 	readOnly?: boolean
+	/**
+	 * Forces the invalid state of the root `<fieldset>`. When omitted, the
+	 * builder takes it from the bound Form field and the enclosing Control.
+	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
+	 */
+	invalid?: boolean
 	/**
 	 * Allows nested groups via an "Add group" action. Set `false` for a flat list
 	 * of rules joined by AND/OR.
@@ -116,6 +147,10 @@ export type QueryBuilderProps = Omit<ComponentProps<'fieldset'>, 'children' | 'd
  * moves it to a neighbor (WCAG 2.4.3). The summary of its subtree describes
  * each nested group, so a screen reader can tell two groups apart.
  *
+ * In a `<Field>` or `<Control>`, the root `<fieldset>` takes the id, the
+ * description, and the validation state of that wrapper. The parts of the
+ * tree do not, because the wrapper is for the whole builder.
+ *
  * @remarks A field whose value is not a primitive, such as a related record or
  * a set of tokens, names a custom editor with its `editor` key, and a
  * `QueryValueEditorProvider` above the builder holds the editor. A `set`
@@ -126,28 +161,71 @@ export function QueryBuilder({
 	value,
 	defaultValue,
 	onValueChange,
-	disabled = false,
-	readOnly = false,
+	name,
+	id,
+	disabled: disabledProp,
+	readOnly,
+	invalid,
+	'aria-describedby': ariaDescribedBy,
 	allowGroups = true,
 	hideFieldSelector = false,
 	orientation = QUERY_BUILDER_ORIENTATION,
 	requireRule = false,
 	reorder = false,
 	className,
+	onBlur,
 	...props
 }: QueryBuilderProps) {
-	const { root, actions, register } = useQueryBuilderTree({
-		fields,
+	// The tree of a bound field with no value yet. It keeps its id across renders.
+	const [empty] = useState(() => createGroup('and'))
+
+	const form = useFormValue<QueryGroup>(name, {
 		value,
-		defaultValue,
-		onValueChange,
+		defaultValue: defaultValue ?? empty,
+		onValueChange: onValueChange && ((next) => next && onValueChange(next)),
 	})
 
+	const shared = useControlProps({
+		id,
+		disabled: disabledProp,
+		readOnly,
+		invalid: form.invalid,
+		explicitInvalid: invalid,
+		'aria-describedby': ariaDescribedBy,
+	})
+
+	const scope = useControlScope(name, shared.id)
+
+	// A fieldset is not a labelable element, so the Label of a Field names the
+	// group through its id. An explicit name wins.
+	const control = useControl()
+
+	const labelledBy =
+		props['aria-labelledby'] ??
+		(props['aria-label'] === undefined ? control?.labelledBy : undefined)
+
+	const disabled = Boolean(shared.disabled)
+
 	// A read-only builder locks its parts. It never unlocks a scope around it,
-	// such as a `Form` that submits.
-	const locked = useControlLock() || readOnly
+	// such as a `Form` that submits, because `useControlProps` reads that lock.
+	const locked = Boolean(shared.readOnly)
+
+	const { root, actions, register } = useQueryBuilderTree({
+		fields,
+		value: form.value ?? empty,
+		onValueChange: form.setValue,
+	})
 
 	const getRoot = useStableEvent(() => root)
+
+	// The builder is touched when the focus leaves it, and not when the focus
+	// moves to a different part of it. The handler of the consumer cannot stop
+	// the touch.
+	function handleBlur(event: FocusEvent<HTMLFieldSetElement>) {
+		onBlur?.(event)
+
+		if (!event.currentTarget.contains(event.relatedTarget)) form.setTouched()
+	}
 
 	const [move] = useState(() => createQueryMove(getRoot))
 
@@ -175,12 +253,20 @@ export function QueryBuilder({
 			<Fieldset
 				data-slot="query-builder"
 				{...props}
+				id={scope.id}
+				aria-labelledby={labelledBy}
+				aria-describedby={shared['aria-describedby']}
+				{...shared.validation}
 				disabled={disabled}
 				className={cn(slots.base, className)}
+				onBlur={handleBlur}
 			>
-				<ControlLockContext value={locked}>
-					<QueryBuilderGroup group={root} root />
-				</ControlLockContext>
+				{/* The id and the description of a wrapper are for the root alone. */}
+				<ControlContext value={undefined}>
+					<ControlLockContext value={locked}>
+						<QueryBuilderGroup group={root} root />
+					</ControlLockContext>
+				</ControlContext>
 			</Fieldset>
 		</QueryBuilderProvider>
 	)

@@ -5,6 +5,8 @@ import type { Mount } from '../../primitives/mount'
 
 type TreeContextValue = {
 	depth: number
+	/** A disabled item disables each item in its group, so the group passes it down. */
+	disabled: boolean
 	indent: boolean
 	mount: Mount
 }

@@ -242,6 +242,12 @@ export type DatePickerBaseProps = {
 	 */
 	readOnly?: boolean
 	/**
+	 * Marks the field required. It sets `aria-required` on the trigger, or the
+	 * native `required` on the typed field in `input` mode.
+	 * @defaultValue `false`, or the state of the enclosing Control.
+	 */
+	required?: boolean
+	/**
 	 * Sets the invalid state on or off, over the bound field and the Control.
 	 * When omitted, inherits from Control / Form context.
 	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
@@ -265,6 +271,21 @@ export type DatePickerBaseProps = {
 	 * @defaultValue `'Date'`, in the language of the reader.
 	 */
 	'aria-label'?: string
+	/**
+	 * The id of the trigger, or of the typed field in `input` mode. It wins over
+	 * the id of an enclosing `<Control>` or `<Field>`.
+	 */
+	id?: string
+	/**
+	 * Ids of the elements that describe the field, merged ahead of the
+	 * description and error ids of the enclosing Field.
+	 */
+	'aria-describedby'?: string
+	/**
+	 * Ids of the elements that name the field, merged after the label of the
+	 * enclosing Field. While it is set, `aria-label` does not name the field.
+	 */
+	'aria-labelledby'?: string
 }
 
 /**
@@ -315,8 +336,9 @@ export type DatePickerProps = DatePickerBaseProps &
  *
  * The trigger is a select-only combobox with a dialog popup, as on Listbox. Its
  * content is its value, so a screen reader announces the selected date after
- * the name from `aria-label` or a Field label. With neither, the trigger takes
- * the name "Date", in the language of the reader, as `DateInput` does.
+ * the name from `aria-labelledby`, a Field label, or `aria-label`. With none,
+ * the trigger takes the name "Date", in the language of the reader, as
+ * `DateInput` does.
  *
  * The trigger and the dialog stamp `data-open` while the dialog is open, and the
  * trigger stamps `data-disabled` while it is disabled.

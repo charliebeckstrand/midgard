@@ -15,6 +15,7 @@ type ComboboxStateParams<T> = {
 	value: T | T[] | undefined
 	closeOnSelect?: boolean
 	open?: boolean
+	defaultOpen?: boolean
 	onOpenChange?: (open: boolean) => void
 	onQueryChange?: (query: string) => void
 	setValue: (
@@ -30,7 +31,7 @@ type ComboboxStateParams<T> = {
  *   setEditing, close, select, keep, flushPending, selectionValue }`. `query`
  *   tracks every keystroke; `deferredQuery` lags for filtering but snaps to empty
  *   immediately so clearing the filter is instant. `open` is controllable via
- *   the `open` prop. `select` commits or toggles the value, then closes or resets
+ *   the `open` prop, and starts at `defaultOpen` when uncontrolled. `select` commits or toggles the value, then closes or resets
  *   the query and refocuses the input depending on `closeOnSelect` (defaults to
  *   single-selection). `keep` ends a pick in the same way, with no change to the
  *   value, for an Enter on the selected option. `selectionValue`/`flushPending`
@@ -52,6 +53,7 @@ export function useComboboxState<T>({
 	value,
 	closeOnSelect,
 	open: openProp,
+	defaultOpen,
 	onOpenChange,
 	onQueryChange,
 	setValue,
@@ -66,6 +68,7 @@ export function useComboboxState<T>({
 	// a change, so the repeats report nothing.
 	const [open, setOpen] = useControllableFlag({
 		value: openProp,
+		defaultValue: defaultOpen,
 		onValueChange: onOpenChange,
 	})
 

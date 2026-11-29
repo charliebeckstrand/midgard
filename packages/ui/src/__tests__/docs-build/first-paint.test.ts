@@ -44,10 +44,19 @@ async function openTab(context: TestContext, width: number): Promise<Page> {
 
 /**
  * Reads the state of `path` in the server markup alone, and then after
- * hydration. `read` is the source of a function that runs in the page.
+ * hydration. `read` is the source of a function that runs in the page. Each
+ * tab sends `cookies` with its requests.
  */
-async function readBoth<T>(context: TestContext, path: string, width: number, read: string) {
+async function readBoth<T>(
+	context: TestContext,
+	path: string,
+	width: number,
+	read: string,
+	cookies: { name: string; value: string }[] = [],
+) {
 	const server = await openTab(context, width)
+
+	await server.context().addCookies(cookies.map((cookie) => ({ ...cookie, url: origin })))
 
 	await server.route(MODULE_SCRIPT, (route) => route.abort())
 
@@ -58,6 +67,8 @@ async function readBoth<T>(context: TestContext, path: string, width: number, re
 	context.signal.throwIfAborted()
 
 	const hydrated = await openTab(context, width)
+
+	await hydrated.context().addCookies(cookies.map((cookie) => ({ ...cookie, url: origin })))
 
 	await hydrated.goto(`${origin}${path}`)
 
@@ -96,17 +107,17 @@ describe.concurrent('the sidebar of the docs build', () => {
 	})
 })
 
-/** The active letter of the letter rail, or `null` when no letter is active. */
-const READ_RAIL = `document.querySelector('[data-slot="letter-rail"] [data-active]')?.textContent ?? null`
+/** The key of the active mark of the index rail, or `null` when no mark is active. */
+const READ_RAIL = `document.querySelector('[data-slot="index-rail"] [data-active]')?.dataset.mark ?? null`
 
-// The rail paints the letter of the current page before hydration, and the
-// hydration keeps it. A page past the components has no letter.
-describe.concurrent('the letter rail of the docs build', () => {
+// The rail paints the mark of the current page before hydration, and the
+// hydration keeps it: the letter of the page in its section.
+describe.concurrent('the index rail of the docs build', () => {
 	it.for([
-		['/badge', 'B'],
-		['/tree', 'T'],
-		['/modules/grid', null],
-	] as const)('%s paints its letter before hydration', async ([path, letter], context) => {
+		['/badge', 'components/B'],
+		['/tree', 'components/T'],
+		['/modules/grid', 'modules/G'],
+	] as const)('%s paints its mark before hydration', async ([path, letter], context) => {
 		const { expect } = context
 
 		const { painted, hydrated } = await readBoth<string | null>(context, path, 1280, READ_RAIL)
@@ -114,6 +125,43 @@ describe.concurrent('the letter rail of the docs build', () => {
 		expect(painted).toBe(letter)
 
 		expect(hydrated).toBe(painted)
+	})
+})
+
+/** The active mark of the rail, and the distance from its center to the center of the dot of the current letter, in px. */
+type RailDot = { mark: string | undefined; offset: number } | null
+
+/** Reads the {@link RailDot} of the page, or `null` when the current letter has no dot. */
+const READ_RAIL_DOT = `(() => {
+	const mark = document.querySelector('[data-slot="index-rail"] [data-active]')
+	const dot = mark?.querySelector('[data-slot="active-indicator"]')
+	if (!dot) return null
+	const box = mark.getBoundingClientRect()
+	const disc = dot.getBoundingClientRect()
+	return {
+		mark: mark.dataset.mark,
+		offset: Math.round(disc.top + disc.height / 2 - (box.top + box.height / 2)),
+	}
+})()`
+
+// The root hides the letters of a closed section before hydration
+// (`sectionRules`). The dot of the current letter is in its mark, so the rail
+// paints it on the mark of a page below such a section too.
+describe('the dot of the index rail of the docs build', () => {
+	it('paints on the current letter below a closed section', async (context) => {
+		const { expect } = context
+
+		const { painted, hydrated } = await readBoth<RailDot>(
+			context,
+			'/modules/grid',
+			1280,
+			READ_RAIL_DOT,
+			[{ name: 'docs-section-components', value: 'closed' }],
+		)
+
+		expect(painted).toEqual({ mark: 'modules/G', offset: 0 })
+
+		expect(hydrated).toEqual(painted)
 	})
 })
 
