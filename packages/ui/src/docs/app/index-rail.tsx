@@ -4,8 +4,8 @@ import { Flex } from 'ui/flex'
 import { useTimeout } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { useIntl } from 'ui/primitives/intl'
-import { ReducedMotion } from 'ui/primitives/reduced-motion'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor.ts'
+import { ActiveIndicator, ActiveIndicatorScope } from '../../primitives/active-indicator/index.ts'
 import { PathnameContext, type PathnameStore } from '../../primitives/current/context.ts'
 import * as m from '../../primitives/reduced-motion/reduced-motion-elements.ts'
 import { sen, ugoki } from '../../recipes/kiso/index.ts'
@@ -27,8 +27,9 @@ import { sectionIcon, sectionTint } from './section-icon.tsx'
 // the letter, and a slide along the rail follows the finger from mark to mark.
 // The rail shows the mark of the item at the top of the body: the letter of a
 // page, or a closed section. Each mark is a target, so a muted dot and an icon
-// keep 3:1 on the sidebar. The dots move with Motion, and a reduced-motion
-// preference skips the movement.
+// keep 3:1 on the sidebar. The dots move with Motion: the dot of the current
+// letter is an `ActiveIndicator`. A reduced-motion preference skips the
+// movement.
 //
 // The rail starts on the mark of the current page, so the server markup
 // paints it. The first layout puts the current row at the top of the body
@@ -496,14 +497,10 @@ export function IndexRail({
 
 	const activeEntry = entries[index]
 
-	// The center of the active entry from the top of the track, in rem.
-	const center =
-		getCenter(Math.max(index, 0), weights) * weights.reduce((sum, weight) => sum + weight, 0)
-
 	return (
 		<div ref={railRef} aria-hidden data-slot="index-rail" className="flex flex-col justify-center">
 			{entries.length > 0 && (
-				<ReducedMotion>
+				<ActiveIndicatorScope orientation="vertical">
 					<div
 						data-slot="index-rail-track"
 						className="relative flex min-h-0 cursor-pointer touch-none select-none flex-col [-webkit-touch-callout:none]"
@@ -548,20 +545,20 @@ export function IndexRail({
 									revealed={revealed}
 									delay={Math.abs(mark - origin) * REVEAL_STAGGER}
 								/>
+								{/* The dot of the current letter, in the solid tint of its section. It is
+								in the mark, so the first paint puts it there also when the root hides the
+								letters of a closed section above it. It glides to the next mark. */}
+								{mark === index && entry.letter !== undefined && (
+									<ActiveIndicator
+										className={cn(
+											'm-auto size-1.75 bg-current',
+											sectionTint(entry.section).ink,
+											sen.forced.mark,
+										)}
+									/>
+								)}
 							</span>
 						))}
-						{/* The dot of the current letter glides along the lines from letter to letter, in the solid tint of its section. */}
-						<m.span
-							data-slot="index-rail-dot"
-							className={cn(
-								'pointer-events-none absolute inset-x-0 top-0 mx-auto size-1.75 -translate-y-1/2 rounded-full bg-current transition-colors motion-reduce:transition-none',
-								activeEntry && sectionTint(activeEntry.section).ink,
-								sen.forced.mark,
-							)}
-							initial={false}
-							animate={{ y: `${center}rem`, scale: activeEntry?.letter === undefined ? 0 : 1 }}
-							transition={ugoki.spring.snap}
-						/>
 						<Flex
 							as="span"
 							align="center"
@@ -586,7 +583,7 @@ export function IndexRail({
 							)}
 						</Flex>
 					</div>
-				</ReducedMotion>
+				</ActiveIndicatorScope>
 			)}
 		</div>
 	)
