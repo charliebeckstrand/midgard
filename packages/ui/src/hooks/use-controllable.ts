@@ -152,28 +152,10 @@ export type ControllableFlagOptions = {
  * setter reads and reports as `false`. This is the one place where the §7.3 clear
  * becomes `false` for a flag.
  */
-export function useControllableFlag({
-	value,
-	defaultValue = false,
-	onValueChange,
-}: ControllableFlagOptions): [boolean, (value: SetValue<boolean>) => void] {
-	const [current = false, setValue] = useControllable<boolean>({
-		value,
-		defaultValue,
-		onValueChange: onValueChange && ((next) => onValueChange(next ?? false)),
-	})
-
-	// A clear becomes `false` before the change check, so a clear of a flag that
-	// is already `false` reports nothing.
-	const setFlag = useCallback(
-		(next: SetValue<boolean>) =>
-			setValue(
-				typeof next === 'function' ? (prev) => next(prev ?? false) ?? false : (next ?? false),
-			),
-		[setValue],
-	)
-
-	return [current, setFlag]
+export function useControllableFlag(
+	options: ControllableFlagOptions,
+): [boolean, (value: SetValue<boolean>) => void] {
+	return useControllableBinding(options, false)
 }
 
 /**
@@ -217,12 +199,14 @@ export function useControllableBinding<T>(
 		onValueChange: (next) => binding?.onValueChange?.(next ?? empty),
 	})
 
+	// A clear becomes `empty` before the change check, so a clear of a binding
+	// that already holds `empty` reports nothing.
 	const setBound = useCallback(
 		(next: SetBoundValue<T>) =>
 			setValue(
 				typeof next === 'function'
-					? (prev) => (next as (prev: T) => T | null | undefined)(prev ?? empty)
-					: next,
+					? (prev) => (next as (prev: T) => T | null | undefined)(prev ?? empty) ?? empty
+					: (next ?? empty),
 			),
 		[setValue, empty],
 	)

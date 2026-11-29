@@ -97,6 +97,42 @@ describe('useKeybindings', () => {
 		expect(handler).not.toHaveBeenCalled()
 	})
 
+	it('skips a form field with no ignore, and follows a change of ignore', () => {
+		const handler = vi.fn()
+
+		const field = attach(document.createElement('input'))
+
+		const { rerender } = renderHook(
+			({ ignore }: { ignore?: () => boolean }) =>
+				useKeybindings({ 'Shift+a': handler }, { ignore }),
+			{ initialProps: {} },
+		)
+
+		pressShiftA(field)
+
+		expect(handler).not.toHaveBeenCalled()
+
+		rerender({ ignore: () => false })
+
+		pressShiftA(field)
+
+		expect(handler).toHaveBeenCalledOnce()
+
+		rerender({})
+
+		pressShiftA(field)
+
+		expect(handler).toHaveBeenCalledOnce()
+	})
+
+	it('adds no keydown listener for an empty map', () => {
+		const add = vi.spyOn(window, 'addEventListener')
+
+		renderHook(() => useKeybindings({}))
+
+		expect(add.mock.calls.filter(([type]) => type === 'keydown')).toEqual([])
+	})
+
 	// A descendant that handles the key and stops it cannot swallow a capture-phase
 	// binding, which runs on the way down, before the descendant sees the event.
 	it('fires ahead of a descendant that stops propagation, with capture', () => {

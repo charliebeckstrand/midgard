@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { subscribeDocumentEvent } from '../utilities/document-listener'
 import { useHydrated } from './use-hydrated'
+import { useTimeout } from './use-timeout'
 
 /** The local midnight that starts the day of `date`. @internal */
 function startOfDay(date: Date): Date {
@@ -49,44 +50,25 @@ function endOfDay(date: Date): number {
 export function useToday(): Date | null {
 	const [today, setToday] = useState(() => startOfDay(new Date()))
 
-	useEffect(() => {
-		let timer: ReturnType<typeof setTimeout> | undefined
+	const timer = useTimeout()
 
+	useEffect(() => {
 		// On a new day, the new state runs this effect again, and that run sets
 		// the next timer. On the same day, the check sets a new timer. A timer
 		// can fire before midnight, for example after a change to the system clock.
 		const check = () => {
 			const now = new Date()
 
-			if (endOfDay(now) !== endOfDay(today)) {
-				setToday(startOfDay(now))
-
-				return
-			}
-
-			clearTimeout(timer)
-
-			arm()
+			if (endOfDay(now) !== endOfDay(today)) setToday(startOfDay(now))
+			else timer.set(check, endOfDay(today) - now.getTime())
 		}
 
-		const arm = () => {
-			timer = setTimeout(check, Math.max(0, endOfDay(today) - Date.now()))
-		}
+		timer.set(check, endOfDay(today) - Date.now())
 
-		const handleVisibility = () => {
+		return subscribeDocumentEvent('visibilitychange', () => {
 			if (document.visibilityState === 'visible') check()
-		}
-
-		arm()
-
-		const unsubscribe = subscribeDocumentEvent('visibilitychange', handleVisibility)
-
-		return () => {
-			clearTimeout(timer)
-
-			unsubscribe()
-		}
-	}, [today])
+		})
+	}, [today, timer])
 
 	return useHydrated() ? today : null
 }

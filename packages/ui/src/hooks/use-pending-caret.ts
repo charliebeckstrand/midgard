@@ -12,9 +12,9 @@ import { type Ref, type RefCallback, useLayoutEffect, useRef } from 'react'
  * text selection.
  *
  * @param externalRef - Optional input ref composed with the internal one.
- * @returns `{ ref, setCaret, inputRef }`. Spread `ref` onto the input;
+ * @returns `{ ref, setCaret }`. Spread `ref` onto the input;
  * `setCaret(pos)` queues a caret restore to `pos` against the formatted value
- * (pass `null` to cancel). `inputRef` holds the attached input.
+ * (pass `null` to cancel).
  */
 export function usePendingCaret(externalRef?: Ref<HTMLInputElement>) {
 	const inputRef = useRef<HTMLInputElement | null>(null)
@@ -54,5 +54,5 @@ export function usePendingCaret(externalRef?: Ref<HTMLInputElement>) {
 		if (position !== null) queueMicrotask(flush)
 	}
 
-	return { ref, setCaret, inputRef }
+	return { ref, setCaret }
 }
