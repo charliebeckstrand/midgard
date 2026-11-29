@@ -1,14 +1,13 @@
 'use client'
 
-import { getTabbableOptions } from '@floating-ui/react/utils'
 import { useLayoutEffect } from 'react'
-import { tabbable } from 'tabbable'
 import { focusFromInput } from '../../utilities/last-input'
 
 /**
  * Keeps the focus in an open modal overlay when the focused element of the
- * overlay unmounts. The focus moves to the first element of the panel in the
- * tab order, else to the root of the overlay, without a scroll of the page.
+ * overlay unmounts. The focus moves to the root of the overlay, without a
+ * scroll of the page, as at the open (`useOverlayInitialFocus`). The root of a
+ * panel overlay is the dialog, and Tab goes on to the first control.
  *
  * @remarks The browser moves the focus to `<body>` when the focused element
  * leaves the DOM. A Drawer that shows its next step on a press of a card
@@ -47,9 +46,7 @@ export function useOverlayKeepFocus(floating: HTMLElement | null): void {
 
 			if (active !== null && active !== doc.body) return
 
-			const target = tabbable(floating, getTabbableOptions())[0] ?? floating
-
-			focusFromInput(target, { preventScroll: true })
+			focusFromInput(floating, { preventScroll: true })
 		})
 
 		floating.addEventListener('focusin', track)

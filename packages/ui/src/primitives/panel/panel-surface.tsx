@@ -39,6 +39,20 @@ export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
 		children: ReactNode
 	}
 
+/** Splits the `aria-*` props from the other props of the panel element. */
+function splitAria<T extends object>(props: T): { aria: Record<string, unknown>; props: T } {
+	const aria: Record<string, unknown> = {}
+
+	const other: Record<string, unknown> = {}
+
+	for (const [key, value] of Object.entries(props)) {
+		if (key.startsWith('aria-')) aria[key] = value
+		else other[key] = value
+	}
+
+	return { aria, props: other as T }
+}
+
 /**
  * The surface that Dialog, Sheet, and Drawer share: the `Overlay`, the animated
  * panel, and the accessible-name context of its slots. It reads the open state
@@ -74,8 +88,9 @@ export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
  *   the page stays live. The panel turns them on again for itself.
  *
  * The motion and the click handler come after the other props of the panel
- * element, so they are always those of the family. The ARIA props and the `id`
- * of the family go on the root of the overlay. The panel stamps `data-open`
+ * element, so they are always those of the family. The ARIA props, of the
+ * family and of the consumer, and the `id` go on the root of the overlay. The
+ * ARIA props of the family come last. The panel stamps `data-open`
  * while it is open.
  *
  * @internal
@@ -94,8 +109,11 @@ export function PanelSurface<P extends PanelMotion>({
 	returnFocusTo,
 	className,
 	children,
-	...props
+	...rest
 }: PanelSurfaceProps<P>) {
+	// The dialog is the root of the overlay, so the ARIA props of the consumer go there too.
+	const { aria, props } = splitAria(rest)
+
 	// The root holds the state. One setter drives the Overlay and the close parts.
 	const { open, setOpen, panelId } = usePanelState()
 
@@ -145,6 +163,7 @@ export function PanelSurface<P extends PanelMotion>({
 			initialFocus={initialFocus}
 			returnFocusTo={returnFocusTo}
 			backdropClassName={k({ surface }).backdrop}
+			{...aria}
 			{...ariaProps}
 			aria-label={ariaProps['aria-labelledby'] ? undefined : ariaLabel}
 			id={panelId}

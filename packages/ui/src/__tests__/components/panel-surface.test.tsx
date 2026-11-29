@@ -12,6 +12,7 @@ type Family = {
 	Root: ComponentType<{ open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }>
 	Panel: ComponentType<{
 		'aria-label'?: string
+		'aria-roledescription'?: string
 		modal?: boolean
 		container?: HTMLElement
 		footer?: ReactNode
@@ -61,6 +62,22 @@ describe.each(FAMILIES)('$name panel surface', ({ name, Root, Panel }) => {
 		expect(dialog).toHaveAttribute('tabindex', '-1')
 
 		expect(getSlot(dialog, name)).not.toHaveAttribute('role')
+	})
+
+	it('puts the ARIA props of the consumer on the dialog, not on the panel', () => {
+		renderUI(
+			<Root open onOpenChange={() => {}}>
+				<Panel aria-label="Panel" aria-roledescription="panel">
+					Body
+				</Panel>
+			</Root>,
+		)
+
+		const dialog = screen.getByRole('dialog', { name: 'Panel' })
+
+		expect(dialog).toHaveAttribute('aria-roledescription', 'panel')
+
+		expect(getSlot(dialog, name)).not.toHaveAttribute('aria-roledescription')
 	})
 
 	it('is modal unless the consumer sets false', () => {
