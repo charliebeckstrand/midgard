@@ -99,8 +99,16 @@ function GridHeaderTitle({
 		// drag reflows the header, and the overflow tooltip would otherwise flash
 		// open over the content the resize is reshaping.
 		<Tooltip disabled={!truncated || resizing}>
-			{/* The trigger joins `controlRef` to the ref of the control it clones. */}
-			<TooltipTrigger ref={control && controlRef}>{control ? control(span) : span}</TooltipTrigger>
+			{/* The trigger joins `controlRef` to the ref of the control it clones. A
+			    string title is in the name of the control, and the tooltip echoes it,
+			    so its description would repeat the name. Any other title leaves the
+			    column id in the name, and the description gives the visible title. */}
+			<TooltipTrigger
+				ref={control && controlRef}
+				describes={!(control && typeof title === 'string')}
+			>
+				{control ? control(span) : span}
+			</TooltipTrigger>
 
 			<TooltipContent className={cn(k.cell.tooltip)}>{title}</TooltipContent>
 		</Tooltip>
@@ -161,11 +169,6 @@ export function GridColumnHeaderLabel({
 									})
 								: intl.formatMessage(gridMessages.sortBy, { column: columnLabel(column) })
 						}
-						// A string title is in the name, and the tooltip echoes it, so its
-						// description would repeat the name. The explicit key wins over the
-						// description of the trigger. Any other title leaves the column id in
-						// the name, and the description gives the visible title.
-						{...(typeof column.title === 'string' && { 'aria-describedby': undefined })}
 					>
 						{title}
 						{sortDirectionIcon(sorted, direction)}

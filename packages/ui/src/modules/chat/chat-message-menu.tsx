@@ -282,10 +282,8 @@ function ToolbarAction({ item }: { item: InlineItem }) {
 			type="button"
 			variant="bare"
 			size="sm"
-			// The tooltip echoes the accessible name, so the trigger takes no
-			// description that repeats it.
-			aria-describedby={undefined}
-			tooltip={item.label}
+			// The tooltip shows the accessible name, so it adds no description.
+			tooltip
 			disabled={item.disabled}
 			onClick={item.onAction}
 		>
