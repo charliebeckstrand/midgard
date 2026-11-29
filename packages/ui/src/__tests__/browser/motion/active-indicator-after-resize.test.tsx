@@ -1,7 +1,8 @@
+import { rootProjectionNode } from 'motion'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { Segment, SegmentControl, SegmentItem } from '../../../components/segment'
 import { renderUI, screen } from '../../helpers'
-import { nextPaint } from '../../helpers/frames'
+import { frame, nextPaint } from '../../helpers/frames'
 import { sampleMotionFrames } from '../helpers/motion-frame'
 import { settleViewport } from '../setup/viewport'
 
@@ -51,12 +52,14 @@ async function morph(item: HTMLElement): Promise<string[]> {
  * `motion/react`, and the mock moves nothing.
  *
  * After a change of the width, Motion starts no layout animation for 250ms,
- * or until the next commit. Vitest sets the width of the tester iframe before each file, and
- * the browser sends `resize` only in its next rendering update. A case that
- * rendered before that update got the event between its render and its press,
- * and the indicator moved with no morph. `settleViewport` holds the case until
- * the event comes. The browser setup calls it before each case, and this case
- * calls it at the point where the setup calls it.
+ * or until the next layout update. Vitest sets the width of the tester iframe
+ * before each file, and the browser sends `resize` only in its next rendering
+ * update. A case that rendered before that update got the event between its
+ * render and its press, and the indicator moved with no morph. A case that
+ * starts after the event, but inside the 250ms, presses while the stop holds,
+ * if no layout update comes first. `settleViewport` holds the case until the
+ * event comes and the stop ends. The browser setup calls it before each case,
+ * and these cases call it at the point where the setup calls it.
  */
 describe('active indicator morph after a resize (real Motion)', () => {
 	it('morphs in a case that starts after a change of the width', async ({ signal }) => {
@@ -109,5 +112,44 @@ describe('active indicator morph after a resize (real Motion)', () => {
 		const samples = await morph(item)
 
 		expect(samples.filter((value) => value.includes('translate(')).length).toBeGreaterThan(0)
+	})
+
+	it('waits for the stop of a resize that came before the wait', async ({ signal }) => {
+		const iframe = window.frameElement as HTMLIFrameElement
+
+		const width = iframe.style.width
+
+		onTestFinished(async () => {
+			iframe.style.width = width
+
+			await settleViewport()
+		})
+
+		// Motion listens for `resize` only after it mounts its first layout node.
+		renderSegment()
+
+		await nextPaint()
+
+		signal.throwIfAborted()
+
+		const startWidth = innerWidth
+
+		iframe.style.width = `${startWidth + 100}px`
+
+		// The read lays out the page of the runner, so the iframe has its width at
+		// once.
+		expect(innerWidth).toBe(startWidth + 100)
+
+		// The event comes before the wait, as the reset at the end of the file
+		// before gives it.
+		await frame()
+
+		expect(rootProjectionNode.current?.updateBlockedByResize).toBe(true)
+
+		signal.throwIfAborted()
+
+		await settleViewport()
+
+		expect(rootProjectionNode.current?.updateBlockedByResize).toBe(false)
 	})
 })
