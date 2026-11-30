@@ -42,11 +42,7 @@ import { useGridDataFrame } from './use-grid-data-frame'
 import type { GridDataSetup } from './use-grid-data-setup'
 import { useGridDataView } from './use-grid-data-view'
 import { useGridExport } from './use-grid-export'
-import {
-	useGridIndexFollowSync,
-	useGridIndexToggleSync,
-	useGridRowIndexOffsetSync,
-} from './use-grid-index'
+import { useGridIndexWrite } from './use-grid-index'
 import { useGridMenuActions } from './use-grid-menu-actions'
 import { useGridRangeFigures } from './use-grid-range-figures'
 import { useGridRangeValue } from './use-grid-range-value'
@@ -617,15 +613,17 @@ export function useGridDataRender<T>(
 	)
 
 	// Space toggles through the same shown order as a click on a row checkbox.
-	useGridIndexToggleSync(indexRefs.toggleRowRef, toggleShownRow)
+	// Space acts after a commit, so a layout effect writes the toggle in time.
+	useGridIndexWrite(indexRefs.toggleRowRef, toggleShownRow)
 
-	// The cursor speaks the row numbers of a range from this offset.
-	useGridRowIndexOffsetSync(indexRefs.rowIndexOffsetRef, rowIndexOffset)
+	// The cursor speaks the row numbers of a range from this offset. Only the
+	// events and the timers of the cursor read it.
+	useGridIndexWrite(indexRefs.rowIndexOffsetRef, rowIndexOffset)
 
 	// Data rows after the last row that the body shows: a next page, rows still
 	// to load, or a closed group. A paste then cuts its block off at the last
 	// shown row, and does not add the rest as new rows.
-	useGridIndexFollowSync(
+	useGridIndexWrite(
 		indexRefs.rowsFollowRef,
 		pagination?.canNext === true ||
 			infiniteScroll?.hasMore === true ||
