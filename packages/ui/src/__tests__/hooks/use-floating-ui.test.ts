@@ -23,7 +23,7 @@ describe('useFloatingPanel', () => {
 	it('returns focus to returnFocusTo on close', () => {
 		const triggerRef = createRef<HTMLElement>()
 
-		const element = document.createElement('button')
+		const element = attach(document.createElement('button'))
 
 		const focus = vi.spyOn(element, 'focus')
 
@@ -48,7 +48,7 @@ describe('useFloatingPanel', () => {
 	})
 
 	it('restores focus to the first focusable descendant of a wrapper returnFocusTo', () => {
-		const wrapper = document.createElement('div')
+		const wrapper = attach(document.createElement('div'))
 
 		const button = document.createElement('button')
 
@@ -77,7 +77,7 @@ describe('useFloatingPanel', () => {
 	it('restores focus to a returnFocusTo in the tab order, not to its descendant', () => {
 		// A tab stop that holds a control, such as a chat bubble with a citation,
 		// takes the focus itself.
-		const wrapper = document.createElement('div')
+		const wrapper = attach(document.createElement('div'))
 
 		wrapper.tabIndex = 0
 
@@ -152,7 +152,7 @@ describe('useFloatingPanel', () => {
 	it('does not restore focus on an open transition', () => {
 		const triggerRef = createRef<HTMLElement>()
 
-		const element = document.createElement('button')
+		const element = attach(document.createElement('button'))
 
 		const focus = vi.spyOn(element, 'focus')
 
@@ -285,7 +285,7 @@ describe('useFloatingUI', () => {
 	// trigger for every other close.
 	describe('reason-aware focus return', () => {
 		it('skips focus return when the close was an outside press', () => {
-			const trigger = document.createElement('button')
+			const trigger = attach(document.createElement('button'))
 
 			const focus = vi.spyOn(trigger, 'focus')
 
@@ -301,7 +301,7 @@ describe('useFloatingUI', () => {
 		})
 
 		it('returns focus on a later close after a refused outside press', async () => {
-			const trigger = document.createElement('button')
+			const trigger = attach(document.createElement('button'))
 
 			const focus = vi.spyOn(trigger, 'focus')
 
@@ -320,7 +320,7 @@ describe('useFloatingUI', () => {
 		})
 
 		it('returns focus when the close was an Escape press', () => {
-			const trigger = document.createElement('button')
+			const trigger = attach(document.createElement('button'))
 
 			const focus = vi.spyOn(trigger, 'focus')
 
