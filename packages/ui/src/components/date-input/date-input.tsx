@@ -11,6 +11,7 @@ import { formatIntlDatePattern } from '../../primitives/intl/intl-date-pattern'
 import type { IntlShape } from '../../primitives/intl/types'
 import { useLocale } from '../../providers/locale/context'
 import { isComposing } from '../../utilities/is-composing'
+import { resolveOption } from '../../utilities/resolve-option'
 import { isDayInRange, sameDayOrEmpty } from '../calendar/calendar-utilities'
 import type { FieldValidity } from '../control/types'
 import { useControlLabelRef } from '../control/use-control-label-ref'
@@ -18,6 +19,7 @@ import { useControlProps } from '../control/use-control-props'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
 import { Icon } from '../icon'
 import { Input, type InputProps } from '../input'
+import type { ClearableOptions } from '../input/input-clearable'
 import { dateInputMessages } from './date-input-messages'
 import {
 	type DateInputFormat,
@@ -45,7 +47,6 @@ export type DateInputProps = Omit<
 	| 'min'
 	| 'max'
 	| 'clearable'
-	| 'clearLabel'
 	| 'invalid'
 	| 'autoComplete'
 > & {
@@ -101,15 +102,12 @@ export type DateInputProps = Omit<
 	 * including a partial, not-yet-complete entry. Clearing empties the field,
 	 * emits `null`, and returns focus to the input. In a `DatePicker`'s
 	 * `input` mode this clears the picker itself through the bound `onValueChange`.
+	 * The `label` option names the button, by default `'Clear date'` in the
+	 * language of the reader.
 	 *
 	 * @defaultValue true
 	 */
-	clearable?: boolean
-	/**
-	 * The accessible name of the clear button.
-	 * @defaultValue `'Clear date'`, in the language of the reader.
-	 */
-	clearLabel?: string
+	clearable?: boolean | ClearableOptions
 	/**
 	 * Error message shown while the typed entry is invalid, as an error
 	 * `<Message>` with an id of its own, wired into the `aria-describedby` of the
@@ -161,7 +159,6 @@ export function DateInput({
 	invalid,
 	suffix,
 	clearable = true,
-	clearLabel,
 	autoComplete,
 	disabled,
 	readOnly,
@@ -276,7 +273,9 @@ export function DateInput({
 
 	const locked = control.disabled || control.readOnly
 
-	const clearShown = clearable && text !== '' && !locked
+	const clear = resolveOption(clearable, { label: intl.formatMessage(dateInputMessages.clear) })
+
+	const clearShown = clear !== null && text !== '' && !locked
 
 	const commit = (next: string): Date | undefined => {
 		const parsed = parse(next)
@@ -325,8 +324,7 @@ export function DateInput({
 				autoComplete={control.autoComplete ?? 'off'}
 				disabled={disabled}
 				readOnly={readOnly}
-				clearable={clearable}
-				clearLabel={clearLabel ?? intl.formatMessage(dateInputMessages.clear)}
+				clearable={clear ?? false}
 				// The default calendar icon gives way to the clear button, so the
 				// trailing glyph holds its place. A suffix of the consumer, such as the
 				// calendar button of a DatePicker in `input` mode, stays beside it.

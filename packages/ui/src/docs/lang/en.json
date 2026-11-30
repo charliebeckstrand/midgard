@@ -2715,6 +2715,10 @@
 		"defaultMessage": "Select a topic.",
 		"description": "Text of a demo in the docs, in components/combobox/validation.tsx."
 	},
+	"docs.demo.6365314b3456": {
+		"defaultMessage": "Clear website",
+		"description": "Text of a demo in the docs as label, in components/input/clearable.tsx."
+	},
 	"docs.demo.63718d617ed2": {
 		"defaultMessage": "Harbor Labs",
 		"description": "Text of a demo in the docs as aria-label, in components/sidebar/with-header-and-footer.tsx, layouts/sidebar-layout/drawer-at-each-width.tsx."
@@ -6529,7 +6533,7 @@
 	},
 	"docs.prop.clearable": {
 		"defaultMessage": "Clearable",
-		"description": "The label of a field of a playground in the docs. The field sets the prop clearable of AddressInput, Combobox, CreditCardInput, CurrencyInput, DateInput, DatePicker, Input, Listbox, MaskInput, NumberInput, PasswordInput, Rating, SearchInput, Select, SignaturePad, TagInput."
+		"description": "The label of a field of a playground in the docs. The field sets the prop clearable of Rating."
 	},
 	"docs.prop.closable": {
 		"defaultMessage": "Closable",
@@ -7642,14 +7646,6 @@
 	"docs.prop.trigger.hover": {
 		"defaultMessage": "Hover",
 		"description": "An option of the Trigger field of a playground in the docs. It sets the prop trigger to 'hover' on ChatMessage, Tooltip."
-	},
-	"docs.prop.truncate": {
-		"defaultMessage": "Truncate",
-		"description": "The label of a field of a playground in the docs. The field sets the prop truncate of Listbox, Select."
-	},
-	"docs.prop.truncateTooltip": {
-		"defaultMessage": "Truncate tooltip",
-		"description": "The label of a field of a playground in the docs. The field sets the prop truncateTooltip of AddressInput, Combobox, Listbox, Select."
 	},
 	"docs.prop.type": {
 		"defaultMessage": "Type",

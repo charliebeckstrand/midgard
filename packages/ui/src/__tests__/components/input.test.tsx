@@ -205,6 +205,12 @@ describe('Input defaultValue under a binding (§7.2)', () => {
 			expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument()
 		})
 
+		it('names the clear button with the label option', () => {
+			renderUI(<Input clearable={{ label: 'Clear photo' }} defaultValue="a" aria-label="Photo" />)
+
+			expect(screen.getByRole('button', { name: 'Clear photo' })).toBeInTheDocument()
+		})
+
 		it('clears a controlled input through onChange', async () => {
 			function Controlled() {
 				const [value, setValue] = useState('abc')

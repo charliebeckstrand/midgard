@@ -9,9 +9,11 @@ import { useFormValue } from '../../primitives/form/use-form-value'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { isComposing } from '../../utilities/is-composing'
+import { resolveOption } from '../../utilities/resolve-option'
 import { Icon } from '../icon'
 import { Input, type InputProps } from '../input'
 import { clearNativeInput } from '../input/input-clear'
+import type { ClearableOptions } from '../input/input-clearable'
 import { LoadingSpinner } from '../loading'
 
 const messages = defineMessages({
@@ -23,13 +25,13 @@ const messages = defineMessages({
 })
 
 /**
- * Props for {@link SearchInput}: {@link InputProps} (less `type`/`prefix`/`suffix`/`value`/`defaultValue`/`clearable`/`clearLabel`) plus a loading flag and the clear affordance.
+ * Props for {@link SearchInput}: {@link InputProps} (less `type`/`prefix`/`suffix`/`value`/`defaultValue`/`clearable`) plus a loading flag and the clear affordance.
  *
  * @see {@link SearchInput}
  */
 export type SearchInputProps = Omit<
 	InputProps,
-	'type' | 'prefix' | 'suffix' | 'value' | 'defaultValue' | 'clearable' | 'clearLabel'
+	'type' | 'prefix' | 'suffix' | 'value' | 'defaultValue' | 'clearable'
 > & {
 	/** Controlled text. `undefined` leaves the field uncontrolled; `null` keeps it controlled and empty (CONVENTIONS §7.3). */
 	value?: string | null
@@ -47,19 +49,15 @@ export type SearchInputProps = Omit<
 	loading?: boolean
 	/**
 	 * Renders the clear button of {@link Input} in the suffix once the query is
-	 * non-empty.
+	 * non-empty. The `label` option names the button, by default
+	 * `'Clear search'` in the language of the reader.
 	 *
 	 * @defaultValue true
 	 * @remarks
 	 * The typed-text fields default it on (DateInput does the same), and the
 	 * picker family defaults it off, because a trigger states its own emptiness.
 	 */
-	clearable?: boolean
-	/**
-	 * The accessible name of the clear button.
-	 * @defaultValue `'Clear search'`, in the language of the reader.
-	 */
-	clearLabel?: string
+	clearable?: boolean | ClearableOptions
 	/** Fires when the field is cleared, whether by the clear button or by emptying it. */
 	onClear?: () => void
 	/**
@@ -93,7 +91,6 @@ export function SearchInput({
 	defaultValue,
 	loading,
 	clearable = true,
-	clearLabel,
 	onChange,
 	onValueChange,
 	onClear,
@@ -106,6 +103,8 @@ export function SearchInput({
 	...props
 }: SearchInputProps) {
 	const intl = useIntl()
+
+	const clear = resolveOption(clearable, { label: intl.formatMessage(messages.clear) })
 
 	const {
 		value: current,
@@ -171,8 +170,7 @@ export function SearchInput({
 			onBlur={composeEventHandlers(onBlur, setTouched, { checkForDefaultPrevented: false })}
 			prefix={SEARCH_PREFIX}
 			// The spinner takes the place of the clear button while a query is in flight.
-			clearable={clearable && !loading}
-			clearLabel={clearLabel ?? intl.formatMessage(messages.clear)}
+			clearable={loading ? false : (clear ?? false)}
 			suffix={
 				loading ? (
 					<>

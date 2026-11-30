@@ -326,6 +326,16 @@ describe('Combobox', () => {
 		expect(frame?.querySelector(':disabled')).toBe(bySlot(container, 'combobox-input'))
 	})
 
+	it('names the clear button with the label option', () => {
+		renderUI(
+			<Combobox<string> clearable={{ label: 'Clear stage' }} value="v1" displayValue={(v) => v}>
+				<ComboboxOption value="v1">One</ComboboxOption>
+			</Combobox>,
+		)
+
+		expect(screen.getByRole('button', { name: 'Clear stage' })).toBeInTheDocument()
+	})
+
 	it('shows a clear button only when clearable and a value is set', () => {
 		const { container, rerender } = renderUI(
 			<Combobox<string> clearable value="v1" displayValue={(v) => v}>

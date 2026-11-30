@@ -54,6 +54,7 @@ import { SelectTrigger } from '../../primitives/select/select-trigger'
 import { VirtualItemSourceContext } from '../../primitives/virtual/context'
 import { k, type scale } from '../../recipes/kata/combobox'
 import type { SelectionValueProps } from '../../types/selection-value'
+import { resolveOption } from '../../utilities/resolve-option'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
@@ -61,6 +62,8 @@ import { useControlScope } from '../control/use-control-scope'
 import { useControlSurface } from '../control/use-control-surface'
 import { Icon } from '../icon'
 import { SelectionClearButton } from '../input/input-clear-button'
+import type { ClearableOptions } from '../input/input-clearable'
+import type { TruncateOptions } from '../listbox/listbox-truncate'
 import { OPTION_SELECTOR } from './combobox-constants'
 import { ComboboxInput } from './combobox-input'
 import { ComboboxPanel } from './combobox-panel'
@@ -69,6 +72,9 @@ import { ComboboxContext } from './context'
 import { useComboboxInput } from './use-combobox-input'
 import { routeFloatingOpenChange, useComboboxState } from './use-combobox-state'
 import { useComboboxTrigger } from './use-combobox-trigger'
+
+/** The defaults of `clearable`: the clear button keeps its own name. */
+const CLEAR_DEFAULTS: ClearableOptions = {}
 
 const messages = defineMessages({
 	placeholder: {
@@ -202,9 +208,11 @@ type ComboboxBaseProps<T> = {
 	clearOnEmpty?: boolean
 	/**
 	 * Shows a clear button in place of the chevron when a value is selected.
+	 * The `label` option names the button, by default `'Clear selection'` in
+	 * the language of the reader.
 	 * @defaultValue false
 	 */
-	clearable?: boolean
+	clearable?: boolean | ClearableOptions
 	/**
 	 * Fires when the clear button empties the selection, with the combobox's own
 	 * input. It runs *instead of* the default's return-focus, so the handler owns
@@ -239,13 +247,14 @@ type ComboboxBaseProps<T> = {
 	 */
 	capitalize?: boolean
 	/**
-	 * Shows the whole value in a tooltip on hover while the input truncates it.
-	 * The tooltip does not open while the panel is open or the user types, so it
-	 * does not cover the options. A touch press does not open it, as with any
-	 * hover tooltip.
-	 * @defaultValue false
+	 * The options of the truncation of the input text. The input always
+	 * truncates its text, so the prop takes no `boolean`. The `tooltip` option
+	 * shows the whole value in a hover tooltip while the input truncates it.
+	 * The tooltip does not open while the panel is open or the user types, so
+	 * it does not cover the options.
+	 * @defaultValue `{ tooltip: false }`
 	 */
-	truncateTooltip?: boolean
+	truncate?: TruncateOptions
 	/**
 	 * Controlled open state of the menu. Pair it with `onOpenChange`.
 	 * @defaultValue Uncontrolled, with `defaultOpen` as the first state.
@@ -499,7 +508,7 @@ export function Combobox<T>({
 	clearable = false,
 	onClear,
 	capitalize = true,
-	truncateTooltip,
+	truncate,
 	open: openProp,
 	defaultOpen,
 	onOpenChange,
@@ -871,10 +880,13 @@ export function Combobox<T>({
 
 	const hasValue = hasOptionSelection(value, multiple)
 
-	const showClear = clearable && hasValue && !locked
+	const clear = resolveOption(clearable, CLEAR_DEFAULTS)
+
+	const showClear = clear !== null && hasValue && !locked
 
 	const clearSuffix = showClear ? (
 		<SelectionClearButton
+			label={clear.label}
 			onClear={() => {
 				setValue(multiple ? ([] as T[]) : undefined)
 
@@ -983,7 +995,7 @@ export function Combobox<T>({
 							title={inputTitle}
 							editing={editing}
 							capitalize={capitalize}
-							truncateTooltip={truncateTooltip}
+							truncateTooltip={truncate?.tooltip ?? false}
 							handlers={inputHandlers}
 						/>
 					</SelectTrigger>

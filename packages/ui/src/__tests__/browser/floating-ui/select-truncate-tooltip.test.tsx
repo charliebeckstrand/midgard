@@ -17,19 +17,19 @@ type Case = {
 	name: string
 	/** The element the pointer rests on. */
 	slot: string
-	render: (value: string, truncateTooltip: boolean) => ReactElement
+	render: (value: string, tooltip: boolean) => ReactElement
 }
 
 const cases: Case[] = [
 	{
 		name: 'Combobox',
 		slot: 'combobox-input',
-		render: (value, truncateTooltip) => (
+		render: (value, tooltip) => (
 			<Combobox
 				aria-label="Stage"
 				defaultValue={value}
 				displayValue={(selected: string) => selected}
-				truncateTooltip={truncateTooltip}
+				truncate={{ tooltip }}
 			>
 				<ComboboxOption value={value}>
 					<ComboboxLabel>{value}</ComboboxLabel>
@@ -40,12 +40,12 @@ const cases: Case[] = [
 	{
 		name: 'Listbox',
 		slot: 'listbox-button',
-		render: (value, truncateTooltip) => (
+		render: (value, tooltip) => (
 			<Listbox
 				aria-label="Stage"
 				defaultValue={value}
 				displayValue={(selected: string) => selected}
-				truncateTooltip={truncateTooltip}
+				truncate={{ tooltip }}
 			>
 				<ListboxOption value={value}>
 					<ListboxLabel>{value}</ListboxLabel>
@@ -56,12 +56,12 @@ const cases: Case[] = [
 	{
 		name: 'Select',
 		slot: 'listbox-button',
-		render: (value, truncateTooltip) => (
+		render: (value, tooltip) => (
 			<Select
 				aria-label="Stage"
 				defaultValue={value}
 				displayValue={(selected: string) => selected}
-				truncateTooltip={truncateTooltip}
+				truncate={{ tooltip }}
 			>
 				<SelectOption value={value}>
 					<SelectLabel>{value}</SelectLabel>
@@ -76,11 +76,9 @@ const cases: Case[] = [
  * the real layout. The tooltip opens only while the trigger truncates its value.
  * jsdom has no layout, so a value there never truncates.
  */
-describe.each(cases)('$name truncateTooltip (real browser)', ({ slot, render }) => {
-	function mount(value: string, truncateTooltip: boolean) {
-		const { container } = renderUI(
-			<div style={{ width: 160 }}>{render(value, truncateTooltip)}</div>,
-		)
+describe.each(cases)('$name truncate tooltip (real browser)', ({ slot, render }) => {
+	function mount(value: string, tooltip: boolean) {
+		const { container } = renderUI(<div style={{ width: 160 }}>{render(value, tooltip)}</div>)
 
 		return present(bySlot(container, slot), slot)
 	}

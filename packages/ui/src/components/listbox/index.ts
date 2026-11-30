@@ -9,3 +9,4 @@ export {
 	ListboxText,
 	type ListboxTextProps,
 } from './listbox-option'
+export type { TruncateOptions } from './listbox-truncate'
