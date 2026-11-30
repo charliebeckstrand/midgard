@@ -84,7 +84,7 @@ describe('demo order boundary', () => {
 
 			const named = /const \[(value|checked|open), set(\w+)\] = useState\b/.exec(content)
 
-			if (states.length !== 1 || named?.[2]?.toLowerCase() !== named?.[1]) {
+			if (states.length !== 1 || !named || named[2]?.toLowerCase() !== named[1]) {
 				found.push(srcRelative(file))
 			}
 		})
