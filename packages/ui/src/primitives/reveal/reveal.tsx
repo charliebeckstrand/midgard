@@ -1,5 +1,6 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import {
 	Activity,
 	type ComponentProps,
@@ -107,10 +108,11 @@ const FALLBACK_CELL = { position: 'absolute', inset: 0 } as const
  * inactive layer is `inert` and `aria-hidden`, which keeps it out of the tab
  * order and the accessibility tree. If the layer held the focus when it
  * deactivates, the focus moves to the first tab stop of the other layer, so a
- * keyboard user does not drop to the document root. A layer with no tab stop,
- * such as the usual skeleton, cannot take the focus, and the focus then falls
- * to the body. A focus that left the reveal before the change stays where it
- * is.
+ * keyboard user does not drop to the document root. If that layer has no tab
+ * stop, such as the usual skeleton, the root holds the focus as `tabIndex` -1.
+ * When a layer with a tab stop activates, the root gives the focus to its
+ * first tab stop. A focus that left the reveal before the change stays where
+ * it is.
  *
  * Once the content is revealed and the crossfade settles, the fallback is held
  * in `<Activity mode="hidden">`. It is kept in the DOM with state preserved,
@@ -149,8 +151,14 @@ export function Reveal({
 	loadingLabel,
 	className,
 	style,
+	ref,
+	tabIndex,
 	...props
 }: RevealProps) {
+	const rootRef = useRef<HTMLDivElement>(null)
+
+	const setRoot = useComposedRefs(rootRef, ref)
+
 	const fallbackRef = useRef<HTMLDivElement>(null)
 
 	const contentRef = useRef<HTMLDivElement>(null)
@@ -201,6 +209,11 @@ export function Reveal({
 		lastFocused.current = null
 	}
 
+	// Whether the root holds the focus for a layer with no tab stop. The root
+	// is a focus target (`tabIndex` -1) only while it holds the focus. At other
+	// times, a press on a layer does not move the focus to the root.
+	const [holding, setHolding] = useState(false)
+
 	useLayoutEffect(() => {
 		const deactivating = loading ? contentRef.current : fallbackRef.current
 
@@ -213,13 +226,35 @@ export function Reveal({
 		const active = document.activeElement
 
 		const heldFocus =
+			active === rootRef.current ||
 			deactivating.contains(active) ||
 			(focusDropped() && deactivating.contains(lastFocused.current))
 
-		if (!heldFocus) return
+		const target = heldFocus ? getTabbableElements(activating)[0] : undefined
 
-		focusFromInput(getTabbableElements(activating)[0])
+		focusFromInput(target)
+
+		// The activating layer has no tab stop, such as the usual skeleton. The
+		// root holds the focus until a layer with a tab stop activates.
+		setHolding(heldFocus && !target)
 	}, [loading])
+
+	// The root takes the focus after it renders as a focus target. When the
+	// root loses the focus, it is no longer a focus target. `blur` does not
+	// bubble, so the listener gets the blur of the root alone.
+	useLayoutEffect(() => {
+		const root = rootRef.current
+
+		if (!holding || !root) return
+
+		const release = () => setHolding(false)
+
+		root.addEventListener('blur', release)
+
+		focusFromInput(root)
+
+		return () => root.removeEventListener('blur', release)
+	}, [holding])
 
 	// The shared announcer speaks the label. A live region that mounts with the
 	// reveal can be missed (WCAG 4.1.3).
@@ -228,8 +263,10 @@ export function Reveal({
 	return (
 		<ReducedMotion>
 			<div
+				ref={setRoot}
 				data-slot="reveal"
 				{...props}
+				tabIndex={holding ? -1 : tabIndex}
 				aria-busy={ariaAttr(loading)}
 				className={cn('relative grid', className)}
 				// The grid holds both layers in one cell, so it comes after the
