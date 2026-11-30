@@ -240,8 +240,13 @@ describe('ApiTable', () => {
 
 		await screen.findByRole('region', { name: '<Thing />' })
 
-		await waitFor(() =>
-			expect(scroll.mock.contexts).toEqual([document.getElementById('api-Thing-size')]),
+		// The row scrolls when it mounts, and again when the entry has opened to
+		// its full height. The order of the two depends on the load of the entry,
+		// so the test counts no scrolls. Each scroll goes to the prop.
+		await waitFor(() => expect(scroll).toHaveBeenCalled())
+
+		expect(new Set(scroll.mock.contexts)).toEqual(
+			new Set([document.getElementById('api-Thing-size')]),
 		)
 	})
 

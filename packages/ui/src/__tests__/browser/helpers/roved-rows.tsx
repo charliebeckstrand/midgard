@@ -25,6 +25,11 @@ export const rovedPaletteRow = vi.defineHelper(async (glass: boolean): Promise<H
 
 	const row = screen.getByRole('option', { name: 'Alpha' })
 
+	// The viewport of the suite is narrow, so the palette docks and slides in.
+	// The input takes the focus when the slide ends, and the arrow keys rove
+	// from the input.
+	await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus())
+
 	await userEvent.keyboard('{ArrowDown}')
 
 	await waitFor(() => expect(row).toHaveAttribute('data-active'))

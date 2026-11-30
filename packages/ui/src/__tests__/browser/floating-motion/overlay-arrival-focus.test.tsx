@@ -1,8 +1,8 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { Input } from '../../../components/input'
-import { renderUI, screen, waitFor } from '../../helpers'
+import { act, renderUI, screen, waitFor } from '../../helpers'
 
 /**
  * A panel that slides in starts outside the view. On iOS, a focus on an
@@ -11,7 +11,7 @@ import { renderUI, screen, waitFor } from '../../helpers'
  * when the slide lands, and the target is in the view at the focus. Until
  * then, the dialog root, which does not move, has the focus.
  *
- * Real Motion is necessary: the Motion mock lands the slide at the mount.
+ * Real Motion is necessary: the Motion mock lands the slide on the next frame.
  */
 describe('sliding panel initial focus', () => {
 	const rects: DOMRect[] = []
@@ -56,5 +56,63 @@ describe('sliding panel initial focus', () => {
 		expect(rects).toHaveLength(1)
 
 		expect(rects[0]?.bottom).toBeLessThanOrEqual(window.innerHeight)
+	})
+
+	// A non-modal panel leaves the focus alone. The arrival does not take a
+	// focus that is on the page. Nor does it take a focus on the body: Safari
+	// does not focus a button that a click presses, so the focus is on the
+	// body after a click there.
+	it.each([
+		['on the page', true],
+		['on the body', false],
+	])('keeps a focus %s when a non-modal drawer lands', async (_, onPage) => {
+		let landed = false
+
+		let open: (() => void) | undefined
+
+		function NonModal() {
+			const ref = useRef<HTMLInputElement>(null)
+
+			const [isOpen, setOpen] = useState(false)
+
+			open = () => setOpen(true)
+
+			return (
+				<>
+					<button type="button">Page</button>
+					<Drawer open={isOpen} onOpenChange={setOpen}>
+						<DrawerPanel
+							aria-label="Peek"
+							modal={false}
+							initialFocus={ref}
+							onOpenComplete={() => {
+								landed = true
+							}}
+						>
+							<DrawerTitle>Peek</DrawerTitle>
+							<DrawerBody>
+								<Input ref={ref} aria-label="Query" />
+							</DrawerBody>
+						</DrawerPanel>
+					</Drawer>
+				</>
+			)
+		}
+
+		renderUI(<NonModal />)
+
+		const page = screen.getByRole('button', { name: 'Page' })
+
+		if (onPage) page.focus()
+
+		const before = document.activeElement
+
+		act(() => open?.())
+
+		await waitFor(() => expect(landed).toBe(true))
+
+		expect(document.activeElement).toBe(before)
+
+		expect(screen.getByRole('textbox', { name: 'Query' })).not.toHaveFocus()
 	})
 })

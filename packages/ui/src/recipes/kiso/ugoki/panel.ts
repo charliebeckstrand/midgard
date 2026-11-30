@@ -6,6 +6,10 @@
  * thread. The panel thus keeps its slide while the main thread mounts the
  * content. Under reduced motion, show the `still` copy of a preset.
  *
+ * The panel starts outside the view, so a focus on an element in it waits
+ * for the arrival (`delayFocus`). Else iOS scrolls the page to show the
+ * element, also with `preventScroll`.
+ *
  * The panel rests at `transform: none`. Any other transform makes the panel a
  * containing block for fixed descendants and a stacking context. Motion writes
  * `none` as a zero translate, so `transitionEnd` sets it on arrival.
@@ -23,6 +27,7 @@ function slide(axis: 'x' | 'y', value: string) {
 		animate: { transform: `${translate}(0%)`, opacity: 1, transitionEnd: { transform: 'none' } },
 		exit: { transform: `${translate}(${value})`, opacity: 1 },
 		transition: { duration: duration[150], ease: ease.out },
+		delayFocus: true,
 	}
 }
 

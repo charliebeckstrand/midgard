@@ -11,15 +11,20 @@ import { useOpenComplete } from '../../hooks/use-open-complete'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { PopoverGlassContext, useReaderSurface } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/panel'
-import { focusFromInput } from '../../utilities/last-input'
+import { type DelayedFocus, delayFocus } from '../../utilities/delay-focus'
 import { Overlay } from '../overlay/overlay'
 import { useOverlayContainer } from '../overlay/use-overlay-container'
 import * as m from '../reduced-motion/reduced-motion-elements'
 import { PanelA11yContext, usePanelState } from './context'
 import type { PanelOverlayProps } from './types'
 
-/** A motion preset of a panel: the props that its slide gives to the animated element. */
-type PanelMotion = Pick<HTMLMotionProps<'div'>, 'initial' | 'animate'>
+/**
+ * A motion preset of a panel: the props that its slide gives to the animated
+ * element. `delayFocus` is `true` for a preset that starts the panel outside
+ * the view (`ugoki.panel`). The panel then focuses `initialFocus` when it
+ * arrives, not at the open.
+ */
+type PanelMotion = Pick<HTMLMotionProps<'div'>, 'initial' | 'animate'> & { delayFocus?: boolean }
 
 /**
  * Props for {@link PanelSurface}: the `Overlay` knobs of the panel, the wiring
@@ -59,11 +64,6 @@ function splitRoot<T extends object>(props: T): { root: Record<string, unknown>;
 	}
 
 	return { root, props: other as T }
-}
-
-/** Whether a preset starts the panel out of the view: a slide from an edge (`ugoki.panel`). */
-function slides({ initial }: PanelMotion): boolean {
-	return typeof initial === 'object' && !Array.isArray(initial) && 'transform' in initial
 }
 
 /**
@@ -109,10 +109,11 @@ function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () =
  *   `id` of the panel. It does not move, and the panel slides in inside it.
  *   The overlay focuses the root at the open, so the focus never goes to an
  *   element that is outside the view, and no on-screen keyboard opens
- *   (`useOverlayInitialFocus`). A panel that slides in gives the focus to its
- *   `initialFocus` when it arrives. At the start of the slide, the target is
- *   outside the view, and a focus on it makes iOS scroll the page, also with
- *   `preventScroll`. A focus that the reader moved in the panel stays.
+ *   (`useOverlayInitialFocus`). A panel that slides in (a preset with
+ *   `delayFocus`) gives the focus to its `initialFocus` when it arrives
+ *   (`delayFocus`). At the start of the slide, the target is outside the
+ *   view, and a focus on it makes iOS scroll the page, also with
+ *   `preventScroll`. A focus that the reader moved stays.
  * - The surface reads the Surfaces setting of the reader, or the glass of the
  *   popover that the panel replaces. The backdrop follows it, and is the
  *   backdrop of the panel group for each family. The panel clears the
@@ -162,23 +163,30 @@ export function PanelSurface<P extends PanelMotion>({
 	// The backdrop of each family is the one of the panel group.
 	const surface = useReaderSurface()
 
-	const preset = motion(usePrefersReducedMotion())
+	const { delayFocus: arrival = false, ...preset } = motion(usePrefersReducedMotion())
 
 	const rootRef = useRef<HTMLDivElement>(null)
 
-	// The target that waits for the arrival of a slide.
-	const arrivalFocus = slides(preset) ? initialFocus : undefined
+	// The focus of the target at the arrival, one for each open. The root holds
+	// the focus until the panel is in its place. A close cancels it. A
+	// non-modal panel leaves the focus alone, as the overlay does at the open.
+	const arrivalFocusRef = useRef<DelayedFocus | null>(null)
 
-	// Focuses the target when the panel is in its place, unless the reader
-	// already moved the focus in the panel.
-	const focusArrival = () => {
-		const root = rootRef.current
+	useLayoutEffect(() => {
+		if (!open || !arrival || !modal) return
 
-		const active = root?.ownerDocument.activeElement ?? null
+		const land = delayFocus(() => initialFocus?.current, { from: () => rootRef.current })
 
-		if (root && (active === root || !root.contains(active)))
-			focusFromInput(arrivalFocus?.current, { preventScroll: true })
-	}
+		arrivalFocusRef.current = land
+
+		return () => {
+			land.cancel()
+
+			arrivalFocusRef.current = null
+		}
+	}, [open, arrival, modal, initialFocus])
+
+	const focusArrival = () => arrivalFocusRef.current?.()
 
 	const { onAnimationComplete } = useOpenComplete(open, preset.animate, () => {
 		focusArrival()
@@ -227,7 +235,7 @@ export function PanelSurface<P extends PanelMotion>({
 			dismissOnBackdrop={dismissOnBackdrop}
 			backdrop={backdrop}
 			container={container}
-			initialFocus={arrivalFocus ? undefined : initialFocus}
+			initialFocus={arrival ? undefined : initialFocus}
 			returnFocusTo={returnFocusTo}
 			backdropClassName={k({ surface }).backdrop}
 			{...root}

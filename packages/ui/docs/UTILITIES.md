@@ -152,6 +152,9 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `isScrollbarPress` | Whether a press landed on the scrollbar gutter of an element, not on its content. A floating surface does not dismiss for a gutter press. |
 | `lastInput` | The last input on the page: the `pointerType` of the last press, `keyboard` for a key press, or `null` before the first input. Listeners in the capture phase record it from the load of the module. Import it from `utilities/last-input`. |
 | `focusFromInput` | Moves the focus to an element, with the focus ring that the last input asks for. After a pointer press, the element gets no ring, as after a click. Each focus that the library moves goes through it, so the ring follows one rule. Import it from `utilities/last-input`. |
+| `delayFocus` | Makes a focus that waits for an event, and gives the callback that moves it. Call it when the target is in its place, for example at the end of an animation. The focus thus has no timer. The callback moves the focus one time, only while the `from` element holds the focus or no element does, and through `focusFromInput`. `cancel` removes it. Import it from `utilities/delay-focus`. |
+| `DelayedFocus` *(type)* | The callback that `delayFocus` returns, with `cancel`. |
+| `DelayFocusOptions` *(type)* | The `from` element that holds the focus until the call, and `preventScroll`. |
 | `hasBrowserModifier` | Whether a key press or a click holds Ctrl, Meta, or Alt. Such a chord is for the browser, so a handler does not take it. Import it from `utilities/modifier-keys`. |
 | `isPrimaryPress` | Whether a press can start a gesture: the primary pointer, the primary button, and no Ctrl. Import it from `utilities/primary-press`. |
 | `createPressOwner` | A `PressOwner` that holds a gesture for one pointer from its press to its end. Import it from `utilities/primary-press`. |
@@ -236,7 +239,7 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `NavigationConfig` *(type)* | Navigation mode for `nextIndexForKey`: 2D grid when `cols` set, else single-axis along `orientation`. |
 | `isComposing` | Whether an input method composes a key press. It accepts a React or a DOM keyboard event. |
 | `isApplePlatform` | Whether the reader is on an Apple platform, where the `$mod` key of a shortcut is Command. Elsewhere it is Control. It is the test that tinykeys and ProseMirror use. Import it from `utilities/apple-platform`. |
-| `focusDropped` | Whether no element holds the focus: `document.activeElement` is null or the body. A component that moves the focus after a change moves only focus that the change dropped. Import it from `utilities/focus-dropped`. |
+| `focusDropped` | Whether no element holds the focus: `document.activeElement` of the document (the global document by default) is null or the body. A component that moves the focus after a change moves only focus that the change dropped. Import it from `utilities/focus-dropped`. |
 
 ## Collections & data
 

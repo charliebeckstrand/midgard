@@ -1,7 +1,7 @@
 'use client'
 
 import { type RefObject, useLayoutEffect } from 'react'
-import { focusFromInput } from '../../utilities/last-input'
+import { delayFocus } from '../../utilities/delay-focus'
 
 /**
  * Moves the focus into a modal overlay as it opens, without a scroll of the
@@ -25,7 +25,7 @@ import { focusFromInput } from '../../utilities/last-input'
  * gives the focus manager no initial focus and moves the focus itself.
  *
  * The focus moves in a microtask, after the layout effects of the commit, as
- * in the focus manager. A focus that already moved stays. A press that opens
+ * in the focus manager (`delayFocus`). A focus that already moved stays. A press that opens
  * the overlay on `pointerdown` sends its `mousedown` after the microtask. The
  * overlay stops the default action of that `mousedown` (`useOverlayAbsorb`),
  * so it does not move the focus back to the trigger.
@@ -43,30 +43,15 @@ export function useOverlayInitialFocus(
 	useLayoutEffect(() => {
 		if (!open || !floating) return
 
-		const doc = floating.ownerDocument
+		// The element that had the focus before the overlay opened. A focus in
+		// the overlay stays. A focus that went anywhere else, also into a popup
+		// of the panel in a portal, stays too.
+		const before = floating.ownerDocument.activeElement
 
-		// The element that had the focus before the overlay opened.
-		const before = doc.activeElement
-
-		let cancelled = false
-
-		// Moves the focus in while it is still on the element of before, or on
-		// no element. A focus in the overlay stays. A focus that went anywhere
-		// else, also into a popup of the panel in a portal, stays too.
-		const focusIn = () => {
-			const active = doc.activeElement
-
-			if (cancelled || floating.contains(active)) return
-
-			if (active !== before && active !== doc.body && active !== null) return
-
-			focusFromInput(initialFocus?.current ?? floating, { preventScroll: true })
-		}
+		const focusIn = delayFocus(() => initialFocus?.current ?? floating, { from: () => before })
 
 		queueMicrotask(focusIn)
 
-		return () => {
-			cancelled = true
-		}
+		return focusIn.cancel
 	}, [open, floating, initialFocus])
 }
