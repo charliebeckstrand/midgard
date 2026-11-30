@@ -256,6 +256,34 @@ describe('DocsSidebar sections', () => {
 			sectionRules(['components', 'modules', 'structure']),
 		)
 	})
+
+	it('turns the chevron of a closed title in the server markup, and not the icon of the section', () => {
+		const markup = document.body.appendChild(document.createElement('div'))
+
+		markup.innerHTML = renderToString(sidebar('/button'))
+
+		document.documentElement.classList.add('docs-section-closed-modules')
+
+		// The selector of the rule that turns the chevron, before its declarations.
+		const [turn] = sectionRules(['modules'])
+			.split('}')
+			.filter((rule) => rule.endsWith('{rotate:-90deg'))
+			.map((rule) => rule.slice(0, rule.indexOf('{')))
+
+		const icons = [
+			...markup.querySelectorAll(
+				'[data-docs-section="modules"] [data-slot="collapse-trigger"] svg',
+			),
+		]
+
+		try {
+			expect(icons.map((icon) => icon.matches(turn ?? ''))).toEqual([false, true])
+		} finally {
+			document.documentElement.classList.remove('docs-section-closed-modules')
+
+			markup.remove()
+		}
+	})
 })
 
 describe('sectionRootClasses', () => {
