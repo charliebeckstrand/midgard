@@ -233,6 +233,40 @@ describe('Reveal focus rescue (real browser)', () => {
 		expect(document.activeElement).toBe(root)
 	})
 
+	// A consumer `tabIndex` makes the root a focus target of its own. A focus
+	// that the reader put on the root is not a hold, so a flip leaves it.
+	it('leaves a focus on a root that the consumer made focusable', async () => {
+		const reveal = (ready: boolean) => (
+			<Reveal
+				loading={!ready}
+				tabIndex={0}
+				fallback={
+					<button type="button" data-testid="placeholder-action">
+						placeholder
+					</button>
+				}
+			>
+				<p>content</p>
+			</Reveal>
+		)
+
+		const { container, rerender } = renderUI(reveal(true))
+
+		const root = container.querySelector<HTMLElement>('[data-slot="reveal"]')
+
+		if (!root) throw new Error('the reveal did not render')
+
+		root.focus()
+
+		rerender(reveal(false))
+
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+
+		expect(document.activeElement).toBe(root)
+
+		expect(root).toHaveAttribute('tabindex', '0')
+	})
+
 	// The window loses the focus on a switch of tab or window. The root then
 	// gets a blur, but it is still the active element of the document.
 	it('keeps the hold through a blur of the window', async () => {

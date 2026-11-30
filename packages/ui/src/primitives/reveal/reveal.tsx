@@ -214,6 +214,11 @@ export function Reveal({
 	// times, a press on a layer does not move the focus to the root.
 	const [holding, setHolding] = useState(false)
 
+	// The effect on `loading` reads the hold here. A focus on the root that
+	// the reveal did not put there, such as on a root with a consumer
+	// `tabIndex`, is not a hold.
+	const held = useRef(false)
+
 	useLayoutEffect(() => {
 		const deactivating = loading ? contentRef.current : fallbackRef.current
 
@@ -226,7 +231,7 @@ export function Reveal({
 		const active = document.activeElement
 
 		const heldFocus =
-			active === rootRef.current ||
+			(held.current && active === rootRef.current) ||
 			deactivating.contains(active) ||
 			(focusDropped() && deactivating.contains(lastFocused.current))
 
@@ -255,9 +260,15 @@ export function Reveal({
 
 		root.addEventListener('blur', release)
 
+		held.current = true
+
 		focusFromInput(root)
 
-		return () => root.removeEventListener('blur', release)
+		return () => {
+			held.current = false
+
+			root.removeEventListener('blur', release)
+		}
 	}, [holding])
 
 	// The shared announcer speaks the label. A live region that mounts with the
