@@ -6,7 +6,7 @@ export default function ScatterTab() {
 	return (
 		<>
 			<Example of={MultiSeries} />
-			<Example of={Animated} />
+			<Example of={Animated} remount="replay" />
 		</>
 	)
 }

@@ -12,7 +12,7 @@ export default function PieTab() {
 			<Example of={SegmentLabels} />
 			<Example of={CalloutLabels} />
 			<Example of={LegendPlacement} />
-			<Example of={Animated} />
+			<Example of={Animated} remount="replay" />
 		</>
 	)
 }

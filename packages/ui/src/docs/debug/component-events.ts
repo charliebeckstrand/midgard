@@ -2,6 +2,7 @@ import type { JsonValue } from 'ui/json-tree'
 import { getOrCompute } from '../../utilities/get-or-compute.ts'
 import { sameElements } from '../../utilities/same-elements.ts'
 import { addAction, logsEachLoad } from '../kit/example/example-action-log.ts'
+import { isWatched, markChange } from '../kit/example/example-changes.ts'
 import { isDebugging } from './debug.ts'
 
 // The component events of the docs: each call of an `on…` callback that a
@@ -56,7 +57,10 @@ const reading = new WeakSet<object>()
  * argument, and the detail of the line holds the arguments in full. Any other
  * value goes through with no change. Each value also goes through with no
  * change while the debug tools do not run (`debug.ts`), except in the file of a
- * Controlled example, whose Actions show on each load ({@link logsEachLoad}).
+ * Controlled example, whose Actions show on each load ({@link logsEachLoad}),
+ * and in a file that a Reset frame watches ({@link isWatched}). A call in a
+ * watched file counts a change of the file, and writes a line only where the
+ * Actions show.
  *
  * @param file - The file of the page in `pages/`.
  */
@@ -69,7 +73,7 @@ export function bindComponentEvents(file: string) {
 	 * @param value - The value of the prop, or the object of the spread.
 	 */
 	return <T>(name: string, prop: string, value: T): T =>
-		always || isDebugging() ? (label({ file, name }, prop, value) as T) : value
+		always || isDebugging() || isWatched(file) ? (label({ file, name }, prop, value) as T) : value
 }
 
 /** The file of a page and the name of a component. */
@@ -154,27 +158,32 @@ function copy(value: object, map: (key: string | number, item: unknown) => unkno
 	return changed ? { ...value, ...changes } : value
 }
 
-/** The callback, wrapped to write a line of the component on each call. */
+/** The callback, wrapped to write a line of the component on each call, and to count a change of a watched file. */
 function wrap(origin: Origin, path: string, original: Callback): Callback {
 	return getOrCompute(
 		getOrCompute(wrappers, original, () => new Map()),
 		key(origin, path),
 		() =>
 			function (this: unknown, ...args: unknown[]) {
-				const texts = args.map(serialize)
+				if (isWatched(origin.file)) markChange(origin.file)
 
-				const call: ComponentCall = {
-					...origin,
-					path,
-					text: `${path}(${texts.map(cut).join(', ')})`,
-					detail: args.length > 0 ? texts.map(parse) : undefined,
-				}
-
-				addAction(call)
+				if (logsEachLoad(origin.file) || isDebugging()) addAction(toCall(origin, path, args))
 
 				return Reflect.apply(original, this, args)
 			},
 	)
+}
+
+/** The line of a call of the callback at `path` with `args`. */
+function toCall(origin: Origin, path: string, args: readonly unknown[]): ComponentCall {
+	const texts = args.map(serialize)
+
+	return {
+		...origin,
+		path,
+		text: `${path}(${texts.map(cut).join(', ')})`,
+		detail: args.length > 0 ? texts.map(parse) : undefined,
+	}
 }
 
 /** The most characters of one argument in a line. A longer argument ends in `…`. */

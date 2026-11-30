@@ -3,10 +3,10 @@ import {
 	ApiTable,
 	Example,
 	ExamplePlayground,
+	ExampleState,
 	FrameDefaults,
 	PageTabs,
 } from '../../../kit/index.ts'
-import Animated from './animated.tsx'
 import Callouts from './callouts.tsx'
 import Cells from './cells.tsx'
 import ContextMenuItems from './context-menu-items.tsx'
@@ -47,7 +47,7 @@ export default function ChartPage() {
 					<Example of={Cells} />
 					<Example of={ValuesInBars} />
 					<Example of={LegendPlacement} />
-					<Example of={Animated} />
+					<ExampleState of={ChartPlayground} state="animate" />
 					<Example of={TooltipTrigger} />
 					<Example of={TitleAndSubtitle} />
 					<Example of={SelectACategory} />
