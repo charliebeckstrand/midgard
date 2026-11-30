@@ -1,40 +1,35 @@
-import {
-	Combobox,
-	ComboboxDescription,
-	ComboboxLabel,
-	ComboboxOption,
-	ComboboxText,
-	useComboboxDeferredQuery,
-} from 'ui/combobox'
+import { Combobox, ComboboxLabel, ComboboxOption, useComboboxDeferredQuery } from 'ui/combobox'
 import { foldText } from 'ui/core'
-import { Field, Label } from 'ui/fieldset'
-import { people } from './people.ts'
+import { topics } from '../../../data/topics.ts'
 
-// The people who are away take no new work.
-const away = new Set([people[1]])
+const options = [
+	topics.accessibility,
+	topics.designSystems,
+	topics.performance,
+	topics.serverRendering,
+	topics.testing,
+]
 
-function MatchingPeople() {
+function MatchingTopics() {
 	const query = foldText(useComboboxDeferredQuery())
 
-	return people
-		.filter((person) => foldText(person).includes(query))
-		.map((person) => (
-			<ComboboxOption key={person} value={person} disabled={away.has(person)}>
-				<ComboboxText>
-					<ComboboxLabel>{person}</ComboboxLabel>
-					{away.has(person) && <ComboboxDescription>Out of office</ComboboxDescription>}
-				</ComboboxText>
+	return options
+		.filter((topic) => foldText(topic).includes(query))
+		.map((topic) => (
+			<ComboboxOption key={topic} value={topic} disabled={topic === topics.testing}>
+				<ComboboxLabel>{topic}</ComboboxLabel>
 			</ComboboxOption>
 		))
 }
 
 export default function DisabledOption() {
 	return (
-		<Field>
-			<Label>Assignee</Label>
-			<Combobox placeholder="Search people" displayValue={(person: string) => person}>
-				<MatchingPeople />
-			</Combobox>
-		</Field>
+		<Combobox
+			aria-label="Topic"
+			placeholder="Search topics"
+			displayValue={(topic: string) => topic}
+		>
+			<MatchingTopics />
+		</Combobox>
 	)
 }

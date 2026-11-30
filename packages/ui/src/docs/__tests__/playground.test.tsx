@@ -12,6 +12,7 @@ import type { ExampleCode, ExampleMeta } from '../plugin/examples.ts'
 // a list of its values, and its default for each breakpoint is the first option.
 
 type ThingProps = {
+	animate?: boolean
 	label?: string
 	max?: number
 	defaultCount?: number
@@ -388,6 +389,26 @@ describe('ExampleState', () => {
 
 		// A state shows no fields.
 		expect(screen.queryByRole('combobox')).toBeNull()
+	})
+
+	it('gives an animated state a Replay that mounts the instance again', () => {
+		render(<ExampleState of={ThingPlayground} state="animate" />)
+
+		expect(instanceProps()).toEqual({ animate: true })
+
+		expect(screen.getByRole('heading', { name: 'Animated' }).id).toBe('animated')
+
+		const first = screen.getByTestId('instance')
+
+		fireEvent.click(screen.getByRole('button', { name: 'Replay' }))
+
+		expect(screen.getByTestId('instance')).not.toBe(first)
+	})
+
+	it('gives a disabled state no Replay', () => {
+		render(<ExampleState of={ThingPlayground} state="disabled" />)
+
+		expect(screen.queryByRole('button', { name: 'Replay' })).toBeNull()
 	})
 
 	it('shows the code of the playground with the prop of the state as an attribute', async () => {

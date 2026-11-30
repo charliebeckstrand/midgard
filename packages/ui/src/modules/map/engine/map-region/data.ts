@@ -84,7 +84,7 @@ export type MapCategoricalData<T> = MapRegionRows<T> &
 		 * The display name of the category field; the table's value-column header.
 		 * The numeric branch spells it the same.
 		 *
-		 * @defaultValue The localized "Detail".
+		 * @defaultValue `'Detail'`, in the language of the reader.
 		 */
 		colorName?: string
 	}
@@ -126,7 +126,7 @@ export type MapNumericData<T> = MapRegionRows<T> & {
 	/**
 	 * The value's display name; the table's value-column header. `ChoroplethChartSeries` spells it the same.
 	 *
-	 * @defaultValue The localized "Detail".
+	 * @defaultValue `'Detail'`, in the language of the reader.
 	 */
 	colorName?: string
 	/**

@@ -28,7 +28,6 @@ import { Stack } from 'ui/structure/stack'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui/table'
 import { Text } from 'ui/text'
 import { type OrderStatus, orderStatuses, orders } from '../../../data/commerce.ts'
-import { ResetButton } from '../../../kit/reset-button.tsx'
 
 const navItems = [
 	{ icon: <Inbox />, label: 'Inbox', current: true },
@@ -40,14 +39,6 @@ const navItems = [
 type OrderFilters = {
 	id: string | undefined
 	status: OrderStatus | undefined
-}
-
-function FiltersReset() {
-	return (
-		<FormFiltersClear>
-			<ResetButton type="button" />
-		</FormFiltersClear>
-	)
 }
 
 function OrdersFilters({
@@ -82,7 +73,7 @@ function OrdersFilters({
 						</Select>
 					</FormFiltersField>
 				</FormFiltersRow>
-				<FiltersReset />
+				<FormFiltersClear>Clear</FormFiltersClear>
 			</FormFiltersBar>
 		</FormFilters>
 	)

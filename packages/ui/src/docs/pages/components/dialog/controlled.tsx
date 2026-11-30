@@ -3,6 +3,7 @@ import { Button } from 'ui/button'
 import {
 	Dialog,
 	DialogBody,
+	DialogDescription,
 	DialogHeader,
 	DialogPanel,
 	DialogTitle,
@@ -16,15 +17,20 @@ export default function Controlled() {
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogTrigger>
-				<Button variant="outline">Show shortcuts</Button>
+				<Button variant="outline">What's new</Button>
 			</DialogTrigger>
 			<DialogPanel>
 				<DialogHeader>
-					<DialogTitle>Keyboard shortcuts</DialogTitle>
+					<DialogTitle>What's new in version 2.4</DialogTitle>
+					<DialogDescription>Released on March 3</DialogDescription>
 				</DialogHeader>
 				<DialogBody>
-					<Text tone="muted">Press the question mark key on any page to open this list.</Text>
+					<Text tone="muted">
+						Search now finds the text in your attachments. Shared folders show who changed each file
+						last, and the dark theme follows the setting of your system.
+					</Text>
 				</DialogBody>
+				{/* With no footer of its own, the dialog shows the standard Close button. */}
 			</DialogPanel>
 		</Dialog>
 	)

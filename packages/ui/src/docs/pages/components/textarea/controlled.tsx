@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import { Field, Label } from 'ui/fieldset'
 import { Textarea } from 'ui/textarea'
 import { drafts } from './drafts.ts'
 
 export default function Controlled() {
-	const [notes, setNotes] = useState(drafts.releaseNotes)
+	const [value, setValue] = useState(drafts.releaseNotes)
 
 	return (
-		<Field>
-			<Label>Release notes</Label>
-			<Textarea value={notes} onChange={(event) => setNotes(event.target.value)} />
-		</Field>
+		<Textarea
+			aria-label="Comment"
+			placeholder="Leave a comment"
+			value={value}
+			onChange={(event) => setValue(event.target.value)}
+		/>
 	)
 }

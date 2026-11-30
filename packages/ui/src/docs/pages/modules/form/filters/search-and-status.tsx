@@ -4,6 +4,7 @@ import { Input } from 'ui/input'
 import {
 	FormFilters,
 	FormFiltersBar,
+	FormFiltersClear,
 	FormFiltersField,
 	FormFiltersPrefix,
 	FormFiltersRow,
@@ -11,7 +12,7 @@ import {
 } from 'ui/modules/form'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
 import { Text } from 'ui/text'
-import { FiltersReset, FilterValue } from './parts.tsx'
+import { FilterValue } from './parts.tsx'
 
 const statuses = [
 	{ value: 'active', label: 'Active' },
@@ -59,7 +60,7 @@ export default function SearchAndStatus() {
 						</Select>
 					</FormFiltersField>
 				</FormFiltersRow>
-				<FiltersReset />
+				<FormFiltersClear>Clear</FormFiltersClear>
 			</FormFiltersBar>
 			<FormFiltersSuffix>
 				<FilterValue expanded={expanded} onExpandedChange={setExpanded} />

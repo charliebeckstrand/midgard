@@ -60,7 +60,7 @@ export function MapZoomOverview(props: MapZoomOverviewProps) {
 	// of size, and a change of corners keeps the size.
 	const side = props.controls === 'left' ? 'left' : 'right'
 
-	return <MapZoomOverviewInset key={side} {...props} zoom={zoom} />
+	return <MapZoomOverviewInset key={side} shape={props.shape} side={side} zoom={zoom} />
 }
 
 /**
@@ -71,9 +71,9 @@ export function MapZoomOverview(props: MapZoomOverviewProps) {
  */
 function MapZoomOverviewInset({
 	shape: { paths, regionFrame: frame, viewWidth, viewHeight },
-	controls,
+	side,
 	zoom,
-}: MapZoomOverviewProps & { zoom: MapZoom }) {
+}: Pick<MapZoomOverviewProps, 'shape'> & { side: 'left' | 'right'; zoom: MapZoom }) {
 	const view = { width: viewWidth, height: viewHeight }
 
 	// The one pointer that holds the thumbnail. Only it aims the view and ends
@@ -164,7 +164,7 @@ function MapZoomOverviewInset({
 			ref={cover}
 			data-slot="map-zoom-overview"
 			aria-hidden="true"
-			className={cn(k.overview.base, controls === 'left' ? k.overview.left : k.overview.right)}
+			className={cn(k.overview.base, k.overview[side])}
 			onPointerDown={onPointerDown}
 			onPointerMove={onPointerMove}
 			onPointerUp={onPointerEnd}

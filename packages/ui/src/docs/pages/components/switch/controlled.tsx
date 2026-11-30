@@ -3,12 +3,12 @@ import { Label } from 'ui/fieldset'
 import { Switch, SwitchField } from 'ui/switch'
 
 export default function Controlled() {
-	const [enabled, setEnabled] = useState(true)
+	const [checked, setChecked] = useState(true)
 
 	return (
 		<SwitchField>
-			<Switch checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
-			<Label>Save drafts automatically</Label>
+			<Switch checked={checked} onChange={(event) => setChecked(event.target.checked)} />
+			<Label>Email notifications</Label>
 		</SwitchField>
 	)
 }

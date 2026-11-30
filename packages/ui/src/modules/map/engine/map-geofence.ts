@@ -13,8 +13,8 @@
  * so the ring holds its shape wherever the center sits.
  *
  * The budget is the zone part of the hit-target rule. Its siblings are
- * `map-cluster/crowd.ts`, which holds the neighbor part and the list of
- * claimants, and `map-region/spare.ts` for the region under the dot. All three
+ * `map-cluster/crowd.ts`, which holds the list of claimants, and
+ * `map-region/spare.ts` for the region under the dot. All three
  * are frame arithmetic with no React in them, which is why they sit here and not
  * beside the mark that registers them.
  */

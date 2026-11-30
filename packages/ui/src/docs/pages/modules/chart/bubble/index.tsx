@@ -6,7 +6,7 @@ export default function BubbleTab() {
 	return (
 		<>
 			<Example of={SizeEncoding} />
-			<Example of={Animated} />
+			<Example of={Animated} remount="replay" />
 		</>
 	)
 }

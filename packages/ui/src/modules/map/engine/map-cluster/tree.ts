@@ -84,8 +84,6 @@ export type MapClusterTree = {
 	 * merge in the order of its scale.
 	 */
 	nodes: MapClusterNode[]
-	/** The largest scale that the tree covers, included. */
-	limit: number
 }
 
 /** A live node while the tree builds: what the rule reads of it. @internal */
@@ -98,7 +96,10 @@ type MapBuildNode = {
 	sumX: number
 	sumY: number
 	count: number
-	/** The node that this one overlaps first, `-1` for none, and the scale of that overlap. */
+	/**
+	 * The node that this one overlaps first below the limit, and the scale of that
+	 * overlap. `-1` and the limit for none.
+	 */
 	partner: number
 	scale: number
 	live: boolean
@@ -135,8 +136,6 @@ type MapTreeBuild = {
 	 * later change of the node outdates stays in the queue, and the build drops it.
 	 */
 	queue: MapQueued[]
-	/** The size of a cell: the reach of two dots at the limit, in frame units. `0` with no grid. */
-	reach: number
 	/** The largest radius that a node has drawn at. It only grows as the nodes merge. */
 	widest: number
 	widestGap: number
@@ -248,59 +247,6 @@ function fileNode(state: MapTreeBuild, index: number): void {
 }
 
 /**
- * The cells that a search from `from` reads, as a range of cell indices on
- * each axis: every cell within the reach of `from` and of the widest node at
- * the limit. `null` with no grid, where a search reads each node.
- *
- * A node outside the range overlaps `from` above the limit only. The range
- * keeps each search to the nodes that a walk of these cells reads, so the
- * quadtree gives the same tree as the walk of the cells did.
- *
- * @internal
- */
-type MapSearchWindow = { x0: number; x1: number; y0: number; y1: number } | null
-
-/** The {@link MapSearchWindow} of a search from `from`. @internal */
-function searchWindow(state: MapTreeBuild, from: MapBuildNode): MapSearchWindow {
-	const { reach } = state
-
-	if (reach === 0) return null
-
-	const span = Math.ceil(((from.radius + state.widest + state.widestGap) * state.limit) / reach)
-
-	const cx = Math.floor(from.at.x / reach)
-
-	const cy = Math.floor(from.at.y / reach)
-
-	return { x0: cx - span, x1: cx + span, y0: cy - span, y1: cy + span }
-}
-
-/** Whether the cell of `at` is in `window`. @internal */
-function inWindow(state: MapTreeBuild, window: MapSearchWindow, at: MapPoint2D): boolean {
-	if (window === null) return true
-
-	const cx = Math.floor(at.x / state.reach)
-
-	const cy = Math.floor(at.y / state.reach)
-
-	return cx >= window.x0 && cx <= window.x1 && cy >= window.y0 && cy <= window.y1
-}
-
-/** Whether a box can hold a node of `window`. @internal */
-function quadInWindow(state: MapTreeBuild, window: MapSearchWindow, quad: MapQuad): boolean {
-	if (window === null) return true
-
-	const { reach } = state
-
-	return (
-		Math.floor(quad.x1 / reach) >= window.x0 &&
-		Math.floor(quad.x0 / reach) <= window.x1 &&
-		Math.floor(quad.y1 / reach) >= window.y0 &&
-		Math.floor(quad.y0 / reach) <= window.y1
-	)
-}
-
-/**
  * The largest reach of a pair of `from`, in device pixels: its radius, the
  * widest radius, and the larger of its gap and the widest gap. No pair of
  * `from` reaches further.
@@ -325,11 +271,12 @@ function quadScale(quad: MapQuad, from: MapBuildNode, reach: number): number {
 }
 
 /**
- * The node that `from` overlaps first among the live nodes of its window, and
- * the scale of that overlap: the smallest scale, then the lower index. `-1`
- * and `Infinity` for none. The search rules out each box whose nodes overlap
- * `from` later than the best node so far, so it reads the nodes near `from`
- * alone, however dense the dots stand.
+ * The node that `from` overlaps first below the limit, among the live nodes,
+ * and the scale of that overlap: the smallest scale, then the lower index. `-1`
+ * and the limit for none. An overlap from the limit up merges no node, so it
+ * does not count. The search rules out each box whose nodes overlap `from`
+ * later than the best node so far, or than the limit. It thus reads the nodes
+ * near `from` alone, however dense the dots stand.
  *
  * @internal
  */
@@ -338,26 +285,20 @@ function firstOverlap(
 	index: number,
 	from: MapBuildNode,
 ): { partner: number; scale: number } {
-	const window = searchWindow(state, from)
-
 	const reach = widestReach(state, from)
 
 	let partner = -1
 
-	let scale = Number.POSITIVE_INFINITY
+	let scale = state.limit
 
 	walkQuads(
 		state.quads,
 		from.at,
-		(quad) => quadInWindow(state, window, quad) && quadScale(quad, from, reach) <= scale,
+		(quad) => quadScale(quad, from, reach) <= scale,
 		(other) => {
 			if (other === index) return
 
-			const node = state.build[other] as MapBuildNode
-
-			if (!inWindow(state, window, node.at)) return
-
-			const pair = pairScale(node, from)
+			const pair = pairScale(state.build[other] as MapBuildNode, from)
 
 			if (earlier(pair, other, scale, partner)) {
 				scale = pair
@@ -462,28 +403,25 @@ function settleNode(state: MapTreeBuild, merged: number): void {
 }
 
 /**
- * Gives each live node of the window of `made` that overlaps it before its own
- * first overlap the merged node as its first overlap. The walk rules out each
- * box whose nodes all overlap their own first overlap before they can overlap
- * `made`: the bound of the box is above the largest scale in it.
+ * Gives each live node that overlaps `made` before its own first overlap the
+ * merged node as its first overlap. The walk rules out each box whose nodes all
+ * overlap their own first overlap before they can overlap `made`: the bound of
+ * the box is above the largest scale in it. No scale is above the limit, so the
+ * walk reads the nodes near `made` alone.
  *
  * @internal
  */
 function tellNeighbors(state: MapTreeBuild, merged: number, made: MapBuildNode): void {
-	const window = searchWindow(state, made)
-
 	const reach = widestReach(state, made)
 
 	walkQuads(
 		state.quads,
 		made.at,
-		(quad) => quadInWindow(state, window, quad) && quadScale(quad, made, reach) <= quad.max,
+		(quad) => quadScale(quad, made, reach) <= quad.max,
 		(other) => {
 			if (other === merged) return
 
 			const node = state.build[other] as MapBuildNode
-
-			if (!inWindow(state, window, node.at)) return
 
 			const pair = pairScale(node, made)
 
@@ -616,11 +554,11 @@ function findBounds(projected: readonly (MapPoint2D | null)[]): {
  * A dot that the projection drops merges with nothing. It holds its own group
  * at every scale.
  *
- * A search reads only the nodes within the reach of the limit, as the cells of
- * one reach give them. A quadtree holds the nodes, so a search also rules out
- * each box whose nodes cannot come first. Dots that stand close together, at
- * distinct positions, then cost about as much as dots that spread out
- * (`quad.ts`). Dots at one position cannot part: a pile of them still costs
+ * A quadtree holds the nodes. A search rules out each box whose nodes cannot
+ * come first, and each box whose nodes overlap only from the limit up. It thus
+ * reads only the nodes within the reach of the limit. Dots that stand close
+ * together, at distinct positions, then cost about as much as dots that spread
+ * out (`quad.ts`). Dots at one position cannot part: a pile of them still costs
  * the square of its count, as each search reads the whole pile.
  *
  * @param getGap - The gap that each dot asks for, in device pixels.
@@ -638,8 +576,6 @@ export function clusterTree(
 ): MapClusterTree {
 	const dot = getRadius(1)
 
-	const reach = (dot * 2 + widestGap) * limit
-
 	const projected = positions.map((position) => project(position))
 
 	const state: MapTreeBuild = {
@@ -652,7 +588,6 @@ export function clusterTree(
 			(index) => (state.build[index] as MapBuildNode).scale,
 		),
 		queue: [],
-		reach: Number.isFinite(reach) && reach > 0 ? reach : 0,
 		widest: dot,
 		widestGap,
 		limit,
@@ -673,7 +608,7 @@ export function clusterTree(
 
 	runQueue(state)
 
-	return { nodes: state.nodes, limit }
+	return { nodes: state.nodes }
 }
 
 /**

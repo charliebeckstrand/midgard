@@ -1,7 +1,6 @@
 import { JsonTree } from 'ui/json-tree'
-import { FormFiltersClear, useFormFilters } from 'ui/modules/form'
+import { useFormFilters } from 'ui/modules/form'
 import { useDateFormat } from 'ui/providers/locale'
-import { ResetButton } from '../../../../kit/reset-button.tsx'
 
 export function FilterValue({
 	expanded,
@@ -26,12 +25,4 @@ export function FilterValue({
 	)
 
 	return <JsonTree data={data} expanded={expanded} onExpandedChange={onExpandedChange} />
-}
-
-export function FiltersReset() {
-	return (
-		<FormFiltersClear>
-			<ResetButton type="button" />
-		</FormFiltersClear>
-	)
 }

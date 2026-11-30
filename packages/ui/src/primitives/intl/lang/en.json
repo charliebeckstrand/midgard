@@ -81,7 +81,7 @@
 	},
 	"ui.chart.legend": {
 		"defaultMessage": "Legend",
-		"description": "The name of the legend of a chart, which names the series by their colors."
+		"description": "The name of the legend of a chart or a map, which names the series or the categories by their colors."
 	},
 	"ui.chart.menu": {
 		"defaultMessage": "{title} menu",
@@ -1487,17 +1487,9 @@
 		"defaultMessage": "Route",
 		"description": "The value cell of the data table of a map for a route that the map gives no detail for."
 	},
-	"ui.map.legend": {
-		"defaultMessage": "Legend",
-		"description": "The name of the legend of a map, which names the categories by their colors."
-	},
-	"ui.map.selectedRow": {
-		"defaultMessage": "{name}, selected",
-		"description": "The name of a row of the data table of a map for a region or a mark that the map holds selected, such as \"Ohio, selected\"."
-	},
 	"ui.map.selectedStop": {
 		"defaultMessage": "{readout}, selected",
-		"description": "What a screen reader hears for a region or a mark of a map that the map holds selected, as the keyboard cursor moves onto it or a pick selects it, such as \"Ohio, 12 stores, selected\"."
+		"description": "The text of a region or a mark of a map that the map holds selected. A screen reader hears it as the keyboard cursor moves onto it or a pick selects it, such as \"Ohio, 12 stores, selected\". It also names the row of the data table, such as \"Ohio, selected\"."
 	},
 	"ui.map.unselectedStop": {
 		"defaultMessage": "{readout}, not selected",

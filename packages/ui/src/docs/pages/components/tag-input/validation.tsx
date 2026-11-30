@@ -1,16 +1,12 @@
-import { Description, Field, Label } from 'ui/fieldset'
+import { Field, Label, Message } from 'ui/fieldset'
 import { TagInput } from 'ui/tag-input'
-
-function isEmail(tag: string) {
-	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tag)
-}
 
 export default function Validation() {
 	return (
-		<Field>
-			<Label>Invite people</Label>
-			<Description>Enter email addresses, separated by commas.</Description>
-			<TagInput defaultValue={['wade@example.com']} validate={isEmail} />
+		<Field severity="error">
+			<Label>Skills</Label>
+			<TagInput />
+			<Message>Add at least one skill.</Message>
 		</Field>
 	)
 }
