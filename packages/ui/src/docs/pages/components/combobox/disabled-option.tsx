@@ -24,7 +24,11 @@ function MatchingTopics() {
 
 export default function DisabledOption() {
 	return (
-		<Combobox aria-label="Topic" placeholder="Search topics" displayValue={(topic) => topic}>
+		<Combobox
+			aria-label="Topic"
+			placeholder="Search topics"
+			displayValue={(topic: string) => topic}
+		>
 			<MatchingTopics />
 		</Combobox>
 	)

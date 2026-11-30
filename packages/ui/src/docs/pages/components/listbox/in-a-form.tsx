@@ -21,7 +21,12 @@ export default function InAForm() {
 			<Stack gap="lg">
 				<Field>
 					<Label>Tag</Label>
-					<Listbox name="tag" required placeholder="Select a tag" displayValue={(tag) => tag}>
+					<Listbox
+						name="tag"
+						required
+						placeholder="Select a tag"
+						displayValue={(tag: string) => tag}
+					>
 						{tags.map((tag) => (
 							<ListboxOption key={tag} value={tag}>
 								<ListboxLabel>{tag}</ListboxLabel>
