@@ -8,7 +8,7 @@ import type { ScaleStep } from '../../core/density/scale'
 import { usePanelFit } from '../../hooks/use-panel-fit'
 import { usePanelResize } from '../../hooks/use-panel-resize'
 import { Density } from '../../primitives/density'
-import { useReaderSurface } from '../../primitives/glass/context'
+import { useReaderGlass } from '../../primitives/glass/context'
 import { MotionHeightContext } from '../../primitives/motion/context'
 import { usePanelState } from '../../primitives/panel/context'
 import { PanelRoot, type PanelRootProps } from '../../primitives/panel/panel-root'
@@ -200,7 +200,7 @@ export function DrawerPanel({
 	style,
 	...props
 }: DrawerPanelProps) {
-	const surface = useReaderSurface()
+	const surface = useReaderGlass()
 
 	const { open, paneId } = usePanelState()
 

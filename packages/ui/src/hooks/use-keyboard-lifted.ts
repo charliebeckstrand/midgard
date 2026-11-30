@@ -2,8 +2,8 @@
 
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { announce } from '../core/announcer'
-import { reorderMessages } from '../primitives/intl/intl-reorder'
 import { useIntl } from '../primitives/intl/use-intl'
+import { sortableMessages } from '../primitives/sortable/sortable-messages'
 import { useAnimationFrame } from './use-animation-frame'
 
 /**
@@ -32,7 +32,7 @@ import { useAnimationFrame } from './use-animation-frame'
  *   lifted. It announces "Picked up" or "Dropped" with the text that `describe`
  *   gives, in the language of the reader. A lift holds `origin`, the order of
  *   the surface before the lift. Without it, Escape only drops. A surface with this lift model describes its
- *   handles with `reorderMessages.liftInstructions`.
+ *   handles with `sortableMessages.liftInstructions`.
  * - `markMoved()`: records that a step of the lift committed a move.
  * - `takeOrigin()`: the `origin` of the lift when a step moved the item, else
  *   `null`. It drops the lift and announces nothing, so the caller reports the
@@ -81,8 +81,8 @@ export function useKeyboardLifted<O>(focus: (id: string) => void, enabled: boole
 
 			announce(
 				lifting
-					? `${intl.formatMessage(reorderMessages.pickedUp, { subject })} ${intl.formatMessage(reorderMessages.liftHint)}`
-					: intl.formatMessage(reorderMessages.dropped, { subject }),
+					? `${intl.formatMessage(sortableMessages.pickedUp, { subject })} ${intl.formatMessage(sortableMessages.liftHint)}`
+					: intl.formatMessage(sortableMessages.dropped, { subject }),
 				{ assertive: true },
 			)
 		},
@@ -93,7 +93,7 @@ export function useKeyboardLifted<O>(focus: (id: string) => void, enabled: boole
 		(describe: () => string) => {
 			setLiftedId(null)
 
-			announce(intl.formatMessage(reorderMessages.dropped, { subject: describe() }), {
+			announce(intl.formatMessage(sortableMessages.dropped, { subject: describe() }), {
 				assertive: true,
 			})
 		},

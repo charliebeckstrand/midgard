@@ -9,7 +9,7 @@ import { useAriaIds } from '../../hooks/use-aria-ids'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useOpenComplete } from '../../hooks/use-open-complete'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
-import { PopoverGlassContext, useReaderSurface } from '../../primitives/glass/context'
+import { PopoverGlassContext, useReaderGlass } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/panel'
 import { type DelayedFocus, delayFocus } from '../focus/focus-delay'
 import { Overlay } from '../overlay/overlay'
@@ -161,7 +161,7 @@ export function PanelSurface<P extends PanelMotion>({
 
 	// The Surfaces setting of the reader sets the glass cascade and the backdrop.
 	// The backdrop of each family is the one of the panel group.
-	const surface = useReaderSurface()
+	const surface = useReaderGlass()
 
 	const { delayFocus: arrival = false, ...preset } = motion(usePrefersReducedMotion())
 

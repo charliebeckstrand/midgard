@@ -5,7 +5,7 @@ import { cn } from '../../core/cn'
 import type { Severity } from '../../core/validation-attrs'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
 import { useFormField } from '../../primitives/form/context'
-import { hasIssues } from '../../primitives/form/form-issues'
+import { hasFormIssues } from '../../primitives/form/form-issues'
 import { k } from '../../recipes/kata/fieldset'
 import { hasContent } from '../../utilities/children'
 import { keyByOccurrence } from '../../utilities/key-by-occurrence'
@@ -50,7 +50,7 @@ function shouldRenderError(
 ): boolean {
 	if (severity !== 'error') return false
 
-	if (isFormBoundError) return hasIssues(issues)
+	if (isFormBoundError) return hasFormIssues(issues)
 
 	return hasContent(children)
 }

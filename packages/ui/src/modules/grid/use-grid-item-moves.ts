@@ -2,8 +2,8 @@
 
 import { useMemo } from 'react'
 import { announce } from '../../core/announcer'
-import { movedText } from '../../primitives/intl/intl-reorder'
 import { useIntl } from '../../primitives/intl/use-intl'
+import { sortableMovedText } from '../../primitives/sortable/sortable-messages'
 import {
 	availableMoves,
 	type GridItemMoves,
@@ -58,7 +58,7 @@ export function useGridItemMoves<T>({
 				commit(plan.next)
 
 				announce(
-					movedText(intl, describe(item), { position: plan.position, total: items.length }),
+					sortableMovedText(intl, describe(item), { position: plan.position, total: items.length }),
 					{ assertive: true },
 				)
 			},

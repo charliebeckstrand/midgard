@@ -6,10 +6,10 @@ import { createContext } from '../../core/create-context'
  * The ambient glass flag, and its reader. `useGlass` tells whether the glass
  * applies here: true inside a `<GlassProvider>`. Form fields
  * switch to the glass variant when no explicit variant is set. Popover, Menu,
- * and Tooltip read the flag themselves through {@link useResolvedSurface}, and
+ * and Tooltip read the flag themselves through {@link useResolvedGlass}, and
  * their `glass` prop overrides it. Dialog, Drawer, and Sheet do not read the
  * flag: they follow the Surfaces setting of the reader
- * ({@link useReaderSurface}). The phone sheet of a Menu or a DatePicker is the
+ * ({@link useReaderGlass}). The phone sheet of a Menu or a DatePicker is the
  * exception: it takes the glass of the popover that it replaces. Button does
  * not read the flag.
  * Read at the leaf; does not compose into size resolution.
@@ -46,7 +46,7 @@ export const [PopoverGlassContext, usePopoverGlass] = createContext<boolean>('Po
  *
  * @returns `'glass'`, or `undefined` for the recipe's default variant.
  */
-export function useReaderSurface(): 'glass' | undefined {
+export function useReaderGlass(): 'glass' | undefined {
 	const reader = useGlassSurfaces()
 
 	const popover = usePopoverGlass()
@@ -65,7 +65,7 @@ export function useReaderSurface(): 'glass' | undefined {
  * @returns `'glass'`, or `undefined`.
  * @see {@link useGlass}
  */
-export function useResolvedSurface(glass: boolean | undefined): 'glass' | undefined {
+export function useResolvedGlass(glass: boolean | undefined): 'glass' | undefined {
 	const ambient = useGlass()
 
 	return (glass ?? ambient) ? 'glass' : undefined

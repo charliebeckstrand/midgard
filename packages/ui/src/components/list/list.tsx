@@ -9,7 +9,7 @@ import { useReorderDrag } from '../../hooks/use-reorder-drag'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { useControlLock } from '../../primitives/control/context'
 import { IntlMessage } from '../../primitives/intl'
-import { reorderMessages } from '../../primitives/intl/intl-reorder'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { k, type ListVariant } from '../../recipes/kata/list'
 import type { Orientation } from '../../types/orientation'
 import { ListContext } from './context'
@@ -403,7 +403,7 @@ export function List<T>({
 				<ul {...ulProps}>{rows}</ul>
 			)}
 			<div hidden id={describedBy}>
-				<IntlMessage message={reorderMessages.liftInstructions} />
+				<IntlMessage message={sortableMessages.liftInstructions} />
 			</div>
 		</>
 	) : (

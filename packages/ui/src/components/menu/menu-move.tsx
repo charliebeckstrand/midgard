@@ -20,9 +20,9 @@ import {
 } from 'react'
 import type { ReorderMove } from '../../hooks/use-keyboard-reorder'
 import { Glyph } from '../../primitives/glyph/glyph'
-import { reorderMessages } from '../../primitives/intl/intl-reorder'
 import type { IntlShape } from '../../primitives/intl/types'
 import { useIntl } from '../../primitives/intl/use-intl'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import type { Orientation } from '../../types/orientation'
 import { Button } from '../button'
 import { Icon } from '../icon'
@@ -42,16 +42,16 @@ export type MenuMoveItem = {
 
 /** The label and the glyph of each move of a vertical list. A chevron moves one place, and an arrow moves to an end. */
 const VERTICAL = {
-	previous: { label: reorderMessages.moveUp, icon: <Glyph icon={ChevronUp} /> },
-	next: { label: reorderMessages.moveDown, icon: <Glyph icon={ChevronDown} /> },
-	first: { label: reorderMessages.moveToTop, icon: <Glyph icon={ArrowUp} /> },
-	last: { label: reorderMessages.moveToBottom, icon: <Glyph icon={ArrowDown} /> },
+	previous: { label: sortableMessages.moveUp, icon: <Glyph icon={ChevronUp} /> },
+	next: { label: sortableMessages.moveDown, icon: <Glyph icon={ChevronDown} /> },
+	first: { label: sortableMessages.moveToTop, icon: <Glyph icon={ArrowUp} /> },
+	last: { label: sortableMessages.moveToBottom, icon: <Glyph icon={ArrowDown} /> },
 } as const
 
 /** The moves of a horizontal list that name the physical side, by the reading direction. */
-const left = { label: reorderMessages.moveLeft, icon: <Glyph icon={ChevronLeft} /> }
+const left = { label: sortableMessages.moveLeft, icon: <Glyph icon={ChevronLeft} /> }
 
-const right = { label: reorderMessages.moveRight, icon: <Glyph icon={ChevronRight} /> }
+const right = { label: sortableMessages.moveRight, icon: <Glyph icon={ChevronRight} /> }
 
 /**
  * The label and the glyph of each move of a horizontal list. "Move left" and
@@ -62,11 +62,11 @@ const horizontal = (rtl: boolean) => ({
 	previous: rtl ? right : left,
 	next: rtl ? left : right,
 	first: {
-		label: reorderMessages.moveToStart,
+		label: sortableMessages.moveToStart,
 		icon: <Glyph icon={rtl ? ArrowRightToLine : ArrowLeftToLine} />,
 	},
 	last: {
-		label: reorderMessages.moveToEnd,
+		label: sortableMessages.moveToEnd,
 		icon: <Glyph icon={rtl ? ArrowLeftToLine : ArrowRightToLine} />,
 	},
 })
@@ -229,7 +229,7 @@ export function MenuMoveButton({
 			>
 				{ariaLabel ? null : (
 					<span id={labelId} hidden>
-						{intl.formatMessage(reorderMessages.move)}
+						{intl.formatMessage(sortableMessages.move)}
 					</span>
 				)}
 				{children}

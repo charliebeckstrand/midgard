@@ -3,13 +3,13 @@
 import type { DragControls } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { announce } from '../core/announcer'
-import {
-	droppedText,
-	pickedUpText,
-	type ReorderSlot,
-	returnedText,
-} from '../primitives/intl/intl-reorder'
 import { useIntl } from '../primitives/intl/use-intl'
+import {
+	type SortableSlot,
+	sortableDroppedText,
+	sortablePickedUpText,
+	sortableReturnedText,
+} from '../primitives/sortable/sortable-messages'
 import { sameElements } from '../utilities/same-elements'
 import { useDragCursor } from './use-drag-cursor'
 
@@ -48,7 +48,7 @@ export type ReorderDragOptions = {
 type Drag = { id: string; controls: DragControls; canceled: boolean }
 
 /** The place of an item in an order, for an announcement. */
-const getSlot = (order: readonly string[], id: string): ReorderSlot => ({
+const getSlot = (order: readonly string[], id: string): SortableSlot => ({
 	position: order.indexOf(id) + 1,
 	total: order.length,
 })
@@ -152,7 +152,7 @@ export function useReorderDrag({
 
 			window.addEventListener('keydown', onKeyDown, true)
 
-			announce(pickedUpText(intl, name(id), getSlot(ids, id)), { assertive: true })
+			announce(sortablePickedUpText(intl, name(id), getSlot(ids, id)), { assertive: true })
 		},
 		[ids, onStart, setDraft, unlisten, onKeyDown, name, intl],
 	)
@@ -174,14 +174,18 @@ export function useReorderDrag({
 			// Motion ends the drag on a `pointercancel` through the handler of a
 			// `pointerup`. The browser ended the gesture, so the user dropped nothing.
 			if (live.canceled || event.type === 'pointercancel') {
-				announce(returnedText(intl, name(live.id), getSlot(ids, live.id)), { assertive: true })
+				announce(sortableReturnedText(intl, name(live.id), getSlot(ids, live.id)), {
+					assertive: true,
+				})
 
 				return
 			}
 
 			if (onDrop?.(live.id)) return
 
-			announce(droppedText(intl, name(live.id), getSlot(order, live.id)), { assertive: true })
+			announce(sortableDroppedText(intl, name(live.id), getSlot(order, live.id)), {
+				assertive: true,
+			})
 
 			if (onReorder === undefined || sameElements(order, ids)) return
 

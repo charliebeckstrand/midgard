@@ -1,5 +1,5 @@
 import { focusFromInput } from '../../../primitives/focus/focus-from-input'
-import { FOCUSABLE_SELECTOR } from '../../../primitives/focus/focus-tabbable'
+import { FOCUSABLE_SELECTOR } from '../../../utilities/tabbable'
 
 /**
  * The attribute that marks a cell of the keyboard cursor: a header cell, a

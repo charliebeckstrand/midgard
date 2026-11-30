@@ -2,7 +2,7 @@ import type { ComponentProps, ElementType, ReactElement, Ref, RefCallback } from
 import { Density } from '../density'
 import type { LinkProps } from '../link/context'
 import { resolveLinkRel } from '../link/link-rel'
-import { mergeRenderProps } from './polymorphic-render-props'
+import { mergePolymorphicRenderProps } from './polymorphic-render-props'
 import type { PolymorphicRenderProps } from './types'
 
 /** Props for `PolymorphicStatic`; the fallback arm excludes `href` and `render`. */
@@ -137,7 +137,7 @@ export function PolymorphicStatic<Fallback extends ElementType>({
 
 			const { ref: renderRef, ...renderProps } = render.props as LinkProps
 
-			const merged = mergeRenderProps(renderProps, linkProps) as LinkProps
+			const merged = mergePolymorphicRenderProps(renderProps, linkProps) as LinkProps
 
 			return (
 				<Link

@@ -4,8 +4,8 @@ import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, type MouseEvent, type Ref, useEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
-import { FOCUSABLE_SELECTOR } from '../../primitives/focus/focus-tabbable'
 import { k } from '../../recipes/kata/fieldset'
+import { FOCUSABLE_SELECTOR } from '../../utilities/tabbable'
 import { useControl, useControlTargets } from '../control/context'
 
 /**

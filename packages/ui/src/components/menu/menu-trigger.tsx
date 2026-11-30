@@ -7,10 +7,10 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useDeferredFloatingReference } from '../../hooks/use-deferred-floating-reference'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import {
-	disclosureProps,
 	mergeTriggerProps,
 	TriggerChild,
 	triggerChild,
+	triggerDisclosureProps,
 } from '../../primitives/trigger/trigger-child'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
 import { useMenuActions, useMenuState } from './context'
@@ -186,7 +186,7 @@ export function MenuTrigger({ children, className, ref, ...props }: MenuTriggerP
 						),
 					}),
 					id: (childProps.id as string | undefined) ?? fallbackId,
-					...disclosureProps(open, menuId, 'menu', childProps),
+					...triggerDisclosureProps(open, menuId, 'menu', childProps),
 				}}
 				ref={setTrigger}
 				slot="menu-trigger"
@@ -211,7 +211,7 @@ export function MenuTrigger({ children, className, ref, ...props }: MenuTriggerP
 			})}
 			type="button"
 			id={rest.id ?? fallbackId}
-			{...disclosureProps(open, menuId, 'menu', rest)}
+			{...triggerDisclosureProps(open, menuId, 'menu', rest)}
 		>
 			{children}
 		</button>

@@ -6,9 +6,9 @@ import { type ChangeEventHandler, type CSSProperties, memo, type ReactNode, useI
 import { Checkbox } from '../../components/checkbox'
 import { Icon } from '../../components/icon'
 import { cn } from '../../core/cn'
-import { reorderMessages } from '../../primitives/intl/intl-reorder'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { SortableGrip } from '../../primitives/sortable/sortable-grip'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { k } from '../../recipes/kata/grid'
 import { useGridUnselectable } from './context'
 import { gridMessages } from './engine/grid-messages'
@@ -52,7 +52,7 @@ type GridRowDragHandleProps = {
 function GridRowDragHandle({ sortable, rowLabel, rowKey }: GridRowDragHandleProps) {
 	const intl = useIntl()
 
-	const label = intl.formatMessage(reorderMessages.reorderHandle, {
+	const label = intl.formatMessage(sortableMessages.reorderHandle, {
 		item: rowName(intl, rowLabel, rowKey),
 	})
 

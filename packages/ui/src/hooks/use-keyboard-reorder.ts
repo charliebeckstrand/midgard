@@ -2,8 +2,12 @@
 
 import type { KeyboardEvent } from 'react'
 import { announce } from '../core/announcer'
-import { movedText, reorderSubject, returnedText } from '../primitives/intl/intl-reorder'
 import { useIntl } from '../primitives/intl/use-intl'
+import {
+	sortableMovedText,
+	sortableReturnedText,
+	sortableSubject,
+} from '../primitives/sortable/sortable-messages'
 import { clamp } from '../utilities/clamp'
 import { hasBrowserModifier } from '../utilities/modifier-keys'
 import { moveItem } from '../utilities/move-item'
@@ -145,7 +149,7 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 
 		const slot = { position: back.index + 1, total: back.items.length }
 
-		announce(returnedText(intl, itemName(at.id), slot), { assertive: true })
+		announce(sortableReturnedText(intl, itemName(at.id), slot), { assertive: true })
 
 		refocus(at.id)
 	})
@@ -194,9 +198,12 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 
 			markMoved()
 
-			announce(movedText(intl, itemName(at.id), { position: target + 1, total: items.length }), {
-				assertive: true,
-			})
+			announce(
+				sortableMovedText(intl, itemName(at.id), { position: target + 1, total: items.length }),
+				{
+					assertive: true,
+				},
+			)
 
 			refocus(at.id)
 		}
@@ -204,7 +211,7 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 		const index = items.findIndex((item) => getKey(item) === id)
 
 		const describe = () =>
-			reorderSubject(
+			sortableSubject(
 				intl,
 				itemName(id),
 				index === -1 ? null : { position: index + 1, total: items.length },
@@ -253,7 +260,7 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 
 		onReorder(moveItem(items, index, target), id, target)
 
-		announce(movedText(intl, name, { position: target + 1, total: items.length }), {
+		announce(sortableMovedText(intl, name, { position: target + 1, total: items.length }), {
 			assertive: true,
 		})
 	})

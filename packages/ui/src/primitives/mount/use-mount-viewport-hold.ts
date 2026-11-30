@@ -7,7 +7,7 @@ import type { Mount } from './mount'
 import { type MountHoldState, useMountHold } from './use-mount'
 
 /** What {@link useMountViewportHold} gives the box that it gates. @internal */
-export type ViewportHold = {
+export type MountViewportHold = {
 	/** The hold of the content. Render the fallback while it is not present. */
 	hold: MountHoldState
 	/** Whether the box is in the viewport, or within the margin of it. */
@@ -32,14 +32,14 @@ export type ViewportHold = {
  * @param mount - The policy of the content: `lazy` or `active`.
  * @param options - `seen`: whether the content is active before the box is in
  * view, as for a box that the reader reached before a remount.
- * @returns The {@link ViewportHold} of the box.
+ * @returns The {@link MountViewportHold} of the box.
  * @internal
  */
 export function useMountViewportHold(
 	ref: RefObject<Element | null>,
 	mount: Exclude<Mount, 'always'>,
 	options?: { seen?: boolean },
-): ViewportHold {
+): MountViewportHold {
 	// `active` must see the box leave the viewport, so its observer stays
 	// connected. `lazy` needs only the first sight.
 	const inView = useInView(ref, { margin: '200px', once: mount !== 'active' })

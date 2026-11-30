@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import { heldMotionProps } from '../../primitives/motion/motion-held'
 import { type Mount, MountHold, useMountHold, useMountsEveryPanel } from '../../primitives/mount'
 import { mountsEveryPanel } from '../../primitives/mount/mount'
-import { heldMotionProps } from '../../primitives/mount/mount-held-motion'
 import { attach, renderUI, screen, setupUser } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 

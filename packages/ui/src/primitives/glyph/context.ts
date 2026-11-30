@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext } from '../../core/create-context'
-import type { Icons } from './types'
+import type { GlyphIcons } from './types'
 
 /**
  * The icons that an app registers through `<UIProvider icons>`. Each `Glyph`
@@ -10,4 +10,4 @@ import type { Icons } from './types'
  *
  * @internal
  */
-export const [IconsContext] = createContext<Icons>('Icons', { default: {} })
+export const [GlyphIconsContext] = createContext<GlyphIcons>('GlyphIcons', { default: {} })

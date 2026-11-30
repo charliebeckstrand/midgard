@@ -12,7 +12,7 @@ import {
 } from '../../components/list'
 import { ControlLockContext } from '../../primitives/control/context'
 import { intlEn } from '../../primitives/intl/intl-catalog'
-import { reorderMessages } from '../../primitives/intl/intl-reorder'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { DensityProvider } from '../../providers/density'
 import {
 	allBySlot,
@@ -605,7 +605,7 @@ describe('List keyboard reordering', () => {
 
 		const instructions = ariaTarget(row, 'aria-describedby')
 
-		expect(instructions).toHaveTextContent(intlEn.formatMessage(reorderMessages.liftInstructions))
+		expect(instructions).toHaveTextContent(intlEn.formatMessage(sortableMessages.liftInstructions))
 	})
 
 	it('gives an activatable row one Tab stop, on the content rather than the row', () => {
@@ -791,7 +791,7 @@ describe('List keyboard reordering', () => {
 		expect(ids[0]).toBe('hint')
 
 		expect(document.getElementById(ids[1] ?? '')).toHaveTextContent(
-			intlEn.formatMessage(reorderMessages.liftInstructions),
+			intlEn.formatMessage(sortableMessages.liftInstructions),
 		)
 	})
 

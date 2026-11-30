@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { usePanelFit } from '../../hooks/use-panel-fit'
 import { useResponsiveValue } from '../../hooks/use-responsive-value'
-import { useReaderSurface } from '../../primitives/glass/context'
+import { useReaderGlass } from '../../primitives/glass/context'
 import { MotionHeightContext } from '../../primitives/motion/context'
 import { PanelRoot, type PanelRootProps } from '../../primitives/panel/panel-root'
 import { PanelSurface } from '../../primitives/panel/panel-surface'
@@ -170,7 +170,7 @@ export function DialogPanel({
 	ref,
 	...props
 }: DialogPanelProps) {
-	const surface = useReaderSurface()
+	const surface = useReaderGlass()
 
 	// A map with no `initial` value docks there, in the CSS and in the motion alike.
 	const align = withInitial(alignProp, 'bottom')

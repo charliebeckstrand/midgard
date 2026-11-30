@@ -45,7 +45,7 @@ watchFingerLifts()
  *
  * @internal
  */
-export function __resetFingerLift(): void {
+export function __resetOverlayFingerLift(): void {
 	lastLift = null
 }
 

@@ -16,7 +16,7 @@ import {
 // (CONVENTIONS §5.13). `Glyph` reads that map. A component that renders a
 // Lucide icon as a JSX tag draws the Lucide icon in each app, and the icon of
 // the app does not reach it. So a file of ui gives a Lucide icon to `Glyph` or
-// to `Icon` as a value, and never renders it as a tag. The `IconName` list
+// to `Icon` as a value, and never renders it as a tag. The `GlyphIconName` list
 // types the map of an app, so it holds each Lucide icon that ui imports. The
 // docs site and the tests are users of ui, as an app is, so they stay out of
 // the scan.
@@ -82,7 +82,7 @@ describe('glyph boundary', () => {
 		).toEqual([])
 	})
 
-	it('lists each Lucide icon that ui imports in IconName, and no other', () => {
+	it('lists each Lucide icon that ui imports in GlyphIconName, and no other', () => {
 		const imported = [
 			...new Set([...files.values()].flatMap((code) => lucideImports(code).map(([name]) => name))),
 		].sort()

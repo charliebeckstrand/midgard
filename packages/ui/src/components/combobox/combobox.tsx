@@ -44,7 +44,10 @@ import { useFormValue } from '../../primitives/form/use-form-value'
 import { useGlass } from '../../primitives/glass/context'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
-import { hasSelection, useOptionSelection } from '../../primitives/option/use-option-selection'
+import {
+	hasOptionSelection,
+	useOptionSelection,
+} from '../../primitives/option/use-option-selection'
 import { DeferredQueryContext, QueryContext } from '../../primitives/query/context'
 import { useQueryValue } from '../../primitives/query/use-query-value'
 import { SelectTrigger } from '../../primitives/select/select-trigger'
@@ -866,7 +869,7 @@ export function Combobox<T>({
 		isLocked,
 	})
 
-	const hasValue = hasSelection(value, multiple)
+	const hasValue = hasOptionSelection(value, multiple)
 
 	const showClear = clearable && hasValue && !locked
 

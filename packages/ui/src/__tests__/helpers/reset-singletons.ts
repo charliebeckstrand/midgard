@@ -1,8 +1,8 @@
 import { afterEach } from 'vitest'
 import { __resetAnnouncer } from '../../core/announcer'
-import { __resetLastInput } from '../../primitives/focus/focus-from-input'
-import { __resetFingerLift } from '../../primitives/overlay/use-overlay-absorb'
+import { __resetOverlayFingerLift } from '../../primitives/overlay/use-overlay-absorb'
 import { __resetTextSelectionHold } from '../../utilities/hold-text-selection'
+import { __resetLastInput } from '../../utilities/last-input'
 
 /**
  * Returns the package's module-scope state to its unused shape between tests.
@@ -42,7 +42,7 @@ export function installSingletonResets(): void {
 	// The overlay records the last lift of a finger on the page. A case that
 	// taps leaves its lift, and an overlay that the next case opens in the
 	// double-tap window can read it as the tap that opened it.
-	afterEach(__resetFingerLift)
+	afterEach(__resetOverlayFingerLift)
 
 	// The page records its last input. A case that taps leaves a touch. An
 	// overlay that the next case opens then focuses its root and not its first

@@ -5,7 +5,7 @@ import { cn } from '../../core/cn'
 import { queryItems } from '../../hooks/a11y/use-a11y-roving'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
-import { useResolvedSurface } from '../../primitives/glass/context'
+import { useResolvedGlass } from '../../primitives/glass/context'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { k } from '../../recipes/kata/menu'
 import { hasContent } from '../../utilities/children'
@@ -95,7 +95,7 @@ export function MenuContent({
 		setFloating,
 		triggerRef,
 	} = useMenuActions()
-	const glass = useResolvedSurface(glassProp) === 'glass'
+	const glass = useResolvedGlass(glassProp) === 'glass'
 
 	const [triggerId, setTriggerId] = useState<string>()
 

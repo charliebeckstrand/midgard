@@ -1,5 +1,5 @@
+import { getTabStops } from '../../utilities/tabbable'
 import { focusFromInput } from './focus-from-input'
-import { getTabStops } from './focus-tabbable'
 
 /**
  * The ancestors of `element`, nearest first, below `<body>`. A surface notes

@@ -3,7 +3,7 @@
 import type { ChangeEventHandler, ComponentProps, FocusEventHandler } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useFormField } from '../../primitives/form/context'
-import { hasIssues } from '../../primitives/form/form-issues'
+import { hasFormIssues } from '../../primitives/form/form-issues'
 
 type InputValueOptions<E extends HTMLInputElement | HTMLTextAreaElement> = {
 	name?: string
@@ -61,7 +61,7 @@ export function useInputValue<E extends HTMLInputElement | HTMLTextAreaElement =
 			onBlur: composeEventHandlers(onBlur, () => field.setTouched(), {
 				checkForDefaultPrevented: false,
 			}),
-			invalid: hasIssues(field.errors),
+			invalid: hasFormIssues(field.errors),
 		}
 	}
 
@@ -69,6 +69,6 @@ export function useInputValue<E extends HTMLInputElement | HTMLTextAreaElement =
 		value: value === null ? '' : value,
 		onChange,
 		onBlur,
-		invalid: field ? hasIssues(field.errors) : undefined,
+		invalid: field ? hasFormIssues(field.errors) : undefined,
 	}
 }

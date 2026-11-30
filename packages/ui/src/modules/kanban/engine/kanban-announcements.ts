@@ -7,15 +7,15 @@
  */
 
 import type { Announcements, UniqueIdentifier } from '@dnd-kit/core'
-import {
-	droppedText,
-	movedText,
-	pickedUpText,
-	type ReorderSlot,
-	reorderSubject,
-	returnedText,
-} from '../../../primitives/intl/intl-reorder'
 import type { IntlShape } from '../../../primitives/intl/types'
+import {
+	type SortableSlot,
+	sortableDroppedText,
+	sortableMovedText,
+	sortablePickedUpText,
+	sortableReturnedText,
+	sortableSubject,
+} from '../../../primitives/sortable/sortable-messages'
 import { indexBoard, type KanbanColumnBase } from './kanban-board'
 import { currentSlot, type KanbanSlot, overSlot } from './kanban-slot'
 
@@ -27,7 +27,7 @@ export type KanbanNames = {
 
 // The slot of a card in the words of an announcement: its position, the count
 // of its column, and the name of the column.
-function reorderSlot(names: KanbanNames, slot: KanbanSlot): ReorderSlot {
+function reorderSlot(names: KanbanNames, slot: KanbanSlot): SortableSlot {
 	return { position: slot.position, total: slot.count, container: names.column(slot.columnId) }
 }
 
@@ -38,7 +38,7 @@ export function describeCard(
 	cardId: string,
 	slot: KanbanSlot | null,
 ): string {
-	return reorderSubject(intl, names.card(cardId), slot && reorderSlot(names, slot))
+	return sortableSubject(intl, names.card(cardId), slot && reorderSlot(names, slot))
 }
 
 /** The text when a card moves to `slot`. */
@@ -48,7 +48,7 @@ export function describeMove(
 	cardId: string,
 	slot: KanbanSlot,
 ): string {
-	return movedText(intl, names.card(cardId), reorderSlot(names, slot))
+	return sortableMovedText(intl, names.card(cardId), reorderSlot(names, slot))
 }
 
 /** The text when a cancel puts a card back at `slot`, its slot at the drag start. */
@@ -58,7 +58,7 @@ export function describeReturn(
 	cardId: string,
 	slot: KanbanSlot | null,
 ): string {
-	return returnedText(intl, names.card(cardId), slot && reorderSlot(names, slot))
+	return sortableReturnedText(intl, names.card(cardId), slot && reorderSlot(names, slot))
 }
 
 /**
@@ -88,7 +88,7 @@ export function kanbanAnnouncements<T>(
 
 			const slot = currentSlot(board(), cardId)
 
-			return pickedUpText(intl, names.card(cardId), slot && reorderSlot(names, slot))
+			return sortablePickedUpText(intl, names.card(cardId), slot && reorderSlot(names, slot))
 		},
 		onDragOver: ({ active, over }) => {
 			if (!over) return undefined
@@ -112,7 +112,7 @@ export function kanbanAnnouncements<T>(
 
 			const slot = to?.columnId === from?.columnId ? to : from
 
-			return droppedText(intl, names.card(cardId), slot && reorderSlot(names, slot))
+			return sortableDroppedText(intl, names.card(cardId), slot && reorderSlot(names, slot))
 		},
 		onDragCancel: ({ active }) => {
 			const cardId = id(active.id)

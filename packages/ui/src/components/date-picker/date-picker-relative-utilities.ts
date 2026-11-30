@@ -1,5 +1,6 @@
-import { defineMessages, selectedMessage } from '../../primitives/intl/intl-messages'
+import { defineMessages } from '../../primitives/intl/intl-messages'
 import type { IntlShape } from '../../primitives/intl/types'
+import { selectMessages } from '../../primitives/select/select-messages'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { toggleItem } from '../../utilities/toggle-item'
 import { sameDay } from '../calendar/calendar-utilities'
@@ -450,5 +451,5 @@ export function relativeSummary(intl: IntlShape, chips: RelativeChip[]): string 
 
 	return chips.length === 1
 		? first.label
-		: intl.formatMessage(selectedMessage, { count: chips.length })
+		: intl.formatMessage(selectMessages.selected, { count: chips.length })
 }

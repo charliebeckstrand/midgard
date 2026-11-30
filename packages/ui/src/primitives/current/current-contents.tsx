@@ -10,7 +10,7 @@ import {
 	CurrentContentsContext,
 	type CurrentContentsState,
 	type CurrentDirection,
-	STILL_CONTENTS,
+	STILL_CURRENT_CONTENTS,
 	useCurrent,
 } from './context'
 import { useCurrentContentsMorph } from './use-current-contents-morph'
@@ -147,7 +147,7 @@ export function CurrentContents({
 	const state = useMemo<CurrentContentsState>(
 		() =>
 			animate === false
-				? { ...STILL_CONTENTS, mount }
+				? { ...STILL_CURRENT_CONTENTS, mount }
 				: { animation: animate, mount, settled: settledRef, direction },
 		[animate, mount, direction],
 	)

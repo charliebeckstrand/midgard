@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { useIsRtl } from '../../hooks/use-is-rtl'
 import { panelAxis, usePanelResize } from '../../hooks/use-panel-resize'
-import { useReaderSurface } from '../../primitives/glass/context'
+import { useReaderGlass } from '../../primitives/glass/context'
 import { usePanelState } from '../../primitives/panel/context'
 import { PanelRoot, type PanelRootProps } from '../../primitives/panel/panel-root'
 import { PanelSurface } from '../../primitives/panel/panel-surface'
@@ -194,7 +194,7 @@ export function SheetPanel({
 	style,
 	...props
 }: SheetPanelProps) {
-	const surface = useReaderSurface()
+	const surface = useReaderGlass()
 
 	const rtl = useIsRtl(container)
 
