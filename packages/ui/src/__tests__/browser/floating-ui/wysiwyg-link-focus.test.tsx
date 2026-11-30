@@ -25,17 +25,12 @@ async function selectLastWord(): Promise<HTMLElement> {
  * and its focus manager runs, so these ride the real floating engine.
  */
 describe('Wysiwyg link dialog focus (real floating-ui)', () => {
-	it.for([
-		['the link shortcut', () => userEvent.keyboard('{Control>}k{/Control}')],
-		// A press on a toolbar button keeps the focus in the field.
-		[
-			'a press of the link button',
-			() => userEvent.click(screen.getByRole('button', { name: 'Link' })),
-		],
-	] as const)('gives the focus and the selection back to the field after %s', async ([, open]) => {
+	// A press on a toolbar button keeps the focus in the field. The link
+	// shortcut has its case in `floating-motion/wysiwyg-link-dialog.test.tsx`.
+	it('gives the focus and the selection back to the field after a press of the link button', async () => {
 		const field = await selectLastWord()
 
-		await open()
+		await userEvent.click(screen.getByRole('button', { name: 'Link' }))
 
 		const url = await screen.findByRole('textbox', { name: 'URL' })
 
