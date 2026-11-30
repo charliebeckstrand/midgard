@@ -268,7 +268,7 @@ export function GridVirtualizedGroupedBody<T>({
 						<GridTotalRow<T>
 							key={item.reactKey}
 							columns={columns}
-							rows={item.rows}
+							rows={item.group.rows}
 							pinning={pinning}
 							variant="group"
 							expanded={item.phase === 'open'}

@@ -59,7 +59,7 @@ export type GridGroupedWindowItem<T> = ItemBase &
 	(
 		| { kind: 'group'; group: GridGroup<T>; place: number }
 		| { kind: 'leaf'; group: GridGroup<T>; leaf: GridLeaf<T>; place: number }
-		| { kind: 'total'; group: GridGroup<T>; rows: readonly T[] }
+		| { kind: 'total'; group: GridGroup<T> }
 	)
 
 /**
@@ -226,7 +226,6 @@ function pushOpenRows<T>(
 		position: cursor.position++,
 		phase: 'open',
 		group,
-		rows: group.rows,
 	})
 }
 
@@ -279,7 +278,6 @@ function pushClosingRows<T>(
 		phase: 'closing',
 		size,
 		group,
-		rows: group.rows,
 	})
 }
 
@@ -397,18 +395,6 @@ export function detailWindowRowCount<T>(
 	})
 
 	return count
-}
-
-/**
- * The first height guess of a window item, before it measures. A closing row
- * guesses the height it had in view, so its new key moves no row. Every other
- * row guesses the grid's row height. The start anchor of the window holds the
- * rows in view still while a guess differs from the real height.
- *
- * @internal
- */
-export function windowItemEstimate(item: { size?: number }, rowHeight: number): number {
-	return item.size ?? rowHeight
 }
 
 /**
