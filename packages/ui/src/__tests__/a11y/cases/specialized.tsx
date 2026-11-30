@@ -337,7 +337,9 @@ export const specializedCases: readonly Case[] = [
 					<Wysiwyg
 						defaultValue="Ask @Sales"
 						ranges={[{ id: 's', start: 4, end: 10, quote: '@Sales' }]}
-					/>
+					>
+						<WysiwygToolbar />
+					</Wysiwyg>
 				</Field>
 			</div>
 		),

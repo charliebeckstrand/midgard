@@ -82,9 +82,22 @@ describe('Wysiwyg', () => {
 	})
 
 	it('keeps a field with value={null} controlled and empty until the parent sets a value', async () => {
-		const { rerender } = renderUI(<Wysiwyg aria-label="Notes" value={null} />)
+		const handle = createRef<WysiwygHandle>()
+
+		const onValueChange = vi.fn()
+
+		const { rerender } = renderUI(
+			<Wysiwyg ref={handle} aria-label="Notes" value={null} onValueChange={onValueChange} />,
+		)
 
 		const field = await loadEditor()
+
+		expect(field).toHaveAttribute('data-empty')
+
+		// The parent keeps null, so the field refuses the edit, as a controlled field does.
+		act(() => handle.current?.replace(0, 0, 'Typed'))
+
+		expect(onValueChange).toHaveBeenLastCalledWith('Typed', [])
 
 		expect(field).toHaveAttribute('data-empty')
 
