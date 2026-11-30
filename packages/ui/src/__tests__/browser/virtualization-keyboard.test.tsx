@@ -7,7 +7,7 @@ import {
 	CommandPaletteItem,
 	CommandPaletteLabel,
 } from '../../components/command-palette'
-import { VirtualOptions } from '../../primitives/virtual-options'
+import { VirtualOptions } from '../../primitives/virtual'
 import { NO_HOVER_QUERY } from '../../utilities/media-query'
 import { renderUI, screen, stubMatchMedia, waitFor } from '../helpers'
 

@@ -16,7 +16,7 @@ import {
 import { useCommandPaletteQuery } from '../../components/command-palette/use-command-palette-query'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
-import { VirtualItemSourceContext } from '../../primitives/virtual-options/context'
+import { VirtualItemSourceContext } from '../../primitives/virtual/context'
 import { LocaleProvider } from '../../providers/locale'
 import { NO_HOVER_QUERY } from '../../utilities/media-query'
 import {

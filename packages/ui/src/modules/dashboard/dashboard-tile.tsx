@@ -4,7 +4,7 @@ import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, type ReactNode, useCallback, useId, useMemo, useState } from 'react'
 import { Placeholder } from '../../components/placeholder'
 import { cn } from '../../core/cn'
-import type { ContentHeightHost } from '../../primitives/content-height/context'
+import type { ContentHeightHost } from '../../primitives/content/context'
 import type { Mount } from '../../primitives/mount'
 import { k } from '../../recipes/kata/dashboard'
 import { hasContent } from '../../utilities/children'
@@ -237,12 +237,12 @@ export type DashboardTileProps = {
  *
  * In the re-pack of a narrow board, a tile with `fitContent` takes the height of
  * its content. A widget can also claim the height of its content through
- * `ContentHeightContext` (`ui/primitives/content-height`). A `Grid` with
+ * `ContentHeightContext` (`ui/primitives/content`). A `Grid` with
  * `maxHeight="fill"` claims it, and shows pages of 10 rows. Either way, the
  * page has no scroll region inside a scroll region.
  *
  * A widget can put its own controls in the header row of the tile, after the
- * actions, through `useHeaderActions` (`ui/primitives/header-actions`). A
+ * actions, through `useHeaderActions` (`ui/primitives/header`). A
  * chart puts its View data button there, and its touch menu button when it
  * shows one. The slot exists only at rest, and only on a tile with a header
  * row.

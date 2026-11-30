@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Listbox, ListboxLabel, ListboxOption } from '../../../components/listbox'
-import { VirtualOptions } from '../../../primitives/virtual-options'
+import { VirtualOptions } from '../../../primitives/virtual'
 import { fireEvent, renderUI, screen, waitFor } from '../../helpers'
 import { budget } from '../helpers/wall-clock'
 

@@ -10,7 +10,7 @@ import {
 	mergeTriggerProps,
 	TriggerChild,
 	triggerChild,
-} from '../../primitives/trigger-child/trigger-child'
+} from '../../primitives/trigger/trigger-child'
 import { k } from '../../recipes/kata/tooltip'
 import { useTooltipTriggerContext } from './context'
 

@@ -4,7 +4,7 @@ import { userEvent } from 'vitest/browser'
 import { Combobox, ComboboxLabel, ComboboxOption } from '../../components/combobox'
 import { JsonTree } from '../../components/json-tree'
 import { densitySteps } from '../../core/density'
-import { VirtualOptions } from '../../primitives/virtual-options'
+import { VirtualOptions } from '../../primitives/virtual'
 import { frames, present, renderUI, screen, waitFor } from '../helpers'
 import { settledValue } from './helpers/sample'
 

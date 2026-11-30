@@ -1,6 +1,6 @@
 'use client'
 
-import { useMountedBreakpointFrame } from '../breakpoint-frame/context'
+import { useMountedBreakpointFrame } from '../breakpoint/context'
 
 /**
  * The container of an overlay: `container` when it is given, else the

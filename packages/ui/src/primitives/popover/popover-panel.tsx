@@ -13,7 +13,7 @@ import { Density } from '../density'
 import { focusFromInput } from '../focus/focus-from-input'
 import { ReducedMotion } from '../reduced-motion'
 import * as m from '../reduced-motion/reduced-motion-elements'
-import { VirtualItemSourceContext } from '../virtual-options/context'
+import { VirtualItemSourceContext } from '../virtual/context'
 
 /**
  * Props for {@link PopoverPanel}. The panel `<m.div>` takes the rest, except

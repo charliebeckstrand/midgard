@@ -1,7 +1,7 @@
 'use client'
 
 import type { MouseEventHandler, ReactElement } from 'react'
-import { cloneWithAction } from '../trigger-child/trigger-child'
+import { cloneWithAction } from '../trigger/trigger-child'
 import { usePanelState } from './context'
 
 /** Props for {@link PanelClose}: a single clickable child whose `onClick` also dismisses the panel. @internal */

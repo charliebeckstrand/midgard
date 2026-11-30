@@ -9,7 +9,7 @@ import {
 	mergeTriggerProps,
 	TriggerChild,
 	triggerChild,
-} from '../trigger-child/trigger-child'
+} from '../trigger/trigger-child'
 import { usePanelState } from './context'
 
 /**

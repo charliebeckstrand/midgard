@@ -14,7 +14,7 @@ import { defineMessages, intlMessages } from '../../primitives/intl/intl-message
 import { useIntl } from '../../primitives/intl/use-intl'
 import { DeferredQueryContext, QueryContext } from '../../primitives/query/context'
 import { useQueryValue } from '../../primitives/query/use-query-value'
-import { VirtualItemSourceContext } from '../../primitives/virtual-options/context'
+import { VirtualItemSourceContext } from '../../primitives/virtual/context'
 import { k } from '../../recipes/kata/command-palette'
 import type { DialogPanelVariants } from '../../recipes/kata/dialog'
 import { hasContent } from '../../utilities/children'

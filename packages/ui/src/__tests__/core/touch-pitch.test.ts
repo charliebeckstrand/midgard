@@ -68,7 +68,7 @@ describe('the touch pitch utility', () => {
 	})
 
 	it('takes the coarse floor of TouchTarget', () => {
-		const source = readFileSync(`${uiRoot}/src/primitives/touch-target/touch-target.tsx`, 'utf8')
+		const source = readFileSync(`${uiRoot}/src/primitives/touch/touch-target.tsx`, 'utf8')
 
 		expect(source).toContain('pointer-coarse:[--touch-target-floor:2.75rem]')
 	})

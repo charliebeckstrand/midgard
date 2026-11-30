@@ -15,7 +15,7 @@ import {
 	ScatterChart,
 	SeatChart,
 } from '../../modules/chart'
-import { HeaderActions, HeaderActionsSlot } from '../../primitives/header-actions'
+import { HeaderActions, HeaderActionsSlot } from '../../primitives/header'
 import { fireEvent, getSlot, noop, present, renderUI, screen } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'

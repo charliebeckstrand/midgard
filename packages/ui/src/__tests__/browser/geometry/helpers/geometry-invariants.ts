@@ -153,7 +153,7 @@ function boxesOverlap(a: HTMLElement, b: HTMLElement): boolean {
  * Pairs of hosts whose `TouchTarget` hit areas overlap. The later host paints
  * on top and takes all of the overlap, so the earlier host loses part of its
  * target. A container of small hosts caps the hit areas at its gap with
- * `--touch-target-gap-x` or `--touch-target-gap-y` (`primitives/touch-target`).
+ * `--touch-target-gap-x` or `--touch-target-gap-y` (`primitives/touch`).
  *
  * A hidden host and a host inside another host are skipped. A box that does not
  * show its overflow, such as a scroll container, clips each hit area inside it,
