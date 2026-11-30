@@ -84,7 +84,11 @@ export function sortableAnnouncements(
 	}
 }
 
-/** Options for {@link useSortableList}: the items, the key extractor, the axis, and the reorder report. */
+/**
+ * Options for {@link useSortableList}: the items, the key extractor, the axis, and the reorder report.
+ *
+ * @internal
+ */
 export type SortableListOptions<T> = {
 	/** Ordered items. */
 	items: T[]
@@ -154,6 +158,8 @@ export const horizontalRtlSortingStrategy: SortingStrategy = (args) => {
  * being dragged (or `null`). `dndContextProps` spreads onto `<DndContext>`: an
  * id that the server and the browser agree on, sensors, collision detection,
  * and drag handlers.
+ *
+ * @internal
  */
 export function useSortableList<T>({
 	items,

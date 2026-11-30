@@ -10,12 +10,18 @@ const PANEL_SLOTS = {
 	description: 'describedby',
 } as const satisfies Record<string, A11yRelation>
 
-/** Dialog-root role. */
+/**
+ * Dialog-root role.
+ *
+ * @internal
+ */
 export type A11yPanelRole = 'dialog' | 'alertdialog'
 
 /**
  * Title / Description ids and registrars that {@link useA11yPanel} hands to
  * `PanelA11yContext`, so each slot adopts its derived id on mount.
+ *
+ * @internal
  */
 export type A11yPanelProviderValue = {
 	titleId: string
@@ -24,7 +30,11 @@ export type A11yPanelProviderValue = {
 	registerDescription: (renderedId?: string) => () => void
 }
 
-/** Return shape of {@link useA11yPanel}. */
+/**
+ * Return shape of {@link useA11yPanel}.
+ *
+ * @internal
+ */
 export type A11yPanel = {
 	/** Spread onto the panel root: role, `aria-modal`, and the labeling refs. */
 	ariaProps: AriaProps
@@ -49,6 +59,8 @@ export type A11yPanel = {
  * slots register and adopt their ids.
  * @see {@link useA11yScope}
  * @see {@link useA11yDisclosure}
+ *
+ * @internal
  */
 export function useA11yPanel(role: A11yPanelRole = 'dialog', modal = true): A11yPanel {
 	const scope = useA11yScope({ slots: PANEL_SLOTS })

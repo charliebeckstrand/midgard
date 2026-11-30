@@ -3,6 +3,7 @@ import type { ContextMenuEntry } from '../../components/context-menu/types'
 import type { Aggregation } from '../../utilities/aggregate'
 import type { QueryField, QueryFieldType, QueryGroup } from '../query/engine/types'
 import type { GridExportAction } from './engine/grid-export/types'
+import type { PinSide } from './engine/grid-pin/overrides'
 import type { GridSortState } from './engine/grid-sort/state'
 import type { GridEditCell, GridRowActionsContext } from './grid-editing-types'
 
@@ -319,7 +320,7 @@ export type GridColumn<T> = {
 	 * right-to-left grid "Pin right" pins the column to `'left'`.
 	 * @see {@link GridColumn.locked} for a freeze the user can't change.
 	 */
-	pinned?: boolean | 'left' | 'right'
+	pinned?: boolean | PinSide
 	/**
 	 * Freezes the column to an edge like {@link GridColumn.pinned}, but the user
 	 * can't release it. There is no unpin button on its header, and no Pin / Unpin
@@ -334,7 +335,7 @@ export type GridColumn<T> = {
 	 * column or a permanent actions rail. There pinning is part of the grid's
 	 * design rather than a user preference.
 	 */
-	locked?: boolean | 'left' | 'right'
+	locked?: boolean | PinSide
 	/**
 	 * When false, the column cannot be hidden from the column manager. The grid
 	 * also shows it when a hidden set names it.
@@ -354,14 +355,14 @@ export type GridColumnManagerItem = {
 	 * `'right'` appended) and can't be reordered or hidden. The per-column pin
 	 * control writes the change back through {@link GridColumnManagerProps.onPinChange}.
 	 */
-	pinned?: 'left' | 'right'
+	pinned?: PinSide
 	/**
 	 * The edge the column is locked to, or `undefined` when it isn't locked. A
 	 * locked column is frozen like {@link GridColumnManagerItem.pinned}. The manager
 	 * shows a non-interactive lock for it instead of a pin control, so the
 	 * user can't release it.
 	 */
-	locked?: 'left' | 'right'
+	locked?: PinSide
 	/**
 	 * When false, the column cannot be hidden. The manager shows its row checked
 	 * and disabled, also when the hidden set names it.
@@ -643,13 +644,13 @@ export type GridColumnMenuContext<T> = {
 	 * This column's frozen edge, or `undefined` when it scrolls. `'left'` is the
 	 * inline start, and `'right'` the inline end.
 	 */
-	pinned: 'left' | 'right' | undefined
+	pinned: PinSide | undefined
 	/**
 	 * The edge this column is locked to, or `undefined` when it isn't locked. A
 	 * locked column is frozen immutably (`pinLeft` / `pinRight` / `unpin` don't
 	 * move it) and its default menu offers no pin items.
 	 */
-	locked: 'left' | 'right' | undefined
+	locked: PinSide | undefined
 	/** Freezes this column against the inline start, which is the left edge in a left-to-right grid. */
 	pinLeft: () => void
 	/** Freezes this column against the inline end, which is the right edge in a left-to-right grid. */

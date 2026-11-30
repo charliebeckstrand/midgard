@@ -3,10 +3,18 @@
 import { useMemo } from 'react'
 import { cn } from '../../core/cn'
 
-/** Announcement urgency. */
+/**
+ * Announcement urgency.
+ *
+ * @internal
+ */
 export type A11yLiveLevel = 'polite' | 'assertive'
 
-/** Options for {@link useA11yLiveRegion}. */
+/**
+ * Options for {@link useA11yLiveRegion}.
+ *
+ * @internal
+ */
 export type A11yLiveRegionOptions = {
 	/** Announcement urgency. `'assertive'` interrupts; `'polite'` waits. @defaultValue 'polite' */
 	level?: A11yLiveLevel
@@ -18,7 +26,11 @@ export type A11yLiveRegionOptions = {
 	className?: string
 }
 
-/** Return shape of {@link useA11yLiveRegion}: the bag to spread onto the region element. */
+/**
+ * Return shape of {@link useA11yLiveRegion}: the bag to spread onto the region element.
+ *
+ * @internal
+ */
 export type A11yLiveRegionProps = {
 	role: 'status' | 'alert'
 	'aria-live': A11yLiveLevel
@@ -37,6 +49,8 @@ export type A11yLiveRegionProps = {
  * polite and `'alert'` for assertive; `className` merges the `sr-only` class
  * with any passed `className`, or stays undefined.
  * @see {@link useA11yAnnouncements}
+ *
+ * @internal
  */
 export function useA11yLiveRegion({
 	level = 'polite',

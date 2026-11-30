@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { type FrameSizing, usePlotFrame } from '../../../hooks'
+import { type FrameSizing, usePlotFrame } from '../../../hooks/use-plot-frame'
 import { frames, present, renderUI, screen, waitFor } from '../../helpers'
 
 /**

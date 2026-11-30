@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { useA11yAutoFocus } from '../../hooks'
+import { useA11yAutoFocus } from '../../hooks/a11y/use-a11y-auto-focus'
 import { PopoverPanel } from '../../primitives/popover'
 import { attach, renderUI } from '../helpers'
 

@@ -1,8 +1,7 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { densitySteps } from '../../core'
 import { stepDown, toInnerStep, writeRootDensity } from '../../core/density'
-import { slotStep } from '../../core/density/steps'
+import { densitySteps, slotStep } from '../../core/density/steps'
 import { Density, useDensityScope, useDensityStep } from '../../primitives/density'
 
 // A mounted reader re-renders when the root step changes, outside `act()`.

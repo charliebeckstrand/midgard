@@ -122,6 +122,22 @@ describe('Wysiwyg (real browser)', () => {
 		)
 	})
 
+	it('nests a list item on Mod+] and lifts it on Mod+[', async () => {
+		renderUI(<Notes />)
+
+		const field = await editable()
+
+		await userEvent.keyboard('- one{Enter}two{Control>}]{/Control}')
+
+		expect(field.querySelectorAll('li li')).toHaveLength(1)
+
+		expect(value()).toBe('- one\n  - two')
+
+		await userEvent.keyboard('{Control>}[[{/Control}')
+
+		expect(value()).toBe('- one\n- two')
+	})
+
 	it('makes emphasis after a backtick that no later backtick closes', async () => {
 		renderUI(<Notes />)
 

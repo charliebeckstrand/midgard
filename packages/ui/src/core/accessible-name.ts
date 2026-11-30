@@ -10,6 +10,8 @@
  * applies only when no ID resolves. The text leaves out each descendant that
  * is `hidden` or `aria-hidden`, as the accessible name does. Such a node names
  * something only when an `aria-labelledby` names it directly.
+ *
+ * @internal
  */
 export function accessibleName(el: Element | null): string {
 	if (!el) return ''

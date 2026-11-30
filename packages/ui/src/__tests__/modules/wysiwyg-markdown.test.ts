@@ -39,6 +39,8 @@ describe('wysiwyg markdown', () => {
 		'- a\n\n* ---',
 		'# Ticket \\#',
 		'| a |\n| --- |\n| b |',
+		'[a]: https://example.com\n\ntext',
+		'see [x][a]\n\n[a]: https://example.com "Title"',
 		'- [ ] a task',
 		'an ![image](https://example.com/a.png) inline',
 		'text with <b>html</b>',
@@ -62,6 +64,71 @@ describe('wysiwyg markdown', () => {
 		const once = roundTrip(source)
 
 		expect(roundTrip(once)).toBe(once)
+	})
+
+	describe('a block that holds no text', () => {
+		const { nodes } = schema
+
+		const empty = () => nodes.paragraph.create()
+
+		const item = () => nodes.list_item.create(null, empty())
+
+		it.each([
+			['a heading', nodes.heading.create({ level: 1 })],
+			['a bulleted list', nodes.bullet_list.create(null, [item(), item()])],
+			['a numbered list', nodes.ordered_list.create(null, item())],
+			['a quote', nodes.blockquote.create(null, empty())],
+			[
+				'a quote of an empty list',
+				nodes.blockquote.create(null, nodes.bullet_list.create(null, item())),
+			],
+			['a code block', nodes.code_block.create()],
+		])('writes nothing for %s, so a draft of it is empty', (_, block) => {
+			expect(serializeMarkdown(schema.node('doc', null, [block]))).toBe('')
+		})
+
+		it.each([
+			['a paragraph', () => empty()],
+			['a heading', () => nodes.heading.create({ level: 1 })],
+			['a code block', () => nodes.code_block.create()],
+			['a list', () => nodes.bullet_list.create(null, item())],
+		])('keeps two lists apart across an empty %s', (_, between) => {
+			const list = (text: string) =>
+				nodes.bullet_list.create(
+					null,
+					nodes.list_item.create(null, nodes.paragraph.create(null, schema.text(text))),
+				)
+
+			const doc = schema.node('doc', null, [list('a'), between(), list('b')])
+
+			expect(serializeMarkdown(doc)).toBe('- a\n\n* b')
+		})
+
+		it('keeps the marker of an empty item in a list with text', () => {
+			const list = nodes.bullet_list.create(null, [
+				nodes.list_item.create(null, nodes.paragraph.create(null, schema.text('a'))),
+				item(),
+			])
+
+			expect(serializeMarkdown(schema.node('doc', null, [list]))).toBe('- a\n- ')
+		})
+	})
+
+	it.each([
+		['a definition with no use', '[a]: https://example.com', '[a]: https://example.com'],
+		[
+			'a used definition',
+			'see [x][a]\n\n[a]: https://example.com',
+			'see [x](https://example.com)\n\n[a]: https://example.com',
+		],
+	])('keeps %s as its source', (_, source, markdown) => {
+		expect(roundTrip(source)).toBe(markdown)
+	})
+
+	it('escapes a number at the start of a line only when it can be a list marker', () => {
+		expect(roundTrip('123456789\\. a')).toBe('123456789\\. a')
+
+		expect(roundTrip('1234567890. a')).toBe('1234567890. a')
 	})
 
 	it('writes one normal form', () => {

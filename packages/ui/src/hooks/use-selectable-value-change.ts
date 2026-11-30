@@ -11,6 +11,8 @@ import { useCallback } from 'react'
  * @returns A handler that forwards to `onValueChange`, dropping the call when
  * the selection is cleared and `multiple` is true. It keeps its identity while
  * `onValueChange` and `multiple` keep theirs.
+ *
+ * @internal
  */
 export function useSelectableValueChange<T>(
 	onValueChange: ((value: T | T[] | null) => void) | undefined,

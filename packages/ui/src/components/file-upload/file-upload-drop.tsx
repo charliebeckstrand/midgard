@@ -207,7 +207,6 @@ function DropSelection({
  * `<SignaturePad>` does.
  *
  * @see {@link FileUploadInput} · {@link FileUploadButton}
- * @see {@link useFileUploadHandlers}
  */
 export function FileUploadDrop(allProps: FileUploadDropProps) {
 	const intl = useIntl()

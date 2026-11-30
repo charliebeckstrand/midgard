@@ -10,7 +10,7 @@ type OffcanvasContextValue = {
  * Context for the offcanvas close handle. Children that want to close the
  * surrounding offcanvas (e.g. nav items, close buttons) read it via
  * `use(OffcanvasContext)`. The offcanvas's state owner provides it, e.g. a
- * layout calling `useOffcanvas()` from `ui/hooks/use-offcanvas`.
+ * layout calling `useOffcanvas()` from `hooks/use-offcanvas`.
  *
  * @remarks The mobile sidebar opens in a Drawer, so its content is also inside
  * a panel root, and a close part of the panel closes it too. Keep this context

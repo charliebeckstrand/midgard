@@ -26,7 +26,11 @@ type FloatingDisclosureGate = (
 	reason?: OpenChangeReason,
 ) => boolean
 
-/** Options for {@link useFloatingDisclosure}: the panel options, the open-state triad, the role, the gate, and the dismiss and signal flags. */
+/**
+ * Options for {@link useFloatingDisclosure}: the panel options, the open-state triad, the role, the gate, and the dismiss and signal flags.
+ *
+ * @internal
+ */
 export type FloatingDisclosureOptions = Omit<
 	FloatingPanelOptions,
 	'open' | 'onOpenChange' | 'returnFocusTo'
@@ -77,6 +81,8 @@ export type FloatingDisclosureOptions = Omit<
  * Return shape of {@link useFloatingDisclosure}. It holds the open state and
  * its setters, the trigger ref, the floating-ui wiring, and the dismiss and role
  * interactions.
+ *
+ * @internal
  */
 export type FloatingDisclosureResult = {
 	open: boolean
@@ -105,6 +111,8 @@ export type FloatingDisclosureResult = {
  * floating-ui's `refs` / `floatingStyles` / `context`. The `dismiss` and `role`
  * `ElementProps` come pre-built, to merge with the consumer's own interaction
  * hooks.
+ *
+ * @internal
  */
 export function useFloatingDisclosure({
 	open: openProp,

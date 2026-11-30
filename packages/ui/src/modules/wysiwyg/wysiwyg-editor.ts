@@ -20,6 +20,7 @@ import {
 	isLinkActive,
 	linkDraft,
 	linkRange,
+	moveListItems,
 	pasteLink,
 	setHeadingLevel,
 	setLink,
@@ -51,6 +52,7 @@ import {
 	type WysiwygShortcut,
 	wysiwygActions,
 	wysiwygHeadingLevels,
+	wysiwygListShortcuts,
 } from './wysiwyg-actions'
 import type { WysiwygEarlyField, WysiwygEarlyItem } from './wysiwyg-early-input'
 
@@ -228,6 +230,10 @@ export function createWysiwygEditor(
 	for (const { level, shortcut } of wysiwygHeadingLevels) {
 		actionKeys[keyName(shortcut)] = setHeadingLevel(level)
 	}
+
+	actionKeys[keyName(wysiwygListShortcuts.sink)] = moveListItems('sink')
+
+	actionKeys[keyName(wysiwygListShortcuts.lift)] = moveListItems('lift')
 
 	// A new block, so a Markdown shortcut such as `- ` works after the key. With
 	// `onEnter`, Shift+Enter takes this command, as a chat composer does. After a

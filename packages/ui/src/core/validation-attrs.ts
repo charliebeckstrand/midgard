@@ -7,7 +7,12 @@ const WARNING = Object.freeze({ 'data-warning': '' } as const)
 
 const VALID = Object.freeze({ 'data-valid': '' } as const)
 
-/** The data / aria attribute object spread onto a control for a {@link Severity}, or undefined for none. */
+/**
+ * The data / aria attribute object spread onto a control for a {@link Severity},
+ * or undefined for none.
+ *
+ * @internal
+ */
 export type ValidationAttrs = InvalidAttrs | typeof WARNING | typeof VALID
 
 const ATTRS = {
@@ -32,6 +37,8 @@ const ATTRS = {
  * @see {@link invalidAttrs}
  * @example
  *   <input {...validationAttrs(control?.severity)} />
+ *
+ * @internal
  */
 export function validationAttrs(severity: Severity | undefined): ValidationAttrs {
 	return severity && ATTRS[severity]

@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { describe, expect, it } from 'vitest'
-import { useVirtualWindow } from '../../hooks'
+import { useVirtualWindow } from '../../hooks/use-virtual-window'
 import { frames, getSlot, present, renderUI, waitFor } from '../helpers'
 
 /**

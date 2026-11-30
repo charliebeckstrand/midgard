@@ -8,6 +8,8 @@ import { usePendingCaret } from './use-pending-caret'
  * Options for {@link useFormattedInput}: the `format` pass, the
  * meaningful-character test, the caret rule at the end of the text (`atEnd`),
  * and the ref to compose.
+ *
+ * @internal
  */
 export type FormattedInputOptions = {
 	/** Reformats raw text on every change. */
@@ -52,6 +54,8 @@ const defaultMeaningful = (char: string) => /[A-Za-z0-9+]/.test(char)
  * @returns `{ ref, reformat }`. Spread `ref` onto the input. Call
  * `reformat(e)` in `onChange` to get the formatted string to commit. That call
  * also queues the caret restore, as a side effect.
+ *
+ * @internal
  */
 export function useFormattedInput({
 	format,

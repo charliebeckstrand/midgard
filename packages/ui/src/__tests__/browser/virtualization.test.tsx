@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { useVirtualWindow } from '../../hooks'
+import { useVirtualWindow } from '../../hooks/use-virtual-window'
 import { VirtualOptions } from '../../primitives/virtual-options'
 import { act, frames, renderUI, waitFor } from '../helpers'
 
