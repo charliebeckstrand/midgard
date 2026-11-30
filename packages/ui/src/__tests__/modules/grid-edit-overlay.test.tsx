@@ -179,6 +179,34 @@ describe('Grid editing on a phone', () => {
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
 	})
 
+	// Save checks only the staged values, as Enter does in the table. A value
+	// of the row that the reader did not change does not block the save.
+	it('saves a changed field while validate refuses a field that did not change', async () => {
+		const { user, onCommit, editRow1 } = renderPhoneGrid({}, [
+			columns[0] as GridColumn<Row>,
+			{
+				...(columns[1] as GridColumn<Row>),
+				validate: (value) => (Number(value) < 3 ? 'Enter 3 or more.' : null),
+			},
+		])
+
+		await editRow1()
+
+		const sheet = screen.getByRole('dialog')
+
+		const name = within(sheet).getByRole('textbox', { name: 'Name' })
+
+		await user.clear(name)
+
+		await user.type(name, 'Ann')
+
+		await user.click(within(sheet).getByRole('button', { name: 'Save' }))
+
+		expect(onCommit).toHaveBeenCalledWith([
+			expect.objectContaining({ rowKey: 1, columnId: 'name', value: 'Ann' }),
+		])
+	})
+
 	it('holds the drawer open while an async commit settles, and shows a refusal', async () => {
 		const commit = deferred<GridCellRefusal[]>()
 

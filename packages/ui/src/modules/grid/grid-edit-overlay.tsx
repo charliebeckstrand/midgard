@@ -12,6 +12,7 @@ import { focusFromInput } from '../../utilities/last-input'
 import { Form, FormSubmit } from '../form'
 import type { GridEditingSession } from './context'
 import { columnLabel } from './engine/grid-column/label'
+import { findRefusal } from './engine/grid-edit/commit'
 import {
 	COMMIT_REFUSED,
 	EDITOR_FOCUSABLE,
@@ -114,7 +115,8 @@ type GridEditOverlayProps<T> = {
  * Under cell scope the refused cell is held beside the session, so the overlay
  * moves the session back onto it. A form expands its row again. A consumer that declines the exit keeps the
  * overlay open, and Save settles with nothing committed. Save does nothing
- * while a {@link GridColumn.validate} refuses a value: the field shows why.
+ * while a {@link GridColumn.validate} refuses a changed value: the field shows
+ * why. A value that the reader did not change does not block Save, as on Enter.
  *
  * @remarks The overlay is a sibling of the table in the React tree, so its keys
  * and focus moves do not reach the key surface of the table.
@@ -234,18 +236,17 @@ export function GridEditOverlay<T>({
 
 		const { rowKey, columnId } = shown
 
-		// A column that refuses a value blocks the save. The drafts are read
-		// now, because a field stages its value without a render of the overlay.
-		// A cleared field stages `undefined` or `null`, which is the value to check.
-		const blocked = fields.some((column) => {
+		// A staged value that `validate` refuses blocks the save, as Enter in the
+		// table does (see `holdsSave`). A field that the reader did not change
+		// does not block it. The drafts are read now, because a field stages its
+		// value without a render of the overlay.
+		const staged = fields.flatMap((column) => {
 			const draft = readDraft(rowKey, column.id)
 
-			const value = draft === undefined ? fieldValue(row, column) : draft.value
-
-			return column.validate?.(value, row) != null
+			return draft?.status === 'staged' ? [[column.id, draft] as const] : []
 		})
 
-		if (blocked) return
+		if (findRefusal(source, rowKey, staged)) return
 
 		returnRef.current = focusTarget(rowKey)
 
