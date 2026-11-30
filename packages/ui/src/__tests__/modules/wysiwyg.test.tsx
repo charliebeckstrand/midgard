@@ -9,8 +9,14 @@ import { Wysiwyg, type WysiwygHandle, WysiwygSkeleton, WysiwygToolbar } from '..
 import { useWysiwyg } from '../../modules/wysiwyg/context'
 import { PortalContext } from '../../primitives/portal/context'
 import { HeadlessProvider } from '../../providers/headless'
+import { omote } from '../../recipes/kiso'
 import { act, bySlot, fireEvent, getSlot, renderUI, screen, waitFor, within } from '../helpers'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
+
+/** The class of the control frame of `node`, in a glass context with `glass`. */
+function frameClass(node: React.ReactElement, glass = false): string {
+	return getSlot(renderUI(node, { glass }).container, 'control-frame').className
+}
 
 /** Loads the editor through the first focus of the field, and gives its editable element. */
 async function loadEditor(): Promise<HTMLElement> {
@@ -62,23 +68,20 @@ describe('Wysiwyg', () => {
 		expect(screen.getByRole('textbox')).toHaveAttribute('aria-required', 'true')
 	})
 
-	it.each([
-		[
-			'an enclosing Control',
-			{ wrap: (node: React.ReactElement) => <Control variant="soft">{node}</Control> },
-		],
-		['a glass context', { glass: true }],
-	])('takes the variant of %s', (_, how) => {
-		const frame = (node: React.ReactElement, glass = false) =>
-			getSlot(renderUI(node, { glass }).container, 'control-frame').className
+	it('takes the variant of an enclosing Control', () => {
+		expect(
+			frameClass(
+				<Control variant="soft">
+					<Wysiwyg aria-label="Notes" />
+				</Control>,
+			),
+		).toBe(frameClass(<Wysiwyg aria-label="Notes" variant="soft" />))
+	})
 
-		const field = <Wysiwyg aria-label="Notes" />
-
-		const plain = frame(field)
-
-		const inherited = 'wrap' in how ? frame(how.wrap(field)) : frame(field, true)
-
-		expect(inherited).not.toBe(plain)
+	it('takes the glass surface in a glass context', () => {
+		expect(frameClass(<Wysiwyg aria-label="Notes" />, true).split(' ')).toEqual(
+			expect.arrayContaining(omote.glass),
+		)
 	})
 
 	it('keeps a field with value={null} controlled and empty until the parent sets a value', async () => {

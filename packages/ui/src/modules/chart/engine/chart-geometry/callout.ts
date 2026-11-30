@@ -7,7 +7,13 @@
 
 import { CALLOUT_GAP, CALLOUT_HEIGHT } from '../chart-constants'
 import type { ChartOrientation, PlotRect } from '../chart-orientation'
-import { type LabelBox, meetsMarks, overlaps, type ReferenceLabelMarks } from './label'
+import {
+	type CategoryLabelBox,
+	type LabelBox,
+	meetsMarks,
+	overlaps,
+	type ReferenceLabelMarks,
+} from './label'
 
 /** One callout to place: its reference index, its row, its text, and the width of its badge. @internal */
 export type CalloutInput = {
@@ -50,13 +56,37 @@ export type CalloutMarks = {
 	points: readonly (readonly number[])[]
 	/** The value-axis position of zero, where a bar starts. */
 	baseline: number
+	/**
+	 * The text that the chart draws past its marks. A callout sits past the far
+	 * edge of each label of its category, so the badge does not cover the text.
+	 */
+	labels?: readonly CategoryLabelBox[]
+}
+
+/**
+ * The value-axis position of the far edge of each label of `row`: the edge
+ * away from `baseline`. @internal
+ */
+function labelEdges(
+	labels: readonly CategoryLabelBox[],
+	row: number,
+	orientation: ChartOrientation,
+	baseline: number,
+): number[] {
+	return labels.flatMap((label) => {
+		if (label.datum !== row) return []
+
+		const [low, high] = orientation === 'vertical' ? [label.y0, label.y1] : [label.x0, label.x1]
+
+		return [(low + high) / 2 < baseline ? low : high]
+	})
 }
 
 /** The value-axis position of the mark farthest from the baseline, or `null` where the category draws none. @internal */
-function outermost(points: readonly number[] | undefined, baseline: number): number | null {
+function outermost(points: readonly number[], baseline: number): number | null {
 	let best: number | null = null
 
-	for (const point of points ?? []) {
+	for (const point of points) {
 		if (best === null || Math.abs(point - baseline) > Math.abs(best - baseline)) best = point
 	}
 
@@ -97,7 +127,13 @@ export function placeCallouts(
 	for (const item of items) {
 		const center = marks.bandPositions[item.row]
 
-		const end = outermost(marks.points[item.row], marks.baseline)
+		const end = outermost(
+			[
+				...(marks.points[item.row] ?? []),
+				...labelEdges(marks.labels ?? [], item.row, orientation, marks.baseline),
+			],
+			marks.baseline,
+		)
 
 		if (center === undefined || end === null) continue
 

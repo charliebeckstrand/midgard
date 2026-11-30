@@ -490,6 +490,10 @@ describe('the plain text of a copy', () => {
 
 	it.each([
 		['text with a format', '**bold** 5*3', 'bold', '3', '**bold** 5\\*3'],
+		['a word of a heading', '## Search', 'Search', 'Search', 'Search'],
+		['a word of a list item', '- Share a *saved* query', 'saved', 'saved', '*saved*'],
+		['a word of a quote', '> a quote', 'quote', 'quote', 'quote'],
+		['text of a heading that reads as a marker', '# 1. Step', '1.', 'Step', '1\\. Step'],
 		[
 			'a code block and the text after it',
 			`${code}\n\nafter`,

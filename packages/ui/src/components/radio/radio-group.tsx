@@ -3,14 +3,13 @@
 import { type ComponentProps, useMemo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { ToggleGroup } from '../../primitives/toggle/toggle-group'
-import type { AccessibleName } from '../../types/accessible-name'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { RadioGroupContext } from './context'
 
 /**
- * Props for {@link RadioGroup}. Requires an accessible name (`aria-label` or
- * `aria-labelledby`), enforced at the type level by `AccessibleName`.
+ * Props for {@link RadioGroup}. Give the group a name: the Label of an
+ * enclosing `<Field>`, an `aria-label`, or an `aria-labelledby`.
  *
  * @remarks
  * RadioGroup carries no `name` binding, and neither does {@link Radio}. A radio
@@ -18,9 +17,8 @@ import { RadioGroupContext } from './context'
  * apply. `name` on a {@link Radio} is the native grouping name that makes the
  * inputs one set. Bind the group's value through a {@link Field} instead.
  */
-// An enclosing `<fieldset>`'s `<legend>` does not name a `radiogroup` div;
-// pass an explicit `aria-label` or `aria-labelledby`.
-export type RadioGroupProps = AccessibleName & {
+// An enclosing `<fieldset>`'s `<legend>` does not name a `radiogroup` div.
+export type RadioGroupProps = {
 	/**
 	 * Keeps the selection of the group. A click, a Space press, or an arrow key
 	 * does not check a radio, and `onChange` does not fire. The arrow keys still
@@ -40,12 +38,13 @@ export type RadioGroupProps = AccessibleName & {
 	 * @defaultValue `false`, or `true` when the enclosing Control has the `error` severity.
 	 */
 	invalid?: boolean
-} & Omit<ComponentProps<'div'>, 'aria-label' | 'aria-labelledby'>
+} & ComponentProps<'div'>
 
 /**
  * Group layout container for a set of {@link Radio} controls, rendered as a
- * `role="radiogroup"`. Requires its own accessible name; an enclosing
- * `<fieldset>` legend does not name the group.
+ * `role="radiogroup"`. Give it a name: the Label of an enclosing `<Field>`, an
+ * `aria-label`, or an `aria-labelledby`. An enclosing `<fieldset>` legend does
+ * not name the group.
  *
  * @remarks Layout, ARIA role, and the read-only state only; it adds no
  * roving-focus or arrow-key handling. Wire radios to a shared `name` for native
@@ -53,12 +52,14 @@ export type RadioGroupProps = AccessibleName & {
  * `aria-readonly`, and each radio in it blocks the check. A radio does not set
  * `aria-readonly`, because ARIA defines it on the group.
  *
- * In a `<Field>` or `<Control>`, the group takes the id of that wrapper, and
- * the description of the wrapper as its own `aria-describedby`. Thus a refused
+ * In a `<Field>` or `<Control>`, the group takes the id of that wrapper. A
+ * `<label for>` does not name a group, so the Label of the wrapper names it
+ * through `aria-labelledby`, ahead of the consumer ids. The description of the
+ * wrapper joins its own `aria-describedby`. Thus a refused
  * submit of a form, and a link of a `FormErrorSummary`, move the focus into the
  * group: to the checked radio, as Tab does, or to the first radio when none is
  * checked. A bare {@link Radio} of the group does
- * not adopt the id or the description of the wrapper, because the wrapper is
+ * not adopt the id, the label, or the description of the wrapper, because the wrapper is
  * for the group. The radio still takes `disabled`, `required`, `readOnly`, and
  * the validation state of the wrapper. A {@link RadioField} in the group gives
  * its radio its own id.
@@ -68,6 +69,7 @@ export function RadioGroup({
 	id,
 	readOnly,
 	invalid,
+	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: RadioGroupProps) {
@@ -77,11 +79,14 @@ export function RadioGroup({
 		id: resolvedId,
 		readOnly: resolvedReadOnly,
 		invalid: resolvedInvalid,
+		'aria-labelledby': resolvedLabelledBy,
 		'aria-describedby': resolvedDescribedBy,
 	} = useControlProps({
 		id,
 		readOnly,
 		explicitInvalid: invalid,
+		labelable: false,
+		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 	})
 
@@ -95,14 +100,16 @@ export function RadioGroup({
 		[groupReadOnly, invalid, fieldId],
 	)
 
-	// Consumer props spread first; the id, the radiogroup role, the description,
-	// the read-only state, and the validation state after them take precedence.
+	// Consumer props spread first; the id, the radiogroup role, the name, the
+	// description, the read-only state, and the validation state after them take
+	// precedence.
 	return (
 		<RadioGroupContext value={group}>
 			<ToggleGroup
 				{...props}
 				id={resolvedId}
 				role="radiogroup"
+				aria-labelledby={resolvedLabelledBy}
 				aria-describedby={resolvedDescribedBy}
 				aria-readonly={ariaAttr(resolvedReadOnly)}
 				aria-invalid={ariaAttr(resolvedInvalid)}

@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { scrollToEntry } from './body.ts'
-import { getEntries, getGroups, type RailEntry, type RailSection, toKey } from './model.ts'
+import { getEntries, getGroups, hasGap, type RailEntry, type RailSection, toKey } from './model.ts'
 import { RailBubble } from './rail-bubble.tsx'
 import { RailSectionMarks } from './rail-section.tsx'
 import { useRailGesture } from './use-rail-gesture.ts'
@@ -118,11 +118,12 @@ export function IndexRail({
 					className="relative flex min-h-0 cursor-pointer touch-none select-none flex-col [-webkit-touch-callout:none] after:absolute after:inset-y-0 after:-inset-x-2"
 					{...handlers}
 				>
-					{groups.map((group) => (
+					{groups.map((group, index) => (
 						<RailSectionMarks
 							key={group.section}
 							group={group}
 							icons={icons}
+							gap={hasGap(groups, index)}
 							selected={selected}
 							pointed={pointed}
 							revealed={group.section === revealed}

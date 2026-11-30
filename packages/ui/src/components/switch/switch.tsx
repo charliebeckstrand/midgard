@@ -65,6 +65,7 @@ export function Switch({
 	defaultChecked,
 	onChange,
 	ref,
+	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: SwitchProps) {
@@ -100,12 +101,14 @@ export function Switch({
 		required: resolvedRequired,
 		readOnly: resolvedReadOnly,
 		validation,
+		'aria-labelledby': labelledBy,
 		'aria-describedby': describedBy,
 	} = useControlProps({
 		id,
 		disabled,
 		required,
 		readOnly,
+		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 		invalid: boundInvalid,
 		explicitInvalid: invalid,
@@ -161,6 +164,7 @@ export function Switch({
 					aria-checked={on}
 					aria-readonly={ariaAttr(resolvedReadOnly)}
 					onChange={handleChange}
+					aria-labelledby={labelledBy}
 					aria-describedby={describedBy}
 					{...validation}
 					className={k().input}

@@ -1,8 +1,7 @@
 'use client'
 
 import type { ChangeEventHandler, ComponentProps, FocusEventHandler } from 'react'
-import { useAriaIds } from '../../hooks/use-aria-ids'
-import { type ControlVariant, useControl } from '../control/context'
+import type { ControlVariant } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { useControlVariant } from '../control/use-control-variant'
@@ -66,10 +65,6 @@ export function useInputControl<E extends HTMLInputElement | HTMLTextAreaElement
 	'aria-labelledby': ariaLabelledby,
 	'aria-describedby': ariaDescribedBy,
 }: InputControlOptions<E>) {
-	const control = useControl()
-
-	const labelledBy = useAriaIds(ariaLabelledby && control?.labelledBy, ariaLabelledby)
-
 	const valueState = useInputValue<E>({ name, value, onChange, onBlur })
 
 	const shared = useControlProps({
@@ -78,6 +73,7 @@ export function useInputControl<E extends HTMLInputElement | HTMLTextAreaElement
 		disabled,
 		required,
 		readOnly,
+		'aria-labelledby': ariaLabelledby,
 		'aria-describedby': ariaDescribedBy,
 		invalid: valueState.invalid,
 		explicitInvalid: invalid,
@@ -97,7 +93,7 @@ export function useInputControl<E extends HTMLInputElement | HTMLTextAreaElement
 			defaultValue: valueState.value === undefined ? defaultValue : undefined,
 			onChange: valueState.onChange,
 			onBlur: valueState.onBlur,
-			'aria-labelledby': labelledBy,
+			'aria-labelledby': shared['aria-labelledby'],
 			'aria-describedby': shared['aria-describedby'],
 			...shared.validation,
 		},

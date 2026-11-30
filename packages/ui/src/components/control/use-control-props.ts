@@ -1,7 +1,7 @@
 'use client'
 
 import { type ValidationAttrs, validationAttrs } from '../../core/validation-attrs'
-import { useAriaIds } from '../../hooks/use-aria-ids'
+import { joinAriaIds, useAriaIds } from '../../hooks/use-aria-ids'
 import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useControlDisabled, useControlLock } from '../../primitives/control/context'
 import { useControl } from './context'
@@ -14,6 +14,20 @@ export type ControlPropsOptions = {
 	disabled?: boolean
 	required?: boolean
 	readOnly?: boolean
+	/**
+	 * Consumer-supplied `aria-labelledby`. The Field label joins ahead of it, as
+	 * {@link ControlPropsOptions.labelable} sets out.
+	 */
+	'aria-labelledby'?: string
+	/**
+	 * Whether a `<label for>` names the control, as it names a native input or a
+	 * button. A consumer `aria-labelledby` hides that native label, so the Field
+	 * label joins only a consumer `aria-labelledby`. Set `false` for a control
+	 * that a `<label for>` cannot name, such as a group or a canvas: the Field
+	 * label then always names it through `aria-labelledby`.
+	 * @defaultValue `true`
+	 */
+	labelable?: boolean
 	/** Consumer-supplied `aria-describedby`, merged ahead of the field's own ids. */
 	'aria-describedby'?: string
 	/**
@@ -48,6 +62,8 @@ export type ControlPropsResult = {
 	required: boolean | undefined
 	readOnly: boolean | undefined
 	invalid: boolean | undefined
+	/** The Field label and the consumer ids, or `undefined` when the native label alone names the control. */
+	'aria-labelledby': string | undefined
 	'aria-describedby': string | undefined
 	/** Spreadable `data-*` / `aria-invalid` attributes for the resolved validation state: `error`/invalid, else the Control `severity` (`warning` / `success`), else none. */
 	validation: ValidationAttrs
@@ -60,6 +76,23 @@ export type ControlPropsResult = {
  */
 function strayIdWarning(explicitId: string, wrapperId: string): string {
 	return `Control: a control under a <Control> or <Field> takes the explicit id "${explicitId}", but the wrapper has the id "${wrapperId}". A <Label> that takes its htmlFor from the wrapper then points at no element. Pin the id on the wrapper: pass htmlFor="${explicitId}" to the <Field> (or the CheckboxField, RadioField, or SwitchField), or id="${explicitId}" to the <Control>.`
+}
+
+/**
+ * The `aria-labelledby` of a control: the Field label, then the consumer ids.
+ * A `<label for>` names a labelable control, and a consumer `aria-labelledby`
+ * hides it, so the Field label joins only that list. A `<label for>` names no
+ * other control, so the Field label always names it.
+ */
+function labelledByIds(
+	fieldLabel: string | undefined,
+	input: ControlPropsOptions,
+): string | undefined {
+	const consumer = input['aria-labelledby']
+
+	const joins = input.labelable === false || Boolean(consumer)
+
+	return joinAriaIds([joins && fieldLabel, consumer])
 }
 
 /**
@@ -76,12 +109,14 @@ function strayIdWarning(explicitId: string, wrapperId: string): string {
  * scope. The Control context carries no size.
  *
  * @param input - Explicit control props from the field. Each wins over the
- * context value of the same name, except `invalid` and `aria-describedby`.
- * `invalid` is OR-merged with `error` severity; `aria-describedby` is merged
- * ahead of the field's own ids.
+ * context value of the same name, except `invalid`, `aria-labelledby`, and
+ * `aria-describedby`. `invalid` is OR-merged with `error` severity. The Field
+ * label joins ahead of `aria-labelledby`, and the field's own ids join after
+ * `aria-describedby`.
  * @returns The resolved `id`, `autoComplete`, `disabled`, `required`,
- * `readOnly`, `invalid`, and composed `aria-describedby`; any field is
- * `undefined` when neither input nor context supplies it.
+ * `readOnly`, `invalid`, and composed `aria-labelledby` and
+ * `aria-describedby`; any field is `undefined` when neither input nor context
+ * supplies it.
  * @remarks An `explicitInvalid` sets `invalid` on or off. Else `invalid`
  * resolves `true` from the form binding, or when the Control / Field
  * `severity` is `error`.
@@ -159,6 +194,7 @@ export function useControlProps(input: ControlPropsOptions = {}): ControlPropsRe
 		required: input.required ?? control?.required,
 		readOnly: locked ? true : (input.readOnly ?? control?.readOnly),
 		invalid,
+		'aria-labelledby': labelledByIds(control?.labelledBy, input),
 		'aria-describedby': describedBy,
 		validation,
 	}

@@ -19,12 +19,15 @@ export type StackedLayoutBodyProps = ComponentProps<'main'>
  * scroll, so it prints whole. Inside the main slot of
  * another layout, it renders a `<div>`, so the page keeps one main landmark.
  *
- * @remarks Client component. While the body scrolls, it is a tab stop
- * ({@link useScrollRegion}), so a keyboard can scroll content that has no
- * control in it. It keeps its main landmark and takes no name of its own.
+ * @remarks Client component. While the body scrolls and holds no control, it
+ * is a tab stop ({@link useScrollRegion}), so a keyboard can scroll content
+ * that has no control in it. While it holds a control, the keyboard scrolls it
+ * from that control, so the body adds no tab stop. A page shell thus shows no
+ * ring around the whole body. It keeps its main landmark and takes no name of
+ * its own.
  */
 export function StackedLayoutBody({ className, ref, ...props }: StackedLayoutBodyProps) {
-	const scrollRegionRef = useScrollRegion()
+	const scrollRegionRef = useScrollRegion({ onlyWithoutControls: true })
 
 	const composedRef = useComposedRefs<HTMLElement>(scrollRegionRef, ref)
 

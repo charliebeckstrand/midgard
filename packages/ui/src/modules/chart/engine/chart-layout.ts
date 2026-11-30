@@ -826,8 +826,11 @@ const FLAT_LABELS: BandLabelLayout = { tilt: false, wrapped: null, height: X_AXI
  * its spaces to fit its band. A wrap that a word wider than its band defeats
  * falls back to the flat thinned labels.
  *
- * The line breaks count characters at {@link TICK_CHAR_WIDTH}, as the fit check
- * does, so the server and the browser reserve the same band height.
+ * The fit check reads the measured label widths (`slot`). The line breaks
+ * count characters at {@link TICK_CHAR_WIDTH}. The first render on the server
+ * and in the browser reads estimated widths, so both reserve the same band
+ * height. The layout effect then measures the labels and settles the band
+ * height before the first paint.
  *
  * @param slot - The room of the longest flat label along the axis.
  * @internal

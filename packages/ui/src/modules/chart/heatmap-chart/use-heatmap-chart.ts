@@ -290,7 +290,7 @@ export function useHeatmapChart<T>(
 	// axis, so the tick budget of the policy does not apply. Before the box has a
 	// width, the tier stays open, so the rail keeps its place for the first
 	// measure of the plot.
-	const tier = containerWidth > 0 ? chartPolicy(containerWidth, boxHeight, 0).tier : undefined
+	const tier = containerWidth > 0 ? chartPolicy(containerWidth, boxHeight).tier : undefined
 
 	const spark = tier === 'spark'
 

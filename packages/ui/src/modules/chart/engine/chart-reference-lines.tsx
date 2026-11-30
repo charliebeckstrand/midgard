@@ -193,9 +193,10 @@ export type StandingReferenceLabel = PlacedReferenceLabel & {
  * which draws no label. The chart places them once and passes them to
  * {@link ChartReferenceLines}, which draws them, and to the point value labels,
  * which drop where they meet one. Each label takes the most open free spot on
- * its rule ({@link referenceLabels}). Where it can, the spot is clear of the
- * drawn point markers in `points`, the drawn lines in `lines`, the callout
- * pills in `boxes`, the other rules, and the other labels. A value rule whose
+ * its rule ({@link referenceLabels}). The spot is always clear of the other
+ * labels and of the texts in `texts`: the callout pills and the outside bar
+ * values. Where it can, it is also clear of the drawn point markers in
+ * `points`, the drawn lines in `lines`, and the other rules. A value rule whose
  * label finds none keeps its hover tooltip. A category rule whose label finds
  * none reads in the readout of its category only.
  *
@@ -207,7 +208,7 @@ export function placeReferenceLabels(
 	modes: ReferenceLabelModes,
 	points: readonly Vec[] = [],
 	lines: readonly LabelLine[] = [],
-	boxes: readonly LabelBox[] = [],
+	texts: readonly LabelBox[] = [],
 ): (StandingReferenceLabel | null)[] | undefined {
 	if (!reference || reference.length === 0) return undefined
 
@@ -247,7 +248,8 @@ export function placeReferenceLabels(
 		}),
 		chart.orientation,
 		chart.plot,
-		{ markers: [...points.map(markerBox), ...boxes], lines },
+		{ markers: points.map(markerBox), lines },
+		texts,
 	)
 
 	return placed.map((label, index) => {

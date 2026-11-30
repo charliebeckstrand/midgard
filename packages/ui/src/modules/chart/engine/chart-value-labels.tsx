@@ -63,7 +63,8 @@ export type ChartValueLabelConfig = {
 	 * chart, the spots are the heights from the top of the plot down. A label
 	 * too wide for the space between two rules is cut 8 px short of the next
 	 * rule, with an ellipsis, and shows the whole label in a tooltip on hover. A
-	 * rule whose label finds no free spot keeps its tooltip. A point label that meets
+	 * label never meets a callout badge or a bar value outside its bar. A rule
+	 * whose label finds no free spot keeps its tooltip. A point label that meets
 	 * a reference label drops. Each label has a halo in the surface color, so it
 	 * stays legible where a line or a rule crosses it. The visually-hidden reference list keeps the assistive-tech
 	 * parity either way. An object turns the labels on and sets them.

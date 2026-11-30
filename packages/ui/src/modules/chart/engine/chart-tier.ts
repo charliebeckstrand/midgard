@@ -6,11 +6,13 @@
  *
  * A chart resolves its anatomy from the box it is handed, never the viewport.
  * Each element binds to the dimension that pays for it. The value gutter and
- * the number format bind to width; the tick count and the band row of a
- * vertical chart bind to height. The tick count of a vertical value axis binds
- * to the length of the axis, less the band row and the top pad. They yield in a fixed order as the box shrinks. One chart therefore
- * stays legible from a wide tile down to a sparkline, rather than rendering a
- * squeezed copy of itself.
+ * the number format bind to width. The band row of a vertical chart binds to
+ * height. The tick count of a vertical value axis binds to the length of the
+ * axis, less the band row and the top pad ({@link valueTickTarget}). The
+ * horizontal value axis, the scatter x axis, and the time axis read the height
+ * target of the policy. The elements yield in a fixed order as the box
+ * shrinks. One chart therefore stays legible from a wide tile down to a
+ * sparkline, rather than rendering a squeezed copy of itself.
  * The marks, the tooltip, the keyboard layer, and the visually-hidden data table
  * are never on the ladder; only the chrome around them is.
  */
@@ -239,7 +241,7 @@ function sparkFrame(width: number, height: number, fill: boolean): boolean {
 
 /**
  * Resolves the anatomy {@link ChartPolicy} for a plot box of `width` × `height`,
- * capping the height-driven tick target at the ceiling `tickCap`. Pure
+ * capping the height-driven tick target at {@link TICK_TARGET}. Pure
  * and space-only. It reads the box the frame measured and never the viewport,
  * and it never consults the caller's `axes` / `grid` intent. A chart composes
  * those at the layout boundary. A policy is therefore deterministic in its box
@@ -249,8 +251,6 @@ function sparkFrame(width: number, height: number, fill: boolean): boolean {
  * number format, and the band-label density.
  * @param height - The plot box's height in px: pays for the tick count and the
  * band-axis row.
- * @param tickCap - The tick ceiling (`TICK_TARGET`), so space can take ticks
- * away but never add past it.
  * @param fill - The frame fills its container (`aspectRatio={false}`), so the
  * measured `height` is the remainder the chart's own chrome leaves: a value
  * every chrome decision perturbs. Spark dropping the header and legend (or the
@@ -278,7 +278,6 @@ function sparkFrame(width: number, height: number, fill: boolean): boolean {
 export function chartPolicy(
 	width: number,
 	height: number,
-	tickCap: number,
 	fill = false,
 	orientation: ChartOrientation = 'vertical',
 ): ChartPolicy {
@@ -297,7 +296,7 @@ export function chartPolicy(
 	return {
 		tier: getTier(width, height),
 		bandAxis: getBandAxis(height, orientation),
-		tickTarget: Math.max(MIN_TICK_TARGET, Math.min(Math.floor(height / TICK_SPACING), tickCap)),
+		tickTarget: Math.max(MIN_TICK_TARGET, Math.min(Math.floor(height / TICK_SPACING), TICK_TARGET)),
 		compactFormat: width < COMPACT_WIDTH,
 		axisTitles: width >= AXIS_TITLE_WIDTH && height >= AXIS_TITLE_HEIGHT,
 		grid: true,
