@@ -39,8 +39,8 @@ describe('CurrentContents morph pin arithmetic', () => {
 		observers = stubResizeObserver()
 	})
 
-	function mount(value: string, ref?: Ref<HTMLDivElement>) {
-		return renderUI(
+	function tree(value: string | null, ref?: Ref<HTMLDivElement>) {
+		return (
 			<CurrentContext value={{ value, onValueChange: undefined }}>
 				<CurrentContents slotPrefix="test" animate="fade" mount="always" ref={ref}>
 					<CurrentContent slotPrefix="test" value="a">
@@ -50,8 +50,12 @@ describe('CurrentContents morph pin arithmetic', () => {
 						Panel B
 					</CurrentContent>
 				</CurrentContents>
-			</CurrentContext>,
+			</CurrentContext>
 		)
+	}
+
+	function mount(value: string, ref?: Ref<HTMLDivElement>) {
+		return renderUI(tree(value, ref))
 	}
 
 	/** Delivers one observer frame for every observed panel. */
@@ -144,5 +148,39 @@ describe('CurrentContents morph pin arithmetic', () => {
 		fire({ inline: 600, block: 420 })
 
 		expect(contents.style.height).toBe('300px')
+	})
+
+	// A controlled `value={null}` leaves no current panel, so the scan finds an
+	// empty set. The next value is still a switch and must morph, not snap open.
+	it('morphs to the next panel after a value with no current panel', async () => {
+		const { container, rerender } = mount('a')
+
+		vi.mocked(animate).mockClear()
+
+		const contents = getSlot(container, 'test-contents')
+
+		mockRect(contents, { width: 600, height: 300 })
+
+		await act(async () => {
+			rerender(tree(null))
+		})
+
+		// The collapse to no panel tweens the box from its height to 0.
+		expect(animate).toHaveBeenCalledWith(300, 0, expect.anything())
+
+		mockRect(contents, { width: 600, height: 0 })
+
+		for (const panel of container.querySelectorAll('[data-slot="test-content"]')) {
+			mockRect(panel, { width: 600, height: 420 })
+		}
+
+		vi.mocked(animate).mockClear()
+
+		await act(async () => {
+			rerender(tree('b'))
+		})
+
+		// The switch tweens from the collapsed box to the incoming panel.
+		expect(animate).toHaveBeenCalledWith(0, 420, expect.anything())
 	})
 })

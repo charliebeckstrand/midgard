@@ -14,13 +14,25 @@ type GlyphSlotProps = Omit<LucideProps, 'name'> & { name: GlyphIconName; childre
  * `<UIProvider icons>` registers for `name`, or its `children`, the Lucide
  * default.
  *
- * A registered icon gets the props of the glyph. Its own `className` comes
- * first, so a class of the call site wins a conflict, and its own `style`
- * merges under the style of the call site.
+ * A registered icon gets the props of the glyph, less the drawing props of
+ * Lucide: `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, and
+ * `nonScalingStroke`. They tune a Lucide stroke, and the icon of an app draws
+ * in its own way. Its own `className` comes first, so a class of the call site
+ * wins a conflict, and its own `style` merges under the style of the call
+ * site.
  *
  * @internal
  */
-export function GlyphSlot({ name, children, ...props }: GlyphSlotProps): ReactElement {
+export function GlyphSlot({
+	name,
+	children,
+	size: _size,
+	color: _color,
+	strokeWidth: _strokeWidth,
+	absoluteStrokeWidth: _absoluteStrokeWidth,
+	nonScalingStroke: _nonScalingStroke,
+	...props
+}: GlyphSlotProps): ReactElement {
 	const icon = use(GlyphIconsContext)[name]
 
 	if (icon === undefined) return children

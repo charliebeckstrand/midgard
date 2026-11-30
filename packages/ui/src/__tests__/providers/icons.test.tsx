@@ -68,6 +68,38 @@ describe('UIProvider icons', () => {
 		})
 	})
 
+	it('keeps the drawing props of Lucide off the registered icon', () => {
+		const { container } = renderUI(
+			<UIProvider icons={{ X: <svg data-replacement="x" /> }}>
+				<Glyph
+					icon={X}
+					size={20}
+					color="red"
+					strokeWidth={2}
+					absoluteStrokeWidth
+					nonScalingStroke
+					aria-label="Close"
+				/>
+			</UIProvider>,
+		)
+
+		const icon = container.querySelector('svg')
+
+		expect(icon).toHaveAttribute('data-replacement', 'x')
+
+		expect(icon).toHaveAttribute('aria-label', 'Close')
+
+		for (const name of [
+			'size',
+			'color',
+			'stroke-width',
+			'absoluteStrokeWidth',
+			'nonScalingStroke',
+		]) {
+			expect(icon).not.toHaveAttribute(name)
+		}
+	})
+
 	it('merges the icons of a nested provider over the outer icons', () => {
 		const { container } = renderUI(
 			<UIProvider
