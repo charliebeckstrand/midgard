@@ -1071,10 +1071,6 @@
 		"defaultMessage": "New row",
 		"description": "The name of the row where the reader types a new row of a grid."
 	},
-	"ui.grid.nextPage": {
-		"defaultMessage": "Next page",
-		"description": "The name of the button that shows the page of a grid after this one."
-	},
 	"ui.grid.no": {
 		"defaultMessage": "No",
 		"description": "The false choice of a yes-or-no cell of a grid."
@@ -1106,10 +1102,6 @@
 	"ui.grid.pageOf": {
 		"defaultMessage": "Page {page, number} of {total, number}",
 		"description": "The page status of a grid that knows its number of pages."
-	},
-	"ui.grid.pagination": {
-		"defaultMessage": "Pagination",
-		"description": "The name of the page navigation of a grid with no name."
 	},
 	"ui.grid.paginationOf": {
 		"defaultMessage": "{grid} pagination",
@@ -1158,10 +1150,6 @@
 	"ui.grid.pixels": {
 		"defaultMessage": "{width, plural, one {# pixel} other {# pixels}}",
 		"description": "The width of a column of the grid, read by its resize handle."
-	},
-	"ui.grid.previousPage": {
-		"defaultMessage": "Previous page",
-		"description": "The name of the button that shows the page of a grid before this one."
 	},
 	"ui.grid.print": {
 		"defaultMessage": "Print",

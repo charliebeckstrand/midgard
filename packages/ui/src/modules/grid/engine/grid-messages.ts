@@ -122,11 +122,8 @@ type GridValues = {
 	pageNumber: { page: number }
 	paginationOf: { grid: string }
 	paginationWord: Record<never, never>
-	pagination: Record<never, never>
 	rowsPerPage: Record<never, never>
 	perPage: { count: number }
-	previousPage: Record<never, never>
-	nextPage: Record<never, never>
 	rowsVisible: { rows: number; total: number }
 	rowCount: { rows: number }
 	rowsOnPage: { rows: number }
@@ -757,11 +754,6 @@ export const gridMessages: MessageSet<GridValues> = defineMessages<GridValues>({
 		defaultMessage: 'pagination',
 		description: 'The hidden word after the name of a grid that names its page navigation.',
 	},
-	pagination: {
-		id: 'ui.grid.pagination',
-		defaultMessage: 'Pagination',
-		description: 'The name of the page navigation of a grid with no name.',
-	},
 	rowsPerPage: {
 		id: 'ui.grid.rowsPerPage',
 		defaultMessage: 'Rows per page',
@@ -771,16 +763,6 @@ export const gridMessages: MessageSet<GridValues> = defineMessages<GridValues>({
 		id: 'ui.grid.perPage',
 		defaultMessage: '{count, number} / page',
 		description: 'The value of the rows-per-page control of a grid, such as "25 / page".',
-	},
-	previousPage: {
-		id: 'ui.grid.previousPage',
-		defaultMessage: 'Previous page',
-		description: 'The name of the button that shows the page of a grid before this one.',
-	},
-	nextPage: {
-		id: 'ui.grid.nextPage',
-		defaultMessage: 'Next page',
-		description: 'The name of the button that shows the page of a grid after this one.',
 	},
 	rowsVisible: {
 		id: 'ui.grid.rowsVisible',
