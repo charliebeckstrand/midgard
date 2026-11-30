@@ -30,7 +30,8 @@ import {
 	useState,
 	useSyncExternalStore,
 } from 'react'
-import { focusFromInput } from '../primitives/focus/focus-from-input'
+import { focusDropped } from '../primitives/focus/focus-dropped'
+import { returnFocus, returnPath } from '../primitives/focus/focus-return'
 import { getTabStops } from '../primitives/focus/focus-tabbable'
 import { anchorFollowsTransforms, inTransformedSubtree } from '../utilities/anchor-transforms'
 import { observeResizePausing } from '../utilities/observe-resize-before-paint'
@@ -610,7 +611,9 @@ export type FloatingPanelOptions = {
 	/**
 	 * When the panel transitions from open to closed, return focus to this
 	 * element. A wrapper that is not in the tab order hands focus to its first
-	 * tabbable descendant instead, by the rule of an overlay (`getTabStops`). An `'outside-press'` close skips
+	 * tabbable descendant instead, by the rule of an overlay (`getTabStops`). When
+	 * an action removed the element, the focus goes into its nearest ancestor that
+	 * is still in the page (`returnFocus`). An `'outside-press'` close skips
 	 * the restore, because focus follows the pointer. So does a `'focus-out'`
 	 * close: Tab already carried focus to the next tabbable, and snapping back
 	 * would undo it. The restore also skips a close that leaves the focus
@@ -632,10 +635,26 @@ export type FloatingPanelOptions = {
  *
  * @internal
  */
-function isFocusToRestore(active: Element | null, panel: Element | null): boolean {
-	if (active === null || active === active.ownerDocument.body) return true
+function isFocusToRestore(panel: Element | null): boolean {
+	return focusDropped() || (panel?.contains(document.activeElement) ?? false)
+}
 
-	return panel?.contains(active) ?? false
+/**
+ * Whether a close of `reason` gives the focus back. An outside press and a
+ * focus-out do not: the focus follows the pointer or the Tab.
+ */
+function restores(reason: OpenChangeReason | undefined): boolean {
+	return reason !== 'outside-press' && reason !== 'focus-out'
+}
+
+/**
+ * Gives the focus back to `trigger`, by the rule of an overlay. A wrapper that
+ * is not in the tab order gives it to its first tabbable element. When the
+ * trigger is gone, the focus goes into the nearest ancestor on `path` that is
+ * still in the page (`returnFocus`).
+ */
+function giveFocusBack(trigger: HTMLElement, path: readonly Element[]): void {
+	returnFocus(getTabStops(trigger)[0] ?? trigger, path)
 }
 
 /**
@@ -859,6 +878,11 @@ export function useFloatingPanel({
 
 	const prevOpenRef = useRef(open)
 
+	// The trigger of the open panel and the path of its ancestors, noted as the
+	// panel opens. An action can remove the trigger, and the panel with it, so
+	// the close cannot read them then.
+	const opened = useRef<{ trigger: HTMLElement; path: Element[] } | null>(null)
+
 	useEffect(() => {
 		// An outside press skips restoration (focus follows the pointer), as
 		// does a focus-out (Tab moved focus to the next tabbable; APG select
@@ -867,17 +891,42 @@ export function useFloatingPanel({
 		// element outside the panel (see `isFocusToRestore`).
 		const reason = closeReasonRef.current?.reason
 
-		if (prevOpenRef.current && !open && reason !== 'outside-press' && reason !== 'focus-out') {
-			const trigger = returnFocusTo?.current
+		const trigger = returnFocusTo?.current ?? opened.current?.trigger
 
-			if (trigger && isFocusToRestore(document.activeElement, floatingElement))
-				focusFromInput(getTabStops(trigger)[0] ?? trigger)
-		}
+		if (open && trigger) opened.current = { trigger, path: returnPath(trigger) }
+
+		if (
+			prevOpenRef.current &&
+			!open &&
+			restores(reason) &&
+			trigger &&
+			isFocusToRestore(floatingElement)
+		)
+			giveFocusBack(trigger, opened.current?.path ?? [])
+
+		if (!open) opened.current = null
 
 		closeReasonRef.current = undefined
 
 		prevOpenRef.current = open
 	}, [open, returnFocusTo, floatingElement])
+
+	// An action that removes the trigger can unmount the panel while it is open,
+	// so the close above never runs. The browser then drops the focus to the
+	// body. The focus goes back in a microtask, after the commit removes the
+	// panel, and only from the body.
+	useEffect(
+		() => () => {
+			const noted = opened.current
+
+			if (!noted || !restores(closeReasonRef.current?.reason)) return
+
+			queueMicrotask(() => {
+				if (focusDropped()) giveFocusBack(noted.trigger, noted.path)
+			})
+		},
+		[],
+	)
 
 	return { refs, floatingStyles, context, placement: resolvedPlacement, isPositioned, update }
 }
