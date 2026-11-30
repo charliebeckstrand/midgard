@@ -8,13 +8,18 @@ import type { TooltipContextValue, TooltipTriggerValue } from './context'
  * `TooltipTriggerContext`. It keeps its identity while the panel moves, so a
  * reposition renders only the panel.
  *
+ * @param value - The value of the tooltip.
+ * @param echo - Whether the panel repeats the text of the trigger.
  * @internal
  */
-export function useTooltipTriggerValue(value: TooltipContextValue): TooltipTriggerValue {
+export function useTooltipTriggerValue(
+	value: TooltipContextValue,
+	echo: boolean,
+): TooltipTriggerValue {
 	const { open, enabled, setReference, getReferenceProps, triggerId } = value
 
 	return useMemo(
-		() => ({ open, enabled, setReference, getReferenceProps, triggerId }),
-		[open, enabled, setReference, getReferenceProps, triggerId],
+		() => ({ open, enabled, echo, setReference, getReferenceProps, triggerId }),
+		[open, enabled, echo, setReference, getReferenceProps, triggerId],
 	)
 }

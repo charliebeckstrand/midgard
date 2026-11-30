@@ -162,8 +162,8 @@ export function SidebarItem({
 					// (keeping the accessible name) and as the tooltip surface.
 					// The tooltip echoes the accessible name, so it does not describe the
 					// button. The description of the consumer stays.
-					<Tooltip placement="right">
-						<TooltipTrigger describes={false}>{inner}</TooltipTrigger>
+					<Tooltip echo placement="right">
+						<TooltipTrigger>{inner}</TooltipTrigger>
 						<TooltipContent>{tooltip}</TooltipContent>
 					</Tooltip>
 				) : (

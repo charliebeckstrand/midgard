@@ -35,7 +35,7 @@ import {
 function Shared({ value, children }: { value: TooltipContextValue; children: ReactNode }) {
 	return (
 		<TooltipContext value={value}>
-			<TooltipTriggerContext value={value}>{children}</TooltipTriggerContext>
+			<TooltipTriggerContext value={{ ...value, echo: false }}>{children}</TooltipTriggerContext>
 		</TooltipContext>
 	)
 }
@@ -645,7 +645,7 @@ describe('observeReferenceDisabled', () => {
 describe('useTooltipTriggerValue', () => {
 	it('keeps its identity when only the position changes, and changes with open', () => {
 		const { result, rerender } = renderHook(
-			({ value }: { value: TooltipContextValue }) => useTooltipTriggerValue(value),
+			({ value }: { value: TooltipContextValue }) => useTooltipTriggerValue(value, false),
 			{ initialProps: { value: makeContext({ open: true }) } },
 		)
 

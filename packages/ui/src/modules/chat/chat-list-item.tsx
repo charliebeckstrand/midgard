@@ -112,8 +112,8 @@ export function ChatListItem({
 			data-current={dataAttr(current)}
 			className={cn(slots.base, className)}
 		>
-			<Tooltip disabled={!truncated}>
-				<TooltipTrigger ref={selectRef} describes={false}>
+			<Tooltip echo disabled={!truncated}>
+				<TooltipTrigger ref={selectRef}>
 					{onSelect ? (
 						<button
 							type="button"

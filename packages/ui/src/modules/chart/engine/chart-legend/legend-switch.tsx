@@ -126,10 +126,10 @@ export function LegendSwitch({
 	if (ghost) return control
 
 	return (
-		<Tooltip disabled={!truncated}>
+		<Tooltip echo disabled={!truncated}>
 			{/* The tooltip echoes the label, which is already in the name of the
 			    switch, so its description would repeat the name. */}
-			<TooltipTrigger describes={false}>{control}</TooltipTrigger>
+			<TooltipTrigger>{control}</TooltipTrigger>
 
 			<TooltipContent>{label}</TooltipContent>
 		</Tooltip>

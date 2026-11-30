@@ -69,7 +69,10 @@ export const [TooltipContext, useTooltipContext] = createContext<TooltipContextV
 export type TooltipTriggerValue = Pick<
 	TooltipContextValue,
 	'open' | 'enabled' | 'setReference' | 'getReferenceProps' | 'triggerId'
->
+> & {
+	/** Whether the panel repeats the text of the trigger, so it does not describe the trigger. */
+	echo: boolean
+}
 
 export const [TooltipTriggerContext, useTooltipTriggerContext] =
 	createContext<TooltipTriggerValue>('Tooltip')

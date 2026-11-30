@@ -152,13 +152,13 @@ describe('TooltipTrigger description', () => {
 		expect(screen.getByRole('button')).toHaveAccessibleDescription('Ctrl S Saves a draft')
 	})
 
-	it('keeps only the ids of the child when the trigger turns the description off', async () => {
+	it('keeps only the ids of the child for an echo tooltip', async () => {
 		const user = setupUser()
 
 		renderUI(
 			<>
-				<Tooltip>
-					<TooltipTrigger describes={false}>
+				<Tooltip echo>
+					<TooltipTrigger>
 						<button type="button" aria-describedby="hint">
 							Save
 						</button>

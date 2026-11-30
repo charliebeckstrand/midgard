@@ -112,8 +112,8 @@ function ComboboxTruncateTooltip({
 	const ref = useComposedRefs(inputRef, truncationRef)
 
 	return (
-		<Tooltip disabled={suppressed || !truncated}>
-			<TooltipTrigger describes={false}>{children(ref)}</TooltipTrigger>
+		<Tooltip echo disabled={suppressed || !truncated}>
+			<TooltipTrigger>{children(ref)}</TooltipTrigger>
 			<TooltipContent>{text}</TooltipContent>
 		</Tooltip>
 	)

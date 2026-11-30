@@ -92,18 +92,12 @@ function GridHeaderTitle({
 	return (
 		// `!resizing` holds the tooltip closed through a column drag-resize: the
 		// drag reflows the header, and the overflow tooltip would otherwise flash
-		// open over the content the resize is reshaping.
-		<Tooltip disabled={!truncated || resizing}>
-			{/* The trigger joins `controlRef` to the ref of the control it clones. A
-			    string title is in the name of the control, and the tooltip echoes it,
-			    so its description would repeat the name. Any other title leaves the
-			    column id in the name, and the description gives the visible title. */}
-			<TooltipTrigger
-				ref={control && controlRef}
-				describes={!(control && typeof title === 'string')}
-			>
-				{control ? control(span) : span}
-			</TooltipTrigger>
+		// open over the content the resize is reshaping. A string title is in the name of the control, and the tooltip echoes it,
+		// so its description would repeat the name. Any other title leaves the
+		// column id in the name, and the description gives the visible title.
+		<Tooltip disabled={!truncated || resizing} echo={!!control && typeof title === 'string'}>
+			{/* The trigger joins `controlRef` to the ref of the control it clones. */}
+			<TooltipTrigger ref={control && controlRef}>{control ? control(span) : span}</TooltipTrigger>
 
 			<TooltipContent className={cn(k.cell.tooltip)}>{title}</TooltipContent>
 		</Tooltip>

@@ -4,7 +4,7 @@ import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLazyModule } from '../../hooks/use-lazy-module'
 import { noop, noopSubscribe } from '../../utilities/noop'
 import { TooltipContext, type TooltipContextValue, TooltipTriggerContext } from './context'
-import type { TooltipOptions } from './tooltip'
+import type { TooltipOptions, TooltipProps } from './tooltip'
 import { tooltipBody } from './tooltip-body-loader'
 import { isTooltipOpen, useTooltipIntent } from './use-tooltip-intent'
 import type { TooltipState } from './use-tooltip-state'
@@ -19,14 +19,14 @@ const noProps = () => ({})
 const serverModule = () => null
 
 /** Props for {@link TooltipRoot}. @internal */
-export type TooltipRootProps = TooltipOptions & { children: ReactNode }
+export type TooltipRootProps = TooltipOptions & Pick<TooltipProps, 'echo'> & { children: ReactNode }
 
 /**
  * The client part of `Tooltip`: the state of a compound tooltip. It
  * chooses the light state or the loaded state as it mounts.
  * @internal
  */
-export function TooltipRoot({ disabled, children, ...props }: TooltipRootProps) {
+export function TooltipRoot({ disabled, echo = false, children, ...props }: TooltipRootProps) {
 	// The module as the tooltip mounts. A tooltip that mounts after the load
 	// runs the full state from its first render, so only a tooltip that mounts
 	// before the load takes the light state and the handover. The choice holds
@@ -42,18 +42,21 @@ export function TooltipRoot({ disabled, children, ...props }: TooltipRootProps) 
 	const enabled = !disabled
 
 	return module ? (
-		<module.TooltipStateRoot {...props} enabled={enabled}>
+		<module.TooltipStateRoot {...props} enabled={enabled} echo={echo}>
 			{children}
 		</module.TooltipStateRoot>
 	) : (
-		<LightTooltip {...props} enabled={enabled}>
+		<LightTooltip {...props} enabled={enabled} echo={echo}>
 			{children}
 		</LightTooltip>
 	)
 }
 
 /** Props for {@link LightTooltip}. */
-type LightTooltipProps = Omit<TooltipRootProps, 'disabled'> & { enabled: boolean }
+type LightTooltipProps = Omit<TooltipRootProps, 'disabled' | 'echo'> & {
+	enabled: boolean
+	echo: boolean
+}
 
 /**
  * A `<Tooltip>` that mounted before the state module loaded, or that hydrated
@@ -63,7 +66,7 @@ type LightTooltipProps = Omit<TooltipRootProps, 'disabled'> & { enabled: boolean
  * then shares the value that the host gives, with the open state of its own
  * props.
  */
-function LightTooltip({ enabled, children, ...props }: LightTooltipProps) {
+function LightTooltip({ enabled, echo, children, ...props }: LightTooltipProps) {
 	const { trigger = 'hover', interactive = false, open: held = false } = props
 
 	// A tooltip that `open` holds open needs its state now.
@@ -111,7 +114,7 @@ function LightTooltip({ enabled, children, ...props }: LightTooltipProps) {
 
 	// The trigger reads a part with no position, so a reposition renders only the
 	// panel.
-	const triggerValue = useTooltipTriggerValue(shared)
+	const triggerValue = useTooltipTriggerValue(shared, echo)
 
 	// The host sits before the children, and both keep their places when the
 	// host mounts, so the trigger does not mount again and keeps its focus.

@@ -172,10 +172,8 @@ function BadgeRemovableImpl<V = undefined>({
 	if (children !== undefined) return chip
 
 	return (
-		<Tooltip disabled={!truncated}>
-			<TooltipTrigger ref={chipRef} describes={false}>
-				{chip}
-			</TooltipTrigger>
+		<Tooltip echo disabled={!truncated}>
+			<TooltipTrigger ref={chipRef}>{chip}</TooltipTrigger>
 
 			<TooltipContent>{label}</TooltipContent>
 		</Tooltip>

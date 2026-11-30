@@ -85,6 +85,14 @@ export type TooltipOptions = {
 /** Props for {@link Tooltip}. */
 export type TooltipProps = TooltipOptions & {
 	/**
+	 * Whether the panel repeats the text of the trigger, such as the full text
+	 * of a truncated label. The panel then does not describe the trigger, so a
+	 * screen reader does not read the text two times. The own
+	 * `aria-describedby` of the trigger stays. A `content` of `true` sets it.
+	 * @defaultValue false
+	 */
+	echo?: boolean
+	/**
 	 * The value of a `tooltip` prop, which makes the tooltip a shorthand. The
 	 * tooltip then puts the trigger on its child element and renders the panel
 	 * itself. Empty content gives the child alone. An option in a
@@ -113,7 +121,7 @@ export type TooltipProps = TooltipOptions & {
  * `<fieldset disabled>`, or a disabled descendant) and dismisses on the shared
  * overlay-close signal. When the surface that sent the signal closes, a hover
  * tooltip opens again if a mouse or pen is still on the trigger. The panel takes `role="tooltip"`, and `<TooltipTrigger>`
- * puts `aria-describedby` on the trigger. An `interactive` panel that holds a
+ * puts `aria-describedby` on the trigger, unless `echo` is set. An `interactive` panel that holds a
  * tabbable control is a non-modal `role="dialog"` that the trigger names. The
  * trigger then carries `aria-haspopup="dialog"`, `aria-expanded`, and
  * `aria-controls`.
@@ -155,8 +163,8 @@ export function Tooltip(props: TooltipProps) {
 	const panel = { size, glass, className, surfaceClassName }
 
 	return (
-		<TooltipRoot {...options} {...config}>
-			<TooltipTrigger describes={!echo}>{children}</TooltipTrigger>
+		<TooltipRoot {...options} {...config} echo={echo}>
+			<TooltipTrigger>{children}</TooltipTrigger>
 			{echo ? <TooltipName {...panel} /> : <TooltipContent {...panel}>{body}</TooltipContent>}
 		</TooltipRoot>
 	)

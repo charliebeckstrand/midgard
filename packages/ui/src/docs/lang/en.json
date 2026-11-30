@@ -6723,6 +6723,10 @@
 		"defaultMessage": "Duration",
 		"description": "The label of a field of a playground in the docs. The field sets the prop duration of HoldButton, Odometer."
 	},
+	"docs.prop.echo": {
+		"defaultMessage": "Echo",
+		"description": "The label of a field of a playground in the docs. The field sets the prop echo of Tooltip."
+	},
 	"docs.prop.edited": {
 		"defaultMessage": "Edited",
 		"description": "The label of a field of a playground in the docs. The field sets the prop edited of ChatMessage."
