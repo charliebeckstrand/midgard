@@ -43,9 +43,18 @@ const CANDIDATES = `${FOCUSABLE_SELECTOR},[tabindex="-1"]`
 /**
  * The part of `table` that `unit` selects and that holds `element`, or
  * `null`. A part of a grid nested in a detail panel of `table` belongs to that
- * grid, so a control in it has no part of `table`.
+ * grid, so a control in it has no part of `table`. The row index or the
+ * column id of such a part can match one of `table`, so the grid must not read
+ * it. `inGrid` does not tell the two apart when the nested grid has no
+ * `role="grid"`.
+ *
+ * @internal
  */
-function ownerUnit(element: Element, table: Element, unit: string): HTMLElement | null {
+export function ownerUnit(
+	element: Element,
+	table: Element | null,
+	unit: string,
+): HTMLElement | null {
 	const owner = element.closest<HTMLElement>(unit)
 
 	return owner?.closest('table') === table ? owner : null

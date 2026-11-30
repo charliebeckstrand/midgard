@@ -1,10 +1,10 @@
 'use client'
 
 import { type KeyboardEvent as ReactKeyboardEvent, type RefObject, useCallback } from 'react'
+import { ownerUnit } from './engine/grid-cell-controls'
 import {
 	claimedBySurface,
 	editorMove,
-	ownNode,
 	pressOrigin,
 	type SessionMove,
 } from './engine/grid-edit/keys'
@@ -97,12 +97,12 @@ export function useGridEditKeys<T>({
 	// it names none, and the session the grid opened is the one it means. The
 	// column comes from the press's cell, and only an open editor's cell names
 	// one. Escape reads the row alone; Enter needs the editor. A row or a cell of
-	// a grid nested in a detail row names nothing (see `ownNode`).
+	// a grid nested in a detail row names nothing (see `ownerUnit`).
 	const sessionTarget = useCallback(
 		(target: Element): GridSessionTarget | null => {
 			const table = tableRef.current
 
-			const rowIndex = ownNode(target.closest('tr[data-row-index]'), table)?.getAttribute(
+			const rowIndex = ownerUnit(target, table, 'tr[data-row-index]')?.getAttribute(
 				'data-row-index',
 			)
 
@@ -113,9 +113,7 @@ export function useGridEditKeys<T>({
 
 			if (rowKey == null || !editableRowsRef.current.has(rowKey)) return null
 
-			const colAttr = ownNode(target.closest('td[data-grid-col]'), table)?.getAttribute(
-				'data-grid-col',
-			)
+			const colAttr = ownerUnit(target, table, 'td[data-grid-col]')?.getAttribute('data-grid-col')
 
 			const col = cursorColumnsRef.current.find((candidate) => String(candidate.id) === colAttr)
 
