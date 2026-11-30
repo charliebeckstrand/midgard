@@ -25,7 +25,8 @@ import { useGridRevealHold } from './use-grid-reveal-hold'
 /**
  * Resolves the grand-total row's state off the grid's: whether it renders, and
  * the rows it aggregates. It renders when `grandTotalRow` is set, a visible
- * aggregating column exists, and rows are actually shown. Those rows are the
+ * aggregating column exists, and rows are actually shown. It is the one gate of
+ * the row, so `useGridTable` gives the rows ungated. Those rows are the
  * full filtered set that `useGridTable` collects from its client view. It holds all
  * pages and the flat leaves. One source therefore serves the grouped,
  * paginated, and flat cases alike. Under server pagination the supplied page is

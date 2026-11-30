@@ -1,4 +1,3 @@
-import { NO_ROWS } from '../grid-constants'
 import { type GridGroup, type GridLeaf, toRowLeaf } from '../grid-group/tree'
 import type { GridSortState } from '../grid-sort/state'
 import type { SmartSortField } from '../grid-sort/utilities'
@@ -194,23 +193,4 @@ export function viewLeaves<T>(args: {
 	const selected = selection ? leaves.filter((leaf) => selection.has(leaf.key)) : []
 
 	return (selected.length > 0 ? selected : leaves).map((leaf) => leaf.row)
-}
-
-/**
- * The full filtered row set, for a grand total, in data order: the rows that
- * the filters of the client view keep, else every row. Empty unless a grand
- * total is active. Manual grouping carries the consumer's group headers as
- * rows, so it has no grand total (see `resolveGrandTotal`).
- *
- * @internal
- */
-export function buildGrandTotals<T>(args: {
-	grandTotal: boolean
-	manualGrouped: boolean
-	clientView: ClientView<T> | null
-	rows: readonly T[]
-}): readonly T[] {
-	if (!args.grandTotal || args.manualGrouped) return NO_ROWS
-
-	return args.clientView?.filtered ?? args.rows
 }

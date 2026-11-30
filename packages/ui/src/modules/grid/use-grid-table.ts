@@ -46,7 +46,7 @@ import { getGroupKey } from './engine/grid-items/items'
 import { isManualPagination } from './engine/grid-pagination-utilities'
 import type { GridFitMode } from './engine/grid-sizing/fit-layout'
 import { createSettleStore, type GridSettleStore } from './engine/grid-sizing/settle'
-import { buildGrandTotals, hiddenSelectionCount, viewLeaves } from './engine/grid-table/client-view'
+import { hiddenSelectionCount, viewLeaves } from './engine/grid-table/client-view'
 import {
 	type EngineColumn,
 	type EngineData,
@@ -168,8 +168,8 @@ type GridTableParams<T> = {
 	/** Table density; threaded to the autosizer, whose measurements scale with it. */
 	density?: DensityStep
 	/**
-	 * Whether a grand total aggregates the filtered rows. Only then does the grid
-	 * collect {@link GridTableResult.grandTotalRows}.
+	 * Whether a grand total aggregates the filtered rows. Only then does the client
+	 * view keep the filtered rows for {@link GridTableResult.grandTotalRows}.
 	 */
 	grandTotal?: boolean
 }
@@ -237,9 +237,10 @@ type GridTableResult<T> = {
 	/** Frozen-column controls, or `null` when no column is pinned. */
 	pinning: GridColumnPinning | null
 	/**
-	 * The rows a grand total aggregates: the full filtered set. It holds all
-	 * pages, because filtering precedes pagination, and the flat leaves, because
-	 * it precedes grouping. Empty unless `grandTotal` is set.
+	 * The rows a grand total aggregates: the full filtered set, in data order. It
+	 * holds all pages, because filtering precedes pagination, and the flat leaves,
+	 * because it precedes grouping. Without `grandTotal`, it is every row, and
+	 * `resolveGrandTotal` shows no grand total.
 	 */
 	grandTotalRows: readonly T[]
 	/**
@@ -978,12 +979,8 @@ export function useGridTable<T>({
 		widths,
 	})
 
-	const grandTotalRows = buildGrandTotals({
-		grandTotal,
-		manualGrouped: manualGroupRow != null,
-		clientView,
-		rows,
-	})
+	// The rows that the filters of the client view keep, else every row.
+	const grandTotalRows = clientView?.filtered ?? rows
 
 	const hiddenSelected = useMemo(
 		() =>
