@@ -11,7 +11,6 @@ import {
 import {
 	AREA_SPARE_FRACTION,
 	POINT_HIT_RADIUS,
-	POINT_HIT_RADIUS_FINE,
 	POINT_RADIUS,
 } from '../../modules/map/engine/map-constants'
 import { squareDotStroke } from '../../modules/map/engine/map-geometry/mark'
@@ -60,12 +59,13 @@ function budget(target: Element | null, name: string) {
  * numbers relate, and which dots earn the narrower one.
  */
 describe('dot hit targets', () => {
-	it('spells the same fine radius in the class as the constant names', () => {
+	it('spells the drawn dot radius as the fallback of the fine class', () => {
 		// Tailwind scans source for whole class strings, so the radius cannot be
 		// interpolated from the constant. This is what keeps the two in step. The
-		// fallback is what a shape with no property of its own resolves to.
+		// fallback is what a shape with no property of its own resolves to: the
+		// drawn dot, the floor that a budget never takes a target under.
 		expect(k.hit.fine).toBe(
-			`pointer-fine:not-any-pointer-coarse:[r:var(${k.hit.radius},${POINT_HIT_RADIUS_FINE}px)]`,
+			`pointer-fine:not-any-pointer-coarse:[r:var(${k.hit.radius},${POINT_RADIUS}px)]`,
 		)
 	})
 
@@ -76,17 +76,10 @@ describe('dot hit targets', () => {
 
 		// A mouse takes precision instead, under 2.5.8's 24px minimum on purpose:
 		// a `MapGeofence` drawn around a `MapPoint` is what the pixels go back to.
-		expect(POINT_HIT_RADIUS_FINE * 2).toBe(11)
-
-		// The drawn dot exactly: the floor a budget can never take a target under,
-		// since a target narrower than its own dot would leave the dot a dead rim.
-		// This is the class's fallback; `dotHitProps` sets each shape's own figure.
-		//
-		// Two literals held equal here rather than one derived from the other: the
-		// fine radius ships inside `hit.fine`'s class string and nothing reads the
-		// constant at runtime, so binding it to `POINT_RADIUS` would leave one
-		// export under two names. This assertion is the tie.
-		expect(POINT_HIT_RADIUS_FINE).toBe(POINT_RADIUS)
+		// The fine fallback is the drawn dot, because a target narrower than its
+		// own dot would leave the dot a dead rim. `dotHitProps` sets each shape's
+		// own figure.
+		expect(POINT_RADIUS * 2).toBe(11)
 	})
 
 	it('carries the coarse reach on the attribute of every dot-shaped target', () => {

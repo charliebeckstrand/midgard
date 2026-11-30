@@ -8,7 +8,7 @@ import { markRows } from './engine/map-overlay/readout'
 import { selectedMarkRows } from './engine/map-overlay/selection'
 import type { MapCategoryMeta } from './engine/map-region/category'
 import type { MapOverlaySelection } from './engine/types'
-import { mapMessages, mapSelectedRowMessage } from './map-messages'
+import { mapMessages, mapSelectedStopMessage } from './map-messages'
 
 /** Props for {@link MapTable}. @internal */
 export type MapTableProps = {
@@ -49,7 +49,7 @@ export type MapTableProps = {
 function rowName(intl: IntlShape, name: string | undefined, picked: boolean): string {
 	const text = name || READOUT_GAP
 
-	return picked ? intl.formatMessage(mapSelectedRowMessage, { name: text }) : text
+	return picked ? intl.formatMessage(mapSelectedStopMessage, { readout: text }) : text
 }
 
 /** Props for {@link MapTableRow}: the resolved text of one row. @internal */

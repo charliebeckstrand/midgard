@@ -10,6 +10,7 @@ import {
 	useState,
 } from 'react'
 import { useHoverAcrossScroll } from '../../hooks/use-hover-across-scroll'
+import { createValueStore } from '../../utilities/emitter'
 import { samePoint } from '../chart/engine/context'
 import {
 	type MapHoverActions,
@@ -17,10 +18,10 @@ import {
 	type MapHoverState,
 	MapHoverStateContext,
 	MapPointedMarkContext,
+	type MapPointedStore,
 } from './context'
 import { targetAt } from './engine/map-hover/anchor'
-import { type MapHoverTarget, sameTarget } from './engine/map-hover/target'
-import { createPointedStore } from './map-pointed-store'
+import { type MapHoverTarget, sameMark, sameTarget } from './engine/map-hover/target'
 import { useMapRegionPreload } from './use-map-region-preload'
 
 /** Props for {@link MapHoverProvider}. @internal */
@@ -51,6 +52,9 @@ type MapHoverProviderProps = {
 
 /** The readout at rest. @internal */
 const NO_HOVER: MapHoverState = { target: null, point: null }
+
+/** The pointed mark at rest: no mark and no emphasis. @internal */
+const NO_POINTED: ReturnType<MapPointedStore['get']> = { target: null, emphasis: null }
 
 /**
  * Owns the pointer readout and hands it down split three ways:
@@ -142,14 +146,21 @@ export function MapHoverProvider({
 
 	// The marks read the pointed mark from a store, each for its own answer. The
 	// store keeps one identity, so the context holds and a crossing renders only
-	// the marks whose answer changed. The store pins the mark, the way the chart
-	// frame pins its own pointed mark: it names the mark, never the stop within
-	// it. Sweeping between the dots of one plural mark would otherwise republish
-	// on each crossing and re-render every mark (the regions, the range legend,
-	// all the overlays) for the answer each already held.
-	const [pointedStore] = useState(createPointedStore)
+	// the marks whose answer changed.
+	const [pointedStore] = useState(() =>
+		createValueStore(NO_POINTED, (a, b) => a.target === b.target && a.emphasis === b.emphasis),
+	)
 
-	useLayoutEffect(() => pointedStore.publish(pointed, emphasis), [pointedStore, pointed, emphasis])
+	// The write pins the mark, the way the chart frame pins its own pointed mark:
+	// it names the mark, never the stop within it. A move to another stop of the
+	// same mark keeps the held target, so it calls no reader. Without the pin, a
+	// sweep across the dots of one plural mark renders every mark (the regions,
+	// the range legend, all the overlays) again on each crossing.
+	useLayoutEffect(() => {
+		const held = pointedStore.get().target
+
+		pointedStore.set({ target: sameMark(held, pointed) ? held : pointed, emphasis })
+	}, [pointedStore, pointed, emphasis])
 
 	// The committed target, for a reader that runs after a clear that `set`
 	// did not make: the clear of a new geography above.
