@@ -14,6 +14,7 @@ import { cn } from '../../core/cn'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
 import { k } from '../../recipes/kata/ready-reveal'
 import { getTabbableElements } from '../../utilities/tabbable'
+import { focusDropped } from '../focus/focus-dropped'
 import { focusFromInput } from '../focus/focus-from-input'
 import { ReducedMotion } from '../reduced-motion'
 import * as m from '../reduced-motion/reduced-motion-elements'
@@ -100,9 +101,13 @@ const PLACEHOLDER_CELL = { position: 'absolute', inset: 0 } as const
  * `prefers-reduced-motion`. While not ready, the root is `aria-busy`. Then the
  * hidden content does not read as empty to assistive technology. With
  * `loadingLabel`, the shared polite announcer also speaks the load. The
- * inactive layer is `inert` and `aria-hidden`, which keeps it out of the tab order and accessibility tree. If it held focus
- * when it deactivates, focus moves to the revealed layer, so keyboard users
- * aren't dropped to the document root.
+ * inactive layer is `inert` and `aria-hidden`, which keeps it out of the tab
+ * order and the accessibility tree. If the layer held the focus when it
+ * deactivates, the focus moves to the first tab stop of the revealed layer, so
+ * a keyboard user does not drop to the document root. A revealed layer with no
+ * tab stop, such as the usual skeleton, cannot take the focus, and the focus
+ * then falls to the body. A focus that left the reveal before the change stays
+ * where it is.
  *
  * Once the content is revealed and the crossfade settles, the placeholder is
  * held in `<Activity mode="hidden">`. It is kept in the DOM with state
@@ -169,15 +174,21 @@ export function ReadyReveal({
 		if (readyAtMount) setSettled(true)
 	}, [readyAtMount])
 
-	// The last element focused within either layer, tracked via bubbled focusin.
-	// When a `ready` flip sends a focused layer `inert`, the browser drops its
-	// focus to <body>; this lets the effect hand focus to the revealed layer
-	// instead, but only when the deactivating layer actually held it, never when
-	// focus has since moved elsewhere on the page.
+	// The element that holds the focus in either layer, tracked through the
+	// bubbled focusin and focusout. A `ready` flip can drop that focus to the
+	// body before the effect runs, for example when it disables the focused
+	// control. The record lets the effect hand that focus to the revealed layer.
+	// Each focusout clears the record, and the focusin that follows sets it again
+	// when the focus stays in the reveal. A focus that the reader moved away,
+	// also to the body, therefore stays where the reader put it.
 	const lastFocused = useRef<HTMLElement | null>(null)
 
 	const trackFocus = (event: FocusEvent<HTMLDivElement>) => {
 		lastFocused.current = event.target
+	}
+
+	const forgetFocus = () => {
+		lastFocused.current = null
 	}
 
 	useLayoutEffect(() => {
@@ -193,7 +204,7 @@ export function ReadyReveal({
 
 		const heldFocus =
 			deactivating.contains(active) ||
-			(active === document.body && deactivating.contains(lastFocused.current))
+			(focusDropped() && deactivating.contains(lastFocused.current))
 
 		if (!heldFocus) return
 
@@ -218,10 +229,11 @@ export function ReadyReveal({
 				<Activity mode={ready && settled ? 'hidden' : 'visible'}>
 					<m.div
 						ref={placeholderRef}
-						// Track the last focused element in each layer (focusin bubbles
-						// here), so the effect can tell whether the deactivating layer
-						// held focus.
+						// Track the focused element in each layer (focusin and focusout
+						// bubble here), so the effect can tell whether the deactivating
+						// layer held focus.
 						onFocus={trackFocus}
+						onBlur={forgetFocus}
 						aria-hidden={ready}
 						// `inert` keeps the hidden layer's descendants out of the Tab
 						// order and off the a11y tree, and swallows pointer events.
@@ -252,6 +264,7 @@ export function ReadyReveal({
 				<m.div
 					ref={contentRef}
 					onFocus={trackFocus}
+					onBlur={forgetFocus}
 					aria-hidden={!ready}
 					inert={!ready}
 					animate={ready ? CONTENT_VISIBLE : CONTENT_HIDDEN}

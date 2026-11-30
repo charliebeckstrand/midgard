@@ -109,8 +109,10 @@ export type GlyphIconName =
  *
  * Each value is an element, so that a server layout can give the map to a
  * client provider. The element gets the props of the glyph: `className`,
- * `style`, `data-*`, and ARIA attributes. Its component must forward them to
- * the `<svg>` that it renders, as the `icon` of `Icon` must.
+ * `style`, `data-*`, and ARIA attributes. It does not get the drawing props of
+ * Lucide, such as `strokeWidth` and `size`. Its component must forward the
+ * props that it gets to the `<svg>` that it renders, as the `icon` of `Icon`
+ * must.
  *
  * @example
  *   <UIProvider icons={{ X: <FontAwesomeIcon icon={faXmark} /> }}>

@@ -57,7 +57,8 @@ function classifyEntries(
  * change to a width change. Such a drag reflows through CSS, with no observer
  * state and no re-render at all. Only a discrete height change morphs: the
  * `data-current` set swapping (a panel switch) or a panel growing at constant
- * width (content expanding in place). The morph pins the container at its
+ * width (content expanding in place). A switch to or from no current panel (a
+ * controlled `null`) morphs too. The morph pins the container at its
  * current height before the frame paints. It then tweens the inline style
  * straight to the target, all outside React. A render must never own the
  * in-flight height. A re-render would stamp the resting value back over the pin,
@@ -157,13 +158,16 @@ export function useCurrentContentsMorph(
 			}
 		})
 
+		// Whether the first scan has run. The first scan takes the baseline and
+		// does not morph. The set of boxes cannot tell this: a controlled
+		// `value={null}` empties it, and the switch after it must still morph.
+		let primed = false
+
 		// (Re)collects the observed panels. A change in the `data-current` set is
 		// itself a discrete height change (the panel switch), so it morphs from
 		// the container's height to the incoming panel's, measured before this
 		// frame paints.
 		const observe = () => {
-			const settled = boxes.size > 0
-
 			resizeObserver.disconnect()
 
 			boxes.clear()
@@ -176,7 +180,9 @@ export function useCurrentContentsMorph(
 				boxes.set(child, measureBox(child))
 			}
 
-			if (settled) morph(tallest(boxes))
+			if (primed) morph(tallest(boxes))
+
+			primed = true
 		}
 
 		observe()

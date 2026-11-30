@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { ReadyReveal } from '../../primitives/ready-reveal'
 import { renderUI, waitFor } from '../helpers'
 
@@ -87,5 +88,79 @@ describe('ReadyReveal focus rescue (real browser)', () => {
 		const contentAction = container.querySelector('[data-testid="content-action"]')
 
 		await waitFor(() => expect(document.activeElement).toBe(contentAction))
+	})
+
+	// The record of the last focus must not outlive the focus. A reader who
+	// focused the content and then clicked the page background has left the
+	// reveal, and a later return to unready must not pull the focus back.
+	it('leaves a focus that left the reveal before the flip', async () => {
+		const reveal = (ready: boolean) => (
+			<>
+				<ReadyReveal
+					ready={ready}
+					placeholder={
+						<button type="button" data-testid="placeholder-action">
+							placeholder
+						</button>
+					}
+				>
+					<button type="button" data-testid="content-action">
+						content
+					</button>
+				</ReadyReveal>
+				<p data-testid="background">page text</p>
+			</>
+		)
+
+		const { container, rerender } = renderUI(reveal(true))
+
+		const contentAction = container.querySelector<HTMLButtonElement>(
+			'[data-testid="content-action"]',
+		)
+
+		const background = container.querySelector<HTMLElement>('[data-testid="background"]')
+
+		if (!contentAction || !background) throw new Error('the reveal did not render')
+
+		contentAction.focus()
+
+		// A press on text of the page moves the focus to the body.
+		await userEvent.click(background)
+
+		expect(document.activeElement).toBe(document.body)
+
+		rerender(reveal(false))
+
+		// Two frames: the effect and any focus fixup have run.
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+
+		expect(document.activeElement).toBe(document.body)
+	})
+
+	it('still moves a focus that the flip dropped from a disabled control', async () => {
+		const reveal = (ready: boolean) => (
+			<ReadyReveal
+				ready={ready}
+				placeholder={
+					<button type="button" data-testid="placeholder-action">
+						placeholder
+					</button>
+				}
+			>
+				<button type="button" data-testid="content-action" disabled={!ready}>
+					content
+				</button>
+			</ReadyReveal>
+		)
+
+		const { container, rerender } = renderUI(reveal(true))
+
+		container.querySelector<HTMLButtonElement>('[data-testid="content-action"]')?.focus()
+
+		rerender(reveal(false))
+
+		const placeholderAction = container.querySelector('[data-testid="placeholder-action"]')
+
+		await waitFor(() => expect(document.activeElement).toBe(placeholderAction))
 	})
 })
