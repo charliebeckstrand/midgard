@@ -227,7 +227,9 @@ function drawable<R extends MarkdownRange>(
  * `max-height` class sets the maximum height. Markdown shortcuts work as the
  * reader types: `**text**`, `*text*`, `` `text` ``, `~~text~~`, `- `, `1. `,
  * `> `, `# `, and a code fence. Backspace right after a shortcut undoes it.
- * Enter after a fence also makes a code block, and Mod+Z undoes that. Plain
+ * Enter after a fence also makes a code block, and Mod+Z undoes that. In a
+ * list, Mod+] nests the item in the item before it, and Mod+[ lifts it one
+ * level out. Tab leaves the field, as in a textarea. Plain
  * text that the reader pastes is read as Markdown. A web URL that the reader
  * pastes over selected text links the text, as one undo step, and the text
  * stays.
