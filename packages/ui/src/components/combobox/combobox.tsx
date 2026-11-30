@@ -1,6 +1,5 @@
 'use client'
 
-import { ChevronsUpDown } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
 import {
 	type ClipboardEventHandler,
@@ -60,13 +59,13 @@ import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { useControlSurface } from '../control/use-control-surface'
-import { Icon } from '../icon'
 import { SelectionClearButton } from '../input/input-clear-button'
 import type { ClearableOptions } from '../input/input-clearable'
 import type { TruncateOptions } from '../listbox/listbox-truncate'
 import { OPTION_SELECTOR } from './combobox-constants'
 import { ComboboxInput } from './combobox-input'
 import { ComboboxPanel } from './combobox-panel'
+import { ComboboxToggle } from './combobox-toggle'
 import { resolveInputDisplay, resolveInputTitle } from './combobox-utilities'
 import { ComboboxContext } from './context'
 import { useComboboxInput } from './use-combobox-input'
@@ -531,6 +530,8 @@ export function Combobox<T>({
 
 	const surface = useControlSurface()
 
+	const slots = k({ variant: surface })
+
 	// Derived per render: while no value is held on either channel, clicking the
 	// selected option clears it. Resolved here and not as a parameter default,
 	// which the React Compiler cannot reorder.
@@ -641,7 +642,7 @@ export function Combobox<T>({
 		[handleKeyDown],
 	)
 
-	const keyboardSettled = useKeyboardSettled()
+	const { schedule: keyboardSettled, cancel: cancelPendingOpen } = useKeyboardSettled()
 
 	const {
 		query,
@@ -669,6 +670,7 @@ export function Combobox<T>({
 		onOpenChange,
 		onQueryChange,
 		setValue,
+		cancelPendingOpen,
 	})
 
 	// The panel mounts with each open, and its "No results" line only changes
@@ -944,7 +946,7 @@ export function Combobox<T>({
 						open={open}
 						setReference={refs.setReference}
 						getReferenceProps={getReferenceProps}
-						slots={k({ variant: surface })}
+						slots={slots}
 						size={size}
 						className={className}
 						data-slot={slot}
@@ -955,7 +957,7 @@ export function Combobox<T>({
 							onMouseDown: onFrameMouseDown,
 						}}
 						prefix={prefix}
-						suffix={suffix || clearSuffix || <Icon icon={ChevronsUpDown} />}
+						suffix={suffix || clearSuffix || <ComboboxToggle className={slots.toggle} />}
 						suffixProps={{
 							// Mouse-only toggle affordance; the input carries combobox
 							// semantics. Only the default chevron is decorative enough to

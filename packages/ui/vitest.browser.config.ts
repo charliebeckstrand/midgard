@@ -305,14 +305,20 @@ const pressPointer: BrowserCommand<[selector: string, at?: { x: number; y: numbe
  * browser then makes the pointer events, the `mousedown`, and the click of a tap, and runs
  * their default actions. A `mousedown` that a test dispatches has no default action, so a case
  * that reads where a tap moves the focus needs a real one. The tap lands on whatever covers the
- * element at that point, such as a backdrop that opened over it.
+ * element at that point, such as a backdrop that opened over it. Chromium also moves the tap to
+ * a near element that takes a press, as it does on a phone. An `at` taps at that fraction of
+ * the box instead, as in {@link pressPointer}. A fraction under 0 or over 1 is outside the box.
  */
-const tapPointer: BrowserCommand<[selector: string]> = async (context, selector) => {
+const tapPointer: BrowserCommand<[selector: string, at?: { x: number; y: number }]> = async (
+	context,
+	selector,
+	at = { x: 0.5, y: 0.5 },
+) => {
 	const box = await context.iframe.locator(selector).boundingBox()
 
 	if (!box) throw new Error(`tapPointer: ${selector} has no box`)
 
-	const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+	const point = { x: box.x + box.width * at.x, y: box.y + box.height * at.y }
 
 	const cdp = await context.page.context().newCDPSession(context.page)
 

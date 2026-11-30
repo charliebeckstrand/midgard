@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { type AnimationFrame, useAnimationFrame } from './use-animation-frame'
 
 /**
@@ -53,22 +53,38 @@ function startSettlePoll(
 	frame.set(check)
 }
 
+/** The scheduler that {@link useKeyboardSettled} gives. Each function keeps its identity. */
+export type KeyboardSettled = {
+	/**
+	 * Runs `callback` once the viewport settles, or at once when no virtual
+	 * keyboard is involved. It cancels a pending callback first, so only the
+	 * latest callback runs.
+	 */
+	schedule: (callback: () => void) => void
+	/**
+	 * Cancels a pending callback. It does nothing when no callback is pending. A
+	 * caller cancels a callback that a later event makes wrong, such as an open
+	 * that waits for the keyboard after a close.
+	 */
+	cancel: () => void
+}
+
 /**
  * Defers a callback until the virtual keyboard has settled. Fires
  * immediately on desktop or when the keyboard is already visible.
  *
  * @remarks Polls `visualViewport` height per frame, firing after ~5 stable
  * frames once it starts moving and bailing after ~1s. The pending frame is
- * canceled on unmount and on each new call (only the latest callback runs).
- * @returns A stable scheduler `(callback) => void`; the callback runs once the
- * viewport settles, or synchronously when no virtual keyboard is involved.
+ * canceled on unmount, on each new call (only the latest callback runs), and on
+ * `cancel`.
+ * @returns A stable {@link KeyboardSettled}.
  *
  * @internal
  */
-export function useKeyboardSettled() {
+export function useKeyboardSettled(): KeyboardSettled {
 	const frame = useAnimationFrame()
 
-	return useCallback(
+	const schedule = useCallback(
 		(callback: () => void) => {
 			frame.clear()
 
@@ -86,4 +102,6 @@ export function useKeyboardSettled() {
 		},
 		[frame],
 	)
+
+	return useMemo(() => ({ schedule, cancel: frame.clear }), [schedule, frame])
 }
