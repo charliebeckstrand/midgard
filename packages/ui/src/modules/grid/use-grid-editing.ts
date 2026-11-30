@@ -383,6 +383,17 @@ export function useGridEditing<T>({
 		activeEditRef.current = activeEdit
 	})
 
+	// Whether the session holds the cell open now, read at event time (see
+	// `isCellEditing`).
+	const isOpen = useStableEvent((rowKey: string | number, columnId: string | number) =>
+		isCellEditing({
+			rowKey,
+			columnId,
+			editableRows: editableRowsRef.current,
+			activeEdit: activeEditRef.current,
+		}),
+	)
+
 	const intl = useIntl()
 
 	// The sinks, read as stable events, so a new callback does not run the sweep
@@ -416,12 +427,7 @@ export function useGridEditing<T>({
 	const accepts = useStableEvent((rowKey: GridDraftKey, columnId: string | number) =>
 		rowKey === NEW_ROW_KEY
 			? newRowOpenRef.current
-			: isCellEditing({
-					rowKey,
-					columnId,
-					editableRows: editableRowsRef.current,
-					activeEdit: activeEditRef.current,
-				}) ||
+			: isOpen(rowKey, columnId) ||
 				isCellEditing({
 					rowKey,
 					columnId,
@@ -466,7 +472,7 @@ export function useGridEditing<T>({
 	} = useGridEditFocus({
 		editableRows,
 		activeEdit,
-		editableRowsRef,
+		isOpen,
 		activeEditRef,
 		tableRef,
 		rowKeysRef,
@@ -763,14 +769,7 @@ export function useGridEditing<T>({
 
 		const open = [...(drafts.readRow(rowKey) ?? [])].filter(
 			([columnId, draft]) =>
-				draft.status === 'staged' &&
-				shown.has(String(columnId)) &&
-				isCellEditing({
-					rowKey,
-					columnId,
-					editableRows: editableRowsRef.current,
-					activeEdit: activeEditRef.current,
-				}),
+				draft.status === 'staged' && shown.has(String(columnId)) && isOpen(rowKey, columnId),
 		)
 
 		const refusal = findRefusal(editSourceRef.current, rowKey, open)
@@ -801,7 +800,7 @@ export function useGridEditing<T>({
 		drafts,
 		activeEditStore,
 		editableRowsRef,
-		activeEditRef,
+		isOpen,
 		sweptRef,
 		gridClosedRef,
 		requestRef,
@@ -850,7 +849,7 @@ export function useGridEditing<T>({
 		rowKeysRef,
 		cursorColumnsRef,
 		editableRowsRef,
-		activeEditRef,
+		isOpen,
 		sessionRowRef,
 		requestRef,
 		moveTo,
@@ -1021,13 +1020,7 @@ export function useGridEditing<T>({
 	// that value back.
 	const held = useStableEvent(
 		(rowKey: string | number, columnId: string | number) =>
-			drafts.read(rowKey, columnId) !== undefined ||
-			isCellEditing({
-				rowKey,
-				columnId,
-				editableRows: editableRowsRef.current,
-				activeEdit: activeEditRef.current,
-			}),
+			drafts.read(rowKey, columnId) !== undefined || isOpen(rowKey, columnId),
 	)
 
 	const { pasteCells, fillCells, stepHistory, historyKeys } = useGridEditWrites({
