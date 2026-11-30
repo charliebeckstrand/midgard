@@ -17,7 +17,11 @@ import Validation from './validation.tsx'
 export default function CurrencyInputPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={CurrencyInputPlayground} api={api} />
+			<ExamplePlayground
+				of={CurrencyInputPlayground}
+				api={api}
+				values={{ clearable: [false, true] }}
+			/>
 			<Example of={CurrencyAndLocale} />
 			<Example of={NoFractionDigits} />
 			<Example of={CustomPrecision} />

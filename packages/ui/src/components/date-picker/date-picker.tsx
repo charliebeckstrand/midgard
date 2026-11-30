@@ -7,6 +7,7 @@ import type { scale } from '../../recipes/kata/date-picker'
 import type { DateInputProps } from '../date-input'
 import { DateInput } from '../date-input'
 import type { DateInputFormat } from '../date-input/date-input-utilities'
+import type { ClearableOptions } from '../input/input-clearable'
 import { DatePickerRange } from './date-picker-range'
 import { DatePickerRelative } from './date-picker-relative'
 import type {
@@ -212,11 +213,13 @@ export type DatePickerBaseProps = {
 	/**
 	 * Renders a clear button in place of the calendar icon once a value is set,
 	 * matching the `clearable` affordance on Listbox/Combobox. In `input` mode the
-	 * typed {@link DateInput} owns the clear button instead.
+	 * typed {@link DateInput} owns the clear button instead. The `label` option
+	 * names the button, by default `'Clear selection'`, or `'Clear date'` in
+	 * `input` mode, in the language of the reader.
 	 *
 	 * @defaultValue false
 	 */
-	clearable?: boolean
+	clearable?: boolean | ClearableOptions
 	/**
 	 * Toggles the calendar footer's action buttons. Each key defaults to `true`;
 	 * set one `false` to hide that button (e.g. `footer={{ today: false }}` keeps

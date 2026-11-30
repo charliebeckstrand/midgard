@@ -31,6 +31,14 @@ describe('SearchInput', () => {
 		expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
 	})
 
+	it('names the clear button with the label option', () => {
+		renderUI(
+			<SearchInput clearable={{ label: 'Clear filter' }} value="query" onChange={() => {}} />,
+		)
+
+		expect(screen.getByRole('button', { name: 'Clear filter' })).toBeInTheDocument()
+	})
+
 	it('calls onClear when clear button is clicked', async () => {
 		const onClear = vi.fn()
 

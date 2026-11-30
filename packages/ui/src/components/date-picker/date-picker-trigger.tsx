@@ -9,6 +9,7 @@ import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import type { scale } from '../../recipes/kata/date-picker'
 import { k } from '../../recipes/kata/date-picker'
+import { resolveOption } from '../../utilities/resolve-option'
 import {
 	ControlPickerTrigger,
 	type ControlPickerTriggerState,
@@ -18,6 +19,7 @@ import { dateInputMessages } from '../date-input/date-input-messages'
 import { DateTimePending } from '../date-time/date-time-pending'
 import { Icon } from '../icon'
 import { SelectionClearButton } from '../input/input-clear-button'
+import type { ClearableOptions } from '../input/input-clearable'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
 
 /**
@@ -32,6 +34,9 @@ export type DatePickerTriggerState = ControlPickerTriggerState & {
 	/** Clears the value; fired by the clear button. */
 	onClear?: () => void
 }
+
+/** The defaults of `clearable`: the clear button keeps its own name. */
+const CLEAR_DEFAULTS: ClearableOptions = {}
 
 /** Props for {@link DatePickerTrigger}. @internal */
 type DatePickerTriggerProps = {
@@ -60,7 +65,7 @@ type DatePickerTriggerProps = {
 	 */
 	children?: ReactNode
 	/** Renders a clear button in place of the calendar icon while the state `hasValue`. */
-	clearable?: boolean
+	clearable?: boolean | ClearableOptions
 	/** Accessible name for the trigger when no Field label wraps it; the placeholder is not a programmatic name. */
 	'aria-label'?: string
 	/** The ref of the consumer of the picker, which the trigger button gets. */
@@ -106,7 +111,9 @@ export function DatePickerTrigger({
 	// calendar icon while a value is set, clearing on click and returning focus
 	// to the trigger as it unmounts (WCAG 2.4.3). A read-only value cannot
 	// change, so the clear button does not show.
-	const showClear = clearable && hasValue && !disabled && !readOnly
+	const clear = resolveOption(clearable, CLEAR_DEFAULTS)
+
+	const showClear = clear !== null && hasValue && !disabled && !readOnly
 
 	// A label that waits for hydration shows as pending.
 	const label = pending ? <DateTimePending>{displayValue}</DateTimePending> : displayValue
@@ -132,6 +139,7 @@ export function DatePickerTrigger({
 			suffix={
 				showClear ? (
 					<SelectionClearButton
+						label={clear.label}
 						onClear={() => {
 							onClear?.()
 

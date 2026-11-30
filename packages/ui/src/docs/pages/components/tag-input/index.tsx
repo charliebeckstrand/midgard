@@ -17,7 +17,7 @@ import Wrap from './wrap.tsx'
 export default function TagInputPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={TagInputPlayground} api={api} />
+			<ExamplePlayground of={TagInputPlayground} api={api} values={{ clearable: [false, true] }} />
 			<Example of={Wrap} />
 			<Example of={MaxTags} />
 			<Example of={RejectedTags} />

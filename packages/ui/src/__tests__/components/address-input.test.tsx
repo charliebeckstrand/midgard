@@ -396,6 +396,12 @@ describe('AddressInput', () => {
 		expect(screen.getByRole('button', { name: 'Clear selection' })).toBeInTheDocument()
 	})
 
+	it('names the clear button with the label option', () => {
+		renderUI(<AddressInput value={selected} clearable={{ label: 'Clear address' }} />)
+
+		expect(screen.getByRole('button', { name: 'Clear address' })).toBeInTheDocument()
+	})
+
 	it('keeps the pin and shows no clear button with `clearable={false}`', () => {
 		const { container } = renderUI(<AddressInput value={selected} clearable={false} />)
 

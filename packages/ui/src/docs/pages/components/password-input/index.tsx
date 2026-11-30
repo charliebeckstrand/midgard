@@ -15,7 +15,11 @@ import WithPrefix from './with-prefix.tsx'
 export default function PasswordInputPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={PasswordInputPlayground} api={api} />
+			<ExamplePlayground
+				of={PasswordInputPlayground}
+				api={api}
+				values={{ clearable: [false, true] }}
+			/>
 			<Example of={WithPrefix} />
 			<ExampleControlled of={Controlled} />
 			<ExampleState of={PasswordInputPlayground} state="disabled" />

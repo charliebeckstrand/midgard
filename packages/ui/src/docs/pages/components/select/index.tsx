@@ -17,7 +17,12 @@ import WithDescriptions from './with-descriptions.tsx'
 export default function SelectPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={SelectPlayground} api={api} omit={['required']} />
+			<ExamplePlayground
+				of={SelectPlayground}
+				api={api}
+				omit={['required']}
+				values={{ clearable: [false, true], truncate: [true, false] }}
+			/>
 			<Example of={WithDescriptions} />
 			<ExampleControlled of={Controlled} />
 			<ExampleState of={SelectPlayground} state="disabled" />

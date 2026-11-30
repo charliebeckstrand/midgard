@@ -5,7 +5,12 @@ export default function Clearable() {
 	return (
 		<Field>
 			<Label>Website</Label>
-			<Input type="url" clearable defaultValue="https://example.com" placeholder="https://" />
+			<Input
+				type="url"
+				clearable={{ label: 'Clear website' }}
+				defaultValue="https://example.com"
+				placeholder="https://"
+			/>
 		</Field>
 	)
 }

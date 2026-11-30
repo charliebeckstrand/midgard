@@ -19,6 +19,7 @@ const HOME = 'components/tooltip/tooltip-prop.ts'
  * the meaning.
  */
 const OTHER_MEANING = new Map([
+	['components/listbox/listbox-truncate.ts', 'the flag that shows the whole truncated value'],
 	['modules/chart/engine/types.ts', 'the readout of the pointed series or slice'],
 	['modules/chart/choropleth-chart/choropleth-chart.tsx', 'the readout of the pointed region'],
 	['modules/grid/types.ts', 'the label of an icon-only tool button'],

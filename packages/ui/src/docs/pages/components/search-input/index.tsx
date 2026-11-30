@@ -12,7 +12,11 @@ import SearchInputPlayground from './playground.tsx'
 export default function SearchInputPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={SearchInputPlayground} api={api} />
+			<ExamplePlayground
+				of={SearchInputPlayground}
+				api={api}
+				values={{ clearable: [false, true] }}
+			/>
 			<ExampleControlled of={Controlled} />
 			<ExampleState of={SearchInputPlayground} state="disabled" />
 			<ExampleState of={SearchInputPlayground} state="readOnly" />

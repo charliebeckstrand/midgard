@@ -120,6 +120,14 @@ describe('SignaturePad', () => {
 		expect(onChange).toHaveBeenCalledWith(null)
 	})
 
+	it('names the clear action with the label option', () => {
+		const { container } = renderUI(
+			<SignaturePad value="data:image/png;base64,AAAA" clearable={{ label: 'Clear name' }} />,
+		)
+
+		expect(getSlot(container, 'signature-pad-clear')).toHaveAccessibleName('Clear name')
+	})
+
 	it('returns focus to the canvas after clearing', async () => {
 		const { container } = renderUI(<SignaturePad defaultValue="data:image/png;base64,AAAA" />)
 

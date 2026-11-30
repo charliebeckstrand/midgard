@@ -2715,6 +2715,10 @@
 		"defaultMessage": "Select a topic.",
 		"description": "Text of a demo in the docs, in components/combobox/validation.tsx."
 	},
+	"docs.demo.6365314b3456": {
+		"defaultMessage": "Clear website",
+		"description": "Text of a demo in the docs as label, in components/input/clearable.tsx."
+	},
 	"docs.demo.63718d617ed2": {
 		"defaultMessage": "Harbor Labs",
 		"description": "Text of a demo in the docs as aria-label, in components/sidebar/with-header-and-footer.tsx, layouts/sidebar-layout/drawer-at-each-width.tsx."
@@ -7646,10 +7650,6 @@
 	"docs.prop.truncate": {
 		"defaultMessage": "Truncate",
 		"description": "The label of a field of a playground in the docs. The field sets the prop truncate of Listbox, Select."
-	},
-	"docs.prop.truncateTooltip": {
-		"defaultMessage": "Truncate tooltip",
-		"description": "The label of a field of a playground in the docs. The field sets the prop truncateTooltip of AddressInput, Combobox, Listbox, Select."
 	},
 	"docs.prop.type": {
 		"defaultMessage": "Type",
