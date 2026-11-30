@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { ReadyReveal } from '../../primitives/ready-reveal'
+import { Reveal } from '../../primitives/reveal'
 import { renderUI, waitFor } from '../helpers'
 
 /**
- * Real-browser check of ReadyReveal's focus rescue. When `ready` flips, the
+ * Real-browser check of Reveal's focus rescue. When `loading` flips, the
  * deactivating layer goes `inert` and the browser drops any focus it held to
  * <body>; the primitive should hand that focus to the revealed layer instead.
  * This needs a real browser: jsdom does not model `inert`'s focus behavior.
  */
-describe('ReadyReveal focus rescue (real browser)', () => {
-	it('moves focus to the revealed layer when the focused placeholder goes inert', async () => {
+describe('Reveal focus rescue (real browser)', () => {
+	it('moves focus to the revealed layer when the focused fallback goes inert', async () => {
 		const { container, rerender } = renderUI(
-			<ReadyReveal
-				ready={false}
-				placeholder={
+			<Reveal
+				loading
+				fallback={
 					<button type="button" data-testid="placeholder-action">
 						placeholder
 					</button>
@@ -23,25 +23,25 @@ describe('ReadyReveal focus rescue (real browser)', () => {
 				<button type="button" data-testid="content-action">
 					content
 				</button>
-			</ReadyReveal>,
+			</Reveal>,
 		)
 
 		const placeholderAction = container.querySelector<HTMLButtonElement>(
 			'[data-testid="placeholder-action"]',
 		)
 
-		if (!placeholderAction) throw new Error('placeholder action did not render')
+		if (!placeholderAction) throw new Error('fallback action did not render')
 
 		placeholderAction.focus()
 
 		expect(document.activeElement).toBe(placeholderAction)
 
-		// Flip to ready without a click (a click would move focus off the
-		// placeholder itself): the placeholder layer becomes inert.
+		// Turn loading off without a click (a click would move focus off the
+		// fallback itself): the fallback layer becomes inert.
 		rerender(
-			<ReadyReveal
-				ready
-				placeholder={
+			<Reveal
+				loading={false}
+				fallback={
 					<button type="button" data-testid="placeholder-action">
 						placeholder
 					</button>
@@ -50,7 +50,7 @@ describe('ReadyReveal focus rescue (real browser)', () => {
 				<button type="button" data-testid="content-action">
 					content
 				</button>
-			</ReadyReveal>,
+			</Reveal>,
 		)
 
 		const contentAction = container.querySelector<HTMLButtonElement>(
@@ -62,9 +62,9 @@ describe('ReadyReveal focus rescue (real browser)', () => {
 
 	it('skips a hidden input of the revealed layer for the first tab stop', async () => {
 		const reveal = (ready: boolean) => (
-			<ReadyReveal
-				ready={ready}
-				placeholder={
+			<Reveal
+				loading={!ready}
+				fallback={
 					<button type="button" data-testid="placeholder-action">
 						placeholder
 					</button>
@@ -76,7 +76,7 @@ describe('ReadyReveal focus rescue (real browser)', () => {
 						Save
 					</button>
 				</form>
-			</ReadyReveal>
+			</Reveal>
 		)
 
 		const { container, rerender } = renderUI(reveal(false))
@@ -92,13 +92,13 @@ describe('ReadyReveal focus rescue (real browser)', () => {
 
 	// The record of the last focus must not outlive the focus. A reader who
 	// focused the content and then clicked the page background has left the
-	// reveal, and a later return to unready must not pull the focus back.
+	// reveal, and a later return to loading must not pull the focus back.
 	it('leaves a focus that left the reveal before the flip', async () => {
 		const reveal = (ready: boolean) => (
 			<>
-				<ReadyReveal
-					ready={ready}
-					placeholder={
+				<Reveal
+					loading={!ready}
+					fallback={
 						<button type="button" data-testid="placeholder-action">
 							placeholder
 						</button>
@@ -107,7 +107,7 @@ describe('ReadyReveal focus rescue (real browser)', () => {
 					<button type="button" data-testid="content-action">
 						content
 					</button>
-				</ReadyReveal>
+				</Reveal>
 				<p data-testid="background">page text</p>
 			</>
 		)
@@ -139,9 +139,9 @@ describe('ReadyReveal focus rescue (real browser)', () => {
 
 	it('still moves a focus that the flip dropped from a disabled control', async () => {
 		const reveal = (ready: boolean) => (
-			<ReadyReveal
-				ready={ready}
-				placeholder={
+			<Reveal
+				loading={!ready}
+				fallback={
 					<button type="button" data-testid="placeholder-action">
 						placeholder
 					</button>
@@ -150,7 +150,7 @@ describe('ReadyReveal focus rescue (real browser)', () => {
 				<button type="button" data-testid="content-action" disabled={!ready}>
 					content
 				</button>
-			</ReadyReveal>
+			</Reveal>
 		)
 
 		const { container, rerender } = renderUI(reveal(true))

@@ -1,10 +1,10 @@
 import { Heading, HeadingSkeleton } from 'ui/heading'
-import { ReadyReveal, type ReadyRevealProps } from 'ui/primitives/ready-reveal'
+import { Reveal, type RevealProps } from 'ui/primitives/reveal'
 
-export default function SkeletonPlayground(props: ReadyRevealProps) {
+export default function SkeletonPlayground(props: RevealProps) {
 	return (
-		<ReadyReveal {...props} placeholder={<HeadingSkeleton level={3} />}>
+		<Reveal {...props} fallback={<HeadingSkeleton level={3} />}>
 			<Heading level={3}>Create account</Heading>
-		</ReadyReveal>
+		</Reveal>
 	)
 }

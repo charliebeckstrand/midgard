@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { ReadyReveal } from '../../../primitives/ready-reveal'
+import { Reveal } from '../../../primitives/reveal'
 import { renderUI, waitFor } from '../../helpers'
 
 /**
- * Real-Motion check of the ReadyReveal crossfade. The other suites mock
+ * Real-Motion check of the Reveal crossfade. The other suites mock
  * `motion/react`, and the mock shows no opacity. These cases wait for the
  * crossfade to land and read the computed style of each layer.
  */
-describe('ReadyReveal crossfade (real Motion)', () => {
+describe('Reveal crossfade (real Motion)', () => {
 	const reveal = (ready: boolean) => (
-		<ReadyReveal ready={ready} placeholder={<span data-testid="p">loading</span>}>
+		<Reveal loading={!ready} fallback={<span data-testid="p">loading</span>}>
 			<span data-testid="c">content</span>
-		</ReadyReveal>
+		</Reveal>
 	)
 
 	const getLayer = (testId: string) => {
@@ -22,7 +22,7 @@ describe('ReadyReveal crossfade (real Motion)', () => {
 		return layer
 	}
 
-	it('rests the placeholder of a reveal that mounts ready', async () => {
+	it('rests the fallback of a reveal that mounts loaded', async () => {
 		renderUI(reveal(true))
 
 		await waitFor(() => expect(getComputedStyle(getLayer('p')).display).toBe('none'))
@@ -30,14 +30,14 @@ describe('ReadyReveal crossfade (real Motion)', () => {
 		expect(getComputedStyle(getLayer('c')).opacity).toBe('1')
 	})
 
-	it('fades the placeholder in when a reveal that mounted ready clears', async () => {
+	it('fades the fallback in when a reveal that mounted loaded starts loading', async () => {
 		const { rerender } = renderUI(reveal(true))
 
 		await waitFor(() => expect(getComputedStyle(getLayer('p')).display).toBe('none'))
 
 		rerender(reveal(false))
 
-		// Before the fix, the placeholder stayed at opacity 0 and the content faded
+		// Before the fix, the fallback stayed at opacity 0 and the content faded
 		// out, so the box showed neither layer.
 		await waitFor(() => {
 			expect(getComputedStyle(getLayer('p')).opacity).toBe('1')
@@ -46,7 +46,7 @@ describe('ReadyReveal crossfade (real Motion)', () => {
 		})
 	})
 
-	it('fades the placeholder back in after a reveal from unready', async () => {
+	it('fades the fallback back in after a reveal from loading', async () => {
 		const { rerender } = renderUI(reveal(false))
 
 		rerender(reveal(true))
