@@ -45,7 +45,7 @@ A unit cannot remove a class of its group, so the shared structure stays shared.
 | `input` (`control/`) | Extends `control`: the `affixed` axis, the `width` axis (`fill` or `auto`), and the touch gap of two controls in an affix | `input`, the `input` unit of `file-upload`. NumberInput renders an `Input`, so it gets the group through it. |
 | `trigger` (`control/`) | Extends `control`: each affix is a press target, and the `portal` extra | The `list` and `picker` groups |
 | `list` (`control/`) | Extends `trigger`: the `options` slot | `listbox`, `combobox`, `chat-prompt` |
-| `picker` (`control/`) | Extends `trigger`: the `root` and `content` extras | `date-picker`, `color-picker` |
+| `picker` (`control/`) | Extends `trigger`: the `field` slot is a button, and the `content` extra | `date-picker`, `color-picker` |
 | `check` (`check/`) | `base` (the box), with the `color` axis; the hidden `input` | `checkbox`, `radio` |
 | `slider` (`slider/`) | `base` (the track variable), with the `color` axis | `slider`, `slider-range` |
 | `panel` (`panel/`) | `base` (the panel), with the `surface` axis; `backdrop`, `header`, `title`, `description`, `content`, `body`, `footer` | `dialog`, `drawer`, `sheet`, `panel` |

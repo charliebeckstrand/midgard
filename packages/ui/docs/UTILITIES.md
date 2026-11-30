@@ -151,6 +151,7 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `isScrollOverflow` | Whether an `overflow` value lets the user scroll the box: `auto`, `scroll`, or `overlay`. Import it from `utilities/scroll-overflow`. |
 | `isScrollbarPress` | Whether a press landed on the scrollbar gutter of an element, not on its content. A floating surface does not dismiss for a gutter press. |
 | `lastInput` | The last input on the page: the `pointerType` of the last press, `keyboard` for a key press, or `null` before the first input. Listeners in the capture phase record it from the load of the module. Import it from `utilities/last-input`. |
+| `focusFromInput` | Moves the focus to an element, with the focus ring that the last input asks for. After a pointer press, the element gets no ring, as after a click. Each focus that the library moves goes through it, so the ring follows one rule. Import it from `utilities/last-input`. |
 | `hasBrowserModifier` | Whether a key press or a click holds Ctrl, Meta, or Alt. Such a chord is for the browser, so a handler does not take it. Import it from `utilities/modifier-keys`. |
 | `isPrimaryPress` | Whether a press can start a gesture: the primary pointer, the primary button, and no Ctrl. Import it from `utilities/primary-press`. |
 | `createPressOwner` | A `PressOwner` that holds a gesture for one pointer from its press to its end. Import it from `utilities/primary-press`. |
@@ -205,6 +206,7 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `BorderBox` *(type)* | An element's border box, on the two axes a resize is read along: `inline` and `block`. |
 | `ContentBox` *(type)* | An element's content box in CSS px: `width` and `height`. The return type of `measureContentBox`. |
 | `observeResizeBeforePaint` | Observes a box, and commits each new reading before the paint. The frame that resizes the box then shows the content at the matching size. Use it where a measurement of a box sets the size of the content in it. |
+| `observeResizePausing` | Observes boxes, and stops the observation for the rest of a delivery after a write that can resize a box. It observes again in the next frame, so the browser fires no `ResizeObserver` loop error. `observeResizeBeforePaint` calls it. Import it from `utilities/observe-resize-before-paint`. |
 | `rewatchResize` | Moves the observation of a `ResizeObserver` to the elements of a new scan, when the scan found other elements. Use it where React can mount the observed elements again. Import it from `utilities/rewatch-resize`. |
 | `getScroller` | The nearest element from a start node up that scrolls, or `null`. The walk stops below `<body>`. Import it from `utilities/get-scroller`. |
 | `ScrollerOptions` *(type)* | Options for `getScroller`: `inline`, `overflowing`, and `stopAtClip`. |
@@ -233,6 +235,7 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `wrap` | Wraps an index into `[0, count)`, so a step past either end lands at the other. |
 | `NavigationConfig` *(type)* | Navigation mode for `nextIndexForKey`: 2D grid when `cols` set, else single-axis along `orientation`. |
 | `isComposing` | Whether an input method composes a key press. It accepts a React or a DOM keyboard event. |
+| `isApplePlatform` | Whether the reader is on an Apple platform, where the `$mod` key of a shortcut is Command. Elsewhere it is Control. It is the test that tinykeys and ProseMirror use. Import it from `utilities/apple-platform`. |
 | `focusDropped` | Whether no element holds the focus: `document.activeElement` is null or the body. A component that moves the focus after a change moves only focus that the change dropped. Import it from `utilities/focus-dropped`. |
 
 ## Collections & data
