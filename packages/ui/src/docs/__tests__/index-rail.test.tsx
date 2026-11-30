@@ -2,7 +2,7 @@ import { act, fireEvent, getByRole, render, renderHook } from '@testing-library/
 import type { PointerEvent } from 'react'
 import { renderToString } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, vi } from 'vitest'
 import { clearCookies } from '../../__tests__/helpers/clear-cookies'
 import { it, onFakeClock } from '../../__tests__/helpers/fake-clock'
 import { stubResizeObserver } from '../../__tests__/helpers/stub-resize-observer'
@@ -318,6 +318,15 @@ describe('getGroups', () => {
 
 		expect(getGroups(SECTIONS, isModules, 3.4)).toEqual([])
 	})
+
+	// Without the icons, two gaps of 0.5rem and four dots of 0.375rem at the smallest: 2.5rem.
+	it('gives no section without the icons when the dots do not fit', () => {
+		expect(getGroups(SECTIONS, isModules, 2.5, false).map(({ letters }) => letters.length)).toEqual(
+			[0, 4],
+		)
+
+		expect(getGroups(SECTIONS, isModules, 2.4, false)).toEqual([])
+	})
 })
 
 describe('getEntries', () => {
@@ -406,7 +415,17 @@ describe('useRailGesture', () => {
 	})
 })
 
+// These cases use the rail with the icons. The choice of the rail tells the
+// rail without the icons.
 describe('IndexRail', () => {
+	beforeEach(() => {
+		localStorage.setItem('docs-rail', 'rail-icons')
+	})
+
+	afterEach(() => {
+		localStorage.clear()
+	})
+
 	it('shows the letter of the component at the top of the body', () => {
 		const { body, active } = renderSidebar()
 
@@ -909,8 +928,8 @@ describe('IndexRail', () => {
 	})
 })
 
-// The reader chooses the whole rail, the icons of the sections only, or no
-// rail in the settings. The choice is stored, and the docs server marks the
+// The reader chooses the rail, the rail with the icons of the sections, the
+// icons only, or no rail in the settings. The choice is stored, and the docs server marks the
 // root element with it, so the first paint has the final layout.
 describe('the choice of the rail', () => {
 	afterEach(() => {
@@ -918,7 +937,49 @@ describe('the choice of the rail', () => {
 
 		clearCookies()
 
-		document.documentElement.classList.remove('docs-rail-icons', 'docs-rail-none')
+		document.documentElement.classList.remove(
+			'docs-rail-rail-icons',
+			'docs-rail-icons',
+			'docs-rail-none',
+		)
+	})
+
+	/** Whether the mark of `section` shows its icon, or is a gap. */
+	const showsIcon = (container: HTMLElement, section: string) =>
+		container.querySelector(`[data-mark="${section}"]`)?.classList.contains('h-7')
+
+	it('shows the rail without the icons by default, with a gap for each section', () => {
+		const { container, marks } = renderSidebar()
+
+		expect(marks()).toHaveLength(12)
+
+		expect(showsIcon(container, 'components')).toBe(false)
+
+		expect(container.querySelector('[data-mark="components"]')).toHaveClass('h-2')
+
+		expect(container.querySelector('[data-mark="components"] > span')).toHaveClass('hidden')
+	})
+
+	it('shows the icon of each section on the rail with the icons', () => {
+		localStorage.setItem('docs-rail', 'rail-icons')
+
+		const { container, marks } = renderSidebar()
+
+		expect(marks()).toHaveLength(12)
+
+		expect(showsIcon(container, 'components')).toBe(true)
+
+		expect(showsIcon(container, 'modules')).toBe(true)
+	})
+
+	it('gives the gap the icon of its section with a root class of a choice with icons', () => {
+		expect(RAIL_RULES).toContain(
+			':root.docs-rail-rail-icons [data-slot="index-rail"] [data-docs-rail-icon]{height:1.75rem}',
+		)
+
+		expect(RAIL_RULES).toContain(
+			':root.docs-rail-icons [data-slot="index-rail"] [data-docs-rail-icon]>*{display:flex}',
+		)
 	})
 
 	it('shows the icons of the sections only, and the bubble of an icon', async ({ clock }) => {
@@ -1042,6 +1103,7 @@ describe('the choice of the rail', () => {
 describe('railRootClasses', () => {
 	it.each([
 		['docs-rail=icons', ['docs-rail-icons']],
+		['docs-rail=rail-icons', ['docs-rail-rail-icons']],
 		['theme=dark; docs-rail=none', ['docs-rail-none']],
 		['docs-rail=rail', []],
 		['docs-rail=bad', []],

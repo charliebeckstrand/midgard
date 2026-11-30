@@ -7,7 +7,8 @@ import { useRailActive } from './use-rail-active.ts'
 import { useRailGesture } from './use-rail-gesture.ts'
 
 // The index rail at the side of the sidebar body. It has a mark for each
-// section, with the icon of the section, in the order of the sidebar. While a
+// section, with the icon of the section, in the order of the sidebar. Without
+// the icons, the mark of a section is a small gap between two lines. While a
 // section is open, a thin line follows its icon, with a band for each letter
 // of its pages. A dot has no letter, so that the rail fits the height of a
 // phone, and the bubble of a gesture shows the letter. The icons keep their
@@ -82,19 +83,22 @@ function useRoom(ref: RefObject<HTMLDivElement | null>) {
  * sections shows no mark.
  *
  * @param isOpen - Whether a section is open, which gives it a dot for each letter.
+ * @param icons - Whether the mark of each section shows its icon, or is a gap.
  */
 export function IndexRail({
 	sections,
 	isOpen,
+	icons,
 	bodyRef,
 }: {
 	sections: readonly RailSection[]
 	isOpen: (section: string) => boolean
+	icons: boolean
 	bodyRef: RefObject<HTMLDivElement | null>
 }) {
 	const railRef = useRef<HTMLDivElement>(null)
 
-	const groups = getGroups(sections, isOpen, useRoom(railRef))
+	const groups = getGroups(sections, isOpen, useRoom(railRef), icons)
 
 	const entries = getEntries(groups)
 
@@ -121,6 +125,7 @@ export function IndexRail({
 							<RailSectionMarks
 								key={group.section}
 								group={group}
+								icons={icons}
 								active={shown}
 								revealed={group.section === revealed}
 								from={from}
