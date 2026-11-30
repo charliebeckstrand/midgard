@@ -132,23 +132,13 @@ export function GridVirtualizedDetailBody<T>(props: GridVirtualizedDetailBodyPro
 		[rows, rowKeys, expanded, rowExpandable, motions, indexed],
 	)
 
-	const {
-		bodyRef,
-		closingEndItem,
-		onFocus,
-		onBlur,
-		virtualItems,
-		topSpacer,
-		bottomSpacer,
-		gaps,
-		measureRef,
-	} = useGridItemWindow(items, props, record)
+	const itemWindow = useGridItemWindow(items, props, record)
 
 	// The cursor walks each data row and each open panel.
 	useDetailCursorOrder(rows, rowKeys, expanded, rowExpandable)
 
 	const onRevealLand = (event: TransitionEvent<HTMLTableSectionElement>) => {
-		const item = closingEndItem(event)
+		const item = itemWindow.closingEndItem(event)
 
 		if (item) release(rowKeys[item.dataIndex] as string | number)
 	}
@@ -158,17 +148,11 @@ export function GridVirtualizedDetailBody<T>(props: GridVirtualizedDetailBodyPro
 
 	return (
 		<GridWindowBody<T>
-			bodyRef={bodyRef}
+			{...itemWindow}
 			columns={columns}
 			pinning={pinning}
-			topSpacer={topSpacer}
-			bottomSpacer={bottomSpacer}
 			itemCount={items.length}
-			virtualItems={virtualItems}
-			gaps={gaps}
 			onRevealLand={onRevealLand}
-			onFocus={onFocus}
-			onBlur={onBlur}
 			renderItem={(virtualItem) => {
 				const item = items[virtualItem.index] as GridDetailWindowItem
 
@@ -181,7 +165,7 @@ export function GridVirtualizedDetailBody<T>(props: GridVirtualizedDetailBodyPro
 					return (
 						<Fragment key={item.reactKey}>
 							{renderRow(rowsProps, row, item.dataIndex, aria(item), {
-								ref: measureRef,
+								ref: itemWindow.measureRef,
 								'data-index': virtualItem.index,
 							})}
 						</Fragment>
@@ -198,7 +182,7 @@ export function GridVirtualizedDetailBody<T>(props: GridVirtualizedDetailBodyPro
 						colSpan={columns.length}
 						expanded={item.phase === 'open'}
 						enter={motions.get(rowKey)?.phase === 'entering'}
-						ref={measureRef}
+						ref={itemWindow.measureRef}
 						data-index={virtualItem.index}
 						aria-rowindex={aria(item)}
 					/>
