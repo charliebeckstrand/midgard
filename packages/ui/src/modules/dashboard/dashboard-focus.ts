@@ -43,15 +43,29 @@ export function keepFocusOnBoard(element: HTMLElement | null): (() => void) | un
 }
 
 /**
- * Moves the focus to the grip of the first tile in `tiles` that shows one, else
- * to the board that holds `within`. The focus therefore never falls to the page.
+ * The grip of the first tile in `tiles` that shows one, else the board that
+ * holds `within`.
  *
  * @internal
  */
-export function focusGripOrBoard(tiles: readonly HTMLElement[], within: HTMLElement): void {
+export function gripOrBoard(
+	tiles: readonly HTMLElement[],
+	within: HTMLElement,
+): HTMLElement | null {
 	const grip = tiles
 		.map((tile) => tile.querySelector<HTMLElement>(GRIP_SELECTOR))
 		.find((element) => element !== null)
 
-	focusFromInput(grip ?? within.closest<HTMLElement>(BOARD_SELECTOR))
+	return grip ?? within.closest<HTMLElement>(BOARD_SELECTOR)
+}
+
+/**
+ * Moves the focus to the grip of the first tile in `tiles` that shows one, else
+ * to the board that holds `within` ({@link gripOrBoard}). The focus therefore
+ * never falls to the page.
+ *
+ * @internal
+ */
+export function focusGripOrBoard(tiles: readonly HTMLElement[], within: HTMLElement): void {
+	focusFromInput(gripOrBoard(tiles, within))
 }

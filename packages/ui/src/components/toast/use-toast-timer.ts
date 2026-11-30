@@ -1,6 +1,6 @@
 'use client'
 
-import { type RefObject, useCallback, useRef } from 'react'
+import { useCallback, useRef } from 'react'
 import { useTimeout } from '../../hooks/use-timeout'
 import type { ToastData } from './types'
 
@@ -9,6 +9,7 @@ import type { ToastData } from './types'
  * `duration`. One timer is armed to the earliest live deadline, and it pauses while pointer or
  * focus holds exist (WCAG 2.2.1).
  *
+ * @param toasts - Reads the toast list of the provider.
  * @param start - Called with the ids whose time is up, oldest first. The staggered queue
  * removes them one at a time.
  * @param stop - Called on the first hold, so that the staggered queue stops too.
@@ -26,7 +27,7 @@ import type { ToastData } from './types'
  * @internal
  */
 export function useToastTimer(
-	toastsRef: RefObject<ToastData[]>,
+	toasts: () => ToastData[],
 	start: (ids: string[]) => void,
 	stop: () => void,
 ) {
@@ -54,14 +55,16 @@ export function useToastTimer(
 		sinceRef.current = now
 
 		const live = new Set(
-			toastsRef.current.filter((toast) => !toast.dismissed).map((toast) => toast.id),
+			toasts()
+				.filter((toast) => !toast.dismissed)
+				.map((toast) => toast.id),
 		)
 
 		for (const [id, left] of remainingRef.current) {
 			if (live.has(id)) remainingRef.current.set(id, Math.max(left - elapsed, 0))
 			else remainingRef.current.delete(id)
 		}
-	}, [toastsRef])
+	}, [toasts])
 
 	// Arms the one timer to the earliest live deadline. Call it after `settle`.
 	const schedule = useCallback(() => {
@@ -82,7 +85,7 @@ export function useToastTimer(
 			timer.set(() => {
 				settle()
 
-				const expired = toastsRef.current
+				const expired = toasts()
 					.map((toast) => toast.id)
 					.filter((id) => remainingRef.current.get(id) === 0)
 
@@ -95,7 +98,7 @@ export function useToastTimer(
 		}
 
 		run()
-	}, [settle, start, timer, toastsRef])
+	}, [settle, start, timer, toasts])
 
 	// Sets the countdown of one toast to `ms` from now, for a new toast or a reset.
 	// While held, the countdown stays frozen until the final `resume`.
@@ -136,7 +139,7 @@ export function useToastTimer(
 
 		// `stop` empties the staggered queue. A live toast with no countdown is in
 		// that queue, with its time up, so it counts again from zero.
-		for (const toast of toastsRef.current) {
+		for (const toast of toasts()) {
 			if (!(toast.persist || toast.dismissed || remainingRef.current.has(toast.id))) {
 				remainingRef.current.set(toast.id, 0)
 			}
@@ -144,7 +147,7 @@ export function useToastTimer(
 
 		timer.clear()
 		stop()
-	}, [settle, stop, timer, toastsRef])
+	}, [settle, stop, timer, toasts])
 
 	const resume = useCallback(() => {
 		// Before the count drops, so that the held time is not subtracted.

@@ -23,7 +23,13 @@ export type ToastViewportContextValue = {
 	pause: () => void
 	resume: () => void
 	reset: (id: string) => void
-	handleExitComplete: () => void
+	/**
+	 * Counts the toast `id` as shown by a viewport, from the mount of its item.
+	 * The returned call ends the count, at the end of the exit of the item.
+	 */
+	show: (id: string) => () => void
+	/** Tells the provider that the item of the toast `id` committed its `dismissed` mark. */
+	marked: (id: string) => void
 }
 
 const toast = createContext<ToastContextValue>('Toast')
@@ -44,7 +50,7 @@ export const useToast = toast[1]
 
 /**
  * Viewport state the `<Toast>` viewport consumes: the live toast list plus the
- * dismiss / pause / resume / reset / exit-complete handlers.
+ * dismiss / pause / resume / reset handlers, and the presence calls `show` and `marked`.
  *
  * @internal
  */

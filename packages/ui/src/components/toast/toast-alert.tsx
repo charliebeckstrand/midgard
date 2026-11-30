@@ -63,6 +63,10 @@ type ToastAlertProps = {
 	onReset: (id: string) => void
 	/** Called when this toast is marked to leave while focus is inside it. */
 	onLeave: () => void
+	/** Counts this toast as shown, from the mount of the item to the end of its exit. */
+	onShow: (id: string) => () => void
+	/** Called when the item commits the `dismissed` mark, so that its exit can start. */
+	onMarked: (id: string) => void
 }
 
 /**
@@ -94,6 +98,8 @@ export function ToastAlert({
 	onResume,
 	onReset,
 	onLeave,
+	onShow,
+	onMarked,
 }: ToastAlertProps) {
 	const positionTop = edge === 'top'
 
@@ -193,12 +199,25 @@ export function ToastAlert({
 
 	const leave = useEffectEvent(() => onLeave())
 
+	const mark = useEffectEvent(() => onMarked(toast.id))
+
+	const showItem = useEffectEvent(() => onShow(toast.id))
+
+	// The item counts as shown from its mount. `AnimatePresence` unmounts it at
+	// the end of its exit, and the queue of the provider waits for that.
+	useLayoutEffect(() => showItem(), [])
+
 	// Every route that closes a toast marks it `dismissed` first: the close button,
-	// an action that calls `dismiss(id)`, and an eviction. The item goes `inert`
-	// only on its removal, a frame later, so a layout effect on the mark moves
-	// focus out before focus falls to the body (WCAG 2.4.3).
+	// an action that calls `dismiss(id)`, and an eviction. The provider removes the
+	// toast when the item committed the mark, so the exit is the exit of a
+	// dismissal. The item goes `inert` only on its removal, so the focus moves out
+	// here, before focus falls to the body (WCAG 2.4.3).
 	useLayoutEffect(() => {
-		if (toast.dismissed && itemRef.current?.contains(document.activeElement)) leave()
+		if (!toast.dismissed) return
+
+		if (itemRef.current?.contains(document.activeElement)) leave()
+
+		mark()
 	}, [toast.dismissed])
 
 	return (

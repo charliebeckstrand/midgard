@@ -2,221 +2,148 @@ import { act, renderHook } from '@testing-library/react'
 import { describe, expect, vi } from 'vitest'
 import type { ToastData } from '../../components/toast/types'
 import { useToastQueue } from '../../components/toast/use-toast-queue'
+import { createValueStore } from '../../utilities/emitter'
 import { it } from '../helpers/fake-clock'
 
 function makeToast(id: string): ToastData {
 	return { id, title: id, duration: 1000 }
 }
 
+/** A queue over `ids`. `shown` holds the ids that a viewport shows. */
+function setup(ids: string[], shown: Set<string> = new Set(ids)) {
+	const store = createValueStore(ids.map(makeToast))
+
+	const onRemove = vi.fn()
+
+	const { result } = renderHook(() => useToastQueue(store, (id) => shown.has(id), onRemove))
+
+	const left = () => store.get().map((toast) => toast.id)
+
+	const removed = () => onRemove.mock.calls.map(([toast]) => toast.id)
+
+	return { queue: result, store, left, removed }
+}
+
 describe('useToastQueue', () => {
 	it('drains the given toasts from the head, one on each exit', () => {
-		const toastsRef = { current: [makeToast('a'), makeToast('b'), makeToast('c')] }
+		const { queue, left } = setup(['a', 'b', 'c'])
 
-		const sync = vi.fn()
+		act(() => queue.current.start(['a', 'b']))
 
-		const onTimeout = vi.fn()
+		expect(left()).toEqual(['b', 'c'])
 
-		const { result } = renderHook(() => useToastQueue(toastsRef, sync, onTimeout))
+		act(() => queue.current.exited('a'))
 
-		act(() => {
-			result.current.start(['a', 'b'])
-		})
+		expect(left()).toEqual(['c'])
 
-		expect(toastsRef.current.map((t) => t.id)).toEqual(['b', 'c'])
+		act(() => queue.current.exited('b'))
 
-		act(() => {
-			result.current.handleExitComplete()
-		})
-
-		expect(toastsRef.current.map((t) => t.id)).toEqual(['c'])
-
-		act(() => {
-			result.current.handleExitComplete()
-		})
-
-		expect(toastsRef.current.map((t) => t.id)).toEqual(['c'])
-
-		expect(result.current.runningRef.current).toBe(false)
-
-		expect(sync).toHaveBeenCalledTimes(2)
+		expect(left()).toEqual(['c'])
 	})
 
-	it('adds ids to a running queue without a second removal before the exit', () => {
-		const toastsRef = { current: [makeToast('a'), makeToast('b')] }
+	it('adds ids to a waiting queue without a second removal before the exit', () => {
+		const { queue, left } = setup(['a', 'b'])
 
-		const { result } = renderHook(() => useToastQueue(toastsRef, vi.fn(), vi.fn()))
+		act(() => queue.current.start(['a']))
 
-		act(() => {
-			result.current.start(['a'])
-		})
-
-		act(() => {
-			result.current.start(['b'])
-		})
+		act(() => queue.current.start(['b']))
 
 		// The stagger holds: `b` waits for the exit of `a`.
-		expect(toastsRef.current.map((t) => t.id)).toEqual(['b'])
+		expect(left()).toEqual(['b'])
 
-		act(() => {
-			result.current.handleExitComplete()
-		})
+		act(() => queue.current.exited('a'))
 
-		expect(toastsRef.current).toEqual([])
+		expect(left()).toEqual([])
+	})
+
+	it('waits for the exit, however long it takes', async ({ clock }) => {
+		const { queue, left } = setup(['a', 'b'])
+
+		act(() => queue.current.start(['a', 'b']))
+
+		await clock.advance(60_000)
+
+		expect(left()).toEqual(['b'])
+	})
+
+	it('goes on at once after a toast that no viewport shows', () => {
+		const { queue, left, removed } = setup(['a', 'b', 'c'], new Set(['b']))
+
+		act(() => queue.current.start(['a', 'b', 'c']))
+
+		// `a` has no exit, so `b` goes at once. `c` waits for the exit of `b`.
+		expect(removed()).toEqual(['a', 'b'])
+
+		expect(left()).toEqual(['c'])
+	})
+
+	it('ignores the exit of a toast that it does not wait for', () => {
+		const { queue, left } = setup(['a', 'b', 'c'])
+
+		act(() => queue.current.start(['a', 'b']))
+
+		act(() => queue.current.exited('c'))
+
+		expect(left()).toEqual(['b', 'c'])
 	})
 
 	it('drains a toast whose id is an empty string, and the ids behind it', () => {
-		const toastsRef = { current: [makeToast(''), makeToast('b')] }
+		const { queue, left, removed } = setup(['', 'b'])
 
-		const onRemove = vi.fn()
-
-		const { result } = renderHook(() => useToastQueue(toastsRef, vi.fn(), onRemove))
-
-		act(() => {
-			result.current.start(['', 'b'])
-		})
+		act(() => queue.current.start(['', 'b']))
 
 		// An empty id is a valid id, not the end of the queue.
-		expect(toastsRef.current.map((t) => t.id)).toEqual(['b'])
+		expect(left()).toEqual(['b'])
 
-		act(() => {
-			result.current.handleExitComplete()
-		})
+		act(() => queue.current.exited(''))
 
-		expect(toastsRef.current).toEqual([])
+		expect(left()).toEqual([])
 
-		expect(onRemove.mock.calls.map(([toast]) => toast.id)).toEqual(['', 'b'])
+		expect(removed()).toEqual(['', 'b'])
 	})
 
 	it('skips an id that left the list after it was queued', () => {
-		const toastsRef = { current: [makeToast('a'), makeToast('b'), makeToast('c')] }
+		const { queue, store, left, removed } = setup(['a', 'b', 'c'])
 
-		const onTimeout = vi.fn()
+		act(() => queue.current.start(['a', 'b', 'c']))
 
-		const { result } = renderHook(() => useToastQueue(toastsRef, vi.fn(), onTimeout))
+		store.set(store.get().filter((toast) => toast.id !== 'b'))
 
-		act(() => {
-			result.current.start(['a', 'b', 'c'])
-		})
+		act(() => queue.current.exited('a'))
 
-		toastsRef.current = toastsRef.current.filter((t) => t.id !== 'b')
+		expect(left()).toEqual([])
 
-		act(() => {
-			result.current.handleExitComplete()
-		})
-
-		expect(toastsRef.current).toEqual([])
-
-		expect(onTimeout.mock.calls.map(([t]) => t.id)).toEqual(['a', 'c'])
+		expect(removed()).toEqual(['a', 'c'])
 	})
 
-	it('clears the running flag and queue on stop()', () => {
-		const toastsRef = { current: [makeToast('a')] }
+	it('goes on when a new toast takes the id whose exit it waits for', () => {
+		const { queue, left } = setup(['a', 'b'])
 
-		const { result } = renderHook(() => useToastQueue(toastsRef, vi.fn(), vi.fn()))
+		act(() => queue.current.start(['a', 'b']))
 
-		act(() => {
-			result.current.start(['a'])
-		})
+		// A new toast under `a` keeps the node, so the exit of `a` does not end.
+		act(() => queue.current.unqueue('a'))
 
-		act(() => {
-			result.current.stop()
-		})
-
-		expect(result.current.runningRef.current).toBe(false)
+		expect(left()).toEqual([])
 	})
 
-	it('ignores handleExitComplete when not running', () => {
-		const toastsRef = { current: [makeToast('a')] }
+	it('empties the queue and ends the wait on stop()', () => {
+		const { queue, left } = setup(['a', 'b'])
 
-		const sync = vi.fn()
+		act(() => queue.current.start(['a', 'b']))
 
-		const onTimeout = vi.fn()
+		act(() => queue.current.stop())
 
-		const { result } = renderHook(() => useToastQueue(toastsRef, sync, onTimeout))
+		act(() => queue.current.exited('a'))
 
-		act(() => {
-			result.current.handleExitComplete()
-		})
-
-		expect(sync).not.toHaveBeenCalled()
-
-		expect(toastsRef.current.length).toBe(1)
+		expect(left()).toEqual(['b'])
 	})
 
 	it('handles an empty toast list without crashing', () => {
-		const toastsRef: { current: ToastData[] } = { current: [] }
+		const { queue, removed } = setup([])
 
-		const sync = vi.fn()
+		act(() => queue.current.start(['a']))
 
-		const onTimeout = vi.fn()
-
-		const { result } = renderHook(() => useToastQueue(toastsRef, sync, onTimeout))
-
-		act(() => {
-			result.current.start([])
-		})
-
-		expect(result.current.runningRef.current).toBe(false)
-	})
-
-	it('advances after the dismiss motion when no exit comes', async ({ clock }) => {
-		const toastsRef = { current: [makeToast('a'), makeToast('b')] }
-
-		const onTimeout = vi.fn()
-
-		const { result } = renderHook(() => useToastQueue(toastsRef, vi.fn(), onTimeout))
-
-		act(() => {
-			result.current.start(['a', 'b'])
-		})
-
-		expect(toastsRef.current.map((t) => t.id)).toEqual(['b'])
-
-		await clock.advance(1000)
-
-		expect(toastsRef.current).toEqual([])
-
-		expect(onTimeout.mock.calls.map(([t]) => t.id)).toEqual(['a', 'b'])
-
-		expect(result.current.runningRef.current).toBe(false)
-	})
-
-	it('advances once when the exit comes before the fallback', async ({ clock }) => {
-		const toastsRef = { current: [makeToast('a'), makeToast('b'), makeToast('c')] }
-
-		const { result } = renderHook(() => useToastQueue(toastsRef, vi.fn(), vi.fn()))
-
-		act(() => {
-			result.current.start(['a', 'b'])
-		})
-
-		act(() => {
-			result.current.handleExitComplete()
-		})
-
-		expect(toastsRef.current.map((t) => t.id)).toEqual(['c'])
-
-		// The fallback for `a` does not fire after its exit, and `c` is not queued.
-		await clock.advance(1000)
-
-		expect(toastsRef.current.map((t) => t.id)).toEqual(['c'])
-	})
-
-	it('clears the fallback on stop()', async ({ clock }) => {
-		const toastsRef = { current: [makeToast('a'), makeToast('b')] }
-
-		const { result } = renderHook(() => useToastQueue(toastsRef, vi.fn(), vi.fn()))
-
-		act(() => {
-			result.current.start(['a', 'b'])
-		})
-
-		act(() => {
-			result.current.stop()
-		})
-
-		await clock.advance(1000)
-
-		expect(toastsRef.current.map((t) => t.id)).toEqual(['b'])
+		expect(removed()).toEqual([])
 	})
 })

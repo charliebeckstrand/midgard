@@ -1,8 +1,9 @@
 import { configure, getConfig } from '@testing-library/react'
 import type { ComponentProps, ReactNode } from 'react'
-import { StrictMode, useEffect, useRef } from 'react'
+import { StrictMode, useEffect, useLayoutEffect, useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest'
 import { Toast, ToastProvider, useToast } from '../../components/toast'
+import { useToastViewport } from '../../components/toast/context'
 import {
 	act,
 	fireEvent,
@@ -135,6 +136,34 @@ describe('Toast: useToast behavior', () => {
 		return api
 	}
 
+	/**
+	 * A viewport whose exits end only when the test ends them. It shows each toast
+	 * from its first render, commits each `dismissed` mark, and holds each toast
+	 * until `exits` ends it. The mock `AnimatePresence` ends each exit at once.
+	 */
+	function HeldViewport({ exits }: { exits: Map<string, () => void> }) {
+		const { toasts, show, marked } = useToastViewport()
+
+		useLayoutEffect(() => {
+			for (const toast of toasts) {
+				if (!exits.has(toast.id)) exits.set(toast.id, show(toast.id))
+
+				if (toast.dismissed) marked(toast.id)
+			}
+		})
+
+		return null
+	}
+
+	/** Ends the held exit of the toast `id` of a {@link HeldViewport}. */
+	function endExit(exits: Map<string, () => void>, id: string) {
+		act(() => {
+			exits.get(id)?.()
+
+			exits.delete(id)
+		})
+	}
+
 	it('gives each toast its own id on an origin with no crypto.randomUUID', () => {
 		// A plain-HTTP origin, such as a LAN address, is not a secure context, and
 		// `crypto.randomUUID` is not there. `crypto.getRandomValues` is.
@@ -210,6 +239,23 @@ describe('Toast: useToast behavior', () => {
 		// "already dismissed" filter-removal branch.
 		act(() => {
 			api.dismiss(id)
+		})
+
+		expect(screen.queryByText('Dismissable')).not.toBeInTheDocument()
+	})
+
+	// The toast goes when the viewport commits its mark, not on a frame. A
+	// background tab runs no frames, and the toast stayed there until the reader
+	// came back.
+	it('removes a dismissed toast with no animation frame', () => {
+		vi.stubGlobal('requestAnimationFrame', () => 0)
+
+		const api = renderToasts()
+
+		let id = ''
+
+		act(() => {
+			id = api.toast({ title: 'Dismissable' })
 		})
 
 		act(() => {
@@ -987,13 +1033,12 @@ describe('Toast: useToast behavior', () => {
 			act(() => {
 				api.toast({ title: 'First', onDismiss: onFirst })
 
-				api.toast({ title: 'Second', onDismiss: onSecond })
+				api.toast({ title: 'Second', duration: 5000, onDismiss: onSecond })
 			})
 
 			await clock.advance(1000)
 
-			// The queue drains from the head one at a time, so only the first has left.
-			// Each callback hears about its own toast and no other.
+			// Only the first has left. Each callback hears about its own toast and no other.
 			expect(onFirst).toHaveBeenCalledExactlyOnceWith('timeout')
 
 			expect(onSecond).not.toHaveBeenCalled()
@@ -1091,6 +1136,27 @@ describe('Toast: useToast behavior', () => {
 			}
 		})
 
+		// Before, the queue went on after two dismiss motions when no exit came, so
+		// a toast with no viewport left two motions after the one in front of it.
+		it('times out the toasts that no viewport shows at their time', async ({ clock }) => {
+			const onA = vi.fn()
+
+			const onB = vi.fn()
+
+			const api = renderToasts({}, null)
+
+			act(() => {
+				api.toast({ title: 'A', duration: 100, onDismiss: onA })
+				api.toast({ title: 'B', duration: 100, onDismiss: onB })
+			})
+
+			await clock.advance(100)
+
+			expect(onA).toHaveBeenCalledExactlyOnceWith('timeout')
+
+			expect(onB).toHaveBeenCalledExactlyOnceWith('timeout')
+		})
+
 		it('takes a replaced toast out of the exit queue', async ({ clock }) => {
 			const onA = vi.fn()
 
@@ -1098,14 +1164,16 @@ describe('Toast: useToast behavior', () => {
 
 			const onNext = vi.fn()
 
-			const api = renderToasts({}, null)
+			const exits = new Map<string, () => void>()
+
+			const api = renderToasts({}, <HeldViewport exits={exits} />)
 
 			act(() => {
-				api.toast({ title: 'A', duration: 100, onDismiss: onA })
+				api.toast({ id: 'a', title: 'A', duration: 100, onDismiss: onA })
 				api.toast({ id: 'b', title: 'B', duration: 100, onDismiss: onB })
 			})
 
-			// `A` leaves, and `B` waits in the queue for an exit that never comes.
+			// `A` leaves, and `B` waits in the queue for the exit of `A`.
 			await clock.advance(100)
 
 			expect(onA).toHaveBeenCalledExactlyOnceWith('timeout')
@@ -1113,6 +1181,8 @@ describe('Toast: useToast behavior', () => {
 			act(() => {
 				api.toast({ id: 'b', title: 'B again', duration: 10_000, onDismiss: onNext })
 			})
+
+			endExit(exits, 'a')
 
 			// The queue no longer holds `b`, so the new toast counts its own time.
 			await clock.advance(5000)
@@ -1131,14 +1201,16 @@ describe('Toast: useToast behavior', () => {
 		}) => {
 			const onNext = vi.fn()
 
-			const api = renderToasts({}, null)
+			const exits = new Map<string, () => void>()
+
+			const api = renderToasts({}, <HeldViewport exits={exits} />)
 
 			act(() => {
-				api.toast({ title: 'A', duration: 100 })
+				api.toast({ id: 'a', title: 'A', duration: 100 })
 				api.toast({ id: 'b', title: 'B', duration: 100 })
 			})
 
-			// `A` leaves, and `b` waits in the queue for an exit that never comes.
+			// `A` leaves, and `b` waits in the queue for the exit of `A`.
 			await clock.advance(100)
 
 			act(() => {
@@ -1149,6 +1221,8 @@ describe('Toast: useToast behavior', () => {
 				api.toast({ id: 'b', title: 'Result', duration: 10_000, onDismiss: onNext })
 			})
 
+			endExit(exits, 'a')
+
 			await clock.advance(5000)
 
 			expect(onNext).not.toHaveBeenCalled()
@@ -1158,30 +1232,34 @@ describe('Toast: useToast behavior', () => {
 			expect(onNext).toHaveBeenCalledExactlyOnceWith('timeout')
 		})
 
-		it('staggers the timeouts with the viewport mounted', async ({ clock }) => {
+		it('staggers the timeouts on the exit of each toast, however long it takes', async ({
+			clock,
+		}) => {
 			const onA = vi.fn()
 
 			const onB = vi.fn()
 
-			const api = renderToasts()
+			const exits = new Map<string, () => void>()
+
+			const api = renderToasts({}, <HeldViewport exits={exits} />)
 
 			act(() => {
-				api.toast({ title: 'A', duration: 100, onDismiss: onA })
-				api.toast({ title: 'B', duration: 100, onDismiss: onB })
+				api.toast({ id: 'a', title: 'A', duration: 100, onDismiss: onA })
+				api.toast({ id: 'b', title: 'B', duration: 100, onDismiss: onB })
 			})
 
 			await clock.advance(100)
 
-			// The stagger holds: `B` waits for the exit of `A`.
+			// The stagger holds: `B` waits for the exit of `A`, and no timer ends the wait.
 			expect(onA).toHaveBeenCalledExactlyOnceWith('timeout')
+
+			await clock.advance(60_000)
 
 			expect(onB).not.toHaveBeenCalled()
 
-			await clock.advance(5000)
+			endExit(exits, 'a')
 
 			expect(onB).toHaveBeenCalledExactlyOnceWith('timeout')
-
-			expect(screen.queryByText('B')).not.toBeInTheDocument()
 		})
 	})
 
