@@ -183,6 +183,15 @@ type Candidate = ValueLabelPoint & {
 export type LabelBox = { x0: number; x1: number; y0: number; y1: number }
 
 /**
+ * The box of a text that a chart draws past a mark of one category, such as a
+ * bar value outside its bar. @internal
+ */
+export type CategoryLabelBox = LabelBox & {
+	/** The index of the category. */
+	datum: number
+}
+
+/**
  * The endpoint and extreme candidates for one series, de-duped so a point that
  * is both keeps its higher rank. Extremes outrank endpoints. A point at the
  * maximum or the minimum value of the series, an endpoint too, has no line past
@@ -957,7 +966,8 @@ function mostOpen(
 /**
  * Places the standing reference labels, aligned with `rules`, in the order of
  * `rules`. Each label takes a spot on its rule ({@link referenceSpots}) that
- * keeps {@link LABEL_GAP} clear of each label already placed. Of those spots,
+ * keeps {@link LABEL_GAP} clear of each label already placed and of each text
+ * in `texts`, which the chart drew first. Of those spots,
  * it takes the most open, and the order of the spots breaks a tie
  * ({@link spotCost}). First, the fewer data marks of `marks` that a spot
  * crosses (comes within the gap of), the more open it is. Next, the fewer
@@ -982,8 +992,9 @@ export function referenceLabels(
 	orientation: ChartOrientation,
 	plot: PlotRect,
 	marks: ReferenceLabelMarks = {},
+	texts: readonly LabelBox[] = [],
 ): (PlacedReferenceLabel | null)[] {
-	const placed: LabelBox[] = []
+	const placed: LabelBox[] = [...texts]
 
 	const markers = marks.markers ?? []
 

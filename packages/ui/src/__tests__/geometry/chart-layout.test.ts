@@ -15,7 +15,6 @@ import {
 	PLOT_TOP_PAD,
 	TICK_CHAR_WIDTH,
 	TICK_ROTATION_HEIGHT,
-	TICK_TARGET,
 	X_AXIS_HEIGHT,
 } from '../../modules/chart/engine/chart-constants'
 import {
@@ -133,7 +132,7 @@ describe('verticalLayout tick step across widths', () => {
 	const stepAt = (width: number) => {
 		const frameHeight = policyPlotHeight(0, width, 16 / 9, { headerLines: 0, legend: true })
 
-		const policy = chartPolicy(width, frameHeight, TICK_TARGET)
+		const policy = chartPolicy(width, frameHeight)
 
 		const ticks = verticalLayout({
 			...input(frameHeight),
