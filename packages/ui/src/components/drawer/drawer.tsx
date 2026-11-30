@@ -9,7 +9,7 @@ import { usePanelFit } from '../../hooks/use-panel-fit'
 import { usePanelResize } from '../../hooks/use-panel-resize'
 import { Density } from '../../primitives/density'
 import { useReaderSurface } from '../../primitives/glass/context'
-import { HeightMotionContext } from '../../primitives/height-motion/context'
+import { MotionHeightContext } from '../../primitives/motion/context'
 import { usePanelState } from '../../primitives/panel/context'
 import { PanelRoot, type PanelRootProps } from '../../primitives/panel/panel-root'
 import { PanelSurface } from '../../primitives/panel/panel-surface'
@@ -274,7 +274,7 @@ export function DrawerPanel({
 		>
 			{/* Content that moves its own height tells a `fit` panel, which then follows it. Any
 			other panel gives `null`, so its content does not tell a `fit` drawer outside it. */}
-			<HeightMotionContext value={height === 'fit' ? fit.host : null}>
+			<MotionHeightContext value={height === 'fit' ? fit.host : null}>
 				{grip ? (
 					<DrawerHandle handleProps={resize.handleProps} covers={resize.covers} controls={paneId} />
 				) : null}
@@ -285,7 +285,7 @@ export function DrawerPanel({
 						{footer === undefined ? <DrawerClose /> : footer}
 					</DrawerDefaultFooter>
 				</Density>
-			</HeightMotionContext>
+			</MotionHeightContext>
 		</PanelSurface>
 	)
 }

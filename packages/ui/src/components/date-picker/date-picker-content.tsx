@@ -14,7 +14,7 @@ import type { ScaleStep } from '../../core/density/scale'
 import {
 	FloatingSurface,
 	type FloatingSurfaceProps,
-} from '../../primitives/floating-surface/floating-surface'
+} from '../../primitives/floating/floating-surface'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { PopoverGlassContext, useGlass } from '../../primitives/glass/context'
 import { useIntl } from '../../primitives/intl/use-intl'

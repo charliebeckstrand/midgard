@@ -6,7 +6,7 @@
 
 The module has four layers. The engine (`engine/`) holds pure functions. The shell is `Dashboard`, `DashboardTile`, and their hooks. The scope is `useDashboardScope` and `useDashboardRows`. The registry is `DashboardWidgetProvider` and `DashboardTiles`. Each layer reads only the layers under it.
 
-The dashboard imports no chart, grid, or map, and none of them imports the dashboard. `DashboardTile` owns its chrome: the title, the description, the actions, the standard controls, and the drag grip. In edit mode the tile sets `inert` on its content box, so no widget needs edit-mode code. A widget puts its own header controls in the tile through `primitives/header-actions`, and it claims the height of its content through `primitives/content-height`.
+The dashboard imports no chart, grid, or map, and none of them imports the dashboard. `DashboardTile` owns its chrome: the title, the description, the actions, the standard controls, and the drag grip. In edit mode the tile sets `inert` on its content box, so no widget needs edit-mode code. A widget puts its own header controls in the tile through `primitives/header`, and it claims the height of its content through `primitives/content`.
 
 The board is a CSS grid inside an inline-size container, and its row unit is a fraction of `100cqi`. Each content box is an inline-size container too, so a container query in a widget reads its tile. The server renders each tile that has a layout entry at its saved cell, in reading order. [`dashboard-order.test.tsx`](../../__tests__/modules/dashboard-order.test.tsx) holds the server order, and [`dashboard-order.test.tsx`](../../__tests__/browser/dashboard-order.test.tsx) in the browser suite holds the DOM moves.
 

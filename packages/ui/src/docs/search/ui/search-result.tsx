@@ -6,7 +6,7 @@ import {
 	CommandPaletteText,
 } from 'ui/command-palette'
 import { defineMessages, type MessageDescriptor, useIntl } from 'ui/primitives/intl'
-import type { VirtualOptionMeta } from 'ui/primitives/virtual-options'
+import type { VirtualOptionMeta } from 'ui/primitives/virtual'
 import { sectionLabel } from '../../app/app-messages.ts'
 import { IconTile, SectionIcon } from '../../app/section-icon.tsx'
 import type { Matchable } from '../engine/index.ts'

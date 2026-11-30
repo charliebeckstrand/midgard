@@ -2,7 +2,7 @@ import '../setup/grid-modules'
 import { type ReactNode, startTransition, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Grid, type GridColumn } from '../../modules/grid'
-import { ContentHeightContext } from '../../primitives/content-height/context'
+import { ContentHeightContext } from '../../primitives/content/context'
 import { noopSubscribe } from '../../utilities/noop'
 import { act, renderUI, screen, setupUser } from '../helpers'
 

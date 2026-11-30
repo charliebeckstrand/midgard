@@ -10,7 +10,7 @@ import { packed, visibleHitAreas } from '../geometry/helpers/packed-controls'
 /**
  * The hit areas of `TouchTarget` at the 44px floor of a coarse pointer. Two
  * hit areas that overlap give the later host all of the overlap, so a container
- * of small hosts caps them at its gap (`primitives/touch-target`).
+ * of small hosts caps them at its gap (`primitives/touch`).
  *
  * The page has a touch screen, so the real `(pointer: coarse)` rules of the CSS
  * lay out each case: the floor, the touch pitch, and each part that shows only

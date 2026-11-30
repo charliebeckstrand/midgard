@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { TouchTarget } from '../../primitives/touch-target'
+import { TouchTarget } from '../../primitives/touch'
 import { fireEvent, present, renderUI, screen } from '../helpers'
 
 describe('TouchTarget', () => {

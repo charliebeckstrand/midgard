@@ -122,7 +122,7 @@ const CONTEXT_OPENERS = [
 	'components/button/button.tsx',
 	'components/drawer/drawer.tsx',
 	'modules/grid/grid-region.tsx',
-	'primitives/floating-surface/floating-surface.tsx',
+	'primitives/floating/floating-surface.tsx',
 	'primitives/polymorphic/polymorphic-static.tsx',
 	'primitives/popover/popover-panel.tsx',
 ]

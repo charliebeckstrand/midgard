@@ -2,7 +2,7 @@
 
 import type { AnimationPlaybackControls, ValueAnimationTransition } from 'motion'
 import { type RefCallback, useEffect, useRef, useState } from 'react'
-import type { HeightMotionHost } from '../primitives/height-motion/context'
+import type { MotionHeightHost } from '../primitives/motion/context'
 import { type BorderBox, measureBox } from '../utilities/measure-box'
 import { travelHeight } from './travel-height'
 import { dockExtent, type PanelCeiling } from './use-panel-resize'
@@ -83,7 +83,7 @@ export type PanelFitOptions = {
  */
 export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelFitOptions): {
 	ref: RefCallback<HTMLDivElement>
-	host: HeightMotionHost
+	host: MotionHeightHost
 } {
 	// The panel as state rather than a ref, for the reason the gesture holds it
 	// that way: it is portaled and mounts on a later commit than the one that
@@ -106,7 +106,7 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 
 	// One host for the life of the panel, so the content under it does not render
 	// again for a new context value.
-	const [host] = useState<HeightMotionHost>(() => ({
+	const [host] = useState<MotionHeightHost>(() => ({
 		move: () => {
 			moves.current += 1
 

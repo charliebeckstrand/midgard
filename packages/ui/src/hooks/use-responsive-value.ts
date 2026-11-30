@@ -4,7 +4,7 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import {
 	type BreakpointFrameContextValue,
 	useBreakpointFrame,
-} from '../primitives/breakpoint-frame/context'
+} from '../primitives/breakpoint/context'
 import { matchesMediaQuery, subscribeMediaQuery } from '../utilities/media-query'
 import {
 	BREAKPOINT_WIDTHS,

@@ -4,8 +4,8 @@ import { createPortal } from 'react-dom'
 import { ContextMenuList } from '../../../components/context-menu'
 import { Menu, MenuContent, MenuTrigger } from '../../../components/menu'
 import { dataAttr } from '../../../core/data-attr'
-import { useHeaderActionsSlotted } from '../../../primitives/header-actions/context'
-import { useHeaderActions } from '../../../primitives/header-actions/use-header-actions'
+import { useHeaderActionsSlotted } from '../../../primitives/header/context'
+import { useHeaderActions } from '../../../primitives/header/use-header-actions'
 import {
 	ChartMenuButtonBox,
 	ChartMenuTriggerButton,
