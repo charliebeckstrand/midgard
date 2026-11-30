@@ -115,7 +115,11 @@ export type PopoverPanelProps = Omit<
  * Animated listbox-style panel for floating dropdowns (Select, Combobox,
  * Menu). Wires up roving keyboard navigation, optional type-ahead and Tab
  * containment, and autofocus on open. Autofocus lands on the selected item, or
- * on the panel itself when nothing is selected. A `VirtualOptions` with
+ * on the panel itself when nothing is selected. It runs at the mount only. A
+ * panel that opens again during its exit is the same instance, and a closed
+ * surface around it can still be `inert` in the layout effects of the panel.
+ * Thus the owner moves the focus on such a reopen (`ListboxPanel`,
+ * `MenuContent`). A `VirtualOptions` with
  * `getOptionId` inside registers its item source here, so the keys reach
  * options outside the rendered window.
  *

@@ -1,4 +1,4 @@
-import { getTabStops } from '../../utilities/tabbable'
+import { getTabbableElements, getTabStops } from '../../utilities/tabbable'
 import { focusFromInput } from './focus-from-input'
 
 /**
@@ -22,7 +22,8 @@ export function returnPath(element: Element | null): Element[] {
 
 /**
  * The elements that can get the focus back, in order. The first is the target,
- * if it is in the page. Then come the elements of each ancestor of the old
+ * if it is in the page, and then its tabbable elements. A trigger can be a
+ * wrapper around its control, and the focus then goes to the control. Then come the elements of each ancestor of the old
  * target that is still in the page, nearest first: the ancestor, if it can get
  * the focus, else its tabbable elements. The focus then stays near the place
  * of the action, and does not fall to `<body>` (WCAG 2.4.3). This covers a
@@ -31,7 +32,11 @@ export function returnPath(element: Element | null): Element[] {
  * surface hid.
  */
 function* candidates(target: Element | null, path: readonly Element[]): Generator<HTMLElement> {
-	if (target instanceof HTMLElement && target.isConnected) yield target
+	if (target instanceof HTMLElement && target.isConnected) {
+		yield target
+
+		yield* getTabbableElements(target)
+	}
 
 	// An ancestor can be in the page but hold no control, such as a list whose
 	// last row the surface deleted. The walk then goes on up the path.
@@ -43,8 +48,9 @@ function* candidates(target: Element | null, path: readonly Element[]): Generato
 }
 
 /**
- * Gives the focus back to `target`, or, when `target` is gone, to the nearest
- * element on its `path` that can get the focus. A modal overlay
+ * Gives the focus back to `target`, else to the first tabbable element of
+ * `target`, or, when `target` is gone, to the nearest element on its `path`
+ * that can get the focus. A modal overlay
  * (`useFocusReturn`) and a floating panel (`useFloatingPanel`) give the focus
  * back by this one rule.
  *
