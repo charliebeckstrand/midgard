@@ -87,6 +87,23 @@ describe('wysiwyg markdown', () => {
 			expect(serializeMarkdown(schema.node('doc', null, [block]))).toBe('')
 		})
 
+		it.each([
+			['a paragraph', () => empty()],
+			['a heading', () => nodes.heading.create({ level: 1 })],
+			['a code block', () => nodes.code_block.create()],
+			['a list', () => nodes.bullet_list.create(null, item())],
+		])('keeps two lists apart across an empty %s', (_, between) => {
+			const list = (text: string) =>
+				nodes.bullet_list.create(
+					null,
+					nodes.list_item.create(null, nodes.paragraph.create(null, schema.text(text))),
+				)
+
+			const doc = schema.node('doc', null, [list('a'), between(), list('b')])
+
+			expect(serializeMarkdown(doc)).toBe('- a\n\n* b')
+		})
+
 		it('keeps the marker of an empty item in a list with text', () => {
 			const list = nodes.bullet_list.create(null, [
 				nodes.list_item.create(null, nodes.paragraph.create(null, schema.text('a'))),

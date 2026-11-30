@@ -148,19 +148,24 @@ function blocks(container: Node, tight: boolean, ranges: RangeMarks | undefined)
 	const out: string[] = []
 
 	// Two lists of the same kind side by side would join into one list, so the
-	// second takes the other marker.
+	// second takes the other marker. A block that writes nothing is not between
+	// them.
 	let previous: Node | null = null
 
 	let alternate = false
 
 	container.forEach((node) => {
-		alternate = previous?.type === node.type && isList(node) ? !alternate : false
+		const other = previous?.type === node.type && isList(node) ? !alternate : false
+
+		const text = cachedBlock(node, other, ranges)
+
+		if (text === '') return
 
 		previous = node
 
-		const text = cachedBlock(node, alternate, ranges)
+		alternate = other
 
-		if (text !== '') out.push(text)
+		out.push(text)
 	})
 
 	return out.join(tight ? '\n' : '\n\n')
