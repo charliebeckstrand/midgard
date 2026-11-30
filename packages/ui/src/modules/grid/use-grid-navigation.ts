@@ -28,7 +28,6 @@ import type { GridNavStore } from './context'
 import {
 	focusFirstControl,
 	focusOwnCell,
-	groupKeyAction,
 	ownerCell,
 	SORT_CONTROL,
 } from './engine/grid-cell-controls'
@@ -432,6 +431,30 @@ function reseat(
 
 /** What a key does on a one-stop row (see `onStopKey`). @internal */
 type StopAction = 'toggle' | 'descend' | 'enter' | 'swallow'
+
+/**
+ * What a key does on a group header, for the keyboard cursor and for a grid
+ * that roves. Enter or Space toggles the group. ArrowRight opens a closed
+ * group, and steps into an open one. ArrowLeft closes an open group. The
+ * header has one cell, so ArrowLeft on a closed group does nothing
+ * (`swallow`). The key is logical (see `logicalArrowKey` in `hooks/a11y`), so
+ * a right-to-left grid mirrors it.
+ *
+ * @returns The action, or `null` for a key that the header does not take.
+ * @internal
+ */
+export function groupKeyAction(
+	key: string,
+	open: boolean,
+): 'toggle' | 'descend' | 'swallow' | null {
+	if (isActivationKey(key)) return 'toggle'
+
+	if (key === 'ArrowRight') return open ? 'descend' : 'toggle'
+
+	if (key === 'ArrowLeft') return open ? 'toggle' : 'swallow'
+
+	return null
+}
 
 /**
  * Resolves the action of a key on a one-stop row, or `null` when the cursor

@@ -7,7 +7,8 @@ import { queryItems, seatTabStop, useA11yRoving } from '../../hooks/a11y/use-a11
 import { wrap } from '../../utilities/keyboard-navigation'
 import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
-import { GRID_ROW, groupKeyAction } from './engine/grid-cell-controls'
+import { GRID_ROW } from './engine/grid-cell-controls'
+import { groupKeyAction } from './use-grid-navigation'
 import { useGridTabStops } from './use-grid-tab-stops'
 
 /**

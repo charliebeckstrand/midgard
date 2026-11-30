@@ -1,5 +1,4 @@
 import { FOCUSABLE_SELECTOR } from '../../../utilities/focusable-selector'
-import { isActivationKey } from '../../../utilities/keyboard-navigation'
 import { focusFromInput } from '../../../utilities/last-input'
 
 /**
@@ -226,28 +225,4 @@ export function entryScope(target: Element, table: HTMLTableElement, unit: strin
 	const row = part?.closest('tr')
 
 	return row && isFieldRow(row) ? row : part
-}
-
-/**
- * What a key does on a group header, for the keyboard cursor and for a grid
- * that roves. Enter or Space toggles the group. ArrowRight opens a closed
- * group, and steps into an open one. ArrowLeft closes an open group. The
- * header has one cell, so ArrowLeft on a closed group does nothing
- * (`swallow`). The key is logical (see `logicalArrowKey` in `hooks/a11y`), so
- * a right-to-left grid mirrors it.
- *
- * @returns The action, or `null` for a key that the header does not take.
- * @internal
- */
-export function groupKeyAction(
-	key: string,
-	open: boolean,
-): 'toggle' | 'descend' | 'swallow' | null {
-	if (isActivationKey(key)) return 'toggle'
-
-	if (key === 'ArrowRight') return open ? 'descend' : 'toggle'
-
-	if (key === 'ArrowLeft') return open ? 'toggle' : 'swallow'
-
-	return null
 }
