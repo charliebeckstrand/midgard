@@ -50,7 +50,7 @@ export const fileUploadMessages: MessageSet<FileUploadValues> = defineMessages<F
 		id: 'ui.fileUpload.selectDifferent',
 		defaultMessage: 'Select a different file',
 		description:
-			'The name of the drop zone after a selection. A press opens the file picker again.',
+			'Read after the selected file name, on the drop zone after a selection. A press opens the file picker again.',
 	},
 	selectFile: {
 		id: 'ui.fileUpload.selectFile',

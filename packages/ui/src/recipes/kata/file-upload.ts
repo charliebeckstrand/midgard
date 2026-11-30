@@ -12,7 +12,9 @@ const { border, focus } = sen
 export const k = {
 	/** The row of `FileUploadButton`: the trigger and the `Reset` button beside it. */
 	button: ['inline-flex', dan.gap.scale.sm],
-	dropzone: [
+	// The frame of the zone in each state: the dashed edge, the drag-over step,
+	// and the disabled state. The zone is a drop target in each state.
+	zone: [
 		flex.col,
 		'items-center justify-center',
 		dan.gap.scale.xs,
@@ -21,19 +23,8 @@ export const k = {
 		size.md,
 		text.muted,
 		rounded.lg,
-		focus.ring,
 		'border border-dashed',
 		...border.color.emphasis,
-		...cursor,
-		// The hover color outranks the `contrast-more:` step of the resting edge, so
-		// the hover takes a step of its own, above the resting one.
-		...mode(
-			['hover:not-disabled:border-zinc-400', 'contrast-more:hover:not-disabled:border-zinc-950/70'],
-			[
-				'dark:hover:not-disabled:border-zinc-500',
-				'dark:contrast-more:hover:not-disabled:border-white/70',
-			],
-		),
 		// A drag over the zone takes the neutral step of a drop target, as the drop
 		// targets of Kanban and QueryBuilder do: the edge of the hover and the tint
 		// fill. Forced colors remove the fill, so there the zone draws an outline.
@@ -51,10 +42,31 @@ export const k = {
 		'forced-colors:data-drag-over:-outline-offset-2 forced-colors:data-drag-over:outline-[Highlight]',
 		...disabled.base,
 	],
-	// Full-area picker trigger for the filled dropzone: a sibling of the `Reset`
-	// button (never its parent, which would nest interactive controls), stacked
-	// under the label/reset so those stay operable.
-	overlay: ['absolute inset-0', rounded.lg, focus.ring, ...cursor],
+	// The empty zone, which is one trigger: the frame, with the focus ring, the
+	// cursor, and the hover edge of a control. The filled zone is not a control,
+	// so it takes the frame only, and its pick trigger takes the cursor.
+	dropzone: [
+		focus.ring,
+		...cursor,
+		// The hover color outranks the `contrast-more:` step of the resting edge, so
+		// the hover takes a step of its own, above the resting one.
+		...mode(
+			['hover:not-disabled:border-zinc-400', 'contrast-more:hover:not-disabled:border-zinc-950/70'],
+			[
+				'dark:hover:not-disabled:border-zinc-500',
+				'dark:contrast-more:hover:not-disabled:border-white/70',
+			],
+		),
+	],
+	// The pick trigger of the filled dropzone. It holds the selection text and
+	// takes the space over the clear button. It is a sibling of the clear button,
+	// not its parent, because a parent would nest interactive controls.
+	pick: [
+		'flex min-h-0 w-full flex-1 items-center justify-center',
+		rounded.lg,
+		focus.ring,
+		...cursor,
+	],
 	icon: 'shrink-0',
 	label: ['font-medium', text.default],
 	/**

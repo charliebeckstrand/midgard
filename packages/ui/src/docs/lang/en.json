@@ -2711,10 +2711,6 @@
 		"defaultMessage": "Select a topic.",
 		"description": "Text of a demo in the docs, in components/combobox/validation.tsx."
 	},
-	"docs.demo.634de1147750": {
-		"defaultMessage": "Attachments",
-		"description": "Text of a demo in the docs as aria-label, in components/file-upload/read-only.tsx."
-	},
 	"docs.demo.63718d617ed2": {
 		"defaultMessage": "Harbor Labs",
 		"description": "Text of a demo in the docs as aria-label, in components/sidebar/with-header-and-footer.tsx, layouts/sidebar-layout/drawer-at-each-width.tsx."
@@ -3515,10 +3511,6 @@
 		"defaultMessage": "Accept the terms to continue.",
 		"description": "Text of a demo in the docs as validate, in modules/form/checkboxes.tsx, modules/form/error-summary.tsx."
 	},
-	"docs.demo.8dd65d0952ed": {
-		"defaultMessage": "Guide",
-		"description": "Text of a demo in the docs, in modules/wysiwyg/read-only.tsx."
-	},
 	"docs.demo.8dd6857baf02": {
 		"defaultMessage": "Mute",
 		"description": "Text of a demo in the docs as aria-label, in components/icon-button/mute-toggle.tsx."
@@ -3911,10 +3903,6 @@
 		"defaultMessage": "Meeting notes",
 		"description": "Text of a demo in the docs, in components/drawer/resize.tsx."
 	},
-	"docs.demo.9e821ab3fe83": {
-		"defaultMessage": "Archived guide",
-		"description": "Text of a demo in the docs, in modules/wysiwyg/read-only.tsx."
-	},
 	"docs.demo.9e9306c86502": {
 		"defaultMessage": "Reporting periods",
 		"description": "Text of a demo in the docs as aria-label, in components/date-picker/multiple-ranges.tsx, components/date-picker/ranges-as-text.tsx."
@@ -4169,7 +4157,7 @@
 	},
 	"docs.demo.aabe76f1f4ec": {
 		"defaultMessage": "Customers",
-		"description": "Text of a demo in the docs as colorName, label, in layouts/sidebar-layout/app-shell.tsx, layouts/sidebar-layout/with-aside.tsx, modules/chart/choropleth/basic.tsx and 2 more."
+		"description": "Text of a demo in the docs as colorName, label, in layouts/sidebar-layout/app-shell.tsx, layouts/sidebar-layout/with-aside.tsx, modules/chart/choropleth/animated.tsx and 3 more."
 	},
 	"docs.demo.aad651ae8be7": {
 		"defaultMessage": "Enter a quantity of 1 or more.",
@@ -5333,7 +5321,7 @@
 	},
 	"docs.demo.e83a7e6c9e3c": {
 		"defaultMessage": "Customers by state",
-		"description": "Text of a demo in the docs as aria-label, in modules/chart/choropleth/basic.tsx, modules/map/quantile-bins.tsx."
+		"description": "Text of a demo in the docs as aria-label, in modules/chart/choropleth/animated.tsx, modules/chart/choropleth/basic.tsx, modules/map/quantile-bins.tsx."
 	},
 	"docs.demo.e8a86c29736a": {
 		"defaultMessage": "Depots",

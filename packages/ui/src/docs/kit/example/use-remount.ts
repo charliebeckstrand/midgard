@@ -2,6 +2,7 @@ import { type RefObject, useLayoutEffect, useRef, useState, useSyncExternalStore
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion.ts'
 import { getTabbableElements } from '../../../utilities/focusable-selector.ts'
 import { focusFromInput } from '../../../utilities/last-input.ts'
+import { clearActions } from './example-action-log.ts'
 import { getNoChanges, readChanges, subscribeChanges, watchChanges } from './example-changes.ts'
 import type { Remount } from './example-remount.tsx'
 import { useRemountFocus } from './use-remount-focus.ts'
@@ -14,7 +15,7 @@ export type RemountState = {
 	shown: boolean
 	/** The ref of the button. */
 	ref: RefObject<HTMLButtonElement | null>
-	/** Mounts the instance again. */
+	/** Mounts the instance again. A Reset also empties the Actions of the example. */
 	remount: () => void
 }
 
@@ -24,7 +25,8 @@ export type RemountState = {
  *
  * - Reset shows after the example changes its state, and hides when it mounts
  *   the example again. A change is a call of a callback that the example gives
- *   a component (`example-changes.ts`).
+ *   a component (`example-changes.ts`). Reset also empties the Actions of the
+ *   example, because the example goes back to its first state.
  * - Replay shows while the reader allows motion. Under reduced motion the
  *   example does not animate, so Replay has nothing to play.
  *
@@ -97,6 +99,8 @@ export function useRemount(
 		remount: () => {
 			// Replay stays, so it keeps the focus.
 			focusExample.current = resets
+
+			if (resets) for (const file of files) clearActions(file)
 
 			setBase(readChanges(files))
 

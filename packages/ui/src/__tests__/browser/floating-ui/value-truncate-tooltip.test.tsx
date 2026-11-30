@@ -128,11 +128,11 @@ describe('FileUploadDrop selection truncation (real browser)', () => {
 
 		pick(container, LONG_NAME)
 
-		await screen.findByRole('button', { name: 'Select a different file' })
+		const trigger = await screen.findByRole('button', {
+			name: `${LONG_NAME} Select a different file`,
+		})
 
-		// The label ignores the pointer, so a hover off the Reset button lands on
-		// the overlay under the label.
-		await userEvent.hover(getSlot(container, 'file-upload'), { position: { x: 8, y: 8 } })
+		await userEvent.hover(trigger)
 
 		await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent(LONG_NAME))
 	})
@@ -146,9 +146,9 @@ describe('FileUploadDrop selection truncation (real browser)', () => {
 
 		pick(container, 'cv.pdf')
 
-		await screen.findByRole('button', { name: 'Select a different file' })
-
-		await userEvent.hover(getSlot(container, 'file-upload'), { position: { x: 8, y: 8 } })
+		await userEvent.hover(
+			await screen.findByRole('button', { name: 'cv.pdf Select a different file' }),
+		)
 
 		expect(await tooltipAfterHover()).toBeNull()
 	})

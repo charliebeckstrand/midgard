@@ -11,7 +11,6 @@ import Controlled from './controlled.tsx'
 import KeyboardShortcuts from './keyboard-shortcuts.tsx'
 import MaxHeight from './max-height.tsx'
 import WysiwygPlayground from './playground.tsx'
-import ReadOnly from './read-only.tsx'
 import Separated from './separated.tsx'
 import Validation from './validation.tsx'
 import WithActions from './with-actions.tsx'
@@ -39,7 +38,7 @@ export default function WysiwygPage() {
 			<Example of={MaxHeight} />
 			<Example of={Validation} />
 			<ExampleState of={WysiwygPlayground} state="disabled" />
-			<Example of={ReadOnly} />
+			<ExampleState of={WysiwygPlayground} state="readOnly" />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)

@@ -125,7 +125,7 @@ describe('edges and state marks under forced colors', () => {
 
 	// The tint fill of a FileUpload zone under a drag goes, so the zone draws an outline.
 	it('outlines the FileUpload zone under a drag', () => {
-		expect(classNames([fileUpload.dropzone])).toContain('forced-colors:data-drag-over:outline-2')
+		expect(classNames([fileUpload.zone])).toContain('forced-colors:data-drag-over:outline-2')
 	})
 })
 
