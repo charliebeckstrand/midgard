@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react'
+import type { ComponentType, KeyboardEvent, ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Dialog, DialogPanel } from '../../components/dialog'
 import { Drawer, DrawerPanel } from '../../components/drawer'
@@ -12,7 +12,10 @@ type Family = {
 	Root: ComponentType<{ open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }>
 	Panel: ComponentType<{
 		'aria-label'?: string
+		'aria-labelledby'?: string
+		'aria-describedby'?: string
 		'aria-roledescription'?: string
+		onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void
 		modal?: boolean
 		container?: HTMLElement
 		footer?: ReactNode
@@ -168,5 +171,39 @@ describe.each(FAMILIES)('$name panel surface', ({ name, Root, Panel }) => {
 		fireEvent.click(getSlot(screen.getByRole('dialog', { name: 'Panel' }), name))
 
 		expect(onAncestorClick).not.toHaveBeenCalled()
+	})
+
+	it('joins a consumer aria-labelledby and aria-describedby with no slot', () => {
+		renderUI(
+			<>
+				<h2 id="outer-name">Outer</h2>
+				<p id="outer-note">Note</p>
+				<Root open onOpenChange={() => {}}>
+					<Panel aria-labelledby="outer-name" aria-describedby="outer-note">
+						Body
+					</Panel>
+				</Root>
+			</>,
+		)
+
+		const dialog = screen.getByRole('dialog', { name: 'Outer' })
+
+		expect(dialog).toHaveAccessibleDescription('Note')
+	})
+
+	it('gives the key handlers of the consumer to the dialog, which has the focus', () => {
+		const onKeyDown = vi.fn()
+
+		renderUI(
+			<Root open onOpenChange={() => {}}>
+				<Panel aria-label="Panel" onKeyDown={onKeyDown}>
+					Body
+				</Panel>
+			</Root>,
+		)
+
+		fireEvent.keyDown(screen.getByRole('dialog', { name: 'Panel' }), { key: 'ArrowDown' })
+
+		expect(onKeyDown).toHaveBeenCalledOnce()
 	})
 })

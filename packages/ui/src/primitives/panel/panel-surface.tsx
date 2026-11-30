@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { type A11yPanelRole, useA11yPanel } from '../../hooks/a11y/use-a11y-panel'
+import { useAriaIds } from '../../hooks/use-aria-ids'
 import { useOpenComplete } from '../../hooks/use-open-complete'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { PopoverGlassContext, useReaderSurface } from '../../primitives/glass/context'
@@ -39,18 +40,23 @@ export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
 		children: ReactNode
 	}
 
-/** Splits the `aria-*` props from the other props of the panel element. */
-function splitAria<T extends object>(props: T): { aria: Record<string, unknown>; props: T } {
-	const aria: Record<string, unknown> = {}
+/**
+ * Splits the props of the dialog from the other props of the panel element:
+ * the `aria-*` props and the key handlers. The dialog is the root of the
+ * overlay, and the root takes the focus at the open, so a key handler on the
+ * panel would not see the keys until Tab moves the focus into the panel.
+ */
+function splitRoot<T extends object>(props: T): { root: Record<string, unknown>; props: T } {
+	const root: Record<string, unknown> = {}
 
 	const other: Record<string, unknown> = {}
 
 	for (const [key, value] of Object.entries(props)) {
-		if (key.startsWith('aria-')) aria[key] = value
+		if (key.startsWith('aria-') || key.startsWith('onKey')) root[key] = value
 		else other[key] = value
 	}
 
-	return { aria, props: other as T }
+	return { root, props: other as T }
 }
 
 /**
@@ -65,7 +71,8 @@ function splitAria<T extends object>(props: T): { aria: Record<string, unknown>;
  * - The slide moves `transform`, which `MotionConfig` does not hold still, so
  *   the panel reads the reduced-motion setting itself (WCAG 2.3.3).
  * - A registered title supplies `aria-labelledby` and replaces the `aria-label`
- *   fallback.
+ *   fallback. A consumer `aria-labelledby` or `aria-describedby` joins the
+ *   ids of the slots, so a slot that is absent does not remove it.
  * - A click in the panel stops at the panel, so a clickable ancestor of the
  *   root does not see it. React carries a click in the portal up the component
  *   tree. A consumer `preventDefault()` does not let the click past the panel
@@ -89,9 +96,9 @@ function splitAria<T extends object>(props: T): { aria: Record<string, unknown>;
  *
  * The motion and the click handler come after the other props of the panel
  * element, so they are always those of the family. The ARIA props, of the
- * family and of the consumer, and the `id` go on the root of the overlay. The
- * ARIA props of the family come last. The panel stamps `data-open`
- * while it is open.
+ * family and of the consumer, the key handlers of the consumer, and the `id`
+ * go on the root of the overlay. The `role` and the `aria-modal` of the family
+ * come last. The panel stamps `data-open` while it is open.
  *
  * @internal
  */
@@ -100,6 +107,8 @@ export function PanelSurface<P extends PanelMotion>({
 	motion,
 	onOpenComplete,
 	'aria-label': ariaLabel,
+	'aria-labelledby': ariaLabelledby,
+	'aria-describedby': ariaDescribedby,
 	onClick,
 	modal = true,
 	dismissOnBackdrop,
@@ -111,8 +120,9 @@ export function PanelSurface<P extends PanelMotion>({
 	children,
 	...rest
 }: PanelSurfaceProps<P>) {
-	// The dialog is the root of the overlay, so the ARIA props of the consumer go there too.
-	const { aria, props } = splitAria(rest)
+	// The dialog is the root of the overlay, so the ARIA props and the key
+	// handlers of the consumer go there too.
+	const { root, props } = splitRoot(rest)
 
 	// The root holds the state. One setter drives the Overlay and the close parts.
 	const { open, setOpen, panelId, paneId } = usePanelState()
@@ -132,6 +142,10 @@ export function PanelSurface<P extends PanelMotion>({
 	const scoped = useOverlayContainer(container) != null
 
 	const { ariaProps, a11y } = useA11yPanel(role, modal && !scoped)
+
+	const labelledby = useAriaIds(ariaLabelledby, ariaProps['aria-labelledby'])
+
+	const describedby = useAriaIds(ariaDescribedby, ariaProps['aria-describedby'])
 
 	const panel = (
 		<m.div
@@ -164,9 +178,11 @@ export function PanelSurface<P extends PanelMotion>({
 			initialFocus={initialFocus}
 			returnFocusTo={returnFocusTo}
 			backdropClassName={k({ surface }).backdrop}
-			{...aria}
+			{...root}
 			{...ariaProps}
-			aria-label={ariaProps['aria-labelledby'] ? undefined : ariaLabel}
+			aria-labelledby={labelledby}
+			aria-describedby={describedby}
+			aria-label={labelledby ? undefined : ariaLabel}
 			id={panelId}
 		>
 			{panel}

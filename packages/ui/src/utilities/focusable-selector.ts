@@ -59,11 +59,31 @@ function isSkippedRadio(element: HTMLElement): boolean {
 export function getTabbableElements(root: Element | null): HTMLElement[] {
 	if (!root) return []
 
-	return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-		(element) =>
-			!element.matches(':disabled') &&
-			element.tabIndex >= 0 &&
-			!(element instanceof HTMLInputElement && element.type === 'hidden') &&
-			!isSkippedRadio(element),
+	return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(isTabbable)
+}
+
+/** Whether `element` is in the tab order, by the rule of {@link getTabbableElements}. */
+function isTabbable(element: HTMLElement): boolean {
+	return (
+		element.matches(FOCUSABLE_SELECTOR) &&
+		!element.matches(':disabled') &&
+		element.tabIndex >= 0 &&
+		!(element instanceof HTMLInputElement && element.type === 'hidden') &&
+		!isSkippedRadio(element)
 	)
+}
+
+/**
+ * The tab stops that stand for `element` when the focus goes back to it:
+ * `element` itself if it is in the tab order, else its tabbable elements. A
+ * trigger can be a wrapper around its control, and the focus then goes to the
+ * control. An overlay and a floating panel give the focus back by this one
+ * rule.
+ *
+ * @param element - The element that gets the focus back.
+ * @returns `[element]`, or the tabbable elements of `element` in document order.
+ * @internal
+ */
+export function getTabStops(element: HTMLElement): HTMLElement[] {
+	return isTabbable(element) ? [element] : getTabbableElements(element)
 }
