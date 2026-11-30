@@ -1,14 +1,10 @@
 import { renderHook } from '@testing-library/react'
 import { useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	CurrentContent,
-	CurrentContents,
-	CurrentContext,
-	useCurrent,
-	useCurrentState,
-} from '../../primitives/current'
-import { useCurrentPanelActive } from '../../primitives/current/context'
+import { CurrentContext, useCurrent, useCurrentPanelActive } from '../../primitives/current/context'
+import { CurrentContent } from '../../primitives/current/current-content'
+import { CurrentContents } from '../../primitives/current/current-contents'
+import { useCurrentState } from '../../primitives/current/use-current-state'
 import type { Mount } from '../../primitives/mount'
 import { act, bySlot, renderUI, screen, setupUser } from '../helpers'
 

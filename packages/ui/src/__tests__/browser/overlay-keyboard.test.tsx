@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../components/drawer'
 import { Input } from '../../components/input'
-import { Overlay } from '../../primitives/overlay'
+import { Overlay } from '../../primitives/overlay/overlay'
 import { act, getSlot, renderUI, screen } from '../helpers'
 
 /**

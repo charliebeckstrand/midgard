@@ -237,7 +237,7 @@ export type DashboardTileProps = {
  *
  * In the re-pack of a narrow board, a tile with `fitContent` takes the height of
  * its content. A widget can also claim the height of its content through
- * `ContentHeightContext` (`ui/primitives/content-height`). A `Grid` with
+ * `ContentHeightContext` (`primitives/content-height`). A `Grid` with
  * `maxHeight="fill"` claims it, and shows pages of 10 rows. Either way, the
  * page has no scroll region inside a scroll region.
  *

@@ -18,7 +18,7 @@ import type { ContextMenuConfig, ContextMenuItem } from '../../../components/con
 import { Dialog, DialogClose, DialogFooter, DialogPanel } from '../../../components/dialog'
 import { downloadBlob } from '../../../core/download-blob'
 import { useStableEvent } from '../../../hooks/use-stable-event'
-import { Glyph } from '../../../primitives/glyph'
+import { Glyph } from '../../../primitives/glyph/glyph'
 import { intlMessages } from '../../../primitives/intl/intl-messages'
 import { useIntl } from '../../../primitives/intl/use-intl'
 import { copyText, downloadCsv } from '../../../utilities/export-output'

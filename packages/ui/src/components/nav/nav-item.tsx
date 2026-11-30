@@ -3,7 +3,7 @@
 import type { Ref } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
-import { ActiveIndicator } from '../../primitives/active-indicator'
+import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
 import { useActiveIndicatorRadius } from '../../primitives/active-indicator/use-active-indicator-radius'
 import { TouchTarget } from '../../primitives/touch-target'
 import { HeadlessProvider } from '../../providers/headless'

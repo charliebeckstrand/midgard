@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
-import { Overlay } from '../../../primitives/overlay'
+import { Overlay } from '../../../primitives/overlay/overlay'
 import { frames, renderUI, screen, waitFor } from '../../helpers'
 
 /**

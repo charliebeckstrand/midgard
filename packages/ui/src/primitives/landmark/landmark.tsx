@@ -4,7 +4,7 @@ import { type ComponentProps, createElement } from 'react'
 import { LandmarkContext } from './context'
 import { useLandmark } from './use-landmark'
 
-/** Props for {@link Landmark}: the attributes of the element, and its kind. */
+/** Props for {@link Landmark}: the attributes of the element, and its kind. @internal */
 export type LandmarkProps = ComponentProps<'section'> & {
 	/** The landmark of the page: the main landmark, or a region (a named `<section>`). */
 	as: 'main' | 'section'
@@ -25,6 +25,8 @@ export type LandmarkProps = ComponentProps<'section'> & {
  *   is not a region, and the page does not have two regions with one name.
  *
  * Each other attribute and the `ref` reach the element in each case.
+ *
+ * @internal
  */
 export function Landmark({ as, ...props }: LandmarkProps) {
 	const nested = useLandmark() === 'main'

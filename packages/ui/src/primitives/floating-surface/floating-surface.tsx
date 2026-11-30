@@ -20,13 +20,15 @@ import type { DensityStep } from '../../core/density/steps'
 import { liveLayers } from '../../core/live-layer'
 import { k } from '../../recipes/kata/popover'
 import { Density } from '../density'
-import { Portal, type PortalProps } from '../portal'
 import { SurfaceNodeContext } from '../portal/context'
+import { Portal, type PortalProps } from '../portal/portal'
 
 /**
  * Props for {@link FloatingSurface}: the floating-ui positioning handles
  * (`setFloating`, `floatingStyles`, `getFloatingProps`), the `open` /
  * `onExitComplete` presence pair, and the optional `trapFocusContext`.
+ *
+ * @internal
  */
 export type FloatingSurfaceProps = {
 	open: boolean
@@ -91,6 +93,8 @@ export type FloatingSurfaceProps = {
  * An overlay that opens in the content of the surface is a part of the
  * surface. A press in it is not outside the surface, so a Dialog that opens
  * from a Popover does not close the Popover, and the Dialog stays.
+ *
+ * @internal
  */
 export function FloatingSurface({
 	open,

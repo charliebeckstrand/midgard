@@ -9,7 +9,7 @@ import {
 	type QueryGroup,
 	serializeQuery,
 } from '../../modules/query'
-import { PortalContext } from '../../primitives/portal'
+import { PortalContext } from '../../primitives/portal/context'
 import { DensityProvider } from '../../providers/density'
 import { Box } from '../../structure/box'
 import { act, fireEvent, getAllSlots, readDensityStep, renderUI, screen, waitFor } from '../helpers'

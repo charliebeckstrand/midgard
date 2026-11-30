@@ -4,7 +4,7 @@ import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { CommandPalette, CommandPaletteItem } from '../../../components/command-palette'
 import { Confirm } from '../../../components/confirm'
-import { Overlay } from '../../../primitives/overlay'
+import { Overlay } from '../../../primitives/overlay/overlay'
 import { getSlot, renderUI, screen, waitFor } from '../../helpers'
 import { holdTweens, waitForOverlayRest } from '../helpers/motion-frame'
 

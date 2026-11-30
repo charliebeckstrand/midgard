@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { Confirm } from '../../../components/confirm'
-import { Overlay } from '../../../primitives/overlay'
+import { Overlay } from '../../../primitives/overlay/overlay'
 import { fireEvent, noop, renderUI, screen, waitFor } from '../../helpers'
 
 /**

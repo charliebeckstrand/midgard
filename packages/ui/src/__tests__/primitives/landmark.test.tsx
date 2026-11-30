@@ -8,7 +8,8 @@ import {
 	StackedLayout,
 	StackedLayoutBody,
 } from '../../layouts'
-import { Landmark, useLandmark } from '../../primitives/landmark'
+import { Landmark } from '../../primitives/landmark/landmark'
+import { useLandmark } from '../../primitives/landmark/use-landmark'
 import { allBySlot, renderUI, screen } from '../helpers'
 
 /** The tag names of the elements with `slot`, in document order. */

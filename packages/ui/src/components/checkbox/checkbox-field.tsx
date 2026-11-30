@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { ToggleField } from '../../primitives/toggle'
+import { ToggleField } from '../../primitives/toggle/toggle-field'
 import { ControlField } from '../control/control-field'
 
 /** Props for {@link CheckboxField}. */

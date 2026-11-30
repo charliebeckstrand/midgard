@@ -12,6 +12,8 @@ import { useLandmarkContext } from './context'
  * app reads it for a landmark of its own.
  *
  * @returns `'main'` inside a main `Landmark`, and `null` outside one.
+ *
+ * @internal
  */
 export function useLandmark(): 'main' | null {
 	return useLandmarkContext()

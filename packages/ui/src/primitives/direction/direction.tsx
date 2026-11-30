@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { DirectionContext, type TextDirection } from './context'
 
-/** Props for {@link Direction}: the `dir` of the scope and its `children`. */
+/** Props for {@link Direction}: the `dir` of the scope and its `children`. @internal */
 export type DirectionProps = {
 	/**
 	 * The direction of the scope. Omit it to render the children with no scope.
@@ -25,6 +25,8 @@ export type DirectionProps = {
  * element. `LocaleProvider` writes the `dir` attribute and opens this context
  * in one place. A raw `dir` attribute on an element is a DOM setting only, and
  * a portal cannot see it.
+ *
+ * @internal
  */
 export function Direction({ dir, children }: DirectionProps) {
 	return dir ? <DirectionContext value={dir}>{children}</DirectionContext> : children

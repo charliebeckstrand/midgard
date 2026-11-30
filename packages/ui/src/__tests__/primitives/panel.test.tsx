@@ -1,8 +1,9 @@
 import { renderHook } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { createPanel, PanelClose, usePanelA11y } from '../../primitives/panel'
-import { PanelA11yContext } from '../../primitives/panel/context'
+import { PanelA11yContext, usePanelA11y } from '../../primitives/panel/context'
+import { PanelClose } from '../../primitives/panel/panel-close'
+import { createPanel } from '../../primitives/panel/slots'
 import { k } from '../../recipes/kata/panel'
 import { bySlot, renderUI } from '../helpers'
 

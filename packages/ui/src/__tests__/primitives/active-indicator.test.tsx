@@ -1,7 +1,8 @@
 import { renderHook } from '@testing-library/react'
 import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
-import { ActiveIndicator, useActiveIndicator } from '../../primitives/active-indicator'
+import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
+import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
 import { bySlot, renderUI } from '../helpers'
 
 describe('ActiveIndicator', () => {

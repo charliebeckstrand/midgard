@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Code } from '../../components/code'
-import { Portal } from '../../primitives/portal'
+import { Portal } from '../../primitives/portal/portal'
 import { bySlot, renderUI, screen } from '../helpers'
 
 describe('Code', () => {

@@ -10,6 +10,8 @@ import type { CurrentContextValue } from './context'
  * @returns A memoized {@link CurrentContextValue} to pass straight into
  * {@link CurrentContext}; `value` follows the controlled prop or internal state
  * via `useControllable`. A controlled `null` stays `null`.
+ *
+ * @internal
  */
 export function useCurrentState(props: {
 	/** Controlled active value. `undefined` leaves it uncontrolled; `null` keeps it controlled with none active (CONVENTIONS §7.3). */

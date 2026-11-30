@@ -2,7 +2,7 @@
 
 import { ScanSearch } from 'lucide-react'
 import { useId } from 'react'
-import { Glyph } from '../../primitives/glyph'
+import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { Stack } from '../../structure/stack'

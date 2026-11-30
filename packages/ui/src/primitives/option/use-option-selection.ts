@@ -26,6 +26,8 @@ function selectionReader(multiple: boolean) {
  * @param selected - The selected value: one value, or an array when `multiple`.
  * @param multiple - Whether `selected` is an array of values.
  * @returns The store to pass as `selection`.
+ *
+ * @internal
  */
 export function useOptionSelection(
 	selected: unknown,

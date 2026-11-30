@@ -3,8 +3,8 @@
 import { Check } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { ActiveIndicator } from '../../primitives/active-indicator'
-import { Glyph } from '../../primitives/glyph'
+import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
+import { Glyph } from '../../primitives/glyph/glyph'
 import { hasContent } from '../../utilities/children'
 import { useStepper, useStepperStep } from './context'
 

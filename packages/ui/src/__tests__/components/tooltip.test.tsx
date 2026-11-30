@@ -17,7 +17,7 @@ import { observeReferenceDisabled } from '../../components/tooltip/tooltip-refer
 import { type TooltipIntent, useTooltipIntent } from '../../components/tooltip/use-tooltip-intent'
 import { useTooltipState } from '../../components/tooltip/use-tooltip-state'
 import { useTooltipTriggerValue } from '../../components/tooltip/use-tooltip-trigger-value'
-import { notifyOverlaySignal } from '../../primitives/overlay'
+import { notifyOverlaySignal } from '../../primitives/overlay/overlay-signal'
 import {
 	act,
 	attach,

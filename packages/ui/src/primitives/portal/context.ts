@@ -16,6 +16,8 @@ export type PortalContainer = HTMLElement | null
  *
  * @defaultValue `null` outside any provider, leaving each portal to fall back to
  * its own default.
+ *
+ * @internal
  */
 export const [PortalContext, usePortalContext] = createContext<PortalContainer>('Portal', {
 	default: null,

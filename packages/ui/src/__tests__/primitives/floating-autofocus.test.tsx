@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useA11yAutoFocus } from '../../hooks'
-import { PopoverPanel } from '../../primitives/popover'
+import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { attach, renderUI } from '../helpers'
 
 /**

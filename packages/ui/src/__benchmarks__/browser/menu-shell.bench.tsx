@@ -35,7 +35,7 @@
 import { autoUpdate, FloatingPortal, flip, offset, shift, useFloating } from '@floating-ui/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Menu, MenuContent, MenuTrigger } from '../../components/menu'
-import { PopoverPanel } from '../../primitives/popover'
+import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { k } from '../../recipes/kata/popover'
 import { compareBenches } from '../compare'
 import { reactHost, WINDOW } from './harness'

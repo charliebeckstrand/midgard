@@ -22,8 +22,8 @@ import type { Switch, SwitchSkeleton } from '../../components/switch'
 import type { TagInput } from '../../components/tag-input'
 import type { Textarea, TextareaSkeleton } from '../../components/textarea'
 import type { DensityStep } from '../../core/density'
-import type { ControlFrame } from '../../primitives/control'
-import type { SelectTrigger } from '../../primitives/select-trigger'
+import type { ControlFrame } from '../../primitives/control/control-frame'
+import type { SelectTrigger } from '../../primitives/select-trigger/select-trigger'
 
 // Each ramp of a control has a value of its own at each step, from `xs` to
 // `xl` (the density geometry plan of 2026-10-09). So the `size` of a button

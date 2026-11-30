@@ -5,7 +5,7 @@ import { createContext } from '../../core/create-context'
 import type { KeyedStore } from '../../utilities/keyed-store'
 import type { Mount } from '../mount'
 
-/** Value carried by `CurrentContext`: the active panel `value` and its change handler. */
+/** Value carried by `CurrentContext`: the active panel `value` and its change handler. @internal */
 export type CurrentContextValue = {
 	/**
 	 * The active panel value. `null` means controlled with none active, so no
@@ -25,6 +25,8 @@ export type CurrentContextValue = {
  * and render accordingly. `undefined` outside a provider.
  *
  * @see {@link useCurrentState}
+ *
+ * @internal
  */
 export const [CurrentContext, useCurrent] = createContext<CurrentContextValue | undefined>(
 	'Current',

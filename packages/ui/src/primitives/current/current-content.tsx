@@ -22,6 +22,8 @@ import {
  * Under a fading container the panel is a motion element, and motion gives its
  * own meaning to `onDrag`, `onDragStart`, `onDragEnd`, and `onAnimationStart`.
  * The container sets the mode, so the props omit these four keys in both modes.
+ *
+ * @internal
  */
 export type CurrentContentProps = Omit<
 	ComponentProps<'div'>,
@@ -208,6 +210,8 @@ function panelMotion(
  * - a held (`always`/`lazy`) panel rests in `<Activity mode="hidden">` between
  *   switches, live only while an animation is in flight or it is the current
  *   panel
+ *
+ * @internal
  */
 export function CurrentContent({
 	slotPrefix,

@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { ActiveIndicatorScope } from '../../primitives/active-indicator'
+import { ActiveIndicatorScope } from '../../primitives/active-indicator/active-indicator'
 import { k } from '../../recipes/kata/nav'
 import type { Orientation } from '../../types/orientation'
 import { useNavBar } from './context'

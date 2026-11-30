@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 're
 import { useControllable } from '../../hooks/use-controllable'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
-import { Overlay } from '../../primitives/overlay'
+import { Overlay } from '../../primitives/overlay/overlay'
 import { LightboxContext, type LightboxContextValue } from './context'
 import { LightboxStage } from './lightbox-stage'
 import { getThumbnail, resolveThumbnails, viewablePhotos } from './lightbox-utilities'

@@ -1,7 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { ActiveIndicator, ActiveIndicatorScope } from '../../../primitives/active-indicator'
+import {
+	ActiveIndicator,
+	ActiveIndicatorScope,
+} from '../../../primitives/active-indicator/active-indicator'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { sampleMotionFrames } from '../helpers/motion-frame'

@@ -1,6 +1,6 @@
 import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
-import { PopoverPanel } from '../../primitives/popover'
+import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { fireEvent, renderUI, screen } from '../helpers'
 
 describe('PopoverPanel', () => {

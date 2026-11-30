@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
-import { CurrentContent, CurrentContents } from '../../primitives/current'
+import { CurrentContent } from '../../primitives/current/current-content'
+import { CurrentContents } from '../../primitives/current/current-contents'
 
 /** Props for {@link NavContents}: the underlying current-content wrapper props with `slotPrefix` fixed to `"nav"`. */
 export type NavContentsProps = Omit<ComponentProps<typeof CurrentContents>, 'slotPrefix'>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ToggleField, ToggleGroup } from '../../primitives/toggle'
+import { ToggleField } from '../../primitives/toggle/toggle-field'
+import { ToggleGroup } from '../../primitives/toggle/toggle-group'
 import { bySlot, renderUI } from '../helpers'
 
 describe('ToggleGroup', () => {
