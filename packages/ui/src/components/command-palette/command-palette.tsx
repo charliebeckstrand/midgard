@@ -149,8 +149,7 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		/**
 		 * Items to render in the palette. Read the deferred query with
 		 * {@link useCommandPaletteDeferredQuery}, and filter against it to keep
-		 * typing responsive. {@link useCommandPaletteQuery} also gives the live
-		 * query, but its consumer renders again for each keystroke. Wrap the filtered items in `VirtualOptions` with
+		 * typing responsive. Wrap the filtered items in `VirtualOptions` with
 		 * `getOptionId` for large lists: arrow then navigates the full set by
 		 * index, reaching items outside the rendered window. The `DialogBody` of
 		 * the palette is the scroller of `VirtualOptions`: it grows with the rows

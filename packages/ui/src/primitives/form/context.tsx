@@ -66,7 +66,7 @@ const [FormActionsContext, useFormActions] = createContext<FormActions | undefin
  * form without reading its state.
  *
  * @see {@link useFormField} for per-field value/error subscription.
- * @see {@link useFormContext} for state and actions together.
+ * @see {@link useFormStatus} for the form-level flags.
  */
 export { useFormActions }
 
