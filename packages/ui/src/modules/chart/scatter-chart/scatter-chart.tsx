@@ -5,9 +5,9 @@ import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
 import type { AccessibleName } from '../../../types/accessible-name'
 import { sameFieldElements } from '../../../utilities/same-elements'
-import { resolveAxes, type ScatterAxes } from '../engine/chart-axes/schema'
+import { resolveAxes, type ScatterChartAxesOptions } from '../engine/chart-axes/schema'
 import { SCATTER_HIT_SLACK } from '../engine/chart-constants'
-import type { Crosshair, ResolvedCrosshair } from '../engine/chart-crosshair'
+import type { ChartCrosshairOptions, ResolvedCrosshair } from '../engine/chart-crosshair'
 import { ChartCrosshair, resolveCrosshair } from '../engine/chart-crosshair'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartFrameSizing } from '../engine/chart-frame/sizing'
@@ -66,15 +66,15 @@ export type ScatterFrameProps = {
 	 * domain, tick formatter, and title; an omitted key keeps that axis's
 	 * defaults.
 	 * @defaultValue true
-	 * @see {@link ScatterAxes}
+	 * @see {@link ScatterChartAxesOptions}
 	 */
-	axes?: boolean | ScatterAxes
+	axes?: boolean | ScatterChartAxesOptions
 	/**
-	 * Draw a hover crosshair. `true` draws both rules; a {@link Crosshair}
+	 * Draw a hover crosshair. `true` draws both rules; a {@link ChartCrosshairOptions}
 	 * object snaps them to the nearest point (`snap`) or drops one. Opt-in:
 	 * nothing is drawn unless set.
 	 */
-	crosshair?: boolean | Crosshair
+	crosshair?: boolean | ChartCrosshairOptions
 }
 
 /**

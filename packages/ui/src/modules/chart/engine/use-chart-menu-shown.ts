@@ -1,7 +1,24 @@
 'use client'
 
-import type { ChartContextMenuConfig } from './chart-context-menu'
+import { resolveOption } from '../../../utilities/resolve-option'
+import type { ChartContextMenuOptions } from './chart-context-menu'
 import { useChartFullscreen } from './context'
+
+/** The options of a chart menu that sets none. */
+const MENU_DEFAULTS: ChartContextMenuOptions = {}
+
+/**
+ * Reads the `contextMenu` prop of a chart. The menu is on by default, so an
+ * absent prop gives the defaults.
+ *
+ * @returns The options of the menu, or `null` for `false`.
+ * @internal
+ */
+export function resolveChartContextMenu(
+	contextMenu: boolean | ChartContextMenuOptions | undefined,
+): ChartContextMenuOptions | null {
+	return resolveOption(contextMenu ?? true, MENU_DEFAULTS)
+}
 
 /**
  * Whether `ChartContextMenu` renders a menu for `contextMenu`. It does
@@ -14,9 +31,9 @@ import { useChartFullscreen } from './context'
  * @internal
  */
 export function useChartMenuShown(
-	contextMenu: ChartContextMenuConfig | false | undefined,
+	contextMenu: boolean | ChartContextMenuOptions | undefined,
 ): boolean {
 	const isFullscreen = useChartFullscreen()
 
-	return contextMenu !== false && !isFullscreen
+	return resolveChartContextMenu(contextMenu) !== null && !isFullscreen
 }

@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import type { DrawnSeries } from '../engine/chart-cartesian/series'
-import type { Crosshair } from '../engine/chart-crosshair'
+import type { ChartCrosshairOptions } from '../engine/chart-crosshair'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
 import { type StackedAreaGeometry, stackedAreas } from '../engine/chart-geometry/area'
 import { valueLabelHeadroom } from '../engine/chart-geometry/label'
@@ -16,7 +16,7 @@ import { washMarkAt } from '../engine/chart-hit-test'
 import { ChartLineMarks } from '../engine/chart-marks/line'
 import { LINE_UNDRAW } from '../engine/chart-motion'
 import { categoryStops } from '../engine/chart-snap'
-import type { ChartValueLabelConfig } from '../engine/chart-value-labels'
+import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
 import { useChartCartesian } from '../engine/use-chart-cartesian'
 
@@ -32,11 +32,11 @@ export type AreaChartProps<T = never> = CartesianChartProps<T> & {
 	 * meets the nearest band-edge point and carries the tooltip there. Unstacked
 	 * smooth interpolation drops the snap so the rule and tooltip track the
 	 * pointer along the curve between points. Stacked ribbons draw straight, so
-	 * they keep the snap. Pass `true`, a {@link Crosshair} object, or `false` to
+	 * they keep the snap. Pass `true`, a {@link ChartCrosshairOptions} object, or `false` to
 	 * override the default.
 	 * @defaultValue a snapping y-rule, unsnapped when unstacked with `interpolation: 'smooth'`.
 	 */
-	crosshair?: boolean | Crosshair
+	crosshair?: boolean | ChartCrosshairOptions
 	/**
 	 * Stacks the series so each rides the running total below it. The fills then
 	 * read as parts of a whole. Otherwise each is its own area from the zero
@@ -62,7 +62,7 @@ export type AreaChartProps<T = never> = CartesianChartProps<T> & {
 	 * each reference rule's label and value draw on it in place of its hover tooltip.
 	 * Off by default; the tooltip and data table carry the full readout.
 	 */
-	labels?: ChartValueLabelConfig
+	labels?: ChartValueLabelOptions
 }
 
 /**

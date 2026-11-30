@@ -34,7 +34,7 @@ import { useChartTier } from './context'
  * value axis that its bars share. A label with no free spot hides.
  * `references` is unaffected by these rules.
  */
-export type ChartValueLabelConfig = {
+export type ChartValueLabelOptions = {
 	/**
 	 * Label the first and last point: single-series charts only.
 	 * @defaultValue false
@@ -70,11 +70,11 @@ export type ChartValueLabelConfig = {
 	 * parity either way. An object turns the labels on and sets them.
 	 * @defaultValue false
 	 */
-	references?: boolean | ChartReferenceLabelConfig
+	references?: boolean | ChartReferenceLabelOptions
 }
 
 /** The settings of the standing reference labels: `labels.references` as an object. */
-type ChartReferenceLabelConfig = {
+type ChartReferenceLabelOptions = {
 	/**
 	 * Show the value of a value rule after its own label. Turn it off where the
 	 * rule's `label` already holds the value, such as `'Good 5%'`, so the value
@@ -104,7 +104,7 @@ type ValueLabelChart = {
  */
 export function cartesianValueLabels(
 	chart: ValueLabelChart,
-	config: ChartValueLabelConfig | undefined,
+	config: ChartValueLabelOptions | undefined,
 	list: { paint: ChartPaint; geometry: { points: { x: number; y: number }[] } }[],
 	metas: { values: (number | null)[]; axis: ChartValueAxisId }[],
 	obstacles?: LabelBox[],

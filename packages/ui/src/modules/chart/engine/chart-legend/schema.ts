@@ -4,6 +4,8 @@
  * predicates every engine reads.
  */
 
+import { resolveOption } from '../../../../utilities/resolve-option'
+
 /**
  * Where a chart's legend sits around the plot. It is a row above or below it,
  * centered at all widths. It is otherwise a column panel beside it. That panel
@@ -22,7 +24,7 @@ export type ChartLegendPlacement = 'top' | 'bottom' | 'left' | 'right'
  * no hover or focus emphasis, and no tab stop. It is the identity channel
  * without the switchboard, for a print view or a read-only report.
  */
-export type ChartLegendConfig = {
+export type ChartLegendOptions = {
 	/**
 	 * Where the legend sits around the plot: a row above / below or a side
 	 * panel, exactly as the bare placement string.
@@ -39,9 +41,9 @@ export type ChartLegendConfig = {
 
 /**
  * The object form of the `legend` prop of a cartesian chart. It adds
- * `references` to {@link ChartLegendConfig}.
+ * `references` to {@link ChartLegendOptions}.
  */
-export type ChartCartesianLegendConfig = ChartLegendConfig & {
+export type ChartCartesianLegendOptions = ChartLegendOptions & {
 	/**
 	 * Name each reference rule in the legend, in place of a label on the rule. A
 	 * busy chart then keeps its plot clear. A category rule also takes an entry,
@@ -51,7 +53,7 @@ export type ChartCartesianLegendConfig = ChartLegendConfig & {
 	 * how the legend shows them.
 	 * @defaultValue false
 	 */
-	references?: boolean | ChartLegendReferenceConfig
+	references?: boolean | ChartLegendReferenceOptions
 }
 
 /**
@@ -61,7 +63,7 @@ export type ChartCartesianLegendConfig = ChartLegendConfig & {
  * many lines as it needs, or a list of notes. They take no height from the plot.
  * A side panel puts the rules in a section under the series.
  */
-export type ChartLegendReferenceConfig = {
+export type ChartLegendReferenceOptions = {
 	/**
 	 * How the legend shows each rule. `'chips'` gives each rule a switch, with a
 	 * swatch that shows the dash and the direction of the rule. A switch toggles
@@ -81,6 +83,9 @@ export type ChartLegendReferenceConfig = {
 	value?: boolean
 }
 
+/** The settings of the reference entries of a legend that sets none. */
+const REFERENCE_DEFAULTS: Required<ChartLegendReferenceOptions> = { variant: 'chips', value: true }
+
 /** A `legend` prop resolved to what the frame, item logic, and legend each read. @internal */
 export type ResolvedLegend = {
 	/**
@@ -93,17 +98,17 @@ export type ResolvedLegend = {
 	placement: ChartLegendPlacement | undefined
 	/** The legend renders as a static key. */
 	inert: boolean
-	/** The legend names the reference rules in place of their labels ({@link ChartCartesianLegendConfig}). */
+	/** The legend names the reference rules in place of their labels ({@link ChartCartesianLegendOptions}). */
 	references: boolean
-	/** How the legend shows each rule ({@link ChartLegendReferenceConfig}). */
+	/** How the legend shows each rule ({@link ChartLegendReferenceOptions}). */
 	referenceVariant: 'chips' | 'notes'
-	/** The legend shows the value of each rule after its label ({@link ChartLegendReferenceConfig}). */
+	/** The legend shows the value of each rule after its label ({@link ChartLegendReferenceOptions}). */
 	referenceValue: boolean
 }
 
 /**
  * Normalizes a categorical chart's `legend` prop. The prop is a boolean, a
- * placement string, or a {@link ChartLegendConfig}. The result holds the show
+ * placement string, or a {@link ChartLegendOptions}. The result holds the show
  * `value` the frame and item logic already read, the `placement` alone, the
  * `inert` flag, and the `references` flag of a cartesian chart with its
  * variant and value settings. A bare boolean resolves the `placement` to none. The object's
@@ -116,23 +121,23 @@ export type ResolvedLegend = {
  * @internal
  */
 export function resolveLegend(
-	legend: boolean | ChartLegendPlacement | ChartCartesianLegendConfig | undefined,
+	legend: boolean | ChartLegendPlacement | ChartCartesianLegendOptions | undefined,
 ): ResolvedLegend {
 	const config = typeof legend === 'object' ? legend : undefined
 
 	const value = typeof legend === 'object' ? legend.placement : legend
 
-	const references = config?.references ?? false
+	const references = resolveOption(config?.references, REFERENCE_DEFAULTS)
 
-	const settings = typeof references === 'object' ? references : {}
+	const settings = references ?? REFERENCE_DEFAULTS
 
 	return {
 		value,
 		placement: typeof value === 'string' ? value : undefined,
 		inert: config?.inert ?? false,
-		references: references !== false,
-		referenceVariant: settings.variant ?? 'chips',
-		referenceValue: settings.value ?? true,
+		references: references !== null,
+		referenceVariant: settings.variant,
+		referenceValue: settings.value,
 	}
 }
 

@@ -69,7 +69,7 @@ import type { ValueHeadroom } from './chart-scale'
 import { chartReadout, type SeriesMeta, selectedIndices } from './chart-series'
 import type { ChartTier } from './chart-tier'
 import { parseInstant } from './chart-time'
-import type { ChartValueLabelConfig } from './chart-value-labels'
+import type { ChartValueLabelOptions } from './chart-value-labels'
 import type {
 	CartesianChartProps,
 	ChartPress,
@@ -121,7 +121,7 @@ export type CartesianData<T> = Pick<
 	 * labels on the plot, and a rule that stands its label takes no legend entry,
 	 * unless the legend names it ({@link legendEntryRules}).
 	 */
-	labels?: Pick<ChartValueLabelConfig, 'references'>
+	labels?: Pick<ChartValueLabelOptions, 'references'>
 }
 
 /** Per-chart configuration for {@link useChartCartesian}. @internal */

@@ -15,7 +15,7 @@ import { Icon } from '../icon'
 import { FileUploadHiddenInput } from './file-upload-hidden-input'
 import { fileUploadMessages } from './file-upload-messages'
 import { triggerLabel } from './file-upload-utilities'
-import type { FileUploadSharedProps } from './types'
+import type { FileUploadBaseProps } from './types'
 import { splitProps, useFileUploadState } from './use-file-upload-state'
 
 /**
@@ -23,7 +23,7 @@ import { splitProps, useFileUploadState } from './use-file-upload-state'
  * The root `<div>` takes the rest. `color` is the color of the button, and `defaultValue` holds files.
  */
 export type FileUploadButtonProps = Omit<ComponentProps<'div'>, 'defaultValue' | 'color'> &
-	FileUploadSharedProps & {
+	FileUploadBaseProps & {
 		/**
 		 * The density step of the button. Omit it to take the step of the nearest
 		 * density scope. A step makes the button a density scope.

@@ -7,7 +7,7 @@ import { TooltipRoot } from './tooltip-root'
 import { TooltipTrigger } from './tooltip-trigger'
 
 /** The options of a {@link Tooltip}: how it opens, where it sits, and its open state. */
-export type TooltipOptions = {
+export type TooltipBaseProps = {
 	/**
 	 * Preferred side/alignment of the content relative to the trigger; flips on collision.
 	 * A `<side>-auto` value aligns the content to the edge of the trigger that is nearer to
@@ -27,7 +27,7 @@ export type TooltipOptions = {
 	 *   as an info button that a reader opens on purpose.
 	 *
 	 * @defaultValue 'hover'
-	 * @remarks {@link TooltipOptions.open} is the manual trigger.
+	 * @remarks {@link TooltipBaseProps.open} is the manual trigger.
 	 */
 	trigger?: 'hover' | 'click'
 	/**
@@ -74,7 +74,7 @@ export type TooltipOptions = {
 	 * true, the trigger becoming `:disabled`, and the shared overlay-close signal also
 	 * report here.
 	 *
-	 * Observation only. The tooltip owns its open state, and {@link TooltipOptions.open}
+	 * Observation only. The tooltip owns its open state, and {@link TooltipBaseProps.open}
 	 * only holds it open. Hover cannot be driven from outside, so `open` does not pair
 	 * with this callback as a controlled prop. Use this to mirror the state elsewhere,
 	 * not to control it.
@@ -83,7 +83,7 @@ export type TooltipOptions = {
 }
 
 /** Props for {@link Tooltip}. */
-export type TooltipProps = TooltipOptions & {
+export type TooltipProps = TooltipBaseProps & {
 	/**
 	 * Whether the panel repeats the text of the trigger, such as the full text
 	 * of a truncated label. The panel then does not describe the trigger, so a
@@ -96,7 +96,7 @@ export type TooltipProps = TooltipOptions & {
 	 * The value of a `tooltip` prop, which makes the tooltip a shorthand. The
 	 * tooltip then puts the trigger on its child element and renders the panel
 	 * itself. Empty content gives the child alone. An option in a
-	 * `TooltipConfig` wins over the same prop of the tooltip.
+	 * `TooltipOptions` wins over the same prop of the tooltip.
 	 * @defaultValue a compound tooltip, with no shorthand
 	 */
 	content?: TooltipValue

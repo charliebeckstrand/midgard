@@ -3,6 +3,7 @@
 import { cn } from '../../../core/cn'
 import { k } from '../../../recipes/kata/chart'
 import { clamp } from '../../../utilities/clamp'
+import { resolveOption } from '../../../utilities/resolve-option'
 import {
 	bandCoord,
 	bandExtent,
@@ -29,7 +30,7 @@ import { useChartHover, useChartTier } from './context'
  *
  * @remarks The `crosshair` prop also takes `true` as shorthand for both rules.
  */
-export type Crosshair = {
+export type ChartCrosshairOptions = {
 	/**
 	 * Draw the value rule: horizontal in a vertical chart, vertical in a
 	 * horizontal one.
@@ -60,7 +61,10 @@ export type Crosshair = {
  *
  * @internal
  */
-export type ResolvedCrosshair = Required<Crosshair>
+export type ResolvedCrosshair = Required<ChartCrosshairOptions>
+
+/** The rules of a crosshair that sets none: both rules, with no snap. */
+const CROSSHAIR_DEFAULTS: ResolvedCrosshair = { x: true, y: true, snap: false }
 
 /** The presentation of both crosshair rules, built once for every render. @internal */
 const CROSSHAIR_RULE = {
@@ -96,16 +100,11 @@ export type ChartCrosshairProps = {
  * @internal
  */
 export function resolveCrosshair(
-	crosshair: boolean | Crosshair | undefined,
+	crosshair: boolean | ChartCrosshairOptions | undefined,
 ): ResolvedCrosshair | null {
-	if (!crosshair) return null
+	const rules = resolveOption(crosshair, CROSSHAIR_DEFAULTS)
 
-	const rules =
-		crosshair === true
-			? { x: true, y: true, snap: false }
-			: { x: crosshair.x ?? true, y: crosshair.y ?? true, snap: crosshair.snap ?? false }
-
-	return rules.x || rules.y ? rules : null
+	return rules && (rules.x || rules.y) ? rules : null
 }
 
 /**
