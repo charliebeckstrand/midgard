@@ -29,8 +29,8 @@ import { frameToClient } from './engine/map-projection/frame'
 import { type MapZoomKey, mapZoomKey } from './engine/map-zoom/gesture'
 import { applyTransform, MAP_FIT_TRANSFORM, type MapTransform } from './engine/map-zoom/transform'
 import type { MapPoint2D } from './engine/types'
-import { mapUnselectedStopMessage, speakZoom } from './map-messages'
-import type { MapZoomCursor } from './use-map-zoom'
+import { mapUnselectedStopMessage } from './map-messages'
+import { type MapZoomCursor, zoomByKey } from './use-map-zoom'
 
 /**
  * A stop as one string, so the cursor's position resolves through a map rather
@@ -175,7 +175,7 @@ export type MapKeyboardOptions = {
  *
  * A zooming map answers three more keys on that one stop. `+` and `-` step the
  * scale about the frame's center, and `0` returns to the fit. A step speaks the
- * new scale through the same live region ({@link speakZoom}), and the return
+ * new scale through the same live region ({@link zoomByKey}), and the return
  * speaks `Zoom reset`. The cursor takes the view with it. A step onto a stop that
  * the zoom put off-frame pans the map to show it. So does a `+` or `-` step that
  * carries the cursor's stop off the frame.
@@ -431,14 +431,14 @@ export function useMapKeyboard({
 
 	/**
 	 * Steps or resets the scale for a zoom key, and speaks the result
-	 * ({@link speakZoom}). A step pans the cursor's stop back into the frame, as a
+	 * ({@link zoomByKey}). A step pans the cursor's stop back into the frame, as a
 	 * navigation key does: a step about the center can carry it off. The pan
 	 * keeps the scale, so the step's own scale is what it speaks. The return to
 	 * the fit draws every stop, and the readout re-anchors through the effect
 	 * above, which the moved transform trips.
 	 */
 	const onZoomKey = (cursorZoom: MapZoomCursor, scale: MapZoomKey) => {
-		speakZoom(intl, cursorZoom, scale)
+		zoomByKey(intl, cursorZoom, scale)
 
 		if (scale !== 'fit' && cursorStop !== null) show(cursorStop)
 	}

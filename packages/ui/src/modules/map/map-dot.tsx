@@ -26,18 +26,14 @@ type MapDotHitSpec = {
 	/** Frame units per device pixel under the plat's zoom; both reaches divide by it. */
 	scale: number
 	/**
-	 * What a fine pointer's target can reach, in device pixels. `markTargets`
-	 * answers over what claims the ground under this dot: a drawn zone it stands
-	 * on, and a region layer that answers the pointer. {@link POINT_HIT_RADIUS}
+	 * What a fine pointer's target can reach, in device pixels: the `dotTarget` of
+	 * this dot. It answers what claims the ground under the dot: a drawn zone it
+	 * stands on, and a region layer that answers the pointer. {@link POINT_HIT_RADIUS}
 	 * where nothing does, which is what makes the fine target opt-in.
 	 *
-	 * Required, so no dot can be drawn without the rule being asked. Its type admits
-	 * `undefined` only because `markTargets` answers index for index, and a caller
-	 * reads that array under `noUncheckedIndexedAccess`. The whole target is what an
-	 * index off the end would have meant anyway. The default therefore lands here,
-	 * rather than at each place where a mark unpacks the answer.
+	 * Required, so no dot can be drawn without the rule being asked.
 	 */
-	target: number | undefined
+	target: number
 	/**
 	 * The id of a {@link MapDotClip} bounding this target to its own ground, or `undefined` where no
 	 * neighbor crowds it. That is almost every dot, and why the clip is opt-in rather than always
@@ -381,7 +377,7 @@ export function MapDotCount({
  * costs a mouse user reach, so the dot only pays it where the pixels have
  * somewhere to go.
  *
- * `markTargets` weighs the two claims and hands the answer in as
+ * `dotTarget` weighs the two claims and hands the answer in as
  * {@link MapDotHitSpec.target}, because each is a fact about the mark's own
  * neighborhood. The rule about what to do with it stays here, in the one
  * comparison below.
@@ -416,14 +412,7 @@ export function MapDotCount({
  *
  * @internal
  */
-export function dotHitProps({
-	slot,
-	at,
-	hit,
-	scale,
-	target = POINT_HIT_RADIUS,
-	clip,
-}: MapDotHitSpec) {
+export function dotHitProps({ slot, at, hit, scale, target, clip }: MapDotHitSpec) {
 	// A target at the coarse reach is a dot with nothing to give back, and the two
 	// pointers want the same circle, so the narrowing rides one comparison rather
 	// than a flag the callers each have to derive.
@@ -434,7 +423,7 @@ export function dotHitProps({
 		cx: at.x,
 		cy: at.y,
 		// A summary that grows to hold a long count can paint past the coarse
-		// reach, and its target is then the dot itself (`markTargets` floors it there).
+		// reach, and its target is then the dot itself (`dotTarget` floors it there).
 		r: Math.max(target, POINT_HIT_RADIUS) * scale,
 		fill: 'transparent',
 		// Independent of the radius above: the clip takes the straight cuts that each neighbor

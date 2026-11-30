@@ -1,9 +1,5 @@
-import { announce } from '../../core/announcer'
 import { defineMessage, defineMessages } from '../../primitives/intl/intl-messages'
-import type { IntlShape, TypedMessageDescriptor } from '../../primitives/intl/types'
-import { MAP_ZOOM_FIT } from './engine/map-constants'
-import { type MapZoomKey, zoomKeyFactor } from './engine/map-zoom/gesture'
-import type { MapZoomCursor } from './use-map-zoom'
+import type { TypedMessageDescriptor } from '../../primitives/intl/types'
 
 /**
  * The messages of a map. They head the value column of the data table, name
@@ -84,28 +80,6 @@ export const mapZoomMessage: TypedMessageDescriptor<{ scale: number }> = defineM
 	description:
 		'Spoken when a key or a zoom button zooms a map in or out, with the zoom as a percent of the fit, such as "Zoom 150%".',
 })
-
-/**
- * Steps or resets the zoom for a zoom key or a zoom button, and speaks the
- * result. The scale change shows only on the `aria-hidden` plot. A step speaks
- * the new scale as a percent of the fit, and a reset speaks "Zoom reset". The
- * zoom keys and the zoom buttons speak the same lines.
- *
- * @internal
- */
-export function speakZoom(intl: IntlShape, cursor: MapZoomCursor, scale: MapZoomKey): void {
-	if (scale === 'fit') {
-		cursor.fit()
-
-		announce(intl.formatMessage(mapMessages.zoomReset))
-
-		return
-	}
-
-	const { k } = cursor.stepZoom(zoomKeyFactor(scale))
-
-	announce(intl.formatMessage(mapZoomMessage, { scale: k / MAP_ZOOM_FIT }))
-}
 
 /**
  * The text of a region or a mark that the map holds selected, such as "Ohio,

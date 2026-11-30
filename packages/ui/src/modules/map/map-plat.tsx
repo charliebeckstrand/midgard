@@ -1378,7 +1378,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 				// at an 11px target (WCAG 2.5.5).
 				//
 				// The identity of the minimum otherwise, not a size: a map whose regions answer nothing
-				// and which draws no zones claims nothing here, and `markTargets` is the one place that
+				// and which draws no zones claims nothing here, and `dotTarget` is the one place that
 				// knows the cap.
 				let room = regionRoom(at, unitsPerPixel)
 
@@ -1394,10 +1394,9 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 	)
 
 	// Every visible dot-drawing mark's dots, in frame units. This is the pool a dot
-	// divides its target's ground against, and the seam that lifts `crowd.ts`'s
-	// one accepted bound: a mark could previously see only its own dots, so two
-	// separate marks each kept a full target and the overlap went to whichever
-	// drew last.
+	// divides its target's ground against. Without it, a mark could see only its
+	// own dots, so two separate marks each kept a full target and the overlap went
+	// to whichever drew last.
 	//
 	// Gathered on the first read and held from there: the gather invokes every entry's `dotsAt`, which
 	// `MapPoints` registers as a thunk precisely so that pass lands on the readers that want it, and a

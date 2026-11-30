@@ -556,7 +556,7 @@ export function squareDotStroke(at: MapPoint2D, width: number): { d: string; str
  * stops one corner radius short of each side, and the round join adds that
  * radius back on the diagonal.
  *
- * `markTargets` floors a fine target at this reach, so no part of the drawn
+ * `dotTarget` floors a fine target at this reach, so no part of the drawn
  * shape is outside its own target.
  *
  * @internal

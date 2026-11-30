@@ -120,7 +120,8 @@ export type MapNumericData<T> = MapRegionRows<T> & {
 	/**
 	 * Formats the bin-range labels, the tooltip value, and the table cell. `ChoroplethChart` spells it the same.
 	 *
-	 * @defaultValue Locale digits with up to two fraction places.
+	 * @defaultValue The locale format of a chart readout: two fraction digits, or six significant
+	 * digits where they show more (`0.0072`).
 	 */
 	formatValue?: (value: number) => string
 	/**

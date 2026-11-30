@@ -15,8 +15,7 @@ import { once } from '../../../../utilities/once'
 import { sameElements } from '../../../../utilities/same-elements'
 import { entryLegendId } from '../map-legend/items'
 import type { MapOverlayEntry } from '../map-overlay/entry'
-import type { LngLat, MapProjector } from '../types'
-import type { MapDotMark } from './crowd'
+import type { LngLat, MapPoint2D, MapProjector } from '../types'
 import { clusterAnchor } from './geo'
 import { clusterPoints } from './group'
 import type { MapClusterRadius } from './radius'
@@ -91,8 +90,12 @@ export type MapSetCluster = MapPointCluster & {
 export type MapPointGrouping = {
 	/** The groups of each set, by its id, with the input they come from. */
 	sets: ReadonlyMap<string, { input: MapClusterInput; groups: MapSetCluster[] }>
-	/** Every drawn mark of the pass, once each. A shared summary is one mark. */
-	marks: readonly MapDotMark[]
+	/**
+	 * Every mark of the pass, once each: where it draws in frame units (`null` where the
+	 * projection has no image for it), and its radius in device pixels. A shared summary is one
+	 * mark.
+	 */
+	marks: readonly { at: MapPoint2D | null; radius: number }[]
 }
 
 /** One set as the pass reads it: its id, its input, and what the ledger knows about it. @internal */
@@ -155,13 +158,7 @@ export function groupSets(
 
 	const groups = sets.map((): MapSetCluster[] => [])
 
-	const marks: MapDotMark[] = []
-
-	for (const group of joint) {
-		const mark = marks.length
-
-		marks.push({ at: group.at, radius: getRadius(group.members.length) })
-
+	for (const [mark, group] of joint.entries()) {
 		const parts = splitMembers(group.members, owners, locals)
 
 		if (parts.length === 1) {
@@ -202,7 +199,7 @@ export function groupSets(
 				{ input: set.input, groups: ordered(groups[owner] ?? [], set.id) },
 			]),
 		),
-		marks,
+		marks: joint.map((group) => ({ at: group.at, radius: getRadius(group.members.length) })),
 	}
 }
 

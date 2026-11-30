@@ -21,7 +21,6 @@ import { rangeKeys } from '../../utilities/range-keys'
 import { clickPress } from '../chart/engine/chart-press'
 import type { ChartPress } from '../chart/engine/types'
 import { useMapPlat, useMapPointed, useMapZoomScale } from './context'
-import { type MapDotMark, markTargets } from './engine/map-cluster/crowd'
 import { clusterAnchor, clusterSpan } from './engine/map-cluster/geo'
 import { type MapGround, type MapGroundDot, setGrounds } from './engine/map-cluster/ground'
 import { clusterGap, groupsByMember } from './engine/map-cluster/group'
@@ -37,6 +36,7 @@ import { clusterTree, type MapClusterNode } from './engine/map-cluster/tree'
 import {
 	MAP_FIT_INSET,
 	MAP_PREPAINT_NARROWEST,
+	POINT_HIT_RADIUS,
 	POINT_RADIUS,
 	POINT_SWATCH,
 } from './engine/map-constants'
@@ -46,6 +46,7 @@ import { POINT_REVEAL_SETTLE, pointPop } from './engine/map-motion'
 import type { MapEntryDot, MapStopRow } from './engine/map-overlay/entry'
 import { stopName } from './engine/map-overlay/readout'
 import { pickedStops } from './engine/map-overlay/selection'
+import { dotTarget } from './engine/map-overlay/spare'
 import { pixelScale } from './engine/map-projection/frame'
 import type {
 	LngLat,
@@ -216,7 +217,7 @@ const MapPointsDots = memo(function MapPointsDots({
 								at: position,
 								hit: hit(index),
 								scale: unitsPerPixel,
-								target: targets[index],
+								target: targets[index] ?? POINT_HIT_RADIUS,
 								clip,
 							})}
 						/>
@@ -526,7 +527,7 @@ type MapPointsSharedProps = {
 	/** The radius of the summary, in device pixels. */
 	radius: number
 	/** What a fine pointer's target can reach, in device pixels (see `dotHitProps`). */
-	target: number | undefined
+	target: number
 	/** The ground the target keeps against its neighbors, or `null` where none crowds it. */
 	ground: MapGround | null
 	/** The id of the clip that bounds the target to that ground. */
@@ -659,9 +660,6 @@ function MapPointsShared({
 
 /** The groups of a set with no grouping yet. @internal */
 const NO_GROUPS: MapSetCluster[] = []
-
-/** The target mark of a group that the set draws no dot for. @internal */
-const NOT_DRAWN: MapDotMark = { at: null, radius: POINT_RADIUS }
 
 /** Whether a set draws a shared summary: the first of its sets does. @internal */
 function leads(summary: MapSharedCluster, id: string): boolean {
@@ -1158,18 +1156,15 @@ export function MapPoints({
 
 	// How far each dot's target reaches for a mouse: the whole of it where the dot
 	// stands clear, and less where a zone or a region under it wants the same
-	// ground (`map-cluster/crowd.ts`). A neighbor divides the ground through the
-	// clip below instead. A group that the set draws no dot for asks nothing, so
-	// a shared summary that another set draws costs no zone lookup here.
+	// ground (`dotTarget`). A neighbor divides the ground through the clip below
+	// instead. A group that the set draws no dot for asks nothing, so a shared
+	// summary that another set draws costs no zone lookup here.
 	//
 	// Memoized on the drawn dots and the plat's zone resolver, so the dot layer
 	// holds through a render that moves neither.
 	const targets = useMemo(
 		() =>
-			markTargets(
-				drawn.map((dot) => dot ?? NOT_DRAWN),
-				spare,
-			),
+			drawn.map((dot) => (dot === null ? POINT_HIT_RADIUS : dotTarget(dot.radius, spare(dot.at)))),
 		[drawn, spare],
 	)
 
@@ -1275,7 +1270,7 @@ export function MapPoints({
 									index={index}
 									at={group.at}
 									radius={radii[index] ?? POINT_RADIUS}
-									target={targets[index]}
+									target={targets[index] ?? POINT_HIT_RADIUS}
 									ground={grounds[index] ?? null}
 									clipId={`${clips}-${index}`}
 									pops={pops}

@@ -4,12 +4,12 @@ import { useCallback, useId, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/map'
 import { useMapPlat } from './context'
-import { markTargets } from './engine/map-cluster/crowd'
 import { ownGround } from './engine/map-cluster/ground'
-import { PIN_RADIUS, ROUTE_STROKE_WIDTH } from './engine/map-constants'
+import { PIN_RADIUS, POINT_HIT_RADIUS, ROUTE_STROKE_WIDTH } from './engine/map-constants'
 import { lineAnchor, linePath } from './engine/map-geometry/mark'
 import { MARKER_DRAW, MARKER_END_POP, POINT_POP } from './engine/map-motion'
 import type { MapEntryDot } from './engine/map-overlay/entry'
+import { dotTarget } from './engine/map-overlay/spare'
 import type { LngLat, MapPoint2D } from './engine/types'
 import { dotHitProps, MapDot, MapDotClip } from './map-dot'
 import { MapDotHalo, MapHalo } from './map-halo'
@@ -126,21 +126,16 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 		dots,
 	})
 
-	// The shared rule, over the pair at once. Memoized above the guard rather than
-	// resolved below it. Below, a toggled-off marker paid nothing. But the mark
+	// The shared rule (`dotTarget`), for each pin. Memoized above the guard rather
+	// than resolved below it. Below, a toggled-off marker paid nothing. But the mark
 	// re-renders each time its dim changes, which a crossing onto or off any mark
 	// does, and `spare` is a grid walk per pin.
-	const [startTarget, endTarget] = useMemo(
-		() =>
-			markTargets(
-				[
-					{ at: from, radius: PIN_RADIUS },
-					{ at: to, radius: PIN_RADIUS },
-				],
-				spare,
-			),
-		[from, to, spare],
-	)
+	const [startTarget, endTarget] = useMemo(() => {
+		const target = (pin: MapPoint2D | null) =>
+			pin === null ? POINT_HIT_RADIUS : dotTarget(PIN_RADIUS, spare(pin))
+
+		return [target(from), target(to)] as const
+	}, [from, to, spare])
 
 	const clipId = useId()
 

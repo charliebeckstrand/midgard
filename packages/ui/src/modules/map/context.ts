@@ -175,7 +175,7 @@ export type MapPlatContextValue = {
 	 * The resolver of how much reach the drawn zones leave a mark at a frame
 	 * position, in device pixels. It is the tightest budget any registered zone the legend still shows
 	 * will allow. A dot standing over two of them has to satisfy both.
-	 * `Infinity` where nothing claims that ground, which `markTargets` caps. This
+	 * `Infinity` where nothing claims that ground, which `dotTarget` caps. This
 	 * layer states the claim and never the size a target settles at. A dot reads it
 	 * to size its own target.
 	 *

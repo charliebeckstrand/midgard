@@ -1150,6 +1150,25 @@ describe('MapPlat choropleth mode', () => {
 		expect(header?.textContent).toBe('Density')
 	})
 
+	it('writes a fine value as a chart does, where no formatValue is given', () => {
+		// Two fraction digits alone would write `0` and `0.01`. The map takes the readout format of
+		// the charts, so a bare map and a `ChoroplethChart` read the same rows alike.
+		const { container } = renderUI(
+			choropleth({
+				data: [
+					{ state: 'A', value: 0.004 },
+					{ state: 'B', value: 0.0072 },
+				],
+			}),
+		)
+
+		const cells = Array.from(
+			bySlot(container, 'map-table')?.querySelectorAll('tbody td') ?? [],
+		).map((cell) => cell.textContent)
+
+		expect(cells).toEqual(['0.004', '0.0072', '—'])
+	})
+
 	it('defaults the legend to the right (aside layout)', () => {
 		const { container } = renderUI(choropleth())
 

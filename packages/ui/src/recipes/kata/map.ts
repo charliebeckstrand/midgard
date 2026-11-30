@@ -41,8 +41,8 @@ export const k = {
 		 * 2.5.5's enhanced target. It is the one form an SVG shape allows, because only
 		 * CSS can read the input modality. `dotHitProps` sets the radius itself on
 		 * {@link k.hit.radius}, and carries this class on the dots that have ground to
-		 * give back. A dot standing clear of every zone and every neighbor keeps the
-		 * coarse target on both pointers.
+		 * give back. A dot standing clear of every zone and every region that answers
+		 * the pointer keeps the coarse target on both pointers.
 		 *
 		 * It narrows only where the device has no coarse pointer at all. `pointer-fine`
 		 * reads the primary pointer alone. A laptop with a touchscreen therefore matched

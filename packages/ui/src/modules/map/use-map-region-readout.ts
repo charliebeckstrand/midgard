@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { useLocale } from '../../providers/locale/context'
-import { fractionFormat } from '../../utilities/format-number'
+import { readoutFormat } from '../../utilities/format-number'
 import {
 	type MapCategoryMeta,
 	regionCategoryIndexes,
@@ -35,8 +35,9 @@ type MapRegionReadout = {
 	/** The class edges the bins assign by under `'quantile'` binning; absent otherwise. Feeds the range legend. */
 	thresholds?: number[]
 	/**
-	 * Writes a value: the map's `formatValue`, else locale digits with up to two
-	 * fraction places. The readout and the range legend read this one format.
+	 * Writes a value: the map's `formatValue`, else the readout format of the
+	 * charts (`readoutFormat`). The readout and the range legend read this one
+	 * format.
 	 */
 	format: (value: number) => string
 }
@@ -102,10 +103,11 @@ export function useMapRegionReadout<T>(
 	// atlas behind it.
 	const named = data !== undefined || nameAll
 
-	// The default value format writes numbers in the ambient locale.
+	// The default of the chart family, in the ambient locale, so a bare map and a
+	// `ChoroplethChart` write the same rows alike.
 	const { locale } = useLocale()
 
-	const format = formatValue ?? fractionFormat(locale)
+	const format = formatValue ?? readoutFormat(locale)
 
 	const regionNames = useMemo(
 		() => (named ? features.map(regionLabel ?? defaultRegionLabel) : EMPTY_NAMES),

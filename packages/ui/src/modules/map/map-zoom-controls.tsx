@@ -9,8 +9,8 @@ import { k } from '../../recipes/kata/map'
 import { legendAside } from '../chart/engine/chart-legend/schema'
 import { MAP_ZOOM_FIT } from './engine/map-constants'
 import type { MapZoomControlsPlacement } from './engine/types'
-import { mapMessages, speakZoom } from './map-messages'
-import type { MapZoom } from './use-map-zoom'
+import { mapMessages } from './map-messages'
+import { type MapZoom, zoomByKey } from './use-map-zoom'
 
 /**
  * The zoom-in, zoom-out, and reset buttons of a zooming map: the single-pointer
@@ -60,7 +60,7 @@ export function MapZoomControls({
 				aria-label={intl.formatMessage(mapMessages.zoomIn)}
 				icon={<Glyph icon={ZoomIn} />}
 				disabled={transform.k >= max}
-				onClick={() => speakZoom(intl, cursor, 'in')}
+				onClick={() => zoomByKey(intl, cursor, 'in')}
 			/>
 			<IconButton
 				variant="plain"
@@ -69,7 +69,7 @@ export function MapZoomControls({
 				aria-label={intl.formatMessage(mapMessages.zoomOut)}
 				icon={<Glyph icon={ZoomOut} />}
 				disabled={fitted}
-				onClick={() => speakZoom(intl, cursor, 'out')}
+				onClick={() => zoomByKey(intl, cursor, 'out')}
 			/>
 			<IconButton
 				variant="plain"
@@ -78,7 +78,7 @@ export function MapZoomControls({
 				aria-label={intl.formatMessage(mapMessages.zoomFit)}
 				icon={<Glyph icon={Maximize} />}
 				disabled={fitted}
-				onClick={() => speakZoom(intl, cursor, 'fit')}
+				onClick={() => zoomByKey(intl, cursor, 'fit')}
 			/>
 		</div>
 	)
