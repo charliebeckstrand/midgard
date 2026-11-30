@@ -21,7 +21,8 @@ import type { MapGroundDot } from './engine/map-cluster/ground'
 import type { MapClusterInput } from './engine/map-cluster/sets'
 import { markAnchorAt } from './engine/map-hover/anchor'
 import { mapMarkDimmed } from './engine/map-hover/target'
-import { groupLegendId } from './engine/map-legend/items'
+import { entryTarget } from './engine/map-keyboard/stops'
+import { entryLegendId } from './engine/map-legend/items'
 import type { MapEntryDot, MapOverlayKind, MapStopRow } from './engine/map-overlay/entry'
 import { ownStop, pickedStops } from './engine/map-overlay/selection'
 import type { MapSpareResolver } from './engine/map-overlay/spare'
@@ -304,8 +305,8 @@ function sameStopRows(prev: MapStopRow[] | undefined, next: MapStopRow[] | undef
 		prev.length === next.length &&
 		next.every(
 			(row, index) =>
-				(row.label ?? '') === (prev[index]?.label ?? '') &&
-				(row.detail ?? '') === (prev[index]?.detail ?? '') &&
+				row.label === prev[index]?.label &&
+				row.detail === prev[index]?.detail &&
 				row.swatch === prev[index]?.swatch &&
 				row.color === prev[index]?.color &&
 				sameParts(row.parts, prev[index]?.parts),
@@ -377,7 +378,7 @@ export function useMapOverlay({
 	// tooltip). The mark
 	// could ask `hidden.has(groupId)` here and be symmetric; it would save none of
 	// them the expansion, so the mark reads the expanded set like every other.
-	const groupId = group === undefined ? id : groupLegendId(group)
+	const groupId = entryLegendId({ id, group })
 
 	const {
 		project,
@@ -598,16 +599,10 @@ export function useMapOverlay({
 			// A touch reads nothing from the map. See `useMapTouchTap`.
 			if (event.pointerType === 'touch') return
 
-			const stop = stopFrom(event)
-
-			const reported = indexAt(stop)
-
-			set(
-				reported === undefined
-					? { kind: 'entry', id, stop }
-					: { kind: 'entry', id, stop, reported },
-				{ x: event.clientX, y: event.clientY },
-			)
+			set(entryTarget({ id, getIndex: indexAt }, stopFrom(event)), {
+				x: event.clientX,
+				y: event.clientY,
+			})
 		},
 		[set, id, indexAt],
 	)

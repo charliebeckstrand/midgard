@@ -426,6 +426,30 @@ describe('MapPoints', () => {
 		expect([...names].at(-1)?.textContent).toBe('Stops 1.001')
 	})
 
+	it('updates the table cell when the detail of a dot changes from none to empty', () => {
+		const plat = (detail?: string) =>
+			overlayPlat(
+				<MapPoints
+					id="fleet"
+					label="Stops"
+					points={[{ at: DEPOT, label: 'Depot', detail }]}
+					cluster={false}
+				/>,
+			)
+
+		const { container, rerender } = renderUI(plat())
+
+		const cell = () => bySlot(container, 'map-table')?.querySelector('tbody td')?.textContent
+
+		// No detail reads the name of the kind of the mark.
+		expect(cell()).not.toBe('')
+
+		// An empty detail reads as itself, so the cell must follow it.
+		rerender(plat(''))
+
+		expect(cell()).toBe('')
+	})
+
 	it('draws every dot where the grouping is off', () => {
 		const { container } = renderUI(
 			overlayPlat(<MapPoints id="fleet" label="Stops" points={BUNCHED} cluster={false} />),

@@ -13,7 +13,7 @@
 import { cn } from '../../../../core/cn'
 import { k, type MapSeriesColor } from '../../../../recipes/kata/map'
 import { paletteSlot } from '../../../chart/engine/chart-color/palette'
-import type { DataKey, MapCategory } from '../types'
+import type { DataKey, MapCategory, MapSwatchKey } from '../types'
 
 /**
  * The class lists of one slot in one tone: `fill` for the region, `text` for
@@ -33,8 +33,8 @@ export type MapSlotInk = { fill: string[]; text: string[] }
  * attribute, or the swatch's inline color.
  *
  * The projections below it are the map's half of what `chart-color/paint`
- * names for the union it mirrors from here. Without them every reader spelled
- * the discriminant itself, and two of them spelled it identically.
+ * names for the union it mirrors from here, so no reader spells the
+ * discriminant itself.
  *
  * @internal
  */
@@ -48,8 +48,8 @@ export type MapReadoutPaint =
  * color is a value the consumer's `colorRange` produced, and can only ride the
  * `fill` attribute.
  *
- * The raw list rather than a joined string, unlike the two below it. Its one
- * reader spreads it into a wider `cn` alongside the layer's own tokens.
+ * The raw list rather than a joined string, unlike the class of a swatch. Its
+ * one reader spreads it into a wider `cn` alongside the layer's own tokens.
  *
  * @internal
  */
@@ -58,26 +58,19 @@ export function paintFill(paint: MapReadoutPaint): string[] | undefined {
 }
 
 /**
- * The currentColor class a swatch reads a paint through, joined; `undefined`
- * for a bin, which paints through {@link paintColor} instead. A striped
- * category answers its first color, the fill under the stripes.
+ * The key of a region in a paint. A categorical slot reads through its
+ * currentColor class. A striped category reads through the class of its first
+ * color, with the class of the second as its stripes. A bin reads through its
+ * inline color ({@link paintColor}).
  *
  * @internal
  */
-export function paintText(paint: MapReadoutPaint): string | undefined {
-	if (paint.kind === 'class') return cn(...paint.text)
+export function paintSwatch(paint: MapReadoutPaint): MapSwatchKey {
+	if (paint.kind === 'value') return { shape: 'rect', color: paint.color }
 
-	return paint.kind === 'stripes' ? cn(...paint.first.text) : undefined
-}
+	if (paint.kind === 'class') return { shape: 'rect', className: cn(...paint.text) }
 
-/**
- * The currentColor class of the stripes a swatch lays over its fill, joined;
- * `undefined` for every paint but a striped category.
- *
- * @internal
- */
-export function paintStripes(paint: MapReadoutPaint): string | undefined {
-	return paint.kind === 'stripes' ? cn(...paint.second.text) : undefined
+	return { shape: 'rect', className: cn(...paint.first.text), stripes: cn(...paint.second.text) }
 }
 
 /**

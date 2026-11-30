@@ -11,6 +11,7 @@ import {
 	bySlot,
 	fireEvent,
 	firstRegion,
+	getSlot,
 	layerScale,
 	present,
 	renderUI,
@@ -1187,6 +1188,14 @@ describe('MapPlat choropleth mode', () => {
 		expect(bar?.textContent).toContain('0')
 
 		expect(bar?.textContent).toContain('100')
+	})
+
+	it('reads one number for a class on a flat domain, as the binned legend does', () => {
+		const { container } = renderUI(
+			choropleth({ legend: 'range', data: NUMERIC.map((row) => ({ ...row, value: 5 })) }),
+		)
+
+		expect(getSlot(container, 'map-range-track')).toHaveAttribute('aria-valuetext', '5')
 	})
 
 	it('emphasizes the pointed bin on range-legend hover, dimming the rest', () => {

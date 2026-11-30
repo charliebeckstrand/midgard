@@ -39,12 +39,19 @@ type MapSwitchboardLegend = {
 	legend?: Exclude<MapLegendInput, MapRangeLegendInput>
 }
 
-/** The rows and the field that matches each to a region; shared by both color modes. @internal */
+/** The rows, the field that matches each to a region, and the name of the colored field; shared by both color modes. @internal */
 type MapRegionRows<T> = {
 	/** The rows to color regions by. */
 	data: T[]
 	/** The field matching a row to a region's id (see `regionId`). */
 	regionKey: DataKey<T>
+	/**
+	 * The display name of the category or value field; the table's value-column
+	 * header. `ChoroplethChartSeries` spells it the same.
+	 *
+	 * @defaultValue The localized "Detail".
+	 */
+	colorName?: string
 }
 
 /**
@@ -80,13 +87,6 @@ export type MapCategoricalData<T> = MapRegionRows<T> &
 		 * first-appearance order when omitted.
 		 */
 		categories?: MapCategory[]
-		/**
-		 * The display name of the category field; the table's value-column header.
-		 * The numeric branch spells it the same.
-		 *
-		 * @defaultValue The localized "Detail".
-		 */
-		colorName?: string
 	}
 
 /** Regions shaded along a sequential ramp by a numeric field: a choropleth. @internal */
@@ -123,12 +123,6 @@ export type MapNumericData<T> = MapRegionRows<T> & {
 	 * @defaultValue Locale digits with up to two fraction places.
 	 */
 	formatValue?: (value: number) => string
-	/**
-	 * The value's display name; the table's value-column header. `ChoroplethChartSeries` spells it the same.
-	 *
-	 * @defaultValue The localized "Detail".
-	 */
-	colorName?: string
 	/**
 	 * Show the legend, in any form. This is the branch that carries a scale, so it
 	 * is the branch that can paint one. Beyond the switchboard's boolean and

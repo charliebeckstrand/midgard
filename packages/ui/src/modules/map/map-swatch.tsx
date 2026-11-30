@@ -2,21 +2,14 @@ import type { CSSProperties } from 'react'
 import { Swatch, type SwatchProps } from '../../components/swatch'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/map'
+import { keptInk } from '../chart/engine/chart-pattern-defs'
 import { readoutSwatchShapes } from '../chart/engine/chart-readout-card'
-import type { MapSwatchShape } from './engine/types'
+import type { MapSwatchKey } from './engine/types'
 
 /** Props for {@link MapSwatch}. @internal */
-type MapSwatchProps = {
-	/** The shape of the mark the swatch keys. */
-	shape: MapSwatchShape
+type MapSwatchProps = MapSwatchKey & {
 	/** The density step; omitted, the swatch takes the step of its scope. */
 	size?: SwatchProps['size']
-	/** The currentColor class of the mark. */
-	className?: string
-	/** A raw color of the mark, inked inline on `currentColor`. */
-	color?: string
-	/** The currentColor class of the stripes over the fill, for a striped category. */
-	stripes?: string
 	/** Classes on the swatch itself, such as the dim of a toggled-off entry. */
 	swatchClassName?: string
 }
@@ -26,6 +19,10 @@ type MapSwatchProps = {
  * lays its second color over the fill in bands ({@link k.stripes}), so the
  * swatch shows the stripes that the region shows. Every other mark is a plain
  * {@link Swatch}.
+ *
+ * Forced colors do not change the fill or the stroke of a map mark, and no map
+ * mark takes a texture tile. Thus each key keeps its hue too ({@link keptInk}),
+ * and the reader can match a key to its mark.
  *
  * @internal
  */
@@ -45,7 +42,11 @@ export function MapSwatch({
 			size={size}
 			color={className}
 			style={style}
-			className={cn(stripes !== undefined && 'relative overflow-hidden', swatchClassName)}
+			className={cn(
+				keptInk('solid'),
+				stripes !== undefined && 'relative overflow-hidden',
+				swatchClassName,
+			)}
 		>
 			{stripes !== undefined && (
 				<span

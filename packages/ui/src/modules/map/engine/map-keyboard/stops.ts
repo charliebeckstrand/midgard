@@ -96,7 +96,10 @@ function placeStop(at: LngLat | null, project: MapProjector): MapPoint2D | null 
  *
  * @internal
  */
-export function entryTarget(entry: MapAnchoredEntry, stop: number): MapHoverTarget {
+export function entryTarget(
+	entry: Pick<MapOverlayEntry, 'id' | 'getIndex'>,
+	stop: number,
+): MapHoverTarget {
 	const reported = entry.getIndex?.(stop)
 
 	return reported === undefined

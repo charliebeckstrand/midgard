@@ -540,7 +540,8 @@ export function RangeLegend({
 	const binLabel = (bin: number): string => {
 		const [low, high] = getEdges(bin)
 
-		return `${format(low)}–${format(high)}`
+		// A class of one value, as on a flat domain, reads that one number.
+		return high > low ? `${format(low)}–${format(high)}` : format(low)
 	}
 
 	// Read a value: mark it and emphasize the class it falls in (the host is

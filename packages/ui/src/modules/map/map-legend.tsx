@@ -122,13 +122,12 @@ export type MapLegendProps = {
 	 * frame's `@lg`: the static side panel. Under that width the panel stacks
 	 * under the map as the centered wrap row.
 	 */
-	panel?: boolean
+	panel: boolean
 	/**
 	 * The measured axis of the entries, for `aria-orientation` and the arrow
 	 * keys: `vertical` while the panel stands beside the map, `horizontal` in a row.
-	 * @defaultValue 'horizontal'
 	 */
-	orientation?: Orientation
+	orientation: Orientation
 }
 
 /**
@@ -150,8 +149,8 @@ export function MapLegend({
 	hidden,
 	onToggle,
 	onFocus,
-	panel = false,
-	orientation = 'horizontal',
+	panel,
+	orientation,
 }: MapLegendProps) {
 	const intl = useIntl()
 

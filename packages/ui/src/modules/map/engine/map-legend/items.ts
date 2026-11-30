@@ -8,31 +8,8 @@
 import { cn } from '../../../../core/cn'
 import { k, type MapSeriesColor } from '../../../../recipes/kata/map'
 import type { MapOverlayEntry } from '../map-overlay/entry'
-import {
-	categoryLegendId,
-	type MapCategoryMeta,
-	paintColor,
-	paintStripes,
-	paintText,
-} from '../map-region/category'
-import type { MapSwatchShape } from '../types'
-
-/**
- * One key an entry draws: the swatch mirroring a mark's own shape, carrying that
- * mark's color. An entry holds one of these per distinct shape it stands for.
- *
- * @internal
- */
-type MapLegendSwatch = {
-	/** Swatch shape, mirroring the mark: `rect` for a region and a geofence, the two that draw an area. */
-	shape: MapSwatchShape
-	/** currentColor class carrying the color (categorical slots and overlays). */
-	className?: string
-	/** Inline CSS color carrying it instead (numeric choropleth bins). */
-	color?: string
-	/** currentColor class of the stripes over the fill (a striped category). */
-	stripes?: string
-}
+import { categoryLegendId, type MapCategoryMeta, paintSwatch } from '../map-region/category'
+import type { MapSwatchKey } from '../types'
 
 /** One legend entry: a category, an overlay, or a merged group of them. @internal */
 export type MapLegendItem = {
@@ -44,20 +21,21 @@ export type MapLegendItem = {
 	 * lone mark takes a single swatch. A zone and the depot inside it, merged into
 	 * one place, take a square beside a dot.
 	 */
-	swatches: MapLegendSwatch[]
+	swatches: MapSwatchKey[]
 	/** A trailing readout: a route's mileage, a point's value. */
 	detail?: string
 }
 
 /**
- * The toggle and emphasis id a merged group answers to, namespaced away from the
- * mark ids it holds and from {@link categoryLegendId}'s. The three share one
+ * The toggle and emphasis id of an entry: `group:<name>` where it merged into a
+ * group, else its own mark id. The group id is namespaced away from the mark ids
+ * it holds and from {@link categoryLegendId}'s. The three share one
  * switchboard, so none of them can collide.
  *
  * @internal
  */
-export function groupLegendId(group: string): string {
-	return `group:${group}`
+export function entryLegendId({ id, group }: Pick<MapOverlayEntry, 'id' | 'group'>): string {
+	return group === undefined ? id : `group:${group}`
 }
 
 /**
@@ -106,17 +84,7 @@ export function legendItems(
 	const categoryItems = categories.map((meta) => ({
 		id: categoryLegendId(meta.value),
 		label: meta.label,
-		// A categorical slot carries a currentColor class; a numeric bin an inline
-		// value. Both keys are optional on the swatch, so each branch simply answers
-		// `undefined` rather than the pair being spread in conditionally.
-		swatches: [
-			{
-				shape: 'rect' as const,
-				className: paintText(meta.paint),
-				color: paintColor(meta.paint),
-				stripes: paintStripes(meta.paint),
-			},
-		],
+		swatches: [paintSwatch(meta.paint)],
 	}))
 
 	if (descending) categoryItems.reverse()
@@ -147,7 +115,7 @@ export function legendItems(
 		// one for itself: the same entry either way, differing only in the id it
 		// answers to and in whether a later sibling can still find it.
 		const item: MapLegendItem = {
-			id: entry.group === undefined ? entry.id : groupLegendId(entry.group),
+			id: entryLegendId(entry),
 			label: entry.label,
 			swatches: [swatch],
 			detail: entry.detail,

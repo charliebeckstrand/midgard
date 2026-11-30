@@ -10,9 +10,10 @@ import {
 } from './engine/map-geometry/cache'
 import { EMPTY_CHROME, type MapChromePaths } from './engine/map-geometry/chrome'
 import { projectPoint } from './engine/map-geometry/mark'
+import type { MapSpareResolver } from './engine/map-overlay/spare'
 import { mapFrameSizing, projectionFallbackAspect } from './engine/map-projection/aspect'
 import { measuredMapFit } from './engine/map-projection/fit'
-import { type MapRegionSpare, regionSpare } from './engine/map-region/spare'
+import { regionSpare } from './engine/map-region/spare'
 import { applyTransform, type MapTransform } from './engine/map-zoom/transform'
 import type {
 	LngLat,
@@ -75,7 +76,7 @@ export type MapFrameShape = {
 	 * is, and not the geometry entry itself, so `d3-geo` stays inside the geometry
 	 * engine.
 	 */
-	regionRoom: MapRegionSpare
+	regionRoom: MapSpareResolver
 }
 
 /**

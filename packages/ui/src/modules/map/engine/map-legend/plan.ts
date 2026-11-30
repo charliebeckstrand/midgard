@@ -12,7 +12,6 @@ import type { ChartRangeLegendConfig } from '../../../chart/engine/chart-legend/
 import { rangeLegendBeside, resolveRangeLegend } from '../../../chart/engine/chart-legend/range'
 import type { RangeScale } from '../../../chart/engine/chart-legend/range-legend'
 import { legendAside } from '../../../chart/engine/chart-legend/schema'
-import { resolveValueFormat } from '../map-region/value'
 import type { MapLegendPlacement } from '../types'
 
 /**
@@ -101,9 +100,8 @@ type MapRangeScale = {
 	valueExtent: [number, number] | null
 	/** The class edges the regions are binned by under `'quantile'`; absent otherwise. */
 	valueThresholds: number[] | undefined
-	formatValue: ((value: number) => string) | undefined
-	/** The `<LocaleProvider>` locale the default format takes. */
-	locale: string | undefined
+	/** The format of the readout, which writes the endpoints of the bar too. */
+	format: (value: number) => string
 	colorName: string | undefined
 	/** Each region's raw value: the bar's hover arrow marks the pointed one. */
 	regionNumbers: (number | null)[]
@@ -214,10 +212,7 @@ export function planLegend(
 			? {
 					colorRange: scale.colorRange,
 					domain: scale.valueExtent,
-					// Through the shared resolver, not a second inline fallback: a map with
-					// no `formatValue` would otherwise format its bar's endpoints by one
-					// rule and its tooltip and table by another.
-					format: resolveValueFormat(scale.formatValue, scale.locale),
+					format: scale.format,
 					label: scale.colorName,
 					bins: switchboard.categoryCount,
 					thresholds: scale.valueThresholds,

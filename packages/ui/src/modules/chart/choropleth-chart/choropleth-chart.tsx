@@ -325,7 +325,7 @@ export function ChoroplethChart<T = never>(props: ChoroplethChartProps<T>) {
 
 	const onRegionContextMenu = useCallback(
 		(id: string) => {
-			const row = idKey && data ? rowsByRegion(data, idKey).get(id) : undefined
+			const row = idKey ? rowsByRegion(data, idKey).get(id) : undefined
 
 			setMenuRegion(row === undefined ? null : data.lastIndexOf(row))
 		},
@@ -342,9 +342,7 @@ export function ChoroplethChart<T = never>(props: ChoroplethChartProps<T>) {
 	// thunk (`ChartReadoutSource`), so only a selected action materializes it.
 	const readout = useMemo(
 		() =>
-			primary && data && data.length > 0
-				? once(() => choroplethReadout(data, primary, format))
-				: null,
+			primary && data.length > 0 ? once(() => choroplethReadout(data, primary, format)) : null,
 		[data, primary, format],
 	)
 

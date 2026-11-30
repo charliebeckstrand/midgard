@@ -10,27 +10,9 @@
  */
 
 import { type Binning, resolveBinScale, valueExtent } from '../../../../utilities/color-scale'
-import { fractionFormat } from '../../../../utilities/format-number'
 import { parseNumeric } from '../../../../utilities/parse-numeric'
 import type { DataKey } from '../types'
 import type { MapCategoryMeta } from './category'
-
-/**
- * A map's `formatValue`, or {@link fractionFormat} where it has none. The
- * default writes digits in the `<LocaleProvider>` locale with up to two fraction
- * places, as a chart formats the same data. The readout and the range legend
- * resolve it through here, rather than each defaulting for itself. Otherwise a
- * map without the prop formats its tooltip and table by one rule, and its bar's
- * endpoints by another. Nothing catches the drift.
- *
- * @internal
- */
-export function resolveValueFormat(
-	formatValue: ((value: number) => string) | undefined,
-	locale: string | undefined,
-): (value: number) => string {
-	return formatValue ?? fractionFormat(locale)
-}
 
 /** Options a choropleth resolves its bins with. @internal */
 export type ValueScaleOptions = {

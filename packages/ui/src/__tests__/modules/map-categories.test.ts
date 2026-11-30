@@ -6,8 +6,7 @@ import {
 	activeCategory,
 	categoryLegendId,
 	paintFill,
-	paintStripes,
-	paintText,
+	paintSwatch,
 	regionCategoryIndexes,
 	resolveCategories,
 } from '../../modules/map/engine/map-region/category'
@@ -86,11 +85,16 @@ describe('a category tone and stripes', () => {
 
 		if (!striped || !plain) throw new Error('expected two categories')
 
-		expect(paintText(striped.paint)).toBe(cn(...k.series.blue.text))
+		expect(paintSwatch(striped.paint)).toEqual({
+			shape: 'rect',
+			className: cn(...k.series.blue.text),
+			stripes: cn(...k.series.red.text),
+		})
 
-		expect(paintStripes(striped.paint)).toBe(cn(...k.series.red.text))
-
-		expect(paintStripes(plain.paint)).toBeUndefined()
+		expect(paintSwatch(plain.paint)).toEqual({
+			shape: 'rect',
+			className: cn(...k.series.blue.text),
+		})
 
 		expect(paintFill(striped.paint)).toBeUndefined()
 	})
