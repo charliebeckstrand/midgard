@@ -37,7 +37,7 @@ const SOFT = 'bg-current/40 dark:bg-current/55'
 /**
  * One section of the index rail: the mark of its icon, and after it the marks
  * of its letters. Without `icons`, the section has a gap in place of the mark
- * of its icon. The gap is not a mark, and it hides the icon, which the root
+ * of its icon, and the gap of the first section has no height. The gap is not a mark, and it hides the icon, which the root
  * class of a choice with icons can show (`RAIL_RULES`). Each mark has the key
  * of its entry in `data-mark`, and the mark of the last selection,
  * `selected`, has `data-selected`.
@@ -77,8 +77,14 @@ export function RailSectionMarks({
 				data-mark={icons ? section : undefined}
 				data-selected={dataAttr(icons && selected === section)}
 				data-docs-rail-icon=""
-				// The height is `ICON` of the model, or `GAP` without the icon.
-				className={cn('flex w-7 shrink-0 items-center justify-center', icons ? 'h-7' : 'h-2')}
+				// The height is `ICON` of the model, or `GAP` without the icon. A gap is
+				// between two sections, so the gap of the first section has no height
+				// (`fits`). The root class of a choice with icons gives it the height
+				// of the icon before hydration (`RAIL_RULES`).
+				className={cn(
+					'flex w-7 shrink-0 items-center justify-center',
+					icons ? 'h-7' : 'h-2 first:h-0',
+				)}
 			>
 				<span
 					className={cn(

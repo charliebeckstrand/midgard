@@ -319,13 +319,14 @@ describe('getGroups', () => {
 		expect(getGroups(SECTIONS, isModules, 3.4)).toEqual([])
 	})
 
-	// Without the icons, two gaps of 0.5rem and four dots of 0.375rem at the smallest: 2.5rem.
+	// Without the icons, a gap of 0.5rem between the two sections and four dots
+	// of 0.375rem at the smallest: 2rem. The first section has no gap.
 	it('gives no section without the icons when the dots do not fit', () => {
-		expect(getGroups(SECTIONS, isModules, 2.5, false).map(({ letters }) => letters.length)).toEqual(
-			[0, 4],
-		)
+		expect(getGroups(SECTIONS, isModules, 2, false).map(({ letters }) => letters.length)).toEqual([
+			0, 4,
+		])
 
-		expect(getGroups(SECTIONS, isModules, 2.4, false)).toEqual([])
+		expect(getGroups(SECTIONS, isModules, 1.9, false)).toEqual([])
 	})
 
 	// A gap is not an entry, so a rail without the icons and no open section has no entry.
@@ -1005,7 +1006,16 @@ describe('the choice of the rail', () => {
 
 		expect(showsIcon(container, 0)).toBe(false)
 
-		expect(iconPlace(container, 0)).toHaveClass('h-2')
+		// A gap is between two sections, so the gap of the first section has no height.
+		expect(iconPlace(container, 0)).toHaveClass('h-2', 'first:h-0')
+
+		expect(iconPlace(container, 0)).toBe(iconPlace(container, 0)?.parentElement?.firstElementChild)
+
+		expect(iconPlace(container, 1)).toHaveClass('h-2')
+
+		expect(iconPlace(container, 1)).not.toBe(
+			iconPlace(container, 1)?.parentElement?.firstElementChild,
+		)
 
 		expect(iconPlace(container, 0)?.firstElementChild).toHaveClass('hidden')
 	})
