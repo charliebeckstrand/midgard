@@ -598,14 +598,6 @@ function stagedDrafts<T>(changes: readonly GridCellChange[], row: T | undefined)
 	return drafts
 }
 
-/** The cells of a history step on the row of `rowKey`. @internal */
-function stepCells(
-	rows: Map<string | number, GridHistoryCell[]>,
-	rowKey: string | number,
-): GridHistoryCell[] {
-	return rows.get(rowKey) ?? []
-}
-
 /**
  * Sends a batch of changes that no session staged through the sink, one batch
  * for each row, as the commit sweep sends a session's drafts. It returns the
@@ -657,7 +649,7 @@ export function sendCells<T>(args: {
 				outcome,
 				record: check,
 				drafts: undefined,
-				steps: stepCells(historyRows, rowKey),
+				steps: historyRows.get(rowKey) ?? [],
 			},
 			args,
 			tally,
