@@ -29,6 +29,9 @@ const open = (letters: number) => ({
 /** The height of the letters of a section that opens or closes. */
 const closed = { height: 0, minHeight: 0 }
 
+/** The current dot of a section that closes: it scales out as the letters collapse. */
+const DOT_EXIT = { scale: 0 }
+
 /**
  * One section of the index rail: the mark of its icon, and after it the marks
  * of its letters. Without `icons`, the mark of the section is a gap that
@@ -118,15 +121,24 @@ export function RailSectionMarks({
 									/>
 									{/* The dot of the current letter, in the solid tint of its section. It is
 									in the mark, so the first paint puts it there also when the root hides the
-									letters of a closed section above it. */}
+									letters of a closed section above it. The indicator takes no part in the
+									exit of the letters, so a box around it scales it out on the curve of the
+									collapse, and the dot leaves with the line. */}
 									{active === key && (
-										<ActiveIndicator
-											className={cn(
-												// The fill of the indicator has a dark variant, so the ink replaces it in each theme.
-												'm-auto size-1.75 bg-current dark:bg-current',
-												sen.forced.mark,
-											)}
-										/>
+										<m.span
+											className="absolute inset-0"
+											initial={false}
+											exit={DOT_EXIT}
+											transition={ugoki.collapse.slide.transition}
+										>
+											<ActiveIndicator
+												className={cn(
+													// The fill of the indicator has a dark variant, so the ink replaces it in each theme.
+													'm-auto size-1.75 bg-current dark:bg-current',
+													sen.forced.mark,
+												)}
+											/>
+										</m.span>
 									)}
 								</span>
 							)
