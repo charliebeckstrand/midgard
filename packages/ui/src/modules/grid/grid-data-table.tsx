@@ -16,7 +16,7 @@ import type { GridDataProps } from './grid-data-types'
 import { GridFillHandle } from './grid-fill-handle'
 import { GridHead } from './grid-head'
 import { GridScrollRegion } from './grid-region'
-import { GridGrandTotalBody } from './grid-total-row'
+import { type GridGrandTotal, GridGrandTotalBody } from './grid-total-row'
 import type { GridColumn } from './types'
 import type { GridCursor, GridNewRowSlotProps } from './use-grid-cursor'
 import type { GridNewRowPosition } from './use-grid-navigation'
@@ -106,7 +106,7 @@ type GridDataTableProps<T> = {
 		place: GridNewRowPosition
 		add: GridNewRowSlotProps<T>['add']
 	}
-	grandTotal: { active: boolean; rows: readonly T[] }
+	grandTotal: GridGrandTotal<T>
 	/** The scroll container for a sticky header or a window. */
 	scroll: Omit<ComponentProps<typeof GridScrollRegion>, 'children' | 'keyboardScroll'>
 	/** The query that highlight-mode search marks, or `null`. */
