@@ -27,27 +27,6 @@ import { GridManagerCheckboxRow } from './grid-manager-checkbox-row'
 import type { GridColumnManagerItem } from './types'
 import { isColumnShown, useGridColumnVisibility } from './use-grid-column-visibility'
 
-/**
- * Whether the manager serves a right-to-left grid. The pin labels and their
- * arrows read it, so they name the physical edge. The dialog of the grid gives
- * the direction of the grid as its direction scope. @internal
- */
-function useManagerRtl(): boolean {
-	return useDirectionScope() === 'rtl'
-}
-
-/**
- * Status line standing in for the whole editor when the filter matches no
- * column in any group. An `output` (implicit `role="status"`) so the emptied
- * result is announced, the same idiom the {@link Combobox} and
- * {@link CommandPalette} panels use.
- *
- * @internal
- */
-function GridColumnManagerNoResults() {
-	return <output className={k().empty}>{useIntl().formatMessage(intlMessages.noResults)}</output>
-}
-
 /** Props for {@link GridColumnManager}. @internal */
 export type GridColumnManagerProps = {
 	/** The columns that the manager lists, in declaration order. */
@@ -151,7 +130,9 @@ function GridColumnPinControl({
 	className,
 	placement,
 }: GridColumnPinControlProps) {
-	const rtl = useManagerRtl()
+	// The pin labels and their arrows name the physical edge. The dialog of the
+	// grid gives the direction of the grid as its direction scope.
+	const rtl = useDirectionScope() === 'rtl'
 
 	const intl = useIntl()
 
@@ -511,7 +492,9 @@ export function GridColumnManager({
 				/>
 			)}
 			{noMatches ? (
-				<GridColumnManagerNoResults />
+				// An `output` (implicit `role="status"`), so the empty result is
+				// announced, as in the panels of Combobox and CommandPalette.
+				<output className={k().empty}>{intl.formatMessage(intlMessages.noResults)}</output>
 			) : (
 				<>
 					{leftColumns.length > 0 && (
