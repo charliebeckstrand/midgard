@@ -1,7 +1,6 @@
 // @vitest-environment node
 import states from 'us-atlas/states-10m.json'
 import { describe, expect, it } from 'vitest'
-import { type MapDotMark, markTargets } from '../../modules/map/engine/map-cluster/crowd'
 import { clusterAnchor, clusterSpan } from '../../modules/map/engine/map-cluster/geo'
 import { clusterPoints, groupsByMember } from '../../modules/map/engine/map-cluster/group'
 import { clusterRadius } from '../../modules/map/engine/map-cluster/radius'
@@ -16,7 +15,6 @@ import {
 	CLUSTER_COUNT_INSET,
 	CLUSTER_RADIUS_STEPS,
 	POINT_CLUSTER_GAP,
-	POINT_HIT_RADIUS,
 	POINT_RADIUS,
 } from '../../modules/map/engine/map-constants'
 import { projectPoint } from '../../modules/map/engine/map-geometry/mark'
@@ -353,62 +351,6 @@ describe('groupsByMember', () => {
 			[1, 0],
 			[2, 1],
 		])
-	})
-})
-
-/** A dot of the default size at one frame position. */
-const dot = (x: number): MapDotMark => ({ at: { x, y: 0 }, radius: POINT_RADIUS })
-
-/**
- * The one rule every dot-shaped mark sizes its pointer target by. The claims on
- * the ground under a dot arrive folded into one measure (a reach in device
- * pixels). The target is that reach, floored at what the dot paints and capped
- * at the reach a finger takes.
- */
-describe('markTargets', () => {
-	/** A zone that spares every dot the same room, whatever the position. */
-	const spares = (room: number) => () => room
-
-	/** The plat's answer where no zone is drawn at all: the identity of its fold. */
-	const open = spares(Number.POSITIVE_INFINITY)
-
-	it('keeps the whole target where nothing claims the ground', () => {
-		// Both claims arrive unbounded, so the cap is the only thing left to answer,
-		// which is what says the cap lives here and nowhere below.
-		expect(markTargets([dot(0)], open)).toEqual([POINT_HIT_RADIUS])
-	})
-
-	it('takes what the zone spares, and gives no reach to a neighbor', () => {
-		// Two dots 15px apart, each inside the coarse reach of the other. The clip
-		// of `ground.ts` divides their ground, so only the zone narrows them.
-		expect(markTargets([dot(0), dot(15)], spares(14))).toEqual([14, 14])
-
-		expect(markTargets([dot(0), dot(15)], open)).toEqual([POINT_HIT_RADIUS, POINT_HIT_RADIUS])
-	})
-
-	it('floors the target at the radius the dot draws', () => {
-		// A zone smaller than the mark on it would leave the dot a dead rim, so the
-		// zone gives way: a dot no one can point at reports nothing at all.
-		const summary: MapDotMark = { at: { x: 0, y: 0 }, radius: TOP_GRADE }
-
-		expect(markTargets([summary], spares(2))).toEqual([TOP_GRADE])
-	})
-
-	it('takes the whole of a summary wider than the finger target', () => {
-		// A count of seven characters grows the dot past the 22px cap, and a target
-		// held at the cap would leave the dot a dead rim.
-		const wide = englishRadius(120_000)
-
-		expect(wide).toBeGreaterThan(POINT_HIT_RADIUS)
-
-		const summary: MapDotMark = { at: { x: 0, y: 0 }, radius: wide }
-
-		expect(markTargets([summary], open)).toEqual([wide])
-	})
-
-	it('gives a dot the projection dropped the whole target, unmeasured', () => {
-		// It draws nothing and stands nowhere, so no zone can be asked about it.
-		expect(markTargets([{ at: null, radius: POINT_RADIUS }], spares(2))).toEqual([POINT_HIT_RADIUS])
 	})
 })
 

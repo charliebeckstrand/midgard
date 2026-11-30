@@ -399,7 +399,7 @@ describe('dot hit targets', () => {
 
 /**
  * Two separate marks standing within a target's reach of one another used to keep the whole circle
- * each: `crowd.ts` could see only one mark's own dots, so the overlap belonged to whichever drew last
+ * each: a mark could see only its own dots, so the overlap belonged to whichever drew last
  * and the dot underneath silently lost a crescent of its target, and its tooltip with it.
  *
  * Each now clips its target to the ground nearer to itself, so the outward reach is untouched and only
@@ -755,7 +755,7 @@ describe('crowded marks divide their targets', () => {
  * onto one of them.
  *
  * The third claimant on the same ground the zones and the neighbors claim, arriving through the same
- * budget, which is why `markTargets` needed to learn nothing for it.
+ * budget, which is why `dotTarget` needed to learn nothing for it.
  */
 describe('a dot over regions that answer the pointer', () => {
 	/**
@@ -862,7 +862,7 @@ describe('a dot over regions that answer the pointer', () => {
 		const { container } = renderUI(clickable(<MapPoint label="Depot" at={[15, 5]} />, 80))
 
 		// New Jersey's case, and every smaller state's: the mark is wider than the ground under it, so
-		// the share works out under what the dot paints and `markTargets` floors it there. The region
+		// the share works out under what the dot paints and `dotTarget` floors it there. The region
 		// keeps everything outside the pixels the dot literally draws, which is all it can be given.
 		expect(budget(bySlot(container, 'map-point-hit'), 'style')).toBeCloseTo(POINT_RADIUS, 5)
 	})
@@ -944,7 +944,7 @@ describe('a dot over regions that answer the pointer', () => {
 
 		expect(targets).toHaveLength(2)
 
-		// One rule, read by every mark through `markTargets`: the reason the region claim needed no
+		// One rule, read by every mark through `dotTarget`: the reason the region claim needed no
 		// per-mark wiring.
 		for (const target of targets) {
 			expect(fine(target)).toBe(true)

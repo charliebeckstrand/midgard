@@ -12,11 +12,13 @@ import {
 	useRef,
 	useState,
 } from 'react'
+import { announce } from '../../core/announcer'
 import { useAnimationFrame } from '../../hooks/use-animation-frame'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { useTimeout } from '../../hooks/use-timeout'
 import { TAP_THRESHOLD } from '../../hooks/use-touch-tap'
+import type { IntlShape } from '../../primitives/intl/types'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { useMapHoverActions } from './context'
 import {
@@ -27,12 +29,14 @@ import {
 } from './engine/map-constants'
 import { clientToFrame, frameFit, type MapClientBox } from './engine/map-projection/frame'
 import {
+	type MapZoomKey,
 	pointerGap,
 	pointerMidpoint,
 	wheelDecays,
 	wheelPush,
 	wheelTravel,
 	wheelZoomFactor,
+	zoomKeyFactor,
 } from './engine/map-zoom/gesture'
 import { type MapZoomInput, type MapZoomSettings, mapZoomSettings } from './engine/map-zoom/input'
 import {
@@ -52,6 +56,7 @@ import {
 	zoomTransform,
 } from './engine/map-zoom/transform'
 import type { MapPoint2D } from './engine/types'
+import { mapMessages, mapZoomMessage } from './map-messages'
 
 /**
  * The pointer bindings that make the plot region a zoom surface. Spread onto the
@@ -90,6 +95,28 @@ export type MapZoomCursor = {
 	 * at the current scale. The overview inset aims the view through it.
 	 */
 	center: (at: MapPoint2D) => void
+}
+
+/**
+ * Steps or resets the zoom for a zoom key or a zoom button, and speaks the
+ * result. The scale change shows only on the `aria-hidden` plot. A step speaks
+ * the new scale as a percent of the fit, and a reset speaks "Zoom reset". The
+ * zoom keys and the zoom buttons speak the same lines.
+ *
+ * @internal
+ */
+export function zoomByKey(intl: IntlShape, cursor: MapZoomCursor, scale: MapZoomKey): void {
+	if (scale === 'fit') {
+		cursor.fit()
+
+		announce(intl.formatMessage(mapMessages.zoomReset))
+
+		return
+	}
+
+	const { k } = cursor.stepZoom(zoomKeyFactor(scale))
+
+	announce(intl.formatMessage(mapZoomMessage, { scale: k / MAP_ZOOM_FIT }))
 }
 
 /**

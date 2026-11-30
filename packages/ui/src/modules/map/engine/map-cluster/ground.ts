@@ -2,8 +2,8 @@
  * Which part of the ground under a dot's pointer target belongs to that dot, when another dot stands
  * close enough to want some of it.
  *
- * The companion to `crowd.ts`, answering the same question (how much of this ground is mine) with a
- * shape instead of a radius. A radius is the right answer for a zone's claim. A `MapGeofence` is a
+ * The companion to `dotTarget` (`map-overlay/spare.ts`), answering the same question (how much of
+ * this ground is mine) with a shape instead of a radius. A radius is the right answer for a zone's claim. A `MapGeofence` is a
  * face, not a point, so there is no line to divide along. A dot standing on one can only give
  * reach back evenly.
  *

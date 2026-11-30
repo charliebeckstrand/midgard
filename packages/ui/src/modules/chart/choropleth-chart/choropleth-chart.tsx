@@ -377,8 +377,8 @@ export function ChoroplethChart<T = never>(props: ChoroplethChartProps<T>) {
 			colorName: primary?.colorName,
 			bins: primary?.bins,
 			binning: primary?.binning,
-			// The chart family's default, not the map's `String`: the tooltip, table,
-			// and legend then read the same numbers as the CSV and copy actions.
+			// The one format of the chart: the tooltip, table, and legend then read the
+			// same numbers as the CSV and copy actions.
 			formatValue: format,
 		}),
 	} satisfies MapPlatProps<T>

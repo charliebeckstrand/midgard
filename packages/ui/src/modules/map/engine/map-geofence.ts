@@ -13,10 +13,10 @@
  * so the ring holds its shape wherever the center sits.
  *
  * The spare is the zone part of the hit-target rule. Its siblings are
- * `map-cluster/crowd.ts`, which holds the list of claimants, and
- * `map-region/spare.ts` for the region under the dot. All three
- * are frame arithmetic with no React in them, which is why they sit here and not
- * beside the mark that registers them.
+ * `map-region/spare.ts` for the region under the dot, and `map-overlay/spare.ts`,
+ * which holds the rule that sizes the target from the two. All three are frame
+ * arithmetic with no React in them, which is why they sit here and not beside
+ * the mark that registers them.
  */
 
 import { geoCircle } from 'd3-geo'
@@ -95,7 +95,7 @@ export function circleRing(at: LngLat, radius: number): LngLat[] {
  * small zone is budgeted too. Its target would blanket that zone as surely as
  * one standing in the middle of it. Being generous there costs a dot nothing it
  * can see. A zone with room to spare hands back more than a target can use, and
- * `markTargets` caps it. The whole per-dot cost is the box scan.
+ * `dotTarget` caps it. The whole per-dot cost is the box scan.
  *
  * @param rings - The zone's projected rings, from `projectArea`.
  * @returns The resolver: for a dot's frame position and the frame units per

@@ -6,6 +6,7 @@ import countries from 'world-atlas/countries-110m.json'
 import type { MapGeography, MapProjection } from '../../modules/map'
 import {
 	AREA_SPARE_FRACTION,
+	CLUSTER_RADIUS_STEPS,
 	POINT_HIT_RADIUS,
 	POINT_RADIUS,
 } from '../../modules/map/engine/map-constants'
@@ -14,11 +15,13 @@ import {
 	type StaticMapGeometry,
 } from '../../modules/map/engine/map-geometry/cache'
 import { projectPoint } from '../../modules/map/engine/map-geometry/mark'
+import { dotTarget } from '../../modules/map/engine/map-overlay/spare'
 import { measuredMapFit } from '../../modules/map/engine/map-projection/fit'
 import { resolveProjection } from '../../modules/map/engine/map-projection/resolve'
 import { NO_REGION_CLAIM, regionSpare } from '../../modules/map/engine/map-region/spare'
 import { applyTransform } from '../../modules/map/engine/map-zoom/transform'
 import type { LngLat, MapFeature, MapPoint2D } from '../../modules/map/engine/types'
+import { englishRadius } from '../helpers/map-flat'
 
 /**
  * A share is a product of fractions, so it carries float noise below this bound
@@ -229,7 +232,7 @@ describe('regionSpare', () => {
 
 	it('hands back a share under the dot’s own paint where the region has none to spare', () => {
 		// New Jersey's case on a national frame, and every smaller state's. The share
-		// is honest rather than floored here: `markTargets` applies the floor, which
+		// is honest rather than floored here: `dotTarget` applies the floor, which
 		// is what leaves the region every pixel the dot does not literally draw.
 		const room = spareOver([square('A', 0, 0, 8)])({ x: 4, y: 4 }, 1)
 
@@ -240,7 +243,7 @@ describe('regionSpare', () => {
 
 	it('claims nothing at all where the caller switched the layer off', () => {
 		// The plat states that policy, not this file: the resolver it hands out
-		// instead is the identity of the minimum `markTargets` folds into.
+		// instead is the identity of the minimum that the plat folds into.
 		expect(NO_REGION_CLAIM({ x: 30, y: 30 }, 1)).toBe(Number.POSITIVE_INFINITY)
 	})
 
@@ -313,5 +316,38 @@ describe('regionSpare', () => {
 			// Chicago, where the claim of Russia put the target at the floor.
 			expect(spare(at([-87.6, 41.9]), 0.5)).toBeGreaterThan(POINT_RADIUS)
 		})
+	})
+})
+
+/**
+ * The one rule that each dot-shaped mark sizes its pointer target by. The claims on the ground under
+ * a dot arrive folded into one room, in device pixels. The target is that room, floored at what the
+ * dot paints and capped at the reach of a finger.
+ */
+describe('dotTarget', () => {
+	it('keeps the whole target where nothing claims the ground', () => {
+		// The room is the identity of the fold, so the cap is the only thing left to answer.
+		expect(dotTarget(POINT_RADIUS, Number.POSITIVE_INFINITY)).toBe(POINT_HIT_RADIUS)
+	})
+
+	it('takes what the ground spares', () => {
+		expect(dotTarget(POINT_RADIUS, 14)).toBe(14)
+	})
+
+	it('floors the target at the radius the dot draws', () => {
+		// A room smaller than the mark would leave the dot a dead rim, so the claim gives way.
+		const top = CLUSTER_RADIUS_STEPS.at(-1)?.radius ?? POINT_RADIUS
+
+		expect(dotTarget(top, 2)).toBe(top)
+	})
+
+	it('takes the whole of a summary wider than the finger target', () => {
+		// A count of seven characters grows the dot past the cap, and a target held at the cap would
+		// leave the dot a dead rim.
+		const wide = englishRadius(120_000)
+
+		expect(wide).toBeGreaterThan(POINT_HIT_RADIUS)
+
+		expect(dotTarget(wide, Number.POSITIVE_INFINITY)).toBe(wide)
 	})
 })

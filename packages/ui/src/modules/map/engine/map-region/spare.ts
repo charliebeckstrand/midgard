@@ -1,7 +1,7 @@
 /**
  * What the region under a dot can spare it: the region part of the hit-target
- * rule. `map-cluster/crowd.ts` holds the list of claimants, `map-geofence.ts`
- * the zone part, and `markTargets` joins them.
+ * rule. `map-geofence.ts` holds the zone part, the plat folds the two into one
+ * resolver, and `dotTarget` (`map-overlay/spare.ts`) sizes the target from it.
  *
  * A figure that suits one shape blankets a smaller one. A zone therefore
  * publishes its own inscribed room, and a dot takes a share of it
@@ -348,7 +348,7 @@ function cellRoom(
 
 		tightest = Math.min(tightest, (held / unit) * AREA_SPARE_FRACTION)
 
-		// `markTargets` floors every claim at what the dot paints, so once the
+		// `dotTarget` floors every claim at what the dot paints, so once the
 		// tightest region has driven the budget there, no further ring can move it.
 		if (tightest <= POINT_RADIUS) break
 	}

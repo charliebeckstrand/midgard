@@ -141,7 +141,7 @@ export const POINT_HIT_RADIUS = 22
  * alike.
  *
  * The floor beneath it is the dot's own paint, and the cap is the finger target.
- * `markTargets` applies both. A shape too small to spare anything therefore
+ * `dotTarget` applies both. A shape too small to spare anything therefore
  * hands the dot its drawn radius, rather than one under the pixels it draws.
  * That is the correct reading and not a degenerate case. Where the mark is wider
  * than the ground under it, the pixels have nowhere to go.

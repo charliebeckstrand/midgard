@@ -3,12 +3,12 @@
 import { useCallback, useId, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/map'
-import { markTargets } from './engine/map-cluster/crowd'
 import { ownGround } from './engine/map-cluster/ground'
-import { POINT_RADIUS, POINT_SWATCH } from './engine/map-constants'
+import { POINT_HIT_RADIUS, POINT_RADIUS, POINT_SWATCH } from './engine/map-constants'
 import { dotReach } from './engine/map-geometry/mark'
 import { pointPop } from './engine/map-motion'
 import type { MapEntryDot } from './engine/map-overlay/entry'
+import { dotTarget } from './engine/map-overlay/spare'
 import type { LngLat, MapPointShape } from './engine/types'
 import { dotHitProps, MapDot, MapDotClip } from './map-dot'
 import { MapDotHalo } from './map-halo'
@@ -138,16 +138,15 @@ export function MapPoint({ at, shape = 'circle', ...shared }: MapPointProps) {
 	)
 
 	/*
-	 * The shared rule, through the one dot this mark draws: memoized beside `ground` and for the
-	 * same reason. A zone or the region layer under the dot is what can claim its ground. The rule
+	 * The shared rule (`dotTarget`), for the one dot this mark draws: memoized beside `ground` and
+	 * for the same reason. A zone or the region layer under the dot is what can claim its ground. The rule
 	 * stays in one place, so a new claim reaches this mark without an edit here.
 	 *
 	 * Memoized above the guard, because `spare` is a grid walk over the region layer. The memo saves
 	 * that walk on each render for the dim, which is more than a toggled-off mark saves below it.
 	 */
 	const target = useMemo(
-		() =>
-			position === null ? undefined : markTargets([{ at: position, radius: reach }], spare)[0],
+		() => (position === null ? POINT_HIT_RADIUS : dotTarget(reach, spare(position))),
 		[position, reach, spare],
 	)
 
