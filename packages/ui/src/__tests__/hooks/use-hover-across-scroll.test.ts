@@ -8,6 +8,14 @@ function movePointer(x: number, y: number): void {
 	window.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }))
 }
 
+/**
+ * Moves the pointer out of an element. `to` is the element that it enters, or
+ * `null` when it leaves the document.
+ */
+function pointerOut(to: Element | null): void {
+	document.body.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: to }))
+}
+
 /** Sends one scroll frame to the window. */
 function scroll(): void {
 	window.dispatchEvent(new Event('scroll'))
@@ -139,6 +147,37 @@ describe('useHoverAcrossScroll', () => {
 		await clock.advance(200)
 
 		expect(resolveAt).not.toHaveBeenCalled()
+	})
+
+	// A mouse that left the window, or a pen that left its hover range, is not on
+	// the page, so a later keyboard or script scroll resolves nothing.
+	it('forgets the pointer when it leaves the document', async ({ clock }) => {
+		const { resolveAt } = setup()
+
+		movePointer(10, 10)
+
+		pointerOut(null)
+
+		scroll()
+
+		await clock.advance(200)
+
+		expect(resolveAt).not.toHaveBeenCalled()
+	})
+
+	// A move from one element to another stays on the page.
+	it('keeps the pointer when it moves out to another element', async ({ clock }) => {
+		const { resolveAt } = setup()
+
+		movePointer(10, 10)
+
+		pointerOut(document.documentElement)
+
+		scroll()
+
+		await clock.advance(200)
+
+		expect(resolveAt).toHaveBeenCalledExactlyOnceWith(10, 10)
 	})
 
 	it('reads the latest callbacks without resubscribing', () => {
