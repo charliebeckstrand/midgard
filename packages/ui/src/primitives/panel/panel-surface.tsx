@@ -168,11 +168,12 @@ export function PanelSurface<P extends PanelMotion>({
 	const rootRef = useRef<HTMLDivElement>(null)
 
 	// The focus of the target at the arrival, one for each open. The root holds
-	// the focus until the panel is in its place. A close cancels it.
+	// the focus until the panel is in its place. A close cancels it. A
+	// non-modal panel leaves the focus alone, as the overlay does at the open.
 	const arrivalFocusRef = useRef<DelayedFocus | null>(null)
 
 	useLayoutEffect(() => {
-		if (!open || !arrival) return
+		if (!open || !arrival || !modal) return
 
 		const land = delayFocus(() => initialFocus?.current, { from: () => rootRef.current })
 
@@ -183,7 +184,7 @@ export function PanelSurface<P extends PanelMotion>({
 
 			arrivalFocusRef.current = null
 		}
-	}, [open, arrival, initialFocus])
+	}, [open, arrival, modal, initialFocus])
 
 	const focusArrival = () => arrivalFocusRef.current?.()
 

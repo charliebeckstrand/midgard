@@ -59,8 +59,13 @@ describe('sliding panel initial focus', () => {
 	})
 
 	// A non-modal panel leaves the focus alone. The arrival does not take a
-	// focus that is on the page (`delayFocus`).
-	it('keeps a focus on the page when a non-modal drawer lands', async () => {
+	// focus that is on the page. Nor does it take a focus on the body: Safari
+	// does not focus a button that a click presses, so the focus is on the
+	// body after a click there.
+	it.each([
+		['on the page', true],
+		['on the body', false],
+	])('keeps a focus %s when a non-modal drawer lands', async (_, onPage) => {
 		let landed = false
 
 		let open: (() => void) | undefined
@@ -98,12 +103,16 @@ describe('sliding panel initial focus', () => {
 
 		const page = screen.getByRole('button', { name: 'Page' })
 
-		page.focus()
+		if (onPage) page.focus()
+
+		const before = document.activeElement
 
 		act(() => open?.())
 
 		await waitFor(() => expect(landed).toBe(true))
 
-		expect(page).toHaveFocus()
+		expect(document.activeElement).toBe(before)
+
+		expect(screen.getByRole('textbox', { name: 'Query' })).not.toHaveFocus()
 	})
 })

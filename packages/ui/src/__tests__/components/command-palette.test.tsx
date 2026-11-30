@@ -569,8 +569,6 @@ describe('CommandPalette Enter while the deferred query lags', () => {
 
 		await inputFocused()
 
-		await inputFocused()
-
 		const input = screen.getByRole('combobox')
 
 		// The highlight sits on Alpha, which the query "b" filters out.
