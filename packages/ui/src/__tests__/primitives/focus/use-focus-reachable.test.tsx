@@ -21,6 +21,18 @@ describe('useFocusReachable', () => {
 			'<button type="button" disabled>Undo</button><span tabindex="-1">Detail</span>',
 			false,
 		],
+		// Tab skips each of them, as `isTabbable` reads it.
+		['skips a hidden input', '<input type="hidden" name="id" value="7">', false],
+		[
+			'skips a control that a disabled fieldset disables',
+			'<fieldset disabled><input aria-label="Name"></fieldset>',
+			false,
+		],
+		[
+			'skips a button with a negative tabindex',
+			'<button type="button" tabindex="-1">Undo</button>',
+			false,
+		],
 	])('%s', (_name, html, expected) => {
 		// The node is state in a caller, so it keeps its identity across renders.
 		const panel = mountPanel(html)
@@ -64,6 +76,42 @@ describe('useFocusReachable', () => {
 		panel.querySelector('button')?.setAttribute('disabled', '')
 
 		await waitFor(() => expect(result.current).toBe(false))
+	})
+
+	it('re-measures when a fieldset above the node becomes disabled', async () => {
+		const fieldset = document.createElement('fieldset')
+
+		const panel = document.createElement('div')
+
+		panel.innerHTML = '<input aria-label="Name">'
+
+		fieldset.append(panel)
+
+		attach(fieldset)
+
+		const { result } = renderHook(() => useFocusReachable(panel))
+
+		expect(result.current).toBe(true)
+
+		fieldset.setAttribute('disabled', '')
+
+		await waitFor(() => expect(result.current).toBe(false))
+
+		fieldset.removeAttribute('disabled')
+
+		await waitFor(() => expect(result.current).toBe(true))
+	})
+
+	it('re-measures when a hidden input changes its type', async () => {
+		const panel = mountPanel('<input type="hidden" aria-label="Name">')
+
+		const { result } = renderHook(() => useFocusReachable(panel))
+
+		expect(result.current).toBe(false)
+
+		panel.querySelector('input')?.setAttribute('type', 'text')
+
+		await waitFor(() => expect(result.current).toBe(true))
 	})
 
 	it('re-measures against the node it is handed', () => {

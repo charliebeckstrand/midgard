@@ -58,4 +58,34 @@ describe('ReadyReveal focus rescue (real browser)', () => {
 
 		await waitFor(() => expect(document.activeElement).toBe(contentAction))
 	})
+
+	it('skips a hidden input of the revealed layer for the first tab stop', async () => {
+		const reveal = (ready: boolean) => (
+			<ReadyReveal
+				ready={ready}
+				placeholder={
+					<button type="button" data-testid="placeholder-action">
+						placeholder
+					</button>
+				}
+			>
+				<form>
+					<input type="hidden" name="id" value="7" />
+					<button type="submit" data-testid="content-action">
+						Save
+					</button>
+				</form>
+			</ReadyReveal>
+		)
+
+		const { container, rerender } = renderUI(reveal(false))
+
+		container.querySelector<HTMLButtonElement>('[data-testid="placeholder-action"]')?.focus()
+
+		rerender(reveal(true))
+
+		const contentAction = container.querySelector('[data-testid="content-action"]')
+
+		await waitFor(() => expect(document.activeElement).toBe(contentAction))
+	})
 })
