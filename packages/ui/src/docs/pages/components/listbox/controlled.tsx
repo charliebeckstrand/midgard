@@ -1,27 +1,19 @@
 import { useState } from 'react'
-import { Field, Label } from 'ui/fieldset'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
-import { teamName, teams } from './teams.ts'
+import { tagWords } from './tags.ts'
+
+const tags = Object.values(tagWords)
 
 export default function Controlled() {
-	const [selected, setSelected] = useState(['design', 'support'])
+	const [value, setValue] = useState<string | null>(null)
 
 	return (
-		<Field>
-			<Label>Notify teams</Label>
-			<Listbox
-				multiple
-				placeholder="Select teams"
-				value={selected}
-				onValueChange={setSelected}
-				displayValue={teamName}
-			>
-				{teams.map((team) => (
-					<ListboxOption key={team.id} value={team.id}>
-						<ListboxLabel>{team.label}</ListboxLabel>
-					</ListboxOption>
-				))}
-			</Listbox>
-		</Field>
+		<Listbox aria-label="Tags" value={value} onValueChange={setValue} displayValue={(tag) => tag}>
+			{tags.map((tag) => (
+				<ListboxOption key={tag} value={tag}>
+					<ListboxLabel>{tag}</ListboxLabel>
+				</ListboxOption>
+			))}
+		</Listbox>
 	)
 }

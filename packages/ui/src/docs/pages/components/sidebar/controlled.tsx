@@ -9,12 +9,13 @@ const items = [
 	{ value: 'reports', label: 'Reports', icon: <ChartBar /> },
 ]
 
+// A sidebar is a landmark, so its name is not the name of the playground.
 export default function Controlled() {
-	const [view, setView] = useState<string | null>('home')
+	const [value, setValue] = useState<string | null>('home')
 
 	return (
 		<div className="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
-			<Sidebar aria-label="Pages" value={view} onValueChange={setView}>
+			<Sidebar aria-label="Pages" value={value} onValueChange={setValue}>
 				<SidebarBody>
 					<SidebarList aria-label="Main">
 						{items.map((item) => (

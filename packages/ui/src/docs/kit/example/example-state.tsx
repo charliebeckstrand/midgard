@@ -47,7 +47,7 @@ function getStateMeta(meta: ExampleMeta, state: ExampleStateProp): ExampleMeta {
  * in the place of the spread, as the playground prints it.
  *
  * Write a state as an example file when one prop on the instance of the
- * playground does not show it, such as a group of checkboxes with one checked.
+ * playground does not show it, such as a list that must reorder.
  * Also write it when the instance is a landmark with a name, such as a board
  * with an `aria-label`, because two landmarks of a page cannot have the same
  * name.

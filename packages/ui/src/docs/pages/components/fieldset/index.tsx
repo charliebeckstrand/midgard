@@ -1,9 +1,13 @@
 import api from 'virtual:docs/api/components/fieldset'
-import { ApiTable, Example, ExamplePlayground, FrameDefaults } from '../../../kit/index.ts'
-import Disabled from './disabled.tsx'
+import {
+	ApiTable,
+	Example,
+	ExamplePlayground,
+	ExampleState,
+	FrameDefaults,
+} from '../../../kit/index.ts'
 import LabelWithHint from './label-with-hint.tsx'
 import FieldsetPlayground from './playground.tsx'
-import ReadOnly from './read-only.tsx'
 import Severity from './severity.tsx'
 
 export default function FieldsetPage() {
@@ -12,8 +16,8 @@ export default function FieldsetPage() {
 			<ExamplePlayground of={FieldsetPlayground} api={api} />
 			<Example of={Severity} />
 			<Example of={LabelWithHint} />
-			<Example of={Disabled} />
-			<Example of={ReadOnly} />
+			<ExampleState of={FieldsetPlayground} state="disabled" />
+			<ExampleState of={FieldsetPlayground} state="readOnly" />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)

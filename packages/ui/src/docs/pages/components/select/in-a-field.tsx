@@ -1,16 +1,18 @@
 import { Description, Field, Label } from 'ui/fieldset'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
-import { countries, countryName } from './countries.ts'
+import { stageWords } from './stages.ts'
+
+const stages = Object.values(stageWords)
 
 export default function InAField() {
 	return (
 		<Field>
-			<Label>Country</Label>
-			<Description>Your country sets the shipping cost and the taxes.</Description>
-			<Select placeholder="Select a country" displayValue={countryName}>
-				{countries.map((country) => (
-					<SelectOption key={country.code} value={country.code}>
-						<SelectLabel>{country.label}</SelectLabel>
+			<Label>Stage</Label>
+			<Description>Finance gets an email when the stage changes.</Description>
+			<Select defaultValue={stageWords.awaiting} displayValue={(stage: string) => stage}>
+				{stages.map((stage) => (
+					<SelectOption key={stage} value={stage}>
+						<SelectLabel>{stage}</SelectLabel>
 					</SelectOption>
 				))}
 			</Select>

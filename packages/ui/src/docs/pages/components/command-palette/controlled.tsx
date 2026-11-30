@@ -2,27 +2,40 @@ import { useState } from 'react'
 import { Button } from 'ui/button'
 import {
 	CommandPalette,
+	CommandPaletteGroup,
+	CommandPaletteHeading,
 	CommandPaletteItem,
 	CommandPaletteLabel,
+	CommandPaletteShortcut,
 	useCommandPaletteDeferredQuery,
 } from 'ui/command-palette'
 import { foldText } from 'ui/core'
 import { Icon } from 'ui/icon'
 import { groups } from './commands.tsx'
 
-const commands = groups.flatMap((group) => group.commands)
-
 function MatchingCommands() {
 	const query = foldText(useCommandPaletteDeferredQuery())
 
-	return commands
-		.filter((command) => foldText(command.label).includes(query))
-		.map((command) => (
-			<CommandPaletteItem key={command.id}>
-				<Icon icon={command.icon} />
-				<CommandPaletteLabel>{command.label}</CommandPaletteLabel>
-			</CommandPaletteItem>
-		))
+	return groups.map(({ title, commands }) => {
+		const matches = commands.filter((command) => foldText(command.label).includes(query))
+
+		if (matches.length === 0) return null
+
+		return (
+			<CommandPaletteGroup key={title}>
+				<CommandPaletteHeading>{title}</CommandPaletteHeading>
+				{matches.map((command) => (
+					<CommandPaletteItem key={command.id}>
+						<Icon icon={command.icon} />
+						<CommandPaletteLabel>{command.label}</CommandPaletteLabel>
+						{command.shortcut && (
+							<CommandPaletteShortcut>{command.shortcut}</CommandPaletteShortcut>
+						)}
+					</CommandPaletteItem>
+				))}
+			</CommandPaletteGroup>
+		)
+	})
 }
 
 export default function Controlled() {

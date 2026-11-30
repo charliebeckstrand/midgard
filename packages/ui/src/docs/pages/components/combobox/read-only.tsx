@@ -1,18 +1,27 @@
 import { Combobox, ComboboxLabel, ComboboxOption } from 'ui/combobox'
-import { Field, Label } from 'ui/fieldset'
-import { people } from './people.ts'
+import { topics } from '../../../data/topics.ts'
+
+const options = [
+	topics.accessibility,
+	topics.designSystems,
+	topics.performance,
+	topics.serverRendering,
+	topics.testing,
+]
 
 export default function ReadOnly() {
 	return (
-		<Field>
-			<Label>Assignee</Label>
-			<Combobox readOnly defaultValue={people[0]} displayValue={(person: string) => person}>
-				{people.map((person) => (
-					<ComboboxOption key={person} value={person}>
-						<ComboboxLabel>{person}</ComboboxLabel>
-					</ComboboxOption>
-				))}
-			</Combobox>
-		</Field>
+		<Combobox
+			aria-label="Topic"
+			readOnly
+			defaultValue={topics.accessibility}
+			displayValue={(topic) => topic}
+		>
+			{options.map((topic) => (
+				<ComboboxOption key={topic} value={topic}>
+					<ComboboxLabel>{topic}</ComboboxLabel>
+				</ComboboxOption>
+			))}
+		</Combobox>
 	)
 }

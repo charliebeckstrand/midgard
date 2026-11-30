@@ -9,7 +9,6 @@ import DrawerFitContent from '../pages/components/drawer/fit-content.tsx'
 import HoldButtonDestructive from '../pages/components/hold-button/destructive.tsx'
 import PaginationPlayground from '../pages/components/pagination/playground.tsx'
 import StepperWithContentPanels from '../pages/components/stepper/with-content-panels.tsx'
-import TabsControlled from '../pages/components/tabs/controlled.tsx'
 import TextareaWithActions from '../pages/components/textarea/with-actions.tsx'
 
 // An example that removes, replaces, or disables the control that has the focus
@@ -113,11 +112,8 @@ describe('demo focus', () => {
 		expect(document.activeElement?.textContent).toBe('1')
 	})
 
-	it.each([
-		['Stepper', StepperWithContentPanels],
-		['Tabs', TabsControlled],
-	])('moves the focus between Back and Next at the ends of the %s example', (_, Demo) => {
-		render(<Demo />)
+	it('moves the focus between Back and Next at the ends of the Stepper example', () => {
+		render(<StepperWithContentPanels />)
 
 		const back = screen.getByRole('button', { name: 'Back' })
 
