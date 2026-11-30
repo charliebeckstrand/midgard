@@ -21,4 +21,4 @@ export {
 	CommandPaletteText,
 	type CommandPaletteTextProps,
 } from './slots'
-export { useCommandPaletteDeferredQuery, useCommandPaletteQuery } from './use-command-palette-query'
+export { useCommandPaletteDeferredQuery } from './use-command-palette-query'

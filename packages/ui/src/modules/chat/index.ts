@@ -35,7 +35,6 @@ export {
 	toRegionSelection,
 	toStopSelection,
 } from './engine/chat-citation'
-export { chatContentText } from './engine/chat-content/text'
 export type {
 	ChatActionField,
 	ChatActionInput,

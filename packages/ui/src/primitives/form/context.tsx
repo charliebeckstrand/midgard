@@ -382,6 +382,8 @@ export function useFormStatus(): FormStatus | undefined {
  * Prefer the narrower {@link useFormActions} (no re-render),
  * {@link useFormField} (per-field), or {@link useFormStatus} (form-level flags)
  * unless a consumer genuinely needs everything.
+ *
+ * @internal
  */
 export function useFormContext(): FormContextValue | undefined {
 	const state = useFormState()

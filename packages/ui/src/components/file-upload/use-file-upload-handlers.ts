@@ -73,6 +73,8 @@ type FileHandlersOptions = Pick<
  * @returns The hidden input `ref`, the current `dragOver` flag, the selected
  * `files`, and the `invalid` flag of a bound field. It also returns `openPicker`, `handleChange`, `clearFiles`, and the
  * drag/drop event handlers to spread onto the trigger and dropzone.
+ *
+ * @internal
  */
 export function useFileUploadHandlers({
 	name,

@@ -91,6 +91,8 @@ type NavItemOptions = {
  * @returns The scroll-target `ref`, resolved `current`, the `aria-current`
  * token (`'page'` on a link, `'true'` on a button), the active indicator
  * handle, and the composed `handleClick`.
+ *
+ * @internal
  */
 export function useNavItem({
 	current,

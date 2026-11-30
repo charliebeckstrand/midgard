@@ -74,6 +74,8 @@ export function chatPartsText(parts: ChatPart[]): string {
  *
  * @param content - The message content: a plain string, or a part list.
  * @returns The plain text of the content.
+ *
+ * @internal
  */
 export function chatContentText(content: string | ChatPart[]): string {
 	return typeof content === 'string' ? content : chatPartsText(content)

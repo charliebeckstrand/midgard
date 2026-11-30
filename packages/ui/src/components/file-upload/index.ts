@@ -11,4 +11,3 @@ export {
 	type FileRejection,
 	formatFileNames,
 } from './file-upload-utilities'
-export { useFileUploadHandlers } from './use-file-upload-handlers'

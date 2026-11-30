@@ -9,6 +9,8 @@ import { useDeferredQuery, useQuery } from '../../primitives/query/context'
  *
  * @see {@link useCommandPaletteDeferredQuery} for a consumer that reads only
  *   `deferredQuery`.
+ *
+ * @internal
  */
 export function useCommandPaletteQuery() {
 	return useQuery()
