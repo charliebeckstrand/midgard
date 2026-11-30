@@ -86,6 +86,35 @@ describe('Wysiwyg (real browser)', () => {
 		expect(value()).toBe('A **bold** and *em* word\n\n- one\n- two')
 	})
 
+	it('takes a shortcut back on a Backspace right after it', async () => {
+		renderUI(<Notes />)
+
+		const field = await editable()
+
+		await userEvent.keyboard('- {Backspace}A **b**{Backspace}')
+
+		expect(field.querySelector('li, strong')).toBeNull()
+
+		expect(value()).toBe('\\- A \\*\\*b\\*\\*')
+	})
+
+	it('leaves the field on Tab from inside a list, and keeps the list', async () => {
+		renderUI(
+			<>
+				<Notes />
+				<button type="button">After</button>
+			</>,
+		)
+
+		await editable()
+
+		await userEvent.keyboard('- one{Tab}')
+
+		expect(screen.getByRole('button', { name: 'After' })).toHaveFocus()
+
+		expect(value()).toBe('- one')
+	})
+
 	it('keeps the emphasis characters of a code span that the reader types as code', async () => {
 		renderUI(<Notes />)
 

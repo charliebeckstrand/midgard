@@ -1,5 +1,7 @@
 import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Button } from '../../components/button'
+import { Control } from '../../components/control'
 import { Field, Label } from '../../components/fieldset'
 import type { MarkdownRange } from '../../components/markdown/markdown-ranges'
 import { Form } from '../../modules/form'
@@ -8,7 +10,7 @@ import { useWysiwyg } from '../../modules/wysiwyg/context'
 import { PortalContext } from '../../primitives/portal'
 import { HeadlessProvider } from '../../providers/headless'
 import { act, bySlot, fireEvent, getSlot, renderUI, screen, waitFor, within } from '../helpers'
-import { FieldProbe } from '../helpers/field-probe'
+import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 
 /** Loads the editor through the first focus of the field, and gives its editable element. */
 async function loadEditor(): Promise<HTMLElement> {
@@ -35,6 +37,93 @@ describe('Wysiwyg', () => {
 		expect(field).toHaveAttribute('aria-placeholder', 'Add notes')
 
 		expect(field).toHaveAttribute('data-empty')
+	})
+
+	it.each([
+		['before the editor loads', false],
+		['after the editor loads', true],
+	])('puts enterKeyHint and required on the field %s', async (_, loaded) => {
+		renderUI(<Wysiwyg aria-label="Message" enterKeyHint="send" required />)
+
+		const field = loaded ? await loadEditor() : screen.getByRole('textbox')
+
+		expect(field).toHaveAttribute('enterkeyhint', 'send')
+
+		expect(field).toHaveAttribute('aria-required', 'true')
+	})
+
+	it('takes required from an enclosing Control', () => {
+		renderUI(
+			<Control required>
+				<Wysiwyg aria-label="Notes" />
+			</Control>,
+		)
+
+		expect(screen.getByRole('textbox')).toHaveAttribute('aria-required', 'true')
+	})
+
+	it.each([
+		[
+			'an enclosing Control',
+			{ wrap: (node: React.ReactElement) => <Control variant="soft">{node}</Control> },
+		],
+		['a glass context', { glass: true }],
+	])('takes the variant of %s', (_, how) => {
+		const frame = (node: React.ReactElement, glass = false) =>
+			getSlot(renderUI(node, { glass }).container, 'control-frame').className
+
+		const field = <Wysiwyg aria-label="Notes" />
+
+		const plain = frame(field)
+
+		const inherited = 'wrap' in how ? frame(how.wrap(field)) : frame(field, true)
+
+		expect(inherited).not.toBe(plain)
+	})
+
+	it('keeps a field with value={null} controlled and empty until the parent sets a value', async () => {
+		const { rerender } = renderUI(<Wysiwyg aria-label="Notes" value={null} />)
+
+		const field = await loadEditor()
+
+		expect(field).toHaveAttribute('data-empty')
+
+		rerender(<Wysiwyg aria-label="Notes" value="**Set**" />)
+
+		expect(within(field).getByText('Set').tagName).toBe('STRONG')
+	})
+
+	it('shows the value of the Form field of its name', async () => {
+		renderUI(
+			<Form defaultValues={{ notes: '**Hi**' }}>
+				<Wysiwyg aria-label="Notes" name="notes" />
+				<FieldProbe name="notes" />
+			</Form>,
+		)
+
+		const field = await loadEditor()
+
+		expect(within(field).getByText('Hi').tagName).toBe('STRONG')
+
+		expect(getFieldProbe('notes')).toHaveTextContent('**Hi**')
+	})
+
+	it('shows the error of the Form field of its name', async () => {
+		const required = (value: unknown) => (value ? undefined : 'Required')
+
+		renderUI(
+			<Form defaultValues={{ notes: '' }} validate={{ notes: required }}>
+				<Wysiwyg aria-label="Notes" name="notes" />
+				<FieldProbe name="notes" />
+				<Button type="submit">Send</Button>
+			</Form>,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+		await waitFor(() => expect(getFieldProbe('notes')).toHaveAttribute('data-error', 'Required'))
+
+		expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true')
 	})
 
 	it('shows the formatting of the value before the editor loads, and loads it on focus', async () => {
@@ -467,7 +556,7 @@ describe('Wysiwyg', () => {
 	it('reports no block while the field is read-only', async () => {
 		const onSelectionChange = vi.fn()
 
-		renderUI(
+		const { rerender } = renderUI(
 			<Wysiwyg
 				aria-label="Notes"
 				defaultValue="Ask"
@@ -481,6 +570,16 @@ describe('Wysiwyg', () => {
 		act(() => field.focus())
 
 		expect(onSelectionChange).not.toHaveBeenCalled()
+
+		// The same focus reports the block once the field takes edits, so the
+		// check above did not pass only because no report came yet.
+		rerender(
+			<Wysiwyg aria-label="Notes" defaultValue="Ask" onSelectionChange={onSelectionChange} />,
+		)
+
+		await waitFor(() =>
+			expect(onSelectionChange).toHaveBeenLastCalledWith({ text: 'Ask', caret: 0, ranges: [] }),
+		)
 	})
 
 	it('passes the attributes of a completion to the field', () => {
