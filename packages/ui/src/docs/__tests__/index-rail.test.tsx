@@ -328,8 +328,14 @@ describe('getGroups', () => {
 		expect(getGroups(SECTIONS, isModules, 2.4, false)).toEqual([])
 	})
 
-	it('gives no section without the icons when no section is open', () => {
-		expect(getGroups(SECTIONS, () => false, undefined, false)).toEqual([])
+	// A gap is not an entry, so a rail without the icons and no open section has no entry.
+	it('gives no entry without the icons when no section is open', () => {
+		expect(
+			getEntries(
+				getGroups(SECTIONS, () => false, undefined, false),
+				false,
+			),
+		).toEqual([])
 
 		expect(getGroups(SECTIONS, () => false, undefined)).toHaveLength(2)
 	})
