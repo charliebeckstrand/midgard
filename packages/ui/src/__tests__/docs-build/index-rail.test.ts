@@ -5,7 +5,7 @@ import { launchChromium } from './helpers/chromium'
 
 // The index rail of the docs sidebar (`docs/app/index-rail/`) in the build:
 // the press area of its track, the color of the dot of the current letter, and
-// the collapse of the letters of a section that closes.
+// the collapse of the letters and of the dot of a section that closes.
 
 const origin = inject('docsOrigin')
 
@@ -103,10 +103,30 @@ describe('the index rail of the docs build', () => {
 
 			const group = sidebar?.querySelector<HTMLElement>('[data-docs-rail="components"]')
 
-			return group?.inert ?? false
+			const dot = group?.querySelector('[data-slot="active-indicator"]')
+
+			const width = () => dot?.getBoundingClientRect().width ?? 0
+
+			const start = width()
+
+			// The width of the dot in each frame while the letters exit. A frame
+			// samples the exit at any speed of the machine.
+			const widths: number[] = []
+
+			while (group?.isConnected && widths.length < 120) {
+				widths.push(width())
+
+				await new Promise((resolve) => requestAnimationFrame(resolve))
+			}
+
+			return { inert: group?.inert ?? false, start, widths }
 		})
 
-		expect(exiting).toBe(true)
+		expect(exiting.inert).toBe(true)
+
+		// The dot of the current letter scales out with the letters, not after them:
+		// a frame of the exit has the dot between its full size and zero.
+		expect(exiting.widths.some((value) => value > 0 && value < exiting.start)).toBe(true)
 
 		await expect.poll(() => letters.count()).toBe(0)
 	})
