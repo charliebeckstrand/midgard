@@ -22,21 +22,26 @@ function restoreFocus(grid: HTMLElement | null): void {
 }
 
 /**
- * Runs {@link restoreFocus} with `flag` set, and clears the flag after it,
+ * Runs the focus move `move` with `flag` set, and clears the flag after it,
  * also when the move throws. The commit on leave reads the flag, so it does not
  * read the grid's own move as a user who left the editor. A module function,
  * because the React Compiler does not compile a `try` without a `catch`.
  *
  * @internal
  */
-export function reseatFlagged(flag: { current: boolean }, grid: HTMLElement | null): void {
+function withFlag(flag: { current: boolean }, move: () => void): void {
 	flag.current = true
 
 	try {
-		restoreFocus(grid)
+		move()
 	} finally {
 		flag.current = false
 	}
+}
+
+/** Runs {@link restoreFocus} with `flag` set (see {@link withFlag}). @internal */
+export function reseatFlagged(flag: { current: boolean }, grid: HTMLElement | null): void {
+	withFlag(flag, () => restoreFocus(grid))
 }
 
 /**
@@ -102,17 +107,11 @@ export function interactionPlace(table: HTMLElement, target: Element): Element {
 }
 
 /**
- * Moves focus to `target` with `flag` set, as {@link reseatFlagged} does. The
- * page does not scroll. @internal
+ * Moves focus to `target` with `flag` set (see {@link withFlag}). The page
+ * does not scroll. @internal
  */
 export function returnFlagged(flag: { current: boolean }, target: HTMLElement): void {
-	flag.current = true
-
-	try {
-		focusFromInput(target, { preventScroll: true })
-	} finally {
-		flag.current = false
-	}
+	withFlag(flag, () => focusFromInput(target, { preventScroll: true }))
 }
 
 /**
