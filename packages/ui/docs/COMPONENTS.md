@@ -19,7 +19,9 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > Each framed control fills its container. This includes the triggers of `Listbox`, `Combobox`, `DatePicker`, and `ColorPicker`. `ControlSkeleton` is the silhouette of each of them. The page or the form sets the width, for example with a column of `max-w-sm`.
 
-> A `clearable` `input`, `search-input`, `date-input`, `address-input`, `signature-pad`, `listbox`, `combobox`, or `date-picker` shows a clear button while it holds a value.
+> A `clearable` `input`, `search-input`, `date-input`, `address-input`, `signature-pad`, `listbox`, `combobox`, or `date-picker` shows a clear button while it holds a value. The prop takes `true` or a `ClearableOptions` object, whose `label` names the button.
+
+> The `truncate` prop of `listbox` and `select` takes `true`, `false`, or a `TruncateOptions` object. The `tooltip` option shows the whole value in a hover tooltip while the trigger truncates it. A `combobox` always truncates its input, so its `truncate` takes only the `TruncateOptions` object.
 
 > An uncontrolled control follows a native form reset. A `Form` cancels the native reset and resets its bound fields. Either reset drops a partial entry, such as typed text that the control did not commit. A control that puts no value in a native form does not follow the native reset. These controls are `RangeSlider`, `Listbox`, `Calendar`, the `DatePicker` family, `ColorPicker`, `ColorPanel`, and `SignaturePad`.
 

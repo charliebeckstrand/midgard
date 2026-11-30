@@ -113,13 +113,11 @@ function filesMatching(pattern: RegExp): string[] {
 // below open the context by hand:
 //
 //   - The primitives that own the prop.
-//   - Button, whose element is the registered link or a `<button>`, and Drawer,
-//     whose element is a `motion.div`. Each writes both channels itself.
+//   - Drawer, whose element is a `motion.div`. It writes both channels itself.
 //   - The grid's `GridOverlayDensity`, a context-only relay around a surface
 //     that writes its own `data-density`. Its context is private to its file.
 
 const CONTEXT_OPENERS = [
-	'components/button/button.tsx',
 	'components/drawer/drawer.tsx',
 	'modules/grid/grid-region.tsx',
 	'primitives/floating/floating-surface.tsx',

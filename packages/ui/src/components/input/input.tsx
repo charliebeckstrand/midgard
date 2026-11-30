@@ -19,13 +19,18 @@ import { intlMessages } from '../../primitives/intl/intl-messages'
 import type { scale } from '../../recipes/kata/input'
 import { type InputVariants, k } from '../../recipes/kata/input'
 import { hasContent } from '../../utilities/children'
+import { resolveOption } from '../../utilities/resolve-option'
 import type { ControlVariant } from '../control/context'
 import { clearNativeInput } from './input-clear'
 import { InputClearButton } from './input-clear-button'
+import type { ClearableOptions } from './input-clearable'
 import { InputFrame } from './input-frame'
 import { useInputControl } from './use-input-control'
 
-/** Props for {@link Input}: `size`/`variant`, `prefix`/`suffix` affixes, the `clearable` flag and its `clearLabel`, and `invalid` override atop native `<input>` attributes. */
+/** The defaults of `clearable`: the label comes from the intl catalog at render. */
+const CLEAR_DEFAULTS: ClearableOptions = {}
+
+/** Props for {@link Input}: `size`/`variant`, `prefix`/`suffix` affixes, the `clearable` feature, and `invalid` override atop native `<input>` attributes. */
 export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
 	/**
 	 * The density step. Omit it to take the step of the nearest density scope.
@@ -49,15 +54,11 @@ export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
 	 * Shows a clear button in the suffix while the input holds a value. The
 	 * button empties the value through a native `input` event, so `onChange`
 	 * and a bound field see the clear as an edit. A disabled or read-only
-	 * input shows no clear button.
+	 * input shows no clear button. The `label` option names the button, by
+	 * default `'Clear'` in the language of the reader.
 	 * @defaultValue false
 	 */
-	clearable?: boolean
-	/**
-	 * The accessible name of the clear button of `clearable`.
-	 * @defaultValue `'Clear'`, in the language of the reader.
-	 */
-	clearLabel?: string
+	clearable?: boolean | ClearableOptions
 	/**
 	 * Sets the invalid state on or off, over the bound field and the Control.
 	 * When omitted, inherits from Control / Form context.
@@ -103,7 +104,6 @@ export function Input({
 	prefix,
 	suffix,
 	clearable = false,
-	clearLabel,
 	id,
 	disabled,
 	required,
@@ -176,11 +176,13 @@ export function Input({
 
 	const editable = !field.attrs.disabled && !field.attrs.readOnly
 
+	const clear = resolveOption(clearable, CLEAR_DEFAULTS)
+
 	const clearButton =
-		clearable && filled && editable ? (
+		clear && filled && editable ? (
 			<InputClearButton
 				ref={clearButtonRef}
-				label={clearLabel ?? intl.formatMessage(intlMessages.clear)}
+				label={clear.label ?? intl.formatMessage(intlMessages.clear)}
 				// Keep the focus in the input, so that no blur runs before the clear.
 				onMouseDown={(event) => event.preventDefault()}
 				onClick={() => clearNativeInput(inputRef.current)}

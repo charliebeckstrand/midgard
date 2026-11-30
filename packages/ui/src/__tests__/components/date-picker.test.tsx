@@ -563,6 +563,20 @@ describe('DatePicker clearable', () => {
 		expect(bySlot(container, 'datepicker-content')).not.toBeInTheDocument()
 	})
 
+	it('names the trigger clear button with the label option', () => {
+		renderUI(<DatePicker clearable={{ label: 'Clear start' }} value={new Date(2025, 0, 15)} />)
+
+		expect(screen.getByRole('button', { name: 'Clear start' })).toBeInTheDocument()
+	})
+
+	it('names the clear button of the typed input with the label option', () => {
+		renderUI(
+			<DatePicker input clearable={{ label: 'Clear start' }} value={new Date(2025, 0, 15)} />,
+		)
+
+		expect(screen.getByRole('button', { name: 'Clear start' })).toBeInTheDocument()
+	})
+
 	it('omits the trigger clear button with clearable={false}', () => {
 		renderUI(<DatePicker clearable={false} value={new Date(2025, 0, 15)} />)
 

@@ -32,17 +32,25 @@ import {
 import { SelectTrigger } from '../../primitives/select/select-trigger'
 import { k, type scale } from '../../recipes/kata/listbox'
 import type { SelectionValueProps } from '../../types/selection-value'
+import { resolveOption } from '../../utilities/resolve-option'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { useControlSurface } from '../control/use-control-surface'
 import { Icon } from '../icon'
 import { SelectionClearButton } from '../input/input-clear-button'
+import type { ClearableOptions } from '../input/input-clearable'
 import { ListboxContext } from './context'
 import { ListboxButton } from './listbox-button'
 import { ListboxPanel } from './listbox-panel'
+import type { TruncateOptions } from './listbox-truncate'
 import { resolveLabel } from './listbox-utilities'
 import { useListboxState } from './use-listbox-state'
+
+/** The defaults of `clearable`: the clear button keeps its own name. */
+const CLEAR_DEFAULTS: ClearableOptions = {}
+
+const TRUNCATE_DEFAULTS = { tooltip: false } satisfies TruncateOptions
 
 const messages = defineMessages({
 	placeholder: {
@@ -119,24 +127,20 @@ type ListboxBaseProps = {
 	 * Truncates the selected-value label when it overflows the trigger.
 	 * Set `false` to let the trigger grow to fit its content. That suits a
 	 * `<Group>` or another content-sized parent that collapses the label.
+	 * The `tooltip` option shows the whole label in a hover tooltip while the
+	 * trigger truncates it. The tooltip does not open while the panel is open.
+	 * A label that is not a string shows no tooltip.
 	 * @defaultValue true
 	 */
-	truncate?: boolean
+	truncate?: boolean | TruncateOptions
 	/**
 	 * Shows a clear button in place of the chevron when a value is selected. A
 	 * custom `suffix` takes the slot before the clear button, as in Combobox.
+	 * The `label` option names the button, by default `'Clear selection'` in
+	 * the language of the reader.
 	 * @defaultValue false
 	 */
-	clearable?: boolean
-	/**
-	 * Shows the whole selected label in a tooltip on hover while the trigger
-	 * truncates it. The tooltip does not open while the panel is open. A touch
-	 * press does not open it, as with any hover tooltip. A label that is not a
-	 * string shows no tooltip.
-	 * @defaultValue false
-	 * @media hover
-	 */
-	truncateTooltip?: boolean
+	clearable?: boolean | ClearableOptions
 	/**
 	 * Capitalizes the first letter (first word only) of each selected
 	 * `displayValue` and of each option's string label; custom label nodes
@@ -199,7 +203,7 @@ type ListboxBaseProps = {
 export type ListboxProps<T> = ListboxBaseProps & {
 	/**
 	 * Gives the trigger label of a selected value. A string takes `capitalize` and
-	 * the `truncateTooltip`. A node, such as a swatch next to a name, renders as
+	 * the truncation tooltip of `truncate`. A node, such as a swatch next to a name, renders as
 	 * written and shows no truncation tooltip.
 	 */
 	displayValue?: (value: T) => ReactNode
@@ -237,7 +241,6 @@ export function Listbox<T>({
 	className,
 	id,
 	truncate = true,
-	truncateTooltip = false,
 	clearable = false,
 	capitalize = true,
 	open: openProp,
@@ -496,10 +499,15 @@ export function Listbox<T>({
 
 	const hasValue = hasOptionSelection(value, multiple)
 
-	const showClear = clearable && hasValue && !locked
+	const clear = resolveOption(clearable, CLEAR_DEFAULTS)
+
+	const truncation = resolveOption(truncate, TRUNCATE_DEFAULTS)
+
+	const showClear = clear !== null && hasValue && !locked
 
 	const clearSuffix = showClear ? (
 		<SelectionClearButton
+			label={clear.label}
 			onClear={() => {
 				setValue(multiple ? ([] as T[]) : undefined)
 
@@ -588,8 +596,8 @@ export function Listbox<T>({
 						onBlur={handleTriggerBlur}
 						onKeyDown={handleTriggerKeyDown}
 						placeholder={placeholder ?? intl.formatMessage(messages.placeholder)}
-						truncate={truncate}
-						truncateTooltip={truncateTooltip}
+						truncate={truncation !== null}
+						truncateTooltip={truncation?.tooltip ?? false}
 						truncateTooltipSuppressed={open}
 					/>
 				</SelectTrigger>

@@ -22,6 +22,7 @@ export default function AddressInputPage() {
 				of={AddressInputPlayground}
 				api={api}
 				ranges={{ debounce: { step: 100 }, minQueryLength: { min: 1 } }}
+				values={{ clearable: [false, true] }}
 			/>
 			<Example of={CustomProvider} />
 			<Example of={Coordinates} />

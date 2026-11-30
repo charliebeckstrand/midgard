@@ -9,8 +9,10 @@ import { useIntl } from '../../primitives/intl/context'
 import { defineMessage, defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
 import { k } from '../../recipes/kata/signature-pad'
 import { clamp } from '../../utilities/clamp'
+import { resolveOption } from '../../utilities/resolve-option'
 import { Button } from '../button'
 import { useControl } from '../control/context'
+import type { ClearableOptions } from '../input/input-clearable'
 import { type SignaturePadHandle, useSignaturePadState } from './use-signature-pad-state'
 
 const messages = defineMessages({
@@ -124,11 +126,14 @@ export type SignaturePadProps = Omit<
 	 */
 	strokeWidth?: number
 	/**
-	 * Renders the built-in clear button.
+	 * Renders the built-in clear button. The `label` option gives the accessible
+	 * name of the button, by default `'Clear signature'` in the language of the
+	 * reader. The visible text stays "Clear", so start the name with that word
+	 * for a reader who speaks to the page (WCAG 2.5.3).
 	 *
 	 * @defaultValue true
 	 */
-	clearable?: boolean
+	clearable?: boolean | ClearableOptions
 	/**
 	 * Accessible name for the canvas. While no stroke is present, the name says
 	 * that the pad is empty, as in "Signature, empty". Without it, the Label of
@@ -188,6 +193,8 @@ export function SignaturePad({
 	...props
 }: SignaturePadProps) {
 	const intl = useIntl()
+
+	const clearButton = resolveOption(clearable, { label: intl.formatMessage(messages.clear) })
 
 	const placeholder = placeholderProp ?? intl.formatMessage(messages.placeholder)
 
@@ -291,14 +298,14 @@ export function SignaturePad({
 					{placeholder}
 				</div>
 			)}
-			{clearable && !resolvedDisabled && !resolvedReadOnly && !empty && (
+			{clearButton && !resolvedDisabled && !resolvedReadOnly && !empty && (
 				<div data-slot="signature-pad-actions" className={k().actions}>
 					<Button
 						type="button"
 						size="sm"
 						color="amber"
 						data-slot="signature-pad-clear"
-						aria-label={intl.formatMessage(messages.clear)}
+						aria-label={clearButton.label}
 						onPointerDown={(event) => {
 							event.stopPropagation()
 						}}

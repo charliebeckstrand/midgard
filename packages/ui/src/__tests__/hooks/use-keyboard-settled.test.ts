@@ -57,7 +57,7 @@ describe('useKeyboardSettled', () => {
 
 		const callback = vi.fn()
 
-		result.current(callback)
+		result.current.schedule(callback)
 
 		expect(callback).toHaveBeenCalledOnce()
 	})
@@ -70,6 +70,8 @@ describe('useKeyboardSettled', () => {
 		rerender()
 
 		expect(result.current).toBe(first)
+
+		expect(result.current.schedule).toBe(first.schedule)
 	})
 
 	it('polls via rAF and fires once the viewport has settled', () => {
@@ -85,7 +87,7 @@ describe('useKeyboardSettled', () => {
 
 		const callback = vi.fn()
 
-		result.current(callback)
+		result.current.schedule(callback)
 
 		expect(callback).not.toHaveBeenCalled()
 
@@ -108,7 +110,7 @@ describe('useKeyboardSettled', () => {
 
 		const callback = vi.fn()
 
-		result.current(callback)
+		result.current.schedule(callback)
 
 		frames.run(60)
 
@@ -124,11 +126,27 @@ describe('useKeyboardSettled', () => {
 
 		const { result } = renderHook(() => useKeyboardSettled())
 
-		result.current(vi.fn())
+		result.current.schedule(vi.fn())
 
-		result.current(vi.fn())
+		result.current.schedule(vi.fn())
 
 		expect(cancel).toHaveBeenCalledWith(99)
+	})
+
+	it('cancels a pending rAF on cancel', () => {
+		vi.stubGlobal('visualViewport', { height: window.innerHeight })
+
+		vi.stubGlobal('ontouchstart', null)
+
+		const { cancel } = stubFrames(7)
+
+		const { result } = renderHook(() => useKeyboardSettled())
+
+		result.current.schedule(vi.fn())
+
+		result.current.cancel()
+
+		expect(cancel).toHaveBeenCalledWith(7)
 	})
 
 	it('cancels any pending rAF on unmount', () => {
@@ -140,7 +158,7 @@ describe('useKeyboardSettled', () => {
 
 		const { result, unmount } = renderHook(() => useKeyboardSettled())
 
-		result.current(vi.fn())
+		result.current.schedule(vi.fn())
 
 		unmount()
 

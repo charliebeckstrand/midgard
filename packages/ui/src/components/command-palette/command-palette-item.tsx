@@ -1,15 +1,13 @@
 'use client'
 
-import { type MouseEvent, type ReactNode, useId } from 'react'
+import { type ComponentProps, type MouseEvent, type ReactNode, useId } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
-import { useLink } from '../../primitives/link/context'
 import { inertLinkProps } from '../../primitives/link/link-inert'
-import { resolveLinkRel } from '../../primitives/link/link-rel'
 import { usePanelState } from '../../primitives/panel/context'
-import type { PolymorphicProps } from '../../primitives/polymorphic'
+import { Polymorphic, type PolymorphicProps } from '../../primitives/polymorphic'
 import { k } from '../../recipes/kata/command-palette'
 
 type CommandPaletteItemBaseProps = {
@@ -54,8 +52,6 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 
 	const close = () => setOpen(false)
 
-	const { component: LinkComponent } = useLink()
-
 	const autoId = useId()
 
 	// Stable id; the input's aria-activedescendant points at the active item.
@@ -97,9 +93,8 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 		if (closeOnAction) close()
 	}
 
-	// Attributes shared by both render branches; host-element props spread per
-	// branch via `forwardedProps`, keeping the polymorphic union narrowed. They
-	// come first; the option wiring below wins on collision.
+	// Attributes shared by the inert span and the element. They spread after
+	// `forwardedProps`, so the option wiring wins on collision.
 	const optionProps = {
 		id,
 		role: 'option' as const,
@@ -112,31 +107,24 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 		onMouseDown: holdFocus,
 	}
 
-	if (props.href !== undefined) {
-		// Middle-click and "Open in new tab" fire no `click`, so a click guard
-		// cannot stop them. A disabled link renders a `<span>` with no `href`,
-		// as `MenuItem` does.
-		if (disabled) {
-			return (
-				<span {...inertLinkProps({ ...forwardedProps(props), ...optionProps })}>{children}</span>
-			)
-		}
-
-		return (
-			<LinkComponent
-				{...forwardedProps(props)}
-				{...optionProps}
-				rel={resolveLinkRel(props.target, props.rel)}
-			>
-				{children}
-			</LinkComponent>
-		)
+	// Middle-click and "Open in new tab" fire no `click`, so a click guard cannot
+	// stop them. A disabled link renders a `<span>` with no `href`, as `MenuItem`
+	// does.
+	if (props.href !== undefined && disabled) {
+		return <span {...inertLinkProps({ ...forwardedProps(props), ...optionProps })}>{children}</span>
 	}
 
 	return (
-		<button {...forwardedProps(props)} {...optionProps} type="button">
+		<Polymorphic
+			as="button"
+			{...(forwardedProps(props) as ComponentProps<'button'>)}
+			{...optionProps}
+			// The type of an anchor names a MIME type, so a link keeps the type of
+			// the caller.
+			{...(props.href === undefined && { type: 'button' as const })}
+		>
 			{children}
-		</button>
+		</Polymorphic>
 	)
 }
 

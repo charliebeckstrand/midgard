@@ -67,7 +67,7 @@ export type FloatingSurfaceProps = {
 } & Omit<ComponentProps<'div'>, 'children'>
 
 /**
- * Positioning shell shared by Tooltip, Popover, and Menu surfaces. It owns the
+ * Positioning shell shared by Tooltip, Popover, Menu, and Listbox surfaces. It owns the
  * positioned wrapper that receives the floating-ui reference over a
  * {@link Portal}. That portal handles the teleport, the mount-while-open
  * lifecycle, and the exit animation. Consumers render the animated inner

@@ -18,6 +18,7 @@ import {
 import { useControlFallbackLabel } from '../control/use-control-fallback-label'
 import { useControlProps } from '../control/use-control-props'
 import { Icon } from '../icon'
+import type { ClearableOptions } from '../input/input-clearable'
 import { LoadingSpinner } from '../loading'
 import { photonProvider } from './address-input-photon'
 import type { AddressProvider, AddressSuggestion } from './types'
@@ -82,9 +83,11 @@ export type AddressInputProps = Omit<
 	placeholder?: string
 	/**
 	 * Shows a clear button in place of the pin while an address is selected.
+	 * The `label` option names the button, by default `'Clear selection'` in
+	 * the language of the reader.
 	 * @defaultValue true
 	 */
-	clearable?: boolean
+	clearable?: boolean | ClearableOptions
 	/**
 	 * Delay in milliseconds before the typed query triggers a provider fetch.
 	 * A negative value counts as 0.

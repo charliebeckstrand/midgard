@@ -22,6 +22,11 @@ type ComboboxStateParams<T> = {
 		value: T | T[] | undefined | ((prev: T | T[] | undefined) => T | T[] | undefined),
 	) => void
 	inputRef: RefObject<HTMLInputElement | null>
+	/**
+	 * Cancels an open that waits for the keyboard to settle. A close calls it, so
+	 * an open that a focus started before the close does not open the menu again.
+	 */
+	cancelPendingOpen: () => void
 }
 
 /**
@@ -58,6 +63,7 @@ export function useComboboxState<T>({
 	onQueryChange,
 	setValue,
 	inputRef,
+	cancelPendingOpen,
 }: ComboboxStateParams<T>) {
 	const [query, setQueryInternal] = useState('')
 
@@ -118,6 +124,8 @@ export function useComboboxState<T>({
 		// list under the exit animation. Only the close of an open panel starts an
 		// exit animation, so only that close takes a snapshot.
 		if (open) freezeQuery({ query, deferredQuery })
+
+		cancelPendingOpen()
 
 		setOpen(false)
 

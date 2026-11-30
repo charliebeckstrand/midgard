@@ -53,7 +53,7 @@ describe('Combobox empty value (real browser)', () => {
 	it('shows no tooltip for a clipped placeholder', async () => {
 		const { container } = renderUI(
 			<div style={{ width: 120 }}>
-				<Combobox aria-label="Stage" placeholder={LONG_PLACEHOLDER} truncateTooltip>
+				<Combobox aria-label="Stage" placeholder={LONG_PLACEHOLDER} truncate={{ tooltip: true }}>
 					<ComboboxOption value="shipped">
 						<ComboboxLabel>shipped</ComboboxLabel>
 					</ComboboxOption>
@@ -78,7 +78,7 @@ describe('Combobox value truncation (real browser)', () => {
 						aria-describedby="stage-hint"
 						defaultValue={LONG_PLACEHOLDER}
 						displayValue={(value: string) => value}
-						truncateTooltip
+						truncate={{ tooltip: true }}
 					>
 						<ComboboxOption value={LONG_PLACEHOLDER}>
 							<ComboboxLabel>{LONG_PLACEHOLDER}</ComboboxLabel>

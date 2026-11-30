@@ -16,6 +16,8 @@ function setup<T>(overrides: Partial<Parameters<typeof useComboboxState<T>>[0]> 
 
 	const inputRef = { current: input }
 
+	const cancelPendingOpen = vi.fn()
+
 	const result = renderHook(() =>
 		useComboboxState<T>({
 			multiple: false,
@@ -23,11 +25,12 @@ function setup<T>(overrides: Partial<Parameters<typeof useComboboxState<T>>[0]> 
 			value: undefined,
 			setValue,
 			inputRef,
+			cancelPendingOpen,
 			...overrides,
 		}),
 	)
 
-	return { ...result, setValue, focus, select }
+	return { ...result, setValue, focus, select, cancelPendingOpen }
 }
 
 type Result = ReturnType<typeof setup<string>>['result']
@@ -59,6 +62,16 @@ function openTypeClose(result: Result) {
 }
 
 describe('useComboboxState', () => {
+	it('cancels an open that waits for the keyboard when it closes', () => {
+		const { result, cancelPendingOpen } = setup<string>()
+
+		openTypeClose(result)
+
+		expect(cancelPendingOpen).toHaveBeenCalledOnce()
+
+		expect(result.current.open).toBe(false)
+	})
+
 	it('starts with an empty query and closed', () => {
 		const { result } = setup<string>()
 
@@ -195,6 +208,7 @@ describe('useComboboxState', () => {
 					onOpenChange,
 					setValue: vi.fn(),
 					inputRef: { current: null },
+					cancelPendingOpen: vi.fn(),
 				}),
 			{ initialProps: { open: false } },
 		)
@@ -354,6 +368,7 @@ describe('useComboboxState', () => {
 					open: true,
 					setValue: vi.fn(),
 					inputRef: { current: null },
+					cancelPendingOpen: vi.fn(),
 				}),
 			{ initialProps: { value: 'a' as string | undefined } },
 		)

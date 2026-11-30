@@ -286,6 +286,16 @@ describe('Listbox', () => {
 		expect(screen.queryByRole('button', { name: 'Clear selection' })).not.toBeInTheDocument()
 	})
 
+	it('names the clear button with the label option', () => {
+		renderUI(
+			<Listbox<string> clearable={{ label: 'Clear plan' }} value="a" displayValue={(v) => v}>
+				<div>Option</div>
+			</Listbox>,
+		)
+
+		expect(screen.getByRole('button', { name: 'Clear plan' })).toBeInTheDocument()
+	})
+
 	it('shows a clear button only when clearable and a value is selected', () => {
 		const { container, rerender } = renderUI(
 			<Listbox<string> clearable value="a" displayValue={(v) => v}>
@@ -380,7 +390,7 @@ describe('Listbox', () => {
 		const { container } = renderUI(
 			<Listbox<string>
 				multiple
-				truncateTooltip
+				truncate={{ tooltip: true }}
 				value={['alpha', 'beta']}
 				displayValue={(v) => <b data-testid="mark">{v}</b>}
 			>

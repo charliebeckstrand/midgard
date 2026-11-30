@@ -53,8 +53,8 @@ export function InputClearButton({
 }
 
 /**
- * The clear button of a picker trigger, named "Clear selection" in the language
- * of the reader. The press stops at the button, so it does not open the surface
+ * The clear button of a picker trigger. Its name is `label`, by default
+ * "Clear selection" in the language of the reader. The press stops at the button, so it does not open the surface
  * of the trigger.
  *
  * @remarks
@@ -64,12 +64,12 @@ export function InputClearButton({
  *
  * @internal
  */
-export function SelectionClearButton({ onClear }: { onClear: () => void }) {
+export function SelectionClearButton({ label, onClear }: { label?: string; onClear: () => void }) {
 	const intl = useIntl()
 
 	return (
 		<InputClearButton
-			label={intl.formatMessage(intlMessages.clearSelection)}
+			label={label ?? intl.formatMessage(intlMessages.clearSelection)}
 			onMouseDown={(event) => event.stopPropagation()}
 			onClick={(event) => {
 				event.stopPropagation()

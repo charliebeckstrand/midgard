@@ -65,22 +65,6 @@ const HAND_LEVELS = /^\(?\s*[1-6](?:\s*\|\s*[1-6])+\s*\)?$/
  * list empty.
  */
 const PENDING_OPTIONS = new Map<string, number>([
-	// PR 2: inputs
-	['CreditCardInputCvvProps.clearable', 2],
-	['CreditCardInputExpiryProps.clearable', 2],
-	['CreditCardInputProps.clearable', 2],
-	['CurrencyInputProps.clearable', 2],
-	['DateInputProps.clearable', 2],
-	['InputProps.clearable', 2],
-	['ListboxProps.truncate', 2],
-	['MaskInputProps.clearable', 2],
-	['NumberInputProps.clearable', 2],
-	['PasswordConfirmNewProps.clearable', 2],
-	['PasswordConfirmRepeatProps.clearable', 2],
-	['PasswordInputProps.clearable', 2],
-	['SearchInputProps.clearable', 2],
-	['SelectProps.truncate', 2],
-	['TagInputProps.clearable', 2],
 	// PR 4: charts, and the `TooltipConfig` rename to `TooltipOptions`
 	['AreaChartProps.axes', 4],
 	['AreaChartProps.contextMenu', 4],

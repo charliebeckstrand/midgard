@@ -16,7 +16,12 @@ import StrokeStyle from './stroke-style.tsx'
 export default function SignaturePadPage() {
 	return (
 		<>
-			<ExamplePlayground of={SignaturePadPlayground} api={api} free={{ placeholder: '' }} />
+			<ExamplePlayground
+				of={SignaturePadPlayground}
+				api={api}
+				free={{ placeholder: '' }}
+				values={{ clearable: [false, true] }}
+			/>
 			<Example of={PreviewAndDownload} />
 			<Example of={ImperativeHandle} />
 			<Example of={StrokeStyle} />
