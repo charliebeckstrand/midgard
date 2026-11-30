@@ -1,6 +1,7 @@
 'use client'
 
 import { useLayoutEffect } from 'react'
+import { focusDropped } from './focus-dropped'
 import { focusFromInput } from './focus-from-input'
 
 /**
@@ -42,9 +43,7 @@ export function useFocusKeep(floating: HTMLElement | null): void {
 		const observer = new MutationObserver(() => {
 			if (!last || last.isConnected) return
 
-			const active = doc.activeElement
-
-			if (active !== null && active !== doc.body) return
+			if (!focusDropped(doc)) return
 
 			focusFromInput(floating, { preventScroll: true })
 		})

@@ -10,6 +10,7 @@ import {
 	useRef,
 } from 'react'
 import { vi } from 'vitest'
+import { useMountedRef } from '../../hooks/use-mounted-ref'
 import { noop } from '../../utilities/noop'
 
 /**
@@ -22,7 +23,8 @@ import { noop } from '../../utilities/noop'
  * deferred exit unmount) proceeds deterministically. A mount from an
  * `initial` state that differs from the target fires too, on the next frame,
  * as the library animates from it, unless its `AnimatePresence` sets
- * `initial={false}`.
+ * `initial={false}`. An element that unmounts before that frame does not
+ * land, because the library clears the listeners of an element that unmounts.
  */
 
 const MOTION_PROPS = new Set([
@@ -138,6 +140,8 @@ const handler: ProxyHandler<object> = {
 
 				const prevTarget = useRef(enters ? undefined : target)
 
+				const mounted = useMountedRef()
+
 				useEffect(() => {
 					if (prevTarget.current === target) return
 
@@ -146,9 +150,14 @@ const handler: ProxyHandler<object> = {
 					prevTarget.current = target
 
 					// An entrance lands on a frame, as a real one lands after its frames:
-					// after each task and microtask of the open.
-					if (entry) requestAnimationFrame(() => onAnimationComplete?.(props.animate))
-					else onAnimationComplete?.(props.animate)
+					// after each task and microtask of the open. An element that unmounts
+					// before the frame does not land.
+					if (!entry) onAnimationComplete?.(props.animate)
+					else {
+						requestAnimationFrame(() => {
+							if (mounted.current) onAnimationComplete?.(props.animate)
+						})
+					}
 				})
 
 				const children = props.children
