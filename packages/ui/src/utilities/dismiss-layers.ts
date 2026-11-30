@@ -7,7 +7,7 @@
  * A layer registers from an effect, and React runs the effects of one commit
  * child first. A parent and a child that open in the same commit therefore
  * register child first, which puts the parent on top. An `order` from
- * {@link nextDismissOrder} fixes this. The render that opens a layer takes the
+ * {@link takeDismissOrder} fixes this. The render that opens a layer takes the
  * order, and React renders a parent before its child and an earlier open
  * before a later open. The stack sorts on that order.
  */
@@ -23,7 +23,7 @@ let lastOrder = 0
  *
  * @internal
  */
-export function nextDismissOrder(): number {
+export function takeDismissOrder(): number {
 	lastOrder += 1
 
 	return lastOrder
@@ -32,7 +32,7 @@ export function nextDismissOrder(): number {
 /**
  * Puts `layer` on the dismiss stack; returns the matching unregister fn.
  *
- * @param order - The open order from {@link nextDismissOrder}. The layer goes
+ * @param order - The open order from {@link takeDismissOrder}. The layer goes
  * below each layer with a higher order. With no order, the layer goes on top,
  * and no later layer goes below it.
  * @internal

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useId, useMemo } from 'react'
+import { useId, useMemo } from 'react'
 
 /** Options for {@link useIdScope}: an id to adopt in place of the generated one. */
 export type IdScopeOptions = {
@@ -20,7 +20,5 @@ export function useIdScope(options?: IdScopeOptions) {
 
 	const id = options?.id ?? generatedId
 
-	const sub = useCallback((suffix: string) => `${id}-${suffix}`, [id])
-
-	return useMemo(() => ({ id, sub }), [id, sub])
+	return useMemo(() => ({ id, sub: (suffix: string) => `${id}-${suffix}` }), [id])
 }

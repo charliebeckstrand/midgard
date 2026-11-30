@@ -262,7 +262,7 @@ export function usePanelResize({
 
 	// The live gesture. A ref because a drag writes on every move and none of
 	// that is a render.
-	const grab = useRef<Grab | null>(null)
+	const grabRef = useRef<Grab | null>(null)
 
 	const stop = useRef<AbortController | null>(null)
 
@@ -299,7 +299,7 @@ export function usePanelResize({
 
 		stop.current = null
 
-		grab.current = null
+		grabRef.current = null
 
 		setGesture(null)
 
@@ -328,8 +328,8 @@ export function usePanelResize({
 	}, [])
 
 	/** Draws the panel at a size, clamped to the bounds the gesture measured. */
-	function resize(at: Grab, size: number): number {
-		const next = clamp(size, at.floor, at.ceiling)
+	function resize(grab: Grab, size: number): number {
+		const next = clamp(size, grab.floor, grab.ceiling)
 
 		if (panel !== null) panel.style.setProperty(axis, `${next}px`)
 
@@ -343,30 +343,30 @@ export function usePanelResize({
 	 * is a falling coordinate on one side of each axis, and a rising one on the
 	 * other (see {@link SIDES}).
 	 */
-	function draw(at: Grab, coordinate: number): number {
-		return resize(at, at.size + sign * (at.at - coordinate))
+	function draw(grab: Grab, coordinate: number): number {
+		return resize(grab, grab.size + sign * (grab.at - coordinate))
 	}
 
 	/** Takes a settled size into state and reports the share it covers. */
-	function commit(next: number, at: Grab) {
+	function commit(next: number, grab: Grab) {
 		setSize(next)
 
-		setAtCeiling(next >= at.ceiling)
+		setAtCeiling(next >= grab.ceiling)
 
-		setCovers(toShare(next, at.viewport))
+		setCovers(toShare(next, grab.viewport))
 	}
 
 	/** The gesture in flight, when the event comes from the pointer that started it. */
 	function held(event: globalThis.PointerEvent): Grab | null {
-		const at = grab.current
+		const grab = grabRef.current
 
-		return at !== null && at.pointer === event.pointerId ? at : null
+		return grab !== null && grab.pointer === event.pointerId ? grab : null
 	}
 
 	function track(event: globalThis.PointerEvent) {
-		const at = held(event)
+		const grab = held(event)
 
-		if (at !== null) draw(at, getCoordinate(event))
+		if (grab !== null) draw(grab, getCoordinate(event))
 	}
 
 	/**
@@ -374,11 +374,11 @@ export function usePanelResize({
 	 * gesture is in flight, or when the event comes from another pointer.
 	 */
 	function finish(event: globalThis.PointerEvent): Grab | null {
-		const at = held(event)
+		const grab = held(event)
 
-		if (at === null) return null
+		if (grab === null) return null
 
-		grab.current = null
+		grabRef.current = null
 
 		stop.current?.abort()
 
@@ -386,27 +386,27 @@ export function usePanelResize({
 
 		setGesture(null)
 
-		return at
+		return grab
 	}
 
 	function release(event: globalThis.PointerEvent) {
-		const at = finish(event)
+		const grab = finish(event)
 
-		if (at !== null) commit(draw(at, getCoordinate(event)), at)
+		if (grab !== null) commit(draw(grab, getCoordinate(event)), grab)
 	}
 
 	// A canceled pointer does not tell where it stopped: Chromium gives 0, 0. The
 	// panel goes back to the size that it had at the press.
 	function cancel(event: globalThis.PointerEvent) {
-		const at = finish(event)
+		const grab = finish(event)
 
-		if (at !== null) commit(resize(at, at.size), at)
+		if (grab !== null) commit(resize(grab, grab.size), grab)
 	}
 
 	function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
 		if (!isPrimaryPress(event)) return
 
-		if (panel === null || grab.current !== null) return
+		if (panel === null || grabRef.current !== null) return
 
 		// A finger that rests on the bar before it moves is a long press. On iOS, the
 		// long press selects the nearest text, shows the loupe, and cancels the
@@ -417,7 +417,7 @@ export function usePanelResize({
 
 		const viewport = dockExtent(panel, axis)
 
-		grab.current = {
+		grabRef.current = {
 			pointer: event.pointerId,
 			at: getCoordinate(event),
 			size: measured,
@@ -477,7 +477,7 @@ export function usePanelResize({
 		event.preventDefault()
 
 		// While a pointer drags, the pointer owns the size until it lets go.
-		if (panel === null || grab.current !== null) return
+		if (panel === null || grabRef.current !== null) return
 
 		// The committed size when there is one, so a held arrow reads no layout for
 		// the size after the first press. A key step suspends the size transition, so
@@ -486,7 +486,7 @@ export function usePanelResize({
 
 		const viewport = dockExtent(panel, axis)
 
-		const at: Grab = {
+		const grab: Grab = {
 			at: 0,
 			size: measured,
 			floor: getFloor(panel, measured),
@@ -498,7 +498,7 @@ export function usePanelResize({
 		// so the side's own sign is already spent naming which key grows it.
 		setGesture('key')
 
-		commit(resize(at, measured + (event.key === grow ? viewport * STEP : -viewport * STEP)), at)
+		commit(resize(grab, measured + (event.key === grow ? viewport * STEP : -viewport * STEP)), grab)
 	}
 
 	return {

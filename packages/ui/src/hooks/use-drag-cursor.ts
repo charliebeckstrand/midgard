@@ -18,7 +18,6 @@ export type DragCursor =
 	| 'nesw-resize'
 	| 'crosshair'
 	| 'pointer'
-	| 'default'
 
 // The live holds, oldest first. The newest hold sets the cursor.
 const holds: { cursor: DragCursor }[] = []

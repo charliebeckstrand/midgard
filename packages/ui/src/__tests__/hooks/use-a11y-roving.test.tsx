@@ -1134,6 +1134,26 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 		})
 	})
 
+	it('leaves ARIA untouched when no activeDescendantRef is given', () => {
+		const container = makeIndexedContainer(['opt-0', 'opt-1'])
+
+		const prev = container.querySelector('#opt-0')
+
+		prev?.setAttribute('data-active', '')
+
+		const { result } = setup(container, makeSource(2), { activeIndex: 0 })
+
+		result.current(makeKeyEvent('ArrowDown'))
+
+		const next = container.querySelector('#opt-1')
+
+		expect(next).toHaveAttribute('data-active')
+
+		expect(prev).not.toHaveAttribute('aria-selected')
+
+		expect(next).not.toHaveAttribute('aria-selected')
+	})
+
 	// Neither key touches the DOM window: the target index comes from the source.
 	it.each<[string, string[], number, number]>([
 		['Home', ['opt-500', 'opt-501'], 500, 0],

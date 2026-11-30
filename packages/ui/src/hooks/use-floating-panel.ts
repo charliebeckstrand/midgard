@@ -297,7 +297,7 @@ let anchorCount = 0
  *
  * @internal
  */
-function nextAnchorName() {
+function takeAnchorName() {
 	anchorCount += 1
 
 	return `--floating-${ANCHOR_SCOPE}-${anchorCount}`
@@ -772,7 +772,7 @@ export function useFloatingPanel({
 
 	// The CSS anchor of an element reference. A virtual reference, such as a
 	// point, has no box to anchor to, and keeps the `transform` of floating-ui.
-	const [anchorName] = useState(nextAnchorName)
+	const [anchorName] = useState(takeAnchorName)
 
 	const { domReference, reference: anchorReference, floating: floatingElement } = context.elements
 

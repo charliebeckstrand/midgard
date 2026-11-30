@@ -96,7 +96,7 @@ The sequential-scale primitives the data-driven color charts share: the chorople
 | Export | Summary |
 |---|---|
 | `registerDismissLayer` | Puts a layer on the Escape-dismiss stack at its open order; returns its unregister fn. |
-| `nextDismissOrder` | Gives the next open order for `registerDismissLayer`. Call it in the render that opens a layer. |
+| `takeDismissOrder` | Gives the next open order for `registerDismissLayer`. Call it in the render that opens a layer. |
 | `isTopDismissLayer` | True when `layer` is the topmost layer on the dismiss stack. |
 
 ## Floating portals
