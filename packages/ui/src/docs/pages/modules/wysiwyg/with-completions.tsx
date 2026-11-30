@@ -57,7 +57,11 @@ export default function WithCompletions() {
 					ranges={ranges}
 					onValueChange={(_, next) => setRanges(next)}
 					onSelectionChange={(next) => {
-						if (next) setBlock(next)
+						// A blur reports null, and the block stays for the press. Null in the
+						// field, such as for a selection of text, clears it.
+						const inField = ref.current?.element?.contains(document.activeElement)
+
+						if (next || inField) setBlock(next)
 					}}
 				/>
 			</Field>
