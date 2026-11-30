@@ -351,6 +351,12 @@ export const space = {
 		prefix: 'density-ps-ring-[2.5,3,3.5,4,4.5]',
 		/** The end padding of a control suffix slot. */
 		suffix: 'density-pe-ring-[2.5,3,3.5,4,4.5]',
+		/**
+		 * The width of a hit area at the start of a toggle icon in a suffix slot.
+		 * It is the end padding of the slot (`suffix`), so the icon takes a press
+		 * across the same width on each side.
+		 */
+		toggle: 'before:density-pe-ring-[2.5,3,3.5,4,4.5]',
 		bare: {
 			/** The start padding of a prefix slot that holds a bare icon button. */
 			prefix:
