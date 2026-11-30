@@ -14,14 +14,12 @@ import {
 // unit is a component, a module, a structure unit, a provider, a layout, or a
 // primitive. Its main file and its part files hold components. A hook that it
 // exports is in a `use-*` file. A context and the hooks that read it are in
-// `context.ts`. A primitive can name the context of one concept in its
-// namespace: `motion-height-context.ts` in `primitives/motion`. Thus a sibling can import a hook without the components next
+// `context.ts`. Thus a sibling can import a hook without the components next
 // to it. The flat `hooks/` tree holds one `use-*` file for each stem. The
 // docs app keeps the same rules, so the gate reads `docs/` too. There, the
 // folder of a file is its unit.
 //
-//   1. A file that exports a hook is a `use-*` file or a context file:
-//      `context.ts`, or `<name>-context.ts` in a primitive.
+//   1. A file that exports a hook is a `use-*` file or a `context` file.
 //   2. Each hook that a `use-*` file exports has the stem of the file in its
 //      name. In a component, a module, a structure unit, a provider, or a
 //      layout, the stem leaves out the unit that the folder names, so
@@ -48,9 +46,6 @@ const TREES = [
 ]
 
 const HOOK_FILE = /^(?:use-[a-z0-9-]+|context)\.tsx?$/
-
-// A primitive can name the context of one concept in its namespace.
-const PRIMITIVE_CONTEXT_FILE = /^[a-z0-9]+(?:-[a-z0-9]+)*-context\.tsx?$/
 
 // A relative import of `<tree>/<name>/<name>`, at any depth.
 const MAIN_IMPORT =
@@ -108,8 +103,6 @@ describe('hook file boundary', () => {
 			const name = basename(file)
 
 			if (name === 'index.ts' || HOOK_FILE.test(name)) return
-
-			if (PRIMITIVE_CONTEXT_FILE.test(name) && srcRelative(file).startsWith('primitives/')) return
 
 			if (exportedHooks(stripSourceComments(content)).length > 0) violations.push(srcRelative(file))
 		})
