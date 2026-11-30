@@ -7,10 +7,10 @@ import { getSlot, renderUI, screen } from '../../helpers'
  * box and a block-level one does not**, which decides whether the reveal is the height of what
  * it holds.
  *
- * Three controls on one row, two of them in a reveal, centred with `items-center`: each reveal
- * centred, and the control in it still read two pixels high. The line box took its height from
- * the *inherited* `line-height` (the row's `text-base`, 24px), not from the 20px control, and
- * the control sat on the baseline of that line box.
+ * A 20px `inline-flex` control in a reveal, in a host with `text-base`, makes a reveal taller
+ * than the control. The line box takes its height from the *inherited* `line-height` (24px), not
+ * from the control, and the control sits on the baseline of that line box. In a row of controls
+ * centred with `items-center`, that control then reads two pixels high.
  *
  * The block layer is kept on purpose. A `grid` or `flex` layer would blockify the child, but it
  * would also stretch an inline child or fit a block child to its content, and change its width.
@@ -31,9 +31,9 @@ function control(display: 'inline-flex' | 'flex w-fit') {
 
 function heights(display: 'inline-flex' | 'flex w-fit') {
 	const { container } = renderUI(
-		// `text-base` on the host, as the bar has: the line-height the child inherits is the
-		// whole mechanism, and a host that set none would inherit the same 16px/24px from the
-		// document and prove nothing about where it came from.
+		// `text-base` on the host gives the inherited line-height of 24px. That line-height is
+		// the whole mechanism, and a host that set none would inherit the same 16px/24px from
+		// the document and prove nothing about where it came from.
 		<div className="text-base">
 			<Reveal loading={false} fallback={<span>…</span>}>
 				{control(display)}
