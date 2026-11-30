@@ -16,6 +16,8 @@ import {
 	renderUI,
 	screen,
 	shownLayer,
+	waitFor,
+	within,
 } from '../helpers'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
 import { renderNavigable } from '../helpers/map-navigable'
@@ -296,7 +298,7 @@ describe('ChoroplethChart context menu', () => {
 		expect(items).toHaveBeenLastCalledWith({ index: 1, label: 'B' })
 	})
 
-	it('opens a live fullscreen copy that does not nest a second menu', () => {
+	it('opens a live fullscreen copy that does not nest a second menu', async () => {
 		const { container } = renderUI(chart({ title: 'Population by region' }))
 
 		openMenu(container)
@@ -305,7 +307,8 @@ describe('ChoroplethChart context menu', () => {
 
 		const dialog = screen.getByRole('dialog')
 
-		expect(dialog).toBeInTheDocument()
+		// The dialog focuses Close as it arrives.
+		await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus())
 
 		// The re-mounted copy renders bare: its own root carries no context menu, so
 		// a right-click within it opens nothing.

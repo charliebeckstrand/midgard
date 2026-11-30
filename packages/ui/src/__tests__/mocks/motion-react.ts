@@ -19,8 +19,9 @@ import { noop } from '../../utilities/noop'
  * runtime required in jsdom). Animations are modeled as instant: when a
  * component's `animate` target changes, `onAnimationComplete` fires on the
  * next commit, so lifecycle gated on completion (e.g. the current primitive's
- * deferred exit unmount) proceeds deterministically. Mount does not fire,
- * mirroring the library under `initial={false}`.
+ * deferred exit unmount) proceeds deterministically. A mount from an
+ * `initial` state that differs from the target fires too, as the library
+ * animates from it, unless its `AnimatePresence` sets `initial={false}`.
  */
 
 const MOTION_PROPS = new Set([
@@ -126,14 +127,27 @@ const handler: ProxyHandler<object> = {
 				// as animations; only a genuinely different target completes.
 				const target = JSON.stringify(props.animate)
 
-				const prevTarget = useRef(target)
+				// A mount from an `initial` state that differs from the target animates,
+				// as in the library, unless its `AnimatePresence` sets `initial={false}`.
+				const enters =
+					typeof props.initial === 'object' &&
+					props.initial !== null &&
+					JSON.stringify(props.initial) !== target &&
+					use(PresenceContext)?.initial !== false
+
+				const prevTarget = useRef(enters ? undefined : target)
 
 				useEffect(() => {
 					if (prevTarget.current === target) return
 
+					const entry = prevTarget.current === undefined
+
 					prevTarget.current = target
 
-					onAnimationComplete?.(props.animate)
+					// An entrance lands after the open settles, as a real one lands after
+					// its frames: after the microtasks that the commit queued.
+					if (entry) queueMicrotask(() => onAnimationComplete?.(props.animate))
+					else onAnimationComplete?.(props.animate)
 				})
 
 				const children = props.children
@@ -183,14 +197,27 @@ function isMotionValue(value: unknown): value is MotionValue {
 
 const motion = new Proxy({}, handler)
 
-function AnimatePresence({ children }: { children: ReactNode }) {
-	return children
-}
-
 // The mock `AnimatePresence` removes a child at once, so a child is present
 // for its whole life and never waits to be removed. The context is `null`, as
-// outside a real `AnimatePresence`.
+// outside a real `AnimatePresence`, except that `initial={false}` reaches the
+// children of the first render, as in the library.
 const PresenceContext = createContext<{ initial?: false | string | string[] } | null>(null)
+
+const AT_REST = { initial: false } as const
+
+function AnimatePresence({ children, initial }: { children: ReactNode; initial?: boolean }) {
+	const firstRef = useRef(true)
+
+	useEffect(() => {
+		firstRef.current = false
+	}, [])
+
+	return createElement(
+		PresenceContext,
+		{ value: initial === false && firstRef.current ? AT_REST : null },
+		children,
+	)
+}
 
 const present: [true, null] = [true, null]
 

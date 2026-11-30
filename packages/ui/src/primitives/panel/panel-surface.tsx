@@ -1,15 +1,17 @@
 'use client'
 
-import type { HTMLMotionProps } from 'motion/react'
-import type { ReactNode } from 'react'
+import { type HTMLMotionProps, PresenceContext } from 'motion/react'
+import { type ReactNode, use, useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { type A11yPanelRole, useA11yPanel } from '../../hooks/a11y/use-a11y-panel'
 import { useAriaIds } from '../../hooks/use-aria-ids'
+import { useHydrated } from '../../hooks/use-hydrated'
 import { useOpenComplete } from '../../hooks/use-open-complete'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { PopoverGlassContext, useReaderSurface } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/panel'
+import { focusFromInput } from '../../utilities/last-input'
 import { Overlay } from '../overlay/overlay'
 import { useOverlayContainer } from '../overlay/use-overlay-container'
 import * as m from '../reduced-motion/reduced-motion-elements'
@@ -17,7 +19,7 @@ import { PanelA11yContext, usePanelState } from './context'
 import type { PanelOverlayProps } from './types'
 
 /** A motion preset of a panel: the props that its slide gives to the animated element. */
-type PanelMotion = Pick<HTMLMotionProps<'div'>, 'animate'>
+type PanelMotion = Pick<HTMLMotionProps<'div'>, 'initial' | 'animate'>
 
 /**
  * Props for {@link PanelSurface}: the `Overlay` knobs of the panel, the wiring
@@ -59,6 +61,32 @@ function splitRoot<T extends object>(props: T): { root: Record<string, unknown>;
 	return { root, props: other as T }
 }
 
+/** Whether a preset starts the panel out of the view: a slide from an edge (`ugoki.panel`). */
+function slides({ initial }: PanelMotion): boolean {
+	return typeof initial === 'object' && !Array.isArray(initial) && 'transform' in initial
+}
+
+/**
+ * The animated panel element. A panel that mounts at rest plays no entrance:
+ * the move of an overlay that was open in the server render into its portal,
+ * or a panel that replaces another (`instant`). It is in its place at the
+ * mount, so it calls `onRest` then. The call waits for hydration, because the
+ * move remounts the panel.
+ */
+function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () => void }) {
+	const atRest = use(PresenceContext)?.initial === false
+
+	const hydrated = useHydrated()
+
+	const rest = useEffectEvent(onRest)
+
+	useLayoutEffect(() => {
+		if (atRest && hydrated) rest()
+	}, [atRest, hydrated])
+
+	return <m.div {...props} />
+}
+
 /**
  * The surface that Dialog, Sheet, and Drawer share: the `Overlay`, the animated
  * panel, and the accessible-name context of its slots. It reads the open state
@@ -81,7 +109,10 @@ function splitRoot<T extends object>(props: T): { root: Record<string, unknown>;
  *   `id` of the panel. It does not move, and the panel slides in inside it.
  *   The overlay focuses the root at the open, so the focus never goes to an
  *   element that is outside the view, and no on-screen keyboard opens
- *   (`useOverlayInitialFocus`).
+ *   (`useOverlayInitialFocus`). A panel that slides in gives the focus to its
+ *   `initialFocus` when it arrives. At the start of the slide, the target is
+ *   outside the view, and a focus on it makes iOS scroll the page, also with
+ *   `preventScroll`. A focus that the reader moved in the panel stays.
  * - The surface reads the Surfaces setting of the reader, or the glass of the
  *   popover that the panel replaces. The backdrop follows it, and is the
  *   backdrop of the panel group for each family. The panel clears the
@@ -133,7 +164,27 @@ export function PanelSurface<P extends PanelMotion>({
 
 	const preset = motion(usePrefersReducedMotion())
 
-	const { onAnimationComplete } = useOpenComplete(open, preset.animate, onOpenComplete)
+	const rootRef = useRef<HTMLDivElement>(null)
+
+	// The target that waits for the arrival of a slide.
+	const arrivalFocus = slides(preset) ? initialFocus : undefined
+
+	// Focuses the target when the panel is in its place, unless the reader
+	// already moved the focus in the panel.
+	const focusArrival = () => {
+		const root = rootRef.current
+
+		const active = root?.ownerDocument.activeElement ?? null
+
+		if (root && (active === root || !root.contains(active)))
+			focusFromInput(arrivalFocus?.current, { preventScroll: true })
+	}
+
+	const { onAnimationComplete } = useOpenComplete(open, preset.animate, () => {
+		focusArrival()
+
+		onOpenComplete?.()
+	})
 
 	// An overlay in a container seals only the container, and Tab goes on into
 	// the page outside it. `aria-modal` would hide that page from assistive
@@ -148,9 +199,10 @@ export function PanelSurface<P extends PanelMotion>({
 	const describedby = useAriaIds(ariaDescribedby, ariaProps['aria-describedby'])
 
 	const panel = (
-		<m.div
+		<PanelPane
 			{...props}
 			{...preset}
+			onRest={focusArrival}
 			onAnimationComplete={onAnimationComplete}
 			id={paneId}
 			className={className}
@@ -164,7 +216,7 @@ export function PanelSurface<P extends PanelMotion>({
 			<PopoverGlassContext value={false}>
 				<PanelA11yContext value={a11y}>{children}</PanelA11yContext>
 			</PopoverGlassContext>
-		</m.div>
+		</PanelPane>
 	)
 
 	return (
@@ -175,7 +227,7 @@ export function PanelSurface<P extends PanelMotion>({
 			dismissOnBackdrop={dismissOnBackdrop}
 			backdrop={backdrop}
 			container={container}
-			initialFocus={initialFocus}
+			initialFocus={arrivalFocus ? undefined : initialFocus}
 			returnFocusTo={returnFocusTo}
 			backdropClassName={k({ surface }).backdrop}
 			{...root}
@@ -184,6 +236,7 @@ export function PanelSurface<P extends PanelMotion>({
 			aria-describedby={describedby}
 			aria-label={labelledby ? undefined : ariaLabel}
 			id={panelId}
+			ref={rootRef}
 		>
 			{panel}
 		</Overlay>

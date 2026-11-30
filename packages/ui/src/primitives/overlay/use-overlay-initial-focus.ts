@@ -14,6 +14,8 @@ import { focusFromInput } from '../../utilities/last-input'
  * container to show it, also with `preventScroll`. At the start of its slide,
  * the panel is outside the view, so a focus on the panel moved the page under
  * an overlay in a container. The root is at its place from the first frame.
+ * A panel that slides in thus gives no `initialFocus` here, and focuses its
+ * target as it arrives (`PanelSurface`).
  *
  * The root is not a field, so the focus opens no on-screen keyboard. A focus
  * on a field opens the keyboard on a phone, and the browser scrolls the page

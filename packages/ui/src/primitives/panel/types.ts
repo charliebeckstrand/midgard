@@ -69,7 +69,8 @@ export type PanelOverlayProps = {
 	/**
 	 * The element that gets the focus when the panel opens. A field that gets
 	 * the focus opens the on-screen keyboard of a phone, so give it only for a
-	 * field that the reader always types in first.
+	 * field that the reader always types in first. A panel that slides in
+	 * focuses it as the slide ends: at the start, it is outside the view.
 	 * @defaultValue the dialog: the root of the overlay, which does not move as
 	 * the panel slides in. A screen reader reads its name, Tab goes to the first
 	 * control, and no on-screen keyboard opens.

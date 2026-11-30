@@ -3,7 +3,7 @@ import { Sheet, SheetClose, SheetPanel } from '../../components/sheet'
 import { panelAxis } from '../../hooks/use-panel-resize'
 import { k } from '../../recipes/kata/sheet'
 import { shaku } from '../../recipes/kiso'
-import { bySlot, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
+import { bySlot, fireEvent, getSlot, renderUI, screen, setupUser, waitFor } from '../helpers'
 
 describe('Sheet', () => {
 	// The named `width` steps are max-widths on a panel that fills to them. `fit`
@@ -208,15 +208,9 @@ describe('Sheet uncontrolled', () => {
 })
 
 /*
- * `onOpenComplete` says the panel is up, not that an animation ran. The enter slide's own
- * landing rides on `onAnimationComplete`, and the global motion mock fires that only when
- * the `animate` target *changes* between renders (never on a mount) so no arrival slide
- * resolves anywhere in the library's coverage. The same gap the Drawer suite records.
- *
- * What these cases do pin is everything around it: that the callback is wired to the
- * landing at all, that the definition gate accepts the enter target rather than the exit,
- * and that the latch holds it to one report. A `side` swap changes the preset, which is
- * the one target change the mock will resolve.
+ * `onOpenComplete` says the panel is up, not that an animation ran. The motion mock
+ * lands the enter slide at the mount, as the library does. A `side` swap changes the
+ * preset, so it lands again, and the latch must hold the report to one per open.
  */
 describe('Sheet onOpenComplete', () => {
 	const sheet = ({
@@ -234,16 +228,14 @@ describe('Sheet onOpenComplete', () => {
 		</Sheet>
 	)
 
-	it('reports the landing once, not once per render', () => {
+	it('reports the landing once, not once per render', async () => {
 		const onOpenComplete = vi.fn()
 
 		const { rerender } = renderUI(sheet({ open: true, side: 'right', onOpenComplete }))
 
-		expect(onOpenComplete).not.toHaveBeenCalled()
+		await waitFor(() => expect(onOpenComplete).toHaveBeenCalledOnce())
 
 		rerender(sheet({ open: true, side: 'top', onOpenComplete }))
-
-		expect(onOpenComplete).toHaveBeenCalledOnce()
 
 		rerender(sheet({ open: true, side: 'right', onOpenComplete }))
 
