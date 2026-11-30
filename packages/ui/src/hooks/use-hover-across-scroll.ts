@@ -25,7 +25,9 @@ const SETTLE_MS = 120
  * it rests, showing whatever now sits under the pointer.
  *
  * A touch pan is the exception: the finger is no longer down when the scroll
- * settles, so the readout stays cleared and is not resolved again.
+ * settles, so the readout stays cleared and is not resolved again. The same is
+ * true when the pointer has left the document, for example a mouse that left the
+ * window or a pen that left its hover range.
  *
  * @remarks Both callbacks are raised through effect events, so each scroll
  * frame reaches the latest render's closure and neither identity re-subscribes
@@ -61,6 +63,15 @@ export function useHoverAcrossScroll(
 			pointer = event.pointerType === 'touch' ? null : { x: event.clientX, y: event.clientY }
 		}
 
+		// The `relatedTarget` of a `pointerout` is the element that the pointer
+		// enters. It is `null` when the pointer enters no element of this document:
+		// it left the window or went into a frame, a pen left its hover range, or a
+		// touch ended or stopped. This document then gets no `pointermove` that tells
+		// where the pointer is, so the point is not true now.
+		const onOut = (event: PointerEvent) => {
+			if (event.relatedTarget === null) pointer = null
+		}
+
 		let settle: ReturnType<typeof setTimeout> | undefined
 
 		const onScroll = () => {
@@ -76,10 +87,14 @@ export function useHoverAcrossScroll(
 
 		window.addEventListener('pointermove', onMove, { capture: true, passive: true })
 
+		window.addEventListener('pointerout', onOut, { capture: true, passive: true })
+
 		window.addEventListener('scroll', onScroll, { capture: true, passive: true })
 
 		return () => {
 			window.removeEventListener('pointermove', onMove, { capture: true })
+
+			window.removeEventListener('pointerout', onOut, { capture: true })
 
 			window.removeEventListener('scroll', onScroll, { capture: true })
 
