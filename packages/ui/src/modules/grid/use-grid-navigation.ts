@@ -28,6 +28,7 @@ import type { GridNavStore } from './context'
 import {
 	focusFirstControl,
 	focusOwnCell,
+	groupKeyAction,
 	ownerCell,
 	SORT_CONTROL,
 } from './engine/grid-cell-controls'
@@ -436,9 +437,7 @@ type StopAction = 'toggle' | 'descend' | 'enter' | 'swallow'
  * Resolves the action of a key on a one-stop row, or `null` when the cursor
  * takes the key.
  *
- * - A group header toggles on Enter or Space. ArrowRight opens a closed group,
- *   and it steps into an open one. ArrowLeft closes an open group. The key is
- *   logical (see `logicalArrowKey` in `hooks/a11y`), so a right-to-left grid mirrors it.
+ * - A group header takes its keys from {@link groupKeyAction}.
  * - A detail panel takes focus into its controls on Enter or F2.
  * - A one-stop row has no cells, so the other keys that act on a cell do
  *   nothing there.
@@ -446,13 +445,7 @@ type StopAction = 'toggle' | 'descend' | 'enter' | 'swallow'
  * @internal
  */
 function stopAction(key: string, entry: GridCursorRow): StopAction | null {
-	const open = entry.kind === 'group' && entry.expanded
-
-	if (entry.kind === 'group' && isActivationKey(key)) return 'toggle'
-
-	if (entry.kind === 'group' && key === 'ArrowRight') return open ? 'descend' : 'toggle'
-
-	if (open && key === 'ArrowLeft') return 'toggle'
+	if (entry.kind === 'group') return groupKeyAction(key, entry.expanded)
 
 	if (entry.kind === 'detail' && (key === 'Enter' || key === 'F2')) return 'enter'
 

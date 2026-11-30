@@ -4,10 +4,10 @@ import { type KeyboardEvent, type RefObject, useCallback, useRef } from 'react'
 import type { TableElementProps } from '../../components/table'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { queryItems, seatTabStop, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
-import { isActivationKey, wrap } from '../../utilities/keyboard-navigation'
+import { wrap } from '../../utilities/keyboard-navigation'
 import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
-import { GRID_ROW } from './engine/grid-cell-controls'
+import { GRID_ROW, groupKeyAction } from './engine/grid-cell-controls'
 import { useGridTabStops } from './use-grid-tab-stops'
 
 /**
@@ -83,27 +83,6 @@ function itemLines(items: HTMLElement[]): HTMLElement[][] {
 }
 
 /**
- * The key of a group header, as on a group header of the cursor (see
- * `stopAction` in `use-grid-navigation`). Enter or Space toggles the group.
- * ArrowRight opens a closed group, and steps into an open one. ArrowLeft
- * closes an open group. The other horizontal arrow does nothing, because the
- * header has one item.
- *
- * @returns `toggle`, `descend`, `swallow`, or `null` for a key that the header does not take.
- */
-function headerAction(key: string, header: HTMLElement): 'toggle' | 'descend' | 'swallow' | null {
-	const open = header.hasAttribute('data-expanded')
-
-	if (isActivationKey(key)) return 'toggle'
-
-	if (key === 'ArrowRight') return open ? 'descend' : 'toggle'
-
-	if (key === 'ArrowLeft') return open ? 'toggle' : 'swallow'
-
-	return null
-}
-
-/**
  * The item that an arrow moves to in cell mode, or `null` for a key that the
  * lines do not decide. The items are not a full grid, because a group header
  * has one item. ArrowUp and ArrowDown step a line, and wrap at the ends. On a
@@ -144,7 +123,7 @@ function cellModeTarget(
 
 /**
  * Takes a key on a roving item when a group header or cell mode decides it:
- * the keys of a group header (see {@link headerAction}), and the arrows of cell
+ * the keys of a group header (see {@link groupKeyAction}), and the arrows of cell
  * mode (see {@link cellModeTarget}). A move seats the Tab stop on the item that
  * it focuses.
  *
@@ -163,7 +142,7 @@ function handleItemKey(
 
 	const header = findHeaderRow(current)
 
-	const action = header ? headerAction(key, header) : null
+	const action = header ? groupKeyAction(key, header.hasAttribute('data-expanded')) : null
 
 	if (action === 'toggle' || action === 'swallow') {
 		event.preventDefault()
@@ -214,7 +193,7 @@ function handleItemKey(
  * the arrow keys. Cell handlers rove the data cells, else row handlers rove the
  * rows. Each group header is an item too: its row in row mode, and its label
  * cell in cell mode. The keys of a header are those of a group header of the
- * cursor (see `headerAction`). Layers `useA11yRoving` (focus mode,
+ * cursor (see `groupKeyAction`). Layers `useA11yRoving` (focus mode,
  * single-tab-stop ownership) over the grid `<table>`. The rows or cells mark
  * themselves `data-roving`, and the hook owns their `tabIndex`.
  *
