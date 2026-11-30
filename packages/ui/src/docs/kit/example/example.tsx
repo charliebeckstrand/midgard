@@ -129,19 +129,8 @@ function Code({
 	)
 }
 
-/**
- * "Show code" and the code of an example, under the instance. The controls in
- * `children` sit on the line of "Show code", at its end.
- */
-function ShowCode({
-	meta,
-	print,
-	children,
-}: {
-	meta: ExampleMeta
-	print?: (code: ExampleCode) => string
-	children?: ReactNode
-}) {
+/** "Show code" and the code of an example, under the instance. */
+function ShowCode({ meta, print }: { meta: ExampleMeta; print?: (code: ExampleCode) => string }) {
 	const intl = useIntl()
 
 	// The code module loads in idle time, so "Show code" opens at once. It loads
@@ -158,7 +147,7 @@ function ShowCode({
 
 	return (
 		<Collapse animate="slide" open={open} onOpenChange={(next) => change(() => next)}>
-			<div className="flex items-center justify-between border-t border-zinc-200 dark:border-zinc-800">
+			<div className="border-t border-zinc-200 dark:border-zinc-800">
 				<CollapseTrigger
 					className="flex px-4 py-2 text-sm focus-visible:-outline-offset-2 not-aria-expanded:rounded-es-[calc(var(--radius-lg)-1px)]"
 					onPointerEnter={warm}
@@ -167,7 +156,6 @@ function ShowCode({
 				>
 					{intl.formatMessage(open ? messages.hideCode : messages.showCode)}
 				</CollapseTrigger>
-				{children}
 			</div>
 			<CollapsePanel>
 				<Code code={code} print={print} />
@@ -282,8 +270,8 @@ export type FrameOptions = {
 	 */
 	page?: boolean
 	/**
-	 * Adds a button beside "Show code" that mounts the instance again, so the
-	 * example holds no button of its own for it. `reset` gives "Reset", for an
+	 * Adds a button that mounts the instance again, in a header line over the
+	 * instance, so the example holds no button of its own for it. `reset` gives "Reset", for an
 	 * example that changes its state, such as a close, a delete, or an edit.
 	 * `replay` gives "Replay", for an example that animates when it mounts.
 	 */
@@ -369,8 +357,8 @@ function InstanceBox({
  *
  * An example shows one case, and holds no control whose only job is to drive
  * the demo (CONVENTIONS.md §13.15). With `remount`, the frame gives the one such
- * control that a reader needs: a button beside "Show code" that mounts the
- * instance again. "Reset" puts an example back in its first state after a
+ * control that a reader needs: a button that mounts the instance again, in a
+ * header line over the instance. The header shows only while its button shows. "Reset" puts an example back in its first state after a
  * close or a delete, and "Replay" plays the animation of an example again. The
  * button is not in the code of the example. Reset shows after the example
  * changes its state, and Replay shows while the reader allows motion. When the
@@ -562,6 +550,16 @@ export function ExampleFrame(
 					/>
 				</div>
 				<div className="overflow-auto rounded-lg border border-zinc-200 peer-hover:border-zinc-400 peer-data-dragging:border-zinc-400 dark:border-zinc-800 dark:peer-hover:border-zinc-600 dark:peer-data-dragging:border-zinc-600">
+					{remount && remounter.shown && (
+						// The header shows only while its button applies, so a frame with no
+						// Reset or Replay to give has no empty line over the instance.
+						<div
+							data-slot="example-header"
+							className="flex justify-end border-b border-zinc-200 px-2 py-0.5 dark:border-zinc-800"
+						>
+							<RemountButton kind={remount} ref={remounter.ref} onRemount={remounter.remount} />
+						</div>
+					)}
 					<div className="relative">
 						{/* The breakpoint frame has no padding, so its width is the width that its container query reads. */}
 						<BreakpointFrame
@@ -621,11 +619,7 @@ export function ExampleFrame(
 						)}
 					</div>
 					<ExampleActions files={meta.files} always={showActions} />
-					<ShowCode meta={meta} print={print}>
-						{remount && remounter.shown && (
-							<RemountButton kind={remount} ref={remounter.ref} onRemount={remounter.remount} />
-						)}
-					</ShowCode>
+					<ShowCode meta={meta} print={print} />
 				</div>
 				{/* A window splitter on the end border, over the drag area. It is the tab
 				    stop, and the arrow keys resize the frame, so a keyboard reader can

@@ -17,13 +17,13 @@ const messages = defineMessages({
 		id: 'docs.example.reset',
 		defaultMessage: 'Reset',
 		description:
-			'The label of the button beside "Show code" that puts an example back in its first state, such as after a close or a delete.',
+			'The label of the button over an example that puts an example back in its first state, such as after a close or a delete.',
 	},
 	replay: {
 		id: 'docs.example.replay',
 		defaultMessage: 'Replay',
 		description:
-			'The label of the button beside "Show code" that plays the animation of an example again, such as the reveal of a chart.',
+			'The label of the button over an example that plays the animation of an example again, such as the reveal of a chart.',
 	},
 })
 
@@ -49,7 +49,6 @@ export function RemountButton({
 			variant="bare"
 			color={kind === 'reset' ? 'red' : undefined}
 			size="sm"
-			className="me-2"
 			onClick={onRemount}
 		>
 			{intl.formatMessage(messages[kind])}

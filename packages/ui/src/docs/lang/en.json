@@ -5849,11 +5849,11 @@
 	},
 	"docs.example.replay": {
 		"defaultMessage": "Replay",
-		"description": "The label of the button beside \"Show code\" that plays the animation of an example again, such as the reveal of a chart."
+		"description": "The label of the button over an example that plays the animation of an example again, such as the reveal of a chart."
 	},
 	"docs.example.reset": {
 		"defaultMessage": "Reset",
-		"description": "The label of the button beside \"Show code\" that puts an example back in its first state, such as after a close or a delete."
+		"description": "The label of the button over an example that puts an example back in its first state, such as after a close or a delete."
 	},
 	"docs.example.resizeHeight": {
 		"defaultMessage": "Resize example height",

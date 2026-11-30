@@ -66,7 +66,7 @@ export function ExampleActions({
 				<span className="text-sm font-medium">{label}</span>
 				{/* Clear shows only when the log holds a call. It keeps its space while
 				    it is hidden, so the first call does not move the row. The negative margin
-				    puts its edge at the edge of Reset and Replay in the Show code row. */}
+				    puts its edge at the edge of Reset and Replay in the header. */}
 				<Button
 					variant="bare"
 					size="sm"

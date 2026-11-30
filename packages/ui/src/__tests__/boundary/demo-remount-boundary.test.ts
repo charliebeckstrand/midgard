@@ -11,9 +11,10 @@ import {
 
 // An example shows one case, and holds no control whose only job is to drive
 // the demo (CONVENTIONS.md §13.15). The frame of the example gives the one such
-// control that a reader needs: "Reset" or "Replay" beside "Show code", from the
-// `remount` option of the frame (`docs/kit/example/`). The button is thus not
-// in the code that "Show code" shows, and each such button looks the same.
+// control that a reader needs: "Reset" or "Replay" in the header of the frame,
+// from the `remount` option of the frame (`docs/kit/example/`). The button is
+// thus not in the code that "Show code" shows, and each such button looks the
+// same.
 //
 // A "Reset" that is a control of the pattern stays. This list is the one record
 // of each such label:
