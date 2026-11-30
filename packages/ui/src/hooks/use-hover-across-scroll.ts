@@ -24,10 +24,10 @@ const SETTLE_MS = 120
  * math, with no event in play. So the readout is gone while the surface moves and returns the instant
  * it rests, showing whatever now sits under the pointer.
  *
- * A touch pan is the exception: the finger is no longer down when the scroll
+ * A touch pan is the exception. The finger is no longer down when the scroll
  * settles, so the readout stays cleared and is not resolved again. The same is
- * true when the pointer has left the document, for example a mouse that left the
- * window or a pen that left its hover range.
+ * true when the pointer has left the document. Examples are a mouse that left
+ * the window and a pen that left its hover range.
  *
  * @remarks Both callbacks are raised through effect events, so each scroll
  * frame reaches the latest render's closure and neither identity re-subscribes

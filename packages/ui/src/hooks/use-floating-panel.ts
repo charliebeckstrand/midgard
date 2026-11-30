@@ -604,7 +604,7 @@ export type FloatingPanelOptions = {
 	 * the restore, because focus follows the pointer. So does a `'focus-out'`
 	 * close: Tab already carried focus to the next tabbable, and snapping back
 	 * would undo it. The restore also skips a close that leaves the focus
-	 * outside the panel and not on the body, as on this element or on an
+	 * outside the panel and not on the body. Examples are this element, or an
 	 * element that an action focused. Snapping to the descendant would yank a
 	 * caret (Escape while typing in an input-mode DatePicker's DateInput), or
 	 * undo the move of the action.
@@ -616,7 +616,7 @@ export type FloatingPanelOptions = {
  * Whether the focus at a close goes back to the trigger. The focus goes back
  * only when the close left it in the panel, or dropped it to the body because
  * the panel unmounted. Focus on another element tells that a person or an
- * action put it there, such as a menu action that moves the focus to a
+ * action put it there. An example is a menu action that moves the focus to a
  * composer. The trigger is such an element too: retargeting its first button
  * would yank focus from a typeable reference mid-edit.
  *
