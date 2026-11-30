@@ -77,7 +77,7 @@ function contests(dot: MapGroundDot, other: MapGroundDot, unitsPerPixel: number)
 	const reach = (targetReach(dot) + targetReach(other)) * unitsPerPixel
 
 	// Coincident dots are excluded, not divided: the bisector of a zero-length segment has no
-	// direction, and two dots at one position are not tellable apart by any geometry. `group.ts`
+	// direction, and two dots at one position are not tellable apart by any geometry. `tree.ts`
 	// merges those into one summary where it can see them; where it cannot, an overlap a reader
 	// cannot perceive is better than a cut in an arbitrary direction. The same test keeps a dot out
 	// of its own neighbors, where a caller hands in a set that holds it.
@@ -193,9 +193,6 @@ export function setGrounds(
 
 		walkNear(cells, dot.at, cell, (other) => {
 			if (contests(dot, other, unitsPerPixel)) near.push(other)
-
-			// Never stops the walk: every contesting neighbor takes its own cut.
-			return false
 		})
 
 		return near.length === 0 ? null : cutGround(dot, near, unitsPerPixel)

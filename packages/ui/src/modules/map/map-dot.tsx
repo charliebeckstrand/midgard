@@ -27,14 +27,9 @@ type MapDotHitSpec = {
 	scale: number
 	/**
 	 * What a fine pointer's target can reach, in device pixels. `markTargets`
-	 * answers over everything that claims the ground under this dot:
-	 *
-	 * - A drawn zone it stands on.
-	 * - The neighbors inside its coarse reach.
-	 * - A region layer that answers the pointer.
-	 *
-	 * {@link POINT_HIT_RADIUS} where nothing does, which is what makes the fine
-	 * target opt-in.
+	 * answers over what claims the ground under this dot: a drawn zone it stands
+	 * on, and a region layer that answers the pointer. {@link POINT_HIT_RADIUS}
+	 * where nothing does, which is what makes the fine target opt-in.
 	 *
 	 * Required, so no dot can be drawn without the rule being asked. Its type admits
 	 * `undefined` only because `markTargets` answers index for index, and a caller
@@ -375,18 +370,18 @@ export function MapDotCount({
  *
  * A drawn zone under the dot needs that reach. Thus a `MapGeofence` drawn tight
  * around a `MapPoint` still answers, and a depot stays off the middle of its
- * own catchment. A neighboring dot inside the reach needs it too, or the target
- * over one mark takes the readout of the mark beside it. A region layer that
- * answers the pointer needs it too, because a full target over the shape puts a
- * hole in it.
+ * own catchment. A region layer that answers the pointer needs it too, because
+ * a full target over the shape puts a hole in it. A neighboring dot does not
+ * narrow the target. The two dots divide their ground through the clip instead,
+ * so each keeps its full reach away from the other.
  *
- * Where none of the three holds, there is nothing under the dot to yield to, and
+ * Where neither claim holds, there is nothing under the dot to yield to, and
  * it keeps the full target on every pointer. That is a lone point on open
  * geography, or a depot whose catchment the legend has just put away. Precision
  * costs a mouse user reach, so the dot only pays it where the pixels have
  * somewhere to go.
  *
- * `markTargets` weighs the three claims and hands the answer in as
+ * `markTargets` weighs the two claims and hands the answer in as
  * {@link MapDotHitSpec.target}, because each is a fact about the mark's own
  * neighborhood. The rule about what to do with it stays here, in the one
  * comparison below.

@@ -311,25 +311,14 @@ function prepaintGroups(
 	getRadius: MapClusterRadius,
 	width: number,
 ): MapPrepaintGroup[] {
-	if (gap === null) {
-		return positions.flatMap((position, index): MapPrepaintGroup[] => {
-			const at = project(position)
-
-			if (at === null) return []
-
-			const node = { members: [index], at, from: 0, to: Number.POSITIVE_INFINITY }
-
-			return [{ node, from: 0, to: Number.POSITIVE_INFINITY }]
-		})
-	}
-
+	// A tree up to the scale `0` merges no dots, which is the grouping off.
 	const tree = clusterTree(
 		positions,
 		project,
-		() => gap,
-		gap,
+		() => gap ?? 0,
+		gap ?? 0,
 		getRadius,
-		width / MAP_PREPAINT_NARROWEST,
+		gap === null ? 0 : width / MAP_PREPAINT_NARROWEST,
 	)
 
 	return tree.nodes.flatMap((node): MapPrepaintGroup[] => {
@@ -369,8 +358,8 @@ type MapPointsPrepaintProps = {
 	shape: MapPointShape
 	/** The color of the mark: its own, because the ledger has not given one yet. */
 	slot: MapSeriesColor
-	/** The points of this set that the standing picks name. */
-	picked: ReadonlySet<number>
+	/** The points of this set that the standing picks name, ascending. */
+	picked: readonly number[]
 }
 
 /**
@@ -430,9 +419,9 @@ function MapPointsPrepaint({
 			<style suppressHydrationWarning>{rules}</style>
 
 			{/* The halos first, so each draws under every dot, as the measured frame draws it. */}
-			{picked.size > 0 &&
+			{picked.length > 0 &&
 				groups.map(({ node }, index) =>
-					node.at !== null && node.members.some((member) => picked.has(member)) ? (
+					node.at !== null && node.members.some((member) => picked.includes(member)) ? (
 						<g key={band(index)} {...bandProps(band(index), node.at)}>
 							<MapDotHalo
 								slot="map-points-selected"
@@ -763,16 +752,6 @@ function haloGroups(
 	return [...haloed].sort((a, b) => a - b)
 }
 
-/**
- * Gives the points of set `id` that the standing picks name, before the
- * grouping exists. A pick with no index names the first point.
- *
- * @internal
- */
-function pickedPoints(selections: readonly MapOverlaySelection[], id: string): ReadonlySet<number> {
-	return new Set(selections.flatMap((pick) => (pick.id === id ? [pick.index ?? 0] : [])))
-}
-
 /** Props for {@link MapPoints}. */
 export type MapPointsProps = Omit<MapOverlayProps, 'onClick' | 'onContextMenu'> & {
 	/** The dots, in the order they draw and the order the cursor walks them. */
@@ -879,22 +858,22 @@ export type MapPointsProps = Omit<MapOverlayProps, 'onClick' | 'onContextMenu'> 
  * frame draws one. Picks inside one summary halo it one time.
  *
  * Those circles are finger-sized targets. For a mouse a dot narrows to what the
- * ground around it can spare:
+ * ground under it can spare:
  *
- * - The gap to a neighbor that close.
  * - The share a drawn {@link MapGeofence} under it leaves.
  * - The share a region layer under it takes.
  *
- * The dots a zoom has just parted therefore stay separately aimable, and a zone
- * under a dot keeps a band of its own face. The narrowing never goes past the
- * dot it draws, and a dot standing clear of all three keeps the full target.
+ * A zone under a dot therefore keeps a band of its own face. The narrowing never
+ * goes past the dot it draws, and a dot standing clear of both keeps the full
+ * target.
  *
  * Two dots can stand close enough that their targets overlap, in this set or
  * in another mark. Each target then clips to the ground nearer to its own dot,
  * along the line midway between the two. Where midway falls inside the face of
  * a summary, the line moves to the edge of that face. Each dot therefore keeps
  * the whole of what it paints and its reach outward, for a finger and a mouse
- * alike, whichever dot draws last.
+ * alike, whichever dot draws last. The dots that a zoom has just parted thus
+ * stay separately aimable.
  *
  * @remarks Renders only inside {@link MapPlat}. Prefer this to a `MapPoint` per
  * position past a handful. `MapPoint` registers its own legend entry. The
@@ -1177,28 +1156,22 @@ export function MapPoints({
 	// widens around it.
 	const haloed = haloGroups(grouping, id, selectedOverlays)
 
-	// How far each dot's target reaches: the whole of it where the dot stands
-	// clear, and less where something else wants the same ground.
-	// `map-cluster/crowd.ts` holds the list of claimants. The neighbors are the
-	// marks of the shared pass, so a dot gives way to the dots of the other sets
-	// as well as to its own. A group that the set draws no dot for asks nothing,
-	// so a shared summary that another set draws costs no zone lookup here.
+	// How far each dot's target reaches for a mouse: the whole of it where the dot
+	// stands clear, and less where a zone or a region under it wants the same
+	// ground (`map-cluster/crowd.ts`). A neighbor divides the ground through the
+	// clip below instead. A group that the set draws no dot for asks nothing, so
+	// a shared summary that another set draws costs no zone lookup here.
 	//
 	// Memoized on the drawn dots and the plat's zone resolver, so the dot layer
-	// holds through a render that moves neither. The crowding half reads the drawn
-	// frame, so it answers the zoom on the beat the grouping does: the pair a zoom
-	// has just parted sits ~15px apart, well inside a 44px target, and stays
-	// precise until the view carries them clear of one another.
-	const targets = useMemo(() => {
-		const room = grouping.room()
-
-		return markTargets(
-			drawn.map((dot) => dot ?? NOT_DRAWN),
-			unitsPerPixel,
-			spare,
-			groups.map((group) => room[group.mark] ?? Number.POSITIVE_INFINITY),
-		)
-	}, [drawn, groups, grouping, spare, unitsPerPixel])
+	// holds through a render that moves neither.
+	const targets = useMemo(
+		() =>
+			markTargets(
+				drawn.map((dot) => dot ?? NOT_DRAWN),
+				spare,
+			),
+		[drawn, spare],
+	)
 
 	// The ground each dot's target keeps where a neighbor stands close enough to
 	// want some of it: the dots of this set, and the dots of every other mark on
@@ -1247,7 +1220,8 @@ export function MapPoints({
 				points={points}
 				radius={clusters.getRadius}
 				shape={shape}
-				picked={pickedPoints(selectedOverlays, id)}
+				// No grouping exists yet, so each point is its own stop.
+				picked={pickedStops(selectedOverlays, id, (index) => index)}
 			/>
 		)
 	}

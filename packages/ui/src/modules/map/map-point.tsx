@@ -139,20 +139,16 @@ export function MapPoint({ at, shape = 'circle', ...shared }: MapPointProps) {
 
 	/*
 	 * The shared rule, through the one dot this mark draws: memoized beside `ground` and for the
-	 * same reason. A lone dot has no neighbor of its own, so a zone or the region layer under it is
-	 * what can answer. The rule stays in one place, so a third claim reaches this mark without it
-	 * being edited.
+	 * same reason. A zone or the region layer under the dot is what can claim its ground. The rule
+	 * stays in one place, so a new claim reaches this mark without an edit here.
 	 *
-	 * It sat below the guard while `spare` was a boolean read and a short loop over the zone ledger.
-	 * The region half made it a grid walk per call, which is more than a toggled-off mark saves by
-	 * skipping it. `ground` above already pays that trade the other way round.
+	 * Memoized above the guard, because `spare` is a grid walk over the region layer. The memo saves
+	 * that walk on each render for the dim, which is more than a toggled-off mark saves below it.
 	 */
 	const target = useMemo(
 		() =>
-			position === null
-				? undefined
-				: markTargets([{ at: position, radius: reach }], unitsPerPixel, spare)[0],
-		[position, reach, unitsPerPixel, spare],
+			position === null ? undefined : markTargets([{ at: position, radius: reach }], spare)[0],
+		[position, reach, spare],
 	)
 
 	if (slot === undefined || hidden || position === null) return null
