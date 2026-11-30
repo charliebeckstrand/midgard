@@ -97,7 +97,7 @@ export function useGridNewRow<T>({
 	 * reads a sample row, and a cell of the slot asks for it during render.
 	 */
 	editSource: GridEditSource<T>
-	/** The grid's own rows and columns, which the add and its refusals read at event time. */
+	/** The grid's own rows and columns, which the refusals of an async add read at event time. */
 	editSourceRef: RefObject<GridEditSource<T>>
 	/** The columns of the cursor: the visible columns, in display order. */
 	cursorColumnsRef: RefObject<GridColumn<T>[]>
@@ -206,6 +206,16 @@ export function useGridNewRow<T>({
 		[sourceRows],
 	)
 
+	// The slot over the shown columns. A hidden column shows no editor and no
+	// error, so the reader cannot fix its cell. Its draft does not add, and its
+	// check does not block the add, as on the save of a data row (see
+	// `holdsSave`). A cell of the slot reads it during render, and the cursor
+	// columns are written during render, before the cells render.
+	const readRow = useCallback(
+		() => collectNewRow(drafts.readRow(NEW_ROW_KEY), cursorColumnsRef.current),
+		[drafts, cursorColumnsRef],
+	)
+
 	// Moves the keyboard cursor onto a cell of the slot.
 	const seatCursor = useCallback(
 		(columnId: string | number) => {
@@ -301,26 +311,25 @@ export function useGridNewRow<T>({
 	// Adds the row, and gives what became of it: `added`, `empty` for a row
 	// with no value, `refused`, or `busy` while an add is in flight. An async
 	// add gives a promise of the settled result. The checks run before the add
-	// starts, so a row that `validate` refuses never goes pending. A row with
-	// no value that passes the checks adds nothing. A refusal blocks the add:
-	// the editors mount again with the errors, also an error that reads
-	// another cell, or that a required cell with no value carries. Focus goes
-	// to the first refused cell, with no scroll. A second add waits while one
-	// is in flight. It reads the newest position and `onRowAdd`. A `quiet` add,
-	// one row of a paste, keeps focus where it is and speaks nothing, because
-	// the paste speaks once for all of its rows.
+	// starts, so a row that `validate` refuses never goes pending. They read
+	// only the shown columns (see `readRow`). A row with no value that passes
+	// the checks adds nothing. A refusal blocks the add: the editors mount
+	// again with the errors, also an error that reads another cell, or that a
+	// required cell with no value carries. Focus goes to the first refused
+	// cell, with no scroll. A second add waits while one is in flight. It
+	// reads the newest position and `onRowAdd`. A `quiet` add, one row of a
+	// paste, keeps focus where it is and speaks nothing, because the paste
+	// speaks once for all of its rows.
 	const submitRow = useStableEvent((quiet: boolean): GridRowAddResult => {
 		if (position === null || flightRef.current !== null) return 'busy'
 
-		const row = drafts.readRow(NEW_ROW_KEY)
+		const entry = readRow()
 
-		const { columns } = editSourceRef.current
-
-		const { values, cells } = collectNewRow(row, columns)
+		const { values, cells } = entry
 
 		// The checks run on an empty row too, so a required cell shows why the
 		// row adds nothing.
-		const refused = refuseNewRow(row, columns, values)
+		const refused = refuseNewRow(entry, cursorColumnsRef.current)
 
 		if (refused.size > 0) {
 			stageEmptyRefusals(drafts, refused, new Set(cells.map(({ column }) => column.id)))
@@ -458,6 +467,7 @@ export function useGridNewRow<T>({
 						position,
 						generation,
 						inFlight,
+						readRow,
 						stageDraft: drafts.stage,
 						unstageDraft: drafts.unstage,
 						readDraft: drafts.read,
@@ -467,16 +477,24 @@ export function useGridNewRow<T>({
 						cellId,
 						seat: seatNewRow,
 					},
-		[position, generation, inFlight, drafts, claimFocus, addRow, editorKind, cellId, seatNewRow],
+		[
+			position,
+			generation,
+			inFlight,
+			readRow,
+			drafts,
+			claimFocus,
+			addRow,
+			editorKind,
+			cellId,
+			seatNewRow,
+		],
 	)
 
-	const holdsEntry = useCallback(() => {
-		if (flightRef.current !== null) return true
-
-		return (
-			collectNewRow(drafts.readRow(NEW_ROW_KEY), editSourceRef.current.columns).cells.length > 0
-		)
-	}, [drafts, editSourceRef])
+	const holdsEntry = useCallback(
+		() => flightRef.current !== null || readRow().cells.length > 0,
+		[readRow],
+	)
 
 	const stageRow = useCallback(
 		(entries: readonly (readonly [string | number, unknown])[]) => {

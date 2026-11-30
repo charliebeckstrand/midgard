@@ -589,6 +589,19 @@ export function trackSink(
 type NewRowColumn = EditableColumn & { id: string | number; field?: PropertyKey }
 
 /**
+ * The new-row slot as its add and its editors read it (see {@link collectNewRow}).
+ * @internal
+ */
+export type NewRowEntry = {
+	/** The drafts of the slot, by column id, also a draft with no value. */
+	drafts: ReadonlyMap<string | number, GridDraft> | undefined
+	/** The draft row that `validate` and `onRowAdd` read, by `field` or column id. */
+	values: Record<string, unknown>
+	/** The cells of `values`, with their records, in column order. */
+	cells: { column: NewRowColumn; draft: GridDraft }[]
+}
+
+/**
  * The values of the new-row slot, from its drafts. `values` maps the `field`
  * of each editable column to its drafted value, or the column id when the
  * column has no `field`. It holds only the cells with a value (see
@@ -596,13 +609,13 @@ type NewRowColumn = EditableColumn & { id: string | number; field?: PropertyKey 
  * that `validate` reads. `cells` lists the same cells with their records.
  * @internal
  */
-export function collectNewRow<C extends NewRowColumn>(
+export function collectNewRow(
 	drafts: ReadonlyMap<string | number, GridDraft> | undefined,
-	columns: readonly C[],
-): { values: Record<string, unknown>; cells: { column: C; draft: GridDraft }[] } {
+	columns: readonly NewRowColumn[],
+): NewRowEntry {
 	const values: Record<string, unknown> = {}
 
-	const cells: { column: C; draft: GridDraft }[] = []
+	const cells: NewRowEntry['cells'] = []
 
 	for (const column of columns) {
 		const draft = drafts?.get(column.id)
@@ -614,7 +627,7 @@ export function collectNewRow<C extends NewRowColumn>(
 		cells.push({ column, draft })
 	}
 
-	return { values, cells }
+	return { drafts, values, cells }
 }
 
 /**
