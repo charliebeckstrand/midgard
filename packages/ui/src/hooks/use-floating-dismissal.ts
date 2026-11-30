@@ -71,8 +71,8 @@ function useFloatingPortalReference(
  * calls outside the panel, while `enabled`.
  *
  * @remarks
- * The listener stands in for floating-ui's own `outsidePress`, which the two
- * callers disable (see {@link isOutsidePress} for why). One hook rather
+ * The listener stands in for floating-ui's own `outsidePress`, which its
+ * callers disable (see {@link useFloatingDismissal} for why). One hook rather
  * than the same effect in each, so the guard and the predicate cannot drift
  * apart between them.
  *
@@ -113,12 +113,8 @@ function useFloatingOutsidePress(
  * panel's DOM subtree, so the containment checks miss them;
  * {@link isPressInNested} owns that relation and the rule it applies.
  *
- * @see {@link useFloatingOutsidePress}, the document `pointerdown` listener
- * {@link useFloatingUI} and `useFloatingDisclosure` share, instead of
- * floating-ui's built-in `useDismiss` outsidePress, which, via its
- * "third-party element" escape hatch, spares *any* outside press once some
- * other modal on the page has marked sibling elements `inert`, exactly the case
- * whenever a floating panel opens inside a Dialog/Sheet.
+ * @see {@link useFloatingDismissal}, which tells why a document listener
+ * replaces the `outsidePress` option of `useDismiss`.
  */
 function isOutsidePress(event: PointerEvent, refs: FloatingOutsidePressRefs): boolean {
 	const target = event.target
@@ -130,13 +126,13 @@ function isOutsidePress(event: PointerEvent, refs: FloatingOutsidePressRefs): bo
 	if (!floating) return false
 
 	// Cheapest tests first, and both are the common case: a press inside the
-	// open panel or on its trigger. Returning here skips `isScrollbarPress`'s
-	// forced style recalc and two `closest` walks on every such press, per open
-	// panel.
+	// open panel or on its trigger. Returning here skips the forced style recalc
+	// of `isScrollbarPress` and the portal walks of `isPressInNested` on every
+	// such press, per open panel.
 	if (floating.contains(target) || refs.domReference.current?.contains(target)) return false
 
 	// `isPressInNested` is pure DOM ancestry; `isScrollbarPress` forces
-	// a style recalc and four layout reads. Same verdict either way, so the cheap
+	// a style recalc and reads layout. Same verdict either way, so the cheap
 	// one decides first: a press into a nested surface, which is what this
 	// predicate exists for, never reaches the recalc.
 	return !(

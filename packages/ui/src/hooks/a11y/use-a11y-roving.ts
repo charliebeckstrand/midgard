@@ -18,6 +18,8 @@ import { isTypeaheadKey, useTypeahead } from './use-typeahead'
  * The parts of a key press that roving reads. A React key event and a DOM key
  * event both have them, so a field whose keys come from the DOM, such as a
  * ProseMirror editor, can rove too.
+ *
+ * @internal
  */
 export type RovingKeyEvent = Pick<
 	KeyboardEvent,
@@ -72,7 +74,7 @@ function rowControls(
 	)
 }
 
-/** All elements matching `selector` inside `container`. */
+/** All elements matching `selector` inside `container`. @internal */
 export function queryItems(container: HTMLElement | null, selector: string): HTMLElement[] {
 	if (!container) return []
 
@@ -121,6 +123,8 @@ function liveItems(container: HTMLElement, items: HTMLElement[]): HTMLElement[] 
  * Pass a negative `index` (or an empty list) to clear the active state. The
  * `data-active` marker identifies the prior active item; callers don't track
  * an index.
+ *
+ * @internal
  */
 export function setVirtualActive(
 	items: HTMLElement[],
@@ -158,6 +162,8 @@ export function setVirtualActive(
  * the rows of a closing panel mounted through the exit animation, and they keep
  * `data-active` until they unmount. To clear them, call {@link setVirtualActive}
  * with the rows and -1.
+ *
+ * @internal
  */
 export function clearVirtualActive(activeDescendantRef: RefObject<HTMLElement | null>): void {
 	setVirtualActive([], -1, activeDescendantRef)
@@ -208,12 +214,14 @@ function applyVirtualActiveDom(
 	activeDescendantRef: RefObject<HTMLElement | null> | undefined,
 	ariaSelected: boolean,
 ): boolean {
+	const mirrorsSelected = ariaSelected && activeDescendantRef !== undefined
+
 	const prev = container?.querySelector<HTMLElement>('[data-active]')
 
 	if (prev && prev.id !== id) {
 		prev.removeAttribute('data-active')
 
-		if (ariaSelected) prev.setAttribute('aria-selected', 'false')
+		if (mirrorsSelected) prev.setAttribute('aria-selected', 'false')
 	}
 
 	const controller = activeDescendantRef?.current
@@ -233,7 +241,7 @@ function applyVirtualActiveDom(
 	if (next.dataset.active === undefined) {
 		next.setAttribute('data-active', '')
 
-		if (ariaSelected) next.setAttribute('aria-selected', 'true')
+		if (mirrorsSelected) next.setAttribute('aria-selected', 'true')
 	}
 
 	return true
@@ -802,7 +810,7 @@ function resolveDomCurrentIndex(
  *
  * @internal
  */
-function nextIndexedKey(
+function nextEnabledIndex(
 	key: string,
 	currentIndex: number,
 	count: number,
@@ -1177,7 +1185,7 @@ function handleMainAxisNav(
 	if (hasBrowserModifier(event)) return
 
 	const nextIndex = context.itemSource
-		? nextIndexedKey(
+		? nextEnabledIndex(
 				key,
 				currentIndex,
 				context.itemSource.count,
@@ -1211,7 +1219,10 @@ export type RovingOptions = NavigationConfig & {
 	 * @defaultValue 'focus'
 	 */
 	mode?: 'focus' | 'virtual'
-	/** Focus mode: move to the first / last item even when nothing in the container has focus. */
+	/**
+	 * Focus mode: move to the first / last item even when nothing in the container has focus.
+	 * @defaultValue false
+	 */
 	focusOnEmpty?: boolean
 	/**
 	 * Focus mode: hold Tab inside the widget. Tab / Shift+Tab step through the

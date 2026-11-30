@@ -32,7 +32,7 @@ export function useA11yHasTabbable(node: HTMLElement | null): boolean {
 		const update = () => {
 			const has = node.querySelector(FOCUSABLE_SELECTOR) !== null
 
-			setReading((held) => (held?.node === node && held.has === has ? held : { node, has }))
+			setReading((prev) => (prev?.node === node && prev.has === has ? prev : { node, has }))
 		}
 
 		update()

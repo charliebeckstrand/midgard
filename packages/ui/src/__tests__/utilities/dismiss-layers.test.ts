@@ -2,8 +2,8 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
 	isTopDismissLayer,
-	nextDismissOrder,
 	registerDismissLayer,
+	takeDismissOrder,
 } from '../../utilities/dismiss-layers'
 
 // The stack is module-level state. Each registration unregisters when its case
@@ -64,9 +64,9 @@ describe('dismiss layers', () => {
 	})
 
 	it('stacks by open order, not by registration order', () => {
-		const parentOrder = nextDismissOrder()
+		const parentOrder = takeDismissOrder()
 
-		const childOrder = nextDismissOrder()
+		const childOrder = takeDismissOrder()
 
 		const child = open(childOrder)
 
@@ -80,7 +80,7 @@ describe('dismiss layers', () => {
 	})
 
 	it('never sorts an ordered layer below a layer with no order', () => {
-		const earlier = nextDismissOrder()
+		const earlier = takeDismissOrder()
 
 		const plain = open()
 
@@ -94,9 +94,9 @@ describe('dismiss layers', () => {
 	})
 
 	it('sorts an ordered layer below later ordered layers', () => {
-		const earlier = nextDismissOrder()
+		const earlier = takeDismissOrder()
 
-		const later = open(nextDismissOrder())
+		const later = open(takeDismissOrder())
 
 		open(earlier)
 

@@ -3,8 +3,8 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import {
 	isTopDismissLayer,
-	nextDismissOrder,
 	registerDismissLayer,
+	takeDismissOrder,
 } from '../utilities/dismiss-layers'
 import { subscribeDocumentEvent } from '../utilities/document-listener'
 import { isComposing } from '../utilities/is-composing'
@@ -54,7 +54,7 @@ export function useEscapeLayer({
 	// parent before its child, but runs the child's effect first.
 	const [order, setOrder] = useState<number | null>(null)
 
-	if (open && order === null) setOrder(nextDismissOrder())
+	if (open && order === null) setOrder(takeDismissOrder())
 	else if (!open && order !== null) setOrder(null)
 
 	useEffect(() => {
