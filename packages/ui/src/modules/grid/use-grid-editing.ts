@@ -183,7 +183,7 @@ function formKind(phone: boolean, overlay: 'drawer' | 'sheet' | false): 'drawer'
  * set on the consumer's save action, or on a grid-owned session exit under
  * `session: 'managed'` (Enter in an editor saves, Escape abandons). Its
  * drafts then flush as a single {@link GridCellChange} batch through `onCommit`,
- * dropping unchanged and invalid cells. Inert when `enabled` is false, so a
+ * dropping unchanged and invalid cells. Inert without a `config`, so a
  * read-only grid pays nothing.
  *
  * A grid-owned session under `scope: 'cell'` narrows to one cell. The row still
@@ -210,7 +210,6 @@ function formKind(phone: boolean, overlay: 'drawer' | 'sheet' | false): 'drawer'
  * @internal
  */
 export function useGridEditing<T>({
-	enabled,
 	config,
 	editSource,
 	editSourceRef,
@@ -223,7 +222,6 @@ export function useGridEditing<T>({
 	rowStep,
 	readCursor,
 }: {
-	enabled: boolean
 	config: GridEditableConfig | undefined
 	/**
 	 * The grid's own rows and columns in this render. The render reads this
@@ -251,20 +249,20 @@ export function useGridEditing<T>({
 	// Grid-owned session lifecycle (enter on double-click / cursor Enter, exit on
 	// an editor's Enter/Escape); the default 'manual' mode leaves it entirely to
 	// the consumer.
-	const managed = enabled && config?.session === 'managed'
+	const managed = config?.session === 'managed'
 
 	// Cell scope narrows a grid-owned session to the entered cell. It needs that
 	// session: under 'manual' the consumer names a row and never a cell, so there
 	// is no cell to narrow to and the row's editors all mount.
-	const scopeRequested = enabled && config?.scope === 'cell'
+	const scopeRequested = config?.scope === 'cell'
 
 	const cellScoped = managed && scopeRequested
 
 	// A setting that the config makes inert fails silently. The warnings tell
 	// the developer.
-	useGridEditingWarnings({ enabled, config, managed, scopeRequested, cellScoped })
+	useGridEditingWarnings({ config, managed, scopeRequested, cellScoped })
 
-	const commitOn = useCommitOn(enabled ? config?.commitOn : undefined, managed)
+	const commitOn = useCommitOn(config?.commitOn, managed)
 
 	// A phone edits in an overlay, at the rule of the DatePicker sheet. The
 	// overlay commits only on its Save, so no commit on leave runs while it
@@ -273,7 +271,7 @@ export function useGridEditing<T>({
 
 	const overlayKind = config?.overlay ?? 'drawer'
 
-	const overlay = enabled && phone && overlayKind !== false ? overlayKind : null
+	const overlay = config !== undefined && phone && overlayKind !== false ? overlayKind : null
 
 	const form = formKind(phone, overlayKind)
 
@@ -312,7 +310,7 @@ export function useGridEditing<T>({
 		onValueChange: (next) => config?.onRowsChange?.(next ?? EMPTY_SET),
 	})
 
-	const editableRows = enabled ? (editableRowsRaw ?? EMPTY_SET) : EMPTY_SET
+	const editableRows = config === undefined ? EMPTY_SET : (editableRowsRaw ?? EMPTY_SET)
 
 	// The last uncontrolled cross-row entry, until the transition effect sees
 	// whether the rows binding applied it. State, because the render reads it:
@@ -396,7 +394,7 @@ export function useGridEditing<T>({
 	const sendReject = useStableEvent((refused: GridCellChange[]) => config?.onReject?.(refused))
 
 	// The undo history, when the config turns it on.
-	const history = useGridEditHistory(enabled, config?.history, config?.onHistoryChange)
+	const history = useGridEditHistory(config?.history, config?.onHistoryChange)
 
 	// The open state that the last commit sweep saw. A cell that it saw open
 	// has not committed yet, so a write to it still counts.

@@ -283,7 +283,6 @@ export function useGridEditCursor<T>({
 	const readCursor = useStableEvent(() => nav.active)
 
 	const editing = useGridEditing<T>({
-		enabled: editingEnabled,
 		config: editable,
 		editSource,
 		editSourceRef,
