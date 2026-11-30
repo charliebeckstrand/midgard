@@ -5,7 +5,7 @@ import { applyColumnReorder } from '../grid-reorder-compute'
 /**
  * Maps each grouped column id to its {@link GridColumnGroup}. The first group to
  * claim a column wins, so a column listed in two groups binds to the earlier one
- * rather than splitting.
+ * rather than splitting. The keys keep the order of the first claims.
  *
  * @internal
  */
@@ -24,8 +24,8 @@ export function groupByColumn(groups: GridColumnGroup[]): Map<string | number, G
 /**
  * Reorders the manager-controlled data columns so the grid matches the column
  * manager. The groups' members lead, in `groups` order then each group's own
- * `columns` order (the first group claims a shared column). The ungrouped
- * columns follow, in their incoming relative order. The resulting sequence is
+ * `columns` order. A shared column goes to its owner (see {@link groupByColumn}).
+ * The ungrouped columns follow, in their incoming relative order. The resulting sequence is
  * spliced back into the orderable-data slots of `order`, holding selection,
  * actions, and frozen columns in place. `isOrderable` marks a manager-controlled
  * column (a non-frozen data column). Idempotent: a grouped order maps to itself,
@@ -40,21 +40,11 @@ export function groupedColumnOrder(
 ): (string | number)[] {
 	if (groups.length === 0) return order
 
-	const claimed = new Set<string | number>()
+	const owner = groupByColumn(groups)
 
-	const grouped: (string | number)[] = []
+	const grouped = [...owner.keys()].filter(isOrderable)
 
-	for (const group of groups) {
-		for (const id of group.columns) {
-			if (isOrderable(id) && !claimed.has(id)) {
-				claimed.add(id)
-
-				grouped.push(id)
-			}
-		}
-	}
-
-	const ungrouped = order.filter((id) => isOrderable(id) && !claimed.has(id))
+	const ungrouped = order.filter((id) => isOrderable(id) && !owner.has(id))
 
 	return applyColumnReorder(order, [...grouped, ...ungrouped], isOrderable)
 }

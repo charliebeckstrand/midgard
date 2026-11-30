@@ -111,8 +111,8 @@ export function GridFilter({ filter }: GridFilterProps) {
 		<div data-slot="grid-filter">
 			<SearchInput
 				value={text}
+				// A clear also reaches `onChange`, with the empty text.
 				onChange={(event) => apply(event.target.value)}
-				onClear={() => apply('')}
 				onKeyDown={commit}
 				placeholder={placeholder}
 				aria-label={placeholder}

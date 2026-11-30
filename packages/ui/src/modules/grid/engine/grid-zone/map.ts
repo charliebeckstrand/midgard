@@ -1,6 +1,7 @@
 import type { PaletteColor } from '../../../../core/recipe/colors'
 import { moveItem } from '../../../../utilities/move-item'
 import type { GridColumnGroup } from '../../grid-group-types'
+import { groupByColumn } from '../grid-group/compute'
 import { applyColumnReorder } from '../grid-reorder-compute'
 
 /** Sentinel zone id for the ungrouped column pool. @internal */
@@ -81,22 +82,16 @@ export function removeGroupFrom(groups: GridColumnGroup[], id: string | number):
 	return groups.filter((group) => group.id !== id)
 }
 
-/** Sets a group's title. @internal */
-export function renameGroupIn(
+/**
+ * Sets the title or the color of a group. A `color` of `undefined` clears the
+ * color. The other groups keep their identity. @internal
+ */
+export function patchGroupIn(
 	groups: GridColumnGroup[],
 	id: string | number,
-	title: string,
+	patch: { title: string } | { color: PaletteColor | undefined },
 ): GridColumnGroup[] {
-	return groups.map((group) => (group.id === id ? { ...group, title } : group))
-}
-
-/** Sets (or clears) a group's color. @internal */
-export function recolorGroupIn(
-	groups: GridColumnGroup[],
-	id: string | number,
-	color: PaletteColor | undefined,
-): GridColumnGroup[] {
-	return groups.map((group) => (group.id === id ? { ...group, color } : group))
+	return groups.map((group) => (group.id === id ? { ...group, ...patch } : group))
 }
 
 /**
@@ -138,9 +133,10 @@ export type GridGroupManagerZone = {
 
 /**
  * Partitions the orderable columns into zones: one per group, then the ungrouped
- * pool. A group's zone holds its members that exist and aren't frozen, in the
- * group's order. The pool holds the rest, in column order. A column claimed by
- * no group lands in the pool.
+ * pool. A group's zone holds the members that exist, are not frozen, and that the
+ * group owns, in the group's order. The owner is the first group that lists the
+ * column (see {@link groupByColumn}), the same group that the header band uses.
+ * The pool holds the columns that no group owns, in column order.
  *
  * @internal
  */
@@ -150,17 +146,15 @@ export function buildManagerZones(
 ): GridGroupManagerZone[] {
 	const orderable = new Set(orderableIds)
 
-	const claimed = new Set<string | number>()
+	const owner = groupByColumn(groups)
 
-	const groupZones = groups.map((group) => {
-		const columnIds = group.columns.filter((id) => orderable.has(id))
+	const groupZones = groups.map((group) => ({
+		id: group.id,
+		group,
+		columnIds: group.columns.filter((id) => orderable.has(id) && owner.get(id) === group),
+	}))
 
-		for (const id of columnIds) claimed.add(id)
-
-		return { id: group.id, group, columnIds }
-	})
-
-	const ungrouped = orderableIds.filter((id) => !claimed.has(id))
+	const ungrouped = orderableIds.filter((id) => !owner.has(id))
 
 	return [...groupZones, { id: UNGROUPED, group: null, columnIds: ungrouped }]
 }

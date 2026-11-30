@@ -118,11 +118,10 @@ export function GridPagination({ pagination, label, labelledBy }: GridPagination
 	// The id of the word that follows the name of the grid in a composed name.
 	const wordId = useId()
 
-	const labelName = {
-		'aria-label': label
-			? intl.formatMessage(gridMessages.paginationOf, { grid: label })
-			: intl.formatMessage(gridMessages.pagination),
-	}
+	// With no name of the grid, the nav keeps the default name of `Pagination`.
+	const labelName = label
+		? { 'aria-label': intl.formatMessage(gridMessages.paginationOf, { grid: label }) }
+		: {}
 
 	const navName = labelledBy
 		? { 'aria-label': undefined, 'aria-labelledby': `${labelledBy} ${wordId}` }
@@ -222,7 +221,6 @@ export function GridPagination({ pagination, label, labelledBy }: GridPagination
 
 						<Pagination className={cn(k.footer.pagination)} {...navName}>
 							<PaginationPrevious
-								aria-label={intl.formatMessage(gridMessages.previousPage)}
 								onClick={() => goToPage((index) => index - 1)}
 								disabled={!canPrevious}
 							/>
@@ -245,11 +243,7 @@ export function GridPagination({ pagination, label, labelledBy }: GridPagination
 								</PaginationList>
 							)}
 
-							<PaginationNext
-								aria-label={intl.formatMessage(gridMessages.nextPage)}
-								onClick={() => goToPage((index) => index + 1)}
-								disabled={!canNext}
-							/>
+							<PaginationNext onClick={() => goToPage((index) => index + 1)} disabled={!canNext} />
 						</Pagination>
 					</div>
 				)}
