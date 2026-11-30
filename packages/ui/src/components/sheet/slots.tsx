@@ -60,48 +60,55 @@ const Close = createPanelClose('sheet')
  */
 const ClosableHeader = createPanelHeader('sheet', Header)
 
+/**
+ * The body of a sheet, which scrolls when its content is tall. It is a `<div>`
+ * that fills the remaining height. Its side inset is a margin, so the focus
+ * ring of the body shows inside the panel. Give `mx-0`, not `px-0`, for a body
+ * as wide as the panel.
+ */
+export const SheetBody = Body
+
+/**
+ * `<div>` wrapper that fills the remaining height of the sheet. It can hold the body
+ * and the footer, for example in a form, and the footer stays at the foot of the panel.
+ */
+export const SheetContent = Content
+
+/**
+ * The footer that {@link Sheet} renders after its children while no `SheetFooter` is
+ * mounted. Its child is the content of the row.
+ *
+ * @internal
+ */
+export const SheetDefaultFooter = DefaultFooter
+
+/** The description of a sheet: a `<p>` that registers as the sheet's `aria-describedby` target. */
+export const SheetDescription = Description
+
+/**
+ * The footer of a sheet: a `<div>` action row pinned to the sheet's foot. It replaces the
+ * default footer of the sheet, which holds the standard Close button.
+ */
+export const SheetFooter = Footer
+
+/**
+ * A trigger that opens the panel of the enclosing {@link Sheet}. A single
+ * element child is cloned, and a click on it opens the panel. The trigger
+ * stamps `aria-haspopup="dialog"`, `aria-expanded`, and, while the panel is
+ * open, `aria-controls`. It stamps `data-open` while the panel is open, and
+ * `data-disabled` while it is disabled. It must be inside the `<Sheet>` root.
+ * Aliases the shared `PanelTrigger` primitive.
+ */
+export const SheetTrigger = PanelTrigger
+
+/**
+ * The title of a sheet: an `h{level}` heading, `<h2>` by default, that registers as the
+ * sheet's `aria-labelledby` target. Its type scales with density.
+ */
+export const SheetTitle = Title
+
 export {
-	/**
-	 * The body of a sheet, which scrolls when its content is tall. It is a `<div>`
-	 * that fills the remaining height. Its side inset is a margin, so the focus
-	 * ring of the body shows inside the panel. Give `mx-0`, not `px-0`, for a body
-	 * as wide as the panel.
-	 */
-	Body as SheetBody,
 	ClosableHeader as SheetHeader,
 	Close as SheetClose,
-	/**
-	 * `<div>` wrapper that fills the remaining height of the sheet. It can hold the body
-	 * and the footer, for example in a form, and the footer stays at the foot of the panel.
-	 */
-	Content as SheetContent,
-	/**
-	 * The footer that {@link Sheet} renders after its children while no `SheetFooter` is
-	 * mounted. Its child is the content of the row.
-	 *
-	 * @internal
-	 */
-	DefaultFooter as SheetDefaultFooter,
-	/** The description of a sheet: a `<p>` that registers as the sheet's `aria-describedby` target. */
-	Description as SheetDescription,
-	/**
-	 * The footer of a sheet: a `<div>` action row pinned to the sheet's foot. It replaces the
-	 * default footer of the sheet, which holds the standard Close button.
-	 */
-	Footer as SheetFooter,
-	/**
-	 * A trigger that opens the panel of the enclosing {@link Sheet}. A single
-	 * element child is cloned, and a click on it opens the panel. The trigger
-	 * stamps `aria-haspopup="dialog"`, `aria-expanded`, and, while the panel is
-	 * open, `aria-controls`. It stamps `data-open` while the panel is open, and
-	 * `data-disabled` while it is disabled. It must be inside the `<Sheet>` root.
-	 * Aliases the shared `PanelTrigger` primitive.
-	 */
-	PanelTrigger as SheetTrigger,
 	type PanelTriggerProps as SheetTriggerProps,
-	/**
-	 * The title of a sheet: an `h{level}` heading, `<h2>` by default, that registers as the
-	 * sheet's `aria-labelledby` target. Its type scales with density.
-	 */
-	Title as SheetTitle,
 }

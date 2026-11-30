@@ -60,6 +60,12 @@ type MenuActionsValue = {
 }
 
 export const [MenuStateContext, useMenuState] = createContext<MenuStateValue>('Menu')
+
+const menuActions = createContext<MenuActionsValue>('Menu')
+
+/** The open-state actions and refs of the enclosing {@link Menu}, which {@link useMenuActions} reads. */
+export const MenuActionsContext = menuActions[0]
+
 /**
  * Open-state actions and refs from the enclosing {@link Menu}. Leaves that only
  * need to dismiss the menu (e.g. {@link MenuItem}'s `close`) consume this rather
@@ -67,7 +73,7 @@ export const [MenuStateContext, useMenuState] = createContext<MenuStateValue>('M
  *
  * @see {@link useMenuState}
  */
-export const [MenuActionsContext, useMenuActions] = createContext<MenuActionsValue>('Menu')
+export const useMenuActions = menuActions[1]
 
 /**
  * Whether the enclosing {@link Menu}'s panels cap at their density height. The

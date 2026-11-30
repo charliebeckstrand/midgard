@@ -21,23 +21,25 @@ export type ComboboxTextProps = OptionTextProps
 /** Props for {@link ComboboxDescription}; extends native `<span>` attributes. */
 export type ComboboxDescriptionProps = OptionDescriptionProps
 
-/**
- * {@link ComboboxOption} (`role="option"`), {@link ComboboxLabel},
- * {@link ComboboxText}, and {@link ComboboxDescription} for the {@link Combobox}
- * panel. {@link ComboboxText} stacks the label over the description. The
- * active-descendant variant: each option mints a stable `id` the input
- * references and holds DOM focus on the input. Reads selection state and the
- * `onSelect` callback from combobox context.
- */
 const { Option, Label, Text, Description } = createSelectOption({
 	slotPrefix: 'combobox',
 	activeDescendant: true,
 	useSelection: useComboboxContext,
 })
 
-export {
-	Description as ComboboxDescription,
-	Label as ComboboxLabel,
-	Option as ComboboxOption,
-	Text as ComboboxText,
-}
+/** Supporting secondary text for a {@link ComboboxOption}. */
+export const ComboboxDescription = Description
+
+/** Primary text label for a {@link ComboboxOption}. */
+export const ComboboxLabel = Label
+
+/**
+ * A selectable option (`role="option"`) in the panel of a {@link Combobox}. It
+ * is the active-descendant variant: each option mints a stable `id` that the
+ * input references, and DOM focus stays on the input. It reads the selection
+ * state and the `onSelect` callback from the combobox context.
+ */
+export const ComboboxOption = Option
+
+/** Stacks a {@link ComboboxLabel} over a {@link ComboboxDescription}. Without it, the description sits beside the label. */
+export const ComboboxText = Text

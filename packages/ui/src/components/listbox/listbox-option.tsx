@@ -26,13 +26,14 @@ const { Option, Label, Text, Description } = createSelectOption({
 	useSelection: useListboxContext,
 })
 
-export {
-	/** Supporting secondary text for a {@link ListboxOption}. */
-	Description as ListboxDescription,
-	/** Primary text label for a {@link ListboxOption}. */
-	Label as ListboxLabel,
-	/** Selectable option within a {@link Listbox}, carrying the value selected when activated and reflecting checked/active state from listbox context. */
-	Option as ListboxOption,
-	/** Stacks a {@link ListboxLabel} over a {@link ListboxDescription}. Without it, the description sits beside the label. */
-	Text as ListboxText,
-}
+/** Supporting secondary text for a {@link ListboxOption}. */
+export const ListboxDescription = Description
+
+/** Primary text label for a {@link ListboxOption}. */
+export const ListboxLabel = Label
+
+/** Selectable option within a {@link Listbox}, carrying the value selected when activated and reflecting checked/active state from listbox context. */
+export const ListboxOption = Option
+
+/** Stacks a {@link ListboxLabel} over a {@link ListboxDescription}. Without it, the description sits beside the label. */
+export const ListboxText = Text

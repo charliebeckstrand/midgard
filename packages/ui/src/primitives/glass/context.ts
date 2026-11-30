@@ -2,9 +2,13 @@
 
 import { createContext } from '../../core/create-context'
 
+const glass = createContext<boolean>('Glass', { default: false })
+
+/** The ambient glass flag. A `<GlassProvider>` sets it. {@link useGlass} reads it. */
+export const GlassContext = glass[0]
+
 /**
- * The ambient glass flag, and its reader. `useGlass` tells whether the glass
- * applies here: true inside a `<GlassProvider>`. Form fields
+ * Tells whether the glass applies here: true inside a `<GlassProvider>`. Form fields
  * switch to the glass variant when no explicit variant is set. Popover, Menu,
  * and Tooltip read the flag themselves through {@link useResolvedGlass}, and
  * their `glass` prop overrides it. Dialog, Drawer, and Sheet do not read the
@@ -14,7 +18,7 @@ import { createContext } from '../../core/create-context'
  * not read the flag.
  * Read at the leaf; does not compose into size resolution.
  */
-export const [GlassContext, useGlass] = createContext<boolean>('Glass', { default: false })
+export const useGlass = glass[1]
 
 /**
  * True while the Surfaces setting of the reader is `'glass'`.

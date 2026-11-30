@@ -26,6 +26,11 @@ export type ToastViewportContextValue = {
 	handleExitComplete: () => void
 }
 
+const toast = createContext<ToastContextValue>('Toast')
+
+/** The toast API of the nearest `<ToastProvider>`, which {@link useToast} reads. */
+export const ToastContext = toast[0]
+
 /**
  * Caller-facing toast API from the nearest `<ToastProvider>`: `toast(data)`
  * enqueues a toast and returns its id, `dismiss(id)` removes it.
@@ -35,7 +40,7 @@ export type ToastViewportContextValue = {
  * works anywhere under it with no setup. A `ToastProvider` in the subtree
  * gives its descendants a queue of their own. Throws outside a provider.
  */
-export const [ToastContext, useToast] = createContext<ToastContextValue>('Toast')
+export const useToast = toast[1]
 
 /**
  * Viewport state the `<Toast>` viewport consumes: the live toast list plus the

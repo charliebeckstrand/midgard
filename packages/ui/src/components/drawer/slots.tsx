@@ -54,43 +54,50 @@ const Close = createPanelClose('drawer')
  */
 const ClosableHeader = createPanelHeader('drawer', Header)
 
+/**
+ * `<div>` scroll region for the drawer's main content; fills remaining height and scrolls on overflow.
+ * Its side inset is a margin, so the focus ring of the body shows inside the
+ * panel. Give `mx-0`, not `px-0`, for a body as wide as the panel.
+ */
+export const DrawerBody = Body
+
+/**
+ * `<div>` wrapper that fills the remaining height of the drawer. It can hold the body
+ * and the footer, for example in a form, and the footer stays at the foot of the panel.
+ */
+export const DrawerContent = Content
+
+/**
+ * The footer that {@link Drawer} renders after its children while no `DrawerFooter` is
+ * mounted. Its child is the content of the row.
+ *
+ * @internal
+ */
+export const DrawerDefaultFooter = DefaultFooter
+
+/** `<p>` supporting copy; registers as the drawer's `aria-describedby` target. */
+export const DrawerDescription = Description
+
+/**
+ * `<div>` action row pinned to the drawer's foot. It replaces the default footer of
+ * the drawer, which holds the standard Close button.
+ */
+export const DrawerFooter = Footer
+
+/**
+ * Opens the panel of the enclosing {@link Drawer}. A single element child is cloned, and a
+ * click on it opens the panel. The trigger stamps `aria-haspopup="dialog"`, `aria-expanded`,
+ * and, while the panel is open, `aria-controls`. It stamps `data-open` while the panel is
+ * open, and `data-disabled` while it is disabled. It must be inside the `<Drawer>` root.
+ * Aliases the shared `PanelTrigger` primitive.
+ */
+export const DrawerTrigger = PanelTrigger
+
+/** `h{level}` heading, `<h2>` by default; registers as the drawer's `aria-labelledby` target with density-scaled type. */
+export const DrawerTitle = Title
+
 export {
-	/**
-	 * `<div>` scroll region for the drawer's main content; fills remaining height and scrolls on overflow.
-	 * Its side inset is a margin, so the focus ring of the body shows inside the
-	 * panel. Give `mx-0`, not `px-0`, for a body as wide as the panel.
-	 */
-	Body as DrawerBody,
 	ClosableHeader as DrawerHeader,
 	Close as DrawerClose,
-	/**
-	 * `<div>` wrapper that fills the remaining height of the drawer. It can hold the body
-	 * and the footer, for example in a form, and the footer stays at the foot of the panel.
-	 */
-	Content as DrawerContent,
-	/**
-	 * The footer that {@link Drawer} renders after its children while no `DrawerFooter` is
-	 * mounted. Its child is the content of the row.
-	 *
-	 * @internal
-	 */
-	DefaultFooter as DrawerDefaultFooter,
-	/** `<p>` supporting copy; registers as the drawer's `aria-describedby` target. */
-	Description as DrawerDescription,
-	/**
-	 * `<div>` action row pinned to the drawer's foot. It replaces the default footer of
-	 * the drawer, which holds the standard Close button.
-	 */
-	Footer as DrawerFooter,
-	/**
-	 * Opens the panel of the enclosing {@link Drawer}. A single element child is cloned, and a
-	 * click on it opens the panel. The trigger stamps `aria-haspopup="dialog"`, `aria-expanded`,
-	 * and, while the panel is open, `aria-controls`. It stamps `data-open` while the panel is
-	 * open, and `data-disabled` while it is disabled. It must be inside the `<Drawer>` root.
-	 * Aliases the shared `PanelTrigger` primitive.
-	 */
-	PanelTrigger as DrawerTrigger,
 	type PanelTriggerProps as DrawerTriggerProps,
-	/** `h{level}` heading, `<h2>` by default; registers as the drawer's `aria-labelledby` target with density-scaled type. */
-	Title as DrawerTitle,
 }

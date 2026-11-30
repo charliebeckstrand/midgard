@@ -52,6 +52,11 @@ type AccordionItemContextValue = {
 	panelProps: A11yDisclosure['panelProps']
 }
 
+const accordionItem = createContext<AccordionItemContextValue>('AccordionItem')
+
+/** The state of the enclosing {@link AccordionItem}, which {@link useAccordionItem} reads. */
+export const AccordionItemContext = accordionItem[0]
+
 /**
  * Reads the enclosing {@link AccordionItem} state: its `value`, its open flag and
  * `toggle`, its `disabled` flag, and the a11y `triggerProps`/`panelProps` wiring.
@@ -62,5 +67,4 @@ type AccordionItemContextValue = {
  * custom trigger that spreads `triggerProps` takes part in the arrow keys of the
  * accordion, as an `<AccordionTrigger>` does.
  */
-export const [AccordionItemContext, useAccordionItem] =
-	createContext<AccordionItemContextValue>('AccordionItem')
+export const useAccordionItem = accordionItem[1]

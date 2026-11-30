@@ -1,22 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import {
-	getLeadingCommentRanges,
-	isBindingElement,
-	isExportSpecifier,
-	isNamedExports,
-	isVariableDeclaration,
-	isVariableDeclarationList,
-	type Node,
-} from 'typescript/unstable/ast'
-import {
-	type Checker,
-	type Project,
-	SymbolFlags,
-	type Symbol as TsSymbol,
-} from 'typescript/unstable/sync'
+import { type Checker, SymbolFlags, type Symbol as TsSymbol } from 'typescript/unstable/sync'
 import { afterAll, describe, expect, it } from 'vitest'
-import { docComments } from '../helpers/ts-ast'
 import { startTypeScript, type TypeScriptServer } from '../helpers/ts-server'
 import { srcDir, srcRelative } from '../helpers/walk-source'
 
@@ -25,18 +10,13 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // undocumented exports across the a11y option and return shapes, the Sidebar
 // props aliases, the types-only recipe barrel, and the toast types.
 //
-// A text scan cannot decide this. A doccomment legally sits in one of three
-// places, and only the first is a plain declaration:
-//
-//   1. On the declaration: /** … */ export type Foo = …
-//   2. On an export specifier: export { /** … */ Body as DialogBody }
-//   3. On a destructured pair: /** … */ export const [Ctx, useCtx] =
-//                               createContext<T>('Name')
-//
-// A scan that reads only case 1 reports a false gap for the slot re-export
-// family (Dialog/Drawer/Sheet/Listbox) and for every `createContext` hook. So
-// this test walks the real export chain with the compiler API and accepts a
-// doccomment at any hop, which is what a consumer's editor resolves.
+// The test asks the checker for the documentation of each export, which is the
+// text that the hover of an editor shows. A doccomment counts only where the
+// checker reads it. The checker reads no doccomment on an export specifier, and
+// no doccomment on a statement that destructures an array, such as the tuple of
+// `createContext`. Thus a name from such a statement takes its own declaration
+// with the doccomment (CONVENTIONS.md §12.1). An object destructure takes the
+// doccomment of the property that it reads, such as a slot of `createPanel`.
 //
 // Building that program makes this the slowest test in its project by a wide
 // margin, so it reads no more than it resolves
@@ -111,113 +91,35 @@ const PROGRAM_OPTIONS = {
  * the text of each dependency, and `PROGRAM_OPTIONS` drops the library. The
  * program then has fewer files and much less text. The server parses in
  * parallel, so the smaller program builds faster.
- * The walk takes most of the rest, because each hop of an alias chain is a
- * call to the server.
  *
- * None of it is read. The walk reports only on declarations this package wrote,
- * and across all 1,532 barrel exports no hop of any alias chain lands in a
- * dependency: verified by diffing the per-export verdicts against the full
- * program. Resolution itself is untouched, so a re-export *through* a dependency
- * still resolves; only the file's text is withheld. Were the package to start
- * re-exporting a third-party symbol, that symbol would carry no readable
- * doccomment here and the test would report it as a gap: a loud failure rather
- * than a silent pass.
+ * The test reads no text of a dependency, because each export of a barrel
+ * resolves to a declaration of this package. Resolution itself is untouched,
+ * so a re-export through a dependency still resolves, and only the text of the
+ * file is withheld. A re-export of a third-party symbol thus has no
+ * documentation here, and the test reports it as a gap: a loud failure, not a
+ * silent pass. Such an export takes a declaration of this package with its
+ * doccomment, as `primitives/intl/types.ts` does.
  *
- * The standing precondition, since both cuts land on the same side of it: no
- * type in this program resolves. Only declaration nodes and comment trivia are
- * valid to read from it, which is all {@link hasDoc} asks for.
+ * The types of the package resolve, because the server reads each source of
+ * the package. The checker reads the doccomment of a slot through the type of
+ * its factory, which is a type of the package.
  */
 function withheld(file: string): boolean {
 	return file.includes('/node_modules/') && !file.endsWith('/package.json')
 }
 
-/**
- * Every hop of a symbol's re-export chain, nearest first. A doccomment on any
- * hop reaches the consumer, so all of them are read before a gap is reported.
- */
-function aliasChain(checker: Checker, symbol: TsSymbol): TsSymbol[] {
-	const chain = [symbol]
+/** True when the checker gives documentation for `symbol` or for the symbol that it aliases. */
+function documented(checker: Checker, symbol: TsSymbol): boolean {
+	const target = symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
 
-	let cursor = symbol
-
-	// Bounded: a re-export chain deeper than this is a structural problem the
-	// filename and barrel boundary tests already catch.
-	for (let hop = 0; hop < 12 && cursor.flags & SymbolFlags.Alias; hop++) {
-		const next = checker.getImmediateAliasedSymbol(cursor)
-
-		// A symbol of the API is a handle, and its id names the symbol of the
-		// checker.
-		if (!next || chain.some((symbol) => symbol.id === next.id)) break
-
-		chain.push(next)
-
-		cursor = next
-	}
-
-	return chain
-}
-
-/** True when `node`'s leading trivia opens with a doccomment. */
-function leadingDoc(node: Node): boolean {
-	const source = node.getSourceFile().text
-
-	const ranges = getLeadingCommentRanges(source, node.getFullStart()) ?? []
-
-	return ranges.some((range) => source.slice(range.pos, range.end).startsWith('/**'))
-}
-
-/** True when any hop of `chain` carries a `/** … *\/` doccomment. */
-function hasDoc(project: Project, chain: readonly TsSymbol[]): boolean {
-	for (const hop of chain) {
-		for (const handle of hop.declarations) {
-			const declaration = handle.resolve(project)
-
-			// A declaration that the project cannot give has no doccomment to read,
-			// so the export stays a gap.
-			if (!declaration) continue
-
-			// A variable declaration and a destructured binding both carry their
-			// doccomment on the enclosing statement, not on the declaration.
-			let node: Node = declaration
-
-			while (isBindingElement(node)) node = node.parent
-
-			if (isVariableDeclaration(node) || isVariableDeclarationList(node)) {
-				node = isVariableDeclaration(node) ? node.parent.parent : node.parent
-			}
-
-			if (docComments(node).length > 0) return true
-
-			// An export specifier's doccomment is leading trivia, which the JSDoc
-			// parser does not attach to the specifier node.
-			if (leadingDoc(node)) return true
-
-			// A lone re-export carries its doccomment above the statement rather
-			// than inside the braces: `/** … */ export { useFormActions }`. Only a
-			// single-specifier clause qualifies: a doc above a multi-name clause
-			// documents none of them in particular.
-			if (isExportSpecifier(node)) {
-				const clause = node.parent
-
-				// The parent of a specifier is always its clause. The type of
-				// TypeScript 7 gives the parent only as a node.
-				if (isNamedExports(clause) && clause.elements.length === 1 && leadingDoc(clause.parent)) {
-					return true
-				}
-			}
-		}
-	}
-
-	return false
+	return checker.getDocumentationCommentOfSymbol(target).trim() !== ''
 }
 
 /** Each barrel export with no doccomment, as `barrel → name`. */
 function undocumentedExports(server: TypeScriptServer): string[] {
 	const barrels = barrelFiles()
 
-	const project = server.open(barrels, PROGRAM_OPTIONS)
-
-	const { program, checker } = project
+	const { program, checker } = server.open(barrels, PROGRAM_OPTIONS)
 
 	const violations: string[] = []
 
@@ -235,7 +137,7 @@ function undocumentedExports(server: TypeScriptServer): string[] {
 		if (!moduleSymbol) continue
 
 		for (const exported of checker.getExportsOfModule(moduleSymbol)) {
-			if (hasDoc(project, aliasChain(checker, exported))) continue
+			if (documented(checker, exported)) continue
 
 			violations.push(`${srcRelative(barrel)} → ${exported.name}`)
 		}

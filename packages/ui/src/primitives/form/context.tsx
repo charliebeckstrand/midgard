@@ -55,9 +55,9 @@ const [FormStoreContext, useFormStoreContext] = createContext<FormStore | undefi
 	default: undefined,
 })
 
-const [FormActionsContext, useFormActions] = createContext<FormActions | undefined>('FormActions', {
-	default: undefined,
-})
+const formActions = createContext<FormActions | undefined>('FormActions', { default: undefined })
+
+const FormActionsContext = formActions[0]
 
 /**
  * Returns the enclosing form's {@link FormActions} (imperative mutators), or
@@ -68,7 +68,7 @@ const [FormActionsContext, useFormActions] = createContext<FormActions | undefin
  * @see {@link useFormField} for per-field value/error subscription.
  * @see {@link useFormStatus} for the form-level flags.
  */
-export { useFormActions }
+export const useFormActions = formActions[1]
 
 const [FormResetContext, useFormResetContext] = createContext<number>('FormReset', { default: 0 })
 

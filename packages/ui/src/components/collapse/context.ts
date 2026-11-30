@@ -19,6 +19,11 @@ type CollapseContextValue = {
 	panelProps: A11yDisclosure['panelProps']
 }
 
+const collapse = createContext<CollapseContextValue>('Collapse')
+
+/** The state of the enclosing {@link Collapse}, which {@link useCollapseContext} reads. */
+export const CollapseContext = collapse[0]
+
 /**
  * Reads the enclosing {@link Collapse} state: its open flag and `toggle`, the resolved
  * `animate` and `mount` policies, the root's arrival and close callbacks, and the a11y
@@ -28,4 +33,4 @@ type CollapseContextValue = {
  * Must be called inside `<Collapse>`; throws otherwise. Powers `<CollapseTrigger>`
  * and `<CollapsePanel>`, and is exposed for custom trigger/panel compositions.
  */
-export const [CollapseContext, useCollapseContext] = createContext<CollapseContextValue>('Collapse')
+export const useCollapseContext = collapse[1]

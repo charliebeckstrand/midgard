@@ -54,8 +54,18 @@ export type ControlContextValue = {
 	isMounted?: () => boolean
 }
 
+const control = createContext<ControlContextValue | undefined>('Control', {
+	default: undefined,
+})
+
 /**
- * Form-field cascade. Provided by `<Control>` (and `<Field>` on its behalf).
+ * The form-field cascade that `<Control>` provides, and `<Field>` on its
+ * behalf. {@link useControl} reads it.
+ */
+export const ControlContext = control[0]
+
+/**
+ * Reads the form-field cascade of the enclosing `<Control>` or `<Field>`.
  * Carries id, autoComplete, disabled, readOnly, required, severity, and
  * variant: every prop a nested form field can inherit. Also the data bridge
  * between `<Field>` (label, help, errors, validation) and the underlying
@@ -69,10 +79,7 @@ export type ControlContextValue = {
  * `<Control>` / `<Field>` is mounted above the caller.
  * @see {@link useControlProps} for the shared resolution helper.
  */
-export const [ControlContext, useControl] = createContext<ControlContextValue | undefined>(
-	'Control',
-	{ default: undefined },
-)
+export const useControl = control[1]
 
 /**
  * A registry of the control ids of named fields, such as the registry of a

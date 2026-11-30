@@ -23,14 +23,18 @@ export type FormFiltersContextValue = {
 	layout: FormFiltersLayout
 }
 
+const formFilters = createContext<FormFiltersContextValue>('FormFilters')
+
+/** The state of the enclosing {@link FormFilters} bar, which {@link useFormFilters} reads. */
+export const FormFiltersContext = formFilters[0]
+
 /**
  * Reads the enclosing {@link FormFilters} context.
  *
  * @returns The bar's {@link FormFiltersContextValue}.
  * @throws If called outside a `FormFilters`.
  */
-export const [FormFiltersContext, useFormFilters] =
-	createContext<FormFiltersContextValue>('FormFilters')
+export const useFormFilters = formFilters[1]
 
 /**
  * The accessible name of the enclosing {@link FormFilters} bar: its
