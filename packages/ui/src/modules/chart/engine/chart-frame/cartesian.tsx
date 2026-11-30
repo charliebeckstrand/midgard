@@ -1,10 +1,11 @@
 import type { ReactElement, ReactNode } from 'react'
 import type { AccessibleName } from '../../../../types/accessible-name'
 import { once } from '../../../../utilities/once'
+import { resolveOption } from '../../../../utilities/resolve-option'
 import { ChartCartesianAxes } from '../chart-axes/cartesian'
 import type { ChartValueAxisId } from '../chart-axes/schema'
 import { ChartCallouts } from '../chart-callouts'
-import { ChartCrosshair, type Crosshair, resolveCrosshair } from '../chart-crosshair'
+import { ChartCrosshair, type ChartCrosshairOptions, resolveCrosshair } from '../chart-crosshair'
 import { placeCallouts } from '../chart-geometry/callout'
 import {
 	type CategoryLabelBox,
@@ -41,7 +42,7 @@ import {
 import { snappedSeriesAt, snapTargets } from '../chart-snap'
 import { resolveTooltip } from '../chart-tooltip'
 import {
-	type ChartValueLabelConfig,
+	type ChartValueLabelOptions,
 	ChartValueLabels,
 	cartesianValueLabels,
 } from '../chart-value-labels'
@@ -114,7 +115,7 @@ export type ChartCartesianFrameProps = AccessibleName &
 		 * The crosshair to draw when the `crosshair` prop is unset.
 		 * @defaultValue no crosshair.
 		 */
-		defaultCrosshair?: Crosshair
+		defaultCrosshair?: ChartCrosshairOptions
 		/**
 		 * Draw the crosshair over the marks, as a bar chart does. Off, the crosshair
 		 * draws under the marks, as on the line charts.
@@ -155,7 +156,7 @@ export type ChartCartesianFrameProps = AccessibleName &
 		 * its label on it in place of its hover tooltip, its keyboard stop, and its
 		 * legend chip.
 		 */
-		labels?: ChartValueLabelConfig
+		labels?: ChartValueLabelOptions
 		/**
 		 * The drawn line and area series, in the order the labels resolve their
 		 * overlaps. They carry the point value labels, and their point markers break
@@ -350,6 +351,9 @@ function cartesianTargetAt(hit: CartesianHit): ChartTargetAt {
 	}
 }
 
+/** The standing reference labels with no settings: each shows its value. */
+const REFERENCE_LABEL_DEFAULTS = { value: true }
+
 /** A series with no values, which labels nothing. Only a stale index reads it. @internal */
 const NO_VALUES: { values: (number | null)[]; axis: ChartValueAxisId } = { values: [], axis: 'y' }
 
@@ -515,9 +519,11 @@ export function ChartCartesianFrame({
 	// switch. The spark tier draws no label, so it places none.
 	const spark = chart.tier === 'spark'
 
-	const standing = Boolean(labels?.references) && !spark
+	const references = resolveOption(labels?.references, REFERENCE_LABEL_DEFAULTS)
 
-	const withValue = typeof labels?.references !== 'object' || labels.references.value !== false
+	const standing = references !== null && !spark
+
+	const withValue = (references ?? REFERENCE_LABEL_DEFAULTS).value
 
 	// A hidden series drops its labels and its points at once, though the layout
 	// holds its place while its marks play their exit.

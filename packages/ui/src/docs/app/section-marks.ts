@@ -81,8 +81,8 @@ export function sectionRules(sections: readonly string[]): string {
 
 			return [
 				`${root} ${hidden} [data-slot="collapse-panel"]{display:none}`,
-				`${root} ${hidden} [data-slot="collapse-trigger"] svg{rotate:-90deg}`,
-				`${root} ${hidden} [data-slot="collapse-trigger"] svg:dir(rtl){rotate:90deg}`,
+				`${root} ${hidden} [data-docs-chevron]{rotate:-90deg}`,
+				`${root} ${hidden} [data-docs-chevron]:dir(rtl){rotate:90deg}`,
 				`${root} [data-slot="sidebar"]:has(${hidden}) [data-docs-rail="${section}"]{display:none}`,
 			].join('')
 		})

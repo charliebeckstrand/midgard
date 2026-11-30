@@ -7,7 +7,7 @@ import { useControlProps } from '../control/use-control-props'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
 import type { FileUploadHiddenInputProps } from './file-upload-hidden-input'
 import { describeSelection, type FileRejection } from './file-upload-utilities'
-import type { FileUploadSharedProps } from './types'
+import type { FileUploadBaseProps } from './types'
 import { useFileUploadHandlers } from './use-file-upload-handlers'
 
 /**
@@ -51,7 +51,7 @@ export type FileUploadRenderState = ReturnType<typeof useFileUploadHandlers> & {
  *
  * @internal
  */
-export function splitProps<P extends FileUploadSharedProps>({
+export function splitProps<P extends FileUploadBaseProps>({
 	name,
 	value,
 	defaultValue,
@@ -70,7 +70,7 @@ export function splitProps<P extends FileUploadSharedProps>({
 	onDragOverChange,
 	...rest
 }: P) {
-	const shared: FileUploadSharedProps = {
+	const shared: FileUploadBaseProps = {
 		name,
 		value,
 		defaultValue,
@@ -104,7 +104,7 @@ export function splitProps<P extends FileUploadSharedProps>({
  *
  * @internal
  */
-export function useFileUploadState(props: FileUploadSharedProps): FileUploadRenderState {
+export function useFileUploadState(props: FileUploadBaseProps): FileUploadRenderState {
 	const { multiple, maxCount, invalidMessage, ...options } = props
 
 	const intl = useIntl()

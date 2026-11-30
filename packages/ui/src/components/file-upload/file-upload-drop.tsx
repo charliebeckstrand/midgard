@@ -29,7 +29,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
 import { FileUploadHiddenInput } from './file-upload-hidden-input'
 import { fileUploadMessages } from './file-upload-messages'
 import { formatFileNames, selectionSummary, triggerLabel } from './file-upload-utilities'
-import type { FileUploadSharedProps } from './types'
+import type { FileUploadBaseProps } from './types'
 import { splitProps, useFileUploadState } from './use-file-upload-state'
 
 /**
@@ -38,7 +38,7 @@ import { splitProps, useFileUploadState } from './use-file-upload-state'
  * is empty, or else a `<div>`. `defaultValue` holds files.
  */
 export type FileUploadDropProps = Omit<HTMLAttributes<HTMLElement>, 'defaultValue'> &
-	FileUploadSharedProps & {
+	FileUploadBaseProps & {
 		/**
 		 * Replaces the built-in icon-and-prompt inside the empty zone, and names the
 		 * hidden input. The zone keeps its own height; set another through

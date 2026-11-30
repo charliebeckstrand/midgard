@@ -3,7 +3,7 @@ import {
 	AreaChart,
 	BarChart,
 	BubbleChart,
-	type ChartContextMenuConfig,
+	type ChartContextMenuOptions,
 	ChartHeaderActionsFallback,
 	type ChartHeaderActionsFallbackProps,
 	ChoroplethChart,
@@ -45,7 +45,7 @@ const REGIONS: Region[] = [
 ]
 
 /** Each kind of chart, with its data or with none. */
-function charts(full: boolean, contextMenu?: ChartContextMenuConfig): [string, ChartElement][] {
+function charts(full: boolean, contextMenu?: ChartContextMenuOptions): [string, ChartElement][] {
 	const rows = full ? ROWS : []
 
 	const props = { title: 'Revenue', 'aria-label': 'Revenue', contextMenu }
@@ -152,7 +152,7 @@ describe('ChartHeaderActionsFallback', () => {
 		index === null ? [] : [{ key: 'drill', label: `Drill ${index}`, onAction: noop }],
 	)
 
-	it.each<[string, ChartContextMenuConfig | false | undefined, string[]]>([
+	it.each<[string, ChartContextMenuOptions | false | undefined, string[]]>([
 		['the default menu', undefined, ['chart-view-data']],
 		['a menu button', { button: true }, ['chart-view-data', 'chart-menu-button']],
 		['the menu off', false, []],

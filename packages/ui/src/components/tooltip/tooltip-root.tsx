@@ -4,7 +4,7 @@ import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLazyModule } from '../../hooks/use-lazy-module'
 import { noop, noopSubscribe } from '../../utilities/noop'
 import { TooltipContext, type TooltipContextValue, TooltipTriggerContext } from './context'
-import type { TooltipOptions, TooltipProps } from './tooltip'
+import type { TooltipBaseProps, TooltipProps } from './tooltip'
 import { tooltipBody } from './tooltip-body-loader'
 import { isTooltipOpen, useTooltipIntent } from './use-tooltip-intent'
 import type { TooltipState } from './use-tooltip-state'
@@ -19,7 +19,8 @@ const noProps = () => ({})
 const serverModule = () => null
 
 /** Props for {@link TooltipRoot}. @internal */
-export type TooltipRootProps = TooltipOptions & Pick<TooltipProps, 'echo'> & { children: ReactNode }
+export type TooltipRootProps = TooltipBaseProps &
+	Pick<TooltipProps, 'echo'> & { children: ReactNode }
 
 /**
  * The client part of `Tooltip`: the state of a compound tooltip. It

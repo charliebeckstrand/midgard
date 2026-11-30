@@ -6,7 +6,7 @@
  */
 
 import { compactTickFormat, readoutFormat, tickFormat } from '../../../../utilities/format-number'
-import type { CartesianAxes, ChartValueAxisId } from '../chart-axes/schema'
+import type { ChartCartesianAxesOptions, ChartValueAxisId } from '../chart-axes/schema'
 import type { CartesianLayout, ChartValueAxisInput } from '../chart-layout'
 import {
 	type ChartReferenceLine,
@@ -27,7 +27,7 @@ import { type StackMode, stackEdges } from './stack'
  * @internal
  */
 export function axisScales(
-	axes: Partial<CartesianAxes>,
+	axes: Partial<ChartCartesianAxesOptions>,
 	stack: StackMode,
 ): Record<ChartValueAxisId, 'linear' | 'log'> {
 	const spacing = (axis: ChartValueAxisId) =>
@@ -109,7 +109,7 @@ type ResolvedValueAxes = {
  */
 export function resolveValueAxes<T>(
 	props: Pick<CartesianChartProps<T>, 'formatValue' | 'reference'>,
-	axes: Partial<CartesianAxes>,
+	axes: Partial<ChartCartesianAxesOptions>,
 	visible: SeriesMeta[],
 	stack: StackMode,
 	data: T[],
@@ -209,7 +209,7 @@ export function axisReadoutFormat(
  * @internal
  */
 export function buildGrid(
-	axes: Partial<CartesianAxes>,
+	axes: Partial<ChartCartesianAxesOptions>,
 	layout: CartesianLayout,
 	grid: boolean,
 ): number[] {
@@ -238,7 +238,7 @@ export function buildGrid(
  * @internal
  */
 export function buildCategoryGrid(
-	axes: Partial<CartesianAxes>,
+	axes: Partial<ChartCartesianAxesOptions>,
 	layout: CartesianLayout,
 	count: number,
 	grid: boolean,

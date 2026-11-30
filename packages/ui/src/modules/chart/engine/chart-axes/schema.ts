@@ -3,9 +3,11 @@
  * resolver that reads the `axes` prop's boolean-or-object union.
  */
 
+import { resolveOption } from '../../../../utilities/resolve-option'
+
 /**
  * Which value axis a series or reference line reads against: the key of the
- * chart's {@link CartesianAxes | axes} object configuring it. That is the
+ * chart's {@link ChartCartesianAxesOptions | axes} object configuring it. That is the
  * primary `'y'` axis or the secondary `'y2'`. The names are roles, not
  * geometry. `y` lines the left gutter and `y2` the right when vertical. The
  * transpose under `orientation="horizontal"` moves them to the bottom and top,
@@ -15,7 +17,7 @@ export type ChartValueAxisId = 'y' | 'y2'
 
 /**
  * One value axis's configuration: a `y` / `y2` entry of a cartesian chart's
- * {@link CartesianAxes | axes} object, or either {@link ScatterAxes} entry of a
+ * {@link ChartCartesianAxesOptions | axes} object, or either {@link ScatterChartAxesOptions} entry of a
  * point chart's. An independent domain, tick formatter, title, and grid-line
  * participation. Two measures of different scale each read their own axis,
  * instead of sharing one domain. That is a count against a currency, or a rate
@@ -69,7 +71,7 @@ export type ChartValueAxis = {
 
 /**
  * The category (band) axis of a cartesian chart: the `x` entry of its
- * {@link CartesianAxes | axes} object. Types the band axis (plain categories or
+ * {@link ChartCartesianAxesOptions | axes} object. Types the band axis (plain categories or
  * time), formats its labels, rules its between-category dividers, and titles it.
  */
 export type ChartCategoryAxis = {
@@ -143,7 +145,7 @@ export type ChartCategoryAxis = {
  * omitted key keeps that axis's defaults, so a chart names only the axes it
  * tunes.
  */
-export type CartesianAxes = {
+export type ChartCartesianAxesOptions = {
 	/** The category (band) axis. */
 	x?: ChartCategoryAxis
 	/** The primary value axis; every series reads it unless bound to `y2`. */
@@ -160,12 +162,15 @@ export type CartesianAxes = {
  * are value axes here: there is no band axis and no `y2`. Each takes the same
  * domain pins, tick formatter, title, and grid participation.
  */
-export type ScatterAxes = {
+export type ScatterChartAxesOptions = {
 	/** The horizontal value axis. */
 	x?: ChartValueAxis
 	/** The vertical value axis. */
 	y?: ChartValueAxis
 }
+
+/** The options of an `axes` prop that sets none: each axis at its defaults. */
+const NO_AXES = {}
 
 /**
  * Reads an `axes` prop's boolean-or-object union. It reads whether the axis
@@ -177,5 +182,7 @@ export type ScatterAxes = {
 export function resolveAxes<A extends object>(
 	axes: boolean | A | undefined,
 ): { draw: boolean; config: Partial<A> } {
-	return { draw: axes !== false, config: typeof axes === 'object' ? axes : {} }
+	const options = resolveOption<Partial<A>, Partial<A>>(axes ?? true, NO_AXES)
+
+	return { draw: options !== null, config: options ?? NO_AXES }
 }

@@ -19,7 +19,7 @@ import type {
 	MapGeography,
 	MapProjection,
 } from '../../map/engine/types'
-import type { ChartContextMenuConfig } from '../engine/chart-context-menu'
+import type { ChartContextMenuOptions } from '../engine/chart-context-menu'
 import { ChartContextMenu } from '../engine/chart-context-menu'
 import { ChartMenuButton } from '../engine/chart-menu-button'
 import { readoutCell, seriesValues } from '../engine/chart-series'
@@ -225,20 +225,20 @@ export type ChoroplethChartProps<T = never> = AccessibleName & {
 	 * live interactive copy in a large dialog. Then it offers View data and Copy
 	 * data from the `data`, and last the downloads: PNG and JPG (legend
 	 * included), and CSV. View data shows the values in a table in a dialog.
-	 * Pass a config to add custom `items`, place them `'before'` or `'after'` the
-	 * defaults, or drop them with `defaultItems: false`. Set
+	 * Pass the options to add custom `items`, place them `'before'` or `'after'`
+	 * the defaults, or drop them with `defaultItems: false`. Set
 	 * `downloadLegend: false` to export the map without its legend. `false`
-	 * disables the menu, leaving the browser's
-	 * native one.
+	 * removes the menu, and the browser shows its own menu.
 	 *
 	 * A touch screen has no right-click, so there a touch hold on the map opens
 	 * the same menu. Set `button: true` to also show a menu button where the
 	 * primary pointer is coarse. The choropleth draws no header, so the button
 	 * sits in the top end corner of the map. Inside a box that gives a header
 	 * row, such as a dashboard tile, it goes to that row.
-	 * @see {@link ChartContextMenuConfig}
+	 * @defaultValue true
+	 * @see {@link ChartContextMenuOptions}
 	 */
-	contextMenu?: ChartContextMenuConfig | false
+	contextMenu?: boolean | ChartContextMenuOptions
 	className?: string
 }
 

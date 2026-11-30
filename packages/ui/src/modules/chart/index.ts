@@ -5,7 +5,7 @@
  */
 
 export { AreaChart, type AreaChartProps } from './area-chart'
-export { BarChart, type BarChartCells, type BarChartProps } from './bar-chart'
+export { BarChart, type BarChartCellsOptions, type BarChartProps } from './bar-chart'
 export { BubbleChart, type BubbleChartProps } from './bubble-chart'
 export {
 	ChoroplethChart,
@@ -15,31 +15,31 @@ export {
 export { ComboChart, type ComboChartProps } from './combo-chart'
 export { DonutChart, type DonutChartProps } from './donut-chart'
 export type {
-	CartesianAxes,
+	ChartCartesianAxesOptions,
 	ChartCategoryAxis,
 	ChartValueAxis,
 	ChartValueAxisId,
-	ScatterAxes,
+	ScatterChartAxesOptions,
 } from './engine/chart-axes/schema'
 export { type ChartSeriesColor, seriesColor } from './engine/chart-color/palette'
 export type {
-	ChartContextMenuConfig,
+	ChartContextMenuOptions,
 	ChartContextMenuTarget,
 	ChartExportOutcome,
 } from './engine/chart-context-menu'
-export type { Crosshair } from './engine/chart-crosshair'
+export type { ChartCrosshairOptions } from './engine/chart-crosshair'
 export type { ChartImageType } from './engine/chart-export'
 export type { ChartAspectRatio } from './engine/chart-frame/sizing'
 export {
 	ChartHeaderActionsFallback,
 	type ChartHeaderActionsFallbackProps,
 } from './engine/chart-header-actions-fallback'
-export type { ChartRangeLegendConfig } from './engine/chart-legend/range'
+export type { ChartRangeLegendOptions } from './engine/chart-legend/range'
 export type {
-	ChartCartesianLegendConfig,
-	ChartLegendConfig,
+	ChartCartesianLegendOptions,
+	ChartLegendOptions,
 	ChartLegendPlacement,
-	ChartLegendReferenceConfig,
+	ChartLegendReferenceOptions,
 } from './engine/chart-legend/schema'
 export type { ChartOrientation } from './engine/chart-orientation'
 export type {
@@ -50,7 +50,7 @@ export type {
 } from './engine/chart-reference'
 export { ChartSkeleton, type ChartSkeletonProps } from './engine/chart-skeleton'
 export type { ChartTier } from './engine/chart-tier'
-export type { ChartTooltipConfig, ChartTooltipTrigger } from './engine/chart-tooltip'
+export type { ChartTooltipOptions, ChartTooltipTrigger } from './engine/chart-tooltip'
 export type {
 	BubbleChartSeries,
 	ChartItemClick,

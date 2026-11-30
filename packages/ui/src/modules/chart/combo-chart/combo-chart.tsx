@@ -18,7 +18,7 @@ import { barMarkAt, washMarkAt } from '../engine/chart-hit-test'
 import { ChartBarMarks } from '../engine/chart-marks/bar'
 import { ChartLineMarks } from '../engine/chart-marks/line'
 import { BAR_SHRINK, LINE_UNDRAW } from '../engine/chart-motion'
-import type { ChartValueLabelConfig } from '../engine/chart-value-labels'
+import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { ChartMarkRef } from '../engine/context'
 import type {
 	CartesianFrameProps,
@@ -59,7 +59,7 @@ export type ComboChartProps<T = never> = AccessibleName &
 		 * it in place of its hover tooltip. Off by default; the tooltip and data table
 		 * carry the full readout.
 		 */
-		labels?: ChartValueLabelConfig
+		labels?: ChartValueLabelOptions
 	}
 
 /** The drawn geometry {@link comboMarkAt} resolves the pointer against. @internal */

@@ -7,7 +7,7 @@
 
 import { compactTickFormat, readoutFormat, tickFormat } from '../../../utilities/format-number'
 import type { ChartAxisTick } from '../engine/chart-axes/axis'
-import type { ChartValueAxis, ScatterAxes } from '../engine/chart-axes/schema'
+import type { ChartValueAxis, ScatterChartAxesOptions } from '../engine/chart-axes/schema'
 import { toLegendItem } from '../engine/chart-cartesian/series'
 import type { ChartPaint } from '../engine/chart-color/paint'
 import { seriesPaint } from '../engine/chart-color/palette'
@@ -186,7 +186,7 @@ type ScatterFormats = {
  * @internal
  */
 export function scatterFormats(
-	axes: Partial<ScatterAxes>,
+	axes: Partial<ScatterChartAxesOptions>,
 	formatValue: ((value: number) => string) | undefined,
 	locale: string | undefined,
 	compact: boolean,

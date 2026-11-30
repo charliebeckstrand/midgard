@@ -518,7 +518,7 @@ function sharedDimmed(
 }
 
 /** Props for {@link MapPointsShared}. @internal */
-type MapPointsSharedProps = {
+type MapPointsBaseProps = {
 	summary: MapSharedCluster
 	/** The index of the summary in the groups of the set that draws it, which is its stop. */
 	index: number
@@ -569,7 +569,7 @@ function MapPointsShared({
 	unitsPerPixel,
 	hit,
 	onPointerLeave,
-}: MapPointsSharedProps) {
+}: MapPointsBaseProps) {
 	const { colors, report, recede } = useMapPlat()
 
 	const dimmed = useMapPointed(

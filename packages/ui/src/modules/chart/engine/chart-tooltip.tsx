@@ -2,6 +2,7 @@
 
 import { type RefObject, useMemo } from 'react'
 import { TooltipPointer } from '../../../components/tooltip/tooltip-pointer'
+import { resolveOption } from '../../../utilities/resolve-option'
 import {
 	bandCoord,
 	type ChartOrientation,
@@ -24,12 +25,11 @@ import type { ChartReadout, ChartReadoutNote, ChartReadoutSource } from './types
 export type ChartTooltipTrigger = 'hover' | 'click'
 
 /**
- * The object form of a chart's `tooltip` prop: the tooltip stays on, its
- * `trigger` choosing how it opens. The prop also takes a bare boolean: `true`
- * for the hover default, `false` to drop the tooltip. The object is only needed
- * to switch the trigger.
+ * The options of the `tooltip` prop of a chart. The options keep the tooltip
+ * on, and `trigger` selects how it opens. The prop also takes a boolean:
+ * `true` gives the hover default, and `false` removes the tooltip.
  */
-export type ChartTooltipConfig = {
+export type ChartTooltipOptions = {
 	/**
 	 * Whether the readout tracks the pointer (`'hover'`) or waits for a click
 	 * (`'click'`).
@@ -52,20 +52,22 @@ export type ResolvedTooltip = {
 	trigger: ChartTooltipTrigger
 }
 
+/** The options of a chart tooltip that sets none. */
+const TOOLTIP_DEFAULTS: Required<ChartTooltipOptions> = { trigger: 'hover' }
+
 /**
- * Resolves the `tooltip` prop's boolean-or-object union to a {@link ResolvedTooltip}.
- * `undefined` and `true` are the shown hover default, and `false` drops the
- * readout. The object form is always shown on its own `trigger` (hover when
- * unset).
+ * Reads the `tooltip` prop of a chart into a {@link ResolvedTooltip}. The
+ * tooltip is on by default, so `undefined` and `true` give the hover default.
+ * `false` removes the readout.
  *
  * @internal
  */
-export function resolveTooltip(tooltip: boolean | ChartTooltipConfig | undefined): ResolvedTooltip {
-	if (tooltip === undefined || tooltip === true) return { show: true, trigger: 'hover' }
+export function resolveTooltip(
+	tooltip: boolean | ChartTooltipOptions | undefined,
+): ResolvedTooltip {
+	const options = resolveOption(tooltip ?? true, TOOLTIP_DEFAULTS)
 
-	if (tooltip === false) return { show: false, trigger: 'hover' }
-
-	return { show: true, trigger: tooltip.trigger ?? 'hover' }
+	return { show: options !== null, trigger: (options ?? TOOLTIP_DEFAULTS).trigger }
 }
 
 /** Props for {@link ChartTooltip}. @internal */

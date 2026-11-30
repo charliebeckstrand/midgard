@@ -18,7 +18,7 @@ import type { Binning } from '../../../utilities/color-scale'
 import { getOrCompute } from '../../../utilities/get-or-compute'
 import { parseNumeric } from '../../../utilities/parse-numeric'
 import { sameElements } from '../../../utilities/same-elements'
-import type { ChartRangeLegendConfig } from '../engine/chart-legend/range'
+import type { ChartRangeLegendOptions } from '../engine/chart-legend/range'
 import type { ChartLegendPlacement } from '../engine/chart-legend/schema'
 import type { ChartBaseProps, ChartPress, DataKey } from '../engine/types'
 
@@ -172,7 +172,7 @@ export type HeatmapChartProps<T = never> = AccessibleName &
 		 * the plot.
 		 * @defaultValue true
 		 */
-		legend?: boolean | ChartLegendPlacement | ChartRangeLegendConfig
+		legend?: boolean | ChartLegendPlacement | ChartRangeLegendOptions
 	}
 
 /**

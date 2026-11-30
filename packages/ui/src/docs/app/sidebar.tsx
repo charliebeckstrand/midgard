@@ -148,8 +148,9 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 												<SectionIcon section={section} />
 												{label}
 												<Icon
-													icon={ChevronDown}
-													// Closed, the chevron points to the end of the line.
+													// Closed, the chevron points to the end of the line. Before the
+													// stored state applies, the root class turns it by its mark.
+													icon={<ChevronDown data-docs-chevron="" />}
 													className="size-4 shrink-0 -rotate-90 transition-transform in-aria-expanded:rotate-0 motion-reduce:transition-none rtl:rotate-90 rtl:in-aria-expanded:rotate-0"
 												/>
 											</Flex>

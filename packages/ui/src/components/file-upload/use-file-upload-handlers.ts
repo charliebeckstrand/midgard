@@ -14,7 +14,7 @@ import { useReportedChange } from '../../hooks/use-reported-change'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useIntl } from '../../primitives/intl/context'
 import { describeSelection, type FileRejection, partitionFiles } from './file-upload-utilities'
-import type { FileUploadSharedProps } from './types'
+import type { FileUploadBaseProps } from './types'
 
 /**
  * Tells if a drag carries files. The browser keeps `dataTransfer.files` empty
@@ -26,7 +26,7 @@ function carriesFiles(event: DragEvent): boolean {
 }
 
 type FileHandlersOptions = Pick<
-	FileUploadSharedProps,
+	FileUploadBaseProps,
 	| 'name'
 	| 'value'
 	| 'defaultValue'
