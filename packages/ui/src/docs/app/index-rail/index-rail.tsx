@@ -7,7 +7,8 @@ import { useRailGesture } from './use-rail-gesture.ts'
 
 // The index rail at the side of the sidebar body. It has a mark for each
 // section, with the icon of the section, in the order of the sidebar. Without
-// the icons, the mark of a section is a small gap between two lines. While a
+// the icons, a section has a small gap between two lines, which is not a mark,
+// so the rail has the marks of the letters only. While a
 // section is open, a thin line follows its icon, with a band for each letter
 // of its pages. A dot has no letter, so that the rail fits the height of a
 // phone, and the bubble of a gesture or of a mouse shows the letter. The icons keep their
@@ -79,7 +80,7 @@ function useRoom(ref: RefObject<HTMLDivElement | null>) {
  * sections only, and a rail too short for the sections shows no mark.
  *
  * @param isOpen - Whether a section is open, which gives it a dot for each letter.
- * @param icons - Whether the mark of each section shows its icon, or is a gap.
+ * @param icons - Whether each section has the mark of its icon, or a gap that is not a mark.
  */
 export function IndexRail({
 	sections,
@@ -96,7 +97,7 @@ export function IndexRail({
 
 	const groups = getGroups(sections, isOpen, useRoom(railRef), icons)
 
-	const entries = getEntries(groups)
+	const entries = getEntries(groups, icons)
 
 	const jump = (entry: RailEntry) => {
 		if (bodyRef.current) scrollToEntry(bodyRef.current, entry)
@@ -104,10 +105,7 @@ export function IndexRail({
 
 	const { revealed, from, bubble, selected, pointed, at, handlers } = useRailGesture(entries, jump)
 
-	// Without the icons, the mark of a section is a gap that shows nothing, so a mouse on it shows no bubble.
 	const hint = entries.find((entry) => toKey(entry) === pointed)
-
-	const hinted = hint !== undefined && (icons || hint.letter !== undefined)
 
 	return (
 		<div ref={railRef} aria-hidden data-slot="index-rail" className="flex flex-col justify-center">
@@ -133,8 +131,8 @@ export function IndexRail({
 					))}
 					{/* A mouse shows the bubble of the mark under it, and a press the bubble of its selection. */}
 					<RailBubble
-						entry={hinted ? hint : entries.find((entry) => toKey(entry) === selected)}
-						visible={bubble || hinted}
+						entry={hint ?? entries.find((entry) => toKey(entry) === selected)}
+						visible={bubble || hint !== undefined}
 						at={at}
 					/>
 				</div>

@@ -69,9 +69,9 @@ function fits(groups: readonly RailGroup[], room: number | undefined, mark: numb
 
 /**
  * The groups that a rail `room` rem high holds: each section with the letters
- * of each open section, or else the sections with no letters, or else none. A
- * rail without `icons` has a gap for each section, and a gap alone shows
- * nothing, so such a rail has no groups when it has no letters.
+ * of each open section, or else the sections with no letters, or else none.
+ * A rail without `icons` has a gap for each section, and a gap is not an
+ * entry ({@link getEntries}), so such a rail has no sections only.
  */
 export function getGroups(
 	sections: readonly RailSection[],
@@ -83,9 +83,6 @@ export function getGroups(
 
 	const all = toGroups(sections, isOpen)
 
-	// Without the icons, a rail with no letters shows nothing, but its gaps still take a press.
-	if (!icons && all.every((group) => group.letters.length === 0)) return []
-
 	if (fits(all, room, mark)) return all
 
 	const sectionsOnly = toGroups(sections, () => false)
@@ -93,10 +90,15 @@ export function getGroups(
 	return icons && fits(sectionsOnly, room, mark) ? sectionsOnly : []
 }
 
-/** The entries of `groups` in the order of the rail: each section, and after it each of its letters. */
-export function getEntries(groups: readonly RailGroup[]): RailEntry[] {
+/**
+ * The entries of `groups` in the order of the rail: each section, and after
+ * it each of its letters. A rail without `icons` has a gap for each section,
+ * and a gap shows nothing, so it is not an entry: such a rail has the letters
+ * only.
+ */
+export function getEntries(groups: readonly RailGroup[], icons = true): RailEntry[] {
 	return groups.flatMap(({ section, letters }) => [
-		{ section },
+		...(icons ? [{ section }] : []),
 		...letters.map((letter) => ({ section, letter })),
 	])
 }
