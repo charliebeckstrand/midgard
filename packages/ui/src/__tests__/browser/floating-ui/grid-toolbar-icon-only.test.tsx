@@ -82,6 +82,19 @@ describe('grid icon-only toolbar buttons (real browser)', () => {
 		await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
 	})
 
+	it('shows the label of a labeled button under `tooltip: true`, as each tooltip does', async () => {
+		const { manage } = renderGrid({ tooltip: true })
+
+		expect(manage).toHaveAttribute('data-has-label')
+
+		await userEvent.hover(manage)
+
+		expect(await screen.findByRole('tooltip')).toHaveTextContent('Manage columns')
+
+		// The panel echoes the name, so it gives no description.
+		expect(manage).not.toHaveAttribute('aria-describedby')
+	})
+
 	it('gives a labeled button a tooltip of its own content', async () => {
 		const { manage } = renderGrid({ tooltip: 'Show, hide, and order the columns' })
 
