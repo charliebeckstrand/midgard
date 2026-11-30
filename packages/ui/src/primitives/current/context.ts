@@ -137,6 +137,8 @@ export const [CurrentContentsContext, useCurrentContents] = createContext<Curren
  * useful for deferring work, pausing animation, or scoping registrations to the
  * panel in view. Defaults to `true` outside any panel, so ungrouped content always
  * counts as active.
+ *
+ * @internal
  */
 export const [CurrentPanelActiveContext, useCurrentPanelActive] = createContext<boolean>(
 	'CurrentPanelActive',

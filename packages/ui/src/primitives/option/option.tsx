@@ -66,10 +66,10 @@ const slots = k()
  * `onMouseDown` runs first. Its `preventDefault()` does not cancel selection,
  * which is the activation the row exists to perform. The row and its check
  * icon follow the nearest density scope through stepped classes, and they read
- * no context. Memoized: with a stable `onSelect`, an option skips re-rendering
- * when its own `selected` state is unchanged. Committing a selection therefore
- * re-renders only the rows that actually changed, rather than every option in
- * the list.
+ * no context. The keyed selection store of {@link createSelectOption} renders
+ * only the rows whose `selected` state changes, so a commit does not render each
+ * option in the list. The row is also memoized: a render of the option with
+ * the same props, such as for a new host context, skips the row.
  */
 function OptionImpl({
 	children,

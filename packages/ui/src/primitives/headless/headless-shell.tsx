@@ -13,6 +13,7 @@ export type HeadlessShellProps = ComponentProps<'span'>
  * is not chrome: a clear button still clears.
  *
  * @see {@link useHeadlessSlots}: the classes that a headless component drops.
+ * @internal
  */
 export function HeadlessShell({ children, ...props }: HeadlessShellProps) {
 	if (useHeadless()) return children

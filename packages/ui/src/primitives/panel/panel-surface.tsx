@@ -9,9 +9,9 @@ import { useAriaIds } from '../../hooks/use-aria-ids'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useOpenComplete } from '../../hooks/use-open-complete'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
-import { PopoverGlassContext, useReaderGlass } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/panel'
 import { type DelayedFocus, delayFocus } from '../focus/focus-delay'
+import { PopoverGlassContext, useReaderGlass } from '../glass/context'
 import { Overlay } from '../overlay/overlay'
 import { useOverlayContainer } from '../overlay/use-overlay-container'
 import * as m from '../reduced-motion/reduced-motion-elements'
@@ -68,9 +68,8 @@ function splitRoot<T extends object>(props: T): { root: Record<string, unknown>;
 
 /**
  * The animated panel element. A panel that mounts at rest plays no entrance:
- * the move of an overlay that was open in the server render into its portal,
- * or a panel that replaces another (`instant`). It is in its place at the
- * mount, so it calls `onRest` then. The call waits for hydration, because the
+ * the move of an overlay that was open in the server render into its portal.
+ * It is in its place at the mount, so it calls `onRest` then. The call waits for hydration, because the
  * move remounts the panel.
  */
 function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () => void }) {
@@ -129,8 +128,9 @@ function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () =
  * The motion and the click handler come after the other props of the panel
  * element, so they are always those of the family. The ARIA props, of the
  * family and of the consumer, the key handlers of the consumer, and the `id`
- * go on the root of the overlay. The `role` and the `aria-modal` of the family
- * come last. The panel stamps `data-open` while it is open.
+ * of the family go on the root of the overlay. The `aria-controls` of the
+ * trigger names that `id`, so a consumer `id` does not replace it. The `role`
+ * and the `aria-modal` of the family come last. The panel stamps `data-open` while it is open.
  *
  * @internal
  */
