@@ -119,8 +119,8 @@ function DashboardTileHeading({
 	const hasDescription = hasContent(description)
 
 	return (
-		<Tooltip disabled={!enabled} open={held}>
-			<TooltipTrigger aria-describedby={undefined}>
+		<Tooltip echo disabled={!enabled} open={held}>
+			<TooltipTrigger>
 				<div className={slots.heading}>
 					{title !== undefined && (
 						<CardTitle ref={titleRef} id={titleId} level={level} className="truncate">

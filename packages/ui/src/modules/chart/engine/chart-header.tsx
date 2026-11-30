@@ -206,8 +206,8 @@ function ChartHeaderVeil({ title, titleId, subtitle }: ChartHeaderVeilProps) {
 	const [subtitleRef, subtitleCut] = useTruncation<HTMLSpanElement>({ armRef: rootRef })
 
 	return (
-		<Tooltip disabled={!titleCut && !subtitleCut} open={shown && !dismissed}>
-			<TooltipTrigger aria-describedby={undefined}>
+		<Tooltip echo disabled={!titleCut && !subtitleCut} open={shown && !dismissed}>
+			<TooltipTrigger>
 				<Box
 					ref={setVeil}
 					data-slot="chart-header"

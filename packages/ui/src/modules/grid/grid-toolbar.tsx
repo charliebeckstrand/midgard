@@ -93,10 +93,10 @@ function GridToolTooltip({ label, button, children }: GridToolTooltipProps) {
 	if (!button.iconOnly || !button.tooltip) return children
 
 	return (
-		<Tooltip>
+		<Tooltip echo>
 			{/* The tooltip echoes the accessible name, so its description would
 			    repeat the name. */}
-			<TooltipTrigger describes={false}>{children}</TooltipTrigger>
+			<TooltipTrigger>{children}</TooltipTrigger>
 			<TooltipContent>{label}</TooltipContent>
 		</Tooltip>
 	)

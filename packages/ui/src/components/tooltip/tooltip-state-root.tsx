@@ -6,7 +6,7 @@ import { type TooltipState, type TooltipStateOptions, useTooltipState } from './
 import { useTooltipTriggerValue } from './use-tooltip-trigger-value'
 
 /** Props for {@link TooltipStateRoot}. @internal */
-export type TooltipStateRootProps = TooltipStateOptions & { children: ReactNode }
+export type TooltipStateRootProps = TooltipStateOptions & { echo: boolean; children: ReactNode }
 
 /**
  * Runs {@link useTooltipState} for a `<Tooltip>` that mounts after the module
@@ -14,10 +14,10 @@ export type TooltipStateRootProps = TooltipStateOptions & { children: ReactNode 
  * with no lazy state: one render on mount, and no handover.
  * @internal
  */
-export function TooltipStateRoot({ children, ...options }: TooltipStateRootProps) {
+export function TooltipStateRoot({ echo, children, ...options }: TooltipStateRootProps) {
 	const { value } = useTooltipState(options)
 
-	const triggerValue = useTooltipTriggerValue(value)
+	const triggerValue = useTooltipTriggerValue(value, echo)
 
 	return (
 		<TooltipContext value={value}>
