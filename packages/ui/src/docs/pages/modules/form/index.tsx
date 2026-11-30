@@ -3,6 +3,7 @@ import {
 	ApiTable,
 	Example,
 	ExamplePlayground,
+	ExampleState,
 	FrameDefaults,
 	PageTabs,
 } from '../../../kit/index.ts'
@@ -32,6 +33,7 @@ export default function FormPage() {
 					<Example of={SuccessAndFailure} />
 					<Example of={UnsavedChanges} />
 					<Example of={ControlledValues} />
+					<ExampleState of={FormPlayground} state="disabled" />
 				</FrameDefaults>
 			</PageTabs>
 			<ApiTable api={api} />

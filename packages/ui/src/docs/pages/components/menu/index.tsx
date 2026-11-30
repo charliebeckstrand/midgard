@@ -15,7 +15,7 @@ import WithDescriptions from './with-descriptions.tsx'
 export default function MenuPage() {
 	return (
 		<>
-			<ExamplePlayground of={MenuPlayground} api={api} omit={['open', 'placement', 'capped']} />
+			<ExamplePlayground of={MenuPlayground} api={api} omit={['placement', 'capped']} />
 			<Example of={IconsAndShortcuts} />
 			<Example of={Sections} />
 			<Example of={WithDescriptions} />

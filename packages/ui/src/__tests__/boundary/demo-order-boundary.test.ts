@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { basename, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { readExamples } from '../helpers/page-examples.ts'
 import { srcDir, srcRelative, walkSource } from '../helpers/walk-source'
 
 // A component page of the docs lists its examples in one order (CONVENTIONS.md
@@ -9,7 +10,8 @@ import { srcDir, srcRelative, walkSource } from '../helpers/walk-source'
 // features, in the order of this list. The API table comes last.
 //
 // The name of the file of an example gives its kind (§13.5). A name that is not
-// in this list is a feature. A component page shows no Skeleton and no Glass
+// in this list is a feature. An `ExampleState` has the file name of its state,
+// such as `disabled`. A component page shows no Skeleton and no Glass
 // example: the Skeleton page and the Glass page show them.
 const STATES: readonly (readonly [kind: string, test: (name: string) => boolean])[] = [
 	['controlled', (name) => name === 'controlled'],
@@ -28,27 +30,9 @@ function rank(name: string): number {
 // The pages of the components.
 const PAGES = join(srcDir, 'docs', 'pages', 'components')
 
-// An import of an example from its folder, such as `import Controlled from './controlled.tsx'`.
-const IMPORT = /^import (\w+) from '\.\/([\w-]+)\.tsx'$/gm
-
-// An example of the page, such as `<ExampleControlled of={Controlled} />`, with
-// the frame and the name of the example.
-const EXAMPLE = /<(Example(?:Controlled)?)\b[^>]*\bof=\{(\w+)\}/g
-
-/** The frame and the file name of each example of a page, in the order of the page. */
-function frames(content: string): { frame: string; file: string }[] {
-	const files = new Map<string, string>()
-
-	for (const [, name, file] of content.matchAll(IMPORT)) if (name && file) files.set(name, file)
-
-	return [...content.matchAll(EXAMPLE)].flatMap(([, frame, name]) =>
-		frame && name ? [{ frame, file: files.get(name) ?? name }] : [],
-	)
-}
-
 /** The file names of the examples of a page, in the order of the page. */
 function examples(content: string): string[] {
-	return frames(content).map(({ file }) => file)
+	return readExamples(content).map(({ name }) => name)
 }
 
 describe('demo order boundary', () => {
@@ -77,7 +61,7 @@ describe('demo order boundary', () => {
 		const found: string[] = []
 
 		walkSource(join(srcDir, 'docs', 'pages'), (file, content) => {
-			for (const { frame, file: name } of frames(content)) {
+			for (const { frame, name } of readExamples(content)) {
 				if (name === 'controlled' && frame !== 'ExampleControlled') {
 					found.push(`${srcRelative(file)}: ${frame}`)
 				}

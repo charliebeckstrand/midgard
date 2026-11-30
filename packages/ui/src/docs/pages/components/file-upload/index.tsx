@@ -1,9 +1,13 @@
 import api from 'virtual:docs/api/components/file-upload'
-import { ApiTable, Example, ExampleControlled, ExamplePlayground } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	ExampleState,
+} from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
-import Disabled from './disabled.tsx'
 import FileUploadPlayground from './playground.tsx'
-import ReadOnly from './read-only.tsx'
 import RejectedFiles from './rejected-files.tsx'
 import SelectedFiles from './selected-files.tsx'
 import UploadProgress from './upload-progress.tsx'
@@ -16,8 +20,8 @@ export default function FileUploadPage() {
 			<Example of={RejectedFiles} />
 			<Example of={SelectedFiles} />
 			<ExampleControlled of={Controlled} />
-			<Example of={Disabled} />
-			<Example of={ReadOnly} />
+			<ExampleState of={FileUploadPlayground} state="disabled" />
+			<ExampleState of={FileUploadPlayground} state="readOnly" />
 			<ApiTable api={api} />
 		</>
 	)

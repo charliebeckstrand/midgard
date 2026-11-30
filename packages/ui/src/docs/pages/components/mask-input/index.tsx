@@ -4,15 +4,14 @@ import {
 	Example,
 	ExampleControlled,
 	ExamplePlayground,
+	ExampleState,
 	FrameDefaults,
 } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import CustomFormat from './custom-format.tsx'
-import Disabled from './disabled.tsx'
 import InternationalPhone from './international-phone.tsx'
 import MaskInputPlayground from './playground.tsx'
 import PostalCode from './postal-code.tsx'
-import ReadOnly from './read-only.tsx'
 import Validation from './validation.tsx'
 
 export default function MaskInputPage() {
@@ -23,8 +22,8 @@ export default function MaskInputPage() {
 			<Example of={PostalCode} />
 			<Example of={CustomFormat} />
 			<ExampleControlled of={Controlled} />
-			<Example of={Disabled} />
-			<Example of={ReadOnly} />
+			<ExampleState of={MaskInputPlayground} state="disabled" />
+			<ExampleState of={MaskInputPlayground} state="readOnly" />
 			<Example of={Validation} />
 			<ApiTable api={api} />
 		</FrameDefaults>

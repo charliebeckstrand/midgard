@@ -1,5 +1,5 @@
 import api from 'virtual:docs/api/components/shiny-text'
-import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
+import { ApiTable, Example, ExamplePlayground, ExampleState } from '../../../kit/index.ts'
 import Colors from './colors.tsx'
 import Direction from './direction.tsx'
 import ShinyTextPlayground from './playground.tsx'
@@ -14,6 +14,7 @@ export default function ShinyTextPage() {
 			<Example of={Direction} />
 			<Example of={Colors} />
 			<Example of={Spread} />
+			<ExampleState of={ShinyTextPlayground} state="disabled" />
 			<ApiTable api={api} />
 		</>
 	)

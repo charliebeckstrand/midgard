@@ -4,13 +4,12 @@ import {
 	Example,
 	ExampleControlled,
 	ExamplePlayground,
+	ExampleState,
 	FrameDefaults,
 } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
-import Disabled from './disabled.tsx'
 import MaxHeight from './max-height.tsx'
 import TextareaPlayground from './playground.tsx'
-import ReadOnly from './read-only.tsx'
 import Validation from './validation.tsx'
 import WithActions from './with-actions.tsx'
 
@@ -21,8 +20,8 @@ export default function TextareaPage() {
 			<Example of={WithActions} />
 			<Example of={MaxHeight} />
 			<ExampleControlled of={Controlled} />
-			<Example of={Disabled} />
-			<Example of={ReadOnly} />
+			<ExampleState of={TextareaPlayground} state="disabled" />
+			<ExampleState of={TextareaPlayground} state="readOnly" />
 			<Example of={Validation} />
 			<ApiTable api={api} />
 		</FrameDefaults>

@@ -7,7 +7,7 @@ import WithForm from './with-form.tsx'
 export default function PopoverPage() {
 	return (
 		<>
-			<ExamplePlayground of={PopoverPlayground} api={api} omit={['open']} />
+			<ExamplePlayground of={PopoverPlayground} api={api} />
 			<Example of={WithForm} />
 			<ExampleControlled of={Controlled} />
 			<ApiTable api={api} />

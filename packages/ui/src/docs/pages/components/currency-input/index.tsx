@@ -4,15 +4,14 @@ import {
 	Example,
 	ExampleControlled,
 	ExamplePlayground,
+	ExampleState,
 	FrameDefaults,
 } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import CurrencyAndLocale from './currency-and-locale.tsx'
 import CustomPrecision from './custom-precision.tsx'
-import Disabled from './disabled.tsx'
 import NoFractionDigits from './no-fraction-digits.tsx'
 import CurrencyInputPlayground from './playground.tsx'
-import ReadOnly from './read-only.tsx'
 import Validation from './validation.tsx'
 
 export default function CurrencyInputPage() {
@@ -23,8 +22,8 @@ export default function CurrencyInputPage() {
 			<Example of={NoFractionDigits} />
 			<Example of={CustomPrecision} />
 			<ExampleControlled of={Controlled} />
-			<Example of={Disabled} />
-			<Example of={ReadOnly} />
+			<ExampleState of={CurrencyInputPlayground} state="disabled" />
+			<ExampleState of={CurrencyInputPlayground} state="readOnly" />
 			<Example of={Validation} />
 			<ApiTable api={api} />
 		</FrameDefaults>

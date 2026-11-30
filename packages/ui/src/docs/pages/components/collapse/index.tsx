@@ -8,7 +8,7 @@ import TriggerLabelFromState from './trigger-label.tsx'
 export default function CollapsePage() {
 	return (
 		<>
-			<ExamplePlayground of={CollapsePlayground} api={api} omit={['open', 'mount']} />
+			<ExamplePlayground of={CollapsePlayground} api={api} omit={['mount']} />
 			<Example of={DefaultOpen} />
 			<Example of={TriggerLabelFromState} />
 			<ExampleControlled of={Controlled} />

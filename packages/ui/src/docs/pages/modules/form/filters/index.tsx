@@ -1,5 +1,11 @@
 import api from 'virtual:docs/api/modules/form'
-import { Example, ExamplePlayground } from '../../../../kit/index.ts'
+import {
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	ExampleState,
+} from '../../../../kit/index.ts'
+import Controlled from './controlled.tsx'
 import FiltersPlayground from './playground.tsx'
 import RenderProps from './render-props.tsx'
 import SearchAndStatus from './search-and-status.tsx'
@@ -12,6 +18,8 @@ export default function FiltersTab() {
 			<Example of={SearchAndStatus} />
 			<Example of={WithDatePicker} />
 			<Example of={RenderProps} />
+			<ExampleControlled of={Controlled} />
+			<ExampleState of={FiltersPlayground} state="disabled" />
 		</>
 	)
 }

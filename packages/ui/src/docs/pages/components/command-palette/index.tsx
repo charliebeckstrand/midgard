@@ -12,7 +12,7 @@ import WithDescriptions from './with-descriptions.tsx'
 export default function CommandPalettePage() {
 	return (
 		<>
-			<ExamplePlayground of={CommandPalettePlayground} api={api} omit={['open']} />
+			<ExamplePlayground of={CommandPalettePlayground} api={api} />
 			<Example of={KeyboardShortcut} />
 			<Example of={WithActions} />
 			<Example of={WithDescriptions} />

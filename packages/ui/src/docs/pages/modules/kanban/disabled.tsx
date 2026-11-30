@@ -1,0 +1,49 @@
+import { useState } from 'react'
+import { Badge } from 'ui/badge'
+import {
+	Kanban,
+	KanbanCard,
+	KanbanCardHandle,
+	KanbanColumn,
+	KanbanColumnBody,
+	KanbanColumnHeader,
+	KanbanColumnTitle,
+} from 'ui/modules/kanban'
+import { Text } from 'ui/text'
+import { columns as initialColumns, type Load } from './loads.ts'
+
+export default function Disabled() {
+	const [columns, setColumns] = useState(initialColumns)
+
+	return (
+		<Kanban
+			columns={columns}
+			getKey={(load: Load) => load.id}
+			onReorder={setColumns}
+			disabled
+			aria-label="Archived load board"
+		>
+			{columns.map((column) => (
+				<KanbanColumn key={column.id} value={column.id}>
+					<KanbanColumnHeader>
+						<KanbanColumnTitle>{column.title}</KanbanColumnTitle>
+						<Badge variant="outline" size="md" className="tabular-nums">
+							{column.items.length}
+						</Badge>
+					</KanbanColumnHeader>
+					<KanbanColumnBody empty="No loads">
+						{column.items.map((load) => (
+							<KanbanCard key={load.id} value={load.id}>
+								<KanbanCardHandle />
+								<Text className="font-medium">{load.code}</Text>
+								<Text tone="muted" className="line-clamp-2">
+									{load.customer}
+								</Text>
+							</KanbanCard>
+						))}
+					</KanbanColumnBody>
+				</KanbanColumn>
+			))}
+		</Kanban>
+	)
+}

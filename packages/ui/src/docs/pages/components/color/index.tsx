@@ -4,26 +4,25 @@ import {
 	Example,
 	ExampleControlled,
 	ExamplePlayground,
+	ExampleState,
 	FrameDefaults,
 } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import CustomSwatches from './custom-swatches.tsx'
-import Disabled from './disabled.tsx'
 import InlinePanel from './inline-panel.tsx'
 import ObjectValue from './object-value.tsx'
 import ColorPlayground from './playground.tsx'
-import ReadOnly from './read-only.tsx'
 
 export default function ColorPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={ColorPlayground} api={api} omit={['format', 'open']} />
+			<ExamplePlayground of={ColorPlayground} api={api} omit={['format']} />
 			<Example of={InlinePanel} />
 			<Example of={CustomSwatches} />
 			<Example of={ObjectValue} />
 			<ExampleControlled of={Controlled} />
-			<Example of={Disabled} />
-			<Example of={ReadOnly} />
+			<ExampleState of={ColorPlayground} state="disabled" />
+			<ExampleState of={ColorPlayground} state="readOnly" />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)

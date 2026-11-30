@@ -1,7 +1,14 @@
 import api from 'virtual:docs/api/components/sidebar'
 import type { ComponentType } from 'react'
 import { cn } from 'ui/core'
-import { ApiTable, ExampleFrame, ExamplePlayground, getMeta } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	ExampleControlled,
+	ExampleFrame,
+	ExamplePlayground,
+	getMeta,
+} from '../../../kit/index.ts'
+import Controlled from './controlled.tsx'
 import ItemSize from './item-size.tsx'
 import SidebarPlayground from './playground.tsx'
 import Sections from './sections.tsx'
@@ -40,6 +47,7 @@ export default function SidebarPage() {
 			<SidebarExample of={Sections} height="taller" />
 			<SidebarExample of={WithSuffixSlot} />
 			<SidebarExample of={WithActions} />
+			<ExampleControlled of={Controlled} />
 			<ApiTable api={api} />
 		</>
 	)

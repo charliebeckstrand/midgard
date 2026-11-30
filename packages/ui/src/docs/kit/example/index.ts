@@ -3,3 +3,4 @@
 export { Example, ExampleFrame, FrameDefaults, getMeta } from './example.tsx'
 export { ExampleControlled } from './example-controlled.tsx'
 export { ExamplePlayground } from './example-playground.tsx'
+export { ExampleState } from './example-state.tsx'

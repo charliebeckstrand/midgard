@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { Alert } from 'ui/alert'
 import { ResetButton } from '../../../kit/reset-button.tsx'
 
-export default function Closable() {
+export default function Controlled() {
 	const [open, setOpen] = useState(true)
 
 	const alertRef = useRef<HTMLDivElement>(null)

@@ -15,6 +15,17 @@ import { humanize } from './humanize.ts'
 /** The file name of the playground of a page or a tab, and the id of its heading. */
 export const PLAYGROUND = 'playground'
 
+/**
+ * The id of the heading of each state that `ExampleState` shows, by the prop
+ * that sets the state. The id is the file name that a written example of the
+ * state has (CONVENTIONS.md §13.14), so the title, the anchor, and the order
+ * of the state are the same for a written example and for a derived one.
+ */
+export const STATE_IDS = { disabled: 'disabled', readOnly: 'read-only' } as const
+
+/** A state that `ExampleState` shows: a boolean prop of the component of a playground. */
+export type ExampleStateProp = keyof typeof STATE_IDS
+
 const messages = defineMessages({
 	playground: {
 		id: 'docs.example.playground',

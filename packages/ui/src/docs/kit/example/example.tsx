@@ -89,13 +89,15 @@ export function getMeta(component: { readonly name: string }): ExampleMeta {
 	return component
 }
 
-// The code of each example, as a chunk. Each frame of an example shares the
-// load, and the examples of a folder share one code module.
-const codeModules = new WeakMap<ExampleMeta, LazyModule<ExampleCode>>()
+// The code of each example, as a chunk, by the loader of the example. Each
+// frame of an example shares the load, also a frame whose meta has another
+// title, as `ExampleState` gives. The examples of a folder share one code
+// module.
+const codeModules = new WeakMap<ExampleMeta['code'], LazyModule<ExampleCode>>()
 
 /** The code of the example of `meta`, as a chunk that loads once. */
 function getCodeModule(meta: ExampleMeta): LazyModule<ExampleCode> {
-	return getOrCompute(codeModules, meta, () =>
+	return getOrCompute(codeModules, meta.code, () =>
 		createLazyModule(() =>
 			meta.code().then((code) => {
 				// The markup from the build paints in the first frame of the block.
