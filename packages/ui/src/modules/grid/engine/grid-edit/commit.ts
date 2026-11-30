@@ -221,22 +221,19 @@ export function rowLookup<T>(
 }
 
 /**
- * The live value of a history cell, or `null` when its row or its column is
- * gone, or when the column cannot edit now. A locked column keeps its value
- * through an undo, as it does through a save. @internal
+ * The live value of a history cell, or `null` when a write skips the cell
+ * (see {@link writeTarget}): its row or its column is gone, or the column
+ * cannot edit now. A locked column keeps its value through an undo, as it
+ * does through a save. @internal
  */
 export function readHistoryCell<T>(
 	source: GridEditSource<T>,
 	getRow: (rowKey: string | number) => T | undefined,
 	cell: GridHistoryCell,
 ): { value: unknown } | null {
-	const col = findColumn(source.columns, cell.columnId)
+	const target = writeTarget(source, getRow, cell)
 
-	if (col?.field == null || !isColumnEditable(col)) return null
-
-	const row = getRow(cell.rowKey)
-
-	return row == null ? null : { value: row[col.field] }
+	return target && { value: target.row[target.field] }
 }
 
 /** The cells of `cells`, grouped by row in their first order. @internal */
