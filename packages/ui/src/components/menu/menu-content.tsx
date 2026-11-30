@@ -2,7 +2,6 @@
 
 import { type ReactNode, useId, useLayoutEffect, useState } from 'react'
 import { cn } from '../../core/cn'
-import { queryItems } from '../../hooks/a11y/use-a11y-roving'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useResolvedGlass } from '../../primitives/glass/context'
@@ -12,7 +11,7 @@ import { hasContent } from '../../utilities/children'
 import { MenuGlassContext, useMenuActions, useMenuState } from './context'
 import { MenuSheet } from './menu-sheet'
 import { MenuViewport } from './menu-viewport'
-import { MENUITEM_SELECTOR } from './use-menu-root'
+import { firstMenuRow, MENUITEM_SELECTOR } from './use-menu-root'
 
 /** The slots of a menu panel. */
 const panel = k()
@@ -109,26 +108,6 @@ export function MenuContent({
 		if (open && isDropdown) setTriggerId(triggerRef.current?.id || undefined)
 	}, [open, isDropdown, triggerRef])
 
-	const [panelNode, setPanelNode] = useState<HTMLDivElement | null>(null)
-
-	// A key opens a floating menu with the focus on its first row, as the menu
-	// button pattern of the APG tells. A dropdown reads the event that opened it.
-	// A context menu has a `triggerRef` only after a keyboard open (`openAt`).
-	// A press of the pointer leaves the arrival focus to the panel
-	// (`PopoverPanel`). The move to the first row has no condition, because the
-	// order of the two effects changes. At a fresh open, `panelNode` attaches a
-	// commit later, so this effect runs after the autofocus of the panel and
-	// overrides it. On a reopen during the exit, this effect runs first, and the
-	// panel keeps the focus that is already in it.
-	useLayoutEffect(() => {
-		if (!open || isSheet || isStatic || !panelNode) return
-
-		const keyOpen = isDropdown ? openedByKey() : triggerRef.current !== null
-
-		if (keyOpen)
-			focusFromInput(queryItems(panelNode, MENUITEM_SELECTOR)[0], { preventScroll: true })
-	}, [open, isSheet, isStatic, isDropdown, panelNode, openedByKey, triggerRef])
-
 	// A name from the consumer replaces the name from the title, and the title
 	// replaces the name from the trigger.
 	const named = ariaLabel !== undefined || ariaLabelledby !== undefined
@@ -223,10 +202,12 @@ export function MenuContent({
 				aria-labelledby={labelledby}
 				aria-describedby={described ? descriptionId : undefined}
 				itemSelector={MENUITEM_SELECTOR}
-				ref={setPanelNode}
 				// Focus goes into the panel on open. The menu keeps it until a row
-				// runs, Escape closes the menu, or Tab leaves it.
+				// runs, Escape closes the menu, or Tab leaves it. A key opens the
+				// menu on its first row. A press of the pointer leaves the focus on
+				// the panel.
 				autoFocus
+				arrivalTarget={(node) => (openedByKey() ? firstMenuRow(node) : null)}
 				// A context menu holds Tab inside the panel: it has no trigger for Tab
 				// to go on from. In a dropdown, Tab closes the menu and goes on from
 				// the trigger (below).

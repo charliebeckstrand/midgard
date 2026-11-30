@@ -4,12 +4,9 @@ import { useComposedRefs } from 'motion/react'
 import {
 	type ClipboardEventHandler,
 	type ComponentProps,
-	type KeyboardEvent,
 	type ReactNode,
 	type Ref,
-	type RefObject,
 	useCallback,
-	useEffect,
 	useId,
 	useMemo,
 	useRef,
@@ -18,20 +15,6 @@ import {
 import { ariaAttr } from '../../core/aria-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
-import {
-	clearVirtualActive,
-	clearVirtualActiveIndexed,
-	followVirtualHighlight,
-	type HighlightOrigin,
-	queryItems,
-	runRovingKey,
-	seedVirtualTopMatch,
-	setVirtualActive,
-	setVirtualActiveIndexed,
-	useA11yRoving,
-	type VirtualItemSource,
-	virtualTopMatchIndex,
-} from '../../hooks/a11y/use-a11y-roving'
 import { useEmptyResults } from '../../hooks/use-empty-results'
 import { useKeyboardSettled } from '../../hooks/use-keyboard-settled'
 import { useSelectableValueChange } from '../../hooks/use-selectable-value-change'
@@ -62,12 +45,12 @@ import { useControlSurface } from '../control/use-control-surface'
 import { SelectionClearButton } from '../input/input-clear-button'
 import type { ClearableOptions } from '../input/input-clearable'
 import type { TruncateOptions } from '../listbox/listbox-truncate'
-import { OPTION_SELECTOR } from './combobox-constants'
 import { ComboboxInput } from './combobox-input'
 import { ComboboxPanel } from './combobox-panel'
 import { ComboboxToggle } from './combobox-toggle'
 import { resolveInputDisplay, resolveInputTitle } from './combobox-utilities'
 import { ComboboxContext } from './context'
+import { useComboboxHighlight } from './use-combobox-highlight'
 import { useComboboxInput } from './use-combobox-input'
 import { routeFloatingOpenChange, useComboboxState } from './use-combobox-state'
 import { useComboboxTrigger } from './use-combobox-trigger'
@@ -301,103 +284,6 @@ type ComboboxBaseProps<T> = {
 	children: ReactNode
 }
 
-/**
- * Seeds the virtual highlight to the top match via {@link seedVirtualTopMatch},
- * with this combobox's selector and `ariaSelected: false` (options own their
- * selection state) applied, for the highlight-anchoring effect below.
- *
- * @internal
- */
-function seedTopMatch(
-	node: HTMLElement | null,
-	source: VirtualItemSource | null,
-	activeIndexRef: RefObject<number>,
-	inputRef: RefObject<HTMLInputElement | null>,
-): void {
-	seedVirtualTopMatch(node, OPTION_SELECTOR, source, activeIndexRef, inputRef, {
-		ariaSelected: false,
-	})
-}
-
-/**
- * Puts the highlight on the current selection for an arrow-key open, so the
- * menu opens with the active value. A plain open leaves the highlight
- * empty, and so does an arrow-key open with nothing selected. Single mode
- * only: `multiple` carries no single selection.
- *
- * A windowed selection cannot be found without the DOM, so a registered
- * `source` seats the first option that `isDisabled` does not mark
- * (`virtualTopMatchIndex`) instead of guessing. The key is an explicit
- * move, so this does not go through {@link seedTopMatch}, which clears the
- * highlight on a device with no hover.
- *
- * @internal
- */
-export function highlightSelection(
-	node: HTMLElement,
-	source: VirtualItemSource | null,
-	multiple: boolean,
-	activeIndexRef: RefObject<number>,
-	inputRef: RefObject<HTMLInputElement | null>,
-): void {
-	if (source) {
-		setVirtualActiveIndexed(node, source, virtualTopMatchIndex(source), activeIndexRef, inputRef, {
-			ariaSelected: false,
-		})
-
-		return
-	}
-
-	const items = queryItems(node, OPTION_SELECTOR)
-
-	const selectedIndex = multiple ? -1 : items.findIndex((item) => item.matches('[data-selected]'))
-
-	setVirtualActive(items, selectedIndex, inputRef, { ariaSelected: false })
-}
-
-/**
- * Moves the highlight with the options when the rows change under an unchanged
- * query, as when async data arrives. `originRef` decides the move:
- *
- * - An empty highlight stays empty. A change to the window of a source does
- *   not seed row 0 after a plain open.
- * - A seeded highlight follows the top match. The first row that mounts after
- *   a filter change that found no row takes it. A new top match that mounts
- *   above it also takes it.
- * - A moved highlight stays while its row exists. Without a source, the row
- *   exists while it is in the DOM. Under a registered `virtualSourceRef`, a row
- *   out of the window is not in the DOM, and `setVirtualActiveIndexed` watches
- *   for it to mount. There the row exists while `activeIndexRef` is below the
- *   live `count` of the source. When the row goes, the top match takes a seed.
- *
- * @internal
- */
-export function followOptions(
-	node: HTMLElement,
-	virtualSourceRef: RefObject<VirtualItemSource | null>,
-	activeIndexRef: RefObject<number>,
-	inputRef: RefObject<HTMLInputElement | null>,
-	originRef: RefObject<HighlightOrigin>,
-): void {
-	followVirtualHighlight(
-		originRef,
-		node,
-		OPTION_SELECTOR,
-		virtualSourceRef.current,
-		activeIndexRef,
-		inputRef,
-		{ ariaSelected: false },
-	)
-}
-
-/**
- * The text of the development warning of {@link warnOnMixedSource}.
- *
- * @internal
- */
-const MIXED_SOURCE_WARNING =
-	'Combobox: an option is outside the `items` of the `VirtualOptions` that registers the keyboard source. Arrow keys and type-ahead move through those items by index, so they do not reach the option. Put each option into the items, a create row too, and give it the `id` that `getOptionId` returns.'
-
 // Brings the selected option into view when the list mounts.
 function scrollToSelected(node: HTMLDivElement | null) {
 	if (!node) return
@@ -405,37 +291,6 @@ function scrollToSelected(node: HTMLDivElement | null) {
 	const selected = node.querySelector<HTMLElement>('[role="option"][data-selected]')
 
 	if (selected) scrollWithin(selected, { block: 'nearest' })
-}
-
-/**
- * Warns in development when a registered `source` and an option outside its
- * items are in `node` together. The roving hook moves through the items of a
- * registered source by index, and does not query the DOM. Thus an arrow key or
- * type-ahead does not reach an option whose `id` is not a key of the source,
- * such as a create row after `VirtualOptions`. That mix is not supported.
- *
- * It warns one time for each combobox: `warnedRef` holds the flag.
- *
- * @internal
- */
-function warnOnMixedSource(
-	node: HTMLElement,
-	source: VirtualItemSource | null,
-	warnedRef: RefObject<boolean>,
-): void {
-	if (process.env.NODE_ENV === 'production' || warnedRef.current || !source) return
-
-	const options = queryItems(node, OPTION_SELECTOR)
-
-	if (options.length === 0) return
-
-	const keys = new Set(Array.from({ length: source.count }, (_, index) => source.getKey(index)))
-
-	if (options.every((option) => keys.has(option.id))) return
-
-	warnedRef.current = true
-
-	console.warn(MIXED_SOURCE_WARNING)
 }
 
 /**
@@ -605,43 +460,6 @@ export function Combobox<T>({
 
 	const attachOptions = useComposedRefs(optionsRef, setOptionsNode)
 
-	// Registered by a `VirtualOptions` (with `getOptionId`) inside `children`,
-	// via `VirtualItemSourceContext`; null for a non-virtualized combobox, which
-	// keeps the DOM-query roving below unchanged.
-	const virtualSourceRef = useRef<VirtualItemSource | null>(null)
-
-	// Logical active index for the virtual source, since a windowed-out active
-	// row has no DOM `data-active` marker to read it back off of.
-	const activeIndexRef = useRef(-1)
-
-	// Where the highlight came from. The observer of option swaps below reads it.
-	const highlightOriginRef = useRef<HighlightOrigin>('empty')
-
-	// Set when `warnOnMixedSource` warns, so that it warns one time.
-	const mixedSourceWarnedRef = useRef(false)
-
-	// Editable combobox (APG): DOM focus stays on the input; the highlight is
-	// tracked virtually. Arrow keys move `data-active` and repoint the input's
-	// `aria-activedescendant`. `aria-selected` is owned by each option (the
-	// stored value), keeping the highlight as a pure focus cue.
-	const handleKeyDown = useA11yRoving(optionsRef, {
-		mode: 'virtual',
-		itemSelector: OPTION_SELECTOR,
-		activeDescendantRef: inputRef,
-		manageAriaSelected: false,
-		itemSource: virtualSourceRef,
-		activeIndexRef,
-	})
-
-	// A key that moves the highlight makes it the user's, so a new top match does
-	// not take it.
-	const rovingKeyDown = useCallback(
-		(event: KeyboardEvent<HTMLInputElement>) => {
-			runRovingKey(highlightOriginRef, inputRef.current, () => handleKeyDown(event))
-		},
-		[handleKeyDown],
-	)
-
 	const { schedule: keyboardSettled, cancel: cancelPendingOpen } = useKeyboardSettled()
 
 	const {
@@ -713,113 +531,30 @@ export function Combobox<T>({
 		keep()
 	}, [isLocked, keep])
 
-	// Set when an arrow-key open must seat the highlight on the current
-	// selection rather than leave it empty; consumed by the highlight-anchoring
-	// effect below once the panel's options mount.
-	const anchorSelectedOnOpenRef = useRef(false)
+	// The virtual highlight (APG editable combobox): DOM focus stays on the
+	// input, and the hook is the one writer of the highlight.
+	const { virtualSourceRef, rovingKeyDown, anchorSelectionOnOpen } = useComboboxHighlight({
+		open,
+		multiple,
+		deferredQuery,
+		inputRef,
+		optionsRef,
+		optionsNode,
+	})
 
 	const openByArrowKey = useCallback(() => {
 		if (resolvedReadOnly) return
 
 		// Release any selection frozen for an in-flight close animation so the
 		// reopened panel paints `data-selected` this render; otherwise the
-		// snapshot lags the live value by a render and the effect below, reading
-		// the DOM, would miss it.
+		// snapshot lags the live value by a render and the anchoring effect of
+		// `useComboboxHighlight`, which reads the DOM, would miss it.
 		flushPending()
 
-		anchorSelectedOnOpenRef.current = true
+		anchorSelectionOnOpen()
 
 		setOpen(true)
-	}, [resolvedReadOnly, flushPending, setOpen])
-
-	// Keeps the virtual highlight anchored to a real option: clears
-	// `aria-activedescendant` while the menu is closed, on each filter change
-	// seeds it through `seedTopMatch`, and on an arrow-key open puts it on the
-	// selection through `highlightSelection`. Skips the initial query; the first
-	// arrow key then picks the first option. Passes `ariaSelected: false`;
-	// options own their selection state. Each path records the origin of the
-	// highlight in `highlightOriginRef`.
-	//
-	// Under a registered `virtualSourceRef`, index math replaces the DOM query
-	// (a windowed-out option isn't in the DOM to find), via
-	// `setVirtualActiveIndexed`/`clearVirtualActiveIndexed`.
-	//
-	// The effect also gives the open options to `warnOnMixedSource`. It runs
-	// after the effects of `children`, so a `VirtualOptions` that the same
-	// commit changes has registered its new source.
-	const lastQueryRef = useRef(deferredQuery)
-
-	useEffect(() => {
-		const source = virtualSourceRef.current
-
-		if (!open) {
-			if (source) clearVirtualActiveIndexed(optionsRef.current, activeIndexRef, inputRef)
-			else clearVirtualActive(inputRef)
-
-			lastQueryRef.current = deferredQuery
-
-			anchorSelectedOnOpenRef.current = false
-
-			highlightOriginRef.current = 'empty'
-
-			return
-		}
-
-		// The panel is open, but its options are not attached yet. Keep the
-		// arrow-key flag until they attach and this effect runs again.
-		if (!optionsNode) return
-
-		warnOnMixedSource(optionsNode, source, mixedSourceWarnedRef)
-
-		const anchorSelected = anchorSelectedOnOpenRef.current
-
-		anchorSelectedOnOpenRef.current = false
-
-		if (anchorSelected) {
-			lastQueryRef.current = deferredQuery
-
-			highlightSelection(optionsNode, source, multiple, activeIndexRef, inputRef)
-
-			highlightOriginRef.current = 'moved'
-
-			return
-		}
-
-		// A plain open re-seeds only once the query actually changes.
-		if (lastQueryRef.current === deferredQuery) return
-
-		lastQueryRef.current = deferredQuery
-
-		seedTopMatch(optionsNode, source, activeIndexRef, inputRef)
-
-		highlightOriginRef.current = 'seeded'
-	}, [open, optionsNode, deferredQuery, multiple])
-
-	// Async option swaps for an unchanged query (e.g. address suggestions
-	// resolving) unmount the highlighted option while `deferredQuery`, the key
-	// of the effect above, never changes; `aria-activedescendant` dangles.
-	// The swap can also originate below this root (a query-context consumer
-	// re-rendering on its own async state), where no render of this component
-	// observes it; a MutationObserver on the options wrapper does.
-	//
-	// The origin of the highlight decides the move (see `followOptions`).
-	// An empty highlight stays empty, a seeded one follows the top match, and a
-	// moved one stays while its row exists.
-	useEffect(() => {
-		if (!open) return
-
-		const node = optionsNode
-
-		if (!node) return
-
-		const observer = new MutationObserver(() =>
-			followOptions(node, virtualSourceRef, activeIndexRef, inputRef, highlightOriginRef),
-		)
-
-		observer.observe(node, { childList: true, subtree: true })
-
-		return () => observer.disconnect()
-	}, [open, optionsNode])
+	}, [resolvedReadOnly, flushPending, anchorSelectionOnOpen, setOpen])
 
 	const { refs, floatingStyles, getReferenceProps, getFloatingProps } = useFloatingUi({
 		placement,

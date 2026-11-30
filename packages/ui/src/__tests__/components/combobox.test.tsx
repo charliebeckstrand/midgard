@@ -6,8 +6,8 @@ import {
 	ComboboxLabel,
 	ComboboxOption,
 } from '../../components/combobox'
-import { followOptions, highlightSelection } from '../../components/combobox/combobox'
 import { ComboboxPanel } from '../../components/combobox/combobox-panel'
+import { followOptions, highlightSelection } from '../../components/combobox/use-combobox-highlight'
 import { useComboboxQuery } from '../../components/combobox/use-combobox-query'
 import { Control } from '../../components/control'
 import { Description, Field, Fieldset, Label, Message } from '../../components/fieldset'
