@@ -731,6 +731,12 @@ describe('DatePicker footer', () => {
 		expect(screen.queryByRole('toolbar', { name: 'Date picker actions' })).not.toBeInTheDocument()
 	})
 
+	it('renders no footer toolbar with footer={false}', async () => {
+		await openPicker({ defaultValue: new Date(2025, 5, 15), footer: false })
+
+		expect(screen.queryByRole('toolbar', { name: 'Date picker actions' })).not.toBeInTheDocument()
+	})
+
 	it('drops the range footer Clear with footer={{ clear: false }}', async () => {
 		const defaultValue: [Date, Date] = [new Date(2025, 5, 1), new Date(2025, 5, 3)]
 
