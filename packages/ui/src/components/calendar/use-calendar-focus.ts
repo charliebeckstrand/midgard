@@ -5,17 +5,11 @@ import { type KeyboardEvent, type RefObject, useCallback } from 'react'
 import { flushSync } from 'react-dom'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { queryItems, rovedStop, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
+import { fromCalendarDate, toCalendarDate } from '../../utilities/iso-day'
 import { wrap } from '../../utilities/keyboard-navigation'
 import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
-import {
-	clampDay,
-	fromCalendarDate,
-	gridStep,
-	sameDay,
-	stepDay,
-	toCalendarDate,
-} from './calendar-utilities'
+import { clampDay, gridStep, sameDay, stepDay } from './calendar-utilities'
 
 /**
  * Selector for focusable day cells. Out-of-range cells render as

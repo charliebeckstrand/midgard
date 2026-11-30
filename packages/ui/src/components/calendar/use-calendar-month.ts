@@ -5,7 +5,8 @@ import { useCallback, useState } from 'react'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useReportedChange } from '../../hooks/use-reported-change'
 
-import { firstOfMonth, isYearInRange, sameInstant } from './calendar-utilities'
+import { fromCalendarDate, toCalendarDate } from '../../utilities/iso-day'
+import { firstOfMonth, sameInstant, stepDay } from './calendar-utilities'
 
 /** First of the month that holds `date`. @internal */
 function toMonth(date: Date): Date {
@@ -28,17 +29,14 @@ type CalendarMonthAnchors = {
 /**
  * The first of the month `delta` months from `month`. Past year 1 or year 9999
  * it returns `month` itself, so a step at a limit changes no state and reports
- * nothing. Without the check, a `CalendarDate` clamps the year, and a step back
- * from January 0001 shows year 0.
+ * nothing.
  *
  * @internal
  */
 function stepMonth(month: Date, delta: number): Date {
-	const index = month.getFullYear() * 12 + month.getMonth() + delta
+	const moved = stepDay(toCalendarDate(month), { months: delta })
 
-	const year = Math.floor(index / 12)
-
-	return isYearInRange(year) ? firstOfMonth(year, index - year * 12) : month
+	return moved ? fromCalendarDate(moved) : month
 }
 
 /** The month that `date` moves the view to, or `null` when the view shows it already. @internal */

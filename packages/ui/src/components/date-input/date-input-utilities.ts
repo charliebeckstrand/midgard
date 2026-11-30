@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 import { formatDatePattern } from '../../primitives/intl/intl-date-pattern'
 import type { IntlShape } from '../../primitives/intl/types'
 import { getOrCompute } from '../../utilities/get-or-compute'
+import { fromCalendarDate } from '../../utilities/iso-day'
 import { resolveLocale } from '../../utilities/resolve-locale'
-import { fromCalendarDate } from '../calendar/calendar-utilities'
 import { dateInputMessages } from './date-input-messages'
 
 /**

@@ -2,14 +2,12 @@ import {
 	CalendarDate,
 	type DateDuration,
 	endOfMonth,
-	GregorianCalendar,
 	getDayOfWeek,
 	startOfWeek,
-	toCalendar,
 } from '@internationalized/date'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { getOrCompute } from '../../utilities/get-or-compute'
-import { localWallDate, toIsoDay } from '../../utilities/iso-day'
+import { fromCalendarDate, toCalendarDate, toIsoDay } from '../../utilities/iso-day'
 import { standDayText, toUtcDay } from '../date-time/date-time-stand'
 import type { CalendarDayContextValue, CalendarDayProps } from './calendar'
 
@@ -27,33 +25,6 @@ export const MAX_YEAR = 9999
 /** Whether the calendar can show `year`. @internal */
 export function isYearInRange(year: number): boolean {
 	return year >= MIN_YEAR && year <= MAX_YEAR
-}
-
-/**
- * Converts a native `Date` to a timezone-free `CalendarDate` using its local
- * year/month/day. This mirrors the wall-clock-day semantics the calendar uses
- * everywhere (`getFullYear`/`getMonth`/`getDate`) and sidesteps the DST and
- * timezone pitfalls of comparing `Date` instances by their millisecond value.
- *
- * @internal
- */
-export function toCalendarDate(date: Date): CalendarDate {
-	return new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate())
-}
-
-// The Gregorian calendar that `fromCalendarDate` reads each day in.
-const GREGORIAN_CALENDAR = new GregorianCalendar()
-
-/**
- * Inverse of `toCalendarDate`: a local-midnight `Date` for the calendar day.
- * Local midnight is in the runtime zone, which the local getters of `Date`
- * read. The zone of `@internationalized/date` can differ: an app can set it
- * with `setLocalTimeZone`, and the library keeps the zone of its first read.
- *
- * @internal
- */
-export function fromCalendarDate(date: CalendarDate): Date {
-	return localWallDate(toCalendar(date, GREGORIAN_CALENDAR))
 }
 
 /**

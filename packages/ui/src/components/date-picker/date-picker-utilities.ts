@@ -6,14 +6,9 @@ import {
 	type DateDuration,
 	DateFormatter,
 } from '@internationalized/date'
+import { fromCalendarDate, toCalendarDate } from '../../utilities/iso-day'
 import { resolveLocale } from '../../utilities/resolve-locale'
-import {
-	clampDay,
-	fromCalendarDate,
-	sameDay,
-	stepDay,
-	toCalendarDate,
-} from '../calendar/calendar-utilities'
+import { clampDay, sameDay, stepDay } from '../calendar/calendar-utilities'
 import { standDayText } from '../date-time/date-time-stand'
 
 /**

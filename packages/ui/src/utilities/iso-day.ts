@@ -1,4 +1,4 @@
-import { CalendarDate, parseDate } from '@internationalized/date'
+import { CalendarDate, GregorianCalendar, parseDate, toCalendar } from '@internationalized/date'
 
 /**
  * The ISO date (`YYYY-MM-DD`) of the local day of `date`. A day key in this
@@ -22,7 +22,7 @@ export function toIsoDay(date: Date): string {
 
 	if (!(year >= 1 && year <= 9999)) throw new RangeError(`No ISO day for the year ${year}`)
 
-	return new CalendarDate(year, date.getMonth() + 1, date.getDate()).toString()
+	return toCalendarDate(date).toString()
 }
 
 /**
@@ -71,6 +71,33 @@ export function localWallDate({
 	local.setHours(hour, minute, second, millisecond)
 
 	return local
+}
+
+/**
+ * Converts a native `Date` to a timezone-free `CalendarDate` using its local
+ * year/month/day. This mirrors the wall-clock-day semantics the calendar uses
+ * everywhere (`getFullYear`/`getMonth`/`getDate`) and sidesteps the DST and
+ * timezone pitfalls of comparing `Date` instances by their millisecond value.
+ *
+ * @internal
+ */
+export function toCalendarDate(date: Date): CalendarDate {
+	return new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate())
+}
+
+// The Gregorian calendar that `fromCalendarDate` reads each day in.
+const GREGORIAN_CALENDAR = new GregorianCalendar()
+
+/**
+ * Inverse of `toCalendarDate`: a local-midnight `Date` for the calendar day.
+ * Local midnight is in the runtime zone, which the local getters of `Date`
+ * read. The zone of `@internationalized/date` can differ: an app can set it
+ * with `setLocalTimeZone`, and the library keeps the zone of its first read.
+ *
+ * @internal
+ */
+export function fromCalendarDate(date: CalendarDate): Date {
+	return localWallDate(toCalendar(date, GREGORIAN_CALENDAR))
 }
 
 /**
