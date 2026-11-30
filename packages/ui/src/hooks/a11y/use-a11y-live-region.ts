@@ -27,9 +27,9 @@ export type A11yLiveRegionProps = {
 }
 
 /**
- * Props for a live region the consumer fills with children: a status/alert
- * landmark with matching `aria-live` / `aria-atomic`, optionally visually
- * hidden. For imperative, no-visible-home announcements use `announce` /
+ * Props for a live region the consumer fills with children: a `status` or
+ * `alert` live region with matching `aria-live` and `aria-atomic`, optionally
+ * visually hidden. For an announcement with no visible home, use `announce` or
  * `useA11yAnnouncements` instead.
  *
  * @returns An `A11yLiveRegionProps` bag to spread onto the region element:

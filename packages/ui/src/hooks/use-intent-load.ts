@@ -26,7 +26,7 @@ export type IntentLoad<T> = {
 /**
  * Loads a value in idle time after the mount, as {@link useIdleLoad} does, and
  * also loads it on the intent of the reader. Use it for the trigger of a surface
- * that loads its code before it opens, such as a menu or a dialog.
+ * that loads its code before it opens. A menu and a dialog are examples.
  *
  * @remarks
  * `preload` starts the load on a pointer or a focus, before the idle callback.

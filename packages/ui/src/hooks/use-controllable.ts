@@ -29,7 +29,8 @@ const NONE: unique symbol = Symbol('none')
 /**
  * Manages controlled / uncontrolled value state with a unified setter.
  *
- * @typeParam T - The value type; the hook stores and emits `T | undefined`.
+ * @typeParam T - The value type. The hook gives `T | undefined` and reports
+ * `T | null`.
  * @returns A `[value, setValue]` tuple. `setValue` accepts a next value or a
  * functional updater. It reports a change to `onValueChange`, and an
  * uncontrolled hook also stores it.
@@ -132,14 +133,17 @@ export function useControllable<T>({
 
 /** Options for {@link useControllableFlag}: the controlled `value`, the uncontrolled `defaultValue`, and the change report. */
 export type ControllableFlagOptions = {
-	/** Controlled flag. `undefined` leaves the hook uncontrolled. */
+	/**
+	 * Controlled flag. `undefined` leaves the hook uncontrolled until the first
+	 * flag. After that, `undefined` reads as `false`.
+	 */
 	value?: boolean
 	/**
 	 * Initial flag when uncontrolled.
 	 * @defaultValue false
 	 */
 	defaultValue?: boolean
-	/** Fires with the committed flag. A cleared flag reports `false`. */
+	/** Fires with the next flag. A cleared flag reports `false`. */
 	onValueChange?: (value: boolean) => void
 }
 

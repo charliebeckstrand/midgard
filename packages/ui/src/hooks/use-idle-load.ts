@@ -30,7 +30,8 @@ export function getLazyModule<T>(load: () => Promise<T>): LazyModule<T> {
  * @remarks
  * The load starts in an idle callback after the hydration, so it stays off the
  * critical path. A browser without `requestIdleCallback`, such as Safari, loads
- * after 1 s. An unmount before the callback cancels it.
+ * after 1 s. An unmount of the last waiting mount before the callback cancels
+ * it.
  *
  * Each loader loads one time. The mounts that share a loader share one idle
  * callback and one load. A mount after the load gets the value in its first

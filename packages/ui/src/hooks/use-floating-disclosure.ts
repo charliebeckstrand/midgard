@@ -73,7 +73,11 @@ export type FloatingDisclosureOptions = Omit<
 
 // Explicit return type: `@floating-ui/react-dom` is a transitive dep TS
 // can't express in a portable `.d.ts` (TS2742); same constraint as `useFloatingPanel`.
-/** Return shape of {@link useFloatingDisclosure}: the open state and its setters, the trigger ref, the floating-ui wiring, and the dismiss and role interactions. */
+/**
+ * Return shape of {@link useFloatingDisclosure}. It holds the open state and
+ * its setters, the trigger ref, the floating-ui wiring, and the dismiss and role
+ * interactions.
+ */
 export type FloatingDisclosureResult = {
 	open: boolean
 	setOpen: (open: boolean) => void

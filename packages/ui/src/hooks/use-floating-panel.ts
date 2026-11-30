@@ -135,9 +135,9 @@ export function referenceElement(reference: ReferenceType | null): Element | nul
 const clipHide = hide({ strategy: 'referenceHidden' })
 
 /**
- * Marks the panel when its reference is out of view: scrolled out of a scroll
- * container, clipped by one, or under a sticky bar (see `isUnderStickyBar`). It
- * goes after each middleware that moves the panel, so it reads the final
+ * Marks the panel when its reference is out of view. The reference can be
+ * scrolled out of a scroll container, clipped by one, or under a sticky bar
+ * (see `isUnderStickyBar`). It goes after each middleware that moves the panel, so it reads the final
  * position.
  * {@link useFloatingPanel} reads `referenceHidden` and hides the panel, which
  * comes back when the reference does. The panel stays open and keeps its state.
@@ -368,8 +368,8 @@ function anchoredStyles(
  * change in the same frame before the delivery, for example when a scroll
  * moves the reference. The write then resizes the panel again in the delivery
  * that reported its size. An observer that already got that delivery still
- * watches the panel: the observer of the panel, and the observer of a panel
- * that anchors to it. The browser then fires "ResizeObserver loop completed
+ * watches the panel. That is true of the observer of the panel, and of the
+ * observer of a panel that anchors to it. The browser then fires "ResizeObserver loop completed
  * with undelivered notifications" on `window`.
  *
  * Thus the observer of each panel stops after a delivery, and observes again in
@@ -517,8 +517,8 @@ export function fitMiddleware({
  * sides, and `shift` keeps the panel inside the viewport on that side. Without
  * these fallbacks, `flip` selects the better of the two horizontal sides, and
  * the panel goes off the screen. A panel on the top or the bottom side keeps
- * its two vertical sides only, because `fitHeight` shrinks a tall panel into
- * the space on one of them.
+ * its two vertical sides only. A tall panel needs no other side, because
+ * `fitHeight` shrinks it into the space on one of them.
  *
  * @internal
  */
@@ -656,11 +656,11 @@ function isFocusToRestore(active: Element | null, panel: Element | null): boolea
  * clientPoint, etc.) against the returned `context`. For the common
  * dismiss+role pattern, prefer `useFloatingUI`.
  *
- * @returns `{ refs, floatingStyles, context, placement, isPositioned, update }`:
- * floating-ui's reference / floating refs, the positioning styles for the
- * floating element, the shared `FloatingRootContext` interaction hooks attach
- * to, the placement after `flip`, whether floating-ui placed the open panel,
- * and the call that places it again.
+ * @returns `{ refs, floatingStyles, context, placement, isPositioned, update }`.
+ * These are floating-ui's reference / floating refs, the positioning styles for
+ * the floating element, and the shared `FloatingRootContext` that interaction
+ * hooks attach to. They also give the placement after `flip`, whether
+ * floating-ui placed the open panel, and the call that places it again.
  */
 export function useFloatingPanel({
 	placement,

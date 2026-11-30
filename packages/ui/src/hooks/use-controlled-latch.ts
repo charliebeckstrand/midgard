@@ -7,7 +7,7 @@ import { useState } from 'react'
  * `undefined` takes control for the mount, and a later `undefined` does not
  * give it back. {@link useControllable} reads its binding through this hook, so
  * a caller that must know whether that binding is controlled can read the same
- * answer. Adjusted during render.
+ * answer. The hook adjusts its state during render.
  *
  * @internal
  */

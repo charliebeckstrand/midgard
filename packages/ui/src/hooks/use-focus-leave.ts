@@ -14,23 +14,23 @@ export type FocusLeaveHandlers = {
  * renders in it, and not when the focus moves between those parts.
  *
  * @remarks
- * A portaled part, such as a menu or a dialog that opens from the element, is
- * in the React tree of the element, but not in its DOM. DOM containment thus
- * reads a focus move into the part as a leave. React sends the focus events of
- * a portal along the React tree, so the `focusin` of the next element comes to
- * `onFocus` when that element is in the tree.
+ * A portaled part is in the React tree of the element, but not in its DOM. A
+ * menu or a dialog that opens from the element is such a part. DOM containment
+ * thus reads a focus move into the part as a leave. React sends the focus
+ * events of a portal along the React tree. Thus the `focusin` of the next
+ * element comes to `onFocus` when that element is in the tree.
  *
  * A blur to an element out of the DOM of the element thus waits for the
  * `focusin` of that element on the document. React handles a `focusin` on its
- * root or on a portal node, below the document, so `onFocus` has seen the
+ * root or on a portal node, below the document. Thus `onFocus` has seen the
  * event by then when the element is in the tree. The decision does not wait
- * on a microtask or a timer: the browser runs a microtask checkpoint between
+ * on a microtask or a timer. The browser runs a microtask checkpoint between
  * the `focusout` and the `focusin` of a focus move that it makes, such as a
  * Tab. A blur with no next element, such as a press on empty space, leaves at
  * once.
  *
  * A menu or a dialog that closes with the focus inside sets `inert` on its
- * surface and blurs the focused element, before the focus goes back to the
+ * surface and blurs the focused element. Then the focus goes back to the
  * trigger or to a different element in the tree. Thus a blur with no next
  * element from an `inert` subtree also waits for the next `focusin`, and that
  * event decides. A close by a press outside gives the focus back to nothing,

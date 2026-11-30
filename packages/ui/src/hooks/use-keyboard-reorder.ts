@@ -104,9 +104,9 @@ function returnTarget<T>(
  * item that takes it, got a new identity for each move.
  *
  * The menu path takes the same model. `menuMoves` gives the moves that change the place of an
- * item, and `menuMove` commits one through `onReorder` and announces it as a step does. The menu
- * reads the name of the item when it opens, because an open menu can sit in the item and add its
- * own text to the name. A surface that takes no lift, such as a locked list, makes no menu move.
+ * item, and `menuMove` commits one through `onReorder` and announces it as a step does. An open
+ * menu can sit in the item and add its own text to the name. Thus the menu reads the name of the
+ * item when it opens. A surface that takes no lift, such as a locked list, makes no menu move.
  *
  * @returns `{ liftedId, setLiftedId, onItemKeyDown, onItemBlur, menuMoves, menuMove }`.
  * @internal

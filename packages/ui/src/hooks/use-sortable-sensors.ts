@@ -25,8 +25,8 @@ import { isPrimaryPress } from '../utilities/primary-press'
  * dismiss stack while its drag runs.
  *
  * Each sensor cancels its drag on Escape. Its key listener goes on the
- * document when the press or the drag starts, after the listener of a dialog
- * or a sheet around the list. Without a layer of its own, the surface sees the
+ * document when the press or the drag starts. It thus comes after the listener
+ * of a dialog or a sheet around the list. Without a layer of its own, the surface sees the
  * press first, as the top layer, and closes with the drag. With the layer, the
  * surface lets the press go, and the next Escape closes it.
  *
@@ -110,7 +110,7 @@ type LayeredKeyboardOptions = KeyboardSensorOptions & { reducedMotion: boolean }
  * drag runs (see {@link layered}).
  *
  * dnd-kit makes the sensor when a drag starts. The sensor then reads the
- * platform preference for reduced motion, and a keyboard move scrolls the item
+ * platform preference for reduced motion. A keyboard move scrolls the item
  * into view at once when the reader asks for reduced motion.
  *
  * @internal

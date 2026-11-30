@@ -1,9 +1,13 @@
 'use client'
 
 /**
- * Calls `update` when the scroll extent of `node` can change: on a resize of
- * the node or of a direct child, and on a child addition or removal. The call
- * does not run `update` on attach. The caller measures first.
+ * Calls `update` when the scroll extent of `node` can change. A resize of the
+ * node or of a direct child can change it, and so can a child addition or
+ * removal.
+ *
+ * The call does not run `update` at once. The first report of the observer
+ * runs it after the layout of the frame and before its paint. Thus the caller
+ * does not measure on attach.
  *
  * @param node - The scroll container to watch.
  * @param update - The measurement to run again.

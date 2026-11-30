@@ -29,8 +29,8 @@ type FloatingOutsidePressRefs = Pick<
 
 /**
  * The DOM element that a floating panel is anchored to: its `domReference`, or
- * the element that holds its position reference, as for a context menu at the
- * cursor. The ancestor-portal test needs it when no DOM reference is set.
+ * the element that holds its position reference. A context menu at the cursor
+ * uses the second. The ancestor-portal test needs it when no DOM reference is set.
  *
  * @internal
  */

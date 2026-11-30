@@ -152,7 +152,7 @@ export type PanelResize = {
 	covers: number
 	/**
 	 * Whether a gesture is in flight, or an arrow key set the size last. Either
-	 * suspends the size transition. A key step lands at once, so the next step
+	 * suspends the size transition. A key step lands at once. Thus the next step
 	 * measures the size the reader sees, and not a box still easing toward the
 	 * last one.
 	 */

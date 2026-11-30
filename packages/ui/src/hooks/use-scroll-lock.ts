@@ -65,7 +65,7 @@ function releaseLock() {
  * @remarks Compensates the removed scrollbar's width with body padding on the
  * side of the scrollbar, so the page does not move on lock. The lock is taken
  * in a layout effect, before the browser paints the commit that opens the
- * overlay, and released on cleanup or when `active` goes false. It does
+ * overlay. It is released on cleanup or when `active` goes false. It does
  * nothing during SSR.
  *
  * An overlay must not scroll the page, so the release puts back no scroll

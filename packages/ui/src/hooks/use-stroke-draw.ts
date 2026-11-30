@@ -25,8 +25,9 @@ export type StrokeDraw = {
  * therefore follows the drawn share, and not a timer beside it. The two change
  * in the same frame.
  *
- * @param still - Mount the stroke whole: the reader asks for reduced motion, or
- * the render is on the server or is the hydration render.
+ * @param still - Whether to mount the stroke whole. It is `true` when the
+ * reader asks for reduced motion, or when the render is on the server or is
+ * the hydration render.
  * @returns The motion values for the `style` of the path.
  * @internal
  */

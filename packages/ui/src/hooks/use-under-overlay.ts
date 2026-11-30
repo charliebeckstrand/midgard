@@ -4,9 +4,9 @@ import { type RefObject, useLayoutEffect, useState, useSyncExternalStore } from 
 import { isUnderEnteringOverlay, subscribeOverlayLayers } from '../utilities/overlay-layers'
 
 /**
- * Holds a value of a mark on the page, such as the selection of a Map, while
- * the backdrop of an overlay that covers the mark fades in. The new value
- * shows once the backdrop arrives.
+ * Holds a value of a mark on the page while the backdrop of an overlay that
+ * covers the mark fades in. The selection of a Map is such a value. The new
+ * value shows once the backdrop arrives.
  *
  * @remarks A pick that opens a Dialog changes the selection in the commit of
  * the open. The backdrop starts clear, so without the hold the new ring paints
@@ -18,8 +18,8 @@ import { isUnderEnteringOverlay, subscribeOverlayLayers } from '../utilities/ove
  * changes only after the layout effects of its commit, which costs one more
  * render before the paint. Where no overlay fades in, the change paints in the
  * same frame. A value that was already on the page stays as it is when an
- * overlay opens over it, and a change after the arrival or after a close shows
- * at once.
+ * overlay opens over it. A change after the arrival or after a close shows at
+ * once.
  *
  * The overlay must open in the same commit as the change. An overlay that
  * opens in a later commit, such as one that waits for its module to load,

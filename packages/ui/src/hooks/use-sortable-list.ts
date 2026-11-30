@@ -146,14 +146,14 @@ export const horizontalRtlSortingStrategy: SortingStrategy = (args) => {
  * commits reorders via `arrayMove`, leaving rendering of `<DndContext>` and
  * `<SortableContext>` to the caller. It holds the grabbing cursor on the page
  * while an item is lifted. It announces each drag step by the item's name and
- * position, in the language of the reader (see {@link sortableAnnouncements}),
- * and describes the drag keys of the handles.
+ * position, in the language of the reader (see {@link sortableAnnouncements}).
+ * It also describes the drag keys of the handles.
  *
  * @returns `{ itemIds, strategy, activeId, dndContextProps }`: the keyed id
  * list and sorting `strategy` for `<SortableContext>`. `activeId` is the item
- * being dragged (or `null`), and `dndContextProps` (an id that the server and
- * the browser agree on, sensors, collision detection, drag handlers) spreads
- * onto `<DndContext>`.
+ * being dragged (or `null`). `dndContextProps` spreads onto `<DndContext>`: an
+ * id that the server and the browser agree on, sensors, collision detection,
+ * and drag handlers.
  */
 export function useSortableList<T>({
 	items,
