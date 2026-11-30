@@ -3,10 +3,18 @@
 import { createContext } from '../../core/create-context'
 
 /**
- * Ambient flag: true inside `<GlassProvider>`. Read it through
- * {@link useGlass}.
+ * The ambient glass flag, and its reader. `useGlass` tells whether the glass
+ * applies here: true inside a `<GlassProvider>`. Form fields
+ * switch to the glass variant when no explicit variant is set. Popover, Menu,
+ * and Tooltip read the flag themselves through {@link useResolvedGlass}, and
+ * their `glass` prop overrides it. Dialog, Drawer, and Sheet do not read the
+ * flag: they follow the Surfaces setting of the reader
+ * ({@link useReaderGlass}). The phone sheet of a Menu or a DatePicker is the
+ * exception: it takes the glass of the popover that it replaces. Button does
+ * not read the flag.
+ * Read at the leaf; does not compose into size resolution.
  */
-export const [GlassContext, useAmbientGlass] = createContext<boolean>('Glass', { default: false })
+export const [GlassContext, useGlass] = createContext<boolean>('Glass', { default: false })
 
 /**
  * True while the Surfaces setting of the reader is `'glass'`.
@@ -28,21 +36,6 @@ export const [GlassSurfacesContext, useGlassSurfaces] = createContext<boolean>('
 export const [PopoverGlassContext, usePopoverGlass] = createContext<boolean>('PopoverGlass', {
 	default: false,
 })
-
-/**
- * Whether the glass applies here: true inside a `<GlassProvider>`. Form fields
- * switch to the glass variant when no explicit variant is set. Popover, Menu,
- * and Tooltip read the flag themselves through {@link useResolvedGlass}, and
- * their `glass` prop overrides it. Dialog, Drawer, and Sheet do not read the
- * flag: they follow the Surfaces setting of the reader
- * ({@link useReaderGlass}). The phone sheet of a Menu or a DatePicker is the
- * exception: it takes the glass of the popover that it replaces. Button does
- * not read the flag.
- * Read at the leaf; does not compose into size resolution.
- */
-export function useGlass(): boolean {
-	return useAmbientGlass()
-}
 
 /**
  * Resolve the recipe `surface` variant for the panel of a Dialog, a Drawer, or
@@ -73,7 +66,7 @@ export function useReaderGlass(): 'glass' | undefined {
  * @see {@link useGlass}
  */
 export function useResolvedGlass(glass: boolean | undefined): 'glass' | undefined {
-	const ambient = useAmbientGlass()
+	const ambient = useGlass()
 
 	return (glass ?? ambient) ? 'glass' : undefined
 }
