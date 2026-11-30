@@ -12,6 +12,7 @@ import {
 	TextSelection,
 	type Transaction,
 } from 'prosemirror-state'
+import { markdownDoc } from './wysiwyg-markdown/doc'
 import { DELIMITERS } from './wysiwyg-markdown/serialize'
 import { schema } from './wysiwyg-schema'
 
@@ -174,11 +175,94 @@ export const fenceOnEnter: Command = (state, dispatch) => {
 }
 
 /**
+ * A word that can hold a link of a message: one with a scheme, `www.`, or an
+ * email address, as the autolinks of GFM need. The test only prevents a parse
+ * of each other word.
+ *
+ * @internal
+ */
+const LINKABLE = /:\/\/|www\.|@/i
+
+/**
+ * Links each web address or email address in the word that ends at `pos`, as
+ * a message links it, or gives `null`. The word goes back to the last white
+ * space or inline node. The parse of Markdown finds the links in it, so the
+ * field links what a message links, and leaves out what a message leaves
+ * out, such as a period at the end. A word with syntax, a link, or code stays
+ * as it is.
+ *
+ * @internal
+ */
+export function linkTypedUrl(state: EditorState, pos: number): Transaction | null {
+	const $pos = state.doc.resolve(pos)
+
+	if ($pos.parent.type.spec.code) return null
+
+	const word = /[^\s\ufffc]*$/.exec(
+		$pos.parent.textBetween(0, $pos.parentOffset, null, '\ufffc'),
+	)?.[0]
+
+	if (!word || !LINKABLE.test(word)) return null
+
+	const from = pos - word.length
+
+	if (
+		state.doc.rangeHasMark(from, pos, marks.link) ||
+		state.doc.rangeHasMark(from, pos, marks.code)
+	) {
+		return null
+	}
+
+	const [block, ...rest] = markdownDoc(word).content ?? []
+
+	const pieces = block?.type === 'paragraph' && rest.length === 0 ? (block.content ?? []) : []
+
+	// Syntax in the word, such as an escape or emphasis, does not read as its text.
+	if (pieces.map((piece) => piece.text ?? '').join('') !== word) return null
+
+	const tr = state.tr
+
+	let at = from
+
+	for (const { text = '', marks: set } of pieces) {
+		const link = set?.find((mark) => mark.type === 'link')
+
+		if (link) tr.addMark(at, at + text.length, marks.link.create(link.attrs))
+
+		at += text.length
+	}
+
+	return tr.docChanged ? tr : null
+}
+
+/**
+ * Runs `command` after {@link linkTypedUrl} at the caret, so a key that ends a
+ * line, such as Enter, links a typed address as a space does.
+ *
+ * @internal
+ */
+export function linkThen(command: Command): Command {
+	return (state, dispatch, view) => {
+		const tr =
+			dispatch && view && state.selection.empty ? linkTypedUrl(state, state.selection.from) : null
+
+		if (!tr || !view) return command(state, dispatch, view)
+
+		view.dispatch(tr)
+
+		command(view.state, view.dispatch, view)
+
+		return true
+	}
+}
+
+/**
  * The live Markdown shortcuts of a Wysiwyg. A delimited run becomes its mark
  * when the closing delimiter is typed. A marker and a space at the start of a
  * block, such as `- `, `1. `, `> `, or `# `, make the block, and a fence makes a
- * code block. {@link fenceOnEnter} runs the fence rule on Enter. A Backspace
- * right after a typed rule undoes it, through `undoInputRule` in the keymap.
+ * code block. {@link fenceOnEnter} runs the fence rule on Enter. A space
+ * after a web address links it ({@link linkTypedUrl}). A Backspace right after
+ * a typed rule undoes it, through `undoInputRule` in the keymap.
  *
  * @internal
  */
@@ -203,6 +287,12 @@ export function wysiwygInputRules(): Plugin {
 			textblockTypeInputRule(/^(#{1,6})\s$/, nodes.heading, (match) => ({
 				level: match[1]?.length ?? 1,
 			})),
+			// The last rule, so each rule above takes its space first.
+			new InputRule(
+				/\s$/,
+				(state, match, start, end) =>
+					linkTypedUrl(state, start)?.insertText(match[0], start, end) ?? null,
+			),
 		],
 	})
 }

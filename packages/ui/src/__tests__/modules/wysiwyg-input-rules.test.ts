@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
 
+import { splitBlock } from 'prosemirror-commands'
+import { undoInputRule } from 'prosemirror-inputrules'
 import type { Node as ProseMirrorNode } from 'prosemirror-model'
 import { EditorState, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
-import { describe, expect, it } from 'vitest'
-import { fenceOnEnter, wysiwygInputRules } from '../../modules/wysiwyg/engine/wysiwyg-input-rules'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import {
+	fenceOnEnter,
+	linkThen,
+	wysiwygInputRules,
+} from '../../modules/wysiwyg/engine/wysiwyg-input-rules'
 import { parseMarkdown } from '../../modules/wysiwyg/engine/wysiwyg-markdown/parse'
 import { serializeMarkdown } from '../../modules/wysiwyg/engine/wysiwyg-markdown/serialize'
 import { schema } from '../../modules/wysiwyg/engine/wysiwyg-schema'
@@ -135,5 +141,92 @@ describe('the fence rule on Enter', () => {
 		)
 
 		expect(enterAfter(doc, '```js')[0]).toBe(false)
+	})
+})
+
+describe('a typed web address', () => {
+	/** A view of `source` with the caret at its end, after a type of each character of `keys`. */
+	function typed(source: string, keys = ''): EditorView {
+		let state = EditorState.create({ doc: parseMarkdown(source), plugins: [wysiwygInputRules()] })
+
+		state = state.apply(state.tr.setSelection(TextSelection.atEnd(state.doc)))
+
+		const view = new EditorView(document.createElement('div'), { state })
+
+		onTestFinished(() => view.destroy())
+
+		for (const char of keys) {
+			const { from, to } = view.state.selection
+
+			const insert = () => view.state.tr.insertText(char, from, to)
+
+			if (!view.someProp('handleTextInput', (handle) => handle(view, from, to, char, insert))) {
+				view.dispatch(insert())
+			}
+		}
+
+		return view
+	}
+
+	/** The text and the URL of each link of a doc. */
+	function links(doc: ProseMirrorNode): [string, string][] {
+		const found: [string, string][] = []
+
+		doc.descendants((node) => {
+			const link = schema.marks.link.isInSet(node.marks)
+
+			if (link) found.push([node.text ?? '', link.attrs.href])
+		})
+
+		return found
+	}
+
+	it.each([
+		['see https://example.com/a ', [['https://example.com/a', 'https://example.com/a']]],
+		['(https://example.com). ', [['https://example.com', 'https://example.com']]],
+		['www.example.com ', [['www.example.com', 'http://www.example.com']]],
+		['ada@example.com ', [['ada@example.com', 'mailto:ada@example.com']]],
+		['example.com ', []],
+		['https://example.com', []],
+	])('links %j as a message links it', (keys, expected) => {
+		expect(links(typed('', keys).state.doc)).toEqual(expected)
+	})
+
+	it('keeps the typed space out of the link', () => {
+		const view = typed('', 'https://example.com a')
+
+		expect(view.state.doc.textContent).toBe('https://example.com a')
+
+		expect(links(view.state.doc)).toEqual([['https://example.com', 'https://example.com']])
+	})
+
+	it.each([
+		['in a code span', '`https://example.com`'],
+		['in a code block', '```\nhttps://example.com\n```'],
+		['in a link', '[https://example.com/a](https://example.com/b)'],
+	])('makes no link %s', (_, source) => {
+		const before = parseMarkdown(source)
+
+		expect(links(typed(source, ' ').state.doc)).toEqual(links(before))
+	})
+
+	it('takes the link back on a Backspace right after the space', () => {
+		const view = typed('', 'https://example.com ')
+
+		undoInputRule(view.state, view.dispatch)
+
+		expect(links(view.state.doc)).toEqual([])
+
+		expect(view.state.doc.textContent).toBe('https://example.com ')
+	})
+
+	it('links the address before the caret on Enter, then runs the key', () => {
+		const view = typed('https://example.com')
+
+		expect(linkThen(splitBlock)(view.state, view.dispatch, view)).toBe(true)
+
+		expect(view.state.doc.childCount).toBe(2)
+
+		expect(links(view.state.doc)).toEqual([['https://example.com', 'https://example.com']])
 	})
 })
