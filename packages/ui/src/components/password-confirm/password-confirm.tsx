@@ -2,7 +2,7 @@
 
 import { type ComponentProps, type ReactNode, useCallback, useId, useMemo, useState } from 'react'
 import { useA11yLiveRegion } from '../../hooks/a11y/use-a11y-live-region'
-import { useFormContext } from '../../primitives/form/context'
+import { useFormErrors } from '../../primitives/form/context'
 import { Stack } from '../../structure/stack'
 import { Text } from '../text'
 import { PasswordConfirmContext } from './context'
@@ -43,11 +43,11 @@ export function PasswordConfirm({
 	const [passwordName, setPasswordName] = useState<string | undefined>(undefined)
 	const [confirmName, setConfirmName] = useState<string | undefined>(undefined)
 
-	const form = useFormContext()
+	const errors = useFormErrors()
 
-	const passwordError = passwordName ? form?.errors[passwordName] : undefined
+	const passwordError = passwordName ? errors[passwordName] : undefined
 
-	const confirmHasFormError = Boolean(confirmName && form?.errors[confirmName])
+	const confirmHasFormError = Boolean(confirmName && errors[confirmName])
 
 	const { status, setPassword, setConfirm, setLastEdited } = usePasswordConfirmState({
 		disabled: Boolean(passwordError),

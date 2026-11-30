@@ -1,7 +1,7 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { useFormField } from '../../primitives/form/context'
+import { useFormActions, useFormField } from '../../primitives/form/context'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { frame } from '../helpers'
 import { makeFormWrapper } from '../helpers/form-wrapper'
@@ -92,6 +92,42 @@ describe('useFormValue', () => {
 		const { result } = renderHook(() => useFormValue<number>('amount', { value: 3 }), { wrapper })
 
 		expect(result.current.value).toBe(3)
+	})
+
+	it('runs onReset on a Form reset while the field is bound', () => {
+		const onReset = vi.fn()
+
+		const wrapper = makeFormWrapper({ defaultValues: { amount: 5 } })
+
+		const { result } = renderHook(
+			() => ({
+				bound: useFormValue<number>('amount', { onReset }),
+				actions: useFormActions(),
+			}),
+			{ wrapper },
+		)
+
+		act(() => result.current.actions?.reset())
+
+		expect(onReset).toHaveBeenCalledOnce()
+	})
+
+	it('does not run onReset on a Form reset while a value prop controls the field', () => {
+		const onReset = vi.fn()
+
+		const wrapper = makeFormWrapper({ defaultValues: { amount: 5 } })
+
+		const { result } = renderHook(
+			() => ({
+				controlled: useFormValue<number>('amount', { value: 3, onReset }),
+				actions: useFormActions(),
+			}),
+			{ wrapper },
+		)
+
+		act(() => result.current.actions?.reset())
+
+		expect(onReset).not.toHaveBeenCalled()
 	})
 
 	it('marks the field touched via setTouched', () => {

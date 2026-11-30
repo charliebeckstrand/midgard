@@ -29,7 +29,6 @@ import {
 	useFormValue,
 } from '../../modules/form'
 import { useFormReducer } from '../../modules/form/use-form-reducer'
-import { useFormContext, useFormState } from '../../primitives/form/context'
 import {
 	bySlot,
 	deferred,
@@ -1592,29 +1591,13 @@ describe('useFormReducer controlled sync', () => {
 
 describe('form hooks outside a Form', () => {
 	it.each<[string, () => unknown]>([
-		['useFormContext returns undefined', () => useFormContext()],
 		['useFormActions returns undefined', () => useFormActions()],
-		['useFormState returns undefined', () => useFormState()],
 		['useFormField returns undefined', () => useFormField('name')],
 		['useFormStatus returns undefined', () => useFormStatus()],
 	])('%s', (_name, useHook) => {
 		const { result } = renderHook(useHook)
 
 		expect(result.current).toBeUndefined()
-	})
-})
-
-describe('useFormContext', () => {
-	it('returns combined state + actions inside a Form', () => {
-		const wrapper = makeFormWrapper({ defaultValues: { name: 'Ada' } })
-
-		const { result } = renderHook(() => useFormContext(), { wrapper })
-
-		expect(result.current?.values).toEqual({ name: 'Ada' })
-
-		expect(typeof result.current?.setValue).toBe('function')
-
-		expect(result.current?.dirty).toBe(false)
 	})
 })
 
@@ -1659,16 +1642,6 @@ describe('useFormActions', () => {
 		expect(firstOnReset).not.toHaveBeenCalled()
 
 		expect(nextOnReset).toHaveBeenCalledOnce()
-	})
-})
-
-describe('useFormState', () => {
-	it('reflects current values', () => {
-		const wrapper = makeFormWrapper({ defaultValues: { name: 'Ada' } })
-
-		const { result } = renderHook(() => useFormState(), { wrapper })
-
-		expect(result.current?.values).toEqual({ name: 'Ada' })
 	})
 })
 
