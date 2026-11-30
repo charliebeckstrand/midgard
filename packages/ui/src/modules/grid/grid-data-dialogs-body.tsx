@@ -3,7 +3,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 import type { TextDirection } from '../../primitives/direction/context'
 import { Direction } from '../../primitives/direction/direction'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { gridMessages } from './engine/grid-messages'
 import { GridAutoSizeConfirmDialog } from './grid-auto-size-confirm-dialog'
 import { GridColumnManager, type GridColumnManagerProps } from './grid-column-manager'

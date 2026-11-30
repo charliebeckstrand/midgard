@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react'
 import type { PointerEvent } from 'react'
 import { describe, expect, vi } from 'vitest'
 import { useTouchHold } from '../../primitives/touch/use-touch-hold'
-import { TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
+import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { it, onFakeClock } from '../helpers/fake-clock'
 
 const target = document.createElement('div')
@@ -51,7 +51,7 @@ describe('useTouchHold', () => {
 
 		hold().start(press(40, 60), 500)
 
-		expect(hold().move(press(40 + TAP_THRESHOLD, 60))).toBe(false)
+		expect(hold().move(press(40 + TOUCH_TAP_THRESHOLD, 60))).toBe(false)
 
 		await clock.advance(500)
 
@@ -63,7 +63,7 @@ describe('useTouchHold', () => {
 
 		hold().start(press(40, 60), 500)
 
-		expect(hold().move(press(40 + TAP_THRESHOLD + 1, 60))).toBe(true)
+		expect(hold().move(press(40 + TOUCH_TAP_THRESHOLD + 1, 60))).toBe(true)
 
 		expect(hold().active()).toBe(false)
 

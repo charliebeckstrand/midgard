@@ -13,7 +13,7 @@ export const TOUCH_TAP_WINDOW = 300
  *
  * @internal
  */
-export const TAP_THRESHOLD = 10
+export const TOUCH_TAP_THRESHOLD = 10
 
 /**
  * The time, in ms, from the lift of one tap to the lift of the next. Inside it,
@@ -21,26 +21,26 @@ export const TAP_THRESHOLD = 10
  *
  * @internal
  */
-export const MULTI_TAP_WINDOW = 400
+export const TOUCH_MULTI_TAP_WINDOW = 400
 
 /** Distance, in CSS px, between two taps of one run. @internal */
-export const MULTI_TAP_DISTANCE = 40
+export const TOUCH_MULTI_TAP_DISTANCE = 40
 
 /** The lift of a tap: where and when. @internal */
-export type TapLift = { x: number; y: number; at: number }
+export type TouchTapLift = { x: number; y: number; at: number }
 
 /**
  * Whether `next` continues the run of the tap `prev`, as a double tap does. It
- * does when it lifts in {@link MULTI_TAP_WINDOW} of `prev`, and in
- * {@link MULTI_TAP_DISTANCE} of its point. The taps of a map, a grid, and the
+ * does when it lifts in {@link TOUCH_MULTI_TAP_WINDOW} of `prev`, and in
+ * {@link TOUCH_MULTI_TAP_DISTANCE} of its point. The taps of a map, a grid, and the
  * Lightbox join with this rule.
  *
  * @internal
  */
-export function isFollowOnTap(prev: TapLift, next: TapLift): boolean {
+export function isTouchFollowOnTap(prev: TouchTapLift, next: TouchTapLift): boolean {
 	return (
-		next.at - prev.at <= MULTI_TAP_WINDOW &&
-		Math.hypot(next.x - prev.x, next.y - prev.y) <= MULTI_TAP_DISTANCE
+		next.at - prev.at <= TOUCH_MULTI_TAP_WINDOW &&
+		Math.hypot(next.x - prev.x, next.y - prev.y) <= TOUCH_MULTI_TAP_DISTANCE
 	)
 }
 
@@ -58,10 +58,12 @@ export type TouchTap = {
 	 */
 	onTouchEnd: (event: TouchEvent<Element>) => void
 	/**
-	 * Whether the click that follows came from a touch press. The tap already
-	 * reported it, so the click handler must ignore it.
+	 * Whether a click came from a touch press. The tap already reported it, so
+	 * the click handler must ignore it. A click with a `detail` of 0 came from
+	 * no pointer, such as a key press or `element.click()`, so it is never the
+	 * click of a touch, even when the click of the last touch did not come.
 	 */
-	fromTouch: () => boolean
+	fromTouch: (event: { detail: number }) => boolean
 }
 
 /**
@@ -77,7 +79,7 @@ type Tap = { x: number; y: number; at: number; count: number }
  * Finds a tap in the pointer events of a touch, and reports it from the lift.
  *
  * A tap is a touch press that lifts before {@link TOUCH_TAP_WINDOW} and
- * travels less than {@link TAP_THRESHOLD}. A longer press is a hold, and a
+ * travels less than {@link TOUCH_TAP_THRESHOLD}. A longer press is a hold, and a
  * press that travels is a drag or a scroll. A canceled press is a scroll that
  * the browser took. A press that a second finger joins is a pinch or a
  * two-finger gesture. None of these is a tap, and none of them does anything.
@@ -102,8 +104,8 @@ type Tap = { x: number; y: number; at: number; count: number }
  * marks reports through the lift alone.
  *
  * Each tap reports its place in a run of taps, as the `detail` of a click
- * counts the clicks of a run. A tap that lifts in {@link MULTI_TAP_WINDOW} of
- * the tap before it, and in {@link MULTI_TAP_DISTANCE} of it, continues the run.
+ * counts the clicks of a run. A tap that lifts in {@link TOUCH_MULTI_TAP_WINDOW} of
+ * the tap before it, and in {@link TOUCH_MULTI_TAP_DISTANCE} of it, continues the run.
  * Thus the second tap of a double tap reports 2. Any other tap starts a new run at 1. A
  * press that is not a tap ends the run.
  *
@@ -154,7 +156,7 @@ export function useTouchTap(
 
 			if (current === null || event.pointerId !== current.id) return
 
-			if (Math.hypot(event.clientX - current.x, event.clientY - current.y) > TAP_THRESHOLD) {
+			if (Math.hypot(event.clientX - current.x, event.clientY - current.y) > TOUCH_TAP_THRESHOLD) {
 				current.tap = false
 			}
 		},
@@ -180,7 +182,7 @@ export function useTouchTap(
 
 			const prev = lastTap.current
 
-			const count = prev !== null && isFollowOnTap(prev, { x, y, at }) ? prev.count + 1 : 1
+			const count = prev !== null && isTouchFollowOnTap(prev, { x, y, at }) ? prev.count + 1 : 1
 
 			lastTap.current = { x, y, at, count }
 
@@ -196,7 +198,9 @@ export function useTouchTap(
 			// end that follows a scroll cannot be canceled.
 			if (event.cancelable) event.preventDefault()
 		},
-		fromTouch: () => {
+		fromTouch: (event) => {
+			if (event.detail === 0) return false
+
 			const touch = touched.current
 
 			touched.current = false

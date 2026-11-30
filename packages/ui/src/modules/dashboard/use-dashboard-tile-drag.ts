@@ -7,7 +7,7 @@ import {
 } from '@dnd-kit/core'
 import { type RefObject, useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import {
 	type DashboardDragTravel,

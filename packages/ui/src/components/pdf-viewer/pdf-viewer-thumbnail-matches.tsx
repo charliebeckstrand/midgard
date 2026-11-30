@@ -1,6 +1,6 @@
 'use client'
 
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { Badge } from '../badge'
 import { usePdfViewerSearchContext } from './context'
 import { pdfViewerMessages } from './pdf-viewer-messages'

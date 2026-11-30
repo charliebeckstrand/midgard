@@ -42,8 +42,8 @@ import { useFloatingUi } from '../../primitives/floating/use-floating-ui'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useGlass } from '../../primitives/glass/context'
+import { useIntl } from '../../primitives/intl/context'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
-import { useIntl } from '../../primitives/intl/use-intl'
 import {
 	hasOptionSelection,
 	useOptionSelection,

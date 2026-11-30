@@ -3,7 +3,7 @@
 import { Component, type ErrorInfo, type ReactNode, Suspense } from 'react'
 import { Button } from '../../components/button'
 import { Text } from '../../components/text'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/dashboard'
 import { dashboardMessages } from './dashboard-messages'
 

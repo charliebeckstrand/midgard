@@ -18,8 +18,8 @@ import {
 	TableHeader,
 	TableRow,
 } from '../../../components/table'
+import { useIntl } from '../../../primitives/intl/context'
 import { intlMessages } from '../../../primitives/intl/intl-messages'
-import { useIntl } from '../../../primitives/intl/use-intl'
 import { rangeKeys } from '../../../utilities/range-keys'
 import { chartMessages } from './chart-messages'
 import type { ChartReadoutSource } from './types'

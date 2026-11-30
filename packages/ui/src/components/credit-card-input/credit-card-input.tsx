@@ -2,7 +2,7 @@
 
 import { CreditCard } from 'lucide-react'
 import { useMemo } from 'react'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { digitsOnly } from '../../utilities/digits-only'
 import type { FieldValidity } from '../control/types'
 import { Icon } from '../icon'

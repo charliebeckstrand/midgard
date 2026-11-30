@@ -3,7 +3,7 @@
 import { Fragment, memo, type ReactElement, type ReactNode, use } from 'react'
 import { Alert } from '../../components/alert'
 import { TableBody, TableEmpty } from '../../components/table'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { ReducedMotion } from '../../primitives/reduced-motion'
 import { useLocale } from '../../providers/locale/context'
 import { GridReorderKitContext } from './context'

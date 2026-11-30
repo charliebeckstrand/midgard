@@ -1,7 +1,7 @@
 import { describe, expect, vi } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { BAR_LABEL_HEIGHT, TICK_CHAR_WIDTH } from '../../modules/chart/engine/chart-constants'
-import { TAP_THRESHOLD, TOUCH_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
+import { TOUCH_TAP_THRESHOLD, TOUCH_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import { act, allBySlot, bySlot, fireEvent, getSlot, nonEmpty, present, renderUI } from '../helpers'
 import { axisValues } from '../helpers/axis-labels'
 import { it } from '../helpers/fake-clock'
@@ -374,7 +374,7 @@ describe('BarChart', () => {
 
 		tap(hit)
 
-		fireEvent.click(hit, TOUCH)
+		fireEvent.click(hit, { ...TOUCH, detail: 1 })
 
 		await clock.advance(TOUCH_TAP_WINDOW)
 
@@ -435,9 +435,9 @@ describe('BarChart', () => {
 		fireEvent.pointerOut(hit, TOUCH)
 
 		// A press shorter than a long press still gives a click.
-		fireEvent.click(hit, TOUCH)
+		fireEvent.click(hit, { ...TOUCH, detail: 1 })
 
-		const moved = { ...TOUCH, clientX: 280 - TAP_THRESHOLD - 1 }
+		const moved = { ...TOUCH, clientX: 280 - TOUCH_TAP_THRESHOLD - 1 }
 
 		fireEvent.pointerOver(hit, TOUCH)
 
@@ -473,7 +473,7 @@ describe('BarChart', () => {
 		expect(fireEvent.touchEnd(hit)).toBe(false)
 
 		// A click that the browser still sends does not pin the readout.
-		fireEvent.click(hit, TOUCH)
+		fireEvent.click(hit, { ...TOUCH, detail: 1 })
 
 		fireEvent.pointerOut(hit, TOUCH)
 

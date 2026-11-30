@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import type { GridSortState } from './context'
 import type { GridGroupResult } from './engine/grid-group/resolve'
 import {

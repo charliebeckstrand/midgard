@@ -17,7 +17,7 @@ import {
 } from '../../primitives/floating/floating-surface'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { PopoverGlassContext, useGlass } from '../../primitives/glass/context'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
 import type { scale } from '../../recipes/kata/date-picker'
 import { k } from '../../recipes/kata/date-picker'

@@ -3,7 +3,7 @@
 import { memo, useRef } from 'react'
 import { Text } from '../../components/text'
 import { cn } from '../../core/cn'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { k as chart } from '../../recipes/kata/chart'
 import { k } from '../../recipes/kata/map'
 import type { Orientation } from '../../types/orientation'

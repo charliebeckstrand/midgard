@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import type { GridEditingSession } from './context'
 import { COMMIT_REFUSED, fieldValue, type GridDraftKey } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'

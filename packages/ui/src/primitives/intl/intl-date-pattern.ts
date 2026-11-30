@@ -31,7 +31,7 @@ const letterMessages = defineMessages({
  *
  * @internal
  */
-export function formatDatePattern(intl: IntlShape, pattern: string): string {
+export function formatIntlDatePattern(intl: IntlShape, pattern: string): string {
 	const letters: Record<string, string> = {
 		Y: intl.formatMessage(letterMessages.year),
 		M: intl.formatMessage(letterMessages.month),

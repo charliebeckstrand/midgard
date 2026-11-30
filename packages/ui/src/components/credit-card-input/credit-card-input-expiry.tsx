@@ -2,8 +2,8 @@
 
 import { type ChangeEvent, type ReactNode, useState } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
-import { formatDatePattern } from '../../primitives/intl/intl-date-pattern'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
+import { formatIntlDatePattern } from '../../primitives/intl/intl-date-pattern'
 import type { FieldValidity } from '../control/types'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
 import { Input, type InputProps } from '../input'
@@ -125,7 +125,7 @@ export function CreditCardInputExpiry({
 	const invalidMessage =
 		invalidMessageProp === undefined
 			? intl.formatMessage(invalidExpiryMessage, {
-					format: formatDatePattern(intl, EXPIRY_PATTERN),
+					format: formatIntlDatePattern(intl, EXPIRY_PATTERN),
 				})
 			: invalidMessageProp
 
@@ -192,7 +192,7 @@ export function CreditCardInputExpiry({
 				inputMode="numeric"
 				autoComplete="cc-exp"
 				aria-label={label}
-				placeholder={placeholder ?? formatDatePattern(intl, EXPIRY_PATTERN)}
+				placeholder={placeholder ?? formatIntlDatePattern(intl, EXPIRY_PATTERN)}
 				invalid={invalid ?? (verdict.invalid || undefined)}
 				name={name}
 				value={maskedValue}

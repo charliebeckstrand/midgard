@@ -11,7 +11,7 @@ import {
 } from 'react'
 import { announce } from '../../core/announcer'
 import { useRunMounted } from '../../hooks/use-run-mounted'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { describeDiscard, describeSettle } from './engine/grid-announcements'
 import { EMPTY_SET } from './engine/grid-constants'
 import {

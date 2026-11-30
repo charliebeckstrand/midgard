@@ -13,8 +13,8 @@ import {
 	useFormResets,
 	useRegisterFormSummary,
 } from '../../primitives/form/context'
+import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
-import { useIntl } from '../../primitives/intl/use-intl'
 import type { HeadingLevel } from '../../recipes/kata/heading'
 import { k as linkK } from '../../recipes/kata/link'
 import { hasContent } from '../../utilities/children'

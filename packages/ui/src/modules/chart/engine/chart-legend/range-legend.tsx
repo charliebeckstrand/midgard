@@ -21,7 +21,7 @@ import {
 import { Text } from '../../../../components/text'
 import { cn } from '../../../../core/cn'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
-import { useIntl } from '../../../../primitives/intl/use-intl'
+import { useIntl } from '../../../../primitives/intl/context'
 import { k } from '../../../../recipes/kata/chart'
 import type { Orientation } from '../../../../types/orientation'
 import { clamp } from '../../../../utilities/clamp'

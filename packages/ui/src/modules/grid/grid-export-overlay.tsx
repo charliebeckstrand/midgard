@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent } from 'react'
 import { LoadingSpinner } from '../../components/loading'
 import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/grid'
 import { gridMessages } from './engine/grid-messages'
 

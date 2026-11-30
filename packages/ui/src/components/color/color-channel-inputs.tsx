@@ -3,7 +3,7 @@
 import type { ChangeEvent } from 'react'
 import { cn } from '../../core/cn'
 import { useIdScope } from '../../hooks/use-id-scope'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/color-panel'
 import { clamp } from '../../utilities/clamp'
 import { ControlContext, useControl } from '../control/context'

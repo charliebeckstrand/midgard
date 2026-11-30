@@ -3,7 +3,7 @@
 import { useCallback } from 'react'
 import { announce } from '../../core/announcer'
 import { useFormValue } from '../../primitives/form/use-form-value'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import {
 	classifyTokens,
 	describeBatch,

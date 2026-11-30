@@ -6,9 +6,9 @@ import { Icon } from '../../components/icon'
 import { MenuMoveButton, placeMoveItems } from '../../components/menu/menu-move'
 import type { ReorderMove } from '../../hooks/use-keyboard-reorder'
 import { Glyph } from '../../primitives/glyph/glyph'
+import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import type { MessageSet } from '../../primitives/intl/types'
-import { useIntl } from '../../primitives/intl/use-intl'
 import { type KanbanCardMoves, useKanbanCardContext, useKanbanContext } from './context'
 
 /** The values that each message of the menu takes. */

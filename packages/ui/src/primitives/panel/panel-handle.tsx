@@ -2,8 +2,8 @@
 
 import type { PanelResize } from '../../hooks/use-panel-resize'
 import type { Orientation } from '../../types/orientation'
+import { useIntl } from '../intl/context'
 import { defineMessages } from '../intl/intl-messages'
-import { useIntl } from '../intl/use-intl'
 import { Splitter } from '../splitter/splitter'
 
 const messages = defineMessages({

@@ -528,7 +528,7 @@ export function SectorChartMarks({
 								// A tap only activates. Its click is canceled, so it does not pin
 								// the readout.
 								onClick: (event: MouseEvent<SVGPathElement>) => {
-									if (touch.fromTouch()) return
+									if (touch.fromTouch(event)) return
 
 									if (hoverStore.get().index === slice.index) set(null, null)
 									else at(event)
@@ -545,7 +545,7 @@ export function SectorChartMarks({
 									onPointerUp: touch.onPointerUp,
 									onPointerCancel: touch.onPointerCancel,
 									onClick: (event: MouseEvent<SVGPathElement>) => {
-										if (!touch.fromTouch()) activate(event)
+										if (!touch.fromTouch(event)) activate(event)
 									},
 									onTouchEnd: touch.onTouchEnd,
 								}),
