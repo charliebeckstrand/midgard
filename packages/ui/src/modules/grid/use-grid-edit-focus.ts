@@ -1,7 +1,7 @@
 'use client'
 
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
-import { focusFromInput } from '../../utilities/last-input'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import {
 	type FocusOrigin,
 	interactionPlace,

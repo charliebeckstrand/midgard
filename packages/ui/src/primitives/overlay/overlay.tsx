@@ -24,6 +24,9 @@ import { useDismissable } from '../../hooks/use-dismissable'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
 import { registerOverlayLayer } from '../../utilities/overlay-layers'
+import { useInitialFocus } from '../focus/use-focus-initial'
+import { useKeepFocus } from '../focus/use-focus-keep'
+import { useReturnFocus } from '../focus/use-focus-return'
 import { SurfaceNodeContext } from '../portal/context'
 import { Portal } from '../portal/portal'
 import * as m from '../reduced-motion/reduced-motion-elements'
@@ -31,10 +34,7 @@ import { notifyOverlaySignal } from './overlay-signal'
 import { useOverlayAbsorb } from './use-overlay-absorb'
 import { useOverlayContainer } from './use-overlay-container'
 import { useOverlayEntering } from './use-overlay-entering'
-import { useOverlayInitialFocus } from './use-overlay-initial-focus'
-import { useOverlayKeepFocus } from './use-overlay-keep-focus'
 import { useOverlayNesting } from './use-overlay-nesting'
-import { useOverlayReturnFocus } from './use-overlay-return-focus'
 import { useOverlayViewportFit } from './use-overlay-viewport-fit'
 
 /**
@@ -246,7 +246,7 @@ export function Overlay({
 
 	// A modal overlay moves the focus in itself, without a scroll of the page.
 	// The focus manager thus takes no initial focus.
-	useOverlayInitialFocus(modal ? floating : null, open, initialFocus)
+	useInitialFocus(modal ? floating : null, open, initialFocus)
 
 	// A modal press outside the panel lands on the backdrop. With no paint, the
 	// backdrop stays for that press alone.
@@ -333,7 +333,7 @@ export function Overlay({
 			ref={setPanel}
 			data-slot="overlay"
 			{...props}
-			// A modal overlay focuses its root at the open (`useOverlayInitialFocus`).
+			// A modal overlay focuses its root at the open (`useInitialFocus`).
 			// A script focus only: Tab does not stop on the root.
 			tabIndex={-1}
 			// The second tap of the run stops in the capture phase, before the panel sees it.
@@ -448,9 +448,9 @@ function outside(box: Element): Element[] {
 
 /**
  * Wraps the overlay panel in a modal `FloatingFocusManager`, which traps focus
- * and seals the page while the overlay is open. `useOverlayInitialFocus` moves
- * the focus in on open, `useOverlayKeepFocus` keeps it in while the overlay is
- * open, and `useOverlayReturnFocus` gives it back at unmount.
+ * and seals the page while the overlay is open. `useInitialFocus` moves
+ * the focus in on open, `useKeepFocus` keeps it in while the overlay is
+ * open, and `useReturnFocus` gives it back at unmount.
  * Only a modal overlay renders it. A non-modal surface renders bare: no trap,
  * no initial-focus steal, no focus return. Focus stays where it is.
  *
@@ -499,12 +499,12 @@ function OverlayFocus({
 	// it again.
 	//
 	// The focus manager returns the focus when it is disabled, which is too
-	// early (see `useOverlayReturnFocus`). Thus it gets no return focus.
+	// early (see `useReturnFocus`). Thus it gets no return focus.
 	const present = useIsPresent()
 
-	useOverlayKeepFocus(present ? context.elements.floating : null)
+	useKeepFocus(present ? context.elements.floating : null)
 
-	useOverlayReturnFocus(returnFocusTo)
+	useReturnFocus(returnFocusTo)
 
 	return (
 		<FloatingFocusManager

@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { useA11yHasTabbable } from '../../hooks/a11y/use-a11y-has-tabbable'
-import { attach } from '../helpers'
+import { useHasTabbable } from '../../../primitives/focus/use-focus-has-tabbable'
+import { attach } from '../../helpers'
 
 function mountPanel(html: string) {
 	const panel = document.createElement('div')
@@ -11,7 +11,7 @@ function mountPanel(html: string) {
 	return attach(panel)
 }
 
-describe('useA11yHasTabbable', () => {
+describe('useHasTabbable', () => {
 	it.each([
 		['reports a tabbable descendant', '<button type="button">Undo</button>', true],
 		['reports prose-only content as untabbable', '<span>Saved 3 minutes ago</span>', false],
@@ -25,7 +25,7 @@ describe('useA11yHasTabbable', () => {
 		// The node is state in a caller, so it keeps its identity across renders.
 		const panel = mountPanel(html)
 
-		const { result } = renderHook(() => useA11yHasTabbable(panel))
+		const { result } = renderHook(() => useHasTabbable(panel))
 
 		expect(result.current).toBe(expected)
 	})
@@ -35,7 +35,7 @@ describe('useA11yHasTabbable', () => {
 
 		panel.setAttribute('tabindex', '0')
 
-		const { result } = renderHook(() => useA11yHasTabbable(panel))
+		const { result } = renderHook(() => useHasTabbable(panel))
 
 		expect(result.current).toBe(false)
 	})
@@ -43,7 +43,7 @@ describe('useA11yHasTabbable', () => {
 	it('re-measures when a control is added to the subtree', async () => {
 		const panel = mountPanel('<span>Loading…</span>')
 
-		const { result } = renderHook(() => useA11yHasTabbable(panel))
+		const { result } = renderHook(() => useHasTabbable(panel))
 
 		expect(result.current).toBe(false)
 
@@ -57,7 +57,7 @@ describe('useA11yHasTabbable', () => {
 	it('re-measures when the only control becomes disabled', async () => {
 		const panel = mountPanel('<button type="button">Undo</button>')
 
-		const { result } = renderHook(() => useA11yHasTabbable(panel))
+		const { result } = renderHook(() => useHasTabbable(panel))
 
 		expect(result.current).toBe(true)
 
@@ -71,7 +71,7 @@ describe('useA11yHasTabbable', () => {
 
 		const withoutButton = mountPanel('<span>Saved</span>')
 
-		const { result, rerender } = renderHook(({ node }) => useA11yHasTabbable(node), {
+		const { result, rerender } = renderHook(({ node }) => useHasTabbable(node), {
 			initialProps: { node: withButton as HTMLElement | null },
 		})
 
@@ -86,7 +86,7 @@ describe('useA11yHasTabbable', () => {
 	})
 
 	it('reports false for a detached surface', () => {
-		const { result } = renderHook(() => useA11yHasTabbable(null))
+		const { result } = renderHook(() => useHasTabbable(null))
 
 		expect(result.current).toBe(false)
 	})

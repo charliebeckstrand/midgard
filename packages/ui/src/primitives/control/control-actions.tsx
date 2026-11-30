@@ -2,8 +2,8 @@
 
 import type { ComponentProps } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
+import { keepFocusOnPress } from '../focus/focus-press'
 import { HeadlessShell } from '../headless/headless-shell'
-import { keepFocusOnPress } from './control-keep-focus-on-press'
 
 /** Props for {@link ControlActions}: the standard `span` attributes. @internal */
 export type ControlActionsProps = ComponentProps<'span'>

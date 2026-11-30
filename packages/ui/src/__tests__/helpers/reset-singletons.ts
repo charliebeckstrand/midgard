@@ -1,8 +1,8 @@
 import { afterEach } from 'vitest'
 import { __resetAnnouncer } from '../../core/announcer'
+import { __resetLastInput } from '../../primitives/focus/focus-from-input'
 import { __resetFingerLift } from '../../primitives/overlay/use-overlay-absorb'
 import { __resetTextSelectionHold } from '../../utilities/hold-text-selection'
-import { __resetLastInput } from '../../utilities/last-input'
 
 /**
  * Returns the package's module-scope state to its unused shape between tests.

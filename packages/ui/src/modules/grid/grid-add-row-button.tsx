@@ -2,9 +2,9 @@
 
 import { Plus } from 'lucide-react'
 import { IconButton } from '../../components/icon-button'
+import { keepFocusOnPress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { gridMessages } from './engine/grid-messages'
-import { keepFocus } from './grid-cell-editor'
 
 /**
  * The built-in Add control of the new-row slot, in the slot's Add column.
@@ -24,7 +24,7 @@ export function GridAddRowButton({ addRow }: { addRow: () => void }) {
 			aria-label={intl.formatMessage(gridMessages.addRow)}
 			icon={Plus}
 			data-slot="grid-new-row-add"
-			onMouseDown={keepFocus}
+			onMouseDown={keepFocusOnPress}
 			onClick={addRow}
 		/>
 	)

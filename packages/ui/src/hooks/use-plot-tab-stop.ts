@@ -1,7 +1,7 @@
 'use client'
 
 import { type FocusEvent, type KeyboardEvent, useEffect, useRef } from 'react'
-import { focusFromInput } from '../utilities/last-input'
+import { focusFromInput } from '../primitives/focus/focus-from-input'
 
 /**
  * The exit half of a navigable plot region, shared by the chart and map

@@ -5,8 +5,8 @@ import { type ComponentProps, type ReactNode, useLayoutEffect, useState } from '
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
-import { useA11yAutoFocus } from '../../hooks/a11y/use-a11y-auto-focus'
 import { FloatingSurface } from '../../primitives/floating-surface/floating-surface'
+import { useAutoFocus } from '../../primitives/focus/use-focus-auto'
 import { useResolvedSurface } from '../../primitives/glass/context'
 import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
 import { k, type scale } from '../../recipes/kata/popover'
@@ -106,7 +106,7 @@ export function PopoverContent({
 
 	const slots = k({ surface: glass ? 'glass' : 'flat' })
 
-	useA11yAutoFocus(content, open && autoFocus)
+	useAutoFocus(content, open && autoFocus)
 
 	return (
 		<FloatingSurface

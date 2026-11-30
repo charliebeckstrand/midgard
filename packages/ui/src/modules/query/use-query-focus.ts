@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { FOCUSABLE_SELECTOR, getTabbableElements } from '../../utilities/focusable-selector'
-import { focusFromInput } from '../../utilities/last-input'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { FOCUSABLE_SELECTOR, getTabbableElements } from '../../primitives/focus/focus-tabbable'
 import { findParent } from './engine/query-tree'
 import type { QueryGroup } from './engine/types'
 

@@ -1,8 +1,8 @@
 'use client'
 
 import { type RefObject, useEffectEvent, useLayoutEffect } from 'react'
-import { getTabStops } from '../../utilities/focusable-selector'
-import { focusFromInput } from '../../utilities/last-input'
+import { focusFromInput } from './focus-from-input'
+import { getTabStops } from './focus-tabbable'
 
 /** A modal overlay, from its mount to its unmount. */
 type Entry = {
@@ -151,9 +151,7 @@ function giveBack(entry: Entry, target: Element | null): void {
  * @param returnFocusTo - The element to focus at unmount, if any.
  * @internal
  */
-export function useOverlayReturnFocus(
-	returnFocusTo: RefObject<HTMLElement | null> | undefined,
-): void {
+export function useReturnFocus(returnFocusTo: RefObject<HTMLElement | null> | undefined): void {
 	// The target at unmount, so a `returnFocusTo` set during the exit counts.
 	const targetFor = useEffectEvent((entry: Entry) => returnFocusTo?.current ?? entry.target)
 

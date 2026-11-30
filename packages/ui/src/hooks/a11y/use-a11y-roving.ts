@@ -1,13 +1,13 @@
 'use client'
 
 import { type RefObject, useCallback, useEffect } from 'react'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import {
 	crossAxisDelta,
 	type NavigationConfig,
 	nextIndexForKey,
 	wrap,
 } from '../../utilities/keyboard-navigation'
-import { focusFromInput } from '../../utilities/last-input'
 import { matchesMediaQuery, NO_HOVER_QUERY } from '../../utilities/media-query'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { scrollWithin } from '../../utilities/scroll-within'

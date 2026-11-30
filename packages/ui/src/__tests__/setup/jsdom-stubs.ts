@@ -1,4 +1,4 @@
-import { lastInput } from '../../utilities/last-input'
+import { lastInput } from '../../primitives/focus/focus-from-input'
 import { makeMediaQueryList } from '../helpers/stub-match-media'
 
 /**

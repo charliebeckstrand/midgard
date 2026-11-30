@@ -11,11 +11,11 @@ import {
 } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { Portal } from '../../primitives/portal/portal'
 import type { scale } from '../../recipes/kata/listbox'
 import { k } from '../../recipes/kata/listbox'
-import { focusFromInput } from '../../utilities/last-input'
 
 type ListboxPanelProps = {
 	id: string

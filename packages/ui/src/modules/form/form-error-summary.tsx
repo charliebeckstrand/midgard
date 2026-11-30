@@ -4,6 +4,7 @@ import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { Alert } from '../../components/alert'
 import { cn } from '../../core/cn'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import {
 	useFormError,
 	useFormErrors,
@@ -17,7 +18,6 @@ import { useIntl } from '../../primitives/intl/use-intl'
 import type { HeadingLevel } from '../../recipes/kata/heading'
 import { k as linkK } from '../../recipes/kata/link'
 import { hasContent } from '../../utilities/children'
-import { focusFromInput } from '../../utilities/last-input'
 import { summarizeErrors } from './engine/form-error-summary'
 import { focusControl, sortByDocumentOrder } from './form-focus'
 

@@ -84,7 +84,7 @@ Side behavior, such as a preload or a pause on hover, keeps the default.
 | An element that Motion animates | `m` from `primitives/reduced-motion/reduced-motion-elements`, under a `ReducedMotion` root from `primitives/reduced-motion`, which loads the features of Motion in a chunk after it mounts. An HTML `m` element is `inert` while it exits under `AnimatePresence`, and `useA11yRoving` skips each item under an `inert` ancestor | `no-full-motion-component` |
 | A boolean ARIA state or `data-*` attribute | `ariaAttr` and `dataAttr` in `ui/core` | `no-hand-written-bool-attr` |
 | A React context, in the required mode (it throws when no provider encloses the reader) or the optional mode (it gives a default) | `createContext` in `core/create-context.ts` | `no-react-create-context` |
-| A focus that the library moves, with no focus ring after a press of a pointer and the ring after a key press | `focusFromInput` in `utilities/last-input.ts` | `no-bare-focus-call` |
+| A focus that the library moves, with no focus ring after a press of a pointer and the ring after a key press | `focusFromInput` in `primitives/focus/focus-from-input.ts` | `no-bare-focus-call` |
 | A value held inside a range | `clamp` in `utilities/clamp.ts` | `no-hand-written-clamp` |
 | The fold of a text for a search: no accents, and lower case, so that "cafe" finds "Café" | `foldText` in `utilities/fold-text.ts`. An app imports it from `ui/core` | `no-hand-written-fold` |
 | A style flush, so that a CSS transition starts from the current style (§10.7) | `forceStyleFlush` in `utilities/force-style-flush.ts` | `no-unused-layout-read` |

@@ -1,12 +1,12 @@
 'use client'
 
 import { useLayoutEffect } from 'react'
-import { focusFromInput } from '../../utilities/last-input'
+import { focusFromInput } from './focus-from-input'
 
 /**
  * Keeps the focus in an open modal overlay when the focused element of the
  * overlay unmounts. The focus moves to the root of the overlay, without a
- * scroll of the page, as at the open (`useOverlayInitialFocus`). The root of a
+ * scroll of the page, as at the open (`useInitialFocus`). The root of a
  * panel overlay is the dialog, and Tab goes on to the first control.
  *
  * @remarks The browser moves the focus to `<body>` when the focused element
@@ -26,7 +26,7 @@ import { focusFromInput } from '../../utilities/last-input'
  * @param floating - The root of the overlay while it is open, else `null`.
  * @internal
  */
-export function useOverlayKeepFocus(floating: HTMLElement | null): void {
+export function useKeepFocus(floating: HTMLElement | null): void {
 	useLayoutEffect(() => {
 		if (!floating) return
 

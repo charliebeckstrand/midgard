@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getTabbableElements, getTabStops } from '../../utilities/focusable-selector'
+import { getTabbableElements, getTabStops } from '../../../primitives/focus/focus-tabbable'
 
 describe('getTabbableElements', () => {
 	it('keeps the tab order and drops what the browser skips', () => {
