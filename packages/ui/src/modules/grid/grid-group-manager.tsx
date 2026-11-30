@@ -48,6 +48,7 @@ import type { IntlShape } from '../../primitives/intl/types'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { PortalDragOverlay } from '../../primitives/portal/portal-drag-overlay'
 import { sortableMessages, sortablePickedUpText } from '../../primitives/sortable/sortable-messages'
+import { useSortableDrop } from '../../primitives/sortable/use-sortable-drop'
 import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
 import { useSortableSensors } from '../../primitives/sortable/use-sortable-sensors'
 import { k } from '../../recipes/kata/grid-group'
@@ -324,6 +325,10 @@ export function GridGroupManager({
 
 	const sensors = useSortableSensors({ keyboardCoordinateGetter: groupAwareKeyboardCoordinates })
 
+	// The grips start no drag under a lock, and a drag that a lock overtakes ends
+	// as a cancel at its drop. The cancel drops the live zone map.
+	const { cancelDrop } = useSortableDrop()
+
 	// An id from `useId`, so the server and the browser agree on the id of the
 	// drag description. dnd-kit makes it from a shared counter without one.
 	const dndId = useId()
@@ -446,6 +451,7 @@ export function GridGroupManager({
 					measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
 					onDragStart={manager.handleDragStart}
 					onDragOver={manager.handleDragOver}
+					cancelDrop={cancelDrop}
 					onDragEnd={manager.handleDragEnd}
 					onDragCancel={manager.handleDragCancel}
 				>

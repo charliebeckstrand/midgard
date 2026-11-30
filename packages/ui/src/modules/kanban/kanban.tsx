@@ -7,7 +7,7 @@ import { cn } from '../../core/cn'
 import { useDragCursor } from '../../hooks/use-drag-cursor'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
-import { useControlLock } from '../../primitives/control/context'
+import { useSortableDrop } from '../../primitives/sortable/use-sortable-drop'
 import { useSortableSensors } from '../../primitives/sortable/use-sortable-sensors'
 import { k } from '../../recipes/kata/kanban'
 import type { AccessibleName } from '../../types/accessible-name'
@@ -42,9 +42,6 @@ export type KanbanProps<T, C extends KanbanColumnBase<T>> = AccessibleName &
 		 */
 		disabled?: boolean
 	}
-
-// A drop on a board that is not interactive becomes a cancel.
-const cancelEveryDrop = () => true
 
 /**
  * A board of cards in columns. It is built over `@dnd-kit`. Reorders cards
@@ -95,9 +92,7 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 	// moves of a pointer drag, and makes its drop a cancel. The grip stops each
 	// new drag, but a drag that started before the lock goes on until its drop.
 	// The lock changes no render: the handles and the menus stay.
-	const locked = useControlLock()
-
-	const moving = interactive && !locked
+	const { commits: moving, cancelDrop } = useSortableDrop(interactive)
 
 	const sensors = useSortableSensors({ keyboard: false })
 
@@ -193,12 +188,10 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 					accessibility={accessibility}
 					onDragStart={interactive ? handleDragStart : undefined}
 					onDragOver={moving ? handleDragOver : undefined}
-					// dnd-kit reads the handlers and `cancelDrop` at the drop, from the
-					// latest props. The end and the cancel stay wired, so a drag that
-					// continues after the board turns non-interactive or locked still
-					// ends. `cancelDrop` then makes the drop a cancel, and the cancel
-					// reverts.
-					cancelDrop={moving ? undefined : cancelEveryDrop}
+					// The end and the cancel stay wired, so a drag that continues after
+					// the board turns non-interactive or locked still ends. `cancelDrop`
+					// then makes the drop a cancel, and the cancel reverts.
+					cancelDrop={cancelDrop}
 					onDragEnd={handleDragEnd}
 					onDragCancel={handleDragCancel}
 				>

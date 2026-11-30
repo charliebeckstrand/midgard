@@ -1,7 +1,7 @@
 import '../setup/grid-modules'
 import type { Active, ClientRect, DroppableContainer, Over, UniqueIdentifier } from '@dnd-kit/core'
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Grid, type GridColumn, type GridColumnGroup } from '../../modules/grid'
 import {
 	addGroupTo,
@@ -21,12 +21,15 @@ import {
 	zoneMapToStores,
 } from '../../modules/grid/engine/grid-zone/map'
 import {
+	GridGroupManager,
 	groupAwareKeyboardCoordinates,
 	groupManagerAnnouncements,
 } from '../../modules/grid/grid-group-manager'
 import { GridManagerGrip } from '../../modules/grid/grid-manager-grip'
+import { ControlLockContext } from '../../primitives/control/context'
 import { intlEn } from '../../primitives/intl/intl-catalog'
 import { act, fireEvent, renderUI, screen } from '../helpers'
+import { lift } from '../helpers/sortable-harness'
 
 describe('group manager reducers', () => {
 	const groups: GridColumnGroup[] = [
@@ -829,5 +832,51 @@ describe('GridManagerGrip', () => {
 		expect(grip).not.toHaveAttribute('role')
 
 		expect(grip).toHaveAttribute('aria-describedby', 'hint')
+	})
+})
+
+describe('GridGroupManager under a lock', () => {
+	it('cancels the drop of a drag that a lock overtakes', async () => {
+		const onGroupsChange = vi.fn()
+
+		const onOrderChange = vi.fn()
+
+		const manager = (locked: boolean) => (
+			<ControlLockContext value={locked}>
+				<GridGroupManager
+					groups={[{ id: 'one', title: 'One', columns: ['first'] }]}
+					onGroupsChange={onGroupsChange}
+					columns={[
+						{ id: 'first', title: 'First' },
+						{ id: 'last', title: 'Last' },
+					]}
+					matches={() => true}
+					hidden={new Set()}
+					onToggle={vi.fn()}
+					order={['first', 'last']}
+					onOrderChange={onOrderChange}
+					reorderable
+				/>
+			</ControlLockContext>
+		)
+
+		const { rerender } = renderUI(manager(false))
+
+		const grip = screen.getByRole('button', { name: 'Reorder Last' })
+
+		// Space lifts the column through the keyboard sensor of dnd-kit.
+		await lift(grip)
+
+		// A lock, such as a Form that submits, arrives during the drag.
+		rerender(manager(true))
+
+		// Space drops the column. Under the lock, the drop is a cancel.
+		await act(async () => {
+			fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+		})
+
+		expect(onOrderChange).not.toHaveBeenCalled()
+
+		expect(onGroupsChange).not.toHaveBeenCalled()
 	})
 })
