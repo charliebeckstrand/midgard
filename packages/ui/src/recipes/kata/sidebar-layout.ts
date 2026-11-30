@@ -116,8 +116,15 @@ const buffer = [sou.overlay, 'fixed top-0 bottom-0 w-10', dan.size.sidebar.edge]
 // the top of the padding box, so a top padding shows content above the stuck
 // header. The gap of the inline card is a margin of the card (`content`). A
 // margin of a flex item counts in the scroll size, so the gap below the card
-// stays at the end of the scroll. In print, the wrapper does not scroll.
-const wrapper = [flex.col, 'flex-1', 'min-w-0 min-h-0', 'overflow-y-auto print:overflow-visible']
+// stays at the end of the scroll. In print, the wrapper does not scroll. While
+// it scrolls and holds no control, it is a Tab stop, so it shows an inset ring.
+const wrapper = [
+	flex.col,
+	'flex-1',
+	'min-w-0 min-h-0',
+	'overflow-y-auto print:overflow-visible',
+	...focus.inset,
+]
 
 // The content block is flat in the drawer layout and a card in the inline
 // layout (`content`). Each sets `--surface-fill`, which the sticky

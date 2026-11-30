@@ -39,7 +39,7 @@ import { useControllable, useTimeout } from 'ui/hooks'
 | `useMediaQuery` | True when `query` matches the viewport; true during SSR. |
 | `usePrefersReducedMotion` | True when the reader asks for reduced motion through the platform or `AppearanceProvider`; true during SSR. Use it in place of the `useReducedMotion` of motion. |
 | `useResponsiveValue` | The value of a `Responsive<T>` prop at the viewport, as its classes give it. In a breakpoint frame, such as the frame of an example in the docs, the value at the width of the frame. During SSR, the value of the largest breakpoint. |
-| `useScrollRegion` | Callback ref that makes a scroll container a tab stop while its content overflows. A `label` also makes it a named `region`. |
+| `useScrollRegion` | Callback ref that makes a scroll container a tab stop while its content overflows. A `label` also makes it a named `region`. With `onlyWithoutControls`, a container that holds a control adds no tab stop. |
 
 ## Exported types
 
@@ -55,7 +55,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `ControllableOptions` | Options for `useControllable`: the controlled `value`, the uncontrolled `defaultValue`, and the change report. |
 | `ControllableFlagOptions` | Options for `useControllableFlag`: the controlled flag, the uncontrolled default (`false`), and the change report. |
 | `KeybindingsOptions` | Options for `useKeybindings`: the enable gate, the target, the capture phase, and the skip predicate. |
-| `ScrollRegionOptions` | Options for `useScrollRegion`: the `label` or `labelledBy` that names the region while it scrolls. |
+| `ScrollRegionOptions` | Options for `useScrollRegion`: the `label` or `labelledBy` that names the region while it scrolls, and `onlyWithoutControls`. |
 
 ## Internal hooks
 

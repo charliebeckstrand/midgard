@@ -1,8 +1,9 @@
 /**
  * Stacked layout kata: the unit of `StackedLayout`. `body` is the main slot
  * between the header and the footer. It scrolls when a parent bounds the
- * height of the layout. While it scrolls, it is a tab stop, so it shows an
- * inset ring, because the scroll clips an outline outside the box.
+ * height of the layout. While it scrolls and holds no control, it is a tab
+ * stop, so it shows an inset ring, because the scroll clips an outline outside
+ * the box.
  */
 import { defineKata } from '../../core/recipe'
 import { sen } from '../kiso'
