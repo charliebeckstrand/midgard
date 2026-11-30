@@ -572,6 +572,24 @@ describe('Grid export', () => {
 		expect(text).not.toContain('Bob,Designer')
 	})
 
+	it('matches the selection by raw key, as the row checkboxes do', async () => {
+		const text = await exportCsv(
+			<Grid
+				exportable={{ types: ['csv'], toolbar: true }}
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				selection={{ defaultValue: new Set(['2']) }}
+			/>,
+		)
+
+		// The key `'2'` is text and the row keys are numbers, so no row is
+		// selected and the export takes every row.
+		expect(text).toContain('Alice,Developer')
+
+		expect(text).toContain('Bob,Designer')
+	})
+
 	it('falls back to every row when the selection is empty', async () => {
 		const text = await exportCsv(
 			<Grid
