@@ -10,8 +10,6 @@ import { createContext } from '../../core/create-context'
  * of the context thus stays the same when the box becomes available. A new
  * value of a context makes React hydrate each Suspense boundary under it that
  * did not hydrate yet, all at once, in one long task.
- *
- * @internal
  */
 export type ContentHeightHost = {
 	/** Whether the box now takes the height of its content when a widget claims it. */
@@ -40,8 +38,6 @@ export type ContentHeightHost = {
  *
  * useLayoutEffect(() => (available ? host?.claim() : undefined), [available, host])
  * ```
- *
- * @internal
  */
 export const [ContentHeightContext, useContentHeightHost] = createContext<ContentHeightHost | null>(
 	'ContentHeight',

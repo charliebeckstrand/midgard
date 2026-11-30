@@ -13,8 +13,6 @@ const onServer = () => false
  *
  * @param host - The box, or `null` outside a box.
  * @returns `false` for `null`, on the server, and in the hydration render.
- *
- * @internal
  */
 export function useContentHeightAvailable(host: ContentHeightHost | null): boolean {
 	return useSyncExternalStore(
