@@ -67,7 +67,7 @@ function BoundRadioGroup({ name }: { name: string }) {
 	return (
 		<>
 			<Label as="span">Plan</Label>
-			<RadioGroup aria-label="Plan">
+			<RadioGroup>
 				{PLANS.map((plan) => (
 					<RadioField key={plan}>
 						<Radio
@@ -93,7 +93,7 @@ function BoundCheckboxGroup({ name }: { name: string }) {
 	return (
 		<>
 			<Label as="span">Channels</Label>
-			<CheckboxGroup aria-label="Channels">
+			<CheckboxGroup>
 				{CHANNELS.map((channel) => (
 					<CheckboxField key={channel}>
 						<Checkbox

@@ -1,10 +1,8 @@
 'use client'
 
 import { useCallback } from 'react'
-import { useAriaIds } from '../../hooks/use-aria-ids'
 import type { SetValue } from '../../hooks/use-controllable'
 import { useFormValue } from '../../primitives/form/use-form-value'
-import { useControl } from './context'
 import { useControlProps } from './use-control-props'
 import { useControlScope } from './use-control-scope'
 
@@ -67,14 +65,9 @@ export function useControlPickerField<T>({
 		required,
 		invalid: bound.invalid,
 		explicitInvalid: invalid,
+		'aria-labelledby': ariaLabelledby,
 		'aria-describedby': ariaDescribedBy,
 	})
-
-	const control = useControl()
-
-	// Without a consumer id, the trigger takes no `aria-labelledby`, and the Field
-	// label names it through its `for`.
-	const labelledBy = useAriaIds(ariaLabelledby && control?.labelledBy, ariaLabelledby)
 
 	const scope = useControlScope(name, controlProps.id)
 
@@ -100,7 +93,7 @@ export function useControlPickerField<T>({
 		field: {
 			triggerId: scope.id,
 			describedBy: controlProps['aria-describedby'],
-			labelledBy,
+			labelledBy: controlProps['aria-labelledby'],
 			disabled: controlProps.disabled === true,
 			readOnly: resolvedReadOnly,
 			required: controlProps.required,

@@ -14,7 +14,6 @@ import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
-import { useAriaIds } from '../../hooks/use-aria-ids'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useControlLock } from '../../primitives/control/context'
 import { useFormValue } from '../../primitives/form/use-form-value'
@@ -26,7 +25,6 @@ import type { scale } from '../../recipes/kata/rating'
 import { k, type RatingVariants } from '../../recipes/kata/rating'
 import { clamp } from '../../utilities/clamp'
 import { rangeKeys } from '../../utilities/range-keys'
-import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 
@@ -292,8 +290,6 @@ export function Rating({
 	// pointer as the next click's result.
 	const pressed = useRef(false)
 
-	const control = useControl()
-
 	const locked = useControlLock()
 
 	const {
@@ -301,6 +297,12 @@ export function Rating({
 		disabled: resolvedDisabled,
 		readOnly: resolvedReadOnly,
 		required: resolvedRequired,
+		// The row is a group, so a `<label for>` cannot name it. A Label registered
+		// on the enclosing Field names the row, and an explicit `aria-labelledby`
+		// merges after it. Only where neither stands does the row fall back to its
+		// own `aria-label`. The interactive form never sets both naming attributes.
+		// The display form sets both only to join the readout.
+		'aria-labelledby': labelledBy,
 		'aria-describedby': describedBy,
 		validation,
 	} = useControlProps({
@@ -310,6 +312,8 @@ export function Rating({
 		required,
 		invalid: boundInvalid,
 		explicitInvalid: invalid,
+		labelable: false,
+		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 	})
 
@@ -398,12 +402,6 @@ export function Rating({
 			</>
 		)
 	}
-
-	// A Label registered on the enclosing Field names the row, and an explicit
-	// `aria-labelledby` merges after it. Only where neither stands does the row
-	// fall back to its own `aria-label`. The interactive form never sets both
-	// naming attributes. The display form sets both only to join the readout.
-	const labelledBy = useAriaIds(control?.labelledBy, ariaLabelledBy)
 
 	// The press flag is a ref, so its writers are stable events. The compiler then
 	// keeps the row compiled, though the row composes them in the render.

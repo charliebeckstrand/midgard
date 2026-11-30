@@ -2,33 +2,32 @@
 
 import { type ComponentProps, useMemo } from 'react'
 import { ToggleGroup } from '../../primitives/toggle/toggle-group'
-import type { AccessibleName } from '../../types/accessible-name'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { CheckboxGroupContext } from './context'
 
 /**
- * Props for {@link CheckboxGroup}. Requires an accessible name (`aria-label` or
- * `aria-labelledby`), enforced at the type level by `AccessibleName`.
+ * Props for {@link CheckboxGroup}. Give the group a name: the Label of an
+ * enclosing `<Field>`, an `aria-label`, or an `aria-labelledby`.
  */
-// An enclosing `<fieldset>`'s `<legend>` does not name a `group` div;
-// pass an explicit `aria-label` or `aria-labelledby`.
-export type CheckboxGroupProps = AccessibleName &
-	Omit<ComponentProps<'div'>, 'aria-label' | 'aria-labelledby'>
+// An enclosing `<fieldset>`'s `<legend>` does not name a `group` div.
+export type CheckboxGroupProps = ComponentProps<'div'>
 
 /**
  * Group layout container for a set of related {@link CheckboxField} controls,
- * rendered as a `role="group"`. Requires its own accessible name; an enclosing
+ * rendered as a `role="group"`. Give it a name: the Label of an enclosing
+ * `<Field>`, an `aria-label`, or an `aria-labelledby`. An enclosing
  * `<fieldset>` legend does not name the group.
  *
  * @remarks Layout and ARIA role only; it adds no roving-focus or arrow-key
  * handling. Each checkbox stays its own Tab stop.
  *
- * In a `<Field>` or `<Control>`, the group takes the id of that wrapper, and
- * the description and the error message of the wrapper as its own
- * `aria-describedby`, as `RadioGroup` does. Thus a refused submit of a form,
+ * In a `<Field>` or `<Control>`, the group takes the id of that wrapper, as
+ * `RadioGroup` does. The Label of the wrapper names it through
+ * `aria-labelledby`, ahead of the consumer ids. The description and the error
+ * message of the wrapper join its own `aria-describedby`. Thus a refused submit of a form,
  * and a link of a `FormErrorSummary`, move the focus into the group.
- * A bare {@link Checkbox} of the group does not adopt the id or the description
+ * A bare {@link Checkbox} of the group does not adopt the id, the label, or the description
  * of the wrapper, because the wrapper is for the group. The checkboxes still
  * take `disabled`, `readOnly`, and the validation state of the wrapper. They do
  * not take its `required` state: a required wrapper asks for a choice from the
@@ -40,23 +39,36 @@ export type CheckboxGroupProps = AccessibleName &
  */
 export function CheckboxGroup({
 	id,
+	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: CheckboxGroupProps) {
 	const fieldId = useControl()?.id
 
-	const { id: resolvedId, 'aria-describedby': resolvedDescribedBy } = useControlProps({
+	const {
+		id: resolvedId,
+		'aria-labelledby': resolvedLabelledBy,
+		'aria-describedby': resolvedDescribedBy,
+	} = useControlProps({
 		id,
+		labelable: false,
+		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 	})
 
 	const group = useMemo(() => ({ fieldId }), [fieldId])
 
-	// Consumer props spread first; the id, the group role, and the description
-	// after them take precedence.
+	// Consumer props spread first; the id, the group role, the name, and the
+	// description after them take precedence.
 	return (
 		<CheckboxGroupContext value={group}>
-			<ToggleGroup {...props} id={resolvedId} role="group" aria-describedby={resolvedDescribedBy} />
+			<ToggleGroup
+				{...props}
+				id={resolvedId}
+				role="group"
+				aria-labelledby={resolvedLabelledBy}
+				aria-describedby={resolvedDescribedBy}
+			/>
 		</CheckboxGroupContext>
 	)
 }

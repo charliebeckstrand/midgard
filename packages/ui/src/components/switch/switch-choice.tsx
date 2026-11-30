@@ -10,7 +10,6 @@ import { useFormValue } from '../../primitives/form/use-form-value'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k, type SwitchVariants, type scale } from '../../recipes/kata/switch'
-import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 
@@ -139,13 +138,15 @@ export function SwitchChoice<T extends string = string>({
 		invalid: boundInvalid,
 	} = useFormValue<T>(name, { value, defaultValue, onValueChange })
 
-	const control = useControl()
-
 	const {
 		id: resolvedId,
 		disabled: resolvedDisabled,
 		readOnly: resolvedReadOnly,
 		required: resolvedRequired,
+		// The root is a group, so a `<label for>` cannot name it. A Label
+		// registered on the enclosing Field names the group, and an explicit
+		// `aria-labelledby` merges after it, as on Rating.
+		'aria-labelledby': labelledBy,
 		'aria-describedby': describedBy,
 		validation,
 	} = useControlProps({
@@ -155,6 +156,8 @@ export function SwitchChoice<T extends string = string>({
 		required,
 		invalid: boundInvalid,
 		explicitInvalid: invalid,
+		labelable: false,
+		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 	})
 
@@ -238,10 +241,6 @@ export function SwitchChoice<T extends string = string>({
 	const handleBlur = composeEventHandlers(onBlur, () => setTouched(), {
 		checkForDefaultPrevented: false,
 	})
-
-	// A Label registered on the enclosing Field names the group; an explicit
-	// `aria-labelledby` wins over it, as on Rating.
-	const labelledBy = ariaLabelledBy ?? control?.labelledBy
 
 	// A `<fieldset>` would impose form-field semantics and a min-content box on
 	// this inline row, so the grouping is a named `role="radiogroup"`, as on
