@@ -15,6 +15,7 @@ import {
 	PLOT_TOP_PAD,
 	TICK_CHAR_WIDTH,
 	TICK_ROTATION_HEIGHT,
+	TICK_TARGET,
 	X_AXIS_HEIGHT,
 } from '../../modules/chart/engine/chart-constants'
 import {
@@ -30,7 +31,7 @@ import {
 	verticalLayout,
 } from '../../modules/chart/engine/chart-layout'
 import { bandScale, tickGap, type ValueHeadroom } from '../../modules/chart/engine/chart-scale'
-import { MIN_TICK_GAP } from '../../modules/chart/engine/chart-tier'
+import { chartPolicy, MIN_TICK_GAP, policyPlotHeight } from '../../modules/chart/engine/chart-tier'
 
 /**
  * A band scale and a value scale divide the plot span, so a case checks an edge
@@ -119,6 +120,46 @@ describe('verticalLayout value ticks', () => {
 
 			expect(tickGap(layout.valueScale)).toBeGreaterThanOrEqual(MIN_TICK_GAP)
 		}
+	})
+})
+
+describe('verticalLayout tick step across widths', () => {
+	/**
+	 * The tick step of a bar chart with a stacked legend at a frame `width`: the
+	 * docs "Reference lines" example, data from 42 to 71 and rules at 55 and 80.
+	 * The plot height and the policy come from the width the way the frame
+	 * resolves them, so the band row drops where the frame drops it.
+	 */
+	const stepAt = (width: number) => {
+		const frameHeight = policyPlotHeight(0, width, 16 / 9, { headerLines: 0, legend: true })
+
+		const policy = chartPolicy(width, frameHeight, TICK_TARGET)
+
+		const ticks = verticalLayout({
+			...input(frameHeight),
+			frameWidth: width,
+			tickTarget: policy.tickTarget,
+			bandAxis: policy.bandAxis,
+			zeroBaseline: true,
+			value: { domainValues: [42, 51, 47, 63, 58, 71, 55, 80], format: String },
+		}).valueScale?.ticks
+
+		return (ticks?.[1] ?? 0) - (ticks?.[0] ?? 0)
+	}
+
+	it('changes the step in one direction as the width shrinks', () => {
+		const steps: number[] = []
+
+		// From a two-row legend down to the spark width of the plot height.
+		for (let width = 384; width >= 250; width--) steps.push(stepAt(width))
+
+		// A band row that dropped gave its length back to the ticks, so the step
+		// went from 20 to 50 and back to 20 before it went to 50 again.
+		for (let index = 1; index < steps.length; index++) {
+			expect(steps[index]).toBeGreaterThanOrEqual(steps[index - 1] as number)
+		}
+
+		expect(new Set(steps)).toEqual(new Set([20, 50]))
 	})
 })
 
