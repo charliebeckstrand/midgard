@@ -246,7 +246,7 @@ export function useGridNewRow<T>({
 	// cell when `focus` asks for it. A paste speaks once for all of its rows, so
 	// its adds are `quiet`.
 	const accept = useCallback(
-		(focus: boolean, quiet = false) => {
+		(focus: boolean, quiet: boolean) => {
 			if (focus) {
 				reseat()
 

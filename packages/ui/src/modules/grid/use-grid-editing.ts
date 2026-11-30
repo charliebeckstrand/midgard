@@ -110,7 +110,7 @@ export type GridEditingApi = {
 	pasteCells:
 		| ((
 				cells: readonly GridPasteCell[],
-				outcome?: GridPasteOutcome,
+				outcome: GridPasteOutcome,
 				quiet?: boolean,
 		  ) => string | null)
 		| undefined

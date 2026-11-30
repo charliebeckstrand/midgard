@@ -145,7 +145,7 @@ export function useGridCursorNav<T>({
 
 	// A range holds the columns before the Add column of the new-row slot, which
 	// holds no data (see `withNewRowAddColumn`).
-	const rangeColCount = useStableEvent(() => {
+	const rangeCols = useStableEvent(() => {
 		const at = cursorColumnsRef.current.findIndex((column) => isNewRowAddColumn(column.id))
 
 		return at === -1 ? colCountRef.current : at
@@ -165,7 +165,7 @@ export function useGridCursorNav<T>({
 		rowIndexMapRef: rowIndexMapRef as RefObject<Map<unknown, number>>,
 		editsAt,
 		range: enabled && range,
-		rangeColCount,
+		rangeCols,
 	})
 
 	// The controls in the cells leave the tab order, so the grid is one tab stop.

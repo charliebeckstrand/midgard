@@ -690,8 +690,8 @@ export function useGridNavigation({
 	newRowRef,
 	rowIndexMapRef,
 	editsAt,
-	range = false,
-	rangeColCount,
+	range,
+	rangeCols,
 }: {
 	enabled: boolean
 	/** Live rendered rows; backs cursor bounds and the Enter/Space row lookup. */
@@ -727,13 +727,13 @@ export function useGridNavigation({
 	 */
 	editsAt: (row: number, col: number) => boolean
 	/** Whether the cursor holds a cell range (see {@link GridDataProps.range}). */
-	range?: boolean
+	range: boolean
 	/**
 	 * The count of the first columns that a range can hold, read at event time.
 	 * A column after them, such as the Add column of the new-row slot, holds no
-	 * data, so a range does not reach it. Omitted, a range can hold each column.
+	 * data, so a range does not reach it.
 	 */
-	rangeColCount?: () => number
+	rangeCols: () => number
 }): {
 	active: Coord | null
 	store: GridNavStore
@@ -923,12 +923,6 @@ export function useGridNavigation({
 	const stopId = useCallback((key: string) => sub(`stop-${encodeURIComponent(key)}`), [sub])
 
 	useLayoutEffect(() => activeCursor.set(active, anchor), [active, anchor, activeCursor])
-
-	// The count of the columns that a range can hold, at call time.
-	const rangeCols = useCallback(
-		() => rangeColCount?.() ?? colCountRef.current,
-		[rangeColCount, colCountRef],
-	)
 
 	// The anchor that a move with the range on keeps: the one held, else the
 	// cell the cursor leaves. A range starts only at a data cell, so a one-stop
