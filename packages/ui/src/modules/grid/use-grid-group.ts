@@ -1,23 +1,20 @@
 'use client'
 
 import { useCallback, useMemo, useState } from 'react'
-import { type ControllableBinding, useControllableBinding } from '../../hooks/use-controllable'
+import { useControllableBinding } from '../../hooks/use-controllable'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { toggleItem } from '../../utilities/toggle-item'
 import { buildGroupSpans, groupByColumn } from './engine/grid-group/compute'
-import type { GridGroupHeader, GridGroupResult } from './engine/grid-group/resolve'
+import {
+	arrayBinding,
+	type GridGroupHeader,
+	type GridGroupResult,
+} from './engine/grid-group/resolve'
 import type { PinSide } from './engine/grid-pin/overrides'
 import type { GridColumnGroup, GridColumnGroups, GridGroupSpan } from './grid-group-types'
 
 /** No column groups. @internal */
 const NO_GROUPS: GridColumnGroup[] = []
-
-/** Normalizes the {@link GridColumnGroups} prop: the array shorthand seeds an uncontrolled binding. @internal */
-function resolveGroupsBinding(
-	groups: GridColumnGroups | undefined,
-): ControllableBinding<GridColumnGroup[]> | undefined {
-	return Array.isArray(groups) ? { defaultValue: groups } : groups
-}
 
 /**
  * Owns the grid's column-group slice: the controllable `groups` binding (array
@@ -35,7 +32,7 @@ export function useGridGroup(
 	groups: GridColumnGroups | undefined,
 	onCollapsedChange?: (collapsed: ReadonlySet<string | number>) => void,
 ): GridGroupResult {
-	const binding = resolveGroupsBinding(groups)
+	const binding = arrayBinding(groups)
 
 	const [resolvedGroups, setGroups] = useControllableBinding(binding, NO_GROUPS)
 

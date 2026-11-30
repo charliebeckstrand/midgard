@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { ControllableBinding } from '../../../../hooks/use-controllable'
 import type { GridGroupHeaderRow, GridVirtualize } from '../../grid-data-types'
 import type { GridColumnGroup, GridGroupSpan } from '../../grid-group-types'
 import type { GridColumn, GridPagination } from '../../types'
@@ -91,6 +92,17 @@ export type GridGroupByContextValue = {
 	setGrouping: (next: (string | number) | null) => void
 	/** Whether the header affordances are live: false on an empty/loading grid, like the other header chrome. */
 	enabled: boolean
+}
+
+/**
+ * Normalizes a group prop that takes an array shorthand or a binding, such as
+ * `columnGroups` or `rowGroups`: the array shorthand seeds an uncontrolled
+ * binding. @internal
+ */
+export function arrayBinding<V>(
+	config: V[] | ControllableBinding<V[]> | undefined,
+): ControllableBinding<V[]> | undefined {
+	return Array.isArray(config) ? { defaultValue: config } : config
 }
 
 /** Whether `id` names a groupable column: a present data column, not one of the non-data columns (selection, actions, drag handle, expander). @internal */
