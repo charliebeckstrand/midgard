@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
-import type { SortableListOptions } from '../../hooks/use-sortable-list'
 import { useIntl } from '../../primitives/intl/use-intl'
+import type { SortableListOptions } from '../../primitives/sortable/use-sortable-list'
 import { rowName } from './engine/grid-row/cell'
 import type { GridRowReorder } from './grid-data-types'
 import { useGridItemMoves } from './use-grid-item-moves'

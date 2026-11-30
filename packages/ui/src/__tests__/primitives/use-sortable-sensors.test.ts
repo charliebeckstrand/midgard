@@ -2,8 +2,8 @@ import type { KeyboardSensorProps, SensorDescriptor, SensorOptions } from '@dnd-
 import { renderHook } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { useSortableSensors } from '../../hooks/use-sortable-sensors'
 import { ReducedMotionContext } from '../../primitives/reduced-motion/context'
+import { useSortableSensors } from '../../primitives/sortable/use-sortable-sensors'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { stubMatchMedia } from '../helpers'
 

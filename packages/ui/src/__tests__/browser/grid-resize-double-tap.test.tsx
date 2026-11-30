@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { MULTI_TAP_WINDOW } from '../../hooks/use-touch-tap'
 import { Grid, type GridColumn } from '../../modules/grid'
+import { MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import { fireEvent, frames, renderUI } from '../helpers'
 import { gridHeader } from '../helpers/grid-cells'
 import { resizeHandle } from './helpers/resize-handle'

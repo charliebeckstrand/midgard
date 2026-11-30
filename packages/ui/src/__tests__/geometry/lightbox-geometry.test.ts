@@ -16,7 +16,11 @@ import {
 	ZOOM_MAX,
 	zoomView,
 } from '../../components/lightbox/lightbox-utilities'
-import { isFollowOnTap, MULTI_TAP_DISTANCE, MULTI_TAP_WINDOW } from '../../hooks/use-touch-tap'
+import {
+	isFollowOnTap,
+	MULTI_TAP_DISTANCE,
+	MULTI_TAP_WINDOW,
+} from '../../primitives/touch/use-touch-tap'
 import { FLOAT } from '../helpers/geometry/tolerance'
 
 const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g

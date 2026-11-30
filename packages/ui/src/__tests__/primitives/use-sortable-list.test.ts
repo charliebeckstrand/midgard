@@ -9,14 +9,14 @@ import type {
 import { horizontalListSortingStrategy, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { intlEn } from '../../primitives/intl/intl-catalog'
 import {
 	restrictToHorizontalAxis,
 	restrictToVerticalAxis,
 	type SortableListOptions,
 	sortableAnnouncements,
 	useSortableList,
-} from '../../hooks/use-sortable-list'
-import { intlEn } from '../../primitives/intl/intl-catalog'
+} from '../../primitives/sortable/use-sortable-list'
 
 type Item = { id: string; label: string }
 

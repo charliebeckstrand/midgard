@@ -2,7 +2,7 @@
 
 import { CSS } from '@dnd-kit/utilities'
 import type { CSSProperties } from 'react'
-import { useSortableItem } from '../../hooks/use-sortable-item'
+import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
 
 /**
  * Registers a manager group zone as an in-place sortable item, so whole groups

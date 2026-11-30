@@ -14,11 +14,11 @@ import {
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { type PointerEvent as ReactPointerEvent, use, useMemo } from 'react'
-import { ReducedMotionContext } from '../primitives/reduced-motion/context'
-import { registerDismissLayer } from '../utilities/dismiss-layers'
-import { holdTextSelection } from '../utilities/hold-text-selection'
-import { matchesMediaQuery, REDUCED_MOTION_QUERY } from '../utilities/media-query'
-import { isPrimaryPress } from '../utilities/primary-press'
+import { registerDismissLayer } from '../../utilities/dismiss-layers'
+import { holdTextSelection } from '../../utilities/hold-text-selection'
+import { matchesMediaQuery, REDUCED_MOTION_QUERY } from '../../utilities/media-query'
+import { isPrimaryPress } from '../../utilities/primary-press'
+import { ReducedMotionContext } from '../reduced-motion/context'
 
 /**
  * Changes the props of a sensor so that the sensor holds the top of the

@@ -3,9 +3,9 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { type CSSProperties, useMemo } from 'react'
-import { reorderMessages } from '../primitives/intl/intl-reorder'
-import { useIntl } from '../primitives/intl/use-intl'
-import { usePrefersReducedMotion } from './use-prefers-reduced-motion'
+import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { reorderMessages } from '../intl/intl-reorder'
+import { useIntl } from '../intl/use-intl'
 
 /**
  * Options for {@link useSortableItem}: the item's id and whether it takes a drag.

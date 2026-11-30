@@ -22,7 +22,7 @@ A user message can hold citations too, such as a dataset that scopes a question.
 
 The transcript is a `log` with `aria-live="off"`. The shared announcer speaks that a reply started, and then the reply after it settles. The announcement counts each embed and does not name it, because a chart ships its own data table. [`chat-announcements.test.ts`](../../__tests__/modules/chat-announcements.test.ts) holds the strings, and the a11y corpus in [`specialized.tsx`](../../__tests__/a11y/cases/specialized.tsx) holds the transcript, the prompt, the citations, and the steps.
 
-The transcript renders only the rows near the viewport, through [`useVirtualWindow`](../../hooks/use-virtual-window.ts). Each row measures its real height, and the window keys each row by its message id. The pin to the end follows the intent of the reader, not the scroll position. [`chat-transcript-window.test.tsx`](../../__tests__/browser/chat-transcript-window.test.tsx) holds the window and the pin, and [`chat-transcript-scroll-confinement.test.tsx`](../../__tests__/browser/chat-transcript-scroll-confinement.test.tsx) keeps the scroll in the transcript.
+The transcript renders only the rows near the viewport, through [`useVirtualWindow`](../../primitives/virtual/use-virtual-window.ts). Each row measures its real height, and the window keys each row by its message id. The pin to the end follows the intent of the reader, not the scroll position. [`chat-transcript-window.test.tsx`](../../__tests__/browser/chat-transcript-window.test.tsx) holds the window and the pin, and [`chat-transcript-scroll-confinement.test.tsx`](../../__tests__/browser/chat-transcript-scroll-confinement.test.tsx) keeps the scroll in the transcript.
 
 ## Engine
 

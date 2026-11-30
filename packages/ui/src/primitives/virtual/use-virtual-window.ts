@@ -13,7 +13,7 @@ import {
 } from '@tanstack/virtual-core'
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { clamp } from '../utilities/clamp'
+import { clamp } from '../../utilities/clamp'
 
 /**
  * Options for {@link useVirtualWindow}: the item count, the size estimate, and the overscan.

@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
-import { type TouchTap, useTouchTap } from '../../hooks/use-touch-tap'
+import { type TouchTap, useTouchTap } from '../../primitives/touch/use-touch-tap'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { tapPress } from '../chart/engine/chart-press'
 import type { ChartPress } from '../chart/engine/types'

@@ -1,7 +1,7 @@
 import { describe, expect, vi } from 'vitest'
-import { TAP_THRESHOLD, TOUCH_TAP_WINDOW } from '../../hooks/use-touch-tap'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { BAR_LABEL_HEIGHT, TICK_CHAR_WIDTH } from '../../modules/chart/engine/chart-constants'
+import { TAP_THRESHOLD, TOUCH_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import { act, allBySlot, bySlot, fireEvent, getSlot, nonEmpty, present, renderUI } from '../helpers'
 import { axisValues } from '../helpers/axis-labels'
 import { it } from '../helpers/fake-clock'

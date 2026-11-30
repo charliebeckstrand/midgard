@@ -3,7 +3,7 @@
 import { type PointerEvent, type TouchEvent, useMemo, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { useTouchTap } from '../../hooks/use-touch-tap'
+import { useTouchTap } from '../../primitives/touch/use-touch-tap'
 import type { Coord } from './use-grid-navigation'
 
 /**

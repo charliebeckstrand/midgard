@@ -1,7 +1,11 @@
 import { renderHook } from '@testing-library/react'
 import type { PointerEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { MULTI_TAP_DISTANCE, MULTI_TAP_WINDOW, useTouchTap } from '../../hooks/use-touch-tap'
+import {
+	MULTI_TAP_DISTANCE,
+	MULTI_TAP_WINDOW,
+	useTouchTap,
+} from '../../primitives/touch/use-touch-tap'
 
 function finger(pointerId: number, isPrimary: boolean, clientX = 40, clientY = 60) {
 	return {

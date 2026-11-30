@@ -1,7 +1,7 @@
 import { describe, expect, vi } from 'vitest'
-import { TOUCH_TAP_WINDOW } from '../../hooks/use-touch-tap'
 import { DonutChart } from '../../modules/chart/donut-chart'
 import { ChartFullscreenContext } from '../../modules/chart/engine/context'
+import { TOUCH_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import { allBySlot, bySlot, fireEvent, present, renderUI } from '../helpers'
 import { it } from '../helpers/fake-clock'
 import { TAP } from '../helpers/press'

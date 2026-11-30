@@ -1,7 +1,7 @@
 import { _resetIOSDetectionForTests, Virtualizer } from '@tanstack/virtual-core'
 import { useCallback, useRef, useState } from 'react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { useVirtualWindow } from '../../hooks/use-virtual-window'
+import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { act, frames, getSlot, renderUI, waitFor } from '../helpers'
 import { settledValue } from './helpers/sample'
 

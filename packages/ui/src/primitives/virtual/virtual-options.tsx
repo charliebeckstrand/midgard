@@ -15,10 +15,10 @@ import {
 import { dataAttr } from '../../core/data-attr'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { useVirtualWindow } from '../../hooks/use-virtual-window'
 import { getScroller } from '../../utilities/get-scroller'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
 import { VirtualItemSourceContext } from './context'
+import { useVirtualWindow } from './use-virtual-window'
 
 /**
  * Per-row a11y attributes {@link VirtualOptions} passes to `children`: the

@@ -25,7 +25,7 @@ import {
 //     incompatible.
 
 const OPT_OUTS = {
-	'hooks/use-virtual-window.ts': 1,
+	'primitives/virtual/use-virtual-window.ts': 1,
 }
 
 const OPT_OUT = /(['"])use no memo\1/g

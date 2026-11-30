@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { ClientRect } from '@dnd-kit/core'
 import { describe, expect, it } from 'vitest'
-import { horizontalRtlSortingStrategy } from '../../hooks/use-sortable-list'
+import { horizontalRtlSortingStrategy } from '../../primitives/sortable/use-sortable-list'
 
 /**
  * In a right-to-left row the first item is at the right edge. Items of
