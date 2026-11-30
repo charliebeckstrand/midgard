@@ -287,4 +287,27 @@ describe('useCalendarPicker: open focus', () => {
 
 		expect(screen.getByRole('option', { name: 'M6', selected: true })).toBe(selected)
 	})
+	// A change of view replaces the cells, so the commit of the new view focuses
+	// its selected cell.
+	it('focuses the selected cell of each new view', async () => {
+		renderUI(createElement(PickerGrid, { open: true, mounted: true }))
+
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				screen.getByRole('option', { name: 'M6', selected: true }),
+			),
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: '2026' }))
+
+		expect(document.activeElement).toBe(
+			screen.getByRole('option', { name: '2026', selected: true }),
+		)
+
+		fireEvent.click(screen.getByRole('option', { name: '2028' }))
+
+		expect(screen.getByRole('button', { name: '2028' })).toBeInTheDocument()
+
+		expect(document.activeElement).toBe(screen.getByRole('option', { name: 'M1' }))
+	})
 })
