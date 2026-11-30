@@ -142,6 +142,27 @@ describe('sidebar layout from lg up (real browser)', () => {
 		expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
 	})
 
+	it('moves Tab from the end of the sidebar to the content, and not to the scroller', async () => {
+		const { unmount } = renderUI(
+			<SidebarLayout sidebar={<a href="#last">Last link</a>}>
+				<SidebarLayoutHeader>Title</SidebarLayoutHeader>
+				<div className="h-[3000px]">
+					<button type="button">First control</button>
+				</div>
+			</SidebarLayout>,
+		)
+
+		await frames()
+
+		screen.getByRole('link', { name: 'Last link' }).focus()
+
+		await userEvent.tab()
+
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'First control' }))
+
+		unmount()
+	})
+
 	it('keeps the panel and the sticky header at the top while the content scrolls', async () => {
 		const { header, panel, scroller } = renderTallLayout()
 
