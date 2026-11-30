@@ -2,7 +2,7 @@ import { ChevronDown } from 'lucide-react'
 import { memo, use, useEffect, useMemo, useRef } from 'react'
 import { useLocation } from 'react-router'
 import { Collapse, CollapsePanel, CollapseTrigger } from 'ui/collapse'
-import { cn, dataAttr } from 'ui/core'
+import { dataAttr } from 'ui/core'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
 import { IntlMessage, useIntl } from 'ui/primitives/intl'
@@ -22,7 +22,7 @@ import type { PageLink } from '../plugin/pages.ts'
 import { SearchButton } from '../search/ui/search-button.tsx'
 import { appMessages, sectionLabel } from './app-messages.ts'
 import { IndexRail } from './index-rail/index-rail.tsx'
-import { RAIL_RULES } from './index-rail/mode.ts'
+import { RAIL_PARTS, RAIL_RULES } from './index-rail/mode.ts'
 import { getInitial, toKey } from './index-rail/model.ts'
 import { useRailMode } from './index-rail/use-rail-mode.ts'
 import { SectionIcon } from './section-icon.tsx'
@@ -85,9 +85,6 @@ function useCloseOnNavigation() {
 	}, [offcanvas, key])
 }
 
-/** No section shows its letters on the rail when the reader chooses "Icons only". */
-const noLetters = () => false
-
 /**
  * The sidebar of the docs: the button of the search, the pages of each
  * section, and the index rail. The reader chooses the rail, the rail with
@@ -122,12 +119,8 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 				</Heading>
 			</SidebarHeader>
 			<SearchButton />
-			{/* The rail is in the padding at the end of the sidebar. With no rail, the body keeps the padding. */}
-			<Flex
-				align="stretch"
-				gap="sm"
-				className={cn('min-h-0 flex-1', railMode !== 'none' && '-me-4')}
-			>
+			{/* The rail takes its room in the padding at the end of the sidebar while it has a mark. */}
+			<Flex align="stretch" className="min-h-0 flex-1">
 				<SidebarBody ref={bodyRef} className="min-w-0">
 					{sections.map(({ section, links }) => {
 						const label = sectionLabel(intl, section)
@@ -174,14 +167,12 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 						)
 					})}
 				</SidebarBody>
-				{railMode !== 'none' && (
-					<IndexRail
-						sections={sections}
-						isOpen={railMode === 'icons' ? noLetters : isOpen}
-						icons={railMode !== 'rail'}
-						bodyRef={bodyRef}
-					/>
-				)}
+				<IndexRail
+					sections={sections}
+					isOpen={isOpen}
+					parts={RAIL_PARTS[railMode]}
+					bodyRef={bodyRef}
+				/>
 			</Flex>
 		</Sidebar>
 	)

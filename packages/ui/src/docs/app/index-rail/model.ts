@@ -27,6 +27,13 @@ export type RailEntry = { section: string; letter?: string }
 export type RailGroup = { section: string; letters: readonly string[] }
 
 /**
+ * The parts of a rail: the mark of the icon of each section, and the dots of
+ * the letters of each open section. Without the icons, each section has a gap
+ * that is not a mark. With neither part, the rail has no entry.
+ */
+export type RailParts = { icons: boolean; letters: boolean }
+
+/**
  * The key of an entry: the folder of its section, and then its letter after a
  * slash, as `modules/C`. A page item carries the key of its letter in
  * `data-rail-mark`.
@@ -68,20 +75,20 @@ function fits(groups: readonly RailGroup[], room: number | undefined, mark: numb
 }
 
 /**
- * The groups that a rail `room` rem high holds: each section with the letters
- * of each open section, or else the sections with no letters, or else none.
- * A rail without `icons` has a gap for each section, and a gap is not an
- * entry ({@link getEntries}), so such a rail has no sections only.
+ * The groups that a rail `room` rem high holds with `parts`: each section with
+ * the letters of each open section, or else the sections with no letters, or
+ * else none. A rail without the icons has a gap for each section, and a gap is
+ * not an entry ({@link getEntries}), so such a rail has no sections only.
  */
 export function getGroups(
 	sections: readonly RailSection[],
 	isOpen: (section: string) => boolean,
 	room: number | undefined,
-	icons = true,
+	{ icons, letters }: RailParts,
 ): RailGroup[] {
 	const mark = icons ? ICON : GAP
 
-	const all = toGroups(sections, isOpen)
+	const all = toGroups(sections, (section) => letters && isOpen(section))
 
 	if (fits(all, room, mark)) return all
 
@@ -91,12 +98,11 @@ export function getGroups(
 }
 
 /**
- * The entries of `groups` in the order of the rail: each section, and after
- * it each of its letters. A rail without `icons` has a gap for each section,
- * and a gap shows nothing, so it is not an entry: such a rail has the letters
- * only.
+ * The entries of `groups` in the order of the rail: each section with the
+ * `icons`, and each letter of the section after it. A gap shows nothing, so
+ * it is not an entry.
  */
-export function getEntries(groups: readonly RailGroup[], icons = true): RailEntry[] {
+export function getEntries(groups: readonly RailGroup[], { icons }: RailParts): RailEntry[] {
 	return groups.flatMap(({ section, letters }) => [
 		...(icons ? [{ section }] : []),
 		...letters.map((letter) => ({ section, letter })),

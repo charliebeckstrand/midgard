@@ -1,6 +1,14 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
+import { cn } from 'ui/core'
 import { scrollToEntry } from './body.ts'
-import { getEntries, getGroups, type RailEntry, type RailSection, toKey } from './model.ts'
+import {
+	getEntries,
+	getGroups,
+	type RailEntry,
+	type RailParts,
+	type RailSection,
+	toKey,
+} from './model.ts'
 import { RailBubble } from './rail-bubble.tsx'
 import { RailSectionMarks } from './rail-section.tsx'
 import { useRailGesture } from './use-rail-gesture.ts'
@@ -79,25 +87,29 @@ function useRoom(ref: RefObject<HTMLDivElement | null>) {
  * letters in place of its line. A rail too short for the letters shows the
  * sections only, and a rail too short for the sections shows no mark.
  *
+ * The rail is in the padding at the end of the sidebar, with a gap to the
+ * body, while it has a mark. A rail with no mark takes no room, so the body
+ * keeps the padding.
+ *
  * @param isOpen - Whether a section is open, which gives it a dot for each letter.
- * @param icons - Whether each section has the mark of its icon, or a gap that is not a mark.
+ * @param parts - The parts of the rail: the mark of the icon of each section, or a gap that is not a mark, and the dots of the letters.
  */
 export function IndexRail({
 	sections,
 	isOpen,
-	icons,
+	parts,
 	bodyRef,
 }: {
 	sections: readonly RailSection[]
 	isOpen: (section: string) => boolean
-	icons: boolean
+	parts: RailParts
 	bodyRef: RefObject<HTMLDivElement | null>
 }) {
 	const railRef = useRef<HTMLDivElement>(null)
 
-	const groups = getGroups(sections, isOpen, useRoom(railRef), icons)
+	const groups = getGroups(sections, isOpen, useRoom(railRef), parts)
 
-	const entries = getEntries(groups, icons)
+	const entries = getEntries(groups, parts)
 
 	const jump = (entry: RailEntry) => {
 		if (bodyRef.current) scrollToEntry(bodyRef.current, entry)
@@ -108,7 +120,16 @@ export function IndexRail({
 	const hint = entries.find((entry) => toKey(entry) === pointed)
 
 	return (
-		<div ref={railRef} aria-hidden data-slot="index-rail" className="flex flex-col justify-center">
+		<div
+			ref={railRef}
+			aria-hidden
+			data-slot="index-rail"
+			// The gap is the `sm` gap of a flex row, and the end margin reaches into the padding of the sidebar.
+			className={cn(
+				'flex flex-col justify-center',
+				entries.length > 0 && 'density-ms-[1,1.5,2,2.5,3] -me-4',
+			)}
+		>
 			{entries.length > 0 && (
 				<div
 					data-slot="index-rail-track"
@@ -122,7 +143,7 @@ export function IndexRail({
 						<RailSectionMarks
 							key={group.section}
 							group={group}
-							icons={icons}
+							icons={parts.icons}
 							selected={selected}
 							pointed={pointed}
 							revealed={group.section === revealed}

@@ -11,8 +11,8 @@ const navItems = [
 ]
 
 // `layout="drawer"` keeps the sidebar in a drawer at each width. The navbar
-// holds the menu button and `navbar`, and it sticks to the top as the page
-// scrolls.
+// holds the menu button and `navbar`, and it stays above the content, which
+// scrolls below it.
 export default function DrawerAtEachWidth() {
 	return (
 		<SidebarLayout
