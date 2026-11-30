@@ -43,6 +43,8 @@ import { isUnderStickyBar } from '../utilities/sticky-cover'
  * @remarks `useFloating`'s inferred shape references `@floating-ui/react-dom`,
  * a transitive dep TS cannot express in a portable `.d.ts` (TS2742); declaring
  * it locally avoids the error.
+ *
+ * @internal
  */
 export type FloatingPanelResult = {
 	refs: ExtendedRefs<ReferenceType>
@@ -72,6 +74,8 @@ export type FloatingPanelResult = {
  * to the start edge. In the second half, it aligns to the end edge. The check
  * occurs at each reposition, so the alignment follows a layout that moves the
  * reference to the other side.
+ *
+ * @internal
  */
 export type FloatingPlacement = Placement | `${Side}-auto`
 
@@ -446,6 +450,8 @@ function trackPanel(
  * suits its content. It gets the available height and the floating element,
  * and returns the max-height to write. A larger value has no effect. A menu
  * uses it to cut its last visible row at the middle.
+ *
+ * @internal
  */
 export type FloatingHeightSnap = (availableHeight: number, floating: HTMLElement) => number
 
@@ -537,7 +543,11 @@ function buildMiddleware(
 	]
 }
 
-/** Options for {@link useFloatingPanel}: placement, offset, and the middleware the surface positions through. */
+/**
+ * Options for {@link useFloatingPanel}: placement, offset, and the middleware the surface positions through.
+ *
+ * @internal
+ */
 export type FloatingPanelOptions = {
 	/** Side and alignment of the panel. A `<side>-auto` value aligns the panel to the edge that is nearer to the reference (see {@link FloatingPlacement}). */
 	placement: FloatingPlacement
@@ -662,6 +672,8 @@ function isFocusToRestore(active: Element | null, panel: Element | null): boolea
  * the floating element, and the shared `FloatingRootContext` that interaction
  * hooks attach to. They also give the placement after `flip`, whether
  * floating-ui placed the open panel, and the call that places it again.
+ *
+ * @internal
  */
 export function useFloatingPanel({
 	placement,

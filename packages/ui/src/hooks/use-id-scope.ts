@@ -2,7 +2,11 @@
 
 import { useId, useMemo } from 'react'
 
-/** Options for {@link useIdScope}: an id to adopt in place of the generated one. */
+/**
+ * Options for {@link useIdScope}: an id to adopt in place of the generated one.
+ *
+ * @internal
+ */
 export type IdScopeOptions = {
 	id?: string
 }
@@ -14,6 +18,8 @@ export type IdScopeOptions = {
  * @param options.id - An explicit base id, which replaces the generated id.
  * @returns `{ id, sub }` where `id` is the stable base and `sub(suffix)`
  * derives a related id as `` `${id}-${suffix}` ``.
+ *
+ * @internal
  */
 export function useIdScope(options?: IdScopeOptions) {
 	const generatedId = useId()

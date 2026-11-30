@@ -122,6 +122,8 @@ function horizontalPadding(el: HTMLElement): number {
  *   <TooltipContent>{label}</TooltipContent>
  * </Tooltip>
  * ```
+ *
+ * @internal
  */
 export function useTruncation<E extends HTMLElement>(options?: {
 	armRef?: RefObject<HTMLElement | null>

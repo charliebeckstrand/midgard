@@ -7,6 +7,8 @@ import { noop } from '../utilities/noop'
 /**
  * A cursor that a drag holds on the whole page. `grabbing` is the closed hand of
  * a move. The others are the cursors that the drag surfaces show at rest.
+ *
+ * @internal
  */
 export type DragCursor =
 	| 'grabbing'
@@ -129,6 +131,8 @@ export function useDragCursorHold(cursor: DragCursor = 'grabbing') {
  * the newest drag sets its cursor. The rule goes when the last drag releases, on
  * a drop, a cancel, or an unmount. It does nothing during SSR, or on a device
  * where no pointer hovers.
+ *
+ * @internal
  */
 export function useDragCursor(active: boolean, cursor: DragCursor = 'grabbing'): void {
 	useEffect(() => {

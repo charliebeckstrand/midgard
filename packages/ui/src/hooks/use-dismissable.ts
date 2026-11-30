@@ -6,7 +6,11 @@ import { pressLandsInSurfaceOpenedWithin } from '../utilities/floating-portal-re
 import { isScrollbarPress } from '../utilities/scrollbar-press'
 import { useEscapeLayer } from './use-escape-layer'
 
-/** Options for {@link useDismissable}: the boundary a press is measured against, the dismiss report, and the enable gate. */
+/**
+ * Options for {@link useDismissable}: the boundary a press is measured against, the dismiss report, and the enable gate.
+ *
+ * @internal
+ */
 export type DismissableOptions<T extends HTMLElement = HTMLDivElement> = {
 	open: boolean
 	onDismiss: () => void
@@ -36,6 +40,8 @@ export type DismissableOptions<T extends HTMLElement = HTMLDivElement> = {
  * @returns The container ref defining the outside-pointer boundary. Attach it
  * to the overlay root, or pass your own via `containerRef` and ignore the
  * return.
+ *
+ * @internal
  */
 export function useDismissable<T extends HTMLElement = HTMLDivElement>({
 	open,

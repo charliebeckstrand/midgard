@@ -20,6 +20,8 @@ import { FOCUSABLE_SELECTOR } from '../../utilities/focusable-selector'
  * reads. Unfiltered, every inline-style write would register, and Motion
  * writes `element.style` per frame. Any animation on or inside the subtree
  * would then re-run the query every frame.
+ *
+ * @internal
  */
 export function useA11yHasTabbable(node: HTMLElement | null): boolean {
 	// The reading keeps its node, so a reading of an earlier node counts as

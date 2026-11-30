@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { type FrameSizing, usePlotFrame } from '../../hooks'
+import { type FrameSizing, usePlotFrame } from '../../hooks/use-plot-frame'
 import { act, mockDomGeometry, renderUI, screen } from '../helpers'
 import { type ResizeObserverStub, stubResizeObserver } from '../helpers/stub-resize-observer'
 

@@ -134,7 +134,11 @@ class LayeredKeyboardSensor extends KeyboardSensor {
  */
 const POINTER_ACTIVATION = { activationConstraint: { distance: 3 } }
 
-/** Options for {@link useSortableSensors}: which input sensors the list arms. */
+/**
+ * Options for {@link useSortableSensors}: which input sensors the list arms.
+ *
+ * @internal
+ */
 export type SortableSensorsOptions = {
 	/** Include dnd-kit's keyboard sensor. Disable when the caller handles keyboard reordering itself. @defaultValue true */
 	keyboard?: boolean
@@ -168,6 +172,8 @@ export type SortableSensorsOptions = {
  * read in the render gives a new array after hydration. That array renders
  * `DndContext` again, and each Suspense boundary under it that did not hydrate
  * yet then hydrates at once, in one long task.
+ *
+ * @internal
  */
 export function useSortableSensors({
 	keyboard = true,
