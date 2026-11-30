@@ -192,8 +192,9 @@ export function wysiwygInputRules(): Plugin {
 			markRule(/(?<!~)(~~)([^~\s](?:[^~]*[^~\s])?)~~$/, marks.strike),
 			markRule(/(?<!`)(`)([^`]+)`$/, marks.code),
 			wrappingInputRule(/^\s*([-+*])\s$/, nodes.bullet_list),
+			// A list marker has one to nine digits, as in a message.
 			wrappingInputRule(
-				/^(\d+)\.\s$/,
+				/^(\d{1,9})\.\s$/,
 				nodes.ordered_list,
 				(match) => ({ start: Number(match[1]) }),
 				(match, node) => node.childCount + node.attrs.start === Number(match[1]),

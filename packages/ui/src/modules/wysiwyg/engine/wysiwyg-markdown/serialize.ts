@@ -148,19 +148,24 @@ function blocks(container: Node, tight: boolean, ranges: RangeMarks | undefined)
 	const out: string[] = []
 
 	// Two lists of the same kind side by side would join into one list, so the
-	// second takes the other marker.
+	// second takes the other marker. A block that writes nothing is not between
+	// them.
 	let previous: Node | null = null
 
 	let alternate = false
 
 	container.forEach((node) => {
-		alternate = previous?.type === node.type && isList(node) ? !alternate : false
+		const other = previous?.type === node.type && isList(node) ? !alternate : false
+
+		const text = cachedBlock(node, other, ranges)
+
+		if (text === '') return
 
 		previous = node
 
-		const text = cachedBlock(node, alternate, ranges)
+		alternate = other
 
-		if (text !== '') out.push(text)
+		out.push(text)
 	})
 
 	return out.join(tight ? '\n' : '\n\n')
@@ -171,7 +176,14 @@ function isList(node: Node): boolean {
 	return node.type === schema.nodes.bullet_list || node.type === schema.nodes.ordered_list
 }
 
-/** @internal */
+/**
+ * The Markdown of a block. A block that holds no text, such as an empty
+ * paragraph, heading, quote, or code block, or a list of empty items, writes
+ * nothing, so a draft of only structure has an empty value. A rule and a
+ * `raw` atom are not empty.
+ *
+ * @internal
+ */
 function block(node: Node, alternate: boolean, ranges: RangeMarks | undefined): string {
 	switch (node.type.name) {
 		case 'paragraph':
@@ -185,19 +197,24 @@ function block(node: Node, alternate: boolean, ranges: RangeMarks | undefined): 
 				.trimEnd()
 				.replace(new RegExp(`(^|\\s)(${edge})(#+)(?=${edge}$)`), '$1$2\\$3')
 
-			return `${'#'.repeat(node.attrs.level)} ${text}`.trimEnd()
+			return text === '' ? '' : `${'#'.repeat(node.attrs.level)} ${text}`
 		}
-		case 'blockquote':
-			return blocks(node, false, ranges)
-				.split('\n')
-				.map((line) => (line === '' ? '>' : `> ${line}`))
-				.join('\n')
+		case 'blockquote': {
+			const content = blocks(node, false, ranges)
+
+			return content === ''
+				? ''
+				: content
+						.split('\n')
+						.map((line) => (line === '' ? '>' : `> ${line}`))
+						.join('\n')
+		}
 		case 'bullet_list':
 			return list(node, ranges, () => (alternate ? '* ' : '- '))
 		case 'ordered_list':
 			return list(node, ranges, (index) => `${node.attrs.start + index}${alternate ? ')' : '.'} `)
 		case 'code_block':
-			return fenced(node.textContent, node.attrs.lang)
+			return node.textContent === '' ? '' : fenced(node.textContent, node.attrs.lang)
 		case 'horizontal_rule':
 			// Not `---`, which under the line of a tight list item is a setext
 			// underline, and not `***`, which after a `* ` marker is one rule.
@@ -224,20 +241,27 @@ function list(
 
 	const items: string[] = []
 
+	let empty = true
+
 	node.forEach((item, _, index) => {
 		const prefix = marker(index)
 
 		const pad = ' '.repeat(prefix.length)
 
 		const body = blocks(item, tight, ranges)
-			.split('\n')
-			.map((line, at) => (at === 0 || line === '' ? line : pad + line))
-			.join('\n')
 
-		items.push(prefix + body)
+		empty &&= body === ''
+
+		items.push(
+			prefix +
+				body
+					.split('\n')
+					.map((line, at) => (at === 0 || line === '' ? line : pad + line))
+					.join('\n'),
+		)
 	})
 
-	return items.join(tight ? '\n' : '\n\n')
+	return empty ? '' : items.join(tight ? '\n' : '\n\n')
 }
 
 /**
@@ -716,7 +740,7 @@ function escapeText(text: string, lineStart: boolean): string {
 		out = out
 			.replace(/^[ \t]+/, '')
 			.replace(/^>|^(#{1,6}|\+|-+|=+)(?=\s|$)/, '\\$&')
-			.replace(/^(\d+)([.)])(?=\s|$)/, '$1\\$2')
+			.replace(/^(\d{1,9})([.)])(?=\s|$)/, '$1\\$2')
 	}
 
 	return out
