@@ -16,10 +16,12 @@ import { FOCUSABLE_SELECTOR, isTabbable } from './focus-tabbable'
  * @returns `false` until the post-mount effect measures, so a surface that
  * keys chrome off the result gets it on the commit after the node attaches.
  *
- * @remarks The `MutationObserver` watches only the attributes that the
- * selector of the tab stops reads. Unfiltered, every inline-style write would register, and Motion
- * writes `element.style` per frame. Any animation on or inside the subtree
- * would then re-run the query every frame.
+ * @remarks The `MutationObserver` watches only the attributes that
+ * {@link isTabbable} reads: `tabindex`, `disabled`, `href`, and `type`. It also
+ * watches `disabled` on each ancestor `<fieldset>`, because that fieldset
+ * disables the controls of the subtree. Unfiltered, every inline-style write
+ * would register, and Motion writes `element.style` per frame. Any animation on
+ * or inside the subtree would then re-run the query every frame.
  *
  * @internal
  */
@@ -47,8 +49,18 @@ export function useFocusReachable(node: HTMLElement | null): boolean {
 			childList: true,
 			subtree: true,
 			attributes: true,
-			attributeFilter: ['tabindex', 'disabled', 'href'],
+			attributeFilter: ['tabindex', 'disabled', 'href', 'type'],
 		})
+
+		// A `<fieldset disabled>` above the node disables its controls, and the
+		// observer of the subtree does not see a change to it.
+		for (
+			let fieldset = node.parentElement?.closest('fieldset');
+			fieldset;
+			fieldset = fieldset.parentElement?.closest('fieldset')
+		) {
+			observer.observe(fieldset, { attributes: true, attributeFilter: ['disabled'] })
+		}
 
 		return () => observer.disconnect()
 	}, [node])

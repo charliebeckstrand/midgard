@@ -78,6 +78,42 @@ describe('useFocusReachable', () => {
 		await waitFor(() => expect(result.current).toBe(false))
 	})
 
+	it('re-measures when a fieldset above the node becomes disabled', async () => {
+		const fieldset = document.createElement('fieldset')
+
+		const panel = document.createElement('div')
+
+		panel.innerHTML = '<input aria-label="Name">'
+
+		fieldset.append(panel)
+
+		attach(fieldset)
+
+		const { result } = renderHook(() => useFocusReachable(panel))
+
+		expect(result.current).toBe(true)
+
+		fieldset.setAttribute('disabled', '')
+
+		await waitFor(() => expect(result.current).toBe(false))
+
+		fieldset.removeAttribute('disabled')
+
+		await waitFor(() => expect(result.current).toBe(true))
+	})
+
+	it('re-measures when a hidden input changes its type', async () => {
+		const panel = mountPanel('<input type="hidden" aria-label="Name">')
+
+		const { result } = renderHook(() => useFocusReachable(panel))
+
+		expect(result.current).toBe(false)
+
+		panel.querySelector('input')?.setAttribute('type', 'text')
+
+		await waitFor(() => expect(result.current).toBe(true))
+	})
+
 	it('re-measures against the node it is handed', () => {
 		const withButton = mountPanel('<button type="button">Undo</button>')
 
