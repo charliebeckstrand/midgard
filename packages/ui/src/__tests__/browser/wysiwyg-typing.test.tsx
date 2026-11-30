@@ -103,6 +103,25 @@ describe('Wysiwyg (real browser)', () => {
 		expect(value()).toBe('Run `2*3*4` and `a **b**` now')
 	})
 
+	it('links a typed web address after a space and after Enter, as a message does', async () => {
+		renderUI(<Notes />)
+
+		const field = await editable()
+
+		await userEvent.keyboard('See https://example.com/a. and{Enter}www.example.com{Enter}')
+
+		expect(
+			[...field.querySelectorAll('a')].map((link) => [link.textContent, link.getAttribute('href')]),
+		).toEqual([
+			['https://example.com/a', 'https://example.com/a'],
+			['www.example.com', 'http://www.example.com'],
+		])
+
+		expect(value()).toBe(
+			'See https://example.com/a. and\n\n[www.example.com](http://www.example.com)',
+		)
+	})
+
 	it('nests a list item on Mod+] and lifts it on Mod+[', async () => {
 		renderUI(<Notes />)
 
