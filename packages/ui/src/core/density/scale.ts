@@ -32,6 +32,8 @@ export type RampSteps<R extends string> = InnerStep | OuterSteps<RampValues<R>>
 /**
  * A size scale: the steps that a component renders with a look of its own.
  * Make one with {@link defineScale}.
+ *
+ * @internal
  */
 export type Scale<S extends DensityStep = DensityStep> = readonly S[] & {
 	readonly __scale: true
@@ -41,6 +43,8 @@ export type Scale<S extends DensityStep = DensityStep> = readonly S[] & {
  * A step of a scale: the type of a `size` prop that the scale drives. The type
  * is a plain union of step literals, such as `'sm' | 'md' | 'lg'`, so an editor
  * and the API reference show the steps.
+ *
+ * @internal
  */
 export type ScaleStep<T> = T extends Scale<infer S> ? StepIn<S> : never
 
@@ -69,6 +73,8 @@ function rampValues(ramp: string): Record<DensityStep, string> {
  *
  * @example
  * rampValue('density-size-[3,4,5,6,6]', 'xl') // '6'
+ *
+ * @internal
  */
 export function rampValue(ramp: Ramp, step: DensityStep): string {
 	return rampValues(ramp)[step]
@@ -98,6 +104,8 @@ export function stepsOfRamp(ramp: string): DensityStep[] {
  * @example
  * const scale = defineScale('density-text-[sm,base,lg]', 'density-size-[3,4,5,6,6]')
  * type Size = ScaleStep<typeof scale> // 'xs' | 'sm' | 'md' | 'lg'
+ *
+ * @internal
  */
 export function defineScale<const R extends readonly Ramp[]>(
 	...ramps: R
