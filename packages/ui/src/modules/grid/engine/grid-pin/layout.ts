@@ -110,35 +110,6 @@ export function frozenLayout(
 }
 
 /**
- * Whether two layouts freeze the same columns to the same edges, at the same
- * pixels, with the boundary on the same column. A re-resolution that moved
- * nothing can hold its previous reference, instead of re-rendering the header
- * and every row for the same chrome.
- *
- * @internal
- */
-export function sameFrozenLayout(a: FrozenLayout, b: FrozenLayout): boolean {
-	if (a === b) return true
-
-	if (a.size !== b.size) return false
-
-	for (const [id, entry] of a) {
-		const other = b.get(id)
-
-		if (
-			!other ||
-			other.side !== entry.side ||
-			other.offset !== entry.offset ||
-			other.boundary !== entry.boundary
-		) {
-			return false
-		}
-	}
-
-	return true
-}
-
-/**
  * Whether two layouts freeze the same columns to the same edges, with the
  * boundary on the same column. The offsets can differ. The `pinning` view of the
  * grid keys on this structure. An offset move therefore keeps the view, and the
@@ -156,6 +127,22 @@ export function sameFrozenStructure(a: FrozenLayout, b: FrozenLayout): boolean {
 
 		if (!other || other.side !== entry.side || other.boundary !== entry.boundary) return false
 	}
+
+	return true
+}
+
+/**
+ * Whether two layouts have the same structure (see {@link sameFrozenStructure})
+ * and the same offsets. A re-resolution that moved nothing can hold its
+ * previous reference, instead of re-rendering the header and every row for the
+ * same chrome.
+ *
+ * @internal
+ */
+export function sameFrozenLayout(a: FrozenLayout, b: FrozenLayout): boolean {
+	if (!sameFrozenStructure(a, b)) return false
+
+	for (const [id, entry] of a) if (b.get(id)?.offset !== entry.offset) return false
 
 	return true
 }
