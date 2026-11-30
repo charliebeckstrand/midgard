@@ -6,8 +6,8 @@ import { useDeferredToggle } from '../../hooks/use-deferred-toggle'
 import { useFrozenOnClose } from '../../hooks/use-frozen-on-close'
 import { useReportedChangeEvent } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useDeferredQueryValue } from '../../primitives/query/use-query-value'
-import { focusFromInput } from '../../utilities/last-input'
 
 type ComboboxStateParams<T> = {
 	multiple: boolean

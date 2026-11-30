@@ -2,7 +2,7 @@
 
 import { type PointerEvent, type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { queryItems } from '../../hooks/a11y/use-a11y-roving'
-import { focusFromInput } from '../../utilities/last-input'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import {
 	type MenuOpenSub,
 	MenuOpenSubContext,

@@ -21,9 +21,14 @@ import {
 //
 //   1. A file that exports a hook is a `use-*` file or a `context` file.
 //   2. Each hook that a `use-*` file exports has the stem of the file in its
-//      name. The stem leaves out the unit that the folder names, so
+//      name. In a component, a module, a structure unit, a provider, or a
+//      layout, the stem leaves out the unit that the folder names, so
 //      `use-grid-active-cell.ts` in `modules/grid` can export `useActiveCell`.
-//      Words can come before or after the stem: `use-query-value.ts` can export
+//      A primitive is a namespace that other units read, so the stem of a
+//      primitive hook keeps the name of the primitive, as in the flat `hooks/`
+//      tree: `use-focus-return.ts` exports `useFocusReturn`, and
+//      `use-auto-focus.ts` exports `useAutoFocus`. Words can come
+//      before or after the stem: `use-query-value.ts` can export
 //      `useQueryValue` and `useDeferredQueryValue`.
 //   3. No file of a unit imports the main `<name>` file of another unit that
 //      has a barrel. It imports the barrel or a leaf file. A unit with no
@@ -47,10 +52,10 @@ const MAIN_IMPORT =
 	/from\s+['"](?:\.\.\/)+(components|layouts|modules|primitives|providers|structure)\/([a-z][a-z0-9-]*)\/\2(?:\.tsx?)?['"]/g
 
 /**
- * The unit that the folder of a file names, or `null` in a folder that names
- * no unit: the flat `hooks/` tree and a module engine concept folder, whose
- * files take short names. A file directly under a module `engine/` takes the
- * name of the module.
+ * The unit that the stem of a hook file leaves out, or `null` when the stem
+ * keeps each word: in the flat `hooks/` tree, in a primitive, and in a module
+ * engine concept folder, whose files take short names. A file directly under
+ * a module `engine/` leaves out the name of the module.
  */
 function findUnit(file: string): string | null {
 	const parts = relative(srcDir, dirname(file)).split(sep)
@@ -58,6 +63,8 @@ function findUnit(file: string): string | null {
 	const [tree, name, sub] = parts
 
 	if (tree === 'hooks' && parts.length === 1) return null
+
+	if (tree === 'primitives') return null
 
 	if (tree === 'modules' && sub === 'engine') return parts.length === 3 ? (name ?? null) : null
 

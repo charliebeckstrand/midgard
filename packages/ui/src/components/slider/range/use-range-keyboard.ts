@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, useCallback } from 'react'
 import { logicalArrowKey } from '../../../hooks/a11y/logical-arrow'
-import { focusFromInput } from '../../../utilities/last-input'
+import { focusFromInput } from '../../../primitives/focus/focus-from-input'
 import { hasBrowserModifier } from '../../../utilities/modifier-keys'
 import { crossesOtherThumb, snapValue } from './range-utilities'
 import type { OverlapMode, ThumbButtonRefs, ThumbIndex } from './types'

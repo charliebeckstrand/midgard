@@ -1,5 +1,5 @@
-import { focusDropped } from '../../utilities/focus-dropped'
-import { focusFromInput } from '../../utilities/last-input'
+import { focusDropped } from '../../primitives/focus/focus-dropped'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 
 /** The root of a board, which takes the focus when no grip can. @internal */
 const BOARD_SELECTOR = '[data-slot="dashboard"]'

@@ -2,8 +2,8 @@
 
 import { ChevronDown, ChevronUp, Search } from 'lucide-react'
 import { type KeyboardEvent, useState } from 'react'
-import { useA11yAutoFocus } from '../../hooks/a11y/use-a11y-auto-focus'
 import { useA11yLiveRegion } from '../../hooks/a11y/use-a11y-live-region'
+import { useAutoFocus } from '../../primitives/focus/use-auto-focus'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/pdf-viewer'
@@ -45,7 +45,7 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 	// State, not a ref: the field mounts inside the portal a commit after the panel opens.
 	const [field, setField] = useState<HTMLInputElement | null>(null)
 
-	useA11yAutoFocus(field, open)
+	useAutoFocus(field, open)
 
 	const status = useA11yLiveRegion({ className: k().search.count })
 

@@ -8,10 +8,10 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
-import { clearNativeInput } from '../../utilities/clear-native-input'
 import { isComposing } from '../../utilities/is-composing'
 import { Icon } from '../icon'
 import { Input, type InputProps } from '../input'
+import { clearNativeInput } from '../input/input-clear'
 import { LoadingSpinner } from '../loading'
 
 const messages = defineMessages({

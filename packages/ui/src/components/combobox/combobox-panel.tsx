@@ -6,13 +6,13 @@ import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
+import { keepInputFocus } from '../../primitives/focus/focus-press'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { Portal } from '../../primitives/portal/portal'
 import type { scale } from '../../recipes/kata/combobox'
 import { k } from '../../recipes/kata/combobox'
-import { keepInputFocus } from './combobox-utilities'
 
 type ComboboxPanelProps = {
 	id: string

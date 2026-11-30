@@ -3,9 +3,9 @@
 import type { FloatingFocusManagerProps } from '@floating-ui/react'
 import { type ComponentProps, useLayoutEffect, useState } from 'react'
 import { cn } from '../../core/cn'
-import { useA11yHasTabbable } from '../../hooks/a11y/use-a11y-has-tabbable'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { FloatingSurface } from '../../primitives/floating-surface/floating-surface'
+import { useFocusReachable } from '../../primitives/focus/use-focus-reachable'
 import { useResolvedSurface } from '../../primitives/glass/context'
 import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../recipes/kata/tooltip'
@@ -80,7 +80,7 @@ export function TooltipBody({
 	// and the probe has to run against the node React attaches.
 	const [panel, setPanel] = useState<HTMLDivElement | null>(null)
 
-	const hasTabbable = useA11yHasTabbable(panel)
+	const hasTabbable = useFocusReachable(panel)
 
 	// The panel that holds focus, or `null`. Focus goes back to the trigger on a
 	// close only from the panel. Floating UI also puts focus on the trigger when

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { FOCUSABLE_SELECTOR } from '../../utilities/focusable-selector'
+import { FOCUSABLE_SELECTOR } from './focus-tabbable'
 
 /**
  * Whether `node` holds a descendant in the tab order, re-measured as the
@@ -23,7 +23,7 @@ import { FOCUSABLE_SELECTOR } from '../../utilities/focusable-selector'
  *
  * @internal
  */
-export function useA11yHasTabbable(node: HTMLElement | null): boolean {
+export function useFocusReachable(node: HTMLElement | null): boolean {
 	// The reading keeps its node, so a reading of an earlier node counts as
 	// `false` with no extra render.
 	const [reading, setReading] = useState<{ node: HTMLElement; has: boolean } | null>(null)

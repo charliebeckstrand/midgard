@@ -4,7 +4,6 @@ import { useInteractions } from '@floating-ui/react'
 import { Check, X } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
 import {
-	type MouseEvent,
 	type ReactNode,
 	type RefObject,
 	useCallback,
@@ -23,10 +22,11 @@ import { createContext } from '../../core/create-context'
 import { dataAttr } from '../../core/data-attr'
 import { useFloatingPanel } from '../../hooks/use-floating-panel'
 import { FloatingSurface } from '../../primitives/floating-surface/floating-surface'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { keepFocusOnPress } from '../../primitives/focus/focus-press'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/grid'
-import { focusFromInput } from '../../utilities/last-input'
 import type { GridEditingSession, GridSettleControls as SettleControls } from './context'
 import { useGridCellEditing } from './context'
 import { columnLabel } from './engine/grid-column/label'
@@ -97,16 +97,6 @@ const SETTLE_ACTIONS = [
 	{ outcome: 'save', name: gridMessages.saveCell, color: 'green', icon: <Glyph icon={Check} /> },
 	{ outcome: 'discard', name: gridMessages.discardCell, color: 'red', icon: <Glyph icon={X} /> },
 ] as const
-
-/**
- * Keeps focus where it is on a press of a settle control. The press then
- * settles the session that holds focus, and it is not a focus move that a
- * commit on leave reads. Some browsers do not focus a button on a click, and
- * move focus to the grid's tab stop instead. @internal
- */
-export function keepFocus(event: MouseEvent<HTMLButtonElement>) {
-	event.preventDefault()
-}
 
 /**
  * Whether Floating UI has placed the column below the cell
@@ -204,7 +194,10 @@ function GridSettleControls({
 					aria-label={intl.formatMessage(action.name, { cell: label })}
 					icon={action.icon}
 					tabIndex={-1}
-					onMouseDown={keepFocus}
+					// The press settles the session that holds the focus. It is not a focus
+					// move that a commit on leave reads, and some browsers focus the tab stop
+					// of the grid on a click of a button.
+					onMouseDown={keepFocusOnPress}
 					onClick={() => settle(action.outcome)}
 				/>
 			))}

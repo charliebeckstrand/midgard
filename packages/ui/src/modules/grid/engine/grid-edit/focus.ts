@@ -3,7 +3,7 @@
  * session, and how the grid marks its own focus moves for the commit on leave.
  */
 
-import { focusFromInput } from '../../../../utilities/last-input'
+import { focusFromInput } from '../../../../primitives/focus/focus-from-input'
 import { ownerUnit } from '../grid-cell-controls'
 import { type EditableColumn, type GridActiveEdit, inGrid, isColumnEditable } from './utilities'
 

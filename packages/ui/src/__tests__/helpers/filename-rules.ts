@@ -54,7 +54,25 @@ function acceptedStems(folderName: string): string[] {
 	return [folderName]
 }
 
-function classifyName(file: string, folderName: string, stems: string[]): string | null {
+/**
+ * Whether `file` is a hook file that names its unit: `use-<unit>.ts`,
+ * `use-<unit>-<words>.ts`, or, with `suffix`, `use-<words>-<unit>.ts`.
+ */
+function namesUnit(file: string, stems: string[], suffix: boolean): boolean {
+	const base = stem(file)
+
+	return stems.some(
+		(s) =>
+			base === `use-${s}` || base.startsWith(`use-${s}-`) || (suffix && base.endsWith(`-${s}`)),
+	)
+}
+
+function classifyName(
+	file: string,
+	folderName: string,
+	stems: string[],
+	suffix: boolean,
+): string | null {
 	if (file === 'component.tsx') {
 		return `main file must be named \`${folderName}.tsx\``
 	}
@@ -62,11 +80,11 @@ function classifyName(file: string, folderName: string, stems: string[]): string
 	if (file === `${folderName}.tsx`) return null
 
 	if (file.startsWith('use-')) {
-		const ok = stems.some(
-			(s) => file === `use-${s}.ts` || file === `use-${s}.tsx` || file.startsWith(`use-${s}-`),
-		)
+		if (namesUnit(file, stems, suffix)) return null
 
-		return ok ? null : `hook filename must start with \`use-${stems.join('` or `use-')}\``
+		const ends = suffix ? `, or end with \`-${stems.join('` or `-')}\`` : ''
+
+		return `hook filename must start with \`use-${stems.join('` or `use-')}\`${ends}`
 	}
 
 	const matchesStem = stems.some(
@@ -150,9 +168,16 @@ export function listLeafFolders(root: string): string[] {
 
 /**
  * Applies the folder naming grammar to one folder's files: `folderName`
- * supplies the accepted stems and `pathBase` anchors the reported paths.
+ * supplies the accepted stems and `pathBase` anchors the reported paths. A
+ * primitive is a namespace, so a hook file can name it at the end too
+ * (`suffix`): `use-auto-focus.ts` in `primitives/focus` (CONVENTIONS.md §3.4).
  */
-export function checkFolder(folderPath: string, folderName: string, pathBase: string): Violation[] {
+export function checkFolder(
+	folderPath: string,
+	folderName: string,
+	pathBase: string,
+	{ suffix = false }: { suffix?: boolean } = {},
+): Violation[] {
 	const stems = acceptedStems(folderName)
 
 	const violations: Violation[] = []
@@ -172,7 +197,7 @@ export function checkFolder(folderPath: string, folderName: string, pathBase: st
 		// normalize the platform separator (Windows yields backslashes here).
 		const path = relative(pathBase, join(folderPath, file)).split(sep).join('/')
 
-		const nameReason = classifyName(file, folderName, stems)
+		const nameReason = classifyName(file, folderName, stems, suffix)
 
 		if (nameReason) {
 			violations.push({ path, reason: nameReason })

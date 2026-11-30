@@ -13,9 +13,9 @@ import {
 	useState,
 } from 'react'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { resolveFormat } from '../../utilities/format'
-import { focusFromInput } from '../../utilities/last-input'
 import { calendarMessages } from './calendar-messages'
 import type { CalendarPickerGridProps } from './calendar-picker-grid'
 import { calendarPickerReducer, initialCalendarPickerState } from './calendar-picker-reducer'

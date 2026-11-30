@@ -30,7 +30,7 @@ See [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md).
 
 3.3 One directory per unit: `<name>.tsx`, `<name>-<part>.tsx` (sub-components), `use-<name>-<hook>.ts` (hooks), `context.ts`, `slots.ts`, `types.ts`, `variants.ts`, and `index.ts` (the barrel, re-exports only). [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md) §3 shows the full layout. `component-filename-boundary.test.ts` and `module-filename-boundary.test.ts` gate the names in `ui`.
 
-3.4 Named exports only. Each file's PascalCase / `useCamelCase` export matches its filename. A hook can add words before or after the stem of its file: `use-query-value.ts` can export `useDeferredQueryValue`. The stem leaves out the unit that the folder names, so `use-grid-active-cell.ts` in `modules/grid` can export `useActiveCell`. Biome's `noDefaultExport` pins the first rule outside the Next.js route files and the tool config files, whose loaders read a default export.
+3.4 Named exports only. Each file's PascalCase / `useCamelCase` export matches its filename. A hook can add words before or after the stem of its file: `use-query-value.ts` can export `useDeferredQueryValue`. In a unit that is not a primitive, the stem leaves out the unit that the folder names. Thus `use-grid-active-cell.ts` in `modules/grid` can export `useActiveCell`. A primitive is a namespace that other units read. Thus a primitive hook keeps the name of the primitive, as a hook of the flat `hooks/` tree does. The name of the primitive can start or end the stem: `use-focus-return.ts` exports `useFocusReturn`, and `use-auto-focus.ts` exports `useAutoFocus`. Biome's `noDefaultExport` pins the first rule outside the Next.js route files and the tool config files, whose loaders read a default export.
 
 3.5 The barrel is the public surface. External consumers (apps, other packages) import the directory, never its internal files (§9).
 
@@ -84,7 +84,7 @@ Side behavior, such as a preload or a pause on hover, keeps the default.
 | An element that Motion animates | `m` from `primitives/reduced-motion/reduced-motion-elements`, under a `ReducedMotion` root from `primitives/reduced-motion`, which loads the features of Motion in a chunk after it mounts. An HTML `m` element is `inert` while it exits under `AnimatePresence`, and `useA11yRoving` skips each item under an `inert` ancestor | `no-full-motion-component` |
 | A boolean ARIA state or `data-*` attribute | `ariaAttr` and `dataAttr` in `ui/core` | `no-hand-written-bool-attr` |
 | A React context, in the required mode (it throws when no provider encloses the reader) or the optional mode (it gives a default) | `createContext` in `core/create-context.ts` | `no-react-create-context` |
-| A focus that the library moves, with no focus ring after a press of a pointer and the ring after a key press | `focusFromInput` in `utilities/last-input.ts` | `no-bare-focus-call` |
+| A focus that the library moves, with no focus ring after a press of a pointer and the ring after a key press | `focusFromInput` in `primitives/focus/focus-from-input.ts` | `no-bare-focus-call` |
 | A value held inside a range | `clamp` in `utilities/clamp.ts` | `no-hand-written-clamp` |
 | The fold of a text for a search: no accents, and lower case, so that "cafe" finds "Café" | `foldText` in `utilities/fold-text.ts`. An app imports it from `ui/core` | `no-hand-written-fold` |
 | A style flush, so that a CSS transition starts from the current style (§10.7) | `forceStyleFlush` in `utilities/force-style-flush.ts` | `no-unused-layout-read` |

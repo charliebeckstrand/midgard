@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { lastInput } from '../../primitives/focus/focus-from-input'
 import { isComposing } from '../../utilities/is-composing'
-import { lastInput } from '../../utilities/last-input'
 import { tooltipBody } from './tooltip-body-loader'
 import { isReferenceDisabled, observeReferenceDisabled } from './tooltip-reference-disabled'
 

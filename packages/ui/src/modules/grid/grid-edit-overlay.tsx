@@ -5,10 +5,10 @@ import { Button } from '../../components/button'
 import { Drawer, DrawerBody, DrawerFooter, DrawerPanel, DrawerTitle } from '../../components/drawer'
 import { Field, Label, Message } from '../../components/fieldset'
 import { Sheet, SheetBody, SheetFooter, SheetPanel, SheetTitle } from '../../components/sheet'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { Stack } from '../../structure/stack'
-import { focusFromInput } from '../../utilities/last-input'
 import { Form, FormSubmit } from '../form'
 import type { GridEditingSession } from './context'
 import { columnLabel } from './engine/grid-column/label'
@@ -390,7 +390,7 @@ function GridEditOverlayField<T>({
 
 	// The cell that an entry named takes focus, and is the initial focus of
 	// the overlay. Each later run drops nothing. The focus does not scroll: on
-	// iOS, a scroll moves the page under the overlay (`useOverlayInitialFocus`).
+	// iOS, a scroll moves the page under the overlay (`useInitialFocus`).
 	useEffect(() => {
 		if (!claimFocus(rowKey, column.id)) return
 
