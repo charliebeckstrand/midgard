@@ -6,6 +6,7 @@
  */
 
 import { MAP_FIT_INSET } from '../map-constants'
+import type { MapTransform } from '../map-zoom/transform'
 import type { MapPoint2D } from '../types'
 
 /** The plot SVG's box on the page, as `getBoundingClientRect` reports it. @internal */
@@ -17,20 +18,25 @@ export type MapClientBox = {
 }
 
 /**
- * How many client pixels one frame unit spans, or `0` for a box or a view frame
- * with no area.
+ * The transform that puts a view frame in a box, or `null` for a box or a view
+ * frame with no area. `k` is the number of box pixels that one frame unit spans,
+ * and `x` and `y` are the offset from the top-left corner of the box.
  *
  * This is the SVG default `preserveAspectRatio="xMidYMid meet"`: the view frame
- * scales to fit inside the box, and centers in the remainder. It is the
- * fit-and-center that `measuredMapFit` (`fit.ts`) gives the canonical frame,
- * here applied to the box the frame draws into.
+ * scales to fit inside the box, and centers in the remainder.
  *
  * @internal
  */
-export function frameScale(box: MapClientBox, viewWidth: number, viewHeight: number): number {
-	if (viewWidth <= 0 || viewHeight <= 0 || box.width <= 0 || box.height <= 0) return 0
+export function frameFit(
+	box: Pick<MapClientBox, 'width' | 'height'>,
+	viewWidth: number,
+	viewHeight: number,
+): MapTransform | null {
+	if (viewWidth <= 0 || viewHeight <= 0 || box.width <= 0 || box.height <= 0) return null
 
-	return Math.min(box.width / viewWidth, box.height / viewHeight)
+	const k = Math.min(box.width / viewWidth, box.height / viewHeight)
+
+	return { x: (box.width - viewWidth * k) / 2, y: (box.height - viewHeight * k) / 2, k }
 }
 
 /**
@@ -39,7 +45,7 @@ export function frameScale(box: MapClientBox, viewWidth: number, viewHeight: num
  * cursor with no pointer behind it (the keyboard's) must place its region the
  * same way.
  *
- * It reproduces the SVG letterboxing through {@link frameScale} rather than a
+ * It reproduces the SVG letterboxing through {@link frameFit} rather than a
  * `getScreenCTM` read. The two frame states differ: a measured frame matches its
  * box exactly, and a canonical one is letterboxed until the container is
  * measured. The math is also testable without a layout engine.
@@ -52,14 +58,11 @@ export function frameToClient(
 	viewWidth: number,
 	viewHeight: number,
 ): MapPoint2D | null {
-	const scale = frameScale(box, viewWidth, viewHeight)
+	const fit = frameFit(box, viewWidth, viewHeight)
 
-	if (scale === 0) return null
-
-	return {
-		x: box.left + (box.width - viewWidth * scale) / 2 + at.x * scale,
-		y: box.top + (box.height - viewHeight * scale) / 2 + at.y * scale,
-	}
+	return fit === null
+		? null
+		: { x: box.left + fit.x + at.x * fit.k, y: box.top + fit.y + at.y * fit.k }
 }
 
 /**
@@ -80,14 +83,11 @@ export function clientToFrame(
 	viewWidth: number,
 	viewHeight: number,
 ): MapPoint2D | null {
-	const scale = frameScale(box, viewWidth, viewHeight)
+	const fit = frameFit(box, viewWidth, viewHeight)
 
-	if (scale === 0) return null
-
-	return {
-		x: (at.x - box.left - (box.width - viewWidth * scale) / 2) / scale,
-		y: (at.y - box.top - (box.height - viewHeight * scale) / 2) / scale,
-	}
+	return fit === null
+		? null
+		: { x: (at.x - box.left - fit.x) / fit.k, y: (at.y - box.top - fit.y) / fit.k }
 }
 
 /**

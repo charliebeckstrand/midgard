@@ -1,7 +1,6 @@
 'use client'
 
 import { useRef } from 'react'
-import { useStableEvent } from '../../hooks/use-stable-event'
 import { type TouchTap, useTouchTap } from '../../hooks/use-touch-tap'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { tapPress } from '../chart/engine/chart-press'
@@ -38,8 +37,6 @@ export function useMapTouchTap(
 	// The element that the handlers are on, from the last press.
 	const plot = useRef<Element | null>(null)
 
-	const pick = useStableEvent(activate)
-
 	const touch = useTouchTap((x, y, count) => {
 		const surface = plot.current
 
@@ -49,7 +46,7 @@ export function useMapTouchTap(
 
 		const target = targetAt(under)
 
-		if (target !== null) pick(target, tapPress(count))
+		if (target !== null) activate(target, tapPress(count))
 	})
 
 	return {
@@ -58,7 +55,7 @@ export function useMapTouchTap(
 			plot.current = event.currentTarget
 
 			// A held touch starts a text selection on iOS, so hold it off the page.
-			if (event.pointerType === 'touch') holdTextSelection(event)
+			holdTextSelection(event)
 
 			touch.onPointerDown(event)
 		},

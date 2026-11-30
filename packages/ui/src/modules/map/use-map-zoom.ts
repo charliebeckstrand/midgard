@@ -25,7 +25,7 @@ import {
 	MAP_WHEEL_SETTLE_MS,
 	MAP_ZOOM_FIT,
 } from './engine/map-constants'
-import { clientToFrame, frameScale, type MapClientBox } from './engine/map-projection/frame'
+import { clientToFrame, frameFit, type MapClientBox } from './engine/map-projection/frame'
 import {
 	pointerGap,
 	pointerMidpoint,
@@ -272,7 +272,7 @@ export function useMapZoom({
 	// A plain function, as each gesture handler below is. No dependency array
 	// names one of them: the native listeners read their handlers through an
 	// effect event, and the pointer handlers land on a new object each render.
-	function commit(next: MapTransform) {
+	function commit(next: MapTransform): MapTransform {
 		// The live view takes the write at once, not on the next render. A phone
 		// reports each finger of a pinch as its own move, and both moves can land
 		// before React renders. The second move then builds on the first, where a
@@ -282,6 +282,8 @@ export function useMapZoom({
 		setHeld((prev) =>
 			sameTransform(prev.transform, next) ? prev : { subject: prev.subject, transform: next },
 		)
+
+		return next
 	}
 
 	// The pointers down on the surface, in viewport coordinates: one is a pan,
@@ -450,8 +452,6 @@ export function useMapZoom({
 
 	useWheelZoom(zooms, framed, modifier, svgRef, commit, holdGesture, live, wheelStream)
 
-	useMapGestureGuard(zooms, framed, svgRef)
-
 	// A modifier map reads its touch contacts off the touch events, not the
 	// pointer events. The first finger of a pinch that lands a moment early starts
 	// the page's scroll, and the browser then cancels that pointer and sends no
@@ -550,20 +550,13 @@ export function useMapZoom({
 	function release(event: PointerEvent<HTMLElement>) {
 		if (fromTouch(event)) return
 
-		// The travel before the lift is part of the pinch, so it applies first.
-		flushPinch()
+		const next = new Map(pointers.current)
 
-		pointers.current.delete(event.pointerId)
+		next.delete(event.pointerId)
 
-		if (pointers.current.size < 2) {
-			spread.current = null
+		regroup(next, panThreshold(event.pointerType))
 
-			midpoint.current = null
-		}
-
-		if (pointers.current.size === 0) {
-			press.current = null
-
+		if (next.size === 0) {
 			holder.current = null
 
 			gestureBox.current = null
@@ -642,8 +635,7 @@ export function useMapZoom({
 
 	/**
 	 * Takes the contacts one touch event reports on the plot's SVG, on a modifier
-	 * map. Two contacts or more pinch, as two pointers do. A change in the pair
-	 * applies the travel before it and measures the new pair from where it stands.
+	 * map. Two contacts or more pinch, as two pointers do (see {@link regroup}).
 	 * Returns whether the plot still holds a contact.
 	 */
 	function onTouch(event: TouchEvent): boolean {
@@ -656,23 +648,9 @@ export function useMapZoom({
 
 		claimTouch(event, prev, contacts)
 
-		if (pairKey(contacts) === pairKey(prev)) {
-			pointers.current = contacts
-
+		if (!regroup(contacts, panThreshold('touch'))) {
 			moveContacts(prev, contacts)
-
-			return contacts.size > 0
-		}
-
-		flushPinch()
-
-		pointers.current = contacts
-
-		measurePair()
-
-		pressContact(prev, contacts)
-
-		if (contacts.size === 0) {
+		} else if (contacts.size === 0) {
 			touchHeld.current = false
 
 			gestureBox.current = null
@@ -684,17 +662,37 @@ export function useMapZoom({
 	}
 
 	/**
-	 * Starts the press of a lone contact, or ends the press. A finger that lands
-	 * alone is a tap until it travels past the threshold. A finger left down after a
-	 * pinch is already a gesture, so it pans from its first move.
+	 * Takes the pointers or the contacts that are down after a change, on the
+	 * pointer path and on the touch path alike. Returns whether the pair that
+	 * pinches changed.
+	 *
+	 * A change in the pair applies the travel before it, and measures the new pair
+	 * from where it stands. A pointer that lands or lifts after the first two
+	 * changes neither the pair nor the pinch. A lone pointer gets a press. One that
+	 * lands alone picks until it travels past `threshold`. One that stays down after
+	 * a pinch is already a gesture, so it pans from its first move.
 	 */
-	function pressContact(prev: Map<number, MapPoint2D>, contacts: Map<number, MapPoint2D>) {
-		const [at] = contacts.values()
+	function regroup(next: Map<number, MapPoint2D>, threshold: number): boolean {
+		const prev = pointers.current
+
+		if (pairKey(next) === pairKey(prev)) {
+			pointers.current = next
+
+			return false
+		}
+
+		flushPinch()
+
+		pointers.current = next
+
+		measurePair()
+
+		const [at] = next.values()
 
 		press.current =
-			contacts.size === 1 && at !== undefined
-				? { from: at, threshold: panThreshold('touch'), moved: prev.size > 1 }
-				: null
+			next.size === 1 && at !== undefined ? { from: at, threshold, moved: prev.size > 1 } : null
+
+		return true
 	}
 
 	/**
@@ -789,12 +787,11 @@ export function useMapZoom({
 
 		if (!joins) holder.current = event.pointerType
 
-		const at = { x: event.clientX, y: event.clientY }
-
-		// A new finger measures the pinch again, so the travel before it applies first.
-		flushPinch()
-
-		pointers.current.set(event.pointerId, at)
+		// A touch never gets here on a modifier map, so a lone pointer of each kind drags.
+		regroup(
+			new Map(pointers.current).set(event.pointerId, { x: event.clientX, y: event.clientY }),
+			panThreshold(event.pointerType),
+		)
 
 		// A second finger settles it: a pinch is under way and no click follows two
 		// pointers, so the pair is taken now rather than on the first travel.
@@ -807,15 +804,6 @@ export function useMapZoom({
 		panned.current = false
 
 		measureGesture()
-
-		// A touch never gets here on a modifier map, so every lone pointer drags.
-		if (pointers.current.size === 1) {
-			press.current = { from: at, threshold: panThreshold(event.pointerType), moved: false }
-
-			return
-		}
-
-		measurePair()
 	}
 
 	/** Moves the view by one pointer's travel, once the press has become a pan. */
@@ -841,9 +829,9 @@ export function useMapZoom({
 
 		const box = measureGesture()
 
-		const scale = box === null ? 0 : frameScale(box, frame.width, frame.height)
+		const scale = box === null ? undefined : frameFit(box, frame.width, frame.height)?.k
 
-		if (scale === 0) return
+		if (scale === undefined) return
 
 		// The drag is measured in viewport pixels and the view moves in frame
 		// units, so the offset converts through the same letterboxing the readout
@@ -894,17 +882,9 @@ export function useMapZoom({
 	function stepZoom(factor: number) {
 		const { transform: from, view: frame, max: limit } = live.current
 
-		const next = zoomTransform(
-			from,
-			{ x: frame.width / 2, y: frame.height / 2 },
-			factor,
-			frame,
-			limit,
+		return commit(
+			zoomTransform(from, { x: frame.width / 2, y: frame.height / 2 }, factor, frame, limit),
 		)
-
-		commit(next)
-
-		return next
 	}
 
 	function fit() {
@@ -914,11 +894,7 @@ export function useMapZoom({
 	function show(at: MapPoint2D, inset: number) {
 		const { transform: from, view: frame } = live.current
 
-		const next = showTransform(from, at, frame, inset)
-
-		commit(next)
-
-		return next
+		return commit(showTransform(from, at, frame, inset))
 	}
 
 	function center(at: MapPoint2D) {
@@ -1018,6 +994,12 @@ function useOverlayRoom(
  * A modifier map holds the stream it takes until the stream itself ends, rather
  * than until the key is let go. {@link takeWheelTail} answers that.
  *
+ * The same effect cancels the pinch events that WebKit sends for a two-finger
+ * gesture. Safari zooms the page from these events, and a canceled one zooms
+ * nothing. The plot's `touch-action` already asks the browser to keep its pinch
+ * off the map. This holds the page still under the map's own pinch where Safari
+ * does not honor that request. Other engines send none of these events.
+ *
  * The listener reads its handler through an effect event, as
  * {@link useMapTouchPinch} does. The handler reads the view off `live`. Thus the
  * listener binds once while the frame has an area, not once per gesture or per
@@ -1090,10 +1072,16 @@ function useWheelZoom(
 
 		const listener = (event: WheelEvent) => onWheel(event, svg)
 
+		const cancel = (event: Event) => event.preventDefault()
+
 		svg.addEventListener('wheel', listener, { passive: false })
+
+		for (const type of GESTURE_EVENTS) svg.addEventListener(type, cancel, { passive: false })
 
 		return () => {
 			svg.removeEventListener('wheel', listener)
+
+			for (const type of GESTURE_EVENTS) svg.removeEventListener(type, cancel)
 		}
 	}, [enabled, framed, svgRef])
 }
@@ -1192,39 +1180,6 @@ function useMapTouchPinch(
 			for (const type of TOUCH_EVENTS) svg.removeEventListener(type, listener)
 
 			unfollow()
-		}
-	}, [enabled, framed, svgRef])
-}
-
-/**
- * Cancels the pinch events that WebKit sends for a two-finger gesture over a
- * zooming map, as native non-passive listeners on the plot's SVG.
- *
- * Safari zooms the page from these events, and a canceled one zooms nothing. The
- * plot's `touch-action` already asks the browser to keep its pinch off the map.
- * This holds the page still under the map's own pinch where Safari does not
- * honor that request. Other engines send none of these events, so the listeners
- * stay idle there.
- *
- * @internal
- */
-function useMapGestureGuard(
-	enabled: boolean,
-	framed: boolean,
-	svgRef: RefObject<SVGSVGElement | null>,
-) {
-	useEffect(() => {
-		const svg = svgRef.current
-
-		// `framed` is the beat the SVG mounts on, as in the wheel's effect.
-		if (!enabled || !framed || svg === null) return
-
-		const cancel = (event: Event) => event.preventDefault()
-
-		for (const type of GESTURE_EVENTS) svg.addEventListener(type, cancel, { passive: false })
-
-		return () => {
-			for (const type of GESTURE_EVENTS) svg.removeEventListener(type, cancel)
 		}
 	}, [enabled, framed, svgRef])
 }

@@ -642,6 +642,48 @@ describe('MapPlat two-finger gestures', () => {
 		expect(readTransform(container)).not.toBe(before)
 	})
 
+	it('pans with the pointer left down after a pinch, on a map that claims touch', () => {
+		const { container, plot } = renderZoomed(DIRECT)
+
+		pressTwo(plot)
+
+		fireEvent.pointerMove(plot, { pointerId: 2, clientX: 230, clientY: 100 })
+
+		fireEvent.pointerUp(plot, { pointerId: 2, pointerType: 'touch' })
+
+		const before = readTransform(container)
+
+		// Less travel than a tap. A pointer left down after a pinch is already a gesture.
+		fireEvent.pointerMove(plot, { pointerId: 1, clientX: 186, clientY: 98 })
+
+		fireEvent.pointerUp(plot, { pointerId: 1, pointerType: 'touch' })
+
+		expect(readTransform(container)).not.toBe(before)
+	})
+
+	it('measures the new pair when the first of three pointers lifts, on a map that claims touch', () => {
+		const { container, plot, before } = renderZoomed(DIRECT)
+
+		for (const [index, x] of [190, 210, 250].entries()) {
+			fireEvent.pointerDown(plot, {
+				isPrimary: index === 0,
+				pointerId: index + 1,
+				pointerType: 'touch',
+				clientX: x,
+				clientY: 100,
+			})
+		}
+
+		fireEvent.pointerUp(plot, { pointerId: 1, pointerType: 'touch' })
+
+		// The pair that stays down does not move, so the view does not move.
+		fireEvent.pointerMove(plot, { pointerId: 3, clientX: 250, clientY: 100 })
+
+		for (const pointerId of [2, 3]) fireEvent.pointerUp(plot, { pointerId, pointerType: 'touch' })
+
+		expect(readTransform(container)).toBe(before)
+	})
+
 	it('gives a lone finger back to the page once the view returns to the fit', () => {
 		const { svg, plot } = renderZoomed()
 

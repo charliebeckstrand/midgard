@@ -257,7 +257,7 @@ export const MAP_ZOOM_STEP = 1.6
 export const MAP_PINCH_DETENT = 1.05
 
 /**
- * How far a press must travel, in device pixels, before it reads as a pan. Under
+ * How far a press must travel, in CSS pixels, before it reads as a pan. Under
  * it the press still picks the mark it landed on. Past it the map pans, and the
  * click that follows is swallowed. A drag across a clickable map therefore never
  * reports a pick the reader never made. @internal
