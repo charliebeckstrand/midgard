@@ -22,7 +22,9 @@ import WithSuffixSlot from './with-suffix-slot.tsx'
 const HEIGHTS = { tall: 'h-108', taller: 'h-168' } as const
 
 // An app gives a sidebar the edge and the height of its layout. The page gives
-// each example a frame for them, so the code of the example has no frame.
+// each written example a frame for them, so the code of the example has no
+// frame. `ExamplePlayground` and `ExampleControlled` render their example with
+// no wrapper, so the playground and the Controlled example hold their own frame.
 function SidebarExample({ of: Of, height }: { of: ComponentType; height?: keyof typeof HEIGHTS }) {
 	return (
 		<ExampleFrame meta={getMeta(Of)}>

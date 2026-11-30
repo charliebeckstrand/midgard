@@ -4,13 +4,14 @@ import {
 	Example,
 	ExampleControlled,
 	ExamplePlayground,
-	ExampleState,
 	FrameDefaults,
 } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
+import Disabled from './disabled.tsx'
 import DisabledOption from './disabled-option.tsx'
 import InAForm from './in-a-form.tsx'
 import ListboxPlayground from './playground.tsx'
+import ReadOnly from './read-only.tsx'
 import WithDescriptions from './with-descriptions.tsx'
 import WithPrefix from './with-prefix.tsx'
 
@@ -21,9 +22,9 @@ export default function ListboxPage() {
 			<Example of={WithPrefix} />
 			<Example of={WithDescriptions} />
 			<ExampleControlled of={Controlled} />
-			<ExampleState of={ListboxPlayground} state="disabled" />
+			<Example of={Disabled} />
 			<Example of={DisabledOption} />
-			<ExampleState of={ListboxPlayground} state="readOnly" />
+			<Example of={ReadOnly} />
 			<Example of={InAForm} />
 			<ApiTable api={api} />
 		</FrameDefaults>

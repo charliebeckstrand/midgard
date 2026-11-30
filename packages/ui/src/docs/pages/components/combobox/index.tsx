@@ -4,14 +4,15 @@ import {
 	Example,
 	ExampleControlled,
 	ExamplePlayground,
-	ExampleState,
 	FrameDefaults,
 } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import Creatable from './creatable.tsx'
 import CustomSummary from './custom-summary.tsx'
+import Disabled from './disabled.tsx'
 import DisabledOption from './disabled-option.tsx'
 import ComboboxPlayground from './playground.tsx'
+import ReadOnly from './read-only.tsx'
 import Validation from './validation.tsx'
 import Virtualized from './virtualized.tsx'
 import WithDescriptions from './with-descriptions.tsx'
@@ -25,9 +26,9 @@ export default function ComboboxPage() {
 			<Example of={Creatable} />
 			<Example of={Virtualized} />
 			<ExampleControlled of={Controlled} />
-			<ExampleState of={ComboboxPlayground} state="disabled" />
+			<Example of={Disabled} />
 			<Example of={DisabledOption} />
-			<ExampleState of={ComboboxPlayground} state="readOnly" />
+			<Example of={ReadOnly} />
 			<Example of={Validation} />
 			<ApiTable api={api} />
 		</FrameDefaults>

@@ -4,14 +4,15 @@ import {
 	Example,
 	ExampleControlled,
 	ExamplePlayground,
-	ExampleState,
 	FrameDefaults,
 } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
+import Disabled from './disabled.tsx'
 import FooterButtons from './footer-buttons.tsx'
 import MultipleRanges from './multiple-ranges.tsx'
 import DatePickerPlayground from './playground.tsx'
 import RangesAsText from './ranges-as-text.tsx'
+import ReadOnly from './read-only.tsx'
 import RelativeRanges from './relative-ranges.tsx'
 import TypedInput from './typed-input.tsx'
 
@@ -25,8 +26,8 @@ export default function DatePickerPage() {
 			<Example of={RangesAsText} />
 			<Example of={FooterButtons} />
 			<ExampleControlled of={Controlled} />
-			<ExampleState of={DatePickerPlayground} state="disabled" />
-			<ExampleState of={DatePickerPlayground} state="readOnly" />
+			<Example of={Disabled} />
+			<Example of={ReadOnly} />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)
