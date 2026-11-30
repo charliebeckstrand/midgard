@@ -233,6 +233,44 @@ describe('Reveal focus rescue (real browser)', () => {
 		expect(document.activeElement).toBe(root)
 	})
 
+	// The window loses the focus on a switch of tab or window. The root then
+	// gets a blur, but it is still the active element of the document.
+	it('keeps the hold through a blur of the window', async () => {
+		const reveal = (ready: boolean) => (
+			<Reveal loading={!ready} fallback={<div data-testid="skeleton" />}>
+				<button type="button" data-testid="content-action">
+					content
+				</button>
+			</Reveal>
+		)
+
+		const { container, rerender } = renderUI(reveal(true))
+
+		const root = container.querySelector<HTMLElement>('[data-slot="reveal"]')
+
+		const contentAction = container.querySelector<HTMLButtonElement>(
+			'[data-testid="content-action"]',
+		)
+
+		if (!root || !contentAction) throw new Error('the reveal did not render')
+
+		contentAction.focus()
+
+		rerender(reveal(false))
+
+		await waitFor(() => expect(document.activeElement).toBe(root))
+
+		root.dispatchEvent(new FocusEvent('blur'))
+
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+
+		expect(root).toHaveAttribute('tabindex', '-1')
+
+		rerender(reveal(true))
+
+		await waitFor(() => expect(document.activeElement).toBe(contentAction))
+	})
+
 	it('drops the focus target of the root when the focus leaves it', async () => {
 		const reveal = (ready: boolean) => (
 			<>

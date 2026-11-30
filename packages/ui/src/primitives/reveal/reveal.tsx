@@ -241,13 +241,17 @@ export function Reveal({
 
 	// The root takes the focus after it renders as a focus target. When the
 	// root loses the focus, it is no longer a focus target. `blur` does not
-	// bubble, so the listener gets the blur of the root alone.
+	// bubble, so the listener gets the blur of the root alone. A blur of the
+	// window, such as a switch of tab, also blurs the root, but the root stays
+	// the active element. The root then keeps the hold.
 	useLayoutEffect(() => {
 		const root = rootRef.current
 
 		if (!holding || !root) return
 
-		const release = () => setHolding(false)
+		const release = () => {
+			if (document.activeElement !== root) setHolding(false)
+		}
 
 		root.addEventListener('blur', release)
 
