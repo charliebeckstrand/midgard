@@ -19,9 +19,7 @@ export type GridCellRef = {
  * it holds one cell open. A session that narrowed a row already open is the
  * exception: the editors it closes emit together.
  */
-export type GridCellChange = {
-	rowKey: string | number
-	columnId: string | number
+export type GridCellChange = GridCellRef & {
 	value: unknown
 }
 
