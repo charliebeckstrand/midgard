@@ -93,6 +93,9 @@ function joinRefs<T>(a: Ref<T> | undefined, b: Ref<T> | undefined): Ref<T> | und
  * trigger, keeps the `ref` of the `render` element. A link with
  * `target="_blank"` and no `rel` gets `rel="noopener noreferrer"`.
  *
+ * The element keeps its native defaults. An untyped `<button>` thus submits
+ * its form. A caller that renders an action passes `type="button"`.
+ *
  * A `density` step makes the element a density scope. It writes
  * `data-density` and opens the density context around the children. Static
  * and client descendants then take the same step.
@@ -167,18 +170,13 @@ export function PolymorphicStatic<Fallback extends ElementType>({
 	// branch. Unrelated to the generic.
 	const Element = as as ElementType
 
-	const { type, ...props } = rest as ComponentProps<Fallback> & { type?: string }
-
 	return (
 		<Element
 			ref={ref}
 			data-slot={slot}
 			data-density={density}
 			className={className}
-			{...props}
-			// After the spread: a consumer `type` wins, and a stray `undefined`
-			// does not turn a `<button>` into a form submit.
-			type={type ?? (as === 'button' ? 'button' : undefined)}
+			{...(rest as ComponentProps<Fallback>)}
 		>
 			{children}
 		</Element>

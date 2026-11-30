@@ -1,7 +1,7 @@
 import { type ComponentProps, createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { PolymorphicStatic } from '../../primitives/polymorphic'
-import { bySlot, renderUI } from '../helpers'
+import { bySlot, getSlot, renderUI } from '../helpers'
 
 // A stand-in for a router link: it renders an anchor and marks itself, so a
 // test can tell the `render` element from the plain anchor fallback.
@@ -241,26 +241,23 @@ describe('PolymorphicStatic', () => {
 		expect(bySlot(container, 'routed')).toHaveAttribute('rel', 'noopener noreferrer')
 	})
 
-	it('sets type="button" on a button fallback, and a caller type wins', () => {
+	it('keeps the native type of a button fallback, and forwards a caller type', () => {
 		const { container } = renderUI(
 			<>
 				<PolymorphicStatic as="button" data-slot="plain" className="">
 					Plain
 				</PolymorphicStatic>
-				<PolymorphicStatic as="button" type="submit" data-slot="submit" className="">
-					Submit
-				</PolymorphicStatic>
-				<PolymorphicStatic as="button" type={undefined} data-slot="stray" className="">
-					Stray
+				<PolymorphicStatic as="button" type="button" data-slot="action" className="">
+					Action
 				</PolymorphicStatic>
 			</>,
 		)
 
-		expect(bySlot(container, 'plain')).toHaveAttribute('type', 'button')
+		// As plain JSX: no attribute, so the DOM applies the native `submit` default.
+		expect(bySlot(container, 'plain')).not.toHaveAttribute('type')
 
-		expect(bySlot(container, 'submit')).toHaveAttribute('type', 'submit')
+		expect(getSlot<HTMLButtonElement>(container, 'plain').type).toBe('submit')
 
-		// A stray `undefined` does not drop the default and make a form submit.
-		expect(bySlot(container, 'stray')).toHaveAttribute('type', 'button')
+		expect(bySlot(container, 'action')).toHaveAttribute('type', 'button')
 	})
 })

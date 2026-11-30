@@ -4,6 +4,7 @@ import { describe, expect, it, type Mock, vi } from 'vitest'
 import { Button, ButtonSkeleton } from '../../components/button'
 import { Icon } from '../../components/icon'
 import { Input } from '../../components/input'
+import { cn } from '../../core/cn'
 import { ControlLockContext } from '../../primitives/control/context'
 import { HeadlessProvider } from '../../providers/headless'
 import { LocaleProvider } from '../../providers/locale'
@@ -33,6 +34,44 @@ describe('Button', () => {
 		expect(button).not.toHaveAttribute('type')
 
 		expect(button.type).toBe('submit')
+	})
+
+	it('keeps the classes of the link recipe off a link', () => {
+		const { container } = renderUI(<Button href="/next">Next</Button>)
+
+		const anchor = getSlot(container, 'button')
+
+		expect(anchor.tagName).toBe('A')
+
+		// The link recipe gives a link `inline` and the text color around it. A
+		// Button takes its display and its color from its own recipe.
+		expect(anchor.className).toBe(cn(k({}).base))
+
+		expect(anchor).not.toHaveAttribute('type')
+	})
+
+	it('renders a headless link with no recipe classes', () => {
+		const { container } = renderUI(
+			<HeadlessProvider>
+				<Button href="/next">Next</Button>
+			</HeadlessProvider>,
+		)
+
+		const anchor = getSlot(container, 'button')
+
+		expect(anchor.tagName).toBe('A')
+
+		expect(anchor).not.toHaveAttribute('class')
+	})
+
+	it('makes a link with a size a density scope', () => {
+		const { container } = renderUI(
+			<Button href="/next" size="lg">
+				Next
+			</Button>,
+		)
+
+		expect(getSlot(container, 'button')).toHaveAttribute('data-density', 'lg')
 	})
 
 	it('forwards an explicit type, overriding the submit default', () => {
