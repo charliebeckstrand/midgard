@@ -88,8 +88,10 @@ function useRoom(ref: RefObject<HTMLDivElement | null>) {
  * sections only, and a rail too short for the sections shows no mark.
  *
  * The rail is in the padding at the end of the sidebar, with a gap to the
- * body, while it has a mark. A rail with no mark takes no room, so the body
- * keeps the padding.
+ * body, while `parts` has a part. The room follows the choice only, and not
+ * the marks that the rail has room for or the sections that are open. The
+ * server knows the choice but not these, so the first paint has the final
+ * room (CONVENTIONS §3.13). With no part, the body keeps the padding.
  *
  * @param isOpen - Whether a section is open, which gives it a dot for each letter.
  * @param parts - The parts of the rail: the mark of the icon of each section, or a gap that is not a mark, and the dots of the letters.
@@ -127,7 +129,7 @@ export function IndexRail({
 			// The gap is the `sm` gap of a flex row, and the end margin reaches into the padding of the sidebar.
 			className={cn(
 				'flex flex-col justify-center',
-				entries.length > 0 && 'density-ms-[1,1.5,2,2.5,3] -me-4',
+				(parts.icons || parts.letters) && 'density-ms-[1,1.5,2,2.5,3] -me-4',
 			)}
 		>
 			{entries.length > 0 && (

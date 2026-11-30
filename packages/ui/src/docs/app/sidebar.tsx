@@ -119,7 +119,7 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 				</Heading>
 			</SidebarHeader>
 			<SearchButton />
-			{/* The rail takes its room in the padding at the end of the sidebar while it has a mark. */}
+			{/* The rail takes its room in the padding at the end of the sidebar, by the choice (`IndexRail`). */}
 			<Flex align="stretch" className="min-h-0 flex-1">
 				<SidebarBody ref={bodyRef} className="min-w-0">
 					{sections.map(({ section, links }) => {

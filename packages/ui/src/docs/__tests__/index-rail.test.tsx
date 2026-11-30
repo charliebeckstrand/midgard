@@ -1069,8 +1069,10 @@ describe('the choice of the rail', () => {
 		expect(takesRoom(container)).toBe(false)
 	})
 
-	// The rail without the icons has no mark while each section is closed.
-	it('gives the body the padding of the sidebar while the rail has no mark', () => {
+	// The rail without the icons has no mark while each section is closed. The
+	// server does not know the open sections, so the room stays, and the body
+	// does not move after the first paint.
+	it('keeps the room of the rail while the rail has no mark', () => {
 		const { container } = render(sidebar(PAGES))
 
 		expect(takesRoom(container)).toBe(true)
@@ -1081,7 +1083,7 @@ describe('the choice of the rail', () => {
 
 		expect(container.querySelector('[data-slot="index-rail-track"]')).toBeNull()
 
-		expect(takesRoom(container)).toBe(false)
+		expect(takesRoom(container)).toBe(true)
 	})
 
 	it('renders the whole rail in the server markup, which the root class then trims', () => {
