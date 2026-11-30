@@ -168,26 +168,13 @@ export function DatePickerContent({
 
 	const focusRef = initialFocusRef ?? dialogRef
 
-	// With no steered model, the day buttons take the keys. A navigation key on
-	// the dialog itself, which has the focus after a press opens the sheet,
-	// moves the focus to the entry day, as Tab does.
-	const enterDays = (event: KeyboardEvent<HTMLElement>) => {
-		const entry = initialFocusRef?.current
-
-		if (!entry || !RECLAIM_KEYS.has(event.key) || event.target !== event.currentTarget) return
-
-		event.preventDefault()
-
-		focusFromInput(entry)
-	}
-
 	// `FloatingSurface` composes this through floating-ui, so the handlers of the
 	// engine merge with it.
 	const handleDialogKeyDown = (event: KeyboardEvent<HTMLElement>) => {
 		// No handler: this content owns its own keyboard (see the `onKeyDown` prop
 		// doc). Skip the routing guards and the focus reclaim, which would steal
 		// from the field typed in.
-		if (!onKeyDown) return enterDays(event)
+		if (!onKeyDown) return
 
 		// Keys from portaled descendants (the month/year picker
 		// popover) bubble here through the React tree, not the
@@ -224,8 +211,7 @@ export function DatePickerContent({
 
 	if (sheet) {
 		// The root of the drawer is the dialog. It takes the keys, and the open
-		// focus after a press or when no entry day is given, as the dialog of the
-		// popover does.
+		// focus when no entry day is given, as the dialog of the popover does.
 		return (
 			// The sheet takes the glass of the popover that it replaces.
 			<PopoverGlassContext value={glass}>

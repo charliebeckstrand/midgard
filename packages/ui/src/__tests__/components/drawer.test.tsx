@@ -65,24 +65,6 @@ describe('Drawer', () => {
 
 		await waitFor(() => expect(screen.getByLabelText('Composer')).toHaveFocus())
 	})
-
-	// The panel slides in, and a focus in it at the start of the slide makes iOS
-	// scroll the page. After a press, the dialog keeps the focus.
-	it('keeps the focus on the dialog when a press opens it', async () => {
-		const ref = createRef<HTMLInputElement>()
-
-		fireEvent.pointerDown(window, { pointerType: 'touch' })
-
-		renderUI(
-			<Drawer open onOpenChange={() => {}}>
-				<DrawerPanel aria-label="Edit" initialFocus={ref}>
-					<input ref={ref} aria-label="Composer" />
-				</DrawerPanel>
-			</Drawer>,
-		)
-
-		await waitFor(() => expect(screen.getByRole('dialog', { name: 'Edit' })).toHaveFocus())
-	})
 })
 
 describe('Drawer enter animation', () => {

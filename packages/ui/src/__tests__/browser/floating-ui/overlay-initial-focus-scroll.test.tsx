@@ -212,50 +212,33 @@ describe('overlay initial focus (real floating engine)', () => {
 		expect(getComputedStyle(panel).outlineStyle).toBe('none')
 	})
 
-	// The drawer slides in, and a focus in it at the start of the slide makes
-	// iOS scroll the page. After a touch, the dialog keeps the focus. A key
-	// gives it to `initialFocus`.
-	it.each([
-		['dialog', touch, 'a touch'],
-		['field', key, 'a key'],
-	] as const)(
-		'focuses the %s of a drawer with initialFocus after %s',
-		async (target, input, _after) => {
-			input()
+	it('focuses the initialFocus of a drawer, also after a touch', async () => {
+		touch()
 
-			function WithInitialFocus() {
-				const ref = useRef<HTMLInputElement>(null)
+		function WithInitialFocus() {
+			const ref = useRef<HTMLInputElement>(null)
 
-				return (
-					<Drawer open onOpenChange={() => {}}>
-						<DrawerPanel aria-label="Search" initialFocus={ref}>
-							<DrawerTitle>Search</DrawerTitle>
-							<DrawerBody>
-								<Input ref={ref} aria-label="Query" />
-							</DrawerBody>
-						</DrawerPanel>
-					</Drawer>
-				)
-			}
+			return (
+				<Drawer open onOpenChange={() => {}}>
+					<DrawerPanel aria-label="Search" initialFocus={ref}>
+						<DrawerTitle>Search</DrawerTitle>
+						<DrawerBody>
+							<Input ref={ref} aria-label="Query" />
+						</DrawerBody>
+					</DrawerPanel>
+				</Drawer>
+			)
+		}
 
-			renderUI(<WithInitialFocus />)
+		renderUI(<WithInitialFocus />)
 
-			const element =
-				target === 'dialog'
-					? screen.getByRole('dialog', { name: 'Search' })
-					: screen.getByRole('textbox', { name: 'Query' })
+		const field = screen.getByRole('textbox', { name: 'Query' })
 
-			await waitFor(() => expect(element).toHaveFocus())
+		await waitFor(() => expect(field).toHaveFocus())
 
-			expectNoScroll(element)
-		},
-	)
+		expectNoScroll(field)
+	})
 })
-
-/** A key press on the page, as before the key that opens an overlay. */
-function key() {
-	document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
-}
 
 /** A press of a finger on the page, as before the tap that opens an overlay. */
 function touch() {

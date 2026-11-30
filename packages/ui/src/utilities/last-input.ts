@@ -37,16 +37,6 @@ export function lastInput(): string | null {
 }
 
 /**
- * Whether the last input on the page was the press of a pointer: a mouse, a
- * pen, or a touch.
- *
- * @internal
- */
-export function lastInputIsPointer(): boolean {
-	return current !== null && current !== 'keyboard'
-}
-
-/**
  * Moves the focus to `element`, with the focus ring that the last input asks
  * for. After a press of a pointer, the element gets the focus without a ring, as
  * it does after a click. WebKit shows the ring for a focus from a script, also
@@ -65,7 +55,9 @@ export function focusFromInput(
 ): void {
 	if (!element) return
 
-	element.focus(lastInputIsPointer() ? { ...options, focusVisible: false } : options)
+	const pointer = current !== null && current !== 'keyboard'
+
+	element.focus(pointer ? { ...options, focusVisible: false } : options)
 }
 
 /**

@@ -296,8 +296,8 @@ describe('Grid editing on a phone', () => {
 		expect(within(sheet).getByRole('button', { name: 'Save' })).toBeInTheDocument()
 	})
 
-	it('keeps the row out of edit in its actions until the drawer lands', async () => {
-		// The motion mock lands no arrival, so the drawer never reports one.
+	it('puts the row in edit in its actions when the drawer lands', async () => {
+		// The motion mock lands the slide at the mount, as the library does.
 		const { editRow1 } = renderPhoneGrid({}, [
 			...columns,
 			{
@@ -310,9 +310,9 @@ describe('Grid editing on a phone', () => {
 
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
 
-		expect(screen.getByText('pencil-1')).toBeInTheDocument()
+		await waitFor(() => expect(screen.getByText('check-1')).toBeInTheDocument())
 
-		expect(screen.queryByText('check-1')).toBeNull()
+		expect(screen.queryByText('pencil-1')).toBeNull()
 	})
 
 	it('focuses the grid with no scroll when a cell is pressed', async () => {

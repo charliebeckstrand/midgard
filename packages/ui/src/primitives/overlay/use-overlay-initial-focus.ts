@@ -1,7 +1,7 @@
 'use client'
 
 import { type RefObject, useLayoutEffect } from 'react'
-import { focusFromInput, lastInputIsPointer } from '../../utilities/last-input'
+import { focusFromInput } from '../../utilities/last-input'
 
 /**
  * Moves the focus into a modal overlay as it opens, without a scroll of the
@@ -14,6 +14,8 @@ import { focusFromInput, lastInputIsPointer } from '../../utilities/last-input'
  * container to show it, also with `preventScroll`. At the start of its slide,
  * the panel is outside the view, so a focus on the panel moved the page under
  * an overlay in a container. The root is at its place from the first frame.
+ * A panel that slides in thus gives no `initialFocus` here, and focuses its
+ * target as it arrives (`PanelSurface`).
  *
  * The root is not a field, so the focus opens no on-screen keyboard. A focus
  * on a field opens the keyboard on a phone, and the browser scrolls the page
@@ -21,12 +23,6 @@ import { focusFromInput, lastInputIsPointer } from '../../utilities/last-input'
  *
  * The focus manager of Floating UI focuses with a scroll. Thus the overlay
  * gives the focus manager no initial focus and moves the focus itself.
- *
- * A panel that slides in starts outside the view, and a focus in it then
- * makes iOS scroll the page. Such a panel gives `onPress` `false`: after the
- * press of a pointer, the root takes the focus, and only a key gives it to
- * `initialFocus`. A reader who presses works with the pointer, and the root
- * gives the name of the dialog to a screen reader.
  *
  * The focus moves in a microtask, after the layout effects of the commit, as
  * in the focus manager. A focus that already moved stays. A press that opens
@@ -37,15 +33,12 @@ import { focusFromInput, lastInputIsPointer } from '../../utilities/last-input'
  * @param floating - The root of the overlay, or `null` before it mounts.
  * @param open - Whether the overlay is open.
  * @param initialFocus - The element to focus first, if any.
- * @param onPress - Whether `initialFocus` takes the focus after the press of a
- * pointer too.
  * @internal
  */
 export function useOverlayInitialFocus(
 	floating: HTMLElement | null,
 	open: boolean,
 	initialFocus: RefObject<HTMLElement | null> | undefined,
-	onPress: boolean,
 ): void {
 	useLayoutEffect(() => {
 		if (!open || !floating) return
@@ -67,9 +60,7 @@ export function useOverlayInitialFocus(
 
 			if (active !== before && active !== doc.body && active !== null) return
 
-			const target = onPress || !lastInputIsPointer() ? initialFocus?.current : null
-
-			focusFromInput(target ?? floating, { preventScroll: true })
+			focusFromInput(initialFocus?.current ?? floating, { preventScroll: true })
 		}
 
 		queueMicrotask(focusIn)
@@ -77,5 +68,5 @@ export function useOverlayInitialFocus(
 		return () => {
 			cancelled = true
 		}
-	}, [open, floating, initialFocus, onPress])
+	}, [open, floating, initialFocus])
 }
