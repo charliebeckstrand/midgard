@@ -14,7 +14,9 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { GridEditingSessionContext, type GridNavStore, GridNewRowContext } from './context'
 import type { GridPasteCell } from './engine/grid-edit/commit'
 import {
+	cellRefAt,
 	type EditorKind,
+	fieldValue,
 	type GridKeyPress,
 	inferEditorKind,
 	isColumnEditable,
@@ -62,38 +64,24 @@ function isPlainKey(press: GridKeyPress): boolean {
 
 /**
  * The value a printable key seeds into the cursor cell's editor, or `null` when
- * the key must not open it. Only a cell whose editor the grid infers takes a
- * seed, because the grid knows the value type there. An `editCell` slot and the
- * yes/no listbox open with F2, Enter, or a double-click instead.
+ * the key must not open it. `kind` names the editor that the grid infers for
+ * the cell, or gives `null` for a cell with no row. Only a cell whose editor
+ * the grid infers takes a seed, because the grid knows the value type there.
+ * An `editCell` slot and the yes/no listbox open with F2, Enter, or a
+ * double-click instead.
  *
  * @internal
  */
 function typedSeed<T>(
 	press: GridKeyPress,
-	col: GridColumn<T> | undefined,
-	row: T | undefined,
+	col: GridColumn<T>,
+	kind: (column: GridColumn<T>) => EditorKind | null,
 ): string | number | null {
-	if (!col || row == null || col.editCell || !isColumnEditable(col)) return null
+	if (col.editCell || !isColumnEditable(col)) return null
 
-	return seedFromKey(press, inferEditorKind(col.field != null ? row[col.field] : undefined))
-}
+	const editor = kind(col)
 
-/**
- * The value a printable key seeds into an editor of the new-row slot, or `null`
- * when the key must not open it. The slot holds no value, so `getKind` names
- * the editor. As in a data row, only an editor that the grid infers takes a
- * seed.
- *
- * @internal
- */
-function slotSeed<T>(
-	press: GridKeyPress,
-	col: GridColumn<T> | undefined,
-	getKind: (column: GridColumn<T>) => EditorKind,
-): string | number | null {
-	if (!col || col.editCell || !isColumnEditable(col)) return null
-
-	return seedFromKey(press, getKind(col))
+	return editor === null ? null : seedFromKey(press, editor)
 }
 
 /**
@@ -109,11 +97,9 @@ function pasteTargets<T>(
 	step: GridRowStep,
 ): GridPasteCell[] {
 	return pastePlacement(block, cells, columns.length, step).flatMap(({ row, col, text }) => {
-		const rowKey = keys[row]
+		const cell = cellRefAt(keys, columns, row, col)
 
-		const column = columns[col]
-
-		return rowKey === undefined || !column ? [] : [{ rowKey, columnId: column.id, text }]
+		return cell ? [{ ...cell, text }] : []
 	})
 }
 
@@ -135,14 +121,6 @@ function pasteLines<T>(
 			return column ? [{ columnId: column.id, text }] : []
 		}),
 	)
-}
-
-/**
- * The value that a fill reads from a data cell: its row's `field`, or
- * `undefined` for a cell with no row or no `field`. @internal
- */
-function fillValue<T>(row: T | undefined, col: GridColumn<T> | undefined): unknown {
-	return row != null && col?.field != null ? row[col.field] : undefined
 }
 
 /** The whole numbers from `from` to `to`, inclusive. @internal */
@@ -304,7 +282,6 @@ export function useGridEditCursor<T>({
 	const readCursor = useStableEvent(() => nav.active)
 
 	const editing = useGridEditing<T>({
-		enabled: editingEnabled,
 		config: editable,
 		editSource,
 		editSourceRef,
@@ -391,9 +368,16 @@ export function useGridEditCursor<T>({
 			let seed: ReturnType<typeof typedSeed> | undefined
 
 			if (!opensBare) {
-				seed = slot
-					? slotSeed(press, column, editing.newRow.editorKind)
-					: typedSeed(press, column, rowsRef.current[active.row])
+				const row = rowsRef.current[active.row]
+
+				// The new-row slot holds no value, so it names the editor of its cell.
+				seed = typedSeed(
+					press,
+					column,
+					slot
+						? editing.newRow.editorKind
+						: (col) => (row == null ? null : inferEditorKind(fieldValue(row, col))),
+				)
 			}
 
 			return seed === undefined && !isPlainKey(press) ? null : seed
@@ -548,17 +532,15 @@ export function useGridEditCursor<T>({
 				source,
 				direction,
 				count,
-				(row, col) => fillValue(rows[row], columns[col]),
+				(row, col) => fieldValue(rows[row], columns[col]),
 				nav.rowStep,
 			)
 
 			fillCells?.(
 				targets.flatMap(({ row, col, value }) => {
-					const rowKey = keys[row]
+					const cell = cellRefAt(keys, columns, row, col)
 
-					const column = columns[col]
-
-					return rowKey === undefined || !column ? [] : [{ rowKey, columnId: column.id, value }]
+					return cell ? [{ ...cell, value }] : []
 				}),
 			)
 		},
@@ -574,7 +556,7 @@ export function useGridEditCursor<T>({
 		const columns = cursorColumnsRef.current
 
 		const plan =
-			cells && rangeFillSource(cells, direction, (row, col) => fillValue(rows[row], columns[col]))
+			cells && rangeFillSource(cells, direction, (row, col) => fieldValue(rows[row], columns[col]))
 
 		if (!fillCells || !plan) return null
 

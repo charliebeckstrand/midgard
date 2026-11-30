@@ -1,16 +1,12 @@
 'use client'
 
 import { type FocusEvent as ReactFocusEvent, type RefObject, useCallback, useRef } from 'react'
+import { ownerUnit } from './engine/grid-cell-controls'
 import { type PendingLeave, readLeave } from './engine/grid-edit/leave'
 import type { SessionRow } from './engine/grid-edit/transition'
 import { inGrid } from './engine/grid-edit/utilities'
 import type { CommitOn } from './use-grid-commit-on'
 import type { GridSessionTarget } from './use-grid-edit-keys'
-
-/** Whether `node` is in a row of the table `grid`, not of a grid nested in it. */
-function inOwnRow(node: Element, grid: HTMLElement): boolean {
-	return node.closest('tr[data-row-index]')?.closest('table') === grid
-}
 
 /**
  * Owns the commit on leave of a grid-owned session, layered onto the grid
@@ -108,7 +104,9 @@ export function useGridEditLeave({
 				if (hit === null || hit.rowKey !== rowKey) return false
 
 				// A target outside the rows names the held row too, so the row must hold it.
-				return cellScoped ? hit.columnId !== null : inOwnRow(node, grid)
+				return cellScoped
+					? hit.columnId !== null
+					: ownerUnit(node, grid, 'tr[data-row-index]') !== null
 			}
 
 			const next = event.relatedTarget instanceof Element ? event.relatedTarget : null

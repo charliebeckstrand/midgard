@@ -6,7 +6,6 @@ import {
 	type MouseEvent,
 	type ReactNode,
 	useLayoutEffect,
-	useMemo,
 	useRef,
 } from 'react'
 import { TableCell } from '../../components/table'
@@ -17,12 +16,7 @@ import { k } from '../../recipes/kata/grid'
 import { type GridNewRowSession, useGridNewRowSession } from './context'
 import { GRID_CELL_PROPS } from './engine/grid-cell-controls'
 import { isDataColumn } from './engine/grid-column/data'
-import {
-	collectNewRow,
-	type GridDraft,
-	isColumnEditable,
-	NEW_ROW_KEY,
-} from './engine/grid-edit/utilities'
+import { isColumnEditable, NEW_ROW_KEY } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
 import {
 	isNewRowAddColumn,
@@ -318,25 +312,13 @@ export function GridNewRow<T>({
 
 	useGridStickyHead(bodyRef, session?.position === 'top' ? placeTopSlot : null)
 
-	const dataColumns = useMemo(() => columns.filter(isDataColumn), [columns])
-
 	if (!session) return null
 
 	// The row that a column's `editCell` slot and `validate` read. It is the
-	// row that the add checks (see `collectNewRow`), so an editor shows the
-	// error that the add would give. An editor reads it again as it renders,
-	// so `validate` sees the newest value of each other cell.
-	const readDraftRow = () => {
-		const drafts = new Map<string | number, GridDraft>()
-
-		for (const column of dataColumns) {
-			const draft = session.readDraft(NEW_ROW_KEY, column.id)
-
-			if (draft) drafts.set(column.id, draft)
-		}
-
-		return collectNewRow(drafts, dataColumns).values as T
-	}
+	// row that the add checks (see `GridNewRowSession.readRow`), so an editor
+	// shows the error that the add would give. An editor reads it again as it
+	// renders, so `validate` sees the newest value of each other cell.
+	const readDraftRow = () => session.readRow().values as T
 
 	const draftRow = readDraftRow()
 

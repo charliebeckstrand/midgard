@@ -48,17 +48,15 @@ const EMPTY_STATE: GridHistoryState = { canUndo: false, canRedo: false }
  * `restore` keep their identity, so the sweep and the settle can read them without a new
  * dependency. `onChange` hears the state each time either value flips.
  *
- * @param enabled - Whether the grid is editable.
  * @param history - The {@link GridEditableConfig.history} flag.
  * @param onChange - The {@link GridEditableConfig.onHistoryChange} callback.
  * @internal
  */
 export function useGridEditHistory(
-	enabled: boolean,
 	history: boolean | undefined,
 	onChange?: (state: GridHistoryState) => void,
 ): GridEditHistory {
-	const on = enabled && history === true
+	const on = history === true
 
 	const ref = useRef<GridHistory>(EMPTY_HISTORY)
 

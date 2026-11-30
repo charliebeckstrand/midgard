@@ -17,7 +17,7 @@ import { useMediaQuery } from '../../hooks/use-media-query'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { PHONE_QUERY } from '../../utilities/media-query'
-import type { GridEditingSession, GridNewRowSession, GridSettleControls } from './context'
+import type { GridEditingSession, GridSettleControls } from './context'
 import { describeHeld, type GridPasteOutcome } from './engine/grid-announcements'
 import { EMPTY_SET } from './engine/grid-constants'
 import { findRefusal, type GridFillCell, type GridPasteCell } from './engine/grid-edit/commit'
@@ -34,7 +34,6 @@ import {
 } from './engine/grid-edit/transition'
 import {
 	createDraftStore,
-	type EditorKind,
 	type GridActiveEdit,
 	type GridDraftKey,
 	isCellEditing,
@@ -58,8 +57,8 @@ import { useGridEditLeave } from './use-grid-edit-leave'
 import { useGridEditSweep } from './use-grid-edit-sweep'
 import { useGridEditWrites } from './use-grid-edit-writes'
 import { useGridEditingWarnings } from './use-grid-editing-warnings'
-import type { Coord, GridNewRowPosition } from './use-grid-navigation'
-import { useGridNewRow } from './use-grid-new-row'
+import type { Coord } from './use-grid-navigation'
+import { type GridNewRowApi, useGridNewRow } from './use-grid-new-row'
 import { type GridPasteLine, useGridPasteRows } from './use-grid-paste-rows'
 
 /** The editing layer's surface, consumed by {@link useGridEditCursor}. @internal */
@@ -111,7 +110,7 @@ export type GridEditingApi = {
 	pasteCells:
 		| ((
 				cells: readonly GridPasteCell[],
-				outcome?: GridPasteOutcome,
+				outcome: GridPasteOutcome,
 				quiet?: boolean,
 		  ) => string | null)
 		| undefined
@@ -145,16 +144,7 @@ export type GridEditingApi = {
 		  }
 		| undefined
 	/** The new-row slot ({@link GridEditableConfig.newRow}). */
-	newRow: {
-		/** Where the slot shows, or `null` when the grid shows none. */
-		position: GridNewRowPosition
-		/** The slot as its cells read it, or `null` when the grid shows none. */
-		session: GridNewRowSession | null
-		/** Opens a cell of the slot from the keyboard cursor, with an optional typed seed. */
-		enter: (columnId: string | number, seed?: string | number) => void
-		/** The editor that the grid infers for a column of the slot. */
-		editorKind: (column: { id: string | number; field?: PropertyKey }) => EditorKind
-	}
+	newRow: Pick<GridNewRowApi, 'session' | 'enter' | 'editorKind'>
 }
 
 /**
@@ -193,7 +183,7 @@ function formKind(phone: boolean, overlay: 'drawer' | 'sheet' | false): 'drawer'
  * set on the consumer's save action, or on a grid-owned session exit under
  * `session: 'managed'` (Enter in an editor saves, Escape abandons). Its
  * drafts then flush as a single {@link GridCellChange} batch through `onCommit`,
- * dropping unchanged and invalid cells. Inert when `enabled` is false, so a
+ * dropping unchanged and invalid cells. Inert without a `config`, so a
  * read-only grid pays nothing.
  *
  * A grid-owned session under `scope: 'cell'` narrows to one cell. The row still
@@ -220,7 +210,6 @@ function formKind(phone: boolean, overlay: 'drawer' | 'sheet' | false): 'drawer'
  * @internal
  */
 export function useGridEditing<T>({
-	enabled,
 	config,
 	editSource,
 	editSourceRef,
@@ -233,7 +222,6 @@ export function useGridEditing<T>({
 	rowStep,
 	readCursor,
 }: {
-	enabled: boolean
 	config: GridEditableConfig | undefined
 	/**
 	 * The grid's own rows and columns in this render. The render reads this
@@ -261,20 +249,20 @@ export function useGridEditing<T>({
 	// Grid-owned session lifecycle (enter on double-click / cursor Enter, exit on
 	// an editor's Enter/Escape); the default 'manual' mode leaves it entirely to
 	// the consumer.
-	const managed = enabled && config?.session === 'managed'
+	const managed = config?.session === 'managed'
 
 	// Cell scope narrows a grid-owned session to the entered cell. It needs that
 	// session: under 'manual' the consumer names a row and never a cell, so there
 	// is no cell to narrow to and the row's editors all mount.
-	const scopeRequested = enabled && config?.scope === 'cell'
+	const scopeRequested = config?.scope === 'cell'
 
 	const cellScoped = managed && scopeRequested
 
 	// A setting that the config makes inert fails silently. The warnings tell
 	// the developer.
-	useGridEditingWarnings({ enabled, config, managed, scopeRequested, cellScoped })
+	useGridEditingWarnings({ config, managed, scopeRequested, cellScoped })
 
-	const commitOn = useCommitOn(enabled ? config?.commitOn : undefined, managed)
+	const commitOn = useCommitOn(config?.commitOn, managed)
 
 	// A phone edits in an overlay, at the rule of the DatePicker sheet. The
 	// overlay commits only on its Save, so no commit on leave runs while it
@@ -283,7 +271,7 @@ export function useGridEditing<T>({
 
 	const overlayKind = config?.overlay ?? 'drawer'
 
-	const overlay = enabled && phone && overlayKind !== false ? overlayKind : null
+	const overlay = config !== undefined && phone && overlayKind !== false ? overlayKind : null
 
 	const form = formKind(phone, overlayKind)
 
@@ -322,7 +310,7 @@ export function useGridEditing<T>({
 		onValueChange: (next) => config?.onRowsChange?.(next ?? EMPTY_SET),
 	})
 
-	const editableRows = enabled ? (editableRowsRaw ?? EMPTY_SET) : EMPTY_SET
+	const editableRows = config === undefined ? EMPTY_SET : (editableRowsRaw ?? EMPTY_SET)
 
 	// The last uncontrolled cross-row entry, until the transition effect sees
 	// whether the rows binding applied it. State, because the render reads it:
@@ -383,6 +371,17 @@ export function useGridEditing<T>({
 		activeEditRef.current = activeEdit
 	})
 
+	// Whether the session holds the cell open now, read at event time (see
+	// `isCellEditing`).
+	const isOpen = useStableEvent((rowKey: string | number, columnId: string | number) =>
+		isCellEditing({
+			rowKey,
+			columnId,
+			editableRows: editableRowsRef.current,
+			activeEdit: activeEditRef.current,
+		}),
+	)
+
 	const intl = useIntl()
 
 	// The sinks, read as stable events, so a new callback does not run the sweep
@@ -395,7 +394,7 @@ export function useGridEditing<T>({
 	const sendReject = useStableEvent((refused: GridCellChange[]) => config?.onReject?.(refused))
 
 	// The undo history, when the config turns it on.
-	const history = useGridEditHistory(enabled, config?.history, config?.onHistoryChange)
+	const history = useGridEditHistory(config?.history, config?.onHistoryChange)
 
 	// The open state that the last commit sweep saw. A cell that it saw open
 	// has not committed yet, so a write to it still counts.
@@ -416,12 +415,7 @@ export function useGridEditing<T>({
 	const accepts = useStableEvent((rowKey: GridDraftKey, columnId: string | number) =>
 		rowKey === NEW_ROW_KEY
 			? newRowOpenRef.current
-			: isCellEditing({
-					rowKey,
-					columnId,
-					editableRows: editableRowsRef.current,
-					activeEdit: activeEditRef.current,
-				}) ||
+			: isOpen(rowKey, columnId) ||
 				isCellEditing({
 					rowKey,
 					columnId,
@@ -466,7 +460,7 @@ export function useGridEditing<T>({
 	} = useGridEditFocus({
 		editableRows,
 		activeEdit,
-		editableRowsRef,
+		isOpen,
 		activeEditRef,
 		tableRef,
 		rowKeysRef,
@@ -763,14 +757,7 @@ export function useGridEditing<T>({
 
 		const open = [...(drafts.readRow(rowKey) ?? [])].filter(
 			([columnId, draft]) =>
-				draft.status === 'staged' &&
-				shown.has(String(columnId)) &&
-				isCellEditing({
-					rowKey,
-					columnId,
-					editableRows: editableRowsRef.current,
-					activeEdit: activeEditRef.current,
-				}),
+				draft.status === 'staged' && shown.has(String(columnId)) && isOpen(rowKey, columnId),
 		)
 
 		const refusal = findRefusal(editSourceRef.current, rowKey, open)
@@ -801,7 +788,7 @@ export function useGridEditing<T>({
 		drafts,
 		activeEditStore,
 		editableRowsRef,
-		activeEditRef,
+		isOpen,
 		sweptRef,
 		gridClosedRef,
 		requestRef,
@@ -850,7 +837,7 @@ export function useGridEditing<T>({
 		rowKeysRef,
 		cursorColumnsRef,
 		editableRowsRef,
-		activeEditRef,
+		isOpen,
 		sessionRowRef,
 		requestRef,
 		moveTo,
@@ -1021,13 +1008,7 @@ export function useGridEditing<T>({
 	// that value back.
 	const held = useStableEvent(
 		(rowKey: string | number, columnId: string | number) =>
-			drafts.read(rowKey, columnId) !== undefined ||
-			isCellEditing({
-				rowKey,
-				columnId,
-				editableRows: editableRowsRef.current,
-				activeEdit: activeEditRef.current,
-			}),
+			drafts.read(rowKey, columnId) !== undefined || isOpen(rowKey, columnId),
 	)
 
 	const { pasteCells, fillCells, stepHistory, historyKeys } = useGridEditWrites({
@@ -1096,11 +1077,6 @@ export function useGridEditing<T>({
 		pasteRows,
 		fillCells: managed ? fillCells : undefined,
 		sessionLeave: commitOn === 'explicit' || overlay !== null ? undefined : formLeave,
-		newRow: {
-			position: newRowPosition,
-			session: newRow.session,
-			enter: newRow.enter,
-			editorKind: newRow.editorKind,
-		},
+		newRow,
 	}
 }

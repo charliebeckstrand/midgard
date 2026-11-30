@@ -11,7 +11,7 @@
  * that changed since keeps its value.
  */
 
-import { shortcutLetter } from './utilities'
+import { type GridKeyPress, shortcutLetter } from './utilities'
 
 /** One saved cell: its address, and its value before and after the save. @internal */
 export type GridHistoryCell = {
@@ -225,15 +225,9 @@ export function historyValue(cell: GridHistoryCell, step: GridHistoryStep): unkn
  *
  * @internal
  */
-export function historyStep(press: {
-	key: string
-	code: string
-	ctrlKey: boolean
-	metaKey: boolean
-	altKey: boolean
-	shiftKey: boolean
-	composing: boolean
-}): GridHistoryStep | null {
+export function historyStep(
+	press: Omit<GridKeyPress, 'altGraph'> & { shiftKey: boolean },
+): GridHistoryStep | null {
 	if (press.composing || press.altKey || !(press.ctrlKey || press.metaKey)) return null
 
 	const key = shortcutLetter(press)

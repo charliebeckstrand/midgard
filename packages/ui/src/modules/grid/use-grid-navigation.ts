@@ -433,12 +433,34 @@ function reseat(
 type StopAction = 'toggle' | 'descend' | 'enter' | 'swallow'
 
 /**
+ * What a key does on a group header, for the keyboard cursor and for a grid
+ * that roves. Enter or Space toggles the group. ArrowRight opens a closed
+ * group, and steps into an open one. ArrowLeft closes an open group. The
+ * header has one cell, so ArrowLeft on a closed group does nothing
+ * (`swallow`). The key is logical (see `logicalArrowKey` in `hooks/a11y`), so
+ * a right-to-left grid mirrors it.
+ *
+ * @returns The action, or `null` for a key that the header does not take.
+ * @internal
+ */
+export function groupKeyAction(
+	key: string,
+	open: boolean,
+): 'toggle' | 'descend' | 'swallow' | null {
+	if (isActivationKey(key)) return 'toggle'
+
+	if (key === 'ArrowRight') return open ? 'descend' : 'toggle'
+
+	if (key === 'ArrowLeft') return open ? 'toggle' : 'swallow'
+
+	return null
+}
+
+/**
  * Resolves the action of a key on a one-stop row, or `null` when the cursor
  * takes the key.
  *
- * - A group header toggles on Enter or Space. ArrowRight opens a closed group,
- *   and it steps into an open one. ArrowLeft closes an open group. The key is
- *   logical (see `logicalArrowKey` in `hooks/a11y`), so a right-to-left grid mirrors it.
+ * - A group header takes its keys from {@link groupKeyAction}.
  * - A detail panel takes focus into its controls on Enter or F2.
  * - A one-stop row has no cells, so the other keys that act on a cell do
  *   nothing there.
@@ -446,13 +468,7 @@ type StopAction = 'toggle' | 'descend' | 'enter' | 'swallow'
  * @internal
  */
 function stopAction(key: string, entry: GridCursorRow): StopAction | null {
-	const open = entry.kind === 'group' && entry.expanded
-
-	if (entry.kind === 'group' && isActivationKey(key)) return 'toggle'
-
-	if (entry.kind === 'group' && key === 'ArrowRight') return open ? 'descend' : 'toggle'
-
-	if (open && key === 'ArrowLeft') return 'toggle'
+	if (entry.kind === 'group') return groupKeyAction(key, entry.expanded)
 
 	if (entry.kind === 'detail' && (key === 'Enter' || key === 'F2')) return 'enter'
 
@@ -690,8 +706,8 @@ export function useGridNavigation({
 	newRowRef,
 	rowIndexMapRef,
 	editsAt,
-	range = false,
-	rangeColCount,
+	range,
+	rangeCols,
 }: {
 	enabled: boolean
 	/** Live rendered rows; backs cursor bounds and the Enter/Space row lookup. */
@@ -727,13 +743,13 @@ export function useGridNavigation({
 	 */
 	editsAt: (row: number, col: number) => boolean
 	/** Whether the cursor holds a cell range (see {@link GridDataProps.range}). */
-	range?: boolean
+	range: boolean
 	/**
 	 * The count of the first columns that a range can hold, read at event time.
 	 * A column after them, such as the Add column of the new-row slot, holds no
-	 * data, so a range does not reach it. Omitted, a range can hold each column.
+	 * data, so a range does not reach it.
 	 */
-	rangeColCount?: () => number
+	rangeCols: () => number
 }): {
 	active: Coord | null
 	store: GridNavStore
@@ -923,12 +939,6 @@ export function useGridNavigation({
 	const stopId = useCallback((key: string) => sub(`stop-${encodeURIComponent(key)}`), [sub])
 
 	useLayoutEffect(() => activeCursor.set(active, anchor), [active, anchor, activeCursor])
-
-	// The count of the columns that a range can hold, at call time.
-	const rangeCols = useCallback(
-		() => rangeColCount?.() ?? colCountRef.current,
-		[rangeColCount, colCountRef],
-	)
 
 	// The anchor that a move with the range on keeps: the one held, else the
 	// cell the cursor leaves. A range starts only at a data cell, so a one-stop

@@ -3,6 +3,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useControlledLatch } from '../../hooks/use-controlled-latch'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { cellRefAt, findCoord, sameCell } from './engine/grid-edit/utilities'
 import type { GridRangeCells } from './engine/grid-range/range'
 import type { GridCursorRow } from './grid-cursor-order'
 import type { GridRange, GridRangeState } from './grid-data-types'
@@ -39,11 +40,6 @@ export function gridRangeHandle(nav: ReturnType<typeof useGridNavigation>): Grid
 		selectRange: nav.selectRange,
 		endRange: nav.endRange,
 	}
-}
-
-/** Whether two cells are the same cell. */
-function sameCell(a: GridCellRef, b: GridCellRef): boolean {
-	return a.rowKey === b.rowKey && a.columnId === b.columnId
 }
 
 /** Whether two values of the range name the same cells. @internal */
@@ -114,17 +110,9 @@ export function useGridRangeValue<T>({
 
 		if (!cells) return null
 
-		const corner = (row: number | undefined, col: number): GridCellRef | null => {
-			const rowKey = row === undefined ? undefined : rowKeys[row]
+		const anchor = cellRefAt(rowKeys, columns, cells.from.row, cells.from.col)
 
-			const column = columns[col]
-
-			return rowKey === undefined || !column ? null : { rowKey, columnId: column.id }
-		}
-
-		const anchor = corner(cells.from.row, cells.from.col)
-
-		const focus = corner(focusRow(cells), cells.to.col)
+		const focus = cellRefAt(rowKeys, columns, focusRow(cells), cells.to.col)
 
 		return anchor && focus ? { anchor, focus } : null
 	})
@@ -140,9 +128,7 @@ export function useGridRangeValue<T>({
 	// the layout does not hold.
 	const show = useStableEvent((next: GridRangeState | null, { keys, cols }: typeof layout) => {
 		const at = (cell: GridCellRef): Coord | null => {
-			const row = keys.indexOf(cell.rowKey)
-
-			const col = cols.findIndex((column) => column.id === cell.columnId)
+			const { row, col } = findCoord(keys, cols, cell)
 
 			return row === -1 || col === -1 ? null : { row, col }
 		}
