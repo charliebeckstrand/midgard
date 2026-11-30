@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 import type { PaletteColor } from '../../core/recipe/colors'
+import type { ControllableBinding } from '../../hooks/use-controllable'
 
 /**
  * One column group of a {@link Grid}: a labeled, colored band drawn above a
@@ -50,13 +51,7 @@ export type GridColumnGroup = {
  * `value` with an `onValueChange` sink, so a consumer can persist the group
  * layout that the manager and a header drag produce.
  */
-export type GridColumnGroups =
-	| GridColumnGroup[]
-	| {
-			value?: GridColumnGroup[]
-			defaultValue?: GridColumnGroup[]
-			onValueChange?: (groups: GridColumnGroup[]) => void
-	  }
+export type GridColumnGroups = GridColumnGroup[] | ControllableBinding<GridColumnGroup[]>
 
 /**
  * A resolved group-header span: either a `group` band covering `colSpan`
