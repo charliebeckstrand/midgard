@@ -175,9 +175,8 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * of the page.
  *
  * @remarks The layout has the height of the viewport, and the content column
- * scrolls in it at each width. The document does not scroll. While the
- * column scrolls, it is a Tab stop, so a keyboard can scroll content that has
- * no control in it. Thus the scroll
+ * scrolls in it at each width. The document does not scroll. The column
+ * takes the place of the document, so it is not a Tab stop. Thus the scroll
  * restoration of a router, which sets the scroll of the document, does not
  * apply: give `scrollRef` to the code that restores the scroll. In the drawer
  * layout, the navbar is above the scroller, so the scroll bar starts below it.
@@ -289,13 +288,11 @@ export function SidebarLayout({
 
 	const { scroller: setStickyScroller, bar: setBar, measure } = useStickyBars()
 
-	// The content scrolls in its own box, and the document does not scroll. While
-	// the box scrolls, it is a Tab stop, so a keyboard can scroll content that has
-	// no control in it.
-	const scrollRegionRef = useScrollRegion()
-
-	// The sticky bars read the scroller, so the `scrollRef` of the app joins it.
-	const setScroller = useComposedRefs<HTMLDivElement>(setStickyScroller, scrollRegionRef, scrollRef)
+	// The content scrolls in its own box, and the document does not scroll. The
+	// box takes the place of the document, so it is not a Tab stop. The arrow keys
+	// scroll it from the main landmark and from each control in it. The sticky
+	// bars read the scroller, so the `scrollRef` of the app joins it.
+	const setScroller = useComposedRefs<HTMLDivElement>(setStickyScroller, scrollRef)
 
 	// A change of `stickyHeader` makes the header stick or stop to stick at the
 	// same size. No resize tells the bars about it, so the layout measures them

@@ -30,8 +30,8 @@ export function StackedLayout({ className, ...props }: StackedLayoutProps) {
 
 // The header and the footer are element + `data-slot` + class composition,
 // which is what `createSlot` is for. `ref` and each native attribute reach the
-// element. The body picks its element through `Landmark` and is a tab stop
-// while it scrolls, so it is a client part (`stacked-layout-body.tsx`).
+// element. The body picks its element through `Landmark`, so it is a client
+// part (`stacked-layout-body.tsx`).
 
 /** Props for {@link StackedLayoutHeader} (`<header>` attributes). */
 export type StackedLayoutHeaderProps = ComponentProps<'header'>

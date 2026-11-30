@@ -1,9 +1,7 @@
 'use client'
 
-import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { Landmark } from '../../primitives/landmark/landmark'
 import { k } from '../../recipes/kata/stacked-layout'
 
@@ -19,22 +17,10 @@ export type StackedLayoutBodyProps = ComponentProps<'main'>
  * scroll, so it prints whole. Inside the main slot of
  * another layout, it renders a `<div>`, so the page keeps one main landmark.
  *
- * @remarks Client component. While the body scrolls, it is a tab stop
- * ({@link useScrollRegion}), so a keyboard can scroll content that has no
+ * @remarks Client component. While the body scrolls, it takes the place of
+ * the document, so it is not a tab stop. The arrow keys scroll it from each
  * control in it. It keeps its main landmark and takes no name of its own.
  */
-export function StackedLayoutBody({ className, ref, ...props }: StackedLayoutBodyProps) {
-	const scrollRegionRef = useScrollRegion()
-
-	const composedRef = useComposedRefs<HTMLElement>(scrollRegionRef, ref)
-
-	return (
-		<Landmark
-			as="main"
-			data-slot="body"
-			{...props}
-			ref={composedRef}
-			className={cn(k().body, className)}
-		/>
-	)
+export function StackedLayoutBody({ className, ...props }: StackedLayoutBodyProps) {
+	return <Landmark as="main" data-slot="body" {...props} className={cn(k().body, className)} />
 }
