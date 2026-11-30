@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import type { ContextMenuConfig } from '../../components/context-menu/types'
+import type { ContextMenuOptions } from '../../components/context-menu/types'
 import { ChatMessage } from '../../modules/chat'
 import { frames, getSlot, renderUI, screen, stubClipboard } from '../helpers'
 import { budget } from './helpers/wall-clock'
@@ -12,7 +12,7 @@ const CHECK = { timeout: budget(4000) }
  * A menu that starts with an item with no icon, so the toolbar shows the
  * ellipsis alone, and Copy is in the menu.
  */
-const MENU: ContextMenuConfig = { insert: 'before', items: [{ key: 'edit', label: 'Edit' }] }
+const MENU: ContextMenuOptions = { insert: 'before', items: [{ key: 'edit', label: 'Edit' }] }
 
 /**
  * Copy moves the focus to the bubble. The hover toolbar thus goes when the

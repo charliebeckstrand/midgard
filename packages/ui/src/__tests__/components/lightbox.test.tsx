@@ -470,11 +470,9 @@ describe('Lightbox', () => {
 		renderUI(
 			<Gallery
 				defaultIndex={1}
-				closable
+				closable={{ label: 'Fermer' }}
 				aria-label="Trip photos"
-				closeLabel="Fermer"
-				previousLabel="Photo précédente"
-				nextLabel="Photo suivante"
+				controls={{ previousLabel: 'Photo précédente', nextLabel: 'Photo suivante' }}
 			/>,
 		)
 
@@ -1258,8 +1256,8 @@ describe('Lightbox', () => {
 			expect(centerPhoto()).toHaveAttribute('alt', 'Snow on a ridge')
 		})
 
-		it('does not move the photos with `swipeControls={false}`', () => {
-			const { pill, track } = openAt(0, { swipeControls: false })
+		it('does not move the photos with `controls={{ swipe: false }}`', () => {
+			const { pill, track } = openAt(0, { controls: { swipe: false } })
 
 			press(pill, 'pointerDown', 200, 700, 1000)
 

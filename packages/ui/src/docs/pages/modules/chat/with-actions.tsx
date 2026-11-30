@@ -1,5 +1,5 @@
 import { Pencil, RotateCcw, Share, Trash } from 'lucide-react'
-import type { ContextMenuConfig } from 'ui/context-menu'
+import type { ContextMenuOptions } from 'ui/context-menu'
 import { ChatMessage } from 'ui/modules/chat'
 import { Text } from 'ui/text'
 import { PointerHint } from '../../../kit/pointer-hint.tsx'
@@ -8,11 +8,11 @@ import { PointerHint } from '../../../kit/pointer-hint.tsx'
 // menu as icon buttons. The reply has Copy and Retry, so it shows both. The
 // message of the reader has four, so the ellipsis opens Delete. This example
 // has no transcript, so the actions do nothing.
-const reply: ContextMenuConfig = {
+const reply: ContextMenuOptions = {
 	items: [{ key: 'retry', label: 'Retry', icon: <RotateCcw /> }],
 }
 
-const message: ContextMenuConfig = {
+const message: ContextMenuOptions = {
 	items: [
 		{ key: 'edit', label: 'Edit', icon: <Pencil /> },
 		{ key: 'share', label: 'Share', icon: <Share /> },

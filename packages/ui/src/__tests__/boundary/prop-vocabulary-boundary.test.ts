@@ -65,11 +65,6 @@ const HAND_LEVELS = /^\(?\s*[1-6](?:\s*\|\s*[1-6])+\s*\)?$/
  * list empty.
  */
 const PENDING_OPTIONS = new Map<string, number>([
-	// PR 3: overlays and media
-	['ChatMessageProps.contextMenu', 3],
-	['DatePickerProps.relative', 3],
-	['LightboxProps.closable', 3],
-	['LightboxProps.thumbnails', 3],
 	// PR 5: grid and map
 	['GridProps.columnManager', 5],
 	['GridProps.contextMenu', 5],

@@ -6,9 +6,9 @@ import { Button } from '../../components/button'
 import { ContextMenu, ContextMenuList } from '../../components/context-menu'
 import { resolveContextMenuEntries } from '../../components/context-menu/context-menu-merge'
 import type {
-	ContextMenuConfig,
 	ContextMenuEntry,
 	ContextMenuItem,
+	ContextMenuOptions,
 } from '../../components/context-menu/types'
 import { CopyButton } from '../../components/copy-button'
 import { Icon } from '../../components/icon'
@@ -50,8 +50,8 @@ const messages = defineMessages({
 
 /** Props for {@link ChatMessageMenu} and {@link ChatMessageToolbar}. @internal */
 type ChatMessageMenuProps = {
-	/** The configuration of the caller. `undefined` shows the default items alone. */
-	config: ContextMenuConfig | undefined
+	/** The menu options of the caller, with no key set for the default items alone. */
+	config: ContextMenuOptions
 	/** The content of the message, which the Copy item copies. */
 	content: string | ChatPart[]
 	/** The id of the bubble of the message, which takes the focus after a copy. */
@@ -83,11 +83,11 @@ function useMenuEntries({ config, content, bubble }: ChatMessageMenuProps): {
 
 	const name = intl.formatMessage(messages.menu)
 
-	const items = config?.items
+	const items = config.items
 
-	const defaultItems = config?.defaultItems
+	const defaultItems = config.defaultItems
 
-	const insert = config?.insert
+	const insert = config.insert
 
 	// The plain-text projection that the announcer and `retry` also read. A
 	// message with no text yet, such as a reply that waits, has nothing to copy.
@@ -152,7 +152,7 @@ export function ChatMessageMenu({
 	const on = touch || rightClick
 
 	return (
-		<ContextMenu items={entries} capped={config?.capped} disabled={!on} aria-label={name}>
+		<ContextMenu items={entries} capped={config.capped} disabled={!on} aria-label={name}>
 			{on && entries.length > 0 ? cloneElement(children, { tabIndex: 0 }) : children}
 		</ContextMenu>
 	)
@@ -342,7 +342,7 @@ export function ChatMessageToolbar({
 				),
 			)}
 			{rest.length > 0 && (
-				<Menu placement={MENU_PLACEMENT[sender]} capped={config?.capped}>
+				<Menu placement={MENU_PLACEMENT[sender]} capped={config.capped}>
 					<MenuTrigger>
 						<IconButton size="sm" aria-label={more} icon={EllipsisVertical} tooltip />
 					</MenuTrigger>

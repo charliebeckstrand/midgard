@@ -23,11 +23,11 @@ import {
 	relativeChips,
 	relativeListRows,
 	relativeSummary,
-	resolveRelativeChips,
-	resolveRelativePresets,
+	resolveRelative,
 	selectedPresetIds,
 	togglePresetValue,
 } from './date-picker-relative-utilities'
+import { resolveFooter } from './date-picker-utilities'
 import type { FooterButton } from './use-date-picker-keyboard'
 
 /** The two surfaces of the relative popover: the preset list or the custom Start/End inputs. @internal */
@@ -80,15 +80,6 @@ export function useDatePickerRelativeState({
 
 	// The built-in presets and the count of the summary speak its language.
 	const intl = useIntl()
-
-	// Single-select unless `relative.multiple` opts in; drives the toggle behavior
-	// (replace vs. accumulate). The value is an array in both modes.
-	const multiple = relative !== true && relative.multiple === true
-
-	// Chips in the trigger unless `relative.chips` opts out, which swaps them for
-	// the one-line `summary`. Display only: the committed value is the same array
-	// either way.
-	const showChips = resolveRelativeChips(relative)
 
 	// Binds the committed spans to an enclosing Form field by `name`, and
 	// resolves the Control cascade.
@@ -172,7 +163,11 @@ export function useDatePickerRelativeState({
 	// The first render after a close also passes here.
 	if (!open && today && !sameDay(today, now)) setNow(today)
 
-	const presets = resolveRelativePresets(intl, relative)
+	// `multiple` drives the toggle behavior (replace vs. accumulate). The value
+	// is an array in both modes. `chips: false` swaps the chips of the trigger
+	// for the one-line `summary`. Display only: the committed value is the same
+	// array either way.
+	const { presets, multiple, chips: showChips } = resolveRelative(intl, relative)
 
 	const customActive = isCustomActive(value, presets, now, pickedIds)
 
@@ -277,7 +272,7 @@ export function useDatePickerRelativeState({
 	// readOnly drops it too, because the button cannot write a value.
 	const canClear = mode === 'custom' ? customComplete : hasValue
 
-	const showFooterClear = !field.readOnly && footer?.clear !== false && canClear
+	const showFooterClear = !field.readOnly && resolveFooter(footer).clear && canClear
 
 	const footerButtons = useMemo<FooterButton[]>(
 		() => (showFooterClear ? ['clear'] : []),

@@ -1,4 +1,4 @@
-import type { ContextMenuConfig, ContextMenuEntry, ContextMenuSeparator } from './types'
+import type { ContextMenuEntry, ContextMenuOptions, ContextMenuSeparator } from './types'
 
 /**
  * Joins groups of entries with a separator between each pair. It removes the
@@ -49,7 +49,7 @@ function trimSeparators(group: ContextMenuEntry[]): ContextMenuEntry[] {
 }
 
 /**
- * Resolves a host's {@link ContextMenuConfig} against the default items it
+ * Resolves a host's {@link ContextMenuOptions} against the default items it
  * supplies, ordered by `insert`. The result holds the custom items in array
  * order, the defaults when `defaultItems` is on, and a separator between the
  * groups when both show. Either group empty, no separator renders; both empty,
@@ -70,7 +70,7 @@ function trimSeparators(group: ContextMenuEntry[]): ContextMenuEntry[] {
  * @internal
  */
 export function resolveContextMenuEntries(
-	config: ContextMenuConfig | undefined,
+	config: ContextMenuOptions | undefined,
 	defaults: ContextMenuEntry[],
 ): ContextMenuEntry[] {
 	const shown = (config?.defaultItems ?? true) ? defaults : []

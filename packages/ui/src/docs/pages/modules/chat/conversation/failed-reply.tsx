@@ -1,6 +1,6 @@
 import { RotateCcw } from 'lucide-react'
 import { useCallback } from 'react'
-import type { ContextMenuConfig } from 'ui/context-menu'
+import type { ContextMenuOptions } from 'ui/context-menu'
 import {
 	ChatCitationProvider,
 	type ChatMessageData,
@@ -27,7 +27,7 @@ export default function FailedReply() {
 
 	// The menu of each message holds Copy by default. The failed reply adds Retry.
 	const contextMenu = useCallback(
-		(message: ChatMessageData): ContextMenuConfig | undefined =>
+		(message: ChatMessageData): ContextMenuOptions | undefined =>
 			message.failed && !streaming
 				? {
 						items: [

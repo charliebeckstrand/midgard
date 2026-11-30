@@ -11,7 +11,7 @@ import type { ClearableOptions } from '../input/input-clearable'
 import { DatePickerRange } from './date-picker-range'
 import { DatePickerRelative } from './date-picker-relative'
 import type {
-	DatePickerRelativeConfig,
+	DatePickerRelativeOptions,
 	DatePickerRelativeValue,
 } from './date-picker-relative-utilities'
 import { DatePickerSingle } from './date-picker-single'
@@ -94,7 +94,7 @@ export type DatePickerRangeProps = {
  * lets several stack. A "Custom range" row swaps to Start/End date fields (typed
  * or selected in the calendar) for an arbitrary absolute span, mutually exclusive with the
  * presets. Pass `relative` (bare `true`) for the built-in presets. Pass a
- * {@link DatePickerRelativeConfig} to override the list, enable `multiple`, or
+ * {@link DatePickerRelativeOptions} to override the list, enable `multiple`, or
  * turn the trigger's chips off.
  *
  * The trigger shows the selection as chips, which wrap and grow it a row at a
@@ -112,7 +112,7 @@ export type DatePickerRangeProps = {
  * ```
  */
 export type DatePickerRelativeProps = {
-	relative: true | DatePickerRelativeConfig
+	relative: true | DatePickerRelativeOptions
 	range?: false
 	/** Controlled relative dates. `undefined` leaves the picker uncontrolled; `null` keeps it controlled with none. */
 	value?: DatePickerRelativeValue[] | null
@@ -129,17 +129,17 @@ export type DatePickerRelativeProps = {
 }
 
 /**
- * Footer-button toggles for {@link DatePicker}. Each flag defaults to `true`;
- * set one `false` to hide that button. `today` applies to the single-date
- * variant only: the range and relative variants have no Today shortcut, so it
- * is a no-op there.
+ * The options of the footer of a {@link DatePicker}, for its `footer` prop.
+ * Each flag defaults to `true`; set one `false` to hide that button. `today`
+ * applies to the single-date variant only: the range and relative variants
+ * have no Today shortcut, so it is a no-op there.
  *
  * @example
  * ```tsx
  * <DatePicker footer={{ today: false }} /> // keep Clear, drop the Today shortcut
  * ```
  */
-export type DatePickerFooterConfig = {
+export type DatePickerFooterOptions = {
 	/**
 	 * Shows the "Today" shortcut in the calendar footer (single-date variant only).
 	 *
@@ -221,15 +221,16 @@ export type DatePickerBaseProps = {
 	 */
 	clearable?: boolean | ClearableOptions
 	/**
-	 * Toggles the calendar footer's action buttons. Each key defaults to `true`;
-	 * set one `false` to hide that button (e.g. `footer={{ today: false }}` keeps
-	 * Clear but drops the Today shortcut). Honored across variants, though `today`
+	 * Shows the action buttons of the calendar footer. `false` hides the footer.
+	 * An object toggles each button: each key defaults to `true`, and a key set
+	 * to `false` hides that button (e.g. `footer={{ today: false }}` keeps Clear
+	 * but drops the Today shortcut). Honored across variants, though `today`
 	 * only renders in the single-date variant. The relative variant also gives it
 	 * to the calendars of its Start and End fields.
 	 *
-	 * @defaultValue { today: true, clear: true }
+	 * @defaultValue true
 	 */
-	footer?: DatePickerFooterConfig
+	footer?: boolean | DatePickerFooterOptions
 	className?: string
 	/**
 	 * Disables the picker.

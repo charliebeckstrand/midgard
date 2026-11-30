@@ -2,6 +2,7 @@ import { defineMessages } from '../../primitives/intl/intl-messages'
 import type { IntlShape } from '../../primitives/intl/types'
 import { selectMessages } from '../../primitives/select/select-messages'
 import { getOrCompute } from '../../utilities/get-or-compute'
+import { resolveOption } from '../../utilities/resolve-option'
 import { toggleItem } from '../../utilities/toggle-item'
 import { sameDay } from '../calendar/calendar-utilities'
 import { datePickerMessages } from './date-picker-messages'
@@ -38,7 +39,7 @@ export type DatePickerRelativePreset = {
 }
 
 /**
- * Configuration for the relative {@link DatePicker} variant. Bare `true` takes
+ * The options of the relative {@link DatePicker} variant. Bare `true` takes
  * the built-in presets ({@link defaultRelativePresets}); an object overrides the
  * list wholesale (presets are an open list, so there is no per-id merge).
  *
@@ -47,7 +48,7 @@ export type DatePickerRelativePreset = {
  * <DatePicker relative={{ presets: myPresets }} />
  * ```
  */
-export type DatePickerRelativeConfig = {
+export type DatePickerRelativeOptions = {
 	/**
 	 * Replaces the built-in preset list (not merged); list order is the popover
 	 * order.
@@ -217,14 +218,23 @@ export function defaultRelativePresets(intl: IntlShape): DatePickerRelativePrese
 	)
 }
 
-/** Resolves bare `true` or a config to the active preset list. @internal */
-export function resolveRelativePresets(
-	intl: IntlShape,
-	relative: true | DatePickerRelativeConfig,
-): DatePickerRelativePreset[] {
-	if (relative === true) return defaultRelativePresets(intl)
+/** The options that bare `true` gives, except the presets, which take the language of the reader. */
+const RELATIVE_DEFAULTS: DatePickerRelativeOptions &
+	Required<Pick<DatePickerRelativeOptions, 'multiple' | 'chips'>> = { multiple: false, chips: true }
 
-	return relative.presets ?? defaultRelativePresets(intl)
+/**
+ * Resolves `relative` to the options of the variant, with each option that it
+ * leaves out at its default. The presets are the built-in list unless
+ * `relative` replaces it.
+ * @internal
+ */
+export function resolveRelative(
+	intl: IntlShape,
+	relative: true | DatePickerRelativeOptions,
+): Required<DatePickerRelativeOptions> {
+	const options = resolveOption(relative, RELATIVE_DEFAULTS) ?? RELATIVE_DEFAULTS
+
+	return { ...options, presets: options.presets ?? defaultRelativePresets(intl) }
 }
 
 /**
@@ -236,13 +246,6 @@ export function resolveRelativePresets(
  */
 export function relativeListRows(cellCount: number): number {
 	return Math.ceil(cellCount / 2)
-}
-
-/** True while the trigger shows chips; `false` switches it to the text summary. @internal */
-export function resolveRelativeChips(relative: true | DatePickerRelativeConfig): boolean {
-	if (relative === true) return true
-
-	return relative.chips ?? true
 }
 
 /** True when no span is selected (treats `undefined` as empty). @internal */

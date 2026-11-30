@@ -14,7 +14,7 @@ import {
 } from 'react'
 import { Button } from '../../../components/button'
 import { ContextMenu } from '../../../components/context-menu'
-import type { ContextMenuConfig, ContextMenuItem } from '../../../components/context-menu/types'
+import type { ContextMenuItem, ContextMenuOptions } from '../../../components/context-menu/types'
 import { Dialog, DialogClose, DialogFooter, DialogPanel } from '../../../components/dialog'
 import { downloadBlob } from '../../../core/download-blob'
 import { useStableEvent } from '../../../hooks/use-stable-event'
@@ -70,11 +70,11 @@ export type ChartExportOutcome =
 	| { ok: false; type: ChartImageType; error: unknown }
 
 /**
- * A chart's right-click menu configuration: the shared {@link ContextMenuConfig}
+ * A chart's right-click menu configuration: the shared {@link ContextMenuOptions}
  * (custom `items`, `defaultItems`, `insert`) plus the chart's own export
  * options.
  */
-export type ChartContextMenuOptions = Omit<ContextMenuConfig, 'items'> & {
+export type ChartContextMenuOptions = Omit<ContextMenuOptions, 'items'> & {
 	/**
 	 * Custom entries to add to the menu, rendered in array order.
 	 *

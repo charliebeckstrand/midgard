@@ -12,7 +12,14 @@ import { useControlPickerField } from '../control/use-control-picker-field'
 import { useControlPickerPopover } from '../control/use-control-picker-popover'
 import { formatDateValue } from '../date-input/date-input-utilities'
 import type { DatePickerBaseProps, DatePickerSingleProps } from './date-picker'
-import { clampDate, formatDate, standDate, startOfDay, stepDate } from './date-picker-utilities'
+import {
+	clampDate,
+	formatDate,
+	resolveFooter,
+	standDate,
+	startOfDay,
+	stepDate,
+} from './date-picker-utilities'
 import { useDatePickerGridEntry, useDatePickerGridEntryFocus } from './use-date-picker-grid-entry'
 import { type FooterButton, useDatePickerKeyboard } from './use-date-picker-keyboard'
 
@@ -195,9 +202,7 @@ export function useDatePickerState({
 	// Footer toggles default on; a `false` drops the button from the rendered
 	// toolbar and the keyboard model alike, since `footerButtons` feeds both.
 	// readOnly drops the whole footer, because its buttons cannot write a value.
-	const showClear = footer?.clear !== false
-
-	const showToday = footer?.today !== false
+	const { clear: showClear, today: showToday } = resolveFooter(footer)
 
 	const footerButtons = useMemo<FooterButton[]>(() => {
 		if (field.readOnly) return []

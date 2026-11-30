@@ -1,11 +1,6 @@
 import { clamp } from '../../utilities/clamp'
 import type { Size } from '../../utilities/size'
-import type {
-	LightboxLoad,
-	LightboxPhoto,
-	LightboxThumbnailsConfig,
-	LightboxViewPhoto,
-} from './types'
+import type { LightboxLoad, LightboxPhoto, LightboxViewPhoto } from './types'
 
 /** A box on the screen, in CSS px from the top left corner of the viewport. @internal */
 export type LightboxBox = { x: number; y: number; width: number; height: number }
@@ -219,21 +214,6 @@ export function getOverlap(a: LightboxBox, b: LightboxBox): LightboxBox | undefi
 	const height = Math.min(a.y + a.height, b.y + b.height) - y
 
 	return width > 0 && height > 0 ? { x, y, width, height } : undefined
-}
-
-/**
- * Resolves the `thumbnails` prop of a lightbox to the options of its row, or to
- * `null` when the viewer shows no row. `true` and an object show the row, and
- * each option that an object leaves out takes its default.
- *
- * @internal
- */
-export function resolveThumbnails(
-	thumbnails: boolean | LightboxThumbnailsConfig | undefined,
-): Required<LightboxThumbnailsConfig> | null {
-	if (!thumbnails) return null
-
-	return { scrub: thumbnails === true || thumbnails.scrub !== false }
 }
 
 /** Travel, in CSS px, past which a press on the stage is a swipe. @internal */
