@@ -31,7 +31,7 @@ import { GridGroupRow } from './grid-group-row'
 import { GridManualGroupPlaceholderRows, GridManualGroupRow } from './grid-manual-group-row'
 import { type GridRowsProps, renderRow } from './grid-row'
 import type { GridRowGroupPresentation } from './grid-row-group-types'
-import { GridLoadingBody } from './grid-skeleton-cells'
+import { GridSkeletonRows } from './grid-skeleton-cells'
 import { GridTotalRow } from './grid-total-row'
 import { type GridRowWindow, GridVirtualizedBody } from './grid-virtualized-body'
 import { GridVirtualizedDetailBody } from './grid-virtualized-detail-body'
@@ -436,7 +436,13 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 		[groups, groupOrder],
 	)
 
-	if (loading) return <GridLoadingBody columns={visibleColumns} pinning={pinning} />
+	if (loading) {
+		return (
+			<TableBody>
+				<GridSkeletonRows columns={visibleColumns} pinning={pinning} />
+			</TableBody>
+		)
+	}
 
 	// An error state pre-empts the empty slot: a failed fetch has no rows, but the
 	// cause isn't "no items". `true` renders a default error alert.
