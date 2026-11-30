@@ -81,7 +81,10 @@ type ComboboxBaseProps<T> = {
 	id?: string
 	/** The name of the form field that the combobox binds to, in a `Form`. */
 	name?: string
-	/** @defaultValue `'Search'`, in the language of the reader. */
+	/**
+	 * The text of the input when it is empty.
+	 * @defaultValue `'Search'`, in the language of the reader.
+	 */
 	placeholder?: string
 	/**
 	 * Formats a stored value for the input's resting display: what shows when the

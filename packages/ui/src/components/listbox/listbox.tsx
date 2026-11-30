@@ -53,7 +53,10 @@ const messages = defineMessages({
 type ListboxBaseProps = {
 	/** The name of the form field that the listbox binds to, in a `Form`. */
 	name?: string
-	/** @defaultValue `'Select'`, in the language of the reader. */
+	/**
+	 * The text of the trigger when no option is selected.
+	 * @defaultValue `'Select'`, in the language of the reader.
+	 */
 	placeholder?: string
 	/**
 	 * Side and alignment of the panel. A `<side>-auto` value, such as
