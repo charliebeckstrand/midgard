@@ -5,6 +5,8 @@
  * `sm`, `md`, and `lg` are the inner steps: a density level, and so the root
  * element and `DensityProvider`, takes one of them. `xs` and `xl` are the
  * outer steps. Only an explicit `size` or a control slot sets one of them.
+ *
+ * @internal
  */
 export const densitySteps = ['xs', 'sm', 'md', 'lg', 'xl'] as const
 
@@ -30,6 +32,8 @@ export type DensityStep = (typeof densitySteps)[number]
 /**
  * An inner step: `sm`, `md`, or `lg`. A density level maps to one, and a scale
  * that has no outer step snaps that step to its inner neighbor.
+ *
+ * @internal
  */
 export type InnerStep = Extract<DensityStep, 'sm' | 'md' | 'lg'>
 
