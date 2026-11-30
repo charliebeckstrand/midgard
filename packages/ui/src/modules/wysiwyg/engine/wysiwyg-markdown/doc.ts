@@ -121,7 +121,6 @@ function toBlocks(tokens: readonly Token[], walk: RangeWalk | undefined): Wysiwy
 function toBlock(token: Token, walk: RangeWalk | undefined): WysiwygDocNode | null {
 	switch (token.type) {
 		case 'space':
-		case 'def':
 			return null
 		case 'paragraph':
 			return node('paragraph', undefined, toInline(token.tokens ?? [], [], walk))
