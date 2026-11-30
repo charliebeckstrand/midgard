@@ -4,6 +4,7 @@
  */
 
 import { focusFromInput } from '../../../../utilities/last-input'
+import { ownerUnit } from '../grid-cell-controls'
 import { type EditableColumn, type GridActiveEdit, inGrid, isColumnEditable } from './utilities'
 
 /**
@@ -101,9 +102,7 @@ export function columnInUse(
 export function interactionPlace(table: HTMLElement, target: Element): Element {
 	if (target === table || !table.contains(target)) return target
 
-	const cell = target.closest('td')
-
-	return cell !== null && cell.closest('table') === table ? cell : table
+	return ownerUnit(target, table, 'td') ?? table
 }
 
 /**
