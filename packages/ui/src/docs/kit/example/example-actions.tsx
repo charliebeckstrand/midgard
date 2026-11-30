@@ -67,7 +67,7 @@ export function ExampleActions({
 				{/* Clear shows only when the log holds a call. It keeps its space while
 				    it is hidden, so the first call does not move the row. */}
 				<Button
-					variant="plain"
+					variant="bare"
 					size="sm"
 					className={cn(actions.length === 0 && 'invisible')}
 					onClick={() => {
