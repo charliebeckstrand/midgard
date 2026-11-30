@@ -10,9 +10,9 @@ import { SearchInput } from '../../components/search-input'
 import { useDirectionScope } from '../../primitives/direction/context'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { intlMessages } from '../../primitives/intl/intl-messages'
-import { reorderMessages } from '../../primitives/intl/intl-reorder'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { useDeferredQueryValue } from '../../primitives/query/use-query-value'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { k } from '../../recipes/kata/grid-column-manager'
 import { toggleItem } from '../../utilities/toggle-item'
 import { columnLabel } from './engine/grid-column/label'
@@ -183,7 +183,7 @@ function GridColumnMoveControl({ item, moves }: GridColumnMoveControlProps) {
 			<button
 				type="button"
 				className={k().pin}
-				aria-label={intl.formatMessage(reorderMessages.moveHandle, { item: columnLabel(item) })}
+				aria-label={intl.formatMessage(sortableMessages.moveHandle, { item: columnLabel(item) })}
 			>
 				<Icon icon={ArrowUpDown} />
 			</button>

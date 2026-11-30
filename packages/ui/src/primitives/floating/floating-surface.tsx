@@ -20,7 +20,7 @@ import type { DensityStep } from '../../core/density/steps'
 import { liveLayers } from '../../core/live-layer'
 import { k } from '../../recipes/kata/popover'
 import { Density } from '../density'
-import { SurfaceNodeContext } from '../portal/context'
+import { PortalSurfaceContext } from '../portal/context'
 import { Portal, type PortalProps } from '../portal/portal'
 
 /**
@@ -170,7 +170,7 @@ export function FloatingSurface({
 			{...getFloatingProps(rest)}
 			data-open={dataAttr(open)}
 		>
-			<SurfaceNodeContext value={getNode}>{children}</SurfaceNodeContext>
+			<PortalSurfaceContext value={getNode}>{children}</PortalSurfaceContext>
 		</div>
 	)
 

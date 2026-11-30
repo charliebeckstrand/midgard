@@ -1,5 +1,5 @@
 import { use, useCallback, useSyncExternalStore } from 'react'
-import { PathnameContext } from '../../primitives/current/context.ts'
+import { CurrentPathContext } from '../../primitives/current/context.ts'
 import type { PageLink } from '../plugin/pages.ts'
 
 /**
@@ -8,7 +8,7 @@ import type { PageLink } from '../plugin/pages.ts'
  * of each page, so it renders again only when the current page changes.
  */
 export function useCurrentPage(pages: readonly PageLink[]): PageLink | undefined {
-	const exact = use(PathnameContext)?.exact
+	const exact = use(CurrentPathContext)?.exact
 
 	const subscribe = useCallback(
 		(listener: () => void) => {

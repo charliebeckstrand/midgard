@@ -9,7 +9,7 @@
  * and it paints the panel flat, because the server does not know the setting.
  * The class is on the root before the first paint, so that paint has the
  * surface that the reader chose. After hydration, the panel renders the glass
- * surface itself (`useReaderSurface`).
+ * surface itself (`useReaderGlass`).
  *
  * The selector is in `:where()`, so the variant adds no specificity.
  */

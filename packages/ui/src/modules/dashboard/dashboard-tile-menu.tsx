@@ -14,8 +14,8 @@ import {
 import { IconButton } from '../../components/icon-button'
 import { MenuMove, type MenuMoveItem } from '../../components/menu/menu-move'
 import { Glyph } from '../../primitives/glyph/glyph'
-import { reorderMessages } from '../../primitives/intl/intl-reorder'
 import { useIntl } from '../../primitives/intl/use-intl'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { useDashboardActions } from './context'
 import { keepFocusOnBoard } from './dashboard-focus'
 import { dashboardMessages } from './dashboard-messages'
@@ -23,10 +23,10 @@ import type { DashboardTileStep } from './use-dashboard-steps'
 
 /** The label and the glyph of each item of the menu. */
 const ITEMS = {
-	left: { label: reorderMessages.moveLeft, icon: <Glyph icon={ChevronLeft} /> },
-	right: { label: reorderMessages.moveRight, icon: <Glyph icon={ChevronRight} /> },
-	up: { label: reorderMessages.moveUp, icon: <Glyph icon={ChevronUp} /> },
-	down: { label: reorderMessages.moveDown, icon: <Glyph icon={ChevronDown} /> },
+	left: { label: sortableMessages.moveLeft, icon: <Glyph icon={ChevronLeft} /> },
+	right: { label: sortableMessages.moveRight, icon: <Glyph icon={ChevronRight} /> },
+	up: { label: sortableMessages.moveUp, icon: <Glyph icon={ChevronUp} /> },
+	down: { label: sortableMessages.moveDown, icon: <Glyph icon={ChevronDown} /> },
 	wider: {
 		label: dashboardMessages.increaseWidth,
 		icon: <Glyph icon={ArrowsFromAxisDashedVertical} />,

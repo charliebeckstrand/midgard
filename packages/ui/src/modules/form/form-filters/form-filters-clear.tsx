@@ -11,15 +11,15 @@ import { Button } from '../../../components/button'
 import { cn } from '../../../core/cn'
 import { composeEventHandlers } from '../../../core/compose-event-handlers'
 import { focusFromInput } from '../../../primitives/focus/focus-from-input'
-import { getTabbableElements } from '../../../primitives/focus/focus-tabbable'
-import { cloneWithAction } from '../../../primitives/trigger/trigger-child'
+import { cloneTriggerWithAction } from '../../../primitives/trigger/trigger-child'
 import type { ButtonVariants } from '../../../recipes/kata/button'
 import { k } from '../../../recipes/kata/form-filters'
+import { getTabbableElements } from '../../../utilities/tabbable'
 import { useFormFilters } from './context'
 
 /**
  * The clear is the activation that the trigger exists to perform, so a caller
- * `preventDefault()` does not cancel it. The cloned child of `cloneWithAction`
+ * `preventDefault()` does not cancel it. The cloned child of `cloneTriggerWithAction`
  * follows the same rule (CONVENTIONS.md §3.9, the first case).
  */
 const alwaysClear = { checkForDefaultPrevented: false }
@@ -116,7 +116,7 @@ export function FormFiltersClear({
 	// bare string, several children) renders the default Button. `Children.only`
 	// would throw on those instead of falling back as documented.
 	if (isValidElement<{ onClick?: MouseEventHandler; className?: string }>(children)) {
-		return cloneWithAction(
+		return cloneTriggerWithAction(
 			children,
 			handleClear,
 			classes ? { className: cn(children.props.className, classes) } : undefined,

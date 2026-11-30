@@ -73,7 +73,7 @@ export function useMountedBreakpointFrame(): BreakpointFrameContextValue | null 
  *
  * @internal
  */
-export function findFrame(
+export function findBreakpointFrame(
 	frame: BreakpointFrameContextValue | null,
 	node: Node | null,
 ): BreakpointFrameContextValue | null {

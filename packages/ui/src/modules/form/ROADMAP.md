@@ -41,7 +41,7 @@ A row of a field with no registered control shows its issue as text.
 
 The engine holds the vocabulary ([`types.ts`](engine/types.ts)), the validators ([`form-validate.ts`](engine/form-validate.ts)), the dirty flags ([`form-dirty.ts`](engine/form-dirty.ts)), and the reducer ([`form-reducer.ts`](engine/form-reducer.ts)). It also holds the steps of a submit ([`form-submission.ts`](engine/form-submission.ts)), the store ([`form-store.ts`](engine/form-store.ts)), and the schema adapter ([`form-zod-resolver.ts`](engine/form-zod-resolver.ts)). The filter bar reads [`form-filters.ts`](engine/form-filters.ts) and [`form-filters-axis.ts`](engine/form-filters-axis.ts), and the error summary reads [`form-error-summary.ts`](engine/form-error-summary.ts).
 
-The engine reads `hasIssues` from the binding contract, because a control and the engine use the same definition of an invalid field. A new domain concept of the form goes into the engine first, with a unit test, and the hooks of the shell call it.
+The engine reads `hasFormIssues` from the binding contract, because a control and the engine use the same definition of an invalid field. A new domain concept of the form goes into the engine first, with a unit test, and the hooks of the shell call it.
 
 ## Features
 

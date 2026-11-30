@@ -63,7 +63,7 @@ export function usePortalContainer(container?: PortalContainer): PortalContainer
  *
  * @internal
  */
-export const [SurfaceNodeContext] = createContext<(() => HTMLElement | null) | null>(
-	'SurfaceNode',
+export const [PortalSurfaceContext] = createContext<(() => HTMLElement | null) | null>(
+	'PortalSurface',
 	{ default: null },
 )

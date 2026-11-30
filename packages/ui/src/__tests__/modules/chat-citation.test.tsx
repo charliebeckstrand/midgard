@@ -12,7 +12,7 @@ import {
 	toStopSelection,
 } from '../../modules/chat'
 import { toCitationMode } from '../../modules/chat/use-chat-citation-trigger'
-import { __resetLastInput } from '../../primitives/focus/focus-from-input'
+import { __resetLastInput } from '../../utilities/last-input'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
 import {
 	act,

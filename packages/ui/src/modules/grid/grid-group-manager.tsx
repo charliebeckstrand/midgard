@@ -44,10 +44,10 @@ import { useStableValue } from '../../hooks/use-stable-value'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { IntlMessage } from '../../primitives/intl'
 import { intlMessages } from '../../primitives/intl/intl-messages'
-import { pickedUpText, reorderMessages } from '../../primitives/intl/intl-reorder'
 import type { IntlShape } from '../../primitives/intl/types'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { PortalDragOverlay } from '../../primitives/portal/portal-drag-overlay'
+import { sortableMessages, sortablePickedUpText } from '../../primitives/sortable/sortable-messages'
 import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
 import { useSortableSensors } from '../../primitives/sortable/use-sortable-sensors'
 import { k } from '../../recipes/kata/grid-group'
@@ -258,7 +258,7 @@ export function groupManagerAnnouncements(
 	}
 
 	return {
-		onDragStart: ({ active }) => pickedUpText(intl, name(active.id)),
+		onDragStart: ({ active }) => sortablePickedUpText(intl, name(active.id)),
 		onDragOver: ({ active, over }) =>
 			over
 				? intl.formatMessage(gridMessages.isOver, {
@@ -429,7 +429,7 @@ export function GridGroupManager({
 		() => ({
 			announcements: groupManagerAnnouncements(intl, groups, byId, manager.zoneMap),
 			screenReaderInstructions: {
-				draggable: intl.formatMessage(reorderMessages.sensorInstructions),
+				draggable: intl.formatMessage(sortableMessages.sensorInstructions),
 			},
 		}),
 		[intl, groups, byId, manager.zoneMap],
@@ -846,7 +846,7 @@ const GridGroupManagerColumnRow = memo(function GridGroupManagerColumnRow({
 			{reorderable && (
 				<GridManagerGrip
 					sortable={{ setActivatorNodeRef, attributes, listeners, dragging }}
-					label={intl.formatMessage(reorderMessages.reorderHandle, { item: label })}
+					label={intl.formatMessage(sortableMessages.reorderHandle, { item: label })}
 				/>
 			)}
 
@@ -871,7 +871,7 @@ const GridGroupManagerColumnRow = memo(function GridGroupManagerColumnRow({
 				>
 					<IconButton
 						ref={moveRef}
-						aria-label={intl.formatMessage(reorderMessages.moveHandle, { item: label })}
+						aria-label={intl.formatMessage(sortableMessages.moveHandle, { item: label })}
 						icon={EllipsisVertical}
 					/>
 				</GridManagerMoveMenu>

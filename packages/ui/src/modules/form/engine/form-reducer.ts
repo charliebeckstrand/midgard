@@ -1,4 +1,4 @@
-import { hasIssues } from '../../../primitives/form/form-issues'
+import { hasFormIssues } from '../../../primitives/form/form-issues'
 import { runValidators } from './form-validate'
 import type { Errors, FormAction, FormState, Validators } from './types'
 
@@ -129,7 +129,7 @@ function setExternalErrors<T>(state: FormState<T>, errors: Errors): FormState<T>
 	const nextExternal = { ...state.external }
 
 	for (const key in errors) {
-		if (hasIssues(errors[key])) {
+		if (hasFormIssues(errors[key])) {
 			nextTouched[key] = true
 
 			nextExternal[key] = true

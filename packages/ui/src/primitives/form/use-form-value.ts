@@ -5,7 +5,7 @@ import { type SetValue, useControllable } from '../../hooks/use-controllable'
 import { useFormResetSync } from '../../hooks/use-form-reset-sync'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useFormField, useFormLocked, useFormResets } from './context'
-import { hasIssues } from './form-issues'
+import { hasFormIssues } from './form-issues'
 
 type FormValueOptions<T> = {
 	/** Controlled value. Wins over the form field when both are present. */
@@ -139,6 +139,6 @@ export function useFormValue<T>(
 		resetRef,
 		setValue: setCurrent,
 		setTouched,
-		invalid: field && hasIssues(field.errors),
+		invalid: field && hasFormIssues(field.errors),
 	}
 }

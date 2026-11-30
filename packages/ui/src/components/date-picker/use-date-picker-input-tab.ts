@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, type RefObject, useCallback } from 'react'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
-import { getTabbableElements } from '../../primitives/focus/focus-tabbable'
+import { getTabbableElements } from '../../utilities/tabbable'
 
 /** Options for {@link useDatePickerInputTab}. @internal */
 type DatePickerInputTabParams = {

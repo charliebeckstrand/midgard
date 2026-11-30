@@ -4,8 +4,8 @@ import type { DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core'
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import { useAnimationFrame } from '../../hooks/use-animation-frame'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { reorderMessages } from '../../primitives/intl/intl-reorder'
 import { useIntl } from '../../primitives/intl/use-intl'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { kanbanAnnouncements } from './engine/kanban-announcements'
 import {
 	indexBoard,
@@ -228,7 +228,7 @@ export function useKanbanDrag<T, C extends KanbanColumnBase<T>>({
 				kanbanNames(containerRef),
 			),
 			screenReaderInstructions: {
-				draggable: intl.formatMessage(reorderMessages.liftInstructions),
+				draggable: intl.formatMessage(sortableMessages.liftInstructions),
 			},
 		}),
 		[intl, readColumns, readStartColumns, readKey, containerRef],

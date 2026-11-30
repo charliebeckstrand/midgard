@@ -6,10 +6,10 @@ import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useDeferredFloatingReference } from '../../hooks/use-deferred-floating-reference'
 import {
-	disclosureProps,
 	mergeTriggerProps,
 	TriggerChild,
 	triggerChild,
+	triggerDisclosureProps,
 } from '../../primitives/trigger/trigger-child'
 import { k } from '../../recipes/kata/popover'
 import { usePopoverContext } from './context'
@@ -122,7 +122,7 @@ export function PopoverTrigger({ children, className, ref, ...props }: PopoverTr
 				props={{
 					...childProps,
 					...wrapReferenceProps(childProps),
-					...disclosureProps(open, panelId, dialog ? 'dialog' : undefined, childProps),
+					...triggerDisclosureProps(open, panelId, dialog ? 'dialog' : undefined, childProps),
 				}}
 				ref={setTrigger}
 				slot="popover-trigger"
@@ -138,7 +138,7 @@ export function PopoverTrigger({ children, className, ref, ...props }: PopoverTr
 			{...wrapReferenceProps(props)}
 			ref={setTrigger}
 			type="button"
-			{...disclosureProps(open, panelId, dialog ? 'dialog' : undefined, props)}
+			{...triggerDisclosureProps(open, panelId, dialog ? 'dialog' : undefined, props)}
 			className={cn(slots.trigger, className)}
 		>
 			{children}

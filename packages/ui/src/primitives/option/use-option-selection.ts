@@ -44,7 +44,7 @@ export function useOptionSelection(
  *
  * @internal
  */
-export function hasSelection(value: unknown, multiple: boolean): boolean {
+export function hasOptionSelection(value: unknown, multiple: boolean): boolean {
 	return multiple
 		? Array.isArray(value) && value.length > 0
 		: value !== undefined && !Array.isArray(value)

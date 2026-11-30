@@ -1,8 +1,8 @@
 'use client'
 
 import { type RefCallback, useCallback } from 'react'
-import { FOCUSABLE_SELECTOR, isTabbable } from '../primitives/focus/focus-tabbable'
 import { isScrollOverflow } from '../utilities/scroll-overflow'
+import { FOCUSABLE_SELECTOR, isTabbable } from '../utilities/tabbable'
 import { observeScrollExtent } from './observe-scroll-extent'
 
 /**

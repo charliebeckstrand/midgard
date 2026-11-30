@@ -1,5 +1,5 @@
-import { selectedMessage } from '../../primitives/intl/intl-messages'
 import type { IntlShape } from '../../primitives/intl/types'
+import { selectMessages } from '../../primitives/select/select-messages'
 import { OPTION_SELECTOR } from './combobox-constants'
 
 /**
@@ -76,7 +76,7 @@ export function resolveInputDisplay<T>({
 		if (!displayValue || selected.length > 1) {
 			return summarize
 				? summarize(selected)
-				: intl.formatMessage(selectedMessage, { count: selected.length })
+				: intl.formatMessage(selectMessages.selected, { count: selected.length })
 		}
 
 		return displayValue(only)

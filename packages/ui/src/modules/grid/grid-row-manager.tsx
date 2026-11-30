@@ -9,8 +9,8 @@ import { IconButton } from '../../components/icon-button'
 import { Menu } from '../../components/menu'
 import { dataAttr } from '../../core/data-attr'
 import type { PaletteColor } from '../../core/recipe/colors'
-import { reorderMessages } from '../../primitives/intl/intl-reorder'
 import { useIntl } from '../../primitives/intl/use-intl'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import {
 	restrictToVerticalAxis,
 	useSortableList,
@@ -155,7 +155,7 @@ function GridRowManagerZone({ group, onRecolor, moves }: GridRowManagerZoneProps
 						{moves && (
 							<GridManagerMoveMenu itemKey={String(group.key)} moves={moves}>
 								<IconButton
-									aria-label={intl.formatMessage(reorderMessages.moveHandle, { item: label })}
+									aria-label={intl.formatMessage(sortableMessages.moveHandle, { item: label })}
 									icon={ArrowUpDown}
 								/>
 							</GridManagerMoveMenu>

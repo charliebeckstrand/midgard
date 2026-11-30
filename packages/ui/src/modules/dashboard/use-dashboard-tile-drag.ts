@@ -7,8 +7,8 @@ import {
 } from '@dnd-kit/core'
 import { type RefObject, useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
-import { reorderMessages } from '../../primitives/intl/intl-reorder'
 import { useIntl } from '../../primitives/intl/use-intl'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import {
 	type DashboardDragTravel,
 	type DashboardOffset,
@@ -83,7 +83,7 @@ export function useDashboardTileDrag(
 		useDraggable({
 			id,
 			disabled: !movable,
-			attributes: { roleDescription: intl.formatMessage(reorderMessages.draggableRole) },
+			attributes: { roleDescription: intl.formatMessage(sortableMessages.draggableRole) },
 		})
 
 	const owned = useDashboardStore(

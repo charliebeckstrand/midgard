@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { useKeyedStore } from '../../hooks/use-keyed-store'
-import type { PathnameStore } from './context'
+import type { CurrentPathStore } from './context'
 
 /** A {@link useKeyedStore} reader for exact matches. */
 function exactMatcher(pathname: string | undefined): (href: string) => boolean {
@@ -17,9 +17,9 @@ function prefixMatcher(pathname: string | undefined): (href: string) => boolean 
 }
 
 /**
- * Makes the {@link PathnameStore} of a provider from the current path.
+ * Makes the {@link CurrentPathStore} of a provider from the current path.
  *
- * @returns A store that keeps its identity. Pass it into {@link PathnameContext}.
+ * @returns A store that keeps its identity. Pass it into {@link CurrentPathContext}.
  *
  * @remarks
  * The hook publishes the path in a layout effect. A navigation therefore calls
@@ -28,7 +28,7 @@ function prefixMatcher(pathname: string | undefined): (href: string) => boolean 
  *
  * @internal
  */
-export function useCurrentPathStore(pathname: string | undefined): PathnameStore {
+export function useCurrentPathStore(pathname: string | undefined): CurrentPathStore {
 	const exact = useKeyedStore(pathname, exactMatcher)
 
 	const prefix = useKeyedStore(pathname, prefixMatcher)

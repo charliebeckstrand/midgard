@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
-import type { PathMatch } from '../../primitives/current/context'
+import type { CurrentPathMatch } from '../../primitives/current/context'
 import { useCurrentItem } from '../../primitives/current/use-current'
 import { useCurrentPathMatch } from '../../primitives/current/use-current-path'
 import { OffcanvasContext } from '../../primitives/offcanvas/context'
@@ -40,7 +40,7 @@ export type NavItemProps = {
 	 * to stay current on each path under the `href`, as a section root does.
 	 * @defaultValue 'exact'
 	 */
-	match?: PathMatch
+	match?: CurrentPathMatch
 	/** Classes for the inner button or link. The wrapper of the row does not take them. */
 	className?: string
 	/**
@@ -68,7 +68,7 @@ type NavItemOptions = {
 	value?: string
 	/** The link of the item. Without `current` or `value`, `current` resolves against the `pathname` of `UIProvider`. */
 	href?: string
-	match?: PathMatch
+	match?: CurrentPathMatch
 	closeOnClick?: boolean
 	onClick?: NavItemProps['onClick']
 }

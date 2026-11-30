@@ -133,7 +133,7 @@ export function TriggerChild({ child, props, ref, slot, className }: TriggerChil
  *
  * @internal
  */
-export function cloneWithAction(
+export function cloneTriggerWithAction(
 	child: ReactElement<{ onClick?: MouseEventHandler }>,
 	action: MouseEventHandler,
 	props?: Record<string, unknown>,
@@ -158,7 +158,7 @@ export function cloneWithAction(
  * cloned child, or the props of the own element of the trigger.
  * @internal
  */
-export function disclosureProps(
+export function triggerDisclosureProps(
 	open: boolean,
 	controls: string,
 	haspopup: 'dialog' | 'menu' | undefined,

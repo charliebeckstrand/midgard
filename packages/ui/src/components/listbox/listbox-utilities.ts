@@ -1,6 +1,6 @@
 import { createElement, Fragment, type ReactNode } from 'react'
-import { selectedMessage } from '../../primitives/intl/intl-messages'
 import type { IntlShape } from '../../primitives/intl/types'
+import { selectMessages } from '../../primitives/select/select-messages'
 import { capitalizeFirst } from '../../utilities/capitalize-first'
 
 /**
@@ -41,7 +41,7 @@ export function resolveLabel<T>({
 
 		if (display && values.length <= 3) return joinLabels(values.map(display))
 
-		return intl.formatMessage(selectedMessage, { count: values.length })
+		return intl.formatMessage(selectMessages.selected, { count: values.length })
 	}
 
 	if (value !== undefined && !Array.isArray(value) && display) return display(value)

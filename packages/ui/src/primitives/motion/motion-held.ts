@@ -1,4 +1,4 @@
-import type { MountHoldState } from './use-mount'
+import type { MountHoldState } from '../mount/use-mount'
 
 /**
  * The recipe preset a disclosure panel animates with: the `AnimatePresence`

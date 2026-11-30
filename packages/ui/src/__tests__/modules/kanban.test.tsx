@@ -13,7 +13,7 @@ import {
 } from '../../modules/kanban'
 import { ControlLockContext } from '../../primitives/control/context'
 import { intlEn } from '../../primitives/intl/intl-catalog'
-import { reorderMessages } from '../../primitives/intl/intl-reorder'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import {
 	allBySlot,
 	ariaTarget,
@@ -835,7 +835,7 @@ describe('Kanban drag instructions', () => {
 
 		const instructions = ariaTarget(handle, 'aria-describedby')
 
-		expect(instructions).toHaveTextContent(intlEn.formatMessage(reorderMessages.liftInstructions))
+		expect(instructions).toHaveTextContent(intlEn.formatMessage(sortableMessages.liftInstructions))
 	})
 })
 

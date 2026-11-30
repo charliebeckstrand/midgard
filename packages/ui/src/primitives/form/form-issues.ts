@@ -5,6 +5,6 @@
  *
  * @internal
  */
-export function hasIssues(issues: string[] | undefined): boolean {
+export function hasFormIssues(issues: string[] | undefined): boolean {
 	return issues !== undefined && issues.length > 0
 }

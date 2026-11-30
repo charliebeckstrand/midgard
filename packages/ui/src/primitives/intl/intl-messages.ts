@@ -1,7 +1,6 @@
 import {
 	defineMessage as formatjsDefineMessage,
 	defineMessages as formatjsDefineMessages,
-	type TypedMessageDescriptor,
 } from '@formatjs/intl'
 
 // A unit outside `primitives/intl` defines its messages with these, because
@@ -9,6 +8,7 @@ import {
 // Biome plugin). The module has no `'use client'`, so a server module and a
 // pure engine can define messages. `pnpm intl` finds a call of
 // `defineMessages` by its name, not by the module it comes from.
+
 /**
  * Defines one message: an `id`, an English `defaultMessage` in ICU syntax, and
  * a `description` for the translator. Give the values of the message as the
@@ -84,18 +84,4 @@ export const intlMessages = defineMessages({
 		defaultMessage: 'System',
 		description: 'A setting that follows the setting of the operating system or the browser.',
 	},
-})
-
-/**
- * The summary of a picker that holds more than one selected item, such as
- * "3 selected". It takes the `count` of the items.
- *
- * @internal
- */
-export const selectedMessage: TypedMessageDescriptor<{ count: number }> = defineMessage<{
-	count: number
-}>({
-	id: 'ui.common.selected',
-	defaultMessage: '{count, plural, other {# selected}}',
-	description: 'The summary of a picker that holds more than one selected item.',
 })

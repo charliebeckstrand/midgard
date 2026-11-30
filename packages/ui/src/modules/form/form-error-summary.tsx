@@ -11,7 +11,7 @@ import {
 	useFormFailures,
 	useFormFieldTargets,
 	useFormResets,
-	useRegisterSummary,
+	useRegisterFormSummary,
 } from '../../primitives/form/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
@@ -95,7 +95,7 @@ export function FormErrorSummary({
 	const targets = useFormFieldTargets()
 
 	// The form leaves the focus to a mounted summary after a refused submit.
-	useRegisterSummary()
+	useRegisterFormSummary()
 
 	const failures = useFormFailures()
 

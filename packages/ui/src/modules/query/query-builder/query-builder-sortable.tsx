@@ -29,13 +29,13 @@ import { useControlLock } from '../../../primitives/control/context'
 import { focusFromInput } from '../../../primitives/focus/focus-from-input'
 import { Glyph } from '../../../primitives/glyph/glyph'
 import { IntlMessage } from '../../../primitives/intl'
-import {
-	droppedText,
-	movedText,
-	reorderMessages,
-	returnedText,
-} from '../../../primitives/intl/intl-reorder'
 import { useIntl } from '../../../primitives/intl/use-intl'
+import {
+	sortableDroppedText,
+	sortableMessages,
+	sortableMovedText,
+	sortableReturnedText,
+} from '../../../primitives/sortable/sortable-messages'
 import { k } from '../../../recipes/kata/query-builder'
 import { hasBrowserModifier } from '../../../utilities/modifier-keys'
 import { describeNode } from '../engine/query-announcements'
@@ -284,7 +284,7 @@ export function QueryBuilderSortable({
 		moveInto(id, target.id, index)
 
 		announce(
-			movedText(intl, name(id), {
+			sortableMovedText(intl, name(id), {
 				position: index + 1,
 				total: target.children.length + 1,
 				container: groupName(target),
@@ -321,7 +321,7 @@ export function QueryBuilderSortable({
 		} else move(id, origin.index)
 
 		announce(
-			returnedText(intl, name(id), {
+			sortableReturnedText(intl, name(id), {
 				position: origin.index + 1,
 				total: from.children.length + (here === -1 ? 1 : 0),
 				container: groupName(from),
@@ -446,7 +446,7 @@ export function QueryBuilderSortable({
 			moveInto(id, target.id, index)
 
 			announce(
-				droppedText(intl, name(id), {
+				sortableDroppedText(intl, name(id), {
 					position: index + 1,
 					total: target.children.length + 1,
 					container: groupName(target),
@@ -574,7 +574,7 @@ export function QueryBuilderSortable({
 				</Reorder.Group>
 			</LazyMotion>
 			<div hidden id={describedBy}>
-				<IntlMessage message={reorderMessages.liftInstructions} />
+				<IntlMessage message={sortableMessages.liftInstructions} />
 			</div>
 		</>
 	)

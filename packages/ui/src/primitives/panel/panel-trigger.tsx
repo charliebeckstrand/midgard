@@ -5,10 +5,10 @@ import type { ComponentProps, MouseEvent, MouseEventHandler, ReactNode, Ref } fr
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { focusFromInput } from '../focus/focus-from-input'
 import {
-	disclosureProps,
 	mergeTriggerProps,
 	TriggerChild,
 	triggerChild,
+	triggerDisclosureProps,
 } from '../trigger/trigger-child'
 import { usePanelState } from './context'
 
@@ -80,7 +80,7 @@ export function PanelTrigger({ children, ref, onClick, ...props }: PanelTriggerP
 							checkForDefaultPrevented: false,
 						},
 					),
-					...disclosureProps(open, panelId, 'dialog', childProps),
+					...triggerDisclosureProps(open, panelId, 'dialog', childProps),
 				}}
 				ref={childRef}
 				slot="panel-trigger"
@@ -97,7 +97,7 @@ export function PanelTrigger({ children, ref, onClick, ...props }: PanelTriggerP
 			// The open is the activation of the trigger, so a consumer's
 			// preventDefault() does not cancel it (CONVENTIONS.md §3.9).
 			onClick={composeEventHandlers(onClick, handleClick, { checkForDefaultPrevented: false })}
-			{...disclosureProps(open, panelId, 'dialog', props)}
+			{...triggerDisclosureProps(open, panelId, 'dialog', props)}
 		>
 			{children}
 		</button>

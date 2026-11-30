@@ -28,7 +28,7 @@ const HANDLER_KEY = /^on[A-Z]/
  * @returns The merged props.
  * @internal
  */
-export function mergeRenderProps(renderProps: Props, resolved: Props): Props {
+export function mergePolymorphicRenderProps(renderProps: Props, resolved: Props): Props {
 	const merged: Props = { ...renderProps }
 
 	for (const [key, value] of Object.entries(resolved)) {

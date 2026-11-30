@@ -1,5 +1,5 @@
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
-import { getTabbableElements } from '../../primitives/focus/focus-tabbable'
+import { getTabbableElements } from '../../utilities/tabbable'
 
 /**
  * Compares two elements by their position in the document. An element that

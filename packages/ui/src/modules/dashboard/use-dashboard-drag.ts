@@ -9,9 +9,9 @@ import type {
 } from '@dnd-kit/core'
 import { type RefObject, useCallback, useId, useMemo, useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { reorderMessages } from '../../primitives/intl/intl-reorder'
 import type { IntlShape } from '../../primitives/intl/types'
 import { useIntl } from '../../primitives/intl/use-intl'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { useSortableSensors } from '../../primitives/sortable/use-sortable-sensors'
 import { clamp } from '../../utilities/clamp'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
@@ -671,7 +671,7 @@ export function useDashboardDrag({
 		() => ({
 			announcements,
 			screenReaderInstructions: {
-				draggable: intl.formatMessage(reorderMessages.sensorInstructions),
+				draggable: intl.formatMessage(sortableMessages.sensorInstructions),
 			},
 		}),
 		[announcements, intl],

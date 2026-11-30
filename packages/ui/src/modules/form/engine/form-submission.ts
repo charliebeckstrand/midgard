@@ -1,4 +1,4 @@
-import { hasIssues } from '../../../primitives/form/form-issues'
+import { hasFormIssues } from '../../../primitives/form/form-issues'
 import { normalizeIssues, runFormRule, runValidators } from './form-validate'
 import type { Errors, Touched, Validators } from './types'
 
@@ -41,7 +41,7 @@ export function validateSubmit<T extends Record<string, unknown>>(
 		touched,
 		errors,
 		formError,
-		refused: formError !== null || Object.values(errors).some(hasIssues),
+		refused: formError !== null || Object.values(errors).some(hasFormIssues),
 	}
 }
 
@@ -57,7 +57,7 @@ export function invalidFields(errors: Errors): Record<string, string[]> {
 	for (const key in errors) {
 		const issues = errors[key]
 
-		if (issues && hasIssues(issues)) result[key] = issues
+		if (issues && hasFormIssues(issues)) result[key] = issues
 	}
 
 	return result
@@ -107,7 +107,7 @@ export function extractFormError(raw: unknown): string | null {
 export function hasFieldIssues(
 	fieldErrors: Record<string, string | string[] | undefined>,
 ): boolean {
-	return Object.values(fieldErrors).some((entry) => hasIssues(normalizeIssues(entry)))
+	return Object.values(fieldErrors).some((entry) => hasFormIssues(normalizeIssues(entry)))
 }
 
 /**

@@ -1,6 +1,6 @@
-import { getTabbableElements } from '../../../../primitives/focus/focus-tabbable'
 import { getOrCompute } from '../../../../utilities/get-or-compute'
 import { isComposing } from '../../../../utilities/is-composing'
+import { getTabbableElements } from '../../../../utilities/tabbable'
 import type { GridCellRef } from '../../grid-editing-types'
 import { GRID_ROLE } from '../grid-constants'
 
