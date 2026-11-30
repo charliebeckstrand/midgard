@@ -38,6 +38,7 @@ import type { GridSortState } from './context'
 import { isDataColumn } from './engine/grid-column/data'
 import { columnLabel } from './engine/grid-column/label'
 import type { GridExportAction } from './engine/grid-export/types'
+import type { GridGroupByContextValue } from './engine/grid-group/resolve'
 import { gridMessages } from './engine/grid-messages'
 import {
 	isLocked,
@@ -217,16 +218,12 @@ export type PinColumn = (column: string | number, side: PinSide | false) => void
 /**
  * The group-by toggle a `groupable` column's header menu offers. It holds the
  * active grouped column id, and the write-back that groups by a column (or
- * `null` to ungroup). `null` at the call site turns the menu's group item off.
+ * `null` to ungroup), as the group-by context gives them. `null` at the call
+ * site turns the menu's group item off.
  *
  * @internal
  */
-export type GridGroupByMenu = {
-	/** The active grouped column id, or `null` when ungrouped. */
-	grouping: (string | number) | null
-	/** Groups by a column, or ungroups with `null`: through the `groupBy` binding. */
-	setGrouping: (next: (string | number) | null) => void
-}
+export type GridGroupByMenu = Pick<GridGroupByContextValue, 'grouping' | 'setGrouping'>
 
 /**
  * The table-wide column manager as a menu row, or nothing when no manager is
