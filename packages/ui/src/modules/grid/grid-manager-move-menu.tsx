@@ -33,8 +33,8 @@ type GridManagerMoveMenuProps = {
  * bottom". It is the single-pointer path of the drag grip of the row (WCAG
  * 2.5.7). A move commits through the callback that a drop calls, and the live
  * region announces the new place. The menu reads the moves when it opens, and
- * it offers only the moves that change the place of the item. The row manager
- * and the group editor share it.
+ * it offers only the moves that change the place of the item. The column
+ * manager, the row manager, and the group editor share it.
  *
  * @internal
  */

@@ -1,6 +1,7 @@
 'use client'
 
 import { type RefObject, useLayoutEffect, useState } from 'react'
+import { readScrollMargin } from '../../utilities/scroll-margin'
 import { stickyEdgeInsets } from './engine/grid-sticky-insets'
 
 /** The scroll margin and the start and end padding of the window, in pixels. @internal */
@@ -53,16 +54,10 @@ export function useGridWindowOffsets(
 		if (!body || !scroller || !table) return
 
 		const measure = () => {
-			const scrollMargin =
-				body.getBoundingClientRect().top -
-				scroller.getBoundingClientRect().top -
-				scroller.clientTop +
-				scroller.scrollTop
-
 			const chrome = stickyEdgeInsets(body, stickyHeader)
 
 			const next: GridWindowOffsets = {
-				scrollMargin,
+				scrollMargin: readScrollMargin(body, scroller),
 				scrollPaddingStart: chrome.top,
 				scrollPaddingEnd: chrome.bottom,
 			}
@@ -78,7 +73,8 @@ export function useGridWindowOffsets(
 		if (typeof ResizeObserver === 'undefined') return
 
 		// A head that resizes changes the table size, and so does a new-row slot
-		// that mounts, resizes, or unmounts.
+		// that mounts, resizes, or unmounts. The table is the content of the
+		// scroller, so it is the one box to observe (see `observeAncestors`).
 		const observer = new ResizeObserver(measure)
 
 		observer.observe(table)
