@@ -11,9 +11,8 @@ import {
 	GROUP_PREFIX,
 	isGroupDragId,
 	moveBetweenZones,
-	recolorGroupIn,
+	patchGroupIn,
 	removeGroupFrom,
-	renameGroupIn,
 	reorderGroups,
 	settleDragEnd,
 	UNGROUPED,
@@ -48,11 +47,11 @@ describe('group manager reducers', () => {
 	})
 
 	it('renames and recolors a group without touching others', () => {
-		expect(renameGroupIn(groups, 'g1', 'Renamed')[0]?.title).toBe('Renamed')
+		expect(patchGroupIn(groups, 'g1', { title: 'Renamed' })[0]?.title).toBe('Renamed')
 
-		expect(recolorGroupIn(groups, 'g2', 'violet')[1]?.color).toBe('violet')
+		expect(patchGroupIn(groups, 'g2', { color: 'violet' })[1]?.color).toBe('violet')
 
-		expect(recolorGroupIn(groups, 'g2', 'violet')[0]).toBe(groups[0])
+		expect(patchGroupIn(groups, 'g2', { color: 'violet' })[0]).toBe(groups[0])
 	})
 
 	it('moves a column into a group, pulling it from any prior group', () => {

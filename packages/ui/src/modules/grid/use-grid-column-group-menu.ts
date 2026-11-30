@@ -5,7 +5,7 @@ import { useIntl } from '../../primitives/intl/use-intl'
 import { columnLabel } from './engine/grid-column/label'
 import type { GridMenuResolution } from './engine/grid-menu-targeting'
 import { gridMessages } from './engine/grid-messages'
-import { recolorGroupIn } from './engine/grid-zone/map'
+import { patchGroupIn } from './engine/grid-zone/map'
 import { columnGroupMenuItems } from './grid-context-menu-utilities'
 import type { GridColumnGroup } from './grid-group-types'
 
@@ -43,7 +43,7 @@ export function useGridColumnGroupMenu(args: {
 			const items = columnGroupMenuItems({
 				intl,
 				group,
-				onClearColor: () => setGroups(recolorGroupIn(groups, group.id, undefined)),
+				onClearColor: () => setGroups(patchGroupIn(groups, group.id, { color: undefined })),
 				chooseColumns,
 				manageLabel,
 			})

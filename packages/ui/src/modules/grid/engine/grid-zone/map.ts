@@ -82,22 +82,16 @@ export function removeGroupFrom(groups: GridColumnGroup[], id: string | number):
 	return groups.filter((group) => group.id !== id)
 }
 
-/** Sets a group's title. @internal */
-export function renameGroupIn(
+/**
+ * Sets the title or the color of a group. A `color` of `undefined` clears the
+ * color. The other groups keep their identity. @internal
+ */
+export function patchGroupIn(
 	groups: GridColumnGroup[],
 	id: string | number,
-	title: string,
+	patch: { title: string } | { color: PaletteColor | undefined },
 ): GridColumnGroup[] {
-	return groups.map((group) => (group.id === id ? { ...group, title } : group))
-}
-
-/** Sets (or clears) a group's color. @internal */
-export function recolorGroupIn(
-	groups: GridColumnGroup[],
-	id: string | number,
-	color: PaletteColor | undefined,
-): GridColumnGroup[] {
-	return groups.map((group) => (group.id === id ? { ...group, color } : group))
+	return groups.map((group) => (group.id === id ? { ...group, ...patch } : group))
 }
 
 /**
