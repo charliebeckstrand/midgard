@@ -12,13 +12,14 @@ export const k = defineKata({
 	// `inline` restates the display of an anchor. The tooltip trigger slot puts
 	// `inline-flex` ahead of the class of the link, and an inline-flex box does
 	// not wrap across lines in running text. A host that renders through Link,
-	// such as a Button with `href`, sets its own display after this one.
+	// such as a Badge with `render={<Link />}`, sets its own display after this
+	// one.
 	base: ['inline', rounded.sm, focus.ring],
 	color: {
 		...palette.bare,
 		// One class for both modes. A `dark:` half would outlive the merge with a host
-		// whose own text color has no `dark:` form, such as a solid Button or Badge that
-		// renders through Link, and would win over that color in dark mode.
+		// whose own text color has no `dark:` form, such as a solid Badge that renders
+		// through Link, and would win over that color in dark mode.
 		current: 'text-current',
 	},
 	// An underline at rest: with the default `current` color, it is the only
