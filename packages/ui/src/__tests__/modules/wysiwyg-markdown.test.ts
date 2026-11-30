@@ -1,12 +1,16 @@
 // @vitest-environment node
 
 import { Node } from 'prosemirror-model'
+import { TextSelection } from 'prosemirror-state'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Markdown } from '../../components/markdown'
 import { parseMarkdown } from '../../modules/wysiwyg/engine/wysiwyg-markdown/parse'
-import { serializeMarkdown } from '../../modules/wysiwyg/engine/wysiwyg-markdown/serialize'
+import {
+	clipboardText,
+	serializeMarkdown,
+} from '../../modules/wysiwyg/engine/wysiwyg-markdown/serialize'
 import { schema } from '../../modules/wysiwyg/engine/wysiwyg-schema'
 
 const roundTrip = (source: string) => serializeMarkdown(parseMarkdown(source))
@@ -376,5 +380,57 @@ describe('wysiwyg markdown', () => {
 		])
 
 		expect(serializeMarkdown(doc)).toBe('a')
+	})
+})
+
+describe('the plain text of a copy', () => {
+	/** The plain text of a copy of `source` from the start of `from` to the end of `to`. */
+	function copy(source: string, from: string, to = from): string {
+		const doc = parseMarkdown(source)
+
+		let start = -1
+
+		let end = -1
+
+		doc.descendants((node, pos) => {
+			if (!node.isText) return
+
+			const text = node.text ?? ''
+
+			if (start < 0 && text.includes(from)) start = pos + text.indexOf(from)
+
+			if (text.includes(to)) end = pos + text.indexOf(to) + to.length
+		})
+
+		return clipboardText(TextSelection.create(doc, start, end).content())
+	}
+
+	const code = '```js\nconst a = 5*3\nconst b = 1\n```'
+
+	it.each([
+		['a line of a code block', code, 'const a', '5*3', 'const a = 5*3'],
+		['all the code of a code block', code, 'const a', 'b = 1', 'const a = 5*3\nconst b = 1'],
+		[
+			'code in a list item',
+			`- item\n\n  ${code.replaceAll('\n', '\n  ')}`,
+			'const a',
+			'5*3',
+			'const a = 5*3',
+		],
+	])('is the code for %s', (_, source, from, to, text) => {
+		expect(copy(source, from, to)).toBe(text)
+	})
+
+	it.each([
+		['text with a format', '**bold** 5*3', 'bold', '3', '**bold** 5\\*3'],
+		[
+			'a code block and the text after it',
+			`${code}\n\nafter`,
+			'b = 1',
+			'after',
+			'```js\nb = 1\n```\n\nafter',
+		],
+	])('is the Markdown of %s', (_, source, from, to, markdown) => {
+		expect(copy(source, from, to)).toBe(markdown)
 	})
 })

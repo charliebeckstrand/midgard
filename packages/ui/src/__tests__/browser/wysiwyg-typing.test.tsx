@@ -410,6 +410,40 @@ describe('Wysiwyg (real browser)', () => {
 		expect(value()).toBe('Ship it')
 	})
 
+	it('copies a line of a code block as its code, and other text as Markdown', async () => {
+		renderUI(<Notes initial={'```\nrm *.log\n```\n\n**Done** 5*3'} />)
+
+		const field = await editable()
+
+		const copied = () => {
+			const data = new DataTransfer()
+
+			field.dispatchEvent(
+				new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true }),
+			)
+
+			return data.getData('text/plain')
+		}
+
+		const select = (node: Node) => {
+			const range = document.createRange()
+
+			range.selectNodeContents(node)
+
+			window.getSelection()?.removeAllRanges()
+
+			window.getSelection()?.addRange(range)
+		}
+
+		select(field.querySelector('pre code') as Node)
+
+		await waitFor(() => expect(copied()).toBe('rm *.log'))
+
+		select(field.querySelector('p') as Node)
+
+		await waitFor(() => expect(copied()).toBe('**Done** 5\\*3'))
+	})
+
 	it('links new text in place of the whole doc after Mod+A', async () => {
 		renderUI(<Notes initial="hello" />)
 

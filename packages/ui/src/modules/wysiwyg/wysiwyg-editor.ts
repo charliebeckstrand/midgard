@@ -35,7 +35,7 @@ import {
 import { HELD, wysiwygHeld } from './engine/wysiwyg-held'
 import { fenceOnEnter, wysiwygInputRules } from './engine/wysiwyg-input-rules'
 import { parseMarkdown } from './engine/wysiwyg-markdown/parse'
-import { serializeMarkdown, serializeMarkdownRanges } from './engine/wysiwyg-markdown/serialize'
+import { clipboardText, serializeMarkdownRanges } from './engine/wysiwyg-markdown/serialize'
 import { holdsRange, wysiwygRanges } from './engine/wysiwyg-ranges'
 import { isEmptyDoc, schema } from './engine/wysiwyg-schema'
 import type {
@@ -340,11 +340,7 @@ export function createWysiwygEditor(
 		// Plain text that the reader pastes is Markdown. ProseMirror pastes text in
 		// a code block as it is, and does not call this parser for it.
 		clipboardTextParser: (text) => Slice.maxOpen(parseMarkdown(text).content),
-		clipboardTextSerializer: (slice) => {
-			const doc = schema.topNodeType.createAndFill(null, slice.content)
-
-			return doc ? serializeMarkdown(doc) : slice.content.textBetween(0, slice.content.size, '\n\n')
-		},
+		clipboardTextSerializer: clipboardText,
 		dispatchTransaction: (tr: Transaction) => {
 			const next = view.state.apply(tr)
 
