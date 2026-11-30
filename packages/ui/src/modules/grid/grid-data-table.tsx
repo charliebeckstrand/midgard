@@ -8,7 +8,6 @@ import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/grid'
 import type { scale } from '../../recipes/kata/table'
 import { GridHighlightContext, GridNavContext } from './context'
-import { condensedTableClass, settleBodyClass, stripedForOutline } from './engine/grid-data/classes'
 import type { GridFitMode } from './engine/grid-sizing/fit-layout'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { GridBody } from './grid-body'
@@ -167,11 +166,17 @@ export function GridDataTable<T>({
 				size={density}
 				bleed={table.bleed}
 				outline={table.outline}
-				striped={stripedForOutline(table.striped, table.outline)}
+				// An outlined grid pairs its cell rules with odd-row zebra, so a bare
+				// `striped` reads as `'odd'`. An explicit parity passes through.
+				striped={table.outline && table.striped === true ? 'odd' : table.striped}
 				hover={table.hover}
-				className={condensedTableClass(
-					table.condensed,
-					cn(k.table, table.className, settleBodyClass(table.settling)),
+				// The settle wash of a server sort, and the cell font of `condensed`, which
+				// the `<table>` casts onto the cells (see `kata/grid` `condensed`).
+				className={cn(
+					k.table,
+					table.className,
+					table.settling && k.body.settling,
+					table.condensed && k.condensed.font,
 				)}
 				tableProps={resolveTableProps({
 					intl,

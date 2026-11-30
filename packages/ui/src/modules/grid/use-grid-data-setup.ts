@@ -4,7 +4,6 @@ import { useComposedRefs } from 'motion/react'
 import { type RefCallback, useEffect, useRef } from 'react'
 import { useDensityStep } from '../../primitives/density/use-density-step'
 import { useIntl } from '../../primitives/intl/use-intl'
-import { resolveStep } from './engine/grid-data/classes'
 import { assertProps } from './engine/grid-data/guards'
 import { resolveCursorRequest } from './grid-data-resolvers'
 import type { GridDataProps, GridEditSource } from './grid-data-types'
@@ -96,7 +95,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 	// table. Without it, the table writes no scope, and the cells, the resize
 	// metrics, and the reveal padding take the step of the nearest scope in CSS.
 	// So the server markup is right at the first paint.
-	const density = resolveStep(condensed, size)
+	const density = condensed ? 'sm' : size
 
 	// Read here, above the scope of the table, so it is the density *surrounding*
 	// the grid: what an overlay the grid spawns renders at (see
