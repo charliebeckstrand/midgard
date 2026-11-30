@@ -10,7 +10,7 @@ import { Placeholder } from './placeholder'
 // read no context. A sized recipe takes its size from the explicit prop, with
 // `md` as the default. A density recipe takes the step of its nearest density
 // scope, and an explicit `size` makes it a scope. The composer of the loading
-// tree (a Suspense fallback, `<ReadyReveal placeholder>`) knows the size and
+// tree (a Suspense fallback, `<Reveal fallback>`) knows the size and
 // passes it.
 
 type BaseSkeletonRecipe = {

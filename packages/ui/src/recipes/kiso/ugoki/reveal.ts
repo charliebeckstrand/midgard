@@ -1,6 +1,6 @@
 /**
  * Ugoki reveal: the tween of the crossfade from a placeholder to its content.
- * `<ReadyReveal>` writes its own targets and reads this tween.
+ * `<Reveal>` writes its own targets and reads this tween.
  *
  * Layer: kiso · Concern: content reveal
  */

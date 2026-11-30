@@ -1727,6 +1727,10 @@
 		"defaultMessage": "Category",
 		"description": "Text of a demo in the docs, in modules/form/filters/with-date-picker.tsx."
 	},
+	"docs.demo.295cd2a0ea7e": {
+		"defaultMessage": "Loading the form",
+		"description": "Text of a demo in the docs as loadingLabel, in primitives/skeleton/form.tsx."
+	},
 	"docs.demo.296053e54c31": {
 		"defaultMessage": "Last cell click:",
 		"description": "Text of a demo in the docs, in modules/grid/events/cell-click.tsx."
@@ -5069,7 +5073,7 @@
 	},
 	"docs.demo.dc380888c4e2": {
 		"defaultMessage": "Loading",
-		"description": "Text of a demo in the docs, in components/loading/inside-a-button.tsx."
+		"description": "Text of a demo in the docs, in components/loading/inside-a-button.tsx, primitives/skeleton/form.tsx."
 	},
 	"docs.demo.dc62b1ee6323": {
 		"defaultMessage": "The operating ceiling of the budget.",
@@ -6941,7 +6945,7 @@
 	},
 	"docs.prop.loading": {
 		"defaultMessage": "Loading",
-		"description": "The label of a field of a playground in the docs. The field sets the prop loading of Button, IconButton, MapPlat, SearchInput."
+		"description": "The label of a field of a playground in the docs. The field sets the prop loading of Button, IconButton, MapPlat, Reveal, SearchInput."
 	},
 	"docs.prop.lockable": {
 		"defaultMessage": "Lockable",
@@ -7262,10 +7266,6 @@
 	"docs.prop.readOnly": {
 		"defaultMessage": "Read only",
 		"description": "The label of a field of a playground in the docs. The field sets the prop readOnly of AddressInput, Calendar, Checkbox, ColorPicker, Combobox, Control, DatePicker, Fieldset, FileUploadDrop, Listbox, QueryBuilder, Radio, Rating, Select, SignaturePad, Slider, Switch, TagInput, Wysiwyg."
-	},
-	"docs.prop.ready": {
-		"defaultMessage": "Ready",
-		"description": "The label of a field of a playground in the docs. The field sets the prop ready of ReadyReveal."
 	},
 	"docs.prop.recede": {
 		"defaultMessage": "Recede",

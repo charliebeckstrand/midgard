@@ -1,4 +1,4 @@
-import api from 'virtual:docs/api/primitives/ready-reveal'
+import api from 'virtual:docs/api/primitives/reveal'
 import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
 import Form from './form.tsx'
 import SkeletonPlayground from './playground.tsx'

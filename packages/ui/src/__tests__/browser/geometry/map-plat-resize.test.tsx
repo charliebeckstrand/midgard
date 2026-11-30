@@ -111,7 +111,7 @@ describe('MapPlat free-form fill sizing, aspectRatio={false} (real browser)', ()
 describe('MapPlat free-form fill sizing in a grid cell (real browser)', () => {
 	it('returns to the height of its cell after the width shrinks and grows again', async () => {
 		// A `1fr` grid row keeps the automatic minimum of its item, so the row is as
-		// tall as the content of its cell. `ReadyReveal` is such a grid. An SVG in
+		// tall as the content of its cell. `Reveal` is such a grid. An SVG in
 		// flow gave the cell a height from its `viewBox` ratio: a narrow frame made
 		// the plot square, and a wide frame then kept the square height and made the
 		// plot taller than its cell.

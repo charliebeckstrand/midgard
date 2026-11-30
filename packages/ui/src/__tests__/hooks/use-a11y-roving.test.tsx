@@ -724,7 +724,7 @@ describe('useA11yRoving: inert items', () => {
 		return { container, options }
 	}
 
-	/** Moves `container` into an inert layer, as a closing popup or a not-ready reveal holds it. */
+	/** Moves `container` into an inert layer, as a closing popup or a loading reveal holds it. */
 	function underInertLayer(container: HTMLElement) {
 		const layer = attach(document.createElement('div'))
 
@@ -870,8 +870,8 @@ describe('useA11yRoving: inert items', () => {
 	})
 
 	it('seats the resting stop when the container mounts under an inert ancestor', () => {
-		// A widget can mount inside an inert layer, such as a ReadyReveal that is
-		// not ready. Its Tab stop must be in place when the layer goes live.
+		// A widget can mount inside an inert layer, such as the content of a
+		// loading Reveal. Its Tab stop must be in place when the layer goes live.
 		const { container, options } = makeOptions(['0', '1', '2'])
 
 		underInertLayer(container)

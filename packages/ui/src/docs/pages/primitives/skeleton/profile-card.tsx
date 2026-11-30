@@ -1,7 +1,7 @@
 import { Avatar, AvatarSkeleton } from 'ui/avatar'
 import { Card, CardBody, CardHeader } from 'ui/card'
 import { Heading, HeadingSkeleton } from 'ui/heading'
-import { ReadyReveal } from 'ui/primitives/ready-reveal'
+import { Reveal } from 'ui/primitives/reveal'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text, TextSkeleton } from 'ui/text'
@@ -14,23 +14,23 @@ export default function ProfileCard() {
 		<Card>
 			<CardHeader>
 				<Flex gap="md">
-					<ReadyReveal ready={false} placeholder={<AvatarSkeleton />}>
+					<Reveal loading fallback={<AvatarSkeleton />}>
 						<Avatar initials={arlene.initials} />
-					</ReadyReveal>
+					</Reveal>
 					<Stack gap="xs" flex="1">
-						<ReadyReveal ready={false} placeholder={<HeadingSkeleton level={3} />}>
+						<Reveal loading fallback={<HeadingSkeleton level={3} />}>
 							<Heading level={3}>{arlene.name}</Heading>
-						</ReadyReveal>
-						<ReadyReveal ready={false} placeholder={<TextSkeleton />}>
+						</Reveal>
+						<Reveal loading fallback={<TextSkeleton />}>
 							<Text tone="muted">Senior engineer</Text>
-						</ReadyReveal>
+						</Reveal>
 					</Stack>
 				</Flex>
 			</CardHeader>
 			<CardBody>
-				<ReadyReveal ready={false} placeholder={<TextSkeleton />}>
+				<Reveal loading fallback={<TextSkeleton />}>
 					<Text tone="muted">Arlene builds design systems and component libraries.</Text>
-				</ReadyReveal>
+				</Reveal>
 			</CardBody>
 		</Card>
 	)
