@@ -633,7 +633,7 @@ export function Combobox<T>({
 		[handleKeyDown],
 	)
 
-	const keyboardSettled = useKeyboardSettled()
+	const { schedule: keyboardSettled, cancel: cancelPendingOpen } = useKeyboardSettled()
 
 	const {
 		query,
@@ -661,6 +661,7 @@ export function Combobox<T>({
 		onOpenChange,
 		onQueryChange,
 		setValue,
+		cancelPendingOpen,
 	})
 
 	// The panel mounts with each open, and its "No results" line only changes

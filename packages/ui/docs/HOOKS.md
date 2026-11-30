@@ -82,7 +82,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 | Hook | Summary |
 |---|---|
 | `useKeyboardLifted` | Lifted-item state for keyboard reordering, which announces the lift and the drop in the language of the reader. The lift drops when the surface turns disabled. A lift holds the order of the start, and `takeOrigin` gives it back after a move, so Escape can cancel. |
-| `useKeyboardSettled` | Defers a callback until the virtual keyboard settles; fires immediately on desktop. |
+| `useKeyboardSettled` | Defers a callback until the virtual keyboard settles; fires immediately on desktop. `cancel` drops a pending callback. |
 | `useHoverAcrossScroll` | Hides a chart/map tooltip while scrolling and recomputes hover at the pointer once the scroll settles. |
 
 ### Accessibility

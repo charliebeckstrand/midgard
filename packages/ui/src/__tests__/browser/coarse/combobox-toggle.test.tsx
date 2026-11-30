@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { commands } from 'vitest/browser'
 import { Combobox, ComboboxLabel, ComboboxOption } from '../../../components/combobox'
 import { scale } from '../../../recipes/kata/combobox'
-import { getSlot, renderUI, screen } from '../../helpers'
+import { frames, getSlot, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { budget } from '../helpers/wall-clock'
 
@@ -17,6 +17,9 @@ import { budget } from '../helpers/wall-clock'
  */
 
 const TOGGLE = '[data-slot="combobox-toggle"]'
+
+/** More frames than an open waits for a keyboard that does not come (`useKeyboardSettled`). */
+const SETTLE_FRAMES = 70
 
 /** A combobox with the default chevron. */
 function renderCombobox(size?: (typeof scale)[number]) {
@@ -105,5 +108,23 @@ describe('Combobox chevron press area on a coarse pointer (real browser)', () =>
 		await commands.tapPointer(TOGGLE)
 
 		await expect.poll(expanded).toBe('false')
+	})
+	it('stays closed when a tap closes it before the keyboard settles', async () => {
+		renderCombobox()
+
+		// The tap focuses the input and opens the menu. The focus also starts an
+		// open that waits for the keyboard, about 60 frames with no keyboard.
+		await commands.tapPointer(TOGGLE)
+
+		await expect.poll(expanded).toBe('true')
+
+		await commands.tapPointer(TOGGLE)
+
+		await expect.poll(expanded).toBe('false')
+
+		// Past the wait of the open that the focus started.
+		await frames(SETTLE_FRAMES)
+
+		expect(expanded()).toBe('false')
 	})
 })
