@@ -96,7 +96,7 @@ describe('legend toggle layout hold', () => {
 		fireEvent.click(legendItem(container, 'South'))
 
 		// The legend switch flips at once.
-		expect(legendItem(container, 'South').getAttribute('aria-pressed')).toBe('false')
+		expect(legendItem(container, 'South')).toBeUnpressed()
 
 		// The South bars leave, and North and West keep their place in the stack.
 		expect(barPaths(container)).toEqual([...before.slice(0, 3), ...before.slice(6)])

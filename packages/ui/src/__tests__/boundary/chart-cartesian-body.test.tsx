@@ -238,7 +238,7 @@ describe('cartesian chart body', () => {
 
 		await settle()
 
-		expect(chip?.getAttribute('aria-pressed')).toBe('false')
+		expect(chip).toBeUnpressed()
 
 		expect(vi.mocked(chartReadout)).not.toHaveBeenCalled()
 	})

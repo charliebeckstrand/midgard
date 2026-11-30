@@ -515,6 +515,10 @@
 			"plugins": ["./.biome/plugins/no-use-prefixed-type-name.grit"]
 		},
 		{
+			"includes": ["apps/**", "packages/**", "!**/*.d.ts"],
+			"plugins": ["./.biome/plugins/no-interface.grit"]
+		},
+		{
 			"includes": [
 				"packages/ui/src/components/**",
 				"packages/ui/src/structure/**",

@@ -15,7 +15,7 @@ const READERS = [
 	['useChartActions', useChartActions, 'ChartActions'],
 	['useChartSeriesEmphasis', useChartSeriesEmphasis, 'ChartSeriesEmphasis'],
 	['useChartTier', useChartTier, 'ChartTier'],
-	['useDashboardTitleLevel', useDashboardTitleLevel, 'Dashboard'],
+	['useDashboardTitleLevel', useDashboardTitleLevel, 'DashboardTitleLevel'],
 	['useDashboardTileRankScope', useDashboardTileRankScope, 'DashboardTileRank'],
 ] as const
 

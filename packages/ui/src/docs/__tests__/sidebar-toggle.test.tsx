@@ -14,14 +14,14 @@ describe('docs sidebar toggle', () => {
 
 		const toggle = screen.getByRole('button', { name: 'Toggle sidebar' })
 
-		expect(toggle.getAttribute('aria-expanded')).toBe('true')
+		expect(toggle).toBeExpanded()
 
 		await user.click(toggle)
 
-		expect(toggle.getAttribute('aria-expanded')).toBe('false')
+		expect(toggle).toBeCollapsed()
 
 		await user.click(toggle)
 
-		expect(toggle.getAttribute('aria-expanded')).toBe('true')
+		expect(toggle).toBeExpanded()
 	})
 })

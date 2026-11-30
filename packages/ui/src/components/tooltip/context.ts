@@ -75,7 +75,7 @@ export type TooltipTriggerValue = Pick<
 }
 
 export const [TooltipTriggerContext, useTooltipTriggerContext] =
-	createContext<TooltipTriggerValue>('Tooltip')
+	createContext<TooltipTriggerValue>('TooltipTrigger')
 
 /** The store of the nearest `<TooltipGroup>`, or `null` outside a group. */
 export const [TooltipGroupContext, useTooltipGroup] = createContext<TooltipGroupStore | null>(

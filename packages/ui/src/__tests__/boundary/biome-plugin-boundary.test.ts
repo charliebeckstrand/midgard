@@ -228,6 +228,10 @@ expect(tab.hasAttribute('data-open')).toBe(true) // flag
 expect(panel?.hasAttribute('hidden')).toBe(false) // flag
 expect(tab).not.toBePressed() // flag
 expect(tab).not.toBeChecked() // flag
+expect(tab.getAttribute('aria-pressed')).toBe('true') // flag
+expect(panel?.getAttribute('aria-expanded')).toBe('false') // flag
+expect(tab.getAttribute('aria-checked')).toBe('mixed')
+expect(tab.getAttribute('aria-selected')).toBe('true')
 expect(tab).toBeUnpressed()
 expect(tab).toBeUnchecked()
 expect(tab).toHaveAttribute('aria-controls', 'settings-panel')
@@ -298,6 +302,21 @@ export const v = { 'aria-label': alt || undefined }
 			file: 'calc.ts',
 			source: `export const a = 'px-[calc(--spacing(3)-1px)]' // flag
 export const b = 'px-3'
+`,
+		},
+	],
+	'no-interface': [
+		{
+			file: 'shape.ts',
+			source: `export interface A { a: string } // flag
+interface B extends A { b: string } // flag
+export type C = { c: string }
+declare global {
+	interface Window { d: string }
+}
+declare module 'vitest' {
+	interface Matchers<R> { e(): R }
+}
 `,
 		},
 	],
@@ -635,6 +654,7 @@ const SCOPE: Record<string, { in: string; out: string }> = {
 	},
 	'no-hand-written-fold': { in: 'apps/places/src', out: 'packages/ui/src/utilities/fold-text.ts' },
 	'no-inline-spacing-calc': { in: 'packages/ui/src/recipes', out: 'packages/ui/src/hooks' },
+	'no-interface': { in: 'packages/ui/src/hooks', out: 'packages/shared/src/mimir/openapi.d.ts' },
 	'no-key-after-spread': { in: 'apps/places/src', out: 'patches' },
 	'no-motion-reduced-motion-hook': {
 		in: 'packages/ui/src/hooks',

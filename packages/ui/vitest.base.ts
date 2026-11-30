@@ -45,7 +45,7 @@ function quote(token: string): string {
 }
 
 /** What a replay of a run needs to know. */
-export interface ReplayInput {
+export type ReplayInput = {
 	/** The arguments of the Vitest process after the binary: `process.argv.slice(2)`. */
 	argv: readonly string[]
 	/** The environment of the process. */

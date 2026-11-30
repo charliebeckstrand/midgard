@@ -1,0 +1,17 @@
+language js
+
+// A props or a data shape is a `type` alias, never an `interface`
+// (CONVENTIONS §4.2). An augmentation is the one exception: a `declare global`
+// or a `declare module` block merges into a declaration of another package,
+// and only an `interface` can merge. Thus the plugin passes an `interface`
+// inside such a block.
+//
+// Reach is the `includes` beside this plugin in `biome.json`: the apps and the
+// packages, minus the generated declaration files (`*.d.ts`).
+TsInterfaceDeclaration(id = $name) as $decl where {
+	$decl <: not within or { TsGlobalDeclaration(), TsExternalModuleDeclaration() },
+	register_diagnostic(
+		span = $name,
+		message = "declare the shape with a `type` alias, not an `interface`: only an augmentation in `declare global` or `declare module` takes an interface"
+	)
+}

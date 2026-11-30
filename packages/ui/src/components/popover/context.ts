@@ -40,4 +40,4 @@ export const [PopoverContext, usePopoverContext] = createContext<PopoverContextV
  * of each `autoUpdate` tick.
  */
 export const [PopoverPositionContext, usePopoverPosition] =
-	createContext<PopoverPositionValue>('Popover')
+	createContext<PopoverPositionValue>('PopoverPosition')
