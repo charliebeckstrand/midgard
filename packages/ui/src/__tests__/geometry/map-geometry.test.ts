@@ -427,10 +427,6 @@ describe('unprojectPoint', () => {
 		expect(back?.[1]).toBeNear(5, FLOAT)
 	})
 
-	it('is null before a projection is fitted', () => {
-		expect(unprojectPoint(null, { x: 10, y: 10 })).toBeNull()
-	})
-
 	it('is null for a projection that cannot invert', () => {
 		// d3 gives a projection an `invert` only where its raw form has one.
 		const oneWay = geoProjection((lambda, phi) => [lambda, phi])

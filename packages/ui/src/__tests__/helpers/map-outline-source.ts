@@ -4,6 +4,7 @@ import nationTopology from 'us-atlas/nation-10m.json'
 import statesTopology from 'us-atlas/states-10m.json'
 import countriesTopology from 'world-atlas/countries-110m.json'
 import type { MapFeature } from '../../modules/map'
+import { MAP_CANONICAL_WIDTH } from '../../modules/map/engine/map-constants'
 import type { MapOutline, MapOutlinedProjection } from '../../modules/map/engine/map-outline'
 import { canonicalFit } from '../../modules/map/engine/map-projection/fit'
 
@@ -158,7 +159,7 @@ function buildOutline(
 
 	if (fit === null) throw new Error(`No canonical fit for ${spec}`)
 
-	const factor = OUTLINE_WIDTH / fit.width
+	const factor = OUTLINE_WIDTH / MAP_CANONICAL_WIDTH
 
 	const [tx, ty] = fit.projection.translate()
 

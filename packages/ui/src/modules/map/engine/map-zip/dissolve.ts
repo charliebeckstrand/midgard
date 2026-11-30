@@ -18,8 +18,8 @@
  * than as one territory. Pass a topology where the seams matter.
  */
 
-import { feature, merge } from 'topojson-client'
-import { featureRings } from '../map-geometry/mark'
+import { merge } from 'topojson-client'
+import { drawsArea, featureRings } from '../map-geometry/mark'
 import { decodedFeatures, topologyObject } from '../map-geometry/topology'
 import type { MapFeature, MapGeography, MapPolygons, MapShape, MapTopology } from '../types'
 import { ZIP_LENGTH } from './selection'
@@ -113,11 +113,6 @@ export type MapZipArea = {
 /** Nothing matched: the shared empty territory, so a miss allocates nothing. @internal */
 const NO_AREA: MapZipArea = { codes: [], features: [], polygons: [], dissolved: false }
 
-/** Whether a shape is one this pass can draw; `merge` takes areas alone. @internal */
-function isArea(shape: MapShape): boolean {
-	return shape.type === 'Polygon' || shape.type === 'MultiPolygon'
-}
-
 /** The geometries a topology object holds, whether it collects them or is one itself. @internal */
 function topologyGeometries(object: object): MapShape[] {
 	const collection = object as { geometries?: MapShape[] }
@@ -143,7 +138,7 @@ function dissolveTopology(
 	if (!object) return NO_AREA
 
 	const matched = topologyGeometries(object).filter(
-		(geometry) => isArea(geometry) && matches(zipId(geometry)),
+		(geometry) => drawsArea(geometry) && matches(zipId(geometry)),
 	)
 
 	if (matched.length === 0) return NO_AREA
@@ -151,15 +146,7 @@ function dissolveTopology(
 	// One decode over the matched geometries alone, not over the atlas: a
 	// territory is tens or hundreds of codes against tens of thousands in the
 	// file, so this never approaches the cost of drawing the atlas itself.
-	const features = decodedFeatures(
-		feature(
-			topology as unknown as Parameters<typeof feature>[0],
-			{
-				type: 'GeometryCollection',
-				geometries: matched,
-			} as unknown as Parameters<typeof feature>[1],
-		),
-	)
+	const features = decodedFeatures(topology, { type: 'GeometryCollection', geometries: matched })
 
 	const merged = merge(
 		topology as unknown as Parameters<typeof merge>[0],
@@ -177,6 +164,7 @@ function dissolveTopology(
 /**
  * The territory a feature collection's matched codes gather to. Each code keeps
  * its own rings (see the note at the top of this file on why they cannot merge).
+ * A code that draws no area is not a match, as in a topology.
  *
  * @internal
  */
@@ -185,7 +173,7 @@ function gatherFeatures(
 	matches: (code: string) => boolean,
 	zipId: (shape: MapShape) => string,
 ): MapZipArea {
-	const matched = features.filter((shape) => matches(zipId(shape)))
+	const matched = features.filter((shape) => drawsArea(shape.geometry) && matches(zipId(shape)))
 
 	if (matched.length === 0) return NO_AREA
 

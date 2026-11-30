@@ -15,26 +15,25 @@ import { collection, fitProjectionWidth, resolveProjection } from './resolve'
 
 /**
  * A projection fit to the canonical {@link MAP_CANONICAL_WIDTH}-wide frame,
- * with the frame it fills. @internal
+ * with the height of the frame it fills. The width is always
+ * {@link MAP_CANONICAL_WIDTH}, and the aspect is that width over `height`.
+ *
+ * @internal
  */
 export type MapCanonicalFit = {
 	/** The fitted projection, ready to draw the neutral geography. */
 	projection: GeoProjection
-	/** Frame width in projected units; always {@link MAP_CANONICAL_WIDTH}, which the fit maps the geography onto exactly. */
-	width: number
 	/** Frame height in projected units, from the fitted geography's bounds. */
 	height: number
-	/** The frame's `width / height`. */
-	aspect: number
 }
 
 /**
  * Fits the projection once to a fixed {@link MAP_CANONICAL_WIDTH}-wide frame,
- * and reports the frame it fills, aligned to that frame's top-left. The returned
- * `width` × `height` is therefore a clean viewBox the geography fills. Pure and
- * synchronous (no container measurement), so the same fit
- * serves both the CSS aspect reservation (through {@link MapCanonicalFit.aspect})
- * and the geography's first, measurement-free paint. `null` with nothing to fit.
+ * and reports the frame it fills, aligned to that frame's top-left. The
+ * {@link MAP_CANONICAL_WIDTH} × `height` frame is therefore a clean viewBox the
+ * geography fills. Pure and synchronous (no container measurement), so the same
+ * fit serves both the CSS aspect reservation and the geography's first,
+ * measurement-free paint. `null` with nothing to fit.
  *
  * @internal
  */
@@ -47,12 +46,7 @@ export function canonicalFit(spec: MapProjection, features: MapFeature[]): MapCa
 
 	if (height === null) return null
 
-	return {
-		projection,
-		width: MAP_CANONICAL_WIDTH,
-		height,
-		aspect: MAP_CANONICAL_WIDTH / height,
-	}
+	return { projection, height }
 }
 
 /**
@@ -86,7 +80,7 @@ export function measuredMapFit(
 
 	const inner = { width: width - MAP_FIT_INSET * 2, height: height - MAP_FIT_INSET * 2 }
 
-	const fit = frameFit(inner, canonical.width, canonical.height)
+	const fit = frameFit(inner, MAP_CANONICAL_WIDTH, canonical.height)
 
 	return fit === null ? null : { ...fit, x: fit.x + MAP_FIT_INSET, y: fit.y + MAP_FIT_INSET }
 }

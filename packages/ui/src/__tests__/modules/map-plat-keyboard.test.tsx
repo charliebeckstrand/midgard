@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Dialog, DialogPanel } from '../../components/dialog'
-import { type LngLat, MapGeofence, MapPlat, MapPoint, MapRoute } from '../../modules/map'
+import {
+	type LngLat,
+	type MapFeatureCollection,
+	MapGeofence,
+	MapMarker,
+	MapPlat,
+	MapPoint,
+	MapRoute,
+} from '../../modules/map'
 import {
 	act,
 	allBySlot,
@@ -787,6 +795,60 @@ describe('MapPlat keyboard over marks that draw nothing', () => {
 
 		// Neither mark draws a line or a ring, so the point is the one stop. Each key
 		// that would step onto the route or the zone holds the cursor on the point.
+		for (const key of ['Home', 'ArrowLeft', 'ArrowRight', 'End']) {
+			fireEvent.keyDown(plot, { key })
+
+			expect(readout(container)).toBe('Pea')
+		}
+	})
+
+	it('stops nowhere on a marker that draws no pin and no leg', () => {
+		// Under albers-usa the pins in Europe have no image, and only the middle
+		// vertex of the path projects. One vertex draws no leg, so the marker draws
+		// nothing, though the middle of its path is a position the map can place.
+		const kansas: MapFeatureCollection = {
+			type: 'FeatureCollection',
+			features: [
+				{
+					type: 'Feature',
+					id: 'ks',
+					properties: { name: 'Kansas' },
+					geometry: {
+						type: 'Polygon',
+						coordinates: [
+							[
+								[-102, 37],
+								[-102, 40],
+								[-94.6, 40],
+								[-94.6, 37],
+								[-102, 37],
+							],
+						],
+					},
+				},
+			],
+		}
+
+		const { container, plot } = renderNavigable(
+			<MapPlat aria-label="Test map" geography={kansas} projection="albers-usa" width={400}>
+				<MapPoint id="pea" label="Pea" at={[-100, 38.5]} />
+
+				<MapMarker
+					id="leg"
+					label="Leg"
+					start={[2, 48]}
+					end={[10, 50]}
+					path={[
+						[2, 48],
+						[-96, 38.5],
+						[10, 50],
+					]}
+				/>
+			</MapPlat>,
+		)
+
+		expect(bySlot(container, 'map-marker')).toBeNull()
+
 		for (const key of ['Home', 'ArrowLeft', 'ArrowRight', 'End']) {
 			fireEvent.keyDown(plot, { key })
 

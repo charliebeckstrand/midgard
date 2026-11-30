@@ -1345,7 +1345,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 	//
 	// Whether they answer is this component's own policy, so it is stated here and
 	// the resolver takes no boolean about it: the zone half is gated the same way,
-	// at the fold rather than inside `zoneBudget`.
+	// at the fold rather than inside `zoneSpare`.
 	const regionRoom = regions.answers ? shape.regionRoom : NO_REGION_CLAIM
 
 	// How much reach everything under a mark leaves it at a position: the tightest

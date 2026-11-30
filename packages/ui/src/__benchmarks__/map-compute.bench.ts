@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import { MAP_CANONICAL_WIDTH } from '../modules/map/engine/map-constants'
 import { chromePaths } from '../modules/map/engine/map-geometry/chrome'
 import {
 	emitRegionPaths,
@@ -101,12 +102,14 @@ compareBenches('map-geometry · chromePaths (opt-in graticule + sphere)', (bench
 
 		const inverse = invertingPiece('albers-usa', fit.projection)
 
+		const view = { width: MAP_CANONICAL_WIDTH, height: fit.height }
+
 		bench(`${label} · 10° graticule + frame`, () => {
-			chromePaths(fit.projection, inverse, 10, fit)
+			chromePaths(fit.projection, inverse, 10, view)
 		})
 
 		bench(`${label} · frame alone (graticule off)`, () => {
-			chromePaths(fit.projection, inverse, null, fit)
+			chromePaths(fit.projection, inverse, null, view)
 		})
 	}
 })

@@ -8,7 +8,7 @@ import {
 	GEOFENCE_CIRCLE_STEPS,
 	POINT_HIT_RADIUS,
 } from '../../modules/map/engine/map-constants'
-import { circleRing, zoneBudget, zoneSpare } from '../../modules/map/engine/map-geofence'
+import { circleRing, zoneSpare } from '../../modules/map/engine/map-geofence'
 import { projectArea } from '../../modules/map/engine/map-geometry/mark'
 import { flatProjector, squareRing } from '../helpers/map-flat'
 
@@ -83,55 +83,53 @@ describe('circleRing', () => {
  * is both what makes every mark on one zone point alike and what keeps a
  * dissolved territory from being re-measured once per dot.
  */
-describe('zoneBudget and zoneSpare', () => {
-	const getBudget = (side: number) => zoneBudget(projectArea([[squareRing(side)]], flatProjector))
+describe('zoneSpare', () => {
+	const getSpare = (side: number) => zoneSpare(projectArea([[squareRing(side)]], flatProjector))
 
 	const middle = { x: 30, y: 30 }
 
 	it('spares a share of the zone’s own room, not the whole of it', () => {
 		// A 60-unit square holds 30 units of inscribed room, so the zone keeps half
 		// and hands out half: a dot at the middle can never blanket what drew it.
-		expect(zoneSpare(getBudget(60), middle, 1)).toBe(30 * AREA_SPARE_FRACTION)
+		expect(getSpare(60)(middle, 1)).toBe(30 * AREA_SPARE_FRACTION)
 	})
 
 	it('claims nothing of a dot standing clear of the zone', () => {
 		// Past the competing band, which is one whole finger target wide.
-		const zone = getBudget(60)
+		const zone = getSpare(60)
 
-		expect(zoneSpare(zone, { x: -POINT_HIT_RADIUS - 1, y: 30 }, 1)).toBe(Infinity)
+		expect(zone({ x: -POINT_HIT_RADIUS - 1, y: 30 }, 1)).toBe(Infinity)
 
 		// And inside it, so the band's own edge is what the two cases part on.
-		expect(zoneSpare(zone, { x: -POINT_HIT_RADIUS + 1, y: 30 }, 1)).toBe(zoneSpare(zone, middle, 1))
+		expect(zone({ x: -POINT_HIT_RADIUS + 1, y: 30 }, 1)).toBe(zone(middle, 1))
 	})
 
 	it('budgets a dot on the boundary exactly as one at the middle', () => {
 		// The reading this replaced asked whether the dot was inside, which a zone
 		// drawn through its own marks could not answer. One budget, one answer.
-		const zone = getBudget(60)
+		const zone = getSpare(60)
 
-		expect(zoneSpare(zone, { x: 0, y: 0 }, 1)).toBe(zoneSpare(zone, middle, 1))
+		expect(zone({ x: 0, y: 0 }, 1)).toBe(zone(middle, 1))
 	})
 
 	it('reads one budget in device pixels through a zoom', () => {
 		// The budget is frame units, so one budget answers each scale. Under the
 		// transform one device pixel spans two frame units, so a zone of fixed frame
 		// width spares half as many pixels.
-		const zone = getBudget(60)
+		const zone = getSpare(60)
 
-		expect(zoneSpare(zone, middle, 2)).toBe(15 * AREA_SPARE_FRACTION)
+		expect(zone(middle, 2)).toBe(15 * AREA_SPARE_FRACTION)
 
 		// The band that the zone competes over grows to stay one finger target wide
 		// on screen.
-		expect(zoneSpare(zone, { x: -POINT_HIT_RADIUS * 2 + 1, y: 30 }, 2)).toBe(
-			15 * AREA_SPARE_FRACTION,
-		)
+		expect(zone({ x: -POINT_HIT_RADIUS * 2 + 1, y: 30 }, 2)).toBe(15 * AREA_SPARE_FRACTION)
 
-		expect(zoneSpare(zone, { x: -POINT_HIT_RADIUS * 2 - 1, y: 30 }, 2)).toBe(Infinity)
+		expect(zone({ x: -POINT_HIT_RADIUS * 2 - 1, y: 30 }, 2)).toBe(Infinity)
 	})
 
 	it('spares nothing from a zone the projection dropped', () => {
-		const zone = zoneBudget(projectArea([[squareRing(60)]], () => null))
+		const zone = zoneSpare(projectArea([[squareRing(60)]], () => null))
 
-		expect(zoneSpare(zone, middle, 1)).toBe(Infinity)
+		expect(zone(middle, 1)).toBe(Infinity)
 	})
 })

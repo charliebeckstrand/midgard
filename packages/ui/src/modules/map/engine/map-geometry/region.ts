@@ -14,6 +14,7 @@
 import { type GeoProjection, geoCentroid, geoPath } from 'd3-geo'
 import { REGION_PATH_DIGITS } from '../map-constants'
 import type { LngLat, MapFeature, MapProjector } from '../types'
+import { finiteCentroid } from './mark'
 
 /**
  * Each region's SVG path under the fitted projection, index-aligned with the
@@ -48,16 +49,9 @@ export function regionPaths(features: MapFeature[], projection: GeoProjection): 
 export function regionCentroids(features: MapFeature[], planar = false): (LngLat | null)[] {
 	const centroid = planar ? geoPath().centroid : geoCentroid
 
-	return features.map((feature) => {
-		if (feature.geometry === null) return null
-
-		const [lon, lat] = centroid(feature.geometry)
-
-		// A degenerate feature (empty rings, or rings that cancel) centers on
-		// NaN; drop it rather than let the cursor step onto a point that projects
-		// nowhere.
-		return Number.isFinite(lon) && Number.isFinite(lat) ? [lon, lat] : null
-	})
+	return features.map((feature) =>
+		feature.geometry === null ? null : finiteCentroid(feature.geometry, centroid),
+	)
 }
 
 /**
