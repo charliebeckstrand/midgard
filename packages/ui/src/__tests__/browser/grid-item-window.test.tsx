@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { GridNavContext, type GridNavStore } from '../../modules/grid/context'
 import { NO_WINDOW_RECORD, useGridItemWindow } from '../../modules/grid/use-grid-item-window'
+import type { GridScrollRowIntoView } from '../../modules/grid/use-grid-navigation'
 import { frames, getSlot, present, renderUI, waitFor } from '../helpers'
 
 /**
@@ -40,6 +41,8 @@ describe('useGridItemWindow (real browser)', () => {
 
 		const snapshot = useRef(NO_WINDOW_RECORD)
 
+		const scrollIntoViewRef = useRef<GridScrollRowIntoView>(null)
+
 		const items = useMemo(
 			() => Array.from({ length: 300 }, (_, index) => ({ key: `leaf:${index}`, kind: 'leaf' })),
 			[],
@@ -53,6 +56,7 @@ describe('useGridItemWindow (real browser)', () => {
 				overscan: 4,
 				fitRenderedRows: () => {},
 				stickyHeader: true,
+				scrollIntoViewRef,
 			},
 			snapshot,
 		)

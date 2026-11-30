@@ -43,7 +43,7 @@ export type GridItemWindowOptions = {
 	/** Whether the header sticks, so the window aligns a row below it. */
 	stickyHeader: boolean
 	/** The cursor's row scroller. The body sets it while it is mounted, so the cursor can reach a row outside the window. */
-	scrollIntoViewRef?: RefObject<GridScrollRowIntoView | null>
+	scrollIntoViewRef: RefObject<GridScrollRowIntoView | null>
 }
 
 /** The part of a window item that the window reads. @internal */
@@ -259,8 +259,6 @@ export function useGridItemWindow<I extends WindowItem>(
 	const { scrollToIndex } = virtualWindow
 
 	useEffect(() => {
-		if (!scrollIntoViewRef) return
-
 		scrollIntoViewRef.current = (_, key) => {
 			const index = recordRef.current.items.findIndex((item) => item.key === key)
 
