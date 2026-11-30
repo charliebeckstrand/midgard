@@ -30,6 +30,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from 'react'
+import { focusDropped } from '../primitives/focus/focus-dropped'
 import { focusFromInput } from '../primitives/focus/focus-from-input'
 import { getTabStops } from '../primitives/focus/focus-tabbable'
 import { anchorFollowsTransforms, inTransformedSubtree } from '../utilities/anchor-transforms'
@@ -632,10 +633,8 @@ export type FloatingPanelOptions = {
  *
  * @internal
  */
-function isFocusToRestore(active: Element | null, panel: Element | null): boolean {
-	if (active === null || active === active.ownerDocument.body) return true
-
-	return panel?.contains(active) ?? false
+function isFocusToRestore(panel: Element | null): boolean {
+	return focusDropped() || (panel?.contains(document.activeElement) ?? false)
 }
 
 /**
@@ -870,7 +869,7 @@ export function useFloatingPanel({
 		if (prevOpenRef.current && !open && reason !== 'outside-press' && reason !== 'focus-out') {
 			const trigger = returnFocusTo?.current
 
-			if (trigger && isFocusToRestore(document.activeElement, floatingElement))
+			if (trigger && isFocusToRestore(floatingElement))
 				focusFromInput(getTabStops(trigger)[0] ?? trigger)
 		}
 
