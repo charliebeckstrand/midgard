@@ -1,7 +1,7 @@
 import { describe, expect, vi } from 'vitest'
 import type { ChartPress } from '../../modules/chart'
 import { MapPoint } from '../../modules/map'
-import { MULTI_TAP_WINDOW, TOUCH_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
+import { TOUCH_MULTI_TAP_WINDOW, TOUCH_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import { bySlot, fireEvent, firstRegion, present, renderUI } from '../helpers'
 import { it } from '../helpers/fake-clock'
 import { categoricalPlat, overlayPlat } from '../helpers/map-plat'
@@ -48,7 +48,7 @@ describe('MapPlat touch taps', () => {
 		tap(region)
 
 		// The click that a browser can still send after the touch.
-		fireEvent.click(region)
+		fireEvent.click(region, { detail: 1 })
 
 		expect(onRegionClick).toHaveBeenCalledExactlyOnceWith('A', 0, TAP)
 
@@ -146,7 +146,7 @@ describe('MapPlat touch taps', () => {
 
 		expect(opened).not.toHaveBeenCalled()
 
-		await clock.advance(MULTI_TAP_WINDOW - 100)
+		await clock.advance(TOUCH_MULTI_TAP_WINDOW - 100)
 
 		signal.throwIfAborted()
 

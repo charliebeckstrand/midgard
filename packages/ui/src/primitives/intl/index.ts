@@ -1,3 +1,4 @@
+export { useIntl } from './context'
 export { IntlMessage, type IntlMessageProps } from './intl-message'
 export { defineMessage, defineMessages } from './intl-messages'
 export type {
@@ -7,4 +8,3 @@ export type {
 	MessageSet,
 	TypedMessageDescriptor,
 } from './types'
-export { useIntl } from './use-intl'

@@ -2,7 +2,7 @@
 
 import { type TransitionEvent, useId, useMemo, useRef } from 'react'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { MountHold } from '../../primitives/mount'
 import { useMountHold } from '../../primitives/mount/use-mount'
 import { k } from '../../recipes/kata/pdf-viewer'

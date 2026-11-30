@@ -185,7 +185,7 @@ describe('DonutChart', () => {
 
 		tap()
 
-		fireEvent.click(slice)
+		fireEvent.click(slice, { detail: 1 })
 
 		expect(select).toHaveBeenCalledExactlyOnceWith('Direct', 1, TAP)
 
@@ -224,7 +224,7 @@ describe('DonutChart', () => {
 		expect(fireEvent.touchEnd(slice)).toBe(false)
 
 		// A click that the browser still sends does not pin the readout.
-		fireEvent.click(slice)
+		fireEvent.click(slice, { detail: 1 })
 
 		expect(select).toHaveBeenCalledExactlyOnceWith('Direct', 1, TAP)
 

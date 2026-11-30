@@ -4,7 +4,7 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { type CSSProperties, useMemo } from 'react'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
-import { useIntl } from '../intl/use-intl'
+import { useIntl } from '../intl/context'
 import { sortableMessages } from './sortable-messages'
 
 /**

@@ -2,8 +2,8 @@
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useControllable } from '../../hooks/use-controllable'
+import { useIntl } from '../../primitives/intl/context'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
-import { useIntl } from '../../primitives/intl/use-intl'
 import { Overlay } from '../../primitives/overlay/overlay'
 import { LightboxContext, type LightboxContextValue } from './context'
 import { LightboxStage } from './lightbox-stage'

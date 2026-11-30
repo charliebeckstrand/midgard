@@ -3,7 +3,7 @@
 import { type ReactNode, use } from 'react'
 import { IntlCatalogsContext, IntlContext, useIntlCatalogs } from './context'
 import { catalogIntl, chainMessages, extendChain } from './intl-catalog'
-import { getLanguage } from './intl-language'
+import { getIntlLanguage } from './intl-language'
 import type { IntlCatalogs } from './types'
 
 /**
@@ -49,7 +49,7 @@ export function IntlProvider({ locale = 'en', catalogs, children }: IntlProvider
 
 	const chain = catalogs ? extendChain(outer, catalogs) : outer
 
-	const found = chainMessages(chain, getLanguage(locale))
+	const found = chainMessages(chain, getIntlLanguage(locale))
 
 	// A provider reads a load through `use` at each render, so the load reads
 	// the same at each render, and after it settles too.

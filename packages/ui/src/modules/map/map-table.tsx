@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react'
+import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
-import { useIntl } from '../../primitives/intl/use-intl'
 import { rangeKeys } from '../../utilities/range-keys'
 import { READOUT_GAP } from '../chart/engine/chart-series'
 import type { MapOverlayEntry, MapOverlayKind } from './engine/map-overlay/entry'

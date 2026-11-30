@@ -2,7 +2,7 @@
 
 import { type Ref, useImperativeHandle } from 'react'
 import { announce } from '../../core/announcer'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import type { DashboardCommit } from './dashboard-gesture'
 import { describeTidy } from './engine/dashboard-announcements'
 import type { DashboardCell } from './engine/dashboard-layout'

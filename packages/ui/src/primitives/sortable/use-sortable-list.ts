@@ -22,8 +22,8 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
 import type { Orientation } from '../../types/orientation'
 import { sameElements } from '../../utilities/same-elements'
+import { useIntl } from '../intl/context'
 import type { IntlShape } from '../intl/types'
-import { useIntl } from '../intl/use-intl'
 import {
 	type SortableSlot,
 	sortableDroppedText,

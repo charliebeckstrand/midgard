@@ -2,8 +2,8 @@
 
 import type { ReactNode } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
+import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
-import { useIntl } from '../../primitives/intl/use-intl'
 import { usePanelState } from '../../primitives/panel/context'
 import { Button, type ButtonProps } from '../button'
 

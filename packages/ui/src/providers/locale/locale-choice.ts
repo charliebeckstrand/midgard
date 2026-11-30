@@ -1,4 +1,4 @@
-import { getLanguage } from '../../primitives/intl/intl-language.ts'
+import { getIntlLanguage } from '../../primitives/intl/intl-language.ts'
 import {
 	parseChoice,
 	readChoice,
@@ -56,9 +56,9 @@ export function matchLocale(
 		locales.find((locale) => locale.toLowerCase() === tag.toLowerCase())
 
 	for (const tag of preferred) {
-		const language = getLanguage(tag)
+		const language = getIntlLanguage(tag)
 
-		const sameLanguage = (other: string) => getLanguage(other) === language
+		const sameLanguage = (other: string) => getIntlLanguage(other) === language
 
 		const reader = preferred.filter(sameLanguage).find((other) => exact(other) !== undefined)
 

@@ -401,7 +401,7 @@ export function useChartPointer({
 			onPointerCancel: touch.onPointerCancel,
 			onTouchEnd: touch.onTouchEnd,
 			onClick: (event) => {
-				if (!touch.fromTouch()) toggle(event.clientX, event.clientY, clickPress(event))
+				if (!touch.fromTouch(event)) toggle(event.clientX, event.clientY, clickPress(event))
 			},
 			// Isolation follows a mouse or a pen under a pinned readout; the cursor
 			// rides along on a non-snap chart (see pointCursor). A touch isolates nothing.
@@ -440,7 +440,7 @@ export function useChartPointer({
 					onPointerUp: touch.onPointerUp,
 					onPointerCancel: touch.onPointerCancel,
 					onClick: (event: MouseEvent<SVGRectElement>) => {
-						if (!touch.fromTouch()) activate(event.clientX, event.clientY, clickPress(event))
+						if (!touch.fromTouch(event)) activate(event.clientX, event.clientY, clickPress(event))
 					},
 					onTouchEnd: touch.onTouchEnd,
 				}

@@ -24,6 +24,6 @@ export const CATALOG_LOCALES: readonly [string, ...string[]] = [SOURCE_LANGUAGE,
  *
  * @internal
  */
-export function getLanguage(tag: string): string {
+export function getIntlLanguage(tag: string): string {
 	return tag.split('-')[0]?.toLowerCase() ?? ''
 }

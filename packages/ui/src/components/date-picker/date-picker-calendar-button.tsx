@@ -2,7 +2,7 @@
 
 import { Calendar as CalendarIcon } from 'lucide-react'
 import { dataAttr } from '../../core/data-attr'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { IconButton } from '../icon-button'
 import { datePickerMessages } from './date-picker-messages'
 

@@ -4,7 +4,7 @@ import type { DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core'
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import { useAnimationFrame } from '../../hooks/use-animation-frame'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { kanbanAnnouncements } from './engine/kanban-announcements'
 import {

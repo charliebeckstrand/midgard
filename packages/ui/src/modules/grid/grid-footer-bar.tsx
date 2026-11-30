@@ -1,8 +1,8 @@
 'use client'
 
 import { cn } from '../../core/cn'
+import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
-import { useIntl } from '../../primitives/intl/use-intl'
 import { useLocale } from '../../providers/locale/context'
 import { k } from '../../recipes/kata/grid'
 import { hasContent } from '../../utilities/children'

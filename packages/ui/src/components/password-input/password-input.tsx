@@ -2,8 +2,8 @@
 
 import { Eye, EyeOff } from 'lucide-react'
 import { useControllableFlag } from '../../hooks/use-controllable'
+import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
-import { useIntl } from '../../primitives/intl/use-intl'
 import { useControlProps } from '../control/use-control-props'
 import { IconButton } from '../icon-button'
 import { Input, type InputProps } from '../input'

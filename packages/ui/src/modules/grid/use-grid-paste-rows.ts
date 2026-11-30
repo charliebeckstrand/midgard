@@ -3,7 +3,7 @@
 import { type RefObject, useMemo } from 'react'
 import { announce } from '../../core/announcer'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { describePasteRows } from './engine/grid-announcements'
 import {
 	findColumn,

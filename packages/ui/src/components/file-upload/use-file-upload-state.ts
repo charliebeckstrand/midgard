@@ -1,7 +1,7 @@
 'use client'
 
 import { createElement, Fragment, type ReactNode, useCallback, useState } from 'react'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'

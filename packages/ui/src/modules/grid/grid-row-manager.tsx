@@ -9,7 +9,7 @@ import { IconButton } from '../../components/icon-button'
 import { Menu } from '../../components/menu'
 import { dataAttr } from '../../core/data-attr'
 import type { PaletteColor } from '../../core/recipe/colors'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import {
 	restrictToVerticalAxis,

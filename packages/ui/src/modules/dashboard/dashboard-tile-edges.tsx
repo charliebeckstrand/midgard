@@ -1,7 +1,7 @@
 'use client'
 
 import { memo, useCallback, useLayoutEffect } from 'react'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/dashboard'
 import { useDashboardActions } from './context'
 import { DashboardResizeHandle } from './dashboard-resize-handle'

@@ -2,7 +2,7 @@
 
 import { Highlighter, PanelLeft, PanelLeftDashed, RotateCw, ScanSearch } from 'lucide-react'
 import { Glyph } from '../../primitives/glyph/glyph'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { IconButton } from '../icon-button'
 import { SheetTrigger } from '../sheet'

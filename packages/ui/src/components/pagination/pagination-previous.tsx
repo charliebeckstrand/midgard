@@ -2,7 +2,7 @@
 
 import { ChevronLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import type { ButtonProps } from '../button'
 import { Icon } from '../icon'
 import { paginationMessages } from './pagination-messages'

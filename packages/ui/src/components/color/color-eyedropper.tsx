@@ -2,7 +2,7 @@
 
 import { Pipette } from 'lucide-react'
 import { useHydrated } from '../../hooks/use-hydrated'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { IconButton } from '../icon-button'
 import { colorMessages } from './color-messages'
 import { hexToHsva } from './color-utilities'

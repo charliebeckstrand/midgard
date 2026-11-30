@@ -12,7 +12,7 @@ import {
 	useControlLock,
 } from '../../../primitives/control/context'
 import { type FormActions, FormProvider } from '../../../primitives/form/context'
-import { useIntl } from '../../../primitives/intl/use-intl'
+import { useIntl } from '../../../primitives/intl/context'
 import { k } from '../../../recipes/kata/form-filters'
 import type { AccessibleName } from '../../../types/accessible-name'
 import { noop } from '../../../utilities/noop'

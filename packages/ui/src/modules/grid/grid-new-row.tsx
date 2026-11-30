@@ -11,7 +11,7 @@ import {
 import { TableCell } from '../../components/table'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/grid'
 import { type GridNewRowSession, useGridNewRowSession } from './context'
 import { GRID_CELL_PROPS } from './engine/grid-cell-controls'

@@ -4,9 +4,9 @@ import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef, useStat
 import { dataAttr } from '../../core/data-attr'
 import { isRtl, logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useDragCursor } from '../../hooks/use-drag-cursor'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { Splitter } from '../../primitives/splitter/splitter'
-import { TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
+import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { clamp } from '../../utilities/clamp'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
@@ -140,7 +140,7 @@ export function PdfViewerRailHandle({ controls }: PdfViewerRailHandleProps) {
 
 		if (start === null || !press.owns(event)) return
 
-		if (Math.abs(event.clientX - start.at) > TAP_THRESHOLD) dragged.current = true
+		if (Math.abs(event.clientX - start.at) > TOUCH_TAP_THRESHOLD) dragged.current = true
 
 		resizeTo(start.width + start.sign * (event.clientX - start.at))
 	}

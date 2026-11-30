@@ -17,9 +17,9 @@ import {
 	zoomView,
 } from '../../components/lightbox/lightbox-utilities'
 import {
-	isFollowOnTap,
-	MULTI_TAP_DISTANCE,
-	MULTI_TAP_WINDOW,
+	isTouchFollowOnTap,
+	TOUCH_MULTI_TAP_DISTANCE,
+	TOUCH_MULTI_TAP_WINDOW,
 } from '../../primitives/touch/use-touch-tap'
 import { FLOAT } from '../helpers/geometry/tolerance'
 
@@ -290,24 +290,27 @@ describe('zoom views', () => {
 	})
 })
 
-describe('isFollowOnTap', () => {
+describe('isTouchFollowOnTap', () => {
 	it('takes two taps close in time and place', () => {
-		expect(isFollowOnTap({ x: 0, y: 0, at: 0 }, { x: 10, y: 10, at: 250 })).toBe(true)
+		expect(isTouchFollowOnTap({ x: 0, y: 0, at: 0 }, { x: 10, y: 10, at: 250 })).toBe(true)
 	})
 
 	it('takes the same time and distance as the double tap of a map or a grid', () => {
 		expect(
-			isFollowOnTap({ x: 0, y: 0, at: 0 }, { x: MULTI_TAP_DISTANCE, y: 0, at: MULTI_TAP_WINDOW }),
+			isTouchFollowOnTap(
+				{ x: 0, y: 0, at: 0 },
+				{ x: TOUCH_MULTI_TAP_DISTANCE, y: 0, at: TOUCH_MULTI_TAP_WINDOW },
+			),
 		).toBe(true)
 	})
 
 	it('refuses a late tap and a far tap', () => {
-		expect(isFollowOnTap({ x: 0, y: 0, at: 0 }, { x: 0, y: 0, at: MULTI_TAP_WINDOW + 1 })).toBe(
-			false,
-		)
+		expect(
+			isTouchFollowOnTap({ x: 0, y: 0, at: 0 }, { x: 0, y: 0, at: TOUCH_MULTI_TAP_WINDOW + 1 }),
+		).toBe(false)
 
-		expect(isFollowOnTap({ x: 0, y: 0, at: 0 }, { x: MULTI_TAP_DISTANCE + 1, y: 0, at: 100 })).toBe(
-			false,
-		)
+		expect(
+			isTouchFollowOnTap({ x: 0, y: 0, at: 0 }, { x: TOUCH_MULTI_TAP_DISTANCE + 1, y: 0, at: 100 }),
+		).toBe(false)
 	})
 })

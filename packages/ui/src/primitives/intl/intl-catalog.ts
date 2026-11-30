@@ -1,6 +1,6 @@
 import { createIntl, type IntlConfig, IntlErrorCode, type IntlShape } from '@formatjs/intl'
 import { getOrCompute } from '../../utilities/get-or-compute'
-import { getLanguage, SOURCE_LANGUAGE } from './intl-language'
+import { getIntlLanguage, SOURCE_LANGUAGE } from './intl-language'
 import { translations } from './lang'
 import type { IntlCatalogLoader, IntlCatalogs, IntlMessages } from './types'
 
@@ -179,7 +179,7 @@ function mergeSources(sources: readonly (IntlMessages | IntlCatalogLoader)[]): I
  * @internal
  */
 export async function loadMessages(chain: CatalogChain, locale: string): Promise<IntlMessages> {
-	const language = getLanguage(locale)
+	const language = getIntlLanguage(locale)
 
 	const loaders = chain.flatMap((catalogs) => {
 		const source = catalogs[language]
@@ -204,7 +204,7 @@ export function catalogIntl(locale: string, messages: IntlMessages): IntlShape {
 	return getOrCompute(byLocale, locale, (tag) => {
 		// An English locale is the default locale of its own messages. Otherwise
 		// `createIntl` builds a missing-translation error for each default message.
-		const defaultLocale = getLanguage(tag) === SOURCE_LANGUAGE ? tag : SOURCE_LANGUAGE
+		const defaultLocale = getIntlLanguage(tag) === SOURCE_LANGUAGE ? tag : SOURCE_LANGUAGE
 
 		return createIntl({ locale: tag, defaultLocale, messages, onError })
 	})
@@ -218,7 +218,7 @@ export function catalogIntl(locale: string, messages: IntlMessages): IntlShape {
  * @internal
  */
 export function localeIntl(locale: string): IntlShape {
-	const messages = chainMessages(uiChain, getLanguage(locale))
+	const messages = chainMessages(uiChain, getIntlLanguage(locale))
 
 	if (messages instanceof Promise) {
 		throw new Error(`localeIntl: the ${locale} translation of ui has not loaded`)

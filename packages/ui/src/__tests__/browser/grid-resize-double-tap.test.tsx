@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Grid, type GridColumn } from '../../modules/grid'
-import { MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
+import { TOUCH_MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import { fireEvent, frames, renderUI } from '../helpers'
 import { gridHeader } from '../helpers/grid-cells'
 import { resizeHandle } from './helpers/resize-handle'
@@ -154,7 +154,7 @@ describe('grid resize handle: double tap (real browser)', () => {
 
 		tap(separator)
 
-		tap(separator, 0, MULTI_TAP_WINDOW + 1)
+		tap(separator, 0, TOUCH_MULTI_TAP_WINDOW + 1)
 
 		await frames()
 

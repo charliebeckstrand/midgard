@@ -1,9 +1,9 @@
 import { renderHook } from '@testing-library/react'
-import type { PointerEvent } from 'react'
+import type { PointerEvent, TouchEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
-	MULTI_TAP_DISTANCE,
-	MULTI_TAP_WINDOW,
+	TOUCH_MULTI_TAP_DISTANCE,
+	TOUCH_MULTI_TAP_WINDOW,
 	useTouchTap,
 } from '../../primitives/touch/use-touch-tap'
 
@@ -77,6 +77,37 @@ describe('useTouchTap', () => {
 		expect(onTap).toHaveBeenCalledOnce()
 	})
 
+	describe('fromTouch', () => {
+		/** A touch press that lands and lifts, then its touch end, which cancels its click. */
+		function tapAndEnd(touch: () => ReturnType<typeof useTouchTap>) {
+			touch().onPointerDown(finger(1, true))
+
+			touch().onPointerUp(finger(1, true))
+
+			touch().onTouchEnd({ cancelable: true, preventDefault: vi.fn() } as unknown as TouchEvent)
+		}
+
+		it('reads the pointer click after a touch press as the click of the touch', () => {
+			const { touch } = setup()
+
+			tapAndEnd(touch)
+
+			expect(touch().fromTouch({ detail: 1 })).toBe(true)
+
+			expect(touch().fromTouch({ detail: 1 })).toBe(false)
+		})
+
+		it('reads a click with no pointer after a touch press as no touch click', () => {
+			const { touch } = setup()
+
+			tapAndEnd(touch)
+
+			// The canceled touch end sends no click. The next click comes from a key
+			// press or from `element.click()`.
+			expect(touch().fromTouch({ detail: 0 })).toBe(false)
+		})
+	})
+
 	describe('the run of taps', () => {
 		/** One tap of the primary finger that lands and lifts at `at`, at a point. */
 		function tapAt(touch: () => ReturnType<typeof useTouchTap>, at: number, x = 40, y = 60) {
@@ -90,7 +121,7 @@ describe('useTouchTap', () => {
 
 			tapAt(touch, 1_000)
 
-			tapAt(touch, 1_000 + MULTI_TAP_WINDOW - 100, 44, 62)
+			tapAt(touch, 1_000 + TOUCH_MULTI_TAP_WINDOW - 100, 44, 62)
 
 			expect(onTap.mock.calls.map((call) => call[2])).toEqual([1, 2])
 		})
@@ -100,9 +131,9 @@ describe('useTouchTap', () => {
 
 			tapAt(touch, 1_000)
 
-			tapAt(touch, 1_000 + MULTI_TAP_WINDOW + 100)
+			tapAt(touch, 1_000 + TOUCH_MULTI_TAP_WINDOW + 100)
 
-			tapAt(touch, 1_000 + MULTI_TAP_WINDOW + 200, 40 + MULTI_TAP_DISTANCE + 1)
+			tapAt(touch, 1_000 + TOUCH_MULTI_TAP_WINDOW + 200, 40 + TOUCH_MULTI_TAP_DISTANCE + 1)
 
 			expect(onTap.mock.calls.map((call) => call[2])).toEqual([1, 1, 1])
 		})

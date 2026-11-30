@@ -1,8 +1,8 @@
 'use client'
 
 import { Confirm } from '../../components/confirm'
+import { useIntl } from '../../primitives/intl/context'
 import type { MessageDescriptor } from '../../primitives/intl/types'
-import { useIntl } from '../../primitives/intl/use-intl'
 import { gridMessages } from './engine/grid-messages'
 
 /**

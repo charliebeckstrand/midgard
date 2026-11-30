@@ -5,7 +5,7 @@ import { announce } from '../../core/announcer'
 import { useMountedRef } from '../../hooks/use-mounted-ref'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTimeout } from '../../hooks/use-timeout'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { copyButtonMessages } from './copy-button-messages'
 
 type CopyStateOptions = {

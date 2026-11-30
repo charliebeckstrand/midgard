@@ -3,7 +3,7 @@
 import { type ReactNode, type Ref, type RefObject, useEffect, useId, useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { dataAttr } from '../../core/data-attr'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { k, type PdfViewerVariants } from '../../recipes/kata/pdf-viewer'
 import { getScroller } from '../../utilities/get-scroller'
 import { rangeKeys } from '../../utilities/range-keys'

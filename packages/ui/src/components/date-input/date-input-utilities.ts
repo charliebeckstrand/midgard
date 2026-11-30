@@ -1,6 +1,6 @@
 import { CalendarDate, DateFormatter } from '@internationalized/date'
 import type { ReactNode } from 'react'
-import { formatDatePattern } from '../../primitives/intl/intl-date-pattern'
+import { formatIntlDatePattern } from '../../primitives/intl/intl-date-pattern'
 import type { IntlShape } from '../../primitives/intl/types'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { fromCalendarDate } from '../../utilities/iso-day'
@@ -81,7 +81,7 @@ export function resolveDateInputFormat(
 		invalidMessage:
 			invalidMessage === undefined
 				? intl.formatMessage(dateInputMessages.invalid, {
-						format: formatDatePattern(intl, resolved),
+						format: formatIntlDatePattern(intl, resolved),
 					})
 				: invalidMessage,
 	}

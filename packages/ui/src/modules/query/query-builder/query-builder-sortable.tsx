@@ -29,7 +29,7 @@ import { useControlLock } from '../../../primitives/control/context'
 import { focusFromInput } from '../../../primitives/focus/focus-from-input'
 import { Glyph } from '../../../primitives/glyph/glyph'
 import { IntlMessage } from '../../../primitives/intl'
-import { useIntl } from '../../../primitives/intl/use-intl'
+import { useIntl } from '../../../primitives/intl/context'
 import {
 	sortableDroppedText,
 	sortableMessages,

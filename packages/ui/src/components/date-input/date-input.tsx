@@ -6,9 +6,9 @@ import { type ReactNode, useState } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useFormattedInput } from '../../hooks/use-formatted-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
-import { formatDatePattern } from '../../primitives/intl/intl-date-pattern'
+import { useIntl } from '../../primitives/intl/context'
+import { formatIntlDatePattern } from '../../primitives/intl/intl-date-pattern'
 import type { IntlShape } from '../../primitives/intl/types'
-import { useIntl } from '../../primitives/intl/use-intl'
 import { useLocale } from '../../providers/locale/context'
 import { isComposing } from '../../utilities/is-composing'
 import { isDayInRange, sameDayOrEmpty } from '../calendar/calendar-utilities'
@@ -318,7 +318,7 @@ export function DateInput({
 				type="text"
 				inputMode="numeric"
 				aria-label={labelled.ariaLabel}
-				placeholder={placeholder ?? formatDatePattern(intl, format)}
+				placeholder={placeholder ?? formatIntlDatePattern(intl, format)}
 				// The prop wins, then the Control, then 'off'. The default is not a
 				// parameter default, because that counts as the prop and hides the
 				// token of the Control.

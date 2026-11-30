@@ -12,7 +12,7 @@ import {
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDragCursor } from '../../hooks/use-drag-cursor'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
+import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import type { Orientation } from '../../types/orientation'
 import { clamp } from '../../utilities/clamp'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
@@ -433,7 +433,7 @@ export function useResizablePanel({
 
 			const pos = drag.orientation === 'horizontal' ? event.clientX : event.clientY
 
-			if (Math.abs(pos - drag.startPos) > TAP_THRESHOLD) draggedRef.current = true
+			if (Math.abs(pos - drag.startPos) > TOUCH_TAP_THRESHOLD) draggedRef.current = true
 
 			const deltaPercent = dragDeltaPercent(drag, event)
 

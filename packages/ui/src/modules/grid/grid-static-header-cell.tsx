@@ -2,7 +2,7 @@
 
 import { TableHeader } from '../../components/table'
 import { cn } from '../../core/cn'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/grid'
 import { useGridHead } from './context'
 import { gridMessages } from './engine/grid-messages'

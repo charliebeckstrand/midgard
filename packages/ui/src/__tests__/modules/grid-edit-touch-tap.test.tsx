@@ -1,7 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, vi } from 'vitest'
 import { Grid, type GridColumn, type GridEditableConfig } from '../../modules/grid'
-import { MULTI_TAP_WINDOW, TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
+import { TOUCH_MULTI_TAP_WINDOW, TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { allBySlot, bySlot, fireEvent, renderUI } from '../helpers'
 import { it } from '../helpers/fake-clock'
 
@@ -109,7 +109,7 @@ describe('Grid touch entry to edit', () => {
 
 		tap(cell('name'))
 
-		await clock.advance(MULTI_TAP_WINDOW + 1)
+		await clock.advance(TOUCH_MULTI_TAP_WINDOW + 1)
 
 		tap(cell('name'))
 
@@ -135,7 +135,7 @@ describe('Grid touch entry to edit', () => {
 		// The scroll ends the run of taps, so the tap after it is a first tap.
 		fireEvent.pointerDown(cell('name'), at)
 
-		fireEvent.pointerMove(cell('name'), { ...at, clientY: at.clientY + TAP_THRESHOLD + 5 })
+		fireEvent.pointerMove(cell('name'), { ...at, clientY: at.clientY + TOUCH_TAP_THRESHOLD + 5 })
 
 		fireEvent.pointerCancel(cell('name'), at)
 
@@ -196,7 +196,7 @@ describe('Grid touch entry to edit', () => {
 		// A pan travels past the tap threshold, and the browser then takes the gesture.
 		fireEvent.pointerDown(cell('name'), at)
 
-		fireEvent.pointerMove(cell('name'), { ...at, clientY: at.clientY + TAP_THRESHOLD + 5 })
+		fireEvent.pointerMove(cell('name'), { ...at, clientY: at.clientY + TOUCH_TAP_THRESHOLD + 5 })
 
 		fireEvent.pointerCancel(cell('name'), at)
 
@@ -205,9 +205,9 @@ describe('Grid touch entry to edit', () => {
 		// A pan that the browser does not cancel still travels.
 		fireEvent.pointerDown(cell('name'), at)
 
-		fireEvent.pointerMove(cell('name'), { ...at, clientX: at.clientX + TAP_THRESHOLD + 5 })
+		fireEvent.pointerMove(cell('name'), { ...at, clientX: at.clientX + TOUCH_TAP_THRESHOLD + 5 })
 
-		fireEvent.pointerUp(cell('name'), { ...at, clientX: at.clientX + TAP_THRESHOLD + 5 })
+		fireEvent.pointerUp(cell('name'), { ...at, clientX: at.clientX + TOUCH_TAP_THRESHOLD + 5 })
 
 		expect(editors()).toHaveLength(0)
 	})

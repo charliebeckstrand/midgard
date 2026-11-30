@@ -7,7 +7,7 @@ import { IconButton } from '../../components/icon-button'
 import type { TabContentsProps } from '../../components/tabs'
 import { useFail } from '../../hooks/use-fail'
 import { useIntentLoad } from '../../hooks/use-intent-load'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { appearanceMessages } from './appearance-messages'
 
 /**
