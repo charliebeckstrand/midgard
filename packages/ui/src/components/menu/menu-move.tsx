@@ -32,11 +32,11 @@ import { MenuItem } from './menu-item'
 import { MenuTrigger } from './menu-trigger'
 import { MenuLabel, MenuSeparator } from './slots'
 
-/** One item of a {@link MenuMove}. @internal */
+/** One item of a {@link MenuMove}. An item with no `icon` shows its label alone. @internal */
 export type MenuMoveItem = {
 	key: string
 	label: string
-	icon: ReactElement
+	icon?: ReactElement
 	onAction: () => void
 }
 
@@ -144,7 +144,7 @@ export function MenuMove({ read, empty, children }: MenuMoveProps) {
 						{index > 0 && <MenuSeparator />}
 						{section.map((item) => (
 							<MenuItem key={item.key} onAction={item.onAction}>
-								<Icon icon={item.icon} />
+								{item.icon && <Icon icon={item.icon} />}
 								<MenuLabel>{item.label}</MenuLabel>
 							</MenuItem>
 						))}

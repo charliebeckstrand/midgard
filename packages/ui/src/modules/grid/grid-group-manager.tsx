@@ -33,7 +33,7 @@ import { Card, CardBody, CardHeader } from '../../components/card'
 import { Icon } from '../../components/icon'
 import { IconButton } from '../../components/icon-button'
 import { Input } from '../../components/input'
-import { MenuItem, MenuLabel } from '../../components/menu'
+import type { MenuMoveItem } from '../../components/menu/menu-move'
 import { cn } from '../../core/cn'
 import { createContext } from '../../core/create-context'
 import { dataAttr } from '../../core/data-attr'
@@ -147,13 +147,14 @@ export const groupAwareKeyboardCoordinates: KeyboardCoordinateGetter = (event, a
 }
 
 /**
- * The groups of the editor, for the "Move to" items of a column row. A row
- * reads them only while its menu is open, so a rename renders no closed row.
+ * Reads the groups of the editor, for the "Move to" items of a column row. A
+ * row reads them only when its menu opens. The reader keeps one identity, so a
+ * rename renders no row.
  *
  * @internal
  */
 const [GroupManagerGroupsContext, useGroupManagerGroups] =
-	createContext<GridColumnGroup[]>('GridGroupManagerGroups')
+	createContext<() => GridColumnGroup[]>('GridGroupManagerGroups')
 
 /**
  * Whether the editor renders the drag grips of its groups and column rows (see
@@ -360,6 +361,8 @@ export function GridGroupManager({
 	// drops its zone. The focused remove button goes with the zone.
 	const removedRef = useRef<{ id: string | number; index: number } | null>(null)
 
+	const readGroups = useStableEvent(() => groups)
+
 	const removeGroup = useStableEvent((id: string | number) => {
 		removedRef.current = { id, index: groups.findIndex((group) => group.id === id) }
 
@@ -433,7 +436,7 @@ export function GridGroupManager({
 	)
 
 	return (
-		<GroupManagerGroupsContext value={groups}>
+		<GroupManagerGroupsContext value={readGroups}>
 			<GroupManagerReorderableContext value={reorderable}>
 				<DndContext
 					id={dndId}
@@ -808,6 +811,8 @@ const GridGroupManagerColumnRow = memo(function GridGroupManagerColumnRow({
 
 	const moveRef = useRef<HTMLButtonElement>(null)
 
+	const readGroups = useGroupManagerGroups()
+
 	// The menu means something once the column has a place to go: another place
 	// in its zone, or a group to move into or out of. Else it opens empty.
 	const menu = movable || moves !== null
@@ -861,9 +866,7 @@ const GridGroupManagerColumnRow = memo(function GridGroupManagerColumnRow({
 					itemKey={String(item.id)}
 					moves={moves}
 					items={
-						movable && (
-							<GridGroupManagerMoveItems columnId={item.id} zoneId={zoneId} assign={assign} />
-						)
+						movable ? () => groupMoveItems(intl, readGroups(), item.id, zoneId, assign) : undefined
 					}
 				>
 					<IconButton
@@ -877,43 +880,32 @@ const GridGroupManagerColumnRow = memo(function GridGroupManagerColumnRow({
 	)
 })
 
-/** Props for {@link GridGroupManagerMoveItems}. @internal */
-type GridGroupManagerMoveItemsProps = {
-	columnId: string | number
-	zoneId: string | number
-	assign: (columnId: string | number, groupId: string | number | null) => void
-}
-
 /**
  * The "Move to" items of the move menu of a column row: one for each other group,
- * and a remove item for a column in a group. The menu mounts them only while
- * it is open, so they read the groups from the context of the editor.
+ * and a remove item for a column in a group. The menu reads them when it opens.
  *
  * @internal
  */
-function GridGroupManagerMoveItems({ columnId, zoneId, assign }: GridGroupManagerMoveItemsProps) {
-	const intl = useIntl()
+function groupMoveItems(
+	intl: IntlShape,
+	groups: GridColumnGroup[],
+	columnId: string | number,
+	zoneId: string | number,
+	assign: (columnId: string | number, groupId: string | number | null) => void,
+): MenuMoveItem[] {
+	const moveTo = groups
+		.filter((group) => group.id !== zoneId)
+		.map((group) => ({
+			key: `to-${group.id}`,
+			label: intl.formatMessage(gridMessages.moveTo, { group: columnLabel(group) }),
+			onAction: () => assign(columnId, group.id),
+		}))
 
-	const groups = useGroupManagerGroups()
+	if (zoneId === UNGROUPED) return moveTo
 
-	return (
-		<>
-			{groups
-				.filter((group) => group.id !== zoneId)
-				.map((group) => (
-					<MenuItem key={group.id} onAction={() => assign(columnId, group.id)}>
-						<MenuLabel>
-							{intl.formatMessage(gridMessages.moveTo, { group: columnLabel(group) })}
-						</MenuLabel>
-					</MenuItem>
-				))}
-			{zoneId !== UNGROUPED && (
-				<MenuItem onAction={() => assign(columnId, null)}>
-					<MenuLabel>{intl.formatMessage(gridMessages.removeFromGroup)}</MenuLabel>
-				</MenuItem>
-			)}
-		</>
-	)
+	const label = intl.formatMessage(gridMessages.removeFromGroup)
+
+	return [...moveTo, { key: 'ungroup', label, onAction: () => assign(columnId, null) }]
 }
 
 /**
