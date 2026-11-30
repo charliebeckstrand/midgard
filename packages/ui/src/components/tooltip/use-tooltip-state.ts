@@ -114,6 +114,17 @@ function replayIntent(
 }
 
 /**
+ * What {@link useTooltipState} keeps of the intent on its trigger. It has the
+ * `hover` and the `pointer` of {@link TooltipIntent}, which the replay copies
+ * from the recorded intent, and `disabled`. Each pointer listener, close, and
+ * disabled change writes this one object.
+ */
+type LiveIntent = Pick<TooltipIntent, 'hover' | 'pointer'> & {
+	/** The `:disabled` state of the trigger that the last disabled change read. */
+	disabled: boolean
+}
+
+/**
  * The state that {@link useTooltipState} gives: the value shared through
  * context, and the parts of its open state that {@link isTooltipOpen} reads
  * besides the props. @internal
@@ -173,9 +184,12 @@ export function useTooltipState({
 	// after it, and a render-time adjustment carries its value back here.
 	const [heldDisabled, setHeldDisabled] = useState(false)
 
-	// The `pointerType` of the last pointer event on the trigger. The intent
-	// gives the type from before the state loaded.
-	const pointerRef = useRef<string | null>(null)
+	// The intent on the trigger. `pointer` is the `pointerType` of the last
+	// pointer event, from before the load too. `hover` is a mouse or pen hover on
+	// the trigger that no close ended after it started. The hover then has the
+	// tooltip open, or its open is pending. A close such as Escape ends the
+	// hover, though the pointer stays.
+	const intentRef = useRef<LiveIntent>({ hover: null, pointer: null, disabled: false })
 
 	// The nearest `<TooltipGroup>`. While a tooltip of the group is open, or for
 	// the grace period after it closes, the group is warm, and a hover opens
@@ -207,7 +221,7 @@ export function useTooltipState({
 
 			if (!enabled || isReferenceDisabled(gateRefs.reference.current)) return false
 
-			return reason !== 'hover' || hoverOpens(pointerRef.current)
+			return reason !== 'hover' || hoverOpens(intentRef.current.pointer)
 		},
 	})
 
@@ -269,28 +283,27 @@ export function useTooltipState({
 		if (disabled && open) setOpen(false)
 	}, [disabled, open, setOpen])
 
-	// Whether a mouse or pen hover is on the trigger, and no close ended it after
-	// it started. The hover then has the tooltip open, or its open is pending. A
-	// close such as Escape ends the hover, though the pointer stays.
-	const hoverRef = useRef(false)
-
 	useEffect(() => {
 		if (!domReference) return
+
+		const intent = intentRef.current
 
 		// The reference can be an SVG node, and `Element` types its pointer
 		// events as `Event`.
 		const record = (event: Event) => {
-			pointerRef.current = (event as PointerEvent).pointerType
+			intent.pointer = (event as PointerEvent).pointerType
 		}
 
 		const enter = (event: Event) => {
 			record(event)
 
-			hoverRef.current = hoverOpens(pointerRef.current)
+			intent.hover = hoverOpens(intent.pointer)
+				? { at: performance.now(), event: event as PointerEvent }
+				: null
 		}
 
 		const leave = () => {
-			hoverRef.current = false
+			intent.hover = null
 		}
 
 		domReference.addEventListener('pointerenter', enter)
@@ -306,7 +319,7 @@ export function useTooltipState({
 
 	useEffect(() => {
 		const end = ({ open: next }: { open: boolean }) => {
-			if (!next) hoverRef.current = false
+			if (!next) intentRef.current.hover = null
 		}
 
 		context.events.on('openchange', end)
@@ -316,17 +329,17 @@ export function useTooltipState({
 
 	// A trigger that turns enabled again under a mouse or pen opens a hover
 	// tooltip once more, as a hover would have.
-	const wasDisabledRef = useRef(disabled)
-
 	useEffect(() => {
-		const wasDisabled = wasDisabledRef.current
+		const intent = intentRef.current
 
-		wasDisabledRef.current = disabled
+		const wasDisabled = intent.disabled
+
+		intent.disabled = disabled
 
 		if (
 			wasDisabled &&
 			!disabled &&
-			reopensOnEnable({ enabled, trigger }, pointerRef.current) &&
+			reopensOnEnable({ enabled, trigger }, intent.pointer) &&
 			domReference?.matches(':hover')
 		)
 			setOpen(true)
@@ -339,7 +352,7 @@ export function useTooltipState({
 	// pointer type decides, as above.
 	const reopenUnderHover = useStableEvent(() => {
 		if (
-			reopensOnEnable({ enabled, trigger }, pointerRef.current) &&
+			reopensOnEnable({ enabled, trigger }, intentRef.current.pointer) &&
 			domReference?.matches(':hover')
 		)
 			setOpen(true)
@@ -354,13 +367,15 @@ export function useTooltipState({
 	// a tooltip that a hover had open or pending opens again, so a tooltip that
 	// the reader dismissed stays closed.
 	const hideForSurface = useStableEvent(() => {
-		const hovered = hoverRef.current
+		const intent = intentRef.current
+
+		const { hover } = intent
 
 		context.onOpenChange(false)
 
-		hoverRef.current = hovered
+		intent.hover = hover
 
-		return hovered ? reopenUnderHover : undefined
+		return hover ? reopenUnderHover : undefined
 	})
 
 	useEffect(() => subscribeOverlaySignal(hideForSurface), [hideForSurface])
@@ -495,9 +510,9 @@ export function useTooltipState({
 
 		const intent = takeIntent()
 
-		pointerRef.current = intent.pointer
+		intentRef.current.pointer = intent.pointer
 
-		hoverRef.current = intent.hover !== null
+		intentRef.current.hover = intent.hover
 
 		// The options can change between the record and the replay.
 		const reenabled = intent.reenabled && reopensOnEnable({ enabled, trigger }, intent.pointer)
