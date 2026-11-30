@@ -8,6 +8,7 @@ import {
 } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import FileUploadPlayground from './playground.tsx'
+import ReadOnly from './read-only.tsx'
 import RejectedFiles from './rejected-files.tsx'
 import SelectedFiles from './selected-files.tsx'
 import UploadProgress from './upload-progress.tsx'
@@ -21,7 +22,7 @@ export default function FileUploadPage() {
 			<Example of={SelectedFiles} />
 			<ExampleControlled of={Controlled} />
 			<ExampleState of={FileUploadPlayground} state="disabled" />
-			<ExampleState of={FileUploadPlayground} state="readOnly" />
+			<Example of={ReadOnly} />
 			<ApiTable api={api} />
 		</>
 	)

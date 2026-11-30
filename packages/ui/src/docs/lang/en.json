@@ -2837,7 +2837,7 @@
 	},
 	"docs.demo.634de1147750": {
 		"defaultMessage": "Attachments",
-		"description": "Text of a demo in the docs, in components/file-upload/controlled.tsx."
+		"description": "Text of a demo in the docs, in components/file-upload/controlled.tsx, components/file-upload/read-only.tsx."
 	},
 	"docs.demo.63718d617ed2": {
 		"defaultMessage": "Harbor Labs",
