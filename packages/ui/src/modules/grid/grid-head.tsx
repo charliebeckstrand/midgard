@@ -255,7 +255,7 @@ function GridHeaderCell<T>({
 		)
 	}
 
-	const { sorted, direction, priority: sortPriority } = columnSort(sort, column.id)
+	const { direction, priority: sortPriority } = columnSort(sort, column.id)
 
 	const shared = {
 		column,
@@ -263,7 +263,6 @@ function GridHeaderCell<T>({
 		ariaColIndex,
 		columnIndex,
 		cursor,
-		sorted,
 		direction,
 		sortPriority,
 		stickyHeader,

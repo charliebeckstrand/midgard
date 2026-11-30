@@ -72,8 +72,8 @@ export function sameSorts(a: GridSortState[], b: GridSortState[]): boolean {
 }
 
 /**
- * A column's place in the priority-ordered sort: whether it sorts, its
- * direction, and its 1-based priority. The priority is surfaced only under a
+ * A column's place in the priority-ordered sort: its direction, which is
+ * `undefined` when the column does not sort, and its 1-based priority. The priority is surfaced only under a
  * multi-column sort, where the ranking is meaningful (a single sort needs no
  * badge).
  *
@@ -83,16 +83,14 @@ export function columnSort(
 	sort: GridSortState[],
 	columnId: string | number,
 ): {
-	sorted: boolean
 	direction: GridSortState['direction'] | undefined
 	priority: number | undefined
 } {
 	const index = sort.findIndex((entry) => entry.column === columnId)
 
-	if (index === -1) return { sorted: false, direction: undefined, priority: undefined }
+	if (index === -1) return { direction: undefined, priority: undefined }
 
 	return {
-		sorted: true,
 		direction: sort[index]?.direction,
 		priority: sort.length > 1 ? index + 1 : undefined,
 	}
@@ -106,12 +104,11 @@ export function columnSort(
  */
 export function ariaSortValue(
 	sortable: boolean | undefined,
-	sorted: boolean,
 	direction: GridSortState['direction'] | undefined,
 ): 'ascending' | 'descending' | 'none' | undefined {
 	if (!sortable) return undefined
 
-	if (!sorted) return 'none'
+	if (!direction) return 'none'
 
 	return direction === 'asc' ? 'ascending' : 'descending'
 }
