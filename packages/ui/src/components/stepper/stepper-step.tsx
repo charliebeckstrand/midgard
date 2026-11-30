@@ -5,7 +5,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
 import { useIntl } from '../../primitives/intl/context'
-import { useMountsEveryPanel } from '../../primitives/mount/use-mount'
+import { useInactiveMounted } from '../../primitives/mount/use-mount'
 import { hasChildOfType, partitionByType } from '../../utilities/children'
 import { StepperStepContext, type StepState, useStepper } from './context'
 import { StepperIndicator } from './stepper-indicator'
@@ -118,7 +118,7 @@ export function StepperStep({ value, disabled, className, children, ...props }: 
 
 	const state = computeState(value, currentValue)
 
-	const everyPanel = useMountsEveryPanel(mount)
+	const inactiveMounted = useInactiveMounted(mount)
 
 	// Shares baseId + value with StepperPanel; the two derive matching ids. The
 	// current panel is in the DOM, and every panel under a policy that mounts
@@ -126,7 +126,7 @@ export function StepperStep({ value, disabled, className, children, ...props }: 
 	const { triggerId, triggerProps } = useA11yDisclosure({
 		id: baseId,
 		key: value,
-		present: hasPanels && (state === 'current' || everyPanel),
+		present: hasPanels && (state === 'current' || inactiveMounted),
 	})
 
 	const classes = cn(slots.step, className)

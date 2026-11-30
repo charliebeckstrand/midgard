@@ -6,7 +6,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
 import { useKeyedValue } from '../../hooks/use-keyed-value'
-import { useMountsEveryPanel } from '../../primitives/mount/use-mount'
+import { useInactiveMounted } from '../../primitives/mount/use-mount'
 import { k } from '../../recipes/kata/accordion'
 import { AccordionItemContext, useAccordion } from './context'
 
@@ -57,12 +57,12 @@ export function AccordionItem({
 		if (!disabled) toggleValue(value)
 	}, [disabled, toggleValue, value])
 
-	const everyPanel = useMountsEveryPanel(mount)
+	const inactiveMounted = useInactiveMounted(mount)
 
 	// A generated scope per item namespaces the trigger/panel ids. An open panel
 	// is in the DOM, and a closed panel only under `mount="always"` after
 	// hydration, because the server markup does not hold it.
-	const disclosure = useA11yDisclosure({ expanded: open, present: open || everyPanel })
+	const disclosure = useA11yDisclosure({ expanded: open, present: open || inactiveMounted })
 
 	// The wiring is whole here, so each reader of `useAccordionItem` gets all of
 	// it. An open section that a toggle cannot close is `aria-disabled`, per the

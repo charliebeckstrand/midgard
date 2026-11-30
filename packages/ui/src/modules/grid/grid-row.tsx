@@ -155,7 +155,7 @@ export function renderRow<T>(
 	// The expander names a panel only when the DOM holds it. An open panel is
 	// always there. A plain body holds a closed one in a hidden Activity, which
 	// is not in the server markup, and a windowed body does not mount it.
-	const panelInDom = expanded || (!windowRow && props.expansion?.closedPanelsMounted === true)
+	const panelInDom = expanded || (!windowRow && props.expansion?.inactiveMounted === true)
 
 	const rowProps = {
 		columns: props.visibleColumns,
