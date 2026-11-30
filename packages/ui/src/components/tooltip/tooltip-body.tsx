@@ -6,7 +6,7 @@ import { cn } from '../../core/cn'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { useFocusReachable } from '../../primitives/focus/use-focus-reachable'
-import { useResolvedSurface } from '../../primitives/glass/context'
+import { useResolvedGlass } from '../../primitives/glass/context'
 import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../recipes/kata/tooltip'
 import { useTooltipContext } from './context'
@@ -74,7 +74,7 @@ export function TooltipBody({
 		reportTabbable,
 	} = useTooltipContext()
 
-	const glass = useResolvedSurface(glassProp) === 'glass'
+	const glass = useResolvedGlass(glassProp) === 'glass'
 
 	// State, not a ref: the panel mounts a commit after the portal node exists,
 	// and the probe has to run against the node React attaches.

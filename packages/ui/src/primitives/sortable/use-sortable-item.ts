@@ -4,8 +4,8 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { type CSSProperties, useMemo } from 'react'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
-import { reorderMessages } from '../intl/intl-reorder'
 import { useIntl } from '../intl/use-intl'
+import { sortableMessages } from './sortable-messages'
 
 /**
  * Options for {@link useSortableItem}: the item's id and whether it takes a drag.
@@ -51,7 +51,7 @@ export function useSortableItem({ id, disabled = false }: SortableItemOptions) {
 
 	const intl = useIntl()
 
-	const role = { roleDescription: intl.formatMessage(reorderMessages.sortableRole) }
+	const role = { roleDescription: intl.formatMessage(sortableMessages.sortableRole) }
 
 	const {
 		setNodeRef,

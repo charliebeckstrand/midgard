@@ -1,7 +1,7 @@
 /**
  * The messages of the grid. The reorders of the columns, the rows, and the
  * groups name their items with them, and the group editor speaks its drag with
- * them. The shared reorder sentences are in `primitives/intl/intl-reorder.ts`.
+ * them. The shared reorder sentences are in `primitives/sortable/sortable-messages.ts`.
  */
 
 import { defineMessages } from '../../../primitives/intl/intl-messages'

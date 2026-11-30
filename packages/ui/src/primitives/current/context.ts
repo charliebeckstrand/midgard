@@ -111,7 +111,7 @@ export type CurrentDirection = 1 | -1
  *
  * @internal
  */
-export const STILL_CONTENTS: CurrentContentsState = {
+export const STILL_CURRENT_CONTENTS: CurrentContentsState = {
 	animation: false,
 	mount: 'always',
 	settled: undefined,
@@ -120,13 +120,13 @@ export const STILL_CONTENTS: CurrentContentsState = {
 
 /**
  * Carries the {@link CurrentContentsState} from {@link CurrentContents} to its
- * {@link CurrentContent} children. {@link STILL_CONTENTS} outside a container.
+ * {@link CurrentContent} children. {@link STILL_CURRENT_CONTENTS} outside a container.
  *
  * @internal
  */
 export const [CurrentContentsContext, useCurrentContents] = createContext<CurrentContentsState>(
 	'CurrentContents',
-	{ default: STILL_CONTENTS },
+	{ default: STILL_CURRENT_CONTENTS },
 )
 
 /**
@@ -148,24 +148,24 @@ export const [CurrentPanelActiveContext, useCurrentPanelActive] = createContext<
  * `href` alone. `prefix` also matches each path under it, such as
  * `/users/42` for `/users`, so a section root stays current on its sub-pages.
  */
-export type PathMatch = 'exact' | 'prefix'
+export type CurrentPathMatch = 'exact' | 'prefix'
 
 /**
  * Whether each `href` matches the current path, one store for each
- * {@link PathMatch}. An item subscribes to its own `href`.
+ * {@link CurrentPathMatch}. An item subscribes to its own `href`.
  *
  * @internal
  */
-export type PathnameStore = Record<PathMatch, KeyedStore<string, boolean>>
+export type CurrentPathStore = Record<CurrentPathMatch, KeyedStore<string, boolean>>
 
 /**
- * Carries the {@link PathnameStore} of the nearest `UIProvider` that has a
+ * Carries the {@link CurrentPathStore} of the nearest `UIProvider` that has a
  * `pathname`. The value keeps its identity when the path changes, so a
  * navigation does not render each item. `undefined` outside such a provider.
  *
  * @internal
  */
-export const [PathnameContext] = createContext<PathnameStore | undefined>('Pathname', {
+export const [CurrentPathContext] = createContext<CurrentPathStore | undefined>('CurrentPath', {
 	default: undefined,
 })
 

@@ -6,10 +6,10 @@ import { Card } from '../../components/card'
 import { dataAttr } from '../../core/data-attr'
 import type { ContentHeightHost } from '../../primitives/content/context'
 import { HeaderActions, HeaderActionsSlot } from '../../primitives/header'
-import { reorderMessages } from '../../primitives/intl/intl-reorder'
 import { useIntl } from '../../primitives/intl/use-intl'
 import type { Mount } from '../../primitives/mount'
 import { SortableGrip } from '../../primitives/sortable/sortable-grip'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { k } from '../../recipes/kata/dashboard'
 import { keepFocusOnBoard } from './dashboard-focus'
 import { DashboardTileClear } from './dashboard-tile-clear'
@@ -111,7 +111,7 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 		<SortableGrip
 			data-slot="dashboard-handle"
 			sortable={{ ...grip, setActivatorNodeRef: setGripRef, dragging }}
-			label={intl.formatMessage(reorderMessages.moveHandle, { item: label })}
+			label={intl.formatMessage(sortableMessages.moveHandle, { item: label })}
 			className={slots.handle}
 		/>
 	)

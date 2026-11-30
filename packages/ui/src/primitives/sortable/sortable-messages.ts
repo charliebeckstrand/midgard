@@ -1,5 +1,5 @@
-import { defineMessages } from './intl-messages'
-import type { IntlShape, MessageSet } from './types'
+import { defineMessages } from '../intl/intl-messages'
+import type { IntlShape, MessageSet } from '../intl/types'
 
 // The values of a message that names an item at its place.
 type SlotValues = { item: string; position: number; total: number }
@@ -47,7 +47,7 @@ type ReorderValues = {
  *
  * @internal
  */
-export const reorderMessages: MessageSet<ReorderValues> = defineMessages<ReorderValues>({
+export const sortableMessages: MessageSet<ReorderValues> = defineMessages<ReorderValues>({
 	subject: {
 		id: 'ui.reorder.subject',
 		defaultMessage: '{item}, position {position, number} of {total, number}',
@@ -203,10 +203,10 @@ export const reorderMessages: MessageSet<ReorderValues> = defineMessages<Reorder
  *
  * @internal
  */
-export type ReorderSlot = { position: number; total: number; container?: string }
+export type SortableSlot = { position: number; total: number; container?: string }
 
 // The values of a message that names an item at a slot.
-const slotValues = (item: string, { position, total }: ReorderSlot) => ({ item, position, total })
+const slotValues = (item: string, { position, total }: SortableSlot) => ({ item, position, total })
 
 /**
  * The item and its place, as an announcement names them, such as
@@ -214,15 +214,15 @@ const slotValues = (item: string, { position, total }: ReorderSlot) => ({ item, 
  *
  * @internal
  */
-export function reorderSubject(intl: IntlShape, item: string, slot?: ReorderSlot | null): string {
+export function sortableSubject(intl: IntlShape, item: string, slot?: SortableSlot | null): string {
 	if (!slot) return item
 
 	return slot.container
-		? intl.formatMessage(reorderMessages.subjectIn, {
+		? intl.formatMessage(sortableMessages.subjectIn, {
 				...slotValues(item, slot),
 				container: slot.container,
 			})
-		: intl.formatMessage(reorderMessages.subject, slotValues(item, slot))
+		: intl.formatMessage(sortableMessages.subject, slotValues(item, slot))
 }
 
 /**
@@ -230,8 +230,14 @@ export function reorderSubject(intl: IntlShape, item: string, slot?: ReorderSlot
  *
  * @internal
  */
-export function pickedUpText(intl: IntlShape, item: string, slot?: ReorderSlot | null): string {
-	return intl.formatMessage(reorderMessages.pickedUp, { subject: reorderSubject(intl, item, slot) })
+export function sortablePickedUpText(
+	intl: IntlShape,
+	item: string,
+	slot?: SortableSlot | null,
+): string {
+	return intl.formatMessage(sortableMessages.pickedUp, {
+		subject: sortableSubject(intl, item, slot),
+	})
 }
 
 /**
@@ -239,8 +245,14 @@ export function pickedUpText(intl: IntlShape, item: string, slot?: ReorderSlot |
  *
  * @internal
  */
-export function droppedText(intl: IntlShape, item: string, slot?: ReorderSlot | null): string {
-	return intl.formatMessage(reorderMessages.dropped, { subject: reorderSubject(intl, item, slot) })
+export function sortableDroppedText(
+	intl: IntlShape,
+	item: string,
+	slot?: SortableSlot | null,
+): string {
+	return intl.formatMessage(sortableMessages.dropped, {
+		subject: sortableSubject(intl, item, slot),
+	})
 }
 
 /**
@@ -248,13 +260,13 @@ export function droppedText(intl: IntlShape, item: string, slot?: ReorderSlot | 
  *
  * @internal
  */
-export function movedText(intl: IntlShape, item: string, slot: ReorderSlot): string {
+export function sortableMovedText(intl: IntlShape, item: string, slot: SortableSlot): string {
 	return slot.container
-		? intl.formatMessage(reorderMessages.movedIn, {
+		? intl.formatMessage(sortableMessages.movedIn, {
 				...slotValues(item, slot),
 				container: slot.container,
 			})
-		: intl.formatMessage(reorderMessages.moved, slotValues(item, slot))
+		: intl.formatMessage(sortableMessages.moved, slotValues(item, slot))
 }
 
 /**
@@ -263,13 +275,17 @@ export function movedText(intl: IntlShape, item: string, slot: ReorderSlot): str
  *
  * @internal
  */
-export function returnedText(intl: IntlShape, item: string, slot?: ReorderSlot | null): string {
-	if (!slot) return intl.formatMessage(reorderMessages.returnedBare, { item })
+export function sortableReturnedText(
+	intl: IntlShape,
+	item: string,
+	slot?: SortableSlot | null,
+): string {
+	if (!slot) return intl.formatMessage(sortableMessages.returnedBare, { item })
 
 	return slot.container
-		? intl.formatMessage(reorderMessages.returnedIn, {
+		? intl.formatMessage(sortableMessages.returnedIn, {
 				...slotValues(item, slot),
 				container: slot.container,
 			})
-		: intl.formatMessage(reorderMessages.returned, slotValues(item, slot))
+		: intl.formatMessage(sortableMessages.returned, slotValues(item, slot))
 }

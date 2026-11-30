@@ -1,7 +1,7 @@
 'use client'
 
 import type { MouseEventHandler, ReactElement } from 'react'
-import { cloneWithAction } from '../../primitives/trigger/trigger-child'
+import { cloneTriggerWithAction } from '../../primitives/trigger/trigger-child'
 import { ButtonClose } from '../button/button-close'
 import { usePopoverContext } from './context'
 
@@ -20,5 +20,5 @@ export type PopoverCloseProps = {
 export function PopoverClose({ children }: PopoverCloseProps) {
 	const { close } = usePopoverContext()
 
-	return cloneWithAction(children ?? <ButtonClose slot="popover-close" />, close)
+	return cloneTriggerWithAction(children ?? <ButtonClose slot="popover-close" />, close)
 }

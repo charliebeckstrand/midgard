@@ -7,9 +7,9 @@ import { Button } from '../../../components/button'
 import { Icon } from '../../../components/icon'
 import { MenuMove, type MenuMoveItem } from '../../../components/menu/menu-move'
 import { dataAttr } from '../../../core/data-attr'
-import { reorderMessages } from '../../../primitives/intl/intl-reorder'
 import { useIntl } from '../../../primitives/intl/use-intl'
 import { SortableGrip } from '../../../primitives/sortable/sortable-grip'
+import { sortableMessages } from '../../../primitives/sortable/sortable-messages'
 import { k } from '../../../recipes/kata/query-builder'
 import { holdTextSelection } from '../../../utilities/hold-text-selection'
 import { isPrimaryPress } from '../../../utilities/primary-press'
@@ -143,7 +143,7 @@ export function QueryBuilderSortableItem({
 								},
 						dragging: held,
 					}}
-					label={intl.formatMessage(reorderMessages.reorderHandle, { item: label })}
+					label={intl.formatMessage(sortableMessages.reorderHandle, { item: label })}
 					size="sm"
 					disabled={disabled}
 					className={k({ held }).sortable.handle}
@@ -156,7 +156,7 @@ export function QueryBuilderSortableItem({
 						variant="bare"
 						type="button"
 						data-slot="query-move-menu"
-						aria-label={intl.formatMessage(reorderMessages.moveHandle, { item: label })}
+						aria-label={intl.formatMessage(sortableMessages.moveHandle, { item: label })}
 						disabled={disabled}
 						className={slots.sortable.menu}
 					>

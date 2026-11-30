@@ -27,7 +27,7 @@ import { registerOverlayLayer } from '../../utilities/overlay-layers'
 import { useFocusKeep } from '../focus/use-focus-keep'
 import { useFocusReturn } from '../focus/use-focus-return'
 import { useInitialFocus } from '../focus/use-initial-focus'
-import { SurfaceNodeContext } from '../portal/context'
+import { PortalSurfaceContext } from '../portal/context'
 import { Portal } from '../portal/portal'
 import * as m from '../reduced-motion/reduced-motion-elements'
 import { notifyOverlaySignal } from './overlay-signal'
@@ -408,7 +408,7 @@ export function Overlay({
 					aria-hidden="true"
 				/>
 			)}
-			<SurfaceNodeContext value={getNode}>{children}</SurfaceNodeContext>
+			<PortalSurfaceContext value={getNode}>{children}</PortalSurfaceContext>
 		</div>
 	)
 

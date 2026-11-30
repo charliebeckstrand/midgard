@@ -3,11 +3,11 @@
 import type { LucideProps } from 'lucide-react'
 import { cloneElement, type ReactElement, use } from 'react'
 import { cn } from '../../core/cn'
-import { IconsContext } from './context'
-import type { IconName } from './types'
+import { GlyphIconsContext } from './context'
+import type { GlyphIconName } from './types'
 
 /** Props for {@link GlyphSlot}: the icon `name`, its Lucide default as `children`, and the props of the glyph. */
-type GlyphSlotProps = Omit<LucideProps, 'name'> & { name: IconName; children: ReactElement }
+type GlyphSlotProps = Omit<LucideProps, 'name'> & { name: GlyphIconName; children: ReactElement }
 
 /**
  * The client part of {@link Glyph}. It draws the icon that
@@ -21,7 +21,7 @@ type GlyphSlotProps = Omit<LucideProps, 'name'> & { name: IconName; children: Re
  * @internal
  */
 export function GlyphSlot({ name, children, ...props }: GlyphSlotProps): ReactElement {
-	const icon = use(IconsContext)[name]
+	const icon = use(GlyphIconsContext)[name]
 
 	if (icon === undefined) return children
 

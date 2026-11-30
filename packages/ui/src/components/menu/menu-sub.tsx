@@ -26,7 +26,7 @@ import { useReportedChange } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
-import { useResolvedSurface } from '../../primitives/glass/context'
+import { useResolvedGlass } from '../../primitives/glass/context'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { k } from '../../recipes/kata/menu'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
@@ -320,7 +320,7 @@ function MenuSubFloating({
 	className,
 	children,
 }: MenuSubProps) {
-	const glass = useResolvedSurface(useMenuGlass()) === 'glass'
+	const glass = useResolvedGlass(useMenuGlass()) === 'glass'
 
 	const triggerRef = useRef<HTMLButtonElement>(null)
 

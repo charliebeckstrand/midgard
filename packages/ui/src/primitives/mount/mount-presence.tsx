@@ -3,8 +3,8 @@
 import { AnimatePresence } from 'motion/react'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { useMotionHeightHost } from '../motion/context'
+import { type HeldMotionPreset, heldMotionProps, heldMotionTargets } from '../motion/motion-held'
 import { ReducedMotion } from '../reduced-motion'
-import { type HeldMotionPreset, heldMotionProps, heldMotionTargets } from './mount-held-motion'
 import { MountHold } from './mount-hold'
 import type { MountHoldState } from './use-mount'
 

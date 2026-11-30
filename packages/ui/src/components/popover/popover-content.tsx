@@ -7,7 +7,7 @@ import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { useAutoFocus } from '../../primitives/focus/use-auto-focus'
-import { useResolvedSurface } from '../../primitives/glass/context'
+import { useResolvedGlass } from '../../primitives/glass/context'
 import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
 import { k, type scale } from '../../recipes/kata/popover'
 import { Box } from '../../structure/box'
@@ -102,7 +102,7 @@ export function PopoverContent({
 	// The auto-focus reads the node, so a consumer `ref` joins it.
 	const setPanel = useComposedRefs(setContent, ref)
 
-	const glass = useResolvedSurface(glassProp) === 'glass'
+	const glass = useResolvedGlass(glassProp) === 'glass'
 
 	const slots = k({ surface: glass ? 'glass' : 'flat' })
 

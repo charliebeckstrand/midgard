@@ -25,7 +25,10 @@ import { useFormValue } from '../../primitives/form/use-form-value'
 import { useGlass } from '../../primitives/glass/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
-import { hasSelection, useOptionSelection } from '../../primitives/option/use-option-selection'
+import {
+	hasOptionSelection,
+	useOptionSelection,
+} from '../../primitives/option/use-option-selection'
 import { SelectTrigger } from '../../primitives/select/select-trigger'
 import { k, type scale } from '../../recipes/kata/listbox'
 import type { SelectionValueProps } from '../../types/selection-value'
@@ -491,7 +494,7 @@ export function Listbox<T>({
 		intl,
 	})
 
-	const hasValue = hasSelection(value, multiple)
+	const hasValue = hasOptionSelection(value, multiple)
 
 	const showClear = clearable && hasValue && !locked
 

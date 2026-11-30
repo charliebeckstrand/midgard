@@ -510,7 +510,7 @@ describe('intl coverage boundary', () => {
 	})
 
 	it('reads the type argument of each message set', () => {
-		expect(messageFiles).toContain(join(srcDir, 'primitives', 'intl', 'intl-reorder.ts'))
+		expect(messageFiles).toContain(join(srcDir, 'primitives', 'sortable', 'sortable-messages.ts'))
 	})
 
 	it('finds each kind of text that no message gives', () => {

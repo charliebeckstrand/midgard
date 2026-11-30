@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { commands } from 'vitest/browser'
 import { Drawer, DrawerPanel } from '../../components/drawer'
-import { __resetFingerLift } from '../../primitives/overlay/use-overlay-absorb'
+import { __resetOverlayFingerLift } from '../../primitives/overlay/use-overlay-absorb'
 import { MULTI_TAP_DISTANCE, MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import { frames, renderUI, screen, waitFor } from '../helpers'
 
@@ -189,7 +189,7 @@ describe('overlay: the second tap of a double tap (real browser)', () => {
 
 		// The module of a lazy overlay loads after the lift of the tap that opens it.
 		// React commits the open after this script returns, so the overlay reads no lift.
-		__resetFingerLift()
+		__resetOverlayFingerLift()
 
 		await frames(2)
 

@@ -57,7 +57,7 @@ export function useResponsiveValue<T>(value: Responsive<T>, fallback: T): T {
 /**
  * The value that a responsive prop holds at the width of `frame`, or at the
  * viewport when `frame` is `null`. The context of a component that portals its
- * own surface is the frame of the place that renders it (`findFrame`). Thus the
+ * own surface is the frame of the place that renders it (`findBreakpointFrame`). Thus the
  * component reads the frame that holds the portal with this hook.
  *
  * @param frame - The breakpoint frame to read, or `null` for the viewport.

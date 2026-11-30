@@ -1,6 +1,6 @@
 import { use, useEffect, useState, useSyncExternalStore } from 'react'
 import { useHydrated } from 'ui/hooks'
-import { PathnameContext } from '../../primitives/current/context.ts'
+import { CurrentPathContext } from '../../primitives/current/context.ts'
 import {
 	readChoice,
 	restoreChoiceCookie,
@@ -46,7 +46,7 @@ export function useSectionsOpen(sections: readonly string[], page: PageLink | un
 
 	const hydrated = useHydrated()
 
-	const scope = use(PathnameContext) ?? NO_PROVIDER
+	const scope = use(CurrentPathContext) ?? NO_PROVIDER
 
 	// A page is new until a copy of the sidebar stores the open of its section.
 	const isNew = (target: PageLink | undefined) =>

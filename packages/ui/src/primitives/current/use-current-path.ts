@@ -2,7 +2,7 @@
 
 import { use } from 'react'
 import { useKeyedValue } from '../../hooks/use-keyed-value'
-import { type PathMatch, PathnameContext } from './context'
+import { CurrentPathContext, type CurrentPathMatch } from './context'
 
 /**
  * Reads whether `href` matches the current path of the nearest `UIProvider`.
@@ -11,8 +11,11 @@ import { type PathMatch, PathnameContext } from './context'
  * The caller renders only when the result changes.
  * @internal
  */
-export function useCurrentPathMatch(href: string | undefined, match: PathMatch = 'exact'): boolean {
-	const store = use(PathnameContext)
+export function useCurrentPathMatch(
+	href: string | undefined,
+	match: CurrentPathMatch = 'exact',
+): boolean {
+	const store = use(CurrentPathContext)
 
 	return useKeyedValue(store?.[match] ?? null, href, false)
 }

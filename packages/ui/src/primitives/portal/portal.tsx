@@ -4,7 +4,11 @@ import { FloatingPortal } from '@floating-ui/react'
 import { AnimatePresence } from 'motion/react'
 import { type ReactNode, useEffectEvent, useId, useLayoutEffect, useState } from 'react'
 import { useHydrated } from '../../hooks/use-hydrated'
-import { BreakpointFrameContext, findFrame, useMountedBreakpointFrame } from '../breakpoint/context'
+import {
+	BreakpointFrameContext,
+	findBreakpointFrame,
+	useMountedBreakpointFrame,
+} from '../breakpoint/context'
 import { useDensityScope } from '../density/context'
 import { useDirectionScope } from '../direction/context'
 import { ReducedMotion } from '../reduced-motion'
@@ -143,7 +147,7 @@ export function Portal({
 	// With no root, `FloatingPortal` puts the node in the node of the parent
 	// portal, whose frame is the frame in context. Only a portal at the top
 	// level goes to the body.
-	const frame = root === null && nested ? ambient : findFrame(ambient, root)
+	const frame = root === null && nested ? ambient : findBreakpointFrame(ambient, root)
 
 	// `mounted` flips on with `open` (adjusted during render) and off once the
 	// exit animation completes, so a closed surface keeps no portal node in the DOM.

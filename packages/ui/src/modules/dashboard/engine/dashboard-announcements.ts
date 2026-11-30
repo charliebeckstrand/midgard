@@ -5,8 +5,8 @@
  */
 
 import { defineMessages } from '../../../primitives/intl/intl-messages'
-import { reorderMessages } from '../../../primitives/intl/intl-reorder'
 import type { IntlShape } from '../../../primitives/intl/types'
+import { sortableMessages } from '../../../primitives/sortable/sortable-messages'
 import type { DashboardDragKind } from './dashboard-drag'
 import type { DashboardCell } from './dashboard-layout'
 
@@ -275,7 +275,7 @@ export type DashboardStackPlace = { position: number; total: number }
 
 /** A tile and its place in the re-pack, inside a reorder text. */
 function describeSubject(intl: IntlShape, label: string, place: DashboardStackPlace): string {
-	return intl.formatMessage(reorderMessages.subject, { item: label, ...place })
+	return intl.formatMessage(sortableMessages.subject, { item: label, ...place })
 }
 
 /** The text when a drag in the re-pack lifts a tile. */
@@ -284,7 +284,7 @@ export function describeStackStart(
 	label: string,
 	place: DashboardStackPlace,
 ): string {
-	const start = intl.formatMessage(reorderMessages.pickedUp, {
+	const start = intl.formatMessage(sortableMessages.pickedUp, {
 		subject: describeSubject(intl, label, place),
 	})
 
@@ -297,7 +297,7 @@ export function describeStackMove(
 	label: string,
 	place: DashboardStackPlace,
 ): string {
-	return intl.formatMessage(reorderMessages.moved, { item: label, ...place })
+	return intl.formatMessage(sortableMessages.moved, { item: label, ...place })
 }
 
 /** The text when a drag in the re-pack is over the start place, where a drop changes nothing. */
@@ -318,7 +318,7 @@ export function describeStackEnd(
 	label: string,
 	place: DashboardStackPlace,
 ): string {
-	return intl.formatMessage(reorderMessages.dropped, {
+	return intl.formatMessage(sortableMessages.dropped, {
 		subject: describeSubject(intl, label, place),
 	})
 }
@@ -329,5 +329,5 @@ export function describeStackCancel(
 	label: string,
 	place: DashboardStackPlace,
 ): string {
-	return intl.formatMessage(reorderMessages.returned, { item: label, ...place })
+	return intl.formatMessage(sortableMessages.returned, { item: label, ...place })
 }

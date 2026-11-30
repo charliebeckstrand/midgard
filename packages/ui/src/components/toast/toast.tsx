@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useIsRtl } from '../../hooks/use-is-rtl'
 import { useResponsiveValueIn } from '../../hooks/use-responsive-value'
-import { findFrame, useMountedBreakpointFrame } from '../../primitives/breakpoint/context'
+import { findBreakpointFrame, useMountedBreakpointFrame } from '../../primitives/breakpoint/context'
 import { useDirectionScope } from '../../primitives/direction/context'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { getTabbableElements } from '../../primitives/focus/focus-tabbable'
@@ -134,7 +134,7 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 
 	// The stack portals out of the place that renders it, so its breakpoints
 	// read the box that holds the portal, as its CSS does.
-	const frame = findFrame(useMountedBreakpointFrame(), portalContainer)
+	const frame = findBreakpointFrame(useMountedBreakpointFrame(), portalContainer)
 
 	// The order, the motion, and the gap of the stack follow the edge that the
 	// stack is on at the viewport.

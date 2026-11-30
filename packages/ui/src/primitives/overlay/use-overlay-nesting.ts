@@ -5,7 +5,7 @@ import {
 	closestFloatingPortal,
 	publishPortalReference,
 } from '../../utilities/floating-portal-registry'
-import { SurfaceNodeContext } from '../portal/context'
+import { PortalSurfaceContext } from '../portal/context'
 
 /**
  * Publishes the root node of the nearest surface, an overlay or a floating
@@ -29,7 +29,7 @@ import { SurfaceNodeContext } from '../portal/context'
  * @internal
  */
 export function useOverlayNesting(node: HTMLElement | null): void {
-	const parent = use(SurfaceNodeContext)
+	const parent = use(PortalSurfaceContext)
 
 	useLayoutEffect(() => {
 		if (!node || !parent) return

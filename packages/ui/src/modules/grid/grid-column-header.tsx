@@ -14,10 +14,10 @@ import {
 import { TableHeader } from '../../components/table'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
-import { reorderMessages } from '../../primitives/intl/intl-reorder'
 import type { MessageDescriptor } from '../../primitives/intl/types'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { SortableGrip } from '../../primitives/sortable/sortable-grip'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { k } from '../../recipes/kata/grid'
 import { hasContent } from '../../utilities/children'
 import { noop } from '../../utilities/noop'
@@ -500,7 +500,9 @@ export function GridReorderableColumnHeaderView({
 				{handle && (
 					<SortableGrip
 						sortable={{ setActivatorNodeRef, attributes, listeners, dragging: isDragging }}
-						label={intl.formatMessage(reorderMessages.reorderHandle, { item: columnLabel(column) })}
+						label={intl.formatMessage(sortableMessages.reorderHandle, {
+							item: columnLabel(column),
+						})}
 						className={cn(k.reorder.handle)}
 					/>
 				)}

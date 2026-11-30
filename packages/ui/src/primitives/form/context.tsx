@@ -458,7 +458,7 @@ export function useFormFieldTargets(): Readonly<Record<string, FormFieldTarget>>
  *
  * @internal
  */
-export function useRegisterSummary(): void {
+export function useRegisterFormSummary(): void {
 	const targets = useFormFieldTargetsContext()
 
 	useEffect(() => targets?.registerSummary(), [targets])

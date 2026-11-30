@@ -5,7 +5,7 @@ import type { CSSProperties, ReactElement } from 'react'
  * `X` or `ChevronRight`. A test checks that the list holds each Lucide icon
  * that ui imports, and no other name.
  */
-export type IconName =
+export type GlyphIconName =
 	| 'ArrowDown'
 	| 'ArrowDownToLine'
 	| 'ArrowLeft'
@@ -115,6 +115,6 @@ export type IconName =
  * @example
  *   <UIProvider icons={{ X: <FontAwesomeIcon icon={faXmark} /> }}>
  */
-export type Icons = Partial<
-	Record<IconName, ReactElement<{ className?: string; style?: CSSProperties }>>
+export type GlyphIcons = Partial<
+	Record<GlyphIconName, ReactElement<{ className?: string; style?: CSSProperties }>>
 >

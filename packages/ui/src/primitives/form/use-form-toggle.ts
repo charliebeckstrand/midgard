@@ -3,7 +3,7 @@
 import type { ChangeEvent, ChangeEventHandler } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useFormField } from './context'
-import { hasIssues } from './form-issues'
+import { hasFormIssues } from './form-issues'
 
 type FormToggleOptions = {
 	name?: string
@@ -58,6 +58,6 @@ export function useFormToggle({ name, checked, onChange }: FormToggleOptions): F
 	return {
 		checked: bound ? field?.value === true : checked,
 		onChange: bound ? handleBoundChange : onChange,
-		invalid: field && hasIssues(field.errors),
+		invalid: field && hasFormIssues(field.errors),
 	}
 }

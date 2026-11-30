@@ -5,15 +5,15 @@ import { ConfirmHost } from '../../components/confirm/confirm-host'
 import type { ToastProps, ToastProviderProps } from '../../components/toast'
 import { ToastHost } from '../../components/toast/toast-host'
 import { createContext } from '../../core/create-context'
-// LinkContext / PortalContext / PathnameContext / IconsContext live in the
+// LinkContext / PortalContext / CurrentPathContext / GlyphIconsContext live in the
 // primitives layer: the `polymorphic` primitive consumes `useLink`; the
 // `overlay` / `floating` primitives consume `usePortalContainer`; the
 // nav items consume `useCurrentPathMatch`; each `Glyph` of `primitives/glyph`
 // reads the icons. This provider fans out to all four.
-import { PathnameContext } from '../../primitives/current/context'
+import { CurrentPathContext } from '../../primitives/current/context'
 import { useCurrentPathStore } from '../../primitives/current/use-current-path-store'
-import { IconsContext } from '../../primitives/glyph/context'
-import type { Icons } from '../../primitives/glyph/types'
+import { GlyphIconsContext } from '../../primitives/glyph/context'
+import type { GlyphIcons } from '../../primitives/glyph/types'
 import {
 	type LinkComponent,
 	LinkContext,
@@ -86,7 +86,7 @@ export type UIProviderProps = {
 	 * its `<svg>`. Keep the map stable, such as in a module constant: a new map
 	 * renders each glyph again.
 	 */
-	icons?: Icons
+	icons?: GlyphIcons
 	children: ReactNode
 }
 
@@ -126,11 +126,11 @@ export function UIProvider({
 }: UIProviderProps) {
 	const outerLink = useLink()
 
-	const outerIcons = use(IconsContext)
+	const outerIcons = use(GlyphIconsContext)
 
 	const outerPortal = usePortalContext()
 
-	const outerPathname = use(PathnameContext)
+	const outerPathname = use(CurrentPathContext)
 
 	const nested = use(UIProviderContext)
 
@@ -143,7 +143,7 @@ export function UIProvider({
 		[link, outerLink],
 	)
 
-	const iconsValue = useMemo<Icons>(
+	const iconsValue = useMemo<GlyphIcons>(
 		() => (icons === undefined ? outerIcons : { ...outerIcons, ...icons }),
 		[icons, outerIcons],
 	)
@@ -159,8 +159,8 @@ export function UIProvider({
 	return (
 		<PortalContext value={portalContainer ?? outerPortal}>
 			<LinkContext value={linkValue}>
-				<PathnameContext value={pathname === undefined ? outerPathname : pathnameStore}>
-					<IconsContext value={iconsValue}>
+				<CurrentPathContext value={pathname === undefined ? outerPathname : pathnameStore}>
+					<GlyphIconsContext value={iconsValue}>
 						<UIProviderContext value>
 							{/* A provider does not move into or out of another provider, so this branch does not change while the provider is mounted. */}
 							{nested ? (
@@ -171,8 +171,8 @@ export function UIProvider({
 								</ToastHost>
 							)}
 						</UIProviderContext>
-					</IconsContext>
-				</PathnameContext>
+					</GlyphIconsContext>
+				</CurrentPathContext>
 			</LinkContext>
 		</PortalContext>
 	)

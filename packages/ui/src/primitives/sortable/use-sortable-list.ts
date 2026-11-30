@@ -23,16 +23,16 @@ import { useStableValue } from '../../hooks/use-stable-value'
 import type { Orientation } from '../../types/orientation'
 import { sameElements } from '../../utilities/same-elements'
 import { useControlLock } from '../control/context'
-import {
-	droppedText,
-	movedText,
-	pickedUpText,
-	type ReorderSlot,
-	reorderMessages,
-	returnedText,
-} from '../intl/intl-reorder'
 import type { IntlShape } from '../intl/types'
 import { useIntl } from '../intl/use-intl'
+import {
+	type SortableSlot,
+	sortableDroppedText,
+	sortableMessages,
+	sortableMovedText,
+	sortablePickedUpText,
+	sortableReturnedText,
+} from './sortable-messages'
 import { useSortableSensors } from './use-sortable-sensors'
 
 /**
@@ -70,17 +70,18 @@ export function sortableAnnouncements(
 ): Announcements {
 	const label = (id: UniqueIdentifier) => name(String(id))
 
-	const slot = (id: UniqueIdentifier): ReorderSlot => ({
+	const slot = (id: UniqueIdentifier): SortableSlot => ({
 		position: itemIds.indexOf(String(id)) + 1,
 		total: itemIds.length,
 	})
 
 	return {
-		onDragStart: ({ active }) => pickedUpText(intl, label(active.id), slot(active.id)),
+		onDragStart: ({ active }) => sortablePickedUpText(intl, label(active.id), slot(active.id)),
 		onDragOver: ({ active, over }) =>
-			over ? movedText(intl, label(active.id), slot(over.id)) : undefined,
-		onDragEnd: ({ active, over }) => droppedText(intl, label(active.id), slot((over ?? active).id)),
-		onDragCancel: ({ active }) => returnedText(intl, label(active.id), slot(active.id)),
+			over ? sortableMovedText(intl, label(active.id), slot(over.id)) : undefined,
+		onDragEnd: ({ active, over }) =>
+			sortableDroppedText(intl, label(active.id), slot((over ?? active).id)),
+		onDragCancel: ({ active }) => sortableReturnedText(intl, label(active.id), slot(active.id)),
 	}
 }
 
@@ -270,7 +271,7 @@ export function useSortableList<T>({
 	const getName = useStableEvent((id: string) => {
 		const item = items.find((candidate) => getKey(candidate) === id)
 
-		if (item === undefined) return intl.formatMessage(reorderMessages.unnamedItem)
+		if (item === undefined) return intl.formatMessage(sortableMessages.unnamedItem)
 
 		return describe?.(item) ?? id
 	})
@@ -280,7 +281,7 @@ export function useSortableList<T>({
 		() => ({
 			announcements: sortableAnnouncements(intl, itemIds, getName),
 			screenReaderInstructions: {
-				draggable: intl.formatMessage(reorderMessages.sensorInstructions),
+				draggable: intl.formatMessage(sortableMessages.sensorInstructions),
 			},
 		}),
 		[intl, itemIds, getName],

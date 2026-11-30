@@ -7,7 +7,7 @@ import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStoredChoice } from '../../hooks/use-stored-choice'
 import { SidebarLayout } from '../../layouts/sidebar/sidebar'
 import { useDensityStep } from '../../primitives/density'
-import { useReaderSurface } from '../../primitives/glass/context'
+import { useReaderGlass } from '../../primitives/glass/context'
 import { ReducedMotion } from '../../primitives/reduced-motion'
 import {
 	AppearanceLanguageField,
@@ -16,7 +16,7 @@ import {
 	AppearanceSidebarField,
 	useAppearance,
 } from '../../providers/appearance'
-import { useGlass, useResolvedSurface } from '../../providers/glass'
+import { useGlass, useResolvedGlass } from '../../providers/glass'
 import { LocaleProvider, useLocale } from '../../providers/locale'
 import { writeCookie } from '../../utilities/cookie'
 import { parseChoice, type StoredChoice } from '../../utilities/stored-choice'
@@ -294,9 +294,9 @@ describe('AppearanceProvider', () => {
 		function GlassProbe() {
 			const { surfaces, setSurfaces } = useAppearance()
 
-			const panel = useReaderSurface()
+			const panel = useReaderGlass()
 
-			const surface = useResolvedSurface(true)
+			const surface = useResolvedGlass(true)
 
 			const ambient = useGlass()
 

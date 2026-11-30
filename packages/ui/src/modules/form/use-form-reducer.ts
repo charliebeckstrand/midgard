@@ -12,7 +12,7 @@ import {
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FormActions, FormStateValue, FormStore } from '../../primitives/form/context'
 import type { FormFieldTargets } from '../../primitives/form/form-field-targets'
-import { hasIssues } from '../../primitives/form/form-issues'
+import { hasFormIssues } from '../../primitives/form/form-issues'
 import { dirtyFields as deriveDirtyFields } from './engine/form-dirty'
 import { formReducer } from './engine/form-reducer'
 import { normalizeErrors } from './engine/form-validate'
@@ -114,7 +114,7 @@ export function useFormReducer<T extends Record<string, unknown>>({
 	// from `setErrors` or an `onSubmit` `{ fieldErrors }` return. The reducer
 	// keeps `errors` current per `validateOn`; this reads it directly rather
 	// than re-running validators.
-	const valid = useMemo(() => !Object.values(errors).some(hasIssues), [errors])
+	const valid = useMemo(() => !Object.values(errors).some(hasFormIssues), [errors])
 
 	const formState = useMemo<FormStateValue>(
 		() => ({
