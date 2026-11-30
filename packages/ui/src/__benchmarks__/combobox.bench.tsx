@@ -13,7 +13,7 @@
 
 import { Combobox, ComboboxLabel, ComboboxOption } from '../components/combobox'
 import { useComboboxDeferredQuery } from '../components/combobox/use-combobox-query'
-import { VirtualOptions } from '../primitives/virtual-options'
+import { VirtualOptions } from '../primitives/virtual'
 import { compareBenches } from './compare'
 import { comboboxOptions, type Option } from './fixtures'
 import { mountBenches, rerenderBench } from './harness'

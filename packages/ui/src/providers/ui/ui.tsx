@@ -7,7 +7,7 @@ import { ToastHost } from '../../components/toast/toast-host'
 import { createContext } from '../../core/create-context'
 // LinkContext / PortalContext / PathnameContext / IconsContext live in the
 // primitives layer: the `polymorphic` primitive consumes `useLink`; the
-// `overlay` / `floating-surface` primitives consume `usePortalContainer`; the
+// `overlay` / `floating` primitives consume `usePortalContainer`; the
 // nav items consume `useCurrentPathMatch`; each `Glyph` of `primitives/glyph`
 // reads the icons. This provider fans out to all four.
 import { PathnameContext } from '../../primitives/current/context'

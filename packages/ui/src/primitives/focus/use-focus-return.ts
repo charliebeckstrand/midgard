@@ -1,6 +1,7 @@
 'use client'
 
 import { type RefObject, useEffectEvent, useLayoutEffect } from 'react'
+import { focusDropped } from './focus-dropped'
 import { focusFromInput } from './focus-from-input'
 import { getTabStops } from './focus-tabbable'
 
@@ -103,9 +104,7 @@ function giveBack(entry: Entry, target: Element | null): void {
 
 	if (!doc) return
 
-	const active = doc.activeElement
-
-	if (active !== null && active !== doc.body) return
+	if (!focusDropped(doc)) return
 
 	// A call to `focus()` does nothing on an element that cannot get the focus,
 	// such as a hidden one. The activeElement then tells if the call took.

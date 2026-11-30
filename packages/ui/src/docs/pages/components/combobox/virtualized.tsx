@@ -1,7 +1,7 @@
 import { Combobox, ComboboxLabel, ComboboxOption, useComboboxDeferredQuery } from 'ui/combobox'
 import { foldText } from 'ui/core'
 import { Field, Label } from 'ui/fieldset'
-import { VirtualOptions } from 'ui/primitives/virtual-options'
+import { VirtualOptions } from 'ui/primitives/virtual'
 
 const tasks = Array.from(
 	{ length: 5000 },

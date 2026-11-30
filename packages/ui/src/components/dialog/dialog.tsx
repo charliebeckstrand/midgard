@@ -6,7 +6,7 @@ import { cn } from '../../core/cn'
 import { usePanelFit } from '../../hooks/use-panel-fit'
 import { useResponsiveValue } from '../../hooks/use-responsive-value'
 import { useReaderSurface } from '../../primitives/glass/context'
-import { HeightMotionContext } from '../../primitives/height-motion/context'
+import { MotionHeightContext } from '../../primitives/motion/context'
 import { PanelRoot, type PanelRootProps } from '../../primitives/panel/panel-root'
 import { PanelSurface } from '../../primitives/panel/panel-surface'
 import type { PanelOverlayProps } from '../../primitives/panel/types'
@@ -201,10 +201,10 @@ export function DialogPanel({
 		>
 			{/* Content that moves its own height tells a `fit` panel, which then follows it. An
 			`auto` panel gives `null`, so its content does not tell a `fit` panel outside it. */}
-			<HeightMotionContext value={height === 'fit' ? fit.host : null}>
+			<MotionHeightContext value={height === 'fit' ? fit.host : null}>
 				{children}
 				<DialogDefaultFooter>{footer === undefined ? <DialogClose /> : footer}</DialogDefaultFooter>
-			</HeightMotionContext>
+			</MotionHeightContext>
 		</PanelSurface>
 	)
 }

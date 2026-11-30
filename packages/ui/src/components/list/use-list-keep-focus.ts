@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react'
 import { querySlot } from '../../core/query-slot'
+import { focusDropped } from '../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 
 /** Where the focus is in a list: the id of its row, and the child indexes from the row down to the focused element. */
@@ -121,9 +122,7 @@ export function useListKeepFocus(
 
 		if (!noted || !container || noted.element.isConnected) return
 
-		const doc = container.ownerDocument
-
-		if (doc.activeElement !== null && doc.activeElement !== doc.body) return
+		if (!focusDropped(container.ownerDocument)) return
 
 		const row = querySlot(container, 'list-item', 'item-id', noted.id)
 

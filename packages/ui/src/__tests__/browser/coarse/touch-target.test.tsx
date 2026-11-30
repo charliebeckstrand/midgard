@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TouchTarget } from '../../../primitives/touch-target'
+import { TouchTarget } from '../../../primitives/touch'
 import { present, renderUI, screen } from '../../helpers'
 import { getCenter } from '../../helpers/geometry/box'
 

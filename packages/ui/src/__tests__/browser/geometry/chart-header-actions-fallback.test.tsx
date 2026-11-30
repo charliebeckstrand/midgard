@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ChartHeaderActionsFallback, ScatterChart, SeatChart } from '../../../modules/chart'
-import { HeaderActions, HeaderActionsSlot } from '../../../primitives/header-actions'
+import { HeaderActions, HeaderActionsSlot } from '../../../primitives/header'
 import { attach, getSlot } from '../../helpers'
 import { hydrate, serverMarkup } from '../../helpers/hydrate'
 

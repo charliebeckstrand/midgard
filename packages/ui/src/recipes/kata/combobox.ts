@@ -16,7 +16,7 @@ export const k = defineKata(
 			// drives the sibling `empty` slot below. A listbox whose options come
 			// from `VirtualOptions` is never `:empty`: the primitive keeps a wrapper
 			// mounted at zero items, because its scroll-ancestor walk needs the ref.
-			// The wrapper stamps `data-empty` instead (`primitives/virtual-options`),
+			// The wrapper stamps `data-empty` instead (`primitives/virtual`),
 			// so each slot reads it beside the plain `:empty` rule.
 			list: [
 				'peer',

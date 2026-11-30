@@ -11,7 +11,7 @@ import {
 } from '../../modules/chart'
 import { readoutToCsv } from '../../modules/chart/engine/chart-export'
 import { Dashboard, DashboardTile } from '../../modules/dashboard'
-import { HeaderActions, HeaderActionsSlot } from '../../primitives/header-actions'
+import { HeaderActions, HeaderActionsSlot } from '../../primitives/header'
 import { bySlot, fireEvent, getSlot, noop, present, renderUI, screen, waitFor } from '../helpers'
 import { axisLabels } from '../helpers/axis-labels'
 import { hydrateServerRender, serverMarkup } from '../helpers/hydrate'
