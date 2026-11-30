@@ -4,6 +4,8 @@ import { bindComponentEvents } from '../debug/component-events.ts'
 import { setDebugging } from '../debug/debug.ts'
 import { clearActions } from '../kit/example/example-action-log.ts'
 import { ExampleActions } from '../kit/example/example-actions.tsx'
+import { ExampleControlled } from '../kit/example/index.ts'
+import AlertControlled from '../pages/components/alert/controlled.tsx'
 
 const FILE = 'components/tabs/actions.tsx'
 
@@ -89,5 +91,25 @@ describe('ExampleActions', () => {
 			'Switch onChange(true)',
 			'Tabs onValueChange("Payment")',
 		])
+	})
+
+	it('empties on Reset, because the example goes back to its first state', async () => {
+		onTestFinished(() => clearActions('components/alert/controlled.tsx'))
+
+		render(<ExampleControlled of={AlertControlled} remount="reset" />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+		await settle()
+
+		const log = screen.getByRole('log', { name: 'Actions' })
+
+		expect(log).toHaveTextContent('Alert onOpenChange(false)')
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Reset' }))
+
+		await settle()
+
+		expect(log).toHaveTextContent('None')
 	})
 })

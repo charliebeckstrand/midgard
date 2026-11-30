@@ -20,7 +20,7 @@ const getLabel = (value: string) =>
 
 export default function FiltersPlayground(props: FormFiltersProps) {
 	return (
-		<FormFilters {...props} aria-label="Filters">
+		<FormFilters aria-label="Filters" defaultValue={{ status: 'active' }} {...props}>
 			<FormFiltersBar>
 				<FormFiltersRow>
 					<FormFiltersField name="search">

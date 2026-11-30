@@ -23,6 +23,8 @@ type Data = Literal | readonly Data[] | { readonly [key: string]: Data }
 export type PlaygroundUse = {
 	/** The barrel of the API data, such as `components/button`. */
 	barrel: string
+	/** The path of the playground module. */
+	file: string
 	/** The component of the playground module. */
 	component: string
 	omit: string[]
@@ -207,9 +209,12 @@ export async function readPlaygrounds(parse: Parser, file: string): Promise<Play
 				read('free'),
 			])
 
+			const module = readModule(file, program, of)
+
 			return {
 				barrel: barrel.slice(API_MODULE.length),
-				component: await readComponent(parse, readModule(file, program, of)),
+				file: module,
+				component: await readComponent(parse, module),
 				omit: omit as string[],
 				values: values as PlaygroundUse['values'],
 				free: free as Free,
