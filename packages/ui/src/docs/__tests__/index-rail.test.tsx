@@ -534,7 +534,8 @@ describe('IndexRail', () => {
 		expect(active()).toBeUndefined()
 	})
 
-	it('gives the dot that a gesture selects the solid tint until the release', () => {
+	// A press has no active state on the rail: the dot that it selects keeps the soft tint.
+	it('gives the dot that a press selects no tint of its own', () => {
 		const { rail, track } = renderSidebar()
 
 		const tint = (key: string) =>
@@ -542,14 +543,9 @@ describe('IndexRail', () => {
 
 		press(track, inBand(2))
 
-		expect(tint('components/B')).toContain('bg-current')
-
-		expect(tint('components/C')).toContain('bg-current/40')
+		expect(tint('components/B')).toContain('bg-current/40')
 
 		release(track)
-
-		// After the release, the dot is soft again, also under the mouse that stays.
-		expect(tint('components/B')).not.toContain('bg-current')
 	})
 
 	it('follows a slide from mark to mark, and past an end of the rail', () => {
@@ -649,7 +645,7 @@ describe('IndexRail', () => {
 			expect(bubble()).toBe(false)
 		})
 
-		it('gives the current section a wash for a hold, and not for a tap', async ({ clock }) => {
+		it('gives the section of a touch no wash, for a tap or a hold', async ({ clock }) => {
 			const { container, rail, track, active } = renderSidebar()
 
 			fireEvent.click(getByRole(container, 'button', { name: 'Components' }))
@@ -673,11 +669,9 @@ describe('IndexRail', () => {
 
 			await clock.advance(HOLD_DELAY)
 
-			expect(washed()).toBe(true)
+			expect(washed()).toBe(false)
 
 			release(track)
-
-			expect(washed()).toBe(false)
 		})
 
 		it('gives the dot under a mouse a tint halfway to the solid tint', () => {

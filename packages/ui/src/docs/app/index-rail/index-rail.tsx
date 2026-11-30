@@ -18,10 +18,9 @@ import { useRailGesture } from './use-rail-gesture.ts'
 // The rail is for navigation only, and it does not follow the scroll of the
 // body. At rest, the rail is calm: each open section shows its line. While a
 // gesture holds the rail, or while a mouse is on it, the section under the
-// pointer shows the dots of its letters in place of its line. The dot that a
-// gesture selects has the solid tint of the section, and the dot under a mouse
-// has a tint halfway to it. The icon that a gesture selects, or the icon under
-// a mouse, has a wash. When the pointer goes to the icon or the line of another
+// pointer shows the dots of its letters in place of its line. The dot under a
+// mouse has a tint halfway between the soft tint and the solid tint of the
+// section, and the icon under a mouse has a wash. When the pointer goes to the icon or the line of another
 // section, that section changes into its dots, and the last section changes
 // back into its line. Each mark is a target, so a muted dot and an icon keep
 // 3:1 on the sidebar. The dots move with Motion, and a reduced-motion
@@ -103,10 +102,7 @@ export function IndexRail({
 		if (bodyRef.current) scrollToEntry(bodyRef.current, entry)
 	}
 
-	const { revealed, from, bubble, selected, pressing, pointed, at, handlers } = useRailGesture(
-		entries,
-		jump,
-	)
+	const { revealed, from, bubble, selected, pointed, at, handlers } = useRailGesture(entries, jump)
 
 	// Without the icons, the mark of a section is a gap that shows nothing, so a mouse on it shows no bubble.
 	const hint = entries.find((entry) => toKey(entry) === pointed)
@@ -130,7 +126,6 @@ export function IndexRail({
 							group={group}
 							icons={icons}
 							selected={selected}
-							pressing={pressing}
 							pointed={pointed}
 							revealed={group.section === revealed}
 							from={from}

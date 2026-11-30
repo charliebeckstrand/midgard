@@ -28,28 +28,18 @@ const open = (letters: number) => ({
 /** The height of the letters of a section that opens or closes. */
 const closed = { height: 0, minHeight: 0 }
 
-/**
- * The tint of the dot of a letter: solid while a gesture selects the letter,
- * halfway between the soft tint and the solid tint under a mouse, and soft
- * otherwise. In forced colors, the selected dot has the color of a selection.
- */
-const dotTint = (selected: boolean, pointed: boolean) => {
-	if (selected) return cn('bg-current', sen.forced.mark)
+/** The tint of the dot of a letter under a mouse: halfway between the soft tint and the solid tint of the section. */
+const POINTED = 'bg-current/70 dark:bg-current/78'
 
-	return cn(
-		pointed ? 'bg-current/70 dark:bg-current/78' : 'bg-current/40 dark:bg-current/55',
-		'forced-colors:bg-[CanvasText]',
-	)
-}
+/** The soft tint of the dot of a letter. */
+const SOFT = 'bg-current/40 dark:bg-current/55'
 
 /**
  * One section of the index rail: the mark of its icon, and after it the marks
  * of its letters. Without `icons`, the mark of the section is a gap that
  * hides the icon, and the root class of a choice with icons can show the icon
  * in it (`RAIL_RULES`). Each mark has the key of its entry in `data-mark`, and the
- * mark of the last selection, `selected`, has `data-selected`. While the press
- * holds the rail (`pressing`), the selected dot has the solid tint, and the
- * selected icon has a wash while the section is revealed.
+ * mark of the last selection, `selected`, has `data-selected`.
  *
  * At rest, the letters draw a line. While the section is `revealed`, the dot of each letter
  * shows in place of the line, from the letter `from` outward (-1 is the
@@ -64,7 +54,6 @@ export function RailSectionMarks({
 	group,
 	icons,
 	selected,
-	pressing,
 	pointed,
 	revealed,
 	from,
@@ -72,7 +61,6 @@ export function RailSectionMarks({
 	group: RailGroup
 	icons: boolean
 	selected: string | undefined
-	pressing: boolean
 	pointed: string | undefined
 	revealed: boolean
 	from: number
@@ -80,9 +68,6 @@ export function RailSectionMarks({
 	const { section, letters } = group
 
 	const { ink, wash } = sectionTint(section)
-
-	// The icon has a wash while a press selects it and the dots show, or under a mouse.
-	const washed = (pressing && revealed && selected === section) || pointed === section
 
 	return (
 		<>
@@ -98,7 +83,7 @@ export function RailSectionMarks({
 						'h-full max-h-6 w-6 items-center justify-center rounded-md',
 						icons ? 'flex' : 'hidden',
 						ink,
-						washed && `${wash} ${sen.forced.outline}`,
+						pointed === section && `${wash} ${sen.forced.outline}`,
 					)}
 				>
 					<Icon icon={sectionIcon(section)} size={16} />
@@ -129,7 +114,8 @@ export function RailSectionMarks({
 									<m.span
 										className={cn(
 											'absolute inset-0 m-auto size-1.25 rounded-full',
-											dotTint(pressing && selected === key, pointed === key),
+											pointed === key ? POINTED : SOFT,
+											'forced-colors:bg-[CanvasText]',
 										)}
 										initial={false}
 										animate={{ scale: revealed ? 1 : 0 }}
