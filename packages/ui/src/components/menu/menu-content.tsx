@@ -3,7 +3,7 @@
 import { type ReactNode, useId, useLayoutEffect, useState } from 'react'
 import { cn } from '../../core/cn'
 import { queryItems } from '../../hooks/a11y/use-a11y-roving'
-import { FloatingSurface } from '../../primitives/floating-surface/floating-surface'
+import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { useResolvedSurface } from '../../primitives/glass/context'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { k } from '../../recipes/kata/menu'

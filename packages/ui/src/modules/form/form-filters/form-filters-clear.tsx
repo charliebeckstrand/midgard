@@ -10,7 +10,7 @@ import {
 import { Button } from '../../../components/button'
 import { cn } from '../../../core/cn'
 import { composeEventHandlers } from '../../../core/compose-event-handlers'
-import { cloneWithAction } from '../../../primitives/trigger-child/trigger-child'
+import { cloneWithAction } from '../../../primitives/trigger/trigger-child'
 import type { ButtonVariants } from '../../../recipes/kata/button'
 import { k } from '../../../recipes/kata/form-filters'
 import { getTabbableElements } from '../../../utilities/focusable-selector'

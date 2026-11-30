@@ -2,7 +2,7 @@
 
 import { AnimatePresence } from 'motion/react'
 import { type ReactNode, useEffect, useRef } from 'react'
-import { useHeightMotionHost } from '../height-motion/context'
+import { useMotionHeightHost } from '../motion/context'
 import { ReducedMotion } from '../reduced-motion'
 import { type HeldMotionPreset, heldMotionProps, heldMotionTargets } from './mount-held-motion'
 import { MountHold } from './mount-hold'
@@ -35,7 +35,7 @@ export type MountPresenceProps = {
  * holds one move from its first start to the next landing.
  */
 function useHeightMove() {
-	const host = useHeightMotionHost()
+	const host = useMotionHeightHost()
 
 	const end = useRef<(() => void) | null>(null)
 

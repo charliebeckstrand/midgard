@@ -31,7 +31,7 @@ import {
 import type { DashboardStore } from '../../modules/dashboard/engine/dashboard-store'
 import type { QueryGroup } from '../../modules/query/engine/types'
 import { ControlLockContext } from '../../primitives/control/context'
-import { useHeaderActions } from '../../primitives/header-actions'
+import { useHeaderActions } from '../../primitives/header'
 import {
 	allBySlot,
 	attach,

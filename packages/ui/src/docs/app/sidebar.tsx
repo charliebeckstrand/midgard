@@ -7,7 +7,7 @@ import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
 import { IntlMessage, useIntl } from 'ui/primitives/intl'
 import { OffcanvasContext } from 'ui/primitives/offcanvas'
-import { TouchTarget } from 'ui/primitives/touch-target'
+import { TouchTarget } from 'ui/primitives/touch'
 import {
 	Sidebar,
 	SidebarBody,

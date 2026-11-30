@@ -13,7 +13,7 @@ import { createContext } from '../../core/create-context'
  *
  * @internal
  */
-export type HeightMotionHost = {
+export type MotionHeightHost = {
 	/**
 	 * Tells the box that the content starts to move its own height. It returns
 	 * the function that tells the box the motion ended. That function does
@@ -28,7 +28,7 @@ export type HeightMotionHost = {
  *
  * @example
  * ```tsx
- * const host = useHeightMotionHost()
+ * const host = useMotionHeightHost()
  *
  * const end = host?.move()
  *
@@ -38,7 +38,7 @@ export type HeightMotionHost = {
  *
  * @internal
  */
-export const [HeightMotionContext, useHeightMotionHost] = createContext<HeightMotionHost | null>(
-	'HeightMotion',
+export const [MotionHeightContext, useMotionHeightHost] = createContext<MotionHeightHost | null>(
+	'MotionHeight',
 	{ default: null },
 )

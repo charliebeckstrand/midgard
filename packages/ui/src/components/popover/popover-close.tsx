@@ -1,7 +1,7 @@
 'use client'
 
 import type { MouseEventHandler, ReactElement } from 'react'
-import { cloneWithAction } from '../../primitives/trigger-child/trigger-child'
+import { cloneWithAction } from '../../primitives/trigger/trigger-child'
 import { ButtonClose } from '../button/button-close'
 import { usePopoverContext } from './context'
 

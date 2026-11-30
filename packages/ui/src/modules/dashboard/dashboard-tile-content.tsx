@@ -2,10 +2,7 @@
 
 import { type ReactNode, Suspense, useRef } from 'react'
 import { dataAttr } from '../../core/data-attr'
-import {
-	ContentHeightContext,
-	type ContentHeightHost,
-} from '../../primitives/content-height/context'
+import { ContentHeightContext, type ContentHeightHost } from '../../primitives/content/context'
 import type { Mount } from '../../primitives/mount'
 import { MountHold } from '../../primitives/mount'
 import { useViewportHold } from '../../primitives/mount/use-mount-viewport-hold'
