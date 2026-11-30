@@ -25,7 +25,6 @@ import {
 import { gridMessages } from './engine/grid-messages'
 import { ariaRowIndex, type GridTreePlace, itemAriaRowIndex } from './engine/grid-row/shell'
 import type { GridSortState } from './engine/grid-sort/state'
-import { detailCursorRows, GridCursorOrder, groupedCursorRows } from './grid-cursor-order'
 import type { GridGroupBy, GridGroupHeaderRow } from './grid-data-types'
 import { GridGroupLeafRow, leafRowProps } from './grid-group-leaf-row'
 import { GridGroupRow } from './grid-group-row'
@@ -37,6 +36,7 @@ import { GridTotalRow } from './grid-total-row'
 import { type GridRowWindow, GridVirtualizedBody } from './grid-virtualized-body'
 import { GridVirtualizedDetailBody } from './grid-virtualized-detail-body'
 import { GridVirtualizedGroupedBody } from './grid-virtualized-grouped-body'
+import { useDetailCursorOrder, useGroupedCursorOrder } from './use-grid-cursor-order'
 
 /** Props for {@link GridBody}. @internal */
 type GridBodyProps<T> = GridRowsProps<T> & {
@@ -106,9 +106,9 @@ function GridGroupedCursorOrderImpl<T>({
 	totaled: boolean
 	toggle: (id: string) => void
 }) {
-	const order = useMemo(() => groupedCursorRows(groups, totaled, toggle), [groups, totaled, toggle])
+	useGroupedCursorOrder(groups, totaled, toggle)
 
-	return <GridCursorOrder order={order} />
+	return null
 }
 
 const GridGroupedCursorOrder = memo(GridGroupedCursorOrderImpl) as typeof GridGroupedCursorOrderImpl
@@ -129,15 +129,9 @@ function GridDetailCursorOrderImpl<T>({
 	expanded: ReadonlySet<string | number>
 	rowExpandable: (row: T) => boolean
 }) {
-	const order = useMemo(
-		() =>
-			detailCursorRows(rows, rowKeys, (row, key) =>
-				detailOpen(row, key, { expanded, rowExpandable }),
-			),
-		[rows, rowKeys, expanded, rowExpandable],
-	)
+	useDetailCursorOrder(rows, rowKeys, expanded, rowExpandable)
 
-	return <GridCursorOrder order={order} />
+	return null
 }
 
 const GridDetailCursorOrder = memo(GridDetailCursorOrderImpl) as typeof GridDetailCursorOrderImpl

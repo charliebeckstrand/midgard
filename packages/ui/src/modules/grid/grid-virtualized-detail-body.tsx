@@ -2,13 +2,12 @@
 
 import { Fragment, type ReactNode, type TransitionEvent, useMemo, useRef } from 'react'
 import { EMPTY_SET } from './engine/grid-constants'
-import { detailOpen, detailWindowItems, type GridDetailWindowItem } from './engine/grid-items/items'
+import { detailWindowItems, type GridDetailWindowItem } from './engine/grid-items/items'
 import { itemAriaRowIndex } from './engine/grid-row/shell'
-import { detailCursorRows } from './grid-cursor-order'
 import { GridDetailRow } from './grid-detail-row'
 import { type GridRowsProps, renderRow } from './grid-row'
 import { GridWindowBody } from './grid-window-body'
-import { useGridCursorOrder } from './use-grid-cursor-order'
+import { useDetailCursorOrder } from './use-grid-cursor-order'
 import {
 	type GridItemWindowOptions,
 	NO_WINDOW_RECORD,
@@ -156,15 +155,7 @@ export function GridVirtualizedDetailBody<T>(props: GridVirtualizedDetailBodyPro
 	} = useGridItemWindow(items, props, record)
 
 	// The cursor walks each data row and each open panel.
-	const cursorOrder = useMemo(
-		() =>
-			detailCursorRows(rows, rowKeys, (row, key) =>
-				detailOpen(row, key, { expanded, rowExpandable: rowExpandable ?? NEVER_EXPANDABLE }),
-			),
-		[rows, rowKeys, expanded, rowExpandable],
-	)
-
-	useGridCursorOrder(cursorOrder)
+	useDetailCursorOrder(rows, rowKeys, expanded, rowExpandable ?? NEVER_EXPANDABLE)
 
 	const onRevealLand = (event: TransitionEvent<HTMLTableSectionElement>) => {
 		const item = closingEndItem(event)
