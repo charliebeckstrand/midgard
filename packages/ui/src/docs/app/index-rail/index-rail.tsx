@@ -10,7 +10,7 @@ import { useRailGesture } from './use-rail-gesture.ts'
 // the icons, the mark of a section is a small gap between two lines. While a
 // section is open, a thin line follows its icon, with a band for each letter
 // of its pages. A dot has no letter, so that the rail fits the height of a
-// phone, and the bubble of a gesture shows the letter. The icons keep their
+// phone, and the bubble of a gesture or of a mouse shows the letter. The icons keep their
 // height, and the letters share the rest of the rail. A press on a mark
 // scrolls the body to the section or to the first page of the section with
 // the letter, and a slide along the rail follows the finger from mark to mark.
@@ -37,7 +37,7 @@ import { useRailGesture } from './use-rail-gesture.ts'
 // - `use-rail-active.ts`: the active mark and its dot, from the scroll of the body and the jumps.
 // - `use-rail-gesture.ts`: the press, the hold, the slide, and the hover.
 // - `rail-section.tsx`: the marks of one section, and the collapse of its letters.
-// - `rail-bubble.tsx`: the bubble of a gesture.
+// - `rail-bubble.tsx`: the bubble of a gesture or of a mouse.
 
 /**
  * The height of the rail, in rem, from the size of `ref`. A server render and
@@ -108,7 +108,7 @@ export function IndexRail({
 
 	const { active, jump } = useRailActive(sections, entries, bodyRef, trackRef)
 
-	const { revealed, from, bubble, at, handlers } = useRailGesture(entries, jump)
+	const { revealed, from, bubble, pointed, at, handlers } = useRailGesture(entries, jump)
 
 	// A letter of a closed section has no dot, so the mark of the letter is its section.
 	const shown = entries.some((entry) => toKey(entry) === active) ? active : active?.split('/')[0]
@@ -135,9 +135,10 @@ export function IndexRail({
 							from={from}
 						/>
 					))}
+					{/* A mouse shows the bubble of the mark under it, and a press the bubble of its selection. */}
 					<RailBubble
-						entry={entries.find((entry) => toKey(entry) === shown)}
-						visible={bubble}
+						entry={entries.find((entry) => toKey(entry) === (pointed ?? shown))}
+						visible={bubble || pointed !== undefined}
 						at={at}
 					/>
 				</div>

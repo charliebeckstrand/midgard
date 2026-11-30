@@ -971,6 +971,28 @@ describe('IndexRail', () => {
 		})
 	})
 
+	// A mouse that is not pressed shows the bubble of the mark under it, and the
+	// bubble follows it from mark to mark. It goes away when the mouse leaves.
+	it('shows the bubble of the mark under a mouse', () => {
+		const { track, bubble, label } = renderSidebar()
+
+		const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+		fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
+
+		expect(bubble()).toBe(true)
+
+		expect(label()).toBe('B')
+
+		fireEvent.pointerMove(track, { ...mouse, clientY: inBand(7) })
+
+		expect(label()).toBe('Modules')
+
+		fireEvent.pointerLeave(track, mouse)
+
+		expect(bubble()).toBe(false)
+	})
+
 	it('names the section of a section mark in the bubble', () => {
 		const { track, label } = renderSidebar()
 

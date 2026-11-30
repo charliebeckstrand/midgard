@@ -43,8 +43,9 @@ function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
  * The gestures of the index rail on its track, for `entries`. A press selects
  * the entry under it, and a slide follows the pointer from mark to mark. Each
  * selection calls `onSelect`. The bubble shows when the gesture slides to a
- * second entry, or when it stays for {@link HOLD_DELAY}. `at` is the center
- * of the selected mark, from the top of the track.
+ * second entry, or when it stays for {@link HOLD_DELAY}. A mouse that is not
+ * pressed `pointed` at an entry shows the bubble of that entry. `at` is the
+ * center of the selected or the pointed mark, from the top of the track.
  *
  * The rail is `revealed` with the bubble, or while a mouse is on the track.
  * Thus a tap jumps with no flash of the dots, and a hold or a slide shows
@@ -65,6 +66,9 @@ export function useRailGesture(
 	const [at, setAt] = useState(0)
 
 	const [hovered, setHovered] = useState(false)
+
+	// The key of the entry under a mouse that is not pressed. Its bubble shows.
+	const [pointed, setPointed] = useState<string | undefined>(undefined)
 
 	const [aim, setAim] = useState<Aim | undefined>(undefined)
 
@@ -121,11 +125,21 @@ export function useRailGesture(
 		onSelect(entry)
 	}
 
-	// Aims at the entry under a mouse that is not pressed.
+	// Aims at the entry under a mouse that is not pressed, and points the bubble at it.
 	const hover = (event: PointerEvent<HTMLDivElement>) => {
-		const entry = findEntry(bandAt(event.clientY, measure(event.currentTarget, entries)))
+		const track = event.currentTarget
 
-		if (entry) aimAt(entry)
+		const band = bandAt(event.clientY, measure(track, entries))
+
+		const entry = findEntry(band)
+
+		if (!band || !entry) return
+
+		aimAt(entry)
+
+		setPointed(band.key)
+
+		setAt((band.top + band.bottom) / 2 - track.getBoundingClientRect().top)
 	}
 
 	const end = (event: PointerEvent<HTMLDivElement>) => {
@@ -153,7 +167,11 @@ export function useRailGesture(
 			setHovered(true)
 		},
 		onPointerLeave: (event: PointerEvent<HTMLDivElement>) => {
-			if (event.pointerType === 'mouse') setHovered(false)
+			if (event.pointerType !== 'mouse') return
+
+			setHovered(false)
+
+			setPointed(undefined)
 		},
 		onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
 			if (!press.claim(event)) return
@@ -169,6 +187,9 @@ export function useRailGesture(
 			}
 
 			setAim(undefined)
+
+			// The press selects the entry, and its bubble follows the rules of a press.
+			setPointed(undefined)
 
 			hold.set(() => setBubble(true), HOLD_DELAY)
 
@@ -193,6 +214,7 @@ export function useRailGesture(
 		revealed: bubble || hovered ? aim?.section : undefined,
 		from: aim?.from ?? -1,
 		bubble,
+		pointed,
 		at,
 		handlers,
 	}
