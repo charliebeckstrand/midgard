@@ -5,23 +5,24 @@
  * that it gets. The editing hook owns the refs and the effects that call them.
  */
 
+import { isThenable } from '../../../../utilities/is-thenable'
 import type { GridEditSource } from '../../grid-data-types'
 import type { GridCellChange, GridCellRef, GridEditableConfig } from '../../grid-editing-types'
 import type { GridColumn } from '../../types'
 import type { GridSaveOutcome } from '../grid-announcements'
-import { columnLabel } from '../grid-column/label'
+import { findColumnLabel } from '../grid-column/label'
 import { coercePaste } from '../grid-range/paste'
 import { unguardField } from '../grid-range/tsv'
 import { rowName } from '../grid-row/cell'
 import type { GridHistoryCell, GridHistoryStep } from './history'
 import {
+	fieldValue,
 	findColumn,
 	type GridActiveEdit,
 	type GridDraft,
 	type GridDraftStore,
 	isCellEditing,
 	isColumnEditable,
-	isThenable,
 	NEW_ROW_KEY,
 	newDraft,
 } from './utilities'
@@ -62,24 +63,17 @@ function flushRow<T>(
 	source: GridEditSource<T>,
 	getRow: (rowKey: string | number) => T | undefined,
 ): { row: T | undefined; changes: GridCellChange[]; refused: GridCellChange[] } {
-	const { columns } = source
-
 	const live = getRow(rowKey)
 
-	const changes: GridCellChange[] = []
+	const cells = [...drafts].map(([columnId, draft]) => ({ rowKey, columnId, value: draft.value }))
 
-	const refused: GridCellChange[] = []
-
-	for (const [columnId, draft] of drafts) {
-		const cell: GridCellChange = { rowKey, columnId, value: draft.value }
-
-		const check = checkCell(columns, live ?? (draft.row as T), cell)
-
-		// A refused cell leaves the staging map like any other closed cell, so
-		// without this list the value the user typed is gone with no report.
-		if (typeof check === 'object') refused.push(cell)
-		else if (check === 'keep') changes.push(cell)
-	}
+	// A refused cell leaves the staging map like any other closed cell, so
+	// without the refused list the value the user typed is gone with no report.
+	const { changes, refused } = checkRow(
+		cells,
+		(cell) => live ?? (drafts.get(cell.columnId)?.row as T | undefined),
+		source.columns,
+	)
 
 	return { row: live ?? (drafts.values().next().value?.row as T | undefined), changes, refused }
 }
@@ -102,9 +96,7 @@ function checkCell<T>(
 	// same `readOnly`. A column the consumer removed resolves to nothing.
 	if (!col || !isColumnEditable(col)) return 'drop'
 
-	const original = col.field != null ? row[col.field] : undefined
-
-	if (Object.is(cell.value, original)) return 'drop'
+	if (Object.is(cell.value, fieldValue(row, col))) return 'drop'
 
 	const error = col.validate?.(cell.value, row)
 
@@ -133,7 +125,8 @@ export function findRefusal<T>(
 			value: draft.value,
 		})
 
-		if (typeof check === 'object') return { label: cellLabel(source, columnId), error: check.error }
+		if (typeof check === 'object')
+			return { label: findColumnLabel(source.columns, columnId), error: check.error }
 	}
 
 	return null
@@ -150,13 +143,6 @@ function getRowName<T>(
 	row: T | undefined,
 ): string {
 	return rowName(source.intl, (row !== undefined && source.rowLabel?.(row)) || undefined, rowKey)
-}
-
-/** The label of a column in a save announcement, else its id. @internal */
-function cellLabel<T>(source: GridEditSource<T>, columnId: string | number): string {
-	const col = findColumn(source.columns, columnId)
-
-	return col ? columnLabel(col) : String(columnId)
 }
 
 /**
@@ -229,22 +215,19 @@ export function rowLookup<T>(
 }
 
 /**
- * The live value of a history cell, or `null` when its row or its column is
- * gone, or when the column cannot edit now. A locked column keeps its value
- * through an undo, as it does through a save. @internal
+ * The live value of a history cell, or `null` when a write skips the cell
+ * (see {@link writeTarget}): its row or its column is gone, or the column
+ * cannot edit now. A locked column keeps its value through an undo, as it
+ * does through a save. @internal
  */
 export function readHistoryCell<T>(
 	source: GridEditSource<T>,
 	getRow: (rowKey: string | number) => T | undefined,
 	cell: GridHistoryCell,
 ): { value: unknown } | null {
-	const col = findColumn(source.columns, cell.columnId)
+	const target = writeTarget(source, getRow, cell)
 
-	if (col?.field == null || !isColumnEditable(col)) return null
-
-	const row = getRow(cell.rowKey)
-
-	return row == null ? null : { value: row[col.field] }
+	return target && { value: target.row[target.field] }
 }
 
 /** The cells of `cells`, grouped by row in their first order. @internal */
@@ -325,7 +308,7 @@ function inFlightBatch<T>(
 
 		drafts.set(change.columnId, draft)
 
-		labels.set(change.columnId, cellLabel(source, change.columnId))
+		labels.set(change.columnId, findColumnLabel(source.columns, change.columnId))
 	}
 
 	const { rowKey, result, row, outcome, history } = batch
@@ -403,7 +386,8 @@ function dispatchBatch<T>(
 	const name = getRowName(source, rowKey, row)
 
 	if (!isThenable(result)) {
-		for (const change of changes) tally.columns.push(cellLabel(source, change.columnId))
+		for (const change of changes)
+			tally.columns.push(findColumnLabel(source.columns, change.columnId))
 
 		tally.history.push(...cells)
 
@@ -495,7 +479,8 @@ export function flushClosedCells<T>(args: {
 		if (refused.length > 0) {
 			args.onReject?.(refused)
 
-			for (const cell of refused) tally.refused.push(cellLabel(args.source, cell.columnId))
+			for (const cell of refused)
+				tally.refused.push(findColumnLabel(args.source.columns, cell.columnId))
 
 			tally.row = getRowName(args.source, rowKey, row)
 
@@ -579,22 +564,23 @@ export function historyOutcome(step: GridHistoryStep): GridSaveOutcome {
 
 /**
  * The changes of one row that pass the checks of a save (see
- * {@link checkCell}), and the changes that `validate` refused. A row that is
- * gone keeps no change. @internal
+ * {@link checkCell}), and the changes that `validate` refused. `getRow` gives
+ * the row that a change checks against. A change whose row is gone drops.
+ * @internal
  */
 function checkRow<T>(
 	changes: readonly GridCellChange[],
-	row: T | undefined,
-	source: GridEditSource<T>,
+	getRow: (change: GridCellChange) => T | undefined,
+	columns: readonly GridColumn<T>[],
 ): { changes: GridCellChange[]; refused: GridCellChange[] } {
 	const kept: GridCellChange[] = []
 
 	const refused: GridCellChange[] = []
 
-	if (row == null) return { changes: kept, refused }
-
 	for (const change of changes) {
-		const check = checkCell(source.columns, row, change)
+		const row = getRow(change)
+
+		const check = row == null ? 'drop' : checkCell(columns, row, change)
 
 		if (typeof check === 'object') refused.push(change)
 		else if (check === 'keep') kept.push(change)
@@ -610,14 +596,6 @@ function stagedDrafts<T>(changes: readonly GridCellChange[], row: T | undefined)
 	for (const change of changes) drafts.set(change.columnId, newDraft(change.value, row))
 
 	return drafts
-}
-
-/** The cells of a history step on the row of `rowKey`. @internal */
-function stepCells(
-	rows: Map<string | number, GridHistoryCell[]>,
-	rowKey: string | number,
-): GridHistoryCell[] {
-	return rows.get(rowKey) ?? []
 }
 
 /**
@@ -655,7 +633,9 @@ export function sendCells<T>(args: {
 	for (const [rowKey, rowChanges] of byRow(args.changes)) {
 		const row = getRow(rowKey)
 
-		const checked = check ? checkRow(rowChanges, row, source) : { changes: rowChanges, refused: [] }
+		const checked = check
+			? checkRow(rowChanges, () => row, source.columns)
+			: { changes: rowChanges, refused: [] }
 
 		refused.push(...checked.refused)
 
@@ -669,7 +649,7 @@ export function sendCells<T>(args: {
 				outcome,
 				record: check,
 				drafts: undefined,
-				steps: stepCells(historyRows, rowKey),
+				steps: historyRows.get(rowKey) ?? [],
 			},
 			args,
 			tally,

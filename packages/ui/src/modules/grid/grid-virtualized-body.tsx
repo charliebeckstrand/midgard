@@ -21,7 +21,7 @@ import { useGridWindowOffsets } from './use-grid-window-offsets'
  *
  * @internal
  */
-export type GridRowWindow = Required<GridItemWindowOptions> & {
+export type GridRowWindow = GridItemWindowOptions & {
 	/** Infinite-scroll gates driving end-detection and the trailing loading/end/error row, or `null` when off. */
 	infiniteScroll: ResolvedInfiniteScroll | null
 }

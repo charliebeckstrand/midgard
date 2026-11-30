@@ -1280,6 +1280,21 @@ describe('Grid', () => {
 			expect(bySlot(container, 'grid-load-end')).toBeNull()
 		})
 
+		it('shows the default error message for `error: true`', () => {
+			const { container } = renderUI(
+				<Grid
+					columns={columns}
+					rows={manyRows}
+					getKey={getKey}
+					virtualize={windowed}
+					maxHeight="300px"
+					infiniteScroll={{ onLoadMore: vi.fn(), hasMore: true, error: true }}
+				/>,
+			)
+
+			expect(bySlot(container, 'grid-load-error')).toHaveTextContent("Couldn't load data")
+		})
+
 		it('reports an indeterminate aria-rowcount while more rows may load', () => {
 			const { container } = renderUI(
 				<Grid

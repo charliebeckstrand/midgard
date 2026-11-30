@@ -2,6 +2,7 @@ import '../setup/grid-modules'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Grid, type GridColumn } from '../../modules/grid'
+import { k } from '../../recipes/kata/grid'
 import { bySlot, fireEvent, renderUI, screen, setupUser, within } from '../helpers'
 
 /**
@@ -74,6 +75,23 @@ describe('Grid row grouping', () => {
 		expect(leafRow('Tom')).toHaveClass('motion-safe:animate-pulse', 'motion-reduce:opacity-50')
 
 		expect(leafRow('Arlene')).not.toHaveClass('flagged', 'motion-safe:animate-pulse')
+	})
+
+	it('gives the grip and expander cells of a leaf the class of a flat row', () => {
+		renderUI(
+			<Grid
+				columns={[{ id: 'grip', dragHandle: true }, { id: 'more', expander: true }, ...columns]}
+				rows={people}
+				getKey={getKey}
+				groupBy={{ value: 'role' }}
+			/>,
+		)
+
+		const cells = leafRow('Wade')?.querySelectorAll('td')
+
+		expect(cells?.[0]).toHaveClass(...k.row.reorder.cell.split(' '))
+
+		expect(cells?.[1]).toHaveClass(...k.cell.expander.split(' '))
 	})
 
 	it('names the group toggle by its visible label, count included', () => {

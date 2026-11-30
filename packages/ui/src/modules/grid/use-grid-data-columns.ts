@@ -1,22 +1,18 @@
 'use client'
 
-import { type RefObject, useCallback, useEffect, useId, useMemo } from 'react'
+import { type RefObject, useCallback, useId, useMemo } from 'react'
 import { announce } from '../../core/announcer'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useControllableBinding } from '../../hooks/use-controllable'
+import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { sameElements } from '../../utilities/same-elements'
 import { describeColumnVisibility, describePin } from './engine/grid-announcements'
-import { columnLabel } from './engine/grid-column/label'
+import { findColumnLabel } from './engine/grid-column/label'
 import { implyVirtualize } from './engine/grid-data/guards'
-import {
-	seedColumnManager,
-	seedColumnOrder,
-	seedColumnSizing,
-	seedPinning,
-} from './engine/grid-data/seeds'
+import { seedColumnManager, seedDefault } from './engine/grid-data/seeds'
 import {
 	isGroupableColumnId,
 	resolveGroupingGates,
@@ -38,19 +34,12 @@ import { useGridRowGrouping } from './use-grid-row-grouping'
 const NO_PINS: GridPinningState = {}
 
 /**
- * Dev-only notice that manual grouping stands an `editable` config down. The
- * editors mount through the keyboard cursor, and manual grouping turns the
- * cursor off (see `resolveGroupingGates`). Warns each time the two meet.
+ * The warning for an `editable` config under manual grouping. The editors mount
+ * through the keyboard cursor, and manual grouping turns the cursor off (see
+ * `resolveGroupingGates`). @internal
  */
-function useManualGroupingEditGuard(standsDown: boolean): void {
-	useEffect(() => {
-		if (process.env.NODE_ENV === 'production' || !standsDown) return
-
-		console.warn(
-			'<Grid editable>: manual grouping (`groupBy.manual`) turns editing off. The editors mount through the keyboard cursor, and manual grouping turns the cursor off because its segment keys are positional.',
-		)
-	}, [standsDown])
-}
+const MANUAL_GROUPING_EDIT_WARNING =
+	'<Grid editable>: manual grouping (`groupBy.manual`) turns editing off. The editors mount through the keyboard cursor, and manual grouping turns the cursor off because its segment keys are positional.'
 
 /**
  * The column phase of {@link GridData}. It folds the preferences into the column
@@ -109,11 +98,14 @@ export function useGridDataColumns<T>({
 	// value/defaultValue wins). This is the single seed the four bindings share;
 	// changes still flow out through each binding's own callbacks. An empty order
 	// is treated as absent so it can't defeat the declaration-order fallback.
-	const columnOrderConfig = seedColumnOrder(columnOrderConfigProp, preferences)
+	const columnOrderConfig = seedDefault(
+		columnOrderConfigProp,
+		preferences?.order?.length ? preferences.order : undefined,
+	)
 
-	const pinningConfig = seedPinning(pinningConfigProp, preferences)
+	const pinningConfig = seedDefault(pinningConfigProp, preferences?.pinning)
 
-	const columnSizingConfig = seedColumnSizing(columnSizingConfigProp, preferences)
+	const columnSizingConfig = seedDefault(columnSizingConfigProp, preferences?.columnSizing)
 
 	// `columnManager={false}` is the feature's off switch: the seed flattens it to
 	// `undefined`, and the menu actions read the switch off the raw prop. A
@@ -197,7 +189,7 @@ export function useGridDataColumns<T>({
 		pagination: paginationConfig,
 	})
 
-	useManualGroupingEditGuard(groupingMode.manualGroupingActive && editable != null)
+	useDevWarning(groupingMode.manualGroupingActive && editable != null, MANUAL_GROUPING_EDIT_WARNING)
 
 	// Infinite scroll layers on the flat virtualized window, so it stands down
 	// under a self-rendering body (`gated.infiniteScroll`). Its `threshold`
@@ -210,11 +202,7 @@ export function useGridDataColumns<T>({
 	// Resolves a column's display label at call time, read by the stable `pinColumn`
 	// and the visibility handler so they can narrate the change without closing over
 	// (and re-creating on) the columns.
-	const labelOfColumn = useStableEvent((id: string | number) => {
-		const column = pinnedColumns.find((candidate) => candidate.id === id)
-
-		return column ? columnLabel(column) : String(id)
-	})
+	const labelOfColumn = useStableEvent((id: string | number) => findColumnLabel(pinnedColumns, id))
 
 	// Whether a column is locked to its edge, read at call time as the label is.
 	const isLockedColumn = useStableEvent((id: string | number) =>

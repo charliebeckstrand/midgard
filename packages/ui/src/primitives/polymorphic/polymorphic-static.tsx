@@ -112,7 +112,10 @@ export function PolymorphicStatic<Fallback extends ElementType>({
 	density,
 	children: content,
 	...rest
-}: PolymorphicRenderProps<Fallback> & { render?: ReactElement<LinkProps> }) {
+}: PolymorphicRenderProps<Fallback> & {
+	/** The router link to render for `href`, such as `<Link />` from `next/link`. It takes the resolved props of the link. */
+	render?: ReactElement<LinkProps>
+}) {
 	// Only a scope renders the client context, so an element with no step adds
 	// no client boundary to a server tree.
 	const children = density ? <Density step={density}>{content}</Density> : content

@@ -150,7 +150,7 @@ export function GridNavCell({
  * The cursor-seating `cellProps` shared by the navigable and editable column
  * projections: a stable per-cell id, `role="gridcell"`, and a click-to-seat
  * `onMouseDown`. That handler moves the cursor to this cell, and pulls focus onto
- * the grid container. A press on focusable cell content (a link, a button, an
+ * the grid container (see {@link focusGridOnPress}). A press on focusable cell content (a link, a button, an
  * editor) moves the cursor too, but the content keeps the focus and the default
  * of the press. A press in a portal that the cell renders does nothing. Merged
  * over the consumer's own `cellProps` and any `extra`
@@ -191,28 +191,17 @@ export function seatingCellProps<T>(args: {
 		onMouseDown: composeEventHandlers(
 			columnProps?.onMouseDown,
 			(event: MouseEvent<HTMLTableCellElement>) => {
-				// A press in a portal that the cell renders, such as an editor's open
-				// listbox, reaches the cell through the React tree. It is not a press
-				// on the cell, so it must not seat the cursor or pull focus onto the grid.
-				if (!(event.target instanceof Node && event.currentTarget.contains(event.target))) return
-
 				// A press on focusable content, such as the trigger of a Listbox
 				// editor, seats the cursor as a press on the cell does. The content
 				// takes the focus, so the grid does not pull it.
-				if (!fromInteractiveContent(event.target)) {
-					// The second press of a double click opens an editable cell. The
-					// browser selects a word on that press, and the selection shows
-					// until the editor replaces the text. Thus the handler prevents
-					// the default of that press.
-					if (touch && event.detail > 1) event.preventDefault()
+				if (!focusGridOnPress(event)) return
 
-					// The pressed cell is in view, and the cursor reveals it. A focus that
-					// scrolls would reveal the whole table, and WebKit then scrolls the
-					// page under the finger between the two taps of a double tap.
-					focusFromInput(event.currentTarget.closest<HTMLElement>(GRID_ROLE), {
-						preventScroll: true,
-					})
-				}
+				// The second press of a double click opens an editable cell. The
+				// browser selects a word on that press, and the selection shows
+				// until the editor replaces the text. Thus the handler prevents the
+				// default of that press, unless the press is on focusable content.
+				if (touch && event.detail > 1 && !fromInteractiveContent(event.target))
+					event.preventDefault()
 
 				seat({ row: rowIndex, col: colIndex }, event)
 			},
@@ -228,7 +217,9 @@ export function seatingCellProps<T>(args: {
  * React tree, but it is not a press on the cell: the result is then `false`.
  * Otherwise a press that is not on focusable content in the cell pulls focus
  * onto the grid, and the result is `true`. The pressed cell is in view, so the
- * focus does not scroll.
+ * focus does not scroll. A focus that scrolls would reveal the whole table, and
+ * WebKit then scrolls the page under the finger between the two taps of a
+ * double tap.
  *
  * @internal
  */

@@ -314,7 +314,7 @@ describe('the demos', () => {
 		['modules/grid/editing/async-commit.tsx', 'Enter a different name.'],
 		['modules/grid/editing/new-row.tsx', 'Enter a name.'],
 		['modules/grid/editing/new-row.tsx', 'Enter a different email. This one is taken.'],
-		['primitives/skeleton/skeleton-variants.tsx', 'Chart (pie)'],
+		['components/context-menu/submenus.tsx', 'To the left'],
 		['modules/form/server-errors.tsx', 'Enter a different username. This one is taken.'],
 		['modules/form/success-and-failure.tsx', 'The server is busy. Try again in a minute.'],
 		['modules/form/validation.tsx', 'Add a number.'],

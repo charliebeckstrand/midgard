@@ -22,6 +22,28 @@ export function inferEditorKind(value: unknown): EditorKind {
 }
 
 /**
+ * The value of the `field` of `column` on `row`, which an editor edits and a
+ * save compares. It is `undefined` with no row, no column, or no `field`.
+ * @internal
+ */
+export function fieldValue<T>(
+	row: T | undefined,
+	column: { field?: keyof T } | undefined,
+): unknown {
+	return row != null && column?.field != null ? row[column.field] : undefined
+}
+
+/**
+ * The first value of `field` in `rows` that is not `null` or `undefined`, or
+ * `undefined` with none or with no `field`. A cell with no value of its own,
+ * such as a cell of the new-row slot, reads its editor kind from it, and a
+ * paste reads the kind of its text from it. @internal
+ */
+export function sampleValue<T>(rows: readonly T[], field: keyof T | undefined): unknown {
+	return field == null ? undefined : rows.find((row) => row[field] != null)?.[field]
+}
+
+/**
  * A column as the edit checks read it: its lock, and the two ways it binds an
  * editor. @internal
  */
@@ -58,6 +80,25 @@ export function findCoord(
 		row: rowKeys.indexOf(cell.rowKey),
 		col: columns.findIndex((column) => column.id === cell.columnId),
 	}
+}
+
+/**
+ * The cell at a display coord, the inverse of {@link findCoord}: the key of
+ * the row at `row` in `rowKeys`, and the id of the column at `col` in
+ * `columns`. It is `null` when the grid shows no row or no column there.
+ * @internal
+ */
+export function cellRefAt(
+	rowKeys: readonly (string | number)[],
+	columns: readonly { id: string | number }[],
+	row: number | undefined,
+	col: number,
+): GridCellRef | null {
+	const rowKey = row === undefined ? undefined : rowKeys[row]
+
+	const column = columns[col]
+
+	return rowKey === undefined || column === undefined ? null : { rowKey, columnId: column.id }
 }
 
 /**
@@ -559,11 +600,6 @@ export function isCellEditing(args: {
 /** The error a refused cell shows when the consumer gives none. @internal */
 export const COMMIT_REFUSED = 'Change not saved'
 
-/** Whether a sink's return value is a promise, by the thenable rule. @internal */
-export function isThenable(value: unknown): value is PromiseLike<unknown> {
-	return value != null && typeof (value as { then?: unknown }).then === 'function'
-}
-
 /** How the promise of a sink settled: the value it resolved to, or the reason it rejected. @internal */
 export type SinkOutcome = { value: unknown } | { reason: unknown }
 
@@ -589,6 +625,19 @@ export function trackSink(
 type NewRowColumn = EditableColumn & { id: string | number; field?: PropertyKey }
 
 /**
+ * The new-row slot as its add and its editors read it (see {@link collectNewRow}).
+ * @internal
+ */
+export type NewRowEntry = {
+	/** The drafts of the slot, by column id, also a draft with no value. */
+	drafts: ReadonlyMap<string | number, GridDraft> | undefined
+	/** The draft row that `validate` and `onRowAdd` read, by `field` or column id. */
+	values: Record<string, unknown>
+	/** The cells of `values`, with their records, in column order. */
+	cells: { column: NewRowColumn; draft: GridDraft }[]
+}
+
+/**
  * The values of the new-row slot, from its drafts. `values` maps the `field`
  * of each editable column to its drafted value, or the column id when the
  * column has no `field`. It holds only the cells with a value (see
@@ -596,13 +645,13 @@ type NewRowColumn = EditableColumn & { id: string | number; field?: PropertyKey 
  * that `validate` reads. `cells` lists the same cells with their records.
  * @internal
  */
-export function collectNewRow<C extends NewRowColumn>(
+export function collectNewRow(
 	drafts: ReadonlyMap<string | number, GridDraft> | undefined,
-	columns: readonly C[],
-): { values: Record<string, unknown>; cells: { column: C; draft: GridDraft }[] } {
+	columns: readonly NewRowColumn[],
+): NewRowEntry {
 	const values: Record<string, unknown> = {}
 
-	const cells: { column: C; draft: GridDraft }[] = []
+	const cells: NewRowEntry['cells'] = []
 
 	for (const column of columns) {
 		const draft = drafts?.get(column.id)
@@ -614,7 +663,7 @@ export function collectNewRow<C extends NewRowColumn>(
 		cells.push({ column, draft })
 	}
 
-	return { values, cells }
+	return { drafts, values, cells }
 }
 
 /**

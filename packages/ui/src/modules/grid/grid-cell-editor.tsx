@@ -31,7 +31,6 @@ import type { GridEditingSession, GridSettleControls as SettleControls } from '.
 import { useGridCellEditing } from './context'
 import { columnLabel } from './engine/grid-column/label'
 import {
-	COMMIT_REFUSED,
 	EDITOR_FOCUSABLE,
 	type EditorKind,
 	type GridDraftKey,
@@ -43,6 +42,7 @@ import { gridMessages } from './engine/grid-messages'
 import { spokenRowNumber } from './engine/grid-row/shell'
 import { GridEditInputs } from './grid-edit-inputs'
 import type { GridColumn } from './types'
+import { useGridEditDraft } from './use-grid-edit-draft'
 import { useGridEditGrow } from './use-grid-edit-grow'
 import { type GridEditPickKeys, useGridEditPick } from './use-grid-edit-pick'
 
@@ -214,13 +214,11 @@ function GridSettleControls({
 
 /**
  * A cell's in-place editor while its row is in edit mode. It owns its live
- * display value, and mirrors each change into the session's staged drafts.
- * The value starts as the typed character of a type-to-edit entry, else as the
- * cell's staged draft, else as the cell's current value. The session owns the
- * draft, so an unmount neither commits nor drops it. The grid stays unrendered
- * as the user types. Renders the
- * column's {@link GridColumn.editCell} slot, or the editor inferred from the cell
- * value's primitive type. A failed `validate` rings the editor and shows the
+ * display value, and mirrors each change into the session's staged drafts
+ * (see {@link useGridEditDraft}). The session owns the draft, so an unmount
+ * neither commits nor drops it. The grid stays unrendered as the user types.
+ * Renders the column's {@link GridColumn.editCell} slot, or the editor inferred
+ * from the cell value's primitive type. A failed `validate` rings the editor and shows the
  * message beneath the cell; Escape reverts the cell. A draft that an async
  * commit refused shows its error on the same surface, until the next edit.
  *
@@ -254,57 +252,25 @@ export function GridCellEditor<T>({
 }: GridCellEditorProps<T>) {
 	const intl = useIntl()
 
-	const seed = column.field != null ? row[column.field] : undefined
-
 	// The key of a data row, or `null` in the new-row slot. The slot is in no
 	// session, so the session's entry, focus, and exit calls skip it.
 	const dataKey = rowKey === NEW_ROW_KEY ? null : rowKey
 
 	const newRow = dataKey === null
 
-	// Read once, as the editor mounts. The entry that typed it clears it after
-	// the focus hand-off, so a later render must not read it again.
-	const [entry] = useState(() => (dataKey === null ? undefined : entrySeed(dataKey, column.id)))
+	const { seed, draft, refused, update, cancel } = useGridEditDraft({
+		rowKey,
+		row,
+		column,
+		readEntry: () => (dataKey === null ? undefined : entrySeed(dataKey, column.id)),
+		stageDraft,
+		unstageDraft,
+		readDraft,
+	})
 
 	// Whether an entry on this cell mounted the editor, read once as it mounts.
 	// A choice editor then opens its panel.
 	const [entered] = useState(() => dataKey !== null && hasEntry(dataKey, column.id))
-
-	// A typed entry replaces the cell's value. Otherwise the editor shows the
-	// cell's staged draft when it has one. The draft belongs to the session, so
-	// an editor that mounts again, after a page change or a scroll, shows the
-	// value that will commit, not the row's value.
-	const [draft, setDraft] = useState<unknown>(() => {
-		if (entry !== undefined) return entry
-
-		const staged = readDraft(rowKey, column.id)
-
-		return staged === undefined ? seed : staged.value
-	})
-
-	// A typed character is an edit, so it stages like one. Staging here rather
-	// than at entry keeps a declined entry from leaving a draft behind. The row
-	// is the one the editor mounted with, so a new row object from the consumer
-	// does not stage the entry a second time.
-	const [mountRow] = useState(row)
-
-	useEffect(() => {
-		if (entry !== undefined) stageDraft(rowKey, column.id, entry, mountRow)
-	}, [entry, stageDraft, rowKey, column.id, mountRow])
-
-	// The error of a commit that the consumer refused, read once as the editor
-	// mounts. A typed entry is an edit, so it clears the error.
-	const [refusal, setRefusal] = useState(() =>
-		entry === undefined ? readDraft(rowKey, column.id)?.error : undefined,
-	)
-
-	const update = (next: unknown) => {
-		setDraft(next)
-
-		setRefusal(undefined)
-
-		stageDraft(rowKey, column.id, next, row)
-	}
 
 	// A held editor is already mounted when the session comes to hold it, so a
 	// type-to-edit entry reaches it here rather than at mount. This runs before
@@ -414,14 +380,6 @@ export function GridCellEditor<T>({
 		focusFromInput(editor)
 	})
 
-	const cancel = () => {
-		setDraft(seed)
-
-		setRefusal(undefined)
-
-		unstageDraft(rowKey, column.id)
-	}
-
 	// Whether a cell-scoped session holds this cell. The session shows settle
 	// controls on that one cell alone (see `settleControls`).
 	const holds = settle !== 'none'
@@ -456,11 +414,6 @@ export function GridCellEditor<T>({
 
 	const invalid = checked ? column.validate?.(draft, readRow ? readRow() : row) : null
 
-	// The grid's own refusal is a fixed English sentinel, so it shows in the
-	// language of the reader. A refusal that the consumer wrote shows as it is.
-	const refused =
-		refusal === COMMIT_REFUSED ? intl.formatMessage(gridMessages.commitRefused) : refusal
-
 	const error = invalid ?? refused ?? null
 
 	// Links the editor to its message (aria-describedby) so the error reaches AT,
@@ -468,38 +421,6 @@ export function GridCellEditor<T>({
 	// id while the message shows, and the host Control marks a control-aware
 	// slot invalid.
 	const errorId = useId()
-
-	const body = column.editCell ? (
-		column.editCell({
-			row,
-			value: draft,
-			onValueUpdate: update,
-			// The session keys need no wiring here: Enter and Escape reach the
-			// session through the grid table's key surface, as from every other
-			// editor.
-			commit,
-			cancel,
-			ariaLabel,
-			required: column.required ?? false,
-			entered,
-			errorId: error === null ? undefined : errorId,
-		})
-	) : (
-		<GridEditInputs
-			kind={kind ?? inferEditorKind(seed)}
-			draft={draft}
-			onValueUpdate={update}
-			commit={commit}
-			cancel={cancel}
-			ariaLabel={ariaLabel}
-			error={error}
-			errorId={errorId}
-			required={column.required}
-			managed={managed}
-			unset={newRow}
-			entered={entered}
-		/>
-	)
 
 	return (
 		<GridEditHost
@@ -513,7 +434,22 @@ export function GridCellEditor<T>({
 			settle={settle}
 			onSettle={(outcome) => dataKey !== null && endSession(dataKey, outcome)}
 		>
-			{body}
+			<GridEditInputs
+				kind={kind ?? inferEditorKind(seed)}
+				editCell={column.editCell}
+				row={row}
+				draft={draft}
+				onValueUpdate={update}
+				commit={commit}
+				cancel={cancel}
+				ariaLabel={ariaLabel}
+				error={error}
+				errorId={errorId}
+				required={column.required}
+				managed={managed}
+				unset={newRow}
+				entered={entered}
+			/>
 		</GridEditHost>
 	)
 }

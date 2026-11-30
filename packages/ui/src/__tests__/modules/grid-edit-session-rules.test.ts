@@ -1,12 +1,13 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { ownerUnit } from '../../modules/grid/engine/grid-cell-controls'
 import {
 	interactionPlace,
 	reseatFlagged,
 	returnElement,
 	returnFlagged,
 } from '../../modules/grid/engine/grid-edit/focus'
-import { claimedBySurface, editorMove, ownNode } from '../../modules/grid/engine/grid-edit/keys'
+import { claimedBySurface, editorMove } from '../../modules/grid/engine/grid-edit/keys'
 import { readLeave } from '../../modules/grid/engine/grid-edit/leave'
 import { attach, present } from '../helpers'
 
@@ -201,11 +202,13 @@ describe('the key rules of an edit session', () => {
 			</td></tr></tbody></table>
 		`)
 
-		const row = at(host, '#inner tr')
+		const cell = at(host, '#inner td')
 
-		expect(ownNode(row, at<HTMLTableElement>(host, '#outer'))).toBeNull()
+		const unit = 'tr[data-row-index]'
 
-		expect(ownNode(row, at<HTMLTableElement>(host, '#inner'))).toBe(row)
+		expect(ownerUnit(cell, at(host, '#outer'), unit)).toBeNull()
+
+		expect(ownerUnit(cell, at(host, '#inner'), unit)).toBe(at(host, '#inner tr'))
 	})
 })
 

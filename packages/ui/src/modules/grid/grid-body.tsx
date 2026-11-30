@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, memo, type ReactElement, type ReactNode, use, useMemo } from 'react'
+import { Fragment, memo, type ReactElement, type ReactNode, use } from 'react'
 import { Alert } from '../../components/alert'
 import { TableBody, TableEmpty } from '../../components/table'
 import { useIntl } from '../../primitives/intl/use-intl'
@@ -8,7 +8,6 @@ import { ReducedMotion } from '../../primitives/reduced-motion'
 import { useLocale } from '../../providers/locale/context'
 import { GridReorderKitContext } from './context'
 import { hasErrorSlot } from './engine/grid-data/guards'
-import { applyRowKeyOrder } from './engine/grid-group/row-manager'
 import {
 	type GridManualGroupSegment,
 	manualSegmentOpen,
@@ -25,18 +24,18 @@ import {
 import { gridMessages } from './engine/grid-messages'
 import { ariaRowIndex, type GridTreePlace, itemAriaRowIndex } from './engine/grid-row/shell'
 import type { GridSortState } from './engine/grid-sort/state'
-import { detailCursorRows, GridCursorOrder, groupedCursorRows } from './grid-cursor-order'
 import type { GridGroupBy, GridGroupHeaderRow } from './grid-data-types'
 import { GridGroupLeafRow, leafRowProps } from './grid-group-leaf-row'
 import { GridGroupRow } from './grid-group-row'
 import { GridManualGroupPlaceholderRows, GridManualGroupRow } from './grid-manual-group-row'
 import { type GridRowsProps, renderRow } from './grid-row'
 import type { GridRowGroupPresentation } from './grid-row-group-types'
-import { GridLoadingBody } from './grid-skeleton-cells'
+import { GridSkeletonRows } from './grid-skeleton-cells'
 import { GridTotalRow } from './grid-total-row'
 import { type GridRowWindow, GridVirtualizedBody } from './grid-virtualized-body'
 import { GridVirtualizedDetailBody } from './grid-virtualized-detail-body'
 import { GridVirtualizedGroupedBody } from './grid-virtualized-grouped-body'
+import { useDetailCursorOrder, useGroupedCursorOrder } from './use-grid-cursor-order'
 
 /** Props for {@link GridBody}. @internal */
 type GridBodyProps<T> = GridRowsProps<T> & {
@@ -46,8 +45,9 @@ type GridBodyProps<T> = GridRowsProps<T> & {
 	error: ReactNode
 	/**
 	 * The groups in display order, each with all of its leaves, when grouping is
-	 * active; `null` otherwise. Rendered in place of the flat row map, group
-	 * headers as full-width disclosure rows.
+	 * active; `null` otherwise. The order of the row manager is already applied.
+	 * Rendered in place of the flat row map, group headers as full-width
+	 * disclosure rows.
 	 */
 	groups: GridGroup<T>[] | null
 	/** Opens or closes a group, by its id. */
@@ -84,8 +84,7 @@ type GridBodyProps<T> = GridRowsProps<T> & {
 	groupTotalRow: boolean | undefined
 	/**
 	 * The row manager's overlay presentation, or `null` when the grid isn't
-	 * client-grouped. It holds the per-group color, which tints the rail. It
-	 * also holds the manual group order the grouped body applies.
+	 * client-grouped. The body reads the per-group color, which tints the rail.
 	 */
 	rowGroupPresentation: GridRowGroupPresentation | null
 	/** The window wiring, or `null` when the grid isn't windowed. */
@@ -106,9 +105,9 @@ function GridGroupedCursorOrderImpl<T>({
 	totaled: boolean
 	toggle: (id: string) => void
 }) {
-	const order = useMemo(() => groupedCursorRows(groups, totaled, toggle), [groups, totaled, toggle])
+	useGroupedCursorOrder(groups, totaled, toggle)
 
-	return <GridCursorOrder order={order} />
+	return null
 }
 
 const GridGroupedCursorOrder = memo(GridGroupedCursorOrderImpl) as typeof GridGroupedCursorOrderImpl
@@ -129,15 +128,9 @@ function GridDetailCursorOrderImpl<T>({
 	expanded: ReadonlySet<string | number>
 	rowExpandable: (row: T) => boolean
 }) {
-	const order = useMemo(
-		() =>
-			detailCursorRows(rows, rowKeys, (row, key) =>
-				detailOpen(row, key, { expanded, rowExpandable }),
-			),
-		[rows, rowKeys, expanded, rowExpandable],
-	)
+	useDetailCursorOrder(rows, rowKeys, expanded, rowExpandable)
 
-	return <GridCursorOrder order={order} />
+	return null
 }
 
 const GridDetailCursorOrder = memo(GridDetailCursorOrderImpl) as typeof GridDetailCursorOrderImpl
@@ -295,7 +288,7 @@ function renderManualSegment<T>(
  * total row. Under `virtualize` it windows those rows as one item list (see
  * {@link GridVirtualizedGroupedBody}). Without a window every leaf stays
  * mounted and animates open and closed with its group. `groups` is in the
- * group order of the row manager, which {@link GridBody} applies. Split out of
+ * group order of the row manager, which the grid applies. Split out of
  * {@link GridBody} for its complexity budget.
  *
  * @internal
@@ -361,8 +354,10 @@ function renderGrouped<T>(
  * @internal
  */
 function renderWindowed<T>(props: GridBodyProps<T>, rowWindow: GridRowWindow): ReactElement {
-	return props.expansion ? (
-		<GridVirtualizedDetailBody<T> {...props} {...rowWindow} />
+	const { expansion } = props
+
+	return expansion ? (
+		<GridVirtualizedDetailBody<T> {...props} {...rowWindow} expansion={expansion} />
 	) : (
 		<GridVirtualizedBody<T> {...props} {...rowWindow} />
 	)
@@ -430,17 +425,13 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 	// `LocaleProvider`, as the flat sort does.
 	const { locale } = useLocale()
 
-	// Apply the manual group order while the overlay covers every group.
-	// Otherwise the engine's group order stands. One list for each change of the
-	// groups or the order, so a render that keeps both builds no new cursor order.
-	const groupOrder = props.rowGroupPresentation?.groupOrder
-
-	const orderedGroups = useMemo(
-		() => groups && applyRowKeyOrder(groups, groupOrder ?? undefined, getGroupKey),
-		[groups, groupOrder],
-	)
-
-	if (loading) return <GridLoadingBody columns={visibleColumns} pinning={pinning} />
+	if (loading) {
+		return (
+			<TableBody>
+				<GridSkeletonRows columns={visibleColumns} pinning={pinning} />
+			</TableBody>
+		)
+	}
 
 	// An error state pre-empts the empty slot: a failed fetch has no rows, but the
 	// cause isn't "no items". `true` renders a default error alert.
@@ -490,8 +481,8 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 
 	// Grouping renders its own body (see `renderGrouped`). It stands down
 	// pagination (see `GridData`), so this precedes the flat virtualized branch.
-	if (orderedGroups && groupColumnId != null) {
-		return renderGrouped(props, orderedGroups, groupColumnId, virtualize)
+	if (groups && groupColumnId != null) {
+		return renderGrouped(props, groups, groupColumnId, virtualize)
 	}
 
 	// The windowed body paints a first window before its scroller measures, which

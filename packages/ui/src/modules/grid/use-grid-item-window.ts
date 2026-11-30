@@ -13,7 +13,6 @@ import {
 import { useVirtualWindow } from '../../hooks/use-virtual-window'
 import { transitionLanded } from '../../utilities/transition-landed'
 import { FIRST_WINDOW_RECT } from './engine/grid-constants'
-import { windowItemEstimate } from './engine/grid-items/items'
 import { useGridFitRenderedRows } from './use-grid-fit-rendered-rows'
 import type { GridScrollRowIntoView } from './use-grid-navigation'
 import { REVEAL_PROPERTY } from './use-grid-reveal-hold'
@@ -43,7 +42,7 @@ export type GridItemWindowOptions = {
 	/** Whether the header sticks, so the window aligns a row below it. */
 	stickyHeader: boolean
 	/** The cursor's row scroller. The body sets it while it is mounted, so the cursor can reach a row outside the window. */
-	scrollIntoViewRef?: RefObject<GridScrollRowIntoView | null>
+	scrollIntoViewRef: RefObject<GridScrollRowIntoView | null>
 }
 
 /** The part of a window item that the window reads. @internal */
@@ -150,8 +149,9 @@ export function gridWindowView(
  * After each commit it writes the window to `recordRef`.
  *
  * @remarks Each item has a prefixed key, and the virtualizer caches each
- * measured height against it. The first guess comes from
- * {@link windowItemEstimate}. The scroll margin and the paddings come from
+ * measured height against it. Before a row measures, a closing row guesses the
+ * height that it had in view, so its new key moves no row. Every other row
+ * guesses `estimateSize`. The scroll margin and the paddings come from
  * {@link useGridWindowOffsets}, and the columns fit again through
  * {@link useGridFitRenderedRows}, as on the flat windowed body.
  *
@@ -189,7 +189,7 @@ export function useGridItemWindow<I extends WindowItem>(
 	const getItemKey = useCallback((index: number) => items[index]?.key ?? index, [items])
 
 	const estimate = useCallback(
-		(index: number) => windowItemEstimate(items[index] ?? {}, estimateSize),
+		(index: number) => items[index]?.size ?? estimateSize,
 		[items, estimateSize],
 	)
 
@@ -259,8 +259,6 @@ export function useGridItemWindow<I extends WindowItem>(
 	const { scrollToIndex } = virtualWindow
 
 	useEffect(() => {
-		if (!scrollIntoViewRef) return
-
 		scrollIntoViewRef.current = (_, key) => {
 			const index = recordRef.current.items.findIndex((item) => item.key === key)
 

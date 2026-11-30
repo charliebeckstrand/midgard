@@ -1,18 +1,7 @@
-import type { GridRowGroup, GridRowGroups, GridRowManagerGroup } from '../../grid-row-group-types'
+import type { GridRowManagerGroup } from '../../grid-row-group-types'
 import { groupValueLabel } from '../grid-column/label'
 import { getGroupKey } from '../grid-items/items'
 import type { GridGroup } from './tree'
-
-/** Unwraps the {@link GridRowGroups} binding: the array shorthand seeds `defaultValue`. @internal */
-export function normalizeRowGroups(config: GridRowGroups | undefined): {
-	value?: GridRowGroup[]
-	defaultValue?: GridRowGroup[]
-	onValueChange?: (groups: GridRowGroup[]) => void
-} {
-	if (Array.isArray(config)) return { defaultValue: config }
-
-	return config ?? {}
-}
 
 /**
  * Reorders keyed `items` to lead in `order`, appending any not listed in their

@@ -587,6 +587,18 @@ describe('Grid new row', () => {
 			expect(view.slotEditor('name')).toHaveFocus()
 		})
 
+		// A hidden column shows no editor and no error, so the reader cannot fix
+		// its cell. Its check does not block the add, as on the save of a data row.
+		it('adds the row when the required column is hidden', () => {
+			const view = renderNewRow({}, { columnManager: { hidden: new Set(['name']) } }, cols)
+
+			view.type('count', '3')
+
+			view.press('count', 'Enter')
+
+			expect(view.onRowAdd).toHaveBeenCalledExactlyOnceWith({ count: 3 })
+		})
+
 		it('gives validate no empty cell of a column that is not required', () => {
 			const validate = vi.fn(() => 'Refused')
 

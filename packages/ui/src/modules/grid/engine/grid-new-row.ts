@@ -7,6 +7,7 @@ import {
 	isBlankDraft,
 	isColumnEditable,
 	NEW_ROW_KEY,
+	type NewRowEntry,
 } from './grid-edit/utilities'
 
 /**
@@ -107,24 +108,25 @@ type CheckedColumn = EditableColumn & {
  * The cells of the new-row slot that `validate` refuses, keyed by column id,
  * with the error of each. `validate` checks each cell with a value. It also
  * checks a cell of a `required` column with no value, so a required field
- * that is empty can block the add. `values` is the row that `validate` reads.
+ * that is empty can block the add. `validate` reads the row of `entry`.
+ * `columns` are the shown columns: a hidden column shows no editor and no
+ * error, so it does not block the add, as on the save of a data row.
  * @internal
  */
 export function refuseNewRow(
-	drafts: ReadonlyMap<string | number, GridDraft> | undefined,
+	entry: NewRowEntry,
 	columns: readonly CheckedColumn[],
-	values: Record<string, unknown>,
 ): Map<string | number, string> {
 	const refused = new Map<string | number, string>()
 
 	for (const column of columns) {
 		if (!column.validate || !isColumnEditable(column)) continue
 
-		const value = drafts?.get(column.id)?.value
+		const value = entry.drafts?.get(column.id)?.value
 
 		if (isBlankDraft(value) && !column.required) continue
 
-		const error = column.validate(value, values as never)
+		const error = column.validate(value, entry.values as never)
 
 		if (error != null) refused.set(column.id, error)
 	}

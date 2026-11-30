@@ -345,7 +345,7 @@ export type GridColumn<T> = {
 }
 
 /** A column as the {@link GridColumnManager} sees it: id, display `title`, and the pin/lock/hideable flags. @internal */
-export type GridColumnManagerItem = {
+export type GridColumnManagerItem = Pick<GridColumn<unknown>, 'hideable'> & {
 	id: string | number
 	title: ReactNode
 	/**
@@ -363,12 +363,6 @@ export type GridColumnManagerItem = {
 	 * user can't release it.
 	 */
 	locked?: PinSide
-	/**
-	 * When false, the column cannot be hidden. The manager shows its row checked
-	 * and disabled, also when the hidden set names it.
-	 * @defaultValue true
-	 */
-	hideable?: boolean
 }
 
 /**

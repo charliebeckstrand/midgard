@@ -30,6 +30,7 @@ import { trailerCounted } from './grid-infinite-scroll-trailer'
 import type { GridRowsProps } from './grid-row'
 import { resolveGrandTotal } from './grid-total-row'
 import type { GridColumn } from './types'
+import type { GridNewRowPosition } from './use-grid-navigation'
 import type { useGridRowGrouping } from './use-grid-row-grouping'
 
 /** The result of {@link useGridRowGrouping}. @internal */
@@ -168,7 +169,7 @@ export function useGridDataFrame<T>({
 	/** The master-detail wiring, or `null` when it is off. */
 	expansion: GridRowsProps<T>['expansion']
 	/** Where the cursor's new-row slot is configured. */
-	cursorNewRow: 'top' | 'bottom' | null
+	cursorNewRow: GridNewRowPosition
 	pagination: GridPaginationView | null
 	virtualized: boolean
 	/** Whether the grid carries a keyboard cursor: `navigable`, or an editable grid. */

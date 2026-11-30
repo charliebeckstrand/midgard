@@ -137,7 +137,7 @@ export function useGridEditWrites<T>({
 	// are a paste of empty text, and the outcome names them. The message of the
 	// write comes back, and a `quiet` paste does not speak it.
 	const pasteCells = useCallback(
-		(cells: readonly GridPasteCell[], outcome: GridPasteOutcome = 'pasted', quiet = false) => {
+		(cells: readonly GridPasteCell[], outcome: GridPasteOutcome, quiet = false) => {
 			const source = editSourceRef.current
 
 			const getRow = rowLookup(source)

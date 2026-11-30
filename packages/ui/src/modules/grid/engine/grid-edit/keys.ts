@@ -9,19 +9,6 @@ import { hasBrowserModifier } from '../../../../utilities/modifier-keys'
 import { NATIVE_ENTER, tabStaysInCell } from './utilities'
 
 /**
- * `node` when its nearest `<table>` is `table`, else `null`. A detail panel can
- * hold a nested grid. The row index or the column id of a row or a cell of
- * that grid can match one of this grid, so the session must not read it.
- * `inGrid` does not tell the two apart when the nested grid has no
- * `role="grid"`.
- *
- * @internal
- */
-export function ownNode(node: Element | null, table: HTMLTableElement | null): Element | null {
-	return node?.closest('table') === table ? node : null
-}
-
-/**
  * Whether `node` is in a floating surface that an editor opened. That is a
  * portaled panel, such as an open listbox's options or the date picker's
  * calendar. It is also an open disclosure's own trigger or input

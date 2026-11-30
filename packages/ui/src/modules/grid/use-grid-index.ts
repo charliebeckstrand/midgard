@@ -8,9 +8,9 @@ import type { GridColumn } from './types'
  * The live index state of {@link GridData}, one ref for each value. The cursor
  * phase makes the cursor with these refs. The view phase fills them after the
  * engine resolves the rows (see {@link useGridIndexSync}), and the frame phase
- * fills the row offset (see {@link useGridRowIndexOffsetSync}) and whether rows
- * follow the body (see {@link useGridIndexFollowSync}). The cursor and
- * the cells read them at event time, and the cells also read them in render.
+ * fills the row offset and whether rows follow the body (see
+ * {@link useGridIndexWrite}). The cursor and the cells read them at event
+ * time, and the cells also read them in render.
  *
  * @internal
  */
@@ -31,14 +31,16 @@ export type GridIndexRefs<T> = {
 	selectableRef: RefObject<boolean>
 	/**
 	 * Toggles the selection of a row, by its key. With `span`, it sets each shown
-	 * row from the last toggled row to this row (see {@link useGridIndexToggleSync}).
+	 * row from the last toggled row to this row. It is the toggle of the shown rows,
+	 * so a span from the Space key runs over the order of the body.
 	 */
 	toggleRowRef: RefObject<((key: string | number, span?: boolean) => void) | null>
 	/** The `aria-rowindex` offset of the first row of the body (see `ariaRowIndex`). */
 	rowIndexOffsetRef: RefObject<number>
 	/**
 	 * Whether data rows come after the last row that the body shows: a next
-	 * page, rows still to load, or a closed group (see {@link useGridIndexFollowSync}).
+	 * page, rows still to load, or a closed group. A paste adds no row through the
+	 * new-row slot while it is set.
 	 */
 	rowsFollowRef: RefObject<boolean>
 }
@@ -100,31 +102,17 @@ export function useGridIndexRefs<T>(source: GridEditSource<T>): GridIndexRefs<T>
 }
 
 /**
- * Writes the `aria-rowindex` offset of the body into its ref, in a layout
- * effect. Only the events and the timers of the cursor read the ref.
+ * Writes a value into a ref of {@link GridIndexRefs}, in a layout effect. Use
+ * it for a ref that only events, timers, and effects read. A child runs its
+ * layout effects before this effect, so a child must not read the ref in its
+ * render or in a layout effect: there it gets the value of the last commit.
  *
  * @internal
  */
-export function useGridRowIndexOffsetSync(
-	rowIndexOffsetRef: RefObject<number>,
-	offset: number,
-): void {
+export function useGridIndexWrite<V>(ref: RefObject<V>, value: V): void {
 	useLayoutEffect(() => {
-		rowIndexOffsetRef.current = offset
-	}, [rowIndexOffsetRef, offset])
-}
-
-/**
- * Writes into its ref whether data rows come after the last row that the body
- * shows, in a layout effect. A paste reads the ref, and adds no row through
- * the new-row slot while it is set.
- *
- * @internal
- */
-export function useGridIndexFollowSync(rowsFollowRef: RefObject<boolean>, follow: boolean): void {
-	useLayoutEffect(() => {
-		rowsFollowRef.current = follow
-	}, [rowsFollowRef, follow])
+		ref.current = value
+	}, [ref, value])
 }
 
 /**
@@ -155,21 +143,4 @@ export function useGridIndexSync<T>(refs: GridIndexRefs<T>, values: GridIndexVal
 	refs.cursorColumnsRef.current = values.cursorColumns
 
 	refs.selectableRef.current = values.selectable
-}
-
-/**
- * Writes the row toggle of the cursor into its ref. It is the toggle of the
- * shown rows, so a span from the Space key runs over the order of the body, as
- * a span from a click does. Space acts after a commit, so a layout effect
- * writes it in time.
- *
- * @internal
- */
-export function useGridIndexToggleSync(
-	toggleRowRef: GridIndexRefs<unknown>['toggleRowRef'],
-	toggleRow: (key: string | number, span?: boolean) => void,
-): void {
-	useLayoutEffect(() => {
-		toggleRowRef.current = toggleRow
-	}, [toggleRowRef, toggleRow])
 }
