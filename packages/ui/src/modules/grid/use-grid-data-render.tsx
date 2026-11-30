@@ -11,12 +11,13 @@ import {
 } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
+import { useControllableBinding } from '../../hooks/use-controllable'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { TextDirection } from '../../primitives/direction/context'
 import { useLocale } from '../../providers/locale/context'
 import { GridGroupByContext, GridSettleContext, GridUnselectableContext } from './context'
-import { FIRST_ROW_ESTIMATE } from './engine/grid-constants'
+import { EMPTY_SET, FIRST_ROW_ESTIMATE } from './engine/grid-constants'
 import { gridWrapperClass } from './engine/grid-data/classes'
 import { hasErrorSlot } from './engine/grid-data/guards'
 import { DEFAULT_EXPORTABLE } from './engine/grid-export/registry'
@@ -49,7 +50,6 @@ import { useGridRangeValue } from './use-grid-range-value'
 import { useGridReorder } from './use-grid-reorder'
 import { useGridRowManagerRegion } from './use-grid-row-manager'
 import { useGridRowReorder } from './use-grid-row-reorder'
-import { useGridSelectionState } from './use-grid-selection'
 import { useServerSortSettle } from './use-grid-server-sort-settle'
 import { useGridSort } from './use-grid-sort'
 import { useGridTable } from './use-grid-table'
@@ -223,8 +223,8 @@ export function useGridDataRender<T>(
 
 	// Selection state lives above the engine, so an export can read it; the
 	// row-derived flags and toggles come after the engine produces `rowKeys` (see
-	// the view phase).
-	const { selection, setSelection } = useGridSelectionState(selectionConfig)
+	// the view phase). The engine keeps no selection state.
+	const [selection, setSelection] = useControllableBinding(selectionConfig, EMPTY_SET)
 
 	const batchActions = selectionConfig?.batchActions
 
