@@ -4,8 +4,6 @@ import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from 'ui/menu'
 
-const actions = [{ label: 'Edit' }, { label: 'Duplicate' }, { label: 'Archive' }]
-
 export default function Controlled() {
 	const [open, setOpen] = useState(false)
 
@@ -17,11 +15,18 @@ export default function Controlled() {
 				</Button>
 			</MenuTrigger>
 			<MenuContent>
-				{actions.map(({ label }) => (
-					<MenuItem key={label}>
-						<MenuLabel>{label}</MenuLabel>
-					</MenuItem>
-				))}
+				<MenuItem>
+					<MenuLabel>Edit</MenuLabel>
+				</MenuItem>
+				<MenuItem>
+					<MenuLabel>Duplicate</MenuLabel>
+				</MenuItem>
+				<MenuItem>
+					<MenuLabel>Archive</MenuLabel>
+				</MenuItem>
+				<MenuItem>
+					<MenuLabel>Delete</MenuLabel>
+				</MenuItem>
 			</MenuContent>
 		</Menu>
 	)

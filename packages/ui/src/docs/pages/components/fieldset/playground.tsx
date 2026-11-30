@@ -10,12 +10,12 @@ export default function FieldsetPlayground(props: FieldsetProps) {
 			<Stack gap="lg">
 				<Field autoComplete="name">
 					<Label>Full name</Label>
-					<Input placeholder="Wade Cooper" />
+					<Input placeholder="Wade Cooper" defaultValue="Wade Cooper" />
 				</Field>
 				<Field autoComplete="email">
 					<Label>Email</Label>
 					<Description>Account notices go to this address.</Description>
-					<Input type="email" placeholder="wade@example.com" />
+					<Input type="email" placeholder="wade@example.com" defaultValue="wade@example.com" />
 				</Field>
 				<Field>
 					<Label>Bio</Label>

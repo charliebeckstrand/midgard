@@ -1,27 +1,26 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Label } from 'ui/fieldset'
 import { Radio, RadioField, RadioGroup } from 'ui/radio'
+import { planWords } from './plans.ts'
 
-const frequencies = [
-	{ value: 'daily', label: 'Daily' },
-	{ value: 'weekly', label: 'Weekly' },
-	{ value: 'never', label: 'Never' },
-]
+const plans = Object.values(planWords)
 
 export default function Controlled() {
-	const [frequency, setFrequency] = useState('weekly')
+	const name = useId()
+
+	const [value, setValue] = useState<string>(planWords.starter)
 
 	return (
-		<RadioGroup aria-label="Email digest">
-			{frequencies.map((option) => (
-				<RadioField key={option.value}>
+		<RadioGroup aria-label="Plan">
+			{plans.map((plan) => (
+				<RadioField key={plan}>
 					<Radio
-						name="digest"
-						value={option.value}
-						checked={frequency === option.value}
-						onChange={(event) => setFrequency(event.target.value)}
+						name={name}
+						value={plan}
+						checked={value === plan}
+						onChange={(event) => setValue(event.target.value)}
 					/>
-					<Label>{option.label}</Label>
+					<Label>{plan}</Label>
 				</RadioField>
 			))}
 		</RadioGroup>

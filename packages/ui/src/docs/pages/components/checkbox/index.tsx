@@ -7,7 +7,6 @@ import {
 	ExampleState,
 } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
-import Disabled from './disabled.tsx'
 import Group from './group.tsx'
 import CheckboxPlayground from './playground.tsx'
 import SelectAll from './select-all.tsx'
@@ -21,7 +20,7 @@ export default function CheckboxPage() {
 			<Example of={Group} />
 			<Example of={SelectAll} />
 			<ExampleControlled of={Controlled} />
-			<Example of={Disabled} />
+			<ExampleState of={CheckboxPlayground} state="disabled" />
 			<ExampleState of={CheckboxPlayground} state="readOnly" />
 			<ApiTable api={api} />
 		</>

@@ -3,6 +3,7 @@ import { Button } from 'ui/button'
 import {
 	Drawer,
 	DrawerBody,
+	DrawerDescription,
 	DrawerHeader,
 	DrawerPanel,
 	DrawerTitle,
@@ -16,15 +17,20 @@ export default function Controlled() {
 	return (
 		<Drawer open={open} onOpenChange={setOpen}>
 			<DrawerTrigger>
-				<Button variant="outline">Show cart</Button>
+				<Button variant="outline">Track order</Button>
 			</DrawerTrigger>
 			<DrawerPanel>
 				<DrawerHeader>
-					<DrawerTitle>Cart</DrawerTitle>
+					<DrawerTitle>Order #1042</DrawerTitle>
+					<DrawerDescription>Arrives Thursday, June 18</DrawerDescription>
 				</DrawerHeader>
 				<DrawerBody>
-					<Text tone="muted">Your cart holds two items. Shipping is free on this order.</Text>
+					<Text tone="muted">
+						Your order left the warehouse on Monday. The carrier scans it at each stop, and this
+						page shows each new scan.
+					</Text>
 				</DrawerBody>
+				{/* With no footer of its own, the drawer shows the standard Close button. */}
 			</DrawerPanel>
 		</Drawer>
 	)
