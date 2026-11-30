@@ -8,4 +8,5 @@ export const drafts = words('wysiwyg-draft', {
 	release:
 		'## Search\n\nThe new search ships with **filters** and *saved queries*.\n\n### Next\n\n- Share a saved query with the team',
 	guide: 'Run `pnpm check` before each push.\n\n```sh\npnpm check\n```',
+	mention: 'Ask @Mia Chen to check the copy before **Friday**.',
 })
