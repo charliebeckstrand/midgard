@@ -131,7 +131,8 @@ export const MIN_TICK_GAP = 24
  * {@link MIN_TICK_GAP} between them along the `length` of the axis, from
  * {@link MIN_TICK_TARGET} to `TICK_TARGET`. The axis reads the length that its
  * ticks span, not the height of the frame. The band row and the top pad thus
- * do not count, and a band row that drops gives its length back to the ticks.
+ * do not count. A band row that drops gives its length to the plot and not to
+ * the ticks, so the target changes in one direction as the box shrinks.
  *
  * A domain that does not start at zero rounds each bound out to a step, so it
  * can hold one interval more than the target. `gap` gives the least gap of the
