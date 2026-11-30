@@ -11,7 +11,7 @@ import {
 } from 'react'
 import { announce } from '../../core/announcer'
 import { useDevWarning } from '../../hooks/use-dev-warning'
-import { useMountedRef } from '../../hooks/use-mounted-ref'
+import { useRunMounted } from '../../hooks/use-run-mounted'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { focusFromInput } from '../../utilities/last-input'
@@ -159,7 +159,10 @@ export function useGridNewRow<T>({
 	// The column whose editor takes focus as it mounts.
 	const focusRef = useRef<string | number | null>(null)
 
-	const mountedRef = useMountedRef()
+	// Runs the settle of an async add while the effects of the grid are
+	// mounted, so an add that settles under a hidden Activity settles when the
+	// grid shows again.
+	const runMounted = useRunMounted()
 
 	const claimFocus = useCallback((columnId: string | number) => {
 		if (focusRef.current === null || focusRef.current !== columnId) return false
@@ -360,7 +363,7 @@ export function useGridNewRow<T>({
 
 		setInFlight(true)
 
-		trackSink(result, mountedRef, (outcome) => settle(flight, outcome))
+		trackSink(result, runMounted, (outcome) => settle(flight, outcome))
 
 		return settled
 	})

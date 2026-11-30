@@ -569,21 +569,19 @@ export type SinkOutcome = { value: unknown } | { reason: unknown }
 
 /**
  * Calls `settle` with the outcome of `result`, the promise that a sink
- * returned, when it settles. A promise that settles after the grid unmounts
- * (`mounted.current` is `false`) calls nothing. @internal
+ * returned, when it settles. The call goes through `runMounted` (see
+ * `useRunMounted`). Thus a promise that settles while a hidden `<Activity>`
+ * holds the grid settles when the grid shows again, and a promise that settles
+ * after the grid unmounts calls nothing. @internal
  */
 export function trackSink(
 	result: PromiseLike<unknown>,
-	mounted: { readonly current: boolean },
+	runMounted: (work: () => void) => void,
 	settle: (outcome: SinkOutcome) => void,
 ): void {
 	result.then(
-		(value) => {
-			if (mounted.current) settle({ value })
-		},
-		(reason: unknown) => {
-			if (mounted.current) settle({ reason })
-		},
+		(value) => runMounted(() => settle({ value })),
+		(reason: unknown) => runMounted(() => settle({ reason })),
 	)
 }
 
