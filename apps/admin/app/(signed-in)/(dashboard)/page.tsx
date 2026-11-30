@@ -50,13 +50,14 @@ type Counts = {
 
 /**
  * The four counts of the dashboard. Without `counts`, each value is a
- * skeleton, and the grid is the fallback of the boundary.
+ * skeleton, and the grid is the fallback of the boundary. The skeletons are
+ * `aria-hidden`, so the grid is then `aria-busy` (CONVENTIONS §3.7).
  *
  * @internal
  */
 function Summaries({ counts }: { counts?: Counts }) {
 	return (
-		<Columns columns={{ initial: 1, sm: 2, xl: 4 }}>
+		<Columns columns={{ initial: 1, sm: 2, xl: 4 }} aria-busy={!counts || undefined}>
 			<Summary label="Users" value={counts ? counts.users : null} href="/users">
 				Manage the users
 			</Summary>

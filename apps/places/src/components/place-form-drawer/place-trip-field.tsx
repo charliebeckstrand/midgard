@@ -5,6 +5,7 @@ import { DatePicker } from 'ui/date-picker'
 import { Field, Label, Message } from 'ui/fieldset'
 import { Listbox, ListboxDescription, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { useFormValue } from 'ui/modules/form'
+import { Reveal } from 'ui/primitives/reveal'
 import type { Trip } from '../../types'
 import { fromDay } from '../../utilities/places-filter'
 import { sortTrips } from '../../utilities/places-trips'
@@ -50,6 +51,9 @@ export type PlaceVisitedFieldProps = {
 	/**
 	 * Whether the day of a new visit waits for the day of the reader
 	 * (`useToday`). The field then shows a skeleton, not a day that can change.
+	 * The form remounts when the day is known, so the skeleton does not crossfade
+	 * into the picker. The reveal holds the box of the picker and sets
+	 * `aria-busy` while the field waits.
 	 */
 	pending: boolean
 }
@@ -68,15 +72,13 @@ export function PlaceVisitedField({ trips, pending }: PlaceVisitedFieldProps) {
 		<Field>
 			<Label>Visited</Label>
 
-			{pending ? (
-				<ControlSkeleton />
-			) : (
+			<Reveal loading={pending} fallback={<ControlSkeleton />}>
 				<DatePicker
 					name="visitedAt"
 					min={trip === undefined ? undefined : fromDay(trip.startsOn)}
 					max={trip === undefined ? undefined : fromDay(trip.endsOn)}
 				/>
-			)}
+			</Reveal>
 
 			<Message name="visitedAt" />
 		</Field>
