@@ -707,11 +707,10 @@ export function useGridTable<T>({
 		[setColumnFiltersState, resetPage],
 	)
 
-	const { clientSort, filterMode, globalHighlights } = resolveTransformModes({
+	const { clientSort, filterManual, globalHighlights } = resolveTransformModes({
 		manualGrouped: manualGroupRow != null,
 		sortManual,
 		globalConfigured,
-		hasColumnFilters,
 		globalManual: globalFilterConfig?.manual,
 		// With no filterable column, the column filters have no rows to govern, so
 		// their `manual` flag must not turn the client search off.
@@ -757,7 +756,7 @@ export function useGridTable<T>({
 		paginated,
 		paginationManual: manual,
 		pagination: resolvedPagination,
-		filterMode,
+		filterManual,
 		globalFiltered: globalConfigured,
 		globalFilter: resolvedGlobalFilter,
 		globalHighlights,
@@ -960,7 +959,7 @@ export function useGridTable<T>({
 	const filters = useFilterView({
 		write: writeColumnFilters,
 		enabled: hasColumnFilters,
-		manual: filterMode.manual,
+		manual: filterManual,
 		columns,
 		applied: resolvedColumnFilters,
 		affordance: columnFiltersConfig?.affordance,
