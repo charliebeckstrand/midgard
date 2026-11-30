@@ -1,12 +1,4 @@
-import {
-	type RefObject,
-	use,
-	useEffect,
-	useEffectEvent,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from 'react'
+import { type RefObject, use, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { PathnameContext } from '../../../primitives/current/context.ts'
 import { forceStyleFlush } from '../../../utilities/force-style-flush.ts'
 import { currentMark, getStops, markAt, scrollToEntry } from './body.ts'
@@ -118,13 +110,10 @@ export function useRailActive(
 		dot.style.translate = y === center ? '' : `0 ${y - center}px`
 	})
 
-	// A render can move the dot to another mark, or change the marks, so the dot
-	// takes its place again before the paint.
+	// A layout effect, before the placement below: the mount sets the rest of the
+	// mount mark before the first placement, so the dot stays where the server
+	// painted it.
 	useLayoutEffect(() => {
-		place()
-	})
-
-	useEffect(() => {
 		const body = bodyRef.current
 
 		if (!body) return
@@ -148,6 +137,12 @@ export function useRailActive(
 
 		return () => body.removeEventListener('scroll', follow)
 	}, [bodyRef, mountMark])
+
+	// A render can move the dot to another mark, or change the marks, so the dot
+	// takes its place again before the paint.
+	useLayoutEffect(() => {
+		place()
+	})
 
 	const jump = (entry: RailEntry) => {
 		const body = bodyRef.current

@@ -163,6 +163,18 @@ describe('the dot of the index rail of the docs build', () => {
 
 		expect(hydrated).toEqual(painted)
 	})
+
+	// Button is the last of four pages with B, so the line of the body is past the
+	// stop of B. The dot stays at the center of the mark until the body scrolls.
+	it('stays at the center of the current letter after hydration', async (context) => {
+		const { expect } = context
+
+		const { painted, hydrated } = await readBoth<RailDot>(context, '/button', 1280, READ_RAIL_DOT)
+
+		expect(painted).toEqual({ mark: 'components/B', offset: 0 })
+
+		expect(hydrated).toEqual(painted)
+	})
 })
 
 // The rule of a closed section hides the letters of the rail in its own copy
