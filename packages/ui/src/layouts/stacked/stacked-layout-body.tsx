@@ -3,9 +3,9 @@
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { Landmark } from '../../primitives/landmark/landmark'
 import { k } from '../../recipes/kata/stacked-layout'
+import { useLayoutScrollStop } from '../use-layout-scroll-stop'
 
 /** Props for {@link StackedLayoutBody} (`<main>` attributes); `ref` reaches the scrolling element. */
 export type StackedLayoutBodyProps = ComponentProps<'main'>
@@ -19,14 +19,16 @@ export type StackedLayoutBodyProps = ComponentProps<'main'>
  * scroll, so it prints whole. Inside the main slot of
  * another layout, it renders a `<div>`, so the page keeps one main landmark.
  *
- * @remarks Client component. While the body scrolls, it is a tab stop
- * ({@link useScrollRegion}), so a keyboard can scroll content that has no
- * control in it. It keeps its main landmark and takes no name of its own.
+ * @remarks Client component. Inside the main slot of another layout, the body
+ * is a Tab stop while it scrolls, so a keyboard can scroll content that has no
+ * control in it. As the shell of the page, it takes the place of the document,
+ * so it is not a Tab stop ({@link useLayoutScrollStop}). It keeps its main
+ * landmark and takes no name of its own.
  */
 export function StackedLayoutBody({ className, ref, ...props }: StackedLayoutBodyProps) {
-	const scrollRegionRef = useScrollRegion()
+	const scrollStopRef = useLayoutScrollStop()
 
-	const composedRef = useComposedRefs<HTMLElement>(scrollRegionRef, ref)
+	const composedRef = useComposedRefs<HTMLElement>(scrollStopRef, ref)
 
 	return (
 		<Landmark

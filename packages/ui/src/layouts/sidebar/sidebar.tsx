@@ -48,6 +48,7 @@ import { focusFromInput } from '../../utilities/last-input'
 import type { Responsive } from '../../utilities/responsive'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { readChoice, subscribeChoices, writeChoice } from '../../utilities/stored-choice'
+import { useLayoutScrollStop } from '../use-layout-scroll-stop'
 import { SidebarLayoutContext } from './context'
 import { useStickyBars } from './use-sticky-bars'
 
@@ -176,7 +177,9 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  *
  * @remarks The layout has the height of the viewport, and the content column
  * scrolls in it at each width. The document does not scroll. The column
- * takes the place of the document, so it is not a Tab stop. Thus the scroll
+ * takes the place of the document, so it is not a Tab stop. Inside the main
+ * slot of another layout, the column is a Tab stop while it scrolls, so a
+ * keyboard can scroll content that has no control in it. Thus the scroll
  * restoration of a router, which sets the scroll of the document, does not
  * apply: give `scrollRef` to the code that restores the scroll. In the drawer
  * layout, the navbar is above the scroller, so the scroll bar starts below it.
@@ -288,11 +291,14 @@ export function SidebarLayout({
 
 	const { scroller: setStickyScroller, bar: setBar, measure } = useStickyBars()
 
-	// The content scrolls in its own box, and the document does not scroll. The
-	// box takes the place of the document, so it is not a Tab stop. The arrow keys
-	// scroll it from the main landmark and from each control in it. The sticky
-	// bars read the scroller, so the `scrollRef` of the app joins it.
-	const setScroller = useComposedRefs<HTMLDivElement>(setStickyScroller, scrollRef)
+	// The content scrolls in its own box, and the document does not scroll. As the
+	// shell of the page, the box takes the place of the document, so it is not a
+	// Tab stop. Inside the main slot of another layout, it is a Tab stop while it
+	// scrolls. The sticky bars read the scroller, so the `scrollRef` of the app
+	// joins it.
+	const scrollStopRef = useLayoutScrollStop()
+
+	const setScroller = useComposedRefs<HTMLDivElement>(setStickyScroller, scrollStopRef, scrollRef)
 
 	// A change of `stickyHeader` makes the header stick or stop to stick at the
 	// same size. No resize tells the bars about it, so the layout measures them
