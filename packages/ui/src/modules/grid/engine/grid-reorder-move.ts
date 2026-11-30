@@ -1,3 +1,5 @@
+import { moveItem } from '../../../utilities/move-item'
+
 /**
  * A move of one item in an ordered list from a menu: one place back, one place
  * forward, to the first place, or to the last place. A menu move is the
@@ -65,11 +67,5 @@ export function planMove<T>(
 
 	if (to === null) return null
 
-	const next = items.slice()
-
-	const [item] = next.splice(from, 1) as [T]
-
-	next.splice(to, 0, item)
-
-	return { next, position: to + 1 }
+	return { next: moveItem(items, from, to), position: to + 1 }
 }
