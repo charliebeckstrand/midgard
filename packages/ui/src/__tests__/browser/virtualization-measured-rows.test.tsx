@@ -47,29 +47,45 @@ const COUNT = 200
 
 const ITEMS = Array.from({ length: COUNT }, (_, index) => ({ id: index, label: `item-${index}` }))
 
+/** Renders the Combobox of 200 windowed options at `size`, opens it, and waits for the rows. */
+async function openList(size: (typeof densitySteps)[number]) {
+	renderUI(
+		<Combobox<number> aria-label="Pick" size={size} displayValue={(value) => `item-${value}`}>
+			<VirtualOptions items={ITEMS} getOptionId={(item) => `opt-${item.id}`}>
+				{(item, _index, meta) => (
+					<ComboboxOption key={item.id} id={`opt-${item.id}`} value={item.id} {...meta}>
+						<ComboboxLabel>{item.label}</ComboboxLabel>
+					</ComboboxOption>
+				)}
+			</VirtualOptions>
+		</Combobox>,
+	)
+
+	await userEvent.click(screen.getByRole('combobox'))
+
+	await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(0))
+}
+
 describe('VirtualOptions measures each row', () => {
 	for (const size of densitySteps) {
+		// The padding of the panel is above the first row. Each step past the
+		// bottom edge aligns the active option to that edge. A window that does not
+		// count the padding puts the option one padding below the edge.
+		it(`each arrow down keeps the active option in view at size ${size}`, async () => {
+			await openList(size)
+
+			for (let index = 0; index < 30; index++) {
+				await userEvent.keyboard('{ArrowDown}')
+
+				await expectActiveInView(index)
+			}
+		})
+
 		// The Combobox keeps focus on its input, so only `scrollToIndex` brings the
 		// active option into view. It reads the row positions, so a position from
 		// a wrong height scrolls the list away from the active option.
-		it(`each arrow keeps the active option in view at size ${size}`, async () => {
-			renderUI(
-				<Combobox<number> aria-label="Pick" size={size} displayValue={(value) => `item-${value}`}>
-					<VirtualOptions items={ITEMS} getOptionId={(item) => `opt-${item.id}`}>
-						{(item, _index, meta) => (
-							<ComboboxOption key={item.id} id={`opt-${item.id}`} value={item.id} {...meta}>
-								<ComboboxLabel>{item.label}</ComboboxLabel>
-							</ComboboxOption>
-						)}
-					</VirtualOptions>
-				</Combobox>,
-			)
-
-			const input = screen.getByRole('combobox')
-
-			await userEvent.click(input)
-
-			await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(0))
+		it(`each arrow up keeps the active option in view at size ${size}`, async () => {
+			await openList(size)
 
 			// ArrowUp from no highlight wraps to the last option. Each later step
 			// attaches a row above the viewport, which measures and moves the offset.
