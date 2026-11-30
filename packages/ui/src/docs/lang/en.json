@@ -2777,7 +2777,7 @@
 	},
 	"docs.demo.5e20d20e3978": {
 		"defaultMessage": "Assignee",
-		"description": "Text of a demo in the docs, in components/combobox/controlled.tsx, components/combobox/creatable.tsx, components/combobox/disabled-option.tsx and 1 more."
+		"description": "Text of a demo in the docs, in components/combobox/controlled.tsx, components/combobox/creatable.tsx, components/combobox/disabled-option.tsx and 3 more."
 	},
 	"docs.demo.5e2b8e96503d": {
 		"defaultMessage": "Sign up",
@@ -4681,7 +4681,7 @@
 	},
 	"docs.demo.ba1947aaebf7": {
 		"defaultMessage": "Notify teams",
-		"description": "Text of a demo in the docs, in components/listbox/controlled.tsx, components/listbox/disabled-option.tsx, components/listbox/in-a-form.tsx."
+		"description": "Text of a demo in the docs, in components/listbox/controlled.tsx, components/listbox/disabled-option.tsx, components/listbox/disabled.tsx and 2 more."
 	},
 	"docs.demo.ba35f0c47d86": {
 		"defaultMessage": "Not started",
@@ -5497,7 +5497,7 @@
 	},
 	"docs.demo.e1cb6d30fa3f": {
 		"defaultMessage": "Due date",
-		"description": "Text of a demo in the docs as aria-label, in components/date-picker/controlled.tsx, components/date-picker/footer-buttons.tsx, components/date-picker/playground.tsx and 2 more."
+		"description": "Text of a demo in the docs as aria-label, in components/date-picker/controlled.tsx, components/date-picker/disabled.tsx, components/date-picker/footer-buttons.tsx and 4 more."
 	},
 	"docs.demo.e1ffebaac249": {
 		"defaultMessage": "Double-tap a cell or tap the pencil to edit its row. On a phone the row opens in a drawer, with Cancel and Save.",
