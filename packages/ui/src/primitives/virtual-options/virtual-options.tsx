@@ -17,6 +17,7 @@ import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useVirtualWindow } from '../../hooks/use-virtual-window'
 import { getScroller } from '../../utilities/get-scroller'
+import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
 import { VirtualItemSourceContext } from './context'
 
 /**
@@ -153,8 +154,9 @@ export function VirtualOptions<T>({
 	// option that far below the edge.
 	const [scrollMargin, setScrollMargin] = useState(0)
 
-	// Each commit measures again, so a change above the list that renders the list
-	// moves the rows too. A change under one pixel moves no row, so it does not
+	// A resize of each ancestor up to the scroller measures again, so content
+	// above the list that grows or shrinks moves the rows too, also when the list
+	// does not render. A change under one pixel moves no row, so it does not
 	// render again.
 	useLayoutEffect(() => {
 		const container = containerRef.current
@@ -163,14 +165,22 @@ export function VirtualOptions<T>({
 
 		if (!container || !scroller) return
 
-		const next =
-			container.getBoundingClientRect().top -
-			scroller.getBoundingClientRect().top -
-			scroller.clientTop +
-			scroller.scrollTop
+		const measure = () => {
+			const next = readScrollMargin(container, scroller)
 
-		setScrollMargin((prev) => (Math.abs(prev - next) < 1 ? prev : next))
-	})
+			setScrollMargin((prev) => (Math.abs(prev - next) < 1 ? prev : next))
+		}
+
+		measure()
+
+		if (typeof ResizeObserver === 'undefined') return
+
+		const observer = new ResizeObserver(measure)
+
+		observeAncestors(observer, container, scroller)
+
+		return () => observer.disconnect()
+	}, [getScrollElement])
 
 	const { virtualItems, topSpacer, bottomSpacer, scrollToIndex, measureRef } = useVirtualWindow({
 		count: items.length,

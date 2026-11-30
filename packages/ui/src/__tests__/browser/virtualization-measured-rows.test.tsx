@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Combobox, ComboboxLabel, ComboboxOption } from '../../components/combobox'
@@ -47,10 +48,14 @@ const COUNT = 200
 
 const ITEMS = Array.from({ length: COUNT }, (_, index) => ({ id: index, label: `item-${index}` }))
 
-/** Renders the Combobox of 200 windowed options at `size`, opens it, and waits for the rows. */
-async function openList(size: (typeof densitySteps)[number]) {
+/**
+ * Renders the Combobox of 200 windowed options at `size`, with `above` before
+ * the options, opens it, and waits for the rows.
+ */
+async function openList(size: (typeof densitySteps)[number], above?: ReactNode) {
 	renderUI(
 		<Combobox<number> aria-label="Pick" size={size} displayValue={(value) => `item-${value}`}>
+			{above}
 			<VirtualOptions items={ITEMS} getOptionId={(item) => `opt-${item.id}`}>
 				{(item, _index, meta) => (
 					<ComboboxOption key={item.id} id={`opt-${item.id}`} value={item.id} {...meta}>
@@ -102,6 +107,26 @@ describe('VirtualOptions measures each row', () => {
 			}
 		})
 	}
+
+	// Content above the list moves the rows in the scroll content. A change of its
+	// height that does not render the list must move the window too.
+	it('an arrow down keeps the active option in view after content above the list grows', async () => {
+		await openList('md', <div data-testid="above" />)
+
+		// A write to the DOM, not a render, so the list does not commit.
+		present(
+			document.querySelector<HTMLElement>('[data-testid="above"]'),
+			'the box above',
+		).style.height = '40px'
+
+		await frames()
+
+		for (let index = 0; index < 20; index++) {
+			await userEvent.keyboard('{ArrowDown}')
+
+			await expectActiveInView(index)
+		}
+	})
 })
 
 // A value that wraps to a few lines: taller than the guess, shorter than the scroller.
