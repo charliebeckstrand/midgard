@@ -1,7 +1,14 @@
 'use client'
 
 import { useComposedRefs, useIsPresent } from 'motion/react'
-import { type AriaRole, type ComponentProps, type ReactNode, useEffect, useRef } from 'react'
+import {
+	type AriaRole,
+	type ComponentProps,
+	type ReactNode,
+	useEffect,
+	useEffectEvent,
+	useRef,
+} from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
@@ -57,6 +64,15 @@ export type PopoverPanelProps = Omit<
 	 * @defaultValue true
 	 */
 	autoFocus?: boolean
+	/**
+	 * Gives the element in the panel that takes the arrival focus. When it gives
+	 * `null`, the panel takes the focus. The panel calls it at each arrival (see
+	 * `autoFocus`), when the rows are in the DOM. Thus it can read the event that
+	 * opened the owner, as a menu does: a key opens it on its first row.
+	 *
+	 * @defaultValue The selected item, which scrolls into view in the panel.
+	 */
+	arrivalTarget?: (panel: HTMLElement) => HTMLElement | null
 	/**
 	 * Enable WAI-ARIA type-ahead: jump to the item whose label matches typed keys.
 	 *
@@ -115,8 +131,9 @@ export type PopoverPanelProps = Omit<
 /**
  * Animated listbox-style panel for floating dropdowns (Select, Combobox,
  * Menu). Wires up roving keyboard navigation, optional type-ahead and Tab
- * containment, and autofocus on open. Autofocus lands on the selected item, or
- * on the panel itself when nothing is selected. A focus that is already in the
+ * containment, and autofocus on open. Autofocus lands on the `arrivalTarget`,
+ * by default the selected item, or on the panel itself when there is no
+ * target. The panel is the one writer of the arrival focus. A focus that is already in the
  * panel stays (`focusArrival`). Autofocus runs at the mount and again when a
  * panel that opens during its exit becomes present, so that reopen takes the
  * focus too. A `VirtualOptions` with
@@ -136,6 +153,7 @@ export function PopoverPanel({
 	role = 'listbox',
 	itemSelector = '[role="option"]:not([data-disabled])',
 	autoFocus = true,
+	arrivalTarget,
 	typeahead = false,
 	trapTab = false,
 	manageTabIndex = false,
@@ -177,10 +195,12 @@ export function PopoverPanel({
 
 	const arrives = autoFocus && present
 
-	useEffect(() => {
-		if (!arrives) return
-
+	// An effect event: the target can be a new function on each render, and only
+	// a change of `arrives` moves the focus.
+	const arrive = useEffectEvent(() => {
 		focusArrival(panelRef.current, (panel) => {
+			if (arrivalTarget) return arrivalTarget(panel)
+
 			// `:is()` applies the attribute to each selector in a list such as
 			// `'a, button'`. A bare suffix applies only to the last one.
 			const selected = panel.querySelector<HTMLElement>(`:is(${itemSelector})[data-selected]`)
@@ -191,7 +211,11 @@ export function PopoverPanel({
 
 			return selected
 		})
-	}, [arrives, itemSelector])
+	})
+
+	useEffect(() => {
+		if (arrives) arrive()
+	}, [arrives])
 
 	return (
 		<ReducedMotion>

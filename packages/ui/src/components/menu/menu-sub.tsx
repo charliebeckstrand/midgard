@@ -37,7 +37,7 @@ import { MenuPointerLevel } from './menu-pointer-level'
 import { MenuViewport } from './menu-viewport'
 import { snapMenuHeight } from './menu-viewport-utilities'
 import { MenuLabel } from './slots'
-import { MENUITEM_SELECTOR } from './use-menu-root'
+import { firstMenuRow, MENUITEM_SELECTOR } from './use-menu-root'
 import { useMenuRowPointer } from './use-menu-row-pointer'
 
 /** The slots of a menu panel. */
@@ -357,15 +357,18 @@ function MenuSubFloating({
 	// the cursor, a pointer sweep resolving elsewhere, the level closing the whole menu.
 	useReportedChange(open, onOpenChange)
 
-	// Whether the pending open must pull focus into the panel: set by the
-	// keyboard path only. The pointer leaves focus on the row.
-	const seatFocus = useRef(false)
+	// Whether a key opened the submenu: its panel then takes the arrival focus,
+	// on the first row. The pointer leaves the focus on the parent row. State and
+	// not a ref, because the panel reads it as its `autoFocus`. A close resets
+	// it, so the next open starts from the pointer.
+	const [keyOpened, setKeyOpened] = useState(false)
 
-	// The panel's row container once it mounts. State, not a ref: the portal
-	// renders its children a commit *after* `open` flips, so the focus-seating
-	// effect below needs a re-render to fire on (an `open`-keyed effect alone
-	// would run against an empty panel).
-	const [rows, setRows] = useState<HTMLElement | null>(null)
+	if (keyOpened && !open) setKeyOpened(false)
+
+	// The panel, for the blur of the parent row. A ref and not state: the panel
+	// takes the arrival focus in the commit that attaches it, before a render
+	// could give the blur handler a new value.
+	const panelRef = useRef<HTMLDivElement>(null)
 
 	const triggerId = useId()
 
@@ -391,27 +394,12 @@ function MenuSubFloating({
 		// return (`collapse`) seat it on the trigger themselves.
 	})
 
-	// Seat focus on the first row of a keyboard-opened submenu, once the
-	// panel's rows are in the DOM. Keyed on `open` as well as the container: a
-	// reopen inside the exit animation reuses the node it was already holding, so
-	// the container alone would not change and the seating would never run.
-	useEffect(() => {
-		if (!open || !rows || !seatFocus.current) return
-
-		seatFocus.current = false
-
-		// The panel mounts before Floating UI places it, so a focus that scrolled would
-		// take the page to where the panel first stands.
-		focusFromInput(rows.querySelector<HTMLElement>(MENUITEM_SELECTOR), { preventScroll: true })
-	}, [open, rows])
-
 	const openWithFocus = useCallback(() => {
-		// Already open, from a hover the pointer left standing: there is no mount
-		// coming to seat focus on, so take it now. Arming the flag instead would
-		// leave it set for whatever opens next.
+		// Already open, from a hover the pointer left standing: the panel has
+		// arrived, so the focus goes to its first row now.
 		if (open && enterSubmenu('ArrowDown')) return
 
-		seatFocus.current = true
+		setKeyOpened(true)
 
 		openSubmenu(subKey)
 	}, [open, enterSubmenu, openSubmenu, subKey])
@@ -452,7 +440,7 @@ function MenuSubFloating({
 		if (triggerRef.current) moveCursor(triggerRef.current)
 	}, [closeSubmenu, moveCursor, subKey])
 
-	// The trigger handlers reach the seat-focus and trigger refs, so each is a
+	// The trigger handlers reach the trigger ref, so each is a
 	// stable event and not a closure that render passes to a function.
 	const handleTriggerKeyDown = useStableEvent((event: KeyboardEvent<HTMLButtonElement>) => {
 		if (disabled) return
@@ -531,21 +519,15 @@ function MenuSubFloating({
 	// Roving off the parent row collapses its submenu, so at most one hangs open
 	// and the arrow keys always act on the row the cursor is actually sitting on.
 	// Focus landing *inside* the panel is the open completing, not a rove away.
-	// The test reads the panel that holds the row container, which is mounted by
-	// the time focus can reach it (floating-ui's own floating ref settles a
-	// commit later). The panel and not only the rows: the panel takes focus
-	// itself, from a press on its padding, a heading, a separator, or the gap
-	// between two rows.
-	const handleBlur = useCallback(
-		(event: FocusEvent<HTMLButtonElement>) => {
-			const panel = rows?.closest('[role="menu"]')
+	// The panel and not only the rows: the panel takes focus itself, from a
+	// press on its padding, a heading, a separator, or the gap between two rows.
+	// A stable event: it reads the panel ref, and render gives it to
+	// `getReferenceProps`.
+	const handleBlur = useStableEvent((event: FocusEvent<HTMLButtonElement>) => {
+		if (event.relatedTarget && panelRef.current?.contains(event.relatedTarget)) return
 
-			if (event.relatedTarget && panel?.contains(event.relatedTarget)) return
-
-			closeSubmenu(subKey)
-		},
-		[closeSubmenu, rows, subKey],
-	)
+		closeSubmenu(subKey)
+	})
 
 	// The pointer settling on this row takes the level's cursor and opens this
 	// submenu: the level holds both, so a sweep across sibling rows resolves to
@@ -626,14 +608,16 @@ function MenuSubFloating({
 					className={panel.surface}
 				>
 					<PopoverPanel
+						ref={panelRef}
 						open={open}
 						id={panelId}
 						role="menu"
 						aria-labelledby={triggerId}
 						itemSelector={MENUITEM_SELECTOR}
-						// Hover and click open the panel without moving focus; the keyboard
-						// path seats it on the first row itself (see `seatFocus`).
-						autoFocus={false}
+						// Hover and click open the panel without moving focus. A key opens
+						// it with the focus on its first row.
+						autoFocus={keyOpened}
+						arrivalTarget={firstMenuRow}
 						// Tab cycles the submenu's own rows; the parent menu is reached back
 						// through ArrowLeft or `Escape`, not by tabbing past the last row.
 						trapTab
@@ -647,7 +631,7 @@ function MenuSubFloating({
 						className={cn(panel.floating, panel.base)}
 						onKeyDown={handlePanelKeyDown}
 					>
-						<MenuViewport ref={setRows}>{children}</MenuViewport>
+						<MenuViewport>{children}</MenuViewport>
 					</PopoverPanel>
 				</FloatingSurface>
 			</MenuPointerLevel>

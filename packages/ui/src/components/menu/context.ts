@@ -42,9 +42,9 @@ type MenuActionsValue = {
 	 */
 	dismissToTab: (event: Event) => void
 	/**
-	 * Whether a key opened the menu that is open now. A dropdown then opens on
+	 * Whether a key opened the menu that is open now. The menu then opens on
 	 * its first row. {@link MenuContent} and {@link MenuSheet} read it to choose
-	 * the first focus.
+	 * the arrival target.
 	 */
 	openedByKey: () => boolean
 	static: boolean

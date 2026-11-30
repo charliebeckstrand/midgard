@@ -4,7 +4,7 @@ import { type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState }
 import { accessibleName } from '../../core/accessible-name'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
-import { queryItems, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
+import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { PopoverGlassContext } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/menu'
 import { hasContent } from '../../utilities/children'
@@ -17,7 +17,7 @@ import {
 	DrawerTitle,
 } from '../drawer'
 import { useMenuActions, useMenuState } from './context'
-import { MENUITEM_SELECTOR } from './use-menu-root'
+import { firstMenuRow, MENUITEM_SELECTOR } from './use-menu-root'
 
 /** Props for {@link MenuSheet}. */
 type MenuSheetProps = {
@@ -90,7 +90,8 @@ export function MenuSheet({
 	// start of the slide makes iOS scroll the page. The panel can attach a
 	// commit after the open, so the ref of the panel chooses it, when the panel
 	// attaches and again on each open while the panel stays mounted. The drawer
-	// reads it after the commit.
+	// reads it after the commit. The drawer is the one writer of the focus, and
+	// the ref only gives it the target (`firstMenuRow`).
 	const initialFocusRef = useRef<HTMLElement>(null)
 
 	const setPanel = useCallback(
@@ -99,9 +100,7 @@ export function MenuSheet({
 
 			if (!node || !open) return
 
-			const first = openedByKey() ? queryItems(node, MENUITEM_SELECTOR)[0] : undefined
-
-			initialFocusRef.current = first ?? null
+			initialFocusRef.current = openedByKey() ? firstMenuRow(node) : null
 		},
 		[open, openedByKey],
 	)

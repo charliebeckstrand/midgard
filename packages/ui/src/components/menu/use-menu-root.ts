@@ -12,6 +12,7 @@ import {
 	useMemo,
 	useRef,
 } from 'react'
+import { queryItems } from '../../hooks/a11y/use-a11y-roving'
 import { useMediaQuery } from '../../hooks/use-media-query'
 import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
 import { PHONE_QUERY } from '../../utilities/media-query'
@@ -21,6 +22,19 @@ import { snapMenuHeight } from './menu-viewport-utilities'
 
 /** Navigable menu items: `role="menuitem"`, excluding disabled rows. @internal */
 export const MENUITEM_SELECTOR = '[role="menuitem"]:not([data-disabled])'
+
+/**
+ * The first row of a menu panel. A key opens a menu on its first row, as the
+ * menu button pattern of the APG tells. Each form of the panel gives it as the
+ * arrival target: the floating panel, the submenu panel, and the sheet.
+ *
+ * @param panel - The menu panel.
+ * @returns The first enabled row, or `null` when the menu has none.
+ * @internal
+ */
+export function firstMenuRow(panel: HTMLElement): HTMLElement | null {
+	return queryItems(panel, MENUITEM_SELECTOR)[0] ?? null
+}
 
 type MenuStateOptions = Pick<
 	MenuProps,
@@ -218,10 +232,15 @@ export function useMenuRoot({
 		if (isContextMenu) triggerRef.current = null
 	}, [open, isContextMenu, triggerRef, dataRef])
 
-	// Whether a key opened the menu. A key opens a dropdown on its first row,
-	// as the menu button pattern of the APG tells (`MenuContent`). A press of the
-	// pointer opens it with the focus on the panel and no active row.
-	const openedByKey = useCallback(() => isKeyOpen(dataRef.current.openEvent), [dataRef])
+	// Whether a key opened the menu. A key opens the menu on its first row,
+	// as the menu button pattern of the APG tells (`firstMenuRow`). A press of
+	// the pointer opens it with the focus on the panel and no active row. A
+	// dropdown reads the event that opened it. A context menu has a `triggerRef`
+	// only after a keyboard open (`openAt`).
+	const openedByKey = useCallback(
+		() => (isContextMenu ? triggerRef.current !== null : isKeyOpen(dataRef.current.openEvent)),
+		[isContextMenu, triggerRef, dataRef],
+	)
 
 	// Toggling the menu is floating-ui's, not the trigger's: `useClick` supplies
 	// the keyboard activation a cloned non-button child never gets from the
