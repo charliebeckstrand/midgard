@@ -1,5 +1,6 @@
 import { readCookie } from '../../../utilities/cookie.ts'
 import type { StoredChoice } from '../../../utilities/stored-choice.ts'
+import { ICON, type RailParts } from './model.ts'
 
 // The reader chooses how the index rail shows in the settings: the rail
 // without the icons of the sections, the rail with the icons, the icons
@@ -33,6 +34,18 @@ export const RAIL_CHOICE: StoredChoice<RailMode> = {
 	fallback: 'rail',
 }
 
+/**
+ * The parts of the rail that each choice shows. A choice with no part shows
+ * no rail. The sidebar renders the rail from this table, and
+ * {@link RAIL_RULES} gives the same parts to the first paint.
+ */
+export const RAIL_PARTS: Record<RailMode, RailParts> = {
+	rail: { icons: false, letters: true },
+	'rail-icons': { icons: true, letters: true },
+	icons: { icons: true, letters: false },
+	none: { icons: false, letters: false },
+}
+
 /** The prefix of the class of the root element for a choice. The choice follows it. */
 const CLASS_PREFIX = 'docs-rail-'
 
@@ -60,24 +73,37 @@ export function retireRailRootClass(root: Element, mode: RailMode) {
 	}
 }
 
-/** The selector of the icon of each section on the rail, in its gap or at its full height. */
-const ICON_MARK = '[data-slot="index-rail"] [data-docs-rail-icon]'
+/**
+ * The rules that change the rail of the server markup, which has the parts of
+ * the default choice, into the parts of `mode`. A choice with no part hides
+ * the rail, and its room with it. A choice that adds the icons gives each gap
+ * between two sections the height (`ICON` of the model) and the icon of its
+ * section. A choice that removes the letters hides them.
+ */
+function modeRules(mode: RailMode): string[] {
+	const parts = RAIL_PARTS[mode]
+
+	const base = RAIL_PARTS[RAIL_CHOICE.fallback]
+
+	const rail = `:root.${CLASS_PREFIX}${mode} [data-slot="index-rail"]`
+
+	if (!parts.icons && !parts.letters) return [`${rail}{display:none}`]
+
+	return [
+		...(parts.icons && !base.icons
+			? [
+					`${rail} [data-docs-rail-icon]{height:${ICON}rem}`,
+					`${rail} [data-docs-rail-icon]>*{display:flex}`,
+				]
+			: []),
+		...(base.letters && !parts.letters ? [`${rail} [data-docs-rail]{display:none}`] : []),
+	]
+}
 
 /**
  * The style rules that apply the choice of the root class while the class
- * stays ({@link retireRailRootClass}). "Rail with icons" and "Icons only"
- * give each gap between two sections the height and the icon of its section
- * (`ICON` of the model). "Icons only" also hides the letters of each section,
- * and "None" hides the rail and gives its room to the body. With "Icons
+ * stays ({@link retireRailRootClass}), from {@link RAIL_PARTS}. With "Icons
  * only", the letters that leave in the render after hydration thus stay
  * hidden while their exit runs, and the icons do not move.
  */
-export const RAIL_RULES = [
-	...(['rail-icons', 'icons'] as const).flatMap((mode) => [
-		`:root.${CLASS_PREFIX}${mode} ${ICON_MARK}{height:1.75rem}`,
-		`:root.${CLASS_PREFIX}${mode} ${ICON_MARK}>*{display:flex}`,
-	]),
-	`:root.${CLASS_PREFIX}icons [data-slot="index-rail"] [data-docs-rail]{display:none}`,
-	`:root.${CLASS_PREFIX}none [data-slot="index-rail"]{display:none}`,
-	`:root.${CLASS_PREFIX}none :has(>[data-slot="index-rail"]){margin-inline-end:0}`,
-].join('')
+export const RAIL_RULES = RAIL_CHOICE.values.flatMap(modeRules).join('')

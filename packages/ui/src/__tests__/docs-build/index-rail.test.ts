@@ -4,8 +4,8 @@ import { STYLED } from '../../../scripts/docs/probes'
 import { launchChromium } from './helpers/chromium'
 
 // The index rail of the docs sidebar (`docs/app/index-rail/`) in the build:
-// the press area of its track, the color of the dot of the current letter, and
-// the collapse of the letters and of the dot of a section that closes.
+// the press area of its track, and the collapse of the letters of a section
+// that closes.
 
 const origin = inject('docsOrigin')
 

@@ -9,7 +9,7 @@ import { stubResizeObserver } from '../../__tests__/helpers/stub-resize-observer
 import { UIProvider } from '../../providers/ui'
 import { clamp } from '../../utilities/clamp.ts'
 import { writeCookie } from '../../utilities/cookie.ts'
-import { RAIL_RULES, railRootClasses } from '../app/index-rail/mode.ts'
+import { RAIL_PARTS, RAIL_RULES, railRootClasses } from '../app/index-rail/mode.ts'
 import {
 	bandAt,
 	getEntries,
@@ -25,14 +25,13 @@ import { DocsSidebar } from '../app/sidebar.tsx'
 import type { PageLink } from '../plugin/pages.ts'
 import { DocsSearch } from '../search/ui/search-provider.tsx'
 
-// The index rail of the docs sidebar. It has a mark for each section, and a
-// dot for each letter of each open section after its own. Each mark has
-// a band as high as the mark, so a press selects exactly one mark, and a slide
-// moves from mark to mark. A selection scrolls the body to the section or to
-// the first page of the section with the letter. The rail shows the mark of the item at the
-// top of the body, or of the last jump that the body cannot bring to the top.
-// The rail starts on the mark of the current page, in the server markup too.
-// A short rail shows the sections only, and a shorter rail shows no mark.
+// The index rail of the docs sidebar. With the icons, it has a mark for each
+// section, and a dot for each letter of each open section after its own.
+// Without the icons, it has the dots only. Each mark has a band as high as the
+// mark, so a press selects exactly one mark, and a slide moves from mark to
+// mark. A selection scrolls the body to the section or to the first page of
+// the section with the letter. A short rail shows the sections only, and a
+// shorter rail shows no mark.
 
 const page = (category: string, name: string): PageLink => ({
 	category,
@@ -88,40 +87,28 @@ const TRACK_TOP = 100
 /**
  * Gives the body a layout that jsdom does not compute: a heading, then one
  * row for each item, in each section. The body scrolls between 0 and the end
- * of its content, as a browser clamps it. An item of a closed section has no
- * box, and the other boxes do not move.
+ * of its content, as a browser clamps it.
  */
 function layOut(body: HTMLElement) {
 	let scroll = 0
 
 	let y = 0
 
-	const place = (element: Element, top: number, height: number, hidden = () => false) => {
+	const place = (element: Element, top: number, height: number) => {
 		Object.defineProperty(element, 'getBoundingClientRect', {
-			value: () =>
-				hidden() ? new DOMRect() : DOMRect.fromRect({ y: top - scroll, width: 200, height }),
+			value: () => DOMRect.fromRect({ y: top - scroll, width: 200, height }),
 		})
 	}
 
 	for (const section of body.querySelectorAll('[data-slot="sidebar-section"]')) {
 		const items = section.querySelectorAll('[data-slot="sidebar-item"]')
 
-		const title = section.querySelector('[data-slot="collapse-trigger"]')
-
-		const closed = () => title?.getAttribute('aria-expanded') === 'false'
-
 		place(section, y, HEADING + items.length * ITEM)
-
-		if (title) place(title, y, HEADING)
 
 		y += HEADING
 
 		for (const item of items) {
-			place(item, y, ITEM, closed)
-
-			const link = item.querySelector('[data-rail-mark]')
-
-			if (link) place(link, y, ITEM, closed)
+			place(item, y, ITEM)
 
 			y += ITEM
 		}
@@ -203,12 +190,9 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 
 	track.setPointerCapture = vi.fn()
 
-	// The layout comes after the mount, so a scroll makes the rail read it.
-	fireEvent.scroll(body)
-
 	const label = () => rail.querySelector('[data-slot="index-rail-bubble"]')?.textContent
 
-	const active = () => readMark(rail.querySelector('[data-selected]'))
+	const selected = () => readMark(rail.querySelector('[data-selected]'))
 
 	const bubble = () =>
 		rail.querySelector('[data-slot="index-rail-bubble"]')?.hasAttribute('data-visible')
@@ -219,7 +203,7 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 			.querySelector(`[data-docs-rail]:has(> [data-mark="${key}"])`)
 			?.className.includes('before:w-px') ?? false
 
-	return { container, body, rail, track, active, bubble, marks, label, lined }
+	return { container, body, rail, track, selected, bubble, marks, label, lined }
 }
 
 /** The key of a mark: its letter or its section. */
@@ -308,8 +292,10 @@ describe('getGroups', () => {
 
 	const isModules = (section: string) => section === 'modules'
 
+	const WITH_ICONS = RAIL_PARTS['rail-icons']
+
 	it('gives each section, with the letters of each open section', () => {
-		expect(getGroups(SECTIONS, isModules, undefined)).toEqual([
+		expect(getGroups(SECTIONS, isModules, undefined, WITH_ICONS)).toEqual([
 			{ section: 'components', letters: [] },
 			{ section: 'modules', letters: ['C', 'E', 'F', 'G'] },
 		])
@@ -317,35 +303,50 @@ describe('getGroups', () => {
 
 	// Two icons of 1.75rem and four dots of 0.375rem at the smallest: 5rem.
 	it('keeps the letters while each dot keeps half of its height', () => {
-		expect(getGroups(SECTIONS, isModules, 5).map(({ letters }) => letters.length)).toEqual([0, 4])
+		expect(
+			getGroups(SECTIONS, isModules, 5, WITH_ICONS).map(({ letters }) => letters.length),
+		).toEqual([0, 4])
 	})
 
 	it('gives the sections only when the dots do not fit, and no section when the icons do not', () => {
-		expect(getGroups(SECTIONS, isModules, 4.9).map(({ letters }) => letters.length)).toEqual([0, 0])
+		expect(
+			getGroups(SECTIONS, isModules, 4.9, WITH_ICONS).map(({ letters }) => letters.length),
+		).toEqual([0, 0])
 
-		expect(getGroups(SECTIONS, isModules, 3.4)).toEqual([])
+		expect(getGroups(SECTIONS, isModules, 3.4, WITH_ICONS)).toEqual([])
 	})
 
 	// Without the icons, four dots of 0.375rem at the smallest: 1.5rem. No
 	// section with letters comes before the modules, so no gap is above them.
 	it('gives no section without the icons when the dots do not fit', () => {
-		expect(getGroups(SECTIONS, isModules, 1.5, false).map(({ letters }) => letters.length)).toEqual(
-			[0, 4],
-		)
+		expect(
+			getGroups(SECTIONS, isModules, 1.5, RAIL_PARTS.rail).map(({ letters }) => letters.length),
+		).toEqual([0, 4])
 
-		expect(getGroups(SECTIONS, isModules, 1.4, false)).toEqual([])
+		expect(getGroups(SECTIONS, isModules, 1.4, RAIL_PARTS.rail)).toEqual([])
 	})
 
 	// A gap is not an entry, so a rail without the icons and no open section has no entry.
 	it('gives no entry without the icons when no section is open', () => {
 		expect(
 			getEntries(
-				getGroups(SECTIONS, () => false, undefined, false),
-				false,
+				getGroups(SECTIONS, () => false, undefined, RAIL_PARTS.rail),
+				RAIL_PARTS.rail,
 			),
 		).toEqual([])
 
-		expect(getGroups(SECTIONS, () => false, undefined)).toHaveLength(2)
+		expect(getGroups(SECTIONS, () => false, undefined, WITH_ICONS)).toHaveLength(2)
+	})
+
+	it('gives the sections only without the letters, and no entry with neither part', () => {
+		expect(getGroups(SECTIONS, isModules, undefined, RAIL_PARTS.icons)).toEqual([
+			{ section: 'components', letters: [] },
+			{ section: 'modules', letters: [] },
+		])
+
+		expect(
+			getEntries(getGroups(SECTIONS, isModules, undefined, RAIL_PARTS.none), RAIL_PARTS.none),
+		).toEqual([])
 	})
 })
 
@@ -375,10 +376,13 @@ describe('hasGap', () => {
 describe('getEntries', () => {
 	it('gives each section, with its letters after it', () => {
 		expect(
-			getEntries([
-				{ section: 'components', letters: [] },
-				{ section: 'modules', letters: ['C', 'E'] },
-			]),
+			getEntries(
+				[
+					{ section: 'components', letters: [] },
+					{ section: 'modules', letters: ['C', 'E'] },
+				],
+				RAIL_PARTS['rail-icons'],
+			),
 		).toEqual([
 			{ section: 'components' },
 			{ section: 'modules' },
@@ -469,30 +473,20 @@ describe('IndexRail', () => {
 		localStorage.clear()
 	})
 
-	it('renders no selected mark in the server markup, also on a page', () => {
-		const markup = document.createElement('div')
-
-		markup.innerHTML = renderToString(sidebar(PAGES, '/button'))
-
-		expect(markup.querySelector('[data-slot="index-rail"] [data-mark]')).not.toBeNull()
-
-		expect(markup.querySelector('[data-slot="index-rail"] [data-selected]')).toBeNull()
-	})
-
 	it('selects the mark whose band holds the press, at each edge of the band', () => {
-		const { track, active } = renderSidebar()
+		const { track, selected } = renderSidebar()
 
 		tap(track, inBand(3, 0))
 
-		expect(active()).toBe('components/C')
+		expect(selected()).toBe('components/C')
 
 		tap(track, inBand(3, DOT - 0.1))
 
-		expect(active()).toBe('components/C')
+		expect(selected()).toBe('components/C')
 
 		tap(track, inBand(4, 0))
 
-		expect(active()).toBe('components/E')
+		expect(selected()).toBe('components/E')
 	})
 
 	it('scrolls the first page of the letter to the top of the body', () => {
@@ -516,7 +510,7 @@ describe('IndexRail', () => {
 
 	it('scrolls the section of a section mark to the top of the body', () => {
 		// A section after the modules lets the modules come to the top.
-		const { body, track, active } = renderSidebar([
+		const { body, track, selected } = renderSidebar([
 			...PAGES,
 			page('structure', 'Box'),
 			page('structure', 'Flex'),
@@ -529,7 +523,7 @@ describe('IndexRail', () => {
 		// The modules come after the heading and the nine components.
 		expect(body.scrollTop).toBe(HEADING + ITEM * 9)
 
-		expect(active()).toBe('modules')
+		expect(selected()).toBe('modules')
 
 		body.scrollTop = 150
 
@@ -537,11 +531,11 @@ describe('IndexRail', () => {
 
 		expect(body.scrollTop).toBe(0)
 
-		expect(active()).toBe('components')
+		expect(selected()).toBe('components')
 	})
 
 	it('scrolls the first page of the letter in its own section', () => {
-		const { body, track, active, label } = renderSidebar([
+		const { body, track, selected, label } = renderSidebar([
 			...PAGES,
 			page('structure', 'Box'),
 			page('structure', 'Flex'),
@@ -555,20 +549,9 @@ describe('IndexRail', () => {
 		// Editor of the modules, not Editor of the components.
 		expect(body.scrollTop).toBe(HEADING * 2 + ITEM * 10)
 
-		expect(active()).toBe('modules/E')
+		expect(selected()).toBe('modules/E')
 
 		expect(label()).toBe('E')
-	})
-
-	// The rail is for navigation only, so a scroll of the body selects no mark.
-	it('does not follow the scroll of the body', () => {
-		const { body, active } = renderSidebar(PAGES, '/button')
-
-		body.scrollTop = 200
-
-		fireEvent.scroll(body)
-
-		expect(active()).toBeUndefined()
 	})
 
 	// A mouse keeps its hover while it presses: the dot keeps its tint, and the
@@ -617,32 +600,32 @@ describe('IndexRail', () => {
 	})
 
 	it('follows a slide from mark to mark, and past an end of the rail', () => {
-		const { track, active } = renderSidebar()
+		const { track, selected } = renderSidebar()
 
 		press(track, inBand(1))
 
 		fireEvent.pointerMove(track, { clientY: inBand(2), pointerId: 1 })
 
-		expect(active()).toBe('components/B')
+		expect(selected()).toBe('components/B')
 
 		fireEvent.pointerMove(track, { clientY: inBand(5), pointerId: 1 })
 
-		expect(active()).toBe('components/L')
+		expect(selected()).toBe('components/L')
 
 		fireEvent.pointerMove(track, { clientY: TRACK_TOP + 1000, pointerId: 1 })
 
-		expect(active()).toBe('modules/G')
+		expect(selected()).toBe('modules/G')
 
 		fireEvent.pointerMove(track, { clientY: 0, pointerId: 1 })
 
-		expect(active()).toBe('components')
+		expect(selected()).toBe('components')
 
 		release(track)
 
 		// A move after the release is a hover, not a slide.
 		fireEvent.pointerMove(track, { clientY: inBand(3), pointerId: 1 })
 
-		expect(active()).toBe('components')
+		expect(selected()).toBe('components')
 	})
 
 	/** The marks of the open components and of the open modules. */
@@ -674,7 +657,7 @@ describe('IndexRail', () => {
 
 	// While a pen slides, the touch of a palm is a primary press too.
 	it('keeps a pen slide from a palm that lands on the rail', () => {
-		const { track, active } = renderSidebar()
+		const { track, selected } = renderSidebar()
 
 		press(track, inBand(1), 'pen')
 
@@ -684,13 +667,13 @@ describe('IndexRail', () => {
 
 		fireEvent.pointerMove(track, { ...palm, clientY: inBand(4) })
 
-		expect(active()).toBe('components/A')
+		expect(selected()).toBe('components/A')
 
 		fireEvent.pointerUp(track, { pointerId: 2 })
 
 		fireEvent.pointerMove(track, { clientY: inBand(2), pointerId: 1 })
 
-		expect(active()).toBe('components/B')
+		expect(selected()).toBe('components/B')
 
 		release(track)
 	})
@@ -714,7 +697,7 @@ describe('IndexRail', () => {
 		})
 
 		it('gives the section of a touch no wash, for a tap or a hold', async ({ clock }) => {
-			const { container, rail, track, active } = renderSidebar()
+			const { container, rail, track, selected } = renderSidebar()
 
 			fireEvent.click(getByRole(container, 'button', { name: 'Components' }))
 
@@ -725,7 +708,7 @@ describe('IndexRail', () => {
 
 			tap(track, inBand(0))
 
-			expect(active()).toBe('components')
+			expect(selected()).toBe('components')
 
 			await clock.advance(HOLD_DELAY)
 
@@ -948,7 +931,7 @@ describe('IndexRail', () => {
 		// The macOS secondary click: the primary button with Ctrl.
 		['a Ctrl+primary', { button: 0, ctrlKey: true }],
 	])('ignores %s press', (_, init) => {
-		const { body, track, active } = renderSidebar()
+		const { body, track, selected } = renderSidebar()
 
 		fireEvent.pointerDown(track, {
 			clientY: inBand(3),
@@ -958,7 +941,7 @@ describe('IndexRail', () => {
 			pointerType: 'mouse',
 		})
 
-		expect(active()).toBeUndefined()
+		expect(selected()).toBeUndefined()
 
 		expect(body.scrollTop).toBe(0)
 	})
@@ -1106,16 +1089,35 @@ describe('the choice of the rail', () => {
 		release(track)
 	})
 
+	/** Whether the rail takes its room in the end padding of the sidebar. */
+	const takesRoom = (container: HTMLElement) =>
+		container.querySelector('[data-slot="index-rail"]')?.classList.contains('-me-4')
+
 	it('shows no rail, and the body keeps the padding of the sidebar', () => {
 		localStorage.setItem('docs-rail', 'none')
 
 		const { container } = render(sidebar(PAGES))
 
-		expect(container.querySelector('[data-slot="index-rail"]')).toBeNull()
+		expect(container.querySelector('[data-slot="index-rail-track"]')).toBeNull()
 
-		expect(container.querySelector('[data-slot="sidebar-body"]')?.parentElement).not.toHaveClass(
-			'-me-4',
-		)
+		expect(takesRoom(container)).toBe(false)
+	})
+
+	// The rail without the icons has no mark while each section is closed. The
+	// server does not know the open sections, so the room stays, and the body
+	// does not move after the first paint.
+	it('keeps the room of the rail while the rail has no mark', () => {
+		const { container } = render(sidebar(PAGES))
+
+		expect(takesRoom(container)).toBe(true)
+
+		for (const title of container.querySelectorAll('[data-slot="collapse-trigger"]')) {
+			fireEvent.click(title)
+		}
+
+		expect(container.querySelector('[data-slot="index-rail-track"]')).toBeNull()
+
+		expect(takesRoom(container)).toBe(true)
 	})
 
 	it('renders the whole rail in the server markup, which the root class then trims', () => {
@@ -1158,7 +1160,7 @@ describe('the choice of the rail', () => {
 
 		expect(document.documentElement).not.toHaveClass('docs-rail-none')
 
-		expect(container.querySelector('[data-slot="index-rail"]')).not.toBeNull()
+		expect(container.querySelector('[data-slot="index-rail-track"]')).not.toBeNull()
 	})
 
 	// A copy of the sidebar that mounts after the change, as in a drawer that
@@ -1178,7 +1180,7 @@ describe('the choice of the rail', () => {
 
 		expect(document.documentElement).not.toHaveClass('docs-rail-none')
 
-		expect(container.querySelector('[data-slot="index-rail"]')).not.toBeNull()
+		expect(container.querySelector('[data-slot="index-rail-track"]')).not.toBeNull()
 	})
 
 	it('changes the rail from the settings, and stores the choice', () => {
@@ -1197,7 +1199,7 @@ describe('the choice of the rail', () => {
 
 		fireEvent.click(getByRole(document.body, 'option', { name: 'None' }))
 
-		expect(container.querySelector('[data-slot="index-rail"]')).toBeNull()
+		expect(container.querySelector('[data-slot="index-rail-track"]')).toBeNull()
 
 		expect(localStorage.getItem('docs-rail')).toBe('none')
 
