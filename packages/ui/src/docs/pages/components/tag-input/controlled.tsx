@@ -1,15 +1,9 @@
 import { useState } from 'react'
-import { Field, Label } from 'ui/fieldset'
 import { TagInput } from 'ui/tag-input'
 import { topics } from '../../../data/topics.ts'
 
 export default function Controlled() {
-	const [tags, setTags] = useState([topics.research, topics.writing])
+	const [value, setValue] = useState([topics.research, topics.writing])
 
-	return (
-		<Field>
-			<Label>Skills</Label>
-			<TagInput value={tags} onValueChange={setTags} placeholder="Add a skill" />
-		</Field>
-	)
+	return <TagInput aria-label="Skills" value={value} onValueChange={setValue} />
 }

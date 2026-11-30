@@ -6,7 +6,7 @@ export default function SelectionTab() {
 	return (
 		<>
 			<Example of={Selection} />
-			<Example of={BatchActions} />
+			<Example of={BatchActions} remount="reset" />
 		</>
 	)
 }

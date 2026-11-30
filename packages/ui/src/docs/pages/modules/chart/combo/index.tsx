@@ -10,7 +10,7 @@ export default function ComboTab() {
 			<Example of={BarAndLine} />
 			<Example of={WithArea} />
 			<Example of={DualAxis} />
-			<Example of={Animated} />
+			<Example of={Animated} remount="replay" />
 		</>
 	)
 }

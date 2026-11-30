@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
 import type { MapSeriesColor } from '../../recipes/kata/map'
+import type { ValueStore } from '../../utilities/emitter'
 import type { Size } from '../../utilities/size'
 import type { ChartPress } from '../chart/engine/types'
 import type { MapDotPool } from './engine/map-cluster/pool'
@@ -81,14 +82,12 @@ export const [MapHoverActionsContext, useMapHoverActions] =
  *
  * @internal
  */
-export type MapPointedStore = {
+export type MapPointedStore = ValueStore<{
 	/** The pointed mark, or `null` when the pointer sits on no mark. */
-	get: () => MapHoverTarget | null
+	target: MapHoverTarget | null
 	/** The legend id under emphasis, or `null`. It rides the same store, so a mark reads one answer from both. */
-	emphasis: () => string | null
-	/** Calls `listener` each time the pointed mark or the emphasis changes, and returns the unsubscribe. */
-	subscribe: (listener: () => void) => () => void
-}
+	emphasis: string | null
+}>
 
 export const [MapPointedMarkContext, useMapPointedStore] =
 	createContext<MapPointedStore>('MapPointedMark')
@@ -105,7 +104,7 @@ export function useMapPointed<T>(
 ): T {
 	const store = useMapPointedStore()
 
-	const read = () => select(store.get(), store.emphasis())
+	const read = () => select(store.get().target, store.get().emphasis)
 
 	return useSyncExternalStore(store.subscribe, read, read)
 }
@@ -213,7 +212,7 @@ export type MapPlatContextValue = {
 	 * beside another mark, and the overlap goes to the mark that draws last.
 	 *
 	 * Positions rather than a measure, which is what makes pooling possible at all. Every reach in the
-	 * crowding rule is a device-pixel one, and the plat cannot see the zoom scale.
+	 * ground rule is a device-pixel one, and the plat cannot see the zoom scale.
 	 * `MapZoomScaleContext` sits below it, around the plot alone, so a wheel notch re-renders the marks
 	 * and not the legend or the region layer. Frame units are scale-free, so the plat supplies the
 	 * geometry and the mark applies its own `unitsPerPixel`.
@@ -247,9 +246,9 @@ export type MapPlatContextValue = {
 		(target: MapOverlayTarget, kind: 'menu'): void
 	}
 	/**
-	 * The moves of the marks, for the keyboard cursor. A mark calls `move` when
-	 * its stops change, and the cursor resolves its stop list again. One store for
-	 * the life of the plat.
+	 * The moves of the marks, for the keyboard cursor. A mark adds one to the
+	 * version when its stops change, and the cursor resolves its stop list again.
+	 * One store for the life of the plat.
 	 */
 	moves: MapStopMoves
 	/** The picked marks, by the plat's own prop name; each named mark haloes the stops they resolve to. */

@@ -5,12 +5,11 @@
  * than every mark. That is a linear pass where the naive scan is quadratic, as
  * long as the marks spread over the cells. The entries of these passes do: the
  * merge tree has merged each pair of dots that draws too close, and the
- * regions tile the map. The merge tree itself
- * reads dots that can stand in one cell, so it searches a quadtree (`quad.ts`)
- * and keeps the cells only as the range of a search.
+ * regions tile the map. The merge tree itself reads dots that can stand in one
+ * cell, so it searches a quadtree (`quad.ts`) and not this grid.
  *
  * Generic over what a cell holds, because each pass files its own entries: the
- * dot targets, the grounds, and the locator of the regions.
+ * grounds, and the locator of the regions.
  */
 
 import { getOrCompute } from '../../../../utilities/get-or-compute'
@@ -50,7 +49,7 @@ export function toCellKey(at: MapPoint2D, reach: number): number {
 /**
  * The squared distance between two frame points, so a comparison takes no square
  * root. Held here with the grid, rather than in either pass that reads it. The
- * clustering rule and the crowding rule both measure marks against a reach. One
+ * clustering rule and the ground rule both measure marks against a reach. One
  * copy each is one place for the two to drift.
  *
  * @internal
@@ -74,13 +73,12 @@ function emptyBucket<T>(): T[] {
 }
 
 /**
- * Walks every entry indexed in the nine cells around a point, and stops as soon
- * as `visit` answers `true`. At one cell per reach, those nine are the whole
- * field a merge can cross.
+ * Walks every entry indexed in the nine cells around a point. At one cell per
+ * reach, those nine hold every entry within reach of the point.
  *
- * A walk rather than a returned list. Both passes run this per mark across sets
- * of hundreds, and a list would allocate one array each. That is the cost the
- * numeric cell key above exists to avoid.
+ * A walk rather than a returned list. The grounds pass runs this per mark across
+ * sets of hundreds, and a list would allocate one array each. That is the cost
+ * the numeric cell key above exists to avoid.
  *
  * @internal
  */
@@ -88,7 +86,7 @@ export function walkNear<T>(
 	cells: Map<number, T[]>,
 	at: MapPoint2D,
 	reach: number,
-	visit: (entry: T) => boolean,
+	visit: (entry: T) => void,
 ): void {
 	const cx = Math.floor(at.x / reach)
 
@@ -99,6 +97,6 @@ export function walkNear<T>(
 
 		if (held === undefined) continue
 
-		for (const entry of held) if (visit(entry)) return
+		for (const entry of held) visit(entry)
 	}
 }

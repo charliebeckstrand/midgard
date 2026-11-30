@@ -8,7 +8,7 @@ export default function DonutTab() {
 		<>
 			<Example of={Basic} />
 			<Example of={CenterContent} />
-			<Example of={Animated} />
+			<Example of={Animated} remount="replay" />
 		</>
 	)
 }

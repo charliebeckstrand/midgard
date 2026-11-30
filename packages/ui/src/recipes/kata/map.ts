@@ -3,13 +3,14 @@
  * call, so it stays a plain object. The series palette, frame inks, readout
  * inks, readout touch posture, and reveal motion come from the kiso `zu`
  * bundle, which the chart kata reads too. The two data-viz modules read as one color system, and the
- * CVD-validated slot order must never fork. The map's own region tokens sit
- * beside them:
+ * CVD-validated slot order must never fork. The map's own tokens sit beside
+ * them:
  *
- * - The no-data fill.
- * - The surface-color boundary seam.
- * - The frame chrome.
- * - The hover and de-emphasis treatments.
+ * - The region fills and outlines.
+ * - The hit circles of the dots.
+ * - The emphasis and focus treatments.
+ * - The legend rail, the zoom controls, and the overview inset.
+ * - The skeleton.
  */
 import { mode } from '../../core/recipe'
 import { dan, hannou, kokkaku, narabi, omote, type SeriesSlot, sen, ugoki, zu } from '../kiso'
@@ -50,14 +51,17 @@ export const k = {
 		 *
 		 * It is what lets a small area mark be pointed at. A `MapGeofence` drawn tight
 		 * around a `MapPoint` sits wholly inside a finger-sized circle. Without this
-		 * the dot claims the zone's whole face, and the two can never be told apart. The
-		 * mouse target can sit under WCAG 2.5.8's 24px minimum deliberately, and
-		 * `POINT_HIT_RADIUS_FINE` states why.
+		 * the dot claims the zone's whole face, and the two can never be told apart.
 		 *
-		 * The fallback is spelled out rather than read from that constant, because
-		 * Tailwind scans source for whole class strings; `map-hit-target.test.tsx` pins
-		 * the two together. It is the floor a budget can never take a target under:
-		 * the radius a dot of the default size draws at.
+		 * The mouse target can sit under the 24px minimum of WCAG 2.5.8 on purpose. A
+		 * mark has three other routes to its datum: its legend row, the stop of the
+		 * keyboard cursor, and its `MapTable` row. The dot is therefore never the only
+		 * route to it.
+		 *
+		 * The fallback is `POINT_RADIUS`, the radius that a dot of the default size
+		 * draws at. A budget never takes a target under it. It is spelled out, because
+		 * Tailwind scans the source for whole class strings. `map-hit-target.test.tsx`
+		 * holds the two equal.
 		 */
 		fine: 'pointer-fine:not-any-pointer-coarse:[r:var(--map-hit-radius,5.5px)]',
 		/**
@@ -298,8 +302,12 @@ export const k = {
 	 * a hold on a map and on a chart selects no text and opens no callout.
 	 */
 	touch,
-	/** Keyboard focus ring: the shared accent outline, on the navigable plot region. */
-	focus: sen.focus.ring,
+	/**
+	 * The keyboard focus ring of the navigable plot region: an inset ring over the
+	 * drawing, as the chart plot takes (`kata/chart` `focus.plot`). A box that
+	 * clips, such as the content box of a dashboard tile, cuts an outset ring.
+	 */
+	focus: sen.focus.overlay,
 	/**
 	 * The legend's reserved space, there before any button registers so the
 	 * frame never shifts as entries land:
@@ -401,9 +409,7 @@ export const k = {
 			omote.bg.surface,
 			sen.ring.default,
 		],
-		/** A stack beside the plot. */
-		stack: '',
-		/** A row above or below the plot. */
+		/** A row above or below the plot. Beside the plot, the grid is a stack. */
 		row: 'grid-flow-col',
 	},
 	/**

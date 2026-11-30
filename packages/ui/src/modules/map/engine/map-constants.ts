@@ -151,47 +151,6 @@ export const POINT_HIT_RADIUS = 22
 export const AREA_SPARE_FRACTION = 0.5
 
 /**
- * The floor under a fine pointer's target: the drawn dot and nothing less
- * ({@link POINT_RADIUS} exactly, an 11px target). A mouse aims at one pixel, so it
- * needs no part of the reach a finger takes. That reach is what makes a dot
- * swallow the marks around it. A `MapGeofence` drawn small around a `MapPoint`
- * sits entirely inside the coarse circle. At 24px, a depot at the center of a
- * catchment also claims the middle of its own zone.
- *
- * Nothing takes a target under this. A target inside its own dot leaves the
- * mark that a reader can see a dead rim. The zone therefore gives way where the
- * two cannot both fit.
- *
- * Under WCAG 2.5.8's 24px minimum on purpose. A mark carries three other ways to
- * its datum: its legend row, the keyboard cursor's stop, and its `MapTable` row.
- * The dot is therefore never the only route to it. What the dot gives its pixels
- * back to has no such second route. A zone under it answers the pointer or
- * nothing does, and a neighboring dot under the reach reports the readout of
- * another mark.
- *
- * A dot clear of every claimant keeps the full {@link POINT_HIT_RADIUS} instead.
- * Precision that a reader gains nothing from is only reach taken from them.
- * `markTargets` weighs the claims, and `dotHitProps` states what it does with
- * the answer. `map-cluster/crowd.ts` holds the list of claimants; do not
- * restate it here.
- *
- * Applied through `kata/map`'s `hit.fine` class rather than the `r` attribute,
- * since only CSS can answer the modality. The attribute carries the coarse
- * radius, so a browser that resolves no `r` in CSS keeps the larger target. This
- * is the class's fallback alone: `dotHitProps` sets each shape's own budget, which
- * a dot standing clear of every claimant never drops to.
- *
- * A literal rather than {@link POINT_RADIUS} itself, though it is that figure by
- * definition. Nothing reads this at runtime, because the number ships inside
- * `hit.fine`'s class string, which Tailwind can only scan whole. The constant is
- * therefore that literal's documented name. Binding it to another export makes
- * the two one export under two names, which knip rejects. `map-hit-target` holds the
- * pair equal instead, which is what a tie between two literals costs.
- * @internal
- */
-export const POINT_HIT_RADIUS_FINE = 5.5
-
-/**
  * The clear space, in frame units, two point marks keep between their edges
  * before they draw as one. Measured edge to edge rather than center to center,
  * so one number holds however wide the marks grow. Two dots merge under

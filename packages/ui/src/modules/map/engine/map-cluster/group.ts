@@ -54,7 +54,7 @@ export function groupsByMember(groups: readonly MapPointCluster[]): ReadonlyMap<
  *
  * @internal
  */
-export function clusterGaps(gap: number | readonly number[]): {
+function clusterGaps(gap: number | readonly number[]): {
 	getGap: (index: number) => number
 	widestGap: number
 } {

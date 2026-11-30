@@ -26,10 +26,10 @@ import { type MapHoverTarget, sameTarget } from './engine/map-hover/target'
 import { moveCursor } from './engine/map-keyboard/cursor'
 import type { MapStop, MapStopMoves } from './engine/map-keyboard/stops'
 import { frameToClient } from './engine/map-projection/frame'
-import { type MapZoomKey, mapZoomKey, zoomKeyFactor } from './engine/map-zoom/gesture'
+import { type MapZoomKey, mapZoomKey } from './engine/map-zoom/gesture'
 import { applyTransform, MAP_FIT_TRANSFORM, type MapTransform } from './engine/map-zoom/transform'
 import type { MapPoint2D } from './engine/types'
-import { describeZoom, mapMessages, mapUnselectedStopMessage } from './map-messages'
+import { mapUnselectedStopMessage, speakZoom } from './map-messages'
 import type { MapZoomCursor } from './use-map-zoom'
 
 /**
@@ -132,18 +132,17 @@ export type MapKeyboardOptions = {
 	/**
 	 * The readout of a stop as one line of text, or `null` for none. A key that
 	 * moves the cursor onto a stop speaks this text through the shared polite
-	 * live region, because the tooltip is `aria-hidden`. Absent, the cursor
-	 * speaks nothing.
+	 * live region, because the tooltip is `aria-hidden`.
 	 */
-	describe?: (target: MapHoverTarget) => string | null
+	describe: (target: MapHoverTarget) => string | null
 	/**
 	 * Whether the map holds a stop selected. After Enter or Space picks the stop
 	 * under the cursor, a change of this answer for that stop speaks the new
 	 * state: the readout, which then says "selected", or the readout with
 	 * "not selected". A pick that the caller does not echo into the selection
-	 * speaks nothing. Absent, a pick speaks nothing.
+	 * speaks nothing.
 	 */
-	selected?: (target: MapHoverTarget) => boolean
+	selected: (target: MapHoverTarget) => boolean
 	/**
 	 * The view the zoom layer draws through, or `null` on a map that does not
 	 * zoom. The cursor reads it to anchor its readout where the map draws the
@@ -176,7 +175,7 @@ export type MapKeyboardOptions = {
  *
  * A zooming map answers three more keys on that one stop. `+` and `-` step the
  * scale about the frame's center, and `0` returns to the fit. A step speaks the
- * new scale through the same live region ({@link describeZoom}), and the return
+ * new scale through the same live region ({@link speakZoom}), and the return
  * speaks `Zoom reset`. The cursor takes the view with it. A step onto a stop that
  * the zoom put off-frame pans the map to show it. So does a `+` or `-` step that
  * carries the cursor's stop off the frame.
@@ -245,7 +244,7 @@ export function useMapKeyboard({
 	// O(1): a county atlas holds three thousand stops, and this is read on every
 	// render while a cursor is live. Resolved on the first read, so a map that no
 	// cursor visits never resolves.
-	const moved = useSyncExternalStore(moves.subscribe, moves.version, moves.version)
+	const moved = useSyncExternalStore(moves.subscribe, moves.get, moves.get)
 
 	const resolved = useMemo(() => stopResolver(resolveStops), [resolveStops])
 
@@ -320,7 +319,7 @@ export function useMapKeyboard({
 	 * calls this. A pointer move and a re-anchor speak nothing.
 	 */
 	const speak = (stop: MapStop | null) => {
-		const text = stop === null ? null : describe?.(stop.target)
+		const text = stop === null ? null : describe(stop.target)
 
 		if (text) announce(text)
 	}
@@ -337,7 +336,7 @@ export function useMapKeyboard({
 
 		if (last === null) return
 
-		if (held === null || heldKey !== last.key || selected === undefined) {
+		if (held === null || heldKey !== last.key) {
 			pick.current = null
 
 			return
@@ -349,7 +348,7 @@ export function useMapKeyboard({
 
 		pick.current = null
 
-		const readout = describe?.(held)
+		const readout = describe(held)
 
 		if (!readout) return
 
@@ -431,28 +430,17 @@ export function useMapKeyboard({
 	}
 
 	/**
-	 * Steps or resets the scale for a zoom key. The scale change shows only on the
-	 * `aria-hidden` plot, so the key speaks the new scale. A step pans the
-	 * cursor's stop back into the frame, as a navigation key does: a step about
-	 * the center can carry it off. The pan keeps the scale, so the step's own
-	 * scale is what it speaks. The return to the fit draws every stop, and the
-	 * readout re-anchors through the effect above, which the moved transform
-	 * trips.
+	 * Steps or resets the scale for a zoom key, and speaks the result
+	 * ({@link speakZoom}). A step pans the cursor's stop back into the frame, as a
+	 * navigation key does: a step about the center can carry it off. The pan
+	 * keeps the scale, so the step's own scale is what it speaks. The return to
+	 * the fit draws every stop, and the readout re-anchors through the effect
+	 * above, which the moved transform trips.
 	 */
 	const onZoomKey = (cursorZoom: MapZoomCursor, scale: MapZoomKey) => {
-		if (scale === 'fit') {
-			cursorZoom.fit()
+		speakZoom(intl, cursorZoom, scale)
 
-			announce(intl.formatMessage(mapMessages.zoomReset))
-
-			return
-		}
-
-		const stepped = cursorZoom.stepZoom(zoomKeyFactor(scale))
-
-		if (cursorStop !== null) show(cursorStop)
-
-		announce(describeZoom(intl, stepped))
+		if (scale !== 'fit' && cursorStop !== null) show(cursorStop)
 	}
 
 	const onPlainKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -477,7 +465,7 @@ export function useMapKeyboard({
 
 			event.preventDefault()
 
-			pick.current = { key: stopKey(held), was: selected?.(held) ?? false }
+			pick.current = { key: stopKey(held), was: selected(held) }
 
 			activate(held, KEY_PRESS)
 

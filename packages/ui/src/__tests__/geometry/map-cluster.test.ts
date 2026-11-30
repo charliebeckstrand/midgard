@@ -1,11 +1,7 @@
 // @vitest-environment node
 import states from 'us-atlas/states-10m.json'
 import { describe, expect, it } from 'vitest'
-import {
-	type MapDotMark,
-	markTargets,
-	neighborRoom,
-} from '../../modules/map/engine/map-cluster/crowd'
+import { type MapDotMark, markTargets } from '../../modules/map/engine/map-cluster/crowd'
 import { clusterAnchor, clusterSpan } from '../../modules/map/engine/map-cluster/geo'
 import { clusterPoints, groupsByMember } from '../../modules/map/engine/map-cluster/group'
 import { clusterRadius } from '../../modules/map/engine/map-cluster/radius'
@@ -364,90 +360,10 @@ describe('groupsByMember', () => {
 const dot = (x: number): MapDotMark => ({ at: { x, y: 0 }, radius: POINT_RADIUS })
 
 /**
- * How much reach the nearest neighbor leaves each drawn dot. Clustering has
- * already merged the marks that draw over one another; this asks the wider
- * question the hit targets read, so a pair a zoom has just parted stays
- * separately aimable.
- *
- * A dot with no neighbor inside its reach answers `Infinity` rather than the
- * finger target: this pass states a claim on the ground, and `markTargets` is the
- * one place that knows what a target caps at.
- */
-describe('neighborRoom', () => {
-	it('claims nothing of dots standing clear of one another', () => {
-		// Past the reach plus the neighbor's own radius, so neither covers the face
-		// of the other and neither has anything to say about the other's target.
-		expect(neighborRoom([dot(0), dot(40)])).toEqual([Infinity, Infinity])
-	})
-
-	it('answers for each dot rather than for the set', () => {
-		// The first pair stands at the gap a zoom leaves the moment a summary parts:
-		// well inside 44px. Each dot reaches to the other's face and stops: 15px
-		// between the centers, less the 5.5px the neighbor paints.
-		expect(neighborRoom([dot(0), dot(15), dot(400)])).toEqual([9.5, 9.5, Infinity])
-	})
-
-	it('measures the neighbor’s own width, so a summary reaches further than a dot', () => {
-		const summary: MapDotMark = { at: { x: 30, y: 0 }, radius: TOP_GRADE }
-
-		// 30px apart: the summary's face reaches inside the dot's target, while the
-		// dot's own face stays clear of the summary's. Each answers for what it
-		// would swallow, not for what would swallow it.
-		expect(neighborRoom([dot(0), summary])).toEqual([30 - TOP_GRADE, Infinity])
-	})
-
-	it('holds every reach in device pixels through a zoom', () => {
-		// Under the transform one device pixel spans two frame units, so the pair a
-		// zoom has carried 30 frame units apart still draws 15px apart on screen.
-		expect(neighborRoom([dot(0), dot(30)], 2)).toEqual([9.5, 9.5])
-	})
-
-	it('crowds nothing with a dot the projection dropped', () => {
-		expect(neighborRoom([{ at: null, radius: POINT_RADIUS }, dot(1)])).toEqual([Infinity, Infinity])
-	})
-
-	it('answers the same past the size where the pass indexes a grid', () => {
-		// Nine dots and more read the grid rather than every pair. A row of pairs
-		// 15px apart, each pair far from the next, and one dot the projection
-		// dropped: the answers must be the ones the pairwise pass gives.
-		const pairs = Array.from({ length: 5 }, (_, pair) => [dot(pair * 200), dot(pair * 200 + 15)])
-
-		const marks = [...pairs.flat(), { at: null, radius: POINT_RADIUS }, dot(2000)]
-
-		expect(neighborRoom(marks)).toEqual([...Array(10).fill(9.5), Infinity, Infinity])
-	})
-
-	it('reads the nearest neighbor through the grid, not the first one', () => {
-		// The middle dot of a row stands 25px from one side and 15px from the other.
-		// The nearer neighbor sets its room, whichever cell the walk reads first.
-		const row = [
-			dot(0),
-			dot(25),
-			dot(40),
-			...Array.from({ length: 6 }, (_, step) => dot(1000 + step * 500)),
-		]
-
-		expect(neighborRoom(row).slice(0, 3)).toEqual([25 - POINT_RADIUS, 9.5, 9.5])
-	})
-
-	it('holds every reach in device pixels through a zoom past the grid size', () => {
-		const row = Array.from({ length: 10 }, (_, step) => dot(step * 30))
-
-		expect(neighborRoom(row, 2)).toEqual(Array(10).fill(9.5))
-	})
-
-	it('leaves a lone dot alone', () => {
-		expect(neighborRoom([dot(0)])).toEqual([Infinity])
-
-		expect(neighborRoom([])).toEqual([])
-	})
-})
-
-/**
- * The one rule every dot-shaped mark sizes its pointer target by. Two claims on
- * the ground under a dot arrive as the same measure (a reach in device pixels)
- * so the join is their minimum, floored at what the dot paints and capped at the
- * reach a finger takes.
+ * The one rule every dot-shaped mark sizes its pointer target by. The claims on
+ * the ground under a dot arrive folded into one measure (a reach in device
+ * pixels). The target is that reach, floored at what the dot paints and capped
+ * at the reach a finger takes.
  */
 describe('markTargets', () => {
 	/** A zone that spares every dot the same room, whatever the position. */
@@ -459,15 +375,15 @@ describe('markTargets', () => {
 	it('keeps the whole target where nothing claims the ground', () => {
 		// Both claims arrive unbounded, so the cap is the only thing left to answer,
 		// which is what says the cap lives here and nowhere below.
-		expect(markTargets([dot(0)], 1, open)).toEqual([POINT_HIT_RADIUS])
+		expect(markTargets([dot(0)], open)).toEqual([POINT_HIT_RADIUS])
 	})
 
-	it('takes the tighter of the zone’s budget and the neighbor’s gap', () => {
-		// The neighbor leaves 9.5px and the zone spares 14px, so the neighbor
-		// decides, and the reverse pairing proves the minimum runs both ways.
-		expect(markTargets([dot(0), dot(15)], 1, spares(14))).toEqual([9.5, 9.5])
+	it('takes what the zone spares, and gives no reach to a neighbor', () => {
+		// Two dots 15px apart, each inside the coarse reach of the other. The clip
+		// of `ground.ts` divides their ground, so only the zone narrows them.
+		expect(markTargets([dot(0), dot(15)], spares(14))).toEqual([14, 14])
 
-		expect(markTargets([dot(0), dot(15)], 1, spares(4))).toEqual([5.5, 5.5])
+		expect(markTargets([dot(0), dot(15)], open)).toEqual([POINT_HIT_RADIUS, POINT_HIT_RADIUS])
 	})
 
 	it('floors the target at the radius the dot draws', () => {
@@ -475,7 +391,7 @@ describe('markTargets', () => {
 		// zone gives way: a dot no one can point at reports nothing at all.
 		const summary: MapDotMark = { at: { x: 0, y: 0 }, radius: TOP_GRADE }
 
-		expect(markTargets([summary], 1, spares(2))).toEqual([TOP_GRADE])
+		expect(markTargets([summary], spares(2))).toEqual([TOP_GRADE])
 	})
 
 	it('takes the whole of a summary wider than the finger target', () => {
@@ -487,31 +403,12 @@ describe('markTargets', () => {
 
 		const summary: MapDotMark = { at: { x: 0, y: 0 }, radius: wide }
 
-		expect(markTargets([summary], 1, open)).toEqual([wide])
-	})
-
-	it('floors the target at the dot without asking the zone, where a neighbor already did', () => {
-		// 10px apart, so the neighbor leaves 4.5px, less than the 5.5px each dot
-		// paints. The floor decides, and the zone is not asked at all.
-		const asked: MapPoint2D[] = []
-
-		const spare = (at: MapPoint2D) => {
-			asked.push(at)
-
-			return Number.POSITIVE_INFINITY
-		}
-
-		expect(markTargets([dot(0), dot(10)], 1, spare)).toEqual([POINT_RADIUS, POINT_RADIUS])
-
-		expect(asked).toEqual([])
+		expect(markTargets([summary], open)).toEqual([wide])
 	})
 
 	it('gives a dot the projection dropped the whole target, unmeasured', () => {
-		// It draws nothing and stands nowhere, so no zone and no neighbor can be
-		// asked about it.
-		expect(markTargets([{ at: null, radius: POINT_RADIUS }], 1, spares(2))).toEqual([
-			POINT_HIT_RADIUS,
-		])
+		// It draws nothing and stands nowhere, so no zone can be asked about it.
+		expect(markTargets([{ at: null, radius: POINT_RADIUS }], spares(2))).toEqual([POINT_HIT_RADIUS])
 	})
 })
 
@@ -633,18 +530,6 @@ describe('groupSets', () => {
 
 		expect(grouping.sets.get('a')?.groups[1]?.shared?.parts[1]?.stop).toBe(0)
 	})
-
-	it('measures each drawn mark against the marks of every set', () => {
-		// Two lone dots of two sets, 25px apart: clear of a merge, inside a target.
-		const grouping = groupSets(
-			[set('a', [[0, 0]]), set('b', [[25, 0]])],
-			flatProjector,
-			englishRadius,
-			1,
-		)
-
-		expect(grouping.room()).toEqual([25 - POINT_RADIUS, 25 - POINT_RADIUS])
-	})
 })
 
 describe('createClusterStore', () => {
@@ -681,7 +566,7 @@ describe('createClusterStore', () => {
 		expect(at(1)).toBe(at(1))
 	})
 
-	it('keeps the sets and the marks through a scale that moves no dot to another group', () => {
+	it('keeps the grouping through a scale that moves no dot to another group', () => {
 		const at = bind()
 
 		const fit = at(1)
@@ -690,14 +575,7 @@ describe('createClusterStore', () => {
 
 		expect(members(near)).toEqual([[0, 1], [2]])
 
-		expect(near.sets).toBe(fit.sets)
-
-		expect(near.marks).toBe(fit.marks)
-
-		// The room reads the scale, so it is the room of the new scale.
-		expect(near.room()).toEqual(neighborRoom(fit.marks, 0.8))
-
-		expect(near.room()).not.toEqual(fit.room())
+		expect(near).toBe(fit)
 	})
 
 	it('gives new sets and new marks for a scale that regroups', () => {

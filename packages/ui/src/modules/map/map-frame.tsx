@@ -66,7 +66,12 @@ type MapFrameProps = Omit<ComponentProps<'div'>, 'ref' | 'children'> & {
 	fill: boolean
 }
 
-/** The frame shell: legend and table as plain HTML around the plot, under the hover provider. @internal */
+/**
+ * The frame shell, as plain HTML: the plot and the legend under the hover
+ * provider, and the table after them.
+ *
+ * @internal
+ */
 export function MapFrame({
 	legendNode,
 	legendPlacement,
@@ -203,7 +208,8 @@ function MapDeferredTable({ table }: { table: ReactNode }) {
 
 /**
  * The focus ring a navigable plot region carries, with the rounded corner the
- * outline follows. Joined once: it takes no dynamic input, and the region it
+ * ring follows. The ring is an inset `::after` of the plot, so the plot must be
+ * `relative`. Joined once: it takes no dynamic input, and the region it
  * dresses re-renders for every notch of a zoom gesture.
  *
  * @internal
@@ -301,7 +307,7 @@ export function MapPlotRegion({
 				// The tap to pick does not use selection, so nothing is lost.
 				k.touch.readout,
 				// The focus ring only rides a region that can take focus; a rounded
-				// corner comes with it, so the outline follows the box it rings.
+				// corner comes with it, so the ring follows the box it rings.
 				// Joined at module scope, so each render hands `cn` one string
 				// (`PLOT_FOCUS`).
 				keyboard && PLOT_FOCUS,

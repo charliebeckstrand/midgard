@@ -8,7 +8,7 @@ export default function AreaTab() {
 		<>
 			<Example of={SingleSeries} />
 			<Example of={SmoothInterpolation} />
-			<Example of={Animated} />
+			<Example of={Animated} remount="replay" />
 		</>
 	)
 }

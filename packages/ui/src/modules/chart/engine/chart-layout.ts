@@ -883,6 +883,34 @@ function wrappedBandTicks(wrapped: string[][], band: BandScale): ChartAxisTick[]
 }
 
 /**
+ * The tick target of a vertical value axis ({@link valueTickTarget}). It reads
+ * `flat`, the range over the band row, or the range over a standing row where
+ * the row drops (`drawBand` is `false`). A dropped row gives its length to the
+ * plot and not to the ticks. Thus the step changes in one direction as the box
+ * shrinks.
+ *
+ * @internal
+ */
+function verticalTickTarget(
+	input: CartesianLayoutInput,
+	flat: [number, number],
+	drawBand: boolean,
+	top: number,
+): number {
+	const { tickTarget, zeroBaseline, valueHeadroom } = input
+
+	const range: [number, number] =
+		drawBand || !input.axes ? flat : [input.frameHeight - X_AXIS_HEIGHT, top]
+
+	return valueTickTarget(range[0] - range[1], tickTarget, (target) =>
+		Math.min(
+			tickGap(buildValueScale(input.value, range, target, zeroBaseline, valueHeadroom)),
+			tickGap(buildValueScale(input.value2, range, target, zeroBaseline, valueHeadroom)),
+		),
+	)
+}
+
+/**
  * The default layout: value on y with the scales filling the height above the
  * x-axis band, categories across x. The scales resolve from the frame height
  * first, so their tick labels can size the side gutters before the plot rect
@@ -928,18 +956,9 @@ export function verticalLayout(input: CartesianLayoutInput): CartesianLayout {
 		? [frameHeight - flatHeight, top]
 		: [frameHeight - markPad, Math.max(top, markPad)]
 
-	// The ticks aim for the flat range. A tilt or a wrap below keeps that target,
-	// so the ticks that sized the gutters stay the ticks that draw.
-	const tickTarget = valueTickTarget(flatRange[0] - flatRange[1], input.tickTarget, (target) =>
-		Math.min(
-			tickGap(
-				buildValueScale(input.value, flatRange, target, input.zeroBaseline, input.valueHeadroom),
-			),
-			tickGap(
-				buildValueScale(input.value2, flatRange, target, input.zeroBaseline, input.valueHeadroom),
-			),
-		),
-	)
+	// A tilt or a wrap below keeps the target, so the ticks that sized the gutters
+	// stay the ticks that draw.
+	const tickTarget = verticalTickTarget(input, flatRange, drawBand, top)
 
 	const flatAxes = buildValueAxes(input, flatRange, tickTarget)
 

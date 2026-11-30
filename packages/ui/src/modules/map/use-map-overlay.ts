@@ -444,7 +444,7 @@ export function useMapOverlay({
 
 		if (last.cluster !== cluster) clusters.restake(id)
 
-		if (last.stops !== stops) moves.move()
+		if (last.stops !== stops) moves.set(moves.get() + 1)
 
 		if (last.ownSpare !== ownSpare) spare.reground()
 	}, [stops, dots, cluster, resolveStop, getIndex, ownSpare, pool, clusters, moves, spare, id])

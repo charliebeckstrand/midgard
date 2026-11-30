@@ -3,10 +3,10 @@ import { Stepper, StepperSeparator, StepperStep, StepperTitle } from 'ui/stepper
 import { steps } from './steps.ts'
 
 export default function Controlled() {
-	const [step, setStep] = useState(1)
+	const [value, setValue] = useState(1)
 
 	return (
-		<Stepper value={step} onValueChange={setStep}>
+		<Stepper value={value} onValueChange={setValue}>
 			{steps.map((title, index) => (
 				<Fragment key={title}>
 					{index > 0 && <StepperSeparator />}

@@ -49,7 +49,7 @@ type MapRegionRows<T> = {
 	 * The display name of the category or value field; the table's value-column
 	 * header. `ChoroplethChartSeries` spells it the same.
 	 *
-	 * @defaultValue The localized "Detail".
+	 * @defaultValue `'Detail'`, in the language of the reader.
 	 */
 	colorName?: string
 }

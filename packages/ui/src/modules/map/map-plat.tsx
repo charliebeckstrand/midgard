@@ -23,6 +23,7 @@ import { ReducedMotion } from '../../primitives/reduced-motion'
 import type { MapSeriesColor } from '../../recipes/kata/map'
 import type { AccessibleName } from '../../types/accessible-name'
 import { hasContent } from '../../utilities/children'
+import { createValueStore } from '../../utilities/emitter'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { sameElements } from '../../utilities/same-elements'
 import { legendAside } from '../chart/engine/chart-legend/schema'
@@ -41,7 +42,7 @@ import { cachedRegionCentroids } from './engine/map-geometry/cache'
 import { graticuleStep } from './engine/map-geometry/chrome'
 import { regionSweep } from './engine/map-geometry/region'
 import type { MapHoverTarget, MapOverlayTarget } from './engine/map-hover/target'
-import { createStopMoves, entryTarget, mapStops } from './engine/map-keyboard/stops'
+import { entryTarget, mapStops } from './engine/map-keyboard/stops'
 import { entryLegendId, legendItems, overlaySwatchClass } from './engine/map-legend/items'
 import { planLegend } from './engine/map-legend/plan'
 import { type MapOverlayAnchor, sameAnchors } from './engine/map-overlay/entry'
@@ -736,7 +737,7 @@ function zoomControlsPlacement(
 
 /** Whether the zoom buttons take a gutter beside the plot, which takes a share of its width. @internal */
 function beside(placement: MapZoomControlsPlacement | null): boolean {
-	return placement === 'left' || placement === 'right'
+	return placement !== null && legendAside(placement)
 }
 
 /** The data table's value-column header: the name of the colored field, else the localized "Detail". A data key is never a header. @internal */
@@ -1047,7 +1048,6 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		hiddenItems,
 		defaultHiddenItems,
 		onHiddenItemsChange,
-		className,
 		children,
 		ref,
 		'aria-label': ariaLabel,
@@ -1455,7 +1455,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 
 	// The moves of the marks, which the cursor reads to resolve its stops again.
 	// One store for the life of the plat, so the value below holds through a move.
-	const [moves] = useState(createStopMoves)
+	const [moves] = useState(() => createValueStore(0))
 
 	// The canonical frame until the box is measured (see `MapPlatContextValue`).
 	const unmeasured = useMemo(
@@ -1843,6 +1843,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		() =>
 			hasReadout ? (
 				<MapTable
+					// The name of the colored field, else "Detail". A data key is never a header.
 					header={valueColumnHeader(intl, colorName)}
 					regionNames={regionNames}
 					regionCategory={regionCategory}
@@ -1939,7 +1940,6 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			table={table}
 			width={width}
 			fill={shape.fill}
-			className={className}
 		/>
 	)
 }

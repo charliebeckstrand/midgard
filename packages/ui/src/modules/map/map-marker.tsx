@@ -117,14 +117,10 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 
 	const to = useMemo(() => project(pins[1]), [project, pins])
 
-	// The shared rule, over the pair at once: the pins are each other's
-	// neighbors, so a short leg is this mark's own crowding case (a target on one
-	// end covering the other would take that pin's readout with it).
-	//
-	// Memoized above the guard rather than resolved below it. Below, a toggled-off
-	// marker paid nothing. But the mark re-renders each time its dim changes,
-	// which a crossing onto or off any mark does, and `spare` is a grid walk per
-	// pin.
+	// The shared rule, over the pair at once. Memoized above the guard rather than
+	// resolved below it. Below, a toggled-off marker paid nothing. But the mark
+	// re-renders each time its dim changes, which a crossing onto or off any mark
+	// does, and `spare` is a grid walk per pin.
 	const [startTarget, endTarget] = useMemo(
 		() =>
 			markTargets(
@@ -132,18 +128,18 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 					{ at: from, radius: PIN_RADIUS },
 					{ at: to, radius: PIN_RADIUS },
 				],
-				unitsPerPixel,
 				spare,
 			),
-		[from, to, unitsPerPixel, spare],
+		[from, to, spare],
 	)
 
 	const clipId = useId()
 
 	// The ground each pin keeps against the other marks' dots, as `MapPoint` reads its own, and the
 	// id of the clip that bounds it. `undefined` where no neighbor is close enough to want any. The
-	// two pins of this mark are not each other's neighbors here, since `markTargets` above already
-	// divides a short leg. Memoized above the guard, for the reason `MapPoint` gives.
+	// two pins of this mark are not each other's neighbors: both answer this one mark, so a target
+	// over the other pin takes no readout from it. Memoized above the guard, for the reason
+	// `MapPoint` gives.
 	const [startClip, endClip] = useMemo(() => {
 		const others = neighbors()
 

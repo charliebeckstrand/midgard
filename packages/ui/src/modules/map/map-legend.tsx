@@ -13,8 +13,8 @@ import {
 	useLegendEmphasis,
 } from '../chart/engine/chart-legend/use-legend-emphasis'
 import { useLegendToolbar } from '../chart/engine/chart-legend/use-legend-toolbar'
+import { chartMessages } from '../chart/engine/chart-messages'
 import type { MapLegendItem } from './engine/map-legend/items'
-import { mapMessages } from './map-messages'
 import { MapSwatch } from './map-swatch'
 
 /** Props for {@link MapLegendEntry}. @internal */
@@ -162,7 +162,7 @@ export function MapLegend({
 	const toolbarProps = useLegendToolbar(ref, {
 		itemSelector: '[data-slot="map-legend-item"]',
 		orientation,
-		label: intl.formatMessage(mapMessages.legend),
+		label: intl.formatMessage(chartMessages.legend),
 		interactive: true,
 	})
 

@@ -1,21 +1,18 @@
+import { announce } from '../../core/announcer'
 import { defineMessage, defineMessages } from '../../primitives/intl/intl-messages'
 import type { IntlShape, TypedMessageDescriptor } from '../../primitives/intl/types'
 import { MAP_ZOOM_FIT } from './engine/map-constants'
-import type { MapTransform } from './engine/map-zoom/transform'
+import { type MapZoomKey, zoomKeyFactor } from './engine/map-zoom/gesture'
+import type { MapZoomCursor } from './use-map-zoom'
 
 /**
- * The messages of a map. They name the legend, head the value column of the
- * data table, name the zoom buttons, announce a zoom reset, and name each
- * mark kind.
+ * The messages of a map. They head the value column of the data table, name
+ * the zoom buttons, announce a zoom reset, and name each mark kind. The legend
+ * takes the name of the chart legend (`chartMessages.legend`).
  *
  * @internal
  */
 export const mapMessages = defineMessages({
-	legend: {
-		id: 'ui.map.legend',
-		defaultMessage: 'Legend',
-		description: 'The name of the legend of a map, which names the categories by their colors.',
-	},
 	detail: {
 		id: 'ui.map.detail',
 		defaultMessage: 'Detail',
@@ -89,35 +86,32 @@ export const mapZoomMessage: TypedMessageDescriptor<{ scale: number }> = defineM
 })
 
 /**
- * The view scale as one short line of text, for the announcement of a zoom
- * step: the scale as a percent of the fit. The zoom keys and the zoom buttons
- * speak the same line.
+ * Steps or resets the zoom for a zoom key or a zoom button, and speaks the
+ * result. The scale change shows only on the `aria-hidden` plot. A step speaks
+ * the new scale as a percent of the fit, and a reset speaks "Zoom reset". The
+ * zoom keys and the zoom buttons speak the same lines.
  *
  * @internal
  */
-export function describeZoom(intl: IntlShape, transform: MapTransform): string {
-	return intl.formatMessage(mapZoomMessage, { scale: transform.k / MAP_ZOOM_FIT })
+export function speakZoom(intl: IntlShape, cursor: MapZoomCursor, scale: MapZoomKey): void {
+	if (scale === 'fit') {
+		cursor.fit()
+
+		announce(intl.formatMessage(mapMessages.zoomReset))
+
+		return
+	}
+
+	const { k } = cursor.stepZoom(zoomKeyFactor(scale))
+
+	announce(intl.formatMessage(mapZoomMessage, { scale: k / MAP_ZOOM_FIT }))
 }
 
 /**
- * The name of a row of the data table of a map that the map holds selected,
- * such as "Ohio, selected". It takes the `name` of the region or the mark.
- *
- * @internal
- */
-export const mapSelectedRowMessage: TypedMessageDescriptor<{ name: string }> = defineMessage<{
-	name: string
-}>({
-	id: 'ui.map.selectedRow',
-	defaultMessage: '{name}, selected',
-	description:
-		'The name of a row of the data table of a map for a region or a mark that the map holds selected, such as "Ohio, selected".',
-})
-
-/**
- * The readout of a keyboard cursor stop that the map holds selected, such as
- * "Ohio, 12 stores, selected". The cursor speaks it on a step onto the stop,
- * and after a pick selects the stop. It takes the `readout` of the stop.
+ * The text of a region or a mark that the map holds selected, such as "Ohio,
+ * 12 stores, selected". The keyboard cursor speaks it on a step onto the stop,
+ * and after a pick selects the stop. The data table names the row of the stop
+ * with it. It takes the `readout` of the stop, or the name of the row.
  *
  * @internal
  */
@@ -127,7 +121,7 @@ export const mapSelectedStopMessage: TypedMessageDescriptor<{ readout: string }>
 	id: 'ui.map.selectedStop',
 	defaultMessage: '{readout}, selected',
 	description:
-		'What a screen reader hears for a region or a mark of a map that the map holds selected, as the keyboard cursor moves onto it or a pick selects it, such as "Ohio, 12 stores, selected".',
+		'The text of a region or a mark of a map that the map holds selected. A screen reader hears it as the keyboard cursor moves onto it or a pick selects it, such as "Ohio, 12 stores, selected". It also names the row of the data table, such as "Ohio, selected".',
 })
 
 /**

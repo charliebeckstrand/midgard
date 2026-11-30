@@ -8,7 +8,7 @@ import SkeletonVariants from './skeleton-variants.tsx'
 export default function SkeletonPage() {
 	return (
 		<>
-			<ExamplePlayground of={SkeletonPlayground} api={api} omit={['ready']} />
+			<ExamplePlayground of={SkeletonPlayground} api={api} />
 			<Example of={SkeletonVariants} />
 			<Example of={Form} />
 			<Example of={ProfileCard} />

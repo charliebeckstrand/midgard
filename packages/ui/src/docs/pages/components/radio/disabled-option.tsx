@@ -1,22 +1,26 @@
-import { Description, Label } from 'ui/fieldset'
+import { useId } from 'react'
+import { Label } from 'ui/fieldset'
 import { Radio, RadioField, RadioGroup } from 'ui/radio'
+import { planWords } from './plans.ts'
+
+const plans = Object.values(planWords)
 
 export default function DisabledOption() {
+	const name = useId()
+
 	return (
-		<RadioGroup aria-label="Payment method">
-			<RadioField>
-				<Radio name="payment" value="card" defaultChecked />
-				<Label>Card</Label>
-			</RadioField>
-			<RadioField>
-				<Radio name="payment" value="bank-transfer" />
-				<Label>Bank transfer</Label>
-			</RadioField>
-			<RadioField>
-				<Radio name="payment" value="invoice" disabled />
-				<Label>Invoice</Label>
-				<Description>Invoices are available on the Business plan.</Description>
-			</RadioField>
+		<RadioGroup aria-label="Plan">
+			{plans.map((plan) => (
+				<RadioField key={plan}>
+					<Radio
+						name={name}
+						value={plan}
+						defaultChecked={plan === planWords.starter}
+						disabled={plan === planWords.enterprise}
+					/>
+					<Label>{plan}</Label>
+				</RadioField>
+			))}
 		</RadioGroup>
 	)
 }

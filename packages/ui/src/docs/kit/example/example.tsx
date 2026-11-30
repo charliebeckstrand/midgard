@@ -2,6 +2,7 @@ import { useComposedRefs } from 'motion/react'
 import {
 	type ComponentType,
 	type FocusEvent,
+	Fragment,
 	type ReactNode,
 	useLayoutEffect,
 	useRef,
@@ -28,6 +29,8 @@ import { HashAnchor } from '../hash-anchor.tsx'
 import { exampleTitle } from '../names.ts'
 import { useLoadThenOpen } from '../use-load-then-open.ts'
 import { ExampleActions } from './example-actions.tsx'
+import { type Remount, RemountButton } from './example-remount.tsx'
+import { useRemount } from './use-remount.ts'
 
 const messages = defineMessages({
 	showCode: {
@@ -123,6 +126,41 @@ function Code({
 			code={print ? print(code) : code.code}
 			className="rounded-t-none border-t border-zinc-200 dark:border-zinc-800"
 		/>
+	)
+}
+
+/** "Show code" and the code of an example, under the instance. */
+function ShowCode({ meta, print }: { meta: ExampleMeta; print?: (code: ExampleCode) => string }) {
+	const intl = useIntl()
+
+	// The code module loads in idle time, so "Show code" opens at once. It loads
+	// before that when the reader points at "Show code" or focuses it.
+	const {
+		module: code,
+		open,
+		change,
+		warm,
+	} = useLoadThenOpen({
+		initial: false,
+		lazy: getCodeModule(meta),
+	})
+
+	return (
+		<Collapse animate="slide" open={open} onOpenChange={(next) => change(() => next)}>
+			<div className="border-t border-zinc-200 dark:border-zinc-800">
+				<CollapseTrigger
+					className="flex px-4 py-2 text-sm focus-visible:-outline-offset-2 not-aria-expanded:rounded-es-[calc(var(--radius-lg)-1px)]"
+					onPointerEnter={warm}
+					onPointerDown={warm}
+					onFocus={warm}
+				>
+					{intl.formatMessage(open ? messages.hideCode : messages.showCode)}
+				</CollapseTrigger>
+			</div>
+			<CollapsePanel>
+				<Code code={code} print={print} />
+			</CollapsePanel>
+		</Collapse>
 	)
 }
 
@@ -231,6 +269,13 @@ export type FrameOptions = {
 	 * layout fills a window. It has an effect only with `viewport`.
 	 */
 	page?: boolean
+	/**
+	 * Adds a button that mounts the instance again, in a header line over the
+	 * instance, so the example holds no button of its own for it. `reset` gives "Reset", for an
+	 * example that changes its state, such as a close, a delete, or an edit.
+	 * `replay` gives "Replay", for an example that animates when it mounts.
+	 */
+	remount?: Remount
 }
 
 // The frame options of a page. Each frame of the page uses them, and the props
@@ -309,6 +354,16 @@ function InstanceBox({
  *
  * The title is a link to the frame. Its id is the file name of the example,
  * such as `with-icon`, so a reader can share the address of one example.
+ *
+ * An example shows one case, and holds no control whose only job is to drive
+ * the demo (CONVENTIONS.md §13.15). With `remount`, the frame gives the one such
+ * control that a reader needs: a button that mounts the instance again, in a
+ * header line over the instance. The header shows only while its button shows. "Reset" puts an example back in its first state after a
+ * close or a delete, and "Replay" plays the animation of an example again. The
+ * button is not in the code of the example. Reset shows after the example
+ * changes its state, and Replay shows while the reader allows motion. When the
+ * instance of a `reset` frame removes the element that has the focus, the
+ * focus goes to "Reset".
  *
  * By default, the instance box is as wide as the instance, and at least 24rem,
  * as a form column on a page. When each child of the box is phrasing content,
@@ -389,20 +444,9 @@ export function ExampleFrame(
 		box = 'content',
 		viewport = false,
 		page = false,
+		remount,
 		children,
 	} = { ...useFrameDefaults(), ...props }
-
-	// The code module loads in idle time, so "Show code" opens at once. It loads
-	// before that when the reader points at "Show code" or focuses it.
-	const {
-		module: code,
-		open,
-		change,
-		warm,
-	} = useLoadThenOpen({
-		initial: false,
-		lazy: getCodeModule(meta),
-	})
 
 	// The frame stays at its start edge, and the drag moves its end edge.
 	const rtl = useIsRtl()
@@ -443,6 +487,10 @@ export function ExampleFrame(
 	const [keyFocus, setKeyFocus] = useState(false)
 
 	const size = useFrameSize(area, dragging || keyFocus)
+
+	const remounter = useRemount(remount, meta.files, area)
+
+	const instance = <Fragment key={remounter.key}>{children}</Fragment>
 
 	// The width splitter comes after the box, and the pointer goes through it to
 	// the drag area. A press on the drag area moves the focus to the splitter,
@@ -502,6 +550,16 @@ export function ExampleFrame(
 					/>
 				</div>
 				<div className="overflow-auto rounded-lg border border-zinc-200 peer-hover:border-zinc-400 peer-data-dragging:border-zinc-400 dark:border-zinc-800 dark:peer-hover:border-zinc-600 dark:peer-data-dragging:border-zinc-600">
+					{remount && remounter.shown && (
+						// The header shows only while its button applies, so a frame with no
+						// Reset or Replay to give has no empty line over the instance.
+						<div
+							data-slot="example-header"
+							className="flex justify-end border-b border-zinc-200 px-2 py-0.5 dark:border-zinc-800"
+						>
+							<RemountButton kind={remount} ref={remounter.ref} onRemount={remounter.remount} />
+						</div>
+					)}
 					<div className="relative">
 						{/* The breakpoint frame has no padding, so its width is the width that its container query reads. */}
 						<BreakpointFrame
@@ -517,12 +575,12 @@ export function ExampleFrame(
 								// toasts show in the frame and not at the edge of the window.
 								<ToastHost>
 									<InstanceBox box={box} page={page} viewport>
-										{children}
+										{instance}
 									</InstanceBox>
 								</ToastHost>
 							) : (
 								<InstanceBox box={box} page={false}>
-									{children}
+									{instance}
 								</InstanceBox>
 							)}
 						</BreakpointFrame>
@@ -561,21 +619,7 @@ export function ExampleFrame(
 						)}
 					</div>
 					<ExampleActions files={meta.files} always={showActions} />
-					<Collapse animate="slide" open={open} onOpenChange={(next) => change(() => next)}>
-						<div className="border-t border-zinc-200 dark:border-zinc-800">
-							<CollapseTrigger
-								className="flex px-4 py-2 text-sm focus-visible:-outline-offset-2 not-aria-expanded:rounded-es-[calc(var(--radius-lg)-1px)]"
-								onPointerEnter={warm}
-								onPointerDown={warm}
-								onFocus={warm}
-							>
-								{intl.formatMessage(open ? messages.hideCode : messages.showCode)}
-							</CollapseTrigger>
-						</div>
-						<CollapsePanel>
-							<Code code={code} print={print} />
-						</CollapsePanel>
-					</Collapse>
+					<ShowCode meta={meta} print={print} />
 				</div>
 				{/* A window splitter on the end border, over the drag area. It is the tab
 				    stop, and the arrow keys resize the frame, so a keyboard reader can

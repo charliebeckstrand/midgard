@@ -928,7 +928,9 @@ describe('map under forced colors (real browser)', () => {
 			// focus asks for the match itself.
 			plot.focus({ focusVisible: true } as FocusOptions)
 
-			const style = getComputedStyle(plot)
+			// The ring is an inset `::after` over the drawing (`focus.overlay`), and
+			// the `::after` draws the outline too.
+			const style = getComputedStyle(plot, '::after')
 
 			expect(style.outlineStyle).toBe('solid')
 

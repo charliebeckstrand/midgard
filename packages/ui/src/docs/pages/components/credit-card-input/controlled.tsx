@@ -1,14 +1,8 @@
 import { useState } from 'react'
 import { CreditCardInput } from 'ui/credit-card-input'
-import { Field, Label } from 'ui/fieldset'
 
 export default function Controlled() {
-	const [value, setValue] = useState('')
+	const [value, setValue] = useState('4242424242424242')
 
-	return (
-		<Field>
-			<Label>Card number</Label>
-			<CreditCardInput value={value} onValueChange={setValue} />
-		</Field>
-	)
+	return <CreditCardInput aria-label="Card number" value={value} onValueChange={setValue} />
 }

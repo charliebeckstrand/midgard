@@ -1,7 +1,7 @@
 /**
  * What the region under a dot can spare it: the region part of the hit-target
- * rule. `map-cluster/crowd.ts` holds the neighbor part and the list of
- * claimants, `map-geofence.ts` the zone part, and `markTargets` joins them.
+ * rule. `map-cluster/crowd.ts` holds the list of claimants, `map-geofence.ts`
+ * the zone part, and `markTargets` joins them.
  *
  * A figure that suits one shape blankets a smaller one. A zone therefore
  * publishes its own inscribed room, and a dot takes a share of it
