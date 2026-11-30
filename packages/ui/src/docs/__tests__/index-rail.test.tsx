@@ -1108,6 +1108,27 @@ describe('the choice of the rail', () => {
 		expect(container.querySelector('[data-mark="components"] > span')).toHaveClass('hidden')
 	})
 
+	// A gap shows nothing, so a mouse on it shows no bubble. A dot shows its bubble.
+	it('shows no bubble for a mouse on the gap of a section', () => {
+		const { track, bubble, label } = renderSidebar()
+
+		const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+		fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(7) })
+
+		expect(bubble()).toBe(false)
+
+		fireEvent.pointerMove(track, { ...mouse, clientY: inBand(2) })
+
+		expect(bubble()).toBe(true)
+
+		expect(label()).toBe('B')
+
+		fireEvent.pointerMove(track, { ...mouse, clientY: inBand(7) })
+
+		expect(bubble()).toBe(false)
+	})
+
 	it('shows the icon of each section on the rail with the icons', () => {
 		localStorage.setItem('docs-rail', 'rail-icons')
 

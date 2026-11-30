@@ -113,6 +113,11 @@ export function IndexRail({
 	// A letter of a closed section has no dot, so the mark of the letter is its section.
 	const shown = entries.some((entry) => toKey(entry) === active) ? active : active?.split('/')[0]
 
+	// Without the icons, the mark of a section is a gap that shows nothing, so a mouse on it shows no bubble.
+	const hint = entries.find((entry) => toKey(entry) === pointed)
+
+	const hinted = hint !== undefined && (icons || hint.letter !== undefined)
+
 	return (
 		<div ref={railRef} aria-hidden data-slot="index-rail" className="flex flex-col justify-center">
 			{entries.length > 0 && (
@@ -137,8 +142,8 @@ export function IndexRail({
 					))}
 					{/* A mouse shows the bubble of the mark under it, and a press the bubble of its selection. */}
 					<RailBubble
-						entry={entries.find((entry) => toKey(entry) === (pointed ?? shown))}
-						visible={bubble || pointed !== undefined}
+						entry={hinted ? hint : entries.find((entry) => toKey(entry) === shown)}
+						visible={bubble || hinted}
 						at={at}
 					/>
 				</div>
