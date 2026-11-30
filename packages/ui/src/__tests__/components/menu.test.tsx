@@ -1706,6 +1706,19 @@ describe('Menu on a phone', () => {
 		expect(screen.getByRole('menu')).not.toHaveFocus()
 	})
 
+	// The keys of the menu go on the dialog, which has the focus after a press.
+	it('moves to the first row on ArrowDown after a press', async () => {
+		const { user } = renderPhoneMenu()
+
+		await user.click(screen.getByRole('button', { name: 'Add tile' }))
+
+		await waitFor(() => expect(screen.getByRole('dialog', { name: 'Add tile' })).toHaveFocus())
+
+		await user.keyboard('{ArrowDown}')
+
+		expect(screen.getByRole('menuitem', { name: 'Orders' })).toHaveFocus()
+	})
+
 	it('takes the title of the content as its heading', async () => {
 		const { user } = renderPhoneMenu({ title: 'New tile' })
 

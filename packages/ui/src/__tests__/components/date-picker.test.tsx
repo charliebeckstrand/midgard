@@ -85,11 +85,12 @@ function CloseReasonHarness({ apiRef }: { apiRef: { current: DatePickerApi | nul
 	apiRef.current = state
 
 	return (
+		// The reference is a wrapper, so the focus goes back to its first tab stop.
 		<div ref={state.setReference}>
-			<input aria-label="Harness input" data-slot="harness-input" />
 			<button type="button" data-slot="harness-trigger">
 				Trigger
 			</button>
+			<input aria-label="Harness input" data-slot="harness-input" />
 		</div>
 	)
 }

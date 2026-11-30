@@ -88,9 +88,9 @@ export function MenuSheet({
 	// a key. After a press it stays empty, so the overlay focuses its dialog,
 	// which does not move. The menu panel slides in, and a focus on it at the
 	// start of the slide makes iOS scroll the page. The panel can attach a
-	// commit after the open, so
-	// the ref of the panel chooses it, when the panel attaches and again on each
-	// open while the panel stays mounted. The drawer reads it after the commit.
+	// commit after the open, so the ref of the panel chooses it, when the panel
+	// attaches and again on each open while the panel stays mounted. The drawer
+	// reads it after the commit.
 	const initialFocusRef = useRef<HTMLElement>(null)
 
 	const setPanel = useCallback(
@@ -142,6 +142,8 @@ export function MenuSheet({
 					size={size}
 					initialFocus={initialFocusRef}
 					aria-label={heading === undefined || typeof heading === 'string' ? heading : undefined}
+					// The dialog has the focus after a press, so the keys of the menu go on it.
+					onKeyDown={handleKeyDown}
 				>
 					{hasHeading && (
 						<DrawerHeader>
@@ -162,7 +164,6 @@ export function MenuSheet({
 							data-slot="menu-sheet"
 							data-open={dataAttr(open)}
 							className={cn(k.sheet.base, className)}
-							onKeyDown={handleKeyDown}
 						>
 							{children}
 						</div>

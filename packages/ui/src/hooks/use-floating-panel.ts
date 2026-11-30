@@ -31,7 +31,7 @@ import {
 	useSyncExternalStore,
 } from 'react'
 import { anchorFollowsTransforms, inTransformedSubtree } from '../utilities/anchor-transforms'
-import { FOCUSABLE_SELECTOR } from '../utilities/focusable-selector'
+import { getTabStops } from '../utilities/focusable-selector'
 import { focusFromInput } from '../utilities/last-input'
 import { observeResizePausing } from '../utilities/observe-resize-before-paint'
 import { isCoveredByOverlay, subscribeOverlayLayers } from '../utilities/overlay-layers'
@@ -610,7 +610,7 @@ export type FloatingPanelOptions = {
 	/**
 	 * When the panel transitions from open to closed, return focus to this
 	 * element. A wrapper that is not in the tab order hands focus to its first
-	 * `button`/`[tabindex]` descendant instead. An `'outside-press'` close skips
+	 * tabbable descendant instead, by the rule of an overlay (`getTabStops`). An `'outside-press'` close skips
 	 * the restore, because focus follows the pointer. So does a `'focus-out'`
 	 * close: Tab already carried focus to the next tabbable, and snapping back
 	 * would undo it. The restore also skips a close that leaves the focus
@@ -871,11 +871,7 @@ export function useFloatingPanel({
 			const trigger = returnFocusTo?.current
 
 			if (trigger && isFocusToRestore(document.activeElement, floatingElement))
-				focusFromInput(
-					trigger.matches(FOCUSABLE_SELECTOR)
-						? trigger
-						: (trigger.querySelector<HTMLElement>('button, [tabindex]') ?? trigger),
-				)
+				focusFromInput(getTabStops(trigger)[0] ?? trigger)
 		}
 
 		closeReasonRef.current = undefined

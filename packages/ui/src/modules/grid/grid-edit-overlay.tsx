@@ -151,9 +151,7 @@ export function GridEditOverlay<T>({
 	const returnRef = useRef<HTMLElement | null>(null)
 
 	// The editor of the field that an entry named, which the overlay focuses as
-	// it opens. The overlay also focuses it again when a press takes the focus
-	// back out before the next frame, as the mouse events of a tap on iOS do.
-	// Without it, the overlay focuses its first field.
+	// it opens. Without it, the overlay focuses its dialog.
 	const initialFocusRef = useRef<HTMLElement | null>(null)
 
 	const snapshot = useSyncExternalStore(

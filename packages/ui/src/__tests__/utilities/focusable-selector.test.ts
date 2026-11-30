@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getTabbableElements } from '../../utilities/focusable-selector'
+import { getTabbableElements, getTabStops } from '../../utilities/focusable-selector'
 
 describe('getTabbableElements', () => {
 	it('keeps the tab order and drops what the browser skips', () => {
@@ -47,5 +47,25 @@ describe('getTabbableElements', () => {
 
 	it('gives nothing for no root', () => {
 		expect(getTabbableElements(null)).toEqual([])
+	})
+})
+
+describe('getTabStops', () => {
+	it('gives the element when it is a tab stop', () => {
+		const button = document.createElement('button')
+
+		expect(getTabStops(button)).toEqual([button])
+	})
+
+	it('gives the tabbable elements of a wrapper, not a skipped or disabled one', () => {
+		const root = document.createElement('div')
+
+		root.innerHTML = `
+			<span id="off" tabindex="-1">Off</span>
+			<button id="disabled" disabled>D</button>
+			<button id="a">A</button>
+		`
+
+		expect(getTabStops(root).map((element) => element.id)).toEqual(['a'])
 	})
 })

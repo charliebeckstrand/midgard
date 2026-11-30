@@ -160,9 +160,10 @@ export function DatePickerContent({
 
 	const glass = useGlass()
 
-	// The fallback of the open focus: the dialog container (tabIndex -1), not
-	// floating-ui's default, the first tabbable, i.e. the "Previous month"
-	// button.
+	// The fallback of the open focus in the popover: the dialog container
+	// (tabIndex -1), not the default of Floating UI, the first tabbable, which
+	// is the "Previous month" button. The sheet does not attach it, because the
+	// root of the drawer is the dialog there.
 	const dialogRef = useRef<HTMLDivElement | null>(null)
 
 	const focusRef = initialFocusRef ?? dialogRef
@@ -209,17 +210,15 @@ export function DatePickerContent({
 		: undefined
 
 	if (sheet) {
-		// The drawer is the dialog. It takes the open focus and the keys, as the
-		// dialog of the popover does.
+		// The root of the drawer is the dialog. It takes the keys, and the open
+		// focus when no entry day is given, as the dialog of the popover does.
 		return (
 			// The sheet takes the glass of the popover that it replaces.
 			<PopoverGlassContext value={glass}>
 				<Drawer open={open} onOpenChange={(next) => context.onOpenChange(next)}>
 					<DrawerPanel
-						ref={dialogRef}
 						size={size}
-						tabIndex={-1}
-						initialFocus={focusRef}
+						initialFocus={initialFocusRef}
 						returnFocusTo={returnFocusRef}
 						className={cn(k.content.sheet.panel)}
 						onKeyDown={handleDialogKeyDown}

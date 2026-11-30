@@ -1,7 +1,7 @@
 'use client'
 
 import { type RefObject, useEffectEvent, useLayoutEffect } from 'react'
-import { FOCUSABLE_SELECTOR, getTabbableElements } from '../../utilities/focusable-selector'
+import { getTabStops } from '../../utilities/focusable-selector'
 import { focusFromInput } from '../../utilities/last-input'
 
 /** A modal overlay, from its mount to its unmount. */
@@ -68,8 +68,7 @@ function* candidates(target: Element | null, path: Element[]): Generator<HTMLEle
 	for (const node of path) {
 		if (!node.isConnected || !(node instanceof HTMLElement)) continue
 
-		if (node.matches(FOCUSABLE_SELECTOR) && node.tabIndex >= 0) yield node
-		else yield* getTabbableElements(node)
+		yield* getTabStops(node)
 	}
 }
 
