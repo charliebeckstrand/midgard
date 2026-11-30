@@ -31,13 +31,20 @@ const closed = { height: 0, minHeight: 0 }
 /** The tint of the dot of a letter under a mouse: halfway between the soft tint and the solid tint of the section. */
 const POINTED = 'bg-current/70 dark:bg-current/78'
 
+/** The height of the mark of the icon of a section: `ICON` with `icons`, else `GAP` with a `gap`, else none. */
+function height(icons: boolean, gap: boolean) {
+	if (icons) return 'h-7'
+
+	return gap ? 'h-2' : 'h-0'
+}
+
 /** The soft tint of the dot of a letter. */
 const SOFT = 'bg-current/40 dark:bg-current/55'
 
 /**
  * One section of the index rail: the mark of its icon, and after it the marks
  * of its letters. Without `icons`, the section has a gap in place of the mark
- * of its icon, and the gap of the first section has no height. The gap is not a mark, and it hides the icon, which the root
+ * of its icon, with no height when the section has no `gap` (`hasGap`). The gap is not a mark, and it hides the icon, which the root
  * class of a choice with icons can show (`RAIL_RULES`). Each mark has the key
  * of its entry in `data-mark`, and the mark of the last selection,
  * `selected`, has `data-selected`.
@@ -54,6 +61,7 @@ const SOFT = 'bg-current/40 dark:bg-current/55'
 export function RailSectionMarks({
 	group,
 	icons,
+	gap,
 	selected,
 	pointed,
 	revealed,
@@ -61,6 +69,7 @@ export function RailSectionMarks({
 }: {
 	group: RailGroup
 	icons: boolean
+	gap: boolean
 	selected: string | undefined
 	pointed: string | undefined
 	revealed: boolean
@@ -77,14 +86,10 @@ export function RailSectionMarks({
 				data-mark={icons ? section : undefined}
 				data-selected={dataAttr(icons && selected === section)}
 				data-docs-rail-icon=""
-				// The height is `ICON` of the model, or `GAP` without the icon. A gap is
-				// between two sections, so the gap of the first section has no height
-				// (`fits`). The root class of a choice with icons gives it the height
-				// of the icon before hydration (`RAIL_RULES`).
-				className={cn(
-					'flex w-7 shrink-0 items-center justify-center',
-					icons ? 'h-7' : 'h-2 first:h-0',
-				)}
+				// The height is `ICON` of the model, or `GAP` without the icon, or none
+				// without a gap (`hasGap`). The root class of a choice with icons gives
+				// it the height of the icon before hydration (`RAIL_RULES`).
+				className={cn('flex w-7 shrink-0 items-center justify-center', height(icons, gap))}
 			>
 				<span
 					className={cn(
