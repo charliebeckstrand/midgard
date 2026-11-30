@@ -25,6 +25,8 @@ import { useDensityScope } from './context'
  * @param scale - The size scale of the component.
  * @param explicit - The `size` prop of the component, if it has one.
  * @returns The step of the scope of the component, or `undefined` for no scope.
+ *
+ * @internal
  */
 export function useDensityScale<S extends DensityStep>(
 	scale: Scale<S>,

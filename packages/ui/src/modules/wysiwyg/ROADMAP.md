@@ -30,4 +30,4 @@ The bridge parses with the `lex()` of `Markdown`, so the field and a rendered me
 
 - An underline action. Markdown has no underline.
 - A custom action. It would put the ProseMirror types on the public surface.
-- Tab to indent a list item. Tab leaves the field, as in a textarea (WCAG 2.1.2).
+- Tab to indent a list item. Tab leaves the field, as in a textarea (WCAG 2.1.2). Mod+] and Mod+[ move an item in and out.

@@ -6,9 +6,11 @@ import {
 	type ContextMenuItem,
 	ContextMenuList,
 	type ContextMenuProps,
+} from '../../components/context-menu'
+import {
 	mergeContextMenuItems,
 	resolveContextMenuEntries,
-} from '../../components/context-menu'
+} from '../../components/context-menu/context-menu-merge'
 import { Menu, MenuContent } from '../../components/menu'
 import { act, bySlot, fireEvent, noop, renderUI, screen } from '../helpers'
 

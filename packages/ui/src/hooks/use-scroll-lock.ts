@@ -73,6 +73,8 @@ function releaseLock() {
  * a field with `preventScroll`. The lock does not pin the body with
  * `position: fixed`, because iOS keeps a touch scroll off a body with
  * `overflow: hidden`.
+ *
+ * @internal
  */
 export function useScrollLock(active: boolean): void {
 	useLayoutEffect(() => {

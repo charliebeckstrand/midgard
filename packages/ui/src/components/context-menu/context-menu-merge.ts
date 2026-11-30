@@ -18,6 +18,8 @@ import type { ContextMenuConfig, ContextMenuEntry, ContextMenuSeparator } from '
  * @param groups - Entry groups in render order. A group that holds only
  * separators counts as empty.
  * @returns The groups concatenated, one separator between each surviving pair.
+ *
+ * @internal
  */
 export function mergeContextMenuItems(groups: ContextMenuEntry[][]): ContextMenuEntry[] {
 	const kept = groups.map(trimSeparators).filter((group) => group.length > 0)
@@ -64,6 +66,8 @@ function trimSeparators(group: ContextMenuEntry[]): ContextMenuEntry[] {
  * @param config - The caller's configuration, or `undefined` for all defaults.
  * @param defaults - The host's built-in entries: items, separators, and submenus.
  * @returns The final entries to render, in order.
+ *
+ * @internal
  */
 export function resolveContextMenuEntries(
 	config: ContextMenuConfig | undefined,

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { PaletteColor } from '../../core/recipe/colors'
+import type { ControllableBinding } from '../../hooks/use-controllable'
 
 /**
  * One row group's presentation overlay for a {@link Grid} grouped by a column
@@ -42,13 +43,7 @@ export type GridRowGroup = {
  * every current group, which the manager always commits. A stray or partial
  * binding therefore tints without reshuffling the groups.
  */
-export type GridRowGroups =
-	| GridRowGroup[]
-	| {
-			value?: GridRowGroup[]
-			defaultValue?: GridRowGroup[]
-			onValueChange?: (groups: GridRowGroup[]) => void
-	  }
+export type GridRowGroups = GridRowGroup[] | ControllableBinding<GridRowGroup[]>
 
 /**
  * One row group as {@link GridRowManager} shows it: the key, the label, the

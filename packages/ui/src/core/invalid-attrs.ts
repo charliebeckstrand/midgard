@@ -10,6 +10,8 @@ export type InvalidAttrs = typeof INVALID | undefined
  *
  * @example
  *   <input {...invalidAttrs(resolvedInvalid)} />
+ *
+ * @internal
  */
 export function invalidAttrs(invalid: boolean | undefined): InvalidAttrs {
 	return invalid ? INVALID : undefined

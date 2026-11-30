@@ -5,6 +5,7 @@ import type { IntlShape } from '../../primitives/intl/types'
 import type { scale } from '../../recipes/kata/table'
 import type { GridSortState } from './context'
 import type { GridExportable, GridExportRows } from './engine/grid-export/types'
+import type { PinSide } from './engine/grid-pin/overrides'
 import type { GridCellClick, GridCellClickContext, GridRowClick } from './engine/grid-row/cell'
 import type { GridCellRef, GridEditableConfig } from './grid-editing-types'
 import type { GridColumnGroups } from './grid-group-types'
@@ -525,7 +526,7 @@ export type GridRange = {
  * column ignores entries entirely. Plain-object shape so the state serializes
  * for persistence.
  */
-export type GridPinningState = Record<string, 'left' | 'right' | 'none'>
+export type GridPinningState = Record<string, PinSide | 'none'>
 
 /**
  * Controlled/uncontrolled runtime-pinning binding for

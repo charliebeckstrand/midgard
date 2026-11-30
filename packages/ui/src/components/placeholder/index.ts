@@ -1,2 +1,2 @@
 export { Placeholder, type PlaceholderProps } from './placeholder'
-export { createSkeleton, type SkeletonProps } from './placeholder-skeleton'
+export type { SkeletonProps } from './placeholder-skeleton'

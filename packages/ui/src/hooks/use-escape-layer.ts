@@ -9,7 +9,11 @@ import {
 import { subscribeDocumentEvent } from '../utilities/document-listener'
 import { isComposing } from '../utilities/is-composing'
 
-/** Options for {@link useEscapeLayer}: where the layer sits in the dismiss stack and what an Escape press does there. */
+/**
+ * Options for {@link useEscapeLayer}: where the layer sits in the dismiss stack and what an Escape press does there.
+ *
+ * @internal
+ */
 export type EscapeLayerOptions = {
 	open: boolean
 	/** Gate dismissal without unmounting the hook. @defaultValue true */
@@ -41,6 +45,8 @@ export type EscapeLayerOptions = {
  * The render that opens the layer takes its place in the stack. A parent and a
  * child that open in the same commit therefore stack parent below child, as
  * they render, although the child's effect registers first.
+ *
+ * @internal
  */
 export function useEscapeLayer({
 	open,

@@ -8,19 +8,27 @@ import { useResponsiveValue } from './use-responsive-value'
 /**
  * Where an offcanvas layout puts its panel: in a `drawer` that a trigger
  * opens, or `inline` beside the content.
+ *
+ * @internal
  */
 export type OffcanvasLayout = 'drawer' | 'inline'
 
 /**
  * The default layout of an offcanvas panel: a drawer on a compact or a medium
  * viewport, and inline when expanded.
+ *
+ * @internal
  */
 export const OFFCANVAS_LAYOUT = adaptive({
 	compact: 'drawer',
 	expanded: 'inline',
 }) satisfies Responsive<OffcanvasLayout>
 
-/** Options for {@link useOffcanvas}: the layout of the panel, and the open-state binding the panel reads. */
+/**
+ * Options for {@link useOffcanvas}: the layout of the panel, and the open-state binding the panel reads.
+ *
+ * @internal
+ */
 export type OffcanvasOptions = {
 	/**
 	 * Where the panel is at each breakpoint. The drawer closes while the layout
@@ -52,6 +60,8 @@ export type OffcanvasOptions = {
  * `layout` axis of the offcanvas kata, so that the CSS agrees with the open
  * flag. The server reads `inline` at the widest breakpoint, so a part that
  * shows in one layout only takes its display from the CSS.
+ *
+ * @internal
  */
 export function useOffcanvas({ layout = OFFCANVAS_LAYOUT, onOpenChange }: OffcanvasOptions = {}) {
 	const [choice, setOpen] = useState(false)

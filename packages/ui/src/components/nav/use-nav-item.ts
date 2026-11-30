@@ -22,8 +22,6 @@ import { scrollWithin } from '../../utilities/scroll-within'
  * Canonical props shared by nav-item-style components ({@link NavItem},
  * `SidebarItem`). {@link NavMenuItemProps} adds `value` for selection binding,
  * and `SidebarItemProps` adds `size` to `NavMenuItemProps`.
- *
- * @see {@link useNavItem} for the behavior these props drive.
  */
 export type NavItemProps = {
 	/** Icon before the label. It takes the size of the density step of the item. */
@@ -91,6 +89,8 @@ type NavItemOptions = {
  * @returns The scroll-target `ref`, resolved `current`, the `aria-current`
  * token (`'page'` on a link, `'true'` on a button), the active indicator
  * handle, and the composed `handleClick`.
+ *
+ * @internal
  */
 export function useNavItem({
 	current,

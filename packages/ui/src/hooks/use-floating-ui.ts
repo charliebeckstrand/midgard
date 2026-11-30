@@ -9,13 +9,21 @@ import {
 	useFloatingPanel,
 } from './use-floating-panel'
 
-/** Return shape of {@link useFloatingUI}: the refs, the positioned styles, the floating context, and the prop getters. */
+/**
+ * Return shape of {@link useFloatingUI}: the refs, the positioned styles, the floating context, and the prop getters.
+ *
+ * @internal
+ */
 export type FloatingUIResult = FloatingPanelResult & {
 	getReferenceProps: (userProps?: HTMLProps<Element>) => Record<string, unknown>
 	getFloatingProps: (userProps?: HTMLProps<HTMLElement>) => Record<string, unknown>
 }
 
-/** Options for {@link useFloatingUI}: the {@link FloatingPanelOptions} plus the open state, the dismiss wiring, and the role. */
+/**
+ * Options for {@link useFloatingUI}: the {@link FloatingPanelOptions} plus the open state, the dismiss wiring, and the role.
+ *
+ * @internal
+ */
 export type FloatingUIOptions = FloatingPanelOptions & {
 	/**
 	 * Popup role floating-ui stamps on the floating element, plus the matching
@@ -42,6 +50,8 @@ export type FloatingUIOptions = FloatingPanelOptions & {
  * `getFloatingProps` prop-getters that fold in the dismiss + role
  * interactions; spread them on the reference and floating elements
  * respectively.
+ *
+ * @internal
  */
 export function useFloatingUI({
 	role: roleProp = 'listbox',

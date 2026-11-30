@@ -15,7 +15,11 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } fro
 import { flushSync } from 'react-dom'
 import { clamp } from '../utilities/clamp'
 
-/** Options for {@link useVirtualWindow}: the item count, the size estimate, and the overscan. */
+/**
+ * Options for {@link useVirtualWindow}: the item count, the size estimate, and the overscan.
+ *
+ * @internal
+ */
 export type VirtualWindowOptions = {
 	/** Total number of items in the full (unvirtualized) list. */
 	count: number
@@ -86,6 +90,8 @@ export type VirtualWindowOptions = {
 /**
  * Options for the measured path of {@link useVirtualWindow}: the uniform options
  * plus the stable row key that turns measurement on.
+ *
+ * @internal
  */
 export type MeasuredVirtualWindowOptions = VirtualWindowOptions & {
 	/**
@@ -773,6 +779,8 @@ type MeasuredVirtualWindow = VirtualWindow & {
  * The React Compiler compiles this hook. The live reads of the virtualizer
  * stay in an internal adapter that the compiler skips by intent. The adapter
  * gives each render its window as plain values.
+ *
+ * @internal
  */
 export function useVirtualWindow(options: VirtualWindowOptions): VirtualWindow
 
