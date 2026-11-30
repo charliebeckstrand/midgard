@@ -231,7 +231,8 @@ export type GridGroupByMenu = {
 /**
  * The table-wide column manager as a menu row, or nothing when no manager is
  * reachable: the same withhold-when-empty shape the column's own concerns take.
- * The row takes the label of the manager, as the toolbar and the band menu do.
+ * The row takes the label of the manager, as the toolbar does. The column menu
+ * and the band menu share it.
  *
  * @internal
  */
@@ -716,16 +717,7 @@ export function columnGroupMenuItems(args: {
 	// Two groups, ruled apart only when both show, which is what
 	// `mergeContextMenuItems` is for, rather than counting rows by hand.
 	return mergeContextMenuItems([
-		args.chooseColumns
-			? [
-					{
-						key: 'manage-columns',
-						label: args.manageLabel,
-						icon: <Glyph icon={Columns3} />,
-						onAction: args.chooseColumns,
-					},
-				]
-			: [],
+		manageColumnsItems(args.manageLabel, args.chooseColumns),
 		clearColorItems(args.intl, args.group.color, args.onClearColor),
 	])
 }
