@@ -17,7 +17,7 @@ import { PanelA11yContext, usePanelState } from './context'
 import type { PanelOverlayProps } from './types'
 
 /** A motion preset of a panel: the props that its slide gives to the animated element. */
-type PanelMotion = Pick<HTMLMotionProps<'div'>, 'animate'>
+type PanelMotion = Pick<HTMLMotionProps<'div'>, 'initial' | 'animate'>
 
 /**
  * Props for {@link PanelSurface}: the `Overlay` knobs of the panel, the wiring
@@ -59,6 +59,11 @@ function splitRoot<T extends object>(props: T): { root: Record<string, unknown>;
 	return { root, props: other as T }
 }
 
+/** Whether a preset starts the panel out of the view: a slide from an edge (`ugoki.panel`). */
+function slides({ initial }: PanelMotion): boolean {
+	return typeof initial === 'object' && !Array.isArray(initial) && 'transform' in initial
+}
+
 /**
  * The surface that Dialog, Sheet, and Drawer share: the `Overlay`, the animated
  * panel, and the accessible-name context of its slots. It reads the open state
@@ -81,7 +86,10 @@ function splitRoot<T extends object>(props: T): { root: Record<string, unknown>;
  *   `id` of the panel. It does not move, and the panel slides in inside it.
  *   The overlay focuses the root at the open, so the focus never goes to an
  *   element that is outside the view, and no on-screen keyboard opens
- *   (`useOverlayInitialFocus`).
+ *   (`useOverlayInitialFocus`). A panel that slides in gives its
+ *   `initialFocus` the focus only when a key opens it. After the press of a
+ *   pointer, the root keeps the focus, because the target is outside the view
+ *   at the start of the slide.
  * - The surface reads the Surfaces setting of the reader, or the glass of the
  *   popover that the panel replaces. The backdrop follows it, and is the
  *   backdrop of the panel group for each family. The panel clears the
@@ -176,6 +184,7 @@ export function PanelSurface<P extends PanelMotion>({
 			backdrop={backdrop}
 			container={container}
 			initialFocus={initialFocus}
+			initialFocusOnPress={!slides(preset)}
 			returnFocusTo={returnFocusTo}
 			backdropClassName={k({ surface }).backdrop}
 			{...root}

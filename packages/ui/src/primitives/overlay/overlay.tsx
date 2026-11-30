@@ -91,6 +91,16 @@ export type OverlayProps = {
 	 */
 	initialFocus?: RefObject<HTMLElement | null>
 	/**
+	 * Whether `initialFocus` takes the focus also when the press of a pointer
+	 * opens the overlay. Give `false` for a panel that slides in from out of
+	 * the view: a focus in it at the start of the slide makes iOS scroll the
+	 * page. After a press, the root then takes the focus, and only a key gives
+	 * it to `initialFocus`.
+	 *
+	 * @defaultValue true
+	 */
+	initialFocusOnPress?: boolean
+	/**
 	 * Element to receive the focus when a modal overlay closes. Give it when
 	 * the focus belongs elsewhere. Also give it when the element that had the
 	 * focus as the overlay opened can be gone at the close.
@@ -189,6 +199,7 @@ export function Overlay({
 	children,
 	container: containerProp,
 	initialFocus,
+	initialFocusOnPress = true,
 	returnFocusTo,
 	modal = true,
 	backdrop = modal,
@@ -246,7 +257,7 @@ export function Overlay({
 
 	// A modal overlay moves the focus in itself, without a scroll of the page.
 	// The focus manager thus takes no initial focus.
-	useOverlayInitialFocus(modal ? floating : null, open, initialFocus)
+	useOverlayInitialFocus(modal ? floating : null, open, initialFocus, initialFocusOnPress)
 
 	// A modal press outside the panel lands on the backdrop. With no paint, the
 	// backdrop stays for that press alone.

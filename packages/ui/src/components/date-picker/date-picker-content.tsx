@@ -8,7 +8,6 @@ import {
 	type ReactNode,
 	type RefObject,
 	useRef,
-	useState,
 } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
@@ -23,7 +22,7 @@ import type { scale } from '../../recipes/kata/date-picker'
 import { k } from '../../recipes/kata/date-picker'
 import { Box } from '../../structure/box'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
-import { focusFromInput, lastInputIsPointer } from '../../utilities/last-input'
+import { focusFromInput } from '../../utilities/last-input'
 import { Drawer, DrawerBody, DrawerClose, DrawerHeader, DrawerPanel, DrawerTitle } from '../drawer'
 import { datePickerMessages } from './date-picker-messages'
 import { RECLAIM_KEYS } from './use-date-picker-keyboard'
@@ -161,22 +160,6 @@ export function DatePickerContent({
 
 	const glass = useGlass()
 
-	// Whether a press of a pointer opened the panel. The sheet slides in, and a
-	// focus on a day at the start of the slide makes iOS scroll the page. After
-	// a press, the sheet thus keeps the focus on its dialog, which does not
-	// move, as the MenuSheet does. A key opens it with the focus on the entry
-	// day. The open sets the value in the render, so the overlay reads it as it
-	// opens.
-	const [pressed, setPressed] = useState(false)
-
-	const [wasOpen, setWasOpen] = useState(open)
-
-	if (open !== wasOpen) {
-		setWasOpen(open)
-
-		if (open) setPressed(lastInputIsPointer())
-	}
-
 	// The fallback of the open focus in the popover: the dialog container
 	// (tabIndex -1), not the default of Floating UI, the first tabbable, which
 	// is the "Previous month" button. The sheet does not attach it, because the
@@ -249,7 +232,7 @@ export function DatePickerContent({
 				<Drawer open={open} onOpenChange={(next) => context.onOpenChange(next)}>
 					<DrawerPanel
 						size={size}
-						initialFocus={pressed ? undefined : initialFocusRef}
+						initialFocus={initialFocusRef}
 						returnFocusTo={returnFocusRef}
 						className={cn(k.content.sheet.panel)}
 						onKeyDown={handleDialogKeyDown}

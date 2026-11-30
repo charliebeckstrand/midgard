@@ -1,7 +1,7 @@
 'use client'
 
 import { type RefObject, useLayoutEffect } from 'react'
-import { focusFromInput } from '../../utilities/last-input'
+import { focusFromInput, lastInputIsPointer } from '../../utilities/last-input'
 
 /**
  * Moves the focus into a modal overlay as it opens, without a scroll of the
@@ -22,6 +22,12 @@ import { focusFromInput } from '../../utilities/last-input'
  * The focus manager of Floating UI focuses with a scroll. Thus the overlay
  * gives the focus manager no initial focus and moves the focus itself.
  *
+ * A panel that slides in starts outside the view, and a focus in it then
+ * makes iOS scroll the page. Such a panel gives `onPress` `false`: after the
+ * press of a pointer, the root takes the focus, and only a key gives it to
+ * `initialFocus`. A reader who presses works with the pointer, and the root
+ * gives the name of the dialog to a screen reader.
+ *
  * The focus moves in a microtask, after the layout effects of the commit, as
  * in the focus manager. A focus that already moved stays. A press that opens
  * the overlay on `pointerdown` sends its `mousedown` after the microtask. The
@@ -31,12 +37,15 @@ import { focusFromInput } from '../../utilities/last-input'
  * @param floating - The root of the overlay, or `null` before it mounts.
  * @param open - Whether the overlay is open.
  * @param initialFocus - The element to focus first, if any.
+ * @param onPress - Whether `initialFocus` takes the focus after the press of a
+ * pointer too.
  * @internal
  */
 export function useOverlayInitialFocus(
 	floating: HTMLElement | null,
 	open: boolean,
 	initialFocus: RefObject<HTMLElement | null> | undefined,
+	onPress: boolean,
 ): void {
 	useLayoutEffect(() => {
 		if (!open || !floating) return
@@ -58,7 +67,9 @@ export function useOverlayInitialFocus(
 
 			if (active !== before && active !== doc.body && active !== null) return
 
-			focusFromInput(initialFocus?.current ?? floating, { preventScroll: true })
+			const target = onPress || !lastInputIsPointer() ? initialFocus?.current : null
+
+			focusFromInput(target ?? floating, { preventScroll: true })
 		}
 
 		queueMicrotask(focusIn)
@@ -66,5 +77,5 @@ export function useOverlayInitialFocus(
 		return () => {
 			cancelled = true
 		}
-	}, [open, floating, initialFocus])
+	}, [open, floating, initialFocus, onPress])
 }

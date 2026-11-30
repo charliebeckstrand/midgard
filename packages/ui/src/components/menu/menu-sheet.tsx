@@ -80,17 +80,15 @@ export function MenuSheet({
 	children,
 }: MenuSheetProps) {
 	const { open, menuId, size } = useMenuState()
-	const { setOpen, triggerRef, openedByKey } = useMenuActions()
+	const { setOpen, triggerRef } = useMenuActions()
 
 	const panelRef = useRef<HTMLDivElement>(null)
 
-	// The element that takes the focus as the sheet opens: the first row after
-	// a key. After a press it stays empty, so the overlay focuses its dialog,
-	// which does not move. The menu panel slides in, and a focus on it at the
-	// start of the slide makes iOS scroll the page. The panel can attach a
-	// commit after the open, so the ref of the panel chooses it, when the panel
-	// attaches and again on each open while the panel stays mounted. The drawer
-	// reads it after the commit.
+	// The first row, which takes the focus when a key opens the sheet. After a
+	// press, the drawer keeps the focus on its dialog (`PanelSurface`). The
+	// panel can attach a commit after the open, so the ref of the panel chooses
+	// it, when the panel attaches and again on each open while the panel stays
+	// mounted. The drawer reads it after the commit.
 	const initialFocusRef = useRef<HTMLElement>(null)
 
 	const setPanel = useCallback(
@@ -99,11 +97,9 @@ export function MenuSheet({
 
 			if (!node || !open) return
 
-			const first = openedByKey() ? queryItems(node, MENUITEM_SELECTOR)[0] : undefined
-
-			initialFocusRef.current = first ?? null
+			initialFocusRef.current = queryItems(node, MENUITEM_SELECTOR)[0] ?? null
 		},
-		[open, openedByKey],
+		[open],
 	)
 
 	const titleId = useId()
