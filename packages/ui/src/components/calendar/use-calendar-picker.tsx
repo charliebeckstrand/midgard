@@ -153,13 +153,20 @@ export function useCalendarPicker({
 	// and each close. A reopen during the exit animation keeps the same grid
 	// node, and the open attach still focuses it and restores its Tab stop.
 	// React attaches the grid after its cells, so the attach can focus a cell.
-	const attachGrid = useCallback(() => {
-		if (!open) return
+	// The callback returns no cleanup, so React calls the old callback with
+	// `null` on each detach. A detach does nothing: the close clears
+	// `gridMounted`, and a detach that set it again would seat no Tab stop on
+	// the next grid.
+	const attachGrid = useCallback(
+		(node: HTMLDivElement | null) => {
+			if (!open || !node) return
 
-		setGridMounted(true)
+			setGridMounted(true)
 
-		focusGrid()
-	}, [open, focusGrid])
+			focusGrid()
+		},
+		[open, focusGrid],
+	)
 
 	// A change of view replaces the cells. A handler that changes the view sets
 	// this flag, and the commit of the new cells focuses the grid.

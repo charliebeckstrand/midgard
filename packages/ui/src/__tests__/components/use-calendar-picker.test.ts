@@ -287,6 +287,34 @@ describe('useCalendarPicker: open focus', () => {
 
 		expect(screen.getByRole('option', { name: 'M6', selected: true })).toBe(selected)
 	})
+	// The close detaches the grid. A detach must not mark the grid mounted again,
+	// or the next open of a new grid seats no Tab stop.
+	it('seats the Tab stop on the selected month after a close and a new grid', async () => {
+		const { rerender } = renderUI(createElement(PickerGrid, { open: false, mounted: false }))
+
+		rerender(createElement(PickerGrid, { open: true, mounted: true }))
+
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				screen.getByRole('option', { name: 'M6', selected: true }),
+			),
+		)
+
+		rerender(createElement(PickerGrid, { open: false, mounted: true }))
+
+		rerender(createElement(PickerGrid, { open: false, mounted: false }))
+
+		rerender(createElement(PickerGrid, { open: true, mounted: true }))
+
+		const stops = () =>
+			screen
+				.getAllByRole('option')
+				.filter((option) => option.tabIndex === 0)
+				.map((option) => option.textContent)
+
+		await waitFor(() => expect(stops()).toEqual(['M6']))
+	})
+
 	// A change of view replaces the cells, so the commit of the new view focuses
 	// its selected cell.
 	it('focuses the selected cell of each new view', async () => {
