@@ -246,7 +246,6 @@ export function DrawerPanel({
 			// The panel is a dialog. A `role` of the consumer does not reach it.
 			role="dialog"
 			motion={(reduced) => (reduced ? k.still : k.motion)}
-			focusAt="arrival"
 			ref={panelRef}
 			// The space recipe reads this anchor, so it comes after the spread (CONVENTIONS.md §3.9).
 			data-slot="drawer"

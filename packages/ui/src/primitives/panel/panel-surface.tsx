@@ -1,7 +1,7 @@
 'use client'
 
 import { type HTMLMotionProps, PresenceContext } from 'motion/react'
-import { type ReactNode, use, useEffectEvent, useLayoutEffect, useMemo, useRef } from 'react'
+import { type ReactNode, use, useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { type A11yPanelRole, useA11yPanel } from '../../hooks/a11y/use-a11y-panel'
@@ -11,15 +11,20 @@ import { useOpenComplete } from '../../hooks/use-open-complete'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { PopoverGlassContext, useReaderSurface } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/panel'
-import { delayFocus } from '../../utilities/delay-focus'
+import { type DelayedFocus, delayFocus } from '../../utilities/delay-focus'
 import { Overlay } from '../overlay/overlay'
 import { useOverlayContainer } from '../overlay/use-overlay-container'
 import * as m from '../reduced-motion/reduced-motion-elements'
 import { PanelA11yContext, usePanelState } from './context'
 import type { PanelOverlayProps } from './types'
 
-/** A motion preset of a panel: the props that its slide gives to the animated element. */
-type PanelMotion = Pick<HTMLMotionProps<'div'>, 'initial' | 'animate'>
+/**
+ * A motion preset of a panel: the props that its slide gives to the animated
+ * element. `delayFocus` is `true` for a preset that starts the panel outside
+ * the view (`ugoki.panel`). The panel then focuses `initialFocus` when it
+ * arrives, not at the open.
+ */
+type PanelMotion = Pick<HTMLMotionProps<'div'>, 'initial' | 'animate'> & { delayFocus?: boolean }
 
 /**
  * Props for {@link PanelSurface}: the `Overlay` knobs of the panel, the wiring
@@ -36,13 +41,6 @@ export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
 		 * setting of the reader.
 		 */
 		motion: (reduced: boolean) => P
-		/**
-		 * When the panel focuses `initialFocus`. `open` focuses it as the
-		 * overlay opens. `arrival` focuses it at the end of the entrance, for a
-		 * panel that starts outside the view: a panel that slides in from an
-		 * edge.
-		 */
-		focusAt: 'open' | 'arrival'
 		onOpenComplete?: () => void
 		/** The `aria-label` fallback of the panel. A registered title replaces it. */
 		'aria-label'?: string
@@ -111,8 +109,8 @@ function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () =
  *   `id` of the panel. It does not move, and the panel slides in inside it.
  *   The overlay focuses the root at the open, so the focus never goes to an
  *   element that is outside the view, and no on-screen keyboard opens
- *   (`useOverlayInitialFocus`). A panel that slides in (`focusAt` is
- *   `arrival`) gives the focus to its `initialFocus` when it arrives
+ *   (`useOverlayInitialFocus`). A panel that slides in (a preset with
+ *   `delayFocus`) gives the focus to its `initialFocus` when it arrives
  *   (`delayFocus`). At the start of the slide, the target is outside the
  *   view, and a focus on it makes iOS scroll the page, also with
  *   `preventScroll`. A focus that the reader moved stays.
@@ -139,7 +137,6 @@ function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () =
 export function PanelSurface<P extends PanelMotion>({
 	role = 'dialog',
 	motion,
-	focusAt,
 	onOpenComplete,
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledby,
@@ -166,21 +163,29 @@ export function PanelSurface<P extends PanelMotion>({
 	// The backdrop of each family is the one of the panel group.
 	const surface = useReaderSurface()
 
-	const preset = motion(usePrefersReducedMotion())
+	const { delayFocus: arrival = false, ...preset } = motion(usePrefersReducedMotion())
 
 	const rootRef = useRef<HTMLDivElement>(null)
 
-	const arrival = focusAt === 'arrival'
-
 	// The focus of the target at the arrival, one for each open. The root holds
-	// the focus until the panel is in its place.
-	const focusArrival = useMemo(
-		() =>
-			delayFocus(() => (open && arrival ? initialFocus?.current : null), {
-				from: () => rootRef.current,
-			}),
-		[open, arrival, initialFocus],
-	)
+	// the focus until the panel is in its place. A close cancels it.
+	const arrivalFocusRef = useRef<DelayedFocus | null>(null)
+
+	useLayoutEffect(() => {
+		if (!open || !arrival) return
+
+		const land = delayFocus(() => initialFocus?.current, { from: () => rootRef.current })
+
+		arrivalFocusRef.current = land
+
+		return () => {
+			land.cancel()
+
+			arrivalFocusRef.current = null
+		}
+	}, [open, arrival, initialFocus])
+
+	const focusArrival = () => arrivalFocusRef.current?.()
 
 	const { onAnimationComplete } = useOpenComplete(open, preset.animate, () => {
 		focusArrival()
