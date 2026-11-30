@@ -6,6 +6,7 @@ import {
 	type Ref,
 	type RefObject,
 	useCallback,
+	useLayoutEffect,
 	useMemo,
 	useReducer,
 	useRef,
@@ -72,8 +73,8 @@ type CalendarPickerResult = {
  * zone refs, their `handleHeaderKeyDown`/`handleGridKeyDown` handlers, and the
  * active-view `viewConfig`.
  * @remarks Each open reseeds the view to the current year during render, so the
- * first open frame shows the fresh view. It then focuses the grid (selected cell
- * first) after a frame. The grid is one Tab stop, on the selected cell. The focus
+ * first open frame shows the fresh view. The grid attach focuses the grid
+ * (selected cell first), and so does the commit of a new view. The grid is one Tab stop, on the selected cell. The focus
  * model is sealed (`stopPropagation`), so arrows don't leak to the calendar
  * underneath.
  */
@@ -133,33 +134,51 @@ export function useCalendarPicker({
 		stopPropagation: true,
 	})
 
-	// Returns the frame, so the grid ref callback can cancel it on detach.
-	const focusGrid = useCallback(
-		() =>
-			requestAnimationFrame(() => {
-				const grid = gridRef.current
+	// Focuses the selected cell, else the first enabled cell. The focus scrolls
+	// nothing: the popover mounts the grid at the origin of its wrapper, and
+	// Floating UI places it a microtask later.
+	const focusGrid = useCallback(() => {
+		const grid = gridRef.current
 
-				if (!grid) return
+		if (!grid) return
 
-				const selected = grid.querySelector<HTMLElement>(SELECTED_CELL)
+		const selected = grid.querySelector<HTMLElement>(SELECTED_CELL)
 
-				focusFromInput(selected ?? grid.querySelector<HTMLElement>('button:not(:disabled)'))
-			}),
-		[],
-	)
+		focusFromInput(selected ?? grid.querySelector<HTMLElement>('button:not(:disabled)'), {
+			preventScroll: true,
+		})
+	}, [])
 
 	// The callback lists `open`, so React attaches the grid again on each open
 	// and each close. A reopen during the exit animation keeps the same grid
 	// node, and the open attach still focuses it and restores its Tab stop.
-	const attachGrid = useCallback(() => {
-		if (!open) return
+	// React attaches the grid after its cells, so the attach can focus a cell.
+	// The callback returns no cleanup, so React calls the old callback with
+	// `null` on each detach. A detach does nothing: the close clears
+	// `gridMounted`, and a detach that set it again would seat no Tab stop on
+	// the next grid.
+	const attachGrid = useCallback(
+		(node: HTMLDivElement | null) => {
+			if (!open || !node) return
 
-		setGridMounted(true)
+			setGridMounted(true)
 
-		const frame = focusGrid()
+			focusGrid()
+		},
+		[open, focusGrid],
+	)
 
-		return () => cancelAnimationFrame(frame)
-	}, [open, focusGrid])
+	// A change of view replaces the cells. A handler that changes the view sets
+	// this flag, and the commit of the new cells focuses the grid.
+	const focusAfterCommit = useRef(false)
+
+	useLayoutEffect(() => {
+		if (!focusAfterCommit.current) return
+
+		focusAfterCommit.current = false
+
+		focusGrid()
+	})
 
 	const composedGridRef = useComposedRefs(gridRef, attachGrid)
 
@@ -181,7 +200,7 @@ export function useCalendarPicker({
 			onCenter: () => {
 				dispatch({ type: 'showYears' })
 
-				focusGrid()
+				focusAfterCommit.current = true
 			},
 			cells: monthLabels.map((label, index) => ({
 				key: label,
@@ -214,7 +233,7 @@ export function useCalendarPicker({
 			onCenter: () => {
 				dispatch({ type: 'showMonths' })
 
-				focusGrid()
+				focusAfterCommit.current = true
 			},
 			// The decade and one year on each side. A year outside 1 to 9999 stays in
 			// the grid as a disabled cell. The grid then keeps its three columns and
@@ -231,7 +250,7 @@ export function useCalendarPicker({
 					onSelect: () => {
 						dispatch({ type: 'selectYear', year: cellYear })
 
-						focusGrid()
+						focusAfterCommit.current = true
 					},
 				}
 			}),
