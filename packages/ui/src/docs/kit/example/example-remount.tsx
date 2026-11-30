@@ -28,7 +28,7 @@ const messages = defineMessages({
 })
 
 /**
- * The button of the frame that mounts the instance again: a soft red button
+ * The button of the frame that mounts the instance again: a bare red button
  * with the label of `kind`. It is outside the instance, so it keeps the focus
  * when the instance mounts again.
  */
@@ -44,7 +44,7 @@ export function RemountButton({
 	const intl = useIntl()
 
 	return (
-		<Button ref={ref} variant="soft" color="red" size="sm" className="me-2" onClick={onRemount}>
+		<Button ref={ref} variant="bare" color="red" size="sm" className="me-2" onClick={onRemount}>
 			{intl.formatMessage(messages[kind])}
 		</Button>
 	)
