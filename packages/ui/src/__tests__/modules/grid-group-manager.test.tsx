@@ -100,6 +100,18 @@ describe('group manager reducers', () => {
 
 		expect(zones[2]?.columnIds).toEqual(['d'])
 	})
+
+	it('puts a shared column only in the zone of the group that owns it', () => {
+		const shared: GridColumnGroup[] = [
+			{ id: 'a', columns: ['x', 'y'] },
+			{ id: 'b', columns: ['y', 'z'] },
+		]
+
+		const zones = buildManagerZones(shared, ['x', 'y', 'z', 'w'])
+
+		// The first group that lists `y` owns it, as in the header band.
+		expect(zones.map((z) => z.columnIds)).toEqual([['x', 'y'], ['z'], ['w']])
+	})
 })
 
 describe('group manager drag helpers', () => {
