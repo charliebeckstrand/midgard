@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { type PlotTabStopProps, usePlotTabStop } from '../../hooks/use-plot-tab-stop'
 import { fireEvent, renderUI, screen } from '../helpers'
 
-/** A region with a live cursor, so Escape leaves it, and a control after it. */
-function Plot() {
+/** A region with a live cursor, so Escape leaves it. */
+function Region({ label }: { label: string }) {
 	const { leave, onBlur } = usePlotTabStop(true, () => {})
 
 	// The modules spread the tab stop onto the region in the same way.
@@ -15,9 +15,14 @@ function Plot() {
 		onBlur,
 	}
 
+	return <div role="img" aria-label={label} {...tabStop} />
+}
+
+/** One region and a control after it. */
+function Plot() {
 	return (
 		<>
-			<div role="img" aria-label="Plot" {...tabStop} />
+			<Region label="Plot" />
 			<button type="button">After</button>
 		</>
 	)
@@ -91,5 +96,31 @@ describe('usePlotTabStop', () => {
 		expect(fireEvent.keyDown(document.body, { key: 'Tab' })).toBe(true)
 
 		expect(document.activeElement).toBe(document.body)
+	})
+
+	it('drops the Tab return of a region when a click moves focus to another region', () => {
+		renderUI(
+			<>
+				<Region label="First" />
+				<Region label="Second" />
+			</>,
+		)
+
+		const first = screen.getByRole('img', { name: 'First' })
+
+		const second = screen.getByRole('img', { name: 'Second' })
+
+		first.focus()
+
+		fireEvent.keyDown(first, { key: 'Escape' })
+
+		// A click moves focus with no key press.
+		second.focus()
+
+		fireEvent.keyDown(second, { key: 'Escape' })
+
+		expect(fireEvent.keyDown(document.body, { key: 'Tab' })).toBe(false)
+
+		expect(document.activeElement).toBe(second)
 	})
 })
