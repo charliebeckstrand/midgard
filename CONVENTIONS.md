@@ -163,7 +163,7 @@ A feature prop follows these rules:
 - The options type ends in `Options`. It does not end in `Config`, and it is not a bare noun such as `Crosshair`.
 - A value that has an effect only while the feature is on goes into the options object. It is not a sibling prop. Examples are a label, a tooltip flag, a swipe flag, and a detail function.
 - One shorthand arm is permitted for the key that consumers set most, such as a legend placement (`legend="bottom"`) or the content of a `TooltipProp`.
-- A component reads the prop through `resolveOption(value, defaults)` (`utilities/resolve-option.ts`). The function gives the merged options, or `null` when the feature is off. A component does not write its own `typeof x === 'object'` check.
+- A component reads the prop through `resolveOption(value, defaults)` (`utilities/resolve-option.ts`). The function gives the merged options, or `null` when the feature is off. A component does not write its own `typeof x === 'object'` check. A prop with a shorthand arm first changes the shorthand into its options object, such as `'bottom'` into `{ placement: 'bottom' }`. That check of the shorthand is the only check of the type that the component writes. A `TooltipProp` reads through `resolveTooltip`, because a `ReactElement` is an object too.
 - The opposite spelling `Options | false` (on by default) becomes `boolean | Options` with `@defaultValue true`.
 
 `prop-vocabulary-boundary.test.ts` reads each public props type and options type with the checker. It holds each row that has an entry in the last column, except the `onChange` row, because a native `onChange` is correct on an input. A key of a React base keeps its name, such as the native `onKeyPress`.
