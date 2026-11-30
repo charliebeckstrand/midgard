@@ -1,10 +1,10 @@
 'use client'
 
-import { ArrowUpDown, EllipsisVertical, Lock, Pin } from 'lucide-react'
+import { EllipsisVertical, Lock, Pin } from 'lucide-react'
 import { type ReactElement, type ReactNode, useCallback, useMemo, useState } from 'react'
 import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
-import { List, ListHandle, ListItem } from '../../components/list'
+import { List, ListHandle, ListItem, ListItemMenu } from '../../components/list'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '../../components/menu'
 import { SearchInput } from '../../components/search-input'
 import { useDirectionScope } from '../../primitives/direction/context'
@@ -19,16 +19,13 @@ import { columnLabel } from './engine/grid-column/label'
 import { gridMessages } from './engine/grid-messages'
 import { effectivePinSide, type PinSide, pinMenuChoices } from './engine/grid-pin/overrides'
 import { applyColumnReorder } from './engine/grid-reorder-compute'
-import type { GridItemMoves } from './engine/grid-reorder-move'
 import { type PinColumn, pinChoiceIcon } from './grid-context-menu-utilities'
 import type { GridPreferences } from './grid-data-types'
 import { GridGroupManager } from './grid-group-manager'
 import type { GridColumnGroup } from './grid-group-types'
 import { GridManagerCheckboxRow } from './grid-manager-checkbox-row'
-import { GridManagerMoveMenu } from './grid-manager-move-menu'
 import type { GridColumnManagerItem } from './types'
 import { isColumnShown, useGridColumnVisibility } from './use-grid-column-visibility'
-import { useGridItemMoves } from './use-grid-item-moves'
 
 /**
  * Whether the manager serves a right-to-left grid. The pin labels and their
@@ -181,35 +178,6 @@ function GridColumnPinControl({
 	)
 }
 
-/** Props for {@link GridColumnMoveControl}. @internal */
-type GridColumnMoveControlProps = {
-	item: GridColumnManagerItem
-	moves: GridItemMoves
-}
-
-/**
- * Per-column move control of the orderable list: the path of the drag grip
- * with no drag (see {@link GridManagerMoveMenu}). Its trigger takes the look
- * of the pin control beside it.
- *
- * @internal
- */
-function GridColumnMoveControl({ item, moves }: GridColumnMoveControlProps) {
-	const intl = useIntl()
-
-	return (
-		<GridManagerMoveMenu itemKey={String(item.id)} moves={moves}>
-			<button
-				type="button"
-				className={k().pin}
-				aria-label={intl.formatMessage(reorderMessages.moveHandle, { item: columnLabel(item) })}
-			>
-				<Icon icon={ArrowUpDown} />
-			</button>
-		</GridManagerMoveMenu>
-	)
-}
-
 /**
  * Leading slot for a frozen row, aligned to where a scrolling row's drag grip
  * sits:
@@ -310,8 +278,8 @@ type GridColumnManagerOrderableListProps = {
  * The flat orderable-column region: a checkbox row per scrolling column,
  * drag-sortable when `reorderable` and read-only otherwise (no drag handles).
  * Each row toggles its column's hidden state and, with `onPinChange`, carries a
- * trailing pin control. A reorderable row also carries a move control, the
- * path of the grip with no drag (see {@link GridColumnMoveControl}). Columns
+ * trailing pin control. A reorderable row also carries the move menu of the
+ * list, the path of the grip with no drag (see {@link ListItemMenu}). Columns
  * with `hideable: false` show but can't be unchecked, also when the hidden set
  * names them.
  *
@@ -328,22 +296,18 @@ function GridColumnManagerOrderableList({
 }: GridColumnManagerOrderableListProps) {
 	const intl = useIntl()
 
-	const describe = useCallback(
-		(col: GridColumnManagerItem) =>
-			intl.formatMessage(gridMessages.columnName, { column: columnLabel(col) }),
-		[intl],
-	)
-
-	const moves = useGridItemMoves({ items, getKey, commit: onReorder, describe })
-
-	// The row places the grip itself, and its suffix holds the move menu of the
-	// manager in place of the `ListItemMenu` of the list.
+	// The row places the grip and the move menu itself, so that the move menu
+	// comes before the pin control. Both render nothing in a read-only list. The
+	// content area of the row holds a checkbox with its own name, so the menu
+	// button takes the name of the column.
 	const renderRow = (col: GridColumnManagerItem) => (
 		<ListItem
 			prefix={<ListHandle />}
 			suffix={
 				<>
-					{reorderable && items.length > 1 && <GridColumnMoveControl item={col} moves={moves} />}
+					<ListItemMenu
+						aria-label={intl.formatMessage(reorderMessages.moveHandle, { item: columnLabel(col) })}
+					/>
 					{onPinChange && (
 						<GridColumnPinControl
 							item={col}
@@ -367,8 +331,7 @@ function GridColumnManagerOrderableList({
 
 	// A read-only list has no `onReorder`, so no grip renders. The reorderable
 	// list inserts no handle and no move menu (`handle={false}`): each row places
-	// its grip and the move menu of the manager. It commits moves through
-	// `onReorder`.
+	// them. It commits moves through `onReorder`.
 	return reorderable ? (
 		<List
 			items={items}
