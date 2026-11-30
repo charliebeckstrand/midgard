@@ -21,7 +21,11 @@ function scrollsOn(node: HTMLElement): boolean {
 	)
 }
 
-/** Options for {@link useScrollRegion}: the accessible name the region takes while it scrolls. */
+/**
+ * Options for {@link useScrollRegion}: the accessible name the region takes while it scrolls.
+ *
+ * @internal
+ */
 export type ScrollRegionOptions = {
 	/**
 	 * The accessible name of the region. While the container overflows, it
@@ -68,6 +72,8 @@ export type ScrollRegionOptions = {
  *
  * <div ref={scrollRegionRef} className="overflow-x-auto">
  * ```
+ *
+ * @internal
  */
 export function useScrollRegion(options: ScrollRegionOptions = {}): RefCallback<HTMLElement> {
 	const { label, labelledBy } = options

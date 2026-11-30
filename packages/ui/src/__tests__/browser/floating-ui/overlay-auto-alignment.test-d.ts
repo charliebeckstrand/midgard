@@ -2,7 +2,7 @@ import { describe, expectTypeOf, it } from 'vitest'
 import type { DatePickerProps } from '../../../components/date-picker'
 import type { PopoverProps } from '../../../components/popover'
 import type { TooltipProps } from '../../../components/tooltip'
-import type { FloatingPlacement } from '../../../hooks'
+import type { FloatingPlacement } from '../../../hooks/use-floating-panel'
 
 describe('the placement prop of Popover, Tooltip, and DatePicker', () => {
 	it('types placement as FloatingPlacement', () => {

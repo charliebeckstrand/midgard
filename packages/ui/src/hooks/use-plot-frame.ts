@@ -36,6 +36,8 @@ import { observeResizeBeforePaint } from '../utilities/observe-resize-before-pai
  * horizontal and vertical margin is one. Its optional `wide` step takes other
  * margins from a pixel width and up. An example is a column of labels beside
  * the circle where the width holds it.
+ *
+ * @internal
  */
 export type FrameSizing =
 	| { mode: 'fixed'; height: number }
@@ -61,6 +63,8 @@ export type FrameSizing =
 /**
  * The margins of a `content` frame from `from` px wide and up. Below that width
  * the frame keeps its own margins.
+ *
+ * @internal
  */
 export type FrameStep = { from: number; hMargin: number; vMargin: number }
 
@@ -80,6 +84,8 @@ type ContentReserve = { offset: number; min: number }
  * `from` px wide and up, through a container query. A `fixed` or `fill` frame
  * reserves nothing, because its height is a pixel value the box takes
  * directly.
+ *
+ * @internal
  */
 export type FrameReserve =
 	| { mode: 'aspect'; ratio: number }
@@ -200,6 +206,8 @@ function aspectHeight(width: number, ratio: number, exact: boolean): number {
  * the plot node. It is intersected with the object-ref view whose `.current`
  * readers of the live node keep dereferencing. Those readers are tooltip
  * hit-testing and hover geometry.
+ *
+ * @internal
  */
 export type PlotFrameRef = RefCallback<HTMLDivElement> & RefObject<HTMLDivElement | null>
 
@@ -262,6 +270,8 @@ function sameSize(a: FrameSize, b: FrameSize): boolean {
  * readable through `.current`. An unmeasured `width` stays `0`, which renders
  * the frame shell without marks for that first paint (server and client agree,
  * so no hydration mismatch).
+ *
+ * @internal
  */
 export function usePlotFrame(
 	width: number | undefined,

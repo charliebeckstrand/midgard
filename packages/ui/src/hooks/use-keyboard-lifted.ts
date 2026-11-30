@@ -40,6 +40,8 @@ import { useAnimationFrame } from './use-animation-frame'
  * - `drop(describe)`: drops the lift and announces "Dropped".
  * - `refocus(id)`: refocuses after a reorder and keeps the lift through the blur.
  * - `onBlur`: clears the lift unless a reorder is in flight.
+ *
+ * @internal
  */
 export function useKeyboardLifted<O>(focus: (id: string) => void, enabled: boolean) {
 	const intl = useIntl()

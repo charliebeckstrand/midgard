@@ -62,6 +62,8 @@ function startSettlePoll(
  * canceled on unmount and on each new call (only the latest callback runs).
  * @returns A stable scheduler `(callback) => void`; the callback runs once the
  * viewport settles, or synchronously when no virtual keyboard is involved.
+ *
+ * @internal
  */
 export function useKeyboardSettled() {
 	const frame = useAnimationFrame()

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useVirtualWindow } from '../../hooks'
+import { useVirtualWindow } from '../../hooks/use-virtual-window'
 import { act, frames, getSlot, renderUI, waitFor } from '../helpers'
 import { settledValue } from './helpers/sample'
 import { once } from './helpers/signals'
