@@ -65,6 +65,17 @@ describe('MapPlat keyboard navigation', () => {
 		expect(plot?.querySelector('[tabindex]')).toBeNull()
 	})
 
+	it('rings the plot inside its box, over the drawing', () => {
+		const { plot } = renderNavigable(categoricalPlat())
+
+		// `focus.overlay`, as on the chart plot: a box that clips, such as a
+		// dashboard tile, cuts the outset `focus.ring`. The ring is on `::after`,
+		// which the `relative` plot holds.
+		expect(plot).toHaveClass('relative', 'after:ring-inset', 'focus-visible:after:ring-2')
+
+		expect(plot).not.toHaveClass('focus-visible:outline-offset-2')
+	})
+
 	it('enters at the first region on the first arrow rather than stepping past it', () => {
 		const { container, plot } = renderNavigable(categoricalPlat())
 

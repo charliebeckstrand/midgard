@@ -95,7 +95,8 @@ export const chartMessages: MessageSet<ChartValues> = defineMessages<ChartValues
 	legend: {
 		id: 'ui.chart.legend',
 		defaultMessage: 'Legend',
-		description: 'The name of the legend of a chart, which names the series by their colors.',
+		description:
+			'The name of the legend of a chart or a map, which names the series or the categories by their colors.',
 	},
 	previousEntries: {
 		id: 'ui.chart.previousEntries',

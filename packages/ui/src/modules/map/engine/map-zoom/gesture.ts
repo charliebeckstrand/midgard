@@ -97,7 +97,7 @@ export function pointerMidpoint(a: MapPoint2D, b: MapPoint2D): MapPoint2D {
 	return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
 }
 
-/** What a key does to the scale, on the plot region's own tab stop. @internal */
+/** What a zoom key on the tab stop of the plot, or a zoom button, does to the scale. @internal */
 export type MapZoomKey = 'in' | 'out' | 'fit'
 
 /**
