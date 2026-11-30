@@ -25,6 +25,7 @@ import {
 	type GridWindowRowProps,
 	rowClickableClass,
 	rowShellProps,
+	specialCellClass,
 	treeRowProps,
 } from './engine/grid-row/shell'
 import { fitCellProps } from './engine/grid-sizing/fit-styles'
@@ -34,19 +35,6 @@ import type { GridRowsProps } from './grid-row'
 import { GridRowSpecialCell } from './grid-row-special-cell'
 import type { GridColumn } from './types'
 import { useGridRevealHold } from './use-grid-reveal-hold'
-
-/**
- * A leaf cell's `<td>` class by column kind: the kata class of the selection or
- * the actions cell, as on a flat row. The reveal wrappers inherit its alignment.
- * @internal
- */
-function leafCellClass<T>(col: GridColumn<T>): string | undefined {
-	if (col.selectable) return k.cell.select
-
-	if (col.actions && !isNewRowAddColumn(col.id)) return k.cell.actions
-
-	return undefined
-}
 
 /** Props for {@link GridGroupLeafRow}. @internal */
 type GridGroupLeafRowProps<T> = {
@@ -221,7 +209,9 @@ function GridGroupLeafCell<T>({
 			className={cn(
 				cellRoving && dataCell && k.cell.rovable,
 				leading && k.row.group.rail[color ?? 'neutral'],
-				leafCellClass(col),
+				// The class of a special column, as on a flat row. The reveal wrappers
+				// inherit its alignment.
+				specialCellClass(col),
 				fit.className,
 				pinned.className,
 				cellProps?.className,
