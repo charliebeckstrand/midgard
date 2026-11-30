@@ -96,7 +96,7 @@ export function IndexRail({
 
 	const groups = getGroups(sections, isOpen, useRoom(railRef), icons)
 
-	const entries = getEntries(groups)
+	const entries = getEntries(groups, icons)
 
 	const jump = (entry: RailEntry) => {
 		if (bodyRef.current) scrollToEntry(bodyRef.current, entry)
@@ -104,10 +104,7 @@ export function IndexRail({
 
 	const { revealed, from, bubble, selected, pointed, at, handlers } = useRailGesture(entries, jump)
 
-	// Without the icons, the mark of a section is a gap that shows nothing, so a mouse on it shows no bubble.
 	const hint = entries.find((entry) => toKey(entry) === pointed)
-
-	const hinted = hint !== undefined && (icons || hint.letter !== undefined)
 
 	return (
 		<div ref={railRef} aria-hidden data-slot="index-rail" className="flex flex-col justify-center">
@@ -133,8 +130,8 @@ export function IndexRail({
 					))}
 					{/* A mouse shows the bubble of the mark under it, and a press the bubble of its selection. */}
 					<RailBubble
-						entry={hinted ? hint : entries.find((entry) => toKey(entry) === selected)}
-						visible={bubble || hinted}
+						entry={hint ?? entries.find((entry) => toKey(entry) === selected)}
+						visible={bubble || hint !== undefined}
 						at={at}
 					/>
 				</div>

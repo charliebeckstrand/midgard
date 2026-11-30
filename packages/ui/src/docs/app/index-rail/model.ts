@@ -93,10 +93,15 @@ export function getGroups(
 	return icons && fits(sectionsOnly, room, mark) ? sectionsOnly : []
 }
 
-/** The entries of `groups` in the order of the rail: each section, and after it each of its letters. */
-export function getEntries(groups: readonly RailGroup[]): RailEntry[] {
+/**
+ * The entries of `groups` in the order of the rail: each section, and after
+ * it each of its letters. A rail without `icons` has a gap for each section,
+ * and a gap shows nothing, so it is not an entry: such a rail has the letters
+ * only.
+ */
+export function getEntries(groups: readonly RailGroup[], icons = true): RailEntry[] {
 	return groups.flatMap(({ section, letters }) => [
-		{ section },
+		...(icons ? [{ section }] : []),
 		...letters.map((letter) => ({ section, letter })),
 	])
 }
