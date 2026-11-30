@@ -158,9 +158,9 @@ function ShowCode({
 
 	return (
 		<Collapse animate="slide" open={open} onOpenChange={(next) => change(() => next)}>
-			<div className="flex items-center border-t border-zinc-200 dark:border-zinc-800">
+			<div className="flex items-center justify-between border-t border-zinc-200 dark:border-zinc-800">
 				<CollapseTrigger
-					className="flex flex-1 px-4 py-2 text-sm focus-visible:-outline-offset-2 not-aria-expanded:rounded-es-[calc(var(--radius-lg)-1px)]"
+					className="flex px-4 py-2 text-sm focus-visible:-outline-offset-2 not-aria-expanded:rounded-es-[calc(var(--radius-lg)-1px)]"
 					onPointerEnter={warm}
 					onPointerDown={warm}
 					onFocus={warm}
