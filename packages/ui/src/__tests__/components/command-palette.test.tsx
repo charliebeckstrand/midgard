@@ -12,8 +12,8 @@ import {
 	type CommandPaletteProps,
 	CommandPaletteText,
 	useCommandPaletteDeferredQuery,
-	useCommandPaletteQuery,
 } from '../../components/command-palette'
+import { useCommandPaletteQuery } from '../../components/command-palette/use-command-palette-query'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
 import { VirtualItemSourceContext } from '../../primitives/virtual-options/context'

@@ -9,6 +9,8 @@ import { useDeferredQuery, useQuery } from '../../primitives/query/context'
  *
  * @see {@link useCommandPaletteDeferredQuery} for a consumer that reads only
  *   `deferredQuery`.
+ *
+ * @internal
  */
 export function useCommandPaletteQuery() {
 	return useQuery()
@@ -18,10 +20,9 @@ export function useCommandPaletteQuery() {
  * Deferred query of the enclosing `CommandPalette`. Filter the items against it
  * to keep typing responsive.
  *
- * @returns The same text as `deferredQuery` of {@link useCommandPaletteQuery}.
- * @remarks A consumer of {@link useCommandPaletteQuery} renders for each
- *   keystroke and again when the deferred query follows. A consumer of this hook
- *   renders only when the deferred query changes.
+ * @returns The deferred text of the query.
+ * @remarks A consumer of this hook renders only when the deferred query
+ *   changes, and not for each keystroke.
  */
 export function useCommandPaletteDeferredQuery() {
 	return useDeferredQuery()
