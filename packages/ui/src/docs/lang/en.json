@@ -1031,10 +1031,6 @@
 		"defaultMessage": "The new search ships with **filters** and *saved queries*.",
 		"description": "A word of the demo data in the docs: the word for \"summary\" in the domain \"wysiwyg-draft\", in modules/wysiwyg/drafts.ts."
 	},
-	"docs.demo.002474e36821": {
-		"defaultMessage": "Badge",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.005d0b7e5c26": {
 		"defaultMessage": "pnpm install",
 		"description": "Text of a demo in the docs, in components/code/inline-with-text.tsx, components/code/playground.tsx."
@@ -1251,14 +1247,6 @@
 		"defaultMessage": "Accept the terms of service",
 		"description": "Text of a demo in the docs, in components/checkbox/read-only.tsx."
 	},
-	"docs.demo.0cd3ab18f5f6": {
-		"defaultMessage": "Icon button",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
-	"docs.demo.0d269385dc9a": {
-		"defaultMessage": "Description list",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.0d7e88302090": {
 		"defaultMessage": "Try ''aquarium'' or ''lighthouse''",
 		"description": "Text of a demo in the docs as placeholder, in components/address-input/business-search.tsx."
@@ -1391,10 +1379,6 @@
 		"defaultMessage": "Enter a project name.",
 		"description": "Text of a demo in the docs as validate, in components/dialog/with-form.tsx."
 	},
-	"docs.demo.14f34284b054": {
-		"defaultMessage": "Slider",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.1509f561f241": {
 		"defaultMessage": "Save",
 		"description": "Text of a demo in the docs as aria-label, in components/button/disabled.tsx, components/button/playground.tsx, components/card/playground.tsx and 7 more."
@@ -1486,10 +1470,6 @@
 	"docs.demo.18fe6798720f": {
 		"defaultMessage": "Midgard",
 		"description": "Text of a demo in the docs as label, in components/sidebar/sections.tsx."
-	},
-	"docs.demo.194535a5e1d9": {
-		"defaultMessage": "Stat",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.1948c305fd30": {
 		"defaultMessage": "Show cart",
@@ -1598,10 +1578,6 @@
 	"docs.demo.1e0d6eb355cf": {
 		"defaultMessage": "Your trial ends in 3 days",
 		"description": "Text of a demo in the docs as title, in components/alert/playground.tsx."
-	},
-	"docs.demo.1e199cc42976": {
-		"defaultMessage": "Stat label",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.1e98a489075b": {
 		"defaultMessage": "Pickup date",
@@ -1831,10 +1807,6 @@
 		"defaultMessage": "Formatting",
 		"description": "Text of a demo in the docs as aria-label, in components/toolbar/playground.tsx."
 	},
-	"docs.demo.29ee089cceca": {
-		"defaultMessage": "Segment",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.2a36428839a3": {
 		"defaultMessage": "Violet",
 		"description": "Text of a demo in the docs as label, in components/shiny-text/colors.tsx."
@@ -1850,10 +1822,6 @@
 	"docs.demo.2a485f271d9d": {
 		"defaultMessage": "Last close reason:",
 		"description": "Text of a demo in the docs, in components/toast/dismiss-reason.tsx."
-	},
-	"docs.demo.2a7dfeb2f2b0": {
-		"defaultMessage": "Radio",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.2acc2c47a0c2": {
 		"defaultMessage": "Revenue by month",
@@ -1877,7 +1845,7 @@
 	},
 	"docs.demo.2bd873d6c734": {
 		"defaultMessage": "Breadcrumb",
-		"description": "Text of a demo in the docs as label, in components/breadcrumb/playground.tsx, primitives/skeleton/skeleton-variants.tsx, providers/ui/replaced-icons.tsx."
+		"description": "Text of a demo in the docs, in components/breadcrumb/playground.tsx, providers/ui/replaced-icons.tsx."
 	},
 	"docs.demo.2bf63d817630": {
 		"defaultMessage": "Margin",
@@ -1967,10 +1935,6 @@
 		"defaultMessage": "Metros",
 		"description": "Text of a demo in the docs as label, in modules/map/geofence/polygon.tsx."
 	},
-	"docs.demo.30f095a6b94c": {
-		"defaultMessage": "Sparkline",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.310ca503ef36": {
 		"defaultMessage": "Month",
 		"description": "Text of a demo in the docs as aria-label, title, in components/tabs/overflow.tsx, modules/dashboard/widgets.tsx."
@@ -1998,10 +1962,6 @@
 	"docs.demo.32a6245cdb94": {
 		"defaultMessage": "Returns are free within 30 days of delivery. Print the prepaid label from your order page.",
 		"description": "Text of a demo in the docs, in components/collapse/trigger-label.tsx."
-	},
-	"docs.demo.32d7e8208247": {
-		"defaultMessage": "Control",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.331551b0de41": {
 		"defaultMessage": "Pending",
@@ -2127,10 +2087,6 @@
 		"defaultMessage": "Right-click a bar",
 		"description": "Text of a demo in the docs as mouseText, in modules/chart/context-menu-items.tsx."
 	},
-	"docs.demo.39921a740bf2": {
-		"defaultMessage": "Switch",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.39b7370f30a3": {
 		"defaultMessage": "Age",
 		"description": "Text of a demo in the docs as label, in modules/query/data.ts, modules/query/filter-rows.tsx."
@@ -2231,10 +2187,6 @@
 		"defaultMessage": "Double-click a cell to edit it, then press Enter or Tab to save and move.",
 		"description": "Text of a demo in the docs as mouseText, in modules/grid/editing/cell-scope-and-spreadsheet-keys.tsx."
 	},
-	"docs.demo.3e5b90ae053f": {
-		"defaultMessage": "Chart",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.3e8f480a6a54": {
 		"defaultMessage": "Test the checkout flow",
 		"description": "Text of a demo in the docs as label, in components/list/handle-at-the-end.tsx, components/list/sortable.tsx, components/list/with-descriptions.tsx."
@@ -2270,10 +2222,6 @@
 	"docs.demo.3fdc9a587693": {
 		"defaultMessage": "Column",
 		"description": "Text of a demo in the docs as aria-label, in components/context-menu/submenus.tsx."
-	},
-	"docs.demo.3ffd2686dc17": {
-		"defaultMessage": "Shiny text",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.401b5f94c4f4": {
 		"defaultMessage": "The Q2 plan, set in January.",
@@ -2358,10 +2306,6 @@
 	"docs.demo.464c4ffd019e": {
 		"defaultMessage": "Edit",
 		"description": "Text of a demo in the docs as aria-label, label, title, in components/command-palette/commands.tsx, components/context-menu/playground.tsx, components/icon-button/actions.tsx and 9 more."
-	},
-	"docs.demo.467065a16a2e": {
-		"defaultMessage": "Textarea",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.4709bd3cfc9f": {
 		"defaultMessage": "Write API docs",
@@ -2657,7 +2601,7 @@
 	},
 	"docs.demo.546ebb8eb993": {
 		"defaultMessage": "Filters",
-		"description": "Text of a demo in the docs as aria-label, label, in modules/form/filters/playground.tsx, modules/form/filters/render-props.tsx, modules/form/filters/search-and-status.tsx and 2 more."
+		"description": "Text of a demo in the docs as aria-label, in modules/form/filters/playground.tsx, modules/form/filters/render-props.tsx, modules/form/filters/search-and-status.tsx and 1 more."
 	},
 	"docs.demo.548b0854ca2f": {
 		"defaultMessage": "What''s new in version 2.4",
@@ -3035,10 +2979,6 @@
 		"defaultMessage": "last month",
 		"description": "Text of a demo in the docs, in modules/dashboard/widgets.tsx."
 	},
-	"docs.demo.68344d566701": {
-		"defaultMessage": "Accordion",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.685394345b40": {
 		"defaultMessage": "Ceiling",
 		"description": "Text of a demo in the docs as label, in modules/chart/reference-lines.tsx."
@@ -3141,7 +3081,7 @@
 	},
 	"docs.demo.6f202f54a7b2": {
 		"defaultMessage": "List",
-		"description": "Text of a demo in the docs as label, in components/segment/controlled.tsx, components/segment/disabled-item.tsx, components/segment/playground.tsx and 2 more."
+		"description": "Text of a demo in the docs as label, in components/segment/controlled.tsx, components/segment/disabled-item.tsx, components/segment/playground.tsx and 1 more."
 	},
 	"docs.demo.6f32e692ede0": {
 		"defaultMessage": "Mentions",
@@ -3154,10 +3094,6 @@
 	"docs.demo.6f803e5b52c9": {
 		"defaultMessage": "⌘D",
 		"description": "Text of a demo in the docs, in components/menu/icons-and-shortcuts.tsx."
-	},
-	"docs.demo.6f8f80ed9bb7": {
-		"defaultMessage": "Color panel",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.6fb52fd0eff0": {
 		"defaultMessage": "Sign before you save.",
@@ -3185,7 +3121,7 @@
 	},
 	"docs.demo.707eab0c23ec": {
 		"defaultMessage": "Button",
-		"description": "Text of a demo in the docs as label, in modules/grid/editing/new-row.tsx, primitives/skeleton/skeleton-variants.tsx."
+		"description": "Text of a demo in the docs as label, in modules/grid/editing/new-row.tsx."
 	},
 	"docs.demo.711e723c40ad": {
 		"defaultMessage": "See the Button page",
@@ -3197,7 +3133,7 @@
 	},
 	"docs.demo.71988c4d8e08": {
 		"defaultMessage": "Text",
-		"description": "Text of a demo in the docs as label, in modules/wysiwyg/keyboard-shortcuts.tsx, primitives/skeleton/skeleton-variants.tsx."
+		"description": "Text of a demo in the docs as label, in modules/wysiwyg/keyboard-shortcuts.tsx."
 	},
 	"docs.demo.71bf90935fc2": {
 		"defaultMessage": "Reference",
@@ -3402,10 +3338,6 @@
 	"docs.demo.7b12be43febc": {
 		"defaultMessage": "components",
 		"description": "Text of a demo in the docs as label, in components/tree/nested.tsx."
-	},
-	"docs.demo.7b3f674b625e": {
-		"defaultMessage": "Pagination",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.7b4888049459": {
 		"defaultMessage": "Last name",
@@ -3667,10 +3599,6 @@
 		"defaultMessage": "Workspace ID",
 		"description": "Text of a demo in the docs, in components/input/read-only.tsx."
 	},
-	"docs.demo.88bbc75dfba2": {
-		"defaultMessage": "Progress bar",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.89713b9c9c1b": {
 		"defaultMessage": "Accept",
 		"description": "Text of a demo in the docs as label, in components/confirm/with-body-content.tsx, components/dialog/long-content.tsx."
@@ -3735,10 +3663,6 @@
 		"defaultMessage": "How to reach this person",
 		"description": "Text of a demo in the docs as description, in modules/grid/groups/collapsible-groups.tsx."
 	},
-	"docs.demo.8c54976e7360": {
-		"defaultMessage": "Kanban card",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.8c8001cd83d2": {
 		"defaultMessage": "Click a bar to filter the other tiles",
 		"description": "Text of a demo in the docs as mouseText, in modules/dashboard/widgets.tsx."
@@ -3770,10 +3694,6 @@
 	"docs.demo.8d525e5f158b": {
 		"defaultMessage": "Copied",
 		"description": "Text of a demo in the docs, in components/tooltip/held-open.tsx."
-	},
-	"docs.demo.8d5f22d68f26": {
-		"defaultMessage": "Tab list",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.8d7d54105c3f": {
 		"defaultMessage": "Freight",
@@ -3879,17 +3799,13 @@
 		"defaultMessage": "Red cliffs at sunset",
 		"description": "Text of a demo in the docs as alt, in components/lightbox/photos.ts."
 	},
-	"docs.demo.916dbe1ffd04": {
-		"defaultMessage": "Chart (pie)",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.9196973e506e": {
 		"defaultMessage": "Shipping speed",
 		"description": "Text of a demo in the docs as aria-label, in components/radio/with-descriptions.tsx."
 	},
 	"docs.demo.919767e0eb6d": {
 		"defaultMessage": "Nav",
-		"description": "Text of a demo in the docs as label, in components/nav/links.tsx, primitives/skeleton/skeleton-variants.tsx."
+		"description": "Text of a demo in the docs, in components/nav/links.tsx."
 	},
 	"docs.demo.919bb4cb2182": {
 		"defaultMessage": "Account ID",
@@ -3922,10 +3838,6 @@
 	"docs.demo.92d422bcf4c3": {
 		"defaultMessage": "Upgrade dependencies",
 		"description": "Text of a demo in the docs as title, in data/tasks.ts."
-	},
-	"docs.demo.92f3619ccbb5": {
-		"defaultMessage": "Stat delta",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.936003cea58d": {
 		"defaultMessage": "Typed signature",
@@ -4183,10 +4095,6 @@
 		"defaultMessage": "Highlight color",
 		"description": "Text of a demo in the docs, in components/color/object-value.tsx."
 	},
-	"docs.demo.9d44b3876c3a": {
-		"defaultMessage": "Chat transcript",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.9d5097a83710": {
 		"defaultMessage": "All categories",
 		"description": "Text of a demo in the docs as placeholder, in modules/form/filters/with-date-picker.tsx."
@@ -4202,10 +4110,6 @@
 	"docs.demo.9d839036e32d": {
 		"defaultMessage": "Returns & refunds",
 		"description": "Text of a demo in the docs as title, in components/accordion/items.ts."
-	},
-	"docs.demo.9dcff98e275f": {
-		"defaultMessage": "Timeline",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.9e079c7df9f1": {
 		"defaultMessage": "Search projects",
@@ -4234,10 +4138,6 @@
 	"docs.demo.9efb597c9154": {
 		"defaultMessage": "Fade",
 		"description": "Text of a demo in the docs, in components/tabs/animation.tsx."
-	},
-	"docs.demo.9f29530464f7": {
-		"defaultMessage": "Rating",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.9f2c925bf52c": {
 		"defaultMessage": "Filtered sales dashboard",
@@ -4647,10 +4547,6 @@
 		"defaultMessage": "Only an owner can delete projects.",
 		"description": "Text of a demo in the docs, in components/checkbox/disabled.tsx."
 	},
-	"docs.demo.b34f17f02ecf": {
-		"defaultMessage": "Heading",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.b36c2611dcdf": {
 		"defaultMessage": "Daily",
 		"description": "Text of a demo in the docs as label, in components/radio/controlled.tsx."
@@ -4783,10 +4679,6 @@
 		"defaultMessage": "Invoice",
 		"description": "Text of a demo in the docs, in components/radio/disabled-option.tsx."
 	},
-	"docs.demo.b85f5fabf97d": {
-		"defaultMessage": "Tree",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.b88fc5fc4765": {
 		"defaultMessage": "Costs",
 		"description": "Text of a demo in the docs as yName, in modules/chart/animated.tsx, modules/chart/area/animated.tsx, modules/chart/combo/animated.tsx and 9 more."
@@ -4909,7 +4801,7 @@
 	},
 	"docs.demo.be176b0015c4": {
 		"defaultMessage": "Map",
-		"description": "Text of a demo in the docs as label, in components/segment/disabled-item.tsx, primitives/skeleton/skeleton-variants.tsx."
+		"description": "Text of a demo in the docs, in components/segment/disabled-item.tsx."
 	},
 	"docs.demo.be3702e3f1af": {
 		"defaultMessage": "Card",
@@ -5179,10 +5071,6 @@
 		"defaultMessage": "Off",
 		"description": "Text of a demo in the docs, in components/pdf-viewer/magnifier-settings.tsx, components/tabs/animation.tsx."
 	},
-	"docs.demo.ca8e826d9c2e": {
-		"defaultMessage": "Avatar",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.cabad367a168": {
 		"defaultMessage": "About the address",
 		"description": "Text of a demo in the docs as aria-label, in components/fieldset/label-with-hint.tsx."
@@ -5295,10 +5183,6 @@
 		"defaultMessage": "Options",
 		"description": "Text of a demo in the docs, in components/menu/controlled.tsx, components/menu/disabled-item.tsx, components/menu/icons-and-shortcuts.tsx and 2 more."
 	},
-	"docs.demo.d103a1380b8c": {
-		"defaultMessage": "Checkbox",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.d1170c4935b0": {
 		"defaultMessage": "{length} stops",
 		"description": "Text of a demo in the docs as detail, in modules/map/point/clustering.tsx, modules/map/point/zoomable.tsx. The argument {length} is a value from the code."
@@ -5355,10 +5239,6 @@
 		"defaultMessage": "Origin",
 		"description": "Text of a demo in the docs as detail, in modules/map/point/data.ts."
 	},
-	"docs.demo.d455e53ead1a": {
-		"defaultMessage": "Stepper",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.d475066eed05": {
 		"defaultMessage": "Your draft is saved on this device.",
 		"description": "Text of a demo in the docs as description, in components/toast/severity.tsx."
@@ -5385,7 +5265,7 @@
 	},
 	"docs.demo.d5d0a30b517e": {
 		"defaultMessage": "Calendar",
-		"description": "Text of a demo in the docs as label, in components/segment/controlled.tsx, components/segment/playground.tsx, primitives/skeleton/skeleton-variants.tsx."
+		"description": "Text of a demo in the docs as label, in components/segment/controlled.tsx, components/segment/playground.tsx."
 	},
 	"docs.demo.d624dd1c0a44": {
 		"defaultMessage": "Seven days, north and south routes",
@@ -5546,10 +5426,6 @@
 	"docs.demo.dbb5f6371b6a": {
 		"defaultMessage": "Your account",
 		"description": "Text of a demo in the docs as title, in components/dialog/long-content.tsx."
-	},
-	"docs.demo.dbe0e6cf61fd": {
-		"defaultMessage": "Progress gauge",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.dbebda550bfb": {
 		"defaultMessage": "Delivery details",
@@ -5895,10 +5771,6 @@
 		"defaultMessage": "Promo code",
 		"description": "Text of a demo in the docs, in components/fieldset/severity.tsx."
 	},
-	"docs.demo.ec11f01ae182": {
-		"defaultMessage": "Stat value",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.ec3d9c021c33": {
 		"defaultMessage": "Sign in with your email and password.",
 		"description": "Text of a demo in the docs, in components/tabs/stretch.tsx."
@@ -6141,7 +6013,7 @@
 	},
 	"docs.demo.f7efa7bc1fc5": {
 		"defaultMessage": "Sidebar",
-		"description": "Text of a demo in the docs as label, in components/nav/links.tsx, primitives/skeleton/skeleton-variants.tsx."
+		"description": "Text of a demo in the docs, in components/nav/links.tsx."
 	},
 	"docs.demo.f830ee28b781": {
 		"defaultMessage": "Depot",
@@ -6166,10 +6038,6 @@
 	"docs.demo.f88a41ed96a3": {
 		"defaultMessage": "Enter a password.",
 		"description": "Text of a demo in the docs, in components/password-input/validation.tsx."
-	},
-	"docs.demo.f89bef2f30b1": {
-		"defaultMessage": "Stat description",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.f8f4a5eeac9f": {
 		"defaultMessage": "Add a country code, such as +1.",
