@@ -155,8 +155,20 @@ Do not declare a key again when the base gives it. `Omit<ComponentProps<'div'>, 
 | The close of an enclosing surface when an item acts | `closeOn<Event>`, default `true`: `closeOnAction`, `closeOnSelect`, `closeOnClick` | `preventClose` |
 | A function that makes the text of a number | `formatValue`, as on Odometer and on TimeAgo, whose function gets the age in milliseconds | `format`, which holds a spec such as a token or `Intl` options |
 | The grip that starts the drag of a part | `handle`, as on Drawer, Sheet, `GridReorder`, and a List with `onReorder` | `sortable` beside `onReorder`. A `sortable` with no `onReorder` lets a part sort by value and keeps its name, as `GridColumn.sortable` does |
+| A feature that a consumer can switch on, switch off, or tune | One prop, `feature?: boolean \| <Owner><Feature>Options`, that the component reads through `resolveOption` | `<Options> \| false`. An options type that ends in `Config` or is a bare noun, such as `Crosshair`. A sibling prop that has an effect only while the feature is on, such as `clearLabel` beside `clearable` |
+
+A feature prop follows these rules:
+
+- `true` gives the defaults. `false` or an absent prop gives the default state of the feature, which the TSDoc states with `@defaultValue`.
+- The options type ends in `Options`. It does not end in `Config`, and it is not a bare noun such as `Crosshair`.
+- A value that has an effect only while the feature is on goes into the options object. It is not a sibling prop. Examples are a label, a tooltip flag, a swipe flag, and a detail function.
+- One shorthand arm is permitted for the key that consumers set most, such as a legend placement (`legend="bottom"`) or the content of a `TooltipProp`.
+- A component reads the prop through `resolveOption(value, defaults)` (`utilities/resolve-option.ts`). The function gives the merged options, or `null` when the feature is off. A component does not write its own `typeof x === 'object'` check.
+- The opposite spelling `Options | false` (on by default) becomes `boolean | Options` with `@defaultValue true`.
 
 `prop-vocabulary-boundary.test.ts` reads each public props type and options type with the checker. It holds each row that has an entry in the last column, except the `onChange` row, because a native `onChange` is correct on an input. A key of a React base keeps its name, such as the native `onKeyPress`.
+
+The gate also holds the feature row. It finds three breaks: a prop typed `<Options> | false`, an options type whose name does not end in `Options`, and a sibling prop. A sibling prop has the stem of a feature prop and the suffix `Label`, `Tooltip`, or `Detail`. A state that the table names, such as `loading`, is not a feature. The `PENDING_OPTIONS` list of the gate names each current break with the pull request that removes it.
 
 ## 5. Styling
 
