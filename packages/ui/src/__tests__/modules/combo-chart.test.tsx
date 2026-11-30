@@ -133,12 +133,12 @@ describe('ComboChart', () => {
 		expect(items).toHaveLength(3)
 
 		// Bar wears a rect swatch, area and line the stroke-shaped one. The swatch
-		// is the second span, because the hit-target sibling of the Button leads.
-		expect(items[0]?.querySelector('span:nth-child(2)')).toHaveClass(dan.size.swatch.base)
+		// is the first child of the Button.
+		expect(items[0]?.querySelector(':scope > span:first-child')).toHaveClass(dan.size.swatch.base)
 
-		expect(items[1]?.querySelector('span:nth-child(2)')).toHaveClass(dan.size.swatch.line)
+		expect(items[1]?.querySelector(':scope > span:first-child')).toHaveClass(dan.size.swatch.line)
 
-		expect(items[2]?.querySelector('span:nth-child(2)')).toHaveClass(dan.size.swatch.line)
+		expect(items[2]?.querySelector(':scope > span:first-child')).toHaveClass(dan.size.swatch.line)
 	})
 
 	it('reads an area series where the pointer sits inside its fill', () => {
