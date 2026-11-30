@@ -10,6 +10,7 @@ import type { GeoProjection } from 'd3-geo'
 import { MAP_CANONICAL_WIDTH, MAP_FIT_INSET } from '../map-constants'
 import type { MapTransform } from '../map-zoom/transform'
 import type { MapFeature, MapProjection } from '../types'
+import { frameFit } from './frame'
 import { collection, fitProjectionWidth, resolveProjection } from './resolve'
 
 /**
@@ -56,11 +57,10 @@ export function canonicalFit(spec: MapProjection, features: MapFeature[]): MapCa
 
 /**
  * The measured fit: the transform that puts the canonical frame in a `width` ×
- * `height` box. It is the scale that meets the box less {@link MAP_FIT_INSET}
- * on each side, and the offset that centers the remainder. Inside the inset,
- * this is the SVG default, `preserveAspectRatio="xMidYMid meet"`. Before the box
- * is measured, the plat draws the canonical frame in an SVG that the inset
- * holds off each edge of the box. The server paint and the measured frame
+ * `height` box. It is {@link frameFit} of the box less {@link MAP_FIT_INSET} on
+ * each side: the scale that meets that box, and the offset that centers the
+ * remainder. Before the box is measured, the plat draws the canonical frame in
+ * an SVG that the inset holds off each edge of the box. The server paint and the measured frame
  * therefore put the geography in the same place.
  *
  * Each projection keeps its canonical fit, and this transform carries its
@@ -84,12 +84,9 @@ export function measuredMapFit(
 ): MapTransform | null {
 	if (canonical === null) return null
 
-	const k = Math.min(
-		(width - MAP_FIT_INSET * 2) / canonical.width,
-		(height - MAP_FIT_INSET * 2) / canonical.height,
-	)
+	const inner = { width: width - MAP_FIT_INSET * 2, height: height - MAP_FIT_INSET * 2 }
 
-	if (!(k > 0)) return null
+	const fit = frameFit(inner, canonical.width, canonical.height)
 
-	return { x: (width - canonical.width * k) / 2, y: (height - canonical.height * k) / 2, k }
+	return fit === null ? null : { ...fit, x: fit.x + MAP_FIT_INSET, y: fit.y + MAP_FIT_INSET }
 }

@@ -83,13 +83,11 @@ export type MapZoomSettings = {
  * @internal
  */
 export function mapZoomSettings(zoom: MapZoomInput | undefined): MapZoomSettings | null {
-	if (zoom === true) return { max: MAP_ZOOM_MAX, modifier: DEFAULT_MODIFIER }
-
-	if (typeof zoom === 'number') {
-		return zoom > MAP_ZOOM_FIT ? { max: zoom, modifier: DEFAULT_MODIFIER } : null
-	}
-
 	if (zoom === false || zoom === undefined) return null
+
+	if (zoom === true) return mapZoomSettings({})
+
+	if (typeof zoom === 'number') return mapZoomSettings({ max: zoom })
 
 	const max = zoom.max ?? MAP_ZOOM_MAX
 
