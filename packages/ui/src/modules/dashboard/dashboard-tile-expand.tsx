@@ -1,7 +1,7 @@
 'use client'
 
 import { Maximize2 } from 'lucide-react'
-import { type ReactNode, type RefObject, useRef, useState } from 'react'
+import { type ReactNode, type RefObject, useState } from 'react'
 import { Button } from '../../components/button'
 import {
 	Dialog,
@@ -42,32 +42,42 @@ export type DashboardTileExpandProps = {
 	onError: (error: unknown) => void
 	/** The `width / height` ratio of the tile on the board. The content box of the dialog keeps it. */
 	shape: number
-	/** The tile shell, which finds the element that takes the focus when an open dialog unmounts. */
-	shell: RefObject<HTMLElement | null>
 	/** The widget. */
 	children?: ReactNode
 }
 
+/** A tile shell. @internal */
+const TILE_SELECTOR = '[data-slot="dashboard-tile"]'
+
 /**
- * The `returnFocusTo` of the dialog. While the expand control is in the page,
- * it gives no element, and the focus goes back to the control. When the
- * control unmounted with the dialog, it gives the grip of the tile, else the
- * board. The focus therefore never falls to the page. The dialog reads it
- * after the commit that unmounts it (`useFocusReturn`). Edit mode unmounts the
- * control and mounts the grip in one commit, so the read finds the grip.
+ * The `returnFocusTo` of the dialog, and the ref of the expand control that
+ * finds the tile. While the control is in the page, `current` gives no
+ * element, and the focus goes back to the control. When the control unmounted
+ * with the dialog, `current` gives the grip of the tile, else the board. The
+ * focus therefore never falls to the page. The dialog reads it after the
+ * commit that unmounts it (`useFocusReturn`). Edit mode unmounts the control
+ * and mounts the grip in one commit, so the read finds the grip.
  */
-function returnTarget(
-	trigger: RefObject<HTMLElement | null>,
-	shell: RefObject<HTMLElement | null>,
-): RefObject<HTMLElement | null> {
+function createReturnTarget() {
+	let control: HTMLElement | null = null
+
+	let tile: HTMLElement | null = null
+
 	return {
-		get current() {
-			if (trigger.current?.isConnected) return null
+		attach: (node: HTMLElement | null) => {
+			if (!node) return
 
-			const tile = shell.current
+			control = node
 
-			return tile?.isConnected ? gripOrBoard([tile], tile) : null
+			tile = node.closest<HTMLElement>(TILE_SELECTOR)
 		},
+		returnFocusTo: {
+			get current() {
+				if (control?.isConnected || !tile?.isConnected) return null
+
+				return gripOrBoard([tile], tile)
+			},
+		} satisfies RefObject<HTMLElement | null>,
 	}
 }
 
@@ -91,7 +101,6 @@ export function DashboardTileExpand({
 	fallback,
 	onError,
 	shape,
-	shell,
 	children,
 }: DashboardTileExpandProps) {
 	const intl = useIntl()
@@ -101,9 +110,7 @@ export function DashboardTileExpand({
 	// The dialog mounts on the first open. Until then, a render of the tile runs none of its hooks.
 	const [seen, setSeen] = useState(false)
 
-	const trigger = useRef<HTMLButtonElement>(null)
-
-	const [returnTo] = useState(() => returnTarget(trigger, shell))
+	const [{ attach, returnFocusTo }] = useState(createReturnTarget)
 
 	const handleOpenChange = (next: boolean) => {
 		if (next) setSeen(true)
@@ -115,7 +122,7 @@ export function DashboardTileExpand({
 		<Dialog open={open} onOpenChange={handleOpenChange}>
 			<DialogTrigger>
 				<IconButton
-					ref={trigger}
+					ref={attach}
 					data-slot="dashboard-tile-expand"
 					aria-label={intl.formatMessage(dashboardMessages.expand, { label })}
 					icon={Maximize2}
@@ -125,7 +132,7 @@ export function DashboardTileExpand({
 			{seen && (
 				<DialogPanel
 					width="5xl"
-					returnFocusTo={returnTo}
+					returnFocusTo={returnFocusTo}
 					{...(title === undefined ? { 'aria-label': label } : {})}
 				>
 					{(title !== undefined || hasContent(description)) && (

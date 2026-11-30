@@ -142,7 +142,6 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 				fallback={fallback}
 				onError={onError}
 				shape={shape}
-				shell={shell}
 			>
 				{children}
 			</DashboardTileExpand>

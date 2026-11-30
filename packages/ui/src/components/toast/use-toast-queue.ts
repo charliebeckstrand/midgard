@@ -40,7 +40,9 @@ export function useToastQueue(
 	const advance = useCallback(() => {
 		waitingRef.current = null
 
-		for (let id = queueRef.current.shift(); id !== undefined; id = queueRef.current.shift()) {
+		while (queueRef.current.length > 0) {
+			const id = queueRef.current.shift() as string
+
 			const removed = store.get().find((toast) => toast.id === id)
 
 			if (!removed) continue
