@@ -13,6 +13,18 @@ export function columnLabel(column: { id: string | number; title?: ReactNode }):
 }
 
 /**
+ * The label of the column of `columns` whose id is `id` (see
+ * {@link columnLabel}). A column that `columns` does not hold gives its id,
+ * so a column that is gone still has a name. @internal
+ */
+export function findColumnLabel(
+	columns: readonly { id: string | number; title?: ReactNode }[],
+	id: string | number,
+): string {
+	return columnLabel(columns.find((column) => column.id === id) ?? { id })
+}
+
+/**
  * A group value rendered for display: `—` for an empty value, else its string
  * form. The label fallback the group-header rows and the row manager share.
  *

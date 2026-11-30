@@ -11,7 +11,7 @@ import type { IntlShape } from '../../../primitives/intl/types'
 import type { Aggregation } from '../../../utilities/aggregate'
 import type { GridColumn } from '../types'
 import { formatAggregate } from './grid-aggregate'
-import { columnLabel } from './grid-column/label'
+import { findColumnLabel } from './grid-column/label'
 import type { GridHistoryStep } from './grid-edit/history'
 import { type PinSide, physicalSide } from './grid-pin/overrides'
 import type { GridRangeFigure } from './grid-range/figures'
@@ -269,9 +269,7 @@ export function describeSort<T>(
 	if (sort.length === 0) return intl.formatMessage(messages.sortCleared)
 
 	const parts = sort.map((entry) => {
-		const column = columns.find((candidate) => candidate.id === entry.column)
-
-		const name = column ? columnLabel(column) : String(entry.column)
+		const name = findColumnLabel(columns, entry.column)
 
 		return intl.formatMessage(messages.sortEntry, { column: name, direction: entry.direction })
 	})

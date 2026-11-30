@@ -9,7 +9,7 @@ import type { GridEditSource } from '../../grid-data-types'
 import type { GridCellChange, GridCellRef, GridEditableConfig } from '../../grid-editing-types'
 import type { GridColumn } from '../../types'
 import type { GridSaveOutcome } from '../grid-announcements'
-import { columnLabel } from '../grid-column/label'
+import { findColumnLabel } from '../grid-column/label'
 import { coercePaste } from '../grid-range/paste'
 import { unguardField } from '../grid-range/tsv'
 import { rowName } from '../grid-row/cell'
@@ -125,7 +125,8 @@ export function findRefusal<T>(
 			value: draft.value,
 		})
 
-		if (typeof check === 'object') return { label: cellLabel(source, columnId), error: check.error }
+		if (typeof check === 'object')
+			return { label: findColumnLabel(source.columns, columnId), error: check.error }
 	}
 
 	return null
@@ -142,13 +143,6 @@ function getRowName<T>(
 	row: T | undefined,
 ): string {
 	return rowName(source.intl, (row !== undefined && source.rowLabel?.(row)) || undefined, rowKey)
-}
-
-/** The label of a column in a save announcement, else its id. @internal */
-function cellLabel<T>(source: GridEditSource<T>, columnId: string | number): string {
-	const col = findColumn(source.columns, columnId)
-
-	return col ? columnLabel(col) : String(columnId)
 }
 
 /**
@@ -314,7 +308,7 @@ function inFlightBatch<T>(
 
 		drafts.set(change.columnId, draft)
 
-		labels.set(change.columnId, cellLabel(source, change.columnId))
+		labels.set(change.columnId, findColumnLabel(source.columns, change.columnId))
 	}
 
 	const { rowKey, result, row, outcome, history } = batch
@@ -392,7 +386,8 @@ function dispatchBatch<T>(
 	const name = getRowName(source, rowKey, row)
 
 	if (!isThenable(result)) {
-		for (const change of changes) tally.columns.push(cellLabel(source, change.columnId))
+		for (const change of changes)
+			tally.columns.push(findColumnLabel(source.columns, change.columnId))
 
 		tally.history.push(...cells)
 
@@ -484,7 +479,8 @@ export function flushClosedCells<T>(args: {
 		if (refused.length > 0) {
 			args.onReject?.(refused)
 
-			for (const cell of refused) tally.refused.push(cellLabel(args.source, cell.columnId))
+			for (const cell of refused)
+				tally.refused.push(findColumnLabel(args.source.columns, cell.columnId))
 
 			tally.row = getRowName(args.source, rowKey, row)
 

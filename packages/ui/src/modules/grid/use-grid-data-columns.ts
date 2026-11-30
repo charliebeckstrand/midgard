@@ -9,7 +9,7 @@ import { useStableValue } from '../../hooks/use-stable-value'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { sameElements } from '../../utilities/same-elements'
 import { describeColumnVisibility, describePin } from './engine/grid-announcements'
-import { columnLabel } from './engine/grid-column/label'
+import { findColumnLabel } from './engine/grid-column/label'
 import { implyVirtualize } from './engine/grid-data/guards'
 import {
 	seedColumnManager,
@@ -210,11 +210,7 @@ export function useGridDataColumns<T>({
 	// Resolves a column's display label at call time, read by the stable `pinColumn`
 	// and the visibility handler so they can narrate the change without closing over
 	// (and re-creating on) the columns.
-	const labelOfColumn = useStableEvent((id: string | number) => {
-		const column = pinnedColumns.find((candidate) => candidate.id === id)
-
-		return column ? columnLabel(column) : String(id)
-	})
+	const labelOfColumn = useStableEvent((id: string | number) => findColumnLabel(pinnedColumns, id))
 
 	// Whether a column is locked to its edge, read at call time as the label is.
 	const isLockedColumn = useStableEvent((id: string | number) =>
