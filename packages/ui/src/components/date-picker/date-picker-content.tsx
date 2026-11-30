@@ -8,6 +8,7 @@ import {
 	type ReactNode,
 	type RefObject,
 	useRef,
+	useState,
 } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
@@ -22,7 +23,7 @@ import type { scale } from '../../recipes/kata/date-picker'
 import { k } from '../../recipes/kata/date-picker'
 import { Box } from '../../structure/box'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
-import { focusFromInput } from '../../utilities/last-input'
+import { focusFromInput, lastInputIsPointer } from '../../utilities/last-input'
 import { Drawer, DrawerBody, DrawerClose, DrawerHeader, DrawerPanel, DrawerTitle } from '../drawer'
 import { datePickerMessages } from './date-picker-messages'
 import { RECLAIM_KEYS } from './use-date-picker-keyboard'
@@ -160,6 +161,22 @@ export function DatePickerContent({
 
 	const glass = useGlass()
 
+	// Whether a press of a pointer opened the panel. The sheet slides in, and a
+	// focus on a day at the start of the slide makes iOS scroll the page. After
+	// a press, the sheet thus keeps the focus on its dialog, which does not
+	// move, as the MenuSheet does. A key opens it with the focus on the entry
+	// day. The open sets the value in the render, so the overlay reads it as it
+	// opens.
+	const [pressed, setPressed] = useState(false)
+
+	const [wasOpen, setWasOpen] = useState(open)
+
+	if (open !== wasOpen) {
+		setWasOpen(open)
+
+		if (open) setPressed(lastInputIsPointer())
+	}
+
 	// The fallback of the open focus in the popover: the dialog container
 	// (tabIndex -1), not the default of Floating UI, the first tabbable, which
 	// is the "Previous month" button. The sheet does not attach it, because the
@@ -168,13 +185,26 @@ export function DatePickerContent({
 
 	const focusRef = initialFocusRef ?? dialogRef
 
+	// With no steered model, the day buttons take the keys. A navigation key on
+	// the dialog itself, which has the focus after a press opens the sheet,
+	// moves the focus to the entry day, as Tab does.
+	const enterDays = (event: KeyboardEvent<HTMLElement>) => {
+		const entry = initialFocusRef?.current
+
+		if (!entry || !RECLAIM_KEYS.has(event.key) || event.target !== event.currentTarget) return
+
+		event.preventDefault()
+
+		focusFromInput(entry)
+	}
+
 	// `FloatingSurface` composes this through floating-ui, so the handlers of the
 	// engine merge with it.
 	const handleDialogKeyDown = (event: KeyboardEvent<HTMLElement>) => {
 		// No handler: this content owns its own keyboard (see the `onKeyDown` prop
 		// doc). Skip the routing guards and the focus reclaim, which would steal
 		// from the field typed in.
-		if (!onKeyDown) return
+		if (!onKeyDown) return enterDays(event)
 
 		// Keys from portaled descendants (the month/year picker
 		// popover) bubble here through the React tree, not the
@@ -211,14 +241,15 @@ export function DatePickerContent({
 
 	if (sheet) {
 		// The root of the drawer is the dialog. It takes the keys, and the open
-		// focus when no entry day is given, as the dialog of the popover does.
+		// focus after a press or when no entry day is given, as the dialog of the
+		// popover does.
 		return (
 			// The sheet takes the glass of the popover that it replaces.
 			<PopoverGlassContext value={glass}>
 				<Drawer open={open} onOpenChange={(next) => context.onOpenChange(next)}>
 					<DrawerPanel
 						size={size}
-						initialFocus={initialFocusRef}
+						initialFocus={pressed ? undefined : initialFocusRef}
 						returnFocusTo={returnFocusRef}
 						className={cn(k.content.sheet.panel)}
 						onKeyDown={handleDialogKeyDown}

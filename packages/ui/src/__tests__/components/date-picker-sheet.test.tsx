@@ -132,10 +132,13 @@ describe('DatePicker on a phone', () => {
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 	})
 
-	it('moves focus to the selected day of the sheet', async () => {
+	// A key opens the sheet with the focus on the entry day, as in the popover.
+	it('moves focus to the selected day of a sheet that a key opens', async () => {
 		const { user } = renderPhonePicker({ defaultValue: new Date(2025, 5, 15) })
 
-		await user.click(screen.getByRole('combobox', { name: 'Due date' }))
+		screen.getByRole('combobox', { name: 'Due date' }).focus()
+
+		await user.keyboard('{Enter}')
 
 		const sheet = screen.getByRole('dialog', { name: 'Select a date' })
 
@@ -146,12 +149,36 @@ describe('DatePicker on a phone', () => {
 		expect(day(sheet, 16)).toHaveFocus()
 	})
 
-	// The sheet covers the field, so focus goes to a day of the sheet, not back
-	// to the typed input as in the popover.
+	// The sheet slides in, and a focus on a day at the start of the slide makes
+	// iOS scroll the page. A press thus leaves the focus on the dialog, which
+	// does not move. The keys of the calendar still work from there.
+	it('keeps the focus on the dialog of a sheet that a press opens', async () => {
+		const { user } = renderPhonePicker({ defaultValue: new Date(2025, 5, 15) })
+
+		await user.click(screen.getByRole('combobox', { name: 'Due date' }))
+
+		const sheet = screen.getByRole('dialog', { name: 'Select a date' })
+
+		await waitFor(() => expect(sheet).toHaveFocus())
+
+		// The first arrow moves the focus to the entry day, as Tab does.
+		await user.keyboard('{ArrowRight}')
+
+		expect(day(sheet, 15)).toHaveFocus()
+
+		await user.keyboard('{ArrowRight}')
+
+		expect(day(sheet, 16)).toHaveFocus()
+	})
+
+	// The sheet covers the field, so a key on the calendar button moves the
+	// focus to a day of the sheet, not back to the typed input as in the popover.
 	it('moves focus into the sheet in input mode', async () => {
 		const { user } = renderPhonePicker({ input: true, defaultValue: new Date(2025, 5, 15) })
 
-		await user.click(screen.getByRole('button', { name: 'Open calendar' }))
+		screen.getByRole('button', { name: 'Open calendar' }).focus()
+
+		await user.keyboard('{Enter}')
 
 		const sheet = screen.getByRole('dialog', { name: 'Select a date' })
 
