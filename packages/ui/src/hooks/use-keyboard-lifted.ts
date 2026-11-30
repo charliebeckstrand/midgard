@@ -21,7 +21,7 @@ import { useAnimationFrame } from './use-animation-frame'
  * frame, and an unmount cancels it.
  * @param enabled - Whether the surface takes a lift. When it turns false, the
  * lift drops before paint. A disabled surface swaps or disables its handle, so
- * focus leaves the handle with no blur, and a lift that stays would move the
+ * focus leaves the handle with no blur. A lift that stays would then move the
  * item on the first arrow after the surface turns enabled again.
  * @returns
  * - `liftedId`: the lifted item of the last render, or `null`.

@@ -4,7 +4,11 @@ import type { ChangeEvent, Ref } from 'react'
 import { countMeaningful, cursorForCount } from '../utilities/caret'
 import { usePendingCaret } from './use-pending-caret'
 
-/** Options for {@link useFormattedInput}: the `format` pass, the meaningful-character test the caret rides, and the ref to compose. */
+/**
+ * Options for {@link useFormattedInput}: the `format` pass, the
+ * meaningful-character test, the caret rule at the end of the text (`atEnd`),
+ * and the ref to compose.
+ */
 export type FormattedInputOptions = {
 	/** Reformats raw text on every change. */
 	format: (raw: string) => string
@@ -14,7 +18,7 @@ export type FormattedInputOptions = {
 	 * separators. It gets the character, its index, and the text. Thus a format
 	 * that keeps a character only at one position, such as a leading sign, can
 	 * count that character only there. The hook calls it on the raw text to
-	 * count, and then on the formatted text to put the caret, so a test of a
+	 * count, and then on the formatted text to put the caret. Thus a test of a
 	 * position must hold for both texts.
 	 * @defaultValue a predicate matching ASCII alphanumerics and `+`.
 	 */

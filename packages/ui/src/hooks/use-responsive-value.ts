@@ -31,11 +31,11 @@ function namedBreakpoints<T>(value: Responsive<T>): MinBreakpoint[] {
 /**
  * The value that a responsive prop holds at the viewport now. It is the
  * JavaScript twin of the classes that `resolveVariant` gives for the same
- * value, so a component that must act on its layout (an arrow-key axis, an
+ * value. Thus a component that must act on its layout (an arrow-key axis, an
  * `aria-orientation`, a motion) reads the same answer as its CSS.
  *
- * In a breakpoint frame, such as the frame of an example in the docs, the
- * hook reads the width of the frame in place of the viewport. A surface that
+ * In a breakpoint frame, the hook reads the width of the frame in place of the
+ * viewport. The frame of an example in the docs is such a frame. A surface that
  * a portal moves out of the frame reads the viewport.
  *
  * The hook watches only the breakpoints that the value names, and a change
@@ -56,9 +56,9 @@ export function useResponsiveValue<T>(value: Responsive<T>, fallback: T): T {
 
 /**
  * The value that a responsive prop holds at the width of `frame`, or at the
- * viewport when `frame` is `null`. A component that portals its own surface
- * reads the frame that holds the portal with this hook, because its context
- * is the frame of the place that renders it (`findFrame`).
+ * viewport when `frame` is `null`. The context of a component that portals its
+ * own surface is the frame of the place that renders it (`findFrame`). Thus the
+ * component reads the frame that holds the portal with this hook.
  *
  * @param frame - The breakpoint frame to read, or `null` for the viewport.
  * @param value - The single or per-breakpoint value.

@@ -18,7 +18,6 @@ import { useStableEvent } from './use-stable-event'
  * not.
  * @remarks The ref seeds from the mount value, so a surface that mounts in a reported
  * state announces nothing. That is the contract the panel family's `onOpenChange` already keeps.
- * Suppressing that first run is the ref's whole job.
  *
  * The comparison sits inside the stable event of {@link useReportedChangeEvent}, so the
  * effect lists only `value` and the stable report, whatever `isSame` closes over.

@@ -8,10 +8,10 @@ export type IdScopeOptions = {
 }
 
 /**
- * Stable scoped id with a helper for deriving related ids. Falls back to a
- * `useId`-generated base when no `id` is supplied.
+ * A stable id with a helper that derives related ids from it. It falls back to
+ * a `useId`-generated base when no `id` is supplied.
  *
- * @param options.id - Explicit base id; overrides the generated one.
+ * @param options.id - An explicit base id, which replaces the generated id.
  * @returns `{ id, sub }` where `id` is the stable base and `sub(suffix)`
  * derives a related id as `` `${id}-${suffix}` ``.
  */

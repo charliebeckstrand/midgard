@@ -16,7 +16,7 @@ import { isTypeaheadKey, useTypeahead } from './use-typeahead'
 
 /**
  * The parts of a key press that roving reads. A React key event and a DOM key
- * event both have them, so a field whose keys come from the DOM, such as a
+ * event both have them. Thus a field whose keys come from the DOM, such as a
  * ProseMirror editor, can rove too.
  *
  * @internal
@@ -83,8 +83,8 @@ export function queryItems(container: HTMLElement | null, selector: string): HTM
 
 /**
  * The items that a key can reach: each `selector` match inside `container`
- * that is not `inert` and has no `inert` ancestor, such as an `m` element
- * while it exits.
+ * that is not `inert` and has no `inert` ancestor. An `m` element is such an
+ * ancestor while it exits.
  *
  * @remarks
  * The caller makes sure that `container` itself has no inert ancestor, so the
@@ -99,8 +99,8 @@ function reachableItems(container: HTMLElement | null, selector: string): HTMLEl
 /**
  * The `items` of `container` that no `inert` inside it holds: each item with no
  * `inert` on itself or on an ancestor below `container`. An `inert` on
- * `container` or above it holds each item alike, so it does not count, and the
- * Tab stop is in place when the layer goes live.
+ * `container` or above it holds each item alike, so it does not count. Thus
+ * the Tab stop is in place when the layer goes live.
  *
  * @internal
  */
@@ -341,8 +341,8 @@ export function clearVirtualActiveIndexed(
 
 /**
  * Focus-mode counterpart to {@link setVirtualActiveIndexed}. It scrolls the
- * item at `index` into the window and moves real focus to its row: at once
- * when the row is mounted, else when it mounts. A later move disconnects the
+ * item at `index` into the window and moves real focus to its row. The move
+ * is at once when the row is mounted, else when the row mounts. A later move disconnects the
  * watcher of an earlier one, so a superseded target never takes focus.
  *
  * @internal
@@ -504,7 +504,7 @@ export function isVirtualTopMatchSeated(
 /**
  * Whether the row of a moved highlight is gone, so that a seed must take the
  * highlight. Under a `source`, the row exists while the active index is below
- * the live `count`: a row out of the window is not in the DOM. Else it exists
+ * the live `count`. A row out of the window is not in the DOM. Else it exists
  * while the element that `aria-activedescendant` names is in the document. No
  * highlight is not a row that went.
  *
@@ -537,7 +537,7 @@ export type HighlightOrigin = 'empty' | 'seeded' | 'moved'
 
 /**
  * Seeds the highlight again through {@link seedVirtualTopMatch} when the rows
- * change under an unchanged query and the origin calls for it, and records the
+ * change under an unchanged query and the origin calls for it. It records the
  * seed in `originRef`. An empty highlight stays empty. A seeded highlight
  * follows the top match: it takes a seed when it is not where
  * {@link isVirtualTopMatchSeated} reads it. A moved highlight stays while its
@@ -621,7 +621,7 @@ export function seatTabStop(items: HTMLElement[], active: HTMLElement | undefine
 /**
  * The item in the row of `target`, when `target` is a different control in that
  * row. Focus that moves to an affix action keeps the resting stop on the item
- * of the row: Tab enters again on an item, never on an action.
+ * of the row. Thus Tab enters again on an item, never on an action.
  *
  * @internal
  */
@@ -1084,7 +1084,7 @@ function ownedByNearerRoving(target: EventTarget | null, container: HTMLElement 
  * stop of an item in a nearer container belongs to that container, as its
  * keys do ({@link ownedByNearerRoving}). Without this rule, the two containers
  * each write the `tabIndex` of the item, and their observers write it again
- * with no end: a Segment after a button in a Toolbar stops the page.
+ * with no end. A Segment after a button in a Toolbar then stops the page.
  *
  * @internal
  */
@@ -1273,7 +1273,7 @@ export type RovingOptions = NavigationConfig & {
 	 * items already drive their own `tabIndex` (e.g. `Tab`'s `tabIndex={current?0:-1}`)
 	 * or that must stay individually Tab-focusable (plain site-nav links). An
 	 * item in a nearer roving container, such as a Segment in a Toolbar, keeps
-	 * the Tab stop of that container, so the nearer container is a second stop.
+	 * the Tab stop of that container. Thus the nearer container is a second stop.
 	 * @defaultValue false
 	 */
 	manageTabIndex?: boolean
@@ -1282,7 +1282,7 @@ export type RovingOptions = NavigationConfig & {
 	 * `tabIndex=0` on mount (e.g. `[aria-current="page"]`). Falls back to the
 	 * first item when it matches nothing. After the user roves, the stop stays
 	 * where they left it, until an `aria-current` attribute changes while focus
-	 * is outside the container; then the stop moves back to the match.
+	 * is outside the container. Then the stop moves back to the match.
 	 */
 	activeSelector?: string
 	/**
@@ -1343,11 +1343,11 @@ export type RovingOptions = NavigationConfig & {
  * hook reads the computed `direction` of the container on each press.
  *
  * An arrow, Home, or End with Ctrl, Cmd, or Alt moves nothing and stays with
- * the browser, which reads such a chord for its history or its page. The
+ * the browser. The browser reads such a chord for its history or its page. The
  * activation key keeps its modifier keys.
  *
  * A key whose target is inside a nearer roving container, such as a Segment in
- * a Toolbar, is for that container, so this hook ignores it. Each live container
+ * a Toolbar, is for that container. Thus this hook ignores it. Each live container
  * carries the `data-roving-root` mark for this rule.
  *
  * A key skips each item under an `inert` ancestor: an arrow, Home, End,
@@ -1357,12 +1357,14 @@ export type RovingOptions = NavigationConfig & {
  * still reads every item. A widget can mount inside an inert layer, and its
  * Tab stop must be in place when the layer goes live.
  *
- * @returns A stable `onKeyDown` handler to attach to the container; it reads
- * items from `containerRef` on each press, so the item set can change between
- * presses. With `trapTab`, the handler takes Tab and roves the items rather
- * than carrying focus out. The `tabIndex` ownership (focus mode + `manageTabIndex`) and the
- * `aria-activedescendant` mirroring run as an effect, independent of the
- * handler.
+ * @returns A stable `onKeyDown` handler. In focus mode, attach it to the
+ * container. In virtual mode, attach it to the element that holds the focus.
+ * It reads the items from `containerRef` at each press, so the set of items can
+ * change between presses. With `trapTab`, the handler takes Tab and roves the
+ * items, so the focus does not go out of the container. The `tabIndex`
+ * ownership (focus mode and `manageTabIndex`) runs as an effect, independent of
+ * the handler. With `activeDescendantRef`, each move of the handler writes
+ * `aria-activedescendant`.
  */
 export function useA11yRoving(
 	containerRef: RefObject<HTMLElement | null>,

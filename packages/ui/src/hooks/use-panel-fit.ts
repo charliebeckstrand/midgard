@@ -71,7 +71,7 @@ export type PanelFitOptions = {
  *
  * Content that moves its own height, such as a Collapse that opens, tells the
  * panel through the returned host. The panel then follows that motion frame by
- * frame and starts no travel of its own. A travel would chase the motion: it
+ * frame and starts no travel of its own. A travel would chase the motion. It
  * pins the box to a height the content passes on the next frame, and arrives
  * only to find the content moved again. A travel that is already under way when
  * the motion starts still runs, and its arrival is a change in one step like

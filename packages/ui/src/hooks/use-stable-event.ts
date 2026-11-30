@@ -12,8 +12,8 @@ import { useEffectEvent, useState } from 'react'
  * from the first render, so the identity does not change.
  *
  * Use it for a handler that keeps one identity for the mount and calls the
- * newest props: a handler that a subscription holds, or that an effect, a memo,
- * or a child lists. Do not keep the newest handler in a ref that an effect
+ * newest props. Such a handler is one that a subscription holds, or one that an
+ * effect, a memo, or a child lists. Do not keep the newest handler in a ref that an effect
  * writes instead. A child runs its layout effects first, so it can read the
  * handler of the last commit.
  *

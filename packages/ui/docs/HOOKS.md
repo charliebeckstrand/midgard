@@ -1,6 +1,6 @@
 # Hooks
 
-> **Quick-glance index of `ui/hooks`.** Shared behavioral hooks: state, floating/overlay wiring, interaction, accessibility, measurement, drag-and-drop, and formatted input. The `a11y/` family layers atop `useA11yScope`. All are client-only (`'use client'`), which the `require-client-directive-in-hooks` Biome plugin pins. Full signatures and caveats live in each hook's TSDoc.
+> **Quick-glance index of `ui/hooks`.** Shared behavioral hooks: state, floating/overlay wiring, interaction, accessibility, measurement, drag-and-drop, and formatted input. The labeling hooks of the `a11y/` family (`useA11yControl`, `useA11yPanel`, `useA11yDisclosure`) layer atop `useA11yScope`. All are client-only (`'use client'`), which the `require-client-directive-in-hooks` Biome plugin pins. Full signatures and caveats live in each hook's TSDoc.
 
 ```ts
 import { useControllable, useA11yScope } from 'ui/hooks'
@@ -53,10 +53,10 @@ import { useControllable, useA11yScope } from 'ui/hooks'
 | `useA11yRoving` | Arrow, Home, and End roving over container items, in focus or virtual mode, with one Tab stop. Horizontal arrows swap in RTL. An arrow, Home, or End with Ctrl, Cmd, or Alt stays with the browser. A key skips an item under an `inert` ancestor, and the Tab stop does not rest on such an item. A key whose target is in a nearer roving container, such as a `Segment` in a `Toolbar`, is for that container only. Optional type-ahead matches the typed text to the start of the name of an item. The name is its `aria-label`, else its `aria-labelledby` text, else its own text. |
 | `useA11yAutoFocus` | Moves focus to a node from a callback ref when `when` becomes true. The focus scrolls nothing. |
 | `useA11yHasTabbable` | Whether a node holds a tab-order descendant, measured again when its subtree changes. |
-| `useA11yLiveRegion` | Props for a consumer-filled live region: status/alert landmark with matching `aria-live`/`aria-atomic`. |
+| `useA11yLiveRegion` | Props for a consumer-filled status/alert live region, with matching `aria-live`/`aria-atomic`. |
 | `useA11yAnnouncements` | Sends a changing status string to the live-region announcer. It skips the initial value and consecutive duplicates. |
-| `useAriaIds` | Composes the space-separated id list for `aria-labelledby`/`describedby`; falsy tokens drop, undefined if empty. |
-| `useIdScope` | Stable scoped id plus a `sub(suffix)` deriver for related ids; falls back to a `useId` base. |
+| `useAriaIds` | Composes the space-separated id list for `aria-labelledby`/`describedby`. It drops each falsy token, and gives `undefined` when no id is left. |
+| `useIdScope` | A stable scoped id with a `sub(suffix)` helper that derives related ids. It falls back to a `useId` base. |
 
 ## Measurement & layout
 
@@ -78,13 +78,13 @@ import { useControllable, useA11yScope } from 'ui/hooks'
 | `useSortableList` | Single-list reorder backed by @dnd-kit: owns the drag lifecycle and commits via `arrayMove`. It announces each drag step and describes the drag keys in the language of the reader. A drag that runs when the list turns disabled or locked ends as a cancel at its drop. |
 | `useSortableItem` | Wraps the `useSortable` of dnd-kit for each sortable item. The role description is in the language of the reader. Under reduced motion there is no transition. The `style` suits an item that a `<DragOverlay>` draws. |
 | `useSortableSensors` | The standard dnd-kit sensors: a pointer sensor with a low threshold, and a keyboard sensor on the arrow keys. The Escape that cancels a drag does not close a dialog around the list. |
-| `useDragCursor` | Holds a drag cursor on the whole page while active. Each drag in the library uses it, and `drag-cursor-boundary.test.ts` holds that rule. |
+| `useDragCursor` | Holds a drag cursor on the whole page while active. Each drag in the library goes through its page rule, and `drag-cursor-boundary.test.ts` holds that. |
 
 ## Formatting & input
 
 | Hook | Summary |
 |---|---|
-| `useFormattedInput` | Caret-preserving reformat engine for formatted inputs; core under `useMaskInput` / `CurrencyInput`. |
+| `useFormattedInput` | Caret-preserving reformat engine for formatted inputs; core under `useMaskInput`, `CurrencyInput`, and `DateInput`. |
 | `usePendingCaret` | Queues a caret restore against the formatted value while the input has focus. |
 
 ## Exported types
@@ -117,7 +117,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `FloatingPanelOptions` / `FloatingPanelResult` | Options and return shape of `useFloatingPanel`. |
 | `FloatingPlacement` | A floating-ui placement, or `<side>-auto`, which aligns the panel to the edge that is nearer to the reference. |
 | `FloatingRole` | The popup role that `useFloatingUI` and `useFloatingDisclosure` stamp on the floating element: `listbox`, `menu`, `dialog`, or `tooltip`. |
-| `FormattedInputOptions` | Options for `useFormattedInput`: the `format` pass, the meaningful-character test, and the ref to compose. |
+| `FormattedInputOptions` | Options for `useFormattedInput`: the `format` pass, the meaningful-character test, the caret rule at the end of the text (`atEnd`), and the ref to compose. |
 | `IdScopeOptions` | Options for `useIdScope`: the id to adopt in place of a generated one. |
 | `KeybindingsOptions` | Options for `useKeybindings`: the enable gate, the target, the capture phase, and the skip predicate. |
 | `OffcanvasOptions` | Options for `useOffcanvas`: the `layout` and the change report. |
@@ -131,7 +131,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 
 | Type | Summary |
 |---|---|
-| `FrameSizing` | The frame's height policy: `fixed` (pixel height), `aspect` (ratio of width), `fill` (container height), or `content` (width minus a pair of margins). |
+| `FrameSizing` | The frame's height policy. `fixed` is a pixel height, and `aspect` is a ratio of the width. `aspect-fill` is a ratio of the whole figure, with the height that the legend leaves. `fill` is the measured height of the plot box, and `content` is the width minus a pair of margins. |
 | `FrameReserve` | How a width-derived frame reserves its height through CSS: an `aspect` ratio, or a `content` ratio with a pixel offset. A `content` reserve can also take a `wide` step through a container query. |
 | `FrameStep` | The margins of a `content` frame from a pixel width and up. |
 | `PlotFrameRef` | The measuring handle of the hook: a callback ref that is also readable through `.current`. |

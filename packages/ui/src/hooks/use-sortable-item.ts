@@ -22,7 +22,7 @@ export type SortableItemOptions = {
  * moves to its new slot at once (WCAG 2.3.3).
  *
  * `style` is the standard style of an item whose dragged visual a
- * `<DragOverlay>` draws: a translate via `CSS.Translate.toString`, the
+ * `<DragOverlay>` draws. It holds a translate via `CSS.Translate.toString`, the
  * transition, and a hidden opacity while dragging. The style has no scale, so
  * an item moves and does not change its size. An item that stays visible
  * while it moves composes its own style from `transform` and `transition`.
@@ -33,10 +33,11 @@ export type SortableItemOptions = {
  * motion the hook gives dnd-kit `transition: null` instead.
  *
  * @returns `{ setNodeRef, setActivatorNodeRef, attributes, listeners,
- * transform, transition, style, dragging, sorting }`: dnd-kit's node and
- * activator refs, the spreadable `attributes` and `listeners`, the raw
- * `transform` and `transition`, the composed `style`, `dragging` for the
- * active item, and `sorting` while any item of the list drags. `style` keeps
+ * transform, transition, style, dragging, sorting }`. These are dnd-kit's node
+ * and activator refs, the spreadable `attributes` and `listeners`, and the raw
+ * `transform` and `transition`. They also give the composed `style`,
+ * `dragging` for the active item, and `sorting` while any item of the list
+ * drags. `style` keeps
  * its identity while its transform, transition, and drag state hold.
  */
 export function useSortableItem({ id, disabled = false }: SortableItemOptions) {

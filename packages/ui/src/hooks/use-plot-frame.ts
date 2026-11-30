@@ -27,13 +27,15 @@ import { observeResizeBeforePaint } from '../utilities/observe-resize-before-pai
  * frame needs.
  *
  * `fixed` is an explicit pixel height. `aspect` derives the height from the
- * drawing width by a constant ratio. `fill` takes the container's measured
- * height: the free-form case, and the only one where the container height is
- * worth a measurement. `content` derives the height from the width and a pair
- * of margins, for content whose natural shape is not a fixed ratio. A circle
- * boxed by an asymmetric horizontal and vertical margin is one. Its optional
- * `wide` step takes other margins from a pixel width and up, for example a
- * column of labels beside the circle where the width holds it.
+ * drawing width by a constant ratio. `aspect-fill` applies a ratio to the
+ * whole figure, and the drawing takes the height that the legend leaves.
+ * `fill` takes the measured height of the plot box: the free-form case, and
+ * the only one where the container height is worth a measurement. `content`
+ * derives the height from the width and a pair of margins, for content whose
+ * natural shape is not a fixed ratio. A circle boxed by an asymmetric
+ * horizontal and vertical margin is one. Its optional `wide` step takes other
+ * margins from a pixel width and up. An example is a column of labels beside
+ * the circle where the width holds it.
  */
 export type FrameSizing =
 	| { mode: 'fixed'; height: number }
@@ -48,7 +50,7 @@ export type FrameSizing =
 			 * A server render, an explicit `width`, or a test frame therefore resolves
 			 * a deterministic height from the width alone. The browser then refines it
 			 * to the legend-adjusted remainder. This is the whole-chart ratio a legend
-			 * shares: the width-driven twin of `fill`'s container-height measurement.
+			 * shares: the width-driven twin of the measured box height of `fill`.
 			 */
 			mode: 'aspect-fill'
 			ratio: number
@@ -89,7 +91,7 @@ export type ResolvedFrameSizing = {
 	height: number
 	/**
 	 * How the plot box reserves its height from its own width through CSS. It is
-	 * `null` when the height is a fixed pixel value or fills the container.
+	 * `null` under `fixed`, `fill`, and `aspect-fill`.
 	 */
 	reserve: FrameReserve | null
 }
@@ -115,14 +117,14 @@ function contentReserve({
  * `width → height` is affine (a pair of margins), not a pure ratio. It reserves
  * an `aspect-ratio` of 1 shifted by a constant pixel `offset`. Its box
  * therefore holds as steady as `aspect`, rather than collapsing to a pixel
- * `0`. `fill` takes the
- * container's measured height and `fixed` is its own pixel value: neither
- * reserves anything.
+ * `0`. `fill` takes the measured height of the plot box, `aspect-fill` takes
+ * the remainder that the legend leaves, and `fixed` is its own pixel value.
+ * None of them reserves anything.
  *
  * A pixel drawing (a chart) takes an `aspect` height in whole px. A drawing
  * that scales with its box (`exact`, a map) takes the height that the CSS
  * ratio gives the box, with no rounding. Its `viewBox` meets the box, so a
- * rounded height scales the drawing by the rounding, and the drawing moves by
+ * rounded height scales the drawing by the rounding. The drawing then moves by
  * a part of a pixel when it changes from the server frame to the measured one.
  *
  * @internal
@@ -130,12 +132,12 @@ function contentReserve({
 export function resolveFrameSizing(
 	sizing: FrameSizing,
 	width: number,
-	containerHeight: number,
+	boxHeight: number,
 	exact = false,
 ): ResolvedFrameSizing {
 	if (sizing.mode === 'fixed') return { height: sizing.height, reserve: null }
 
-	if (sizing.mode === 'fill') return { height: containerHeight, reserve: null }
+	if (sizing.mode === 'fill') return { height: boxHeight, reserve: null }
 
 	if (sizing.mode === 'aspect-fill') {
 		// The figure's CSS aspect-ratio drives the whole-chart height; the plot
@@ -143,7 +145,7 @@ export function resolveFrameSizing(
 		// (a server render, an explicit width, a test frame) fall back to the full
 		// `width / ratio`, so the frame draws from the width alone rather than
 		// collapsing. The browser refines to the measured remainder once it does.
-		const remainder = containerHeight > 0 ? containerHeight : Math.round(width / sizing.ratio)
+		const remainder = boxHeight > 0 ? boxHeight : Math.round(width / sizing.ratio)
 
 		return { height: width > 0 ? remainder : 0, reserve: null }
 	}
@@ -178,9 +180,9 @@ export function resolveFrameSizing(
 }
 
 /**
- * The height that a `ratio` gives a box `width` px wide: in whole px, or the
- * exact value for a drawing that scales with its box. `0` until the width is
- * measured.
+ * The height that a `ratio` gives a box `width` px wide. It is in whole px, or
+ * the exact value for a drawing that scales with its box. `0` until the width
+ * is measured.
  *
  * @internal
  */
@@ -215,8 +217,8 @@ function sameSize(a: FrameSize, b: FrameSize): boolean {
  * frame only when it must. An explicit `width` is returned as-is with no
  * measurement, the deterministic path for fixed frames, SSR output, and
  * tests. Otherwise the container's width is measured and the frame fills
- * it. A height is measured only where the policy reads one: the container's
- * under `fill`, and the plot's own remainder under `aspect-fill`. `fixed`,
+ * it. A height is measured only where the policy reads one: the plot box under
+ * `fill` and `aspect-fill`, and the container under `fill` too. `fixed`,
  * `aspect`, and `content` heights ignore it, so tracking it would re-render
  * the frame on every resize for a value the policy discards. A frame whose
  * size is fully fixed by props observes nothing at all, so a resize never
@@ -233,12 +235,12 @@ function sameSize(a: FrameSize, b: FrameSize): boolean {
  * the box at the new size around the old drawing, which clips it on each frame
  * that narrows the box. A drawing that scales with its box through its
  * `viewBox` (a map) commits each resize as a transition instead. React
- * coalesces a burst by abandoning renders whose size is already stale, so a
+ * coalesces a burst by abandoning renders whose size is already stale. Thus a
  * window drag on a slow frame refits at the pace the machine can afford, and
- * always lands on the final size. A measurement of a node a commit has already detached (a
- * layout branch re-arranged around the plot mid-notification) is skipped rather
- * than committed as zero. The frame therefore holds its last real size until
- * the live node reports one. The mount measurement instead settles in a layout
+ * always lands on the final size. A measurement of a node a commit has already
+ * detached (a layout branch re-arranged around the plot mid-notification) is
+ * skipped rather than committed as zero. The frame therefore holds its last
+ * real size until the live node reports one. The mount measurement instead settles in a layout
  * effect that re-runs on each size change. A size can resolve a tier which
  * mounts or drops the header and legend, reflowing the plot the drawing height
  * reads. It reaches its fixed point before the first paint, rather than
@@ -295,8 +297,9 @@ export function usePlotFrame(
 	// legend takes a share of a fixed width, so that plot measures its own.
 	const measureWidth = width === undefined || sharedWidth
 
-	// `fill` reads the container's height; `aspect-fill` reads the plot's own: the
-	// remainder its figure's aspect-ratio leaves once the legend takes its size.
+	// `fill` and `aspect-fill` both read the height of the plot box. Under
+	// `aspect-fill`, it is the remainder that the aspect-ratio of the figure
+	// leaves once the legend takes its size.
 	const measureHeight = sizing.mode === 'fill' || sizing.mode === 'aspect-fill'
 
 	// Only a free-form fill frame needs the container box measured too: its tier

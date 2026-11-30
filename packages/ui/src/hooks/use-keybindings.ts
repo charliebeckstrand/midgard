@@ -15,8 +15,9 @@ export type KeybindingsOptions = {
 	/** Listener target. @defaultValue window */
 	target?: Window | HTMLElement
 	/**
-	 * Listen in the capture phase, so a descendant that handles the key and stops
-	 * its propagation (a focused grid or editor) cannot swallow the chord first.
+	 * Listen in the capture phase. Then a descendant that handles the key and
+	 * stops its propagation (a focused grid or editor) cannot swallow the chord
+	 * first.
 	 * @defaultValue false
 	 */
 	capture?: boolean

@@ -24,7 +24,7 @@ export const OFFCANVAS_LAYOUT = adaptive({
 export type OffcanvasOptions = {
 	/**
 	 * Where the panel is at each breakpoint. The drawer closes while the layout
-	 * is `inline`. Pass the `layout` of the component that uses the hook, so that
+	 * is `inline`. Pass the `layout` of the component that uses the hook. Then
 	 * the hook and the classes of the component agree.
 	 * @defaultValue {@link OFFCANVAS_LAYOUT}
 	 */

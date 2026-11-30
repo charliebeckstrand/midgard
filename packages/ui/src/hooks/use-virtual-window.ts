@@ -155,13 +155,14 @@ function viewTop(instance: Virtualizer<HTMLElement, Element>): number {
 }
 
 /**
- * The private method of the virtualizer that applies a scroll correction: a
- * move that keeps the content in view still when the content above it
- * changes. It writes the offset, and it records the write, so that the
+ * The private method of the virtualizer that applies a scroll correction. A
+ * scroll correction is a move that keeps the content in view still when the
+ * content above it changes. It writes the offset, and it records the write, so that the
  * `scroll` handler reads the next event as the result of this write. It adds
  * the move to `scrollOffset` at once. While a touch on iOS controls the
- * scroller, or the scroller bounces past an edge, it holds the move and
- * renders the rows shifted by it, and it writes the move when it can. @internal
+ * scroller, or the scroller bounces past an edge, it holds the move. It
+ * renders the rows shifted by the move, and it writes the move when it can.
+ * @internal
  */
 type ScrollCorrection = {
 	applyScrollAdjustment: (delta: number, behavior?: ScrollBehavior) => boolean
@@ -202,7 +203,7 @@ function measureLive(
  * shows the rendered rows at the correct place. Only the window moves later. A
  * plain render from a commit lands in that commit. After a `ResizeObserver`
  * callback, the `scroll` event of the adjustment renders the window in the next
- * frame, and the overscan rows fill the edges until then.
+ * frame. The overscan rows fill the edges until then.
  *
  * @internal
  */
@@ -437,15 +438,15 @@ function sameState(a: WindowState, b: WindowState): boolean {
 /**
  * Reads the height of the scroller into the virtualizer before a scroll
  * command. The rect observer of virtual-core reports a new height only at the
- * end of the next frame, and a command in that gap aligns against the old
+ * end of the next frame. A command in that gap aligns against the old
  * height. A scroller that only `maxHeight` bounds grows when rows replace a
  * shorter stand-in, such as the loading skeleton of a grid. A step to a row in
  * full view then moved the scroller, because the old height put the row below
  * the bottom edge.
  *
- * It reads `clientHeight`, as the rect observer of virtual-core 3.19 does: the
- * height inside the borders and the horizontal scrollbar, which a transform
- * does not change. A difference of one pixel or less can come from a rounded
+ * It reads `clientHeight`, as the rect observer of virtual-core 3.19 does. That
+ * is the height inside the borders and the horizontal scrollbar, which a
+ * transform does not change. A difference of one pixel or less can come from a rounded
  * value, so the height then stays. @internal
  */
 function syncScrollHeight(instance: Virtualizer<HTMLElement, Element>): void {
@@ -622,11 +623,11 @@ function useWindowVirtualizer(options: WindowVirtualizerOptions, adjustAbove: bo
 type VirtualWindow = {
 	/**
 	 * The items currently in the viewport plus overscan, and each item that
-	 * `keep` holds out of view, in index order. Empty until the
-	 * virtualizer has resolved *and* measured the scroll element. That is the commit
-	 * the re-sync guard below recovers, plus every commit while the element measures
-	 * zero (a `display: none` ancestor, a server render). A caller holding
-	 * items in hand must not read an empty window as "no items to show".
+	 * `keep` holds out of view, in index order. The window is empty while the
+	 * virtualizer has no scroller size. That is before the scroller measures,
+	 * unless `initialRect` gives a size, and while the scroller measures zero,
+	 * such as under a `display: none` ancestor. A caller that holds items must not read an empty
+	 * window as no items.
 	 */
 	virtualItems: VirtualItem[]
 	/**
@@ -642,7 +643,7 @@ type VirtualWindow = {
 	bottomSpacer: number
 	/**
 	 * For each item of `virtualItems`, the height in pixels of the rows that the
-	 * window does not render between that item and the item before it. It is 0
+	 * window does not render between that item and the previous item. It is 0
 	 * for the first item, because `topSpacer` comes before it. Only an item that
 	 * `keep` holds out of view makes a gap larger than 0.
 	 */
@@ -674,9 +675,9 @@ type MeasuredVirtualWindow = VirtualWindow & {
 }
 
 /**
- * Drive a vertical windowed list off `@tanstack/virtual-core`, returning the
- * visible items plus the top/bottom spacer heights that stand in for the rows
- * outside the viewport. Callers render their own row and spacer
+ * Drives a vertical windowed list from `@tanstack/virtual-core`, and gives the
+ * visible items and the heights of the top and bottom spacers. The spacers
+ * stand in for the rows outside the viewport. Callers render their own row and spacer
  * elements (table rows, list divs); this owns only the virtualizer wiring and
  * the spacer math.
  *
@@ -723,8 +724,8 @@ type MeasuredVirtualWindow = VirtualWindow & {
  * The anchor moves the scroller through the scroll correction of the
  * virtualizer, which puts the new offset into the virtualizer at once. Without
  * it, the virtualizer reads a write of `scrollTop` only from the next `scroll`
- * event. A render before that event would paint the window at the old offset,
- * and a second list change in that gap would anchor against a stale offset.
+ * event. A render before that event would paint the window at the old offset.
+ * A second list change in that gap would anchor against a stale offset.
  * The anchor step of virtual-core 3.19 acts only with `anchorTo: 'end'`. A scroller that does not scroll takes no
  * change, and the render after a move holds no anchor, so a move never starts
  * another.
@@ -744,8 +745,8 @@ type MeasuredVirtualWindow = VirtualWindow & {
  * margin, so the caller renders them as before. Each defaults to zero, and the
  * call is then the same as before.
  *
- * The window is empty until the virtualizer measures a scroller of some
- * height. While the window is empty, `bottomSpacer` holds the height of every
+ * The window is empty while the scroller has no height: before it measures,
+ * unless `initialRect` gives one, and while it measures zero. While the window is empty, `bottomSpacer` holds the height of every
  * row: `count` times a number estimate, or the sum of a function estimate. A
  * scroller that only `maxHeight` bounds thus grows to its cap, and the first
  * window can resolve. A caller that draws stand-in rows while the window is
@@ -770,8 +771,8 @@ type MeasuredVirtualWindow = VirtualWindow & {
  * lands, so the close animation still plays.
  *
  * The React Compiler compiles this hook. The live reads of the virtualizer
- * stay in an internal adapter that the compiler skips by intent, and the
- * adapter gives each render its window as plain values.
+ * stay in an internal adapter that the compiler skips by intent. The adapter
+ * gives each render its window as plain values.
  */
 export function useVirtualWindow(options: VirtualWindowOptions): VirtualWindow
 

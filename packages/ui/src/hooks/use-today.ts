@@ -31,7 +31,7 @@ function endOfDay(date: Date): number {
  * @remarks
  * The value is `null` in the server render and in the hydration render. The
  * server does not know the time zone of the reader, and the day can change
- * between the server render and the hydration, so a day from the server can
+ * between the server render and the hydration. Thus a day from the server can
  * be the wrong day. A client-only mount, such as a DatePicker popover, reads
  * the day in its first render and needs no second commit.
  *

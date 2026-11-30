@@ -10,8 +10,8 @@ import { focusFromInput } from '../../utilities/last-input'
  * true focuses again.
  *
  * The focus scrolls nothing. A floating panel takes focus before it is placed,
- * at the origin of its wrapper, so a focus that scrolled would take the page to
- * the top.
+ * at the origin of its wrapper. Thus a focus that scrolled would take the page
+ * to the top.
  *
  * @param node - The target, held as state from a callback ref
  * (`ref={setNode}`) rather than read from an object ref. A portaled panel

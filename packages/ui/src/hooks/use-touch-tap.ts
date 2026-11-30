@@ -16,8 +16,8 @@ export const TOUCH_TAP_WINDOW = 300
 export const TAP_THRESHOLD = 10
 
 /**
- * Time, in ms, from the lift of one tap to the lift of the next, in which the
- * second tap continues the run of the first, as a double tap does.
+ * The time, in ms, from the lift of one tap to the lift of the next. Inside it,
+ * the second tap continues the run of the first, as a double tap does.
  *
  * @internal
  */
@@ -30,8 +30,8 @@ export const MULTI_TAP_DISTANCE = 40
 export type TapLift = { x: number; y: number; at: number }
 
 /**
- * Whether `next` continues the run of the tap `prev`, as a double tap does: it
- * lifts in {@link MULTI_TAP_WINDOW} of `prev`, and in
+ * Whether `next` continues the run of the tap `prev`, as a double tap does. It
+ * does when it lifts in {@link MULTI_TAP_WINDOW} of `prev`, and in
  * {@link MULTI_TAP_DISTANCE} of its point. The taps of a map, a grid, and the
  * Lightbox join with this rule.
  *
@@ -65,8 +65,8 @@ export type TouchTap = {
 }
 
 /**
- * The press that can be a tap: its pointer, the viewport point where it landed,
- * the time stamp of the press, and whether it is still a tap.
+ * The press that can be a tap. It holds its pointer, the viewport point where it
+ * landed, the time stamp of the press, and whether it is still a tap.
  */
 type Press = { id: number; x: number; y: number; at: number; tap: boolean }
 
@@ -95,16 +95,16 @@ type Tap = { x: number; y: number; at: number; count: number }
  *
  * The click of a touch press can also land on a different element. A mobile
  * browser moves the click of a finger to the best control in the contact
- * area, and iOS Safari does this after it sends the pointer events to the mark.
- * A tap at the bottom of a donut therefore selected the slice from the lift,
- * and then its click toggled the legend switch below the plot.
+ * area. On iOS, Safari does this after it sends the pointer events to the mark.
+ * A tap at the bottom of a donut therefore selected the slice from the lift.
+ * Then its click toggled the legend switch below the plot.
  * {@link TouchTap.onTouchEnd} cancels that click, so a touch press on the
  * marks reports through the lift alone.
  *
  * Each tap reports its place in a run of taps, as the `detail` of a click
  * counts the clicks of a run. A tap that lifts in {@link MULTI_TAP_WINDOW} of
- * the tap before it, and in {@link MULTI_TAP_DISTANCE} of it, continues the run: the
- * second tap of a double tap reports 2. Any other tap starts a new run at 1. A
+ * the tap before it, and in {@link MULTI_TAP_DISTANCE} of it, continues the run.
+ * Thus the second tap of a double tap reports 2. Any other tap starts a new run at 1. A
  * press that is not a tap ends the run.
  *
  * @param onTap - Called with the viewport point of the lift and the place of

@@ -37,8 +37,9 @@ export type ReorderDragOptions = {
 	onStart: () => void
 	/**
 	 * Whether the surface takes a drag. When it turns false during a live drag,
-	 * the drag ends as canceled before paint. A disabled surface removes only
-	 * the start of the next drag, and the live Motion session runs on to the drop.
+	 * the drag ends as canceled before paint. A disabled surface alone removes
+	 * only the start of the next drag. Without the cancel, the live Motion
+	 * session runs on to the drop.
 	 */
 	enabled: boolean
 }
@@ -60,10 +61,10 @@ const getSlot = (order: readonly string[], id: string): ReorderSlot => ({
  * and put the items back. The hook holds the drag cursor and announces the
  * pick-up, the drop, and the cancel. The keyboard lift is `useKeyboardReorder`.
  *
- * @returns `order` (the draft during a drag, else `ids`), `sorting` (whether a
- * drag is live), `setDraft` for the `onReorder` of `Reorder.Group`, and
- * `onDragStart` / `onDragEnd` for each item. `onDragEnd` takes the end event of
- * Motion.
+ * @returns `order` (the draft during a drag, else `ids`) and `sorting` (whether
+ * a drag is live). It also gives `setDraft` for the `onReorder` of
+ * `Reorder.Group`, and `onDragStart` and `onDragEnd` for each item. `onDragEnd`
+ * takes the end event of Motion.
  * @internal
  */
 export function useReorderDrag({
