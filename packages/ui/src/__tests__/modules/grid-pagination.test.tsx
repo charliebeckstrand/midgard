@@ -24,6 +24,16 @@ describe('Grid pagination', () => {
 		expect(screen.getByText('Row 25')).toBeInTheDocument()
 	})
 
+	it('shows pages of 10 rows in client mode under pagination={true}', () => {
+		renderUI(<Grid columns={columns} rows={many} getKey={getKey} pagination />)
+
+		expect(screen.getByRole('navigation', { name: 'Pagination' })).toBeInTheDocument()
+
+		expect(screen.getByText('Row 10')).toBeInTheDocument()
+
+		expect(screen.queryByText('Row 11')).not.toBeInTheDocument()
+	})
+
 	describe('in a box that can take the height of its content', () => {
 		const inHost = (available: boolean, claim: () => () => void, grid: ReactNode) => (
 			<ContentHeightContext value={{ available: () => available, subscribe: noopSubscribe, claim }}>

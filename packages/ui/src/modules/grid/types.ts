@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import type { ContextMenuEntry } from '../../components/context-menu/types'
+import type { TooltipProp } from '../../components/tooltip/tooltip-prop'
 import type { Aggregation } from '../../utilities/aggregate'
 import type { QueryField, QueryFieldType, QueryGroup } from '../query/engine/types'
 import type { GridExportAction } from './engine/grid-export/types'
@@ -379,14 +380,14 @@ export type GridPaginationState = {
  * Controlled/uncontrolled pagination binding for {@link GridProps.pagination}.
  * The grid holds the page state itself.
  *
- * @remarks Two modes, selected by {@link GridPagination.manual}. In server
+ * @remarks Two modes, selected by {@link GridPaginationOptions.manual}. In server
  * mode (the default once `rowCount` or `pageCount` is given) the grid never
  * slices. It advertises the page controls and emits page changes through
  * `onValueChange`. The consumer fetches that page and feeds it back as `rows`,
  * which is TanStack's `manualPagination` contract. In client mode the grid
  * paginates the full `rows` array itself.
  */
-export type GridPagination = {
+export type GridPaginationOptions = {
 	value?: GridPaginationState
 	defaultValue?: GridPaginationState
 	onValueChange?: (pagination: GridPaginationState) => void
@@ -397,7 +398,7 @@ export type GridPagination = {
 	 */
 	rowCount?: number
 
-	/** Total page count (TanStack `pageCount`); takes precedence over deriving from {@link GridPagination.rowCount}. */
+	/** Total page count (TanStack `pageCount`); takes precedence over deriving from {@link GridPaginationOptions.rowCount}. */
 	pageCount?: number
 
 	/** Page sizes offered by the footer's size picker; omit to hide the picker entirely. */
@@ -570,31 +571,24 @@ export type GridMenuItem = ContextMenuEntry
 /**
  * The look of a tool's button in the toolbar: the object form of
  * {@link GridToolSurfaces.toolbar}. `{ iconOnly: true, tooltip: true }` gives
- * a compact cluster of icons, each with its label on hover.
+ * a compact cluster of icons, each with its label on hover. The `tooltip`
+ * takes each form of a {@link TooltipProp}: `true` shows the accessible name
+ * of the button, which is its label also when it shows only its icon.
  */
-export type GridToolbarButton = {
+export type GridToolbarButtonOptions = TooltipProp & {
 	/**
 	 * Shows the icon alone. The label stays the accessible name of the button,
 	 * so assistive tech still reads it.
 	 * @defaultValue false
 	 */
 	iconOnly?: boolean
-	/**
-	 * Shows the label in a {@link Tooltip} on hover and on keyboard focus. Only
-	 * an `iconOnly` button takes it, because a visible label needs no tooltip.
-	 *
-	 * @remarks A touch screen shows no tooltip. A tap on the button opens its
-	 * tool, so the tooltip cannot open on a click.
-	 * @defaultValue false
-	 */
-	tooltip?: boolean
 }
 
 /**
  * The surfaces a grid tool offers itself on: a button in the toolbar's "Table
  * tools" cluster, an item in the right-click menus, or both. Export
- * ({@link GridExportConfig}) and the column manager
- * ({@link GridColumnManagerConfig}) take the same pair, defaulted the same way.
+ * ({@link GridExportOptions}) and the column manager
+ * ({@link GridColumnManagerOptions}) take the same pair, defaulted the same way.
  * The menus carry the tool, and the toolbar button is opt-in, so one idiom
  * places every tool.
  *
@@ -609,7 +603,7 @@ export type GridToolSurfaces = {
 	 * object form renders the button too, and sets its look.
 	 * @defaultValue false
 	 */
-	toolbar?: boolean | GridToolbarButton
+	toolbar?: boolean | GridToolbarButtonOptions
 	/**
 	 * Offer the tool in the grid's right-click menus. Silent while the menu that
 	 * would carry it is off (see {@link GridProps.contextMenu}).
@@ -619,7 +613,7 @@ export type GridToolSurfaces = {
 }
 
 /**
- * Context for a {@link GridContextMenu.column} builder: the right-clicked column
+ * Context for a {@link GridContextMenuOptions.column} builder: the right-clicked column
  * and the actions its default items invoke.
  *
  * @typeParam T - Shape of a single row.
@@ -699,7 +693,7 @@ export type GridColumnMenuContext<T> = {
  * No separator divides them.
  *
  * The builder returns the final list to
- * extend, reorder, or replace them. `false`, or no value, gives the headers no
+ * extend, reorder, or replace them. `false` gives the headers no
  * menu.
  *
  * @remarks Each of those menus is a hover-opened submenu holding its actions;
@@ -712,7 +706,7 @@ export type GridColumnMenu<T> =
 	| ((context: GridColumnMenuContext<T>, defaults: GridMenuItem[]) => GridMenuItem[])
 
 /**
- * Context for a {@link GridContextMenu.cell} builder: the right-clicked row, its
+ * Context for a {@link GridContextMenuOptions.cell} builder: the right-clicked row, its
  * column, that cell's value, and a `copy` action.
  *
  * @typeParam T - Shape of a single row.
@@ -753,12 +747,12 @@ export type GridCellMenu<T> =
 
 /**
  * Right-click context menus for {@link GridProps.contextMenu}: a `column` menu on
- * headers and a `cell` menu on body cells. Each side is opt-in: a header or
- * cell shows its menu only when its side is set.
+ * headers and a `cell` menu on body cells. Each side is on by default. Set a
+ * side to `false` to drop its menu, or to a builder to reshape its items.
  *
  * @typeParam T - Shape of a single row.
  */
-export type GridContextMenu<T> = {
+export type GridContextMenuOptions<T> = {
 	column?: GridColumnMenu<T>
 	cell?: GridCellMenu<T>
 	/**

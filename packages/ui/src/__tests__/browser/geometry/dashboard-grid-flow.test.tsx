@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../../modules/dashboard'
-import { Grid, type GridColumn, type GridPagination } from '../../../modules/grid'
+import { Grid, type GridColumn, type GridPaginationOptions } from '../../../modules/grid'
 import { renderUI, screen } from '../../helpers'
 
 /**
@@ -22,7 +22,13 @@ describe('dashboard grid tile on a narrow board (real browser)', () => {
 	// At 360 px, a column is 15 px, so the list starves at 12 columns.
 	const LAYOUT: DashboardLayoutItem[] = [{ id: 'list', x: 0, y: 0, w: 12, h: 20 }]
 
-	function Board({ width, pagination }: { width: number; pagination?: GridPagination | false }) {
+	function Board({
+		width,
+		pagination,
+	}: {
+		width: number
+		pagination?: GridPaginationOptions | false
+	}) {
 		return (
 			<div style={{ width }}>
 				<Dashboard aria-label="Board" layout={{ value: LAYOUT }}>

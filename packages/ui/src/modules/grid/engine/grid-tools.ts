@@ -1,4 +1,4 @@
-import type { GridToolbarButton, GridToolSurfaces } from '../types'
+import type { GridToolbarButtonOptions, GridToolSurfaces } from '../types'
 
 /**
  * A tool's {@link GridToolSurfaces}, resolved against the defaults. `toolbar`
@@ -9,11 +9,11 @@ import type { GridToolbarButton, GridToolSurfaces } from '../types'
 export type ResolvedToolSurfaces = {
 	toolbar: boolean
 	contextMenu: boolean
-	button: Required<GridToolbarButton>
+	button: Required<GridToolbarButtonOptions>
 }
 
 /** The look of a `toolbar: true` button: the icon and the label, with no tooltip. @internal */
-const LABELED_BUTTON: Required<GridToolbarButton> = { iconOnly: false, tooltip: false }
+const LABELED_BUTTON: Required<GridToolbarButtonOptions> = { iconOnly: false, tooltip: false }
 
 /** The {@link GridToolSurfaces} defaults, in one place for every tool that takes the pair. @internal */
 export const DEFAULT_SURFACES: ResolvedToolSurfaces = {

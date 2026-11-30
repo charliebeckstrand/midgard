@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { ControllableBinding } from '../../../../hooks/use-controllable'
 import type { GridGroupHeaderRow, GridVirtualize } from '../../grid-data-types'
 import type { GridColumnGroup, GridGroupSpan } from '../../grid-group-types'
-import type { GridColumn, GridPagination } from '../../types'
+import type { GridColumn, GridPaginationOptions } from '../../types'
 import { isDataColumn } from '../grid-column/data'
 import { isManualPagination } from '../grid-pagination-utilities'
 import type { PinSide } from '../grid-pin/overrides'
@@ -264,13 +264,13 @@ export function resolveGroupingGates<E>(args: {
 	virtualize: boolean
 	/** The consumer's own `virtualize` prop, before infinite scroll implies it. */
 	virtualizeProp: GridVirtualize | undefined
-	pagination: GridPagination | undefined
+	pagination: GridPaginationOptions | undefined
 }): {
 	navigable: boolean
 	editable: E | undefined
 	virtualize: boolean
 	infiniteScroll: boolean
-	pagination: GridPagination | undefined
+	pagination: GridPaginationOptions | undefined
 } {
 	// Any self-rendering body stands infinite scroll down.
 	const ownBody = args.groupingActive || args.manualGroupingActive || args.expandableActive

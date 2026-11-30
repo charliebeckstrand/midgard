@@ -35,7 +35,7 @@ export default function Zoomable() {
 					label="Stops"
 					points={deliveryStops}
 					detail={`${deliveryStops.length} stops`}
-					clusterDetail={(count, span) => `${count} stops · ${miles(span, intl)} across`}
+					cluster={{ detail: (count, span) => `${count} stops · ${miles(span, intl)} across` }}
 				/>
 			</MapPlat>
 		</Stack>

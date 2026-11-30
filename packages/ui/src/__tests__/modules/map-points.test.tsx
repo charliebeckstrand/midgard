@@ -460,6 +460,18 @@ describe('MapPoints', () => {
 		expect(allBySlot(container, 'map-points-cluster')).toHaveLength(0)
 	})
 
+	it('merges marks farther apart under a wider `gap`', () => {
+		const { container } = renderUI(
+			overlayPlat(
+				<MapPoints id="fleet" label="Stops" points={BUNCHED} cluster={{ gap: 10_000 }} />,
+			),
+		)
+
+		expect(allBySlot(container, 'map-points-dot')).toHaveLength(0)
+
+		expect(allBySlot(container, 'map-points-cluster')).toHaveLength(1)
+	})
+
 	it('reports the first stop a summary holds, and every stop under it', () => {
 		const onClick = vi.fn()
 
@@ -487,7 +499,9 @@ describe('MapPoints', () => {
 					id="fleet"
 					label="Stops"
 					points={BUNCHED}
-					clusterDetail={(count, span) => `${count} stops across ${Math.round(span / 1000)} km`}
+					cluster={{
+						detail: (count, span) => `${count} stops across ${Math.round(span / 1000)} km`,
+					}}
 				/>,
 			),
 		)
@@ -525,7 +539,7 @@ describe('MapPoints', () => {
 })
 
 describe('a summary names the stops it merged', () => {
-	it('hands clusterDetail the merged stops own labels', () => {
+	it('hands the cluster detail the merged stops own labels', () => {
 		const seen: string[][] = []
 
 		renderUI(
@@ -536,10 +550,12 @@ describe('a summary names the stops it merged', () => {
 						{ at: [15, 5], label: '77002' },
 						{ at: [15.05, 5.05], label: '84101' },
 					]}
-					clusterDetail={(_count, _span, labels) => {
-						seen.push(labels)
+					cluster={{
+						detail: (_count, _span, labels) => {
+							seen.push(labels)
 
-						return labels.join(', ')
+							return labels.join(', ')
+						},
 					}}
 				/>
 			</MapPlat>,
@@ -558,10 +574,12 @@ describe('a summary names the stops it merged', () => {
 				<MapPoints
 					label="Stops"
 					points={[{ at: [15, 5] }, { at: [15.05, 5.05] }]}
-					clusterDetail={(_count, _span, labels) => {
-						seen.push(labels)
+					cluster={{
+						detail: (_count, _span, labels) => {
+							seen.push(labels)
 
-						return ''
+							return ''
+						},
 					}}
 				/>
 			</MapPlat>,

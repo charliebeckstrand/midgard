@@ -4097,7 +4097,7 @@
 	},
 	"docs.demo.a6fcbf2bb6ea": {
 		"defaultMessage": "{count} stops · {miles} across",
-		"description": "Text of a demo in the docs as clusterDetail, in modules/map/point/clustering.tsx, modules/map/point/zoomable.tsx. The arguments {count} and {miles} are values from the code."
+		"description": "Text of a demo in the docs as detail, in modules/map/point/clustering.tsx, modules/map/point/zoomable.tsx. The arguments {count} and {miles} are values from the code."
 	},
 	"docs.demo.a710c2b90913": {
 		"defaultMessage": "Unsaved changes",

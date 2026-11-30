@@ -44,6 +44,7 @@ export { MapPoint, type MapPointProps } from './map-point'
 export {
 	type MapPointDatum,
 	MapPoints,
+	type MapPointsClusterOptions,
 	type MapPointsPick,
 	type MapPointsProps,
 } from './map-points'

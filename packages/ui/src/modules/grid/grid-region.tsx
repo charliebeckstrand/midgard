@@ -13,7 +13,7 @@ import { k } from '../../recipes/kata/grid'
 import { createLazyModule } from '../../utilities/lazy-module'
 import { GridContextMenu, type GridContextMenuProps } from './grid-context-menu'
 import type { GridReorderRegionProps } from './grid-reorder-region'
-import type { GridContextMenu as GridContextMenuConfig } from './types'
+import type { GridContextMenuOptions } from './types'
 import { useGridClampAnchor } from './use-grid-clamp-anchor'
 
 /**
@@ -39,7 +39,7 @@ type GridRegionProps<T> = {
 	 */
 	reorderConfigured: boolean
 	/** The right-click menu config, or `undefined` with no menu. */
-	contextMenu: GridContextMenuConfig<T> | undefined
+	contextMenu: GridContextMenuOptions<T> | undefined
 	/** Behavioral gate for the menus; the wrapper stays mounted either way (see GridContextMenu.enabled). */
 	contextMenuEnabled: boolean
 	children: ReactNode

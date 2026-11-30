@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { hasContent } from '../../../../utilities/children'
 import type { GridInfiniteScroll, GridVirtualize } from '../../grid-data-types'
-import type { GridPagination } from '../../types'
+import type { GridPaginationOptions } from '../../types'
 
 /**
  * Whether an `error` slot shows. `true` shows the default alert, and other
@@ -26,7 +26,7 @@ export function assertProps(args: {
 	virtualize: GridVirtualize | undefined
 	maxHeight: string | undefined
 	infiniteScroll: GridInfiniteScroll | undefined
-	pagination: GridPagination | undefined
+	pagination: GridPaginationOptions | undefined
 }): void {
 	if ((args.virtualize || args.infiniteScroll) && !args.maxHeight) {
 		throw new Error(

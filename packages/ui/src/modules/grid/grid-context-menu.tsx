@@ -53,7 +53,7 @@ import type {
 	GridCellMenuContext,
 	GridColumn,
 	GridColumnMenuContext,
-	GridContextMenu as GridContextMenuConfig,
+	GridContextMenuOptions,
 	GridMenuItem,
 } from './types'
 import type { GridCopyAt } from './use-grid-cursor-nav'
@@ -73,7 +73,7 @@ export type GridContextMenuProps<T> = Pick<
 	| 'manageLabel'
 	| 'exportActions'
 > & {
-	config: GridContextMenuConfig<T>
+	config: GridContextMenuOptions<T>
 	/**
 	 * Whether right-clicks resolve to a menu at all. When `false` every click
 	 * falls through to the native menu: the stand-down for a grid with no data.

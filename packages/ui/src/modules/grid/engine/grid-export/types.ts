@@ -75,7 +75,7 @@ export type GridExportEntry<T> =
  *
  * @typeParam T - Shape of a single row.
  */
-export type GridExportConfig<T> = GridToolSurfaces & {
+export type GridExportOptions<T> = GridToolSurfaces & {
 	/**
 	 * The export types to offer, in order: the same entry list the array form
 	 * takes.
@@ -90,12 +90,12 @@ export type GridExportConfig<T> = GridToolSurfaces & {
  * - `false` to disable export.
  * - `true` for the full built-in set.
  * - An entry array to pick the types.
- * - A {@link GridExportConfig} to pick the types *and* the surfaces they appear
+ * - A {@link GridExportOptions} to pick the types *and* the surfaces they appear
  *   on.
  *
  * @typeParam T - Shape of a single row.
  */
-export type GridExportable<T> = boolean | GridExportEntry<T>[] | GridExportConfig<T>
+export type GridExportable<T> = boolean | GridExportEntry<T>[] | GridExportOptions<T>
 
 /**
  * A resolved, ready-to-run export action: one per configured

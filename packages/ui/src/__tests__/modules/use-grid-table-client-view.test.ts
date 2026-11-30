@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type {
 	GridColumn,
 	GridColumnFilterState,
-	GridPagination,
+	GridPaginationOptions,
 	GridSortState,
 } from '../../modules/grid'
 import { toColumnFacets } from '../../modules/grid/engine/grid-table/filter-view'
@@ -55,10 +55,10 @@ const pageArb = fc.option(
 	fc.record({
 		state: pageStateArb,
 		config: fc.oneof(
-			fc.constant<GridPagination>({}),
-			fc.record<GridPagination>({ manual: fc.constant(true) }),
-			fc.record<GridPagination>({ rowCount: fc.nat({ max: 40 }) }),
-			fc.record<GridPagination>({ pageCount: fc.integer({ min: -1, max: 6 }) }),
+			fc.constant<GridPaginationOptions>({}),
+			fc.record<GridPaginationOptions>({ manual: fc.constant(true) }),
+			fc.record<GridPaginationOptions>({ rowCount: fc.nat({ max: 40 }) }),
+			fc.record<GridPaginationOptions>({ pageCount: fc.integer({ min: -1, max: 6 }) }),
 		),
 	}),
 	{ nil: undefined },

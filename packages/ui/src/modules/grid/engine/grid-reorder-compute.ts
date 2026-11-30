@@ -1,7 +1,8 @@
 import type { ClientRect, Modifier } from '@dnd-kit/core'
 import type { Transform } from '@dnd-kit/utilities'
 import type { CSSProperties } from 'react'
-import type { GridReorder } from '../grid-data-types'
+import { resolveOption } from '../../../utilities/resolve-option'
+import type { GridReorderOptions } from '../grid-data-types'
 
 /**
  * Clamps `transform` so `rect` stays inside `bounding` on both axes. Lifted from
@@ -151,19 +152,22 @@ export function applyColumnReorder(
 	return next
 }
 
+/** The options of `reorder={true}`: a grip on each reorderable header. @internal */
+const REORDER_DEFAULTS = { handle: true } satisfies GridReorderOptions
+
 /**
- * Resolves the {@link GridReorder} prop to its two flags: `enabled` gates the
+ * Resolves the {@link GridReorderOptions} prop to its two flags: `enabled` gates the
  * reorder wiring, `handle` picks the grip vs. whole-header drag affordance. The
  * boolean shorthand keeps the grip; the object form is the opt-in (`enabled`
  * true) and defaults `handle` to `true`.
  *
  * @internal
  */
-export function resolveReorder(reorder: boolean | GridReorder): {
+export function resolveReorder(reorder: boolean | GridReorderOptions): {
 	enabled: boolean
 	handle: boolean
 } {
-	if (typeof reorder === 'boolean') return { enabled: reorder, handle: true }
+	const options = resolveOption(reorder, REORDER_DEFAULTS)
 
-	return { enabled: true, handle: reorder.handle ?? true }
+	return { enabled: options !== null, handle: options?.handle ?? true }
 }

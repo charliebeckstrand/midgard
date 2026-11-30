@@ -1,13 +1,13 @@
 import { Mail } from 'lucide-react'
 import { useState } from 'react'
-import { Grid, type GridContextMenu } from 'ui/modules/grid'
+import { Grid, type GridContextMenuOptions } from 'ui/modules/grid'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { columns, type Person, people } from '../data.tsx'
 
 // A builder gets the right-clicked cell and the default items, and returns
 // the items of the menu. This one adds an item that names the row, before Copy.
-function menu(onEmail: (row: Person) => void): GridContextMenu<Person> {
+function menu(onEmail: (row: Person) => void): GridContextMenuOptions<Person> {
 	return {
 		cell: ({ row }, defaults) => [
 			{ key: 'email', label: `Email ${row.name}`, icon: <Mail />, onAction: () => onEmail(row) },

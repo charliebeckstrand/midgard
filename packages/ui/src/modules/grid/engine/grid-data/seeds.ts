@@ -1,4 +1,8 @@
-import type { GridColumnManagerConfig, GridPreferences } from '../../grid-data-types'
+import { resolveOption } from '../../../../utilities/resolve-option'
+import type { GridColumnManagerOptions, GridPreferences } from '../../grid-data-types'
+
+/** The column manager takes no option that it must fill in. @internal */
+const NO_MANAGER_OPTIONS: GridColumnManagerOptions = {}
 
 /**
  * Seeds the `defaultValue` of a column binding from a `preferences` value. An
@@ -22,7 +26,7 @@ export function seedDefault<C extends { value?: unknown; defaultValue?: unknown 
 }
 
 /**
- * Seeds {@link GridColumnManagerConfig.defaultHidden} from `preferences.hidden`,
+ * Seeds {@link GridColumnManagerOptions.defaultHidden} from `preferences.hidden`,
  * unless the consumer bound visibility. Flattens the `columnManager={false}` off
  * switch to `undefined` on the way through. The seed still applies to an off
  * manager: `preferences.hidden` then hides its columns, and no manager can show
@@ -31,10 +35,10 @@ export function seedDefault<C extends { value?: unknown; defaultValue?: unknown 
  * @internal
  */
 export function seedColumnManager(
-	config: GridColumnManagerConfig | false | undefined,
+	config: boolean | GridColumnManagerOptions | undefined,
 	preferences: GridPreferences | undefined,
-): GridColumnManagerConfig | undefined {
-	const manager = config || undefined
+): GridColumnManagerOptions | undefined {
+	const manager = resolveOption(config ?? true, NO_MANAGER_OPTIONS) ?? undefined
 
 	const hidden = preferences?.hidden
 

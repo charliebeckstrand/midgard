@@ -27,7 +27,7 @@ import { storeReactivityBindings } from '@tanstack/table-core/store-reactivity-b
 import type {
 	GridColumn,
 	GridColumnFilterState,
-	GridPagination,
+	GridPaginationOptions,
 	GridSortState,
 } from '../../modules/grid'
 import { columnAccessor } from '../../modules/grid/engine/grid-column/accessor'
@@ -183,7 +183,7 @@ export type EngineTransforms = {
 	filters?: GridColumnFilterState[]
 	sort?: GridSortState[]
 	/** The page, and the pagination binding of the grid. */
-	page?: { state: PaginationState; config: GridPagination }
+	page?: { state: PaginationState; config: GridPaginationOptions }
 	/** The grouped column. */
 	grouping?: string
 }

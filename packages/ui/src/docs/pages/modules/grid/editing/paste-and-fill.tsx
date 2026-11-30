@@ -42,7 +42,6 @@ export default function PasteAndFill() {
 				getKey={(row) => row.id}
 				rowLabel={(row) => row.name}
 				range
-				contextMenu={{ cell: true }}
 				editable={{
 					session: 'managed',
 					scope: 'cell',

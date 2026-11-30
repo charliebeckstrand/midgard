@@ -3,16 +3,20 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import { useIntl } from '../../primitives/intl/context'
+import { resolveOption } from '../../utilities/resolve-option'
 import type { GridSortState } from './context'
 import { gridMessages } from './engine/grid-messages'
 import type { GridColumnResize } from './engine/grid-table/resize-view'
 import { resolveToolSurfaces, SURFACES_OFF } from './engine/grid-tools'
 import type { GridWidthAction } from './grid-auto-size-confirm-dialog'
-import type { GridColumnManagerConfig } from './grid-data-types'
-import type { GridContextMenu as GridContextMenuConfig } from './types'
+import type { GridColumnManagerOptions } from './grid-data-types'
+import type { GridContextMenuOptions } from './types'
 
 /** Context menus are on by default (both header and cell); `contextMenu={false}` disables them. @internal */
 const DEFAULT_CONTEXT_MENU = { column: true, cell: true } as const
+
+/** The column manager takes no option that it must fill in. @internal */
+const NO_MANAGER_OPTIONS: GridColumnManagerOptions = {}
 
 /**
  * A width action as the menu runs it: `run` outright, or a request for the
@@ -55,13 +59,13 @@ export function useGridMenuActions<T>({
 	hasData,
 	hasSizingPreference,
 }: {
-	contextMenu: GridContextMenuConfig<T> | false | undefined
+	contextMenu: boolean | GridContextMenuOptions<T> | undefined
 	/**
 	 * The `columnManager` prop as passed, `false` and all: the surfaces read the
 	 * off switch straight off it. Its visibility bindings are seeded elsewhere;
 	 * nothing read here is seeded.
 	 */
-	columnManager: GridColumnManagerConfig | false | undefined
+	columnManager: boolean | GridColumnManagerOptions | undefined
 	resize: GridColumnResize | null
 	setSort: (sort: GridSortState[]) => void
 	/** Right-click menus stand down with no source data (its items act on rows). */
@@ -80,13 +84,17 @@ export function useGridMenuActions<T>({
 	// the config to `undefined` here would unmount the menu wrapper and remount
 	// the whole table region when data arrives, tearing the scroll container out
 	// from under the virtualizer mid-commit (rows then never render).
-	const menu = contextMenu === false ? undefined : (contextMenu ?? DEFAULT_CONTEXT_MENU)
+	// A side that the object leaves out keeps its default, `true`.
+	const menu = useMemo(
+		() => resolveOption(contextMenu ?? true, DEFAULT_CONTEXT_MENU) ?? undefined,
+		[contextMenu],
+	)
 
 	// `columnManager={false}` is the master off switch, and it carries itself: a
-	// manager that isn't configured has no surfaces and no `open` binding either.
-	const manager = columnManager || undefined
+	// manager that is off has no surfaces and no `open` binding either.
+	const manager = resolveOption(columnManager ?? true, NO_MANAGER_OPTIONS)
 
-	const surfaces = columnManager === false ? SURFACES_OFF : resolveToolSurfaces(manager)
+	const surfaces = manager ? resolveToolSurfaces(manager) : SURFACES_OFF
 
 	const managerLabel = manager?.label ?? intl.formatMessage(gridMessages.manageColumns)
 

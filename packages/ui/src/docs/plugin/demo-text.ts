@@ -26,8 +26,8 @@ import type { Parser } from './examples.ts'
 // (`isTextName`). The same names make a property of an object text, such as
 // the `label` of an option in a data module. A string that a conditional, a
 // `??`, a `||`, a `&&`, or a `+` gives is text in the same places. The string
-// that an arrow function gives is text too, such as the value of a callback
-// prop `clusterDetail`.
+// that an arrow function gives is text too, as in a callback prop or in the
+// `detail` option of the `cluster` of MapPoints.
 //
 // The message of a check and the summary of a selection are text too, though
 // their names are not text names: the value of `error` and of `summarize`, and

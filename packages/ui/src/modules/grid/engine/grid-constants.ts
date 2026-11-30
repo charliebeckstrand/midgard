@@ -29,7 +29,7 @@ export const NO_ROWS: never[] = []
 /** Stable empty key set, the default of a key-set prop that is not given. Read-only; toggles copy it. @internal */
 export const EMPTY_SET: Set<string | number> = new Set()
 
-/** Rows per page when {@link GridPagination} omits a `defaultValue`/`value` page size. @internal */
+/** Rows per page when {@link GridPaginationOptions} omits a `defaultValue`/`value` page size. @internal */
 export const DEFAULT_PAGE_SIZE = 10
 
 /** Initial width (px) for a resizable column without a parseable `width`. @internal */

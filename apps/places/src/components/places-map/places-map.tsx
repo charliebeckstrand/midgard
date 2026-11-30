@@ -325,7 +325,7 @@ export function PlacesMap({
 					color={RECORD_KIND_META.places.color}
 					detail={intl.formatNumber(records.length)}
 					points={stops}
-					clusterDetail={clusterDetail}
+					cluster={{ detail: clusterDetail }}
 					// One tap opens a point. A point is a small target that the reader aims
 					// at, so a tap on it is not a stray tap while they pan, as a tap on a
 					// region can be.
