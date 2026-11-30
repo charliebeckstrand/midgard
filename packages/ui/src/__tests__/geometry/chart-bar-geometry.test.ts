@@ -12,7 +12,6 @@ import {
 	barValueHeadroom,
 	barValueLabels,
 	outsideLabelBoxes,
-	outsideLabelEdges,
 	stackedBarMarks,
 	stackedBarSnaps,
 } from '../../modules/chart/engine/chart-geometry/bar'
@@ -249,43 +248,19 @@ describe('barValueLabels', () => {
 	})
 })
 
-describe('outsideLabelEdges', () => {
-	const band = bandScale({ count: 2, range: [0, 200] })
-
-	const frame = { x: 0, y: 0, width: 200, height: 200 }
-
-	it('gives the far edge of each outside label per category, and none for inside labels', () => {
-		const marks = barMarks([[10, -40]], band, (value) => 100 - value, 100, 'vertical', true)
-
-		const values = barValueLabels(marks, [['10', '-40']], { frame })
-
-		expect(outsideLabelEdges(values, 2, 'vertical', 100)).toEqual([
-			[90 - LABEL_GAP - 16],
-			[140 + LABEL_GAP + 16],
-		])
-
-		const inside = barValueLabels(
-			barMarks([[60]], band, (value) => 100 - value, 100, 'vertical', true),
-			[['60']],
-			{ frame },
-		)
-
-		expect(outsideLabelEdges(inside, 2, 'vertical', 100)).toBeUndefined()
-	})
-})
-
 describe('outsideLabelBoxes', () => {
 	const band = bandScale({ count: 2, range: [0, 200] })
 
 	const frame = { x: 0, y: 0, width: 200, height: 200 }
 
-	it('gives the box of each outside label, and none for inside labels', () => {
+	it('gives the box and the category of each outside label, and none for inside labels', () => {
 		const marks = barMarks([[10]], band, (value) => 100 - value, 100, 'vertical', true)
 
 		const [box] = outsideLabelBoxes(barValueLabels(marks, [['10']], { frame }))
 
 		// Two characters wide, over the bar that ends at 90.
 		expect(box).toEqual({
+			datum: 0,
 			x0: 50 - TICK_CHAR_WIDTH,
 			x1: 50 + TICK_CHAR_WIDTH,
 			y0: 90 - LABEL_GAP - 16,

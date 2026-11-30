@@ -6,7 +6,6 @@ import {
 	type PlotFrameRef,
 	usePlotFrame,
 } from '../../../hooks/use-plot-frame'
-import { TICK_TARGET } from './chart-constants'
 import { chartFrameLayout } from './chart-frame/sizing'
 import { legendAside, legendBands, type ResolvedLegend } from './chart-legend/schema'
 import type { ChartOrientation } from './chart-orientation'
@@ -90,7 +89,6 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 	const policy = chartPolicy(
 		width,
 		policyPlotHeight(height, width, aspect, chrome),
-		TICK_TARGET,
 		sizing.mode === 'fill',
 		input.orientation,
 	)

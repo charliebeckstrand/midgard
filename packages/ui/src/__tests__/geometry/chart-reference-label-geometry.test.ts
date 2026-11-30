@@ -77,6 +77,23 @@ describe('referenceLabels', () => {
 		expect(goal?.anchor).toBe('start')
 	})
 
+	it('keeps off a text that the chart drew first, and draws no label where texts take every spot', () => {
+		const text = (x: number): LabelBox => ({ x0: x - 8, x1: x + 8, y0: 52, y1: 68 })
+
+		const [moved] = referenceLabels([{ at: 60, width: 28 }], 'vertical', PLOT, {}, [
+			text(PLOT.x + PLOT.width - 10),
+		])
+
+		expect(moved?.anchor).toBe('start')
+
+		const [none] = referenceLabels([{ at: 60, width: 28 }], 'vertical', PLOT, {}, [
+			text(PLOT.x + 10),
+			text(PLOT.x + PLOT.width - 10),
+		])
+
+		expect(none).toBeNull()
+	})
+
 	it('keeps the first spot that meets no label where a marker meets every spot', () => {
 		const [goal] = referenceLabels([{ at: 60, width: 28 }], 'vertical', PLOT, {
 			markers: [

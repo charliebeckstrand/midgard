@@ -25,44 +25,40 @@ import {
 	valueTickTarget,
 } from '../../modules/chart/engine/chart-tier'
 
-// A roomy density cap, so the height-driven tick target is what varies unless a
-// test pins the cap itself.
-const CAP = 5
-
 describe('chartPolicy tier', () => {
 	it('reads spark below either spark bound', () => {
-		expect(chartPolicy(SPARK_WIDTH - 1, 300, CAP).tier).toBe('spark')
+		expect(chartPolicy(SPARK_WIDTH - 1, 300).tier).toBe('spark')
 
-		expect(chartPolicy(400, SPARK_HEIGHT - 1, CAP).tier).toBe('spark')
+		expect(chartPolicy(400, SPARK_HEIGHT - 1).tier).toBe('spark')
 	})
 
 	it('reads compact from the spark bound up to either compact bound', () => {
 		// The spark boundary itself is the first compact size.
-		expect(chartPolicy(SPARK_WIDTH, 300, CAP).tier).toBe('compact')
+		expect(chartPolicy(SPARK_WIDTH, 300).tier).toBe('compact')
 
-		expect(chartPolicy(COMPACT_WIDTH - 1, 300, CAP).tier).toBe('compact')
+		expect(chartPolicy(COMPACT_WIDTH - 1, 300).tier).toBe('compact')
 
 		// A wide but short box is compact by height, not width.
-		expect(chartPolicy(700, COMPACT_HEIGHT - 1, CAP).tier).toBe('compact')
+		expect(chartPolicy(700, COMPACT_HEIGHT - 1).tier).toBe('compact')
 	})
 
 	it('reads standard from the compact bounds up to the expanded width', () => {
-		expect(chartPolicy(COMPACT_WIDTH, COMPACT_HEIGHT, CAP).tier).toBe('standard')
+		expect(chartPolicy(COMPACT_WIDTH, COMPACT_HEIGHT).tier).toBe('standard')
 
-		expect(chartPolicy(EXPANDED_WIDTH - 1, 300, CAP).tier).toBe('standard')
+		expect(chartPolicy(EXPANDED_WIDTH - 1, 300).tier).toBe('standard')
 	})
 
 	it('reads expanded at or above the expanded width', () => {
-		expect(chartPolicy(EXPANDED_WIDTH, 400, CAP).tier).toBe('expanded')
+		expect(chartPolicy(EXPANDED_WIDTH, 400).tier).toBe('expanded')
 
-		expect(chartPolicy(1200, 700, CAP).tier).toBe('expanded')
+		expect(chartPolicy(1200, 700).tier).toBe('expanded')
 	})
 
 	it('reads an unmeasured box as framed, not spark', () => {
 		// Width 0 is the server render and the client render before the first
 		// measure. The chrome must be in that markup, so the box keeps it.
 		for (const fill of [false, true]) {
-			const unmeasured = chartPolicy(0, 0, CAP, fill)
+			const unmeasured = chartPolicy(0, 0, fill)
 
 			expect(unmeasured.tier).toBe('compact')
 
@@ -73,26 +69,26 @@ describe('chartPolicy tier', () => {
 	it('reads an unmeasured box as spark when its known height is under the spark height', () => {
 		// A fixed `height` is known before the measure, so a short fixed chart is a
 		// sparkline from the first paint.
-		expect(chartPolicy(0, SPARK_HEIGHT - 1, CAP).tier).toBe('spark')
+		expect(chartPolicy(0, SPARK_HEIGHT - 1).tier).toBe('spark')
 
-		expect(chartPolicy(0, SPARK_HEIGHT, CAP).tier).toBe('compact')
+		expect(chartPolicy(0, SPARK_HEIGHT).tier).toBe('compact')
 
 		// A fill frame never sparks by height.
-		expect(chartPolicy(0, SPARK_HEIGHT - 1, CAP, true).tier).toBe('compact')
+		expect(chartPolicy(0, SPARK_HEIGHT - 1, true).tier).toBe('compact')
 	})
 })
 
 describe('chartPolicy band axis', () => {
 	it('thins labels in a wide box and in a compact-width one', () => {
-		expect(chartPolicy(COMPACT_WIDTH, 300, CAP).bandAxis).toBe('thinned')
+		expect(chartPolicy(COMPACT_WIDTH, 300).bandAxis).toBe('thinned')
 
-		expect(chartPolicy(COMPACT_WIDTH - 1, 300, CAP).bandAxis).toBe('thinned')
+		expect(chartPolicy(COMPACT_WIDTH - 1, 300).bandAxis).toBe('thinned')
 	})
 
 	it('drops the band row below the band-row height even while the gutter stays', () => {
 		// A short, wide banner: band row gone, value gutter kept; the two bind to
 		// different dimensions, so a single breakpoint could not say both.
-		const policy = chartPolicy(800, BAND_ROW_HEIGHT - 1, CAP)
+		const policy = chartPolicy(800, BAND_ROW_HEIGHT - 1)
 
 		expect(policy.bandAxis).toBe('off')
 
@@ -104,41 +100,38 @@ describe('chartPolicy band axis', () => {
 	it('keeps the band labels of a short horizontal chart, whose width pays for them', () => {
 		// The labels of a horizontal chart sit in a column at the start, so the
 		// short frame that drops a vertical band row keeps them.
-		expect(chartPolicy(800, BAND_ROW_HEIGHT - 1, CAP, false, 'horizontal').bandAxis).toBe('thinned')
+		expect(chartPolicy(800, BAND_ROW_HEIGHT - 1, false, 'horizontal').bandAxis).toBe('thinned')
 
-		expect(
-			chartPolicy(COMPACT_WIDTH - 1, BAND_ROW_HEIGHT - 1, CAP, false, 'horizontal').bandAxis,
-		).toBe('thinned')
+		expect(chartPolicy(COMPACT_WIDTH - 1, BAND_ROW_HEIGHT - 1, false, 'horizontal').bandAxis).toBe(
+			'thinned',
+		)
 	})
 
 	it('drops the band at spark', () => {
-		expect(chartPolicy(SPARK_WIDTH - 1, 300, CAP).bandAxis).toBe('off')
+		expect(chartPolicy(SPARK_WIDTH - 1, 300).bandAxis).toBe('off')
 
-		expect(chartPolicy(SPARK_WIDTH - 1, 300, CAP, false, 'horizontal').bandAxis).toBe('off')
+		expect(chartPolicy(SPARK_WIDTH - 1, 300, false, 'horizontal').bandAxis).toBe('off')
 	})
 })
 
 describe('chartPolicy tick target', () => {
 	it('targets zero ticks at spark', () => {
-		expect(chartPolicy(SPARK_WIDTH - 1, 300, CAP).tickTarget).toBe(0)
+		expect(chartPolicy(SPARK_WIDTH - 1, 300).tickTarget).toBe(0)
 	})
 
 	it('drives the target off height, one tick per spacing', () => {
-		// 300 / 44 floors to 6, under the cap of 5 → capped at 5; 220 / 44 = 5.
-		expect(chartPolicy(800, 220, 6).tickTarget).toBe(Math.floor(220 / TICK_SPACING))
+		expect(chartPolicy(800, 3 * TICK_SPACING + 1).tickTarget).toBe(3)
 	})
 
 	it('caps the target at the density ceiling', () => {
 		// A tall plot would target many ticks; density holds it to the cap.
-		expect(chartPolicy(800, 900, 4).tickTarget).toBe(4)
+		expect(chartPolicy(800, 900).tickTarget).toBe(TICK_TARGET)
 	})
 
 	it('floors the target so a short live axis still reads two', () => {
 		// A compact-by-height box: floor(height / spacing) could dip toward one, but
 		// the axis is drawn, so it never targets fewer than the minimum.
-		expect(chartPolicy(800, COMPACT_HEIGHT - 1, CAP).tickTarget).toBeGreaterThanOrEqual(
-			MIN_TICK_TARGET,
-		)
+		expect(chartPolicy(800, COMPACT_HEIGHT - 1).tickTarget).toBeGreaterThanOrEqual(MIN_TICK_TARGET)
 	})
 })
 
@@ -172,51 +165,51 @@ describe('valueTickTarget', () => {
 
 describe('chartPolicy compact format', () => {
 	it('compacts the tick labels below the compact width and not above', () => {
-		expect(chartPolicy(COMPACT_WIDTH - 1, 300, CAP).compactFormat).toBe(true)
+		expect(chartPolicy(COMPACT_WIDTH - 1, 300).compactFormat).toBe(true)
 
-		expect(chartPolicy(COMPACT_WIDTH, 300, CAP).compactFormat).toBe(false)
+		expect(chartPolicy(COMPACT_WIDTH, 300).compactFormat).toBe(false)
 	})
 })
 
 describe('chartPolicy axis titles', () => {
 	it('draws titles only past both title bounds', () => {
-		expect(chartPolicy(AXIS_TITLE_WIDTH, AXIS_TITLE_HEIGHT, CAP).axisTitles).toBe(true)
+		expect(chartPolicy(AXIS_TITLE_WIDTH, AXIS_TITLE_HEIGHT).axisTitles).toBe(true)
 
-		expect(chartPolicy(AXIS_TITLE_WIDTH - 1, AXIS_TITLE_HEIGHT, CAP).axisTitles).toBe(false)
+		expect(chartPolicy(AXIS_TITLE_WIDTH - 1, AXIS_TITLE_HEIGHT).axisTitles).toBe(false)
 
-		expect(chartPolicy(AXIS_TITLE_WIDTH, AXIS_TITLE_HEIGHT - 1, CAP).axisTitles).toBe(false)
+		expect(chartPolicy(AXIS_TITLE_WIDTH, AXIS_TITLE_HEIGHT - 1).axisTitles).toBe(false)
 	})
 
 	it('never draws titles at spark', () => {
-		expect(chartPolicy(SPARK_WIDTH - 1, 900, CAP).axisTitles).toBe(false)
+		expect(chartPolicy(SPARK_WIDTH - 1, 900).axisTitles).toBe(false)
 	})
 })
 
 describe('chartPolicy gridlines', () => {
 	it('draws gridlines except at spark', () => {
-		expect(chartPolicy(SPARK_WIDTH - 1, 300, CAP).grid).toBe(false)
+		expect(chartPolicy(SPARK_WIDTH - 1, 300).grid).toBe(false)
 
-		expect(chartPolicy(COMPACT_WIDTH, 300, CAP).grid).toBe(true)
+		expect(chartPolicy(COMPACT_WIDTH, 300).grid).toBe(true)
 	})
 })
 
 describe('chartPolicy legend rows', () => {
 	it('caps a stacked band at two rows only in a wide, tall frame', () => {
-		expect(chartPolicy(COMPACT_WIDTH, TWO_ROW_LEGEND_HEIGHT, CAP).legendRows).toBe(2)
+		expect(chartPolicy(COMPACT_WIDTH, TWO_ROW_LEGEND_HEIGHT).legendRows).toBe(2)
 
-		expect(chartPolicy(900, 500, CAP).legendRows).toBe(2)
+		expect(chartPolicy(900, 500).legendRows).toBe(2)
 	})
 
 	it('holds one row in a narrow or short frame', () => {
 		// Narrow by width (compact) even when tall.
-		expect(chartPolicy(COMPACT_WIDTH - 1, 500, CAP).legendRows).toBe(1)
+		expect(chartPolicy(COMPACT_WIDTH - 1, 500).legendRows).toBe(1)
 
 		// Short by height even when wide.
-		expect(chartPolicy(900, TWO_ROW_LEGEND_HEIGHT - 1, CAP).legendRows).toBe(1)
+		expect(chartPolicy(900, TWO_ROW_LEGEND_HEIGHT - 1).legendRows).toBe(1)
 	})
 
 	it('drops the legend rows to zero at spark', () => {
-		expect(chartPolicy(SPARK_WIDTH - 1, 500, CAP).legendRows).toBe(0)
+		expect(chartPolicy(SPARK_WIDTH - 1, 500).legendRows).toBe(0)
 	})
 })
 
@@ -225,29 +218,29 @@ describe('chartPolicy fill frame', () => {
 		// The dashboard-tile crash: a fill plot short enough to read spark drops the
 		// header and legend, the remainder jumps back above the floor, the tier
 		// flips, forever. Under fill the spark decision must ignore the height.
-		expect(chartPolicy(400, SPARK_HEIGHT - 1, CAP, true).tier).not.toBe('spark')
+		expect(chartPolicy(400, SPARK_HEIGHT - 1, true).tier).not.toBe('spark')
 
-		expect(chartPolicy(400, 0, CAP, true).tier).not.toBe('spark')
+		expect(chartPolicy(400, 0, true).tier).not.toBe('spark')
 	})
 
 	it('still sparks by width, which no chrome decision can move', () => {
-		expect(chartPolicy(SPARK_WIDTH - 1, 500, CAP, true).tier).toBe('spark')
+		expect(chartPolicy(SPARK_WIDTH - 1, 500, true).tier).toBe('spark')
 
-		expect(chartPolicy(SPARK_WIDTH - 1, 500, CAP, true).legendRows).toBe(0)
+		expect(chartPolicy(SPARK_WIDTH - 1, 500, true).legendRows).toBe(0)
 	})
 
 	it('grants the legend rows by width alone', () => {
 		// A second granted row sits inside the measured remainder, so a height check
 		// flips forever across the band that row spans; the width can't.
-		expect(chartPolicy(900, TWO_ROW_LEGEND_HEIGHT - 1, CAP, true).legendRows).toBe(2)
+		expect(chartPolicy(900, TWO_ROW_LEGEND_HEIGHT - 1, true).legendRows).toBe(2)
 
-		expect(chartPolicy(COMPACT_WIDTH - 1, 500, CAP, true).legendRows).toBe(1)
+		expect(chartPolicy(COMPACT_WIDTH - 1, 500, true).legendRows).toBe(1)
 	})
 
 	it('keeps the plot-internal anatomy height-responsive', () => {
 		// Nothing inside the plot box can reflow it (the SVG is out of flow) so
 		// the band row, tick target, and tier label still read the measured height.
-		const short = chartPolicy(800, BAND_ROW_HEIGHT - 1, CAP, true)
+		const short = chartPolicy(800, BAND_ROW_HEIGHT - 1, true)
 
 		expect(short.bandAxis).toBe('off')
 
@@ -264,9 +257,9 @@ describe('chartPolicy fill frame', () => {
 		const chrome = chartChromeReserve({ headerLines: 2, legend: true })
 
 		for (let container = 0; container <= 400; container += 8) {
-			const kept = chartPolicy(400, Math.max(0, container - chrome), CAP, true)
+			const kept = chartPolicy(400, Math.max(0, container - chrome), true)
 
-			const dropped = chartPolicy(400, container, CAP, true)
+			const dropped = chartPolicy(400, container, true)
 
 			expect(kept.tier === 'spark').toBe(dropped.tier === 'spark')
 
@@ -278,9 +271,9 @@ describe('chartPolicy fill frame', () => {
 		// The subtler loop: granting row two shrinks the remainder by the row it
 		// granted, which a height check would read as grounds to take it back.
 		for (let remainder = 0; remainder <= 400; remainder += 8) {
-			const oneRow = chartPolicy(900, remainder, CAP, true)
+			const oneRow = chartPolicy(900, remainder, true)
 
-			const twoRows = chartPolicy(900, Math.max(0, remainder - CHART_LEGEND_ROW_HEIGHT), CAP, true)
+			const twoRows = chartPolicy(900, Math.max(0, remainder - CHART_LEGEND_ROW_HEIGHT), true)
 
 			expect(oneRow.legendRows).toBe(twoRows.legendRows)
 
@@ -382,7 +375,7 @@ describe('policyPlotHeight', () => {
 
 			expect(fromKept).toBe(fromDropped)
 
-			expect(chartPolicy(width, fromKept, CAP).tier).toBe(chartPolicy(width, fromDropped, CAP).tier)
+			expect(chartPolicy(width, fromKept).tier).toBe(chartPolicy(width, fromDropped).tier)
 		}
 	})
 })

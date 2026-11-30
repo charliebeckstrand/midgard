@@ -1,7 +1,7 @@
 import { describe, expect, vi } from 'vitest'
 import { TAP_THRESHOLD, TOUCH_TAP_WINDOW } from '../../hooks/use-touch-tap'
 import { BarChart } from '../../modules/chart/bar-chart'
-import { TICK_CHAR_WIDTH } from '../../modules/chart/engine/chart-constants'
+import { BAR_LABEL_HEIGHT, TICK_CHAR_WIDTH } from '../../modules/chart/engine/chart-constants'
 import { act, allBySlot, bySlot, fireEvent, getSlot, nonEmpty, present, renderUI } from '../helpers'
 import { axisValues } from '../helpers/axis-labels'
 import { it } from '../helpers/fake-clock'
@@ -270,6 +270,41 @@ describe('BarChart', () => {
 				label.getAttribute('class')?.includes(CHART_RECEDE),
 			),
 		).toEqual([true, false, true, true, false, true])
+	})
+
+	it('keeps a standing reference label off the value labels outside the bars', () => {
+		// The rule at 70 crosses the outside value of Q3 (65), at the end of the rule.
+		const { container } = renderUI(
+			chart({
+				series: [SERIES[0]],
+				labels: { values: true, references: true },
+				reference: [{ value: 70, label: 'Target' }],
+			}),
+		)
+
+		const value = allBySlot(container, 'chart-bar-label').find(
+			(label) => label.textContent === '65',
+		)
+
+		const rule = getSlot(container, 'chart-reference-label')
+
+		const valueX = Number(value?.getAttribute('x'))
+
+		const valueY = Number(value?.getAttribute('y'))
+
+		const ruleX = Number(rule.getAttribute('x'))
+
+		const ruleWidth = (rule.textContent ?? '').length * TICK_CHAR_WIDTH
+
+		const [x0, x1] =
+			rule.getAttribute('text-anchor') === 'end'
+				? [ruleX - ruleWidth, ruleX]
+				: [ruleX, ruleX + ruleWidth]
+
+		// The two texts share a row, so only the run of the rule can keep them apart.
+		expect(Math.abs(Number(rule.getAttribute('y')) - valueY)).toBeLessThan(BAR_LABEL_HEIGHT)
+
+		expect(x1 < valueX - TICK_CHAR_WIDTH || x0 > valueX + TICK_CHAR_WIDTH).toBe(true)
 	})
 
 	it('shows the legend for two series and drops it for one', () => {

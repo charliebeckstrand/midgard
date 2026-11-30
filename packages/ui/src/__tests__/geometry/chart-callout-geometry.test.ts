@@ -82,6 +82,27 @@ describe('placeCallouts', () => {
 		expect([callout?.x, callout?.align]).toEqual([120 - CALLOUT_GAP, [1, 0.5]])
 	})
 
+	it('sits past the far edge of each label of its category, and not of another', () => {
+		const label = (datum: number, y0: number, y1: number) => ({ datum, x0: 90, x1: 110, y0, y1 })
+
+		const [up, down] = placeCallouts(
+			[item(0), item(1)],
+			{
+				bandPositions: [100, 300],
+				points: [[80], [120]],
+				baseline: 100,
+				labels: [label(0, 60, 76), label(1, 124, 140)],
+			},
+			'vertical',
+			FRAME,
+		)
+
+		// Over the rising bar of category 0, and under the falling bar of category 1.
+		expect(up?.box.y1).toBe(60 - CALLOUT_GAP)
+
+		expect(down?.box.y0).toBe(140 + CALLOUT_GAP)
+	})
+
 	it('stays inside the frame', () => {
 		const [callout] = placeCallouts(
 			[item(0)],
