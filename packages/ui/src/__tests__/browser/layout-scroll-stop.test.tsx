@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { SidebarLayout, SidebarLayoutBody } from '../../layouts/sidebar'
 import { StackedLayout, StackedLayoutBody } from '../../layouts/stacked'
@@ -10,25 +9,25 @@ const lines = (count: number) =>
 		<p key={line}>{line}</p>
 	))
 
-/** An outer layout, so that the layout in it is content of its main landmark. */
-const Page = ({ children }: { children: ReactNode }) => (
-	<StackedLayout>
-		<StackedLayoutBody>{children}</StackedLayoutBody>
-	</StackedLayout>
-)
+/** Waits for the frame in which the hook decides, after the ref attaches or a change. */
+const frames = async () => {
+	await new Promise(requestAnimationFrame)
+
+	await new Promise(requestAnimationFrame)
+}
 
 /**
  * The box in which the content of a layout scrolls is a Tab stop while it
- * scrolls only inside the main landmark of another layout, so a keyboard can
- * scroll text that has no control in it. As the shell of the page, the box
- * takes the place of the document, so it is never a Tab stop. The keyboard
- * scrolls it from its main landmark and from each control in it. A box that
- * fits adds no Tab stop. An aside that scrolls on its own is a Tab stop.
+ * scrolls and holds no control, so a keyboard can scroll text that has no
+ * control in it, also in Safari. While the box holds a control, the keyboard
+ * scrolls it from that control, so the box adds no Tab stop, and a page shell
+ * shows no ring around the whole page. A box that fits adds no Tab stop. An
+ * aside that scrolls on its own is a Tab stop.
  *
  * Rides the real browser for the layout that decides whether the box scrolls.
  */
 describe('the scroll stops of the layouts (real browser)', () => {
-	it('adds no Tab stop to a StackedLayoutBody that scrolls as the shell of the page', async () => {
+	it('makes a StackedLayoutBody that scrolls with no control a Tab stop, and keeps its main landmark', async () => {
 		renderUI(
 			<StackedLayout className="h-[200px]">
 				<StackedLayoutBody>{lines(40)}</StackedLayoutBody>
@@ -37,48 +36,103 @@ describe('the scroll stops of the layouts (real browser)', () => {
 
 		const body = screen.getByRole('main')
 
-		await expect.poll(() => body.scrollHeight > body.clientHeight).toBe(true)
-
-		await new Promise(requestAnimationFrame)
-
-		expect(body).not.toHaveAttribute('tabindex')
-	})
-
-	it('makes a StackedLayoutBody that scrolls in another layout a Tab stop', async () => {
-		const { container } = renderUI(
-			<Page>
-				<StackedLayout className="h-[200px]">
-					<StackedLayoutBody>{lines(40)}</StackedLayoutBody>
-				</StackedLayout>
-			</Page>,
-		)
-
-		const body = container.querySelector('div[data-slot=body]')
-
-		await expect.poll(() => body?.getAttribute('tabindex')).toBe('0')
-
-		// The body is content of the outer main landmark, so it takes no role or name.
-		expect(body).not.toHaveAttribute('role')
+		await expect.poll(() => body.getAttribute('tabindex')).toBe('0')
 
 		expect(body).not.toHaveAttribute('aria-label')
 	})
 
-	it('adds no Tab stop to a StackedLayoutBody that fits in another layout', async () => {
-		const { container } = renderUI(
-			<Page>
-				<StackedLayout className="h-[200px]">
-					<StackedLayoutBody>{lines(1)}</StackedLayoutBody>
-				</StackedLayout>
-			</Page>,
+	it('adds no Tab stop to a StackedLayoutBody that scrolls and holds a control', async () => {
+		renderUI(
+			<StackedLayout className="h-[200px]">
+				<StackedLayoutBody>
+					<button type="button">Control</button>
+					{lines(40)}
+				</StackedLayoutBody>
+			</StackedLayout>,
 		)
 
-		// The hook decides on the first frame after the ref attaches.
-		await new Promise(requestAnimationFrame)
+		const body = screen.getByRole('main')
 
-		expect(container.querySelector('div[data-slot=body]')).not.toHaveAttribute('tabindex')
+		await expect.poll(() => body.scrollHeight > body.clientHeight).toBe(true)
+
+		await frames()
+
+		expect(body).not.toHaveAttribute('tabindex')
 	})
 
-	it('adds no Tab stop to the content column of a SidebarLayout that scrolls as the shell of the page', async () => {
+	it('drops the Tab stop when a control comes into the body, and gives it back when the control turns off', async () => {
+		const { rerender } = renderUI(
+			<StackedLayout className="h-[200px]">
+				<StackedLayoutBody>{lines(40)}</StackedLayoutBody>
+			</StackedLayout>,
+		)
+
+		const body = screen.getByRole('main')
+
+		await expect.poll(() => body.getAttribute('tabindex')).toBe('0')
+
+		// The control is deep in the body, so a change of the direct children does not find it.
+		rerender(
+			<StackedLayout className="h-[200px]">
+				<StackedLayoutBody>
+					<div>
+						{lines(40)}
+						<div>
+							<button type="button">More</button>
+						</div>
+					</div>
+				</StackedLayoutBody>
+			</StackedLayout>,
+		)
+
+		await expect.poll(() => body.getAttribute('tabindex')).toBeNull()
+
+		rerender(
+			<StackedLayout className="h-[200px]">
+				<StackedLayoutBody>
+					<div>
+						{lines(40)}
+						<div>
+							<button type="button" disabled>
+								More
+							</button>
+						</div>
+					</div>
+				</StackedLayoutBody>
+			</StackedLayout>,
+		)
+
+		await expect.poll(() => body.getAttribute('tabindex')).toBe('0')
+	})
+
+	it('counts no hidden control', async () => {
+		renderUI(
+			<StackedLayout className="h-[200px]">
+				<StackedLayoutBody>
+					<div hidden>
+						<button type="button">Hidden</button>
+					</div>
+					{lines(40)}
+				</StackedLayoutBody>
+			</StackedLayout>,
+		)
+
+		await expect.poll(() => screen.getByRole('main').getAttribute('tabindex')).toBe('0')
+	})
+
+	it('adds no Tab stop to a StackedLayoutBody that fits', async () => {
+		renderUI(
+			<StackedLayout className="h-[200px]">
+				<StackedLayoutBody>{lines(1)}</StackedLayoutBody>
+			</StackedLayout>,
+		)
+
+		await frames()
+
+		expect(screen.getByRole('main')).not.toHaveAttribute('tabindex')
+	})
+
+	it('makes the content column of a SidebarLayout that scrolls with no control a Tab stop', async () => {
 		renderUI(
 			<div className="h-[300px] @container-size">
 				<SidebarLayout sidebar={<a href="/home">Home</a>}>
@@ -89,32 +143,33 @@ describe('the scroll stops of the layouts (real browser)', () => {
 
 		const scroller = screen.getByRole('main').parentElement
 
+		await expect.poll(() => scroller?.getAttribute('tabindex')).toBe('0')
+
+		// The column holds the main landmark, so it takes no role of its own.
+		expect(scroller).not.toHaveAttribute('role')
+	})
+
+	it('adds no Tab stop to the content column of a SidebarLayout that scrolls and holds a control', async () => {
+		renderUI(
+			<div className="h-[300px] @container-size">
+				<SidebarLayout sidebar={<a href="/home">Home</a>}>
+					<SidebarLayoutBody>
+						<button type="button">Control</button>
+						{lines(60)}
+					</SidebarLayoutBody>
+				</SidebarLayout>
+			</div>,
+		)
+
+		const scroller = screen.getByRole('main').parentElement
+
 		await expect
 			.poll(() => (scroller ? scroller.scrollHeight > scroller.clientHeight : false))
 			.toBe(true)
 
-		await new Promise(requestAnimationFrame)
+		await frames()
 
 		expect(scroller).not.toHaveAttribute('tabindex')
-	})
-
-	it('makes the content column of a SidebarLayout that scrolls in another layout a Tab stop', async () => {
-		const { container } = renderUI(
-			<Page>
-				<div className="h-[300px] @container-size">
-					<SidebarLayout sidebar={<a href="/home">Home</a>}>
-						<SidebarLayoutBody>{lines(60)}</SidebarLayoutBody>
-					</SidebarLayout>
-				</div>
-			</Page>,
-		)
-
-		const scroller = container.querySelector('[data-slot=sidebar-content]')?.parentElement
-
-		await expect.poll(() => scroller?.getAttribute('tabindex')).toBe('0')
-
-		// The column holds the content of the layout, so it takes no role of its own.
-		expect(scroller).not.toHaveAttribute('role')
 	})
 
 	it('makes an aside that scrolls a Tab stop in the inline layout', async () => {

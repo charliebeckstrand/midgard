@@ -1,6 +1,7 @@
 'use client'
 
 import { type RefCallback, useCallback } from 'react'
+import { FOCUSABLE_SELECTOR, isTabbable } from '../utilities/focusable-selector'
 import { isScrollOverflow } from '../utilities/scroll-overflow'
 import { observeScrollExtent } from './observe-scroll-extent'
 
@@ -21,6 +22,22 @@ function scrollsOn(node: HTMLElement): boolean {
 	)
 }
 
+/**
+ * Whether `node` holds an element in the tab order that renders. The keyboard
+ * can scroll the container from such an element, so the container needs no
+ * Tab stop of its own. A control in a hidden subtree does not count.
+ *
+ * @internal
+ */
+function holdsTabStop(node: HTMLElement): boolean {
+	// The walk stops at the first stop, so a page of controls costs one match.
+	for (const element of node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) {
+		if (isTabbable(element) && (element.checkVisibility?.() ?? true)) return true
+	}
+
+	return false
+}
+
 /** Options for {@link useScrollRegion}: the accessible name the region takes while it scrolls. */
 export type ScrollRegionOptions = {
 	/**
@@ -33,6 +50,14 @@ export type ScrollRegionOptions = {
 	 * both are set.
 	 */
 	labelledBy?: string
+	/**
+	 * When `true`, the container is a Tab stop only while it holds no element in
+	 * the tab order. The keyboard scrolls the container from each control in it,
+	 * so the container adds a Tab stop only for content that has no control. A
+	 * box that fills the page uses this, because its stop puts a ring around
+	 * the whole page before the first control.
+	 */
+	onlyWithoutControls?: boolean
 }
 
 /**
@@ -43,9 +68,10 @@ export type ScrollRegionOptions = {
  * While the container overflows, it carries `tabindex="0"`. With a `label` or
  * a `labelledBy`, it also carries `role="region"` and that name. When the
  * content fits again, the hook removes the attributes, so a container that
- * does not scroll adds no empty tab stop.
+ * does not scroll adds no empty tab stop. With `onlyWithoutControls`, a
+ * container that holds a control adds no tab stop either.
  *
- * @param options - The accessible name of the region.
+ * @param options - The accessible name of the region, and whether a control in it removes the stop.
  * @returns A callback ref to attach to the scroll container.
  *
  * @remarks
@@ -70,7 +96,7 @@ export type ScrollRegionOptions = {
  * ```
  */
 export function useScrollRegion(options: ScrollRegionOptions = {}): RefCallback<HTMLElement> {
-	const { label, labelledBy } = options
+	const { label, labelledBy, onlyWithoutControls = false } = options
 
 	return useCallback(
 		(node: HTMLElement | null) => {
@@ -106,7 +132,7 @@ export function useScrollRegion(options: ScrollRegionOptions = {}): RefCallback<
 			}
 
 			const update = () => {
-				const next = scrollsOn(node)
+				const next = scrollsOn(node) && !(onlyWithoutControls && holdsTabStop(node))
 
 				if (next === scrolls) return
 
@@ -119,6 +145,29 @@ export function useScrollRegion(options: ScrollRegionOptions = {}): RefCallback<
 			// frame and before its paint, so the ref does not measure on attach.
 			const stopObserving = observeScrollExtent(node, update)
 
+			// A control can come, go, or change its tab order with no change of the
+			// extent. The check runs once in a frame for a burst of changes.
+			let controlsFrame = 0
+
+			const controls = onlyWithoutControls
+				? new MutationObserver(() => {
+						if (controlsFrame) return
+
+						controlsFrame = requestAnimationFrame(() => {
+							controlsFrame = 0
+
+							update()
+						})
+					})
+				: null
+
+			controls?.observe(node, {
+				subtree: true,
+				childList: true,
+				attributes: true,
+				attributeFilter: ['tabindex', 'disabled', 'href', 'hidden', 'inert', 'type'],
+			})
+
 			let fontsCanceled = false
 
 			// A late font changes the width of the text, so the extent can change
@@ -130,11 +179,15 @@ export function useScrollRegion(options: ScrollRegionOptions = {}): RefCallback<
 			return () => {
 				fontsCanceled = true
 
+				controls?.disconnect()
+
+				cancelAnimationFrame(controlsFrame)
+
 				stopObserving()
 
 				if (scrolls) apply(false)
 			}
 		},
-		[label, labelledBy],
+		[label, labelledBy, onlyWithoutControls],
 	)
 }
