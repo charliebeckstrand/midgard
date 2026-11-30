@@ -161,6 +161,14 @@ describe('DateInput', () => {
 		expect(screen.queryByRole('button', { name: 'Clear date' })).not.toBeInTheDocument()
 	})
 
+	it('names the clear button with the label option', () => {
+		renderUI(
+			<DateInput clearable={{ label: 'Clear start' }} defaultValue={new Date(2026, 5, 15)} />,
+		)
+
+		expect(screen.getByRole('button', { name: 'Clear start' })).toBeInTheDocument()
+	})
+
 	it('replaces the default calendar icon with the clear button once a value is set', () => {
 		const { container } = renderUI(<DateInput defaultValue={new Date(2026, 5, 15)} />)
 
