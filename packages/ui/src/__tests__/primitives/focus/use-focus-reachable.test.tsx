@@ -21,6 +21,18 @@ describe('useFocusReachable', () => {
 			'<button type="button" disabled>Undo</button><span tabindex="-1">Detail</span>',
 			false,
 		],
+		// Tab skips each of them, as `isTabbable` reads it.
+		['skips a hidden input', '<input type="hidden" name="id" value="7">', false],
+		[
+			'skips a control that a disabled fieldset disables',
+			'<fieldset disabled><input aria-label="Name"></fieldset>',
+			false,
+		],
+		[
+			'skips a button with a negative tabindex',
+			'<button type="button" tabindex="-1">Undo</button>',
+			false,
+		],
 	])('%s', (_name, html, expected) => {
 		// The node is state in a caller, so it keeps its identity across renders.
 		const panel = mountPanel(html)
