@@ -50,7 +50,7 @@ The module holds to CONVENTIONS through the gates that the status names. The fun
 
 1. **A rung for the merge tree (*P2*).** The cluster pass builds its merge tree in near-linear time on dense piles, and [`map-cluster-tree.test.ts`](../../__tests__/geometry/map-cluster-tree.test.ts) holds the result. No bench times `clusterTree` or `groupSets`. A world frame of Places is the dense case. Add a rung to [`map-compute.bench.ts`](../../__benchmarks__/map-compute.bench.ts) for a dense pile and a spread set, at sizes beyond the 200 dots of `map-fixtures.ts`.
 
-2. **Hold the points of a set by content (*P2*).** `MapPoints` keys its whole pass on the identity of `points` and `clusterDetail`. Places memoizes both, and a comment there says why. A caller that passes a new array of the same dots pays the clustering, the crowding, the readout rows, and the dot layer again. Hold `points` with `useStableValue` and an element compare, as the plat holds `selectedRegions`. Prove with [`map-points-render.test.tsx`](../../__tests__/boundary/map-points-render.test.tsx): a new array of equal points renders no dot again.
+2. **Hold the points of a set by content (*P2*).** `MapPoints` keys its whole pass on the identity of `points` and of the `cluster` `detail`. Places memoizes both, and a comment there says why. A caller that passes a new array of the same dots pays the clustering, the crowding, the readout rows, and the dot layer again. Hold `points` with `useStableValue` and an element compare, as the plat holds `selectedRegions`. Prove with [`map-points-render.test.tsx`](../../__tests__/boundary/map-points-render.test.tsx): a new array of equal points renders no dot again.
 
 ## Accessibility and testing
 

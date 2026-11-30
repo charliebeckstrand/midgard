@@ -64,16 +64,7 @@ const HAND_LEVELS = /^\(?\s*[1-6](?:\s*\|\s*[1-6])+\s*\)?$/
  * plan that fixes it. Each PR removes its rows, and the last PR leaves the
  * list empty.
  */
-const PENDING_OPTIONS = new Map<string, number>([
-	// PR 5: grid and map
-	['GridProps.columnManager', 5],
-	['GridProps.contextMenu', 5],
-	['GridProps.exportable', 5],
-	['GridProps.pagination', 5],
-	['GridProps.range', 5],
-	['GridProps.reorder', 5],
-	['MapPointsProps.cluster', 5],
-])
+const PENDING_OPTIONS = new Map<string, number>([])
 
 /**
  * A state that the table names, such as `loading`. A state is not a feature

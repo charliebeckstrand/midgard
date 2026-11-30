@@ -1,11 +1,12 @@
 'use client'
 
-import { memo, useLayoutEffect } from 'react'
+import { memo, useLayoutEffect, useMemo } from 'react'
 import { useContentHeightHost } from '../../primitives/content/context'
 import { useContentHeightAvailable } from '../../primitives/content/use-content-height'
+import { resolveOption } from '../../utilities/resolve-option'
 import { GridData } from './grid-data'
 import type { GridDataProps } from './grid-data-types'
-import type { GridPagination } from './types'
+import type { GridPaginationOptions } from './types'
 
 /**
  * Props for {@link Grid}: a flat `rows` source mapped through `columns`. Pass an
@@ -15,7 +16,9 @@ import type { GridPagination } from './types'
  */
 export type GridProps<T> = Omit<GridDataProps<T>, 'pagination'> & {
 	/**
-	 * Pagination binding. In server mode (the default once
+	 * Pagination. `true` gives pages of 10 rows in client mode. A
+	 * {@link GridPaginationOptions} binding also controls the page, the
+	 * totals, and the page sizes. In server mode (the default once
 	 * `rowCount`/`pageCount` is supplied) the consumer
 	 * feeds each page as `rows`; in client mode the grid slices `rows` itself.
 	 * Renders a footer with a row-range status, page navigation, and an optional
@@ -36,13 +39,17 @@ export type GridProps<T> = Omit<GridDataProps<T>, 'pagination'> & {
 	 * by "pagination". A grid with no name gives the name `Pagination`. Give each
 	 * grid on a page its own name, so that each nav also has its own name.
 	 *
-	 * @see {@link GridPagination}
+	 * @see {@link GridPaginationOptions}
+	 * @defaultValue no pages, except in a box that grows (see above)
 	 */
-	pagination?: GridPagination | false
+	pagination?: boolean | GridPaginationOptions
 }
 
 /** The pages of a grid that takes the height of its content from its box. */
-const FLOW_PAGINATION: GridPagination = { defaultValue: { pageIndex: 0, pageSize: 10 } }
+const FLOW_PAGINATION: GridPaginationOptions = { defaultValue: { pageIndex: 0, pageSize: 10 } }
+
+/** The pagination of `pagination={true}`: client mode, at the default page size. */
+const DEFAULT_PAGINATION: GridPaginationOptions = {}
 
 /**
  * Data grid over a flat `rows` source. Maps each row through `columns`, keys rows
@@ -110,10 +117,15 @@ function GridImpl<T>({ pagination, maxHeight, ...props }: GridProps<T>) {
 
 	useLayoutEffect(() => (flow ? host?.claim() : undefined), [flow, host])
 
+	const resolved = useMemo(
+		() => resolveOption(pagination, DEFAULT_PAGINATION) ?? undefined,
+		[pagination],
+	)
+
 	return (
 		<GridData<T>
 			{...props}
-			pagination={flow ? FLOW_PAGINATION : pagination || undefined}
+			pagination={flow ? FLOW_PAGINATION : resolved}
 			maxHeight={flow ? undefined : maxHeight}
 		/>
 	)

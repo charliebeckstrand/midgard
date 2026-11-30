@@ -65,7 +65,7 @@ export default function Clustering() {
 					label="Stops"
 					points={stops}
 					detail={`${stops.length} stops`}
-					clusterDetail={(count, span) => `${count} stops · ${miles(span, intl)} across`}
+					cluster={{ detail: (count, span) => `${count} stops · ${miles(span, intl)} across` }}
 					// On the full country, a click opens the state of the summary. In one
 					// state, a click picks the stop, and a second click clears it.
 					onClick={

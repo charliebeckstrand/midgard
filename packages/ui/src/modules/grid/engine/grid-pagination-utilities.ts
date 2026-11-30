@@ -1,4 +1,4 @@
-import type { GridPagination, GridPaginationState } from '../types'
+import type { GridPaginationOptions, GridPaginationState } from '../types'
 /**
  * A window entry: a 1-based page number, or a gap for an elided range. The
  * `'start-gap'` elides the pages before the window, and the `'end-gap'` the
@@ -32,7 +32,7 @@ export function getVisiblePages(current: number, total: number): GridPageItem[] 
 }
 
 /** Server (manual) pagination is implied once a total is supplied. Exported for the grouping gates in `GridData`. @internal */
-export function isManualPagination(config: GridPagination | undefined): boolean {
+export function isManualPagination(config: GridPaginationOptions | undefined): boolean {
 	return config?.manual ?? (config?.rowCount != null || config?.pageCount != null)
 }
 
@@ -44,7 +44,7 @@ export function isManualPagination(config: GridPagination | undefined): boolean 
  * @internal
  */
 export function manualTotals(
-	config: GridPagination | undefined,
+	config: GridPaginationOptions | undefined,
 ): { pageCount: number } | { rowCount: number } {
 	if (config?.pageCount != null) return { pageCount: config.pageCount }
 

@@ -96,7 +96,7 @@ import type {
 	GridColumnFilters,
 	GridColumnSizing,
 	GridColumnSizingState,
-	GridPagination,
+	GridPaginationOptions,
 	GridSearch,
 } from './types'
 import { useGridClientView } from './use-grid-client-view'
@@ -154,7 +154,7 @@ type GridTableParams<T> = {
 	 *   `renderRows`/`rowKeys` backing selection and counts.
 	 */
 	manualGroupRow?: ((row: T) => boolean) | null
-	pagination?: GridPagination
+	pagination?: GridPaginationOptions
 	resizable?: boolean
 	/** Size the columns to their content rather than to the container. @see {@link GridDataProps.width} */
 	fitContent?: boolean

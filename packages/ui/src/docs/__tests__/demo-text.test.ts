@@ -78,7 +78,7 @@ describe('findDemoText', () => {
 
 	it('finds a template with a call, and the text that an arrow function gives', () => {
 		const code = `export default () => (
-			<MapPoints detail={\`\${count} stops\`} clusterDetail={(count, span) => \`\${count} stops, \${miles(span)} across\`} />
+			<MapPoints detail={\`\${count} stops\`} cluster={{ detail: (count, span) => \`\${count} stops, \${miles(span)} across\` }} />
 		)`
 
 		expect(texts(code)).toEqual(['{count} stops', '{count} stops, {miles} across'])

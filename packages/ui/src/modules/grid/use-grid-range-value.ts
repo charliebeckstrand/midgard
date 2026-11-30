@@ -6,7 +6,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { cellRefAt, findCoord, sameCell } from './engine/grid-edit/utilities'
 import type { GridRangeCells } from './engine/grid-range/range'
 import type { GridCursorRow } from './grid-cursor-order'
-import type { GridRange, GridRangeState } from './grid-data-types'
+import type { GridRangeOptions, GridRangeState } from './grid-data-types'
 import type { GridCellRef } from './grid-editing-types'
 import type { GridColumn } from './types'
 import type { Coord, useGridNavigation } from './use-grid-navigation'
@@ -79,7 +79,7 @@ export function useGridRangeValue<T>({
 	rowKeys,
 	columns,
 }: {
-	binding: GridRange | undefined
+	binding: GridRangeOptions | undefined
 	handle: GridRangeHandle
 	/** The keys of the rows of the cursor, in display order. */
 	rowKeys: readonly (string | number)[]

@@ -64,7 +64,7 @@ export function markReadout(
  * lives here.
  *
  * Here for the reason stated at the top of this file. The tooltip, the visually-hidden table, and
- * the `clusterDetail` labels of a merged dot all render one readout. Each copy of the format is one
+ * the `cluster` `detail` labels of a merged dot all render one readout. Each copy of the format is one
  * more way for them to name the same dot differently.
  *
  * The position goes through `formatNumber`, the number format of the reader's locale. Thus a stop

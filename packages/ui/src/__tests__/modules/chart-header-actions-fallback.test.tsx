@@ -152,8 +152,9 @@ describe('ChartHeaderActionsFallback', () => {
 		index === null ? [] : [{ key: 'drill', label: `Drill ${index}`, onAction: noop }],
 	)
 
-	it.each<[string, ChartContextMenuOptions | false | undefined, string[]]>([
+	it.each<[string, ChartContextMenuOptions | boolean | undefined, string[]]>([
 		['the default menu', undefined, ['chart-view-data']],
+		['the menu on', true, ['chart-view-data']],
 		['a menu button', { button: true }, ['chart-view-data', 'chart-menu-button']],
 		['the menu off', false, []],
 		// No entries, so the chart shows no menu button.

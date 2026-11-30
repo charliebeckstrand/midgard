@@ -1,7 +1,7 @@
 import { functionalUpdate, type PaginationState } from '@tanstack/react-table'
 import type { SetStateAction } from 'react'
 import { clamp } from '../../../../utilities/clamp'
-import type { GridPagination } from '../../types'
+import type { GridPaginationOptions } from '../../types'
 import {
 	manualTotals,
 	pageOffset,
@@ -58,7 +58,7 @@ export function buildPaginationView(args: {
 	write: (update: (prev: PaginationState) => PaginationState) => void
 	pagination: PaginationState
 	manual: boolean
-	config: GridPagination
+	config: GridPaginationOptions
 	rows: number
 	pageRowCount: number
 }): GridPaginationView {

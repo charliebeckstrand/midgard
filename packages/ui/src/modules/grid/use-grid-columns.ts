@@ -10,7 +10,7 @@ import {
 } from './engine/grid-group/compute'
 import { isFrozen, normalizeFreeze } from './engine/grid-pin/overrides'
 import { applyColumnReorder } from './engine/grid-reorder-compute'
-import type { GridColumnManagerConfig, GridColumnOrder } from './grid-data-types'
+import type { GridColumnManagerOptions, GridColumnOrder } from './grid-data-types'
 import type { GridColumnGroup } from './grid-group-types'
 import type { GridColumn, GridColumnManagerItem } from './types'
 import { isColumnShown, useGridColumnVisibility } from './use-grid-column-visibility'
@@ -19,7 +19,7 @@ import { isColumnShown, useGridColumnVisibility } from './use-grid-column-visibi
 type GridColumnsOptions<T> = {
 	columns: GridColumn<T>[]
 	columnOrderConfig?: GridColumnOrder
-	columnManagerConfig: GridColumnManagerConfig | undefined
+	columnManagerConfig: GridColumnManagerOptions | undefined
 	/** Column groups, if any; keep their members contiguous in the effective order. */
 	groups?: GridColumnGroup[]
 	/** Commits the groups that a header drag writes (see {@link settleGroupedReorder}). */

@@ -18,6 +18,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { k, type MapSeriesColor } from '../../recipes/kata/map'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { rangeKeys } from '../../utilities/range-keys'
+import { resolveOption } from '../../utilities/resolve-option'
 import { clickPress } from '../chart/engine/chart-press'
 import type { ChartPress } from '../chart/engine/types'
 import { useMapPlat, useMapPointed, useMapZoomScale } from './context'
@@ -36,6 +37,7 @@ import { clusterTree, type MapClusterNode } from './engine/map-cluster/tree'
 import {
 	MAP_FIT_INSET,
 	MAP_PREPAINT_NARROWEST,
+	POINT_CLUSTER_GAP,
 	POINT_HIT_RADIUS,
 	POINT_RADIUS,
 	POINT_SWATCH,
@@ -750,6 +752,41 @@ function haloGroups(
 	return [...haloed].sort((a, b) => a - b)
 }
 
+/** The options of {@link MapPointsProps.cluster}. */
+export type MapPointsClusterOptions = {
+	/**
+	 * The clear space, in device pixels, that two marks keep between their edges
+	 * before they merge. It is measured edge to edge, so the one number holds
+	 * however wide a summary grows. `0` lets marks touch but never overlap. A
+	 * negative gap would ask for the overlap that clustering removes, so it
+	 * reads as `0`.
+	 * @defaultValue 3
+	 */
+	gap?: number
+	/**
+	 * The trailing readout a summary dot carries, from the stops it holds, how far
+	 * they spread, and what they are called. The spread is the diameter, in meters,
+	 * of the circle about the group that holds every one of them. The module
+	 * formats no distances of its own. A caller that wants it in the readout
+	 * therefore states the units it works in:
+	 * `` (count, span) => `${count} stops · ${miles(span)} across` ``.
+	 *
+	 * `labels` is the merged stops' own names, in draw order. A summary is ONE mark
+	 * downstream, one tooltip and one row. Without them a reader who sees a `3` has
+	 * no way to learn which three it stands for. A caller naming small sets
+	 * outright wants `` (_count, _span, labels) => labels.join(', ') ``; one
+	 * summarizing hundreds wants the count. Each entry is that stop's own `label`,
+	 * or its position in the set where it has none. That is the same fallback a
+	 * lone dot's tooltip takes, so a stop reads identically merged or not.
+	 * @defaultValue The count alone, in the number format of the reader's locale, as
+	 * the summary dot draws it.
+	 */
+	detail?: (count: number, span: number, labels: string[]) => string
+}
+
+/** The options of `cluster={true}`. @internal */
+const CLUSTER_DEFAULTS = { gap: POINT_CLUSTER_GAP } satisfies MapPointsClusterOptions
+
 /** Props for {@link MapPoints}. */
 export type MapPointsProps = Omit<MapOverlayProps, 'onClick' | 'onContextMenu'> & {
 	/** The dots, in the order they draw and the order the cursor walks them. */
@@ -757,11 +794,9 @@ export type MapPointsProps = Omit<MapOverlayProps, 'onClick' | 'onContextMenu'> 
 	/**
 	 * Draws the dots that the frame puts too close together to tell apart as one
 	 * summary dot. Its size grades with how many stops it holds, and its label
-	 * carries the count. A number sets the clear space, in device pixels, two marks
-	 * keep between their edges before they merge. It is measured edge to edge, so
-	 * the one number holds however wide a summary grows. `0` lets marks touch but
-	 * never overlap. A negative gap would ask for the overlap this exists to remove,
-	 * so it reads as `0`.
+	 * carries the count. `true` gives the defaults. A
+	 * {@link MapPointsClusterOptions} object sets the `gap` that two marks keep
+	 * and the `detail` that a summary reads out.
 	 *
 	 * Grouping reads the drawn frame, not the data, so it answers the scale the
 	 * map is at. A national frame summarizes a metro round to one mark. The same
@@ -788,7 +823,7 @@ export type MapPointsProps = Omit<MapOverlayProps, 'onClick' | 'onContextMenu'> 
 	 * shared pass.
 	 * @defaultValue true
 	 */
-	cluster?: boolean | number
+	cluster?: boolean | MapPointsClusterOptions
 	/**
 	 * The shape of the dots, the summaries, the halo, and the legend swatch. A
 	 * `square` set beside a `circle` set lets the two read as different kinds of
@@ -800,25 +835,6 @@ export type MapPointsProps = Omit<MapOverlayProps, 'onClick' | 'onContextMenu'> 
 	 * @defaultValue 'circle'
 	 */
 	shape?: MapPointShape
-	/**
-	 * The trailing readout a summary dot carries, from the stops it holds, how far
-	 * they spread, and what they are called. The spread is the diameter, in meters,
-	 * of the circle about the group that holds every one of them. The module
-	 * formats no distances of its own. A caller that wants it in the readout
-	 * therefore states the units it works in:
-	 * `` (count, span) => `${count} stops · ${miles(span)} across` ``.
-	 *
-	 * `labels` is the merged stops' own names, in draw order. A summary is ONE mark
-	 * downstream, one tooltip and one row. Without them a reader who sees a `3` has
-	 * no way to learn which three it stands for. A caller naming small sets
-	 * outright wants `` (_count, _span, labels) => labels.join(', ') ``; one
-	 * summarizing hundreds wants the count. Each entry is that stop's own `label`,
-	 * or its position in the set where it has none. That is the same fallback a
-	 * lone dot's tooltip takes, so a stop reads identically merged or not.
-	 * @defaultValue The count alone, in the number format of the reader's locale, as
-	 * the summary dot draws it.
-	 */
-	clusterDetail?: (count: number, span: number, labels: string[]) => string
 	/**
 	 * Fires when a click lands on a dot; see {@link MapPointsPick} for what it
 	 * reports.
@@ -890,7 +906,6 @@ export function MapPoints({
 	points,
 	cluster = true,
 	shape = 'circle',
-	clusterDetail,
 	onClick,
 	onContextMenu,
 	...overlay
@@ -918,7 +933,11 @@ export function MapPoints({
 
 	const id = overlay.id ?? generated
 
-	const gap = clusterGap(cluster)
+	const clustering = resolveOption(cluster, CLUSTER_DEFAULTS)
+
+	const gap = clusterGap(clustering)
+
+	const clusterDetail = clustering?.detail
 
 	const positions = useMemo(() => points.map((point) => point.at), [points])
 

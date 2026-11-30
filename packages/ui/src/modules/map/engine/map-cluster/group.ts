@@ -9,22 +9,18 @@
  * - `geo.ts`: what a group reads out on the ground.
  */
 
-import { POINT_CLUSTER_GAP } from '../map-constants'
 import type { LngLat, MapProjector } from '../types'
 import type { MapClusterRadius } from './radius'
 import { clusterTree, cutTree, type MapPointCluster } from './tree'
 
 /**
- * The edge-to-edge gap a `cluster` prop asks for, in device pixels; `null` where
- * it is off. The one reading of the public prop, held beside the pass it feeds
- * so the contract is testable without rendering a mark.
+ * The edge-to-edge gap that the resolved `cluster` options ask for, in device
+ * pixels; `null` where clustering is off. A negative gap reads as `0`.
  *
  * @internal
  */
-export function clusterGap(cluster: boolean | number): number | null {
-	if (cluster === true) return POINT_CLUSTER_GAP
-
-	return cluster === false ? null : Math.max(0, cluster)
+export function clusterGap(cluster: { gap: number } | null): number | null {
+	return cluster === null ? null : Math.max(0, cluster.gap)
 }
 
 /**

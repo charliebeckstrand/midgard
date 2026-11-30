@@ -447,7 +447,7 @@ export const [GridGroupByContext, useGridGroupByButton] =
  *
  * @internal
  */
-export const [GridReorderContext] = createContext<string | null>('GridReorder', {
+export const [GridReorderContext] = createContext<string | null>('GridReorderOptions', {
 	default: null,
 })
 

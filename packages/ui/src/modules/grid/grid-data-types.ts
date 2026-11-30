@@ -16,8 +16,8 @@ import type {
 	GridColumnFilters,
 	GridColumnSizing,
 	GridColumnSizingState,
-	GridContextMenu as GridContextMenuConfig,
-	GridPagination,
+	GridContextMenuOptions,
+	GridPaginationOptions,
 	GridSearch,
 	GridToolSurfaces,
 } from './types'
@@ -469,7 +469,7 @@ export type GridColumnOrder = {
  * reorderable header, `false` (or omit) off. The object form is itself the
  * opt-in (reordering on) and adds `handle` to choose what the user grabs.
  */
-export type GridReorder = {
+export type GridReorderOptions = {
 	/**
 	 * Prefixes each reorderable header with a grip button that carries the drag
 	 * activator. `false` makes the *entire* header the drag handle. The header cell
@@ -511,7 +511,7 @@ export type GridRangeState = {
  * or a filter ends. The cursor goes to the focus cell of a new value, and the
  * window scrolls to it.
  */
-export type GridRange = {
+export type GridRangeOptions = {
 	value?: GridRangeState | null
 	/** The range at mount. It applies to the rows and the columns of the first render. */
 	defaultValue?: GridRangeState | null
@@ -555,7 +555,7 @@ export type GridPinning = {
 export type GridPreferences = {
 	/** Column display order, by id (the {@link GridColumnOrder} seed). */
 	order?: (string | number)[]
-	/** Hidden column ids (the {@link GridColumnManagerConfig.defaultHidden} seed). */
+	/** Hidden column ids (the {@link GridColumnManagerOptions.defaultHidden} seed). */
 	hidden?: (string | number)[]
 	/** Per-column widths in px, keyed by id (the {@link GridColumnSizing} seed): held as manual widths, so the auto-fit fills the rest around them. */
 	columnSizing?: GridColumnSizingState
@@ -611,7 +611,7 @@ export type GridSelection<T = unknown> = {
  * reads and writes. `columnManager={false}` is the off switch: no menu item, no
  * button, and the dialog stays out of the tree.
  */
-export type GridColumnManagerConfig = GridToolSurfaces & {
+export type GridColumnManagerOptions = GridToolSurfaces & {
 	/**
 	 * Label on the toolbar button and the dialog title.
 	 * @defaultValue `'Manage columns'`, in the language of the reader.
@@ -627,7 +627,7 @@ export type GridColumnManagerConfig = GridToolSurfaces & {
 	filterable?: boolean
 
 	/**
-	 * Controlled set of hidden column ids; pair with {@link GridColumnManagerConfig.onHiddenChange}.
+	 * Controlled set of hidden column ids; pair with {@link GridColumnManagerOptions.onHiddenChange}.
 	 * The grid shows a frozen, non-data, or `hideable: false` column, also when
 	 * the set names it.
 	 */
@@ -643,7 +643,7 @@ export type GridColumnManagerConfig = GridToolSurfaces & {
 	 */
 	onHiddenChange?: (hidden: Set<string | number>) => void
 
-	/** Controlled open state of the manager dialog. Pair it with {@link GridColumnManagerConfig.onOpenChange}. */
+	/** Controlled open state of the manager dialog. Pair it with {@link GridColumnManagerOptions.onOpenChange}. */
 	open?: boolean
 	/** Initial open state of the manager dialog when uncontrolled. */
 	defaultOpen?: boolean
@@ -712,7 +712,7 @@ export type GridFooterStats = {
 /**
  * Footer configuration for {@link GridDataProps.footer}: an opt-in status bar
  * below the table, each setting rendered only when enabled. Distinct from the
- * {@link GridPagination} footer: a paginated grid can carry both, the pagination
+ * {@link GridPaginationOptions} footer: a paginated grid can carry both, the pagination
  * navigation beneath this summary bar.
  */
 export type GridFooter = {
@@ -974,14 +974,14 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 
 	/**
 	 * Column management: the "Manage columns" dialog over column visibility,
-	 * order, pinning, and groups. On by default through the header context menu;
-	 * `toolbar: true` adds the toolbar button beside it, and
-	 * `columnManager={false}` drops the feature outright.
+	 * order, pinning, and groups. On by default through the header context menu.
+	 * `true` gives the defaults, `{ toolbar: true }` adds the toolbar button,
+	 * and `false` drops the feature outright.
 	 *
-	 * @see {@link GridColumnManagerConfig}
-	 * @defaultValue `{ toolbar: false, contextMenu: true }`
+	 * @see {@link GridColumnManagerOptions}
+	 * @defaultValue true
 	 */
-	columnManager?: GridColumnManagerConfig | false
+	columnManager?: boolean | GridColumnManagerOptions
 
 	/**
 	 * Column groups: a colored, labeled band drawn above a contiguous run of
@@ -1013,9 +1013,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * `Pagination`. Give each grid on a page its own name, so that each nav
 	 * also has its own name.
 	 *
-	 * @see {@link GridPagination}
+	 * @see {@link GridPaginationOptions}
 	 */
-	pagination?: GridPagination
+	pagination?: GridPaginationOptions
 
 	/**
 	 * Enables drag- and keyboard-resizing of data columns through the grid's
@@ -1119,18 +1119,20 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * down" (under {@link GridDataProps.rowReorder | rowReorder}), then the
 	 * Export menu. Related actions
 	 * are consolidated into hover-opened submenus, so the menu opens one row per
-	 * concern. On by default; pass `false` to disable. Each side takes the
-	 * defaults (`true`) or a builder that reshapes them. "Manage columns" opens
+	 * concern. On by default; pass `false` to disable. `true` gives both menus.
+	 * In the object form, each side takes the defaults (`true`), a builder that
+	 * reshapes them, or `false`. A side that the object leaves out keeps its
+	 * default, so `{ cell: false }` keeps only the column menu. "Manage columns" opens
 	 * the column manager, rendering its dialog even without the toolbar button.
 	 * `columnManager={false}` drops it, and its own
 	 * {@link GridToolSurfaces.contextMenu} switch keeps it to the toolbar. The
 	 * export items answer to the same switch on
 	 * {@link GridDataProps.exportable | exportable}.
 	 *
-	 * @see {@link GridContextMenu}
-	 * @defaultValue `{ column: true, cell: true }`
+	 * @see {@link GridContextMenuOptions}
+	 * @defaultValue true
 	 */
-	contextMenu?: GridContextMenuConfig<T> | false
+	contextMenu?: boolean | GridContextMenuOptions<T>
 
 	/**
 	 * Enables export of the grid's rows, in one of four forms.
@@ -1142,7 +1144,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 *   required for any type beyond the three built-ins, which have no default to
 	 *   fall back to. An object entry also names the file of a built-in download:
 	 *   `{ excel: { filename: 'top-lanes.xlsx' } }`.
-	 * - A {@link GridExportConfig} names those same types under `types` *and* the
+	 * - A {@link GridExportOptions} names those same types under `types` *and* the
 	 *   surfaces they appear on.
 	 * - `false` disables export outright.
 	 *
@@ -1165,7 +1167,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * Print stays opt-in: add it through the `true` shorthand or an explicit entry.
 	 * It opens the browser print dialog and downloads no file.
 	 *
-	 * @see {@link GridExportConfig}
+	 * @see {@link GridExportOptions}
 	 * @defaultValue `['csv', 'excel']`
 	 */
 	exportable?: GridExportable<T>
@@ -1205,7 +1207,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * groups. The drag then commits through `columnGroups` too.
 	 *
 	 * `true` prefixes each reorderable header with a grip handle. Pass a
-	 * {@link GridReorder} object with `handle: false` to drop that grip, which
+	 * {@link GridReorderOptions} object with `handle: false` to drop that grip, which
 	 * makes the whole header the drag handle instead.
 	 *
 	 * The column menu gives the same moves with no drag (WCAG 2.5.7): "Move
@@ -1218,9 +1220,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * and the live region announces the new place, as a drop does.
 	 * It is not a drag, so it fires no `onReorderStart` or `onReorderEnd`.
 	 * @defaultValue false
-	 * @see {@link GridReorder}
+	 * @see {@link GridReorderOptions}
 	 */
-	reorder?: boolean | GridReorder
+	reorder?: boolean | GridReorderOptions
 
 	/**
 	 * Enables per-row master-detail: an expandable panel beneath each row
@@ -1418,16 +1420,16 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * {@link GridDataProps.editable}, or a click handler. With the range on, a
 	 * press on a cell starts no text selection.
 	 *
-	 * Pass a {@link GridRange} binding to read, seed, or clear the range. The
+	 * Pass a {@link GridRangeOptions} binding to read, seed, or clear the range. The
 	 * value names its corners by the row key and the column id. While the
 	 * cursor is on a group header, a group total, or a detail panel, the focus
 	 * of the value is the data row at that edge of the range. A grid that ends
 	 * the range, as a sort does, reports `null`. A controlled owner that keeps
 	 * its value keeps the range on the same cells.
 	 * @defaultValue false
-	 * @see {@link GridRange}
+	 * @see {@link GridRangeOptions}
 	 */
-	range?: boolean | GridRange
+	range?: boolean | GridRangeOptions
 
 	/**
 	 * Fires when the keyboard cursor moves or clears, with the cell that it sits

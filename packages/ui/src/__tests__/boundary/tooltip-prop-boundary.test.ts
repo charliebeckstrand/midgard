@@ -22,11 +22,10 @@ const OTHER_MEANING = new Map([
 	['components/listbox/listbox-truncate.ts', 'the flag that shows the whole truncated value'],
 	['modules/chart/engine/types.ts', 'the readout of the pointed series or slice'],
 	['modules/chart/choropleth-chart/choropleth-chart.tsx', 'the readout of the pointed region'],
-	['modules/grid/types.ts', 'the label of an icon-only tool button'],
 	['modules/map/map-plat.tsx', 'the readout of the pointed region'],
 ])
 
-/** The files of the components that take `TooltipProp`. */
+/** The files of the components and the options types that take `TooltipProp`. */
 const ADOPTERS = [
 	'components/avatar/avatar.tsx',
 	'components/badge/badge.tsx',
@@ -41,6 +40,7 @@ const ADOPTERS = [
 	'components/swatch/swatch.tsx',
 	'components/tabs/tab.tsx',
 	'components/time-ago/time-ago.tsx',
+	'modules/grid/types.ts',
 ]
 
 const DECLARATION = /^\s*(tooltip\w*)\?:/gm

@@ -16,6 +16,7 @@ import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { TextDirection } from '../../primitives/direction/context'
 import { useLocale } from '../../providers/locale/context'
+import { resolveOption } from '../../utilities/resolve-option'
 import { GridGroupByContext, GridSettleContext, GridUnselectableContext } from './context'
 import { EMPTY_SET, FIRST_ROW_ESTIMATE } from './engine/grid-constants'
 import { gridWrapperClass } from './engine/grid-data/classes'
@@ -31,7 +32,7 @@ import { GridBusyStatus } from './grid-busy-status'
 import { GridDataDialogs } from './grid-data-dialogs'
 import { manualNarrowed, resolveHighlightQuery, rowReorderPermitted } from './grid-data-resolvers'
 import { GridDataTable } from './grid-data-table'
-import type { GridDataProps, GridPreferences } from './grid-data-types'
+import type { GridDataProps, GridPreferences, GridRangeOptions } from './grid-data-types'
 import { GridExportOverlay } from './grid-export-overlay'
 import { GridFooterBar } from './grid-footer-bar'
 import { GridPagination as GridPaginationFooter } from './grid-pagination'
@@ -53,6 +54,9 @@ import { useGridRowReorder } from './use-grid-row-reorder'
 import { useServerSortSettle } from './use-grid-server-sort-settle'
 import { useGridSort } from './use-grid-sort'
 import { useGridTable } from './use-grid-table'
+
+/** A range of `range={true}`: the grid keeps the range itself. @internal */
+const NO_RANGE_OPTIONS: GridRangeOptions = {}
 
 /**
  * The keys of the leaves of the open groups, in the order of the groups, and
@@ -341,7 +345,7 @@ export function useGridDataRender<T>(
 	// After the view, whose layout effect ends the range of an old layout, so a
 	// value that comes with a new layout names the cells of that layout.
 	useGridRangeValue<T>({
-		binding: typeof props.range === 'object' ? props.range : undefined,
+		binding: resolveOption(props.range, NO_RANGE_OPTIONS) ?? undefined,
 		handle: cursor.range,
 		rowKeys,
 		// The cursor's columns are the visible columns (see `useGridDataView`).

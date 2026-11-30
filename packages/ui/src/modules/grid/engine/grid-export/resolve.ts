@@ -229,7 +229,7 @@ export function trackPending(
  * - `false`/`undefined` (off).
  * - `true` (the default `csv` + `excel` + `print` set).
  * - An explicit {@link GridExportEntry} array.
- * - A {@link GridExportConfig} naming its own `types`.
+ * - A {@link GridExportOptions} naming its own `types`.
  *
  * Each action's `run` calls the entry's `onExport` override when given, else
  * the built-in exporter for a shipped type. An entry naming neither (an unknown

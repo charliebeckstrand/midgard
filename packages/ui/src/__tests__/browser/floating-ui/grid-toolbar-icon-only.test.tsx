@@ -1,13 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { Grid, type GridColumn, type GridToolbarButton } from '../../../modules/grid'
+import { Grid, type GridColumn, type GridToolbarButtonOptions } from '../../../modules/grid'
 import { renderUI, screen, waitFor } from '../../helpers'
-import { tooltipAfterHover } from '../helpers/tooltip'
 
 /**
  * The object form of `toolbar` on the column manager and on export: an
- * icon-only button keeps its label as its accessible name, and `tooltip` shows
- * that label on hover. The tooltip closes when the dialog or the menu of the
+ * icon-only button keeps its label as its accessible name, and `tooltip: true`
+ * shows that name on hover. The tooltip closes when the dialog or the menu of the
  * button opens. A hover tooltip needs real pointer events and real timers, so
  * this runs in the browser suite.
  */
@@ -22,7 +21,7 @@ describe('grid icon-only toolbar buttons (real browser)', () => {
 
 	const rows: Row[] = [{ id: 1, name: 'Alice' }]
 
-	function renderGrid(button: GridToolbarButton) {
+	function renderGrid(button: GridToolbarButtonOptions) {
 		renderUI(
 			<Grid
 				columns={columns}
@@ -83,14 +82,18 @@ describe('grid icon-only toolbar buttons (real browser)', () => {
 		await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
 	})
 
-	it('shows no tooltip on a labeled button', async () => {
-		const { manage } = renderGrid({ tooltip: true })
+	it('gives a labeled button a tooltip of its own content', async () => {
+		const { manage } = renderGrid({ tooltip: 'Show, hide, and order the columns' })
 
 		expect(manage).toHaveAttribute('data-has-label')
 
 		await userEvent.hover(manage)
 
-		// Longer than the open delay of a tooltip, so a tooltip has time to show.
-		expect(await tooltipAfterHover()).not.toBeInTheDocument()
+		expect(await screen.findByRole('tooltip')).toHaveTextContent(
+			'Show, hide, and order the columns',
+		)
+
+		// Content of its own adds to the name, so it describes the button.
+		expect(manage).toHaveAttribute('aria-describedby')
 	})
 })

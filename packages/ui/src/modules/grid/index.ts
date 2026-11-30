@@ -2,9 +2,9 @@ export type { GridSortState } from './context'
 export type {
 	GridExportAction,
 	GridExportable,
-	GridExportConfig,
 	GridExportContext,
 	GridExportEntry,
+	GridExportOptions,
 	GridExportRows,
 	GridExportType,
 	GridExportTypeConfig,
@@ -16,7 +16,7 @@ export type {
 } from './engine/grid-row/cell'
 export { Grid, type GridProps } from './grid'
 export type {
-	GridColumnManagerConfig,
+	GridColumnManagerOptions,
 	GridColumnOrder,
 	GridExpandable,
 	GridFooter,
@@ -30,9 +30,9 @@ export type {
 	GridPinning,
 	GridPinningState,
 	GridPreferences,
-	GridRange,
+	GridRangeOptions,
 	GridRangeState,
-	GridReorder,
+	GridReorderOptions,
 	GridRowReorder,
 	GridSelection,
 	GridSort,
@@ -65,12 +65,12 @@ export type {
 	GridColumnMenuContext,
 	GridColumnSizing,
 	GridColumnSizingState,
-	GridContextMenu,
+	GridContextMenuOptions,
 	GridMenuItem,
-	GridPagination,
+	GridPaginationOptions,
 	GridPaginationState,
 	GridSearch,
-	GridToolbarButton,
+	GridToolbarButtonOptions,
 	GridToolSurfaces,
 } from './types'
 export { useGridExportActions } from './use-grid-export-actions'

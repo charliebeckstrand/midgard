@@ -7,7 +7,7 @@ import { Icon } from '../../components/icon'
 import { LoadingSpinner } from '../../components/loading'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '../../components/menu'
 import { Toolbar } from '../../components/toolbar'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
+import { Tooltip } from '../../components/tooltip'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -22,7 +22,7 @@ import type { GridColumnFilter, GridGlobalFilterView } from './engine/grid-table
 import { preloadDataDialogs } from './grid-data-dialogs'
 import type { GridSelection } from './grid-data-types'
 import { GridFilter } from './grid-filter'
-import type { GridToolbarButton } from './types'
+import type { GridToolbarButtonOptions } from './types'
 
 /** Props for {@link GridToolbar}. @internal */
 type GridToolbarProps = {
@@ -38,7 +38,7 @@ type GridToolbarProps = {
 	/** Label on the column-manager trigger (matches the dialog title). */
 	columnManagerLabel: ReactNode
 	/** The look of the column-manager trigger. */
-	columnManagerButton: Required<GridToolbarButton>
+	columnManagerButton: Required<GridToolbarButtonOptions>
 	/** Opens the column-manager dialog. */
 	onManageColumns: () => void
 	/**
@@ -47,7 +47,7 @@ type GridToolbarProps = {
 	 */
 	exportActions: GridExportAction[]
 	/** The look of the "Export" trigger. */
-	exportButton: Required<GridToolbarButton>
+	exportButton: Required<GridToolbarButtonOptions>
 	/**
 	 * Whether an async export is in flight: from this dropdown or from a right-click
 	 * menu, since the grid counts them in one place (see {@link useGridExport}). Swaps
@@ -72,34 +72,24 @@ type GridToolbarProps = {
 
 /** Props for {@link GridToolTooltip}. @internal */
 type GridToolTooltipProps = {
-	/** The label of the button, which the tooltip shows. */
-	label: ReactNode
-	button: Required<GridToolbarButton>
+	button: Required<GridToolbarButtonOptions>
 	/** The button, or the menu trigger that holds it. */
 	children: ReactElement
 }
 
 /**
- * Puts the label of an icon-only tool button in a {@link Tooltip}, when the
- * look of the button asks for one. Any other button renders as is, so a
- * labeled button carries no tooltip that repeats its label.
+ * Puts the {@link GridToolbarButtonOptions.tooltip} of a tool button around the
+ * button. `true` shows the accessible name of the button, which is its label
+ * also when the button shows only its icon. A button with no tooltip renders
+ * as is.
  *
  * The tooltip opens on hover and on keyboard focus. A tap opens the tool of
  * the button, so a touch screen shows no tooltip.
  *
  * @internal
  */
-function GridToolTooltip({ label, button, children }: GridToolTooltipProps) {
-	if (!button.iconOnly || !button.tooltip) return children
-
-	return (
-		<Tooltip echo>
-			{/* The tooltip echoes the accessible name, so its description would
-			    repeat the name. */}
-			<TooltipTrigger>{children}</TooltipTrigger>
-			<TooltipContent>{label}</TooltipContent>
-		</Tooltip>
-	)
+function GridToolTooltip({ button, children }: GridToolTooltipProps) {
+	return <Tooltip content={button.tooltip}>{children}</Tooltip>
 }
 
 /**
@@ -110,7 +100,7 @@ function GridToolTooltip({ label, button, children }: GridToolTooltipProps) {
  *
  * @internal
  */
-function toolLabel(label: ReactNode, button: Required<GridToolbarButton>): ReactNode {
+function toolLabel(label: ReactNode, button: Required<GridToolbarButtonOptions>): ReactNode {
 	return button.iconOnly ? <span className="sr-only">{label}</span> : label
 }
 
@@ -137,7 +127,7 @@ function GridExportMenu({ exportActions, exportButton, exporting }: GridExportMe
 
 	return (
 		<Menu placement="bottom-start" open={open} onOpenChange={(next) => setOpen(next && !exporting)}>
-			<GridToolTooltip label={label} button={exportButton}>
+			<GridToolTooltip button={exportButton}>
 				<MenuTrigger>
 					{/* The spinner takes the prefix slot of the download icon, so the two
 					    never show together. */}
@@ -197,7 +187,7 @@ function toolbarFocusFallback(toolbar: HTMLElement): HTMLElement | undefined {
  * an "Export" dropdown listing one item per action. That dropdown's trigger
  * swaps the download icon for a spinner while an async export is in flight. The
  * export can start from this dropdown or from a right-click menu. Each tool
- * sets the look of its own button through {@link GridToolbarButton}: the icon
+ * sets the look of its own button through {@link GridToolbarButtonOptions}: the icon
  * and the label, or the icon alone, with the label in an optional tooltip. A
  * second row hosts the batch actions while a row is selected, so the search
  * stays reachable beside them. The tools and batch actions are each their own labeled
@@ -294,7 +284,7 @@ export function GridToolbar({
 							className={cn(!content && k.toolbar.actions)}
 						>
 							{showColumnManager && (
-								<GridToolTooltip label={columnManagerLabel} button={columnManagerButton}>
+								<GridToolTooltip button={columnManagerButton}>
 									<Button
 										type="button"
 										variant="plain"

@@ -82,6 +82,28 @@ describe('Grid context menus', () => {
 		expect(screen.getByRole('menu', { name: 'Cell menu' })).toBeInTheDocument()
 	})
 
+	it('keeps the default of each side that the object leaves out', () => {
+		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} contextMenu={{ cell: false }} />)
+
+		rightClick('cell', 'Alice')
+
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+
+		rightClick('columnheader', 'Name')
+
+		expect(screen.getByRole('menu', { name: 'Name column menu' })).toBeInTheDocument()
+	})
+
+	it('opens no menu with `contextMenu={false}`', () => {
+		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} contextMenu={false} />)
+
+		rightClick('columnheader', 'Name')
+
+		rightClick('cell', 'Alice')
+
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+	})
+
 	it('sorts the column when a sort item is chosen', () => {
 		const onValueChange = vi.fn()
 
