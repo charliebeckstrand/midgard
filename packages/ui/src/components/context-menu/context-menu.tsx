@@ -4,10 +4,10 @@ import { type ReactNode, useMemo } from 'react'
 import { Menu, MenuContent } from '../menu'
 import { ContextMenuList } from './context-menu-list'
 import { resolveContextMenuEntries } from './context-menu-merge'
-import type { ContextMenuConfig, ContextMenuEntry } from './types'
+import type { ContextMenuEntry, ContextMenuOptions } from './types'
 
 /** Props for {@link ContextMenu}. */
-export type ContextMenuProps = ContextMenuConfig & {
+export type ContextMenuProps = ContextMenuOptions & {
 	/**
 	 * The host's built-in entries, shown unless `defaultItems` is off. An entry is
 	 * an item, a separator, or a submenu ({@link ContextMenuEntry}). A consumer
@@ -53,7 +53,7 @@ export type ContextMenuProps = ContextMenuConfig & {
 
 /**
  * A menu that opens on a right-click of its content. Its items are the
- * `defaults` of a host, merged with the custom {@link ContextMenuConfig} of a
+ * `defaults` of a host, merged with the custom {@link ContextMenuOptions} of a
  * caller. The custom items sit before or after the defaults per `insert`, with
  * a separator between when both show. With nothing to show (no defaults kept
  * and no custom items, or `disabled`) it opens no menu, so the native menu

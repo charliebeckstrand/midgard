@@ -5,10 +5,17 @@ import { useControllable } from '../../hooks/use-controllable'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
 import { Overlay } from '../../primitives/overlay/overlay'
+import { resolveOption } from '../../utilities/resolve-option'
 import { LightboxContext, type LightboxContextValue } from './context'
 import { LightboxStage } from './lightbox-stage'
-import { getThumbnail, resolveThumbnails, viewablePhotos } from './lightbox-utilities'
-import type { LightboxLoad, LightboxPhoto, LightboxThumbnailsConfig } from './types'
+import { getThumbnail, viewablePhotos } from './lightbox-utilities'
+import type {
+	LightboxClosableOptions,
+	LightboxControlsOptions,
+	LightboxLoad,
+	LightboxPhoto,
+	LightboxThumbnailsOptions,
+} from './types'
 
 const messages = defineMessages({
 	photos: {
@@ -33,6 +40,9 @@ const messages = defineMessages({
 	},
 })
 
+/** The options that `thumbnails` gives as `true`. */
+const THUMBNAILS_DEFAULTS: Required<LightboxThumbnailsOptions> = { scrub: true }
+
 /** Props for {@link Lightbox}: the photos, the open photo, and the names of the viewer and its controls. */
 export type LightboxProps = {
 	/** The photos, in the order that the viewer steps through them. */
@@ -55,10 +65,11 @@ export type LightboxProps = {
 	 * shows only when it has the keyboard focus. With `dismissOnBackdrop` set to
 	 * `false`, the close button always shows. With or without it, Escape, a press
 	 * outside the photo, and a swipe up or down (in any direction for one photo)
-	 * close the viewer.
+	 * close the viewer. An object shows the button with its options (see
+	 * `LightboxClosableOptions`), such as its accessible name.
 	 * @defaultValue false
 	 */
-	closable?: boolean
+	closable?: boolean | LightboxClosableOptions
 	/**
 	 * Lets a press on the stage outside the photo close the viewer. Set it to
 	 * `false` to keep the viewer open on such a press. The close button then
@@ -70,19 +81,13 @@ export type LightboxProps = {
 	 * Shows the previous button, the count, and the next button in one pill,
 	 * one gap below the photo, when there is more than one photo. With
 	 * `thumbnails`, a row of thumbnails takes the place of the pill. Without
-	 * them, the arrow keys and a swipe still step.
+	 * them, the arrow keys and a swipe still step. An object shows the pill
+	 * with its options (see `LightboxControlsOptions`): a swipe along the pill,
+	 * and the accessible names of the step buttons. `true` shows it with the
+	 * default of each.
 	 * @defaultValue true
 	 */
-	controls?: boolean
-	/**
-	 * Lets a swipe along the pill of `controls` step, as a swipe on the photo
-	 * does. The photos follow the finger, so the reader sees the photo that the
-	 * swipe goes to before the lift. A press on a step button that does not
-	 * travel stays a press of the button. It has no effect with `thumbnails`,
-	 * because the row of thumbnails scrolls.
-	 * @defaultValue true
-	 */
-	swipeControls?: boolean
+	controls?: boolean | LightboxControlsOptions
 	/**
 	 * Shows a row of thumbnails of the photos in place of the pill of `controls`.
 	 * The row sits at the bottom edge of the viewer, and not below the photo, so
@@ -93,11 +98,11 @@ export type LightboxProps = {
 	 * step does, and passes no photo between. The row scrolls when the
 	 * thumbnails do not fit, and it keeps the current thumbnail in its center.
 	 * A press that travels along the row scrubs it. An object shows the row
-	 * with its options (see `LightboxThumbnailsConfig`), and `true` shows it
+	 * with its options (see `LightboxThumbnailsOptions`), and `true` shows it
 	 * with the default of each.
 	 * @defaultValue false
 	 */
-	thumbnails?: boolean | LightboxThumbnailsConfig
+	thumbnails?: boolean | LightboxThumbnailsOptions
 	/**
 	 * Blurs the page behind the scrim. The blur fades in and out with the scrim,
 	 * and the scrim lets more of the page through.
@@ -106,12 +111,6 @@ export type LightboxProps = {
 	blur?: boolean
 	/** The accessible name of the viewer. @defaultValue `'Photos'`, in the language of the reader. */
 	'aria-label'?: string
-	/** The accessible name of the close button. @defaultValue `'Close'`, in the language of the reader. */
-	closeLabel?: string
-	/** The accessible name of the button that shows the photo before. @defaultValue `'Previous photo'`, in the language of the reader. */
-	previousLabel?: string
-	/** The accessible name of the button that shows the photo after. @defaultValue `'Next photo'`, in the language of the reader. */
-	nextLabel?: string
 	/** The accessible name of the link that opens the `original` of a photo. @defaultValue `'Open the original photo'`, in the language of the reader. */
 	originalLabel?: string
 	/** The thumbnails (`LightboxTrigger`), in any layout. */
@@ -129,7 +128,7 @@ export type LightboxProps = {
  * the pill of the buttons step in the reading order. With `thumbnails`, a row
  * of thumbnails takes the place of the step buttons, and a press on a
  * thumbnail shows its photo. A press that travels along the row scrubs it
- * (see `LightboxThumbnailsConfig`). Escape, the close button, and a press on the
+ * (see `LightboxThumbnailsOptions`). Escape, the close button, and a press on the
  * stage outside the photo close the viewer, and the focus goes back to the
  * thumbnail. With `dismissOnBackdrop` set to `false`, a press outside the
  * photo does not close the viewer, and the close button always shows.
@@ -176,17 +175,32 @@ export function Lightbox({
 	closable = false,
 	dismissOnBackdrop = true,
 	controls = true,
-	swipeControls = true,
 	thumbnails = false,
 	blur = true,
 	'aria-label': ariaLabel,
-	closeLabel,
-	previousLabel,
-	nextLabel,
 	originalLabel,
 	children,
 }: LightboxProps) {
 	const intl = useIntl()
+
+	// The names default to the language of the reader. The close button takes
+	// its name also while `closable` is off, because it shows when it has the
+	// keyboard focus.
+	const closeDefaults: Required<LightboxClosableOptions> = {
+		label: intl.formatMessage(intlMessages.close),
+	}
+
+	const controlsDefaults: Required<LightboxControlsOptions> = {
+		swipe: true,
+		previousLabel: intl.formatMessage(messages.previous),
+		nextLabel: intl.formatMessage(messages.next),
+	}
+
+	const closableOptions = resolveOption(closable, closeDefaults)
+
+	const controlsOptions = resolveOption(controls, controlsDefaults)
+
+	const { previousLabel, nextLabel } = controlsOptions ?? controlsDefaults
 
 	const [index, setIndex] = useControllable<number>({
 		value: indexProp,
@@ -300,17 +314,17 @@ export function Lightbox({
 						}}
 						// With no press outside the photo to close the viewer, the close
 						// button always shows.
-						closable={closable || !dismissOnBackdrop}
+						closable={closableOptions !== null || !dismissOnBackdrop}
 						dismissOnBackdrop={dismissOnBackdrop}
-						controls={controls}
-						swipeControls={swipeControls}
-						thumbnails={resolveThumbnails(thumbnails)}
+						controls={controlsOptions !== null}
+						swipeControls={controlsOptions?.swipe === true}
+						thumbnails={resolveOption(thumbnails, THUMBNAILS_DEFAULTS)}
 						blur={blur}
 						labels={{
 							viewer: ariaLabel ?? intl.formatMessage(messages.photos),
-							close: closeLabel ?? intl.formatMessage(intlMessages.close),
-							previous: previousLabel ?? intl.formatMessage(messages.previous),
-							next: nextLabel ?? intl.formatMessage(messages.next),
+							close: (closableOptions ?? closeDefaults).label,
+							previous: previousLabel,
+							next: nextLabel,
 							original: originalLabel ?? intl.formatMessage(messages.original),
 						}}
 					/>

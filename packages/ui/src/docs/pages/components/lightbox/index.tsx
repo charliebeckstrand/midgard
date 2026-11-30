@@ -11,7 +11,7 @@ export default function LightboxPage() {
 				of={LightboxPlayground}
 				api={api}
 				box="ratio"
-				values={{ thumbnails: [false, true] }}
+				values={{ closable: [false, true], controls: [false, true], thumbnails: [false, true] }}
 			/>
 			<Example of={SinglePhoto} box="ratio" />
 			<Example of={Thumbnails} box="ratio" />

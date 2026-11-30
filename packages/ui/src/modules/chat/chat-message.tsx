@@ -1,5 +1,5 @@
 import { type ComponentProps, memo, type ReactNode, useId } from 'react'
-import type { ContextMenuConfig } from '../../components/context-menu/types'
+import type { ContextMenuOptions } from '../../components/context-menu/types'
 import { LoadingDots } from '../../components/loading'
 import { Markdown } from '../../components/markdown'
 import { StatusDot } from '../../components/status'
@@ -9,6 +9,7 @@ import { IntlMessage } from '../../primitives/intl'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { type ChatMessageVariants, k } from '../../recipes/kata/chat-message'
 import { hasContent } from '../../utilities/children'
+import { resolveOption } from '../../utilities/resolve-option'
 import { ChatAction, ChatActionScope } from './chat-action'
 import { ChatCitedText } from './chat-cited-text'
 import { MESSAGE_HEADING_OFFSET } from './chat-constants'
@@ -106,11 +107,14 @@ function ChatMessageBlock({ part, className }: { part: ChatPart; className?: str
  *
  * @internal
  */
-function hasMenuItems(contextMenu: ContextMenuConfig | false | undefined): boolean {
-	if (contextMenu === false) return false
+function hasMenuItems(menu: ContextMenuOptions | null): boolean {
+	if (!menu) return false
 
-	return contextMenu?.defaultItems !== false || (contextMenu.items?.length ?? 0) > 0
+	return menu.defaultItems !== false || (menu.items?.length ?? 0) > 0
 }
+
+/** The options that `contextMenu` gives as `true`: the default items alone. */
+const MENU_DEFAULTS: ContextMenuOptions = {}
 
 /**
  * The "(edited)" or "(revised)" label, the last line of the bubble. A message
@@ -217,11 +221,12 @@ export type ChatMessageProps = ChatMessageVariants &
 		 * bubble is a tab stop that a keyboard opens the menu from. Its
 		 * default item is Copy, with the key `'copy'`, which copies the text of
 		 * the message. `items` adds the actions of the app, such as
-		 * Edit and Retry, after a separator ({@link ContextMenuConfig}). `false`
+		 * Edit and Retry, after a separator ({@link ContextMenuOptions}). `false`
 		 * removes the menu and its button, and the bubble keeps the native menu
 		 * of the browser.
+		 * @defaultValue true
 		 */
-		contextMenu?: ContextMenuConfig | false
+		contextMenu?: boolean | ContextMenuOptions
 		/**
 		 * How the menu opens on a device that hovers. `'hover'` shows the actions
 		 * in a toolbar while the pointer is over the bubble, and a
@@ -362,7 +367,7 @@ export const ChatMessage = memo(function ChatMessage({
 	revised,
 	onActionSubmit,
 	failed,
-	contextMenu,
+	contextMenu = true,
 	trigger = 'hover',
 	branch,
 	onBranchChange,
@@ -372,9 +377,9 @@ export const ChatMessage = memo(function ChatMessage({
 }: ChatMessageProps) {
 	const resolvedSender = sender ?? 'assistant'
 
-	const menu = contextMenu === false ? undefined : contextMenu
+	const menu = resolveOption(contextMenu, MENU_DEFAULTS)
 
-	const hasMenu = hasMenuItems(contextMenu)
+	const hasMenu = hasMenuItems(menu)
 
 	// The toolbar holds the actions on a device that hovers, unless a
 	// right-click opens the menu there.
@@ -442,7 +447,7 @@ export const ChatMessage = memo(function ChatMessage({
 			className={cn(slots.base, className)}
 		>
 			<div data-slot="chat-message-frame" className={slots.frame}>
-				{contextMenu === false ? (
+				{menu === null ? (
 					bubble
 				) : (
 					<ChatMessageMenu
@@ -459,7 +464,7 @@ export const ChatMessage = memo(function ChatMessage({
 					onBranchChange={onBranchChange}
 					className={slots.footer}
 				/>
-				{toolbar && (
+				{menu && toolbar && (
 					<div data-slot="chat-message-toolbar" className={slots.toolbar}>
 						<ChatMessageToolbar
 							config={menu}

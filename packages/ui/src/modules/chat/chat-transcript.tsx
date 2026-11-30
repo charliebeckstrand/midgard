@@ -13,7 +13,7 @@ import {
 	useRef,
 	useState,
 } from 'react'
-import type { ContextMenuConfig } from '../../components/context-menu/types'
+import type { ContextMenuOptions } from '../../components/context-menu/types'
 import { IconButton } from '../../components/icon-button'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
@@ -116,7 +116,7 @@ export type ChatTranscriptProps = Omit<ComponentProps<'div'>, 'children' | 'cont
 	 * default menu alone. Return `false`, or pass `false` here for each
 	 * message, to keep the native menu of the browser.
 	 */
-	contextMenu?: ((message: ChatMessageData) => ContextMenuConfig | false | undefined) | false
+	contextMenu?: ((message: ChatMessageData) => boolean | ContextMenuOptions | undefined) | false
 	/**
 	 * The branches on the path that `messages` holds, by the id of the message
 	 * that shows, as the `branches` of `useChatSend` gives them. A message with

@@ -81,11 +81,6 @@ const PENDING_OPTIONS = new Map<string, number>([
 	['SearchInputProps.clearable', 2],
 	['SelectProps.truncate', 2],
 	['TagInputProps.clearable', 2],
-	// PR 3: overlays and media
-	['ChatMessageProps.contextMenu', 3],
-	['DatePickerProps.relative', 3],
-	['LightboxProps.closable', 3],
-	['LightboxProps.thumbnails', 3],
 	// PR 4: charts, and the `TooltipConfig` rename to `TooltipOptions`
 	['AreaChartProps.axes', 4],
 	['AreaChartProps.contextMenu', 4],

@@ -1,5 +1,5 @@
 import { Pencil, Trash } from 'lucide-react'
-import type { ContextMenuConfig } from 'ui/context-menu'
+import type { ContextMenuOptions } from 'ui/context-menu'
 import { ChatMessage } from 'ui/modules/chat'
 import { Text } from 'ui/text'
 import { PointerHint } from '../../../kit/pointer-hint.tsx'
@@ -8,7 +8,7 @@ import { PointerHint } from '../../../kit/pointer-hint.tsx'
 // right-click on a device that hovers, in place of the menu button. This
 // example has no transcript and no composer, so Edit and Delete have no
 // action. The Edit a message example of the Conversation tab wires Edit.
-const menu: ContextMenuConfig = {
+const menu: ContextMenuOptions = {
 	items: [
 		{ key: 'edit', label: 'Edit', icon: <Pencil /> },
 		{ key: 'delete', label: 'Delete', icon: <Trash /> },

@@ -10,8 +10,7 @@ import {
 	matchRelativePreset,
 	relativeChips,
 	relativeSummary,
-	resolveRelativeChips,
-	resolveRelativePresets,
+	resolveRelative,
 	selectedPresetIds,
 	togglePresetValue,
 } from '../../components/date-picker/date-picker-relative-utilities'
@@ -80,13 +79,19 @@ describe('DEFAULT_RELATIVE_PRESETS', () => {
 	})
 })
 
-describe('resolveRelativePresets', () => {
-	it('returns the built-in list for bare true', () => {
-		expect(resolveRelativePresets(intlEn, true)).toBe(DEFAULT_RELATIVE_PRESETS)
+describe('resolveRelative', () => {
+	it('takes the built-in list, one selection, and chips for bare true', () => {
+		expect(resolveRelative(intlEn, true)).toEqual({
+			presets: DEFAULT_RELATIVE_PRESETS,
+			multiple: false,
+			chips: true,
+		})
 	})
 
-	it('falls back to the built-in list for an empty config', () => {
-		expect(resolveRelativePresets(intlEn, {})).toBe(DEFAULT_RELATIVE_PRESETS)
+	it('takes the default of each option that an object leaves out', () => {
+		expect(resolveRelative(intlEn, {}).presets).toBe(DEFAULT_RELATIVE_PRESETS)
+
+		expect(resolveRelative(intlEn, { multiple: true }).chips).toBe(true)
 	})
 
 	it('replaces the list wholesale when presets are supplied', () => {
@@ -94,23 +99,11 @@ describe('resolveRelativePresets', () => {
 			{ id: 'x', label: 'X', resolve: (now) => ({ from: now, to: now }) },
 		]
 
-		expect(resolveRelativePresets(intlEn, { presets: custom })).toBe(custom)
-	})
-})
-
-describe('resolveRelativeChips', () => {
-	it('shows chips for bare true and for a config that omits the flag', () => {
-		expect(resolveRelativeChips(true)).toBe(true)
-
-		expect(resolveRelativeChips({})).toBe(true)
-
-		expect(resolveRelativeChips({ multiple: true })).toBe(true)
+		expect(resolveRelative(intlEn, { presets: custom }).presets).toBe(custom)
 	})
 
-	it('shows the text summary only for an explicit false', () => {
-		expect(resolveRelativeChips({ chips: false })).toBe(false)
-
-		expect(resolveRelativeChips({ chips: true })).toBe(true)
+	it('shows the text summary for `chips: false`', () => {
+		expect(resolveRelative(intlEn, { chips: false }).chips).toBe(false)
 	})
 })
 

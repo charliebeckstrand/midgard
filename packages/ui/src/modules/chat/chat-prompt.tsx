@@ -30,6 +30,7 @@ import { hasContent } from '../../utilities/children'
 import { isComposing } from '../../utilities/is-composing'
 import { keyByOccurrence } from '../../utilities/key-by-occurrence'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
+import { resolveOption } from '../../utilities/resolve-option'
 import { Wysiwyg, WysiwygToolbar } from '../wysiwyg'
 import type { WysiwygAction, WysiwygHandle } from '../wysiwyg/types'
 import { WYSIWYG_ACTIONS } from '../wysiwyg/wysiwyg-actions'
@@ -82,8 +83,10 @@ const messages = defineMessages({
 	},
 })
 
-/** The default actions of the toolbar of a ChatPrompt: each action but `heading`. @internal */
-const CHAT_WYSIWYG_ACTIONS = WYSIWYG_ACTIONS.filter((action) => action !== 'heading')
+/** The options that `wysiwyg` gives as `true`: each action but `heading`. */
+const WYSIWYG_DEFAULTS: Required<ChatPromptWysiwygOptions> = {
+	actions: WYSIWYG_ACTIONS.filter((action) => action !== 'heading'),
+}
 
 /** The object form of the `wysiwyg` prop of a ChatPrompt. */
 export type ChatPromptWysiwygOptions = {
@@ -323,7 +326,9 @@ export function ChatPrompt({
 	// Wysiwyg keeps the citations in its own undo history, so it records none.
 	const historyRef = useRef<DraftHistory>(EMPTY_HISTORY)
 
-	const formatted = wysiwyg !== false
+	const wysiwygOptions = resolveOption(wysiwyg, WYSIWYG_DEFAULTS)
+
+	const formatted = wysiwygOptions !== null
 
 	useLayoutEffect(() => {
 		historyRef.current = formatted
@@ -458,7 +463,7 @@ export function ChatPrompt({
 			{hasContent(toolbar) && (
 				<ChatPromptToolbar onUnmountWithFocus={focusField}>{toolbar}</ChatPromptToolbar>
 			)}
-			{formatted ? (
+			{wysiwygOptions ? (
 				<Wysiwyg
 					ref={setWysiwygRefs}
 					{...fieldProps}
@@ -469,9 +474,7 @@ export function ChatPrompt({
 					onSelectionChange={wysiwygField.onSelectionChange}
 					enterKeyHint="send"
 				>
-					<WysiwygToolbar
-						actions={(typeof wysiwyg === 'object' && wysiwyg.actions) || CHAT_WYSIWYG_ACTIONS}
-					/>
+					<WysiwygToolbar actions={wysiwygOptions.actions} />
 				</Wysiwyg>
 			) : (
 				<Textarea

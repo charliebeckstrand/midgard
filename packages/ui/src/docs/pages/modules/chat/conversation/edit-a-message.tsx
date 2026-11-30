@@ -1,7 +1,7 @@
 import { Pencil } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useConfirm } from 'ui/confirm'
-import type { ContextMenuConfig } from 'ui/context-menu'
+import type { ContextMenuOptions } from 'ui/context-menu'
 import { Drawer, DrawerBody, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
 import {
 	type ChatCitation,
@@ -157,7 +157,7 @@ export default function EditAMessage() {
 	const editable = (message: ChatMessageData) => message.sender === 'user' && !chat.streaming
 
 	// The menu of each message holds Copy by default, and a user message adds Edit.
-	const contextMenu = (message: ChatMessageData): ContextMenuConfig | undefined =>
+	const contextMenu = (message: ChatMessageData): ContextMenuOptions | undefined =>
 		editable(message)
 			? {
 					items: [{ key: 'edit', label: 'Edit', icon: <Pencil />, onAction: () => start(message) }],

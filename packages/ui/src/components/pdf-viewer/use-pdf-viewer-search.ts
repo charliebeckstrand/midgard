@@ -6,18 +6,23 @@ import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { foldText } from '../../utilities/fold-text'
 import { getOrCompute } from '../../utilities/get-or-compute'
+import { resolveOption } from '../../utilities/resolve-option'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { toFractionRect } from './pdf-viewer-highlight-geometry'
 import type {
 	PdfViewerHighlightRect,
 	PdfViewerHighlightUnit,
 	PdfViewerPage,
+	PdfViewerSearchHighlightOptions,
 	PdfViewerSearchOptions,
 	PdfViewerTextItem,
 } from './types'
 
-/** Paint a match gets when the search names no color. @internal */
-const DEFAULT_SEARCH_COLOR: Color = 'amber'
+/** The options of a search that `search` turns on with no object. */
+const SEARCH_DEFAULTS: Required<PdfViewerSearchOptions> = { highlight: true, navigate: true }
+
+/** The paint of the matches when `highlight` names no color. */
+const HIGHLIGHT_DEFAULTS: Required<PdfViewerSearchHighlightOptions> = { color: 'amber' }
 
 /**
  * Folds a text for the comparison: no diacritics, lower case, and one space for each run of
@@ -240,14 +245,15 @@ export function usePdfViewerSearch({
 	safePage,
 	goToPage,
 }: PdfViewerSearchInput): PdfViewerSearchResult {
-	const options: PdfViewerSearchOptions = typeof search === 'object' ? search : {}
-
-	const { highlight = true, navigate = true } = options
-
-	const color =
-		(typeof highlight === 'object' ? highlight.color : undefined) ?? DEFAULT_SEARCH_COLOR
-
 	const offered = isSearchOffered(data, search)
+
+	// A search that is off is not offered, so its options have no effect.
+	const { highlight: highlightOption, navigate } =
+		resolveOption(search ?? true, SEARCH_DEFAULTS) ?? SEARCH_DEFAULTS
+
+	const highlight = resolveOption(highlightOption, HIGHLIGHT_DEFAULTS)
+
+	const color = highlight?.color ?? HIGHLIGHT_DEFAULTS.color
 
 	const [state, setState] = useState<SearchState>(IDLE)
 
@@ -333,7 +339,7 @@ export function usePdfViewerSearch({
 	 */
 	const runs = new Map<number, boolean>()
 
-	if (highlight !== false) {
+	if (highlight) {
 		matches.forEach((match, index) => {
 			if (match.page !== safePage) return
 

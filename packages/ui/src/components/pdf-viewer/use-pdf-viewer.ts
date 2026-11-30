@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { type OffcanvasLayout, useOffcanvas } from '../../hooks/use-offcanvas'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { resolveOption } from '../../utilities/resolve-option'
 import { adaptive, mapResponsive, type Responsive } from '../../utilities/responsive'
 import type { PdfViewerProps } from './pdf-viewer'
 import { resolveDownloadName } from './pdf-viewer-utilities'
@@ -284,6 +285,13 @@ export type PdfViewerResult = {
 	setMagnifierChoice: (choice: MagnifierChoice) => void
 }
 
+/**
+ * The options of a loupe that `magnifier` turns on with no object. The three settings stay
+ * unset, and `resolveMagnifierChoice` gives each one its default step.
+ */
+const MAGNIFIER_DEFAULTS: PdfViewerMagnifierOptions &
+	Required<Pick<PdfViewerMagnifierOptions, 'mode' | 'enabled'>> = { mode: 'simple', enabled: true }
+
 const DEFAULT_ZOOM_LEVELS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3]
 
 /** US Letter in points: 8.5 by 11 in at 72 points to the inch. */
@@ -352,15 +360,17 @@ export function usePdfViewer({
 	 * the memoized context value the toolbar, the thumbnail rail and every region on the page
 	 * read. That value is the one guarantee this hook's final memo exists to make.
 	 */
-	const magnifierAsked = !!magnifierProp
+	const magnifierOptions = resolveOption(magnifierProp, MAGNIFIER_DEFAULTS)
+
+	const magnifierAsked = magnifierOptions !== null
 
 	const {
-		mode: magnifierModeProp,
-		enabled: magnifierEnabled = true,
+		mode: magnifierMode,
+		enabled: magnifierEnabled,
 		zoom: magnifierZoom,
 		size: magnifierSize,
 		delay: magnifierDelay,
-	}: PdfViewerMagnifierOptions = typeof magnifierProp === 'object' ? magnifierProp : {}
+	} = magnifierOptions ?? MAGNIFIER_DEFAULTS
 
 	const magnifierOffered = useMemo(
 		() =>
@@ -693,7 +703,7 @@ export function usePdfViewer({
 			magnifierSettings: magnifierOn && magnifierChoice ? resolveMagnifier(magnifierChoice) : null,
 			magnifierOn,
 			setMagnifierOn,
-			magnifierMode: magnifierAsked ? (magnifierModeProp ?? 'simple') : null,
+			magnifierMode: magnifierAsked ? magnifierMode : null,
 			magnifierChoice,
 			setMagnifierChoice,
 		}),
@@ -732,7 +742,7 @@ export function usePdfViewer({
 			onImageLoad,
 			root,
 			magnifierAsked,
-			magnifierModeProp,
+			magnifierMode,
 			magnifierOn,
 			magnifierChoice,
 			setMagnifierChoice,

@@ -32,7 +32,7 @@ import {
 	placeBeside,
 	ZOOM_KEY_STEP,
 } from './lightbox-utilities'
-import type { LightboxThumbnailsConfig, LightboxViewPhoto } from './types'
+import type { LightboxThumbnailsOptions, LightboxViewPhoto } from './types'
 import { useLightboxFlight } from './use-lightbox-flight'
 import { useLightboxScrub } from './use-lightbox-scrub'
 import { useLightboxTrack } from './use-lightbox-track'
@@ -76,7 +76,7 @@ export type LightboxStageProps = {
 	 * The options of the row of thumbnails that the controls show in place of
 	 * the pill, or `null` for the pill.
 	 */
-	thumbnails: Required<LightboxThumbnailsConfig> | null
+	thumbnails: Required<LightboxThumbnailsOptions> | null
 	/** Whether a swipe on the pill moves the photos, as a swipe on the stage does. */
 	swipeControls: boolean
 	/** Whether the page behind the scrim is blurred. */

@@ -14,7 +14,7 @@ import { useControlPickerPopover } from '../control/use-control-picker-popover'
 import type { DatePickerBaseProps, DatePickerRangeProps } from './date-picker'
 import { datePickerMessages } from './date-picker-messages'
 import { datePickerRangeReducer, initialDatePickerRangeState } from './date-picker-range-reducer'
-import { formatRange, standRange } from './date-picker-utilities'
+import { formatRange, resolveFooter, standRange } from './date-picker-utilities'
 import { useDatePickerGridEntryFocus } from './use-date-picker-grid-entry'
 import { type FooterButton, handleClosedKey } from './use-date-picker-keyboard'
 
@@ -173,7 +173,7 @@ export function useDatePickerRangeState({
 	// `footer.clear` (default on) gates the only footer button this variant has.
 	// readOnly drops it, because the button cannot write a value.
 	const showClear =
-		!field.readOnly && footer?.clear !== false && rangeStart === null && value != null
+		!field.readOnly && resolveFooter(footer).clear && rangeStart === null && value != null
 
 	const footerButtons = useMemo<FooterButton[]>(() => (showClear ? ['clear'] : []), [showClear])
 

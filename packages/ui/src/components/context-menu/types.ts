@@ -62,16 +62,16 @@ export type ContextMenuSubmenu = {
  */
 export type ContextMenuEntry = ContextMenuItem | ContextMenuSeparator | ContextMenuSubmenu
 
-/** Where a caller's custom items sit relative to a host's default items. @see {@link ContextMenuConfig.insert} */
+/** Where a caller's custom items sit relative to a host's default items. @see {@link ContextMenuOptions.insert} */
 export type ContextMenuInsert = 'before' | 'after'
 
 /**
- * A host's right-click-menu configuration, exposed as a prop (a chart's
+ * The options of the right-click menu of a host, exposed as a prop (a chart's
  * `contextMenu`, say). It holds the custom `items` to add, whether to keep the
  * host's default items, and where the custom block sits relative to them. A separator
  * divides the two groups when both show.
  */
-export type ContextMenuConfig = {
+export type ContextMenuOptions = {
 	/**
 	 * Custom entries to add to the menu, rendered in array order. An entry is an
 	 * item, a separator, or a submenu ({@link ContextMenuEntry}).

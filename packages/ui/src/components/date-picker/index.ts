@@ -1,6 +1,6 @@
-export { DatePicker, type DatePickerFooterConfig, type DatePickerProps } from './date-picker'
+export { DatePicker, type DatePickerFooterOptions, type DatePickerProps } from './date-picker'
 export type {
-	DatePickerRelativeConfig,
+	DatePickerRelativeOptions,
 	DatePickerRelativePreset,
 	DatePickerRelativeValue,
 } from './date-picker-relative-utilities'

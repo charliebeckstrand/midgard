@@ -8,8 +8,27 @@ import {
 } from '@internationalized/date'
 import { fromCalendarDate, toCalendarDate } from '../../utilities/iso-day'
 import { resolveLocale } from '../../utilities/resolve-locale'
+import { resolveOption } from '../../utilities/resolve-option'
 import { clampDay, sameDay, stepDay } from '../calendar/calendar-utilities'
 import { standDayText } from '../date-time/date-time-stand'
+import type { DatePickerFooterOptions } from './date-picker'
+
+/** The buttons of the footer that `footer` gives as `true`. */
+const FOOTER_DEFAULTS: Required<DatePickerFooterOptions> = { today: true, clear: true }
+
+/** The footer of no buttons, which `footer={false}` gives. */
+const NO_FOOTER: Required<DatePickerFooterOptions> = { today: false, clear: false }
+
+/**
+ * Resolves the `footer` prop of a date picker to the buttons that the footer
+ * can show. The footer is on by default.
+ * @internal
+ */
+export function resolveFooter(
+	footer: boolean | DatePickerFooterOptions | undefined,
+): Required<DatePickerFooterOptions> {
+	return resolveOption(footer ?? true, FOOTER_DEFAULTS) ?? NO_FOOTER
+}
 
 /**
  * Trigger label for a single date, in `locale`. That is the ambient

@@ -36,8 +36,40 @@ export type LightboxPhoto = {
 	thumbnail?: string
 }
 
+/** The options of the close button of a {@link Lightbox}, for its `closable` prop. */
+export type LightboxClosableOptions = {
+	/**
+	 * The accessible name of the close button.
+	 * @defaultValue `'Close'`, in the language of the reader.
+	 */
+	label?: string
+}
+
+/** The options of the step controls of a {@link Lightbox}, for its `controls` prop. */
+export type LightboxControlsOptions = {
+	/**
+	 * Lets a swipe along the pill of the controls step, as a swipe on the photo
+	 * does. The photos follow the finger, so the reader sees the photo that the
+	 * swipe goes to before the lift. A press on a step button that does not
+	 * travel stays a press of the button. It has no effect with `thumbnails`,
+	 * because the row of thumbnails scrolls.
+	 * @defaultValue true
+	 */
+	swipe?: boolean
+	/**
+	 * The accessible name of the button that shows the photo before.
+	 * @defaultValue `'Previous photo'`, in the language of the reader.
+	 */
+	previousLabel?: string
+	/**
+	 * The accessible name of the button that shows the photo after.
+	 * @defaultValue `'Next photo'`, in the language of the reader.
+	 */
+	nextLabel?: string
+}
+
 /** The options of the row of thumbnails of a {@link Lightbox}, for its `thumbnails` prop. */
-export type LightboxThumbnailsConfig = {
+export type LightboxThumbnailsOptions = {
 	/**
 	 * Lets a press scrub the row: a press that travels along the row shows the
 	 * photo of each thumbnail that it comes to, at once, with no slide. The
