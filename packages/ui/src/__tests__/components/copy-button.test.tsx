@@ -494,6 +494,54 @@ describe('useCopyButtonState', () => {
 
 			expect(button).toHaveAttribute('data-copied')
 		})
+
+		// No cleanup comes after a write that starts while the effects are down,
+		// so the write itself must free the next copy.
+		it('copies again after a write that starts and settles while it is hidden', async () => {
+			const write = deferred()
+
+			const writeText = vi.fn(() => write.promise)
+
+			stubClipboard({ writeText })
+
+			let copy: () => Promise<void> = async () => {}
+
+			function Probe() {
+				copy = useCopyButtonState({ text: 'hello' }).copy
+
+				return null
+			}
+
+			const view = renderUI(
+				<Activity mode="visible">
+					<Probe />
+				</Activity>,
+			)
+
+			view.rerender(
+				<Activity mode="hidden">
+					<Probe />
+				</Activity>,
+			)
+
+			void copy()
+
+			await act(async () => {
+				write.resolve()
+			})
+
+			view.rerender(
+				<Activity mode="visible">
+					<Probe />
+				</Activity>,
+			)
+
+			writeText.mockResolvedValue(undefined)
+
+			await act(() => copy())
+
+			expect(writeText).toHaveBeenCalledTimes(2)
+		})
 	})
 
 	// The copy starts the revert window. A later `timeout` applies to the next copy.

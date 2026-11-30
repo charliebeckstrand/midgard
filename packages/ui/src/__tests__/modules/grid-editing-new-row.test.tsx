@@ -1,4 +1,5 @@
 import '../setup/grid-modules'
+import { Activity } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	Grid,
@@ -831,6 +832,64 @@ describe('Grid new row', () => {
 			expect(view.slotCell('name')).toHaveTextContent('Server down')
 
 			await expectAnnouncement('Row not added, 1 cell refused')
+		})
+
+		// A hidden Activity cleans up the effects of the grid and keeps its state.
+		// The add waits, and settles when the grid shows again.
+		it('settles an add that settles while a hidden Activity holds the grid', async () => {
+			const flight = deferred<GridCellRefusal[] | undefined>()
+
+			// The second add stays in flight.
+			const onRowAdd = vi
+				.fn<() => Promise<GridCellRefusal[] | undefined>>()
+				.mockReturnValueOnce(flight.promise)
+				.mockReturnValue(new Promise(() => {}))
+
+			const ui = (mode: 'visible' | 'hidden') => (
+				<Activity mode={mode}>
+					<Grid
+						columns={sessionColumns}
+						rows={sessionRows}
+						getKey={(row) => row.id}
+						editable={{ session: 'managed', newRow: 'bottom', onRowAdd, onCommit: vi.fn() }}
+					/>
+				</Activity>
+			)
+
+			const view = renderUI(ui('visible'))
+
+			const slotCell = () =>
+				present(
+					view.container.querySelector<HTMLElement>('td[data-grid-new-col="name"]'),
+					'new-row cell name',
+				)
+
+			const slotEditor = () =>
+				present<HTMLInputElement>(slotCell().querySelector('input'), 'new-row editor name')
+
+			fireEvent.change(slotEditor(), { target: { value: 'Carol' } })
+
+			fireEvent.keyDown(slotEditor(), { key: 'Enter' })
+
+			view.rerender(ui('hidden'))
+
+			await act(async () => flight.resolve(undefined))
+
+			expect(slotCell()).toHaveAttribute('aria-busy', 'true')
+
+			view.rerender(ui('visible'))
+
+			expect(slotCell()).not.toHaveAttribute('aria-busy')
+
+			expect(slotEditor().value).toBe('')
+
+			await expectAnnouncement('Row added')
+
+			fireEvent.change(slotEditor(), { target: { value: 'Dave' } })
+
+			fireEvent.keyDown(slotEditor(), { key: 'Enter' })
+
+			expect(onRowAdd).toHaveBeenCalledTimes(2)
 		})
 	})
 

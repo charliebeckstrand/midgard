@@ -532,7 +532,9 @@ export type GridEditableConfig = {
 	 *
 	 * @remarks A synchronous return keeps the synchronous behavior: the cells
 	 * commit, and the grid announces them, in the same pass. A promise that
-	 * settles after the grid unmounts changes nothing.
+	 * settles while a hidden `<Activity>` holds the grid settles its batch when
+	 * the grid shows again. A promise that settles after the grid unmounts
+	 * changes nothing.
 	 */
 	// biome-ignore lint/suspicious/noConfusingVoidType: `void` lets an `async` function with no `return` pass as the sink; `undefined` would refuse its `Promise<void>`.
 	onCommit: (changes: GridCellChange[]) => void | Promise<void | GridCellRefusal[]>
@@ -660,7 +662,10 @@ export type GridEditableConfig = {
 	 * to its first editable cell.
 	 *
 	 * Return a promise to add asynchronously. The row is then pending until the
-	 * promise settles, and a second add waits for it.
+	 * promise settles, and a second add waits for it. A promise that settles
+	 * while a hidden `<Activity>` holds the grid settles the add when the grid
+	 * shows again. A promise that settles after the grid unmounts changes
+	 * nothing.
 	 *
 	 * - Resolve with nothing, or with an empty array, to accept the add.
 	 * - Resolve with a {@link GridCellRefusal} for each cell that you refuse.

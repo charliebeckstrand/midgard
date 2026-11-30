@@ -1,5 +1,5 @@
 import '../setup/grid-modules'
-import { useState } from 'react'
+import { Activity, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import {
@@ -1897,6 +1897,55 @@ describe('Grid async commit', () => {
 		expect(warn).not.toHaveBeenCalled()
 
 		expect(liveRegion()?.textContent ?? '').not.toMatch(/updated|not saved/)
+	})
+
+	// A hidden Activity cleans up the effects of the grid and keeps its state.
+	// The batch waits, and settles when the grid shows again.
+	it('settles a batch that settles while a hidden Activity holds the grid', async () => {
+		const flight = deferred<GridCellRefusal[] | undefined>()
+
+		const onCommit = vi.fn(() => flight.promise)
+
+		const ui = (mode: 'visible' | 'hidden') => (
+			<Activity mode={mode}>
+				<Grid
+					columns={sessionColumns}
+					rows={sessionRows}
+					getKey={(row) => row.id}
+					editable={{ session: 'managed', scope: 'cell', onCommit }}
+				/>
+			</Activity>
+		)
+
+		const view = renderUI(ui('visible'))
+
+		const cell = () =>
+			present(
+				view.container.querySelector<HTMLElement>('td[data-grid-col="name"]'),
+				'the name cell',
+			)
+
+		fireEvent.doubleClick(cell())
+
+		const input = getSlot<HTMLInputElement>(view.container, 'grid-edit-input')
+
+		fireEvent.change(input, { target: { value: 'Alicia' } })
+
+		fireEvent.keyDown(input, { key: 'F2' })
+
+		expect(cell()).toHaveAttribute('aria-busy', 'true')
+
+		view.rerender(ui('hidden'))
+
+		await act(async () => flight.resolve(undefined))
+
+		view.rerender(ui('visible'))
+
+		expect(cell()).not.toHaveAttribute('aria-busy')
+
+		expect(bySlot(view.container, 'grid-edit-pending')).toBeNull()
+
+		await expectAnnouncement('Name updated for row 1')
 	})
 
 	it('runs two batches of one cell-scoped session at once, and settles each on its own', async () => {

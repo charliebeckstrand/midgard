@@ -9,7 +9,7 @@ import {
 	useRef,
 } from 'react'
 import { announce } from '../../core/announcer'
-import { useMountedRef } from '../../hooks/use-mounted-ref'
+import { useRunMounted } from '../../hooks/use-run-mounted'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { describeDiscard, describeSettle } from './engine/grid-announcements'
 import { EMPTY_SET } from './engine/grid-constants'
@@ -170,9 +170,11 @@ export function useGridEditSweep<T>({
 		if (requestRef.current === null) settleDeclinedSaves(saveWaitersRef.current.keys())
 	})
 
-	// Whether the grid is mounted. A commit that settles after the unmount
-	// changes nothing and announces nothing.
-	const mountedRef = useMountedRef()
+	// Runs the settle of a commit while the effects of the grid are mounted. A
+	// commit that settles while a hidden Activity holds the grid settles when
+	// the grid shows again. A commit that settles after the unmount changes
+	// nothing and announces nothing.
+	const runMounted = useRunMounted()
 
 	// The refused rows that a settle asked `rows` to open again. `bump` forces
 	// the render that tells an applied write from a declined one.
@@ -346,11 +348,11 @@ export function useGridEditSweep<T>({
 			const takes = (refusal: { rowKey?: string | number; columnId: string | number }) =>
 				refusal.rowKey === batch.rowKey && batch.drafts.has(refusal.columnId)
 
-			trackSink(batch.result, mountedRef, (outcome) =>
+			trackSink(batch.result, runMounted, (outcome) =>
 				settleBatch(batch, readRefusals(outcome, batch.drafts.keys(), takes), entry),
 			)
 		},
-		[drafts, activeEditStore, settleBatch, mountedRef],
+		[drafts, activeEditStore, settleBatch, runMounted],
 	)
 
 	// Settles each save whose row this sweep closed: at once for a commit that

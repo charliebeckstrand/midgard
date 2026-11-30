@@ -125,7 +125,14 @@ export function useCopyButtonState({
 		try {
 			await navigator.clipboard.writeText(value)
 
-			if (!mountedRef.current) return
+			// The effects are down, so the write changes nothing. It frees the next
+			// copy itself, because a write that starts while a hidden Activity holds
+			// the component has no cleanup after it to do that.
+			if (!mountedRef.current) {
+				busyRef.current = false
+
+				return
+			}
 
 			setCopied(true)
 
