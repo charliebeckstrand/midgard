@@ -17,8 +17,12 @@ export const HOLD_DELAY = 250
  */
 export type Aim = { section: string; from: number }
 
-/** One gesture on the rail: the top of the track, the band of each mark, and the key of the entry that the gesture selected last. */
-type Gesture = { top: number; bands: Band[]; key?: string }
+/**
+ * One gesture on the rail: the top of the track, the band of each mark,
+ * whether a mouse makes it, and the key of the entry that the gesture
+ * selected last.
+ */
+type Gesture = { top: number; bands: Band[]; mouse: boolean; key?: string }
 
 /**
  * The band of each mark of `entries` on `track`, in the order of the rail. A
@@ -44,8 +48,8 @@ function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
  * the entry under it, and a slide follows the pointer from mark to mark. Each
  * selection calls `onSelect`, and the entry of the last selection is
  * `selected`. The bubble shows when the gesture slides to a
- * second entry, or when it stays for {@link HOLD_DELAY}. A mouse that is not
- * pressed `pointed` at an entry shows the bubble of that entry. `at` is the
+ * second entry, or when it stays for {@link HOLD_DELAY}. The entry under a
+ * mouse is `pointed`, also while the mouse presses, and it shows its bubble. `at` is the
  * center of the selected or the pointed mark, from the top of the track.
  *
  * The rail is `revealed` with the bubble, or while a mouse is on the track.
@@ -127,6 +131,9 @@ export function useRailGesture(
 
 		setSelected(band.key)
 
+		// A mouse points at the mark that it holds, so the hover follows the slide.
+		if (current.mouse) setPointed(band.key)
+
 		setAt((band.top + band.bottom) / 2 - current.top)
 
 		onSelect(entry)
@@ -191,12 +198,14 @@ export function useRailGesture(
 			gesture.current = {
 				top: track.getBoundingClientRect().top,
 				bands: measure(track, entries),
+				mouse: event.pointerType === 'mouse',
 			}
 
 			setAim(undefined)
 
-			// The press selects the entry, and its bubble follows the rules of a press.
-			setPointed(undefined)
+			// A touch or a pen selects the entry, and its bubble follows the rules of a
+			// press. A mouse keeps its hover through the press (`select`).
+			if (event.pointerType !== 'mouse') setPointed(undefined)
 
 			hold.set(() => setBubble(true), HOLD_DELAY)
 

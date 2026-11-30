@@ -534,6 +534,37 @@ describe('IndexRail', () => {
 		expect(active()).toBeUndefined()
 	})
 
+	// A mouse keeps its hover while it presses: the dot keeps its tint, and the
+	// bubble stays. The hover follows a slide.
+	it('keeps the hover of a mouse through a press and a slide', () => {
+		const { rail, track, bubble, label } = renderSidebar()
+
+		const tint = (key: string) =>
+			rail.querySelector(`[data-mark="${key}"] > span:first-child`)?.className.split(' ')
+
+		const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+		fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
+
+		press(track, inBand(2), 'mouse')
+
+		expect(tint('components/B')).toContain('bg-current/70')
+
+		expect(bubble()).toBe(true)
+
+		expect(label()).toBe('B')
+
+		fireEvent.pointerMove(track, { ...mouse, clientY: inBand(3) })
+
+		expect(tint('components/C')).toContain('bg-current/70')
+
+		expect(label()).toBe('C')
+
+		release(track)
+
+		expect(bubble()).toBe(true)
+	})
+
 	// A press has no active state on the rail: the dot that it selects keeps the soft tint.
 	it('gives the dot that a press selects no tint of its own', () => {
 		const { rail, track } = renderSidebar()
