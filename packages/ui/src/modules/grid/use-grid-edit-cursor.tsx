@@ -63,38 +63,24 @@ function isPlainKey(press: GridKeyPress): boolean {
 
 /**
  * The value a printable key seeds into the cursor cell's editor, or `null` when
- * the key must not open it. Only a cell whose editor the grid infers takes a
- * seed, because the grid knows the value type there. An `editCell` slot and the
- * yes/no listbox open with F2, Enter, or a double-click instead.
+ * the key must not open it. `kind` names the editor that the grid infers for
+ * the cell, or gives `null` for a cell with no row. Only a cell whose editor
+ * the grid infers takes a seed, because the grid knows the value type there.
+ * An `editCell` slot and the yes/no listbox open with F2, Enter, or a
+ * double-click instead.
  *
  * @internal
  */
 function typedSeed<T>(
 	press: GridKeyPress,
-	col: GridColumn<T> | undefined,
-	row: T | undefined,
+	col: GridColumn<T>,
+	kind: (column: GridColumn<T>) => EditorKind | null,
 ): string | number | null {
-	if (!col || row == null || col.editCell || !isColumnEditable(col)) return null
+	if (col.editCell || !isColumnEditable(col)) return null
 
-	return seedFromKey(press, inferEditorKind(fieldValue(row, col)))
-}
+	const editor = kind(col)
 
-/**
- * The value a printable key seeds into an editor of the new-row slot, or `null`
- * when the key must not open it. The slot holds no value, so `getKind` names
- * the editor. As in a data row, only an editor that the grid infers takes a
- * seed.
- *
- * @internal
- */
-function slotSeed<T>(
-	press: GridKeyPress,
-	col: GridColumn<T> | undefined,
-	getKind: (column: GridColumn<T>) => EditorKind,
-): string | number | null {
-	if (!col || col.editCell || !isColumnEditable(col)) return null
-
-	return seedFromKey(press, getKind(col))
+	return editor === null ? null : seedFromKey(press, editor)
 }
 
 /**
@@ -384,9 +370,16 @@ export function useGridEditCursor<T>({
 			let seed: ReturnType<typeof typedSeed> | undefined
 
 			if (!opensBare) {
-				seed = slot
-					? slotSeed(press, column, editing.newRow.editorKind)
-					: typedSeed(press, column, rowsRef.current[active.row])
+				const row = rowsRef.current[active.row]
+
+				// The new-row slot holds no value, so it names the editor of its cell.
+				seed = typedSeed(
+					press,
+					column,
+					slot
+						? editing.newRow.editorKind
+						: (col) => (row == null ? null : inferEditorKind(fieldValue(row, col))),
+				)
 			}
 
 			return seed === undefined && !isPlainKey(press) ? null : seed
