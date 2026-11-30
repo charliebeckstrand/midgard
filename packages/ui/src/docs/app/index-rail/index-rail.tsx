@@ -103,7 +103,10 @@ export function IndexRail({
 		if (bodyRef.current) scrollToEntry(bodyRef.current, entry)
 	}
 
-	const { revealed, from, bubble, selected, pointed, at, handlers } = useRailGesture(entries, jump)
+	const { revealed, from, bubble, selected, pressing, pointed, at, handlers } = useRailGesture(
+		entries,
+		jump,
+	)
 
 	// Without the icons, the mark of a section is a gap that shows nothing, so a mouse on it shows no bubble.
 	const hint = entries.find((entry) => toKey(entry) === pointed)
@@ -127,6 +130,7 @@ export function IndexRail({
 							group={group}
 							icons={icons}
 							selected={selected}
+							pressing={pressing}
 							pointed={pointed}
 							revealed={group.section === revealed}
 							from={from}

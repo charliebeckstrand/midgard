@@ -47,12 +47,13 @@ const dotTint = (selected: boolean, pointed: boolean) => {
  * of its letters. Without `icons`, the mark of the section is a gap that
  * hides the icon, and the root class of a choice with icons can show the icon
  * in it (`RAIL_RULES`). Each mark has the key of its entry in `data-mark`, and the
- * `selected` mark has `data-selected`.
+ * mark of the last selection, `selected`, has `data-selected`. While the press
+ * holds the rail (`pressing`), the selected dot has the solid tint, and the
+ * selected icon has a wash while the section is revealed.
  *
  * At rest, the letters draw a line. While the section is `revealed`, the dot of each letter
  * shows in place of the line, from the letter `from` outward (-1 is the
- * icon), and the icon that the gesture selects has a wash. The icon under a
- * mouse (`pointed`) has the wash too.
+ * icon). The icon under a mouse (`pointed`) has a wash.
  *
  * The letters open and close with the height of the sidebar list, on the
  * same curve (`ugoki.collapse`). Each letter shares the height of the
@@ -63,6 +64,7 @@ export function RailSectionMarks({
 	group,
 	icons,
 	selected,
+	pressing,
 	pointed,
 	revealed,
 	from,
@@ -70,6 +72,7 @@ export function RailSectionMarks({
 	group: RailGroup
 	icons: boolean
 	selected: string | undefined
+	pressing: boolean
 	pointed: string | undefined
 	revealed: boolean
 	from: number
@@ -78,8 +81,8 @@ export function RailSectionMarks({
 
 	const { ink, wash } = sectionTint(section)
 
-	// The icon has a wash while a gesture selects it and the dots show, or under a mouse.
-	const washed = (selected === section && revealed) || pointed === section
+	// The icon has a wash while a press selects it and the dots show, or under a mouse.
+	const washed = (pressing && revealed && selected === section) || pointed === section
 
 	return (
 		<>
@@ -126,7 +129,7 @@ export function RailSectionMarks({
 									<m.span
 										className={cn(
 											'absolute inset-0 m-auto size-1.25 rounded-full',
-											dotTint(selected === key, pointed === key),
+											dotTint(pressing && selected === key, pointed === key),
 										)}
 										initial={false}
 										animate={{ scale: revealed ? 1 : 0 }}

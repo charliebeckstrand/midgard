@@ -534,7 +534,7 @@ describe('IndexRail', () => {
 		expect(active()).toBeUndefined()
 	})
 
-	it('gives the dot that a gesture selects the solid tint', () => {
+	it('gives the dot that a gesture selects the solid tint until the release', () => {
 		const { rail, track } = renderSidebar()
 
 		const tint = (key: string) =>
@@ -547,6 +547,9 @@ describe('IndexRail', () => {
 		expect(tint('components/C')).toContain('bg-current/40')
 
 		release(track)
+
+		// After the release, the dot is soft again, also under the mouse that stays.
+		expect(tint('components/B')).not.toContain('bg-current')
 	})
 
 	it('follows a slide from mark to mark, and past an end of the rail', () => {
