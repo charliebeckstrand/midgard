@@ -1,6 +1,5 @@
 export {
 	type FormActions,
-	type FormContextValue,
 	type FormFieldState,
 	type FormStatus,
 	useFormActions,

@@ -16,8 +16,8 @@ type FormValueOptions<T> = {
 	onValueChange?: (value: T | null) => void
 	/**
 	 * Runs after a reset of the value. That is a reset of the Form that binds
-	 * `name`, or a native form reset that sets the uncontrolled value back to
-	 * `defaultValue`. It clears the state that the control keeps beside the
+	 * `name` while no `value` prop controls the field, or a native form reset
+	 * that sets the uncontrolled value back to `defaultValue`. It clears the state that the control keeps beside the
 	 * value, such as a typed draft. It runs before the paint.
 	 */
 	onReset?: () => void
@@ -117,21 +117,23 @@ export function useFormValue<T>(
 
 	// A Form reset can leave the value as it was, so the reset count, and not the
 	// value, tells the control to drop its partial entry. Only a bound field
-	// follows the resets of the Form. The setters of the control can come after
-	// this hook, so the call waits for the commit.
+	// follows the resets of the Form. A `value` prop gives the value to the
+	// parent, so its resets are not the resets of the Form. A change of binding
+	// is not a reset, so the hook only records the count then. The setters of
+	// the control can come after this hook, so the call waits for the commit.
 	const formResets = useFormResets()
 
-	const resets = name === undefined ? 0 : formResets
-
-	const seenResets = useRef(resets)
+	const seen = useRef({ bound, resets: formResets })
 
 	useLayoutEffect(() => {
-		if (seenResets.current === resets) return
+		const last = seen.current
 
-		seenResets.current = resets
+		seen.current = { bound, resets: formResets }
+
+		if (!bound || !last.bound || last.resets === formResets) return
 
 		handleReset()
-	}, [resets, handleReset])
+	}, [bound, formResets, handleReset])
 
 	return {
 		value: current,

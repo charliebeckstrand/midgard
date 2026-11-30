@@ -35,9 +35,6 @@ export type FormActions = {
 	reset: (nextDefaults?: Record<string, unknown>) => void
 }
 
-/** Combined shape for consumers that need both state and actions. */
-export type FormContextValue = FormStateValue & FormActions
-
 /**
  * External-store interface over the reducer's `formState`. Lets fields
  * subscribe to a single slice instead of the whole state. Built in
@@ -192,24 +189,6 @@ export function FormProvider({
 				</FormResetContext>
 			</FormStoreContext>
 		</FormActionsContext>
-	)
-}
-
-/**
- * Subscribes to the entire form state via the external store.
- *
- * @returns The current {@link FormStateValue}, or undefined outside a `Form`.
- * @remarks Re-renders on ANY state change. Prefer {@link useFormField}
- * (per-field) or {@link useFormStatus} (form-level booleans) to subscribe to a
- * narrower slice. SSR-safe: server and initial-client snapshots match.
- */
-export function useFormState(): FormStateValue | undefined {
-	const store = useFormStoreContext()
-
-	return useSyncExternalStore(
-		store?.subscribe ?? noopSubscribe,
-		() => store?.getState(),
-		() => store?.getServerState(),
 	)
 }
 
@@ -371,27 +350,6 @@ export function useFormStatus(): FormStatus | undefined {
 	)
 
 	return slice ?? undefined
-}
-
-/**
- * Returns the enclosing form's full state merged with its actions.
- *
- * @returns A {@link FormContextValue} (state + mutators), or undefined outside
- * a `Form`.
- * @remarks Re-renders on ANY state change since it composes {@link useFormState}.
- * Prefer the narrower {@link useFormActions} (no re-render),
- * {@link useFormField} (per-field), or {@link useFormStatus} (form-level flags)
- * unless a consumer genuinely needs everything.
- *
- * @internal
- */
-export function useFormContext(): FormContextValue | undefined {
-	const state = useFormState()
-	const actions = useFormActions()
-
-	if (!state || !actions) return undefined
-
-	return { ...state, ...actions }
 }
 
 // The error map of no form. One object, so the snapshot keeps its identity.

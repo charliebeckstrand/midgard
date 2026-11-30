@@ -5,7 +5,7 @@ import { AddressInput, createPhotonProvider, photonProvider } from '../../compon
 import { splitUsState } from '../../components/address-input/address-input-photon-query'
 import { Field, Label } from '../../components/fieldset'
 import { Form } from '../../modules/form'
-import { useFormState } from '../../primitives/form/context'
+import { useFormField } from '../../primitives/form/context'
 import {
 	bySlot,
 	deferred,
@@ -40,9 +40,7 @@ const selected: AddressSuggestion = { id: '1', label: '10 Main St', description:
 
 /** Reads one field back out of the form store, for the binding assertions. */
 function FormValue({ name }: { name: string }) {
-	const state = useFormState()
-
-	const held = state?.values[name] as AddressSuggestion | undefined
+	const held = useFormField(name)?.value as AddressSuggestion | undefined
 
 	return <output data-testid="bound">{held?.label ?? ''}</output>
 }

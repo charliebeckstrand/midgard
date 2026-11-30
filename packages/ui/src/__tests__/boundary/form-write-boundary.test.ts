@@ -20,14 +20,11 @@ import {
 /** The form module and the binding primitive own the lock, so they can reach the actions. */
 const OWNERS = ['modules/form/', 'primitives/form/']
 
-/** A call that reaches the form actions: the actions alone, or the state with them. */
-const REACH = /\buse(?:FormActions|FormContext)\(/
+/** A call that reaches the form actions. */
+const REACH = /\buseFormActions\(/
 
 /** Each part that reaches the form actions, with the reason that it writes no field. */
-const READERS: Record<string, string> = {
-	'components/password-confirm/password-confirm.tsx':
-		'reads the errors of its two fields to place its mismatch message',
-}
+const READERS: Record<string, string> = {}
 
 /** The files outside the owners that reach the form actions. */
 function reaches(): string[] {
