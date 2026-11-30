@@ -109,20 +109,24 @@ describe('the index rail of the docs build', () => {
 
 			const start = width()
 
-			// Half of the collapse (200 ms) later, the letters still exit.
-			await new Promise((resolve) => setTimeout(resolve, 100))
+			// The width of the dot in each frame while the letters exit. A frame
+			// samples the exit at any speed of the machine.
+			const widths: number[] = []
 
-			return { inert: group?.inert ?? false, start, mid: width(), live: group?.isConnected }
+			while (group?.isConnected && widths.length < 120) {
+				widths.push(width())
+
+				await new Promise((resolve) => requestAnimationFrame(resolve))
+			}
+
+			return { inert: group?.inert ?? false, start, widths }
 		})
 
 		expect(exiting.inert).toBe(true)
 
-		// The dot of the current letter scales out with the letters, not after them.
-		expect(exiting.live).toBe(true)
-
-		expect(exiting.mid).toBeGreaterThan(0)
-
-		expect(exiting.mid).toBeLessThan(exiting.start)
+		// The dot of the current letter scales out with the letters, not after them:
+		// a frame of the exit has the dot between its full size and zero.
+		expect(exiting.widths.some((value) => value > 0 && value < exiting.start)).toBe(true)
 
 		await expect.poll(() => letters.count()).toBe(0)
 	})

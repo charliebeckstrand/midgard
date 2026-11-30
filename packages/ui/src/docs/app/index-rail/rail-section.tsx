@@ -30,7 +30,7 @@ const open = (letters: number) => ({
 const closed = { height: 0, minHeight: 0 }
 
 /** The current dot of a section that closes: it scales out as the letters collapse. */
-const DOT_EXIT = { scale: 0 }
+const dotExit = { scale: 0 }
 
 /**
  * One section of the index rail: the mark of its icon, and after it the marks
@@ -128,7 +128,7 @@ export function RailSectionMarks({
 										<m.span
 											className="absolute inset-0"
 											initial={false}
-											exit={DOT_EXIT}
+											exit={dotExit}
 											transition={ugoki.collapse.slide.transition}
 										>
 											<ActiveIndicator
