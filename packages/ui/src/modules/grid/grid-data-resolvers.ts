@@ -77,27 +77,23 @@ export function resolveVirtualization(virtualize: GridVirtualize | undefined): {
 /**
  * Infinite-scroll config resolved against the grid's virtualization: the
  * consumer's `onLoadMore` plus the gates with defaults applied. Each field
- * that the public config gives keeps its type and its doc. @internal
+ * that the public config gives keeps its type and its doc. The two slots stay
+ * optional, because `Required` removes `undefined` from a `ReactNode`. @internal
  */
 export type ResolvedInfiniteScroll = Required<
 	Pick<
 		GridInfiniteScroll,
-		| 'onLoadMore'
-		| 'hasMore'
-		| 'loadingMore'
-		| 'threshold'
-		| 'endMessage'
-		| 'error'
-		| 'stableColumnWidths'
+		'onLoadMore' | 'hasMore' | 'loadingMore' | 'threshold' | 'stableColumnWidths'
 	>
-> & {
-	/** Server-known total row count, or `null` when the full extent is unknown. */
-	totalRows: number | null
-	/** Whether the trailing loading indicator shows while `loadingMore`. */
-	showLoadingIndicator: boolean
-	/** Trailing-row content shown while loading, or `undefined` for the default skeleton. */
-	loadingIndicator: ReactNode
-}
+> &
+	Pick<GridInfiniteScroll, 'endMessage' | 'error'> & {
+		/** Server-known total row count, or `null` when the full extent is unknown. */
+		totalRows: number | null
+		/** Whether the trailing loading indicator shows while `loadingMore`. */
+		showLoadingIndicator: boolean
+		/** Trailing-row content shown while loading, or `undefined` for the default skeleton. */
+		loadingIndicator: ReactNode
+	}
 
 /**
  * Collapses the `infiniteScroll` binding into its resolved gates, or `null` when
