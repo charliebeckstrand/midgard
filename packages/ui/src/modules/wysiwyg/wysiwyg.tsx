@@ -233,7 +233,8 @@ function drawable<R extends MarkdownRange>(
  * web address or an email address links it, as a message links it. Plain
  * text that the reader pastes is read as Markdown. A web URL that the reader
  * pastes over selected text links the text, as one undo step, and the text
- * stays.
+ * stays. A copy gives the Markdown of the selection as its plain text, but a
+ * copy in one code block gives the code.
  *
  * Resolves `id`, `disabled`, `readOnly`, `required`, and `invalid` from an
  * enclosing `<Control>` or `<Field>`, and binds to an enclosing Form field by

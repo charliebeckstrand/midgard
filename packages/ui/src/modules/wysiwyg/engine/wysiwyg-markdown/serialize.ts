@@ -1,4 +1,4 @@
-import type { Mark, MarkType, Node } from 'prosemirror-model'
+import type { Mark, MarkType, Node, Slice } from 'prosemirror-model'
 import type { MarkdownRange } from '../../../../components/markdown/markdown-ranges'
 import { getOrCompute } from '../../../../utilities/get-or-compute'
 import { schema } from '../wysiwyg-schema'
@@ -14,6 +14,33 @@ import { markdownDoc } from './doc'
  */
 export function serializeMarkdown(doc: Node): string {
 	return blocks(doc, false, undefined)
+}
+
+/**
+ * The plain text of a copy. A slice in one code block is its code, so a line
+ * that the reader copies from a code block pastes as the field shows it, such
+ * as into a terminal. Each other slice is its Markdown, so a paste into a
+ * field keeps its formatting.
+ *
+ * @internal
+ */
+export function clipboardText(slice: Slice): string {
+	let content = slice.content
+
+	// The code block is in the slice when each node above it is open on both sides.
+	for (let depth = 0; depth < Math.min(slice.openStart, slice.openEnd); depth++) {
+		const only = content.childCount === 1 ? content.firstChild : null
+
+		if (!only) break
+
+		if (only.type.spec.code) return only.textContent
+
+		content = only.content
+	}
+
+	const doc = schema.topNodeType.createAndFill(null, slice.content)
+
+	return doc ? serializeMarkdown(doc) : slice.content.textBetween(0, slice.content.size, '\n\n')
 }
 
 /**
