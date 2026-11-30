@@ -78,24 +78,13 @@ export type GridCellRovingActivate<T> = (
 	event: ReactKeyboardEvent<HTMLElement>,
 ) => void
 
-/**
- * A cell's data value: the column's {@link GridColumn.value} accessor when set,
- * else the row field named by the column id. Sort, filter, and export share the
- * resolution.
- *
- * @internal
- */
-export function cellValue<T>(col: GridColumn<T>, row: T): unknown {
-	return columnAccessor(col)(row)
-}
-
 /** The context of a click or an activation on the cell of `col` in `row`. @internal */
 export function cellContext<T>(
 	col: GridColumn<T>,
 	row: T,
 	rowKey: string | number,
 ): GridCellClickContext<T> {
-	return { row, rowKey, columnId: col.id, value: cellValue(col, row) }
+	return { row, rowKey, columnId: col.id, value: columnAccessor(col)(row) }
 }
 
 /**

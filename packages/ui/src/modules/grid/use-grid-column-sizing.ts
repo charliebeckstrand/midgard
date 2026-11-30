@@ -82,9 +82,8 @@ type GridColumnSizingOptions<T> = {
 	 * the rows (a new search, a server sort) still measures, and only widens. A structural change (columns, density) still
 	 * measures again, and the browser still follows a container resize. The first
 	 * pass is unaffected.
-	 * @defaultValue false
 	 */
-	freezeOnRowChange?: boolean
+	freezeOnRowChange: boolean
 	/**
 	 * Widths the consumer seeded (a restored/persisted `columnSizing`). The grid
 	 * then mounts in manual mode, with those columns held. Empty (a first-time
@@ -96,9 +95,9 @@ type GridColumnSizingOptions<T> = {
 	 * table hook can then tell a content fit from a user resize, and keep the fit
 	 * off the consumer's `columnSizing.onValueChange`. Owned by the caller.
 	 */
-	autoSizingRef?: RefObject<boolean>
+	autoSizingRef: RefObject<boolean>
 	/** Clears the consumer's saved widths: fires `columnSizing.onValueChange` with `{}`. */
-	clearPreference?: () => void
+	clearPreference: () => void
 	/**
 	 * Writes the widths of the content-sized columns (see `isContentSized`). They are
 	 * no preference, so they stay out of the `columnSizing` state, controlled or not,
@@ -205,13 +204,7 @@ function splitContentSizing<T>(
  * Runs a write with `ref` held true, so the table hook keeps it off the
  * consumer's `onValueChange` (see `autoSizingRef`). @internal
  */
-function flagged(ref: RefObject<boolean> | undefined, write: () => void): void {
-	if (!ref) {
-		write()
-
-		return
-	}
-
+function flagged(ref: RefObject<boolean>, write: () => void): void {
 	ref.current = true
 
 	try {
@@ -270,7 +263,7 @@ export function useGridColumnSizing<T>({
 	fitContent,
 	resizing,
 	columnFloors,
-	freezeOnRowChange = false,
+	freezeOnRowChange,
 	initialSizing,
 	autoSizingRef,
 	clearPreference,
@@ -374,7 +367,7 @@ export function useGridColumnSizing<T>({
 
 			flagged(autoSizingRef, apply)
 
-			if (write.persist === 'clear') clearPreference?.()
+			if (write.persist === 'clear') clearPreference()
 		},
 		[table, columns, controlled, autoSizingRef, clearPreference, setContentSizing],
 	)
