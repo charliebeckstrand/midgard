@@ -11,9 +11,13 @@ import type { LinkProps } from '../link/context'
  * @internal
  */
 export type PolymorphicRenderProps<Fallback extends ElementType> = {
+	/** The element to render with no `href`: a tag, such as `'div'`, or a component. */
 	as: Fallback
+	/** The URL of the link. With it, the element is a link, and `as` has no effect. */
 	href?: string
+	/** The ref of the element that renders. */
 	ref?: Ref<Element>
+	/** The name of the part, which the element writes as `data-slot`. */
 	'data-slot': string
 	className: string
 	children: ReactNode

@@ -75,7 +75,10 @@ export type AddressInputProps = Omit<
 	 * @defaultValue {@link photonProvider}
 	 */
 	provider?: AddressProvider
-	/** @defaultValue `'Enter an address'`, in the language of the reader. */
+	/**
+	 * The text of the input when it is empty.
+	 * @defaultValue `'Enter an address'`, in the language of the reader.
+	 */
 	placeholder?: string
 	/**
 	 * Shows a clear button in place of the pin while an address is selected.
