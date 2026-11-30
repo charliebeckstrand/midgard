@@ -1066,6 +1066,34 @@ describe('MenuViewport', () => {
 })
 
 describe('MenuSub', () => {
+	// A key opens a submenu as it opens the root menu: on the first enabled row,
+	// else on the panel. The panel then holds the keys, and ArrowLeft goes back.
+	it('focuses the panel of a key-opened submenu with no enabled row', () => {
+		renderUI(
+			<Menu defaultOpen>
+				<MenuContent>
+					<MenuSub label="More">
+						<MenuItem disabled>Nested</MenuItem>
+					</MenuSub>
+				</MenuContent>
+			</Menu>,
+		)
+
+		const row = screen.getByRole('menuitem', { name: /More/ })
+
+		row.focus()
+
+		fireEvent.keyDown(row, { key: 'ArrowRight' })
+
+		const panel = screen.getByRole('menu', { name: 'More' })
+
+		expect(panel).toHaveFocus()
+
+		fireEvent.keyDown(panel, { key: 'ArrowLeft' })
+
+		expect(row).toHaveFocus()
+	})
+
 	it('reports both ends of the submenu open state', () => {
 		const onOpenChange = vi.fn()
 
