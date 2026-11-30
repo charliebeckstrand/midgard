@@ -5,8 +5,8 @@ import type {
 	OptionLabelProps,
 	OptionTextProps,
 	SelectOptionProps,
-} from '../../primitives/option'
-import { createSelectOption } from '../../primitives/option'
+} from '../../primitives/option/option'
+import { createSelectOption } from '../../primitives/option/option'
 import { useComboboxContext } from './context'
 
 /** Props for {@link ComboboxOption}; `value` is matched against the combobox selection. The row `<div>` takes the rest. */

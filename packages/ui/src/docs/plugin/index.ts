@@ -35,6 +35,7 @@ import {
 } from './examples.ts'
 import type { HighlightTask } from './highlight-worker.ts'
 import { findPages, type Page, type PageLink } from './pages.ts'
+import { formatSkeletons, isSkeletonBarrel } from './skeletons.ts'
 
 const VIRTUAL = 'virtual:docs/'
 
@@ -43,6 +44,8 @@ const API = `${VIRTUAL}api/`
 const PAGES = `${VIRTUAL}pages`
 
 const SEARCH = `${VIRTUAL}search`
+
+const SKELETONS = `${VIRTUAL}skeletons`
 
 /** The ms with no edit, after an edit, before the search loads again (`staleSearch`). */
 const SEARCH_RELOAD_DELAY = 2000
@@ -74,13 +77,14 @@ function data(value: unknown): string {
 }
 
 /**
- * The Vite plugin of the docs. It gives four virtual modules, each of which
+ * The Vite plugin of the docs. It gives five virtual modules, each of which
  * exports data:
  *
  * - `virtual:docs/api/<barrel>`: the API data of a barrel, such as `components/button` ({@link createApiWorker}).
  * - `virtual:docs/pages`: the link of each page ({@link findPages}).
  * - `virtual:docs/code/<folder>`: the code of each example in a folder of `pages/`, highlighted ({@link loadCodes}).
  * - `virtual:docs/search`: the entries of the search of the docs ({@link collectEntries}).
+ * - `virtual:docs/skeletons`: each skeleton that a barrel exports ({@link formatSkeletons}).
  *
  * It transforms each module of `pages/`. It adds the title and the code module
  * to the default export of each example ({@link attachMeta}), and it sends
@@ -297,6 +301,8 @@ export function reactDocs({ clientDir }: { clientDir?: string } = {}): Plugin {
 					return data(await search)
 				}
 
+				if (name === SKELETONS) return formatSkeletons(ui, this.parse.bind(this))
+
 				if (name.startsWith(API)) {
 					const barrel = name.slice(API.length)
 
@@ -391,8 +397,12 @@ export function reactDocs({ clientDir }: { clientDir?: string } = {}): Plugin {
 
 				extractor.refresh({ file, type })
 
-				stale = [...graph.idToModuleMap.values()].filter((module) =>
-					module.id?.startsWith(`\0${API}`),
+				// An edit to a barrel can add or remove a skeleton.
+				const skeletons = isSkeletonBarrel(ui, file)
+
+				stale = [...graph.idToModuleMap.values()].filter(
+					(module) =>
+						module.id?.startsWith(`\0${API}`) || (skeletons && module.id === virtualId(SKELETONS)),
 				)
 			}
 

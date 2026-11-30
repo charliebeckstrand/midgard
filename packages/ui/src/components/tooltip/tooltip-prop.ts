@@ -1,5 +1,6 @@
 import { isValidElement, type ReactNode } from 'react'
 import { hasContent } from '../../utilities/children'
+import { isThenable } from '../../utilities/is-thenable'
 import type { TooltipOptions } from './tooltip'
 import type { TooltipContentProps } from './tooltip-content'
 
@@ -71,11 +72,6 @@ function isTooltipConfig(value: TooltipValue): value is TooltipConfig {
 		!isThenable(value) &&
 		'content' in value
 	)
-}
-
-/** Whether a value is a promise. `hasContent` cannot walk a promise, so it is content. */
-function isThenable(value: unknown): value is PromiseLike<unknown> {
-	return typeof value === 'object' && value !== null && 'then' in value
 }
 
 /**

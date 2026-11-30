@@ -26,7 +26,7 @@ import { useReorderDrag } from '../../../hooks/use-reorder-drag'
 import { useResizeObserver } from '../../../hooks/use-resize-observer'
 import { useStableEvent } from '../../../hooks/use-stable-event'
 import { useControlLock } from '../../../primitives/control/context'
-import { Glyph } from '../../../primitives/glyph'
+import { Glyph } from '../../../primitives/glyph/glyph'
 import { IntlMessage } from '../../../primitives/intl'
 import {
 	droppedText,

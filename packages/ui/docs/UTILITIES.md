@@ -247,6 +247,7 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `moveItem` | Returns a copy of `items` with the item at `from` moved to index `to`. No mutation. |
 | `toggleListItem` | Returns a copy of `list` with `item` toggled: removed if present, else added at the end. No mutation. |
 | `isRecord` | Whether a value is a plain object, which JSON gives for `{}`. A parse of untrusted JSON reads it before it reads a key. Import it from `utilities/is-record`. |
+| `isThenable` | Whether a value is a promise, by the thenable rule of Promises/A+: an object or a function with a `then` method. React reads a promise by the same rule. Import it from `utilities/is-thenable`. |
 | `sameElements` | Whether two lists hold the same items in the same order, by reference. `undefined` matches only `undefined`. |
 | `sameMembers` | Whether two sets hold the same members, in any order. |
 | `sameOptionalMembers` | Whether two sets that can be absent hold the same members. Two absent sets are the same, and an absent set differs from each set. |

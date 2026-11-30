@@ -24,8 +24,8 @@ import { useDismissable } from '../../hooks/use-dismissable'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
 import { registerOverlayLayer } from '../../utilities/overlay-layers'
-import { Portal } from '../portal'
 import { SurfaceNodeContext } from '../portal/context'
+import { Portal } from '../portal/portal'
 import * as m from '../reduced-motion/reduced-motion-elements'
 import { notifyOverlaySignal } from './overlay-signal'
 import { useOverlayAbsorb } from './use-overlay-absorb'
@@ -41,6 +41,8 @@ import { useOverlayViewportFit } from './use-overlay-viewport-fit'
  * Props for {@link Overlay}: the `open` / `onOpenChange` pair, the `modal` and
  * `backdrop` behavior flags, and the optional portal `container`,
  * `initialFocus` target.
+ *
+ * @internal
  */
 export type OverlayProps = {
 	open: boolean
@@ -176,6 +178,8 @@ export type OverlayProps = {
  * after the lift of the first tap, and near its point. Each other press acts,
  * so a tap on a control away from the first tap acts at once. Nothing waits for
  * the window.
+ *
+ * @internal
  */
 export function Overlay({
 	open,

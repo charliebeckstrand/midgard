@@ -47,7 +47,7 @@ import { useIntl } from '../../primitives/intl/use-intl'
 import { hasSelection, useOptionSelection } from '../../primitives/option/use-option-selection'
 import { DeferredQueryContext, QueryContext } from '../../primitives/query/context'
 import { useQueryValue } from '../../primitives/query/use-query-value'
-import { SelectTrigger } from '../../primitives/select-trigger'
+import { SelectTrigger } from '../../primitives/select-trigger/select-trigger'
 import { VirtualItemSourceContext } from '../../primitives/virtual-options/context'
 import { k, type scale } from '../../recipes/kata/combobox'
 import type { SelectionValueProps } from '../../types/selection-value'
@@ -81,7 +81,10 @@ type ComboboxBaseProps<T> = {
 	id?: string
 	/** The name of the form field that the combobox binds to, in a `Form`. */
 	name?: string
-	/** @defaultValue `'Search'`, in the language of the reader. */
+	/**
+	 * The text of the input when it is empty.
+	 * @defaultValue `'Search'`, in the language of the reader.
+	 */
 	placeholder?: string
 	/**
 	 * Formats a stored value for the input's resting display: what shows when the

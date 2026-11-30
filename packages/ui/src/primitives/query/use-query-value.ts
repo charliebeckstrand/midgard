@@ -9,6 +9,8 @@ import type { QueryContextValue } from './context'
  * @param query - Live query text, updated on every keystroke.
  * @param deferredQuery - Deferred copy of `query` for filtering heavy lists.
  * @returns A value referentially stable until either argument changes.
+ *
+ * @internal
  */
 export function useQueryValue(query: string, deferredQuery: string): QueryContextValue {
 	return useMemo(() => ({ query, deferredQuery }), [query, deferredQuery])

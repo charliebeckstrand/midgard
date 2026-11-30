@@ -14,6 +14,7 @@ import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useRunMounted } from '../../hooks/use-run-mounted'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/use-intl'
+import { isThenable } from '../../utilities/is-thenable'
 import { focusFromInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import type { GridNewRowSession } from './context'
@@ -28,7 +29,6 @@ import {
 	inferEditorKind,
 	inGrid,
 	isColumnEditable,
-	isThenable,
 	NATIVE_ENTER,
 	NEW_ROW_KEY,
 	readRefusals,

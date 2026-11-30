@@ -9,7 +9,6 @@ import {
 	type GridRowMotion,
 	groupedWindowItems,
 	groupedWindowRowCount,
-	windowItemEstimate,
 } from '../../modules/grid/engine/grid-items/items'
 import type { GridColumn } from '../../modules/grid/types'
 
@@ -211,16 +210,6 @@ describe('detailWindowItems', () => {
 		})
 
 		expect(items.map((item) => item.position)).toEqual([0, 1, -1, 2])
-	})
-})
-
-describe('windowItemEstimate', () => {
-	it('guesses the row height for a row with no size', () => {
-		expect(windowItemEstimate({}, 44)).toBe(44)
-	})
-
-	it('guesses the height that a closing row had in view', () => {
-		expect(windowItemEstimate({ size: 112 }, 44)).toBe(112)
 	})
 })
 

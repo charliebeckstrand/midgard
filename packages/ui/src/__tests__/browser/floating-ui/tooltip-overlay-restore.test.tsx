@@ -3,7 +3,7 @@ import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '../../../components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
-import { notifyOverlaySignal } from '../../../primitives/overlay'
+import { notifyOverlaySignal } from '../../../primitives/overlay/overlay-signal'
 import { act, frames, renderUI, screen, waitFor } from '../../helpers'
 import { pause } from '../helpers/wall-clock'
 

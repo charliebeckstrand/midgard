@@ -22,10 +22,14 @@ import type { GridColumn } from './types'
 import { useGridNavStopProps } from './use-grid-nav-stop-props'
 import { useGridRevealHold } from './use-grid-reveal-hold'
 
+/** The state of the grand-total row: whether it renders, and the rows it aggregates. @internal */
+export type GridGrandTotal<T> = { active: boolean; rows: readonly T[] }
+
 /**
  * Resolves the grand-total row's state off the grid's: whether it renders, and
  * the rows it aggregates. It renders when `grandTotalRow` is set, a visible
- * aggregating column exists, and rows are actually shown. Those rows are the
+ * aggregating column exists, and rows are actually shown. It is the one gate of
+ * the row, so `useGridTable` gives the rows ungated. Those rows are the
  * full filtered set that `useGridTable` collects from its client view. It holds all
  * pages and the flat leaves. One source therefore serves the grouped,
  * paginated, and flat cases alike. Under server pagination the supplied page is
@@ -46,7 +50,7 @@ export function resolveGrandTotal<T>(args: {
 	manualGrouped?: boolean
 	/** The full filtered row set (`GridTableResult.grandTotalRows`). */
 	rows: readonly T[]
-}): { active: boolean; rows: readonly T[] } {
+}): GridGrandTotal<T> {
 	const { grandTotalRow, columns, hasRows, loading, showingError, manualGrouped, rows } = args
 
 	const active =
@@ -63,7 +67,7 @@ export function resolveGrandTotal<T>(args: {
 /** Props for {@link GridGrandTotalBody}. @internal */
 type GridGrandTotalBodyProps<T> = {
 	/** Resolved grand-total state from {@link resolveGrandTotal}. */
-	grandTotal: { active: boolean; rows: readonly T[] }
+	grandTotal: GridGrandTotal<T>
 	columns: GridColumn<T>[]
 	/** Frozen-column controls, so a pinned column's total sticks like its data cells. `null` when none. */
 	pinning: GridColumnPinning | null

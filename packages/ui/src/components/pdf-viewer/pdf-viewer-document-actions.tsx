@@ -1,5 +1,5 @@
 import { Download, Printer } from 'lucide-react'
-import { Glyph } from '../../primitives/glyph'
+import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { IconButton } from '../icon-button'
 import { ToolbarGroup } from '../toolbar'

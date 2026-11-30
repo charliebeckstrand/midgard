@@ -1,9 +1,6 @@
-import {
-	createPanel,
-	type PanelCloseProps,
-	PanelTrigger,
-	type PanelTriggerProps,
-} from '../../primitives/panel'
+import type { PanelCloseProps } from '../../primitives/panel/panel-close'
+import { PanelTrigger, type PanelTriggerProps } from '../../primitives/panel/panel-trigger'
+import { createPanel } from '../../primitives/panel/slots'
 import type {
 	PanelBodyProps,
 	PanelContentProps,

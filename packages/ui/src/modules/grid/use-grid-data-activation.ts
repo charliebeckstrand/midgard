@@ -1,6 +1,6 @@
 'use client'
 
-import { type RefObject, useLayoutEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import {
 	bridgeCellActivate,
@@ -8,29 +8,7 @@ import {
 	buildRovingCellActivate,
 } from './engine/grid-row/bridges'
 import type { GridDataProps, GridEditSource } from './grid-data-types'
-import type { GridIndexRefs } from './use-grid-index'
-
-/**
- * Writes the edit source into its ref, in a layout effect. The editing layer
- * reads the source value during render, and it reads the ref only in events
- * and effects. The call comes before the cursor, so the write comes before
- * the layout effects of the editing layer.
- *
- * @remarks
- * A child renders and runs its layout effects before this effect. Thus a child
- * must not read the ref in its render or in a layout effect, because there it
- * gets the source of the last commit.
- *
- * @internal
- */
-function useGridEditSourceSync<T>(
-	editSourceRef: RefObject<GridEditSource<T>>,
-	source: GridEditSource<T>,
-): void {
-	useLayoutEffect(() => {
-		editSourceRef.current = source
-	}, [editSourceRef, source])
-}
+import { type GridIndexRefs, useGridIndexWrite } from './use-grid-index'
 
 /**
  * Stabilizes a consumer event callback (`onRowClick`, `onCellClick`, and their
@@ -74,8 +52,10 @@ export function useGridDataActivation<T>({
 }) {
 	// The editing layer's commit path resolves a staged draft against the grid's
 	// own inputs, not against the index refs: those narrow to what the window
-	// renders, and a draft can outlive that window.
-	useGridEditSourceSync(refs.editSourceRef, source)
+	// renders, and a draft can outlive that window. The editing layer reads the
+	// ref only in events and effects. This call comes before the cursor, so the
+	// write comes before the layout effects of the editing layer.
+	useGridIndexWrite(refs.editSourceRef, source)
 
 	// Space on the active row toggles its selection. The toggle comes from the
 	// view phase, after the engine resolves the row keys, so the cursor reads it

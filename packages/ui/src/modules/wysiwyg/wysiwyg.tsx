@@ -18,7 +18,8 @@ import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import { useFocusLeave } from '../../hooks/use-focus-leave'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { ControlActions, ControlFrame } from '../../primitives/control'
+import { ControlActions } from '../../primitives/control/control-actions'
+import { ControlFrame } from '../../primitives/control/control-frame'
 import type { scale } from '../../recipes/kata/wysiwyg'
 import { hasContent } from '../../utilities/children'
 import { clamp } from '../../utilities/clamp'
@@ -158,11 +159,20 @@ export type WysiwygProps<R extends MarkdownRange = MarkdownRange> = {
 	name?: string
 	/** Id for the field; resolves through the explicit prop, then an enclosing `<Control>` / `<Field>`. */
 	id?: string
-	/** @defaultValue `false`, or the state of the enclosing Control or Field. */
+	/**
+	 * Disables the field. It takes no focus and no edit.
+	 * @defaultValue `false`, or the state of the enclosing Control or Field.
+	 */
 	disabled?: boolean
-	/** @defaultValue `false`, or the state of the enclosing Control or Field. */
+	/**
+	 * Shows the content and takes no edit. The field stays a Tab stop and sets `aria-readonly`.
+	 * @defaultValue `false`, or the state of the enclosing Control or Field.
+	 */
 	readOnly?: boolean
-	/** @defaultValue `false`, or the state of the enclosing Control or Field. */
+	/**
+	 * Marks the field required. The field sets `aria-required`.
+	 * @defaultValue `false`, or the state of the enclosing Control or Field.
+	 */
 	required?: boolean
 	/**
 	 * Forces the invalid state. When omitted, inherits from Control / Form context.

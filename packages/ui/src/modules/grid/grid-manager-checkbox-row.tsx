@@ -4,7 +4,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { Checkbox, CheckboxField } from '../../components/checkbox'
 import { Control } from '../../components/control'
 import { Label } from '../../components/fieldset'
-import { ToggleGroup } from '../../primitives/toggle'
+import { ToggleGroup } from '../../primitives/toggle/toggle-group'
 
 /**
  * The visibility checkbox of a column in a manager dialog, with the column's

@@ -11,7 +11,7 @@
 | Structure | [`docs/STRUCTURE.md`](docs/STRUCTURE.md) | `ui/structure/*`. Box, columns, container, divider, flex, spacer, split, and stack are the static units that arrange or separate other elements. |
 | Layouts | [`docs/LAYOUTS.md`](docs/LAYOUTS.md) | `ui/layouts`: page scaffolds and app shells (auth, stacked, dashboard, sidebar). |
 | Hooks | [`docs/HOOKS.md`](docs/HOOKS.md) | `ui/hooks`: state, keybindings, hover, announcements, measurement, and scroll regions. It also indexes the internal hooks of `ui`. |
-| Primitives | [`docs/PRIMITIVES.md`](docs/PRIMITIVES.md) | `ui/primitives/*`: floating/overlay shells, polymorphism, the styling-context cascades. |
+| Primitives | [`docs/PRIMITIVES.md`](docs/PRIMITIVES.md) | `ui/primitives/*`: the primitives that an app can use, such as polymorphism, the link, intl, and the touch target. The floating and overlay shells and most context cascades are internal, with no entry point. |
 | Providers | [`docs/PROVIDERS.md`](docs/PROVIDERS.md) | `ui/providers/*`: appearance, density, glass, headless, locale, and the app-root `UIProvider`. |
 | Recipes | [`docs/RECIPES.md`](docs/RECIPES.md) | The design layer (Kiso tokens → Kumi groups → Kata), plus the recipe engine. |
 | Server | [`docs/SERVER.md`](docs/SERVER.md) | `ui/server`: functions that run on a server and render no React, such as the marks of the stored settings on the root element. |

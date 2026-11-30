@@ -1,8 +1,8 @@
 'use client'
 
 import { type ReactNode, useDeferredValue, useMemo } from 'react'
-import { Direction } from '../../primitives/direction'
 import type { TextDirection } from '../../primitives/direction/context'
+import { Direction } from '../../primitives/direction/direction'
 import { IntlProvider } from '../../primitives/intl/intl-provider'
 import type { IntlCatalogs } from '../../primitives/intl/types'
 import { writeChoice } from '../../utilities/stored-choice'

@@ -16,6 +16,8 @@ type PanelStateContextValue = {
 /**
  * Carries the open state of a Dialog, Sheet, or Drawer root to its trigger, its
  * panel, and its close parts. `usePanelState` reads it, and throws outside a root.
+ *
+ * @internal
  */
 export const [PanelStateContext, usePanelState] = createContext<PanelStateContextValue>(
 	'PanelState',
@@ -33,6 +35,8 @@ export type PanelA11yContextValue = {
  * Broadcasts the panel's accessible-name ids and registration callbacks from
  * `useA11yPanel` to the Title / Description slots, which adopt the ids and
  * register their presence.
+ *
+ * @internal
  */
 export const [PanelA11yContext, usePanelA11y] = createContext<PanelA11yContextValue>('PanelA11y', {
 	default: {},

@@ -44,7 +44,6 @@ function renderHeader(listeners: NonNullable<DraggableSyntheticListeners>) {
 								ariaColIndex={1}
 								cursor={null}
 								columnIndex={0}
-								sorted={false}
 								direction={undefined}
 								hiddenName={undefined}
 								sortPriority={undefined}

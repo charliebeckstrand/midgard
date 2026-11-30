@@ -1,4 +1,3 @@
-import { NO_ROWS } from '../grid-constants'
 import { type GridGroup, type GridLeaf, toRowLeaf } from '../grid-group/tree'
 import type { GridSortState } from '../grid-sort/state'
 import type { SmartSortField } from '../grid-sort/utilities'
@@ -168,8 +167,8 @@ export function hiddenSelectionCount<T>(args: {
  * the rows of the view on every page.
  *
  * @remarks
- * The ids of the leaves are the stringified keys, so a selected key matches
- * its leaf as text. A selection of no shown row falls back to every leaf.
+ * A selected key matches the raw key of its leaf, as the row checkboxes and
+ * the footer count do. A selection of no shown row falls back to every leaf.
  *
  * @internal
  */
@@ -181,7 +180,7 @@ export function viewLeaves<T>(args: {
 	clientView: ClientView<T> | null
 	selection: ReadonlySet<string | number> | undefined
 }): T[] {
-	const { rows, getKey, groups, manualGroupRow, clientView } = args
+	const { rows, getKey, groups, manualGroupRow, clientView, selection } = args
 
 	const leaves = buildLeaves({
 		rows,
@@ -191,29 +190,7 @@ export function viewLeaves<T>(args: {
 		order: clientView?.order ?? null,
 	})
 
-	// A leaf id is the key that `getRowId` stringified, so the keys compare as text.
-	const keys = new Set(Array.from(args.selection ?? [], String))
-
-	const selected = keys.size > 0 ? leaves.filter((leaf) => keys.has(leaf.id)) : []
+	const selected = selection ? leaves.filter((leaf) => selection.has(leaf.key)) : []
 
 	return (selected.length > 0 ? selected : leaves).map((leaf) => leaf.row)
-}
-
-/**
- * The full filtered row set, for a grand total, in data order: the rows that
- * the filters of the client view keep, else every row. Empty unless a grand
- * total is active. Manual grouping carries the consumer's group headers as
- * rows, so it has no grand total (see `resolveGrandTotal`).
- *
- * @internal
- */
-export function buildGrandTotals<T>(args: {
-	grandTotal: boolean
-	manualGrouped: boolean
-	clientView: ClientView<T> | null
-	rows: readonly T[]
-}): readonly T[] {
-	if (!args.grandTotal || args.manualGrouped) return NO_ROWS
-
-	return args.clientView?.filtered ?? args.rows
 }

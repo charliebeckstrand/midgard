@@ -4,7 +4,7 @@ import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
-import { Landmark } from '../../primitives/landmark'
+import { Landmark } from '../../primitives/landmark/landmark'
 import { k } from '../../recipes/kata/stacked-layout'
 
 /** Props for {@link StackedLayoutBody} (`<main>` attributes); `ref` reaches the scrolling element. */

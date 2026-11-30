@@ -2,7 +2,7 @@
 
 import { createContext } from '../../core/create-context'
 
-/** Query state a type-ahead root shares with its descendants. */
+/** Query state a type-ahead root shares with its descendants. @internal */
 export type QueryContextValue = {
 	/** Live query text, updated on every keystroke. */
 	query: string
@@ -18,6 +18,8 @@ export type QueryContextValue = {
  * @remarks
  * `QueryContext` is the provider context; `useQuery` reads it and throws when
  * called outside a query-scoped root.
+ *
+ * @internal
  */
 export const [QueryContext, useQuery] = createContext<QueryContextValue>('Query', {
 	error: 'useQuery must be used within a query-scoped root (Combobox, CommandPalette)',
@@ -33,6 +35,8 @@ export const [QueryContext, useQuery] = createContext<QueryContextValue>('Query'
  * again when the deferred query follows it. A consumer that filters on the
  * deferred query reads this context, so it renders one time for each change of
  * the deferred query.
+ *
+ * @internal
  */
 export const [DeferredQueryContext, useDeferredQuery] = createContext<string>('DeferredQuery', {
 	error: 'useDeferredQuery must be used within a query-scoped root (Combobox, CommandPalette)',

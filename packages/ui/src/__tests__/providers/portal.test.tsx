@@ -1,7 +1,7 @@
 import { type ComponentProps, useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Dialog, DialogPanel } from '../../components/dialog'
-import { type PortalContainer, usePortalContainer } from '../../primitives/portal'
+import { type PortalContainer, usePortalContainer } from '../../primitives/portal/context'
 import { UIProvider } from '../../providers/ui'
 import { attach, renderUI, screen } from '../helpers'
 

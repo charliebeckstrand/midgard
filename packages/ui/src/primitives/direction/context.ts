@@ -2,7 +2,7 @@
 
 import { createContext } from '../../core/create-context'
 
-/** A text direction: left to right, or right to left. */
+/** A text direction: left to right, or right to left. @internal */
 export type TextDirection = 'ltr' | 'rtl'
 
 /**
@@ -15,6 +15,8 @@ export type TextDirection = 'ltr' | 'rtl'
  * outside each scope. A portal reads it and writes it as `dir` on its host. A
  * surface in the portal thus lays out in the direction of the place that
  * opened it.
+ *
+ * @internal
  */
 export const [DirectionContext, useDirectionScope] = createContext<TextDirection | null>(
 	'Direction',

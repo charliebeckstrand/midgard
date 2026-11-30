@@ -131,9 +131,10 @@ export type GridInfiniteScroll = {
 	endMessage?: ReactNode
 	/**
 	 * Message shown in a `Text tone="error"` on the trailing row when a
-	 * load-more fetch fails, leaving the already-loaded rows in place. Takes
-	 * precedence over the loading indicator and `endMessage`; unset shows no error
-	 * row. Clear it (and re-arm `hasMore`) when a retry succeeds.
+	 * load-more fetch fails, leaving the already-loaded rows in place. `true`
+	 * shows the default "load failed" message. Takes precedence over the loading
+	 * indicator and `endMessage`; unset shows no error row. Clear it (and re-arm
+	 * `hasMore`) when a retry succeeds.
 	 */
 	error?: ReactNode
 	/**

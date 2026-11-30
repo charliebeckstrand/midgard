@@ -46,6 +46,8 @@ type PanelSlots = {
  * @returns The `{ Title, Description, Header, Body, Footer, Content,
  * DefaultFooter }` slot family bound to `slotPrefix`.
  * @see `PanelSurface`, which gives the slots their context.
+ *
+ * @internal
  */
 export function createPanel(slotPrefix: string, slots?: PanelSlots) {
 	const defaults = k()

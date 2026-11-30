@@ -19,7 +19,7 @@ import {
 	useState,
 } from 'react'
 import type { ReorderMove } from '../../hooks/use-keyboard-reorder'
-import { Glyph } from '../../primitives/glyph'
+import { Glyph } from '../../primitives/glyph/glyph'
 import { reorderMessages } from '../../primitives/intl/intl-reorder'
 import type { IntlShape } from '../../primitives/intl/types'
 import { useIntl } from '../../primitives/intl/use-intl'

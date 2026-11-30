@@ -1,7 +1,7 @@
 import type { ComponentProps, RefObject } from 'react'
 import type { HeadingLevel } from '../../recipes/kata/heading'
 
-/** Props for a panel `Title` slot (`<h2>` by default): the heading `level` plus the native heading attributes. */
+/** Props for a panel `Title` slot (`<h2>` by default): the heading `level` plus the native heading attributes. @internal */
 export type PanelTitleProps = ComponentProps<'h2'> & {
 	/**
 	 * Heading level of the rendered title. Level 2 fits a modal panel, which is
@@ -11,15 +11,15 @@ export type PanelTitleProps = ComponentProps<'h2'> & {
 	 */
 	level?: HeadingLevel
 }
-/** Props for a panel `Description` slot (`<p>`). */
+/** Props for a panel `Description` slot (`<p>`). @internal */
 export type PanelDescriptionProps = ComponentProps<'p'>
-/** Props for a panel `Header` slot (`<div>`). */
+/** Props for a panel `Header` slot (`<div>`). @internal */
 export type PanelHeaderProps = ComponentProps<'div'>
-/** Props for a panel `Body` slot (`<div>`); scroll region. */
+/** Props for a panel `Body` slot (`<div>`); scroll region. @internal */
 export type PanelBodyProps = ComponentProps<'div'>
-/** Props for a panel `Footer` slot (`<div>`). */
+/** Props for a panel `Footer` slot (`<div>`). @internal */
 export type PanelFooterProps = ComponentProps<'div'>
-/** Props for a panel `Content` slot (`<div>`). */
+/** Props for a panel `Content` slot (`<div>`). @internal */
 export type PanelContentProps = ComponentProps<'div'>
 
 /**
@@ -28,6 +28,8 @@ export type PanelContentProps = ComponentProps<'div'>
  * one default across the family.
  *
  * @see {@link Overlay} for what each one drives.
+ *
+ * @internal
  */
 export type PanelOverlayProps = {
 	/**

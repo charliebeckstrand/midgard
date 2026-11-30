@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { Drawer, DrawerBody, DrawerPanel } from '../../../components/drawer'
-import { Overlay } from '../../../primitives/overlay'
+import { Overlay } from '../../../primitives/overlay/overlay'
 import { getSlot, noop, renderUI, screen, waitFor } from '../../helpers'
 
 /**

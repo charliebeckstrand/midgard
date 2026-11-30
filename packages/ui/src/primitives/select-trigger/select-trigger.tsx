@@ -7,7 +7,7 @@ import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import type { scale } from '../../recipes/kata/control'
 import { hasContent } from '../../utilities/children'
-import { ControlFrame } from '../control'
+import { ControlFrame } from '../control/control-frame'
 import { PolymorphicStatic } from '../polymorphic'
 
 /**
@@ -16,6 +16,8 @@ import { PolymorphicStatic } from '../polymorphic'
  * presentation, and the prefix / suffix slot content. The root `<div>` takes
  * the rest. The floating interactions compose their handlers with the handlers
  * of the rest.
+ *
+ * @internal
  */
 export type SelectTriggerProps = Omit<ComponentProps<'div'>, 'prefix' | 'children'> & {
 	open: boolean
@@ -56,6 +58,8 @@ export type SelectTriggerProps = Omit<ComponentProps<'div'>, 'prefix' | 'childre
  * one step below the trigger (`data-density="slot"`). Thus the chevron and the
  * other slot content render one step smaller than the trigger. Client
  * component (`'use client'`).
+ *
+ * @internal
  */
 export function SelectTrigger({
 	open,

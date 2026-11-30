@@ -4,7 +4,7 @@ import { type ReactNode, useId, useMemo } from 'react'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import { PanelStateContext } from './context'
 
-/** Props for {@link PanelRoot}: the open state, controlled or uncontrolled. */
+/** Props for {@link PanelRoot}: the open state, controlled or uncontrolled. @internal */
 export type PanelRootProps = {
 	/**
 	 * Controlled open state. Pair it with `onOpenChange`.
@@ -26,6 +26,8 @@ export type PanelRootProps = {
  * The root that holds the open state of a panel and gives it to the trigger and
  * the panel, which read it with {@link usePanelState}. Controlled when `open` is
  * set, and uncontrolled from `defaultOpen` when it is not. It renders no element.
+ *
+ * @internal
  */
 export function PanelRoot({ open, defaultOpen, onOpenChange, children }: PanelRootProps) {
 	const [resolvedOpen, setOpen] = useControllableFlag({

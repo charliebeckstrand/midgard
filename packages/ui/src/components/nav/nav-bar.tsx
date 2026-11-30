@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { ActiveIndicatorScope } from '../../primitives/active-indicator'
+import { ActiveIndicatorScope } from '../../primitives/active-indicator/active-indicator'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k, type NavBarVariants } from '../../recipes/kata/nav'

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { IconButton } from '../../components/icon-button'
 import { MenuMove, type MenuMoveItem } from '../../components/menu/menu-move'
-import { Glyph } from '../../primitives/glyph'
+import { Glyph } from '../../primitives/glyph/glyph'
 import { reorderMessages } from '../../primitives/intl/intl-reorder'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { useDashboardActions } from './context'

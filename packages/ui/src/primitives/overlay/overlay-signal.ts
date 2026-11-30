@@ -18,6 +18,8 @@ const listeners = new Set<OverlaySignalListener>()
  * @returns A function that the surface calls one time, when it closes. It runs
  * the functions that the listeners gave for this signal, so a tooltip that the
  * surface hid can open again.
+ *
+ * @internal
  */
 export function notifyOverlaySignal(): () => void {
 	const onCloses: (() => void)[] = []
@@ -44,6 +46,8 @@ export function notifyOverlaySignal(): () => void {
  * @returns An unsubscribe function that removes the listener. It does not stop
  * a function that the listener gave for an earlier signal.
  * @see {@link notifyOverlaySignal}
+ *
+ * @internal
  */
 export function subscribeOverlaySignal(listener: OverlaySignalListener): () => void {
 	listeners.add(listener)

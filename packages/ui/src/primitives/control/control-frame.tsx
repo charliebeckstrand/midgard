@@ -4,7 +4,7 @@ import type { DensityStep } from '../../core/density/steps'
 import { useHeadless } from '../../primitives/headless/context'
 import { PolymorphicStatic } from '../polymorphic'
 
-/** Props for {@link ControlFrame}: the element, the density step, and the standard `span` attributes. */
+/** Props for {@link ControlFrame}: the element, the density step, and the standard `span` attributes. @internal */
 export type ControlFrameProps = ComponentProps<'span'> & {
 	/**
 	 * The element of the frame. A `<span>` takes phrasing content only, so a
@@ -32,6 +32,8 @@ export type ControlFrameProps = ComponentProps<'span'> & {
  *
  * Under `<HeadlessProvider>`, the frame renders its children alone, with no
  * element, so a headless control is its bare field.
+ *
+ * @internal
  */
 export function ControlFrame({
 	as = 'span',

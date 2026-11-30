@@ -25,6 +25,7 @@ import {
 	type GridWindowRowProps,
 	rowClickableClass,
 	rowShellProps,
+	specialCellClass,
 	treeRowProps,
 } from './engine/grid-row/shell'
 import { fitCellProps } from './engine/grid-sizing/fit-styles'
@@ -34,19 +35,6 @@ import type { GridRowsProps } from './grid-row'
 import { GridRowSpecialCell } from './grid-row-special-cell'
 import type { GridColumn } from './types'
 import { useGridRevealHold } from './use-grid-reveal-hold'
-
-/**
- * A leaf cell's `<td>` class by column kind: the kata class of the selection or
- * the actions cell, as on a flat row. The reveal wrappers inherit its alignment.
- * @internal
- */
-function leafCellClass<T>(col: GridColumn<T>): string | undefined {
-	if (col.selectable) return k.cell.select
-
-	if (col.actions && !isNewRowAddColumn(col.id)) return k.cell.actions
-
-	return undefined
-}
 
 /** Props for {@link GridGroupLeafRow}. @internal */
 type GridGroupLeafRowProps<T> = {
@@ -97,17 +85,8 @@ type GridGroupLeafRowProps<T> = {
 	GridWindowRowProps
 
 /** Resolves a leaf cell's inner content: an inert grip, the checkbox, the actions, or the rendered value. @internal */
-function leafCellInner<T>(args: {
-	col: GridIndexedColumn<T>
-	row: T
-	rowIndex: number
-	rowKey: string | number
-	selected: boolean
-	toggleRow: (key: string | number, span?: boolean) => void
-	rowLabel: string | undefined
-	truncate: boolean
-}): ReactNode {
-	const { col, row, rowIndex, rowKey, selected, toggleRow, rowLabel, truncate } = args
+function leafCellInner<T>(props: GridGroupLeafCellProps<T>): ReactNode {
+	const { col, row, rowIndex, rowKey, selected, toggleRow, rowLabel, truncate } = props
 
 	// The Add column of the new-row slot is empty in a leaf row.
 	if (isNewRowAddColumn(col.id)) return null
@@ -148,8 +127,6 @@ type GridGroupLeafCellProps<T> = {
 	color?: PaletteColor
 	/** Whether the cell's height reveal renders open: the row's reveal hold, not `expanded`. */
 	open: boolean
-	/** Density padding class for the innermost content wrapper. */
-	pad: string
 	/** Whether this data cell is a roving-tabindex item (cell-mode keyboard nav). @defaultValue false */
 	cellRoving?: boolean
 	/** Stable focused-cell activation for cell roving. */
@@ -168,24 +145,9 @@ type GridGroupLeafCellProps<T> = {
  *
  * @internal
  */
-function GridGroupLeafCell<T>({
-	col,
-	row,
-	rowIndex,
-	rowKey,
-	selected,
-	toggleRow,
-	rowLabel,
-	truncate,
-	pinning,
-	leading,
-	color,
-	open,
-	pad,
-	cellRoving = false,
-	cellActivate,
-	ariaColIndex,
-}: GridGroupLeafCellProps<T>) {
+function GridGroupLeafCell<T>(props: GridGroupLeafCellProps<T>) {
+	const { col, row, rowIndex, rowKey, pinning, leading, color, open, cellRoving = false } = props
+
 	// Only data cells rove; the non-data columns (selection, actions, drag handle,
 	// expander) stay plain. `cellRovingAttrs` returns the marker + Enter/Space activation.
 	const dataCell = isDataColumn(col)
@@ -200,7 +162,7 @@ function GridGroupLeafCell<T>({
 
 	const roving = cellRovingAttrs({
 		cellRoving: cellRoving && dataCell,
-		cellActivate,
+		cellActivate: props.cellActivate,
 		col,
 		row,
 		rowKey,
@@ -213,7 +175,7 @@ function GridGroupLeafCell<T>({
 			// Marks a data cell, as on a flat row. The cell menu, the cell click, and
 			// the autosizer read it, so a non-data cell carries none.
 			data-grid-col={dataCell ? col.id : undefined}
-			aria-colindex={ariaColIndex}
+			aria-colindex={props.ariaColIndex}
 			{...roving}
 			// The first cell carries the group's rail, so it runs unbroken down the
 			// group's leaf rows and joins the header's segment above: in the group's
@@ -221,7 +183,9 @@ function GridGroupLeafCell<T>({
 			className={cn(
 				cellRoving && dataCell && k.cell.rovable,
 				leading && k.row.group.rail[color ?? 'neutral'],
-				leafCellClass(col),
+				// The class of a special column, as on a flat row. The reveal wrappers
+				// inherit its alignment.
+				specialCellClass(col),
 				fit.className,
 				pinned.className,
 				cellProps?.className,
@@ -231,18 +195,7 @@ function GridGroupLeafCell<T>({
 		>
 			<div className={cn(k.row.group.reveal.track)} data-open={dataAttr(open)}>
 				<div className={cn(k.row.group.reveal.clip)}>
-					<div className={cn(pad)}>
-						{leafCellInner({
-							col,
-							row,
-							rowIndex,
-							rowKey,
-							selected,
-							toggleRow,
-							rowLabel,
-							truncate,
-						})}
-					</div>
+					<div className={cn(k.row.group.reveal.pad)}>{leafCellInner(props)}</div>
 				</div>
 			</div>
 			{/* The active-cell marker of a non-data cell. A data cell renders its own. */}
@@ -292,8 +245,6 @@ function GridGroupLeafRowImpl<T>({
 	setSize,
 	...windowRow
 }: GridGroupLeafRowProps<T>) {
-	const pad = k.row.group.reveal.pad
-
 	// A keyboard model makes a grouped grid a treegrid, which reads the level:
 	// the cursor over a client grouping, or roving over a manual grouping.
 	const tree = useGridNavContext().enabled || rowRoving || cellRoving
@@ -361,7 +312,6 @@ function GridGroupLeafRowImpl<T>({
 							leading={index === 0}
 							color={color}
 							open={reveal.open}
-							pad={pad}
 							cellRoving={cellRoving}
 							cellActivate={cellActivate}
 							ariaColIndex={windowRow['aria-rowindex'] !== undefined ? index + 1 : undefined}

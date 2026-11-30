@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from '../../core/cn'
-import { ActiveIndicator } from '../../primitives/active-indicator'
+import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
 import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
 import { useActiveIndicatorRadius } from '../../primitives/active-indicator/use-active-indicator-radius'
 import { Polymorphic, type PolymorphicProps } from '../../primitives/polymorphic'

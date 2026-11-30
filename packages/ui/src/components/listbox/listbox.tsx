@@ -26,7 +26,7 @@ import { useGlass } from '../../primitives/glass/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { hasSelection, useOptionSelection } from '../../primitives/option/use-option-selection'
-import { SelectTrigger } from '../../primitives/select-trigger'
+import { SelectTrigger } from '../../primitives/select-trigger/select-trigger'
 import { k, type scale } from '../../recipes/kata/listbox'
 import type { SelectionValueProps } from '../../types/selection-value'
 import { focusFromInput } from '../../utilities/last-input'
@@ -53,7 +53,10 @@ const messages = defineMessages({
 type ListboxBaseProps = {
 	/** The name of the form field that the listbox binds to, in a `Form`. */
 	name?: string
-	/** @defaultValue `'Select'`, in the language of the reader. */
+	/**
+	 * The text of the trigger when no option is selected.
+	 * @defaultValue `'Select'`, in the language of the reader.
+	 */
 	placeholder?: string
 	/**
 	 * Side and alignment of the panel. A `<side>-auto` value, such as

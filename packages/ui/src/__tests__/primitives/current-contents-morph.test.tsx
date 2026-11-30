@@ -1,7 +1,9 @@
 import { animate } from 'motion'
 import { createRef, type Ref } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { CurrentContent, CurrentContents, CurrentContext } from '../../primitives/current'
+import { CurrentContext } from '../../primitives/current/context'
+import { CurrentContent } from '../../primitives/current/current-content'
+import { CurrentContents } from '../../primitives/current/current-contents'
 import { act, getSlot, renderUI } from '../helpers'
 import { type ResizeObserverStub, stubResizeObserver } from '../helpers/stub-resize-observer'
 

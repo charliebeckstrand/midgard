@@ -7,13 +7,16 @@ import {
 	FrameDefaults,
 } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
+import KeyboardShortcuts from './keyboard-shortcuts.tsx'
 import MaxHeight from './max-height.tsx'
 import WysiwygPlayground from './playground.tsx'
 import ReadOnly from './read-only.tsx'
 import Separated from './separated.tsx'
 import Validation from './validation.tsx'
 import WithActions from './with-actions.tsx'
+import WithCompletions from './with-completions.tsx'
 import WithHeadings from './with-headings.tsx'
+import WithRanges from './with-ranges.tsx'
 import WithToolbar from './with-toolbar.tsx'
 
 export default function WysiwygPage() {
@@ -29,6 +32,9 @@ export default function WysiwygPage() {
 			<Example of={Separated} />
 			<ExampleControlled of={Controlled} />
 			<Example of={WithActions} />
+			<Example of={WithRanges} />
+			<Example of={WithCompletions} />
+			<Example of={KeyboardShortcuts} />
 			<Example of={MaxHeight} />
 			<Example of={Validation} />
 			<Example of={ReadOnly} />

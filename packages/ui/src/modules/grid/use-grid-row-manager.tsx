@@ -7,11 +7,8 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { focusFromInput } from '../../utilities/last-input'
 import { groupValueLabel } from './engine/grid-column/label'
-import {
-	applyRowKeyOrder,
-	buildRowManagerGroups,
-	normalizeRowGroups,
-} from './engine/grid-group/row-manager'
+import { arrayBinding } from './engine/grid-group/resolve'
+import { applyRowKeyOrder, buildRowManagerGroups } from './engine/grid-group/row-manager'
 import {
 	ALL_GROUPS_CLOSED,
 	ALL_GROUPS_OPEN,
@@ -62,9 +59,7 @@ type GridRowManagerOptions = {
  * @internal
  */
 export function useGridRowManager({ config, naturalGroups }: GridRowManagerOptions) {
-	const binding = useMemo(() => normalizeRowGroups(config), [config])
-
-	const [overlay, setOverlay] = useControllableBinding(binding, EMPTY_OVERLAY)
+	const [overlay, setOverlay] = useControllableBinding(arrayBinding(config), EMPTY_OVERLAY)
 
 	const overlayByKey = useMemo(
 		() => new Map(overlay.map((group) => [String(group.key), group])),

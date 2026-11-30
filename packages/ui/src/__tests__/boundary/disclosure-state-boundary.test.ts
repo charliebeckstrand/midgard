@@ -18,20 +18,6 @@ const EXEMPT = new Map([
 	['Alert', 'a closed alert renders nothing, so no element holds a closed state'],
 	['Banner', 'it is an Alert, and a closed alert renders nothing'],
 	[
-		'FloatingSurface',
-		'a primitive; the Popover and Menu subjects cover its wrapper, which stamps `data-open`',
-	],
-	[
-		'Overlay',
-		'a primitive; the Dialog, Sheet, and Drawer subjects cover it, and the panel in it stamps the state',
-	],
-	['PanelRoot', 'it renders no element; the Dialog, Sheet, and Drawer subjects cover its state'],
-	[
-		'SelectTrigger',
-		'a primitive; its frame stamps `data-open`, and each picker subject covers it as `control-frame`',
-	],
-	['Portal', 'it renders a host only while open; the surface in it stamps the state'],
-	[
 		'DashboardLayout',
 		'its mobile filters open in a Drawer, whose parts stamp the state; it takes no `open` prop',
 	],
