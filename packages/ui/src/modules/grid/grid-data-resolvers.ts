@@ -76,28 +76,27 @@ export function resolveVirtualization(virtualize: GridVirtualize | undefined): {
 
 /**
  * Infinite-scroll config resolved against the grid's virtualization: the
- * consumer's `onLoadMore` plus the gates with defaults applied. @internal
+ * consumer's `onLoadMore` plus the gates with defaults applied. Each field
+ * that the public config gives keeps its type and its doc. @internal
  */
-export type ResolvedInfiniteScroll = {
-	onLoadMore: () => void
-	/** Whether more rows remain; gates firing and the trailing indicator. */
-	hasMore: boolean
-	/** Whether a load is in flight; suppresses re-firing and (with `showLoadingIndicator`) shows the indicator. */
-	loadingMore: boolean
-	/** Rows from the loaded end that trip a load. */
-	threshold: number
+export type ResolvedInfiniteScroll = Required<
+	Pick<
+		GridInfiniteScroll,
+		| 'onLoadMore'
+		| 'hasMore'
+		| 'loadingMore'
+		| 'threshold'
+		| 'endMessage'
+		| 'error'
+		| 'stableColumnWidths'
+	>
+> & {
 	/** Server-known total row count, or `null` when the full extent is unknown. */
 	totalRows: number | null
 	/** Whether the trailing loading indicator shows while `loadingMore`. */
 	showLoadingIndicator: boolean
 	/** Trailing-row content shown while loading, or `undefined` for the default skeleton. */
 	loadingIndicator: ReactNode
-	/** Muted end-of-list message shown once `hasMore` is false, or `undefined` for none. */
-	endMessage: ReactNode
-	/** Error message shown on a failed load-more, or `undefined` for none; takes precedence over the other trailing states. */
-	error: ReactNode
-	/** Whether appended batches hold the auto-fit column widths steady. */
-	stableColumnWidths: boolean
 }
 
 /**
