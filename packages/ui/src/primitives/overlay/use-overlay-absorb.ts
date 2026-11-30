@@ -1,7 +1,7 @@
 'use client'
 
 import { type MouseEvent, type PointerEvent, useLayoutEffect, useRef } from 'react'
-import { isFollowOnTap, MULTI_TAP_DISTANCE, MULTI_TAP_WINDOW } from '../../hooks/use-touch-tap'
+import { isFollowOnTap, MULTI_TAP_DISTANCE, MULTI_TAP_WINDOW } from '../touch/use-touch-tap'
 
 /** The capture handlers that {@link useOverlayAbsorb} gives to the root of an overlay. @internal */
 export type OverlayAbsorb = {

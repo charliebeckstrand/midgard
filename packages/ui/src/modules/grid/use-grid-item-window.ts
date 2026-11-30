@@ -10,7 +10,7 @@ import {
 	useMemo,
 	useRef,
 } from 'react'
-import { useVirtualWindow } from '../../hooks/use-virtual-window'
+import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { transitionLanded } from '../../utilities/transition-landed'
 import { FIRST_WINDOW_RECT } from './engine/grid-constants'
 import { useGridFitRenderedRows } from './use-grid-fit-rendered-rows'

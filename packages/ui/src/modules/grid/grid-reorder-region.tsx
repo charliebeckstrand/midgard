@@ -5,13 +5,13 @@ import { SortableContext } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { type ComponentProps, type ReactNode, useId } from 'react'
 import { createContext } from '../../core/create-context'
-import { useSortableItem } from '../../hooks/use-sortable-item'
+import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
 import {
 	restrictToHorizontalAxis,
 	restrictToVerticalAxis,
 	type SortableListOptions,
 	useSortableList,
-} from '../../hooks/use-sortable-list'
+} from '../../primitives/sortable/use-sortable-list'
 import { GridReorderContext, GridReorderKitContext } from './context'
 import { restrictToFirstScrollableAncestor } from './engine/grid-reorder-compute'
 import {

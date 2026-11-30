@@ -1,8 +1,8 @@
 'use client'
 
 import { type PointerEvent, type TouchEvent, useRef } from 'react'
-import { isPrimaryPress } from '../utilities/primary-press'
-import { useStableEvent } from './use-stable-event'
+import { useStableEvent } from '../../hooks/use-stable-event'
+import { isPrimaryPress } from '../../utilities/primary-press'
 
 /** Time, in ms, in which a touch press must lift to be a tap. @internal */
 export const TOUCH_TAP_WINDOW = 300

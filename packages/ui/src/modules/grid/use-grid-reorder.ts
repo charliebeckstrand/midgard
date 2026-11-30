@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
-import type { SortableListOptions } from '../../hooks/use-sortable-list'
 import { useIntl } from '../../primitives/intl/use-intl'
+import type { SortableListOptions } from '../../primitives/sortable/use-sortable-list'
 import { isDataColumn } from './engine/grid-column/data'
 import { columnLabel } from './engine/grid-column/label'
 import { gridMessages } from './engine/grid-messages'

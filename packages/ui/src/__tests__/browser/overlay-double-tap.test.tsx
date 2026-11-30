@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { commands } from 'vitest/browser'
 import { Drawer, DrawerPanel } from '../../components/drawer'
-import { MULTI_TAP_DISTANCE, MULTI_TAP_WINDOW } from '../../hooks/use-touch-tap'
 import { __resetFingerLift } from '../../primitives/overlay/use-overlay-absorb'
+import { MULTI_TAP_DISTANCE, MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import { frames, renderUI, screen, waitFor } from '../helpers'
 
 /**

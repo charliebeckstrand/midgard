@@ -10,7 +10,7 @@ import {
 	useRef,
 } from 'react'
 import { useHoverAcrossScroll } from '../../../hooks/use-hover-across-scroll'
-import { useTouchTap } from '../../../hooks/use-touch-tap'
+import { useTouchTap } from '../../../primitives/touch/use-touch-tap'
 import type { PlotRect } from './chart-orientation'
 import { clickPress, tapPress } from './chart-press'
 import type { ChartTooltipTrigger } from './chart-tooltip'

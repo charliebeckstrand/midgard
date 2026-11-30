@@ -107,15 +107,11 @@ Hooks export the option and return shapes consumers thread through their own pro
 |---|---|
 | `usePlotFrame` | Resolves the drawing box of a chart or map frame from a `FrameSizing` policy, and measures only the axes that the policy uses. |
 | `useTruncation` | Callback ref plus a flag that is true while the single-line element clips its content. The first hover or focus starts the measure. |
-| `useVirtualWindow` | Drives a vertical windowed list from a `@tanstack/virtual-core` virtualizer, over uniform or measured rows. It gives the visible items and the spacer heights. It can keep items mounted out of view, such as the row that holds focus. |
 
 ### Drag & drop
 
 | Hook | Summary |
 |---|---|
-| `useSortableList` | Single-list reorder backed by @dnd-kit: owns the drag lifecycle and commits via `arrayMove`. It announces each drag step and describes the drag keys in the language of the reader. A drag that runs when the list turns disabled or locked ends as a cancel at its drop. |
-| `useSortableItem` | Wraps the `useSortable` of dnd-kit for each sortable item. The role description is in the language of the reader. Under reduced motion there is no transition. The `style` suits an item that a `<DragOverlay>` draws. |
-| `useSortableSensors` | The standard dnd-kit sensors: a pointer sensor with a low threshold, and a keyboard sensor on the arrow keys. The Escape that cancels a drag does not close a dialog around the list. |
 | `useDragCursor` | Holds a drag cursor on the whole page while active. Each drag in the library goes through its page rule, and `drag-cursor-boundary.test.ts` holds that. |
 
 ### Formatting & input
@@ -150,9 +146,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `IdScopeOptions` | Options for `useIdScope`: the id to adopt in place of a generated one. |
 | `OffcanvasOptions` | Options for `useOffcanvas`: the `layout` and the change report. |
 | `OffcanvasLayout` | Where an offcanvas panel is: `drawer` or `inline`. `OFFCANVAS_LAYOUT` is the default, the `layout` that `SidebarLayout` and `DashboardLayout` take. |
-| `SortableItemOptions` / `SortableListOptions` / `SortableSensorsOptions` | Options for the `@dnd-kit` wrappers. |
 | `DragCursor` | The cursors that `useDragCursor` can hold. |
-| `VirtualWindowOptions` / `MeasuredVirtualWindowOptions` | Options for `useVirtualWindow`, over uniform rows or measured rows. |
 
 `usePlotFrame` exports the types its own signature names: the sizing policy it takes, the reserve it returns, and its measuring handle. The chart and map modules share them with their frame-sizing helpers. The resolver behind it (`resolveFrameSizing`) and that resolver's return shape stay module-private. Reach them at `hooks/use-plot-frame` from inside the package.
 

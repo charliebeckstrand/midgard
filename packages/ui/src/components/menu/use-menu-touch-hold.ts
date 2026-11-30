@@ -1,5 +1,5 @@
 import { type PointerEvent, useRef } from 'react'
-import { useTouchHold } from '../../hooks/use-touch-hold'
+import { useTouchHold } from '../../primitives/touch/use-touch-hold'
 import { inPortaledPanel } from './use-menu-root'
 
 /** Hold time, in ms, before a touch opens the context menu. Android opens its own at about 500. */

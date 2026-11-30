@@ -1,8 +1,8 @@
 import { DndContext } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
 import { act, fireEvent } from '@testing-library/react'
-import { useSortableItem } from '../../hooks/use-sortable-item'
-import { useSortableSensors } from '../../hooks/use-sortable-sensors'
+import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
+import { useSortableSensors } from '../../primitives/sortable/use-sortable-sensors'
 import { keyboardSensorAttached } from './dnd-kit'
 
 /**

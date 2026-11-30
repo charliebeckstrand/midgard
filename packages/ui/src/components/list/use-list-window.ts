@@ -1,7 +1,7 @@
 'use client'
 
 import { type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useVirtualWindow } from '../../hooks/use-virtual-window'
+import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
 
 /**

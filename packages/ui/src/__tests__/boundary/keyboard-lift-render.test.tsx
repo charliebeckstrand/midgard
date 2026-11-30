@@ -2,7 +2,6 @@ import { type ReactNode, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { List } from '../../components/list'
 import { ListItem } from '../../components/list/list-item'
-import { useSortableItem } from '../../hooks/use-sortable-item'
 import {
 	Kanban,
 	KanbanCard,
@@ -10,6 +9,7 @@ import {
 	KanbanColumn,
 	KanbanColumnBody,
 } from '../../modules/kanban'
+import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
 import { act, fireEvent, present, renderUI } from '../helpers'
 
 /**
@@ -34,8 +34,8 @@ vi.mock('../../components/list/list-item', async (importActual) => {
 	return { ...actual, ListItem: vi.fn(actual.ListItem) }
 })
 
-vi.mock('../../hooks/use-sortable-item', async (importActual) => {
-	const actual = await importActual<typeof import('../../hooks/use-sortable-item')>()
+vi.mock('../../primitives/sortable/use-sortable-item', async (importActual) => {
+	const actual = await importActual<typeof import('../../primitives/sortable/use-sortable-item')>()
 
 	return { ...actual, useSortableItem: vi.fn(actual.useSortableItem) }
 })

@@ -1,10 +1,10 @@
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core'
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { useSortableList } from '../../hooks/use-sortable-list'
 import type { GridColumn } from '../../modules/grid'
 import { useGridReorder } from '../../modules/grid/use-grid-reorder'
 import { useGridRowReorder } from '../../modules/grid/use-grid-row-reorder'
+import { useSortableList } from '../../primitives/sortable/use-sortable-list'
 
 /**
  * The reorder lifecycle callbacks (`onReorderStart` / `onReorderEnd`) map the

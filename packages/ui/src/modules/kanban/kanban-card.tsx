@@ -13,7 +13,7 @@ import {
 import { dataAttr } from '../../core/data-attr'
 import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useKeyedValue } from '../../hooks/use-keyed-value'
-import { useSortableItem } from '../../hooks/use-sortable-item'
+import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
 import { KanbanCardContext, useKanbanColumnContext, useKanbanContext } from './context'
 import { KanbanCardSurface } from './kanban-card-surface'
 

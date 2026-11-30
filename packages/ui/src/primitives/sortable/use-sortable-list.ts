@@ -16,7 +16,13 @@ import {
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { useCallback, useId, useMemo, useRef, useState } from 'react'
-import { useControlLock } from '../primitives/control/context'
+import { useDragCursor } from '../../hooks/use-drag-cursor'
+import { useIsRtl } from '../../hooks/use-is-rtl'
+import { useStableEvent } from '../../hooks/use-stable-event'
+import { useStableValue } from '../../hooks/use-stable-value'
+import type { Orientation } from '../../types/orientation'
+import { sameElements } from '../../utilities/same-elements'
+import { useControlLock } from '../control/context'
 import {
 	droppedText,
 	movedText,
@@ -24,16 +30,10 @@ import {
 	type ReorderSlot,
 	reorderMessages,
 	returnedText,
-} from '../primitives/intl/intl-reorder'
-import type { IntlShape } from '../primitives/intl/types'
-import { useIntl } from '../primitives/intl/use-intl'
-import type { Orientation } from '../types/orientation'
-import { sameElements } from '../utilities/same-elements'
-import { useDragCursor } from './use-drag-cursor'
-import { useIsRtl } from './use-is-rtl'
+} from '../intl/intl-reorder'
+import type { IntlShape } from '../intl/types'
+import { useIntl } from '../intl/use-intl'
 import { useSortableSensors } from './use-sortable-sensors'
-import { useStableEvent } from './use-stable-event'
-import { useStableValue } from './use-stable-value'
 
 /**
  * dnd-kit modifier that holds a drag on the x-axis. It zeroes the vertical part

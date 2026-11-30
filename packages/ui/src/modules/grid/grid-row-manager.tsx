@@ -9,9 +9,12 @@ import { IconButton } from '../../components/icon-button'
 import { Menu } from '../../components/menu'
 import { dataAttr } from '../../core/data-attr'
 import type { PaletteColor } from '../../core/recipe/colors'
-import { restrictToVerticalAxis, useSortableList } from '../../hooks/use-sortable-list'
 import { reorderMessages } from '../../primitives/intl/intl-reorder'
 import { useIntl } from '../../primitives/intl/use-intl'
+import {
+	restrictToVerticalAxis,
+	useSortableList,
+} from '../../primitives/sortable/use-sortable-list'
 import { k as groupK } from '../../recipes/kata/grid-group'
 import { k } from '../../recipes/kata/grid-row-manager'
 import { columnLabel } from './engine/grid-column/label'

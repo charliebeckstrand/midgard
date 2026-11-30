@@ -1,8 +1,8 @@
 import { renderHook } from '@testing-library/react'
 import type { PointerEvent } from 'react'
 import { describe, expect, vi } from 'vitest'
-import { useTouchHold } from '../../hooks/use-touch-hold'
-import { TAP_THRESHOLD } from '../../hooks/use-touch-tap'
+import { useTouchHold } from '../../primitives/touch/use-touch-hold'
+import { TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { it, onFakeClock } from '../helpers/fake-clock'
 
 const target = document.createElement('div')

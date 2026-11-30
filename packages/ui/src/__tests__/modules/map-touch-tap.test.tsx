@@ -1,7 +1,7 @@
 import { describe, expect, vi } from 'vitest'
-import { MULTI_TAP_WINDOW, TOUCH_TAP_WINDOW } from '../../hooks/use-touch-tap'
 import type { ChartPress } from '../../modules/chart'
 import { MapPoint } from '../../modules/map'
+import { MULTI_TAP_WINDOW, TOUCH_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import { bySlot, fireEvent, firstRegion, present, renderUI } from '../helpers'
 import { it } from '../helpers/fake-clock'
 import { categoricalPlat, overlayPlat } from '../helpers/map-plat'
