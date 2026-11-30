@@ -8,7 +8,7 @@
 import type { Orientation } from '../../../../types/orientation'
 import type { Size } from '../../../../utilities/size'
 import type { LegendBandBreakpoint } from '../../../chart/engine/chart-legend/band'
-import type { ChartRangeLegendConfig } from '../../../chart/engine/chart-legend/range'
+import type { ChartRangeLegendOptions } from '../../../chart/engine/chart-legend/range'
 import { rangeLegendBeside, resolveRangeLegend } from '../../../chart/engine/chart-legend/range'
 import type { RangeScale } from '../../../chart/engine/chart-legend/range-legend'
 import { legendAside } from '../../../chart/engine/chart-legend/schema'
@@ -37,7 +37,7 @@ export type MapLegendInput = boolean | MapLegendPlacement | MapRangeLegendInput
  *
  * @internal
  */
-export type MapRangeLegendInput = 'range' | ChartRangeLegendConfig
+export type MapRangeLegendInput = 'range' | ChartRangeLegendOptions
 
 /**
  * Whether a `legend` prop asks for the continuous range bar rather than the

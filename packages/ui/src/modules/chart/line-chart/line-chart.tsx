@@ -7,7 +7,7 @@ import { buildLineSeries, type LineInterpolation } from '../engine/chart-geometr
 import { washMarkAt } from '../engine/chart-hit-test'
 import { ChartLineMarks } from '../engine/chart-marks/line'
 import { LINE_UNDRAW } from '../engine/chart-motion'
-import type { ChartValueLabelConfig } from '../engine/chart-value-labels'
+import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
 import { useChartCartesian } from '../engine/use-chart-cartesian'
 
@@ -41,7 +41,7 @@ export type LineChartProps<T = never> = CartesianChartProps<T> & {
 	 * `references`, each reference rule's label and value draw on it in place of
 	 * its hover tooltip. Off by default; the tooltip and data table carry the full readout.
 	 */
-	labels?: ChartValueLabelConfig
+	labels?: ChartValueLabelOptions
 }
 
 /** Every line series takes a line swatch. One function, so the series memo of the chart holds. @internal */

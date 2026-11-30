@@ -21,7 +21,7 @@ import { k } from '../../../../recipes/kata/chart'
 import type { AccessibleName } from '../../../../types/accessible-name'
 import { createValueStore } from '../../../../utilities/emitter'
 import { holdTextSelection } from '../../../../utilities/hold-text-selection'
-import type { ChartContextMenuConfig, ChartContextMenuTarget } from '../chart-context-menu'
+import type { ChartContextMenuOptions, ChartContextMenuTarget } from '../chart-context-menu'
 import { ChartContextMenu } from '../chart-context-menu'
 import { ChartHeader } from '../chart-header'
 import { createChartHoverStore } from '../chart-hover-store'
@@ -463,11 +463,12 @@ export type ChartFrameProps = AccessibleName & {
 	/** Visually-hidden HTML beside the data table: reference-line parity outside the plot. */
 	annotations?: ReactNode
 	/**
-	 * The right-click context menu config, forwarded from the chart's prop. `false`
-	 * suppresses the menu; omitted, the default actions show alone.
+	 * The options of the right-click context menu, forwarded from the prop of the
+	 * chart. `false` removes the menu. `true` or no value shows the default
+	 * actions alone.
 	 * @see {@link ChartContextMenu}
 	 */
-	contextMenu?: ChartContextMenuConfig | false
+	contextMenu?: boolean | ChartContextMenuOptions
 	/**
 	 * A fresh copy of the whole chart for the menu's fullscreen view: a live
 	 * re-mount, so hover and keyboard keep working at the dialog size. Ignored

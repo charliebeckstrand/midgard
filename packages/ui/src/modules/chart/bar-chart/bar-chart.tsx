@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { resolveOption } from '../../../utilities/resolve-option'
 import { barProjection, type DrawnSeries } from '../engine/chart-cartesian/series'
 import { MARK_GAP } from '../engine/chart-constants'
 import { annotationFrame, ChartCartesianFrame } from '../engine/chart-frame/cartesian'
@@ -35,12 +36,12 @@ import {
 import { BAR_SHRINK } from '../engine/chart-motion'
 import type { ChartOrientation } from '../engine/chart-orientation'
 import type { BandScale, ValueScale } from '../engine/chart-scale'
-import type { ChartValueLabelConfig } from '../engine/chart-value-labels'
+import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
 import { type CartesianChart, useChartCartesian } from '../engine/use-chart-cartesian'
 
 /** The cell grid of a {@link BarChart} with `cells`. */
-export type BarChartCells = {
+export type BarChartCellsOptions = {
 	/**
 	 * The value of one cell on the value axis. A step whose cells would sit
 	 * closer than 8 px takes the smallest whole multiple of itself that fits, so
@@ -49,6 +50,9 @@ export type BarChartCells = {
 	 */
 	step?: number
 }
+
+/** The options of `cells` that sets none: an automatic step. */
+const NO_CELLS_OPTIONS: BarChartCellsOptions = {}
 
 /**
  * Props for {@link BarChart}. Requires an accessible name (`aria-label` or
@@ -107,7 +111,7 @@ export type BarChartProps<T = never> = CartesianChartProps<T> & {
 	 * lights its cells one by one. On a log axis the bars draw plain.
 	 * @defaultValue false
 	 */
-	cells?: boolean | BarChartCells
+	cells?: boolean | BarChartCellsOptions
 	/**
 	 * Standing labels on the plot, so a reader gets the numbers without the
 	 * tooltip. All off by default; the tooltip and data table carry the full
@@ -125,7 +129,7 @@ export type BarChartProps<T = never> = CartesianChartProps<T> & {
 	 * - `references` draws the label and the value of each reference rule on it,
 	 *   in place of its hover tooltip.
 	 */
-	labels?: Pick<ChartValueLabelConfig, 'references'> & {
+	labels?: Pick<ChartValueLabelOptions, 'references'> & {
 		/** @defaultValue false */
 		values?:
 			| boolean
@@ -172,10 +176,10 @@ function stackedColumns(
  *
  * @internal
  */
-function cellsStep(cells: boolean | BarChartCells, log: boolean): number | undefined | null {
-	if (cells === false || log) return null
+function cellsStep(cells: boolean | BarChartCellsOptions, log: boolean): number | undefined | null {
+	const options = resolveOption(cells, NO_CELLS_OPTIONS)
 
-	return cells === true ? undefined : cells.step
+	return options && !log ? options.step : null
 }
 
 /** The cell grid of one scale, sized to the bar slots of the band. @internal */

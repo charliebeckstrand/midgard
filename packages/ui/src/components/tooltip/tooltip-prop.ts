@@ -1,7 +1,7 @@
 import { isValidElement, type ReactNode } from 'react'
 import { hasContent } from '../../utilities/children'
 import { isThenable } from '../../utilities/is-thenable'
-import type { TooltipOptions } from './tooltip'
+import type { TooltipBaseProps } from './tooltip'
 import type { TooltipContentProps } from './tooltip-content'
 
 /**
@@ -13,14 +13,14 @@ import type { TooltipContentProps } from './tooltip-content'
  * click on a button with an action runs the action and also toggles the
  * tooltip.
  */
-export type TooltipConfig = TooltipOptions &
+export type TooltipOptions = TooltipBaseProps &
 	Pick<TooltipContentProps, 'size' | 'glass' | 'className' | 'surfaceClassName'> & {
 		/** The content of the panel. `true` shows the accessible name of the trigger. */
 		content: ReactNode
 	}
 
-/** The value of a `tooltip` prop: the content, or a {@link TooltipConfig}. */
-export type TooltipValue = ReactNode | TooltipConfig
+/** The value of a `tooltip` prop: the content, or a {@link TooltipOptions}. */
+export type TooltipValue = ReactNode | TooltipOptions
 
 /**
  * The `tooltip` prop of a component that can be the trigger of a tooltip. A
@@ -50,7 +50,7 @@ export type TooltipProp = {
 }
 
 /** A tooltip that {@link resolveTooltip} reads from a `tooltip` prop. @internal */
-export type ResolvedTooltip = Omit<TooltipConfig, 'content'> & {
+export type ResolvedTooltip = Omit<TooltipOptions, 'content'> & {
 	content: ReactNode
 	/**
 	 * Whether the content is the accessible name of the trigger (`true`). The
@@ -63,7 +63,7 @@ export type ResolvedTooltip = Omit<TooltipConfig, 'content'> & {
  * Whether a value is the object form of a `tooltip` prop. A React element, an
  * array, and a promise are content, because React renders each of them.
  */
-function isTooltipConfig(value: TooltipValue): value is TooltipConfig {
+function isTooltipOptions(value: TooltipValue): value is TooltipOptions {
 	return (
 		typeof value === 'object' &&
 		value !== null &&
@@ -83,7 +83,7 @@ function isTooltipConfig(value: TooltipValue): value is TooltipConfig {
  * @internal
  */
 export function resolveTooltip(value: TooltipValue | undefined): ResolvedTooltip | null {
-	const { content, ...options } = isTooltipConfig(value) ? value : { content: value }
+	const { content, ...options } = isTooltipOptions(value) ? value : { content: value }
 
 	if (content === true) return { ...options, content, echo: true }
 

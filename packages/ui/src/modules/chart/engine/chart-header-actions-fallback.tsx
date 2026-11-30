@@ -7,9 +7,10 @@ import { cn } from '../../../core/cn'
 import { dataAttr } from '../../../core/data-attr'
 import { useIntl } from '../../../primitives/intl/context'
 import { noop } from '../../../utilities/noop'
-import type { ChartContextMenuConfig } from './chart-context-menu'
+import type { ChartContextMenuOptions } from './chart-context-menu'
 import { chartHeaderRow, chartMenuDefaultKeys, chartMenuEntries } from './chart-menu-entries'
 import { chartMenuName, chartMessages } from './chart-messages'
+import { resolveChartContextMenu } from './use-chart-menu-shown'
 
 /** Props for {@link ChartViewDataButton}. @internal */
 type ChartViewDataButtonProps = {
@@ -98,7 +99,7 @@ export function ChartMenuTriggerButton({ name, ...props }: ChartMenuTriggerButto
 type ChartHeaderProps = {
 	title?: string
 	'aria-label'?: string
-	contextMenu?: ChartContextMenuConfig | false
+	contextMenu?: boolean | ChartContextMenuOptions
 	/** The rows of each chart but the seat chart. */
 	data?: readonly unknown[]
 	/** The series of each chart but the seat chart. */
@@ -184,12 +185,14 @@ export function ChartHeaderActionsFallback({
 	className,
 	...props
 }: ChartHeaderActionsFallbackProps) {
-	const { title, contextMenu } = chart.props
+	const { title } = chart.props
+
+	const contextMenu = resolveChartContextMenu(chart.props.contextMenu)
 
 	// The one name of the menu, its button, and the data dialog (`ChartContextMenu`).
 	const name = title ?? chart.props['aria-label']
 
-	if (contextMenu === false) return null
+	if (!contextMenu) return null
 
 	// The rules of the chart menu, with stand-in default items: the chart gives
 	// the menu a fullscreen copy, and it has the View data item only with a
@@ -203,7 +206,7 @@ export function ChartHeaderActionsFallback({
 
 	const { viewData, menu, ownFullscreen } = chartHeaderRow(
 		chartMenuEntries(contextMenu, defaults),
-		contextMenu?.button,
+		contextMenu.button,
 	)
 
 	if (!viewData && !menu) return null

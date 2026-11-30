@@ -31,7 +31,7 @@ const BAND_WIDTH: Record<LegendBandBreakpoint, number> = { sm: COMPACT_WIDTH, lg
  * boolean (show at the default placement, or drop it), or a bare placement
  * string. On the choropleth, the object form is the only way to place the bar.
  */
-export type ChartRangeLegendConfig = {
+export type ChartRangeLegendOptions = {
 	/**
 	 * Where the bar sits around the plot; drives its orientation. A side
 	 * placement stands it vertical, a stacked one lays it horizontal.
@@ -60,7 +60,7 @@ export type ResolvedRangeLegend = {
 
 /** The placement a `legend` prop names, before the box adjusts it. @internal */
 function requestedPlacement(
-	legend: boolean | ChartLegendPlacement | ChartRangeLegendConfig | undefined,
+	legend: boolean | ChartLegendPlacement | ChartRangeLegendOptions | undefined,
 	defaultPlacement: ChartLegendPlacement,
 ): ChartLegendPlacement {
 	if (typeof legend === 'string') return legend
@@ -87,7 +87,7 @@ function requestedPlacement(
  * @internal
  */
 export function rangeLegendBeside(
-	legend: boolean | ChartLegendPlacement | ChartRangeLegendConfig | undefined,
+	legend: boolean | ChartLegendPlacement | ChartRangeLegendOptions | undefined,
 	width: number,
 	defaultPlacement: ChartLegendPlacement = 'right',
 	breakpoint: LegendBandBreakpoint = 'sm',
@@ -118,7 +118,7 @@ export function rangeLegendBeside(
  * @internal
  */
 export function resolveRangeLegend(
-	legend: boolean | ChartLegendPlacement | ChartRangeLegendConfig | undefined,
+	legend: boolean | ChartLegendPlacement | ChartRangeLegendOptions | undefined,
 	width: number,
 	height: number,
 	defaultPlacement: ChartLegendPlacement = 'right',

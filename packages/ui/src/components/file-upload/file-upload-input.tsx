@@ -19,7 +19,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
 import { FileUploadHiddenInput } from './file-upload-hidden-input'
 import { fileUploadMessages } from './file-upload-messages'
 import { formatFileNames, selectionSummary } from './file-upload-utilities'
-import type { FileUploadSharedProps } from './types'
+import type { FileUploadBaseProps } from './types'
 import { splitProps, useFileUploadState } from './use-file-upload-state'
 
 /**
@@ -27,7 +27,7 @@ import { splitProps, useFileUploadState } from './use-file-upload-state'
  * The root `<div>` takes the rest. The field takes no children, and `defaultValue` holds files.
  */
 export type FileUploadInputProps = Omit<ComponentProps<'div'>, 'defaultValue' | 'children'> &
-	FileUploadSharedProps & {
+	FileUploadBaseProps & {
 		/**
 		 * The density step of the field. Omit it to take the step of the nearest
 		 * density scope. A step makes the field a density scope.

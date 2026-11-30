@@ -1,6 +1,6 @@
 import { resolveContextMenuEntries } from '../../../components/context-menu/context-menu-merge'
 import type { ContextMenuEntry, ContextMenuItem } from '../../../components/context-menu/types'
-import type { ChartContextMenuConfig } from './chart-context-menu'
+import type { ChartContextMenuOptions } from './chart-context-menu'
 
 /** The key of a default item of the chart menu. @internal */
 export type ChartMenuDefaultKey =
@@ -41,7 +41,7 @@ export function chartMenuDefaultKeys(fullscreen: boolean, readout: boolean): Cha
  * @internal
  */
 export function chartMenuEntries(
-	config: Pick<ChartContextMenuConfig, 'items' | 'defaultItems' | 'insert'> | undefined,
+	config: Pick<ChartContextMenuOptions, 'items' | 'defaultItems' | 'insert'> | undefined,
 	defaults: ContextMenuEntry[],
 ): ContextMenuEntry[] {
 	const items = config?.items

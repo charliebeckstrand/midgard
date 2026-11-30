@@ -13,14 +13,14 @@
 
 import type { AccessibleName } from '../../../types/accessible-name'
 import type { Orientation } from '../../../types/orientation'
-import type { CartesianAxes, ChartValueAxisId } from './chart-axes/schema'
+import type { ChartCartesianAxesOptions, ChartValueAxisId } from './chart-axes/schema'
 import type { ChartSeriesColor } from './chart-color/palette'
-import type { ChartContextMenuConfig } from './chart-context-menu'
-import type { Crosshair } from './chart-crosshair'
+import type { ChartContextMenuOptions } from './chart-context-menu'
+import type { ChartCrosshairOptions } from './chart-crosshair'
 import type { ChartAspectRatio } from './chart-frame/sizing'
 import type {
-	ChartCartesianLegendConfig,
-	ChartLegendConfig,
+	ChartCartesianLegendOptions,
+	ChartLegendOptions,
 	ChartLegendPlacement,
 } from './chart-legend/schema'
 import type {
@@ -29,7 +29,7 @@ import type {
 	ChartReferenceLine,
 	ChartReferenceValue,
 } from './chart-reference'
-import type { ChartTooltipConfig } from './chart-tooltip'
+import type { ChartTooltipOptions } from './chart-tooltip'
 
 /** A key of `T` naming the field a chart reads from each datum. */
 export type DataKey<T> = keyof T & string
@@ -281,11 +281,11 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 *   the chart's own container is wide enough for both, and stacks under the
 	 *   plot below that width.
 	 *
-	 * The object form ({@link ChartLegendConfig}) names a
+	 * The object form ({@link ChartLegendOptions}) names a
 	 * `placement` and an `inert` flag together: an inert legend is a static key,
 	 * its switches shed.
 	 */
-	legend?: boolean | ChartLegendPlacement | ChartLegendConfig
+	legend?: boolean | ChartLegendPlacement | ChartLegendOptions
 	/**
 	 * The controlled set of the legend items that are switched off, by the key
 	 * of each item. Pair it with {@link ChartBaseProps.onHiddenItemsChange}.
@@ -336,7 +336,7 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * hover speaks nothing.
 	 * @defaultValue true
 	 */
-	tooltip?: boolean | ChartTooltipConfig
+	tooltip?: boolean | ChartTooltipOptions
 	/**
 	 * Animates the marks in on mount with Framer Motion, honoring
 	 * `prefers-reduced-motion` through the `ReducedMotion` primitive. Where present,
@@ -394,14 +394,15 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * the heatmap, a chart with no title, or a spark chart, puts it in the top end
 	 * corner of the chart.
 	 *
-	 * Pass a config to add custom `items` (each a `{ label, icon, onAction }`).
+	 * Pass the options to add custom `items` (each a `{ label, icon, onAction }`).
 	 * Place them `'before'` or `'after'` the defaults, or drop the defaults with
 	 * `defaultItems: false`. A separator divides the two groups when both show. Set
 	 * `downloadLegend: false` to export images without the legend. `false` disables
 	 * the menu and the hold, leaving the browser's native menu.
-	 * @see {@link ChartContextMenuConfig}
+	 * @defaultValue true
+	 * @see {@link ChartContextMenuOptions}
 	 */
-	contextMenu?: ChartContextMenuConfig | false
+	contextMenu?: boolean | ChartContextMenuOptions
 	className?: string
 }
 
@@ -430,9 +431,9 @@ export type CartesianFrameProps = {
 	 * (`{ min, max, format, title, grid }`). An omitted key keeps that axis's
 	 * defaults, so a chart names only the axes it tunes.
 	 * @defaultValue true
-	 * @see {@link CartesianAxes}
+	 * @see {@link ChartCartesianAxesOptions}
 	 */
-	axes?: boolean | CartesianAxes
+	axes?: boolean | ChartCartesianAxesOptions
 	/**
 	 * Shows the legend. Defaults to on for two or more entries and off for one:
 	 * a single series is already named by the chart's accessible name. The
@@ -447,7 +448,7 @@ export type CartesianFrameProps = {
 	 *   the chart's own container is wide enough for both, and stacks under the
 	 *   plot below that width.
 	 *
-	 * The object form ({@link ChartCartesianLegendConfig}) names a `placement`,
+	 * The object form ({@link ChartCartesianLegendOptions}) names a `placement`,
 	 * an `inert` flag, and `references` together. An inert legend is a static
 	 * key, its switches shed. `references` names the reference rules in the
 	 * legend in place of their labels on the plot, as chips or as notes. Above or
@@ -455,14 +456,14 @@ export type CartesianFrameProps = {
 	 * side panel, they take a section under the series. A legend that is off
 	 * names no rule, so each rule keeps its label.
 	 */
-	legend?: boolean | ChartLegendPlacement | ChartCartesianLegendConfig
+	legend?: boolean | ChartLegendPlacement | ChartCartesianLegendOptions
 	/**
 	 * Draws a hover crosshair. `true` (the shorthand) draws both rules: a horizontal
-	 * value rule and a vertical category rule. A {@link Crosshair} object snaps
+	 * value rule and a vertical category rule. A {@link ChartCrosshairOptions} object snaps
 	 * them to the nearest point (`snap`), or drops one (`x` / `y` set `false`).
 	 * Opt-in: nothing is drawn unless set.
 	 */
-	crosshair?: boolean | Crosshair
+	crosshair?: boolean | ChartCrosshairOptions
 	/**
 	 * Reference lines drawn across the plot. A {@link ChartReferenceValue} sits
 	 * at a fixed value: a target, a threshold, or an average the marks read

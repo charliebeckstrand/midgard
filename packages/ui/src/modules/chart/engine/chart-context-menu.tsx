@@ -32,7 +32,7 @@ import {
 import { chartMenuName, chartMessages } from './chart-messages'
 import { ChartFullscreenContext, ChartMenuContext } from './context'
 import type { ChartReadoutSource } from './types'
-import { useChartMenuShown } from './use-chart-menu-shown'
+import { resolveChartContextMenu, useChartMenuShown } from './use-chart-menu-shown'
 
 /**
  * The mark the pointer was over when the right-click landed. A menu item can act on that mark,
@@ -59,7 +59,7 @@ export type ChartContextMenuTarget = {
 }
 
 /**
- * The outcome of one image export, delivered to {@link ChartContextMenuConfig.onExport}.
+ * The outcome of one image export, delivered to {@link ChartContextMenuOptions.onExport}.
  *
  * Shaped like the form's `SubmitOutcome`, because it answers the same question: the operation
  * finished, and the caller needs to know which way. `type` is on both arms, so a caller that
@@ -74,7 +74,7 @@ export type ChartExportOutcome =
  * (custom `items`, `defaultItems`, `insert`) plus the chart's own export
  * options.
  */
-export type ChartContextMenuConfig = Omit<ContextMenuConfig, 'items'> & {
+export type ChartContextMenuOptions = Omit<ContextMenuConfig, 'items'> & {
 	/**
 	 * Custom entries to add to the menu, rendered in array order.
 	 *
@@ -172,9 +172,9 @@ export type ChartContextMenuProps = {
 	/**
 	 * The caller's configuration: custom items, whether to keep the defaults,
 	 * where the custom block sits, and whether image downloads keep the legend.
-	 * `false` suppresses the menu; `undefined` shows the defaults alone.
+	 * `false` removes the menu; `true` or `undefined` shows the defaults alone.
 	 */
-	contextMenu: ChartContextMenuConfig | false | undefined
+	contextMenu: boolean | ChartContextMenuOptions | undefined
 	/** The chart root, read on an image-export action to rasterize the whole chart. */
 	rootRef: RefObject<HTMLDivElement | null>
 	/**
@@ -247,7 +247,7 @@ function exportCsv(source: ChartReadoutSource | null): string {
 /**
  * The chart family's right-click menu and fullscreen view. Wraps a chart in a
  * {@link ContextMenu} whose default actions merge with any caller
- * {@link ChartContextMenuConfig}. Those actions are Fullscreen, then (with a
+ * {@link ChartContextMenuOptions}. Those actions are Fullscreen, then (with a
  * readout) View data / Copy data, then Download PNG / JPG and (with a readout)
  * Download CSV. Fullscreen opens a large
  * dialog holding a live, re-mounted copy of the chart, centered at its aspect
@@ -292,9 +292,9 @@ export function ChartContextMenu({
 
 	const intl = useIntl()
 
-	const config = contextMenu === false ? undefined : contextMenu
+	const options = resolveChartContextMenu(contextMenu)
 
-	const items = config?.items
+	const items = options?.items
 
 	// Each render of the host renders this component. In the chart frame, that is a
 	// mark crossing, a legend or reference emphasis, or a right-click. A pointer move
@@ -311,9 +311,9 @@ export function ChartContextMenu({
 		[items, targetIndex, nameTarget, readout],
 	)
 
-	const includeLegend = config?.downloadLegend ?? true
+	const includeLegend = options?.downloadLegend ?? true
 
-	const onFullscreenChange = config?.onFullscreenChange
+	const onFullscreenChange = options?.onFullscreenChange
 
 	// The actions below only test whether a fullscreen copy exists; keying them on the
 	// element's identity would bust them on any re-render that mints a fresh one.
@@ -336,7 +336,7 @@ export function ChartContextMenu({
 	// memo, and an inline `contextMenu={{ onExport }}` gives a new callback on each
 	// render of the caller. The memo would then build its items and five icons again
 	// each time.
-	const reportExport = useStableEvent((outcome: ChartExportOutcome) => config?.onExport?.(outcome))
+	const reportExport = useStableEvent((outcome: ChartExportOutcome) => options?.onExport?.(outcome))
 
 	const exportImage = useCallback(
 		async (type: ChartImageType, extension: string): Promise<void> => {
@@ -488,13 +488,13 @@ export function ChartContextMenu({
 	// touch screen can show beside the hold. A press of the button lands on no
 	// mark, so a function-form `items` gets `index: null` there, not the mark of
 	// an earlier right-click.
-	const defaultItems = config?.defaultItems
+	const defaultItems = options?.defaultItems
 
-	const insert = config?.insert
+	const insert = options?.insert
 
-	const button = config?.button ?? false
+	const button = options?.button ?? false
 
-	const capped = config?.capped
+	const capped = options?.capped
 
 	const entries = useMemo(
 		() => chartMenuEntries({ items, defaultItems, insert }, defaults),

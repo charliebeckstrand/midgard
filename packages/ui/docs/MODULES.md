@@ -40,7 +40,7 @@ import { MapPlat } from 'ui/modules/map'
 
 > A legend above or below the plot puts the reference lines under the chart, out of its aspect box. They take no height from the plot. Their row of chips wraps to as many lines as it needs, with no `+N` chip, and it is a toolbar of its own. A side panel shows the lines in a section with a heading.
 
-> `ChartLegendReferenceConfig` is the object form of `legend.references`. A chip shows the label and then the value or the category of its line. Its swatch runs in the direction of the line. With `value: false`, a chip shows the label alone, for a label that already holds the value.
+> `ChartLegendReferenceOptions` is the object form of `legend.references`. A chip shows the label and then the value or the category of its line. Its swatch runs in the direction of the line. With `value: false`, a chip shows the label alone, for a label that already holds the value.
 
 > With `variant: 'notes'`, each line is a note with its value and its `description`. A note toggles its line, as a chip does. Under the chart, the notes are a toolbar of their own, and the arrow keys move between them. In a side panel, the arrow keys move from the series to the notes.
 

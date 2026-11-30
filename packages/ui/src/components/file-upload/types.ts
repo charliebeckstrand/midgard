@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { FileRejection } from './file-upload-utilities'
 
 /** What every file-upload component takes: the value binding, the accept and limit rules, and the selection reports. @internal */
-export type FileUploadSharedProps = {
+export type FileUploadBaseProps = {
 	/**
 	 * Binds the selection to an enclosing Form field. `Form.defaultValues` seeds
 	 * a `File[]`. The hidden file input stays nameless.
