@@ -296,14 +296,29 @@ export const wysiwygHeadingLevels: readonly {
 ]
 
 /**
- * Each shortcut of the editor: the shortcut of each action, and of each
- * heading level. A key before the editor loads is held when it is one of them.
+ * The shortcuts that move a list item one level in (`sink`) and one level out
+ * (`lift`): `$mod+]` and `$mod+[`, as in Google Docs and Notion. They have no
+ * toolbar button. Tab does not nest, because it leaves the field (WCAG
+ * 2.1.2).
+ *
+ * @internal
+ */
+export const wysiwygListShortcuts = {
+	sink: { key: ']' },
+	lift: { key: '[' },
+} as const satisfies Record<'sink' | 'lift', WysiwygShortcut>
+
+/**
+ * Each shortcut of the editor: the shortcut of each action, of each heading
+ * level, and of each list move. A key before the editor loads is held when it
+ * is one of them.
  *
  * @internal
  */
 export const WYSIWYG_SHORTCUTS: readonly WysiwygShortcut[] = [
 	...WYSIWYG_ACTIONS.flatMap((action) => wysiwygActions[action].shortcut ?? []),
 	...wysiwygHeadingLevels.map((entry) => entry.shortcut),
+	...Object.values(wysiwygListShortcuts),
 ]
 
 /**

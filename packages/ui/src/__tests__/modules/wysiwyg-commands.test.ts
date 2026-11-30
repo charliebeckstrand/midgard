@@ -8,6 +8,7 @@ import {
 	headingToParagraph,
 	isHeadingActive,
 	linkDraft,
+	moveListItems,
 	pasteLink,
 	setHeadingLevel,
 	setLink,
@@ -423,4 +424,49 @@ describe('the heading levels', () => {
 		// A selection is a delete, not a change of the block.
 		expect(run(buildState('## Title', 1, 3), headingToParagraph).ran).toBe(false)
 	})
+})
+
+/**
+ * Puts the caret at the end of the first block whose text is `text`, moves its
+ * list item, and gives if the command took the key, and the Markdown after it.
+ */
+function moveItem(source: string, text: string, direction: 'sink' | 'lift'): [boolean, string] {
+	let state = EditorState.create({ doc: parseMarkdown(source) })
+
+	let caret = -1
+
+	state.doc.descendants((node, pos) => {
+		if (caret < 0 && node.isTextblock && node.textContent === text) caret = pos + node.nodeSize - 1
+	})
+
+	state = state.apply(state.tr.setSelection(TextSelection.create(state.doc, caret)))
+
+	const ran = moveListItems(direction)(state, (tr) => {
+		state = state.apply(tr)
+	})
+
+	return [ran, serializeMarkdown(state.doc)]
+}
+
+describe('the list moves', () => {
+	it.each([
+		['- a\n- b', 'b', 'sink', '- a\n  - b'],
+		['- a\n  - b', 'b', 'lift', '- a\n- b'],
+		['1. a\n2. b\n3. c', 'b', 'sink', '1. a\n   1. b\n2. c'],
+		['- a\n- b', 'b', 'lift', '- a\n\nb'],
+	])('moves the item of %j at %j on %s', (source, text, direction, markdown) => {
+		expect(moveItem(source, text, direction as 'sink' | 'lift')).toEqual([true, markdown])
+	})
+
+	// The key does not go to the browser, where `$mod+[` can go back a page.
+	it('takes the key in a list where the item cannot move', () => {
+		expect(moveItem('- a\n- b', 'a', 'sink')).toEqual([true, '- a\n- b'])
+	})
+
+	it.each(['sink', 'lift'] as const)(
+		'leaves the key to the browser out of a list on %s',
+		(direction) => {
+			expect(moveItem('a', 'a', direction)).toEqual([false, 'a'])
+		},
+	)
 })
