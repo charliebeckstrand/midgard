@@ -106,7 +106,7 @@ export function IndexRail({
 
 	const entries = getEntries(groups)
 
-	const { active, jump } = useRailActive(sections, entries, bodyRef, trackRef)
+	const { active, slot, jump } = useRailActive(sections, entries, bodyRef, trackRef)
 
 	const { revealed, from, bubble, pointed, at, handlers } = useRailGesture(entries, jump)
 
@@ -136,6 +136,8 @@ export function IndexRail({
 							group={group}
 							icons={icons}
 							active={shown}
+							slot={slot}
+							pointed={pointed}
 							revealed={group.section === revealed}
 							from={from}
 						/>

@@ -140,7 +140,7 @@ const READ_RAIL_DOT = `(() => {
 	const disc = dot.getBoundingClientRect()
 	return {
 		mark: mark.dataset.mark,
-		offset: Math.round(disc.top + disc.height / 2 - (box.top + box.height / 2)),
+		offset: Math.round(disc.top + disc.height / 2 - (box.top + box.height / 2)) || 0,
 	}
 })()`
 
@@ -164,14 +164,17 @@ describe('the dot of the index rail of the docs build', () => {
 		expect(hydrated).toEqual(painted)
 	})
 
-	// Button is the last of four pages with B, so the line of the body is past the
-	// stop of B. The dot stays at the center of the mark until the body scrolls.
-	it('stays at the center of the current letter after hydration', async (context) => {
+	// Button is the last of four pages with B, so the server paints the dot in the
+	// last quarter of the mark, below its center. The dot stays there until the
+	// body scrolls.
+	it('stays at the share of the current page after hydration', async (context) => {
 		const { expect } = context
 
 		const { painted, hydrated } = await readBoth<RailDot>(context, '/button', 1280, READ_RAIL_DOT)
 
-		expect(painted).toEqual({ mark: 'components/B', offset: 0 })
+		expect(painted?.mark).toBe('components/B')
+
+		expect(painted?.offset).toBeGreaterThan(0)
 
 		expect(hydrated).toEqual(painted)
 	})

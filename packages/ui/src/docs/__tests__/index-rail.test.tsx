@@ -296,8 +296,15 @@ describe('bandAt', () => {
 })
 
 describe('getLetters', () => {
-	it('gives each letter that starts a page once, in alphabetical order', () => {
-		expect(getLetters(COMPONENTS)).toEqual(['A', 'B', 'C', 'E', 'L', 'U'])
+	it('gives each letter that starts a page once, in alphabetical order, with the count of its pages', () => {
+		expect(getLetters(COMPONENTS)).toEqual([
+			{ letter: 'A', pages: 2 },
+			{ letter: 'B', pages: 2 },
+			{ letter: 'C', pages: 2 },
+			{ letter: 'E', pages: 1 },
+			{ letter: 'L', pages: 1 },
+			{ letter: 'U', pages: 1 },
+		])
 	})
 })
 
@@ -312,7 +319,15 @@ describe('getGroups', () => {
 	it('gives each section, with the letters of each open section', () => {
 		expect(getGroups(SECTIONS, isModules, undefined)).toEqual([
 			{ section: 'components', letters: [] },
-			{ section: 'modules', letters: ['C', 'E', 'F', 'G'] },
+			{
+				section: 'modules',
+				letters: [
+					{ letter: 'C', pages: 1 },
+					{ letter: 'E', pages: 1 },
+					{ letter: 'F', pages: 1 },
+					{ letter: 'G', pages: 1 },
+				],
+			},
 		])
 	})
 
@@ -370,8 +385,8 @@ describe('readingLine', () => {
 
 describe('dotAt', () => {
 	const STOPS = [
-		{ line: 10, center: 34 },
-		{ line: 90, center: 46 },
+		{ line: 10, y: 34 },
+		{ line: 90, y: 46 },
 	]
 
 	it('moves the dot between two stops in proportion to the line', () => {
@@ -394,7 +409,13 @@ describe('getEntries', () => {
 		expect(
 			getEntries([
 				{ section: 'components', letters: [] },
-				{ section: 'modules', letters: ['C', 'E'] },
+				{
+					section: 'modules',
+					letters: [
+						{ letter: 'C', pages: 1 },
+						{ letter: 'E', pages: 3 },
+					],
+				},
 			]),
 		).toEqual([
 			{ section: 'components' },
@@ -532,9 +553,10 @@ describe('IndexRail', () => {
 	})
 
 	// Before the last view, the line is at the top. At 50 px, it is between the
-	// stop of A (10 px, the center of its mark at 34 px) and the stop of B (90 px,
-	// at 46 px), so the dot is 6 px below the center of A.
-	it('moves the dot with each pixel of the scroll, from the center of its mark', () => {
+	// stop of A (10 px, the top of its mark at 28 px) and the stop of B (90 px,
+	// at 40 px), so the dot is at 34 px. Its home is the share of Accordion, the
+	// first of the two pages of A, at 31 px, so the dot is 3 px below its home.
+	it('moves the dot with each pixel of the scroll, from its home', () => {
 		const { body, rail, active } = renderSidebar()
 
 		const dot = () => rail.querySelector<HTMLElement>('[data-slot="index-rail-dot"]')
@@ -545,18 +567,20 @@ describe('IndexRail', () => {
 
 		expect(active()).toBe('components/A')
 
-		expect(dot()?.style.translate).toBe('0px 6px')
+		expect(dot()?.style.translate).toBe('0px 3px')
 
 		body.scrollTop = 70
 
 		fireEvent.scroll(body)
 
-		expect(dot()?.style.translate).toBe('0px 9px')
+		expect(dot()?.style.translate).toBe('0px 6px')
 	})
 
-	// UI, the last component, is at the line at 270 px. The dot stays on U of the
-	// components until the line comes to the modules, and then it glides across
-	// the icon of the modules to their first letter.
+	// At 270 px, the line is at 360 px, three quarters of the way through UI, the
+	// last component: the dot is 3 px below the center of U, on the way to its
+	// bottom. When the line comes to the modules, the dot glides across the icon
+	// of the modules to the top of their first letter, and it stays there while
+	// the title of the modules goes past the line.
 	it('glides the dot to the first letter of the next section', () => {
 		const { body, rail, active } = renderSidebar()
 
@@ -568,7 +592,7 @@ describe('IndexRail', () => {
 
 		expect(active()).toBe('components/U')
 
-		expect(dot()?.style.translate).toBe('')
+		expect(dot()?.style.translate).toBe('0px 3px')
 
 		expect(dot()).not.toHaveAttribute('data-gliding')
 
@@ -580,7 +604,22 @@ describe('IndexRail', () => {
 
 		expect(dot()).toHaveAttribute('data-gliding')
 
-		expect(dot()?.style.translate).toBe('')
+		expect(dot()?.style.translate).toBe('0px -6px')
+	})
+
+	// Button is the second of the two pages of B, so the server markup puts the
+	// dot at the center of the second half of the mark.
+	it('renders the dot at the share of the current page in the server markup', () => {
+		const markup = document.createElement('div')
+
+		markup.innerHTML = renderToString(sidebar(PAGES, '/button'))
+
+		const dot = markup.querySelector('[data-slot="index-rail-dot"]')
+
+		expect(readMark(dot?.closest('[data-mark]') ?? null)).toBe('components/B')
+
+		// The box of the home of the dot holds the box of its exit.
+		expect(dot?.parentElement?.parentElement?.getAttribute('style')).toBe('top:75%')
 	})
 
 	it('renders the mark of the current page in the server markup', () => {
@@ -871,6 +910,35 @@ describe('IndexRail', () => {
 			release(track)
 
 			expect(washed()).toBe(false)
+		})
+
+		it('gives the icon under a mouse a wash', () => {
+			const { rail, track } = renderSidebar()
+
+			const washed = (section: string) =>
+				rail
+					.querySelector(`[data-mark="${section}"] > span`)
+					?.className.includes(sectionTint(section).wash)
+
+			const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(7) })
+
+			expect(washed('modules')).toBe(true)
+
+			expect(washed('components')).toBe(false)
+
+			fireEvent.pointerMove(track, { ...mouse, clientY: inBand(2) })
+
+			expect(washed('modules')).toBe(false)
+
+			fireEvent.pointerMove(track, { ...mouse, clientY: inBand(0) })
+
+			expect(washed('components')).toBe(true)
+
+			fireEvent.pointerLeave(track, mouse)
+
+			expect(washed('components')).toBe(false)
 		})
 
 		it('shows the dots of the section under a hold only, and moves them with a slide', async ({

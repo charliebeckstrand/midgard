@@ -1,11 +1,11 @@
 import { type RefObject, use, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { PathnameContext } from '../../../primitives/current/context.ts'
 import { forceStyleFlush } from '../../../utilities/force-style-flush.ts'
-import { currentMark, getStops, markAt, scrollToEntry } from './body.ts'
-import { dotAt, type RailEntry, type RailSection, readingLine, toKey } from './model.ts'
+import { currentPage, getStops, homeSlot, markAt, pageLine, scrollToEntry } from './body.ts'
+import { dotAt, getInitial, type RailEntry, type RailSection, readingLine, toKey } from './model.ts'
 
 /**
- * Puts `dot` at `offset` px from the center of its mark, and makes its next
+ * Puts `dot` at `offset` px from its home, and makes its next
  * move a glide (`data-gliding`). The glide ends with its transition. Under a
  * reduced-motion preference, the dot has no transition, so it moves at once.
  */
@@ -26,23 +26,25 @@ const readLine = (body: HTMLElement) =>
 	readingLine(body.scrollTop, body.clientHeight, body.scrollHeight)
 
 /**
- * The active mark of the index rail, and the place of its dot. The active
- * mark is the key of the item at the line of `bodyRef` (`readingLine`), or of
- * the last jump. `jump` scrolls the body to an entry and makes its mark active.
+ * The active mark of the index rail, the home of its dot, and the place of
+ * the dot. The active mark is the key of the item at the line of `bodyRef`
+ * (`readingLine`), or of the last jump. `jump` scrolls the body to an entry and
+ * makes its mark active.
  *
  * The dot is in the active mark. In a section, it moves with the scroll of the
- * body, in each frame, from the center of one letter to the center of the next
- * (`getStops`, `dotAt`). Thus a letter that no page starts with does not stop
- * the dot, and the dot has no delay. It moves with no animation, so it stays
- * with the finger. When the item at the line goes into another section, the
- * dot glides across the icon or the gap to the first letter of that section,
- * in the tint of that section.
+ * body, in each frame, through the pages of each letter, and each page has an
+ * equal share of the mark of its letter (`getStops`, `dotAt`). Thus a letter
+ * that no page starts with does not stop the dot, the dot has no delay, and it
+ * moves until the last page of the section leaves the line. It moves with no
+ * animation, so it stays with the finger. When the item at the line goes into
+ * another section, the dot glides across the icon or the gap to the first
+ * letter of that section, in the tint of that section.
  *
- * The rail starts on the mark of the current page, so the server markup paints
- * it. The first layout puts the current row at the top of the body
- * (`SidebarItem`), so the mark at the top is that mark. The mark stays, with
- * its dot at its center, until the body scrolls, as after a jump, because a
- * page near the end of the body cannot come to the top.
+ * The rail starts on the mark of the current page, with the dot at the share
+ * of that page (`homeSlot`), so the server markup paints it. The first layout
+ * puts the current row at the top of the body (`SidebarItem`), so the mark at
+ * the top is that mark. The mark and the dot stay until the body scrolls, as
+ * after a jump, because a page near the end of the body cannot come to the top.
  */
 export function useRailActive(
 	sections: readonly RailSection[],
@@ -52,26 +54,31 @@ export function useRailActive(
 ) {
 	const paths = use(PathnameContext)
 
-	// The key of the page that is current at the mount. The server and the
-	// hydration read the same path, so they render the same mark.
-	const [mountMark] = useState(() => currentMark(sections, paths))
+	// The page that is current at the mount. The server and the hydration read
+	// the same path, so they render the same mark and the same home.
+	const [mountPage] = useState(() => currentPage(sections, paths))
+
+	const mountMark =
+		mountPage && toKey({ section: mountPage.category, letter: getInitial(mountPage) })
 
 	const [active, setActive] = useState(mountMark)
 
-	// The scroll position that the last jump, or the mount, gave the body. The
-	// mark of the jump stays active while the body stays there, because the
-	// body cannot bring a page near its end to the top. A scroll to another
-	// position clears it.
-	const rest = useRef<number | undefined>(undefined)
+	const slot = homeSlot(sections, active, mountPage?.path)
+
+	// The scroll position that the last jump, or the mount, gave the body, and
+	// the line of the first page of the jump. The mark of the jump stays active
+	// while the body stays there, because the body cannot bring a page near its
+	// end to the top, and the dot stays at the share of that page. After the
+	// mount, the dot stays at its home. A scroll to another position clears it.
+	const rest = useRef<{ scrollTop: number; line?: number } | undefined>(undefined)
 
 	// The section of the dot and its place on the track at the last placement.
 	const placed = useRef<{ section: string; y: number } | undefined>(undefined)
 
-	// Moves the dot from the center of its mark to its place for the line of the
-	// body, between the stops of the section of its mark. Thus the dot moves
-	// with the scroll in its section, and it stays at the first or the last
-	// letter of the section outside them. While the body rests where a jump or
-	// the mount left it, the dot stays at the center of its mark.
+	// Moves the dot from its home to its place for the line of the body,
+	// between the stops of the section of its mark. Thus the dot moves with the
+	// scroll in its section, and it stays at the top of the first letter or the
+	// bottom of the last letter outside them.
 	//
 	// When the mark of the dot goes into another section, the dot glides from
 	// its last place, across the icon or the gap, to its new place.
@@ -90,24 +97,25 @@ export function useRailActive(
 
 		const host = mark.getBoundingClientRect()
 
-		const center = (host.top + host.bottom) / 2 - track.getBoundingClientRect().top
+		const home = host.top + slot * host.height - track.getBoundingClientRect().top
 
 		const letters = entries.filter(
 			(entry) => entry.section === section && entry.letter !== undefined,
 		)
 
-		const y =
-			rest.current === body.scrollTop
-				? center
-				: (dotAt(readLine(body), getStops(body, track, letters)) ?? center)
+		const still = rest.current?.scrollTop === body.scrollTop ? rest.current : undefined
+
+		const line = still ? still.line : readLine(body)
+
+		const y = line === undefined ? home : (dotAt(line, getStops(body, track, letters)) ?? home)
 
 		const from = placed.current
 
 		placed.current = { section, y }
 
-		if (from && from.section !== section && from.y !== y) glide(dot, from.y - center)
+		if (from && from.section !== section && from.y !== y) glide(dot, from.y - home)
 
-		dot.style.translate = y === center ? '' : `0 ${y - center}px`
+		dot.style.translate = y === home ? '' : `0 ${y - home}px`
 	})
 
 	// A layout effect, before the placement below: the mount sets the rest of the
@@ -119,7 +127,7 @@ export function useRailActive(
 		if (!body) return
 
 		const follow = () => {
-			if (rest.current === body.scrollTop) return
+			if (rest.current?.scrollTop === body.scrollTop) return
 
 			rest.current = undefined
 
@@ -131,7 +139,7 @@ export function useRailActive(
 		// The mark of the current page stays at the first scroll of the body.
 		// Without one, the rail reads the mark at the top.
 		if (mountMark === undefined) follow()
-		else rest.current = body.scrollTop
+		else rest.current = { scrollTop: body.scrollTop }
 
 		body.addEventListener('scroll', follow, { passive: true })
 
@@ -151,10 +159,10 @@ export function useRailActive(
 
 		scrollToEntry(body, entry)
 
-		rest.current = body.scrollTop
+		rest.current = { scrollTop: body.scrollTop, line: pageLine(body, entry) }
 
 		setActive(toKey(entry))
 	}
 
-	return { active, jump }
+	return { active, slot, jump }
 }

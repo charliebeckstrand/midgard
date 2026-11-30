@@ -32,6 +32,15 @@ const closed = { height: 0, minHeight: 0 }
 const dotExit = { scale: 0 }
 
 /**
+ * The flex of the mark of a letter with `pages` pages. Each mark has
+ * `MIN_DOT` first, and the marks share the rest of the height of the section by
+ * the count of their pages. Thus the dot moves through each page at the same
+ * speed. Each mark shrinks by the same amount when the section shrinks or
+ * collapses.
+ */
+const share = (pages: number) => ({ flex: `${pages} 1 ${MIN_DOT}rem` })
+
+/**
  * One section of the index rail: the mark of its icon, and after it the marks
  * of its letters. Without `icons`, the mark of the section is a gap that
  * hides the icon, and the root class of a choice with icons can show the icon
@@ -39,10 +48,13 @@ const dotExit = { scale: 0 }
  * `active` mark has `data-active`.
  *
  * At rest, the letters draw a line, and the dot of the `active` letter is on
- * it. The scroll of the body moves the dot along the line, also into another
- * section (`useRailActive`). While the section is `revealed`, the dot of each letter
+ * it, at its home: `slot`, a part of the height of the mark from its top. The
+ * scroll of the body moves the dot along the line, also into another section
+ * (`useRailActive`). The mark of each letter is as high as its share of the
+ * pages of the section. While the section is `revealed`, the dot of each letter
  * shows in place of the line, from the letter `from` outward (-1 is the
- * icon), and the icon of an active section has a wash.
+ * icon), and the icon of an active section has a wash. The icon under a mouse
+ * (`pointed`) has the wash too.
  *
  * The letters open and close with the height of the sidebar list, on the
  * same curve (`ugoki.collapse`). Each letter shares the height of the
@@ -53,18 +65,25 @@ export function RailSectionMarks({
 	group,
 	icons,
 	active,
+	slot,
+	pointed,
 	revealed,
 	from,
 }: {
 	group: RailGroup
 	icons: boolean
 	active: string | undefined
+	slot: number
+	pointed: string | undefined
 	revealed: boolean
 	from: number
 }) {
 	const { section, letters } = group
 
 	const { ink, wash } = sectionTint(section)
+
+	// The icon has a wash while it is current in a revealed section, or under a mouse.
+	const washed = (active === section && revealed) || pointed === section
 
 	return (
 		<>
@@ -80,7 +99,7 @@ export function RailSectionMarks({
 						'h-full max-h-6 w-6 items-center justify-center rounded-md',
 						icons ? 'flex' : 'hidden',
 						ink,
-						active === section && revealed && `${wash} ${sen.forced.outline}`,
+						washed && `${wash} ${sen.forced.outline}`,
 					)}
 				>
 					<Icon icon={sectionIcon(section)} size={16} />
@@ -97,7 +116,7 @@ export function RailSectionMarks({
 						exit={closed}
 						transition={ugoki.collapse.slide.transition}
 					>
-						{letters.map((letter, index) => {
+						{letters.map(({ letter, pages }, index) => {
 							const key = toKey({ section, letter })
 
 							return (
@@ -105,7 +124,8 @@ export function RailSectionMarks({
 									key={key}
 									data-mark={key}
 									data-active={dataAttr(active === key)}
-									className="relative flex min-h-0 flex-1 items-center justify-center"
+									className="relative flex min-h-0 items-center justify-center"
+									style={share(pages)}
 								>
 									{/* The dot of the letter, in the soft tint of its section. The bubble shows its letter. */}
 									<m.span
@@ -120,26 +140,29 @@ export function RailSectionMarks({
 									/>
 									{/* The dot of the current letter, in the solid tint of its section. It is
 									in the mark, so the first paint puts it there also when the root hides the
-									letters of a closed section above it. The scroll of the body moves it from
-									the center of the mark (`useRailActive`). A box around it scales it out on
-									the curve of the collapse, so the dot leaves with the line. */}
+									letters of a closed section above it. A box of no height puts it at its
+									home, and the scroll of the body moves it from there (`useRailActive`). A
+									box around it scales it out on the curve of the collapse, so the dot
+									leaves with the line. */}
 									{active === key && (
-										<m.span
-											className="absolute inset-0"
-											initial={false}
-											exit={dotExit}
-											transition={ugoki.collapse.slide.transition}
-										>
-											<span
-												data-slot="index-rail-dot"
-												className={cn(
-													'pointer-events-none absolute inset-0 m-auto size-1.75 rounded-full bg-current',
-													// The glide to another section (`useRailActive`), on the curve of the spring of an active indicator.
-													'motion-safe:data-gliding:transition-[translate] motion-safe:data-gliding:duration-300 motion-safe:data-gliding:ease-[cubic-bezier(0.22,1,0.36,1)]',
-													sen.forced.mark,
-												)}
-											/>
-										</m.span>
+										<span className="absolute inset-x-0 h-0" style={{ top: `${slot * 100}%` }}>
+											<m.span
+												className="absolute inset-0"
+												initial={false}
+												exit={dotExit}
+												transition={ugoki.collapse.slide.transition}
+											>
+												<span
+													data-slot="index-rail-dot"
+													className={cn(
+														'pointer-events-none absolute inset-0 m-auto size-1.75 rounded-full bg-current',
+														// The glide to another section (`useRailActive`), on the curve of the spring of an active indicator.
+														'motion-safe:data-gliding:transition-[translate] motion-safe:data-gliding:duration-300 motion-safe:data-gliding:ease-[cubic-bezier(0.22,1,0.36,1)]',
+														sen.forced.mark,
+													)}
+												/>
+											</m.span>
+										</span>
 									)}
 								</span>
 							)
