@@ -16,7 +16,6 @@ import {
 } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
 import { isTypeaheadKey } from '../../hooks/a11y/use-typeahead'
-import { useAriaIds } from '../../hooks/use-aria-ids'
 import type { FloatingPlacement } from '../../hooks/use-floating-panel'
 import { useFloatingUI } from '../../hooks/use-floating-ui'
 import { useSelectableValueChange } from '../../hooks/use-selectable-value-change'
@@ -256,15 +255,6 @@ export function Listbox<T>({
 	const control = useControl()
 	const surface = useControlSurface()
 
-	// An `aria-labelledby` hides the native label of the Field, so the Field label
-	// joins it. Without a consumer id, the trigger takes no `aria-labelledby`, and
-	// the Field label names it through its `for`.
-	const labelledBy = useAriaIds(ariaLabelledby && control?.labelledBy, ariaLabelledby)
-
-	// In the accessible name, `aria-labelledby` wins over `aria-label`. The trigger
-	// and the panel use the same rule, so both take one name.
-	const resolvedLabel = labelledBy ? undefined : ariaLabel
-
 	// Derived per render: while no value is held on either channel, clicking the
 	// selected option clears it. Resolved here and not as a parameter default,
 	// which the React Compiler cannot reorder.
@@ -299,6 +289,9 @@ export function Listbox<T>({
 		disabled: resolvedDisabled,
 		readOnly: resolvedReadOnly,
 		required: resolvedRequired,
+		// The trigger is a button, so the Field label names it through its `for`,
+		// and joins only a consumer `aria-labelledby`.
+		'aria-labelledby': labelledBy,
 		'aria-describedby': describedBy,
 		validation,
 	} = useControlProps({
@@ -308,8 +301,13 @@ export function Listbox<T>({
 		required,
 		invalid: boundInvalid,
 		explicitInvalid: invalid,
+		'aria-labelledby': ariaLabelledby,
 		'aria-describedby': ariaDescribedBy,
 	})
+
+	// In the accessible name, `aria-labelledby` wins over `aria-label`. The trigger
+	// and the panel use the same rule, so both take one name.
+	const resolvedLabel = labelledBy ? undefined : ariaLabel
 
 	const scope = useControlScope(name, resolvedId)
 

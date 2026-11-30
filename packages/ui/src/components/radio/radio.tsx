@@ -65,14 +65,15 @@ export function Radio({
 	invalid,
 	ref,
 	onChange,
+	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: RadioProps) {
 	const group = useRadioGroup()
 
 	// A bare radio of a group in a `<Field>` sees the Control of the Field. The
-	// id and the description of that Control are for the group, so the radio
-	// keeps only its own. Two radios with the Field id would share one id. It
+	// id, the label, and the description of that Control are for the group, so
+	// the radio keeps only its own. Two radios with the Field id would share one id. It
 	// still takes `disabled`, `required`, `readOnly`, and the validation state,
 	// because those apply to each radio of the group. A `<RadioField>` in the
 	// group gives a different id, so its radio takes all of its Control.
@@ -86,6 +87,7 @@ export function Radio({
 		required: resolvedRequired,
 		readOnly: resolvedReadOnly,
 		validation,
+		'aria-labelledby': controlledLabelledBy,
 		'aria-describedby': controlledDescribedBy,
 	} = useControlProps({
 		id: groupField ? undefined : id,
@@ -96,10 +98,13 @@ export function Radio({
 		// unless the radio sets `readOnly`. A locked scope still wins.
 		readOnly: group.readOnly === undefined ? readOnly : group.readOnly || readOnly === true,
 		explicitInvalid: invalid ?? group.invalid,
+		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 	})
 
 	const resolvedId = groupField ? id : controlledId
+
+	const resolvedLabelledBy = groupField ? ariaLabelledBy : controlledLabelledBy
 
 	const resolvedDescribedBy = groupField ? ariaDescribedBy : controlledDescribedBy
 
@@ -176,6 +181,7 @@ export function Radio({
 					required={resolvedRequired}
 					onChange={handleChange}
 					data-readonly={dataAttr(resolvedReadOnly)}
+					aria-labelledby={resolvedLabelledBy}
 					aria-describedby={resolvedDescribedBy}
 					{...validation}
 					className={slots.input}
