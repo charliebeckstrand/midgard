@@ -287,6 +287,29 @@ describe('KanbanCard', () => {
 		expect(bySlot(container, 'kanban-column-body')).not.toHaveAttribute('data-disabled')
 	})
 
+	it('marks the column group disabled for AT only when the board is disabled', () => {
+		const card = (
+			<>
+				<KanbanCardHandle />
+				One
+			</>
+		)
+
+		const { container, rerender } = renderUI(<OneCard disabled>{card}</OneCard>)
+
+		// WCAG 1.4.3 exempts the dimmed text of an inactive component, and axe
+		// reads the state from the group.
+		expect(bySlot(container, 'kanban-column')).toHaveAttribute('aria-disabled', 'true')
+
+		rerender(<OneCard>{card}</OneCard>)
+
+		expect(bySlot(container, 'kanban-column')).not.toHaveAttribute('aria-disabled')
+
+		rerender(<OneCard interactive={false}>{card}</OneCard>)
+
+		expect(bySlot(container, 'kanban-column')).not.toHaveAttribute('aria-disabled')
+	})
+
 	it('marks cards interactive, and puts the drag role on the handle, not on the card', () => {
 		const { container } = renderUI(<Board onReorder={() => {}} />)
 
