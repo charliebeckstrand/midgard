@@ -22,7 +22,6 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
 import type { Orientation } from '../../types/orientation'
 import { sameElements } from '../../utilities/same-elements'
-import { useControlLock } from '../control/context'
 import type { IntlShape } from '../intl/types'
 import { useIntl } from '../intl/use-intl'
 import {
@@ -33,6 +32,7 @@ import {
 	sortablePickedUpText,
 	sortableReturnedText,
 } from './sortable-messages'
+import { useSortableDrop } from './use-sortable-drop'
 import { useSortableSensors } from './use-sortable-sensors'
 
 /**
@@ -120,9 +120,6 @@ export type SortableListOptions<T> = {
 	describe?: (item: T) => string
 }
 
-/** Makes each drop a cancel, for a list that cannot commit a drop now. */
-const cancelEveryDrop = () => true
-
 /** A rect seen in a mirror: its left and right edges swap sides of zero. */
 function mirror(rect: ClientRect): ClientRect {
 	return { ...rect, left: -rect.right, right: -rect.left }
@@ -176,13 +173,9 @@ export function useSortableList<T>({
 
 	const interactive = !disabled && !!onReorder
 
-	// Whether a drop can commit now. A drag that runs when the list turns
-	// disabled, or when a lock such as a `Form` that submits arrives, ends as a
-	// cancel at its drop. The cancel announces the return, and no drop that
-	// commits nothing is announced. The lock changes no render.
-	const locked = useControlLock()
-
-	const commits = interactive && !locked
+	// A drag that runs when the list turns disabled, or when a lock arrives, ends
+	// as a cancel at its drop. No drop that commits nothing is announced.
+	const { cancelDrop } = useSortableDrop(interactive)
 
 	const [activeId, setActiveId] = useState<string | null>(null)
 
@@ -295,11 +288,10 @@ export function useSortableList<T>({
 			onDragStart: handleDragStart,
 			onDragEnd: handleDragEnd,
 			onDragCancel: handleDragCancel,
-			// dnd-kit reads it at the drop, from the latest props.
-			cancelDrop: commits ? undefined : cancelEveryDrop,
+			cancelDrop,
 			accessibility,
 		}),
-		[id, sensors, handleDragStart, handleDragEnd, handleDragCancel, commits, accessibility],
+		[id, sensors, handleDragStart, handleDragEnd, handleDragCancel, cancelDrop, accessibility],
 	)
 
 	return { itemIds, strategy, activeId, dndContextProps }
