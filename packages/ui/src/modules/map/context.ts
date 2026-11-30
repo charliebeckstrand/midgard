@@ -213,7 +213,7 @@ export type MapPlatContextValue = {
 	 * beside another mark, and the overlap goes to the mark that draws last.
 	 *
 	 * Positions rather than a measure, which is what makes pooling possible at all. Every reach in the
-	 * crowding rule is a device-pixel one, and the plat cannot see the zoom scale.
+	 * ground rule is a device-pixel one, and the plat cannot see the zoom scale.
 	 * `MapZoomScaleContext` sits below it, around the plot alone, so a wheel notch re-renders the marks
 	 * and not the legend or the region layer. Frame units are scale-free, so the plat supplies the
 	 * geometry and the mark applies its own `unitsPerPixel`.

@@ -16,7 +16,7 @@ import { sameElements } from '../../../../utilities/same-elements'
 import { groupLegendId } from '../map-legend/items'
 import type { MapOverlayEntry } from '../map-overlay/entry'
 import type { LngLat, MapProjector } from '../types'
-import { type MapDotMark, neighborRoom } from './crowd'
+import type { MapDotMark } from './crowd'
 import { clusterAnchor } from './geo'
 import { clusterPoints } from './group'
 import type { MapClusterRadius } from './radius'
@@ -93,12 +93,6 @@ export type MapPointGrouping = {
 	sets: ReadonlyMap<string, { input: MapClusterInput; groups: MapSetCluster[] }>
 	/** Every drawn mark of the pass, once each. A shared summary is one mark. */
 	marks: readonly MapDotMark[]
-	/**
-	 * How much reach the nearest drawn mark leaves each mark, index for index
-	 * with {@link marks}: `neighborRoom` over every set at once. Computed on the
-	 * first read, because only a pointer target reads it.
-	 */
-	room: () => readonly number[]
 }
 
 /** One set as the pass reads it: its id, its input, and what the ledger knows about it. @internal */
@@ -209,7 +203,6 @@ export function groupSets(
 			]),
 		),
 		marks,
-		room: once(() => neighborRoom(marks, unitsPerPixel)),
 	}
 }
 
@@ -275,7 +268,7 @@ export type MapClusterStore = {
 	 * changes each time the sets change, so a reader can hold its result in a memo.
 	 * It holds the grouping of the last scale that it was asked for, because every
 	 * set asks for the same scale. A new scale that puts each dot in the same group
-	 * gives the same `sets` and the same `marks`, with a new `room`.
+	 * gives the same grouping.
 	 */
 	grouping: () => (unitsPerPixel: number) => MapPointGrouping
 	/** Calls `listener` each time the sets change, and returns the unsubscribe. */
@@ -323,13 +316,9 @@ export function createClusterStore(
 			if (last?.unitsPerPixel !== unitsPerPixel) {
 				const next = groupSets(gathered(), project, getRadius, unitsPerPixel)
 
-				// A zoom that moves no dot to another group keeps the sets and the marks
-				// of the last scale, so each reader keeps what it derived from them. The
-				// room is the one part that reads the scale, so it is always the new one.
-				const grouping =
-					last !== null && sameMembership(last.grouping, next)
-						? { sets: last.grouping.sets, marks: last.grouping.marks, room: next.room }
-						: next
+				// A zoom that moves no dot to another group keeps the grouping of the last
+				// scale, so each reader keeps what it derived from it.
+				const grouping = last !== null && sameMembership(last.grouping, next) ? last.grouping : next
 
 				last = { unitsPerPixel, grouping }
 			}

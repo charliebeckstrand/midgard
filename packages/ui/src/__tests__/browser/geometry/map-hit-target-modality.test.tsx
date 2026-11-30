@@ -248,11 +248,9 @@ describe('dot hit target by pointer modality', () => {
 		// The pair has to have parted, or the case below asserts nothing.
 		expect(targets).toHaveLength(2)
 
-		// A scaling target was 43.8px per dot across a 14.9px gap, so each one covered
-		// the other's center and the topmost took both readouts: the zoom handed the
-		// reader two stops and one of them answered to nothing. The pair earns the
-		// narrow target on each other rather than on a zone: a neighbor that close
-		// is the whole reason a dot gives its reach back.
+		// A pair that has just parted stands about 14px apart, inside the coarse
+		// reach of each other. The clip divides the ground between the two, so the
+		// center of each dot answers that dot and not the one that draws last.
 		for (const target of targets) {
 			const { x, y } = getCenter(target)
 
