@@ -113,7 +113,7 @@ export function ChatListItem({
 			className={cn(slots.base, className)}
 		>
 			<Tooltip disabled={!truncated}>
-				<TooltipTrigger ref={selectRef} aria-describedby={undefined}>
+				<TooltipTrigger ref={selectRef} describes={false}>
 					{onSelect ? (
 						<button
 							type="button"

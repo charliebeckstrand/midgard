@@ -120,7 +120,7 @@ function DashboardTileHeading({
 
 	return (
 		<Tooltip disabled={!enabled} open={held}>
-			<TooltipTrigger aria-describedby={undefined}>
+			<TooltipTrigger describes={false}>
 				<div className={slots.heading}>
 					{title !== undefined && (
 						<CardTitle ref={titleRef} id={titleId} level={level} className="truncate">

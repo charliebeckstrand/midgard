@@ -173,7 +173,7 @@ function BadgeRemovableImpl<V = undefined>({
 
 	return (
 		<Tooltip disabled={!truncated}>
-			<TooltipTrigger ref={chipRef} aria-describedby={undefined}>
+			<TooltipTrigger ref={chipRef} describes={false}>
 				{chip}
 			</TooltipTrigger>
 

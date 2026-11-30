@@ -207,7 +207,7 @@ function ChartHeaderVeil({ title, titleId, subtitle }: ChartHeaderVeilProps) {
 
 	return (
 		<Tooltip disabled={!titleCut && !subtitleCut} open={shown && !dismissed}>
-			<TooltipTrigger aria-describedby={undefined}>
+			<TooltipTrigger describes={false}>
 				<Box
 					ref={setVeil}
 					data-slot="chart-header"

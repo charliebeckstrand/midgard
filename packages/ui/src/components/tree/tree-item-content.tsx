@@ -204,7 +204,7 @@ export function TreeItemContent({
 
 	return (
 		<Tooltip disabled={!truncated}>
-			<TooltipTrigger ref={rowRef} aria-describedby={undefined}>
+			<TooltipTrigger ref={rowRef} describes={false}>
 				{row}
 			</TooltipTrigger>
 

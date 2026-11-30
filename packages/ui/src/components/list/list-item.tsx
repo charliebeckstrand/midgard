@@ -295,7 +295,7 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 		<ListItemContext value={labelled}>
 			<ListItemRevealContext value={reveal}>
 				<Tooltip disabled={!hasCutLines(cutLines)}>
-					<TooltipTrigger ref={armRef} aria-describedby={undefined}>
+					<TooltipTrigger ref={armRef} describes={false}>
 						<ListItemRow id={id} reorder={reorder} parts={reorderParts} {...row}>
 							{content}
 						</ListItemRow>

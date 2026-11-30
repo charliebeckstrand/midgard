@@ -158,7 +158,7 @@ describe('TooltipTrigger description', () => {
 		renderUI(
 			<>
 				<Tooltip>
-					<TooltipTrigger aria-describedby={undefined}>
+					<TooltipTrigger describes={false}>
 						<button type="button" aria-describedby="hint">
 							Save
 						</button>
@@ -174,6 +174,23 @@ describe('TooltipTrigger description', () => {
 		expect(screen.getByRole('tooltip')).toHaveTextContent('Saves a draft')
 
 		expect(screen.getByRole('button')).toHaveAccessibleDescription('Ctrl S')
+	})
+
+	it('keeps the description of the panel when the trigger key is `undefined`', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Tooltip>
+				<TooltipTrigger aria-describedby={undefined}>
+					<button type="button">Save</button>
+				</TooltipTrigger>
+				<TooltipContent>Saves a draft</TooltipContent>
+			</Tooltip>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('button')).toHaveAccessibleDescription('Saves a draft')
 	})
 
 	it('keeps the description of the panel when the child key is `undefined`', async () => {
