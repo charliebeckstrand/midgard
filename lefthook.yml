@@ -6,6 +6,13 @@ pre-commit:
     - name: biome check
       run: pnpm biome check --staged --no-errors-on-unmatched
 
+    # Biome reads no Markdown, so a merge can leave a conflict marker in a doc.
+    # `--check` also finds whitespace errors, but some vendored files, such as
+    # the patches, keep their whitespace. Thus the job turns off each
+    # whitespace rule, and it finds only the markers.
+    - name: conflict markers
+      run: git -c core.whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab diff --cached --check
+
 pre-push:
   jobs:
     # `pnpm check` runs Biome and Knip on the repository, then check-types,
