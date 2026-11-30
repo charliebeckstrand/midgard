@@ -586,6 +586,16 @@ export function useGridDataRender<T>(
 	// The manual body collates the sort of its groups in this locale (see `GridBody`).
 	const { locale } = useLocale()
 
+	// The client groups in the order of the row manager, which the body shows.
+	// The manual order applies while the overlay covers every group (see
+	// `useGridRowManager`), and the order of the engine stands otherwise. One
+	// list for each change of the groups or the order, so a render that keeps
+	// both gives the body no new list.
+	const orderedGroups = useMemo(
+		() => groups && applyRowKeyOrder(groups, groupOrder ?? undefined, getGroupKey),
+		[groups, groupOrder],
+	)
+
 	const groupLeaves = useMemo(() => {
 		if (manualRows && manualGroupBody) {
 			const segments = shownManualSegments(
@@ -598,13 +608,8 @@ export function useGridDataRender<T>(
 			return leafKeys(segments, (segment) => manualSegmentOpen(segment, manualGroupBody.expanded))
 		}
 
-		return groups
-			? leafKeys(
-					applyRowKeyOrder(groups, groupOrder ?? undefined, getGroupKey),
-					(group) => group.expanded,
-				)
-			: null
-	}, [manualRows, manualGroupBody, manualGroupSort, locale, groups, groupOrder])
+		return orderedGroups ? leafKeys(orderedGroups, (group) => group.expanded) : null
+	}, [manualRows, manualGroupBody, manualGroupSort, locale, orderedGroups])
 
 	const shownLeafKeys = groupLeaves?.shown
 
@@ -764,7 +769,7 @@ export function useGridDataRender<T>(
 				rowReorderActive,
 				animateSortRows,
 				reduceMotion,
-				groups,
+				groups: orderedGroups,
 				toggleGroup: toggleClientGroup,
 				manualRows,
 				manualGroup: manualGroupBody,

@@ -9,7 +9,6 @@ import {
 	groupRowKeys,
 } from './engine/grid-items/items'
 import { type GridWindowRowProps, itemAriaRowIndex } from './engine/grid-row/shell'
-import { groupedCursorRows } from './grid-cursor-order'
 import type { GridGroupBy } from './grid-data-types'
 import { GridGroupLeafRow, leafRowProps } from './grid-group-leaf-row'
 import { GridGroupRow } from './grid-group-row'
@@ -17,7 +16,7 @@ import type { GridRowsProps } from './grid-row'
 import type { GridRowGroupPresentation } from './grid-row-group-types'
 import { GridTotalRow } from './grid-total-row'
 import { GridWindowBody } from './grid-window-body'
-import { useGridCursorOrder } from './use-grid-cursor-order'
+import { useGroupedCursorOrder } from './use-grid-cursor-order'
 import {
 	type GridItemWindowOptions,
 	type GridWindowView,
@@ -214,53 +213,32 @@ export function GridVirtualizedGroupedBody<T>({
 		[shown, totaled, motions],
 	)
 
-	const {
-		bodyRef,
-		closingEndItem,
-		onFocus,
-		onBlur,
-		virtualItems,
-		topSpacer,
-		bottomSpacer,
-		gaps,
-		measureRef,
-	} = useGridItemWindow(items, rowWindow, record)
+	const itemWindow = useGridItemWindow(items, rowWindow, record)
 
 	// The cursor walks the open rows. A scroll frame keeps the same order.
-	const cursorOrder = useMemo(
-		() => groupedCursorRows(shown, totaled, toggleGroup),
-		[shown, totaled, toggleGroup],
-	)
-
-	useGridCursorOrder(cursorOrder)
+	useGroupedCursorOrder(shown, totaled, toggleGroup)
 
 	const getColor = (group: GridGroup<T>) => presentation?.color(getGroupKey(group))
 
 	const onRevealLand = (event: TransitionEvent<HTMLTableSectionElement>) => {
-		const item = closingEndItem(event)
+		const item = itemWindow.closingEndItem(event)
 
 		if (item) release(item.reactKey)
 	}
 
 	const windowRow = (item: GridGroupedWindowItem<T>, index: number): GridWindowRowProps => ({
-		ref: measureRef,
+		ref: itemWindow.measureRef,
 		'data-index': index,
 		'aria-rowindex': itemAriaRowIndex(gridSemantics, rowIndexOffset, item.position),
 	})
 
 	return (
 		<GridWindowBody<T>
-			bodyRef={bodyRef}
+			{...itemWindow}
 			columns={columns}
 			pinning={pinning}
-			topSpacer={topSpacer}
-			bottomSpacer={bottomSpacer}
 			itemCount={items.length}
-			virtualItems={virtualItems}
-			gaps={gaps}
 			onRevealLand={onRevealLand}
-			onFocus={onFocus}
-			onBlur={onBlur}
 			renderItem={(virtualItem) => {
 				const item = items[virtualItem.index] as GridGroupedWindowItem<T>
 
@@ -290,7 +268,7 @@ export function GridVirtualizedGroupedBody<T>({
 						<GridTotalRow<T>
 							key={item.reactKey}
 							columns={columns}
-							rows={item.rows}
+							rows={item.group.rows}
 							pinning={pinning}
 							variant="group"
 							expanded={item.phase === 'open'}

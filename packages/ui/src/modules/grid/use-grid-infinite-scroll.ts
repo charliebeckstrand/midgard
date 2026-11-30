@@ -381,9 +381,7 @@ export function useGridInfiniteScroll({
 
 	// The cross-run bookkeeping (latch, arm, fill base, replacement counter); one
 	// object so the evaluation helpers above mutate a single seam.
-	const stateRef = useRef<LoadMoreState | null>(null)
-
-	if (stateRef.current == null) stateRef.current = initialLoadMoreState(count)
+	const stateRef = useRef(initialLoadMoreState(count))
 
 	const active = infiniteScroll != null
 
@@ -425,7 +423,7 @@ export function useGridInfiniteScroll({
 		// records that offset as the rest offset of `armOnScroll`. It reads the
 		// offset of a layout that is already done, so it forces no layout.
 		const rest = () => {
-			if (stateRef.current) stateRef.current.restTop = element.scrollTop
+			stateRef.current.restTop = element.scrollTop
 		}
 
 		rest()
@@ -439,7 +437,7 @@ export function useGridInfiniteScroll({
 		const onScroll = () => {
 			const state = stateRef.current
 
-			if (!state || !armOnScroll(state, element.scrollTop) || frame) return
+			if (!armOnScroll(state, element.scrollTop) || frame) return
 
 			frame = requestAnimationFrame(() => {
 				frame = 0
@@ -464,8 +462,6 @@ export function useGridInfiniteScroll({
 
 	useEffect(() => {
 		const state = stateRef.current
-
-		if (!state) return
 
 		if (!active) {
 			// Preserve `warned` so toggling the binding can't re-fire the dev error.

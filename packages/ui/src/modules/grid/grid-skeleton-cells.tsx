@@ -2,7 +2,7 @@
 
 import type { ClassValue } from 'clsx'
 import { memo, type ReactElement } from 'react'
-import { TableBody, TableCell, TableRow } from '../../components/table'
+import { TableCell, TableRow } from '../../components/table'
 import { TextSkeleton } from '../../components/text'
 import { cn } from '../../core/cn'
 import { rangeKeys } from '../../utilities/range-keys'
@@ -80,7 +80,7 @@ function GridSkeletonCellsImpl<T>({
  */
 export const GridSkeletonCells = memo(GridSkeletonCellsImpl) as typeof GridSkeletonCellsImpl
 
-/** Props for {@link GridSkeletonRows} and {@link GridLoadingBody}. @internal */
+/** Props for {@link GridSkeletonRows}. @internal */
 type GridSkeletonRowsProps<T> = {
 	/** The visible columns, in render order. */
 	columns: GridColumn<T>[]
@@ -89,12 +89,13 @@ type GridSkeletonRowsProps<T> = {
 }
 
 /**
- * The {@link GRID_LOADING_ROWS} placeholder rows {@link GridLoadingBody} draws,
- * without its `<tbody>`. It is for a caller that owns the body and holds this
- * silhouette in place of part of it. The windowed body is the example, whose
- * loading rows sit between its spacers and its trailing infinite-scroll states.
- * The rows are `aria-hidden` filler. The grid then states its row count, and a
- * placeholder row has no index in it.
+ * The {@link GRID_LOADING_ROWS} placeholder rows of {@link GridSkeletonCells},
+ * without a `<tbody>`. The body of a `loading` grid holds them in place of the
+ * data rows, and the windowed body holds them between its spacers and its
+ * trailing infinite-scroll states. Column-aware where the generic
+ * `TableLoading` is not, so the placeholders hold the layout the arriving rows
+ * land in. The rows are `aria-hidden` filler. The grid then states its row
+ * count, and a placeholder row has no index in it.
  *
  * @internal
  */
@@ -107,21 +108,5 @@ export function GridSkeletonRows<T>({ columns, pinning }: GridSkeletonRowsProps<
 				</TableRow>
 			))}
 		</>
-	)
-}
-
-/**
- * Body for {@link Grid} while `loading`: {@link GRID_LOADING_ROWS} placeholder
- * rows of {@link GridSkeletonCells}, drawn in place of the data rows.
- * Column-aware where the generic `TableLoading` is not, so the placeholders hold
- * the layout the arriving rows land in.
- *
- * @internal
- */
-export function GridLoadingBody<T>({ columns, pinning }: GridSkeletonRowsProps<T>) {
-	return (
-		<TableBody>
-			<GridSkeletonRows columns={columns} pinning={pinning} />
-		</TableBody>
 	)
 }

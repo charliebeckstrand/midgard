@@ -1,6 +1,5 @@
 import type { GridGroup } from './engine/grid-group/tree'
 import { detailItemKey, eachGroupRow, groupItemKey, rowItemKey } from './engine/grid-items/items'
-import { useGridCursorOrder } from './use-grid-cursor-order'
 
 /**
  * One row of the cursor's order in a body that renders more than data rows. A
@@ -80,14 +79,4 @@ export function detailCursorRows<T>(
 	})
 
 	return order
-}
-
-/**
- * Gives an order to the cursor from a body that renders no hook of its own.
- * It renders nothing (see {@link useGridCursorOrder}). @internal
- */
-export function GridCursorOrder({ order }: { order: readonly GridCursorRow[] }): null {
-	useGridCursorOrder(order)
-
-	return null
 }
