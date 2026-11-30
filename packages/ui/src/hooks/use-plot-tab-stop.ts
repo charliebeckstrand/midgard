@@ -61,9 +61,9 @@ export type PlotTabStopProps = {
  */
 export function usePlotTabStop(navigated: boolean, clear: () => void): PlotTabStop {
 	// The controller of the pending "return the next Tab to the region" listener,
-	// aborted before a new catch or when the hook unmounts. Escape drops focus
-	// to the body, so a document-level catch is the only way to reclaim the
-	// following Tab.
+	// aborted at the first Tab, before a new catch, or when the hook unmounts.
+	// Escape drops focus to the body, so a document-level catch is the only way
+	// to reclaim the following Tab.
 	const returnTab = useRef<AbortController | null>(null)
 
 	useEffect(() => () => returnTab.current?.abort(), [])
@@ -85,19 +85,21 @@ export function usePlotTabStop(navigated: boolean, clear: () => void): PlotTabSt
 
 		returnTab.current = watch
 
+		// A key that is not Tab keeps the catch: a second Escape or an arrow
+		// leaves the reader where Escape left them. The first Tab ends it.
 		const onDocKeyDown = (keydown: globalThis.KeyboardEvent) => {
-			if (keydown.key !== 'Tab' || keydown.shiftKey || doc.activeElement !== doc.body) return
+			if (keydown.key !== 'Tab') return
+
+			watch.abort()
+
+			if (keydown.shiftKey || doc.activeElement !== doc.body) return
 
 			keydown.preventDefault()
 
 			focusFromInput(region)
 		}
 
-		doc.addEventListener('keydown', onDocKeyDown, {
-			capture: true,
-			once: true,
-			signal: watch.signal,
-		})
+		doc.addEventListener('keydown', onDocKeyDown, { capture: true, signal: watch.signal })
 
 		region.blur()
 	}
