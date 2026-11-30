@@ -253,6 +253,34 @@ describe('useMapCoverage', () => {
 		expect(result.current.groups).toEqual(['17'])
 	})
 
+	it('takes no code that draws no area, as a topology source drops it', () => {
+		// A null geometry and a point each match the territory by code, but neither
+		// covers ground. The point sits in county 17002, so a kept match frames state 17.
+		const sparse: MapFeatureCollection = {
+			type: 'FeatureCollection',
+			features: [
+				{ type: 'Feature', id: '60601', properties: {}, geometry: null },
+				{
+					type: 'Feature',
+					id: '60602',
+					properties: {},
+					geometry: { type: 'Point', coordinates: [3, 1] },
+				},
+				square('46001', 4.5, 0.5, 1),
+			],
+		}
+
+		const { result } = renderHook(() =>
+			useMapCoverage({ coverage: '606, 46001', zips: sparse, regions: counties }),
+		)
+
+		expect(result.current.codes).toEqual(['46001'])
+
+		expect(result.current.groups).toEqual(['18'])
+
+		expect(framed(result.current.geography)).toEqual(['18001', '18002'])
+	})
+
 	it('groups by a caller rule where the ids are not FIPS codes', () => {
 		// The rule gives a group that no FIPS prefix gives, so the default rule
 		// cannot pass the case.

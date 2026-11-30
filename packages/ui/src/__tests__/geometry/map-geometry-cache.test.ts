@@ -33,10 +33,6 @@ describe('staticMapGeometry', () => {
 
 		expect(cachedCanonicalPaths(cached)).toEqual(cachedCanonicalPaths(direct))
 
-		expect(cached.canonical?.aspect).toBe(direct.canonical?.aspect)
-
-		expect(cached.canonical?.width).toBe(direct.canonical?.width)
-
 		expect(cached.canonical?.height).toBe(direct.canonical?.height)
 	})
 

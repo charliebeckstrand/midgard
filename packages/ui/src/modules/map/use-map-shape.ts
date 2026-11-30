@@ -2,7 +2,7 @@
 
 import { type RefObject, useMemo } from 'react'
 import { type FrameReserve, usePlotFrame } from '../../hooks/use-plot-frame'
-import { DEFAULT_MAP_ASPECT } from './engine/map-constants'
+import { DEFAULT_MAP_ASPECT, MAP_CANONICAL_WIDTH } from './engine/map-constants'
 import {
 	cachedCanonicalPaths,
 	cachedChromePaths,
@@ -65,7 +65,7 @@ export type MapFrameShape = {
 	 * through the projection and rewriting every `d`.
 	 */
 	regionFrame: MapTransform | null
-	/** The graticule and sphere `d`s under the active fit; both `null` where the chrome is off. */
+	/** The graticule and frame `d`s under the active fit ({@link MapChromePaths}). */
 	chrome: MapChromePaths
 	features: MapFeature[]
 	project: MapProjector
@@ -118,8 +118,9 @@ export type MapFrameShapeOptions = {
  * it rather than recomputing on mount.
  *
  * The frame chrome rides the same fit. `graticule` (a degree step, `null` off)
- * and `sphere` resolve to their two paths beside the region paths. They cost
- * nothing while both are off.
+ * and `sphere` resolve the chrome beside the region paths: the graticule path,
+ * and the frame path that either part needs. They cost nothing while both are
+ * off.
  *
  * @internal
  */
@@ -150,7 +151,9 @@ export function useMapShape({
 	// projection (albers-usa is the US) still knows the ratio it will take, so
 	// the frame reserves it and a lazily fetched atlas swaps in without a height
 	// shift.
-	const reserveAspect = statics.canonical?.aspect ?? projectionFallbackAspect(projection)
+	const reserveAspect = statics.canonical
+		? MAP_CANONICAL_WIDTH / statics.canonical.height
+		: projectionFallbackAspect(projection)
 
 	const sizing = mapFrameSizing(height, aspectRatio, reserveAspect)
 
@@ -180,8 +183,10 @@ export function useMapShape({
 
 		const fitted = canonical?.projection ?? null
 
+		const canonicalWidth = canonical ? MAP_CANONICAL_WIDTH : 0
+
 		return {
-			viewWidth: frame ? frameWidth : (canonical?.width ?? 0),
+			viewWidth: frame ? frameWidth : canonicalWidth,
 			viewHeight: frame ? frameHeight : (canonical?.height ?? 0),
 			fit: fitted,
 			frame,

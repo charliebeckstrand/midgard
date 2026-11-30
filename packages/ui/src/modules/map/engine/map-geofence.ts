@@ -12,7 +12,7 @@
  * equator, and breaks at a pole. `geoCircle` steps around the center instead,
  * so the ring holds its shape wherever the center sits.
  *
- * The budget is the zone part of the hit-target rule. Its siblings are
+ * The spare is the zone part of the hit-target rule. Its siblings are
  * `map-cluster/crowd.ts`, which holds the neighbor part and the list of
  * claimants, and `map-region/spare.ts` for the region under the dot. All three
  * are frame arithmetic with no React in them, which is why they sit here and not
@@ -26,8 +26,9 @@ import {
 	GEOFENCE_CIRCLE_STEPS,
 	POINT_HIT_RADIUS,
 } from './map-constants'
-import { areaReach, type MapAreaBox, type MapAreaRing, ringsNear } from './map-geometry/mark'
-import type { LngLat, MapPoint2D } from './types'
+import { areaReach, type MapAreaRing, ringsNear } from './map-geometry/mark'
+import type { MapSpareResolver } from './map-overlay/spare'
+import type { LngLat } from './types'
 
 /** Degrees in one radian: meters of arc become the angle `geoCircle` takes. @internal */
 const DEGREES_PER_RADIAN = 180 / Math.PI
@@ -75,46 +76,14 @@ export function circleRing(at: LngLat, radius: number): LngLat[] {
 }
 
 /**
- * A drawn zone as the hit-target rule reads it:
+ * How much reach a zone leaves a dot at a frame position, as the resolver that
+ * the zone registers. It is the zone's budget where the dot competes for that
+ * ground, and no claim at all where it does not.
  *
- * - The rings it paints.
- * - The room that the zone has, which a dot on its ground takes a part of.
- *
- * The budget is one number for the whole zone rather than a measure per dot,
- * which is the point of it. Every mark on one zone points alike, whatever the
- * ring runs through. Resolving it here rather than inside the per-dot answer is
- * what makes that structural. The shape below can only be built once per zone,
- * where a per-dot resolver was free to walk every vertex again for each mark.
- *
- * Both parts are frame units, so the budget does not read the zoom scale. A
- * zoom therefore keeps the budget, and {@link zoneSpare} applies the scale.
- *
- * @internal
- */
-export type MapZoneBudget = {
-	/** The drawn rings, as the only reader below wants them: boxes to place a dot against. */
-	rings: readonly MapAreaBox[]
-	/** The inscribed room of the zone, in frame units. */
-	reach: number
-}
-
-/**
- * What a zone has to spare the marks that stand on it, measured once for the
- * whole zone.
- *
- * @param rings - The zone's projected rings, from `projectArea`.
- * @returns The zone's budget, ready for {@link zoneSpare} to answer per dot.
- *
- * @internal
- */
-export function zoneBudget(rings: readonly MapAreaRing[]): MapZoneBudget {
-	return { rings, reach: areaReach(rings) }
-}
-
-/**
- * How much reach this zone leaves a dot at a frame position. It is the zone's
- * budget where the dot competes for that ground, and no claim at all where it
- * does not.
+ * The budget is one number for the whole zone, measured here once rather than
+ * for each dot. Every mark on one zone therefore points alike, whatever the
+ * ring runs through. The budget is frame units, so a zoom keeps it, and the
+ * resolver applies the scale.
  *
  * A dot takes {@link AREA_SPARE_FRACTION} of the zone's own inscribed room, so
  * the zone keeps at least as much as it gives. That holds at every size, with
@@ -126,20 +95,20 @@ export function zoneBudget(rings: readonly MapAreaRing[]): MapZoneBudget {
  * small zone is budgeted too. Its target would blanket that zone as surely as
  * one standing in the middle of it. Being generous there costs a dot nothing it
  * can see. A zone with room to spare hands back more than a target can use, and
- * `markTargets` caps it.
+ * `markTargets` caps it. The whole per-dot cost is the box scan.
  *
- * The whole per-dot cost is the box scan, because {@link zoneBudget} has already
- * measured everything that does not depend on where the dot stands.
- *
- * @param zone - The zone's budget, from {@link zoneBudget}.
- * @param at - The dot's projected frame position.
- * @param unitsPerPixel - Frame units per device pixel under the plat's zoom.
- * @returns The reach in device pixels, `Infinity` where this zone claims nothing.
+ * @param rings - The zone's projected rings, from `projectArea`.
+ * @returns The resolver: for a dot's frame position and the frame units per
+ * device pixel, the reach in device pixels, `Infinity` where this zone claims
+ * nothing.
  *
  * @internal
  */
-export function zoneSpare(zone: MapZoneBudget, at: MapPoint2D, unitsPerPixel: number): number {
-	return ringsNear(zone.rings, at, POINT_HIT_RADIUS * unitsPerPixel)
-		? (zone.reach / unitsPerPixel) * AREA_SPARE_FRACTION
-		: Number.POSITIVE_INFINITY
+export function zoneSpare(rings: readonly MapAreaRing[]): MapSpareResolver {
+	const reach = areaReach(rings)
+
+	return (at, unitsPerPixel) =>
+		ringsNear(rings, at, POINT_HIT_RADIUS * unitsPerPixel)
+			? (reach / unitsPerPixel) * AREA_SPARE_FRACTION
+			: Number.POSITIVE_INFINITY
 }

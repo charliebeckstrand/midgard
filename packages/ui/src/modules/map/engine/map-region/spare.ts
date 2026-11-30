@@ -21,7 +21,12 @@
 
 import { clamp } from '../../../../utilities/clamp'
 import { getOrCompute } from '../../../../utilities/get-or-compute'
-import { AREA_SPARE_FRACTION, POINT_HIT_RADIUS, POINT_RADIUS } from '../map-constants'
+import {
+	AREA_SPARE_FRACTION,
+	MAP_CANONICAL_WIDTH,
+	POINT_HIT_RADIUS,
+	POINT_RADIUS,
+} from '../map-constants'
 import type { StaticMapGeometry } from '../map-geometry/cache'
 import { areaReach, boxNear, type MapFrameBox } from '../map-geometry/mark'
 import { bufferBounds, drawRings, frameAffine, type MapDrawnRings } from '../map-geometry/projected'
@@ -229,9 +234,9 @@ function buildRingGrid({ canonical, atlas, features }: StaticMapGeometry): RingG
 
 	const { factor, dx, dy } = affine ?? { factor: 1, dx: 0, dy: 0 }
 
-	const cell = Math.max(canonical.width, canonical.height) / RING_GRID_CELLS
+	const cell = Math.max(MAP_CANONICAL_WIDTH, canonical.height) / RING_GRID_CELLS
 
-	const columns = Math.ceil(canonical.width / cell)
+	const columns = Math.ceil(MAP_CANONICAL_WIDTH / cell)
 
 	const rows = Math.ceil(canonical.height / cell)
 
