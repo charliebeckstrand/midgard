@@ -1,9 +1,14 @@
 import { useState } from 'react'
 import { Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
-import { FormFilters, FormFiltersBar, FormFiltersField, FormFiltersRow } from 'ui/modules/form'
+import {
+	FormFilters,
+	FormFiltersBar,
+	FormFiltersClear,
+	FormFiltersField,
+	FormFiltersRow,
+} from 'ui/modules/form'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
-import { FiltersReset } from './parts.tsx'
 
 const statuses = [
 	{ value: 'active', label: 'Active' },
@@ -40,7 +45,7 @@ export default function Controlled() {
 						</Select>
 					</FormFiltersField>
 				</FormFiltersRow>
-				<FiltersReset />
+				<FormFiltersClear>Clear</FormFiltersClear>
 			</FormFiltersBar>
 		</FormFilters>
 	)

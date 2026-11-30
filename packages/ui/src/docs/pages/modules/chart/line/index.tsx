@@ -30,7 +30,7 @@ export default function LineTab() {
 			<Example of={ReferenceLegend} />
 			<Example of={ReferenceNotes} />
 			<Example of={ReferencePanel} />
-			<Example of={Animated} />
+			<Example of={Animated} remount="replay" />
 		</>
 	)
 }

@@ -5,12 +5,13 @@ import { Input } from 'ui/input'
 import {
 	FormFilters,
 	FormFiltersBar,
+	FormFiltersClear,
 	FormFiltersField,
 	FormFiltersRow,
 	FormFiltersSuffix,
 } from 'ui/modules/form'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
-import { FiltersReset, FilterValue } from './parts.tsx'
+import { FilterValue } from './parts.tsx'
 
 const categories = [
 	{ value: 'engineering', label: 'Engineering' },
@@ -64,7 +65,7 @@ export default function WithDatePicker() {
 						</Select>
 					</FormFiltersField>
 				</FormFiltersRow>
-				<FiltersReset />
+				<FormFiltersClear>Clear</FormFiltersClear>
 			</FormFiltersBar>
 			<FormFiltersSuffix>
 				<FilterValue expanded={expanded} onExpandedChange={setExpanded} />

@@ -1,0 +1,51 @@
+import type { RefObject } from 'react'
+import { Button } from 'ui/button'
+import { defineMessages, useIntl } from 'ui/primitives/intl'
+
+/**
+ * The kind of the button that mounts the instance of an example again.
+ *
+ * - `reset`: "Reset", for an example that changes its state, such as a close,
+ *   a delete, or an edit. The button puts the example back in its first state.
+ * - `replay`: "Replay", for an example that animates when it mounts. The button
+ *   plays the animation again.
+ */
+export type Remount = 'reset' | 'replay'
+
+const messages = defineMessages({
+	reset: {
+		id: 'docs.example.reset',
+		defaultMessage: 'Reset',
+		description:
+			'The label of the button beside "Show code" that puts an example back in its first state, such as after a close or a delete.',
+	},
+	replay: {
+		id: 'docs.example.replay',
+		defaultMessage: 'Replay',
+		description:
+			'The label of the button beside "Show code" that plays the animation of an example again, such as the reveal of a chart.',
+	},
+})
+
+/**
+ * The button of the frame that mounts the instance again: a soft red button
+ * with the label of `kind`. It is outside the instance, so it keeps the focus
+ * when the instance mounts again.
+ */
+export function RemountButton({
+	kind,
+	ref,
+	onRemount,
+}: {
+	kind: Remount
+	ref: RefObject<HTMLButtonElement | null>
+	onRemount: () => void
+}) {
+	const intl = useIntl()
+
+	return (
+		<Button ref={ref} variant="soft" color="red" size="sm" className="me-2" onClick={onRemount}>
+			{intl.formatMessage(messages[kind])}
+		</Button>
+	)
+}

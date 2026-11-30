@@ -38,9 +38,11 @@ function getStateMeta(meta: ExampleMeta, state: ExampleStateProp): ExampleMeta {
 /**
  * An example of one state of a component: the playground of the page, with the
  * prop of the state set to `true`. The title and the anchor come from the
- * state: `disabled` gives "Disabled" and `#disabled`, and `readOnly` gives
- * "Read only" and `#read-only`. These are the file names of a written example
- * of the state, so the order of the page is the same (CONVENTIONS.md §13.14).
+ * state: `disabled` gives "Disabled" and `#disabled`, `readOnly` gives "Read
+ * only" and `#read-only`, and `animate` gives "Animated" and `#animated`.
+ * These are the file names of a written example of the state, so the order of
+ * the page is the same (CONVENTIONS.md §13.14). The frame of `animate` has a
+ * Replay button, which mounts the instance again, so the animation plays again.
  * "Show code" shows the code of the playground, with the prop as an attribute
  * in the place of the spread, as the playground prints it.
  *
@@ -58,6 +60,7 @@ function getStateMeta(meta: ExampleMeta, state: ExampleStateProp): ExampleMeta {
  *
  * <ExampleState of={SelectPlayground} state="disabled" />
  * <ExampleState of={SelectPlayground} state="readOnly" />
+ * <ExampleState of={ChartPlayground} state="animate" />
  */
 export function ExampleState<P extends object>({
 	of,
@@ -89,6 +92,7 @@ export function ExampleState<P extends object>({
 		<ExampleFrame
 			meta={getStateMeta(meta, state)}
 			print={(code) => printCode(code, props)}
+			remount={state === 'animate' ? 'replay' : undefined}
 			{...options}
 		>
 			<Instance {...props} />

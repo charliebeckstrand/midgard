@@ -38,7 +38,6 @@ import { Spacer } from 'ui/structure/spacer'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { PointerHint } from '../../../kit/pointer-hint.tsx'
-import { ResetButton } from '../../../kit/reset-button.tsx'
 import {
 	Kpi,
 	type KpiProps,
@@ -359,7 +358,11 @@ export default function BuildAndSave() {
 						</MenuContent>
 					</Menu>
 					<Spacer />
-					{!pristine && <ResetButton onClick={() => restart(fresh(initial))} />}
+					{!pristine && (
+						<Button variant="soft" color="red" onClick={() => restart(fresh(initial))}>
+							Reset
+						</Button>
+					)}
 					{editing && !empty && (
 						<Button variant="outline" onClick={() => dashboardRef.current?.tidy()}>
 							Tidy
