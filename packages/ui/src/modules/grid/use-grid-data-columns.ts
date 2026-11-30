@@ -12,12 +12,7 @@ import { sameElements } from '../../utilities/same-elements'
 import { describeColumnVisibility, describePin } from './engine/grid-announcements'
 import { columnLabel } from './engine/grid-column/label'
 import { implyVirtualize } from './engine/grid-data/guards'
-import {
-	seedColumnManager,
-	seedColumnOrder,
-	seedColumnSizing,
-	seedPinning,
-} from './engine/grid-data/seeds'
+import { seedColumnManager, seedDefault } from './engine/grid-data/seeds'
 import {
 	isGroupableColumnId,
 	resolveGroupingGates,
@@ -103,11 +98,14 @@ export function useGridDataColumns<T>({
 	// value/defaultValue wins). This is the single seed the four bindings share;
 	// changes still flow out through each binding's own callbacks. An empty order
 	// is treated as absent so it can't defeat the declaration-order fallback.
-	const columnOrderConfig = seedColumnOrder(columnOrderConfigProp, preferences)
+	const columnOrderConfig = seedDefault(
+		columnOrderConfigProp,
+		preferences?.order?.length ? preferences.order : undefined,
+	)
 
-	const pinningConfig = seedPinning(pinningConfigProp, preferences)
+	const pinningConfig = seedDefault(pinningConfigProp, preferences?.pinning)
 
-	const columnSizingConfig = seedColumnSizing(columnSizingConfigProp, preferences)
+	const columnSizingConfig = seedDefault(columnSizingConfigProp, preferences?.columnSizing)
 
 	// `columnManager={false}` is the feature's off switch: the seed flattens it to
 	// `undefined`, and the menu actions read the switch off the raw prop. A

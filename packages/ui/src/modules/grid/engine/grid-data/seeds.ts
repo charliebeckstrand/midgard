@@ -1,50 +1,24 @@
-import type {
-	GridColumnManagerConfig,
-	GridColumnOrder,
-	GridPinning,
-	GridPreferences,
-} from '../../grid-data-types'
-import type { GridColumnSizing } from '../../types'
+import type { GridColumnManagerConfig, GridPreferences } from '../../grid-data-types'
 
-/** Whether a consumer already bound a dimension's initial state (so a `preferences` seed must not override it). @internal */
-function isBound(config: { value?: unknown; defaultValue?: unknown } | undefined): boolean {
-	return config?.value !== undefined || config?.defaultValue !== undefined
-}
+/**
+ * Seeds the `defaultValue` of a column binding from a `preferences` value. An
+ * explicit `value` or `defaultValue` of the consumer wins over the seed. A
+ * seed of `undefined` leaves the binding as it is.
+ *
+ * @remarks
+ * `Object.assign` types the result as the binding, and a spread does not.
+ *
+ * @internal
+ */
+export function seedDefault<C extends { value?: unknown; defaultValue?: unknown }>(
+	config: C | undefined,
+	seed: C['defaultValue'],
+): C | undefined {
+	if (seed === undefined || config?.value !== undefined || config?.defaultValue !== undefined) {
+		return config
+	}
 
-/** Seeds {@link GridColumnOrder.defaultValue} from `preferences.order`, skipping an empty order (which would defeat the declaration-order fallback). @internal */
-export function seedColumnOrder(
-	config: GridColumnOrder | undefined,
-	preferences: GridPreferences | undefined,
-): GridColumnOrder | undefined {
-	const order = preferences?.order
-
-	if (!order?.length || isBound(config)) return config
-
-	return { ...config, defaultValue: order }
-}
-
-/** Seeds {@link GridPinning.defaultValue} from `preferences.pinning`. @internal */
-export function seedPinning(
-	config: GridPinning | undefined,
-	preferences: GridPreferences | undefined,
-): GridPinning | undefined {
-	const pinning = preferences?.pinning
-
-	if (pinning === undefined || isBound(config)) return config
-
-	return { ...config, defaultValue: pinning }
-}
-
-/** Seeds {@link GridColumnSizing.defaultValue} from `preferences.columnSizing`. @internal */
-export function seedColumnSizing(
-	config: GridColumnSizing | undefined,
-	preferences: GridPreferences | undefined,
-): GridColumnSizing | undefined {
-	const sizing = preferences?.columnSizing
-
-	if (sizing === undefined || isBound(config)) return config
-
-	return { ...config, defaultValue: sizing }
+	return Object.assign({}, config, { defaultValue: seed })
 }
 
 /**
