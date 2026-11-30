@@ -1,8 +1,8 @@
 'use client'
 
 import { type KeyboardEvent, type RefObject, useCallback } from 'react'
-import { getTabbableElements } from '../../utilities/focusable-selector'
-import { focusFromInput } from '../../utilities/last-input'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { getTabbableElements } from '../../primitives/focus/focus-tabbable'
 
 /** Options for {@link useDatePickerInputTab}. @internal */
 type DatePickerInputTabParams = {

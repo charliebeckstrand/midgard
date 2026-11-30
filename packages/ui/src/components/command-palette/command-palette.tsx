@@ -9,6 +9,7 @@ import {
 } from 'tinykeys'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import { useKeybindings } from '../../hooks/use-keybindings'
+import { keepInputFocus } from '../../primitives/focus/focus-press'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { DeferredQueryContext, QueryContext } from '../../primitives/query/context'
@@ -20,7 +21,6 @@ import { hasContent } from '../../utilities/children'
 import { isComposing } from '../../utilities/is-composing'
 import { adaptive } from '../../utilities/responsive'
 import { ButtonCloseX } from '../button/button-close'
-import { keepInputFocus } from '../combobox/combobox-utilities'
 import {
 	Dialog,
 	DialogBody,

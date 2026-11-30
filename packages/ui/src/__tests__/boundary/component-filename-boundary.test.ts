@@ -12,7 +12,9 @@ import { srcDir } from '../helpers/walk-source'
 //   - the main component file:   `<folder>.tsx`
 //   - a prefixed sub-file:       `<folder>-<part>.tsx` (or singular stem when folder is plural)
 //   - a prefixed hook:           `use-<folder>.ts(x)` or `use-<folder>-<hook>.ts(x)`
-//                                (singular stem also accepted when folder is plural)
+//                                (singular stem also accepted when folder is plural).
+//                                In a primitive, `use-<hook>-<folder>.ts(x)` is also
+//                                accepted: `use-auto-focus.ts` in `primitives/focus`.
 //   - a permitted bare file:     `index.ts(x)`, `types.ts`, `context.ts(x)`, `slots.ts(x)`,
 //                                `variants.ts`
 //
@@ -21,7 +23,8 @@ import { srcDir } from '../helpers/walk-source'
 // `badge-removable.tsx` exports `BadgeRemovable`, `use-tag-input-keyboard.ts`
 // exports `useTagInputKeyboard`. A hook file can add words before or after
 // the stem: `use-query-value.ts` can export `useDeferredQueryValue`. The
-// stem leaves out the unit that the folder names. Catches
+// stem leaves out the unit that the folder names, except in a primitive
+// (`hook-file-boundary.test.ts` holds that rule). Catches
 // the case where a file is renamed but its exported component or hook keeps
 // the old, now-divergent name.
 
@@ -48,7 +51,9 @@ const ALLOWLIST = new Set([
 
 describe('component filename boundary', () => {
 	const violations = [componentsDir, structureDir, primitivesDir].flatMap((root) =>
-		listLeafFolders(root).flatMap((folder) => checkFolder(folder, basename(folder), root)),
+		listLeafFolders(root).flatMap((folder) =>
+			checkFolder(folder, basename(folder), root, { suffix: root === primitivesDir }),
+		),
 	)
 
 	const newViolations = violations.filter((violation) => !ALLOWLIST.has(violation.path))

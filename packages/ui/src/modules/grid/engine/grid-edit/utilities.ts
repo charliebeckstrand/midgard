@@ -1,4 +1,4 @@
-import { getTabbableElements } from '../../../../utilities/focusable-selector'
+import { getTabbableElements } from '../../../../primitives/focus/focus-tabbable'
 import { getOrCompute } from '../../../../utilities/get-or-compute'
 import { isComposing } from '../../../../utilities/is-composing'
 import type { GridCellRef } from '../../grid-editing-types'

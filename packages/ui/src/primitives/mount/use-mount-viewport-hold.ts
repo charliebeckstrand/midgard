@@ -6,7 +6,7 @@ import { useHydrated } from '../../hooks/use-hydrated'
 import type { Mount } from './mount'
 import { type MountHoldState, useMountHold } from './use-mount'
 
-/** What {@link useViewportHold} gives the box that it gates. @internal */
+/** What {@link useMountViewportHold} gives the box that it gates. @internal */
 export type ViewportHold = {
 	/** The hold of the content. Render the fallback while it is not present. */
 	hold: MountHoldState
@@ -35,7 +35,7 @@ export type ViewportHold = {
  * @returns The {@link ViewportHold} of the box.
  * @internal
  */
-export function useViewportHold(
+export function useMountViewportHold(
 	ref: RefObject<Element | null>,
 	mount: Exclude<Mount, 'always'>,
 	options?: { seen?: boolean },

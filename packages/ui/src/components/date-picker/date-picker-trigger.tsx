@@ -5,10 +5,10 @@ import { type ReactNode, type Ref, useRef } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { useTruncation } from '../../hooks/use-truncation'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/use-intl'
 import type { scale } from '../../recipes/kata/date-picker'
 import { k } from '../../recipes/kata/date-picker'
-import { focusFromInput } from '../../utilities/last-input'
 import {
 	ControlPickerTrigger,
 	type ControlPickerTriggerState,

@@ -97,8 +97,6 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `useA11yPanel` | Modal-panel labeling scope: `useA11yScope` for dialog roots, setting role + `aria-modal` and title/desc ids. |
 | `useA11yDisclosure` | Non-modal trigger↔panel pairing: reciprocal `aria-controls`/`aria-labelledby` (+ optional `aria-expanded`). |
 | `useA11yRoving` | Arrow, Home, and End roving over container items, in focus or virtual mode, with one Tab stop. Horizontal arrows swap in RTL. An arrow, Home, or End with Ctrl, Cmd, or Alt stays with the browser. A key skips an item under an `inert` ancestor, and the Tab stop does not rest on such an item. A key whose target is in a nearer roving container, such as a `Segment` in a `Toolbar`, is for that container only. Optional type-ahead matches the typed text to the start of the name of an item. The name is its `aria-label`, else its `aria-labelledby` text, else its own text. |
-| `useA11yAutoFocus` | Moves focus to a node from a callback ref when `when` becomes true. The focus scrolls nothing. |
-| `useA11yHasTabbable` | Whether a node holds a tab-order descendant, measured again when its subtree changes. |
 | `useA11yLiveRegion` | Props for a consumer-filled status/alert live region, with matching `aria-live`/`aria-atomic`. |
 | `useAriaIds` | Composes the space-separated id list for `aria-labelledby`/`describedby`. It drops each falsy token, and gives `undefined` when no id is left. |
 | `useIdScope` | A stable scoped id with a `sub(suffix)` helper that derives related ids. It falls back to a `useId` base. |

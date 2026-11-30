@@ -1,5 +1,5 @@
 import { focusDropped } from './focus-dropped'
-import { focusFromInput } from './last-input'
+import { focusFromInput } from './focus-from-input'
 
 /**
  * A focus that waits for an event. Call it when the target is in its place,

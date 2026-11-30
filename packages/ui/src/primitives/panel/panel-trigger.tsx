@@ -3,7 +3,7 @@
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, MouseEvent, MouseEventHandler, ReactNode, Ref } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
-import { focusFromInput } from '../../utilities/last-input'
+import { focusFromInput } from '../focus/focus-from-input'
 import {
 	disclosureProps,
 	mergeTriggerProps,

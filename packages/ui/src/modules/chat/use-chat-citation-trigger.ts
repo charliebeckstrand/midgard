@@ -2,7 +2,7 @@
 
 import { type FocusEvent, type MouseEvent, useMemo, useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { lastInput } from '../../utilities/last-input'
+import { lastInput } from '../../primitives/focus/focus-from-input'
 import type { ChatCitation } from './engine/chat-content/types'
 
 /**

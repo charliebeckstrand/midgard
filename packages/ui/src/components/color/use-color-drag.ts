@@ -8,9 +8,9 @@ import {
 	useState,
 } from 'react'
 import { type DragCursor, useDragCursorHold } from '../../hooks/use-drag-cursor'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { clamp } from '../../utilities/clamp'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { focusFromInput } from '../../utilities/last-input'
 import { createPressOwner } from '../../utilities/primary-press'
 
 /**

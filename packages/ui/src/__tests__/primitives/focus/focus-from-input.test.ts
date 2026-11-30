@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { __resetLastInput, focusFromInput, lastInput } from '../../utilities/last-input'
+import {
+	__resetLastInput,
+	focusFromInput,
+	lastInput,
+} from '../../../primitives/focus/focus-from-input'
 
 afterEach(__resetLastInput)
 

@@ -9,10 +9,10 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { joinAriaIds } from '../../hooks/use-aria-ids'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/query-chips'
-import { focusFromInput } from '../../utilities/last-input'
 import { combinatorLabel } from './engine/query-messages'
 import {
 	formatQuerySummary,

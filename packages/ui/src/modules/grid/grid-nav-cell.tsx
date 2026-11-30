@@ -12,7 +12,7 @@ import {
 	useSyncExternalStore,
 } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
-import { focusFromInput } from '../../utilities/last-input'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useGridNavContext } from './context'
 import { GRID_CELL, GRID_CELL_PROPS } from './engine/grid-cell-controls'
 import { GRID_ROLE } from './engine/grid-constants'

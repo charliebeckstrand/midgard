@@ -15,6 +15,7 @@ import {
 	FloatingSurface,
 	type FloatingSurfaceProps,
 } from '../../primitives/floating/floating-surface'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { PopoverGlassContext, useGlass } from '../../primitives/glass/context'
 import { useIntl } from '../../primitives/intl/use-intl'
 import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
@@ -22,7 +23,6 @@ import type { scale } from '../../recipes/kata/date-picker'
 import { k } from '../../recipes/kata/date-picker'
 import { Box } from '../../structure/box'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
-import { focusFromInput } from '../../utilities/last-input'
 import { Drawer, DrawerBody, DrawerClose, DrawerHeader, DrawerPanel, DrawerTitle } from '../drawer'
 import { datePickerMessages } from './date-picker-messages'
 import { RECLAIM_KEYS } from './use-date-picker-keyboard'

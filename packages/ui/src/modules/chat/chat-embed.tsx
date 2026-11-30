@@ -8,7 +8,7 @@ import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
 import type { Mount } from '../../primitives/mount'
 import { MountHold } from '../../primitives/mount'
-import { useViewportHold } from '../../primitives/mount/use-mount-viewport-hold'
+import { useMountViewportHold } from '../../primitives/mount/use-mount-viewport-hold'
 import { k } from '../../recipes/kata/chat-message'
 import { useChatEmbeds, useChatRowKey } from './context'
 import type { ChatEmbedPart } from './engine/chat-content/types'
@@ -133,7 +133,7 @@ type HeldChatEmbedProps = ChatEmbedProps & {
 }
 
 /**
- * Draws one `embed` block behind the viewport gate (`useViewportHold`). A
+ * Draws one `embed` block behind the viewport gate (`useMountViewportHold`). A
  * placeholder holds the reserved space while the block is held back.
  *
  * @internal
@@ -145,7 +145,7 @@ function HeldChatEmbed({ part, className, mount, render, address, reached }: Hel
 	// render. Its row left the window and came back, and it must not defer again.
 	const returning = mount === 'lazy' && address !== undefined && reached?.has(address) === true
 
-	const { hold, inView } = useViewportHold(ref, mount, { seen: returning })
+	const { hold, inView } = useMountViewportHold(ref, mount, { seen: returning })
 
 	const slots = k().embed
 

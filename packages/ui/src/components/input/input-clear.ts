@@ -1,4 +1,4 @@
-import { focusFromInput } from './last-input'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 
 /**
  * Clears `input` through the native value setter and a bubbling `input` event,

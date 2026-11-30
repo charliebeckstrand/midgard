@@ -10,11 +10,11 @@ import {
 import { Button } from '../../../components/button'
 import { cn } from '../../../core/cn'
 import { composeEventHandlers } from '../../../core/compose-event-handlers'
+import { focusFromInput } from '../../../primitives/focus/focus-from-input'
+import { getTabbableElements } from '../../../primitives/focus/focus-tabbable'
 import { cloneWithAction } from '../../../primitives/trigger/trigger-child'
 import type { ButtonVariants } from '../../../recipes/kata/button'
 import { k } from '../../../recipes/kata/form-filters'
-import { getTabbableElements } from '../../../utilities/focusable-selector'
-import { focusFromInput } from '../../../utilities/last-input'
 import { useFormFilters } from './context'
 
 /**

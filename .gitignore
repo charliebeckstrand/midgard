@@ -48,5 +48,15 @@ npm-debug.log*
 deliberate-*.md
 deliberate-*.html
 
+# raster images: only an app keeps an image, in its public/ folder or as its app/icon.png.
+# Save a screenshot of a check outside the repository.
+*.png
+*.jpg
+*.jpeg
+!apps/*/public/**/*.png
+!apps/*/public/**/*.jpg
+!apps/*/public/**/*.jpeg
+!apps/*/app/icon.png
+
 # tsup (the transient config bundle that a build writes and deletes)
 tsup.config.bundled_*

@@ -618,7 +618,7 @@
 				"!**/__tests__/**",
 				"!**/__benchmarks__/**",
 				"!packages/ui/src/docs/**",
-				"!packages/ui/src/utilities/last-input.ts"
+				"!packages/ui/src/primitives/focus/focus-from-input.ts"
 			],
 			"plugins": ["./.biome/plugins/no-bare-focus-call.grit"]
 		},

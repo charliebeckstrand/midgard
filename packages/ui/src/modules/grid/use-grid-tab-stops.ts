@@ -1,12 +1,12 @@
 'use client'
 
 import { type RefObject, useEffect } from 'react'
+import { focusDropped } from '../../primitives/focus/focus-dropped'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import {
 	closestFloatingPortal,
 	referenceOpenedWithin,
 } from '../../utilities/floating-portal-registry'
-import { focusDropped } from '../../utilities/focus-dropped'
-import { focusFromInput } from '../../utilities/last-input'
 import {
 	entryScope,
 	GRID_CELL,

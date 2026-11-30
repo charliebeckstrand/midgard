@@ -11,7 +11,7 @@ import { useOpenComplete } from '../../hooks/use-open-complete'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { PopoverGlassContext, useReaderSurface } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/panel'
-import { type DelayedFocus, delayFocus } from '../../utilities/delay-focus'
+import { type DelayedFocus, delayFocus } from '../focus/focus-delay'
 import { Overlay } from '../overlay/overlay'
 import { useOverlayContainer } from '../overlay/use-overlay-container'
 import * as m from '../reduced-motion/reduced-motion-elements'
@@ -109,7 +109,7 @@ function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () =
  *   `id` of the panel. It does not move, and the panel slides in inside it.
  *   The overlay focuses the root at the open, so the focus never goes to an
  *   element that is outside the view, and no on-screen keyboard opens
- *   (`useOverlayInitialFocus`). A panel that slides in (a preset with
+ *   (`useInitialFocus`). A panel that slides in (a preset with
  *   `delayFocus`) gives the focus to its `initialFocus` when it arrives
  *   (`delayFocus`). At the start of the slide, the target is outside the
  *   view, and a focus on it makes iOS scroll the page, also with

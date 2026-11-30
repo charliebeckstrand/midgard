@@ -1,7 +1,7 @@
 'use client'
 
 import { type RefObject, useLayoutEffect } from 'react'
-import { delayFocus } from '../../utilities/delay-focus'
+import { delayFocus } from './focus-delay'
 
 /**
  * Moves the focus into a modal overlay as it opens, without a scroll of the
@@ -35,7 +35,7 @@ import { delayFocus } from '../../utilities/delay-focus'
  * @param initialFocus - The element to focus first, if any.
  * @internal
  */
-export function useOverlayInitialFocus(
+export function useInitialFocus(
 	floating: HTMLElement | null,
 	open: boolean,
 	initialFocus: RefObject<HTMLElement | null> | undefined,

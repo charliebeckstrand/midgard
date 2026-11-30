@@ -2,7 +2,7 @@
 
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react'
 import { querySlot } from '../../core/query-slot'
-import { focusFromInput } from '../../utilities/last-input'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 
 /** Where the focus is in a list: the id of its row, and the child indexes from the row down to the focused element. */
 type FocusSpot = { id: string; path: readonly number[]; element: Element }
@@ -46,7 +46,7 @@ function follow(row: Element, path: readonly number[]): Element | null {
  * the element at the same place in the new row. It does this only while the
  * focus is on `<body>` and the noted element is gone, so a focus that left the
  * list stays where it is. A layout effect runs before the mutation observer of
- * an overlay (`useOverlayKeepFocus`), so that observer does not move the focus
+ * an overlay (`useFocusKeep`), so that observer does not move the focus
  * to the first control of the overlay (WCAG 2.4.3).
  *
  * @param containerRef - The root of the list.

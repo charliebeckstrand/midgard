@@ -1,7 +1,7 @@
 'use client'
 
 import { type DOMAttributes, type RefObject, useCallback, useRef } from 'react'
-import { focusFromInput } from '../../utilities/last-input'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 
 /** The key handlers that {@link useGridEditPick} gives the editor host. @internal */
 export type GridEditPickKeys = Pick<DOMAttributes<HTMLElement>, 'onKeyDownCapture' | 'onKeyDown'>

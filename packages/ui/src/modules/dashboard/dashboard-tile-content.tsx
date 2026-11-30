@@ -5,7 +5,7 @@ import { dataAttr } from '../../core/data-attr'
 import { ContentHeightContext, type ContentHeightHost } from '../../primitives/content/context'
 import type { Mount } from '../../primitives/mount'
 import { MountHold } from '../../primitives/mount'
-import { useViewportHold } from '../../primitives/mount/use-mount-viewport-hold'
+import { useMountViewportHold } from '../../primitives/mount/use-mount-viewport-hold'
 import { k } from '../../recipes/kata/dashboard'
 import { DashboardTileContext } from './context'
 import { DashboardTileBoundary, type DashboardTileBoundaryProps } from './dashboard-tile-boundary'
@@ -84,7 +84,7 @@ type HeldDashboardTileContentProps = {
 }
 
 /**
- * The content box behind the viewport gate (`useViewportHold`). The cell holds
+ * The content box behind the viewport gate (`useMountViewportHold`). The cell holds
  * the space, so nothing shifts when the content comes.
  *
  * @internal
@@ -97,7 +97,7 @@ function HeldDashboardTileContent({
 }: HeldDashboardTileContentProps) {
 	const ref = useRef<HTMLDivElement>(null)
 
-	const { hold } = useViewportHold(ref, mount)
+	const { hold } = useMountViewportHold(ref, mount)
 
 	return (
 		<div

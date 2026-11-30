@@ -1,7 +1,7 @@
 'use client'
 
 import { type FocusEvent, useEffect, useRef } from 'react'
-import { useStableEvent } from './use-stable-event'
+import { useStableEvent } from '../../hooks/use-stable-event'
 
 /** The focus handlers that {@link useFocusLeave} gives. @internal */
 export type FocusLeaveHandlers = {

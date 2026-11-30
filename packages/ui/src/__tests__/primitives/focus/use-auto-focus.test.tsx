@@ -1,17 +1,17 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { useA11yAutoFocus } from '../../hooks/a11y/use-a11y-auto-focus'
-import { attach } from '../helpers'
+import { useAutoFocus } from '../../../primitives/focus/use-auto-focus'
+import { attach } from '../../helpers'
 
 function mountTarget() {
 	return attach(document.createElement('button'))
 }
 
-describe('useA11yAutoFocus', () => {
+describe('useAutoFocus', () => {
 	it('focuses the target when `when` is true', () => {
 		const target = mountTarget()
 
-		renderHook(() => useA11yAutoFocus(target, true))
+		renderHook(() => useAutoFocus(target, true))
 
 		expect(document.activeElement).toBe(target)
 	})
@@ -19,7 +19,7 @@ describe('useA11yAutoFocus', () => {
 	it('does not focus when `when` is false', () => {
 		const target = mountTarget()
 
-		renderHook(() => useA11yAutoFocus(target, false))
+		renderHook(() => useAutoFocus(target, false))
 
 		expect(document.activeElement).not.toBe(target)
 	})
@@ -27,7 +27,7 @@ describe('useA11yAutoFocus', () => {
 	it('focuses once `when` flips true', () => {
 		const target = mountTarget()
 
-		const { rerender } = renderHook(({ when }) => useA11yAutoFocus(target, when), {
+		const { rerender } = renderHook(({ when }) => useAutoFocus(target, when), {
 			initialProps: { when: false },
 		})
 
@@ -43,7 +43,7 @@ describe('useA11yAutoFocus', () => {
 	it('focuses a target that attaches after `when` flips true', () => {
 		const target = mountTarget()
 
-		const { rerender } = renderHook(({ node }) => useA11yAutoFocus(node, true), {
+		const { rerender } = renderHook(({ node }) => useAutoFocus(node, true), {
 			initialProps: { node: null as HTMLElement | null },
 		})
 

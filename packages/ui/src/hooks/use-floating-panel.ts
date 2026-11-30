@@ -30,9 +30,9 @@ import {
 	useState,
 	useSyncExternalStore,
 } from 'react'
+import { focusFromInput } from '../primitives/focus/focus-from-input'
+import { getTabStops } from '../primitives/focus/focus-tabbable'
 import { anchorFollowsTransforms, inTransformedSubtree } from '../utilities/anchor-transforms'
-import { getTabStops } from '../utilities/focusable-selector'
-import { focusFromInput } from '../utilities/last-input'
 import { observeResizePausing } from '../utilities/observe-resize-before-paint'
 import { isCoveredByOverlay, subscribeOverlayLayers } from '../utilities/overlay-layers'
 import { isUnderStickyBar } from '../utilities/sticky-cover'
