@@ -3,6 +3,7 @@
 import { useComposedRefs } from 'motion/react'
 import {
 	type ComponentProps,
+	Fragment,
 	type ReactNode,
 	use,
 	useCallback,
@@ -18,6 +19,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { getScroller } from '../../utilities/get-scroller'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
 import { VirtualItemSourceContext } from './context'
+import { useVirtualKeep } from './use-virtual-keep'
 import { useVirtualWindow } from './use-virtual-window'
 
 /**
@@ -88,6 +90,12 @@ const OVERSCAN = 10
  * thus shows the full option.
  * Passes `aria-setsize` / `aria-posinset` to `children` so a screen reader
  * still reports the true "n of m" position for a windowed-out row.
+ *
+ * The option that holds focus and the option that the roving owner marks as
+ * active (`data-active`) stay mounted when a scroll moves them out of view. A
+ * wheel scroll thus does not drop the focus of a `Listbox` to the page, and
+ * `aria-activedescendant` of a `Combobox` keeps naming an option in the
+ * document. Each kept option renders at its true position.
  *
  * With `getOptionId`, registers a keyboard-navigable item source with the
  * nearest roving owner (`Listbox`, `Combobox`, `CommandPalette`). Arrow /
@@ -182,14 +190,20 @@ export function VirtualOptions<T>({
 		return () => observer.disconnect()
 	}, [getScrollElement])
 
-	const { virtualItems, topSpacer, bottomSpacer, scrollToIndex, measureRef } = useVirtualWindow({
-		count: items.length,
-		getScrollElement,
-		estimateSize,
-		overscan: OVERSCAN,
-		scrollMargin,
-		getItemKey,
-	})
+	// The option that holds focus and the active option stay mounted out of
+	// view, so a scroll does not drop the focus or the highlight.
+	const keep = useVirtualKeep(containerRef, items.length, getItemKey)
+
+	const { virtualItems, topSpacer, bottomSpacer, gaps, scrollToIndex, measureRef } =
+		useVirtualWindow({
+			count: items.length,
+			getScrollElement,
+			estimateSize,
+			overscan: OVERSCAN,
+			scrollMargin,
+			getItemKey,
+			keep,
+		})
 
 	// The source runs these in events and effects, never in render, so each keeps
 	// one identity, and an inline callback of a consumer does not build a new
@@ -265,20 +279,30 @@ export function VirtualOptions<T>({
 			{topSpacer > 0 && (
 				<div role="presentation" data-slot="virtual-options-spacer" style={{ height: topSpacer }} />
 			)}
-			{virtualItems.map((virtualItem) => (
-				<div
-					key={virtualItem.key}
-					ref={measureRef}
-					role="presentation"
-					data-slot="virtual-options-row"
-					data-index={virtualItem.index}
-				>
-					{children(items[virtualItem.index] as T, virtualItem.index, {
-						'aria-setsize': items.length,
-						'aria-posinset': virtualItem.index + 1,
-					})}
-				</div>
-			))}
+			{virtualItems.map((virtualItem, at) => {
+				// A kept option out of view sits at its true position: a spacer holds
+				// the rows between it and the window.
+				const gap = gaps[at] ?? 0
+
+				return (
+					<Fragment key={virtualItem.key}>
+						{gap > 0 && (
+							<div role="presentation" data-slot="virtual-options-spacer" style={{ height: gap }} />
+						)}
+						<div
+							ref={measureRef}
+							role="presentation"
+							data-slot="virtual-options-row"
+							data-index={virtualItem.index}
+						>
+							{children(items[virtualItem.index] as T, virtualItem.index, {
+								'aria-setsize': items.length,
+								'aria-posinset': virtualItem.index + 1,
+							})}
+						</div>
+					</Fragment>
+				)
+			})}
 			{bottomSpacer > 0 && (
 				<div
 					role="presentation"
