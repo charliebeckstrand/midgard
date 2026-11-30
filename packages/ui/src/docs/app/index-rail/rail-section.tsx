@@ -1,7 +1,6 @@
 import { AnimatePresence } from 'motion/react'
 import { cn, dataAttr } from 'ui/core'
 import { Icon } from 'ui/icon'
-import { ActiveIndicator } from '../../../primitives/active-indicator/active-indicator.tsx'
 import * as m from '../../../primitives/reduced-motion/reduced-motion-elements.ts'
 import { sen, ugoki } from '../../../recipes/kiso/index.ts'
 import { sectionIcon, sectionTint } from '../section-icon.tsx'
@@ -40,8 +39,8 @@ const dotExit = { scale: 0 }
  * `active` mark has `data-active`.
  *
  * At rest, the letters draw a line, and the dot of the `active` letter is on
- * it. The dot is an `ActiveIndicator`, so it glides to the next letter, also in
- * another section. While the section is `revealed`, the dot of each letter
+ * it. The scroll of the body moves the dot along the line, also into another
+ * section (`useRailActive`). While the section is `revealed`, the dot of each letter
  * shows in place of the line, from the letter `from` outward (-1 is the
  * icon), and the icon of an active section has a wash.
  *
@@ -121,9 +120,9 @@ export function RailSectionMarks({
 									/>
 									{/* The dot of the current letter, in the solid tint of its section. It is
 									in the mark, so the first paint puts it there also when the root hides the
-									letters of a closed section above it. The indicator takes no part in the
-									exit of the letters, so a box around it scales it out on the curve of the
-									collapse, and the dot leaves with the line. */}
+									letters of a closed section above it. The scroll of the body moves it from
+									the center of the mark (`useRailActive`). A box around it scales it out on
+									the curve of the collapse, so the dot leaves with the line. */}
 									{active === key && (
 										<m.span
 											className="absolute inset-0"
@@ -131,10 +130,12 @@ export function RailSectionMarks({
 											exit={dotExit}
 											transition={ugoki.collapse.slide.transition}
 										>
-											<ActiveIndicator
+											<span
+												data-slot="index-rail-dot"
 												className={cn(
-													// The fill of the indicator has a dark variant, so the ink replaces it in each theme.
-													'm-auto size-1.75 bg-current dark:bg-current',
+													'pointer-events-none absolute inset-0 m-auto size-1.75 rounded-full bg-current',
+													// The glide to another section (`useRailActive`), on the curve of the spring of an active indicator.
+													'motion-safe:data-gliding:transition-[translate] motion-safe:data-gliding:duration-300 motion-safe:data-gliding:ease-[cubic-bezier(0.22,1,0.36,1)]',
 													sen.forced.mark,
 												)}
 											/>

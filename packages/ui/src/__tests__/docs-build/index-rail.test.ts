@@ -103,7 +103,7 @@ describe('the index rail of the docs build', () => {
 
 			const group = sidebar?.querySelector<HTMLElement>('[data-docs-rail="components"]')
 
-			const dot = group?.querySelector('[data-slot="active-indicator"]')
+			const dot = group?.querySelector('[data-slot="index-rail-dot"]')
 
 			const width = () => dot?.getBoundingClientRect().width ?? 0
 
@@ -143,7 +143,7 @@ describe('the index rail of the docs build', () => {
 
 		await tab.waitForFunction(STYLED)
 
-		const dot = tab.locator('[data-slot="index-rail"] [data-slot="active-indicator"]')
+		const dot = tab.locator('[data-slot="index-rail"] [data-slot="index-rail-dot"]')
 
 		// The fill is the current color: the ink of the section, not the fill of the indicator.
 		const fill = await dot.evaluate((element) => {

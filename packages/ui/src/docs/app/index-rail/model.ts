@@ -1,3 +1,4 @@
+import { clamp } from '../../../utilities/clamp.ts'
 import type { PageLink } from '../../plugin/pages.ts'
 
 // The model of the index rail: the sections and the letters that it shows,
@@ -111,4 +112,46 @@ export type Band = { key: string; top: number; bottom: number }
  */
 export function bandAt(y: number, bands: readonly Band[]): Band | undefined {
 	return bands.find((band) => y < band.bottom) ?? bands.at(-1)
+}
+
+/**
+ * The line of the body that the dot of the rail follows, in px from the top
+ * of the content of the body. The line is at the top of the view, and in the
+ * last view of the scroll it goes down to the bottom of the view. Thus the
+ * end of the scroll brings the line to the end of the content, and the dot to
+ * the last letter. A scroll past an end, as the bounce of iOS, holds the line
+ * at that end.
+ */
+export function readingLine(scrollTop: number, viewHeight: number, contentHeight: number): number {
+	const end = Math.max(contentHeight - viewHeight, 0)
+
+	const scroll = clamp(scrollTop, 0, end)
+
+	// The last view of the scroll, or the whole scroll when it is shorter than a view.
+	const last = Math.min(end, viewHeight)
+
+	const progress = last > 0 ? clamp((scroll - end + last) / last, 0, 1) : 0
+
+	return scroll + progress * viewHeight
+}
+
+/** One stop of the dot: the line of the body at which the dot is at the center of the mark of a letter, in px from the top of the track. */
+export type Stop = { line: number; center: number }
+
+/**
+ * The place of the dot on the track for `line`, from `stops` in the order of
+ * the rail. Between two stops, the dot moves in proportion to the line. Before
+ * the first stop, the dot is at the first, and after the last stop, at the last.
+ */
+export function dotAt(line: number, stops: readonly Stop[]): number | undefined {
+	const before = stops.findLast((stop) => stop.line <= line)
+
+	const after = stops.find((stop) => stop.line > line)
+
+	if (!before || !after) return (before ?? after)?.center
+
+	return (
+		before.center +
+		((line - before.line) / (after.line - before.line)) * (after.center - before.center)
+	)
 }

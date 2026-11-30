@@ -134,7 +134,7 @@ type RailDot = { mark: string | undefined; offset: number } | null
 /** Reads the {@link RailDot} of the page, or `null` when the current letter has no dot. */
 const READ_RAIL_DOT = `(() => {
 	const mark = document.querySelector('[data-slot="index-rail"] [data-active]')
-	const dot = mark?.querySelector('[data-slot="active-indicator"]')
+	const dot = mark?.querySelector('[data-slot="index-rail-dot"]')
 	if (!dot) return null
 	const box = mark.getBoundingClientRect()
 	const disc = dot.getBoundingClientRect()

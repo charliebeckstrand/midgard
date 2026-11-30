@@ -10,7 +10,15 @@ import { UIProvider } from '../../providers/ui'
 import { clamp } from '../../utilities/clamp.ts'
 import { writeCookie } from '../../utilities/cookie.ts'
 import { RAIL_RULES, railRootClasses } from '../app/index-rail/mode.ts'
-import { bandAt, getEntries, getGroups, getLetters, toKey } from '../app/index-rail/model.ts'
+import {
+	bandAt,
+	dotAt,
+	getEntries,
+	getGroups,
+	getLetters,
+	readingLine,
+	toKey,
+} from '../app/index-rail/model.ts'
 import { HOLD_DELAY, useRailGesture } from '../app/index-rail/use-rail-gesture.ts'
 import { RailModeField } from '../app/rail-mode-field.tsx'
 import { sectionTint } from '../app/section-icon.tsx'
@@ -162,6 +170,9 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 
 	layOut(body)
 
+	const marks = () =>
+		[...rail.querySelectorAll('[data-slot="index-rail-track"] [data-mark]')].map(readMark)
+
 	// The track is as high as its marks, and each mark is as high as its band,
 	// one under the other from the top of the track.
 	const height = (key: string | undefined) => (key?.includes('/') ? DOT : ICON)
@@ -195,9 +206,6 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 
 	// The layout comes after the mount, so a scroll makes the rail read it.
 	fireEvent.scroll(body)
-
-	const marks = () =>
-		[...rail.querySelectorAll('[data-slot="index-rail-track"] [data-mark]')].map(readMark)
 
 	const label = () => rail.querySelector('[data-slot="index-rail-bubble"]')?.textContent
 
@@ -335,6 +343,52 @@ describe('getGroups', () => {
 	})
 })
 
+describe('readingLine', () => {
+	// A view of 200 px on 580 px of content: the scroll ends at 380 px, and its last view starts at 180 px.
+	it('keeps the line at the top of the view before the last view', () => {
+		expect(readingLine(0, 200, 580)).toBe(0)
+
+		expect(readingLine(180, 200, 580)).toBe(180)
+	})
+
+	it('moves the line down through the last view, to the end of the content', () => {
+		expect(readingLine(280, 200, 580)).toBe(380)
+
+		expect(readingLine(380, 200, 580)).toBe(580)
+	})
+
+	it('holds the line at an end for a scroll past it, as the bounce of iOS', () => {
+		expect(readingLine(420, 200, 580)).toBe(580)
+
+		expect(readingLine(-30, 200, 580)).toBe(0)
+	})
+
+	it('moves the line through the whole scroll when it is shorter than a view', () => {
+		expect(readingLine(50, 200, 300)).toBe(150)
+	})
+})
+
+describe('dotAt', () => {
+	const STOPS = [
+		{ line: 10, center: 34 },
+		{ line: 90, center: 46 },
+	]
+
+	it('moves the dot between two stops in proportion to the line', () => {
+		expect(dotAt(50, STOPS)).toBe(40)
+	})
+
+	it('holds the dot at the first and the last stop past each end', () => {
+		expect(dotAt(-5, STOPS)).toBe(34)
+
+		expect(dotAt(500, STOPS)).toBe(46)
+	})
+
+	it('gives no place with no stops', () => {
+		expect(dotAt(50, [])).toBeUndefined()
+	})
+})
+
 describe('getEntries', () => {
 	it('gives each section, with its letters after it', () => {
 		expect(
@@ -448,19 +502,85 @@ describe('IndexRail', () => {
 	it('shows the letter of a page in another section', () => {
 		const { body, active } = renderSidebar()
 
-		// UI, the last component, is half in view at the top.
-		body.scrollTop = HEADING + ITEM * 8 + ITEM / 2 - 1
+		// The last view of the scroll starts at 180 px. At 270 px, the line is 45% of
+		// the view below the top, at 360 px: UI, the last component, is at the line.
+		body.scrollTop = 270
 
 		fireEvent.scroll(body)
 
 		expect(active()).toBe('components/U')
 
-		// The modules are at the top. Chart starts with C, as Calendar does, but its mark is C of the modules.
-		body.scrollTop = HEADING * 2 + ITEM * 9
+		// At 280 px, the line is at 380 px, and UI is more than half above it. Chart
+		// starts with C, as Calendar does, but its mark is C of the modules.
+		body.scrollTop = 280
 
 		fireEvent.scroll(body)
 
 		expect(active()).toBe('modules/C')
+	})
+
+	// The line of the body goes down through the last view, so the end of the
+	// scroll gives the last page, which cannot come to the top.
+	it('shows the last letter at the end of the scroll', () => {
+		const { body, active } = renderSidebar()
+
+		body.scrollTop = 1000
+
+		fireEvent.scroll(body)
+
+		expect(active()).toBe('modules/G')
+	})
+
+	// Before the last view, the line is at the top. At 50 px, it is between the
+	// stop of A (10 px, the center of its mark at 34 px) and the stop of B (90 px,
+	// at 46 px), so the dot is 6 px below the center of A.
+	it('moves the dot with each pixel of the scroll, from the center of its mark', () => {
+		const { body, rail, active } = renderSidebar()
+
+		const dot = () => rail.querySelector<HTMLElement>('[data-slot="index-rail-dot"]')
+
+		body.scrollTop = 50
+
+		fireEvent.scroll(body)
+
+		expect(active()).toBe('components/A')
+
+		expect(dot()?.style.translate).toBe('0px 6px')
+
+		body.scrollTop = 70
+
+		fireEvent.scroll(body)
+
+		expect(dot()?.style.translate).toBe('0px 9px')
+	})
+
+	// UI, the last component, is at the line at 270 px. The dot stays on U of the
+	// components until the line comes to the modules, and then it glides across
+	// the icon of the modules to their first letter.
+	it('glides the dot to the first letter of the next section', () => {
+		const { body, rail, active } = renderSidebar()
+
+		const dot = () => rail.querySelector<HTMLElement>('[data-slot="index-rail-dot"]')
+
+		body.scrollTop = 270
+
+		fireEvent.scroll(body)
+
+		expect(active()).toBe('components/U')
+
+		expect(dot()?.style.translate).toBe('')
+
+		expect(dot()).not.toHaveAttribute('data-gliding')
+
+		body.scrollTop = 280
+
+		fireEvent.scroll(body)
+
+		expect(active()).toBe('modules/C')
+
+		expect(dot()).toHaveAttribute('data-gliding')
+
+		expect(dot()?.style.translate).toBe('')
 	})
 
 	it('renders the mark of the current page in the server markup', () => {
@@ -493,7 +613,7 @@ describe('IndexRail', () => {
 
 		expect(active()).toBe('components/E')
 
-		body.scrollTop = 100
+		body.scrollTop = 50
 
 		fireEvent.scroll(body)
 
@@ -593,7 +713,7 @@ describe('IndexRail', () => {
 
 		expect(active()).toBe('components/E')
 
-		body.scrollTop = 100
+		body.scrollTop = 50
 
 		fireEvent.scroll(body)
 
