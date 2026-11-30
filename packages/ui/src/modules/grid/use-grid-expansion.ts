@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from 'react'
 import { useControllableBinding } from '../../hooks/use-controllable'
-import { useMountsEveryPanel } from '../../primitives/mount/use-mount'
+import { useInactiveMounted } from '../../primitives/mount/use-mount'
 import { toggleItem } from '../../utilities/toggle-item'
 import { EMPTY_SET } from './engine/grid-constants'
 import { resolveDetailExpansion } from './engine/grid-group/resolve'
@@ -48,7 +48,7 @@ export function useGridExpansion<T>(
 	// The answer changes after hydration, which renders the grid again. Only a
 	// grid whose expansion is active reads it, so the others ask under `active`,
 	// whose answer does not change.
-	const closedPanelsMounted = useMountsEveryPanel(
+	const inactiveMounted = useInactiveMounted(
 		active && render !== null && !groupingActive ? 'always' : 'active',
 	)
 
@@ -59,7 +59,7 @@ export function useGridExpansion<T>(
 				groupingActive,
 				idScope,
 				paginated,
-				closedPanelsMounted,
+				inactiveMounted,
 			),
 		[
 			active,
@@ -70,7 +70,7 @@ export function useGridExpansion<T>(
 			groupingActive,
 			idScope,
 			paginated,
-			closedPanelsMounted,
+			inactiveMounted,
 		],
 	)
 }

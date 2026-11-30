@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { heldMotionProps } from '../../primitives/motion/motion-held'
-import { type Mount, MountHold, useMountHold, useMountsEveryPanel } from '../../primitives/mount'
-import { mountsEveryPanel } from '../../primitives/mount/mount'
+import { type Mount, MountHold, useInactiveMounted, useMountHold } from '../../primitives/mount'
+import { mountsInactive } from '../../primitives/mount/mount'
 import { attach, renderUI, screen, setupUser } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 
@@ -226,14 +226,14 @@ describe('useMountHold', () => {
  * that it does not render. The server renders no hidden Activity, so the reading
  * waits for hydration.
  */
-describe('useMountsEveryPanel', () => {
+describe('useInactiveMounted', () => {
 	/** Renders the reading as text, and records each value that a render reads. */
 	function Probe({ mount, seen }: { mount: Mount; seen?: boolean[] }) {
-		const everyPanel = useMountsEveryPanel(mount)
+		const inactiveMounted = useInactiveMounted(mount)
 
-		seen?.push(everyPanel)
+		seen?.push(inactiveMounted)
 
-		return <p>{everyPanel ? 'every panel' : 'one panel'}</p>
+		return <p>{inactiveMounted ? 'inactive mounted' : 'active only'}</p>
 	}
 
 	it.each([
@@ -241,7 +241,7 @@ describe('useMountsEveryPanel', () => {
 		['lazy', false],
 		['active', false],
 	] as const)(
-		'agrees with mountsEveryPanel for %s in a render that does not hydrate',
+		'agrees with mountsInactive for %s in a render that does not hydrate',
 		(mount, expected) => {
 			const seen: boolean[] = []
 
@@ -249,12 +249,12 @@ describe('useMountsEveryPanel', () => {
 
 			expect(seen[0]).toBe(expected)
 
-			expect(mountsEveryPanel(mount)).toBe(expected)
+			expect(mountsInactive(mount)).toBe(expected)
 		},
 	)
 
 	it('is false on the server under always', () => {
-		expect(renderToString(<Probe mount="always" />)).toContain('one panel')
+		expect(renderToString(<Probe mount="always" />)).toContain('active only')
 	})
 
 	it('is false in the hydration render under always, and true after it, with no mismatch', () => {
@@ -270,7 +270,7 @@ describe('useMountsEveryPanel', () => {
 
 		expect(seen.at(-1)).toBe(true)
 
-		expect(container).toHaveTextContent('every panel')
+		expect(container).toHaveTextContent('inactive mounted')
 	})
 })
 

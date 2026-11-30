@@ -27,6 +27,13 @@ export type A11yDisclosureOptions = {
 	 * state another way (a tab's `aria-selected`, a step's `aria-current`).
 	 */
 	expanded?: boolean
+	/**
+	 * Whether the panel is in the DOM. An id reference needs its target, so
+	 * `aria-controls` names the panel only while this is `true`. Pass `false`
+	 * while the panel is unmounted, for example a closed panel that its mount
+	 * policy removes, or a closed panel before hydration. Defaults to `true`.
+	 */
+	present?: boolean
 }
 
 /**
@@ -39,10 +46,13 @@ export type A11yDisclosure = {
 	triggerId: string
 	/** Id the panel renders with: the trigger's `aria-controls` target. */
 	panelId: string
-	/** Spread onto the trigger: `id`, `aria-controls`, and `aria-expanded` when supplied. */
+	/**
+	 * Spread onto the trigger: `id`, `aria-controls` while the panel is
+	 * `present`, and `aria-expanded` when supplied.
+	 */
 	triggerProps: AriaProps & {
 		id: string
-		'aria-controls': string
+		'aria-controls': string | undefined
 	}
 	/** Spread onto the panel: `id` and `aria-labelledby`. */
 	panelProps: AriaProps & {
@@ -64,9 +74,14 @@ export type A11yDisclosure = {
  * call it in each with a shared `id` and a per-pair `key`. The ids derive
  * purely from those, and both calls produce the same pair.
  *
+ * The trigger names the panel in `aria-controls` only while the panel is
+ * `present`, as `triggerDisclosureProps` does for a popup trigger. The
+ * caller knows its mount policy, so it gives the presence.
+ *
  * @returns An `A11yDisclosure`: the matched `triggerId` / `panelId` and a
- * `triggerProps` / `panelProps` bag to spread onto each side (`aria-expanded`
- * present on `triggerProps` only when `expanded` is supplied).
+ * `triggerProps` / `panelProps` bag to spread onto each side (`aria-controls`
+ * on `triggerProps` only while `present`, and `aria-expanded` only when
+ * `expanded` is supplied).
  * @see {@link useA11yPanel}
  * @see {@link useA11yScope}
  *
@@ -76,6 +91,7 @@ export function useA11yDisclosure({
 	id,
 	key,
 	expanded,
+	present = true,
 }: A11yDisclosureOptions = {}): A11yDisclosure {
 	const scope = useIdScope({ id })
 
@@ -94,7 +110,7 @@ export function useA11yDisclosure({
 			panelId,
 			triggerProps: {
 				id: triggerId,
-				'aria-controls': panelId,
+				'aria-controls': present ? panelId : undefined,
 				...(expanded === undefined ? {} : { 'aria-expanded': expanded }),
 			},
 			panelProps: {
@@ -102,6 +118,6 @@ export function useA11yDisclosure({
 				'aria-labelledby': triggerId,
 			},
 		}),
-		[triggerId, panelId, expanded],
+		[triggerId, panelId, expanded, present],
 	)
 }

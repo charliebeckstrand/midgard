@@ -7,6 +7,7 @@ import { useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { Mount } from '../../primitives/mount'
+import { useInactiveMounted } from '../../primitives/mount/use-mount'
 import { k } from '../../recipes/kata/collapse'
 import { CollapseContext } from './context'
 
@@ -74,7 +75,8 @@ export type CollapseProps = Omit<ComponentProps<'div'>, 'children'> & {
  * A panel that opens and closes with an animation. Drives state controllably
  * via `open`/`onOpenChange` or uncontrolled via `defaultOpen`, wires
  * `aria-expanded`/`aria-controls` through {@link useCollapseContext}, and
- * honors reduced-motion. Compose `<CollapseTrigger>` and `<CollapsePanel>` as
+ * honors reduced-motion. The `aria-controls` names the panel only while the
+ * panel is in the DOM. Compose `<CollapseTrigger>` and `<CollapsePanel>` as
  * children for full control over placement.
  *
  * @see {@link CollapseTrigger}
@@ -100,7 +102,15 @@ export function Collapse({
 
 	const toggle = useCallback(() => setOpen(!open), [open, setOpen])
 
-	const { triggerProps, panelProps } = useA11yDisclosure({ expanded: open })
+	const inactiveMounted = useInactiveMounted(mount)
+
+	// An open panel is in the DOM. A closed panel is in the DOM only under
+	// `mount="always"`, and only after hydration, because the server markup
+	// does not hold it.
+	const { triggerProps, panelProps } = useA11yDisclosure({
+		expanded: open,
+		present: open || inactiveMounted,
+	})
 
 	// A stable event, so the context memo does not key on the caller's callback. That
 	// callback would otherwise be the one unstable member, and each consumer would

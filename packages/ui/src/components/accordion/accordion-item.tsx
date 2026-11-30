@@ -6,7 +6,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
 import { useKeyedValue } from '../../hooks/use-keyed-value'
-import { useMountsEveryPanel } from '../../primitives/mount/use-mount'
+import { useInactiveMounted } from '../../primitives/mount/use-mount'
 import { k } from '../../recipes/kata/accordion'
 import { AccordionItemContext, useAccordion } from './context'
 
@@ -57,27 +57,26 @@ export function AccordionItem({
 		if (!disabled) toggleValue(value)
 	}, [disabled, toggleValue, value])
 
-	// A generated scope per item namespaces the trigger/panel ids.
-	const disclosure = useA11yDisclosure({ expanded: open })
+	const inactiveMounted = useInactiveMounted(mount)
 
-	const everyPanel = useMountsEveryPanel(mount)
+	// A generated scope per item namespaces the trigger/panel ids. An open panel
+	// is in the DOM, and a closed panel only under `mount="always"` after
+	// hydration, because the server markup does not hold it.
+	const disclosure = useA11yDisclosure({ expanded: open, present: open || inactiveMounted })
 
 	// The wiring is whole here, so each reader of `useAccordionItem` gets all of
-	// it. A reference needs its target id in the DOM: an open panel is there, and
-	// a closed panel only under `mount="always"` after hydration, because the
-	// server markup does not hold it. An open section that a toggle cannot close
-	// is `aria-disabled`, per the WAI-ARIA accordion pattern. The anchor and the
-	// key handler put a custom header in the arrow keys of the root, as they put
-	// an `AccordionTrigger` there.
+	// it. An open section that a toggle cannot close is `aria-disabled`, per the
+	// WAI-ARIA accordion pattern. The anchor and the key handler put a custom
+	// header in the arrow keys of the root, as they put an `AccordionTrigger`
+	// there.
 	const triggerProps = useMemo(
 		() => ({
 			...disclosure.triggerProps,
-			'aria-controls': open || everyPanel ? disclosure.triggerProps['aria-controls'] : undefined,
 			'aria-disabled': ariaAttr(open && !collapsible),
 			'data-slot': 'accordion-trigger' as const,
 			onKeyDown: onTriggerKeyDown,
 		}),
-		[disclosure.triggerProps, open, everyPanel, collapsible, onTriggerKeyDown],
+		[disclosure.triggerProps, open, collapsible, onTriggerKeyDown],
 	)
 
 	const { panelProps } = disclosure

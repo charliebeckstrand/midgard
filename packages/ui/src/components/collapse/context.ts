@@ -27,7 +27,8 @@ export const CollapseContext = collapse[0]
 /**
  * Reads the enclosing {@link Collapse} state: its open flag and `toggle`, the resolved
  * `animate` and `mount` policies, the root's arrival and close callbacks, and the a11y
- * `triggerProps`/`panelProps` wiring.
+ * `triggerProps`/`panelProps` wiring. The `aria-controls` of `triggerProps` names
+ * the panel only while the panel is in the DOM.
  *
  * @remarks
  * Must be called inside `<Collapse>`; throws otherwise. Powers `<CollapseTrigger>`

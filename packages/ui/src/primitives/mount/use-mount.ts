@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { noopSubscribe } from '../../utilities/noop'
-import { type Mount, mountsEveryPanel } from './mount'
+import { type Mount, mountsInactive } from './mount'
 
 /** The hold state {@link useMountHold} resolves for one panel. */
 export type MountHoldState = {
@@ -115,14 +115,15 @@ export function useMountHold(
 	}
 }
 
-/** The snapshots of {@link useMountsEveryPanel}. Module constants, so React reads no new getter. */
+/** The snapshots of {@link useInactiveMounted}. Module constants, so React reads no new getter. */
 const yes = () => true
 
 const no = () => false
 
 /**
- * Whether every panel is in the DOM that this render writes. Only `always` puts
- * every panel in the client DOM, and the answer is `true` only after hydration.
+ * Whether each inactive panel is in the DOM that this render writes. Only
+ * `always` puts the inactive panels in the client DOM, and the answer is `true`
+ * only after hydration.
  * It is `false` on the server and in the hydration render.
  *
  * @remarks
@@ -138,8 +139,8 @@ const no = () => false
  * @returns Whether a trigger can point `aria-controls` at a panel that it does
  * not render.
  */
-export function useMountsEveryPanel(mount: Mount): boolean {
+export function useInactiveMounted(mount: Mount): boolean {
 	// The server and the hydration render read `no`. Only `always` has a client
 	// snapshot that differs, so only `always` renders again after hydration.
-	return useSyncExternalStore(noopSubscribe, mountsEveryPanel(mount) ? yes : no, no)
+	return useSyncExternalStore(noopSubscribe, mountsInactive(mount) ? yes : no, no)
 }
