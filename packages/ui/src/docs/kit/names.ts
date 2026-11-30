@@ -21,7 +21,11 @@ export const PLAYGROUND = 'playground'
  * state has (CONVENTIONS.md §13.14), so the title, the anchor, and the order
  * of the state are the same for a written example and for a derived one.
  */
-export const STATE_IDS = { disabled: 'disabled', readOnly: 'read-only' } as const
+export const STATE_IDS = {
+	disabled: 'disabled',
+	readOnly: 'read-only',
+	animate: 'animated',
+} as const
 
 /** A state that `ExampleState` shows: a boolean prop of the component of a playground. */
 export type ExampleStateProp = keyof typeof STATE_IDS

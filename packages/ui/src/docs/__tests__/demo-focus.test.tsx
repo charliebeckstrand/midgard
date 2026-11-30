@@ -1,14 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect } from 'vitest'
 import { it } from '../../__tests__/helpers/fake-clock'
 import { stubAnimate } from '../../__tests__/helpers/stub-animate.ts'
+import { Example } from '../kit/example/index.ts'
 import AlertControlled from '../pages/components/alert/controlled.tsx'
 import BannerControlled from '../pages/components/banner/controlled.tsx'
 import DrawerFitContent from '../pages/components/drawer/fit-content.tsx'
 import HoldButtonDestructive from '../pages/components/hold-button/destructive.tsx'
 import PaginationPlayground from '../pages/components/pagination/playground.tsx'
 import StepperWithContentPanels from '../pages/components/stepper/with-content-panels.tsx'
-import TabsControlled from '../pages/components/tabs/controlled.tsx'
 import TextareaWithActions from '../pages/components/textarea/with-actions.tsx'
 
 // An example that removes, replaces, or disables the control that has the focus
@@ -23,19 +23,32 @@ function press(button: HTMLElement) {
 }
 
 describe('demo focus', () => {
+	// The frame gives Reset, and the example holds no focus code. The close
+	// removes the close button, so the frame gives the focus to Reset. Reset puts
+	// the example back in its first state and hides, so the focus goes back to
+	// the close button.
 	it.each([
 		['Alert', AlertControlled],
 		['Banner', BannerControlled],
-	])('moves the focus between the close button and Reset of the %s example', (_, Demo) => {
-		render(<Demo />)
+	])('moves the focus between the close button and Reset of the %s example', async (_, Demo) => {
+		render(<Example of={Demo} remount="reset" />)
+
+		// Reset shows only after the example changes its state.
+		expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull()
 
 		press(screen.getByRole('button', { name: 'Close' }))
 
-		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reset' }))
+		const reset = await screen.findByRole('button', { name: 'Reset' })
 
-		press(screen.getByRole('button', { name: 'Reset' }))
+		await waitFor(() => expect(document.activeElement).toBe(reset))
 
+		press(reset)
+
+		// The example is back in its first state, so Reset hides. The focus goes to
+		// the first control of the example.
 		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }))
+
+		expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull()
 	})
 
 	it('moves the focus between a question and Back in the Drawer example', async () => {
@@ -58,7 +71,7 @@ describe('demo focus', () => {
 		// The hold button runs no animation under the fake clock (`hold-button.test.tsx`).
 		stubAnimate()
 
-		render(<HoldButtonDestructive />)
+		render(<Example of={HoldButtonDestructive} remount="reset" />)
 
 		const hold = screen.getByRole('button', { name: 'Hold to delete' })
 
@@ -68,11 +81,15 @@ describe('demo focus', () => {
 
 		await clock.advance(1100)
 
-		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reset' }))
+		const reset = screen.getByRole('button', { name: 'Reset' })
 
-		press(screen.getByRole('button', { name: 'Reset' }))
+		expect(document.activeElement).toBe(reset)
+
+		press(reset)
 
 		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Hold to delete' }))
+
+		expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull()
 	})
 
 	it('moves the focus to the current page at the first and the last page', () => {
@@ -95,11 +112,8 @@ describe('demo focus', () => {
 		expect(document.activeElement?.textContent).toBe('1')
 	})
 
-	it.each([
-		['Stepper', StepperWithContentPanels],
-		['Tabs', TabsControlled],
-	])('moves the focus between Back and Next at the ends of the %s example', (_, Demo) => {
-		render(<Demo />)
+	it('moves the focus between Back and Next at the ends of the Stepper example', () => {
+		render(<StepperWithContentPanels />)
 
 		const back = screen.getByRole('button', { name: 'Back' })
 

@@ -17,7 +17,7 @@ export default function AlertPage() {
 			<Example of={WithDescription} />
 			<Example of={WithActions} />
 			<Example of={Color} />
-			<ExampleControlled of={Controlled} />
+			<ExampleControlled of={Controlled} remount="reset" />
 			<ApiTable api={api} />
 		</>
 	)

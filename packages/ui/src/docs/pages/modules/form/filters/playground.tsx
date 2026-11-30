@@ -3,12 +3,12 @@ import { Input } from 'ui/input'
 import {
 	FormFilters,
 	FormFiltersBar,
+	FormFiltersClear,
 	FormFiltersField,
 	type FormFiltersProps,
 	FormFiltersRow,
 } from 'ui/modules/form'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
-import { FiltersReset } from './parts.tsx'
 
 const statuses = [
 	{ value: 'active', label: 'Active' },
@@ -38,7 +38,7 @@ export default function FiltersPlayground(props: FormFiltersProps) {
 						</Select>
 					</FormFiltersField>
 				</FormFiltersRow>
-				<FiltersReset />
+				<FormFiltersClear>Clear</FormFiltersClear>
 			</FormFiltersBar>
 		</FormFilters>
 	)

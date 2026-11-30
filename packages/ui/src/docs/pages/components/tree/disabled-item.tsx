@@ -1,4 +1,4 @@
-import { File, Folder } from 'lucide-react'
+import { File, Folder, Image } from 'lucide-react'
 import { Tree, TreeItem } from 'ui/tree'
 
 export default function DisabledItem() {
@@ -8,8 +8,8 @@ export default function DisabledItem() {
 				<TreeItem label="report.pdf" icon={<File />} />
 				<TreeItem label="budget.xlsx" icon={<File />} disabled />
 			</TreeItem>
-			<TreeItem label="Archive" icon={<Folder />} disabled>
-				<TreeItem label="report.pdf" icon={<File />} />
+			<TreeItem label="Photos" icon={<Folder />}>
+				<TreeItem label="vacation.jpg" icon={<Image />} />
 			</TreeItem>
 		</Tree>
 	)

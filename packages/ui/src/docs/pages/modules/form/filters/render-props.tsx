@@ -4,12 +4,13 @@ import { Input } from 'ui/input'
 import {
 	FormFilters,
 	FormFiltersBar,
+	FormFiltersClear,
 	FormFiltersField,
 	FormFiltersRow,
 	FormFiltersSuffix,
 } from 'ui/modules/form'
 import { NumberInput } from 'ui/number-input'
-import { FiltersReset, FilterValue } from './parts.tsx'
+import { FilterValue } from './parts.tsx'
 
 type Value = {
 	search: string | undefined
@@ -61,7 +62,7 @@ export default function RenderProps() {
 						)}
 					</FormFiltersField>
 				</FormFiltersRow>
-				<FiltersReset />
+				<FormFiltersClear>Clear</FormFiltersClear>
 			</FormFiltersBar>
 			<FormFiltersSuffix>
 				<FilterValue expanded={expanded} onExpandedChange={setExpanded} />

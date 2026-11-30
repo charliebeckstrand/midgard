@@ -11,7 +11,7 @@ export default function HoldButtonPage() {
 		<>
 			<ExamplePlayground of={HoldButtonPlayground} api={api} />
 			<Example of={HoldToConfirm} />
-			<Example of={Destructive} />
+			<Example of={Destructive} remount="reset" />
 			<Example of={Durations} />
 			<Example of={LifecycleCallbacks} />
 			<ExampleState of={HoldButtonPlayground} state="disabled" />

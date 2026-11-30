@@ -1,21 +1,15 @@
 import { useState } from 'react'
-import { Field, Label } from 'ui/fieldset'
 import { PasswordInput } from 'ui/password-input'
 
 export default function Controlled() {
-	const [password, setPassword] = useState('')
-
-	const [visible, setVisible] = useState(false)
+	const [value, setValue] = useState('correct-horse-battery')
 
 	return (
-		<Field>
-			<Label>Password</Label>
-			<PasswordInput
-				value={password}
-				onChange={(event) => setPassword(event.target.value)}
-				visible={visible}
-				onVisibleChange={setVisible}
-			/>
-		</Field>
+		<PasswordInput
+			aria-label="Password"
+			placeholder="Enter password"
+			value={value}
+			onChange={(event) => setValue(event.target.value)}
+		/>
 	)
 }

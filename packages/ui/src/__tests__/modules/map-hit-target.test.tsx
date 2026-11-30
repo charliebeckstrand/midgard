@@ -12,7 +12,6 @@ import {
 	AREA_SPARE_FRACTION,
 	MAP_CANONICAL_WIDTH,
 	POINT_HIT_RADIUS,
-	POINT_HIT_RADIUS_FINE,
 	POINT_RADIUS,
 } from '../../modules/map/engine/map-constants'
 import { squareDotStroke } from '../../modules/map/engine/map-geometry/mark'
@@ -61,12 +60,13 @@ function budget(target: Element | null, name: string) {
  * numbers relate, and which dots earn the narrower one.
  */
 describe('dot hit targets', () => {
-	it('spells the same fine radius in the class as the constant names', () => {
+	it('spells the drawn dot radius as the fallback of the fine class', () => {
 		// Tailwind scans source for whole class strings, so the radius cannot be
 		// interpolated from the constant. This is what keeps the two in step. The
-		// fallback is what a shape with no property of its own resolves to.
+		// fallback is what a shape with no property of its own resolves to: the
+		// drawn dot, the floor that a budget never takes a target under.
 		expect(k.hit.fine).toBe(
-			`pointer-fine:not-any-pointer-coarse:[r:var(${k.hit.radius},${POINT_HIT_RADIUS_FINE}px)]`,
+			`pointer-fine:not-any-pointer-coarse:[r:var(${k.hit.radius},${POINT_RADIUS}px)]`,
 		)
 	})
 
@@ -77,17 +77,10 @@ describe('dot hit targets', () => {
 
 		// A mouse takes precision instead, under 2.5.8's 24px minimum on purpose:
 		// a `MapGeofence` drawn around a `MapPoint` is what the pixels go back to.
-		expect(POINT_HIT_RADIUS_FINE * 2).toBe(11)
-
-		// The drawn dot exactly: the floor a budget can never take a target under,
-		// since a target narrower than its own dot would leave the dot a dead rim.
-		// This is the class's fallback; `dotHitProps` sets each shape's own figure.
-		//
-		// Two literals held equal here rather than one derived from the other: the
-		// fine radius ships inside `hit.fine`'s class string and nothing reads the
-		// constant at runtime, so binding it to `POINT_RADIUS` would leave one
-		// export under two names. This assertion is the tie.
-		expect(POINT_HIT_RADIUS_FINE).toBe(POINT_RADIUS)
+		// The fine fallback is the drawn dot, because a target narrower than its
+		// own dot would leave the dot a dead rim. `dotHitProps` sets each shape's
+		// own figure.
+		expect(POINT_RADIUS * 2).toBe(11)
 	})
 
 	it('carries the coarse reach on the attribute of every dot-shaped target', () => {
@@ -261,25 +254,6 @@ describe('dot hit targets', () => {
 		expect(fine(bySlot(container, 'map-point-hit'))).toBe(false)
 	})
 
-	it('holds a dot precise while a neighbor stands inside its coarse reach', () => {
-		const { container } = renderUI(
-			// Two stops 17px apart in a 400px frame, which is the middle of the window
-			// this case needs: past the 14px merge distance, so each draws its own dot,
-			// and inside the 22px coarse reach, so each stands in the other's target.
-			// Spaced off the merge distance rather than onto it: the pair sat at
-			// 14.000000000000012px, which any change to the fit's last bit merges.
-			overlayPlat(<MapPoints label="Stops" points={[{ at: [15, 5] }, { at: [16.5, 5] }]} />),
-		)
-
-		const targets = allBySlot(container, 'map-points-hit')
-
-		expect(targets).toHaveLength(2)
-
-		// Neither dot may claim the other's face: the target over one would take the
-		// readout of the mark beside it, and that mark would answer nothing.
-		for (const target of targets) expect(fine(target)).toBe(true)
-	})
-
 	it('leaves the dots of a spread-out set on the whole target', () => {
 		const { container } = renderUI(
 			overlayPlat(<MapPoints label="Stops" points={[{ at: [2, 2] }, { at: [28, 8] }]} />),
@@ -395,16 +369,21 @@ describe('dot hit targets', () => {
 		expect(className).toContain(k.clickable)
 	})
 
-	it('holds a marker’s pins precise where a short leg draws them within reach', () => {
+	it('keeps a short leg’s pins on the whole target, since both answer the one marker', () => {
 		const { container } = renderUI(
-			// About 15px apart in a 400px frame: each pin's coarse target would cover
-			// the other's face.
+			// About 15px apart in a 400px frame: each pin's coarse target covers the
+			// face of the other. Both pins answer the marker, so neither takes a
+			// readout from the other.
 			overlayPlat(<MapMarker label="Shuttle" start={[15, 5]} end={[16.05, 5]} />),
 		)
 
-		expect(fine(bySlot(container, 'map-marker-start-hit'))).toBe(true)
+		for (const slot of ['map-marker-start-hit', 'map-marker-end-hit']) {
+			const pin = bySlot(container, slot)
 
-		expect(fine(bySlot(container, 'map-marker-end-hit'))).toBe(true)
+			expect(fine(pin)).toBe(false)
+
+			expect(pin).not.toHaveAttribute('clip-path')
+		}
 	})
 
 	it('leaves a long haul’s pins on the whole target', () => {
@@ -606,6 +585,37 @@ describe('crowded marks divide their targets', () => {
 		)
 
 		expect(fine(target)).toBe(false)
+	})
+
+	it('clips two dots of one set as it clips two separate points, and shrinks neither', () => {
+		const { container } = renderUI(
+			// Two stops 17px apart in a 400px frame: past the 14px merge distance, so
+			// each draws its own dot, and inside the 22px coarse reach of the other.
+			// Spaced off the merge distance rather than onto it, so a change to the
+			// last bit of the fit does not merge them.
+			overlayPlat(<MapPoints label="Stops" points={[{ at: [15, 5] }, { at: [16.5, 5] }]} />),
+		)
+
+		const targets = allBySlot(container, 'map-points-hit')
+
+		expect(targets).toHaveLength(2)
+
+		// The bisector divides the contested middle, so each dot keeps the finger
+		// target outward, on a mouse as on a touch screen.
+		for (const target of targets) {
+			expect(fine(target)).toBe(false)
+
+			expect(Number.parseFloat(present(target, 'r').getAttribute('r') ?? '')).toBeCloseTo(
+				POINT_HIT_RADIUS,
+				5,
+			)
+		}
+
+		const ids = targets.map((target) => readClip(target))
+
+		expect(ids.every((id) => id !== null)).toBe(true)
+
+		expect(ids[0]).not.toBe(ids[1])
 	})
 
 	it('divides the ground again when a point moves in beside a neighbor', () => {
@@ -934,7 +944,7 @@ describe('a dot over regions that answer the pointer', () => {
 
 		expect(targets).toHaveLength(2)
 
-		// One rule, read by every mark through `markTargets`: the reason the third claimant needed no
+		// One rule, read by every mark through `markTargets`: the reason the region claim needed no
 		// per-mark wiring.
 		for (const target of targets) {
 			expect(fine(target)).toBe(true)

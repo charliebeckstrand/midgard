@@ -6,7 +6,7 @@ export default function HeatmapTab() {
 	return (
 		<>
 			<Example of={Activity} />
-			<Example of={Animated} />
+			<Example of={Animated} remount="replay" />
 		</>
 	)
 }

@@ -2,16 +2,14 @@
 
 import { Maximize, ZoomIn, ZoomOut } from 'lucide-react'
 import { IconButton } from '../../components/icon-button'
-import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/map'
+import { legendAside } from '../chart/engine/chart-legend/schema'
 import { MAP_ZOOM_FIT } from './engine/map-constants'
-import { zoomKeyFactor } from './engine/map-zoom/gesture'
-import { MAP_FIT_TRANSFORM, sameTransform } from './engine/map-zoom/transform'
 import type { MapZoomControlsPlacement } from './engine/types'
-import { describeZoom, mapMessages } from './map-messages'
+import { mapMessages, speakZoom } from './map-messages'
 import type { MapZoom } from './use-map-zoom'
 
 /**
@@ -40,15 +38,8 @@ export function MapZoomControls({
 
 	const { transform, max, cursor } = zoom
 
-	const step = (action: 'in' | 'out') => {
-		announce(describeZoom(intl, cursor.stepZoom(zoomKeyFactor(action))))
-	}
-
-	const fit = () => {
-		cursor.fit()
-
-		announce(intl.formatMessage(mapMessages.zoomReset))
-	}
+	// The constrained view at the fit has no offset, so the scale alone tells it.
+	const fitted = transform.k <= MAP_ZOOM_FIT
 
 	// The tooltips face away from the plot, across the axis of the group. A
 	// flip then puts a tooltip on the plot, never on the next button.
@@ -60,10 +51,7 @@ export function MapZoomControls({
 			role="group"
 			data-slot="map-zoom-controls"
 			aria-label={intl.formatMessage(mapMessages.zoomControls)}
-			className={cn(
-				k.zoomControls.base,
-				horizontal(placement) ? k.zoomControls.row : k.zoomControls.stack,
-			)}
+			className={cn(k.zoomControls.base, !legendAside(placement) && k.zoomControls.row)}
 		>
 			<IconButton
 				variant="plain"
@@ -72,7 +60,7 @@ export function MapZoomControls({
 				aria-label={intl.formatMessage(mapMessages.zoomIn)}
 				icon={<Glyph icon={ZoomIn} />}
 				disabled={transform.k >= max}
-				onClick={() => step('in')}
+				onClick={() => speakZoom(intl, cursor, 'in')}
 			/>
 			<IconButton
 				variant="plain"
@@ -80,8 +68,8 @@ export function MapZoomControls({
 				tooltip={tooltip}
 				aria-label={intl.formatMessage(mapMessages.zoomOut)}
 				icon={<Glyph icon={ZoomOut} />}
-				disabled={transform.k <= MAP_ZOOM_FIT}
-				onClick={() => step('out')}
+				disabled={fitted}
+				onClick={() => speakZoom(intl, cursor, 'out')}
 			/>
 			<IconButton
 				variant="plain"
@@ -89,14 +77,9 @@ export function MapZoomControls({
 				tooltip={tooltip}
 				aria-label={intl.formatMessage(mapMessages.zoomFit)}
 				icon={<Glyph icon={Maximize} />}
-				disabled={sameTransform(transform, MAP_FIT_TRANSFORM)}
-				onClick={fit}
+				disabled={fitted}
+				onClick={() => speakZoom(intl, cursor, 'fit')}
 			/>
 		</div>
 	)
-}
-
-/** Whether the group is a row: above or below the plot. @internal */
-function horizontal(placement: MapZoomControlsPlacement): boolean {
-	return placement === 'top' || placement === 'bottom'
 }

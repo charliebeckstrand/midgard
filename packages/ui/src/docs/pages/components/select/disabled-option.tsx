@@ -1,26 +1,16 @@
-import { Field, Label } from 'ui/fieldset'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
+import { stageWords } from './stages.ts'
 
-const methods = [
-	{ id: 'standard', label: 'Standard', available: true },
-	{ id: 'express', label: 'Express', available: true },
-	{ id: 'overnight', label: 'Overnight', available: false },
-]
+const stages = Object.values(stageWords)
 
 export default function DisabledOption() {
 	return (
-		<Field>
-			<Label>Shipping method</Label>
-			<Select
-				defaultValue="standard"
-				displayValue={(id) => methods.find((method) => method.id === id)?.label ?? id}
-			>
-				{methods.map((method) => (
-					<SelectOption key={method.id} value={method.id} disabled={!method.available}>
-						<SelectLabel>{method.label}</SelectLabel>
-					</SelectOption>
-				))}
-			</Select>
-		</Field>
+		<Select aria-label="Stage" defaultValue={stageWords.awaiting} displayValue={(stage) => stage}>
+			{stages.map((stage) => (
+				<SelectOption key={stage} value={stage} disabled={stage === stageWords.ordered}>
+					<SelectLabel>{stage}</SelectLabel>
+				</SelectOption>
+			))}
+		</Select>
 	)
 }

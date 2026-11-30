@@ -1,13 +1,12 @@
 import api from 'virtual:docs/api/components/sparkline'
-import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
-import Animated from './animated.tsx'
+import { ApiTable, ExamplePlayground, ExampleState } from '../../../kit/index.ts'
 import SparklinePlayground from './playground.tsx'
 
 export default function SparklinePage() {
 	return (
 		<>
 			<ExamplePlayground of={SparklinePlayground} api={api} omit={['animate']} />
-			<Example of={Animated} />
+			<ExampleState of={SparklinePlayground} state="animate" />
 			<ApiTable api={api} />
 		</>
 	)

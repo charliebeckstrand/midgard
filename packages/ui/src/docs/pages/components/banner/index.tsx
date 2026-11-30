@@ -19,7 +19,7 @@ export default function BannerPage() {
 			<Example of={WithActions} />
 			<Example of={Color} />
 			<Example of={Sticky} />
-			<ExampleControlled of={Controlled} />
+			<ExampleControlled of={Controlled} remount="reset" />
 			<ApiTable api={api} />
 		</>
 	)
