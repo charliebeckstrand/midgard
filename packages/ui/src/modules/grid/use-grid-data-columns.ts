@@ -1,9 +1,10 @@
 'use client'
 
-import { type RefObject, useCallback, useEffect, useId, useMemo } from 'react'
+import { type RefObject, useCallback, useId, useMemo } from 'react'
 import { announce } from '../../core/announcer'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useControllableBinding } from '../../hooks/use-controllable'
+import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { useIntl } from '../../primitives/intl/use-intl'
@@ -38,19 +39,12 @@ import { useGridRowGrouping } from './use-grid-row-grouping'
 const NO_PINS: GridPinningState = {}
 
 /**
- * Dev-only notice that manual grouping stands an `editable` config down. The
- * editors mount through the keyboard cursor, and manual grouping turns the
- * cursor off (see `resolveGroupingGates`). Warns each time the two meet.
+ * The warning for an `editable` config under manual grouping. The editors mount
+ * through the keyboard cursor, and manual grouping turns the cursor off (see
+ * `resolveGroupingGates`). @internal
  */
-function useManualGroupingEditGuard(standsDown: boolean): void {
-	useEffect(() => {
-		if (process.env.NODE_ENV === 'production' || !standsDown) return
-
-		console.warn(
-			'<Grid editable>: manual grouping (`groupBy.manual`) turns editing off. The editors mount through the keyboard cursor, and manual grouping turns the cursor off because its segment keys are positional.',
-		)
-	}, [standsDown])
-}
+const MANUAL_GROUPING_EDIT_WARNING =
+	'<Grid editable>: manual grouping (`groupBy.manual`) turns editing off. The editors mount through the keyboard cursor, and manual grouping turns the cursor off because its segment keys are positional.'
 
 /**
  * The column phase of {@link GridData}. It folds the preferences into the column
@@ -197,7 +191,7 @@ export function useGridDataColumns<T>({
 		pagination: paginationConfig,
 	})
 
-	useManualGroupingEditGuard(groupingMode.manualGroupingActive && editable != null)
+	useDevWarning(groupingMode.manualGroupingActive && editable != null, MANUAL_GROUPING_EDIT_WARNING)
 
 	// Infinite scroll layers on the flat virtualized window, so it stands down
 	// under a self-rendering body (`gated.infiniteScroll`). Its `threshold`

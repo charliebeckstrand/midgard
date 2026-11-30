@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type RefCallback, useEffect, useRef } from 'react'
+import { type RefCallback, useRef } from 'react'
+import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useDensityStep } from '../../primitives/density/use-density-step'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { assertProps } from './engine/grid-data/guards'
@@ -14,26 +15,6 @@ import { useGridIndexRefs } from './use-grid-index'
 import type { GridScrollRowIntoView } from './use-grid-navigation'
 import { useGridRangeFiguresOps } from './use-grid-range-figures'
 import { useGridRowHeight } from './use-grid-row-height'
-
-/**
- * Dev-only guard against a `maxHeight` that can never bind. The grid's wrapper
- * is auto-height, so a *percentage* resolves to no constraint. The scroll
- * container then silently unbinds, virtualization degrades to rendering every
- * row, and infinite scroll loses its window. Warns once per value; the `'fill'`
- * keyword is the supported way to take a CSS-sized parent's box. Kept a hook so
- * the branch stays off {@link GridData}'s complexity budget. @internal
- */
-function useMaxHeightGuard(maxHeight: string | undefined): void {
-	useEffect(() => {
-		if (process.env.NODE_ENV === 'production') return
-
-		if (!maxHeight?.trim().endsWith('%')) return
-
-		console.warn(
-			`<Grid maxHeight="${maxHeight}">: a percentage can't bind. The grid's wrapper is auto-height, so the scroll container gets no bounded height and virtualization degrades to rendering every row. Use a fixed CSS length, or \`maxHeight="fill"\` inside a CSS-sized parent.`,
-		)
-	}, [maxHeight])
-}
 
 /**
  * The first phase of {@link GridData}, ahead of the cursor: the invariants of
@@ -87,8 +68,12 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		pagination: paginationConfig,
 	})
 
-	// A percentage `maxHeight` never binds; fail loud in dev (see `useMaxHeightGuard`).
-	useMaxHeightGuard(maxHeight)
+	// The wrapper has an automatic height, so a percentage `maxHeight` sets no
+	// limit, and the window then renders every row.
+	useDevWarning(
+		maxHeight?.trim().endsWith('%') === true,
+		`<Grid maxHeight="${maxHeight}">: a percentage can't bind. The grid's wrapper is auto-height, so the scroll container gets no bounded height and virtualization degrades to rendering every row. Use a fixed CSS length, or \`maxHeight="fill"\` inside a CSS-sized parent.`,
+	)
 
 	// The painted step: an explicit `size`, or `sm` under `condensed`, which is a
 	// tight preset for every density-derived metric. It becomes the scope of the
