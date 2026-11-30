@@ -59,6 +59,38 @@ const MANUAL_NEW_ROW_WARNING =
 const SINKLESS_NEW_ROW_WARNING =
 	'Grid: `editable.newRow` needs `editable.onRowAdd` to take the row. The grid renders no new row. Pass `onRowAdd` to show it.'
 
+/** What {@link useGridNewRow} gives the editing hook. @internal */
+export type GridNewRowApi = {
+	/** The slot as its cells read it, or `null` when the grid shows none. */
+	session: GridNewRowSession | null
+	/**
+	 * Handles a key press from inside the slot, and returns `true` when the
+	 * press came from there. The session keys of the data rows then leave it.
+	 */
+	keys: (event: ReactKeyboardEvent<HTMLTableElement>) => boolean
+	/**
+	 * Opens a cell of the slot from the keyboard cursor. Its editor takes focus.
+	 * A `seed` replaces the cell's value, as a type-to-edit entry does.
+	 */
+	enter: (columnId: string | number, seed?: string | number) => void
+	/** The editor that the grid infers for a column of the slot. */
+	editorKind: (column: { id: string | number; field?: PropertyKey }) => EditorKind
+	/**
+	 * Adds the values that the slot holds, as Enter does, and gives what became
+	 * of the add. A `quiet` add keeps focus and speaks nothing. A paste adds
+	 * each of its new rows through it.
+	 */
+	submitRow: (quiet: boolean) => GridRowAddResult
+	/** Whether the slot holds a value of the user, or an add in flight. A paste does not overwrite it. */
+	holdsEntry: () => boolean
+	/**
+	 * Puts values in the slot in place of what it holds, each by its column id,
+	 * and mounts the editors again to show them. A paste puts each of its new
+	 * rows there before it adds the row.
+	 */
+	stageRow: (entries: readonly (readonly [string | number, unknown])[]) => void
+}
+
 /**
  * Owns the new-row slot of an editable grid ({@link GridEditableConfig.newRow}).
  * The slot is not a data row. Its drafts live in the session's draft store
@@ -110,36 +142,7 @@ export function useGridNewRow<T>({
 	moveTo: (coord: Coord) => void
 	/** The cursor's guarded seat on a column of the slot, for a press on a cell of the slot. */
 	seatNewRow: (col: number) => void
-}): {
-	/** The slot as its cells read it, or `null` when the grid shows none. */
-	session: GridNewRowSession | null
-	/**
-	 * Handles a key press from inside the slot, and returns `true` when the
-	 * press came from there. The session keys of the data rows then leave it.
-	 */
-	keys: (event: ReactKeyboardEvent<HTMLTableElement>) => boolean
-	/**
-	 * Opens a cell of the slot from the keyboard cursor. Its editor takes focus.
-	 * A `seed` replaces the cell's value, as a type-to-edit entry does.
-	 */
-	enter: (columnId: string | number, seed?: string | number) => void
-	/** The editor that the grid infers for a column of the slot. */
-	editorKind: (column: { id: string | number; field?: PropertyKey }) => EditorKind
-	/**
-	 * Adds the values that the slot holds, as Enter does, and gives what became
-	 * of the add. A `quiet` add keeps focus and speaks nothing. A paste adds
-	 * each of its new rows through it.
-	 */
-	submitRow: (quiet: boolean) => GridRowAddResult
-	/** Whether the slot holds a value of the user, or an add in flight. A paste does not overwrite it. */
-	holdsEntry: () => boolean
-	/**
-	 * Puts values in the slot in place of what it holds, each by its column id,
-	 * and mounts the editors again to show them. A paste puts each of its new
-	 * rows there before it adds the row.
-	 */
-	stageRow: (entries: readonly (readonly [string | number, unknown])[]) => void
-} {
+}): GridNewRowApi {
 	const intl = useIntl()
 
 	// A slot that the config cannot show renders nothing, so the setting fails

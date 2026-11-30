@@ -17,7 +17,7 @@ import { useMediaQuery } from '../../hooks/use-media-query'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { PHONE_QUERY } from '../../utilities/media-query'
-import type { GridEditingSession, GridNewRowSession, GridSettleControls } from './context'
+import type { GridEditingSession, GridSettleControls } from './context'
 import { describeHeld, type GridPasteOutcome } from './engine/grid-announcements'
 import { EMPTY_SET } from './engine/grid-constants'
 import { findRefusal, type GridFillCell, type GridPasteCell } from './engine/grid-edit/commit'
@@ -34,7 +34,6 @@ import {
 } from './engine/grid-edit/transition'
 import {
 	createDraftStore,
-	type EditorKind,
 	type GridActiveEdit,
 	type GridDraftKey,
 	isCellEditing,
@@ -58,8 +57,8 @@ import { useGridEditLeave } from './use-grid-edit-leave'
 import { useGridEditSweep } from './use-grid-edit-sweep'
 import { useGridEditWrites } from './use-grid-edit-writes'
 import { useGridEditingWarnings } from './use-grid-editing-warnings'
-import type { Coord, GridNewRowPosition } from './use-grid-navigation'
-import { useGridNewRow } from './use-grid-new-row'
+import type { Coord } from './use-grid-navigation'
+import { type GridNewRowApi, useGridNewRow } from './use-grid-new-row'
 import { type GridPasteLine, useGridPasteRows } from './use-grid-paste-rows'
 
 /** The editing layer's surface, consumed by {@link useGridEditCursor}. @internal */
@@ -145,16 +144,7 @@ export type GridEditingApi = {
 		  }
 		| undefined
 	/** The new-row slot ({@link GridEditableConfig.newRow}). */
-	newRow: {
-		/** Where the slot shows, or `null` when the grid shows none. */
-		position: GridNewRowPosition
-		/** The slot as its cells read it, or `null` when the grid shows none. */
-		session: GridNewRowSession | null
-		/** Opens a cell of the slot from the keyboard cursor, with an optional typed seed. */
-		enter: (columnId: string | number, seed?: string | number) => void
-		/** The editor that the grid infers for a column of the slot. */
-		editorKind: (column: { id: string | number; field?: PropertyKey }) => EditorKind
-	}
+	newRow: Pick<GridNewRowApi, 'session' | 'enter' | 'editorKind'>
 }
 
 /**
@@ -1089,11 +1079,6 @@ export function useGridEditing<T>({
 		pasteRows,
 		fillCells: managed ? fillCells : undefined,
 		sessionLeave: commitOn === 'explicit' || overlay !== null ? undefined : formLeave,
-		newRow: {
-			position: newRowPosition,
-			session: newRow.session,
-			enter: newRow.enter,
-			editorKind: newRow.editorKind,
-		},
+		newRow,
 	}
 }
