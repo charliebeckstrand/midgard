@@ -92,7 +92,7 @@ const [ActiveIndicatorScopeContext, useActiveIndicatorScope] = createContext<
 	ActiveIndicatorScopeValue | undefined
 >('ActiveIndicatorScope', { default: undefined })
 
-/** Props for {@link ActiveIndicatorScope}: the group whose indicators share one morph. */
+/** Props for {@link ActiveIndicatorScope}: the group whose indicators share one morph. @internal */
 export type ActiveIndicatorScopeProps = {
 	/** The nav or tab group. */
 	children: ReactNode
@@ -126,6 +126,8 @@ export type ActiveIndicatorScopeProps = {
  * projection, which the morph needs. Until it arrives, the indicator moves with
  * no morph.
  * @see {@link useActiveIndicatorScope}
+ *
+ * @internal
  */
 export function ActiveIndicatorScope({ children, orientation }: ActiveIndicatorScopeProps) {
 	const layoutId = `current-indicator-${useId()}`
@@ -145,6 +147,8 @@ export function ActiveIndicatorScope({ children, orientation }: ActiveIndicatorS
  * Props for {@link ActiveIndicator}. The marker `<m.span>` takes the rest,
  * except `children` and the keys that Motion gives its own meaning (as in
  * `CurrentContent`).
+ *
+ * @internal
  */
 export type ActiveIndicatorProps = Omit<
 	ComponentProps<'span'>,
@@ -171,6 +175,8 @@ export type ActiveIndicatorProps = Omit<
  * The exit of an `AnimatePresence` above the marker, such as the close of a
  * drawer, does not morph it: the marker stays on its item.
  * @see {@link ActiveIndicatorScope}
+ *
+ * @internal
  */
 export function ActiveIndicator({ className, style, ref, ...props }: ActiveIndicatorProps) {
 	const scope = useActiveIndicatorScope()

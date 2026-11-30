@@ -3,7 +3,7 @@
 import { type ComponentProps, useSyncExternalStore } from 'react'
 import { IconButton } from '../../components/icon-button'
 import { useApplePlatform } from '../../hooks/use-apple-platform'
-import { Glyph } from '../../primitives/glyph'
+import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { useWysiwyg } from './context'
 import type { WysiwygAction } from './types'

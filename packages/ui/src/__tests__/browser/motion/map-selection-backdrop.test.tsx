@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { Overlay } from '../../../primitives/overlay'
+import { Overlay } from '../../../primitives/overlay/overlay'
 import { renderUI, screen } from '../../helpers'
 import { categoricalPlat } from '../../helpers/map-plat'
 import { sampleMotionFrames } from '../helpers/motion-frame'

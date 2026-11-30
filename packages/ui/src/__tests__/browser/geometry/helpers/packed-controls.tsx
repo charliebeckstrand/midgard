@@ -18,7 +18,7 @@ import { densitySteps } from '../../../../core/density'
 import { ChatPrompt } from '../../../../modules/chat'
 import { Dashboard, DashboardTile } from '../../../../modules/dashboard'
 import { Grid, type GridColumn } from '../../../../modules/grid'
-import { ToggleGroup } from '../../../../primitives/toggle'
+import { ToggleGroup } from '../../../../primitives/toggle/toggle-group'
 import { Box } from '../../../../structure/box'
 
 /** The number of hit areas whose host shows. */

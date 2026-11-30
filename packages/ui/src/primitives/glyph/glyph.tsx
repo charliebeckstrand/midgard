@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 import { GlyphSlot } from './glyph-slot'
 import type { IconName } from './types'
 
-/** Props for {@link Glyph}: the Lucide `icon` to draw, plus the props of a Lucide icon. */
+/** Props for {@link Glyph}: the Lucide `icon` to draw, plus the props of a Lucide icon. @internal */
 export type GlyphProps = LucideProps & {
 	/** The Lucide icon, imported from `lucide-react` by its own name, such as `X`. */
 	icon: LucideIcon
@@ -22,6 +22,8 @@ export type GlyphProps = LucideProps & {
  *
  * @example
  *   <Glyph icon={X} className="size-4" />
+ *
+ * @internal
  */
 export function Glyph({ icon: Fallback, ...props }: GlyphProps): ReactElement {
 	return (

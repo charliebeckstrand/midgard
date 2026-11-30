@@ -19,6 +19,8 @@ import { VirtualItemSourceContext } from '../virtual-options/context'
  * Props for {@link PopoverPanel}. The panel `<m.div>` takes the rest, except
  * the keys that Motion gives its own meaning (as in `CurrentContent`). The
  * panel also owns its tab stop and `aria-multiselectable`.
+ *
+ * @internal
  */
 export type PopoverPanelProps = Omit<
 	ComponentProps<'div'>,
@@ -121,6 +123,8 @@ export type PopoverPanelProps = Omit<
  * like. `role="none"` renders no role attribute. `aria-multiselectable` is honored
  * only on listbox roles. Pass `glass` for the translucent surface variant.
  * Pass `open` from the owner, and the panel stamps `data-open` while it is open.
+ *
+ * @internal
  */
 export function PopoverPanel({
 	className,

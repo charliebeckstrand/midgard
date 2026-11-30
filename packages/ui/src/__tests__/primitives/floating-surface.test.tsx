@@ -1,6 +1,6 @@
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { FloatingSurface } from '../../primitives/floating-surface'
+import { FloatingSurface } from '../../primitives/floating-surface/floating-surface'
 import { fireEvent, getSlot, noop, renderUI, screen } from '../helpers'
 
 // Mirrors floating-ui's contract: user props merge into the result.

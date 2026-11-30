@@ -5,7 +5,7 @@ import { type ComponentProps, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
-import { ActiveIndicatorScope } from '../../primitives/active-indicator'
+import { ActiveIndicatorScope } from '../../primitives/active-indicator/active-indicator'
 import { ChatListContext } from './context'
 
 /**

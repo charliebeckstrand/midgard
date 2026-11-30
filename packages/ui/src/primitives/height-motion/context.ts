@@ -10,6 +10,8 @@ import { createContext } from '../../core/create-context'
  * own height, such as a panel that opens, already moves on each frame. A travel
  * on top of that motion would chase it, so the box follows that motion while it
  * runs.
+ *
+ * @internal
  */
 export type HeightMotionHost = {
 	/**
@@ -33,6 +35,8 @@ export type HeightMotionHost = {
  * // When the motion lands:
  * end?.()
  * ```
+ *
+ * @internal
  */
 export const [HeightMotionContext, useHeightMotionHost] = createContext<HeightMotionHost | null>(
 	'HeightMotion',

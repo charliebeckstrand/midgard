@@ -15,7 +15,7 @@ import {
 } from './context'
 import { useCurrentContentsMorph } from './use-current-contents-morph'
 
-/** Props for {@link CurrentContents}: the `slotPrefix` stamp, the switch `animate` style, and the inactive-panel `mount` policy, over `<div>` attributes. */
+/** Props for {@link CurrentContents}: the `slotPrefix` stamp, the switch `animate` style, and the inactive-panel `mount` policy, over `<div>` attributes. @internal */
 export type CurrentContentsProps = ComponentProps<'div'> & {
 	/** Slot prefix stamped as `data-slot="<slotPrefix>-contents"`; pairs with `CurrentContent` siblings. */
 	slotPrefix: string
@@ -79,6 +79,8 @@ export type CurrentContentsProps = ComponentProps<'div'> & {
  * leaves the flow while it exits, wraps at the width of the incoming panel.
  * Content that cannot wrap, such as a wide table, needs a width on the host. In
  * a flex row, give the container its width, for example with `flex-1`.
+ *
+ * @internal
  */
 export function CurrentContents({
 	slotPrefix,

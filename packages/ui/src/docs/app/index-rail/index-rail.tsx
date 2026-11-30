@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
-import { ActiveIndicatorScope } from '../../../primitives/active-indicator/index.ts'
+import { ActiveIndicatorScope } from '../../../primitives/active-indicator/active-indicator.tsx'
 import { getEntries, getGroups, type RailSection, toKey } from './model.ts'
 import { RailBubble } from './rail-bubble.tsx'
 import { RailSectionMarks } from './rail-section.tsx'

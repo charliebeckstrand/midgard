@@ -35,7 +35,7 @@ import {
 import type { ReactElement, ReactNode } from 'react'
 import { mergeContextMenuItems } from '../../components/context-menu/context-menu-merge'
 import type { PaletteColor } from '../../core/recipe/colors'
-import { Glyph } from '../../primitives/glyph'
+import { Glyph } from '../../primitives/glyph/glyph'
 import type { IntlShape } from '../../primitives/intl/types'
 import type { GridSortState } from './context'
 import { isDataColumn } from './engine/grid-column/data'

@@ -5,8 +5,8 @@ import type {
 	OptionLabelProps,
 	OptionTextProps,
 	SelectOptionProps,
-} from '../../primitives/option'
-import { createSelectOption } from '../../primitives/option'
+} from '../../primitives/option/option'
+import { createSelectOption } from '../../primitives/option/option'
 import { useListboxContext } from './context'
 
 /** Props for {@link ListboxOption}: a selectable `value` plus the shared option attributes. The row `<div>` takes the rest. */

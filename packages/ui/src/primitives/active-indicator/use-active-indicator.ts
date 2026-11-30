@@ -11,6 +11,8 @@ import { k } from '../../recipes/kata/active-indicator'
  * down/up/leave) for the parent container. Press dips the indicator to `0.99`
  * scale and releases it back to `1` on the shared spring.
  * @see {@link ActiveIndicator}
+ *
+ * @internal
  */
 export function useActiveIndicator() {
 	const [scope, animate] = useAnimate<HTMLSpanElement>()

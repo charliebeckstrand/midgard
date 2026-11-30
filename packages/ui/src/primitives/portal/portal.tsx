@@ -19,7 +19,7 @@ import {
 	usePortalScope,
 } from './context'
 
-/** Props for {@link Portal}. */
+/** Props for {@link Portal}. @internal */
 export type PortalProps = {
 	/**
 	 * Whether the surface is open. Drives the enter, and (on the transition to
@@ -123,6 +123,8 @@ function PortalScope({ children }: { children: ReactNode }) {
  * A Suspense boundary or an `<Activity>` above the surface can hide it during its
  * exit. When the boundary reveals it, the exit completes at once, without the
  * animation.
+ *
+ * @internal
  */
 export function Portal({
 	open,

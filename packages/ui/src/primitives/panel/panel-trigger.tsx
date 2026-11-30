@@ -15,6 +15,8 @@ import { usePanelState } from './context'
 /**
  * Props for {@link PanelTrigger}. The `<button>` of the trigger takes the rest.
  * With a single element child, the clone of the child takes the rest instead.
+ *
+ * @internal
  */
 export type PanelTriggerProps = ComponentProps<'button'> & {
 	/**
@@ -40,6 +42,8 @@ export type PanelTriggerProps = ComponentProps<'button'> & {
  *
  * @remarks The trigger reads the open state with {@link usePanelState}, so it
  * must be inside the root. A trigger outside the root throws.
+ *
+ * @internal
  */
 export function PanelTrigger({ children, ref, onClick, ...props }: PanelTriggerProps) {
 	const { open, setOpen, panelId } = usePanelState()

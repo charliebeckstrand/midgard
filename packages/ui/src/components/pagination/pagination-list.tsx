@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { ActiveIndicatorScope } from '../../primitives/active-indicator'
+import { ActiveIndicatorScope } from '../../primitives/active-indicator/active-indicator'
 import { k } from '../../recipes/kata/pagination'
 
 /** Props for {@link PaginationList}: native `<ol>` attributes. */

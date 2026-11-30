@@ -11,7 +11,7 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 } from '../../components/menu'
-import { Glyph } from '../../primitives/glyph'
+import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { gridMessages } from './engine/grid-messages'
 import type { GridItemMoves, GridMoveTarget } from './engine/grid-reorder-move'

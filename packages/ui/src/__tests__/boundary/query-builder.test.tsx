@@ -14,7 +14,7 @@ import {
 import { findBuiltInOperator } from '../../modules/query/engine/query-operators'
 import { QueryBuilderRuleValue } from '../../modules/query/query-builder'
 import { ControlLockContext } from '../../primitives/control/context'
-import { PortalContext } from '../../primitives/portal'
+import { PortalContext } from '../../primitives/portal/context'
 import {
 	allBySlot,
 	bySlot,

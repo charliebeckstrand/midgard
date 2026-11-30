@@ -11,7 +11,7 @@ import { PdfViewer, type PdfViewerPage } from '../../../components/pdf-viewer'
 import { Select, SelectLabel, SelectOption } from '../../../components/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
 import { SidebarLayout, SidebarLayoutHeader } from '../../../layouts'
-import { PopoverPanel } from '../../../primitives/popover'
+import { PopoverPanel } from '../../../primitives/popover/popover-panel'
 import {
 	AppearanceLanguageField,
 	AppearanceProvider,

@@ -1,7 +1,7 @@
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Card } from '../../components/card'
-import { Overlay } from '../../primitives/overlay'
+import { Overlay } from '../../primitives/overlay/overlay'
 import { attach, fireEvent, getSlot, renderUI, screen, waitFor } from '../helpers'
 
 /** The backdrop of the open overlay. */

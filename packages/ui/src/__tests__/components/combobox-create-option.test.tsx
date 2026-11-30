@@ -9,7 +9,7 @@ import {
 } from '../../components/combobox'
 import { ComboboxContext } from '../../components/combobox/context'
 import { useComboboxQuery } from '../../components/combobox/use-combobox-query'
-import { DeferredQueryContext, QueryContext } from '../../primitives/query'
+import { DeferredQueryContext, QueryContext } from '../../primitives/query/context'
 import { createKeyedStore } from '../../utilities/keyed-store'
 import { fireEvent, renderUI, screen, setupUser } from '../helpers'
 

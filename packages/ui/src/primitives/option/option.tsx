@@ -12,7 +12,7 @@ import { k } from '../../recipes/kata/option'
 import { capitalizeFirst } from '../../utilities/capitalize-first'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
 import type { KeyedStore } from '../../utilities/keyed-store'
-import { Glyph } from '../glyph'
+import { Glyph } from '../glyph/glyph'
 
 /**
  * Props for {@link Option}: selection state (`selected`, `disabled`), the
@@ -150,21 +150,23 @@ function OptionImpl({
 /**
  * Shared, memoized option row for select-like components. See
  * {@link OptionImpl} for behavior.
+ *
+ * @internal
  */
 export const Option = memo(OptionImpl)
 
-/** Props for {@link OptionLabel}. */
+/** Props for {@link OptionLabel}. @internal */
 export type OptionLabelProps = ComponentProps<'span'>
 
-/** Primary label for a select-like option. */
+/** Primary label for a select-like option. @internal */
 export function OptionLabel({ className, ...props }: OptionLabelProps) {
 	return <span {...props} className={cn(slots.label, className)} />
 }
 
-/** Props for {@link OptionDescription}. */
+/** Props for {@link OptionDescription}. @internal */
 export type OptionDescriptionProps = ComponentProps<'span'>
 
-/** Secondary description for a select-like option. */
+/** Secondary description for a select-like option. @internal */
 export function OptionDescription({ className, children, ...props }: OptionDescriptionProps) {
 	return (
 		<span {...props} className={cn(slots.description, className)}>
@@ -173,12 +175,14 @@ export function OptionDescription({ className, children, ...props }: OptionDescr
 	)
 }
 
-/** Props for {@link OptionText}. */
+/** Props for {@link OptionText}. @internal */
 export type OptionTextProps = ComponentProps<'span'>
 
 /**
  * Stacks an {@link OptionLabel} over an {@link OptionDescription}. Without it,
  * the description sits beside the label. It takes the free width of the row.
+ *
+ * @internal
  */
 export function OptionText({ className, ...props }: OptionTextProps) {
 	return <span {...props} className={cn(slots.text, className)} />
@@ -188,6 +192,8 @@ export function OptionText({ className, ...props }: OptionTextProps) {
  * Props for a select-like option produced by `createSelectOption`; `value` is
  * matched against the host's selection. The row `<div>` takes the rest, except
  * the keys that the option owns: its role, its selection state, and its tab stop.
+ *
+ * @internal
  */
 export type SelectOptionProps<TValue = unknown> = {
 	/** The value that a press on the option selects. */
@@ -228,6 +234,8 @@ export type SelectOptionProps<TValue = unknown> = {
  * {@link useOptionSelection}. The context also holds the `multiple` flag, the
  * `onSelect` callback fired when an option is activated, and the `capitalize`
  * flag that first-word-capitalizes string option labels at render.
+ *
+ * @internal
  */
 export type OptionSelectionContext<TValue = unknown> = {
 	selection: KeyedStore<TValue, boolean>
@@ -256,6 +264,8 @@ const [CapitalizeContext] = createContext('OptionCapitalize', { default: false }
  * It throws outside a provider, so an orphan option fails at render with a
  * message that names the host. A raw `use(Context)` returns the missing-value
  * sentinel, and the fault then shows as an unnamed error at the first click.
+ *
+ * @internal
  */
 export function createSelectOption<
 	TValue = unknown,

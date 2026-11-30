@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext } from '../../core/create-context'
-import type { OptionSelectionContext } from '../../primitives/option'
+import type { OptionSelectionContext } from '../../primitives/option/option'
 
 /**
  * Selection state shared from the {@link Listbox} root to its options. The

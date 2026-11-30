@@ -5,7 +5,7 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { HeadlessShell } from '../headless/headless-shell'
 import { keepFocusOnPress } from './control-keep-focus-on-press'
 
-/** Props for {@link ControlActions}: the standard `span` attributes. */
+/** Props for {@link ControlActions}: the standard `span` attributes. @internal */
 export type ControlActionsProps = ComponentProps<'span'>
 
 /**
@@ -22,6 +22,8 @@ export type ControlActionsProps = ComponentProps<'span'>
  * `<span>` too. Under `<HeadlessProvider>`, the row renders its children
  * alone, with no element to hold the guard. The consumer owns the structure
  * there, so it cancels the `mousedown` on its own buttons if it needs to.
+ *
+ * @internal
  */
 export function ControlActions({ onMouseDown, children, ...props }: ControlActionsProps) {
 	return (

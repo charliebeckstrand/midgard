@@ -8,7 +8,7 @@ import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import { k, type scale } from '../../recipes/kata/icon'
 import { useControlLock } from '../control/context'
-import { Glyph } from '../glyph'
+import { Glyph } from '../glyph/glyph'
 
 /**
  * The drag bindings that a {@link SortableGrip} carries. A dnd-kit sortable

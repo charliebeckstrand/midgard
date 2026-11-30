@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { IconButton } from '../../components/icon-button'
 import { Toolbar, ToolbarGroup, ToolbarSeparator } from '../../components/toolbar'
-import { Glyph } from '../../primitives/glyph'
+import { Glyph } from '../../primitives/glyph/glyph'
 import { act, renderUI, screen, waitFor, within } from '../helpers'
 import { resizeObserverLoopErrors } from './helpers/resize-observer-loop'
 

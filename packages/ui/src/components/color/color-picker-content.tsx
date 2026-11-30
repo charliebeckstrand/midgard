@@ -4,7 +4,10 @@ import type { FloatingRootContext } from '@floating-ui/react'
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
-import { FloatingSurface, type FloatingSurfaceProps } from '../../primitives/floating-surface'
+import {
+	FloatingSurface,
+	type FloatingSurfaceProps,
+} from '../../primitives/floating-surface/floating-surface'
 import { useGlass } from '../../primitives/glass/context'
 import { useIntl } from '../../primitives/intl/use-intl'
 import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
