@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useIntl } from '../../primitives/intl/use-intl'
 import type { GridEditingSession } from './context'
-import { COMMIT_REFUSED, type GridDraftKey } from './engine/grid-edit/utilities'
+import { COMMIT_REFUSED, fieldValue, type GridDraftKey } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
 import type { GridColumn } from './types'
 
@@ -56,7 +56,7 @@ export function useGridEditDraft<T>({
 } {
 	const intl = useIntl()
 
-	const seed = column.field != null ? row[column.field] : undefined
+	const seed = fieldValue(row, column)
 
 	const [entry] = useState(readEntry)
 

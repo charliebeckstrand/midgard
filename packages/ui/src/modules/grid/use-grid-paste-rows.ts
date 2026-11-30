@@ -5,7 +5,12 @@ import { announce } from '../../core/announcer'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { describePasteRows } from './engine/grid-announcements'
-import { findColumn, isBlankDraft, isColumnEditable } from './engine/grid-edit/utilities'
+import {
+	findColumn,
+	isBlankDraft,
+	isColumnEditable,
+	sampleValue,
+} from './engine/grid-edit/utilities'
 import type { GridRowAddResult } from './engine/grid-new-row'
 import { coercePaste } from './engine/grid-range/paste'
 import { unguardField } from './engine/grid-range/tsv'
@@ -15,14 +20,6 @@ import type { GridNewRowPosition } from './use-grid-navigation'
 
 /** One line of a paste after the last data row: each field with the id of its column. @internal */
 export type GridPasteLine = readonly { columnId: string | number; text: string }[]
-
-/**
- * The first value of a column in the rows, which gives a pasted text its kind,
- * as the editor of the new-row slot reads it. `undefined` with no such value.
- */
-function sampleValue<T>(rows: readonly T[], field: keyof T): unknown {
-	return rows.find((row) => row[field] != null)?.[field]
-}
 
 /**
  * The values of one line of a paste for the new-row slot, each by its column

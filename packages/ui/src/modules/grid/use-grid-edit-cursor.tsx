@@ -15,6 +15,7 @@ import { GridEditingSessionContext, type GridNavStore, GridNewRowContext } from 
 import type { GridPasteCell } from './engine/grid-edit/commit'
 import {
 	type EditorKind,
+	fieldValue,
 	type GridKeyPress,
 	inferEditorKind,
 	isColumnEditable,
@@ -75,7 +76,7 @@ function typedSeed<T>(
 ): string | number | null {
 	if (!col || row == null || col.editCell || !isColumnEditable(col)) return null
 
-	return seedFromKey(press, inferEditorKind(col.field != null ? row[col.field] : undefined))
+	return seedFromKey(press, inferEditorKind(fieldValue(row, col)))
 }
 
 /**
@@ -135,14 +136,6 @@ function pasteLines<T>(
 			return column ? [{ columnId: column.id, text }] : []
 		}),
 	)
-}
-
-/**
- * The value that a fill reads from a data cell: its row's `field`, or
- * `undefined` for a cell with no row or no `field`. @internal
- */
-function fillValue<T>(row: T | undefined, col: GridColumn<T> | undefined): unknown {
-	return row != null && col?.field != null ? row[col.field] : undefined
 }
 
 /** The whole numbers from `from` to `to`, inclusive. @internal */
@@ -548,7 +541,7 @@ export function useGridEditCursor<T>({
 				source,
 				direction,
 				count,
-				(row, col) => fillValue(rows[row], columns[col]),
+				(row, col) => fieldValue(rows[row], columns[col]),
 				nav.rowStep,
 			)
 
@@ -574,7 +567,7 @@ export function useGridEditCursor<T>({
 		const columns = cursorColumnsRef.current
 
 		const plan =
-			cells && rangeFillSource(cells, direction, (row, col) => fillValue(rows[row], columns[col]))
+			cells && rangeFillSource(cells, direction, (row, col) => fieldValue(rows[row], columns[col]))
 
 		if (!fillCells || !plan) return null
 

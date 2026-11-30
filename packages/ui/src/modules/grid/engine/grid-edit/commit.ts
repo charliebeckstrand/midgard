@@ -15,6 +15,7 @@ import { unguardField } from '../grid-range/tsv'
 import { rowName } from '../grid-row/cell'
 import type { GridHistoryCell, GridHistoryStep } from './history'
 import {
+	fieldValue,
 	findColumn,
 	type GridActiveEdit,
 	type GridDraft,
@@ -102,9 +103,7 @@ function checkCell<T>(
 	// same `readOnly`. A column the consumer removed resolves to nothing.
 	if (!col || !isColumnEditable(col)) return 'drop'
 
-	const original = col.field != null ? row[col.field] : undefined
-
-	if (Object.is(cell.value, original)) return 'drop'
+	if (Object.is(cell.value, fieldValue(row, col))) return 'drop'
 
 	const error = col.validate?.(cell.value, row)
 

@@ -33,6 +33,7 @@ import {
 	NEW_ROW_KEY,
 	readRefusals,
 	type SinkOutcome,
+	sampleValue,
 	trackSink,
 } from './engine/grid-edit/utilities'
 import {
@@ -194,15 +195,8 @@ export function useGridNewRow<T>({
 	// A cell of the slot calls it during render, so it reads the rows of the
 	// render and not the ref.
 	const editorKind = useCallback(
-		(column: { id: string | number; field?: PropertyKey }) => {
-			const field = column.field as keyof T | undefined
-
-			if (field == null) return inferEditorKind(undefined)
-
-			const sample = sourceRows.find((row) => row[field] != null)
-
-			return inferEditorKind(sample?.[field])
-		},
+		(column: { id: string | number; field?: PropertyKey }) =>
+			inferEditorKind(sampleValue(sourceRows, column.field as keyof T | undefined)),
 		[sourceRows],
 	)
 

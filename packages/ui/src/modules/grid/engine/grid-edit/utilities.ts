@@ -22,6 +22,28 @@ export function inferEditorKind(value: unknown): EditorKind {
 }
 
 /**
+ * The value of the `field` of `column` on `row`, which an editor edits and a
+ * save compares. It is `undefined` with no row, no column, or no `field`.
+ * @internal
+ */
+export function fieldValue<T>(
+	row: T | undefined,
+	column: { field?: keyof T } | undefined,
+): unknown {
+	return row != null && column?.field != null ? row[column.field] : undefined
+}
+
+/**
+ * The first value of `field` in `rows` that is not `null` or `undefined`, or
+ * `undefined` with none or with no `field`. A cell with no value of its own,
+ * such as a cell of the new-row slot, reads its editor kind from it, and a
+ * paste reads the kind of its text from it. @internal
+ */
+export function sampleValue<T>(rows: readonly T[], field: keyof T | undefined): unknown {
+	return field == null ? undefined : rows.find((row) => row[field] != null)?.[field]
+}
+
+/**
  * A column as the edit checks read it: its lock, and the two ways it binds an
  * editor. @internal
  */
