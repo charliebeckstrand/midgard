@@ -5,7 +5,7 @@ import { FruitCombobox } from '../helpers/fruit-combobox'
 
 /**
  * Combobox ARIA roles (real floating engine). Verifies `role: null` on
- * `useFloatingUI` keeps floating-ui's `useRole` from nesting duplicate widgets
+ * `useFloatingUi` keeps floating-ui's `useRole` from nesting duplicate widgets
  * inside the Combobox's hand-rolled `role="combobox"` input and `role="listbox"`
  * panel via the positioning/reference wrappers. jsdom mocks `useRole` away, so
  * only the real engine exercises this path.

@@ -3,7 +3,7 @@
 import { memo, type Ref, type RefObject, useLayoutEffect } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
-import { useFloatingUI } from '../../hooks/use-floating-ui'
+import { useFloatingUi } from '../../primitives/floating/use-floating-ui'
 import { Option, OptionDescription, OptionLabel, OptionText } from '../../primitives/option/option'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { Portal } from '../../primitives/portal/portal'
@@ -130,7 +130,7 @@ function usePickerPlacement(
 	elementRef: RefObject<HTMLElement | null>,
 	onDismiss: () => void,
 ) {
-	const floating = useFloatingUI({
+	const floating = useFloatingUi({
 		open,
 		onOpenChange: (next) => {
 			if (!next) onDismiss()

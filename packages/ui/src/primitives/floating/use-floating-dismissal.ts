@@ -9,16 +9,16 @@ import {
 	useRole,
 } from '@floating-ui/react'
 import { useEffect } from 'react'
-import { subscribeDocumentEvent } from '../utilities/document-listener'
+import { useEscapeLayer } from '../../hooks/use-escape-layer'
+import { subscribeDocumentEvent } from '../../utilities/document-listener'
 import {
 	closestFloatingPortal,
 	foreignFloatingPortal,
 	hasPortalReference,
 	publishPortalReference,
 	referenceOpenedWithin,
-} from '../utilities/floating-portal-registry'
-import { isScrollbarPress } from '../utilities/scrollbar-press'
-import { useEscapeLayer } from './use-escape-layer'
+} from '../../utilities/floating-portal-registry'
+import { isScrollbarPress } from '../../utilities/scrollbar-press'
 import { referenceElement } from './use-floating-panel'
 
 /** Ref shape {@link isOutsidePress} needs from a floating panel's `refs`. @internal */
@@ -188,7 +188,7 @@ type FloatingDismissalOptions = {
 }
 
 /**
- * The dismiss and role wiring that {@link useFloatingUI} and
+ * The dismiss and role wiring that {@link useFloatingUi} and
  * `useFloatingDisclosure` share.
  *
  * Escape goes through the shared dismiss-layer stack, not through the flat

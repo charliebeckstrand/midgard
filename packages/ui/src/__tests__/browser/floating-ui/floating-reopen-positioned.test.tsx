@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { useFloatingPanel } from '../../../hooks/use-floating-panel'
+import { useFloatingPanel } from '../../../primitives/floating/use-floating-panel'
 import { renderUI, screen, waitFor } from '../../helpers'
 
 /**

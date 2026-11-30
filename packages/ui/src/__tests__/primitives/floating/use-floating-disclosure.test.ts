@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { useFloatingDisclosure } from '../../hooks/use-floating-disclosure'
+import { useFloatingDisclosure } from '../../../primitives/floating/use-floating-disclosure'
 
 describe('useFloatingDisclosure', () => {
 	it('returns the open/setOpen/close shape plus refs and interactions', () => {

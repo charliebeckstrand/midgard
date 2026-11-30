@@ -11,9 +11,9 @@ import {
 	useState,
 } from 'react'
 import { useEscapeLayer } from '../../hooks/use-escape-layer'
-import { useFloatingPanel } from '../../hooks/use-floating-panel'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTimeout } from '../../hooks/use-timeout'
+import { useFloatingPanel } from '../../primitives/floating/use-floating-panel'
 import type { IntlShape } from '../../primitives/intl/types'
 import { useTouchHold } from '../../primitives/touch/use-touch-hold'
 import type { Size } from '../../utilities/size'

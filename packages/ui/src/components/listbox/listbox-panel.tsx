@@ -109,7 +109,7 @@ export function ListboxPanel({
 			    exits through `onTabOut`: it commits at the option, closes, and carries
 			    focus past the trigger. A select closes on Tab and does not trap focus.
 			    `closeOnFocusOut` dismisses on any other focus departure. The
-			    `returnFocusTo` of `useFloatingUI` restores focus, so `returnFocus={false}`
+			    `returnFocusTo` of `useFloatingUi` restores focus, so `returnFocus={false}`
 			    turns off the restore of the manager. */}
 			<FloatingFocusManager
 				context={context}

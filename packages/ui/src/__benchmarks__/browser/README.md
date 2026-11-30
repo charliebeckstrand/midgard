@@ -684,7 +684,7 @@ A submenu row lives inside the panel, so a menu pays for it on every open rather
 
 **A `MenuSub` cost 0.159 ms above the `MenuItem` it replaces, and now costs 0.091 ms.** It rendered twice for the same reason the root trigger did, and lever 3 below is the same fix one level down. An open menu carrying six of them saves 0.44 ms per open.
 
-What is left is a whole `useFloatingUI`, a `MenuPointerLevel`, three `useId` calls, and a closed floating surface. The `useScrollOverflow` this once listed left the closed row with lever 6, which moved it into `MenuViewport`: a component the shut panel never renders. That is per row, while the submenu is shut. That is two and a half times what a closed root menu costs.
+What is left is a whole `useFloatingUi`, a `MenuPointerLevel`, three `useId` calls, and a closed floating surface. The `useScrollOverflow` this once listed left the closed row with lever 6, which moved it into `MenuViewport`: a component the shut panel never renders. That is per row, while the submenu is shut. That is two and a half times what a closed root menu costs.
 
 ### Optimization log
 
@@ -734,7 +734,7 @@ The panel-tree step (rung 3 over rung 2) is 0.06 ms across fifty after the chang
 
 **Not transferred to `Tooltip`.** `useHover` runs an effect keyed on `elements.domReference`, which binds its listeners to the reference node itself. Deferring registration there would break the hover close path and the safe-polygon handling, so `TooltipTrigger` needs its reference at mount.
 
-**Not transferred to the color picker.** `use-color-picker-state.ts` reaches `refs.setReference` through the same shared hook, but its interactions are not the menu's. It wires no `useClick`: the trigger owns its own toggle, and `useFloatingUI` gives it `useDismiss` with `outsidePress` and `escapeKey` both off. Its reference is also the `Control` wrapper, not the button. The deferral would therefore be a new shape rather than a copy, and no rung sizes it yet. The same holds for `DatePicker`, `Listbox`, and `Combobox`, which register their own references at mount.
+**Not transferred to the color picker.** `use-color-picker-state.ts` reaches `refs.setReference` through the same shared hook, but its interactions are not the menu's. It wires no `useClick`: the trigger owns its own toggle, and `useFloatingUi` gives it `useDismiss` with `outsidePress` and `escapeKey` both off. Its reference is also the `Control` wrapper, not the button. The deferral would therefore be a new shape rather than a copy, and no rung sizes it yet. The same holds for `DatePicker`, `Listbox`, and `Combobox`, which register their own references at mount.
 
 ### Tooltip surface lifecycle (2026-07-11, this container)
 

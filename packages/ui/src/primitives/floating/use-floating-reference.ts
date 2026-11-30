@@ -21,7 +21,7 @@ import { type Ref, type RefCallback, useCallback } from 'react'
  *
  * @remarks A caller can pass its own capture function here rather than the
  * engine's setter, and register the node later.
- * {@link useDeferredFloatingReference} composes this hook to do exactly that.
+ * {@link useFloatingDeferredReference} composes this hook to do exactly that.
  * The contract above holds for whatever callback this parameter receives.
  *
  * @param setReference - The floating element's reference setter, or a caller's

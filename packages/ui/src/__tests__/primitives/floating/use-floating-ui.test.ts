@@ -1,11 +1,11 @@
 import { render, renderHook } from '@testing-library/react'
 import { createElement, createRef, type RefObject, useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { useFloatingPanel } from '../../hooks/use-floating-panel'
-import { useFloatingUI } from '../../hooks/use-floating-ui'
-import { useTruncation } from '../../hooks/use-truncation'
-import { attach } from '../helpers'
-import { scrollbarPress } from '../helpers/scrollbar-press'
+import { useTruncation } from '../../../hooks/use-truncation'
+import { useFloatingPanel } from '../../../primitives/floating/use-floating-panel'
+import { useFloatingUi } from '../../../primitives/floating/use-floating-ui'
+import { attach } from '../../helpers'
+import { scrollbarPress } from '../../helpers/scrollbar-press'
 
 describe('useFloatingPanel', () => {
 	it('returns refs, floatingStyles, and context', () => {
@@ -175,7 +175,7 @@ describe('useFloatingPanel', () => {
 	})
 })
 
-describe('useFloatingUI', () => {
+describe('useFloatingUi', () => {
 	/**
 	 * Renders the hook over an attached reference and floating node, and writes
 	 * the two refs. `open` is a prop, so `rerender({ open })` closes the panel.
@@ -197,7 +197,7 @@ describe('useFloatingUI', () => {
 
 		const { result, rerender, unmount } = renderHook(
 			({ open }: { open: boolean }) =>
-				useFloatingUI({ placement: 'bottom-start', open, onOpenChange, returnFocusTo }),
+				useFloatingUi({ placement: 'bottom-start', open, onOpenChange, returnFocusTo }),
 			{ initialProps: { open } },
 		)
 
@@ -219,7 +219,7 @@ describe('useFloatingUI', () => {
 
 	it('returns interaction getters in addition to the panel shape', () => {
 		const { result } = renderHook(() =>
-			useFloatingUI({ placement: 'bottom-start', open: false, onOpenChange: () => {} }),
+			useFloatingUi({ placement: 'bottom-start', open: false, onOpenChange: () => {} }),
 		)
 
 		expect(result.current).toMatchObject({

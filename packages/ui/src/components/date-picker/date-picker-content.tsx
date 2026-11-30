@@ -246,7 +246,7 @@ export function DatePickerContent({
 	}
 
 	return (
-		// `returnFocus={false}` in the surface: `useFloatingUI`'s `returnFocusTo` restores
+		// `returnFocus={false}` in the surface: `useFloatingUi`'s `returnFocusTo` restores
 		// focus on Escape or selection, but not on an outside press, where focus follows
 		// the pointer.
 		<FloatingSurface

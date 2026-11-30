@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { createRef, type Ref } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { useFloatingReference } from '../../hooks/use-floating-reference'
+import { useFloatingReference } from '../../../primitives/floating/use-floating-reference'
 
 function Probe({
 	setReference,
