@@ -128,58 +128,6 @@ describe.concurrent('the index rail of the docs build', () => {
 	})
 })
 
-/** The active mark of the rail, and the distance from its center to the center of the dot of the current letter, in px. */
-type RailDot = { mark: string | undefined; offset: number } | null
-
-/** Reads the {@link RailDot} of the page, or `null` when the current letter has no dot. */
-const READ_RAIL_DOT = `(() => {
-	const mark = document.querySelector('[data-slot="index-rail"] [data-active]')
-	const dot = mark?.querySelector('[data-slot="index-rail-dot"]')
-	if (!dot) return null
-	const box = mark.getBoundingClientRect()
-	const disc = dot.getBoundingClientRect()
-	return {
-		mark: mark.dataset.mark,
-		offset: Math.round(disc.top + disc.height / 2 - (box.top + box.height / 2)) || 0,
-	}
-})()`
-
-// The root hides the letters of a closed section before hydration
-// (`sectionRules`). The dot of the current letter is in its mark, so the rail
-// paints it on the mark of a page below such a section too.
-describe('the dot of the index rail of the docs build', () => {
-	it('paints on the current letter below a closed section', async (context) => {
-		const { expect } = context
-
-		const { painted, hydrated } = await readBoth<RailDot>(
-			context,
-			'/modules/grid',
-			1280,
-			READ_RAIL_DOT,
-			[{ name: 'docs-section-components', value: 'closed' }],
-		)
-
-		expect(painted).toEqual({ mark: 'modules/G', offset: 0 })
-
-		expect(hydrated).toEqual(painted)
-	})
-
-	// Button is the last of four pages with B, so the server paints the dot in the
-	// last quarter of the mark, below its center. The dot stays there until the
-	// body scrolls.
-	it('stays at the share of the current page after hydration', async (context) => {
-		const { expect } = context
-
-		const { painted, hydrated } = await readBoth<RailDot>(context, '/button', 1280, READ_RAIL_DOT)
-
-		expect(painted?.mark).toBe('components/B')
-
-		expect(painted?.offset).toBeGreaterThan(0)
-
-		expect(hydrated).toEqual(painted)
-	})
-})
-
 // The rule of a closed section hides the letters of the rail in its own copy
 // of the sidebar only. The copy in the page is hidden on a phone, and it keeps
 // the section closed. The letters of the copy in the drawer show when the reader

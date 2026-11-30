@@ -12,7 +12,6 @@ import { writeCookie } from '../../utilities/cookie.ts'
 import { RAIL_RULES, railRootClasses } from '../app/index-rail/mode.ts'
 import {
 	bandAt,
-	dotAt,
 	getEntries,
 	getGroups,
 	getLetters,
@@ -368,27 +367,6 @@ describe('readingLine', () => {
 	})
 })
 
-describe('dotAt', () => {
-	const STOPS = [
-		{ line: 10, y: 34 },
-		{ line: 90, y: 46 },
-	]
-
-	it('moves the dot between two stops in proportion to the line', () => {
-		expect(dotAt(50, STOPS)).toBe(40)
-	})
-
-	it('holds the dot at the first and the last stop past each end', () => {
-		expect(dotAt(-5, STOPS)).toBe(34)
-
-		expect(dotAt(500, STOPS)).toBe(46)
-	})
-
-	it('gives no place with no stops', () => {
-		expect(dotAt(50, [])).toBeUndefined()
-	})
-})
-
 describe('getEntries', () => {
 	it('gives each section, with its letters after it', () => {
 		expect(
@@ -531,39 +509,10 @@ describe('IndexRail', () => {
 		expect(active()).toBe('modules/G')
 	})
 
-	// Before the last view, the line is at the top. At 50 px, it is between the
-	// stop of A (10 px, the top of its mark at 28 px) and the stop of B (90 px,
-	// at 40 px), so the dot is at 34 px. Its home is the share of Accordion, the
-	// first of the two pages of A, at 31 px, so the dot is 3 px below its home.
-	it('moves the dot with each pixel of the scroll, from its home', () => {
-		const { body, rail, active } = renderSidebar()
-
-		const dot = () => rail.querySelector<HTMLElement>('[data-slot="index-rail-dot"]')
-
-		body.scrollTop = 50
-
-		fireEvent.scroll(body)
-
-		expect(active()).toBe('components/A')
-
-		expect(dot()?.style.translate).toBe('0px 3px')
-
-		body.scrollTop = 70
-
-		fireEvent.scroll(body)
-
-		expect(dot()?.style.translate).toBe('0px 6px')
-	})
-
-	// At 270 px, the line is at 360 px, three quarters of the way through UI, the
-	// last component: the dot is 3 px below the center of U, on the way to its
-	// bottom. When the line comes to the modules, the dot glides across the icon
-	// of the modules to the top of their first letter, and it stays there while
-	// the title of the modules goes past the line.
-	it('glides the dot to the first letter of the next section', () => {
-		const { body, rail, active } = renderSidebar()
-
-		const dot = () => rail.querySelector<HTMLElement>('[data-slot="index-rail-dot"]')
+	// At 270 px, the line is at 360 px, in UI, the last component. At 280 px, it
+	// is at 380 px, past the middle of UI, so the first module is active.
+	it('follows the letter at the line into the next section', () => {
+		const { body, active } = renderSidebar()
 
 		body.scrollTop = 270
 
@@ -571,34 +520,30 @@ describe('IndexRail', () => {
 
 		expect(active()).toBe('components/U')
 
-		expect(dot()?.style.translate).toBe('0px 3px')
-
-		expect(dot()).not.toHaveAttribute('data-gliding')
-
 		body.scrollTop = 280
 
 		fireEvent.scroll(body)
 
 		expect(active()).toBe('modules/C')
-
-		expect(dot()).toHaveAttribute('data-gliding')
-
-		expect(dot()?.style.translate).toBe('0px -6px')
 	})
 
-	// Button is the second of the two pages of B, so the server markup puts the
-	// dot at the center of the second half of the mark.
-	it('renders the dot at the share of the current page in the server markup', () => {
-		const markup = document.createElement('div')
+	// The rail shows no mark at rest. The dot of the active letter shows with the
+	// dots of its section, in the solid tint of the section.
+	it('gives the dot of the active letter the solid tint', () => {
+		const { rail, body, active } = renderSidebar()
 
-		markup.innerHTML = renderToString(sidebar(PAGES, '/button'))
+		body.scrollTop = 50
 
-		const dot = markup.querySelector('[data-slot="index-rail-dot"]')
+		fireEvent.scroll(body)
 
-		expect(readMark(dot?.closest('[data-mark]') ?? null)).toBe('components/B')
+		expect(active()).toBe('components/A')
 
-		// The box of the home of the dot holds the box of its exit.
-		expect(dot?.parentElement?.parentElement?.getAttribute('style')).toBe('top:75%')
+		const tint = (key: string) =>
+			rail.querySelector(`[data-mark="${key}"] > span:first-child`)?.className.split(' ')
+
+		expect(tint('components/A')).toContain('bg-current')
+
+		expect(tint('components/B')).toContain('bg-current/40')
 	})
 
 	it('renders the mark of the current page in the server markup', () => {
@@ -891,32 +836,32 @@ describe('IndexRail', () => {
 			expect(washed()).toBe(false)
 		})
 
-		it('gives the dot under a mouse the tint of the current dot', () => {
+		it('gives the dot under a mouse a tint halfway to the solid tint', () => {
 			const { rail, track } = renderSidebar()
 
-			const solid = (key: string) =>
+			const hovered = (key: string) =>
 				rail
 					.querySelector(`[data-mark="${key}"] > span:first-child`)
 					?.className.split(' ')
-					.includes('bg-current')
+					.includes('bg-current/70')
 
 			const mouse = { pointerId: 1, pointerType: 'mouse' }
 
 			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
 
-			expect(solid('components/B')).toBe(true)
+			expect(hovered('components/B')).toBe(true)
 
-			expect(solid('components/C')).toBe(false)
+			expect(hovered('components/C')).toBe(false)
 
 			fireEvent.pointerMove(track, { ...mouse, clientY: inBand(3) })
 
-			expect(solid('components/B')).toBe(false)
+			expect(hovered('components/B')).toBe(false)
 
-			expect(solid('components/C')).toBe(true)
+			expect(hovered('components/C')).toBe(true)
 
 			fireEvent.pointerLeave(track, mouse)
 
-			expect(solid('components/C')).toBe(false)
+			expect(hovered('components/C')).toBe(false)
 		})
 
 		it('gives the icon under a mouse a wash', () => {

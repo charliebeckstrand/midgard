@@ -28,8 +28,19 @@ const open = (letters: number) => ({
 /** The height of the letters of a section that opens or closes. */
 const closed = { height: 0, minHeight: 0 }
 
-/** The current dot of a section that closes: it scales out as the letters collapse. */
-const dotExit = { scale: 0 }
+/**
+ * The tint of the dot of a letter: solid while the letter is active, halfway
+ * between the soft tint and the solid tint under a mouse, and soft otherwise.
+ * In forced colors, the active dot has the color of a selection.
+ */
+const dotTint = (active: boolean, pointed: boolean) => {
+	if (active) return cn('bg-current', sen.forced.mark)
+
+	return cn(
+		pointed ? 'bg-current/70 dark:bg-current/78' : 'bg-current/40 dark:bg-current/55',
+		'forced-colors:bg-[CanvasText]',
+	)
+}
 
 /**
  * One section of the index rail: the mark of its icon, and after it the marks
@@ -38,10 +49,7 @@ const dotExit = { scale: 0 }
  * in it (`RAIL_RULES`). Each mark has the key of its entry in `data-mark`, and the
  * `active` mark has `data-active`.
  *
- * At rest, the letters draw a line, and the dot of the `active` letter is on
- * it, at its home: `slot`, a part of the height of the mark from its top. The
- * scroll of the body moves the dot along the line, also into another section
- * (`useRailActive`). While the section is `revealed`, the dot of each letter
+ * At rest, the letters draw a line. While the section is `revealed`, the dot of each letter
  * shows in place of the line, from the letter `from` outward (-1 is the
  * icon), and the icon of an active section has a wash. The icon under a mouse
  * (`pointed`) has the wash too.
@@ -55,7 +63,6 @@ export function RailSectionMarks({
 	group,
 	icons,
 	active,
-	slot,
 	pointed,
 	revealed,
 	from,
@@ -63,7 +70,6 @@ export function RailSectionMarks({
 	group: RailGroup
 	icons: boolean
 	active: string | undefined
-	slot: number
 	pointed: string | undefined
 	revealed: boolean
 	from: number
@@ -116,12 +122,11 @@ export function RailSectionMarks({
 									data-active={dataAttr(active === key)}
 									className="relative flex min-h-0 flex-1 items-center justify-center"
 								>
-									{/* The dot of the letter, in the soft tint of its section. The bubble shows its letter. */}
+									{/* The dot of the letter. The bubble shows its letter. */}
 									<m.span
 										className={cn(
-											'absolute inset-0 m-auto size-1.25 rounded-full forced-colors:bg-[CanvasText]',
-											// The dot under a mouse takes the solid tint of the current dot.
-											pointed === key ? 'bg-current' : 'bg-current/40 dark:bg-current/55',
+											'absolute inset-0 m-auto size-1.25 rounded-full',
+											dotTint(active === key, pointed === key),
 										)}
 										initial={false}
 										animate={{ scale: revealed ? 1 : 0 }}
@@ -131,32 +136,6 @@ export function RailSectionMarks({
 												: ugoki.spring.snap
 										}
 									/>
-									{/* The dot of the current letter, in the solid tint of its section. It is
-									in the mark, so the first paint puts it there also when the root hides the
-									letters of a closed section above it. A box of no height puts it at its
-									home, and the scroll of the body moves it from there (`useRailActive`). A
-									box around it scales it out on the curve of the collapse, so the dot
-									leaves with the line. */}
-									{active === key && (
-										<span className="absolute inset-x-0 h-0" style={{ top: `${slot * 100}%` }}>
-											<m.span
-												className="absolute inset-0"
-												initial={false}
-												exit={dotExit}
-												transition={ugoki.collapse.slide.transition}
-											>
-												<span
-													data-slot="index-rail-dot"
-													className={cn(
-														'pointer-events-none absolute inset-0 m-auto size-1.75 rounded-full bg-current',
-														// The glide to another section (`useRailActive`), on the curve of the spring of an active indicator.
-														'motion-safe:data-gliding:transition-[translate] motion-safe:data-gliding:duration-300 motion-safe:data-gliding:ease-[cubic-bezier(0.22,1,0.36,1)]',
-														sen.forced.mark,
-													)}
-												/>
-											</m.span>
-										</span>
-									)}
 								</span>
 							)
 						})}

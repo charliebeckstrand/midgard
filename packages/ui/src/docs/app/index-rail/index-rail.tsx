@@ -15,26 +15,25 @@ import { useRailGesture } from './use-rail-gesture.ts'
 // scrolls the body to the section or to the first page of the section with
 // the letter, and a slide along the rail follows the finger from mark to mark.
 //
-// The rail follows the page at the top of the body. In a section, the dot
-// moves with the scroll in each frame, from the center of one letter to the
-// center of the next, so it has no delay and a missing letter does not stop
-// it. Into another section, it glides across the icon or the gap. In the last
-// view of the scroll, the line that the rail follows goes down to the bottom
-// of the view, so the end of the scroll brings the dot to the last letter. At
-// rest, the rail is calm: a dot on the line shows the place of the body, and a
-// current section shows no mark. While a gesture holds the rail, or while a
-// mouse is on it, the section under the pointer shows the dots of its letters
-// in place of its line, and its icon has a wash when it is current. When the
-// pointer goes to the icon or the line of another section, that section
-// changes into its dots, and the last section changes back into its line. Each mark is a target, so a muted dot and an icon keep 3:1 on the
-// sidebar. The dots move with Motion, and a reduced-motion preference skips
-// the movement.
+// The rail follows the page at the line of the body: the top of the view,
+// and in the last view of the scroll a line that goes down to the bottom of
+// the view, so the end of the scroll makes the last letter active. At rest,
+// the rail is calm: each open section shows its line, and no mark shows the
+// place of the body. While a gesture holds the rail, or while a mouse is on
+// it, the section under the pointer shows the dots of its letters in place of
+// its line. The dot of the active letter and the dot under a mouse have the
+// solid tint of the section, and the icon of an active section or under a
+// mouse has a wash. When the pointer goes to the icon or the line of another
+// section, that section changes into its dots, and the last section changes
+// back into its line. Each mark is a target, so a muted dot and an icon keep
+// 3:1 on the sidebar. The dots move with Motion, and a reduced-motion
+// preference skips the movement.
 //
 // The parts of the rail:
 //
-// - `model.ts`: the sections, the letters, the keys, the mark under a point, and the place of the dot.
+// - `model.ts`: the sections, the letters, the keys, the mark under a point, and the line of the body.
 // - `body.ts`: the link to the body of the sidebar.
-// - `use-rail-active.ts`: the active mark and its dot, from the scroll of the body and the jumps.
+// - `use-rail-active.ts`: the active mark, from the scroll of the body and the jumps.
 // - `use-rail-gesture.ts`: the press, the hold, the slide, and the hover.
 // - `rail-section.tsx`: the marks of one section, and the collapse of its letters.
 // - `rail-bubble.tsx`: the bubble of a gesture or of a mouse.
@@ -78,9 +77,9 @@ function useRoom(ref: RefObject<HTMLDivElement | null>) {
  * with the search and the arrow keys of the sidebar, so the rail is hidden from
  * the accessibility tree and its marks are not in the Tab order.
  *
- * At rest, an open section shows a line with one dot for the current letter.
- * While a gesture holds the rail, or while a mouse is on it, the section under
- * the pointer shows the dots of its letters in place of its line. A rail too
+ * At rest, an open section shows a line. While a gesture holds the rail, or
+ * while a mouse is on it, the section under the pointer shows the dots of its
+ * letters in place of its line, with the active letter in the solid tint. A rail too
  * short for the letters shows the sections only, and a rail too short for the
  * sections shows no mark.
  *
@@ -100,13 +99,11 @@ export function IndexRail({
 }) {
 	const railRef = useRef<HTMLDivElement>(null)
 
-	const trackRef = useRef<HTMLDivElement>(null)
-
 	const groups = getGroups(sections, isOpen, useRoom(railRef), icons)
 
 	const entries = getEntries(groups)
 
-	const { active, slot, jump } = useRailActive(sections, entries, bodyRef, trackRef)
+	const { active, jump } = useRailActive(sections, bodyRef)
 
 	const { revealed, from, bubble, pointed, at, handlers } = useRailGesture(entries, jump)
 
@@ -122,7 +119,6 @@ export function IndexRail({
 		<div ref={railRef} aria-hidden data-slot="index-rail" className="flex flex-col justify-center">
 			{entries.length > 0 && (
 				<div
-					ref={trackRef}
 					data-slot="index-rail-track"
 					// The press area reaches 0.5rem past each side of the track: the gap to
 					// the body and the rest of the sidebar to its edge. The track is 1.75rem
@@ -136,7 +132,6 @@ export function IndexRail({
 							group={group}
 							icons={icons}
 							active={shown}
-							slot={slot}
 							pointed={pointed}
 							revealed={group.section === revealed}
 							from={from}
