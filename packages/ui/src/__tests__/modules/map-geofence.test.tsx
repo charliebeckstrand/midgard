@@ -347,6 +347,19 @@ describe('MapGeofence group', () => {
 		expect(keys.map((key) => key.getAttribute('data-shape'))).toEqual(['square', 'circle'])
 	})
 
+	it('keeps the hue of each key under forced colors, as the marks keep theirs', () => {
+		const { container } = renderUI(pair())
+
+		const keys = allBySlot(getSlot(container, 'map-legend-keys'), 'swatch')
+
+		expect(keys).toHaveLength(2)
+
+		// No map mark takes a texture tile, so the area key keeps its hue as the dot key does.
+		for (const key of keys) {
+			expect(key).toHaveClass('forced-color-adjust-none', 'forced-colors:bg-current')
+		}
+	})
+
 	it('paints every member in the color its first member takes', () => {
 		const { container } = renderUI(
 			overlayPlat(

@@ -30,17 +30,9 @@ import {
 import type { StaticMapGeometry } from '../map-geometry/cache'
 import { areaReach, boxNear, type MapFrameBox } from '../map-geometry/mark'
 import { bufferBounds, drawRings, frameAffine, type MapDrawnRings } from '../map-geometry/projected'
+import type { MapSpareResolver } from '../map-overlay/spare'
 import { invertTransform, MAP_FIT_TRANSFORM, type MapTransform } from '../map-zoom/transform'
 import type { MapPoint2D } from '../types'
-
-/**
- * How much reach the region layer leaves a dot at a frame position, in device
- * pixels. It is `Infinity` where it claims nothing, which is the identity of
- * the minimum `markTargets` folds every claimant into.
- *
- * @internal
- */
-export type MapRegionSpare = (at: MapPoint2D, unitsPerPixel: number) => number
 
 /**
  * The resolver for a layer that answers nothing. Exported so the plat can state
@@ -49,7 +41,7 @@ export type MapRegionSpare = (at: MapPoint2D, unitsPerPixel: number) => number
  *
  * @internal
  */
-export const NO_REGION_CLAIM: MapRegionSpare = () => Number.POSITIVE_INFINITY
+export const NO_REGION_CLAIM: MapSpareResolver = () => Number.POSITIVE_INFINITY
 
 /**
  * How many cells the grid has along the longer side of the canonical frame. At
@@ -432,7 +424,7 @@ function gridRoom(
 export function regionSpare(
 	geometry: StaticMapGeometry,
 	frame: MapTransform | null,
-): MapRegionSpare {
+): MapSpareResolver {
 	// The canonical frame is the canonical fit under the identity transform.
 	const drawn = frame ?? MAP_FIT_TRANSFORM
 

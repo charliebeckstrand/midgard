@@ -13,7 +13,7 @@
 import { createEmitter } from '../../../../utilities/emitter'
 import { once } from '../../../../utilities/once'
 import { sameElements } from '../../../../utilities/same-elements'
-import { groupLegendId } from '../map-legend/items'
+import { entryLegendId } from '../map-legend/items'
 import type { MapOverlayEntry } from '../map-overlay/entry'
 import type { LngLat, MapProjector } from '../types'
 import type { MapDotMark } from './crowd'
@@ -398,7 +398,7 @@ function entrySet(entry: MapOverlayEntry, hidden: ReadonlySet<string>): MapClust
 	return {
 		id: entry.id,
 		input,
-		legend: entry.group === undefined ? entry.id : groupLegendId(entry.group),
+		legend: entryLegendId(entry),
 		pickable: entry.activate !== undefined,
 		menuable: entry.menu !== undefined,
 	}

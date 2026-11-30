@@ -7,15 +7,6 @@ import type { MapLegendRange } from './engine/map-legend/plan'
 import { binEmphasisId } from './engine/map-region/category'
 
 /**
- * Props for {@link MapRangeLegend}: the bar the legend plan resolved. The shape
- * is the engine's ({@link MapLegendRange}), so the plan builds and this renders
- * one declaration: the dependency runs view → engine, never back.
- *
- * @internal
- */
-export type MapRangeLegendProps = MapLegendRange
-
-/**
  * The hover arrow: a glyph on the scale bar's edge marking the exact value of
  * the region the pointer is on. Isolated as its own {@link useMapPointed}
  * consumer: the crossing-stable context, not the per-pixel hover state. Pointer
@@ -50,7 +41,8 @@ function RangeHoverArrow({
  * dimming the rest. The `map-range` slot keeps the map's part names.
  * `aside` follows the placement. A side bar stands vertical beside the map from
  * the map frame's `@lg` and lies flat under it below that. The legend box
- * centers a horizontal bar in its stacked row.
+ * centers a horizontal bar in its stacked row. It takes the bar that the legend
+ * plan resolved ({@link MapLegendRange}) as its props.
  *
  * @internal
  */
@@ -65,7 +57,7 @@ export function MapRangeLegend({
 	onFocus,
 	aside,
 	orientation,
-}: MapRangeLegendProps) {
+}: MapLegendRange) {
 	return (
 		<RangeLegend
 			slot="map-range"

@@ -11,6 +11,8 @@ import type { MapPoint2D } from '../types'
 
 /**
  * How much reach the ground leaves a mark at a frame position, in device pixels.
+ * It is `Infinity` where nothing claims ground, which is the identity of the
+ * minimum that `markTargets` folds each claimant into.
  *
  * @internal
  */

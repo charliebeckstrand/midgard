@@ -63,6 +63,23 @@ export type DataKey<T> = keyof T & string
 export type MapSwatchShape = ReadoutSwatchShape
 
 /**
+ * One key of a mark, as the legend and the tooltip draw it (`MapSwatch`): the
+ * shape of the mark and its color. A striped category adds its stripes.
+ *
+ * @internal
+ */
+export type MapSwatchKey = {
+	/** The shape of the mark the swatch keys. */
+	shape: MapSwatchShape
+	/** The currentColor class of the color: a categorical slot or an overlay. */
+	className?: string
+	/** The inline CSS color in place of the class: a numeric bin. */
+	color?: string
+	/** The currentColor class of the stripes over the fill: a striped category. */
+	stripes?: string
+}
+
+/**
  * The shape of a point mark. A `circle` is the default. A `square` is a box
  * with rounded corners, the shape of its square `Swatch` key. It lets two point
  * sets on one map differ in shape as well as in color. Thus a reader with a

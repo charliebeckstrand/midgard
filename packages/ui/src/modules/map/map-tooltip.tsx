@@ -3,33 +3,20 @@
 import { TooltipPointer } from '../../components/tooltip/tooltip-pointer'
 import { ChartReadoutCard, ChartReadoutRow } from '../chart/engine/chart-readout-card'
 import { useMapHoverState } from './context'
-import type { MapHoverTarget } from './engine/map-hover/target'
+import type { MapHoverTarget, MapOverlayTarget } from './engine/map-hover/target'
 import { seriesSwatchClass } from './engine/map-legend/items'
-import type { MapOverlayEntry, MapStopRow } from './engine/map-overlay/entry'
+import type { MapOverlayEntry, MapStopPart } from './engine/map-overlay/entry'
 import { type MapNumberFormat, markReadout } from './engine/map-overlay/readout'
 import { targetParts } from './engine/map-overlay/selection'
-import {
-	activeCategory,
-	type MapCategoryMeta,
-	paintColor,
-	paintStripes,
-	paintText,
-} from './engine/map-region/category'
-import type { MapSwatchShape } from './engine/types'
+import { activeCategory, type MapCategoryMeta, paintSwatch } from './engine/map-region/category'
+import type { MapSwatchKey } from './engine/types'
 import { MapSwatch } from './map-swatch'
 
-/** One resolved overlay entry the tooltip can read. @internal */
-export type MapTooltipEntry = {
-	label: string
-	swatch: MapSwatchShape
-	/** currentColor class carrying the entry's color. */
-	swatchClass: string
-	detail?: string
-	/** Per-dot readouts for a plural mark; absent on a singular one. */
-	stopRows?: MapStopRow[]
-	/** Which drawn stop holds a reported index (see {@link MapOverlayEntry.getStop}). */
-	getStop: (index: number) => number | null
-}
+/** One resolved overlay entry the tooltip can read: the entry, with the currentColor class of its color. @internal */
+export type MapTooltipEntry = Pick<
+	MapOverlayEntry,
+	'label' | 'swatch' | 'detail' | 'stopRows' | 'getStop'
+> & { swatchClass: string }
 
 /** Props for {@link MapTooltip}. @internal */
 export type MapTooltipProps = {
@@ -41,9 +28,12 @@ export type MapTooltipProps = {
 	 * range. `null` in categorical mode, where the category label reads instead. */
 	regionValues: (string | null)[]
 	categories: MapCategoryMeta[]
-	/** Registered overlay entries by legend id. */
+	/** Registered overlay entries by mark id. */
 	entries: ReadonlyMap<string, MapTooltipEntry>
-	/** Toggled-off legend ids; their targets read as no data. */
+	/**
+	 * What the legend holds off: the legend id of a category, and the id of each
+	 * mark that a toggled-off entry silences. Their targets read as no data.
+	 */
 	hidden: ReadonlySet<string>
 	/** Name a region no row matched, rather than staying away. See {@link MapPlatProps.nameRegions}. */
 	nameRegions?: boolean
@@ -54,18 +44,7 @@ export type MapTooltipProps = {
 /** What the tooltip shows for the current target: a title and an optional swatch row. @internal */
 type MapTooltipContent = {
 	title: string
-	/**
-	 * The swatch reads a currentColor class (`swatchClass`) or an inline CSS
-	 * color (`swatchColor`, numeric bins). A striped category adds the class of
-	 * its stripes (`swatchStripes`).
-	 */
-	row?: {
-		swatch: MapSwatchShape
-		swatchClass?: string
-		swatchColor?: string
-		swatchStripes?: string
-		text: string
-	}
+	row?: { swatch: MapSwatchKey; text: string }
 }
 
 /** A name-only readout, for a region carrying no value the tooltip could show. @internal */
@@ -79,15 +58,12 @@ function nameOnly(name: string | undefined, asked: boolean | undefined): MapTool
  *
  * @internal
  */
-function stopSwatch(
-	entry: MapTooltipEntry,
-	stop: number,
-): { swatch: MapSwatchShape; swatchClass: string } {
+function stopSwatch(entry: MapTooltipEntry, stop: number): MapSwatchKey {
 	const own = entry.stopRows?.[stop]
 
 	return {
-		swatch: own?.swatch ?? entry.swatch,
-		swatchClass: own?.color === undefined ? entry.swatchClass : seriesSwatchClass(own.color),
+		shape: own?.swatch ?? entry.swatch,
+		className: own?.color === undefined ? entry.swatchClass : seriesSwatchClass(own.color),
 	}
 }
 
@@ -106,8 +82,32 @@ function stopContent(
 
 	return {
 		title: readout.name,
-		row: readout.detail ? { ...stopSwatch(entry, stop), text: readout.detail } : undefined,
+		row: readout.detail ? { swatch: stopSwatch(entry, stop), text: readout.detail } : undefined,
 	}
+}
+
+/**
+ * The parts of the mark under an overlay target that the legend shows, each with
+ * its entry (`targetParts`). `null` where the legend holds the mark off or no
+ * mark registered it.
+ *
+ * @internal
+ */
+export function visibleParts(
+	target: MapOverlayTarget,
+	{ entries, hidden }: Pick<MapTooltipProps, 'entries' | 'hidden'>,
+): (MapStopPart & { owner: MapTooltipEntry })[] | null {
+	const shown = (id: string) => (hidden.has(id) ? undefined : entries.get(id))
+
+	const entry = shown(target.id)
+
+	if (entry === undefined) return null
+
+	return targetParts(target, entry).flatMap((part) => {
+		const owner = shown(part.id)
+
+		return owner === undefined ? [] : [{ ...part, owner }]
+	})
 }
 
 /**
@@ -129,23 +129,12 @@ function resolveCard(
 		return content === null ? null : [{ key: 'target', content }]
 	}
 
-	// A mark that the legend toggled off shows nothing.
-	const entry = props.hidden.has(target.id) ? undefined : props.entries.get(target.id)
-
-	if (entry === undefined) return null
-
-	return targetParts(target, entry).flatMap((part) => {
-		const owner = props.hidden.has(part.id) ? undefined : props.entries.get(part.id)
-
-		return owner === undefined
-			? []
-			: [
-					{
-						key: `${part.id}:${part.stop}`,
-						content: stopContent(owner, part.stop, props.formatNumber),
-					},
-				]
-	})
+	return (
+		visibleParts(target, props)?.map(({ id, stop, owner }) => ({
+			key: `${id}:${stop}`,
+			content: stopContent(owner, stop, props.formatNumber),
+		})) ?? null
+	)
 }
 
 /** Resolves the tooltip content for the region at `index`, or `null` to stay away. @internal */
@@ -162,15 +151,10 @@ function regionContent(
 	// every region it draws.
 	if (meta === null) return nameOnly(regionNames[index], nameRegions)
 
-	const { paint } = meta
-
 	return {
 		title: regionNames[index] ?? '',
 		row: {
-			swatch: 'rect',
-			swatchClass: paintText(paint),
-			swatchColor: paintColor(paint),
-			swatchStripes: paintStripes(paint),
+			swatch: paintSwatch(meta.paint),
 			// A region's own value in numeric mode (its bin only drives the color);
 			// the category label otherwise.
 			text: regionValues[index] ?? meta.label,
@@ -209,26 +193,13 @@ export function describeMapTarget(target: MapHoverTarget, props: MapTooltipProps
  */
 export function nameMapTarget(
 	target: MapHoverTarget,
-	{
-		regionNames,
-		entries,
-		hidden,
-		formatNumber,
-	}: Pick<MapTooltipProps, 'regionNames' | 'entries' | 'hidden' | 'formatNumber'>,
+	props: Pick<MapTooltipProps, 'regionNames' | 'entries' | 'hidden' | 'formatNumber'>,
 ): string | null {
-	if (target.kind === 'region') return regionNames[target.index] || null
-
-	const entry = hidden.has(target.id) ? undefined : entries.get(target.id)
-
-	if (entry === undefined) return null
+	if (target.kind === 'region') return props.regionNames[target.index] || null
 
 	return (
-		targetParts(target, entry)
-			.flatMap((part) => {
-				const owner = hidden.has(part.id) ? undefined : entries.get(part.id)
-
-				return owner === undefined ? [] : [markReadout(owner, part.stop, formatNumber).name]
-			})
+		(visibleParts(target, props) ?? [])
+			.map(({ stop, owner }) => markReadout(owner, stop, props.formatNumber).name)
 			.filter(Boolean)
 			.join('; ') || null
 	)
@@ -269,15 +240,7 @@ export function MapTooltip(props: MapTooltipProps) {
 						<ChartReadoutCard key={key} title={content.title}>
 							{content.row && (
 								<ChartReadoutRow
-									swatch={
-										<MapSwatch
-											shape={content.row.swatch}
-											size="sm"
-											className={content.row.swatchClass}
-											color={content.row.swatchColor}
-											stripes={content.row.swatchStripes}
-										/>
-									}
+									swatch={<MapSwatch {...content.row.swatch} size="sm" />}
 									value={content.row.text}
 								/>
 							)}

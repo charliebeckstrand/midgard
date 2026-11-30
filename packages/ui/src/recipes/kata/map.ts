@@ -177,11 +177,11 @@ export const k = {
 	 * region layer draws them. On a swatch, this layer draws them over the
 	 * fill of the first color. The layer takes the `currentColor` class of the
 	 * second color, and the gradient paints that color in bands that match the
-	 * region. Under forced colors the gradient goes, and the swatch keeps its
-	 * one system color.
+	 * region. Forced colors keep the pattern of the region, so the swatch keeps
+	 * its stripes too (`MapSwatch`).
 	 */
 	stripes:
-		'pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(135deg,currentColor_0,currentColor_2px,transparent_2px,transparent_4px)] forced-colors:hidden',
+		'pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(135deg,currentColor_0,currentColor_2px,transparent_2px,transparent_4px)]',
 	/**
 	 * A shared summary: a summary that holds the dots of more than one set. A ring
 	 * of the colors of its sets carries the mark. Thus the disc inside the ring

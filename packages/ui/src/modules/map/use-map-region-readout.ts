@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { useLocale } from '../../providers/locale/context'
+import { fractionFormat } from '../../utilities/format-number'
 import {
 	type MapCategoryMeta,
 	regionCategoryIndexes,
@@ -9,7 +10,7 @@ import {
 } from './engine/map-region/category'
 import { type MapRegionData, rowsByRegion } from './engine/map-region/data'
 import { defaultRegionLabel } from './engine/map-region/identity'
-import { regionValueJoin, resolveValueBins, resolveValueFormat } from './engine/map-region/value'
+import { regionValueJoin, resolveValueBins } from './engine/map-region/value'
 import type { MapFeature } from './engine/types'
 
 /** The names a map with no rows resolves to: one shared array, never rebuilt. @internal */
@@ -33,6 +34,11 @@ type MapRegionReadout = {
 	domain: [number, number] | null
 	/** The class edges the bins assign by under `'quantile'` binning; absent otherwise. Feeds the range legend. */
 	thresholds?: number[]
+	/**
+	 * Writes a value: the map's `formatValue`, else locale digits with up to two
+	 * fraction places. The readout and the range legend read this one format.
+	 */
+	format: (value: number) => string
 }
 
 /**
@@ -99,6 +105,8 @@ export function useMapRegionReadout<T>(
 	// The default value format writes numbers in the ambient locale.
 	const { locale } = useLocale()
 
+	const format = formatValue ?? fractionFormat(locale)
+
 	const regionNames = useMemo(
 		() => (named ? features.map(regionLabel ?? defaultRegionLabel) : EMPTY_NAMES),
 		[features, regionLabel, named],
@@ -108,7 +116,7 @@ export function useMapRegionReadout<T>(
 	// categorical branch resolves slot colors, and a data-less map leaves every
 	// region on the neutral fill. Both branches emit the same meta + index shape,
 	// so the regions, legend, tooltip, and table read either unchanged.
-	const readout = useMemo<Omit<MapRegionReadout, 'regionNames'>>(() => {
+	const readout = useMemo<Omit<MapRegionReadout, 'regionNames' | 'format'>>(() => {
 		// The all-null column, shared by every field a branch leaves empty:
 		// nothing downstream mutates the readout arrays, so one allocation
 		// serves them all.
@@ -131,8 +139,6 @@ export function useMapRegionReadout<T>(
 		const rows = rowsByRegion(data, regionKey)
 
 		if (valueKey !== undefined && colorRange !== undefined) {
-			const format = resolveValueFormat(formatValue, locale)
-
 			const {
 				metas,
 				domain,
@@ -160,13 +166,11 @@ export function useMapRegionReadout<T>(
 		if (categoryKey !== undefined) {
 			const metas = resolveCategories(data, categoryKey, categories)
 
+			// Categorical mode reads the category label off the meta; no separate value.
 			return {
+				...neutral,
 				categoryMetas: metas,
 				regionCategory: regionCategoryIndexes(regionIds, rows, categoryKey, metas),
-				// Categorical mode reads the category label off the meta; no separate value.
-				regionValues: noValues,
-				regionNumbers: noValues,
-				domain: null,
 			}
 		}
 
@@ -181,10 +185,9 @@ export function useMapRegionReadout<T>(
 		bins,
 		binning,
 		colorDomain,
-		formatValue,
-		locale,
+		format,
 		regionIds,
 	])
 
-	return { ...readout, regionNames }
+	return { ...readout, regionNames, format }
 }

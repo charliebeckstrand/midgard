@@ -20,7 +20,6 @@ import { useUnderOverlay } from '../../hooks/use-under-overlay'
 import type { IntlShape } from '../../primitives/intl/types'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { ReducedMotion } from '../../primitives/reduced-motion'
-import { useLocale } from '../../providers/locale/context'
 import type { MapSeriesColor } from '../../recipes/kata/map'
 import type { AccessibleName } from '../../types/accessible-name'
 import { hasContent } from '../../utilities/children'
@@ -44,7 +43,7 @@ import { graticuleStep } from './engine/map-geometry/chrome'
 import { regionSweep } from './engine/map-geometry/region'
 import type { MapHoverTarget, MapOverlayTarget } from './engine/map-hover/target'
 import { entryTarget, mapStops } from './engine/map-keyboard/stops'
-import { groupLegendId, legendItems, overlaySwatchClass } from './engine/map-legend/items'
+import { entryLegendId, legendItems, overlaySwatchClass } from './engine/map-legend/items'
 import { planLegend } from './engine/map-legend/plan'
 import { type MapOverlayAnchor, sameAnchors } from './engine/map-overlay/entry'
 import { pickedStops, samePicks, targetParts } from './engine/map-overlay/selection'
@@ -79,6 +78,7 @@ import {
 	type MapTooltipEntry,
 	type MapTooltipProps,
 	nameMapTarget,
+	visibleParts,
 } from './map-tooltip'
 import { useMapLegendRegistry } from './use-map-legend-registry'
 import { useMapRegionReadout } from './use-map-region-readout'
@@ -1018,7 +1018,6 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		categoryKey,
 		valueKey,
 		colorRange,
-		formatValue,
 		colorName,
 		regionId,
 		regionLabel,
@@ -1060,6 +1059,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		// the join.
 		data: _data,
 		regionKey: _regionKey,
+		formatValue: _formatValue,
 		categories: _categories,
 		bins: _bins,
 		binning: _binning,
@@ -1124,6 +1124,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		regionNumbers,
 		domain: valueExtent,
 		thresholds: valueThresholds,
+		format: formatRegionValue,
 	} = useMapRegionReadout(shape.features, props, regionIds, regionLabel, needsRegionNames(props))
 
 	const {
@@ -1170,7 +1171,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 	// memoized region layer on every overlay registration.
 	const hidden = useMemo<ReadonlySet<string>>(() => {
 		const members = anchored.flatMap((entry) =>
-			entry.group !== undefined && switched.has(groupLegendId(entry.group)) ? [entry.id] : [],
+			entry.group !== undefined && switched.has(entryLegendId(entry)) ? [entry.id] : [],
 		)
 
 		return members.length === 0 ? switched : new Set<string>([...switched, ...members])
@@ -1505,14 +1506,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			new Map<string, MapTooltipEntry>(
 				entries.map((entry) => [
 					entry.id,
-					{
-						label: entry.label,
-						swatch: entry.swatch,
-						swatchClass: overlaySwatchClass(colors, entry.id),
-						detail: entry.detail,
-						stopRows: entry.stopRows,
-						getStop: entry.getStop,
-					},
+					{ ...entry, swatchClass: overlaySwatchClass(colors, entry.id) },
 				]),
 			),
 		[entries, colors],
@@ -1688,23 +1682,17 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 
 	// Whether the map holds the stop selected. The ring and the halo show it, and
 	// the SVG is `aria-hidden`, so the cursor must say it (WCAG 2.2 SC 4.1.2). An
-	// overlay stop is selected where a pick names one of its parts, by the same
-	// resolution that the halo and the table row read.
+	// overlay stop is selected where a pick names one of the parts that the
+	// readout reads, by the same resolution that the halo and the table row read.
 	const isStopSelected = useCallback(
 		(target: MapHoverTarget) => {
 			if (target.kind === 'region') return selectedIndices.has(target.index)
 
-			const entry = tooltipEntries.get(target.id)
-
-			if (entry === undefined || markSelection.length === 0) return false
-
-			return targetParts(target, entry).some(({ id, stop }) => {
-				const owner = tooltipEntries.get(id)
-
-				return owner !== undefined && pickedStops(markSelection, id, owner.getStop).includes(stop)
-			})
+			return (visibleParts(target, tooltipProps) ?? []).some(({ id, stop, owner }) =>
+				pickedStops(markSelection, id, owner.getStop).includes(stop),
+			)
 		},
-		[selectedIndices, tooltipEntries, markSelection],
+		[selectedIndices, tooltipProps, markSelection],
 	)
 
 	// The readout of the stop, with its selected state.
@@ -1759,9 +1747,6 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 
 	const rootRef = useComposedRefs(containerRef, ref)
 
-	// The range bar's default format writes numbers in the ambient locale, as the readout does.
-	const { locale } = useLocale()
-
 	const {
 		show: showLegend,
 		placement: legendPlacement,
@@ -1781,8 +1766,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			colorRange,
 			valueExtent,
 			valueThresholds,
-			formatValue,
-			locale,
+			format: formatRegionValue,
 			colorName,
 			regionNumbers,
 			onFocus: setFocus,
