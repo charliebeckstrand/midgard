@@ -559,11 +559,6 @@ export function isCellEditing(args: {
 /** The error a refused cell shows when the consumer gives none. @internal */
 export const COMMIT_REFUSED = 'Change not saved'
 
-/** Whether a sink's return value is a promise, by the thenable rule. @internal */
-export function isThenable(value: unknown): value is PromiseLike<unknown> {
-	return value != null && typeof (value as { then?: unknown }).then === 'function'
-}
-
 /** How the promise of a sink settled: the value it resolved to, or the reason it rejected. @internal */
 export type SinkOutcome = { value: unknown } | { reason: unknown }
 

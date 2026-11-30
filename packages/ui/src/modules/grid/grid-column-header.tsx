@@ -121,7 +121,7 @@ export type GridColumnHeaderProps = {
 	columnIndex: number
 	/** The cursor parts of the cell, or `null` while the grid has no cursor (see {@link useGridHeaderCursor}). */
 	cursor: GridHeaderCursor | null
-	sorted: boolean
+	/** The sort direction of the column, or `undefined` when it does not sort. */
 	direction: GridSortState['direction'] | undefined
 	/** 1-based sort priority shown as a badge under a multi-column sort; `undefined` otherwise. */
 	sortPriority: number | undefined
@@ -230,7 +230,6 @@ export const GridColumnHeader = memo(function GridColumnHeader({
 	hiddenName,
 	ariaColIndex,
 	cursor,
-	sorted,
 	direction,
 	sortPriority,
 	stickyHeader,
@@ -270,7 +269,6 @@ export const GridColumnHeader = memo(function GridColumnHeader({
 		<GridColumnHeaderLabel
 			titleId={titleId}
 			column={column}
-			sorted={sorted}
 			direction={direction}
 			sortPriority={sortPriority}
 			toggleSort={toggleSort}
@@ -291,7 +289,7 @@ export const GridColumnHeader = memo(function GridColumnHeader({
 			// value of its resize separator.
 			aria-labelledby={titleId}
 			aria-colindex={ariaColIndex}
-			aria-sort={ariaSortValue(column.sortable && interactive, sorted, direction)}
+			aria-sort={ariaSortValue(column.sortable && interactive, direction)}
 			data-resizable={dataAttr(canResize)}
 			data-grid-col={gridCol}
 			data-grid-fit={gridFit}
@@ -390,7 +388,6 @@ export function GridReorderableColumnHeaderView({
 	ariaColIndex,
 	columnIndex,
 	cursor,
-	sorted,
 	direction,
 	sortPriority,
 	stickyHeader,
@@ -467,7 +464,7 @@ export function GridReorderableColumnHeaderView({
 			// The title alone names the header (see `GridColumnHeader`).
 			aria-labelledby={titleId}
 			aria-colindex={ariaColIndex}
-			aria-sort={ariaSortValue(column.sortable && interactive, sorted, direction)}
+			aria-sort={ariaSortValue(column.sortable && interactive, direction)}
 			data-dragging={dataAttr(isDragging)}
 			data-resizable={dataAttr(canResize)}
 			data-grid-col={gridCol}
@@ -510,7 +507,6 @@ export function GridReorderableColumnHeaderView({
 				<GridColumnHeaderLabel
 					titleId={titleId}
 					column={column}
-					sorted={sorted}
 					direction={direction}
 					sortPriority={sortPriority}
 					toggleSort={toggleSort}

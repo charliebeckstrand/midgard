@@ -11,12 +11,13 @@ import {
 } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
+import { useControllableBinding } from '../../hooks/use-controllable'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { TextDirection } from '../../primitives/direction/context'
 import { useLocale } from '../../providers/locale/context'
 import { GridGroupByContext, GridSettleContext, GridUnselectableContext } from './context'
-import { FIRST_ROW_ESTIMATE } from './engine/grid-constants'
+import { EMPTY_SET, FIRST_ROW_ESTIMATE } from './engine/grid-constants'
 import { gridWrapperClass } from './engine/grid-data/classes'
 import { hasErrorSlot } from './engine/grid-data/guards'
 import { DEFAULT_EXPORTABLE } from './engine/grid-export/registry'
@@ -42,18 +43,13 @@ import { useGridDataFrame } from './use-grid-data-frame'
 import type { GridDataSetup } from './use-grid-data-setup'
 import { useGridDataView } from './use-grid-data-view'
 import { useGridExport } from './use-grid-export'
-import {
-	useGridIndexFollowSync,
-	useGridIndexToggleSync,
-	useGridRowIndexOffsetSync,
-} from './use-grid-index'
+import { useGridIndexWrite } from './use-grid-index'
 import { useGridMenuActions } from './use-grid-menu-actions'
 import { useGridRangeFigures } from './use-grid-range-figures'
 import { useGridRangeValue } from './use-grid-range-value'
 import { useGridReorder } from './use-grid-reorder'
 import { useGridRowManagerRegion } from './use-grid-row-manager'
 import { useGridRowReorder } from './use-grid-row-reorder'
-import { useGridSelectionState } from './use-grid-selection'
 import { useServerSortSettle } from './use-grid-server-sort-settle'
 import { useGridSort } from './use-grid-sort'
 import { useGridTable } from './use-grid-table'
@@ -227,8 +223,8 @@ export function useGridDataRender<T>(
 
 	// Selection state lives above the engine, so an export can read it; the
 	// row-derived flags and toggles come after the engine produces `rowKeys` (see
-	// the view phase).
-	const { selection, setSelection } = useGridSelectionState(selectionConfig)
+	// the view phase). The engine keeps no selection state.
+	const [selection, setSelection] = useControllableBinding(selectionConfig, EMPTY_SET)
 
 	const batchActions = selectionConfig?.batchActions
 
@@ -617,15 +613,17 @@ export function useGridDataRender<T>(
 	)
 
 	// Space toggles through the same shown order as a click on a row checkbox.
-	useGridIndexToggleSync(indexRefs.toggleRowRef, toggleShownRow)
+	// Space acts after a commit, so a layout effect writes the toggle in time.
+	useGridIndexWrite(indexRefs.toggleRowRef, toggleShownRow)
 
-	// The cursor speaks the row numbers of a range from this offset.
-	useGridRowIndexOffsetSync(indexRefs.rowIndexOffsetRef, rowIndexOffset)
+	// The cursor speaks the row numbers of a range from this offset. Only the
+	// events and the timers of the cursor read it.
+	useGridIndexWrite(indexRefs.rowIndexOffsetRef, rowIndexOffset)
 
 	// Data rows after the last row that the body shows: a next page, rows still
 	// to load, or a closed group. A paste then cuts its block off at the last
 	// shown row, and does not add the rest as new rows.
-	useGridIndexFollowSync(
+	useGridIndexWrite(
 		indexRefs.rowsFollowRef,
 		pagination?.canNext === true ||
 			infiniteScroll?.hasMore === true ||

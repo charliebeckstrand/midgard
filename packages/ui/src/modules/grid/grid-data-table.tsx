@@ -8,7 +8,6 @@ import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/grid'
 import type { scale } from '../../recipes/kata/table'
 import { GridHighlightContext, GridNavContext } from './context'
-import { condensedTableClass, settleBodyClass, stripedForOutline } from './engine/grid-data/classes'
 import type { GridFitMode } from './engine/grid-sizing/fit-layout'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { GridBody } from './grid-body'
@@ -17,7 +16,7 @@ import type { GridDataProps } from './grid-data-types'
 import { GridFillHandle } from './grid-fill-handle'
 import { GridHead } from './grid-head'
 import { GridScrollRegion } from './grid-region'
-import { GridGrandTotalBody } from './grid-total-row'
+import { type GridGrandTotal, GridGrandTotalBody } from './grid-total-row'
 import type { GridColumn } from './types'
 import type { GridCursor, GridNewRowSlotProps } from './use-grid-cursor'
 import type { GridNewRowPosition } from './use-grid-navigation'
@@ -107,7 +106,7 @@ type GridDataTableProps<T> = {
 		place: GridNewRowPosition
 		add: GridNewRowSlotProps<T>['add']
 	}
-	grandTotal: { active: boolean; rows: readonly T[] }
+	grandTotal: GridGrandTotal<T>
 	/** The scroll container for a sticky header or a window. */
 	scroll: Omit<ComponentProps<typeof GridScrollRegion>, 'children' | 'keyboardScroll'>
 	/** The query that highlight-mode search marks, or `null`. */
@@ -167,11 +166,17 @@ export function GridDataTable<T>({
 				size={density}
 				bleed={table.bleed}
 				outline={table.outline}
-				striped={stripedForOutline(table.striped, table.outline)}
+				// An outlined grid pairs its cell rules with odd-row zebra, so a bare
+				// `striped` reads as `'odd'`. An explicit parity passes through.
+				striped={table.outline && table.striped === true ? 'odd' : table.striped}
 				hover={table.hover}
-				className={condensedTableClass(
-					table.condensed,
-					cn(k.table, table.className, settleBodyClass(table.settling)),
+				// The settle wash of a server sort, and the cell font of `condensed`, which
+				// the `<table>` casts onto the cells (see `kata/grid` `condensed`).
+				className={cn(
+					k.table,
+					table.className,
+					table.settling && k.body.settling,
+					table.condensed && k.condensed.font,
 				)}
 				tableProps={resolveTableProps({
 					intl,

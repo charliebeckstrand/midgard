@@ -5,6 +5,7 @@
  * that it gets. The editing hook owns the refs and the effects that call them.
  */
 
+import { isThenable } from '../../../../utilities/is-thenable'
 import type { GridEditSource } from '../../grid-data-types'
 import type { GridCellChange, GridCellRef, GridEditableConfig } from '../../grid-editing-types'
 import type { GridColumn } from '../../types'
@@ -21,7 +22,6 @@ import {
 	type GridDraftStore,
 	isCellEditing,
 	isColumnEditable,
-	isThenable,
 	NEW_ROW_KEY,
 	newDraft,
 } from './utilities'

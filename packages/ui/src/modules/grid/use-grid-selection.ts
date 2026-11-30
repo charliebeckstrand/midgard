@@ -1,16 +1,15 @@
 'use client'
 
 import { useMemo, useRef } from 'react'
-import { type SetBoundValue, useControllableBinding } from '../../hooks/use-controllable'
+import type { SetBoundValue } from '../../hooks/use-controllable'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { sameElements } from '../../utilities/same-elements'
 import { toggleItem } from '../../utilities/toggle-item'
 import { EMPTY_SET } from './engine/grid-constants'
-import type { GridSelection } from './grid-data-types'
 
 /** The controllable selection Set and its (updater-capable, stable) setter. @internal */
-type GridSelectionState = {
+export type GridSelectionState = {
 	selection: Set<string | number>
 	setSelection: (next: SetBoundValue<Set<string | number>>) => void
 }
@@ -32,9 +31,6 @@ type GridSelectionActions = {
 	/** The keys of the shown rows that `rowSelectable` rejects. */
 	unselectable: ReadonlySet<string | number>
 }
-
-/** The binding fields that the selection state reads. @internal */
-type GridSelectionValue = Pick<GridSelection, 'value' | 'defaultValue' | 'onValueChange'>
 
 /** Whether two sets of keys hold the same keys in the same order. @internal */
 function sameKeys(a: ReadonlySet<string | number>, b: ReadonlySet<string | number>): boolean {
@@ -68,25 +64,11 @@ function setSpan(
 }
 
 /**
- * Owns the controllable selection `Set<key>` and its setter. Nothing here
- * depends on the rendered rows, so it sits above the engine. An export reads
- * the `Set` to take the selected rows (see {@link useGridTable}). The engine
- * keeps no selection state.
- *
- * @internal
- */
-export function useGridSelectionState(config: GridSelectionValue | undefined): GridSelectionState {
-	const [selection, setSelection] = useControllableBinding(config, EMPTY_SET)
-
-	return { selection, setSelection }
-}
-
-/**
  * Derives the `allSelected` / `someSelected` flags and the row/all toggle
  * actions from the current `rowKeys` (the rendered rows) and their `rows`.
- * Split from {@link useGridSelectionState} because these need the engine's
- * output, which the selection state must precede. The toggles read the newest
- * rows when they run, so they keep their identity across selection edits (the
+ * The selection binding sits above the engine, so an export can read it. These
+ * need the output of the engine, so they come after it. The toggles read the
+ * newest rows when they run, so they keep their identity across selection edits (the
  * memoized rows don't churn).
  *
  * `rowSelectable` rejects a row: its toggle does nothing, a span and

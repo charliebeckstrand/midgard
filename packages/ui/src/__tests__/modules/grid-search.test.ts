@@ -91,7 +91,7 @@ describe('resolveClientView', () => {
 		paginated: false,
 		paginationManual: false,
 		pagination: page,
-		filterMode: { configured: true, manual: false },
+		filterManual: false,
 		globalFiltered: true,
 		globalFilter: 'ab',
 		globalHighlights: false,
@@ -112,16 +112,9 @@ describe('resolveClientView', () => {
 	it.each([
 		['an empty query', { globalFilter: '' }],
 		['a search that only marks', { globalHighlights: true }],
-		['a manual filter', { filterMode: { configured: true, manual: true } }],
-		['a grid with no filter surface', { filterMode: { configured: false, manual: false } }],
+		['a manual filter', { filterManual: true }],
 		['a grid with no search', { globalFiltered: false }],
-		[
-			'a manual column filter',
-			{
-				filterMode: { configured: true, manual: true },
-				columnFilters: [{ id: 'name', value: 'x' }],
-			},
-		],
+		['a manual column filter', { filterManual: true, columnFilters: [{ id: 'name', value: 'x' }] }],
 	])('filters no row with %s', (_, change) => {
 		expect(resolveClientView({ ...base, ...change }).filtered).toBe(false)
 	})

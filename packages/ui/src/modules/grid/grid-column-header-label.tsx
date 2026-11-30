@@ -19,12 +19,7 @@ import type { GridColumn } from './types'
 import { useGridTruncation } from './use-grid-truncation'
 
 /** Up/down arrow for the active sort column, or `null` when unsorted. @internal */
-function sortDirectionIcon(
-	sorted: boolean,
-	direction: GridSortState['direction'] | undefined,
-): ReactElement | null {
-	if (!sorted) return null
-
+function sortDirectionIcon(direction: GridSortState['direction'] | undefined): ReactElement | null {
 	const className = cn(k.sort.icon)
 
 	if (direction === 'asc') return <Icon icon={ArrowUp} className={className} />
@@ -125,7 +120,6 @@ function GridHeaderTitle({
 export function GridColumnHeaderLabel({
 	titleId,
 	column,
-	sorted,
 	direction,
 	sortPriority,
 	toggleSort,
@@ -133,7 +127,6 @@ export function GridColumnHeaderLabel({
 }: {
 	titleId: string
 	column: Pick<GridColumn<unknown>, 'id' | 'title' | 'sortable'>
-	sorted: boolean
 	direction: GridSortState['direction'] | undefined
 	sortPriority: number | undefined
 	toggleSort: (column: string | number, additive: boolean) => void
@@ -171,7 +164,7 @@ export function GridColumnHeaderLabel({
 						}
 					>
 						{title}
-						{sortDirectionIcon(sorted, direction)}
+						{sortDirectionIcon(direction)}
 						{sortPriority != null && (
 							<span
 								aria-hidden

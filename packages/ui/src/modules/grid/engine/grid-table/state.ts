@@ -6,7 +6,6 @@ import type {
 } from '@tanstack/react-table'
 import type { GridColumnFilterState, GridColumnSizingState, GridPaginationState } from '../../types'
 import { DEFAULT_PAGE_SIZE } from '../grid-constants'
-import { resolveFilterMode } from './filter-view'
 
 /** First page at the default size; the fallback when no `value`/`defaultValue` page is bound. @internal */
 export const DEFAULT_PAGINATION_STATE: GridPaginationState = {
@@ -48,25 +47,26 @@ export function resolveTransformModes(args: {
 	manualGrouped: boolean
 	sortManual: boolean
 	globalConfigured: boolean
-	hasColumnFilters: boolean
 	globalManual: boolean | undefined
 	columnManual: boolean | undefined
 	/** Whether the global search prunes rows. It is `false` when `search.mode` is `'highlight'`, which marks the matches and keeps every row. */
 	globalFiltersRows: boolean | undefined
 }): {
 	clientSort: boolean
-	filterMode: { configured: boolean; manual: boolean }
+	/**
+	 * Whether the filters are manual. The grid filters the search and the column
+	 * filters in one client pass (see `useGridClientView`), so the mode is
+	 * table-wide: manual if either surface asks for it. Manual wins, because a
+	 * client pass over server-bound filters filters data that the server already
+	 * filtered. `useGridTable` warns (dev) when the two flags disagree.
+	 */
+	filterManual: boolean
 	/** Whether the global search marks matches instead of pruning rows (`search.mode === 'highlight'`). */
 	globalHighlights: boolean
 } {
 	return {
 		clientSort: !args.sortManual && !args.manualGrouped,
-		filterMode: resolveFilterMode({
-			globalConfigured: args.globalConfigured,
-			hasColumnFilters: args.hasColumnFilters,
-			globalManual: args.manualGrouped || args.globalManual,
-			columnManual: args.manualGrouped || args.columnManual,
-		}),
+		filterManual: Boolean(args.manualGrouped || args.globalManual || args.columnManual),
 		globalHighlights: args.globalConfigured && args.globalFiltersRows === false,
 	}
 }
@@ -160,14 +160,15 @@ export function resolveClientView(args: {
 	paginated: boolean
 	paginationManual: boolean
 	pagination: PaginationState
-	filterMode: { configured: boolean; manual: boolean }
+	/** Whether the filters are manual, so the server filters the rows. */
+	filterManual: boolean
 	/** Whether the grid has a quick search. */
 	globalFiltered: boolean
 	globalFilter: string
 	globalHighlights: boolean
 	columnFilters: ColumnFiltersState
 }): { filtered: boolean; page: PaginationState | null } {
-	const clientFilters = args.filterMode.configured && !args.filterMode.manual
+	const clientFilters = !args.filterManual
 
 	const searching =
 		clientFilters && args.globalFiltered && !args.globalHighlights && args.globalFilter !== ''

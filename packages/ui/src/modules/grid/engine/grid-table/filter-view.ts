@@ -85,24 +85,6 @@ export type GridGlobalFilterView = {
 	placeholder: string | undefined
 }
 
-/** Resolves the table-wide filter mode shared by the global and per-column filters. @internal */
-export function resolveFilterMode(args: {
-	globalConfigured: boolean
-	hasColumnFilters: boolean
-	globalManual: boolean | undefined
-	columnManual: boolean | undefined
-}): { configured: boolean; manual: boolean } {
-	return {
-		configured: args.globalConfigured || args.hasColumnFilters,
-		// The grid filters both surfaces in one client pass (see `useGridClientView`),
-		// so the mode is table-wide: manual if either surface requests it. Manual
-		// wins, because a client pass over server-bound filters filters data that
-		// the server already filtered. `useGridTable` warns (dev) when the two
-		// flags of the surfaces disagree.
-		manual: Boolean(args.globalManual || args.columnManual),
-	}
-}
-
 /**
  * The `[min, max]` of the numbers among a column's faceted values, or
  * `undefined` when there is no number. A cell reads through

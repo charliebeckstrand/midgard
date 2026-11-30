@@ -1,6 +1,7 @@
 'use client'
 
 import { type RefObject, useEffect, useEffectEvent, useRef } from 'react'
+import type { ResolvedInfiniteScroll } from './grid-data-resolvers'
 
 /**
  * Pixels the scroll viewport can grow between viewport-fill fetches before the
@@ -343,12 +344,10 @@ type GridInfiniteScrollParams = {
 	/** Rows currently loaded (the virtualized count). */
 	count: number
 	/** Resolved infinite-scroll gates, or `null` when the grid isn't infinite-scrolling. */
-	infiniteScroll: {
-		onLoadMore: () => void
-		hasMore: boolean
-		loadingMore: boolean
-		threshold: number
-	} | null
+	infiniteScroll: Pick<
+		ResolvedInfiniteScroll,
+		'onLoadMore' | 'hasMore' | 'loadingMore' | 'threshold'
+	> | null
 	/** The virtualized scroll container: measured for bounded-window evidence, armed by its scroll events. */
 	scrollRef: RefObject<HTMLDivElement | null>
 }

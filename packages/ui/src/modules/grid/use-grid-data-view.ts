@@ -13,7 +13,7 @@ import type { GridColumn } from './types'
 import { type GridIndexRefs, useGridIndexSync } from './use-grid-index'
 import type { GridNewRowPosition, GridReconcile } from './use-grid-navigation'
 import { useGridRoving } from './use-grid-roving'
-import { useGridSelectionActions, type useGridSelectionState } from './use-grid-selection'
+import { type GridSelectionState, useGridSelectionActions } from './use-grid-selection'
 
 /**
  * The view phase of {@link GridData}. It reads what the engine resolved. It
@@ -65,8 +65,8 @@ export function useGridDataView<T>({
 	globalFilter: GridGlobalFilterView | null
 	loading: boolean
 	sort: GridSortState[]
-	selection: ReturnType<typeof useGridSelectionState>['selection']
-	setSelection: ReturnType<typeof useGridSelectionState>['setSelection']
+	selection: GridSelectionState['selection']
+	setSelection: GridSelectionState['setSelection']
 	/** Whether a row can take the selection (see `GridSelection.rowSelectable`). */
 	rowSelectable: ((row: T) => boolean) | undefined
 	/** Whether the grid shows a page, which narrows the selection narration. */

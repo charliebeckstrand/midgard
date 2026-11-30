@@ -1,13 +1,18 @@
 'use client'
-import { useEffect } from 'react'
+
+import { useDevWarning } from '../../hooks/use-dev-warning'
+
+/** The warning for a global search and column filters with `manual` flags that disagree. @internal */
+const FILTER_MODE_MISMATCH_WARNING =
+	"Grid: the global search and column filters share one table-wide filtering mode, but their `manual` flags disagree. The grid runs manual (server) filtering for both, so the client-side surface won't filter locally. Set both `manual` the same."
 
 /**
- * Warns (dev only) when the global search and the column filters are both
- * configured but their `manual` flags disagree. The grid filters both in one
- * client pass (see {@link useGridClientView}), so {@link resolveFilterMode} runs
- * manual for both. The client-side surface then silently stops filtering.
- * Effect-scoped so it fires once per config change, not every render. Kept out of {@link useGridTable} for its
- * cognitive-complexity budget.
+ * Warns in development when the global search and the column filters are both
+ * configured, but their `manual` flags disagree. The grid filters both in one
+ * client pass (see {@link useGridClientView}), so the mode is manual for both.
+ * The client-side surface then silently stops filtering. It warns as the
+ * mismatch starts. The hook keeps the condition off the complexity budget of
+ * {@link useGridTable}.
  *
  * @internal
  */
@@ -19,15 +24,8 @@ export function useFilterModeMismatchWarning(args: {
 }): void {
 	const { globalConfigured, hasColumnFilters, globalManual, columnManual } = args
 
-	useEffect(() => {
-		if (process.env.NODE_ENV === 'production') return
-
-		if (!globalConfigured || !hasColumnFilters) return
-
-		if (Boolean(globalManual) === Boolean(columnManual)) return
-
-		console.warn(
-			"Grid: the global search and column filters share one table-wide filtering mode, but their `manual` flags disagree. The grid runs manual (server) filtering for both, so the client-side surface won't filter locally. Set both `manual` the same.",
-		)
-	}, [globalConfigured, hasColumnFilters, globalManual, columnManual])
+	useDevWarning(
+		globalConfigured && hasColumnFilters && Boolean(globalManual) !== Boolean(columnManual),
+		FILTER_MODE_MISMATCH_WARNING,
+	)
 }
