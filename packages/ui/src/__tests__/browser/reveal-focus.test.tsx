@@ -163,4 +163,178 @@ describe('Reveal focus rescue (real browser)', () => {
 
 		await waitFor(() => expect(document.activeElement).toBe(placeholderAction))
 	})
+
+	// A skeleton has no tab stop. The root holds the focus of the content while
+	// it loads, so the focus does not fall to the body (WCAG 2.4.3).
+	it('holds the focus on the root when the fallback has no tab stop', async () => {
+		const reveal = (ready: boolean) => (
+			<Reveal loading={!ready} fallback={<div data-testid="skeleton" />}>
+				<button type="button" data-testid="content-action">
+					content
+				</button>
+			</Reveal>
+		)
+
+		const { container, rerender } = renderUI(reveal(true))
+
+		const root = container.querySelector<HTMLElement>('[data-slot="reveal"]')
+
+		const contentAction = container.querySelector<HTMLButtonElement>(
+			'[data-testid="content-action"]',
+		)
+
+		if (!root || !contentAction) throw new Error('the reveal did not render')
+
+		expect(root).not.toHaveAttribute('tabindex')
+
+		contentAction.focus()
+
+		rerender(reveal(false))
+
+		await waitFor(() => expect(document.activeElement).toBe(root))
+
+		expect(root).toHaveAttribute('tabindex', '-1')
+
+		rerender(reveal(true))
+
+		await waitFor(() => expect(document.activeElement).toBe(contentAction))
+
+		// The root is a focus target only while it holds the focus.
+		expect(root).not.toHaveAttribute('tabindex')
+	})
+
+	it('keeps the focus on the root when the content has no tab stop either', async () => {
+		const reveal = (ready: boolean, enabled: boolean) => (
+			<Reveal loading={!ready} fallback={<div data-testid="skeleton" />}>
+				<button type="button" data-testid="content-action" disabled={!enabled}>
+					content
+				</button>
+			</Reveal>
+		)
+
+		const { container, rerender } = renderUI(reveal(true, true))
+
+		const root = container.querySelector<HTMLElement>('[data-slot="reveal"]')
+
+		container.querySelector<HTMLButtonElement>('[data-testid="content-action"]')?.focus()
+
+		rerender(reveal(false, true))
+
+		await waitFor(() => expect(document.activeElement).toBe(root))
+
+		// The content loads with no tab stop, so the root keeps the focus, also
+		// through a second load.
+		rerender(reveal(true, false))
+
+		rerender(reveal(false, false))
+
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+
+		expect(document.activeElement).toBe(root)
+	})
+
+	// A consumer `tabIndex` makes the root a focus target of its own. A focus
+	// that the reader put on the root is not a hold, so a flip leaves it.
+	it('leaves a focus on a root that the consumer made focusable', async () => {
+		const reveal = (ready: boolean) => (
+			<Reveal
+				loading={!ready}
+				tabIndex={0}
+				fallback={
+					<button type="button" data-testid="placeholder-action">
+						placeholder
+					</button>
+				}
+			>
+				<p>content</p>
+			</Reveal>
+		)
+
+		const { container, rerender } = renderUI(reveal(true))
+
+		const root = container.querySelector<HTMLElement>('[data-slot="reveal"]')
+
+		if (!root) throw new Error('the reveal did not render')
+
+		root.focus()
+
+		rerender(reveal(false))
+
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+
+		expect(document.activeElement).toBe(root)
+
+		expect(root).toHaveAttribute('tabindex', '0')
+	})
+
+	// The window loses the focus on a switch of tab or window. The root then
+	// gets a blur, but it is still the active element of the document.
+	it('keeps the hold through a blur of the window', async () => {
+		const reveal = (ready: boolean) => (
+			<Reveal loading={!ready} fallback={<div data-testid="skeleton" />}>
+				<button type="button" data-testid="content-action">
+					content
+				</button>
+			</Reveal>
+		)
+
+		const { container, rerender } = renderUI(reveal(true))
+
+		const root = container.querySelector<HTMLElement>('[data-slot="reveal"]')
+
+		const contentAction = container.querySelector<HTMLButtonElement>(
+			'[data-testid="content-action"]',
+		)
+
+		if (!root || !contentAction) throw new Error('the reveal did not render')
+
+		contentAction.focus()
+
+		rerender(reveal(false))
+
+		await waitFor(() => expect(document.activeElement).toBe(root))
+
+		root.dispatchEvent(new FocusEvent('blur'))
+
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+
+		expect(root).toHaveAttribute('tabindex', '-1')
+
+		rerender(reveal(true))
+
+		await waitFor(() => expect(document.activeElement).toBe(contentAction))
+	})
+
+	it('drops the focus target of the root when the focus leaves it', async () => {
+		const reveal = (ready: boolean) => (
+			<>
+				<Reveal loading={!ready} fallback={<div data-testid="skeleton" />}>
+					<button type="button" data-testid="content-action">
+						content
+					</button>
+				</Reveal>
+				<button type="button" data-testid="after">
+					after
+				</button>
+			</>
+		)
+
+		const { container, rerender } = renderUI(reveal(true))
+
+		const root = container.querySelector<HTMLElement>('[data-slot="reveal"]')
+
+		if (!root) throw new Error('the reveal did not render')
+
+		container.querySelector<HTMLButtonElement>('[data-testid="content-action"]')?.focus()
+
+		rerender(reveal(false))
+
+		await waitFor(() => expect(document.activeElement).toBe(root))
+
+		await userEvent.tab()
+
+		expect(document.activeElement).toBe(container.querySelector('[data-testid="after"]'))
+
+		await waitFor(() => expect(root).not.toHaveAttribute('tabindex'))
+	})
 })
