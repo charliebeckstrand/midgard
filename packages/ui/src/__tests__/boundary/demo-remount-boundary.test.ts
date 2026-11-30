@@ -34,8 +34,9 @@ const PAGES = join(srcDir, 'docs', 'pages')
 // `children` value.
 const LABEL = />\s*(?:Reset|Replay)\s*<|(['"`])(?:Reset|Replay)\1/g
 
-// An import of the frames of the kit, such as `kit/example/example.tsx`.
-const FRAME_IMPORT = /from '(?:\.\.\/)+kit\/example\//
+// An import of the frames of the kit: a module of `kit/example/`, such as
+// `kit/example/example.tsx`, or the barrel `kit/index.ts`, which re-exports them.
+const FRAME_IMPORT = /from '(?:\.\.\/)+kit\/(?:example\/|index\.ts')/
 
 // The import of a written Animated example, and the frame that shows it.
 const ANIMATED_IMPORT = /^import (\w+) from '\.\/animated\.tsx'$/m
