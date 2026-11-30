@@ -74,6 +74,37 @@ export function localWallDate({
 }
 
 /**
+ * The UTC `Date` of a wall-clock datetime, read as a UTC time. A time that is
+ * not set is 0. It is the UTC form of {@link localWallDate}, with the same
+ * rules for `era` and for the years 0 to 99.
+ *
+ * @remarks `setUTCFullYear` sets the day, because `Date.UTC` reads the years 0
+ * to 99 as 1900 to 1999. A day out of range rolls over into the next or the
+ * previous month, so day 0 is the last day of the month before.
+ * @param fields - The wall-clock fields.
+ * @returns The UTC `Date` of the fields.
+ * @internal
+ */
+export function utcWallDate({
+	era,
+	year,
+	month,
+	day,
+	hour = 0,
+	minute = 0,
+	second = 0,
+	millisecond = 0,
+}: WallClock): Date {
+	const utc = new Date(0)
+
+	utc.setUTCFullYear(era === 'BC' ? 1 - year : year, month - 1, day)
+
+	utc.setUTCHours(hour, minute, second, millisecond)
+
+	return utc
+}
+
+/**
  * The local midnight of the day of an ISO date. It is the inverse of
  * {@link toIsoDay}.
  *

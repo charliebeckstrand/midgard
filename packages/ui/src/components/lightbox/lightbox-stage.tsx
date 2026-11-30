@@ -150,15 +150,16 @@ function controlsFrame(photo: LightboxViewPhoto): CSSProperties {
 }
 
 /**
- * Puts the current thumbnail in the center of the row at once. It is the ref
- * callback of the row: React attaches a ref in the commit, before the browser
- * paints, so the row paints with the current thumbnail in view. React gives
- * `null` on detach.
+ * Puts the current thumbnail in the center of the row, at once by default. It
+ * is the ref callback of the row: React attaches a ref in the commit, before
+ * the browser paints, so the row paints with the current thumbnail in view.
+ * React gives `null` on detach. The `'auto'` behavior scrolls with the
+ * `scroll-behavior` of the row.
  */
-function centerCurrentThumbnail(row: HTMLDivElement | null) {
+function centerCurrentThumbnail(row: HTMLDivElement | null, behavior: ScrollBehavior = 'instant') {
 	const current = row?.querySelector<HTMLElement>('[aria-current]')
 
-	if (row && current) scrollNodeWithin(row, current, { inline: 'center', behavior: 'instant' })
+	if (row && current) scrollNodeWithin(row, current, { inline: 'center', behavior })
 }
 
 /**
@@ -432,13 +433,7 @@ export function LightboxStage({
 			if (place !== at) track.show(place)
 		},
 		// The row scrolls to the current thumbnail when the scrub ends.
-		onEnd: () => {
-			const row = rowRef.current
-
-			const current = row?.querySelector<HTMLElement>('[aria-current]')
-
-			if (row && current) scrollNodeWithin(row, current, { inline: 'center' })
-		},
+		onEnd: () => centerCurrentThumbnail(rowRef.current, 'auto'),
 	})
 
 	const { active: scrubbing } = scrub

@@ -1,4 +1,4 @@
-import { localWallDate } from '../../../../utilities/iso-day'
+import { localWallDate, utcWallDate } from '../../../../utilities/iso-day'
 import { DAY } from '../../../../utilities/time-units'
 
 /**
@@ -20,21 +20,12 @@ const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/
 type CalendarDay = { year: number; month: number; day: number; time: readonly number[] }
 
 /**
- * The UTC milliseconds of midnight of a day, as `Date.UTC` gives them for each
- * year. `Date.UTC` and the `Date` constructor read a year from 0 to 99 as 1900
- * to 1999, and `setUTCFullYear` reads it as it is.
+ * The days of a month, `month` from 0. Day 0 of the next month is the last day
+ * of the month. The next month counts from 1 in `utcWallDate`, so it is
+ * `month + 2`.
  */
-function utcDay(year: number, month: number, day: number): number {
-	const date = new Date(0)
-
-	date.setUTCFullYear(year, month, day)
-
-	return date.getTime()
-}
-
-/** The days of a month, `month` from 0. */
 function daysInMonth(year: number, month: number): number {
-	return new Date(utcDay(year, month + 1, 0)).getUTCDate()
+	return utcWallDate({ year, month: month + 2, day: 0 }).getUTCDate()
 }
 
 /**
@@ -133,7 +124,9 @@ function monthSeries(days: readonly CalendarDay[], count: number): CalendarDay[]
  * days of the calendar, so a change of daylight saving time moves no date.
  */
 function daySeries(days: readonly CalendarDay[], count: number): CalendarDay[] | null {
-	const numbers = days.map(({ year, month, day }) => utcDay(year, month, day) / DAY)
+	const numbers = days.map(
+		({ year, month, day }) => utcWallDate({ year, month: month + 1, day }).getTime() / DAY,
+	)
 
 	const step = constantGap(numbers)
 
