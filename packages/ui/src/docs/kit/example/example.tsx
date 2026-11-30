@@ -30,7 +30,7 @@ import { exampleTitle } from '../names.ts'
 import { useLoadThenOpen } from '../use-load-then-open.ts'
 import { ExampleActions } from './example-actions.tsx'
 import { type Remount, RemountButton } from './example-remount.tsx'
-import { useRemountFocus } from './use-remount-focus.ts'
+import { useRemount } from './use-remount.ts'
 
 const messages = defineMessages({
 	showCode: {
@@ -372,8 +372,10 @@ function InstanceBox({
  * control that a reader needs: a button beside "Show code" that mounts the
  * instance again. "Reset" puts an example back in its first state after a
  * close or a delete, and "Replay" plays the animation of an example again. The
- * button is not in the code of the example. When the instance of a `reset`
- * frame removes the element that has the focus, the focus goes to "Reset".
+ * button is not in the code of the example. Reset shows after the example
+ * changes its state, and Replay shows while the reader allows motion. When the
+ * instance of a `reset` frame removes the element that has the focus, the
+ * focus goes to "Reset".
  *
  * By default, the instance box is as wide as the instance, and at least 24rem,
  * as a form column on a page. When each child of the box is phrasing content,
@@ -458,12 +460,6 @@ export function ExampleFrame(
 		children,
 	} = { ...useFrameDefaults(), ...props }
 
-	// The key of the instance. Each press of the remount button counts up, so
-	// the instance mounts again in its first state.
-	const [mounts, setMounts] = useState(0)
-
-	const remountButton = useRef<HTMLButtonElement>(null)
-
 	// The frame stays at its start edge, and the drag moves its end edge.
 	const rtl = useIsRtl()
 
@@ -504,9 +500,9 @@ export function ExampleFrame(
 
 	const size = useFrameSize(area, dragging || keyFocus)
 
-	useRemountFocus(area, remountButton, remount === 'reset')
+	const remounter = useRemount(remount, meta.files, area)
 
-	const instance = <Fragment key={mounts}>{children}</Fragment>
+	const instance = <Fragment key={remounter.key}>{children}</Fragment>
 
 	// The width splitter comes after the box, and the pointer goes through it to
 	// the drag area. A press on the drag area moves the focus to the splitter,
@@ -626,12 +622,8 @@ export function ExampleFrame(
 					</div>
 					<ExampleActions files={meta.files} always={showActions} />
 					<ShowCode meta={meta} print={print}>
-						{remount && (
-							<RemountButton
-								kind={remount}
-								ref={remountButton}
-								onRemount={() => setMounts((count) => count + 1)}
-							/>
+						{remount && remounter.shown && (
+							<RemountButton kind={remount} ref={remounter.ref} onRemount={remounter.remount} />
 						)}
 					</ShowCode>
 				</div>

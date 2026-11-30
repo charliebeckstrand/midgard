@@ -25,25 +25,31 @@ function press(button: HTMLElement) {
 
 describe('demo focus', () => {
 	// The frame gives Reset, and the example holds no focus code. The close
-	// removes the close button, so the frame gives the focus to Reset. Reset
-	// keeps the focus, and the example is back in its first state.
+	// removes the close button, so the frame gives the focus to Reset. Reset puts
+	// the example back in its first state and hides, so the focus goes back to
+	// the close button.
 	it.each([
 		['Alert', AlertControlled],
 		['Banner', BannerControlled],
-	])('moves the focus from the close button to Reset of the %s example', async (_, Demo) => {
+	])('moves the focus between the close button and Reset of the %s example', async (_, Demo) => {
 		render(<Example of={Demo} remount="reset" />)
+
+		// Reset shows only after the example changes its state.
+		expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull()
 
 		press(screen.getByRole('button', { name: 'Close' }))
 
-		const reset = screen.getByRole('button', { name: 'Reset' })
+		const reset = await screen.findByRole('button', { name: 'Reset' })
 
 		await waitFor(() => expect(document.activeElement).toBe(reset))
 
 		press(reset)
 
-		expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument()
+		// The example is back in its first state, so Reset hides. The focus goes to
+		// the first control of the example.
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }))
 
-		expect(document.activeElement).toBe(reset)
+		expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull()
 	})
 
 	it('moves the focus between a question and Back in the Drawer example', async () => {
@@ -62,7 +68,7 @@ describe('demo focus', () => {
 		expect(document.activeElement).toBe(screen.getByRole('button', { name: question }))
 	})
 
-	it('moves the focus from the hold button to Reset', async ({ clock }) => {
+	it('moves the focus between the hold button and Reset', async ({ clock }) => {
 		// The hold button runs no animation under the fake clock (`hold-button.test.tsx`).
 		stubAnimate()
 
@@ -82,9 +88,9 @@ describe('demo focus', () => {
 
 		press(reset)
 
-		expect(screen.getByRole('button', { name: 'Hold to delete' })).toBeInTheDocument()
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Hold to delete' }))
 
-		expect(document.activeElement).toBe(reset)
+		expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull()
 	})
 
 	it('moves the focus to the current page at the first and the last page', () => {

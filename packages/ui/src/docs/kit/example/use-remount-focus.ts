@@ -1,12 +1,11 @@
-import { type RefObject, useEffect } from 'react'
-import { focusFromInput } from '../../../utilities/last-input.ts'
+import { useEffect, useEffectEvent } from 'react'
 
 /**
- * Gives the focus to `target` when the instance in `area` removes the element
- * that had the focus, and the focus thus goes to the body. An example of a
- * close or a delete removes the control that the reader used, such as the close
- * button of an alert. The Reset button is then the next control, so the example
- * holds no focus code of its own (WCAG 2.4.3).
+ * Calls `onLost` when the instance in `area` removes the element that had the
+ * focus, and the focus thus goes to the body. An example of a close or a
+ * delete removes the control that the reader used, such as the close button of
+ * an alert. The frame then gives the focus to Reset, so the example holds no
+ * focus code of its own (WCAG 2.4.3).
  *
  * The observer runs after the commit that removes the element, and after its
  * layout effects. Thus a component that moves the focus itself in that commit,
@@ -14,9 +13,11 @@ import { focusFromInput } from '../../../utilities/last-input.ts'
  */
 export function useRemountFocus(
 	area: HTMLElement | null,
-	target: RefObject<HTMLElement | null>,
 	enabled: boolean,
+	onLost: () => void,
 ): void {
+	const lost = useEffectEvent(onLost)
+
 	useEffect(() => {
 		if (!enabled || area === null) return
 
@@ -38,9 +39,7 @@ export function useRemountFocus(
 
 			last = null
 
-			if (document.activeElement === null || document.activeElement === document.body) {
-				focusFromInput(target.current)
-			}
+			if (document.activeElement === null || document.activeElement === document.body) lost()
 		})
 
 		area.addEventListener('focusin', onFocusIn)
@@ -56,5 +55,5 @@ export function useRemountFocus(
 
 			observer.disconnect()
 		}
-	}, [area, target, enabled])
+	}, [area, enabled])
 }
