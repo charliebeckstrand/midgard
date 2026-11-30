@@ -176,6 +176,22 @@ describe('TooltipTrigger description', () => {
 		expect(screen.getByRole('button')).toHaveAccessibleDescription('Ctrl S')
 	})
 
+	it('keeps the `echo` of a shorthand with text content', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Tooltip content="Save" echo>
+				<button type="button">Save</button>
+			</Tooltip>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Save')
+
+		expect(screen.getByRole('button')).not.toHaveAccessibleDescription()
+	})
+
 	it('keeps the description of the panel when the trigger key is `undefined`', async () => {
 		const user = setupUser()
 

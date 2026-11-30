@@ -163,7 +163,7 @@ export function Tooltip(props: TooltipProps) {
 	const panel = { size, glass, className, surfaceClassName }
 
 	return (
-		<TooltipRoot {...options} {...config} echo={echo}>
+		<TooltipRoot {...options} {...config} echo={echo || options.echo}>
 			<TooltipTrigger>{children}</TooltipTrigger>
 			{echo ? <TooltipName {...panel} /> : <TooltipContent {...panel}>{body}</TooltipContent>}
 		</TooltipRoot>
