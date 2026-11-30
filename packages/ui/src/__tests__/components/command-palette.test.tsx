@@ -34,6 +34,15 @@ import {
 
 const FILTER_ITEMS = ['Alpha', 'Beta', 'Gamma']
 
+/**
+ * Waits for the focus of the input. The jsdom viewport is compact, so the
+ * palette docks to the bottom edge and slides in. The input gets the focus at
+ * the end of the slide.
+ */
+async function inputFocused() {
+	await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus())
+}
+
 type FilteredItemsProps = {
 	/** The items before the filter. A rerender with new items changes the results under an unchanged query. */
 	labels?: string[]
@@ -196,6 +205,8 @@ describe('CommandPalette active descendant', () => {
 			</CommandPalette>,
 		)
 
+		await inputFocused()
+
 		const input = screen.getByRole('combobox') as HTMLInputElement
 
 		const user = setupUser()
@@ -218,6 +229,8 @@ describe('CommandPalette active descendant', () => {
 				<CommandPaletteItem>Beta</CommandPaletteItem>
 			</CommandPalette>,
 		)
+
+		await inputFocused()
 
 		const input = screen.getByRole('combobox') as HTMLInputElement
 
@@ -260,6 +273,8 @@ describe('CommandPalette active descendant', () => {
 	it('clears the active item when the filter matches nothing', async () => {
 		renderUI(<FilteredPalette />)
 
+		await inputFocused()
+
 		const user = setupUser()
 
 		await user.keyboard('{ArrowDown}')
@@ -281,6 +296,8 @@ describe('CommandPalette active descendant', () => {
 		const onActiveChange = vi.fn()
 
 		renderUI(<FilteredPalette onActiveChange={onActiveChange} />)
+
+		await inputFocused()
 
 		const user = setupUser()
 
@@ -550,6 +567,10 @@ describe('CommandPalette Enter while the deferred query lags', () => {
 			</CommandPalette>,
 		)
 
+		await inputFocused()
+
+		await inputFocused()
+
 		const input = screen.getByRole('combobox')
 
 		// The highlight sits on Alpha, which the query "b" filters out.
@@ -611,6 +632,8 @@ describe('CommandPalette Enter on a link item', () => {
 					</CommandPaletteItem>
 				</CommandPalette>,
 			)
+
+			await inputFocused()
 
 			await setupUser().keyboard('{ArrowDown}')
 
@@ -919,6 +942,8 @@ describe('CommandPaletteItem', () => {
 			</CommandPalette>,
 		)
 
+		await inputFocused()
+
 		const input = screen.getByRole('combobox')
 
 		await setupUser().keyboard('{ArrowDown}')
@@ -1075,6 +1100,8 @@ describe('CommandPaletteItem', () => {
 			</CommandPalette>,
 		)
 
+		await inputFocused()
+
 		const input = screen.getByRole('combobox')
 
 		const item = screen.getByRole('option')
@@ -1103,6 +1130,8 @@ describe('CommandPaletteItem', () => {
 				</CommandPaletteGroup>
 			</CommandPalette>,
 		)
+
+		await inputFocused()
 
 		const input = screen.getByRole('combobox')
 
@@ -1481,6 +1510,8 @@ describe('CommandPalette onActiveChange', () => {
 			</CommandPalette>,
 		)
 
+		await inputFocused()
+
 		const user = setupUser()
 
 		// Nothing is highlighted until the first arrow key.
@@ -1548,6 +1579,8 @@ describe('CommandPalette onActiveChange', () => {
 				<CommandPaletteItem>Alpha</CommandPaletteItem>
 			</CommandPalette>,
 		)
+
+		await inputFocused()
 
 		const user = setupUser()
 

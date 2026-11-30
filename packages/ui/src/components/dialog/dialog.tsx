@@ -196,6 +196,9 @@ export function DialogPanel({
 			data-slot="dialog"
 			{...props}
 			motion={(reduced) => (reduced ? k.still : k.motion)[docked ? 'mobile' : 'desktop']}
+			// A docked dialog slides in from the bottom edge, so it focuses its
+			// target when it arrives. A floating dialog is in the view at the open.
+			focusAt={docked ? 'arrival' : 'open'}
 			ref={panelRef}
 			className={cn(slots.base, className)}
 		>

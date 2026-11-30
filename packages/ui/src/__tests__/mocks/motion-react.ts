@@ -20,8 +20,9 @@ import { noop } from '../../utilities/noop'
  * component's `animate` target changes, `onAnimationComplete` fires on the
  * next commit, so lifecycle gated on completion (e.g. the current primitive's
  * deferred exit unmount) proceeds deterministically. A mount from an
- * `initial` state that differs from the target fires too, as the library
- * animates from it, unless its `AnimatePresence` sets `initial={false}`.
+ * `initial` state that differs from the target fires too, on the next frame,
+ * as the library animates from it, unless its `AnimatePresence` sets
+ * `initial={false}`.
  */
 
 const MOTION_PROPS = new Set([
@@ -144,9 +145,9 @@ const handler: ProxyHandler<object> = {
 
 					prevTarget.current = target
 
-					// An entrance lands after the open settles, as a real one lands after
-					// its frames: after the microtasks that the commit queued.
-					if (entry) queueMicrotask(() => onAnimationComplete?.(props.animate))
+					// An entrance lands on a frame, as a real one lands after its frames:
+					// after each task and microtask of the open.
+					if (entry) requestAnimationFrame(() => onAnimationComplete?.(props.animate))
 					else onAnimationComplete?.(props.animate)
 				})
 
