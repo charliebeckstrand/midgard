@@ -4,6 +4,7 @@ import { scrollToEntry } from './body.ts'
 import {
 	getEntries,
 	getGroups,
+	hasGap,
 	type RailEntry,
 	type RailParts,
 	type RailSection,
@@ -141,11 +142,12 @@ export function IndexRail({
 					className="relative flex min-h-0 cursor-pointer touch-none select-none flex-col [-webkit-touch-callout:none] after:absolute after:inset-y-0 after:-inset-x-2"
 					{...handlers}
 				>
-					{groups.map((group) => (
+					{groups.map((group, index) => (
 						<RailSectionMarks
 							key={group.section}
 							group={group}
 							icons={parts.icons}
+							gap={hasGap(groups, index)}
 							selected={selected}
 							pointed={pointed}
 							revealed={group.section === revealed}

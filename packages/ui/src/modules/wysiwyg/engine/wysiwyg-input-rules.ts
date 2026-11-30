@@ -237,23 +237,47 @@ export function linkTypedUrl(state: EditorState, pos: number): Transaction | nul
 
 /**
  * Runs `command` after {@link linkTypedUrl} at the caret, so a key that ends a
- * line, such as Enter, links a typed address as a space does.
+ * line, such as Enter, links a typed address as a space does. The link and
+ * the key are one transaction, so one undo takes back both, as for a space.
  *
  * @internal
  */
 export function linkThen(command: Command): Command {
 	return (state, dispatch, view) => {
-		const tr =
-			dispatch && view && state.selection.empty ? linkTypedUrl(state, state.selection.from) : null
+		const tr = state.selection.empty ? linkTypedUrl(state, state.selection.from) : null
 
-		if (!tr || !view) return command(state, dispatch, view)
+		if (!tr || !dispatch) return command(state, dispatch, view)
 
-		view.dispatch(tr)
+		let next: Transaction | undefined
 
-		command(view.state, view.dispatch, view)
+		command(
+			state.apply(tr),
+			(then) => {
+				next = then
+			},
+			view,
+		)
+
+		dispatch(next ? append(tr, next) : tr)
 
 		return true
 	}
+}
+
+/**
+ * Appends `next`, a transaction that starts from the doc of `tr`, to `tr`:
+ * its steps, its selection, its stored marks, and its scroll.
+ *
+ * @internal
+ */
+function append(tr: Transaction, next: Transaction): Transaction {
+	for (const step of next.steps) tr.step(step)
+
+	tr.setSelection(next.selection.getBookmark().resolve(tr.doc))
+
+	if (next.storedMarksSet) tr.setStoredMarks(next.storedMarks)
+
+	return next.scrolledIntoView ? tr.scrollIntoView() : tr
 }
 
 /**

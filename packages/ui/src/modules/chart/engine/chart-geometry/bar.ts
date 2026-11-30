@@ -19,7 +19,7 @@ import { coord } from '../chart-coords'
 import type { ChartOrientation, PlotRect } from '../chart-orientation'
 import type { BandScale, ValueHeadroom } from '../chart-scale'
 import { categoryStops } from '../chart-snap'
-import type { LabelBox } from './label'
+import type { CategoryLabelBox, LabelBox } from './label'
 
 /** One drawable bar: its path, hit rect, and the animation facts about it. @internal */
 export type BarMark = {
@@ -576,45 +576,16 @@ function valueLabelBox(label: BarValueLabel): LabelBox {
 }
 
 /**
- * The box of each outside value label. The callouts of the other categories
- * keep off these boxes, as they keep off the bars ({@link barBoxes}). Inside
- * labels are in their bars, so they give none.
+ * The box of each outside value label, with its category. The chart gives
+ * these to the frame, which keeps the callouts and the standing reference
+ * labels off them. Inside labels are in their bars, so they give none.
  *
  * @internal
  */
-export function outsideLabelBoxes(values: BarValueLabels): LabelBox[] {
-	return values.placement === 'outside' ? values.labels.map(valueLabelBox) : []
-}
-
-/**
- * The value-axis position of the far edge of each outside label, per
- * category: the edge away from `baseline`. A callout of the category sits past
- * it, so the badge does not cover the label. Inside labels take no room past
- * their bars, so they give none.
- *
- * @internal
- */
-export function outsideLabelEdges(
-	values: BarValueLabels,
-	count: number,
-	orientation: ChartOrientation,
-	baseline: number,
-): number[][] | undefined {
-	if (values.placement !== 'outside') return undefined
-
-	const edges: number[][] = Array.from({ length: count }, () => [])
-
-	for (const label of values.labels) {
-		const box = valueLabelBox(label)
-
-		const [low, high] = orientation === 'vertical' ? [box.y0, box.y1] : [box.x0, box.x1]
-
-		const center = (low + high) / 2
-
-		edges[label.datum]?.push(center < baseline ? low : high)
-	}
-
-	return edges
+export function outsideLabelBoxes(values: BarValueLabels): CategoryLabelBox[] {
+	return values.placement === 'outside'
+		? values.labels.map((label) => ({ datum: label.datum, ...valueLabelBox(label) }))
+		: []
 }
 
 /** The labels of `entries` at their spots, all of which are set. @internal */

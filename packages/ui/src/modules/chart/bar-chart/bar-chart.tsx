@@ -14,7 +14,6 @@ import {
 	barValueLabels,
 	groupSlots,
 	outsideLabelBoxes,
-	outsideLabelEdges,
 	stackedBarMarks,
 	stackedBarSnaps,
 } from '../engine/chart-geometry/bar'
@@ -379,13 +378,6 @@ export function BarChart<T>(props: BarChartProps<T>) {
 		[values, marks, drawn, hidden, formatAxisValue, chart.orientation, position, stacked, frame],
 	)
 
-	// A callout clears the outside value labels of its category.
-	const calloutClears = useMemo(
-		() =>
-			outsideLabelEdges(valueLabels, chart.bandPositions.length, chart.orientation, chart.baseline),
-		[valueLabels, chart.bandPositions.length, chart.orientation, chart.baseline],
-	)
-
 	const marksNode = (
 		<ChartBarMarks
 			marks={marks}
@@ -457,7 +449,6 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			fullscreen={<BarChart {...props} />}
 			marks={marksWithLabels}
 			underlay={underlay(tracks, grids !== null)}
-			calloutClears={calloutClears}
 			crosshairOver
 			markAt={(x, y) => {
 				// Isolation mirrors the readout: on a bar, that bar.
@@ -466,7 +457,8 @@ export function BarChart<T>(props: BarChartProps<T>) {
 				return hit && { series: indices[hit.series] ?? hit.series, datum: hit.datum }
 			}}
 			snapStops={barSnaps(chart, marks, indices, stacked, grids !== null)}
-			barBoxes={[...barBoxes(marks, indices, chart.hidden), ...outsideLabelBoxes(valueLabels)]}
+			barBoxes={barBoxes(marks, indices, chart.hidden)}
+			outsideLabels={outsideLabelBoxes(valueLabels)}
 			// Past the bars the emphasis goes to the stop the snapped readout anchors
 			// (the bar top nearest the pointer along the value axis in the snapped
 			// band), isolating that one bar.

@@ -10,7 +10,14 @@ import { UIProvider } from '../../providers/ui'
 import { clamp } from '../../utilities/clamp.ts'
 import { writeCookie } from '../../utilities/cookie.ts'
 import { RAIL_PARTS, RAIL_RULES, railRootClasses } from '../app/index-rail/mode.ts'
-import { bandAt, getEntries, getGroups, getLetters, toKey } from '../app/index-rail/model.ts'
+import {
+	bandAt,
+	getEntries,
+	getGroups,
+	getLetters,
+	hasGap,
+	toKey,
+} from '../app/index-rail/model.ts'
 import { HOLD_DELAY, useRailGesture } from '../app/index-rail/use-rail-gesture.ts'
 import { RailModeField } from '../app/rail-mode-field.tsx'
 import { sectionTint } from '../app/section-icon.tsx'
@@ -309,13 +316,14 @@ describe('getGroups', () => {
 		expect(getGroups(SECTIONS, isModules, 3.4, WITH_ICONS)).toEqual([])
 	})
 
-	// Without the icons, two gaps of 0.5rem and four dots of 0.375rem at the smallest: 2.5rem.
+	// Without the icons, four dots of 0.375rem at the smallest: 1.5rem. No
+	// section with letters comes before the modules, so no gap is above them.
 	it('gives no section without the icons when the dots do not fit', () => {
 		expect(
-			getGroups(SECTIONS, isModules, 2.5, RAIL_PARTS.rail).map(({ letters }) => letters.length),
+			getGroups(SECTIONS, isModules, 1.5, RAIL_PARTS.rail).map(({ letters }) => letters.length),
 		).toEqual([0, 4])
 
-		expect(getGroups(SECTIONS, isModules, 2.4, RAIL_PARTS.rail)).toEqual([])
+		expect(getGroups(SECTIONS, isModules, 1.4, RAIL_PARTS.rail)).toEqual([])
 	})
 
 	// A gap is not an entry, so a rail without the icons and no open section has no entry.
@@ -339,6 +347,29 @@ describe('getGroups', () => {
 		expect(
 			getEntries(getGroups(SECTIONS, isModules, undefined, RAIL_PARTS.none), RAIL_PARTS.none),
 		).toEqual([])
+	})
+})
+
+describe('hasGap', () => {
+	const group = (section: string, letters: string[]) => ({ section, letters })
+
+	// A gap is between two sections, so it comes only after a section with letters.
+	it('gives a gap only to a section after a section with letters', () => {
+		const groups = [
+			group('a', []),
+			group('b', []),
+			group('c', ['A']),
+			group('d', []),
+			group('e', ['B']),
+		]
+
+		expect(groups.map((_, index) => hasGap(groups, index))).toEqual([
+			false,
+			false,
+			false,
+			true,
+			true,
+		])
 	})
 })
 
@@ -988,7 +1019,10 @@ describe('the choice of the rail', () => {
 
 		expect(showsIcon(container, 0)).toBe(false)
 
-		expect(iconPlace(container, 0)).toHaveClass('h-2')
+		// A gap is between two sections, so the first section has no gap.
+		expect(iconPlace(container, 0)).toHaveClass('h-0')
+
+		expect(iconPlace(container, 1)).toHaveClass('h-2')
 
 		expect(iconPlace(container, 0)?.firstElementChild).toHaveClass('hidden')
 	})

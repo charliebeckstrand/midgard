@@ -65,11 +65,27 @@ function toGroups(
 }
 
 /**
- * Whether a rail `room` rem high holds `groups`, each section mark `mark` rem
- * high and each dot at its smallest. Before a measure, it does.
+ * Whether the section at `index` of `groups` has a gap on a rail without
+ * icons. A gap is between two sections, so a section has a gap only after a
+ * section with letters. Thus no gap is above the first line of the rail.
  */
-function fits(groups: readonly RailGroup[], room: number | undefined, mark: number): boolean {
-	const height = groups.reduce((sum, group) => sum + mark + group.letters.length * MIN_DOT, 0)
+export const hasGap = (groups: readonly RailGroup[], index: number) =>
+	groups.slice(0, index).some((group) => group.letters.length > 0)
+
+/**
+ * Whether a rail `room` rem high holds `groups`, with `icons` or without, and
+ * each dot at its smallest. With icons, each section has the mark of its icon
+ * (`ICON`). Without icons, each section has a gap (`GAP`) only if
+ * {@link hasGap}. Before a measure, the rail holds the groups.
+ */
+function fits(groups: readonly RailGroup[], room: number | undefined, icons: boolean): boolean {
+	const marks = icons
+		? groups.length * ICON
+		: groups.filter((_, index) => hasGap(groups, index)).length * GAP
+
+	const dots = groups.reduce((sum, group) => sum + group.letters.length * MIN_DOT, 0)
+
+	const height = marks + dots
 
 	return room === undefined || room >= height
 }
@@ -86,15 +102,13 @@ export function getGroups(
 	room: number | undefined,
 	{ icons, letters }: RailParts,
 ): RailGroup[] {
-	const mark = icons ? ICON : GAP
-
 	const all = toGroups(sections, (section) => letters && isOpen(section))
 
-	if (fits(all, room, mark)) return all
+	if (fits(all, room, icons)) return all
 
 	const sectionsOnly = toGroups(sections, () => false)
 
-	return icons && fits(sectionsOnly, room, mark) ? sectionsOnly : []
+	return icons && fits(sectionsOnly, room, icons) ? sectionsOnly : []
 }
 
 /**
