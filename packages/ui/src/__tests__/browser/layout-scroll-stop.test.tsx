@@ -12,7 +12,9 @@ const lines = (count: number) =>
 /**
  * A box of a layout that scrolls on its own is a Tab stop while it scrolls, so
  * a keyboard can scroll text that has no control in it. A box that fits adds no
- * Tab stop.
+ * Tab stop. The content column of a SidebarLayout is the exception: it takes
+ * the place of the document, so it is never a Tab stop. Its skip link focuses
+ * the main landmark in it, and the keyboard scrolls the column from there.
  *
  * Rides the real browser for the layout that decides whether the box scrolls.
  */
@@ -44,7 +46,7 @@ describe('the scroll stops of the layouts (real browser)', () => {
 		expect(screen.getByRole('main')).not.toHaveAttribute('tabindex')
 	})
 
-	it('makes the content column of a SidebarLayout that scrolls a Tab stop', async () => {
+	it('adds no Tab stop to the content column of a SidebarLayout that scrolls', async () => {
 		renderUI(
 			<div className="h-[300px] @container-size">
 				<SidebarLayout sidebar={<a href="/home">Home</a>}>
@@ -55,25 +57,13 @@ describe('the scroll stops of the layouts (real browser)', () => {
 
 		const scroller = screen.getByRole('main').parentElement
 
-		await expect.poll(() => scroller?.getAttribute('tabindex')).toBe('0')
+		await expect
+			.poll(() => (scroller ? scroller.scrollHeight > scroller.clientHeight : false))
+			.toBe(true)
 
-		// The column holds the main landmark, so it takes no role of its own.
-		expect(scroller).not.toHaveAttribute('role')
-	})
-
-	it('adds no Tab stop to the content column of a SidebarLayout that fits', async () => {
-		renderUI(
-			<div className="h-[300px] @container-size">
-				<SidebarLayout sidebar={<a href="/home">Home</a>}>
-					<SidebarLayoutBody>{lines(1)}</SidebarLayoutBody>
-				</SidebarLayout>
-			</div>,
-		)
-
-		// The hook decides on the first frame after the ref attaches.
 		await new Promise(requestAnimationFrame)
 
-		expect(screen.getByRole('main').parentElement).not.toHaveAttribute('tabindex')
+		expect(scroller).not.toHaveAttribute('tabindex')
 	})
 
 	it('makes an aside that scrolls a Tab stop in the inline layout', async () => {
