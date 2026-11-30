@@ -41,7 +41,7 @@ type ColorPickerContentProps = {
  * @remarks
  * Mounts only while `open`; {@link https://floating-ui.com | Floating UI}
  * supplies `floatingStyles` and the dismiss/role props. `returnFocus={false}`
- * on the focus manager defers focus restoration to `useFloatingUI`'s
+ * on the focus manager defers focus restoration to `useFloatingUi`'s
  * `returnFocusTo`. Escape therefore returns focus to the trigger, while an
  * outside-press lets focus follow the pointer.
  *
@@ -62,7 +62,7 @@ export function ColorPickerContent({
 	const glass = useGlass()
 
 	return (
-		// `returnFocus={false}` in the surface: `useFloatingUI`'s `returnFocusTo` restores
+		// `returnFocus={false}` in the surface: `useFloatingUi`'s `returnFocusTo` restores
 		// focus on Escape, but not on an outside press, where focus follows the pointer.
 		// `initialFocus={0}` seats focus on the first tabbable, the default of the engine
 		// that this panel had before it moved onto the surface.

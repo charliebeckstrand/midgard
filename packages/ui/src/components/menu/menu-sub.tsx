@@ -19,12 +19,12 @@ import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
-import { useDeferredFloatingReference } from '../../hooks/use-deferred-floating-reference'
-import { fitMiddleware } from '../../hooks/use-floating-panel'
-import { useFloatingUI } from '../../hooks/use-floating-ui'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
+import { useFloatingDeferredReference } from '../../primitives/floating/use-floating-deferred-reference'
+import { fitMiddleware } from '../../primitives/floating/use-floating-panel'
+import { useFloatingUi } from '../../primitives/floating/use-floating-ui'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useResolvedGlass } from '../../primitives/glass/context'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
@@ -371,7 +371,7 @@ function MenuSubFloating({
 
 	const panelId = useId()
 
-	const { refs, floatingStyles, getReferenceProps, getFloatingProps } = useFloatingUI({
+	const { refs, floatingStyles, getReferenceProps, getFloatingProps } = useFloatingUi({
 		// A starting point only: `SUBMENU_MIDDLEWARE`'s `autoPlacement` resolves the
 		// side on every reposition.
 		placement: 'right-start',
@@ -424,7 +424,7 @@ function MenuSubFloating({
 	// `<button>`, so no cloned child's ref joins here. A submenu unmounts inside
 	// its parent menu's deletion, which is exactly where nulling the reference
 	// can cascade, so it takes the guarded composition too.
-	const setTrigger = useDeferredFloatingReference<HTMLButtonElement>(
+	const setTrigger = useFloatingDeferredReference<HTMLButtonElement>(
 		setReference,
 		open,
 		triggerRef,

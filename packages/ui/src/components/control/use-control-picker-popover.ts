@@ -2,9 +2,9 @@
 
 import { type KeyboardEvent, type RefObject, useCallback, useId, useRef } from 'react'
 import { useControllableFlag } from '../../hooks/use-controllable'
-import type { FloatingPlacement } from '../../hooks/use-floating-panel'
-import { useFloatingReference } from '../../hooks/use-floating-reference'
-import { useFloatingUI } from '../../hooks/use-floating-ui'
+import type { FloatingPlacement } from '../../primitives/floating/use-floating-panel'
+import { useFloatingReference } from '../../primitives/floating/use-floating-reference'
+import { useFloatingUi } from '../../primitives/floating/use-floating-ui'
 
 type PickerPopoverOptions = {
 	placement: FloatingPlacement
@@ -44,7 +44,7 @@ type PickerPopoverOptions = {
  * closed panel, as on Listbox. `onTriggerKeyDown` holds this rule. A disabled
  * trigger is natively disabled and gets no key event.
  *
- * @returns The {@link useFloatingUI} result, plus `open`, `openPicker`,
+ * @returns The {@link useFloatingUi} result, plus `open`, `openPicker`,
  * `closePicker`, `onOpenChange`, `onTriggerKeyDown`, `triggerRef`,
  * `returnFocusRef` (the element that gets focus when the dialog closes),
  * `setReference`, and `dialogId`.
@@ -108,7 +108,7 @@ export function useControlPickerPopover({
 
 	const returnFocusRef = returnFocusTo ?? triggerRef
 
-	const floating = useFloatingUI({
+	const floating = useFloatingUi({
 		placement,
 		open,
 		onOpenChange: handleOpenChange,

@@ -4,7 +4,7 @@ import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, type Ref, type SyntheticEvent, useCallback } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
-import { useDeferredFloatingReference } from '../../hooks/use-deferred-floating-reference'
+import { useFloatingDeferredReference } from '../../primitives/floating/use-floating-deferred-reference'
 import {
 	mergeTriggerProps,
 	TriggerChild,
@@ -61,7 +61,7 @@ export function PopoverTrigger({ children, className, ref, ...props }: PopoverTr
 	// does read a typeable node on Space, so the hook registers that node at
 	// mount. The fan-out is measured in
 	// `__benchmarks__/browser/popover-mount.bench.tsx`.
-	const setTrigger = useDeferredFloatingReference<HTMLElement>(
+	const setTrigger = useFloatingDeferredReference<HTMLElement>(
 		setReference,
 		open,
 		triggerRef,

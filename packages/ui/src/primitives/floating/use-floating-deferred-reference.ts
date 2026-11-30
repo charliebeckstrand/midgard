@@ -42,7 +42,7 @@ import { useFloatingReference } from './use-floating-reference'
  * @returns One callback ref for the trigger node.
  * @internal
  */
-export function useDeferredFloatingReference<T extends HTMLElement>(
+export function useFloatingDeferredReference<T extends HTMLElement>(
 	setReference: (node: HTMLElement | null) => void,
 	open: boolean,
 	triggerRef: Ref<T> | undefined,

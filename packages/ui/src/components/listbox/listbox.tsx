@@ -16,10 +16,10 @@ import {
 } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
 import { isTypeaheadKey } from '../../hooks/a11y/use-typeahead'
-import type { FloatingPlacement } from '../../hooks/use-floating-panel'
-import { useFloatingUI } from '../../hooks/use-floating-ui'
 import { useSelectableValueChange } from '../../hooks/use-selectable-value-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import type { FloatingPlacement } from '../../primitives/floating/use-floating-panel'
+import { useFloatingUi } from '../../primitives/floating/use-floating-ui'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useGlass } from '../../primitives/glass/context'
@@ -362,7 +362,7 @@ export function Listbox<T>({
 		[isLocked, setOpen, setTouched],
 	)
 
-	const { refs, floatingStyles, context, getReferenceProps, getFloatingProps } = useFloatingUI({
+	const { refs, floatingStyles, context, getReferenceProps, getFloatingProps } = useFloatingUi({
 		placement,
 		open,
 		onOpenChange: setOpenGuarded,

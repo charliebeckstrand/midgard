@@ -73,9 +73,6 @@ Hooks export the option and return shapes consumers thread through their own pro
 
 | Hook | Summary |
 |---|---|
-| `useFloatingPanel` | Base floating-panel hook: `useFloating` with autoUpdate and the standard offset, flip, shift, size, and hide middleware. Its resize observer stops for the rest of each delivery, so a size write causes no "ResizeObserver loop" error. It keeps the panel in the viewport. It hides the panel while its reference is out of view: out of a scroll container, or under an open overlay. A reference under the sticky bars of a `SidebarLayout` is also out of view. A hidden panel sits at the start of its containing block, so a reference far down a scroll container does not make the document scroll. In a browser with CSS anchor positioning, a panel on an element reference anchors to that element. The panel then scrolls with the reference in the same frame. A scroll that the browser compensates renders nothing. A reference under a transform anchors only in a browser that includes the transform in the anchor. It returns the placement after `flip`, whether floating-ui placed the open panel, and `update`, which places the panel again. |
-| `useFloatingUI` | Floating panel with built-in dismiss + role prop-getters for listbox/combobox/menu/datepicker surfaces. |
-| `useFloatingDisclosure` | Disclosure wrapper over `useFloatingPanel`: controllable open state, trigger ref, focus restore, dismiss + role. With `signal`, an open sends the overlay signal that closes a tooltip. The close opens it again under a mouse or pen hover. |
 | `useDismissable` | Overlay dismiss behavior: Escape (via the dismiss-layer stack) plus pointer-down outside the boundary, sparing a floating surface opened from within it. |
 | `useEscapeLayer` | Escape-key dismissal routed through the shared dismiss-layer stack; stacked surfaces close innermost-first. |
 | `useScrollLock` | Locks body overflow while active; nested locks reference-counted, scrollbar gap compensated. |
@@ -136,12 +133,6 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `DeferredToggleOptions` | Options for `useDeferredToggle`. |
 | `DismissableOptions` | Options for `useDismissable`: the boundary, the dismiss report, and the enable gate. |
 | `EscapeLayerOptions` | Options for `useEscapeLayer`: where the layer sits in the stack and what a press does. |
-| `FloatingDisclosureOptions` / `FloatingDisclosureResult` | Options and return shape of `useFloatingDisclosure`. |
-| `FloatingUIOptions` / `FloatingUIResult` | Options and return shape of `useFloatingUI`. |
-| `FloatingHeightSnap` | A function that lowers the `fitHeight` cap of `useFloatingPanel` to a height that suits the content. |
-| `FloatingPanelOptions` / `FloatingPanelResult` | Options and return shape of `useFloatingPanel`. |
-| `FloatingPlacement` | A floating-ui placement, or `<side>-auto`, which aligns the panel to the edge that is nearer to the reference. |
-| `FloatingRole` | The popup role that `useFloatingUI` and `useFloatingDisclosure` stamp on the floating element: `listbox`, `menu`, `dialog`, or `tooltip`. |
 | `FormattedInputOptions` | Options for `useFormattedInput`: the `format` pass, the meaningful-character test, the caret rule at the end of the text (`atEnd`), and the ref to compose. |
 | `IdScopeOptions` | Options for `useIdScope`: the id to adopt in place of a generated one. |
 | `OffcanvasOptions` | Options for `useOffcanvas`: the `layout` and the change report. |

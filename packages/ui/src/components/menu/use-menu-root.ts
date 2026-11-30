@@ -12,8 +12,8 @@ import {
 	useMemo,
 	useRef,
 } from 'react'
-import { useFloatingDisclosure } from '../../hooks/use-floating-disclosure'
 import { useMediaQuery } from '../../hooks/use-media-query'
+import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
 import { PHONE_QUERY } from '../../utilities/media-query'
 import { isNativeContextMenuRequest } from '../../utilities/native-context-menu'
 import type { MenuProps } from './menu'

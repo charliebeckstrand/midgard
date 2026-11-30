@@ -6,7 +6,7 @@ import { renderUI, screen, waitFor } from '../../helpers'
 
 /**
  * Listbox ARIA roles (real floating engine). Verifies `role: null` on
- * `useFloatingUI` keeps floating-ui's `useRole` from stamping a `combobox`
+ * `useFloatingUi` keeps floating-ui's `useRole` from stamping a `combobox`
  * role on the reference wrapper and a popup role on the positioning wrapper,
  * which would nest duplicates inside the Listbox's hand-rolled
  * `role="combobox"` trigger and `role="listbox"` panel. jsdom mocks `useRole`

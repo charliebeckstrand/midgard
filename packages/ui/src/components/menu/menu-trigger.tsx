@@ -4,8 +4,8 @@ import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, type KeyboardEvent, type Ref, useId, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
-import { useDeferredFloatingReference } from '../../hooks/use-deferred-floating-reference'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { useFloatingDeferredReference } from '../../primitives/floating/use-floating-deferred-reference'
 import {
 	mergeTriggerProps,
 	TriggerChild,
@@ -116,7 +116,7 @@ export function MenuTrigger({ children, className, ref, ...props }: MenuTriggerP
 	// Registration waits for the first open, so a closed menu renders once
 	// rather than twice. That almost halves the cost of a closed menu, measured
 	// at a fan-out of fifty (`__benchmarks__/browser/menu-mount.bench.tsx`).
-	const setTrigger = useDeferredFloatingReference<HTMLElement>(
+	const setTrigger = useFloatingDeferredReference<HTMLElement>(
 		setReference,
 		open,
 		triggerRef,

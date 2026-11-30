@@ -20,7 +20,7 @@ import {
 	useRef,
 	useState,
 } from 'react'
-import { useFloatingPanel } from '../../hooks/use-floating-panel'
+import { useFloatingPanel } from '../../primitives/floating/use-floating-panel'
 import { cellChrome } from './engine/grid-sizing/measure'
 
 /** The widest that a grown editor gets, in rem. @internal */

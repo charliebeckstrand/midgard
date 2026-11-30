@@ -34,11 +34,11 @@ import {
 	virtualTopMatchIndex,
 } from '../../hooks/a11y/use-a11y-roving'
 import { useEmptyResults } from '../../hooks/use-empty-results'
-import type { FloatingPlacement } from '../../hooks/use-floating-panel'
-import { useFloatingUI } from '../../hooks/use-floating-ui'
 import { useKeyboardSettled } from '../../hooks/use-keyboard-settled'
 import { useSelectableValueChange } from '../../hooks/use-selectable-value-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import type { FloatingPlacement } from '../../primitives/floating/use-floating-panel'
+import { useFloatingUi } from '../../primitives/floating/use-floating-ui'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useGlass } from '../../primitives/glass/context'
@@ -810,7 +810,7 @@ export function Combobox<T>({
 		return () => observer.disconnect()
 	}, [open, optionsNode])
 
-	const { refs, floatingStyles, getReferenceProps, getFloatingProps } = useFloatingUI({
+	const { refs, floatingStyles, getReferenceProps, getFloatingProps } = useFloatingUi({
 		placement,
 		open,
 		// An outside press or an Escape closes through close(), as a blur does.

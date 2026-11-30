@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode, Ref } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { joinAriaIds } from '../../hooks/use-aria-ids'
-import { useFloatingReference } from '../../hooks/use-floating-reference'
+import { useFloatingReference } from '../../primitives/floating/use-floating-reference'
 import {
 	mergeTriggerProps,
 	TriggerChild,

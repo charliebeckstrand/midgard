@@ -30,13 +30,13 @@ import {
 	useState,
 	useSyncExternalStore,
 } from 'react'
-import { focusDropped } from '../primitives/focus/focus-dropped'
-import { returnFocus, returnPath } from '../primitives/focus/focus-return'
-import { anchorFollowsTransforms, inTransformedSubtree } from '../utilities/anchor-transforms'
-import { observeResizePausing } from '../utilities/observe-resize-before-paint'
-import { isCoveredByOverlay, subscribeOverlayLayers } from '../utilities/overlay-layers'
-import { isUnderStickyBar } from '../utilities/sticky-cover'
-import { getTabStops } from '../utilities/tabbable'
+import { anchorFollowsTransforms, inTransformedSubtree } from '../../utilities/anchor-transforms'
+import { observeResizePausing } from '../../utilities/observe-resize-before-paint'
+import { isCoveredByOverlay, subscribeOverlayLayers } from '../../utilities/overlay-layers'
+import { isUnderStickyBar } from '../../utilities/sticky-cover'
+import { getTabStops } from '../../utilities/tabbable'
+import { focusDropped } from '../focus/focus-dropped'
+import { returnFocus, returnPath } from '../focus/focus-return'
 
 /**
  * Explicit return shape for {@link useFloatingPanel}.
@@ -684,7 +684,7 @@ function giveFocusBack(trigger: HTMLElement, path: readonly Element[]): void {
  *
  * Use this when you need to compose your own interaction hooks (hover, click,
  * clientPoint, etc.) against the returned `context`. For the common
- * dismiss+role pattern, prefer `useFloatingUI`.
+ * dismiss+role pattern, prefer `useFloatingUi`.
  *
  * @returns `{ refs, floatingStyles, context, placement, isPositioned, update }`.
  * These are floating-ui's reference / floating refs, the positioning styles for
@@ -730,7 +730,7 @@ export function useFloatingPanel({
 
 	// Reason of the pending close request; the focus-return effect reads it.
 	// Every close that flows through floating-ui's `context.onOpenChange`
-	// (interaction hooks, `FloatingFocusManager`, `useFloatingUI`'s dismiss
+	// (interaction hooks, `FloatingFocusManager`, `useFloatingUi`'s dismiss
 	// listeners) records one; programmatic closes carry none. A record lives to
 	// the end of its task, as a refused set does in `useControllable`: an
 	// accepted close commits in that task, and a refused one commits nothing, so

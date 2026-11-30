@@ -21,9 +21,9 @@ import {
 	useState,
 	useSyncExternalStore,
 } from 'react'
-import { useFloatingDisclosure } from '../../hooks/use-floating-disclosure'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
 import { subscribeOverlaySignal } from '../../primitives/overlay/overlay-signal'
 import { noop, noopSubscribe } from '../../utilities/noop'
 import { type TooltipContextValue, useTooltipGroup } from './context'

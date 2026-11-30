@@ -15,8 +15,8 @@ import {
 	useLayoutEffect,
 	useRef,
 } from 'react'
-import { notifyOverlaySignal } from '../primitives/overlay/overlay-signal'
-import { useControllableFlag } from './use-controllable'
+import { useControllableFlag } from '../../hooks/use-controllable'
+import { notifyOverlaySignal } from '../overlay/overlay-signal'
 import { type FloatingRole, useFloatingDismissal } from './use-floating-dismissal'
 import { type FloatingPanelOptions, useFloatingPanel } from './use-floating-panel'
 
