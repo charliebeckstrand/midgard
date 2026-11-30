@@ -523,6 +523,20 @@ describe('FileUpload + Control', () => {
 		expect(pick).not.toHaveAttribute('aria-invalid')
 	})
 
+	// Only the pick trigger and the clear button take a press in a filled zone,
+	// so only they show the pointer. The rest of the zone is a frame.
+	it('shows the pointer on the pick trigger, not on the frame of a filled zone', () => {
+		const { container } = renderUI(<FileUploadDrop />)
+
+		selectFiles(container, [resume])
+
+		expect(dropzone(container)).not.toHaveClass('cursor-pointer')
+
+		expect(screen.getByRole('button', { name: 'resume.pdf Select a different file' })).toHaveClass(
+			'cursor-pointer',
+		)
+	})
+
 	it.each([
 		['drop', <FileUploadDrop key="drop">Upload</FileUploadDrop>],
 		['input', <FileUploadInput key="input" />],

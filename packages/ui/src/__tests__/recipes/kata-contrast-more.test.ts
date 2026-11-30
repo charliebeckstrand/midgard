@@ -14,7 +14,7 @@ import { classNames } from '../helpers/class-stops'
 describe('kata lines under prefers-contrast: more', () => {
 	const lines: [string, unknown][] = [
 		['the Markdown blockquote bar', markdown().blockquote],
-		['the dashed edge of a FileUpload dropzone', fileUpload.dropzone],
+		['the dashed edge of a FileUpload dropzone', fileUpload.zone],
 	]
 
 	it.each(lines)('gives %s a step in each mode', (_name, line) => {

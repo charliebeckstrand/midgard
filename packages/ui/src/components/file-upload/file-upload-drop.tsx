@@ -340,7 +340,7 @@ export function FileUploadDrop(allProps: FileUploadDropProps) {
 					{...props}
 					ref={filledRef}
 					data-disabled={dataAttr(disabled)}
-					className={cn(k.dropzone, 'h-40 w-full pb-4', className)}
+					className={cn(k.zone, 'h-40 w-full pb-4', className)}
 					{...dragProps}
 				>
 					<DropSelection
@@ -374,7 +374,7 @@ export function FileUploadDrop(allProps: FileUploadDropProps) {
 					disabled={disabled}
 					{...invalidAttrs(invalid)}
 					onClick={composeEventHandlers(props.onClick, openPicker)}
-					className={cn(k.dropzone, 'h-40 w-full', className)}
+					className={cn(k.zone, k.dropzone, 'h-40 w-full', className)}
 					{...dragProps}
 					{...(readOnly && lockedProps)}
 				>

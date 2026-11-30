@@ -6,7 +6,7 @@ export default function WysiwygPlayground(props: WysiwygProps) {
 		<Wysiwyg
 			aria-label="Message"
 			placeholder="Write a message"
-			defaultValue={drafts.summary}
+			defaultValue={drafts.notes}
 			{...props}
 		>
 			<WysiwygToolbar />
