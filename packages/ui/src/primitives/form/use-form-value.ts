@@ -118,21 +118,22 @@ export function useFormValue<T>(
 	// A Form reset can leave the value as it was, so the reset count, and not the
 	// value, tells the control to drop its partial entry. Only a bound field
 	// follows the resets of the Form. A `value` prop gives the value to the
-	// parent, so its resets are not the resets of the Form. The setters of the control can come after
-	// this hook, so the call waits for the commit.
+	// parent, so its resets are not the resets of the Form. A change of binding
+	// is not a reset, so the hook only records the count then. The setters of
+	// the control can come after this hook, so the call waits for the commit.
 	const formResets = useFormResets()
 
-	const resets = bound ? formResets : 0
-
-	const seenResets = useRef(resets)
+	const seen = useRef({ bound, resets: formResets })
 
 	useLayoutEffect(() => {
-		if (seenResets.current === resets) return
+		const last = seen.current
 
-		seenResets.current = resets
+		seen.current = { bound, resets: formResets }
+
+		if (!bound || !last.bound || last.resets === formResets) return
 
 		handleReset()
-	}, [resets, handleReset])
+	}, [bound, formResets, handleReset])
 
 	return {
 		value: current,

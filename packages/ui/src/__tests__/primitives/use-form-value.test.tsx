@@ -130,6 +130,28 @@ describe('useFormValue', () => {
 		expect(onReset).not.toHaveBeenCalled()
 	})
 
+	it('does not run onReset when the field binds or unbinds after a Form reset', () => {
+		const onReset = vi.fn()
+
+		const wrapper = makeFormWrapper({ defaultValues: { amount: 5 } })
+
+		const { result, rerender } = renderHook(
+			({ value }: { value?: number }) => ({
+				control: useFormValue<number>('amount', { value, onReset }),
+				actions: useFormActions(),
+			}),
+			{ wrapper, initialProps: { value: 3 } as { value?: number } },
+		)
+
+		act(() => result.current.actions?.reset())
+
+		rerender({ value: undefined })
+
+		rerender({ value: 3 })
+
+		expect(onReset).not.toHaveBeenCalled()
+	})
+
 	it('marks the field touched via setTouched', () => {
 		const wrapper = makeFormWrapper({ defaultValues: { amount: 5 } })
 
