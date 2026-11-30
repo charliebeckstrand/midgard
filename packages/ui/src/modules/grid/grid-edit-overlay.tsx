@@ -12,8 +12,8 @@ import { focusFromInput } from '../../utilities/last-input'
 import { Form, FormSubmit } from '../form'
 import type { GridEditingSession } from './context'
 import { columnLabel } from './engine/grid-column/label'
+import { findRefusal, rowLookup } from './engine/grid-edit/commit'
 import {
-	COMMIT_REFUSED,
 	EDITOR_FOCUSABLE,
 	type GridActiveEdit,
 	inferEditorKind,
@@ -25,6 +25,7 @@ import type { GridEditSource } from './grid-data-types'
 import { GridEditInputs } from './grid-edit-inputs'
 import { GridOverlayDensity } from './grid-region'
 import type { GridColumn } from './types'
+import { useGridEditDraft } from './use-grid-edit-draft'
 
 /**
  * What the overlay edits: the cell that a cell-scoped session holds, or the
@@ -114,7 +115,8 @@ type GridEditOverlayProps<T> = {
  * Under cell scope the refused cell is held beside the session, so the overlay
  * moves the session back onto it. A form expands its row again. A consumer that declines the exit keeps the
  * overlay open, and Save settles with nothing committed. Save does nothing
- * while a {@link GridColumn.validate} refuses a value: the field shows why.
+ * while a {@link GridColumn.validate} refuses a changed value: the field shows
+ * why. A value that the reader did not change does not block Save, as on Enter.
  *
  * @remarks The overlay is a sibling of the table in the React tree, so its keys
  * and focus moves do not reach the key surface of the table.
@@ -214,10 +216,7 @@ export function GridEditOverlay<T>({
 		}
 	}, [open, collapseRow])
 
-	const row =
-		shown === null
-			? undefined
-			: source.rows.find((item, index) => source.getKey(item, index) === shown.rowKey)
+	const row = shown === null ? undefined : rowLookup(source)(shown.rowKey)
 
 	const fields =
 		shown === null || row === undefined
@@ -234,18 +233,17 @@ export function GridEditOverlay<T>({
 
 		const { rowKey, columnId } = shown
 
-		// A column that refuses a value blocks the save. The drafts are read
-		// now, because a field stages its value without a render of the overlay.
-		// A cleared field stages `undefined` or `null`, which is the value to check.
-		const blocked = fields.some((column) => {
+		// A staged value that `validate` refuses blocks the save, as Enter in the
+		// table does (see `holdsSave`). A field that the reader did not change
+		// does not block it. The drafts are read now, because a field stages its
+		// value without a render of the overlay.
+		const staged = fields.flatMap((column) => {
 			const draft = readDraft(rowKey, column.id)
 
-			const value = draft === undefined ? fieldValue(row, column) : draft.value
-
-			return column.validate?.(value, row) != null
+			return draft?.status === 'staged' ? [[column.id, draft] as const] : []
 		})
 
-		if (blocked) return
+		if (findRefusal(source, rowKey, staged)) return
 
 		returnRef.current = focusTarget(rowKey)
 
@@ -352,11 +350,6 @@ export function GridEditOverlay<T>({
 	)
 }
 
-/** The value of the field of `column` on `row`, or `undefined` for a column with no field. @internal */
-function fieldValue<T>(row: T, column: GridColumn<T>): unknown {
-	return column.field != null ? row[column.field] : undefined
-}
-
 /** Props for {@link GridEditOverlayField}. @internal */
 type GridEditOverlayFieldProps<T> = {
 	session: GridEditingSession
@@ -383,31 +376,17 @@ function GridEditOverlayField<T>({
 	column,
 	focusRef,
 }: GridEditOverlayFieldProps<T>) {
-	const intl = useIntl()
-
 	const { stageDraft, unstageDraft, readDraft, entrySeed, claimFocus } = session
 
-	const seed = fieldValue(row, column)
-
-	const [entry] = useState(() => entrySeed(rowKey, column.id))
-
-	const [draft, setDraft] = useState<unknown>(() => {
-		if (entry !== undefined) return entry
-
-		const staged = readDraft(rowKey, column.id)
-
-		return staged === undefined ? seed : staged.value
+	const { seed, draft, refused, update, cancel } = useGridEditDraft({
+		rowKey,
+		row,
+		column,
+		readEntry: () => entrySeed(rowKey, column.id),
+		stageDraft,
+		unstageDraft,
+		readDraft,
 	})
-
-	const [refusal, setRefusal] = useState(() =>
-		entry === undefined ? readDraft(rowKey, column.id)?.error : undefined,
-	)
-
-	const [mountRow] = useState(row)
-
-	useEffect(() => {
-		if (entry !== undefined) stageDraft(rowKey, column.id, entry, mountRow)
-	}, [entry, stageDraft, rowKey, column.id, mountRow])
 
 	const hostRef = useRef<HTMLDivElement>(null)
 
@@ -426,28 +405,9 @@ function GridEditOverlayField<T>({
 		focusFromInput(editor, { preventScroll: true })
 	})
 
-	const update = (next: unknown) => {
-		setDraft(next)
-
-		setRefusal(undefined)
-
-		stageDraft(rowKey, column.id, next, row)
-	}
-
-	const cancel = () => {
-		setDraft(seed)
-
-		setRefusal(undefined)
-
-		unstageDraft(rowKey, column.id)
-	}
-
 	const label = columnLabel(column)
 
 	const invalid = column.validate?.(draft, row) ?? null
-
-	const refused =
-		refusal === COMMIT_REFUSED ? intl.formatMessage(gridMessages.commitRefused) : refusal
 
 	const error = invalid ?? refused ?? null
 
@@ -458,38 +418,24 @@ function GridEditOverlayField<T>({
 		if (next !== undefined) update(next)
 	}
 
-	const body = column.editCell ? (
-		column.editCell({
-			row,
-			value: draft,
-			onValueUpdate: update,
-			commit,
-			cancel,
-			ariaLabel: label,
-			required: column.required ?? false,
-			entered: false,
-			errorId: error === null ? undefined : errorId,
-		})
-	) : (
-		<GridEditInputs
-			kind={inferEditorKind(seed)}
-			draft={draft}
-			onValueUpdate={update}
-			commit={commit}
-			cancel={cancel}
-			ariaLabel={label}
-			error={error}
-			errorId={errorId}
-			required={column.required}
-			managed
-		/>
-	)
-
 	return (
 		<Field ref={hostRef} data-slot="grid-edit-overlay-field" severity={error ? 'error' : undefined}>
 			<Label>{label}</Label>
 
-			{body}
+			<GridEditInputs
+				kind={inferEditorKind(seed)}
+				editCell={column.editCell}
+				row={row}
+				draft={draft}
+				onValueUpdate={update}
+				commit={commit}
+				cancel={cancel}
+				ariaLabel={label}
+				error={error}
+				errorId={errorId}
+				required={column.required}
+				managed
+			/>
 
 			{error && <Message id={errorId}>{error}</Message>}
 		</Field>

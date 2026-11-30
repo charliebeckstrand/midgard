@@ -26,18 +26,17 @@ export const UNEDITABLE_CELL_WARNING =
  * without a cell-scoped session. @internal
  */
 export function useGridEditingWarnings(args: {
-	enabled: boolean
 	config: GridEditableConfig | undefined
 	managed: boolean
 	scopeRequested: boolean
 	cellScoped: boolean
 }): void {
-	const { enabled, config, managed, scopeRequested, cellScoped } = args
+	const { config, managed, scopeRequested, cellScoped } = args
 
 	useDevWarning(scopeRequested && !managed, CELL_SCOPE_WITHOUT_SESSION_WARNING)
 
 	useDevWarning(
-		enabled && (config?.cell !== undefined || config?.defaultCell !== undefined) && !cellScoped,
+		(config?.cell !== undefined || config?.defaultCell !== undefined) && !cellScoped,
 		ACTIVE_CELL_WITHOUT_SCOPE_WARNING,
 	)
 }

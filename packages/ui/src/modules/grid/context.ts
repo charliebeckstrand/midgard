@@ -7,6 +7,7 @@ import type {
 	GridActiveEdit,
 	GridDraft,
 	GridDraftKey,
+	NewRowEntry,
 } from './engine/grid-edit/utilities'
 import type { GridGroupByContextValue } from './engine/grid-group/resolve'
 import type { GridSettleStore } from './engine/grid-sizing/settle'
@@ -398,6 +399,11 @@ export type GridNewRowSession = {
 	generation: number
 	/** Whether an add that `onRowAdd` returned as a promise is in flight. */
 	inFlight: boolean
+	/**
+	 * Reads the slot over the shown columns: the row that `validate` and the
+	 * add read. A cell of the slot reads it during render and in `validate`.
+	 */
+	readRow: () => NewRowEntry
 	/** The draft store of the session, which the slot writes under its reserved key. */
 	stageDraft: GridEditingSession['stageDraft']
 	unstageDraft: GridEditingSession['unstageDraft']

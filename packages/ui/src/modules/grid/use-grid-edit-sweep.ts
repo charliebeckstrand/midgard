@@ -33,7 +33,6 @@ import type { CellRequest } from './engine/grid-edit/transition'
 import {
 	type GridActiveEdit,
 	type GridDraftStore,
-	isCellEditing,
 	NEW_ROW_KEY,
 	readRefusals,
 	trackSink,
@@ -71,7 +70,7 @@ export function useGridEditSweep<T>({
 	drafts,
 	activeEditStore,
 	editableRowsRef,
-	activeEditRef,
+	isOpen,
 	sweptRef,
 	gridClosedRef,
 	requestRef,
@@ -93,7 +92,8 @@ export function useGridEditSweep<T>({
 	drafts: GridDraftStore
 	activeEditStore: ReturnType<typeof createActiveEditStore>
 	editableRowsRef: RefObject<Set<string | number>>
-	activeEditRef: RefObject<GridActiveEdit | null>
+	/** Whether the session holds the cell open now, read at event time. */
+	isOpen: (rowKey: string | number, columnId: string | number) => boolean
 	/** The open state that the last sweep saw. The sweep writes it. */
 	sweptRef: RefObject<{ rows: Set<string | number>; cell: GridActiveEdit | null }>
 	/** The rows that the grid itself closed since the last sweep. */
@@ -277,14 +277,7 @@ export function useGridEditSweep<T>({
 
 			// A cell-scoped session holds one cell, so a refused cell opens beside
 			// it. A cell that the session holds already needs no mark.
-			const reopen = (columnId: string | number) =>
-				cellScoped &&
-				!isCellEditing({
-					rowKey,
-					columnId,
-					editableRows: editableRowsRef.current,
-					activeEdit: activeEditRef.current,
-				})
+			const reopen = (columnId: string | number) => cellScoped && !isOpen(rowKey, columnId)
 
 			const { saved, failed, accepted } = settleDrafts({ batch, refused, drafts, reopen })
 
@@ -327,7 +320,7 @@ export function useGridEditSweep<T>({
 			drafts,
 			activeEditStore,
 			editableRowsRef,
-			activeEditRef,
+			isOpen,
 			setEditableRows,
 			recordEntry,
 			restoreStep,

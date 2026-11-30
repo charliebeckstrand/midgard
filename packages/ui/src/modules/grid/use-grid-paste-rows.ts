@@ -5,24 +5,22 @@ import { announce } from '../../core/announcer'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/use-intl'
 import { describePasteRows } from './engine/grid-announcements'
-import { findColumn, isBlankDraft, isColumnEditable } from './engine/grid-edit/utilities'
+import {
+	findColumn,
+	isBlankDraft,
+	isColumnEditable,
+	sampleValue,
+} from './engine/grid-edit/utilities'
 import type { GridRowAddResult } from './engine/grid-new-row'
 import { coercePaste } from './engine/grid-range/paste'
 import { unguardField } from './engine/grid-range/tsv'
 import type { GridEditSource } from './grid-data-types'
 import type { GridColumn } from './types'
 import type { GridNewRowPosition } from './use-grid-navigation'
+import type { GridNewRowApi } from './use-grid-new-row'
 
 /** One line of a paste after the last data row: each field with the id of its column. @internal */
 export type GridPasteLine = readonly { columnId: string | number; text: string }[]
-
-/**
- * The first value of a column in the rows, which gives a pasted text its kind,
- * as the editor of the new-row slot reads it. `undefined` with no such value.
- */
-function sampleValue<T>(rows: readonly T[], field: keyof T): unknown {
-	return rows.find((row) => row[field] != null)?.[field]
-}
 
 /**
  * The values of one line of a paste for the new-row slot, each by its column
@@ -81,8 +79,8 @@ function readLine<T>(source: GridEditSource<T>, line: GridPasteLine) {
  */
 async function addLine(
 	entries: readonly (readonly [string | number, unknown])[],
-	stageRow: (entries: readonly (readonly [string | number, unknown])[]) => void,
-	submitRow: (quiet: boolean) => GridRowAddResult,
+	stageRow: GridNewRowApi['stageRow'],
+	submitRow: GridNewRowApi['submitRow'],
 ): Promise<Awaited<GridRowAddResult>> {
 	if (entries.every(([, value]) => isBlankDraft(value))) return 'empty'
 
@@ -100,8 +98,8 @@ async function addLine(
 async function addLines<T>(
 	lines: readonly GridPasteLine[],
 	sourceRef: RefObject<GridEditSource<T>>,
-	stageRow: (entries: readonly (readonly [string | number, unknown])[]) => void,
-	submitRow: (quiet: boolean) => GridRowAddResult,
+	stageRow: GridNewRowApi['stageRow'],
+	submitRow: GridNewRowApi['submitRow'],
 ): Promise<Parameters<typeof describePasteRows>[1]> {
 	let added = 0
 
@@ -150,12 +148,9 @@ export function useGridPasteRows<T>({
 	submitRow,
 	holdsEntry,
 	stageRow,
-}: {
+}: Pick<GridNewRowApi, 'submitRow' | 'holdsEntry' | 'stageRow'> & {
 	position: GridNewRowPosition
 	editSourceRef: RefObject<GridEditSource<T>>
-	submitRow: (quiet: boolean) => GridRowAddResult
-	holdsEntry: () => boolean
-	stageRow: (entries: readonly (readonly [string | number, unknown])[]) => void
 }): ((lines: readonly GridPasteLine[], lead: string | null) => Promise<void>) | undefined {
 	const intl = useIntl()
 

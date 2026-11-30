@@ -37,7 +37,7 @@ import type { Coord } from './use-grid-navigation'
 export function useGridEditFocus<T>({
 	editableRows,
 	activeEdit,
-	editableRowsRef,
+	isOpen,
 	activeEditRef,
 	tableRef,
 	rowKeysRef,
@@ -49,8 +49,8 @@ export function useGridEditFocus<T>({
 	editableRows: Set<string | number>
 	/** The cell that a cell-scoped session edits in this render. */
 	activeEdit: GridActiveEdit | null
-	/** The rows that edit, read at event time. */
-	editableRowsRef: RefObject<Set<string | number>>
+	/** Whether the session holds the cell open now, read at event time. */
+	isOpen: (rowKey: string | number, columnId: string | number) => boolean
 	/** The cell of the session, read at event time. */
 	activeEditRef: RefObject<GridActiveEdit | null>
 	/** The grid `<table>`, the tab stop that a session exit reseats focus on. */
@@ -102,18 +102,13 @@ export function useGridEditFocus<T>({
 
 			if (!pending || !pointsAt(pending, { rowKey, columnId })) return false
 
-			const open = isCellEditing({
-				rowKey,
-				columnId,
-				editableRows: editableRowsRef.current,
-				activeEdit: activeEditRef.current,
-			})
+			const open = isOpen(rowKey, columnId)
 
 			if (open) dropIntents()
 
 			return open
 		},
-		[dropIntents, editableRowsRef, activeEditRef],
+		[dropIntents, isOpen],
 	)
 
 	// Set when a transition opens a row this commit, so the drop below waits one

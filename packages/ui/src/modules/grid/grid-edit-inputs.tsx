@@ -10,6 +10,7 @@ import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/grid'
 import type { EditorKind } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
+import type { GridEditCell } from './grid-editing-types'
 
 /**
  * Shared props for an internal inline editor: the typed `draft`, the staging and
@@ -222,14 +223,43 @@ function GridBooleanEditInput({
 }
 
 /**
- * Renders the inline editor inferred from the cell value's primitive type. That
- * is a yes/no listbox for a boolean, a number input for a number, and a text
- * input otherwise. The column's {@link GridColumn.editCell} slot supersedes this
- * upstream.
+ * Renders the editor of a cell: the column's {@link GridColumn.editCell} slot,
+ * else the inline editor of `kind`. The inferred kind comes from the primitive
+ * type of the cell value. That is a yes/no listbox for a boolean, a number
+ * input for a number, and a text input otherwise.
+ *
+ * @remarks The slot gets the props of the inline editor, with `row`. It gets
+ * `errorId` only while the cell shows an error. The session keys need no wiring
+ * in the slot: Enter and Escape reach the session through the key surface of
+ * the grid table, as from each other editor.
  *
  * @internal
  */
-export function GridEditInputs({ kind, ...props }: GridEditInputProps & { kind: EditorKind }) {
+export function GridEditInputs<T>({
+	kind,
+	editCell,
+	row,
+	...props
+}: GridEditInputProps & {
+	kind: EditorKind
+	/** The column's {@link GridColumn.editCell} slot, which replaces the inline editor. */
+	editCell: GridEditCell<T> | undefined
+	/** The row that the slot edits. */
+	row: T
+}) {
+	if (editCell)
+		return editCell({
+			row,
+			value: props.draft,
+			onValueUpdate: props.onValueUpdate,
+			commit: props.commit,
+			cancel: props.cancel,
+			ariaLabel: props.ariaLabel,
+			required: props.required ?? false,
+			entered: props.entered ?? false,
+			errorId: props.error == null ? undefined : props.errorId,
+		})
+
 	if (kind === 'boolean') return <GridBooleanEditInput {...props} />
 
 	if (kind === 'number') return <GridNumberEditInput {...props} />
