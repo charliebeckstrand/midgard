@@ -24,7 +24,8 @@ export type PopoverContentProps = Omit<
 	'children' | 'onAnimationStart' | 'onDrag' | 'onDragStart' | 'onDragEnd'
 > & {
 	/**
-	 * Moves initial focus into the panel on open.
+	 * Moves initial focus into the panel on open. A focus that is already in the
+	 * panel stays, such as the focus of a field with `autoFocus`.
 	 * @defaultValue false
 	 */
 	autoFocus?: boolean

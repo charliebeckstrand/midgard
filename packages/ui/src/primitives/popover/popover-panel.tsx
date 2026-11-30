@@ -1,7 +1,7 @@
 'use client'
 
-import { useComposedRefs } from 'motion/react'
-import { type AriaRole, type ComponentProps, type ReactNode, useLayoutEffect, useRef } from 'react'
+import { useComposedRefs, useIsPresent } from 'motion/react'
+import { type AriaRole, type ComponentProps, type ReactNode, useEffect, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
@@ -10,7 +10,7 @@ import { useA11yRoving, type VirtualItemSource } from '../../hooks/a11y/use-a11y
 import { k } from '../../recipes/kata/popover'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { Density } from '../density'
-import { focusFromInput } from '../focus/focus-from-input'
+import { focusArrival } from '../focus/use-auto-focus'
 import { ReducedMotion } from '../reduced-motion'
 import * as m from '../reduced-motion/reduced-motion-elements'
 import { VirtualItemSourceContext } from '../virtual/context'
@@ -51,7 +51,8 @@ export type PopoverPanelProps = Omit<
 	itemSelector?: string
 	/**
 	 * Move focus into the panel on open: onto the selected option, or the
-	 * panel container when none is selected.
+	 * panel container when none is selected. A focus that is already in the
+	 * panel stays. The move runs at each open, also on a reopen during the exit.
 	 *
 	 * @defaultValue true
 	 */
@@ -115,11 +116,10 @@ export type PopoverPanelProps = Omit<
  * Animated listbox-style panel for floating dropdowns (Select, Combobox,
  * Menu). Wires up roving keyboard navigation, optional type-ahead and Tab
  * containment, and autofocus on open. Autofocus lands on the selected item, or
- * on the panel itself when nothing is selected. It runs at the mount only. A
- * panel that opens again during its exit is the same instance, and a closed
- * surface around it can still be `inert` in the layout effects of the panel.
- * Thus the owner moves the focus on such a reopen (`ListboxPanel`,
- * `MenuContent`). A `VirtualOptions` with
+ * on the panel itself when nothing is selected. A focus that is already in the
+ * panel stays (`focusArrival`). Autofocus runs at the mount and again when a
+ * panel that opens during its exit becomes present, so that reopen takes the
+ * focus too. A `VirtualOptions` with
  * `getOptionId` inside registers its item source here, so the keys reach
  * options outside the rendered window.
  *
@@ -165,26 +165,33 @@ export function PopoverPanel({
 		itemSource: virtualSourceRef,
 	})
 
-	useLayoutEffect(() => {
-		if (!autoFocus || !panelRef.current) return
+	// The arrival focus follows the one rule of floating panels (`focusArrival`).
+	// It is keyed on the presence of the panel, not on `open`. `AnimatePresence`
+	// holds an exiting panel at the props of its last open render, so `open`
+	// stays `true` through the exit, and a reopen inside the exit does not change
+	// it. The presence turns false at the close and true at the reopen, so the
+	// mounted panel takes the focus again. Outside an `AnimatePresence` the panel
+	// is present. The effect is passive, so a `FloatingSurface` around the panel
+	// has dropped `inert` by then.
+	const present = useIsPresent()
 
-		// `:is()` applies the attribute to each selector in a list such as
-		// `'a, button'`. A bare suffix applies only to the last one.
-		const selected = panelRef.current.querySelector<HTMLElement>(
-			`:is(${itemSelector})[data-selected]`,
-		)
+	const arrives = autoFocus && present
 
-		// The focus scrolls nothing. The panel mounts at the origin of its wrapper and
-		// Floating UI places it a microtask later, so a focus that scrolled would take
-		// the page to the top. The scroll to the selected item stays within the panel.
-		if (selected) {
-			focusFromInput(selected, { preventScroll: true })
+	useEffect(() => {
+		if (!arrives) return
 
-			scrollWithin(selected, { block: 'nearest' })
-		} else {
-			focusFromInput(panelRef.current, { preventScroll: true })
-		}
-	}, [autoFocus, itemSelector])
+		focusArrival(panelRef.current, (panel) => {
+			// `:is()` applies the attribute to each selector in a list such as
+			// `'a, button'`. A bare suffix applies only to the last one.
+			const selected = panel.querySelector<HTMLElement>(`:is(${itemSelector})[data-selected]`)
+
+			// The focus scrolls nothing (`focusArrival`). The scroll to the selected
+			// item stays within the panel.
+			if (selected) scrollWithin(selected, { block: 'nearest' })
+
+			return selected
+		})
+	}, [arrives, itemSelector])
 
 	return (
 		<ReducedMotion>

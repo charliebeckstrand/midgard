@@ -53,4 +53,20 @@ describe('useAutoFocus', () => {
 
 		expect(document.activeElement).toBe(target)
 	})
+
+	// React focuses a control with `autoFocus` in the commit, before the effect.
+	// The panel keeps that focus, as an overlay does (`useInitialFocus`).
+	it('keeps a focus that is already in the target', () => {
+		const panel = attach(document.createElement('div'))
+
+		panel.tabIndex = -1
+
+		const field = panel.appendChild(document.createElement('input'))
+
+		field.focus()
+
+		renderHook(() => useAutoFocus(panel, true))
+
+		expect(document.activeElement).toBe(field)
+	})
 })
