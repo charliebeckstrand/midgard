@@ -19,7 +19,12 @@ import TypedInput from './typed-input.tsx'
 export default function DatePickerPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={DatePickerPlayground} api={api} omit={['truncate']} />
+			<ExamplePlayground
+				of={DatePickerPlayground}
+				api={api}
+				omit={['truncate']}
+				values={{ clearable: [false, true] }}
+			/>
 			<Example of={TypedInput} />
 			<Example of={RelativeRanges} />
 			<Example of={MultipleRanges} />

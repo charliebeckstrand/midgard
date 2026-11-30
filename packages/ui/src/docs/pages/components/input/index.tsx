@@ -17,7 +17,7 @@ import WithSuffix from './with-suffix.tsx'
 export default function InputPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={InputPlayground} api={api} />
+			<ExamplePlayground of={InputPlayground} api={api} values={{ clearable: [false, true] }} />
 			<Example of={WithPrefix} />
 			<Example of={WithSuffix} />
 			<Example of={Clearable} />

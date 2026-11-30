@@ -17,7 +17,11 @@ import WithPrefix from './with-prefix.tsx'
 export default function NumberInputPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={NumberInputPlayground} api={api} />
+			<ExamplePlayground
+				of={NumberInputPlayground}
+				api={api}
+				values={{ clearable: [false, true] }}
+			/>
 			<Example of={DecimalStep} />
 			<Example of={WithPrefix} />
 			<Example of={Width} />

@@ -16,7 +16,11 @@ import Validation from './validation.tsx'
 export default function CreditCardInputPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={CreditCardInputPlayground} api={api} />
+			<ExamplePlayground
+				of={CreditCardInputPlayground}
+				api={api}
+				values={{ clearable: [false, true] }}
+			/>
 			<Example of={BrandDetection} />
 			<Example of={CardDetails} />
 			<ExampleControlled of={Controlled} />

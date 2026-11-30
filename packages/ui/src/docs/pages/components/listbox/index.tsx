@@ -18,7 +18,12 @@ import WithPrefix from './with-prefix.tsx'
 export default function ListboxPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={ListboxPlayground} api={api} omit={['required']} />
+			<ExamplePlayground
+				of={ListboxPlayground}
+				api={api}
+				omit={['required']}
+				values={{ clearable: [false, true], truncate: [true, false] }}
+			/>
 			<Example of={WithPrefix} />
 			<Example of={WithDescriptions} />
 			<ExampleControlled of={Controlled} />

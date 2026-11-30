@@ -15,7 +15,7 @@ import DateInputPlayground from './playground.tsx'
 export default function DateInputPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={DateInputPlayground} api={api} />
+			<ExamplePlayground of={DateInputPlayground} api={api} values={{ clearable: [false, true] }} />
 			<Example of={MinAndMax} />
 			<ExampleControlled of={Controlled} />
 			<ExampleState of={DateInputPlayground} state="disabled" />

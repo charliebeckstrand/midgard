@@ -6533,7 +6533,7 @@
 	},
 	"docs.prop.clearable": {
 		"defaultMessage": "Clearable",
-		"description": "The label of a field of a playground in the docs. The field sets the prop clearable of Rating."
+		"description": "The label of a field of a playground in the docs. The field sets the prop clearable of AddressInput, Combobox, CreditCardInput, CurrencyInput, DateInput, DatePicker, Input, Listbox, MaskInput, NumberInput, PasswordInput, Rating, SearchInput, Select, SignaturePad, TagInput."
 	},
 	"docs.prop.closable": {
 		"defaultMessage": "Closable",
@@ -7646,6 +7646,10 @@
 	"docs.prop.trigger.hover": {
 		"defaultMessage": "Hover",
 		"description": "An option of the Trigger field of a playground in the docs. It sets the prop trigger to 'hover' on ChatMessage, Tooltip."
+	},
+	"docs.prop.truncate": {
+		"defaultMessage": "Truncate",
+		"description": "The label of a field of a playground in the docs. The field sets the prop truncate of Listbox, Select."
 	},
 	"docs.prop.type": {
 		"defaultMessage": "Type",

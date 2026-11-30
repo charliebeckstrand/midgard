@@ -17,7 +17,7 @@ import Validation from './validation.tsx'
 export default function MaskInputPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={MaskInputPlayground} api={api} />
+			<ExamplePlayground of={MaskInputPlayground} api={api} values={{ clearable: [false, true] }} />
 			<Example of={InternationalPhone} />
 			<Example of={PostalCode} />
 			<Example of={CustomFormat} />
