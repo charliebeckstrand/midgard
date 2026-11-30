@@ -1,7 +1,14 @@
 import api from 'virtual:docs/api/modules/query'
-import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
+import {
+	ApiTable,
+	Example,
+	ExampleControlled,
+	ExamplePlayground,
+	ExampleState,
+} from '../../../kit/index.ts'
 import Builder from './builder.tsx'
 import Chips from './chips.tsx'
+import Controlled from './controlled.tsx'
 import CustomEditor from './custom-editor.tsx'
 import FilterRows from './filter-rows.tsx'
 import QueryPlayground from './playground.tsx'
@@ -20,6 +27,9 @@ export default function QueryPage() {
 			<Example of={ReadOnlyAndDisabled} />
 			<Example of={Reorder} />
 			<Example of={CustomEditor} />
+			<ExampleControlled of={Controlled} />
+			<ExampleState of={QueryPlayground} state="disabled" />
+			<ExampleState of={QueryPlayground} state="readOnly" />
 			<ApiTable api={api} />
 		</>
 	)

@@ -304,7 +304,7 @@ function attribute(name: string, value: Value): string {
  * The code of a playground: its file, with an attribute for each of `props`
  * in the place of the spread.
  */
-function printCode({ code, spread }: ExampleCode, props: Props) {
+export function printCode({ code, spread }: ExampleCode, props: Props) {
 	if (!spread) return code
 
 	const attributes = Object.entries(props).map(
@@ -484,6 +484,10 @@ function FieldPicker({
  * rule under its label.
  * A number prop with a number as its default, such as `max`, gets a number
  * field, and `free` names more props that get a text or a number field.
+ * A prop with a `default` partner, such as `open` with `defaultOpen`, is a
+ * controlled state and gets no field, because a field would hold the instance
+ * at the value of the field. The playground file gives the first state with
+ * the partner, such as a `defaultValue`.
  * `start` gives a choice field a first value that is not its default, so the
  * instance can open in a state that shows the prop, such as a Flex with a gap.
  * `ranges` gives a number field a `min`, a `max`, or a `step` that suits the

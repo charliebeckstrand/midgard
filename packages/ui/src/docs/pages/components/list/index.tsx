@@ -1,5 +1,6 @@
 import api from 'virtual:docs/api/components/list'
 import { ApiTable, Example, ExamplePlayground } from '../../../kit/index.ts'
+import Disabled from './disabled.tsx'
 import HandleAtTheEnd from './handle-at-the-end.tsx'
 import Horizontal from './horizontal.tsx'
 import InteractiveRows from './interactive-rows.tsx'
@@ -20,6 +21,7 @@ export default function ListPage() {
 			<Example of={HandleAtTheEnd} />
 			<Example of={Horizontal} />
 			<Example of={WithDescriptions} />
+			<Example of={Disabled} />
 			<ApiTable api={api} />
 		</>
 	)

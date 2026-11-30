@@ -4,14 +4,13 @@ import {
 	Example,
 	ExampleControlled,
 	ExamplePlayground,
+	ExampleState,
 	FrameDefaults,
 } from '../../../kit/index.ts'
 import BrandDetection from './brand-detection.tsx'
 import CardDetails from './card-details.tsx'
 import Controlled from './controlled.tsx'
-import Disabled from './disabled.tsx'
 import CreditCardInputPlayground from './playground.tsx'
-import ReadOnly from './read-only.tsx'
 import Validation from './validation.tsx'
 
 export default function CreditCardInputPage() {
@@ -21,8 +20,8 @@ export default function CreditCardInputPage() {
 			<Example of={BrandDetection} />
 			<Example of={CardDetails} />
 			<ExampleControlled of={Controlled} />
-			<Example of={Disabled} />
-			<Example of={ReadOnly} />
+			<ExampleState of={CreditCardInputPlayground} state="disabled" />
+			<ExampleState of={CreditCardInputPlayground} state="readOnly" />
 			<Example of={Validation} />
 			<ApiTable api={api} />
 		</FrameDefaults>

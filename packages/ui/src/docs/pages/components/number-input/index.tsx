@@ -4,13 +4,12 @@ import {
 	Example,
 	ExampleControlled,
 	ExamplePlayground,
+	ExampleState,
 	FrameDefaults,
 } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import DecimalStep from './decimal-step.tsx'
-import Disabled from './disabled.tsx'
 import NumberInputPlayground from './playground.tsx'
-import ReadOnly from './read-only.tsx'
 import Validation from './validation.tsx'
 import Width from './width.tsx'
 import WithPrefix from './with-prefix.tsx'
@@ -23,8 +22,8 @@ export default function NumberInputPage() {
 			<Example of={WithPrefix} />
 			<Example of={Width} />
 			<ExampleControlled of={Controlled} />
-			<Example of={Disabled} />
-			<Example of={ReadOnly} />
+			<ExampleState of={NumberInputPlayground} state="disabled" />
+			<ExampleState of={NumberInputPlayground} state="readOnly" />
 			<Example of={Validation} />
 			<ApiTable api={api} />
 		</FrameDefaults>

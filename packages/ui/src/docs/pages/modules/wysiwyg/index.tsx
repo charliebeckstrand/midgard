@@ -4,6 +4,7 @@ import {
 	Example,
 	ExampleControlled,
 	ExamplePlayground,
+	ExampleState,
 	FrameDefaults,
 } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
@@ -37,6 +38,7 @@ export default function WysiwygPage() {
 			<Example of={KeyboardShortcuts} />
 			<Example of={MaxHeight} />
 			<Example of={Validation} />
+			<ExampleState of={WysiwygPlayground} state="disabled" />
 			<Example of={ReadOnly} />
 			<ApiTable api={api} />
 		</FrameDefaults>

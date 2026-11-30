@@ -4,15 +4,14 @@ import {
 	Example,
 	ExampleControlled,
 	ExamplePlayground,
+	ExampleState,
 	FrameDefaults,
 } from '../../../kit/index.ts'
 import BusinessSearch from './business-search.tsx'
 import Controlled from './controlled.tsx'
 import Coordinates from './coordinates.tsx'
 import CustomProvider from './custom-provider.tsx'
-import Disabled from './disabled.tsx'
 import AddressInputPlayground from './playground.tsx'
-import ReadOnly from './read-only.tsx'
 import SuggestionsOnFocus from './suggestions-on-focus.tsx'
 import Validation from './validation.tsx'
 
@@ -29,8 +28,8 @@ export default function AddressInputPage() {
 			<Example of={SuggestionsOnFocus} />
 			<Example of={BusinessSearch} />
 			<ExampleControlled of={Controlled} />
-			<Example of={Disabled} />
-			<Example of={ReadOnly} />
+			<ExampleState of={AddressInputPlayground} state="disabled" />
+			<ExampleState of={AddressInputPlayground} state="readOnly" />
 			<Example of={Validation} />
 			<ApiTable api={api} />
 		</FrameDefaults>

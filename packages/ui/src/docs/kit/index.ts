@@ -6,6 +6,7 @@ export {
 	ExampleControlled,
 	ExampleFrame,
 	ExamplePlayground,
+	ExampleState,
 	FrameDefaults,
 	getMeta,
 } from './example/index.ts'

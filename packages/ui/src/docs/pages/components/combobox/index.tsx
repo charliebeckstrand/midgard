@@ -20,7 +20,7 @@ import WithDescriptions from './with-descriptions.tsx'
 export default function ComboboxPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={ComboboxPlayground} api={api} omit={['open', 'required']} />
+			<ExamplePlayground of={ComboboxPlayground} api={api} omit={['required']} />
 			<Example of={WithDescriptions} />
 			<Example of={CustomSummary} />
 			<Example of={Creatable} />

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { getSlot } from '../../__tests__/helpers/slot-queries.ts'
 import { ExamplePlayground } from '../kit/example/example-playground.tsx'
+import { ExampleState } from '../kit/example/example-state.tsx'
 import type { BarrelApi } from '../plugin/api.ts'
 import type { ExampleCode, ExampleMeta } from '../plugin/examples.ts'
 
@@ -15,6 +16,8 @@ type ThingProps = {
 	max?: number
 	defaultCount?: number
 	defaultOpen?: boolean
+	disabled?: boolean
+	open?: boolean
 	page?: number
 	orientation?: 'horizontal' | 'vertical' | { initial?: string; sm?: string }
 }
@@ -44,6 +47,13 @@ const API: BarrelApi = {
 				default: 'false',
 				defaultValue: false,
 			},
+			{
+				name: 'disabled',
+				type: 'boolean',
+				values: [false, true],
+				default: 'false',
+				defaultValue: false,
+			},
 			{ name: 'label', type: 'string', default: "'Thing'", defaultValue: 'Thing' },
 			{ name: 'max', type: 'number', default: '100', defaultValue: 100 },
 			{
@@ -54,6 +64,7 @@ const API: BarrelApi = {
 				default: 'THING_ORIENTATION',
 				defaultValue: { initial: 'vertical', sm: 'horizontal' },
 			},
+			{ name: 'open', type: 'boolean', values: [false, true] },
 			{ name: 'page', type: 'number' },
 		],
 		events: [],
@@ -118,6 +129,14 @@ describe('ExamplePlayground', () => {
 		fireEvent.click(screen.getByRole('option', { name: 'On' }))
 
 		expect(instanceProps()).toEqual({ defaultOpen: true })
+	})
+
+	it('gives no field to a prop with a start state, as `open` with `defaultOpen`', () => {
+		render(<ExamplePlayground of={ThingPlayground} api={API} />)
+
+		expect(screen.queryByRole('combobox', { name: 'Open' })).toBeNull()
+
+		expect(screen.getByRole('combobox', { name: 'Disabled' })).toBeDefined()
 	})
 
 	it('gives a field to each prop that `free` names, at the value that it gives', () => {
@@ -356,5 +375,40 @@ describe('ExamplePlayground', () => {
 		expect(field('Hover')).toContain('[@media(hover:none)]:hidden')
 
 		expect(field('Striped')).not.toContain('hidden')
+	})
+})
+
+describe('ExampleState', () => {
+	it('renders the playground with the prop of the state, under the title of the state', () => {
+		render(<ExampleState of={ThingPlayground} state="disabled" />)
+
+		expect(instanceProps()).toEqual({ disabled: true })
+
+		expect(screen.getByRole('heading', { name: 'Disabled' }).id).toBe('disabled')
+
+		// A state shows no fields.
+		expect(screen.queryByRole('combobox')).toBeNull()
+	})
+
+	it('shows the code of the playground with the prop of the state as an attribute', async () => {
+		const { container } = render(<ExampleState of={ThingPlayground} state="disabled" />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Show code' }))
+
+		const panel = await waitFor(() => getSlot(container, 'collapse-panel'))
+
+		await waitFor(() => expect(panel.textContent).toContain('return <Thing disabled />'))
+	})
+
+	it('throws for an example that is not a playground', () => {
+		function Other() {
+			return null
+		}
+
+		Object.assign(Other, { ...meta, id: 'other', component: undefined })
+
+		expect(() => render(<ExampleState of={Other} state={'disabled' as never} />)).toThrow(
+			'ExampleState shows a playground',
+		)
 	})
 })

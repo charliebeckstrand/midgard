@@ -4,13 +4,12 @@ import {
 	Example,
 	ExampleControlled,
 	ExamplePlayground,
+	ExampleState,
 	FrameDefaults,
 } from '../../../kit/index.ts'
 import Clearable from './clearable.tsx'
 import Controlled from './controlled.tsx'
-import Disabled from './disabled.tsx'
 import InputPlayground from './playground.tsx'
-import ReadOnly from './read-only.tsx'
 import Validation from './validation.tsx'
 import WithPrefix from './with-prefix.tsx'
 import WithSuffix from './with-suffix.tsx'
@@ -23,8 +22,8 @@ export default function InputPage() {
 			<Example of={WithSuffix} />
 			<Example of={Clearable} />
 			<ExampleControlled of={Controlled} />
-			<Example of={Disabled} />
-			<Example of={ReadOnly} />
+			<ExampleState of={InputPlayground} state="disabled" />
+			<ExampleState of={InputPlayground} state="readOnly" />
 			<Example of={Validation} />
 			<ApiTable api={api} />
 		</FrameDefaults>

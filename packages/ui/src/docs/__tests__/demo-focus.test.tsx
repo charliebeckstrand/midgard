@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect } from 'vitest'
 import { it } from '../../__tests__/helpers/fake-clock'
 import { stubAnimate } from '../../__tests__/helpers/stub-animate.ts'
-import AlertClosable from '../pages/components/alert/closable.tsx'
-import BannerClosable from '../pages/components/banner/closable.tsx'
+import AlertControlled from '../pages/components/alert/controlled.tsx'
+import BannerControlled from '../pages/components/banner/controlled.tsx'
 import DrawerFitContent from '../pages/components/drawer/fit-content.tsx'
 import HoldButtonDestructive from '../pages/components/hold-button/destructive.tsx'
 import PaginationPlayground from '../pages/components/pagination/playground.tsx'
@@ -24,8 +24,8 @@ function press(button: HTMLElement) {
 
 describe('demo focus', () => {
 	it.each([
-		['Alert', AlertClosable],
-		['Banner', BannerClosable],
+		['Alert', AlertControlled],
+		['Banner', BannerControlled],
 	])('moves the focus between the close button and Reset of the %s example', (_, Demo) => {
 		render(<Demo />)
 

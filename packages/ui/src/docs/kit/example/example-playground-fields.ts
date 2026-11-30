@@ -107,6 +107,11 @@ function buildFreeField(prop: PropApi, free: Free): FreeField | undefined {
 		: { kind: 'number', name, default: fallback, start: fallback, ...range }
 }
 
+/** The name of the prop that sets the first state of the prop `name`: `open` gives `defaultOpen`. */
+function toDefaultName(name: string): string {
+	return `default${name.charAt(0).toUpperCase()}${name.slice(1)}`
+}
+
 /**
  * A field for each prop whose type is a union of literals, and for each prop
  * that `given` gives values. The default of a field is the value that the
@@ -114,7 +119,10 @@ function buildFreeField(prop: PropApi, free: Free): FreeField | undefined {
  * takes the step of the scope, which is `step`. A prop of another type can
  * get a free field ({@link buildFreeField}). A field keeps the `media` of its
  * prop. A prop whose name starts with `default` sets the first state of the
- * component, so it gets a field only when `given` or `free` names it.
+ * component, so it gets a field only when `given` or `free` names it. A prop
+ * with such a partner, such as `open` with `defaultOpen`, is a controlled
+ * state, so it gets no field: a field for it would hold the instance at the
+ * value of the field.
  */
 export function buildFields(
 	props: readonly PropApi[],
@@ -123,10 +131,14 @@ export function buildFields(
 	free: Free,
 	step: DensityStep,
 ): Field[] {
+	const names = new Set(props.map(({ name }) => name))
+
 	return props.flatMap((prop): Field[] => {
 		const { name, deprecated } = prop
 
 		if (deprecated !== undefined || omit.includes(name)) return []
+
+		if (names.has(toDefaultName(name))) return []
 
 		if (name.startsWith('default') && !Object.hasOwn(given, name) && !Object.hasOwn(free, name)) {
 			return []

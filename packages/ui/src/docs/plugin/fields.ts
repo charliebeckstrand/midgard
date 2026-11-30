@@ -20,7 +20,7 @@ const API_MODULE = 'virtual:docs/api/'
 type Data = Literal | readonly Data[] | { readonly [key: string]: Data }
 
 /** What an `<ExamplePlayground>` of a page gives its fields. */
-type PlaygroundUse = {
+export type PlaygroundUse = {
 	/** The barrel of the API data, such as `components/button`. */
 	barrel: string
 	/** The component of the playground module. */
@@ -166,7 +166,7 @@ function readAttributes(element: ESTree.JSXOpeningElement): Map<string, ESTree.N
 }
 
 /** Each `<ExamplePlayground>` of the page or the tab module `file`. */
-async function readPlaygrounds(parse: Parser, file: string): Promise<PlaygroundUse[]> {
+export async function readPlaygrounds(parse: Parser, file: string): Promise<PlaygroundUse[]> {
 	const program = parse(await readFile(file, 'utf8'), { lang: 'tsx' })
 
 	const elements: ESTree.JSXOpeningElement[] = []

@@ -4,14 +4,13 @@ import {
 	Example,
 	ExampleControlled,
 	ExamplePlayground,
+	ExampleState,
 	FrameDefaults,
 } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
-import Disabled from './disabled.tsx'
 import InvalidMessage from './invalid-message.tsx'
 import MinAndMax from './min-and-max.tsx'
 import DateInputPlayground from './playground.tsx'
-import ReadOnly from './read-only.tsx'
 
 export default function DateInputPage() {
 	return (
@@ -19,8 +18,8 @@ export default function DateInputPage() {
 			<ExamplePlayground of={DateInputPlayground} api={api} />
 			<Example of={MinAndMax} />
 			<ExampleControlled of={Controlled} />
-			<Example of={Disabled} />
-			<Example of={ReadOnly} />
+			<ExampleState of={DateInputPlayground} state="disabled" />
+			<ExampleState of={DateInputPlayground} state="readOnly" />
 			<Example of={InvalidMessage} />
 			<ApiTable api={api} />
 		</FrameDefaults>
