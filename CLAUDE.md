@@ -36,7 +36,7 @@
 
 3.6 [asgard `.claude/docs/midgard.md`](https://github.com/charliebeckstrand/asgard/blob/main/.claude/docs/midgard.md) is the one record of the contract between Midgard and asgard. Read it before you change a call to bifrost. When the contract changes, update that file in asgard.
 
-3.7 Use the Playwright tools to examine a UI change in a real browser before you report it as done. For a refactor, also compare the interactions of the docs app with main. In the docs app, open the page with `?debug`. The console then shows each script call that scrolls or moves the focus, and each change of the viewport heights.
+3.7 Use the Playwright tools to examine a UI change in a real browser before you report it as done. For a refactor, also compare the interactions of the docs app with main. In the docs app, open the page with `?debug`. The console then shows each script call that scrolls or moves the focus, and each change of the viewport heights. Save each screenshot outside the repository, for example in the scratchpad. `.gitignore` ignores a raster image outside an app.
 
 3.8 A deployment comes only from `deploy.yml`. Never create, change, or delete an App Platform app by hand.
 
