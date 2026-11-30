@@ -5,10 +5,11 @@ import { RAIL_CHOICE, type RailMode, retireRailRootClass } from './mode.ts'
 
 /**
  * The stored choice of the rail. The server render and the hydration render
- * have the whole rail, and the render after hydration applies the stored
- * choice. The root class hides the parts that the choice removes until the
- * choice changes, in this tab or in another (`RAIL_RULES`). Then the class
- * goes away, and the render alone shows the choice.
+ * have the default rail, without the icons, and the render after hydration
+ * applies the stored choice. The root class shows the icons that the choice
+ * adds, and hides the parts that the choice removes, until the choice
+ * changes, in this tab or in another (`RAIL_RULES`). Then the class goes
+ * away, and the render alone shows the choice.
  */
 export function useRailMode(): RailMode {
 	const [mode] = useStoredChoice(RAIL_CHOICE)

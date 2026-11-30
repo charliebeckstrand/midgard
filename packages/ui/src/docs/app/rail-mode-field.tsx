@@ -15,11 +15,17 @@ const messages = defineMessages({
 		id: 'docs.railMode.rail',
 		defaultMessage: 'Rail',
 		description:
+			'The option of the sidebar navigation setting that shows the index rail without the icons of the sections: the line of the letters of the pages of each section.',
+	},
+	'rail-icons': {
+		id: 'docs.railMode.railIcons',
+		defaultMessage: 'Rail with icons',
+		description:
 			'The option of the sidebar navigation setting that shows the whole index rail: the icon of each section and the letters of its pages.',
 	},
 	icons: {
 		id: 'docs.railMode.icons',
-		defaultMessage: 'Icons',
+		defaultMessage: 'Icons only',
 		description:
 			'The option of the sidebar navigation setting that shows only the icon of each section on the index rail.',
 	},
@@ -31,8 +37,8 @@ const messages = defineMessages({
 })
 
 /**
- * The picker of the index rail in the settings: the whole rail, the icons of
- * the sections only, or no rail. The choice is stored (`RAIL_CHOICE`), so a
+ * The picker of the index rail in the settings: the rail, the rail with the
+ * icons of the sections, the icons only, or no rail. The choice is stored (`RAIL_CHOICE`), so a
  * reload and each other tab show it.
  */
 export function RailModeField() {
