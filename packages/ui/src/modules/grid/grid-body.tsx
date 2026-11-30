@@ -355,8 +355,10 @@ function renderGrouped<T>(
  * @internal
  */
 function renderWindowed<T>(props: GridBodyProps<T>, rowWindow: GridRowWindow): ReactElement {
-	return props.expansion ? (
-		<GridVirtualizedDetailBody<T> {...props} {...rowWindow} />
+	const { expansion } = props
+
+	return expansion ? (
+		<GridVirtualizedDetailBody<T> {...props} {...rowWindow} expansion={expansion} />
 	) : (
 		<GridVirtualizedBody<T> {...props} {...rowWindow} />
 	)

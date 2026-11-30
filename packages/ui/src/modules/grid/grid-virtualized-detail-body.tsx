@@ -1,7 +1,7 @@
 'use client'
 
-import { Fragment, type ReactNode, type TransitionEvent, useMemo, useRef } from 'react'
-import { EMPTY_SET } from './engine/grid-constants'
+import { Fragment, type TransitionEvent, useMemo, useRef } from 'react'
+import type { GridDetailExpansion } from './engine/grid-group/resolve'
 import { detailWindowItems, type GridDetailWindowItem } from './engine/grid-items/items'
 import { itemAriaRowIndex } from './engine/grid-row/shell'
 import { GridDetailRow } from './grid-detail-row'
@@ -21,12 +21,6 @@ import {
 } from './use-grid-window-motion'
 
 type Keys = ReadonlySet<string | number>
-
-/** The expandability of a row when the grid has no master-detail wiring. @internal */
-const NEVER_EXPANDABLE = () => false
-
-/** The detail content of a panel when the grid has no master-detail wiring. @internal */
-const renderNothing = (): ReactNode => null
 
 /**
  * The toggle mapping of the master-detail body, for {@link useGridWindowMotion}.
@@ -82,7 +76,8 @@ const detailMotionSource: GridMotionSource<Keys, Keys, string | number, string |
 }
 
 /** Props for {@link GridVirtualizedDetailBody}. @internal */
-type GridVirtualizedDetailBodyProps<T> = GridRowsProps<T> & GridItemWindowOptions
+type GridVirtualizedDetailBodyProps<T> = GridRowsProps<T> &
+	GridItemWindowOptions & { expansion: GridDetailExpansion<T> }
 
 /**
  * The master-detail body over a measured window. Each data row is an item, and
@@ -119,27 +114,22 @@ export function GridVirtualizedDetailBody<T>(props: GridVirtualizedDetailBodyPro
 		applied: expanded,
 		motions,
 		release,
-	} = useGridWindowMotion(
-		expansion?.expanded ?? EMPTY_SET,
-		detailMotionSource,
-		record,
-		props.scrollRef,
-	)
+	} = useGridWindowMotion(expansion.expanded, detailMotionSource, record, props.scrollRef)
 
-	const rowsProps = expansion ? { ...props, expansion: { ...expansion, expanded } } : props
+	const rowsProps = { ...props, expansion: { ...expansion, expanded } }
 
-	const rowExpandable = expansion?.rowExpandable
+	const { rowExpandable, indexed } = expansion
 
 	const items = useMemo(
 		() =>
 			detailWindowItems({
 				rows,
 				rowKeys,
-				expansion: { expanded, rowExpandable: rowExpandable ?? NEVER_EXPANDABLE },
+				expansion: { expanded, rowExpandable },
 				motions,
-				indexed: expansion?.indexed ?? true,
+				indexed,
 			}),
-		[rows, rowKeys, expanded, rowExpandable, motions, expansion?.indexed],
+		[rows, rowKeys, expanded, rowExpandable, motions, indexed],
 	)
 
 	const {
@@ -155,7 +145,7 @@ export function GridVirtualizedDetailBody<T>(props: GridVirtualizedDetailBodyPro
 	} = useGridItemWindow(items, props, record)
 
 	// The cursor walks each data row and each open panel.
-	useDetailCursorOrder(rows, rowKeys, expanded, rowExpandable ?? NEVER_EXPANDABLE)
+	useDetailCursorOrder(rows, rowKeys, expanded, rowExpandable)
 
 	const onRevealLand = (event: TransitionEvent<HTMLTableSectionElement>) => {
 		const item = closingEndItem(event)
@@ -202,9 +192,9 @@ export function GridVirtualizedDetailBody<T>(props: GridVirtualizedDetailBodyPro
 					<GridDetailRow<T>
 						key={item.reactKey}
 						rowKey={rowKey}
-						panelId={expansion?.panelId(rowKey)}
+						panelId={expansion.panelId(rowKey)}
 						row={row}
-						render={expansion?.render ?? renderNothing}
+						render={expansion.render}
 						colSpan={columns.length}
 						expanded={item.phase === 'open'}
 						enter={motions.get(rowKey)?.phase === 'entering'}
