@@ -548,6 +548,29 @@ describe('ContextMenu focus restore', () => {
 		expect(field).toHaveFocus()
 	})
 
+	it('returns focus to a tab stop that holds a control, not to the control', () => {
+		renderUI(
+			<ContextMenu defaults={defaults}>
+				{/* biome-ignore lint/a11y/noNoninteractiveTabindex: a tab stop that holds a control, as ChatMessageMenu makes a bubble, is the case under test */}
+				<div data-testid="group" tabIndex={0}>
+					<button type="button">Inner</button>
+				</div>
+			</ContextMenu>,
+		)
+
+		const group = screen.getByTestId('group')
+
+		act(() => group.focus())
+
+		fireEvent.keyDown(group, { key: 'ContextMenu' })
+
+		fireEvent.contextMenu(group)
+
+		closeWithEscape()
+
+		expect(group).toHaveFocus()
+	})
+
 	it('leaves focus alone after a menu that the pointer opened closes', () => {
 		const field = renderFocusedField()
 

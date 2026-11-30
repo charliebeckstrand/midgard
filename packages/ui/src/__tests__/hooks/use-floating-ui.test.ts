@@ -74,6 +74,41 @@ describe('useFloatingPanel', () => {
 		expect(focus).toHaveBeenCalledTimes(1)
 	})
 
+	it('restores focus to a returnFocusTo in the tab order, not to its descendant', () => {
+		// A tab stop that holds a control, such as a chat bubble with a citation,
+		// takes the focus itself.
+		const wrapper = document.createElement('div')
+
+		wrapper.tabIndex = 0
+
+		const button = document.createElement('button')
+
+		wrapper.appendChild(button)
+
+		const wrapperFocus = vi.spyOn(wrapper, 'focus')
+
+		const buttonFocus = vi.spyOn(button, 'focus')
+
+		const triggerRef = { current: wrapper as HTMLElement }
+
+		const { rerender } = renderHook(
+			({ open }: { open: boolean }) =>
+				useFloatingPanel({
+					placement: 'bottom-start',
+					open,
+					onOpenChange: () => {},
+					returnFocusTo: triggerRef,
+				}),
+			{ initialProps: { open: true } },
+		)
+
+		rerender({ open: false })
+
+		expect(wrapperFocus).toHaveBeenCalledTimes(1)
+
+		expect(buttonFocus).not.toHaveBeenCalled()
+	})
+
 	it('restores focus into a truncation arm without a flush inside the commit', () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
