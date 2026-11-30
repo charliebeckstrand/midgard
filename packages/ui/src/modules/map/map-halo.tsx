@@ -38,7 +38,7 @@ type MapHaloProps = {
 	scale: number
 }
 
-/** A picked line's halo: a route, a marker's connector. @internal */
+/** A picked line's halo: a route, a marker's connector, a geofence's boundary. @internal */
 export function MapHalo({ slot, d, width, scale }: MapHaloProps) {
 	return (
 		<path

@@ -28,7 +28,7 @@ const SPARE_TOLERANCE = 5e-11
 
 /**
  * What the region under a dot can spare it: the region half of the hit-target
- * rule, tested where the zone half is (`map-geofence`'s `zoneBudget` block)
+ * rule, tested where the zone half is (`map-geofence`'s `zoneSpare` block)
  * rather than only through a rendered plat.
  *
  * The plat cases in `map-hit-target` prove the wiring: that a dot on a rendered
@@ -69,7 +69,7 @@ describe('regionSpare', () => {
 		projection = resolveProjection('identity'),
 	): StaticMapGeometry => ({
 		features,
-		canonical: { projection, width: 600, height: 600, aspect: 1 },
+		canonical: { projection, height: 600 },
 		atlas: null,
 	})
 

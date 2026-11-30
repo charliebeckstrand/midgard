@@ -3,7 +3,7 @@ import { type GeoProjection, geoAlbersUsa, geoMercator } from 'd3-geo'
 import states from 'us-atlas/states-10m.json'
 import { describe, expect, it } from 'vitest'
 import type { MapFeature, MapTopology } from '../../modules/map'
-import { ALBERS_USA_ASPECT } from '../../modules/map/engine/map-constants'
+import { ALBERS_USA_ASPECT, MAP_CANONICAL_WIDTH } from '../../modules/map/engine/map-constants'
 import {
 	affineBasis,
 	areaOnly,
@@ -180,16 +180,16 @@ describe('projectAtlas + emitRegionPaths', () => {
 		expect(probed).not.toBeNull()
 
 		expect(probed?.canonical.height).toBe(canonical.height)
-
-		expect(probed?.canonical.aspect).toBe(canonical.aspect)
 	})
 
 	it('measures the aspect the albers-usa frame reserves before its atlas loads', () => {
 		// The reserve and the loaded frame must be one ratio, so the frame keeps
 		// its height when the atlas swaps in.
-		expect(probeCanonicalFit(stateFeatures, 'albers-usa')?.canonical.aspect).toBe(ALBERS_USA_ASPECT)
+		const probed = probeCanonicalFit(stateFeatures, 'albers-usa')
 
-		expect(canonical.aspect).toBe(ALBERS_USA_ASPECT)
+		expect(MAP_CANONICAL_WIDTH / (probed?.canonical.height ?? Number.NaN)).toBe(ALBERS_USA_ASPECT)
+
+		expect(MAP_CANONICAL_WIDTH / canonical.height).toBe(ALBERS_USA_ASPECT)
 	})
 
 	it('emits the canonical paths byte for byte from the folded walk', () => {

@@ -1,6 +1,8 @@
+import { renderHook } from '@testing-library/react'
 import type { MotionValue } from 'motion/react'
 import { describe, expect, it, vi } from 'vitest'
 import { Sparkline } from '../../components/sparkline'
+import { useStrokeDraw } from '../../hooks/use-stroke-draw'
 import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
@@ -163,5 +165,27 @@ describe('other animated marks under reduced motion', () => {
 		expect(revealKeys()).toEqual([])
 
 		expect([...drawn.values()].flat().filter((share) => share !== 1)).toEqual([])
+	})
+})
+
+/**
+ * The chart line, the sparkline, and the map line share one stroke draw. A
+ * switch to reduced motion mid-draw changes no animation target, so the stroke
+ * itself must stop the tween in flight.
+ */
+describe('a stroke that draws itself, when reduced motion turns on mid-draw', () => {
+	it('stops the draw in flight and puts the stroke at its drawn end', () => {
+		const { result, rerender } = renderHook(({ still }) => useStrokeDraw(still), {
+			initialProps: { still: false },
+		})
+
+		const { pathLength } = result.current
+
+		// A share part of the way along, as a tween in flight leaves it.
+		pathLength.set(0.4)
+
+		rerender({ still: true })
+
+		expect(pathLength.get()).toBe(1)
 	})
 })

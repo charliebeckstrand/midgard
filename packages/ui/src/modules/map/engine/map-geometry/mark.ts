@@ -32,7 +32,7 @@
  * hit-target rule keep the exact one.
  */
 
-import { type GeoProjection, geoArea, geoCentroid } from 'd3-geo'
+import { type GeoPermissibleObjects, type GeoProjection, geoCentroid } from 'd3-geo'
 import { round } from '../../../chart/engine/chart-coords'
 import type {
 	LngLat,
@@ -42,11 +42,11 @@ import type {
 	MapPolygons,
 	MapProjector,
 } from '../types'
+import { ringArea, SPHERE } from './winding'
 
 /**
  * {@link projectPoint} run backwards: a frame position to the lon/lat it draws
- * from, or `null` where the fit has none. That is an unfitted projection, or
- * one that cannot invert the position at all.
+ * from, or `null` where the projection cannot invert the position at all.
  *
  * `albers-usa` inverts every position. `d3-geo`'s `geoAlbersUsa` sends a
  * position outside the Alaska and Hawaii insets through the lower-48 conic.
@@ -56,8 +56,8 @@ import type {
  *
  * @internal
  */
-export function unprojectPoint(projection: GeoProjection | null, at: MapPoint2D): LngLat | null {
-	const inverted = projection?.invert?.([at.x, at.y])
+export function unprojectPoint(projection: GeoProjection, at: MapPoint2D): LngLat | null {
+	const inverted = projection.invert?.([at.x, at.y])
 
 	if (inverted == null) return null
 
@@ -65,6 +65,19 @@ export function unprojectPoint(projection: GeoProjection | null, at: MapPoint2D)
 
 	// `d3-geo` hands back a fresh pair, so it is returned rather than copied.
 	return Number.isFinite(lon) && Number.isFinite(lat) ? inverted : null
+}
+
+/**
+ * Whether a geometry draws as area rings alone: a `Polygon` or a `MultiPolygon`.
+ * It is the one area test of the module. The region buffer records only such a
+ * geometry, and the ZIP dissolve keeps only such a code, for a topology and for
+ * a feature collection alike. A type test, so a `MultiPolygon` with no polygons
+ * passes.
+ *
+ * @internal
+ */
+export function drawsArea(geometry: { type?: string } | null | undefined): boolean {
+	return geometry?.type === 'Polygon' || geometry?.type === 'MultiPolygon'
 }
 
 /**
@@ -178,6 +191,24 @@ export function lineAnchor(points: LngLat[]): LngLat[] {
 const SAME_POSITION_EPSILON = 1e-9
 
 /**
+ * The centroid of a geometry, or `null` where it has none: empty rings, or parts
+ * that cancel (antipodal points, a ring about a pole). Such a center is `NaN`,
+ * and a reader that stood on it would project nowhere.
+ *
+ * @param object - The geometry to center.
+ * @param centroid - The measure: `d3-geo`'s spherical one by default.
+ * @internal
+ */
+export function finiteCentroid(
+	object: GeoPermissibleObjects,
+	centroid: (object: GeoPermissibleObjects) => [number, number] = geoCentroid,
+): LngLat | null {
+	const [lon, lat] = centroid(object)
+
+	return Number.isFinite(lon) && Number.isFinite(lat) ? [lon, lat] : null
+}
+
+/**
  * The middle of a closed ring, as the stop list an area-shaped mark registers.
  * The cursor stands in the zone rather than on one corner of it. A list, and
  * empty where the ring has no points, so a caller passes the result straight
@@ -211,9 +242,9 @@ export function ringAnchor(ring: LngLat[]): LngLat[] {
 
 	const coordinates = closed ? ring.slice(0, -1) : ring
 
-	const [lon, lat] = geoCentroid({ type: 'MultiPoint', coordinates })
+	const center = finiteCentroid({ type: 'MultiPoint', coordinates })
 
-	return Number.isFinite(lon) && Number.isFinite(lat) ? [[lon, lat]] : [first]
+	return center === null ? [first] : [center]
 }
 
 /**
@@ -226,17 +257,6 @@ export function ringAnchor(ring: LngLat[]): LngLat[] {
  * @internal
  */
 export type MapFrameBox = { left: number; top: number; right: number; bottom: number }
-
-/**
- * What {@link ringsNear} actually reads: the boxes alone. Stated apart from
- * {@link MapAreaRing} so a caller that has finished measuring can drop the
- * vertex arrays, and keep placing dots against what is left. An area can run
- * to thousands of points, and holding them for a box test is the whole shape
- * retained to read four numbers.
- *
- * @internal
- */
-export type MapAreaBox = Pick<MapAreaRing, 'box'>
 
 /**
  * One of an area's projected rings: the frame points it draws through, and the
@@ -287,7 +307,7 @@ export function boxNear(box: MapFrameBox, at: MapPoint2D, margin: number): boole
  *
  * @internal
  */
-export function ringsNear(rings: readonly MapAreaBox[], at: MapPoint2D, margin: number): boolean {
+export function ringsNear(rings: readonly MapAreaRing[], at: MapPoint2D, margin: number): boolean {
 	// A loop rather than `some`: every dot on a map asks this of every zone, and a
 	// callback would be a fresh allocation per call rather than per zone.
 	for (const { box } of rings) {
@@ -438,9 +458,6 @@ export function areaReach(rings: readonly Pick<MapAreaRing, 'points'>[]): number
 	return widest
 }
 
-/** The sphere's whole area in steradians: what a backwards ring measures against. @internal */
-const WHOLE_SPHERE_STERADIANS = 4 * Math.PI
-
 /**
  * The middle of an area's largest polygon, as the stop list a multi-part mark
  * registers. {@link ringAnchor}'s contract for the shape that holds more than
@@ -470,9 +487,9 @@ export function areaAnchor(polygons: MapPolygons): LngLat[] {
 
 		if (outer === undefined || outer.length === 0) continue
 
-		const area = geoArea({ type: 'Polygon', coordinates: [outer] })
+		const area = ringArea(outer)
 
-		const enclosed = Math.min(area, WHOLE_SPHERE_STERADIANS - area)
+		const enclosed = Math.min(area, SPHERE - area)
 
 		if (enclosed > widestArea) {
 			widestArea = enclosed

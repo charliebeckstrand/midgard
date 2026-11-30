@@ -155,14 +155,9 @@ export function featureBounds(shape: MapFeature): MapBounds | null {
 	return box
 }
 
-/** The grid column a longitude falls in. @internal */
-function columnAt(lon: number): number {
-	return Math.floor(lon / CELL_DEGREES)
-}
-
-/** The grid row a latitude falls in. @internal */
-function rowAt(lat: number): number {
-	return Math.floor(lat / CELL_DEGREES)
+/** The grid column a longitude falls in, or the grid row a latitude falls in. @internal */
+function cellAt(degrees: number): number {
+	return Math.floor(degrees / CELL_DEGREES)
 }
 
 /**
@@ -185,13 +180,13 @@ export function buildRegionIndex(features: MapFeature[]): MapRegionIndex {
 		// one cell still spans two of them wherever it crosses the line between
 		// them, and a region bucketed by its width alone would be missing from the
 		// cell its own ground covers.
-		const firstColumn = columnAt(box.west)
+		const firstColumn = cellAt(box.west)
 
-		const lastColumn = columnAt(box.east)
+		const lastColumn = cellAt(box.east)
 
-		const firstRow = rowAt(box.south)
+		const firstRow = cellAt(box.south)
 
-		const lastRow = rowAt(box.north)
+		const lastRow = cellAt(box.north)
 
 		if ((lastColumn - firstColumn + 1) * (lastRow - firstRow + 1) > MAX_CELLS_PER_REGION) {
 			oversized.push(region)
@@ -271,7 +266,7 @@ export function regionAt(index: MapRegionIndex, features: MapFeature[], at: LngL
 		return -1
 	}
 
-	const found = holder(index.cells.get(cellKey(columnAt(at[0]), rowAt(at[1]))) ?? [])
+	const found = holder(index.cells.get(cellKey(cellAt(at[0]), cellAt(at[1]))) ?? [])
 
 	return found === -1 ? holder(index.oversized) : found
 }
@@ -307,16 +302,16 @@ export function* regionsMeeting(index: MapRegionIndex, box: MapBounds): Generato
 		if (meets(region)) yield region
 	}
 
-	const firstColumn = columnAt(box.west)
+	const firstColumn = cellAt(box.west)
 
-	const lastColumn = columnAt(box.east)
+	const lastColumn = cellAt(box.east)
 
-	const lastRow = rowAt(box.north)
+	const lastRow = cellAt(box.north)
 
 	// The loop is written out at both sites rather than delegated to a shared inner
 	// generator. `yield*` builds a generator per delegation, and a query box can
 	// span tens of cells, so the helper cost one object per cell to save four lines.
-	for (let row = rowAt(box.south); row <= lastRow; row++) {
+	for (let row = cellAt(box.south); row <= lastRow; row++) {
 		for (let column = firstColumn; column <= lastColumn; column++) {
 			for (const region of index.cells.get(cellKey(column, row)) ?? []) {
 				if (meets(region)) yield region

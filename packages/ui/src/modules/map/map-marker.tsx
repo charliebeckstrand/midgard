@@ -3,6 +3,7 @@
 import { useCallback, useId, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/map'
+import { useMapPlat } from './context'
 import { markTargets } from './engine/map-cluster/crowd'
 import { ownGround } from './engine/map-cluster/ground'
 import { PIN_RADIUS, ROUTE_STROKE_WIDTH } from './engine/map-constants'
@@ -74,10 +75,32 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 
 	const points = useMemo<LngLat[]>(() => (path && path.length > 0 ? path : pins), [path, pins])
 
+	// The projector, read here rather than off the registration below: the stop this marker
+	// registers depends on whether it draws, so the leg and the pins resolve before the
+	// registration does.
+	const { project } = useMapPlat()
+
+	// Memoized so a re-render for the dim, the pick, or the zoom scale does not
+	// re-project and re-stringify the whole connector.
+	// `points` holds through the memo above whatever shape the caller writes, and
+	// `project` identity holds until the measured refit.
+	const d = useMemo(() => linePath(points, project), [points, project])
+
+	// Memoized rather than called inline, because `projectPoint` hands back a fresh
+	// `{ x, y }` per call, so an unmemoized pin is a new identity every render and
+	// the target memo below, whose deps they are, would never hold.
+	const from = useMemo(() => project(pins[0]), [project, pins])
+
+	const to = useMemo(() => project(pins[1]), [project, pins])
+
+	// A marker that draws no leg and no pin takes no stop, so the cursor only stands where the map
+	// draws. Keyed on whether it draws, so a refit keeps the identity.
+	const drawn = d !== '' || from !== null || to !== null
+
 	// The keyboard stands on the middle of the leg, and the dot pool holds the two pins. Each is
 	// held on what it reads, because a new identity of `dots` tells the plat's pool that the pins
 	// moved.
-	const stops = useCallback(() => lineAnchor(points), [points])
+	const stops = useCallback(() => (drawn ? lineAnchor(points) : []), [drawn, points])
 
 	const dots = useCallback(
 		(): MapEntryDot[] => pins.map((at) => ({ at, radius: PIN_RADIUS })),
@@ -87,7 +110,6 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 	const {
 		slot,
 		hidden,
-		project,
 		spare,
 		unitsPerPixel,
 		animate,
@@ -103,19 +125,6 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 		stops,
 		dots,
 	})
-
-	// Memoized so a re-render for the dim, the pick, or the zoom scale does not
-	// re-project and re-stringify the whole connector.
-	// `points` holds through the memo above whatever shape the caller writes, and
-	// `project` identity holds until the measured refit.
-	const d = useMemo(() => linePath(points, project), [points, project])
-
-	// Memoized rather than called inline, because `projectPoint` hands back a fresh
-	// `{ x, y }` per call, so an unmemoized pin is a new identity every render and
-	// the target memo below, whose deps they are, would never hold.
-	const from = useMemo(() => project(pins[0]), [project, pins])
-
-	const to = useMemo(() => project(pins[1]), [project, pins])
 
 	// The shared rule, over the pair at once. Memoized above the guard rather than
 	// resolved below it. Below, a toggled-off marker paid nothing. But the mark
@@ -153,7 +162,7 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 		return [clip(from, `${clipId}-start-hit`), clip(to, `${clipId}-end-hit`)] as const
 	}, [from, to, neighbors, unitsPerPixel, clipId])
 
-	if (slot === undefined || hidden || (d === '' && from === null && to === null)) return null
+	if (slot === undefined || hidden || !drawn) return null
 
 	const paint = k.series[slot]
 

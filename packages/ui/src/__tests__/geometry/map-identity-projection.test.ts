@@ -51,7 +51,7 @@ describe("'identity' projection", () => {
 
 		// The frame height is on the grid of the region paths, so the two files
 		// come to the same ratio although they are quantized apart.
-		expect(flat?.aspect).toBe(round?.aspect)
+		expect(flat?.height).toBe(round?.height)
 	})
 
 	it('draws from the projected buffer, the same path as the direct walk', () => {

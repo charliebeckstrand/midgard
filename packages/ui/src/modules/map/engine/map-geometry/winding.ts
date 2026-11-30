@@ -27,7 +27,7 @@ type Ring = number[][]
 const HALF_SPHERE = 2 * Math.PI
 
 /** The whole sphere in steradians: reversing a ring flips its area to `SPHERE − area`. @internal */
-const SPHERE = 4 * Math.PI
+export const SPHERE = 4 * Math.PI
 
 /**
  * Area below which a ring is junk under either winding. A collinear, zero-area
@@ -42,7 +42,7 @@ const SPHERE = 4 * Math.PI
 const DEGENERATE_AREA_EPSILON = 1e-9
 
 /** A single ring's spherical area, measured as its own polygon. @internal */
-function ringArea(ring: Ring): number {
+export function ringArea(ring: Ring): number {
 	return geoArea({ type: 'Polygon', coordinates: [ring] })
 }
 
@@ -191,7 +191,7 @@ function planarSide(ring: Ring): 'small' | 'large' | null {
 function rewindRing(ring: Ring, exterior: boolean): Ring | null {
 	const side = planarSide(ring)
 
-	if (side !== null) return misWound(side, exterior) ? reversed(ring) : ring
+	if (side !== null) return misWound(side, exterior) ? ring.toReversed() : ring
 
 	const area = ringArea(ring)
 
@@ -199,7 +199,7 @@ function rewindRing(ring: Ring, exterior: boolean): Ring | null {
 
 	const measured = sphericalSide(area)
 
-	return measured !== null && misWound(measured, exterior) ? reversed(ring) : ring
+	return measured !== null && misWound(measured, exterior) ? ring.toReversed() : ring
 }
 
 /**
@@ -222,11 +222,6 @@ function sphericalSide(area: number): 'small' | 'large' | null {
  */
 function misWound(side: 'small' | 'large', exterior: boolean): boolean {
 	return exterior ? side === 'large' : side === 'small'
-}
-
-/** A ring in the opposite winding, cloned so the caller's coordinates are never mutated. */
-function reversed(ring: Ring): Ring {
-	return ring.toReversed()
 }
 
 /**

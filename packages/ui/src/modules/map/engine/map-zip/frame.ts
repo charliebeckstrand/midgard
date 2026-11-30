@@ -30,13 +30,13 @@
  * decides which side such a code counts for.
  */
 
-import { geoCentroid } from 'd3-geo'
 import {
 	featureBounds,
 	type MapRegionIndex,
 	regionAt,
 	regionsMeeting,
 } from '../map-geometry/locate'
+import { finiteCentroid } from '../map-geometry/mark'
 import { rewindFeatures } from '../map-geometry/winding'
 import type { MapFeature, MapFeatureCollection } from '../types'
 
@@ -80,9 +80,9 @@ export function coverageGroups(
 
 		if (wound.geometry === null) continue
 
-		const at = geoCentroid(wound.geometry)
+		const at = finiteCentroid(wound.geometry)
 
-		if (!Number.isFinite(at[0]) || !Number.isFinite(at[1])) continue
+		if (at === null) continue
 
 		const region = regionAt(index, regions, at)
 

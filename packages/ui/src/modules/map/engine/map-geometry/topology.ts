@@ -29,13 +29,18 @@ export function topologyObject(
 }
 
 /**
- * Normalizes what `topojson-client` hands back to a feature list. It returns a
- * collection for a geometry collection and a lone feature for a lone geometry,
+ * Decodes one object of a topology to a feature list. `topojson-client` returns
+ * a collection for a geometry collection and a lone feature for a lone geometry,
  * and no caller cares which.
  *
  * @internal
  */
-export function decodedFeatures(decoded: ReturnType<typeof feature>): MapFeature[] {
+export function decodedFeatures(topology: MapTopology, object: object): MapFeature[] {
+	const decoded = feature(
+		topology as unknown as Parameters<typeof feature>[0],
+		object as Parameters<typeof feature>[1],
+	)
+
 	return (decoded.type === 'FeatureCollection'
 		? decoded.features
 		: [decoded]) as unknown as MapFeature[]
@@ -53,12 +58,5 @@ export function geographyFeatures(geography: MapGeography, objectName?: string):
 
 	const object = topologyObject(geography, objectName)
 
-	if (!object) return []
-
-	return decodedFeatures(
-		feature(
-			geography as unknown as Parameters<typeof feature>[0],
-			object as Parameters<typeof feature>[1],
-		),
-	)
+	return object ? decodedFeatures(geography, object) : []
 }
