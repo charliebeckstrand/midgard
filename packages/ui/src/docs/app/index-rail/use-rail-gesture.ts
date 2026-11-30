@@ -17,8 +17,12 @@ export const HOLD_DELAY = 250
  */
 export type Aim = { section: string; from: number }
 
-/** One gesture on the rail: the top of the track, the band of each mark, and the key of the entry that the gesture selected last. */
-type Gesture = { top: number; bands: Band[]; key?: string }
+/**
+ * One gesture on the rail: the top of the track, the band of each mark,
+ * whether a mouse makes it, and the key of the entry that the gesture
+ * selected last.
+ */
+type Gesture = { top: number; bands: Band[]; mouse: boolean; key?: string }
 
 /**
  * The band of each mark of `entries` on `track`, in the order of the rail. A
@@ -42,9 +46,11 @@ function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
 /**
  * The gestures of the index rail on its track, for `entries`. A press selects
  * the entry under it, and a slide follows the pointer from mark to mark. Each
- * selection calls `onSelect`. The bubble shows when the gesture slides to a
- * second entry, or when it stays for {@link HOLD_DELAY}. `at` is the center
- * of the selected mark, from the top of the track.
+ * selection calls `onSelect`, and the entry of the last selection is
+ * `selected`. The bubble shows when the gesture slides to a
+ * second entry, or when it stays for {@link HOLD_DELAY}. The entry under a
+ * mouse is `pointed`, also while the mouse presses, and it shows its bubble. `at` is the
+ * center of the selected or the pointed mark, from the top of the track.
  *
  * The rail is `revealed` with the bubble, or while a mouse is on the track.
  * Thus a tap jumps with no flash of the dots, and a hold or a slide shows
@@ -64,7 +70,14 @@ export function useRailGesture(
 
 	const [at, setAt] = useState(0)
 
+	// The key of the entry that the last press or slide selected. Its bubble
+	// shows, also as the bubble fades after the gesture.
+	const [selected, setSelected] = useState<string | undefined>(undefined)
+
 	const [hovered, setHovered] = useState(false)
+
+	// The key of the entry under a mouse that is not pressed. Its bubble shows.
+	const [pointed, setPointed] = useState<string | undefined>(undefined)
 
 	const [aim, setAim] = useState<Aim | undefined>(undefined)
 
@@ -116,16 +129,31 @@ export function useRailGesture(
 
 		current.key = band.key
 
+		setSelected(band.key)
+
+		// A mouse points at the mark that it holds, so the hover follows the slide.
+		if (current.mouse) setPointed(band.key)
+
 		setAt((band.top + band.bottom) / 2 - current.top)
 
 		onSelect(entry)
 	}
 
-	// Aims at the entry under a mouse that is not pressed.
+	// Aims at the entry under a mouse that is not pressed, and points the bubble at it.
 	const hover = (event: PointerEvent<HTMLDivElement>) => {
-		const entry = findEntry(bandAt(event.clientY, measure(event.currentTarget, entries)))
+		const track = event.currentTarget
 
-		if (entry) aimAt(entry)
+		const band = bandAt(event.clientY, measure(track, entries))
+
+		const entry = findEntry(band)
+
+		if (!band || !entry) return
+
+		aimAt(entry)
+
+		setPointed(band.key)
+
+		setAt((band.top + band.bottom) / 2 - track.getBoundingClientRect().top)
 	}
 
 	const end = (event: PointerEvent<HTMLDivElement>) => {
@@ -153,7 +181,11 @@ export function useRailGesture(
 			setHovered(true)
 		},
 		onPointerLeave: (event: PointerEvent<HTMLDivElement>) => {
-			if (event.pointerType === 'mouse') setHovered(false)
+			if (event.pointerType !== 'mouse') return
+
+			setHovered(false)
+
+			setPointed(undefined)
 		},
 		onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
 			if (!press.claim(event)) return
@@ -166,9 +198,14 @@ export function useRailGesture(
 			gesture.current = {
 				top: track.getBoundingClientRect().top,
 				bands: measure(track, entries),
+				mouse: event.pointerType === 'mouse',
 			}
 
 			setAim(undefined)
+
+			// A touch or a pen selects the entry, and its bubble follows the rules of a
+			// press. A mouse keeps its hover through the press (`select`).
+			if (event.pointerType !== 'mouse') setPointed(undefined)
 
 			hold.set(() => setBubble(true), HOLD_DELAY)
 
@@ -193,6 +230,8 @@ export function useRailGesture(
 		revealed: bubble || hovered ? aim?.section : undefined,
 		from: aim?.from ?? -1,
 		bubble,
+		selected,
+		pointed,
 		at,
 		handlers,
 	}

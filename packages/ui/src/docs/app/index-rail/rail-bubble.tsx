@@ -8,9 +8,9 @@ import { sectionIcon } from '../section-icon.tsx'
 import type { RailEntry } from './model.ts'
 
 /**
- * The bubble of a gesture on the index rail, at the side of the rail. A dot
- * has no letter, and a touch covers the mark under the finger, so the bubble
- * shows the `entry` of the gesture: the icon of its section, and its letter
+ * The bubble of a gesture or of a mouse on the index rail, at the side of the
+ * rail. A dot has no letter, and a touch covers the mark under the finger, so
+ * the bubble shows the `entry` of the gesture or of the mouse: the icon of its section, and its letter
  * or the name of its section. Its center is `at` px from the top of the track.
  */
 export function RailBubble({
