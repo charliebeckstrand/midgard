@@ -68,6 +68,7 @@ export function Checkbox({
 	checked,
 	defaultChecked,
 	onChange,
+	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: CheckboxProps) {
@@ -80,8 +81,8 @@ export function Checkbox({
 	const group = useCheckboxGroup()
 
 	// A bare checkbox of a group in a `<Field>` sees the Control of the Field. The
-	// id and the description of that Control are for the group, so the checkbox
-	// keeps only its own, as a radio of a RadioGroup does. In a group, the
+	// id, the label, and the description of that Control are for the group, so
+	// the checkbox keeps only its own, as a radio of a RadioGroup does. In a group, the
 	// `required` state of a Control is for the group, so only the prop of the
 	// checkbox makes it required.
 	const controlId = useControl()?.id
@@ -94,18 +95,22 @@ export function Checkbox({
 		required: resolvedRequired,
 		readOnly: resolvedReadOnly,
 		validation,
+		'aria-labelledby': controlledLabelledBy,
 		'aria-describedby': controlledDescribedBy,
 	} = useControlProps({
 		id: groupField ? undefined : id,
 		disabled,
 		required: group ? required === true : required,
 		readOnly,
+		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 		invalid: boundInvalid,
 		explicitInvalid: invalid,
 	})
 
 	const resolvedId = groupField ? id : controlledId
+
+	const resolvedLabelledBy = groupField ? ariaLabelledBy : controlledLabelledBy
 
 	const resolvedDescribedBy = groupField ? ariaDescribedBy : controlledDescribedBy
 
@@ -182,6 +187,7 @@ export function Checkbox({
 					defaultChecked={resolvedChecked === undefined ? defaultChecked : undefined}
 					onChange={handleChange}
 					aria-readonly={ariaAttr(resolvedReadOnly)}
+					aria-labelledby={resolvedLabelledBy}
 					aria-describedby={resolvedDescribedBy}
 					{...validation}
 					className={slots.input}

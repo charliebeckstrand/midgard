@@ -17,23 +17,25 @@ export function serializeMarkdown(doc: Node): string {
 }
 
 /**
- * The plain text of a copy. A slice in one code block is its code, so a line
- * that the reader copies from a code block pastes as the field shows it, such
- * as into a terminal. Each other slice is its Markdown, so a paste into a
- * field keeps its formatting.
+ * The plain text of a copy. A slice in one textblock is the inline content of
+ * that block: the code of a code block, so a line that the reader copies
+ * pastes as the field shows it, such as into a terminal, and the inline
+ * Markdown of each other block, so a word of a heading or a list item does not
+ * paste as a heading or an item. Each other slice is its Markdown, so a paste
+ * into a field keeps its formatting.
  *
  * @internal
  */
 export function clipboardText(slice: Slice): string {
 	let content = slice.content
 
-	// The code block is in the slice when each node above it is open on both sides.
+	// The textblock is in the slice when each node above it is open on both sides.
 	for (let depth = 0; depth < Math.min(slice.openStart, slice.openEnd); depth++) {
 		const only = content.childCount === 1 ? content.firstChild : null
 
 		if (!only) break
 
-		if (only.type.spec.code) return only.textContent
+		if (only.isTextblock) return only.type.spec.code ? only.textContent : inline(only, undefined)
 
 		content = only.content
 	}

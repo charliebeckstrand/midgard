@@ -33,7 +33,6 @@ import {
 	type VirtualItemSource,
 	virtualTopMatchIndex,
 } from '../../hooks/a11y/use-a11y-roving'
-import { useAriaIds } from '../../hooks/use-aria-ids'
 import { useEmptyResults } from '../../hooks/use-empty-results'
 import type { FloatingPlacement } from '../../hooks/use-floating-panel'
 import { useFloatingUI } from '../../hooks/use-floating-ui'
@@ -520,15 +519,6 @@ export function Combobox<T>({
 
 	const surface = useControlSurface()
 
-	// The name of the panel. An `aria-labelledby` hides the native label of the
-	// Field, so the Field label joins it. The `<Input>` beneath runs the same
-	// merge for the input.
-	const labelledBy = useAriaIds(ariaLabelledby && control?.labelledBy, ariaLabelledby)
-
-	// In the accessible name, `aria-labelledby` wins over `aria-label`. The input
-	// and the panel use the same rule, so both take one name.
-	const resolvedLabel = labelledBy ? undefined : ariaLabel
-
 	// Derived per render: while no value is held on either channel, clicking the
 	// selected option clears it. Resolved here and not as a parameter default,
 	// which the React Compiler cannot reorder.
@@ -569,6 +559,9 @@ export function Combobox<T>({
 		required: resolvedRequired,
 		invalid: resolvedInvalid,
 		autoComplete: resolvedAutoComplete,
+		// The name of the panel. The `<Input>` beneath runs the same merge for the
+		// input.
+		'aria-labelledby': labelledBy,
 	} = useControlProps({
 		id,
 		autoComplete,
@@ -577,7 +570,12 @@ export function Combobox<T>({
 		required,
 		invalid: boundInvalid,
 		explicitInvalid: invalid,
+		'aria-labelledby': ariaLabelledby,
 	})
+
+	// In the accessible name, `aria-labelledby` wins over `aria-label`. The input
+	// and the panel use the same rule, so both take one name.
+	const resolvedLabel = labelledBy ? undefined : ariaLabel
 
 	const scope = useControlScope(name, resolvedId)
 

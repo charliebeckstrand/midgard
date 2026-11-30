@@ -122,6 +122,7 @@ export function Slider({
 	name,
 	onBlur,
 	ref,
+	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: SliderProps) {
@@ -157,6 +158,7 @@ export function Slider({
 		id,
 		disabled,
 		readOnly,
+		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 		invalid: boundInvalid,
 		explicitInvalid: invalid,
@@ -172,6 +174,7 @@ export function Slider({
 			ref={setRef}
 			id={scope.id}
 			disabled={controlProps.disabled}
+			aria-labelledby={controlProps['aria-labelledby']}
 			aria-describedby={controlProps['aria-describedby']}
 			aria-readonly={ariaAttr(controlProps.readOnly)}
 			{...invalidAttrs(controlProps.invalid)}

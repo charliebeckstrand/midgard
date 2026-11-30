@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { splitBlock } from 'prosemirror-commands'
+import { history, undo } from 'prosemirror-history'
 import { undoInputRule } from 'prosemirror-inputrules'
 import type { Node as ProseMirrorNode } from 'prosemirror-model'
 import { EditorState, TextSelection } from 'prosemirror-state'
@@ -163,7 +164,10 @@ describe('the fence rule on Enter', () => {
 describe('a typed web address', () => {
 	/** A view of `source` with the caret at its end, after a type of each character of `keys`. */
 	function typed(source: string, keys = ''): EditorView {
-		let state = EditorState.create({ doc: parseMarkdown(source), plugins: [wysiwygInputRules()] })
+		let state = EditorState.create({
+			doc: parseMarkdown(source),
+			plugins: [wysiwygInputRules(), history()],
+		})
 
 		state = state.apply(state.tr.setSelection(TextSelection.atEnd(state.doc)))
 
@@ -237,12 +241,25 @@ describe('a typed web address', () => {
 	})
 
 	it('links the address before the caret on Enter, then runs the key', () => {
-		const view = typed('https://example.com')
+		const view = typed('', 'https://example.com')
 
 		expect(linkThen(splitBlock)(view.state, view.dispatch, view)).toBe(true)
 
 		expect(view.state.doc.childCount).toBe(2)
 
 		expect(links(view.state.doc)).toEqual([['https://example.com', 'https://example.com']])
+	})
+	it('takes back the link and the key in one undo, as for a space', () => {
+		const view = typed('', 'https://example.com')
+
+		linkThen(splitBlock)(view.state, view.dispatch, view)
+
+		undo(view.state, view.dispatch)
+
+		expect(view.state.doc.childCount).toBe(1)
+
+		expect(links(view.state.doc)).toEqual([])
+
+		expect(view.state.doc.textContent).toBe('https://example.com')
 	})
 })

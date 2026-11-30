@@ -39,16 +39,31 @@ function isSkippedRadio(element: HTMLElement): boolean {
 }
 
 /**
- * The elements of `root` in the tab order, in document order.
+ * Whether `element`, a match of {@link FOCUSABLE_SELECTOR}, is in the tab order.
  *
  * @remarks
- * {@link FOCUSABLE_SELECTOR} is the first filter. The filter then drops a
+ * {@link FOCUSABLE_SELECTOR} is the first filter. This filter then drops a
  * control with `tabindex="-1"`, a hidden input, and a control that `:disabled`
  * matches. The last case includes a control that an ancestor
  * `<fieldset disabled>` disables, which the browser also skips. The filter
  * also drops each unchecked radio of a set that has a checked radio, because
  * the checked radio is the Tab stop of the set.
  *
+ * @internal
+ */
+export function isTabbable(element: HTMLElement): boolean {
+	return (
+		!element.matches(':disabled') &&
+		element.tabIndex >= 0 &&
+		!(element instanceof HTMLInputElement && element.type === 'hidden') &&
+		!isSkippedRadio(element)
+	)
+}
+
+/**
+ * The elements of `root` in the tab order ({@link isTabbable}), in document order.
+ *
+ * @remarks
  * `querySelectorAll` gives the elements in document order, also for a selector
  * list, and a caller reads the first or the last element.
  *
@@ -59,11 +74,5 @@ function isSkippedRadio(element: HTMLElement): boolean {
 export function getTabbableElements(root: Element | null): HTMLElement[] {
 	if (!root) return []
 
-	return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-		(element) =>
-			!element.matches(':disabled') &&
-			element.tabIndex >= 0 &&
-			!(element instanceof HTMLInputElement && element.type === 'hidden') &&
-			!isSkippedRadio(element),
-	)
+	return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(isTabbable)
 }

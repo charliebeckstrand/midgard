@@ -7,6 +7,7 @@ import {
 	useEffectEvent,
 	useLayoutEffect,
 	useRef,
+	useState,
 } from 'react'
 import { announce } from '../../core/announcer'
 import { useRunMounted } from '../../hooks/use-run-mounted'
@@ -176,9 +177,16 @@ export function useGridEditSweep<T>({
 	// nothing and announces nothing.
 	const runMounted = useRunMounted()
 
-	// The refused rows that a settle asked `rows` to open again. `bump` forces
-	// the render that tells an applied write from a declined one.
-	const awaitingReopenRef = useRef(new Set<string | number>())
+	// The refused rows that a settle asked `rows` to open again, each with the
+	// number of its request. The request is state, so it forces the render that
+	// tells an applied write from a declined one. A row is judged only in that
+	// render: a settle that `runMounted` holds runs in an effect of the commit
+	// that shows the grid, and that commit cannot answer it yet.
+	const awaitingReopenRef = useRef(new Map<string | number, number>())
+
+	const reopenCountRef = useRef(0)
+
+	const [reopenRequest, setReopenRequest] = useState(0)
 
 	// The announcements of the effects below. An effect event reads the newest
 	// intl, so a change of locale does not run an effect again.
@@ -242,11 +250,15 @@ export function useGridEditSweep<T>({
 	useEffect(() => {
 		const awaiting = awaitingReopenRef.current
 
-		if (awaiting.size === 0) return
+		const declined = new Set<string | number>()
 
-		const declined = new Set([...awaiting].filter((rowKey) => !editableRows.has(rowKey)))
+		for (const [rowKey, request] of awaiting) {
+			if (request > reopenRequest) continue
 
-		awaiting.clear()
+			awaiting.delete(rowKey)
+
+			if (!editableRows.has(rowKey)) declined.add(rowKey)
+		}
 
 		if (declined.size === 0) return
 
@@ -263,7 +275,7 @@ export function useGridEditSweep<T>({
 
 			announceDiscard(dropped)
 		}
-	})
+	}, [drafts, editableRows, reopenRequest, activeEditStore])
 
 	// Settles one async batch. An accepted draft leaves the store, and the cell
 	// reads the row again. A refused draft is staged again, with its error, and
@@ -306,13 +318,13 @@ export function useGridEditSweep<T>({
 			}
 
 			if (failed.length > 0 && !cellScoped && !editableRowsRef.current.has(rowKey)) {
-				awaitingReopenRef.current.add(rowKey)
+				const request = ++reopenCountRef.current
+
+				awaitingReopenRef.current.set(rowKey, request)
 
 				setEditableRows((prev) => new Set(prev ?? EMPTY_SET).add(rowKey))
 
-				// A render must follow even when a controlled `rows` declines the
-				// write, so the check above sees the decline.
-				bump()
+				setReopenRequest(request)
 			}
 		},
 		[
@@ -324,7 +336,6 @@ export function useGridEditSweep<T>({
 			setEditableRows,
 			recordEntry,
 			restoreStep,
-			bump,
 			tallySettle,
 		],
 	)
@@ -350,7 +361,9 @@ export function useGridEditSweep<T>({
 
 	// Settles each save whose row this sweep closed: at once for a commit that
 	// ran, or when the async batches of its row settle. The batch settles its
-	// drafts first, so a refused row is open again when the save settles.
+	// drafts first, so a refused row is open again when the save settles. Both
+	// settles go through `runMounted`, which keeps that order while a hidden
+	// Activity holds the grid.
 	const settleSaves = useEffectEvent((inFlight: readonly InFlightBatch[]) => {
 		for (const [rowKey, waiters] of saveWaitersRef.current) {
 			if (editableRows.has(rowKey)) continue
@@ -366,7 +379,7 @@ export function useGridEditSweep<T>({
 				.map((batch) => batch.result)
 
 			if (results.length === 0) settle()
-			else void Promise.allSettled(results).then(settle)
+			else void Promise.allSettled(results).then(() => runMounted(settle))
 		}
 	})
 

@@ -24,6 +24,7 @@ import {
 	present,
 	renderUI,
 	setupUser,
+	waitFor,
 } from '../helpers'
 import {
 	editorsIn,
@@ -1946,6 +1947,58 @@ describe('Grid async commit', () => {
 		expect(bySlot(view.container, 'grid-edit-pending')).toBeNull()
 
 		await expectAnnouncement('Name updated for row 1')
+	})
+
+	// The held settle runs in an effect of the commit that shows the grid. The
+	// request to open the refused row again is judged in the render that it
+	// makes, so the refused draft stays.
+	it('opens a refused row again when its batch settles while a hidden Activity holds the grid', async () => {
+		const flight = deferred<GridCellRefusal[] | undefined>()
+
+		const onCommit = vi.fn(() => flight.promise)
+
+		const ui = (mode: 'visible' | 'hidden') => (
+			<Activity mode={mode}>
+				<Grid
+					columns={sessionColumns}
+					rows={sessionRows}
+					getKey={(row) => row.id}
+					editable={{ session: 'managed', onCommit }}
+				/>
+			</Activity>
+		)
+
+		const view = renderUI(ui('visible'))
+
+		const cell = () =>
+			present(
+				view.container.querySelector<HTMLElement>('td[data-grid-col="name"]'),
+				'the name cell',
+			)
+
+		fireEvent.doubleClick(cell())
+
+		const input = getSlot<HTMLInputElement>(view.container, 'grid-edit-input')
+
+		fireEvent.change(input, { target: { value: 'Alicia' } })
+
+		fireEvent.keyDown(input, { key: 'Enter' })
+
+		expect(cell()).toHaveAttribute('aria-busy', 'true')
+
+		view.rerender(ui('hidden'))
+
+		await act(async () => flight.resolve([{ rowKey: 1, columnId: 'name', error: 'Name taken' }]))
+
+		view.rerender(ui('visible'))
+
+		const editor = await waitFor(() => getSlot<HTMLInputElement>(cell(), 'grid-edit-input'))
+
+		expect(editor.value).toBe('Alicia')
+
+		expect(editor).toHaveAttribute('aria-invalid', 'true')
+
+		await expectAnnouncement('Name not saved for row 1')
 	})
 
 	it('runs two batches of one cell-scoped session at once, and settles each on its own', async () => {

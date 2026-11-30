@@ -1,5 +1,5 @@
 import '../setup/grid-modules'
-import { useState } from 'react'
+import { Activity, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	Grid,
@@ -11,6 +11,7 @@ import {
 } from '../../modules/grid'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
 import {
+	act,
 	bySlot,
 	deferred,
 	present,
@@ -37,7 +38,8 @@ const columns: GridColumn<Row>[] = [
 /**
  * A grid on a phone, with a button that opens row 1 as the pencil of a
  * consumer does. The phone is a stubbed media query: no hover and a narrow
- * viewport, as for the drawer of the DatePicker.
+ * viewport, as for the drawer of the DatePicker. An `<Activity>` holds the
+ * grid, and `hide` and `show` change its mode.
  */
 function renderPhoneGrid(
 	editable: Partial<GridEditableConfig> = {},
@@ -49,7 +51,7 @@ function renderPhoneGrid(
 
 	const onCommit = vi.fn<(changes: GridCellChange[]) => void>()
 
-	function Harness() {
+	function Harness({ mode }: { mode: 'visible' | 'hidden' }) {
 		const [editing, setEditing] = useState<Set<string | number>>(new Set())
 
 		return (
@@ -57,21 +59,27 @@ function renderPhoneGrid(
 				<button type="button" onClick={() => setEditing(new Set([1]))}>
 					edit-1
 				</button>
-				<Grid
-					columns={gridColumns}
-					rows={rows}
-					getKey={(row) => row.id}
-					editable={{ rows: editing, onRowsChange: setEditing, onCommit, ...editable }}
-				/>
+				<Activity mode={mode}>
+					<Grid
+						columns={gridColumns}
+						rows={rows}
+						getKey={(row) => row.id}
+						editable={{ rows: editing, onRowsChange: setEditing, onCommit, ...editable }}
+					/>
+				</Activity>
 			</>
 		)
 	}
 
-	const view = renderUI(<Harness />)
+	const view = renderUI(<Harness mode="visible" />)
 
 	const editRow1 = () => user.click(screen.getByRole('button', { name: 'edit-1' }))
 
-	return { ...view, user, onCommit, editRow1 }
+	const hide = () => view.rerender(<Harness mode="hidden" />)
+
+	const show = () => view.rerender(<Harness mode="visible" />)
+
+	return { ...view, user, onCommit, editRow1, hide, show }
 }
 
 describe('Grid editing on a phone', () => {
@@ -239,6 +247,41 @@ describe('Grid editing on a phone', () => {
 		const open = screen.getByRole('dialog')
 
 		expect(within(open).getByRole('textbox', { name: 'Name' })).toHaveValue('Alicex')
+	})
+
+	// A hidden Activity holds the settle of the batch until the grid shows
+	// again. The save settles after the batch, so it reads the refusal and
+	// opens the row again.
+	it('opens the row again for a refusal that settles while a hidden Activity holds the grid', async () => {
+		const commit = deferred<GridCellRefusal[]>()
+
+		const onCommit = vi.fn(() => commit.promise)
+
+		const { user, editRow1, hide, show } = renderPhoneGrid({ onCommit })
+
+		await editRow1()
+
+		await user.type(within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Name' }), 'x')
+
+		await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Save/ }))
+
+		hide()
+
+		await act(async () =>
+			commit.resolve([{ rowKey: 1, columnId: 'name', error: 'Enter a different name.' }]),
+		)
+
+		show()
+
+		await waitFor(() =>
+			expect(
+				within(screen.getByRole('dialog')).getByText('Enter a different name.'),
+			).toBeInTheDocument(),
+		)
+
+		expect(within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Name' })).toHaveValue(
+			'Alicex',
+		)
 	})
 
 	it('opens the row in a sheet with overlay sheet', async () => {
