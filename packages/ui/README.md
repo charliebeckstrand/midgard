@@ -25,7 +25,7 @@ No root barrel; the `exports` map exposes each component path.
 | Docs site (dev) | `pnpm --filter ui dev` |
 | Docs site (build) | `pnpm --filter ui docs:build` |
 | Docs site (serve the build) | `pnpm --filter ui docs:preview` |
-| Font files from the source font in `fonts/` | `pnpm --filter ui fonts` |
+| Font files from the source fonts in `fonts/` | `pnpm --filter ui fonts` |
 | Tests | `pnpm --filter ui test` |
 | Tests (scoped) | `pnpm --filter ui test:related` / `pnpm --filter ui test:changed` |
 | Tests of geometry, in Node and in Chromium (with the coarse-pointer tests) | `pnpm --filter ui test:geometry` |
@@ -33,6 +33,7 @@ No root barrel; the `exports` map exposes each component path.
 | Tests of forced colors, in Chromium with the light and the dark forced palette | `pnpm --filter ui test:forced` |
 | Tests of reduced motion, in Chromium with a page that asks for it | `pnpm --filter ui test:reduced-motion` |
 | Tests of density in Firefox and WebKit (Playwright must have both) | `ALL_ENGINES=1 pnpm --filter ui test:browser --project density-firefox --project density-webkit` |
+| Tests of a press that opens an overlay, in Firefox and WebKit | `ALL_ENGINES=1 pnpm --filter ui test:browser --project press-firefox --project press-webkit` |
 | Tests of Wysiwyg in WebKit | `ALL_ENGINES=1 pnpm --filter ui test:browser --project wysiwyg-webkit --project wysiwyg-floating-ui-webkit --project wysiwyg-floating-motion-webkit` |
 | Tests with the React Compiler on | `pnpm --filter ui test:compiler` |
 | Tests that read files outside `ui` (rule documents, Biome plugins, apps) | `pnpm --filter ui test:workspace` |

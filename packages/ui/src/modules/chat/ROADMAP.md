@@ -4,7 +4,7 @@
 
 ## Status
 
-The module ships a transcript, a message bubble, a composer, a list of conversations, and two hooks. `ChatTranscript` renders a window over its messages and follows the newest reply. `ChatTranscriptSkeleton` holds the space of a transcript while it loads. `ChatMessage` draws Markdown, pulses while a reply arrives, and says when a reply failed. Its menu holds each action of the message: Copy, and the items of the app. On a device that hovers, the menu button over the corner of the bubble opens the menu, or a right-click on the bubble with `trigger="contextmenu"`. On a touch screen, a long press on the bubble opens it. The message shows no row of icons. `ChatPrompt` is a composer with attachments, a picker, a toolbar above the field, and a send button that turns into a stop button. With `wysiwyg`, the field is a [`Wysiwyg`](../wysiwyg/ROADMAP.md) with a formatting toolbar. It shows the formatting of the draft in place of the Markdown syntax, and the value stays Markdown. The field marks each citation of the draft and keeps it across each edit that does not touch it, and the picker works in it as in the textarea. The editor loads after the mount, so a composer without `wysiwyg` loads no editor.
+The module ships a transcript, a message bubble, a composer, a list of conversations, and two hooks. `ChatTranscript` renders a window over its messages and follows the newest reply. `ChatTranscriptSkeleton` holds the space of a transcript while it loads. `ChatMessage` draws Markdown, pulses while a reply arrives, and says when a reply failed. Its menu holds each action of the message: Copy, and the items of the app. On a device that hovers, a toolbar over the corner of the bubble shows on a hover. It shows the first three actions as icon buttons, and an ellipsis button opens the other entries. With `trigger="contextmenu"`, a right-click on the bubble opens the menu in place of the toolbar. On a touch screen, a long press on the bubble opens the menu, and the message shows no icons. `ChatPrompt` is a composer with attachments, a picker, a toolbar above the field, and a send button that turns into a stop button. With `wysiwyg`, the field is a [`Wysiwyg`](../wysiwyg/ROADMAP.md) with a formatting toolbar. It shows the formatting of the draft in place of the Markdown syntax, and the value stays Markdown. The field marks each citation of the draft and keeps it across each edit that does not touch it, and the picker works in it as in the textarea. The editor loads after the mount, so a composer without `wysiwyg` loads no editor.
 
 `useChatSend` holds the transcript and streams each reply through a `ChatTransport` that the caller supplies. The module assumes no endpoint and no wire format. A seed message keeps the id that it carries, so a persisted conversation keeps its addresses after a reload. `useChatDraft` holds the text of the composer and its citations as one state.
 
@@ -63,7 +63,7 @@ No rule reads a clock or a random source. The shell mints each id and gives it t
 
 ## Not planned
 
-- **A row of icons on a message.** A row of icons below a bubble is hard to read as part of its message on a phone. The menu holds each action of a message, and the menu button or a long press opens it.
+- **A row of icons on a message on a touch screen.** On a phone, a row of icons below a bubble is hard to read as part of its message. There, a long press opens the menu, which holds each action of a message.
 
 - **A rating of a reply.** No app has a use for a good or bad rating, so the module has no rating control.
 
