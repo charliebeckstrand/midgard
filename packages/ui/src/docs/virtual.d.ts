@@ -17,3 +17,9 @@ declare module 'virtual:docs/search' {
 
 	export default entries
 }
+
+declare module 'virtual:docs/skeletons' {
+	const skeletons: readonly import('./plugin/skeletons.ts').Skeleton[]
+
+	export default skeletons
+}
