@@ -65,11 +65,12 @@ export function ExampleActions({
 			<Flex align="center" justify="between" gap="sm">
 				<span className="text-sm font-medium">{label}</span>
 				{/* Clear shows only when the log holds a call. It keeps its space while
-				    it is hidden, so the first call does not move the row. */}
+				    it is hidden, so the first call does not move the row. The negative margin
+				    puts its edge at the edge of Reset and Replay in the Show code row. */}
 				<Button
 					variant="bare"
 					size="sm"
-					className={cn(actions.length === 0 && 'invisible')}
+					className={cn('-me-2', actions.length === 0 && 'invisible')}
 					onClick={() => {
 						for (const file of files) clearActions(file)
 					}}
