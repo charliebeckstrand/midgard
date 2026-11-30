@@ -58,6 +58,7 @@ import { MAP_CANONICAL_WIDTH, REGION_PATH_DIGITS, REGION_PATH_ROUNDING } from '.
 import type { MapCanonicalFit } from '../map-projection/fit'
 import { fitWidthFromProbeBounds, PROBE_SCALE, resolveProjection } from '../map-projection/resolve'
 import type { LngLat, MapFeature, MapProjection } from '../types'
+import { drawsArea, featureRings } from './mark'
 
 /**
  * One atlas, drawn once into frame coordinates: every ring of every region end
@@ -91,17 +92,6 @@ export type MapProjectedAtlas = {
 	 * where no feature offered one that projects, which refuses every later fit.
 	 */
 	witness: { position: LngLat; x: number; y: number } | null
-}
-
-/**
- * Whether a geometry draws as area rings alone. It is the one statement of
- * what the buffer records: {@link areaOnly} asks it of each feature, and
- * {@link drawRings} draws only a geometry that passes it.
- *
- * @internal
- */
-function drawsArea(geometry: MapFeature['geometry']): boolean {
-	return geometry?.type === 'Polygon' || geometry?.type === 'MultiPolygon'
 }
 
 /**
@@ -148,20 +138,6 @@ export function affineBasis(
 }
 
 /**
- * A feature's first ring position, which is a lon/lat of the drawn geography and
- * so a position every fit of that geography places. `undefined` for a feature
- * that draws no area.
- */
-function firstPosition({ geometry }: MapFeature): LngLat | undefined {
-	if (geometry?.type === 'Polygon') return geometry.coordinates[0]?.[0] as LngLat | undefined
-
-	if (geometry?.type === 'MultiPolygon')
-		return geometry.coordinates[0]?.[0]?.[0] as LngLat | undefined
-
-	return undefined
-}
-
-/**
  * The witness for a buffer: the first feature position that the projection
  * which drew the buffer places, and where it put it. A leading feature outside
  * the projection's own frame (a country under the `albers-usa` insets) offers
@@ -173,7 +149,9 @@ function buildWitness(
 	projection: GeoProjection,
 ): MapProjectedAtlas['witness'] {
 	for (const shape of features) {
-		const position = firstPosition(shape)
+		// The first ring position, a lon/lat of the drawn geography that every fit
+		// of that geography places.
+		const position = featureRings(shape)[0]?.[0]?.[0]
 
 		if (position === undefined) continue
 
@@ -447,12 +425,7 @@ export function probeCanonicalFit(
 
 	return {
 		atlas,
-		canonical: {
-			projection,
-			width: MAP_CANONICAL_WIDTH,
-			height,
-			aspect: MAP_CANONICAL_WIDTH / height,
-		},
+		canonical: { projection, height },
 	}
 }
 

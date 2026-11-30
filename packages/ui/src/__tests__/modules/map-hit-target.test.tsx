@@ -10,6 +10,7 @@ import {
 } from '../../modules/map'
 import {
 	AREA_SPARE_FRACTION,
+	MAP_CANONICAL_WIDTH,
 	POINT_HIT_RADIUS,
 	POINT_RADIUS,
 } from '../../modules/map/engine/map-constants'
@@ -773,7 +774,9 @@ describe('a dot over regions that answer the pointer', () => {
 	function squareSide(width: number) {
 		const canonical = canonicalFit('mercator', FIXTURE_GEOJSON.features)
 
-		const frame = canonical && measuredMapFit(canonical, width, width / canonical.aspect)
+		const aspect = MAP_CANONICAL_WIDTH / (canonical?.height ?? Number.NaN)
+
+		const frame = canonical && measuredMapFit(canonical, width, width / aspect)
 
 		const [west] = canonical?.projection([0, 5]) ?? [Number.NaN]
 

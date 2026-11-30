@@ -68,8 +68,10 @@ describe('map mark reveals', () => {
 	it('mount whole and complete at once under reduced motion', () => {
 		stubMatchMedia((query) => query === REDUCED_MOTION_QUERY)
 
+		// The line keeps its own transition: it mounts at its drawn end, so the draw
+		// has no distance to run (`useStrokeDraw`).
 		expect(marks()).toEqual({
-			line: { drawn: 1, transition: { duration: 0 } },
+			line: { drawn: 1, transition: REVEAL },
 			dot: { shown: 1, transition: { duration: 0 } },
 		})
 	})

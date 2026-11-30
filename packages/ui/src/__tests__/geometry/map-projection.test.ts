@@ -3,6 +3,7 @@ import { geoMercator, geoPath } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 import {
 	ALBERS_USA_ASPECT,
+	MAP_CANONICAL_WIDTH,
 	MAP_FIT_INSET,
 	REGION_PATH_DIGITS,
 } from '../../modules/map/engine/map-constants'
@@ -244,7 +245,7 @@ describe('measuredMapFit', () => {
 
 		const meet = (width: number, height: number) =>
 			Math.min(
-				(width - MAP_FIT_INSET * 2) / canonical.width,
+				(width - MAP_FIT_INSET * 2) / MAP_CANONICAL_WIDTH,
 				(height - MAP_FIT_INSET * 2) / canonical.height,
 			)
 
@@ -256,7 +257,7 @@ describe('measuredMapFit', () => {
 
 describe('canonicalFit · the reserved aspect', () => {
 	it('measures the projected width / height ratio', () => {
-		const aspect = canonicalFit('mercator', FEATURES)?.aspect
+		const aspect = MAP_CANONICAL_WIDTH / (canonicalFit('mercator', FEATURES)?.height ?? Number.NaN)
 
 		// 30° wide by 10° tall near the equator: roughly 3:1 under mercator.
 		expect(aspect).toBeGreaterThan(2.5)

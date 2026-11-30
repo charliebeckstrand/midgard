@@ -85,7 +85,7 @@ export function MapRoute({ stops, path, ...shared }: MapRouteProps) {
 			stops: anchor,
 		})
 
-	if (slot === undefined || hidden || d === '') return null
+	if (slot === undefined || hidden || !drawn) return null
 
 	return (
 		<>

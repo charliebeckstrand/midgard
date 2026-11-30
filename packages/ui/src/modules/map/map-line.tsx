@@ -2,11 +2,9 @@
 
 import type { Transition } from 'motion/react'
 import type { SVGProps } from 'react'
-import { useEffect } from 'react'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStrokeDraw } from '../../hooks/use-stroke-draw'
 import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
-import { k } from '../../recipes/kata/map'
 import { ROUTE_HIT_WIDTH, ROUTE_STROKE_WIDTH } from './engine/map-constants'
 import type { MapOverlayHit } from './use-map-overlay'
 
@@ -53,9 +51,7 @@ type MapLineProps = {
 /**
  * The stroked line the map's line-shaped marks draw: a route's whole polyline,
  * a marker's leg between its pins, and a geofence's closed boundary. All three
- * hand-wrote it before this: the same round cap and join, the same self-drawing
- * reveal, and the comment explaining the stroke. That is how copies of one spec
- * read once they have been kept in step by hand for a while.
+ * take the same round cap and join, and the same self-drawing reveal.
  *
  * A zone states a `width` of its own, because it reads as context behind the
  * marks rather than as another route drawn around them. A marker's leg delays
@@ -68,17 +64,16 @@ type MapLineProps = {
  * here, through {@link MapLineProps.scale}: the multiply `MapDot` takes, and
  * for the reason recorded there. The reveal is why a line cares twice over. A
  * `pathLength` 0 → 1, the chart module's own line reveal, draws by dash. A dash
- * under a non-scaling stroke covers only 1/k of its path. A zoomed route
- * therefore lost the far end of itself for as long as the view held.
+ * under a non-scaling stroke covers only 1/k of its path, so a zoomed route
+ * would lose its far end.
  *
  * The line paints nothing until its draw starts ({@link useStrokeDraw}). A
- * marker's leg holds for its start pin. A held draw at zero length put a dot at
- * each end, and the dot at the far end showed the destination before the line
- * got to it.
+ * marker's leg holds for its start pin. A held draw at zero length would put a
+ * dot at each end, and so show the destination before the line gets to it.
  *
  * The draw is no transform, so the reduced-motion config of motion does not
  * skip it. Under reduced motion the line mounts whole, and a draw in flight
- * completes at once.
+ * completes at once ({@link useStrokeDraw}).
  *
  * @internal
  */
@@ -117,27 +112,9 @@ function MapLineDraw({
 	>
 	transition: Transition
 }) {
-	const still = usePrefersReducedMotion()
+	const style = useStrokeDraw(usePrefersReducedMotion())
 
-	const style = useStrokeDraw(still)
-
-	const drawn = style.pathLength
-
-	// Reduced motion that turns on mid-draw changes the transition alone. The target stays
-	// `pathLength: 1`, so motion starts no new animation, and the tween in flight runs on. The jump
-	// stops that tween and puts the line at its drawn end.
-	useEffect(() => {
-		if (still) drawn.jump(1)
-	}, [still, drawn])
-
-	return (
-		<m.path
-			{...shape}
-			style={style}
-			animate={{ pathLength: 1 }}
-			transition={still ? k.motion.instant : transition}
-		/>
-	)
+	return <m.path {...shape} style={style} animate={{ pathLength: 1 }} transition={transition} />
 }
 
 /**

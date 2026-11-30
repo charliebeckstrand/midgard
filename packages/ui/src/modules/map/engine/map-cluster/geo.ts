@@ -6,26 +6,14 @@
  * it is read, rather than on every grouping pass.
  */
 
-import { geoCentroid, geoDistance } from 'd3-geo'
+import { geoDistance } from 'd3-geo'
 import { EARTH_RADIUS_METERS } from '../map-constants'
+import { finiteCentroid } from '../map-geometry/mark'
 import type { LngLat } from '../types'
 
 /** The members' own coordinates. Every index came from `positions`, so the read holds no gaps. @internal */
 function clusterCoordinates(members: readonly number[], positions: readonly LngLat[]): LngLat[] {
 	return members.map((index) => positions[index] as LngLat)
-}
-
-/**
- * The spherical centroid of a group's members, or `null` where antipodal
- * members cancel to no center. A set across the antimeridian needs this
- * centroid, where a mean of longitudes would land on the far side of the world.
- *
- * @internal
- */
-function sphericalCenter(coordinates: LngLat[]): LngLat | null {
-	const [lon, lat] = geoCentroid({ type: 'MultiPoint', coordinates })
-
-	return Number.isFinite(lon) && Number.isFinite(lat) ? [lon, lat] : null
 }
 
 /**
@@ -48,7 +36,7 @@ export function clusterAnchor(members: readonly number[], positions: readonly Ln
 
 	if (coordinates.length === 1) return first
 
-	const center = sphericalCenter(coordinates)
+	const center = finiteCentroid({ type: 'MultiPoint', coordinates })
 
 	if (center === null) return first
 
@@ -85,7 +73,7 @@ export function clusterSpan(members: readonly number[], positions: readonly LngL
 
 	const coordinates = clusterCoordinates(members, positions)
 
-	const center = sphericalCenter(coordinates) ?? (coordinates[0] as LngLat)
+	const center = finiteCentroid({ type: 'MultiPoint', coordinates }) ?? (coordinates[0] as LngLat)
 
 	let radians = 0
 

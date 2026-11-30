@@ -1,6 +1,7 @@
 'use client'
 
 import { type MotionValue, useMotionValue, useTransform } from 'motion/react'
+import { useEffect } from 'react'
 
 /** The `style` of a stroke that draws itself. @internal */
 export type StrokeDraw = {
@@ -25,6 +26,10 @@ export type StrokeDraw = {
  * therefore follows the drawn share, and not a timer beside it. The two change
  * in the same frame.
  *
+ * A switch of `still` to `true` puts the stroke at its drawn end. Reduced motion
+ * that turns on mid-draw changes no animation target, so motion starts no new
+ * animation, and the tween in flight runs on. The jump stops that tween.
+ *
  * @param still - Whether to mount the stroke whole. It is `true` when the
  * reader asks for reduced motion, or when the render is on the server or is
  * the hydration render.
@@ -33,6 +38,10 @@ export type StrokeDraw = {
  */
 export function useStrokeDraw(still: boolean): StrokeDraw {
 	const pathLength = useMotionValue(still ? 1 : 0)
+
+	useEffect(() => {
+		if (still) pathLength.jump(1)
+	}, [still, pathLength])
 
 	const opacity = useTransform(pathLength, (share): number => (share > 0 ? 1 : 0))
 
