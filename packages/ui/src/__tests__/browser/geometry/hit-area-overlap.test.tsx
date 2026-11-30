@@ -5,7 +5,7 @@ import { overlappingHitAreas } from './helpers/geometry-invariants'
 import { packed, visibleHitAreas } from './helpers/packed-controls'
 
 /**
- * The hit areas of `TouchTarget` at the 24px floor of a fine pointer. Two hit
+ * The hit areas of `touch-target` at the 24px floor of a fine pointer. Two hit
  * areas that overlap give the later host all of the overlap, so a container of
  * small hosts caps them at its gap (`primitives/touch`). The page has a
  * mouse. `coarse/hit-area-overlap.test.tsx` holds the 44px floor of a coarse

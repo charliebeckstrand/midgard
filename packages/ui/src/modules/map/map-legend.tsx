@@ -194,7 +194,7 @@ export function MapLegend({
 				// instead of clipping inside it.
 				panel && '@lg:grid @lg:w-full @lg:grid-cols-1 @lg:justify-items-start',
 				// The entries touch on both axes, so each hit area keeps to its entry
-				// (`TouchTarget`), and two adjacent entries do not overlap. A coarse
+				// (`touch-target`), and two adjacent entries do not overlap. A coarse
 				// pointer adds a gap between the rows (`LEGEND_TOUCH_ROWS`).
 				'[--touch-target-gap-x:0px] [--touch-target-gap-y:0px]',
 				LEGEND_TOUCH_ROWS,

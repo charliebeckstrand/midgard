@@ -94,7 +94,7 @@ const card = {
  * At the `sm` step of the card, the negative margin puts two adjacent icon
  * buttons edge to edge. On a coarse pointer, their hit areas then overlap, and
  * the later button takes all of the overlap. The row therefore sets the gap of
- * `TouchTarget` to zero. Each hit area keeps to the width of its button, so
+ * `touch-target` to zero. Each hit area keeps to the width of its button, so
  * adjacent buttons get equal targets that do not overlap. The height keeps
  * the floor.
  */

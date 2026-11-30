@@ -62,7 +62,7 @@ const star = ['relative', flex.inline, 'shrink-0', starFocus]
 
 /**
  * The cell of one star in the interactive form, which carries the cursor. The
- * star in it carries the focus ring (`starFocus`). Each cell is at least the floor of `TouchTarget` wide: 24 px
+ * star in it carries the focus ring (`starFocus`). Each cell is at least the floor of `touch-target` wide: 24 px
  * on a fine pointer and 44 px on a coarse pointer (WCAG 2.5.8). The star is in
  * the middle of its cell.
  *

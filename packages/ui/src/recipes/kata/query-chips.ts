@@ -20,7 +20,7 @@ const { flex } = narabi
  * combinator is an `xs` Button with `text-xs`.
  */
 export const k = defineKata({
-	// The row caps the hit areas of the chip controls (`TouchTarget`) at the space
+	// The row caps the hit areas of the chip controls (`touch-target`) at the space
 	// between them. Along the row, a remove button is the `gap-1.5` and the
 	// `density-px-ring` end pad of its pill from the combinator: 13px in all at
 	// `sm`, and 2px less or more for each step below or above. The row wraps,

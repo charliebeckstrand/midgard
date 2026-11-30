@@ -3,7 +3,6 @@
 import type { ChangeEventHandler, ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
-import { TouchTarget } from '../../primitives/touch'
 import { k, type RadioVariants } from '../../recipes/kata/radio'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
@@ -39,7 +38,7 @@ export type RadioProps = RadioVariants & {
  * does not adopt the id or the description of a `<Field>` or `<Control>` that
  * holds the group. Wrap it in a {@link RadioField} to give it an id. The circle
  * takes the step of the nearest density scope, and an explicit `size` opens a
- * scope on the label. The hit area floors at the minimums of `TouchTarget`, 24
+ * scope on the label. The hit area floors at the minimums of `touch-target`, 24
  * px on a fine pointer and 44 px on a coarse pointer, and the box keeps its
  * size.
  *
@@ -164,30 +163,28 @@ export function Radio({
 			data-slot="control"
 			data-density={size}
 			data-disabled={dataAttr(resolvedDisabled)}
-			className={cn(slots.base, className)}
+			className={cn(slots.base, 'touch-target', className)}
 		>
-			<TouchTarget>
-				<input
-					// Consumer props spread first; `type`, the native grouping `name`,
-					// the read-only guard, the validation attributes, and data-slot
-					// below take precedence. Radio carries no §7.2 value binding (see
-					// the remarks above).
-					{...props}
-					type="radio"
-					data-slot="radio"
-					ref={ref}
-					id={resolvedId}
-					disabled={resolvedDisabled}
-					required={resolvedRequired}
-					onChange={handleChange}
-					data-readonly={dataAttr(resolvedReadOnly)}
-					aria-labelledby={resolvedLabelledBy}
-					aria-describedby={resolvedDescribedBy}
-					{...validation}
-					className={slots.input}
-				/>
-				<span data-slot="radio-indicator" aria-hidden="true" className={slots.indicator} />
-			</TouchTarget>
+			<input
+				// Consumer props spread first; `type`, the native grouping `name`,
+				// the read-only guard, the validation attributes, and data-slot
+				// below take precedence. Radio carries no §7.2 value binding (see
+				// the remarks above).
+				{...props}
+				type="radio"
+				data-slot="radio"
+				ref={ref}
+				id={resolvedId}
+				disabled={resolvedDisabled}
+				required={resolvedRequired}
+				onChange={handleChange}
+				data-readonly={dataAttr(resolvedReadOnly)}
+				aria-labelledby={resolvedLabelledBy}
+				aria-describedby={resolvedDescribedBy}
+				{...validation}
+				className={slots.input}
+			/>
+			<span data-slot="radio-indicator" aria-hidden="true" className={slots.indicator} />
 		</label>
 	)
 }

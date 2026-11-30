@@ -5,7 +5,6 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
 import { useActiveIndicatorRadius } from '../../primitives/active-indicator/use-active-indicator-radius'
-import { TouchTarget } from '../../primitives/touch'
 import { HeadlessProvider } from '../../providers/headless'
 import { k } from '../../recipes/kata/nav'
 import { hasContent } from '../../utilities/children'
@@ -109,7 +108,7 @@ export function NavItem({
 					// form, leaves it live.
 					lockable={false}
 					data-current={dataAttr(isCurrent)}
-					className={cn(slots.button, className)}
+					className={cn(slots.button, 'touch-target', className)}
 					onClick={handleClick}
 					// Consumer props spread first; the type, the anchor a kata
 					// `has-[]` rule reads, and the current marker below take precedence.
@@ -119,10 +118,8 @@ export function NavItem({
 					data-slot="nav-item-inner"
 					aria-current={ariaCurrent}
 				>
-					<TouchTarget>
-						{icon && <Icon icon={icon} />}
-						{children}
-					</TouchTarget>
+					{icon && <Icon icon={icon} />}
+					{children}
 				</Button>
 			</HeadlessProvider>
 			{hasSuffix && (

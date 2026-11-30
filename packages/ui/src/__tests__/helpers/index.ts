@@ -15,6 +15,7 @@ export { readDensityStep } from './density-step'
 export { frame, frames, tick } from './frames'
 export { gridCells } from './grid-cells'
 export { sampleDrift, watchReveals, windowBody } from './grid-window'
+export { hitArea, hitAreaHosts } from './hit-area'
 export { holdMouse } from './hold-mouse'
 // `axe`/`axePage` are intentionally not re-exported here: this barrel is imported
 // by most test files, and a re-export evaluates ./axe in every one of them,

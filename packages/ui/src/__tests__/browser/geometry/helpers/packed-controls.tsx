@@ -20,12 +20,12 @@ import { Dashboard, DashboardTile } from '../../../../modules/dashboard'
 import { Grid, type GridColumn } from '../../../../modules/grid'
 import { ToggleGroup } from '../../../../primitives/toggle/toggle-group'
 import { Box } from '../../../../structure/box'
+import { hitAreaHosts } from '../../../helpers/hit-area'
 
 /** The number of hit areas whose host shows. */
 export function visibleHitAreas(root: HTMLElement): number {
-	return [...root.querySelectorAll<HTMLElement>('[data-slot="touch-target"]')].filter((span) =>
-		span.parentElement?.checkVisibility({ visibilityProperty: true }),
-	).length
+	return hitAreaHosts(root).filter((host) => host.checkVisibility({ visibilityProperty: true }))
+		.length
 }
 
 type Person = { id: number; name: string; role: string }

@@ -499,7 +499,7 @@ export function ChatPrompt({
 			{attachments && attachments.length > 0 && (
 				// The row wraps. The remove buttons of two rows are the `gap-1` of the
 				// row and the `py-ring-1` pad of two chips apart, so the row caps the
-				// height of each hit area (`TouchTarget`) at that 10px.
+				// height of each hit area (`touch-target`) at that 10px.
 				// A list, so assistive tech reads the count of the attachments.
 				<ul
 					data-slot="chat-prompt-attachments"

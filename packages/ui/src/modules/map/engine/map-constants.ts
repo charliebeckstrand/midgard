@@ -120,7 +120,7 @@ export const MAP_FIT_INSET = Math.ceil(POINT_RADIUS + MARK_SELECTED_HALO)
 /**
  * Invisible hit-circle radius over a point (and a marker pin), for a coarse
  * pointer: a 44px finger target, WCAG 2.5.5's enhanced floor. It is the same
- * figure the `TouchTarget` primitive holds for a coarse pointer.
+ * figure the `touch-target` utility holds for a coarse pointer.
  * @internal
  */
 export const POINT_HIT_RADIUS = 22

@@ -103,7 +103,7 @@ export const k = defineKata({
 					// Zone shell: a column stack inside the zone's Card, which a column can be
 					// dropped into. The Card draws the outline, and a colored group tints it
 					// (`outline`). The zone has no drop-over style. The gap also caps the hit
-					// areas (`TouchTarget`), so the move buttons of two adjacent rows do not
+					// areas (`touch-target`), so the move buttons of two adjacent rows do not
 					// overlap.
 					base: [flex.col, dan.gap.scale.xs, dan.gap.touch.y.xs],
 					slots: {

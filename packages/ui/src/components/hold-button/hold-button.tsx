@@ -311,7 +311,7 @@ export function HoldButton({
 			aria-describedby={joinAriaIds([describedBy, instructionId])}
 		>
 			{/* The clip holds the fill in the box of the button. The button does not
-			    clip, so the hit area of its TouchTarget can go past its box. */}
+			    clip, so its hit area can go past its box. */}
 			<span aria-hidden="true" className={k().clip}>
 				<span
 					ref={fillRef}

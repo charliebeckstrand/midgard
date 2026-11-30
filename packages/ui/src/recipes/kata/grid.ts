@@ -299,7 +299,7 @@ export const k = {
 		// to its content against the auto-width data columns. The selection cell
 		// is also the containing block and the hover group of the hit area of its
 		// checkbox. That hit area fills the cell, so the cell sets the touch gaps to
-		// zero, and the hit area of the checkbox (`TouchTarget`) keeps to the box. A
+		// zero, and the hit area of the checkbox (`touch-target`) keeps to the box. A
 		// floor on the box would go into the next row.
 		select: [fitCell, 'relative group/field', touch.flush.x, touch.flush.y].join(' '),
 		actions: 'w-px whitespace-nowrap',
@@ -698,7 +698,7 @@ export const k = {
 	filter: {
 		// Header row: title on the left, filter button across from it on the right.
 		// In a narrow column the group-by and filter buttons close to the gap, so
-		// the gap also caps their hit areas (`TouchTarget`).
+		// the gap also caps their hit areas (`touch-target`).
 		slot: [flex.row, 'justify-between', dan.gap.scale.xs, dan.gap.touch.x.xs],
 		// The filter icon button in a column header.
 		button: headerButton,
@@ -1019,7 +1019,7 @@ export const k = {
 		// bare icon-only floor is sized per density, and overriding it here would
 		// drop the pair under the 24x24 target minimum (WCAG 2.5.8) at every
 		// density, worst in a condensed grid. The gap also caps the hit areas
-		// (`TouchTarget`): the two buttons split it and do not overlap.
+		// (`touch-target`): the two buttons split it and do not overlap.
 		settle: [flex.row, 'touch-gap-x-0.5', 'p-0.5', rounded.md, ...popover, 'shadow-sm'],
 		// A cell whose async commit is in flight. It signals busy the way
 		// `body.settling` does for a server sort (`hannou.busy`).

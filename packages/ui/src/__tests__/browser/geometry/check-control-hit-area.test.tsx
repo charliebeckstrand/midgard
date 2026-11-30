@@ -4,11 +4,11 @@ import { userEvent } from 'vitest/browser'
 import { Checkbox } from '../../../components/checkbox'
 import { Radio, RadioGroup } from '../../../components/radio'
 import { Switch } from '../../../components/switch'
-import { getSlot, present, renderUI, screen } from '../../helpers'
+import { hitArea, present, renderUI, screen } from '../../helpers'
 
 /**
  * The hit area of a bare check control, in a real browser. Checkbox, Radio,
- * and Switch put a `TouchTarget` in the label that holds the input. At `sm`
+ * and Switch give the `touch-target` hit area to the label that holds the input. At `sm`
  * the box of a checkbox or a radio and the track of a switch are under the
  * 24px floor of a fine pointer. A real press in the rim between the box and the
  * floor toggles the control, and the box keeps its own size.
@@ -35,11 +35,9 @@ describe('check control hit area (real browser)', () => {
 
 			const host = present(input.closest<HTMLElement>('[data-slot="control"]'), 'the host')
 
-			const span = getSlot(host, 'touch-target')
-
 			const box = host.getBoundingClientRect()
 
-			const area = span.getBoundingClientRect()
+			const area = hitArea(host)
 
 			// The box stays under the floor, and only the hit area grows to it.
 			expect(box.height).toBeLessThan(24)

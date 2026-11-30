@@ -61,7 +61,7 @@ Object.assign(classGroups, touchGaps)
  * The conflicts of the touch gaps. A later touch gap replaces each gap of its
  * axes. A later plain gap of one axis (`gap-y-2`) keeps the touch gap: the
  * plain gap comes later in the CSS, so it sets the gap, and the cap stays. A
- * cap under the real space is safe (`TouchTarget`). A later `gap-*` or a later
+ * cap under the real space is safe (`touch-target`). A later `gap-*` or a later
  * stepped gap replaces the touch gaps of its axes: the `gap` shorthand comes
  * earlier in the CSS than a touch gap of one axis, and the stepped layer comes
  * earlier than each utility, so the touch gap would keep the gap.

@@ -99,7 +99,7 @@ export const multiline = defineGroup({
 		},
 		/**
 		 * The row of actions beneath the field, at the inline end. Its gap also caps
-		 * the hit areas of the actions (`TouchTarget`), so they do not overlap. A
+		 * the hit areas of the actions (`touch-target`), so they do not overlap. A
 		 * framed row has an inset from the edge of the frame. A `bare` row has none,
 		 * as a `bare` field has none.
 		 */
@@ -177,7 +177,7 @@ export const input = defineGroup({
 		/**
 		 * A prefix or a suffix. It has no gap, so two controls in it touch, such
 		 * as a clear button and the calendar button of a date input. Then each
-		 * hit area keeps to the width of its control (`TouchTarget`). One control
+		 * hit area keeps to the width of its control (`touch-target`). One control
 		 * alone keeps the full floor. `prefix` and `suffix` add the padding of
 		 * the slot on each side.
 		 *

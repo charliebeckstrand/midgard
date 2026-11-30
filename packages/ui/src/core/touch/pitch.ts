@@ -1,6 +1,6 @@
 /**
  * The `touch-pitch` utility: the pitch of a grid of hosts of a hit area
- * (`TouchTarget`) whose cells touch. The pitch is the distance from the center
+ * (`touch-target`) whose cells touch. The pitch is the distance from the center
  * of one cell to the center of the next. `ui/tailwind.css` loads this plugin
  * with `@plugin`.
  *
@@ -8,7 +8,7 @@
  * are smaller than the floor, a finger hits the next cell. On a fine pointer,
  * the utility sets each touch gap to zero, so each hit area keeps to its host.
  * On a coarse pointer, each row is at least 44 px tall: the coarse floor of
- * `TouchTarget`. Each host keeps its size in the middle of its cell, and each
+ * `touch-target`. Each host keeps its size in the middle of its cell, and each
  * touch gap goes back to the floor. So a host under the floor has a hit area of
  * 44 px, which fills a cell of 44 px. A host at the floor or over it keeps its
  * own box as its hit area.

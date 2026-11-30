@@ -1,6 +1,6 @@
 /**
  * The `touch-scroll` utility: the end of a scroll box whose content can put a
- * host of a hit area (`TouchTarget`) on its bottom edge. `ui/tailwind.css`
+ * host of a hit area (`touch-target`) on its bottom edge. `ui/tailwind.css`
  * loads this plugin with `@plugin`.
  *
  * On a coarse pointer, the hit area of a host under the floor goes past the

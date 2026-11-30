@@ -4,7 +4,7 @@ This folder holds the browser tests whose subject is a coarse pointer, such as a
 
 ## The page
 
-The page of the instance has a touch screen (`COARSE_CONTEXT_OPTIONS`, with `hasTouch`). Chromium then matches `(pointer: coarse)`, `(any-pointer: coarse)`, and `(hover: none)`. Thus the real `pointer-coarse:` rules of the CSS lay out each case. The 44px floor of `TouchTarget`, the touch pitch, and each part that shows only to a finger apply as they do on a phone.
+The page of the instance has a touch screen (`COARSE_CONTEXT_OPTIONS`, with `hasTouch`). Chromium then matches `(pointer: coarse)`, `(any-pointer: coarse)`, and `(hover: none)`. Thus the real `pointer-coarse:` rules of the CSS lay out each case. The 44px floor of `touch-target`, the touch pitch, and each part that shows only to a finger apply as they do on a phone.
 
 The other instances share a page that has a mouse. A CDP touch emulation on that page cannot stop cleanly, because `hover: hover` and `pointer: fine` do not come back. Thus a coarse case goes here, in an instance with a page of its own.
 

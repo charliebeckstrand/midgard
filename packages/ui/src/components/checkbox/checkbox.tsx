@@ -8,7 +8,6 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useFormToggle } from '../../primitives/form/use-form-toggle'
 import { Glyph } from '../../primitives/glyph/glyph'
-import { TouchTarget } from '../../primitives/touch'
 import { type CheckboxVariants, k } from '../../recipes/kata/checkbox'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
@@ -48,7 +47,7 @@ export type CheckboxProps = CheckboxVariants & {
  * while the checkbox is uncontrolled, so a bound checkbox ignores it (§7.2).
  * `className`, `style`, and `hidden` go to the visible box, and the other
  * native attributes go to the input. The hit area floors at the minimums of
- * `TouchTarget`, 24 px on a fine pointer and 44 px on a coarse pointer, and the
+ * `touch-target`, 24 px on a fine pointer and 44 px on a coarse pointer, and the
  * box keeps its size.
  */
 export function Checkbox({
@@ -167,39 +166,37 @@ export function Checkbox({
 			data-disabled={dataAttr(resolvedDisabled)}
 			hidden={hidden}
 			style={style}
-			className={cn(slots.base, className)}
+			className={cn(slots.base, 'touch-target', className)}
 		>
-			<TouchTarget>
-				<input
-					// Consumer props spread first; the resolved §7.2 binding, the
-					// read-only state, the validation attributes, data-slot, and the
-					// state that the kata reads take precedence.
-					{...props}
-					type="checkbox"
-					data-slot="checkbox"
-					data-indeterminate={dataAttr(indeterminate)}
-					ref={setRef}
-					id={scope.id}
-					name={name}
-					disabled={resolvedDisabled}
-					required={resolvedRequired}
-					checked={resolvedChecked}
-					defaultChecked={resolvedChecked === undefined ? defaultChecked : undefined}
-					onChange={handleChange}
-					aria-readonly={ariaAttr(resolvedReadOnly)}
-					aria-labelledby={resolvedLabelledBy}
-					aria-describedby={resolvedDescribedBy}
-					{...validation}
-					className={slots.input}
-				/>
-				<Glyph
-					icon={Mark}
-					data-slot="checkbox-check"
-					aria-hidden="true"
-					className={slots.mark}
-					strokeWidth={2}
-				/>
-			</TouchTarget>
+			<input
+				// Consumer props spread first; the resolved §7.2 binding, the
+				// read-only state, the validation attributes, data-slot, and the
+				// state that the kata reads take precedence.
+				{...props}
+				type="checkbox"
+				data-slot="checkbox"
+				data-indeterminate={dataAttr(indeterminate)}
+				ref={setRef}
+				id={scope.id}
+				name={name}
+				disabled={resolvedDisabled}
+				required={resolvedRequired}
+				checked={resolvedChecked}
+				defaultChecked={resolvedChecked === undefined ? defaultChecked : undefined}
+				onChange={handleChange}
+				aria-readonly={ariaAttr(resolvedReadOnly)}
+				aria-labelledby={resolvedLabelledBy}
+				aria-describedby={resolvedDescribedBy}
+				{...validation}
+				className={slots.input}
+			/>
+			<Glyph
+				icon={Mark}
+				data-slot="checkbox-check"
+				aria-hidden="true"
+				className={slots.mark}
+				strokeWidth={2}
+			/>
 		</label>
 	)
 }

@@ -1,42 +1,38 @@
 import { describe, expect, it } from 'vitest'
-import { TouchTarget } from '../../../primitives/touch'
-import { present, renderUI, screen } from '../../helpers'
+import { hitArea, renderUI, screen } from '../../helpers'
 import { getCenter } from '../../helpers/geometry/box'
 
 /**
- * The activation region of `TouchTarget` on a coarse pointer, measured in a real
+ * The activation region of the `touch-target` utility on a coarse pointer, measured in a real
  * browser. On a touch screen, the hit area of a small host takes the 44px floor
  * (WCAG 2.5.5, enhanced). The host box stays at its own size.
  * `geometry/touch-target-geometry.test.tsx` holds the 24px floor of a fine
  * pointer and the caps of a row or a stack.
  */
-describe('TouchTarget activation region on a coarse pointer (real browser)', () => {
+describe('touch-target activation region on a coarse pointer (real browser)', () => {
 	/** A host of `size` px, laid out the way `Button` lays out its host. */
 	const renderHost = (size: number) =>
 		renderUI(
 			<div style={{ padding: '64px' }}>
 				<button
 					type="button"
+					className="touch-target"
 					aria-label="Host"
 					style={{ position: 'relative', width: size, height: size, padding: 0, border: 0 }}
 				>
-					<TouchTarget>
-						<span />
-					</TouchTarget>
+					<span />
 				</button>
 			</div>,
 		)
 
-	/** The host, its box, and the box of its expansion span. */
+	/** The host, its box, and the box of its hit area. */
 	const measure = () => {
 		const host = screen.getByRole('button', { name: 'Host' })
 
-		const span = present(host.querySelector('[aria-hidden="true"]'), 'the expansion span')
-
-		return { host, box: span.getBoundingClientRect(), hostBox: host.getBoundingClientRect() }
+		return { host, box: hitArea(host), hostBox: host.getBoundingClientRect() }
 	}
 
-	/** Whether a point resolves to the host, through the span or directly. */
+	/** Whether a point resolves to the host, through its hit area or directly. */
 	const hitsHost = (host: HTMLElement, x: number, y: number) =>
 		document.elementFromPoint(x, y)?.closest('button') === host
 

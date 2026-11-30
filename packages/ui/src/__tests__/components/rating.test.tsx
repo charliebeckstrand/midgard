@@ -396,15 +396,13 @@ describe('Rating', () => {
 	})
 
 	// WCAG 2.5.8: each star of the interactive form has a hit area of the floor of
-	// `TouchTarget`, in a cell of at least that floor.
+	// `touch-target`, in a cell of at least that floor.
 	describe('target size', () => {
-		it('puts each star label in a hit area, in a cell of the floor', () => {
+		it('makes each star label a hit area, in a cell of the floor', () => {
 			const { container } = renderUI(<Rating aria-label="Score" count={3} />)
 
 			for (const star of allBySlot(container, 'rating-star')) {
-				expect(star.querySelector('[data-slot="touch-target"]')).not.toBeNull()
-
-				expect(star).toHaveClass('min-w-6', 'pointer-coarse:min-w-11')
+				expect(star).toHaveClass('touch-target', 'min-w-6', 'pointer-coarse:min-w-11')
 			}
 		})
 
@@ -417,8 +415,7 @@ describe('Rating', () => {
 
 			expect(end).toHaveClass('w-6', 'start-1/2')
 
-			for (const half of [start, end])
-				expect(half?.querySelector('[data-slot="touch-target"]')).not.toBeNull()
+			for (const half of [start, end]) expect(half).toHaveClass('touch-target')
 
 			expect(bySlot(container, 'rating-star')).toHaveClass('min-w-12')
 		})

@@ -2,7 +2,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { Calendar, CalendarRange, CalendarSkeleton } from '../../../components/calendar'
 import { scale } from '../../../recipes/kata/calendar'
-import { getSlot, present, renderUI } from '../../helpers'
+import { getSlot, hitArea, present, renderUI } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { overlappingHitAreas } from '../geometry/helpers/geometry-invariants'
 
@@ -18,7 +18,7 @@ import { overlappingHitAreas } from '../geometry/helpers/geometry-invariants'
  * a fine pointer and of a density scope.
  */
 
-/** The coarse floor of `TouchTarget` and of the touch pitch, in px. */
+/** The coarse floor of `touch-target` and of the touch pitch, in px. */
 const FLOOR = 44
 
 /** The side of a cell on a coarse pointer at each step of a calendar, in px. */
@@ -35,12 +35,14 @@ function options(root: HTMLElement) {
 }
 
 /** The box of an option joined with the box of its hit area. */
-function hitArea(option: HTMLElement) {
+function reach(option: HTMLElement) {
 	const box = option.getBoundingClientRect()
 
-	const span = getSlot(option, 'touch-target')
+	const host = option.classList.contains('touch-target')
+		? option
+		: present(option.querySelector('.touch-target'), 'the host of the hit area')
 
-	const area = span.getBoundingClientRect()
+	const area = hitArea(host)
 
 	return {
 		width: Math.max(box.right, area.right) - Math.min(box.left, area.left),
@@ -72,7 +74,7 @@ describe('the touch pitch of Calendar on a coarse pointer', () => {
 		for (const day of days) {
 			const box = day.getBoundingClientRect()
 
-			const area = hitArea(day)
+			const area = reach(day)
 
 			expect(box.width).toBeNear(width, HALF_PIXEL)
 
@@ -121,7 +123,7 @@ describe('the touch pitch of Calendar on a coarse pointer', () => {
 		expect(months).toHaveLength(12)
 
 		for (const month of months) {
-			const area = hitArea(month)
+			const area = reach(month)
 
 			expect(area.width).toBeGreaterThanOrEqual(FLOOR - 0.5)
 

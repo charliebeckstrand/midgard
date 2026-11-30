@@ -7,7 +7,6 @@ import type { ScaleStep } from '../../core/density/scale'
 import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
 import { useActiveIndicatorRadius } from '../../primitives/active-indicator/use-active-indicator-radius'
 import { PolymorphicStatic } from '../../primitives/polymorphic'
-import { TouchTarget } from '../../primitives/touch'
 import { HeadlessProvider } from '../../providers/headless'
 import { k, type scale } from '../../recipes/kata/sidebar'
 import { hasContent, partitionByType } from '../../utilities/children'
@@ -121,6 +120,7 @@ export function SidebarItem({
 			data-initial-target={dataAttr(initialTarget)}
 			className={cn(
 				slots.button,
+				'touch-target',
 				// In the mini rail this Button is the tooltip trigger; restore the nav
 				// cursor over the trigger's help-cursor default.
 				mini && '*:cursor-pointer',
@@ -135,10 +135,8 @@ export function SidebarItem({
 			data-slot="sidebar-item-inner"
 			aria-current={ariaCurrent}
 		>
-			<TouchTarget>
-				{icon && <Icon icon={icon} />}
-				{children}
-			</TouchTarget>
+			{icon && <Icon icon={icon} />}
+			{children}
 		</Button>
 	)
 

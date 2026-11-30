@@ -17,6 +17,7 @@
 @plugin '../src/core/touch/gap.ts';
 @plugin '../src/core/touch/pitch.ts';
 @plugin '../src/core/touch/scroll.ts';
+@plugin '../src/core/touch/target.ts';
 @plugin '../src/core/scheme/base.ts';
 @plugin '../src/core/motion/variants.ts';
 @plugin '../src/core/sidebar/variants.ts';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DonutChart } from '../../../modules/chart/donut-chart'
 import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../../modules/dashboard'
-import { allBySlot, getSlot, renderUI } from '../../helpers'
+import { allBySlot, getSlot, hitArea, renderUI } from '../../helpers'
 
 /**
  * A chart that fills its box adds no scroll range to that box. The content box of
@@ -45,14 +45,8 @@ describe('fill chart in a scroll box (real browser)', () => {
 
 		const control = allBySlot(container, 'chart-legend-item').at(-1) as HTMLElement
 
-		const target = control.querySelector<HTMLElement>(':scope > span[aria-hidden="true"]')
-
-		expect(target).not.toBeNull()
-
 		// The target reaches past the bottom of the control.
-		expect(target?.getBoundingClientRect().bottom).toBeGreaterThan(
-			control.getBoundingClientRect().bottom + 1,
-		)
+		expect(hitArea(control).bottom).toBeGreaterThan(control.getBoundingClientRect().bottom + 1)
 
 		// The chart fills the box, and the box has no range to scroll.
 		expect(box.scrollHeight).toBeLessThanOrEqual(box.clientHeight)

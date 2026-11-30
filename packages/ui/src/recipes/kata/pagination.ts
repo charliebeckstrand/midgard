@@ -59,7 +59,7 @@ const gap = {
 
 export const k = defineKata(
 	{
-		// The gap also caps the hit areas of Previous and Next (`TouchTarget`). A
+		// The gap also caps the hit areas of Previous and Next (`touch-target`). A
 		// narrow grid hides the page list, and the two buttons then sit side by side.
 		//
 		// The root is the size container of the compact page list. A size container

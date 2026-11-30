@@ -71,7 +71,7 @@ describe('dot hit targets', () => {
 	})
 
 	it('holds the coarse reach, and pins the fine target to the drawn dot', () => {
-		// WCAG 2.5.5 (enhanced) for a coarse pointer: what `TouchTarget` floors a
+		// WCAG 2.5.5 (enhanced) for a coarse pointer: what `touch-target` floors a
 		// finger at, and the reach a finger genuinely needs.
 		expect(POINT_HIT_RADIUS * 2).toBe(44)
 

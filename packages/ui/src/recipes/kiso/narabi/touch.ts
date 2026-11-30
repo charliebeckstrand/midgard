@@ -1,6 +1,6 @@
 /**
  * Narabi touch: the touch gaps of a container whose hosts touch. A host of
- * `TouchTarget` grows its hit area to the floor, up to the gap to the next
+ * `touch-target` grows its hit area to the floor, up to the gap to the next
  * host. A container that sets the gap on an axis to zero keeps each hit area
  * to its host on that axis, so two adjacent hosts do not overlap. The hit area
  * keeps the floor on the other axis. A tile lets each hit area fill the gap
@@ -26,7 +26,7 @@ export const touch = {
 	/**
 	 * The hit areas fill the gap to the next host at each host size, so the
 	 * pointer meets no dead space between two hosts. The touch gap of the axis
-	 * gives the length (`TouchTarget`).
+	 * gives the length (`touch-target`).
 	 */
 	tile: {
 		/** The hit areas tile a row. */

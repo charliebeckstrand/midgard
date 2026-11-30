@@ -39,7 +39,7 @@ const item = defineKata(
 export const k = defineKata(
 	{
 		base: 'flex',
-		// The gap also caps the hit areas of the items (`TouchTarget`) along the
+		// The gap also caps the hit areas of the items (`touch-target`) along the
 		// list, so two adjacent items split the gap and do not overlap.
 		orientation: {
 			vertical: stack,

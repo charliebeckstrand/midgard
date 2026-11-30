@@ -16,7 +16,7 @@ const { border } = sen
 
 export const k = defineKata({
 	/**
-	 * The toolbar. Its gap also caps the hit areas of its buttons (`TouchTarget`),
+	 * The toolbar. Its gap also caps the hit areas of its buttons (`touch-target`),
 	 * so two adjacent buttons split the gap and do not overlap. A horizontal
 	 * toolbar wraps, so it caps both axes.
 	 *

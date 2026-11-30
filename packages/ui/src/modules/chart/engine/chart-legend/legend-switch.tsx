@@ -18,7 +18,7 @@ import type { LegendSwitchHandlers } from './use-legend-emphasis'
  * comes 32 px after the row above it. That is less than the 44 pt that a
  * finger needs, and iOS sent a tap on one entry to the entry above or below
  * it. On a coarse pointer, a 12 px gap makes the rows 44 px apart. The touch
- * gap of the box (`TouchTarget`) is the same 12 px, so the hit area of each
+ * gap of the box (`touch-target`) is the same 12 px, so the hit area of each
  * entry goes half of the gap past each edge. Thus the hit areas are 44 px high
  * and touch, with no space between them. A fine pointer keeps the rows that
  * touch.

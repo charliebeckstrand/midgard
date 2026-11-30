@@ -14,7 +14,7 @@ import {
  * layout checks axe doesn't run: no visible interactive element collapsed to a
  * zero-size box, no single-line text silently clipped, no in-flow controls
  * overlapping for want of a gap/margin, no two hit areas overlapping at the
- * fine floor of `TouchTarget`, and no page-level horizontal overflow at the
+ * fine floor of `touch-target`, and no page-level horizontal overflow at the
  * default viewport. `hit-area-overlap.test.tsx` checks the hit areas at the
  * coarse floor. Failures print the offending elements' tag,
  * `data-slot`, and text.

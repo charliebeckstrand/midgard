@@ -9,7 +9,7 @@ import { getSlot, present, renderUI } from '../../helpers'
  * days on a coarse pointer.
  */
 
-/** The coarse floor of `TouchTarget` and of the touch pitch, in px. */
+/** The coarse floor of `touch-target` and of the touch pitch, in px. */
 const FLOOR = 44
 
 /** A month that spans six weeks, the tallest month a calendar draws. */

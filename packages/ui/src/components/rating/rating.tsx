@@ -20,7 +20,6 @@ import { useFormValue } from '../../primitives/form/use-form-value'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { defineMessage, defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
-import { TouchTarget } from '../../primitives/touch'
 import type { scale } from '../../recipes/kata/rating'
 import { k, type RatingVariants } from '../../recipes/kata/rating'
 import { clamp } from '../../utilities/clamp'
@@ -222,7 +221,7 @@ const ungated = { checkForDefaultPrevented: false }
  *
  * The interactive form puts each star in a cell of at least 24 px on a fine
  * pointer and 44 px on a coarse pointer, so the hit area of each star takes the
- * floor of `TouchTarget` (WCAG 2.5.8). At a half step, each half is 24 px wide
+ * floor of `touch-target` (WCAG 2.5.8). At a half step, each half is 24 px wide
  * on each pointer, so a star takes a cell of at least 48 px. The display form
  * takes no input, so its stars keep the size of the glyph.
  *
@@ -506,7 +505,7 @@ export function Rating({
 	 * The label for one score, over the native radio that sets it. A whole step
 	 * makes it the cell of the star, and a half step makes it one half of the
 	 * star: a box of 24 px from the center of the star to one side. The hit area
-	 * of the label floors at the minimums of `TouchTarget`.
+	 * of the label floors at the minimums of `touch-target`.
 	 */
 	function choice(score: number, label: { slot: string; className: string }, children?: ReactNode) {
 		return (
@@ -514,32 +513,30 @@ export function Rating({
 				key={score}
 				data-slot={label.slot}
 				data-value={score}
-				className={label.className}
+				className={cn(label.className, 'touch-target')}
 				onPointerEnter={(event) => handlePointerEnter(event, score)}
 			>
-				<TouchTarget>
-					<input
-						// The radio of the first score carries the reset. Every radio of the row
-						// is in the same form, and a dead row renders no radios.
-						ref={score === step ? resetRef : undefined}
-						type="radio"
-						data-slot="rating-input"
-						name={scope.id}
-						value={score}
-						checked={current === score}
-						aria-label={getValueText(score, count)}
-						className={k().input}
-						onChange={() => commit(score)}
-						onClick={(event) => {
-							handleClick(event, score)
+				<input
+					// The radio of the first score carries the reset. Every radio of the row
+					// is in the same form, and a dead row renders no radios.
+					ref={score === step ? resetRef : undefined}
+					type="radio"
+					data-slot="rating-input"
+					name={scope.id}
+					value={score}
+					checked={current === score}
+					aria-label={getValueText(score, count)}
+					className={k().input}
+					onChange={() => commit(score)}
+					onClick={(event) => {
+						handleClick(event, score)
 
-							// A click on the checked radio fires no change, so the press ends here.
-							if (current === score) pressed.current = false
-						}}
-					/>
+						// A click on the checked radio fires no change, so the press ends here.
+						if (current === score) pressed.current = false
+					}}
+				/>
 
-					{children}
-				</TouchTarget>
+				{children}
 			</label>
 		)
 	}

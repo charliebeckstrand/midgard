@@ -4,7 +4,6 @@
 
 ```ts
 import { Polymorphic } from 'ui/primitives/polymorphic'
-import { TouchTarget } from 'ui/primitives/touch'
 ```
 
 ## Floating, overlay & portal surfaces
@@ -68,7 +67,6 @@ The floating and overlay shells use Floating UI and `Overlay`, not the `popover`
 |---|---|---|
 | `reduced-motion` | The root of each library part that animates with Motion. It loads the Motion features in a chunk, and bridges reduced motion into `MotionConfig`. An HTML `m` element of `reduced-motion-elements` is `inert` while it exits under `AnimatePresence`. | `ReducedMotion` |
 | `motion` | Internal, with no entry point. Context of a box that travels its own height to its content, such as a `fit` Drawer or a `fit` Dialog. A panel that animates its height tells the box when the motion starts and when it lands. The box follows the motion with no travel of its own. `MountPresence` tells it for Accordion, Collapse, and Tree. | `MotionHeightContext`, `useMotionHeightHost`, `MotionHeightHost` (`@internal`) |
-| `touch` | Floors the hit target to WCAG pointer minimums (24px fine / 44px coarse) with no change to the layout. A container of small hosts sets `--touch-target-gap-x` or `--touch-target-gap-y` to its gap. When the space is the gap of the container, a `touch-gap-*` utility writes the gap and the property from one stop. A row of hosts that a pointer moves along sets `--touch-target-tile-x` to `1` (`narabi.touch.tile`), and a stack sets `--touch-target-tile-y`. On that axis, each hit area then fills the gap to its neighbor at each host size, as in `Toolbar`. A hit area cannot grow past hosts that touch. A grid of such hosts uses the `touch-pitch` utility. On a coarse pointer, each host keeps its size in a cell of at least 44px, and its hit area fills the cell. A hit area is scrollable overflow. A scroll box with no padding of its own uses the `touch-scroll` utility. On a coarse pointer, the box takes a padding at its end, so a hit area at its bottom edge does not make it scroll. | `TouchTarget` |
 
 ---
 

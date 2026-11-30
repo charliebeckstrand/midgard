@@ -51,7 +51,7 @@ const scaleY = {
 } as const
 
 /**
- * The gap that a hit area (`TouchTarget`) can fill between two hosts in a row,
+ * The gap that a hit area (`touch-target`) can fill between two hosts in a row,
  * at each stop of the gap scale above `0`. A row of hosts writes it beside the
  * gap of the same stop, so the hit areas meet and do not overlap at each step.
  */

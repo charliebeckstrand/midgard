@@ -20,7 +20,7 @@ export const k = defineKata({
 		// slot, a scope one step below the host, so each value is for a host one
 		// step above: `xs` for an `sm` host, `sm` for `md`, and `md` for `lg`.
 		//
-		// The row caps the hit areas of the remove buttons (`TouchTarget`) at the
+		// The row caps the hit areas of the remove buttons (`touch-target`) at the
 		// space between them. When the row wraps, the buttons of two rows are the
 		// `xs` gap of the row and the `py-ring-1` pad of two chips (3px each) apart:
 		// 10px in all at `md`. The gap steps with the scope, so the block cap is 1px

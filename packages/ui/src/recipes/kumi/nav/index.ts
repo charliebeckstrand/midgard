@@ -34,7 +34,7 @@ export const box = [flex.row, 'w-full', dan.gap.item, dan.text.body, dan.radius.
 
 /**
  * A vertical stack of items. Its gap also caps the hit areas of the items
- * (`TouchTarget`) along the stack, so two adjacent items split the gap and do
+ * (`touch-target`) along the stack, so two adjacent items split the gap and do
  * not overlap.
  */
 export const stack = [flex.col, 'touch-gap-y-0.5']

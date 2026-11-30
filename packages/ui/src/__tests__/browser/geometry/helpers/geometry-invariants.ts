@@ -1,3 +1,5 @@
+import { hitArea, hitAreaHosts } from '../../../helpers/hit-area'
+
 /**
  * Layout invariants axe doesn't check, evaluated against a real layout engine.
  * Each check returns human-readable labels of offending elements so a failing
@@ -150,7 +152,7 @@ function boxesOverlap(a: HTMLElement, b: HTMLElement): boolean {
 }
 
 /**
- * Pairs of hosts whose `TouchTarget` hit areas overlap. The later host paints
+ * Pairs of hosts whose `touch-target` hit areas overlap. The later host paints
  * on top and takes all of the overlap, so the earlier host loses part of its
  * target. A container of small hosts caps the hit areas at its gap with
  * `--touch-target-gap-x` or `--touch-target-gap-y` (`primitives/touch`).
@@ -164,17 +166,13 @@ function boxesOverlap(a: HTMLElement, b: HTMLElement): boolean {
  * by that much.
  */
 export function overlappingHitAreas(root: HTMLElement): string[] {
-	const areas = [...root.querySelectorAll<HTMLElement>('[data-slot="touch-target"]')].flatMap(
-		(span) => {
-			const host = span.parentElement
+	const areas = hitAreaHosts(root).flatMap((host) => {
+		if (!host.checkVisibility({ visibilityProperty: true })) return []
 
-			if (!host?.checkVisibility({ visibilityProperty: true })) return []
+		const box = clipped(hitArea(host), host, root)
 
-			const box = clipped(span, root)
-
-			return box ? [{ host, box }] : []
-		},
-	)
+		return box ? [{ host, box }] : []
+	})
 
 	const pairs: string[] = []
 
@@ -199,10 +197,10 @@ export function overlappingHitAreas(root: HTMLElement): string[] {
 }
 
 /** The part of the box of `element` that each clipping ancestor up to `root` shows, or `null` if none shows. */
-function clipped(element: HTMLElement, root: HTMLElement): DOMRect | null {
-	let { left, top, right, bottom } = element.getBoundingClientRect()
+function clipped(rect: DOMRect, from: HTMLElement, root: HTMLElement): DOMRect | null {
+	let { left, top, right, bottom } = rect
 
-	for (let box = element.parentElement; box && box !== root; box = box.parentElement) {
+	for (let box: HTMLElement | null = from; box && box !== root; box = box.parentElement) {
 		const style = getComputedStyle(box)
 
 		if (style.overflowX === 'visible' && style.overflowY === 'visible') continue

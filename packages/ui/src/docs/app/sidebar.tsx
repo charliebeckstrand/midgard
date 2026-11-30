@@ -7,7 +7,6 @@ import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
 import { IntlMessage, useIntl } from 'ui/primitives/intl'
 import { OffcanvasContext } from 'ui/primitives/offcanvas'
-import { TouchTarget } from 'ui/primitives/touch'
 import {
 	Sidebar,
 	SidebarBody,
@@ -142,18 +141,16 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 									 * The muted tone is 4.4:1 on the gray of the sidebar, under the 4.5:1 of small text.
 									 * The title has no start padding, so the tile of the icon lines up with the fill of an item.
 									 */}
-									<CollapseTrigger className="density-pe-ring-[1.5,2,2.5] relative mb-1 flex w-full items-center py-1 rounded-lg text-sm text-zinc-600 uppercase tracking-wide hover:text-zinc-950 focus-visible:-outline-offset-2 aria-expanded:text-zinc-600 dark:text-zinc-400 dark:aria-expanded:text-zinc-400 dark:hover:text-white">
-										<TouchTarget>
-											<Flex as="span" align="center" gap="sm" className="min-w-0">
-												<SectionIcon section={section} />
-												{label}
-												<Icon
-													icon={ChevronDown}
-													// Closed, the chevron points to the end of the line.
-													className="size-4 shrink-0 -rotate-90 transition-transform in-aria-expanded:rotate-0 motion-reduce:transition-none rtl:rotate-90 rtl:in-aria-expanded:rotate-0"
-												/>
-											</Flex>
-										</TouchTarget>
+									<CollapseTrigger className="touch-target density-pe-ring-[1.5,2,2.5] relative mb-1 flex w-full items-center py-1 rounded-lg text-sm text-zinc-600 uppercase tracking-wide hover:text-zinc-950 focus-visible:-outline-offset-2 aria-expanded:text-zinc-600 dark:text-zinc-400 dark:aria-expanded:text-zinc-400 dark:hover:text-white">
+										<Flex as="span" align="center" gap="sm" className="min-w-0">
+											<SectionIcon section={section} />
+											{label}
+											<Icon
+												icon={ChevronDown}
+												// Closed, the chevron points to the end of the line.
+												className="size-4 shrink-0 -rotate-90 transition-transform in-aria-expanded:rotate-0 motion-reduce:transition-none rtl:rotate-90 rtl:in-aria-expanded:rotate-0"
+											/>
+										</Flex>
 									</CollapseTrigger>
 									<CollapsePanel>
 										<SidebarList aria-label={label}>

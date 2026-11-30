@@ -7,7 +7,6 @@ import { useControlLock } from '../../primitives/control/context'
 import { Density } from '../../primitives/density'
 import { useHeadless } from '../../primitives/headless/context'
 import type { PolymorphicProps } from '../../primitives/polymorphic'
-import { TouchTarget } from '../../primitives/touch'
 import { k } from '../../recipes/kata/button'
 import { Link } from '../link'
 import { LoadingSpinner } from '../loading'
@@ -115,7 +114,7 @@ function ButtonElement({
 	// not a label.
 	const hasLabel = hasTextLabel(children)
 
-	const classes = cn(k({ variant, color }).base, className)
+	const classes = cn(k({ variant, color }).base, 'touch-target', className)
 
 	// Shared across the anchor and button renders; consumer `props` spread later
 	// can still override.
@@ -152,7 +151,7 @@ function ButtonElement({
 				{...(props as Omit<ComponentProps<typeof Link>, 'href' | 'className'>)}
 				{...(loading && loadingProps)}
 			>
-				<TouchTarget>{content}</TouchTarget>
+				{content}
 			</Link>
 		)
 	}
@@ -169,7 +168,7 @@ function ButtonElement({
 			{...(locked && lockedProps)}
 			{...(loading && loadingProps)}
 		>
-			<TouchTarget>{content}</TouchTarget>
+			{content}
 		</button>
 	)
 }

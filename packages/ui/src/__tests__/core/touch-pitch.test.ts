@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs'
 import { compile } from '@tailwindcss/node'
 import { describe, expect, it } from 'vitest'
 import { cn } from '../../core/cn'
@@ -38,7 +37,7 @@ const squeeze = (text: string) => text.replaceAll(/\s+/g, ' ')
 
 /**
  * A touch pitch sets the touch gaps to zero on a fine pointer. On a coarse
- * pointer, it gives each row the coarse floor of `TouchTarget`, puts each host
+ * pointer, it gives each row the coarse floor of `touch-target`, puts each host
  * in the middle of its cell, and lets each hit area take the floor
  * (`core/touch/pitch.ts`).
  */
@@ -67,10 +66,10 @@ describe('the touch pitch utility', () => {
 		expect(css.match(/\.touch-pitch-row \{/g)).toHaveLength(1)
 	})
 
-	it('takes the coarse floor of TouchTarget', () => {
-		const source = readFileSync(`${uiRoot}/src/primitives/touch/touch-target.tsx`, 'utf8')
+	it('takes the coarse floor of the touch target utility', async () => {
+		const css = squeeze(await buildCss(['touch-target']))
 
-		expect(source).toContain('pointer-coarse:[--touch-target-floor:2.75rem]')
+		expect(css).toContain('@media (pointer: coarse) { --touch-target-floor: 2.75rem; }')
 	})
 
 	it('stays beside a touch action utility', () => {

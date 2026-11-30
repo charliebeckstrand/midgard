@@ -17,7 +17,7 @@ import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
  * fine pointer.
  */
 
-/** The coarse floor of `TouchTarget` and of the touch pitch, in px. */
+/** The coarse floor of `touch-target` and of the touch pitch, in px. */
 const FLOOR = 44
 
 /** The block padding of a row: `[top, bottom]`. */

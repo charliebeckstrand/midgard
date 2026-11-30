@@ -8,10 +8,11 @@ import { settle } from './helpers/settle'
 // The touch pitch rule (CONVENTIONS §3.10): on a coarse pointer, a finger
 // that aims at a target does not reach another target. This file reads each
 // prerendered page of the build in Chromium as an iPhone, which matches
-// `(pointer: coarse)`. So each `TouchTarget` takes its coarse floor of 44 px.
+// `(pointer: coarse)`. So each `touch-target` hit area takes its coarse floor
+// of 44 px.
 //
-// A target is a host that a reader can press, with the hit area of its
-// `TouchTarget`. The file finds two defects:
+// A target is a host that a reader can press, with its `touch-target` hit
+// area. The file finds two defects:
 //
 // - An overlap: the hit areas of two targets overlap, so a tap in the overlap
 //   goes to the target on top.
@@ -25,7 +26,7 @@ import { settle } from './helpers/settle'
 // as in WCAG 2.5.8. axe reads the target size of a desktop
 // (`accessibility.test.ts`), and this file reads the pitch of a phone.
 
-/** The coarse floor of `TouchTarget` and of the touch pitch, in px. */
+/** The coarse floor of the touch target and of the touch pitch, in px. */
 const FLOOR = 44
 
 /**
@@ -530,6 +531,34 @@ function readTargets({ floor, sharedBorder }: { floor: number; sharedBorder: num
 		)
 	}
 
+	// The hit area of a host of the `touch-target` utility: the `::before` box,
+	// centered on the padding box of the host. A script cannot measure a
+	// pseudo-element, so the read takes its computed size.
+	const hitArea = (host: Element) => {
+		const area = getComputedStyle(host, '::before')
+
+		const own = getComputedStyle(host)
+
+		const [start, end, top, bottom] = [
+			own.borderLeftWidth,
+			own.borderRightWidth,
+			own.borderTopWidth,
+			own.borderBottomWidth,
+		].map(Number.parseFloat) as [number, number, number, number]
+
+		const box = host.getBoundingClientRect()
+
+		const width = Number.parseFloat(area.width)
+
+		const height = Number.parseFloat(area.height)
+
+		const x = box.left + start + (box.width - start - end) / 2
+
+		const y = box.top + top + (box.height - top - bottom) / 2
+
+		return new DOMRect(x - width / 2, y - height / 2, width, height)
+	}
+
 	const isTarget = (element: Element) => {
 		if (element.closest('[inert], [aria-hidden=true]')) return false
 
@@ -561,14 +590,14 @@ function readTargets({ floor, sharedBorder }: { floor: number; sharedBorder: num
 		// has the part that shows, so its hit area does not reach under the clip.
 		const clipped = isClipped(element.getBoundingClientRect(), element)
 
-		const area = clipped
+		const host = clipped
 			? undefined
-			: [...element.querySelectorAll('[data-slot=touch-target]')].find(
-					(span) => span.parentElement?.closest(selector) === element,
+			: [element, ...element.querySelectorAll('.touch-target')].find(
+					(node) => node.matches('.touch-target') && node.closest(selector) === element,
 				)
 
-		if (area) {
-			const box = area.getBoundingClientRect()
+		if (host) {
+			const box = hitArea(host)
 
 			left = Math.min(left, box.left)
 

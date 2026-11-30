@@ -811,7 +811,7 @@ describe('HoldButton', () => {
 	})
 
 	describe('hit area', () => {
-		it('clips the fill in a wrapper, so the button does not clip its TouchTarget', () => {
+		it('clips the fill in a wrapper, so the button does not clip its hit area', () => {
 			const { el } = renderHold()
 
 			expect(el).not.toHaveClass('overflow-hidden')

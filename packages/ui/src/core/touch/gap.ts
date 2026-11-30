@@ -1,6 +1,6 @@
 /**
  * The `touch-gap-x`, `touch-gap-y`, and `touch-gap` utilities: a gap between
- * hosts of a hit area (`TouchTarget`), and the part of that gap that each hit
+ * hosts of a hit area (`touch-target`), and the part of that gap that each hit
  * area can fill. `ui/tailwind.css` loads this plugin with `@plugin`.
  *
  * A row or a stack of hosts sets `--touch-target-gap-x` or

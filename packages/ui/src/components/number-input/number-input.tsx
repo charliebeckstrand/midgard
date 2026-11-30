@@ -217,7 +217,7 @@ export function NumberInput({
 				// input and end an enclosing edit (e.g. a Grid editable cell, whose
 				// numeric editor commits on blur) before the click's step lands.
 				// preventDefault cancels only the focus move; the click still fires.
-				// The gap also caps the hit areas (`TouchTarget`), so the two buttons
+				// The gap also caps the hit areas (`touch-target`), so the two buttons
 				// split it and do not overlap, and neither reaches over the input.
 				<span className="pointer-events-auto flex items-center touch-gap-x-0.5">
 					<IconButton

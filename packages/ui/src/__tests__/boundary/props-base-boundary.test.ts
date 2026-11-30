@@ -260,10 +260,6 @@ const NO_BASE_EXEMPT = new Map<string, string>([
 		'its props are `ComponentProps` of a generic element, which the checker cannot resolve',
 	],
 	[
-		'primitives/touch/touch-target.tsx → TouchTargetProps',
-		'it has no root: it puts a hidden hit area before its children, inside the host',
-	],
-	[
 		'primitives/polymorphic/polymorphic.tsx → PolymorphicProps',
 		'its props are `ComponentProps` of a generic element, which the checker cannot resolve',
 	],

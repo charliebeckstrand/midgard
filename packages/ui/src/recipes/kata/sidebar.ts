@@ -41,7 +41,7 @@ const padding = [mini.square, dan.space.sidebar.item.base]
 
 /**
  * The affix slots of a row. The slot touches the link of the item, so a control
- * in it keeps its hit area to its own width (`TouchTarget`), and the hit area
+ * in it keeps its hit area to its own width (`touch-target`), and the hit area
  * does not reach over the link. The margin of the slot, not the row, insets
  * the control, so the mini rail (which hides the slot) keeps its square
  * geometry.
@@ -86,7 +86,7 @@ const item = defineKata(
  * The scroll of the nav and of its body: on the vertical axis only. A sidebar
  * never scrolls on the horizontal axis. A vertical scroller also scrolls its
  * horizontal overflow, and on a coarse pointer the hit area of a small control
- * at the edge (`TouchTarget`) goes past the edge. The horizontal axis thus
+ * at the edge (`touch-target`) goes past the edge. The horizontal axis thus
  * clips, and a label that is too long truncates (`label`). The body has no
  * padding, so on the vertical axis it keeps the hit area of its last item in
  * the box (`touch.scroll`).

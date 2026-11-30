@@ -3,7 +3,7 @@ import { Button } from '../../../components/button'
 import { Toolbar, ToolbarGroup, ToolbarSeparator } from '../../../components/toolbar'
 import { densitySteps } from '../../../core/density'
 import type { Orientation } from '../../../types/orientation'
-import { frames, getSlot, renderUI } from '../../helpers'
+import { frames, hitArea, renderUI } from '../../helpers'
 import { LAYOUT_UNIT } from '../../helpers/geometry/tolerance'
 import { holdRoot } from '../helpers/root-state'
 
@@ -56,9 +56,7 @@ describe('Toolbar hit areas along its axis (real browser)', () => {
 
 		const hosts = buttons.map((button) => along(button.getBoundingClientRect()))
 
-		const areas = buttons.map((button) =>
-			along(getSlot(button, 'touch-target').getBoundingClientRect()),
-		)
+		const areas = buttons.map((button) => along(hitArea(button)))
 
 		let pairs = 0
 

@@ -73,7 +73,7 @@ export const k = defineKata({
 	// press areas of two rows meet at the middle of the gap.
 	//
 	// On a coarse pointer, the gap between two rows is wider, so that the pitch of
-	// two rows is near 44 px at `md`, the floor of `TouchTarget`. A row with only a
+	// two rows is near 44 px at `md`, the floor of `touch-target`. A row with only a
 	// label is short, and a finger press often lands that far from its target.
 	// Thus a press went to the next row. The gap steps with density, and a single
 	// toggle has no gap, so it keeps its height.
