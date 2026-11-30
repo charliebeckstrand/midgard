@@ -1,7 +1,8 @@
 'use client'
 
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { hasContent } from '../../utilities/children'
+import { createValueStore } from '../../utilities/emitter'
 import { randomId } from '../../utilities/random-id'
 import {
 	ToastContext,
@@ -50,14 +51,18 @@ export type ToastProviderProps = {
  * into its result.
  */
 export function ToastProvider({ children, duration = 5000, maxToasts = 5 }: ToastProviderProps) {
-	// The callbacks read and write the list in the ref, because one call can read
-	// its own write before the next render. `sync` publishes the list to state,
-	// and render reads only that state.
-	const toastsRef = useRef<ToastData[]>([])
+	// The callbacks read and write the list in the store, because one call can
+	// read its own write before the next render. Render reads the store through
+	// `useSyncExternalStore`.
+	const [store] = useState(() => createValueStore<ToastData[]>([]))
 
-	const [toasts, setToasts] = useState<ToastData[]>([])
+	const toasts = useSyncExternalStore(store.subscribe, store.get, store.get)
 
-	const sync = useCallback(() => setToasts(toastsRef.current), [])
+	// How many viewports show each toast. A viewport counts a toast from the
+	// mount of its item to the end of its exit.
+	const shownRef = useRef(new Map<string, number>())
+
+	const shown = useCallback((id: string) => shownRef.current.has(id), [])
 
 	/*
 	 * `dismissed` is the latch. It is written once, in `dismiss` below, at the moment a
@@ -70,42 +75,75 @@ export function ToastProvider({ children, duration = 5000, maxToasts = 5 }: Toas
 		if (!toast.dismissed) toast.onDismiss?.('timeout')
 	}, [])
 
-	const { start, stop, unqueue, handleExitComplete } = useToastQueue(toastsRef, sync, handleRemove)
+	const { start, stop, unqueue, exited } = useToastQueue(store, shown, handleRemove)
 
-	const { arm, disarm, pause, resume } = useToastTimer(toastsRef, start, stop)
+	const { arm, disarm, pause, resume } = useToastTimer(store.get, start, stop)
+
+	// Removes the entry of `id` that leaves, so its exit starts. A viewport calls
+	// it when it committed the mark (`marked`). A later call can give the id to a
+	// new toast, and that toast stays.
+	const remove = useCallback(
+		(id: string) => {
+			const next = store.get().filter((item) => !(item.id === id && item.dismissed))
+
+			if (next.length === store.get().length) return
+
+			store.set(next)
+
+			if (next.length === 0) stop()
+		},
+		[store, stop],
+	)
 
 	const dismiss = useCallback(
 		(id: string, reason: ToastDismissReason = 'dismissed') => {
-			const toast = toastsRef.current.find((item) => item.id === id)
+			const toast = store.get().find((item) => item.id === id)
 
 			if (!toast) return
 
-			// Only the leaving entry goes. A later call can give its id to a new toast
-			// before this frame, and that toast stays.
-			const remove = () => {
-				toastsRef.current = toastsRef.current.filter((item) => !(item.id === id && item.dismissed))
+			if (toast.dismissed) return remove(id)
 
-				sync()
-
-				if (toastsRef.current.length === 0) stop()
-			}
-
-			if (toast.dismissed) return remove()
-
-			toastsRef.current = toastsRef.current.map((item) =>
-				item.id === id ? { ...item, dismissed: true } : item,
-			)
-
-			sync()
+			store.set(store.get().map((item) => (item.id === id ? { ...item, dismissed: true } : item)))
 
 			// After the mark, so a consumer that dismisses from inside its own handler
 			// re-finds a marked toast and takes the removal branch instead of reporting
 			// a second time.
 			toast.onDismiss?.(reason)
 
-			requestAnimationFrame(remove)
+			// A viewport that shows the toast commits the mark first, so the toast
+			// leaves with the exit of a dismissal (`marked`). With no such viewport,
+			// the toast goes at once.
+			if (!shown(id)) remove(id)
 		},
-		[stop, sync],
+		[store, shown, remove],
+	)
+
+	// A viewport shows the toast `id`, until the returned call. When the last
+	// viewport stops, the toast has left the page: the queue goes on, and a
+	// toast that leaves goes from the list.
+	const show = useCallback(
+		(id: string) => {
+			const counts = shownRef.current
+
+			counts.set(id, (counts.get(id) ?? 0) + 1)
+
+			return () => {
+				const left = (counts.get(id) ?? 1) - 1
+
+				if (left > 0) {
+					counts.set(id, left)
+
+					return
+				}
+
+				counts.delete(id)
+
+				remove(id)
+
+				exited(id)
+			}
+		},
+		[remove, exited],
 	)
 
 	const toast = useCallback(
@@ -123,7 +161,7 @@ export function ToastProvider({ children, duration = 5000, maxToasts = 5 }: Toas
 			// the place of an earlier toast whose time was up under the same id.
 			unqueue(id)
 
-			const live = toastsRef.current.find((item) => item.id === id && !item.dismissed)
+			const live = store.get().find((item) => item.id === id && !item.dismissed)
 
 			if (live) {
 				// A call with the id of a live toast replaces that toast in place, so the
@@ -132,22 +170,20 @@ export function ToastProvider({ children, duration = 5000, maxToasts = 5 }: Toas
 				// revision tells the toast to speak it.
 				const replaced: ToastData = { ...next, revision: (live.revision ?? 0) + 1 }
 
-				toastsRef.current = toastsRef.current.map((item) => (item.id === id ? replaced : item))
+				store.set(store.get().map((item) => (item.id === id ? replaced : item)))
 
 				if (persist) disarm(id)
 				else arm(id, next.duration)
-
-				sync()
 
 				return id
 			}
 
 			// A toast that leaves under the same id has reported its exit. The new toast
 			// takes its place at once, so two entries never share a key.
-			toastsRef.current = [...toastsRef.current.filter((item) => item.id !== id), next]
+			store.set([...store.get().filter((item) => item.id !== id), next])
 
 			if (maxToasts > 0) {
-				const active = toastsRef.current.filter((item) => !item.dismissed)
+				const active = store.get().filter((item) => !item.dismissed)
 
 				for (const evicted of active.slice(0, Math.max(0, active.length - maxToasts))) {
 					dismiss(evicted.id, 'evicted')
@@ -156,22 +192,20 @@ export function ToastProvider({ children, duration = 5000, maxToasts = 5 }: Toas
 
 			if (!persist) arm(id, next.duration)
 
-			sync()
-
 			return id
 		},
-		[maxToasts, duration, arm, disarm, dismiss, sync, unqueue],
+		[store, maxToasts, duration, arm, disarm, dismiss, unqueue],
 	)
 
 	const resetToast = useCallback(
 		(id: string) => {
-			const target = toastsRef.current.find((item) => item.id === id)
+			const target = store.get().find((item) => item.id === id)
 
 			if (!target || target.dismissed || target.persist) return
 
 			arm(id, target.duration)
 		},
-		[arm],
+		[store, arm],
 	)
 
 	// A closure of its own, with one parameter. A caller that passes `dismiss` by reference,
@@ -191,9 +225,10 @@ export function ToastProvider({ children, duration = 5000, maxToasts = 5 }: Toas
 			pause,
 			resume,
 			reset: resetToast,
-			handleExitComplete,
+			show,
+			marked: remove,
 		}),
-		[toasts, dismiss, pause, resume, resetToast, handleExitComplete],
+		[toasts, dismiss, pause, resume, resetToast, show, remove],
 	)
 
 	return (

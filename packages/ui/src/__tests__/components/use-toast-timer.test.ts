@@ -15,7 +15,9 @@ function setup(ids: string[] = ['a']) {
 
 	const toastsRef = { current: ids.map(makeToast) }
 
-	const { result } = renderHook(() => useToastTimer(toastsRef, start, stop))
+	const toasts = () => toastsRef.current
+
+	const { result } = renderHook(() => useToastTimer(toasts, start, stop))
 
 	return { result, start, stop, toastsRef }
 }

@@ -111,7 +111,7 @@ export type ToastProps = {
  * the stack follow the edge of the position in force at the viewport.
  */
 export function Toast({ position = TOAST_POSITION }: ToastProps) {
-	const { toasts, dismiss, pause, resume, reset, handleExitComplete } = useToastViewport()
+	const { toasts, dismiss, pause, resume, reset, show, marked } = useToastViewport()
 
 	const portalContainer = usePortalContainer()
 
@@ -210,7 +210,7 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 			>
 				{/* A list, so AT gives the count of the toasts and the position of each. */}
 				<ol className={stack.scroll}>
-					<AnimatePresence onExitComplete={handleExitComplete}>
+					<AnimatePresence>
 						{toasts.map((toast, index) => (
 							<ToastAlert
 								key={toast.id}
@@ -223,6 +223,8 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 									if (!open) dismiss(id, 'close')
 								}}
 								onLeave={() => returnFocus(returnFocusRef.current)}
+								onShow={show}
+								onMarked={marked}
 								onPause={pause}
 								onResume={resume}
 								onReset={reset}
