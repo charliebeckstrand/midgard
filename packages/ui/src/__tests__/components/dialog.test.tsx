@@ -474,3 +474,26 @@ describe('Dialog initialFocus on a picker', () => {
 		await waitFor(() => expect(document.activeElement).toBe(ref.current))
 	})
 })
+
+describe('Dialog autoFocus', () => {
+	// React focuses the field in the commit, before the overlay reads the
+	// focus. That focus is in the panel, so the dialog root does not take it.
+	it('keeps the focus on a field with autoFocus', async () => {
+		renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel>
+					<button type="button">First</button>
+					<input aria-label="Name" autoFocus />
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		const input = screen.getByRole('textbox', { name: 'Name' })
+
+		expect(input).toHaveFocus()
+
+		await new Promise((resolve) => setTimeout(resolve, 0))
+
+		expect(input).toHaveFocus()
+	})
+})

@@ -249,6 +249,29 @@ describe('Overlay', () => {
 		await waitFor(() => expect(document.activeElement).toBe(inside.current))
 	})
 
+	// React focuses an `autoFocus` control in the commit, before the overlay
+	// reads the focus. That focus is in the overlay, so it stays.
+	it('keeps the focus of an autoFocus control in the overlay at the open', async () => {
+		const outside = attach(document.createElement('button'))
+
+		outside.focus()
+
+		renderUI(
+			<Overlay open onOpenChange={() => {}}>
+				{/* biome-ignore lint/a11y/noAutofocus: the case under test */}
+				<input aria-label="Name" autoFocus />
+			</Overlay>,
+		)
+
+		const input = screen.getByRole('textbox', { name: 'Name' })
+
+		expect(input).toHaveFocus()
+
+		await new Promise((resolve) => setTimeout(resolve, 0))
+
+		expect(input).toHaveFocus()
+	})
+
 	it('does not steal focus when modal=false', () => {
 		const outside = attach(document.createElement('button'))
 

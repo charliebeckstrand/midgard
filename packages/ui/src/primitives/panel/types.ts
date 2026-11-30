@@ -72,7 +72,8 @@ export type PanelOverlayProps = {
 	 * field that the reader always types in first. A panel that slides in
 	 * focuses it as the slide ends: at the start, it is outside the view. A
 	 * non-modal panel (`modal={false}`) leaves the focus alone and does not
-	 * focus it.
+	 * focus it. A control in the panel that has the focus at the open, such as
+	 * a field with `autoFocus`, keeps it.
 	 * @defaultValue the dialog: the root of the overlay, which does not move as
 	 * the panel slides in. A screen reader reads its name, Tab goes to the first
 	 * control, and no on-screen keyboard opens.

@@ -25,7 +25,10 @@ import { delayFocus } from './focus-delay'
  * gives the focus manager no initial focus and moves the focus itself.
  *
  * The focus moves in a microtask, after the layout effects of the commit, as
- * in the focus manager (`delayFocus`). A focus that already moved stays. A press that opens
+ * in the focus manager (`delayFocus`). A focus that is already in the overlay
+ * at the open stays, such as the focus of a control with `autoFocus`, which
+ * React focuses in the commit. A focus that moved after the open stays too.
+ * A press that opens
  * the overlay on `pointerdown` sends its `mousedown` after the microtask. The
  * overlay stops the default action of that `mousedown` (`useOverlayAbsorb`),
  * so it does not move the focus back to the trigger.
@@ -43,10 +46,15 @@ export function useInitialFocus(
 	useLayoutEffect(() => {
 		if (!open || !floating) return
 
-		// The element that had the focus before the overlay opened. A focus in
-		// the overlay stays. A focus that went anywhere else, also into a popup
-		// of the panel in a portal, stays too.
+		// The element that had the focus at the open. React focuses an
+		// `autoFocus` control in the commit, before this effect, so a focus in
+		// the overlay stays.
 		const before = floating.ownerDocument.activeElement
+
+		if (floating.contains(before)) return
+
+		// A focus that went anywhere else after the open, also into a popup of
+		// the panel in a portal, stays too.
 
 		const focusIn = delayFocus(() => initialFocus?.current ?? floating, { from: () => before })
 

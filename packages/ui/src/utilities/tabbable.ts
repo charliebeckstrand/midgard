@@ -78,11 +78,10 @@ export function getTabbableElements(root: Element | null): HTMLElement[] {
 }
 
 /**
- * The tab stops that stand for `element` when the focus goes back to it:
- * `element` itself if it is in the tab order, else its tabbable elements. A
- * trigger can be a wrapper around its control, and the focus then goes to the
- * control. An overlay and a floating panel give the focus back by this one
- * rule.
+ * The tab stops that stand for `element`: `element` itself if it is in the
+ * tab order, else its tabbable elements. When the trigger of a surface is
+ * gone at the close, `returnFocus` reads the tab stops of each ancestor of the
+ * old trigger.
  *
  * @param element - The element that gets the focus back.
  * @returns `[element]`, or the tabbable elements of `element` in document order.

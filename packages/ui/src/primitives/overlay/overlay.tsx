@@ -84,7 +84,9 @@ export type OverlayProps = {
 	/**
 	 * Element to receive the focus when a modal overlay opens. A field that
 	 * gets the focus opens the on-screen keyboard of a phone, so give it only
-	 * for a field that the reader always types in first.
+	 * for a field that the reader always types in first. A control in the
+	 * overlay that has the focus at the open, such as a field with
+	 * `autoFocus`, keeps it.
 	 *
 	 * @defaultValue the root of the overlay. Give the root the role of the
 	 * dialog, as `PanelSurface` does.

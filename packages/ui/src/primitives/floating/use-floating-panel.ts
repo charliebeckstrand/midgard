@@ -34,7 +34,6 @@ import { anchorFollowsTransforms, inTransformedSubtree } from '../../utilities/a
 import { observeResizePausing } from '../../utilities/observe-resize-before-paint'
 import { isCoveredByOverlay, subscribeOverlayLayers } from '../../utilities/overlay-layers'
 import { isUnderStickyBar } from '../../utilities/sticky-cover'
-import { getTabStops } from '../../utilities/tabbable'
 import { focusDropped } from '../focus/focus-dropped'
 import { returnFocus, returnPath } from '../focus/focus-return'
 
@@ -610,10 +609,10 @@ export type FloatingPanelOptions = {
 	reference?: HTMLElement | null
 	/**
 	 * When the panel transitions from open to closed, return focus to this
-	 * element. A wrapper that is not in the tab order hands focus to its first
-	 * tabbable descendant instead, by the rule of an overlay (`getTabStops`). When
-	 * an action removed the element, the focus goes into its nearest ancestor that
-	 * is still in the page (`returnFocus`). An `'outside-press'` close skips
+	 * element. A wrapper that cannot take the focus hands it to its first
+	 * tabbable descendant instead. When an action removed the element, the focus
+	 * goes into its nearest ancestor that is still in the page. An overlay gives
+	 * the focus back by the same rule (`returnFocus`). An `'outside-press'` close skips
 	 * the restore, because focus follows the pointer. So does a `'focus-out'`
 	 * close: Tab already carried focus to the next tabbable, and snapping back
 	 * would undo it. The restore also skips a close that leaves the focus
@@ -645,16 +644,6 @@ function isFocusToRestore(panel: Element | null): boolean {
  */
 function restores(reason: OpenChangeReason | undefined): boolean {
 	return reason !== 'outside-press' && reason !== 'focus-out'
-}
-
-/**
- * Gives the focus back to `trigger`, by the rule of an overlay. A wrapper that
- * is not in the tab order gives it to its first tabbable element. When the
- * trigger is gone, the focus goes into the nearest ancestor on `path` that is
- * still in the page (`returnFocus`).
- */
-function giveFocusBack(trigger: HTMLElement, path: readonly Element[]): void {
-	returnFocus(getTabStops(trigger)[0] ?? trigger, path)
 }
 
 /**
@@ -902,7 +891,7 @@ export function useFloatingPanel({
 			trigger &&
 			isFocusToRestore(floatingElement)
 		)
-			giveFocusBack(trigger, opened.current?.path ?? [])
+			returnFocus(trigger, opened.current?.path ?? [])
 
 		if (!open) opened.current = null
 
@@ -922,7 +911,7 @@ export function useFloatingPanel({
 			if (!noted || !restores(closeReasonRef.current?.reason)) return
 
 			queueMicrotask(() => {
-				if (focusDropped()) giveFocusBack(noted.trigger, noted.path)
+				if (focusDropped()) returnFocus(noted.trigger, noted.path)
 			})
 		},
 		[],
