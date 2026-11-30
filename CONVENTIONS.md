@@ -159,7 +159,7 @@ Do not declare a key again when the base gives it. `Omit<ComponentProps<'div'>, 
 
 A feature prop follows these rules:
 
-- `true` gives the defaults. `false` or an absent prop gives the default state of the feature, which the TSDoc states with `@defaultValue`.
+- `true` gives the defaults, and `false` switches the feature off. An absent prop gives the default state of the feature, which the TSDoc states with `@defaultValue`.
 - The options type ends in `Options`. It does not end in `Config`, and it is not a bare noun such as `Crosshair`.
 - A value that has an effect only while the feature is on goes into the options object. It is not a sibling prop. Examples are a label, a tooltip flag, a swipe flag, and a detail function.
 - One shorthand arm is permitted for the key that consumers set most, such as a legend placement (`legend="bottom"`) or the content of a `TooltipProp`.
