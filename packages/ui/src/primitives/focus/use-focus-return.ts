@@ -2,8 +2,7 @@
 
 import { type RefObject, useEffectEvent, useLayoutEffect } from 'react'
 import { focusDropped } from './focus-dropped'
-import { focusFromInput } from './focus-from-input'
-import { getTabStops } from './focus-tabbable'
+import { returnFocus, returnPath } from './focus-return'
 
 /** A modal overlay, from its mount to its unmount. */
 type Entry = {
@@ -31,46 +30,11 @@ let mounts = 0
 function mount(target: Element | null): Entry {
 	mounts += 1
 
-	const entry: Entry = { order: mounts, target, path: ancestors(target) }
+	const entry: Entry = { order: mounts, target, path: returnPath(target) }
 
 	entries.add(entry)
 
 	return entry
-}
-
-/** The ancestors of `element`, nearest first, below `<body>`. */
-function ancestors(element: Element | null): Element[] {
-	const path: Element[] = []
-
-	const body = element?.ownerDocument.body
-
-	for (let node = element?.parentElement; node && node !== body; node = node.parentElement) {
-		path.push(node)
-	}
-
-	return path
-}
-
-/**
- * The elements that can get the focus back, in order. The first is the target,
- * if it is in the page. Then come the elements of each ancestor of the old
- * target that is still in the page, nearest first: the ancestor, if it can get
- * the focus, else its tabbable elements. The focus then stays near the place
- * of the action, and does not fall to `<body>` (WCAG 2.4.3). This covers a
- * button in a table row that the overlay deleted, and a trigger that is in the
- * page but hidden, such as a control in a sidebar that a setting of the overlay
- * hid.
- */
-function* candidates(target: Element | null, path: Element[]): Generator<HTMLElement> {
-	if (target instanceof HTMLElement && target.isConnected) yield target
-
-	// An ancestor can be in the page but hold no control, such as a list whose
-	// last row the overlay deleted. The walk then goes on up the path.
-	for (const node of path) {
-		if (!node.isConnected || !(node instanceof HTMLElement)) continue
-
-		yield* getTabStops(node)
-	}
 }
 
 /** Whether `target` is not an element that can get the focus back. */
@@ -102,17 +66,9 @@ function giveBack(entry: Entry, target: Element | null): void {
 
 	const doc = (target ?? entry.path[0])?.ownerDocument
 
-	if (!doc) return
+	if (!doc || !focusDropped(doc)) return
 
-	if (!focusDropped(doc)) return
-
-	// A call to `focus()` does nothing on an element that cannot get the focus,
-	// such as a hidden one. The activeElement then tells if the call took.
-	for (const element of candidates(target, entry.path)) {
-		focusFromInput(element, { preventScroll: true })
-
-		if (doc.activeElement === element) return
-	}
+	returnFocus(target, entry.path, { preventScroll: true })
 }
 
 /**
