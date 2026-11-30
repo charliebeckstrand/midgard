@@ -208,6 +208,8 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `rewatchResize` | Moves the observation of a `ResizeObserver` to the elements of a new scan, when the scan found other elements. Use it where React can mount the observed elements again. Import it from `utilities/rewatch-resize`. |
 | `getScroller` | The nearest element from a start node up that scrolls, or `null`. The walk stops below `<body>`. Import it from `utilities/get-scroller`. |
 | `ScrollerOptions` *(type)* | Options for `getScroller`: `inline`, `overflowing`, and `stopAtClip`. |
+| `readScrollMargin` | The distance from the top of the scroll content of a scroller to the content box of a list in it. A virtualizer takes it as its `scrollMargin`. |
+| `observeAncestors` | Observes each ancestor of a list up to the child of its scroller, so a resize that can move the list measures `readScrollMargin` again. Import the two from `utilities/scroll-margin`. |
 | `scrollWithin` | Scrolls a node into view in its nearest scrollable ancestor, and leaves each outer scroller as it is. Import it from `utilities/scroll-within`. |
 | `ScrollWithinOptions` *(type)* | Options for `scrollWithin`: `behavior`, `block`, and `inline`, as in `scrollIntoView`. |
 | `scrollNodeWithin` | Scrolls a node into view in a scroller that the caller gives, and leaves each outer scroller as it is. An axis that the caller does not give keeps its scroll position. Import it from `utilities/scroll-within`. |

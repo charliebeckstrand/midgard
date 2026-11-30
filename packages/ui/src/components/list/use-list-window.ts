@@ -2,6 +2,7 @@
 
 import { type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualWindow } from '../../hooks/use-virtual-window'
+import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
 
 /**
  * The first guess at the height of a row, in pixels: a label and one line of
@@ -116,12 +117,7 @@ export function useListWindow({
 		estimate.current = meanRowHeight(list) ?? estimate.current
 
 		const measure = () => {
-			const scrollMargin =
-				list.getBoundingClientRect().top -
-				scroller.getBoundingClientRect().top -
-				scroller.clientTop +
-				scroller.scrollTop +
-				list.clientTop
+			const scrollMargin = readScrollMargin(list, scroller)
 
 			const gap = Number.parseFloat(getComputedStyle(list).rowGap) || 0
 
@@ -192,25 +188,6 @@ export function useListWindow({
 	}
 
 	return { indexes, paddingTop: topSpacer, paddingBottom: bottomSpacer, measureRef }
-}
-
-/**
- * Observes each ancestor of `list` from its parent up to the child of
- * `scroller` that holds the list.
- *
- * @remarks
- * A ResizeObserver reports a size, not a position. A box above the parent can
- * grow and move the list, so the hook observes each of these ancestors. A list whose
- * parent is the scroller observes the scroller.
- *
- * @internal
- */
-function observeAncestors(observer: ResizeObserver, list: HTMLElement, scroller: HTMLElement) {
-	for (let node: HTMLElement | null = list.parentElement ?? list; node; node = node.parentElement) {
-		observer.observe(node)
-
-		if (node === scroller || node.parentElement === scroller) break
-	}
 }
 
 /**
