@@ -17,6 +17,6 @@ type OffcanvasContextValue = {
  * separate. The desktop and floating-sheet paths of the sidebar read `null`
  * here, and that tells them that no offcanvas surrounds them.
  */
-export const [OffcanvasContext] = createContext<OffcanvasContextValue | null>('Offcanvas', {
+export const OffcanvasContext = createContext<OffcanvasContextValue | null>('Offcanvas', {
 	default: null,
-})
+})[0]

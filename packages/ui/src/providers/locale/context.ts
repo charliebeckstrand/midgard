@@ -36,6 +36,11 @@ export type LocaleConfig = {
 	timeZone?: string
 }
 
+const locale = createContext<LocaleConfig>('Locale', { default: {} })
+
+/** The {@link LocaleConfig} of the nearest `<LocaleProvider>`, which {@link useLocale} reads. */
+export const LocaleContext = locale[0]
+
 /**
  * Reads the ambient {@link LocaleConfig} from the nearest `<LocaleProvider>`; returns `{}` outside one.
  *
@@ -44,9 +49,7 @@ export type LocaleConfig = {
  * server, the two sides can then disagree. Such a page sets a provider
  * `locale` or a component `locale`.
  */
-export const [LocaleContext, useLocale] = createContext<LocaleConfig>('Locale', {
-	default: {},
-})
+export const useLocale = locale[1]
 
 /**
  * The locale choice of the nearest `<LocaleProvider>` that has `locales`. The

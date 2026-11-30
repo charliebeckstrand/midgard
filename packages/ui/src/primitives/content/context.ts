@@ -24,8 +24,18 @@ export type ContentHeightHost = {
 	claim: () => () => void
 }
 
+const contentHeight = createContext<ContentHeightHost | null>('ContentHeight', {
+	default: null,
+})
+
 /**
- * The box that encloses the reader, or `null` outside such a box. A widget that
+ * The box that can take the height of its content, such as a dashboard tile.
+ * The box provides it, and {@link useContentHeightHost} reads it.
+ */
+export const ContentHeightContext = contentHeight[0]
+
+/**
+ * Reads the box that encloses the reader, or `null` outside such a box. A widget that
  * scrolls inside a box of fixed height reads it. When the box is available, the
  * widget can claim the height of its content and show its content in the flow
  * of the page. The page then has no scroll region inside a scroll region.
@@ -39,7 +49,4 @@ export type ContentHeightHost = {
  * useLayoutEffect(() => (available ? host?.claim() : undefined), [available, host])
  * ```
  */
-export const [ContentHeightContext, useContentHeightHost] = createContext<ContentHeightHost | null>(
-	'ContentHeight',
-	{ default: null },
-)
+export const useContentHeightHost = contentHeight[1]

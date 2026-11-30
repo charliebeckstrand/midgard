@@ -3,19 +3,28 @@
 // only the primitive imports FormatJS (see the `no-formatjs-import-outside-intl`
 // Biome plugin).
 
-import type { MessageValues, TypedMessageDescriptor } from '@formatjs/intl'
-
-export type {
-	/**
-	 * The FormatJS intl of a locale: `formatMessage`, and the number, date, list,
-	 * and plural formatters of the locale. {@link useIntl} gives it.
-	 */
-	IntlShape,
-	/** A message: an `id`, an English `defaultMessage`, and a `description`. */
-	MessageDescriptor,
-	/** A {@link MessageDescriptor} with the types of the values of its message. */
-	TypedMessageDescriptor,
+import type {
+	IntlShape as FormatjsIntlShape,
+	MessageDescriptor as FormatjsMessageDescriptor,
+	TypedMessageDescriptor as FormatjsTypedMessageDescriptor,
+	MessageValues,
 } from '@formatjs/intl'
+
+/**
+ * The FormatJS intl of a locale: `formatMessage`, and the number, date, list,
+ * and plural formatters of the locale. {@link useIntl} gives it.
+ */
+export type IntlShape<T = string> = FormatjsIntlShape<T>
+
+/** A message: an `id`, an English `defaultMessage`, and a `description`. */
+export type MessageDescriptor = FormatjsMessageDescriptor
+
+/**
+ * A {@link MessageDescriptor} with the types of the values of its message. With
+ * no type argument, the message has no values.
+ */
+export type TypedMessageDescriptor<V extends MessageValues = Record<never, never>> =
+	FormatjsTypedMessageDescriptor<V>
 
 /**
  * The type of an exported set of messages with typed values, from the values

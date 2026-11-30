@@ -17,6 +17,8 @@ export type LinkContextValue = {
 	component: LinkComponent
 }
 
+const link = createContext<LinkContextValue>('Link', { default: { component: 'a' } })
+
 /**
  * Link context: exposes the framework-specific link component an app
  * registers (e.g. `next/link`). The user-facing `<Link>` lives in
@@ -25,6 +27,10 @@ export type LinkContextValue = {
  * depending on either. Defaults to the plain `'a'` element outside any
  * provider.
  */
-export const [LinkContext, useLink] = createContext<LinkContextValue>('Link', {
-	default: { component: 'a' },
-})
+export const LinkContext = link[0]
+
+/**
+ * Reads the framework link component that an app registers through
+ * {@link LinkContext}, or the plain `'a'` element outside any provider.
+ */
+export const useLink = link[1]

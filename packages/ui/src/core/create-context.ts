@@ -24,12 +24,22 @@ type Options<T> = { default: T } | { error: string }
  * For thin cases where a named hook would be empty sugar, discard the hook
  * and let consumers `use(Context)` directly.
  *
+ * An editor shows no doccomment for a name that a statement destructures from
+ * an array. Thus a public context or hook does not come from a destructure.
+ * Keep the tuple in a `const`, and give each public name its own declaration
+ * with its doccomment (CONVENTIONS.md §12.1).
+ *
  * @example
  *   // Required:
  *   export const [TabsContext, useTabs] = createContext<TabsContextValue>('Tabs')
  *
- *   // Optional with a value default:
- *   export const [GlassContext, useGlass] = createContext('Glass', { default: false })
+ *   // Optional with a value default, with a public hook:
+ *   const glass = createContext<boolean>('Glass', { default: false })
+ *
+ *   export const GlassContext = glass[0]
+ *
+ *   /** Tells whether the glass applies here: true inside a `<GlassProvider>`. *\/
+ *   export const useGlass = glass[1]
  *
  *   // Required with a custom error:
  *   export const [PanelStateContext, usePanelState] =

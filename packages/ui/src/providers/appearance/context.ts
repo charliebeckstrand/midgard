@@ -18,11 +18,15 @@ export type AppearanceContextValue = {
 	setSurfaces: (surfaces: SurfaceMode) => void
 }
 
+const appearance = createContext<AppearanceContextValue>('Appearance', {
+	error: 'useAppearance must be used within <AppearanceProvider>',
+})
+
+/** The appearance state of the nearest `<AppearanceProvider>`, which {@link useAppearance} reads. */
+export const AppearanceContext = appearance[0]
+
 /**
  * Reads the persisted theme, density, motion, sidebar, and surfaces from the nearest
  * `<AppearanceProvider>`, with their setters. Throws outside a provider.
  */
-export const [AppearanceContext, useAppearance] = createContext<AppearanceContextValue>(
-	'Appearance',
-	{ error: 'useAppearance must be used within <AppearanceProvider>' },
-)
+export const useAppearance = appearance[1]
