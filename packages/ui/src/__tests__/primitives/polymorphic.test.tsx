@@ -33,7 +33,7 @@ describe('Polymorphic', () => {
 		expect(el).toHaveClass('card-cls')
 	})
 
-	it('sets type="button" when as="button"', () => {
+	it('keeps the native type when as="button"', () => {
 		const { container } = renderUI(
 			<Polymorphic as="button" href={undefined} data-slot="action" className="">
 				Click
@@ -42,7 +42,7 @@ describe('Polymorphic', () => {
 
 		const el = bySlot(container, 'action')
 
-		expect(el).toHaveAttribute('type', 'button')
+		expect(el).not.toHaveAttribute('type')
 	})
 
 	it('does not set type for non-button elements', () => {

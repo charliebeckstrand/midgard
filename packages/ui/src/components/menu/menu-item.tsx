@@ -1,14 +1,12 @@
 'use client'
 
-import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
+import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
-import { useLink } from '../../primitives/link/context'
 import { inertLinkProps } from '../../primitives/link/link-inert'
-import { resolveLinkRel } from '../../primitives/link/link-rel'
-import type { PolymorphicProps } from '../../primitives/polymorphic'
+import { Polymorphic, type PolymorphicProps } from '../../primitives/polymorphic'
 import { k } from '../../recipes/kata/menu'
 import { useMenuActions } from './context'
 import {
@@ -56,8 +54,6 @@ export type MenuItemProps = MenuItemBaseProps & PolymorphicProps<'button', keyof
 export function MenuItem(props: MenuItemProps) {
 	const { close } = useMenuActions()
 
-	const { component: LinkComponent } = useLink()
-
 	const { disabled, className, children, onAction, closeOnAction = true } = props
 
 	// The row needs no id of its own: it takes real focus, and no
@@ -79,68 +75,8 @@ export function MenuItem(props: MenuItemProps) {
 
 	const classes = cn(k.item().base, className)
 
-	if (props.href !== undefined) {
-		const {
-			id: _id,
-			disabled: _disabled,
-			className: _className,
-			children: _children,
-			onAction: _onAction,
-			closeOnAction: _closeOnAction,
-			onClick: consumerOnClick,
-			onKeyDown: consumerOnKeyDown,
-			onPointerMove: consumerOnPointerMove,
-			...rest
-		} = props
-
-		// Anchors with `href` are navigable via middle-click, Cmd-click, and
-		// "Open in new tab", none of which fire `onClick`. Disabled items render
-		// as a `<span>` with no `href`. The other caller attributes stay on it.
-		if (disabled) {
-			return (
-				<span
-					{...inertLinkProps(rest)}
-					id={id}
-					role="menuitem"
-					tabIndex={-1}
-					aria-disabled={true}
-					data-slot="menu-item"
-					data-disabled=""
-					className={classes}
-				>
-					{children}
-				</span>
-			)
-		}
-
-		return (
-			<LinkComponent
-				id={id}
-				className={classes}
-				{...rest}
-				rel={resolveLinkRel(rest.target, rest.rel)}
-				// After the spread, like the composed onClick below: a consumer prop
-				// must not drop the row out of roving (role) or the tab model (tabIndex).
-				role="menuitem"
-				tabIndex={-1}
-				data-slot="menu-item"
-				// Composed after the spread: runs the consumer onClick, then
-				// selection (onAction/close).
-				onClick={(event: MouseEvent<HTMLAnchorElement>) =>
-					handleMenuItemClick(event, consumerOnClick, handleSelect)
-				}
-				// An anchor answers Enter natively but not Space. Space clicks the
-				// row, so it navigates and selects. Enter stays native.
-				onKeyDown={(event: KeyboardEvent<HTMLAnchorElement>) =>
-					handleMenuLinkKeyDown(event, consumerOnKeyDown)
-				}
-				onPointerMove={composeEventHandlers(consumerOnPointerMove, handlePointerMove)}
-			>
-				{children}
-			</LinkComponent>
-		)
-	}
-
+	// The button arm types the handlers of both elements. The handlers read
+	// only what each element has.
 	const {
 		id: _id,
 		disabled: _disabled,
@@ -152,34 +88,63 @@ export function MenuItem(props: MenuItemProps) {
 		onKeyDown: consumerOnKeyDown,
 		onPointerMove: consumerOnPointerMove,
 		...rest
-	} = props
+	} = props as MenuItemBaseProps & Omit<ComponentProps<'button'>, keyof MenuItemBaseProps>
+
+	const link = props.href !== undefined
+
+	// Anchors with `href` are navigable via middle-click, Cmd-click, and "Open in
+	// new tab", none of which fire `onClick`. A disabled link renders as a
+	// `<span>` with no `href`. The other caller attributes stay on it.
+	if (link && disabled) {
+		return (
+			<span
+				{...inertLinkProps(rest as ComponentProps<'a'>)}
+				id={id}
+				role="menuitem"
+				tabIndex={-1}
+				aria-disabled={true}
+				data-slot="menu-item"
+				data-disabled=""
+				className={classes}
+			>
+				{children}
+			</span>
+		)
+	}
 
 	return (
-		<button
+		<Polymorphic
+			as="button"
 			id={id}
-			className={classes}
 			{...rest}
 			// After the spread, like the composed handlers below: a consumer prop
-			// must not drop the row out of roving (role), the tab model (tabIndex),
-			// turn it into a form-submit (type), or hide the disabled state.
-			type="button"
+			// must not drop the row out of roving (role) or the tab model
+			// (tabIndex), turn a button into a form-submit (type), or hide the
+			// disabled state. The type of an anchor names a MIME type, so a link
+			// keeps the type of the caller.
+			{...(!link && { type: 'button' as const })}
 			role="menuitem"
 			tabIndex={-1}
 			aria-disabled={ariaAttr(disabled)}
 			data-disabled={dataAttr(disabled)}
 			data-slot="menu-item"
+			className={classes}
 			// Composed after the spread: runs consumer handlers, then selection
 			// (onAction/close). The disabled guard precedes both so disabled
 			// items are inert on every input path.
 			onClick={(event: MouseEvent<HTMLButtonElement>) =>
 				handleMenuItemClick(event, consumerOnClick, handleSelect, disabled)
 			}
+			// An anchor answers Enter natively but not Space. Space clicks the row,
+			// so it navigates and selects. Enter stays native.
 			onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) =>
-				handleMenuItemKeyDown(event, consumerOnKeyDown, handleSelect, disabled)
+				link
+					? handleMenuLinkKeyDown(event, consumerOnKeyDown)
+					: handleMenuItemKeyDown(event, consumerOnKeyDown, handleSelect, disabled)
 			}
 			onPointerMove={composeEventHandlers(consumerOnPointerMove, handlePointerMove)}
 		>
 			{children}
-		</button>
+		</Polymorphic>
 	)
 }

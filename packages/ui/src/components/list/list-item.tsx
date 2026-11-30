@@ -134,6 +134,7 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 	children,
 	className,
 	href,
+	type,
 	interactive: interactiveProp,
 	rounded = false,
 	as: asProp,
@@ -279,6 +280,8 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 				id={contentId}
 				className={slots.content}
 				{...props}
+				// After the spread, so a stray `undefined` keeps the default.
+				type={rowType(type, href, as)}
 				{...(stopOnContent ? reorderProps : {})}
 				// The keyboard model and a kata rule select this anchor, so it comes after
 				// the consumer spread (CONVENTIONS.md §3.9).
@@ -325,4 +328,15 @@ function ListItemRow({
 	if (reorder === undefined || parts === undefined) return <li {...row} />
 
 	return <parts.Row {...row} id={id} reorder={reorder} />
+}
+
+/**
+ * The `type` of the content area. A row button acts and never submits a form,
+ * so it takes `button` when the caller gives no type. A link and another
+ * element take only the caller type.
+ *
+ * @internal
+ */
+function rowType(type: string | undefined, href: string | undefined, as: ElementType) {
+	return type ?? (href === undefined && as === 'button' ? 'button' : undefined)
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
 import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
@@ -34,6 +35,7 @@ export function PaginationPage({
 	href,
 	'aria-current': ariaCurrent,
 	tooltip,
+	type,
 	...props
 }: PaginationPageProps) {
 	const { ref: indicatorRef, tapHandlers } = useActiveIndicator()
@@ -51,6 +53,12 @@ export function PaginationPage({
 						href={href}
 						className={cn(k({ current }).page.button, className)}
 						{...props}
+						// After the spread, so a stray `undefined` keeps the default: a page
+						// button never submits a form. A caller type wins.
+						type={
+							(type ??
+								(href === undefined ? 'button' : undefined)) as ComponentProps<'button'>['type']
+						}
 						// After the spread: `current` owns the state. A consumer value
 						// holds only while the page is not current.
 						aria-current={current ? 'page' : ariaCurrent}

@@ -4,12 +4,10 @@ import type { ComponentProps, Ref } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useControlLock } from '../../primitives/control/context'
-import { Density } from '../../primitives/density'
 import { useHeadless } from '../../primitives/headless/context'
-import type { PolymorphicProps } from '../../primitives/polymorphic'
+import { Polymorphic, type PolymorphicProps } from '../../primitives/polymorphic'
 import { TouchTarget } from '../../primitives/touch'
 import { k } from '../../recipes/kata/button'
-import { Link } from '../link'
 import { LoadingSpinner } from '../loading'
 import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
@@ -26,8 +24,8 @@ import { useButtonDefaults } from './context'
 export type ButtonProps = TooltipProp & ButtonBaseProps & PolymorphicProps<'button', 'prefix'>
 
 /**
- * A button that starts an action. It renders a `<button>`, or a `<Link>` anchor
- * when `href` is set. Without `size`, it takes the step of the nearest density
+ * A button that starts an action. It renders a `<button>`, or the link that the
+ * app registers when `href` is set. Without `size`, it takes the step of the nearest density
  * scope through stepped classes, and reads no density context. An explicit `size` makes
  * the button its own scope. It swaps in a `<LoadingSpinner>` while `loading`.
  * It degrades to headless output under a HeadlessProvider. An icon-only
@@ -117,59 +115,42 @@ function ButtonElement({
 
 	const classes = cn(k({ variant, color }).base, className)
 
-	// Shared across the anchor and button renders; consumer `props` spread later
-	// can still override.
-	const sharedProps = {
-		'data-slot': slot,
-		// Always written, the recipe default included: a Kbd child sizes itself in
-		// a button, and its recipe selects a parent with `data-variant`, which
-		// survives a wrapper that rewrites `data-slot`.
-		'data-variant': variant ?? 'solid',
-		'data-density': size,
-		'data-has-prefix': dataAttr(!!prefix),
-		'data-has-suffix': dataAttr(!!suffix),
-		'data-has-label': dataAttr(hasLabel),
-	}
-
 	const content = (
-		<Density step={size}>
+		<TouchTarget>
 			{leading}
 			{/* The spinner takes the place of the icon of an icon-only button, so the
 			    button keeps its square. The icon stays for assistive technology. */}
 			{loading && !hasLabel ? <span className="sr-only">{children}</span> : children}
 			{suffix}
-		</Density>
+		</TouchTarget>
 	)
 
-	if (href !== undefined) {
-		return (
-			<Link
-				ref={ref as Ref<HTMLAnchorElement>}
-				{...sharedProps}
-				href={href}
-				type={type}
-				className={classes}
-				{...(props as Omit<ComponentProps<typeof Link>, 'href' | 'className'>)}
-				{...(loading && loadingProps)}
-			>
-				<TouchTarget>{content}</TouchTarget>
-			</Link>
-		)
-	}
-
+	// An explicit `size` makes the button a density scope: Polymorphic writes
+	// `data-density` on the button or the link and opens the context.
 	return (
-		<button
-			ref={ref as Ref<HTMLButtonElement>}
-			{...sharedProps}
+		<Polymorphic
+			as="button"
+			ref={ref}
+			href={href}
+			density={size}
+			data-slot={slot}
+			// Always written, the recipe default included: a Kbd child sizes itself in
+			// a button, and its recipe selects a parent with `data-variant`, which
+			// survives a wrapper that rewrites `data-slot`.
+			data-variant={variant ?? 'solid'}
+			data-has-prefix={dataAttr(!!prefix)}
+			data-has-suffix={dataAttr(!!suffix)}
+			data-has-label={dataAttr(hasLabel)}
 			className={classes}
-			{...(props as Omit<ComponentProps<'button'>, 'className'>)}
-			type={type}
+			{...(props as ComponentProps<'button'>)}
+			type={type as ComponentProps<'button'>['type']}
 			// A loading or locked button stays enabled, so it keeps the focus that it
-			// has. These props cancel its activation instead of `disabled`.
+			// has. These props cancel its activation instead of `disabled`. A link is
+			// never locked.
 			{...(locked && lockedProps)}
 			{...(loading && loadingProps)}
 		>
-			<TouchTarget>{content}</TouchTarget>
-		</button>
+			{content}
+		</Polymorphic>
 	)
 }
