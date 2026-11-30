@@ -7,6 +7,7 @@ import { useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { Mount } from '../../primitives/mount'
+import { useMountsEveryPanel } from '../../primitives/mount/use-mount'
 import { k } from '../../recipes/kata/collapse'
 import { CollapseContext } from './context'
 
@@ -100,7 +101,15 @@ export function Collapse({
 
 	const toggle = useCallback(() => setOpen(!open), [open, setOpen])
 
-	const { triggerProps, panelProps } = useA11yDisclosure({ expanded: open })
+	const everyPanel = useMountsEveryPanel(mount)
+
+	// An open panel is in the DOM. A closed panel is in the DOM only under
+	// `mount="always"`, and only after hydration, because the server markup
+	// does not hold it.
+	const { triggerProps, panelProps } = useA11yDisclosure({
+		expanded: open,
+		present: open || everyPanel,
+	})
 
 	// A stable event, so the context memo does not key on the caller's callback. That
 	// callback would otherwise be the one unstable member, and each consumer would

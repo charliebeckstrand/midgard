@@ -5,7 +5,7 @@ import { type ComponentProps, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
-import { useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
+import { type A11yDisclosure, useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
 import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
@@ -75,31 +75,29 @@ export type TabProps = {
 	Omit<ComponentProps<'button'>, 'id' | 'value' | 'color'>
 
 /**
- * Resolves the tab's current state plus its auto-wired tab/panel id pair (an
- * explicit `id` overrides).
+ * Resolves the tab/panel id pair of the tab: the auto-wired pair, or the pair
+ * from an explicit `id`. An explicit-id panel stays mounted, so the tab always
+ * names it. An auto-wired tab names its panel only while the disclosure finds
+ * the panel present.
  *
  * @internal
  */
-function resolveState(options: {
+function resolveIds(options: {
 	id: string | undefined
 	value: string | undefined
-	currentProp: boolean | undefined
-	contextCurrent: boolean
 	baseId: string | undefined
-	disclosure: { triggerId: string; panelId: string }
-}): { current: boolean; tabId: string | undefined; controlsId: string | undefined } {
-	const current = options.currentProp ?? options.contextCurrent
+	disclosure: A11yDisclosure
+}): { tabId: string | undefined; controlsId: string | undefined } {
+	if (options.id !== undefined) return { tabId: options.id, controlsId: `${options.id}-panel` }
 
-	const auto =
-		options.id === undefined && options.value !== undefined && options.baseId !== undefined
+	if (options.value === undefined || options.baseId === undefined) {
+		return { tabId: undefined, controlsId: undefined }
+	}
 
-	const autoIds = auto ? options.disclosure : undefined
-
-	const tabId = options.id ?? autoIds?.triggerId
-
-	const controlsId = options.id ? `${options.id}-panel` : autoIds?.panelId
-
-	return { current, tabId, controlsId }
+	return {
+		tabId: options.disclosure.triggerId,
+		controlsId: options.disclosure.triggerProps['aria-controls'],
+	}
 }
 
 /**
@@ -146,30 +144,31 @@ export function Tab({
 
 	const orientation = tabsContext?.orientation ?? 'horizontal'
 
-	// Derives a matched tab/panel id pair from the Tabs base id + value,
-	// auto-wiring <TabContent value>. An explicit `id` prop overrides this to
-	// link a panel the consumer renders.
-	const disclosure = useA11yDisclosure({ id: tabsContext?.baseId, key: value })
+	const current = currentProp ?? item.current
 
-	const { current, tabId, controlsId } = resolveState({
-		id,
-		value,
-		currentProp,
-		contextCurrent: item.current,
-		baseId: tabsContext?.baseId,
-		disclosure,
-	})
-
-	// Explicit-id panels stay mounted; `aria-controls` is always set. Auto panels
-	// unmount when inactive unless an all-mounted TabContents or a TabContent
-	// outside a TabContents keeps them mounted (registered with the Tabs); then
-	// every tab references its panel. A segmented control often has no panels,
-	// so a segment tab also waits for a registered panel.
+	// Auto panels unmount when inactive unless an all-mounted TabContents or a
+	// TabContent outside a TabContents keeps them mounted (registered with the
+	// Tabs); then every tab references its panel. A segmented control often has
+	// no panels, so a segment tab also waits for a registered panel.
 	const panelMounted = current || panelsMounted
 
 	const panelsExpected = !isSegment || panelsPresent
 
-	const panelInDom = id !== undefined || (panelMounted && panelsExpected)
+	// Derives a matched tab/panel id pair from the Tabs base id + value,
+	// auto-wiring <TabContent value>. An explicit `id` prop overrides this to
+	// link a panel the consumer renders.
+	const disclosure = useA11yDisclosure({
+		id: tabsContext?.baseId,
+		key: value,
+		present: panelMounted && panelsExpected,
+	})
+
+	const { tabId, controlsId } = resolveIds({
+		id,
+		value,
+		baseId: tabsContext?.baseId,
+		disclosure,
+	})
 
 	// Selection is the activation a tab exists to perform, so a consumer's
 	// preventDefault() does not cancel it (CONVENTIONS.md §3.9).
@@ -231,7 +230,7 @@ export function Tab({
 					id={tabId}
 					aria-selected={choice ? undefined : current}
 					aria-checked={choice ? current : undefined}
-					aria-controls={panelInDom ? controlsId : undefined}
+					aria-controls={controlsId}
 					tabIndex={current ? 0 : -1}
 					disabled={disabled}
 					type="button"

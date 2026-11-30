@@ -34,6 +34,30 @@ describe('useA11yDisclosure', () => {
 		expect(result.current.triggerProps['aria-expanded']).toBe(true)
 	})
 
+	// An id reference needs its target in the DOM, so the trigger names the
+	// panel only while the panel is present.
+	it('names the panel in aria-controls only while the panel is present', () => {
+		const { result, rerender } = renderHook(
+			({ present }: { present?: boolean }) => useA11yDisclosure({ id: 'flow', present }),
+			{ initialProps: {} as { present?: boolean } },
+		)
+
+		expect(result.current.triggerProps['aria-controls']).toBe('flow-panel')
+
+		rerender({ present: false })
+
+		expect(result.current.triggerProps['aria-controls']).toBeUndefined()
+
+		// The ids and the panel side do not depend on presence.
+		expect(result.current.panelId).toBe('flow-panel')
+
+		expect(result.current.panelProps['aria-labelledby']).toBe('flow-trigger')
+
+		rerender({ present: true })
+
+		expect(result.current.triggerProps['aria-controls']).toBe('flow-panel')
+	})
+
 	it('derives matching ids in independent calls sharing a base id and key', () => {
 		const trigger = renderHook(() => useA11yDisclosure({ id: 'flow', key: 2 }))
 
