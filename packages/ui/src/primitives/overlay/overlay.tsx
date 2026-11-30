@@ -312,8 +312,8 @@ export function Overlay({
 	//
 	// `inert` moves the focus out of the panel, but Chromium does this in a
 	// later task. Until then, a fast second Enter still clicks the focused
-	// button. Thus the effect moves the focus to `<body>` at once. The focus
-	// manager then returns the focus at unmount, as before.
+	// button. Thus the effect moves the focus to `<body>` at once.
+	// `useFocusReturn` then gives the focus back at unmount.
 	useLayoutEffect(() => {
 		const node = containerRef.current
 

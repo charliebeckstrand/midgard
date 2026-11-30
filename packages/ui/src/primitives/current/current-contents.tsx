@@ -7,6 +7,7 @@ import { isRtl } from '../../hooks/a11y/logical-arrow'
 import type { Mount } from '../mount'
 import { ReducedMotion } from '../reduced-motion'
 import {
+	type CurrentAnimation,
 	CurrentContentsContext,
 	type CurrentContentsState,
 	type CurrentDirection,
@@ -27,7 +28,7 @@ export type CurrentContentsProps = ComponentProps<'div'> & {
 	 *
 	 * @defaultValue 'fade'
 	 */
-	animate?: 'fade' | 'slide' | false
+	animate?: CurrentAnimation
 	/**
 	 * How inactive panels are held. Defaults to `active`, where only the active
 	 * panel sits in the DOM. Keeping inactive panels mounted is therefore opt-in

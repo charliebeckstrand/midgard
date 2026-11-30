@@ -22,6 +22,7 @@ type IndicatorRadius = { className: string; style: MotionStyle }
  *
  * @param explicit - The `size` prop of the item, if it has one.
  * @returns The class and the style of the indicator.
+ * @internal
  */
 export function useActiveIndicatorRadius(explicit?: DensityStep): IndicatorRadius {
 	const step = useDensityStep(explicit)

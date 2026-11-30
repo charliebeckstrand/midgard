@@ -294,7 +294,7 @@ export function useFormField(name: string | undefined): FormFieldState | undefin
 	}
 }
 
-/** The three form-level booleans: whether a submit is in flight, whether any field diverges from its baseline, and whether the error map is empty. */
+/** The three form-level booleans: whether a submit is in flight, whether any field diverges from its baseline, and whether no field has an issue. */
 export type FormStatus = {
 	submitting: boolean
 	dirty: boolean

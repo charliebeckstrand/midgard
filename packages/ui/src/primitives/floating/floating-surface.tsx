@@ -78,8 +78,8 @@ export type FloatingSurfaceProps = {
  *
  * A closed surface is `inert` for its exit animation, so it takes no press and
  * no key. When the surface closes with the focus in it, the focus goes to
- * `<body>`. The consuming panel hook or the focus manager then returns it to
- * the trigger, as before.
+ * `<body>`. `useFloatingPanel` then gives it back to the trigger. The focus
+ * manager gives it back only when `trapFocusProps` sets `returnFocus`.
  *
  * @remarks Passing `trapFocusContext` wraps the open surface in a modal
  * `FloatingFocusManager` that traps Tab. It cedes initial focus and close-time
@@ -137,9 +137,8 @@ export function FloatingSurface({
 	// `inert` moves the focus out of the surface, but Chromium does this in a
 	// later task. Until then, a fast second Enter still clicks the focused row.
 	// Thus the effect moves the focus to `<body>` at once. A layout effect runs
-	// before the effect of `useFloatingPanel` that returns the focus to the
-	// trigger, and the focus manager returns the focus at unmount. Thus neither
-	// of them competes with the move.
+	// before the effect of `useFloatingPanel` that gives the focus back to the
+	// trigger, so that effect does not compete with the move.
 	useLayoutEffect(() => {
 		const node = wrapperRef.current
 

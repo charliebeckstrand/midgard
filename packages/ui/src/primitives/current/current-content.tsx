@@ -19,7 +19,7 @@ import {
  * Props for {@link CurrentContent}: the `slotPrefix` stamp, the `value` to match, and a `ref`, over `<div>` attributes.
  *
  * @remarks
- * Under a fading container the panel is a motion element, and motion gives its
+ * Under an animating container the panel is a motion element, and motion gives its
  * own meaning to `onDrag`, `onDragStart`, `onDragEnd`, and `onAnimationStart`.
  * The container sets the mode, so the props omit these four keys in both modes.
  *
@@ -71,8 +71,9 @@ function useExitHold(current: boolean, hold: boolean): [boolean, () => void] {
 }
 
 /**
- * Entrance latch for an animating panel. An entering panel holds its entrance until its
- * first frame has painted. Motion takes the start time of an animation from the
+ * Entrance latch for an animating panel. An entering panel holds its entrance
+ * for one animation frame after the commit that makes it current, so the
+ * entrance starts in a task after the render. Motion takes the start time of an animation from the
  * task that creates it. An animation created in the commit of the switch thus
  * counts the render of the panel as animation time. The first frame then shows
  * the entrance partway. On iOS Safari a composited fade also fell out of step with
@@ -144,9 +145,9 @@ function matchesCurrent(
  * transition.
  *
  * - `fade`: the outgoing panel fades out. The incoming panel fades in after its
- *   first frame has painted, as the outgoing panel nears transparent.
- * - `slide`: the incoming panel waits beside the box until its first frame has
- *   painted, then slides in. The outgoing panel slides out to the other side.
+ *   entrance latch, as the outgoing panel nears transparent.
+ * - `slide`: the incoming panel waits beside the box until its entrance latch,
+ *   then slides in. The outgoing panel slides out to the other side.
  *
  * A panel mounting after the container settles (`entering`) starts transparent,
  * at its waiting place. Panels in the first render of the container skip the

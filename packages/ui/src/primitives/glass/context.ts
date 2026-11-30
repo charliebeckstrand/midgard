@@ -4,7 +4,11 @@ import { createContext } from '../../core/create-context'
 
 const glass = createContext<boolean>('Glass', { default: false })
 
-/** The ambient glass flag. A `<GlassProvider>` sets it. {@link useGlass} reads it. */
+/**
+ * The ambient glass flag. A `<GlassProvider>` sets it. {@link useGlass} reads it.
+ *
+ * @internal
+ */
 export const GlassContext = glass[0]
 
 /**
@@ -23,6 +27,8 @@ export const useGlass = glass[1]
 /**
  * True while the Surfaces setting of the reader is `'glass'`.
  * `AppearanceProvider` writes it. With no provider, the surfaces are solid.
+ *
+ * @internal
  */
 export const [GlassSurfacesContext, useGlassSurfaces] = createContext<boolean>('GlassSurfaces', {
 	default: false,
@@ -49,6 +55,7 @@ export const [PopoverGlassContext, usePopoverGlass] = createContext<boolean>('Po
  * ({@link PopoverGlassContext}).
  *
  * @returns `'glass'`, or `undefined` for the recipe's default variant.
+ * @internal
  */
 export function useReaderGlass(): 'glass' | undefined {
 	const reader = useGlassSurfaces()
