@@ -3,7 +3,7 @@
 import type { DragControls } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { announce } from '../core/announcer'
-import { useIntl } from '../primitives/intl/use-intl'
+import { useIntl } from '../primitives/intl/context'
 import {
 	type SortableSlot,
 	sortableDroppedText,

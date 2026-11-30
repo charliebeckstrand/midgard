@@ -2,7 +2,7 @@
 
 import { type ComponentProps, Fragment } from 'react'
 import { cn } from '../../core/cn'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/query-summary'
 import { type QuerySummaryToken, spacedBefore, summarizeQuery } from './engine/query-summary'
 import type { QueryField, QueryGroup } from './engine/types'

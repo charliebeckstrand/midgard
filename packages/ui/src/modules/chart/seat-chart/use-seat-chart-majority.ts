@@ -1,8 +1,8 @@
 'use client'
 
 import type { RefObject } from 'react'
+import { useIntl } from '../../../primitives/intl/context'
 import { defineMessages } from '../../../primitives/intl/intl-messages'
-import { useIntl } from '../../../primitives/intl/use-intl'
 import { MARK_GAP } from '../engine/chart-constants'
 import { CALLOUT_CHAR_WIDTH } from '../engine/chart-geometry/pie'
 import {

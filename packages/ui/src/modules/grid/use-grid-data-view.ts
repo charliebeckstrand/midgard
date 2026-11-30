@@ -2,7 +2,7 @@
 
 import { type RefObject, useLayoutEffect, useMemo } from 'react'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import type { GridSortState } from './context'
 import { describeSelection, describeSort } from './engine/grid-announcements'
 import { hasErrorSlot } from './engine/grid-data/guards'

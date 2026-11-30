@@ -14,7 +14,7 @@ import {
 	useSyncExternalStore,
 } from 'react'
 import { cn } from '../../core/cn'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { k, type MapSeriesColor } from '../../recipes/kata/map'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { rangeKeys } from '../../utilities/range-keys'

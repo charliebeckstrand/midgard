@@ -1,8 +1,7 @@
 'use client'
 
 import { type ComponentProps, createElement } from 'react'
-import { LandmarkContext } from './context'
-import { useLandmark } from './use-landmark'
+import { LandmarkContext, useLandmark } from './context'
 
 /** Props for {@link Landmark}: the attributes of the element, and its kind. @internal */
 export type LandmarkProps = ComponentProps<'section'> & {

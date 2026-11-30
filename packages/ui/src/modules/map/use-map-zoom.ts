@@ -18,7 +18,7 @@ import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { useTimeout } from '../../hooks/use-timeout'
 import type { IntlShape } from '../../primitives/intl/types'
-import { TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
+import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { useMapHoverActions } from './context'
 import {
@@ -180,13 +180,13 @@ type MapPress = {
 
 /**
  * The travel past which a press of this kind is a pan. A touch picks from its
- * lift while it travels no more than {@link TAP_THRESHOLD}, so a touch pans only
+ * lift while it travels no more than {@link TOUCH_TAP_THRESHOLD}, so a touch pans only
  * past that same travel: a press is a tap or a pan, never both. A mouse or a pen
  * picks through its click, which a pan swallows, so it pans at
  * {@link MAP_PAN_THRESHOLD}.
  */
 function panThreshold(pointerType: string): number {
-	return pointerType === 'touch' ? TAP_THRESHOLD : MAP_PAN_THRESHOLD
+	return pointerType === 'touch' ? TOUCH_TAP_THRESHOLD : MAP_PAN_THRESHOLD
 }
 
 /** A wheel stream in flight: what it last pushed, and whether it has been seen running down. */

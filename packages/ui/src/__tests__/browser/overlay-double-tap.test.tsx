@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { commands } from 'vitest/browser'
 import { Drawer, DrawerPanel } from '../../components/drawer'
 import { __resetOverlayFingerLift } from '../../primitives/overlay/use-overlay-absorb'
-import { MULTI_TAP_DISTANCE, MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
+import {
+	TOUCH_MULTI_TAP_DISTANCE,
+	TOUCH_MULTI_TAP_WINDOW,
+} from '../../primitives/touch/use-touch-tap'
 import { frames, renderUI, screen, waitFor } from '../helpers'
 
 /**
@@ -142,7 +145,7 @@ describe('overlay: the second tap of a double tap (real browser)', () => {
 
 		await frames(2)
 
-		tapAt(x, y, MULTI_TAP_WINDOW + 1)
+		tapAt(x, y, TOUCH_MULTI_TAP_WINDOW + 1)
 
 		await frames(2)
 
@@ -160,11 +163,11 @@ describe('overlay: the second tap of a double tap (real browser)', () => {
 			screen.getByRole('button', { name: 'Inside' }).contains(document.elementFromPoint(x, y)),
 		).toBe(true)
 
-		tapAt(x, y + MULTI_TAP_DISTANCE / 2, 0, 2)
+		tapAt(x, y + TOUCH_MULTI_TAP_DISTANCE / 2, 0, 2)
 
 		expect(onInside).not.toHaveBeenCalled()
 
-		tapAt(x, y, MULTI_TAP_WINDOW + 1)
+		tapAt(x, y, TOUCH_MULTI_TAP_WINDOW + 1)
 
 		expect(onInside).toHaveBeenCalledTimes(1)
 	})
@@ -177,7 +180,7 @@ describe('overlay: the second tap of a double tap (real browser)', () => {
 		await frames(2)
 
 		// In the window, but too far from the first tap to be a double tap.
-		expect(tapAt(x, y + MULTI_TAP_DISTANCE * 2).defaultPrevented).toBe(false)
+		expect(tapAt(x, y + TOUCH_MULTI_TAP_DISTANCE * 2).defaultPrevented).toBe(false)
 
 		expect(onInside).toHaveBeenCalledTimes(1)
 	})
@@ -193,11 +196,11 @@ describe('overlay: the second tap of a double tap (real browser)', () => {
 
 		await frames(2)
 
-		tapAt(x, y + MULTI_TAP_DISTANCE * 2, 0, 2)
+		tapAt(x, y + TOUCH_MULTI_TAP_DISTANCE * 2, 0, 2)
 
 		expect(onInside).not.toHaveBeenCalled()
 
-		tapAt(x, y, MULTI_TAP_WINDOW + 1)
+		tapAt(x, y, TOUCH_MULTI_TAP_WINDOW + 1)
 
 		expect(onInside).toHaveBeenCalledTimes(1)
 	})

@@ -1,7 +1,7 @@
 'use client'
 
 import type { MessageDescriptor } from '@formatjs/intl'
-import { useIntl } from './use-intl'
+import { useIntl } from './context'
 
 /** Props for {@link IntlMessage}: the message to show. */
 export type IntlMessageProps = {

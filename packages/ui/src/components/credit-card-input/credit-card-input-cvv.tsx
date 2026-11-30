@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef } from 'react'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import type { FieldValidity } from '../control/types'
 import { Input, type InputProps } from '../input'
 import { creditCardMessages } from './credit-card-input-messages'

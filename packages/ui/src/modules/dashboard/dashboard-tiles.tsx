@@ -2,7 +2,7 @@
 
 import { memo, type ReactNode, useMemo } from 'react'
 import { Text } from '../../components/text'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import type { Mount } from '../../primitives/mount'
 import { k } from '../../recipes/kata/dashboard'
 import { DashboardTileRankContext, useDashboardTileRank, useDashboardWidgets } from './context'

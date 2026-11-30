@@ -1,7 +1,11 @@
 'use client'
 
 import { type MouseEvent, type PointerEvent, useLayoutEffect, useRef } from 'react'
-import { isFollowOnTap, MULTI_TAP_DISTANCE, MULTI_TAP_WINDOW } from '../touch/use-touch-tap'
+import {
+	isTouchFollowOnTap,
+	TOUCH_MULTI_TAP_DISTANCE,
+	TOUCH_MULTI_TAP_WINDOW,
+} from '../touch/use-touch-tap'
 
 /** The capture handlers that {@link useOverlayAbsorb} gives to the root of an overlay. @internal */
 export type OverlayAbsorb = {
@@ -51,8 +55,8 @@ export function __resetOverlayFingerLift(): void {
 
 /**
  * Whether a touch press continues the run from `start`: it starts in
- * {@link MULTI_TAP_WINDOW} of that start, and in {@link MULTI_TAP_DISTANCE} of
- * its point ({@link isFollowOnTap}, the rule of `useTouchTap`).
+ * {@link TOUCH_MULTI_TAP_WINDOW} of that start, and in {@link TOUCH_MULTI_TAP_DISTANCE} of
+ * its point ({@link isTouchFollowOnTap}, the rule of `useTouchTap`).
  * A start with no point lets a press anywhere continue the run.
  */
 function continuesRun(event: PointerEvent<Element>, start: Start | null): boolean {
@@ -61,7 +65,7 @@ function continuesRun(event: PointerEvent<Element>, start: Start | null): boolea
 	const here = { x: event.clientX, y: event.clientY, at: event.timeStamp }
 
 	// A start with no point takes the point of the press, so only the time counts.
-	return isFollowOnTap({ ...(start.point ?? here), at: start.at }, here)
+	return isTouchFollowOnTap({ ...(start.point ?? here), at: start.at }, here)
 }
 
 /**
@@ -72,8 +76,8 @@ function continuesRun(event: PointerEvent<Element>, start: Start | null): boolea
  * has not seen.
  *
  * A touch press that continues the run of the tap that opened the overlay is
- * the second tap of a double tap. It starts in {@link MULTI_TAP_WINDOW} of the
- * lift of that tap, and in {@link MULTI_TAP_DISTANCE} of its point. The overlay
+ * the second tap of a double tap. It starts in {@link TOUCH_MULTI_TAP_WINDOW} of the
+ * lift of that tap, and in {@link TOUCH_MULTI_TAP_DISTANCE} of its point. The overlay
  * stops the `mousedown`, the click, and the `dblclick` of that press. The
  * backdrop closes on a click, and a control in the panel acts on a click or a
  * `dblclick`. The default action of `mousedown` moves the focus, so without

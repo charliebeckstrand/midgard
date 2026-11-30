@@ -2,8 +2,8 @@
 
 import { X } from 'lucide-react'
 import type { MouseEventHandler, Ref } from 'react'
+import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
-import { useIntl } from '../../primitives/intl/use-intl'
 import { lockedProps } from '../button/button-constants'
 import { IconButton } from '../icon-button'
 

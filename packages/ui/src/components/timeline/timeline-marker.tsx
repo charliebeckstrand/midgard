@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from '../../core/cn'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import type { Color } from '../../recipes'
 import { k } from '../../recipes/kata/timeline'
 import { StatusDot, type StatusDotProps } from '../status'

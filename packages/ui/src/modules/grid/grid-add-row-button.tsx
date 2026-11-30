@@ -3,7 +3,7 @@
 import { Plus } from 'lucide-react'
 import { IconButton } from '../../components/icon-button'
 import { keepFocusOnPress } from '../../primitives/focus/focus-press'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { gridMessages } from './engine/grid-messages'
 
 /**

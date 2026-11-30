@@ -14,7 +14,7 @@ import {
 	MenuTrigger,
 } from '../../components/menu'
 import { colors, extendedColors, type PaletteColor } from '../../core/recipe/colors'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { gridMessages } from './engine/grid-messages'
 
 /** The palette presets offered by the color Menu: standard palette then extended. @internal */

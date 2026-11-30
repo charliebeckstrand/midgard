@@ -1,6 +1,6 @@
 'use client'
 
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { Button } from '../button'
 import { DateTimePending } from '../date-time/date-time-pending'
 import { Popover, PopoverContent, PopoverTrigger } from '../popover'

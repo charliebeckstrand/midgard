@@ -3,7 +3,7 @@
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
 import type { Responsive } from '../../utilities/responsive'
 import { Sheet } from '../sheet'

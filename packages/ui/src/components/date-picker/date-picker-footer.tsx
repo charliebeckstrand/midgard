@@ -2,8 +2,8 @@
 
 import type { KeyboardEventHandler, RefObject } from 'react'
 import { cn } from '../../core/cn'
+import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
-import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/calendar'
 import { Button } from '../button'
 import type { CalendarActive } from '../calendar'

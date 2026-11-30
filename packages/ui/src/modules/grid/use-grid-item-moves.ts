@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { announce } from '../../core/announcer'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { sortableMovedText } from '../../primitives/sortable/sortable-messages'
 import {
 	availableMoves,

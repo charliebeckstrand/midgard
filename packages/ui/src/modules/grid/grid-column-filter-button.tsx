@@ -18,7 +18,7 @@ import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '../../compo
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/grid'
 import { isQueryActive } from '../query/engine/query-active'
 import { createGroup, createRule } from '../query/engine/query-node'

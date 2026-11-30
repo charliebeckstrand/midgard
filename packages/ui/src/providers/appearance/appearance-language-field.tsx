@@ -2,8 +2,8 @@
 
 import { useMemo } from 'react'
 import { Field, Label } from '../../components/fieldset'
+import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
-import { useIntl } from '../../primitives/intl/use-intl'
 import { useLocaleChoice } from '../locale/context'
 import { localeOptions } from '../locale/locale-choice'
 import { appearanceMessages } from './appearance-messages'

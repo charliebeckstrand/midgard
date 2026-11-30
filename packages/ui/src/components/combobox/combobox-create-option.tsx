@@ -1,8 +1,8 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useIntl } from '../../primitives/intl/context'
 import { defineMessage } from '../../primitives/intl/intl-messages'
-import { useIntl } from '../../primitives/intl/use-intl'
 import { ComboboxOption, type ComboboxOptionProps } from './combobox-option'
 import { useComboboxQuery } from './use-combobox-query'
 

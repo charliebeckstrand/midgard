@@ -2,7 +2,7 @@
 
 import { type KeyboardEventHandler, memo, type RefObject } from 'react'
 import { cn } from '../../core/cn'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/calendar'
 import { calendarMessages } from './calendar-messages'
 import { CalendarPicker } from './calendar-picker'

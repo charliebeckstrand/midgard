@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import type { SortableListOptions } from '../../primitives/sortable/use-sortable-list'
 import { isDataColumn } from './engine/grid-column/data'
 import { columnLabel } from './engine/grid-column/label'

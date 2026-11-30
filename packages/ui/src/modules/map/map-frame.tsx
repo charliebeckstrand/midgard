@@ -274,7 +274,7 @@ export function MapPlotRegion({
 		onPointerCancel: composeEventHandlers(touch.onPointerCancel, surface?.onPointerCancel ?? noop),
 		onTouchEnd: touch.onTouchEnd,
 		onClickCapture: composeEventHandlers<MouseEvent<HTMLElement>>((event) => {
-			if (touch.fromTouch()) event.stopPropagation()
+			if (touch.fromTouch(event)) event.stopPropagation()
 		}, surface?.onClickCapture ?? noop),
 	}
 

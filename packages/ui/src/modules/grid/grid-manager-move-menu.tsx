@@ -2,7 +2,7 @@
 
 import type { ReactElement } from 'react'
 import { MenuMove, type MenuMoveItem, placeMoveItems } from '../../components/menu/menu-move'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import type { GridItemMoves, GridMoveTarget } from './engine/grid-reorder-move'
 
 /** The moves that a manager offers for an item, in menu order. @internal */

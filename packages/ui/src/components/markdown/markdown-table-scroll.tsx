@@ -2,8 +2,8 @@
 
 import type { ReactNode } from 'react'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
+import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
-import { useIntl } from '../../primitives/intl/use-intl'
 import { k } from '../../recipes/kata/markdown'
 
 const messages = defineMessages({

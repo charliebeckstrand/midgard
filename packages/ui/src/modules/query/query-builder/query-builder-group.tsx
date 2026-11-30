@@ -10,7 +10,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../../components/me
 import { Segment, SegmentControl, SegmentItem } from '../../../components/segment'
 import { cn } from '../../../core/cn'
 import { dataAttr } from '../../../core/data-attr'
-import { useIntl } from '../../../primitives/intl/use-intl'
+import { useIntl } from '../../../primitives/intl/context'
 import { k } from '../../../recipes/kata/query-builder'
 import { Flex } from '../../../structure/flex'
 import { queryMessages } from '../engine/query-messages'

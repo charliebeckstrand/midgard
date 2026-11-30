@@ -2,7 +2,7 @@
 
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { announce } from '../core/announcer'
-import { useIntl } from '../primitives/intl/use-intl'
+import { useIntl } from '../primitives/intl/context'
 import { sortableMessages } from '../primitives/sortable/sortable-messages'
 import { useAnimationFrame } from './use-animation-frame'
 

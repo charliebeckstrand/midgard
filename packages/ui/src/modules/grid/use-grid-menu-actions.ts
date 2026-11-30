@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { useControllableFlag } from '../../hooks/use-controllable'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import type { GridSortState } from './context'
 import { gridMessages } from './engine/grid-messages'
 import type { GridColumnResize } from './engine/grid-table/resize-view'

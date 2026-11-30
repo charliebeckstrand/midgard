@@ -9,7 +9,7 @@ import {
 	type FloatingSurfaceProps,
 } from '../../primitives/floating/floating-surface'
 import { useGlass } from '../../primitives/glass/context'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
 import type { scale } from '../../recipes/kata/color-picker'
 import { k } from '../../recipes/kata/color-picker'

@@ -10,8 +10,8 @@ import {
 	DialogPanel,
 	DialogTitle,
 } from '../../components/dialog'
+import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
-import { useIntl } from '../../primitives/intl/use-intl'
 
 /** Props for {@link GridManagerDialog}. @internal */
 type GridManagerDialogProps = {

@@ -4,7 +4,7 @@ import { type KeyboardEvent, useCallback, useId, useMemo, useReducer, useRef } f
 
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { useHydrated } from '../../hooks/use-hydrated'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { useLocale } from '../../providers/locale/context'
 import { resolveLocale } from '../../utilities/resolve-locale'
 import type { CalendarHandle } from '../calendar'

@@ -1,6 +1,6 @@
 'use client'
 
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { CalendarRange } from '../calendar'
 import type { DatePickerBaseProps, DatePickerRangeProps } from './date-picker'
 import { DatePickerContent } from './date-picker-content'

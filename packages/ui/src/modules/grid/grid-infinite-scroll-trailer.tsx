@@ -3,7 +3,7 @@
 import type { ReactElement } from 'react'
 import { TableCell } from '../../components/table'
 import { Text } from '../../components/text'
-import { useIntl } from '../../primitives/intl/use-intl'
+import { useIntl } from '../../primitives/intl/context'
 import { hasContent } from '../../utilities/children'
 import { hasErrorSlot } from './engine/grid-data/guards'
 import { gridMessages } from './engine/grid-messages'
