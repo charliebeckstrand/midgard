@@ -71,7 +71,7 @@ function fits(groups: readonly RailGroup[], room: number | undefined, mark: numb
  * The groups that a rail `room` rem high holds: each section with the letters
  * of each open section, or else the sections with no letters, or else none. A
  * rail without `icons` has a gap for each section, and a gap alone shows
- * nothing, so such a rail has no groups in place of the sections only.
+ * nothing, so such a rail has no groups when it has no letters.
  */
 export function getGroups(
 	sections: readonly RailSection[],
@@ -82,6 +82,9 @@ export function getGroups(
 	const mark = icons ? ICON : GAP
 
 	const all = toGroups(sections, isOpen)
+
+	// Without the icons, a rail with no letters shows nothing, but its gaps still take a press.
+	if (!icons && all.every((group) => group.letters.length === 0)) return []
 
 	if (fits(all, room, mark)) return all
 

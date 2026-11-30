@@ -327,6 +327,12 @@ describe('getGroups', () => {
 
 		expect(getGroups(SECTIONS, isModules, 2.4, false)).toEqual([])
 	})
+
+	it('gives no section without the icons when no section is open', () => {
+		expect(getGroups(SECTIONS, () => false, undefined, false)).toEqual([])
+
+		expect(getGroups(SECTIONS, () => false, undefined)).toHaveLength(2)
+	})
 })
 
 describe('getEntries', () => {
