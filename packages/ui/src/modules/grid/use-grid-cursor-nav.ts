@@ -15,6 +15,7 @@ import { GRID_CELL } from './engine/grid-cell-controls'
 import { columnAccessor } from './engine/grid-column/accessor'
 import { columnLabel } from './engine/grid-column/label'
 import { GRID_RANGE_ANNOUNCE_MS } from './engine/grid-constants'
+import { pointsAt } from './engine/grid-edit/utilities'
 import { cellText } from './engine/grid-export/accessor'
 import { gridMessages } from './engine/grid-messages'
 import { isNewRowAddColumn } from './engine/grid-new-row-column'
@@ -24,6 +25,7 @@ import type { GridRangeCells } from './engine/grid-range/range'
 import { toTsv } from './engine/grid-range/tsv'
 import { resolveCellAt } from './engine/grid-row/bridges'
 import { ariaRowIndex } from './engine/grid-row/shell'
+import type { GridCellRef } from './grid-editing-types'
 import type { GridColumn } from './types'
 import type { GridCursorInput } from './use-grid-cursor'
 import type { GridIndexRefs } from './use-grid-index'
@@ -273,9 +275,7 @@ export function useGridCursorNav<T>({
 
 	// The row key and the column id of the cell that `onActiveCellChange` last
 	// named, or `null` for no cell. Only the report reads it and writes it.
-	const reportedCellRef = useRef<{ rowKey: string | number; columnId: string | number } | null>(
-		null,
-	)
+	const reportedCellRef = useRef<GridCellRef | null>(null)
 
 	/*
 	 * One report for each cell the cursor lands on, read from the committed
@@ -317,9 +317,7 @@ export function useGridCursorNav<T>({
 
 		const cell = resolveCellAt({ rowsRef, rowKeysRef, cursorColumnsRef }, coord.row, coord.col)
 
-		const reported = reportedCellRef.current
-
-		if (!cell || (reported?.rowKey === cell.rowKey && reported.columnId === cell.columnId)) return
+		if (!cell || pointsAt(reportedCellRef.current, cell)) return
 
 		reportedCellRef.current = { rowKey: cell.rowKey, columnId: cell.columnId }
 

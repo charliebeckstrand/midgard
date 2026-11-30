@@ -83,6 +83,25 @@ export function findCoord(
 }
 
 /**
+ * The cell at a display coord, the inverse of {@link findCoord}: the key of
+ * the row at `row` in `rowKeys`, and the id of the column at `col` in
+ * `columns`. It is `null` when the grid shows no row or no column there.
+ * @internal
+ */
+export function cellRefAt(
+	rowKeys: readonly (string | number)[],
+	columns: readonly { id: string | number }[],
+	row: number | undefined,
+	col: number,
+): GridCellRef | null {
+	const rowKey = row === undefined ? undefined : rowKeys[row]
+
+	const column = columns[col]
+
+	return rowKey === undefined || column === undefined ? null : { rowKey, columnId: column.id }
+}
+
+/**
  * The next editable column along a row from display index `from`, one `step`
  * to the right (`1`) or the left (`-1`). The walk stops at the edge of the row,
  * and skips each column {@link isColumnEditable} refuses. It also skips each

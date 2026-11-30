@@ -14,6 +14,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { GridEditingSessionContext, type GridNavStore, GridNewRowContext } from './context'
 import type { GridPasteCell } from './engine/grid-edit/commit'
 import {
+	cellRefAt,
 	type EditorKind,
 	fieldValue,
 	type GridKeyPress,
@@ -96,11 +97,9 @@ function pasteTargets<T>(
 	step: GridRowStep,
 ): GridPasteCell[] {
 	return pastePlacement(block, cells, columns.length, step).flatMap(({ row, col, text }) => {
-		const rowKey = keys[row]
+		const cell = cellRefAt(keys, columns, row, col)
 
-		const column = columns[col]
-
-		return rowKey === undefined || !column ? [] : [{ rowKey, columnId: column.id, text }]
+		return cell ? [{ ...cell, text }] : []
 	})
 }
 
@@ -539,11 +538,9 @@ export function useGridEditCursor<T>({
 
 			fillCells?.(
 				targets.flatMap(({ row, col, value }) => {
-					const rowKey = keys[row]
+					const cell = cellRefAt(keys, columns, row, col)
 
-					const column = columns[col]
-
-					return rowKey === undefined || !column ? [] : [{ rowKey, columnId: column.id, value }]
+					return cell ? [{ ...cell, value }] : []
 				}),
 			)
 		},
