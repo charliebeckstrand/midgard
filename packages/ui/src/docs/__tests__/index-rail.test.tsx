@@ -1018,6 +1018,30 @@ describe('the choice of the rail', () => {
 		expect(bubble()).toBe(false)
 	})
 
+	// A touch slide that crosses a gap shows no bubble on the gap, and the bubble
+	// comes back on the next letter.
+	it('shows no bubble for a touch slide on the gap of a section', () => {
+		const { track, bubble, label } = renderSidebar()
+
+		press(track, inBand(5))
+
+		fireEvent.pointerMove(track, { clientY: inBand(6), pointerId: 1 })
+
+		expect(bubble()).toBe(true)
+
+		fireEvent.pointerMove(track, { clientY: inBand(7), pointerId: 1 })
+
+		expect(bubble()).toBe(false)
+
+		fireEvent.pointerMove(track, { clientY: inBand(8), pointerId: 1 })
+
+		expect(bubble()).toBe(true)
+
+		expect(label()).toBe('C')
+
+		release(track)
+	})
+
 	it('shows the icon of each section on the rail with the icons', () => {
 		localStorage.setItem('docs-rail', 'rail-icons')
 
