@@ -328,8 +328,14 @@ describe('getGroups', () => {
 		expect(getGroups(SECTIONS, isModules, 2.4, false)).toEqual([])
 	})
 
-	it('gives no section without the icons when no section is open', () => {
-		expect(getGroups(SECTIONS, () => false, undefined, false)).toEqual([])
+	// A gap is not an entry, so a rail without the icons and no open section has no entry.
+	it('gives no entry without the icons when no section is open', () => {
+		expect(
+			getEntries(
+				getGroups(SECTIONS, () => false, undefined, false),
+				false,
+			),
+		).toEqual([])
 
 		expect(getGroups(SECTIONS, () => false, undefined)).toHaveLength(2)
 	})
@@ -981,41 +987,48 @@ describe('the choice of the rail', () => {
 		)
 	})
 
-	/** Whether the mark of `section` shows its icon, or is a gap. */
-	const showsIcon = (container: HTMLElement, section: string) =>
-		container.querySelector(`[data-mark="${section}"]`)?.classList.contains('h-7')
+	/** The place of the icon of the section at `index`: a mark with its icon, or a gap. */
+	const iconPlace = (container: HTMLElement, index: number) =>
+		container.querySelectorAll('[data-slot="index-rail"] [data-docs-rail-icon]')[index]
+
+	/** Whether the section at `index` shows its icon, or is a gap. */
+	const showsIcon = (container: HTMLElement, index: number) =>
+		iconPlace(container, index)?.classList.contains('h-7')
 
 	it('shows the rail without the icons by default, with a gap for each section', () => {
 		const { container, marks } = renderSidebar()
 
-		expect(marks()).toHaveLength(12)
+		// A gap is not a mark, so the rail has the letters only.
+		expect(marks()).toHaveLength(10)
 
-		expect(showsIcon(container, 'components')).toBe(false)
+		expect(marks().every((key) => key?.includes('/'))).toBe(true)
 
-		expect(container.querySelector('[data-mark="components"]')).toHaveClass('h-2')
+		expect(showsIcon(container, 0)).toBe(false)
 
-		expect(container.querySelector('[data-mark="components"] > span')).toHaveClass('hidden')
+		expect(iconPlace(container, 0)).toHaveClass('h-2')
+
+		expect(iconPlace(container, 0)?.firstElementChild).toHaveClass('hidden')
 	})
 
-	// A gap shows nothing, so a mouse on it shows no bubble. A dot shows its bubble.
-	it('shows no bubble for a mouse on the gap of a section', () => {
-		const { track, bubble, label } = renderSidebar()
+	// A gap is not a mark, so a slide goes from the last letter of a section to
+	// the first letter of the next one, and the bubble shows no section.
+	it('slides from section to section across a gap with the letters only', () => {
+		const { track, label } = renderSidebar()
 
-		const mouse = { pointerId: 1, pointerType: 'mouse' }
+		// Each mark is a letter, one dot high.
+		const inLetter = (index: number) => TRACK_TOP + DOT * index + DOT / 2
 
-		fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(7) })
+		press(track, inLetter(4))
 
-		expect(bubble()).toBe(false)
+		fireEvent.pointerMove(track, { clientY: inLetter(5), pointerId: 1 })
 
-		fireEvent.pointerMove(track, { ...mouse, clientY: inBand(2) })
+		expect(label()).toBe('U')
 
-		expect(bubble()).toBe(true)
+		fireEvent.pointerMove(track, { clientY: inLetter(6), pointerId: 1 })
 
-		expect(label()).toBe('B')
+		expect(label()).toBe('C')
 
-		fireEvent.pointerMove(track, { ...mouse, clientY: inBand(7) })
-
-		expect(bubble()).toBe(false)
+		release(track)
 	})
 
 	it('shows the icon of each section on the rail with the icons', () => {
@@ -1025,9 +1038,9 @@ describe('the choice of the rail', () => {
 
 		expect(marks()).toHaveLength(12)
 
-		expect(showsIcon(container, 'components')).toBe(true)
+		expect(showsIcon(container, 0)).toBe(true)
 
-		expect(showsIcon(container, 'modules')).toBe(true)
+		expect(showsIcon(container, 1)).toBe(true)
 	})
 
 	it('gives the gap the icon of its section with a root class of a choice with icons', () => {

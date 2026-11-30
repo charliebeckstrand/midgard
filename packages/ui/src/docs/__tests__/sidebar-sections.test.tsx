@@ -209,17 +209,18 @@ describe('DocsSidebar sections', () => {
 	it('folds the dots of the index rail into the components while they are closed', () => {
 		const { container } = render(sidebar('/modules/grid'))
 
-		const rest = ['modules', 'modules/G', 'structure', 'structure/S']
+		// The default rail has no icons, so its marks are the letters only.
+		const rest = ['modules/G', 'structure/S']
 
-		expect(marks(container)).toEqual(['components', 'components/B', ...rest])
-
-		fireEvent.click(title('Components'))
-
-		expect(marks(container)).toEqual(['components', ...rest])
+		expect(marks(container)).toEqual(['components/B', ...rest])
 
 		fireEvent.click(title('Components'))
 
-		expect(marks(container)).toEqual(['components', 'components/B', ...rest])
+		expect(marks(container)).toEqual(rest)
+
+		fireEvent.click(title('Components'))
+
+		expect(marks(container)).toEqual(['components/B', ...rest])
 	})
 
 	it('applies a change in another tab', () => {
