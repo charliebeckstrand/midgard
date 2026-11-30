@@ -1,19 +1,36 @@
-import { Combobox, ComboboxLabel, ComboboxOption } from 'ui/combobox'
+import { Combobox, ComboboxLabel, ComboboxOption, useComboboxDeferredQuery } from 'ui/combobox'
+import { foldText } from 'ui/core'
 import { Field, Label, Message } from 'ui/fieldset'
-import { people } from './people.ts'
+import { topics } from '../../../data/topics.ts'
+
+const options = [
+	topics.accessibility,
+	topics.designSystems,
+	topics.performance,
+	topics.serverRendering,
+	topics.testing,
+]
+
+function MatchingTopics() {
+	const query = foldText(useComboboxDeferredQuery())
+
+	return options
+		.filter((topic) => foldText(topic).includes(query))
+		.map((topic) => (
+			<ComboboxOption key={topic} value={topic}>
+				<ComboboxLabel>{topic}</ComboboxLabel>
+			</ComboboxOption>
+		))
+}
 
 export default function Validation() {
 	return (
 		<Field severity="error">
-			<Label>Assignee</Label>
-			<Combobox placeholder="Search people" displayValue={(person: string) => person}>
-				{people.map((person) => (
-					<ComboboxOption key={person} value={person}>
-						<ComboboxLabel>{person}</ComboboxLabel>
-					</ComboboxOption>
-				))}
+			<Label>Topic</Label>
+			<Combobox placeholder="Search topics" displayValue={(topic: string) => topic}>
+				<MatchingTopics />
 			</Combobox>
-			<Message>Select a person to own the task.</Message>
+			<Message>Select a topic.</Message>
 		</Field>
 	)
 }

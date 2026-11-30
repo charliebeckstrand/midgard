@@ -1,26 +1,24 @@
 import { useState } from 'react'
-import { Field, Label } from 'ui/fieldset'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
-import { countries, countryName } from './countries.ts'
+import { stageWords } from './stages.ts'
+
+const stages = Object.values(stageWords)
 
 export default function Controlled() {
-	const [code, setCode] = useState<string | null>(null)
+	const [value, setValue] = useState<string | null>(stageWords.awaiting)
 
 	return (
-		<Field>
-			<Label>Country</Label>
-			<Select
-				placeholder="Select a country"
-				value={code}
-				onValueChange={setCode}
-				displayValue={countryName}
-			>
-				{countries.map((country) => (
-					<SelectOption key={country.code} value={country.code}>
-						<SelectLabel>{country.label}</SelectLabel>
-					</SelectOption>
-				))}
-			</Select>
-		</Field>
+		<Select
+			aria-label="Stage"
+			value={value}
+			onValueChange={setValue}
+			displayValue={(stage) => stage}
+		>
+			{stages.map((stage) => (
+				<SelectOption key={stage} value={stage}>
+					<SelectLabel>{stage}</SelectLabel>
+				</SelectOption>
+			))}
+		</Select>
 	)
 }

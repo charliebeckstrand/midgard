@@ -1,39 +1,38 @@
 import { Field, Label, Message } from 'ui/fieldset'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { Form, FormSubmit } from 'ui/modules/form'
+import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
-import { teamName, teams } from './teams.ts'
+import { tagWords } from './tags.ts'
 
-type Announcement = { teams: string[] }
+const tags = Object.values(tagWords)
+
+type Issue = { tag: string | null }
+
+const defaultValues: Issue = { tag: null }
 
 export default function InAForm() {
 	return (
-		<Form<Announcement>
-			defaultValues={{ teams: [] }}
-			validate={{
-				teams: (value) => (value.length > 0 ? undefined : 'Select at least one team.'),
-			}}
+		<Form
+			defaultValues={defaultValues}
+			validate={{ tag: (value) => (value === null ? 'Select a tag.' : undefined) }}
 			onSubmit={() => new Promise((resolve) => setTimeout(resolve, 1000))}
 		>
 			<Stack gap="lg">
 				<Field>
-					<Label>Notify teams</Label>
-					<Listbox
-						name="teams"
-						multiple
-						required
-						placeholder="Select teams"
-						displayValue={teamName}
-					>
-						{teams.map((team) => (
-							<ListboxOption key={team.id} value={team.id}>
-								<ListboxLabel>{team.label}</ListboxLabel>
+					<Label>Tag</Label>
+					<Listbox name="tag" required placeholder="Select a tag" displayValue={(tag) => tag}>
+						{tags.map((tag) => (
+							<ListboxOption key={tag} value={tag}>
+								<ListboxLabel>{tag}</ListboxLabel>
 							</ListboxOption>
 						))}
 					</Listbox>
-					<Message name="teams" />
+					<Message name="tag" />
 				</Field>
-				<FormSubmit>Send announcement</FormSubmit>
+				<Flex>
+					<FormSubmit>Save issue</FormSubmit>
+				</Flex>
 			</Stack>
 		</Form>
 	)

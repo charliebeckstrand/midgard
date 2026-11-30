@@ -71,6 +71,51 @@ describe('demo order boundary', () => {
 		expect(found).toEqual([])
 	})
 
+	// A Controlled example is the instance of the playground with one state
+	// (§13.14). The state has the name of the prop of its controlled pair, as
+	// `state-presence.test.ts` reads the pairs: `value`, `checked`, or `open`.
+	it('keeps one state in each Controlled example, with the name of its prop', () => {
+		const found: string[] = []
+
+		walkSource(PAGES, (file, content) => {
+			if (basename(file) !== 'controlled.tsx') return
+
+			const states = content.match(/\buseState\b(?=[<(])/g) ?? []
+
+			const named = /const \[(value|checked|open), set(\w+)\] = useState\b/.exec(content)
+
+			if (states.length !== 1 || named?.[2]?.toLowerCase() !== named?.[1]) {
+				found.push(srcRelative(file))
+			}
+		})
+
+		expect(found).toEqual([])
+	})
+
+	// A Validation example shows the error state of one field, with a Message
+	// that tells the reader what to do (§13.4, §13.14).
+	it('shows one field in the error state in each Validation example', () => {
+		const found: string[] = []
+
+		walkSource(PAGES, (file, content) => {
+			if (basename(file) !== 'validation.tsx') return
+
+			const fields = content.match(/<Field\b/g) ?? []
+
+			const severities = content.match(/severity="\w+"/g) ?? []
+
+			if (
+				fields.length !== 1 ||
+				severities.join() !== 'severity="error"' ||
+				!content.includes('<Message>')
+			) {
+				found.push(srcRelative(file))
+			}
+		})
+
+		expect(found).toEqual([])
+	})
+
 	it('leaves the Skeleton and the Glass examples to their own pages', () => {
 		const found: string[] = []
 

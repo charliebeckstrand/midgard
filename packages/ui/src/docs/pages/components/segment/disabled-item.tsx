@@ -6,8 +6,8 @@ export default function DisabledItem() {
 			<SegmentControl aria-label="View">
 				<SegmentItem value="list">List</SegmentItem>
 				<SegmentItem value="board">Board</SegmentItem>
-				<SegmentItem value="map" disabled>
-					Map
+				<SegmentItem value="calendar" disabled>
+					Calendar
 				</SegmentItem>
 			</SegmentControl>
 		</Segment>
