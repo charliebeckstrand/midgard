@@ -70,8 +70,6 @@ export type ContextMenuInsert = 'before' | 'after'
  * `contextMenu`, say). It holds the custom `items` to add, whether to keep the
  * host's default items, and where the custom block sits relative to them. A separator
  * divides the two groups when both show.
- *
- * @see {@link resolveContextMenuEntries}
  */
 export type ContextMenuConfig = {
 	/**

@@ -20,6 +20,7 @@ import {
 	isLinkActive,
 	linkDraft,
 	linkRange,
+	moveListItems,
 	pasteLink,
 	setHeadingLevel,
 	setLink,
@@ -33,9 +34,9 @@ import {
 	wysiwygEarlyMoves,
 } from './engine/wysiwyg-early'
 import { HELD, wysiwygHeld } from './engine/wysiwyg-held'
-import { fenceOnEnter, wysiwygInputRules } from './engine/wysiwyg-input-rules'
+import { fenceOnEnter, linkThen, wysiwygInputRules } from './engine/wysiwyg-input-rules'
 import { parseMarkdown } from './engine/wysiwyg-markdown/parse'
-import { serializeMarkdown, serializeMarkdownRanges } from './engine/wysiwyg-markdown/serialize'
+import { clipboardText, serializeMarkdownRanges } from './engine/wysiwyg-markdown/serialize'
 import { holdsRange, wysiwygRanges } from './engine/wysiwyg-ranges'
 import { isEmptyDoc, schema } from './engine/wysiwyg-schema'
 import type {
@@ -51,6 +52,7 @@ import {
 	type WysiwygShortcut,
 	wysiwygActions,
 	wysiwygHeadingLevels,
+	wysiwygListShortcuts,
 } from './wysiwyg-actions'
 import type { WysiwygEarlyField, WysiwygEarlyItem } from './wysiwyg-early-input'
 
@@ -229,16 +231,23 @@ export function createWysiwygEditor(
 		actionKeys[keyName(shortcut)] = setHeadingLevel(level)
 	}
 
+	actionKeys[keyName(wysiwygListShortcuts.sink)] = moveListItems('sink')
+
+	actionKeys[keyName(wysiwygListShortcuts.lift)] = moveListItems('lift')
+
 	// A new block, so a Markdown shortcut such as `- ` works after the key. With
 	// `onEnter`, Shift+Enter takes this command, as a chat composer does. After a
 	// fence, such as ```js, it makes a code block. In a code block, it adds a
-	// line, and on an empty last line it leaves the block.
-	const newBlock = chainCommands(
-		fenceOnEnter,
-		exitCodeOnEmptyLine,
-		newlineInCode,
-		splitListItem(schema.nodes.list_item),
-		baseKeymap.Enter as Command,
+	// line, and on an empty last line it leaves the block. A web address before
+	// the caret takes its link first, as before a space.
+	const newBlock = linkThen(
+		chainCommands(
+			fenceOnEnter,
+			exitCodeOnEmptyLine,
+			newlineInCode,
+			splitListItem(schema.nodes.list_item),
+			baseKeymap.Enter as Command,
+		),
 	)
 
 	const enterKeys: Record<string, Command> = {
@@ -255,7 +264,7 @@ export function createWysiwygEditor(
 		'Shift-Enter': (state, dispatch, view) =>
 			props.onEnter
 				? newBlock(state, dispatch, view)
-				: chainCommands(exitCode, breakLine)(state, dispatch, view),
+				: linkThen(chainCommands(exitCode, breakLine))(state, dispatch, view),
 	}
 
 	// The field reports each new state, and a reader of the caret, such as a
@@ -340,11 +349,7 @@ export function createWysiwygEditor(
 		// Plain text that the reader pastes is Markdown. ProseMirror pastes text in
 		// a code block as it is, and does not call this parser for it.
 		clipboardTextParser: (text) => Slice.maxOpen(parseMarkdown(text).content),
-		clipboardTextSerializer: (slice) => {
-			const doc = schema.topNodeType.createAndFill(null, slice.content)
-
-			return doc ? serializeMarkdown(doc) : slice.content.textBetween(0, slice.content.size, '\n\n')
-		},
+		clipboardTextSerializer: clipboardText,
 		dispatchTransaction: (tr: Transaction) => {
 			const next = view.state.apply(tr)
 

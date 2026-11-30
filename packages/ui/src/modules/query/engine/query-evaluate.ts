@@ -284,6 +284,8 @@ function testRule(operator: string, fieldValue: unknown, ruleValue: unknown): bo
  *   `gt`, or `['abc', 10]` for `between`.
  *
  * Value-less operators (`is Empty`, `is true`, …) evaluate regardless.
+ *
+ * @internal
  */
 export function matchQueryRule(operator: string, fieldValue: unknown, ruleValue: unknown): boolean {
 	return testRule(operator, fieldValue, ruleValue) ?? true

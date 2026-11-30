@@ -4,7 +4,11 @@ import { toggleListItem } from '../utilities/toggle-item'
 import { useFrozenOnClose } from './use-frozen-on-close'
 import { useStableEvent } from './use-stable-event'
 
-/** Options for {@link useDeferredToggle}: the selection mode, the value and its setter, and the open state that ends the freeze. */
+/**
+ * Options for {@link useDeferredToggle}: the selection mode, the value and its setter, and the open state that ends the freeze.
+ *
+ * @internal
+ */
 export type DeferredToggleOptions<T> = {
 	/** Multi-select mode: the held value is an array and toggling adds / removes entries. */
 	multiple: boolean
@@ -40,6 +44,8 @@ export type DeferredToggleOptions<T> = {
  * freeze (wire to exit-complete); `selectionValue` is the frozen-or-live value
  * the menu paints as selected. `toggle` and `commit` keep their identity when
  * the value changes.
+ *
+ * @internal
  */
 export function useDeferredToggle<T>({
 	multiple,

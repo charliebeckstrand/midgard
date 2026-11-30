@@ -7,7 +7,11 @@ import { reorderMessages } from '../primitives/intl/intl-reorder'
 import { useIntl } from '../primitives/intl/use-intl'
 import { usePrefersReducedMotion } from './use-prefers-reduced-motion'
 
-/** Options for {@link useSortableItem}: the item's id and whether it takes a drag. */
+/**
+ * Options for {@link useSortableItem}: the item's id and whether it takes a drag.
+ *
+ * @internal
+ */
 export type SortableItemOptions = {
 	/** Stable id matching the enclosing `SortableContext` items array. */
 	id: string
@@ -39,6 +43,8 @@ export type SortableItemOptions = {
  * `dragging` for the active item, and `sorting` while any item of the list
  * drags. `style` keeps
  * its identity while its transform, transition, and drag state hold.
+ *
+ * @internal
  */
 export function useSortableItem({ id, disabled = false }: SortableItemOptions) {
 	const still = usePrefersReducedMotion()

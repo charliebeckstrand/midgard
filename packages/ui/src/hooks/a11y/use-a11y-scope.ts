@@ -5,10 +5,18 @@ import type { AriaProps } from '../../types/aria-props'
 import { joinAriaIds } from '../use-aria-ids'
 import { useIdScope } from '../use-id-scope'
 
-/** Which ARIA relation a registered slot's id contributes to. */
+/**
+ * Which ARIA relation a registered slot's id contributes to.
+ *
+ * @internal
+ */
 export type A11yRelation = 'labelledby' | 'describedby'
 
-/** Options for {@link useA11yScope}. */
+/**
+ * Options for {@link useA11yScope}.
+ *
+ * @internal
+ */
 export type A11yScopeOptions<Slot extends string = never> = {
 	/** Explicit scope id; falls back to a generated one. */
 	id?: string
@@ -24,6 +32,8 @@ export type A11yScopeOptions<Slot extends string = never> = {
  * Return shape of {@link useA11yScope}.
  *
  * @typeParam Slot - Union of the slot names the scope declares.
+ *
+ * @internal
  */
 export type A11yScope<Slot extends string = never> = {
 	/** Stable scope id. */
@@ -84,6 +94,8 @@ function bucketAriaIds(
  * the per-slot `register` mount registrars, and the composed `ariaProps`.
  * @see {@link useA11yPanel}
  * @see {@link useA11yControl}
+ *
+ * @internal
  */
 export function useA11yScope<Slot extends string = never>(
 	options: A11yScopeOptions<Slot> = {},

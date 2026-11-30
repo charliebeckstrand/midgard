@@ -174,6 +174,8 @@ function isPressInNested(floating: Element, target: Node, refs: FloatingOutsideP
 /**
  * The popup role that floating-ui stamps on the floating element, with the
  * `aria-haspopup`, `aria-controls`, and `aria-expanded` of the reference.
+ *
+ * @internal
  */
 export type FloatingRole = 'listbox' | 'menu' | 'dialog' | 'tooltip'
 

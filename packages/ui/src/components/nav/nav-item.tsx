@@ -52,8 +52,6 @@ export type NavMenuItemProps = OmitEach<NavItemProps, 'value'> & {
  * (`href`), and `"true"` on a button, which switches a view in the page. The visual
  * active indicator animates between siblings within the enclosing
  * {@link NavList}'s active-indicator scope.
- *
- * @see {@link useNavItem} for the shared current-resolution and click wiring.
  */
 export function NavItem({
 	icon,

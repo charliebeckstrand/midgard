@@ -315,6 +315,50 @@ export const specializedCases: readonly Case[] = [
 		skeleton: [{ element: <WysiwygSkeleton />, absentSlot: 'wysiwyg' }],
 	},
 	{
+		// The states of the field: read-only, disabled, invalid, and a range
+		// mark, such as a citation, each with its toolbar.
+		name: 'wysiwyg states',
+		element: (
+			<div key="ws">
+				<Field>
+					<Label>Guide</Label>
+					<Wysiwyg defaultValue="**Read** only" readOnly>
+						<WysiwygToolbar />
+					</Wysiwyg>
+				</Field>
+				<Field disabled>
+					<Label>Archive</Label>
+					<Wysiwyg defaultValue="Old">
+						<WysiwygToolbar />
+					</Wysiwyg>
+				</Field>
+				<Field severity="error">
+					<Label>Steps</Label>
+					<Wysiwyg
+						defaultValue="Ask @Sales"
+						ranges={[{ id: 's', start: 4, end: 10, quote: '@Sales' }]}
+					>
+						<WysiwygToolbar />
+					</Wysiwyg>
+				</Field>
+			</div>
+		),
+	},
+	{
+		// The rich text composer: a Wysiwyg with its toolbar in the frame of the prompt.
+		name: 'chat prompt with wysiwyg',
+		element: (
+			<ChatPrompt
+				key="cpw"
+				wysiwyg
+				value=""
+				onValueChange={noop}
+				onSubmit={noop}
+				placeholder="Message"
+			/>
+		),
+	},
+	{
 		// Escape hatch: renders its single child untouched, suppressing default
 		// control chrome. Wrapping a labeled input must stay axe-clean.
 		name: 'headless',

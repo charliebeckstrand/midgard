@@ -1,12 +1,16 @@
 // @vitest-environment node
 
 import { Node } from 'prosemirror-model'
+import { TextSelection } from 'prosemirror-state'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Markdown } from '../../components/markdown'
 import { parseMarkdown } from '../../modules/wysiwyg/engine/wysiwyg-markdown/parse'
-import { serializeMarkdown } from '../../modules/wysiwyg/engine/wysiwyg-markdown/serialize'
+import {
+	clipboardText,
+	serializeMarkdown,
+} from '../../modules/wysiwyg/engine/wysiwyg-markdown/serialize'
 import { schema } from '../../modules/wysiwyg/engine/wysiwyg-schema'
 
 const roundTrip = (source: string) => serializeMarkdown(parseMarkdown(source))
@@ -39,6 +43,8 @@ describe('wysiwyg markdown', () => {
 		'- a\n\n* ---',
 		'# Ticket \\#',
 		'| a |\n| --- |\n| b |',
+		'[a]: https://example.com\n\ntext',
+		'see [x][a]\n\n[a]: https://example.com "Title"',
 		'- [ ] a task',
 		'an ![image](https://example.com/a.png) inline',
 		'text with <b>html</b>',
@@ -62,6 +68,71 @@ describe('wysiwyg markdown', () => {
 		const once = roundTrip(source)
 
 		expect(roundTrip(once)).toBe(once)
+	})
+
+	describe('a block that holds no text', () => {
+		const { nodes } = schema
+
+		const empty = () => nodes.paragraph.create()
+
+		const item = () => nodes.list_item.create(null, empty())
+
+		it.each([
+			['a heading', nodes.heading.create({ level: 1 })],
+			['a bulleted list', nodes.bullet_list.create(null, [item(), item()])],
+			['a numbered list', nodes.ordered_list.create(null, item())],
+			['a quote', nodes.blockquote.create(null, empty())],
+			[
+				'a quote of an empty list',
+				nodes.blockquote.create(null, nodes.bullet_list.create(null, item())),
+			],
+			['a code block', nodes.code_block.create()],
+		])('writes nothing for %s, so a draft of it is empty', (_, block) => {
+			expect(serializeMarkdown(schema.node('doc', null, [block]))).toBe('')
+		})
+
+		it.each([
+			['a paragraph', () => empty()],
+			['a heading', () => nodes.heading.create({ level: 1 })],
+			['a code block', () => nodes.code_block.create()],
+			['a list', () => nodes.bullet_list.create(null, item())],
+		])('keeps two lists apart across an empty %s', (_, between) => {
+			const list = (text: string) =>
+				nodes.bullet_list.create(
+					null,
+					nodes.list_item.create(null, nodes.paragraph.create(null, schema.text(text))),
+				)
+
+			const doc = schema.node('doc', null, [list('a'), between(), list('b')])
+
+			expect(serializeMarkdown(doc)).toBe('- a\n\n* b')
+		})
+
+		it('keeps the marker of an empty item in a list with text', () => {
+			const list = nodes.bullet_list.create(null, [
+				nodes.list_item.create(null, nodes.paragraph.create(null, schema.text('a'))),
+				item(),
+			])
+
+			expect(serializeMarkdown(schema.node('doc', null, [list]))).toBe('- a\n- ')
+		})
+	})
+
+	it.each([
+		['a definition with no use', '[a]: https://example.com', '[a]: https://example.com'],
+		[
+			'a used definition',
+			'see [x][a]\n\n[a]: https://example.com',
+			'see [x](https://example.com)\n\n[a]: https://example.com',
+		],
+	])('keeps %s as its source', (_, source, markdown) => {
+		expect(roundTrip(source)).toBe(markdown)
+	})
+
+	it('escapes a number at the start of a line only when it can be a list marker', () => {
+		expect(roundTrip('123456789\\. a')).toBe('123456789\\. a')
+
+		expect(roundTrip('1234567890. a')).toBe('1234567890. a')
 	})
 
 	it('writes one normal form', () => {
@@ -376,5 +447,57 @@ describe('wysiwyg markdown', () => {
 		])
 
 		expect(serializeMarkdown(doc)).toBe('a')
+	})
+})
+
+describe('the plain text of a copy', () => {
+	/** The plain text of a copy of `source` from the start of `from` to the end of `to`. */
+	function copy(source: string, from: string, to = from): string {
+		const doc = parseMarkdown(source)
+
+		let start = -1
+
+		let end = -1
+
+		doc.descendants((node, pos) => {
+			if (!node.isText) return
+
+			const text = node.text ?? ''
+
+			if (start < 0 && text.includes(from)) start = pos + text.indexOf(from)
+
+			if (text.includes(to)) end = pos + text.indexOf(to) + to.length
+		})
+
+		return clipboardText(TextSelection.create(doc, start, end).content())
+	}
+
+	const code = '```js\nconst a = 5*3\nconst b = 1\n```'
+
+	it.each([
+		['a line of a code block', code, 'const a', '5*3', 'const a = 5*3'],
+		['all the code of a code block', code, 'const a', 'b = 1', 'const a = 5*3\nconst b = 1'],
+		[
+			'code in a list item',
+			`- item\n\n  ${code.replaceAll('\n', '\n  ')}`,
+			'const a',
+			'5*3',
+			'const a = 5*3',
+		],
+	])('is the code for %s', (_, source, from, to, text) => {
+		expect(copy(source, from, to)).toBe(text)
+	})
+
+	it.each([
+		['text with a format', '**bold** 5*3', 'bold', '3', '**bold** 5\\*3'],
+		[
+			'a code block and the text after it',
+			`${code}\n\nafter`,
+			'b = 1',
+			'after',
+			'```js\nb = 1\n```\n\nafter',
+		],
+	])('is the Markdown of %s', (_, source, from, to, markdown) => {
+		expect(copy(source, from, to)).toBe(markdown)
 	})
 })

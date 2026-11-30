@@ -17,6 +17,8 @@ type Tag = keyof JSX.IntrinsicElements
  *   export const CardBody = createSlot('div', 'card-body', 'p-(--ui-padding)')
  *
  *   export const MenuSeparator = createSlot('hr', 'menu-separator', k.separator)
+ *
+ * @internal
  */
 export function createSlot<T extends Tag>(tag: T, slotName: string, ...classes: ClassValue[]) {
 	function Slot({ className, ...props }: ComponentProps<T>) {

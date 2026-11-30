@@ -86,6 +86,35 @@ describe('Wysiwyg (real browser)', () => {
 		expect(value()).toBe('A **bold** and *em* word\n\n- one\n- two')
 	})
 
+	it('takes a shortcut back on a Backspace right after it', async () => {
+		renderUI(<Notes />)
+
+		const field = await editable()
+
+		await userEvent.keyboard('- {Backspace}A **b**{Backspace}')
+
+		expect(field.querySelector('li, strong')).toBeNull()
+
+		expect(value()).toBe('\\- A \\*\\*b\\*\\*')
+	})
+
+	it('leaves the field on Tab from inside a list, and keeps the list', async () => {
+		renderUI(
+			<>
+				<Notes />
+				<button type="button">After</button>
+			</>,
+		)
+
+		await editable()
+
+		await userEvent.keyboard('- one{Tab}')
+
+		expect(screen.getByRole('button', { name: 'After' })).toHaveFocus()
+
+		expect(value()).toBe('- one')
+	})
+
 	it('keeps the emphasis characters of a code span that the reader types as code', async () => {
 		renderUI(<Notes />)
 
@@ -101,6 +130,41 @@ describe('Wysiwyg (real browser)', () => {
 		expect(field.querySelector('em, strong')).toBeNull()
 
 		expect(value()).toBe('Run `2*3*4` and `a **b**` now')
+	})
+
+	it('links a typed web address after a space and after Enter, as a message does', async () => {
+		renderUI(<Notes />)
+
+		const field = await editable()
+
+		await userEvent.keyboard('See https://example.com/a. and{Enter}www.example.com{Enter}')
+
+		expect(
+			[...field.querySelectorAll('a')].map((link) => [link.textContent, link.getAttribute('href')]),
+		).toEqual([
+			['https://example.com/a', 'https://example.com/a'],
+			['www.example.com', 'http://www.example.com'],
+		])
+
+		expect(value()).toBe(
+			'See https://example.com/a. and\n\n[www.example.com](http://www.example.com)',
+		)
+	})
+
+	it('nests a list item on Mod+] and lifts it on Mod+[', async () => {
+		renderUI(<Notes />)
+
+		const field = await editable()
+
+		await userEvent.keyboard('- one{Enter}two{Control>}]{/Control}')
+
+		expect(field.querySelectorAll('li li')).toHaveLength(1)
+
+		expect(value()).toBe('- one\n  - two')
+
+		await userEvent.keyboard('{Control>}[[{/Control}')
+
+		expect(value()).toBe('- one\n- two')
 	})
 
 	it('makes emphasis after a backtick that no later backtick closes', async () => {
@@ -408,6 +472,40 @@ describe('Wysiwyg (real browser)', () => {
 		await userEvent.keyboard('{Control>}z{/Control}')
 
 		expect(value()).toBe('Ship it')
+	})
+
+	it('copies a line of a code block as its code, and other text as Markdown', async () => {
+		renderUI(<Notes initial={'```\nrm *.log\n```\n\n**Done** 5*3'} />)
+
+		const field = await editable()
+
+		const copied = () => {
+			const data = new DataTransfer()
+
+			field.dispatchEvent(
+				new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true }),
+			)
+
+			return data.getData('text/plain')
+		}
+
+		const select = (node: Node) => {
+			const range = document.createRange()
+
+			range.selectNodeContents(node)
+
+			window.getSelection()?.removeAllRanges()
+
+			window.getSelection()?.addRange(range)
+		}
+
+		select(field.querySelector('pre code') as Node)
+
+		await waitFor(() => expect(copied()).toBe('rm *.log'))
+
+		select(field.querySelector('p') as Node)
+
+		await waitFor(() => expect(copied()).toBe('**Done** 5\\*3'))
 	})
 
 	it('links new text in place of the whole doc after Mod+A', async () => {

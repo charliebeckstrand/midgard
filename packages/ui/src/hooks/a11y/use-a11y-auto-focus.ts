@@ -18,6 +18,8 @@ import { focusFromInput } from '../../utilities/last-input'
  * attaches a commit after `when` flips true. A `RefObject` reports that
  * arrival to nothing, so the probe would read `null` once and never run again.
  * @param when - Whether the target takes focus now.
+ *
+ * @internal
  */
 export function useA11yAutoFocus(node: HTMLElement | null, when: boolean) {
 	useEffect(() => {

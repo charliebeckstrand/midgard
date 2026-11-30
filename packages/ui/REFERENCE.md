@@ -10,12 +10,12 @@
 | Modules | [`docs/MODULES.md`](docs/MODULES.md) | `ui/modules/*`: complex, multi-part compositions that own their sub-components, hooks, and docs. |
 | Structure | [`docs/STRUCTURE.md`](docs/STRUCTURE.md) | `ui/structure/*`. Box, columns, container, divider, flex, spacer, split, and stack are the static units that arrange or separate other elements. |
 | Layouts | [`docs/LAYOUTS.md`](docs/LAYOUTS.md) | `ui/layouts`: page scaffolds and app shells (auth, stacked, dashboard, sidebar). |
-| Hooks | [`docs/HOOKS.md`](docs/HOOKS.md) | `ui/hooks`: state, floating, interaction, a11y, measurement, drag-and-drop, formatted input. |
+| Hooks | [`docs/HOOKS.md`](docs/HOOKS.md) | `ui/hooks`: state, keybindings, hover, announcements, measurement, and scroll regions. It also indexes the internal hooks of `ui`. |
 | Primitives | [`docs/PRIMITIVES.md`](docs/PRIMITIVES.md) | `ui/primitives/*`: the primitives that an app can use, such as polymorphism, the link, intl, and the touch target. The floating and overlay shells and most context cascades are internal, with no entry point. |
 | Providers | [`docs/PROVIDERS.md`](docs/PROVIDERS.md) | `ui/providers/*`: appearance, density, glass, headless, locale, and the app-root `UIProvider`. |
 | Recipes | [`docs/RECIPES.md`](docs/RECIPES.md) | The design layer (Kiso tokens → Kumi groups → Kata), plus the recipe engine. |
 | Server | [`docs/SERVER.md`](docs/SERVER.md) | `ui/server`: functions that run on a server and render no React, such as the marks of the stored settings on the root element. |
-| Core | [`docs/CORE.md`](docs/CORE.md) | `ui/core`: `cn`, `createContext`, `createSlot`, `announce`, and friends. |
+| Core | [`docs/CORE.md`](docs/CORE.md) | `ui/core`: `cn`, `createContext`, `announce`, and friends. |
 | Utilities | [`docs/UTILITIES.md`](docs/UTILITIES.md) | Internal pure helpers (numeric, color contrast, caret, dismiss-layers, keyboard navigation). |
 
 ### Order of the layers

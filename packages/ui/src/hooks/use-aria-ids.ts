@@ -6,6 +6,8 @@
  * none are present. Falsy tokens drop out; callers can inline presence checks
  * (`useAriaIds(descriptionId, hasError && errorId)`). It is a hook by the
  * `use-*` convention, so call it at the top level of a component or a hook.
+ *
+ * @internal
  */
 export function useAriaIds(...ids: Array<string | false | null | undefined>): string | undefined {
 	return joinAriaIds(ids)

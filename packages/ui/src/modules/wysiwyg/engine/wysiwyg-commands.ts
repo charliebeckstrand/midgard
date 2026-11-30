@@ -7,7 +7,7 @@ import {
 	type NodeType,
 	type ResolvedPos,
 } from 'prosemirror-model'
-import { liftListItem, wrapInList } from 'prosemirror-schema-list'
+import { liftListItem, sinkListItem, wrapInList } from 'prosemirror-schema-list'
 import {
 	AllSelection,
 	type Command,
@@ -102,6 +102,22 @@ function ancestor(
 	}
 
 	return null
+}
+
+/**
+ * Moves the list items of the selection one level in, into the item before
+ * them (`sink`), or one level out (`lift`). Out of the top level, an item
+ * becomes a block of its own. In a list, the command takes its key also when
+ * the items cannot move, such as the first item on `sink`, so the key does not
+ * go to the browser. Safari, for example, goes back a page on `$mod+[`.
+ *
+ * @internal
+ */
+export function moveListItems(direction: 'sink' | 'lift'): Command {
+	const move = (direction === 'sink' ? sinkListItem : liftListItem)(nodes.list_item)
+
+	return (state, dispatch, view) =>
+		move(state, dispatch, view) || ancestor(state, [nodes.list_item]) !== null
 }
 
 /**

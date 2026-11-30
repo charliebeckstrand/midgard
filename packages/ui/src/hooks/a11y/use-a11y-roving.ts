@@ -34,6 +34,8 @@ export type RovingKeyEvent = Pick<
  * reserving them, as `Combobox`/`CommandPalette` do for the textbox caret.
  * `VirtualOptions` constructs and registers one from its `items` plus the
  * `getOptionId` / `isDisabled` / `getTextValue` props.
+ *
+ * @internal
  */
 export type VirtualItemSource = {
 	/** Total number of items in the full (unwindowed) list. */
@@ -1201,7 +1203,11 @@ function handleMainAxisNav(
 	moveTo(nextIndex, context)
 }
 
-/** Options for {@link useA11yRoving}: the item selector, the navigation axis, Tab-stop ownership, and the virtual-item source a windowed list supplies. */
+/**
+ * Options for {@link useA11yRoving}: the item selector, the navigation axis, Tab-stop ownership, and the virtual-item source a windowed list supplies.
+ *
+ * @internal
+ */
 export type RovingOptions = NavigationConfig & {
 	/** CSS selector for navigable items inside the container. */
 	itemSelector: string
@@ -1365,6 +1371,8 @@ export type RovingOptions = NavigationConfig & {
  * ownership (focus mode and `manageTabIndex`) runs as an effect, independent of
  * the handler. With `activeDescendantRef`, each move of the handler writes
  * `aria-activedescendant`.
+ *
+ * @internal
  */
 export function useA11yRoving(
 	containerRef: RefObject<HTMLElement | null>,

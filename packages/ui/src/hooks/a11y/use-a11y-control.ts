@@ -9,7 +9,11 @@ const CONTROL_SLOTS = {
 	error: 'describedby',
 } as const satisfies Record<string, A11yRelation>
 
-/** Return shape of {@link useA11yControl}. */
+/**
+ * Return shape of {@link useA11yControl}.
+ *
+ * @internal
+ */
 export type A11yControl = {
 	/** Composed `aria-describedby`: registered slot ids only, or undefined when none are rendered. */
 	describedBy: string | undefined
@@ -42,6 +46,8 @@ export type A11yControl = {
  * references, the derived `labelId` / `descriptionId` / `messageId`, and the
  * `registerLabel` / `registerDescription` / `registerMessage` slot registrars.
  * @see {@link useA11yScope}
+ *
+ * @internal
  */
 export function useA11yControl(id: string): A11yControl {
 	const scope = useA11yScope({ id, slots: CONTROL_SLOTS })

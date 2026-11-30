@@ -34,8 +34,11 @@ export type RailGroup = { section: string; letters: readonly string[] }
 export const toKey = (entry: RailEntry) =>
 	entry.letter === undefined ? entry.section : `${entry.section}/${entry.letter}`
 
-/** The height of the mark of a section, in rem. It does not shrink. */
+/** The height of the mark of a section with its icon, in rem. It does not shrink. */
 export const ICON = 1.75
+
+/** The height of the mark of a section without its icon, a gap between two sections, in rem. */
+export const GAP = 0.5
 
 /** The height of the dot of a letter, in rem, when the rail has the room. */
 export const DOT = 0.75
@@ -54,29 +57,40 @@ function toGroups(
 	}))
 }
 
-/** Whether a rail `room` rem high holds `groups`, each dot at its smallest. Before a measure, it does. */
-function fits(groups: readonly RailGroup[], room: number | undefined): boolean {
-	const height = groups.reduce((sum, group) => sum + ICON + group.letters.length * MIN_DOT, 0)
+/**
+ * Whether a rail `room` rem high holds `groups`, each section mark `mark` rem
+ * high and each dot at its smallest. Before a measure, it does.
+ */
+function fits(groups: readonly RailGroup[], room: number | undefined, mark: number): boolean {
+	const height = groups.reduce((sum, group) => sum + mark + group.letters.length * MIN_DOT, 0)
 
 	return room === undefined || room >= height
 }
 
 /**
  * The groups that a rail `room` rem high holds: each section with the letters
- * of each open section, or else the sections with no letters, or else none.
+ * of each open section, or else the sections with no letters, or else none. A
+ * rail without `icons` has a gap for each section, and a gap alone shows
+ * nothing, so such a rail has no groups when it has no letters.
  */
 export function getGroups(
 	sections: readonly RailSection[],
 	isOpen: (section: string) => boolean,
 	room: number | undefined,
+	icons = true,
 ): RailGroup[] {
+	const mark = icons ? ICON : GAP
+
 	const all = toGroups(sections, isOpen)
 
-	if (fits(all, room)) return all
+	// Without the icons, a rail with no letters shows nothing, but its gaps still take a press.
+	if (!icons && all.every((group) => group.letters.length === 0)) return []
+
+	if (fits(all, room, mark)) return all
 
 	const sectionsOnly = toGroups(sections, () => false)
 
-	return fits(sectionsOnly, room) ? sectionsOnly : []
+	return icons && fits(sectionsOnly, room, mark) ? sectionsOnly : []
 }
 
 /** The entries of `groups` in the order of the rail: each section, and after it each of its letters. */

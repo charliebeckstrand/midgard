@@ -94,6 +94,8 @@ type SizedSkeletonProps<S extends DensityStep> = {
  * @example
  *   export const BadgeSkeleton = createSkeleton(k.skeleton, 'BadgeSkeleton')
  *   export const RadioSkeleton = createSkeleton<ScaleStep<typeof scale>>(k.skeleton, 'RadioSkeleton')
+ *
+ * @internal
  */
 export function createSkeleton<S extends DensityStep = DensityStep>(
 	skeleton: DensitySkeletonRecipe,
