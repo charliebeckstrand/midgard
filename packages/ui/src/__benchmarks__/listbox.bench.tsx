@@ -11,7 +11,7 @@
 
 import type { ReactNode } from 'react'
 import { Listbox, ListboxLabel, ListboxOption } from '../components/listbox'
-import { VirtualOptions } from '../primitives/virtual-options'
+import { VirtualOptions } from '../primitives/virtual'
 import { compareBenches } from './compare'
 import { comboboxOptions } from './fixtures'
 import { mountBenches } from './harness'

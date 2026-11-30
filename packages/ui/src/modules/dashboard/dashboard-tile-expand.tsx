@@ -15,7 +15,7 @@ import {
 	DialogTrigger,
 } from '../../components/dialog'
 import { IconButton } from '../../components/icon-button'
-import { HeaderActions } from '../../primitives/header-actions'
+import { HeaderActions } from '../../primitives/header'
 import { IntlMessage } from '../../primitives/intl'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'

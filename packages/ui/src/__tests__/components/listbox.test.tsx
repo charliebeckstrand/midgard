@@ -4,7 +4,7 @@ import { Control } from '../../components/control'
 import { Field, Fieldset, Label } from '../../components/fieldset'
 import { Listbox, ListboxOption } from '../../components/listbox'
 import { Form } from '../../modules/form'
-import { VirtualOptions } from '../../primitives/virtual-options'
+import { VirtualOptions } from '../../primitives/virtual'
 import { act, bySlot, fireEvent, getSlot, renderUI, screen } from '../helpers'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 

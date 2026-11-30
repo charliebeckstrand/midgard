@@ -11,7 +11,7 @@ import {
 	mergeTriggerProps,
 	TriggerChild,
 	triggerChild,
-} from '../../primitives/trigger-child/trigger-child'
+} from '../../primitives/trigger/trigger-child'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
 import { useMenuActions, useMenuState } from './context'
 

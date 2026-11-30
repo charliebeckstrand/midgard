@@ -8,7 +8,7 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useIntl } from '../../primitives/intl/use-intl'
-import { SortableGrip } from '../../primitives/sortable-grip/sortable-grip'
+import { SortableGrip } from '../../primitives/sortable/sortable-grip'
 import { k } from '../../recipes/kata/kanban'
 import { useKanbanCardContext, useKanbanContext } from './context'
 

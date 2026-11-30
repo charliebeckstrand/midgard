@@ -7,7 +7,7 @@ import {
 	useCommandPaletteDeferredQuery,
 } from 'ui/command-palette'
 import { foldText } from 'ui/core'
-import { VirtualOptions } from 'ui/primitives/virtual-options'
+import { VirtualOptions } from 'ui/primitives/virtual'
 
 const commands = Array.from({ length: 5000 }, (_, index) => {
 	const id = index + 1

@@ -3,7 +3,7 @@
 import type { ChangeEventHandler, ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
-import { TouchTarget } from '../../primitives/touch-target'
+import { TouchTarget } from '../../primitives/touch'
 import { k, type RadioVariants } from '../../recipes/kata/radio'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'

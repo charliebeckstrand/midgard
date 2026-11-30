@@ -6,10 +6,7 @@ import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ValidationAttrs } from '../../core/validation-attrs'
-import {
-	SelectTrigger,
-	type SelectTriggerProps,
-} from '../../primitives/select-trigger/select-trigger'
+import { SelectTrigger, type SelectTriggerProps } from '../../primitives/select/select-trigger'
 import { HeadlessProvider } from '../../providers/headless'
 import { Button } from '../button'
 import { useControlFallbackLabel } from './use-control-fallback-label'
