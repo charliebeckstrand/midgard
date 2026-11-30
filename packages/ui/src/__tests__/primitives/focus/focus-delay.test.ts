@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { delayFocus } from '../../../primitives/focus/focus-delay'
-import { __resetLastInput } from '../../../primitives/focus/focus-from-input'
+import { __resetLastInput } from '../../../utilities/last-input'
 
 /** A button in the document. */
 function button(): HTMLButtonElement {

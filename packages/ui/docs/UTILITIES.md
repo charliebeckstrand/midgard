@@ -160,6 +160,16 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `printInHiddenFrame` | Prints a document through a hidden iframe, and reclaims the frame after the print or on a failure. |
 | `requestIdle` | Calls a callback in idle time. A browser with no `requestIdleCallback`, such as Safari, calls it after a fallback delay, with no deadline. Import it from `utilities/idle`. |
 | `cancelIdle` | Cancels a callback that `requestIdle` scheduled. |
+| `lastInput` | The last input on the page: the `pointerType` of the last press, `keyboard` for a key press, or `null` before the first input. Listeners in the capture phase record it from the load of the module. `focusFromInput` reads it for the focus ring, and a tooltip reads it to skip a touch. Import it from `utilities/last-input`. |
+
+## Tab order
+
+| Export | Summary |
+|---|---|
+| `FOCUSABLE_SELECTOR` | The selector of the descendants that can be in the tab order. It matches links with an `href`, enabled form controls, and a `tabindex` other than `-1`. Import it from `utilities/tabbable`. |
+| `isTabbable` | Whether a match of `FOCUSABLE_SELECTOR` is in the tab order. It drops a hidden input, a control that `:disabled` matches, and each unchecked radio of a set that has a checked radio. |
+| `getTabbableElements` | The tab stops of a subtree in document order, by the rule of `isTabbable`. |
+| `getTabStops` | The element itself when it is a tab stop, or else the tab stops of its subtree, by the same rule. |
 
 ## Cookies
 

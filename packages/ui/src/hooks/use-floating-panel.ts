@@ -32,11 +32,11 @@ import {
 } from 'react'
 import { focusDropped } from '../primitives/focus/focus-dropped'
 import { returnFocus, returnPath } from '../primitives/focus/focus-return'
-import { getTabStops } from '../primitives/focus/focus-tabbable'
 import { anchorFollowsTransforms, inTransformedSubtree } from '../utilities/anchor-transforms'
 import { observeResizePausing } from '../utilities/observe-resize-before-paint'
 import { isCoveredByOverlay, subscribeOverlayLayers } from '../utilities/overlay-layers'
 import { isUnderStickyBar } from '../utilities/sticky-cover'
+import { getTabStops } from '../utilities/tabbable'
 
 /**
  * Explicit return shape for {@link useFloatingPanel}.

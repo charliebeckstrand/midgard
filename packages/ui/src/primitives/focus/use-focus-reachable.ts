@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { FOCUSABLE_SELECTOR, isTabbable } from './focus-tabbable'
+import { FOCUSABLE_SELECTOR, isTabbable } from '../../utilities/tabbable'
 
 /**
  * Whether `node` holds a descendant in the tab order ({@link isTabbable}),
