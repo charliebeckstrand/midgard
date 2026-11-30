@@ -1055,45 +1055,13 @@
 		"defaultMessage": "Move",
 		"description": "The menu item of a grid column that opens the choices that move the column to a new place."
 	},
-	"ui.grid.moveDown": {
-		"defaultMessage": "Move down",
-		"description": "The menu item that moves a grid row, or an item of a manager list of a grid (a column, a column group, or a row group), one place down."
-	},
 	"ui.grid.moveGroupNamed": {
 		"defaultMessage": "Move group {group}",
 		"description": "The name of the button that opens the choices that move a column group to a new place in the list of groups."
 	},
-	"ui.grid.moveLeft": {
-		"defaultMessage": "Move left",
-		"description": "The menu item that moves a grid column one place to the left on the screen."
-	},
-	"ui.grid.moveRight": {
-		"defaultMessage": "Move right",
-		"description": "The menu item that moves a grid column one place to the right on the screen."
-	},
 	"ui.grid.moveTo": {
 		"defaultMessage": "Move to “{group}”",
 		"description": "The menu item that moves a column into a column group of a grid."
-	},
-	"ui.grid.moveToBottom": {
-		"defaultMessage": "Move to bottom",
-		"description": "The menu item that moves an item of a manager list of a grid (a column, a column group, or a row group) to the bottom of its list."
-	},
-	"ui.grid.moveToEnd": {
-		"defaultMessage": "Move to end",
-		"description": "The menu item that moves a grid column to the last place, after the other columns that move."
-	},
-	"ui.grid.moveToStart": {
-		"defaultMessage": "Move to start",
-		"description": "The menu item that moves a grid column to the first place, before the other columns that move."
-	},
-	"ui.grid.moveToTop": {
-		"defaultMessage": "Move to top",
-		"description": "The menu item that moves an item of a manager list of a grid (a column, a column group, or a row group) to the top of its list."
-	},
-	"ui.grid.moveUp": {
-		"defaultMessage": "Move up",
-		"description": "The menu item that moves a grid row, or an item of a manager list of a grid (a column, a column group, or a row group), one place up."
 	},
 	"ui.grid.newGroup": {
 		"defaultMessage": "New group",
@@ -1102,10 +1070,6 @@
 	"ui.grid.newRow": {
 		"defaultMessage": "New row",
 		"description": "The name of the row where the reader types a new row of a grid."
-	},
-	"ui.grid.nextPage": {
-		"defaultMessage": "Next page",
-		"description": "The name of the button that shows the page of a grid after this one."
 	},
 	"ui.grid.no": {
 		"defaultMessage": "No",
@@ -1138,10 +1102,6 @@
 	"ui.grid.pageOf": {
 		"defaultMessage": "Page {page, number} of {total, number}",
 		"description": "The page status of a grid that knows its number of pages."
-	},
-	"ui.grid.pagination": {
-		"defaultMessage": "Pagination",
-		"description": "The name of the page navigation of a grid with no name."
 	},
 	"ui.grid.paginationOf": {
 		"defaultMessage": "{grid} pagination",
@@ -1190,10 +1150,6 @@
 	"ui.grid.pixels": {
 		"defaultMessage": "{width, plural, one {# pixel} other {# pixels}}",
 		"description": "The width of a column of the grid, read by its resize handle."
-	},
-	"ui.grid.previousPage": {
-		"defaultMessage": "Previous page",
-		"description": "The name of the button that shows the page of a grid before this one."
 	},
 	"ui.grid.print": {
 		"defaultMessage": "Print",

@@ -5,6 +5,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, useCallback, useId, useMemo, useState } from 'react'
 import { Card } from '../../components/card'
+import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useDevWarning } from '../../hooks/use-dev-warning'
@@ -42,6 +43,11 @@ export type KanbanColumnProps = ComponentProps<'div'> & {
  * after the live move on drag-over. The column that the drag started in does
  * not highlight.
  *
+ * On a disabled board, the group takes `aria-disabled`. AT then reads each
+ * card of the column as inactive, as the dimmed body shows it. WCAG 1.4.3
+ * exempts the text of an inactive component from the contrast minimum, and
+ * axe reads that state from the group.
+ *
  * @remarks Client component.
  */
 export function KanbanColumn({
@@ -53,7 +59,7 @@ export function KanbanColumn({
 	ref,
 	...props
 }: KanbanColumnProps) {
-	const { interactive } = useKanbanContext()
+	const { interactive, disabled } = useKanbanContext()
 
 	const { dropColumnId, columnItemIds } = useKanbanDragState()
 
@@ -111,6 +117,8 @@ export function KanbanColumn({
 					data-slot="kanban-column"
 					data-column-id={columnId}
 					data-over={dataAttr(columnId === dropColumnId)}
+					// The dimmed body shows the disabled board, and this state tells AT.
+					aria-disabled={ariaAttr(disabled)}
 					// Names the column from its rendered title; an explicit name wins,
 					// and the reference appears only while a title is mounted.
 					aria-label={ariaLabel}

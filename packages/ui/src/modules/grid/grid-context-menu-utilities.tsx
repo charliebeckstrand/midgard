@@ -9,12 +9,8 @@ import {
 	ArrowUpDown,
 	ArrowUpToLine,
 	Ban,
-	ChevronDown,
-	ChevronLeft,
-	ChevronRight,
 	ChevronsDownUp,
 	ChevronsUpDown,
-	ChevronUp,
 	Columns3,
 	Copy,
 	Download,
@@ -34,6 +30,7 @@ import {
 } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
 import { mergeContextMenuItems } from '../../components/context-menu/context-menu-merge'
+import { placeMoveItems } from '../../components/menu/menu-move'
 import type { PaletteColor } from '../../core/recipe/colors'
 import { Glyph } from '../../primitives/glyph/glyph'
 import type { IntlShape } from '../../primitives/intl/types'
@@ -41,6 +38,7 @@ import type { GridSortState } from './context'
 import { isDataColumn } from './engine/grid-column/data'
 import { columnLabel } from './engine/grid-column/label'
 import type { GridExportAction } from './engine/grid-export/types'
+import type { GridGroupByContextValue } from './engine/grid-group/resolve'
 import { gridMessages } from './engine/grid-messages'
 import {
 	isLocked,
@@ -220,21 +218,18 @@ export type PinColumn = (column: string | number, side: PinSide | false) => void
 /**
  * The group-by toggle a `groupable` column's header menu offers. It holds the
  * active grouped column id, and the write-back that groups by a column (or
- * `null` to ungroup). `null` at the call site turns the menu's group item off.
+ * `null` to ungroup), as the group-by context gives them. `null` at the call
+ * site turns the menu's group item off.
  *
  * @internal
  */
-export type GridGroupByMenu = {
-	/** The active grouped column id, or `null` when ungrouped. */
-	grouping: (string | number) | null
-	/** Groups by a column, or ungroups with `null`: through the `groupBy` binding. */
-	setGrouping: (next: (string | number) | null) => void
-}
+export type GridGroupByMenu = Pick<GridGroupByContextValue, 'grouping' | 'setGrouping'>
 
 /**
  * The table-wide column manager as a menu row, or nothing when no manager is
  * reachable: the same withhold-when-empty shape the column's own concerns take.
- * The row takes the label of the manager, as the toolbar and the band menu do.
+ * The row takes the label of the manager, as the toolbar does. The column menu
+ * and the band menu share it.
  *
  * @internal
  */
@@ -451,37 +446,20 @@ export const COLUMN_MOVES: readonly GridMoveTarget[] = ['previous', 'next', 'fir
 /**
  * The Move items of a column's menu: one for each move that changes the place
  * of the column. They are the single-pointer path of a header drag (WCAG
- * 2.5.7). "Move left" and "Move right" name the physical side, as the pin
- * items do, so in RTL the move to the previous place reads "Move right".
- * "Move to start" and "Move to end" name the first and the last place. Empty
- * when the column does not move.
+ * 2.5.7). They are the place moves of a horizontal list (see
+ * {@link placeMoveItems}), with the key `move-` and then the move. "Move left"
+ * and "Move right" name the physical side, as the pin items do, so in RTL the
+ * move to the previous place reads "Move right". "Move to start" and "Move to
+ * end" name the first and the last place. Empty when the column does not move.
  *
  * @internal
  */
 function moveMenuItems(intl: IntlShape, move: ColumnMenuMove | null, rtl: boolean): GridMenuItem[] {
 	if (!move) return []
 
-	const left = { label: gridMessages.moveLeft, icon: <Glyph icon={ChevronLeft} /> }
+	const key = (target: GridMoveTarget) => `move-${target}`
 
-	const right = { label: gridMessages.moveRight, icon: <Glyph icon={ChevronRight} /> }
-
-	const start = { label: gridMessages.moveToStart, icon: <Glyph icon={ArrowLeftToLine} /> }
-
-	const end = { label: gridMessages.moveToEnd, icon: <Glyph icon={ArrowRightToLine} /> }
-
-	const choices = {
-		previous: rtl ? right : left,
-		next: rtl ? left : right,
-		first: rtl ? { ...start, icon: <Glyph icon={ArrowRightToLine} /> } : start,
-		last: rtl ? { ...end, icon: <Glyph icon={ArrowLeftToLine} /> } : end,
-	}
-
-	return move.targets.map((target) => ({
-		key: `move-${target}`,
-		label: intl.formatMessage(choices[target].label),
-		icon: choices[target].icon,
-		onAction: () => move.run(target),
-	}))
+	return placeMoveItems(intl, move.targets, { orientation: 'horizontal', rtl, key }, move.run)
 }
 
 /**
@@ -525,7 +503,9 @@ export const ROW_MOVES = ['previous', 'next'] as const
 /**
  * The "Move up" and "Move down" items of the cell menu: one for each move that
  * changes the place of the row. They are the single-pointer path of a row
- * drag (WCAG 2.5.7). Empty while the rows do not reorder.
+ * drag (WCAG 2.5.7). They are the place moves of a vertical list (see
+ * {@link placeMoveItems}), with the keys `move-row-up` and `move-row-down`.
+ * Empty while the rows do not reorder.
  *
  * @internal
  */
@@ -534,16 +514,9 @@ export function rowMoveItems(
 	targets: readonly ('previous' | 'next')[],
 	run: (target: GridMoveTarget) => void,
 ): GridMenuItem[] {
-	return targets.map((target) => {
-		const up = target === 'previous'
+	const key = (target: GridMoveTarget) => (target === 'previous' ? 'move-row-up' : 'move-row-down')
 
-		return {
-			key: up ? 'move-row-up' : 'move-row-down',
-			label: intl.formatMessage(up ? gridMessages.moveUp : gridMessages.moveDown),
-			icon: up ? <Glyph icon={ChevronUp} /> : <Glyph icon={ChevronDown} />,
-			onAction: () => run(target),
-		}
-	})
+	return placeMoveItems(intl, targets, { orientation: 'vertical', rtl: false, key }, run)
 }
 
 /**
@@ -741,16 +714,7 @@ export function columnGroupMenuItems(args: {
 	// Two groups, ruled apart only when both show, which is what
 	// `mergeContextMenuItems` is for, rather than counting rows by hand.
 	return mergeContextMenuItems([
-		args.chooseColumns
-			? [
-					{
-						key: 'manage-columns',
-						label: args.manageLabel,
-						icon: <Glyph icon={Columns3} />,
-						onAction: args.chooseColumns,
-					},
-				]
-			: [],
+		manageColumnsItems(args.manageLabel, args.chooseColumns),
 		clearColorItems(args.intl, args.group.color, args.onClearColor),
 	])
 }

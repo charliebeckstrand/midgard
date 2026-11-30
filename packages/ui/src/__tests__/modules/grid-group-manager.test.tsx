@@ -11,9 +11,8 @@ import {
 	GROUP_PREFIX,
 	isGroupDragId,
 	moveBetweenZones,
-	recolorGroupIn,
+	patchGroupIn,
 	removeGroupFrom,
-	renameGroupIn,
 	reorderGroups,
 	settleDragEnd,
 	UNGROUPED,
@@ -48,11 +47,11 @@ describe('group manager reducers', () => {
 	})
 
 	it('renames and recolors a group without touching others', () => {
-		expect(renameGroupIn(groups, 'g1', 'Renamed')[0]?.title).toBe('Renamed')
+		expect(patchGroupIn(groups, 'g1', { title: 'Renamed' })[0]?.title).toBe('Renamed')
 
-		expect(recolorGroupIn(groups, 'g2', 'violet')[1]?.color).toBe('violet')
+		expect(patchGroupIn(groups, 'g2', { color: 'violet' })[1]?.color).toBe('violet')
 
-		expect(recolorGroupIn(groups, 'g2', 'violet')[0]).toBe(groups[0])
+		expect(patchGroupIn(groups, 'g2', { color: 'violet' })[0]).toBe(groups[0])
 	})
 
 	it('moves a column into a group, pulling it from any prior group', () => {
@@ -99,6 +98,18 @@ describe('group manager reducers', () => {
 		expect(zones[0]?.columnIds).toEqual(['a', 'b'])
 
 		expect(zones[2]?.columnIds).toEqual(['d'])
+	})
+
+	it('puts a shared column only in the zone of the group that owns it', () => {
+		const shared: GridColumnGroup[] = [
+			{ id: 'a', columns: ['x', 'y'] },
+			{ id: 'b', columns: ['y', 'z'] },
+		]
+
+		const zones = buildManagerZones(shared, ['x', 'y', 'z', 'w'])
+
+		// The first group that lists `y` owns it, as in the header band.
+		expect(zones.map((z) => z.columnIds)).toEqual([['x', 'y'], ['z'], ['w']])
 	})
 })
 

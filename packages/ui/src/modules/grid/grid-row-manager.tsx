@@ -18,7 +18,7 @@ import { columnLabel } from './engine/grid-column/label'
 import { gridMessages } from './engine/grid-messages'
 import { restrictToParentElement } from './engine/grid-reorder-compute'
 import type { GridItemMoves } from './engine/grid-reorder-move'
-import { DEFAULT_COLOR_OPTIONS, GridManagerColorMenu } from './grid-manager-color-menu'
+import { GridManagerColorMenu } from './grid-manager-color-menu'
 import { GridManagerGrip } from './grid-manager-grip'
 import { GridManagerMoveMenu } from './grid-manager-move-menu'
 import type { GridRowManagerGroup } from './grid-row-group-types'
@@ -52,7 +52,7 @@ export type GridRowManagerProps = {
  * overlay.
  *
  * The color Menu offers the full standard and extended palette
- * ({@link DEFAULT_COLOR_OPTIONS}).
+ * (see {@link GridManagerColorMenu}).
  *
  * @remarks Client component. {@link Grid} renders this inside its own dialog,
  * reached from the group-header "Manage rows" context-menu item. No barrel
@@ -161,7 +161,6 @@ function GridRowManagerZone({ group, onRecolor, moves }: GridRowManagerZoneProps
 						<GridManagerColorMenu
 							label={label}
 							color={group.color}
-							colorOptions={DEFAULT_COLOR_OPTIONS}
 							onRecolor={(next) => onRecolor(group.key, next)}
 						/>
 					</div>

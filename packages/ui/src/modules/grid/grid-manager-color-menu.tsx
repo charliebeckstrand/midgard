@@ -18,7 +18,7 @@ import { useIntl } from '../../primitives/intl/use-intl'
 import { gridMessages } from './engine/grid-messages'
 
 /** The palette presets offered by the color Menu: standard palette then extended. @internal */
-export const DEFAULT_COLOR_OPTIONS: PaletteColor[] = [...colors, ...extendedColors]
+const COLOR_OPTIONS: PaletteColor[] = [...colors, ...extendedColors]
 
 /** Props for {@link GridManagerColorMenu}. @internal */
 type GridManagerColorMenuProps = {
@@ -26,8 +26,6 @@ type GridManagerColorMenuProps = {
 	label: string
 	/** The group's current color; `undefined` offers no clear item. */
 	color: PaletteColor | undefined
-	/** Palette presets offered by the menu. @defaultValue {@link DEFAULT_COLOR_OPTIONS} */
-	colorOptions?: PaletteColor[]
 	/** Colors already claimed by sibling groups, offered disabled; omit to offer all. */
 	usedColors?: Set<PaletteColor>
 	/** Sets the group's color, or clears it with `undefined`. */
@@ -36,7 +34,8 @@ type GridManagerColorMenuProps = {
 
 /**
  * A manager group's color Menu: a "None" item to clear (offered only once a
- * color is set) plus a Badge-swatch per palette color. Shared by the column
+ * color is set) plus a Badge-swatch per color of the standard palette, then of
+ * the extended palette. Shared by the column
  * group manager (which disables colors sibling groups already claim) and the
  * row manager.
  *
@@ -45,7 +44,6 @@ type GridManagerColorMenuProps = {
 export function GridManagerColorMenu({
 	label,
 	color,
-	colorOptions = DEFAULT_COLOR_OPTIONS,
 	usedColors,
 	onRecolor,
 }: GridManagerColorMenuProps): ReactNode {
@@ -81,7 +79,7 @@ export function GridManagerColorMenu({
 					</MenuItem>
 				)}
 				{color !== undefined && <MenuSeparator />}
-				{colorOptions.map((option) => (
+				{COLOR_OPTIONS.map((option) => (
 					<MenuItem
 						key={option}
 						onAction={() => onRecolor(option)}

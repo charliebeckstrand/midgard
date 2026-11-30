@@ -14,9 +14,8 @@ import {
 	groupIdFromDragId,
 	isGroupDragId,
 	moveBetweenZones,
-	recolorGroupIn,
+	patchGroupIn,
 	removeGroupFrom,
-	renameGroupIn,
 	reorderGroups,
 	settleDragEnd,
 	type ZoneMap,
@@ -110,11 +109,11 @@ export function useGridGroupManager({
 	)
 
 	const renameGroup = useStableEvent((id: string | number, title: string) =>
-		onGroupsChange(renameGroupIn(groups, id, title)),
+		onGroupsChange(patchGroupIn(groups, id, { title })),
 	)
 
 	const recolorGroup = useStableEvent((id: string | number, color: PaletteColor | undefined) =>
-		onGroupsChange(recolorGroupIn(groups, id, color)),
+		onGroupsChange(patchGroupIn(groups, id, { color })),
 	)
 
 	const assign = useStableEvent((columnId: string | number, groupId: string | number | null) =>

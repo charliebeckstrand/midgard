@@ -32,7 +32,7 @@ The Query domain lives in [`engine/`](engine), a pure functional core. It has no
 
 ## Features
 
-1. **A custom editor in a grid column filter (*P2*).** `toQueryField` in `grid/grid-column-filter-button.tsx` builds a field from the name, the label, the type, the options, and the span. So a column cannot give `editor`, `formatValue`, or `operators`. A set editor needs `in` or `notIn`, which no field type offers by default. AG Grid takes a custom filter component for each column.
+1. **A custom editor in a grid column filter (*P2*).** `sheetField` in `grid/grid-column-filter-button.tsx` builds a field from the name, the label, the type, the options, and the span. So a column cannot give `editor`, `formatValue`, or `operators`. A set editor needs `in` or `notIn`, which no field type offers by default. AG Grid takes a custom filter component for each column.
 
    Add a `GridColumn` key that merges a partial `QueryField` into the field of the column. Prove it in `grid-column-filters.test.tsx` and in a grid docs example.
 

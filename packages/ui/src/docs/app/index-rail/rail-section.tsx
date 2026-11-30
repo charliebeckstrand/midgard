@@ -1,7 +1,6 @@
 import { AnimatePresence } from 'motion/react'
 import { cn, dataAttr } from 'ui/core'
 import { Icon } from 'ui/icon'
-import { ActiveIndicator } from '../../../primitives/active-indicator/active-indicator.tsx'
 import * as m from '../../../primitives/reduced-motion/reduced-motion-elements.ts'
 import { sen, ugoki } from '../../../recipes/kiso/index.ts'
 import { sectionIcon, sectionTint } from '../section-icon.tsx'
@@ -29,21 +28,22 @@ const open = (letters: number) => ({
 /** The height of the letters of a section that opens or closes. */
 const closed = { height: 0, minHeight: 0 }
 
-/** The current dot of a section that closes: it scales out as the letters collapse. */
-const dotExit = { scale: 0 }
+/** The tint of the dot of a letter under a mouse: halfway between the soft tint and the solid tint of the section. */
+const POINTED = 'bg-current/70 dark:bg-current/78'
+
+/** The soft tint of the dot of a letter. */
+const SOFT = 'bg-current/40 dark:bg-current/55'
 
 /**
  * One section of the index rail: the mark of its icon, and after it the marks
  * of its letters. Without `icons`, the mark of the section is a gap that
  * hides the icon, and the root class of a choice with icons can show the icon
  * in it (`RAIL_RULES`). Each mark has the key of its entry in `data-mark`, and the
- * `active` mark has `data-active`.
+ * mark of the last selection, `selected`, has `data-selected`.
  *
- * At rest, the letters draw a line, and the dot of the `active` letter is on
- * it. The dot is an `ActiveIndicator`, so it glides to the next letter, also in
- * another section. While the section is `revealed`, the dot of each letter
+ * At rest, the letters draw a line. While the section is `revealed`, the dot of each letter
  * shows in place of the line, from the letter `from` outward (-1 is the
- * icon), and the icon of an active section has a wash.
+ * icon). The icon under a mouse (`pointed`) has a wash.
  *
  * The letters open and close with the height of the sidebar list, on the
  * same curve (`ugoki.collapse`). Each letter shares the height of the
@@ -53,13 +53,15 @@ const dotExit = { scale: 0 }
 export function RailSectionMarks({
 	group,
 	icons,
-	active,
+	selected,
+	pointed,
 	revealed,
 	from,
 }: {
 	group: RailGroup
 	icons: boolean
-	active: string | undefined
+	selected: string | undefined
+	pointed: string | undefined
 	revealed: boolean
 	from: number
 }) {
@@ -71,7 +73,7 @@ export function RailSectionMarks({
 		<>
 			<span
 				data-mark={section}
-				data-active={dataAttr(active === section)}
+				data-selected={dataAttr(selected === section)}
 				data-docs-rail-icon=""
 				// The height is `ICON` of the model, or `GAP` without the icon.
 				className={cn('flex w-7 shrink-0 items-center justify-center', icons ? 'h-7' : 'h-2')}
@@ -81,7 +83,7 @@ export function RailSectionMarks({
 						'h-full max-h-6 w-6 items-center justify-center rounded-md',
 						icons ? 'flex' : 'hidden',
 						ink,
-						active === section && revealed && `${wash} ${sen.forced.outline}`,
+						pointed === section && `${wash} ${sen.forced.outline}`,
 					)}
 				>
 					<Icon icon={sectionIcon(section)} size={16} />
@@ -105,12 +107,16 @@ export function RailSectionMarks({
 								<span
 									key={key}
 									data-mark={key}
-									data-active={dataAttr(active === key)}
+									data-selected={dataAttr(selected === key)}
 									className="relative flex min-h-0 flex-1 items-center justify-center"
 								>
-									{/* The dot of the letter, in the soft tint of its section. The bubble shows its letter. */}
+									{/* The dot of the letter. The bubble shows its letter. */}
 									<m.span
-										className="absolute inset-0 m-auto size-1.25 rounded-full bg-current/40 dark:bg-current/55 forced-colors:bg-[CanvasText]"
+										className={cn(
+											'absolute inset-0 m-auto size-1.25 rounded-full',
+											pointed === key ? POINTED : SOFT,
+											'forced-colors:bg-[CanvasText]',
+										)}
 										initial={false}
 										animate={{ scale: revealed ? 1 : 0 }}
 										transition={
@@ -119,27 +125,6 @@ export function RailSectionMarks({
 												: ugoki.spring.snap
 										}
 									/>
-									{/* The dot of the current letter, in the solid tint of its section. It is
-									in the mark, so the first paint puts it there also when the root hides the
-									letters of a closed section above it. The indicator takes no part in the
-									exit of the letters, so a box around it scales it out on the curve of the
-									collapse, and the dot leaves with the line. */}
-									{active === key && (
-										<m.span
-											className="absolute inset-0"
-											initial={false}
-											exit={dotExit}
-											transition={ugoki.collapse.slide.transition}
-										>
-											<ActiveIndicator
-												className={cn(
-													// The fill of the indicator has a dark variant, so the ink replaces it in each theme.
-													'm-auto size-1.75 bg-current dark:bg-current',
-													sen.forced.mark,
-												)}
-											/>
-										</m.span>
-									)}
 								</span>
 							)
 						})}

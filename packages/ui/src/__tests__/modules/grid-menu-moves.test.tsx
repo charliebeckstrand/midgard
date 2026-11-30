@@ -280,7 +280,7 @@ describe('Grid menu moves and width steps', () => {
 			{ id: 'team', title: 'Team' },
 		]
 
-		it('moves a column through the order and announces its place', async () => {
+		it('moves a column through the order and announces its place by the name that a key step speaks', async () => {
 			const onOrderChange = vi.fn()
 
 			renderUI(<GridColumnManager columns={items} onOrderChange={onOrderChange} />)
@@ -293,7 +293,7 @@ describe('Grid menu moves and width steps', () => {
 
 			expect(onOrderChange).toHaveBeenLastCalledWith(['role', 'team', 'name'])
 
-			await expectAnnouncement('Name column moved to position 3 of 3.', 'assertive')
+			await expectAnnouncement('Name moved to position 3 of 3.', 'assertive')
 		})
 
 		it('renders no move control on a read-only list', () => {

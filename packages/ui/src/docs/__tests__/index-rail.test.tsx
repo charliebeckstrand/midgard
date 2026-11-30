@@ -162,6 +162,9 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 
 	layOut(body)
 
+	const marks = () =>
+		[...rail.querySelectorAll('[data-slot="index-rail-track"] [data-mark]')].map(readMark)
+
 	// The track is as high as its marks, and each mark is as high as its band,
 	// one under the other from the top of the track.
 	const height = (key: string | undefined) => (key?.includes('/') ? DOT : ICON)
@@ -196,12 +199,9 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 	// The layout comes after the mount, so a scroll makes the rail read it.
 	fireEvent.scroll(body)
 
-	const marks = () =>
-		[...rail.querySelectorAll('[data-slot="index-rail-track"] [data-mark]')].map(readMark)
-
 	const label = () => rail.querySelector('[data-slot="index-rail-bubble"]')?.textContent
 
-	const active = () => readMark(rail.querySelector('[data-active]'))
+	const active = () => readMark(rail.querySelector('[data-selected]'))
 
 	const bubble = () =>
 		rail.querySelector('[data-slot="index-rail-bubble"]')?.hasAttribute('data-visible')
@@ -432,72 +432,14 @@ describe('IndexRail', () => {
 		localStorage.clear()
 	})
 
-	it('shows the letter of the component at the top of the body', () => {
-		const { body, active } = renderSidebar()
-
-		expect(active()).toBe('components/A')
-
-		// Accordion and Alert are above the top, so Badge is the first page there.
-		body.scrollTop = 100
-
-		fireEvent.scroll(body)
-
-		expect(active()).toBe('components/B')
-	})
-
-	it('shows the letter of a page in another section', () => {
-		const { body, active } = renderSidebar()
-
-		// UI, the last component, is half in view at the top.
-		body.scrollTop = HEADING + ITEM * 8 + ITEM / 2 - 1
-
-		fireEvent.scroll(body)
-
-		expect(active()).toBe('components/U')
-
-		// The modules are at the top. Chart starts with C, as Calendar does, but its mark is C of the modules.
-		body.scrollTop = HEADING * 2 + ITEM * 9
-
-		fireEvent.scroll(body)
-
-		expect(active()).toBe('modules/C')
-	})
-
-	it('renders the mark of the current page in the server markup', () => {
+	it('renders no selected mark in the server markup, also on a page', () => {
 		const markup = document.createElement('div')
 
-		markup.innerHTML = renderToString(sidebar(PAGES, '/locale'))
+		markup.innerHTML = renderToString(sidebar(PAGES, '/button'))
 
-		expect(readMark(markup.querySelector('[data-slot="index-rail"] [data-active]'))).toBe(
-			'components/L',
-		)
+		expect(markup.querySelector('[data-slot="index-rail"] [data-mark]')).not.toBeNull()
 
-		markup.innerHTML = renderToString(sidebar(PAGES, '/grid'))
-
-		expect(readMark(markup.querySelector('[data-slot="index-rail"] [data-active]'))).toBe(
-			'modules/G',
-		)
-	})
-
-	it('renders no active mark in the server markup without a current page', () => {
-		const markup = document.createElement('div')
-
-		markup.innerHTML = renderToString(sidebar(PAGES))
-
-		expect(markup.querySelector('[data-slot="index-rail"] [data-active]')).toBeNull()
-	})
-
-	it('keeps the letter of the current page until the body scrolls', () => {
-		// With no section after the components, Editor cannot come to the top, and Badge is there.
-		const { body, active } = renderSidebar(COMPONENTS, '/editor')
-
-		expect(active()).toBe('components/E')
-
-		body.scrollTop = 100
-
-		fireEvent.scroll(body)
-
-		expect(active()).toBe('components/B')
+		expect(markup.querySelector('[data-slot="index-rail"] [data-selected]')).toBeNull()
 	})
 
 	it('selects the mark whose band holds the press, at each edge of the band', () => {
@@ -581,23 +523,60 @@ describe('IndexRail', () => {
 		expect(label()).toBe('E')
 	})
 
-	it('keeps the mark of a jump that the body cannot bring to the top', () => {
-		const { body, track, active } = renderSidebar(COMPONENTS)
+	// The rail is for navigation only, so a scroll of the body selects no mark.
+	it('does not follow the scroll of the body', () => {
+		const { body, active } = renderSidebar(PAGES, '/button')
 
-		tap(track, inBand(4))
-
-		// With no section after the components, Editor is near the end, so the body stops at the end of its content.
-		expect(body.scrollTop).toBe(HEADING + ITEM * 9 - VIEW)
+		body.scrollTop = 200
 
 		fireEvent.scroll(body)
 
-		expect(active()).toBe('components/E')
+		expect(active()).toBeUndefined()
+	})
 
-		body.scrollTop = 100
+	// A mouse keeps its hover while it presses: the dot keeps its tint, and the
+	// bubble stays. The hover follows a slide.
+	it('keeps the hover of a mouse through a press and a slide', () => {
+		const { rail, track, bubble, label } = renderSidebar()
 
-		fireEvent.scroll(body)
+		const tint = (key: string) =>
+			rail.querySelector(`[data-mark="${key}"] > span:first-child`)?.className.split(' ')
 
-		expect(active()).toBe('components/B')
+		const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+		fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
+
+		press(track, inBand(2), 'mouse')
+
+		expect(tint('components/B')).toContain('bg-current/70')
+
+		expect(bubble()).toBe(true)
+
+		expect(label()).toBe('B')
+
+		fireEvent.pointerMove(track, { ...mouse, clientY: inBand(3) })
+
+		expect(tint('components/C')).toContain('bg-current/70')
+
+		expect(label()).toBe('C')
+
+		release(track)
+
+		expect(bubble()).toBe(true)
+	})
+
+	// A press has no active state on the rail: the dot that it selects keeps the soft tint.
+	it('gives the dot that a press selects no tint of its own', () => {
+		const { rail, track } = renderSidebar()
+
+		const tint = (key: string) =>
+			rail.querySelector(`[data-mark="${key}"] > span:first-child`)?.className.split(' ')
+
+		press(track, inBand(2))
+
+		expect(tint('components/B')).toContain('bg-current/40')
+
+		release(track)
 	})
 
 	it('follows a slide from mark to mark, and past an end of the rail', () => {
@@ -654,31 +633,6 @@ describe('IndexRail', () => {
 
 			expect(marks()).toEqual(['components', ...LETTERS, ...MODULES])
 		})
-
-		it('show a letter at the top as their own mark', () => {
-			const { container, body, active } = renderSidebar()
-
-			body.scrollTop = 100
-
-			fireEvent.scroll(body)
-
-			close(container)
-
-			expect(active()).toBe('components')
-		})
-
-		// A closed section has no dot, so the dot goes past it to the next letter.
-		it('give the top of the body to the next letter', () => {
-			const { container, body, active } = renderSidebar()
-
-			close(container)
-
-			body.scrollTop = 1
-
-			fireEvent.scroll(body)
-
-			expect(active()).toBe('modules/C')
-		})
 	})
 
 	// While a pen slides, the touch of a palm is a primary press too.
@@ -722,7 +676,7 @@ describe('IndexRail', () => {
 			expect(bubble()).toBe(false)
 		})
 
-		it('gives the current section a wash for a hold, and not for a tap', async ({ clock }) => {
+		it('gives the section of a touch no wash, for a tap or a hold', async ({ clock }) => {
 			const { container, rail, track, active } = renderSidebar()
 
 			fireEvent.click(getByRole(container, 'button', { name: 'Components' }))
@@ -746,11 +700,66 @@ describe('IndexRail', () => {
 
 			await clock.advance(HOLD_DELAY)
 
-			expect(washed()).toBe(true)
+			expect(washed()).toBe(false)
 
 			release(track)
+		})
 
-			expect(washed()).toBe(false)
+		it('gives the dot under a mouse a tint halfway to the solid tint', () => {
+			const { rail, track } = renderSidebar()
+
+			const hovered = (key: string) =>
+				rail
+					.querySelector(`[data-mark="${key}"] > span:first-child`)
+					?.className.split(' ')
+					.includes('bg-current/70')
+
+			const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
+
+			expect(hovered('components/B')).toBe(true)
+
+			expect(hovered('components/C')).toBe(false)
+
+			fireEvent.pointerMove(track, { ...mouse, clientY: inBand(3) })
+
+			expect(hovered('components/B')).toBe(false)
+
+			expect(hovered('components/C')).toBe(true)
+
+			fireEvent.pointerLeave(track, mouse)
+
+			expect(hovered('components/C')).toBe(false)
+		})
+
+		it('gives the icon under a mouse a wash', () => {
+			const { rail, track } = renderSidebar()
+
+			const washed = (section: string) =>
+				rail
+					.querySelector(`[data-mark="${section}"] > span`)
+					?.className.includes(sectionTint(section).wash)
+
+			const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(7) })
+
+			expect(washed('modules')).toBe(true)
+
+			expect(washed('components')).toBe(false)
+
+			fireEvent.pointerMove(track, { ...mouse, clientY: inBand(2) })
+
+			expect(washed('modules')).toBe(false)
+
+			fireEvent.pointerMove(track, { ...mouse, clientY: inBand(0) })
+
+			expect(washed('components')).toBe(true)
+
+			fireEvent.pointerLeave(track, mouse)
+
+			expect(washed('components')).toBe(false)
 		})
 
 		it('shows the dots of the section under a hold only, and moves them with a slide', async ({
@@ -851,6 +860,28 @@ describe('IndexRail', () => {
 		})
 	})
 
+	// A mouse that is not pressed shows the bubble of the mark under it, and the
+	// bubble follows it from mark to mark. It goes away when the mouse leaves.
+	it('shows the bubble of the mark under a mouse', () => {
+		const { track, bubble, label } = renderSidebar()
+
+		const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+		fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
+
+		expect(bubble()).toBe(true)
+
+		expect(label()).toBe('B')
+
+		fireEvent.pointerMove(track, { ...mouse, clientY: inBand(7) })
+
+		expect(label()).toBe('Modules')
+
+		fireEvent.pointerLeave(track, mouse)
+
+		expect(bubble()).toBe(false)
+	})
+
 	it('names the section of a section mark in the bubble', () => {
 		const { track, label } = renderSidebar()
 
@@ -890,7 +921,7 @@ describe('IndexRail', () => {
 			pointerType: 'mouse',
 		})
 
-		expect(active()).toBe('components/A')
+		expect(active()).toBeUndefined()
 
 		expect(body.scrollTop).toBe(0)
 	})
@@ -964,6 +995,27 @@ describe('the choice of the rail', () => {
 		expect(container.querySelector('[data-mark="components"]')).toHaveClass('h-2')
 
 		expect(container.querySelector('[data-mark="components"] > span')).toHaveClass('hidden')
+	})
+
+	// A gap shows nothing, so a mouse on it shows no bubble. A dot shows its bubble.
+	it('shows no bubble for a mouse on the gap of a section', () => {
+		const { track, bubble, label } = renderSidebar()
+
+		const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+		fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(7) })
+
+		expect(bubble()).toBe(false)
+
+		fireEvent.pointerMove(track, { ...mouse, clientY: inBand(2) })
+
+		expect(bubble()).toBe(true)
+
+		expect(label()).toBe('B')
+
+		fireEvent.pointerMove(track, { ...mouse, clientY: inBand(7) })
+
+		expect(bubble()).toBe(false)
 	})
 
 	it('shows the icon of each section on the rail with the icons', () => {

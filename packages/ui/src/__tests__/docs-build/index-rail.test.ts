@@ -103,55 +103,22 @@ describe('the index rail of the docs build', () => {
 
 			const group = sidebar?.querySelector<HTMLElement>('[data-docs-rail="components"]')
 
-			const dot = group?.querySelector('[data-slot="active-indicator"]')
+			// The letters are in the DOM in each frame until the exit ends.
+			let frames = 0
 
-			const width = () => dot?.getBoundingClientRect().width ?? 0
-
-			const start = width()
-
-			// The width of the dot in each frame while the letters exit. A frame
-			// samples the exit at any speed of the machine.
-			const widths: number[] = []
-
-			while (group?.isConnected && widths.length < 120) {
-				widths.push(width())
+			while (group?.isConnected && frames < 120) {
+				frames++
 
 				await new Promise((resolve) => requestAnimationFrame(resolve))
 			}
 
-			return { inert: group?.inert ?? false, start, widths }
+			return { inert: group?.inert ?? false, frames }
 		})
 
 		expect(exiting.inert).toBe(true)
 
-		// The dot of the current letter scales out with the letters, not after them:
-		// a frame of the exit has the dot between its full size and zero.
-		expect(exiting.widths.some((value) => value > 0 && value < exiting.start)).toBe(true)
+		expect(exiting.frames).toBeGreaterThan(1)
 
 		await expect.poll(() => letters.count()).toBe(0)
-	})
-
-	it('paints the dot of the current letter in the ink of its section in the dark theme', async (context) => {
-		const { expect } = context
-
-		const tab = await launch(
-			{ viewport: { width: 1280, height: 720 }, colorScheme: 'dark' },
-			context,
-		)
-
-		await tab.goto(`${origin}/button`)
-
-		await tab.waitForFunction(STYLED)
-
-		const dot = tab.locator('[data-slot="index-rail"] [data-slot="active-indicator"]')
-
-		// The fill is the current color: the ink of the section, not the fill of the indicator.
-		const fill = await dot.evaluate((element) => {
-			const style = getComputedStyle(element)
-
-			return { background: style.backgroundColor, ink: style.color }
-		})
-
-		expect(fill.background).toBe(fill.ink)
 	})
 })

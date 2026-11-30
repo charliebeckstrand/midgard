@@ -53,7 +53,8 @@ const cancelEveryDrop = () => true
  * `onReorder`, the board is read-only: each card takes `data-readonly`, and the
  * handles render nothing. With `onReorder` and `disabled`, the board is
  * disabled: each card and each column body take `data-disabled`, each body
- * dims, and each handle shows a muted grip. The board gives the state of the
+ * dims, each column group takes `aria-disabled`, and each handle shows a muted
+ * grip. The board gives the state of the
  * drag and of the keyboard to each {@link KanbanColumn} and {@link KanbanCard}
  * below it through context. Compose the header slot and the body slot of each
  * column within. A pointer drags a card, and the keyboard lifts a card, only

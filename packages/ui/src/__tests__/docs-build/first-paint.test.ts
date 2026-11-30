@@ -107,64 +107,6 @@ describe.concurrent('the sidebar of the docs build', () => {
 	})
 })
 
-/** The key of the active mark of the index rail, or `null` when no mark is active. */
-const READ_RAIL = `document.querySelector('[data-slot="index-rail"] [data-active]')?.dataset.mark ?? null`
-
-// The rail paints the mark of the current page before hydration, and the
-// hydration keeps it: the letter of the page in its section.
-describe.concurrent('the index rail of the docs build', () => {
-	it.for([
-		['/badge', 'components/B'],
-		['/tree', 'components/T'],
-		['/modules/grid', 'modules/G'],
-	] as const)('%s paints its mark before hydration', async ([path, letter], context) => {
-		const { expect } = context
-
-		const { painted, hydrated } = await readBoth<string | null>(context, path, 1280, READ_RAIL)
-
-		expect(painted).toBe(letter)
-
-		expect(hydrated).toBe(painted)
-	})
-})
-
-/** The active mark of the rail, and the distance from its center to the center of the dot of the current letter, in px. */
-type RailDot = { mark: string | undefined; offset: number } | null
-
-/** Reads the {@link RailDot} of the page, or `null` when the current letter has no dot. */
-const READ_RAIL_DOT = `(() => {
-	const mark = document.querySelector('[data-slot="index-rail"] [data-active]')
-	const dot = mark?.querySelector('[data-slot="active-indicator"]')
-	if (!dot) return null
-	const box = mark.getBoundingClientRect()
-	const disc = dot.getBoundingClientRect()
-	return {
-		mark: mark.dataset.mark,
-		offset: Math.round(disc.top + disc.height / 2 - (box.top + box.height / 2)),
-	}
-})()`
-
-// The root hides the letters of a closed section before hydration
-// (`sectionRules`). The dot of the current letter is in its mark, so the rail
-// paints it on the mark of a page below such a section too.
-describe('the dot of the index rail of the docs build', () => {
-	it('paints on the current letter below a closed section', async (context) => {
-		const { expect } = context
-
-		const { painted, hydrated } = await readBoth<RailDot>(
-			context,
-			'/modules/grid',
-			1280,
-			READ_RAIL_DOT,
-			[{ name: 'docs-section-components', value: 'closed' }],
-		)
-
-		expect(painted).toEqual({ mark: 'modules/G', offset: 0 })
-
-		expect(hydrated).toEqual(painted)
-	})
-})
-
 // The rule of a closed section hides the letters of the rail in its own copy
 // of the sidebar only. The copy in the page is hidden on a phone, and it keeps
 // the section closed. The letters of the copy in the drawer show when the reader

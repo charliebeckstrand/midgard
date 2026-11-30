@@ -32,11 +32,11 @@ import { MenuItem } from './menu-item'
 import { MenuTrigger } from './menu-trigger'
 import { MenuLabel, MenuSeparator } from './slots'
 
-/** One item of a {@link MenuMove}. @internal */
+/** One item of a {@link MenuMove}. An item with no `icon` shows its label alone. @internal */
 export type MenuMoveItem = {
 	key: string
 	label: string
-	icon: ReactElement
+	icon?: ReactElement
 	onAction: () => void
 }
 
@@ -75,7 +75,8 @@ const horizontal = (rtl: boolean) => ({
  * The items of the place moves of an item, in menu order: one for each move
  * in `moves`. A vertical list offers "Move up", "Move down", "Move to top",
  * and "Move to bottom". A horizontal list offers "Move left", "Move right",
- * "Move to start", and "Move to end".
+ * "Move to start", and "Move to end". The `key` option gives the key of the
+ * item of a move. With no `key`, the key is the move.
  *
  * @param run - Commits a move.
  * @internal
@@ -83,13 +84,17 @@ const horizontal = (rtl: boolean) => ({
 export function placeMoveItems(
 	intl: IntlShape,
 	moves: readonly ReorderMove[],
-	{ orientation, rtl }: { orientation: Orientation; rtl: boolean },
+	{
+		orientation,
+		rtl,
+		key = (move) => move,
+	}: { orientation: Orientation; rtl: boolean; key?: (move: ReorderMove) => string },
 	run: (move: ReorderMove) => void,
 ): MenuMoveItem[] {
 	const choices = orientation === 'horizontal' ? horizontal(rtl) : VERTICAL
 
 	return moves.map((move) => ({
-		key: move,
+		key: key(move),
 		label: intl.formatMessage(choices[move].label),
 		icon: choices[move].icon,
 		onAction: () => run(move),
@@ -139,7 +144,7 @@ export function MenuMove({ read, empty, children }: MenuMoveProps) {
 						{index > 0 && <MenuSeparator />}
 						{section.map((item) => (
 							<MenuItem key={item.key} onAction={item.onAction}>
-								<Icon icon={item.icon} />
+								{item.icon && <Icon icon={item.icon} />}
 								<MenuLabel>{item.label}</MenuLabel>
 							</MenuItem>
 						))}

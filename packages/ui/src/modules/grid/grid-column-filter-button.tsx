@@ -47,37 +47,17 @@ type FilterColumn = Pick<
 	'id' | 'title' | 'filterType' | 'filterOptions' | 'sortable'
 >
 
-/**
- * The single query field a column's filter sheet edits. A `select` field's
- * options are the column's explicit {@link GridColumn.filterOptions}, else the
- * supplied faceted values (the column's own data), else none. A `number`
- * field's `span` is the faceted `[min, max]` of the column's own data.
- *
- * @internal
- */
-function toQueryField(
-	column: FilterColumn,
-	options: { label: string; value: string }[] | undefined,
-	span: QueryField['span'],
-): QueryField {
-	return {
-		name: String(column.id),
-		label: columnLabel(column),
-		type: column.filterType ?? 'text',
-		...(options ? { options } : {}),
-		...(span ? { span } : {}),
-	}
-}
-
 /** Whether the column's sheet offers facets: a `select` without explicit options, or a `number`. @internal */
 function takesFacets(column: FilterColumn): boolean {
 	return (column.filterType === 'select' && !column.filterOptions) || column.filterType === 'number'
 }
 
 /**
- * The field of the column's sheet. A `select` filter without explicit options
- * offers the column's own faceted values, and a `number` filter's `between`
- * editor clamps to the column's faceted span.
+ * The single query field that the sheet of a column edits. The options of a
+ * `select` field are the explicit {@link GridColumn.filterOptions} of the
+ * column, else the faceted values of the data of the column, else none. The
+ * `span` of a `number` field is the faceted `[min, max]` of the data of the
+ * column, and its `between` editor clamps to it.
  *
  * @internal
  */
@@ -88,7 +68,15 @@ function sheetField(column: FilterColumn, facets: GridColumnFacets | null): Quer
 			? facets?.values.map((value) => ({ label: value, value }))
 			: undefined)
 
-	return toQueryField(column, options, column.filterType === 'number' ? facets?.span : undefined)
+	const span = column.filterType === 'number' ? facets?.span : undefined
+
+	return {
+		name: String(column.id),
+		label: columnLabel(column),
+		type: column.filterType ?? 'text',
+		...(options ? { options } : {}),
+		...(span ? { span } : {}),
+	}
 }
 
 /** The query a sheet opens on with no applied query: one new rule of the field, `contains` for text. @internal */

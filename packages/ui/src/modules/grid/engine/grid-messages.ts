@@ -41,14 +41,6 @@ type GridValues = {
 	increaseWidth: Record<never, never>
 	decreaseWidth: Record<never, never>
 	move: Record<never, never>
-	moveLeft: Record<never, never>
-	moveRight: Record<never, never>
-	moveToStart: Record<never, never>
-	moveToEnd: Record<never, never>
-	moveUp: Record<never, never>
-	moveDown: Record<never, never>
-	moveToTop: Record<never, never>
-	moveToBottom: Record<never, never>
 	manageColumns: Record<never, never>
 	manageRows: Record<never, never>
 	filterColumn: { column: string }
@@ -130,11 +122,8 @@ type GridValues = {
 	pageNumber: { page: number }
 	paginationOf: { grid: string }
 	paginationWord: Record<never, never>
-	pagination: Record<never, never>
 	rowsPerPage: Record<never, never>
 	perPage: { count: number }
-	previousPage: Record<never, never>
-	nextPage: Record<never, never>
 	rowsVisible: { rows: number; total: number }
 	rowCount: { rows: number }
 	rowsOnPage: { rows: number }
@@ -331,52 +320,6 @@ export const gridMessages: MessageSet<GridValues> = defineMessages<GridValues>({
 		defaultMessage: 'Move',
 		description:
 			'The menu item of a grid column that opens the choices that move the column to a new place.',
-	},
-	moveLeft: {
-		id: 'ui.grid.moveLeft',
-		defaultMessage: 'Move left',
-		description: 'The menu item that moves a grid column one place to the left on the screen.',
-	},
-	moveRight: {
-		id: 'ui.grid.moveRight',
-		defaultMessage: 'Move right',
-		description: 'The menu item that moves a grid column one place to the right on the screen.',
-	},
-	moveToStart: {
-		id: 'ui.grid.moveToStart',
-		defaultMessage: 'Move to start',
-		description:
-			'The menu item that moves a grid column to the first place, before the other columns that move.',
-	},
-	moveToEnd: {
-		id: 'ui.grid.moveToEnd',
-		defaultMessage: 'Move to end',
-		description:
-			'The menu item that moves a grid column to the last place, after the other columns that move.',
-	},
-	moveUp: {
-		id: 'ui.grid.moveUp',
-		defaultMessage: 'Move up',
-		description:
-			'The menu item that moves a grid row, or an item of a manager list of a grid (a column, a column group, or a row group), one place up.',
-	},
-	moveDown: {
-		id: 'ui.grid.moveDown',
-		defaultMessage: 'Move down',
-		description:
-			'The menu item that moves a grid row, or an item of a manager list of a grid (a column, a column group, or a row group), one place down.',
-	},
-	moveToTop: {
-		id: 'ui.grid.moveToTop',
-		defaultMessage: 'Move to top',
-		description:
-			'The menu item that moves an item of a manager list of a grid (a column, a column group, or a row group) to the top of its list.',
-	},
-	moveToBottom: {
-		id: 'ui.grid.moveToBottom',
-		defaultMessage: 'Move to bottom',
-		description:
-			'The menu item that moves an item of a manager list of a grid (a column, a column group, or a row group) to the bottom of its list.',
 	},
 	manageColumns: {
 		id: 'ui.grid.manageColumns',
@@ -811,11 +754,6 @@ export const gridMessages: MessageSet<GridValues> = defineMessages<GridValues>({
 		defaultMessage: 'pagination',
 		description: 'The hidden word after the name of a grid that names its page navigation.',
 	},
-	pagination: {
-		id: 'ui.grid.pagination',
-		defaultMessage: 'Pagination',
-		description: 'The name of the page navigation of a grid with no name.',
-	},
 	rowsPerPage: {
 		id: 'ui.grid.rowsPerPage',
 		defaultMessage: 'Rows per page',
@@ -825,16 +763,6 @@ export const gridMessages: MessageSet<GridValues> = defineMessages<GridValues>({
 		id: 'ui.grid.perPage',
 		defaultMessage: '{count, number} / page',
 		description: 'The value of the rows-per-page control of a grid, such as "25 / page".',
-	},
-	previousPage: {
-		id: 'ui.grid.previousPage',
-		defaultMessage: 'Previous page',
-		description: 'The name of the button that shows the page of a grid before this one.',
-	},
-	nextPage: {
-		id: 'ui.grid.nextPage',
-		defaultMessage: 'Next page',
-		description: 'The name of the button that shows the page of a grid after this one.',
 	},
 	rowsVisible: {
 		id: 'ui.grid.rowsVisible',
