@@ -296,15 +296,8 @@ describe('bandAt', () => {
 })
 
 describe('getLetters', () => {
-	it('gives each letter that starts a page once, in alphabetical order, with the count of its pages', () => {
-		expect(getLetters(COMPONENTS)).toEqual([
-			{ letter: 'A', pages: 2 },
-			{ letter: 'B', pages: 2 },
-			{ letter: 'C', pages: 2 },
-			{ letter: 'E', pages: 1 },
-			{ letter: 'L', pages: 1 },
-			{ letter: 'U', pages: 1 },
-		])
+	it('gives each letter that starts a page once, in alphabetical order', () => {
+		expect(getLetters(COMPONENTS)).toEqual(['A', 'B', 'C', 'E', 'L', 'U'])
 	})
 })
 
@@ -319,15 +312,7 @@ describe('getGroups', () => {
 	it('gives each section, with the letters of each open section', () => {
 		expect(getGroups(SECTIONS, isModules, undefined)).toEqual([
 			{ section: 'components', letters: [] },
-			{
-				section: 'modules',
-				letters: [
-					{ letter: 'C', pages: 1 },
-					{ letter: 'E', pages: 1 },
-					{ letter: 'F', pages: 1 },
-					{ letter: 'G', pages: 1 },
-				],
-			},
+			{ section: 'modules', letters: ['C', 'E', 'F', 'G'] },
 		])
 	})
 
@@ -409,13 +394,7 @@ describe('getEntries', () => {
 		expect(
 			getEntries([
 				{ section: 'components', letters: [] },
-				{
-					section: 'modules',
-					letters: [
-						{ letter: 'C', pages: 1 },
-						{ letter: 'E', pages: 3 },
-					],
-				},
+				{ section: 'modules', letters: ['C', 'E'] },
 			]),
 		).toEqual([
 			{ section: 'components' },
@@ -910,6 +889,34 @@ describe('IndexRail', () => {
 			release(track)
 
 			expect(washed()).toBe(false)
+		})
+
+		it('gives the dot under a mouse the tint of the current dot', () => {
+			const { rail, track } = renderSidebar()
+
+			const solid = (key: string) =>
+				rail
+					.querySelector(`[data-mark="${key}"] > span:first-child`)
+					?.className.split(' ')
+					.includes('bg-current')
+
+			const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
+
+			expect(solid('components/B')).toBe(true)
+
+			expect(solid('components/C')).toBe(false)
+
+			fireEvent.pointerMove(track, { ...mouse, clientY: inBand(3) })
+
+			expect(solid('components/B')).toBe(false)
+
+			expect(solid('components/C')).toBe(true)
+
+			fireEvent.pointerLeave(track, mouse)
+
+			expect(solid('components/C')).toBe(false)
 		})
 
 		it('gives the icon under a mouse a wash', () => {

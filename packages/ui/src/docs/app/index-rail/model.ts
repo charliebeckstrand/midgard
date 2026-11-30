@@ -10,16 +10,9 @@ export function getInitial(page: PageLink): string {
 	return page.name.charAt(0).toUpperCase()
 }
 
-/** A letter of a section on the rail, and the count of the pages that start with it. */
-export type RailLetter = { letter: string; pages: number }
-
-/** The letters that start one or more pages, in alphabetical order, each with the count of its pages. */
-export function getLetters(pages: readonly PageLink[]): RailLetter[] {
-	const initials = pages.map(getInitial)
-
-	return [...new Set(initials)]
-		.sort((a, b) => a.localeCompare(b))
-		.map((letter) => ({ letter, pages: initials.filter((initial) => initial === letter).length }))
+/** The letters that start one or more pages, in alphabetical order. */
+export function getLetters(pages: readonly PageLink[]): string[] {
+	return [...new Set(pages.map(getInitial))].sort((a, b) => a.localeCompare(b))
 }
 
 /** The pages of one section of the sidebar, by the folder of the section. */
@@ -32,7 +25,7 @@ export type RailEntry = { section: string; letter?: string }
  * One section as the rail draws it: the icon of the section, and after it
  * the dot of each letter in `letters`. A closed section has no letters.
  */
-export type RailGroup = { section: string; letters: readonly RailLetter[] }
+export type RailGroup = { section: string; letters: readonly string[] }
 
 /**
  * The key of an entry: the folder of its section, and then its letter after a
@@ -105,7 +98,7 @@ export function getGroups(
 export function getEntries(groups: readonly RailGroup[]): RailEntry[] {
 	return groups.flatMap(({ section, letters }) => [
 		{ section },
-		...letters.map(({ letter }) => ({ section, letter })),
+		...letters.map((letter) => ({ section, letter })),
 	])
 }
 
