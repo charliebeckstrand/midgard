@@ -1,10 +1,7 @@
 import { CalendarDate, getLocalTimeZone, resetLocalTimeZone } from '@internationalized/date'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import {
-	firstOfMonth,
-	fromCalendarDate,
-	getMonthLabels,
-} from '../../components/calendar/calendar-utilities'
+import { firstOfMonth, getMonthLabels } from '../../components/calendar/calendar-utilities'
+import { fromCalendarDate } from '../../utilities/iso-day'
 
 /**
  * The calendar days after the runtime zone moves west of UTC. The library

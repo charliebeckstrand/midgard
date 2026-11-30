@@ -1,3 +1,5 @@
+import { utcWallDate } from '../../utilities/iso-day'
+
 /**
  * The text that gives the skeleton of a `DateTime` its size: the date in UTC,
  * in the shape of English text for the `Intl.DateTimeFormat` options, such as
@@ -54,12 +56,7 @@ export function standDayText(date: Date, options: Intl.DateTimeFormatOptions): s
  * @internal
  */
 export function toUtcDay(date: Date): Date {
-	const day = new Date(0)
-
-	// `setUTCFullYear` keeps the years 0 to 99, which `Date.UTC` reads as 1900 to 1999.
-	day.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate())
-
-	return day
+	return utcWallDate({ year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() })
 }
 
 const MONTHS = [

@@ -3,15 +3,14 @@ import { CalendarDate, resetLocalTimeZone, setLocalTimeZone } from '@internation
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
 	firstOfMonth,
-	fromCalendarDate,
 	getCalendarDays,
 	isBeforeDay,
 	isBetween,
 	isDayInRange,
 	sameDay,
 	sameDayOrEmpty,
-	toCalendarDate,
 } from '../../components/calendar/calendar-utilities'
+import { fromCalendarDate, toCalendarDate } from '../../utilities/iso-day'
 
 describe('sameDay', () => {
 	it('returns true for two Date instances representing the same calendar day', () => {
