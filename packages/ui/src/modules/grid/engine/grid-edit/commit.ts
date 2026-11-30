@@ -63,24 +63,17 @@ function flushRow<T>(
 	source: GridEditSource<T>,
 	getRow: (rowKey: string | number) => T | undefined,
 ): { row: T | undefined; changes: GridCellChange[]; refused: GridCellChange[] } {
-	const { columns } = source
-
 	const live = getRow(rowKey)
 
-	const changes: GridCellChange[] = []
+	const cells = [...drafts].map(([columnId, draft]) => ({ rowKey, columnId, value: draft.value }))
 
-	const refused: GridCellChange[] = []
-
-	for (const [columnId, draft] of drafts) {
-		const cell: GridCellChange = { rowKey, columnId, value: draft.value }
-
-		const check = checkCell(columns, live ?? (draft.row as T), cell)
-
-		// A refused cell leaves the staging map like any other closed cell, so
-		// without this list the value the user typed is gone with no report.
-		if (typeof check === 'object') refused.push(cell)
-		else if (check === 'keep') changes.push(cell)
-	}
+	// A refused cell leaves the staging map like any other closed cell, so
+	// without the refused list the value the user typed is gone with no report.
+	const { changes, refused } = checkRow(
+		cells,
+		(cell) => live ?? (drafts.get(cell.columnId)?.row as T | undefined),
+		source.columns,
+	)
 
 	return { row: live ?? (drafts.values().next().value?.row as T | undefined), changes, refused }
 }
@@ -578,22 +571,23 @@ export function historyOutcome(step: GridHistoryStep): GridSaveOutcome {
 
 /**
  * The changes of one row that pass the checks of a save (see
- * {@link checkCell}), and the changes that `validate` refused. A row that is
- * gone keeps no change. @internal
+ * {@link checkCell}), and the changes that `validate` refused. `getRow` gives
+ * the row that a change checks against. A change whose row is gone drops.
+ * @internal
  */
 function checkRow<T>(
 	changes: readonly GridCellChange[],
-	row: T | undefined,
-	source: GridEditSource<T>,
+	getRow: (change: GridCellChange) => T | undefined,
+	columns: readonly GridColumn<T>[],
 ): { changes: GridCellChange[]; refused: GridCellChange[] } {
 	const kept: GridCellChange[] = []
 
 	const refused: GridCellChange[] = []
 
-	if (row == null) return { changes: kept, refused }
-
 	for (const change of changes) {
-		const check = checkCell(source.columns, row, change)
+		const row = getRow(change)
+
+		const check = row == null ? 'drop' : checkCell(columns, row, change)
 
 		if (typeof check === 'object') refused.push(change)
 		else if (check === 'keep') kept.push(change)
@@ -654,7 +648,9 @@ export function sendCells<T>(args: {
 	for (const [rowKey, rowChanges] of byRow(args.changes)) {
 		const row = getRow(rowKey)
 
-		const checked = check ? checkRow(rowChanges, row, source) : { changes: rowChanges, refused: [] }
+		const checked = check
+			? checkRow(rowChanges, () => row, source.columns)
+			: { changes: rowChanges, refused: [] }
 
 		refused.push(...checked.refused)
 
