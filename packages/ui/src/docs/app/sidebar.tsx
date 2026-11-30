@@ -85,13 +85,14 @@ function useCloseOnNavigation() {
 	}, [offcanvas, key])
 }
 
-/** No section shows its letters on the rail when the reader chooses "Icons". */
+/** No section shows its letters on the rail when the reader chooses "Icons only". */
 const noLetters = () => false
 
 /**
  * The sidebar of the docs: the button of the search, the pages of each
- * section, and the index rail. The reader chooses the whole rail, the icons
- * of the sections only, or no rail in the settings ({@link useRailMode}). The title of a section opens and closes the
+ * section, and the index rail. The reader chooses the rail, the rail with
+ * the icons of the sections, the icons only, or no rail in the settings
+ * ({@link useRailMode}). The title of a section opens and closes the
  * section ({@link useSectionsOpen}). The shell renders again on each change of
  * the router state, and the props do not change, so the sidebar memoizes. It
  * renders again on a navigation, because the current page opens its section.
@@ -177,6 +178,7 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 					<IndexRail
 						sections={sections}
 						isOpen={railMode === 'icons' ? noLetters : isOpen}
+						icons={railMode !== 'rail'}
 						bodyRef={bodyRef}
 					/>
 				)}

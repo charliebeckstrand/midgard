@@ -34,7 +34,7 @@ import {
 	wysiwygEarlyMoves,
 } from './engine/wysiwyg-early'
 import { HELD, wysiwygHeld } from './engine/wysiwyg-held'
-import { fenceOnEnter, wysiwygInputRules } from './engine/wysiwyg-input-rules'
+import { fenceOnEnter, linkThen, wysiwygInputRules } from './engine/wysiwyg-input-rules'
 import { parseMarkdown } from './engine/wysiwyg-markdown/parse'
 import { clipboardText, serializeMarkdownRanges } from './engine/wysiwyg-markdown/serialize'
 import { holdsRange, wysiwygRanges } from './engine/wysiwyg-ranges'
@@ -238,13 +238,16 @@ export function createWysiwygEditor(
 	// A new block, so a Markdown shortcut such as `- ` works after the key. With
 	// `onEnter`, Shift+Enter takes this command, as a chat composer does. After a
 	// fence, such as ```js, it makes a code block. In a code block, it adds a
-	// line, and on an empty last line it leaves the block.
-	const newBlock = chainCommands(
-		fenceOnEnter,
-		exitCodeOnEmptyLine,
-		newlineInCode,
-		splitListItem(schema.nodes.list_item),
-		baseKeymap.Enter as Command,
+	// line, and on an empty last line it leaves the block. A web address before
+	// the caret takes its link first, as before a space.
+	const newBlock = linkThen(
+		chainCommands(
+			fenceOnEnter,
+			exitCodeOnEmptyLine,
+			newlineInCode,
+			splitListItem(schema.nodes.list_item),
+			baseKeymap.Enter as Command,
+		),
 	)
 
 	const enterKeys: Record<string, Command> = {
@@ -261,7 +264,7 @@ export function createWysiwygEditor(
 		'Shift-Enter': (state, dispatch, view) =>
 			props.onEnter
 				? newBlock(state, dispatch, view)
-				: chainCommands(exitCode, breakLine)(state, dispatch, view),
+				: linkThen(chainCommands(exitCode, breakLine))(state, dispatch, view),
 	}
 
 	// The field reports each new state, and a reader of the caret, such as a

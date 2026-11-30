@@ -31,7 +31,9 @@ const closed = { height: 0, minHeight: 0 }
 
 /**
  * One section of the index rail: the mark of its icon, and after it the marks
- * of its letters. Each mark has the key of its entry in `data-mark`, and the
+ * of its letters. Without `icons`, the mark of the section is a gap that
+ * hides the icon, and the root class of a choice with icons can show the icon
+ * in it (`RAIL_RULES`). Each mark has the key of its entry in `data-mark`, and the
  * `active` mark has `data-active`.
  *
  * At rest, the letters draw a line, and the dot of the `active` letter is on
@@ -47,11 +49,13 @@ const closed = { height: 0, minHeight: 0 }
  */
 export function RailSectionMarks({
 	group,
+	icons,
 	active,
 	revealed,
 	from,
 }: {
 	group: RailGroup
+	icons: boolean
 	active: string | undefined
 	revealed: boolean
 	from: number
@@ -65,12 +69,14 @@ export function RailSectionMarks({
 			<span
 				data-mark={section}
 				data-active={dataAttr(active === section)}
-				// The height is `ICON` of the model.
-				className="flex h-7 w-7 shrink-0 items-center justify-center"
+				data-docs-rail-icon=""
+				// The height is `ICON` of the model, or `GAP` without the icon.
+				className={cn('flex w-7 shrink-0 items-center justify-center', icons ? 'h-7' : 'h-2')}
 			>
 				<span
 					className={cn(
-						'flex h-full max-h-6 w-6 items-center justify-center rounded-md',
+						'h-full max-h-6 w-6 items-center justify-center rounded-md',
+						icons ? 'flex' : 'hidden',
 						ink,
 						active === section && revealed && `${wash} ${sen.forced.outline}`,
 					)}

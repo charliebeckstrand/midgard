@@ -229,7 +229,8 @@ function drawable<R extends MarkdownRange>(
  * `> `, `# `, and a code fence. Backspace right after a shortcut undoes it.
  * Enter after a fence also makes a code block, and Mod+Z undoes that. In a
  * list, Mod+] nests the item in the item before it, and Mod+[ lifts it one
- * level out. Tab leaves the field, as in a textarea. Plain
+ * level out. Tab leaves the field, as in a textarea. A space or Enter after a
+ * web address or an email address links it, as a message links it. Plain
  * text that the reader pastes is read as Markdown. A web URL that the reader
  * pastes over selected text links the text, as one undo step, and the text
  * stays. A copy gives the Markdown of the selection as its plain text, but a

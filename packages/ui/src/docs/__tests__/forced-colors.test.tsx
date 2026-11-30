@@ -24,6 +24,7 @@ function Rail() {
 		<IndexRail
 			sections={[{ section: 'components', links: [page('Accordion'), page('Badge')] }]}
 			isOpen={() => true}
+			icons
 			bodyRef={bodyRef}
 		/>
 	)
