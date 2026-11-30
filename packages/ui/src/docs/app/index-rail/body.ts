@@ -1,9 +1,7 @@
-import type { PathnameStore } from '../../../primitives/current/context.ts'
-import { getInitial, type RailEntry, type RailSection, toKey } from './model.ts'
+import { type RailEntry, toKey } from './model.ts'
 
 // The link between the index rail and the body of the sidebar: the element
-// that a jump brings to the top, and the mark of the item at the line of the
-// body.
+// that a jump brings to the top.
 
 /**
  * The element that a jump to `entry` brings to the top of `body`: the section
@@ -32,42 +30,4 @@ export function scrollToEntry(body: HTMLElement, entry: RailEntry) {
 	if (!anchor) return
 
 	body.scrollTop += anchor.getBoundingClientRect().top - body.getBoundingClientRect().top
-}
-
-/**
- * The key of the page at `line` of `body`, in px from the top of its content
- * (`readingLine`): the first page item that shows, and whose box is at least
- * half below the line, or else the last page. A page of a closed section shows
- * no box, so the rail goes past a closed section to the next letter. A closed
- * section has no dot, so a mark for it would hide the dot, and the next letter
- * would show it again with no move.
- */
-export function markAt(body: HTMLElement, line: number): string | undefined {
-	const top = body.getBoundingClientRect().top - body.scrollTop + line
-
-	const shown = Array.from(body.querySelectorAll<HTMLElement>('[data-rail-mark]'))
-		.map((item) => ({ item, box: item.getBoundingClientRect() }))
-		.filter(({ box }) => box.height > 0)
-
-	// At the end of the scroll, the line is at the end of the content, past each page.
-	const at = shown.find(({ box }) => box.bottom - top > box.height / 2) ?? shown.at(-1)
-
-	return at?.item.dataset.railMark
-}
-
-/**
- * The key of the letter of the current page in `sections`, from the path of
- * `UIProvider`. Without a current page, there is no key.
- */
-export function currentMark(
-	sections: readonly RailSection[],
-	paths: PathnameStore | undefined,
-): string | undefined {
-	for (const { section, links } of sections) {
-		const page = paths && links.find((candidate) => paths.exact.get(candidate.path))
-
-		if (page) return toKey({ section, letter: getInitial(page) })
-	}
-
-	return undefined
 }

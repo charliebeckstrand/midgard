@@ -121,28 +121,4 @@ describe('the index rail of the docs build', () => {
 
 		await expect.poll(() => letters.count()).toBe(0)
 	})
-
-	it('paints the dot of the active letter in the ink of its section in the dark theme', async (context) => {
-		const { expect } = context
-
-		const tab = await launch(
-			{ viewport: { width: 1280, height: 720 }, colorScheme: 'dark' },
-			context,
-		)
-
-		await tab.goto(`${origin}/button`)
-
-		await tab.waitForFunction(STYLED)
-
-		const dot = tab.locator('[data-slot="index-rail"] [data-active] > span').first()
-
-		// The fill is the current color: the ink of the section, with no transparency.
-		const fill = await dot.evaluate((element) => {
-			const style = getComputedStyle(element)
-
-			return { background: style.backgroundColor, ink: style.color }
-		})
-
-		expect(fill.background).toBe(fill.ink)
-	})
 })

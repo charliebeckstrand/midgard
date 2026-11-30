@@ -42,7 +42,8 @@ function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
 /**
  * The gestures of the index rail on its track, for `entries`. A press selects
  * the entry under it, and a slide follows the pointer from mark to mark. Each
- * selection calls `onSelect`. The bubble shows when the gesture slides to a
+ * selection calls `onSelect`, and the entry of the last selection is
+ * `selected`. The bubble shows when the gesture slides to a
  * second entry, or when it stays for {@link HOLD_DELAY}. A mouse that is not
  * pressed `pointed` at an entry shows the bubble of that entry. `at` is the
  * center of the selected or the pointed mark, from the top of the track.
@@ -64,6 +65,9 @@ export function useRailGesture(
 	const [bubble, setBubble] = useState(false)
 
 	const [at, setAt] = useState(0)
+
+	// The key of the entry that the last press or slide selected. Its bubble shows.
+	const [selected, setSelected] = useState<string | undefined>(undefined)
 
 	const [hovered, setHovered] = useState(false)
 
@@ -119,6 +123,8 @@ export function useRailGesture(
 		}
 
 		current.key = band.key
+
+		setSelected(band.key)
 
 		setAt((band.top + band.bottom) / 2 - current.top)
 
@@ -214,6 +220,7 @@ export function useRailGesture(
 		revealed: bubble || hovered ? aim?.section : undefined,
 		from: aim?.from ?? -1,
 		bubble,
+		selected,
 		pointed,
 		at,
 		handlers,

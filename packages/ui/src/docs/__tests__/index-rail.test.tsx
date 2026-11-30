@@ -10,14 +10,7 @@ import { UIProvider } from '../../providers/ui'
 import { clamp } from '../../utilities/clamp.ts'
 import { writeCookie } from '../../utilities/cookie.ts'
 import { RAIL_RULES, railRootClasses } from '../app/index-rail/mode.ts'
-import {
-	bandAt,
-	getEntries,
-	getGroups,
-	getLetters,
-	readingLine,
-	toKey,
-} from '../app/index-rail/model.ts'
+import { bandAt, getEntries, getGroups, getLetters, toKey } from '../app/index-rail/model.ts'
 import { HOLD_DELAY, useRailGesture } from '../app/index-rail/use-rail-gesture.ts'
 import { RailModeField } from '../app/rail-mode-field.tsx'
 import { sectionTint } from '../app/section-icon.tsx'
@@ -208,7 +201,7 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 
 	const label = () => rail.querySelector('[data-slot="index-rail-bubble"]')?.textContent
 
-	const active = () => readMark(rail.querySelector('[data-active]'))
+	const active = () => readMark(rail.querySelector('[data-selected]'))
 
 	const bubble = () =>
 		rail.querySelector('[data-slot="index-rail-bubble"]')?.hasAttribute('data-visible')
@@ -342,31 +335,6 @@ describe('getGroups', () => {
 	})
 })
 
-describe('readingLine', () => {
-	// A view of 200 px on 580 px of content: the scroll ends at 380 px, and its last view starts at 180 px.
-	it('keeps the line at the top of the view before the last view', () => {
-		expect(readingLine(0, 200, 580)).toBe(0)
-
-		expect(readingLine(180, 200, 580)).toBe(180)
-	})
-
-	it('moves the line down through the last view, to the end of the content', () => {
-		expect(readingLine(280, 200, 580)).toBe(380)
-
-		expect(readingLine(380, 200, 580)).toBe(580)
-	})
-
-	it('holds the line at an end for a scroll past it, as the bounce of iOS', () => {
-		expect(readingLine(420, 200, 580)).toBe(580)
-
-		expect(readingLine(-30, 200, 580)).toBe(0)
-	})
-
-	it('moves the line through the whole scroll when it is shorter than a view', () => {
-		expect(readingLine(50, 200, 300)).toBe(150)
-	})
-})
-
 describe('getEntries', () => {
 	it('gives each section, with its letters after it', () => {
 		expect(
@@ -464,123 +432,14 @@ describe('IndexRail', () => {
 		localStorage.clear()
 	})
 
-	it('shows the letter of the component at the top of the body', () => {
-		const { body, active } = renderSidebar()
-
-		expect(active()).toBe('components/A')
-
-		// Accordion and Alert are above the top, so Badge is the first page there.
-		body.scrollTop = 100
-
-		fireEvent.scroll(body)
-
-		expect(active()).toBe('components/B')
-	})
-
-	it('shows the letter of a page in another section', () => {
-		const { body, active } = renderSidebar()
-
-		// The last view of the scroll starts at 180 px. At 270 px, the line is 45% of
-		// the view below the top, at 360 px: UI, the last component, is at the line.
-		body.scrollTop = 270
-
-		fireEvent.scroll(body)
-
-		expect(active()).toBe('components/U')
-
-		// At 280 px, the line is at 380 px, and UI is more than half above it. Chart
-		// starts with C, as Calendar does, but its mark is C of the modules.
-		body.scrollTop = 280
-
-		fireEvent.scroll(body)
-
-		expect(active()).toBe('modules/C')
-	})
-
-	// The line of the body goes down through the last view, so the end of the
-	// scroll gives the last page, which cannot come to the top.
-	it('shows the last letter at the end of the scroll', () => {
-		const { body, active } = renderSidebar()
-
-		body.scrollTop = 1000
-
-		fireEvent.scroll(body)
-
-		expect(active()).toBe('modules/G')
-	})
-
-	// At 270 px, the line is at 360 px, in UI, the last component. At 280 px, it
-	// is at 380 px, past the middle of UI, so the first module is active.
-	it('follows the letter at the line into the next section', () => {
-		const { body, active } = renderSidebar()
-
-		body.scrollTop = 270
-
-		fireEvent.scroll(body)
-
-		expect(active()).toBe('components/U')
-
-		body.scrollTop = 280
-
-		fireEvent.scroll(body)
-
-		expect(active()).toBe('modules/C')
-	})
-
-	// The rail shows no mark at rest. The dot of the active letter shows with the
-	// dots of its section, in the solid tint of the section.
-	it('gives the dot of the active letter the solid tint', () => {
-		const { rail, body, active } = renderSidebar()
-
-		body.scrollTop = 50
-
-		fireEvent.scroll(body)
-
-		expect(active()).toBe('components/A')
-
-		const tint = (key: string) =>
-			rail.querySelector(`[data-mark="${key}"] > span:first-child`)?.className.split(' ')
-
-		expect(tint('components/A')).toContain('bg-current')
-
-		expect(tint('components/B')).toContain('bg-current/40')
-	})
-
-	it('renders the mark of the current page in the server markup', () => {
+	it('renders no selected mark in the server markup, also on a page', () => {
 		const markup = document.createElement('div')
 
-		markup.innerHTML = renderToString(sidebar(PAGES, '/locale'))
+		markup.innerHTML = renderToString(sidebar(PAGES, '/button'))
 
-		expect(readMark(markup.querySelector('[data-slot="index-rail"] [data-active]'))).toBe(
-			'components/L',
-		)
+		expect(markup.querySelector('[data-slot="index-rail"] [data-mark]')).not.toBeNull()
 
-		markup.innerHTML = renderToString(sidebar(PAGES, '/grid'))
-
-		expect(readMark(markup.querySelector('[data-slot="index-rail"] [data-active]'))).toBe(
-			'modules/G',
-		)
-	})
-
-	it('renders no active mark in the server markup without a current page', () => {
-		const markup = document.createElement('div')
-
-		markup.innerHTML = renderToString(sidebar(PAGES))
-
-		expect(markup.querySelector('[data-slot="index-rail"] [data-active]')).toBeNull()
-	})
-
-	it('keeps the letter of the current page until the body scrolls', () => {
-		// With no section after the components, Editor cannot come to the top, and Badge is there.
-		const { body, active } = renderSidebar(COMPONENTS, '/editor')
-
-		expect(active()).toBe('components/E')
-
-		body.scrollTop = 50
-
-		fireEvent.scroll(body)
-
-		expect(active()).toBe('components/B')
+		expect(markup.querySelector('[data-slot="index-rail"] [data-selected]')).toBeNull()
 	})
 
 	it('selects the mark whose band holds the press, at each edge of the band', () => {
@@ -664,23 +523,30 @@ describe('IndexRail', () => {
 		expect(label()).toBe('E')
 	})
 
-	it('keeps the mark of a jump that the body cannot bring to the top', () => {
-		const { body, track, active } = renderSidebar(COMPONENTS)
+	// The rail is for navigation only, so a scroll of the body selects no mark.
+	it('does not follow the scroll of the body', () => {
+		const { body, active } = renderSidebar(PAGES, '/button')
 
-		tap(track, inBand(4))
-
-		// With no section after the components, Editor is near the end, so the body stops at the end of its content.
-		expect(body.scrollTop).toBe(HEADING + ITEM * 9 - VIEW)
+		body.scrollTop = 200
 
 		fireEvent.scroll(body)
 
-		expect(active()).toBe('components/E')
+		expect(active()).toBeUndefined()
+	})
 
-		body.scrollTop = 50
+	it('gives the dot that a gesture selects the solid tint', () => {
+		const { rail, track } = renderSidebar()
 
-		fireEvent.scroll(body)
+		const tint = (key: string) =>
+			rail.querySelector(`[data-mark="${key}"] > span:first-child`)?.className.split(' ')
 
-		expect(active()).toBe('components/B')
+		press(track, inBand(2))
+
+		expect(tint('components/B')).toContain('bg-current')
+
+		expect(tint('components/C')).toContain('bg-current/40')
+
+		release(track)
 	})
 
 	it('follows a slide from mark to mark, and past an end of the rail', () => {
@@ -736,31 +602,6 @@ describe('IndexRail', () => {
 			close(container)
 
 			expect(marks()).toEqual(['components', ...LETTERS, ...MODULES])
-		})
-
-		it('show a letter at the top as their own mark', () => {
-			const { container, body, active } = renderSidebar()
-
-			body.scrollTop = 100
-
-			fireEvent.scroll(body)
-
-			close(container)
-
-			expect(active()).toBe('components')
-		})
-
-		// A closed section has no dot, so the dot goes past it to the next letter.
-		it('give the top of the body to the next letter', () => {
-			const { container, body, active } = renderSidebar()
-
-			close(container)
-
-			body.scrollTop = 1
-
-			fireEvent.scroll(body)
-
-			expect(active()).toBe('modules/C')
 		})
 	})
 
@@ -1052,7 +893,7 @@ describe('IndexRail', () => {
 			pointerType: 'mouse',
 		})
 
-		expect(active()).toBe('components/A')
+		expect(active()).toBeUndefined()
 
 		expect(body.scrollTop).toBe(0)
 	})

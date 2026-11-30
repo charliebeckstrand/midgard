@@ -107,27 +107,6 @@ describe.concurrent('the sidebar of the docs build', () => {
 	})
 })
 
-/** The key of the active mark of the index rail, or `null` when no mark is active. */
-const READ_RAIL = `document.querySelector('[data-slot="index-rail"] [data-active]')?.dataset.mark ?? null`
-
-// The rail paints the mark of the current page before hydration, and the
-// hydration keeps it: the letter of the page in its section.
-describe.concurrent('the index rail of the docs build', () => {
-	it.for([
-		['/badge', 'components/B'],
-		['/tree', 'components/T'],
-		['/modules/grid', 'modules/G'],
-	] as const)('%s paints its mark before hydration', async ([path, letter], context) => {
-		const { expect } = context
-
-		const { painted, hydrated } = await readBoth<string | null>(context, path, 1280, READ_RAIL)
-
-		expect(painted).toBe(letter)
-
-		expect(hydrated).toBe(painted)
-	})
-})
-
 // The rule of a closed section hides the letters of the rail in its own copy
 // of the sidebar only. The copy in the page is hidden on a phone, and it keeps
 // the section closed. The letters of the copy in the drawer show when the reader

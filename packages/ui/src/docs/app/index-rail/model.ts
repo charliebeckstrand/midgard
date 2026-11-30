@@ -1,4 +1,3 @@
-import { clamp } from '../../../utilities/clamp.ts'
 import type { PageLink } from '../../plugin/pages.ts'
 
 // The model of the index rail: the sections and the letters that it shows,
@@ -112,25 +111,4 @@ export type Band = { key: string; top: number; bottom: number }
  */
 export function bandAt(y: number, bands: readonly Band[]): Band | undefined {
 	return bands.find((band) => y < band.bottom) ?? bands.at(-1)
-}
-
-/**
- * The line of the body that the active mark of the rail follows, in px from
- * the top of the content of the body. The line is at the top of the view, and
- * in the last view of the scroll it goes down to the bottom of the view. Thus
- * the end of the scroll brings the line to the end of the content, and the
- * active mark to the last letter. A scroll past an end, as the bounce of iOS, holds the line
- * at that end.
- */
-export function readingLine(scrollTop: number, viewHeight: number, contentHeight: number): number {
-	const end = Math.max(contentHeight - viewHeight, 0)
-
-	const scroll = clamp(scrollTop, 0, end)
-
-	// The last view of the scroll, or the whole scroll when it is shorter than a view.
-	const last = Math.min(end, viewHeight)
-
-	const progress = last > 0 ? clamp((scroll - end + last) / last, 0, 1) : 0
-
-	return scroll + progress * viewHeight
 }

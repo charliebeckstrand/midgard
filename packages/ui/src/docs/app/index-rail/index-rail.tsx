@@ -1,8 +1,8 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
-import { getEntries, getGroups, type RailSection, toKey } from './model.ts'
+import { scrollToEntry } from './body.ts'
+import { getEntries, getGroups, type RailEntry, type RailSection, toKey } from './model.ts'
 import { RailBubble } from './rail-bubble.tsx'
 import { RailSectionMarks } from './rail-section.tsx'
-import { useRailActive } from './use-rail-active.ts'
 import { useRailGesture } from './use-rail-gesture.ts'
 
 // The index rail at the side of the sidebar body. It has a mark for each
@@ -15,15 +15,13 @@ import { useRailGesture } from './use-rail-gesture.ts'
 // scrolls the body to the section or to the first page of the section with
 // the letter, and a slide along the rail follows the finger from mark to mark.
 //
-// The rail follows the page at the line of the body: the top of the view,
-// and in the last view of the scroll a line that goes down to the bottom of
-// the view, so the end of the scroll makes the last letter active. At rest,
-// the rail is calm: each open section shows its line, and no mark shows the
-// place of the body. While a gesture holds the rail, or while a mouse is on
-// it, the section under the pointer shows the dots of its letters in place of
-// its line. The dot of the active letter and the dot under a mouse have the
-// solid tint of the section, and the icon of an active section or under a
-// mouse has a wash. When the pointer goes to the icon or the line of another
+// The rail is for navigation only, and it does not follow the scroll of the
+// body. At rest, the rail is calm: each open section shows its line. While a
+// gesture holds the rail, or while a mouse is on it, the section under the
+// pointer shows the dots of its letters in place of its line. The dot that a
+// gesture selects has the solid tint of the section, and the dot under a mouse
+// has a tint halfway to it. The icon that a gesture selects, or the icon under
+// a mouse, has a wash. When the pointer goes to the icon or the line of another
 // section, that section changes into its dots, and the last section changes
 // back into its line. Each mark is a target, so a muted dot and an icon keep
 // 3:1 on the sidebar. The dots move with Motion, and a reduced-motion
@@ -31,9 +29,8 @@ import { useRailGesture } from './use-rail-gesture.ts'
 //
 // The parts of the rail:
 //
-// - `model.ts`: the sections, the letters, the keys, the mark under a point, and the line of the body.
-// - `body.ts`: the link to the body of the sidebar.
-// - `use-rail-active.ts`: the active mark, from the scroll of the body and the jumps.
+// - `model.ts`: the sections, the letters, the keys, and the mark under a point.
+// - `body.ts`: the element of the body that a jump brings to the top.
 // - `use-rail-gesture.ts`: the press, the hold, the slide, and the hover.
 // - `rail-section.tsx`: the marks of one section, and the collapse of its letters.
 // - `rail-bubble.tsx`: the bubble of a gesture or of a mouse.
@@ -79,9 +76,8 @@ function useRoom(ref: RefObject<HTMLDivElement | null>) {
  *
  * At rest, an open section shows a line. While a gesture holds the rail, or
  * while a mouse is on it, the section under the pointer shows the dots of its
- * letters in place of its line, with the active letter in the solid tint. A rail too
- * short for the letters shows the sections only, and a rail too short for the
- * sections shows no mark.
+ * letters in place of its line. A rail too short for the letters shows the
+ * sections only, and a rail too short for the sections shows no mark.
  *
  * @param isOpen - Whether a section is open, which gives it a dot for each letter.
  * @param icons - Whether the mark of each section shows its icon, or is a gap.
@@ -103,12 +99,11 @@ export function IndexRail({
 
 	const entries = getEntries(groups)
 
-	const { active, jump } = useRailActive(sections, bodyRef)
+	const jump = (entry: RailEntry) => {
+		if (bodyRef.current) scrollToEntry(bodyRef.current, entry)
+	}
 
-	const { revealed, from, bubble, pointed, at, handlers } = useRailGesture(entries, jump)
-
-	// A letter of a closed section has no dot, so the mark of the letter is its section.
-	const shown = entries.some((entry) => toKey(entry) === active) ? active : active?.split('/')[0]
+	const { revealed, from, bubble, selected, pointed, at, handlers } = useRailGesture(entries, jump)
 
 	// Without the icons, the mark of a section is a gap that shows nothing, so a mouse on it shows no bubble.
 	const hint = entries.find((entry) => toKey(entry) === pointed)
@@ -131,7 +126,7 @@ export function IndexRail({
 							key={group.section}
 							group={group}
 							icons={icons}
-							active={shown}
+							selected={selected}
 							pointed={pointed}
 							revealed={group.section === revealed}
 							from={from}
@@ -139,7 +134,7 @@ export function IndexRail({
 					))}
 					{/* A mouse shows the bubble of the mark under it, and a press the bubble of its selection. */}
 					<RailBubble
-						entry={hinted ? hint : entries.find((entry) => toKey(entry) === shown)}
+						entry={hinted ? hint : entries.find((entry) => toKey(entry) === selected)}
 						visible={bubble || hinted}
 						at={at}
 					/>
