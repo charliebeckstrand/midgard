@@ -1,7 +1,7 @@
 import { Banner } from 'ui/banner'
+import { useScrollRegion } from 'ui/hooks'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import { useScrollRegion } from '../../../../hooks/use-scroll-region.ts'
 
 const updates = [
 	{ id: 'export', text: 'The export now keeps the order of the columns.' },
