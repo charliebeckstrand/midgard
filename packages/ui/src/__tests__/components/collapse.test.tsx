@@ -360,6 +360,39 @@ describe('useCollapseContext in trigger children', () => {
 		expect(screen.getByText(label)).toBeInTheDocument()
 	})
 
+	// A custom trigger spreads the context bag, so the bag carries the presence
+	// rule: `aria-controls` names the panel only while the panel is in the DOM.
+	it('names the panel in the aria-controls of a custom trigger only while it is open', async () => {
+		function CustomTrigger() {
+			const { triggerProps, toggle } = useCollapseContext()
+
+			return (
+				<button type="button" {...triggerProps} onClick={toggle}>
+					Custom
+				</button>
+			)
+		}
+
+		const user = setupUser()
+
+		renderUI(
+			<Collapse>
+				<CustomTrigger />
+				<CollapsePanel>
+					<p>Body</p>
+				</CollapsePanel>
+			</Collapse>,
+		)
+
+		expect(screen.getByText('Custom')).not.toHaveAttribute('aria-controls')
+
+		await user.click(screen.getByText('Custom'))
+
+		const controls = screen.getByText('Custom').getAttribute('aria-controls')
+
+		expect(document.getElementById(controls as string)).toContainElement(screen.getByText('Body'))
+	})
+
 	// The toggle is the activation the trigger exists to perform, so a consumer
 	// `preventDefault()` does not cancel it (CONVENTIONS.md §3.9).
 	it('runs the user onClick first, and toggles when it prevents the default', () => {

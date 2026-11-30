@@ -75,7 +75,8 @@ export type CollapseProps = Omit<ComponentProps<'div'>, 'children'> & {
  * A panel that opens and closes with an animation. Drives state controllably
  * via `open`/`onOpenChange` or uncontrolled via `defaultOpen`, wires
  * `aria-expanded`/`aria-controls` through {@link useCollapseContext}, and
- * honors reduced-motion. Compose `<CollapseTrigger>` and `<CollapsePanel>` as
+ * honors reduced-motion. The `aria-controls` names the panel only while the
+ * panel is in the DOM. Compose `<CollapseTrigger>` and `<CollapsePanel>` as
  * children for full control over placement.
  *
  * @see {@link CollapseTrigger}
