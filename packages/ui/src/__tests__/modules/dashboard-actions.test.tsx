@@ -208,7 +208,7 @@ describe('DashboardTile actions', () => {
 
 		rerender(<Board editing expandable />)
 
-		// The hand-off runs in a microtask.
+		// The dialog gives the focus back after the commit.
 		await act(async () => {})
 
 		expect(screen.queryByRole('dialog')).toBeNull()
@@ -240,6 +240,45 @@ describe('DashboardTile actions', () => {
 		await act(async () => {})
 
 		expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Sales' }))
+	})
+
+	// The dialog gives the focus back once, to the board. Before, the dialog
+	// focused the first control near the old expand control, the button of the
+	// widget, and a second microtask then moved the focus to the board.
+	it('moves the focus once when edit mode closes the dialog of a tile with no grip', async () => {
+		const board = (editing: boolean) => (
+			<Dashboard
+				aria-label="Sales"
+				editing={editing}
+				layout={{ defaultValue: [{ id: 'a', x: 0, y: 0, w: 8, h: 10, static: true }] }}
+			>
+				<DashboardTile id="a" title="Tile a" expandable>
+					<button type="button">Refresh</button>
+				</DashboardTile>
+			</Dashboard>
+		)
+
+		const { rerender } = renderUI(board(false))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Expand Tile a' }))
+
+		act(() => screen.getByRole('button', { name: 'Close' }).focus())
+
+		const moves: Element[] = []
+
+		const record = (event: FocusEvent) => {
+			if (event.target instanceof Element) moves.push(event.target)
+		}
+
+		document.addEventListener('focusin', record)
+
+		rerender(board(true))
+
+		await act(async () => {})
+
+		document.removeEventListener('focusin', record)
+
+		expect(moves).toEqual([screen.getByRole('region', { name: 'Sales' })])
 	})
 
 	it('keeps the focus when edit mode starts after the expand dialog closed', async () => {

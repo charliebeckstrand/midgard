@@ -103,11 +103,17 @@ function giveBack(entry: Entry, target: Element | null): void {
  *
  * The call must be in the subtree that unmounts at the end of the exit.
  *
+ * The hook reads `returnFocusTo` after the commit that unmounts the overlay.
+ * A ref that the same commit sets, or a getter that finds an element that the
+ * commit mounts, thus gives the target.
+ *
  * @param returnFocusTo - The element to focus at unmount, if any.
  * @internal
  */
 export function useFocusReturn(returnFocusTo: RefObject<HTMLElement | null> | undefined): void {
-	// The target at unmount, so a `returnFocusTo` set during the exit counts.
+	// The target after the commit that unmounts the overlay. A `returnFocusTo`
+	// set during the exit counts, and so does an element that mounts in that
+	// commit.
 	const targetFor = useEffectEvent((entry: Entry) => returnFocusTo?.current ?? entry.target)
 
 	useLayoutEffect(() => {
@@ -118,12 +124,10 @@ export function useFocusReturn(returnFocusTo: RefObject<HTMLElement | null> | un
 		return () => {
 			entries.delete(entry)
 
-			const target = targetFor(entry)
-
 			// The microtask runs after the commit removes the overlay from the DOM,
 			// and after the layout effects of an overlay that mounts in the same
 			// commit add its entry.
-			queueMicrotask(() => giveBack(entry, target))
+			queueMicrotask(() => giveBack(entry, targetFor(entry)))
 		}
 	}, [])
 }
