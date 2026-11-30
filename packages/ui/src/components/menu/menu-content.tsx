@@ -115,8 +115,11 @@ export function MenuContent({
 	// button pattern of the APG tells. A dropdown reads the event that opened it.
 	// A context menu has a `triggerRef` only after a keyboard open (`openAt`).
 	// A press of the pointer leaves the arrival focus to the panel
-	// (`PopoverPanel`). This layout effect runs before that passive effect, and
-	// the panel keeps a focus that is already in it.
+	// (`PopoverPanel`). The move to the first row has no condition, because the
+	// order of the two effects changes. At a fresh open, `panelNode` attaches a
+	// commit later, so this effect runs after the autofocus of the panel and
+	// overrides it. On a reopen during the exit, this effect runs first, and the
+	// panel keeps the focus that is already in it.
 	useLayoutEffect(() => {
 		if (!open || isSheet || isStatic || !panelNode) return
 
