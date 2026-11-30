@@ -123,7 +123,7 @@ describe('FileUpload drop variant selection', () => {
 
 		const click = vi.spyOn(input, 'click')
 
-		fireEvent.click(screen.getByRole('button', { name: 'Select a different file' }))
+		fireEvent.click(screen.getByRole('button', { name: 'resume.pdf Select a different file' }))
 
 		expect(click).toHaveBeenCalledTimes(1)
 	})
@@ -487,7 +487,7 @@ describe('FileUpload + Control', () => {
 		expect(display(container)).toHaveAccessibleName('Resume resume.pdf')
 	})
 
-	it('names the drop zone and its overlay from the Field label and marks both invalid', () => {
+	it('names the drop zone and its pick trigger from the Field label and marks both invalid', () => {
 		const { container } = renderUI(
 			<Field severity="error">
 				<Label>Resume</Label>
@@ -504,23 +504,23 @@ describe('FileUpload + Control', () => {
 
 		selectFiles(container, [resume])
 
-		const overlay = present(dropzone(container).querySelector('button'), 'overlay button')
+		const pick = present(dropzone(container).querySelector('button'), 'pick trigger')
 
-		expect(overlay).toHaveAccessibleName('Resume resume.pdf')
+		expect(pick).toHaveAccessibleName('Resume resume.pdf Select a different file')
 
-		expect(overlay).toHaveAttribute('aria-invalid', 'true')
+		expect(pick).toHaveAttribute('aria-invalid', 'true')
 	})
 
-	it('keeps the overlay name outside a Field', () => {
+	it('names the pick trigger from the selection outside a Field', () => {
 		const { container } = renderUI(<FileUploadDrop />)
 
 		selectFiles(container, [resume])
 
-		const overlay = present(dropzone(container).querySelector('button'), 'overlay button')
+		const pick = present(dropzone(container).querySelector('button'), 'pick trigger')
 
-		expect(overlay).toHaveAccessibleName('Select a different file')
+		expect(pick).toHaveAccessibleName('resume.pdf Select a different file')
 
-		expect(overlay).not.toHaveAttribute('aria-invalid')
+		expect(pick).not.toHaveAttribute('aria-invalid')
 	})
 
 	it.each([
@@ -1169,14 +1169,14 @@ describe('FileUpload field wiring', () => {
 		},
 	)
 
-	it('describes the overlay of a filled drop zone from the Field', () => {
+	it('describes the pick trigger of a filled drop zone from the Field', () => {
 		const { container } = renderInField(<FileUploadDrop />)
 
 		selectFiles(container, [resume])
 
-		expect(screen.getByRole('button', { name: 'Resume resume.pdf' })).toHaveAccessibleDescription(
-			'A PDF, up to 1 MB.',
-		)
+		expect(
+			screen.getByRole('button', { name: 'Resume resume.pdf Select a different file' }),
+		).toHaveAccessibleDescription('A PDF, up to 1 MB.')
 	})
 
 	it('describes the visible trigger with the error Message of the Field', () => {
@@ -1223,14 +1223,16 @@ describe('FileUpload field wiring', () => {
 		},
 	)
 
-	it('moves focus from the hidden input of a filled drop zone to its overlay', () => {
+	it('moves focus from the hidden input of a filled drop zone to its pick trigger', () => {
 		const { container } = renderInField(<FileUploadDrop />)
 
 		selectFiles(container, [resume])
 
 		act(() => fileInput(container).focus())
 
-		expect(screen.getByRole('button', { name: 'Resume resume.pdf' })).toHaveFocus()
+		expect(
+			screen.getByRole('button', { name: 'Resume resume.pdf Select a different file' }),
+		).toHaveFocus()
 	})
 
 	it('gives the first invalid file field the focus on its visible trigger at a refused submit', async () => {
@@ -1258,14 +1260,14 @@ describe('FileUpload field wiring', () => {
 })
 
 describe('FileUpload focus handoff', () => {
-	it('moves focus from the empty drop zone to the overlay after a pick', () => {
+	it('moves focus from the empty drop zone to the pick trigger after a pick', () => {
 		const { container } = renderUI(<FileUploadDrop />)
 
 		dropzone(container).focus()
 
 		selectFiles(container, [resume])
 
-		expect(screen.getByRole('button', { name: 'Select a different file' })).toHaveFocus()
+		expect(screen.getByRole('button', { name: 'resume.pdf Select a different file' })).toHaveFocus()
 	})
 
 	it('moves focus from the clear button to the empty drop zone', () => {
@@ -1312,7 +1314,7 @@ describe('FileUpload focus handoff', () => {
 		selectFiles(container, [resume])
 
 		// The focus arms the truncation measure of the label, which renders.
-		act(() => screen.getByRole('button', { name: 'Select a different file' }).focus())
+		act(() => screen.getByRole('button', { name: 'resume.pdf Select a different file' }).focus())
 
 		selectFiles(container, [new File(['y'], 'cover.pdf')])
 

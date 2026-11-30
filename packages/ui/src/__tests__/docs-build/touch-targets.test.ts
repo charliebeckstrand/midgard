@@ -147,6 +147,11 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 		reason: 'The hit area of the reveal button grows into the input.',
 	},
 	{
+		finding: 'overlap control-frame/search-input | suffix/icon-button',
+		paths: ['/search-input'],
+		reason: 'The hit area of the clear button grows into the input.',
+	},
+	{
 		finding: 'overlap control-frame/input | flex/icon-button',
 		paths: ['/fieldset'],
 		reason: 'The hit area of the info button of the example grows into the input below it.',

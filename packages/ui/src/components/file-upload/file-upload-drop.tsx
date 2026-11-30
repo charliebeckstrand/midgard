@@ -76,31 +76,32 @@ type DropSelectionProps = {
 	files: File[]
 	multiple?: boolean
 	disabled?: boolean
-	/** Makes the overlay and the clear button inert, as {@link lockedProps} do. */
+	/** Makes the pick trigger and the clear button inert, as {@link lockedProps} do. */
 	readOnly?: boolean
-	/** The id of the enclosing Field Label. With it, the overlay takes the Label and the selection text as its name. */
+	/** The id of the enclosing Field Label. With it, the pick trigger takes the Label and the selection text as its name. */
 	labelledBy?: string
 	/** The ids of the Description and the Message of the enclosing Field. */
 	describedBy?: string
-	/** Marks the overlay invalid, from the error state of the enclosing Field or the bound Form field. */
+	/** Marks the pick trigger invalid, from the error state of the enclosing Field or the bound Form field. */
 	invalid?: boolean
 	/** Forces the tooltip open for the multi-file summary (see {@link FileUploadRenderState.showTooltip}). */
 	alwaysTooltip: boolean
-	/** Takes the overlay trigger, so that focus can move to it after the swap. */
-	overlayRef: RefObject<HTMLButtonElement | null>
-	/** Re-opens the picker; also fired by clicking the dropzone overlay. */
+	/** Takes the pick trigger, so that focus can move to it after the swap. */
+	pickRef: RefObject<HTMLButtonElement | null>
+	/** Re-opens the picker; also fired by clicking the pick trigger. */
 	onPick: () => void
 	onClear: () => void
 }
 
 /**
- * The `drop` variant's filled state: a full-area overlay trigger to re-pick,
- * the selection label, and a clear button. The overlay is a sibling of the
- * clear button, never its parent, which would nest interactive controls. The
- * label paints above it but stays `pointer-events-none`, so a click anywhere
- * but the clear button re-opens the picker. The label truncates to one line. The overlay, as
- * the tooltip trigger, reveals the full name(s) on hover or focus. That happens
- * when the multi-file summary hides them, or a single name is clipped.
+ * The `drop` variant's filled state: a pick trigger that holds the selection
+ * text, and a clear button under it. The two are siblings, because a trigger
+ * around the clear button would nest interactive controls, and a trigger under
+ * it would cover the same area. The text is in the trigger, so a disabled zone
+ * dims it as the text of an inactive control. The text truncates to one line.
+ * The trigger, as the tooltip trigger, reveals the full name(s) on hover or
+ * focus. That happens when the multi-file summary hides them, or a single name
+ * is clipped.
  *
  * @internal
  */
@@ -113,14 +114,15 @@ function DropSelection({
 	describedBy,
 	invalid,
 	alwaysTooltip,
-	overlayRef,
+	pickRef,
 	onPick,
 	onClear,
 }: DropSelectionProps) {
-	// The label ignores the pointer, so the overlay under it arms the measure.
-	const [labelRef, truncated] = useTruncation<HTMLDivElement>({ armRef: overlayRef })
+	const [labelRef, truncated] = useTruncation<HTMLSpanElement>({ armRef: pickRef })
 
 	const textId = useId()
+
+	const actionId = useId()
 
 	const intl = useIntl()
 
@@ -131,38 +133,34 @@ function DropSelection({
 			<Tooltip disabled={!alwaysTooltip && !truncated}>
 				<TooltipTrigger>
 					<button
-						ref={overlayRef}
+						ref={pickRef}
 						type="button"
-						aria-label={intl.formatMessage(fileUploadMessages.selectDifferent)}
-						// A Field Label wins over `aria-label`, so the name is the Label
-						// and then the selection text.
-						aria-labelledby={labelledBy ? `${labelledBy} ${textId}` : undefined}
+						// The name holds the visible selection text (WCAG 2.5.3): the Field
+						// Label, the selection text, and then the action.
+						aria-labelledby={joinAriaIds([labelledBy, textId, actionId])}
 						aria-describedby={describedBy}
 						disabled={disabled}
 						{...invalidAttrs(invalid)}
 						onClick={onPick}
-						className={cn(k.overlay)}
+						className={cn(k.pick)}
 						{...(readOnly && lockedProps)}
-					/>
+					>
+						<span ref={labelRef} id={textId} className={cn(k.label, 'min-w-0 truncate')}>
+							{text}
+						</span>
+						<span id={actionId} hidden>
+							{intl.formatMessage(fileUploadMessages.selectDifferent)}
+						</span>
+					</button>
 				</TooltipTrigger>
 				<TooltipContent>{formatFileNames(files)}</TooltipContent>
 			</Tooltip>
-			{/* Above the overlay so it reads, but click-transparent so the overlay
-			    still catches the pick anywhere the text sits. */}
-			<div
-				ref={labelRef}
-				id={textId}
-				className={cn(k.label, 'pointer-events-none relative z-10 w-full truncate text-center')}
-			>
-				{text}
-			</div>
 			<Button
 				type="button"
 				variant="soft"
 				color="red"
 				disabled={disabled}
 				onClick={onClear}
-				className="relative z-10"
 				{...(readOnly && lockedProps)}
 			>
 				{intl.formatMessage(fileUploadMessages.clear, { count: files.length })}
@@ -179,13 +177,13 @@ function DropSelection({
  * @remarks
  * The visually-hidden input is the real control. It takes the id, `required`,
  * and `aria-describedby` of the enclosing `<Control>` / `<Field>`. The empty
- * zone and the overlay also take the `aria-describedby`, so the Description
+ * zone and the pick trigger also take the `aria-describedby`, so the Description
  * and the error Message reach the focus, and they show the error state of
  * the Field. In a Field with a Label, the name of the empty zone is the Label
- * and then the prompt, and the name of the overlay is the Label and then the
- * selection text, through `aria-labelledby`. With no Label, the empty zone
- * takes its name from its content, and the overlay keeps the name "Choose a
- * different file". The accepted files of a selection are announced to a live
+ * and then the prompt. With no Label, the empty zone takes its name from its
+ * content. The name of the pick trigger is the Label when there is one, the
+ * selection text, and then "Select a different file", through
+ * `aria-labelledby`. The accepted files of a selection are announced to a live
  * region (WCAG 4.1.3), and so are the refused files when there is no `onReject`. Selection state, drag highlighting, and `maxSize` / `maxCount`
  * filtering live in {@link useFileUploadHandlers}.
  *
@@ -196,8 +194,9 @@ function DropSelection({
  * Once a selection exists the zone shows the file name and a clear button
  * under it. A `multiple` selection past one shows an "x files selected"
  * summary instead. The label truncates to one line and reveals the full name
- * or names in a tooltip. The zone stays clickable, focusable, and keyboard-operable, so
- * another file can be selected without clearing first.
+ * or names in a tooltip. The file name is in a trigger that fills the zone
+ * over the clear button and opens the picker again, so another file can be
+ * selected without clearing first.
  *
  * The swap between the empty and the filled state replaces the focusable
  * control. When focus is in the zone at a pick, a drop, or a clear, it moves
@@ -248,7 +247,7 @@ export function FileUploadDrop(allProps: FileUploadDropProps) {
 	} = state
 
 	// The built-in filled state carries its own clear button, which can't nest
-	// inside a trigger `<button>`; it renders a plain container plus the overlay
+	// inside a trigger `<button>`; it renders a plain container with the pick
 	// trigger in {@link DropSelection}. Empty, or caller `children` (no built-in
 	// clear button): a single trigger `<button>` opens the picker.
 	const filled = hasFiles && children == null
@@ -259,7 +258,7 @@ export function FileUploadDrop(allProps: FileUploadDropProps) {
 
 	const filledRef = useRef<HTMLDivElement>(null)
 
-	const overlayRef = useRef<HTMLButtonElement>(null)
+	const pickRef = useRef<HTMLButtonElement>(null)
 
 	const generatedId = useId()
 
@@ -298,7 +297,7 @@ export function FileUploadDrop(allProps: FileUploadDropProps) {
 	}
 
 	// The trigger of the state that shows takes the focus of the hidden input.
-	const focusTrigger = () => focusFromInput(overlayRef.current ?? emptyRef.current)
+	const focusTrigger = () => focusFromInput(pickRef.current ?? emptyRef.current)
 
 	const dragProps = {
 		'data-drag-over': dataAttr(dragOver),
@@ -319,7 +318,7 @@ export function FileUploadDrop(allProps: FileUploadDropProps) {
 
 		if (expected !== filled) return
 
-		const target = filled ? overlayRef.current : emptyRef.current
+		const target = filled ? pickRef.current : emptyRef.current
 
 		focusFromInput(target)
 	}, [filled])
@@ -341,7 +340,7 @@ export function FileUploadDrop(allProps: FileUploadDropProps) {
 					{...props}
 					ref={filledRef}
 					data-disabled={dataAttr(disabled)}
-					className={cn(k.dropzone, 'relative h-40 w-full', className)}
+					className={cn(k.dropzone, 'h-40 w-full pb-4', className)}
 					{...dragProps}
 				>
 					<DropSelection
@@ -353,7 +352,7 @@ export function FileUploadDrop(allProps: FileUploadDropProps) {
 						describedBy={describedBy}
 						invalid={invalid}
 						alwaysTooltip={showTooltip}
-						overlayRef={overlayRef}
+						pickRef={pickRef}
 						onPick={openPicker}
 						onClear={handleClear}
 					/>

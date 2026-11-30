@@ -51,10 +51,15 @@ export const k = {
 		'forced-colors:data-drag-over:-outline-offset-2 forced-colors:data-drag-over:outline-[Highlight]',
 		...disabled.base,
 	],
-	// Full-area picker trigger for the filled dropzone: a sibling of the `Reset`
-	// button (never its parent, which would nest interactive controls), stacked
-	// under the label/reset so those stay operable.
-	overlay: ['absolute inset-0', rounded.lg, focus.ring, ...cursor],
+	// The pick trigger of the filled dropzone. It holds the selection text and
+	// takes the space over the clear button. It is a sibling of the clear button,
+	// not its parent, because a parent would nest interactive controls.
+	pick: [
+		'flex min-h-0 w-full flex-1 items-center justify-center',
+		rounded.lg,
+		focus.ring,
+		...cursor,
+	],
 	icon: 'shrink-0',
 	label: ['font-medium', text.default],
 	/**

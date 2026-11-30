@@ -717,7 +717,7 @@
 	},
 	"ui.fileUpload.selectDifferent": {
 		"defaultMessage": "Select a different file",
-		"description": "The name of the drop zone after a selection. A press opens the file picker again."
+		"description": "Read after the selected file name, on the drop zone after a selection. A press opens the file picker again."
 	},
 	"ui.fileUpload.selectFile": {
 		"defaultMessage": "Select a file",
