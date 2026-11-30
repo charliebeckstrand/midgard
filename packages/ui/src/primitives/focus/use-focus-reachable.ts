@@ -23,7 +23,7 @@ import { FOCUSABLE_SELECTOR } from './focus-tabbable'
  *
  * @internal
  */
-export function useHasTabbable(node: HTMLElement | null): boolean {
+export function useFocusReachable(node: HTMLElement | null): boolean {
 	// The reading keeps its node, so a reading of an earlier node counts as
 	// `false` with no extra render.
 	const [reading, setReading] = useState<{ node: HTMLElement; has: boolean } | null>(null)

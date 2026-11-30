@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { useHasTabbable } from '../../../primitives/focus/use-focus-has-tabbable'
+import { useFocusReachable } from '../../../primitives/focus/use-focus-reachable'
 import { attach } from '../../helpers'
 
 function mountPanel(html: string) {
@@ -11,7 +11,7 @@ function mountPanel(html: string) {
 	return attach(panel)
 }
 
-describe('useHasTabbable', () => {
+describe('useFocusReachable', () => {
 	it.each([
 		['reports a tabbable descendant', '<button type="button">Undo</button>', true],
 		['reports prose-only content as untabbable', '<span>Saved 3 minutes ago</span>', false],
@@ -25,7 +25,7 @@ describe('useHasTabbable', () => {
 		// The node is state in a caller, so it keeps its identity across renders.
 		const panel = mountPanel(html)
 
-		const { result } = renderHook(() => useHasTabbable(panel))
+		const { result } = renderHook(() => useFocusReachable(panel))
 
 		expect(result.current).toBe(expected)
 	})
@@ -35,7 +35,7 @@ describe('useHasTabbable', () => {
 
 		panel.setAttribute('tabindex', '0')
 
-		const { result } = renderHook(() => useHasTabbable(panel))
+		const { result } = renderHook(() => useFocusReachable(panel))
 
 		expect(result.current).toBe(false)
 	})
@@ -43,7 +43,7 @@ describe('useHasTabbable', () => {
 	it('re-measures when a control is added to the subtree', async () => {
 		const panel = mountPanel('<span>Loading…</span>')
 
-		const { result } = renderHook(() => useHasTabbable(panel))
+		const { result } = renderHook(() => useFocusReachable(panel))
 
 		expect(result.current).toBe(false)
 
@@ -57,7 +57,7 @@ describe('useHasTabbable', () => {
 	it('re-measures when the only control becomes disabled', async () => {
 		const panel = mountPanel('<button type="button">Undo</button>')
 
-		const { result } = renderHook(() => useHasTabbable(panel))
+		const { result } = renderHook(() => useFocusReachable(panel))
 
 		expect(result.current).toBe(true)
 
@@ -71,7 +71,7 @@ describe('useHasTabbable', () => {
 
 		const withoutButton = mountPanel('<span>Saved</span>')
 
-		const { result, rerender } = renderHook(({ node }) => useHasTabbable(node), {
+		const { result, rerender } = renderHook(({ node }) => useFocusReachable(node), {
 			initialProps: { node: withButton as HTMLElement | null },
 		})
 
@@ -86,7 +86,7 @@ describe('useHasTabbable', () => {
 	})
 
 	it('reports false for a detached surface', () => {
-		const { result } = renderHook(() => useHasTabbable(null))
+		const { result } = renderHook(() => useFocusReachable(null))
 
 		expect(result.current).toBe(false)
 	})

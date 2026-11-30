@@ -24,9 +24,9 @@ import { useDismissable } from '../../hooks/use-dismissable'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
 import { registerOverlayLayer } from '../../utilities/overlay-layers'
-import { useInitialFocus } from '../focus/use-focus-initial'
-import { useKeepFocus } from '../focus/use-focus-keep'
-import { useReturnFocus } from '../focus/use-focus-return'
+import { useFocusKeep } from '../focus/use-focus-keep'
+import { useFocusReturn } from '../focus/use-focus-return'
+import { useInitialFocus } from '../focus/use-initial-focus'
 import { SurfaceNodeContext } from '../portal/context'
 import { Portal } from '../portal/portal'
 import * as m from '../reduced-motion/reduced-motion-elements'
@@ -449,8 +449,8 @@ function outside(box: Element): Element[] {
 /**
  * Wraps the overlay panel in a modal `FloatingFocusManager`, which traps focus
  * and seals the page while the overlay is open. `useInitialFocus` moves
- * the focus in on open, `useKeepFocus` keeps it in while the overlay is
- * open, and `useReturnFocus` gives it back at unmount.
+ * the focus in on open, `useFocusKeep` keeps it in while the overlay is
+ * open, and `useFocusReturn` gives it back at unmount.
  * Only a modal overlay renders it. A non-modal surface renders bare: no trap,
  * no initial-focus steal, no focus return. Focus stays where it is.
  *
@@ -499,12 +499,12 @@ function OverlayFocus({
 	// it again.
 	//
 	// The focus manager returns the focus when it is disabled, which is too
-	// early (see `useReturnFocus`). Thus it gets no return focus.
+	// early (see `useFocusReturn`). Thus it gets no return focus.
 	const present = useIsPresent()
 
-	useKeepFocus(present ? context.elements.floating : null)
+	useFocusKeep(present ? context.elements.floating : null)
 
-	useReturnFocus(returnFocusTo)
+	useFocusReturn(returnFocusTo)
 
 	return (
 		<FloatingFocusManager

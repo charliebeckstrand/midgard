@@ -151,7 +151,7 @@ function giveBack(entry: Entry, target: Element | null): void {
  * @param returnFocusTo - The element to focus at unmount, if any.
  * @internal
  */
-export function useReturnFocus(returnFocusTo: RefObject<HTMLElement | null> | undefined): void {
+export function useFocusReturn(returnFocusTo: RefObject<HTMLElement | null> | undefined): void {
 	// The target at unmount, so a `returnFocusTo` set during the exit counts.
 	const targetFor = useEffectEvent((entry: Entry) => returnFocusTo?.current ?? entry.target)
 

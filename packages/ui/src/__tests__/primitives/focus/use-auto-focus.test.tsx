@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { useAutoFocus } from '../../../primitives/focus/use-focus-auto'
+import { useAutoFocus } from '../../../primitives/focus/use-auto-focus'
 import { attach } from '../../helpers'
 
 function mountTarget() {

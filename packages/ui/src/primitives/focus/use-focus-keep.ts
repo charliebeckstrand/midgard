@@ -26,7 +26,7 @@ import { focusFromInput } from './focus-from-input'
  * @param floating - The root of the overlay while it is open, else `null`.
  * @internal
  */
-export function useKeepFocus(floating: HTMLElement | null): void {
+export function useFocusKeep(floating: HTMLElement | null): void {
 	useLayoutEffect(() => {
 		if (!floating) return
 
