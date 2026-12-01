@@ -59,7 +59,6 @@ const STATIC_COMPONENT_FILES = [
 	'card/card-title.tsx',
 	'card/card.tsx',
 	'code/code.tsx',
-	'combobox/combobox-toggle.tsx',
 	'description-list/description-details.tsx',
 	'description-list/description-list.tsx',
 	'description-list/description-term.tsx',
