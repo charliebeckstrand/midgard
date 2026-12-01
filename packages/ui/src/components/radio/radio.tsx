@@ -41,7 +41,8 @@ export type RadioProps = RadioVariants & {
  * takes the step of the nearest density scope, and an explicit `size` opens a
  * scope on the label. The hit area floors at the minimums of `TouchTarget`, 24
  * px on a fine pointer and 44 px on a coarse pointer, and the box keeps its
- * size.
+ * size. Outside a RadioGroup, an `aria-labelledby` merges after the label of
+ * the enclosing Field, and it wins over `aria-label`.
  *
  * @remarks Unlike {@link Checkbox} and {@link Switch}, this binds no Form
  * field. It has no internal checked state, and stays a native input controlled

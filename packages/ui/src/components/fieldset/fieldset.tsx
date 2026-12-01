@@ -33,7 +33,7 @@ export type FieldsetProps = {
  * Fieldset in a locked scope stays locked, so `readOnly={false}` does not
  * unlock a `Form` that submits. The lock also holds each bare native
  * `<input>`, `<select>`, and `<textarea>` in the `<fieldset>`, which reads no
- * context. A native field in a portal is outside the `<fieldset>`, so it
+ * context, and each bare text field takes `aria-readonly="true"`. A native field in a portal is outside the `<fieldset>`, so it
  * stays live.
  */
 export function Fieldset({ className, readOnly, ref, ...props }: FieldsetProps) {

@@ -100,7 +100,9 @@ export type ToastProps = {
  * landmark. While a toast shows, F8 moves focus to the first control of the
  * newest toast that has one, and that focus pauses auto-dismiss. A keyboard user thus gets to an action such
  * as Undo before the toast times out (WCAG 2.1.1). F8 with a modifier key, and
- * an F8 that a different handler cancels first, do not move focus.
+ * an F8 that a different handler cancels first, do not move focus. A modal
+ * overlay does not hide the viewport from a screen reader, so a toast that
+ * comes while a `Dialog` is open is spoken.
  *
  * Renders nothing on the server and during hydration; the portal mounts in an
  * effect afterwards, keeping the first client render identical to the SSR

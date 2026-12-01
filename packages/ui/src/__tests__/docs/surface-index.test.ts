@@ -103,6 +103,68 @@ function declaredNames(statement: Statement): string[] {
 	return []
 }
 
+/** The longest entry, in characters, that a surface index keeps. */
+const ENTRY_CAP = 300
+
+/**
+ * The entries of a markdown surface index: each table cell, each list item,
+ * and each other paragraph, with no blockquote marker. The text in fenced code
+ * is not an entry. An entry of names alone, such as `` `input` · `select` ``,
+ * is not prose, so the result leaves it out.
+ */
+function indexEntries(mdFile: string): string[] {
+	const text = readFileSync(join(DOCS, mdFile), 'utf-8')
+		.replace(/^```[\s\S]*?^```.*$/gm, '')
+		.replace(/^>[ \t]?/gm, '')
+
+	const entries: string[] = []
+
+	for (const block of text.split(/\n\s*\n/)) {
+		const lines = block.split('\n').filter((line) => line.trim() !== '')
+
+		if (lines[0]?.startsWith('|')) {
+			for (const row of lines) {
+				if (/^\|[\s:|-]+\|$/.test(row)) continue
+
+				entries.push(
+					...row
+						.replace(/^\||\|$/g, '')
+						.split(/(?<!\\)\|/)
+						.map((cell) => cell.trim()),
+				)
+			}
+
+			continue
+		}
+
+		let entry: string | undefined
+
+		for (const line of lines) {
+			if (line.startsWith('#')) {
+				if (entry) entries.push(entry)
+
+				entry = undefined
+
+				continue
+			}
+
+			if (entry === undefined || /^\s*([-*]|\d+\.)\s/.test(line)) {
+				if (entry) entries.push(entry)
+
+				entry = line.trim()
+			} else {
+				entry += ` ${line.trim()}`
+			}
+		}
+
+		if (entry) entries.push(entry)
+	}
+
+	return entries.filter(
+		(entry) => entry.replace(/`[^`]*`/g, '').replace(/^([-*]|\d+\.)\s|[\s·,]/g, '') !== '',
+	)
+}
+
 function subdirectories(relPath: string): string[] {
 	return readdirSync(join(srcDir, relPath), { withFileTypes: true })
 		.filter((entry) => entry.isDirectory())
@@ -178,5 +240,35 @@ describe('surface index ⇄ source sync (CONVENTIONS §12.2)', () => {
 		const missing = dirs.filter((name) => !md.includes(`providers/${name}`))
 
 		expect(missing, 'provider directories missing from PROVIDERS.md').toEqual([])
+	})
+})
+
+/**
+ * Holds each surface index to a quick glance (CONVENTIONS §12.2): an entry
+ * says what a unit is and where to look. The TSDoc of the unit is the one
+ * record of its behavior, so a long entry is a second copy that goes stale.
+ */
+describe('surface index entries stay short (CONVENTIONS §12.2)', () => {
+	it.each([
+		'COMPONENTS.md',
+		'CORE.md',
+		'HOOKS.md',
+		'LAYOUTS.md',
+		'MODULES.md',
+		'PRIMITIVES.md',
+		'PROVIDERS.md',
+		'RECIPES.md',
+		'SERVER.md',
+		'STRUCTURE.md',
+		'UTILITIES.md',
+	])('%s keeps each entry short', (mdFile) => {
+		const long = indexEntries(mdFile)
+			.filter((entry) => entry.length > ENTRY_CAP)
+			.map((entry) => `${entry.slice(0, 80)}… (${entry.length} characters)`)
+
+		expect(
+			long,
+			`entries of ${mdFile} over ${ENTRY_CAP} characters: move the behavior to the TSDoc of the unit`,
+		).toEqual([])
 	})
 })

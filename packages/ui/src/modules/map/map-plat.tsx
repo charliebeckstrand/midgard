@@ -190,7 +190,9 @@ type MapPlatBaseProps = AccessibleName &
 		 * each stop that an arrow key moves the cursor onto. A pointer hover speaks
 		 * nothing. A touch shows no readout. Turned off, the plot region takes no
 		 * tab stop and stays a plain `role="img"` leaf, and the data table carries
-		 * the values alone.
+		 * the values alone. Escape closes the pointer readout wherever the focus
+		 * is (WCAG 1.4.13), until the pointer leaves or reads another region or
+		 * overlay stop.
 		 * @defaultValue true
 		 * @remarks It asks for a readout rather than asserting one. A map no row
 		 * matches and no mark draws on has nothing to name, so it takes no tab stop

@@ -90,7 +90,8 @@ export type SliderProps = SliderBaseProps &
  * enclosing Control or Field, and binds to an enclosing Form field by `name`.
  * The slider takes the step of the nearest density scope, and an explicit
  * `size` opens a scope on the input. The fill position is exposed as a
- * `--slider-value` CSS variable.
+ * `--slider-value` CSS variable. An `aria-labelledby` merges after the label
+ * of the enclosing Field, and it wins over `aria-label`.
  *
  * @remarks Renders a native `<input type="range">`, so screen-reader semantics
  * and arrow-key stepping come from the platform; only `aria-valuetext` is

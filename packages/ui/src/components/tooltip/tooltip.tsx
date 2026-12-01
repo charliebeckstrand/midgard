@@ -114,7 +114,7 @@ export type TooltipProps = TooltipBaseProps & {
  * via context.
  *
  * @remarks Opens on hover or on click, as `trigger` selects, and on keyboard
- * focus. A tap does not open a hover tooltip, and a focus after a touch press
+ * focus. Escape closes it. A tap does not open a hover tooltip, and a focus after a touch press
  * opens no tooltip; a tooltip that must show on a touch screen takes
  * `trigger="click"`. Stays
  * suppressed while the trigger is `:disabled` (own attribute, ancestor

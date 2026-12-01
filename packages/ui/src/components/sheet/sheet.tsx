@@ -165,7 +165,8 @@ export function Sheet(props: SheetProps) {
  * `'right'`). It reads the open state of the enclosing `<Sheet>`. Portals to
  * `document.body` by default, or scopes to a `container` with absolute
  * positioning and no scroll lock. The surface follows the Surfaces
- * setting of the reader: glass by default, flat for `'solid'`. Compose `<SheetClose>` and the slot family
+ * setting of the reader: flat by default, glass for `'glass'`. The panel has no
+ * `glass` prop, and a `<GlassProvider>` does not change it. Compose `<SheetClose>` and the slot family
  * (`<SheetHeader>`, `<SheetTitle>`, `<SheetDescription>`, `<SheetBody>`,
  * `<SheetFooter>`) within. With no `<SheetFooter>` in its children, the sheet
  * shows a footer with the standard Close button.

@@ -49,7 +49,8 @@ export type CheckboxProps = CheckboxVariants & {
  * `className`, `style`, and `hidden` go to the visible box, and the other
  * native attributes go to the input. The hit area floors at the minimums of
  * `TouchTarget`, 24 px on a fine pointer and 44 px on a coarse pointer, and the
- * box keeps its size.
+ * box keeps its size. Outside a CheckboxGroup, an `aria-labelledby` merges
+ * after the label of the enclosing Field, and it wins over `aria-label`.
  */
 export function Checkbox({
 	className,
