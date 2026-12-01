@@ -14,9 +14,9 @@ import {
 	barValueHeadroom,
 	barValueLabels,
 	groupSlots,
-	outsideLabelBoxes,
 	stackedBarMarks,
 	stackedBarSnaps,
+	valueLabelBoxes,
 } from '../engine/chart-geometry/bar'
 import {
 	type CellGrid,
@@ -460,7 +460,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 				return hit && { series: indices[hit.series] ?? hit.series, datum: hit.datum }
 			}}
 			snapStops={barSnaps(chart, marks, indices, stacked, grids !== null)}
-			occupants={[...barBoxes(marks, indices, chart.hidden), ...outsideLabelBoxes(valueLabels)]}
+			occupants={[...barBoxes(marks, indices, chart.hidden), ...valueLabelBoxes(valueLabels)]}
 			// Past the bars the emphasis goes to the stop the snapped readout anchors
 			// (the bar top nearest the pointer along the value axis in the snapped
 			// band), isolating that one bar.

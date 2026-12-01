@@ -61,18 +61,29 @@ export type LabelRule = {
  * The kinds that each kind of text keeps off. The bar values place first and
  * keep off nothing of the list. A callout keeps off the drawn data, the rules,
  * and the bar values. A reference label keeps off the callouts and the bar
- * values, and it prefers a spot off the drawn points and lines. It also keeps
- * off its own rules and the edges of the plot, which it reads from its own
- * input. A point label keeps off the reference labels.
+ * values, and it prefers a spot off the drawn bars, points, and lines. It also
+ * keeps off its own rules and the edges of the plot, which it reads from its
+ * own input. A point label keeps off the reference labels and the callouts.
  *
  * @internal
  */
 export const LABEL_RULES = {
 	'bar-value': { keepsOff: [] },
 	callout: { keepsOff: ['bar', 'bar-value', 'point', 'line', 'rule'] },
-	'reference-label': { keepsOff: ['callout', 'bar-value'], prefersOff: ['point', 'line'] },
-	'point-label': { keepsOff: ['reference-label'] },
+	'reference-label': {
+		keepsOff: ['callout', 'bar-value'],
+		prefersOff: ['bar', 'point', 'line'],
+	},
+	'point-label': { keepsOff: ['reference-label', 'callout'] },
 } as const satisfies Record<TextKind, LabelRule>
+
+/**
+ * The kinds of text that a reference rule breaks for, besides the standing
+ * reference labels, which break their rules on their own: the bar values. A
+ * point label and a callout draw over the rules, so a rule does not break for
+ * them. @internal
+ */
+export const RULE_BREAKS = ['bar-value'] as const satisfies readonly TextKind[]
 
 /** The things of a plot that a chart draws before it places a text. @internal */
 export type PlotMarks = {
