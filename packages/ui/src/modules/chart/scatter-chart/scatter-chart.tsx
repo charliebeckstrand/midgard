@@ -35,7 +35,7 @@ import type { ChartMarkRef } from '../engine/context'
 import type { ChartBaseProps, ChartPress, ScatterChartSeries } from '../engine/types'
 import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { cartesianFocus } from '../engine/use-chart-keyboard'
-import { useLaidOutHidden } from '../engine/use-chart-laid-out-hidden'
+import { useLandedHidden } from '../engine/use-chart-landed-hidden'
 import { markTargetAt } from '../engine/use-chart-pointer'
 import { useChartToggle } from '../engine/use-chart-toggle'
 import { ScatterChartChrome } from './scatter-chart-chrome'
@@ -319,9 +319,9 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	// A hidden series keeps its place in the scales while its discs pop out. The
 	// legend and the emphasis read `hidden` at once. The discs change in place,
 	// with no generation.
-	const { laid, land } = useLaidOutHidden(hidden, animate)
+	const { landed, land } = useLandedHidden(hidden, animate)
 
-	const visible = useMemo(() => metas.filter((meta) => !laid.has(meta.index)), [metas, laid])
+	const visible = useMemo(() => metas.filter((meta) => !landed.has(meta.index)), [metas, landed])
 
 	const yMin = axesConfig.y?.min
 	const yMax = axesConfig.y?.max

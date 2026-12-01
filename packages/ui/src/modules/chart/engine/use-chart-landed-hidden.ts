@@ -5,10 +5,10 @@ import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-moti
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { sameMembers } from '../../../utilities/same-elements'
 
-/** What {@link useLaidOutHidden} gives a chart. @internal */
-export type LaidOutHidden = {
+/** What {@link useLandedHidden} gives a chart. @internal */
+export type LandedHidden = {
 	/** The series that the layout leaves out: the hidden set, less each exit that has not landed. */
-	laid: ReadonlySet<number>
+	landed: ReadonlySet<number>
 	/**
 	 * Lands the exits of a presence of marks. Give it to the `onExitComplete` of
 	 * the layer that draws the series, which calls it with the series of that
@@ -45,11 +45,11 @@ const NONE: ReadonlySet<number> = new Set()
  * `ChartGeneration`), or `undefined` for marks that change in place.
  * @internal
  */
-export function useLaidOutHidden(
+export function useLandedHidden(
 	hidden: ReadonlySet<number>,
 	animate: boolean | undefined,
 	generation?: string,
-): LaidOutHidden {
+): LandedHidden {
 	const still = usePrefersReducedMotion()
 
 	const holds = Boolean(animate) && !still
@@ -102,9 +102,9 @@ export function useLaidOutHidden(
 
 	// Held by content, so a hide that the hold keeps out of the layout hands the
 	// chart body the set it already lays out, and the body runs no geometry.
-	const laid = useStableValue(left, sameMembers)
+	const landed = useStableValue(left, sameMembers)
 
-	return { laid, land }
+	return { landed, land }
 }
 
 /**
