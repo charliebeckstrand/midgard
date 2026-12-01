@@ -585,6 +585,28 @@ describe('IndexRail', () => {
 		expect(bubble()).toBe(true)
 	})
 
+	// The bubble fades out with the entry that it showed last. The last selection
+	// is in another section, and it does not show in the bubble as it fades.
+	it('keeps the entry of the bubble as it fades after a mouse leaves', () => {
+		const { track, bubble, label } = renderSidebar()
+
+		const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+		tap(track, inBand(2))
+
+		expect(label()).toBe('B')
+
+		fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(8) })
+
+		expect(label()).toBe('C')
+
+		fireEvent.pointerLeave(track, mouse)
+
+		expect(bubble()).toBe(false)
+
+		expect(label()).toBe('C')
+	})
+
 	// A press has no active state on the rail: the dot that it selects keeps the soft tint.
 	it('gives the dot that a press selects no tint of its own', () => {
 		const { rail, track } = renderSidebar()

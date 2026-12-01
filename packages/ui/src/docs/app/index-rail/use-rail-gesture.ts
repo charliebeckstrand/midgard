@@ -49,8 +49,11 @@ function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
  * selection calls `onSelect`, and the entry of the last selection is
  * `selected`. The bubble shows when the gesture slides to a
  * second entry, or when it stays for {@link HOLD_DELAY}. The entry under a
- * mouse is `pointed`, also while the mouse presses, and it shows its bubble. `at` is the
- * center of the selected or the pointed mark, from the top of the track.
+ * mouse is `pointed`, also while the mouse presses, and it shows its bubble.
+ * The bubble shows `shown`, the entry of the last selection or of the last
+ * hover. It keeps that entry as it fades, so the bubble of a hover does not
+ * change to the last selection when the mouse leaves. `at` is the center of
+ * the `shown` mark, from the top of the track.
  *
  * The rail is `revealed` with the bubble, or while a mouse is on the track.
  * Thus a tap jumps with no flash of the dots, and a hold or a slide shows
@@ -78,6 +81,10 @@ export function useRailGesture(
 
 	// The key of the entry under a mouse that is not pressed. Its bubble shows.
 	const [pointed, setPointed] = useState<string | undefined>(undefined)
+
+	// The key of the entry that the bubble shows: the last selection or the last
+	// hover, whichever came last. It stays as the bubble fades.
+	const [shown, setShown] = useState<string | undefined>(undefined)
 
 	const [aim, setAim] = useState<Aim | undefined>(undefined)
 
@@ -131,6 +138,8 @@ export function useRailGesture(
 
 		setSelected(band.key)
 
+		setShown(band.key)
+
 		// A mouse points at the mark that it holds, so the hover follows the slide.
 		if (current.mouse) setPointed(band.key)
 
@@ -152,6 +161,8 @@ export function useRailGesture(
 		aimAt(entry)
 
 		setPointed(band.key)
+
+		setShown(band.key)
 
 		setAt((band.top + band.bottom) / 2 - track.getBoundingClientRect().top)
 	}
@@ -232,6 +243,7 @@ export function useRailGesture(
 		bubble,
 		selected,
 		pointed,
+		shown,
 		at,
 		handlers,
 	}
