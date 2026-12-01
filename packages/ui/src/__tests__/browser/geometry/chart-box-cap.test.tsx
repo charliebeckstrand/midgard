@@ -133,4 +133,38 @@ describe('chart height cap (real browser)', () => {
 			expect(root.getBoundingClientRect().height).toBeNear(natural, PIXEL)
 		})
 	}
+
+	it('keeps the preference of each chart in a flex column that scrolls', async () => {
+		const chart = () => <BarChart aria-label="Revenue" data={MONTHS} series={REVENUE} />
+
+		const natural = await preferred(chart())
+
+		// The column is taller than each chart, but not than the three of them.
+		const { container } = renderUI(
+			<div
+				data-testid="column"
+				style={{
+					display: 'flex',
+					flexDirection: 'column',
+					width: 600,
+					height: Math.round(natural * 2),
+					overflow: 'auto',
+				}}
+			>
+				{chart()}
+				{chart()}
+				{chart()}
+			</div>,
+		)
+
+		const column = present(container.querySelector<HTMLElement>('[data-testid="column"]'), 'column')
+
+		const roots = [...column.querySelectorAll<HTMLElement>('[data-slot="chart"]')]
+
+		await Promise.all(roots.map(drawingHeight))
+
+		for (const root of roots) expect(root.getBoundingClientRect().height).toBeNear(natural, PIXEL)
+
+		expect(column.scrollHeight).toBeGreaterThan(column.clientHeight)
+	})
 })

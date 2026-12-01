@@ -199,6 +199,11 @@ function plotRegionProps(
  * height. A parent of auto height ignores the cap, so the chart takes its
  * preferred height. A fixed or a fill frame has no cap.
  *
+ * The root keeps `min-height: auto`. In a flex column, the root therefore does
+ * not shrink under its preferred height to share the column with its siblings.
+ * A column of charts that is taller than the room scrolls, as before. A caller
+ * that wants the chart to take the room its siblings leave puts `min-h-0` on it.
+ *
  * @internal
  */
 function frameCap(
@@ -207,7 +212,7 @@ function frameCap(
 ): { capped: boolean; capClass?: string } {
 	const capped = aspect !== undefined || reserve !== null
 
-	return capped ? { capped, capClass: 'max-h-full min-h-0' } : { capped }
+	return capped ? { capped, capClass: 'max-h-full' } : { capped }
 }
 
 /**
