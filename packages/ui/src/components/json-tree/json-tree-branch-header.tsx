@@ -26,6 +26,8 @@ type JsonTreeBranchHeaderProps = {
 	highlighted: boolean
 	/** Carries the tree's single Tab stop. Defaults to the root row, until roving moves the stop in the recursive variant; the virtualized variant passes the first rendered row instead. */
 	tabbable?: boolean
+	/** The id of the treeitem. The windowed tree names each row, so roving can find a row by its index. */
+	id?: string
 	/** The id of the child group, which the open row owns. The virtualized variant has no group and omits it. */
 	groupId?: string
 	/**
@@ -59,6 +61,7 @@ export function JsonTreeBranchHeader({
 	count,
 	highlighted,
 	tabbable,
+	id,
 	setSize,
 	posInSet,
 	groupId,
@@ -114,6 +117,7 @@ export function JsonTreeBranchHeader({
 		return (
 			<div className={k().row}>
 				<div
+					id={id}
 					role="treeitem"
 					aria-owns={owns}
 					aria-labelledby={contentId}
@@ -135,6 +139,7 @@ export function JsonTreeBranchHeader({
 		<div className={k().row}>
 			<button
 				type="button"
+				id={id}
 				role="treeitem"
 				aria-expanded={open}
 				aria-owns={owns}

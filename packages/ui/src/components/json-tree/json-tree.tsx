@@ -230,14 +230,16 @@ export function JsonTree({
 
 	const searchStore = useSearchStore(searchValue, filter)
 
+	// The windowed variant roves over its flat rows with a roving of its own.
 	const handleRovingKeyDown = useA11yRoving(ref, {
 		// An exiting group is inert, and roving skips its rows.
 		itemSelector: TREE_ITEM_SELECTOR,
 		orientation: 'vertical',
+		enabled: !windowed,
 		// The recursive variant gives its one Tab stop to roving, which moves the
 		// stop to the row that takes focus. Then Tab re-enters on the row that the
-		// reader left. The windowed variant seats the stop on a mounted row itself.
-		manageTabIndex: !windowed,
+		// reader left.
+		manageTabIndex: true,
 	})
 
 	// The horizontal arrows of the tree model: to the first child of an open
@@ -299,10 +301,7 @@ export function JsonTree({
 				matchPaths={matchPaths}
 				virtualize={virtualize}
 				maxHeight={virtualize.maxHeight}
-				// Roving takes no gate: the consumer's handler runs first, then roving.
-				onKeyDown={composeEventHandlers(onKeyDown, handleRovingKeyDown, {
-					checkForDefaultPrevented: false,
-				})}
+				onKeyDown={onKeyDown}
 				aria-label={label}
 				aria-labelledby={ariaLabelledby}
 				className={className}

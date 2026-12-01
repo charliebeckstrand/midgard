@@ -59,8 +59,9 @@ export type CalendarHandle = {
 	nextMonth: () => void
 	openPicker: () => void
 	/**
-	 * Runs the footer key handler of the calendar: the arrow keys move focus
-	 * between the footer buttons and into the day grid. It does nothing while
+	 * Runs the footer key handler of the calendar: the arrow keys, Home, and End
+	 * move focus between the footer buttons, and ArrowUp moves it into the day
+	 * grid. It does nothing while
 	 * the parent steers the calendar (`active` is set), because the parent then
 	 * owns the footer keys.
 	 */

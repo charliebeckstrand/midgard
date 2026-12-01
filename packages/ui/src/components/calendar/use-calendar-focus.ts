@@ -1,13 +1,11 @@
 'use client'
 
 import { isSameMonth } from '@internationalized/date'
-import { type KeyboardEvent, type RefObject, useCallback } from 'react'
+import { type KeyboardEvent, type RefObject, useCallback, useRef } from 'react'
 import { flushSync } from 'react-dom'
-import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { queryItems, rovedStop, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { fromCalendarDate, toCalendarDate } from '../../utilities/iso-day'
-import { wrap } from '../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { clampDay, gridStep, sameDay, stepDay } from './calendar-utilities'
 
@@ -318,30 +316,6 @@ function crossToHeader(
 	return true
 }
 
-/** Wraps focus between the footer's own buttons on Left/Right. @internal */
-function focusAdjacentFooterButton(
-	event: KeyboardEvent,
-	footer: HTMLElement | null,
-	stopPropagation: boolean,
-): void {
-	const buttons = getButtons(footer)
-
-	const index = activeIndexIn(buttons)
-
-	if (index < 0) return
-
-	// The buttons follow the reading order, so the arrows swap in RTL.
-	const forward = logicalArrowKey(event.key, footer) === 'ArrowRight'
-
-	const next = buttons[wrap(index + (forward ? 1 : -1), buttons.length)]
-
-	if (!next) return
-
-	preventAndStop(event, stopPropagation)
-
-	focusFromInput(next)
-}
-
 /** Does nothing. A steered zone leaves each key to the parent. @internal */
 function ignoreKey(): void {}
 
@@ -367,6 +341,9 @@ const STEERED_HANDLERS = Object.freeze({
  * grid item that holds the Tab stop, so they enter on the same item as Tab
  * ({@link entryButton} gives the rule). With `steered`, the hook returns
  * handlers that leave every key to the parent.
+ *
+ * The footer buttons rove as the header buttons do: the arrows, Home, and End
+ * move the focus between them, and the arrows wrap.
  *
  * Without `dayGrid`, ArrowUp on the top row of the grid moves the focus to the
  * header. No arrow moves the focus from the grid to the footer.
@@ -398,6 +375,15 @@ export function useCalendarFocus({
 	const headerRoving = useA11yRoving(headerRef, {
 		itemSelector: FOCUSABLE,
 		orientation: 'horizontal',
+	})
+
+	// The footer roves as the header does. A calendar with no footer gives no ref.
+	const noFooter = useRef<HTMLElement>(null)
+
+	const footerRoving = useA11yRoving(footerRef ?? noFooter, {
+		itemSelector: FOCUSABLE,
+		orientation: 'horizontal',
+		enabled: footerRef !== undefined,
 	})
 
 	const gridRoving = useA11yRoving(gridRef, {
@@ -461,13 +447,11 @@ export function useCalendarFocus({
 				return
 			}
 
-			if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-				focusAdjacentFooterButton(event, footerRef?.current ?? null, stopPropagation)
-			}
+			footerRoving(event)
 
 			seal(event, stopPropagation)
 		},
-		[gridRef, footerRef, stopPropagation, activeSelector, gridMounted],
+		[gridRef, footerRoving, stopPropagation, activeSelector, gridMounted],
 	)
 
 	return steered

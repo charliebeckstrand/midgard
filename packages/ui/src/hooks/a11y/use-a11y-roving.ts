@@ -1,6 +1,7 @@
 'use client'
 
 import { type RefObject, useCallback, useEffect } from 'react'
+import { focusDropped } from '../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import {
 	crossAxisDelta,
@@ -345,11 +346,12 @@ export function clearVirtualActiveIndexed(
  * Focus-mode counterpart to {@link setVirtualActiveIndexed}. It scrolls the
  * item at `index` into the window and moves real focus to its row. The move
  * is at once when the row is mounted, else when the row mounts. A later move disconnects the
- * watcher of an earlier one, so a superseded target never takes focus.
+ * watcher of an earlier one, so a superseded target never takes focus. A focus
+ * that went to an element outside `container` before the row mounts stays there.
  *
  * @internal
  */
-function focusVirtualIndexed(
+export function focusVirtualIndexed(
 	container: HTMLElement | null,
 	source: VirtualItemSource,
 	index: number,
@@ -367,7 +369,7 @@ function focusVirtualIndexed(
 
 		if (!row || !container.contains(row)) return false
 
-		focusFromInput(row)
+		if (focusDropped() || container.contains(document.activeElement)) focusFromInput(row)
 
 		return true
 	}

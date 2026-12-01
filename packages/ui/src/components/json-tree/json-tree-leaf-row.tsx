@@ -12,6 +12,8 @@ type JsonTreeLeafRowProps = {
 	highlighted: boolean
 	/** Carries the tree's single Tab stop. Defaults to the root row, until roving moves the stop in the recursive variant; the virtualized variant passes the first rendered row instead. */
 	tabbable?: boolean
+	/** The id of the treeitem. The windowed tree names each row, so roving can find a row by its index. */
+	id?: string
 } & Partial<FlatSetPosition>
 
 /**
@@ -27,6 +29,7 @@ export function JsonTreeLeafRow({
 	value,
 	highlighted,
 	tabbable,
+	id,
 	setSize,
 	posInSet,
 }: JsonTreeLeafRowProps) {
@@ -38,6 +41,7 @@ export function JsonTreeLeafRow({
 		<div data-highlighted={dataAttr(highlighted)}>
 			<div className={k().row}>
 				<div
+					id={id}
 					role="treeitem"
 					aria-level={depth + 1}
 					aria-setsize={setSize}

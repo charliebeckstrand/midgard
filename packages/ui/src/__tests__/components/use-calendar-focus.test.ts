@@ -137,10 +137,12 @@ describe('useCalendarFocus: footer', () => {
 	})
 
 	it.for([
-		{ name: 'ArrowRight wraps to the first footer button', key: 'ArrowRight', from: 1, to: 0 },
-		{ name: 'ArrowLeft wraps to the last footer button', key: 'ArrowLeft', from: 0, to: 1 },
+		{ name: 'ArrowRight wraps to the first footer button', key: 'ArrowRight', from: 2, to: 0 },
+		{ name: 'ArrowLeft wraps to the last footer button', key: 'ArrowLeft', from: 0, to: 2 },
+		{ name: 'Home moves to the first footer button', key: 'Home', from: 2, to: 0 },
+		{ name: 'End moves to the last footer button', key: 'End', from: 0, to: 2 },
 	])('$name', ({ key, from, to }) => {
-		const { footer, handleFooterKeyDown } = setup({ footer: true, footerButtons: 2 })
+		const { footer, handleFooterKeyDown } = setup({ footer: true, footerButtons: 3 })
 
 		const buttons = footer?.querySelectorAll('button')
 
