@@ -18,7 +18,7 @@ describe('dashboard geometry (real browser)', () => {
 	function board(width: number) {
 		return (
 			<div style={{ width }}>
-				<Dashboard aria-label="Sales" layout={{ defaultValue: layout }} gap={0}>
+				<Dashboard aria-label="Sales" layout={{ defaultValue: layout }}>
 					<DashboardTile id="a" ratio={16 / 9} minWidth={120}>
 						<div />
 					</DashboardTile>
@@ -36,13 +36,14 @@ describe('dashboard geometry (real browser)', () => {
 	}
 
 	it('derives the row unit and the tile heights from the width alone', () => {
-		const { container } = renderUI(board(960))
+		const { container } = renderUI(board(948))
 
 		const [a, b, c] = allBySlot(container, 'dashboard-tile').map((tile) =>
 			tile.getBoundingClientRect(),
 		)
 
-		// 960 px over 24 columns is a 40 px pitch, so a row is 10 px.
+		// The canvas reaches half a gutter past each side, so it is 960 px. 960 px over
+		// 24 columns is a 40 px pitch, so a row is 10 px.
 		expect(a?.width).toBeNear(480, HALF_PIXEL)
 
 		expect(a?.height).toBeNear(270, HALF_PIXEL)
@@ -110,7 +111,7 @@ describe('dashboard geometry (real browser)', () => {
 	it('re-packs into a stack when the container starves the tiles', async () => {
 		const { container } = renderUI(
 			<div style={{ width: 360 }}>
-				<Dashboard aria-label="Sales" layout={{ defaultValue: layout }} gap={0}>
+				<Dashboard aria-label="Sales" layout={{ defaultValue: layout }}>
 					<DashboardTile id="a" ratio={16 / 9}>
 						<div />
 					</DashboardTile>
@@ -122,13 +123,14 @@ describe('dashboard geometry (real browser)', () => {
 			</div>,
 		)
 
-		// Each tile demands 320 px, and 12 columns of 360 px is 180 px.
+		// Each tile demands 320 px, and 12 columns of 360 px is 180 px. Each stacked
+		// tile is a full row of the canvas, half a gutter past each side of the box.
 		await waitFor(() => {
 			const widths = allBySlot(container, 'dashboard-tile').map(
 				(tile) => tile.getBoundingClientRect().width,
 			)
 
-			expect(widths).toEqual([360, 360])
+			expect(widths).toEqual([372, 372])
 		})
 	})
 })

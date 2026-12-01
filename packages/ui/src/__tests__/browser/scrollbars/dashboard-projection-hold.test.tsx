@@ -27,8 +27,8 @@ describe('dashboard projection at a classic scrollbar (real browser, real scroll
 		// Tile a starves under 300 px. The box is 307 px wide, and 292 px with the scrollbar.
 		renderUI(
 			<div style={{ width: 307, height: 120, overflowX: 'hidden', overflowY: 'auto' }}>
-				<Dashboard aria-label="Board" gap={0} layout={{ defaultValue: LAYOUT }}>
-					<DashboardTile id="a" title="A" minWidth={150} />
+				<Dashboard aria-label="Board" layout={{ defaultValue: LAYOUT }}>
+					<DashboardTile id="a" title="A" minWidth={144} />
 
 					<DashboardTile id="b" title="B" minWidth={0} />
 				</Dashboard>
@@ -61,7 +61,8 @@ describe('dashboard projection at a classic scrollbar (real browser, real scroll
 		}
 
 		// The board holds the projection at the full width of the box, with no scrollbar.
-		expect(seen).toEqual(Array.from({ length: 36 }, () => 'projected 307'))
+		// The tile reaches half a gutter past each side of the box.
+		expect(seen).toEqual(Array.from({ length: 36 }, () => 'projected 319'))
 
 		expect(loops).toEqual([])
 	})
