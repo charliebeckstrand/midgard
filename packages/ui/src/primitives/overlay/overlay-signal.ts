@@ -10,10 +10,10 @@ const listeners = new Set<OverlaySignalListener>()
 
 /**
  * Broadcasts an overlay-lifecycle signal. Each surface that a reader opens on
- * purpose fires it on open. These are an `Overlay` (dialog, sheet, drawer), a
- * popover, and a menu (the `signal` option of `useFloatingDisclosure`).
- * Non-modal floats such as tooltips subscribe and close on any signal. Carries
- * no payload.
+ * purpose fires it on open. These are an `Overlay` (dialog, sheet, drawer) and
+ * each dismissable floating surface that is not a tooltip, such as a popover, a
+ * menu, or a listbox (`useFloatingDismissal`). Non-modal floats such as
+ * tooltips subscribe and close on any signal. Carries no payload.
  *
  * @returns A function that the surface calls one time, when it closes. It runs
  * the functions that the listeners gave for this signal, so a tooltip that the

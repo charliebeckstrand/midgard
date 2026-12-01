@@ -73,7 +73,6 @@ export function Popover({
 			role: null,
 			placement,
 			offset: 8,
-			signal: true,
 		})
 
 	const click = useClick(context)

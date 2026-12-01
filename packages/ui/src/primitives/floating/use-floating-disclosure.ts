@@ -7,16 +7,8 @@ import type {
 	OpenChangeReason,
 	ReferenceType,
 } from '@floating-ui/react'
-import {
-	type CSSProperties,
-	type RefObject,
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-} from 'react'
+import { type CSSProperties, type RefObject, useCallback, useLayoutEffect, useRef } from 'react'
 import { useControllableFlag } from '../../hooks/use-controllable'
-import { notifyOverlaySignal } from '../overlay/overlay-signal'
 import { type FloatingRole, useFloatingDismissal } from './use-floating-dismissal'
 import { type FloatingPanelOptions, useFloatingPanel } from './use-floating-panel'
 
@@ -27,7 +19,7 @@ type FloatingDisclosureGate = (
 ) => boolean
 
 /**
- * Options for {@link useFloatingDisclosure}: the panel options, the open-state triad, the role, the gate, and the dismiss and signal flags.
+ * Options for {@link useFloatingDisclosure}: the panel options, the open-state triad, the role, the gate, and the dismiss and incidental flags.
  *
  * @internal
  */
@@ -65,14 +57,14 @@ export type FloatingDisclosureOptions = Omit<
 	 */
 	dismissable?: boolean
 	/**
-	 * Sends the overlay signal each time the surface opens, as an `Overlay` does.
-	 * An open tooltip closes on the signal, and opens again when the surface
-	 * closes under a mouse or pen hover of its trigger. Set it for a surface that a reader
-	 * opens on purpose, such as a popover or a menu. A tooltip does not set it.
+	 * Whether the surface opens on hover or focus, and not on purpose: a tooltip.
+	 * Each other open surface sends the overlay signal, as an `Overlay` does, and
+	 * an open tooltip closes on it. An incidental surface sends no signal, so a
+	 * tooltip does not close itself or another tooltip.
 	 *
 	 * @defaultValue false
 	 */
-	signal?: boolean
+	incidental?: boolean
 }
 
 // Explicit return type: `@floating-ui/react-dom` is a transitive dep TS
@@ -121,7 +113,7 @@ export function useFloatingDisclosure({
 	role: roleProp,
 	gate,
 	dismissable = true,
-	signal = false,
+	incidental = false,
 	...panelOptions
 }: FloatingDisclosureOptions): FloatingDisclosureResult {
 	const [open, setOpenInner] = useControllableFlag({
@@ -168,14 +160,11 @@ export function useFloatingDisclosure({
 		refsRef.current = refs
 	})
 
-	// The cleanup tells the listeners that the surface closed.
-	useEffect(() => {
-		if (!signal || !open) return
-
-		return notifyOverlaySignal()
-	}, [signal, open])
-
-	const { dismiss, role } = useFloatingDismissal(context, refs, { role: roleProp, dismissable })
+	const { dismiss, role } = useFloatingDismissal(context, refs, {
+		role: roleProp,
+		dismissable,
+		incidental,
+	})
 
 	return { open, setOpen, close, triggerRef, refs, floatingStyles, context, dismiss, role }
 }

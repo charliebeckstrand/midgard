@@ -207,6 +207,8 @@ export function useTooltipState({
 
 	const { open, setOpen, refs, floatingStyles, context, dismiss, role } = useFloatingDisclosure({
 		role: dialog ? 'dialog' : 'tooltip',
+		// A tooltip closes on the overlay signal, so it sends none.
+		incidental: true,
 		placement,
 		offset: 8,
 		open: isTooltipOpen(enabled, held, requested, heldDisabled),
