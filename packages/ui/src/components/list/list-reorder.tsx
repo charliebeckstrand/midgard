@@ -1,6 +1,6 @@
 'use client'
 
-import { domMax, frame, LazyMotion, Reorder } from 'motion/react'
+import { domMax, frame, LazyMotion, Reorder, useComposedRefs } from 'motion/react'
 import {
 	type ComponentProps,
 	type ReactNode,
@@ -26,8 +26,8 @@ type ListReorderGroupProps = Omit<
 	values: string[]
 	/** Called with the new order of keys while a row moves under the pointer. */
 	onReorder: (order: string[]) => void
-	/** The `<ul>`, which also bounds the drag of each row. */
-	ref: RefObject<HTMLUListElement | null>
+	/** The `<ul>`. */
+	ref: Ref<HTMLUListElement>
 	children: ReactNode
 }
 
@@ -40,10 +40,15 @@ type ListReorderGroupProps = Omit<
  * so the bundle adds no code.
  */
 function ListReorderGroup({ ref, ...props }: ListReorderGroupProps) {
+	// The `<ul>` bounds the drag of each row.
+	const box = useRef<HTMLUListElement>(null)
+
+	const setRef = useComposedRefs(box, ref)
+
 	return (
 		<LazyMotion features={domMax}>
-			<GroupBoxContext value={ref}>
-				<Reorder.Group {...props} ref={ref} as="ul" />
+			<GroupBoxContext value={box}>
+				<Reorder.Group {...props} ref={setRef} as="ul" />
 			</GroupBoxContext>
 		</LazyMotion>
 	)

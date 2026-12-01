@@ -1,6 +1,5 @@
 'use client'
 
-import { useComposedRefs } from 'motion/react'
 import { memo, type ReactNode } from 'react'
 import { Card } from '../../components/card'
 import { dataAttr } from '../../core/data-attr'
@@ -11,7 +10,6 @@ import type { Mount } from '../../primitives/mount'
 import { SortableGrip } from '../../primitives/sortable/sortable-grip'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { k } from '../../recipes/kata/dashboard'
-import { keepFocusOnBoard } from './dashboard-focus'
 import { DashboardTileClear } from './dashboard-tile-clear'
 import { DashboardTileContent } from './dashboard-tile-content'
 import { DashboardTileControls, type DashboardTileControlsProps } from './dashboard-tile-controls'
@@ -101,8 +99,6 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 
 	const slots = k({ editable: movable, dragging, floating: !hasHeader })
 
-	const setGripRef = useComposedRefs(grip.setActivatorNodeRef, keepFocusOnBoard)
-
 	// The grip is the only part of the tile that starts a drag, so the rest of
 	// the card keeps touch scrolling. With the keyboard, Space lifts the tile,
 	// each arrow key commits one step, and Space or Enter drops it. A tile with no header row
@@ -110,7 +106,7 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 	const handle = movable && (
 		<SortableGrip
 			data-slot="dashboard-handle"
-			sortable={{ ...grip, setActivatorNodeRef: setGripRef, dragging }}
+			sortable={{ ...grip, dragging }}
 			onKeyDown={grip.onKeyDown}
 			onBlur={grip.onBlur}
 			label={intl.formatMessage(sortableMessages.moveHandle, { item: label })}

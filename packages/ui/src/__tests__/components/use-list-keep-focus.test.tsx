@@ -1,4 +1,4 @@
-import { type Ref, useRef } from 'react'
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { useListKeepFocus } from '../../components/list/use-list-keep-focus'
 import { renderUI, screen } from '../helpers'
@@ -8,9 +8,9 @@ import { renderUI, screen } from '../helpers'
  * List changes its `<ul>` to the `Reorder` group. Each row then mounts again.
  */
 function Rows({ swap }: { swap: boolean }) {
-	const ref = useRef<HTMLElement>(null)
+	const [root, setRoot] = useState<HTMLElement | null>(null)
 
-	useListKeepFocus(ref, swap)
+	useListKeepFocus(root)
 
 	const rows = ['a', 'b'].map((id) => (
 		<li key={id} data-slot="list-item" data-item-id={id}>
@@ -21,11 +21,7 @@ function Rows({ swap }: { swap: boolean }) {
 
 	return (
 		<>
-			{swap ? (
-				<ol ref={ref as Ref<HTMLOListElement>}>{rows}</ol>
-			) : (
-				<ul ref={ref as Ref<HTMLUListElement>}>{rows}</ul>
-			)}
+			{swap ? <ol ref={setRoot}>{rows}</ol> : <ul ref={setRoot}>{rows}</ul>}
 			<button type="button">Outside</button>
 		</>
 	)
@@ -70,7 +66,7 @@ describe('useListKeepFocus', () => {
 
 		button.blur()
 
-		// The note drops one microtask after the blur.
+		// The keep drops the element one microtask after the blur.
 		await Promise.resolve()
 
 		rerender(<Rows swap />)

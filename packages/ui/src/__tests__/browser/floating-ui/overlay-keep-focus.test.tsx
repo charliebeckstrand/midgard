@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { Dialog, DialogPanel } from '../../../components/dialog'
 import { Drawer, DrawerPanel } from '../../../components/drawer'
+import { JsonTree } from '../../../components/json-tree'
 import { renderUI, screen, waitFor } from '../../helpers'
 
 /**
@@ -106,6 +107,22 @@ function HidesTrigger() {
 				</DialogPanel>
 			</Dialog>
 		</div>
+	)
+}
+
+/** An open Dialog that holds a windowed JsonTree of 500 leaves. */
+function TreeInDialog() {
+	return (
+		<Dialog open onOpenChange={() => {}}>
+			<DialogPanel aria-label="Data" footer={null}>
+				<JsonTree
+					data={{ list: Array.from({ length: 500 }, (_, index) => `v${index}`) }}
+					rootKey="root"
+					defaultExpandDepth={Number.POSITIVE_INFINITY}
+					virtualize={{ maxHeight: '240px', overscan: 2 }}
+				/>
+			</DialogPanel>
+		</Dialog>
 	)
 }
 
@@ -220,5 +237,30 @@ describe('overlay keeps the focus (real focus manager)', () => {
 		await gone('Palette')
 
 		await waitFor(() => expect(document.activeElement).toBe(search))
+	})
+
+	// The keep of the tree is inside the keep of the overlay, so it owns the loss.
+	it('parks the focus on a windowed tree in the panel when the focused row scrolls away', async () => {
+		renderUI(<TreeInDialog />)
+
+		const tree = await screen.findByRole('tree')
+
+		const row = await waitFor(() => {
+			const found = [...tree.querySelectorAll<HTMLElement>('[role="treeitem"]')].find((item) =>
+				/v3\b/.test(item.textContent ?? ''),
+			)
+
+			expect(found).toBeDefined()
+
+			return found as HTMLElement
+		})
+
+		row.focus()
+
+		tree.scrollTop = 100_000
+
+		await waitFor(() => expect(row.isConnected).toBe(false))
+
+		await waitFor(() => expect(document.activeElement).toBe(tree))
 	})
 })

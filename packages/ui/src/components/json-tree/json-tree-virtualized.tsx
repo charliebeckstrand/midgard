@@ -1,10 +1,12 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import {
 	type ComponentProps,
 	type FocusEvent,
 	type KeyboardEvent,
 	type KeyboardEventHandler,
+	type PointerEvent,
 	type RefCallback,
 	type RefObject,
 	useCallback,
@@ -12,12 +14,14 @@ import {
 	useLayoutEffect,
 	useMemo,
 	useRef,
+	useState,
 } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusDropped } from '../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { k } from '../../recipes/kata/json-tree'
 import { nextIndexForKey } from '../../utilities/keyboard-navigation'
@@ -138,9 +142,9 @@ function parkedKeyTarget(
 }
 
 /**
- * Keeps focus in the tree while the focused row is outside the window. When the row at
- * flat index `stored` unmounts and focus goes to the body, focus parks on the container.
- * When the row mounts again, parked focus goes back to it.
+ * Gives parked focus back to the row at flat index `stored` when the row mounts again.
+ * Focus parks on the container when the focused row leaves the window: the focus keep
+ * of the tree gives it to the container.
  *
  * @returns The flat index to store: the focused row, or `stored`. Null clears the index
  * when the flat list is new (`nodesChanged`).
@@ -158,15 +162,9 @@ function settleFocus(
 	// A new flat list can put another row at the stored index.
 	if (stored === null || nodesChanged) return null
 
-	const active = document.activeElement
-
 	const row = rowAt(container, stored)
 
-	if (row) {
-		if (active === container) focusFromInput(row, { preventScroll: true })
-	} else if (focusDropped()) {
-		focusFromInput(container, { preventScroll: true })
-	}
+	if (row && document.activeElement === container) focusFromInput(row, { preventScroll: true })
 
 	return stored
 }
@@ -337,22 +335,39 @@ export function JsonTreeVirtualized({
 		if (index !== null) focusedIndexRef.current = index
 	})
 
-	// A row that unmounts also loses focus. Only focus that leaves the tree clears the index.
+	// Focus that moves to an element outside the tree clears the index. A row that
+	// unmounts loses focus to the body, and the focus keep parks it on the container,
+	// so a blur with no next element keeps the index. The index counts only while
+	// focus is parked.
 	const clearFocus = useStableEvent((event: FocusEvent<HTMLDivElement>) => {
-		const { currentTarget, relatedTarget, target } = event
+		const { currentTarget, relatedTarget } = event
 
-		if (currentTarget.contains(relatedTarget)) return
-
-		queueMicrotask(() => {
-			if (target.isConnected) focusedIndexRef.current = null
-		})
+		if (relatedTarget !== null && !currentTarget.contains(relatedTarget)) {
+			focusedIndexRef.current = null
+		}
 	})
+
+	// A press on the tree outside a row focuses the container, but it is no park. The press
+	// clears the index, so the next commit and the next key do not go back to an old row,
+	// as after a blur to the body.
+	const clearOnPress = useStableEvent((event: PointerEvent<HTMLDivElement>) => {
+		if (event.target instanceof Element && event.target.closest(TREE_ITEM_SELECTOR) === null) {
+			focusedIndexRef.current = null
+		}
+	})
+
+	// The tree keeps focus while the focused row is outside the window: the focus keep
+	// parks it on the container, which is the default target.
+	const [tree, setTree] = useState<HTMLDivElement | null>(null)
+
+	useFocusKeep(tree)
+
+	const setTreeRoot = useComposedRefs(setRoot, setTree)
 
 	// The flat list of the last commit.
 	const committedNodesRef = useRef(flatNodes)
 
-	// After each commit, park focus on the container when the focused row unmounted, and give
-	// focus back to the row when it mounts again.
+	// After each commit, give parked focus back to the row when it mounts again.
 	useLayoutEffect(() => {
 		const nodesChanged = committedNodesRef.current !== flatNodes
 
@@ -421,7 +436,7 @@ export function JsonTreeVirtualized({
 		<div
 			data-slot="json-tree"
 			{...rootProps}
-			ref={setRoot}
+			ref={setTreeRoot}
 			role="tree"
 			aria-label={ariaLabel}
 			aria-labelledby={ariaLabelledby}
@@ -432,6 +447,9 @@ export function JsonTreeVirtualized({
 			onKeyDown={handleKeyDown}
 			onFocus={composeEventHandlers(rootProps.onFocus, recordFocus)}
 			onBlur={composeEventHandlers(rootProps.onBlur, clearFocus)}
+			onPointerDown={composeEventHandlers(rootProps.onPointerDown, clearOnPress, {
+				checkForDefaultPrevented: false,
+			})}
 		>
 			{topSpacer > 0 && (
 				<div

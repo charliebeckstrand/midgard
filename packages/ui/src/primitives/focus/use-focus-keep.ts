@@ -1,14 +1,85 @@
 'use client'
 
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, useRef } from 'react'
+import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusDropped } from './focus-dropped'
 import { focusFromInput } from './focus-from-input'
 
+/** The mark on the root of each live focus keep. @internal */
+const KEEP = 'data-focus-keep'
+
+/** The element that can take the focus back. @internal */
+type KeepTarget = HTMLElement | SVGElement
+
+/** A live keep: its target, and the hand-over of a focused element from a keep inside it. */
+type Keep = {
+	target: (lost: Element) => KeepTarget | null
+	adopt: (element: Element) => void
+}
+
+/** Each live keep, by its root. @internal */
+const keeps = new WeakMap<Element, Keep>()
+
 /**
- * Keeps the focus in an open modal overlay when the focused element of the
- * overlay unmounts. The focus moves to the root of the overlay, without a
- * scroll of the page, as at the open (`useInitialFocus`). The root of a
- * panel overlay is the dialog, and Tab goes on to the first control.
+ * The element that had the focus last in a keep, and the root of the nearest
+ * keep that held it (`owner`): this keep, or a keep inside it.
+ */
+type Last = { element: Element; owner: Element }
+
+/** Options for {@link useFocusKeep}. @internal */
+export type FocusKeepOptions = {
+	/**
+	 * The element that takes the focus when `lost` leaves the DOM with the
+	 * focus. `lost` is not in the document, but its own subtree and its
+	 * ancestors up to the removed node stay. Return `null` to give the loss to
+	 * the keep around this one.
+	 *
+	 * @defaultValue The root of the keep.
+	 */
+	restore?: (lost: Element) => KeepTarget | null
+	/**
+	 * Whether the component gives the focus back by itself when the keep ends,
+	 * as an overlay does with `useFocusReturn`. The keep then gives no focus
+	 * that it holds at its end to the keep around it.
+	 *
+	 * @defaultValue false
+	 */
+	returnsFocus?: boolean
+}
+
+/** The root of the nearest keep that holds `element`, which `root` holds. */
+function findOwner(element: Element, root: Element): Element {
+	return element.closest(`[${KEEP}]`) ?? root
+}
+
+/**
+ * Gives the focus to the first target of the keeps from `root` outward. The
+ * keep at `root` asks its own target first. When a keep has no target, the
+ * nearest keep around it asks next.
+ */
+function giveBack(root: Element, lost: Element): void {
+	for (
+		let keep: Element | null | undefined = root;
+		keep;
+		keep = keep.parentElement?.closest(`[${KEEP}]`)
+	) {
+		const target = keeps.get(keep)?.target(lost)
+
+		if (target) {
+			focusFromInput(target, { preventScroll: true })
+
+			return
+		}
+	}
+}
+
+/**
+ * Keeps the focus in `root` when the focused element of `root` leaves the DOM.
+ * The focus moves to the target of the keep (`restore`), without a scroll of
+ * the page. The default target is `root`. Thus the focus of a modal overlay
+ * stays in the overlay, as at the open (`useInitialFocus`). A component gives
+ * a target, such as the same control in a row that mounts again. It never
+ * moves the focus after a commit by itself.
  *
  * @remarks The browser moves the focus to `<body>` when the focused element
  * leaves the DOM. A Drawer that shows its next step on a press of a card
@@ -20,42 +91,139 @@ import { focusFromInput } from './focus-from-input'
  *
  * The observer callback runs after the commit, so a focus that the new content
  * takes in its layout effects stays. The focus moves only from `<body>`, and
- * only when the element that last had the focus in the overlay is gone. A
- * press on a part of the panel that cannot get the focus thus does not move
- * the focus at the next change of the DOM.
+ * only when the element that last had the focus in `root` is gone.
  *
- * @param floating - The root of the overlay while it is open, else `null`.
+ * A blur to `<body>` that leaves the element in the DOM, as at a press on empty
+ * space, cancels the keep. A later removal of the element then does not move
+ * the focus. Chromium sends a `focusout` with no `relatedTarget` also for an
+ * element that leaves the DOM, and the element is still connected at that
+ * time. Thus the keep reads `isConnected` one microtask after the blur, when
+ * the removal is done. This is the one wait of the keep, and a component does
+ * not add its own.
+ *
+ * A keep inside another keep owns each loss in its root. When the inner keep
+ * has no target, the loss goes to the outer target. When the inner keep ends
+ * while its root holds the focus, as when its root unmounts, the outer keep
+ * holds the focused element from then on. An overlay gives the focus back by
+ * itself at its close (`returnsFocus`), so its keep gives nothing to the outer
+ * keep. The root of each live keep has the `data-focus-keep` mark for these
+ * rules.
+ *
+ * When `root` changes to a new element, as when a list swaps its root, the
+ * keep gives back a focus that the old root lost. It does this at the commit
+ * of the new root.
+ *
+ * @param root - The root to keep the focus in, else `null`.
  * @internal
  */
-export function useFocusKeep(floating: HTMLElement | null): void {
+export function useFocusKeep(
+	root: HTMLElement | null,
+	{ restore, returnsFocus = false }: FocusKeepOptions = {},
+): void {
+	// The element that had the focus last. It stays when `root` changes to a new
+	// element, so that the new root can give back a focus that the old root lost.
+	const lastRef = useRef<Last | null>(null)
+
+	const target = useStableEvent((lost: Element) => (restore ? restore(lost) : root))
+
 	useLayoutEffect(() => {
-		if (!floating) return
+		if (!root) {
+			lastRef.current = null
 
-		const doc = floating.ownerDocument
-
-		// The element in the overlay that had the focus last.
-		let last: Element | null = floating.contains(doc.activeElement) ? doc.activeElement : null
-
-		const track = (event: FocusEvent) => {
-			if (event.target instanceof Element) last = event.target
+			return
 		}
 
-		const observer = new MutationObserver(() => {
-			if (!last || last.isConnected) return
+		const doc = root.ownerDocument
 
-			if (!focusDropped(doc)) return
+		const parent = root.parentElement
 
-			focusFromInput(floating, { preventScroll: true })
+		root.setAttribute(KEEP, '')
+
+		keeps.set(root, {
+			target,
+			adopt: (element) => {
+				lastRef.current = { element, owner: root }
+			},
 		})
 
-		floating.addEventListener('focusin', track)
+		// Gives back the focus when the last element is gone and the focus fell to
+		// `<body>`. A keep inside this one owns each loss in its root.
+		const keep = () => {
+			const last = lastRef.current
 
-		observer.observe(floating, { childList: true, subtree: true })
+			if (!last || last.element.isConnected || last.owner !== root) return
+
+			lastRef.current = null
+
+			if (focusDropped(doc)) giveBack(root, last.element)
+		}
+
+		const track = (event: FocusEvent) => {
+			const element = event.target
+
+			if (!(element instanceof Element)) return
+
+			lastRef.current = root.contains(element) ? { element, owner: findOwner(element, root) } : null
+		}
+
+		const forget = (event: FocusEvent) => {
+			const element = event.target
+
+			if (event.relatedTarget !== null || lastRef.current?.element !== element) return
+
+			// The removal of an element sends this blur too, before the element
+			// leaves the DOM. See the remarks.
+			queueMicrotask(() => {
+				if (
+					element instanceof Element &&
+					element.isConnected &&
+					lastRef.current?.element === element
+				) {
+					lastRef.current = null
+				}
+			})
+		}
+
+		const active = doc.activeElement
+
+		// A new root gives back the focus that the old root lost.
+		if (lastRef.current && !lastRef.current.element.isConnected) {
+			lastRef.current = { ...lastRef.current, owner: root }
+
+			keep()
+		} else if (active && root.contains(active)) {
+			lastRef.current = { element: active, owner: findOwner(active, root) }
+		}
+
+		const observer = new MutationObserver(keep)
+
+		doc.addEventListener('focusin', track)
+
+		doc.addEventListener('focusout', forget)
+
+		observer.observe(root, { childList: true, subtree: true })
 
 		return () => {
-			floating.removeEventListener('focusin', track)
+			doc.removeEventListener('focusin', track)
+
+			doc.removeEventListener('focusout', forget)
 
 			observer.disconnect()
+
+			keeps.delete(root)
+
+			root.removeAttribute(KEEP)
+
+			// The keep ends while it holds an element, as when its root unmounts. The
+			// keep around it then holds the element. React can remove the root before
+			// this cleanup, so the search starts at the parent of the mount.
+			const last = lastRef.current
+
+			if (!returnsFocus && last) {
+				const outer = parent?.closest(`[${KEEP}]`)
+
+				if (outer) keeps.get(outer)?.adopt(last.element)
+			}
 		}
-	}, [floating])
+	}, [root, target, returnsFocus])
 }
