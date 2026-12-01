@@ -207,11 +207,18 @@ describe('Table scroll container', () => {
 })
 
 describe('CodeBlock scroll container', () => {
-	/** The scroll container of the block, once painted. */
+	/**
+	 * The scroll container of the block, once painted. It is the child of the
+	 * frame that reads left to right. The canvas layer of a highlight comes
+	 * before it.
+	 */
 	function content(): HTMLElement {
 		const block = getSlot(document, 'code-block')
 
-		return present(block.firstElementChild as HTMLElement | null, 'the code scroll container')
+		return present(
+			block.querySelector<HTMLElement>(':scope > [dir="ltr"]'),
+			'the code scroll container',
+		)
 	}
 
 	it.each<[string, CodeBlockProps['lang'], string | undefined, string]>([

@@ -475,7 +475,9 @@ describe('CodeBlock size', () => {
 
 		expect(block).not.toHaveAttribute('size')
 
-		expect(readDensityStep(present(block.firstElementChild, 'scroll container'))).toBe('lg')
+		expect(
+			readDensityStep(present(block.querySelector(':scope > [dir="ltr"]'), 'scroll container')),
+		).toBe('lg')
 
 		await settled(container)
 	})
