@@ -175,7 +175,9 @@ export function Drawer(props: DrawerProps) {
  * - Growing to it under Framer Motion, and up to the whole screen, with `fit`.
  * - Fixed at half or the whole of it.
  *
- * The surface follows the Surfaces setting of the reader: glass by default, flat for `'solid'`. An explicit `size`
+ * The surface follows the Surfaces setting of the reader: flat by default, glass for `'glass'`.
+ * The panel has no `glass` prop, and a `<GlassProvider>` does not change it. The phone sheet
+ * of a `Menu` or a `DatePicker` also takes the glass of the popover that it replaces. An explicit `size`
  * opens a density scope on the panel, so descendants scale in step. Compose `<DrawerClose>`
  * and the slot family (`<DrawerHeader>`, `<DrawerTitle>`,
  * `<DrawerDescription>`, `<DrawerBody>`, `<DrawerFooter>`) within. With no `<DrawerFooter>` in

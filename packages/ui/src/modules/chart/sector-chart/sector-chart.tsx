@@ -117,6 +117,11 @@ export type SectorBaseProps<T> = ChartBaseProps<T> & {
 	 * dashboard cross-filter. An empty list, or no list, selects nothing. A
 	 * label whose row draws no slice (a zero, a negative, or a toggled-off
 	 * value) selects nothing either.
+	 *
+	 * The keyboard cursor says "selected" on a step onto a selected slice, and
+	 * so does the row of the slice in the visually-hidden data table. After
+	 * Enter or Space, a change of the selection for the slice under the cursor
+	 * speaks its new state.
 	 */
 	selectedCategories?: readonly string[]
 	/**

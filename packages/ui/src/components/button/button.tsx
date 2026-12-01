@@ -39,7 +39,9 @@ export type ButtonProps = TooltipProp & ButtonBaseProps & PolymorphicProps<'butt
  * `aria-disabled`, leaves the tab order, and cancels each activation, the
  * submission of its form included. In a locked scope, such as a `Form` while a
  * submit runs, a button is `aria-disabled` and cancels each activation too, but
- * it stays in the tab order. Pass `lockable={false}` to keep it live.
+ * it stays in the tab order. Pass `lockable={false}` to keep it live. The lock
+ * also reaches an overlay that opens from inside the scope, such as a dialog
+ * that a button of a locked `Form` opens.
  *
  * A disabled button is natively disabled, except while it holds the focus. A
  * press can disable its own button, such as Next on the last page, and the

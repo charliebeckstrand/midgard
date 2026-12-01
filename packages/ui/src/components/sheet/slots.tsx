@@ -62,7 +62,8 @@ const ClosableHeader = createPanelHeader('sheet', Header)
 
 /**
  * The body of a sheet, which scrolls when its content is tall. It is a `<div>`
- * that fills the remaining height. Its side inset is a margin, so the focus
+ * that fills the remaining height. While it scrolls, it is a tab stop, so a
+ * keyboard user can scroll it (WCAG 2.1.1). Its side inset is a margin, so the focus
  * ring of the body shows inside the panel. Give `mx-0`, not `px-0`, for a body
  * as wide as the panel.
  */

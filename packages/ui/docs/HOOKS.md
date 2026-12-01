@@ -1,6 +1,6 @@
 # Hooks
 
-> **Quick-glance index of `ui/hooks`.** The behavioral hooks that an app can use: state, keybindings, hover, announcements, measurement, and scroll regions. All are client-only (`'use client'`), which the `require-client-directive-in-hooks` Biome plugin pins. Full signatures and caveats live in each hook's TSDoc. The hooks that only `ui` uses are in [Internal hooks](#internal-hooks).
+> **Quick-glance index of `ui/hooks`.** The client-only behavioral hooks that an app can use. The TSDoc of each hook records its signature and caveats. The hooks that only `ui` uses are in [Internal hooks](#internal-hooks).
 
 ```ts
 import { useControllable, useTimeout } from 'ui/hooks'
@@ -13,10 +13,10 @@ import { useControllable, useTimeout } from 'ui/hooks'
 | `useControllable` | Holds a controlled or uncontrolled value with one setter, and reports only a change. |
 | `useControllableFlag` | The boolean form of `useControllable` for `open`, `pressed`, or `checked`. The value is never `undefined`. |
 | `useIdleLoad` | Loads a value, such as the module of a menu, in idle time after the mount. The mounts of one loader share one load. |
-| `useIntentLoad` | `useIdleLoad` that also loads on a pointer, a focus, or a press, for a trigger that loads its code first. A press gives a failed load to the `onError` of `request`. |
-| `useHydrated` | Whether the page has hydrated: `false` on the server and in the hydration render, `true` after. A value that only the browser can read waits on it, so the hydration render matches the server markup (CONVENTIONS §3.13). |
-| `useToday` | The current day of the reader, as its local midnight, which moves to the next day at local midnight. It is `null` on the server and in the hydration render (`useHydrated`), because the server does not know the zone of the reader. The `Date` keeps its identity for the whole day. |
-| `useTimeout` | One restartable timer with stable `set`, `clear`, and `pending`, for a debounce or a dwell delay. It clears on unmount, and holds a delay past the platform limit at that limit. A `set` after its effect cleanup waits until the effect runs again. |
+| `useIntentLoad` | `useIdleLoad` that also loads on a pointer, a focus, or a press, for a trigger that loads its code first. |
+| `useHydrated` | Whether the page has hydrated: `false` on the server and in the hydration render, `true` after. |
+| `useToday` | The current day of the reader, as its local midnight, or `null` until hydration. |
+| `useTimeout` | One restartable timer with stable `set`, `clear`, and `pending`, for a debounce or a dwell delay. It clears on unmount. |
 
 ## Interaction
 
@@ -38,8 +38,8 @@ import { useControllable, useTimeout } from 'ui/hooks'
 | `useResizeObserver` | Calls `callback` on each size change of `ref.current`, and one time on attach. |
 | `useMediaQuery` | True when `query` matches the viewport; true during SSR. |
 | `usePrefersReducedMotion` | True when the reader asks for reduced motion through the platform or `AppearanceProvider`; true during SSR. Use it in place of the `useReducedMotion` of motion. |
-| `useResponsiveValue` | The value of a `Responsive<T>` prop at the viewport, as its classes give it. In a breakpoint frame, such as the frame of an example in the docs, the value at the width of the frame. During SSR, the value of the largest breakpoint. |
-| `useScrollRegion` | Callback ref that makes a scroll container a tab stop while its content overflows. A `label` also makes it a named `region`. With `onlyWithoutControls`, a container that holds a control adds no tab stop. |
+| `useResponsiveValue` | The value of a `Responsive<T>` prop at the viewport, or at the width of a breakpoint frame, as its classes give it. |
+| `useScrollRegion` | Callback ref that makes a scroll container a tab stop, and optionally a named `region`, while its content overflows. |
 
 ## Exported types
 
@@ -59,7 +59,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 
 ## Internal hooks
 
-> Each hook and type in this section is `@internal`. `ui/hooks` does not export it, and a file of `ui` imports it from the file that declares it (CONVENTIONS §9.3). The labeling hooks of the `a11y/` family (`useA11yControl`, `useA11yPanel`, `useA11yDisclosure`) layer atop `useA11yScope`.
+> Each hook and type in this section is `@internal`, and a file of `ui` imports it from the file that declares it (CONVENTIONS §9.3).
 
 ### State
 
@@ -67,7 +67,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 |---|---|
 | `useDeferredToggle` | Listbox/Combobox toggle logic; freezes the rendered selection through the panel's close animation. |
 | `useSelectableValueChange` | Wraps `onValueChange` to drop the cleared (`null`) event in multi-select mode. |
-| `useOffcanvas` | Open state of an offcanvas panel, which closes when its `layout` turns `inline` (by default from `lg`). It also gives the `layout`, with `drawer` as its `initial` value when the map names none, and whether that layout is `inline` at the viewport. |
+| `useOffcanvas` | Open state of an offcanvas panel, which closes when its `layout` turns `inline`. It also gives the layout at the viewport. |
 
 ### Floating & overlays
 
@@ -81,7 +81,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 
 | Hook | Summary |
 |---|---|
-| `useKeyboardLifted` | Lifted-item state for keyboard reordering, which announces the lift and the drop in the language of the reader. The lift drops when the surface turns disabled. A lift holds the order of the start, and `takeOrigin` gives it back after a move, so Escape can cancel. Each keyboard reorder uses it (CONVENTIONS §3.10). |
+| `useKeyboardLifted` | Lifted-item state for keyboard reordering, with announcements and an Escape cancel. Each keyboard reorder uses it (CONVENTIONS §3.10). |
 | `useKeyboardSettled` | Defers a callback until the virtual keyboard settles; fires immediately on desktop. `cancel` drops a pending callback. |
 | `useHoverAcrossScroll` | Hides a chart/map tooltip while scrolling and recomputes hover at the pointer once the scroll settles. |
 
@@ -92,8 +92,8 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `useA11yScope` | Universal a11y scope: stable id plus slot-driven `aria-labelledby`/`describedby` from only mounted slots. |
 | `useA11yControl` | Field a11y scaffolding: `useA11yScope` specialized for a labeled control (label/description/error slots). |
 | `useA11yPanel` | Modal-panel labeling scope: `useA11yScope` for dialog roots, setting role + `aria-modal` and title/desc ids. |
-| `useA11yDisclosure` | Non-modal trigger↔panel pairing: reciprocal `aria-controls`/`aria-labelledby` (+ optional `aria-expanded`). The trigger names the panel in `aria-controls` only while the caller marks the panel `present`, so a reference never points at an unmounted panel. |
-| `useA11yRoving` | Arrow, Home, and End roving over container items, in focus or virtual mode, with one Tab stop. Horizontal arrows swap in RTL. An arrow, Home, or End with Ctrl, Cmd, or Alt stays with the browser. A key skips an item under an `inert` ancestor, and the Tab stop does not rest on such an item. A key whose target is in a nearer roving container, such as a `Segment` in a `Toolbar`, is for that container only. Optional type-ahead matches the typed text to the start of the name of an item. The name is its `aria-label`, else its `aria-labelledby` text, else its own text. |
+| `useA11yDisclosure` | Non-modal trigger↔panel pairing: reciprocal `aria-controls`/`aria-labelledby` (+ optional `aria-expanded`). |
+| `useA11yRoving` | Arrow, Home, and End roving over container items, in focus or virtual mode, with one Tab stop and optional type-ahead. |
 | `useA11yLiveRegion` | Props for a consumer-filled status/alert live region, with matching `aria-live`/`aria-atomic`. |
 | `useAriaIds` | Composes the space-separated id list for `aria-labelledby`/`describedby`. It drops each falsy token, and gives `undefined` when no id is left. |
 | `useIdScope` | A stable scoped id with a `sub(suffix)` helper that derives related ids. It falls back to a `useId` base. |
@@ -109,7 +109,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 
 | Hook | Summary |
 |---|---|
-| `useDragCursor` | Holds a drag cursor on the whole page while active. Each drag in the library goes through its page rule, and `drag-cursor-boundary.test.ts` holds that. |
+| `useDragCursor` | Holds a drag cursor on the whole page while active. `drag-cursor-boundary.test.ts` holds each drag of `ui` to it. |
 
 ### Formatting & input
 
@@ -139,12 +139,12 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `OffcanvasLayout` | Where an offcanvas panel is: `drawer` or `inline`. `OFFCANVAS_LAYOUT` is the default, the `layout` that `SidebarLayout` and `DashboardLayout` take. |
 | `DragCursor` | The cursors that `useDragCursor` can hold. |
 
-`usePlotFrame` exports the types its own signature names: the sizing policy it takes, the reserve it returns, and its measuring handle. The chart and map modules share them with their frame-sizing helpers. The resolver behind it (`resolveFrameSizing`) and that resolver's return shape stay module-private. Reach them at `hooks/use-plot-frame` from inside the package.
+`hooks/use-plot-frame` also declares the types that the signature of `usePlotFrame` names. The chart and map modules share them.
 
 | Type | Summary |
 |---|---|
-| `FrameSizing` | The frame's height policy. `fixed` is a pixel height, and `aspect` is a ratio of the width. `aspect-fill` is a ratio of the whole figure, with the height that the legend leaves. `fill` is the measured height of the plot box, and `content` is the width minus a pair of margins. |
-| `FrameReserve` | How a width-derived frame reserves its height through CSS: an `aspect` ratio, or a `content` ratio with a pixel offset. A `content` reserve can also take a `wide` step through a container query. |
+| `FrameSizing` | The height policy of a frame: `fixed`, `aspect`, `aspect-fill`, `fill`, or `content`. |
+| `FrameReserve` | How a width-derived frame reserves its height through CSS. |
 | `FrameStep` | The margins of a `content` frame from a pixel width and up. |
 | `PlotFrameRef` | The measuring handle of the hook: a callback ref that is also readable through `.current`. |
 

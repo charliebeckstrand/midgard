@@ -135,6 +135,12 @@ function PortalScope({ children }: { children: ReactNode }) {
  * exit. When the boundary reveals it, the exit completes at once, without the
  * animation.
  *
+ * The floating and overlay shells render through this portal, not in the top
+ * layer of the `popover` attribute or of `showModal()`. A native close cannot
+ * wait for an exit animation in each engine. `showModal()` does not lock the
+ * scroll, and it makes the toasts inert. Examine this again when WebKit and
+ * Firefox support `transition-behavior: allow-discrete` for `overlay`.
+ *
  * @internal
  */
 export function Portal({

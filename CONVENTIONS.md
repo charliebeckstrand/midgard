@@ -391,7 +391,7 @@ Do not restate the type or document a self-evident field. A barrel exports a nam
 
 12.2 The curated docs in [`packages/ui/docs/`](packages/ui/docs) are the quick-glance index of the `ui` surface. `COMPONENTS`, `MODULES`, `STRUCTURE`, `LAYOUTS`, `HOOKS`, `PRIMITIVES`, `PROVIDERS`, `SERVER`, and `CORE` index the public surface. `RECIPES` and `UTILITIES` index the package-internal layers (§9.1).
 
-A change that adds, removes, or renames an export updates the matching doc in the same commit. A new component goes in `COMPONENTS.md` under its domain bucket; any other new export gets a one-line summary in its doc. `surface-index.test.ts` checks every doc except `RECIPES` for a missing entry. [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md) is the hub, so keep its surface map and its §2 boundary current.
+A change that adds, removes, or renames an export updates the matching doc in the same commit. A new component goes in `COMPONENTS.md` under its domain bucket; any other new export gets a one-line summary in its doc. An entry says what the unit is and where to look, in at most 300 characters. The TSDoc of the unit is the one record of its behavior, props, and defaults, so an index does not copy it. `surface-index.test.ts` checks every doc except `RECIPES` for a missing entry, and every doc for a long entry. [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md) is the hub, so keep its surface map and its §2 boundary current.
 
 12.3 Audits under [`packages/ui/docs/audits/`](packages/ui/docs/audits) are point-in-time sweeps of one area or one lens, named `{date}-{TOPIC}-AUDIT.md`; a documentation sweep is a `{date}-DOC-AUDIT.md`.
 

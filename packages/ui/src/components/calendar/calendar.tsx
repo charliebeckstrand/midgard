@@ -115,8 +115,9 @@ export type CalendarProps = Omit<
 	 * error of the field marks it `aria-invalid`, a `FormErrorSummary` links to
 	 * it, and a refused submit moves the focus to the Tab stop of its days. The
 	 * listbox takes the id of the Field, and the Label, the description, and
-	 * the error of the Field name and describe it. A calendar with no `name`
-	 * takes no validation state and no identity of the Field.
+	 * the error of the Field name and describe it, and the month label stays in
+	 * the name. A calendar with no `name` takes no validation state and no
+	 * identity of the Field.
 	 */
 	name?: string
 	/**
@@ -306,6 +307,10 @@ export type CalendarProps = Omit<
  * server-rendered today can never mismatch the client across a day boundary
  * or timezone offset. It moves to the new day at local midnight. Use
  * {@link CalendarRange} for two-endpoint selection.
+ *
+ * The calendar puts no value in a native form, so a native form reset does not
+ * change it. The reset of a `<Form>` sets a bound calendar back to the default
+ * of its field.
  *
  * With no seed date, the month waits for hydration too. The seed is the
  * selected date, or the `defaultValue` of an uncontrolled, unbound calendar.

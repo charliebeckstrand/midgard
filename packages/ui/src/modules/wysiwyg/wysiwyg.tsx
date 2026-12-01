@@ -151,7 +151,9 @@ export type WysiwygProps<R extends MarkdownRange = MarkdownRange> = {
 	/**
 	 * The surface of the control, as on Textarea ({@link ControlVariant}). When
 	 * the prop is unset, the field takes the variant of the enclosing Control.
-	 * Without one, it takes the glass surface in a GlassProvider.
+	 * Without one, it takes the glass surface in a GlassProvider. A `'bare'`
+	 * field has no frame and no inset, and its toolbar has no padding, so the
+	 * first glyph of the toolbar starts at the edge of the text.
 	 * @defaultValue `'default'`, or the variant of the enclosing Control.
 	 */
 	variant?: ControlVariant
@@ -168,6 +170,7 @@ export type WysiwygProps<R extends MarkdownRange = MarkdownRange> = {
 	disabled?: boolean
 	/**
 	 * Shows the content and takes no edit. The field stays a Tab stop and sets `aria-readonly`.
+	 * Its text stays selectable.
 	 * @defaultValue `false`, or the state of the enclosing Control or Field.
 	 */
 	readOnly?: boolean
@@ -239,6 +242,7 @@ function drawable<R extends MarkdownRange>(
  * `max-height` class sets the maximum height. Markdown shortcuts work as the
  * reader types: `**text**`, `*text*`, `` `text` ``, `~~text~~`, `- `, `1. `,
  * `> `, `# `, and a code fence. Backspace right after a shortcut undoes it.
+ * Backspace at the start of a heading makes it a paragraph.
  * Enter after a fence also makes a code block, and Mod+Z undoes that. In a
  * list, Mod+] nests the item in the item before it, and Mod+[ lifts it one
  * level out. Tab leaves the field, as in a textarea. A space or Enter after a
@@ -246,7 +250,9 @@ function drawable<R extends MarkdownRange>(
  * text that the reader pastes is read as Markdown. A web URL that the reader
  * pastes over selected text links the text, as one undo step, and the text
  * stays. A copy gives the Markdown of the selection as its plain text, but a
- * copy in one code block gives the code.
+ * copy in one code block gives the code. A press on a link places the caret
+ * and does not navigate. Escape goes on to the page, so a dialog or a popup
+ * over the field closes on it.
  *
  * Resolves `id`, `disabled`, `readOnly`, `required`, and `invalid` from an
  * enclosing `<Control>` or `<Field>`, and binds to an enclosing Form field by

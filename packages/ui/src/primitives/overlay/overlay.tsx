@@ -158,10 +158,13 @@ export type OverlayProps = {
  *
  * A closed overlay is `inert` for its exit animation, so it takes no press and
  * no key. The body stays locked until the exit completes. A modal overlay
- * seals the page only while it is open, so the page is in the accessibility
- * tree for the exit. The focus goes to `<body>` when the overlay closes, and a
- * modal overlay returns it to the trigger at unmount. While a modal overlay is
- * open, the focus stays in it when its focused element unmounts.
+ * fixed to the viewport also stops the touch pans of the page (`touch-none`),
+ * which the body lock does not stop on iOS. A scroll container in the panel
+ * still scrolls. A modal overlay seals the page only while it is open, so the
+ * page is in the accessibility tree for the exit. The focus goes to `<body>`
+ * when the overlay closes, and a modal overlay returns it to the trigger at
+ * unmount. While a modal overlay is open, the focus stays in it when its
+ * focused element unmounts.
  *
  * The portal carries the density scope and the direction of the place that
  * opened the overlay (see {@link Portal}), so the panel follows that place.

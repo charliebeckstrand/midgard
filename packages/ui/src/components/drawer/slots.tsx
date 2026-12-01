@@ -56,6 +56,7 @@ const ClosableHeader = createPanelHeader('drawer', Header)
 
 /**
  * `<div>` scroll region for the drawer's main content; fills remaining height and scrolls on overflow.
+ * While it scrolls, it is a tab stop, so a keyboard user can scroll it (WCAG 2.1.1).
  * Its side inset is a margin, so the focus ring of the body shows inside the
  * panel. Give `mx-0`, not `px-0`, for a body as wide as the panel.
  */

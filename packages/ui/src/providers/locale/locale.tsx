@@ -82,7 +82,9 @@ export type LocaleProviderProps = LocaleConfig & {
  * of ui. A control shows its built-in text, such as the name of a Close button,
  * from the catalog of the language of the locale. {@link CATALOG_LOCALES}
  * lists the languages that ui has a catalog for. A language with no catalog,
- * and a message that a catalog does not have, show the English default. The
+ * and a message that a catalog does not have, show the English default. An
+ * argument in such a default, such as `{count, number}`, takes the English
+ * format. A value that a component formats itself follows the locale. The
  * catalog of a language loads when a provider first shows the language, and
  * the provider suspends until it loads. Thus the server render waits for the
  * catalog, the hydration render keeps the HTML of the server until it loads,
