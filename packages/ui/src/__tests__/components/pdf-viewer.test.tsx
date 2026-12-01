@@ -504,6 +504,14 @@ describe('PdfViewer', () => {
 		it('loads again on Try again, and keeps the failure and its button while the retry runs', async () => {
 			const onError = vi.fn()
 
+			// The retry fetches the document. Stubbed before the first `await`, so a case past its
+			// time limit cannot write the global under a later case.
+			const fetched = deferred<Response>()
+
+			const fetch = vi.fn(() => fetched.promise)
+
+			vi.stubGlobal('fetch', fetch)
+
 			ensureDocumentLoad('/flaky.pdf', () => Promise.reject(new PdfFetchError(503)))
 
 			renderUI(<PdfViewer src="/flaky.pdf" onError={onError} />)
@@ -512,47 +520,34 @@ describe('PdfViewer', () => {
 
 			expect(onError).toHaveBeenCalledTimes(1)
 
-			const fetched = deferred<Response>()
+			const button = screen.getByRole('button', { name: 'Try again' })
 
-			const fetch = vi.fn(() => fetched.promise)
+			await act(async () => mouseClick(button))
 
-			vi.stubGlobal('fetch', fetch)
+			expect(fetch).toHaveBeenCalledWith('/flaky.pdf')
 
-			try {
-				const button = screen.getByRole('button', { name: 'Try again' })
+			// The same button, busy, so the focus that it has stays.
+			expect(screen.getByRole('button', { name: /Try again/ })).toBe(button)
 
-				await act(async () => mouseClick(button))
+			expect(button).toHaveAttribute('aria-busy', 'true')
 
-				expect(fetch).toHaveBeenCalledWith('/flaky.pdf')
+			expect(screen.getByRole('alert')).toHaveTextContent('Error 503.')
 
-				// The same button, busy, so the focus that it has stays.
-				expect(screen.getByRole('button', { name: /Try again/ })).toBe(button)
+			await act(async () => {
+				fetched.reject(new TypeError('Failed to fetch'))
 
-				expect(button).toHaveAttribute('aria-busy', 'true')
+				await fetched.promise.catch(noop)
+			})
 
-				expect(screen.getByRole('alert')).toHaveTextContent('Error 503.')
+			await waitFor(() => expect(onError).toHaveBeenCalledTimes(2))
 
-				await act(async () => {
-					fetched.reject(new TypeError('Failed to fetch'))
+			expect(screen.getByRole('alert')).toHaveTextContent(
+				"The file couldn't be reached. Check your connection.",
+			)
 
-					await fetched.promise.catch(noop)
-				})
+			expect(screen.getByRole('link', { name: 'Open file' })).toHaveAttribute('href', '/flaky.pdf')
 
-				await waitFor(() => expect(onError).toHaveBeenCalledTimes(2))
-
-				expect(screen.getByRole('alert')).toHaveTextContent(
-					"The file couldn't be reached. Check your connection.",
-				)
-
-				expect(screen.getByRole('link', { name: 'Open file' })).toHaveAttribute(
-					'href',
-					'/flaky.pdf',
-				)
-
-				expect(screen.getByRole('button', { name: 'Try again' })).not.toHaveAttribute('aria-busy')
-			} finally {
-				vi.unstubAllGlobals()
-			}
+			expect(screen.getByRole('button', { name: 'Try again' })).not.toHaveAttribute('aria-busy')
 		})
 
 		it('shows no toolbar when the document opens with no page', async () => {

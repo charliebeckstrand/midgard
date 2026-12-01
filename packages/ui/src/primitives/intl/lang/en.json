@@ -1649,7 +1649,7 @@
 	},
 	"ui.pdfViewer.failedWithStatus": {
 		"defaultMessage": "{detail} Error {status}.",
-		"description": "Why a PDF did not load, with the HTTP status code of the server. The detail is one of the reasons above."
+		"description": "Why a PDF did not load, with the HTTP status code of the server, such as 404. The detail is one of the reasons above."
 	},
 	"ui.pdfViewer.goTo": {
 		"defaultMessage": "Go to {page}",

@@ -40,7 +40,7 @@ type PdfViewerValues = {
 	failedInvalid: Record<never, never>
 	failedLocked: Record<never, never>
 	failedUnknown: Record<never, never>
-	failedWithStatus: { detail: string; status: number }
+	failedWithStatus: { detail: string; status: string }
 	retry: Record<never, never>
 	openFile: Record<never, never>
 	noPages: Record<never, never>
@@ -268,7 +268,7 @@ export const pdfViewerMessages: MessageSet<PdfViewerValues> = defineMessages<Pdf
 		id: 'ui.pdfViewer.failedWithStatus',
 		defaultMessage: '{detail} Error {status}.',
 		description:
-			'Why a PDF did not load, with the HTTP status code of the server. The detail is one of the reasons above.',
+			'Why a PDF did not load, with the HTTP status code of the server, such as 404. The detail is one of the reasons above.',
 	},
 	retry: {
 		id: 'ui.pdfViewer.retry',

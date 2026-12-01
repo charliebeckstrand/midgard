@@ -30,7 +30,11 @@ function failureDetail(intl: IntlShape, error: Error): { reason: PdfLoadReason; 
 
 	return {
 		reason,
-		detail: intl.formatMessage(pdfViewerMessages.failedWithStatus, { detail, status }),
+		detail: intl.formatMessage(pdfViewerMessages.failedWithStatus, {
+			detail,
+			// A code that names the failure, not a quantity, so it takes no number format.
+			status: String(status),
+		}),
 	}
 }
 
