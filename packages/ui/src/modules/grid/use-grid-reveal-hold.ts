@@ -1,11 +1,19 @@
 'use client'
 
-import { type Ref, use, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+	type Ref,
+	type RefCallback,
+	use,
+	useCallback,
+	useLayoutEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from 'react'
 import { ReducedMotionContext } from '../../primitives/motion/context'
 import type { MountHoldState } from '../../primitives/mount/use-mount'
 import { useMountTransitionHold } from '../../primitives/mount/use-mount-transition-hold'
 import { forceStyleFlush } from '../../utilities/force-style-flush'
-import { joinRefs } from '../../utilities/join-refs'
 import {
 	matchesMediaQuery,
 	REDUCED_MOTION_QUERY,
@@ -26,10 +34,11 @@ export type GridRevealHold = {
 	 */
 	open: boolean
 	/**
-	 * The ref of the row. The hold reads the reveal transitions of the cells
-	 * under it. It also gives the node to the ref that the caller passed.
+	 * The callback ref of the row. The hold reads the reveal transitions of the
+	 * cells under the row. It also gives the node to the ref that the caller
+	 * passed.
 	 */
-	ref: Ref<HTMLTableRowElement> | undefined
+	attachRow: RefCallback<HTMLTableRowElement>
 }
 
 const subscribeReducedMotion = (handler: () => void) =>
@@ -66,6 +75,32 @@ function useRowReducedMotion(): boolean {
 	const platform = useSyncExternalStore(subscribeReducedMotion, readReducedMotion, motionOn)
 
 	return setting || platform
+}
+
+/**
+ * Gives `node` to `ref` as React does, and returns the detach: a callback ref
+ * that returns a cleanup gets the cleanup, and any other callback ref gets
+ * `null`.
+ *
+ * @internal
+ */
+function attachRef<T>(ref: Ref<T> | undefined, node: T): () => void {
+	if (!ref) return () => {}
+
+	if (typeof ref !== 'function') {
+		ref.current = node
+
+		return () => {
+			ref.current = null
+		}
+	}
+
+	const cleanup = ref(node)
+
+	return () => {
+		if (typeof cleanup === 'function') cleanup()
+		else ref(null)
+	}
 }
 
 /**
@@ -152,5 +187,22 @@ export function useGridRevealHold(
 		setOpen(true)
 	}, [opening])
 
-	return { hold, open, ref: joinRefs(rowRef, ref) }
+	// A callback, so no ref passes through the render, which the React Compiler
+	// does not allow.
+	const attachRow = useCallback(
+		(node: HTMLTableRowElement) => {
+			rowRef.current = node
+
+			const detach = attachRef(ref, node)
+
+			return () => {
+				rowRef.current = null
+
+				detach()
+			}
+		},
+		[ref],
+	)
+
+	return { hold, open, attachRow }
 }

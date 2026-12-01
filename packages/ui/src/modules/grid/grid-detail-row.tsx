@@ -142,23 +142,27 @@ function GridDetailRowImpl<T>({
 }: GridDetailRowProps<T>) {
 	// A detail panel holds whatever the caller put in it (a nested grid, a chart),
 	// so a closed one is the most expensive row the flat body keeps live.
-	const reveal = useGridRevealHold(expanded, enter, windowRow.ref)
+	const {
+		hold: revealHold,
+		open: revealOpen,
+		attachRow,
+	} = useGridRevealHold(expanded, enter, windowRow.ref)
 
 	const navKey = detailItemKey(rowKey)
 
 	const stopProps = useGridNavStopProps(navKey)
 
 	return (
-		<MountHold hold={reveal.hold} name="grid-detail-row">
+		<MountHold hold={revealHold} name="grid-detail-row">
 			<tr
 				{...windowRow}
 				data-detail-row={String(rowKey)}
 				aria-hidden={ariaAttr(!expanded)}
 				inert={!expanded}
-				ref={reveal.ref}
+				ref={attachRow}
 			>
 				<td {...stopProps} colSpan={colSpan} style={NO_PADDING} className={cn(k.nav.cell)}>
-					<div className={cn(k.detail.reveal.track)} data-open={dataAttr(reveal.open)}>
+					<div className={cn(k.detail.reveal.track)} data-open={dataAttr(revealOpen)}>
 						<div className={cn(k.detail.reveal.clip)}>
 							<section id={panelId} className={cn(k.detail.panel)}>
 								{render(row)}

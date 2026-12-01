@@ -258,10 +258,14 @@ function GridGroupLeafRowImpl<T>({
 	// Rests the row once its reveal has shrunk to nothing, so a collapsed group's
 	// leaves stop riding the visible commit. A windowed leaf that enters mounts
 	// at the closed track and opens over the transition.
-	const reveal = useGridRevealHold(expanded, enter, windowRow.ref)
+	const {
+		hold: revealHold,
+		open: revealOpen,
+		attachRow,
+	} = useGridRevealHold(expanded, enter, windowRow.ref)
 
 	return (
-		<MountHold hold={reveal.hold} name="grid-group-leaf-row">
+		<MountHold hold={revealHold} name="grid-group-leaf-row">
 			<tr
 				{...windowRow}
 				// The shared row shell (attributes, pointer handlers, Enter / Space
@@ -288,7 +292,7 @@ function GridGroupLeafRowImpl<T>({
 				{...treeRowProps(tree, level, { place, setSize })}
 				data-row-index={rowIndex}
 				inert={!expanded}
-				ref={reveal.ref}
+				ref={attachRow}
 				// As on a flat row (see `GridRow`).
 				className={cn(
 					loading && k.row.loading,
@@ -311,7 +315,7 @@ function GridGroupLeafRowImpl<T>({
 							pinning={pinning}
 							leading={index === 0}
 							color={color}
-							open={reveal.open}
+							open={revealOpen}
 							cellRoving={cellRoving}
 							cellActivate={cellActivate}
 							ariaColIndex={windowRow['aria-rowindex'] !== undefined ? index + 1 : undefined}

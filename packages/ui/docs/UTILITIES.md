@@ -195,7 +195,6 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `validationAttrs`, `ValidationAttrs` *(type)* | The attributes of a control for its `Severity`, or `undefined`. Import it from `utilities/validation-attrs`. |
 | `accessibleName`, `ownAccessibleName`, `spokenText` | The accessible name of an element, and the text that a screen reader speaks for a node. Import them from `utilities/accessible-name`. |
 | `liveLayers` | The live regions that a modal surface must not hide, so that a toast stays spoken while a Dialog is open. Import it from `utilities/live-layer`. |
-| `joinRefs` | Joins two refs into one callback ref, which keeps its identity for the same two refs. Import it from `utilities/join-refs`. |
 | `twMerge` | `tailwind-merge`, extended with the density utilities. `cn` and the recipe engine merge through it. Import it from `utilities/tw-merge`. |
 
 ## Measurement
