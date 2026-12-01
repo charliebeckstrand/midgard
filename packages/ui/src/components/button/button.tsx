@@ -15,7 +15,7 @@ import { heldDisabledProps, loadingProps, lockedProps } from './button-constants
 import { ButtonHeadless } from './button-headless'
 import { type ButtonBaseProps, hasTextLabel } from './button-utilities'
 import { useButtonDefaults } from './context'
-import { useHeldFocus } from './use-held-focus'
+import { useButtonHeldFocus } from './use-button-held-focus'
 
 /**
  * Props for {@link Button}: visual `variant`/`color`/`size`, the `loading`
@@ -87,7 +87,7 @@ function ButtonElement({
 	onBlur,
 	'data-slot': slot = 'button',
 	...props
-}: ButtonElementProps) {
+}: ButtonElementProps & Pick<ComponentProps<'button'>, 'disabled'>) {
 	const headless = useHeadless()
 
 	const { variant, color } = useButtonDefaults({ variant: variantProp, color: colorProp })
@@ -96,7 +96,7 @@ function ButtonElement({
 	// leaves the page, and the lock does not reach it.
 	const locked = useControlLock() && lockable && href === undefined
 
-	const { held, focusProps } = useHeldFocus(disabled && href === undefined, onFocus, onBlur)
+	const { held, focusProps } = useButtonHeldFocus(disabled && href === undefined, onFocus, onBlur)
 
 	// The spinner takes the place of the leading content while the button loads.
 	const leading = loading ? <LoadingSpinner /> : prefix

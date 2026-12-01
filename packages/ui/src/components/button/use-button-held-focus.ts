@@ -19,7 +19,7 @@ import { type FocusEvent, type FocusEventHandler, useLayoutEffect, useRef, useSt
  * the props for the button: the native `disabled`, and the focus handlers.
  * @internal
  */
-export function useHeldFocus(
+export function useButtonHeldFocus(
 	disabled: boolean,
 	onFocus: FocusEventHandler<HTMLElement> | undefined,
 	onBlur: FocusEventHandler<HTMLElement> | undefined,
