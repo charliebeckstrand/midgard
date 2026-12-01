@@ -568,7 +568,9 @@ describe('CodeBlock hydration', () => {
 		expect(highlight.mock.calls.length).toBe(calls)
 	})
 
-	it('renders the plain block on the server and in the hydration when the highlight fails, then asks again', async () => {
+	it('renders the plain block on the server and in the hydration when the highlight fails, then asks again', async ({
+		signal,
+	}) => {
 		const element = <CodeBlock code="hydrate-failed-token" copy={false} />
 
 		// A failed highlight answers the next read with the plain block.
@@ -581,6 +583,8 @@ describe('CodeBlock hydration', () => {
 		expect(markup).not.toContain('shiki')
 
 		expect(markup).toContain('hydrate-failed-token')
+
+		signal.throwIfAborted()
 
 		highlight.mockRejectedValueOnce(new Error('no grammar'))
 
