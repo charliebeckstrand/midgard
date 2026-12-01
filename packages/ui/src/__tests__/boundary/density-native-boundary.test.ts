@@ -153,11 +153,11 @@ const scopeSources = sources.filter(
 // Each entry is a reviewed decision. A new entry needs a reason here.
 //
 //   - Kbd: its children are the text of a key, so no client reader is under it.
-//   - Portal: the children keep the context of the tree that opened the portal.
+//   - PortalHost: the children keep the context of the tree that opened the portal.
 //     The attribute writes that same scope on the portal host, because the
 //     move to `document.body` breaks the CSS channel.
 
-const ATTRIBUTE_ONLY_HOSTS = ['components/kbd/kbd.tsx', 'primitives/portal/portal.tsx']
+const ATTRIBUTE_ONLY_HOSTS = ['components/kbd/kbd.tsx', 'primitives/portal/portal-host.tsx']
 
 /** An attribute that writes the step from an expression, not a literal such as `"slot"`. */
 const DENSITY_ATTRIBUTE = /\sdata-density=\{/g
@@ -477,17 +477,17 @@ const STEP_READERS = [
 const STEP_READ = /\buse(?:Density)?Step\b/
 
 // `useDensityScope` gives the nearest explicit scope, or `null` at the root.
-// `Portal` writes that scope on its host, so a portaled panel keeps the step of
-// the tree that opened it. `useDensityScale` reads it to move an outer scope
-// to a step of a scale. Only `Portal` and the primitive may read it. A
-// surface that portals goes through `Portal`, and writes no scope of its own.
+// `PortalHost` writes that scope on its host, so a portaled panel keeps the step
+// of the tree that opened it. `useDensityScale` reads it to move an outer scope
+// to a step of a scale. Only `PortalHost` and the primitive may read it. A
+// surface that portals goes through `PortalHost`, and writes no scope of its own.
 
 const SCOPE_READERS = [
 	'primitives/density/context.ts',
 	'primitives/density/index.ts',
 	'primitives/density/use-density-scale.ts',
 	'primitives/density/use-density-step.ts',
-	'primitives/portal/portal.tsx',
+	'primitives/portal/portal-host.tsx',
 ]
 
 const SCOPE_READ = /\buseDensityScope\b/
@@ -497,7 +497,7 @@ describe('density readers', () => {
 		expect(filesMatching(STEP_READ)).toEqual(STEP_READERS)
 	})
 
-	it('only the portal reads the nearest density scope', () => {
+	it('only the portal host reads the nearest density scope', () => {
 		expect(filesMatching(SCOPE_READ)).toEqual(SCOPE_READERS)
 	})
 })
