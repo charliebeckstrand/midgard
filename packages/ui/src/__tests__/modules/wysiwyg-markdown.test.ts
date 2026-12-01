@@ -468,6 +468,12 @@ describe('wysiwyg markdown', () => {
 
 		const em = marks.em.create()
 
+		const strong = marks.strong.create()
+
+		const strike = marks.strike.create()
+
+		const br = (...set: Mark[]) => nodes.hard_break.create(null, null, set)
+
 		it.each<[string, Node[], string]>([
 			[
 				'a line break at the edge of a span',
@@ -557,6 +563,54 @@ describe('wysiwyg markdown', () => {
 					),
 				],
 				'- a\n\n  > 0. b\n\n  c',
+			],
+			[
+				'code in emphasis before a letter',
+				[paragraph(text('a', em, marks.code.create()), text('b'))],
+				'*`a`*&#98;',
+			],
+			[
+				'strong text that ends with punctuation before a letter',
+				[paragraph(text('a.', strong), text('b'))],
+				'**a.**&#98;',
+			],
+			[
+				'strong text that starts with punctuation after a letter',
+				[paragraph(text('a'), text('.b', strong))],
+				'&#97;**.b**',
+			],
+			[
+				'a bare URL before strong text that starts with punctuation',
+				[paragraph(text('https://x.io', link('https://x.io')), text('.b', strong))],
+				'<https://x.io>**.b**',
+			],
+			[
+				'a bare URL before emphasis in strong text',
+				[
+					paragraph(
+						text('https://x.io', link('https://x.io')),
+						text(' '),
+						text('a', strong),
+						text('.b', strong, em),
+					),
+				],
+				'https://x.io **&#97;*.b***',
+			],
+			['strong text before emphasis', [paragraph(text('a', strong), text('b', em))], '**a**_b_'],
+			[
+				'strong text that ends with punctuation before struck text',
+				[paragraph(text('a.', strong), text('b', strike))],
+				'__a.__~~b~~',
+			],
+			[
+				'emphasis at the start of strong text that holds more',
+				[paragraph(text('a', strong, em), text(' b', strong))],
+				'**_a_ b**',
+			],
+			[
+				'a line break at the start of a span',
+				[paragraph(text('a'), text(' ', strike), br(strike), text('|b', strike))],
+				'a \\\n~~|b~~',
 			],
 			[
 				'a list before a task list',

@@ -36,7 +36,18 @@ type Item = { node: Node; marks: readonly Mark[] }
  * starts a line, where a block marker would count. `link` tells whether the
  * walk is in the text of a link. `links` counts the links that the walk
  * wrote. `urls` holds each bare URL with its offset in the output and the
- * index of its link.
+ * index of its link, and `angle` when it must take angle brackets.
+ *
+ * `opens` tells whether the last item that the walk wrote starts with an
+ * opening delimiter before punctuation, and `closes` whether it ends with a
+ * closing delimiter that a letter or a digit after it would void (see
+ * {@link flank}). `outer` is the delimiter of the span around the run that
+ * the walk writes next, when the first item of the run is a span that the
+ * outer span holds with more, or `''`. `family` is the delimiter of the
+ * strong or em span that the walk writes next (see {@link families}).
+ * `leading` tells whether the walk is in a span that has written only white
+ * space and line breaks. `depth` counts the runs that hold the walk, so the
+ * run of the whole textblock is at depth 1.
  *
  * @internal
  */
@@ -45,8 +56,17 @@ type Line = {
 	link: boolean
 	ranges: RangeMarks | undefined
 	links: number
-	urls: { at: number; url: string; link: number }[]
+	urls: { at: number; url: string; link: number; angle?: boolean }[]
+	opens: boolean
+	closes: boolean
+	outer: string
+	family: Family
+	leading: boolean
+	depth: number
 }
+
+/** The delimiter character of a strong or an em span. @internal */
+type Family = '*' | '_'
 
 /**
  * The inline content of a textblock. A line break at the end of the block
@@ -60,8 +80,10 @@ type Line = {
 export function inline(textblock: Node, ranges: RangeMarks | undefined): string {
 	const children: Node[] = []
 
+	// White space after a line break is at the start of a line, and it goes
+	// (see `escapeText`). Thus it does not keep the break out of a span.
 	textblock.forEach((node) => {
-		children.push(node)
+		if (!(isBlank(node) && children.at(-1)?.type === schema.nodes.hard_break)) children.push(node)
 	})
 
 	const items: Item[] = children.map((node, index) => ({
@@ -79,7 +101,19 @@ export function inline(textblock: Node, ranges: RangeMarks | undefined): string 
 		items.length = last
 	}
 
-	const line: Line = { start: true, link: false, ranges, links: 0, urls: [] }
+	const line: Line = {
+		start: true,
+		link: false,
+		ranges,
+		links: 0,
+		urls: [],
+		opens: false,
+		closes: false,
+		outer: '',
+		family: '*',
+		leading: false,
+		depth: 0,
+	}
 
 	let out = run(items, line)
 
@@ -87,10 +121,10 @@ export function inline(textblock: Node, ranges: RangeMarks | undefined): string 
 	// its last characters, such as a period. That text is known only after the
 	// walk, so the URL then takes angle brackets where the reader would not
 	// read it back. The last URL goes first, so the offsets of the others stay.
-	for (const { at, url, link } of line.urls.reverse()) {
+	for (const { at, url, link, angle } of line.urls.reverse()) {
 		const end = at + url.length
 
-		if (!readsLink(plain(out, ranges), link, url)) {
+		if (angle || !readsLink(plain(out, ranges), link, url)) {
 			out = `${out.slice(0, at)}<${url}>${out.slice(end)}`
 		}
 	}
@@ -217,48 +251,308 @@ function isBlank(node: Node | undefined): boolean {
 function run(items: readonly Item[], line: Line): string {
 	let out = ''
 
+	// Whether the first item opens a delimiter before punctuation. The
+	// character before it is then in the output of the walk that holds this run.
+	let opens = false
+
+	const family = families(items, line.outer)
+
+	line.outer = ''
+
+	line.depth++
+
 	let index = 0
 
 	while (index < items.length) {
-		const item = items[index] as Item
+		const closes = line.closes
 
-		const mark = item.marks[0]
+		line.closes = false
 
-		if (!mark) {
-			out += leaf(item.node, line)
+		line.opens = false
 
-			index++
+		line.family = family.get(index) ?? '*'
 
-			continue
+		const next = write(items, index, out, line)
+
+		opens ||= line.opens && plain(next.out, line.ranges) === ''
+
+		out = flank(next.out, next.written, closes, line)
+
+		index = next.end
+	}
+
+	line.opens = opens
+
+	line.depth--
+
+	return out
+}
+
+/**
+ * The delimiter of each strong or em span of a run, by the index of its first
+ * item. A span takes `*` unless it touches one of these, with no white space
+ * between them:
+ *
+ * - A strong or an em span. Two delimiter runs of one character side by side
+ *   read as one run, so the spans of a chain take `*` and `_` in turn.
+ * - A strike span. `marked` reads a `~` as a letter next to a `*`, so a
+ *   delimiter of `*` with punctuation on its inner side does not count there,
+ *   such as the first `**` of `**.**~~a~~`. The span then takes `_`.
+ * - The delimiter of the span around the run, when the span is the first of
+ *   the run and the outer span holds more. `marked` does not read
+ *   `***a* b *c***`, so the two spans take different delimiters, such as
+ *   `**_a_ b *c***`. A span that holds all of the content, such as the inner
+ *   span of `***a***`, reads.
+ *
+ * A chain next to a strike span gets its delimiters from that end.
+ *
+ * @param outer - The delimiter of the span around the run, or `''`.
+ * @internal
+ */
+function families(items: readonly Item[], outer: string): Map<number, Family> {
+	const spans = splitRun(items)
+
+	// Whether span `at` is a strong or an em span, or a strike span.
+	const emphasis = (at: number) => UNDERSCORES.has(spans[at]?.mark?.type as MarkType)
+
+	const strike = (at: number) => spans[at]?.mark?.type === schema.marks.strike
+
+	// Whether span `at` and the span before it touch.
+	const touch = (at: number) => touches(items, spans[at - 1], spans[at])
+
+	const out = new Map<number, Family>()
+
+	for (let at = 0; at < spans.length; at++) {
+		if (!emphasis(at)) continue
+
+		const last = chainEnd(at, (next) => emphasis(next) && touch(next))
+
+		const first = chainStart({
+			length: last - at + 1,
+			left: strike(at - 1) && touch(at),
+			right: strike(last + 1) && touch(last + 1),
+			outer: at === 0 ? outer : '',
+		})
+
+		for (let each = at; each <= last; each++) {
+			const family = (each - at) % 2 === 0 ? first : other(first)
+
+			out.set(spans[each]?.index ?? 0, family)
 		}
 
-		const end = spanEnd(items, index, mark)
+		at = last
+	}
 
-		const inner = items.slice(index, end).map((each) => ({ ...each, marks: each.marks.slice(1) }))
+	return out
+}
 
-		const url = bareUrl(mark, inner)
+/**
+ * The family of the first span of a chain (see {@link families}).
+ *
+ * @internal
+ */
+function chainStart(chain: {
+	/** The count of spans in the chain. */
+	length: number
+	/** Whether a strike span touches the first span. */
+	left: boolean
+	/** Whether a strike span touches the last span. */
+	right: boolean
+	/** The delimiter of the span around the chain, or `''`. */
+	outer: string
+}): Family {
+	if (chain.right) return chain.length % 2 === 1 ? '_' : '*'
 
-		const written =
-			url === undefined
-				? span(mark, inner, line)
-				: bareLink(inner, url, line.links, out.length, line)
+	if (chain.outer !== '') return other(chain.outer)
 
-		countLink(mark, written, line)
+	return chain.left ? '_' : '*'
+}
 
-		// A `!` directly before the text of a link would make the link an image. A
-		// bare URL does not start with `[`, so its offset stays.
-		if (mark.type === schema.marks.link && written.startsWith('[')) {
-			const bang = lastBang(out, line.ranges)
+/** The index of the last span of the chain from `at`, which `joins` extends. @internal */
+function chainEnd(at: number, joins: (next: number) => boolean): number {
+	let last = at
 
-			if (bang >= 0) out = `${out.slice(0, bang)}\\${out.slice(bang)}`
-		}
+	while (joins(last + 1)) last++
 
-		out += written
+	return last
+}
+
+/** The family that is not `family`. @internal */
+function other(family: string): Family {
+	return family === '*' ? '_' : '*'
+}
+
+/** A span of a run: the items from `index` to `end`, and their outermost mark. @internal */
+type RunSpan = { index: number; end: number; mark: Mark | undefined }
+
+/** The spans of a run. An item with no mark is a span of its own. @internal */
+function splitRun(items: readonly Item[]): RunSpan[] {
+	const spans: RunSpan[] = []
+
+	for (let index = 0; index < items.length; ) {
+		const mark = items[index]?.marks[0]
+
+		const end = mark ? spanEnd(items, index, mark) : index + 1
+
+		spans.push({ index, end, mark })
 
 		index = end
 	}
 
-	return out
+	return spans
+}
+
+/**
+ * Whether two spans side by side have no white space or line break between
+ * their delimiters.
+ *
+ * @internal
+ */
+function touches(
+	items: readonly Item[],
+	before: RunSpan | undefined,
+	after: RunSpan | undefined,
+): boolean {
+	if (!before || !after) return false
+
+	return !spaceEdge(items[before.end - 1], /\s$/) && !spaceEdge(items[after.index], /^\s/)
+}
+
+/**
+ * Writes the item at `index`, or the span of the outermost mark that starts
+ * there. Gives the output before it, with the escape of a `!` that the span
+ * needs, the written text, and the index after the span.
+ *
+ * @internal
+ */
+function write(
+	items: readonly Item[],
+	index: number,
+	out: string,
+	line: Line,
+): { out: string; written: string; end: number } {
+	const item = items[index] as Item
+
+	const mark = item.marks[0]
+
+	if (!mark) return { out, written: leaf(item.node, line), end: index + 1 }
+
+	const end = spanEnd(items, index, mark)
+
+	const inner = items.slice(index, end).map((each) => ({ ...each, marks: each.marks.slice(1) }))
+
+	const url = bareUrl(mark, inner)
+
+	const written =
+		url === undefined ? span(mark, inner, line) : bareLink(inner, url, line.links, out.length, line)
+
+	countLink(mark, written, line)
+
+	// A `!` directly before the text of a link would make the link an image. A
+	// bare URL does not start with `[`, so its offset stays.
+	if (mark.type === schema.marks.link && written.startsWith('[')) {
+		const bang = lastBang(out, line.ranges)
+
+		if (bang >= 0) return { out: `${out.slice(0, bang)}\\${out.slice(bang)}`, written, end }
+	}
+
+	return { out, written, end }
+}
+
+/**
+ * The output with `written` after it. CommonMark does not count a delimiter
+ * that has punctuation on its inner side and a letter or a digit on its outer
+ * side, such as the delimiters of `a**.b**` and of `**b.**a`. Thus that letter
+ * or digit goes as a numeric reference, such as `&#97;`, which starts and ends
+ * with punctuation and which the reader decodes. A bare URL there takes angle
+ * brackets.
+ *
+ * A bare URL is in the run of the whole textblock, because a link is the
+ * outermost mark. Thus only that run holds the offsets of {@link Line} URLs.
+ *
+ * @param closes - Whether the output ends with a closing delimiter after
+ *   punctuation.
+ * @internal
+ */
+function flank(out: string, written: string, closes: boolean, line: Line): string {
+	const top = line.depth === 1
+
+	let before = out
+
+	if (line.opens && plain(out, line.ranges) !== '') {
+		before = encodeAt(out, lastVisible(out, line.ranges), top ? 0 : undefined, line)
+
+		line.opens = false
+	}
+
+	const after = closes
+		? encodeAt(written, firstVisible(written, line.ranges), top ? out.length : undefined, line)
+		: written
+
+	return before + after
+}
+
+/**
+ * The text with the word character at `at` as a numeric reference. A
+ * character of a bare URL stays, and the URL takes angle brackets. A character
+ * that is not a word character stays.
+ *
+ * @param offset - The offset of the text in the output of the textblock, or
+ *   `undefined` in a run that holds no bare URL.
+ * @internal
+ */
+function encodeAt(text: string, at: number, offset: number | undefined, line: Line): string {
+	const point = text.codePointAt(at)
+
+	if (point === undefined || !isWordPoint(point)) return text
+
+	const url =
+		offset === undefined
+			? undefined
+			: line.urls.find((each) => offset + at >= each.at && offset + at < each.at + each.url.length)
+
+	if (url) {
+		url.angle = true
+
+		return text
+	}
+
+	const width = point > 0xffff ? 2 : 1
+
+	return `${text.slice(0, at)}&#${point};${text.slice(at + width)}`
+}
+
+/** The offset of the first character that is not an edge mark of a range, or `-1`. @internal */
+function firstVisible(text: string, ranges: RangeMarks | undefined): number {
+	let at = 0
+
+	while (at < text.length && ranges && (text[at] === ranges.open || text[at] === ranges.close)) at++
+
+	return at < text.length ? at : -1
+}
+
+/**
+ * The offset of the last character that is not an edge mark of a range, or
+ * `-1`. The offset of a pair of surrogates is the offset of its first half.
+ *
+ * @internal
+ */
+function lastVisible(text: string, ranges: RangeMarks | undefined): number {
+	let at = text.length - 1
+
+	while (at >= 0 && ranges && (text[at] === ranges.open || text[at] === ranges.close)) at--
+
+	return at > 0 && /[\uDC00-\uDFFF]/.test(text[at] ?? '') ? at - 1 : at
+}
+
+/** Whether a code point is neither white space nor punctuation in CommonMark. @internal */
+function isWordPoint(point: number): boolean {
+	return /[^\s\p{P}\p{S}]/u.test(String.fromCodePoint(point))
+}
+
+/** Whether a character is punctuation in CommonMark. @internal */
+function isPunctuation(char: string | undefined): boolean {
+	return char !== undefined && /[\p{P}\p{S}]/u.test(char)
 }
 
 /**
@@ -342,12 +636,23 @@ function leaf(node: Node, line: Line): string {
 	if (node.type === schema.nodes.raw_inline) {
 		line.start = false
 
+		line.leading = false
+
 		return node.attrs.source
 	}
 
-	const text = escapeText(node.text ?? '', line.start, line.link)
+	// The white space and the line breaks at the start of a span go before its
+	// opening delimiter. White space after a break then goes, but the text
+	// after it is after the delimiter, so a block marker in it does not count.
+	const value = node.text ?? ''
+
+	const source = line.start && line.leading ? value.replace(/^\s+/, '') : value
+
+	const text = escapeText(source, line.start && !line.leading, line.link)
 
 	if (text !== '') line.start = false
+
+	if (/\S/.test(text)) line.leading = false
 
 	return text
 }
@@ -364,7 +669,23 @@ function span(mark: Mark, inner: readonly Item[], line: Line): string {
 
 	if (mark.type === schema.marks.range) return rangeSpan(mark, inner, line)
 
-	const [open, close] = delimiters(mark)
+	const [open, close] =
+		(UNDERSCORES.has(mark.type) && line.family === '_' && UNDERSCORES.get(mark.type)) ||
+		delimiters(mark)
+
+	const nested = inner[0]?.marks[0]
+
+	// White space and line breaks after the nested span go out of this span.
+	const more = nested
+		? inner
+				.slice(spanEnd(inner, 0, nested))
+				.some((each) => !isBlank(each.node) && each.node.type !== schema.nodes.hard_break)
+		: false
+
+	line.outer =
+		UNDERSCORES.has(mark.type) && nested && UNDERSCORES.has(nested.type) && more
+			? open.charAt(0)
+			: ''
 
 	const before = line.start
 
@@ -374,11 +695,30 @@ function span(mark: Mark, inner: readonly Item[], line: Line): string {
 
 	line.link ||= mark.type === schema.marks.link
 
+	const leading = line.leading
+
+	line.leading = true
+
 	const content = run(inner, line)
 
 	line.link = link
 
+	line.leading &&= leading
+
 	const { lead, core, trail } = splitSpace(content)
+
+	// The delimiters of the span are between the content and the text around it.
+	const visible = plain(core, line.ranges)
+
+	const emphasis = DELIMITERS.has(mark.type)
+
+	// A `_` does not open after a letter or a digit, and does not close before
+	// one.
+	const word = open.startsWith('_')
+
+	line.opens = emphasis && lead === '' && (word || isStarPunctuation(visible, 0))
+
+	line.closes = emphasis && trail === '' && (word || isStarPunctuation(visible, -1))
 
 	// Whitespace at the start of a line is not text in Markdown (see `escapeText`).
 	const start = (text: string) => (before ? text.replace(/^[^\S\n]+/, '') : text)
@@ -386,6 +726,10 @@ function span(mark: Mark, inner: readonly Item[], line: Line): string {
 	// Whitespace alone at the start of a line goes, and the line still starts
 	// after it. A line break stays, and a new line starts after it.
 	if (core === '') {
+		line.opens = false
+
+		line.closes = false
+
 		if (!content.includes('\n')) line.start = before
 
 		return start(content)
@@ -452,6 +796,48 @@ export const DELIMITERS: ReadonlyMap<MarkType, string> = new Map([
 	[schema.marks.strike, '~~'],
 ])
 
+/**
+ * Whether the first (`at` 0) or the last (`at` -1) character of a written
+ * text is punctuation next to a `*` delimiter. `marked` reads a `~` there as a
+ * letter, but not an escaped `~`.
+ *
+ * @internal
+ */
+function isStarPunctuation(text: string, at: 0 | -1): boolean {
+	const char = text.at(at)
+
+	if (char === '~') return at === -1 && text.at(-2) === '\\'
+
+	return isPunctuation(char)
+}
+
+/**
+ * Whether the written text of an inline item has white space or a line break
+ * at the edge that `edge` tests. White space in code stays in the code span.
+ *
+ * @internal
+ */
+function spaceEdge(item: Item | undefined, edge: RegExp): boolean {
+	if (item?.node.type === schema.nodes.hard_break) return true
+
+	return (
+		item?.node.isText === true &&
+		edge.test(item.node.text ?? '') &&
+		!schema.marks.code.isInSet(item.marks)
+	)
+}
+
+/**
+ * The `_` delimiters of the emphasis marks that have them, which the
+ * serializer writes where a `*` does not count (see {@link families}).
+ *
+ * @internal
+ */
+const UNDERSCORES: ReadonlyMap<MarkType, readonly [string, string]> = new Map([
+	[schema.marks.strong, ['__', '__']],
+	[schema.marks.em, ['_', '_']],
+])
+
 /** The opening and the closing delimiter of a mark. @internal */
 function delimiters(mark: Mark): readonly [string, string] {
 	if (mark.type !== schema.marks.link) {
@@ -506,6 +892,8 @@ function codeLine(inner: readonly Item[], line: Line): string {
 
 	line.start = false
 
+	line.leading = false
+
 	const ticks = '`'.repeat(longestRun(code, '`') + 1)
 
 	const pad =
@@ -540,6 +928,12 @@ function rangeSpan(mark: Mark, inner: readonly Item[], line: Line): string {
 	const content = run(inner, line)
 
 	const { lead, core, trail } = splitSpace(content)
+
+	// White space at an edge of the piece is between it and the text around
+	// it, so a delimiter at that edge counts.
+	line.opens &&= lead === '' && core !== ''
+
+	line.closes &&= trail === '' && core !== ''
 
 	return core === '' ? content : `${lead}${markPiece(mark, core, line)}${trail}`
 }
