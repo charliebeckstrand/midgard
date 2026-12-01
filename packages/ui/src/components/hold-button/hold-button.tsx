@@ -202,6 +202,11 @@ export function HoldButton({
 	// activation of this one.
 	const locked = useControlLock() && lockable
 
+	// A button that disables while it has the focus keeps the focus (`Button`),
+	// so its keys still come here. The disable ends the confirm step, as a blur
+	// does.
+	if (disabled && armed) setArmed(false)
+
 	// A quick press sends a native click after the pointer pair, and Enter sends
 	// one on keydown. Cancel it, or a `submit` or `reset` button acts on its
 	// form before the hold completes. A locked scope replaces this handler, so
@@ -249,7 +254,7 @@ export function HoldButton({
 		// The press that follows an early release completes the action and
 		// starts no hold. A locked scope cancels it, as it cancels a click.
 		if (armed) {
-			if (!locked) handleHoldComplete()
+			if (!locked && !disabled) handleHoldComplete()
 
 			return
 		}
