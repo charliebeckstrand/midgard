@@ -4,7 +4,7 @@ import { type Context as ReactContext, createContext as reactCreateContext, use 
 
 const MISSING = Symbol('createContext.missing')
 
-type Options<T> = { default: T } | { error: string }
+type Options<T> = { default: T } | { error: string } | { within: string }
 
 /**
  * Creates a typed context and its consumer hook. The Context itself is the
@@ -16,6 +16,10 @@ type Options<T> = { default: T } | { error: string }
  * - With `{ default }`, the hook returns the default when used outside a
  *   provider; for optional / ambient context (Glass, Skeleton, Headless,
  *   Density, Control, etc.).
+ * - With `{ within }`, the hook still throws when used outside a provider, and
+ *   the message names that wrapper in place of the context. That is for a unit
+ *   that splits its state into several contexts with names of their own, such
+ *   as `MenuState` and `MenuPointer`: the developer must add `<Menu>`.
  * - With `{ error }`, the hook still throws when used outside a provider, with
  *   the supplied message instead of the default template. That covers the case
  *   where the consumer name (e.g. `PanelClose`) differs from the wrapper the
@@ -60,12 +64,17 @@ export function createContext<T>(name: string, options?: Options<T>): [ReactCont
 	// React DevTools shows the context as `<${name}>`.
 	Context.displayName = name
 
+	// The component that provides the context, which a missing-provider error names.
+	const wrapper = options && 'within' in options ? options.within : name
+
 	function useContextValue(): T {
 		const value = use(Context)
 
 		if (value === MISSING) {
 			throw new Error(
-				options && 'error' in options ? options.error : `use${name} must be used within <${name}>`,
+				options && 'error' in options
+					? options.error
+					: `use${name} must be used within <${wrapper}>`,
 			)
 		}
 

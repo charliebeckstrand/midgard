@@ -9,7 +9,7 @@ import { cn, createContext, announce } from 'ui/core'
 | Export | Summary |
 |---|---|
 | `cn` | Class composer: `clsx` plus `tailwind-merge` extended with the density utilities, memoized on its arguments. |
-| `createContext` | Creates a typed React 19 context and its consumer hook; throws, defaults, or custom-errors outside a provider. |
+| `createContext` | Creates a typed React 19 context and its consumer hook. Outside a provider, the hook throws, gives a default, or throws an error that names the wrapper (`within`) or that the caller gives. |
 | `Severity` *(type)* | Field validation / status severity: `'error' \| 'warning' \| 'success'`. |
 | `dataAttr` | Coerces a boolean flag to `''` / `undefined` for a spread-safe `data-*` presence attribute. |
 | `ariaAttr` | Coerces a boolean flag to `true` / `undefined` for a spread-safe ARIA boolean attribute. |

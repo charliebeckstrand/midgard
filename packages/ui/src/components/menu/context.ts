@@ -59,9 +59,11 @@ type MenuActionsValue = {
 	openAt: (element: Element | null, clientX: number, clientY: number) => void
 }
 
-export const [MenuStateContext, useMenuState] = createContext<MenuStateValue>('MenuState')
+export const [MenuStateContext, useMenuState] = createContext<MenuStateValue>('MenuState', {
+	within: 'Menu',
+})
 
-const menuActions = createContext<MenuActionsValue>('MenuActions')
+const menuActions = createContext<MenuActionsValue>('MenuActions', { within: 'Menu' })
 
 /** The open-state actions and refs of the enclosing {@link Menu}, which {@link useMenuActions} reads. */
 export const MenuActionsContext = menuActions[0]
@@ -157,7 +159,9 @@ export type MenuPointerValue = {
 	registerPanel: (subKey: string, node: HTMLElement | null) => void
 }
 
-export const [MenuPointerContext, useMenuPointer] = createContext<MenuPointerValue>('MenuPointer')
+export const [MenuPointerContext, useMenuPointer] = createContext<MenuPointerValue>('MenuPointer', {
+	within: 'Menu',
+})
 
 /** The submenu open at one menu level. */
 export type MenuOpenSub = {
@@ -176,4 +180,6 @@ export type MenuOpenSub = {
  * {@link MenuActionsContext}, and for the same reason. This is the one value
  * that changes as the pointer sweeps, and only a {@link MenuSub} needs it.
  */
-export const [MenuOpenSubContext, useMenuOpenSub] = createContext<MenuOpenSub>('MenuOpenSub')
+export const [MenuOpenSubContext, useMenuOpenSub] = createContext<MenuOpenSub>('MenuOpenSub', {
+	within: 'Menu',
+})

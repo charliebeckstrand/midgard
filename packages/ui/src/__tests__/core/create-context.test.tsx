@@ -28,6 +28,12 @@ describe('createContext', () => {
 		expect(renderHook(() => useValue()).result.current).toBe(false)
 	})
 
+	it('within option names the wrapper in the thrown message', () => {
+		const [, useValue] = createContext<string>('MenuState', { within: 'Menu' })
+
+		expect(() => renderHook(() => useValue())).toThrow('useMenuState must be used within <Menu>')
+	})
+
 	it('error option overrides the default thrown message', () => {
 		const [, useValue] = createContext<string>('Dialog', { error: 'wrap me in <Surrounding>' })
 

@@ -39,5 +39,7 @@ export const [PopoverContext, usePopoverContext] = createContext<PopoverContextV
  * while the panel is open. Only the panel reads them, so the trigger stays out
  * of each `autoUpdate` tick.
  */
-export const [PopoverPositionContext, usePopoverPosition] =
-	createContext<PopoverPositionValue>('PopoverPosition')
+export const [PopoverPositionContext, usePopoverPosition] = createContext<PopoverPositionValue>(
+	'PopoverPosition',
+	{ within: 'Popover' },
+)
