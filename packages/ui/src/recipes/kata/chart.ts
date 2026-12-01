@@ -1,19 +1,19 @@
 /**
  * Chart kata: the sheet of every chart in the chart module. Many files read
  * it with no call, so it stays a plain object. The series palette, the shared
- * inks, the readout touch posture, and the reveal motion come from the kiso
- * `zu` bundle, which the map kata reads too. This sheet adds the chart's own
+ * inks, and the readout touch posture come from the kiso `zu` bundle, which
+ * the map kata reads too. The reveal motion comes from `ugoki`. This sheet adds the chart's own
  * chrome: the axis title, the tick labels, the marker stroke, the focus ring,
  * and the spark posture.
  */
 
 import { defineScale } from '../../core/density'
 import { mode } from '../../core/recipe'
-import { dan, iro, kokkaku, type SeriesSlot, sen, zu } from '../kiso'
+import { dan, iro, kokkaku, type SeriesSlot, sen, ugoki, zu } from '../kiso'
 
 const { text } = iro
 
-const { palette, ink, touch, motion } = zu
+const { palette, ink, touch } = zu
 
 /** The muted ink of SVG text: a tick label and an axis title. */
 const mutedFill = mode('fill-zinc-500', 'dark:fill-zinc-400')
@@ -216,8 +216,8 @@ export const k = {
 		 */
 		tap: ['touch-manipulation'],
 	},
-	/** Motion vocabulary for the mount reveals, from `zu`. `chart-motion.ts` composes the chart's timings from it. */
-	motion,
+	/** Motion vocabulary for the mount reveals, from `ugoki`. `chart-motion.ts` composes the chart's timings from it. */
+	motion: { mark: ugoki.mark, duration: ugoki.duration, ease: ugoki.ease },
 	skeleton: kokkaku.chart,
 } as const
 

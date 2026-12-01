@@ -7,7 +7,7 @@ import { frames, present } from '../../helpers'
 // The panels and the ring reads of `tab-panel-focus-ring.test.tsx` and of its
 // forced half, `forced/tab-panel-focus-ring.test.tsx`.
 
-interface Edges {
+type Edges = {
 	left: number
 	top: number
 	right: number
@@ -15,7 +15,7 @@ interface Edges {
 }
 
 /** A box that the ring paints, how far the ring goes out of it, and the boxes that clip it. */
-interface RingPart {
+type RingPart = {
 	box: Edges
 	reach: number
 	frames: Edges[]

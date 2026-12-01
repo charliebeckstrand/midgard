@@ -1140,7 +1140,7 @@ describe('reference lines in the legend', () => {
 
 		expect(chip?.tagName).toBe('BUTTON')
 
-		expect(chip?.getAttribute('aria-pressed')).toBe('true')
+		expect(chip).toBePressed()
 
 		const marks = () => bySlot(container, 'chart-marks')?.getAttribute('class') ?? ''
 
@@ -1166,21 +1166,21 @@ describe('reference lines in the legend', () => {
 		// The rule draws and the chip reads pressed while it is shown.
 		expect(allBySlot(container, 'chart-reference-line')).toHaveLength(1)
 
-		expect(chip().getAttribute('aria-pressed')).toBe('true')
+		expect(chip()).toBePressed()
 
 		await user.click(chip())
 
 		// Clicking pulls the rule from the plot and un-presses the chip.
 		expect(allBySlot(container, 'chart-reference-line')).toHaveLength(0)
 
-		expect(chip().getAttribute('aria-pressed')).toBe('false')
+		expect(chip()).toBeUnpressed()
 
 		await user.click(chip())
 
 		// Clicking again brings the rule back.
 		expect(allBySlot(container, 'chart-reference-line')).toHaveLength(1)
 
-		expect(chip().getAttribute('aria-pressed')).toBe('true')
+		expect(chip()).toBePressed()
 	})
 
 	it('keeps a toggled-off rule off when an earlier rule leaves the prop', async () => {
@@ -1777,7 +1777,7 @@ describe('reference lines that the legend names', () => {
 
 		expect(note.closest('[data-slot="chart-legend-note"]')).not.toBeNull()
 
-		expect(note.getAttribute('aria-pressed')).toBe('true')
+		expect(note).toBePressed()
 
 		expect(note).not.toHaveAttribute('aria-labelledby')
 
@@ -1819,13 +1819,13 @@ describe('reference lines that the legend names', () => {
 
 		expect(allBySlot(container, 'chart-reference-line')).toHaveLength(0)
 
-		expect(note().getAttribute('aria-pressed')).toBe('false')
+		expect(note()).toBeUnpressed()
 
 		await user.click(note())
 
 		expect(allBySlot(container, 'chart-reference-line')).toHaveLength(1)
 
-		expect(note().getAttribute('aria-pressed')).toBe('true')
+		expect(note()).toBePressed()
 	})
 
 	it('shows the notes of a side panel in its References section', () => {
@@ -1907,13 +1907,13 @@ describe('reference lines that the legend names', () => {
 
 		expect(allBySlot(container, 'chart-reference-line')).toHaveLength(0)
 
-		expect(note().getAttribute('aria-pressed')).toBe('false')
+		expect(note()).toBeUnpressed()
 
 		await user.click(note())
 
 		expect(allBySlot(container, 'chart-reference-line')).toHaveLength(1)
 
-		expect(note().getAttribute('aria-pressed')).toBe('true')
+		expect(note()).toBePressed()
 	})
 
 	it('takes no toolbar and no pointer on the notes of an inert legend', () => {

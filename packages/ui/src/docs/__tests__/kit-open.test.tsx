@@ -51,7 +51,7 @@ describe('ExampleFrame', () => {
 
 		expect(container.querySelector('[data-slot="collapse-panel"]')).toBeNull()
 
-		expect(trigger.getAttribute('aria-expanded')).toBe('false')
+		expect(trigger).toBeCollapsed()
 
 		code.resolve({
 			code: 'const answer = 42',

@@ -5,7 +5,7 @@ import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { budget } from './wall-clock'
 
 /** The options of a sampler. */
-interface SampleOptions {
+type SampleOptions = {
 	/**
 	 * The wall-clock time, in milliseconds, after which the sampler throws.
 	 *
@@ -52,7 +52,7 @@ export async function sampleUntil<T>(
 }
 
 /** The options of {@link settledValue}. */
-interface SettleOptions extends SampleOptions {
+type SettleOptions = SampleOptions & {
 	/**
 	 * The number of frames in a row in which the read must not change.
 	 *

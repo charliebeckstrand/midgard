@@ -160,7 +160,7 @@ describe('chart stacked legend row cap (real browser)', () => {
 
 		const target = switches[0] as HTMLButtonElement
 
-		expect(target.getAttribute('aria-pressed')).toBe('true')
+		expect(target).toBePressed()
 
 		// Toggling a panel switch drives the same series-hidden set the row's switches
 		// do: the switch reads off, and one grouped bar per category drops from the
@@ -176,7 +176,7 @@ describe('chart stacked legend row cap (real browser)', () => {
 
 		await userEvent.click(target)
 
-		await waitFor(() => expect(target.getAttribute('aria-pressed')).toBe('false'))
+		await waitFor(() => expect(target).toBeUnpressed())
 
 		expect(barCount()).toBe(barsBefore - 2)
 

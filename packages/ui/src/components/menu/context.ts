@@ -59,9 +59,11 @@ type MenuActionsValue = {
 	openAt: (element: Element | null, clientX: number, clientY: number) => void
 }
 
-export const [MenuStateContext, useMenuState] = createContext<MenuStateValue>('Menu')
+export const [MenuStateContext, useMenuState] = createContext<MenuStateValue>('MenuState', {
+	within: 'Menu',
+})
 
-const menuActions = createContext<MenuActionsValue>('Menu')
+const menuActions = createContext<MenuActionsValue>('MenuActions', { within: 'Menu' })
 
 /** The open-state actions and refs of the enclosing {@link Menu}, which {@link useMenuActions} reads. */
 export const MenuActionsContext = menuActions[0]
@@ -86,7 +88,9 @@ export const useMenuActions = menuActions[1]
  * Defaulted rather than required, so a panel composed outside a `Menu` grows to
  * its content the way an enclosed one does.
  */
-export const [MenuCappedContext, useMenuCapped] = createContext<boolean>('Menu', { default: false })
+export const [MenuCappedContext, useMenuCapped] = createContext<boolean>('MenuCapped', {
+	default: false,
+})
 
 /**
  * Whether the panel of the enclosing {@link MenuContent} is glass, from its
@@ -99,7 +103,7 @@ export const [MenuCappedContext, useMenuCapped] = createContext<boolean>('Menu',
  * {@link MenuCappedContext} is: {@link MenuContent} sets the value, not the
  * {@link Menu}.
  */
-export const [MenuGlassContext, useMenuGlass] = createContext<boolean | undefined>('Menu', {
+export const [MenuGlassContext, useMenuGlass] = createContext<boolean | undefined>('MenuGlass', {
 	default: undefined,
 })
 
@@ -155,7 +159,9 @@ export type MenuPointerValue = {
 	registerPanel: (subKey: string, node: HTMLElement | null) => void
 }
 
-export const [MenuPointerContext, useMenuPointer] = createContext<MenuPointerValue>('Menu')
+export const [MenuPointerContext, useMenuPointer] = createContext<MenuPointerValue>('MenuPointer', {
+	within: 'Menu',
+})
 
 /** The submenu open at one menu level. */
 export type MenuOpenSub = {
@@ -174,4 +180,6 @@ export type MenuOpenSub = {
  * {@link MenuActionsContext}, and for the same reason. This is the one value
  * that changes as the pointer sweeps, and only a {@link MenuSub} needs it.
  */
-export const [MenuOpenSubContext, useMenuOpenSub] = createContext<MenuOpenSub>('Menu')
+export const [MenuOpenSubContext, useMenuOpenSub] = createContext<MenuOpenSub>('MenuOpenSub', {
+	within: 'Menu',
+})

@@ -1811,7 +1811,7 @@ describe('MapPlat legend reporting', () => {
 
 		fireEvent.click(east as HTMLButtonElement)
 
-		expect(east?.getAttribute('aria-pressed')).toBe('true')
+		expect(east).toBePressed()
 	})
 
 	it('hides the same groups on a second plat that takes the reported set', () => {

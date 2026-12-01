@@ -1,8 +1,7 @@
 /**
  * Map kata: the sheet of the geography map module. Many files read it with no
  * call, so it stays a plain object. The series palette, frame inks, readout
- * inks, readout touch posture, and reveal motion come from the kiso `zu`
- * bundle, which the chart kata reads too. The two data-viz modules read as one color system, and the
+ * inks, and readout touch posture come from the kiso `zu` bundle, which the chart kata reads too. The two data-viz modules read as one color system, and the
  * CVD-validated slot order must never fork. The map's own tokens sit beside
  * them:
  *
@@ -15,7 +14,7 @@
 import { mode } from '../../core/recipe'
 import { dan, hannou, kokkaku, narabi, omote, type SeriesSlot, sen, ugoki, zu } from '../kiso'
 
-const { palette, ink, touch, motion } = zu
+const { palette, ink, touch } = zu
 
 /** A named map mark color: the eight categorical data-viz slots plus `zinc`. */
 export type MapSeriesColor = SeriesSlot
@@ -460,8 +459,11 @@ export const k = {
 		/** The edge of the view: the selection ink, which holds its contrast on each fill. */
 		view: [...ink.selected, 'fill-none'],
 	},
-	/** Motion vocabulary for the mount reveals, from `zu`, so the two modules' reveals never drift. */
-	motion,
+	/**
+	 * Motion vocabulary for the mount reveals, from `ugoki`. The chart takes the
+	 * same `mark` family, so the reveals of the two modules do not drift.
+	 */
+	motion: { mark: ugoki.mark, duration: ugoki.duration, ease: ugoki.ease, instant: ugoki.instant },
 	skeleton: {
 		base: kokkaku.map.base,
 		aspect: kokkaku.map.aspect,

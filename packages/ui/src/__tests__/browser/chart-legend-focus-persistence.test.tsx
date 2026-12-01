@@ -153,10 +153,10 @@ describe('chart legend focus persistence (real browser)', () => {
 		expect(document.activeElement).toBe(chip)
 
 		await userEvent.keyboard(' ')
-		await waitFor(() => expect(chip.getAttribute('aria-pressed')).toBe('false'))
+		await waitFor(() => expect(chip).toBeUnpressed())
 
 		await userEvent.keyboard(' ')
-		await waitFor(() => expect(chip.getAttribute('aria-pressed')).toBe('true'))
+		await waitFor(() => expect(chip).toBePressed())
 		await waitFor(() => expect(marksReceded(container)).toBe(true))
 
 		// The keyboard toggle wrote no pointer, so the recede follows the focus.

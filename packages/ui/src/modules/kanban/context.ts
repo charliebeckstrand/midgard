@@ -99,8 +99,10 @@ export type KanbanDragStateValue = {
  * @returns The enclosing {@link KanbanDragStateValue}.
  * @throws When no `<Kanban>` is mounted above the caller.
  */
-export const [KanbanDragStateContext, useKanbanDragState] =
-	createContext<KanbanDragStateValue>('Kanban')
+export const [KanbanDragStateContext, useKanbanDragState] = createContext<KanbanDragStateValue>(
+	'KanbanDragState',
+	{ within: 'Kanban' },
+)
 
 /** Per-column state shared with its cards and title: the title-slot registrar driving `aria-labelledby`, and the card keys of the column. */
 export type KanbanColumnContextValue = {

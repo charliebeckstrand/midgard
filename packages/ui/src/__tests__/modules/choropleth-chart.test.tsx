@@ -163,7 +163,7 @@ describe('ChoroplethChart', () => {
 
 		const [top] = allBySlot(container, 'map-legend-item')
 
-		expect(top?.getAttribute('aria-pressed')).toBe('false')
+		expect(top).toBeUnpressed()
 	})
 
 	it('pulses the regions while the values load, and not once they are in', () => {

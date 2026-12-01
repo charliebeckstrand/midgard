@@ -17,8 +17,10 @@ import type { DashboardStepHandlers } from './use-dashboard-steps'
  *
  * @internal
  */
-export const [DashboardStoreContext, useDashboardStoreContext] =
-	createContext<DashboardStore>('Dashboard')
+export const [DashboardStoreContext, useDashboardStoreContext] = createContext<DashboardStore>(
+	'DashboardStore',
+	{ within: 'Dashboard' },
+)
 
 /**
  * The commands that a tile sends to the nearest `Dashboard`: the resize
@@ -38,16 +40,20 @@ export type DashboardActions = DashboardResizeHandlers &
 	}
 
 /** @internal */
-export const [DashboardActionsContext, useDashboardActions] =
-	createContext<DashboardActions>('Dashboard')
+export const [DashboardActionsContext, useDashboardActions] = createContext<DashboardActions>(
+	'DashboardActions',
+	{ within: 'Dashboard' },
+)
 
 /**
  * The heading level of each tile title in the nearest `Dashboard`.
  *
  * @internal
  */
-export const [DashboardTitleLevelContext, useDashboardTitleLevel] =
-	createContext<HeadingLevel>('Dashboard')
+export const [DashboardTitleLevelContext, useDashboardTitleLevel] = createContext<HeadingLevel>(
+	'DashboardTitleLevel',
+	{ within: 'Dashboard' },
+)
 
 /**
  * The id of the tile that encloses the reader, or `null` outside any tile. The

@@ -74,8 +74,10 @@ export type TooltipTriggerValue = Pick<
 	echo: boolean
 }
 
-export const [TooltipTriggerContext, useTooltipTriggerContext] =
-	createContext<TooltipTriggerValue>('Tooltip')
+export const [TooltipTriggerContext, useTooltipTriggerContext] = createContext<TooltipTriggerValue>(
+	'TooltipTrigger',
+	{ within: 'Tooltip' },
+)
 
 /** The store of the nearest `<TooltipGroup>`, or `null` outside a group. */
 export const [TooltipGroupContext, useTooltipGroup] = createContext<TooltipGroupStore | null>(
