@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from 'react'
 import { cn } from 'ui/core'
 import { useLink } from 'ui/primitives/link'
-import { ReducedMotion } from 'ui/primitives/reduced-motion'
-import * as m from '../../primitives/reduced-motion/reduced-motion-elements.ts'
+import { MotionRoot } from 'ui/primitives/motion'
+import * as m from '../../primitives/motion/motion-elements.ts'
 import { ugoki } from '../../recipes/kiso/index.ts'
 
 /** Props for {@link HashAnchor}. */
@@ -39,7 +39,7 @@ const MARK = "inline-block text-blue-600 dark:text-blue-500 before:me-1.5 before
  * With `reveal`, the mark shows only on keyboard focus and on hover. The mark
  * fades in, and its slot opens, so the text moves to the inline end. The mark
  * and the move show the focus. A touch has no hover, so a tap does not show
- * the mark. Under reduced motion, the `ReducedMotion` root makes the slot open
+ * the mark. Under reduced motion, the `MotionRoot` makes the slot open
  * at once, because Motion skips a tween of the width, and only the fade plays.
  */
 export function HashAnchor({ to, reveal = false, children }: HashAnchorProps) {
@@ -83,7 +83,7 @@ function RevealAnchor({ to, children }: Omit<HashAnchorProps, 'reveal'>) {
 			onPointerEnter={(event) => setHovered(event.pointerType !== 'touch')}
 			onPointerLeave={() => setHovered(false)}
 		>
-			<ReducedMotion>
+			<MotionRoot>
 				<m.span
 					aria-hidden
 					className={MARK}
@@ -91,7 +91,7 @@ function RevealAnchor({ to, children }: Omit<HashAnchorProps, 'reveal'>) {
 					animate={shown ? { width: 'auto', opacity: 1 } : { width: 0, opacity: 0 }}
 					transition={ugoki.glide}
 				/>
-			</ReducedMotion>
+			</MotionRoot>
 			{children}
 		</LinkComponent>
 	)

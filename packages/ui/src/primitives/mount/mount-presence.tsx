@@ -1,13 +1,45 @@
 'use client'
 
-import { AnimatePresence } from 'motion/react'
+import { AnimatePresence, type HTMLMotionProps } from 'motion/react'
 import { type ReactNode, useEffect, useRef } from 'react'
+import { MotionRoot } from '../motion'
 import { useMotionHeightHost } from '../motion/context'
-import { type HeldMotionPreset, heldMotionProps, heldMotionTargets } from '../motion/motion-held'
-import { ReducedMotion } from '../reduced-motion'
 import { MountHold } from './mount-hold'
 import { MountKeepValues } from './mount-keep-values'
+import { heldMotion, heldTargets } from './mount-presence-motion'
 import type { MountHoldState } from './use-mount'
+
+/** The Motion props of an animated `div`. */
+type DivMotion = HTMLMotionProps<'div'>
+
+/**
+ * The preset of a recipe that a disclosure panel animates with: the
+ * enter/exit triple of `AnimatePresence` and its transition.
+ *
+ * @internal
+ */
+export type MountPresencePreset = {
+	initial: NonNullable<DivMotion['initial']>
+	animate: NonNullable<DivMotion['animate']>
+	exit: NonNullable<DivMotion['exit']>
+	transition: NonNullable<DivMotion['transition']>
+}
+
+/**
+ * The props of a motion element inside a panel, such as content that moves in
+ * the panel.
+ *
+ * @internal
+ */
+export type MountPresenceTargets = Pick<DivMotion, 'initial' | 'animate' | 'exit' | 'transition'>
+
+/**
+ * The props that `MountPresence` gives to the motion element of a panel.
+ *
+ * @internal
+ */
+export type MountPresenceMotion = MountPresenceTargets &
+	Pick<DivMotion, 'inert' | 'onAnimationStart' | 'onAnimationComplete'>
 
 /** Props for {@link MountPresence}. */
 export type MountPresenceProps = {
@@ -15,18 +47,21 @@ export type MountPresenceProps = {
 	open: boolean
 	/** The panel's hold, from a deferred `useMountHold`. */
 	hold: MountHoldState
-	/** The recipe's enter/exit preset of the panel. */
-	preset: HeldMotionPreset
+	/** The enter/exit preset of the recipe of the panel. */
+	preset: MountPresencePreset
 	/** Name for the Activity boundary of a held panel, surfaced in React DevTools. */
 	name: string
 	/** The arrival gate's completion handler, if the panel has one. */
-	onAnimationComplete?: (definition: unknown) => void
+	onAnimationComplete?: MountPresenceMotion['onAnimationComplete']
 	/**
 	 * Renders the panel. Spread `motionProps` onto the motion element of the
 	 * panel. `targets` gives the props of a motion element inside the panel from
 	 * its own preset, such as content that moves in the panel.
 	 */
-	children: (motionProps: object, targets: (preset: HeldMotionPreset) => object) => ReactNode
+	children: (
+		motionProps: MountPresenceMotion,
+		targets: (preset: MountPresencePreset) => MountPresenceTargets,
+	) => ReactNode
 }
 
 /**
@@ -64,7 +99,7 @@ function useHeightMove() {
 }
 
 /** The props of an inner motion element of an unheld panel: its whole preset. */
-const wholePreset = (preset: HeldMotionPreset) => preset
+const wholePreset = (preset: MountPresencePreset): MountPresenceTargets => preset
 
 /**
  * The animated presence of a disclosure panel under a `mount` policy.
@@ -72,7 +107,7 @@ const wholePreset = (preset: HeldMotionPreset) => preset
  * `active` unmounts the closed panel, so its exit rides `AnimatePresence` and
  * the enter/exit pair of the preset applies as written. A held panel stays
  * mounted in {@link MountHold}, and animates between its open and closed states
- * in place through {@link heldMotionProps}. It rests only once the closing
+ * in place through {@link heldMotion}. It rests only once the closing
  * transition lands, because `display: none` cannot animate.
  *
  * When an enclosing `<Activity>` shows an open panel again, the panel keeps its
@@ -95,7 +130,7 @@ export function MountPresence({
 }: MountPresenceProps) {
 	const move = useHeightMove()
 
-	const landed = (definition: unknown) => {
+	const landed: NonNullable<MountPresenceMotion['onAnimationComplete']> = (definition) => {
 		move.land()
 
 		onAnimationComplete?.(definition)
@@ -103,7 +138,7 @@ export function MountPresence({
 
 	if (!hold.held) {
 		return (
-			<ReducedMotion>
+			<MotionRoot>
 				<AnimatePresence initial={false}>
 					{open && (
 						<MountKeepValues key="panel">
@@ -121,20 +156,20 @@ export function MountPresence({
 						</MountKeepValues>
 					)}
 				</AnimatePresence>
-			</ReducedMotion>
+			</MotionRoot>
 		)
 	}
 
 	if (!hold.present) return null
 
 	return (
-		<ReducedMotion>
+		<MotionRoot>
 			<MountHold hold={hold} name={name}>
 				{children(
-					{ ...heldMotionProps(preset, open, hold, landed), onAnimationStart: move.start },
-					(inner) => heldMotionTargets(inner, open, hold),
+					{ ...heldMotion(preset, open, hold, landed), onAnimationStart: move.start },
+					(inner) => heldTargets(inner, open, hold),
 				)}
 			</MountHold>
-		</ReducedMotion>
+		</MotionRoot>
 	)
 }

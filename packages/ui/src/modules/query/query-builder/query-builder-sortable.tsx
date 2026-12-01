@@ -517,7 +517,7 @@ export function QueryBuilderSortable({
 	return (
 		<>
 			{/* `Reorder` renders the full `motion` element. A strict `LazyMotion` of a
-			`ReducedMotion` root above the builder throws in development, so this
+			`MotionRoot` above the builder throws in development, so this
 			`LazyMotion` is not strict. `Reorder` already loads each feature of `domMax`,
 			so the bundle adds no code. */}
 			<LazyMotion features={domMax}>

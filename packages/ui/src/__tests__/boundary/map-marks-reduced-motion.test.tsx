@@ -2,7 +2,7 @@ import type { MotionValue } from 'motion/react'
 import { describe, expect, it, vi } from 'vitest'
 import { MapDot, MapDotCount, MapDotRing } from '../../modules/map/map-dot'
 import { MapLine } from '../../modules/map/map-line'
-import { ReducedMotionContext } from '../../primitives/reduced-motion/context'
+import { ReducedMotionContext } from '../../primitives/motion/context'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { renderUI, stubMatchMedia } from '../helpers'
 

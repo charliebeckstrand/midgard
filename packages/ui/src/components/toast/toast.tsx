@@ -11,8 +11,8 @@ import { useDirectionScope } from '../../primitives/direction/context'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
+import { MotionRoot } from '../../primitives/motion'
 import { usePortalContainer } from '../../primitives/portal/context'
-import { ReducedMotion } from '../../primitives/reduced-motion'
 import { k } from '../../recipes/kata/toast'
 import { subscribeDocumentEvent } from '../../utilities/document-listener'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
@@ -177,7 +177,7 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 
 	return createPortal(
 		// `layout`: each toast FLIPs into the slot of a toast that leaves.
-		<ReducedMotion layout>
+		<MotionRoot layout>
 			{/* A named `section` is a `region` landmark. The viewport is not a live
 			    region: each toast carries its own `role` (status / alert) mapping
 			    severity to politeness directly. */}
@@ -233,7 +233,7 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 					</AnimatePresence>
 				</ol>
 			</section>
-		</ReducedMotion>,
+		</MotionRoot>,
 		portalContainer ?? document.body,
 	)
 }

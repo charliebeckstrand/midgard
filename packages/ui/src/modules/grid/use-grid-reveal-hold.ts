@@ -1,8 +1,8 @@
 'use client'
 
 import { type TransitionEvent, use, useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import { ReducedMotionContext } from '../../primitives/motion/context'
 import { type MountHoldState, useMountHold } from '../../primitives/mount/use-mount'
-import { ReducedMotionContext } from '../../primitives/reduced-motion/context'
 import { forceStyleFlush } from '../../utilities/force-style-flush'
 import {
 	matchesMediaQuery,

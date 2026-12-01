@@ -35,7 +35,7 @@ type ListReorderGroupProps = Omit<
  * The `<ul>` of a reorderable {@link List}: a Motion `Reorder.Group`.
  *
  * @remarks `Reorder` renders the full `motion` element. A strict `LazyMotion` of
- * a `ReducedMotion` root above the list throws in development, so this
+ * a `MotionRoot` above the list throws in development, so this
  * `LazyMotion` is not strict. `Reorder` already loads each feature of `domMax`,
  * so the bundle adds no code.
  */

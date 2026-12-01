@@ -5,8 +5,8 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useIntl } from '../../primitives/intl/context'
-import { ReducedMotion } from '../../primitives/reduced-motion'
-import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
+import { MotionRoot } from '../../primitives/motion'
+import * as m from '../../primitives/motion/motion-elements'
 import { k, type ProgressGaugeVariants } from '../../recipes/kata/progress'
 import type { AccessibleName } from '../../types/accessible-name'
 import { hasContent } from '../../utilities/children'
@@ -196,8 +196,8 @@ function ContinuousRing({
 				className={k().gauge.track}
 			/>
 
-			{/* Fill. The `m` circle animates with the features that a `ReducedMotion` root loads. */}
-			<ReducedMotion>
+			{/* Fill. The `m` circle animates with the features that a `MotionRoot` loads. */}
+			<MotionRoot>
 				<m.circle
 					cx={GAUGE_VIEW_BOX / 2}
 					cy={GAUGE_VIEW_BOX / 2}
@@ -212,7 +212,7 @@ function ContinuousRing({
 					animate={{ strokeDashoffset: offset }}
 					transition={still ? k.still : k.spring}
 				/>
-			</ReducedMotion>
+			</MotionRoot>
 		</>
 	)
 }
@@ -264,8 +264,8 @@ function SteppedRing({
 				<circle key={index} {...arc(index)} className={k().gauge.track} />
 			))}
 
-			{/* Fill. The `m` circles animate with the features that a `ReducedMotion` root loads. */}
-			<ReducedMotion>
+			{/* Fill. The `m` circles animate with the features that a `MotionRoot` loads. */}
+			<MotionRoot>
 				{indexes.map((index) => {
 					const share = stepShare(index, level)
 
@@ -294,7 +294,7 @@ function SteppedRing({
 						/>
 					)
 				})}
-			</ReducedMotion>
+			</MotionRoot>
 		</>
 	)
 }

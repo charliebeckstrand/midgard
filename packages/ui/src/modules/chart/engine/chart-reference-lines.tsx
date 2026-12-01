@@ -6,8 +6,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/too
 import { cn } from '../../../core/cn'
 import { dataAttr } from '../../../core/data-attr'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
-import { ReducedMotion } from '../../../primitives/reduced-motion'
-import * as m from '../../../primitives/reduced-motion/reduced-motion-elements'
+import { MotionRoot } from '../../../primitives/motion'
+import * as m from '../../../primitives/motion/motion-elements'
 import { k } from '../../../recipes/kata/chart'
 import {
 	type ChartPaint,
@@ -76,7 +76,7 @@ export type ChartReferenceLinesProps = {
 	 * baseline to its value. It slides in the direction the value points, on the
 	 * same beat as the marks. That is the way the matching bar grows: up or down
 	 * (vertical), and right or left (horizontal). Honors `prefers-reduced-motion`
-	 * through {@link ReducedMotion}.
+	 * through {@link MotionRoot}.
 	 * @defaultValue false
 	 */
 	animate?: boolean
@@ -845,7 +845,7 @@ function RulePresence({
  * instead of at every call site. The rules take no pointer of their own: the
  * hit area of the chart resolves them with the lines ({@link thinMarksAt}). Under `animate` each rule rises along the
  * value axis from the baseline to its value ({@link referenceRise}). A
- * {@link ReducedMotion} around it settles it at rest for a reduced-motion
+ * {@link MotionRoot} around it settles it at rest for a reduced-motion
  * preference. Under `labels` each rule carries a standing label on it
  * and drops the hover tooltip: the `labels.references` mode. The chart
  * places the labels ({@link placeReferenceLabels}), so no two overlap, and a rule
@@ -966,7 +966,7 @@ export function ChartReferenceLines({
 		</g>
 	)
 
-	return animate ? <ReducedMotion>{group}</ReducedMotion> : group
+	return animate ? <MotionRoot>{group}</MotionRoot> : group
 }
 
 /** Props for {@link ChartReferenceList}. @internal */

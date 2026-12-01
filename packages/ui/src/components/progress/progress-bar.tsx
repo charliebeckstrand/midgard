@@ -6,8 +6,8 @@ import { useAriaIds } from '../../hooks/use-aria-ids'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
-import { ReducedMotion } from '../../primitives/reduced-motion'
-import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
+import { MotionRoot } from '../../primitives/motion'
+import * as m from '../../primitives/motion/motion-elements'
 import {
 	k,
 	type ProgressBarFillVariants,
@@ -206,15 +206,15 @@ export function ProgressBar({
 			className={cn(k().base, className)}
 		>
 			{determinate ? (
-				// The `m` fill animates with the features that a `ReducedMotion` root loads.
-				<ReducedMotion>
+				// The `m` fill animates with the features that a `MotionRoot` loads.
+				<MotionRoot>
 					<m.div
 						className={k({ color }).bar.fill}
 						initial={false}
 						animate={{ width: `${percent}%` }}
 						transition={still ? k.still : k.spring}
 					/>
-				</ReducedMotion>
+				</MotionRoot>
 			) : (
 				// A CSS animation runs the sweep, from the inline start to the inline end.
 				<div className={cn(k({ color }).bar.fill, k().bar.indeterminate)} />
@@ -381,8 +381,8 @@ function Steps({
 	const from = useProgressStepStart(level)
 
 	return (
-		// The `m` fills animate with the features that a `ReducedMotion` root loads.
-		<ReducedMotion>
+		// The `m` fills animate with the features that a `MotionRoot` loads.
+		<MotionRoot>
 			{Array.from({ length: count }, (_, index) => (
 				// The steps keep their order, so the index is their identity.
 				// biome-ignore lint/suspicious/noArrayIndexKey: the index is the step.
@@ -395,7 +395,7 @@ function Steps({
 					/>
 				</div>
 			))}
-		</ReducedMotion>
+		</MotionRoot>
 	)
 }
 
@@ -465,12 +465,12 @@ function Segments({
 	)
 
 	return (
-		// The `m` segments animate with the features that a `ReducedMotion` root loads.
-		<ReducedMotion>
+		// The `m` segments animate with the features that a `MotionRoot` loads.
+		<MotionRoot>
 			{start.map(segment)}
 			{full ? null : <div aria-hidden="true" className={k().bar.spacer} />}
 			{end.map(segment)}
-		</ReducedMotion>
+		</MotionRoot>
 	)
 }
 

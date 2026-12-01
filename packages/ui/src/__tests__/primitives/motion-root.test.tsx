@@ -1,8 +1,8 @@
 import { MotionConfig, MotionConfigContext } from 'motion/react'
 import { use, useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { ReducedMotion } from '../../primitives/reduced-motion'
-import { ReducedMotionContext } from '../../primitives/reduced-motion/context'
+import { MotionRoot } from '../../primitives/motion'
+import { ReducedMotionContext } from '../../primitives/motion/context'
 import { renderUI } from '../helpers'
 
 function Mounts({ onMount }: { onMount: () => void }) {
@@ -17,14 +17,14 @@ function Probe({ onConfig }: { onConfig: (config: object) => void }) {
 	return null
 }
 
-describe('ReducedMotion', () => {
+describe('MotionRoot', () => {
 	it('sets reducedMotion to user for its descendants', () => {
 		const onConfig = vi.fn()
 
 		renderUI(
-			<ReducedMotion>
+			<MotionRoot>
 				<Probe onConfig={onConfig} />
-			</ReducedMotion>,
+			</MotionRoot>,
 		)
 
 		expect(onConfig).toHaveBeenLastCalledWith(expect.objectContaining({ reducedMotion: 'user' }))
@@ -32,18 +32,18 @@ describe('ReducedMotion', () => {
 
 	// A nested root adds no second provider, so descendants read the outer
 	// config object itself.
-	it('reuses the config of an ancestor ReducedMotion', () => {
+	it('reuses the config of an ancestor MotionRoot', () => {
 		const outer = vi.fn()
 
 		const inner = vi.fn()
 
 		renderUI(
-			<ReducedMotion>
+			<MotionRoot>
 				<Probe onConfig={outer} />
-				<ReducedMotion>
+				<MotionRoot>
 					<Probe onConfig={inner} />
-				</ReducedMotion>
-			</ReducedMotion>,
+				</MotionRoot>
+			</MotionRoot>,
 		)
 
 		expect(inner.mock.lastCall?.[0]).toBe(outer.mock.lastCall?.[0])
@@ -53,9 +53,9 @@ describe('ReducedMotion', () => {
 
 		renderUI(
 			<ReducedMotionContext value={true}>
-				<ReducedMotion>
+				<MotionRoot>
 					<Probe onConfig={onConfig} />
-				</ReducedMotion>
+				</MotionRoot>
 			</ReducedMotionContext>,
 		)
 
@@ -71,11 +71,11 @@ describe('ReducedMotion', () => {
 		const tree = (reduced: boolean) => (
 			<MotionConfig reducedMotion="user">
 				<ReducedMotionContext value={reduced}>
-					<ReducedMotion>
-						<ReducedMotion layout>
+					<MotionRoot>
+						<MotionRoot layout>
 							<Mounts onMount={onMount} />
-						</ReducedMotion>
-					</ReducedMotion>
+						</MotionRoot>
+					</MotionRoot>
 				</ReducedMotionContext>
 			</MotionConfig>
 		)

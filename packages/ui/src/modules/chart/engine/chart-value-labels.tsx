@@ -3,7 +3,7 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../../core/cn'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
-import * as m from '../../../primitives/reduced-motion/reduced-motion-elements'
+import * as m from '../../../primitives/motion/motion-elements'
 import { k } from '../../../recipes/kata/chart'
 import type { ChartValueAxisId } from './chart-axes/schema'
 import { type ChartPaint, inkClass, rawColor } from './chart-color/paint'

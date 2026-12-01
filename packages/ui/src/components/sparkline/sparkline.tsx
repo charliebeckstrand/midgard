@@ -5,8 +5,8 @@ import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStrokeDraw } from '../../hooks/use-stroke-draw'
-import { ReducedMotion } from '../../primitives/reduced-motion'
-import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
+import { MotionRoot } from '../../primitives/motion'
+import * as m from '../../primitives/motion/motion-elements'
 import { k, type scale } from '../../recipes/kata/sparkline'
 import type { AccessibleName } from '../../types/accessible-name'
 import { clamp } from '../../utilities/clamp'
@@ -86,7 +86,7 @@ export type SparklineProps = AccessibleName &
 		 * Animates the marks in on mount with Framer Motion. The line draws itself
 		 * (`pathLength`), the area wash fades in behind it, the end-point pops, and
 		 * bars grow from the zero line in sequence. Honors `prefers-reduced-motion`
-		 * through {@link ReducedMotion}. Off by default: a static grid of many
+		 * through {@link MotionRoot}. Off by default: a static grid of many
 		 * sparklines stays a plain-SVG leaf with no motion runtime.
 		 *
 		 * @remarks The reveal plays on a client mount. A sparkline that the server
@@ -190,7 +190,7 @@ function SparklineMarks({
 
 /**
  * The Framer Motion marks: the same shapes, revealed on mount. Rendered only
- * under `animate` and always wrapped in {@link ReducedMotion}. The grow
+ * under `animate` and always wrapped in {@link MotionRoot}. The grow
  * (`height`), the draw (`pathLength`), and the pop (`r`) are no transform, so
  * the reduced-motion config of that root does not skip them. The area fade is
  * opacity, which that root plays. Under reduced motion the bars, the line, the
@@ -365,7 +365,7 @@ export function Sparkline({
 		// The name rides the wrapper (role="img" + the label in props) and the decorative
 		// SVG is aria-hidden, so assistive tech reads one summarized image rather
 		// than the raw shapes: the same split ProgressGauge uses. Under `animate`,
-		// ReducedMotion (MotionConfig) wraps the motion marks so a reduced-motion
+		// MotionRoot (MotionConfig) wraps the motion marks so a reduced-motion
 		// preference settles them at rest.
 		<span
 			data-slot="sparkline"
@@ -374,7 +374,7 @@ export function Sparkline({
 			role="img"
 			className={cn(k().base, className)}
 		>
-			{animate ? <ReducedMotion>{svg}</ReducedMotion> : svg}
+			{animate ? <MotionRoot>{svg}</MotionRoot> : svg}
 		</span>
 	)
 }

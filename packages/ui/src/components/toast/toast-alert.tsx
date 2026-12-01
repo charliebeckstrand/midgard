@@ -4,7 +4,7 @@ import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef } fr
 import { announce } from '../../core/announcer'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
-import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
+import * as m from '../../primitives/motion/motion-elements'
 import type { AlertVariants } from '../../recipes/kata/alert'
 import { k } from '../../recipes/kata/toast'
 import { spokenText } from '../../utilities/accessible-name'

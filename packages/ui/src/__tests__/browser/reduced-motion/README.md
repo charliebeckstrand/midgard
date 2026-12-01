@@ -8,7 +8,7 @@ The page of the instance asks for reduced motion (`REDUCED_MOTION_CONTEXT_OPTION
 
 - `usePrefersReducedMotion` and each other hook that reads the media query.
 - The `motion-reduce:` and `motion-safe:` rules of the CSS.
-- Motion, under the `reducedMotion: 'user'` of a `ReducedMotion` root. Motion skips a transform and keeps a fade.
+- Motion, under the `reducedMotion: 'user'` of a `MotionRoot`. Motion skips a transform and keeps a fade.
 
 A `matchMedia` stub (`stubMatchMedia`) on the page of another instance reaches only the hooks. The CSS reads the real media query, and Motion reads the query one time for each page and keeps the value. Thus with a stub, the hooks give reduced motion while the CSS and Motion give full motion. A case that passes there does not prove the result for a reader.
 

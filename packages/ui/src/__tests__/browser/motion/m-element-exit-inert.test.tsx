@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import { describe, expect, it } from 'vitest'
-import { ReducedMotion } from '../../../primitives/reduced-motion'
-import * as m from '../../../primitives/reduced-motion/reduced-motion-elements'
+import { MotionRoot } from '../../../primitives/motion'
+import * as m from '../../../primitives/motion/motion-elements'
 import { renderUI, screen, waitFor } from '../../helpers'
 
 /**
@@ -22,7 +22,7 @@ const fade = {
 
 function Panel({ open, inert = false }: { open: boolean; inert?: boolean }) {
 	return (
-		<ReducedMotion>
+		<MotionRoot>
 			<AnimatePresence initial={false}>
 				{open && (
 					<m.div data-testid="panel" data-open="" inert={inert} {...fade}>
@@ -31,7 +31,7 @@ function Panel({ open, inert = false }: { open: boolean; inert?: boolean }) {
 				)}
 			</AnimatePresence>
 			<m.div data-testid="outside" />
-		</ReducedMotion>
+		</MotionRoot>
 	)
 }
 

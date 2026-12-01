@@ -4,8 +4,8 @@ import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
+import { MotionRoot } from '../motion'
 import type { Mount } from '../mount'
-import { ReducedMotion } from '../reduced-motion'
 import {
 	type CurrentAnimation,
 	CurrentContentsContext,
@@ -172,7 +172,7 @@ export function CurrentContents({
 
 	return (
 		<CurrentContentsContext value={state}>
-			<ReducedMotion>
+			<MotionRoot>
 				{/* A plain div. The morph hook pins and tweens the inline height
 				    itself, outside React. No render can therefore stamp the resting
 				    `auto` back over an in-flight morph. */}
@@ -184,7 +184,7 @@ export function CurrentContents({
 				>
 					{children}
 				</div>
-			</ReducedMotion>
+			</MotionRoot>
 		</CurrentContentsContext>
 	)
 }

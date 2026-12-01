@@ -5,7 +5,7 @@ import { type MouseEvent, type PointerEvent, useEffect, useId, useRef, useState 
 import { cn } from '../../../core/cn'
 import { useHoverAcrossScroll } from '../../../hooks/use-hover-across-scroll'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
-import * as m from '../../../primitives/reduced-motion/reduced-motion-elements'
+import * as m from '../../../primitives/motion/motion-elements'
 import { useTouchTap } from '../../../primitives/touch/use-touch-tap'
 import { k } from '../../../recipes/kata/chart'
 import type { SlotPaint } from '../engine/chart-color/paint'

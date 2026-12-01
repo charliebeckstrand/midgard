@@ -18,8 +18,8 @@ import { k } from '../../recipes/kata/reveal'
 import { getTabbableElements } from '../../utilities/tabbable'
 import { focusDropped } from '../focus/focus-dropped'
 import { focusFromInput } from '../focus/focus-from-input'
-import { ReducedMotion } from '../reduced-motion'
-import * as m from '../reduced-motion/reduced-motion-elements'
+import { MotionRoot } from '../motion'
+import * as m from '../motion/motion-elements'
 
 /** Props for {@link Reveal}. The root `<div>` takes the rest. */
 export type RevealProps = Omit<ComponentProps<'div'>, 'children'> & {
@@ -110,7 +110,7 @@ const FALLBACK_CELL = { position: 'absolute', inset: 0 } as const
  * the swap.
  *
  * @remarks
- * Wraps its layers in {@link ReducedMotion}, so the crossfade honors
+ * Wraps its layers in {@link MotionRoot}, so the crossfade honors
  * `prefers-reduced-motion`. While loading, the root is `aria-busy`. Then the
  * hidden content does not read as empty to assistive technology. With
  * `loadingLabel`, the shared polite announcer also speaks the load. The
@@ -286,7 +286,7 @@ export function Reveal({
 	useAnnounceOnAppear(loadingLabel, loading, { onMount: true })
 
 	return (
-		<ReducedMotion>
+		<MotionRoot>
 			<div
 				ref={setRoot}
 				data-slot="reveal"
@@ -349,6 +349,6 @@ export function Reveal({
 					{children}
 				</m.div>
 			</div>
-		</ReducedMotion>
+		</MotionRoot>
 	)
 }

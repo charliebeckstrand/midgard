@@ -18,8 +18,8 @@ import { k } from '../../recipes/kata/popover'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { Density } from '../density'
 import { focusArrival } from '../focus/use-auto-focus'
-import { ReducedMotion } from '../reduced-motion'
-import * as m from '../reduced-motion/reduced-motion-elements'
+import { MotionRoot } from '../motion'
+import * as m from '../motion/motion-elements'
 import { VirtualItemSourceContext } from '../virtual/context'
 
 /**
@@ -218,7 +218,7 @@ export function PopoverPanel({
 	}, [arrives])
 
 	return (
-		<ReducedMotion>
+		<MotionRoot>
 			<m.div
 				{...props}
 				ref={setPanel}
@@ -247,6 +247,6 @@ export function PopoverPanel({
 					<VirtualItemSourceContext value={virtualSourceRef}>{children}</VirtualItemSourceContext>
 				</Density>
 			</m.div>
-		</ReducedMotion>
+		</MotionRoot>
 	)
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Tree, TreeItem } from '../../../components/tree'
-import { ReducedMotionContext } from '../../../primitives/reduced-motion/context'
+import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { renderUI, screen, waitFor } from '../../helpers'
 import { EXIT_MOTION_CASES, getGroup, pressKey } from '../helpers/exit'
 

@@ -20,12 +20,12 @@ import {
 	type LinkContextValue,
 	useLink,
 } from '../../primitives/link/context'
+import { prefetchMotionFeatures } from '../../primitives/motion/motion-features'
 import {
 	type PortalContainer,
 	PortalContext,
 	usePortalContext,
 } from '../../primitives/portal/context'
-import { prefetchMotionFeatures } from '../../primitives/reduced-motion/reduced-motion-features'
 
 /** Props for {@link UIProvider}: the optional framework `link` component, default `portalContainer`, current `pathname`, `toast` setup, and replacement `icons`, plus `children`. */
 export type UIProviderProps = {
@@ -103,7 +103,7 @@ const [UIProviderContext] = createContext<boolean>('UIProvider', { default: fals
  * load in idle time after the hydration, or on the first question or toast when
  * that comes first. Put `LocaleProvider` above it, because the confirm dialog
  * reads the contexts above the provider. It loads the Motion features of the
- * `ReducedMotion` roots at idle after hydration, so the first dialog, menu, or
+ * `MotionRoot` elements at idle after hydration, so the first dialog, menu, or
  * popover that opens animates in its first frame.
  *
  * Each binding is independent and optional: the provider broadcasts a binding

@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { loadMotionFeatures } from '../../../../primitives/reduced-motion/reduced-motion-features'
+import { loadMotionFeatures } from '../../../../primitives/motion/motion-features'
 import { giveReducedMotionHint } from '../../setup/reduced-motion-hint'
 
 /**

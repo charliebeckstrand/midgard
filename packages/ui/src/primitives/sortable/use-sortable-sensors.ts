@@ -18,7 +18,7 @@ import { claimEscape } from '../../utilities/dismiss-layers'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { matchesMediaQuery, REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { isPrimaryPress } from '../../utilities/primary-press'
-import { ReducedMotionContext } from '../reduced-motion/context'
+import { ReducedMotionContext } from '../motion/context'
 
 /**
  * Changes the props of a sensor so that the sensor claims Escape while its

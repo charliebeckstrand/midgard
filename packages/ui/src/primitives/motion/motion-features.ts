@@ -5,7 +5,7 @@ import { createLazyModule, type LazyModule } from '../../utilities/lazy-module'
 import { noop } from '../../utilities/noop'
 
 /**
- * A set of Motion features that a `ReducedMotion` root loads.
+ * A set of Motion features that a `MotionRoot` loads.
  *
  * - `'animation'` is `domAnimation`: the animations, `exit`, and the hover, tap,
  *   focus, and in-view gestures.
@@ -19,10 +19,10 @@ export type MotionFeatureSet = 'animation' | 'layout'
 /** The chunk of each set, which loads one time. */
 const chunks: Record<MotionFeatureSet, LazyModule<FeatureBundle>> = {
 	animation: createLazyModule(() =>
-		import('./reduced-motion-features-animation').then((module) => module.domAnimation),
+		import('./motion-features-animation').then((module) => module.domAnimation),
 	),
 	layout: createLazyModule(() =>
-		import('./reduced-motion-features-layout').then((module) => module.domMax),
+		import('./motion-features-layout').then((module) => module.domMax),
 	),
 }
 

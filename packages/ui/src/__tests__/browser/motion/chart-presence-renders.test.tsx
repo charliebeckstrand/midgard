@@ -164,7 +164,7 @@ describe('chart presence renders (real Motion)', () => {
 	})
 
 	it('renders no disc when the owner of a scatter renders again', async () => {
-		// The `ReducedMotion` root of the chart hosts its `LazyMotion` in a memo.
+		// The `MotionRoot` of the chart hosts its `LazyMotion` in a memo.
 		// Without it, the root gives each disc a new context value, so each disc of
 		// both series renders.
 		const chart = () => (
