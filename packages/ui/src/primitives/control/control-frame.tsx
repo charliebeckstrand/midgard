@@ -1,3 +1,5 @@
+'use client'
+
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import type { DensityStep } from '../../core/density/steps'

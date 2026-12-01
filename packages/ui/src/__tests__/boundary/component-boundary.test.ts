@@ -30,6 +30,10 @@ const providersDir = join(srcDir, 'providers')
 
 const structureDir = join(srcDir, 'structure')
 
+const primitivesDir = join(srcDir, 'primitives')
+
+const layoutsDir = join(srcDir, 'layouts')
+
 const REEXPORT_FROM = /export\s+(?:\*|\{[^}]*\}|type\s+\{[^}]*\})\s+from\s+['"]([^'"]+)['"]/g
 
 describe('component internals boundary', () => {
@@ -96,6 +100,31 @@ describe('component internals boundary', () => {
 		expect(
 			violations,
 			`Context provider rendered without 'use client' (crashes in RSC). Open the file with 'use client', or render a small client leaf that writes the context:\n  ${violations.join('\n  ')}`,
+		).toEqual([])
+	})
+
+	// A module with no directive is a server module when an RSC tree imports it
+	// first. A component in that module that calls a hook then crashes in RSC,
+	// and it works in the client only while a client file imports it. So each
+	// `.tsx` file that calls a hook carries 'use client'. A `.ts` hook file needs
+	// no directive, because only a client component can call its hook.
+	it("a component file that calls a hook carries 'use client'", () => {
+		const violations: string[] = []
+
+		const HOOK_CALL = /\buse[A-Z]\w*\(/
+
+		for (const dir of [componentsDir, modulesDir, primitivesDir, layoutsDir, structureDir])
+			walkSource(dir, (file, content) => {
+				if (!file.endsWith('.tsx') || file.endsWith('.test.tsx')) return
+
+				if (content.startsWith("'use client'")) return
+
+				if (HOOK_CALL.test(stripSourceComments(content))) violations.push(srcRelative(file))
+			})
+
+		expect(
+			violations,
+			`hook call in a .tsx file without 'use client' (open the file with 'use client'):\n  ${violations.join('\n  ')}`,
 		).toEqual([])
 	})
 
