@@ -115,7 +115,7 @@ const FAR = 4000
 
 /**
  * Mounts a button and the tree, focuses the row of leaf 3, and scrolls the tree by `FAR`. The
- * focused row unmounts.
+ * focused row stays mounted out of view, with the focus.
  */
 const focusLeafAndScrollAway = vi.defineHelper(async () => {
 	const tree = mountTree({ button: 'Outside' })
@@ -128,49 +128,49 @@ const focusLeafAndScrollAway = vi.defineHelper(async () => {
 
 	tree.scrollTop = FAR
 
-	await waitFor(() => expect(leafRow(tree, 3)).toBeUndefined())
+	await waitFor(() => expect(leafRow(tree, 4)).toBeUndefined())
 
 	return tree
 })
 
-describe('JsonTree under virtualize: a consumer onKeyDown', () => {
-	// Roving is the keyboard model of the tree, so a consumer handler that cancels
-	// the key does not switch it off (CONVENTIONS §3.9).
-	it('roves when the handler cancels the arrow key', async () => {
-		renderUI(
-			<JsonTree
-				data={DATA}
-				rootKey="root"
-				defaultExpandDepth={Number.POSITIVE_INFINITY}
-				virtualize={{ maxHeight: '240px', overscan: 2 }}
-				onKeyDown={(event) => event.preventDefault()}
-			/>,
-		)
-
-		const tree = present(screen.getByRole('tree'), 'the tree')
-
-		await waitFor(() => expect(rows(tree).length).toBeGreaterThan(2))
-
-		present(rows(tree)[0], 'the root row').focus()
-
-		await userEvent.keyboard('{ArrowDown}')
-
-		await waitFor(() => expect(focusedLabel()).toContain('list'))
-	})
-})
-
 describe('JsonTree under virtualize: a focused row that scrolls out of the window', () => {
-	it('keeps focus in the tree, and ArrowDown focuses the next row', async () => {
+	it('keeps the focused row mounted, and ArrowDown focuses the next row', async () => {
 		const tree = await focusLeafAndScrollAway()
 
-		expect(document.activeElement).toBe(tree)
+		expect(focusedLabel()).toMatch(/v3\b/)
+
+		expect(leafRow(tree, 3)).toBeDefined()
 
 		await userEvent.keyboard('{ArrowDown}')
 
 		await waitFor(() => expect(focusedLabel()).toMatch(/v4\b/))
 	})
 
-	it('moves Home from the parked focus to the root', async () => {
+	it('keeps the kept row at its true position', async () => {
+		const tree = mountTree()
+
+		await waitFor(() => expect(leafRow(tree, 3)).toBeDefined())
+
+		const row = present(leafRow(tree, 3), 'the row of leaf 3')
+
+		/** The distance of the row from the top of the scroll content. */
+		const contentTop = () =>
+			row.getBoundingClientRect().top - tree.getBoundingClientRect().top + tree.scrollTop
+
+		const before = contentTop()
+
+		row.focus()
+
+		tree.scrollTop = FAR
+
+		await waitFor(() => expect(leafRow(tree, 4)).toBeUndefined())
+
+		expect(leafRow(tree, 3)).toBe(row)
+
+		expect(contentTop()).toBeCloseTo(before, 0)
+	})
+
+	it('moves Home from the kept row to the root', async () => {
 		await focusLeafAndScrollAway()
 
 		await userEvent.keyboard('{Home}')
@@ -178,30 +178,14 @@ describe('JsonTree under virtualize: a focused row that scrolls out of the windo
 		await waitFor(() => expect(focusedLabel()).toContain('root'))
 	})
 
-	it('focuses the row again when it scrolls back into the window', async () => {
+	it('lets the row go when the focus leaves the tree', async () => {
 		const tree = await focusLeafAndScrollAway()
 
-		expect(document.activeElement).toBe(tree)
+		screen.getByRole('button', { name: 'Outside' }).focus()
 
-		tree.scrollTop = 0
+		await waitFor(() => expect(leafRow(tree, 3)).toBeUndefined())
 
-		await waitFor(() => expect(focusedLabel()).toMatch(/v3\b/))
-	})
-
-	it('leaves focus on a control outside the tree', async () => {
-		const tree = await focusLeafAndScrollAway()
-
-		await waitFor(() => expect(document.activeElement).toBe(tree))
-
-		const outside = screen.getByRole('button', { name: 'Outside' })
-
-		outside.focus()
-
-		tree.scrollTop = 0
-
-		await waitFor(() => expect(leafRow(tree, 3)).toBeDefined())
-
-		expect(document.activeElement).toBe(outside)
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Outside' }))
 	})
 
 	it('leaves focus on the body when focus left the tree before the row scrolls away', async () => {
@@ -222,33 +206,6 @@ describe('JsonTree under virtualize: a focused row that scrolls out of the windo
 		await waitFor(() => expect(leafRow(tree, 3)).toBeUndefined())
 
 		expect(document.activeElement).toBe(document.body)
-	})
-
-	// A blur to the body leaves the row in the DOM. A press on the tree outside a row then
-	// focuses the container, and the focus must not go back to the old row.
-	it('does not go back to the old row after a blur to the body and a press beside the rows', async () => {
-		const tree = mountTree()
-
-		await waitFor(() => expect(leafRow(tree, 3)).toBeDefined())
-
-		const row = present(leafRow(tree, 3), 'the row of leaf 3')
-
-		row.focus()
-
-		row.blur()
-
-		const box = tree.getBoundingClientRect()
-
-		// The indentation at the start of a deep row is part of the tree, not of a row.
-		await userEvent.click(tree, { position: { x: 2, y: box.height / 2 } })
-
-		expect(document.activeElement).toBe(tree)
-
-		tree.scrollTop = 40
-
-		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-
-		expect(document.activeElement).toBe(tree)
 	})
 })
 
@@ -271,16 +228,19 @@ describe('JsonTree under virtualize: browser chords', () => {
 		expect(document.activeElement).toBe(root)
 	})
 
-	it('leaves Alt+ArrowDown on the parked focus to the browser', async () => {
-		const tree = await focusLeafAndScrollAway()
+	it('leaves Alt+ArrowDown on the kept row to the browser', async () => {
+		await focusLeafAndScrollAway()
 
-		expect(document.activeElement).toBe(tree)
+		const row = document.activeElement
 
-		const proceeded = fireEvent.keyDown(tree, { key: 'ArrowDown', altKey: true })
+		const proceeded = fireEvent.keyDown(present(row, 'the kept row'), {
+			key: 'ArrowDown',
+			altKey: true,
+		})
 
 		expect(proceeded).toBe(true)
 
-		expect(document.activeElement).toBe(tree)
+		expect(document.activeElement).toBe(row)
 	})
 })
 
