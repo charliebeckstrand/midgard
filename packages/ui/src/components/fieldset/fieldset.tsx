@@ -1,6 +1,7 @@
 'use client'
 
-import type { ComponentProps } from 'react'
+import { useComposedRefs } from 'motion/react'
+import { type ComponentProps, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { ControlScope } from '../../primitives/control/context'
 import { k } from '../../recipes/kata/fieldset'
@@ -30,12 +31,19 @@ export type FieldsetProps = {
  * field keeps the focus and its value, but the user cannot change the value, and
  * the setter of a bound field refuses each write. A
  * Fieldset in a locked scope stays locked, so `readOnly={false}` does not
- * unlock a `Form` that submits.
+ * unlock a `Form` that submits. The lock also holds each bare native
+ * `<input>`, `<select>`, and `<textarea>` in the `<fieldset>`, which reads no
+ * context. A native field in a portal is outside the `<fieldset>`, so it
+ * stays live.
  */
-export function Fieldset({ className, readOnly, ...props }: FieldsetProps) {
+export function Fieldset({ className, readOnly, ref, ...props }: FieldsetProps) {
+	const rootRef = useRef<HTMLFieldSetElement>(null)
+
+	const setRef = useComposedRefs(rootRef, ref)
+
 	return (
-		<ControlScope locked={readOnly} disabled={props.disabled}>
-			<fieldset data-slot="fieldset" className={cn(k().base, className)} {...props} />
+		<ControlScope locked={readOnly} disabled={props.disabled} root={rootRef}>
+			<fieldset ref={setRef} data-slot="fieldset" className={cn(k().base, className)} {...props} />
 		</ControlScope>
 	)
 }

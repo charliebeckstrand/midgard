@@ -45,9 +45,9 @@ function VirtualOptionsFor({ options: all }: { options: Option[] }) {
 	const filtered = useFiltered(all)
 
 	return (
-		<VirtualOptions items={filtered} estimateSize={36}>
-			{(option) => (
-				<ComboboxOption key={option.value} value={option.value}>
+		<VirtualOptions items={filtered} estimateSize={36} getOptionId={(option) => option.value}>
+			{(option, _index, meta) => (
+				<ComboboxOption value={option.value} {...meta}>
 					<ComboboxLabel>{option.label}</ComboboxLabel>
 				</ComboboxOption>
 			)}

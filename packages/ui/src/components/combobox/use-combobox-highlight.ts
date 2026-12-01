@@ -15,6 +15,8 @@ import {
 	type VirtualItemSource,
 	virtualTopMatchIndex,
 } from '../../hooks/a11y/use-a11y-roving'
+import { useStableEvent } from '../../hooks/use-stable-event'
+import { useVirtualItemSourceRegistry } from '../../primitives/virtual/context'
 import { OPTION_SELECTOR } from './combobox-constants'
 
 /**
@@ -82,7 +84,7 @@ export function highlightSelection(
  *   a filter change that found no row takes it. A new top match that mounts
  *   above it also takes it.
  * - A moved highlight stays while its row exists. Without a source, the row
- *   exists while it is in the DOM. Under a registered `virtualSourceRef`, a row
+ *   exists while it is in the DOM. Under a registered `source`, a row
  *   out of the window is not in the DOM, and `setVirtualActiveIndexed` watches
  *   for it to mount. There the row exists while `activeIndexRef` is below the
  *   live `count` of the source. When the row goes, the top match takes a seed.
@@ -91,20 +93,14 @@ export function highlightSelection(
  */
 export function followOptions(
 	node: HTMLElement,
-	virtualSourceRef: RefObject<VirtualItemSource | null>,
+	source: VirtualItemSource | null,
 	activeIndexRef: RefObject<number>,
 	inputRef: RefObject<HTMLInputElement | null>,
 	originRef: RefObject<HighlightOrigin>,
 ): void {
-	followVirtualHighlight(
-		originRef,
-		node,
-		OPTION_SELECTOR,
-		virtualSourceRef.current,
-		activeIndexRef,
-		inputRef,
-		{ ariaSelected: false },
-	)
+	followVirtualHighlight(originRef, node, OPTION_SELECTOR, source, activeIndexRef, inputRef, {
+		ariaSelected: false,
+	})
 }
 
 /**
@@ -113,7 +109,7 @@ export function followOptions(
  * @internal
  */
 const MIXED_SOURCE_WARNING =
-	'Combobox: an option is outside the `items` of the `VirtualOptions` that registers the keyboard source. Arrow keys and type-ahead move through those items by index, so they do not reach the option. Put each option into the items, a create row too, and give it the `id` that `getOptionId` returns.'
+	'Combobox: an option is outside the `items` of the `VirtualOptions` that registers the keyboard source. Arrow keys and type-ahead move through those items by index, so they do not reach the option. Put each option into the items, a create row too, and spread the `meta` of its row onto it.'
 /**
  * Warns in development when a registered `source` and an option outside its
  * items are in `node` together. The roving hook moves through the items of a
@@ -171,8 +167,8 @@ type ComboboxHighlightOptions = {
  * an unchanged query moves it with the options (`followOptions`). A close
  * clears it.
  *
- * @returns `virtualSourceRef`, which a `VirtualOptions` registers its source
- * in; `rovingKeyDown`, the key handler of the input; and
+ * @returns `virtualSources`, the registry that a `VirtualOptions` registers
+ * its source in; `rovingKeyDown`, the key handler of the input; and
  * `anchorSelectionOnOpen`, which an arrow-key open calls before it opens the
  * panel.
  * @internal
@@ -185,11 +181,6 @@ export function useComboboxHighlight({
 	optionsRef,
 	optionsNode,
 }: ComboboxHighlightOptions) {
-	// Registered by a `VirtualOptions` (with `getOptionId`) inside `children`,
-	// via `VirtualItemSourceContext`; null for a non-virtualized combobox, which
-	// keeps the DOM-query roving below unchanged.
-	const virtualSourceRef = useRef<VirtualItemSource | null>(null)
-
 	// Logical active index for the virtual source, since a windowed-out active
 	// row has no DOM `data-active` marker to read it back off of.
 	const activeIndexRef = useRef(-1)
@@ -199,6 +190,26 @@ export function useComboboxHighlight({
 
 	// Set when `warnOnMixedSource` warns, so that it warns one time.
 	const mixedSourceWarnedRef = useRef(false)
+
+	// The deferred query of the last run of the anchoring effect below. The
+	// effect reads and writes it.
+	const lastQueryRef = useRef(deferredQuery)
+
+	// A source that registers in the commit of a filter change registers before
+	// the anchoring effect of that commit, which seeds the same source. Thus only
+	// a registration under an unchanged query follows the options. The observer
+	// of option swaps below can run before the registration, and then reads the
+	// prior source.
+	const onRegister = useStableEvent((source: VirtualItemSource) => {
+		if (!open || !optionsNode || lastQueryRef.current !== deferredQuery) return
+
+		followOptions(optionsNode, source, activeIndexRef, inputRef, highlightOriginRef)
+	})
+
+	// A `VirtualOptions` inside `children` registers its item source here. With
+	// none, the roving below queries the DOM.
+	const { sourceRef: virtualSourceRef, registry: virtualSources } =
+		useVirtualItemSourceRegistry(onRegister)
 
 	// Editable combobox (APG): DOM focus stays on the input; the highlight is
 	// tracked virtually. Arrow keys move `data-active` and repoint the input's
@@ -246,8 +257,6 @@ export function useComboboxHighlight({
 	// The effect also gives the open options to `warnOnMixedSource`. It runs
 	// after the effects of `children`, so a `VirtualOptions` that the same
 	// commit changes has registered its new source.
-	const lastQueryRef = useRef(deferredQuery)
-
 	useEffect(() => {
 		const source = virtualSourceRef.current
 
@@ -292,7 +301,7 @@ export function useComboboxHighlight({
 		seedTopMatch(optionsNode, source, activeIndexRef, inputRef)
 
 		highlightOriginRef.current = 'seeded'
-	}, [open, optionsNode, deferredQuery, multiple, inputRef, optionsRef])
+	}, [open, optionsNode, deferredQuery, multiple, inputRef, optionsRef, virtualSourceRef])
 
 	// Async option swaps for an unchanged query (e.g. address suggestions
 	// resolving) unmount the highlighted option while `deferredQuery`, the key
@@ -312,13 +321,13 @@ export function useComboboxHighlight({
 		if (!node) return
 
 		const observer = new MutationObserver(() =>
-			followOptions(node, virtualSourceRef, activeIndexRef, inputRef, highlightOriginRef),
+			followOptions(node, virtualSourceRef.current, activeIndexRef, inputRef, highlightOriginRef),
 		)
 
 		observer.observe(node, { childList: true, subtree: true })
 
 		return () => observer.disconnect()
-	}, [open, optionsNode, inputRef])
+	}, [open, optionsNode, inputRef, virtualSourceRef])
 
-	return { virtualSourceRef, rovingKeyDown, anchorSelectionOnOpen }
+	return { virtualSources, rovingKeyDown, anchorSelectionOnOpen }
 }

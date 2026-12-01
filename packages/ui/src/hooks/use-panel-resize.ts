@@ -1,22 +1,22 @@
 'use client'
 
 import {
-	type KeyboardEvent as ReactKeyboardEvent,
 	type PointerEvent as ReactPointerEvent,
 	useEffect,
+	useEffectEvent,
 	useRef,
 	useState,
 } from 'react'
 import { dataAttr } from '../core/data-attr'
+import type { SplitterGrowth } from '../primitives/splitter/splitter'
 import { clamp } from '../utilities/clamp'
 import { holdTextSelection } from '../utilities/hold-text-selection'
-import { hasBrowserModifier } from '../utilities/modifier-keys'
 import { pct } from '../utilities/pct'
 import { isPrimaryPress } from '../utilities/primary-press'
 import { type DragCursor, useDragCursor } from './use-drag-cursor'
 
-/** How far one arrow press moves the edge, as a share of the screen. */
-const STEP = 0.1
+/** How far one arrow press moves the edge, in percent of the screen. */
+const STEP = 10
 
 /**
  * The edge a panel is docked to, which is what the gesture is really keyed on.
@@ -35,25 +35,17 @@ export type PanelSide = 'top' | 'right' | 'bottom' | 'left'
 /** Which dimension a side resizes. @internal */
 export type PanelAxis = 'height' | 'width'
 
-/**
- * What one axis calls the things the gesture reads.
- *
- * `keys` is the pair of arrows along the axis, the one that lowers the
- * coordinate first. That is the one that grows a panel docked to the far edge.
- * See {@link SIDES} for the sign that decides which of the two that is.
- */
+/** What one axis calls the things the gesture reads. */
 const AXES = {
 	height: {
 		coordinate: (event: { clientX: number; clientY: number }) => event.clientY,
 		viewport: (box: HTMLElement) => box.clientHeight,
 		window: () => window.innerHeight,
-		keys: ['ArrowUp', 'ArrowDown'],
 	},
 	width: {
 		coordinate: (event: { clientX: number; clientY: number }) => event.clientX,
 		viewport: (box: HTMLElement) => box.clientWidth,
 		window: () => window.innerWidth,
-		keys: ['ArrowLeft', 'ArrowRight'],
 	},
 } as const satisfies Record<PanelAxis, unknown>
 
@@ -78,21 +70,20 @@ export function dockExtent(panel: HTMLElement, axis: PanelAxis): number {
  *
  * `sign` is `1` where growing means a falling coordinate, and `-1` where it
  * means a rising one. A bottom drawer and a right-hand sheet are both anchored
- * to the far edge. It orients the whole gesture:
+ * to the far edge. `grows` is the same fact for the splitter, which steps the
+ * panel with the arrow keys. A side is physical, so the way is too: a sheet on
+ * the right grows to the left in a right-to-left layout as well.
  *
- * - Which way the drag reads.
- * - Which of the axis's two arrows grows the panel.
- *
- * Nothing here is stated twice. Everything else the gesture needs is a fact
- * about the axis, and lives on {@link AXES}. There a change to how a coordinate
- * is read cannot reach one side of a pair and miss the other.
+ * Everything else the gesture needs is a fact about the axis, and lives on
+ * {@link AXES}. There a change to how a coordinate is read cannot reach one side
+ * of a pair and miss the other.
  */
 const SIDES = {
-	bottom: { axis: 'height', sign: 1 },
-	top: { axis: 'height', sign: -1 },
-	right: { axis: 'width', sign: 1 },
-	left: { axis: 'width', sign: -1 },
-} as const satisfies Record<PanelSide, { axis: PanelAxis; sign: 1 | -1 }>
+	bottom: { axis: 'height', sign: 1, grows: 'start' },
+	top: { axis: 'height', sign: -1, grows: 'end' },
+	right: { axis: 'width', sign: 1, grows: 'left' },
+	left: { axis: 'width', sign: -1, grows: 'right' },
+} as const satisfies Record<PanelSide, { axis: PanelAxis; sign: 1 | -1; grows: SplitterGrowth }>
 
 /**
  * Which dimension a side resizes, for the panels that dress the gesture. A grip
@@ -116,9 +107,23 @@ export function panelAxis(side: PanelSide): PanelAxis {
  */
 export type PanelCeiling = (panel: HTMLElement, viewport: number) => number
 
-/** The share of the screen a size covers, which is what a splitter's value reports. @internal */
-function toShare(size: number, viewport: number): number {
-	return Math.round(clamp(pct(size, 0, viewport), 0, 100))
+/**
+ * What the splitter reports: the share of the screen that the panel covers, and
+ * the shares of the floor and the ceiling, in percent. The range widens to hold
+ * a size outside the bounds, such as a `fit` panel narrower than the floor, so
+ * the value never falls outside it.
+ *
+ * @internal
+ */
+type Share = { value: number; min: number; max: number }
+
+/** The {@link Share} of a size between `floor` and `ceiling`, on a screen of `viewport`. @internal */
+function toShare(size: number, floor: number, ceiling: number, viewport: number): Share {
+	return {
+		value: pct(size, 0, viewport),
+		min: pct(Math.min(floor, size), 0, viewport),
+		max: pct(Math.max(ceiling, size), 0, viewport),
+	}
 }
 
 /** Everything a gesture measured once, at the start. @internal */
@@ -145,11 +150,22 @@ export type PanelResize = {
 	 */
 	handleProps: {
 		onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void
-		onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void
 		'data-dragging': '' | undefined
 	}
-	/** The share of the screen the panel covers, for the splitter's value. */
-	covers: number
+	/**
+	 * Spread onto the splitter. The value is the share of the screen that the
+	 * panel covers, between the shares of the floor and the ceiling. A key steps
+	 * the panel by a tenth of the screen, and Home and End set the floor and the
+	 * ceiling.
+	 */
+	splitterProps: {
+		value: number
+		min: number
+		max: number
+		step: number
+		grows: SplitterGrowth
+		onValueChange: (share: number) => void
+	}
 	/**
 	 * Whether a gesture is in flight, or an arrow key set the size last. Either
 	 * suspends the size transition. A key step lands at once. Thus the next step
@@ -245,13 +261,9 @@ export function usePanelResize({
 	getCeiling,
 	cursor = 'grabbing',
 }: PanelResizeOptions): PanelResize {
-	const { axis, sign } = SIDES[side]
+	const { axis, sign, grows } = SIDES[side]
 
-	const { coordinate: getCoordinate, keys } = AXES[axis]
-
-	// The arrow that lowers the coordinate is the one that grows a panel docked to
-	// the far edge, and the other one grows a panel docked to the near edge.
-	const [grow, shrink] = sign === 1 ? keys : [keys[1], keys[0]]
+	const { coordinate: getCoordinate } = AXES[axis]
 
 	// The panel, as state rather than a ref, so its arrival is something an effect
 	// can wait for. It is portaled and mounts on a later commit than the one that
@@ -280,10 +292,10 @@ export function usePanelResize({
 	// the pointer would set the cursor. The rule holds the drag cursor instead.
 	useDragCursor(dragging, cursor)
 
-	// The share of the screen the panel covers. Measured rather than derived: at
-	// rest the size is whatever the panel's variant works out to on this screen,
-	// which only the layout knows.
-	const [covers, setCovers] = useState(0)
+	// The share of the screen the panel covers, and its bounds. Measured rather
+	// than derived: at rest the size is whatever the panel's variant works out to
+	// on this screen, which only the layout knows.
+	const [share, setShare] = useState<Share>({ value: 0, min: 0, max: 100 })
 
 	// A closed panel forgets its size: it reopens at the size its variant states,
 	// which is what the consumer asked for and what a reader coming back expects.
@@ -308,15 +320,54 @@ export function usePanelResize({
 		setAtCeiling(false)
 	}, [open])
 
-	// Deliberately not a layout effect. Nothing paints from `covers` (it is the
-	// splitter's `aria-valuenow` and nothing else), so measuring before the first
-	// paint would put a forced layout and an extra render on the open's critical
-	// path, whether or not anyone ever drags.
+	// The share follows the box, because the box changes without a gesture: a
+	// `fit` panel grows with content that loads after the open, and the screen
+	// resizes. A stale share is a wrong `aria-valuenow`, and the splitter steps
+	// and clamps from it. The observer reads after the layout, so a measure costs
+	// no forced layout. A pointer drag commits the share on release, so the drag
+	// frames render nothing.
+	//
+	// An effect event, so the observer reads the newest bounds of the caller, and
+	// a new function on each render does not observe again.
+	const measure = useEffectEvent(() => {
+		if (panel === null || grabRef.current !== null) return
+
+		const measured = panel.getBoundingClientRect()[axis]
+
+		const viewport = dockExtent(panel, axis)
+
+		const next = toShare(measured, getFloor(panel, measured), getCeiling(panel, viewport), viewport)
+
+		// The observer reports each box change, and most leave the share as it was.
+		setShare((prev) =>
+			prev.value === next.value && prev.min === next.min && prev.max === next.max ? prev : next,
+		)
+	})
+
 	useEffect(() => {
-		if (panel !== null) {
-			setCovers(toShare(panel.getBoundingClientRect()[axis], dockExtent(panel, axis)))
+		if (panel === null) return
+
+		measure()
+
+		const observer = new ResizeObserver(() => measure())
+
+		observer.observe(panel)
+
+		// The box that the panel docks in. Without one, the panel measures against the window.
+		const box = panel.offsetParent
+
+		if (box instanceof HTMLElement) observer.observe(box)
+
+		const onResize = () => measure()
+
+		window.addEventListener('resize', onResize)
+
+		return () => {
+			observer.disconnect()
+
+			window.removeEventListener('resize', onResize)
 		}
-	}, [panel, axis])
+	}, [panel])
 
 	// A gesture still in flight when the panel unmounts (a panel closed from
 	// elsewhere mid-drag) would leave its listeners on the window for the life of
@@ -353,7 +404,7 @@ export function usePanelResize({
 
 		setAtCeiling(next >= grab.ceiling)
 
-		setCovers(toShare(next, grab.viewport))
+		setShare(toShare(next, grab.floor, grab.ceiling, grab.viewport))
 	}
 
 	/** The gesture in flight, when the event comes from the pointer that started it. */
@@ -468,14 +519,8 @@ export function usePanelResize({
 		stop.current = controller
 	}
 
-	function onKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
-		// A chord with Ctrl, Meta, or Alt is for the browser, such as Back on Alt+Left.
-		if (hasBrowserModifier(event)) return
-
-		if (event.key !== grow && event.key !== shrink) return
-
-		event.preventDefault()
-
+	/** Sets the panel to the share of the screen that a key on the splitter sets. */
+	function onValueChange(next: number) {
 		// While a pointer drags, the pointer owns the size until it lets go.
 		if (panel === null || grabRef.current !== null) return
 
@@ -494,16 +539,17 @@ export function usePanelResize({
 			viewport,
 		}
 
-		// A step rather than a pretend pointer: the size moves by the step outright,
-		// so the side's own sign is already spent naming which key grows it.
+		// The size moves outright. The splitter clamps the share into the bounds,
+		// and the bounds of the step clamp the size, so Home and End land on the
+		// floor and the ceiling.
 		setGesture('key')
 
-		commit(resize(grab, measured + (event.key === grow ? viewport * STEP : -viewport * STEP)), grab)
+		commit(resize(grab, (next / 100) * viewport), grab)
 	}
 
 	return {
-		handleProps: { onPointerDown, onKeyDown, 'data-dragging': dataAttr(dragging) },
-		covers,
+		handleProps: { onPointerDown, 'data-dragging': dataAttr(dragging) },
+		splitterProps: { ...share, step: STEP, grows, onValueChange },
 		resizing: gesture !== null,
 		size,
 		atCeiling,

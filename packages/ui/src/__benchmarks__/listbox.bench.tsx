@@ -89,9 +89,13 @@ compareBenches('Listbox · virtualized', (bench) => {
 		(count) => `${count.toLocaleString()} options · virtualized`,
 		(count) => (
 			<Listbox<string> open>
-				<VirtualOptions items={comboboxOptions(count)} estimateSize={36}>
-					{(option) => (
-						<ListboxOption key={option.value} value={option.value}>
+				<VirtualOptions
+					items={comboboxOptions(count)}
+					estimateSize={36}
+					getOptionId={(option) => option.value}
+				>
+					{(option, _index, meta) => (
+						<ListboxOption value={option.value} {...meta}>
 							<ListboxLabel>{option.label}</ListboxLabel>
 						</ListboxOption>
 					)}

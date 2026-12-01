@@ -684,13 +684,10 @@ export function ExampleFrame(
 								<Splitter
 									label={intl.formatMessage(messages.resizeHeight)}
 									orientation="horizontal"
-									value={heightResize.covers}
-									min={0}
-									max={100}
+									{...heightResize.splitterProps}
 									valueText={
 										size ? intl.formatMessage(pixelsMessage, { pixels: size.height }) : undefined
 									}
-									onKeyDown={heightResize.handleProps.onKeyDown}
 									{...splitterFocus}
 									className={cn('absolute inset-0 m-0', sen.focus.ring)}
 								/>
@@ -719,11 +716,8 @@ export function ExampleFrame(
 					ref={widthSplitter}
 					label={intl.formatMessage(messages.resizeWidth)}
 					orientation="vertical"
-					value={resize.covers}
-					min={0}
-					max={100}
+					{...resize.splitterProps}
 					valueText={size ? intl.formatMessage(pixelsMessage, { pixels: size.width }) : undefined}
-					onKeyDown={resize.handleProps.onKeyDown}
 					{...splitterFocus}
 					className={cn('pointer-events-none absolute inset-y-0 -end-3 m-0 w-6', sen.focus.ring)}
 				/>

@@ -10,8 +10,8 @@ import { k } from '../../recipes/kata/sheet'
 export type SheetHandleProps = {
 	/** The gesture bindings, from {@link usePanelResize} on the panel's owner. */
 	handleProps: PanelResize['handleProps']
-	/** The share of the screen the panel covers, which is what the value reports. */
-	covers: number
+	/** The value and the keys, from {@link usePanelResize} on the panel's owner. */
+	splitterProps: PanelResize['splitterProps']
 	/** The id of the sheet panel, which the separator names in `aria-controls`. */
 	controls: string
 	/** Which edge the panel is docked to, which decides the edge the grip rides. */
@@ -29,7 +29,13 @@ export type SheetHandleProps = {
  *
  * @internal
  */
-export function SheetHandle({ handleProps, covers, controls, side, className }: SheetHandleProps) {
+export function SheetHandle({
+	handleProps,
+	splitterProps,
+	controls,
+	side,
+	className,
+}: SheetHandleProps) {
 	// A panel resized across its width is grabbed by a separator standing upright.
 	const orientation = panelAxis(side) === 'width' ? 'vertical' : 'horizontal'
 
@@ -38,7 +44,7 @@ export function SheetHandle({ handleProps, covers, controls, side, className }: 
 			slot="sheet-handle"
 			orientation={orientation}
 			handleProps={handleProps}
-			covers={covers}
+			splitterProps={splitterProps}
 			controls={controls}
 			className={cn(k.handle.base, k.handle.side[side], k.handle.bar[orientation], className)}
 		/>

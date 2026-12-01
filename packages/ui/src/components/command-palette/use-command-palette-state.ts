@@ -4,7 +4,6 @@ import { useComposedRefs } from 'motion/react'
 import {
 	type KeyboardEvent,
 	type RefCallback,
-	type RefObject,
 	useCallback,
 	useEffect,
 	useId,
@@ -24,6 +23,7 @@ import { useEmptyResults } from '../../hooks/use-empty-results'
 import { useReportedChangeEvent } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useDeferredQueryValue } from '../../primitives/query/use-query-value'
+import { useVirtualItemSourceRegistry } from '../../primitives/virtual/context'
 import { isReservedTextboxKey } from '../combobox/use-combobox-input'
 
 type CommandPaletteStateOptions = {
@@ -37,34 +37,6 @@ type CommandPaletteStateOptions = {
 const ITEM_SELECTOR = '[data-slot="command-palette-item"]:not([data-disabled])'
 
 /**
- * The ref that a `VirtualOptions` inside the palette registers its item source
- * into. Each write of a source calls `onRegister` with it.
- *
- * @remarks A registration is the signal that the source changed by identity or
- * by count. The primitive registers in an effect, which can run after the
- * observer of the listbox reports the new rows. The observer can thus read the
- * prior source, and the registration cannot. The cleanup of a registration
- * writes `null` before the next source registers, and that write calls nothing.
- * @internal
- */
-function createSourceRegistry(
-	onRegister: (source: VirtualItemSource) => void,
-): RefObject<VirtualItemSource | null> {
-	let current: VirtualItemSource | null = null
-
-	return {
-		get current() {
-			return current
-		},
-		set current(next) {
-			current = next
-
-			if (next) onRegister(next)
-		},
-	}
-}
-
-/**
  * Query, deferred query, and virtual-roving wiring for {@link CommandPalette}.
  * It returns the search value plus the refs and `onKeyDown` that drive
  * `aria-activedescendant` highlighting over options while focus stays on the
@@ -74,9 +46,9 @@ function createSourceRegistry(
  * of the listbox and the registration of a source tell of it. A highlight that
  * is empty by design on open stays empty. A highlight that an arrow key moved
  * stays while its row exists, and the top result takes it when the row goes.
- * `virtualSourceRef` is the registration point a
- * `VirtualOptions` (with `getOptionId`) inside `children` publishes into, so the
- * arrow keys reach items outside a windowed list. Navigation is arrow-only:
+ * `virtualSources` is the registry that a `VirtualOptions` inside `children`
+ * registers its item source in, so the arrow keys reach items outside a
+ * windowed list. Navigation is arrow-only:
  * roving `typeahead` stays off, since the search input owns printable keys.
  * `onActiveChange` reports the highlighted option's id after each route that
  * moves it: an arrow key, a filter change, a change of the results, and the
@@ -186,11 +158,11 @@ export function useCommandPaletteState({
 		if (lastDeferredRef.current === deferredQuery) followResults(source)
 	})
 
-	// Registered by a `VirtualOptions` (with `getOptionId`) inside `children`,
-	// via `VirtualItemSourceContext`; null for a non-virtualized palette, which
-	// keeps the DOM-query roving below unchanged. Each registration is a change
-	// of the source, by identity or by count.
-	const [virtualSourceRef] = useState(() => createSourceRegistry(onRegister))
+	// A `VirtualOptions` inside `children` registers its item source here. With
+	// none, the roving below queries the DOM. Each registration is a change of
+	// the source, by identity or by count.
+	const { sourceRef: virtualSourceRef, registry: virtualSources } =
+		useVirtualItemSourceRegistry(onRegister)
 
 	// The observer of the listbox sees each change of the rows. That is the
 	// signal for a palette with no registered source.
@@ -338,6 +310,6 @@ export function useCommandPaletteState({
 		attachList,
 		empty,
 		onKeyDown,
-		virtualSourceRef,
+		virtualSources,
 	}
 }

@@ -16,7 +16,7 @@ function MatchingTasks() {
 	return (
 		<VirtualOptions items={matches} getOptionId={(task) => `task-${task}`}>
 			{(task, _index, meta) => (
-				<ComboboxOption key={task} id={`task-${task}`} value={task} {...meta}>
+				<ComboboxOption value={task} {...meta}>
 					<ComboboxLabel>{task}</ComboboxLabel>
 				</ComboboxOption>
 			)}

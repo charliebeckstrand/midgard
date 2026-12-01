@@ -45,7 +45,7 @@ export type ComboboxCreateOptionProps = Omit<ComboboxOptionProps, 'value' | 'chi
  *
  * Place it after the filtered options in `children`, which is where a reader
  * looks for it. With `VirtualOptions`, put it into the `items`, after the
- * matches, and give it the `id` that `getOptionId` returns for its item. The
+ * matches, and spread the `meta` of its row onto it. The
  * matches answer the query first, and creating is what is left when none of
  * them do:
  *

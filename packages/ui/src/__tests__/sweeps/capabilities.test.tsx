@@ -189,9 +189,9 @@ const writesOnChange = vi.defineHelper(
  * The lock sweep: while a submit of its form runs, a bound control stays
  * enabled, and its change does not write its field.
  *
- * The control renders in a portal, outside the `<form>` element. The form then
- * does not own its native element, and the native lock of the form does not
- * reach it. So the sweep holds the lock of the control itself.
+ * The control renders in a portal, outside the `<form>` element. The native
+ * lock of the scope reads the DOM tree, so it does not reach the native
+ * element of the control. So the sweep holds the lock of the control itself.
  */
 const holdsWhileLocked = vi.defineHelper(
 	async ({ render, defaultValue, slot, kind }: WriteOnChangeSubject) => {

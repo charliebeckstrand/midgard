@@ -23,7 +23,7 @@ function LargeListbox() {
 		<Listbox<number> placeholder="Pick" aria-label="Pick">
 			<VirtualOptions items={ITEMS} getOptionId={(item) => `lb-opt-${item.id}`}>
 				{(item, _index, meta) => (
-					<ListboxOption key={item.id} id={`lb-opt-${item.id}`} value={item.id} {...meta}>
+					<ListboxOption key={item.id} value={item.id} {...meta}>
 						<ListboxLabel>{item.label}</ListboxLabel>
 					</ListboxOption>
 				)}
@@ -37,7 +37,7 @@ function LargeCombobox() {
 		<Combobox<number> displayValue={(value) => `item-${value}`} placeholder="Search">
 			<VirtualOptions items={ITEMS} getOptionId={(item) => `cb-opt-${item.id}`}>
 				{(item, _index, meta) => (
-					<ComboboxOption key={item.id} id={`cb-opt-${item.id}`} value={item.id} {...meta}>
+					<ComboboxOption key={item.id} value={item.id} {...meta}>
 						<ComboboxLabel>{item.label}</ComboboxLabel>
 					</ComboboxOption>
 				)}

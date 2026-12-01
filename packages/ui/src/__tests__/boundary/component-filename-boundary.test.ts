@@ -14,7 +14,7 @@ import { srcDir } from '../helpers/walk-source'
 //   - a prefixed hook:           `use-<folder>.ts(x)` or `use-<folder>-<hook>.ts(x)`
 //                                (singular stem also accepted when folder is plural).
 //                                In a primitive, `use-<hook>-<folder>.ts(x)` is also
-//                                accepted: `use-auto-focus.ts` in `primitives/focus`.
+//                                accepted: `use-initial-focus.ts` in `primitives/focus`.
 //   - a permitted bare file:     `index.ts(x)`, `types.ts`, `context.ts(x)`, `slots.ts(x)`,
 //                                `variants.ts`
 //

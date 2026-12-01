@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import { Fieldset } from '../../components/fieldset'
 import { Form, FormFilters, FormSubmit } from '../../modules/form'
 import { deferred, getSlot, renderUI } from '../helpers'
 
@@ -211,5 +213,192 @@ describe('Form native lock (real browser)', () => {
 		expect(search?.value).toBe('ok')
 
 		pending.resolve()
+	})
+})
+
+/**
+ * A read-only `Fieldset` locks its scope with no submit, so it locks the native
+ * fields that it holds too, inside a form or outside one.
+ */
+describe('Fieldset native lock (real browser)', () => {
+	const field = <E extends HTMLElement>(container: HTMLElement, name: string) =>
+		container.querySelector<E>(`[aria-label="${name}"]`) as E
+
+	it('refuses an edit of each kind of bare field outside a form', async () => {
+		const onTextChange = vi.fn()
+
+		const onBoxChange = vi.fn()
+
+		const onSelectChange = vi.fn()
+
+		const { container } = renderUI(
+			<Fieldset readOnly>
+				<input aria-label="Text" defaultValue="Ada" onChange={onTextChange} />
+				<input type="checkbox" aria-label="Terms" onChange={onBoxChange} />
+				<select aria-label="Size" defaultValue="s" onChange={onSelectChange}>
+					<option value="s">Small</option>
+					<option value="m">Medium</option>
+				</select>
+			</Fieldset>,
+		)
+
+		const text = field<HTMLInputElement>(container, 'Text')
+
+		expect(text.getAttribute('aria-readonly')).toBe('true')
+
+		text.focus()
+
+		await userEvent.keyboard('x{Backspace}')
+
+		expect(text.value).toBe('Ada')
+
+		expect(document.activeElement).toBe(text)
+
+		field<HTMLInputElement>(container, 'Terms').click()
+
+		await userEvent.selectOptions(field<HTMLSelectElement>(container, 'Size'), 'm')
+
+		expect(field<HTMLInputElement>(container, 'Terms').checked).toBe(false)
+
+		expect(field<HTMLSelectElement>(container, 'Size').value).toBe('s')
+
+		expect(onTextChange).not.toHaveBeenCalled()
+
+		expect(onBoxChange).not.toHaveBeenCalled()
+
+		expect(onSelectChange).not.toHaveBeenCalled()
+	})
+
+	it('refuses an edit of a bare field inside a form that does not submit', async () => {
+		const { container } = renderUI(
+			<Form defaultValues={{}}>
+				<Fieldset readOnly>
+					<textarea aria-label="Notes" defaultValue="Hi" />
+				</Fieldset>
+			</Form>,
+		)
+
+		const notes = field<HTMLTextAreaElement>(container, 'Notes')
+
+		notes.focus()
+
+		await userEvent.keyboard('there')
+
+		expect(notes.value).toBe('Hi')
+	})
+
+	it('locks a bare field that mounts while the scope is locked', async () => {
+		function Late() {
+			const [shown, setShown] = useState(false)
+
+			return (
+				<Fieldset readOnly>
+					<button type="button" onClick={() => setShown(true)}>
+						Show
+					</button>
+					{shown && <input aria-label="Late" defaultValue="a" />}
+				</Fieldset>
+			)
+		}
+
+		const { container } = renderUI(<Late />)
+
+		container.querySelector('button')?.click()
+
+		await expect.poll(() => field(container, 'Late')).not.toBeNull()
+
+		const late = field<HTMLInputElement>(container, 'Late')
+
+		late.focus()
+
+		await userEvent.keyboard('b')
+
+		expect(late.value).toBe('a')
+	})
+
+	it('puts back the value that the app wrote last, not the value at the lock', async () => {
+		function Live() {
+			const [size, setSize] = useState('s')
+
+			return (
+				<Fieldset readOnly>
+					<button type="button" onClick={() => setSize('m')}>
+						Refresh
+					</button>
+					<select aria-label="Size" value={size} onChange={(event) => setSize(event.target.value)}>
+						<option value="s">Small</option>
+						<option value="m">Medium</option>
+						<option value="l">Large</option>
+					</select>
+				</Fieldset>
+			)
+		}
+
+		const { container } = renderUI(<Live />)
+
+		const size = field<HTMLSelectElement>(container, 'Size')
+
+		container.querySelector('button')?.click()
+
+		await expect.poll(() => size.value).toBe('m')
+
+		// An arrow key on a closed select picks the next option in Chromium.
+		size.focus()
+
+		await userEvent.keyboard('{ArrowDown}')
+
+		expect(size.value).toBe('m')
+	})
+
+	it('unlocks the bare fields when the Fieldset stops being read-only', async () => {
+		function Toggle() {
+			const [readOnly, setReadOnly] = useState(true)
+
+			return (
+				<Fieldset readOnly={readOnly}>
+					<button type="button" onClick={() => setReadOnly(false)}>
+						Edit
+					</button>
+					<input aria-label="Text" defaultValue="Ada" />
+				</Fieldset>
+			)
+		}
+
+		const { container } = renderUI(<Toggle />)
+
+		const text = field<HTMLInputElement>(container, 'Text')
+
+		container.querySelector('button')?.click()
+
+		await expect.poll(() => text.hasAttribute('aria-readonly')).toBe(false)
+
+		text.focus()
+
+		await userEvent.keyboard('x')
+
+		expect(text.value).toBe('Adax')
+	})
+
+	it('keeps a bare field of a nested scope locked, as the lock of the scope does', async () => {
+		const { container } = renderUI(
+			<Fieldset readOnly>
+				<Fieldset readOnly={false}>
+					<input aria-label="Inner" defaultValue="a" />
+				</Fieldset>
+				<FormFilters aria-label="Filters">
+					<input aria-label="Search" defaultValue="q" />
+				</FormFilters>
+			</Fieldset>,
+		)
+
+		for (const name of ['Inner', 'Search']) {
+			const input = field<HTMLInputElement>(container, name)
+
+			input.focus()
+
+			await userEvent.keyboard('z')
+
+			expect(input.value).not.toContain('z')
+		}
 	})
 })

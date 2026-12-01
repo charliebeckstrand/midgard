@@ -205,25 +205,26 @@ export function useTooltipState({
 
 	const openDelay = warm ? 0 : delay
 
-	const { open, setOpen, refs, floatingStyles, context, dismiss, role } = useFloatingDisclosure({
-		role: dialog ? 'dialog' : 'tooltip',
-		placement,
-		offset: 8,
-		open: isTooltipOpen(enabled, held, requested, heldDisabled),
-		onOpenChange: setRequested,
-		// A hover opens the tooltip only for the pointer that the trigger recorded
-		// (`hoverOpens`). The `mouseOnly` gate of `useHover` reads only the
-		// pointer events after the state mounts. A tap that starts the state of a
-		// tooltip that mounted before the load gives its pointer events first,
-		// and then the compatibility mouse events, which that gate lets through.
-		gate: (next, gateRefs, reason) => {
-			if (!next) return true
+	const { open, setOpen, triggerRef, refs, floatingStyles, context, dismiss, role } =
+		useFloatingDisclosure({
+			role: dialog ? 'dialog' : 'tooltip',
+			placement,
+			offset: 8,
+			open: isTooltipOpen(enabled, held, requested, heldDisabled),
+			onOpenChange: setRequested,
+			// A hover opens the tooltip only for the pointer that the trigger recorded
+			// (`hoverOpens`). The `mouseOnly` gate of `useHover` reads only the
+			// pointer events after the state mounts. A tap that starts the state of a
+			// tooltip that mounted before the load gives its pointer events first,
+			// and then the compatibility mouse events, which that gate lets through.
+			gate: (next, gateRefs, reason) => {
+				if (!next) return true
 
-			if (!enabled || isReferenceDisabled(gateRefs.reference.current)) return false
+				if (!enabled || isReferenceDisabled(gateRefs.reference.current)) return false
 
-			return reason !== 'hover' || hoverOpens(intentRef.current.pointer)
-		},
-	})
+				return reason !== 'hover' || hoverOpens(intentRef.current.pointer)
+			},
+		})
 
 	// Whether the panel shows and goes with no animation. A tooltip that opens
 	// in a warm group shows at once. A tooltip that closes because a sibling
@@ -261,6 +262,23 @@ export function useTooltipState({
 	// store subscribes to each of them, so a consumer that memoizes the tooltip,
 	// as the React Compiler does, still sees the change.
 	const domReference = context.elements.domReference
+
+	// The focus goes back to the trigger only when the tooltip closes from
+	// inside its panel, by the one return rule of floating panels
+	// (`useFloatingPanel`). The panel reports its focus, and the trigger is the
+	// return target only while the panel holds the focus. A close with the focus
+	// on the body gives the trigger no focus: a tap in WebKit gives a button no
+	// focus, and a trigger that a close focused loses the focus on the press of
+	// the next tap. `useFocus` then closes the tooltip that the tap opens.
+	const reportFocus = useStableEvent((held: boolean) => {
+		triggerRef.current = held && domReference instanceof HTMLElement ? domReference : null
+	})
+
+	// Each open starts with no return target. A layout effect, so it runs before
+	// the panel takes a focus.
+	useLayoutEffect(() => {
+		if (open) triggerRef.current = null
+	}, [open, triggerRef])
 
 	const subscribeDisabled = useCallback(
 		(onChange: () => void) =>
@@ -557,6 +575,7 @@ export function useTooltipState({
 			reference: domReference,
 			triggerId: dialog ? generatedTriggerId : undefined,
 			reportTabbable: setTabbable,
+			reportFocus,
 		}),
 		[
 			domReference,
@@ -573,6 +592,7 @@ export function useTooltipState({
 			getReferenceProps,
 			getFloatingProps,
 			context,
+			reportFocus,
 		],
 	)
 

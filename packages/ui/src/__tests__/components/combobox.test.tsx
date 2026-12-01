@@ -1,4 +1,12 @@
-import { type ComponentProps, createRef, type ReactNode, use, useEffect, useState } from 'react'
+import {
+	type ComponentProps,
+	createRef,
+	type ReactNode,
+	use,
+	useEffect,
+	useMemo,
+	useState,
+} from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	Combobox,
@@ -447,9 +455,9 @@ describe('Combobox', () => {
 
 		renderUI(
 			<Combobox<string> open>
-				<VirtualOptions items={options} estimateSize={32}>
-					{(o) => (
-						<ComboboxOption key={o.value} value={o.value}>
+				<VirtualOptions items={options} estimateSize={32} getOptionId={(o) => o.value}>
+					{(o, _index, meta) => (
+						<ComboboxOption value={o.value} {...meta}>
 							<ComboboxLabel>{o.label}</ComboboxLabel>
 						</ComboboxOption>
 					)}
@@ -1097,13 +1105,7 @@ describe('followOptions', () => {
 
 		const originRef = { current: options.origin }
 
-		followOptions(
-			node,
-			{ current: options.source ?? null },
-			activeIndexRef,
-			{ current: input },
-			originRef,
-		)
+		followOptions(node, options.source ?? null, activeIndexRef, { current: input }, originRef)
 
 		return { activeIndexRef, originRef }
 	}
@@ -1184,7 +1186,7 @@ describe('followOptions', () => {
 
 		node.append(next)
 
-		followOptions(node, { current: null }, { current: -1 }, { current: input }, originRef)
+		followOptions(node, null, { current: -1 }, { current: input }, originRef)
 
 		expect(input).toHaveActiveDescendant(next)
 	})
@@ -1886,19 +1888,11 @@ describe('Combobox in a disabled fieldset', () => {
 // plain-object source takes the place of the one that `VirtualOptions`
 // registers, so no virtualizer runs (CONVENTIONS §10.3).
 describe('Combobox with a registered source', () => {
-	/** Registers `source` through the context, as `VirtualOptions` does with `getOptionId`. */
+	/** Registers `source` through the context, as `VirtualOptions` does. */
 	function RegisterSource({ source }: { source: VirtualItemSource }) {
 		const registry = use(VirtualItemSourceContext)
 
-		useEffect(() => {
-			if (!registry) return
-
-			registry.current = source
-
-			return () => {
-				registry.current = null
-			}
-		}, [registry, source])
+		useEffect(() => registry?.register(source), [registry, source])
 
 		return null
 	}
@@ -1939,6 +1933,50 @@ describe('Combobox with a registered source', () => {
 		await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(3))
 
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining('outside the `items`'))
+	})
+
+	// Stands in for a windowed `VirtualOptions`: it registers a source of `count`
+	// items and renders only the first two rows. A change of `count` alone thus
+	// changes no row in the DOM, and only the registration tells of it.
+	function WindowStandIn({ count }: { count: number }) {
+		const registry = use(VirtualItemSourceContext)
+
+		const windowSource = useMemo<VirtualItemSource>(
+			() => ({ count, getKey: (index) => `row-${index}`, scrollToIndex: () => {} }),
+			[count],
+		)
+
+		useEffect(() => registry?.register(windowSource), [registry, windowSource])
+
+		return [0, 1].map((index) => (
+			<ComboboxOption key={index} id={`row-${index}`} value={`v${index}`}>
+				{`Row ${index}`}
+			</ComboboxOption>
+		))
+	}
+
+	it('seeds the top match when a registration drops the row of a moved highlight', async () => {
+		const rows = (count: number) => (
+			<Combobox<string> open aria-label="Rows">
+				<WindowStandIn count={count} />
+			</Combobox>
+		)
+
+		const { rerender } = renderUI(rows(5))
+
+		const input = screen.getByRole('combobox')
+
+		const user = setupUser()
+
+		await user.type(input, 'r')
+
+		await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
+
+		expect(input).toHaveAttribute('aria-activedescendant', 'row-3')
+
+		rerender(rows(2))
+
+		await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant', 'row-0'))
 	})
 
 	it('does not warn while each option is an item of the source', () => {

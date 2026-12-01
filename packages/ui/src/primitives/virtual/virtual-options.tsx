@@ -16,6 +16,7 @@ import {
 import { dataAttr } from '../../core/data-attr'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { useStableValue } from '../../hooks/use-stable-value'
 import { getScroller } from '../../utilities/get-scroller'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
 import { VirtualItemSourceContext } from './context'
@@ -23,13 +24,18 @@ import { useVirtualKeep } from './use-virtual-keep'
 import { useVirtualWindow } from './use-virtual-window'
 
 /**
- * Per-row a11y attributes {@link VirtualOptions} passes to `children`: the
- * windowed list's true size, and the row's 1-based position in it. A windowed
- * `role="listbox"` otherwise loses "n of m" context for screen readers, because
- * only the rendered rows are in the accessibility tree. Spread onto
- * the rendered option.
+ * Per-row attributes that {@link VirtualOptions} passes to `children`. Spread
+ * them onto the rendered option (`{...meta}`).
+ *
+ * `id` is the id that `getOptionId` gives for the row. The roving owner points
+ * `aria-activedescendant` at it, and finds the row by it, before the row
+ * mounts. `aria-setsize` and `aria-posinset` give the true size of the list and
+ * the 1-based position of the row in it. A windowed `role="listbox"` otherwise
+ * loses the "n of m" context for a screen reader, because only the rendered
+ * rows are in the accessibility tree.
  */
 export type VirtualOptionMeta = {
+	id: string
 	'aria-setsize': number
 	'aria-posinset': number
 }
@@ -51,21 +57,27 @@ export type VirtualOptionsProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
 	 */
 	estimateSize?: number
 	/**
-	 * Stable id for the option at `index`, matching the `id` the rendered
-	 * option carries. Registers a keyboard-navigable item source with the
-	 * nearest roving owner (`Listbox`, `Combobox`, `CommandPalette`). Arrow /
-	 * type-ahead therefore reach options outside the rendered window, instead of
-	 * stopping at its edge. The id is also the key of the measured height of the
-	 * row, so a height stays with its option when the list filters. Omit to keep
-	 * the prior DOM-only-roving behavior. The index is then the key.
+	 * The stable id of the option at `index`, unique in the document. `meta`
+	 * gives it to the row as `id`. The roving owner (`Listbox`, `Combobox`,
+	 * `CommandPalette`) moves through the items by these ids, so the arrow keys
+	 * and type-ahead reach an option outside the rendered window. The id is also
+	 * the key of the row and of its measured height, so a height stays with its
+	 * option when the list filters. The list reads the ids again on each change
+	 * of `items` or of this function. It keeps the prior ids while they are the
+	 * same, so an inline function does not lay out the rows again.
 	 */
-	getOptionId?: (item: T, index: number) => string
+	getOptionId: (item: T, index: number) => string
 	/** Whether the option at `index` is disabled; a registered item source skips it during navigation. */
 	isDisabled?: (item: T, index: number) => boolean
 	/** Text value for type-ahead matching at `index`, read off `item` instead of the (possibly unmounted) DOM row. */
 	getTextValue?: (item: T, index: number) => string
 	/** Render function for each item, given the a11y `meta` to spread onto the rendered option. */
 	children: (item: T, index: number, meta: VirtualOptionMeta) => ReactNode
+}
+
+// Whether two id lists hold the same ids in the same order.
+function sameIds(prev: string[], next: string[]): boolean {
+	return prev.length === next.length && prev.every((id, index) => id === next[index])
 }
 
 // Rows rendered outside the viewport on each side. Fixed for option lists,
@@ -88,8 +100,9 @@ const OVERSCAN = 10
  * The list also measures its distance from the top of the scroll content, such
  * as the padding of the panel. A key that moves the active option past an edge
  * thus shows the full option.
- * Passes `aria-setsize` / `aria-posinset` to `children` so a screen reader
- * still reports the true "n of m" position for a windowed-out row.
+ * Passes `id`, `aria-setsize`, and `aria-posinset` to `children` in `meta`, so a
+ * screen reader still reports the true "n of m" position for a windowed-out
+ * row.
  *
  * The option that holds focus and the option that the roving owner marks as
  * active (`data-active`) stay mounted when a scroll moves them out of view. A
@@ -97,11 +110,10 @@ const OVERSCAN = 10
  * `aria-activedescendant` of a `Combobox` keeps naming an option in the
  * document. Each kept option renders at its true position.
  *
- * With `getOptionId`, registers a keyboard-navigable item source with the
- * nearest roving owner (`Listbox`, `Combobox`, `CommandPalette`). Arrow /
- * type-ahead then navigate by index and scroll the target into the window,
- * reaching options outside it. Without it, keyboard navigation stays DOM-only, capped at the
- * rendered window (the pre-existing behavior).
+ * Registers a keyboard-navigable item source with the nearest roving owner
+ * (`Listbox`, `Combobox`, `CommandPalette`). The arrow keys and type-ahead then
+ * move by index and scroll the target into the window, so they reach options
+ * outside it.
  *
  * @typeParam T - Item type passed to `children`.
  */
@@ -151,10 +163,17 @@ export function VirtualOptions<T>({
 		return scrollElementRef.current
 	}, [])
 
-	const getItemKey = useCallback(
-		(index: number) => (getOptionId ? getOptionId(items[index] as T, index) : index),
+	// The ids of the items, held while their content is the same. An inline
+	// `getOptionId` thus does not give a new key getter on each render, and the
+	// virtualizer does not lay out the rows again.
+	const readIds = useMemo(
+		() => items.map((item, index) => getOptionId(item, index)),
 		[items, getOptionId],
 	)
+
+	const ids = useStableValue(readIds, sameIds)
+
+	const getItemKey = useCallback((index: number) => ids[index] ?? '', [ids])
 
 	// The distance from the top of the scroll content to the list: the padding of
 	// the panel, and any content above the list. The virtualizer places each row
@@ -209,8 +228,6 @@ export function VirtualOptions<T>({
 	// one identity, and an inline callback of a consumer does not build a new
 	// source on each render. The source holds one only while its prop is there,
 	// so no fallback runs.
-	const getKey = useStableEvent((index: number) => getOptionId?.(items[index] as T, index) ?? '')
-
 	const isIndexDisabled = useStableEvent(
 		(index: number) => isDisabled?.(items[index] as T, index) ?? false,
 	)
@@ -219,44 +236,24 @@ export function VirtualOptions<T>({
 		(index: number) => getTextValue?.(items[index] as T, index) ?? '',
 	)
 
-	const hasOptionId = getOptionId !== undefined
-
 	const hasIsDisabled = isDisabled !== undefined
 
 	const hasTextValue = getTextValue !== undefined
 
-	const source = useMemo<VirtualItemSource | null>(() => {
-		if (!hasOptionId) return null
-
-		return {
+	const source = useMemo<VirtualItemSource>(
+		() => ({
 			count: items.length,
-			getKey,
+			getKey: getItemKey,
 			isDisabled: hasIsDisabled ? isIndexDisabled : undefined,
 			getTextValue: hasTextValue ? getIndexText : undefined,
 			scrollToIndex,
-		}
-	}, [
-		items,
-		hasOptionId,
-		getKey,
-		hasIsDisabled,
-		isIndexDisabled,
-		hasTextValue,
-		getIndexText,
-		scrollToIndex,
-	])
+		}),
+		[items, getItemKey, hasIsDisabled, isIndexDisabled, hasTextValue, getIndexText, scrollToIndex],
+	)
 
-	const registryRef = use(VirtualItemSourceContext)
+	const registry = use(VirtualItemSourceContext)
 
-	useEffect(() => {
-		if (!registryRef) return
-
-		registryRef.current = source
-
-		return () => {
-			registryRef.current = null
-		}
-	}, [registryRef, source])
+	useEffect(() => registry?.register(source), [registry, source])
 
 	return (
 		// role="presentation" flattens this wrapper and the spacers out of
@@ -296,6 +293,7 @@ export function VirtualOptions<T>({
 							data-index={virtualItem.index}
 						>
 							{children(items[virtualItem.index] as T, virtualItem.index, {
+								id: ids[virtualItem.index] ?? '',
 								'aria-setsize': items.length,
 								'aria-posinset': virtualItem.index + 1,
 							})}

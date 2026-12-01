@@ -64,15 +64,14 @@ export function ListboxPanel({
 		// focus past the trigger. A select closes on Tab and does not trap focus.
 		// `closeOnFocusOut` dismisses on any other focus departure. The
 		// `PopoverPanel` gives the arrival focus, and the `returnFocusTo` of
-		// `useFloatingUi` restores focus, so the surface keeps the manager out of
-		// both (its defaults).
+		// `useFloatingUi` restores focus, so the surface takes no `initialFocus`.
 		<FloatingSurface
 			open={open}
 			setFloating={setFloating}
 			floatingStyles={floatingStyles}
 			getFloatingProps={getFloatingProps}
-			trapFocusContext={context}
-			trapFocusProps={{ modal: false }}
+			focusContext={context}
+			focus="tab-order"
 			onExitComplete={flushPending}
 			className={cn(k.portal)}
 			tabIndex={-1}

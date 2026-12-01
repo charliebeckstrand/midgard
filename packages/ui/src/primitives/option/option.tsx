@@ -206,11 +206,10 @@ export type SelectOptionProps<TValue = unknown> = {
 	/** The classes of the content of the option, which holds `children` beside the check icon. */
 	className?: string
 	/**
-	 * Explicit id, overriding the auto-generated one. Set this when the option
-	 * renders inside a `VirtualOptions` with `getOptionId`. The host needs a
-	 * data-driven, predictable id to point `aria-activedescendant` at before the
-	 * row mounts. React's auto-`id` is opaque and minted per instance, so it can't
-	 * supply one.
+	 * Explicit id, in place of the generated one. Inside a `VirtualOptions`, the
+	 * `meta` of the row gives it. The host needs a data-driven, predictable id to
+	 * point `aria-activedescendant` at before the row mounts. React's `useId` is
+	 * opaque and minted per instance, so it cannot supply one.
 	 */
 	id?: string
 	/**

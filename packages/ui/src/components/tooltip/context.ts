@@ -57,6 +57,12 @@ export type TooltipContextValue = {
 	 * panel that holds one is a dialog. Absent for the point-anchored readout.
 	 */
 	reportTabbable?: (tabbable: boolean) => void
+	/**
+	 * Reports whether the open panel holds the focus. The focus goes back to the
+	 * trigger at a close only while the panel holds it. Absent for the
+	 * point-anchored readout.
+	 */
+	reportFocus?: (held: boolean) => void
 }
 
 export const [TooltipContext, useTooltipContext] = createContext<TooltipContextValue>('Tooltip')
