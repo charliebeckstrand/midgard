@@ -3,7 +3,6 @@
 import type { RefObject, SyntheticEvent } from 'react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { type OffcanvasLayout, useOffcanvas } from '../../hooks/use-offcanvas'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { resolveOption } from '../../utilities/resolve-option'
 import { adaptive, mapResponsive, type Responsive } from '../../utilities/responsive'
@@ -228,10 +227,9 @@ export type PdfViewerResult = {
 	 * only a press of the reader moves it. The reader's press is a change they made, and it
 	 * travels.
 	 *
-	 * False under `prefers-reduced-motion` too, which is what makes this one fact rather than
-	 * two. The rail carries the transition only while this is true. It is therefore also the
-	 * answer to "will a `transitionend` arrive", the question the thumbnail rail's mount
-	 * hold asks.
+	 * Under reduced motion, the `motion-safe` variant of the recipe removes the slide, so the
+	 * rail moves at once. The mount hold of the rail reads the transitions that run, so it
+	 * needs no copy of that rule.
 	 */
 	sidebarAnimates: boolean
 	/** Mobile thumbnail Sheet open state. */
@@ -577,18 +575,8 @@ export function usePdfViewer({
 
 	const sidebarOpen = sidebarChoice ?? true
 
-	/*
-	 * Only a reader's press moves the rail, and only where movement is wanted at all.
-	 *
-	 * It is read live through the media query, rather than through motion's
-	 * `useReducedMotion`, which samples once at mount. A reader who turns reduced motion on
-	 * mid-session would otherwise leave the rail carrying a transition whose `transitionend`
-	 * the CSS had stopped sending. The rail's mount hold would then wait for it forever.
-	 * `use-grid-reveal-hold.ts` documents the same trap.
-	 */
-	const reducedMotion = usePrefersReducedMotion()
-
-	const sidebarAnimates = sidebarChoice !== null && !reducedMotion
+	// Only a press of the reader moves the rail.
+	const sidebarAnimates = sidebarChoice !== null
 
 	// The thumbnail Sheet is an offcanvas drawer of the rail. Where the layout is `rail`, the
 	// hook keeps the Sheet closed, so it does not open again without a press when the viewport

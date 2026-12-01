@@ -314,7 +314,11 @@ function GridGroupTotalRow<T>({
 	/** The props that a windowed body gives the row. */
 	windowRow: GridWindowRowProps
 }) {
-	const reveal = useGridRevealHold(expanded, enter)
+	const {
+		hold: revealHold,
+		open: revealOpen,
+		attachRow,
+	} = useGridRevealHold(expanded, enter, windowRow.ref)
 
 	const { locale } = useLocale()
 
@@ -325,16 +329,16 @@ function GridGroupTotalRow<T>({
 	// A collapsed group's total is clipped to nothing with its leaves; take it out
 	// of the accessibility tree too, matching the leaf rows (WCAG 1.3.1).
 	return (
-		<MountHold hold={reveal.hold} name="grid-total-row">
+		<MountHold hold={revealHold} name="grid-total-row">
 			<TableRow
 				{...windowRow}
 				data-total-row="group"
 				aria-hidden={ariaAttr(!expanded)}
 				inert={!expanded}
-				{...reveal.landing}
+				ref={attachRow}
 			>
 				<GroupRevealCell
-					open={reveal.open}
+					open={revealOpen}
 					pad={cn(pad, k.aggregate.label)}
 					rail
 					color={color}
@@ -349,7 +353,7 @@ function GridGroupTotalRow<T>({
 				{columns.slice(span).map((column) => (
 					<GroupRevealCell
 						key={column.id}
-						open={reveal.open}
+						open={revealOpen}
 						pad={cn(pad, k.aggregate.cell)}
 						color={color}
 						colId={column.id}

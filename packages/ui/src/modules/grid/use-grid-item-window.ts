@@ -1,17 +1,9 @@
 'use client'
 
 import type { VirtualItem } from '@tanstack/virtual-core'
-import {
-	type RefObject,
-	type TransitionEvent,
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-} from 'react'
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
-import { transitionLanded } from '../../utilities/transition-landed'
+import { whenLanded } from '../../utilities/transition-landed'
 import { FIRST_WINDOW_RECT } from './engine/grid-constants'
 import type { GridRowMotion } from './engine/grid-items/items'
 import { useGridFitRenderedRows } from './use-grid-fit-rendered-rows'
@@ -161,10 +153,10 @@ export function gridWindowView(
 /**
  * Drives the measured window of a grouped or master-detail body over its item
  * list. It returns the body ref, the rendered items, the two spacer heights,
- * the measure ref that each rendered row attaches, and the reveal-end handler
- * of the body. After each commit it writes the window to `recordRef`. It
- * releases a closing row when its reveal lands, and it drops each closing row
- * that the commit does not render (see {@link GridItemWindowClosing}).
+ * and the measure ref that each rendered row attaches. After each commit it
+ * writes the window to `recordRef`. It releases a closing row when its reveal
+ * lands, and it drops each closing row that the commit does not render (see
+ * {@link GridItemWindowClosing}).
  *
  * @remarks Each item has a prefixed key, and the virtualizer caches each
  * measured height against it. Before a row measures, a closing row guesses the
@@ -247,30 +239,14 @@ export function useGridItemWindow<I extends WindowItem, K>(
 		}
 	})
 
-	// A reveal that lands bubbles a `transitionend` to the body, or a
-	// `transitioncancel` when an ancestor's `display: none` interrupts it. A
-	// cancel from a toggle in flight is not a landing, since the reversed reveal
-	// still runs (`transitionLanded`). The row that sent it is a direct child of
-	// the body, which a nested table in a detail panel is not. Only a closing row
-	// has work to do when its reveal lands: the body releases it.
-	const onRevealLand = (event: TransitionEvent<HTMLTableSectionElement>) => {
-		// React builds a `transitioncancel` with no `propertyName` of its own.
-		if (event.nativeEvent.propertyName !== REVEAL_PROPERTY) return
-
-		if (!transitionLanded(event.nativeEvent)) return
-
-		const row = (event.target as Element).closest('tr')
-
-		if (!row || row.parentElement !== bodyRef.current) return
-
-		const item = items[Number(row.getAttribute('data-index'))]
-
-		if (item?.phase === 'closing') closing.release(closing.key(item))
-	}
-
-	// A closing row that this commit does not render has no node, so its reveal
-	// cannot land. This is so for a row that left the window, and for a row whose
-	// item left the list, as after a filter. If the row comes back, it mounts
+	// A closing row leaves the list when its reveal lands. After each commit, the
+	// body reads the reveal transitions under each closing row that it renders
+	// (`whenLanded`), and releases the row when they land. A cancel lands too, as
+	// when an ancestor's `display: none` interrupts the close. A close that
+	// reverses an open reads only the close, because the open is canceled before
+	// the read. A closing row that this commit does not render has no node, so its
+	// reveal cannot land. This is so for a row that left the window, and for a row
+	// whose item left the list, as after a filter. If the row comes back, it mounts
 	// closed and runs no transition. The body thus drops it in the commit that
 	// does not render it.
 	useLayoutEffect(() => {
@@ -282,13 +258,27 @@ export function useGridItemWindow<I extends WindowItem, K>(
 
 		const rendered = new Set<K>()
 
+		const cancels: (() => void)[] = []
+
 		for (const virtualItem of virtualWindow.virtualItems) {
 			const item = items[virtualItem.index]
 
-			if (item?.phase === 'closing') rendered.add(closing.key(item))
+			if (item?.phase !== 'closing') continue
+
+			const key = closing.key(item)
+
+			rendered.add(key)
+
+			const row = bodyRef.current?.querySelector(`:scope > tr[data-index="${virtualItem.index}"]`)
+
+			cancels.push(whenLanded(row ?? null, REVEAL_PROPERTY, () => closing.release(key)))
 		}
 
 		if (keys.some((key) => !rendered.has(key))) closing.retain(rendered)
+
+		return () => {
+			for (const cancel of cancels) cancel()
+		}
 	})
 
 	// The cursor names an item by its key. While this body is mounted, it scrolls
@@ -309,5 +299,5 @@ export function useGridItemWindow<I extends WindowItem, K>(
 		}
 	}, [scrollIntoViewRef, scrollToIndex, recordRef])
 
-	return { bodyRef, onRevealLand, onFocus, onBlur, ...virtualWindow }
+	return { bodyRef, onFocus, onBlur, ...virtualWindow }
 }

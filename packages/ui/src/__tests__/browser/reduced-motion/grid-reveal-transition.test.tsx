@@ -21,11 +21,11 @@ const REVEAL = 'grid-template-rows'
 /**
  * Real-browser check of the collapsible rows of a grid for a reader who asks
  * for reduced motion. The recipe gives the reveal its transition only behind
- * `motion-safe:`, so no `transitionend` comes. `useGridRevealHold` reads the
- * platform setting live and rests the row on the toggle. If the hook and the
- * CSS disagree, a collapsed row waits for a landing that never comes, and it
- * stays live. A `matchMedia` stub cannot show this, because the CSS reads the
- * real media query. `grid-reveal-transition.test.tsx` of the `browser`
+ * `motion-safe:`, so no reveal runs. The hold of the row reads the
+ * transitions that run, finds none, and rests the row in the commit of the
+ * collapse. The hold keeps no copy of the setting, so the CSS alone decides. A
+ * `matchMedia` stub cannot show this, because the CSS reads the real media
+ * query. `grid-reveal-transition.test.tsx` of the `browser`
  * instance holds the reveal for full motion.
  */
 describe('grid reveal under reduced motion (real browser)', () => {

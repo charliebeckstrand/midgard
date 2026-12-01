@@ -1,19 +1,27 @@
 'use client'
 
-import { type TransitionEvent, useId, useMemo, useRef } from 'react'
+import { useId, useMemo, useRef } from 'react'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { useIntl } from '../../primitives/intl/context'
 import { MountHold } from '../../primitives/mount'
-import { useMountHold } from '../../primitives/mount/use-mount'
+import { useMountTransitionHold } from '../../primitives/mount/use-mount-transition-hold'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { scrollWithin } from '../../utilities/scroll-within'
-import { transitionLanded } from '../../utilities/transition-landed'
 import { SheetBody, SheetHeader, SheetPanel, SheetTitle } from '../sheet'
 import { usePdfViewerContext } from './context'
 import { pageLabel, pdfViewerMessages } from './pdf-viewer-messages'
 import { PdfViewerRailHandle } from './pdf-viewer-rail-handle'
 import { PdfViewerThumbnailList } from './pdf-viewer-thumbnail-list'
 import { PdfViewerThumbnailMatches } from './pdf-viewer-thumbnail-matches'
+
+/**
+ * The properties of the slide of the rail. The slide moves the margin on the
+ * start side, which is the left margin or, in a right-to-left layout, the right
+ * margin. A module constant, so the hold reads the transitions only on a toggle.
+ *
+ * @internal
+ */
+const SLIDE_PROPERTIES = ['margin-left', 'margin-right'] as const
 
 /**
  * The mark of each tile: a badge with the number of search matches on a page with a match. A
@@ -67,23 +75,13 @@ export function PdfViewerThumbnails() {
 		reservedRatio,
 	} = usePdfViewerContext()
 
-	// The sidebar is always mounted; the hold only decides whether its contents
-	// are live, and defers to the slide so the rail doesn't blank mid-transition.
-	// Deferred only where there is a slide to wait on: a rail that opens without
-	// traveling fires no `transitionend`, so a deferred hold would wait forever.
-	const sidebarHold = useMountHold(sidebarOpen, 'always', { defer: sidebarAnimates })
-
-	// The native event names the property. React builds a `transitioncancel` as
-	// a plain synthetic event, which has no `propertyName`.
-	const landSlide = ({ nativeEvent }: TransitionEvent<HTMLElement>) => {
-		const property = nativeEvent.propertyName
-
-		if (property !== 'margin-left' && property !== 'margin-right') return
-
-		if (transitionLanded(nativeEvent)) sidebarHold.rest()
-	}
-
 	const sidebarRef = useRef<HTMLElement>(null)
+
+	// The sidebar is always mounted; the hold only decides whether its contents
+	// are live. It waits for the slide, so the rail does not blank in the middle
+	// of the transition: `display: none` cannot slide. A rail that closes with no
+	// slide rests at once.
+	const sidebarHold = useMountTransitionHold(sidebarRef, sidebarOpen, 'always', SLIDE_PROPERTIES)
 
 	// One Tab stop for the rail, with arrows between pages: each tile as a stop
 	// costs one Tab for each page to reach the resize handle or the viewport. The
@@ -143,18 +141,6 @@ export function PdfViewerThumbnails() {
 					inert={!sidebarOpen}
 					className={k({ animates: sidebarAnimates, open: sidebarOpen, offcanvas }).sidebar.base}
 					onKeyDown={handleSidebarKeyDown}
-					// The slide is a CSS margin transition, so its landing is the
-					// element's own `transitionend` rather than an animation callback.
-					// Hiding on the toggle instead would blank the rail before it left,
-					// since `display: none` can't slide. The event names the physical
-					// margin, which is the right one in a right-to-left layout. A slide
-					// that an ancestor's `display: none` interrupts sends a
-					// `transitioncancel` instead, and no slide runs when the ancestor
-					// shows again, so the cancel lands the slide too. A close during the
-					// open also cancels the open, but the close slides at once and sends
-					// its own landing, so that cancel does not rest the rail.
-					onTransitionEnd={landSlide}
-					onTransitionCancel={landSlide}
 				>
 					<MountHold hold={sidebarHold} name="pdf-viewer-sidebar">
 						<div id={sidebarTitleId} className={k().sidebar.header}>

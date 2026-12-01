@@ -65,6 +65,16 @@ describe('grid reveal transition (real browser)', () => {
 
 		await waitFor(() => expect(runs).toContain(REVEAL))
 
+		// Let the open move off the closed track. A close in the frame that the open
+		// starts in finds the track still closed, so the browser runs no close.
+		const track = container.querySelector<HTMLElement>('[data-detail-row] td > div')
+
+		if (!track) throw new Error('detail track did not render')
+
+		await waitFor(() =>
+			expect(Number.parseFloat(getComputedStyle(track).gridTemplateRows)).toBeGreaterThan(0),
+		)
+
 		runs.length = 0
 
 		await user.click(screen.getByRole('button', { name: 'Details for row 1', expanded: true }))
