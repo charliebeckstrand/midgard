@@ -286,7 +286,9 @@ describe('ExamplePlayground', () => {
 	// The build highlights the file of the playground. The code that "Show code"
 	// shows has an attribute for each prop, so the worker highlights it before
 	// the panel opens, and the panel never shows plain code.
-	it('opens "Show code" when the printed code is highlighted, and keeps the old code until the new code is', async () => {
+	it('opens "Show code" when the printed code is highlighted, and keeps the old code until the new code is', async ({
+		signal,
+	}) => {
 		const first = deferred<string>()
 
 		highlight.mockImplementationOnce(() => first.promise)
@@ -315,6 +317,8 @@ describe('ExamplePlayground', () => {
 		expect(panel.querySelector('pre.shiki')?.textContent).toBe('first')
 
 		const second = deferred<string>()
+
+		signal.throwIfAborted()
 
 		highlight.mockImplementationOnce(() => second.promise)
 
