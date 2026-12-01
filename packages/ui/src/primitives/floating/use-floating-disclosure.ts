@@ -19,7 +19,7 @@ type FloatingDisclosureGate = (
 ) => boolean
 
 /**
- * Options for {@link useFloatingDisclosure}: the panel options, the open-state triad, the role, the gate, and the dismiss and incidental flags.
+ * Options for {@link useFloatingDisclosure}: the panel options, the open-state triad, the role, the gate, and the dismiss flag.
  *
  * @internal
  */
@@ -56,15 +56,6 @@ export type FloatingDisclosureOptions = Omit<
 	 * @defaultValue true
 	 */
 	dismissable?: boolean
-	/**
-	 * Whether the surface opens on hover or focus, and not on purpose: a tooltip.
-	 * Each other open surface sends the overlay signal, as an `Overlay` does, and
-	 * an open tooltip closes on it. An incidental surface sends no signal, so a
-	 * tooltip does not close itself or another tooltip.
-	 *
-	 * @defaultValue false
-	 */
-	incidental?: boolean
 }
 
 // Explicit return type: `@floating-ui/react-dom` is a transitive dep TS
@@ -113,7 +104,6 @@ export function useFloatingDisclosure({
 	role: roleProp,
 	gate,
 	dismissable = true,
-	incidental = false,
 	...panelOptions
 }: FloatingDisclosureOptions): FloatingDisclosureResult {
 	const [open, setOpenInner] = useControllableFlag({
@@ -160,11 +150,7 @@ export function useFloatingDisclosure({
 		refsRef.current = refs
 	})
 
-	const { dismiss, role } = useFloatingDismissal(context, refs, {
-		role: roleProp,
-		dismissable,
-		incidental,
-	})
+	const { dismiss, role } = useFloatingDismissal(context, refs, { role: roleProp, dismissable })
 
 	return { open, setOpen, close, triggerRef, refs, floatingStyles, context, dismiss, role }
 }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
+import { Listbox } from '../../../components/listbox'
+import { ListboxOption } from '../../../components/listbox/listbox-option'
 import { Popover, PopoverContent, PopoverTrigger } from '../../../components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
 import { notifyOverlaySignal } from '../../../primitives/overlay/overlay-signal'
@@ -14,13 +16,14 @@ import { pause } from '../helpers/wall-clock'
  * comes. A tooltip that a tap left on a touch screen does not open again. A
  * click in the open delay of the tooltip opens the surface first, and the
  * tooltip does not open over the surface when the delay ends. A tooltip that
- * the reader dismissed with Escape stays closed.
+ * the reader dismissed with Escape stays closed. A surface that opens in the
+ * surface and closes again does not open the tooltip over the outer surface.
  *
  * It runs in a real browser, because the test reads `:hover` and the hover of
  * the real floating engine, which the jsdom suites mock.
  */
 
-function Harness({ delay = 0 }: { delay?: number }) {
+function Harness({ delay = 0, nested = false }: { delay?: number; nested?: boolean }) {
 	return (
 		<Popover placement="bottom">
 			<Tooltip delay={delay}>
@@ -33,13 +36,18 @@ function Harness({ delay = 0 }: { delay?: number }) {
 			</Tooltip>
 			<PopoverContent aria-label="Search">
 				<input aria-label="Query" />
+				{nested && (
+					<Listbox aria-label="Scope">
+						<ListboxOption value="page">Page</ListboxOption>
+					</Listbox>
+				)}
 			</PopoverContent>
 		</Popover>
 	)
 }
 
-async function hoverAndOpen() {
-	renderUI(<Harness />)
+async function hoverAndOpen(nested = false) {
+	renderUI(<Harness nested={nested} />)
 
 	const trigger = screen.getByRole('button', { name: 'Search' })
 
@@ -64,6 +72,34 @@ describe('a tooltip that a surface hid (real browser)', () => {
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
+		await screen.findByRole('tooltip')
+	})
+
+	it('stays closed while the outer surface is open after a nested surface closes', async () => {
+		await hoverAndOpen(true)
+
+		// The keyboard opens the Listbox, so the mouse stays on the trigger.
+		const scope = screen.getByRole('combobox', { name: 'Scope' })
+
+		while (document.activeElement !== scope) await userEvent.keyboard('{Tab}')
+
+		await userEvent.keyboard('{ArrowDown}')
+
+		await screen.findByRole('listbox')
+
+		await userEvent.keyboard('{Escape}')
+
+		await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+
+		await frames(4)
+
+		expect(document.querySelector('[role="tooltip"]')).toBeNull()
+
+		await userEvent.keyboard('{Escape}')
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+		// The last surface that hid the tooltip closed, so it opens again.
 		await screen.findByRole('tooltip')
 	})
 
