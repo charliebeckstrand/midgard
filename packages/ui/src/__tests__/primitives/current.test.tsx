@@ -12,7 +12,6 @@ import { CurrentContent } from '../../primitives/current/current-content'
 import { CurrentContents } from '../../primitives/current/current-contents'
 import { CurrentRoot } from '../../primitives/current/current-root'
 import { useCurrentItem } from '../../primitives/current/use-current'
-import { useCurrentState } from '../../primitives/current/use-current-state'
 import type { Mount } from '../../primitives/mount'
 import { act, bySlot, renderUI, screen, setupUser } from '../helpers'
 
@@ -28,19 +27,27 @@ describe('useCurrent', () => {
 	})
 })
 
-describe('useCurrentState', () => {
-	it('returns a context value with the current value and onValueChange', () => {
-		const { result } = renderHook(() => useCurrentState({ defaultValue: 'tab1' }))
+describe('CurrentRoot context', () => {
+	it('gives the current value and onValueChange', () => {
+		const { result } = renderHook(() => useCurrent(), {
+			wrapper: ({ children }) => <CurrentRoot defaultValue="tab1">{children}</CurrentRoot>,
+		})
 
-		expect(result.current.value).toBe('tab1')
+		expect(result.current?.value).toBe('tab1')
 
-		expect(typeof result.current.onValueChange).toBe('function')
+		expect(typeof result.current?.onValueChange).toBe('function')
 	})
 
 	it('keeps a controlled null as null, not as an unvalued context', () => {
-		const { result } = renderHook(() => useCurrentState({ value: null, onValueChange: vi.fn() }))
+		const { result } = renderHook(() => useCurrent(), {
+			wrapper: ({ children }) => (
+				<CurrentRoot value={null} onValueChange={vi.fn()}>
+					{children}
+				</CurrentRoot>
+			),
+		})
 
-		expect(result.current.value).toBeNull()
+		expect(result.current?.value).toBeNull()
 	})
 })
 
@@ -219,10 +226,8 @@ describe('CurrentContents / CurrentContent', () => {
 
 	it('CurrentContent renders no valued panel when controlled with none active', () => {
 		function NoneActive() {
-			const context = useCurrentState({ value: null, onValueChange: () => {} })
-
 			return (
-				<CurrentContext value={context}>
+				<CurrentRoot value={null} onValueChange={() => {}}>
 					<CurrentContents slotPrefix="test" animate={false} mount="active">
 						<CurrentContent slotPrefix="test" value="a">
 							A
@@ -231,7 +236,7 @@ describe('CurrentContents / CurrentContent', () => {
 							B
 						</CurrentContent>
 					</CurrentContents>
-				</CurrentContext>
+				</CurrentRoot>
 			)
 		}
 

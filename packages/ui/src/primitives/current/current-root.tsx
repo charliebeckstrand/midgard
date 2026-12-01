@@ -1,14 +1,15 @@
 'use client'
 
 import { type ReactNode, useMemo } from 'react'
+import { useControllable } from '../../hooks/use-controllable'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
 import {
 	CurrentContext,
+	type CurrentContextValue,
 	type CurrentStore,
 	CurrentStoreContext,
 	type SharedCurrentValue,
 } from './context'
-import { useCurrentState } from './use-current-state'
 
 /** Props for {@link CurrentRoot}: the controlled or uncontrolled current value of a root. @internal */
 export type CurrentRootProps = {
@@ -75,5 +76,30 @@ export function CurrentRoot({
 		<CurrentContext value={context}>
 			<CurrentStoreContext value={store}>{children}</CurrentStoreContext>
 		</CurrentContext>
+	)
+}
+
+/**
+ * Holds the controlled or uncontrolled value of {@link CurrentRoot}. A
+ * controlled `null` stays `null`.
+ */
+function useCurrentState(props: {
+	value?: string | null
+	defaultValue?: string
+	onValueChange?: (value: string | null) => void
+}): CurrentContextValue {
+	const [value, setValue] = useControllable({
+		value: props.value,
+		defaultValue: props.defaultValue,
+		onValueChange: props.onValueChange,
+	})
+
+	// `useControllable` folds `null` into `undefined`. Carry the controlled
+	// `null` past it, so "none active" does not read as an unvalued context.
+	const contextValue = props.value === null ? null : value
+
+	return useMemo<CurrentContextValue>(
+		() => ({ value: contextValue, onValueChange: setValue }),
+		[contextValue, setValue],
 	)
 }
