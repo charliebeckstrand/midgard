@@ -5,10 +5,10 @@ import { renderUI, screen, waitFor } from '../helpers'
 
 /**
  * Pagination keeps focus on a page change (WCAG 2.4.3 / 2.4.7). Activating the
- * control at an extent disables it, dropping browser focus to the body; the footer
- * restores focus to the current-page marker, or to the enabled Previous or Next
- * control where the footer is too narrow to show numbered pages. Real browser: disabling the focused
- * element and the focus transition need a layout/focus engine.
+ * control at an extent disables it, and the control keeps the focus: it is
+ * `aria-disabled` until the focus leaves it, and then natively disabled
+ * (`Button`). Real browser: the drop of the focus from a natively disabled
+ * element needs a focus engine.
  */
 describe('grid pagination focus (real browser)', () => {
 	type Row = { id: number; name: string }
@@ -44,79 +44,67 @@ describe('grid pagination focus (real browser)', () => {
 		return user
 	}
 
-	it('moves focus to the current page when Next disables at the last page', async () => {
-		// The numbered pages show from the `@2xl` container width (672px).
-		const user = renderPager(800)
+	/**
+	 * The focused control, its `aria-disabled`, and its native `disabled`, as one
+	 * value, so a failure names where the focus went.
+	 */
+	function focusReport() {
+		const active = document.activeElement
+
+		return {
+			label: active?.getAttribute('aria-label') ?? active?.tagName.toLowerCase() ?? 'nothing',
+			ariaDisabled: active?.getAttribute('aria-disabled') ?? null,
+			disabled: active instanceof HTMLButtonElement && active.disabled,
+		}
+	}
+
+	it.each([
+		['a wide footer', 800],
+		['a narrow footer', 360],
+	])('keeps focus on Next when it disables at the last page, in %s', async (_, width) => {
+		const user = renderPager(width)
 
 		// 12 rows / 5 per page = 3 pages. Advance to the last, where Next disables.
 		await user.click(screen.getByRole('button', { name: 'Next page' }))
 
 		await user.click(screen.getByRole('button', { name: 'Next page' }))
 
-		// `aria-current` alone reports null on a miss and names neither where focus
-		// went nor whether the marker the restore targets was there to take it,
-		// and the restore ends in an optional chain, so a missing marker is a
-		// silent no-op. This case fails intermittently, so the failure states
-		// both.
-		await waitFor(() => {
-			expect(focusReport()).toEqual({ current: 'page', text: '3', marker: 'present' })
-		})
-	})
-
-	it('moves focus to Previous when Next disables in a narrow footer', async () => {
-		// Below the `@2xl` container width the numbered pages hide, so the marker
-		// cannot take focus.
-		const user = renderPager(360)
-
-		await user.click(screen.getByRole('button', { name: 'Next page' }))
-
-		await user.click(screen.getByRole('button', { name: 'Next page' }))
-
 		await waitFor(() =>
-			expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Previous page' })),
+			expect(focusReport()).toEqual({ label: 'Next page', ariaDisabled: 'true', disabled: false }),
 		)
 	})
 
-	it('moves focus to Next when Previous disables in a narrow footer', async () => {
+	it('keeps focus on Previous when it disables at the first page', async () => {
 		const user = renderPager(360)
 
 		await user.click(screen.getByRole('button', { name: 'Next page' }))
 
 		await user.click(screen.getByRole('button', { name: 'Previous page' }))
 
-		// The hidden numbered pages hold enabled buttons too. Focus must go to the
-		// control that the reader can see.
 		await waitFor(() =>
-			expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next page' })),
+			expect(focusReport()).toEqual({
+				label: 'Previous page',
+				ariaDisabled: 'true',
+				disabled: false,
+			}),
 		)
 	})
 
-	/**
-	 * Where focus sits and whether the current-page marker exists, as one value.
-	 * `nav.querySelector('[aria-current="page"]')?.focus()` in `GridPagination` is
-	 * the restore, and a run that reads `marker: 'absent'` says the restore had no
-	 * target rather than that it aimed wrong.
-	 */
-	function focusReport() {
-		const active = document.activeElement
+	it('disables Next natively when the focus leaves it', async () => {
+		const user = renderPager(360)
 
-		return {
-			current: active?.getAttribute('aria-current') ?? `none (${describeActive(active)})`,
-			text: active?.textContent?.trim() ?? '',
-			marker: document.querySelector('[aria-current="page"]') ? 'present' : 'absent',
-		}
-	}
+		await user.click(screen.getByRole('button', { name: 'Next page' }))
 
-	/** Names the focused node the way a reader can find it again. */
-	function describeActive(active: Element | null) {
-		if (!active) return 'nothing'
+		await user.click(screen.getByRole('button', { name: 'Next page' }))
 
-		const label = active.getAttribute('aria-label') ?? active.textContent?.trim()
+		await user.tab({ shift: true })
 
-		return `${active.tagName.toLowerCase()}${label ? ` "${label}"` : ''}${
-			active instanceof HTMLButtonElement && active.disabled ? ' [disabled]' : ''
-		}`
-	}
+		const next = screen.getByRole('button', { name: 'Next page' })
+
+		await waitFor(() => expect(next).toBeDisabled())
+
+		expect(next).not.toHaveAttribute('aria-disabled')
+	})
 
 	it('keeps focus on Next while it stays enabled mid-range', async () => {
 		const user = renderPager()
