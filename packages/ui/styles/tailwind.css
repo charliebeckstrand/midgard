@@ -124,7 +124,10 @@
  * nearest ancestor with the attribute, has `data-skeleton="halo"`. The
  * `variant` prop of Placeholder and the `skeleton` prop of Reveal write the
  * attribute. A placeholder with its own attribute does not read an ancestor,
- * so `variant="solid"` keeps the gray fill.
+ * so `variant="solid"` keeps the gray fill. The nearest mark wins, so a
+ * `solid` mark inside a `halo` mark keeps the gray fill, and a `halo` mark
+ * inside a `solid` mark gives the rainbow fill. The selector holds these two
+ * levels of nesting, not more.
  *
  * `halo` is a fill of the page color, a little clear, over a spectrum, in a
  * thin ring of brighter spectrum. The animation turns the ring. Each spectrum
@@ -140,7 +143,11 @@
 }
 
 @custom-variant skeleton-halo (
-	&:where([data-skeleton='halo'], [data-skeleton='halo'] :not([data-skeleton]))
+	&:where(
+		[data-skeleton='halo'],
+		[data-skeleton='halo'] :not([data-skeleton], [data-skeleton='solid'] *),
+		[data-skeleton='solid'] [data-skeleton='halo'] :not([data-skeleton])
+	)
 );
 
 @utility skeleton-halo {
