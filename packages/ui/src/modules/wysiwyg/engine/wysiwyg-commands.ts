@@ -349,9 +349,9 @@ function blockLevels(state: EditorState): (number | null)[] {
 }
 
 /**
- * The level of the rail that the text blocks of the selection have, or `null`
- * when they have no level of the rail or not all the same level. A heading of
- * level 4 to 6, which a paste or `#### ` makes, has no level of the rail.
+ * The level that the text blocks of the selection have, or `null` when they
+ * have no level from 0 to 3, or not all the same level. A heading of level 4
+ * to 6, which a paste or `#### ` makes, has no level of the toolbar.
  *
  * @internal
  */
@@ -364,22 +364,10 @@ export function headingLevel(state: EditorState): WysiwygHeadingLevel | null {
 }
 
 /**
- * Whether each text block of the selection is a heading, of any level. The
- * Heading button of the toolbar is then on.
- *
- * @internal
- */
-export function isHeadingActive(state: EditorState): boolean {
-	const levels = blockLevels(state)
-
-	return levels.length > 0 && levels.every((level) => level !== null && level > 0)
-}
-
-/**
- * Gives the text blocks of the selection a level of the rail: `0` makes each
- * one a paragraph, and `1` to `3` make each one a heading of that level. The
- * command gives `false` where a block cannot take the level, such as the first
- * block of a list item, which must be a paragraph.
+ * Gives the text blocks of the selection a level: `0` makes each one a
+ * paragraph, and `1` to `3` make each one a heading of that level. The command
+ * gives `false` where a block cannot take the level, such as the first block
+ * of a list item, which must be a paragraph.
  *
  * @internal
  */
@@ -388,6 +376,24 @@ export function setHeadingLevel(level: WysiwygHeadingLevel): Command {
 		level === 0 ? setBlockType(nodes.paragraph) : setBlockType(nodes.heading, { level })
 
 	return (state, dispatch, view) => command(textSelected(state), dispatch, view)
+}
+
+/**
+ * A heading action. It is on while each text block of the selection is a
+ * heading of its level. When it is on, it makes the blocks paragraphs, and
+ * when it is off, it makes them headings of its level, as a mark action
+ * removes and adds its mark.
+ *
+ * @internal
+ */
+function headingCommand(level: 1 | 2 | 3): WysiwygCommand {
+	const active = (state: EditorState) => headingLevel(state) === level
+
+	return {
+		run: (state, dispatch, view) =>
+			setHeadingLevel(active(state) ? 0 : level)(state, dispatch, view),
+		active,
+	}
 }
 
 /**
@@ -416,6 +422,9 @@ export const wysiwygCommands: Record<WysiwygToggleAction, WysiwygCommand> = {
 	bold: markCommand(marks.strong),
 	italic: markCommand(marks.em),
 	strike: markCommand(marks.strike),
+	heading1: headingCommand(1),
+	heading2: headingCommand(2),
+	heading3: headingCommand(3),
 	code: markCommand(marks.code),
 	bulletList: inBlocks(listCommand(nodes.bullet_list)),
 	orderedList: inBlocks(listCommand(nodes.ordered_list)),

@@ -27,11 +27,12 @@ import { clamp } from '../../utilities/clamp'
 import { noopSubscribe } from '../../utilities/noop'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { WysiwygContext, type WysiwygContextValue } from './context'
-import type { WysiwygBlock, WysiwygHandle, WysiwygHeadingLevel, WysiwygToggleAction } from './types'
+import type { WysiwygBlock, WysiwygHandle, WysiwygToggleAction } from './types'
 import { useWysiwygEditor } from './use-wysiwyg-editor'
 import { useWysiwygField } from './use-wysiwyg-field'
 import { useWysiwygLabelFocus } from './use-wysiwyg-label-focus'
 import { useWysiwygSelection } from './use-wysiwyg-selection'
+import { wysiwygActions } from './wysiwyg-actions'
 import { staticHeadingLevel, type WysiwygEarlyItem } from './wysiwyg-early-input'
 import { WysiwygStatic } from './wysiwyg-static'
 
@@ -475,25 +476,24 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 			// A locked field is inert: the toolbar does not follow the selection, and
 			// it shows no action as on.
 			subscribe: locked ? noopSubscribe : followSelection,
-			isActive: (action) => !locked && (editor?.isActive(action) ?? false),
-			// A press before the editor loads starts the load, and the action runs
-			// when the editor comes.
-			run: (action: WysiwygToggleAction) => whenReady((ready) => ready.run(action)),
-			setHeading: (level: WysiwygHeadingLevel) => whenReady((ready) => ready.setHeading(level)),
-			// Before the editor loads, the markup gives the level, so the rail that a
-			// press opens shows it at once.
-			headingLevel: () => {
-				if (locked) return null
+			isActive: (action) => {
+				if (locked) return false
 
-				if (editor) return editor.headingLevel()
+				if (editor) return editor.isActive(action)
+
+				// Before the editor loads, the markup gives the heading level, so a
+				// heading button is on from the first paint.
+				const level = wysiwygActions[action].level
 
 				const markup = host.current?.firstElementChild
 
-				return markup ? staticHeadingLevel(markup) : null
+				return level !== undefined && !!markup && staticHeadingLevel(markup) === level
 			},
-			// Before the editor loads, each level is open, so a press starts the load.
-			canSetHeading: (level: WysiwygHeadingLevel) =>
-				!editor || editor.headingLevel() === level || editor.canSetHeading(level),
+			// A press before the editor loads starts the load, and the action runs
+			// when the editor comes.
+			run: (action: WysiwygToggleAction) => whenReady((ready) => ready.run(action)),
+			// Before the editor loads, each action can run, so a press starts the load.
+			canRun: (action: WysiwygToggleAction) => !editor || editor.canRun(action),
 			whenReady,
 			registerLink,
 			linkDraft: () => editor?.linkDraft() ?? { text: '', href: '' },

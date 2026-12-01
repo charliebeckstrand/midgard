@@ -424,10 +424,9 @@ describe('Wysiwyg', () => {
 				</Wysiwyg>,
 			)
 
-			// The heading rail is inert too.
-			for (const toolbar of screen.getAllByRole('toolbar', { hidden: true })) {
-				expect(toolbar).toHaveAttribute('inert')
-			}
+			expect(screen.getByRole('toolbar', { name: 'Formatting', hidden: true })).toHaveAttribute(
+				'inert',
+			)
 		},
 	)
 
@@ -446,7 +445,7 @@ describe('Wysiwyg', () => {
 
 		expect(frame).toContainElement(screen.getByRole('textbox'))
 
-		// The row of the toolbar holds the toolbar and the heading rail.
+		// The row of the toolbar holds the toolbar.
 		const row = getSlot(container, 'wysiwyg-toolbar')
 
 		expect(getSlot(container, 'wysiwyg-root').firstElementChild).toBe(row)
@@ -789,7 +788,7 @@ describe('WysiwygToolbar', () => {
 		expect(within(toolbar).getAllByRole('separator')).toHaveLength(1)
 	})
 
-	it('shows the heading, text, lists, references, and code groups by default', () => {
+	it('shows the text, headings, lists, references, and code groups by default', () => {
 		renderUI(
 			<Wysiwyg aria-label="Notes">
 				<WysiwygToolbar />
@@ -806,8 +805,8 @@ describe('WysiwygToolbar', () => {
 					.map((button) => button.ariaLabel),
 			]),
 		).toEqual([
-			['Heading', ['Heading']],
 			['Text', ['Bold', 'Italic', 'Strikethrough']],
+			['Headings', ['Heading 1', 'Heading 2', 'Heading 3']],
 			['Lists', ['Bulleted list', 'Numbered list']],
 			['References', ['Link', 'Quote']],
 			['Code', ['Code', 'Code block']],
@@ -891,57 +890,30 @@ describe('WysiwygToolbar', () => {
 		expect(probe).not.toHaveAttribute('data-touched', 'true')
 	})
 
-	describe('the heading rail', () => {
-		/** Renders a field with Heading and Bold, loads the editor, and gives the parts. */
-		async function renderRail(defaultValue: string) {
+	describe('the heading levels', () => {
+		/** Renders a field with Bold and the heading levels, loads the editor, and gives the parts. */
+		async function renderLevels(defaultValue: string) {
 			const onValueChange = vi.fn()
 
 			renderUI(
 				<Wysiwyg aria-label="Notes" defaultValue={defaultValue} onValueChange={onValueChange}>
-					<WysiwygToolbar actions={['heading', 'bold']} />
+					<WysiwygToolbar actions={['bold', 'heading1', 'heading2', 'heading3']} />
 				</Wysiwyg>,
 			)
 
 			const field = await loadEditor()
 
-			return {
-				field,
-				onValueChange,
-				row: screen.getByRole('toolbar', { name: 'Formatting' }),
-				rail: screen.getByRole('toolbar', { name: 'Heading', hidden: true }),
-				heading: screen.getByRole('button', { name: 'Heading' }),
-			}
+			const level = (name: string) => screen.getByRole('button', { name })
+
+			return { field, onValueChange, level }
 		}
 
-		it('swaps the row for the levels, sets a level on a press, and swaps back', async () => {
-			const { row, rail, heading, onValueChange } = await renderRail('Title')
+		it('toggles a level as Bold toggles its mark, and shows the level that is on', async () => {
+			const { onValueChange, level } = await renderLevels('Title')
 
-			// Heading opens the rail, so it is no toggle.
-			expect(heading).not.toHaveAttribute('aria-pressed')
+			const h1 = level('Heading 1')
 
-			expect(rail).toHaveAttribute('data-hidden')
-
-			expect(rail).toHaveAttribute('inert')
-
-			fireEvent.click(heading)
-
-			expect(row).toHaveAttribute('data-hidden')
-
-			expect(row).toHaveAttribute('inert')
-
-			expect(rail).not.toHaveAttribute('inert')
-
-			const levels = within(rail).getByRole('group', { name: 'Heading level' })
-
-			expect(
-				within(levels)
-					.getAllByRole('button')
-					.map((button) => button.getAttribute('aria-label')),
-			).toEqual(['Text', 'Heading 1', 'Heading 2', 'Heading 3'])
-
-			expect(within(levels).getByRole('button', { name: 'Text' })).toBePressed()
-
-			const h2 = within(levels).getByRole('button', { name: 'Heading 2' })
+			const h2 = level('Heading 2')
 
 			expect(h2).toBeUnpressed()
 
@@ -951,117 +923,95 @@ describe('WysiwygToolbar', () => {
 
 			await waitFor(() => expect(onValueChange).toHaveBeenLastCalledWith('## Title', []))
 
-			expect(rail).toHaveAttribute('data-hidden')
+			expect(h2).toBePressed()
 
-			expect(row).not.toHaveAttribute('data-hidden')
-		})
+			expect(h1).toBeUnpressed()
 
-		it('shows the glyph of the level of the selection on Heading', async () => {
-			const { heading } = await renderRail('Title')
-
-			const glyph = () => heading.querySelector('svg')?.getAttribute('class') ?? ''
-
-			expect(glyph()).toContain('lucide-type')
-
-			fireEvent.click(heading)
-
-			fireEvent.click(screen.getByRole('button', { name: 'Heading 2' }))
-
-			await waitFor(() => expect(glyph()).toContain('lucide-heading-2'))
-		})
-
-		it('closes the rail with no change on Back', async () => {
-			const { row, rail, heading, onValueChange } = await renderRail('Title')
-
-			fireEvent.click(heading)
-
-			fireEvent.click(within(rail).getByRole('button', { name: 'Back' }))
-
-			expect(rail).toHaveAttribute('data-hidden')
-
-			expect(row).not.toHaveAttribute('data-hidden')
-
-			expect(onValueChange).not.toHaveBeenCalled()
-		})
-
-		it('moves the focus to the selected level and back to Heading, for a keyboard', async () => {
-			const { rail, heading, onValueChange } = await renderRail('Title')
-
-			// A pick by a press first, so the pick of a key below follows a press.
-			fireEvent.click(heading)
-
-			const h1 = within(rail).getByRole('button', { name: 'Heading 1' })
-
+			// Another level replaces the level.
 			fireEvent.click(h1)
 
 			await waitFor(() => expect(onValueChange).toHaveBeenLastCalledWith('# Title', []))
 
-			act(() => heading.focus())
+			expect(h1).toBePressed()
 
-			fireEvent.click(heading)
+			expect(h2).toBeUnpressed()
 
-			expect(h1).toHaveFocus()
+			// A press on the level that is on makes text again.
+			fireEvent.click(h1)
 
-			// An arrow key moves to the next level, and picks nothing.
-			fireEvent.keyDown(h1, { key: 'ArrowRight' })
+			await waitFor(() => expect(onValueChange).toHaveBeenLastCalledWith('Title', []))
 
-			expect(within(rail).getByRole('button', { name: 'Heading 2' })).toHaveFocus()
+			expect(h1).toBeUnpressed()
+		})
 
-			expect(rail).not.toHaveAttribute('data-hidden')
+		it('shows the level of the markup before the editor loads', () => {
+			renderUI(
+				<Wysiwyg aria-label="Notes" defaultValue="## Title">
+					<WysiwygToolbar actions={['heading1', 'heading2']} />
+				</Wysiwyg>,
+			)
 
-			fireEvent.keyDown(document.activeElement ?? h1, { key: 'Escape' })
+			// No selection is in the markup, so the first block gives the level.
+			expect(screen.getByRole('button', { name: 'Heading 2' })).toBePressed()
 
-			expect(rail).toHaveAttribute('data-hidden')
-
-			expect(heading).toHaveFocus()
-
-			// The focus from a key shows the tooltip of Heading.
-			expect(await screen.findByRole('tooltip')).toHaveTextContent('Heading')
+			expect(screen.getByRole('button', { name: 'Heading 1' })).toBeUnpressed()
 		})
 
 		it('disables a level that the block cannot take', async () => {
-			const { rail, heading } = await renderRail('- item')
-
-			fireEvent.click(heading)
+			const { level } = await renderLevels('- item')
 
 			// The first block of a list item must be a paragraph.
-			expect(within(rail).getByRole('button', { name: 'Heading 1' })).toHaveAttribute(
-				'aria-disabled',
-				'true',
-			)
+			expect(level('Heading 1')).toHaveAttribute('aria-disabled', 'true')
 
-			expect(within(rail).getByRole('button', { name: 'Text' })).not.toHaveAttribute(
-				'aria-disabled',
-			)
+			expect(level('Bold')).not.toHaveAttribute('aria-disabled')
 		})
 
-		it('sets a level from its key, with no rail', async () => {
+		it('toggles a level from its key, and makes text from $mod+Alt+0', async () => {
 			const onValueChange = vi.fn()
 
 			renderUI(<Wysiwyg aria-label="Notes" defaultValue="Title" onValueChange={onValueChange} />)
 
 			const field = await loadEditor()
 
-			fireEvent.keyDown(field, {
-				key: '1',
-				code: 'Digit1',
-				keyCode: 49,
-				ctrlKey: true,
-				altKey: true,
-			})
+			const levelKey = (key: string) =>
+				fireEvent.keyDown(field, {
+					key,
+					code: `Digit${key}`,
+					keyCode: 48 + Number(key),
+					ctrlKey: true,
+					altKey: true,
+				})
+
+			levelKey('1')
 
 			await waitFor(() => expect(onValueChange).toHaveBeenLastCalledWith('# Title', []))
 
-			fireEvent.keyDown(field, {
-				key: '0',
-				code: 'Digit0',
-				keyCode: 48,
-				ctrlKey: true,
-				altKey: true,
-			})
+			levelKey('1')
+
+			await waitFor(() => expect(onValueChange).toHaveBeenLastCalledWith('Title', []))
+
+			levelKey('2')
+
+			await waitFor(() => expect(onValueChange).toHaveBeenLastCalledWith('## Title', []))
+
+			levelKey('0')
 
 			await waitFor(() => expect(onValueChange).toHaveBeenLastCalledWith('Title', []))
 		})
+	})
+
+	it('wraps the groups onto more rows with no More button when collapse is false', () => {
+		renderUI(
+			<Wysiwyg aria-label="Notes">
+				<WysiwygToolbar collapse={false} />
+			</Wysiwyg>,
+		)
+
+		const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
+
+		expect(within(toolbar).queryByRole('button', { name: 'More' })).toBeNull()
+
+		expect(toolbar.querySelector('[inert]')).toBeNull()
 	})
 
 	it('keeps the value of its context across an edit, so the toolbar does not render again', async () => {

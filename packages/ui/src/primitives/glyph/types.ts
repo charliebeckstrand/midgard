@@ -95,7 +95,6 @@ export type GlyphIconName =
 	| 'TextQuote'
 	| 'Trash'
 	| 'TriangleExclamationPoint'
-	| 'Type'
 	| 'Ungroup'
 	| 'Upload'
 	| 'X'

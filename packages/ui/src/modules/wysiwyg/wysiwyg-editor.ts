@@ -14,9 +14,7 @@ import { caretBlock, replaceInBlock } from './engine/wysiwyg-block'
 import {
 	exitCodeDown,
 	exitCodeOnEmptyLine,
-	headingLevel,
 	headingToParagraph,
-	isHeadingActive,
 	isLinkActive,
 	linkDraft,
 	linkRange,
@@ -39,20 +37,14 @@ import { parseMarkdown } from './engine/wysiwyg-markdown/parse'
 import { clipboardText, serializeMarkdownRanges } from './engine/wysiwyg-markdown/serialize'
 import { holdsRange, wysiwygRanges } from './engine/wysiwyg-ranges'
 import { isEmptyDoc, schema } from './engine/wysiwyg-schema'
-import type {
-	WysiwygAction,
-	WysiwygBlock,
-	WysiwygBlockRange,
-	WysiwygHeadingLevel,
-	WysiwygToggleAction,
-} from './types'
+import type { WysiwygAction, WysiwygBlock, WysiwygBlockRange, WysiwygToggleAction } from './types'
 import {
 	formatAction,
 	WYSIWYG_ACTIONS,
 	type WysiwygShortcut,
 	wysiwygActions,
-	wysiwygHeadingLevels,
 	wysiwygListShortcuts,
+	wysiwygParagraphShortcut,
 } from './wysiwyg-actions'
 import type { WysiwygEarlyField, WysiwygEarlyItem } from './wysiwyg-early-input'
 
@@ -124,12 +116,8 @@ export type WysiwygEditor = {
 	run: (action: WysiwygToggleAction) => boolean
 	/** Whether an action is on at the selection. */
 	isActive: (action: WysiwygAction) => boolean
-	/** Gives the text blocks of the selection a level of the heading rail. */
-	setHeading: (level: WysiwygHeadingLevel) => boolean
-	/** The level of the heading rail that the selection has, or `null`. */
-	headingLevel: () => WysiwygHeadingLevel | null
-	/** Whether the text blocks of the selection can take a level of the heading rail. */
-	canSetHeading: (level: WysiwygHeadingLevel) => boolean
+	/** Whether a toggle action can run on the selection. */
+	canRun: (action: WysiwygToggleAction) => boolean
 	/**
 	 * Sets the text and the link of the selection, or of the link at a caret,
 	 * and moves the focus back to the field. An empty URL removes the link.
@@ -220,16 +208,13 @@ export function createWysiwygEditor(
 	for (const action of WYSIWYG_ACTIONS) {
 		const { shortcut } = wysiwygActions[action]
 
-		// Heading has no key: each level has its own.
-		if (!shortcut || action === 'heading') continue
+		if (!shortcut) continue
 
 		actionKeys[keyName(shortcut)] =
 			action === 'link' ? () => props.onLink() : wysiwygCommands[action].run
 	}
 
-	for (const { level, shortcut } of wysiwygHeadingLevels) {
-		actionKeys[keyName(shortcut)] = setHeadingLevel(level)
-	}
+	actionKeys[keyName(wysiwygParagraphShortcut)] = setHeadingLevel(0)
 
 	actionKeys[keyName(wysiwygListShortcuts.sink)] = moveListItems('sink')
 
@@ -407,13 +392,9 @@ export function createWysiwygEditor(
 		isActive: (action) => {
 			if (action === 'link') return isLinkActive(view.state)
 
-			if (action === 'heading') return isHeadingActive(view.state)
-
 			return wysiwygCommands[action].active(view.state)
 		},
-		setHeading: (level) => setHeadingLevel(level)(view.state, view.dispatch, view),
-		headingLevel: () => headingLevel(view.state),
-		canSetHeading: (level) => setHeadingLevel(level)(view.state),
+		canRun: (action) => wysiwygCommands[action].run(view.state),
 		link: (href, text) => {
 			setLink(href, text)(view.state, view.dispatch, view)
 

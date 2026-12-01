@@ -155,7 +155,9 @@ function boxesOverlap(a: HTMLElement, b: HTMLElement): boolean {
  * target. A container of small hosts caps the hit areas at its gap with
  * `--touch-target-gap-x` or `--touch-target-gap-y` (`primitives/touch`).
  *
- * A hidden host and a host inside another host are skipped. A box that does not
+ * A hidden host, an inert host, and a host inside another host are skipped. An
+ * inert host takes no press, as a box with `pointer-events: none`, so a press
+ * in its hit area goes to the host below it. A box that does not
  * show its overflow, such as a scroll container, clips each hit area inside it,
  * because a press outside the box does not reach its content. The check reads the
  * floor that the page has, so a case of `browser/coarse/` checks the 44px floor
@@ -168,7 +170,7 @@ export function overlappingHitAreas(root: HTMLElement): string[] {
 		(span) => {
 			const host = span.parentElement
 
-			if (!host?.checkVisibility({ visibilityProperty: true })) return []
+			if (!host?.checkVisibility({ visibilityProperty: true }) || host.closest('[inert]')) return []
 
 			const box = clipped(span, root)
 

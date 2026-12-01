@@ -139,19 +139,12 @@ export const k = defineKata(
 			 * inline margin cancels the padding of the buttons. The first glyph then
 			 * starts at the edge of the text. The Toolbar sets its gap.
 			 *
-			 * The row holds the toolbar and the heading rail in one grid cell. The row
-			 * that is not shown has `data-hidden`, and it keeps its box, so the row
-			 * has the size of the larger of the two, and a swap does not move the
-			 * field. The toolbar keeps the height of its first row, so the cell
-			 * centers it. The column has no floor: an auto column is as wide as the
-			 * widest row at its least, so the hidden rail made the toolbar row wider
-			 * than a narrow field, and More went past the frame.
+			 * The row holds the toolbar in one grid column. The column has no floor,
+			 * so the toolbar is never wider than the field, and More stays in the
+			 * frame.
 			 */
 			toolbar: {
-				base: [
-					'grid grid-cols-[minmax(0,1fr)] items-center *:col-start-1 *:row-start-1',
-					'*:data-hidden:invisible',
-				],
+				base: 'grid grid-cols-[minmax(0,1fr)] items-center',
 				variant: { ...framed(dan.space.control.toolbar.x), bare: dan.space.control.toolbar.bare },
 				compound: FRAMED.map((variant) => ({
 					variant,
