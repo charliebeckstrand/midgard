@@ -11,6 +11,7 @@ import {
 	useFormValue,
 } from 'ui/modules/form'
 import { Radio, RadioField, RadioGroup } from 'ui/radio'
+import { Flex } from 'ui/structure/flex'
 import { FilterValue } from './parts.tsx'
 
 type Value = {
@@ -28,18 +29,20 @@ function MinRating({ name }: { name?: string }) {
 	const { value, setValue } = useFormValue<number>(name, {})
 
 	return (
-		<RadioGroup className="flex gap-4">
-			{ratings.map((rating) => (
-				<RadioField key={rating}>
-					<Radio
-						name={group}
-						value={rating}
-						checked={value === rating}
-						onChange={() => setValue(rating)}
-					/>
-					<Label>{rating}+</Label>
-				</RadioField>
-			))}
+		<RadioGroup>
+			<Flex gap="md" align="center" className="min-h-9">
+				{ratings.map((rating) => (
+					<RadioField key={rating}>
+						<Radio
+							name={group}
+							value={rating}
+							checked={value === rating}
+							onChange={() => setValue(rating)}
+						/>
+						<Label>{rating}+</Label>
+					</RadioField>
+				))}
+			</Flex>
 		</RadioGroup>
 	)
 }
