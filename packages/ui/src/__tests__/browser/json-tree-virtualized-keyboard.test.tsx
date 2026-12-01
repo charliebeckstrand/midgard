@@ -223,6 +223,33 @@ describe('JsonTree under virtualize: a focused row that scrolls out of the windo
 
 		expect(document.activeElement).toBe(document.body)
 	})
+
+	// A blur to the body leaves the row in the DOM. A press on the tree outside a row then
+	// focuses the container, and the focus must not go back to the old row.
+	it('does not go back to the old row after a blur to the body and a press beside the rows', async () => {
+		const tree = mountTree()
+
+		await waitFor(() => expect(leafRow(tree, 3)).toBeDefined())
+
+		const row = present(leafRow(tree, 3), 'the row of leaf 3')
+
+		row.focus()
+
+		row.blur()
+
+		const box = tree.getBoundingClientRect()
+
+		// The indentation at the start of a deep row is part of the tree, not of a row.
+		await userEvent.click(tree, { position: { x: 2, y: box.height / 2 } })
+
+		expect(document.activeElement).toBe(tree)
+
+		tree.scrollTop = 40
+
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+
+		expect(document.activeElement).toBe(tree)
+	})
 })
 
 // A chord such as Alt+ArrowLeft (history back) is for the browser. The keys go as dispatched

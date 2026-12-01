@@ -6,6 +6,7 @@ import {
 	type FocusEvent,
 	type KeyboardEvent,
 	type KeyboardEventHandler,
+	type PointerEvent,
 	type RefCallback,
 	type RefObject,
 	useCallback,
@@ -346,6 +347,15 @@ export function JsonTreeVirtualized({
 		}
 	})
 
+	// A press on the tree outside a row focuses the container, but it is no park. The press
+	// clears the index, so the next commit and the next key do not go back to an old row,
+	// as after a blur to the body.
+	const clearOnPress = useStableEvent((event: PointerEvent<HTMLDivElement>) => {
+		if (event.target instanceof Element && event.target.closest(TREE_ITEM_SELECTOR) === null) {
+			focusedIndexRef.current = null
+		}
+	})
+
 	// The tree keeps focus while the focused row is outside the window: the focus keep
 	// parks it on the container, which is the default target.
 	const [tree, setTree] = useState<HTMLDivElement | null>(null)
@@ -437,6 +447,9 @@ export function JsonTreeVirtualized({
 			onKeyDown={handleKeyDown}
 			onFocus={composeEventHandlers(rootProps.onFocus, recordFocus)}
 			onBlur={composeEventHandlers(rootProps.onBlur, clearFocus)}
+			onPointerDown={composeEventHandlers(rootProps.onPointerDown, clearOnPress, {
+				checkForDefaultPrevented: false,
+			})}
 		>
 			{topSpacer > 0 && (
 				<div
