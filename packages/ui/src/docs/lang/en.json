@@ -1897,7 +1897,7 @@
 	},
 	"docs.demo.331551b0de41": {
 		"defaultMessage": "Pending",
-		"description": "Text of a demo in the docs as label, in components/badge/with-icon.tsx, modules/form/filters/search-and-status.tsx, modules/query/data.ts."
+		"description": "Text of a demo in the docs as label, in modules/form/filters/search-and-status.tsx, modules/query/data.ts."
 	},
 	"docs.demo.332ae76e03c3": {
 		"defaultMessage": "Shift-click or drag across the salaries to see their sum and average",
