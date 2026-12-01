@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest'
+import { srcDir, workspaceSources } from '../helpers/walk-source'
+
+// Drag-keyboard boundary.
+//
+// A drag has two parts that the keyboard reaches: the keyboard reorder, and the
+// Escape that cancels a pointer drag. Each part has one home.
+//
+//   1. A keyboard reorder is the APG lift, `useKeyboardLifted`. dnd-kit moves
+//      an item only for the pointer: each call of `useSortableSensors` passes
+//      `keyboard: false`. A file on KEYBOARD_SENSOR still lets dnd-kit read the
+//      keys. Each entry is backlog, and its reason names what the move to the
+//      lift needs.
+//
+//   2. A live gesture claims Escape only through `claimEscape` in
+//      `utilities/dismiss-layers.ts`. The claim holds the top of the dismiss
+//      stack, so a dialog around the gesture stays open. A file that starts a
+//      drag adds no keydown listener of its own, and only the dismiss stack and
+//      `useEscapeLayer` put a layer on the stack.
+
+/** What starts a drag: a pointer capture, a pointer listener that tracks moves, a dnd-kit context or its sensors, or the drag controls of Motion. */
+const DRAG_START =
+	/\.setPointerCapture\??\.?\(|addEventListener\(\s*['"]pointermove['"]|<DndContext\b|\buseSortableSensors\(|\bDragControls\b/
+
+/** A keydown listener that script adds. */
+const KEYDOWN_LISTENER = /addEventListener\(\s*['"]keydown['"]/
+
+/** A call of the sensors that leaves the keyboard sensor on. */
+const KEYBOARD_SENSORS = /\buseSortableSensors\((?![^)]*\bkeyboard:\s*false\b)/
+
+/** The files that put a layer on the dismiss stack. */
+const LAYER_HOMES = new Set(['utilities/dismiss-layers.ts', 'hooks/use-escape-layer.ts'])
+
+/** The one file that defines the sensors. */
+const SENSORS_HOME = 'primitives/sortable/use-sortable-sensors.ts'
+
+/** Files whose drag still reads the keys through dnd-kit, each with what the lift needs. */
+const KEYBOARD_SENSOR: Record<string, string> = {
+	'primitives/sortable/use-sortable-list.ts':
+		'the lift must give the auto-scroll and the announcements that dnd-kit gives each sortable list',
+	'modules/grid/grid-group-manager.tsx':
+		'the lift must step between the group and the column zones of one context',
+	'modules/dashboard/use-dashboard-drag.ts': 'the lift must commit each step through stepTile',
+}
+
+describe('drag-keyboard boundary', () => {
+	const files = [...workspaceSources([srcDir])]
+
+	const keyboardSensors = new Set(
+		files
+			.filter(([key, code]) => key !== SENSORS_HOME && KEYBOARD_SENSORS.test(code))
+			.map(([key]) => key),
+	)
+
+	it('reorders with the keyboard only through the lift', () => {
+		const violations = [...keyboardSensors].filter((key) => !(key in KEYBOARD_SENSOR))
+
+		expect(
+			violations,
+			`files that let dnd-kit read the keys (pass \`keyboard: false\` to \`useSortableSensors\`, and reorder with \`useKeyboardLifted\`):\n  ${violations.join('\n  ')}`,
+		).toEqual([])
+	})
+
+	it('names the keyboard sensor of dnd-kit only in the sensors', () => {
+		const violations = files
+			.filter(([key, code]) => key !== SENSORS_HOME && /\bKeyboardSensor\b/.test(code))
+			.map(([key]) => key)
+
+		expect(violations, `files that name \`KeyboardSensor\`:\n  ${violations.join('\n  ')}`).toEqual(
+			[],
+		)
+	})
+
+	it('claims Escape for a drag only through claimEscape', () => {
+		const violations = files
+			.filter(([, code]) => DRAG_START.test(code) && KEYDOWN_LISTENER.test(code))
+			.map(([key]) => key)
+
+		expect(
+			violations,
+			`files that start a drag and listen for keys (claim Escape with \`claimEscape\` from \`utilities/dismiss-layers\`):\n  ${violations.join('\n  ')}`,
+		).toEqual([])
+	})
+
+	it('puts a layer on the dismiss stack only in its homes', () => {
+		const violations = files
+			.filter(([key, code]) => !LAYER_HOMES.has(key) && /\bregisterDismissLayer\(/.test(code))
+			.map(([key]) => key)
+
+		expect(
+			violations,
+			`files that call \`registerDismissLayer\` (use \`useEscapeLayer\` for a surface, or \`claimEscape\` for a gesture):\n  ${violations.join('\n  ')}`,
+		).toEqual([])
+	})
+
+	it('lists only files that still need an entry', () => {
+		const stale = Object.keys(KEYBOARD_SENSOR).filter((key) => !keyboardSensors.has(key))
+
+		expect(stale, `entries that no longer apply:\n  ${stale.join('\n  ')}`).toEqual([])
+	})
+})

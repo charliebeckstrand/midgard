@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
+	claimEscape,
 	isTopDismissLayer,
 	registerDismissLayer,
 	takeDismissOrder,
@@ -101,5 +102,87 @@ describe('dismiss layers', () => {
 		open(earlier)
 
 		expect(isTopDismissLayer(later.layer)).toBe(true)
+	})
+})
+
+describe('claimEscape', () => {
+	// The node environment has no window and no `KeyboardEvent`, so an event target stands in for both.
+	function press(view: EventTarget, key = 'Escape') {
+		const event = Object.assign(new Event('keydown', { cancelable: true }), { key })
+
+		view.dispatchEvent(event)
+
+		return event
+	}
+
+	function claim(onEscape?: () => void) {
+		const view = new EventTarget()
+
+		let escapes = 0
+
+		const release = claimEscape(
+			onEscape === undefined
+				? undefined
+				: {
+						view: view as Window,
+						onEscape: () => {
+							escapes += 1
+
+							onEscape()
+						},
+					},
+		)
+
+		onTestFinished(release)
+
+		return { view, release, escapes: () => escapes }
+	}
+
+	it('holds the top of the stack until the release', () => {
+		const surface = open()
+
+		const { release } = claim()
+
+		expect(isTopDismissLayer(surface.layer)).toBe(false)
+
+		release()
+
+		expect(isTopDismissLayer(surface.layer)).toBe(true)
+	})
+
+	it('cancels on Escape, and marks the press as taken', () => {
+		const { view, escapes } = claim(() => {})
+
+		expect(press(view, 'Enter').defaultPrevented).toBe(false)
+
+		expect(press(view).defaultPrevented).toBe(true)
+
+		expect(escapes()).toBe(1)
+	})
+
+	it('lets the press go while a later layer is on top', () => {
+		const { view, escapes } = claim(() => {})
+
+		open()
+
+		expect(press(view).defaultPrevented).toBe(false)
+
+		expect(escapes()).toBe(0)
+	})
+
+	it('stops listening after the release, and a second release does nothing', () => {
+		const surface = open()
+
+		const { view, release, escapes } = claim(() => {})
+
+		release()
+
+		release()
+
+		expect(press(view).defaultPrevented).toBe(false)
+
+		expect(escapes()).toBe(0)
+
+		expect(isTopDismissLayer(surface.layer)).toBe(true)
 	})
 })

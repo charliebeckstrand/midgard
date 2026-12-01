@@ -67,8 +67,8 @@ function carriedOffset(
  * takes the move out of the pointer offset. It therefore stays under the pointer.
  *
  * @remarks
- * The `Dashboard` holds the Escape layer and the grabbing cursor of a drag. They
- * stay until the gesture ends, also when the tile unmounts first.
+ * The `Dashboard` holds the grabbing cursor of a drag, and the sensor claims
+ * Escape. Both stay until the drag ends, also when the tile unmounts first.
  *
  * @internal
  */

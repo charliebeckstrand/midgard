@@ -63,3 +63,60 @@ export function registerDismissLayer(layer: object, order?: number): () => void 
 export function isTopDismissLayer(layer: object): boolean {
 	return layers.at(-1)?.layer === layer
 }
+
+/**
+ * The listener of an Escape claim: the window of the gesture, and the cancel
+ * that an Escape press runs.
+ *
+ * @internal
+ */
+export type EscapeClaimListener = {
+	/** The window of the gesture. */
+	view: Window
+	/** Cancels the gesture. */
+	onEscape: (event: KeyboardEvent) => void
+}
+
+/**
+ * Claims Escape for a live gesture, such as a pointer drag or a pointer resize.
+ * The claim puts a layer on top of the dismiss stack, so a dialog or a sheet
+ * around the gesture lets the press go. Each gesture claims Escape only in this
+ * way.
+ *
+ * With a `listener`, the claim also listens on its `view`, in the capture
+ * phase, and thus before each listener of the page. While the claim is on top,
+ * an Escape press gets `preventDefault` and then goes to `onEscape`. Without a
+ * listener, the claim only holds the top, for an owner that reads the key
+ * itself, such as a sensor of dnd-kit.
+ *
+ * A keyboard lift does not claim Escape. Its focused item takes the press
+ * first and marks it with `preventDefault`.
+ *
+ * @returns The release of the claim. Call it when the gesture ends. A second call does nothing.
+ * @internal
+ */
+export function claimEscape(listener?: EscapeClaimListener): () => void {
+	const layer = {}
+
+	const unregister = registerDismissLayer(layer)
+
+	if (listener === undefined) return unregister
+
+	const { view, onEscape } = listener
+
+	const onKeyDown = (event: KeyboardEvent) => {
+		if (event.key !== 'Escape' || !isTopDismissLayer(layer)) return
+
+		event.preventDefault()
+
+		onEscape(event)
+	}
+
+	view.addEventListener('keydown', onKeyDown, true)
+
+	return () => {
+		view.removeEventListener('keydown', onKeyDown, true)
+
+		unregister()
+	}
+}
