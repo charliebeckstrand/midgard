@@ -12,6 +12,7 @@ import {
 } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { GridEditingSessionContext, type GridNavStore, GridNewRowContext } from './context'
+import { type Coord, type GridNewRowPosition, NEW_ROW_INDEX } from './engine/grid-cursor/position'
 import type { GridPasteCell } from './engine/grid-edit/commit'
 import {
 	cellRefAt,
@@ -47,12 +48,7 @@ import { activeCells, useGridCursorNav } from './use-grid-cursor-nav'
 import { useGridEditing } from './use-grid-editing'
 import { useGridFillDrag } from './use-grid-fill-drag'
 import { useGridFillHandle } from './use-grid-fill-handle'
-import {
-	type Coord,
-	type GridNavTableProps,
-	type GridNewRowPosition,
-	NEW_ROW_INDEX,
-} from './use-grid-navigation'
+import type { GridNavTableProps } from './use-grid-navigation'
 import type { GridPasteLine } from './use-grid-paste-rows'
 import { gridRangeHandle } from './use-grid-range-value'
 import { useGridTouchEntry } from './use-grid-touch-entry'

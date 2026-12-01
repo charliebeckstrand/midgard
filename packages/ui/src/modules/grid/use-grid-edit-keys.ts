@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent as ReactKeyboardEvent, type RefObject, useCallback } from 'react'
 import { ownerUnit } from './engine/grid-cell-controls'
+import type { Coord } from './engine/grid-cursor/position'
 import {
 	claimedBySurface,
 	editorMove,
@@ -17,7 +18,6 @@ import {
 } from './engine/grid-edit/utilities'
 import type { GridRowStep } from './engine/grid-range/range'
 import type { GridColumn } from './types'
-import type { Coord } from './use-grid-navigation'
 
 /**
  * The session one key press names: its row, and the column of an open editor,

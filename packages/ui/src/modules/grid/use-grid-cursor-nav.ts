@@ -15,6 +15,7 @@ import { GRID_CELL } from './engine/grid-cell-controls'
 import { columnAccessor } from './engine/grid-column/accessor'
 import { columnLabel } from './engine/grid-column/label'
 import { GRID_RANGE_ANNOUNCE_MS } from './engine/grid-constants'
+import { type Coord, type GridNewRowPosition, NEW_ROW_INDEX } from './engine/grid-cursor/position'
 import { pointsAt } from './engine/grid-edit/utilities'
 import { cellText } from './engine/grid-export/accessor'
 import { gridMessages } from './engine/grid-messages'
@@ -29,12 +30,7 @@ import type { GridCellRef } from './grid-editing-types'
 import type { GridColumn } from './types'
 import type { GridCursorInput } from './use-grid-cursor'
 import type { GridIndexRefs } from './use-grid-index'
-import {
-	type Coord,
-	type GridNewRowPosition,
-	NEW_ROW_INDEX,
-	useGridNavigation,
-} from './use-grid-navigation'
+import { useGridNavigation } from './use-grid-navigation'
 import { focusRow } from './use-grid-range-value'
 import { useGridTabStops } from './use-grid-tab-stops'
 

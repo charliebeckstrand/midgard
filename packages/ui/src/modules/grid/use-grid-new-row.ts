@@ -20,6 +20,7 @@ import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import type { GridNewRowSession } from './context'
 import { describeRowAdd } from './engine/grid-announcements'
 import { GRID_ROLE } from './engine/grid-constants'
+import { type Coord, type GridNewRowPosition, NEW_ROW_INDEX } from './engine/grid-cursor/position'
 import {
 	collectNewRow,
 	EDITOR_FOCUSABLE,
@@ -49,7 +50,6 @@ import {
 import type { GridEditSource } from './grid-data-types'
 import type { GridEditableConfig } from './grid-editing-types'
 import type { GridColumn } from './types'
-import { type Coord, type GridNewRowPosition, NEW_ROW_INDEX } from './use-grid-navigation'
 
 /** The warning for a slot under a session that the consumer owns. @internal */
 const MANUAL_NEW_ROW_WARNING =

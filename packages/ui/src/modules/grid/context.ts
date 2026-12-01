@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
+import type { GridCursorRow } from './engine/grid-cursor/order'
 import type {
 	EditorKind,
 	GridActiveEdit,
@@ -13,7 +14,6 @@ import type { GridGroupByContextValue } from './engine/grid-group/resolve'
 import type { GridSettleStore } from './engine/grid-sizing/settle'
 import type { GridSortState } from './engine/grid-sort/state'
 import type { PinColumn } from './grid-context-menu-utilities'
-import type { GridCursorRow } from './grid-cursor-order'
 import type { GridReorderKit } from './grid-reorder-region'
 import type { GridFillHandle } from './use-grid-fill-handle'
 

@@ -32,6 +32,8 @@ A type-only import is legal, because it erases. [`grid-reorder-compute.ts`](engi
 
 Each shared rule has one definition, so its tests prove an optimization safe before a bench proves it fast. The comparator is in [`grid-sort/utilities.ts`](engine/grid-sort/utilities.ts), and the column sizing rules are in [`grid-sizing/sizer.ts`](engine/grid-sizing/sizer.ts).
 
+[`grid-cursor/`](engine/grid-cursor) holds the math of the keyboard cursor: the place of each cursor row in its order, the cell that each key moves to, and how the cursor finds its cell again in a new order or a new layout. [`use-grid-navigation.ts`](use-grid-navigation.ts) keeps the refs, the reads of the DOM, and the moves of the focus. [`grid-cursor-engine.test.ts`](../../__tests__/modules/grid-cursor-engine.test.ts) tests the math without React.
+
 ## Features
 
 1. **A range gesture for touch (*P3*).** [`use-grid-range-drag.ts`](use-grid-range-drag.ts) listens for mouse events only, so a touch pointer cannot make a range. A long press that starts a range, then a drag that extends it, is the Google Sheets model. The open question is the conflict with the scroll of the region and with the long press that opens the context menu. A browser test beside [`grid-range-pointer.test.tsx`](../../__tests__/browser/grid-range-pointer.test.tsx) must prove it.

@@ -5,8 +5,9 @@ import { renderUI } from '../helpers'
 // Counts the builds of each cursor order.
 const builds = vi.hoisted(() => ({ grouped: 0, detail: 0 }))
 
-vi.mock('../../modules/grid/grid-cursor-order', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('../../modules/grid/grid-cursor-order')>()
+vi.mock('../../modules/grid/engine/grid-cursor/order', async (importOriginal) => {
+	const actual =
+		await importOriginal<typeof import('../../modules/grid/engine/grid-cursor/order')>()
 
 	return {
 		...actual,

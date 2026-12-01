@@ -18,6 +18,7 @@ import { k } from '../../recipes/kata/grid'
 import { hasContent } from '../../utilities/children'
 import { isDataColumn } from './engine/grid-column/data'
 import { DEFAULT_OVERSCAN } from './engine/grid-constants'
+import type { GridNewRowPosition } from './engine/grid-cursor/position'
 import { gridMessages } from './engine/grid-messages'
 import { pageOffset } from './engine/grid-pagination-utilities'
 import type { GridCellClick, GridRowClick } from './engine/grid-row/cell'
@@ -35,7 +36,7 @@ import type {
 	GridVirtualize,
 } from './grid-data-types'
 import type { GridColumn, GridColumnFilters, GridSearch } from './types'
-import type { GridNavTableProps, GridNewRowPosition } from './use-grid-navigation'
+import type { GridNavTableProps } from './use-grid-navigation'
 import type { GridRovingMode } from './use-grid-roving'
 
 /**

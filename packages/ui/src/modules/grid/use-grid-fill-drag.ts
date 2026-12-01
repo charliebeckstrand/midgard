@@ -3,6 +3,7 @@
 import { type MouseEvent, type RefObject, useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { isPrimaryPress, type PressOwner } from '../../utilities/primary-press'
+import type { Coord } from './engine/grid-cursor/position'
 import {
 	filledCorners,
 	type GridFillDirection,
@@ -10,7 +11,6 @@ import {
 	handleFill,
 } from './engine/grid-range/fill'
 import type { GridRowDistance, GridRowStep } from './engine/grid-range/range'
-import type { Coord } from './use-grid-navigation'
 import { useGridRangeDrag } from './use-grid-range-drag'
 
 /** The drag of the fill handle in progress: its source block and the fill so far. */

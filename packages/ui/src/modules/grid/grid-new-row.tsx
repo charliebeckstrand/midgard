@@ -16,6 +16,7 @@ import { k } from '../../recipes/kata/grid'
 import { type GridNewRowSession, useGridNewRowSession } from './context'
 import { GRID_CELL_PROPS } from './engine/grid-cell-controls'
 import { isDataColumn } from './engine/grid-column/data'
+import { NEW_ROW_INDEX } from './engine/grid-cursor/position'
 import { isColumnEditable, NEW_ROW_KEY } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
 import {
@@ -32,7 +33,6 @@ import { GridCellEditor } from './grid-cell-editor'
 import type { GridNewRowAdd, GridNewRowAddContext } from './grid-editing-types'
 import { focusGridOnPress, GridNavCell } from './grid-nav-cell'
 import type { GridColumn } from './types'
-import { NEW_ROW_INDEX } from './use-grid-navigation'
 import { stackStickyHead, useGridStickyHead } from './use-grid-sticky-head'
 
 /** A session call that the new-row slot never makes, because the slot is in no session. @internal */

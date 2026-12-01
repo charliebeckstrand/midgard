@@ -5,6 +5,7 @@ import { announce } from '../../core/announcer'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import { describePasteRows } from './engine/grid-announcements'
+import type { GridNewRowPosition } from './engine/grid-cursor/position'
 import {
 	findColumn,
 	isBlankDraft,
@@ -16,7 +17,6 @@ import { coercePaste } from './engine/grid-range/paste'
 import { unguardField } from './engine/grid-range/tsv'
 import type { GridEditSource } from './grid-data-types'
 import type { GridColumn } from './types'
-import type { GridNewRowPosition } from './use-grid-navigation'
 import type { GridNewRowApi } from './use-grid-new-row'
 
 /** One line of a paste after the last data row: each field with the id of its column. @internal */

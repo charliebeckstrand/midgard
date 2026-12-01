@@ -33,6 +33,8 @@ const PHYSICAL: Record<string, string> = {
 	'modules/chart/engine/chart-legend/range-legend.tsx':
 		'the scale bar is placed with `left: %` and does not mirror',
 	'modules/map/engine/map-keyboard/cursor.ts': 'ArrowRight moves the map cursor east',
+	'modules/grid/engine/grid-cursor/keys.ts':
+		'index math only; useGridNavigation hands it the key after the rule has run',
 	'modules/kanban/engine/kanban-navigation.ts':
 		'index math only; useKanbanKeyboard hands it the key after the rule has run',
 	'modules/dashboard/use-dashboard-drag.ts':
