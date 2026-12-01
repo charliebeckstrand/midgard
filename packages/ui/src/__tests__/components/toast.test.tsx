@@ -4,7 +4,7 @@ import { StrictMode, useEffect, useLayoutEffect, useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest'
 import { Toast, ToastProvider, useToast } from '../../components/toast'
 import { useToastViewport } from '../../components/toast/context'
-import { Density } from '../../primitives/density/density'
+import { Density } from '../../primitives/density/context'
 import { Direction } from '../../primitives/direction/direction'
 import {
 	act,

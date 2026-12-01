@@ -483,8 +483,7 @@ const STEP_READ = /\buse(?:Density)?Step\b/
 // surface that portals goes through `PortalHost`, and writes no scope of its own.
 
 const SCOPE_READERS = [
-	'primitives/density/context.ts',
-	'primitives/density/index.ts',
+	'primitives/density/context.tsx',
 	'primitives/density/use-density-scale.ts',
 	'primitives/density/use-density-step.ts',
 	'primitives/portal/portal-host.tsx',

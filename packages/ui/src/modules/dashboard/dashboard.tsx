@@ -307,8 +307,8 @@ export type DashboardProps = AccessibleName &
  *
  * The title of each tile is a level 3 heading. Each tile takes the density step
  * of the nearest density scope, so the title, the pads, and the radius follow
- * the density of the page. For smaller tiles, put the board in a `Density`
- * scope.
+ * the density of the page. For smaller tiles, put the board in a
+ * `DensityProvider`.
  *
  * The board never moves a tile by itself. A drag moves a tile into free cells,
  * or it reorders it against an equal tile. Else the tile snaps to the nearest
