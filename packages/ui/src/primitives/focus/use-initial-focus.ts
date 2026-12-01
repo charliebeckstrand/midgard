@@ -14,12 +14,15 @@ import { delayFocus } from './focus-delay'
  * container to show it, also with `preventScroll`. At the start of its slide,
  * the panel is outside the view, so a focus on the panel moved the page under
  * an overlay in a container. The root is at its place from the first frame.
- * A panel that slides in thus gives no `initialFocus` here, and focuses its
- * target as it arrives (`PanelSurface`).
+ * A panel that slides in thus focuses its target as it arrives
+ * (`PanelSurface`), and gives no target here. A field that opens the
+ * on-screen keyboard (`opensKeyboard`) is the exception: the panel gives it
+ * here. iOS opens the keyboard only for a focus in the press that opened the
+ * overlay, so the field cannot wait for the arrival.
  *
- * The root is not a field, so the focus opens no on-screen keyboard. A focus
- * on a field opens the keyboard on a phone, and the browser scrolls the page
- * to show the field, also with `preventScroll`.
+ * The root is not a field, so a focus on the root opens no on-screen
+ * keyboard. A focus on a field opens the keyboard on a phone, and the browser
+ * scrolls the page to show the field, also with `preventScroll`.
  *
  * The focus manager of Floating UI focuses with a scroll. Thus the overlay
  * gives the focus manager no initial focus and moves the focus itself.
