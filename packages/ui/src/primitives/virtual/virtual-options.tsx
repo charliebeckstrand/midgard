@@ -5,6 +5,7 @@ import {
 	type ComponentProps,
 	Fragment,
 	type ReactNode,
+	type RefObject,
 	use,
 	useCallback,
 	useEffect,
@@ -20,7 +21,7 @@ import { useStableValue } from '../../hooks/use-stable-value'
 import { getScroller } from '../../utilities/get-scroller'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
 import { VirtualItemSourceContext } from './context'
-import { useVirtualKeep } from './use-virtual-keep'
+import { readRowIndex, useVirtualFocusKeep } from './use-virtual-focus-keep'
 import { useVirtualWindow } from './use-virtual-window'
 
 /**
@@ -78,6 +79,48 @@ export type VirtualOptionsProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
 // Whether two id lists hold the same ids in the same order.
 function sameIds(prev: string[], next: string[]): boolean {
 	return prev.length === next.length && prev.every((id, index) => id === next[index])
+}
+
+/** The selector of the option that the roving owner marks as active. */
+const ACTIVE_OPTION = '[role="option"][data-active]'
+
+/**
+ * The id of the option that the roving owner marks as active (`data-active`,
+ * the option that `aria-activedescendant` names), else `null`. The owner moves
+ * the marker from one option to the next, and marks a windowed-out target once
+ * that target mounts. Each move reads the new active option, and a cleared
+ * marker clears it. A read of the same option keeps the state, so it renders
+ * nothing.
+ */
+function useActiveOptionId(
+	listRef: RefObject<HTMLElement | null>,
+	getItemKey: (index: number) => string,
+): string | null {
+	const [active, setActive] = useState<string | null>(null)
+
+	const readKey = useStableEvent((list: HTMLElement) => {
+		const index = readRowIndex(list.querySelector(ACTIVE_OPTION), list)
+
+		return index === null ? null : getItemKey(index)
+	})
+
+	useEffect(() => {
+		const list = listRef.current
+
+		if (!list) return
+
+		const read = () => setActive(readKey(list))
+
+		read()
+
+		const observer = new MutationObserver(read)
+
+		observer.observe(list, { attributes: true, attributeFilter: ['data-active'], subtree: true })
+
+		return () => observer.disconnect()
+	}, [listRef, readKey])
+
+	return active
 }
 
 // Rows rendered outside the viewport on each side. Fixed for option lists,
@@ -209,9 +252,19 @@ export function VirtualOptions<T>({
 		return () => observer.disconnect()
 	}, [getScrollElement])
 
+	// The position of each id, so a kept option resolves to its index in the
+	// list of this render.
+	const indexById = useMemo(() => new Map(ids.map((id, index) => [id, index])), [ids])
+
+	const activeId = useActiveOptionId(containerRef, getItemKey)
+
 	// The option that holds focus and the active option stay mounted out of
 	// view, so a scroll does not drop the focus or the highlight.
-	const keep = useVirtualKeep(containerRef, items.length, getItemKey)
+	const { keep } = useVirtualFocusKeep(containerRef, {
+		getItemKey,
+		findIndex: (key) => (typeof key === 'string' ? (indexById.get(key) ?? -1) : -1),
+		activeKey: activeId,
+	})
 
 	const { virtualItems, topSpacer, bottomSpacer, gaps, scrollToIndex, measureRef } =
 		useVirtualWindow({
