@@ -1,5 +1,5 @@
 import type { Announcements, DragEndEvent, DragMoveEvent, DragStartEvent } from '@dnd-kit/core'
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { createRef, type RefObject } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
@@ -10,7 +10,8 @@ import {
 import { useDashboardDrag } from '../../modules/dashboard/use-dashboard-drag'
 
 // dnd-kit runs the sensors and calls these handlers. The cases call the
-// handlers directly, which is the synchronous seam of the hook.
+// handlers directly, which is the synchronous seam of the hook. A start that
+// begins a gesture renders the hook again, so it runs in `act`.
 
 /** Three unlabeled tiles on a 24-column board, in edit mode. */
 function makeStore(patch: Partial<DashboardState> = {}): DashboardStore {
@@ -88,7 +89,7 @@ describe('useDashboardDrag', () => {
 
 		const { context } = renderDrag(store)
 
-		context.onDragStart?.(start('alpha'))
+		act(() => context.onDragStart?.(start('alpha')))
 
 		// Eight columns to the right lands on beta, which shifts.
 		context.onDragMove?.(move('alpha', 400))
@@ -123,7 +124,7 @@ describe('useDashboardDrag', () => {
 
 		const { context, announcements } = renderDrag(store)
 
-		context.onDragStart?.(start('alpha'))
+		act(() => context.onDragStart?.(start('alpha')))
 
 		expect(announcements.onDragStart(announce('alpha'))).toMatch(/^Picked up alpha at /)
 	})

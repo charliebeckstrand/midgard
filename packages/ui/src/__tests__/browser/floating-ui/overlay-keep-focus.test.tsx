@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
@@ -111,7 +111,13 @@ function HidesTrigger() {
 }
 
 /** An open Dialog that holds a windowed JsonTree of 500 leaves. */
-function TreeInDialog() {
+function TreeInDialog({ filterRef }: { filterRef?: { current: (() => void) | null } }) {
+	const [search, setSearch] = useState<{ value: string; filter: boolean } | undefined>()
+
+	useLayoutEffect(() => {
+		if (filterRef) filterRef.current = () => setSearch({ value: 'v400', filter: true })
+	}, [filterRef])
+
 	return (
 		<Dialog open onOpenChange={() => {}}>
 			<DialogPanel aria-label="Data" footer={null}>
@@ -120,6 +126,7 @@ function TreeInDialog() {
 					rootKey="root"
 					defaultExpandDepth={Number.POSITIVE_INFINITY}
 					virtualize={{ maxHeight: '240px', overscan: 2 }}
+					search={search}
 				/>
 			</DialogPanel>
 		</Dialog>
@@ -239,9 +246,9 @@ describe('overlay keeps the focus (real focus manager)', () => {
 		await waitFor(() => expect(document.activeElement).toBe(search))
 	})
 
-	// The keep of the tree is inside the keep of the overlay, so it owns the loss.
-	it('parks the focus on a windowed tree in the panel when the focused row scrolls away', async () => {
-		renderUI(<TreeInDialog />)
+	/** Renders the tree in a dialog, and focuses the row of leaf 3. */
+	async function focusLeaf(filterRef?: { current: (() => void) | null }) {
+		renderUI(<TreeInDialog filterRef={filterRef} />)
 
 		const tree = await screen.findByRole('tree')
 
@@ -257,7 +264,34 @@ describe('overlay keeps the focus (real focus manager)', () => {
 
 		row.focus()
 
+		return { tree, row }
+	}
+
+	it('keeps the focused row of a windowed tree in the panel when it scrolls away', async () => {
+		const { tree, row } = await focusLeaf()
+
 		tree.scrollTop = 100_000
+
+		await waitFor(() =>
+			expect(
+				[...tree.querySelectorAll('[role="treeitem"]')].some((item) =>
+					/v499\b/.test(item.textContent ?? ''),
+				),
+			).toBe(true),
+		)
+
+		expect(row.isConnected).toBe(true)
+
+		expect(document.activeElement).toBe(row)
+	})
+
+	// The keep of the tree is inside the keep of the overlay, so it owns the loss.
+	it('gives the focus to a windowed tree in the panel when a filter removes the focused row', async () => {
+		const filterRef: { current: (() => void) | null } = { current: null }
+
+		const { tree, row } = await focusLeaf(filterRef)
+
+		filterRef.current?.()
 
 		await waitFor(() => expect(row.isConnected).toBe(false))
 

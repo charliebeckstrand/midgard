@@ -2,13 +2,11 @@
 
 import { closestCorners, DndContext, type DragStartEvent } from '@dnd-kit/core'
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, useId, useMemo, useRef } from 'react'
+import { type ComponentProps, useMemo, useRef } from 'react'
 import { cn } from '../../core/cn'
-import { useDragCursor } from '../../hooks/use-drag-cursor'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
-import { useSortableDrop } from '../../primitives/sortable/use-sortable-drop'
-import { useSortableSensors } from '../../primitives/sortable/use-sortable-sensors'
+import { useSortableContext } from '../../primitives/sortable/use-sortable-context'
 import { k } from '../../recipes/kata/kanban'
 import type { AccessibleName } from '../../types/accessible-name'
 import { KanbanContext, KanbanDragStateContext } from './context'
@@ -87,20 +85,6 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 }: KanbanProps<T, C>) {
 	const interactive = !disabled && !!onReorder
 
-	// Whether a card can move now. A lock, such as a `Form` while a submit runs,
-	// stops a move as `disabled` does: it ends a keyboard lift, stops the live
-	// moves of a pointer drag, and makes its drop a cancel. The grip stops each
-	// new drag, but a drag that started before the lock goes on until its drop.
-	// The lock changes no render: the handles and the menus stay.
-	const { commits: moving, cancelDrop } = useSortableDrop(interactive)
-
-	const sensors = useSortableSensors({ keyboard: false })
-
-	// Without an id, dnd-kit makes the id of the drag description from a counter
-	// that each render in the process shares, so the server markup and the
-	// browser do not agree on it.
-	const dndId = useId()
-
 	const containerRef = useRef<HTMLElement>(null)
 
 	const {
@@ -113,12 +97,21 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 		handleDragOver,
 		handleDragEnd,
 		handleDragCancel,
-		accessibility,
+		announcements,
 	} = useKanbanDrag({ columns, getKey, onReorder, containerRef })
 
-	// dnd-kit sets no cursor, so the element under the pointer sets it. The rule
-	// holds the closed hand on the whole page until the drop or the cancel.
-	useDragCursor(activeId !== null)
+	// Whether a card can move now. A lock, such as a `Form` while a submit runs,
+	// stops a move as `disabled` does: it ends a keyboard lift, stops the live
+	// moves of a pointer drag, and makes its drop a cancel. The grip stops each
+	// new drag, but a drag that started before the lock goes on until its drop.
+	// The lock changes no render: the handles and the menus stay. The board
+	// lifts a card with `useKeyboardLifted`, so dnd-kit reads only the pointer.
+	const { commits: moving, contextProps } = useSortableContext({
+		keyboard: 'lift',
+		announcements,
+		dragging: activeId !== null,
+		interactive,
+	})
 
 	const { liftedCardId, setLiftedCardId, onCardKeyDown, onCardBlur, cardMoves, moveCard } =
 		useKanbanKeyboard({
@@ -182,16 +175,14 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 		<KanbanContext value={contextValue}>
 			<KanbanDragStateContext value={dragStateValue}>
 				<DndContext
-					id={dndId}
-					sensors={sensors}
+					{...contextProps}
 					collisionDetection={closestCorners}
-					accessibility={accessibility}
 					onDragStart={interactive ? handleDragStart : undefined}
 					onDragOver={moving ? handleDragOver : undefined}
 					// The end and the cancel stay wired, so a drag that continues after
-					// the board turns non-interactive or locked still ends. `cancelDrop`
-					// then makes the drop a cancel, and the cancel reverts.
-					cancelDrop={cancelDrop}
+					// the board turns non-interactive or locked still ends. The drop
+					// rule of `contextProps` then makes the drop a cancel, and the
+					// cancel reverts.
 					onDragEnd={handleDragEnd}
 					onDragCancel={handleDragCancel}
 				>

@@ -5,7 +5,6 @@ import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import { useAnimationFrame } from '../../hooks/use-animation-frame'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
-import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { kanbanAnnouncements } from './engine/kanban-announcements'
 import {
 	indexBoard,
@@ -23,7 +22,7 @@ import type { KanbanOverlayEntry } from './types'
  * commits same-column reorders on drag-end, emitting the next columns through
  * `onReorder`. Returns the active id, the column that the drop goes to, the
  * overlay entry and its setter, the per-column item ids, the dnd-kit drag
- * handlers, and the dnd-kit `accessibility` of the board.
+ * handlers, and the dnd-kit announcements of the board.
  *
  * @remarks
  * A cross-column drag reports the move into the new column on drag-over. The
@@ -216,21 +215,9 @@ export function useKanbanDrag<T, C extends KanbanColumnBase<T>>({
 
 	const intl = useIntl()
 
-	// The board turns off the keyboard sensor of dnd-kit and lifts with
-	// `useKeyboardLifted`, so the handles take the lift instructions.
-	const accessibility = useMemo(
-		() => ({
-			announcements: kanbanAnnouncements(
-				intl,
-				readColumns,
-				readStartColumns,
-				readKey,
-				kanbanNames(containerRef),
-			),
-			screenReaderInstructions: {
-				draggable: intl.formatMessage(sortableMessages.liftInstructions),
-			},
-		}),
+	const announcements = useMemo(
+		() =>
+			kanbanAnnouncements(intl, readColumns, readStartColumns, readKey, kanbanNames(containerRef)),
 		[intl, readColumns, readStartColumns, readKey, containerRef],
 	)
 
@@ -244,6 +231,6 @@ export function useKanbanDrag<T, C extends KanbanColumnBase<T>>({
 		handleDragOver,
 		handleDragEnd,
 		handleDragCancel,
-		accessibility,
+		announcements,
 	}
 }

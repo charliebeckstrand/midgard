@@ -23,7 +23,6 @@ import {
 	type ReactNode,
 	type RefObject,
 	useCallback,
-	useId,
 	useLayoutEffect,
 	useMemo,
 	useRef,
@@ -38,7 +37,6 @@ import { cn } from '../../core/cn'
 import { createContext } from '../../core/create-context'
 import { dataAttr } from '../../core/data-attr'
 import type { PaletteColor } from '../../core/recipe/colors'
-import { useDragCursor } from '../../hooks/use-drag-cursor'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
@@ -48,9 +46,8 @@ import { intlMessages } from '../../primitives/intl/intl-messages'
 import type { IntlShape } from '../../primitives/intl/types'
 import { PortalDragOverlay } from '../../primitives/portal/portal-drag-overlay'
 import { sortableMessages, sortablePickedUpText } from '../../primitives/sortable/sortable-messages'
-import { useSortableDrop } from '../../primitives/sortable/use-sortable-drop'
+import { useSortableContext } from '../../primitives/sortable/use-sortable-context'
 import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
-import { useSortableSensors } from '../../primitives/sortable/use-sortable-sensors'
 import { k } from '../../recipes/kata/grid-group'
 import { sameElements } from '../../utilities/same-elements'
 import { columnLabel } from './engine/grid-column/label'
@@ -323,20 +320,6 @@ export function GridGroupManager({
 		shown: visibleColumnIds,
 	})
 
-	const sensors = useSortableSensors({ keyboardCoordinateGetter: groupAwareKeyboardCoordinates })
-
-	// The grips start no drag under a lock, and a drag that a lock overtakes ends
-	// as a cancel at its drop. The cancel drops the live zone map.
-	const { cancelDrop } = useSortableDrop()
-
-	// An id from `useId`, so the server and the browser agree on the id of the
-	// drag description. dnd-kit makes it from a shared counter without one.
-	const dndId = useId()
-
-	// dnd-kit sets no cursor, so the element under the pointer sets it. The rule
-	// holds the closed hand on the whole page until the drop or the cancel.
-	useDragCursor(manager.activeId != null)
-
 	// String-keyed lookup so a zone (whose live ids are stringified) and the drag
 	// overlay can resolve a column id back to its manager item.
 	const byId = useMemo(
@@ -429,29 +412,29 @@ export function GridGroupManager({
 		movedRef,
 	}
 
-	// The keyboard sensor of dnd-kit drops with Space and cancels with Escape.
-	const accessibility = useMemo(
-		() => ({
-			announcements: groupManagerAnnouncements(intl, groups, byId, manager.zoneMap),
-			screenReaderInstructions: {
-				draggable: intl.formatMessage(sortableMessages.sensorInstructions),
-			},
-		}),
+	const announcements = useMemo(
+		() => groupManagerAnnouncements(intl, groups, byId, manager.zoneMap),
 		[intl, groups, byId, manager.zoneMap],
 	)
+
+	// The grips start no drag under a lock, and a drag that a lock overtakes ends
+	// as a cancel at its drop. The cancel drops the live zone map.
+	const { contextProps } = useSortableContext({
+		keyboard: 'sensor',
+		keyboardCoordinateGetter: groupAwareKeyboardCoordinates,
+		announcements,
+		dragging: manager.activeId != null,
+	})
 
 	return (
 		<GroupManagerGroupsContext value={readGroups}>
 			<GroupManagerReorderableContext value={reorderable}>
 				<DndContext
-					id={dndId}
-					accessibility={accessibility}
-					sensors={sensors}
+					{...contextProps}
 					collisionDetection={groupAwareCollision}
 					measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
 					onDragStart={manager.handleDragStart}
 					onDragOver={manager.handleDragOver}
-					cancelDrop={cancelDrop}
 					onDragEnd={manager.handleDragEnd}
 					onDragCancel={manager.handleDragCancel}
 				>

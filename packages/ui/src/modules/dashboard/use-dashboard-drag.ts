@@ -1,12 +1,11 @@
 'use client'
 
 import type { Announcements, DndContextProps, DragMoveEvent, DragStartEvent } from '@dnd-kit/core'
-import { type RefObject, useCallback, useId, useMemo, useRef } from 'react'
+import { type RefObject, useCallback, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
-import { sortableMessages } from '../../primitives/sortable/sortable-messages'
-import { useSortableSensors } from '../../primitives/sortable/use-sortable-sensors'
+import { useSortableContext } from '../../primitives/sortable/use-sortable-context'
 import { type DashboardCommit, endGesture, measureGesture, startGesture } from './dashboard-gesture'
 import {
 	type DashboardStackPlace,
@@ -374,13 +373,6 @@ export function useDashboardDrag({
 		finishDrag(false)
 	}, [finishDrag])
 
-	// The keyboard lift of each tile commits steps, so dnd-kit reads only the pointer.
-	const sensors = useSortableSensors({ keyboard: false })
-
-	// An id from `useId`, so the server and the browser agree on the id of the
-	// drag description. dnd-kit makes it from a shared counter without one.
-	const id = useId()
-
 	// The live region of dnd-kit writes a text only when it changes, so a repeated
 	// sentence is not spoken again.
 	const gridAnnouncements = useMemo<Announcements>(() => {
@@ -509,28 +501,26 @@ export function useDashboardDrag({
 		}
 	}, [gridAnnouncements, stackAnnouncements])
 
-	// The grip of each tile takes the keyboard lift.
-	const accessibility = useMemo(
-		() => ({
-			announcements,
-			screenReaderInstructions: {
-				draggable: intl.formatMessage(sortableMessages.liftInstructions),
-			},
-		}),
-		[announcements, intl],
-	)
+	// The store gesture owns the drag. The dnd-kit drag of a tile can outlive the
+	// gesture after an edit exit, and the tile can unmount before the drag ends.
+	const readDragging = () => store.getState().gesture?.kind === 'drag'
+
+	const dragging = useSyncExternalStore(store.subscribe, readDragging, readDragging)
+
+	// The keyboard lift of each tile commits steps, so dnd-kit reads only the
+	// pointer. The root ends the gesture itself at a lock or an edit exit, so a
+	// later drop of the dnd-kit drag finds no gesture to commit.
+	const { contextProps } = useSortableContext({ keyboard: 'lift', announcements, dragging })
 
 	const context = useMemo<DndContextProps>(
 		() => ({
-			id,
-			sensors,
-			accessibility,
+			...contextProps,
 			onDragStart: handleDragStart,
 			onDragMove: handleDragMove,
 			onDragEnd: handleDragEnd,
 			onDragCancel: handleDragCancel,
 		}),
-		[id, sensors, accessibility, handleDragStart, handleDragMove, handleDragEnd, handleDragCancel],
+		[contextProps, handleDragStart, handleDragMove, handleDragEnd, handleDragCancel],
 	)
 
 	return { context, cancelDrag }

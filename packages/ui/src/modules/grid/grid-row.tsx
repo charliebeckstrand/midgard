@@ -131,8 +131,8 @@ type GridRowWindowProps = Pick<GridWindowRowProps, 'ref' | 'data-index'>
  * Renders one engine row through {@link GridRow}, resolving its cells, key, and
  * per-row flags from the shared body wiring. `rowIndex` is the 1-based aria
  * position. It is set only under grid semantics. With `windowRow`, the row is
- * one item of a windowed master-detail body, and it renders without its detail
- * panel.
+ * one item of a windowed body, and it renders without its detail panel. A
+ * windowed master-detail body renders each panel as an item of its own.
  *
  * @internal
  */

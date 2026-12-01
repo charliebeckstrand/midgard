@@ -170,8 +170,7 @@ export function gridWindowView(
  *
  * The window keeps the row of the cursor and the row that holds focus mounted
  * out of view (see {@link useGridWindowKeep}). The body names each item by its
- * key, and each row carries its index as `data-index`. The body passes the
- * returned `onFocus` and `onBlur` to its `<tbody>`.
+ * key, and each row carries its index as `data-index`.
  *
  * The scroller of a windowed master-detail or grouped body has
  * `overflow-anchor: none` (see `k.sticky.wrapper.windowed`), so the start anchor is
@@ -209,9 +208,8 @@ export function useGridItemWindow<I extends WindowItem, K>(
 		[items],
 	)
 
-	const { keep, onFocus, onBlur } = useGridWindowKeep({
-		indexAttribute: 'data-index',
-		toKey: (index) => items[index]?.key,
+	const keep = useGridWindowKeep(bodyRef, {
+		getItemKey,
 		findIndex: (key) => indexByKey.get(key) ?? -1,
 	})
 
@@ -299,5 +297,5 @@ export function useGridItemWindow<I extends WindowItem, K>(
 		}
 	}, [scrollIntoViewRef, scrollToIndex, recordRef])
 
-	return { bodyRef, onFocus, onBlur, ...virtualWindow }
+	return { bodyRef, ...virtualWindow }
 }

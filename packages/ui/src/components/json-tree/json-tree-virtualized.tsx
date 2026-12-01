@@ -3,10 +3,9 @@
 import { useComposedRefs } from 'motion/react'
 import {
 	type ComponentProps,
-	type FocusEvent,
+	Fragment,
 	type KeyboardEvent,
 	type KeyboardEventHandler,
-	type PointerEvent,
 	type RefCallback,
 	type RefObject,
 	useCallback,
@@ -23,9 +22,8 @@ import {
 	useA11yRoving,
 	type VirtualItemSource,
 } from '../../hooks/a11y/use-a11y-roving'
-import { useStableEvent } from '../../hooks/use-stable-event'
-import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
+import { useVirtualFocusKeep } from '../../primitives/virtual/use-virtual-focus-keep'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { k } from '../../recipes/kata/json-tree'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
@@ -34,7 +32,6 @@ import {
 	flatTreeMoveTarget,
 	isBranchToggle,
 	jsonTreeMoveForKey,
-	parkedTarget,
 	windowTabStop,
 } from './json-tree-keyboard'
 import { JsonTreeNodeRow } from './json-tree-node-row'
@@ -51,22 +48,6 @@ import { useJsonTreeExpansion } from './use-json-tree-expansion'
 /** The stable key of a flat row. A branch has an open row and a close row on one path. */
 function rowKey(node: FlatNode): string {
 	return `${node.type}:${node.path}`
-}
-
-/** The mounted treeitem of the row at flat `index`, or null when windowing keeps the row out of the DOM. */
-function rowAt(container: HTMLElement, index: number): HTMLElement | null {
-	return container.querySelector<HTMLElement>(`[data-index="${index}"] ${TREE_ITEM_SELECTOR}`)
-}
-
-/** The flat index of the row whose treeitem has focus, or null when focus is not on a row. */
-function focusedRowIndex(container: HTMLElement): number | null {
-	const active = document.activeElement
-
-	if (!(active instanceof HTMLElement) || !active.matches(TREE_ITEM_SELECTOR)) return null
-
-	const row = active.closest<HTMLElement>('[data-index]')
-
-	return row && container.contains(row) ? Number(row.dataset.index) : null
 }
 
 /**
@@ -94,50 +75,6 @@ function treeMoveIndex(
 	const move = jsonTreeMoveForKey(event, item)
 
 	return move === null ? null : flatTreeMoveTarget(nodes, Number(row.dataset.index), move)
-}
-
-/**
- * The flat index that a key reaches from focus parked on the container, see {@link parkedTarget}.
- *
- * @returns Null when focus is not parked, or when the key does not navigate.
- */
-function parkedKeyTarget(
-	container: HTMLElement,
-	key: string,
-	stored: number | null,
-	focusable: readonly number[],
-): number | null {
-	if (stored === null || document.activeElement !== container) return null
-
-	return parkedTarget(key, stored, focusable)
-}
-
-/**
- * Gives parked focus back to the row at flat index `stored` when the row mounts again.
- * Focus parks on the container when the focused row leaves the window: the focus keep
- * of the tree gives it to the container.
- *
- * @returns The flat index to store: the focused row, or `stored`. Null clears the index
- * when the flat list is new (`nodesChanged`).
- */
-function settleFocus(
-	container: HTMLElement,
-	stored: number | null,
-	nodesChanged: boolean,
-): number | null {
-	// A row that keeps focus can get a new flat index when the rows above it change.
-	const focused = focusedRowIndex(container)
-
-	if (focused !== null) return focused
-
-	// A new flat list can put another row at the stored index.
-	if (stored === null || nodesChanged) return null
-
-	const row = rowAt(container, stored)
-
-	if (row && document.activeElement === container) focusFromInput(row, { preventScroll: true })
-
-	return stored
 }
 
 type JsonTreeVirtualizedProps = {
@@ -235,24 +172,43 @@ export function JsonTreeVirtualized({
 		[flatNodes],
 	)
 
-	const { virtualItems, topSpacer, bottomSpacer, scrollToIndex, measureRef } = useVirtualWindow({
-		count: flatNodes.length,
-		getScrollElement: () => ref.current,
-		estimateSize,
-		overscan,
+	// The position of each row key, so a kept row resolves to its flat index in
+	// the list of this render.
+	const indexByKey = useMemo(
+		() => new Map(flatNodes.map((node, index) => [rowKey(node), index])),
+		[flatNodes],
+	)
+
+	// The row that holds focus stays mounted when a scroll moves it out of view.
+	const { keep, focusedIndex } = useVirtualFocusKeep(ref, {
 		getItemKey,
+		findIndex: (key) => (typeof key === 'string' ? (indexByKey.get(key) ?? -1) : -1),
 	})
 
-	// The Tab stop rides a rendered row in view; windowing can scroll the depth-0 root out of
-	// the DOM, and a stop in the overscan above the viewport scrolls the tree when it takes focus.
+	const { virtualItems, topSpacer, bottomSpacer, gaps, scrollToIndex, measureRef } =
+		useVirtualWindow({
+			count: flatNodes.length,
+			getScrollElement: () => ref.current,
+			estimateSize,
+			overscan,
+			getItemKey,
+			keep,
+		})
+
+	// The focused row is the Tab stop. Else the stop rides a rendered row in view: windowing
+	// can scroll the depth-0 root out of the DOM, and a stop in the overscan above the viewport
+	// scrolls the tree when it takes focus. With no focused row, the window keeps no row, so
+	// each rendered row is a row of the window.
 	const tabStop = useMemo(
 		() =>
-			windowTabStop(
-				virtualItems.map((virtualItem) => virtualItem.index),
-				flatNodes,
-				overscan,
-			),
-		[virtualItems, flatNodes, overscan],
+			focusedIndex >= 0
+				? focusedIndex
+				: windowTabStop(
+						virtualItems.map((virtualItem) => virtualItem.index),
+						flatNodes,
+						overscan,
+					),
+		[focusedIndex, virtualItems, flatNodes, overscan],
 	)
 
 	// The flat indices of the rows that take focus. A closing bracket is not a treeitem.
@@ -295,66 +251,17 @@ export function JsonTreeVirtualized({
 		checkForDefaultPrevented: false,
 	})
 
-	// The flat index of the row that has focus. A row that scrolls past the overscan unmounts,
-	// and focus then parks on the container until the row mounts again.
-	const focusedIndexRef = useRef<number | null>(null)
-
-	// The focus handlers write the index ref, so each is a stable event and not a
-	// closure that render passes to a function.
-	const recordFocus = useStableEvent((event: FocusEvent<HTMLDivElement>) => {
-		const index = focusedRowIndex(event.currentTarget)
-
-		if (index !== null) focusedIndexRef.current = index
-	})
-
-	// Focus that moves to an element outside the tree clears the index. A row that
-	// unmounts loses focus to the body, and the focus keep parks it on the container,
-	// so a blur with no next element keeps the index. The index counts only while
-	// focus is parked.
-	const clearFocus = useStableEvent((event: FocusEvent<HTMLDivElement>) => {
-		const { currentTarget, relatedTarget } = event
-
-		if (relatedTarget !== null && !currentTarget.contains(relatedTarget)) {
-			focusedIndexRef.current = null
-		}
-	})
-
-	// A press on the tree outside a row focuses the container, but it is no park. The press
-	// clears the index, so the next commit and the next key do not go back to an old row,
-	// as after a blur to the body.
-	const clearOnPress = useStableEvent((event: PointerEvent<HTMLDivElement>) => {
-		if (event.target instanceof Element && event.target.closest(TREE_ITEM_SELECTOR) === null) {
-			focusedIndexRef.current = null
-		}
-	})
-
-	// The tree keeps focus while the focused row is outside the window: the focus keep
-	// parks it on the container, which is the default target.
+	// A row that leaves the flat list with the focus, as at a collapse or a filter, drops the
+	// focus to the page. The focus keep of the tree gives it to the container.
 	const [tree, setTree] = useState<HTMLDivElement | null>(null)
 
 	useFocusKeep(tree)
 
 	const setTreeRoot = useComposedRefs(setRoot, setTree)
 
-	// The flat list of the last commit.
-	const committedNodesRef = useRef(flatNodes)
-
-	// After each commit, give parked focus back to the row when it mounts again.
-	useLayoutEffect(() => {
-		const nodesChanged = committedNodesRef.current !== flatNodes
-
-		committedNodesRef.current = flatNodes
-
-		const container = ref.current
-
-		if (container) {
-			focusedIndexRef.current = settleFocus(container, focusedIndexRef.current, nodesChanged)
-		}
-	})
-
-	// A key on the parked focus, and the tree moves of the horizontal arrows, take their
-	// target from the flat index. Roving scrolls the target in, and focuses it when it
-	// mounts. Each other key goes to the consumer, then to roving.
+	// The tree moves of the horizontal arrows take their target from the flat index. Roving
+	// scrolls the target in, and focuses it when it mounts. Each other key goes to the
+	// consumer, then to roving.
 	const handleKeyDown = useCallback(
 		(event: KeyboardEvent<HTMLDivElement>) => {
 			const container = ref.current
@@ -362,14 +269,10 @@ export function JsonTreeVirtualized({
 			// A branch row that opened or closed itself has handled the key.
 			if (isBranchToggle(event)) return
 
-			// Focus parked on the container moves from the stored row. A key with Ctrl,
-			// Meta, or Alt is for the browser, so it goes to the roving handler, which
-			// leaves it alone.
+			// A key with Ctrl, Meta, or Alt is for the browser, so it goes to the roving handler,
+			// which leaves it alone.
 			const target =
-				container && !hasBrowserModifier(event)
-					? (parkedKeyTarget(container, event.key, focusedIndexRef.current, focusable) ??
-						treeMoveIndex(container, event, flatNodes))
-					: null
+				container && !hasBrowserModifier(event) ? treeMoveIndex(container, event, flatNodes) : null
 
 			if (container === null || target === null) {
 				handleRovingKeyDown(event)
@@ -378,9 +281,6 @@ export function JsonTreeVirtualized({
 			}
 
 			event.preventDefault()
-
-			// While focus is parked, the stored index moves to the target row.
-			if (document.activeElement === container) focusedIndexRef.current = target
 
 			focusVirtualIndexed(container, source, focusable.indexOf(target))
 		},
@@ -397,14 +297,9 @@ export function JsonTreeVirtualized({
 			aria-labelledby={ariaLabelledby}
 			className={cn(k({ windowed: true }).base, className)}
 			style={{ ...rootProps.style, maxHeight, overflow: 'auto' }}
-			// Focus parks here while the focused row is outside the window.
+			// The focus falls here when the focused row leaves the flat list.
 			tabIndex={-1}
 			onKeyDown={handleKeyDown}
-			onFocus={composeEventHandlers(rootProps.onFocus, recordFocus)}
-			onBlur={composeEventHandlers(rootProps.onBlur, clearFocus)}
-			onPointerDown={composeEventHandlers(rootProps.onPointerDown, clearOnPress, {
-				checkForDefaultPrevented: false,
-			})}
 		>
 			{topSpacer > 0 && (
 				<div
@@ -414,22 +309,35 @@ export function JsonTreeVirtualized({
 					style={{ height: topSpacer }}
 				/>
 			)}
-			{virtualItems.map((virtualItem) => {
+			{virtualItems.map((virtualItem, at) => {
 				const node = flatNodes[virtualItem.index]
 
 				if (!node) return null
 
+				// A kept row out of view sits at its true position: a spacer holds the rows
+				// between it and the window.
+				const gap = gaps[at] ?? 0
+
 				return (
-					<JsonTreeNodeRow
-						key={virtualItem.key}
-						ref={measureRef}
-						node={node}
-						index={virtualItem.index}
-						collapsible={collapsible}
-						onToggle={handleToggle}
-						tabbable={virtualItem.index === tabStop}
-						id={rowId(virtualItem.index)}
-					/>
+					<Fragment key={virtualItem.key}>
+						{gap > 0 && (
+							<div
+								role="presentation"
+								data-slot="json-tree-spacer"
+								className={k().spacer}
+								style={{ height: gap }}
+							/>
+						)}
+						<JsonTreeNodeRow
+							ref={measureRef}
+							node={node}
+							index={virtualItem.index}
+							collapsible={collapsible}
+							onToggle={handleToggle}
+							tabbable={virtualItem.index === tabStop}
+							id={rowId(virtualItem.index)}
+						/>
+					</Fragment>
 				)
 			})}
 			{bottomSpacer > 0 && (

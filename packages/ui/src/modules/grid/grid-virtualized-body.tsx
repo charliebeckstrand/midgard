@@ -41,7 +41,7 @@ type GridVirtualizedBodyProps<T> = GridRowsProps<T> & GridRowWindow
  *
  * The window keeps the row of the cursor and the row that holds focus mounted
  * out of view (see {@link useGridWindowKeep}). A flat body names each row by its
- * index, and each row carries it as `data-row-index`.
+ * index, and each row carries it as `data-index`.
  *
  * @remarks The window reads no row's height: it assumes uniform `estimateSize`
  * row heights, and it requires a scroll container of known height (see
@@ -67,9 +67,8 @@ export function GridVirtualizedBody<T>(props: GridVirtualizedBodyProps<T>) {
 
 	const count = rows.length
 
-	const { keep, onFocus, onBlur } = useGridWindowKeep({
-		indexAttribute: 'data-row-index',
-		toKey: (index) => (index >= 0 && index < count ? index : undefined),
+	const keep = useGridWindowKeep(bodyRef, {
+		getItemKey: (index) => index,
 		findIndex: (key) => (typeof key === 'number' && key < count ? key : -1),
 	})
 
@@ -127,8 +126,6 @@ export function GridVirtualizedBody<T>(props: GridVirtualizedBodyProps<T>) {
 			itemCount={rows.length}
 			virtualItems={virtualItems}
 			gaps={gaps}
-			onFocus={onFocus}
-			onBlur={onBlur}
 			// Trailing row below the last rendered rows for the infinite-scroll
 			// terminal states. A failed load, an in-flight batch (opt-in), or the
 			// reached end, resolved in precedence order (see the trailer).
@@ -150,6 +147,7 @@ export function GridVirtualizedBody<T>(props: GridVirtualizedBodyProps<T>) {
 					rows[virtualItem.index] as T,
 					virtualItem.index,
 					ariaRowIndex(props.rowIndexOffset, virtualItem.index),
+					{ 'data-index': virtualItem.index },
 				)
 			}
 		/>

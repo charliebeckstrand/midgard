@@ -15,8 +15,7 @@ import {
 	type SortingStrategy,
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
-import { useCallback, useId, useMemo, useRef, useState } from 'react'
-import { useDragCursor } from '../../hooks/use-drag-cursor'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useIsRtl } from '../../hooks/use-is-rtl'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
@@ -32,8 +31,7 @@ import {
 	sortablePickedUpText,
 	sortableReturnedText,
 } from './sortable-messages'
-import { useSortableDrop } from './use-sortable-drop'
-import { useSortableSensors } from './use-sortable-sensors'
+import { useSortableContext } from './use-sortable-context'
 
 /**
  * dnd-kit modifier that holds a drag on the x-axis. It zeroes the vertical part
@@ -146,10 +144,10 @@ export const horizontalRtlSortingStrategy: SortingStrategy = (args) => {
 /**
  * Single-list reorder hook backed by @dnd-kit. Owns the drag lifecycle and
  * commits reorders via `arrayMove`, leaving rendering of `<DndContext>` and
- * `<SortableContext>` to the caller. It holds the grabbing cursor on the page
- * while an item is lifted. It announces each drag step by the item's name and
- * position, in the language of the reader (see {@link sortableAnnouncements}).
- * It also describes the drag keys of the handles.
+ * `<SortableContext>` to the caller. It builds on {@link useSortableContext}
+ * with the keyboard sensor of dnd-kit. It announces each drag step by the
+ * item's name and position, in the language of the reader (see
+ * {@link sortableAnnouncements}).
  *
  * @returns `{ itemIds, strategy, activeId, dndContextProps }`: the keyed id
  * list and sorting `strategy` for `<SortableContext>`. `activeId` is the item
@@ -173,25 +171,11 @@ export function useSortableList<T>({
 
 	const interactive = !disabled && !!onReorder
 
-	// A drag that runs when the list turns disabled, or when a lock arrives, ends
-	// as a cancel at its drop. No drop that commits nothing is announced.
-	const { cancelDrop } = useSortableDrop(interactive)
-
 	const [activeId, setActiveId] = useState<string | null>(null)
 
 	// The item picked up at drag start, held so `onDragEnd` fires with it from
 	// both a drop and a cancel: the cancel event carries no reliable target.
 	const draggedItemRef = useRef<T | null>(null)
-
-	const sensors = useSortableSensors()
-
-	// Without an id, dnd-kit makes the id of the drag description from a counter
-	// that each render in the process shares. The server and the browser then
-	// give different ids, and the handles point at no element.
-	const id = useId()
-
-	// dnd-kit sets no cursor, so each sortable list holds the closed hand here.
-	useDragCursor(activeId !== null)
 
 	// The previous array while the keys do not change. `SortableContext` keys its
 	// own memo on this array, so a new array re-renders each sortable item. A
@@ -269,29 +253,29 @@ export function useSortableList<T>({
 		return describe?.(item) ?? id
 	})
 
-	// The keyboard sensor of dnd-kit drops with Space and cancels with Escape.
-	const accessibility = useMemo(
-		() => ({
-			announcements: sortableAnnouncements(intl, itemIds, getName),
-			screenReaderInstructions: {
-				draggable: intl.formatMessage(sortableMessages.sensorInstructions),
-			},
-		}),
+	const announcements = useMemo(
+		() => sortableAnnouncements(intl, itemIds, getName),
 		[intl, itemIds, getName],
 	)
 
+	// A drag that runs when the list turns disabled, or when a lock arrives, ends
+	// as a cancel at its drop. No drop that commits nothing is announced.
+	const { contextProps } = useSortableContext({
+		keyboard: 'sensor',
+		announcements,
+		dragging: activeId !== null,
+		interactive,
+	})
+
 	const dndContextProps = useMemo(
 		() => ({
-			id,
-			sensors,
+			...contextProps,
 			collisionDetection: closestCenter,
 			onDragStart: handleDragStart,
 			onDragEnd: handleDragEnd,
 			onDragCancel: handleDragCancel,
-			cancelDrop,
-			accessibility,
 		}),
-		[id, sensors, handleDragStart, handleDragEnd, handleDragCancel, cancelDrop, accessibility],
+		[contextProps, handleDragStart, handleDragEnd, handleDragCancel],
 	)
 
 	return { itemIds, strategy, activeId, dndContextProps }

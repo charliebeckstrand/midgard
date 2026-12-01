@@ -1,7 +1,7 @@
 'use client'
 
 import type { VirtualItem } from '@tanstack/virtual-core'
-import type { FocusEventHandler, ReactNode, RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { TableBody } from '../../components/table'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { GridSkeletonRows } from './grid-skeleton-cells'
@@ -24,8 +24,6 @@ type GridWindowBodyProps<T> = {
 	gaps: readonly number[]
 	/** Renders the keyed row of one item. */
 	renderItem: (virtualItem: VirtualItem) => ReactNode
-	onFocus?: FocusEventHandler<HTMLTableSectionElement>
-	onBlur?: FocusEventHandler<HTMLTableSectionElement>
 	/** A row after the bottom spacer, such as the infinite-scroll trailer. */
 	trailer?: ReactNode
 }
@@ -82,8 +80,6 @@ export function GridWindowBody<T>({
 	virtualItems,
 	gaps,
 	renderItem,
-	onFocus,
-	onBlur,
 	trailer,
 }: GridWindowBodyProps<T>) {
 	const warming = itemCount > 0 && virtualItems.length === 0
@@ -106,7 +102,7 @@ export function GridWindowBody<T>({
 	})
 
 	return (
-		<TableBody ref={bodyRef} onFocus={onFocus} onBlur={onBlur}>
+		<TableBody ref={bodyRef}>
 			<GridWindowSpacer height={topSpacer} colSpan={columns.length} />
 			{warming ? <GridSkeletonRows columns={columns} pinning={pinning} /> : rows}
 			{!warming && <GridWindowSpacer height={bottomSpacer} colSpan={columns.length} />}
