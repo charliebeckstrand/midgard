@@ -17,7 +17,7 @@ import { useA11yRoving, type VirtualItemSource } from '../../hooks/a11y/use-a11y
 import { k } from '../../recipes/kata/popover'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { Density } from '../density'
-import { focusArrival } from '../focus/use-auto-focus'
+import { focusArrival } from '../focus/focus-arrival'
 import { MotionRoot } from '../motion'
 import * as m from '../motion/motion-elements'
 import { VirtualItemSourceContext } from '../virtual/context'

@@ -1,6 +1,5 @@
 'use client'
 
-import type { FloatingFocusManagerProps } from '@floating-ui/react'
 import { type ComponentProps, useLayoutEffect, useState } from 'react'
 import { cn } from '../../core/cn'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
@@ -15,19 +14,6 @@ import type { TooltipContentProps } from './tooltip-content'
 // The state of a `<Tooltip>` loads with its panel, so the first open of a
 // tooltip takes one fetch.
 export { TooltipStateHost, TooltipStateRoot } from './tooltip-state-root'
-
-/**
- * The focus manager of an interactive panel that holds a tabbable control. The
- * panel is a non-modal dialog, so the manager does not trap Tab and does not
- * hide the page from assistive tech. The guards of the portal keep the tab
- * order of the trigger: Tab from the trigger goes into the panel controls, and
- * Tab after the last control goes to the element after the trigger.
- * `TooltipContent` sets `returnFocus`, which puts focus back on the trigger
- * when the tooltip closes from inside the panel.
- */
-const DIALOG_FOCUS: Omit<FloatingFocusManagerProps, 'context' | 'children'> = {
-	modal: false,
-}
 
 /** Props for {@link TooltipPanel}: the props of the `m.div` with no motion. */
 type TooltipPanelProps = Omit<ComponentProps<typeof m.div>, keyof typeof k.motion>
@@ -72,6 +58,7 @@ export function TooltipBody({
 		getFloatingProps,
 		floatingContext,
 		reportTabbable,
+		reportFocus,
 	} = useTooltipContext()
 
 	const glass = useResolvedGlass(glassProp) === 'glass'
@@ -81,14 +68,6 @@ export function TooltipBody({
 	const [panel, setPanel] = useState<HTMLDivElement | null>(null)
 
 	const hasTabbable = useFocusReachable(panel)
-
-	// The panel that holds focus, or `null`. Focus goes back to the trigger on a
-	// close only from the panel. Floating UI also puts focus on the trigger when
-	// focus is on the body, but a tap in WebKit gives a button no focus. A
-	// trigger that a close focused then loses the focus on the press of the next
-	// tap, and `useFocus` closes the tooltip that the tap opens. The node, not a
-	// flag: a removed node sends no `blur`, and the next panel is a new node.
-	const [focusedPanel, setFocusedPanel] = useState<HTMLElement | null>(null)
 
 	// Reported only while the panel is mounted. A closed tooltip keeps the last
 	// state, so the trigger relation does not change between two opens.
@@ -108,24 +87,29 @@ export function TooltipBody({
 			// panel manages the focus. A panel that code places lets the pointer
 			// through. `pointer-events` is inherited, so this gates the whole panel.
 			style={{ pointerEvents: takesPointer ? 'auto' : 'none' }}
-			// Mounted for the whole open lifetime of an interactive tooltip and
-			// gated through `disabled`. The probe finds a tabbable control one commit
-			// after the panel mounts, and the manager then starts in place. It does
-			// not remount the panel around a new manager.
-			trapFocusContext={interactive ? floatingContext : undefined}
-			trapFocusProps={{
-				...DIALOG_FOCUS,
-				returnFocus: panel !== null && focusedPanel === panel,
-				disabled: !hasTabbable,
-			}}
+			// An interactive panel that holds a tabbable control is a non-modal
+			// dialog in the tab order of its trigger: Tab from the trigger goes into
+			// the panel controls, and Tab after the last control goes to the element
+			// after the trigger. The manager is mounted for the whole open lifetime
+			// of an interactive tooltip and turned off until the probe finds a
+			// tabbable control, one commit after the panel mounts. The manager then
+			// starts in place, and the panel does not remount. A close from inside
+			// the panel gives the focus back to the trigger (`useFloatingPanel`).
+			focusContext={interactive ? floatingContext : undefined}
+			focus={hasTabbable ? 'tab-order' : 'off'}
 			data-slot="tooltip-content"
 			density={size}
 		>
 			<TooltipPanel
 				ref={setPanel}
-				onFocus={(event) => setFocusedPanel(event.currentTarget)}
+				onFocus={() => reportFocus?.(true)}
+				// A move out of the panel ends the hold. A blur to nothing does not:
+				// the surface blurs the focused element at the close, before the focus
+				// goes back.
 				onBlur={(event) => {
-					if (!event.currentTarget.contains(event.relatedTarget)) setFocusedPanel(null)
+					const next = event.relatedTarget
+
+					if (next && !event.currentTarget.contains(next)) reportFocus?.(false)
 				}}
 				className={cn(k({ surface: glass ? 'glass' : 'flat' }).base, className)}
 			>

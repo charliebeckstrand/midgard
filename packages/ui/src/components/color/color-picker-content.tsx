@@ -14,7 +14,13 @@ import * as m from '../../primitives/motion/motion-elements'
 import type { scale } from '../../recipes/kata/color-picker'
 import { k } from '../../recipes/kata/color-picker'
 import { Box } from '../../structure/box'
+import { getTabbableElements } from '../../utilities/tabbable'
 import { colorMessages } from './color-messages'
+
+/** The arrival target of the panel: its first tabbable control. */
+function firstTabbable(surface: HTMLElement): HTMLElement | null {
+	return getTabbableElements(surface)[0] ?? null
+}
 
 type ColorPickerContentProps = {
 	open: boolean
@@ -40,10 +46,10 @@ type ColorPickerContentProps = {
  *
  * @remarks
  * Mounts only while `open`; {@link https://floating-ui.com | Floating UI}
- * supplies `floatingStyles` and the dismiss/role props. `returnFocus={false}`
- * on the focus manager defers focus restoration to `useFloatingUi`'s
- * `returnFocusTo`. Escape therefore returns focus to the trigger, while an
- * outside-press lets focus follow the pointer.
+ * supplies `floatingStyles` and the dismiss/role props. The open moves the
+ * focus to the first tabbable control (`focusArrival`). `useFloatingUi`'s
+ * `returnFocusTo` gives the focus back: Escape returns focus to the trigger,
+ * while an outside-press lets focus follow the pointer.
  *
  * @internal
  */
@@ -62,18 +68,17 @@ export function ColorPickerContent({
 	const glass = useGlass()
 
 	return (
-		// `returnFocus={false}` in the surface: `useFloatingUi`'s `returnFocusTo` restores
-		// focus on Escape, but not on an outside press, where focus follows the pointer.
-		// `initialFocus={0}` seats focus on the first tabbable, the default of the engine
-		// that this panel had before it moved onto the surface.
+		// `useFloatingUi`'s `returnFocusTo` restores focus on Escape, but not on an
+		// outside press, where focus follows the pointer. The arrival focus goes to
+		// the first tabbable control.
 		<FloatingSurface
 			open={open}
 			density={size}
 			setFloating={setFloating}
 			floatingStyles={floatingStyles}
 			getFloatingProps={getFloatingProps}
-			trapFocusContext={context}
-			trapFocusProps={{ initialFocus: 0 }}
+			focusContext={context}
+			initialFocus={firstTabbable}
 			id={id}
 			role="dialog"
 			aria-modal="true"
