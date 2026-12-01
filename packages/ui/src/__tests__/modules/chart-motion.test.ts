@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { barGrow, referenceRise, seriesDataKey } from '../../modules/chart/engine/chart-motion'
+import {
+	barGrow,
+	barGrowDelay,
+	referenceRise,
+	seriesDataKey,
+} from '../../modules/chart/engine/chart-motion'
+import { pointPop } from '../../modules/map/engine/map-motion'
 
 // One orientation predicate drives every value-axis mount reveal, so the bar
 // grow and the reference rise always agree on which screen axis is the value
@@ -65,5 +71,28 @@ describe('seriesDataKey', () => {
 	it('distinguishes a value moving between series', () => {
 		// The row separator keeps `[[1],[2]]` from colliding with `[[1,2]]`.
 		expect(seriesDataKey([[1], [2]])).not.toBe(seriesDataKey([[1, 2]]))
+	})
+})
+
+describe('the shared mark stagger', () => {
+	// One rule paces the staggered reveals of the chart bars and the map dots. A
+	// short run keeps the full step. A long run shortens the step so it starts its
+	// last mark within the span, and each mark still starts after the one before.
+	it('keeps the full step for a short run', () => {
+		expect([0, 1, 2, 3].map((index) => barGrowDelay(index, 4))).toEqual([0, 0.05, 0.1, 3 * 0.05])
+	})
+
+	it('spans at most the beat over a long run, in order', () => {
+		const run = Array.from({ length: 40 }, (_, index) => pointPop(index, 40).delay)
+
+		expect(run.at(-1)).toBeCloseTo(0.6)
+
+		expect(run.every((delay, index) => index === 0 || delay > (run[index - 1] ?? 0))).toBe(true)
+	})
+
+	it('gives the chart bars and the map dots the same delays', () => {
+		for (const index of [0, 5, 12]) {
+			expect(pointPop(index, 20).delay).toBe(barGrowDelay(index, 20))
+		}
 	})
 })

@@ -25,29 +25,22 @@ export const ROUTE_DRAW = mark.draw
 /** A point's scale-and-fade pop-in: the chart's pop tempo, staggered instead of held. @internal */
 export const POINT_POP = mark.pop
 
-/** Delay step between points on the mount reveal, so a cluster staggers in. @internal */
-const POINT_STAGGER = 0.08
-
-/** Ceiling on the point stagger: a large cluster must not draw out the reveal. @internal */
-const POINT_STAGGER_MAX = 0.6
-
 /**
- * How long the points' mount reveal takes end to end: the slowest dot's delay,
- * plus the pop it then runs. After it, a dot that a regroup adds is not a
- * reveal (`MapPoints`). @internal
+ * How long the points' mount reveal takes end to end: the latest delay of the
+ * shared stagger, plus the pop that the dot then runs. After it, a dot that a
+ * regroup adds is not a reveal (`MapPoints`). @internal
  */
-export const POINT_REVEAL_SETTLE = POINT_STAGGER_MAX + POINT_POP.duration
+export const POINT_REVEAL_SETTLE = mark.stagger.span + POINT_POP.duration
 
 /**
- * A dot's pop, delayed by its ordinal so a set of them reveals in sequence, and
- * capped so a long set does not trail. Built per call rather than held in a
- * table. The cap admits only a handful of distinct delays. Yet `POINT_POP` is
- * a constant, and the spread is one small object on the mount path alone.
+ * The pop of the dot at `index` in a run of `count` dots, delayed by the shared
+ * stagger of the mark family (`mark.stagger.delay`). The set reveals in sequence
+ * and in one beat, the same as a run of chart bars.
  *
  * @internal
  */
-export function pointPop(ordinal: number) {
-	return { ...POINT_POP, delay: Math.min(ordinal * POINT_STAGGER, POINT_STAGGER_MAX) } as const
+export function pointPop(index: number, count: number) {
+	return { ...POINT_POP, delay: mark.stagger.delay(index, count) } as const
 }
 
 /**

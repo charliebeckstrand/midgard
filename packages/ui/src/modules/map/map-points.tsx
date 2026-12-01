@@ -176,7 +176,7 @@ const MapPointsDots = memo(function MapPointsDots({
 				const radius = radii[index] ?? POINT_RADIUS
 
 				// One timing for the pair: the count fades in with the dot it sits in.
-				const pop = pointPop(index)
+				const pop = pointPop(index, groups.length)
 
 				const ground = grounds[index] ?? null
 
@@ -524,6 +524,8 @@ type MapPointsBaseProps = {
 	summary: MapSharedCluster
 	/** The index of the summary in the groups of the set that draws it, which is its stop. */
 	index: number
+	/** The number of groups in the set, so the pop staggers in one beat. */
+	count: number
 	/** Where the summary draws, in frame units. */
 	at: MapPoint2D
 	/** The radius of the summary, in device pixels. */
@@ -562,6 +564,7 @@ type MapPointsBaseProps = {
 function MapPointsShared({
 	summary,
 	index,
+	count,
 	at,
 	radius,
 	target,
@@ -608,7 +611,7 @@ function MapPointsShared({
 	}
 
 	// One timing for the set: the ring and the count fade in with the disc.
-	const pop = pointPop(index)
+	const pop = pointPop(index, count)
 
 	return (
 		<g
@@ -1287,6 +1290,7 @@ export function MapPoints({
 									key={keys[index]}
 									summary={group.shared}
 									index={index}
+									count={groups.length}
 									at={group.at}
 									radius={radii[index] ?? POINT_RADIUS}
 									target={targets[index] ?? POINT_HIT_RADIUS}

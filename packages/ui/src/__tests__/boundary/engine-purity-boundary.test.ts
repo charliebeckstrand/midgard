@@ -26,6 +26,9 @@ import { isSourceFile, srcDir, srcRelative, walkSource } from '../helpers/walk-s
 // `modules/chart/engine` is not on the list. It also holds the React shell of
 // the charts, so only a part of it is pure. `CHART_PURE_CORES` names that part,
 // and the gate applies the same rules to each engine file that the part reaches.
+// A chart engine file that a pure engine imports at runtime also joins that
+// part, because the pure engine is only as pure as what it reads. The map
+// engine reads the chart palette and the legend schema in this way.
 // The list is explicit and not a `modules/*/engine` glob, so a new pure engine
 // opts in when it joins the list.
 const PURE_ENGINES = [
@@ -112,15 +115,38 @@ function engineFiles(dir: string): EngineFile[] {
 }
 
 /**
- * Each file of the chart pure cores, and each engine file that a runtime import
- * from them reaches. A pure core that imports a shell file at runtime thus
+ * Each file under `dir` that a file of a pure engine imports at runtime. The
+ * pure engine reads these files, so they join the pure cores.
+ */
+function pureEngineReach(dir: string): Set<string> {
+	const reached = new Set<string>()
+
+	for (const module of PURE_ENGINES) {
+		for (const { file, content } of engineFiles(enginePath(module))) {
+			for (const { specifier, runtime } of parseImports(content)) {
+				if (!runtime || !specifier.startsWith('.')) continue
+
+				const target = resolveSource(file, specifier)
+
+				if (target !== undefined && isUnder(dir, target)) reached.add(target)
+			}
+		}
+	}
+
+	return reached
+}
+
+/**
+ * Each file of the chart pure cores, each chart engine file that a pure engine
+ * imports at runtime, and each engine file that a runtime import from them
+ * reaches. A pure core that imports a shell file at runtime thus
  * brings that file under the rules, and the rules then fail on it. The walk
  * stays in the engine, as the rules for the other engines do.
  */
 function chartPureFiles(): EngineFile[] {
 	const dir = enginePath('chart')
 
-	const cores: string[] = []
+	const cores: string[] = [...pureEngineReach(dir)]
 
 	for (const core of CHART_PURE_CORES) {
 		const path = join(dir, core)
@@ -194,6 +220,35 @@ describe('engine purity boundary', () => {
 			).toEqual([])
 		})
 	}
+})
+
+// The map reads the chart engine: its pure engine reads the chart palette and
+// the legend schema, and its shell reads the chart readout and press. The arrow
+// runs one way only. The chart engine never imports the map, so a chart pulls
+// in no map code, and the two modules form no cycle. A chart that draws a map,
+// such as `ChoroplethChart`, sits outside the engine, in the shell of the chart
+// module.
+describe('chart and map boundary', () => {
+	it('chart/engine never imports from the map module', () => {
+		const map = join(srcDir, 'modules', 'map')
+
+		const violations = engineFiles(enginePath('chart')).flatMap(({ file, rel, content }) =>
+			parseImports(content)
+				.filter(({ specifier }) => {
+					if (!specifier.startsWith('.')) return false
+
+					const target = resolveSource(file, specifier)
+
+					return target !== undefined && isUnder(map, target)
+				})
+				.map(({ specifier }) => `${rel} → import of '${specifier}'`),
+		)
+
+		expect(
+			violations,
+			`The map reads \`modules/chart/engine\`, never the reverse:\n  ${violations.join('\n  ')}`,
+		).toEqual([])
+	})
 })
 
 describe('engine purity boundary · self-check', () => {
