@@ -7,8 +7,8 @@ import { srcDir, workspaceSources } from '../helpers/walk-source'
 // Escape that cancels a pointer drag. Each part has one home.
 //
 //   1. A keyboard reorder is the APG lift, `useKeyboardLifted`. dnd-kit moves
-//      an item only for the pointer: each call of `useSortableSensors` passes
-//      `keyboard: false`. A file on KEYBOARD_SENSOR still lets dnd-kit read the
+//      an item only for the pointer: each call of `useSortableContext` passes
+//      `keyboard: 'lift'`. A file on KEYBOARD_SENSOR still lets dnd-kit read the
 //      keys. Each entry is backlog, and its reason names what the move to the
 //      lift needs.
 //
@@ -20,19 +20,25 @@ import { srcDir, workspaceSources } from '../helpers/walk-source'
 
 /** What starts a drag: a pointer capture, a pointer listener that tracks moves, a dnd-kit context or its sensors, or the drag controls of Motion. */
 const DRAG_START =
-	/\.setPointerCapture\??\.?\(|addEventListener\(\s*['"]pointermove['"]|<DndContext\b|\buseSortableSensors\(|\bDragControls\b/
+	/\.setPointerCapture\??\.?\(|addEventListener\(\s*['"]pointermove['"]|<DndContext\b|\buseSortable(?:Context|Sensors)\(|\bDragControls\b/
 
 /** A keydown listener that script adds. */
 const KEYDOWN_LISTENER = /addEventListener\(\s*['"]keydown['"]/
 
-/** A call of the sensors that leaves the keyboard sensor on. */
-const KEYBOARD_SENSORS = /\buseSortableSensors\((?![^)]*\bkeyboard:\s*false\b)/
+/** A call of the sortable setup that arms the keyboard sensor. */
+const KEYBOARD_SENSORS = /\buseSortableContext\(\{[^}]*\bkeyboard:\s*'sensor'/
 
 /** The files that put a layer on the dismiss stack. */
 const LAYER_HOMES = new Set(['utilities/dismiss-layers.ts', 'hooks/use-escape-layer.ts'])
 
-/** The one file that defines the sensors. */
-const SENSORS_HOME = 'primitives/sortable/use-sortable-sensors.ts'
+/** The files that define the sensors and the sortable setup that arms them. */
+const SENSOR_HOMES = new Set([
+	'primitives/sortable/use-sortable-sensors.ts',
+	'primitives/sortable/use-sortable-context.ts',
+])
+
+/** A call of the sensors. Only the sortable setup arms them. */
+const SENSORS_CALL = /\buseSortableSensors\(/
 
 /** Files whose drag still reads the keys through dnd-kit, each with what the lift needs. */
 const KEYBOARD_SENSOR: Record<string, string> = {
@@ -47,7 +53,7 @@ describe('drag-keyboard boundary', () => {
 
 	const keyboardSensors = new Set(
 		files
-			.filter(([key, code]) => key !== SENSORS_HOME && KEYBOARD_SENSORS.test(code))
+			.filter(([key, code]) => !SENSOR_HOMES.has(key) && KEYBOARD_SENSORS.test(code))
 			.map(([key]) => key),
 	)
 
@@ -56,13 +62,24 @@ describe('drag-keyboard boundary', () => {
 
 		expect(
 			violations,
-			`files that let dnd-kit read the keys (pass \`keyboard: false\` to \`useSortableSensors\`, and reorder with \`useKeyboardLifted\`):\n  ${violations.join('\n  ')}`,
+			`files that let dnd-kit read the keys (pass \`keyboard: 'lift'\` to \`useSortableContext\`, and reorder with \`useKeyboardLifted\`):\n  ${violations.join('\n  ')}`,
+		).toEqual([])
+	})
+
+	it('arms the sensors only through the sortable setup', () => {
+		const violations = files
+			.filter(([key, code]) => !SENSOR_HOMES.has(key) && SENSORS_CALL.test(code))
+			.map(([key]) => key)
+
+		expect(
+			violations,
+			`files that call \`useSortableSensors\` (call \`useSortableContext\`):\n  ${violations.join('\n  ')}`,
 		).toEqual([])
 	})
 
 	it('names the keyboard sensor of dnd-kit only in the sensors', () => {
 		const violations = files
-			.filter(([key, code]) => key !== SENSORS_HOME && /\bKeyboardSensor\b/.test(code))
+			.filter(([key, code]) => !SENSOR_HOMES.has(key) && /\bKeyboardSensor\b/.test(code))
 			.map(([key]) => key)
 
 		expect(violations, `files that name \`KeyboardSensor\`:\n  ${violations.join('\n  ')}`).toEqual(

@@ -14,8 +14,8 @@ import { srcDir, workspaceRoot, workspaceSources } from '../helpers/walk-source'
 // none. Two rules keep the one source of truth:
 //
 //   1. Each file that starts a drag calls the rule: `useDragCursor`,
-//      `useDragCursorHold`, `holdDragCursor`, or `useSortableList`, which calls
-//      it for each sortable list. A file on DELEGATED starts the drag, and the
+//      `useDragCursorHold`, `holdDragCursor`, `useSortableContext`, which calls
+//      it for each dnd-kit context, or `useSortableList`, which builds on it. A file on DELEGATED starts the drag, and the
 //      reason names the file that holds the cursor for it.
 //
 //   2. No file but the home writes a cursor rule for the page or sets a cursor
@@ -33,10 +33,11 @@ const SCAN_ROOTS = [srcDir, join(workspaceRoot, 'apps')]
  * past the element, a dnd-kit context, or the sensors that arm one.
  */
 const DRAG_START =
-	/\.setPointerCapture\??\.?\(|addEventListener\(\s*['"]pointermove['"]|<DndContext\b|\buseSortableSensors\(/
+	/\.setPointerCapture\??\.?\(|addEventListener\(\s*['"]pointermove['"]|<DndContext\b|\buseSortable(?:Context|Sensors)\(/
 
-/** A call of the rule, directly or through the sortable list that calls it. */
-const CALLS_RULE = /\b(?:useDragCursor|useDragCursorHold|holdDragCursor|useSortableList)\(/
+/** A call of the rule, directly or through the sortable setup that calls it. */
+const CALLS_RULE =
+	/\b(?:useDragCursor|useDragCursorHold|holdDragCursor|useSortableContext|useSortableList)\(/
 
 /** A cursor that script sets: an inline style write, or an injected `!important` rule. */
 const SCRIPTED_CURSOR = /\.style\.cursor\s*=|cursor:[^;'"`]*!important/
@@ -44,9 +45,9 @@ const SCRIPTED_CURSOR = /\.style\.cursor\s*=|cursor:[^;'"`]*!important/
 /** Files that start a drag and leave the cursor to another file, each with the reason. */
 const DELEGATED: Record<string, string> = {
 	'primitives/sortable/use-sortable-sensors.ts':
-		'defines the sensors; each caller holds the cursor',
-	'modules/dashboard/use-dashboard-drag.ts':
-		'arms the sensors; dashboard.tsx holds the cursor from the drag gesture in the store',
+		'defines the sensors; useSortableContext holds the cursor',
+	'modules/dashboard/dashboard.tsx':
+		'renders the context; useDashboardDrag holds the cursor from the drag gesture in the store',
 	'hooks/use-hover-across-scroll.ts':
 		'tracks the hover through a scroll; no press is held, so no drag starts',
 }
