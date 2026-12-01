@@ -7,7 +7,7 @@ import {
 	KanbanColumn,
 	KanbanColumnBody,
 } from '../../modules/kanban'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { renderUI } from '../helpers'
 import { getCenter } from '../helpers/geometry/box'
 import { drag } from './helpers/drag'
@@ -43,7 +43,7 @@ describe('Kanban drop target (real browser)', () => {
 		}
 
 		return (
-			<ControlLockContext value={locked}>
+			<ControlScope locked={locked}>
 				<Kanban
 					columns={columns}
 					getKey={(item: Item) => item.id}
@@ -64,7 +64,7 @@ describe('Kanban drop target (real browser)', () => {
 						</KanbanColumn>
 					))}
 				</Kanban>
-			</ControlLockContext>
+			</ControlScope>
 		)
 	}
 

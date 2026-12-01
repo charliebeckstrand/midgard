@@ -4,7 +4,7 @@ import { Control } from '../../components/control'
 import { Field } from '../../components/fieldset'
 import { NumberInput } from '../../components/number-input'
 import { Form } from '../../modules/form'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { LocaleProvider } from '../../providers/locale'
 import { act, expectAnnouncement, fireEvent, frame, renderUI, screen, setupUser } from '../helpers'
 
@@ -139,9 +139,9 @@ describe('NumberInput', () => {
 
 	it('disables the steppers in a locked scope', () => {
 		renderUI(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<NumberInput defaultValue={5} />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		expect(screen.getByRole('spinbutton')).toHaveAttribute('readonly')

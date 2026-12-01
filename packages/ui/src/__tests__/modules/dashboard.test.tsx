@@ -30,7 +30,7 @@ import {
 } from '../../modules/dashboard'
 import type { DashboardStore } from '../../modules/dashboard/engine/dashboard-store'
 import type { QueryGroup } from '../../modules/query/engine/types'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { useHeaderActions } from '../../primitives/header'
 import {
 	allBySlot,
@@ -668,9 +668,9 @@ describe('Dashboard', () => {
 		const onLayout = vi.fn()
 
 		renderUI(
-			<ControlLockContext value={true}>
+			<ControlScope locked={true}>
 				<SalesBoard editing layout={{ defaultValue: SALES_LAYOUT, onValueChange: onLayout }} />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		const grip = screen.getByRole('button', { name: 'Move Revenue' })
@@ -1574,13 +1574,13 @@ describe('Dashboard gesture owner', () => {
 		onDragEnd?: DashboardProps['onDragEnd']
 	}) {
 		return (
-			<ControlLockContext value={locked}>
+			<ControlScope locked={locked}>
 				<SalesBoard
 					editing={editing}
 					onDragEnd={onDragEnd}
 					layout={useControlledLayout(SALES_LAYOUT, onLayout)}
 				/>
-			</ControlLockContext>
+			</ControlScope>
 		)
 	}
 

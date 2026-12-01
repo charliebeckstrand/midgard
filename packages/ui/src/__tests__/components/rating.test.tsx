@@ -3,7 +3,7 @@ import { Control } from '../../components/control'
 import { Description, Field, Label } from '../../components/fieldset'
 import { Rating, RatingSkeleton } from '../../components/rating'
 import { Form } from '../../modules/form'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { act, allBySlot, bySlot, fireEvent, renderUI, screen, setupUser } from '../helpers'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 import { serverMarkup } from '../helpers/hydrate'
@@ -633,9 +633,9 @@ describe('Rating', () => {
 	describe('in a locked scope', () => {
 		function Locked({ locked, readOnly }: { locked: boolean; readOnly?: boolean }) {
 			return (
-				<ControlLockContext value={locked}>
+				<ControlScope locked={locked}>
 					<Rating aria-label="Score" readOnly={readOnly} defaultValue={3} />
-				</ControlLockContext>
+				</ControlScope>
 			)
 		}
 
@@ -643,9 +643,9 @@ describe('Rating', () => {
 			const onValueChange = vi.fn()
 
 			const { container, rerender } = renderUI(
-				<ControlLockContext value={false}>
+				<ControlScope locked={false}>
 					<Rating aria-label="Score" defaultValue={3} onValueChange={onValueChange} />
-				</ControlLockContext>,
+				</ControlScope>,
 			)
 
 			const radio = stars(container)[2]
@@ -653,9 +653,9 @@ describe('Rating', () => {
 			act(() => radio?.focus())
 
 			rerender(
-				<ControlLockContext value={true}>
+				<ControlScope locked={true}>
 					<Rating aria-label="Score" defaultValue={3} onValueChange={onValueChange} />
-				</ControlLockContext>,
+				</ControlScope>,
 			)
 
 			expect(document.activeElement).toBe(radio)
@@ -677,9 +677,9 @@ describe('Rating', () => {
 			])
 
 			rerender(
-				<ControlLockContext value={false}>
+				<ControlScope locked={false}>
 					<Rating aria-label="Score" defaultValue={3} onValueChange={onValueChange} />
-				</ControlLockContext>,
+				</ControlScope>,
 			)
 
 			expect(document.activeElement).toBe(radio)

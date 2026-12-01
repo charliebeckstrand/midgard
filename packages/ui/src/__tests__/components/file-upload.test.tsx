@@ -4,7 +4,7 @@ import { Control } from '../../components/control'
 import { Description, Field, Label, Message } from '../../components/fieldset'
 import { FileUploadButton, FileUploadDrop, FileUploadInput } from '../../components/file-upload'
 import { Form } from '../../modules/form'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { HeadlessProvider } from '../../providers/headless'
 import {
 	act,
@@ -622,7 +622,7 @@ describe('FileUpload read-only', () => {
 			(node) => cloneElement(node as ReactElement<{ readOnly?: boolean }>, { readOnly: true }),
 		],
 		['a read-only Control', (node) => <Control readOnly>{node}</Control>],
-		['a locked scope', (node) => <ControlLockContext value>{node}</ControlLockContext>],
+		['a locked scope', (node) => <ControlScope locked>{node}</ControlScope>],
 	]
 
 	const files = [resume]
@@ -725,17 +725,17 @@ describe('FileUpload read-only', () => {
 
 	it('keeps the focus on the display button when the scope locks', () => {
 		const { container, rerender } = renderUI(
-			<ControlLockContext value={false}>
+			<ControlScope locked={false}>
 				<FileUploadInput />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		act(() => display(container).focus())
 
 		rerender(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<FileUploadInput />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		expect(document.activeElement).toBe(display(container))

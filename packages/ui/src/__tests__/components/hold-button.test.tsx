@@ -3,7 +3,7 @@ import { animate } from 'motion'
 import { Activity, type FormEvent } from 'react'
 import { beforeEach, describe, expect, vi } from 'vitest'
 import { HoldButton, type HoldButtonProps } from '../../components/hold-button'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { bySlot, expectAnnouncement, fireEvent, getSlot, present, renderUI } from '../helpers'
 import { it, onFakeClock } from '../helpers/fake-clock'
 import { stubAnimate } from '../helpers/stub-animate'
@@ -272,13 +272,13 @@ describe('HoldButton', () => {
 			const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault())
 
 			const { container } = renderUI(
-				<ControlLockContext value>
+				<ControlScope locked>
 					<form onSubmit={onSubmit}>
 						<HoldButton type="submit" onHoldStart={onHoldStart} onHoldComplete={onHoldComplete}>
 							Delete
 						</HoldButton>
 					</form>
-				</ControlLockContext>,
+				</ControlScope>,
 			)
 
 			const el = getSlot(container, 'hold-button')
@@ -306,21 +306,21 @@ describe('HoldButton', () => {
 			const onHoldCancel = vi.fn()
 
 			const { container, rerender } = renderUI(
-				<ControlLockContext value={false}>
+				<ControlScope locked={false}>
 					<HoldButton onHoldCancel={onHoldCancel} onHoldComplete={onHoldComplete}>
 						Hold
 					</HoldButton>
-				</ControlLockContext>,
+				</ControlScope>,
 			)
 
 			fireEvent.pointerDown(getSlot(container, 'hold-button'), PRESS)
 
 			rerender(
-				<ControlLockContext value>
+				<ControlScope locked>
 					<HoldButton onHoldCancel={onHoldCancel} onHoldComplete={onHoldComplete}>
 						Hold
 					</HoldButton>
-				</ControlLockContext>,
+				</ControlScope>,
 			)
 
 			await clock.advance(1000)
@@ -330,11 +330,11 @@ describe('HoldButton', () => {
 			expect(onHoldComplete).not.toHaveBeenCalled()
 
 			rerender(
-				<ControlLockContext value>
+				<ControlScope locked>
 					<HoldButton lockable={false} onHoldComplete={onHoldComplete}>
 						Hold
 					</HoldButton>
-				</ControlLockContext>,
+				</ControlScope>,
 			)
 
 			fireEvent.pointerDown(getSlot(container, 'hold-button'), PRESS)
@@ -791,9 +791,9 @@ describe('HoldButton', () => {
 			const onHoldComplete = vi.fn()
 
 			const tree = (locked: boolean) => (
-				<ControlLockContext value={locked}>
+				<ControlScope locked={locked}>
 					<HoldButton onHoldComplete={onHoldComplete}>Hold</HoldButton>
-				</ControlLockContext>
+				</ControlScope>
 			)
 
 			const { container, rerender } = renderUI(tree(false))
