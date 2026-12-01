@@ -6,7 +6,7 @@ import type { MotionHeightHost } from '../primitives/motion/context'
 import { type BorderBox, measureBox } from '../utilities/measure-box'
 import { travelHeight } from './travel-height'
 import { dockExtent, type PanelCeiling } from './use-panel-resize'
-import { usePrefersReducedMotion } from './use-prefers-reduced-motion'
+import { usePrefersReducedMotionReader } from './use-prefers-reduced-motion'
 
 /**
  * One rule, for every comparison below: two readings within a pixel of each
@@ -94,7 +94,7 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 	// Imperative motion runs outside any `MotionConfig`, so the preference is read
 	// here rather than inherited (WCAG 2.3.3). The panel still resizes; it just
 	// arrives rather than travels.
-	const reduced = usePrefersReducedMotion()
+	const readReducedMotion = usePrefersReducedMotionReader()
 
 	// Whether the last run on this panel found a drag that held the height.
 	const held = useRef(false)
@@ -196,7 +196,7 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 				next.block >= getCeiling(panel, dockExtent(panel, 'height')) - SUBPIXEL,
 			)
 
-			if (Math.abs(from - next.block) < SUBPIXEL || reduced) return
+			if (Math.abs(from - next.block) < SUBPIXEL || readReducedMotion()) return
 
 			// The content moves its own height on each frame, so the box already
 			// follows it, and a travel would chase it.
@@ -234,7 +234,7 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 
 			onRest.current = null
 		}
-	}, [panel, enabled, dragged, getCeiling, transition, reduced])
+	}, [panel, enabled, dragged, getCeiling, transition, readReducedMotion])
 
 	return { ref: setPanel, host }
 }

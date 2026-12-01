@@ -1,24 +1,10 @@
 'use client'
 
-import {
-	type Ref,
-	type RefCallback,
-	use,
-	useCallback,
-	useLayoutEffect,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from 'react'
-import { ReducedMotionContext } from '../../primitives/motion/context'
+import { type Ref, type RefCallback, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import type { MountHoldState } from '../../primitives/mount/use-mount'
 import { useMountTransitionHold } from '../../primitives/mount/use-mount-transition-hold'
 import { forceStyleFlush } from '../../utilities/force-style-flush'
-import {
-	matchesMediaQuery,
-	REDUCED_MOTION_QUERY,
-	subscribeMediaQuery,
-} from '../../utilities/media-query'
 
 /** The animated property of the reveal. Only its transitions land the collapse. @internal */
 export const REVEAL_PROPERTY = 'grid-template-rows'
@@ -39,42 +25,6 @@ export type GridRevealHold = {
 	 * passed.
 	 */
 	attachRow: RefCallback<HTMLTableRowElement>
-}
-
-const subscribeReducedMotion = (handler: () => void) =>
-	subscribeMediaQuery(REDUCED_MOTION_QUERY, handler)
-
-const readReducedMotion = () => matchesMediaQuery(REDUCED_MOTION_QUERY)
-
-/** The answer of the server and of the hydration render: motion is on. */
-const motionOn = () => false
-
-/**
- * Whether the reader asks for reduced motion, as `usePrefersReducedMotion`
- * reads it, but with motion on in the server and the hydration render.
- *
- * @remarks
- * `usePrefersReducedMotion` gives `true` there. For most readers the client
- * answer is `false`, so each row rendered again after hydration. Each row holds
- * its content in an `<Activity>`, which is a boundary of the hydration. The
- * render after hydration reached each boundary before it hydrated, so React
- * hydrated each one at the blocking lane, with one restart of the render for
- * each row. With motion on as the first answer, only a reader with reduced
- * motion gets that render.
- *
- * The hold reads no preference. The one reader is the wake of an open, which
- * takes one commit under reduced motion.
- *
- * A row that mounts collapsed starts rested, so the server renders no markup
- * for it. The client renders it in the hidden Activity after
- * hydration, as for each other rested row.
- */
-function useRowReducedMotion(): boolean {
-	const setting = use(ReducedMotionContext)
-
-	const platform = useSyncExternalStore(subscribeReducedMotion, readReducedMotion, motionOn)
-
-	return setting || platform
 }
 
 /**
@@ -134,8 +84,9 @@ function attachRef<T>(ref: Ref<T> | undefined, node: T): () => void {
  * row would snap. The wake therefore takes two commits. The row comes back on
  * screen at the closed track, a forced style flush records that, and only then
  * does the track open. A collapse keeps its single commit, since the row it
- * starts from is on screen already. An open under reduced motion does the same,
- * since it has no transition to prime.
+ * starts from is on screen already. An open under reduced motion also takes two
+ * commits, but it forces no flush, since it has no transition to prime. Both
+ * commits come before the paint.
  *
  * A windowed body mounts a row only when it is in the window. A row that
  * mounts open therefore has no closed style to run from. With `enter`, an open
@@ -153,7 +104,7 @@ export function useGridRevealHold(
 	enter = false,
 	ref?: Ref<HTMLTableRowElement>,
 ): GridRevealHold {
-	const reducedMotion = useRowReducedMotion()
+	const readReducedMotion = usePrefersReducedMotionReader()
 
 	const rowRef = useRef<HTMLTableRowElement>(null)
 
@@ -167,11 +118,6 @@ export function useGridRevealHold(
 	// with the row closed and its track still open.
 	if (!expanded && open) setOpen(false)
 
-	// An open takes that single commit too when the recipe carries no transition
-	// to prime. Without this, a reduced-motion session pays the wake below (a
-	// reflow and a second pass over the group) for a cue that never animates.
-	if (expanded && !open && reducedMotion) setOpen(true)
-
 	const opening = expanded && !open
 
 	useLayoutEffect(() => {
@@ -181,11 +127,13 @@ export function useGridRevealHold(
 		// track, but the browser has not read that style yet, and the open one is
 		// a render away. Force the flush that records it, and the transition has a
 		// style to run from. Layout is clean for the other rows of a group that
-		// wakes together, so the flush costs one reflow for the whole toggle.
-		forceStyleFlush()
+		// wakes together, so the flush costs one reflow for the whole toggle. Under
+		// reduced motion the recipe has no transition to prime, so the open needs
+		// no flush.
+		if (!readReducedMotion()) forceStyleFlush()
 
 		setOpen(true)
-	}, [opening])
+	}, [opening, readReducedMotion])
 
 	// A callback, so no ref passes through the render, which the React Compiler
 	// does not allow.

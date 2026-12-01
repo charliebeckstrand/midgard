@@ -2,7 +2,7 @@
 
 import { type AnimationPlaybackControls, animate, cancelFrame, easeOut, frame } from 'motion'
 import { type RefObject, useRef } from 'react'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/lightbox'
 import {
 	frameTransforms,
@@ -302,11 +302,11 @@ function shownPart(thumbnail: HTMLElement, box: LightboxBox): LightboxBox | unde
  * @internal
  */
 export function useLightboxFlight(photoRef: RefObject<HTMLElement | null>): LightboxFlight {
-	const reduceMotion = usePrefersReducedMotion()
+	const readReducedMotion = usePrefersReducedMotionReader()
 
 	// The frame of the photo over its thumbnail, or `undefined` when the photo fades.
 	const frameAt = (rest: LightboxBox, thumbnail: HTMLElement | undefined) => {
-		if (reduceMotion || !thumbnail) return undefined
+		if (readReducedMotion() || !thumbnail) return undefined
 
 		const box = thumbnail.getBoundingClientRect()
 

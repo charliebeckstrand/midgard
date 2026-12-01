@@ -4,7 +4,8 @@ import type { GridColumn } from '../../modules/grid'
 import { GridNavContext, type GridNavStore } from '../../modules/grid/context'
 import { GridTotalRow } from '../../modules/grid/grid-total-row'
 import { useGridRevealHold } from '../../modules/grid/use-grid-reveal-hold'
-import { present, renderUI } from '../helpers'
+import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
+import { present, renderUI, stubMatchMedia } from '../helpers'
 import { hydrateServerRender } from '../helpers/hydrate'
 
 /**
@@ -29,6 +30,26 @@ it('flushes the styles before a waking row opens', () => {
 	rerender({ expanded: true })
 
 	expect(flush).toHaveBeenCalledTimes(1)
+
+	expect(result.current.open).toBe(true)
+})
+
+// Under reduced motion the recipe has no transition, so the wake opens the
+// track before the paint with no flush.
+it('opens a waking row with no flush under reduced motion', () => {
+	stubMatchMedia((query) => query === REDUCED_MOTION_QUERY)
+
+	const flush = vi.spyOn(document.documentElement, 'getBoundingClientRect')
+
+	const { result, rerender } = renderHook(({ expanded }) => useGridRevealHold(expanded), {
+		initialProps: { expanded: false },
+	})
+
+	flush.mockClear()
+
+	rerender({ expanded: true })
+
+	expect(flush).not.toHaveBeenCalled()
 
 	expect(result.current.open).toBe(true)
 })
@@ -113,30 +134,38 @@ it('mounts an entering group total closed, and opens it after a flush', () => {
 	expect(track).toHaveAttribute('data-open')
 })
 
-// The server and the hydration render read motion on, as most readers have it.
-// A collapsed row thus starts rested on the server, and it does not render
-// again after the hydration. A render after the hydration reached the Activity
-// of each row before it hydrated, and React hydrated each one at the blocking
-// lane.
-it('hydrates a collapsed row rested, with no render after the hydration', () => {
-	let renders = 0
+// The hold reads the reduced-motion setting only in an effect, so no reader
+// renders it again after the hydration. A collapsed row thus starts rested on
+// the server, and it does not render again. A render after the hydration
+// reached the Activity of each row before it hydrated, and React hydrated each
+// one at the blocking lane.
+it.each([
+	['allows motion', false],
+	['asks for reduced motion', true],
+])(
+	'hydrates a collapsed row rested, with no render after the hydration, when the reader %s',
+	(_, reduced) => {
+		stubMatchMedia((query) => reduced && query === REDUCED_MOTION_QUERY)
 
-	function Row() {
-		renders++
+		let renders = 0
 
-		const { hold } = useGridRevealHold(false)
+		function Row() {
+			renders++
 
-		return <span data-hidden={String(hold.hidden)} />
-	}
+			const { hold } = useGridRevealHold(false)
 
-	const { html, container, onRecoverableError } = hydrateServerRender(<Row />)
+			return <span data-hidden={String(hold.hidden)} />
+		}
 
-	expect(html).toContain('data-hidden="true"')
+		const { html, container, onRecoverableError } = hydrateServerRender(<Row />)
 
-	expect(onRecoverableError).not.toHaveBeenCalled()
+		expect(html).toContain('data-hidden="true"')
 
-	// One render on the server and one in the hydration.
-	expect(renders).toBe(2)
+		expect(onRecoverableError).not.toHaveBeenCalled()
 
-	expect(container.querySelector('span')).toHaveAttribute('data-hidden', 'true')
-})
+		// One render on the server and one in the hydration.
+		expect(renders).toBe(2)
+
+		expect(container.querySelector('span')).toHaveAttribute('data-hidden', 'true')
+	},
+)

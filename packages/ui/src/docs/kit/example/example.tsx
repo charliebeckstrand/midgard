@@ -406,6 +406,11 @@ function InstanceBox({
  * The header line over the instance: the controls of the example at the start,
  * and Reset or Replay at the end. It shows only while it has a control or a
  * button to give, so a frame with neither has no empty line over the instance.
+ *
+ * Under reduced motion, the `motion-reduce` variant hides Replay, and the
+ * header too when Replay is its only content. The variant reads the platform
+ * setting and the `reduced-motion` root class, so the server paints the final
+ * header and hydration does not move the instance.
  */
 function FrameHeader({
 	controls,
@@ -420,6 +425,8 @@ function FrameHeader({
 
 	if (!controls && !button) return null
 
+	const replay = remount === 'replay'
+
 	return (
 		<Flex
 			data-slot="example-header"
@@ -429,11 +436,12 @@ function FrameHeader({
 			className={cn(
 				'border-b border-zinc-200 dark:border-zinc-800',
 				controls ? 'px-4 py-2' : 'px-2 py-0.5',
+				!controls && replay && 'motion-reduce:hidden',
 			)}
 		>
 			{controls}
 			{button && (
-				<div className="ms-auto">
+				<div className={cn('ms-auto', replay && 'motion-reduce:hidden')}>
 					<RemountButton kind={remount} ref={remounter.ref} onRemount={remounter.remount} />
 				</div>
 			)}
@@ -455,7 +463,8 @@ function FrameHeader({
  * header shows only while it has a control or a button. "Reset" puts an example back in its first state after a
  * close or a delete, and "Replay" plays the animation of an example again. The
  * button is not in the code of the example. Reset shows after the example
- * changes its state, and Replay shows while the reader allows motion. When the
+ * changes its state, and Replay shows while the reader allows motion, through
+ * the `motion-reduce` variant. When the
  * instance of a `reset` frame removes the element that has the focus, the
  * focus goes to "Reset".
  *

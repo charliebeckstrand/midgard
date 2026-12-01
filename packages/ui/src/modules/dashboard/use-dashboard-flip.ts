@@ -2,7 +2,7 @@
 
 import { type AnimationPlaybackControls, animate } from 'motion'
 import { type RefObject, useLayoutEffect, useRef } from 'react'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/dashboard'
 import type { DashboardOffset } from './engine/dashboard-drag'
 import { type DashboardCell, inlineSign, ROW_SUBDIVISION } from './engine/dashboard-layout'
@@ -192,7 +192,7 @@ export function useDashboardFlip(
 
 	const running = useRef<AnimationPlaybackControls | null>(null)
 
-	const reduceMotion = usePrefersReducedMotion()
+	const readReducedMotion = usePrefersReducedMotionReader()
 
 	useLayoutEffect(() => {
 		const el = ref.current
@@ -213,8 +213,8 @@ export function useDashboardFlip(
 			return
 		}
 
-		const offset = glideOffset(prev, next, el, reduceMotion)
+		const offset = glideOffset(prev, next, el, readReducedMotion())
 
 		if (offset !== null) glide(el, offset, running)
-	}, [ref, cell, carried, snap, stacked, reduceMotion])
+	}, [ref, cell, carried, snap, stacked, readReducedMotion])
 }

@@ -3,7 +3,7 @@
 import type { AnimationPlaybackControls } from 'motion'
 import { type RefObject, useEffect } from 'react'
 import { travelHeight } from '../../hooks/travel-height'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/current'
 import { type BorderBox, measureBox } from '../../utilities/measure-box'
 import type { CurrentAnimation } from './context'
@@ -81,12 +81,12 @@ export function useCurrentContentsMorph(
 ) {
 	// Imperative `animate()` runs outside any MotionConfig; read the OS
 	// preference directly and leave the height to layout under reduced motion.
-	const reducedMotion = usePrefersReducedMotion()
+	const readReducedMotion = usePrefersReducedMotionReader()
 
 	useEffect(() => {
 		const element = ref.current
 
-		if (!element || animation === false || reducedMotion) return
+		if (!element || animation === false || readReducedMotion()) return
 
 		const transition = k[animation].height
 
@@ -219,5 +219,5 @@ export function useCurrentContentsMorph(
 
 			currentObserver.disconnect()
 		}
-	}, [ref, animation, reducedMotion])
+	}, [ref, animation, readReducedMotion])
 }

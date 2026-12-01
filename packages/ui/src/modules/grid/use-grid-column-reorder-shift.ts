@@ -3,7 +3,7 @@
 import { type AnimationPlaybackControls, animate } from 'motion'
 import type { RefObject } from 'react'
 import { useLayoutEffect } from 'react'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/grid'
 import { columnShiftVar } from './engine/grid-reorder-compute'
 
@@ -31,7 +31,7 @@ export function useColumnReorderShift(
 	isDragging: boolean,
 	isSorting: boolean,
 ): void {
-	const reduceMotion = usePrefersReducedMotion()
+	const readReducedMotion = usePrefersReducedMotionReader()
 
 	useLayoutEffect(() => {
 		const table = tableRef.current
@@ -43,7 +43,7 @@ export function useColumnReorderShift(
 		// last animated and drops the write. Spring only the make-room shifts of an
 		// in-flight drag; the dragged column, a settled drop (`!isSorting`), and
 		// reduced motion all jump instantly (duration 0).
-		const instant = isDragging || reduceMotion || !isSorting
+		const instant = isDragging || readReducedMotion() || !isSorting
 
 		const shiftVar = columnShiftVar(index)
 
@@ -54,5 +54,5 @@ export function useColumnReorderShift(
 		)
 
 		return () => controls.stop()
-	}, [tableRef, index, x, isDragging, isSorting, reduceMotion])
+	}, [tableRef, index, x, isDragging, isSorting, readReducedMotion])
 }
