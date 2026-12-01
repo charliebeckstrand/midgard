@@ -30,11 +30,11 @@ export type FloatingDisclosureOptions = Omit<FloatingPanelOptions, 'open' | 'onO
 	onOpenChange?: (open: boolean) => void
 	/**
 	 * Popup role floating-ui stamps on the floating element plus the reference's
-	 * `aria-haspopup`/`aria-controls`/`aria-expanded`. Pass `null` when the
+	 * `aria-haspopup`/`aria-controls`/`aria-expanded`. Omit it when the
 	 * component hand-rolls those on inner elements. A role here also stamps
 	 * the positioning wrapper with a duplicate.
 	 */
-	role: FloatingRole | null
+	role?: FloatingRole
 	/**
 	 * Vetoes an open-state transition when it returns `false`. A transition that
 	 * an interaction hook of floating-ui requests gives its reason, such as

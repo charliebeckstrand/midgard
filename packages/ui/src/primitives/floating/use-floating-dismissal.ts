@@ -79,12 +79,15 @@ function useFloatingOverlaySignal(active: boolean, source: object): void {
  *
  * @internal
  */
-export type FloatingRole = 'listbox' | 'menu' | 'dialog' | 'tooltip'
+export type FloatingRole = 'dialog' | 'tooltip'
 
 /** Options for {@link useFloatingDismissal}. @internal */
 type FloatingDismissalOptions = {
-	/** The popup role, or `null` for a surface that owns its roles. */
-	role: FloatingRole | null
+	/**
+	 * The popup role. Omit it for a surface that owns its roles on its trigger and
+	 * its panel. A role here also stamps the positioning wrapper.
+	 */
+	role?: FloatingRole
 	/** Whether the surface answers Escape and an outside press. */
 	dismissable: boolean
 }
@@ -136,7 +139,7 @@ export function useFloatingDismissal(
 
 	// `enabled: false` keeps the Hook call unconditional (rules of hooks), and
 	// gives no role props to a component that owns its roles.
-	const role = useRole(context, { role: roleProp ?? 'listbox', enabled: roleProp !== null })
+	const role = useRole(context, { role: roleProp, enabled: roleProp !== undefined })
 
 	return { dismiss, role }
 }

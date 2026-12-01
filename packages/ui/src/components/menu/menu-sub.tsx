@@ -341,13 +341,9 @@ function MenuSubFloating({
 			// visible row is cut at the middle.
 			fitHeight: snapMenuHeight,
 			open,
-			// Only dismissals arrive here: the composed interactions are `useDismiss`
-			// and `useRole`, and neither ever reports an open.
+			// Only dismissals arrive here: the only composed interaction is
+			// `useDismiss`, which never reports an open.
 			onOpenChange: () => closeSubmenu(subKey),
-			// The trigger (`role="menuitem"` + `aria-haspopup`) and the panel
-			// (`role="menu"`) carry their own roles; a role here would stamp the
-			// positioning wrapper with a duplicate.
-			role: null,
 			// No `returnFocusTo`: a close the pointer drove never held focus, and
 			// restoring it to this row would drag the cursor backwards onto a submenu
 			// the user has already left. Worse, it would blur whichever row the pointer
