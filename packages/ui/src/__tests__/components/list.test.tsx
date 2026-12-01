@@ -10,7 +10,7 @@ import {
 	ListLabel,
 	type ListProps,
 } from '../../components/list'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { intlEn } from '../../primitives/intl/intl-catalog'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { DensityProvider } from '../../providers/density'
@@ -685,11 +685,11 @@ describe('List keyboard reordering', () => {
 		const onReorder = vi.fn()
 
 		const list = (locked: boolean) => (
-			<ControlLockContext value={locked}>
+			<ControlScope locked={locked}>
 				<List items={items} getKey={(i) => i.id} onReorder={onReorder}>
 					{(item) => <ListItem>{item.label}</ListItem>}
 				</List>
-			</ControlLockContext>
+			</ControlScope>
 		)
 
 		const { container, rerender } = renderUI(list(false))
@@ -1146,17 +1146,17 @@ describe('ListItemMenu', () => {
 		const onReorder = vi.fn()
 
 		const { container, rerender } = renderUI(
-			<ControlLockContext value={false}>
+			<ControlScope locked={false}>
 				<SortableList onReorder={onReorder} />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		const user = await openMenu(container, 'a')
 
 		rerender(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<SortableList onReorder={onReorder} />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		await user.click(screen.getByRole('menuitem', { name: 'Move down' }))

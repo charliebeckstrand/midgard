@@ -14,7 +14,7 @@ The submit flow is a set of small hooks over the engine. [`useFormReducer`](use-
 
 A refused submit counts as a failure. So does a handler that returns or sets a field issue or an issue of the whole form. Each failure with a field issue moves the focus to the first invalid control, unless a `FormErrorSummary` takes it. A thrown error is the terminal outcome `{ ok: false }`, and goes to `onSettled`. The provider gives the failure count and the reset count to the parts.
 
-While a submit runs, the form locks its parts and disables nothing. `Form` renders `ControlLockContext`, a lock scope of Control that knows nothing about forms. The Control cascade reads the lock as `readOnly`, and each `Button` reads it as `aria-disabled` and stays in the tab order. A button that must stay live, such as Cancel, takes `lockable={false}`. The standard close buttons of `Dialog`, `Drawer`, `Sheet`, `Popover`, `CommandPalette`, and the Cancel of `Confirm` take it too. A link `Button` with an `href` is not locked.
+While a submit runs, the form locks its parts and disables nothing. `Form` sets the submit lock of Control for its own fields (`ControlSubmitLock`), and `useControlLock` reads it with the lock scope of Control, which knows nothing about forms. The Control cascade reads the lock as `readOnly`, and each `Button` reads it as `aria-disabled` and stays in the tab order. A button that must stay live, such as Cancel, takes `lockable={false}`. The standard close buttons of `Dialog`, `Drawer`, `Sheet`, `Popover`, `CommandPalette`, and the Cancel of `Confirm` take it too. A link `Button` with an `href` is not locked.
 
 The lock is React context, so it follows the component tree into a portal. A field in an overlay that opens from a `Form` locks with the form, because the field belongs to the form.
 
@@ -22,7 +22,7 @@ A native field reads no context, so [`useFormNativeLock`](use-form-native-lock.t
 
 The contract has its own `locked` flag. A submit of the form or a locked scope around the form turns it on. The setter of `useFormField` refuses a write while the form is locked, so a control with no read-only state cannot change its field. A write through the form actions still lands, because a write from the app must land. While the submit runs, the form also gives "Submitting" to the shared polite announcer.
 
-A filter bar inside a form escapes only the submit lock. It takes the lock outside the form, and gives that lock to its Control scope and to its contract. So its fields and its Clear stay live while the form submits, and stay locked in a locked scope around the form. It opens no target registry, so its fields stay out of the error summary of the form.
+A filter bar inside a form holds its own fields, and its provider sets no submit lock. So its fields and its Clear stay live while the form submits, and stay locked in a lock scope around the bar. It opens no target registry, so its fields stay out of the error summary of the form.
 
 These checks hold the lock:
 

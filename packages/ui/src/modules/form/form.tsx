@@ -6,13 +6,11 @@ import { ControlTargetsContext } from '../../components/control/context'
 import { Fieldset } from '../../components/fieldset'
 import { cn } from '../../core/cn'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
-import { ControlLockContext, useControlLock } from '../../primitives/control/context'
 import { FormProvider } from '../../primitives/form/context'
 import { createFormFieldTargets } from '../../primitives/form/form-field-targets'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import type { FormSubmitHandler, SubmitOutcome, ValidateOn, Validators } from './engine/types'
-import { FormOuterLockContext } from './form-filters/context'
 import { useFormNativeLock } from './use-form-native-lock'
 import { useFormReducer } from './use-form-reducer'
 
@@ -111,8 +109,9 @@ export type FormProps<T extends Record<string, unknown>> = {
  * inert, and a bound control cannot write its field. Nothing is disabled, so
  * the focused field or button keeps the focus. The form ignores a second
  * submit until the first one ends. A form in a locked scope, such as a
- * read-only `Fieldset`, stays locked. A filter bar in the form escapes only the
- * submit lock: it keeps the lock around the form.
+ * read-only `Fieldset`, stays locked. The submit lock covers only the fields of
+ * this form: a filter bar in the form holds its own fields, so it stays live,
+ * but it keeps each lock scope around it.
  *
  * A native field reads no lock scope, so the form locks it from the DOM. Each
  * `<input>`, `<select>`, and `<textarea>` that the `<form>` owns refuses an
@@ -187,11 +186,6 @@ export function Form<T extends Record<string, unknown>>({
 
 	useFormNativeLock(formRef, formState.submitting)
 
-	// A Form in a locked scope stays locked. The submit lock adds to that lock.
-	const lockedByAncestor = useControlLock()
-
-	const locked = lockedByAncestor || formState.submitting
-
 	return (
 		<FormProvider
 			store={store}
@@ -199,7 +193,7 @@ export function Form<T extends Record<string, unknown>>({
 			resets={resets}
 			failures={failures}
 			formErrorWrites={formErrorWrites}
-			locked={locked}
+			submitting={formState.submitting}
 			targets={targets}
 		>
 			<form
@@ -214,11 +208,7 @@ export function Form<T extends Record<string, unknown>>({
 				{/* The fieldset only cascades `disabled`. It has no legend, so `role="none"`
 				keeps it from an unnamed `group` around every form. */}
 				<Fieldset role="none" disabled={disabled} className="contents">
-					<ControlTargetsContext value={targets}>
-						<FormOuterLockContext value={lockedByAncestor}>
-							<ControlLockContext value={locked}>{children}</ControlLockContext>
-						</FormOuterLockContext>
-					</ControlTargetsContext>
+					<ControlTargetsContext value={targets}>{children}</ControlTargetsContext>
 				</Fieldset>
 			</form>
 		</FormProvider>

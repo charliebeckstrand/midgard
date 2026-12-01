@@ -7,7 +7,7 @@ import { useControlScope } from '../../../components/control/use-control-scope'
 import { Fieldset } from '../../../components/fieldset'
 import { cn } from '../../../core/cn'
 import { useStableEvent } from '../../../hooks/use-stable-event'
-import { ControlLockContext } from '../../../primitives/control/context'
+import { ControlScope } from '../../../primitives/control/context'
 import { useFocusLeave } from '../../../primitives/focus/use-focus-leave'
 import { useFormValue } from '../../../primitives/form/use-form-value'
 import { k } from '../../../recipes/kata/query-builder'
@@ -208,9 +208,9 @@ export function QueryBuilder({
 
 	const disabled = Boolean(shared.disabled)
 
-	// A read-only builder locks its parts. It never unlocks a scope around it,
-	// such as a `Form` that submits, because `useControlProps` reads that lock.
-	const locked = Boolean(shared.readOnly)
+	// A read-only builder locks its parts. The scope ORs this with the locks
+	// around it, so the builder never unlocks a locked scope or a submit.
+	const locked = readOnly ?? control?.readOnly
 
 	const { root, actions, register } = useQueryBuilderTree({
 		fields,
@@ -274,9 +274,9 @@ export function QueryBuilder({
 			>
 				{/* The id and the description of a wrapper are for the root alone. */}
 				<ControlContext value={undefined}>
-					<ControlLockContext value={locked}>
+					<ControlScope locked={locked}>
 						<QueryBuilderGroup group={root} root />
-					</ControlLockContext>
+					</ControlScope>
 				</ControlContext>
 			</Fieldset>
 		</QueryBuilderProvider>

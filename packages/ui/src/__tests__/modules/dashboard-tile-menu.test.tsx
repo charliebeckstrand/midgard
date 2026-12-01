@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../modules/dashboard'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { expectAnnouncement, fireEvent, renderUI, screen, within } from '../helpers'
 import { lastEntry, stubCanvasWidth, useControlledLayout } from '../helpers/dashboard-board'
 
@@ -178,9 +178,9 @@ describe('the menu of a dashboard tile', () => {
 		const onLayout = vi.fn()
 
 		renderUI(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<Board onLayout={onLayout} />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		const button = screen.getByRole('button', { name: 'Arrange Revenue' })

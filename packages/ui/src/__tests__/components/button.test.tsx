@@ -5,7 +5,7 @@ import { Button, ButtonSkeleton } from '../../components/button'
 import { Icon } from '../../components/icon'
 import { Input } from '../../components/input'
 import { cn } from '../../core/cn'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { HeadlessProvider } from '../../providers/headless'
 import { LocaleProvider } from '../../providers/locale'
 import { k } from '../../recipes/kata/button'
@@ -163,11 +163,11 @@ describe('Button', () => {
 		const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault())
 
 		const { container } = renderUI(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<form onSubmit={onSubmit}>
 					<Button onClick={onClick}>Preview</Button>
 				</form>
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		const button = getSlot<HTMLButtonElement>(container, 'button')
@@ -198,11 +198,11 @@ describe('Button', () => {
 		const onClick = vi.fn()
 
 		const { container } = renderUI(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<Button lockable={false} onClick={onClick}>
 					Cancel
 				</Button>
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		const button = getSlot<HTMLButtonElement>(container, 'button')
@@ -216,9 +216,9 @@ describe('Button', () => {
 
 	it('leaves a link live in a locked scope', () => {
 		const { container } = renderUI(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<Button href="/about">About</Button>
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		expect(getSlot(container, 'button')).not.toHaveAttribute('aria-disabled')
@@ -229,9 +229,9 @@ describe('Button', () => {
 
 		const { container } = renderUI(
 			<HeadlessProvider>
-				<ControlLockContext value>
+				<ControlScope locked>
 					<Button onClick={onClick}>Preview</Button>
-				</ControlLockContext>
+				</ControlScope>
 			</HeadlessProvider>,
 		)
 

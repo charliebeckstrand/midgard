@@ -10,7 +10,7 @@ import {
 	QueryValueEditorProvider,
 	setOperators,
 } from '../../modules/query'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { fireEvent, renderUI, screen } from '../helpers'
 
 const names: Record<string, string> = { c1: 'Acme', c2: 'Globex' }
@@ -141,11 +141,11 @@ describe('a custom value editor', () => {
 		props.mockClear()
 
 		const { rerender } = renderUI(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<QueryValueEditorProvider editors={editors}>
 					<QueryBuilder fields={fields} value={createGroup('and', [rule({})])} />
 				</QueryValueEditorProvider>
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		expect(props).toHaveBeenLastCalledWith(expect.objectContaining({ readOnly: true }))
