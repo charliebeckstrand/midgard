@@ -30,7 +30,10 @@ export default function FormPage() {
 					<Example of={Checkboxes} />
 					<Example of={ServerErrors} />
 					<Example of={FormErrorExample} />
-					<Example of={SuccessAndFailure} />
+					<Example
+						of={SuccessAndFailure}
+						controls={{ fail: { label: 'Simulate a server error', start: false } }}
+					/>
 					<Example of={UnsavedChanges} />
 					<Example of={ControlledValues} />
 					<ExampleState of={FormPlayground} state="disabled" />

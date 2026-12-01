@@ -1445,7 +1445,7 @@
 	},
 	"docs.demo.197aee787794": {
 		"defaultMessage": "Leave grid",
-		"description": "Text of a demo in the docs as label, in modules/grid/editing/cell-scope-and-spreadsheet-keys.tsx."
+		"description": "Text of a demo in the docs as label, in modules/grid/editing/index.tsx."
 	},
 	"docs.demo.1a41b27792f0": {
 		"defaultMessage": "⌘R",
@@ -2107,10 +2107,6 @@
 		"defaultMessage": "to close.",
 		"description": "Text of a demo in the docs, in components/kbd/icon-keys.tsx."
 	},
-	"docs.demo.3eee266c5ebf": {
-		"defaultMessage": "Search components",
-		"description": "Text of a demo in the docs as placeholder, in primitives/skeleton/skeleton-variants.tsx."
-	},
 	"docs.demo.3ef3ee6997bd": {
 		"defaultMessage": "Ask about this chart",
 		"description": "Text of a demo in the docs, in modules/chat/scope/ask-about-a-chart.tsx."
@@ -2217,7 +2213,7 @@
 	},
 	"docs.demo.479ad21ac909": {
 		"defaultMessage": "Bottom",
-		"description": "Text of a demo in the docs as label, in modules/chart/data.ts, modules/grid/editing/new-row.tsx."
+		"description": "Text of a demo in the docs as label, in modules/chart/data.ts, modules/grid/editing/index.tsx."
 	},
 	"docs.demo.480b2c844604": {
 		"defaultMessage": "Stops that missed their window",
@@ -2285,7 +2281,7 @@
 	},
 	"docs.demo.494ca78f7374": {
 		"defaultMessage": "Custom",
-		"description": "Text of a demo in the docs as label, in modules/grid/editing/new-row.tsx."
+		"description": "Text of a demo in the docs as label, in modules/grid/editing/index.tsx."
 	},
 	"docs.demo.497cca76c28c": {
 		"defaultMessage": "Notification channels",
@@ -2401,7 +2397,7 @@
 	},
 	"docs.demo.4f0e617fc392": {
 		"defaultMessage": "New row position",
-		"description": "Text of a demo in the docs as aria-label, in modules/grid/editing/new-row.tsx."
+		"description": "Text of a demo in the docs as label, in modules/grid/editing/index.tsx."
 	},
 	"docs.demo.4f7838402f37": {
 		"defaultMessage": "Verified",
@@ -2517,7 +2513,7 @@
 	},
 	"docs.demo.55ab0b210051": {
 		"defaultMessage": "Leave cell",
-		"description": "Text of a demo in the docs as label, in modules/grid/editing/cell-scope-and-spreadsheet-keys.tsx."
+		"description": "Text of a demo in the docs as label, in modules/grid/editing/index.tsx."
 	},
 	"docs.demo.55d9424b1ec7": {
 		"defaultMessage": "Six months of revenue as a line",
@@ -2961,7 +2957,7 @@
 	},
 	"docs.demo.707eab0c23ec": {
 		"defaultMessage": "Button",
-		"description": "Text of a demo in the docs as label, in modules/grid/editing/new-row.tsx."
+		"description": "Text of a demo in the docs as label, in modules/grid/editing/index.tsx."
 	},
 	"docs.demo.711e723c40ad": {
 		"defaultMessage": "See the Button page",
@@ -3026,6 +3022,10 @@
 	"docs.demo.745c17e92bda": {
 		"defaultMessage": "Paste and fill help",
 		"description": "Text of a demo in the docs as label, in modules/grid/editing/paste-and-fill.tsx."
+	},
+	"docs.demo.7482e374b5bd": {
+		"defaultMessage": "Legend",
+		"description": "Text of a demo in the docs as label, in modules/chart/index.tsx, modules/chart/pie/index.tsx."
 	},
 	"docs.demo.7493f11569ff": {
 		"defaultMessage": "9:02 AM",
@@ -3121,7 +3121,7 @@
 	},
 	"docs.demo.78d5d91233e9": {
 		"defaultMessage": "Commit on",
-		"description": "Text of a demo in the docs as aria-label, in modules/grid/editing/cell-scope-and-spreadsheet-keys.tsx."
+		"description": "Text of a demo in the docs as label, in modules/grid/editing/index.tsx."
 	},
 	"docs.demo.78db4f777c25": {
 		"defaultMessage": "Enter a username.",
@@ -3285,7 +3285,7 @@
 	},
 	"docs.demo.812e148f9b1f": {
 		"defaultMessage": "Add control",
-		"description": "Text of a demo in the docs as aria-label, in modules/grid/editing/new-row.tsx."
+		"description": "Text of a demo in the docs as label, in modules/grid/editing/index.tsx."
 	},
 	"docs.demo.8169693101a4": {
 		"defaultMessage": "Start date",
@@ -4027,6 +4027,10 @@
 		"defaultMessage": "Signups by day",
 		"description": "Text of a demo in the docs as aria-label, in modules/chart/line/date-labels.tsx."
 	},
+	"docs.demo.a4fe65264ef7": {
+		"defaultMessage": "Language",
+		"description": "Text of a demo in the docs as label, in primitives/intl/index.tsx."
+	},
 	"docs.demo.a5071f24da57": {
 		"defaultMessage": "Select a tag",
 		"description": "Text of a demo in the docs as placeholder, in components/listbox/in-a-form.tsx."
@@ -4154,10 +4158,6 @@
 	"docs.demo.a9fa9fda98d7": {
 		"defaultMessage": "hooks",
 		"description": "Text of a demo in the docs as label, in components/tree/nested.tsx."
-	},
-	"docs.demo.aa8727ac5ce0": {
-		"defaultMessage": "Skeleton variant",
-		"description": "Text of a demo in the docs as aria-label, in primitives/skeleton/skeleton-variants.tsx."
 	},
 	"docs.demo.aab79ba94c1f": {
 		"defaultMessage": "Email notifications",
@@ -4745,7 +4745,7 @@
 	},
 	"docs.demo.ca3dc612f47e": {
 		"defaultMessage": "Locale",
-		"description": "Text of a demo in the docs as aria-label, in providers/locale/switch-locales.tsx."
+		"description": "Text of a demo in the docs as label, in providers/locale/index.tsx."
 	},
 	"docs.demo.ca7981b46ecf": {
 		"defaultMessage": "Off",
@@ -4925,7 +4925,7 @@
 	},
 	"docs.demo.d5cdfcf7ff75": {
 		"defaultMessage": "Top",
-		"description": "Text of a demo in the docs as label, in modules/chart/data.ts, modules/grid/editing/new-row.tsx."
+		"description": "Text of a demo in the docs as label, in modules/chart/data.ts, modules/grid/editing/index.tsx."
 	},
 	"docs.demo.d5d0a30b517e": {
 		"defaultMessage": "Calendar",
@@ -5085,7 +5085,7 @@
 	},
 	"docs.demo.dc380888c4e2": {
 		"defaultMessage": "Loading",
-		"description": "Text of a demo in the docs, in components/loading/inside-a-button.tsx, primitives/skeleton/form.tsx."
+		"description": "Text of a demo in the docs as label, in components/loading/inside-a-button.tsx, primitives/skeleton/index.tsx."
 	},
 	"docs.demo.dc62b1ee6323": {
 		"defaultMessage": "The operating ceiling of the budget.",
@@ -5142,10 +5142,6 @@
 	"docs.demo.de0a9d8401ac": {
 		"defaultMessage": "Configure your project name, description, and visibility.",
 		"description": "Text of a demo in the docs, in components/card/with-header-and-footer.tsx."
-	},
-	"docs.demo.de37fef1e0d5": {
-		"defaultMessage": "Legend placement",
-		"description": "Text of a demo in the docs, in modules/chart/legend-placement.tsx, modules/chart/pie/legend-placement.tsx."
 	},
 	"docs.demo.de3fc19c2d10": {
 		"defaultMessage": "Invoice 1043",
@@ -5359,6 +5355,10 @@
 		"defaultMessage": "Datasets",
 		"description": "Text of a demo in the docs as label, in modules/chat/scope/mentions-and-commands.tsx."
 	},
+	"docs.demo.ea5f6bdc79b8": {
+		"defaultMessage": "Skeleton",
+		"description": "Text of a demo in the docs as label, in primitives/skeleton/index.tsx."
+	},
 	"docs.demo.ea713ecd8537": {
 		"defaultMessage": "Favorite",
 		"description": "Text of a demo in the docs as aria-label, in components/icon-button/playground.tsx."
@@ -5501,7 +5501,7 @@
 	},
 	"docs.demo.f0d66a79c138": {
 		"defaultMessage": "Keys",
-		"description": "Text of a demo in the docs as label, in modules/grid/editing/cell-scope-and-spreadsheet-keys.tsx."
+		"description": "Text of a demo in the docs as label, in modules/grid/editing/index.tsx."
 	},
 	"docs.demo.f11c61042f87": {
 		"defaultMessage": "Editing help",
@@ -5605,7 +5605,7 @@
 	},
 	"docs.demo.f5b9859d2175": {
 		"defaultMessage": "Simulate a server error",
-		"description": "Text of a demo in the docs, in modules/form/success-and-failure.tsx."
+		"description": "Text of a demo in the docs as label, in modules/form/index.tsx."
 	},
 	"docs.demo.f63879fd691e": {
 		"defaultMessage": "Account created",
@@ -5753,7 +5753,7 @@
 	},
 	"docs.demo.fd3d8242d912": {
 		"defaultMessage": "Enter only",
-		"description": "Text of a demo in the docs as label, in modules/grid/editing/new-row.tsx."
+		"description": "Text of a demo in the docs as label, in modules/grid/editing/index.tsx."
 	},
 	"docs.demo.fd8a59dbfcd5": {
 		"defaultMessage": "Message restored",

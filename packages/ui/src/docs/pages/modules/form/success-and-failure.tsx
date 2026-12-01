@@ -4,21 +4,15 @@ import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { Form, FormSubmit, type SubmitOutcome } from 'ui/modules/form'
 import { Stack } from 'ui/structure/stack'
-import { Switch, SwitchField } from 'ui/switch'
 
 type Subscription = { email: string }
 
-export default function SuccessAndFailure() {
-	const [fail, setFail] = useState(false)
-
+// `fail` makes the mock server refuse the submit.
+export default function SuccessAndFailure({ fail }: { fail: boolean }) {
 	const [outcome, setOutcome] = useState<SubmitOutcome<Subscription>>()
 
 	return (
 		<Stack gap="lg">
-			<SwitchField>
-				<Switch checked={fail} onChange={(event) => setFail(event.target.checked)} />
-				<Label>Simulate a server error</Label>
-			</SwitchField>
 			<Form
 				defaultValues={{ email: 'wade@example.com' }}
 				onSubmit={async () => {
