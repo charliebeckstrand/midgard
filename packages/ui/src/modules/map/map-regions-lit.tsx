@@ -2,7 +2,6 @@
 
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/map'
-import { spotClass } from '../chart/engine/chart-series'
 import { useMapZoomScale } from './context'
 import { REGION_EMPHASIZED_STROKE_WIDTH } from './engine/map-constants'
 import type { MapHoverTarget } from './engine/map-hover/target'
@@ -12,8 +11,6 @@ import { type MapRegionLayer, regionPaint } from './engine/map-region/paint'
 type MapRegionsLitProps = MapRegionLayer & {
 	pointed: MapHoverTarget | null
 	emphasis: string | null
-	/** Whether the layer recedes. A lift keeps the copies until the layer has faded back up. */
-	receded: boolean
 }
 
 /**
@@ -28,17 +25,15 @@ type MapRegionsLitProps = MapRegionLayer & {
  * A legend emphasis also outlines its lit regions ({@link MapRegionsEmphasized}).
  * A pointed region does not, because the hover brightness already marks it.
  *
- * The region layer passes the last emphasis while a lift fades the layer back
- * up (`useChartSpot`). The copies then stay at full strength, and hide when the
- * fade ends (`spotClass`). The pointed copy drops its hover brightness at once,
- * as the base region under a leaving pointer does.
+ * The region layer passes an emphasis only while the layer recedes. The recede
+ * and its lift take effect at once (CONVENTIONS §5.14), so the copies go with
+ * the lift.
  *
  * @internal
  */
 export function MapRegionsLit({
 	pointed,
 	emphasis,
-	receded,
 	paths,
 	regionCategory,
 	paints,
@@ -49,7 +44,7 @@ export function MapRegionsLit({
 
 	return (
 		<>
-			<g data-slot="map-regions-lit" className={cn('pointer-events-none', spotClass(receded))}>
+			<g data-slot="map-regions-lit" className="pointer-events-none">
 				{lit.map((index) => {
 					const paint = regionPaint(paints, regionCategory, index)
 
@@ -63,7 +58,7 @@ export function MapRegionsLit({
 							// The pointed copy carries the hover emphasis statically: it is
 							// the hovered region by definition, and `:hover` can't reach a
 							// pointer-events-none element.
-							className={cn(paint.className, receded && pointed !== null && k.region.pointed)}
+							className={cn(paint.className, pointed !== null && k.region.pointed)}
 						/>
 					)
 				})}
@@ -72,7 +67,6 @@ export function MapRegionsLit({
 			{pointed === null && (
 				<MapRegionsEmphasized
 					lit={lit}
-					receded={receded}
 					paths={paths}
 					regionCategory={regionCategory}
 					paints={paints}
@@ -127,11 +121,10 @@ function litIndexes(
  */
 function MapRegionsEmphasized({
 	lit,
-	receded,
 	paths,
 	regionCategory,
 	paints,
-}: MapRegionLayer & { lit: number[]; receded: boolean }) {
+}: MapRegionLayer & { lit: number[] }) {
 	const unitsPerPixel = useMapZoomScale()
 
 	return (
@@ -139,7 +132,7 @@ function MapRegionsEmphasized({
 			data-slot="map-regions-emphasized"
 			fill="none"
 			strokeWidth={REGION_EMPHASIZED_STROKE_WIDTH * unitsPerPixel}
-			className={cn('pointer-events-none', spotClass(receded))}
+			className="pointer-events-none"
 		>
 			{lit.map((index) => (
 				<path

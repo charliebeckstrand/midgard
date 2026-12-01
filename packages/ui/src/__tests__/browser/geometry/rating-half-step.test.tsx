@@ -122,7 +122,7 @@ describe('Rating: half step', () => {
 
 		expect(fills.map((fill) => fill.style.width)).toEqual(['100%', '100%', '100%'])
 
-		for (const fill of fills) expect(fill).not.toHaveClass('opacity-40')
+		for (const fill of fills) expect(fill).not.toHaveClass('text-current/40')
 	})
 
 	// React runs a radio's click handler before its change handler. A press must
@@ -145,7 +145,7 @@ describe('Rating: half step', () => {
 
 		expect(fills).toHaveLength(3)
 
-		for (const fill of fills) expect(fill).toHaveClass('opacity-40')
+		for (const fill of fills) expect(fill).toHaveClass('text-current/40')
 	})
 
 	it('moves to the next half on ArrowLeft in a right-to-left row', async () => {

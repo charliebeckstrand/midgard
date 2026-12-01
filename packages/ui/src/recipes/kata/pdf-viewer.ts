@@ -413,11 +413,11 @@ export const k = defineKata({
 								 *
 								 * Both go on the panel's positioned wrapper (`surfaceClassName`), not on the panel.
 								 * The panel's own entrance animates `opacity`, and motion writes that inline, where
-								 * no class reaches it. On the wrapper the two opacities compose, so the name can fade
-								 * while its entrance still plays.
+								 * no class reaches it. On the wrapper the two opacities compose, so the name can go
+								 * faint while its entrance still plays. The name rests in view, so it goes faint at
+								 * once, with no fade (CONVENTIONS §5.14).
 								 */
 								label: {
-									base: 'transition-opacity duration-100 ease-out',
 									behind: { true: 'opacity-25', false: '' },
 								},
 								region: {

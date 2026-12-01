@@ -15,7 +15,6 @@ import {
 	getSlot,
 	renderUI,
 	screen,
-	shownLayer,
 	waitFor,
 	within,
 } from '../helpers'
@@ -437,7 +436,7 @@ describe('the range legend probe', () => {
 
 		fireEvent.pointerLeave(track)
 
-		expect(shownLayer(container, 'map-regions-emphasized')).toBeNull()
+		expect(bySlot(container, 'map-regions-emphasized')).toBeNull()
 	})
 	it('clears the emphasis when the legend unmounts mid-probe', () => {
 		// A removed bar gets no pointerleave, so only its unmount can clear the probe.
@@ -462,13 +461,13 @@ describe('the range legend probe', () => {
 
 		fireEvent.pointerMove(track, { clientY: 99 })
 
-		expect(shownLayer(container, 'map-regions-emphasized')).not.toBeNull()
+		expect(bySlot(container, 'map-regions-emphasized')).not.toBeNull()
 
 		rerender(chart(false))
 
 		expect(bySlot(container, 'map-range-track')).toBeNull()
 
-		expect(shownLayer(container, 'map-regions-emphasized')).toBeNull()
+		expect(bySlot(container, 'map-regions-emphasized')).toBeNull()
 	})
 })
 

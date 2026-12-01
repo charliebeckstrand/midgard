@@ -141,8 +141,9 @@ export const k = defineKata(
 				base: [
 					'absolute inset-y-0 start-0 overflow-hidden pointer-events-none',
 					// For the clearing recede below, which is a hover answer and reads as a
-					// jump without it.
-					css.opacity,
+					// jump without it. The fill eases its color, not its opacity, because the
+					// star rests in view (CONVENTIONS §5.14).
+					css.color,
 				],
 				/**
 				 * The fill's treatment while the pointer rests on the star that would clear
@@ -152,7 +153,7 @@ export const k = defineKata(
 				 * drawn. Worst at a score of one, where the pointer is on the only filled
 				 * star and no part of the row answers it.
 				 */
-				clearing: { true: 'opacity-40', false: '' },
+				clearing: { true: 'text-current/40', false: '' },
 			},
 			/** Visually-hidden native radio, overlaying its own star. It is the `peer` of the star at a whole step. */
 			input: [hidden, 'peer'],

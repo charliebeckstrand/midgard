@@ -14,7 +14,6 @@ import {
 	layerScale,
 	present,
 	renderUI,
-	shownLayer,
 	stubMatchMedia,
 	tableRows,
 	within,
@@ -506,10 +505,8 @@ describe('MapPlat', () => {
 
 		expect(bySlot(container, 'map-regions-recede')?.getAttribute('class')).not.toContain(MAP_RECEDE)
 
-		// The lit copy stays over the lift and hides when the fade ends.
-		expect(bySlot(container, 'map-regions-lit')?.querySelectorAll('path')).toHaveLength(1)
-
-		expect(shownLayer(container, 'map-regions-lit')).toBeNull()
+		// The layer is at full strength at once (CONVENTIONS §5.14), so no lit copy stays.
+		expect(bySlot(container, 'map-regions-lit')).toBeNull()
 	})
 
 	describe('with recede={false}', () => {
@@ -670,7 +667,7 @@ describe('MapPlat', () => {
 		// very wash bringing it there, and the reader would never see it move.
 		expect(allRegions(container)[0]?.getAttribute('class')).toContain('fill-blue-600')
 
-		expect(shownLayer(container, 'map-regions-lit')).toBeNull()
+		expect(bySlot(container, 'map-regions-lit')).toBeNull()
 
 		expect(recede()).not.toContain(MAP_RECEDE)
 
@@ -795,7 +792,7 @@ describe('MapPlat', () => {
 
 		expect(bySlot(container, 'map-regions-recede')?.getAttribute('class')).not.toContain(MAP_RECEDE)
 
-		expect(shownLayer(container, 'map-regions-lit')).toBeNull()
+		expect(bySlot(container, 'map-regions-lit')).toBeNull()
 	})
 
 	it('lets the pointed region win over a still-held legend emphasis', () => {
@@ -1273,7 +1270,7 @@ describe('MapPlat choropleth mode', () => {
 
 		expect(receded()).toBe(false)
 
-		expect(shownLayer(container, 'map-regions-lit')).toBeNull()
+		expect(bySlot(container, 'map-regions-lit')).toBeNull()
 	})
 
 	it('keeps the hover arrow on the bar for a value outside a narrower colorDomain', () => {
