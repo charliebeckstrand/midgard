@@ -401,25 +401,6 @@ jobs:
       - name: Prune the Turbo cache to this run's tasks
         run: .github/actions/turbo-cache/prune.sh
 
-  # The `playwright` version that packages/ui pins, for the tag of the
-  # container image of `engines`. One statement of the version means that the
-  # image and the npm package cannot drift: a bump of `playwright` changes the
-  # image in the same commit. A job of its own, because `container` resolves
-  # before the steps of its job run.
-  playwright-version:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          sparse-checkout: packages/ui/package.json
-          sparse-checkout-cone-mode: false
-      - id: version
-        run: echo "version=$(jq -r '.devDependencies.playwright' packages/ui/package.json)" >> "$GITHUB_OUTPUT"
-
   # The files of the browser suite that run in Firefox and WebKit, the
   # instances of packages/ui/vitest.browser.config.ts that `ALL_ENGINES`
   # adds: the density files in the two browsers (`density-firefox`,
@@ -439,8 +420,12 @@ jobs:
   # apt for about 185 packages and 140 MB. A slow Ubuntu mirror stalled it,
   # and the job hung until its time limit on several pull requests. In the
   # image, the job downloads no browser and runs no apt. The tag must match
-  # the `playwright` package, or the browsers in the image do not launch, so
-  # `playwright-version` supplies it. `resolute` is the Ubuntu of
+  # the `playwright` package of packages/ui, or the browsers in the image do
+  # not launch. The tag is a literal, because `container` resolves before the
+  # steps of its job run, and a job that read the version made `engines` wait
+  # for a second runner. `playwright-image-boundary.test.ts` fails when the
+  # tag and the package differ, and a regex manager in `renovate.json` moves
+  # the tag in the branch that moves the package. `resolute` is the Ubuntu of
   # `ubuntu-latest`.
   #
   # `--ipc=host` gives the container the shared memory of the runner.
@@ -448,11 +433,10 @@ jobs:
   # Firefox exchange their data through it. Playwright recommends this option
   # for its image.
   engines:
-    needs: playwright-version
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container:
-      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-resolute
+      image: mcr.microsoft.com/playwright:v1.64.1-resolute
       options: --ipc=host
     steps:
       - uses: actions/checkout@v7
@@ -581,7 +565,7 @@ jobs:
   # end. With them in `needs`, the check passed 26 to 72 s after the last test
   # job. Codecov still reports on the pull request.
   ci-ok:
-    needs: [gate, build, test, test-outside-ui, browser, bench, playwright-version, engines, docs, compiler]
+    needs: [gate, build, test, test-outside-ui, browser, bench, engines, docs, compiler]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -27,21 +27,14 @@ permissions:
   contents: read
 
 jobs:
-  # The run numbers of the matrix, and the `playwright` version for the tag
-  # of the container image. A job of its own, because `container` and
-  # `matrix` resolve before the steps of their job run.
+  # The run numbers of the matrix. A job of its own, because `matrix`
+  # resolves before the steps of its job run.
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       runs: ${{ steps.plan.outputs.runs }}
-      version: ${{ steps.plan.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          sparse-checkout: packages/ui/package.json
-          sparse-checkout-cone-mode: false
       - id: plan
         run: |
           case "$RUNS" in
@@ -52,21 +45,21 @@ jobs:
             exit 1
           fi
           echo "runs=$(jq -nc --argjson n "$RUNS" '[range(1; $n + 1)]')" >> "$GITHUB_OUTPUT"
-          echo "version=$(jq -r '.devDependencies.playwright' packages/ui/package.json)" >> "$GITHUB_OUTPUT"
         env:
           RUNS: ${{ inputs.runs }}
 
   # The container, the options, and the environment are those of the
   # `engines` job of ci.yml, and the command runs each instance of that job.
   # The two jobs thus run under the same conditions. The Wysiwyg instances in
-  # WebKit run too, because they run beside Firefox in `engines`.
+  # WebKit run too, because they run beside Firefox in `engines`. The comment
+  # on `engines` gives the reason that the tag of the image is a literal.
   density:
     name: density (run ${{ matrix.run }})
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: mcr.microsoft.com/playwright:v${{ needs.plan.outputs.version }}-resolute
+      image: mcr.microsoft.com/playwright:v1.64.1-resolute
       options: --ipc=host
     strategy:
       # Let each run finish, so that the result gives the crash rate.

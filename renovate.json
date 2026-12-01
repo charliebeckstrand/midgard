@@ -30,6 +30,16 @@
 			"versioningTemplate": "npm"
 		},
 		{
+			"description": "The `engines` job of ci.yml and the `density` job of density-stress.yml run in the Playwright image, whose browsers launch only for the `playwright` package of the same version. The tag is a literal, because `container` resolves before the steps of its job run. This manager reads the tag as the npm package `playwright`, so the `vitest` group below moves it in the same branch as packages/ui/package.json. playwright-image-boundary.test.ts fails when the two differ.",
+			"customType": "regex",
+			"managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+			"matchStrings": [
+				"mcr\\.microsoft\\.com/(?<depName>playwright):v(?<currentValue>\\d+\\.\\d+\\.\\d+)-"
+			],
+			"datasourceTemplate": "npm",
+			"versioningTemplate": "npm"
+		},
+		{
 			"description": "Renovate has no built-in manager for the MCP servers in .mcp.json. Each server runs through `npx -y` at an exact version, as a word of a shell command or as an argument, and no package.json holds it. Without this manager, the pins stay at the version of the day that they were added.",
 			"customType": "regex",
 			"managerFilePatterns": ["/^\\.mcp\\.json$/"],
