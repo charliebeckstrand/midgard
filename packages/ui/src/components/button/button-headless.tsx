@@ -2,7 +2,7 @@
 
 import type { ComponentProps, Ref } from 'react'
 import { Polymorphic } from '../../primitives/polymorphic'
-import { heldDisabledProps, loadingProps, lockedProps } from './button-constants'
+import { disabledProps, loadingProps, lockedProps } from './button-constants'
 
 // Loose type at the call boundary: the public discriminated union lives on
 // `ButtonProps`; this internal helper accepts the post-destructure rest and
@@ -24,7 +24,7 @@ type ButtonHeadlessProps = {
  * classes, motion, and density resolution, and renders the content that Button
  * builds. Applies {@link loadingProps} to a loading button or anchor,
  * {@link lockedProps} to a button in a locked scope, and
- * {@link heldDisabledProps} to a disabled button that holds the focus.
+ * {@link disabledProps} to a disabled button that holds the focus.
  *
  * @internal
  */
@@ -50,7 +50,7 @@ export function ButtonHeadless({
 			{...props}
 			type={type}
 			{...(locked && lockedProps)}
-			{...(held && heldDisabledProps)}
+			{...(held && disabledProps)}
 			{...(loading && loadingProps)}
 		>
 			{children}

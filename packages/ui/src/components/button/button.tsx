@@ -11,7 +11,7 @@ import { k } from '../../recipes/kata/button'
 import { LoadingSpinner } from '../loading'
 import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
-import { heldDisabledProps, loadingProps, lockedProps } from './button-constants'
+import { disabledProps, loadingProps, lockedProps } from './button-constants'
 import { ButtonHeadless } from './button-headless'
 import { type ButtonBaseProps, hasTextLabel } from './button-utilities'
 import { useButtonDefaults } from './context'
@@ -164,7 +164,7 @@ function ButtonElement({
 			// that it has. These props cancel its activation instead of `disabled`. A
 			// link is never locked.
 			{...(locked && lockedProps)}
-			{...(held && heldDisabledProps)}
+			{...(held && disabledProps)}
 			{...(loading && loadingProps)}
 		>
 			{content}

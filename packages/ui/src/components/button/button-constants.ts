@@ -56,7 +56,7 @@ export const lockedProps = {
  *
  * @internal
  */
-export const heldDisabledProps = {
+export const disabledProps = {
 	'aria-disabled': true,
 	'data-disabled': true,
 	tabIndex: -1,
