@@ -30,7 +30,7 @@ import { exampleTitle } from '../names.ts'
 import { useLoadThenOpen } from '../use-load-then-open.ts'
 import { ExampleActions } from './example-actions.tsx'
 import { type Remount, RemountButton } from './example-remount.tsx'
-import { type DemoControls, useDemoControls } from './use-demo-controls.tsx'
+import { type ControlledBy, useDemoControls } from './use-demo-controls.tsx'
 import { useRemount } from './use-remount.ts'
 
 const messages = defineMessages({
@@ -701,11 +701,9 @@ export function Example<P extends object>({
 	of: Of,
 	controls,
 	...options
-}: FrameOptions & {
-	of: ComponentType<P>
-	/** The controls of the props of the example, in the header line over the instance. */
-	controls?: DemoControls<P>
-}) {
+}: FrameOptions &
+	/** `controls` gives a control for each prop of the example, in the header line over the instance. */
+	ControlledBy<P>) {
 	const demo = useDemoControls(controls)
 
 	return (

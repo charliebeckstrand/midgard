@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type ComponentType, useState } from 'react'
 import { Label } from 'ui/fieldset'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { Switch, SwitchField } from 'ui/switch'
@@ -21,8 +21,19 @@ export type DemoControl<V> = [V] extends [boolean]
 	? { label: string; start: V }
 	: { label: string; start: V; options: readonly ControlOption<V>[] }
 
-/** The controls of an example, by the prop of the example that each one sets. */
-export type DemoControls<P> = { [K in keyof P]?: DemoControl<P[K]> }
+/**
+ * The controls of an example, by the prop of the example that each one sets.
+ * Each prop gets a control, so no prop of the example is left with no value.
+ */
+export type DemoControls<P> = { [K in keyof P]-?: DemoControl<P[K]> }
+
+/**
+ * The example and its controls. An example with props needs `controls`, and an
+ * example with no props takes none.
+ */
+export type ControlledBy<P> = keyof P extends never
+	? { of: ComponentType<P>; controls?: never }
+	: { of: ComponentType<P>; controls: DemoControls<P> }
 
 type AnyControl = {
 	label: string
