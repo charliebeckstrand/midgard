@@ -13,7 +13,7 @@ import {
 	type Transaction,
 } from 'prosemirror-state'
 import { markdownDoc } from './wysiwyg-markdown/doc'
-import { DELIMITERS } from './wysiwyg-markdown/serialize'
+import { DELIMITERS } from './wysiwyg-markdown/inline'
 import { schema } from './wysiwyg-schema'
 
 const { nodes, marks } = schema
