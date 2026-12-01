@@ -135,7 +135,7 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > A line of text that truncates shows its full text in a tooltip (WCAG 1.4.10). A hover of its control and a keyboard focus of the control open the tooltip. The control is the row of a `list` (its `ListLabel` and its `ListDescription`), the row of a `tree`, or the chip of a `tag-input`. The text is already in the name or the content of the control, so the tooltip adds no description.
 
-> `CodeBlock` highlights with Shiki in a module worker. A Vite app must set `worker.format` to `'es'`.
+> `CodeBlock` highlights with Shiki in a module worker. A Vite app must set `worker.format` to `'es'`. A server render that waits for Suspense, such as `prerender`, highlights the block in the render, so the first paint shows the highlighted block.
 
 ## Layout & surfaces
 

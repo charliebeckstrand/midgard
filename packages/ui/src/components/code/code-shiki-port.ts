@@ -2,8 +2,9 @@
  * Starts the Shiki worker, which loads Shiki and each grammar and theme off the
  * main thread.
  *
- * @returns The worker, or `null` where the environment has no `Worker`: a
- *   server render, Node, or jsdom. `CodeBlock` then shows the plain block.
+ * @returns The worker, or `null` where the environment has no `Worker`, such as
+ *   jsdom. `CodeBlock` then shows the plain block. A server render does not
+ *   come here: it highlights on its own thread (`code-shiki-server.ts`).
  * @remarks
  * `new Worker(new URL(…, import.meta.url))` is the form that Vite, webpack, and
  * Turbopack each recognize. Each emits the worker and its chunks as assets of

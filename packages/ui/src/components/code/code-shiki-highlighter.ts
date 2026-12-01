@@ -5,9 +5,11 @@ import { bundledLanguages } from 'shiki/langs'
 import { bundledThemes } from 'shiki/themes'
 import { getOrCompute } from '../../utilities/get-or-compute.ts'
 
-// The highlighter of the Shiki worker (`code-shiki-worker.ts`). Only the worker
-// imports this module, so the main thread never loads a grammar or a regex
-// engine.
+// The highlighter of the Shiki worker (`code-shiki-worker.ts`). On the client,
+// only the worker imports this module, so the main thread never loads a
+// grammar or a regex engine. The server render of `CodeBlock` imports it on
+// its own thread (`code-shiki-server.ts`), and the docs plugin imports it at
+// build time.
 //
 // The engine is the JavaScript regex engine, not the Oniguruma WASM engine,
 // which is a 622 kB chunk. The grammars are the plain bundled grammars, not
@@ -171,12 +173,16 @@ export async function warmShikiPair(lang: string, theme: string): Promise<void> 
  * device that can take more than 500 ms. The worker does not block the page, so
  * it sets no limit, and each line gets all of its tokens.
  *
+ * @param timeLimit - The longest time to tokenize one line, in milliseconds,
+ *   or 0 for no limit. A caller on a thread that other work shares, such as a
+ *   server, sets a limit.
  * @internal
  */
 export async function highlightShiki(
 	code: string,
 	lang: string,
 	theme: string,
+	timeLimit = 0,
 ): Promise<ShikiHighlight> {
 	await loadShikiPair(lang, theme)
 
@@ -185,7 +191,7 @@ export async function highlightShiki(
 	const { bg, type } = hl.getTheme(theme)
 
 	return {
-		html: hl.codeToHtml(code, { lang, theme, tabindex: -1, tokenizeTimeLimit: 0 }),
+		html: hl.codeToHtml(code, { lang, theme, tabindex: -1, tokenizeTimeLimit: timeLimit }),
 		bg,
 		type,
 	}

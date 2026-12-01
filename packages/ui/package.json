@@ -5,6 +5,13 @@
 	"type": "module",
 	"license": "MIT",
 	"sideEffects": false,
+	"imports": {
+		"#code-highlight": {
+			"types": "./src/components/code/code-shiki.ts",
+			"browser": "./src/components/code/code-shiki.ts",
+			"default": "./src/components/code/code-shiki-server.ts"
+		}
+	},
 	"exports": {
 		"./core": {
 			"types": "./src/core/index.ts",

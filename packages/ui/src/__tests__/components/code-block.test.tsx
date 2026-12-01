@@ -1,6 +1,7 @@
-import { Profiler, type ReactElement, useLayoutEffect } from 'react'
+import { act, Profiler, type ReactElement, useLayoutEffect } from 'react'
+import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { CodeBlockVariants } from '../../components/code'
 import {
 	CodeBlock,
@@ -22,7 +23,6 @@ import {
 	tick,
 	waitFor,
 } from '../helpers'
-import { hydrate } from '../helpers/hydrate'
 import { DEFAULT_CANVAS, highlight } from '../mocks/shiki'
 
 // The worker port of `CodeBlock` is mocked globally in setup/module-mocks.ts,
@@ -100,7 +100,7 @@ describe('CodeBlock', () => {
 
 	// The frame takes the background of the theme in its style, so the block
 	// merges that style with the style of the caller.
-	it('keeps the style of the caller when the theme paints the frame', () => {
+	it('keeps the style of the caller, and paints the canvas of the theme on its own layer', () => {
 		primeCodeBlock({
 			code: 'style-token',
 			theme: 'github-light-default',
@@ -124,7 +124,11 @@ describe('CodeBlock', () => {
 
 		expect(block.style.maxWidth).toBe('320px')
 
-		expect(block.style.getPropertyValue('--code-canvas')).toBe('#ffffff')
+		const canvas = block.querySelector<HTMLElement>('[data-canvas]')
+
+		expect(canvas).toHaveAttribute('data-canvas', 'light')
+
+		expect(canvas?.style.getPropertyValue('--code-canvas')).toBe('#ffffff')
 	})
 
 	it('lets a wrapper re-anchor it with its own data-slot', async () => {
@@ -471,7 +475,9 @@ describe('CodeBlock size', () => {
 
 		expect(block).not.toHaveAttribute('size')
 
-		expect(readDensityStep(present(block.firstElementChild, 'scroll container'))).toBe('lg')
+		expect(
+			readDensityStep(present(block.querySelector(':scope > [dir="ltr"]'), 'scroll container')),
+		).toBe('lg')
 
 		await settled(container)
 	})
@@ -486,52 +492,117 @@ describe('CodeBlock size', () => {
 })
 
 describe('CodeBlock hydration', () => {
+	// The server render here is `renderToString`, which does not wait for a
+	// Suspense boundary, so each case fills the cache before it. The `pure`
+	// suite `code-block-server.test.tsx` holds the wait of `prerender`. A
+	// prerender in this realm would share the contexts of React with the client
+	// renders of the other cases.
+
 	/** Hydrates `markup` in a new container, and records each recoverable error. */
-	function hydrateMarkup(markup: string, element: ReactElement) {
+	async function hydrateMarkup(markup: string, element: ReactElement) {
 		const container = attach(document.createElement('div'))
 
 		container.innerHTML = markup
 
-		const { onRecoverableError } = hydrate(container, element)
+		const onRecoverableError = vi.fn()
+
+		// A block can suspend on the worker, so the case awaits `act` until the
+		// reply hydrates the boundary.
+		const root = await act(async () => hydrateRoot(container, element, { onRecoverableError }))
+
+		onTestFinished(() => act(() => root.unmount()))
 
 		return { container, onRecoverableError }
 	}
 
-	it('renders the plain block on the server, also for a snippet in the cache', () => {
-		prime('server-token')
+	/** Primes `token` with the markup that the fake worker gives for it. */
+	async function primeAsWorker(token: string) {
+		prime(token, { html: await highlight(token, 'tsx', 'github-dark-default') })
+	}
 
-		const markup = renderToString(<CodeBlock code="server-token" copy={false} />)
+	it('renders a cached snippet highlighted on the server', () => {
+		prime('server-cached-token')
 
-		expect(markup).toContain('server-token')
+		const markup = renderToString(<CodeBlock code="server-cached-token" copy={false} />)
 
-		expect(markup).not.toContain('shiki')
+		expect(markup).toContain('data-primed')
+
+		expect(markup).toContain('--code-canvas')
 	})
 
-	it('hydrates the server output, and paints a primed snippet in the next render', () => {
-		const element = <CodeBlock code="hydrate-token" copy={false} />
+	it('keeps the server markup while the client highlights it, and hydrates with no mismatch', async () => {
+		const element = <CodeBlock code="hydrate-worker-token" />
 
-		// The server has an empty cache, and the client primes the snippet before
-		// it hydrates.
+		await primeAsWorker('hydrate-worker-token')
+
 		const markup = renderToString(element)
 
-		prime('hydrate-token')
+		// The client starts with no entry for the snippet, as a new page does.
+		fillCache('hydrate-worker-filler-')
 
-		const { container, onRecoverableError } = hydrateMarkup(markup, element)
+		const calls = highlight.mock.calls.length
+
+		const { container, onRecoverableError } = await hydrateMarkup(markup, element)
+
+		expect(highlight.mock.calls.length).toBe(calls + 1)
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
-		expect(container.querySelector('pre.shiki[data-primed]')).not.toBeNull()
+		// The hydration kept each node of the server output, the CopyButton too.
+		expect(container.innerHTML).toBe(markup)
 	})
 
-	it('hydrates the server output, and highlights in the worker after it', async () => {
-		const element = <CodeBlock code="hydrate-worker-token" copy={false} />
+	it('hydrates a cached snippet on the hydration render, with no worker', async () => {
+		const element = <CodeBlock code="hydrate-primed-token" copy={false} />
 
-		const { container, onRecoverableError } = hydrateMarkup(renderToString(element), element)
+		prime('hydrate-primed-token')
+
+		const markup = renderToString(element)
+
+		const calls = highlight.mock.calls.length
+
+		const { container, onRecoverableError } = await hydrateMarkup(markup, element)
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
-		await waitFor(() =>
-			expect(container.querySelector('pre.shiki')?.textContent).toBe('hydrate-worker-token'),
-		)
+		expect(container.innerHTML).toBe(markup)
+
+		expect(highlight.mock.calls.length).toBe(calls)
+	})
+
+	it('keeps the highlighted server markup when the client cannot highlight it', async ({
+		signal,
+	}) => {
+		const element = <CodeBlock code="hydrate-failed-token" />
+
+		await primeAsWorker('hydrate-failed-token')
+
+		const markup = renderToString(element)
+
+		signal.throwIfAborted()
+
+		// The client starts with no entry for the snippet, and its worker fails.
+		fillCache('hydrate-failed-filler-')
+
+		highlight.mockRejectedValueOnce(new Error('no worker'))
+
+		const { container, onRecoverableError } = await hydrateMarkup(markup, element)
+
+		await tick()
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		// The code stays as the server sent it, and the CopyButton hydrates.
+		expect(container.innerHTML).toBe(markup)
+
+		signal.throwIfAborted()
+
+		const writeText = vi.fn().mockResolvedValue(undefined)
+
+		stubClipboard({ writeText })
+
+		fireEvent.click(getSlot(container, 'copy-button'))
+
+		await waitFor(() => expect(writeText).toHaveBeenCalledWith('hydrate-failed-token'))
 	})
 })

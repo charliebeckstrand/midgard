@@ -62,9 +62,9 @@ describe('the copy glyph of a code block, in light mode (real browser)', () => {
 /**
  * A code block with a light theme, in each color mode.
  *
- * Shiki writes the background of the theme on the `<pre>`. The frame of the
- * block must paint the same background, so that the block has one tone. The
- * glyph of the copy button sits on the frame, so it must read on a light
+ * Shiki writes the background of the theme on the `<pre>`. The canvas layer of
+ * the frame must paint the same background, so that the block has one tone.
+ * The glyph of the copy button sits on that canvas, so it must read on a light
  * background: the colors of the dark canvas do not read there.
  *
  * The primed markup has the shape of the Shiki output for
@@ -76,7 +76,7 @@ describe('the copy glyph of a code block with a light theme (real browser)', () 
 	})
 
 	it.each([false, true])(
-		'paints the theme background on the frame, and keeps 3:1 in each state (dark: %s)',
+		'paints the theme background on the canvas of the frame, and keeps 3:1 in each state (dark: %s)',
 		async (dark) => {
 			if (dark) document.documentElement.classList.add('dark')
 
@@ -96,7 +96,10 @@ describe('the copy glyph of a code block with a light theme (real browser)', () 
 
 			const pre = present(container.querySelector('pre.shiki'), 'the primed markup')
 
-			const canvas = getComputedStyle(getSlot(container, 'code-block')).backgroundColor
+			// The canvas layer paints the background of the theme over the frame.
+			const canvas = getComputedStyle(
+				present(container.querySelector('[data-canvas]'), 'the canvas layer'),
+			).backgroundColor
 
 			expect(canvas).toBe(getComputedStyle(pre).backgroundColor)
 

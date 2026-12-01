@@ -31,6 +31,13 @@ vi.mock(
 	async () => (await import('../mocks/shiki')).default,
 )
 
+// Vitest sets no `browser` condition, so the `#code-highlight` import of
+// `CodeBlock` resolves to the highlighter of the server, which runs Shiki on
+// the thread of the render. jsdom stands in for a browser, so the import takes
+// the client of the worker, as a browser build does, and the fake worker above
+// answers it.
+vi.mock('#code-highlight', async () => await import('../../components/code/code-shiki'))
+
 // The OSRM client of the map: no test reaches the network, so a fixed route
 // answers in its place (`helpers/fetch-guard.ts`).
 vi.mock(
