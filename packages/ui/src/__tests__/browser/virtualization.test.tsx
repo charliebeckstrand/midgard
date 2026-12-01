@@ -382,9 +382,9 @@ describe('VirtualOptions windowing', () => {
 	function Panel() {
 		return (
 			<div role="listbox" style={{ height: '200px', overflow: 'auto' }}>
-				<VirtualOptions items={items} estimateSize={32}>
-					{(item) => (
-						<div key={item.id} role="option" tabIndex={-1}>
+				<VirtualOptions items={items} estimateSize={32} getOptionId={(item) => `opt-${item.id}`}>
+					{(item, _index, meta) => (
+						<div role="option" tabIndex={-1} {...meta}>
 							{item.label}
 						</div>
 					)}

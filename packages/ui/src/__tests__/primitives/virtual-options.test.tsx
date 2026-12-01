@@ -1,8 +1,12 @@
-import type { RefObject } from 'react'
-import { describe, expect, it } from 'vitest'
+import { renderHook } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { VirtualOptions } from '../../primitives/virtual'
-import { VirtualItemSourceContext } from '../../primitives/virtual/context'
+import {
+	useVirtualItemSourceRegistry,
+	VirtualItemSourceContext,
+	type VirtualItemSourceRegistry,
+} from '../../primitives/virtual/context'
 import { bySlot, renderUI } from '../helpers'
 
 // jsdom has no layout; react-virtual sees a 0-height scroll container and
@@ -15,9 +19,9 @@ describe('VirtualOptions', () => {
 	function TestPanel({ items: itemList }: { items: { id: number; label: string }[] }) {
 		return (
 			<div role="listbox" style={{ maxHeight: '200px', overflow: 'auto' }}>
-				<VirtualOptions items={itemList} estimateSize={32}>
-					{(item) => (
-						<div key={item.id} role="option" tabIndex={-1}>
+				<VirtualOptions items={itemList} estimateSize={32} getOptionId={(item) => `opt-${item.id}`}>
+					{(item, _index, meta) => (
+						<div role="option" tabIndex={-1} {...meta}>
 							{item.label}
 						</div>
 					)}
@@ -43,143 +47,181 @@ describe('VirtualOptions', () => {
 	})
 })
 
-// Registration doesn't depend on any row actually rendering: `VirtualOptions`
-// builds and publishes the source from `items`/`getOptionId` regardless of the
-// (jsdom-zero-height) windowed subset, so these run under plain jsdom; real
-// windowing + keyboard-reachability across the window edge is covered by the
-// browser suite (`test:browser`) and `__tests__/hooks/use-a11y-roving.test.tsx`.
-describe('VirtualOptions: indexed item source registration', () => {
+// Registration does not depend on a rendered row: `VirtualOptions` builds and
+// registers the source from `items` and `getOptionId`, whatever the window
+// (zero rows under jsdom). These tests thus run under jsdom. The browser suite
+// (`test:browser`) and `__tests__/hooks/use-a11y-roving.test.tsx` cover the
+// windowing and the keys across the edge of the window.
+describe('VirtualOptions: item source registration', () => {
 	const items = Array.from({ length: 50 }, (_, index) => ({
 		id: index,
 		label: `Item ${index}`,
 		disabled: index === 3,
 	}))
 
-	function Panel({
-		registryRef,
-		withGetOptionId = true,
-	}: {
-		registryRef: RefObject<VirtualItemSource | null>
-		withGetOptionId?: boolean
-	}) {
-		return (
-			<VirtualItemSourceContext value={registryRef}>
-				<div role="listbox" style={{ maxHeight: '200px', overflow: 'auto' }}>
-					<VirtualOptions
-						items={items}
-						estimateSize={32}
-						getOptionId={withGetOptionId ? (item) => `opt-${item.id}` : undefined}
-						isDisabled={(item) => item.disabled}
-						getTextValue={(item) => item.label}
-					>
-						{(item, _index, meta) => (
-							<div key={item.id} role="option" id={`opt-${item.id}`} tabIndex={-1} {...meta}>
-								{item.label}
-							</div>
-						)}
-					</VirtualOptions>
-				</div>
-			</VirtualItemSourceContext>
-		)
+	/** A registry that records each registration and holds the current source. */
+	function createRegistry() {
+		const sources: VirtualItemSource[] = []
+
+		let current: VirtualItemSource | null = null
+
+		const registry: VirtualItemSourceRegistry = {
+			register: (source) => {
+				current = source
+
+				sources.push(source)
+
+				return () => {
+					if (current === source) current = null
+				}
+			},
+		}
+
+		return { registry, sources, current: () => current }
 	}
 
-	it('publishes an index-based source when getOptionId is provided', () => {
-		const registryRef: RefObject<VirtualItemSource | null> = { current: null }
+	const panel = (registry: VirtualItemSourceRegistry, prefix = 'opt', withIsDisabled = true) => (
+		<VirtualItemSourceContext value={registry}>
+			<div role="listbox" style={{ maxHeight: '200px', overflow: 'auto' }}>
+				<VirtualOptions
+					items={items}
+					estimateSize={32}
+					getOptionId={(item) => `${prefix}-${item.id}`}
+					isDisabled={withIsDisabled ? (item) => item.disabled : undefined}
+					getTextValue={(item) => `${prefix} ${item.label}`}
+				>
+					{(item, _index, meta) => (
+						<div role="option" tabIndex={-1} {...meta}>
+							{item.label}
+						</div>
+					)}
+				</VirtualOptions>
+			</div>
+		</VirtualItemSourceContext>
+	)
 
-		renderUI(<Panel registryRef={registryRef} />)
+	it('registers an index-based source', () => {
+		const { registry, current } = createRegistry()
 
-		expect(registryRef.current).not.toBeNull()
+		renderUI(panel(registry))
 
-		expect(registryRef.current?.count).toBe(50)
+		expect(current()?.count).toBe(50)
 
-		expect(registryRef.current?.getKey(3)).toBe('opt-3')
+		expect(current()?.getKey(3)).toBe('opt-3')
 
-		expect(registryRef.current?.isDisabled?.(3)).toBe(true)
+		expect(current()?.isDisabled?.(3)).toBe(true)
 
-		expect(registryRef.current?.isDisabled?.(4)).toBe(false)
+		expect(current()?.isDisabled?.(4)).toBe(false)
 
-		expect(registryRef.current?.getTextValue?.(4)).toBe('Item 4')
+		expect(current()?.getTextValue?.(4)).toBe('opt Item 4')
 	})
 
-	it('does not publish a source when getOptionId is omitted', () => {
-		const registryRef: RefObject<VirtualItemSource | null> = { current: null }
+	it('removes the registered source on unmount', () => {
+		const { registry, current } = createRegistry()
 
-		renderUI(<Panel registryRef={registryRef} withGetOptionId={false} />)
+		const { unmount } = renderUI(panel(registry))
 
-		expect(registryRef.current).toBeNull()
-	})
-
-	it('clears the registered source on unmount', () => {
-		const registryRef: RefObject<VirtualItemSource | null> = { current: null }
-
-		const { unmount } = renderUI(<Panel registryRef={registryRef} />)
-
-		expect(registryRef.current).not.toBeNull()
+		expect(current()).not.toBeNull()
 
 		unmount()
 
-		expect(registryRef.current).toBeNull()
+		expect(current()).toBeNull()
 	})
 
-	// Both docs callers pass inline callbacks. The source keeps its identity
-	// across such a render and reads the newest callbacks when it runs.
+	// The docs callers pass inline callbacks. A render with new callbacks that
+	// give the same ids keeps the source, and the source reads the newest
+	// callbacks when it runs. New ids are a new source.
 	it('keeps the source across a render with new inline callbacks', () => {
-		const registryRef: RefObject<VirtualItemSource | null> = { current: null }
+		const { registry, sources, current } = createRegistry()
 
-		const panel = (prefix: string, withIsDisabled = true) => (
-			<VirtualItemSourceContext value={registryRef}>
-				<div role="listbox">
-					<VirtualOptions
-						items={items}
-						getOptionId={(item) => `${prefix}-${item.id}`}
-						isDisabled={withIsDisabled ? (item) => item.disabled : undefined}
-						getTextValue={(item) => `${prefix} ${item.label}`}
-					>
-						{(item, _index, meta) => (
-							<div key={item.id} role="option" tabIndex={-1} {...meta}>
-								{item.label}
-							</div>
-						)}
-					</VirtualOptions>
-				</div>
-			</VirtualItemSourceContext>
-		)
+		const { rerender } = renderUI(panel(registry))
 
-		const { rerender } = renderUI(panel('a'))
+		const first = current()
 
-		const first = registryRef.current
+		rerender(panel(registry))
 
-		rerender(panel('b'))
+		expect(current()).toBe(first)
 
-		expect(registryRef.current).toBe(first)
+		expect(sources).toHaveLength(1)
 
-		expect(registryRef.current?.getKey(4)).toBe('b-4')
+		rerender(panel(registry, 'b'))
 
-		expect(registryRef.current?.getTextValue?.(4)).toBe('b Item 4')
+		expect(current()).not.toBe(first)
+
+		expect(current()?.getKey(4)).toBe('b-4')
+
+		expect(current()?.getTextValue?.(4)).toBe('b Item 4')
 
 		// A callback that leaves drops out of the source.
-		rerender(panel('b', false))
+		const second = current()
 
-		expect(registryRef.current).not.toBe(first)
+		rerender(panel(registry, 'b', false))
 
-		expect(registryRef.current?.isDisabled).toBeUndefined()
+		expect(current()).not.toBe(second)
+
+		expect(current()?.isDisabled).toBeUndefined()
 	})
 
-	it('renders without a registering ancestor (no context, DOM-only roving unchanged)', () => {
-		function StandalonePanel() {
-			return (
-				<div role="listbox" style={{ maxHeight: '200px', overflow: 'auto' }}>
-					<VirtualOptions items={items} getOptionId={(item) => `opt-${item.id}`}>
-						{(item, _index, meta) => (
-							<div key={item.id} role="option" id={`opt-${item.id}`} tabIndex={-1} {...meta}>
-								{item.label}
-							</div>
-						)}
-					</VirtualOptions>
-				</div>
-			)
-		}
+	it('renders without a registering ancestor', () => {
+		const { container } = renderUI(
+			<div role="listbox" style={{ maxHeight: '200px', overflow: 'auto' }}>
+				<VirtualOptions items={items} getOptionId={(item) => `opt-${item.id}`}>
+					{(item, _index, meta) => (
+						<div role="option" tabIndex={-1} {...meta}>
+							{item.label}
+						</div>
+					)}
+				</VirtualOptions>
+			</div>,
+		)
 
-		expect(() => renderUI(<StandalonePanel />)).not.toThrow()
+		expect(bySlot(container, 'virtual-options')).toBeInTheDocument()
+	})
+})
+
+describe('useVirtualItemSourceRegistry', () => {
+	const source = (count: number): VirtualItemSource => ({
+		count,
+		getKey: (index) => `opt-${index}`,
+		scrollToIndex: () => {},
+	})
+
+	it('sets the source ref and calls onRegister on each registration', () => {
+		const onRegister = vi.fn()
+
+		const { result } = renderHook(() => useVirtualItemSourceRegistry(onRegister))
+
+		const first = source(2)
+
+		result.current.registry.register(first)
+
+		expect(result.current.sourceRef.current).toBe(first)
+
+		expect(onRegister).toHaveBeenCalledWith(first)
+	})
+
+	// A removal that comes after the next registration leaves that source in place.
+	it('clears the source ref only for the current source', () => {
+		const onRegister = vi.fn()
+
+		const { result } = renderHook(() => useVirtualItemSourceRegistry(onRegister))
+
+		const { registry, sourceRef } = result.current
+
+		const removeFirst = registry.register(source(2))
+
+		const second = source(3)
+
+		const removeSecond = registry.register(second)
+
+		removeFirst()
+
+		expect(sourceRef.current).toBe(second)
+
+		removeSecond()
+
+		expect(sourceRef.current).toBeNull()
+
+		expect(onRegister).toHaveBeenCalledTimes(2)
 	})
 })

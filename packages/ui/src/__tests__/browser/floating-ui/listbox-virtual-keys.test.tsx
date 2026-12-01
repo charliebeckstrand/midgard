@@ -24,7 +24,7 @@ function LargeListbox() {
 				getTextValue={(item) => item.label}
 			>
 				{(item, _index, meta) => (
-					<ListboxOption key={item.id} id={`lb-opt-${item.id}`} value={item.id} {...meta}>
+					<ListboxOption key={item.id} value={item.id} {...meta}>
 						<ListboxLabel>{item.label}</ListboxLabel>
 					</ListboxOption>
 				)}

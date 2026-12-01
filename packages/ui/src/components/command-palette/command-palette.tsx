@@ -111,7 +111,8 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		 * will need. An arrow key, a filter change that reseats the highlight on the
 		 * top result, and the close that clears it all report. On a device with no
 		 * hover, a filter change clears the highlight and reports `null`. The id is
-		 * the one the option renders with: `getOptionId` mints it for a windowed list.
+		 * the one the option renders with: in a windowed list, `getOptionId` of
+		 * `VirtualOptions` gives it.
 		 */
 		onActiveChange?: (optionId: string | null) => void
 		/**
@@ -149,9 +150,9 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		/**
 		 * Items to render in the palette. Read the deferred query with
 		 * {@link useCommandPaletteDeferredQuery}, and filter against it to keep
-		 * typing responsive. Wrap the filtered items in `VirtualOptions` with
-		 * `getOptionId` for large lists: arrow then navigates the full set by
-		 * index, reaching items outside the rendered window. The `DialogBody` of
+		 * typing responsive. Wrap the filtered items in `VirtualOptions` for large
+		 * lists: the arrow keys then move through the full set by index, and reach
+		 * items outside the rendered window. The `DialogBody` of
 		 * the palette is the scroller of `VirtualOptions`: it grows with the rows
 		 * up to the cap of the panel in the viewport, and then scrolls.
 		 */
@@ -226,7 +227,7 @@ export function CommandPalette({
 		attachList,
 		empty,
 		onKeyDown,
-		virtualSourceRef,
+		virtualSources,
 	} = useCommandPaletteState({ open, query: queryProp, onQueryChange, onActiveChange })
 
 	const triggerBindings = useMemo<KeybindingsMap>(() => {
@@ -308,7 +309,7 @@ export function CommandPalette({
 								aria-label={placeholder}
 								data-slot="command-palette-list"
 							>
-								<VirtualItemSourceContext value={virtualSourceRef}>
+								<VirtualItemSourceContext value={virtualSources}>
 									{children}
 								</VirtualItemSourceContext>
 							</div>

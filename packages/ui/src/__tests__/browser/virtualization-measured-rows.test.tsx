@@ -58,7 +58,7 @@ async function openList(size: (typeof densitySteps)[number], above?: ReactNode) 
 			{above}
 			<VirtualOptions items={ITEMS} getOptionId={(item) => `opt-${item.id}`}>
 				{(item, _index, meta) => (
-					<ComboboxOption key={item.id} id={`opt-${item.id}`} value={item.id} {...meta}>
+					<ComboboxOption key={item.id} value={item.id} {...meta}>
 						<ComboboxLabel>{item.label}</ComboboxLabel>
 					</ComboboxOption>
 				)}

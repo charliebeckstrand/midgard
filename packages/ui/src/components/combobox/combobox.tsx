@@ -314,7 +314,7 @@ export type ComboboxProps<T> = ComboboxBaseProps<T> & SelectionValueProps<T>
  * consumer-driven: `children` read the live and deferred query via
  * {@link useComboboxQuery} and render matching {@link ComboboxOption}s,
  * supporting both synchronous lists and async option sources. Wrap the options
- * in `VirtualOptions` with `getOptionId` for large lists. Arrow and type-ahead
+ * in `VirtualOptions` for large lists. Arrow and type-ahead
  * then navigate the full option set by index, reaching options outside the
  * rendered window instead of stopping at its edge. Each option must then be one
  * of the `items` of `VirtualOptions`. Put a create row into the items, not
@@ -533,7 +533,7 @@ export function Combobox<T>({
 
 	// The virtual highlight (APG editable combobox): DOM focus stays on the
 	// input, and the hook is the one writer of the highlight.
-	const { virtualSourceRef, rovingKeyDown, anchorSelectionOnOpen } = useComboboxHighlight({
+	const { virtualSources, rovingKeyDown, anchorSelectionOnOpen } = useComboboxHighlight({
 		open,
 		multiple,
 		deferredQuery,
@@ -756,7 +756,7 @@ export function Combobox<T>({
 						flushPending={flushPending}
 						onClose={close}
 					>
-						<VirtualItemSourceContext value={virtualSourceRef}>{children}</VirtualItemSourceContext>
+						<VirtualItemSourceContext value={virtualSources}>{children}</VirtualItemSourceContext>
 					</ComboboxPanel>
 				</DeferredQueryContext>
 			</QueryContext>

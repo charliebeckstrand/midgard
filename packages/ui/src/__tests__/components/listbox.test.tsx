@@ -443,9 +443,9 @@ describe('Listbox', () => {
 
 		const { container } = renderUI(
 			<div role="listbox" style={{ maxHeight: '200px', overflow: 'auto' }}>
-				<VirtualOptions items={items} estimateSize={32}>
-					{(o) => (
-						<div key={o.value} role="option" tabIndex={-1}>
+				<VirtualOptions items={items} estimateSize={32} getOptionId={(o) => o.value}>
+					{(o, _index, meta) => (
+						<div role="option" tabIndex={-1} {...meta}>
 							{o.label}
 						</div>
 					)}
