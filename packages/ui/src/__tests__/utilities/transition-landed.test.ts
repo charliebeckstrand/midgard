@@ -72,6 +72,30 @@ describe('whenLanded', () => {
 		expect(land).toHaveBeenCalledOnce()
 	})
 
+	it('waits on each property of a list', async () => {
+		const left = transition('margin-left')
+
+		const right = transition('margin-right')
+
+		const land = vi.fn()
+
+		whenLanded(
+			layerWith([left.animation, transition('opacity').animation, right.animation]),
+			['margin-left', 'margin-right'],
+			land,
+		)
+
+		left.finished.resolve(left.animation as unknown as Animation)
+
+		await Promise.resolve()
+
+		expect(land).not.toHaveBeenCalled()
+
+		right.finished.resolve(right.animation as unknown as Animation)
+
+		await vi.waitFor(() => expect(land).toHaveBeenCalledOnce())
+	})
+
 	it('does not call after the cancel', async () => {
 		const fill = transition('fill')
 

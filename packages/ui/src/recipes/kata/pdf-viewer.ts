@@ -186,8 +186,15 @@ export const k = defineKata({
 			 * there are. A rail that slid in at that moment read as something arriving late, rather
 			 * than as the viewer's own furniture. It is furniture, so it is simply there. A press on
 			 * the toolbar's toggle is a change the reader made, and that one travels.
+			 *
+			 * The duration and the curve are behind `motion-safe:` too. A duration alone gives a
+			 * transition to each property, because `transition-property` is `all` by default. Under
+			 * reduced motion, the rail then slid with no `transition-[margin]`.
 			 */
-			animates: { true: 'motion-safe:transition-[margin] duration-150 ease-in-out', false: '' },
+			animates: {
+				true: 'motion-safe:transition-[margin] motion-safe:duration-150 motion-safe:ease-in-out',
+				false: '',
+			},
 			// The margin on the start side, so the rail leaves toward its own edge in
 			// either direction.
 			open: { true: '', false: '-ms-(--pdf-viewer-rail,240px)' },

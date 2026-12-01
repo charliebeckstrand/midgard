@@ -1,17 +1,26 @@
 'use client'
 
-import { type TransitionEvent, use, useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import {
+	type Ref,
+	type RefCallback,
+	use,
+	useCallback,
+	useLayoutEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from 'react'
 import { ReducedMotionContext } from '../../primitives/motion/context'
-import { type MountHoldState, useMountHold } from '../../primitives/mount/use-mount'
+import type { MountHoldState } from '../../primitives/mount/use-mount'
+import { useMountTransitionHold } from '../../primitives/mount/use-mount-transition-hold'
 import { forceStyleFlush } from '../../utilities/force-style-flush'
 import {
 	matchesMediaQuery,
 	REDUCED_MOTION_QUERY,
 	subscribeMediaQuery,
 } from '../../utilities/media-query'
-import { transitionLanded } from '../../utilities/transition-landed'
 
-/** The reveal's animated property; a `transitionend` for anything else is not the collapse landing. @internal */
+/** The animated property of the reveal. Only its transitions land the collapse. @internal */
 export const REVEAL_PROPERTY = 'grid-template-rows'
 
 /** What {@link useGridRevealHold} hands a collapsible row. */
@@ -25,13 +34,11 @@ export type GridRevealHold = {
 	 */
 	open: boolean
 	/**
-	 * Spread onto the row. The landing of the reveal bubbles up from the cells
-	 * that animate, as a `transitionend` or as a `transitioncancel`.
+	 * The callback ref of the row. The hold reads the reveal transitions of the
+	 * cells under the row. It also gives the node to the ref that the caller
+	 * passed.
 	 */
-	landing: {
-		onTransitionEnd: (event: TransitionEvent<HTMLElement>) => void
-		onTransitionCancel: (event: TransitionEvent<HTMLElement>) => void
-	}
+	attachRow: RefCallback<HTMLTableRowElement>
 }
 
 const subscribeReducedMotion = (handler: () => void) =>
@@ -55,8 +62,11 @@ const motionOn = () => false
  * each row. With motion on as the first answer, only a reader with reduced
  * motion gets that render.
  *
- * With motion on, a row that mounts collapsed starts rested, so the server
- * renders no markup for it. The client renders it in the hidden Activity after
+ * The hold reads no preference. The one reader is the wake of an open, which
+ * takes one commit under reduced motion.
+ *
+ * A row that mounts collapsed starts rested, so the server renders no markup
+ * for it. The client renders it in the hidden Activity after
  * hydration, as for each other rested row.
  */
 function useRowReducedMotion(): boolean {
@@ -65,6 +75,32 @@ function useRowReducedMotion(): boolean {
 	const platform = useSyncExternalStore(subscribeReducedMotion, readReducedMotion, motionOn)
 
 	return setting || platform
+}
+
+/**
+ * Gives `node` to `ref` as React does, and returns the detach: a callback ref
+ * that returns a cleanup gets the cleanup, and any other callback ref gets
+ * `null`.
+ *
+ * @internal
+ */
+function attachRef<T>(ref: Ref<T> | undefined, node: T): () => void {
+	if (!ref) return () => {}
+
+	if (typeof ref !== 'function') {
+		ref.current = node
+
+		return () => {
+			ref.current = null
+		}
+	}
+
+	const cleanup = ref(node)
+
+	return () => {
+		if (typeof cleanup === 'function') cleanup()
+		else ref(null)
+	}
 }
 
 /**
@@ -80,21 +116,13 @@ function useRowReducedMotion(): boolean {
  *
  * The hold has to wait for the reveal, since `display: none` cannot tween
  * `grid-template-rows`. A hide on the toggle would snap a collapsing row away
- * instead of letting it shrink. The landing arrives as a `transitionend`
- * bubbling from the cells that animate: one per cell, but resting is
- * idempotent. A collapse that an ancestor's `display: none` interrupts sends a
- * `transitioncancel` instead. When the ancestor shows again, the track is
- * already closed, so no transition runs. The cancel is therefore a landing too,
- * or the row would stay live until its next toggle. A collapse during an open
- * also cancels the open, but the collapse runs at once and sends its own
- * landing, so that cancel does not rest the row ({@link transitionLanded}).
- * Under `prefers-reduced-motion` the recipe drops the transition
- * (`motion-reduce:transition-none`), so no event is coming. The row rests on
- * the toggle itself, which is what an instant collapse wants anyway. That is
- * read live rather than through motion's `useReducedMotion`, which samples the
- * query once at mount. A session that turns reduced motion on afterwards would
- * otherwise keep waiting for a landing the CSS had already stopped sending. No
- * row would ever rest again.
+ * instead of letting it shrink. The hold reads the reveal transitions of the
+ * cells under the row after the collapse commits, and rests the row when they
+ * land (`useMountTransitionHold`). A cancel lands too: a collapse that an
+ * ancestor's `display: none` interrupts rests the row. A collapse that runs no
+ * transition rests the row in that commit. This is so under
+ * `prefers-reduced-motion`, where the recipe drops the transition
+ * (`motion-reduce:transition-none`), and the hold needs no copy of that rule.
  *
  * Rows always exist here (`mount="always"`): the module renders every leaf of
  * every group, and this changes only whether a collapsed one is live.
@@ -116,13 +144,20 @@ function useRowReducedMotion(): boolean {
  *
  * @param expanded - Whether the row's group is open.
  * @param enter - Whether an open row mounts closed and opens over the transition.
+ * @param ref - The ref that the caller gives the row, such as the measure ref of a window.
  * @returns The row's {@link GridRevealHold}.
  * @internal
  */
-export function useGridRevealHold(expanded: boolean, enter = false): GridRevealHold {
+export function useGridRevealHold(
+	expanded: boolean,
+	enter = false,
+	ref?: Ref<HTMLTableRowElement>,
+): GridRevealHold {
 	const reducedMotion = useRowReducedMotion()
 
-	const hold = useMountHold(expanded, 'always', { defer: !reducedMotion })
+	const rowRef = useRef<HTMLTableRowElement>(null)
+
+	const hold = useMountTransitionHold(rowRef, expanded, 'always', REVEAL_PROPERTY)
 
 	const [open, setOpen] = useState(expanded && !enter)
 
@@ -152,11 +187,22 @@ export function useGridRevealHold(expanded: boolean, enter = false): GridRevealH
 		setOpen(true)
 	}, [opening])
 
-	// The native event names the property. React builds a `transitioncancel` as
-	// a plain synthetic event, which has no `propertyName`.
-	const land = ({ nativeEvent }: TransitionEvent<HTMLElement>) => {
-		if (nativeEvent.propertyName === REVEAL_PROPERTY && transitionLanded(nativeEvent)) hold.rest()
-	}
+	// A callback, so no ref passes through the render, which the React Compiler
+	// does not allow.
+	const attachRow = useCallback(
+		(node: HTMLTableRowElement) => {
+			rowRef.current = node
 
-	return { hold, open, landing: { onTransitionEnd: land, onTransitionCancel: land } }
+			const detach = attachRef(ref, node)
+
+			return () => {
+				rowRef.current = null
+
+				detach()
+			}
+		},
+		[ref],
+	)
+
+	return { hold, open, attachRow }
 }
