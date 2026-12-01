@@ -443,6 +443,11 @@ describe('PdfViewer', () => {
 
 			for (const tile of tiles) expect(tile.innerHTML).not.toContain('animate-pulse')
 
+			// No page count is on the way, so the page navigation shows no skeleton.
+			const navigation = screen.getByRole('group', { name: 'Page navigation' })
+
+			expect(bySlot(navigation, 'placeholder')).toBeNull()
+
 			const failure = getSlot(container, 'pdf-viewer-load-failure')
 
 			expect(failure.closest('[data-slot="pdf-viewer-page-frame"]')).not.toBeNull()
