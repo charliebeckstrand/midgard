@@ -1128,12 +1128,16 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		format: formatRegionValue,
 	} = useMapRegionReadout(shape.features, props, regionIds, regionLabel, needsRegionNames(props))
 
+	// The group of the region paths. The legend reads the color wash of a toggle
+	// from it.
+	const regionLayer = useRef<SVGGElement>(null)
+
 	const {
 		hidden: switched,
 		toggle,
 		setFocus,
 		emphasis: activeFocus,
-	} = useMapToggle(animate, {
+	} = useMapToggle(animate, regionLayer, {
 		value: hiddenItems,
 		defaultValue: defaultHiddenItems,
 		onValueChange: onHiddenItemsChange,
@@ -1818,6 +1822,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 								recede={recede}
 								animate={animate}
 								sweep={sweep}
+								layer={regionLayer}
 								onRegionClick={regions.click}
 								disabled={regionDisabled}
 								onRegionContextMenu={regions.contextMenu}

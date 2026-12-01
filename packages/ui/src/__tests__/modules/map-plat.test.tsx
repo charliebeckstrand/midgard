@@ -1,5 +1,4 @@
 import { describe, expect, vi } from 'vitest'
-import { SWEEP_SETTLE } from '../../modules/chart/engine/use-chart-sweep'
 import { MapPlat, MapPoints } from '../../modules/map'
 import { ALBERS_USA_ASPECT, REGION_STROKE_WIDTH } from '../../modules/map/engine/map-constants'
 import { REGION_FADE } from '../../modules/map/engine/map-motion'
@@ -25,6 +24,7 @@ import { FIXTURE_GEOJSON, FIXTURE_TOPOLOGY } from '../helpers/map-geography'
 import { categoricalPlat } from '../helpers/map-plat'
 import { CLICK } from '../helpers/press'
 import { MAP_RECEDE } from '../helpers/recede'
+import { stubRunningTransitions } from '../helpers/running-transitions'
 
 describe('MapPlat', () => {
 	it('draws one region per feature under a labeled role="img" plot', () => {
@@ -194,9 +194,9 @@ describe('MapPlat', () => {
 		expect(alpha?.getAttribute('class')).toContain('fill-blue-600')
 	})
 
-	it('sweeps the reveal from east to west, then washes a later toggle at once', async ({
-		clock,
-	}) => {
+	it('sweeps the reveal from east to west, then washes a later toggle at once', async () => {
+		const wash = stubRunningTransitions('fill')
+
 		const { container } = renderUI(categoricalPlat({ animate: 'sweep' }))
 
 		const delays = () => allRegions(container).map((region) => region.style.transitionDelay)
@@ -205,7 +205,7 @@ describe('MapPlat', () => {
 		// wave starts at Gamma and ends at Alpha.
 		expect(delays()).toEqual(['300ms', '160ms', '0ms'])
 
-		await clock.advance(SWEEP_SETTLE * 1000)
+		await wash.land()
 
 		// The delays belong to the reveal. Left in place, they would hold back each
 		// later legend toggle by the place of the region.
@@ -642,7 +642,7 @@ describe('MapPlat', () => {
 		expect(bySlot(container, 'map-legend')).toHaveAttribute('aria-label', 'Legend')
 	})
 
-	it('holds the emphasis off while a toggled-on category washes back in', async ({ clock }) => {
+	it('holds the emphasis off while a toggled-on category washes back in', async () => {
 		const { container } = renderUI(categoricalPlat({ animate: true }))
 
 		const lit = () => bySlot(container, 'map-regions-lit')
@@ -650,8 +650,6 @@ describe('MapPlat', () => {
 		const recede = () => bySlot(container, 'map-regions-recede')?.getAttribute('class') ?? ''
 
 		const [east] = allBySlot(container, 'map-legend-item')
-
-		await clock.advance(REGION_FADE.duration * 1000)
 
 		// The click that toggles an entry is also what puts the pointer on it, so
 		// the emphasis is live across both halves of the round trip.
@@ -663,7 +661,7 @@ describe('MapPlat', () => {
 		// the wash out has always played in the open.
 		expect(lit()).toBeNull()
 
-		await clock.advance(REGION_FADE.duration * 1000)
+		const wash = stubRunningTransitions('fill')
 
 		fireEvent.click(east as HTMLButtonElement)
 
@@ -676,11 +674,44 @@ describe('MapPlat', () => {
 
 		expect(recede()).not.toContain(MAP_RECEDE)
 
-		await clock.advance(REGION_FADE.duration * 1000)
+		await wash.land()
 
 		// The wash has landed, so the emphasis takes over: the map dims around a
 		// category that has finished arriving.
 		expect(lit()?.querySelectorAll('path')).toHaveLength(1)
+
+		expect(recede()).toContain(MAP_RECEDE)
+	})
+
+	it('holds the emphasis from the commit that restores a controlled category', async () => {
+		const onHiddenItemsChange = vi.fn()
+
+		const plat = (hiddenItems: ReadonlySet<string>) =>
+			categoricalPlat({ animate: true, hiddenItems, onHiddenItemsChange })
+
+		const { container, rerender } = renderUI(plat(new Set(['category:East'])))
+
+		const recede = () => bySlot(container, 'map-regions-recede')?.getAttribute('class') ?? ''
+
+		const [east] = allBySlot(container, 'map-legend-item')
+
+		fireEvent.pointerEnter(east as HTMLButtonElement)
+
+		// The parent holds the change back, as a transition of its own does. The
+		// commit of the click starts no wash, so the hold must not end there.
+		fireEvent.click(east as HTMLButtonElement)
+
+		expect(onHiddenItemsChange).toHaveBeenCalledOnce()
+
+		const wash = stubRunningTransitions('fill')
+
+		rerender(plat(new Set()))
+
+		expect(allRegions(container)[0]?.getAttribute('class')).toContain('fill-blue-600')
+
+		expect(recede()).not.toContain(MAP_RECEDE)
+
+		await wash.land()
 
 		expect(recede()).toContain(MAP_RECEDE)
 	})

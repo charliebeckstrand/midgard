@@ -1,14 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { type RefObject, useEffect, useState } from 'react'
 import { type ControllableBinding, useControllableBinding } from '../../hooks/use-controllable'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
-import { useTimeout } from '../../hooks/use-timeout'
 import { sameOptionalMembers } from '../../utilities/same-elements'
 import { toggleItem } from '../../utilities/toggle-item'
-import { REGION_FADE } from './engine/map-motion'
+import { whenLanded } from '../../utilities/transition-landed'
 
 /** The legend's switchboard state, keyed by legend id. @internal */
 export type MapToggle = {
@@ -42,12 +41,15 @@ const NO_IDS: ReadonlySet<string> = new Set()
  *
  * Without a wait, the wash is never seen in that direction. A toggle off clears
  * the emphasis by hiding the entry, so it plays in the open. So the emphasis
- * waits out one fade, and the entry arrives before the map dims around it.
+ * waits until each `fill` transition of the toggle in the region layer has
+ * landed ({@link whenLanded}), and the entry arrives before the map
+ * dims around it.
  *
  * The wait is the region wash's, because the region layer is the only thing an
- * emphasis paints a copy over. An overlay's marks unmount when hidden, so a
- * toggled-on overlay has nothing dimmed underneath to cover. It rides the same
- * wait only because one legend drives both.
+ * emphasis paints a copy over. The hook reads the layer after the commit that
+ * restores the entry. An overlay's marks unmount when hidden, so a toggled-on overlay has
+ * nothing dimmed underneath to cover. Its toggle starts no region wash, so its
+ * emphasis does not wait.
  *
  * It is skipped where there is no wash to protect: a static map, and a
  * reduced-motion reader. That reader's `motion-reduce` fallback drops the
@@ -56,12 +58,14 @@ const NO_IDS: ReadonlySet<string> = new Set()
  * mid-session takes effect on the next toggle.
  *
  * @param animate - Whether the plat animates, so a toggle has a wash to wait for.
+ * @param layer - The group of the region paths, whose wash a toggle waits for.
  * @param binding - The `hiddenItems` triad of the plat: the controlled set
  * of hidden legend ids, its default, and its change report.
  * @internal
  */
 export function useMapToggle(
 	animate: boolean,
+	layer: RefObject<Element | null>,
 	binding?: ControllableBinding<ReadonlySet<string>>,
 ): MapToggle {
 	// Held by content, so a controlled set that is new on each render of the
@@ -79,13 +83,23 @@ export function useMapToggle(
 
 	const washes = animate && !reducedMotion
 
-	/** Whether a toggle's wash is still running, holding the emphasis off. */
-	const [washing, setWashing] = useState(false)
+	// The restore whose wash holds the emphasis off, or `null` for no hold. Each
+	// toggle that restores an entry sets a new token, so the effect below reads
+	// the layer again. The wait of an earlier toggle then cannot release the hold:
+	// its cleanup cancels it, and the new read waits for each wash that still runs.
+	const [washing, setWashing] = useState<{ id: string } | null>(null)
 
-	// Re-armed per toggle rather than keyed off the flag, so toggling twice inside
-	// one fade holds for the second wash instead of clearing on the first one's
-	// timer. The wheel settle in `use-map-zoom` re-arms the same way.
-	const settle = useTimeout()
+	// The restore starts the wash in the commit where the hidden set lets the id
+	// go. A controlled set can commit it after the toggle, for example in a
+	// transition of the parent, or never. Thus the hold starts in that commit, and
+	// not in the commit of the click.
+	const restored = washing !== null && !hidden.has(washing.id) ? washing : null
+
+	useEffect(() => {
+		if (restored === null) return
+
+		return whenLanded(layer.current, 'fill', () => setWashing(null))
+	}, [restored, layer])
 
 	// One identity for the mount. Each memoized legend entry takes this handler,
 	// and the handler reads the hidden set. A handler with a new identity for each
@@ -93,17 +107,15 @@ export function useMapToggle(
 	const toggle = useStableEvent((id: string) => {
 		// Only the way back on has a wash to protect. Hiding an entry drops the
 		// emphasis on its own (a hidden item can't hold one), so the hold could
-		// change nothing there, and arming it would spend a timer and the render
-		// that ends it for a beat no one can see.
+		// change nothing there, and arming it would spend a read of the layer and
+		// the render that ends it for a beat no one can see.
 		const restoring = hidden.has(id)
 
 		setHidden((prev) => toggleItem(prev, id))
 
 		if (!washes || !restoring) return
 
-		setWashing(true)
-
-		settle.set(() => setWashing(false), REGION_FADE.duration * 1000)
+		setWashing({ id })
 	})
 
 	const shown = focus !== null && !hidden.has(focus)
@@ -112,6 +124,6 @@ export function useMapToggle(
 		hidden,
 		toggle,
 		setFocus,
-		emphasis: shown && !washing ? focus : null,
+		emphasis: shown && restored === null ? focus : null,
 	}
 }

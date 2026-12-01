@@ -1,9 +1,14 @@
 'use client'
 
-import { type CSSProperties, startTransition, useEffect, useMemo, useState } from 'react'
-import { k } from '../../../recipes/kata/chart'
-
-const { duration } = k.motion
+import {
+	type CSSProperties,
+	type RefObject,
+	startTransition,
+	useEffect,
+	useMemo,
+	useState,
+} from 'react'
+import { whenLanded } from '../../../utilities/transition-landed'
 
 /**
  * The longest delay of the sweep, in seconds. The last mark starts its wash
@@ -11,15 +16,6 @@ const { duration } = k.motion
  * atlas does not draw out the reveal.
  */
 const SWEEP_SPAN = 0.3
-
-/**
- * How long the sweep takes end to end, in seconds: the longest delay, plus the
- * `duration-400` wash that the region and cell classes run after it. The hook
- * retires the delays after it.
- *
- * @internal
- */
-export const SWEEP_SETTLE = SWEEP_SPAN + duration[400]
 
 /**
  * The delay steps of the sweep, one shared style object per step. A position
@@ -50,8 +46,9 @@ const AT_ONCE: WashDelay = () => undefined
  * style it lands in, so a delay that stayed would hold back each later legend
  * toggle or data change by the place of the mark. When the sweep has played
  * out, the hook retires the delays, and every later change washes at once. The
- * retirement is one pass over the layer, committed as a transition, because
- * nothing waits for it.
+ * sweep has played out when each `fill` transition of the reveal in `layer` has
+ * landed ({@link whenLanded}). The retirement is one pass over the
+ * layer, committed as a transition, because nothing waits for it.
  *
  * @remarks Reduced motion needs nothing here: the `motion-reduce` fallback of
  * the wash classes drops the transition that the delay belongs to.
@@ -60,13 +57,15 @@ const AT_ONCE: WashDelay = () => undefined
  * the marks, or `null` for no sweep. A thunk, so the positions are read only
  * when the reveal starts. Hold its identity across renders.
  * @param revealed - Whether the marks have flipped to their colors, which
- * starts the wash and the clock that retires the delays.
+ * starts the wash.
+ * @param layer - The element that holds the marks, whose wash the hook waits for.
  * @returns The delay style of each mark, by index.
  * @internal
  */
 export function useChartSweep(
 	positions: (() => readonly (number | null)[]) | null,
 	revealed: boolean,
+	layer: RefObject<Element | null>,
 ): WashDelay {
 	const sweep = positions !== null
 
@@ -76,10 +75,9 @@ export function useChartSweep(
 	useEffect(() => {
 		if (!sweep || !revealed) return
 
-		const timer = setTimeout(() => startTransition(() => setSwept(true)), SWEEP_SETTLE * 1000)
-
-		return () => clearTimeout(timer)
-	}, [sweep, revealed])
+		// After the commit that flips the colors, so each wash of the reveal runs.
+		return whenLanded(layer.current, 'fill', () => startTransition(() => setSwept(true)))
+	}, [sweep, revealed, layer])
 
 	// The delays must be in place in the commit that flips the colors, because
 	// that commit starts the wash. Before the flip there is no wash to delay.
