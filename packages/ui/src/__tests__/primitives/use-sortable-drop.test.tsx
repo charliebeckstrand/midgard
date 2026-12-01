@@ -1,13 +1,13 @@
 import { renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { useSortableDrop } from '../../primitives/sortable/use-sortable-drop'
 
 /** Renders the rule with `interactive`, under a lock scope set to `locked`. */
 function renderDrop(interactive: boolean, locked: boolean) {
 	const wrapper = ({ children }: { children: ReactNode }) => (
-		<ControlLockContext value={locked}>{children}</ControlLockContext>
+		<ControlScope locked={locked}>{children}</ControlScope>
 	)
 
 	return renderHook(() => useSortableDrop(interactive), { wrapper }).result.current

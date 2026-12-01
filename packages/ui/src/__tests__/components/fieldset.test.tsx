@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { describe, expect, it } from 'vitest'
+import { createPortal } from 'react-dom'
+import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Combobox } from '../../components/combobox'
 import { DatePicker } from '../../components/date-picker'
@@ -12,6 +13,7 @@ import { Select } from '../../components/select'
 import { SignaturePad } from '../../components/signature-pad'
 import { RangeSlider } from '../../components/slider'
 import { Form, FormFilters, FormFiltersField, FormSubmit, useFormField } from '../../modules/form'
+import { useFormValue } from '../../primitives/form/use-form-value'
 import {
 	bySlot,
 	deferred,
@@ -273,6 +275,146 @@ describe('Fieldset', () => {
 		fireEvent.change(getSlot(container, 'contract-write'), { target: { value: 'b' } })
 
 		expect(getFieldProbe('search').textContent).toBe('a')
+	})
+
+	// The lock of a scope inside a Form reaches the form contract, as the lock
+	// around the Form does.
+	it('refuses a contract write in a read-only Fieldset inside a Form', () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ name: 'Ada' }} onSubmit={() => {}}>
+				<Fieldset readOnly>
+					<ContractWrite name="name" />
+				</Fieldset>
+				<FieldProbe name="name" />
+			</Form>,
+		)
+
+		fireEvent.change(getSlot(container, 'contract-write'), { target: { value: 'Grace' } })
+
+		expect(getFieldProbe('name').textContent).toBe('Ada')
+	})
+
+	it('refuses a contract write in a read-only Fieldset inside a filter bar', () => {
+		const { container } = renderUI(
+			<FormFilters aria-label="Filters" defaultValue={{ search: 'a' }}>
+				<Fieldset readOnly>
+					<ContractWrite name="search" />
+				</Fieldset>
+				<FieldProbe name="search" />
+			</FormFilters>,
+		)
+
+		fireEvent.change(getSlot(container, 'contract-write'), { target: { value: 'b' } })
+
+		expect(getFieldProbe('search').textContent).toBe('a')
+	})
+
+	it('refuses a value write, and fires no callback, in a read-only Fieldset inside a Form', () => {
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(
+			<Form defaultValues={{ name: 'Ada' }} onSubmit={() => {}}>
+				<Fieldset readOnly>
+					<ValueWrite name="name" onValueChange={onValueChange} />
+				</Fieldset>
+				<FieldProbe name="name" />
+			</Form>,
+		)
+
+		fireEvent.change(getSlot(container, 'value-write'), { target: { value: 'Grace' } })
+
+		expect(getFieldProbe('name').textContent).toBe('Ada')
+
+		expect(onValueChange).not.toHaveBeenCalled()
+	})
+
+	// The filter bar holds its own fields, so the submit of the Form does not lock them.
+	it('leaves a filter bar in a Form live while the Form submits', async () => {
+		const pending = deferred()
+
+		const { container } = renderUI(
+			<Form defaultValues={{ name: 'Ada' }} onSubmit={() => pending.promise}>
+				<FormFilters aria-label="Filters" defaultValue={{ search: 'a' }}>
+					<FormFiltersField name="search">
+						<Input aria-label="Search" />
+					</FormFiltersField>
+					<ContractWrite name="search" />
+					<FieldProbe name="search" />
+				</FormFilters>
+			</Form>,
+		)
+
+		await act(async () => {
+			fireEvent.submit(getSlot<HTMLFormElement>(container, 'form'))
+		})
+
+		expect(screen.getByRole('textbox', { name: 'Search' })).not.toHaveAttribute('readonly')
+
+		fireEvent.change(getSlot(container, 'contract-write'), { target: { value: 'b' } })
+
+		expect(getFieldProbe('search').textContent).toBe('b')
+
+		await act(async () => {
+			pending.resolve()
+		})
+	})
+
+	// A Form in a portal of another Form holds its own fields, as a filter bar does.
+	it('leaves a Form in a portal of a submitting Form live', async () => {
+		const pending = deferred()
+
+		const { container } = renderUI(
+			<Form defaultValues={{ name: 'Ada' }} onSubmit={() => pending.promise}>
+				{createPortal(
+					<Form defaultValues={{ note: 'a' }} onSubmit={() => {}}>
+						<Input name="note" aria-label="Note" />
+						<ContractWrite name="note" />
+						<FieldProbe name="note" />
+						<FormSubmit>Save note</FormSubmit>
+					</Form>,
+					document.body,
+				)}
+			</Form>,
+		)
+
+		await act(async () => {
+			fireEvent.submit(getSlot<HTMLFormElement>(container, 'form'))
+		})
+
+		expect(screen.getByRole('textbox', { name: 'Note' })).not.toHaveAttribute('readonly')
+
+		expect(screen.getByRole('button', { name: 'Save note' })).not.toHaveAttribute('aria-disabled')
+
+		fireEvent.change(getSlot(document.body, 'contract-write'), { target: { value: 'b' } })
+
+		expect(getFieldProbe('note').textContent).toBe('b')
+
+		await act(async () => {
+			pending.resolve()
+		})
+	})
+
+	it('keeps a Form in a portal of a Form locked under a read-only Fieldset', () => {
+		renderUI(
+			<Form defaultValues={{ name: 'Ada' }} onSubmit={() => {}}>
+				<Fieldset readOnly>
+					{createPortal(
+						<Form defaultValues={{ note: 'a' }} onSubmit={() => {}}>
+							<Input name="note" aria-label="Note" />
+							<ContractWrite name="note" />
+							<FieldProbe name="note" />
+						</Form>,
+						document.body,
+					)}
+				</Fieldset>
+			</Form>,
+		)
+
+		expect(screen.getByRole('textbox', { name: 'Note' })).toHaveAttribute('readonly')
+
+		fireEvent.change(getSlot(document.body, 'contract-write'), { target: { value: 'b' } })
+
+		expect(getFieldProbe('note').textContent).toBe('a')
 	})
 
 	it('leaves the controls of an enabled Fieldset enabled', () => {
@@ -931,6 +1073,25 @@ function ContractWrite({ name }: { name: string }) {
 			data-slot="contract-write"
 			value={String(field?.value ?? '')}
 			onChange={(event) => field?.setValue(event.target.value)}
+		/>
+	)
+}
+
+/** A bound value control with no read-only state. Only the lock of `useFormValue` refuses its write. */
+function ValueWrite({
+	name,
+	onValueChange,
+}: {
+	name: string
+	onValueChange: (value: string | null) => void
+}) {
+	const { value, setValue } = useFormValue<string>(name, { onValueChange })
+
+	return (
+		<input
+			data-slot="value-write"
+			value={value ?? ''}
+			onChange={(event) => setValue(event.target.value)}
 		/>
 	)
 }

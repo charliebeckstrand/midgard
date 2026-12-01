@@ -15,7 +15,7 @@ import { Input } from '../../components/input'
 import { Radio, RadioField, RadioGroup } from '../../components/radio'
 import { Select, SelectLabel, SelectOption } from '../../components/select'
 import { Textarea } from '../../components/textarea'
-import { ControlLockContext, useControlLock } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
@@ -271,9 +271,6 @@ export function ChatAction({ part, className }: ChatActionProps) {
 
 	const answer = useChatAction()
 
-	// A block in a locked scope stays locked, also when the message takes an answer.
-	const lockedByAncestor = useControlLock()
-
 	const headingId = useId()
 
 	// Null until the first open, so an ask that nobody opens pays for no panel.
@@ -315,7 +312,7 @@ export function ChatAction({ part, className }: ChatActionProps) {
 	// block opens only the review, which changes nothing, so the panel stays live.
 	return (
 		<>
-			<ControlLockContext value={lockedByAncestor || answer === undefined}>
+			<ControlScope locked={answer === undefined}>
 				{result === undefined ? (
 					<Stack ref={askRef} data-slot="chat-action" gap="md" align="start" className={className}>
 						<Heading id={headingId} level={ACTION_HEADING_LEVEL}>
@@ -349,7 +346,7 @@ export function ChatAction({ part, className }: ChatActionProps) {
 						className={className}
 					/>
 				)}
-			</ControlLockContext>
+			</ControlScope>
 			{panel !== null && (
 				<ChatPanel
 					open={panel.open}

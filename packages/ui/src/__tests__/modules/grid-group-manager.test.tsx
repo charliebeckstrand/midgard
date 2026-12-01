@@ -26,7 +26,7 @@ import {
 	groupManagerAnnouncements,
 } from '../../modules/grid/grid-group-manager'
 import { GridManagerGrip } from '../../modules/grid/grid-manager-grip'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { intlEn } from '../../primitives/intl/intl-catalog'
 import { act, fireEvent, renderUI, screen } from '../helpers'
 import { lift } from '../helpers/sortable-harness'
@@ -842,7 +842,7 @@ describe('GridGroupManager under a lock', () => {
 		const onOrderChange = vi.fn()
 
 		const manager = (locked: boolean) => (
-			<ControlLockContext value={locked}>
+			<ControlScope locked={locked}>
 				<GridGroupManager
 					groups={[{ id: 'one', title: 'One', columns: ['first'] }]}
 					onGroupsChange={onGroupsChange}
@@ -857,7 +857,7 @@ describe('GridGroupManager under a lock', () => {
 					onOrderChange={onOrderChange}
 					reorderable
 				/>
-			</ControlLockContext>
+			</ControlScope>
 		)
 
 		const { rerender } = renderUI(manager(false))

@@ -11,7 +11,7 @@ import {
 	KanbanColumnHeader,
 	KanbanColumnTitle,
 } from '../../modules/kanban'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { intlEn } from '../../primitives/intl/intl-catalog'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import {
@@ -777,18 +777,18 @@ describe('Kanban keyboard reorder', () => {
 		const onReorder = vi.fn()
 
 		const { container, rerender } = renderUI(
-			<ControlLockContext value={false}>
+			<ControlScope locked={false}>
 				<KeyboardBoard onReorder={onReorder} />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		// A lift that the lock finds ends, so the next arrow moves no card.
 		const handle = liftedCard(container)
 
 		rerender(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<KeyboardBoard onReorder={onReorder} />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		expect(handle).toHaveAttribute('aria-disabled', 'true')
@@ -1192,17 +1192,17 @@ describe('KanbanCardMenu', () => {
 		const onReorder = vi.fn()
 
 		const { container, rerender } = renderUI(
-			<ControlLockContext value={false}>
+			<ControlScope locked={false}>
 				<MenuBoard onReorder={onReorder} />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		const user = await openMenu(container, 'a')
 
 		rerender(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<MenuBoard onReorder={onReorder} />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		await user.click(screen.getByRole('menuitem', { name: 'Move to “Done”' }))

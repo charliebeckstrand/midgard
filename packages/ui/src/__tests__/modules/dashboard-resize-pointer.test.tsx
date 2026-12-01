@@ -9,7 +9,7 @@ import {
 	type DashboardLayoutItem,
 	DashboardTile,
 } from '../../modules/dashboard'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { fireEvent, getSlot, renderUI, screen } from '../helpers'
 import { stubCanvasWidth, useControlledLayout } from '../helpers/dashboard-board'
 
@@ -36,7 +36,7 @@ function Board({
 	spies: Spies
 }) {
 	return (
-		<ControlLockContext value={locked}>
+		<ControlScope locked={locked}>
 			<Dashboard
 				aria-label="Board"
 				editing={editing}
@@ -46,7 +46,7 @@ function Board({
 			>
 				<DashboardTile id="a" title="Revenue" minWidth={0} />
 			</Dashboard>
-		</ControlLockContext>
+		</ControlScope>
 	)
 }
 

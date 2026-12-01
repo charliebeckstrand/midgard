@@ -5,12 +5,7 @@ import { ControlTargetsContext } from '../../../components/control/context'
 import { cn } from '../../../core/cn'
 import { useA11yAnnouncements } from '../../../hooks/a11y/use-a11y-announcements'
 import { useControllable } from '../../../hooks/use-controllable'
-import {
-	ControlDisabledContext,
-	ControlLockContext,
-	useControlDisabled,
-	useControlLock,
-} from '../../../primitives/control/context'
+import { ControlScope } from '../../../primitives/control/context'
 import { type FormActions, FormProvider } from '../../../primitives/form/context'
 import { useIntl } from '../../../primitives/intl/context'
 import { k } from '../../../recipes/kata/form-filters'
@@ -25,12 +20,7 @@ import {
 } from '../engine/form-filters'
 import type { FormFiltersLayout } from '../engine/types'
 import { useFormStore } from '../use-form-store'
-import {
-	FormFiltersContext,
-	type FormFiltersContextValue,
-	FormFiltersNameContext,
-	useFormOuterLock,
-} from './context'
+import { FormFiltersContext, type FormFiltersContextValue, FormFiltersNameContext } from './context'
 
 type FilterValue = Record<string, unknown>
 
@@ -191,16 +181,6 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 		[filterValue, setValue, handleClear, activeCount, clearable, layout],
 	)
 
-	const disabledByAncestor = useControlDisabled()
-
-	// Inside a Form, the bar takes the lock outside the Form, so it escapes only
-	// the submit lock. Outside a Form, it keeps the lock that it sits in.
-	const lockedByScope = useControlLock()
-
-	const lockedOutsideForm = useFormOuterLock()
-
-	const locked = lockedOutsideForm ?? lockedByScope
-
 	return (
 		<FormFiltersContext value={context}>
 			<FormFiltersNameContext value={name}>
@@ -214,14 +194,13 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 					tabIndex={-1}
 					className={cn(k().base, className)}
 				>
-					<FormProvider store={store} actions={formActions} resets={resets} locked={locked}>
-						{/* A bar inside a Form holds its own fields. It escapes the submit lock
-						of the Form, and keeps its fields out of the targets of its summary. A
-						disabled bar disables the Control cascade, as a Fieldset does. */}
+					<FormProvider store={store} actions={formActions} resets={resets}>
+						{/* A bar inside a Form holds its own fields. Its own provider has no
+						submit, so the submit lock of the Form does not reach them, and it keeps
+						its fields out of the targets of its summary. A disabled bar disables
+						the Control cascade, as a Fieldset does. */}
 						<ControlTargetsContext value={undefined}>
-							<ControlDisabledContext value={disabledByAncestor || props.disabled === true}>
-								<ControlLockContext value={locked}>{children}</ControlLockContext>
-							</ControlDisabledContext>
+							<ControlScope disabled={props.disabled}>{children}</ControlScope>
 						</ControlTargetsContext>
 					</FormProvider>
 				</fieldset>

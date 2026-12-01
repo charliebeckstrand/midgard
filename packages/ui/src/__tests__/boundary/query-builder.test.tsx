@@ -13,7 +13,7 @@ import {
 } from '../../modules/query'
 import { findBuiltInOperator } from '../../modules/query/engine/query-operators'
 import { QueryBuilderRuleValue } from '../../modules/query/query-builder'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { PortalContext } from '../../primitives/portal/context'
 import {
 	allBySlot,
@@ -458,9 +458,9 @@ describe('QueryBuilderGroup', () => {
 		const tree = createGroup('and', [createRule(fields[0]), createRule(fields[0])])
 
 		renderUI(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<QueryBuilder fields={fields} value={tree} onValueChange={onChange} />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		const or = screen.getByRole('radio', { name: 'OR' })
@@ -482,7 +482,7 @@ describe('QueryBuilderGroup', () => {
 		},
 		{
 			lock: 'a locked scope',
-			render: (node: ReactElement) => <ControlLockContext value>{node}</ControlLockContext>,
+			render: (node: ReactElement) => <ControlScope locked>{node}</ControlScope>,
 			props: {},
 		},
 	])('under $lock', ({ render, props }) => {
@@ -548,14 +548,14 @@ describe('QueryBuilderGroup', () => {
 		const onChange = vi.fn()
 
 		renderUI(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<QueryBuilder
 					fields={fields}
 					value={createGroup('and', [createRule(fields[0])])}
 					onValueChange={onChange}
 					readOnly={false}
 				/>
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		expect(screen.getByRole('button', { name: 'Remove rule' })).toHaveAttribute(

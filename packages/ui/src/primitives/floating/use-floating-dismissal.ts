@@ -19,6 +19,7 @@ import {
 	referenceOpenedWithin,
 } from '../../utilities/floating-portal-registry'
 import { isScrollbarPress } from '../../utilities/scrollbar-press'
+import { notifyOverlaySignal } from '../overlay/overlay-signal'
 import { referenceElement } from './use-floating-panel'
 
 /** Ref shape {@link isOutsidePress} needs from a floating panel's `refs`. @internal */
@@ -172,6 +173,22 @@ function isPressInNested(floating: Element, target: Node, refs: FloatingOutsideP
 }
 
 /**
+ * Sends the overlay signal while `active`, as an `Overlay` does when it opens.
+ * An open tooltip closes on the signal. The `source` is the floating root of the
+ * surface, so the signal does not close the surface itself. The cleanup tells
+ * the listeners that the surface closed.
+ *
+ * @internal
+ */
+function useFloatingOverlaySignal(active: boolean, source: object): void {
+	useEffect(() => {
+		if (!active) return
+
+		return notifyOverlaySignal(source)
+	}, [active, source])
+}
+
+/**
  * The popup role that floating-ui stamps on the floating element, with the
  * `aria-haspopup`, `aria-controls`, and `aria-expanded` of the reference.
  *
@@ -201,6 +218,10 @@ type FloatingDismissalOptions = {
  * element" escape hatch. It spares any outside press when another modal marks
  * sibling elements `inert`, which is the case inside a Dialog or a Sheet.
  *
+ * Each open layer of the dismiss stack also sends the overlay signal, so an
+ * open tooltip closes when the surface opens. A tooltip is not a layer, so it
+ * sends no signal. An interactive tooltip that holds a control is a layer.
+ *
  * Dismissals go through `context.onOpenChange`, so the close reason gets to the
  * focus return of `useFloatingPanel` and to the `openchange` listeners of
  * floating-ui. The `'escape-key'` reason arms the re-open block of `useFocus`.
@@ -215,10 +236,12 @@ export function useFloatingDismissal(
 ): { dismiss: ElementProps; role: ElementProps } {
 	const dismiss = useDismiss(context, { escapeKey: false, outsidePress: false })
 
+	const layered = roleProp !== 'tooltip'
+
 	useEscapeLayer({
 		open: context.open,
 		enabled: dismissable,
-		layered: roleProp !== 'tooltip',
+		layered,
 		onDismiss: (event) => context.onOpenChange(false, event, 'escape-key'),
 	})
 
@@ -227,6 +250,8 @@ export function useFloatingDismissal(
 	useFloatingPortalReference(context, refs)
 
 	useFloatingOutsidePress(context, refs, context.open && dismissable)
+
+	useFloatingOverlaySignal(context.open && dismissable && layered, context.dataRef)
 
 	// `enabled: false` keeps the Hook call unconditional (rules of hooks), and
 	// gives no role props to a component that owns its roles.

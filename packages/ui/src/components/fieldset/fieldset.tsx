@@ -2,12 +2,7 @@
 
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import {
-	ControlDisabledContext,
-	ControlLockContext,
-	useControlDisabled,
-	useControlLock,
-} from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { k } from '../../recipes/kata/fieldset'
 
 /** Props for {@link Fieldset}: the `readOnly` group lock, plus the native `<fieldset>` attributes. */
@@ -32,20 +27,15 @@ export type FieldsetProps = {
  * in a disabled Fieldset stays disabled, as in HTML.
  *
  * A read-only Fieldset locks its scope, as a `Form` does while it submits. Each
- * field keeps the focus and its value, but the user cannot change the value. A
+ * field keeps the focus and its value, but the user cannot change the value, and
+ * the setter of a bound field refuses each write. A
  * Fieldset in a locked scope stays locked, so `readOnly={false}` does not
  * unlock a `Form` that submits.
  */
 export function Fieldset({ className, readOnly, ...props }: FieldsetProps) {
-	const disabledByAncestor = useControlDisabled()
-
-	const lockedByAncestor = useControlLock()
-
 	return (
-		<ControlDisabledContext value={disabledByAncestor || props.disabled === true}>
-			<ControlLockContext value={lockedByAncestor || readOnly === true}>
-				<fieldset data-slot="fieldset" className={cn(k().base, className)} {...props} />
-			</ControlLockContext>
-		</ControlDisabledContext>
+		<ControlScope locked={readOnly} disabled={props.disabled}>
+			<fieldset data-slot="fieldset" className={cn(k().base, className)} {...props} />
+		</ControlScope>
 	)
 }
