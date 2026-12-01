@@ -1,0 +1,145 @@
+'use client'
+
+import { type RefObject, type UIEvent, useEffect, useRef, useState } from 'react'
+import { useStableEvent } from '../../hooks/use-stable-event'
+import { type ChatPinEvent, INITIAL_PIN, transitionPin } from './engine/chat-transcript-pin'
+
+/**
+ * How near the end, in pixels, the transcript counts as at its end. It is the
+ * default `scrollEndThreshold` of virtual-core, so the pin and the end anchor of
+ * the window agree. @internal
+ */
+const END_THRESHOLD = 1
+
+/** Whether the scroll of `element` is at its end. A missing element counts as at its end. @internal */
+function isAtEnd(element: HTMLElement | null): boolean {
+	if (!element) return true
+
+	return element.scrollHeight - element.clientHeight - element.scrollTop <= END_THRESHOLD
+}
+
+/** Options for {@link useChatTranscriptPin}. @internal */
+type ChatTranscriptPinOptions = {
+	/** The scroll element of the transcript. */
+	containerRef: RefObject<HTMLDivElement | null>
+	/** The element that holds the rows and the spacers. Its resize moves the end. */
+	contentRef: RefObject<HTMLDivElement | null>
+	/** Scrolls to the end of the newest row: a jump with no behavior, else with the behavior. */
+	goToEnd: (behavior?: 'auto' | 'smooth') => void
+	/** The behavior of a glide: `smooth`, or `auto` when the reader asks for reduced motion. */
+	follow: 'auto' | 'smooth'
+}
+
+/**
+ * The pin of a ChatTranscript: whether it follows its end. The rules are
+ * {@link transitionPin}. This hook reads the DOM, sends each event to the
+ * rules, and runs the scroll that each transition returns. The state has one
+ * writer, `send`, which also gives `pinned` to the render.
+ *
+ * @returns `pinned`; `onScroll` for the scroll element; `open`, to call once
+ *   when the first window holds rows; `arrive`, to call when new rows come at
+ *   the end; and `goToNewest`, for the button that goes to the newest message.
+ * @internal
+ */
+export function useChatTranscriptPin({
+	containerRef,
+	contentRef,
+	goToEnd,
+	follow,
+}: ChatTranscriptPinOptions) {
+	const state = useRef(INITIAL_PIN)
+
+	const [pinned, setPinned] = useState(INITIAL_PIN.pinned)
+
+	const scrollToEnd = useStableEvent(goToEnd)
+
+	const send = useStableEvent((event: ChatPinEvent) => {
+		const transition = transitionPin(state.current, event)
+
+		state.current = transition.state
+
+		setPinned(transition.state.pinned)
+
+		if (transition.scroll === 'jump') scrollToEnd()
+		else if (transition.scroll === 'glide') scrollToEnd(follow)
+	})
+
+	// The input of the reader. A trackpad sends wheel events toward the end after
+	// the scroll stops there. These events move nothing, and no scroll event
+	// clears them, so only a wheel toward the start counts. A press on the
+	// scroll itself, not on a row, is a press on the scrollbar.
+	useEffect(() => {
+		const element = containerRef.current
+
+		if (!element) return
+
+		const read = () => send({ type: 'read' })
+
+		const wheel = (event: WheelEvent) => {
+			if (event.deltaY < 0) read()
+		}
+
+		const press = (event: PointerEvent) => {
+			if (event.target === element) read()
+		}
+
+		element.addEventListener('wheel', wheel, { passive: true })
+		element.addEventListener('touchmove', read, { passive: true })
+		element.addEventListener('keydown', read)
+		element.addEventListener('pointerdown', press)
+
+		return () => {
+			element.removeEventListener('wheel', wheel)
+			element.removeEventListener('touchmove', read)
+			element.removeEventListener('keydown', read)
+			element.removeEventListener('pointerdown', press)
+		}
+	}, [containerRef, send])
+
+	// A row that grows, a window that changes its spacers, and a viewport that
+	// changes its height all move the end with no `scroll` event.
+	useEffect(() => {
+		const element = containerRef.current
+
+		const content = contentRef.current
+
+		if (!element || !content) return
+
+		const observer = new ResizeObserver(() =>
+			send({ type: 'settle', atEnd: isAtEnd(containerRef.current) }),
+		)
+
+		observer.observe(element)
+
+		observer.observe(content)
+
+		return () => observer.disconnect()
+	}, [containerRef, contentRef, send])
+
+	// A stable event, since it goes through `composeEventHandlers`.
+	const onScroll = useStableEvent((event: UIEvent<HTMLDivElement>) => {
+		const element = event.currentTarget
+
+		send({ type: 'scroll', top: element.scrollTop, atEnd: isAtEnd(element) })
+	})
+
+	// The browser reports the first jump at the next frame. A scroll of the
+	// reader before then is measured from here, not from the top.
+	const open = useStableEvent(() => {
+		scrollToEnd()
+
+		send({ type: 'open', top: containerRef.current?.scrollTop ?? 0 })
+	})
+
+	const smooth = follow === 'smooth'
+
+	const arrive = useStableEvent((sent: boolean) =>
+		send({ type: 'arrive', sent, atEnd: isAtEnd(containerRef.current), smooth }),
+	)
+
+	const goToNewest = useStableEvent(() =>
+		send({ type: 'newest', atEnd: isAtEnd(containerRef.current), smooth }),
+	)
+
+	return { pinned, onScroll, open, arrive, goToNewest }
+}
