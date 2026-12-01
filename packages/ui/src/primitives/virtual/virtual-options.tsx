@@ -62,8 +62,9 @@ export type VirtualOptionsProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
 	 * `CommandPalette`) moves through the items by these ids, so the arrow keys
 	 * and type-ahead reach an option outside the rendered window. The id is also
 	 * the key of the row and of its measured height, so a height stays with its
-	 * option when the list filters. The list reads the ids again when `items`
-	 * changes, and not when only this function changes.
+	 * option when the list filters. The list reads the ids again on each change
+	 * of `items` or of this function. It keeps the prior ids while they are the
+	 * same, so an inline function does not lay out the rows again.
 	 */
 	getOptionId: (item: T, index: number) => string
 	/** Whether the option at `index` is disabled; a registered item source skips it during navigation. */
