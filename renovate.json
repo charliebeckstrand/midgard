@@ -8,7 +8,9 @@
 	"minimumReleaseAge": "3 days",
 	"prConcurrentLimit": 5,
 	"lockFileMaintenance": {
+		"description": "The new lockfile often holds a version younger than minimumReleaseAge, so the branch waits on the stability check for up to 3 days. With the default rebase, each push to main in that time rebases the branch and starts a full CI run. Branch protection does not require an up-to-date branch, so a rebase is necessary only for a conflict.",
 		"enabled": true,
+		"rebaseWhen": "conflicted",
 		"automerge": true,
 		"platformAutomerge": false,
 		"schedule": ["before 6am on the first day of the month"]
