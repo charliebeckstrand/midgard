@@ -114,6 +114,10 @@ export type GlyphIconName =
  * props that it gets to the `<svg>` that it renders, as the `icon` of `Icon`
  * must.
  *
+ * A glyph with no name (no `aria-label`, `aria-labelledby`, or `role`) gives
+ * the element `aria-hidden="true"`, as Lucide does for its own icons. An
+ * element that forwards its props is then hidden as decoration.
+ *
  * @example
  *   <UIProvider icons={{ X: <FontAwesomeIcon icon={faXmark} /> }}>
  */

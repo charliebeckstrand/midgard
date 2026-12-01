@@ -16,7 +16,7 @@ The integration point that an app mounts once in its client providers. The serve
 |---|---|
 | `UIProvider` | App-root integration point: the framework link, the default portal container, the current `pathname`, and the `icons` that replace the Lucide defaults of ui. It mounts the hosts of `useConfirm` and `useToast`. Put `LocaleProvider` above it. |
 | `UIProviderProps` *(type)* | Props for `UIProvider`. |
-| `GlyphIcons` *(type)* | The icons that an app gives in place of the Lucide defaults, by the Lucide name of each glyph, such as `{ X: <FontAwesomeIcon icon={faXmark} /> }`. Each value is an element that forwards `className` and `style` to its `<svg>`. It does not get the drawing props of Lucide, such as `strokeWidth` and `size`. A nested provider merges its icons over the outer icons. |
+| `GlyphIcons` *(type)* | The icons that an app gives in place of the Lucide defaults, by the Lucide name of each glyph, such as `{ X: <FontAwesomeIcon icon={faXmark} /> }`. Each value is an element that forwards `className`, `style`, and ARIA attributes to its `<svg>`. It does not get the drawing props of Lucide, such as `strokeWidth` and `size`. A glyph with no `aria-label`, `aria-labelledby`, or `role` gives it `aria-hidden="true"`. A nested provider merges its icons over the outer icons. |
 | `GlyphIconName` *(type)* | The Lucide name of a glyph that ui draws, a key of `GlyphIcons`. |
 | `CurrentPathMatch` *(type)* | How an item `href` matches the `pathname`: `exact`, or `prefix` to also match each path under the `href`. |
 | `useLink` | Reads the app-registered framework link component from `<UIProvider>`. |

@@ -122,14 +122,12 @@ export function ColorSwatches({ swatches }: ColorSwatchesProps) {
 							<Glyph
 								icon={Check}
 								data-slot="color-swatch-halo"
-								aria-hidden="true"
 								className={k().swatch.halo}
 								strokeWidth={6}
 							/>
 							<Glyph
 								icon={Check}
 								data-slot="color-swatch-check"
-								aria-hidden="true"
 								className={k().swatch.check}
 								strokeWidth={3}
 							/>

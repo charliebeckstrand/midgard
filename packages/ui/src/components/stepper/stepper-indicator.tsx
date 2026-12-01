@@ -28,10 +28,7 @@ export function StepperIndicator({ className, children, ...props }: StepperIndic
 	const { state } = useStepperStep()
 
 	const content =
-		children ??
-		(state === 'completed' && (
-			<Glyph icon={Check} aria-hidden="true" className={slots.indicator.check} />
-		))
+		children ?? (state === 'completed' && <Glyph icon={Check} className={slots.indicator.check} />)
 
 	return (
 		<span data-slot="stepper-indicator" className={cn(slots.indicator.base, className)} {...props}>

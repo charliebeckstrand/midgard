@@ -92,9 +92,7 @@ function OptionImpl({
 
 	// A bare `<Glyph icon={Check}>` sized from the recipe's icon scale: this primitive
 	// never imports `<Icon>` from `components/`.
-	const checkIcon = (
-		<Glyph icon={Check} aria-hidden="true" data-slot="icon" className={cn(slots.check)} />
-	)
+	const checkIcon = <Glyph icon={Check} data-slot="icon" className={cn(slots.check)} />
 
 	return (
 		<div
