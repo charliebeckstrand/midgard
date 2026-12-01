@@ -46,6 +46,12 @@ const slide = {
  * overflow again. Thus an outline, a ring, or a shadow at the edge of the
  * content shows in full at rest.
  *
+ * The clip is `overflow: clip`, not `hidden`. A `hidden` panel is a scroll
+ * container, and the browser can scroll it. For example, a row with
+ * `scroll-initial-target` in the panel became the initial target of the new
+ * container, so the content moved up in the panel as it closed. A `clip`
+ * panel is not a scroll container, so its content cannot move.
+ *
  * Motion cannot animate `overflow`, so it sets each value immediately. It
  * applies `transitionEnd` only when all the animations of the target land. A
  * target that a new target stops does not land, so an open that a close stops
@@ -55,9 +61,9 @@ const slide = {
 function clip<P extends { initial: object; animate: object; exit: object }>(preset: P) {
 	return {
 		...preset,
-		initial: { ...preset.initial, overflow: 'hidden' },
-		animate: { ...preset.animate, overflow: 'hidden', transitionEnd: { overflow: '' } },
-		exit: { ...preset.exit, overflow: 'hidden' },
+		initial: { ...preset.initial, overflow: 'clip' },
+		animate: { ...preset.animate, overflow: 'clip', transitionEnd: { overflow: '' } },
+		exit: { ...preset.exit, overflow: 'clip' },
 	} as const
 }
 

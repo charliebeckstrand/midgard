@@ -115,7 +115,7 @@ describe('the clip of a Collapse panel (real Motion)', () => {
 
 			expect(steps.length).toBeGreaterThan(0)
 
-			expect(steps.filter((sample) => sample.overflow !== 'hidden')).toEqual([])
+			expect(steps.filter((sample) => sample.overflow !== 'clip')).toEqual([])
 		},
 	)
 
@@ -164,7 +164,51 @@ describe('the clip of a Collapse panel (real Motion)', () => {
 
 			expect(steps.length).toBeGreaterThan(0)
 
-			expect(steps.filter((sample) => sample.overflow !== 'hidden')).toEqual([])
+			expect(steps.filter((sample) => sample.overflow !== 'clip')).toEqual([])
+		},
+	)
+})
+
+describe('the clip of a Collapse panel and the scroll of its content (real Motion)', () => {
+	it.each(['fade', 'slide'] as const)(
+		'does not scroll a %s panel to an initial scroll target while it closes',
+		async (animate) => {
+			renderUI(
+				<Collapse animate={animate} mount="always" defaultOpen>
+					<CollapseTrigger>Toggle</CollapseTrigger>
+					<CollapsePanel>
+						<div style={{ height: 300 }} />
+						<a href="#target" style={{ display: 'block', scrollInitialTarget: 'nearest' }}>
+							Target
+						</a>
+					</CollapsePanel>
+				</Collapse>,
+			)
+
+			const scrolls: number[] = []
+
+			const closing = sampleMotionFrames(
+				() => {
+					const node = document.querySelector(PANEL)
+
+					if (!node || getComputedStyle(node).display === 'none') return true
+
+					scrolls.push(node.scrollTop)
+
+					return false
+				},
+				(finished) => finished,
+				{ deadline: budget(5000) },
+			)
+
+			await toggle()
+
+			await closing
+
+			expect(scrolls.length).toBeGreaterThan(0)
+
+			// A scroll container would take the target as its initial target, and scroll to it.
+			expect(scrolls.filter((scroll) => scroll !== 0)).toEqual([])
 		},
 	)
 })
