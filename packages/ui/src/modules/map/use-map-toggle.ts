@@ -2,7 +2,7 @@
 
 import { type RefObject, useEffect, useState } from 'react'
 import { type ControllableBinding, useControllableBinding } from '../../hooks/use-controllable'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { sameOptionalMembers } from '../../utilities/same-elements'
@@ -79,9 +79,7 @@ export function useMapToggle(
 
 	const [focus, setFocus] = useState<string | null>(null)
 
-	const reducedMotion = usePrefersReducedMotion()
-
-	const washes = animate && !reducedMotion
+	const readReducedMotion = usePrefersReducedMotionReader()
 
 	// The restore whose wash holds the emphasis off, or `null` for no hold. Each
 	// toggle that restores an entry sets a new token, so the effect below reads
@@ -113,7 +111,7 @@ export function useMapToggle(
 
 		setHidden((prev) => toggleItem(prev, id))
 
-		if (!washes || !restoring) return
+		if (!animate || readReducedMotion() || !restoring) return
 
 		setWashing({ id })
 	})

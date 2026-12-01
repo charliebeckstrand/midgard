@@ -2,7 +2,7 @@
 
 import { animate, type ValueAnimationTransition } from 'motion'
 import { useEffect, useEffectEvent, useRef } from 'react'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useTimeout } from '../../hooks/use-timeout'
 import { k } from '../../recipes/kata/hold-button'
 
@@ -53,9 +53,9 @@ export function useHoldButtonGesture({
 	// The fill animates unconditionally: it gates an irreversible action in
 	// real time (WCAG 2.3.3 essential exception). The snap-back reset is
 	// decorative and collapses to an instant under prefers-reduced-motion.
-	const reduceMotion = usePrefersReducedMotion()
+	const readReducedMotion = usePrefersReducedMotionReader()
 
-	const reset = reduceMotion ? k.motion.instant : k.motion.reset
+	const resetTransition = () => (readReducedMotion() ? k.motion.instant : k.motion.reset)
 
 	// A new animation of the fill takes over from the one that runs, from the
 	// scale that the fill paints now. Motion reads the first scale from the
@@ -110,7 +110,7 @@ export function useHoldButtonGesture({
 
 			detachGuards()
 
-			setFill(0, reset)
+			setFill(0, resetTransition())
 
 			onHoldComplete?.()
 		}, duration)
@@ -127,7 +127,7 @@ export function useHoldButtonGesture({
 
 		detachGuards()
 
-		setFill(0, reset)
+		setFill(0, resetTransition())
 
 		onHoldCancel?.()
 

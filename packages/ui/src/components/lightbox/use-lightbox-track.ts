@@ -5,7 +5,7 @@ import { type MouseEvent, type PointerEvent, type RefObject, useRef } from 'reac
 import { flushSync } from 'react-dom'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { isTouchFollowOnTap } from '../../primitives/touch/use-touch-tap'
 import { k } from '../../recipes/kata/lightbox'
@@ -304,7 +304,7 @@ export function useLightboxTrack(
 		dimmed,
 	}: LightboxTrackOptions,
 ): LightboxTrack {
-	const reduceMotion = usePrefersReducedMotion()
+	const readReducedMotion = usePrefersReducedMotionReader()
 
 	// The travel that the track paints now, in px.
 	const travel = useRef(0)
@@ -406,7 +406,7 @@ export function useLightboxTrack(
 
 		if (!track || travel.current === 0) return
 
-		if (reduceMotion) rest(track)
+		if (readReducedMotion()) rest(track)
 		else slide(track, 0, 0, () => rest(track))
 	}
 
@@ -472,7 +472,7 @@ export function useLightboxTrack(
 			return
 		}
 
-		if (reduceMotion) {
+		if (readReducedMotion()) {
 			land(direction)
 
 			return
@@ -558,7 +558,7 @@ export function useLightboxTrack(
 			lower()
 		}
 
-		if (reduceMotion) {
+		if (readReducedMotion()) {
 			finish()
 
 			return

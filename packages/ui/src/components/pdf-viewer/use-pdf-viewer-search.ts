@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { foldText } from '../../core/fold-text'
 import type { Color } from '../../core/recipe/colors'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { resolveOption } from '../../utilities/resolve-option'
@@ -356,7 +356,7 @@ export function usePdfViewerSearch({
 	 */
 	const revealedRef = useRef<string | null>(null)
 
-	const reduceMotion = usePrefersReducedMotion()
+	const readReducedMotion = usePrefersReducedMotionReader()
 
 	const reveal = useCallback(
 		(layer: HTMLElement | null) => {
@@ -374,10 +374,10 @@ export function usePdfViewerSearch({
 			scrollWithin(node, {
 				block: 'nearest',
 				inline: 'nearest',
-				behavior: reduceMotion ? 'auto' : 'smooth',
+				behavior: readReducedMotion() ? 'auto' : 'smooth',
 			})
 		},
-		[currentKey, reduceMotion],
+		[currentKey, readReducedMotion],
 	)
 
 	const hits: PdfViewerSearchHit[] = []

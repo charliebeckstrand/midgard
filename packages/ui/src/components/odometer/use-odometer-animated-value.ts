@@ -3,7 +3,7 @@
 import { animate } from 'motion'
 import { type MotionValue, useMotionValue } from 'motion/react'
 import { useEffect, useEffectEvent } from 'react'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 
 type AnimatedValueOptions = {
 	value: number
@@ -66,11 +66,11 @@ export function useOdometerAnimatedValue({
 
 	// `animate()` runs outside any MotionConfig; the hook reads the OS preference
 	// directly and snaps to the target value under reduced motion (WCAG 2.3.3).
-	const reduceMotion = usePrefersReducedMotion()
+	const readReducedMotion = usePrefersReducedMotionReader()
 
 	// A duration of 0 or less asks for no tween, as reduced motion does. The flag
 	// is a dependency, so a change to it snaps a running tween.
-	const instant = duration <= 0 || reduceMotion
+	const untimed = duration <= 0
 
 	// An effect event reads the newest `duration` but is not a dependency, so a
 	// new length does not restart a running tween.
@@ -82,7 +82,7 @@ export function useOdometerAnimatedValue({
 	useEffect(() => {
 		if (display.get() === value) return
 
-		if (instant) {
+		if (untimed || readReducedMotion()) {
 			display.jump(value)
 
 			return
@@ -96,7 +96,7 @@ export function useOdometerAnimatedValue({
 		})
 
 		return () => controls.stop()
-	}, [display, value, instant])
+	}, [display, value, untimed, readReducedMotion])
 
 	return display
 }

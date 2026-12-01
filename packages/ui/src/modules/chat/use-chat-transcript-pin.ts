@@ -1,6 +1,7 @@
 'use client'
 
 import { type RefObject, type UIEvent, useEffect, useRef, useState } from 'react'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { type ChatPinEvent, INITIAL_PIN, transitionPin } from './engine/chat-transcript-pin'
 
@@ -26,15 +27,14 @@ type ChatTranscriptPinOptions = {
 	contentRef: RefObject<HTMLDivElement | null>
 	/** Scrolls to the end of the newest row: a jump with no behavior, else with the behavior. */
 	goToEnd: (behavior?: 'auto' | 'smooth') => void
-	/** The behavior of a glide: `smooth`, or `auto` when the reader asks for reduced motion. */
-	follow: 'auto' | 'smooth'
 }
 
 /**
  * The pin of a ChatTranscript: whether it follows its end. The rules are
  * {@link transitionPin}. This hook reads the DOM, sends each event to the
  * rules, and runs the scroll that each transition returns. The state has one
- * writer, `send`, which also gives `pinned` to the render.
+ * writer, `send`, which also gives `pinned` to the render. A glide is smooth,
+ * and it jumps when the reader asks for reduced motion.
  *
  * @returns `pinned`; `onScroll` for the scroll element; `open`, to call once
  *   when the first window holds rows; `arrive`, to call when new rows come at
@@ -45,8 +45,9 @@ export function useChatTranscriptPin({
 	containerRef,
 	contentRef,
 	goToEnd,
-	follow,
 }: ChatTranscriptPinOptions) {
+	const readReducedMotion = usePrefersReducedMotionReader()
+
 	const state = useRef(INITIAL_PIN)
 
 	const [pinned, setPinned] = useState(INITIAL_PIN.pinned)
@@ -61,7 +62,7 @@ export function useChatTranscriptPin({
 		setPinned(transition.state.pinned)
 
 		if (transition.scroll === 'jump') scrollToEnd()
-		else if (transition.scroll === 'glide') scrollToEnd(follow)
+		else if (transition.scroll === 'glide') scrollToEnd(readReducedMotion() ? 'auto' : 'smooth')
 	})
 
 	// The input of the reader. A trackpad sends wheel events toward the end after
@@ -131,14 +132,17 @@ export function useChatTranscriptPin({
 		send({ type: 'open', top: containerRef.current?.scrollTop ?? 0 })
 	})
 
-	const smooth = follow === 'smooth'
-
 	const arrive = useStableEvent((sent: boolean) =>
-		send({ type: 'arrive', sent, atEnd: isAtEnd(containerRef.current), smooth }),
+		send({
+			type: 'arrive',
+			sent,
+			atEnd: isAtEnd(containerRef.current),
+			smooth: !readReducedMotion(),
+		}),
 	)
 
 	const goToNewest = useStableEvent(() =>
-		send({ type: 'newest', atEnd: isAtEnd(containerRef.current), smooth }),
+		send({ type: 'newest', atEnd: isAtEnd(containerRef.current), smooth: !readReducedMotion() }),
 	)
 
 	return { pinned, onScroll, open, arrive, goToNewest }
