@@ -1,5 +1,6 @@
 import { act } from '@testing-library/react'
 import type { ReactElement } from 'react'
+import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Combobox } from '../../components/combobox'
@@ -356,6 +357,64 @@ describe('Fieldset', () => {
 		await act(async () => {
 			pending.resolve()
 		})
+	})
+
+	// A Form in a portal of another Form holds its own fields, as a filter bar does.
+	it('leaves a Form in a portal of a submitting Form live', async () => {
+		const pending = deferred()
+
+		const { container } = renderUI(
+			<Form defaultValues={{ name: 'Ada' }} onSubmit={() => pending.promise}>
+				{createPortal(
+					<Form defaultValues={{ note: 'a' }} onSubmit={() => {}}>
+						<Input name="note" aria-label="Note" />
+						<ContractWrite name="note" />
+						<FieldProbe name="note" />
+						<FormSubmit>Save note</FormSubmit>
+					</Form>,
+					document.body,
+				)}
+			</Form>,
+		)
+
+		await act(async () => {
+			fireEvent.submit(getSlot<HTMLFormElement>(container, 'form'))
+		})
+
+		expect(screen.getByRole('textbox', { name: 'Note' })).not.toHaveAttribute('readonly')
+
+		expect(screen.getByRole('button', { name: 'Save note' })).not.toHaveAttribute('aria-disabled')
+
+		fireEvent.change(getSlot(document.body, 'contract-write'), { target: { value: 'b' } })
+
+		expect(getFieldProbe('note').textContent).toBe('b')
+
+		await act(async () => {
+			pending.resolve()
+		})
+	})
+
+	it('keeps a Form in a portal of a Form locked under a read-only Fieldset', () => {
+		renderUI(
+			<Form defaultValues={{ name: 'Ada' }} onSubmit={() => {}}>
+				<Fieldset readOnly>
+					{createPortal(
+						<Form defaultValues={{ note: 'a' }} onSubmit={() => {}}>
+							<Input name="note" aria-label="Note" />
+							<ContractWrite name="note" />
+							<FieldProbe name="note" />
+						</Form>,
+						document.body,
+					)}
+				</Fieldset>
+			</Form>,
+		)
+
+		expect(screen.getByRole('textbox', { name: 'Note' })).toHaveAttribute('readonly')
+
+		fireEvent.change(getSlot(document.body, 'contract-write'), { target: { value: 'b' } })
+
+		expect(getFieldProbe('note').textContent).toBe('a')
 	})
 
 	it('leaves the controls of an enabled Fieldset enabled', () => {
