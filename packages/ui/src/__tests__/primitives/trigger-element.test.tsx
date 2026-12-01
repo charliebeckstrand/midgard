@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { triggerChild } from '../../primitives/trigger/trigger-child'
+import { triggerChild } from '../../primitives/trigger/trigger-element'
 
 describe('triggerChild', () => {
 	it('gives a single element child to clone', () => {
