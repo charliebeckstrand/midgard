@@ -13,14 +13,14 @@ import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import type { DensityStep } from '../../core/density/steps'
-import { useA11yRoving, type VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
+import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { k } from '../../recipes/kata/popover'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { Density } from '../density'
 import { focusArrival } from '../focus/use-auto-focus'
 import { MotionRoot } from '../motion'
 import * as m from '../motion/motion-elements'
-import { VirtualItemSourceContext } from '../virtual/context'
+import { useVirtualItemSourceRegistry, VirtualItemSourceContext } from '../virtual/context'
 
 /**
  * Props for {@link PopoverPanel}. The panel `<m.div>` takes the rest, except
@@ -136,9 +136,8 @@ export type PopoverPanelProps = Omit<
  * target. The panel is the one writer of the arrival focus. A focus that is already in the
  * panel stays (`focusArrival`). Autofocus runs at the mount and again when a
  * panel that opens during its exit becomes present, so that reopen takes the
- * focus too. A `VirtualOptions` with
- * `getOptionId` inside registers its item source here, so the keys reach
- * options outside the rendered window.
+ * focus too. A `VirtualOptions` inside registers its item source here, so the
+ * keys reach options outside the rendered window.
  *
  * @remarks Defaults to `role="listbox"`; override `role` for menus and the
  * like. `role="none"` renders no role attribute. `aria-multiselectable` is honored
@@ -170,9 +169,9 @@ export function PopoverPanel({
 	// The autofocus and the roving read the node, so a consumer `ref` joins it.
 	const setPanel = useComposedRefs(panelRef, ref)
 
-	// Registered by a `VirtualOptions` (with `getOptionId`) inside `children`;
-	// null otherwise, which keeps the DOM-query roving.
-	const virtualSourceRef = useRef<VirtualItemSource | null>(null)
+	// A `VirtualOptions` inside `children` registers its item source here. With
+	// none, the roving queries the DOM.
+	const { sourceRef: virtualSourceRef, registry } = useVirtualItemSourceRegistry()
 
 	const handleKeyDown = useA11yRoving(panelRef, {
 		itemSelector,
@@ -244,7 +243,7 @@ export function PopoverPanel({
 				className={cn(k({ surface: glass ? 'glass' : 'flat' }).base, className)}
 			>
 				<Density step={density}>
-					<VirtualItemSourceContext value={virtualSourceRef}>{children}</VirtualItemSourceContext>
+					<VirtualItemSourceContext value={registry}>{children}</VirtualItemSourceContext>
 				</Density>
 			</m.div>
 		</MotionRoot>

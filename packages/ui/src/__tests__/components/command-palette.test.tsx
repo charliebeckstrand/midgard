@@ -330,7 +330,7 @@ describe('CommandPalette active descendant', () => {
 	})
 })
 
-// Stands in for a `VirtualOptions` with `getOptionId`. It registers a source as
+// Stands in for a `VirtualOptions`. It registers a source as
 // the primitive does, and it renders each row. A real virtualizer is barred
 // here (CONVENTIONS §10.3).
 function SourceStandIn({ ids, scrollToIndex }: { ids: string[]; scrollToIndex?: () => void }) {
@@ -345,15 +345,7 @@ function SourceStandIn({ ids, scrollToIndex }: { ids: string[]; scrollToIndex?: 
 		[ids, scrollToIndex],
 	)
 
-	useEffect(() => {
-		if (!registry) return
-
-		registry.current = source
-
-		return () => {
-			registry.current = null
-		}
-	}, [registry, source])
+	useEffect(() => registry?.register(source), [registry, source])
 
 	return ids.map((id) => (
 		<CommandPaletteItem key={id} id={id}>

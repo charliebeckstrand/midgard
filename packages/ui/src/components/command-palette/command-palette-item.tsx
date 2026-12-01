@@ -42,10 +42,9 @@ export type CommandPaletteItemProps = CommandPaletteItemBaseProps &
  * `disabled` items are inert on every input path. A disabled link renders an
  * inert `<span>` with no `href`. A press on any row keeps focus on the input:
  * the row cancels the mousedown default after a consumer `onMouseDown` runs.
- * Pass an explicit `id`
- * inside a `VirtualOptions` with `getOptionId`. It overrides the auto-generated
- * one, which React's `useId` mints per instance and cannot predict ahead of the
- * row mounting.
+ * Inside a `VirtualOptions`, the `meta` of the row gives an explicit `id`. It
+ * replaces the generated one, which React's `useId` mints per instance and
+ * cannot predict before the row mounts.
  */
 export function CommandPaletteItem(props: CommandPaletteItemProps) {
 	const { setOpen } = usePanelState()
@@ -55,9 +54,9 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 	const autoId = useId()
 
 	// Stable id; the input's aria-activedescendant points at the active item.
-	// An explicit `id` wins: set it when rendering inside a `VirtualOptions`
-	// with `getOptionId`, which needs a data-driven, predictable id to point
-	// `aria-activedescendant` at before the row mounts.
+	// An explicit `id` wins. Inside a `VirtualOptions`, the `meta` of the row
+	// gives it, because the host points `aria-activedescendant` at the row
+	// before it mounts.
 	const id = props.id ?? autoId
 
 	const { disabled, className, children, onAction, closeOnAction = true } = props

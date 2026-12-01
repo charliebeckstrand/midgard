@@ -24,7 +24,7 @@ function MatchingCommands() {
 		// The dialog body is the scroller. It grows with the rows up to the cap of the panel.
 		<VirtualOptions items={matches} getOptionId={(command) => `command-${command.id}`}>
 			{(command, _index, meta) => (
-				<CommandPaletteItem key={command.id} id={`command-${command.id}`} {...meta}>
+				<CommandPaletteItem {...meta}>
 					<CommandPaletteLabel>{command.label}</CommandPaletteLabel>
 				</CommandPaletteItem>
 			)}

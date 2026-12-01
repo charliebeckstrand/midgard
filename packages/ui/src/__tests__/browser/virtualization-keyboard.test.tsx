@@ -49,7 +49,7 @@ describe('Combobox + VirtualOptions: arrow reaches an option outside the window'
 					getOptionId={(item) => `combo-opt-${item.id}`}
 				>
 					{(item, _index, meta) => (
-						<ComboboxOption key={item.id} id={`combo-opt-${item.id}`} value={item.id} {...meta}>
+						<ComboboxOption key={item.id} value={item.id} {...meta}>
 							<ComboboxLabel>{item.label}</ComboboxLabel>
 						</ComboboxOption>
 					)}
@@ -139,7 +139,6 @@ describe('CommandPalette + VirtualOptions: arrow reaches an item outside the win
 							{(item, _index, meta) => (
 								<CommandPaletteItem
 									key={item.id}
-									id={`cmd-opt-${item.id}`}
 									closeOnAction={false}
 									onAction={() => onAction(item.id)}
 									{...meta}
