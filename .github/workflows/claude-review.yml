@@ -6,16 +6,17 @@ name: Claude review
 # second token from a different account can do the review (see the review
 # steps below). Thus a review starts at two points, not at each push:
 #
-# - A pull request opens as ready, or a draft becomes ready for review.
+# - A pull request opens, also as a draft. CI runs on a draft too, so the
+#   review runs next to the first CI run, and a fix lands before the pull
+#   request becomes ready. A draft that becomes ready gets no second review.
 # - A collaborator writes a comment that starts with `@claude review`.
 #
 # To review each push too, add `synchronize` to the `pull_request_target`
 # types.
 on:
   # GitHub does not start a `pull_request` run while the pull request has a
-  # merge conflict, and the push that removes the conflict is a `synchronize`
-  # event. Thus a draft that became ready with a conflict got no review.
-  # A `pull_request_target` run starts also when a conflict is present.
+  # merge conflict. A `pull_request_target` run starts also when a conflict is
+  # present, so a pull request that opens with a conflict gets its review.
   #
   # zizmor flags `pull_request_target` as a dangerous trigger: the run has the
   # secrets of the repository, also for a pull request from a fork. The `if` of
@@ -23,7 +24,7 @@ on:
   # again. The workflow file comes from the base branch, so a pull request
   # cannot change its own review.
   pull_request_target: # zizmor: ignore[dangerous-triggers]
-    types: [opened, ready_for_review]
+    types: [opened]
   # zizmor flags `issue_comment` as a dangerous trigger: the run has the
   # secrets of the repository while Claude reads the files of the pull request.
   # The `if` of the job lets only an owner, a member, or a collaborator start
@@ -42,7 +43,6 @@ jobs:
     # for a bot. The `if` skips those runs, so that no red check shows.
     if: >-
       (github.event_name == 'pull_request_target'
-        && !github.event.pull_request.draft
         && github.event.pull_request.user.type != 'Bot'
         && github.event.pull_request.head.repo.full_name == github.repository)
       || (github.event_name == 'issue_comment'
