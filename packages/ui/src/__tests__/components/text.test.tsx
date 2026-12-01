@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Text } from '../../components/text'
-import { Density, useDensityStep } from '../../primitives/density'
+import { useDensityStep } from '../../primitives/density'
+import { Density } from '../../primitives/density/context'
 import { k } from '../../recipes/kata/text'
 import { bySlot, renderUI } from '../helpers'
 

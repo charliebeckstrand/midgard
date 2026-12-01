@@ -130,10 +130,11 @@ const modulesDir = join(srcDir, 'modules')
 // host read anything. The `density` prop of PolymorphicStatic uses it, so a
 // static host may *open* a density scope. A static host may never *read* the
 // context, and the hook scan below still catches a read. A primitive imports
-// its siblings as `../density`, so the density source matches that form too.
+// its siblings as `../density`, and a file of `ui` imports `Density` from its
+// own file, so the density source matches both forms and each file under it.
 const BANNED_IMPORT_SOURCES = [
 	/^import (?!type[\s{])[^'"]*['"][^'"]*\/providers\//m,
-	/^import (?!type[\s{])(?!\{ Density \} from )[^'"]*['"][^'"]*(?:\/primitives|\.\.)\/density['"]/m,
+	/^import (?!type[\s{])(?!\{ Density \} from )[^'"]*['"][^'"]*(?:\/primitives|\.\.)\/density(?:\/[\w-]+)?['"]/m,
 	/^import (?!type[\s{])[^'"]*['"][^'"]*\/primitives\/link['"]/m,
 	/^import [^'"]*['"]motion\/react['"]/m,
 ]

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Group } from '../../components/group'
-import { Density, useDensityStep } from '../../primitives/density'
+import { useDensityStep } from '../../primitives/density'
+import { Density } from '../../primitives/density/context'
 import { bySlot, renderUI, screen } from '../helpers'
 
 describe('Group', () => {
