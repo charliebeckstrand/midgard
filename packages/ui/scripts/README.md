@@ -5,7 +5,7 @@
 | Folder | Command | Job |
 |---|---|---|
 | `coverage/` | `pnpm coverage:merge` | Merges the coverage reports of the shards into one Cobertura report. |
-| `docs/` | `pnpm docs:preview`, `pnpm docs:bench`, `pnpm docs:parity` | Serves the docs build, also in production. Measures its load time, and compares the computed style of two builds. |
+| `docs/` | `pnpm docs:preview`, `pnpm docs:bench`, `pnpm docs:parity`, `pnpm docs:shoot`, `pnpm docs:compare` | Serves the docs build, also in production. Measures its load time, and compares the computed style of two builds. Takes screenshots of the docs app, and compares two sets of screenshots ([`attest`](../../../.claude/skills/attest/SKILL.md) skill). |
 | `fonts/` | `pnpm fonts` | Builds the font files and `src/fonts/fonts.css` from the source fonts in `fonts/`. |
 | `intl/` | `pnpm intl` | Extracts the English catalogs. `catalog.ts` and `loader.ts` are also entry points of the package. |
 | `ste/` | `pnpm ste:report` | Lists the comments of the source that break the sentence cap ([STE.md](../../../STE.md) rule 6). |

@@ -1,6 +1,6 @@
 /**
  * Browser expressions that tell when a page of the docs build is ready. A test
- * of `test:docs-build`, `docs:bench`, or `docs:parity` waits for one in the
+ * of `test:docs-build`, `docs:bench`, `docs:parity`, or `docs:shoot` waits for one in the
  * page, such as with `page.waitForFunction`.
  */
 
@@ -27,3 +27,6 @@ export const HYDRATED = `Object.keys(document.querySelector('h1') ?? {}).some((k
  * `tabindex` of the server.
  */
 export const STYLED = `document.querySelector('link[rel="stylesheet"][data-precedence]')?.sheet != null`
+
+/** A browser expression that is `true` when no CSS transition runs. */
+export const STILL = `document.getAnimations().every((animation) => !(animation instanceof CSSTransition))`

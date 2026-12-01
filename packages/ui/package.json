@@ -72,6 +72,8 @@
 		"docs:preview": "node scripts/docs/server.ts",
 		"docs:bench": "node scripts/docs/bench.ts",
 		"docs:parity": "node scripts/docs/parity.ts",
+		"docs:shoot": "node scripts/docs/shoot.ts",
+		"docs:compare": "node scripts/docs/compare.ts",
 		"ste:report": "node scripts/ste/report.ts",
 		"test": "LANG=en-US vitest run --project unit --project docs --project pure --project boundary --project integration --project geometry",
 		"test:workspace": "LANG=en-US vitest run --project workspace",
