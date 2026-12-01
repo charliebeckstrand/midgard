@@ -1,0 +1,47 @@
+# Workflows
+
+> **Scope:** what each workflow and each CI job runs, what a merge requires, and the behaviors of GitHub Actions that surprise. The local gate (`pnpm check`) is in [`packages/ui/REFERENCE.md`](../../packages/ui/REFERENCE.md) §4. A deploy is in [`README.md`](../../README.md) §6.
+
+## CI (`ci.yml`)
+
+`pnpm check` runs the `boundary` project and `test:workspace` of `ui` only when the branch changes `ui` (`turbo --affected`). Thus a branch that changes only an app or `shared` runs these gates first in CI. CI keeps the Turbo cache in the cache of GitHub Actions (`.github/actions/turbo-cache`).
+
+The `gate` job runs Biome on the whole repository, then the type check and Knip of each package. The `compiler` job runs `test:compiler` in two shards. CI runs each test suite.
+
+The `bench` jobs run the jsdom and the browser benchmarks for one sample (`bench:smoke` and `bench:browser:smoke`). Thus a change that breaks one of these benches fails before it merges. Their figures are not measurements. No CI job runs `docs:bench`.
+
+The `test` jobs and the `browser` jobs measure the coverage of each shard. The `coverage` job merges the six reports into one Cobertura report (`packages/ui/scripts/coverage/merge.ts`). A line is thus covered when a test of either suite runs it. The browser suite measures coverage only when `COVERAGE` is set. The block coverage of Chromium makes its heavy cases about three times slower, so its budgets scale by 3 under coverage. The `coverage-upload` job gives that report to Codecov, which compares the coverage of a pull request with the coverage of `main`. The upload needs the `CODECOV_TOKEN` secret of the repository. The coverage is a report, not a gate: an upload that fails does not fail CI, and each status check of Codecov is informational (`codecov.yml`).
+
+The `build` job builds the apps. The `test-outside-ui` job runs the tests of the apps, `auth`, and `shared`.
+
+The `engines` job runs parts of the browser suite in Firefox and WebKit, in the Playwright image. It runs the density files and the press files in the two browsers (the `density-*` and `press-*` instances of `vitest.browser.config.ts`). It runs the Wysiwyg files in WebKit (the `wysiwyg-*-webkit` instances). The tag of that image is a literal in `ci.yml` and `density-stress.yml`. `playwright-image-boundary.test.ts` fails when the tag is not the version of Playwright that `ui` pins. A regex manager in `renovate.json` moves the tag with the package.
+
+The `docs` job runs `test:docs-build` on the docs build, in three shards. It fails when a prerendered page of the docs app reports a hydration error (`hydration.test.ts`). It also fails when a page whose HTML names a removed chunk does not reload one time and hydrate. It fails when a page of a replaced build does not reload one time, at the start or on a return to the tab. It fails when a build for a base path other than the root puts a file or a link outside that base (`base.test.ts`). It fails when the bundle goes over its budget, or when a chunk holds the message parser of FormatJS (`bundle-budget.test.ts`). It fails on a WCAG 2.2 A or AA violation that axe finds in the light or the dark theme (`accessibility.test.ts`). It fails on a link to no page or to no element id (`links.test.ts`). It fails when the first paint of a page, before hydration, does not show the current sidebar item (`first-paint.test.ts`). It also fails when hydration moves the scroll of the sidebar or of a tab row. It fails when the letters of a closed section of the index rail do not show after the reader opens the section in the drawer. It fails when the document of a page is taller than the viewport on a phone. Chrome on iOS then draws the old page under its toolbar for a frame. It reads the index rail of the sidebar (`index-rail.test.ts`). The rail must take a press in the gap at each side, and collapse the letters of a section that closes. It reads each page as a phone, and fails when two tap targets overlap (`touch-targets.test.ts`). It also fails when a finger on a target under 44 px can reach another target. It presses Tab and then Shift+Tab around each page in Chromium (`keyboard-walk.test.ts`). It fails when the focus drops to the body between two Tab stops, or when a box covers the focused element. It also fails when a Tab stop has no interactive role. It also fails when the page throws an uncaught error or writes a `console.error` during the load or the walk. It fails when a tall page does not print whole (`print.test.ts`).
+
+## What a merge requires
+
+The `ci-ok` job needs each other job of CI, except `coverage` and `coverage-upload`. The coverage is a report, so the check does not wait for the merge and the upload. The two jobs continue on an error, so a fault in them cannot stop a deploy either. A merge requires `ci-ok` and the `commitlint` check of the `PR title` workflow (`pr-title.yml`). Thus a new CI job goes in the `needs` of `ci-ok`.
+
+## Other workflows
+
+The `Deploy` workflow (`deploy.yml`) runs CI on each push to `main`, then deploys ([`README.md`](../../README.md) §6). Only its deploy job waits for the deploy before it, so the CI of a push starts at once.
+
+The `Workflow lint` workflow (`workflow-lint.yml`) runs actionlint and zizmor when a pull request changes a file in `.github/`, and a merge does not require it.
+
+The `Browser stress` workflow (`browser-stress.yml`) runs the browser suite under CPU load each week ([`CONVENTIONS.md`](../../CONVENTIONS.md) §10.11).
+
+The `Density stress` workflow (`density-stress.yml`) runs the Firefox and WebKit instances of the `engines` job many times, on separate runners. It shows the rate of a crash that occurs in some runs only. Only a manual start runs it.
+
+The `Claude review` workflow (`claude-review.yml`) reviews a pull request when it opens, also as a draft, so the review runs next to the first CI run. A draft that becomes ready gets no second review. A comment of a collaborator that starts with `@claude review` also starts a review. A pull request from a fork gets no review, and the job passes with a notice. A push does not start a review. The review only writes comments, and a merge does not require it.
+
+## Behaviors that surprise
+
+- A re-run of a job uses the commit and the workflow file of the first run. A fix to a workflow takes effect only in a new run.
+- A `pull_request_target` run reads the workflow file from the base branch, so a change to such a workflow takes effect only after it merges (#4589).
+- GitHub starts no `pull_request` run while a pull request has a merge conflict. A `pull_request_target` run starts also then (#4589).
+- The token exchange of the Claude GitHub app refuses the OIDC token of a `pull_request_target` run, so the review gives the job token to the action (#4592).
+- A comment that the job token writes starts no workflow run (#4592).
+
+---
+
+**See also:** [`packages/ui/REFERENCE.md`](../../packages/ui/REFERENCE.md), [`README.md`](../../README.md), [`CONVENTIONS.md`](../../CONVENTIONS.md).
