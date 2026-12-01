@@ -56,7 +56,9 @@ export function donutCenterStyle(
  * take their margins in a `wide` step, so they never leave an empty band the
  * aspect ratio didn't need, and a narrow pie fills its box. The box holds that
  * height through CSS from the width alone, so the pie draws inside it: the
- * tight callout fit can widen the pie only as far as the box allows.
+ * tight callout fit can widen the pie only as far as the box allows. The fit is
+ * a preference: a parent of definite height caps the box, and the pie takes the
+ * radius that the capped box allows.
  *
  * @internal
  */
@@ -71,7 +73,7 @@ export function sectorFrameSizing(
 		return chartFrameSizing(height, aspectRatio ?? 1)
 	}
 
-	return { mode: 'content', hMargin, vMargin, ...(wide && { wide }) }
+	return { mode: 'content', hMargin, vMargin, cap: true, ...(wide && { wide }) }
 }
 
 /**

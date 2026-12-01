@@ -70,6 +70,10 @@ type ChartFrameSize = {
  * chrome changes. In the free-form `fill` mode, {@link chartPolicy} resolves the
  * decisions that change the chrome from the width alone.
  *
+ * A width-derived box is a preference that a parent of definite height caps.
+ * The drawing and the plot-internal anatomy then take the capped height. The
+ * decisions that change the chrome read the height before the cap.
+ *
  * @remarks Destructure `ref` where you call the hook. The compiler then does not
  * read the other fields as refs.
  * @internal
@@ -79,18 +83,26 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 
 	const { sizing, aspect } = chartFrameLayout(input.sizing, aside)
 
-	const { ref, width, height, reserve } = usePlotFrame(input.width, sizing, aside)
+	const { ref, width, height, natural, containerHeight, reserve } = usePlotFrame(
+		input.width,
+		sizing,
+		aside,
+	)
 
 	const chrome = {
 		headerLines: headerLineCount(input.title, input.subtitle),
 		legend: legendBands(input.legend, input.entries),
 	}
 
+	// A parent of definite height can cap the box. The plot-internal anatomy then
+	// reads the capped plot, and the decisions that change the chrome read the
+	// plot that the width gives, so a cap never feeds the chrome back into itself.
 	const policy = chartPolicy(
 		width,
-		policyPlotHeight(height, width, aspect, chrome),
+		policyPlotHeight(height, width, aspect, chrome, containerHeight),
 		sizing.mode === 'fill',
 		input.orientation,
+		policyPlotHeight(natural, width, aspect, chrome),
 	)
 
 	const fill = sizing.mode === 'fill' || sizing.mode === 'aspect-fill'

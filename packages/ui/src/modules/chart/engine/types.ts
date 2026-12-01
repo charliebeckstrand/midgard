@@ -256,7 +256,15 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * `'16/9'`; pie and donut default to a square, fitting height to their own
 	 * content when callout labels are on.
 	 *
-	 * With `false` and no `height`, the chart fills the height of its container.
+	 * The ratio gives the preferred height. A parent of definite height that is
+	 * shorter caps the chart: the chart stays in the box, and the drawing takes
+	 * the capped height. A taller parent, or a parent of auto height, leaves the
+	 * preferred height. Thus a chart in a box that narrows also gets shorter. Use
+	 * a ratio, not `false`, for a chart in a box of fixed height, such as a
+	 * dashboard tile.
+	 *
+	 * With `false` and no `height`, the chart fills the height of its container,
+	 * also where that height is more than the width gives.
 	 * It then clips at the edges of that box. A touch target that reaches past a
 	 * legend control thus adds no scroll range to a box that scrolls, such as the
 	 * content box of a dashboard tile.

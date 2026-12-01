@@ -266,6 +266,12 @@ function sparkFrame(width: number, height: number, fill: boolean): boolean {
  * or ratio instead.
  * @param orientation - The direction of the bars, which decides the dimension
  * that pays for the band axis.
+ * @param natural - The height that the ratio or the fit gives the width, before
+ * a parent of definite height caps the box. The chrome-affecting decisions
+ * (spark and the legend-row cap) read it, because the capped `height` is the
+ * remainder that the chrome leaves in the cap. The plot-internal anatomy reads
+ * the capped `height`, which the drawing fills. A cap thus changes the drawing,
+ * not the chrome. The default is `height`, for a box with no cap.
  * @remarks A `width` of `0` is a box that has no measurement yet: the server
  * render, and the client render before the first measure. It is spark only
  * when a height known before the measure (a fixed `height`) is under the spark
@@ -280,8 +286,9 @@ export function chartPolicy(
 	height: number,
 	fill = false,
 	orientation: ChartOrientation = 'vertical',
+	natural = height,
 ): ChartPolicy {
-	if (sparkFrame(width, height, fill)) {
+	if (sparkFrame(width, natural, fill)) {
 		return {
 			tier: 'spark',
 			bandAxis: 'off',
@@ -305,7 +312,7 @@ export function chartPolicy(
 		// chips the rest. A fill frame grants by width alone: its measured height
 		// already contains the rows it would be granting, so a height check flips
 		// forever in the band a second row spans.
-		legendRows: width < COMPACT_WIDTH || (!fill && height < TWO_ROW_LEGEND_HEIGHT) ? 1 : 2,
+		legendRows: width < COMPACT_WIDTH || (!fill && natural < TWO_ROW_LEGEND_HEIGHT) ? 1 : 2,
 	}
 }
 
@@ -380,6 +387,10 @@ export function chartChromeReserve({ headerLines, legend }: ChartChrome): number
  * stacked aspect-fill frame, `undefined` otherwise, which passes the measured
  * height straight through.
  * @param chrome - The header and stacked legend the figure lays out around the plot.
+ * @param figureHeight - The measured height of the figure, or `0` before it is
+ * measured. A parent of definite height can cap the figure under its
+ * `width / ratio`, and the plot then takes the capped box less the chrome. The
+ * figure carries the ratio, so its height does not move with the chrome.
  * @internal
  */
 export function policyPlotHeight(
@@ -387,8 +398,13 @@ export function policyPlotHeight(
 	width: number,
 	figureAspect: number | undefined,
 	chrome: ChartChrome,
+	figureHeight = 0,
 ): number {
 	if (!figureAspect || width <= 0) return measuredHeight
 
-	return Math.max(0, width / figureAspect - chartChromeReserve(chrome))
+	const box = width / figureAspect
+
+	const capped = figureHeight > 0 && figureHeight < box - 1 ? figureHeight : box
+
+	return Math.max(0, capped - chartChromeReserve(chrome))
 }

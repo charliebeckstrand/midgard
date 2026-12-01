@@ -167,9 +167,18 @@ function keyboardAnswers(tooltipShown: boolean, clickable: boolean, spark: boole
  * shrinkable across it. A side legend therefore narrows it (`min-w-0`), and a
  * height-driven frame grows it into the room the legend leaves (`min-h-0`).
  *
+ * A capped frame reserves its box from its width, and a parent of definite
+ * height can make the region shorter. The region is then a column that the
+ * box shrinks in, and the box centers in the room that the region has.
+ *
  * @internal
  */
-function plotRegionProps(keyboard: PlotTabStopProps | null, aside: boolean, fill: boolean) {
+function plotRegionProps(
+	keyboard: PlotTabStopProps | null,
+	aside: boolean,
+	fill: boolean,
+	capped: boolean,
+) {
 	return {
 		...keyboard,
 		className: cn(
@@ -177,9 +186,33 @@ function plotRegionProps(keyboard: PlotTabStopProps | null, aside: boolean, fill
 			keyboard && k.focus.plot,
 			(aside || fill) && 'flex-1',
 			aside && 'min-w-0',
-			fill && 'min-h-0',
+			(fill || capped) && 'min-h-0',
+			capped && !fill && 'flex flex-col justify-center',
 		),
 	}
+}
+
+/**
+ * The cap of a frame. A frame that reserves its height from its width (a ratio
+ * or a content fit) takes that height as a preference. A parent of definite
+ * height caps the root, each box in it shrinks, and the plot measures the capped
+ * height. A parent of auto height ignores the cap, so the chart takes its
+ * preferred height. A fixed or a fill frame has no cap.
+ *
+ * The root keeps `min-height: auto`. In a flex column, the root therefore does
+ * not shrink under its preferred height to share the column with its siblings.
+ * A column of charts that is taller than the room scrolls, as before. A caller
+ * that wants the chart to take the room its siblings leave puts `min-h-0` on it.
+ *
+ * @internal
+ */
+function frameCap(
+	aspect: number | undefined,
+	reserve: FrameReserve | null,
+): { capped: boolean; capClass?: string } {
+	const capped = aspect !== undefined || reserve !== null
+
+	return capped ? { capped, capClass: 'max-h-full' } : { capped }
 }
 
 /**
@@ -833,6 +866,8 @@ export function ChartFrame({
 	// `aspect-ratio` and needs no container height.
 	const containerFill = fill && aspect === undefined
 
+	const { capped, capClass } = frameCap(aspect, reserve)
+
 	// A framed tier bands the header above the plot and keeps the legend; spark
 	// strips both to bare marks: the header to a centered hover / focus veil, the
 	// legend gone so the plot reclaims the whole aspect box (see chartChrome).
@@ -858,7 +893,7 @@ export function ChartFrame({
 			role="img"
 			{...plotName(label)}
 			aria-describedby={plotOverlay.describedBy}
-			{...plotRegionProps(keyboard, aside, fill)}
+			{...plotRegionProps(keyboard, aside, fill, capped)}
 		>
 			{/* ChartPlotBox reserves the box height from its own width, steady before
 			    the width is measured and across animation replays. It takes a fixed
@@ -923,6 +958,7 @@ export function ChartFrame({
 				// A tap selects, so no double-tap zoom holds it back.
 				k.touch.tap,
 				fixedWidth === undefined && 'w-full',
+				capClass,
 				// A chart that fills its box keeps all of its boxes in that box. The touch
 				// target of a legend control reaches past the control. At the bottom edge
 				// of the chart, it would otherwise add scroll range to a box that scrolls,
@@ -949,6 +985,7 @@ export function ChartFrame({
 											rail={rail}
 											aside={aside}
 											containerFill={containerFill}
+											capped={capped}
 											aspect={aspect}
 										/>
 
@@ -1014,6 +1051,8 @@ type ChartFigureProps = {
 	aside: boolean
 	/** The frame fills its container height, so the figure grows to hold it. */
 	containerFill: boolean
+	/** The frame reserves its height from its width, and a parent can cap it. */
+	capped: boolean
 	/** The whole-chart `width / height`, carried as CSS `aspect-ratio`; unset reserves none. */
 	aspect?: number
 }
@@ -1039,12 +1078,14 @@ function ChartFigure({
 	rail,
 	aside,
 	containerFill,
+	capped,
 	aspect,
 }: ChartFigureProps) {
-	// A height-measured frame (a shared ratio or a container fill) stretches the
-	// side legend and plot to one height so the plot fills its column; a fixed
-	// frame centers them, the plot keeping its own height beside the legend.
-	const stretch = aspect !== undefined || containerFill
+	// A height-measured or capped frame stretches the side legend and plot to one
+	// height. The plot then fills its column, or its box centers in the column and
+	// shrinks under a cap. A fixed frame centers them, the plot keeping its own
+	// height beside the legend.
+	const stretch = capped || containerFill
 
 	// The plot-and-legend arrangement, filling the height the header leaves. A side
 	// rail bands beside the plot in a row once the container has room (`@sm`, the
@@ -1089,7 +1130,9 @@ function ChartFigure({
 			// the header and legend the tier mounts or drops inside it, so `usePlotFrame`
 			// reads the tier's spark height off this rather than the plot's chrome-shrunk
 			// remainder, which the tier would otherwise perturb into an oscillation.
-			{...(containerFill && { 'data-plot-fill-container': '' })}
+			// An aspect-fill figure is the frame's own box too: its height is the ratio
+			// of its width, or less under a cap, unmoved by the chrome inside it.
+			{...((containerFill || aspect !== undefined) && { 'data-plot-fill-container': '' })}
 			// The ratio rides `aspect-ratio` as a preference, not a demand: `max-h-full`
 			// lets a definite-height parent clamp the figure below what the ratio would
 			// ask for, and the `flex-1` plot then measures the clamped height and draws

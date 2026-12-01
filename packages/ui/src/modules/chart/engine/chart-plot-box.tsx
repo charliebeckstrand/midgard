@@ -25,21 +25,21 @@ type ChartPlotBoxProps = {
 type ContentReserve = Extract<FrameReserve, { mode: 'content' }>
 
 /**
- * A `content` fit as a `padding-bottom` length: `max(min, width ± offset)`. It
- * is a share of the width shifted by the pixel offset, floored at the minimum.
- * A box narrower than the offset therefore holds `min`, instead of clamping to
- * nothing.
+ * A `content` fit as a height: `max(min, width ± offset)`. The width is the
+ * inline size of the box (`100cqw`), shifted by the pixel offset and floored at
+ * the minimum. A box narrower than the offset therefore holds `min`, instead of
+ * clamping to nothing.
  *
  * @internal
  */
-function contentPadding({ offset, min }: { offset: number; min: number }): string {
+function contentHeight({ offset, min }: { offset: number; min: number }): string {
 	const shift = offset < 0 ? ` - ${-offset}px` : ` + ${offset}px`
 
-	return `max(${min}px, calc(100%${shift}))`
+	return `max(${min}px, calc(100cqw${shift}))`
 }
 
 /**
- * The rule that gives a box its `wide` padding from `from` px wide and up. The
+ * The rule that gives a box its `wide` height from `from` px wide and up. The
  * measured width is rounded to whole px, so the query starts half a pixel
  * early: the box and the drawing then take the same step. The rule renders in
  * place with its box, so it leaves nothing in the head when the box unmounts.
@@ -47,36 +47,36 @@ function contentPadding({ offset, min }: { offset: number; min: number }): strin
  * @internal
  */
 function wideRule(from: number): string {
-	return `@container plot (width >= ${from - 0.5}px){[data-plot-step="${from}"]{--plot-pad:var(--plot-pad-wide)}}`
+	return `@container plot (width >= ${from - 0.5}px){[data-plot-step="${from}"]{--plot-fit:var(--plot-fit-wide)}}`
 }
 
 /**
- * The padding box of a `content` reserve. A `wide` step takes over from its
- * width and up through a container query on a wrapper, so the server paints
- * the same box as the browser before any measurement.
+ * The box of a `content` reserve. A wrapper is the inline-size container that
+ * the height of the box reads, so the server paints the same box as the browser
+ * before any measurement. A `wide` step takes over from its width and up through
+ * a container query. The height is a preference: in a column that a parent caps,
+ * the wrapper shrinks (`min-h-0`) and clips the box, and the drawing takes the
+ * measured height.
  *
  * @internal
  */
 function ContentBox({ reserve, children }: { reserve: ContentReserve; children: ReactNode }) {
 	const { wide } = reserve
 
-	if (!wide)
-		return (
-			<div className="relative overflow-hidden" style={{ paddingBottom: contentPadding(reserve) }}>
-				{children}
-			</div>
-		)
-
-	const style = {
-		'--plot-pad-wide': contentPadding(wide),
-		paddingBottom: `var(--plot-pad, ${contentPadding(reserve)})`,
-	} as CSSProperties
+	const style = (
+		wide
+			? {
+					'--plot-fit-wide': contentHeight(wide),
+					height: `var(--plot-fit, ${contentHeight(reserve)})`,
+				}
+			: { height: contentHeight(reserve) }
+	) as CSSProperties
 
 	return (
-		<div className="@container/plot">
-			<style>{wideRule(wide.from)}</style>
+		<div className="@container/plot relative min-h-0 overflow-hidden">
+			{wide && <style>{wideRule(wide.from)}</style>}
 
-			<div data-plot-step={wide.from} className="relative overflow-hidden" style={style}>
+			<div data-plot-step={wide?.from} className="relative" style={style}>
 				{children}
 			</div>
 		</div>
@@ -88,11 +88,14 @@ function ContentBox({ reserve, children }: { reserve: ContentReserve; children: 
  * reserves its height from its own width, so the frame holds steady before the
  * width is measured and across animation replays. An `aspect` reserve holds a
  * `width / height` ratio through CSS `aspect-ratio`. A `content` reserve holds
- * the `max(min, width + offset)` through a padding box, whose percentage padding
- * is likewise a share of the box's own width. That is the affine height a ratio
- * cannot express. Its `wide` step swaps the padding at a container width. With nothing reserved (`fixed`) the
+ * the `max(min, width + offset)` as a height in container units of the width of
+ * the box. That is the affine height a ratio cannot express. Its `wide` step
+ * swaps the height at a container width. With nothing reserved (`fixed`) the
  * box takes the pixel `height` directly; under `fill` it takes the whole height
  * its `flex-1` region already holds.
+ *
+ * A reserved height is a preference. In a region that a parent caps, the box
+ * shrinks (`min-h-0`), and the drawing takes the measured height.
  *
  * Every mode is a `relative overflow-hidden` box the SVG anchors to at its
  * committed pixel size (see {@link ChartFrame}), never one it stretches to fill.
@@ -116,13 +119,12 @@ export function ChartPlotBox({ reserve, height, fill = false, children }: ChartP
 
 	if (reserve.mode === 'aspect')
 		return (
-			<AspectRatio className="relative" ratio={reserve.ratio}>
+			<AspectRatio className="relative min-h-0" ratio={reserve.ratio}>
 				{children}
 			</AspectRatio>
 		)
 
-	// `aspect-ratio` can't add a pixel offset, so reserve `width + offset` with the
-	// classic padding box: the empty box's own height stays the percentage padding,
-	// and the anchored SVG fills the height it opens.
+	// `aspect-ratio` can't add a pixel offset, so reserve `width + offset` as a
+	// height in container units, and the anchored SVG fills the height it opens.
 	return <ContentBox reserve={reserve}>{children}</ContentBox>
 }

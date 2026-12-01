@@ -87,9 +87,13 @@ describe('chartFrameSizing', () => {
 	})
 
 	it('derives from a live ratio, numeric or "w/h"', () => {
-		expect(chartFrameSizing(undefined, '16/9')).toEqual({ mode: 'aspect', ratio: 16 / 9 })
+		expect(chartFrameSizing(undefined, '16/9')).toEqual({
+			mode: 'aspect',
+			ratio: 16 / 9,
+			cap: true,
+		})
 
-		expect(chartFrameSizing(undefined, 2)).toEqual({ mode: 'aspect', ratio: 2 })
+		expect(chartFrameSizing(undefined, 2)).toEqual({ mode: 'aspect', ratio: 2, cap: true })
 	})
 
 	it('falls to fill when the ratio is off or unparseable', () => {
@@ -115,7 +119,7 @@ describe('chartFrameLayout', () => {
 		})
 
 		expect(chartFrameLayout(chartFrameSizing(undefined, '16/9'), true)).toEqual({
-			sizing: { mode: 'aspect', ratio: 16 / 9 },
+			sizing: { mode: 'aspect', ratio: 16 / 9, cap: true },
 		})
 	})
 
