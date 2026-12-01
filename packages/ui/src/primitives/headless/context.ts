@@ -4,7 +4,11 @@ import { createContext } from '../../core/create-context'
 
 const headless = createContext<boolean>('Headless', { default: false })
 
-/** The headless flag. A `<HeadlessProvider>` sets it. {@link useHeadless} reads it. */
+/**
+ * The headless flag. A `<HeadlessProvider>` sets it. {@link useHeadless} reads it.
+ *
+ * @internal
+ */
 export const HeadlessContext = headless[0]
 
 /**
