@@ -210,6 +210,8 @@ export function useTooltipState({
 			role: dialog ? 'dialog' : 'tooltip',
 			placement,
 			offset: 8,
+			// A wrapped line leaves no empty band at the end of the bubble.
+			fitText: true,
 			open: isTooltipOpen(enabled, held, requested, heldDisabled),
 			onOpenChange: setRequested,
 			// A hover opens the tooltip only for the pointer that the trigger recorded

@@ -42,6 +42,14 @@ export type FloatingPanelOptions = Omit<FloatingPositionOptions, 'placement' | '
 	 * @defaultValue false
 	 */
 	fitHeight?: boolean | FloatingHeightSnap
+	/**
+	 * When true, makes the floating element only as wide as the longest line of
+	 * its text, so a wrapped line leaves no empty band at the end of the panel.
+	 * The panel is the first element child of the floating element, and it holds
+	 * the padding.
+	 * @defaultValue false
+	 */
+	fitText?: boolean
 }
 
 /**
@@ -68,11 +76,12 @@ export function useFloatingPanel({
 	sides = 'flip',
 	matchReferenceWidth = false,
 	fitHeight = false,
+	fitText = false,
 	...position
 }: FloatingPanelOptions): FloatingPositionResult {
 	const middleware = useMemo(
-		() => panelMiddleware({ placement, offset, sides, matchReferenceWidth, fitHeight }),
-		[placement, offset, sides, matchReferenceWidth, fitHeight],
+		() => panelMiddleware({ placement, offset, sides, matchReferenceWidth, fitHeight, fitText }),
+		[placement, offset, sides, matchReferenceWidth, fitHeight, fitText],
 	)
 
 	return useFloatingPosition({ ...position, placement: firstPlacement(placement), middleware })

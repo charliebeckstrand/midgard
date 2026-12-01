@@ -11,6 +11,7 @@ import {
 	size,
 } from '@floating-ui/react'
 import { isUnderStickyBar } from '../../utilities/sticky-cover'
+import { fitWidthToText } from './floating-fit-text'
 
 /**
  * Placement of a floating panel. It is a floating-ui `Placement`, or a side with
@@ -164,6 +165,8 @@ type PanelMiddlewareOptions = {
 	matchReferenceWidth: boolean
 	/** Cap the max-height of the floating element, and lower the cap with a snap function. */
 	fitHeight: boolean | FloatingHeightSnap
+	/** Make the floating element only as wide as the longest line of its text ({@link fitWidthToText}). */
+	fitText: boolean
 }
 
 /**
@@ -178,6 +181,13 @@ type PanelMiddlewareOptions = {
  * wrapper.
  *
  * With `matchReferenceWidth`, the min-width is the reference width.
+ *
+ * With `fitText`, the width is the width of the longest line of the text, in
+ * the max-width. Text that wraps then leaves no empty band at the end of the
+ * lines. The middleware measures again in each pass, so a change of the
+ * available width or of the size of the content gives a new width. A change
+ * of the width resizes the panel, and floating-ui places it again in the same
+ * pass.
  *
  * With `fitHeight`, the max-height is the height that is available on the side
  * of the reference, less an 8px margin to the viewport edge. When the panel
@@ -195,6 +205,7 @@ type PanelMiddlewareOptions = {
 function fitMiddleware(
 	matchReferenceWidth: boolean,
 	fitHeight: boolean | FloatingHeightSnap,
+	fitText: boolean,
 ): Middleware {
 	const snap = typeof fitHeight === 'function' ? fitHeight : undefined
 
@@ -206,6 +217,8 @@ function fitMiddleware(
 			style.maxWidth = `${Math.max(0, availableWidth)}px`
 
 			if (matchReferenceWidth) style.minWidth = `${rects.reference.width}px`
+
+			if (fitText) fitWidthToText(elements.floating)
 
 			if (!fitHeight) return
 
@@ -286,12 +299,13 @@ export function panelMiddleware({
 	sides,
 	matchReferenceWidth,
 	fitHeight,
+	fitText,
 }: PanelMiddlewareOptions): Middleware[] {
 	const first = firstPlacement(placement)
 
 	const align = autoSide(placement) ? [autoAlignMiddleware] : []
 
-	const fit = fitMiddleware(matchReferenceWidth, fitHeight)
+	const fit = fitMiddleware(matchReferenceWidth, fitHeight, fitText)
 
 	if (sides === 'roomier') {
 		return [
