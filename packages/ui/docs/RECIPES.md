@@ -1,6 +1,9 @@
 # Recipes
 
-> **Quick-glance index of the recipe (design) layer.** The internal design layer: Kiso (tokens), Kumi (groups), and Kata (per-unit). A unit reaches it through its own kata. The in-tree READMEs give the architecture and the rules.
+> **Quick-glance index of the recipe (design) layer.**
+> The internal design layer: Kiso (tokens), Kumi (groups), and Kata (per-unit).
+> A unit reaches it through its own kata.
+> The in-tree READMEs give the architecture and the rules.
 
 ## Layers
 
@@ -10,11 +13,13 @@
 | **Kumi** 組 | Groups | The shared structure of a family of units, declared with `defineGroup`. A unit kata `extends` a group. Reads kiso. |
 | **Kata** 型 | Application | Per-unit recipe, 1:1 with a component, a primitive, a structure unit, a module part, or a layout. The single curated surface a unit reads. |
 
-Dependencies point one way: `kata → kumi → kiso`, and `kata → kiso`. See [`src/recipes/README.md`](../src/recipes/README.md).
+Dependencies point one way: `kata → kumi → kiso`, and `kata → kiso`.
+See [`src/recipes/README.md`](../src/recipes/README.md).
 
 ## Kiso: families
 
-One folder or file for each family; the header of each family gives its keys. Full tables in [`src/recipes/kiso/README.md`](../src/recipes/kiso/README.md).
+One folder or file for each family; the header of each family gives its keys.
+Full tables in [`src/recipes/kiso/README.md`](../src/recipes/kiso/README.md).
 
 | Family | Concern |
 |---|---|
@@ -35,7 +40,9 @@ One folder or file for each family; the header of each family gives its keys. Fu
 
 ## Kumi: groups
 
-A group holds slots, axes, and defaults in the shape of a unit. A unit kata that `extends` a group merges its own over them. Full contract in [`src/recipes/kumi/README.md`](../src/recipes/kumi/README.md).
+A group holds slots, axes, and defaults in the shape of a unit.
+A unit kata that `extends` a group merges its own over them.
+Full contract in [`src/recipes/kumi/README.md`](../src/recipes/kumi/README.md).
 
 | Group | Units |
 |---|---|
@@ -53,11 +60,13 @@ A group holds slots, axes, and defaults in the shape of a unit. A unit kata that
 
 ## Kata: shape
 
-Every kata exports its runtime surface as `k`, plus its `scale` when it has one. [`src/recipes/kata/README.md`](../src/recipes/kata/README.md) gives the shapes of `k`, the key-name rules, and the `@defaultValue` rule for variant types that `default-value-boundary.test.ts` gates.
+Every kata exports its runtime surface as `k`, plus its `scale` when it has one.
+[`src/recipes/kata/README.md`](../src/recipes/kata/README.md) gives the shapes of `k`, the key-name rules, and the `@defaultValue` rule for variant types that `default-value-boundary.test.ts` gates.
 
 ## Recipe engine
 
-The substrate that kumi and kata call, in [`src/core/recipe/`](../src/core/recipe). **Internal**: imported by `kumi` and `kata` via relative path, and not on the `ui/core` barrel.
+The substrate that kumi and kata call, in [`src/core/recipe/`](../src/core/recipe).
+**Internal**: imported by `kumi` and `kata` via relative path, and not on the `ui/core` barrel.
 
 | Export | Summary |
 |---|---|
@@ -72,7 +81,8 @@ The substrate that kumi and kata call, in [`src/core/recipe/`](../src/core/recip
 
 ## Barrel surface
 
-The barrel re-exports the substrate types, so a consumer derives a prop union without reaching through its kata. It also re-exports `Color` from the engine table above.
+The barrel re-exports the substrate types, so a consumer derives a prop union without reaching through its kata.
+It also re-exports `Color` from the engine table above.
 
 | Type | Summary |
 |---|---|
@@ -80,8 +90,11 @@ The barrel re-exports the substrate types, so a consumer derives a prop union wi
 
 ## Boundary
 
-Cross-layer value imports are illegal. Boundary tests and lint rules pin the rule. The full list lives in [`src/recipes/README.md`](../src/recipes/README.md#3-boundary).
+Cross-layer value imports are illegal.
+Boundary tests and lint rules pin the rule.
+The full list lives in [`src/recipes/README.md`](../src/recipes/README.md#3-boundary).
 
 ---
 
-**See also:** [`COMPONENTS.md`](COMPONENTS.md) · [`CORE.md`](CORE.md) · [`../REFERENCE.md`](../REFERENCE.md) · [`recipes`](../src/recipes/README.md). Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).
+**See also:** [`COMPONENTS.md`](COMPONENTS.md) · [`CORE.md`](CORE.md) · [`../REFERENCE.md`](../REFERENCE.md) · [`recipes`](../src/recipes/README.md).
+Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).

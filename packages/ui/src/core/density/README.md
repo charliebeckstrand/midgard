@@ -1,46 +1,132 @@
 # Density
 
-> **Scope:** how density reaches each element of `ui`: the scopes, the root marks, the stepped utilities, the control slot, and the step in JS. The boundary rule is in [`../../../REFERENCE.md`](../../../REFERENCE.md) §2. The density provider is in [`../../../docs/PROVIDERS.md`](../../../docs/PROVIDERS.md), and `useDensityStep` is in [`../../../docs/PRIMITIVES.md`](../../../docs/PRIMITIVES.md).
+> **Scope:** how density reaches each element of `ui`: the scopes, the root marks, the stepped utilities, the control slot, and the step in JS.
+> The boundary rule is in [`../../../REFERENCE.md`](../../../REFERENCE.md) §2.
+> The density provider is in [`../../../docs/PROVIDERS.md`](../../../docs/PROVIDERS.md), and `useDensityStep` is in [`../../../docs/PRIMITIVES.md`](../../../docs/PRIMITIVES.md).
 
 ## Scopes and the root
 
-Density crosses the boundary as a `data-density` attribute. An element with the attribute is a density scope. An element takes the step of its nearest scope, itself included.
+Density crosses the boundary as a `data-density` attribute.
+An element with the attribute is a density scope.
+An element takes the step of its nearest scope, itself included.
 
-The root element is the scope of the app. The server writes the stored step on it from a cookie (`rootMarks`), and `AppearanceProvider` keeps it in sync. The apps prerender one shell for each route, and a cookie read in a route would make it dynamic. Thus the markup under the root is the same at each step, and CSS selects the step. The `:root` base rule sets the weights of `md`, so at `md` the root has no mark. For each other step, the root holds a class, for example `density-root-sm`, not `data-density` (`rootDensityClasses` in [`steps.ts`](steps.ts)). The root class has the specificity of `:root` and a class, so it wins over the `:root` default. Each scope under the root wins over the root, because it sets its own weights.
+The root element is the scope of the app.
+The server writes the stored step on it from a cookie (`rootMarks`), and `AppearanceProvider` keeps it in sync.
+The apps prerender one shell for each route, and a cookie read in a route would make it dynamic.
+Thus the markup under the root is the same at each step, and CSS selects the step.
+The `:root` base rule sets the weights of `md`, so at `md` the root has no mark.
+For each other step, the root holds a class, for example `density-root-sm`, not `data-density` (`rootDensityClasses` in [`steps.ts`](steps.ts)).
+The root class has the specificity of `:root` and a class, so it wins over the `:root` default.
+Each scope under the root wins over the root, because it sets its own weights.
 
-The `DensityProvider` wrapper writes a nested scope. A static host with an explicit `size` opens one through the `density` prop of PolymorphicStatic or Box. A leaf with no children (Icon, LoadingSpinner) writes the attribute alone.
+The `DensityProvider` wrapper writes a nested scope.
+A static host with an explicit `size` opens one through the `density` prop of PolymorphicStatic or Box.
+A leaf with no children (Icon, LoadingSpinner) writes the attribute alone.
 
 ## Stepped utilities
 
-A kata writes the value of each step in one stepped utility of [`styles/tailwind.css`](../../../styles/tailwind.css), for example `density-p-[1,2,3,4,5]`. Five values give the steps from `xs` to `xl`, and each ramp of `ui` has five values. The utility also reads three values for a consumer. Three values give `sm`, `md`, and `lg`, and each outer step takes the value of its neighbor. `density-text` sets the line height to the text size plus 8 px. Thus the text, the line, and the icon step 2 px at each step. [`geometry.ts`](geometry.ts) gives the formula of each ramp that they set, for example the icon, the button, the control, the badge, and the row. `density-set-[1,2,3,4,5]/[--name]` sets the custom property `--name` to a list of spacing stops, and a stop can be negative. The element that sets the property computes its length at its own step. A plain utility on the element or on a descendant reads that length, for example `space-x-(--name)`.
+A kata writes the value of each step in one stepped utility of [`styles/tailwind.css`](../../../styles/tailwind.css), for example `density-p-[1,2,3,4,5]`.
+Five values give the steps from `xs` to `xl`, and each ramp of `ui` has five values.
+The utility also reads three values for a consumer.
+Three values give `sm`, `md`, and `lg`, and each outer step takes the value of its neighbor.
+`density-text` sets the line height to the text size plus 8 px.
+Thus the text, the line, and the icon step 2 px at each step.
+[`geometry.ts`](geometry.ts) gives the formula of each ramp that they set, for example the icon, the button, the control, the badge, and the row.
+`density-set-[1,2,3,4,5]/[--name]` sets the custom property `--name` to a list of spacing stops, and a stop can be negative.
+The element that sets the property computes its length at its own step.
+A plain utility on the element or on a descendant reads that length, for example `space-x-(--name)`.
 
-A padding, a gap, a radius, or a width keeps its values at `sm`, `md`, and `lg`. `spacingSteps` gives its values at `xs` and `xl`. The controls offer each step from `xs` to `xl`. In a scope at a step that a scale does not hold, a component takes the nearest step of its scale. A component reads the steps of its `size` from its ramps. `defineScale` makes its size scale, and `ScaleStep` types the prop. Thus the prop offers only the steps that render with a look of their own (CONVENTIONS §5.5).
+A padding, a gap, a radius, or a width keeps its values at `sm`, `md`, and `lg`.
+`spacingSteps` gives its values at `xs` and `xl`.
+The controls offer each step from `xs` to `xl`.
+In a scope at a step that a scale does not hold, a component takes the nearest step of its scale.
+A component reads the steps of its `size` from its ramps.
+`defineScale` makes its size scale, and `ScaleStep` types the prop.
+Thus the prop offers only the steps that render with a look of their own (CONVENTIONS §5.5).
 
-The Tailwind plugin [`utilities.ts`](utilities.ts) writes the stepped utilities and the base rules of the scopes from `densitySteps`, `rootDensityClasses`, and `slotStep`. Each scope sets inherited custom properties that hold its step, from `--ui-dxs` to `--ui-dxl`. The weight of its step is 1, and each other weight is 0. A scope with a step also sets a host copy of the weights, from `--ui-hxs` to `--ui-hxl`. The names have the prefix `--ui-`, because the weights inherit into each consumer element. A consumer property with the name of a weight changes the density with no error.
+The Tailwind plugin [`utilities.ts`](utilities.ts) writes the stepped utilities and the base rules of the scopes from `densitySteps`, `rootDensityClasses`, and `slotStep`.
+Each scope sets inherited custom properties that hold its step, from `--ui-dxs` to `--ui-dxl`.
+The weight of its step is 1, and each other weight is 0.
+A scope with a step also sets a host copy of the weights, from `--ui-hxs` to `--ui-hxl`.
+The names have the prefix `--ui-`, because the weights inherit into each consumer element.
+A consumer property with the name of a weight changes the density with no error.
 
-Each stepped class is one rule, and its value is a `calc()` of the weights, for example `padding: calc(var(--spacing) * (3 - 2 * var(--ui-dxs) - var(--ui-dsm) + var(--ui-dlg) + 2 * var(--ui-dxl)))`. Thus a stepped class takes the step of its nearest scope at each depth, with no limit of depth. A pseudo-element inherits the weights, so a stepped class after a pseudo-element variant takes the step of its element, for example `before:density-rounded-ring-[1,1.5,2,2.5,3]`. The rule names no scope, so a stepped class takes each other variant as a core utility does. `backdrop:` is the exception: before Chrome 122, `::backdrop` does not inherit from its element, so it reads no weights. `density-native-boundary.test.ts` forbids it.
+Each stepped class is one rule, and its value is a `calc()` of the weights, for example `padding: calc(var(--spacing) * (3 - 2 * var(--ui-dxs) - var(--ui-dsm) + var(--ui-dlg) + 2 * var(--ui-dxl)))`.
+Thus a stepped class takes the step of its nearest scope at each depth, with no limit of depth.
+A pseudo-element inherits the weights, so a stepped class after a pseudo-element variant takes the step of its element, for example `before:density-rounded-ring-[1,1.5,2,2.5,3]`.
+The rule names no scope, so a stepped class takes each other variant as a core utility does.
+`backdrop:` is the exception: before Chrome 122, `::backdrop` does not inherit from its element, so it reads no weights.
+`density-native-boundary.test.ts` forbids it.
 
-Each stepped rule is in the nested layer `density` of `utilities`. A plain utility is in `utilities` itself, and it outranks each nested layer, so a consumer `className` wins over each stepped class. Of two stepped classes on one property, the later rule in the sheet wins. A default that a stepped class must replace uses `density-any` ([`variants.ts`](variants.ts)), which is in the same layer with no specificity. A stepped class and a plain class of one property merge in `cn`, so the later class stays. `density-native-boundary.test.ts` holds that no recipe has a `size` or a `density` axis, so each component with a `size` follows density.
+Each stepped rule is in the nested layer `density` of `utilities`.
+A plain utility is in `utilities` itself, and it outranks each nested layer, so a consumer `className` wins over each stepped class.
+Of two stepped classes on one property, the later rule in the sheet wins.
+A default that a stepped class must replace uses `density-any` ([`variants.ts`](variants.ts)), which is in the same layer with no specificity.
+A stepped class and a plain class of one property merge in `cn`, so the later class stays.
+`density-native-boundary.test.ts` holds that no recipe has a `size` or a `density` axis, so each component with a `size` follows density.
 
-A weighted sum takes only finite numbers and lengths. A value that is not finite, such as `full` as a radius, writes no CSS. A weight of 0 times infinity is not a number. A name that is not a key of the theme also writes no CSS, because one unknown `var()` makes the sum invalid at each step.
+A weighted sum takes only finite numbers and lengths.
+A value that is not finite, such as `full` as a radius, writes no CSS.
+A weight of 0 times infinity is not a number.
+A name that is not a key of the theme also writes no CSS, because one unknown `var()` makes the sum invalid at each step.
 
-A stepped class cannot take a keyword, for example a value of `display`, `box-shadow`, or `flex-direction`. No variant selects one step. A step variant, such as `density-sm:shadow-sm`, has no plugin, so it writes no CSS and gives no error. `density-native-boundary.test.ts` forbids it in the source and the stylesheets of `ui`. For a numeric value, add a stepped entry to [`utility-table.ts`](utility-table.ts). A shadow has a fixed form and numeric lengths, so it does not need a keyword. Set each length with `density-set`, and write one fixed `box-shadow` that reads the custom properties. At a step where each length is 0, the shadow is not visible. For a keyword, read the step in JS with `useDensityStep`, which paints `md` before hydration (see Density in JS).
+A stepped class cannot take a keyword, for example a value of `display`, `box-shadow`, or `flex-direction`.
+No variant selects one step.
+A step variant, such as `density-sm:shadow-sm`, has no plugin, so it writes no CSS and gives no error.
+`density-native-boundary.test.ts` forbids it in the source and the stylesheets of `ui`.
+For a numeric value, add a stepped entry to [`utility-table.ts`](utility-table.ts).
+A shadow has a fixed form and numeric lengths, so it does not need a keyword.
+Set each length with `density-set`, and write one fixed `box-shadow` that reads the custom properties.
+At a step where each length is 0, the shadow is not visible.
+For a keyword, read the step in JS with `useDensityStep`, which paints `md` before hydration (see Density in JS).
 
-The value of each step goes through one function, `pick` in [`utilities.ts`](utilities.ts). When each browser of the floor in [`.browserslistrc`](../../../../../.browserslistrc) ships `if()`, `pick` can write `if(style(…))`. `pick` can then step keywords and values that are not finite. The TSDoc of `pick` gives the limits of container style queries, `@scope`, and `inherit()` for density. It also gives the browser versions of `if()` and container style queries.
+The value of each step goes through one function, `pick` in [`utilities.ts`](utilities.ts).
+When each browser of the floor in [`.browserslistrc`](../../../../../.browserslistrc) ships `if()`, `pick` can write `if(style(…))`.
+`pick` can then step keywords and values that are not finite.
+The TSDoc of `pick` gives the limits of container style queries, `@scope`, and `inherit()` for density.
+It also gives the browser versions of `if()` and container style queries.
 
 ## Control slot
 
-A control slot is a scope one step below its host. No step is below `xs`, so the slot of an `xs` host takes `xs` too (`slotStep` in [`steps.ts`](steps.ts)). The slot sets each weight from the host copy of its host, and it sets no host copy. So a slot in a slot steps down once, and a scope in a slot wins over the slot. The Input and select affixes, the Textarea action row, the SidebarItem and NavItem slots, and the ChatListItem actions write `data-density="slot"`. The CSS gives the slot the step below the scope above it, with no step in JS. The slot is its own nearest scope, so a stepped class on the slot element gives the value for a host one step above. The slot opens no context, so a panel that a slot opens, such as a tooltip, takes the step of the host. A Badge, an Icon, a LoadingSpinner, or a Button in the slot therefore steps down with no `size`. The affix compensation constants of `kumi/control/affix` assume the stepped-down chip.
+A control slot is a scope one step below its host.
+No step is below `xs`, so the slot of an `xs` host takes `xs` too (`slotStep` in [`steps.ts`](steps.ts)).
+The slot sets each weight from the host copy of its host, and it sets no host copy.
+So a slot in a slot steps down once, and a scope in a slot wins over the slot.
+The Input and select affixes, the Textarea action row, the SidebarItem and NavItem slots, and the ChatListItem actions write `data-density="slot"`.
+The CSS gives the slot the step below the scope above it, with no step in JS.
+The slot is its own nearest scope, so a stepped class on the slot element gives the value for a host one step above.
+The slot opens no context, so a panel that a slot opens, such as a tooltip, takes the step of the host.
+A Badge, an Icon, a LoadingSpinner, or a Button in the slot therefore steps down with no `size`.
+The affix compensation constants of `kumi/control/affix` assume the stepped-down chip.
 
 ## Density in JS
 
-A scope also opens the density context, one `DensityStep`. A client reader that needs the step as a JS value reads it: `Portal` and Grid. The context does not hold the root. Outside each other scope, `useDensityStep` reads the root element, which the server cannot read. So a JS value takes the stored step one render after hydration. A stepped class is correct at the first paint. In a control slot, `useDensityStep` gives the step of the host, but the CSS paints the slot one step below it. This is intentional: a slot opens no context, so a panel that the slot opens takes the step of the host. A client reader in a slot that must paint at the step of the slot needs a scope of its own. Its parent gives it a `density` prop or a `Density` scope at the lower step. The base rules of the scopes are in the critical CSS of each docs page, with no class of the page.
+A scope also opens the density context, one `DensityStep`.
+A client reader that needs the step as a JS value reads it: `Portal` and Grid.
+The context does not hold the root.
+Outside each other scope, `useDensityStep` reads the root element, which the server cannot read.
+So a JS value takes the stored step one render after hydration.
+A stepped class is correct at the first paint.
+In a control slot, `useDensityStep` gives the step of the host, but the CSS paints the slot one step below it.
+This is intentional: a slot opens no context, so a panel that the slot opens takes the step of the host.
+A client reader in a slot that must paint at the step of the slot needs a scope of its own.
+Its parent gives it a `density` prop or a `Density` scope at the lower step.
+The base rules of the scopes are in the critical CSS of each docs page, with no class of the page.
 
-A scope is the `density` prop of the host primitive: PolymorphicStatic, Box, ControlFrame, PopoverPanel, or FloatingSurface. The prop writes the attribute and opens the context in one place, so the two channels agree. Drawer writes both channels by hand, because its element is a `motion.div`. Button renders through Polymorphic, so its link and its `<button>` take the prop. `density-native-boundary.test.ts` lists the files that are permitted to do this.
+A scope is the `density` prop of the host primitive: PolymorphicStatic, Box, ControlFrame, PopoverPanel, or FloatingSurface.
+The prop writes the attribute and opens the context in one place, so the two channels agree.
+Drawer writes both channels by hand, because its element is a `motion.div`.
+Button renders through Polymorphic, so its link and its `<button>` take the prop.
+`density-native-boundary.test.ts` lists the files that are permitted to do this.
 
-A portal takes a panel out of the DOM subtree of its scope. So `Portal` writes the step of its context as `data-density` on a `display: contents` host, and the direction of the nearest direction scope as `dir`. Thus a panel in a portal follows the place that opened it.
+A portal takes a panel out of the DOM subtree of its scope.
+So `Portal` writes the step of its context as `data-density` on a `display: contents` host, and the direction of the nearest direction scope as `dir`.
+Thus a panel in a portal follows the place that opened it.
 
-A static host can *open* a context scope without reading one. The prop renders the `Density` client component around the children, and the host stays directive-free and server-renderable. The static tier must not read the context (`useDensityStep` and friends). `density-native-boundary.test.ts` holds the files that are permitted to read it.
+A static host can *open* a context scope without reading one.
+The prop renders the `Density` client component around the children, and the host stays directive-free and server-renderable.
+The static tier must not read the context (`useDensityStep` and friends).
+`density-native-boundary.test.ts` holds the files that are permitted to read it.
 
 ---
 

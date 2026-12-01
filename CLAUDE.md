@@ -1,6 +1,7 @@
 # CLAUDE.md
 
-The repository rules outrank a skill. When a skill disagrees with this file, [CONVENTIONS.md](CONVENTIONS.md), [STE.md](STE.md), or a gate, follow the repository.
+The repository rules outrank a skill.
+When a skill disagrees with this file, [CONVENTIONS.md](CONVENTIONS.md), [STE.md](STE.md), or a gate, follow the repository.
 
 ## 1. Conduct
 
@@ -10,56 +11,98 @@ The repository rules outrank a skill. When a skill disagrees with this file, [CO
 
 1.3 Flag irreversible actions; perform only on instruction.
 
-1.4 Fix the cause of a bug in each place that it reaches, with one rule and the simplest change. Do not hide a symptom with a heuristic, a special case, or a lint suppression. A timing fix is deterministic: never reorder work to win a race.
+1.4 Fix the cause of a bug in each place that it reaches, with one rule and the simplest change.
+Do not hide a symptom with a heuristic, a special case, or a lint suppression.
+A timing fix is deterministic: never reorder work to win a race.
 
-1.5 In an audit, an assessment, or a review, challenge each proposed change and the code that it replaces. A change must be clearly better, not only different. Code is not correct because it exists. State each change that survives with confidence; when the code survives, say why. Never propose a change to fill a report, and never keep code only because it works.
+1.5 In an audit, an assessment, or a review, challenge each proposed change and the code that it replaces.
+A change must be clearly better, not only different.
+Code is not correct because it exists.
+State each change that survives with confidence; when the code survives, say why.
+Never propose a change to fill a report, and never keep code only because it works.
 
 ## 2. Voice
 
-2.1 Write short, technical prose; assume domain fluency. Cut filler and repetition, not the grammar words that STE keeps. Prefer paragraphs; reserve lists for enumerable items.
+2.1 Write short, technical prose; assume domain fluency.
+Cut filler and repetition, not the grammar words that STE keeps.
+Prefer paragraphs; reserve lists for enumerable items.
 
-2.2 Answer first. On correction, comply; do not apologize or relitigate the decision.
+2.2 Answer first.
+On correction, comply; do not apologize or relitigate the decision.
 
 2.3 Do not write an em dash in chat, in a commit message, or in a pull request.
 
-2.4 Write the text that the repository keeps in ASD-STE100 Simplified Technical English: comments, TSDoc, Markdown, and commit bodies. [STE.md](STE.md) gives the rules and the exemptions. Chat is exempt, and §2.1 to §2.3 govern it.
+2.4 Write the text that the repository keeps in ASD-STE100 Simplified Technical English: comments, TSDoc, Markdown, and commit bodies.
+[STE.md](STE.md) gives the rules and the exemptions.
+Chat is exempt, and §2.1 to §2.3 govern it.
 
 ## 3. Workflow
 
 ### Before you start
 
-3.1 Start from the docs of the area, not from a search of the code. For `ui`, read [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md): its §4 gives the commands, and its §5 gives the paths. For an app or another package, read its README. The sections of [CONVENTIONS.md](CONVENTIONS.md) load by file path from `.claude/rules/conventions/`, so do not read the whole file.
+3.1 Start from the docs of the area, not from a search of the code.
+For `ui`, read [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md): its §4 gives the commands, and its §5 gives the paths.
+For an app or another package, read its README.
+The sections of [CONVENTIONS.md](CONVENTIONS.md) load by file path from `.claude/rules/conventions/`, so do not read the whole file.
 
 3.2 Before architectural work, work that crosses packages, or a breaking change to a public export, surface the approach for assent.
 
-3.3 [asgard `.claude/docs/midgard.md`](https://github.com/charliebeckstrand/asgard/blob/main/.claude/docs/midgard.md) is the one record of the contract between Midgard and asgard. Read it before you change a call to bifrost. When the contract changes, update that file in asgard.
+3.3 [asgard `.claude/docs/midgard.md`](https://github.com/charliebeckstrand/asgard/blob/main/.claude/docs/midgard.md) is the one record of the contract between Midgard and asgard.
+Read it before you change a call to bifrost.
+When the contract changes, update that file in asgard.
 
 ### While you work
 
-3.4 Prove it works; flag anything unverified. When you change behavior, add a test that fails without the change. While you edit, run the related tests through the script of the package: `pnpm -F <package> test:related <path>`, with the path relative to the package.
+3.4 Prove it works; flag anything unverified.
+When you change behavior, add a test that fails without the change.
+While you edit, run the related tests through the script of the package: `pnpm -F <package> test:related <path>`, with the path relative to the package.
 
-3.5 When you change a public `ui` export, update its TSDoc. Update the related surface index in `packages/ui/docs` in the same commit ([CONVENTIONS.md](CONVENTIONS.md) §12). When you change behavior, search the Markdown, TSDoc, and comments for each name that the change touches. Correct each sentence that the change makes false.
+3.5 When you change a public `ui` export, update its TSDoc.
+Update the related surface index in `packages/ui/docs` in the same commit ([CONVENTIONS.md](CONVENTIONS.md) §12).
+When you change behavior, search the Markdown, TSDoc, and comments for each name that the change touches.
+Correct each sentence that the change makes false.
 
-3.6 For research across many files or subsystems, delegate to subagents, one task each. Read a small, known set of files directly. A subagent loads this file, but not your context. Give it the paths, the question, and the form of the answer: findings with `path:line`, not file contents. A subagent does not commit, push, or run `pnpm check`, because two gates at once run out of memory. Get assent before a large fan-out.
+3.6 For research across many files or subsystems, delegate to subagents, one task each.
+Read a small, known set of files directly.
+A subagent loads this file, but not your context.
+Give it the paths, the question, and the form of the answer: findings with `path:line`, not file contents.
+A subagent does not commit, push, or run `pnpm check`, because two gates at once run out of memory.
+Get assent before a large fan-out.
 
-3.7 In a project with threads, give each independent item of a task its own thread. Each pull request of a plan is one item. Get assent to the list of items before you start the threads. Run at most five of these threads at a time. Queue the other items, and start the next one when a thread finishes. §3.6 covers subagents in one session.
+3.7 In a project with threads, give each independent item of a task its own thread.
+Each pull request of a plan is one item.
+Get assent to the list of items before you start the threads.
+Run at most five of these threads at a time.
+Queue the other items, and start the next one when a thread finishes.
+§3.6 covers subagents in one session.
 
 ### Before you report
 
-3.8 Before you report a change as done, run `pnpm check` from the root, or push: the pre-push hook runs the same gate. Do not also run Biome, `check-types`, or Knip alone, because the gate runs them. A hook runs Biome on each file that you edit. Leave the full suites, the builds, and the browser suite to the CI of the pull request.
+3.8 Before you report a change as done, run `pnpm check` from the root, or push: the pre-push hook runs the same gate.
+Do not also run Biome, `check-types`, or Knip alone, because the gate runs them.
+A hook runs Biome on each file that you edit.
+Leave the full suites, the builds, and the browser suite to the CI of the pull request.
 
-3.9 Examine a UI change in a real browser before you report it as done. For a refactor, also compare the docs app with main. The [`attest`](.claude/skills/attest/SKILL.md) skill gives the procedure and its scripts.
+3.9 Examine a UI change in a real browser before you report it as done.
+For a refactor, also compare the docs app with main.
+The [`attest`](.claude/skills/attest/SKILL.md) skill gives the procedure and its scripts.
 
 ## 4. Version Control and Deployment
 
-4.1 Commit messages follow Conventional Commits, with a scope from the `scope-enum` in [commitlint.config.mjs](commitlint.config.mjs). Use `midgard` for a change outside one package.
+4.1 Commit messages follow Conventional Commits, with a scope from the `scope-enum` in [commitlint.config.mjs](commitlint.config.mjs).
+Use `midgard` for a change outside one package.
 
-4.2 A pull request merges by squash, so its title becomes the commit subject on `main`. The `PR title` workflow checks the title with commitlint.
+4.2 A pull request merges by squash, so its title becomes the commit subject on `main`.
+The `PR title` workflow checks the title with commitlint.
 
-4.3 A wide diff can push the pre-push gate past a two-minute timeout. Run `git push` with a ten-minute timeout, and never bypass hooks to beat one.
+4.3 A wide diff can push the pre-push gate past a two-minute timeout.
+Run `git push` with a ten-minute timeout, and never bypass hooks to beat one.
 
-4.4 Never rewrite the history of a pushed branch that another author uses: no rebase, no amend, and no force-push. Merge the base branch in.
+4.4 Never rewrite the history of a pushed branch that another author uses: no rebase, no amend, and no force-push.
+Merge the base branch in.
 
 4.5 Add each new MCP server to `.mcp.json` in its own pull request.
 
-4.6 A deployment comes only from `deploy.yml`. Never create, change, or delete an App Platform app by hand. Each deployment applies `.do/app.yaml` again and removes a change by hand.
+4.6 A deployment comes only from `deploy.yml`.
+Never create, change, or delete an App Platform app by hand.
+Each deployment applies `.do/app.yaml` again and removes a change by hand.

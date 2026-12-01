@@ -1,10 +1,13 @@
 # Modules
 
-> **Quick-glance index of each `ui` module.** The TSDoc of each module under `src/modules/<name>` records its behavior, and the docs site (`pnpm --filter ui dev`) shows it.
+> **Quick-glance index of each `ui` module.**
+> The TSDoc of each module under `src/modules/<name>` records its behavior, and the docs site (`pnpm --filter ui dev`) shows it.
 
-A module is larger than a component. It owns a family of sub-components and hooks behind one entry point, and builds on the atomic components ([`COMPONENTS.md`](COMPONENTS.md)) and primitives.
+A module is larger than a component.
+It owns a family of sub-components and hooks behind one entry point, and builds on the atomic components ([`COMPONENTS.md`](COMPONENTS.md)) and primitives.
 
-Each module is its own entry point under `ui/modules/*`, with no bare `ui/<name>` path. `package-exports-boundary.test.ts` holds the rule:
+Each module is its own entry point under `ui/modules/*`, with no bare `ui/<name>` path.
+`package-exports-boundary.test.ts` holds the rule:
 
 ```ts
 import { MapPlat } from 'ui/modules/map'
@@ -14,7 +17,8 @@ import { MapPlat } from 'ui/modules/map'
 
 `chart` · `chat` · `dashboard` · `form` · `grid` · `kanban` · `map` · `query` · `wysiwyg`
 
-- `chart`: the charts on one engine, from `BarChart` to `SeatChart`. The props that each chart shares are in `engine/types.ts`.
+- `chart`: the charts on one engine, from `BarChart` to `SeatChart`.
+  The props that each chart shares are in `engine/types.ts`.
 - `chat`: a transcript, message bubbles, a prompt, citations into views beside the chat, and the AG-UI adapters.
 - `dashboard`: a board of tiles that a reader can move and resize, with cross-filter bindings.
 - `form`: `Form`, its submit and error parts, and the `FormFilters` bar.
@@ -26,4 +30,5 @@ import { MapPlat } from 'ui/modules/map'
 
 ---
 
-**See also:** [`COMPONENTS.md`](COMPONENTS.md) · [`PRIMITIVES.md`](PRIMITIVES.md) · [`../REFERENCE.md`](../REFERENCE.md). Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).
+**See also:** [`COMPONENTS.md`](COMPONENTS.md) · [`PRIMITIVES.md`](PRIMITIVES.md) · [`../REFERENCE.md`](../REFERENCE.md).
+Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).

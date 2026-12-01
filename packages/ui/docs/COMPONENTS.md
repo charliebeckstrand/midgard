@@ -1,8 +1,10 @@
 # Components
 
-> **Quick-glance index of every `ui` component**, grouped by domain. The TSDoc of each component and its `<Name>Props` type, which the docs site shows, is the record of its behavior, props, and defaults.
+> **Quick-glance index of every `ui` component**, grouped by domain.
+> The TSDoc of each component and its `<Name>Props` type, which the docs site shows, is the record of its behavior, props, and defaults.
 
-Each component is its own entry point. There is no root barrel:
+Each component is its own entry point.
+There is no root barrel:
 
 ```ts
 import { Button } from 'ui/button'
@@ -17,7 +19,8 @@ Components split into a **static** (server-renderable) tier and a **client** tie
 
 For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcodeMask` preset.
 
-> Each framed control, including each picker trigger, fills its container. The page or the form sets the width, for example with a column of `max-w-sm`.
+> Each framed control, including each picker trigger, fills its container.
+> The page or the form sets the width, for example with a column of `max-w-sm`.
 
 ## Form structure
 
@@ -39,7 +42,8 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 `dialog` · `drawer` · `sheet` · `popover` · `tooltip` · `confirm` · `alert` · `banner` · `toast` · `lightbox`
 
-> A component that a tooltip can describe takes the one `tooltip` prop of `TooltipProp` from `tooltip`. `<Tooltip content={tooltip}>` lets a component of an app take the prop too.
+> A component that a tooltip can describe takes the one `tooltip` prop of `TooltipProp` from `tooltip`.
+> `<Tooltip content={tooltip}>` lets a component of an app take the prop too.
 
 ## Data display
 
@@ -65,12 +69,15 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 ## Loading skeletons
 
-A unit that can load late exports a `<Name>Skeleton` from its own entry point. The skeleton is a static leaf with the box of the real component, and it takes the same `size`, `level`, or `orientation`.
+A unit that can load late exports a `<Name>Skeleton` from its own entry point.
+The skeleton is a static leaf with the box of the real component, and it takes the same `size`, `level`, or `orientation`.
 
 `AccordionSkeleton` · `AvatarSkeleton` · `BadgeSkeleton` · `BreadcrumbSkeleton` · `ButtonSkeleton` · `CalendarSkeleton` · `CheckboxSkeleton` · `ColorPanelSkeleton` · `ControlSkeleton` · `DescriptionListSkeleton` · `HeadingSkeleton` · `IconButtonSkeleton` · `ListSkeleton` · `NavSkeleton` · `PaginationSkeleton` · `ProgressBarSkeleton` · `ProgressGaugeSkeleton` · `RadioSkeleton` · `RatingSkeleton` · `SegmentSkeleton` · `ShinyTextSkeleton` · `SidebarSkeleton` · `SliderSkeleton` · `SparklineSkeleton` · `StatDeltaSkeleton` · `StatDescriptionSkeleton` · `StatLabelSkeleton` · `StatSkeleton` · `StatValueSkeleton` · `StepperSkeleton` · `SwitchSkeleton` · `TabListSkeleton` · `TextareaSkeleton` · `TextSkeleton` · `TimelineSkeleton` · `TreeSkeleton`
 
-> Pair a skeleton with `Reveal` ([`PRIMITIVES.md`](PRIMITIVES.md)). The `chart`, `chat`, `form`, `kanban`, `map`, and `wysiwyg` modules export skeletons of their own ([`MODULES.md`](MODULES.md)).
+> Pair a skeleton with `Reveal` ([`PRIMITIVES.md`](PRIMITIVES.md)).
+> The `chart`, `chat`, `form`, `kanban`, `map`, and `wysiwyg` modules export skeletons of their own ([`MODULES.md`](MODULES.md)).
 
 ---
 
-**See also:** [`HOOKS.md`](HOOKS.md) · [`PRIMITIVES.md`](PRIMITIVES.md) · [`PROVIDERS.md`](PROVIDERS.md) · [`RECIPES.md`](RECIPES.md) · [`../REFERENCE.md`](../REFERENCE.md). Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).
+**See also:** [`HOOKS.md`](HOOKS.md) · [`PRIMITIVES.md`](PRIMITIVES.md) · [`PROVIDERS.md`](PROVIDERS.md) · [`RECIPES.md`](RECIPES.md) · [`../REFERENCE.md`](../REFERENCE.md).
+Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).

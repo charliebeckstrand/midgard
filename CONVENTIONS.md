@@ -2,13 +2,20 @@
 
 > Toolchain defaults: [Turborepo](https://turborepo.dev/docs), [Next.js](https://nextjs.org/docs/app), [Biome](https://biomejs.dev), [TypeScript](https://www.typescriptlang.org/tsconfig), [Vitest](https://vitest.dev).
 
-A rule that a gate holds keeps a short statement and the name of the gate. The reasons, the exemptions, and the reach of the scan stay in the header of the gate, and its failure message gives the fix.
+A rule that a gate holds keeps a short statement and the name of the gate.
+The reasons, the exemptions, and the reach of the scan stay in the header of the gate, and its failure message gives the fix.
 
 ## Sections
 
-Each section is a rule file in [`.claude/rules/conventions/`](.claude/rules/conventions). Each clause keeps its number, so a citation such as `CONVENTIONS §10.3` names the clause in the file of §10. Claude Code loads a rule file when it reads or edits a file that matches the paths of the rule. A file with no paths loads in each session. Another reader opens the file of the section.
+Each section is a rule file in [`.claude/rules/conventions/`](.claude/rules/conventions).
+Each clause keeps its number, so a citation such as `CONVENTIONS §10.3` names the clause in the file of §10.
+Claude Code loads a rule file when it reads or edits a file that matches the paths of the rule.
+A file with no paths loads in each session.
+Another reader opens the file of the section.
 
-Put a new clause in the file of its section. When the clause applies to files that the paths do not match, add a pattern to the paths. `citation-boundary.test.ts` holds that each citation names a clause that exists.
+Put a new clause in the file of its section.
+When the clause applies to files that the paths do not match, add a pattern to the paths.
+`citation-boundary.test.ts` holds that each citation names a clause that exists.
 
 | Section | File | Loads on |
 |---|---|---|

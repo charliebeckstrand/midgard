@@ -1,6 +1,8 @@
 # Providers
 
-> **Quick-glance index of `ui/providers/*`.** Providers give ambient state to client components through React context ([`../REFERENCE.md`](../REFERENCE.md) §2). A provider is here only when many unrelated components read it; one that serves one unit, such as `ToastProvider`, stays with that unit.
+> **Quick-glance index of `ui/providers/*`.**
+> Providers give ambient state to client components through React context ([`../REFERENCE.md`](../REFERENCE.md) §2).
+> A provider is here only when many unrelated components read it; one that serves one unit, such as `ToastProvider`, stays with that unit.
 
 ```ts
 import { AppearanceProvider } from 'ui/providers/appearance'
@@ -80,11 +82,15 @@ Escape hatch that strips chrome from headless-aware descendants so they render t
 
 ## `ui/providers/locale`
 
-The locale of the app sets the `Intl` formats and the language of the messages of ui. The catalogs of ui are in `src/primitives/intl/lang`, and `pnpm intl` writes the English catalog.
+The locale of the app sets the `Intl` formats and the language of the messages of ui.
+The catalogs of ui are in `src/primitives/intl/lang`, and `pnpm intl` writes the English catalog.
 
-Each build of an app or of the docs precompiles each message and has no message parser (`scripts/intl/loader.ts`). So each `defaultMessage` is a string literal in an object literal.
+Each build of an app or of the docs precompiles each message and has no message parser (`scripts/intl/loader.ts`).
+So each `defaultMessage` is a string literal in an object literal.
 
-To add a language, add `<language>.json` to each catalog folder of `ui`: `src/primitives/intl/lang` and `src/docs/lang`. Then run `pnpm intl`. Each package that gives its own catalog adds the language to it too.
+To add a language, add `<language>.json` to each catalog folder of `ui`: `src/primitives/intl/lang` and `src/docs/lang`.
+Then run `pnpm intl`.
+Each package that gives its own catalog adds the language to it too.
 
 | Export | Summary |
 |---|---|
@@ -102,4 +108,5 @@ To add a language, add `<language>.json` to each catalog folder of `ui`: `src/pr
 
 ---
 
-**See also:** [`COMPONENTS.md`](COMPONENTS.md) · [`HOOKS.md`](HOOKS.md) · [`PRIMITIVES.md`](PRIMITIVES.md) · [`../REFERENCE.md`](../REFERENCE.md). Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).
+**See also:** [`COMPONENTS.md`](COMPONENTS.md) · [`HOOKS.md`](HOOKS.md) · [`PRIMITIVES.md`](PRIMITIVES.md) · [`../REFERENCE.md`](../REFERENCE.md).
+Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).

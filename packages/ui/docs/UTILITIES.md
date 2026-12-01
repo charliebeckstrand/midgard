@@ -1,8 +1,11 @@
 # Utilities
 
-> **Quick-glance index of `src/utilities/`.** The internal helpers shared across the package. The folder has no barrel and no package export, so a caller imports each helper from the file that declares it (CONVENTIONS §9.3).
+> **Quick-glance index of `src/utilities/`.**
+> The internal helpers shared across the package.
+> The folder has no barrel and no package export, so a caller imports each helper from the file that declares it (CONVENTIONS §9.3).
 
-A helper of `ui` that `ui/core` does not export lives here ([`CORE.md`](CORE.md)). `core-home-boundary.test.ts` holds the rule.
+A helper of `ui` that `ui/core` does not export lives here ([`CORE.md`](CORE.md)).
+`core-home-boundary.test.ts` holds the rule.
 
 ## Numeric
 
@@ -38,7 +41,8 @@ A helper of `ui` that `ui/core` does not export lives here ([`CORE.md`](CORE.md)
 
 ## Responsive
 
-The values and helpers of a `Responsive<T>` prop (CONVENTIONS §5.9). Import them from `utilities/responsive`.
+The values and helpers of a `Responsive<T>` prop (CONVENTIONS §5.9).
+Import them from `utilities/responsive`.
 
 | Export | Summary |
 |---|---|
@@ -104,7 +108,8 @@ The sequential-scale primitives the data-driven color charts share: the chorople
 
 ## Floating portals
 
-Import these from `utilities/floating-portal-registry`. They tell whether a press landed in a surface that opened from inside a container, which the DOM of a portal cannot tell.
+Import these from `utilities/floating-portal-registry`.
+They tell whether a press landed in a surface that opened from inside a container, which the DOM of a portal cannot tell.
 
 | Export | Summary |
 |---|---|
@@ -117,7 +122,9 @@ Import these from `utilities/floating-portal-registry`. They tell whether a pres
 
 ## Overlay layers
 
-Import these from `utilities/overlay-layers`. They tell whether an open overlay covers the anchor of a float, and whether the backdrop of an overlay over an element still fades in. The DOM order of the portals cannot tell.
+Import these from `utilities/overlay-layers`.
+They tell whether an open overlay covers the anchor of a float, and whether the backdrop of an overlay over an element still fades in.
+The DOM order of the portals cannot tell.
 
 | Export | Summary |
 |---|---|
@@ -262,7 +269,8 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 
 ## Children
 
-Import these from `utilities/children`. Each one that reads a set of children reads through each Fragment, so a slot in a Fragment counts as a direct child.
+Import these from `utilities/children`.
+Each one that reads a set of children reads through each Fragment, so a slot in a Fragment counts as a direct child.
 
 | Export | Summary |
 |---|---|
@@ -288,4 +296,5 @@ Import these from `utilities/export-output`.
 
 ---
 
-**See also:** [`CORE.md`](CORE.md) · [`HOOKS.md`](HOOKS.md) · [`../REFERENCE.md`](../REFERENCE.md). Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).
+**See also:** [`CORE.md`](CORE.md) · [`HOOKS.md`](HOOKS.md) · [`../REFERENCE.md`](../REFERENCE.md).
+Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).

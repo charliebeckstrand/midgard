@@ -1,6 +1,9 @@
 # Core
 
-> **Quick-glance index of `ui/core`.** The small helpers that an app shares with the components. The TSDoc of each export records its behavior. The internal recipe engine in `core/recipe/` is in [`RECIPES.md`](RECIPES.md).
+> **Quick-glance index of `ui/core`.**
+> The small helpers that an app shares with the components.
+> The TSDoc of each export records its behavior.
+> The internal recipe engine in `core/recipe/` is in [`RECIPES.md`](RECIPES.md).
 
 ```ts
 import { cn, createContext, announce } from 'ui/core'
@@ -32,11 +35,14 @@ import { cn, createContext, announce } from 'ui/core'
 
 ## What lives in `core`
 
-The files that `core/index.ts` exports from, the Tailwind plugin folders, and the recipe engine. Each other helper lives in `utilities/` ([`UTILITIES.md`](UTILITIES.md)). `core-home-boundary.test.ts` holds the rule.
+The files that `core/index.ts` exports from, the Tailwind plugin folders, and the recipe engine.
+Each other helper lives in `utilities/` ([`UTILITIES.md`](UTILITIES.md)).
+`core-home-boundary.test.ts` holds the rule.
 
 ## Internal
 
-These helpers are `@internal`, because only the units of `ui` use them. Each importer reads the file that declares the helper (CONVENTIONS §9.3).
+These helpers are `@internal`, because only the units of `ui` use them.
+Each importer reads the file that declares the helper (CONVENTIONS §9.3).
 
 | Helpers | File |
 |---|---|
@@ -46,4 +52,5 @@ These helpers are `@internal`, because only the units of `ui` use them. Each imp
 
 ---
 
-**See also:** [`UTILITIES.md`](UTILITIES.md) · [`RECIPES.md`](RECIPES.md) · [`HOOKS.md`](HOOKS.md) · [`../REFERENCE.md`](../REFERENCE.md). Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).
+**See also:** [`UTILITIES.md`](UTILITIES.md) · [`RECIPES.md`](RECIPES.md) · [`HOOKS.md`](HOOKS.md) · [`../REFERENCE.md`](../REFERENCE.md).
+Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).

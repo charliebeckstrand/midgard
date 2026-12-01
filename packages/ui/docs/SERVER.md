@@ -1,6 +1,9 @@
 # Server
 
-> **Quick-glance index of `ui/server`.** Plain TypeScript functions that run on a server and render no React. `server-graph-boundary.test.ts` holds the rule. Code that waits for hydration in the browser is in `ui/hooks`.
+> **Quick-glance index of `ui/server`.**
+> Plain TypeScript functions that run on a server and render no React.
+> `server-graph-boundary.test.ts` holds the rule.
+> Code that waits for hydration in the browser is in `ui/hooks`.
 
 ```ts
 import { markRoot, rootMarks } from 'ui/server'
