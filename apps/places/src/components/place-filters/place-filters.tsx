@@ -12,6 +12,7 @@ import {
 	FormFiltersClear,
 	FormFiltersField,
 	FormFiltersRow,
+	useFormValue,
 } from 'ui/modules/form'
 import { Swatch } from 'ui/swatch'
 import { RECORD_KIND_META } from '../../constants'
@@ -80,37 +81,70 @@ function MatchingRegions({ regionNames }: { regionNames: readonly string[] }) {
  * Both kinds are picked while the field is unset, so the reader sees the
  * default they are on. An empty pick returns to both, the same rule the
  * category picker keeps: a reader who clears the last kind means to stop
- * filtering, not to empty the map.
+ * filtering, not to empty the map. The bar drops an empty array from its value,
+ * so an empty pick unsets the field.
  */
-function ShowField() {
-	return (
-		<FormFiltersField<RecordKind[]> name="show" className="w-52">
-			{({ value: kinds, onValueChange: setKinds }) => (
-				<Listbox<RecordKind>
-					multiple
-					aria-label="Show"
-					placeholder="Places and trips"
-					displayValue={kindLabel}
-					value={kinds ?? [...RECORD_KINDS]}
-					onValueChange={(next) =>
-						setKinds(next.length === 0 || next.length === RECORD_KINDS.length ? undefined : next)
-					}
-				>
-					{RECORD_KINDS.map((kind) => (
-						<ListboxOption key={kind} value={kind}>
-							{/* The row puts its children flush, so the swatch carries the gap. */}
-							<Swatch
-								shape={RECORD_KIND_META[kind].shape}
-								color={RECORD_KIND_META[kind].color}
-								className="mr-2"
-							/>
+function ShowField({ name }: { name?: string }) {
+	const { value: kinds, setValue: setKinds } = useFormValue<RecordKind[]>(name, {})
 
-							<ListboxLabel>{kindLabel(kind)}</ListboxLabel>
-						</ListboxOption>
-					))}
-				</Listbox>
-			)}
-		</FormFiltersField>
+	return (
+		<Listbox<RecordKind>
+			multiple
+			aria-label="Show"
+			placeholder="Places and trips"
+			displayValue={kindLabel}
+			value={kinds ?? [...RECORD_KINDS]}
+			onValueChange={(next) => setKinds(next.length === RECORD_KINDS.length ? undefined : next)}
+		>
+			{RECORD_KINDS.map((kind) => (
+				<ListboxOption key={kind} value={kind}>
+					{/* The row puts its children flush, so the swatch carries the gap. */}
+					<Swatch
+						shape={RECORD_KIND_META[kind].shape}
+						color={RECORD_KIND_META[kind].color}
+						className="mr-2"
+					/>
+
+					<ListboxLabel>{kindLabel(kind)}</ListboxLabel>
+				</ListboxOption>
+			))}
+		</Listbox>
+	)
+}
+
+/**
+ * The categories the map draws. An empty pick unsets the field, because the bar
+ * drops an empty array from its value: a reader who clears the last category
+ * means to stop filtering.
+ */
+function CategoriesField({ name }: { name?: string }) {
+	const { value: categories, setValue: setCategories } = useFormValue<PlaceCategory[]>(name, {})
+
+	return <CategoryPicker value={categories ?? []} onValueChange={setCategories} />
+}
+
+/** When the reader visited the places that the map draws, as relative ranges. */
+function VisitedWhenField({ name }: { name?: string }) {
+	const { value: visited, setValue: setVisited } = useFormValue<DatePickerRelativeValue[]>(name, {})
+
+	return (
+		<DatePicker
+			// Text, not chips: the chip row wraps, so a filter bar reflows a
+			// row taller as the reader selects. The summary holds the trigger
+			// to the height of the Listbox beside it.
+			relative={{ chips: false }}
+			// The bar clears itself. A Clear inside the popover would undo one
+			// field from inside a panel the reader opened to pick with, next to
+			// a Clear on the bar that undoes every field: two controls of the
+			// same name, one step apart, with different reach.
+			footer={{ clear: false }}
+			aria-label="Visited when"
+			placeholder="Any time"
+			value={visited ?? null}
+			// Annotated: an object `relative` leaves the props union
+			// unnarrowed, so the handler takes no contextual type.
+			onValueChange={(next: DatePickerRelativeValue[] | null) => setVisited(next)}
+		/>
 	)
 }
 
@@ -128,11 +162,12 @@ function ShowField() {
  * inside the United States), because the same control means a different grain at
  * each level and a fixed label would be wrong at one of them.
  *
- * Every filter goes through `FormFiltersField`'s render function rather than its
- * element form. The element form binds `value={fieldValue ?? null}`, and neither
- * a multi-select Listbox nor the relative DatePicker takes a `null`: each holds
- * an array. The render function hands the slot and its setter over untouched.
- * Each field names the type of its slot, so the render function needs no cast.
+ * The single Listbox binds its slot by the `name` that its `FormFiltersField`
+ * gives it. A control that binds by `name` reads the slot as
+ * `value={fieldValue ?? null}`, and neither a multi-select Listbox nor the
+ * relative DatePicker takes a `null`: each holds an array. So each of those is
+ * a component that binds its slot through that `name` with `useFormValue`, and
+ * names the type of its slot, so it needs no cast.
  */
 export function PlaceFilters({
 	value,
@@ -183,68 +218,41 @@ export function PlaceFilters({
 
 					{/* Only while the reader has a trip: with places alone there is
 					    nothing to choose between. */}
-					{hasTrips ? <ShowField /> : null}
+					{hasTrips ? (
+						<FormFiltersField name="show" className="w-52">
+							<ShowField />
+						</FormFiltersField>
+					) : null}
 
 					{/* A paint filter, not a place filter: it decides which regions carry the
 					    visited fill and never which dots are drawn. Cleared, no region is
 					    painted and the map reads as one surface with the places on it. It
 					    shows only while the visited regions feature is on. */}
 					{flags.visitedRegions ? (
-						<FormFiltersField<PlaceVisitFilter> name="visitedRegions" className="w-52">
-							{({ value: picked, onValueChange: setPicked }) => (
-								<Listbox<PlaceVisitFilter>
-									aria-label="Visited"
-									placeholder="Visited or not"
-									clearable
-									displayValue={(choice) => (choice === 'visited' ? 'Visited' : 'Not visited')}
-									value={picked ?? null}
-									onValueChange={(next) => setPicked(next ?? undefined)}
-								>
-									<ListboxOption value="visited">
-										<ListboxLabel>Visited</ListboxLabel>
-									</ListboxOption>
+						<FormFiltersField name="visitedRegions" className="w-52">
+							<Listbox<PlaceVisitFilter>
+								aria-label="Visited"
+								placeholder="Visited or not"
+								clearable
+								displayValue={(choice) => (choice === 'visited' ? 'Visited' : 'Not visited')}
+							>
+								<ListboxOption value="visited">
+									<ListboxLabel>Visited</ListboxLabel>
+								</ListboxOption>
 
-									<ListboxOption value="unvisited">
-										<ListboxLabel>Not visited</ListboxLabel>
-									</ListboxOption>
-								</Listbox>
-							)}
+								<ListboxOption value="unvisited">
+									<ListboxLabel>Not visited</ListboxLabel>
+								</ListboxOption>
+							</Listbox>
 						</FormFiltersField>
 					) : null}
 
-					<FormFiltersField<PlaceCategory[]> name="categories" className="w-52">
-						{({ value: categories, onValueChange: setCategories }) => (
-							<CategoryPicker
-								value={categories ?? []}
-								// An absent field is what `FormFilters` reads as unset, and an empty
-								// pick means the reader stopped filtering, so the two meet here.
-								onValueChange={(next) => setCategories(next.length === 0 ? undefined : next)}
-							/>
-						)}
+					<FormFiltersField name="categories" className="w-52">
+						<CategoriesField />
 					</FormFiltersField>
 
-					<FormFiltersField<DatePickerRelativeValue[]> name="visited" className="w-52">
-						{({ value: visited, onValueChange: setVisited }) => (
-							<DatePicker
-								// Text, not chips: the chip row wraps, so a filter bar reflows a
-								// row taller as the reader selects. The summary holds the trigger
-								// to the height of the Listbox beside it.
-								relative={{ chips: false }}
-								// The bar clears itself. A Clear inside the popover would undo one
-								// field from inside a panel the reader opened to pick with, next to
-								// a Clear on the bar that undoes every field: two controls of the
-								// same name, one step apart, with different reach.
-								footer={{ clear: false }}
-								aria-label="Visited when"
-								placeholder="Any time"
-								value={visited ?? null}
-								// Annotated: an object `relative` leaves the props union
-								// unnarrowed, so the handler takes no contextual type.
-								onValueChange={(next: DatePickerRelativeValue[] | null) =>
-									setVisited(next ?? undefined)
-								}
-							/>
-						)}
+					<FormFiltersField name="visited" className="w-52">
+						<VisitedWhenField />
 					</FormFiltersField>
 				</FormFiltersRow>
 

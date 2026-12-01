@@ -6,8 +6,8 @@ import {
 	ExampleState,
 } from '../../../../kit/index.ts'
 import Controlled from './controlled.tsx'
+import CustomControl from './custom-control.tsx'
 import FiltersPlayground from './playground.tsx'
-import RenderProps from './render-props.tsx'
 import SearchAndStatus from './search-and-status.tsx'
 import WithDatePicker from './with-date-picker.tsx'
 
@@ -17,7 +17,7 @@ export default function FiltersTab() {
 			<ExamplePlayground of={FiltersPlayground} api={api} />
 			<Example of={SearchAndStatus} />
 			<Example of={WithDatePicker} />
-			<Example of={RenderProps} />
+			<Example of={CustomControl} />
 			<ExampleControlled of={Controlled} />
 			<ExampleState of={FiltersPlayground} state="disabled" />
 		</>

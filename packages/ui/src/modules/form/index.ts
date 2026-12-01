@@ -32,7 +32,6 @@ export {
 	type FormFiltersContextValue,
 	FormFiltersField,
 	type FormFiltersFieldProps,
-	type FormFiltersFieldRenderProps,
 	FormFiltersPrefix,
 	type FormFiltersPrefixProps,
 	type FormFiltersProps,

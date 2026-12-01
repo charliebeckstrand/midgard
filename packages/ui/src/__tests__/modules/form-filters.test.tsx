@@ -16,7 +16,6 @@ import {
 	FormFiltersClear,
 	FormFiltersField,
 	type FormFiltersFieldProps,
-	type FormFiltersFieldRenderProps,
 	FormFiltersPrefix,
 	FormFiltersRow,
 	FormFiltersSuffix,
@@ -59,16 +58,16 @@ function Toggle({
  * `onValueChange` spy of the bar, and `rerenderValue`, which renders the same
  * bar with another value.
  */
-function renderField<V = unknown>(
+function renderField(
 	name: string,
-	control: FormFiltersFieldProps<V>['children'],
+	control: FormFiltersFieldProps['children'],
 	value: Record<string, unknown> = {},
 ) {
 	const onValueChange = vi.fn()
 
 	const bar = (next: Record<string, unknown>) => (
 		<FormFilters aria-label="Filters" value={next} onValueChange={onValueChange}>
-			<FormFiltersField<V> name={name}>{control}</FormFiltersField>
+			<FormFiltersField name={name}>{control}</FormFiltersField>
 		</FormFilters>
 	)
 
@@ -145,23 +144,27 @@ describe('FormFiltersField', () => {
 		expect(onValueChange).toHaveBeenCalledWith({ done: true })
 	})
 
-	it('binds a Radio group through the render function', async () => {
+	it('binds a Radio group through the name that a custom control gets', async () => {
 		const onValueChange = vi.fn()
+
+		function Rating({ name }: { name?: string }) {
+			const { value, setValue } = useFormValue<number>(name, {})
+
+			return [3, 4].map((option) => (
+				<Radio
+					key={option}
+					name="rating-group"
+					value={option}
+					checked={value === option}
+					onChange={() => setValue(option)}
+				/>
+			))
+		}
 
 		const { container, rerender } = renderUI(
 			<FormFilters aria-label="Filters" value={{ rating: 3 }} onValueChange={onValueChange}>
-				<FormFiltersField<number> name="rating">
-					{({ value, onValueChange: set }) =>
-						[3, 4].map((option) => (
-							<Radio
-								key={option}
-								name="rating"
-								value={option}
-								checked={value === option}
-								onChange={() => set(option)}
-							/>
-						))
-					}
+				<FormFiltersField name="rating">
+					<Rating />
 				</FormFiltersField>
 			</FormFilters>,
 		)
@@ -177,13 +180,13 @@ describe('FormFiltersField', () => {
 
 		rerender(
 			<FormFilters aria-label="Filters" value={{}} onValueChange={onValueChange}>
-				<FormFiltersField<number> name="rating">
-					{({ value }) => <Radio name="rating" value={3} checked={value === 3} readOnly />}
+				<FormFiltersField name="rating">
+					<Rating />
 				</FormFiltersField>
 			</FormFilters>,
 		)
 
-		expect(getSlot<HTMLInputElement>(container, 'radio').checked).toBe(false)
+		expect(radios.every((radio) => !radio.checked)).toBe(true)
 	})
 
 	it('runs the own handlers of the child beside the binding', async () => {
@@ -252,18 +255,20 @@ describe('FormFiltersField', () => {
 		expect(onValueChange).toHaveBeenCalledWith({})
 	})
 
-	it('supports render prop children', async () => {
-		const { container, onValueChange } = renderField<string>(
-			'name',
-			({ value, onValueChange: fieldOnValueChange }) => (
+	it('binds a custom control through the name that it gets', async () => {
+		function RawInput({ name }: { name?: string }) {
+			const { value, setValue } = useFormValue<string>(name, {})
+
+			return (
 				<input
 					data-slot="raw-input"
 					value={value ?? ''}
-					onChange={(event) => fieldOnValueChange(event.target.value)}
+					onChange={(event) => setValue(event.target.value)}
 				/>
-			),
-			{ name: '' },
-		)
+			)
+		}
+
+		const { container, onValueChange } = renderField('name', <RawInput />, { name: '' })
 
 		const input = getSlot<HTMLInputElement>(container, 'raw-input')
 
@@ -837,20 +842,6 @@ describe('FormFilters context', () => {
 		rerender(<FormFilters aria-label="Open orders">{children}</FormFilters>)
 
 		expect(renders).toHaveBeenCalledOnce()
-	})
-})
-
-describe('FormFiltersField value types', () => {
-	it('infers the value type from an annotated render function', () => {
-		renderUI(
-			<FormFilters aria-label="Filters" defaultValue={{ tags: ['north', 'south'] }}>
-				<FormFiltersField name="tags">
-					{({ value }: FormFiltersFieldRenderProps<string[]>) => value?.join(', ')}
-				</FormFiltersField>
-			</FormFilters>,
-		)
-
-		expect(screen.getByText('north, south')).toBeInTheDocument()
 	})
 })
 
