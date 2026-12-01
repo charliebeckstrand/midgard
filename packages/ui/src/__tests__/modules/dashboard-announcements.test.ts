@@ -19,9 +19,9 @@ import { intlEn } from '../../primitives/intl/intl-catalog'
 const CELL: DashboardCell = { id: 'a', x: 2, y: 1, w: 8, h: 10, static: false }
 
 describe('describeDragStart', () => {
-	it('names the tile, its cell, and the keys', () => {
+	it('names the tile and its cell', () => {
 		expect(describeDragStart(intlEn, 'Revenue', CELL, 24)).toBe(
-			'Picked up Revenue at column 3 of 24, row 2, 8 columns wide. Use the arrow keys to move it. Press Space to drop it, or Escape to cancel.',
+			'Picked up Revenue at column 3 of 24, row 2, 8 columns wide.',
 		)
 	})
 })
@@ -94,9 +94,7 @@ describe('stack announcements', () => {
 	const place = { position: 2, total: 5 }
 
 	it('names the place of the tile in reading order', () => {
-		expect(describeStackStart(intlEn, 'Revenue', place)).toBe(
-			'Picked up Revenue, position 2 of 5. Use the arrow keys to move it. Press Space to drop it, or Escape to cancel.',
-		)
+		expect(describeStackStart(intlEn, 'Revenue', place)).toBe('Picked up Revenue, position 2 of 5.')
 
 		expect(describeStackMove(intlEn, 'Revenue', place)).toBe('Revenue moved to position 2 of 5.')
 

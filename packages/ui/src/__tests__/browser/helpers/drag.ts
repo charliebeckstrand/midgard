@@ -9,12 +9,11 @@ import { swallowsClicks } from '../../helpers/residue'
  * Browser-local rather than in the shared `__tests__/helpers` barrel, because
  * only the browser cases that travel a real layout use it.
  *
- * The jsdom suites drive the dnd-kit sensors too. They lift a tile with the
- * KeyboardSensor, or they press the PointerSensor through `fireEvent`. Each
- * PointerSensor case moves the pointer by a fixed distance, because jsdom lays
- * nothing out, and it releases the drag in its own body. A keyboard case that
- * fails can leave its lift live. `settleKeyboardLifts` in
- * `__tests__/helpers/dashboard-board.tsx` ends that lift before the next case.
+ * The jsdom suites drive the dnd-kit sensors too. They press the
+ * PointerSensor through `fireEvent`, and each case moves the pointer by a
+ * fixed distance, because jsdom lays nothing out. `carryTile` in
+ * `__tests__/helpers/dashboard-board.tsx` drags a dashboard tile in this way,
+ * and `settlePointerDrags` lets the sensor detach before the next case.
  */
 
 /** A client-space point, as a pointer event carries it. */

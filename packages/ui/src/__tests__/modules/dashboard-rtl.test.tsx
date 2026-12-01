@@ -5,15 +5,11 @@ import { act, fireEvent, renderUI, screen } from '../helpers'
 import {
 	lastEntry,
 	pressSplitter,
-	settleKeyboardLifts,
 	stubCanvasWidth,
 	useControlledLayout,
 } from '../helpers/dashboard-board'
-import { keyboardSensorAttached } from '../helpers/dnd-kit'
 
 stubCanvasWidth()
-
-settleKeyboardLifts()
 
 describe('inlineSign', () => {
 	it('is -1 for a right-to-left direction, and 1 for each other value', () => {
@@ -88,8 +84,6 @@ describe('a right-to-left board', () => {
 		act(() => grip.focus())
 
 		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
-
-		await keyboardSensorAttached()
 
 		fireEvent.keyDown(grip, { code, key: code })
 

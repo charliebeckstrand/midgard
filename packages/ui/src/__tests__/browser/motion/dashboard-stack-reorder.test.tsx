@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../../modules/dashboard'
 import { readingOrder } from '../../../modules/dashboard/engine/dashboard-layout'
-import { renderUI, screen } from '../../helpers'
+import { expectAnnouncement, renderUI, screen } from '../../helpers'
 import { drag } from '../helpers/drag'
 
 /**
@@ -83,10 +83,12 @@ describe('dashboard stack reorder (real layout, real Motion)', () => {
 		expect(readingOrder(saved)).toEqual(['c', 'a', 'b'])
 	})
 
-	it('says that a drop changes nothing when a keyboard drag returns to the start place', async () => {
+	it('steps a lifted tile one place in the re-pack, and puts it back on Escape', async () => {
+		const onValueChange = vi.fn()
+
 		renderUI(
 			<div style={{ width: 320 }}>
-				<Dashboard aria-label="Board" editing layout={{ defaultValue: layout }}>
+				<Dashboard aria-label="Board" editing layout={{ defaultValue: layout, onValueChange }}>
 					<DashboardTile id="a" title="A" minWidth={280} />
 
 					<DashboardTile id="b" title="B" minWidth={280} />
@@ -96,24 +98,28 @@ describe('dashboard stack reorder (real layout, real Motion)', () => {
 			</div>,
 		)
 
-		const region = () => document.querySelector('[id^="DndLiveRegion"]')?.textContent ?? ''
+		const order = () => readingOrder(onValueChange.mock.lastCall?.[0] ?? [])
 
 		screen.getByRole('button', { name: 'Move A' }).focus()
 
 		await userEvent.keyboard(' ')
 
-		await expect.poll(region).toContain('Picked up A, position 1 of 3. Use the arrow keys')
+		await expectAnnouncement(/Picked up A\./, 'assertive')
 
+		// Each step of a lift commits at once.
 		await userEvent.keyboard('{ArrowDown}')
 
-		await expect.poll(region).toBe('A moved to position 2 of 3.')
+		await expectAnnouncement('A moved to position 2 of 3.')
 
-		await userEvent.keyboard('{ArrowUp}')
+		expect(order()).toEqual(['b', 'a', 'c'])
 
-		await expect
-			.poll(region)
-			.toBe('A is over its start place, position 1 of 3. A drop now changes nothing.')
-
+		// Escape commits the order from the start of the lift.
 		await userEvent.keyboard('{Escape}')
+
+		await expectAnnouncement('Returned A to position 1 of 3.', 'assertive')
+
+		expect(order()).toEqual(['a', 'b', 'c'])
+
+		expect(screen.getByRole('button', { name: 'Move A' })).toHaveFocus()
 	})
 })

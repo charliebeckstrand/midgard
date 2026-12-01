@@ -37,8 +37,8 @@ const PHYSICAL: Record<string, string> = {
 		'index math only; useGridNavigation hands it the key after the rule has run',
 	'modules/kanban/engine/kanban-navigation.ts':
 		'index math only; useKanbanKeyboard hands it the key after the rule has run',
-	'modules/dashboard/use-dashboard-drag.ts':
-		'moves in pixels; the drag turns pixels into columns with `inlineSign`',
+	'modules/dashboard/use-dashboard-tile-drag.ts':
+		'the lift names a side of the screen; `stepTile` turns it into columns with `inlineSign`',
 	'modules/dashboard/dashboard-resize-handle.tsx':
 		'moves the edge on screen; the resize applies `inlineSign`',
 }

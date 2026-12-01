@@ -3,14 +3,16 @@ import { describe, expect, it, vi } from 'vitest'
 import { k } from '../../recipes/kata/dashboard'
 import { fireEvent, renderUI, screen, tick } from '../helpers'
 import {
+	carryTile,
 	SALES_LAYOUT,
 	SalesBoard,
-	settleKeyboardLifts,
+	settlePointerDrags,
 	stubCanvasWidth,
 } from '../helpers/dashboard-board'
+import { pointerSensorDetached } from '../helpers/dnd-kit'
 
 /**
- * A lift, a cancel, or a drop renders only the card of the tile that moves.
+ * A pickup, a cancel, or a drop renders only the card of the tile that moves.
  *
  * Each render of a card calls the unit of the dashboard once with the drag flag
  * of its tile. The count needs a module mock, so this suite sits in `boundary/`.
@@ -23,17 +25,15 @@ vi.mock('../../recipes/kata/dashboard', async (importActual) => {
 
 stubCanvasWidth()
 
-settleKeyboardLifts()
+settlePointerDrags()
 
 describe('dashboard card renders', () => {
-	it('renders no card of a tile that a lift, a cancel, or a drop does not move', async () => {
+	it('renders no card of a tile that a pickup, a cancel, or a drop does not move', async () => {
 		const onValueChange = vi.fn()
 
 		renderUI(<SalesBoard editing layout={{ defaultValue: SALES_LAYOUT, onValueChange }} />)
 
 		const grip = screen.getByRole('button', { name: 'Move Revenue' })
-
-		act(() => grip.focus())
 
 		// Each render of a card calls the unit once with the drag flag of its tile,
 		// and no other part passes that flag.
@@ -46,15 +46,10 @@ describe('dashboard card renders', () => {
 				variants && 'dragging' in variants ? [variants.dragging] : [],
 			)
 
-		// The keyboard sensor attaches its keys on a timer after the lift.
-		const settle = () => act(tick)
-
-		// A lift changes the dnd-kit context, which each tile reads.
-		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+		// A pickup changes the dnd-kit context, which each tile reads.
+		carryTile(grip)
 
 		expect(flags()).toEqual([true])
-
-		await settle()
 
 		cards.mockClear()
 
@@ -63,21 +58,19 @@ describe('dashboard card renders', () => {
 
 		expect(flags()).toEqual([false])
 
-		// Space drops the drag, and the drop commits a reorder with Traffic.
-		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+		await pointerSensorDetached()
 
-		await settle()
+		const carry = carryTile(grip)
 
 		// Twelve columns to the right, Revenue covers the cell of Traffic.
-		for (let step = 0; step < 12; step++) {
-			fireEvent.keyDown(grip, { code: 'ArrowRight', key: 'ArrowRight' })
-		}
+		carry.move('ArrowRight', 12)
 
 		cards.mockClear()
 
-		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+		// The drop commits a reorder with Traffic.
+		carry.drop()
 
-		await settle()
+		await act(tick)
 
 		expect(onValueChange).toHaveBeenCalledTimes(1)
 

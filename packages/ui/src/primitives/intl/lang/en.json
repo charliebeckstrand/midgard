@@ -487,10 +487,6 @@
 		"defaultMessage": "Decrease width",
 		"description": "The menu item that makes a dashboard tile one column narrower."
 	},
-	"ui.dashboard.dragHint": {
-		"defaultMessage": "Use the arrow keys to move it. Press Space to drop it, or Escape to cancel.",
-		"description": "Spoken after the reader picks up a dashboard tile."
-	},
 	"ui.dashboard.dragStart": {
 		"defaultMessage": "Picked up {item} at {cell}.",
 		"description": "Spoken when the reader picks up a dashboard tile. The cell is the place of the tile."

@@ -10,7 +10,7 @@ import {
 } from '../../modules/dashboard'
 import { useDashboardStoreContext } from '../../modules/dashboard/context'
 import type { DashboardStore } from '../../modules/dashboard/engine/dashboard-store'
-import { keyboardSensorAttached } from './dnd-kit'
+import { pointerSensorDetached } from './dnd-kit'
 import { present } from './present'
 
 /**
@@ -94,22 +94,74 @@ export function stubCanvasWidth(width = 1200): void {
 }
 
 /**
- * Lets a keyboard lift attach its sensor before the cleanup of each case, so
- * that the unmount of the board ends the lift at once.
+ * Lets the pointer sensor of dnd-kit remove its document listeners after each
+ * case, before the cleanup.
  *
  * @remarks
- * dnd-kit adds the keydown listener of the keyboard sensor to the document one
- * timer after a lift. When an assertion fails before that timer, the cleanup
- * unmounts the board first. The listener then attaches after the case, and it
- * lives into the next case. This `afterEach` runs before the cleanup, and its
- * wait runs that timer. The board then cancels the attached sensor when it
- * unmounts, and the sensor removes its listeners.
+ * The sensor removes its document listeners 50 ms after a drop or a cancel.
+ * Until then, its click guard on the document stops the next click, also in
+ * the next case.
  *
- * Call it once at the top level of each suite that lifts a tile with the
- * keyboard.
+ * Call it once at the top level of each suite that drags a tile with the
+ * pointer.
  */
-export function settleKeyboardLifts(): void {
-	afterEach(keyboardSensorAttached)
+export function settlePointerDrags(): void {
+	afterEach(pointerSensorDetached)
+}
+
+/** The press of the main mouse button, which the pointer sensor needs. */
+const PRIMARY = { isPrimary: true, button: 0 }
+
+/** A pointer drag of a tile that {@link carryTile} started. */
+export type TileCarry = {
+	/** Moves the pointer by the travel of `steps` presses of the arrow `key`: a column across, or a row down. */
+	move: (key: string, steps?: number) => void
+	/** Releases the pointer where it is. */
+	drop: () => void
+}
+
+/**
+ * Presses `grip` with the main button, and moves the pointer past the 3 px that
+ * start a drag. The travel of one arrow is one column of `pitch` px across, or
+ * one row (a quarter column) down.
+ *
+ * @param pitch - The column pitch, in px. The default matches {@link stubCanvasWidth}.
+ */
+export function carryTile(grip: HTMLElement, pitch = 50): TileCarry {
+	let at = { x: 0, y: 0 }
+
+	const travel: Record<string, { x: number; y: number }> = {
+		ArrowRight: { x: pitch, y: 0 },
+		ArrowLeft: { x: -pitch, y: 0 },
+		ArrowDown: { x: 0, y: pitch / 4 },
+		ArrowUp: { x: 0, y: -pitch / 4 },
+	}
+
+	const moveTo = (next: { x: number; y: number }) => {
+		at = next
+
+		fireEvent.pointerMove(document, { ...PRIMARY, clientX: at.x, clientY: at.y })
+	}
+
+	fireEvent.pointerDown(grip, { ...PRIMARY, clientX: 0, clientY: 0 })
+
+	// Four px start the drag, and a quarter of a row rounds to no step.
+	moveTo({ x: 0, y: 4 })
+
+	moveTo({ x: 0, y: 0 })
+
+	return {
+		move: (key, steps = 1) => {
+			const step = travel[key]
+
+			if (step === undefined) throw new Error(`No travel for ${key}.`)
+
+			for (let index = 0; index < steps; index++) moveTo({ x: at.x + step.x, y: at.y + step.y })
+		},
+		drop: () => {
+			fireEvent.pointerUp(document, { ...PRIMARY, clientX: at.x, clientY: at.y })
+		},
+	}
 }
 
 /**

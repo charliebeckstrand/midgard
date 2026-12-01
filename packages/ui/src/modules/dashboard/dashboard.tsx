@@ -224,8 +224,9 @@ export type DashboardProps = AccessibleName &
 	Omit<ComponentProps<'section'>, 'ref' | 'onDragStart' | 'onDragEnd'> & {
 		/**
 		 * The saved layout. It fires once for each committed change: a drop, a pointer
-		 * resize, a keyboard resize step, a step from the menu of a tile, or a tidy that
-		 * moves a tile. A step from the menu fires no gesture event. Omit it to let
+		 * resize, a keyboard resize step, a step from the menu of a tile or from a
+		 * keyboard lift, or a tidy that moves a tile. A step from the menu or from a
+		 * lift fires no gesture event. Omit it to let
 		 * the dashboard hold the layout, and each tile with no entry takes a new row.
 		 * Apply each value in the same event, as {@link DashboardLayoutBinding} says.
 		 */
@@ -274,9 +275,9 @@ export type DashboardProps = AccessibleName &
 		 * @defaultValue 3
 		 */
 		titleLevel?: HeadingLevel
-		/** Fires when a drag starts. */
+		/** Fires when a pointer drag starts. A keyboard lift commits steps, and fires no drag event. */
 		onDragStart?: (event: DashboardGestureStartEvent) => void
-		/** Fires when a drag ends, with `canceled` when it changed nothing. */
+		/** Fires when a pointer drag ends, with `canceled` when it changed nothing. */
 		onDragEnd?: (event: DashboardGestureEndEvent) => void
 		/** Fires when a pointer resize starts. */
 		onResizeStart?: (event: DashboardGestureStartEvent) => void
@@ -528,7 +529,7 @@ export function Dashboard({
 		onResizeEnd,
 	})
 
-	const { tileSteps, stepTile } = useDashboardSteps({ store, canvasRef, commit })
+	const { tileSteps, stepTile, returnTile } = useDashboardSteps({ store, canvasRef, commit })
 
 	useDashboardHandle({ ref, store, commit })
 
@@ -550,11 +551,12 @@ export function Dashboard({
 			resizeBy: (...args: Parameters<typeof resizeBy>) => {
 				if (!readLocked()) resizeBy(...args)
 			},
-			stepTile: (...args: Parameters<typeof stepTile>) => {
-				if (!readLocked()) stepTile(...args)
+			stepTile: (...args: Parameters<typeof stepTile>) => !readLocked() && stepTile(...args),
+			returnTile: (...args: Parameters<typeof returnTile>) => {
+				if (!readLocked()) returnTile(...args)
 			},
 		}),
-		[beginResize, resizeBy, stepTile, readLocked],
+		[beginResize, resizeBy, stepTile, returnTile, readLocked],
 	)
 
 	const actions = useMemo<DashboardActions>(
@@ -564,6 +566,7 @@ export function Dashboard({
 			cancelResize,
 			tileSteps,
 			stepTile: lockedSteps.stepTile,
+			returnTile: lockedSteps.returnTile,
 			setFilter: (next) => setFilterValue(next),
 			updateSelections: (update) => setSelectionValue((prev) => update(prev ?? [])),
 			reportError,

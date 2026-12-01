@@ -104,13 +104,15 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 	const setGripRef = useComposedRefs(grip.setActivatorNodeRef, keepFocusOnBoard)
 
 	// The grip is the only part of the tile that starts a drag, so the rest of
-	// the card keeps touch scrolling. With the keyboard, Space picks the tile
-	// up, the arrow keys move it, and Space drops it. A tile with no header row
+	// the card keeps touch scrolling. With the keyboard, Space lifts the tile,
+	// each arrow key commits one step, and Space or Enter drops it. A tile with no header row
 	// floats the grip on its corner.
 	const handle = movable && (
 		<SortableGrip
 			data-slot="dashboard-handle"
 			sortable={{ ...grip, setActivatorNodeRef: setGripRef, dragging }}
+			onKeyDown={grip.onKeyDown}
+			onBlur={grip.onBlur}
 			label={intl.formatMessage(sortableMessages.moveHandle, { item: label })}
 			className={slots.handle}
 		/>

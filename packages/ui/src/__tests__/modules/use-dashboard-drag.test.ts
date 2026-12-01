@@ -1,14 +1,7 @@
-import type {
-	Announcements,
-	DragEndEvent,
-	DragMoveEvent,
-	DragStartEvent,
-	KeyboardCoordinateGetter,
-} from '@dnd-kit/core'
+import type { Announcements, DragEndEvent, DragMoveEvent, DragStartEvent } from '@dnd-kit/core'
 import { renderHook } from '@testing-library/react'
 import { createRef, type RefObject } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { ROW_SUBDIVISION } from '../../modules/dashboard/engine/dashboard-layout'
 import {
 	createDashboardStore,
 	type DashboardState,
@@ -89,22 +82,6 @@ function renderDrag(store: DashboardStore, canvasRef = makeCanvas()) {
 	return { ...hook, context, announcements, onDragStart, onDragEnd }
 }
 
-/** The keyboard coordinate getter that the hook gives to the keyboard sensor. */
-function getCoordinateGetter(context: ReturnType<typeof renderDrag>['context']) {
-	const getter = context.sensors
-		?.map((descriptor) => (descriptor.options as { coordinateGetter?: unknown }).coordinateGetter)
-		.find((option) => option !== undefined)
-
-	return getter as KeyboardCoordinateGetter
-}
-
-/** Calls the getter for the key `code` from the origin. */
-function step(getter: KeyboardCoordinateGetter, code: string, init: KeyboardEventInit = {}) {
-	return getter(new KeyboardEvent('keydown', { code, ...init }), {
-		currentCoordinates: { x: 0, y: 0 },
-	} as unknown as Parameters<KeyboardCoordinateGetter>[1])
-}
-
 describe('useDashboardDrag', () => {
 	it('clears the preview when the tile travels back to its start cell', () => {
 		const store = makeStore()
@@ -151,57 +128,9 @@ describe('useDashboardDrag', () => {
 		expect(announcements.onDragStart(announce('alpha'))).toMatch(/^Picked up alpha at /)
 	})
 
-	describe('keyboard coordinates', () => {
-		it('gives no step while no drag is live', () => {
-			const { context } = renderDrag(makeStore())
+	it('arms only the pointer sensor, because each grip takes the keyboard lift', () => {
+		const { context } = renderDrag(makeStore())
 
-			expect(step(getCoordinateGetter(context), 'ArrowRight')).toBeUndefined()
-		})
-
-		it('gives no step for a key off the arrows', () => {
-			const { context } = renderDrag(makeStore())
-
-			context.onDragStart?.(start('alpha'))
-
-			const getter = getCoordinateGetter(context)
-
-			expect(step(getter, 'Space')).toBeUndefined()
-
-			// A side arrow moves one column of 50 px, and a vertical arrow moves one row.
-			expect(step(getter, 'ArrowRight')).toEqual({ x: 50, y: 0 })
-
-			expect(step(getter, 'ArrowUp')).toEqual({ x: 0, y: -50 / ROW_SUBDIVISION })
-		})
-
-		// A chord such as Alt+ArrowLeft (history back) is for the browser.
-		it.each([
-			['Alt', { altKey: true }],
-			['Ctrl', { ctrlKey: true }],
-			['Cmd', { metaKey: true }],
-		])('gives no step for %s with an arrow', (_name, modifier) => {
-			const { context } = renderDrag(makeStore())
-
-			context.onDragStart?.(start('alpha'))
-
-			expect(step(getCoordinateGetter(context), 'ArrowLeft', modifier)).toBeUndefined()
-		})
-
-		it('steps back from the edge of the travel range after an overshoot', () => {
-			const { context } = renderDrag(makeStore())
-
-			context.onDragStart?.(start('alpha'))
-
-			// Alpha travels 16 columns, which is 800 px. The delta goes four columns past that edge.
-			context.onDragMove?.(move('alpha', 1000))
-
-			const getter = getCoordinateGetter(context)
-
-			const next = getter(new KeyboardEvent('keydown', { code: 'ArrowLeft' }), {
-				currentCoordinates: { x: 1000, y: 0 },
-			} as unknown as Parameters<KeyboardCoordinateGetter>[1])
-
-			// The first return press moves one column inside the edge.
-			expect(next).toEqual({ x: 750, y: 0 })
-		})
+		expect(context.sensors).toHaveLength(1)
 	})
 })

@@ -6,7 +6,13 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
 import { type DashboardCommit, measureGesture } from './dashboard-gesture'
-import { describeMoved, describeResized, describeStackMove } from './engine/dashboard-announcements'
+import {
+	describeDragCancel,
+	describeMoved,
+	describeResized,
+	describeStackCancel,
+	describeStackMove,
+} from './engine/dashboard-announcements'
 import { type DashboardStep, stackPreview, stepPreview } from './engine/dashboard-drag'
 import { type DashboardCell, readingOrder } from './engine/dashboard-layout'
 import { stepSpan } from './engine/dashboard-resize'
@@ -66,8 +72,17 @@ export type DashboardStepsOptions = {
 export type DashboardStepHandlers = {
 	/** The steps that change the board for the tile `id` now, in menu order. */
 	tileSteps: (id: string) => DashboardTileStep[]
-	/** Runs one step of the tile `id`, commits it at once, and tells the live region. */
-	stepTile: (id: string, step: DashboardTileStep) => void
+	/**
+	 * Runs one step of the tile `id`, commits it at once, and tells the live
+	 * region. It returns whether the board kept the step.
+	 */
+	stepTile: (id: string, step: DashboardTileStep) => boolean
+	/**
+	 * Commits `origin`, the saved cells from the start of a keyboard lift of the
+	 * tile `id`, and tells the live region where the tile returned. It does
+	 * nothing while a gesture owns the board.
+	 */
+	returnTile: (id: string, origin: readonly DashboardCell[]) => void
 }
 
 /** The move of one step in grid units. The left and right moves follow the screen. */
@@ -201,16 +216,47 @@ export function useDashboardSteps({
 		(id: string, step: DashboardTileStep) => {
 			const next = plan(id, step)
 
-			if (next === null) return
+			if (next === null) return false
 
 			const { kept, failure } = commitCells(next.cells)
 
 			if (kept) announce(next.say())
 
 			if (failure !== undefined) throw failure.error
+
+			return kept
 		},
 		[plan, commitCells],
 	)
 
-	return { tileSteps, stepTile }
+	const returnTile = useCallback(
+		(id: string, origin: readonly DashboardCell[]) => {
+			const cell = origin.find((item) => item.id === id)
+
+			if (store.getState().gesture !== null || cell === undefined) return
+
+			const label = store.getState().demands.get(id)?.label ?? id
+
+			// The re-pack names the place in reading order, and the saved layout names the cell.
+			const say = store.getView().projected
+				? () => {
+						const order = readingOrder(origin)
+
+						return describeStackCancel(intl, label, {
+							position: order.indexOf(id) + 1,
+							total: order.length,
+						})
+					}
+				: () => describeDragCancel(intl, label, cell, store.getState().columns)
+
+			const { kept, failure } = commitCells(origin)
+
+			if (kept) announce(say(), { assertive: true })
+
+			if (failure !== undefined) throw failure.error
+		},
+		[store, intl, commitCells],
+	)
+
+	return { tileSteps, stepTile, returnTile }
 }

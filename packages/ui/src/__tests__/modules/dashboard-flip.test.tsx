@@ -7,7 +7,7 @@ import { fireEvent, nonEmpty, present, renderUI, screen, stubMatchMedia, tick } 
 import {
 	ControlledDashboard,
 	pressSplitter,
-	settleKeyboardLifts,
+	settlePointerDrags,
 	stubCanvasWidth,
 } from '../helpers/dashboard-board'
 import { pointerSensorDetached } from '../helpers/dnd-kit'
@@ -15,7 +15,7 @@ import { pointerSensorDetached } from '../helpers/dnd-kit'
 // A canvas of 1200 px gives a pitch of 50 px at 24 columns.
 stubCanvasWidth()
 
-settleKeyboardLifts()
+settlePointerDrags()
 
 /** Two free-form tiles of one span, side by side. */
 const PAIR: DashboardLayoutItem[] = [
@@ -101,18 +101,16 @@ function watchGlides(name: string): {
 /** The press of the main mouse button, which the pointer sensor needs. */
 const PRIMARY = { isPrimary: true, button: 0 }
 
-/** Lets the keyboard sensor attach its keys, one timer after a lift. */
+/** Lets the board settle after a drop. */
 const settle = () => act(tick)
 
-/** Lifts Revenue with the keyboard, and carries it 8 columns with `key`. */
+/** Lifts Revenue with the keyboard, and steps it 8 columns with `key`. Each step commits. */
 async function carryRevenue(key: 'ArrowLeft' | 'ArrowRight'): Promise<HTMLElement> {
 	const grip = screen.getByRole('button', { name: 'Move Revenue' })
 
 	act(() => grip.focus())
 
 	fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
-
-	await settle()
 
 	for (let step = 0; step < 8; step++) fireEvent.keyDown(grip, { code: key, key })
 

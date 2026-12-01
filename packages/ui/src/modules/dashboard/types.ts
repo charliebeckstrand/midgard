@@ -24,7 +24,8 @@ type DashboardBinding<T> = {
 
 /**
  * The binding of the saved layout. It fires once for each committed change: a
- * drop, a pointer resize, a keyboard resize step, or a tidy that moves a tile. A
+ * drop, a pointer resize, a keyboard resize step, a step from the menu of a
+ * tile or from a keyboard lift, or a tidy that moves a tile. A
  * tile with a fixed `ratio` emits no `h`.
  *
  * @remarks
