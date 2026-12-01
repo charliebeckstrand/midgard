@@ -291,6 +291,8 @@ describe('ExamplePlayground', () => {
 	}) => {
 		const first = deferred<string>()
 
+		const calls = highlight.mock.calls.length
+
 		highlight.mockImplementationOnce(() => first.promise)
 
 		const { container } = render(
@@ -338,6 +340,25 @@ describe('ExamplePlayground', () => {
 		second.resolve('<pre class="shiki"><code>second</code></pre>')
 
 		await waitFor(() => expect(panel.querySelector('pre.shiki')?.textContent).toBe('second'))
+
+		const third = deferred<string>()
+
+		signal.throwIfAborted()
+
+		highlight.mockImplementationOnce(() => third.promise)
+
+		fireEvent.change(screen.getByRole('spinbutton', { name: 'Max' }), { target: { value: '8' } })
+
+		await waitFor(() => expect(highlight).toHaveBeenCalledTimes(calls + 3))
+
+		// A close shows no code, so it does not wait for the highlight in flight.
+		const hide = screen.getByRole('button', { name: 'Hide code' })
+
+		fireEvent.click(hide)
+
+		expect(hide).toBeCollapsed()
+
+		third.resolve('<pre class="shiki"><code>third</code></pre>')
 	})
 
 	it('throws for a start that is not a value of its field', () => {

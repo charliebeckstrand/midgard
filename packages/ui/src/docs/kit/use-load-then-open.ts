@@ -43,11 +43,14 @@ export function useLoadThenOpen<T, M>({
 	/** More work in idle time after the load. It must keep its identity. */
 	prime?: (module: M, signal: AbortSignal) => unknown
 	/**
-	 * Starts the work that the content needs before a change applies. It gives
-	 * `undefined` when the content is ready, and else a promise that settles when
-	 * it is ready. The promise must not reject. It must keep its identity.
+	 * Starts the work that the content needs before a change applies. `next` is
+	 * the state that the change makes, or `undefined` when the hook starts the
+	 * work before a change (the idle load and `warm`). It gives `undefined`
+	 * when the state needs no work, such as a close, or the content is ready.
+	 * Else it gives a promise that settles when the content is ready. The
+	 * promise must not reject. It must keep its identity.
 	 */
-	ready?: (module: M) => Promise<unknown> | undefined
+	ready?: (module: M, next: T | undefined) => Promise<unknown> | undefined
 }): {
 	/** The chunk, or `null` until it is loaded. */
 	module: M | null
@@ -63,7 +66,7 @@ export function useLoadThenOpen<T, M>({
 		(signal: AbortSignal) =>
 			lazy
 				.load()
-				.then((loaded) => Promise.all([prime?.(loaded, signal), ready?.(loaded)]))
+				.then((loaded) => Promise.all([prime?.(loaded, signal), ready?.(loaded, undefined)]))
 				.catch(noop),
 		[lazy, prime, ready],
 	)
@@ -72,21 +75,45 @@ export function useLoadThenOpen<T, M>({
 
 	const fail = useFail()
 
+	// The state after the last change that applied. A change computes its next
+	// state from it, so `ready` sees the state that the change makes.
+	const state = useRef(initial)
+
+	const apply = (next: T) => {
+		state.current = next
+
+		setOpen(next)
+	}
+
 	// The last change that waits. A later change waits for it, so the changes
 	// apply in their order.
 	const queue = useRef<Promise<void> | null>(null)
 
 	const change = (update: (prev: T) => T) => {
-		if (module !== null && queue.current === null && ready?.(module) === undefined) {
-			setOpen(update)
+		if (module !== null && queue.current === null) {
+			const next = update(state.current)
 
-			return
+			const wait = ready?.(module, next)
+
+			if (wait === undefined) {
+				apply(next)
+
+				return
+			}
 		}
 
 		const step = (queue.current ?? Promise.resolve())
 			.then(() => lazy.load())
-			.then((loaded) => ready?.(loaded))
-			.then(() => setOpen(update), fail)
+			.then(async (loaded) => {
+				// Each change before this one applied, and no change applies while
+				// this one waits, so the state is current.
+				const next = update(state.current)
+
+				await ready?.(loaded, next)
+
+				apply(next)
+			})
+			.catch(fail)
 
 		queue.current = step
 
@@ -98,7 +125,7 @@ export function useLoadThenOpen<T, M>({
 	const warm = () => {
 		lazy
 			.load()
-			.then((loaded) => ready?.(loaded))
+			.then((loaded) => ready?.(loaded, undefined))
 			.catch(noop)
 	}
 
