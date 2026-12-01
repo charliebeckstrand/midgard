@@ -29,8 +29,11 @@ export type HeldMotionPreset = {
  * reads `initial` at its first `animateChanges`, which a held panel defers until
  * its first reveal. `false` there would suppress the reveal rather than the
  * mount, leaving the panel shut and its landing unreported. A panel that mounted
- * open instead matches `initial` to the target, the other arm of the same guard.
- * It still takes its open state without playing anything.
+ * open takes `false`, so it takes its open state without playing anything.
+ * `initial` must not be the open target there. Each time the hidden Activity
+ * shows again, Motion mounts the element again and sets each value to its
+ * `initial` value. The open target would thus put the panel at its open height
+ * at once, and the open would not animate. `false` gives Motion no value to set.
  *
  * @param preset - The recipe's enter/exit preset.
  * @param open - Whether the panel is open now.
@@ -47,7 +50,7 @@ export function heldMotionProps<P extends HeldMotionPreset>(
 	hold: Pick<MountHoldState, 'rest' | 'mountedActive'>,
 	onAnimationComplete?: (definition: unknown) => void,
 ): {
-	initial: P['initial'] | P['animate']
+	initial: P['initial'] | false
 	animate: P['animate'] | P['exit']
 	transition: P['transition']
 	inert: boolean
@@ -82,12 +85,12 @@ export function heldMotionTargets<P extends HeldMotionPreset>(
 	open: boolean,
 	hold: Pick<MountHoldState, 'mountedActive'>,
 ): {
-	initial: P['initial'] | P['animate']
+	initial: P['initial'] | false
 	animate: P['animate'] | P['exit']
 	transition: P['transition']
 } {
 	return {
-		initial: hold.mountedActive ? preset.animate : preset.initial,
+		initial: hold.mountedActive ? false : preset.initial,
 		animate: open ? preset.animate : preset.exit,
 		transition: preset.transition,
 	}
