@@ -4,7 +4,6 @@ import DrivenFromAList from './driven-from-a-list.tsx'
 import Empty from './empty.tsx'
 import FitToWidth from './fit-to-width.tsx'
 import Highlights from './highlights.tsx'
-import LoadFailure from './load-failure.tsx'
 import Magnifier from './magnifier.tsx'
 import MagnifierSettings from './magnifier-settings.tsx'
 import PdfViewerPlayground from './playground.tsx'
@@ -26,7 +25,6 @@ export default function PdfViewerPage() {
 			<Example of={MagnifierSettings} box="ratio" />
 			<Example of={Search} box="ratio" />
 			<Example of={Empty} box="surface" />
-			<Example of={LoadFailure} box="ratio" />
 			<ApiTable api={api} />
 		</>
 	)
