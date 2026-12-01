@@ -1,5 +1,5 @@
 import { isValidElement, type ReactNode } from 'react'
-import type { FloatingPlacement } from '../../primitives/floating/use-floating-panel'
+import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
 import { TooltipContent } from './tooltip-content'
 import { TooltipName } from './tooltip-name'
 import { resolveTooltip, type TooltipValue } from './tooltip-prop'

@@ -105,7 +105,7 @@ export type FloatingSurfaceProps = {
  *
  * A closed surface is `inert` for its exit animation, so it takes no press and
  * no key. When the surface closes with the focus in it, the focus goes to
- * `<body>`. `useFloatingPanel` then gives it back to the trigger. That is the
+ * `<body>`. `useFloatingFocusReturn` then gives it back to the trigger. That is the
  * one return path: the focus manager gives back nothing.
  *
  * @remarks Passing `focusContext` wraps the open surface in a
@@ -171,7 +171,7 @@ export function FloatingSurface({
 	// `inert` moves the focus out of the surface, but Chromium does this in a
 	// later task. Until then, a fast second Enter still clicks the focused row.
 	// Thus the effect moves the focus to `<body>` at once. A layout effect runs
-	// before the effect of `useFloatingPanel` that gives the focus back to the
+	// before the effect of `useFloatingFocusReturn` that gives the focus back to the
 	// trigger, so that effect does not compete with the move.
 	useLayoutEffect(() => {
 		const node = wrapperRef.current
@@ -233,7 +233,7 @@ export function FloatingSurface({
 			<Portal open={open} instant={instant} onExitComplete={onExitComplete}>
 				{focusContext ? (
 					// The manager moves no focus. `initialFocus={-1}`: the surface gives the
-					// arrival focus. `returnFocus={false}`: `useFloatingPanel` gives the focus
+					// arrival focus. `returnFocus={false}`: `useFloatingFocusReturn` gives the focus
 					// back at the close, by the reason of the close. `'off'` keeps the
 					// manager mounted, so a change of mode does not remount the panel. A
 					// disabled manager renders neither guards nor listeners.

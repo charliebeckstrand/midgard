@@ -45,7 +45,7 @@ describe('a11y focus: overlays capture focus on open', () => {
  * Focus on close. The modal Overlay family returns focus through floating-ui's
  * previously-focused-element path, which jsdom resolves to `<body>` rather than
  * the trigger; covered in the real-browser suite. Popover restores via a direct
- * `.focus()` on the trigger ref (`useFloatingPanel`'s `returnFocusTo`), which
+ * `.focus()` on the trigger ref (`useFloatingFocusReturn`), which
  * jsdom honors. Menu takes the same path: the focus goes into the panel on
  * open, and back to the trigger on close.
  */
@@ -83,7 +83,7 @@ describe('a11y focus: restoration (dropdown family)', () => {
 		expect(trigger).toHaveFocus()
 	})
 
-	// Popover restores via `returnFocusTo: triggerRef` (useFloatingPanel), the
+	// Popover restores via `returnFocusTo: triggerRef` (useFloatingFocusReturn), the
 	// same direct-focus path as Menu; jsdom honors it. The test closes via
 	// controlled `open`, exercising the restoration wiring directly; real Escape /
 	// outside-press routes through floating-ui's `useDismiss` (real-browser-only).

@@ -51,7 +51,7 @@ function* candidates(target: Element | null, path: readonly Element[]): Generato
  * Gives the focus back to `target`, else to the first tabbable element of
  * `target`, or, when `target` is gone, to the nearest element on its `path`
  * that can get the focus. A modal overlay
- * (`useFocusReturn`) and a floating panel (`useFloatingPanel`) give the focus
+ * (`useFocusReturn`) and a floating panel (`useFloatingFocusReturn`) give the focus
  * back by this one rule.
  *
  * @remarks A call to `focus()` does nothing on an element that cannot get the

@@ -2,7 +2,7 @@
 
 import type { ReactElement, Ref } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
-import type { FloatingPlacement } from '../../primitives/floating/use-floating-panel'
+import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
 import type { scale } from '../../recipes/kata/date-picker'
 import type { DateInputProps } from '../date-input'
 import { DateInput } from '../date-input'

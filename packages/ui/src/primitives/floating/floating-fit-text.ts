@@ -20,7 +20,7 @@
  *
  * @internal
  */
-export function fitText(floating: HTMLElement) {
+export function fitWidthToText(floating: HTMLElement) {
 	floating.style.width = ''
 
 	const panel = floating.firstElementChild

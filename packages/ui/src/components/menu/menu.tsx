@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
-import type { FloatingPlacement } from '../../primitives/floating/use-floating-panel'
+import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
 import type { scale } from '../../recipes/kata/menu'
 import { MenuActionsContext, MenuCappedContext, MenuStateContext } from './context'
 import { MenuPointerLevel } from './menu-pointer-level'

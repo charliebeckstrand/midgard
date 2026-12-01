@@ -1,20 +1,18 @@
 'use client'
 
 import { useInteractions } from '@floating-ui/react'
-import type { HTMLProps } from 'react'
+import type { HTMLProps, RefObject } from 'react'
 import { type FloatingRole, useFloatingDismissal } from './use-floating-dismissal'
-import {
-	type FloatingPanelOptions,
-	type FloatingPanelResult,
-	useFloatingPanel,
-} from './use-floating-panel'
+import { useFloatingFocusReturn, useFloatingFocusReturnReason } from './use-floating-focus-return'
+import { type FloatingPanelOptions, useFloatingPanel } from './use-floating-panel'
+import type { FloatingPositionResult } from './use-floating-position'
 
 /**
  * Return shape of {@link useFloatingUi}: the refs, the positioned styles, the floating context, and the prop getters.
  *
  * @internal
  */
-export type FloatingUiResult = FloatingPanelResult & {
+export type FloatingUiResult = FloatingPositionResult & {
 	getReferenceProps: (userProps?: HTMLProps<Element>) => Record<string, unknown>
 	getFloatingProps: (userProps?: HTMLProps<HTMLElement>) => Record<string, unknown>
 }
@@ -34,6 +32,13 @@ export type FloatingUiOptions = FloatingPanelOptions & {
 	 * (combobox-in-combobox, listbox-in-listbox). @defaultValue 'listbox'
 	 */
 	role?: FloatingRole | null
+	/**
+	 * When the panel closes, give the focus back to this element
+	 * (`useFloatingFocusReturn`). A close by an outside press or by a focus-out
+	 * gives nothing back, and neither does a close that left the focus on
+	 * another element.
+	 */
+	returnFocusTo?: RefObject<HTMLElement | null>
 }
 
 /**
@@ -55,9 +60,15 @@ export type FloatingUiOptions = FloatingPanelOptions & {
  */
 export function useFloatingUi({
 	role: roleProp = 'listbox',
+	returnFocusTo,
+	onOpenChange,
 	...rest
 }: FloatingUiOptions): FloatingUiResult {
-	const panel = useFloatingPanel(rest)
+	const [handleOpenChange, closeReasonRef] = useFloatingFocusReturnReason(onOpenChange)
+
+	const panel = useFloatingPanel({ ...rest, onOpenChange: handleOpenChange })
+
+	useFloatingFocusReturn(panel.context, returnFocusTo, closeReasonRef)
 
 	const { dismiss, role } = useFloatingDismissal(panel.context, panel.refs, {
 		role: roleProp,

@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, type RefObject, useCallback, useId, useRef } from 'react'
 import { useControllableFlag } from '../../hooks/use-controllable'
-import type { FloatingPlacement } from '../../primitives/floating/use-floating-panel'
+import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
 import { useFloatingReference } from '../../primitives/floating/use-floating-reference'
 import { useFloatingUi } from '../../primitives/floating/use-floating-ui'
 
@@ -127,7 +127,7 @@ export function useControlPickerPopover({
 
 	// The public open-change entry is the handler of the floating-ui context, so
 	// a close reason from the caller gets to the focus return in
-	// `useFloatingPanel`. The engine makes a new `context` at each reposition,
+	// `useFloatingFocusReturn`. The engine makes a new `context` at each reposition,
 	// but `onOpenChange` keeps one identity for the mount.
 	const { onOpenChange } = context
 
