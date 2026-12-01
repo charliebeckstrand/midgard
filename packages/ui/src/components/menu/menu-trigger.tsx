@@ -1,17 +1,10 @@
 'use client'
 
-import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, type KeyboardEvent, type Ref, useId, useRef } from 'react'
-import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useFloatingDeferredReference } from '../../primitives/floating/use-floating-deferred-reference'
-import {
-	mergeTriggerProps,
-	TriggerChild,
-	triggerChild,
-	triggerDisclosureProps,
-} from '../../primitives/trigger/trigger-child'
+import { TriggerElement, triggerDisclosureProps } from '../../primitives/trigger/trigger-element'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
 import { useMenuActions, useMenuState } from './context'
 
@@ -101,18 +94,6 @@ export function MenuTrigger({ children, className, ref, ...props }: MenuTriggerP
 	// trigger always has an id. An id of the child or of the consumer stays.
 	const fallbackId = useId()
 
-	// Merge the child's own ref (React 19 ref-as-prop) with the floating
-	// reference so a consumer can register the trigger element (e.g. as a focus
-	// target) rather than have it clobbered. `TooltipTrigger` and
-	// `PopoverTrigger` do the same.
-	const child = triggerChild(children)
-
-	// A consumer `ref` on the trigger joins the ref of the child.
-	const childRef = useComposedRefs<HTMLElement>(
-		child?.props.ref,
-		ref as Ref<HTMLElement> | undefined,
-	)
-
 	// Registration waits for the first open, so a closed menu renders once
 	// rather than twice. That almost halves the cost of a closed menu, measured
 	// at a fan-out of fifty (`__benchmarks__/browser/menu-mount.bench.tsx`).
@@ -120,7 +101,7 @@ export function MenuTrigger({ children, className, ref, ...props }: MenuTriggerP
 		setReference,
 		open,
 		triggerRef,
-		childRef,
+		ref as Ref<HTMLElement> | undefined,
 	)
 
 	// The menu opens once per discrete activation-key press on the trigger. The
@@ -161,59 +142,36 @@ export function MenuTrigger({ children, className, ref, ...props }: MenuTriggerP
 		activationHeldRef.current = false
 	})
 
-	// Consumer/child props route through `getReferenceProps`, which composes
+	// The props of the element route through `getReferenceProps`, which composes
 	// their event handlers with the floating interactions instead of clobbering
-	// them (the `TooltipTrigger`/`PopoverTrigger` pattern). The toggle itself is
-	// `useClick`'s, composed at the state level, so only the key handlers wrap.
-	if (child) {
-		const childProps = mergeTriggerProps(props, child.props)
-
-		return (
-			<TriggerChild
-				child={child}
-				props={{
-					...getReferenceProps({
-						...childProps,
-						onKeyDown: composeEventHandlers(
-							childProps.onKeyDown as ((event: KeyboardEvent) => void) | undefined,
-							handleTriggerKeyDown,
-							activation,
-						),
-						onKeyUp: composeEventHandlers(
-							childProps.onKeyUp as ((event: KeyboardEvent) => void) | undefined,
-							handleTriggerKeyUp,
-							activation,
-						),
-					}),
-					id: (childProps.id as string | undefined) ?? fallbackId,
-					...triggerDisclosureProps(open, menuId, 'menu', childProps),
-				}}
-				ref={setTrigger}
-				slot="menu-trigger"
-				className={className}
-			/>
-		)
-	}
-
-	const { onKeyDown: consumerOnKeyDown, onKeyUp: consumerOnKeyUp, ...rest } = props
-
+	// them. The toggle itself is `useClick`'s, composed at the state level, so
+	// only the key handlers wrap.
 	return (
-		<button
-			ref={setTrigger}
-			data-slot="menu-trigger"
-			className={cn(className)}
-			// Consumer props spread first; the type and the menu wiring below take
-			// precedence.
-			{...getReferenceProps({
-				...rest,
-				onKeyDown: composeEventHandlers(consumerOnKeyDown, handleTriggerKeyDown, activation),
-				onKeyUp: composeEventHandlers(consumerOnKeyUp, handleTriggerKeyUp, activation),
+		<TriggerElement
+			as="button"
+			slot="menu-trigger"
+			props={props}
+			own={(elementProps) => ({
+				...getReferenceProps({
+					...elementProps,
+					onKeyDown: composeEventHandlers(
+						elementProps.onKeyDown as ((event: KeyboardEvent) => void) | undefined,
+						handleTriggerKeyDown,
+						activation,
+					),
+					onKeyUp: composeEventHandlers(
+						elementProps.onKeyUp as ((event: KeyboardEvent) => void) | undefined,
+						handleTriggerKeyUp,
+						activation,
+					),
+				}),
+				id: (elementProps.id as string | undefined) ?? fallbackId,
+				...triggerDisclosureProps(open, menuId, 'menu', elementProps),
 			})}
-			type="button"
-			id={rest.id ?? fallbackId}
-			{...triggerDisclosureProps(open, menuId, 'menu', rest)}
+			ref={setTrigger}
+			className={className}
 		>
 			{children}
-		</button>
+		</TriggerElement>
 	)
 }

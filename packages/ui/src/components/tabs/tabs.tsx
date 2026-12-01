@@ -3,9 +3,7 @@
 import { type ComponentProps, useId, useMemo, useState } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
-import { CurrentContext, CurrentStoreContext } from '../../primitives/current/context'
-import { useCurrentState } from '../../primitives/current/use-current-state'
-import { useCurrentStore } from '../../primitives/current/use-current-store'
+import { CurrentRoot } from '../../primitives/current/current-root'
 import { k, type scale } from '../../recipes/kata/tabs'
 import { Box } from '../../structure/box'
 import {
@@ -70,13 +68,7 @@ export function Tabs({
 	children,
 	...props
 }: TabsProps) {
-	const context = useCurrentState({ value, defaultValue, onValueChange })
-
 	const activation = useTabsActivation()
-
-	// Each item reads its own value from the store, so a change renders only the
-	// item that stops being current and the item that becomes current.
-	const store = useCurrentStore(context)
 
 	// Vertical only applies to the 'tab' variant; segment is always horizontal.
 	const resolvedOrientation: TabsOrientation = variant === 'segment' ? 'horizontal' : orientation
@@ -93,21 +85,19 @@ export function Tabs({
 	)
 
 	return (
-		<CurrentContext value={context}>
-			<CurrentStoreContext value={store}>
-				<TabsContext value={tabsContext}>
-					<Box
-						data-slot="tab-group"
-						data-orientation={resolvedOrientation}
-						density={size}
-						className={cn(k({ orientation: resolvedOrientation }).base, className)}
-						{...props}
-					>
-						{/* The activation of a Segment is for its own group only. */}
-						<TabsActivationContext value="automatic">{children}</TabsActivationContext>
-					</Box>
-				</TabsContext>
-			</CurrentStoreContext>
-		</CurrentContext>
+		<CurrentRoot value={value} defaultValue={defaultValue} onValueChange={onValueChange}>
+			<TabsContext value={tabsContext}>
+				<Box
+					data-slot="tab-group"
+					data-orientation={resolvedOrientation}
+					density={size}
+					className={cn(k({ orientation: resolvedOrientation }).base, className)}
+					{...props}
+				>
+					{/* The activation of a Segment is for its own group only. */}
+					<TabsActivationContext value="automatic">{children}</TabsActivationContext>
+				</Box>
+			</TabsContext>
+		</CurrentRoot>
 	)
 }

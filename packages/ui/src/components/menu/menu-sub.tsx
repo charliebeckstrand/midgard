@@ -368,8 +368,8 @@ function MenuSubFloating({
 
 	// Registration waits for the first open, as it does on {@link MenuTrigger}.
 	// Every row of an open menu that carries a submenu would otherwise render
-	// twice, and a menu pays that per submenu row on every open. Its own
-	// `<button>`, so no cloned child's ref joins here. A submenu unmounts inside
+	// twice, and a menu pays that per submenu row on every open. The row takes
+	// no ref from the consumer, so none joins here. A submenu unmounts inside
 	// its parent menu's deletion, which is exactly where nulling the reference
 	// can cascade, so it takes the guarded composition too.
 	const setTrigger = useFloatingDeferredReference<HTMLButtonElement>(

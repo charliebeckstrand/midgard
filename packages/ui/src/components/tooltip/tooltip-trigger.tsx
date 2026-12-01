@@ -1,16 +1,11 @@
 'use client'
 
-import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode, Ref } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { joinAriaIds } from '../../hooks/use-aria-ids'
 import { useFloatingReference } from '../../primitives/floating/use-floating-reference'
-import {
-	mergeTriggerProps,
-	TriggerChild,
-	triggerChild,
-} from '../../primitives/trigger/trigger-child'
+import { TriggerElement } from '../../primitives/trigger/trigger-element'
 import { k } from '../../recipes/kata/tooltip'
 import { useTooltipTriggerContext } from './context'
 
@@ -104,50 +99,28 @@ export function TooltipTrigger({ children, className, ref, ...props }: TooltipTr
 	const { setReference, getReferenceProps, enabled, echo, open, triggerId } =
 		useTooltipTriggerContext()
 
-	const child = triggerChild(children)
-
-	// A consumer `ref` on the trigger joins the ref of the child.
-	const childRef = useComposedRefs<HTMLElement>(
-		child?.props.ref,
+	// No trigger ref of its own: the tooltip reads its reference through
+	// floating-ui alone.
+	const setTrigger = useFloatingReference<HTMLElement>(
+		setReference,
+		undefined,
 		ref as Ref<HTMLElement> | undefined,
 	)
 
-	// No trigger ref of its own: the tooltip reads its reference through
-	// floating-ui alone.
-	const setTrigger = useFloatingReference<HTMLElement>(setReference, undefined, childRef)
-
-	const triggerClassName = cn(k({ enabled }).trigger, className)
-
-	if (child) {
-		const childProps = mergeTriggerProps(props, child.props)
-
-		return (
-			<TriggerChild
-				child={child}
-				props={{
-					...childProps,
-					...referenceProps(getReferenceProps, childProps, echo),
-					id: childProps.id ?? triggerId,
-					'data-tooltip-open': dataAttr(open),
-				}}
-				ref={setTrigger}
-				slot="tooltip-trigger"
-				className={triggerClassName}
-			/>
-		)
-	}
-
 	return (
-		<span
-			data-slot="tooltip-trigger"
-			{...props}
-			{...(referenceProps(getReferenceProps, props, echo) as ComponentProps<'span'>)}
+		<TriggerElement
+			as="span"
+			slot="tooltip-trigger"
+			props={props}
+			own={(elementProps) => ({
+				...referenceProps(getReferenceProps, elementProps, echo),
+				id: elementProps.id ?? triggerId,
+				'data-tooltip-open': dataAttr(open),
+			})}
 			ref={setTrigger}
-			id={props.id ?? triggerId}
-			data-tooltip-open={dataAttr(open)}
-			className={triggerClassName}
+			className={cn(k({ enabled }).trigger, className)}
 		>
 			{children}
-		</span>
+		</TriggerElement>
 	)
 }

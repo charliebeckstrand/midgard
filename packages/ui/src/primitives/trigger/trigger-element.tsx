@@ -1,3 +1,6 @@
+'use client'
+
+import { useComposedRefs } from 'motion/react'
 import {
 	cloneElement,
 	Fragment,
@@ -49,7 +52,7 @@ export function triggerChild(children: ReactNode): TriggerChildElement | null {
  *
  * @internal
  */
-export function mergeTriggerProps(
+function mergeTriggerProps(
 	triggerProps: Record<string, unknown>,
 	childProps: Record<string, unknown>,
 ): Record<string, unknown> {
@@ -75,35 +78,91 @@ export function mergeTriggerProps(
 	return merged
 }
 
-/** Props for {@link TriggerChild}. @internal */
-export type TriggerChildProps = {
-	/** The child element to clone. */
-	child: TriggerChildElement
-	/** The props of the trigger. They come after the props of the child. */
+/** Props for {@link TriggerElement}. @internal */
+export type TriggerElementProps = {
+	/**
+	 * What the trigger shows. A single element child is cloned (see
+	 * {@link triggerChild}). Anything else renders inside the own element of the
+	 * trigger.
+	 */
+	children: ReactNode
+	/** The own element of the trigger. A `button` gets `type="button"`. */
+	as: 'button' | 'span'
+	/**
+	 * The anchor of the trigger. The own element always gets it. A cloned child
+	 * gets it only when it is a host element with no `data-slot` of its own.
+	 */
+	slot: string
+	/**
+	 * The other props of the trigger. A cloned child merges its own props into
+	 * them (see {@link mergeTriggerProps}).
+	 */
 	props: Record<string, unknown>
-	/** The ref that the clone gets. By default the clone keeps the ref of the child. */
+	/**
+	 * Gives the props that the trigger owns from the props of the element: the
+	 * merged props of a cloned child, or `props` on the own element. They replace
+	 * the same keys. A handler that the trigger owns composes the handler of the
+	 * element under its key itself.
+	 */
+	own: (props: Record<string, unknown>) => Record<string, unknown>
+	/** The ref of the trigger. The `ref` of a cloned child joins it. */
 	ref?: Ref<HTMLElement>
-	/** The anchor of the trigger. Only a host child that has no `data-slot` gets it. */
-	slot?: string
-	/** The classes of the trigger. The `className` of the child comes after them, so the child wins a clash. */
+	/**
+	 * The classes of the trigger. The `className` of a cloned child comes after
+	 * them, so the child wins a clash.
+	 */
 	className?: string
 }
 
 /**
- * Clones the child of a trigger with the props of the trigger. The props of
- * the child go first, and the props of the trigger come after them. Thus the
- * trigger props must already include the child handlers that they replace.
- * The `ref`, the `slot`, and the `className` come last.
+ * The element of a trigger. A single element child is cloned with the props of
+ * the trigger, and anything else renders inside the own element of the
+ * trigger. The two branches take the same props in the same order: the other
+ * props of the trigger, then the props that the trigger owns, then the ref, the
+ * slot, and the classes. Thus a trigger writes its rule once, in `own`.
  *
- * The trigger writes its `slot` only on a host element child, such as a
- * `<button>`, that has no `data-slot` of its own. A component child, such as
- * a `<Button>`, keeps the anchor that it writes for itself. The key stays out
- * of the props of a component child. An undefined value also overrides an
- * anchor that the component writes before its spread.
+ * The trigger writes its `slot` on a cloned child only when the child is a
+ * host element, such as a `<button>`, that has no `data-slot` of its own. A
+ * component child, such as a `<Button>`, keeps the anchor that it writes for
+ * itself. The key stays out of the props of a component child. An undefined
+ * value also overrides an anchor that the component writes before its spread.
  *
  * @internal
  */
-export function TriggerChild({ child, props, ref, slot, className }: TriggerChildProps) {
+export function TriggerElement({
+	children,
+	as,
+	slot,
+	props,
+	own,
+	ref,
+	className,
+}: TriggerElementProps) {
+	const child = triggerChild(children)
+
+	// The ref of a cloned child (a React 19 ref as a prop) joins the ref of the
+	// trigger, and both get the node.
+	const setNode = useComposedRefs<HTMLElement>(child?.props.ref, ref)
+
+	if (!child) {
+		const Own = as as 'button'
+
+		return (
+			<Own
+				data-slot={slot}
+				{...props}
+				{...own(props)}
+				ref={setNode}
+				{...(as === 'button' && { type: 'button' as const })}
+				className={className}
+			>
+				{children}
+			</Own>
+		)
+	}
+
+	const childProps = mergeTriggerProps(props, child.props)
+
 	// The clone renders the child's type through JSX, not through `cloneElement`.
 	// The React Compiler rejects a ref passed to a function during render.
 	const Child = child.type
@@ -113,11 +172,10 @@ export function TriggerChild({ child, props, ref, slot, className }: TriggerChil
 	return (
 		<Child
 			key={child.key}
-			{...child.props}
-			{...props}
-			{...(ref !== undefined && { ref })}
-			{...(slot !== undefined &&
-				typeof Child === 'string' && { 'data-slot': child.props['data-slot'] ?? slot })}
+			{...childProps}
+			{...own(childProps)}
+			ref={setNode}
+			{...(typeof Child === 'string' && { 'data-slot': child.props['data-slot'] ?? slot })}
 			{...(mergedClassName !== '' && { className: mergedClassName })}
 		/>
 	)

@@ -6,7 +6,11 @@ import { type Ref, type RefCallback, useCallback } from 'react'
 /**
  * Compose a floating element's `setReference` with the refs a trigger owns
  * itself, into the one callback ref the trigger takes. Those refs are its
- * `triggerRef` and a cloned child's `ref`.
+ * `triggerRef` and the `ref` that the consumer gives it.
+ *
+ * The `ref` of a cloned child joins in `TriggerElement`, around the callback
+ * that this hook gives. That composition returns the cleanup of this callback,
+ * so the contract below holds through it.
  *
  * `setReference` gets the node on attach and never gets `null`. React 19 skips
  * the null call on unmount when a ref callback returns a cleanup, and this
@@ -27,18 +31,18 @@ import { type Ref, type RefCallback, useCallback } from 'react'
  * @param setReference - The floating element's reference setter, or a caller's
  * own stand-in for it.
  * @param triggerRef - The trigger's own ref, or `undefined` where it keeps none.
- * @param childRef - A cloned child's `ref`, or `undefined` where there is no child.
+ * @param consumerRef - The `ref` that the consumer gives the trigger, or `undefined` where there is none.
  * @returns One callback ref for the trigger node.
  * @internal
  */
 export function useFloatingReference<T extends HTMLElement>(
 	setReference: (node: HTMLElement | null) => void,
 	triggerRef: Ref<T> | undefined,
-	childRef: Ref<T> | undefined,
+	consumerRef: Ref<T> | undefined,
 ): RefCallback<T> {
 	// Fixed arity, because these two reach the dependency array of the composed
 	// ref and React rejects an array whose length changes between renders.
-	const setOwnRefs = useComposedRefs<T>(triggerRef, childRef)
+	const setOwnRefs = useComposedRefs<T>(triggerRef, consumerRef)
 
 	return useCallback(
 		(node: T | null) => {

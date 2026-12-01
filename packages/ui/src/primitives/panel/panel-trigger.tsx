@@ -1,15 +1,9 @@
 'use client'
 
-import { useComposedRefs } from 'motion/react'
-import type { ComponentProps, MouseEvent, MouseEventHandler, ReactNode, Ref } from 'react'
+import type { ComponentProps, MouseEvent, MouseEventHandler, ReactNode } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { focusFromInput } from '../focus/focus-from-input'
-import {
-	mergeTriggerProps,
-	TriggerChild,
-	triggerChild,
-	triggerDisclosureProps,
-} from '../trigger/trigger-child'
+import { TriggerElement, triggerDisclosureProps } from '../trigger/trigger-element'
 import { usePanelState } from './context'
 
 /**
@@ -34,7 +28,8 @@ export type PanelTriggerProps = ComponentProps<'button'> & {
  * Either way the trigger carries `aria-haspopup="dialog"`, `aria-expanded`, and,
  * while the panel is open, `aria-controls`. The other props of the trigger go
  * to a cloned child. The props of the child win a clash, and a handler on both
- * runs the two. The trigger stamps `data-open` while the panel is open, and
+ * runs the two. The `className` of the trigger joins the `className` of a
+ * cloned child, and the child wins a clash. The trigger stamps `data-open` while the panel is open, and
  * `data-disabled` while it is disabled.
  *
  * The trigger writes `data-slot="panel-trigger"` only on its own `<button>` or
@@ -45,7 +40,7 @@ export type PanelTriggerProps = ComponentProps<'button'> & {
  *
  * @internal
  */
-export function PanelTrigger({ children, ref, onClick, ...props }: PanelTriggerProps) {
+export function PanelTrigger({ children, className, ref, ...props }: PanelTriggerProps) {
 	const { open, setOpen, panelId } = usePanelState()
 
 	// A click in Safari does not focus a button. The trigger takes the focus
@@ -57,49 +52,25 @@ export function PanelTrigger({ children, ref, onClick, ...props }: PanelTriggerP
 		setOpen(true)
 	}
 
-	const child = triggerChild(children)
-
-	// A consumer `ref` on the trigger joins the ref of the child.
-	const childRef = useComposedRefs<HTMLElement>(
-		child?.props.ref,
-		ref as Ref<HTMLElement> | undefined,
-	)
-
-	if (child) {
-		const childProps = mergeTriggerProps({ ...props, onClick }, child.props)
-
-		return (
-			<TriggerChild
-				child={child}
-				props={{
-					...childProps,
-					onClick: composeEventHandlers(
-						childProps.onClick as MouseEventHandler | undefined,
-						handleClick,
-						{
-							checkForDefaultPrevented: false,
-						},
-					),
-					...triggerDisclosureProps(open, panelId, 'dialog', childProps),
-				}}
-				ref={childRef}
-				slot="panel-trigger"
-			/>
-		)
-	}
-
 	return (
-		<button
-			data-slot="panel-trigger"
-			{...props}
+		<TriggerElement
+			as="button"
+			slot="panel-trigger"
+			props={props}
+			own={(elementProps) => ({
+				// The open is the activation of the trigger, so a consumer's
+				// preventDefault() does not cancel it (CONVENTIONS.md §3.9).
+				onClick: composeEventHandlers(
+					elementProps.onClick as MouseEventHandler | undefined,
+					handleClick,
+					{ checkForDefaultPrevented: false },
+				),
+				...triggerDisclosureProps(open, panelId, 'dialog', elementProps),
+			})}
 			ref={ref}
-			type="button"
-			// The open is the activation of the trigger, so a consumer's
-			// preventDefault() does not cancel it (CONVENTIONS.md §3.9).
-			onClick={composeEventHandlers(onClick, handleClick, { checkForDefaultPrevented: false })}
-			{...triggerDisclosureProps(open, panelId, 'dialog', props)}
+			className={className}
 		>
 			{children}
-		</button>
+		</TriggerElement>
 	)
 }
