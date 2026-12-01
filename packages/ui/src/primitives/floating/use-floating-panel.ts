@@ -264,7 +264,10 @@ const anchorOffsetMiddleware: Middleware = {
  *
  * @internal
  */
-function anchoredView({ placement, middlewareData }: ComputePositionReturn) {
+function anchoredView({
+	placement,
+	middlewareData,
+}: Pick<ComputePositionReturn, 'placement' | 'middlewareData'>) {
 	const offset: Partial<AnchorOffset> | undefined = middlewareData.anchorOffset
 
 	if (offset?.x === undefined || offset.y === undefined) return undefined
@@ -387,6 +390,15 @@ function anchoredStyles(
  * The reference of a point, such as a context menu, observes the element that
  * holds the point.
  *
+ * A pass of an anchored panel that shows what the panel shows now places
+ * nothing. `shown` gives the view that the panel renders, not the view of the
+ * last pass of the tracker. `update` places the panel in a pass of its own,
+ * and each pass writes the size of the panel, so that pass can give another
+ * view. A pass that `useFloating` starts, such as the pass of an open, also
+ * renders a view. A view of the tracker that the panel does not show would
+ * then stop each later pass that gives the same view, and the panel would
+ * stay in the wrong position.
+ *
  * @internal
  */
 function trackPanel(
@@ -394,21 +406,17 @@ function trackPanel(
 	floating: HTMLElement,
 	update: () => void,
 	config: ComputePositionConfig,
+	shown: () => string | undefined,
 ) {
-	// What the last pass that floating-ui placed shows.
-	let shown: string | undefined
-
-	// A pass of an anchored panel that shows the same as the last one places
-	// nothing. The middleware still writes the fallback of the anchor.
+	// The middleware still writes the fallback of the anchor in a pass that
+	// places nothing.
 	const place =
 		anchorPositioning && reference instanceof HTMLElement
 			? () => {
 					void computePosition(reference, floating, config).then((next) => {
 						const view = anchoredView(next)
 
-						if (view !== undefined && view === shown) return
-
-						shown = view
+						if (view !== undefined && view === shown()) return
 
 						update()
 					})
@@ -753,16 +761,21 @@ export function useFloatingPanel({
 
 	const initialPlacement: Placement = side ? `${side}-start` : (placement as Placement)
 
+	// The view that the panel renders, for the tracker (see `trackPanel`).
+	const shownRef = useRef<string | undefined>(undefined)
+
 	// The tracker runs the position passes of floating-ui with the same options.
 	// A change of an option gives floating-ui a new `update`, which starts a new
 	// tracker with the new options.
 	const whileElementsMounted = useCallback(
 		(trackedReference: ReferenceType, floating: HTMLElement, update: () => void) =>
-			trackPanel(trackedReference, floating, update, {
-				placement: initialPlacement,
-				strategy,
-				middleware: resolvedMiddleware,
-			}),
+			trackPanel(
+				trackedReference,
+				floating,
+				update,
+				{ placement: initialPlacement, strategy, middleware: resolvedMiddleware },
+				() => shownRef.current,
+			),
 		[initialPlacement, strategy, resolvedMiddleware],
 	)
 
@@ -790,6 +803,12 @@ export function useFloatingPanel({
 	})
 
 	const referenceHidden = middlewareData.hide?.referenceHidden ?? false
+
+	// A pass of `update` commits in `flushSync`, so the view is current before
+	// the next pass of the tracker.
+	useLayoutEffect(() => {
+		shownRef.current = anchoredView({ placement: resolvedPlacement, middlewareData })
+	}, [resolvedPlacement, middlewareData])
 
 	// The CSS anchor of an element reference. A virtual reference, such as a
 	// point, has no box to anchor to, and keeps the `transform` of floating-ui.
