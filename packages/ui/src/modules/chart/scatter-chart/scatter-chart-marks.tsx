@@ -15,7 +15,7 @@ import { seriesGroupClass } from '../engine/chart-series'
 import { useChartMarkEmphasis } from '../engine/context'
 
 /**
- * The opacity a receded disc fades to: the numeric twin of the `opacity-25`
+ * The opacity of a receded disc: the numeric twin of the `opacity-25`
  * utility the bar and line dims use. The animated discs therefore recede to the
  * same depth. Those discs drive opacity through motion, where a class would lose
  * to the inline value.
@@ -208,10 +208,16 @@ function ScatterDiscSeries({ layers, spot, dimmed, paint }: ScatterDiscSeriesPro
  *
  * @internal
  */
-const DISC_HIDDEN = { scale: 0, opacity: 0 }
+const DISC_HIDDEN = { scale: 0 }
 
-/** @internal */
-const DISC_POP = { ...POINT_POP, delay: 0 }
+/**
+ * The transition of a disc: the pop on its scale. The opacity carries only the
+ * dim, and the dim takes effect at once, because a disc rests in view
+ * (CONVENTIONS §5.14).
+ *
+ * @internal
+ */
+const DISC_POP = { ...POINT_POP, delay: 0, opacity: { duration: 0 } }
 
 /** The pop-out of a disc to its center: the pop in reverse. @internal */
 const DISC_EXIT = { scale: 0, opacity: 0, transition: POINT_UNPOP }
@@ -301,7 +307,7 @@ const AnimatedDisc = memo(function AnimatedDisc({
 			{...markProps(paint, sized)}
 			initial={still ? false : DISC_HIDDEN}
 			exit={still ? undefined : DISC_EXIT}
-			// Motion owns the disc's opacity through the pop-in, so the dim rides the
+			// Motion owns the disc's opacity through the exit, so the dim rides the
 			// same channel (receding to the class dim's depth) rather than a class
 			// the inline value would override.
 			animate={{ scale: 1, opacity: lit ? 1 : DIM_OPACITY }}
