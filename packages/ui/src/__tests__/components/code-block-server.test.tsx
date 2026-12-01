@@ -30,16 +30,18 @@ describe('CodeBlock on the server', () => {
 		expect(markup).toContain(html)
 
 		expect(markup).toContain(`--code-canvas:${bg}`)
+
+		expect(markup).toContain('data-canvas="dark"')
 	})
 
-	it('paints the canvas and the CopyButton colors of a light theme', async () => {
+	it('marks the canvas of a light theme, so the CopyButton takes its colors', async () => {
 		const markup = await prerenderToString(
 			<CodeBlock code="let light = true" lang="ts" theme="github-light" />,
 		)
 
 		expect(markup).toContain('class="shiki github-light"')
 
-		expect(markup).toContain('dark:not-data-copied:text-zinc-500')
+		expect(markup).toContain('data-canvas="light"')
 	})
 
 	it('renders the plain block when the highlight fails', async () => {

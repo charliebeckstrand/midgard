@@ -42,7 +42,7 @@ function domSpecs<Type extends string>(
  */
 const prose = markdown()
 
-const block = code({ canvas: 'dark' }).block
+const block = code().block
 
 /**
  * The classes of the `pre` of a code block: the frame and the scroll box of

@@ -367,14 +367,15 @@ export function hasCodeBlockHighlight(
  * (the `browser` condition), so no grammar goes into a browser chunk. Each
  * other build, such as a server build, gets the highlighter of the worker, on
  * the thread of the render. A server that sets the `browser` condition, such as
- * an edge runtime, thus sends the fallback. A render
- * that does not wait, such as `renderToString`, sends the fallback for a
- * snippet that its cache does not hold.
+ * an edge runtime, thus sends the fallback. A render that does not wait, such
+ * as `renderToString`, sends the fallback for a snippet that its cache does not
+ * hold.
  *
  * The hydration render suspends on the same highlight, and React keeps the
- * server HTML until the client has it. A primed snippet hydrates at once, and
- * another snippet waits for the worker. Until then, the CopyButton shows but
- * does not hydrate, and React gives it a click after it hydrates. When the
+ * server HTML of the code until the client has it. A primed snippet hydrates at
+ * once, and another snippet waits for the worker. The boundary holds only the
+ * code and the canvas of the theme, so the frame and the CopyButton hydrate at
+ * once, and a press on the CopyButton copies before the worker answers. When the
  * highlight fails, the server and the hydration render each show the fallback,
  * and the block asks the worker again after hydration. A block that mounts
  * after hydration does not suspend: it shows the fallback until the worker
@@ -392,46 +393,82 @@ export function hasCodeBlockHighlight(
  * A refused copy leaves the CopyButton at rest. The block then announces
  * "Copy failed" in the shared live region, where the button announces "Copied".
  *
- * The frame paints the background of the theme, as Shiki gives it, so the
- * block has one tone with each theme. Before the markup arrives, the frame
- * paints the background of the default theme. The CopyButton takes colors that
- * read on the background in each color mode. The type of the theme in Shiki
- * selects them: a dark theme gets light colors, and a light theme gets dark
- * colors.
+ * A canvas layer over the frame paints the background of the theme, as Shiki
+ * gives it, so the block has one tone with each theme. Before the markup
+ * arrives, the frame paints the background of the default theme. The
+ * CopyButton takes colors that read on the background in each color mode. The
+ * type of the theme in Shiki selects them: a dark theme gets light colors, and
+ * a light theme gets dark colors. The canvas layer writes the type to
+ * `data-canvas`, and the CopyButton reads it with CSS `:has()`.
  *
  * At `md` the block is `p-4` with `text-sm` code. The padding is part of the
  * scroll container, so a swipe or a wheel on the padding scrolls the code
  * too. The CopyButton keeps the `sm` size at each step, and it centers on the
  * first code line.
  */
-export function CodeBlock(props: CodeBlockProps) {
-	// The boundary holds the whole frame, because the canvas of the frame and the
-	// colors of the CopyButton come from the theme in the highlight. The block
-	// suspends only on the server and in the hydration render. On the server the
-	// fallback is the output only where the render does not wait, such as
-	// `renderToString`. In the hydration render the server output stays until the
-	// highlight is in the cache.
+export function CodeBlock({
+	code: rawCode,
+	lang,
+	theme,
+	copy = true,
+	size,
+	label,
+	className,
+	...props
+}: CodeBlockProps) {
+	const intl = useIntl()
+
+	const code = trimBlankLines(rawCode)
+
+	// After a refused write, the CopyButton stays at rest, and the rest glyph
+	// also means "not copied yet". CodeBlock has no prop for the error, so the
+	// block reports the failure itself.
+	const announceCopyError = () => announce(intl.formatMessage(messages.copyFailed))
+
+	const slots = k()
+
 	return (
-		<Suspense fallback={<CodeFrame {...props} highlight={null} />}>
-			<ReadCodeBlock {...props} />
-		</Suspense>
+		<div
+			data-slot="code-block"
+			data-density={size}
+			className={cn(slots.block.base, className)}
+			{...props}
+		>
+			{/*
+			 * Only the code suspends, so the frame and the CopyButton hydrate at once.
+			 * The block suspends only on the server and in the hydration render. On
+			 * the server, the fallback is the output only where the render does not
+			 * wait, such as `renderToString`. In the hydration render, the server
+			 * output stays until the highlight is in the cache.
+			 */}
+			<Suspense fallback={<CodeContent code={code} lang={lang} label={label} highlight={null} />}>
+				<ReadCodeBlock code={code} lang={lang} theme={theme} label={label} />
+			</Suspense>
+			{copy && (
+				<div className={slots.block.copy.line}>
+					<CopyButton
+						text={code}
+						size="sm"
+						className={slots.block.copy.button}
+						onCopyError={announceCopyError}
+					/>
+				</div>
+			)}
+		</div>
 	)
 }
+
+/** The props of the code of a block. `code` is trimmed. */
+type SnippetProps = Pick<CodeBlockProps, 'code' | 'lang' | 'theme' | 'label'>
 
 /** The highlight of one snippet, with the cache key of the snippet. */
 type SnippetHighlight = { key: string; highlight: ShikiHighlight }
 
 /**
- * The snippet of a block: the trimmed code, the language and the theme with
- * their defaults, and the cache key of the three.
+ * The snippet of a block: the code, the language and the theme with their
+ * defaults, and the cache key of the three.
  */
-function readSnippet({
-	code: rawCode,
-	lang = DEFAULT_LANG,
-	theme = DEFAULT_THEME,
-}: CodeBlockProps) {
-	const code = trimBlankLines(rawCode)
-
+function readSnippet({ code, lang = DEFAULT_LANG, theme = DEFAULT_THEME }: SnippetProps) {
 	return { code, lang, theme, key: cacheKey(code, lang, theme) }
 }
 
@@ -445,7 +482,7 @@ function readSnippet({
  * component that suspended, and a hook after the read would then be a hook that
  * the first pass did not mount.
  */
-function ReadCodeBlock(props: CodeBlockProps) {
+function ReadCodeBlock(props: SnippetProps) {
 	const hydrated = useHydrated()
 
 	if (hydrated) return <HighlightedCodeBlock {...props} hydrated read={null} />
@@ -462,7 +499,7 @@ function ReadCodeBlock(props: CodeBlockProps) {
 }
 
 /**
- * Renders the frame with the highlight of the block. On the server and in the
+ * Renders the code with the highlight of the block. On the server and in the
  * hydration render, `read` is the highlight. After hydration, the block reads
  * the cache, and the worker highlights a miss.
  */
@@ -470,7 +507,7 @@ function HighlightedCodeBlock({
 	hydrated,
 	read,
 	...props
-}: CodeBlockProps & { hydrated: boolean; read: ShikiHighlight | null }) {
+}: SnippetProps & { hydrated: boolean; read: ShikiHighlight | null }) {
 	const { code, lang, theme, key } = readSnippet(props)
 
 	// The newest highlight that this block tokenized or read, with the key it
@@ -566,58 +603,42 @@ function HighlightedCodeBlock({
 		run()
 	}, [key, code, lang, theme])
 
-	return <CodeFrame {...props} highlight={current} />
+	return <CodeContent code={code} lang={props.lang} label={props.label} highlight={current} />
 }
 
 /**
- * The frame of a block: the scroll region with the markup or the plain code,
- * and the CopyButton. The canvas and the colors of the CopyButton come from
- * the theme of `highlight`. With no highlight, they are those of the default
- * theme.
+ * The code of a block: the canvas of the theme of `highlight`, and the scroll
+ * region with the markup or the plain code. With no highlight, the frame under
+ * it paints the canvas of the default theme.
  */
-function CodeFrame({
-	code: rawCode,
-	lang: langProp,
-	theme: _theme,
-	copy = true,
-	size,
+function CodeContent({
+	code,
+	lang,
 	label,
-	className,
-	style,
 	highlight: current,
-	...props
-}: CodeBlockProps & { highlight: SnippetHighlight | null }) {
+}: Omit<SnippetProps, 'theme'> & { highlight: SnippetHighlight | null }) {
 	const intl = useIntl()
-
-	const code = trimBlankLines(rawCode)
-
-	const highlight = current?.highlight
 
 	// The default grammar does not say what the code is, so only a `lang` that
 	// the caller gives names the region.
-	const scrollRegionRef = useScrollRegion({ label: label ?? regionName(intl, langProp) })
+	const scrollRegionRef = useScrollRegion({ label: label ?? regionName(intl, lang) })
 
-	// After a refused write, the CopyButton stays at rest, and the rest glyph
-	// also means "not copied yet". CodeBlock has no prop for the error, so the
-	// block reports the failure itself.
-	const announceCopyError = () => announce(intl.formatMessage(messages.copyFailed))
+	const slots = k()
 
-	// With no highlight, or a theme with no background, the recipe paints the
-	// default canvas.
-	const canvas = highlight?.bg
-
-	const slots = k({ canvas: highlight?.type === 'light' ? 'light' : 'dark' })
+	const highlight = current?.highlight
 
 	return (
-		<div
-			data-slot="code-block"
-			data-density={size}
-			className={cn(slots.block.base, className)}
-			{...props}
-			// The style of the caller spreads first, and the canvas of the theme comes
-			// after it. The canvas of the code kata reads `--code-canvas`.
-			style={canvas ? ({ ...style, '--code-canvas': canvas } as CSSProperties) : style}
-		>
+		<>
+			{highlight && (
+				<span
+					aria-hidden="true"
+					// The CopyButton reads the type of the theme from this attribute.
+					data-canvas={highlight.type}
+					className={slots.block.canvas}
+					// With no background in the theme, the canvas of the default theme shows.
+					style={highlight.bg ? ({ '--code-canvas': highlight.bg } as CSSProperties) : undefined}
+				/>
+			)}
 			{/* Code reads left to right in each locale, so an RTL ancestor must not mirror it. */}
 			<div ref={scrollRegionRef} dir="ltr" className={slots.block.content}>
 				{current ? (
@@ -636,16 +657,6 @@ function CodeFrame({
 					</pre>
 				)}
 			</div>
-			{copy && (
-				<div className={slots.block.copy.line}>
-					<CopyButton
-						text={code}
-						size="sm"
-						className={slots.block.copy.button}
-						onCopyError={announceCopyError}
-					/>
-				</div>
-			)}
-		</div>
+		</>
 	)
 }

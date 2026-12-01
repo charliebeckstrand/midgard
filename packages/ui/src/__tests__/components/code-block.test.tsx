@@ -100,7 +100,7 @@ describe('CodeBlock', () => {
 
 	// The frame takes the background of the theme in its style, so the block
 	// merges that style with the style of the caller.
-	it('keeps the style of the caller when the theme paints the frame', () => {
+	it('keeps the style of the caller, and paints the canvas of the theme on its own layer', () => {
 		primeCodeBlock({
 			code: 'style-token',
 			theme: 'github-light-default',
@@ -124,7 +124,11 @@ describe('CodeBlock', () => {
 
 		expect(block.style.maxWidth).toBe('320px')
 
-		expect(block.style.getPropertyValue('--code-canvas')).toBe('#ffffff')
+		const canvas = block.querySelector<HTMLElement>('[data-canvas]')
+
+		expect(canvas).toHaveAttribute('data-canvas', 'light')
+
+		expect(canvas?.style.getPropertyValue('--code-canvas')).toBe('#ffffff')
 	})
 
 	it('lets a wrapper re-anchor it with its own data-slot', async () => {
