@@ -26,9 +26,9 @@
 			"inputs": [
 				"$TURBO_DEFAULT$",
 				"$TURBO_ROOT$/vitest.shared.mts",
-				"$TURBO_ROOT$/{CLAUDE,CONVENTIONS,STE}.md",
+				"$TURBO_ROOT$/*.md",
 				"$TURBO_ROOT$/.github/workflows/*.{yml,yaml}",
-				"$TURBO_ROOT$/.claude/agents/*.md",
+				"$TURBO_ROOT$/.claude/{agents,commands}/*.md",
 				"$TURBO_ROOT$/{Dockerfile,Dockerfile.*,package.json,pnpm-lock.yaml}",
 				"$TURBO_ROOT$/biome.json",
 				"$TURBO_ROOT$/.biome/plugins/**",
