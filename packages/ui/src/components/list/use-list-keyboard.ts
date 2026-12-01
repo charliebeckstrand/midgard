@@ -1,12 +1,12 @@
 'use client'
 
 import { type RefObject, useCallback } from 'react'
-import { accessibleName } from '../../core/accessible-name'
-import { querySlot } from '../../core/query-slot'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useKeyboardReorder } from '../../hooks/use-keyboard-reorder'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import type { Orientation } from '../../types/orientation'
+import { accessibleName } from '../../utilities/accessible-name'
+import { querySlot } from '../../utilities/query-slot'
 
 /**
  * Accessible name of a list item, for announcements: the name of its content

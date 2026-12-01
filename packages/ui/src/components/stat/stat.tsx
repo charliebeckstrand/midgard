@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
-import { createSlot } from '../../core/create-slot'
 import { k } from '../../recipes/kata/stat'
+import { createSlot } from '../../utilities/create-slot'
 
 /** Props for {@link Stat}: an optional `className` plus `<div>` attributes. */
 export type StatProps = ComponentProps<'div'>

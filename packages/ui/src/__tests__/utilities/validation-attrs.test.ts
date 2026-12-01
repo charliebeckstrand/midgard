@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { validationAttrs } from '../../core/validation-attrs'
+import { validationAttrs } from '../../utilities/validation-attrs'
 
 const SEVERITIES = ['error', 'warning', 'success'] as const
 

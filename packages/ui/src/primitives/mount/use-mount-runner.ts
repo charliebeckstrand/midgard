@@ -16,7 +16,7 @@ import { useEffect, useState } from 'react'
  * before the first effect runs in that effect.
  * @internal
  */
-export function useRunMounted(): (work: () => void) => void {
+export function useMountRunner(): (work: () => void) => void {
 	const [{ run, mount }] = useState(createHold)
 
 	useEffect(mount, [mount])

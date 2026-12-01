@@ -1,12 +1,12 @@
 'use client'
 
 import { type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
-import { accessibleName } from '../../core/accessible-name'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { PopoverGlassContext } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/menu'
+import { accessibleName } from '../../utilities/accessible-name'
 import { hasContent } from '../../utilities/children'
 import {
 	Drawer,

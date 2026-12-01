@@ -1,4 +1,4 @@
-import { foldText } from '../../../utilities/fold-text'
+import { foldText } from '../../../core/fold-text'
 
 // How the engine cuts a text into terms. The index and the query fold each
 // term with the same function, so that a query with no accents finds a label

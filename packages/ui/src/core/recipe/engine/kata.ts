@@ -33,7 +33,7 @@ import {
 	type Responsive,
 	valueAt,
 } from '../../../utilities/responsive'
-import { twMerge } from '../../tw-merge'
+import { twMerge } from '../../../utilities/tw-merge'
 import { axisKey, defineRecipe, MEMO_CAP, RESERVED } from './recipe'
 import type { CompoundRule, ComputedProps, RecipeConfig, ResolvedConfig } from './types'
 

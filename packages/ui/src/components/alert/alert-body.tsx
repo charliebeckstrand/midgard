@@ -1,5 +1,5 @@
-import { createSlot } from '../../core/create-slot'
 import { k } from '../../recipes/kata/alert'
+import { createSlot } from '../../utilities/create-slot'
 
 /**
  * Default content slot for {@link Alert}, wrapping its loose children.

@@ -2,6 +2,8 @@
 
 > **Quick-glance index of `src/utilities/`.** Small helpers shared across the package: numeric clamping and formatting, locale coalescing, and WCAG color-contrast maths. They also cover caret bookkeeping for formatted inputs, the Escape dismiss-layer stack, a shared document-event subscriber, and roving keyboard-navigation math. **Internal:** `utilities` is not a `package.json` export. Reach it by relative import within the package, not as `ui/utilities`. The folder has no barrel: a caller imports each helper from the file that declares it, such as `from '../../utilities/contrast'` (CONVENTIONS §9.3).
 
+A helper of `ui` that `ui/core` does not export lives here. Only a file that `ui/core` exports from, a Tailwind plugin, or the recipe engine lives in `core/` ([`CORE.md`](CORE.md)). `core-home-boundary.test.ts` holds the rule.
+
 ## Numeric
 
 | Export | Summary |
@@ -172,13 +174,6 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `getTabbableElements` | The tab stops of a subtree in document order, by the rule of `isTabbable`. |
 | `getTabStops` | The element itself when it is a tab stop, or else the tab stops of its subtree, by the same rule. |
 
-## Cookies
-
-| Export | Summary |
-|---|---|
-| `readCookie` | The value of a cookie by name, or `undefined` with no such cookie. With no `cookies`, it reads the cookies of this page. A server gives the `Cookie` header of the request. Import it from `utilities/cookie`. An app imports it from `ui/core` ([`CORE.md`](CORE.md)). |
-| `writeCookie` | Writes a cookie for each path of the site, for a number of seconds, so a server can read it. The default life is one year, for a setting of the reader. It is `secure` on HTTPS. Import it from `utilities/cookie`. An app imports it from `ui/core`. |
-
 ## Stored choices
 
 | Export | Summary |
@@ -190,19 +185,17 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `restoreChoiceCookie` | Writes the value in `localStorage` to the cookie of a choice when the cookie holds no value of the choice. Call it in an effect. Import it from `utilities/stored-choice`. |
 | `subscribeChoices` | Subscribes to the writes of each choice in this page and to the `storage` events of the other tabs. Import it from `utilities/stored-choice`. The hook `useStoredChoice` (`hooks/use-stored-choice`) reads a choice through it. |
 
-## Text
+## Slots & attributes
 
 | Export | Summary |
 |---|---|
-| `foldText` | The text with no accents and in lower case, the form that a search compares. The lower case does not read the locale. JsonTree, PdfViewer, and the docs search fold through it, and a Biome plugin finds a fold outside it. Import it from `utilities/fold-text`. An app imports it from `ui/core` ([`CORE.md`](CORE.md)). |
-
-## Dates
-
-| Export | Summary |
-|---|---|
-| `toIsoDay` | The ISO date (`YYYY-MM-DD`) of the local day of a `Date`, with a four-digit year. A year outside 1 to 9999 throws, because the form holds no other year. The calendar keys each day cell with it. Import it from `utilities/iso-day`. An app imports it from `ui/core` ([`CORE.md`](CORE.md)). |
-| `fromIsoDay` | The local midnight of the day of an ISO date. The date picker reads the day of a focused cell with it. Import it from `utilities/iso-day`. An app imports it from `ui/core`. |
-| `localWallDate` | The local `Date` of wall-clock fields, with the month from 1. It reads the years 0 to 99 as those years, which the `Date` constructor does not. A `'BC'` era counts back from 1 BC. `fromIsoDay`, the calendar, the chart time axis, and the grid fill build a local `Date` through it. Import it from `utilities/iso-day`. |
+| `createSlot` | Makes an inert slot component: one element with a `data-slot` name, the recipe classes, and a prop spread (CONVENTIONS §3.6). Import it from `utilities/create-slot`. |
+| `querySlot` | Finds the element of a slot by its `id` in one container. Two instances with the same ids thus do not match each other. Import it from `utilities/query-slot`. |
+| `invalidAttrs`, `InvalidAttrs` *(type)* | The `data-invalid` and `aria-invalid` pair for an invalid control, or `undefined`. Import it from `utilities/invalid-attrs`. |
+| `validationAttrs`, `ValidationAttrs` *(type)* | The attributes of a control for its `Severity`, or `undefined`. Import it from `utilities/validation-attrs`. |
+| `accessibleName`, `ownAccessibleName`, `spokenText` | The accessible name of an element, and the text that a screen reader speaks for a node. Import them from `utilities/accessible-name`. |
+| `liveLayers` | The live regions that a modal surface must not hide, so that a toast stays spoken while a Dialog is open. Import it from `utilities/live-layer`. |
+| `twMerge` | `tailwind-merge`, extended with the density utilities. `cn` and the recipe engine merge through it. Import it from `utilities/tw-merge`. |
 
 ## Measurement
 

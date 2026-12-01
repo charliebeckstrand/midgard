@@ -1,10 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { foldText } from '../../core/fold-text'
 import type { Color } from '../../core/recipe/colors'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { foldText } from '../../utilities/fold-text'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { resolveOption } from '../../utilities/resolve-option'
 import { scrollWithin } from '../../utilities/scroll-within'

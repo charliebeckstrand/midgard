@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
-import { createSlot } from '../../core/create-slot'
 import { k } from '../../recipes/kata/fieldset'
+import { createSlot } from '../../utilities/create-slot'
 
 /** Props for {@link Legend}: the native `<legend>` attributes plus `className`. */
 export type LegendProps = ComponentProps<'legend'>

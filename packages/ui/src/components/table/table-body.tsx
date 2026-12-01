@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { createSlot } from '../../core/create-slot'
+import { createSlot } from '../../utilities/create-slot'
 
 /** Props for {@link TableBody}: native `<tbody>` attributes. */
 export type TableBodyProps = ComponentProps<'tbody'>

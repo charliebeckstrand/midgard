@@ -4,8 +4,8 @@ import clsx from 'clsx'
 import { cn } from '../core/cn'
 import { defineKata } from '../core/recipe/engine/kata'
 import { defineRecipe } from '../core/recipe/engine/recipe'
-import { twMerge } from '../core/tw-merge'
 import { k as button } from '../recipes/kata/button'
+import { twMerge } from '../utilities/tw-merge'
 import { compareBenches } from './compare'
 
 /**

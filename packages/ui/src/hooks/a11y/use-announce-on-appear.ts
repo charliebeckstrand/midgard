@@ -1,8 +1,8 @@
 'use client'
 
 import { type RefObject, useEffect, useEffectEvent, useRef } from 'react'
-import { spokenText } from '../../core/accessible-name'
 import { announce } from '../../core/announcer'
+import { spokenText } from '../../utilities/accessible-name'
 
 /** Options for {@link useAnnounceOnAppear}. @internal */
 export type AnnounceOnAppearOptions = {

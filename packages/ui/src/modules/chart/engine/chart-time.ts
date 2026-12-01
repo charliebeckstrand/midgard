@@ -14,7 +14,7 @@
  */
 
 import { CalendarDateTime, DateFormatter, startOfWeek } from '@internationalized/date'
-import { localWallDate } from '../../../utilities/iso-day'
+import { localWallDate } from '../../../core/iso-day'
 import { resolveLocale } from '../../../utilities/resolve-locale'
 import { DAY, HOUR, MINUTE, MONTH, SECOND, WEEK, YEAR } from '../../../utilities/time-units'
 import type { ChartAxisTick } from './chart-axes/axis'

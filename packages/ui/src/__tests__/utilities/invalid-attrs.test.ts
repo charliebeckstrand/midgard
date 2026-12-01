@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { invalidAttrs } from '../../core/invalid-attrs'
+import { invalidAttrs } from '../../utilities/invalid-attrs'
 
 describe('invalidAttrs', () => {
 	it('returns the attribute pair when invalid is true', () => {

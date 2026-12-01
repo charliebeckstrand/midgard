@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
-import { createSlot } from '../../core/create-slot'
 import { k } from '../../recipes/kata/sidebar'
+import { createSlot } from '../../utilities/create-slot'
 
 /** Props for {@link SidebarLabel} (`<span>` attributes). */
 export type SidebarLabelProps = ComponentProps<'span'>

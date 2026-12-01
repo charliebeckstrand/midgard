@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
-import { createSlot } from '../../core/create-slot'
 import { k } from '../../recipes/kata/description-list'
+import { createSlot } from '../../utilities/create-slot'
 
 /** Props for {@link DescriptionTerm}: native `<dt>` attributes. */
 export type DescriptionTermProps = ComponentProps<'dt'>

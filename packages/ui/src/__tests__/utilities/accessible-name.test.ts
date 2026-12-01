@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accessibleName, ownAccessibleName, spokenText } from '../../core/accessible-name'
+import { accessibleName, ownAccessibleName, spokenText } from '../../utilities/accessible-name'
 import { attach } from '../helpers'
 
 // aria-labelledby resolves through ownerDocument.getElementById, so labeled

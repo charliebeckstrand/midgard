@@ -652,7 +652,7 @@ const SCOPE: Record<string, { in: string; out: string }> = {
 		in: 'packages/ui/src/hooks',
 		out: 'packages/ui/src/utilities/clamp.ts',
 	},
-	'no-hand-written-fold': { in: 'apps/places/src', out: 'packages/ui/src/utilities/fold-text.ts' },
+	'no-hand-written-fold': { in: 'apps/places/src', out: 'packages/ui/src/core/fold-text.ts' },
 	'no-inline-spacing-calc': { in: 'packages/ui/src/recipes', out: 'packages/ui/src/hooks' },
 	'no-interface': { in: 'packages/ui/src/hooks', out: 'packages/shared/src/mimir/openapi.d.ts' },
 	'no-key-after-spread': { in: 'apps/places/src', out: 'patches' },

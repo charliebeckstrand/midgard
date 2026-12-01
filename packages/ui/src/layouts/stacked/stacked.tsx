@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { createSlot } from '../../core/create-slot'
 import { Stack } from '../../structure/stack'
+import { createSlot } from '../../utilities/create-slot'
 
 /** Props for {@link StackedLayout}: the header, body, and footer slots to stack. The `<div>` takes the rest. */
 export type StackedLayoutProps = ComponentProps<'div'>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { querySlot } from '../../core/query-slot'
+import { querySlot } from '../../utilities/query-slot'
 
 // querySelector works on a detached subtree, so fixtures don't touch the
 // document and need no cleanup.

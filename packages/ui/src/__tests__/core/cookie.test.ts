@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { readCookie } from '../../utilities/cookie'
+import { readCookie } from '../../core/cookie'
 
 // A server reads the `Cookie` header of a request, and the browser reads
 // `document.cookie`. The two take one parse.

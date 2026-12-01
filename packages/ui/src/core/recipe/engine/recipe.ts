@@ -14,7 +14,7 @@
 import type { ClassValue } from 'clsx'
 import clsx from 'clsx'
 
-import { twMerge } from '../../tw-merge'
+import { twMerge } from '../../../utilities/tw-merge'
 import { expandPalette } from './palette'
 import type {
 	CompoundRule,

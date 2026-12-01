@@ -1,4 +1,4 @@
-import { readCookie } from '../../../utilities/cookie.ts'
+import { readCookie } from '../../../core/cookie.ts'
 import type { StoredChoice } from '../../../utilities/stored-choice.ts'
 import { ICON, type RailParts } from './model.ts'
 

@@ -2,6 +2,7 @@ import { cleanup } from '@testing-library/react'
 import { MotionConfigContext } from 'motion/react'
 import { type ReactElement, use } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { writeCookie } from '../../core/cookie'
 import { readRootDensity, writeRootDensity } from '../../core/density'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStoredChoice } from '../../hooks/use-stored-choice'
@@ -18,7 +19,6 @@ import {
 } from '../../providers/appearance'
 import { useGlass, useResolvedGlass } from '../../providers/glass'
 import { LocaleProvider, useLocale } from '../../providers/locale'
-import { writeCookie } from '../../utilities/cookie'
 import { parseChoice, type StoredChoice } from '../../utilities/stored-choice'
 import {
 	act,

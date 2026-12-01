@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
-import { createSlot } from '../../core/create-slot'
 import { k } from '../../recipes/kata/card'
+import { createSlot } from '../../utilities/create-slot'
 
 /** Props for {@link CardDescription}: native `<p>` attributes. */
 export type CardDescriptionProps = ComponentProps<'p'>

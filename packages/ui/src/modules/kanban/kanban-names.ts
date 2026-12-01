@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
-import { accessibleName, ownAccessibleName } from '../../core/accessible-name'
-import { querySlot } from '../../core/query-slot'
+import { accessibleName, ownAccessibleName } from '../../utilities/accessible-name'
+import { querySlot } from '../../utilities/query-slot'
 import type { KanbanNames } from './engine/kanban-announcements'
 
 /**

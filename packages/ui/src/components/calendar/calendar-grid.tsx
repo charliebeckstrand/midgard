@@ -2,8 +2,8 @@
 
 import { type KeyboardEventHandler, memo, type RefObject } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
-import type { ValidationAttrs } from '../../core/validation-attrs'
 import { k } from '../../recipes/kata/calendar'
+import type { ValidationAttrs } from '../../utilities/validation-attrs'
 import { DateTimePending } from '../date-time/date-time-pending'
 import type { CalendarDayContextValue, CalendarDayProps } from './calendar'
 import { CalendarDayCell } from './calendar-day-cell'
