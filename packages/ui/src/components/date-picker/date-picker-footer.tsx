@@ -22,8 +22,8 @@ type DatePickerFooterProps = {
 	footerRef?: RefObject<HTMLDivElement | null>
 	/**
 	 * The key handler of the toolbar. The variants pass the footer handler of the
-	 * calendar (`CalendarHandle.footerKeyDown`): the arrows move the focus
-	 * between the buttons and up into the day grid. It does nothing while the
+	 * calendar (`CalendarHandle.footerKeyDown`): the arrows, Home, and End move
+	 * the focus between the buttons, and ArrowUp moves it into the day grid. It does nothing while the
 	 * picker steers the calendar, because the dialog then owns these keys.
 	 */
 	onKeyDown?: KeyboardEventHandler<HTMLDivElement>
