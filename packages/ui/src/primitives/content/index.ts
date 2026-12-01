@@ -1,2 +1,2 @@
-export { ContentHeightContext, type ContentHeightHost, useContentHeightHost } from './context'
-export { useContentHeightAvailable } from './use-content-height'
+export { ContentHeightContext, type ContentHeightHost } from './context'
+export { useContentHeightClaim } from './use-content-height'

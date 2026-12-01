@@ -120,7 +120,7 @@ export type DashboardTileProps = {
 	 * column, with `aspectRatio="3/1"` and `min-h-0` on the chart. In the flow,
 	 * the chart takes the height that its ratio gives its width. In a tile of
 	 * fixed height, it shrinks into the room that the stat leaves. A widget that
-	 * claims the height of its content through `ContentHeightContext` gets the
+	 * claims the height of its content with `useContentHeightClaim` gets the
 	 * same height, but only after hydration.
 	 * @defaultValue false
 	 */
@@ -242,8 +242,8 @@ export type DashboardTileProps = {
  * trend, such as the chart of a KPI, a wide ratio of its own.
  *
  * In the re-pack of a narrow board, a tile with `fitContent` takes the height of
- * its content. A widget can also claim the height of its content through
- * `ContentHeightContext` (`ui/primitives/content`). A `Grid` with
+ * its content. A widget can also claim the height of its content with
+ * `useContentHeightClaim` (`ui/primitives/content`). A `Grid` with
  * `maxHeight="fill"` claims it, and shows pages of 10 rows. Either way, the
  * page has no scroll region inside a scroll region.
  *
