@@ -98,6 +98,7 @@ Enforced by boundary tests (`packages/ui/src/__tests__/boundary/`). Add a page u
 | The font files and `src/fonts/fonts.css`, after a change to a source font in `fonts/` or to `scripts/fonts/build.ts` (`fonts-boundary.test.ts` fails when they do not agree) | `packages/ui` | `pnpm fonts` |
 | The English catalogs of ui and of the docs app, after a change to a message. `intl-catalog-boundary.test.ts` fails when the catalog of ui is stale | `packages/ui` | `pnpm intl` |
 | Load time of the docs app | `packages/ui` | `pnpm docs:bench` |
+| Screenshots of pages of the docs app, and a pixel compare of two sets, for the browser check of a UI change ([`attest`](../../.claude/skills/attest/SKILL.md) skill) | `packages/ui` | `pnpm docs:shoot` / `pnpm docs:compare` |
 | Dev (docs site) | `packages/ui` | `pnpm dev` |
 | Debug a page of the docs. Eruda shows a console in the page on a phone. The console shows each script call that scrolls or moves the focus, and each change of the viewport heights. Each example lists the calls of its callbacks under the demo (Actions). A Controlled example shows its Actions with no flag too. A link in the docs keeps the flag. A load with no flag has no tools | the docs site | Open the page with `?debug` |
 

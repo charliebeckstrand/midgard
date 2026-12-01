@@ -48,7 +48,7 @@ The repository rules outrank a skill. When a skill disagrees with this file, [CO
 
 3.8 Before you report a change as done, run `pnpm check` from the root, or push: the pre-push hook runs the same gate. Do not also run Biome, `check-types`, or Knip alone, because the gate runs them. A hook runs Biome on each file that you edit. Leave the full suites, the builds, and the browser suite to the CI of the pull request.
 
-3.9 Use the Playwright tools to examine a UI change in a real browser before you report it as done. For a refactor, also compare the interactions of the docs app with main. In the docs app, open the page with `?debug`. The console then shows each script call that scrolls or moves the focus, and each change of the viewport heights. Save each screenshot outside the repository, for example in the scratchpad.
+3.9 Examine a UI change in a real browser before you report it as done. For a refactor, also compare the docs app with main. The [`attest`](.claude/skills/attest/SKILL.md) skill gives the procedure and its scripts.
 
 ## 4. Version Control and Deployment
 

@@ -48,7 +48,7 @@ import { rootDensityClasses } from '../../src/core/density/steps.ts'
 import { DENSITY, THEME } from '../../src/providers/appearance/appearance-storage.ts'
 import { type DensityLevel, levelToStep } from '../../src/providers/density/context.ts'
 import { prerenderedPages } from './build.ts'
-import { HYDRATED, STYLED } from './probes.ts'
+import { HYDRATED, STILL, STYLED } from './probes.ts'
 import { serveDocs } from './server.ts'
 
 /** One run of the docs app: a theme, a stored density level, and a viewport width. */
@@ -114,9 +114,6 @@ const SETTLE = 300
 
 /** The time limit for each wait of a page, in ms. */
 const PAGE_TIMEOUT = 30_000
-
-/** A browser expression that is `true` when no CSS transition runs. */
-const STILL = `document.getAnimations().every((animation) => !(animation instanceof CSSTransition))`
 
 /** The style of one element: the element, its `::before`, and its `::after`. */
 type State = [element: string, before: string, after: string]
