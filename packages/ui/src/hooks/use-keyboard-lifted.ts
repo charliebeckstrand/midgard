@@ -9,7 +9,8 @@ import { useStableEvent } from './use-stable-event'
 /**
  * Lifted-item state for keyboard reordering. Space toggles an item's "lifted"
  * id; blur drops it. `refocus` gives the focus back to the item in the commit
- * that moves it, and a blur before that commit keeps the lifted state.
+ * that moves it. React sends no blur while it commits, so the move keeps the
+ * lifted state.
  *
  * Each step of a lift commits, so Enter, Space, and a blur keep the moves.
  * Escape cancels (APG grabbed-element pattern): a lift holds the order of the
@@ -42,12 +43,11 @@ import { useStableEvent } from './use-stable-event'
  *   `null`. It drops the lift and announces nothing, so the caller reports the
  *   origin and announces the return. With `null`, the caller drops.
  * - `drop(describe)`: drops the lift and announces "Dropped".
- * - `refocus(id)`: focuses `id` in the commit of the next `order`, and keeps
- *   the lift through a blur until then.
+ * - `refocus(id)`: focuses `id` in the commit of the next `order`.
  * - `endRefocus()`: drops a pending `refocus`. Each key on an item calls it
- *   first, so a move that the consumer refused does not hold the lift through
- *   the next blur.
- * - `onBlur`: clears the lift unless a `refocus` is pending.
+ *   first, so a later change of the order does not focus an item whose move
+ *   the consumer refused.
+ * - `onBlur`: clears the lift and a pending `refocus`.
  *
  * @internal
  */
@@ -126,8 +126,7 @@ export function useKeyboardLifted<O>(
 		return origin.value
 	}, [setLiftedId])
 
-	// The item to focus in the commit of the next order. It holds the lift
-	// through a blur until then.
+	// The item to focus in the commit of the next order.
 	const pendingRef = useRef<string | null>(null)
 
 	const refocus = useCallback((id: string) => {
@@ -159,8 +158,11 @@ export function useKeyboardLifted<O>(
 		focusItem(id)
 	}, [order, focusItem])
 
+	// React sends no blur while it commits, so the blur of a moved or mounted
+	// item never comes here. Each blur that comes is the user's, such as a press
+	// outside the surface, so it ends a pending refocus too.
 	const onBlur = useCallback(() => {
-		if (pendingRef.current !== null) return
+		pendingRef.current = null
 
 		setLiftedId(null)
 	}, [setLiftedId])

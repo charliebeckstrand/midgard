@@ -48,11 +48,12 @@ describe('useKeyboardLifted', () => {
 		expect(focus.mock.calls).toEqual([['b']])
 	})
 
-	it('keeps the lift through a blur while a refocus is pending', () => {
-		const { result, rerender } = renderHook(
-			({ order }) => useKeyboardLifted(vi.fn(), true, order),
-			{ initialProps: { order: 1 } },
-		)
+	it('ends the lift and a pending refocus on blur', () => {
+		const focus = vi.fn()
+
+		const { result, rerender } = renderHook(({ order }) => useKeyboardLifted(focus, true, order), {
+			initialProps: { order: 1 },
+		})
 
 		act(() => {
 			result.current.setLiftedId('a')
@@ -62,13 +63,12 @@ describe('useKeyboardLifted', () => {
 
 		act(() => result.current.onBlur())
 
-		expect(result.current.liftedId).toBe('a')
+		expect(result.current.liftedId).toBeNull()
 
+		// A late commit does not take the focus back from where the user went.
 		rerender({ order: 2 })
 
-		act(() => result.current.onBlur())
-
-		expect(result.current.liftedId).toBeNull()
+		expect(focus).not.toHaveBeenCalled()
 	})
 
 	it('drops a refocus that no commit took at the next key', () => {
@@ -84,13 +84,9 @@ describe('useKeyboardLifted', () => {
 			result.current.refocus('a')
 		})
 
-		act(() => {
-			result.current.endRefocus()
+		act(() => result.current.endRefocus())
 
-			result.current.onBlur()
-		})
-
-		expect(result.current.liftedId).toBeNull()
+		expect(result.current.liftedId).toBe('a')
 
 		rerender({ order: 2 })
 

@@ -75,6 +75,53 @@ describe('keyboard lift with a late commit (real browser)', () => {
 		expect(row('a')).toHaveFocus()
 	})
 
+	it('ends the lift on a press outside before the late commit', async () => {
+		function Rows() {
+			const [rows, setRows] = useState(items)
+
+			const [held, setHeld] = useState<Item[] | null>(null)
+
+			// The press that commits the held move is also the press outside the list.
+			return (
+				<>
+					<List items={rows} getKey={(item) => item.id} onReorder={setHeld}>
+						{(item) => <ListItem>{item.label}</ListItem>}
+					</List>
+
+					<button type="button" onClick={() => held && setRows(held)}>
+						Commit
+					</button>
+				</>
+			)
+		}
+
+		renderUI(<Rows />)
+
+		const rows = () => allBySlot(document.body, 'list-item')
+
+		const order = () => rows().map((row) => row.dataset.itemId)
+
+		const row = (id: string) => rows().find((node) => node.dataset.itemId === id) as HTMLElement
+
+		const commit = screen.getByRole('button', { name: 'Commit' })
+
+		row('a').focus()
+
+		await userEvent.keyboard(' ')
+
+		await userEvent.keyboard('{ArrowDown}')
+
+		expect(order()).toEqual(['a', 'b', 'c'])
+
+		await userEvent.click(commit)
+
+		expect(order()).toEqual(['b', 'a', 'c'])
+
+		expect(commit).toHaveFocus()
+
+		expect(row('a')).not.toHaveAttribute('data-lifted')
+	})
+
 	it('keeps the lift of a Kanban card', async () => {
 		type Column = { id: string; items: Item[] }
 
