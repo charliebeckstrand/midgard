@@ -100,6 +100,42 @@ describe('UIProvider icons', () => {
 		}
 	})
 
+	it('hides a bare glyph from assistive technology, also a registered plain svg', () => {
+		const { container } = renderUI(
+			<>
+				<span data-scope="default">
+					<Glyph icon={X} />
+				</span>
+				<UIProvider icons={{ X: <svg data-replacement="x" /> }}>
+					<span data-scope="registered">
+						<Glyph icon={X} />
+					</span>
+				</UIProvider>
+			</>,
+		)
+
+		for (const scope of ['default', 'registered']) {
+			expect(container.querySelector(`[data-scope="${scope}"] svg`)).toHaveAttribute(
+				'aria-hidden',
+				'true',
+			)
+		}
+	})
+
+	it.each([
+		['aria-label', { 'aria-label': 'Close' }],
+		['aria-labelledby', { 'aria-labelledby': 'name' }],
+		['role', { role: 'img' }],
+	])('keeps a glyph with %s exposed', (_, props) => {
+		const { container } = renderUI(
+			<UIProvider icons={{ X: <svg data-replacement="x" /> }}>
+				<Glyph icon={X} {...props} />
+			</UIProvider>,
+		)
+
+		expect(container.querySelector('svg')).not.toHaveAttribute('aria-hidden')
+	})
+
 	it('merges the icons of a nested provider over the outer icons', () => {
 		const { container } = renderUI(
 			<UIProvider

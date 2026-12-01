@@ -91,7 +91,6 @@ export function SortableGrip({
 			{children ?? (
 				<Glyph
 					icon={GripVertical}
-					aria-hidden="true"
 					data-slot="icon"
 					data-density={size}
 					className={cn('shrink-0', k().base)}

@@ -20,12 +20,21 @@ export type GlyphProps = LucideProps & {
  * icon by its own name, also under an alias, and that name is the key of
  * `GlyphIcons`.
  *
+ * A glyph with no name is decorative: with no `aria-label`,
+ * `aria-labelledby`, or `role`, it gets `aria-hidden="true"`. The rule covers
+ * the Lucide default and the registered icon, so a call site does not write
+ * `aria-hidden`.
+ *
  * @example
  *   <Glyph icon={X} className="size-4" />
  *
  * @internal
  */
-export function Glyph({ icon: Fallback, ...props }: GlyphProps): ReactElement {
+export function Glyph({ icon: Fallback, ...rest }: GlyphProps): ReactElement {
+	const named = rest['aria-label'] != null || rest['aria-labelledby'] != null || rest.role != null
+
+	const props = named ? rest : { 'aria-hidden': true as const, ...rest }
+
 	return (
 		<GlyphSlot {...props} name={Fallback.displayName as GlyphIconName}>
 			<Fallback {...props} />

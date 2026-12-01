@@ -388,7 +388,7 @@ export function Rating({
 
 		return (
 			<>
-				<Glyph icon={Star} aria-hidden="true" className={cn(k().glyph, k().track)} />
+				<Glyph icon={Star} className={cn(k().glyph, k().track)} />
 
 				{fill > 0 && (
 					<span
@@ -396,7 +396,7 @@ export function Rating({
 						className={k({ clearing }).clip}
 						style={{ width: `${fill * 100}%` }}
 					>
-						<Glyph icon={Star} aria-hidden="true" fill="currentColor" className={k().glyph} />
+						<Glyph icon={Star} fill="currentColor" className={k().glyph} />
 					</span>
 				)}
 			</>
@@ -462,7 +462,6 @@ export function Rating({
 								icon={Star}
 								key={key}
 								data-slot="rating-star"
-								aria-hidden="true"
 								fill="currentColor"
 								className={k().glyph}
 							/>
@@ -475,7 +474,6 @@ export function Rating({
 								icon={Star}
 								key={key}
 								data-slot="rating-star"
-								aria-hidden="true"
 								className={cn(k().glyph, k().track)}
 							/>
 						)

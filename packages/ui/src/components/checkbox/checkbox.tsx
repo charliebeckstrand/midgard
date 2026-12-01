@@ -192,13 +192,7 @@ export function Checkbox({
 					{...validation}
 					className={slots.input}
 				/>
-				<Glyph
-					icon={Mark}
-					data-slot="checkbox-check"
-					aria-hidden="true"
-					className={slots.mark}
-					strokeWidth={2}
-				/>
+				<Glyph icon={Mark} data-slot="checkbox-check" className={slots.mark} strokeWidth={2} />
 			</TouchTarget>
 		</label>
 	)
