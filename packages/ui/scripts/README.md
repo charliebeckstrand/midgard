@@ -1,0 +1,17 @@
+# Scripts
+
+> **Scope:** the Node scripts of `ui`, and the rule that keeps them runnable. The commands that run them are in [`../REFERENCE.md`](../REFERENCE.md) §4.
+
+| Folder | Command | Job |
+|---|---|---|
+| `coverage/` | `pnpm coverage:merge` | Merges the coverage reports of the shards into one Cobertura report. |
+| `docs/` | `pnpm docs:preview`, `pnpm docs:bench`, `pnpm docs:parity` | Serves the docs build, also in production. Measures its load time, and compares the computed style of two builds. |
+| `fonts/` | `pnpm fonts` | Builds the font files and `src/fonts/fonts.css` from the source fonts in `fonts/`. |
+| `intl/` | `pnpm intl` | Extracts the English catalogs. `catalog.ts` and `loader.ts` are also entry points of the package. |
+| `ste/` | `pnpm ste:report` | Lists the comments of the source that break the sentence cap ([STE.md](../../../STE.md) rule 6). |
+
+A script of `ui` is in `scripts/<group>/`, with one folder for each group of scripts. Thus `docs:bench` runs `scripts/docs/bench.ts`, and `pnpm intl` runs `scripts/intl/extract.ts`. No script file is at the top of `scripts/`. Node runs each script with its own type stripping, with no other runner. Node adds no extension to a specifier and loads no index of a folder. Thus each relative import that a script reaches at run time names its `.ts` file in full, and a script reaches no `.tsx` file. The walk also reaches files in `src`, such as `server/root-marks.ts`. `node-scripts-boundary.test.ts` holds the rule.
+
+---
+
+**See also:** [`../REFERENCE.md`](../REFERENCE.md), [`../../../.github/workflows/README.md`](../../../.github/workflows/README.md).

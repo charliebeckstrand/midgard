@@ -61,7 +61,9 @@ export type LocaleProviderProps = LocaleConfig & {
 	 *
 	 * Give a constant of a module, not an object that each render builds: the
 	 * provider keeps one intl for each catalog object, and a new object makes a
-	 * new intl.
+	 * new intl. An object that each render builds with a loader in it is worse:
+	 * each render makes a new loader, which has not loaded, so the provider
+	 * suspends again at each render and never shows its subtree.
 	 */
 	catalogs?: IntlCatalogs
 	children: ReactNode

@@ -34,13 +34,19 @@ function compact(text: string) {
 describe('fonts.css', () => {
 	// White space does not count, because Biome formats the file.
 	it('agrees with the source font', async () => {
-		expect(compact(readFileSync(FONTS_CSS, 'utf8'))).toBe(compact(await fontsCss()))
+		expect(
+			compact(readFileSync(FONTS_CSS, 'utf8')),
+			'run `pnpm -F ui fonts` to write fonts.css from the source fonts',
+		).toBe(compact(await fontsCss()))
 	})
 })
 
 describe('the script of the latin face', () => {
 	it('agrees with the latin subset', async () => {
-		expect(readFileSync(FONT_SCRIPT, 'utf8')).toBe(await fontScript())
+		expect(
+			readFileSync(FONT_SCRIPT, 'utf8'),
+			'run `pnpm -F ui fonts` to write the script of the latin face',
+		).toBe(await fontScript())
 	})
 })
 
@@ -50,7 +56,10 @@ describe('font files', () => {
 
 		const files = readdirSync(dirname(FONTS_CSS)).filter((file) => file.endsWith('.woff2'))
 
-		expect(files.toSorted()).toEqual(subsets.map((subset) => subset.file).toSorted())
+		expect(
+			files.toSorted(),
+			'run `pnpm -F ui fonts` to write the font files, and remove each file that it does not write',
+		).toEqual(subsets.map((subset) => subset.file).toSorted())
 
 		for (const subset of subsets) {
 			const bytes = await subsetBytes(subset)
@@ -68,7 +77,10 @@ describe('font files', () => {
 					.flatMap((subset) => subset.codePoints),
 			)
 
-			expect((await sourceCodePoints(family)).filter((point) => !held.has(point))).toEqual([])
+			expect(
+				(await sourceCodePoints(family)).filter((point) => !held.has(point)),
+				'give each code point of the source font to a subset in scripts/fonts/build.ts, then run `pnpm -F ui fonts`',
+			).toEqual([])
 		},
 	)
 
@@ -82,6 +94,9 @@ describe('font files', () => {
 
 		assert(latin, 'The source font of the sans family has no latin subset.')
 
-		expect(await fromFile(latin.path)).toEqual(await fromFile(SANS.source))
+		expect(
+			await fromFile(latin.path),
+			'keep the metrics of the source font in the latin subset of the sans family, then run `pnpm -F ui fonts`',
+		).toEqual(await fromFile(SANS.source))
 	})
 })

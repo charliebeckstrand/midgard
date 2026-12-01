@@ -38,7 +38,10 @@ describe('core home boundary', () => {
 	it('re-exports only files of core from the core barrel', () => {
 		expect(barrelSources.length).toBeGreaterThan(0)
 
-		expect(barrelSources.filter((source) => !source.startsWith('./'))).toEqual([])
+		expect(
+			barrelSources.filter((source) => !source.startsWith('./')),
+			'the core barrel re-exports only files of core (CONVENTIONS §9.3). Import the name from its home, and drop the re-export',
+		).toEqual([])
 	})
 
 	it('holds each top file of core in the core barrel', () => {
@@ -62,6 +65,9 @@ describe('core home boundary', () => {
 			.map((entry) => entry.name)
 			.filter((name) => name !== 'recipe' && !pluginFolders.has(name))
 
-		expect(stray).toEqual([])
+		expect(
+			stray,
+			'a folder of core holds a Tailwind plugin that styles/tailwind.css loads, or the recipe engine (CONVENTIONS §9.3). Move each other folder to utilities/',
+		).toEqual([])
 	})
 })

@@ -87,13 +87,19 @@ describe('glyph boundary', () => {
 			...new Set([...files.values()].flatMap((code) => lucideImports(code).map(([name]) => name))),
 		].sort()
 
-		expect([...listed].sort()).toEqual(imported)
+		expect(
+			[...listed].sort(),
+			`list each Lucide icon that ui imports in GlyphIconName (${TYPES}), and remove each name that ui no longer imports (CONVENTIONS §5.13)`,
+		).toEqual(imported)
 	})
 
 	it('lists each icon by the own name that Lucide gives it', () => {
 		const icons = lucide as unknown as Record<string, { displayName?: string } | undefined>
 
-		expect(listed.filter((name) => icons[name as string]?.displayName !== name)).toEqual([])
+		expect(
+			listed.filter((name) => icons[name as string]?.displayName !== name),
+			`list each icon in GlyphIconName (${TYPES}) by the name that Lucide gives it, and not by an alias`,
+		).toEqual([])
 	})
 
 	it('finds a tag, a self-closed tag, and a createElement call, and passes a value', () => {

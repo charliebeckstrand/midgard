@@ -161,7 +161,7 @@ function indexEntries(mdFile: string): string[] {
 	}
 
 	return entries.filter(
-		(entry) => entry.replace(/`[^`]*`/g, '').replace(/^([-*]|\d+\.)\s|[\s·,]/g, '') !== '',
+		(entry) => entry.replace(/`[^`]*`/g, '').replace(/^([-*]|\d+\.)\s|[\s·,;()]/g, '') !== '',
 	)
 }
 
