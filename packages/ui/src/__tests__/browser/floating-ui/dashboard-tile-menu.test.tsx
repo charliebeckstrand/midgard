@@ -13,8 +13,8 @@ import { renderUI } from '../../helpers'
 
 /** Two free-form tiles of one span, side by side. */
 const START: DashboardLayoutItem[] = [
-	{ id: 'a', x: 0, y: 0, w: 8, h: 10 },
-	{ id: 'b', x: 8, y: 0, w: 8, h: 10 },
+	{ id: 'a', x: 0, y: 0, w: 8, h: 24 },
+	{ id: 'b', x: 8, y: 0, w: 8, h: 24 },
 ]
 
 function Board() {

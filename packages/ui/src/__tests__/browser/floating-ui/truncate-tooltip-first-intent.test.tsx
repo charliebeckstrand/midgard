@@ -98,7 +98,7 @@ describe('truncation reveal before the tooltip state loads (real browser)', () =
 
 		renderUI(
 			<div style={{ width: 960 }}>
-				<Dashboard aria-label="Board" layout={{ value: [{ id: 'a', x: 0, y: 0, w: 3, h: 6 }] }}>
+				<Dashboard aria-label="Board" layout={{ value: [{ id: 'a', x: 0, y: 0, w: 3, h: 12 }] }}>
 					<DashboardTile id="a" title="Units" description={description} minWidth={0}>
 						<p>Body</p>
 					</DashboardTile>
