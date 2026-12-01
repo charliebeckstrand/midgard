@@ -60,12 +60,28 @@ export type PdfViewerPage = {
 	pointHeight?: number
 }
 
-/** Zoom state passed to {@link PdfViewerZoomControls}: the current scale, its setter, and the discrete levels to step through. @internal */
+/**
+ * Zoom state passed to {@link PdfViewerZoomControls}: the current scale, its setter, the
+ * discrete levels to step through, and the fit that the scale multiplies.
+ * @internal
+ */
 export type PdfViewerZoom = {
 	value: number
 	setValue: Dispatch<SetStateAction<number>>
 	/** Discrete zoom levels; in/out steps to the next level above/below `value`. */
 	levels: number[]
+	/**
+	 * The fit that the page takes now: the `fit` of the viewer, or `'width'` after the reader
+	 * presses the fit-to-width button.
+	 *
+	 * @remarks The `fit` of the viewer also sets how the viewer gets its height. This fit sets
+	 * only the width of the page. Thus a press does not change the height of the viewer.
+	 */
+	fit: PdfViewerFit
+	/** The `fit` of the viewer. Reset returns to it. */
+	defaultFit: PdfViewerFit
+	/** Sets the zoom to 1 under the given fit. */
+	fitTo: (fit: PdfViewerFit) => void
 }
 
 /**

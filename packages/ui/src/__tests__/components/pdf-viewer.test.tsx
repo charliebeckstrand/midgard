@@ -20,7 +20,7 @@ import {
 	printPdf,
 } from '../../components/pdf-viewer/pdf-viewer-utilities'
 import { PdfViewerZoomControls } from '../../components/pdf-viewer/pdf-viewer-zoom-controls'
-import type { PdfViewerSlot } from '../../components/pdf-viewer/types'
+import type { PdfViewerFit, PdfViewerSlot } from '../../components/pdf-viewer/types'
 import { Toolbar } from '../../components/toolbar'
 import { BREAKPOINT_WIDTHS } from '../../utilities/responsive'
 import {
@@ -1102,12 +1102,18 @@ describe('printPdf', () => {
 describe('PdfViewerZoomControls', () => {
 	const levels = [0.5, 1, 2]
 
-	function renderControls(zoomValue: number, zoomLevels: number[], setValue: () => void) {
+	function renderControls(
+		zoomValue: number,
+		zoomLevels: number[],
+		setValue: () => void,
+		{ fit = 'page', fitTo = vi.fn() }: { fit?: PdfViewerFit; fitTo?: () => void } = {},
+	) {
 		return renderUI(
 			<Toolbar aria-label="PDF tools">
 				<PdfViewerZoomControls
-					zoom={{ value: zoomValue, levels: zoomLevels, setValue }}
+					zoom={{ value: zoomValue, levels: zoomLevels, setValue, fit, defaultFit: 'page', fitTo }}
 					disabled={false}
+					fitToWidth
 				/>
 			</Toolbar>,
 		)
@@ -1127,14 +1133,32 @@ describe('PdfViewerZoomControls', () => {
 		expect(setValue).toHaveBeenLastCalledWith(0.5)
 	})
 
-	it('resets to a zoom of 1 on reset zoom', () => {
-		const setValue = vi.fn()
+	it('resets to a zoom of 1 under the fit of the viewer on reset zoom', () => {
+		const fitTo = vi.fn()
 
-		renderControls(2, levels, setValue)
+		renderControls(2, levels, vi.fn(), { fitTo })
 
 		fireEvent.click(screen.getByLabelText('Reset zoom'))
 
-		expect(setValue).toHaveBeenLastCalledWith(1)
+		expect(fitTo).toHaveBeenLastCalledWith('page')
+	})
+
+	it('sets a zoom of 1 under a width fit on fit to width', () => {
+		const fitTo = vi.fn()
+
+		renderControls(1, levels, vi.fn(), { fitTo })
+
+		fireEvent.click(screen.getByLabelText('Fit to width'))
+
+		expect(fitTo).toHaveBeenLastCalledWith('width')
+	})
+
+	it('disables fit to width at a zoom of 1 under a width fit, and enables reset zoom', () => {
+		renderControls(1, levels, vi.fn(), { fit: 'width' })
+
+		expect(screen.getByLabelText('Fit to width')).toHaveAttribute('aria-disabled', 'true')
+
+		expect(screen.getByLabelText('Reset zoom')).not.toHaveAttribute('aria-disabled', 'true')
 	})
 
 	it('falls back to a zoom of 1 and disables every control when no levels are configured', () => {
@@ -2024,6 +2048,44 @@ describe('PdfViewer fit', () => {
 		const { container } = renderUI(<PdfViewer pages={sizedPages} fit="width" />)
 
 		expect(bySlot(container, 'pdf-viewer')).toHaveClass('h-full')
+	})
+
+	it('shows no fit-to-width button by default', () => {
+		renderUI(<PdfViewer pages={sizedPages} />)
+
+		expect(screen.queryByLabelText('Fit to width')).not.toBeInTheDocument()
+	})
+
+	// The button changes the width of the page, and not the height of the viewer: the pane
+	// keeps the ratio of the page, and the root takes no height from its host.
+	it('fits the page to the width of the viewport on fit to width, and reset zoom returns', () => {
+		const { container } = renderUI(<PdfViewer pages={sizedPages} fitToWidth />)
+
+		const frame = getSlot(container, 'pdf-viewer-page-frame')
+
+		const pane = getSlot(container, 'pdf-viewer-pane')
+
+		const paneRatio = pane.style.aspectRatio
+
+		expect(frame.style.width).toContain('min(')
+
+		fireEvent.click(screen.getByLabelText('Fit to width'))
+
+		expect(frame.style.width).not.toContain('min(')
+
+		expect(bySlot(container, 'pdf-viewer-viewport')).toHaveClass('scrollbar-gutter-stable')
+
+		expect(pane.style.aspectRatio).toBe(paneRatio)
+
+		expect(bySlot(container, 'pdf-viewer')).not.toHaveClass('h-full')
+
+		expect(screen.getByLabelText('Fit to width')).toHaveAttribute('aria-disabled', 'true')
+
+		fireEvent.click(screen.getByLabelText('Reset zoom'))
+
+		expect(frame.style.width).toContain('min(')
+
+		expect(bySlot(container, 'pdf-viewer-viewport')).not.toHaveClass('scrollbar-gutter-stable')
 	})
 
 	it('sizes itself from the page ratio under fit="page", taking no height from its host', () => {

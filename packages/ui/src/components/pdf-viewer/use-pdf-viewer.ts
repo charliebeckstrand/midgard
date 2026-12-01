@@ -134,6 +134,7 @@ type PdfViewerOptions = Pick<
 	| 'defaultZoom'
 	| 'zoomLevels'
 	| 'fit'
+	| 'fitToWidth'
 	| 'pageSize'
 	| 'thumbnails'
 	| 'magnifier'
@@ -227,6 +228,8 @@ export type PdfViewerResult = {
 	setThumbsOpen: (open: boolean) => void
 	/** How the page is scaled into the viewport before `zoom` applies. */
 	fit: PdfViewerFit
+	/** True where the toolbar shows the fit-to-width button. */
+	fitToWidth: boolean
 	/**
 	 * The width over the height of the reserved page size. A thumbnail takes it while the
 	 * document loads, and where its page gives no size.
@@ -308,6 +311,37 @@ const toOffcanvas = (layout: PdfViewerThumbnailLayout): OffcanvasLayout =>
 	layout === 'rail' ? 'inline' : 'drawer'
 
 /**
+ * The zoom state of the viewer: the scale of the reader, and the fit that the scale multiplies.
+ *
+ * @remarks The fit starts as the `fit` of the viewer. The fit-to-width button changes it to
+ * `'width'`, and Reset zoom returns it to the `fit` of the viewer. The choice is `null` while
+ * it is the `fit` of the viewer, so a new `fit` prop holds.
+ * @internal
+ */
+function useZoomState(
+	defaultZoom: number,
+	levels: number[],
+	defaultFit: PdfViewerFit,
+): PdfViewerZoom {
+	const [value, setValue] = useState(defaultZoom)
+
+	const [fitChoice, setFitChoice] = useState<PdfViewerFit | null>(null)
+
+	const fit = fitChoice ?? defaultFit
+
+	const fitTo = useStableEvent((next: PdfViewerFit) => {
+		setValue(1)
+
+		setFitChoice(next === defaultFit ? null : next)
+	})
+
+	return useMemo(
+		() => ({ value, setValue, levels, fit, defaultFit, fitTo }),
+		[value, levels, fit, defaultFit, fitTo],
+	)
+}
+
+/**
  * Composes the PDF viewer's state (document loading, pagination, per-page
  * rotation, zoom, and the CSS page scale) into one memoized
  * value for {@link PdfViewerContext}.
@@ -331,6 +365,7 @@ export function usePdfViewer({
 	defaultZoom = 1,
 	zoomLevels = DEFAULT_ZOOM_LEVELS,
 	fit = 'page',
+	fitToWidth = false,
 	pageSize: pageSizeProp,
 	thumbnails = PDF_VIEWER_THUMBNAILS,
 	hasHighlights = false,
@@ -528,7 +563,7 @@ export function usePdfViewer({
 		onPageChange,
 	})
 
-	const [zoomValue, setZoomValue] = useState(defaultZoom)
+	const zoom = useZoomState(defaultZoom, zoomLevels, fit)
 
 	/*
 	 * The choice of the reader for the thumbnail rail, and `null` until they press the toggle.
@@ -633,9 +668,10 @@ export function usePdfViewer({
 		pointSize,
 		reservedSize,
 		rotation,
-		zoom: zoomValue,
+		zoom: zoom.value,
 		hasContent,
 		fit,
+		frameFit: zoom.fit,
 	})
 
 	// Before the document opens, the target page is the one the viewer asks for. The cache
@@ -643,11 +679,6 @@ export function usePdfViewer({
 	const focus = usePdfViewerDocumentFocus(shouldLoadFromSrc ? src : undefined, targetPage)
 
 	const frameRef = usePdfViewerRasterWidth(focus?.sizeRaster ?? null, transposed)
-
-	const zoom = useMemo<PdfViewerZoom>(
-		() => ({ value: zoomValue, setValue: setZoomValue, levels: zoomLevels }),
-		[zoomValue, zoomLevels],
-	)
 
 	const visible = !!pageSize
 
@@ -673,6 +704,7 @@ export function usePdfViewer({
 			rotate,
 			scale,
 			fit,
+			fitToWidth,
 			reservedRatio: reservedSize.width / reservedSize.height,
 			documentSrc,
 			showThumbnails: focus?.showThumbnails ?? null,
@@ -719,6 +751,7 @@ export function usePdfViewer({
 			rotate,
 			scale,
 			fit,
+			fitToWidth,
 			reservedSize,
 			documentSrc,
 			focus,
