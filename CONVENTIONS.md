@@ -315,7 +315,7 @@ In each test tree, a test goes in the folder of the kind of its unit, such as `h
 
 10.3 **Don't drive third-party async lifecycles** (fetch, virtualization, floating-ui, pdfjs) in tests. They flake on CI. Test the synchronous seam (a reducer, a callback, a typed harness), or skip with a stated reason.
 
-10.4 While you edit, run a scoped subset (`test:changed` or `test:related`), as [CLAUDE.md](CLAUDE.md) §3.3 requires. Give `test:related` each path relative to its package, because pnpm runs the script there. A run that finds no test file fails, so a wrong path or a file with no test does not pass as a check.
+10.4 While you edit, run a scoped subset (`test:changed` or `test:related`), as [CLAUDE.md](CLAUDE.md) §3.4 requires. Give `test:related` each path relative to its package, because pnpm runs the script there. A run that finds no test file fails, so a wrong path or a file with no test does not pass as a check.
 
 10.5 A guarantee that holds for every component of a kind goes in the shared corpus (`a11y/cases`), and a sweep gate asserts it. One new corpus entry then buys every gate. Behavior specific to one component goes in its own test file.
 
@@ -391,7 +391,7 @@ Do not restate the type or document a self-evident field. A barrel exports a nam
 
 12.2 The curated docs in [`packages/ui/docs/`](packages/ui/docs) are the quick-glance index of the `ui` surface. `COMPONENTS`, `MODULES`, `STRUCTURE`, `LAYOUTS`, `HOOKS`, `PRIMITIVES`, `PROVIDERS`, `SERVER`, and `CORE` index the public surface. `RECIPES` and `UTILITIES` index the package-internal layers (§9.1).
 
-A change that adds, removes, or renames an export updates the matching doc in the same commit. A new component goes in `COMPONENTS.md` under its domain bucket; any other new export gets a one-line summary in its doc. `surface-index.test.ts` checks every doc except `RECIPES` for a missing entry. [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md) is the hub, so keep its surface map and its §2 boundary current.
+A change that adds, removes, or renames an export updates the matching doc in the same commit. A new component goes in `COMPONENTS.md` under its domain bucket; any other new export gets a one-line summary in its doc. An entry says what the unit is and where to look, in at most 300 characters. The TSDoc of the unit is the one record of its behavior, props, and defaults, so an index does not copy it. `surface-index.test.ts` checks every doc except `RECIPES` for a missing entry, and every doc for a long entry. [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md) is the hub, so keep its surface map and its §2 boundary current.
 
 12.3 Audits under [`packages/ui/docs/audits/`](packages/ui/docs/audits) are point-in-time sweeps of one area or one lens, named `{date}-{TOPIC}-AUDIT.md`; a documentation sweep is a `{date}-DOC-AUDIT.md`.
 

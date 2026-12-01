@@ -73,7 +73,9 @@ type ListReorder<T> = {
 	/**
 	 * Fires when the reader reorders the list, with the next ordering. Omit it to
 	 * render a list that does not reorder. With `handle: false`, render a
-	 * `<ListHandle>` and a `<ListItemMenu>` in each item.
+	 * `<ListHandle>` and a `<ListItemMenu>` in each item. A pointer drag calls it
+	 * once, on the drop. Each step of a keyboard lift calls it, and Escape calls
+	 * it with the order from the start of the lift.
 	 */
 	onReorder?: (next: T[]) => void
 }
@@ -137,7 +139,8 @@ export type ListProps<T> = BaseListProps<T> &
  * Motion's `Reorder` runs the drag. `Reorder` loads in
  * a chunk of its own after a reorderable list mounts, so a page with only
  * read-only lists does not load it. Until the chunk arrives, the keyboard
- * reorder works, and a pointer drag does not start.
+ * reorder works, and a pointer drag does not start. When the chunk arrives, the
+ * rows mount again, and the focus stays on the same control of its row.
  *
  * `virtualize` renders only the rows in view, plus a few on each side, for a long
  * read-only vertical list. The list windows over the nearest ancestor with

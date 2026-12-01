@@ -60,8 +60,11 @@ export type ChartCartesianLegendOptions = ChartLegendOptions & {
  * The settings of the reference entries of a cartesian legend:
  * `legend.references` as an object. A legend above or below the plot puts the
  * rules under the chart, out of its aspect box: a row of chips that wraps to as
- * many lines as it needs, or a list of notes. They take no height from the plot.
- * A side panel puts the rules in a section under the series.
+ * many lines as it needs, with no `+N` chip, or a list of notes. They take no
+ * height from the plot. The entries under the chart are a toolbar of their own:
+ * one Tab stop, and the arrow keys move between them. A side panel puts the
+ * rules in a section under the series, with a heading on each section, and the
+ * arrow keys move from the series to the rules.
  */
 export type ChartLegendReferenceOptions = {
 	/**

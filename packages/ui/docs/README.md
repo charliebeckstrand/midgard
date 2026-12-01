@@ -16,7 +16,8 @@ the always-current, quick-glance inventory of the package. **Audits** and
   [`PRIMITIVES.md`](PRIMITIVES.md), [`PROVIDERS.md`](PROVIDERS.md),
   [`SERVER.md`](SERVER.md), [`CORE.md`](CORE.md) index the public surface, and [`RECIPES.md`](RECIPES.md)
   and [`UTILITIES.md`](UTILITIES.md) index the package-internal layers. Each
-  category but components carries a one-line summary for each item.
+  category but components carries a short summary for each item: what it is
+  and where to look. The TSDoc of each item records its behavior.
   [`../REFERENCE.md`](../REFERENCE.md) is the hub that maps to them. When you
   add, remove, or rename an export, update the matching doc in the same change
   ([`CONVENTIONS.md`](../../../CONVENTIONS.md) §12.2).

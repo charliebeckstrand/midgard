@@ -65,7 +65,8 @@ export type QueryOperator = {
 	/**
 	 * When true, the rule edits a set of values, a list of strings or numbers,
 	 * instead of a single value (e.g. "is any of"). A row matches when its value
-	 * is one member of the set. A custom value editor
+	 * is one member of the set. A cell that is a list, such as the tags of a
+	 * row, matches when one of its items is a member. A custom value editor
 	 * ({@link QueryField.editor}) writes the set.
 	 */
 	set?: boolean
