@@ -78,9 +78,7 @@ export function ResizableHandle({
 	// keep their bounds, so each end is one that the handle can reach.
 	const range = pairRange(sizes, handleIndex, panelConfigs)
 
-	const panelSize = Math.round(sizes[handleIndex] ?? 0)
-	const panelMinSize = Math.round(range.min)
-	const panelMaxSize = Math.round(range.max)
+	const panelSize = sizes[handleIndex] ?? 0
 
 	const isHorizontal = orientation === 'horizontal'
 
@@ -94,8 +92,8 @@ export function ResizableHandle({
 			// handle between side-by-side panels is a vertical bar.
 			orientation={isHorizontal ? 'vertical' : 'horizontal'}
 			value={panelSize}
-			min={panelMinSize}
-			max={panelMaxSize}
+			min={range.min}
+			max={range.max}
 			// The primary pane is the panel before the handle, whose size the value gives.
 			controls={handleIndex < panelConfigs.length ? panelId(handleIndex) : undefined}
 			// The group finds its handles by this anchor, so a consumer cannot replace it.
@@ -108,8 +106,7 @@ export function ResizableHandle({
 			)}
 			step={STEP}
 			pageStep={PAGE_STEP}
-			// The sizes are fractional, so the step lands on the value that the handle reports.
-			onValueChange={(next) => resize(handleIndex, next - (sizes[handleIndex] ?? 0))}
+			onValueChange={(next) => resize(handleIndex, next - panelSize)}
 			onKeyDown={onKeyDown}
 			// A double-click resets the pair. A consumer can cancel it with `preventDefault`.
 			onDoubleClick={composeEventHandlers(onDoubleClick, () => reset(handleIndex))}

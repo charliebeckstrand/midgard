@@ -110,9 +110,9 @@ export function GridColumnResizeHandle({
 		<Splitter
 			label={intl.formatMessage(gridMessages.resizeColumn, { column: label })}
 			orientation="vertical"
-			value={Math.round(size)}
+			value={size}
 			valueText={intl.formatMessage(gridMessages.pixels, { width: Math.round(size) })}
-			min={Math.floor(min)}
+			min={min}
 			max={max < Number.MAX_SAFE_INTEGER ? max : undefined}
 			data-resizing={dataAttr(resizing)}
 			className={cn(k.resize.handle, k.resize.grip)}
@@ -191,7 +191,6 @@ export function GridColumnResizeHandle({
 			step={COLUMN_RESIZE_STEP}
 			pageStep={COLUMN_RESIZE_PAGE_STEP}
 			onValueChange={(next) => {
-				// The value is the rounded width, and the step lands on it.
 				resize.nudge(id, next - size)
 
 				announceSettledWidth()

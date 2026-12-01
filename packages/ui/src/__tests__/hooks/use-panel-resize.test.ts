@@ -53,6 +53,10 @@ function renderAttached(
 
 	act(() => rendered.result.current.ref(panel))
 
+	// The splitter reports the bounds, so the mount measures the floor once. The
+	// tests count the measures of a gesture.
+	rendered.getFloor.mockClear()
+
 	return { ...rendered, panel }
 }
 
@@ -274,16 +278,38 @@ describe('usePanelResize', () => {
 
 			step(result, result.current.splitterProps.value + 10)
 
-			expect(result.current.size).toBe(300 + window.innerHeight / 10)
+			expect(result.current.size).toBeCloseTo(300 + window.innerHeight / 10)
 		})
 
-		// Home gives a share of 0, and the floor stops the panel short of it.
-		it('stops a step past the floor at the floor', () => {
+		// The splitter clamps into the shares of the floor and the ceiling, so Home and
+		// End need the exact bounds.
+		it('reports the shares of the floor and the ceiling as the range', () => {
 			const { result } = renderAttached('bottom', () => 120)
 
-			step(result, 0)
+			const { min, max } = result.current.splitterProps
 
-			expect(result.current.size).toBe(120)
+			expect(min).toBeCloseTo((120 / window.innerHeight) * 100)
+
+			// The ceiling of the test, 10,000 px, is past the screen.
+			expect(max).toBeCloseTo((10_000 / window.innerHeight) * 100)
+
+			step(result, min)
+
+			expect(result.current.size).toBeCloseTo(120)
+		})
+
+		// A panel wider than the screen covers more than all of it. A share clamped to
+		// 100 stopped the splitter from growing it again after a step.
+		it('steps a panel that covers more than the screen', () => {
+			const { result } = renderAttached('bottom')
+
+			const { value } = result.current.splitterProps
+
+			step(result, value - 10)
+
+			step(result, result.current.splitterProps.value + 10)
+
+			expect(result.current.size).toBeCloseTo(300)
 		})
 
 		// A `fit` panel grows with content that loads after the open. The share follows
@@ -307,8 +333,8 @@ describe('usePanelResize', () => {
 				window.dispatchEvent(new Event('resize'))
 			})
 
-			expect(rendered.result.current.splitterProps.value).toBe(
-				Math.round((500 / window.innerHeight) * 100),
+			expect(rendered.result.current.splitterProps.value).toBeCloseTo(
+				(500 / window.innerHeight) * 100,
 			)
 
 			step(rendered.result, 0)

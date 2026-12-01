@@ -140,7 +140,9 @@ function splitterKeyValue(
  * the value, and PageDown shrinks it. Home and End set `min` and `max`. A key
  * with Ctrl, Meta, or Alt is for the browser, so it keeps its default. The
  * splitter calls `onValueChange` with the value clamped into its range, and
- * does not call it when the value stays. A handle that takes another key, such
+ * does not call it when the value stays. A handle gives the exact value and
+ * bounds, so a key reaches each bound exactly. The splitter reports them to the
+ * reader as whole numbers. A handle that takes another key, such
  * as Enter, gives `onKeyDown`. It runs first, and it cannot cancel the keys of
  * the splitter, because they are its activation.
  *
@@ -198,9 +200,9 @@ export function Splitter({
 			tabIndex={0}
 			aria-label={label}
 			aria-orientation={orientation}
-			aria-valuenow={value}
-			aria-valuemin={min}
-			aria-valuemax={max ?? Number.MAX_SAFE_INTEGER}
+			aria-valuenow={Math.round(value)}
+			aria-valuemin={min === undefined ? undefined : Math.round(min)}
+			aria-valuemax={max === undefined ? Number.MAX_SAFE_INTEGER : Math.round(max)}
 			aria-valuetext={valueText}
 			aria-controls={controls}
 		/>

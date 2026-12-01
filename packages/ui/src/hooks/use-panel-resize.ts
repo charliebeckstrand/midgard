@@ -1,6 +1,12 @@
 'use client'
 
-import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from 'react'
+import {
+	type PointerEvent as ReactPointerEvent,
+	useEffect,
+	useEffectEvent,
+	useRef,
+	useState,
+} from 'react'
 import { dataAttr } from '../core/data-attr'
 import type { SplitterGrowth } from '../primitives/splitter/splitter'
 import { clamp } from '../utilities/clamp'
@@ -101,9 +107,23 @@ export function panelAxis(side: PanelSide): PanelAxis {
  */
 export type PanelCeiling = (panel: HTMLElement, viewport: number) => number
 
-/** The share of the screen a size covers, which is what a splitter's value reports. @internal */
-function toShare(size: number, viewport: number): number {
-	return Math.round(clamp(pct(size, 0, viewport), 0, 100))
+/**
+ * What the splitter reports: the share of the screen that the panel covers, and
+ * the shares of the floor and the ceiling, in percent. The range widens to hold
+ * a size outside the bounds, such as a `fit` panel narrower than the floor, so
+ * the value never falls outside it.
+ *
+ * @internal
+ */
+type Share = { value: number; min: number; max: number }
+
+/** The {@link Share} of a size between `floor` and `ceiling`, on a screen of `viewport`. @internal */
+function toShare(size: number, floor: number, ceiling: number, viewport: number): Share {
+	return {
+		value: pct(size, 0, viewport),
+		min: pct(Math.min(floor, size), 0, viewport),
+		max: pct(Math.max(ceiling, size), 0, viewport),
+	}
 }
 
 /** Everything a gesture measured once, at the start. @internal */
@@ -134,8 +154,9 @@ export type PanelResize = {
 	}
 	/**
 	 * Spread onto the splitter. The value is the share of the screen that the
-	 * panel covers, and a key steps the panel by a tenth of the screen. Home and
-	 * End set the floor and the ceiling.
+	 * panel covers, between the shares of the floor and the ceiling. A key steps
+	 * the panel by a tenth of the screen, and Home and End set the floor and the
+	 * ceiling.
 	 */
 	splitterProps: {
 		value: number
@@ -271,10 +292,10 @@ export function usePanelResize({
 	// the pointer would set the cursor. The rule holds the drag cursor instead.
 	useDragCursor(dragging, cursor)
 
-	// The share of the screen the panel covers. Measured rather than derived: at
-	// rest the size is whatever the panel's variant works out to on this screen,
-	// which only the layout knows.
-	const [covers, setCovers] = useState(0)
+	// The share of the screen the panel covers, and its bounds. Measured rather
+	// than derived: at rest the size is whatever the panel's variant works out to
+	// on this screen, which only the layout knows.
+	const [share, setShare] = useState<Share>({ value: 0, min: 0, max: 100 })
 
 	// A closed panel forgets its size: it reopens at the size its variant states,
 	// which is what the consumer asked for and what a reader coming back expects.
@@ -302,21 +323,28 @@ export function usePanelResize({
 	// The share follows the box, because the box changes without a gesture: a
 	// `fit` panel grows with content that loads after the open, and the screen
 	// resizes. A stale share is a wrong `aria-valuenow`, and the splitter steps
-	// from it. The observer reads after the layout, so a measure costs no forced
-	// layout. A pointer drag commits the share on release, so the drag frames
-	// render nothing.
+	// and clamps from it. The observer reads after the layout, so a measure costs
+	// no forced layout. A pointer drag commits the share on release, so the drag
+	// frames render nothing.
+	//
+	// An effect event, so the observer reads the newest bounds of the caller, and
+	// a new function on each render does not observe again.
+	const measure = useEffectEvent(() => {
+		if (panel === null || grabRef.current !== null) return
+
+		const measured = panel.getBoundingClientRect()[axis]
+
+		const viewport = dockExtent(panel, axis)
+
+		setShare(toShare(measured, getFloor(panel, measured), getCeiling(panel, viewport), viewport))
+	})
+
 	useEffect(() => {
 		if (panel === null) return
 
-		const measure = () => {
-			if (grabRef.current !== null) return
-
-			setCovers(toShare(panel.getBoundingClientRect()[axis], dockExtent(panel, axis)))
-		}
-
 		measure()
 
-		const observer = new ResizeObserver(measure)
+		const observer = new ResizeObserver(() => measure())
 
 		observer.observe(panel)
 
@@ -325,14 +353,16 @@ export function usePanelResize({
 
 		if (box instanceof HTMLElement) observer.observe(box)
 
-		window.addEventListener('resize', measure)
+		const onResize = () => measure()
+
+		window.addEventListener('resize', onResize)
 
 		return () => {
 			observer.disconnect()
 
-			window.removeEventListener('resize', measure)
+			window.removeEventListener('resize', onResize)
 		}
-	}, [panel, axis])
+	}, [panel])
 
 	// A gesture still in flight when the panel unmounts (a panel closed from
 	// elsewhere mid-drag) would leave its listeners on the window for the life of
@@ -369,7 +399,7 @@ export function usePanelResize({
 
 		setAtCeiling(next >= grab.ceiling)
 
-		setCovers(toShare(next, grab.viewport))
+		setShare(toShare(next, grab.floor, grab.ceiling, grab.viewport))
 	}
 
 	/** The gesture in flight, when the event comes from the pointer that started it. */
@@ -484,8 +514,8 @@ export function usePanelResize({
 		stop.current = controller
 	}
 
-	/** Steps the panel to the share of the screen that a key on the splitter sets. */
-	function onValueChange(share: number) {
+	/** Sets the panel to the share of the screen that a key on the splitter sets. */
+	function onValueChange(next: number) {
 		// While a pointer drags, the pointer owns the size until it lets go.
 		if (panel === null || grabRef.current !== null) return
 
@@ -504,16 +534,17 @@ export function usePanelResize({
 			viewport,
 		}
 
-		// The step moves the size by the change of the share, outright. The bounds
-		// clamp a share past them, so Home and End land on the floor and the ceiling.
+		// The size moves outright. The splitter clamps the share into the bounds,
+		// and the bounds of the step clamp the size, so Home and End land on the
+		// floor and the ceiling.
 		setGesture('key')
 
-		commit(resize(grab, measured + ((share - covers) / 100) * viewport), grab)
+		commit(resize(grab, (next / 100) * viewport), grab)
 	}
 
 	return {
 		handleProps: { onPointerDown, 'data-dragging': dataAttr(dragging) },
-		splitterProps: { value: covers, min: 0, max: 100, step: STEP, grows, onValueChange },
+		splitterProps: { ...share, step: STEP, grows, onValueChange },
 		resizing: gesture !== null,
 		size,
 		atCeiling,

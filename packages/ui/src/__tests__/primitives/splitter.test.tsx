@@ -169,6 +169,40 @@ describe('Splitter', () => {
 			expect(fireEvent.keyDown(splitter, { key: 'End' })).toBe(false)
 		})
 
+		// A drag leaves the sizes fractional. End must reach the exact bound, and the
+		// reader hears whole numbers.
+		it('steps on the exact value and bounds, and reports them rounded', () => {
+			const onValueChange = vi.fn()
+
+			renderUI(
+				<Splitter
+					label="Resize"
+					orientation="vertical"
+					value={59.6}
+					min={0.4}
+					max={60.4}
+					step={5}
+					onValueChange={onValueChange}
+				/>,
+			)
+
+			const splitter = screen.getByRole('separator', { name: 'Resize' })
+
+			expect(splitter).toHaveAttribute('aria-valuenow', '60')
+
+			expect(splitter).toHaveAttribute('aria-valuemin', '0')
+
+			expect(splitter).toHaveAttribute('aria-valuemax', '60')
+
+			fireEvent.keyDown(splitter, { key: 'End' })
+
+			expect(onValueChange).toHaveBeenLastCalledWith(60.4)
+
+			fireEvent.keyDown(splitter, { key: 'Home' })
+
+			expect(onValueChange).toHaveBeenLastCalledWith(0.4)
+		})
+
 		it('moves one page step toward a maximum that is not given', () => {
 			expect(renderKeys({ max: Number.POSITIVE_INFINITY }).press('End')).toBe(48)
 		})
