@@ -9,6 +9,7 @@ type PdfViewerValues = {
 	showThumbnails: Record<never, never>
 	hideThumbnails: Record<never, never>
 	pages: Record<never, never>
+	noThumbnails: Record<never, never>
 	resizeThumbnails: Record<never, never>
 	railWidth: { width: number }
 	highlights: Record<never, never>
@@ -98,6 +99,12 @@ export const pdfViewerMessages: MessageSet<PdfViewerValues> = defineMessages<Pdf
 		id: 'ui.pdfViewer.pages',
 		defaultMessage: 'Pages',
 		description: 'The title of the panel with the small images of the pages of a PDF.',
+	},
+	noThumbnails: {
+		id: 'ui.pdfViewer.noThumbnails',
+		defaultMessage: 'No pages',
+		description:
+			'The text of the panel of the small images of the pages of a PDF that did not load.',
 	},
 	resizeThumbnails: {
 		id: 'ui.pdfViewer.resizeThumbnails',

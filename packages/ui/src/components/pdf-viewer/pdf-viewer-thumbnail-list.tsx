@@ -27,10 +27,10 @@ const PLACEHOLDER_KEYS = rangeKeys(6, 'placeholder')
 type PdfViewerThumbnailListProps = {
 	items: PdfViewerThumbnailItem[]
 	/**
-	 * The tiles that stand in for the pages before they are known: `pulse` while the document
-	 * loads, `still` after a load that failed, and `null` for none.
+	 * Whether the pages are on the way. A list with no items shows loading tiles then, and a
+	 * message that there are no pages otherwise.
 	 */
-	placeholders: 'pulse' | 'still' | null
+	loading: boolean
 	/** The width over the height of a loading tile, and of a tile whose page gives no size. */
 	defaultRatio: number
 	safePage: number
@@ -133,7 +133,9 @@ function useVisibleTiles(
 
 /**
  * The thumbnail rail shared by the sidebar and grid layouts. Renders skeleton
- * placeholders until the pages are known, then one button per page. A page with no
+ * placeholders until the pages are known, then one button per page. A list with no
+ * pages and no load on the way, such as after a load that failed, shows a muted
+ * "No pages" message in place of the tiles. A page with no
  * thumbnail yet shows a skeleton in its frame. Every tile has its final box from the
  * first frame, so the rail does not move as the thumbnails land.
  * The current page is marked `aria-current` and receives the scroll-into-view
@@ -143,7 +145,7 @@ function useVisibleTiles(
  */
 export function PdfViewerThumbnailList({
 	items,
-	placeholders,
+	loading,
 	defaultRatio,
 	safePage,
 	goToPage,
@@ -162,17 +164,26 @@ export function PdfViewerThumbnailList({
 
 	const visible = useVisibleTiles(listRef, items.length, onVisibleChange)
 
+	if (items.length === 0 && !loading) {
+		// Not a list: a list of one message would read as a page.
+		return (
+			<p data-slot="pdf-viewer-thumbnails-empty" className={k({ layout }).thumbnails.empty}>
+				{intl.formatMessage(pdfViewerMessages.noThumbnails)}
+			</p>
+		)
+	}
+
 	// While the list holds only the loading placeholders, it hides from
 	// assistive tech as a whole. Empty items would read as a list of blank
 	// entries, and a hidden item would give a wrong item count.
-	const placeholdersOnly = !!placeholders && items.length === 0
+	const placeholdersOnly = items.length === 0
 
 	return (
 		<ul
 			ref={listRef}
 			data-slot="pdf-viewer-thumbnails"
 			aria-hidden={ariaAttr(placeholdersOnly)}
-			className={k({ layout }).thumbnails}
+			className={k({ layout }).thumbnails.base}
 		>
 			{placeholdersOnly
 				? PLACEHOLDER_KEYS.map((key) => (
@@ -184,7 +195,7 @@ export function PdfViewerThumbnailList({
 								className={k().thumbnail.placeholder}
 							>
 								<span className={k().thumbnail.frame} style={{ aspectRatio: defaultRatio }}>
-									<span className={k({ pulse: placeholders === 'pulse' }).thumbnail.skeleton} />
+									<span className={k({ pulse: true }).thumbnail.skeleton} />
 								</span>
 								<span className={k().thumbnail.label}>{'\u00a0'}</span>
 							</span>

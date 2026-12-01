@@ -256,6 +256,16 @@ export const k = defineKata({
 				],
 				grid: ['grid grid-cols-2', dan.gap.scale.sm],
 			},
+			slots: {
+				/**
+				 * The message of a rail with no pages, which takes the place of the tiles after a load
+				 * that failed. In the sidebar, its text aligns with the text of the header.
+				 */
+				empty: {
+					base: [size.sm, text.muted],
+					layout: { list: 'px-3', grid: '' },
+				},
+			},
 		},
 		thumbnail: {
 			base: ['group/thumb', ...tile, 'bg-transparent', 'outline-none', ...cursor],

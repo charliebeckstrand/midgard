@@ -425,7 +425,7 @@ describe('PdfViewer', () => {
 		}
 
 		// A load that fails keeps the layout of the loading viewer, so nothing jumps: the bar
-		// with its controls disabled, the rail with still tiles, and the frame of the page.
+		// with its controls disabled, the rail with its header, and the frame of the page.
 		it('keeps the toolbar, the rail, and the frame of the page when the load fails', async () => {
 			ensureDocumentLoad('/missing.pdf', () => Promise.reject(new PdfFetchError(404)))
 
@@ -437,11 +437,12 @@ describe('PdfViewer', () => {
 
 			expect(screen.getByLabelText('Rotate')).toHaveAttribute('aria-disabled', 'true')
 
-			const tiles = allBySlot(container, 'pdf-viewer-thumbnail-placeholder')
+			// No pages are on the way, so the rail says so in place of its tiles.
+			expect(allBySlot(container, 'pdf-viewer-thumbnail-placeholder')).toHaveLength(0)
 
-			expect(tiles.length).toBeGreaterThan(0)
+			const sidebar = screen.getByRole('navigation', { name: 'Pages' })
 
-			for (const tile of tiles) expect(tile.innerHTML).not.toContain('animate-pulse')
+			expect(getSlot(sidebar, 'pdf-viewer-thumbnails-empty')).toHaveTextContent('No pages')
 
 			// No page count is on the way, so the page navigation shows no skeleton.
 			const navigation = screen.getByRole('group', { name: 'Page navigation' })
@@ -462,6 +463,47 @@ describe('PdfViewer', () => {
 
 			// A missing file does not open in a new tab either.
 			expect(screen.queryByRole('link', { name: 'Open file' })).toBeNull()
+		})
+
+		// A failed load has no document for a toggle to act on, so no toggle shows as pressed.
+		it.each([
+			{ control: 'highlight overlay', name: 'Highlights' },
+			{ control: 'magnifier', name: 'Magnifier' },
+		])('shows the $control toggle unpressed when the load fails', async ({ name }) => {
+			ensureDocumentLoad('/missing.pdf', () => Promise.reject(new PdfFetchError(404)))
+
+			renderUI(
+				<PdfViewer
+					src="/missing.pdf"
+					magnifier
+					highlights={highlights}
+					onActiveHighlightIdChange={noop}
+				/>,
+			)
+
+			await act(async () => {})
+
+			const toggle = screen.getByRole('button', { name })
+
+			expect(toggle).toBeUnpressed()
+
+			expect(toggle).toHaveAttribute('data-variant', 'plain')
+		})
+
+		// In `'config'` mode the toolbar shows the button of the settings, whose fill reports the lens.
+		it('shows the magnifier settings button with no fill when the load fails', async () => {
+			ensureDocumentLoad('/missing.pdf', () => Promise.reject(new PdfFetchError(404)))
+
+			const { container } = renderUI(
+				<PdfViewer src="/missing.pdf" magnifier={{ mode: 'config' }} />,
+			)
+
+			await act(async () => {})
+
+			expect(getSlot(container, 'pdf-viewer-magnifier-settings-trigger')).toHaveAttribute(
+				'data-variant',
+				'plain',
+			)
 		})
 
 		it.each([
@@ -1104,7 +1146,7 @@ describe('PdfViewerThumbnailList', () => {
 					label: page.label ?? `Page ${index + 1}`,
 					thumbnail: page.src,
 				}))}
-				placeholders={loading ? 'pulse' : null}
+				loading={loading}
 				safePage={1}
 				goToPage={noop}
 				scrollCurrentIntoView={null}
@@ -1121,6 +1163,15 @@ describe('PdfViewerThumbnailList', () => {
 		expect(list).toHaveAttribute('aria-hidden', 'true')
 
 		expect(allBySlot(container, 'pdf-viewer-thumbnail-placeholder').length).toBeGreaterThan(0)
+	})
+
+	// After a load that failed, no pages are on the way. A list of one message would read as a page.
+	it('says there are no pages, and renders no list, when no pages are on the way', () => {
+		const { container } = renderList(false, 0)
+
+		expect(getSlot(container, 'pdf-viewer-thumbnails-empty')).toHaveTextContent('No pages')
+
+		expect(container.querySelector('ul')).toBeNull()
 	})
 
 	it('exposes the list once a thumbnail resolves', () => {
