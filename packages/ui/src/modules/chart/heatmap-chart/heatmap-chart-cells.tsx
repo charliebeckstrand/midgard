@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useCallback, useEffect, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '../../../core/cn'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
 import { k } from '../../../recipes/kata/chart'
@@ -113,10 +113,12 @@ export const HeatmapChartCells = memo(function HeatmapChartCells({
 		[cells, cols],
 	)
 
-	const delay = useChartSweep(animate === 'sweep' ? columns : null, wash === 'wash')
+	const layer = useRef<SVGGElement>(null)
+
+	const delay = useChartSweep(animate === 'sweep' ? columns : null, wash === 'wash', layer)
 
 	return (
-		<g data-slot="heatmap-cells">
+		<g ref={layer} data-slot="heatmap-cells">
 			{cells.map((cell, index) => {
 				// The neutral holds every cell before the wash.
 				const fill = wash === 'hold' ? null : fills[index]

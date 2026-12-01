@@ -7,6 +7,7 @@ import {
 	memo,
 	type PointerEvent,
 	type ReactNode,
+	type RefObject,
 	useCallback,
 	useEffect,
 	useId,
@@ -99,6 +100,11 @@ export type MapRegionsProps = Omit<MapRegionLayer, 'paints'> & {
 	 * to `1` (west), or `null` for no sweep. See {@link useChartSweep}.
 	 */
 	sweep: (() => readonly (number | null)[]) | null
+	/**
+	 * Gets the element that holds the region paths. The plat reads the color wash
+	 * of the regions from it (`useMapToggle`), and so does the sweep.
+	 */
+	layer: RefObject<SVGGElement | null>
 	/**
 	 * Reports the region under a click, resolved by {@link regionIndexAt}
 	 * delegation on the layer group. The memoized per-region paths therefore take
@@ -365,6 +371,7 @@ export const MapRegions = memo(function MapRegions({
 	recede,
 	animate,
 	sweep,
+	layer,
 	onRegionClick,
 	disabled,
 	onRegionContextMenu,
@@ -389,7 +396,7 @@ export const MapRegions = memo(function MapRegions({
 		if (animate && paths.length > 0) setRevealed(true)
 	}, [animate, paths.length])
 
-	const delay = useChartSweep(sweep, revealed)
+	const delay = useChartSweep(sweep, revealed, layer)
 
 	const clickable = onRegionClick !== undefined
 
@@ -446,7 +453,7 @@ export const MapRegions = memo(function MapRegions({
 		>
 			<MapRegionStripes categories={categories} base={patternBase} />
 
-			<g data-slot="map-regions-recede" className={cn(...k.group(receded))}>
+			<g ref={layer} data-slot="map-regions-recede" className={cn(...k.group(receded))}>
 				<MapRegionsBase
 					paths={paths}
 					regionCategory={regionCategory}
