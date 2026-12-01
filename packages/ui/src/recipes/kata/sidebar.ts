@@ -67,10 +67,13 @@ const item = defineKata(
 				// recipe selects the inner button of the row. See `kata/avatar.ts`.
 				dan.size.icon.spinner,
 				// The row that is current at its mount is the initial scroll target of
-				// the sidebar: the first layout puts it at the top of the view, so the
-				// server markup paints with the row in view, and no script scrolls. A
-				// row that becomes current later does not take the target.
-				'data-initial-target:[scroll-initial-target:nearest]',
+				// the sidebar: the first layout puts it in the center of the view, so
+				// the server markup paints with the row in view, and no script scrolls.
+				// The snap alignment of the row sets where the target goes. The sidebar
+				// has no snap type, so a scroll does not snap to a row. A row near an
+				// end of the list stops at that end. A row that becomes current later
+				// does not take the target.
+				'data-initial-target:[scroll-initial-target:nearest] data-initial-target:snap-center',
 			],
 			prefix: affix,
 			suffix: affix,
