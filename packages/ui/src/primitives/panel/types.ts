@@ -71,6 +71,8 @@ export type PanelOverlayProps = {
 	 * the focus opens the on-screen keyboard of a phone, so give it only for a
 	 * field that the reader always types in first. A panel that slides in
 	 * focuses it as the slide ends: at the start, it is outside the view. A
+	 * field that opens the on-screen keyboard takes the focus at the open,
+	 * because iOS opens the keyboard only for a focus in the press. A
 	 * non-modal panel (`modal={false}`) leaves the focus alone and does not
 	 * focus it. A control in the panel that has the focus at the open, such as
 	 * a field with `autoFocus`, keeps it.

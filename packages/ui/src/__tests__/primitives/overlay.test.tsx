@@ -239,7 +239,7 @@ describe('Overlay', () => {
 		const inside = createRef<HTMLButtonElement>()
 
 		renderUI(
-			<Overlay open initialFocus={inside} onOpenChange={() => {}}>
+			<Overlay open initialFocus={() => inside.current} onOpenChange={() => {}}>
 				<button ref={inside} type="button">
 					inside
 				</button>
@@ -280,7 +280,7 @@ describe('Overlay', () => {
 		const inside = createRef<HTMLButtonElement>()
 
 		renderUI(
-			<Overlay open modal={false} initialFocus={inside} onOpenChange={() => {}}>
+			<Overlay open modal={false} initialFocus={() => inside.current} onOpenChange={() => {}}>
 				<button ref={inside} type="button">
 					inside
 				</button>

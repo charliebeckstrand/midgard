@@ -11,6 +11,7 @@ import { useOpenComplete } from '../../hooks/use-open-complete'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/panel'
 import { type DelayedFocus, delayFocus } from '../focus/focus-delay'
+import { opensKeyboard } from '../focus/focus-keyboard'
 import { PopoverGlassContext, useReaderGlass } from '../glass/context'
 import { Overlay } from '../overlay/overlay'
 import { useOverlayContainer } from '../overlay/use-overlay-container'
@@ -22,7 +23,7 @@ import type { PanelOverlayProps } from './types'
  * A motion preset of a panel: the props that its slide gives to the animated
  * element. `delayFocus` is `true` for a preset that starts the panel outside
  * the view (`ugoki.panel`). The panel then focuses `initialFocus` when it
- * arrives, not at the open.
+ * arrives, not at the open, unless the target opens the on-screen keyboard.
  */
 type PanelMotion = Pick<HTMLMotionProps<'div'>, 'initial' | 'animate'> & { delayFocus?: boolean }
 
@@ -113,6 +114,11 @@ function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () =
  *   (`delayFocus`). At the start of the slide, the target is outside the
  *   view, and a focus on it makes iOS scroll the page, also with
  *   `preventScroll`. A focus that the reader moved stays.
+ * - A field that opens the on-screen keyboard (`opensKeyboard`) takes the
+ *   focus at the open, also in a panel that slides in. iOS opens the
+ *   keyboard only for a focus in the press that opened the panel, so a focus
+ *   at the arrival opens no keyboard. The keyboard scrolls to show its field
+ *   in any case, and the overlay fits the visual viewport over the keyboard.
  * - The surface reads the Surfaces setting of the reader, or the glass of the
  *   popover that the panel replaces. The backdrop follows it, and is the
  *   backdrop of the panel group for each family. The panel clears the
@@ -235,7 +241,11 @@ export function PanelSurface<P extends PanelMotion>({
 			dismissOnBackdrop={dismissOnBackdrop}
 			backdrop={backdrop}
 			container={container}
-			initialFocus={arrival ? undefined : initialFocus}
+			initialFocus={() => {
+				const target = initialFocus?.current
+
+				return !arrival || opensKeyboard(target) ? target : null
+			}}
 			returnFocusTo={returnFocusTo}
 			backdropClassName={k({ surface }).backdrop}
 			{...root}

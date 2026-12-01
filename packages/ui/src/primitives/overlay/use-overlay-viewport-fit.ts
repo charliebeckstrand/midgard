@@ -2,6 +2,7 @@
 
 import { type RefObject, useLayoutEffect } from 'react'
 import { containsThroughPortals } from '../../utilities/floating-portal-registry'
+import { opensKeyboard } from '../focus/focus-keyboard'
 
 /**
  * Fits the box of an overlay that is fixed to the viewport to the visual
@@ -171,33 +172,4 @@ function setEdges(element: HTMLElement, top: number, bottom: number) {
 	element.style.top = top === 0 ? '' : `${top}px`
 
 	element.style.bottom = bottom === 0 ? '' : `${bottom}px`
-}
-
-/** The types of `<input>` that open no on-screen keyboard. */
-const NO_KEYBOARD = new Set([
-	'button',
-	'checkbox',
-	'color',
-	'file',
-	'hidden',
-	'image',
-	'radio',
-	'range',
-	'reset',
-	'submit',
-])
-
-/**
- * Whether `element` is a field that opens the on-screen keyboard, or the
- * picker that takes its place: a text field, a select, or editable content.
- * @internal
- */
-function opensKeyboard(element: Element | null): element is HTMLElement {
-	if (element instanceof HTMLInputElement) return !NO_KEYBOARD.has(element.type)
-
-	return (
-		element instanceof HTMLTextAreaElement ||
-		element instanceof HTMLSelectElement ||
-		(element instanceof HTMLElement && element.isContentEditable)
-	)
 }
