@@ -1,19 +1,12 @@
 'use client'
 
-import {
-	type MouseEvent,
-	type ReactElement,
-	type ReactNode,
-	use,
-	useLayoutEffect,
-	useRef,
-} from 'react'
+import { type MouseEvent, type ReactElement, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
 import type { CurrentPathMatch } from '../../primitives/current/context'
 import { useCurrentItem } from '../../primitives/current/use-current'
 import { useCurrentPathMatch } from '../../primitives/current/use-current-path'
-import { OffcanvasContext } from '../../primitives/offcanvas/context'
+import { useOffcanvasClose } from '../../primitives/offcanvas/use-offcanvas-close'
 import type { PolymorphicProps } from '../../primitives/polymorphic'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { scrollWithin } from '../../utilities/scroll-within'
@@ -103,7 +96,7 @@ export function useNavItem({
 	const ref = useRef<HTMLSpanElement>(null)
 
 	const indicator = useActiveIndicator()
-	const offcanvas = use(OffcanvasContext)
+	const closeOffcanvas = useOffcanvasClose()
 	// The item reads its own value, so a change renders only the item that stops
 	// being current and the item that becomes current.
 	const item = useCurrentItem(value)
@@ -134,10 +127,9 @@ export function useNavItem({
 	}, [isCurrent])
 
 	// The selection is the activation of the item, so a consumer
-	// `preventDefault()` does not cancel it. The close is side behavior, so the
-	// cancel stops it (CONVENTIONS §3.9). A Ctrl, Meta, or Alt click on a link is
-	// for the browser, such as a new tab, so this page keeps its selection and its
-	// drawer.
+	// `preventDefault()` does not cancel it. `useOffcanvasClose` owns the rule of
+	// the close. A Ctrl, Meta, or Alt click on a link is for the browser, such as
+	// a new tab, so this page keeps its selection and its drawer.
 	const handleClick = composeEventHandlers<MouseEvent<HTMLElement>>(
 		onClick as ((event: MouseEvent<HTMLElement>) => void) | undefined,
 		(event) => {
@@ -145,7 +137,7 @@ export function useNavItem({
 
 			if (value !== undefined) item.onValueChange?.(value)
 
-			if (closeOnClick && !event.defaultPrevented) offcanvas?.close()
+			if (closeOnClick) closeOffcanvas(event)
 		},
 		{ checkForDefaultPrevented: false },
 	)

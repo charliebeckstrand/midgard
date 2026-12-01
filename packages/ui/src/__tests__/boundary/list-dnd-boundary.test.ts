@@ -61,7 +61,10 @@ describe('list dnd-kit boundary', () => {
 	it('List loads no @dnd-kit', () => {
 		const reaches = dndReaches(listModule)
 
-		expect(reaches, `\`List\` must not load \`@dnd-kit\`:\n  ${reaches.join('\n  ')}`).toEqual([])
+		expect(
+			reaches,
+			`\`List\` must not load \`@dnd-kit\` (CONVENTIONS §9.4). Import the part that you need from its own file, and not through a barrel that reaches the sortable hooks:\n  ${reaches.join('\n  ')}`,
+		).toEqual([])
 	})
 
 	it('detects the @dnd-kit import of Kanban', () => {
@@ -84,8 +87,9 @@ describe('query dnd-kit boundary', () => {
 			}
 		})
 
-		expect(found, `\`modules/query\` must not load \`@dnd-kit\`:\n  ${found.join('\n  ')}`).toEqual(
-			[],
-		)
+		expect(
+			found,
+			`\`modules/query\` must not load \`@dnd-kit\` (CONVENTIONS §9.4). Reorder with the \`Reorder\` of Motion:\n  ${found.join('\n  ')}`,
+		).toEqual([])
 	})
 })

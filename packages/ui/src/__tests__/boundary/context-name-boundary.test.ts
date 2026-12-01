@@ -46,7 +46,7 @@ describe('context-name boundary', () => {
 
 		expect(
 			shared,
-			`context names that more than one createContext call gives:\n  ${shared.join('\n  ')}`,
+			`context names that more than one createContext call gives. Give each context of the unit its own name, such as MenuState and MenuPointer:\n  ${shared.join('\n  ')}`,
 		).toEqual([])
 	})
 })

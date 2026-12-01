@@ -11,7 +11,7 @@ import {
 	SidebarList,
 	useSidebarMini,
 } from '../../components/sidebar'
-import { Density } from '../../primitives/density'
+import { Density } from '../../primitives/density/context'
 import { OffcanvasContext } from '../../primitives/offcanvas'
 import {
 	allBySlot,

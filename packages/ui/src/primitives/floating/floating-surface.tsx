@@ -17,7 +17,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { DensityStep } from '../../core/density/steps'
 import { k } from '../../recipes/kata/popover'
-import { Density } from '../density'
+import { Density } from '../density/context'
 import { focusArrival } from '../focus/focus-arrival'
 import { FocusManager, type FocusManagerMode } from '../focus/focus-manager'
 import { PortalSurfaceContext } from '../portal/context'
@@ -93,7 +93,8 @@ export type FloatingSurfaceProps = {
 } & Omit<ComponentProps<'div'>, 'children'>
 
 /**
- * Positioning shell shared by Tooltip, Popover, Menu, and Listbox surfaces. It owns the
+ * Positioning shell shared by Tooltip, Popover, Menu, Listbox, DatePicker, and
+ * ColorPicker surfaces, and by the edit column of a Grid cell. It owns the
  * positioned wrapper that receives the floating-ui reference over a
  * {@link Portal}. That portal handles the teleport, the mount-while-open
  * lifecycle, and the exit animation. Consumers render the animated inner

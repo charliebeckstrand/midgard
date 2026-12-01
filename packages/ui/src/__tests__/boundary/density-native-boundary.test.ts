@@ -79,7 +79,10 @@ describe('density-native boundary', () => {
 			}
 		}
 
-		expect(found).toEqual([])
+		expect(
+			found,
+			'a density-native kata has no size or density axis. Write each step in a stepped density-* utility, so the nearest scope picks it',
+		).toEqual([])
 	})
 
 	it('walks the recipes of each kata', () => {
@@ -129,7 +132,10 @@ const CONTEXT_OPEN = /<Density\b/
 
 describe('density scopes', () => {
 	it('only the listed files open the density context by hand', () => {
-		expect(filesMatching(CONTEXT_OPEN)).toEqual(CONTEXT_OPENERS)
+		expect(
+			filesMatching(CONTEXT_OPEN),
+			'open a density scope through the density prop of a host primitive, and not with <Density> by hand. A new opener goes in CONTEXT_OPENERS with its reason',
+		).toEqual(CONTEXT_OPENERS)
 	})
 })
 
@@ -322,7 +328,10 @@ describe('density scope channels', () => {
 		.sort()
 
 	it('a host that writes data-density around its children also opens the context', () => {
-		expect(found).toEqual(ATTRIBUTE_ONLY_HOSTS)
+		expect(
+			found,
+			'a host that writes data-density around its children also opens the context: take the density prop of a host primitive, or wrap the children in <Density step>. A reviewed exception goes in ATTRIBUTE_ONLY_HOSTS with its reason',
+		).toEqual(ATTRIBUTE_ONLY_HOSTS)
 	})
 
 	it('reads each host that writes the attribute', () => {
@@ -368,7 +377,10 @@ const DENSITY_SELECTOR = /data-\[density=/
 
 describe('density selectors', () => {
 	it('no source file selects a step with a data-[density=…] class', () => {
-		expect(filesMatching(DENSITY_SELECTOR)).toEqual([])
+		expect(
+			filesMatching(DENSITY_SELECTOR),
+			'select a step with a stepped density-* utility, and not with a data-[density=…] selector, which has no proximity',
+		).toEqual([])
 	})
 })
 
@@ -412,15 +424,19 @@ for (const file of readdirSync(uiRoot).filter((name) => name.endsWith('.css'))) 
 
 describe('density step variants', () => {
 	it('no source file uses a step variant', () => {
-		expect(filesMatching(STEP_VARIANT)).toEqual([])
+		expect(
+			filesMatching(STEP_VARIANT),
+			'Tailwind writes no CSS for a step variant such as density-md:p-3. Write a stepped class, such as density-p-[1,2,3,4,5]',
+		).toEqual([])
 	})
 
 	it('no app, shared source, or ui stylesheet uses a step variant', () => {
 		expect(consumers.length).toBeGreaterThan(100)
 
-		expect(consumers.filter(({ code }) => STEP_VARIANT.test(code)).map(({ file }) => file)).toEqual(
-			[],
-		)
+		expect(
+			consumers.filter(({ code }) => STEP_VARIANT.test(code)).map(({ file }) => file),
+			'Tailwind writes no CSS for a step variant such as density-md:p-3. Write a stepped class, such as density-p-[1,2,3,4,5]',
+		).toEqual([])
 	})
 
 	it('finds a step variant, and no stepped class', () => {
@@ -446,7 +462,10 @@ const BACKDROP_DENSITY = /(?<![\w-])backdrop:[^\s'"`]*?density-/
 
 describe('density after backdrop', () => {
 	it('no source file puts a density class after the backdrop variant', () => {
-		expect(filesMatching(BACKDROP_DENSITY)).toEqual([])
+		expect(
+			filesMatching(BACKDROP_DENSITY),
+			'put no density class after backdrop:, because ::backdrop does not inherit the step before Chrome 122',
+		).toEqual([])
 	})
 })
 
@@ -483,8 +502,7 @@ const STEP_READ = /\buse(?:Density)?Step\b/
 // surface that portals goes through `PortalHost`, and writes no scope of its own.
 
 const SCOPE_READERS = [
-	'primitives/density/context.ts',
-	'primitives/density/index.ts',
+	'primitives/density/context.tsx',
 	'primitives/density/use-density-scale.ts',
 	'primitives/density/use-density-step.ts',
 	'primitives/portal/portal-host.tsx',
@@ -494,10 +512,16 @@ const SCOPE_READ = /\buseDensityScope\b/
 
 describe('density readers', () => {
 	it('only the listed files read the density step in JS', () => {
-		expect(filesMatching(STEP_READ)).toEqual(STEP_READERS)
+		expect(
+			filesMatching(STEP_READ),
+			'a JS read of the step paints md on the server and in the hydration render. Write the step in a stepped class, or add a read after mount to STEP_READERS with its reason',
+		).toEqual(STEP_READERS)
 	})
 
 	it('only the portal host reads the nearest density scope', () => {
-		expect(filesMatching(SCOPE_READ)).toEqual(SCOPE_READERS)
+		expect(
+			filesMatching(SCOPE_READ),
+			'only PortalHost and the density primitive read the density scope. A surface that portals goes through PortalHost',
+		).toEqual(SCOPE_READERS)
 	})
 })

@@ -12,7 +12,11 @@ export type LinkProps = {
 /** The framework link component an app registers, or the `'a'` fallback. */
 export type LinkComponent = ComponentType<LinkProps> | 'a'
 
-/** Value carried by `LinkContext`: the registered link component. */
+/**
+ * Value carried by `LinkContext`: the registered link component.
+ *
+ * @internal
+ */
 export type LinkContextValue = {
 	component: LinkComponent
 }
@@ -25,7 +29,9 @@ const link = createContext<LinkContextValue>('Link', { default: { component: 'a'
  * `components/link`; `<UIProvider>` (which registers it) lives in
  * `providers/ui`. Primitives consume the context to render links without
  * depending on either. Defaults to the plain `'a'` element outside any
- * provider.
+ * provider. An app registers its link with the `link` prop of `UIProvider`.
+ *
+ * @internal
  */
 export const LinkContext = link[0]
 

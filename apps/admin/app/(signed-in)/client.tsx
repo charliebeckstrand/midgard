@@ -9,7 +9,7 @@ import {
 import type { User } from 'auth'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
-import { type ReactNode, use } from 'react'
+import type { ReactNode } from 'react'
 import { SignOutMenuItem } from 'shared/auth'
 import { Avatar } from 'ui/avatar'
 import { Button } from 'ui/button'
@@ -23,7 +23,7 @@ import {
 import { Link } from 'ui/link'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from 'ui/menu'
 import { NavBar } from 'ui/nav'
-import { OffcanvasContext } from 'ui/primitives/offcanvas'
+import { useOffcanvasClose } from 'ui/primitives/offcanvas'
 import { AppearanceSettings, AppearanceSidebarField } from 'ui/providers/appearance'
 import { UIProvider } from 'ui/providers/ui'
 import {
@@ -179,18 +179,18 @@ function HeaderShell({ user, children }: { user: User; children: ReactNode }) {
  * each other page.
  *
  * @internal
- * @remarks The link is not a `SidebarItem`, so it closes the drawer itself, as
- * a press on an item does.
+ * @remarks The link is not a `SidebarItem`, so it closes the drawer itself,
+ * with the rule of an item.
  */
 function SidebarBrand({ current }: { current: boolean }) {
-	const offcanvas = use(OffcanvasContext)
+	const closeOffcanvas = useOffcanvasClose()
 
 	return (
 		<Link
 			href="/"
 			aria-current={current ? 'page' : undefined}
 			className="flex"
-			onClick={() => offcanvas?.close()}
+			onClick={closeOffcanvas}
 		>
 			<Text as="span" tone={current ? 'default' : 'muted'} className="font-black text-lg">
 				Admin

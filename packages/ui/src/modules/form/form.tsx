@@ -111,12 +111,13 @@ export type FormProps<T extends Record<string, unknown>> = {
  * this form: a filter bar in the form holds its own fields, so it stays live,
  * but it keeps each lock scope around it.
  *
- * A native field reads no lock scope, so the form locks it from the DOM. Each
- * `<input>`, `<select>`, and `<textarea>` that the `<form>` owns refuses an
- * edit. The form cancels the edit, or puts back the value of the field at the
- * start of the submit. No handler of the app sees the refused edit. A
- * native field in a portal is outside the `<form>`, so it stays live, and so
- * does a field that mounts during the submit.
+ * A native field reads no lock scope, so the lock scope of the form locks it
+ * from the DOM (`useControlNativeLock`). Each `<input>`, `<select>`, and
+ * `<textarea>` in the `<form>` refuses an edit, unless a nested scope with its
+ * own element holds it, such as a filter bar. The lock cancels the edit, or
+ * puts back the last value of the field. No handler of the app sees the
+ * refused edit. A native field in a portal is outside the `<form>`, so it
+ * stays live.
  *
  * The `<form>` sets `noValidate`, so a native constraint such as `type="url"` or
  * `required` never stops a submit before the validators run. Otherwise the

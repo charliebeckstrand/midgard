@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react'
 import { cn } from 'ui/core'
-import { useLink } from 'ui/primitives/link'
 import { MotionRoot } from 'ui/primitives/motion'
+import { useLink } from 'ui/providers/ui'
 import * as m from '../../primitives/motion/motion-elements.ts'
 import { ugoki } from '../../recipes/kiso/index.ts'
 

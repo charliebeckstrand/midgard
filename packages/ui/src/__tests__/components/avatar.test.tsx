@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Avatar, AvatarGroup, AvatarSkeleton } from '../../components/avatar'
-import { Density, useDensityStep } from '../../primitives/density'
+import { useDensityStep } from '../../primitives/density'
+import { Density } from '../../primitives/density/context'
 import { LocaleProvider } from '../../providers/locale'
 import { allBySlot, bySlot, getSlot, renderUI, screen } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'

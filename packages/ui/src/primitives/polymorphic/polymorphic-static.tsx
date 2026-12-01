@@ -1,5 +1,5 @@
 import type { ComponentProps, ElementType, ReactElement, Ref, RefCallback } from 'react'
-import { Density } from '../density'
+import { Density } from '../density/context'
 import type { LinkProps } from '../link/context'
 import { resolveLinkRel } from '../link/link-rel'
 import { mergePolymorphicRenderProps } from './polymorphic-render-props'

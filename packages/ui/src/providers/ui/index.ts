@@ -1,5 +1,5 @@
 export type { CurrentPathMatch } from '../../primitives/current/context'
 export type { GlyphIconName, GlyphIcons } from '../../primitives/glyph/types'
-export { useLink } from '../../primitives/link'
+export { useLink } from '../../primitives/link/context'
 export { type PortalContainer, usePortalContainer } from '../../primitives/portal/context'
 export { UIProvider, type UIProviderProps } from './ui'
