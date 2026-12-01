@@ -473,15 +473,7 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 	// the start where the editor puts its caret. Each is the first render of the
 	// field, so the doc of the first value serves them, and the reader keeps one
 	// identity for the mount. The buttons of the render share one doc.
-	const [startActive] = useState(() => {
-		let doc: WysiwygDocNode | undefined
-
-		return (action: WysiwygAction) => {
-			doc ??= markdownDoc(value, ranges)
-
-			return docActive(doc, action)
-		}
-	})
+	const [startActive] = useState(() => startReader(value, ranges))
 
 	const context = useMemo<WysiwygContextValue>(
 		() => ({
@@ -607,6 +599,20 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 			</div>
 		</WysiwygContext>
 	)
+}
+
+/**
+ * Reads whether an action is on at the start of the doc of `value`. The doc is
+ * made on the first read, and the later reads share it.
+ */
+function startReader(value: string, ranges: readonly MarkdownRange[]) {
+	let doc: WysiwygDocNode | undefined
+
+	return (action: WysiwygAction) => {
+		doc ??= markdownDoc(value, ranges)
+
+		return docActive(doc, action)
+	}
 }
 
 /** The custom properties of the field: its minimum rows and its placeholder text. */
