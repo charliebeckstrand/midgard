@@ -40,9 +40,10 @@ function matchMarker(pageNumber: number, descriptionId: string) {
  * that resizes it. A tile with a search match shows a badge with the number of
  * matches after its page number.
  *
- * @remarks Renders nothing when there are no pages and no load is in progress
- * or about to start. On the server and before the load, the rail shows its
- * loading tiles, so the first paint has the layout of the loaded viewer. The
+ * @remarks Renders nothing when there are no pages, no load is in progress
+ * or about to start, and no load failed. On the server and before the load, the rail shows its
+ * loading tiles, so the first paint has the layout of the loaded viewer. After a load that
+ * failed, the tiles stay and stop their pulse, so the failure keeps that layout. The
  * desktop sidebar collapses via the toolbar toggle (`sidebarOpen`), sliding
  * off-canvas while staying mounted for the transition. When collapsed it is
  * `inert` and `aria-hidden`, off the tab order and a11y tree. Once the slide
@@ -62,6 +63,7 @@ export function PdfViewerThumbnails() {
 		goToPage,
 		loading,
 		pending,
+		error,
 		railed,
 		offcanvas,
 		sidebarOpen,
@@ -120,7 +122,12 @@ export function PdfViewerThumbnails() {
 	// `pending` is the render before the load starts, which is also the server render.
 	const opening = loading || pending
 
-	if (pages.length === 0 && !opening) return null
+	if (pages.length === 0 && !opening && !error) return null
+
+	// A failure holds its tiles still, also while a retry runs, as the page holds its failure.
+	let placeholders: 'pulse' | 'still' | null = opening ? 'pulse' : null
+
+	if (error) placeholders = 'still'
 
 	return (
 		<>
@@ -141,7 +148,7 @@ export function PdfViewerThumbnails() {
 						</div>
 						<PdfViewerThumbnailList
 							items={thumbnails}
-							loading={opening}
+							placeholders={placeholders}
 							defaultRatio={reservedRatio}
 							safePage={safePage}
 							goToPage={goToPage}
@@ -171,7 +178,7 @@ export function PdfViewerThumbnails() {
 					<SheetBody>
 						<PdfViewerThumbnailList
 							items={thumbnails}
-							loading={opening}
+							placeholders={placeholders}
 							defaultRatio={reservedRatio}
 							safePage={safePage}
 							goToPage={goToPage}

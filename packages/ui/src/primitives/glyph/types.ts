@@ -47,6 +47,7 @@ export type GlyphIconName =
 	| 'ExternalLink'
 	| 'Eye'
 	| 'EyeOff'
+	| 'FileExclamationPoint'
 	| 'GripVertical'
 	| 'Group'
 	| 'Heading1'

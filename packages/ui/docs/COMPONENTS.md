@@ -173,11 +173,13 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > `PdfViewer` reserves a page of `pageSize`, a `PdfViewerPageSize` in points, until it knows the size of the page. The default is US Letter. The server cannot read the size from the file. A consumer that knows the size of its documents gives it. The first paint then has the box of the opened document.
 
+> `fitToWidth` adds a Fit to width button to the toolbar of `PdfViewer`, after Reset zoom. A press sets the zoom to 100% and makes the page as wide as the viewport. The height of the viewer does not change. Reset zoom sets the fit of `fit` again.
+
 > `PdfViewer` searches the OCR text that `data` gives, as `PdfViewerTextItem` runs. The toolbar then has a Search control. `search` turns it off, or sets the color of the matches and the page turn, through `PdfViewerSearchOptions`.
 
 > The page of `PdfViewer` is an image, so the text of the page on screen follows it as visually hidden text, for a screen reader. The text comes from the runs of `data` on that page. A page with no run in `data` takes the text that pdf.js reads off a `src` document. A scan with no `data` has no text.
 
-> `PdfViewer` shows its toolbar while a `src` opens and after the document opens with a page. A load that failed and a document with no page show the message of the pane and no toolbar. A visually hidden status says "Loading PDF" while a `src` opens. When the document is ready, it says "Page X of Y", and again on each page turn. A failed load speaks through its alert.
+> `PdfViewer` shows its toolbar while a `src` opens, after the document opens with a page, and after a load that failed. A failure keeps the layout of the viewer. The toolbar stays with its controls disabled, and the rail keeps its tiles still. The frame of the page shows why the load failed, with a Try again button. A document with no page shows the message of the pane and no toolbar. A visually hidden status says "Loading PDF" while a `src` opens. When the document is ready, it says "Page X of Y", and again on each page turn. A failed load speaks through its alert.
 
 > The thumbnail rail of `PdfViewer` opens 240px wide. A splitter named "Resize thumbnails" on its end edge resizes it from 160px to 320px, by a drag or by the arrow keys. A double-click sets 240px again, unless its second press dragged. The rail is one Tab stop on the current page, and the arrow keys move between the pages. A `src` document renders each thumbnail for the widest rail, so a thumbnail is sharp at each width.
 

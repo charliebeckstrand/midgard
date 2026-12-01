@@ -9,6 +9,7 @@ import { k } from '../../recipes/kata/pdf-viewer'
 import { usePdfViewerContext, usePdfViewerMagnifierContext } from './context'
 import { hasRaster } from './pdf-viewer-document-cache'
 import { PdfViewerHighlights } from './pdf-viewer-highlights'
+import { PdfViewerLoadFailure } from './pdf-viewer-load-failure'
 import { PdfViewerMagnifier } from './pdf-viewer-magnifier'
 import { pageLabel, pdfViewerMessages } from './pdf-viewer-messages'
 import { PdfViewerPageImage } from './pdf-viewer-page-image'
@@ -30,10 +31,11 @@ function statusText(
 /**
  * Renders the pane of the viewer. With a page frame, the pane holds the scroll
  * box, and the scroll box holds the active page image. Without a frame, the
- * pane holds an error message or an empty state. A page shows as soon as its
+ * pane holds the empty state of a document with no page. A page shows as soon as its
  * raster lands: an image, or a bitmap on a canvas ({@link PdfViewerPageImage}).
  * A page that has not rendered yet shows the loading placeholder in the frame
- * of the page. The highlight overlay sits over the image, sharing its frame and
+ * of the page. A load that failed shows its failure state in the frame
+ * ({@link PdfViewerLoadFailure}). The highlight overlay sits over the image, sharing its frame and
  * its transform.
  *
  * @remarks CSS sizes the page, so the server paints it at its final size. With a frame, the
@@ -46,7 +48,7 @@ function statusText(
  * A visually hidden live region announces "Loading PDF" while a document loads, and
  * "Page X of Y" when it is ready and on navigation. The text of the page follows the image, visually hidden, for a screen reader
  * (`usePdfViewerPageText`). While the page overflows the viewport, the viewport is a tab
- * stop, so a keyboard user can scroll it. Errors render in a `role="alert"`; loading shows an
+ * stop, so a keyboard user can scroll it. A failure speaks through its `role="alert"`; loading shows an
  * `aria-label`'d placeholder.
  * @internal
  */
@@ -61,8 +63,11 @@ export function PdfViewerViewport() {
 		loading,
 		pending,
 		error,
+		retry,
+		retrying,
+		documentSrc,
 		visible,
-		fit,
+		zoom,
 		onImageLoad,
 		pageText,
 	} = usePdfViewerContext()
@@ -92,7 +97,9 @@ export function PdfViewerViewport() {
 
 	const composedFrameRef = useComposedRefs(setReference, frameRef)
 
-	const { viewport } = k({ fit })
+	// The gutter follows the fit of the page, because the fit-to-width button can give the page
+	// a width fit in a viewer whose own `fit` is `'page'`.
+	const { viewport } = k({ fit: zoom.fit })
 
 	/*
 	 * The frame is there from the first paint of a page that is on the way: while the document
@@ -100,23 +107,28 @@ export function PdfViewerViewport() {
 	 * lands. Thus the frame gives the cache the width of the page before the first raster lands,
 	 * and the sharp raster comes before the neighbors. `pending` covers the render before the
 	 * load starts, on the server and on a cold `src`. Without it, that render shows the empty
-	 * state for one frame. A failed load shows its message, unless a page has its raster.
+	 * state for one frame.
 	 *
-	 * Only a frame needs the pane to be a size container that the scroll box fills. A message
-	 * sits in the pane, and the pane grows to its height. A size container cannot.
+	 * A failed load keeps the frame, and its failure state takes the place of the page that did
+	 * not come. The frame has the reserved size of the page while the document loads, so the
+	 * change from the loading page to the failure moves nothing. A page that has its raster
+	 * stays on screen after a later failure.
+	 *
+	 * Only a frame needs the pane to be a size container that the scroll box fills. The message
+	 * of a document with no page sits in the pane, and the pane grows to its height. A size
+	 * container cannot.
 	 */
-	const pageExpected = loading || pending || !!activePage
+	const framed = loading || pending || !!activePage || !!error
 
-	const framed = hasRaster(activePage) || (!error && pageExpected)
-
-	// With no page to frame, the viewport says why: the load failed, or the
-	// document has no page.
-	const empty = error ? (
-		<div role="alert" className={k().viewport.page.empty}>
-			{intl.formatMessage(pdfViewerMessages.loadFailed, { message: error.message })}
-		</div>
+	// What the frame holds until the raster of the page lands: the failure, else the loading
+	// placeholder.
+	const standIn = error ? (
+		<PdfViewerLoadFailure error={error} src={documentSrc} retry={retry} retrying={retrying} />
 	) : (
-		<div className={k().viewport.page.empty}>{intl.formatMessage(pdfViewerMessages.noPages)}</div>
+		<output
+			aria-label={intl.formatMessage(pdfViewerMessages.loading)}
+			className={k().viewport.page.placeholder}
+		/>
 	)
 
 	return (
@@ -160,10 +172,7 @@ export function PdfViewerViewport() {
 								<PdfViewerMagnifier />
 							</>
 						) : (
-							<output
-								aria-label={intl.formatMessage(pdfViewerMessages.loading)}
-								className={k().viewport.page.placeholder}
-							/>
+							standIn
 						)}
 					</div>
 					{/* The text of the page, after its image in the reading order, so a screen reader
@@ -176,7 +185,9 @@ export function PdfViewerViewport() {
 					)}
 				</div>
 			) : (
-				empty
+				<div className={k().viewport.page.empty}>
+					{intl.formatMessage(pdfViewerMessages.noPages)}
+				</div>
 			)}
 		</div>
 	)

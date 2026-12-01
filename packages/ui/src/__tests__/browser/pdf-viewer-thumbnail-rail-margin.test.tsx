@@ -26,7 +26,7 @@ describe('pdf viewer thumbnail rail (real browser)', () => {
 			<div style={{ display: 'flex', flexDirection: 'column', width: 240, height: 450 }}>
 				<PdfViewerThumbnailList
 					items={items}
-					loading={false}
+					placeholders={null}
 					safePage={1}
 					goToPage={() => {}}
 					scrollCurrentIntoView={null}
