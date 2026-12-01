@@ -2,7 +2,7 @@ import type { Mark, MarkType, Node, Slice } from 'prosemirror-model'
 import type { MarkdownRange } from '../../../../components/markdown/markdown-ranges'
 import { getOrCompute } from '../../../../utilities/get-or-compute'
 import { schema } from '../wysiwyg-schema'
-import { markdownDoc } from './doc'
+import { markdownDoc, type WysiwygDocMark } from './doc'
 
 /**
  * The Markdown of a doc, in one normal form: `**strong**`, `*em*`,
@@ -157,14 +157,18 @@ const written = new WeakMap<Node, string>()
  * The Markdown of a block, from {@link written} when the walk writes no edge
  * marks and the block takes its usual marker. The edge marks of a doc depend
  * on all of its text, so a block with them is written each time. A list with
- * the other marker is rare, and the blocks in it still come from the cache.
+ * another marker is rare, and the blocks in it still come from the cache.
  *
  * @internal
  */
-function cachedBlock(node: Node, alternate: boolean, ranges: RangeMarks | undefined): string {
-	if (ranges || alternate) return block(node, alternate, ranges)
+function cachedBlock(
+	node: Node,
+	marker: string | undefined,
+	ranges: RangeMarks | undefined,
+): string {
+	if (ranges || marker) return block(node, marker, ranges)
 
-	return getOrCompute(written, node, (key) => block(key, false, undefined))
+	return getOrCompute(written, node, (key) => block(key, undefined, undefined))
 }
 
 /**
@@ -174,30 +178,86 @@ function cachedBlock(node: Node, alternate: boolean, ranges: RangeMarks | undefi
  * @internal
  */
 function blocks(container: Node, tight: boolean, ranges: RangeMarks | undefined): string {
-	const out: string[] = []
-
-	// Two lists of the same kind side by side would join into one list, so the
-	// second takes the other marker. A block that writes nothing is not between
-	// them.
-	let previous: Node | null = null
-
-	let alternate = false
+	const children: Node[] = []
 
 	container.forEach((node) => {
-		const other = previous?.type === node.type && isList(node) ? !alternate : false
+		children.push(node)
+	})
 
-		const text = cachedBlock(node, other, ranges)
+	const out: string[] = []
+
+	let previous: string | undefined
+
+	children.forEach((node, index) => {
+		const marker = isList(node)
+			? listMarker(node, previous, rawMarker(nextBlock(children, index)))
+			: undefined
+
+		const text = cachedBlock(node, marker, ranges)
 
 		if (text === '') return
 
-		previous = node
-
-		alternate = other
+		previous = isList(node) ? (marker ?? MARKERS.get(node.type)?.[0]) : rawMarker(node)
 
 		out.push(text)
 	})
 
 	return out.join(tight ? '\n' : '\n\n')
+}
+
+/**
+ * The characters that end the marker of an item, by the type of the list. The
+ * first is the usual marker.
+ *
+ * @internal
+ */
+const MARKERS = new Map([
+	[schema.nodes.bullet_list, ['-', '*', '+']],
+	[schema.nodes.ordered_list, ['.', ')']],
+])
+
+/**
+ * The marker of a list, or `undefined` for its usual marker. Two lists with the
+ * same marker side by side join into one list. Thus a list takes a marker that
+ * is not the marker of the block before it or after it. A `raw` block can be a
+ * list, such as a task list.
+ *
+ * @internal
+ */
+function listMarker(
+	node: Node,
+	previous: string | undefined,
+	next: string | undefined,
+): string | undefined {
+	const markers = MARKERS.get(node.type) ?? []
+
+	const free = markers.find((marker) => marker !== previous && marker !== next)
+
+	return free === markers[0] ? undefined : free
+}
+
+/**
+ * The block after the block at `index` that writes text. A block that writes
+ * nothing is not between them.
+ *
+ * @internal
+ */
+function nextBlock(children: readonly Node[], index: number): Node | undefined {
+	return children.slice(index + 1).find((node) => cachedBlock(node, undefined, undefined) !== '')
+}
+
+/**
+ * The character that ends the marker of the first item of a `raw` block that
+ * is a list, or `undefined`.
+ *
+ * @internal
+ */
+function rawMarker(node: Node | undefined): string | undefined {
+	if (node?.type !== schema.nodes.raw) return undefined
+
+	const found = /^ {0,3}(?:([-*+])|\d{1,9}([.)]))(?:[ \t]|$)/.exec(node.attrs.source)
+
+	return found?.[1] ?? found?.[2]
 }
 
 /** @internal */
@@ -213,7 +273,7 @@ function isList(node: Node): boolean {
  *
  * @internal
  */
-function block(node: Node, alternate: boolean, ranges: RangeMarks | undefined): string {
+function block(node: Node, marker: string | undefined, ranges: RangeMarks | undefined): string {
 	switch (node.type.name) {
 		case 'paragraph':
 			return inline(node, ranges)
@@ -239,9 +299,9 @@ function block(node: Node, alternate: boolean, ranges: RangeMarks | undefined): 
 						.join('\n')
 		}
 		case 'bullet_list':
-			return list(node, ranges, () => (alternate ? '* ' : '- '))
+			return list(node, ranges, () => `${marker ?? '-'} `)
 		case 'ordered_list':
-			return list(node, ranges, (index) => `${node.attrs.start + index}${alternate ? ')' : '.'} `)
+			return list(node, ranges, (index) => `${node.attrs.start + index}${marker ?? '.'} `)
 		case 'code_block':
 			return node.textContent === '' ? '' : fenced(node.textContent, node.attrs.lang)
 		case 'horizontal_rule':
@@ -266,7 +326,9 @@ function list(
 	ranges: RangeMarks | undefined,
 	marker: (index: number) => string,
 ): string {
-	const tight: boolean = node.attrs.tight
+	// A block that cannot interrupt a paragraph continues it on the next line,
+	// so an item that holds one after a paragraph makes the list loose.
+	const tight: boolean = node.attrs.tight && !someChild(node, joinsParagraph)
 
 	const items: string[] = []
 
@@ -291,6 +353,94 @@ function list(
 	})
 
 	return empty ? '' : items.join(tight ? '\n' : '\n\n')
+}
+
+/** Whether a child of `node` passes `test`. @internal */
+function someChild(node: Node, test: (child: Node) => boolean): boolean {
+	let found = false
+
+	node.forEach((child) => {
+		found ||= test(child)
+	})
+
+	return found
+}
+
+/**
+ * Whether a list item holds two blocks that the reader joins when they are on
+ * lines side by side. The line after a paragraph continues it, unless it
+ * starts a block that can interrupt a paragraph ({@link interruptsParagraph}).
+ * The reader can take each line after a quote or a `raw` block, such as HTML,
+ * into it. `marked` 18 also throws on some lines after a quote in a list
+ * item, such as the line after `> 0. a`. The paragraph, the quote, or the
+ * `raw` block can be the last block of a list.
+ *
+ * @internal
+ */
+function joinsParagraph(item: Node): boolean {
+	let previous: Node | null = null
+
+	let found = false
+
+	item.forEach((child) => {
+		// A block that writes nothing is not between two blocks.
+		if (cachedBlock(child, undefined, undefined) === '') return
+
+		found ||= previous !== null && joins(previous, child)
+
+		previous = child
+	})
+
+	return found
+}
+
+/** Whether `next` on the line after `previous` joins it. @internal */
+function joins(previous: Node, next: Node): boolean {
+	const { paragraph, raw, blockquote } = schema.nodes
+
+	const last = lastBlock(previous)
+
+	if (last.type === raw || last.type === blockquote) return true
+
+	return last.type === paragraph && !interruptsParagraph(next)
+}
+
+/**
+ * Whether a block can interrupt a paragraph on the line after it. A paragraph,
+ * a `raw` block, an ordered list that does not start at 1, and a list that
+ * opens with an empty item cannot.
+ *
+ * @internal
+ */
+function interruptsParagraph(node: Node): boolean {
+	const { paragraph, raw, ordered_list } = schema.nodes
+
+	if (node.type === paragraph || node.type === raw) return false
+
+	if (node.type === ordered_list && node.attrs.start !== 1) return false
+
+	return !isList(node) || !node.firstChild || blocks(node.firstChild, true, undefined) !== ''
+}
+
+/**
+ * The block that writes the last line of a block: the block itself, or the
+ * last block of the last item of a list. A block that writes nothing does not
+ * count.
+ *
+ * @internal
+ */
+function lastBlock(node: Node): Node {
+	if (isList(node)) return node.lastChild ? lastBlock(node.lastChild) : node
+
+	if (node.type !== schema.nodes.list_item) return node
+
+	let last: Node | null = null
+
+	node.forEach((child) => {
+		if (cachedBlock(child, undefined, undefined) !== '') last = child
+	})
+
+	return last ? lastBlock(last) : node
 }
 
 /**
@@ -324,16 +474,20 @@ function longestRun(text: string, char: string): number {
 type Item = { node: Node; marks: readonly Mark[] }
 
 /**
- * The state of the walk over a textblock: whether the next text starts a
- * line, where a block marker would count, the edge marks of the ranges, and
- * each bare URL that the walk wrote, by its offset in the output.
+ * The state of the walk over a textblock. `start` tells whether the next text
+ * starts a line, where a block marker would count. `link` tells whether the
+ * walk is in the text of a link. `links` counts the links that the walk
+ * wrote. `urls` holds each bare URL with its offset in the output and the
+ * index of its link.
  *
  * @internal
  */
 type Line = {
 	start: boolean
+	link: boolean
 	ranges: RangeMarks | undefined
-	urls: { at: number; url: string }[]
+	links: number
+	urls: { at: number; url: string; link: number }[]
 }
 
 /**
@@ -346,11 +500,16 @@ type Line = {
  * @internal
  */
 function inline(textblock: Node, ranges: RangeMarks | undefined): string {
-	const items: Item[] = []
+	const children: Node[] = []
 
 	textblock.forEach((node) => {
-		items.push({ node, marks: node.marks })
+		children.push(node)
 	})
+
+	const items: Item[] = children.map((node, index) => ({
+		node,
+		marks: node.type === schema.nodes.hard_break ? breakMarks(children, index) : node.marks,
+	}))
 
 	for (;;) {
 		let last = items.length - 1
@@ -362,7 +521,7 @@ function inline(textblock: Node, ranges: RangeMarks | undefined): string {
 		items.length = last
 	}
 
-	const line: Line = { start: true, ranges, urls: [] }
+	const line: Line = { start: true, link: false, ranges, links: 0, urls: [] }
 
 	let out = run(items, line)
 
@@ -370,10 +529,10 @@ function inline(textblock: Node, ranges: RangeMarks | undefined): string {
 	// its last characters, such as a period. That text is known only after the
 	// walk, so the URL then takes angle brackets where the reader would not
 	// read it back. The last URL goes first, so the offsets of the others stay.
-	for (const { at, url } of line.urls.reverse()) {
+	for (const { at, url, link } of line.urls.reverse()) {
 		const end = at + url.length
 
-		if (!holdsLink(word(out.slice(0, at), url, out.slice(end), ranges), url)) {
+		if (!readsLink(plain(out, ranges), link, url)) {
 			out = `${out.slice(0, at)}<${url}>${out.slice(end)}`
 		}
 	}
@@ -382,45 +541,113 @@ function inline(textblock: Node, ranges: RangeMarks | undefined): string {
 }
 
 /**
- * The word of a bare URL: the URL with the text before it back to the last
- * white space and the text after it up to the first white space, because
- * white space ends a URL. The edge marks of the ranges go, because they go
- * before the Markdown is read.
+ * The written text without the edge marks of the ranges, which go before the
+ * Markdown is read.
  *
  * @internal
  */
-function word(before: string, url: string, after: string, ranges: RangeMarks | undefined): string {
-	const plain = (text: string) =>
-		ranges ? text.replaceAll(ranges.open, '').replaceAll(ranges.close, '') : text
-
-	const head = plain(before).match(/\S*$/)?.[0] ?? ''
-
-	const tail = plain(after).match(/^\S*/)?.[0] ?? ''
-
-	return head + url + tail
+function plain(text: string, ranges: RangeMarks | undefined): string {
+	return ranges ? text.replaceAll(ranges.open, '').replaceAll(ranges.close, '') : text
 }
 
 /**
- * Whether the parser reads a text of `url` as a link to `url` with no title
- * in a source.
+ * Whether the parser reads link number `index` of the inline Markdown of a
+ * textblock as a bare `url`. That is a text of `url` with no other mark, and
+ * its link goes to `url` with no title. The links count in the order of the source. A run
+ * of text with one link mark is one link.
+ *
+ * @internal
+ */
+function readsLink(source: string, index: number, url: string): boolean {
+	const runs: { text: string; mark: WysiwygDocMark; bare: boolean }[] = []
+
+	let previous: WysiwygDocMark | undefined
+
+	for (const node of markdownDoc(source).content?.[0]?.content ?? []) {
+		const mark = node.marks?.find((each) => each.type === 'link')
+
+		const last = runs.at(-1)
+
+		if (mark && last && previous && sameLink(previous, mark)) {
+			last.text += node.text ?? ''
+
+			last.bare &&= node.marks?.length === 1
+		} else if (mark) {
+			runs.push({ text: node.text ?? '', mark, bare: node.marks?.length === 1 })
+		}
+
+		previous = mark
+	}
+
+	const run = runs[index]
+
+	return (
+		run?.bare === true && run.text === url && run.mark.attrs?.href === url && !run.mark.attrs.title
+	)
+}
+
+/** Whether two link marks of a doc are the same link. @internal */
+function sameLink(a: WysiwygDocMark, b: WysiwygDocMark): boolean {
+	return a.attrs?.href === b.attrs?.href && a.attrs?.title === b.attrs?.title
+}
+
+/**
+ * The marks of the line break at `index` in `children`. These are the marks
+ * that the inline nodes on both sides of it share, and its own range. The
+ * parse gives a break no mark. Thus a mark of a break counts only where it
+ * joins the text on both sides into one span. At the edge of a span, the
+ * backslash of the break would escape the delimiter after it.
+ *
+ * @internal
+ */
+function breakMarks(children: readonly Node[], index: number): readonly Mark[] {
+	const isText = (node: Node) => node.type !== schema.nodes.hard_break
+
+	const before = children.slice(0, index).findLast(isText)
+
+	const after = children.slice(index + 1).find(isText)
+
+	const shared =
+		before && after
+			? before.marks.filter((mark) => mark.type !== schema.marks.range && mark.isInSet(after.marks))
+			: []
+
+	const range = schema.marks.range.isInSet(children[index]?.marks ?? [])
+
+	return range ? range.addToSet(shared) : shared
+}
+
+/**
+ * Whether the parser reads the first link in a source as a text of `url` that
+ * links to `url` with no title. A later link to `url`, such as a link in the
+ * text after the URL, does not count.
  *
  * @internal
  */
 function holdsLink(source: string, url: string): boolean {
 	const content = markdownDoc(source).content?.[0]?.content ?? []
 
-	return content.some((node) => {
-		const mark = node.marks?.length === 1 ? node.marks[0] : undefined
+	const first = content.find((node) => node.marks?.some((mark) => mark.type === 'link'))
 
-		return (
-			node.text === url && mark?.type === 'link' && mark.attrs?.href === url && !mark.attrs.title
-		)
-	})
+	const mark = first?.marks?.length === 1 ? first.marks[0] : undefined
+
+	return (
+		first?.text === url && mark?.type === 'link' && mark.attrs?.href === url && !mark.attrs.title
+	)
 }
 
-/** Whether a node is text of white space alone. @internal */
+/**
+ * Whether a node is text of white space alone. Code of white space is not
+ * blank, because a message shows its code span.
+ *
+ * @internal
+ */
 function isBlank(node: Node | undefined): boolean {
-	return node?.isText === true && (node.text ?? '').trim() === ''
+	return (
+		node?.isText === true &&
+		(node.text ?? '').trim() === '' &&
+		!schema.marks.code.isInSet(node.marks)
+	)
 }
 
 /**
@@ -447,34 +674,21 @@ function run(items: readonly Item[], line: Line): string {
 			continue
 		}
 
-		let end = index + 1
-
-		while (end < items.length && items[end]?.marks[0]?.eq(mark)) end++
+		const end = spanEnd(items, index, mark)
 
 		const inner = items.slice(index, end).map((each) => ({ ...each, marks: each.marks.slice(1) }))
 
 		const url = bareUrl(mark, inner)
 
-		if (url !== undefined) {
-			line.start = false
+		// A link is the outermost mark, so this walk is the walk of the whole
+		// textblock, and its links are in the order of the output.
+		const link = mark.type === schema.marks.link ? line.links++ : -1
 
-			// A link is one atom.
-			const written = atomPiece(inner, url, line)
+		const written =
+			url === undefined ? span(mark, inner, line) : bareLink(inner, url, link, out.length, line)
 
-			// A link is the outermost mark, so this walk is the walk of the whole
-			// textblock, and the offset is in its output.
-			line.urls.push({ at: out.length + written.indexOf(url), url })
-
-			out += written
-
-			index = end
-
-			continue
-		}
-
-		const written = span(mark, inner, line)
-
-		// A `!` directly before the text of a link would make the link an image.
+		// A `!` directly before the text of a link would make the link an image. A
+		// bare URL does not start with `[`, so its offset stays.
 		if (mark.type === schema.marks.link && written.startsWith('[')) {
 			const bang = lastBang(out, line.ranges)
 
@@ -487,6 +701,49 @@ function run(items: readonly Item[], line: Line): string {
 	}
 
 	return out
+}
+
+/** The index after the run of items from `index` that `mark` is outermost on. @internal */
+function spanEnd(items: readonly Item[], index: number, mark: Mark): number {
+	let end = index + 1
+
+	while (end < items.length && items[end]?.marks[0]?.eq(mark)) end++
+
+	return end
+}
+
+/**
+ * The written text of a link that the serializer writes bare, at `offset` in
+ * the output of the textblock. The white space at either end of the text goes
+ * outside the URL, as it goes outside the delimiters of a span (see `span`).
+ * The walk keeps the URL, so {@link inline} can check it after the walk.
+ *
+ * @internal
+ */
+function bareLink(
+	inner: readonly Item[],
+	url: string,
+	link: number,
+	offset: number,
+	line: Line,
+): string {
+	const { lead, trail } = splitSpace(
+		inner
+			.map((each) => each.node.text ?? '')
+			.join('')
+			.replace(/\n/g, ' '),
+	)
+
+	const before = line.start ? '' : lead
+
+	line.start = false
+
+	// A link is one atom.
+	const written = atomPiece(inner, url, line)
+
+	line.urls.push({ at: offset + before.length + written.indexOf(url), url, link })
+
+	return before + written + trail
 }
 
 /**
@@ -518,7 +775,7 @@ function leaf(node: Node, line: Line): string {
 		return node.attrs.source
 	}
 
-	const text = escapeText(node.text ?? '', line.start)
+	const text = escapeText(node.text ?? '', line.start, line.link)
 
 	if (text !== '') line.start = false
 
@@ -543,25 +800,35 @@ function span(mark: Mark, inner: readonly Item[], line: Line): string {
 
 	line.start = false
 
+	const link = line.link
+
+	line.link ||= mark.type === schema.marks.link
+
 	const content = run(inner, line)
+
+	line.link = link
 
 	const { lead, core, trail } = splitSpace(content)
 
-	// Whitespace alone at the start of a line goes, and the line still starts after it.
-	if (core === '') {
-		line.start = before
+	// Whitespace at the start of a line is not text in Markdown (see `escapeText`).
+	const start = (text: string) => (before ? text.replace(/^[^\S\n]+/, '') : text)
 
-		return before ? '' : content
+	// Whitespace alone at the start of a line goes, and the line still starts
+	// after it. A line break stays, and a new line starts after it.
+	if (core === '') {
+		if (!content.includes('\n')) line.start = before
+
+		return start(content)
 	}
 
-	// Whitespace at the start of a line is not text in Markdown (see `escapeText`).
-	return `${before ? '' : lead}${open}${core}${close}${trail}`
+	return `${start(lead)}${open}${core}${close}${trail}`
 }
 
 /**
  * The URL of a link that the serializer writes bare: a web URL that is the
- * text of the link, with no title and no format. A range on it is not a
- * format, so it does not count. The URL must read back as the link in angle
+ * text of the link, with no title and no format. White space at either end of
+ * the text does not count. A range on it is not a format, so it does not
+ * count. The URL must read back as the link in angle
  * brackets, the form that it takes where the text after it would join it
  * (see {@link inline}). Else, it is `undefined`.
  *
@@ -578,17 +845,26 @@ function bareUrl(mark: Mark, inner: readonly Item[]): string | undefined {
 			(each) =>
 				each.node.isText && each.marks.every((inside) => inside.type === schema.marks.range),
 		) &&
-		inner.map((each) => each.node.text).join('') === url &&
+		inner
+			.map((each) => each.node.text)
+			.join('')
+			.trim() === url &&
 		holdsLink(`<${url}>`, url)
 
 	return bare ? url : undefined
 }
 
-/** The white space at the start and at the end of a text, and the text between. @internal */
+/**
+ * The white space and the line breaks at the start and at the end of a
+ * written text, and the text between. A delimiter next to white space does
+ * not count, and the backslash of a break before a delimiter would escape it.
+ *
+ * @internal
+ */
 function splitSpace(text: string): { lead: string; core: string; trail: string } {
-	const lead = text.match(/^\s*/)?.[0] ?? ''
+	const lead = text.match(/^(?:\s|\\\n)*/)?.[0] ?? ''
 
-	const trail = text.slice(lead.length).match(/\s*$/)?.[0] ?? ''
+	const trail = text.slice(lead.length).match(/(?:\s|\\\n)*$/)?.[0] ?? ''
 
 	return { lead, core: text.slice(lead.length, text.length - trail.length), trail }
 }
@@ -615,7 +891,7 @@ function delimiters(mark: Mark): readonly [string, string] {
 	}
 
 	const title = mark.attrs.title
-		? ` "${keepReferences(mark.attrs.title).replace(/[\\"]/g, '\\$&')}"`
+		? ` "${keepReferences(mark.attrs.title).replace(/[\\"()<>`]/g, '\\$&')}"`
 		: ''
 
 	return ['[', `](${destination(mark.attrs.href)}${title})`]
@@ -626,8 +902,11 @@ function delimiters(mark: Mark): readonly [string, string] {
  * punctuation character of a destination or a title, and then decodes its
  * references, so each backslash takes an escape, and so does each `&` that
  * starts a reference. A destination with white space, a parenthesis, or an
- * angle bracket goes in angle brackets, where an angle bracket takes an
- * escape too.
+ * angle bracket goes in angle brackets, where an angle bracket and a
+ * parenthesis take an escape too. A backtick takes an escape, and so does a
+ * parenthesis or an angle bracket of a title. Else `marked` can skip a code
+ * span, a link, or HTML that starts in the destination or the title. The text
+ * after the link then shows its syntax.
  *
  * @internal
  */
@@ -635,8 +914,8 @@ function destination(href: string): string {
 	const text = keepReferences(href)
 
 	return /[\s()<>]/.test(text)
-		? `<${text.replace(/[\\<>]/g, '\\$&')}>`
-		: text.replace(/\\/g, '\\\\')
+		? `<${text.replace(/[\\<>()`]/g, '\\$&')}>`
+		: text.replace(/[\\`]/g, '\\$&')
 }
 
 /**
@@ -675,8 +954,9 @@ function codeSpan(inner: readonly Item[], line: Line): string {
 
 /**
  * One code span. Its backtick run is longer than each run in the code. A space
- * pads the code when it starts or ends with a backtick, or when it starts and
- * ends with a space, because a span strips one space from each end.
+ * pads the code when it starts or ends with a backtick. The reader strips one
+ * space from each end of a span that starts and ends with a space and holds
+ * another character, so a space pads that code too.
  *
  * @internal
  */
@@ -693,7 +973,7 @@ function codeLine(inner: readonly Item[], line: Line): string {
 	const pad =
 		code.startsWith('`') ||
 		code.endsWith('`') ||
-		(code.startsWith(' ') && code.endsWith(' ') && code.trim() !== '')
+		(code.startsWith(' ') && code.endsWith(' ') && /[^ ]/.test(code))
 			? ' '
 			: ''
 
@@ -745,7 +1025,9 @@ function markPiece(mark: Mark, written: string, line: Line): string {
  * Plain text with each character that would read as Markdown escaped. At the
  * start of a line, a block marker, such as `#`, `>`, `-`, or `1.`, is escaped
  * too. So is a run of `-` or `=`, because after a line break it can underline
- * the line before it as a heading, or make a rule.
+ * the line before it as a heading, or make a rule. A `|`, and a `:` or a run
+ * of `-` before a `:` or a `|`, take an escape too. After a line break, each
+ * can start the delimiter row of a table.
  *
  * Whitespace at the start of a line goes. A message does not show it, and no
  * escape keeps it: before a marker, it lets the marker count, and four spaces
@@ -753,22 +1035,33 @@ function markPiece(mark: Mark, written: string, line: Line): string {
  *
  * @internal
  */
-function escapeText(text: string, lineStart: boolean): string {
+function escapeText(text: string, lineStart: boolean, link: boolean): string {
 	let out = text
 		.replace(/\n/g, ' ')
 		.replace(/[\\`*[\]~]/g, '\\$&')
-		.replace(/<(?=[A-Za-z/!?])/g, '\\<')
+		// A `<` can open HTML or an autolink, such as an email address that a
+		// code span ends, and the text after it can be in the next node.
+		.replace(/</g, '\\<')
 		.replace(/&(?=#?\w+;)/g, '\\&')
+		// The reader links a bare URL, a `www.` address, and an email address
+		// in text, so the text of each takes an escape where it starts.
+		.replace(/:(?=\/\/)/g, '\\:')
+		.replace(/www\./g, 'www\\.')
+		.replace(/@(?=[\w-]+(?:\.[\w-]*[A-Za-z0-9])+)/g, '\\@')
 		// An underscore inside a word does not open emphasis, so only one at the
 		// edge of a word needs the escape.
 		.replace(/_/g, (match, at: number, all: string) =>
 			isWordChar(all[at - 1]) && isWordChar(all[at + 1]) ? match : '\\_',
 		)
 
+	// The reader can read `\[a\](b)` in the text of a link as a link in it, and
+	// then the outer link is text.
+	if (link) out = out.replace(/[()]/g, '\\$&')
+
 	if (lineStart) {
 		out = out
 			.replace(/^[ \t]+/, '')
-			.replace(/^>|^(#{1,6}|\+|-+|=+)(?=\s|$)/, '\\$&')
+			.replace(/^>|^\||^:(?=-)|^(#{1,6}|\+|=+)(?=\s|$)|^-+(?=[\s:|]|$)/, '\\$&')
 			.replace(/^(\d{1,9})([.)])(?=\s|$)/, '$1\\$2')
 	}
 

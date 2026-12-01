@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { Node } from 'prosemirror-model'
+import { type Mark, Node } from 'prosemirror-model'
 import { TextSelection } from 'prosemirror-state'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -447,6 +447,110 @@ describe('wysiwyg markdown', () => {
 		])
 
 		expect(serializeMarkdown(doc)).toBe('a')
+	})
+
+	// Cases that the round-trip property test found. Each output reads back as
+	// the doc and reaches a fixed point.
+	describe('output that reads back', () => {
+		const { nodes, marks } = schema
+
+		const text = (value: string, ...set: Mark[]) => schema.text(value, set)
+
+		const paragraph = (...content: Node[]) => nodes.paragraph.create(null, content)
+
+		const item = (...content: Node[]) => nodes.list_item.create(null, content)
+
+		const bullets = (...items: Node[]) => nodes.bullet_list.create(null, items)
+
+		const fromZero = (...items: Node[]) => nodes.ordered_list.create({ start: 0 }, items)
+
+		const link = (href: string, title: string | null = null) => marks.link.create({ href, title })
+
+		const em = marks.em.create()
+
+		it.each<[string, Node[], string]>([
+			[
+				'a line break at the edge of a span',
+				[paragraph(text('a', em), nodes.hard_break.create(null, null, [em]), text('b'))],
+				'*a*\\\nb',
+			],
+			[
+				'text that reads as an address',
+				[paragraph(text('see https://x.io, www.x.io, and a@x.io'))],
+				'see https\\://x.io, www\\.x.io, and a\\@x.io',
+			],
+			[
+				'a link title with a parenthesis and a backtick',
+				[paragraph(text('a', link('/a', '(`)')), text('**b**'))],
+				'[a](/a "\\(\\`\\)")\\*\\*b\\*\\*',
+			],
+			['link text that holds a link', [paragraph(text('[]()', link('/c')))], '[\\[\\]\\(\\)](/c)'],
+			[
+				'a bare URL before a link',
+				[paragraph(text('https://x.io', link('https://x.io')), text('[a]', link('/b', 'c')))],
+				'<https://x.io>[\\[a\\]](/b "c")',
+			],
+			[
+				'a bare URL with white space in its text',
+				[paragraph(text('https://x.io ', link('https://x.io')), text('a'))],
+				'https://x.io a',
+			],
+			['a `<`', [paragraph(text('a <b> c'))], 'a \\<b> c'],
+			[
+				'a table row after a line break',
+				[paragraph(text('a'), nodes.hard_break.create(), text('-:'))],
+				'a\\\n\\-:',
+			],
+			[
+				'code of white space at the end',
+				[paragraph(text('a'), nodes.hard_break.create(), text(' \t ', marks.code.create()))],
+				'a\\\n`  \t  `',
+			],
+			[
+				'two paragraphs in the item of a tight list',
+				[bullets(item(paragraph(text('a')), paragraph(text('b'))))],
+				'- a\n\n  b',
+			],
+			[
+				'a list from 0 after a paragraph in a tight list',
+				[bullets(item(paragraph(text('a')), fromZero(item(paragraph(text('b'))))))],
+				'- a\n\n  0. b',
+			],
+			[
+				'a list with an empty first item after a paragraph in a tight list',
+				[
+					bullets(
+						item(paragraph(text('a')), bullets(item(paragraph()), item(paragraph(text('b'))))),
+					),
+				],
+				'- a\n\n  - \n  - b',
+			],
+			[
+				// `marked` 18 throws on `- a\n  > 0. b\n  c`.
+				'a paragraph after a quote in a tight list',
+				[
+					bullets(
+						item(
+							paragraph(text('a')),
+							nodes.blockquote.create(null, fromZero(item(paragraph(text('b'))))),
+							paragraph(text('c')),
+						),
+					),
+				],
+				'- a\n\n  > 0. b\n\n  c',
+			],
+			[
+				'a list before a task list',
+				[bullets(item(paragraph(text('a')))), nodes.raw.create({ source: '- [ ] task' })],
+				'* a\n\n- [ ] task',
+			],
+		])('writes %s', (_, content, markdown) => {
+			const doc = schema.node('doc', null, content)
+
+			expect(serializeMarkdown(doc)).toBe(markdown)
+
+			expect(roundTrip(markdown)).toBe(markdown)
+		})
 	})
 })
 
