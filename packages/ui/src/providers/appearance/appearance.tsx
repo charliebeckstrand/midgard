@@ -70,9 +70,10 @@ export type AppearanceProviderProps = {
  * `@custom-variant dark (&:where(.dark, .dark *))`. Each choice has a copy in
  * a cookie, so the server writes the classes of the stored theme, density,
  * motion, sidebar, and surfaces on the root before the first paint (`rootMarks` in
- * `ui/server`). With no cookie, the choices apply at hydration. A light
- * theme adds the `light` class, so a `dark` variant can follow the OS while
- * the root has no theme class.
+ * `ui/server`). The root layout does not render these classes, so give `<html>`
+ * the `suppressHydrationWarning` attribute. With no cookie, the choices apply
+ * at hydration. A light theme adds the `light` class, so a `dark` variant can
+ * follow the OS while the root has no theme class.
  *
  * It renders the script of the latin face of the font before its children
  * ({@link FontScript}), so latin text paints in the font from the first paint.

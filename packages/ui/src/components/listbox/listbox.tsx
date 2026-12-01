@@ -219,7 +219,9 @@ export type ListboxProps<T> = ListboxBaseProps & {
  * ArrowUp on the closed trigger opens the panel. A printable key opens it and
  * moves to the first option that matches. The trigger and the panel stamp
  * `data-open` while the panel is open, and the trigger stamps `data-disabled`
- * while it is disabled.
+ * while it is disabled. The listbox puts no value in a native form, so a
+ * native form reset does not change it. The reset of a `<Form>` sets a bound
+ * listbox back to the default of its field.
  */
 export function Listbox<T>({
 	name,

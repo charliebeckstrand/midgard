@@ -221,6 +221,7 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * truncates to one line with a reveal tooltip. At the spark tier the header
 	 * leaves the flow, and shows as a centered overlay on hover or focus. A
 	 * sparkline therefore stays pure marks until a reader asks what it is.
+	 * Escape removes the veil until the chart is neither hovered nor focused.
 	 */
 	title?: string
 	/**
@@ -238,6 +239,10 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * the width that the other content of that parent gives. A categorical
 	 * `legend` at `left` or `right` goes beside the plot only at a frame width of
 	 * 24rem (`@sm`) or more. Below that width, the legend stacks under the plot.
+	 *
+	 * Until the frame measures its width, it paints its shell and the box of
+	 * the plot, with no SVG and no placeholder. The axes and the marks then
+	 * draw, and a chart that animates plays its reveal.
 	 */
 	width?: number
 	/** Frame height in px; wins over `aspectRatio` when set (a free-form fixed height). */
@@ -258,8 +263,9 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 *
 	 * The ratio gives the preferred height. A parent of definite height that is
 	 * shorter caps the chart: the chart stays in the box, and the drawing takes
-	 * the capped height. A taller parent, or a parent of auto height, leaves the
-	 * preferred height. Thus a chart in a box that narrows also gets shorter. Use
+	 * the capped height. The header and the legend keep the layout of the
+	 * preferred height, so the cap does not change them. A taller parent, or a
+	 * parent of auto height, leaves the preferred height. Thus a chart in a box that narrows also gets shorter. Use
 	 * a ratio, not `false`, for a chart in a box of fixed height, such as a
 	 * dashboard tile.
 	 *
@@ -342,6 +348,18 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * the tooltip is `aria-hidden`. A key that moves the cursor onto a
 	 * reference line speaks the label and the value of that line. A pointer
 	 * hover speaks nothing.
+	 *
+	 * The pointer reads each line of the data and each reference line within
+	 * 16 px of it. A line stays in reach 2 px farther out, so a pointer that
+	 * shakes on the edge does not flip the readout. The lines in reach stay lit,
+	 * and the other marks recede. The tooltip reads the category, with a row
+	 * for each reference line in reach. With only lines at a value in reach,
+	 * the tooltip of the first line reads each of them.
+	 *
+	 * Escape closes the pointer readout wherever the focus is (WCAG 1.4.13).
+	 * The readout stays closed until the pointer leaves or reads another
+	 * category, or another cell on a heatmap. Under the click trigger, a click
+	 * on another band opens the readout there.
 	 * @defaultValue true
 	 */
 	tooltip?: boolean | ChartTooltipOptions
@@ -514,6 +532,11 @@ export type CartesianFrameProps = {
 	 * to hold a selection, for example the source of a dashboard cross-filter.
 	 * Each value matches the raw category that `onCategoryClick` reports, as text.
 	 * An empty list, or no list, selects nothing, and each mark reads at full strength.
+	 *
+	 * The keyboard cursor says "selected" on a step onto a selected category,
+	 * and so does the row of the category in the visually-hidden data table.
+	 * After Enter or Space, a change of the selection for the category under the
+	 * cursor speaks its new state.
 	 */
 	selectedCategories?: readonly string[]
 }

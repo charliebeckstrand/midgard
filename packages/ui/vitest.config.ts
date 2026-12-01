@@ -53,6 +53,7 @@ const workspaceScans = [
 	'src/__tests__/boundary/biome-plugin-boundary.test.ts',
 	'src/__tests__/boundary/cadence-boundary.test.ts',
 	'src/__tests__/boundary/catalog-wording-boundary.test.ts',
+	'src/__tests__/boundary/claude-citation-boundary.test.ts',
 	'src/__tests__/boundary/compiler-opt-out-boundary.test.ts',
 	'src/__tests__/boundary/controlled-language-boundary.test.ts',
 	'src/__tests__/boundary/date-text-boundary.test.ts',
@@ -65,6 +66,7 @@ const workspaceScans = [
 	'src/__tests__/boundary/panel-close-boundary.test.ts',
 	'src/__tests__/boundary/playwright-image-boundary.test.ts',
 	'src/__tests__/boundary/recipe-boundary.test.ts',
+	'src/__tests__/boundary/release-age-boundary.test.ts',
 	'src/__tests__/boundary/vitest-config-boundary.test.ts',
 ]
 

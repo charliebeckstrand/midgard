@@ -116,7 +116,7 @@ export type ChatCitationProviderProps = {
  * in place of the pick.
  *
  * A target with `render` is a view that the chat shows. A press on its
- * citation opens a panel over the page: a wide Dialog, or a Drawer on a phone. The
+ * citation opens a panel over the page: a wide Dialog (`4xl`), or a Drawer on a phone. The
  * label of the target is the title of the panel, and `render` draws the view
  * from the citation, such as a chart of the data that supports the phrase. The
  * chat holds the open state, because the panel belongs to the chat. The
@@ -124,6 +124,13 @@ export type ChatCitationProviderProps = {
  * focus, and Escape do nothing to it, so `cited` and the preview never hold
  * it. A provider whose targets all have `render` needs no `cited` and no
  * `onCitedChange`.
+ *
+ * A citation that selects has a dotted underline at rest, and a solid
+ * underline while it is pressed or marked. It takes no fill, so the prose
+ * keeps its contrast on each bubble. A citation with no registered target has
+ * no underline. In a reply, it is a soft pill, which Markdown cannot make, so
+ * the text of an agent cannot look like a citation. In the user bubble, it is
+ * bold.
  *
  * Nesting merges `targets`, as {@link ChatEmbedProvider} merges `renderers`.
  * The inner provider wins on a target that both name. Its `cited`,

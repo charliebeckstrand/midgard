@@ -314,8 +314,9 @@ export type ChatMessageProps = ChatMessageVariants &
  * edit by the reader makes a new message, and a revision by the agent changes
  * the message in place, so the two labels differ.
  *
- * A message with more than one `branch` shows a switcher below its bubble. The
- * switcher is a group named "Versions", in the language of the reader. Each
+ * A message with more than one `branch` shows a switcher below its bubble, on
+ * the side of the speaker. The switcher is a group named "Versions", in the
+ * language of the reader. Each
  * button names the branch that it shows, and the text between them gives the
  * position. The message holds no branch itself: `onBranchChange` gives the id
  * that the reader picked, and the caller shows that branch.
