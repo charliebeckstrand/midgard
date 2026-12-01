@@ -4,7 +4,7 @@ import { Activity, type FormEvent } from 'react'
 import { beforeEach, describe, expect, vi } from 'vitest'
 import { HoldButton, type HoldButtonProps } from '../../components/hold-button'
 import { ControlScope } from '../../primitives/control/context'
-import { bySlot, expectAnnouncement, fireEvent, getSlot, present, renderUI } from '../helpers'
+import { act, bySlot, expectAnnouncement, fireEvent, getSlot, present, renderUI } from '../helpers'
 import { it, onFakeClock } from '../helpers/fake-clock'
 import { stubAnimate } from '../helpers/stub-animate'
 
@@ -803,6 +803,39 @@ describe('HoldButton', () => {
 			quickPress(el, 'Enter')
 
 			rerender(tree(true))
+
+			quickPress(el, 'Enter')
+
+			expect(onHoldComplete).not.toHaveBeenCalled()
+		})
+
+		it('completes nothing when the button disables after the arm and keeps the focus', () => {
+			const onHoldComplete = vi.fn()
+
+			const { container, rerender } = renderUI(
+				<HoldButton onHoldComplete={onHoldComplete}>Hold</HoldButton>,
+			)
+
+			const el = getSlot(container, 'hold-button')
+
+			act(() => el.focus())
+
+			quickPress(el, 'Enter')
+
+			rerender(
+				<HoldButton disabled onHoldComplete={onHoldComplete}>
+					Hold
+				</HoldButton>,
+			)
+
+			expect(document.activeElement).toBe(el)
+
+			quickPress(el, 'Enter')
+
+			expect(onHoldComplete).not.toHaveBeenCalled()
+
+			// The disable ended the confirm step, so the next press arms again.
+			rerender(<HoldButton onHoldComplete={onHoldComplete}>Hold</HoldButton>)
 
 			quickPress(el, 'Enter')
 

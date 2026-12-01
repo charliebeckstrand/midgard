@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react'
 
-// A loading button or anchor swallows its activation: `defaultPrevented` blocks
+// A loading or disabled button or anchor swallows its activation: `defaultPrevented` blocks
 // the submission of a form and stops next/link, and the consumer's `onClick`
 // does not fire.
 /** @internal */
@@ -43,5 +43,22 @@ export const loadingProps = {
 export const lockedProps = {
 	'aria-disabled': true,
 	'data-disabled': true,
+	onClick: cancelActivation,
+} as const
+
+/**
+ * Props that disable a button that holds the focus. A press can disable its own
+ * button, such as Next on the last page, and the native `disabled` then drops
+ * the focus to the page (WCAG 2.4.3). Thus the button stays enabled until it
+ * loses the focus, and only then takes the native `disabled`. It is
+ * `aria-disabled`, leaves the tab order, and cancels each activation, as
+ * {@link loadingProps} do.
+ *
+ * @internal
+ */
+export const disabledProps = {
+	'aria-disabled': true,
+	'data-disabled': true,
+	tabIndex: -1,
 	onClick: cancelActivation,
 } as const

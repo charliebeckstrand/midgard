@@ -9,7 +9,16 @@ import { ControlScope } from '../../primitives/control/context'
 import { HeadlessProvider } from '../../providers/headless'
 import { LocaleProvider } from '../../providers/locale'
 import { k } from '../../recipes/kata/button'
-import { bySlot, fireEvent, getSlot, present, readDensityStep, renderUI, screen } from '../helpers'
+import {
+	act,
+	bySlot,
+	fireEvent,
+	getSlot,
+	present,
+	readDensityStep,
+	renderUI,
+	screen,
+} from '../helpers'
 import { findSteps } from '../helpers/class-stops'
 import { expectInlineSkeleton } from '../helpers/inline-skeleton'
 
@@ -116,6 +125,40 @@ describe('Button', () => {
 		const button = bySlot(container, 'button')
 
 		expect(button).toBeDisabled()
+	})
+
+	it('keeps the focus of a button that disables while it holds the focus', () => {
+		const onClick = vi.fn()
+
+		const { container, rerender } = renderUI(<Button onClick={onClick}>Next</Button>)
+
+		const button = getSlot(container, 'button')
+
+		act(() => button.focus())
+
+		rerender(
+			<Button disabled onClick={onClick}>
+				Next
+			</Button>,
+		)
+
+		expect(document.activeElement).toBe(button)
+
+		expect(button).not.toBeDisabled()
+
+		expect(button).toHaveAttribute('aria-disabled', 'true')
+
+		expect(button).toHaveAttribute('tabindex', '-1')
+
+		fireEvent.click(button)
+
+		expect(onClick).not.toHaveBeenCalled()
+
+		act(() => button.blur())
+
+		expect(button).toBeDisabled()
+
+		expect(button).not.toHaveAttribute('aria-disabled')
 	})
 
 	/**
