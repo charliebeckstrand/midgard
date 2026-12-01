@@ -1,4 +1,4 @@
-import { Maximize, ZoomIn, ZoomOut } from 'lucide-react'
+import { Maximize, Maximize2, ZoomIn, ZoomOut } from 'lucide-react'
 import { useMemo } from 'react'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
@@ -11,17 +11,19 @@ import type { PdfViewerZoom } from './types'
 type PdfViewerZoomControlsProps = {
 	zoom: PdfViewerZoom
 	disabled: boolean
+	/** Shows the fit-to-width button after the reset. */
+	fitToWidth: boolean
 }
 
 /**
- * Zoom out / in / reset buttons. In and out snap to the next discrete level
- * above or below the current scale. Reset returns to 1, which is the base fit,
- * whichever `fit` mode the viewer is in. Buttons disable at the ends of the
- * level range.
+ * Zoom out / in / reset buttons, and the fit-to-width button where the viewer offers it. In
+ * and out snap to the next discrete level above or below the current scale. Reset returns to
+ * 1 under the `fit` of the viewer. Fit to width returns to 1 under a width fit. Buttons
+ * disable at the ends of the level range, and where they would change nothing.
  *
  * @internal
  */
-export function PdfViewerZoomControls({ zoom, disabled }: PdfViewerZoomControlsProps) {
+export function PdfViewerZoomControls({ zoom, disabled, fitToWidth }: PdfViewerZoomControlsProps) {
 	const sortedLevels = useMemo(() => zoom.levels.toSorted((a, b) => a - b), [zoom.levels])
 
 	const minZoom = sortedLevels[0] ?? 1
@@ -32,7 +34,8 @@ export function PdfViewerZoomControls({ zoom, disabled }: PdfViewerZoomControlsP
 
 	const zoomIn = () => zoom.setValue(nextLevelUp)
 	const zoomOut = () => zoom.setValue(nextLevelDown)
-	const resetZoom = () => zoom.setValue(1)
+	const resetZoom = () => zoom.fitTo(zoom.defaultFit)
+	const fitWidth = () => zoom.fitTo('width')
 
 	const intl = useIntl()
 
@@ -66,9 +69,20 @@ export function PdfViewerZoomControls({ zoom, disabled }: PdfViewerZoomControlsP
 				tooltip
 				aria-label={intl.formatMessage(pdfViewerMessages.resetZoom)}
 				icon={<Glyph icon={Maximize} />}
-				disabled={disabled || zoom.value === 1}
+				disabled={disabled || (zoom.value === 1 && zoom.fit === zoom.defaultFit)}
 				onClick={resetZoom}
 			/>
+			{fitToWidth && (
+				<IconButton
+					variant="plain"
+					lockable={false}
+					tooltip
+					aria-label={intl.formatMessage(pdfViewerMessages.fitToWidth)}
+					icon={<Glyph icon={Maximize2} />}
+					disabled={disabled || (zoom.value === 1 && zoom.fit === 'width')}
+					onClick={fitWidth}
+				/>
+			)}
 		</ToolbarGroup>
 	)
 }

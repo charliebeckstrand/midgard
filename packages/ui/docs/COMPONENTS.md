@@ -173,6 +173,8 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > `PdfViewer` reserves a page of `pageSize`, a `PdfViewerPageSize` in points, until it knows the size of the page. The default is US Letter. The server cannot read the size from the file. A consumer that knows the size of its documents gives it. The first paint then has the box of the opened document.
 
+> `fitToWidth` adds a Fit to width button to the toolbar of `PdfViewer`, after Reset zoom. A press sets the zoom to 100% and makes the page as wide as the viewport. The height of the viewer does not change. Reset zoom sets the fit of `fit` again.
+
 > `PdfViewer` searches the OCR text that `data` gives, as `PdfViewerTextItem` runs. The toolbar then has a Search control. `search` turns it off, or sets the color of the matches and the page turn, through `PdfViewerSearchOptions`.
 
 > The page of `PdfViewer` is an image, so the text of the page on screen follows it as visually hidden text, for a screen reader. The text comes from the runs of `data` on that page. A page with no run in `data` takes the text that pdf.js reads off a `src` document. A scan with no `data` has no text.
