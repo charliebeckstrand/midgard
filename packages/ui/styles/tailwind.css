@@ -6,7 +6,8 @@
  *   latin face, because `AppearanceProvider` adds it.
  * - The plugins: the variants, the utilities, and the base styles. Each plugin
  *   explains its classes or its styles.
- * - The `2xs` step of the text scale and the keyframes of the two endless loops.
+ * - The `2xs` step of the text scale and the keyframes of the endless loops.
+ * - The rainbow fills of a skeleton: `aurora` and `halo`.
  * - The breakpoint classes that the scanner does not find in the source.
  */
 @import '../src/fonts/fonts.css';
@@ -36,7 +37,7 @@
 }
 
 /*
- * The two endless loops of ui. Each runs in CSS, so no script runs in each
+ * The endless loops of ui. Each runs in CSS, so no script runs in each
  * frame. A component puts the class behind `motion-safe:`, so the loop stops
  * under reduced motion, as `animate-spin` of LoadingSpinner does.
  *
@@ -54,6 +55,10 @@
  * right edge. The `direction` prop of ShinyText selects one of the two, and
  * ShinyText sets the duration from its `speed` prop.
  *
+ * `animate-skeleton-aurora` moves the spectrum of an `aurora` skeleton by one
+ * tile, so the loop has no seam. `animate-skeleton-halo` turns the ring of a
+ * `halo` skeleton through one full turn.
+ *
  * `animate-drop-in` brings a surface in from a little above its place, as it
  * fades in. The skip link of SidebarLayout takes it when it gets the focus.
  */
@@ -63,6 +68,8 @@
 	--animate-shiny-text: shiny-text 2s linear infinite;
 	--animate-shiny-text-reverse: shiny-text-reverse 2s linear infinite;
 	--animate-drop-in: drop-in 150ms ease-out;
+	--animate-skeleton-aurora: skeleton-aurora 14s linear infinite;
+	--animate-skeleton-halo: skeleton-halo 3.5s linear infinite;
 
 	@keyframes progress-sweep {
 		from {
@@ -89,6 +96,20 @@
 		}
 	}
 
+	@keyframes skeleton-aurora {
+		to {
+			background-position:
+				0 0,
+				1200px 0;
+		}
+	}
+
+	@keyframes skeleton-halo {
+		to {
+			--skeleton-spin: 360deg;
+		}
+	}
+
 	@keyframes shiny-text {
 		from {
 			background-position: -50% center;
@@ -105,6 +126,100 @@
 		to {
 			background-position: -50% center;
 		}
+	}
+}
+
+/*
+ * The rainbow fills of a skeleton. A placeholder takes one when it, or its
+ * nearest ancestor with the attribute, has `data-skeleton="aurora"` or
+ * `data-skeleton="halo"`. The `variant` prop of Placeholder and the `skeleton`
+ * prop of Reveal write the attribute. A placeholder with its own attribute
+ * does not read an ancestor, so `variant="solid"` keeps the gray fill.
+ *
+ * Each fill is a full turn of hue in oklch, so each color has the same
+ * lightness. The turn starts and stops at the same color, so the tile repeats
+ * with no seam.
+ *
+ * - `aurora`: one spectrum behind the viewport (`background-attachment:
+ *   fixed`), and each placeholder shows its part of it. Thus a group of
+ *   placeholders reads as one field of color. A light along the top edge
+ *   gives depth.
+ * - `halo`: a fill of the page color, a little clear, over the same spectrum,
+ *   in a thin ring of brighter spectrum. The animation turns the ring.
+ *
+ * Forced colors remove each image. The placeholder then keeps its outline, as
+ * the gray fill does.
+ */
+@property --skeleton-spin {
+	syntax: '<angle>';
+	inherits: false;
+	initial-value: 0deg;
+}
+
+@custom-variant skeleton-aurora (
+	&:where([data-skeleton='aurora'], [data-skeleton='aurora'] :not([data-skeleton]))
+);
+@custom-variant skeleton-halo (
+	&:where([data-skeleton='halo'], [data-skeleton='halo'] :not([data-skeleton]))
+);
+
+@utility skeleton-aurora {
+	--skeleton-l: 0.86;
+	--skeleton-c: 0.125;
+	--skeleton-gloss: 0.45;
+
+	@variant dark {
+		--skeleton-l: 0.56;
+		--skeleton-c: 0.115;
+		--skeleton-gloss: 0.14;
+	}
+
+	background-image:
+		linear-gradient(to bottom, oklch(1 0 0 / var(--skeleton-gloss)), transparent 70%),
+		linear-gradient(
+			to right in oklch longer hue,
+			oklch(var(--skeleton-l) var(--skeleton-c) 20),
+			oklch(var(--skeleton-l) var(--skeleton-c) 20)
+		);
+	background-size:
+		100% 100%,
+		1200px 100%;
+	background-attachment: scroll, fixed;
+
+	@media (forced-colors: active) {
+		background-image: none;
+	}
+}
+
+@utility skeleton-halo {
+	--skeleton-l: 0.86;
+	--skeleton-ring: 0.72;
+	--skeleton-fill: oklch(1 0 0 / 0.82);
+
+	@variant dark {
+		--skeleton-l: 0.56;
+		--skeleton-ring: 0.74;
+		--skeleton-fill: color-mix(in oklab, var(--color-zinc-900) 82%, transparent);
+	}
+
+	border: 1.5px solid transparent;
+	background:
+		linear-gradient(var(--skeleton-fill), var(--skeleton-fill)) padding-box,
+		linear-gradient(
+			to right in oklch longer hue,
+			oklch(var(--skeleton-l) 0.11 20),
+			oklch(var(--skeleton-l) 0.11 20)
+		)
+		padding-box,
+		conic-gradient(
+			from var(--skeleton-spin) in oklch longer hue,
+			oklch(var(--skeleton-ring) 0.17 20),
+			oklch(var(--skeleton-ring) 0.17 20)
+		)
+		border-box;
+
+	@media (forced-colors: active) {
+		background: none;
 	}
 }
 
