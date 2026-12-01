@@ -693,6 +693,35 @@ describe('Chart menu button', () => {
 		expect(bySlot(getSlot(container, 'header-actions'), 'chart-menu-button')).not.toBeNull()
 	})
 
+	// `slotted` holds the first paint only. A box that sets it but renders no
+	// slot thus keeps the button in the chart after the mount, both after
+	// hydration and after a render on the client.
+	it('keeps the button in the chart of a slotted box that renders no slot', () => {
+		const slotless = (
+			<HeaderActions slotted>
+				<div data-slot="box-content">
+					<BarChart
+						title="Revenue"
+						aria-label="Revenue"
+						data={data}
+						contextMenu={BUTTON}
+						series={[...series]}
+					/>
+				</div>
+			</HeaderActions>
+		)
+
+		const hydrated = hydrateServerRender(slotless)
+
+		expect(hydrated.onRecoverableError).not.toHaveBeenCalled()
+
+		expect(bySlot(getSlot(hydrated.container, 'box-content'), 'chart-menu-button')).not.toBeNull()
+
+		const { container } = renderUI(slotless)
+
+		expect(bySlot(getSlot(container, 'box-content'), 'chart-menu-button')).not.toBeNull()
+	})
+
 	// A dashboard tile renders its slot only in a header row outside edit mode. A
 	// tile that says it renders the slot when it does not would lose the button.
 	it.each([

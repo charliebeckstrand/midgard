@@ -1,7 +1,8 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { HeaderActionsContext, HeaderActionsSlottedContext } from './context'
+import { type ReactNode, useLayoutEffect, useState } from 'react'
+import { createValueStore } from '../../utilities/emitter'
+import { HeaderActionsContext, HeaderActionsHeldContext } from './context'
 import { useHeaderActionsStore } from './use-header-actions-store'
 
 /** Props for {@link HeaderActions}. */
@@ -15,6 +16,9 @@ export type HeaderActionsProps = {
 	 * own copy of the controls before the mount, and the controls do not move.
 	 * Without it, the widget keeps its controls in its own layout until the
 	 * element of a slot comes.
+	 *
+	 * It holds the controls only until the box commits its first mount. A box
+	 * that sets it but renders no slot then shows the controls in the widget.
 	 *
 	 * @defaultValue false
 	 */
@@ -49,9 +53,16 @@ export type HeaderActionsProps = {
 export function HeaderActions({ children, slotted = false }: HeaderActionsProps) {
 	const store = useHeaderActionsStore()
 
+	const [held] = useState(() => createValueStore(true))
+
+	// The slot gives its element in the commit of the mount, before this effect
+	// runs. The release thus comes with the element, and a box with no slot
+	// releases its widgets to their own layout.
+	useLayoutEffect(() => held.set(false), [held])
+
 	return (
 		<HeaderActionsContext value={store}>
-			<HeaderActionsSlottedContext value={slotted}>{children}</HeaderActionsSlottedContext>
+			<HeaderActionsHeldContext value={slotted ? held : null}>{children}</HeaderActionsHeldContext>
 		</HeaderActionsContext>
 	)
 }

@@ -23,14 +23,19 @@ export const [HeaderActionsContext] = createContext<HeaderActionsStore | null>('
 })
 
 /**
- * Whether the {@link HeaderActions} that encloses the reader renders a
- * {@link HeaderActionsSlot} (its `slotted` prop), or `false` outside one. The
- * server render knows it, but the element of the slot comes only after the
- * mount. {@link useHeaderActionsSlotted} reads it.
+ * The store of whether the {@link HeaderActions} that encloses the reader holds
+ * its widgets back from the content, or `null` for a box that does not set
+ * `slotted` and outside one. The store reads `true` until the box commits its
+ * first mount: in the server render, in the hydration render, and in the
+ * first render on the client. {@link useHeaderActionsPlace} reads it.
+ *
+ * @remarks
+ * A store, not a value: the release changes no context, so it reaches no
+ * boundary that did not hydrate yet.
  *
  * @internal
  */
-export const [HeaderActionsSlottedContext, useHeaderActionsSlotted] = createContext<boolean>(
-	'HeaderActionsSlotted',
-	{ default: false },
+export const [HeaderActionsHeldContext] = createContext<ValueStore<boolean> | null>(
+	'HeaderActionsHeld',
+	{ default: null },
 )
