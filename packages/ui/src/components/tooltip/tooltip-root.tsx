@@ -13,6 +13,9 @@ import { useTooltipTriggerValue } from './use-tooltip-trigger-value'
 /** A closed tooltip sets no styles on a panel, and no props on the trigger or the panel. */
 const NO_STYLES = {}
 
+/** The light state renders no surface, so it has no reference. */
+const noReference = () => null
+
 const noProps = () => ({})
 
 /** The server has no loaded module. */
@@ -104,6 +107,7 @@ function LightTooltip({ enabled, echo, children, ...props }: LightTooltipProps) 
 			enabled,
 			setReference,
 			setFloating: noop,
+			getReference: noReference,
 			floatingStyles: NO_STYLES,
 			getReferenceProps: noProps,
 			getFloatingProps: noProps,

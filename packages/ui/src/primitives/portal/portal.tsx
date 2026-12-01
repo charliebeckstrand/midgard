@@ -2,8 +2,12 @@
 
 import { FloatingPortal } from '@floating-ui/react'
 import { AnimatePresence } from 'motion/react'
-import { type ReactNode, useEffectEvent, useId, useLayoutEffect, useState } from 'react'
+import { type ReactNode, use, useEffectEvent, useId, useLayoutEffect, useState } from 'react'
 import { useHydrated } from '../../hooks/use-hydrated'
+import {
+	closestFloatingPortal,
+	publishPortalReference,
+} from '../../utilities/floating-portal-registry'
 import {
 	BreakpointFrameContext,
 	findBreakpointFrame,
@@ -15,6 +19,7 @@ import { MotionRoot } from '../motion'
 import {
 	type PortalContainer,
 	PortalScopeContext,
+	PortalSurfaceContext,
 	usePortalContainer,
 	usePortalScope,
 } from './context'
@@ -62,6 +67,14 @@ export type PortalProps = {
 	 * @defaultValue false
 	 */
 	instant?: boolean
+	/**
+	 * Gives the element that the surface opened from. A floating surface gives
+	 * its trigger (`FloatingPositionResult.getReference`). Keep its identity
+	 * stable: a new getter publishes again.
+	 * @defaultValue The root node of the nearest surface (`PortalSurfaceContext`),
+	 * or none on the page.
+	 */
+	reference?: () => Element | null
 	/** Fires once the exit animation finishes and the portal node unmounts. */
 	onExitComplete?: () => void
 	/** The open surface, mounted while `open` and kept through its exit animation. */
@@ -113,6 +126,14 @@ function PortalScope({ children }: { children: ReactNode }) {
  * Each portal also opens a portal scope (`usePortalScope`). A context that a
  * surface keeps to itself ends there, such as the button defaults of an alert.
  *
+ * Each portal publishes the element that its surface opened from
+ * (`publishPortalReference`): the `reference` of a floating surface, else the
+ * root node of the nearest surface. Every outside-press test (`isOutsidePress`)
+ * reads it, so a press in a surface that opened from inside a Dialog, a Sheet,
+ * or a panel is not outside that boundary. A surface that opened from the page
+ * publishes nothing, and no boundary holds it. Before hydration, the surface
+ * renders in place, containment answers, and the portal publishes nothing.
+ *
  * A pnpm patch of `@floating-ui/react` keeps the portal node when an
  * `<Activity>` hides the surface, so the reveal does not remount it
  * (`overlay-activity-hold.test.tsx`). Remove the patch only when the upstream
@@ -131,10 +152,15 @@ export function Portal({
 	container,
 	ssr = false,
 	instant = false,
+	reference,
 	onExitComplete,
 	children,
 }: PortalProps) {
 	const root = usePortalContainer(container)
+
+	const parentSurface = use(PortalSurfaceContext)
+
+	const getReference = reference ?? parentSurface
 
 	const density = useDensityScope()
 
@@ -186,10 +212,26 @@ export function Portal({
 		completeStoppedExit()
 	}, [])
 
+	// The host, which mounts in place before hydration and again in the portal
+	// node after it. `FloatingPortal` makes its node a commit after the open, so
+	// a callback ref gives the effect the host that is in the node.
+	const [host, setHost] = useState<HTMLElement | null>(null)
+
+	useLayoutEffect(() => {
+		if (!host || !hydrated || !getReference) return
+
+		const portal = closestFloatingPortal(host)
+
+		if (!portal) return
+
+		return publishPortalReference(portal, getReference)
+	}, [host, hydrated, getReference])
+
 	if (!mounted || (!hydrated && !ssr)) return null
 
 	const surface = (
 		<div
+			ref={setHost}
 			data-slot="portal"
 			data-density={density ?? undefined}
 			dir={dir ?? undefined}

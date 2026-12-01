@@ -21,6 +21,8 @@ type PopoverContextValue = {
 	triggerRef: RefObject<HTMLElement | null>
 	setReference: (node: HTMLElement | null) => void
 	setFloating: (node: HTMLElement | null) => void
+	/** Gives the element that the popover opened from, for the `reference` of its surface. */
+	getReference: () => Element | null
 	getReferenceProps: (userProps?: object) => Record<string, unknown>
 	getFloatingProps: (userProps?: object) => Record<string, unknown>
 }

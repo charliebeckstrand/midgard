@@ -51,6 +51,8 @@ type MenuActionsValue = {
 	triggerRef: RefObject<HTMLElement | null>
 	setReference: (node: HTMLElement | null) => void
 	setFloating: (node: HTMLElement | null) => void
+	/** Gives the element that the menu opened from, for the `reference` of its surface. */
+	getReference: () => Element | null
 	/**
 	 * Opens the menu as a context menu anchored at a point, tracking `element` as it
 	 * scrolls (the keyboard-triggered counterpart to a right-click). `element` null

@@ -70,7 +70,7 @@ export function useTooltipAnchor({
 	placement = 'top',
 	offset = 8,
 }: TooltipAnchorOptions): TooltipContextValue {
-	const { refs, floatingStyles } = useFloatingPanel({
+	const { refs, floatingStyles, getReference } = useFloatingPanel({
 		placement,
 		// Nothing to anchor to is nothing to show, whatever the caller passed.
 		open: open && reference !== null,
@@ -91,6 +91,7 @@ export function useTooltipAnchor({
 			enabled: true,
 			setReference: refs.setReference,
 			setFloating: refs.setFloating,
+			getReference,
 			floatingStyles,
 			getReferenceProps,
 			getFloatingProps,
@@ -100,6 +101,7 @@ export function useTooltipAnchor({
 			reference,
 			refs.setReference,
 			refs.setFloating,
+			getReference,
 			floatingStyles,
 			getReferenceProps,
 			getFloatingProps,

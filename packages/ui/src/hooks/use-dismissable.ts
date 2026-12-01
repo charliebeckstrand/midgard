@@ -2,8 +2,7 @@
 
 import { type RefObject, useEffect, useEffectEvent, useRef } from 'react'
 import { subscribeDocumentEvent } from '../utilities/document-listener'
-import { pressLandsInSurfaceOpenedWithin } from '../utilities/floating-portal-registry'
-import { isScrollbarPress } from '../utilities/scrollbar-press'
+import { isOutsidePress } from '../utilities/floating-portal-registry'
 import { useEscapeLayer } from './use-escape-layer'
 
 /**
@@ -31,11 +30,10 @@ export type DismissableOptions<T extends HTMLElement = HTMLDivElement> = {
  * Both routes reach the latest one, and neither re-subscribes its listener when
  * the identity changes.
  *
- * A floating surface opened from inside the boundary portals out of its DOM
- * subtree: a menu in a non-modal sheet's footer, say. Plain containment
- * therefore reads a press in it as outside. Such a press counts as inside (see
- * `pressLandsInSurfaceOpenedWithin`); without that, the boundary closes on
- * pointer-down and unmounts the menu before its click can fire.
+ * The outside press is the one test of the package, `isOutsidePress`, which
+ * floating panels ask too. A press in a floating surface that opened from
+ * inside the boundary, such as a menu in the footer of a non-modal Sheet, is
+ * not outside.
  *
  * @returns The container ref defining the outside-pointer boundary. Attach it
  * to the overlay root, or pass your own via `containerRef` and ignore the
@@ -70,20 +68,7 @@ export function useDismissable<T extends HTMLElement = HTMLDivElement>({
 		const onPointerDown = (event: PointerEvent) => {
 			const el = ref.current
 
-			if (!el) return
-
-			const target = event.target
-
-			if (!(target instanceof Node)) return dismiss()
-
-			if (el.contains(target) || pressLandsInSurfaceOpenedWithin(el, target)) return
-
-			// A press on a scrollbar gutter starts a pan, not a press outside. The test forces
-			// a style recalc, so it runs after the cheap ancestry tests, as in
-			// `isOutsidePress`.
-			if (target instanceof HTMLElement && isScrollbarPress(event, target)) return
-
-			dismiss()
+			if (el && isOutsidePress(event, el)) dismiss()
 		}
 
 		return subscribeDocumentEvent('pointerdown', onPointerDown)

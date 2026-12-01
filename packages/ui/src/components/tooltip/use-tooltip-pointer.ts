@@ -201,7 +201,7 @@ export function useTooltipPointer({
 	// and the layer below, such as a Dialog, still gets the press.
 	useEscapeLayer({ open, layered: false, onDismiss: () => setDismissed({ target }) })
 
-	const { refs, floatingStyles, update } = useFloatingPanel({
+	const { refs, floatingStyles, update, getReference } = useFloatingPanel({
 		placement,
 		open,
 		offset,
@@ -251,6 +251,7 @@ export function useTooltipPointer({
 			enabled: true,
 			setReference: refs.setReference,
 			setFloating: refs.setFloating,
+			getReference,
 			floatingStyles,
 			getReferenceProps,
 			getFloatingProps,
@@ -259,6 +260,7 @@ export function useTooltipPointer({
 			open,
 			refs.setReference,
 			refs.setFloating,
+			getReference,
 			floatingStyles,
 			getReferenceProps,
 			getFloatingProps,

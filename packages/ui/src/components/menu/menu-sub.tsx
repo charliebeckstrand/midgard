@@ -329,30 +329,32 @@ function MenuSubFloating({
 
 	const panelId = useId()
 
-	const { refs, floatingStyles, getReferenceProps, getFloatingProps } = useFloatingUi({
-		// Beside the parent row, on the side with more space at each reposition. A
-		// submenu above or below its row would cover the menu it came from. A
-		// panel that fits on neither side covers a part of that menu and stays on
-		// the screen, as a native submenu does.
-		placement: 'right-start',
-		sides: 'roomier',
-		// A panel taller than the viewport shrinks to fit it, and scrolls. Its last
-		// visible row is cut at the middle.
-		fitHeight: snapMenuHeight,
-		open,
-		// Only dismissals arrive here: the composed interactions are `useDismiss`
-		// and `useRole`, and neither ever reports an open.
-		onOpenChange: () => closeSubmenu(subKey),
-		// The trigger (`role="menuitem"` + `aria-haspopup`) and the panel
-		// (`role="menu"`) carry their own roles; a role here would stamp the
-		// positioning wrapper with a duplicate.
-		role: null,
-		// No `returnFocusTo`: a close the pointer drove never held focus, and
-		// restoring it to this row would drag the cursor backwards onto a submenu
-		// the user has already left. Worse, it would blur whichever row the pointer
-		// has since opened, and so close it. The keyboard paths that *do* owe a
-		// return (`collapse`) seat it on the trigger themselves.
-	})
+	const { refs, floatingStyles, getReference, getReferenceProps, getFloatingProps } = useFloatingUi(
+		{
+			// Beside the parent row, on the side with more space at each reposition. A
+			// submenu above or below its row would cover the menu it came from. A
+			// panel that fits on neither side covers a part of that menu and stays on
+			// the screen, as a native submenu does.
+			placement: 'right-start',
+			sides: 'roomier',
+			// A panel taller than the viewport shrinks to fit it, and scrolls. Its last
+			// visible row is cut at the middle.
+			fitHeight: snapMenuHeight,
+			open,
+			// Only dismissals arrive here: the composed interactions are `useDismiss`
+			// and `useRole`, and neither ever reports an open.
+			onOpenChange: () => closeSubmenu(subKey),
+			// The trigger (`role="menuitem"` + `aria-haspopup`) and the panel
+			// (`role="menu"`) carry their own roles; a role here would stamp the
+			// positioning wrapper with a duplicate.
+			role: null,
+			// No `returnFocusTo`: a close the pointer drove never held focus, and
+			// restoring it to this row would drag the cursor backwards onto a submenu
+			// the user has already left. Worse, it would blur whichever row the pointer
+			// has since opened, and so close it. The keyboard paths that *do* owe a
+			// return (`collapse`) seat it on the trigger themselves.
+		},
+	)
 
 	const openWithFocus = useCallback(() => {
 		// Already open, from a hover the pointer left standing: the panel has
@@ -563,6 +565,7 @@ function MenuSubFloating({
 					open={open}
 					instant={instant}
 					setFloating={setPanel}
+					reference={getReference}
 					floatingStyles={floatingStyles}
 					getFloatingProps={getFloatingProps}
 					className={panel.surface}

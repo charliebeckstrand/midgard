@@ -40,7 +40,7 @@ export type FloatingSurfaceFocus = 'modal' | 'tab-order' | 'off'
 
 /**
  * Props for {@link FloatingSurface}: the floating-ui positioning handles
- * (`setFloating`, `floatingStyles`, `getFloatingProps`), the `open` /
+ * (`setFloating`, `reference`, `floatingStyles`, `getFloatingProps`), the `open` /
  * `onExitComplete` presence pair, and the focus options (`focusContext`,
  * `focus`, `initialFocus`, `inside`).
  *
@@ -49,6 +49,12 @@ export type FloatingSurfaceFocus = 'modal' | 'tab-order' | 'off'
 export type FloatingSurfaceProps = {
 	open: boolean
 	setFloating: (node: HTMLElement | null) => void
+	/**
+	 * Gives the element that the surface opened from: the
+	 * `getReference` of the position engine. The portal publishes it, so a
+	 * press in the surface is not outside the place that opened it.
+	 */
+	reference: () => Element | null
 	floatingStyles: CSSProperties
 	getFloatingProps: (userProps?: object) => Record<string, unknown>
 	/**
@@ -127,6 +133,7 @@ export type FloatingSurfaceProps = {
 export function FloatingSurface({
 	open,
 	setFloating,
+	reference,
 	floatingStyles,
 	getFloatingProps,
 	focusContext,
@@ -230,7 +237,7 @@ export function FloatingSurface({
 	// portal host writes, and the children read the same step in context.
 	return (
 		<Density step={density}>
-			<Portal open={open} instant={instant} onExitComplete={onExitComplete}>
+			<Portal open={open} reference={reference} instant={instant} onExitComplete={onExitComplete}>
 				{focusContext ? (
 					// The manager moves no focus. `initialFocus={-1}`: the surface gives the
 					// arrival focus. `returnFocus={false}`: `useFloatingFocusReturn` gives the focus

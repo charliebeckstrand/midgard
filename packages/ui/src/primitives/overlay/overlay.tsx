@@ -34,7 +34,6 @@ import { notifyOverlaySignal } from './overlay-signal'
 import { useOverlayAbsorb } from './use-overlay-absorb'
 import { useOverlayContainer } from './use-overlay-container'
 import { useOverlayEntering } from './use-overlay-entering'
-import { useOverlayNesting } from './use-overlay-nesting'
 import { useOverlayViewportFit } from './use-overlay-viewport-fit'
 
 /**
@@ -225,8 +224,6 @@ export function Overlay({
 
 	// An overlay that opens in the content counts as a part of this one.
 	const getNode = useCallback(() => containerRef.current, [])
-
-	useOverlayNesting(floating)
 
 	useDismissable({
 		open,

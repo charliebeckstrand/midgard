@@ -84,7 +84,8 @@ export function PopoverContent({
 	ref,
 	...props
 }: PopoverContentProps) {
-	const { open, panelId, setDialog, setFloating, getFloatingProps } = usePopoverContext()
+	const { open, panelId, setDialog, setFloating, getReference, getFloatingProps } =
+		usePopoverContext()
 
 	const dialog = Boolean(ariaLabel || ariaLabelledby)
 
@@ -124,6 +125,7 @@ export function PopoverContent({
 			open={open}
 			density={size}
 			setFloating={setFloating}
+			reference={getReference}
 			floatingStyles={floatingStyles}
 			getFloatingProps={getFloatingProps}
 			// Mounted for every panel, so `modal` changes only the trap. A non-modal

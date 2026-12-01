@@ -73,6 +73,8 @@ export type FloatingDisclosureResult = {
 	refs: ExtendedRefs<ReferenceType>
 	floatingStyles: CSSProperties
 	context: FloatingRootContext
+	/** The element that the panel opened from (`FloatingPositionResult.getReference`). */
+	getReference: () => Element | null
 	dismiss: ElementProps
 	role: ElementProps
 }
@@ -87,7 +89,7 @@ export type FloatingDisclosureResult = {
  * overlay opts out of both dismiss affordances with `dismissable: false`.
  *
  * @returns `{ open, setOpen, close, triggerRef, refs, floatingStyles, context,
- * dismiss, role }`. These are the resolved open flag with its gated setter /
+ * getReference, dismiss, role }`. These are the resolved open flag with its gated setter /
  * `close` shortcut, and the trigger ref focus restores to. They also carry
  * floating-ui's `refs` / `floatingStyles` / `context`. The `dismiss` and `role`
  * `ElementProps` come pre-built, to merge with the consumer's own interaction
@@ -135,7 +137,7 @@ export function useFloatingDisclosure({
 
 	const [handleOpenChange, closeReasonRef] = useFloatingFocusReturnReason(setOpen)
 
-	const { refs, floatingStyles, context } = useFloatingPanel({
+	const { refs, floatingStyles, context, getReference } = useFloatingPanel({
 		...panelOptions,
 		open,
 		onOpenChange: handleOpenChange,
@@ -153,5 +155,16 @@ export function useFloatingDisclosure({
 
 	const { dismiss, role } = useFloatingDismissal(context, refs, { role: roleProp, dismissable })
 
-	return { open, setOpen, close, triggerRef, refs, floatingStyles, context, dismiss, role }
+	return {
+		open,
+		setOpen,
+		close,
+		triggerRef,
+		refs,
+		floatingStyles,
+		context,
+		getReference,
+		dismiss,
+		role,
+	}
 }

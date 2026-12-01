@@ -92,6 +92,7 @@ export function MenuContent({
 		openedByKey,
 		static: isStatic,
 		setFloating,
+		getReference,
 		triggerRef,
 	} = useMenuActions()
 	const glass = useResolvedGlass(glassProp) === 'glass'
@@ -186,6 +187,7 @@ export function MenuContent({
 		<FloatingSurface
 			open={open}
 			setFloating={setFloating}
+			reference={getReference}
 			floatingStyles={floatingStyles}
 			getFloatingProps={getFloatingProps}
 			className={panel.surface}

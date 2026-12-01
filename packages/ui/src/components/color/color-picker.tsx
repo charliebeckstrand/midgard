@@ -205,6 +205,7 @@ export function ColorPicker(props: ColorPickerProps) {
 				open={state.open}
 				id={state.dialogId}
 				setFloating={state.setFloating}
+				reference={state.getReference}
 				floatingStyles={state.floatingStyles}
 				getFloatingProps={state.getFloatingProps}
 				context={state.context}

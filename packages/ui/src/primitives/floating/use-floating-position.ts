@@ -62,6 +62,14 @@ export type FloatingPositionResult = {
 	 * its identity and floating-ui sees no change.
 	 */
 	update: () => void
+	/**
+	 * Gives the element that the panel opened from: the DOM reference, or the
+	 * element that holds a position reference, such as the right-clicked element
+	 * of a context menu. It has one identity for the mount. Pass it to the
+	 * `reference` of the `Portal` of the panel (`FloatingSurface` forwards it), so
+	 * that each outside-press test knows where the panel opened.
+	 */
+	getReference: () => Element | null
 }
 
 /**
@@ -385,5 +393,18 @@ export function useFloatingPosition({
 		[positionStyles, hidden],
 	)
 
-	return { refs, floatingStyles, context, placement: resolvedPlacement, isPositioned, update }
+	const getReference = useCallback(
+		() => refs.domReference.current ?? referenceElement(refs.reference.current),
+		[refs],
+	)
+
+	return {
+		refs,
+		floatingStyles,
+		context,
+		placement: resolvedPlacement,
+		isPositioned,
+		update,
+		getReference,
+	}
 }

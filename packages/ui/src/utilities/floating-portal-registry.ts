@@ -1,6 +1,6 @@
 /**
- * Which surface each floating portal node holds, and the descendancy question
- * outside-press tests ask of it.
+ * Which surface each floating portal node holds, and the one outside-press test
+ * that asks of it.
  *
  * @remarks
  * Its own module rather than part of `use-floating-dismissal`, so that `useDismissable`
@@ -8,6 +8,8 @@
  * floating panel of its own. It therefore pulls no `@floating-ui/react` into
  * every Dialog, Sheet, and Drawer that only ever wanted a dismiss handler.
  */
+
+import { isScrollbarPress } from './scrollbar-press'
 
 /** The marker `Portal` stamps on each teleport node. @internal */
 const PORTAL_SELECTOR = '[data-floating-ui-portal]'
@@ -22,6 +24,10 @@ const PORTAL_SELECTOR = '[data-floating-ui-portal]'
  * whatever opened it. Ancestry carries no nesting information. A getter rather
  * than an element because a panel's reference can change while it is open (a
  * context menu re-anchoring to a new cursor point).
+ *
+ * `Portal` publishes the reference of each surface that it mounts. A surface
+ * with no entry, or with a getter that gives `null`, opened from the page, and
+ * no container holds it.
  *
  * @internal
  */
@@ -48,8 +54,8 @@ export function closestFloatingPortal(node: EventTarget | null | undefined): Ele
 }
 
 /**
- * Publishes a panel's reference against its portal node, so another surface's
- * outside-press test can recognize it. Returns the teardown.
+ * Publishes a surface's reference against its portal node, so another surface's
+ * outside-press test can recognize it. `Portal` calls it. Returns the teardown.
  *
  * @internal
  */
@@ -82,26 +88,6 @@ export function portalReference(portal: Element): Element | null {
 	return portalReferences.get(portal)?.() ?? null
 }
 
-/** Whether the surface in `portal` published a reference at all. @internal */
-export function hasPortalReference(portal: Element): boolean {
-	return portalReferences.has(portal)
-}
-
-/**
- * The floating portal a press landed in, when that portal is not `container`'s
- * own. The press is in some *other* surface, which this container can own, or
- * not.
- *
- * @internal
- */
-export function foreignFloatingPortal(container: Element, target: Node): Element | null {
-	const targetPortal = closestFloatingPortal(target)
-
-	if (!targetPortal || targetPortal === closestFloatingPortal(container)) return null
-
-	return targetPortal
-}
-
 /**
  * Whether the surface in `portal` was opened from inside `container`, at any
  * depth. The one definition of the descendancy rule: a surface that published
@@ -116,29 +102,64 @@ export function referenceOpenedWithin(container: Element, portal: Element): bool
 }
 
 /**
- * Whether a press at `target` landed in a floating surface opened from within
- * `container`, for a boundary that is not itself a floating panel.
+ * True when a document `pointerdown` at `event` is outside `container`: the
+ * one outside-press test of the package. A Dialog, a Sheet, or a Drawer asks it
+ * through `useDismissable`, and a floating panel asks it through
+ * `useFloatingDismissal`.
  *
  * @remarks
- * An `Overlay` (Dialog, Sheet, Drawer) dismisses through `useDismissable`, whose
- * boundary is a plain DOM subtree with no floating reference of its own. A menu
- * or popover opened from inside it teleports into a sibling portal. DOM
- * containment alone therefore reads every press in it as outside, and closes the
- * surface that owns it. That takes the menu with it, before the click that
- * opened it can land.
+ * A press is not outside when it is in `container` or in `reference`, the
+ * trigger of a floating panel. It is not outside when it is in a floating
+ * surface that opened from inside `container`, at any depth. Such a surface
+ * teleports out of the DOM of `container`, so containment alone misses it. A
+ * menu in a non-modal Sheet is an example: without the test, the Sheet closes
+ * on pointer-down and unmounts the menu before its click. A press on a
+ * scrollbar starts a pan, so it is not outside either.
  *
- * `isPressInNested` asks the same question for a floating panel, and
- * adds a fallback for a portal that published nothing. This one has no such
- * fallback, because an `Overlay` has no reference to compare against.
+ * A target that is not a `Node` gives nothing to measure, so the press is not
+ * outside.
  *
+ * @param event - The document `pointerdown`.
+ * @param container - The boundary: the root of an overlay, or a floating panel.
+ * @param reference - The trigger of a floating panel, which is part of its boundary.
  * @internal
  */
-export function pressLandsInSurfaceOpenedWithin(container: Element, target: Node): boolean {
+export function isOutsidePress(
+	event: PointerEvent,
+	container: Element,
+	reference: Element | null = null,
+): boolean {
+	const target = event.target
+
+	if (!(target instanceof Node)) return false
+
+	// Cheapest tests first, and both are the common case: a press inside the
+	// open surface or on its trigger. The return skips the portal walk and the
+	// forced style recalc of `isScrollbarPress` on each such press.
+	if (container.contains(target) || reference?.contains(target)) return false
+
+	// The portal walk is pure DOM ancestry, and `isScrollbarPress` forces a
+	// style recalc. The cheap test decides first.
+	if (landsInSurfaceOpenedWithin(container, target)) return false
+
+	return !(target instanceof HTMLElement && isScrollbarPress(event, target))
+}
+
+/**
+ * Whether `target` lies in a floating surface that opened from within
+ * `container`, at any depth.
+ *
+ * @remarks The common press is on plain page content, with no published
+ * surface to claim it. The count settles that case with no DOM walk.
+ */
+function landsInSurfaceOpenedWithin(container: Element, target: Node): boolean {
 	if (publishedCount === 0) return false
 
-	const portal = foreignFloatingPortal(container, target)
+	const portal = closestFloatingPortal(target)
 
-	return portal != null && referenceOpenedWithin(container, portal)
+	if (!portal || portal === closestFloatingPortal(container)) return false
+
+	return referenceOpenedWithin(container, portal)
 }
 
 /**

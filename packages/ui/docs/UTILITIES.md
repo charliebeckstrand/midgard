@@ -104,17 +104,15 @@ The sequential-scale primitives the data-driven color charts share: the chorople
 
 ## Floating portals
 
-Import these from `utilities/floating-portal-registry`. They tell whether a press landed in a surface that opened from inside a container. Each portal is a sibling node, so the DOM cannot tell.
+Import these from `utilities/floating-portal-registry`. They tell whether a press landed in a surface that opened from inside a container. Each portal is a sibling node, so the DOM cannot tell. `Portal` publishes the reference of each surface that it mounts.
 
 | Export | Summary |
 |---|---|
 | `closestFloatingPortal` | The floating portal node that a target sits in, or `null`. A target that is not an element sits in none. |
-| `publishPortalReference` | Records the reference element of the surface in a portal node, so that another surface can find it. Returns the teardown. |
-| `hasPortalReference` | Whether the surface in a portal node recorded a reference. |
-| `foreignFloatingPortal` | The floating portal that a press landed in, when it is not the portal of the container. |
-| `referenceOpenedWithin` | Whether the surface in a portal node was opened from inside a container, at any depth. A surface that opened from a surface in the container is in the container too. |
+| `publishPortalReference` | Records the reference element of the surface in a portal node, so that another surface can find it. `Portal` calls it. Returns the teardown. |
 | `portalReference` | The reference element of the surface in a portal node, or `null`. |
-| `pressLandsInSurfaceOpenedWithin` | Whether a press landed in a floating surface opened from inside a container, at any depth. `useDismissable` asks it for a boundary that is not a floating panel. |
+| `referenceOpenedWithin` | Whether the surface in a portal node was opened from inside a container, at any depth. A surface that opened from a surface in the container is in the container too. |
+| `isOutsidePress` | The one outside-press test, which `useDismissable` and `useFloatingDismissal` ask. A press in the container or in the trigger of a panel is not outside. Neither is a press in a surface that opened from inside the container, or on a scrollbar. |
 | `containsThroughPortals` | Whether an element is in a container, or in a floating surface that was opened from inside the container, at any depth. |
 
 ## Overlay layers
