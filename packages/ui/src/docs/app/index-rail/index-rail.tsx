@@ -118,9 +118,10 @@ export function IndexRail({
 		if (bodyRef.current) scrollToEntry(bodyRef.current, entry)
 	}
 
-	const { revealed, from, bubble, selected, pointed, at, handlers } = useRailGesture(entries, jump)
-
-	const hint = entries.find((entry) => toKey(entry) === pointed)
+	const { revealed, from, bubble, selected, pointed, shown, at, handlers } = useRailGesture(
+		entries,
+		jump,
+	)
 
 	return (
 		<div
@@ -156,8 +157,8 @@ export function IndexRail({
 					))}
 					{/* A mouse shows the bubble of the mark under it, and a press the bubble of its selection. */}
 					<RailBubble
-						entry={hint ?? entries.find((entry) => toKey(entry) === selected)}
-						visible={bubble || hint !== undefined}
+						entry={entries.find((entry) => toKey(entry) === shown)}
+						visible={bubble || pointed !== undefined}
 						at={at}
 					/>
 				</div>
