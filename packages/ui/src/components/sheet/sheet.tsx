@@ -253,7 +253,7 @@ export function SheetPanel({
 			{handle ? (
 				<SheetHandle
 					handleProps={resize.handleProps}
-					covers={resize.covers}
+					splitterProps={resize.splitterProps}
 					controls={paneId}
 					side={edge}
 				/>

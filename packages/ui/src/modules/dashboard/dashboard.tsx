@@ -505,7 +505,7 @@ export function Dashboard({
 		onDragEnd,
 	})
 
-	const { beginResize, resizeBy, cancelResize } = useDashboardResize({
+	const { beginResize, resizeTo, cancelResize } = useDashboardResize({
 		store,
 		canvasRef,
 		commit,
@@ -532,21 +532,21 @@ export function Dashboard({
 			beginResize: (...args: Parameters<typeof beginResize>) => {
 				if (!readLocked()) beginResize(...args)
 			},
-			resizeBy: (...args: Parameters<typeof resizeBy>) => {
-				if (!readLocked()) resizeBy(...args)
+			resizeTo: (...args: Parameters<typeof resizeTo>) => {
+				if (!readLocked()) resizeTo(...args)
 			},
 			stepTile: (...args: Parameters<typeof stepTile>) => !readLocked() && stepTile(...args),
 			returnTile: (...args: Parameters<typeof returnTile>) => {
 				if (!readLocked()) returnTile(...args)
 			},
 		}),
-		[beginResize, resizeBy, stepTile, returnTile, readLocked],
+		[beginResize, resizeTo, stepTile, returnTile, readLocked],
 	)
 
 	const actions = useMemo<DashboardActions>(
 		() => ({
 			beginResize: lockedSteps.beginResize,
-			resizeBy: lockedSteps.resizeBy,
+			resizeTo: lockedSteps.resizeTo,
 			cancelResize,
 			tileSteps,
 			stepTile: lockedSteps.stepTile,

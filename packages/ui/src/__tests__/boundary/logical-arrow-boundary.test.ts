@@ -30,7 +30,6 @@ const PHYSICAL: Record<string, string> = {
 		'index math only; useA11yRoving hands it the key after the rule has run',
 	'components/color/color-slider.tsx': 'the track is placed with `left: %` and does not mirror',
 	'components/color/color-area.tsx': 'the saturation axis is physical and does not mirror',
-	'hooks/use-panel-resize.ts': 'the panel docks to a physical side',
 	'modules/chart/engine/use-chart-keyboard.ts': 'the chart axes do not mirror',
 	'modules/chart/engine/chart-legend/range-legend.tsx':
 		'the scale bar is placed with `left: %` and does not mirror',
@@ -41,8 +40,6 @@ const PHYSICAL: Record<string, string> = {
 		'index math only; useKanbanKeyboard hands it the key after the rule has run',
 	'modules/dashboard/use-dashboard-tile-drag.ts':
 		'the lift names a side of the screen; `stepTile` turns it into columns with `inlineSign`',
-	'modules/dashboard/dashboard-resize-handle.tsx':
-		'moves the edge on screen; the resize applies `inlineSign`',
 }
 
 /** A horizontal arrow spelled as a string or as an object key. */
