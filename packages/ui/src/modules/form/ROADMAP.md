@@ -18,7 +18,7 @@ While a submit runs, the form locks its parts and disables nothing. `Form` sets 
 
 The lock is React context, so it follows the component tree into a portal. A field in an overlay that opens from a `Form` locks with the form, because the field belongs to the form.
 
-A native field reads no context, so [`useFormNativeLock`](use-form-native-lock.ts) locks it from the DOM. It records the state of each `<input>`, `<select>`, and `<textarea>` that the `<form>` owns. While the submit runs, it cancels each edit, or puts back the recorded state, and stops the event. A native field in a portal is outside the `<form>`, so it stays live.
+A native field reads no context, so the lock scope locks it from the DOM ([`useControlNativeLock`](../../primitives/control/use-control-native-lock.ts)). The `Fieldset` of the form is the root of its scope. While the submit runs, the root cancels each edit of an `<input>`, a `<select>`, or a `<textarea>` in it, or puts back the state that the field had before the press, and stops the event. A read-only `Fieldset` locks its native fields by the same rule, with no submit. A native field in a portal is outside the root, so it stays live.
 
 The contract has its own `locked` flag. A submit of the form or a locked scope around the form turns it on. The setter of `useFormField` refuses a write while the form is locked, so a control with no read-only state cannot change its field. A write through the form actions still lands, because a write from the app must land. While the submit runs, the form also gives "Submitting" to the shared polite announcer.
 
@@ -29,7 +29,7 @@ These checks hold the lock:
 - The lock sweep in [`sweeps/capabilities.test.tsx`](../../__tests__/sweeps/capabilities.test.tsx) submits a form around each control of the corpus that writes its field, and expects no write.
 - [`form-write-boundary.test.ts`](../../__tests__/boundary/form-write-boundary.test.ts) holds each part outside the module to the setter of `useFormField`, and lists each part that reads the form actions.
 - [`form-submit-focus.test.tsx`](../../__tests__/browser/form-submit-focus.test.tsx) holds the focus of the submit button and of a field in Chromium.
-- [`form-native-lock.test.tsx`](../../__tests__/browser/form-native-lock.test.tsx) holds the lock of each kind of native field in Chromium.
+- [`control-native-lock.test.tsx`](../../__tests__/browser/control-native-lock.test.tsx) holds the lock of each kind of native field in Chromium, under a submit and under a read-only `Fieldset`.
 
 `Form` renders `ControlTargetsContext`, a registry of control ids by field name. Each bindable control registers its id there, and so does a form-bound `Message`. A field `Label` registers its text by the id of its control. The registry counts each registration, so the end of one does not remove the other. `FormErrorSummary` reads the registry. Each row links to the control of its field and names the field with the text of its label.
 

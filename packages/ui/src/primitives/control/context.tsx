@@ -1,7 +1,8 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { createContext } from '../../core/create-context'
+import { useControlNativeLock } from './use-control-native-lock'
 
 // Only ControlScope writes these two flags, so each scope ORs with its
 // ancestor by one rule.
@@ -34,6 +35,13 @@ export type ControlScopeProps = {
 	 * @defaultValue false
 	 */
 	disabled?: boolean
+	/**
+	 * The element of the scope. When it is set, the scope also locks each bare
+	 * native field that the element holds, because a native field reads no
+	 * context. A field in a nested scope with its own element follows that scope.
+	 * Render the element inside the scope, so it mounts before the scope reads it.
+	 */
+	root?: RefObject<HTMLElement | null>
 	children: ReactNode
 }
 
@@ -47,13 +55,24 @@ export type ControlScopeProps = {
  * of a form is separate: see {@link useControlLock}.
  * @internal
  */
-export function ControlScope({ locked = false, disabled = false, children }: ControlScopeProps) {
-	const lockedByAncestor = useControlScopeLock()
+export function ControlScope({
+	locked = false,
+	disabled = false,
+	root,
+	children,
+}: ControlScopeProps) {
+	const scopeLocked = useControlScopeLock() || locked
 
 	const disabledByAncestor = useControlDisabledContext()
 
+	const submitting = useControlSubmitLock()
+
+	// The native fields take the lock that `useControlLock` gives to the
+	// children: the lock of the scope, or the submit of the nearest form.
+	useControlNativeLock(root, scopeLocked || submitting)
+
 	return (
-		<ControlScopeLockContext value={lockedByAncestor || locked}>
+		<ControlScopeLockContext value={scopeLocked}>
 			<ControlDisabledContext value={disabledByAncestor || disabled}>
 				{children}
 			</ControlDisabledContext>
