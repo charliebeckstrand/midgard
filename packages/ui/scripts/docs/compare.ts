@@ -18,7 +18,7 @@
  * counts as the same. The default is 1: two runs of one build gave a
  * difference of 1 on the antialiased corners of a card in the dark theme. The
  * script exits with 0 only when each file is in the two directories and each
- * pair is the same.
+ * pair is the same. Two directories with no PNG file stop the script.
  */
 
 import { existsSync } from 'node:fs'
@@ -178,6 +178,8 @@ async function compare(before: string, after: string, threshold: number, out?: s
 	const [beforeNames, afterNames] = await Promise.all([listImages(before), listImages(after)])
 
 	const names = [...new Set([...beforeNames, ...afterNames])].sort()
+
+	if (names.length === 0) throw new Error('docs:compare: the two directories hold no PNG file.')
 
 	if (out) await mkdir(out, { recursive: true })
 

@@ -25,7 +25,8 @@
  * - `--scale`: the `deviceScaleFactor`, 1 by default. Give 2 for a screenshot
  *   that a person reads.
  * - `--selector`: a CSS selector. The script scrolls to each element that
- *   matches and shoots that element, not the viewport.
+ *   matches and shoots that element, not the viewport. A page with no match
+ *   fails.
  * - `--debug`: opens each page with `?debug`, so the console gets each script
  *   call that scrolls or moves the focus, and each change of the viewport
  *   heights. Eruda then shows its button in the screenshots.
@@ -155,6 +156,8 @@ async function shootPage(page: Page, options: Options, route: string, name: stri
 	const elements = page.locator(options.selector)
 
 	const count = await elements.count()
+
+	if (count === 0) throw new Error(`no element matches \`${options.selector}\``)
 
 	for (let index = 0; index < count; index++) {
 		const element = elements.nth(index)
