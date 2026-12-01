@@ -24,15 +24,19 @@ export const GlassContext = glass[0]
  */
 export const useGlass = glass[1]
 
+const glassSurfaces = createContext<boolean>('GlassSurfaces', { default: false })
+
 /**
  * True while the Surfaces setting of the reader is `'glass'`.
  * `AppearanceProvider` writes it. With no provider, the surfaces are solid.
  *
  * @internal
  */
-export const [GlassSurfacesContext, useGlassSurfaces] = createContext<boolean>('GlassSurfaces', {
-	default: false,
-})
+export const GlassSurfacesContext = glassSurfaces[0]
+
+const useGlassSurfaces = glassSurfaces[1]
+
+const popoverGlass = createContext<boolean>('PopoverGlass', { default: false })
 
 /**
  * The glass of the popover that a panel replaces. On a phone, a Menu or a
@@ -43,9 +47,9 @@ export const [GlassSurfacesContext, useGlassSurfaces] = createContext<boolean>('
  *
  * @internal
  */
-export const [PopoverGlassContext, usePopoverGlass] = createContext<boolean>('PopoverGlass', {
-	default: false,
-})
+export const PopoverGlassContext = popoverGlass[0]
+
+const usePopoverGlass = popoverGlass[1]
 
 /**
  * Resolve the recipe `surface` variant for the panel of a Dialog, a Drawer, or
