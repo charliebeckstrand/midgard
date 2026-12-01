@@ -1,7 +1,16 @@
 'use client'
 
-import { type ComponentProps, type CSSProperties, useEffect, useRef, useState } from 'react'
+import {
+	type ComponentProps,
+	type CSSProperties,
+	Suspense,
+	use,
+	useEffect,
+	useRef,
+	useState,
+} from 'react'
 import type { BundledLanguage, BundledTheme } from 'shiki'
+import { highlightCode } from '#code-highlight'
 import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
 import { useHydrated } from '../../hooks/use-hydrated'
@@ -11,9 +20,8 @@ import { defineMessage, defineMessages } from '../../primitives/intl/intl-messag
 import type { IntlShape } from '../../primitives/intl/types'
 import { type CodeBlockVariants, k } from '../../recipes/kata/code'
 import { getOrCompute } from '../../utilities/get-or-compute'
-import { noop } from '../../utilities/noop'
 import { CopyButton } from '../copy-button'
-import { DEFAULT_LANG, DEFAULT_THEME, highlightCode, trimBlankLines } from './code-shiki'
+import { DEFAULT_LANG, DEFAULT_THEME, trimBlankLines } from './code-shiki'
 import type { ShikiHighlight } from './code-shiki-highlighter'
 
 const MAX_CACHE_SIZE = 200
@@ -194,10 +202,11 @@ export type CodeBlockProps = Omit<ComponentProps<'div'>, 'children' | 'lang'> & 
  *
  * Call this on the client, before the block renders. A block reads the cache
  * when it renders, so a block that is on the page already keeps its own pass.
- * The server output and the hydration render never read the cache, so a primed
- * block hydrates the plain block and paints the markup in the render after
- * hydration. The cache holds 200 entries and evicts the oldest entry first, so
- * prime the blocks of one page, not the blocks of a whole site.
+ * A block that the client primes before hydration hydrates on the hydration
+ * render, and the worker does not run. The markup must then be the markup of
+ * the server, or the hydration does not match. The cache holds 200 entries and
+ * evicts the oldest entry first, so prime the blocks of one page, not the
+ * blocks of a whole site.
  */
 export function primeCodeBlock({
 	code,
@@ -208,9 +217,59 @@ export function primeCodeBlock({
 	cacheSet(cacheKey(trimBlankLines(code), lang, theme), highlight)
 }
 
-// The highlight of each snippet in flight from `warmCodeBlock`, by the cache
-// key, so two calls for one snippet share one request to the worker.
-const warming = new Map<string, Promise<void>>()
+/**
+ * A highlight in flight, by the cache key. `failed` marks a highlight that
+ * failed. A success stores the markup in the cache and removes the request.
+ */
+type HighlightRequest = { promise: Promise<void>; failed?: true }
+
+// Each highlight in flight, by the cache key, so two callers of one snippet
+// share one request: `warmCodeBlock`, and a block that suspends on the server
+// or in the hydration render. A failed request stays until one caller reads
+// it. The next caller then starts a new request.
+const requests = new Map<string, HighlightRequest>()
+
+/**
+ * Gives the request for `key`, and starts it when none is in flight. The
+ * promise settles when the cache holds the snippet, or when the highlight
+ * fails. It never rejects.
+ */
+function requestHighlight(
+	key: string,
+	code: string,
+	lang: string,
+	theme: string,
+): HighlightRequest {
+	return getOrCompute(requests, key, () => {
+		const request: HighlightRequest = {
+			promise: highlightCode(code, lang, theme).then(
+				(highlight) => {
+					cacheSet(key, highlight)
+
+					requests.delete(key)
+				},
+				() => {
+					request.failed = true
+				},
+			),
+		}
+
+		return request
+	})
+}
+
+/**
+ * Removes a failed request for `key`, so the next request starts again.
+ *
+ * @returns Whether a failed request was there.
+ */
+function takeFailure(key: string): boolean {
+	if (!requests.get(key)?.failed) return false
+
+	requests.delete(key)
+
+	return true
+}
 
 /**
  * Highlights `code` in the worker and stores the markup in the cache, so a
@@ -235,11 +294,34 @@ export function warmCodeBlock(
 
 	if (highlightCache.has(key)) return undefined
 
-	return getOrCompute(warming, key, () =>
-		highlightCode(trimmed, lang, theme)
-			.then((highlight) => cacheSet(key, highlight), noop)
-			.finally(() => warming.delete(key)),
-	)
+	takeFailure(key)
+
+	return requestHighlight(key, trimmed, lang, theme).promise
+}
+
+/**
+ * The highlight of a block on the server and in the hydration render. The
+ * block suspends until the highlight is in the cache, so the server output
+ * holds the markup, and the hydration render gives the same markup.
+ *
+ * @returns The highlight, or `null` when it failed. The block then renders the
+ *   plain fallback, on the server and in the hydration render alike.
+ */
+function readHighlight(
+	key: string,
+	code: string,
+	lang: string,
+	theme: string,
+): ShikiHighlight | null {
+	const cached = highlightCache.get(key)
+
+	if (cached !== undefined) return cached
+
+	if (takeFailure(key)) return null
+
+	use(requestHighlight(key, code, lang, theme).promise)
+
+	return highlightCache.get(key) ?? null
 }
 
 /**
@@ -258,15 +340,15 @@ export function hasCodeBlockHighlight(
 
 /**
  * Syntax-highlighted code block. Highlights `code` for the given `lang` and
- * `theme` with Shiki in a module worker, and renders an unstyled `<pre>`
- * fallback until the markup arrives. An optional CopyButton sits beside the
+ * `theme` with Shiki: on the server in the render, and on the client in a
+ * module worker. An unstyled `<pre>` fallback shows until the markup arrives. An optional CopyButton sits beside the
  * snippet, on its first line. The padding, the gap, and the code text take the step of the
  * nearest density scope. An explicit `size` opens a scope on the block.
  *
  * @remarks
- * Client-only (`'use client'`). The worker loads Shiki, each grammar, and each
- * theme on first use, so the main thread never loads a grammar or a regex
- * engine. {@link loadShiki} starts the worker ahead of the first block. A Vite
+ * A client component (`'use client'`). On the client, the worker loads Shiki,
+ * each grammar, and each theme on first use, so the main thread never loads a
+ * grammar or a regex engine. {@link loadShiki} starts the worker ahead of the first block. A Vite
  * app must set `worker.format` to `'es'`. The default `'iife'` cannot split a
  * worker, so Vite then puts every grammar and every theme into one worker file
  * of about 9.5 MB. Webpack and Turbopack split the worker with no option.
@@ -274,11 +356,29 @@ export function hasCodeBlockHighlight(
  * Results are memoized in a process-wide cache (max 200 entries, oldest
  * insertion evicted) keyed by theme, language, and code. A cached snippet
  * paints highlighted on the first render of a block, and
- * {@link primeCodeBlock} fills the cache with markup made elsewhere. The server
- * renders the fallback, and so does the hydration render, so the hydration
- * matches the server output. The render after hydration paints a cached
- * snippet. Where the environment has no `Worker`, such as jsdom, the fallback
- * stays.
+ * {@link primeCodeBlock} fills the cache with markup made elsewhere. Where the
+ * environment has no `Worker`, such as jsdom, the fallback stays.
+ *
+ * The server highlights the code before it sends the block, so the first paint
+ * shows the highlighted block and the CopyButton. The block suspends on the
+ * highlight in a Suspense boundary of its own, and a render that waits for
+ * Suspense, such as `prerender` or a stream, puts the markup in the HTML. The
+ * `#code-highlight` import gives a browser build the client of the worker
+ * (the `browser` condition), so no grammar goes into a browser chunk. Each
+ * other build, such as a server build, gets the highlighter of the worker, on
+ * the thread of the render. A server that sets the `browser` condition, such as
+ * an edge runtime, thus sends the fallback. A render
+ * that does not wait, such as `renderToString`, sends the fallback for a
+ * snippet that its cache does not hold.
+ *
+ * The hydration render suspends on the same highlight, and React keeps the
+ * server HTML until the client has it. A primed snippet hydrates at once, and
+ * another snippet waits for the worker. Until then, the CopyButton shows but
+ * does not hydrate, and React gives it a click after it hydrates. When the
+ * highlight fails, the server and the hydration render each show the fallback,
+ * and the block asks the worker again after hydration. A block that mounts
+ * after hydration does not suspend: it shows the fallback until the worker
+ * gives the markup.
  *
  * The highlighted `<pre>` is made non-focusable (`tabindex="-1"`), so a block
  * that fits adds no tab stop. The scroll container is a tab stop only while a
@@ -294,8 +394,7 @@ export function hasCodeBlockHighlight(
  *
  * The frame paints the background of the theme, as Shiki gives it, so the
  * block has one tone with each theme. Before the markup arrives, the frame
- * paints the background of the default theme, and so do the server output and
- * the hydration render. The CopyButton takes colors that
+ * paints the background of the default theme. The CopyButton takes colors that
  * read on the background in each color mode. The type of the theme in Shiki
  * selects them: a dark theme gets light colors, and a light theme gets dark
  * colors.
@@ -305,36 +404,81 @@ export function hasCodeBlockHighlight(
  * too. The CopyButton keeps the `sm` size at each step, and it centers on the
  * first code line.
  */
-export function CodeBlock({
-	code: rawCode,
-	lang: langProp,
-	theme = DEFAULT_THEME,
-	copy = true,
-	size,
-	label,
-	className,
-	style,
-	...props
-}: CodeBlockProps) {
-	const intl = useIntl()
+export function CodeBlock(props: CodeBlockProps) {
+	// The boundary holds the whole frame, because the canvas of the frame and the
+	// colors of the CopyButton come from the theme in the highlight. The block
+	// suspends only on the server and in the hydration render. On the server the
+	// fallback is the output only where the render does not wait, such as
+	// `renderToString`. In the hydration render the server output stays until the
+	// highlight is in the cache.
+	return (
+		<Suspense fallback={<CodeFrame {...props} highlight={null} />}>
+			<ReadCodeBlock {...props} />
+		</Suspense>
+	)
+}
 
+/** The highlight of one snippet, with the cache key of the snippet. */
+type SnippetHighlight = { key: string; highlight: ShikiHighlight }
+
+/**
+ * The snippet of a block: the trimmed code, the language and the theme with
+ * their defaults, and the cache key of the three.
+ */
+function readSnippet({
+	code: rawCode,
+	lang = DEFAULT_LANG,
+	theme = DEFAULT_THEME,
+}: CodeBlockProps) {
 	const code = trimBlankLines(rawCode)
 
-	const lang = langProp ?? DEFAULT_LANG
+	return { code, lang, theme, key: cacheKey(code, lang, theme) }
+}
 
-	const key = cacheKey(code, lang, theme)
-
-	// The server has no worker and no cache, so it renders the fallback. The
-	// hydration render must render the same, also when the client cache holds
-	// the snippet.
+/**
+ * Suspends on the highlight on the server and in the hydration render, so the
+ * two give the same markup. After hydration, a block does not suspend: a cached
+ * snippet paints at once, and the worker gives the highlight of a miss.
+ *
+ * @remarks
+ * The read comes after the last hook of this component. React replays a
+ * component that suspended, and a hook after the read would then be a hook that
+ * the first pass did not mount.
+ */
+function ReadCodeBlock(props: CodeBlockProps) {
 	const hydrated = useHydrated()
 
-	// The newest highlight that this block tokenized or read from the cache, with
-	// the key it answers. A result for other code never paints: the fallback
-	// shows until the current code has its own markup. A mount after hydration
-	// starts from the cached entry, so the effect finds it and does not render
-	// the block again. The hydration render does not read the cache.
-	const [result, setResult] = useState<{ key: string; highlight: ShikiHighlight } | null>(() => {
+	if (hydrated) return <HighlightedCodeBlock {...props} hydrated read={null} />
+
+	const { code, lang, theme, key } = readSnippet(props)
+
+	return (
+		<HighlightedCodeBlock
+			{...props}
+			hydrated={false}
+			read={readHighlight(key, code, lang, theme)}
+		/>
+	)
+}
+
+/**
+ * Renders the frame with the highlight of the block. On the server and in the
+ * hydration render, `read` is the highlight. After hydration, the block reads
+ * the cache, and the worker highlights a miss.
+ */
+function HighlightedCodeBlock({
+	hydrated,
+	read,
+	...props
+}: CodeBlockProps & { hydrated: boolean; read: ShikiHighlight | null }) {
+	const { code, lang, theme, key } = readSnippet(props)
+
+	// The newest highlight that this block tokenized or read, with the key it
+	// answers. A result for other code never paints: the fallback shows until
+	// the current code has its own markup. A mount after hydration starts from
+	// the cached entry, so the effect finds it and does not render the block
+	// again.
+	const [result, setResult] = useState<SnippetHighlight | null>(() => {
 		if (!hydrated) return null
 
 		const cached = highlightCache.get(key)
@@ -344,19 +488,22 @@ export function CodeBlock({
 
 	// After hydration, a cached snippet paints on the render that asks for it.
 	// The render stores the entry in the result, so the effect finds it there
-	// and does not render the block again.
-	let highlight: ShikiHighlight | null = null
+	// and does not render the block again, and a later eviction from the cache
+	// does not remove it. The server and the hydration render read the highlight
+	// and store nothing. The render after hydration finds the entry in the
+	// cache.
+	let current: SnippetHighlight | null = null
 
-	if (hydrated) {
-		if (result?.key === key) highlight = result.highlight
-		else {
-			const cached = highlightCache.get(key)
+	if (!hydrated) {
+		if (read !== null) current = { key, highlight: read }
+	} else if (result?.key === key) current = result
+	else {
+		const cached = highlightCache.get(key)
 
-			if (cached !== undefined) {
-				highlight = cached
+		if (cached !== undefined) {
+			current = { key, highlight: cached }
 
-				setResult({ key, highlight: cached })
-			}
+			setResult(current)
 		}
 	}
 
@@ -419,6 +566,33 @@ export function CodeBlock({
 		run()
 	}, [key, code, lang, theme])
 
+	return <CodeFrame {...props} highlight={current} />
+}
+
+/**
+ * The frame of a block: the scroll region with the markup or the plain code,
+ * and the CopyButton. The canvas and the colors of the CopyButton come from
+ * the theme of `highlight`. With no highlight, they are those of the default
+ * theme.
+ */
+function CodeFrame({
+	code: rawCode,
+	lang: langProp,
+	theme: _theme,
+	copy = true,
+	size,
+	label,
+	className,
+	style,
+	highlight: current,
+	...props
+}: CodeBlockProps & { highlight: SnippetHighlight | null }) {
+	const intl = useIntl()
+
+	const code = trimBlankLines(rawCode)
+
+	const highlight = current?.highlight
+
 	// The default grammar does not say what the code is, so only a `lang` that
 	// the caller gives names the region.
 	const scrollRegionRef = useScrollRegion({ label: label ?? regionName(intl, langProp) })
@@ -446,15 +620,15 @@ export function CodeBlock({
 		>
 			{/* Code reads left to right in each locale, so an RTL ancestor must not mirror it. */}
 			<div ref={scrollRegionRef} dir="ltr" className={slots.block.content}>
-				{highlight ? (
+				{current ? (
 					<div
 						// The cache key gives each snippet its own element. A switch between two
 						// cached snippets thus replaces the child, and the scroll region measures
 						// again. An update in place can keep the size of each box, so no resize
 						// reports a new line width.
-						key={key}
+						key={current.key}
 						// biome-ignore lint/security/noDangerouslySetInnerHtml: the markup is Shiki output or primed markup that the app trusts
-						dangerouslySetInnerHTML={{ __html: highlight.html }}
+						dangerouslySetInnerHTML={{ __html: current.highlight.html }}
 					/>
 				) : (
 					<pre className={slots.block.fallback} tabIndex={-1}>

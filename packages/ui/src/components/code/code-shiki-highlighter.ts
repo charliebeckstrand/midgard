@@ -5,9 +5,11 @@ import { bundledLanguages } from 'shiki/langs'
 import { bundledThemes } from 'shiki/themes'
 import { getOrCompute } from '../../utilities/get-or-compute.ts'
 
-// The highlighter of the Shiki worker (`code-shiki-worker.ts`). Only the worker
-// imports this module, so the main thread never loads a grammar or a regex
-// engine.
+// The highlighter of the Shiki worker (`code-shiki-worker.ts`). On the client,
+// only the worker imports this module, so the main thread never loads a
+// grammar or a regex engine. The server render of `CodeBlock` imports it on
+// its own thread (`code-shiki-server.ts`), and the docs plugin imports it at
+// build time.
 //
 // The engine is the JavaScript regex engine, not the Oniguruma WASM engine,
 // which is a 622 kB chunk. The grammars are the plain bundled grammars, not

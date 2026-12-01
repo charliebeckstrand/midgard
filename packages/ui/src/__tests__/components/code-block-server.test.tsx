@@ -1,0 +1,54 @@
+// @vitest-environment node
+import type { ReactElement } from 'react'
+import { prerender } from 'react-dom/static'
+import type { BundledLanguage } from 'shiki'
+import { describe, expect, it } from 'vitest'
+import { CodeBlock } from '../../components/code/code-block'
+import { highlightShiki } from '../../components/code/code-shiki-highlighter'
+
+// The server render of `CodeBlock`, as the docs build gives it. With no
+// `browser` condition, the `#code-highlight` import resolves to the
+// highlighter of the server, so this suite
+// runs real grammars on the thread of the render. The jsdom suite
+// `code-block.test.tsx` holds the hydration of this output.
+
+/** Renders `element` with `prerender`, which waits for each Suspense boundary. */
+async function prerenderToString(element: ReactElement): Promise<string> {
+	const { prelude } = await prerender(element)
+
+	return new Response(prelude).text()
+}
+
+describe('CodeBlock on the server', () => {
+	it('waits for the highlight, so the output holds the markup of the worker', async () => {
+		const code = 'const answer: number = 42'
+
+		const markup = await prerenderToString(<CodeBlock code={code} lang="ts" copy={false} />)
+
+		const { html, bg } = await highlightShiki(code, 'ts', 'github-dark-default')
+
+		expect(markup).toContain(html)
+
+		expect(markup).toContain(`--code-canvas:${bg}`)
+	})
+
+	it('paints the canvas and the CopyButton colors of a light theme', async () => {
+		const markup = await prerenderToString(
+			<CodeBlock code="let light = true" lang="ts" theme="github-light" />,
+		)
+
+		expect(markup).toContain('class="shiki github-light"')
+
+		expect(markup).toContain('dark:not-data-copied:text-zinc-500')
+	})
+
+	it('renders the plain block when the highlight fails', async () => {
+		const markup = await prerenderToString(
+			<CodeBlock code="plain-token" lang={'no-such-grammar' as BundledLanguage} copy={false} />,
+		)
+
+		expect(markup).not.toContain('shiki')
+
+		expect(markup).toContain('plain-token')
+	})
+})
