@@ -131,7 +131,7 @@ describe('the clip of a disclosure panel (real Motion)', () => {
 
 			expect(moving.length).toBeGreaterThan(0)
 
-			expect(moving.filter((sample) => sample.overflow !== 'hidden')).toEqual([])
+			expect(moving.filter((sample) => sample.overflow !== 'clip')).toEqual([])
 		},
 	)
 })
