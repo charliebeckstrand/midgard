@@ -491,6 +491,20 @@ describe('wysiwyg markdown', () => {
 				'<https://x.io>[\\[a\\]](/b "c")',
 			],
 			[
+				'a bare URL after a link of white space alone',
+				[
+					paragraph(
+						text('x'),
+						text(' ', link('/a')),
+						text('https://x.io', link('https://x.io')),
+						text('a '),
+						text('https://x.io', link('https://x.io')),
+						text(' b'),
+					),
+				],
+				'x <https://x.io>a https://x.io b',
+			],
+			[
 				'a bare URL with white space in its text',
 				[paragraph(text('https://x.io ', link('https://x.io')), text('a'))],
 				'https://x.io a',

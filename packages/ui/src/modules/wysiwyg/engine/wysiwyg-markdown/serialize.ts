@@ -680,12 +680,12 @@ function run(items: readonly Item[], line: Line): string {
 
 		const url = bareUrl(mark, inner)
 
-		// A link is the outermost mark, so this walk is the walk of the whole
-		// textblock, and its links are in the order of the output.
-		const link = mark.type === schema.marks.link ? line.links++ : -1
-
 		const written =
-			url === undefined ? span(mark, inner, line) : bareLink(inner, url, link, out.length, line)
+			url === undefined
+				? span(mark, inner, line)
+				: bareLink(inner, url, line.links, out.length, line)
+
+		countLink(mark, written, line)
 
 		// A `!` directly before the text of a link would make the link an image. A
 		// bare URL does not start with `[`, so its offset stays.
@@ -701,6 +701,18 @@ function run(items: readonly Item[], line: Line): string {
 	}
 
 	return out
+}
+
+/**
+ * Counts a link that the walk wrote. A link is the outermost mark, so this
+ * walk is the walk of the whole textblock, and its links are in the order of
+ * the output. A link of white space alone writes no syntax, so it does not
+ * count.
+ *
+ * @internal
+ */
+function countLink(mark: Mark, written: string, line: Line): void {
+	if (mark.type === schema.marks.link && splitSpace(written).core !== '') line.links++
 }
 
 /** The index after the run of items from `index` that `mark` is outermost on. @internal */
