@@ -9,9 +9,20 @@ name: Claude review
 # - A pull request opens as ready, or a draft becomes ready for review.
 # - A collaborator writes a comment that starts with `@claude review`.
 #
-# To review each push too, add `synchronize` to the `pull_request` types.
+# To review each push too, add `synchronize` to the `pull_request_target`
+# types.
 on:
-  pull_request:
+  # GitHub does not start a `pull_request` run while the pull request has a
+  # merge conflict, and the push that removes the conflict is a `synchronize`
+  # event. Thus a draft that became ready with a conflict got no review.
+  # A `pull_request_target` run starts also when a conflict is present.
+  #
+  # zizmor flags `pull_request_target` as a dangerous trigger: the run has the
+  # secrets of the repository, also for a pull request from a fork. The `if` of
+  # the job skips a pull request from a fork, and the first step stops it
+  # again. The workflow file comes from the base branch, so a pull request
+  # cannot change its own review.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types: [opened, ready_for_review]
   # zizmor flags `issue_comment` as a dangerous trigger: the run has the
   # secrets of the repository while Claude reads the files of the pull request.
@@ -30,9 +41,10 @@ jobs:
     # Renovate and Dependabot open pull requests as bots, and the action stops
     # for a bot. The `if` skips those runs, so that no red check shows.
     if: >-
-      (github.event_name == 'pull_request'
+      (github.event_name == 'pull_request_target'
         && !github.event.pull_request.draft
-        && github.event.pull_request.user.type != 'Bot')
+        && github.event.pull_request.user.type != 'Bot'
+        && github.event.pull_request.head.repo.full_name == github.repository)
       || (github.event_name == 'issue_comment'
         && github.event.issue.pull_request
         && github.event.issue.state == 'open'
@@ -55,9 +67,8 @@ jobs:
     steps:
       # The review runs only for a pull request from a branch of this
       # repository, and only when one of the two secrets is set. A
-      # `pull_request` run from a fork gets no secrets, but an `issue_comment`
-      # run gets them for any pull request, so the step reads where the head
-      # is. Otherwise the step writes a notice, and the job passes with no
+      # `pull_request_target` run and an `issue_comment` run get the secrets
+      # for any pull request, so the step reads where the head is. Otherwise the step writes a notice, and the job passes with no
       # review. The `primary` and `fallback` outputs tell the review steps which
       # secrets are set.
       - id: token
