@@ -25,8 +25,8 @@ const DRAG_START =
 /** A keydown listener that script adds. */
 const KEYDOWN_LISTENER = /addEventListener\(\s*['"]keydown['"]/
 
-/** A call of the sortable setup that arms the keyboard sensor. */
-const KEYBOARD_SENSORS = /\buseSortableContext\(\{[^}]*\bkeyboard:\s*'sensor'/
+/** A call of the sortable setup that does not pass a literal `keyboard: 'lift'`. */
+const KEYBOARD_SENSORS = /\buseSortableContext\((?![^)]*\bkeyboard:\s*'lift')/
 
 /** The files that put a layer on the dismiss stack. */
 const LAYER_HOMES = new Set(['utilities/dismiss-layers.ts', 'hooks/use-escape-layer.ts'])
