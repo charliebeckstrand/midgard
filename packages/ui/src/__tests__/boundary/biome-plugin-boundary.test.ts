@@ -157,7 +157,7 @@ export { Grid, Motion, Button, Glyph, Card, useGridCell, Dialog, Badge, type Gri
 		},
 		{
 			file: 'src/modules/chart/bar-chart/bar-marks.ts',
-			source: `import { LineChart } from '../line-chart/line-chart'
+			source: `import { LineChart } from '../line-chart/line-chart' // flag
 import { Chart } from '../../../modules/chart/chart'
 export { LineChart, Chart }
 `,

@@ -13,8 +13,8 @@ language js
 //     the second branch names them. A primitive with no barrel has no other
 //     entry, so its main file is open. `hook-file-boundary.test.ts` holds that
 //     list against the primitives on disk.
-//   - `../<name>/<name>` from a file at the top of a unit of `components`,
-//     `modules`, or `structure`: the main file of a sibling unit.
+//   - `../<name>/<name>` from a file of `components`, `modules`, or
+//     `structure`, at any depth: the main file of a sibling unit or folder.
 //
 // Regex in GritQL has no back-reference, so the pattern captures the folder
 // and the file, and compares them.
@@ -36,7 +36,7 @@ or {
 		},
 		and {
 			$source <: r"['\"]\.\./([a-z][a-z0-9-]*)/([a-z][a-z0-9-]*)(?:\.tsx?)?['\"]"($unit, $file),
-			$filename <: r".*/src/(?:components|modules|structure)/[a-z][a-z0-9-]*/[^/]+"
+			$filename <: r".*/src/(?:components|modules|structure)/.+"
 		}
 	},
 	$file <: $unit,
