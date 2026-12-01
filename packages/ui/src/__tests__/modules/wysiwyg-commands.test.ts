@@ -6,7 +6,6 @@ import {
 	exitCodeOnEmptyLine,
 	headingLevel,
 	headingToParagraph,
-	isHeadingActive,
 	linkDraft,
 	moveListItems,
 	pasteLink,
@@ -377,7 +376,7 @@ describe('the heading levels', () => {
 
 		expect(headingLevel(buildState('## Title', 1))).toBe(2)
 
-		// A level below 3 has no choice on the rail.
+		// A level below 3 has no button in the toolbar.
 		expect(headingLevel(buildState('#### Deep', 1))).toBeNull()
 
 		expect(headingLevel(buildState('```\ncode\n```', 1))).toBeNull()
@@ -388,12 +387,31 @@ describe('the heading levels', () => {
 		expect(headingLevel(buildState('## One\n\n## Two'))).toBe(2)
 	})
 
-	it('turns Heading on only while each block of the selection is a heading', () => {
-		expect(isHeadingActive(buildState('#### Deep', 1))).toBe(true)
+	it('turns a heading action on only while each block of the selection has its level', () => {
+		expect(wysiwygCommands.heading2.active(buildState('## Title', 1))).toBe(true)
 
-		expect(isHeadingActive(buildState('## Title\n\nText'))).toBe(false)
+		expect(wysiwygCommands.heading1.active(buildState('## Title', 1))).toBe(false)
 
-		expect(isHeadingActive(buildState('Text', 1))).toBe(false)
+		expect(wysiwygCommands.heading2.active(buildState('## Title\n\nText'))).toBe(false)
+
+		expect(wysiwygCommands.heading2.active(buildState('## One\n\n## Two'))).toBe(true)
+	})
+
+	it('toggles a heading action: on gives its level, and on again gives text', () => {
+		expect(run(buildState('Title', 1), wysiwygCommands.heading2.run).markdown).toBe('## Title')
+
+		expect(run(buildState('## Title', 1), wysiwygCommands.heading2.run).markdown).toBe('Title')
+
+		// Another level replaces the level, as no level is off first.
+		expect(run(buildState('## Title', 1), wysiwygCommands.heading1.run).markdown).toBe('# Title')
+
+		// Mixed levels are not on, so each block takes the level.
+		expect(run(buildState('## One\n\nTwo'), wysiwygCommands.heading2.run).markdown).toBe(
+			'## One\n\n## Two',
+		)
+
+		// The first block of a list item must be a paragraph.
+		expect(run(buildState('- item', 3), wysiwygCommands.heading1.run).ran).toBe(false)
 	})
 
 	it('sets the level of each block of the selection, and text again', () => {

@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext } from '../../core/create-context'
-import type { WysiwygAction, WysiwygHeadingLevel, WysiwygToggleAction } from './types'
+import type { WysiwygAction, WysiwygToggleAction } from './types'
 
 /**
  * What a {@link Wysiwyg} gives its parts, such as {@link WysiwygToolbar}.
@@ -23,7 +23,10 @@ export type WysiwygContextValue = {
 	 * subscribes to each change of the selection of the document.
 	 */
 	subscribe: (listener: () => void) => () => void
-	/** Whether an action is on at the selection. */
+	/**
+	 * Whether an action is on at the selection. Before the editor loads, the
+	 * markup of the field gives the heading level, and no other action is on.
+	 */
 	isActive: (action: WysiwygAction) => boolean
 	/**
 	 * Runs a toggle action on the selection. Before the editor loads, it starts
@@ -31,21 +34,10 @@ export type WysiwygContextValue = {
 	 */
 	run: (action: WysiwygToggleAction) => void
 	/**
-	 * Gives the text blocks of the selection a level of the heading rail.
-	 * Before the editor loads, it starts the load, and the level is set when
-	 * the editor comes.
+	 * Whether a toggle action can run on the selection. Before the editor
+	 * loads, each action can run, so a press starts the load.
 	 */
-	setHeading: (level: WysiwygHeadingLevel) => void
-	/**
-	 * The level of the heading rail that the selection has, or `null`. Before
-	 * the editor loads, the markup of the field gives it.
-	 */
-	headingLevel: () => WysiwygHeadingLevel | null
-	/**
-	 * Whether a level of the heading rail can apply to the selection: the
-	 * selection has the level, or the text blocks of the selection can take it.
-	 */
-	canSetHeading: (level: WysiwygHeadingLevel) => boolean
+	canRun: (action: WysiwygToggleAction) => boolean
 	/**
 	 * Runs a task now, or, before the editor loads, starts the load and runs
 	 * the task when the editor comes.

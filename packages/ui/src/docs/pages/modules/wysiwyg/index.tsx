@@ -18,6 +18,7 @@ import WithCompletions from './with-completions.tsx'
 import WithHeadings from './with-headings.tsx'
 import WithRanges from './with-ranges.tsx'
 import WithToolbar from './with-toolbar.tsx'
+import Wrapped from './wrapped.tsx'
 
 export default function WysiwygPage() {
 	return (
@@ -29,6 +30,7 @@ export default function WysiwygPage() {
 			/>
 			<Example of={WithToolbar} />
 			<Example of={WithHeadings} />
+			<Example of={Wrapped} />
 			<Example of={Separated} />
 			<ExampleControlled of={Controlled} />
 			<Example of={WithActions} />

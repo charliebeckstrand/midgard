@@ -102,7 +102,7 @@ function findTextBlock(root: Element, node: Node): Element | null {
 }
 
 /**
- * The level of the rail that the text blocks of the selection in the markup
+ * The heading level that the text blocks of the selection in the markup
  * have, as `headingLevel` of the engine gives it for the doc. When the
  * selection is not in the markup, the first text block gives the level, as
  * the editor puts its selection at the start of the doc. A paragraph is `0`,

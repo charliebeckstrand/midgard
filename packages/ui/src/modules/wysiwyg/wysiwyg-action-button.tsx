@@ -7,13 +7,13 @@ import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { useWysiwyg } from './context'
 import type { WysiwygAction } from './types'
-import { shortcutAria, wysiwygActions, wysiwygHeadingLevels } from './wysiwyg-actions'
+import { shortcutAria, wysiwygActions } from './wysiwyg-actions'
 
 /** The server render has no editor, so no action is on. @internal */
 const serverInactive = () => false
 
-/** The server render has no editor, so Heading shows the glyph of text. @internal */
-const serverLevel = () => null
+/** The server render has no editor, so each action can run. @internal */
+const serverOpen = () => true
 
 /** Props for {@link WysiwygActionButton}. @internal */
 type WysiwygActionButtonProps = { action: WysiwygAction } & Omit<
@@ -26,15 +26,13 @@ type WysiwygActionButtonProps = { action: WysiwygAction } & Omit<
  * of its action, from the action table. The tooltip shows the name only. The
  * button is on while the action is on at the selection.
  *
- * A toggle action has `aria-pressed`, and a press runs it. The link button
- * opens a dialog, and the heading button opens the rail of the levels, so
- * neither is a toggle, and the `onClick` of the caller handles the press. Link
- * is on while the selection is in a link, and Heading is on while each text
- * block of the selection is a heading. Heading has no shortcut of its own,
- * and it shows the glyph of the level of the selection: Text, H1, H2, or H3.
- * It shows the glyph of Text while the blocks have different levels or a
- * level below 3. Before the editor loads, the markup of the field gives the
- * level. The server render shows the glyph of Text.
+ * A toggle action has `aria-pressed`, and a press runs it. A heading level is
+ * on while each text block of the selection is a heading of that level, and a
+ * press when it is on makes the blocks paragraphs. A heading level that the
+ * selection cannot take, such as in the first block of a list item, is
+ * disabled. Before the editor loads, the markup of the field gives the level.
+ * The link button opens a dialog, so it is not a toggle, and the `onClick` of
+ * the caller handles the press. Link is on while the selection is in a link.
  *
  * The button looks and works the same before the editor loads. A press then
  * starts the load, and the action runs when the editor comes.
@@ -46,7 +44,7 @@ type WysiwygActionButtonProps = { action: WysiwygAction } & Omit<
  * @internal
  */
 export function WysiwygActionButton({ action, onClick, ...props }: WysiwygActionButtonProps) {
-	const { locked, subscribe, isActive, run, headingLevel } = useWysiwyg()
+	const { locked, subscribe, isActive, run, canRun } = useWysiwyg()
 
 	const intl = useIntl()
 
@@ -55,18 +53,15 @@ export function WysiwygActionButton({ action, onClick, ...props }: WysiwygAction
 
 	const active = useSyncExternalStore(subscribe, () => isActive(action), serverInactive)
 
-	// Only Heading reads the level, so a change of level renders no other button.
-	const level = useSyncExternalStore(
+	const { message, icon, shortcut, level } = wysiwygActions[action]
+
+	// Only a heading level can be closed to the selection, so no other button
+	// reads it.
+	const open = useSyncExternalStore(
 		subscribe,
-		() => (action === 'heading' ? headingLevel() : null),
-		serverLevel,
+		() => level === undefined || action === 'link' || canRun(action),
+		serverOpen,
 	)
-
-	const { message, shortcut } = wysiwygActions[action]
-
-	const icon =
-		(level !== null && wysiwygHeadingLevels.find((entry) => entry.level === level)?.icon) ||
-		wysiwygActions[action].icon
 
 	const label = intl.formatMessage(message)
 
@@ -80,15 +75,13 @@ export function WysiwygActionButton({ action, onClick, ...props }: WysiwygAction
 		'aria-keyshortcuts': shortcut && shortcutAria(shortcut, apple),
 		'aria-label': label,
 		icon: <Glyph icon={icon} />,
-		disabled: locked,
+		disabled: locked || !open,
 	} as const
 
-	// Link opens a dialog, and Heading opens the rail of the levels, so neither
-	// is a toggle, and the `onClick` of the caller handles the press. Each shows
-	// the held-down wash while its target is on.
-	if (action === 'link' || action === 'heading') {
-		return <IconButton {...shared} active={active} onClick={onClick} />
-	}
+	// Link opens a dialog, so it is not a toggle, and the `onClick` of the caller
+	// handles the press. It shows the held-down wash while the selection is in a
+	// link.
+	if (action === 'link') return <IconButton {...shared} active={active} onClick={onClick} />
 
 	// The editor holds the state, so the toggle is controlled, and a press runs the action.
 	return <IconButton {...shared} pressed={active} onClick={() => run(action)} />

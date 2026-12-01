@@ -33,7 +33,7 @@ import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { resolveOption } from '../../utilities/resolve-option'
 import { Wysiwyg, WysiwygToolbar } from '../wysiwyg'
 import type { WysiwygAction, WysiwygHandle } from '../wysiwyg/types'
-import { WYSIWYG_ACTIONS } from '../wysiwyg/wysiwyg-actions'
+import { WYSIWYG_ACTIONS, wysiwygActions } from '../wysiwyg/wysiwyg-actions'
 import { ChatPromptPicker } from './chat-prompt-picker'
 import type { ChatCitation } from './engine/chat-content/types'
 import { canSubmitDraft } from './engine/chat-draft/content'
@@ -83,18 +83,18 @@ const messages = defineMessages({
 	},
 })
 
-/** The options that `wysiwyg` gives as `true`: each action but `heading`. */
+/** The options that `wysiwyg` gives as `true`: each action but the heading levels. */
 const WYSIWYG_DEFAULTS: Required<ChatPromptWysiwygOptions> = {
-	actions: WYSIWYG_ACTIONS.filter((action) => action !== 'heading'),
+	actions: WYSIWYG_ACTIONS.filter((action) => wysiwygActions[action].level === undefined),
 }
 
 /** The object form of the `wysiwyg` prop of a ChatPrompt. */
 export type ChatPromptWysiwygOptions = {
 	/**
 	 * The buttons of the formatting toolbar, in the order given. A chat message
-	 * rarely has a heading, so the default has no `heading`. Add it to the list
-	 * to show the heading rail.
-	 * @defaultValue Each {@link WysiwygAction} but `heading`, in the order of `WysiwygToolbar`.
+	 * rarely has a heading, so the default has no heading level. Add `heading1`,
+	 * `heading2`, or `heading3` to the list to show it.
+	 * @defaultValue Each {@link WysiwygAction} but the heading levels, in the order of `WysiwygToolbar`.
 	 */
 	actions?: readonly WysiwygAction[]
 }
@@ -183,7 +183,7 @@ export type ChatPromptProps = {
 	/**
 	 * Shows the formatting of the draft in the field, in place of its Markdown
 	 * syntax, with a formatting toolbar above the field. `true` shows each
-	 * action but `heading`, and `{ actions }` selects them. The value stays a
+	 * action but the heading levels, and `{ actions }` selects them. The value stays a
 	 * Markdown string.
 	 *
 	 * @remarks The field is a {@link Wysiwyg}. Enter sends, and Shift+Enter
