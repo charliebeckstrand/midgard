@@ -127,8 +127,9 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 		markMoved,
 		takeOrigin,
 		refocus,
+		endRefocus,
 		onBlur: onItemBlur,
-	} = useKeyboardLifted<readonly T[]>(options.focusItem, options.enabled)
+	} = useKeyboardLifted<readonly T[]>(options.focusItem, options.enabled, options.items)
 
 	/**
 	 * Lifted: Escape puts the items back in the order of the lift start, as a pointer
@@ -155,6 +156,8 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 	})
 
 	const onItemKeyDown = useStableEvent((id: string, event: KeyboardEvent) => {
+		endRefocus()
+
 		// A modified key is a browser or OS gesture, never a move.
 		if (hasBrowserModifier(event) || event.shiftKey) return
 

@@ -101,7 +101,12 @@ function liftAction(key: string, lifted: boolean): LiftAction | null {
  * gives the focus back to the grip and scrolls it into view. The tile snaps to
  * each step, so the scroll reads the new cell and not a glide from the old one.
  */
-function useTileLift(id: string, node: RefObject<HTMLElement | null>, movable: boolean) {
+function useTileLift(
+	id: string,
+	cell: DashboardCell | undefined,
+	node: RefObject<HTMLElement | null>,
+	movable: boolean,
+) {
 	const store = useDashboardStoreContext()
 
 	const { stepTile, returnTile } = useDashboardActions()
@@ -116,9 +121,9 @@ function useTileLift(id: string, node: RefObject<HTMLElement | null>, movable: b
 		grip?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 	}
 
-	const lift = useKeyboardLifted<readonly DashboardCell[]>(focusGrip, movable && !locked)
+	const lift = useKeyboardLifted<readonly DashboardCell[]>(focusGrip, movable && !locked, cell)
 
-	const { readLifted, toggleLift, drop, markMoved, takeOrigin, refocus } = lift
+	const { readLifted, toggleLift, drop, markMoved, takeOrigin, refocus, endRefocus } = lift
 
 	const describe = () => store.getState().demands.get(id)?.label ?? id
 
@@ -153,8 +158,13 @@ function useTileLift(id: string, node: RefObject<HTMLElement | null>, movable: b
 	}
 
 	const onKeyDown = useStableEvent((event: KeyboardEvent<HTMLElement>) => {
-		// A key from a control inside the grip, or a chord for the browser, is not for the lift.
-		if (event.target !== event.currentTarget || hasBrowserModifier(event) || event.shiftKey) return
+		// A key from a control inside the grip is not for the lift.
+		if (event.target !== event.currentTarget) return
+
+		endRefocus()
+
+		// A chord is for the browser.
+		if (hasBrowserModifier(event) || event.shiftKey) return
 
 		const action = liftAction(event.key, readLifted() === id)
 
@@ -230,7 +240,7 @@ export function useDashboardTileDrag(
 	// canceled lifts nothing.
 	const dragging = isDragging && owned
 
-	const { lifted, onKeyDown, onBlur } = useTileLift(id, node, movable)
+	const { lifted, onKeyDown, onBlur } = useTileLift(id, cell, node, movable)
 
 	const travel = useDashboardStore(
 		useCallback((view: DashboardView) => (dragging ? view.travel : null), [dragging]),

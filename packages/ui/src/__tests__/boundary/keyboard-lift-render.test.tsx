@@ -114,7 +114,7 @@ function Board() {
 	)
 }
 
-/** Presses `key` on `element`, and flushes the refocus frame. */
+/** Presses `key` on `element`, and commits the move. */
 function press(element: Element, key: string) {
 	act(() => {
 		fireEvent.keyDown(element, { key })

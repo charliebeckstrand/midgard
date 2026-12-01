@@ -140,8 +140,9 @@ export function useKanbanKeyboard<T, C extends KanbanColumnBase<T>>({
 		markMoved,
 		takeOrigin,
 		refocus: refocusCard,
+		endRefocus,
 		onBlur: onCardBlur,
-	} = useKeyboardLifted<C[]>(focusCard, enabled)
+	} = useKeyboardLifted<C[]>(focusCard, enabled, columns)
 
 	// A stable event, so that the key handler keeps one identity. With `columns`
 	// in its dependencies, the handler, and through it the board context, took a
@@ -149,6 +150,8 @@ export function useKanbanKeyboard<T, C extends KanbanColumnBase<T>>({
 	const onCardKeyDown = useStableEvent((cardId: string, event: KeyboardEvent) => {
 		// A key from a control inside the card belongs to that control.
 		if (event.target !== event.currentTarget) return
+
+		endRefocus()
 
 		if (hasBrowserModifier(event) || event.shiftKey) return
 
