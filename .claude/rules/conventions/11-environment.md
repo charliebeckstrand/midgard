@@ -2,6 +2,7 @@
 paths:
   - "apps/**"
   - "packages/{auth,shared}/**"
+  - "packages/ui/src/**"
   - "packages/ui/styles/**"
   - "**/.env*"
   - ".browserslistrc"

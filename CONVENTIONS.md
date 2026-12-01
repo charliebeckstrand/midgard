@@ -22,7 +22,7 @@ Put a new clause in the file of its section. When the clause applies to files th
 | §8 Naming | [`08-naming.md`](.claude/rules/conventions/08-naming.md) | `**/*.{ts,tsx,mts,cts}` |
 | §9 Imports | [`09-imports.md`](.claude/rules/conventions/09-imports.md) | `**/*.{ts,tsx,mts,cts}` |
 | §10 Testing | [`10-testing.md`](.claude/rules/conventions/10-testing.md) | `**/__tests__/**`, `**/__benchmarks__/**`, `**/*.test.{ts,tsx}`, `**/vitest*.{ts,mts}`, `.biome/plugins/**` |
-| §11 Environment | [`11-environment.md`](.claude/rules/conventions/11-environment.md) | `apps/**`, `packages/{auth,shared}/**`, `packages/ui/styles/**`, `**/.env*`, `.browserslistrc` |
+| §11 Environment | [`11-environment.md`](.claude/rules/conventions/11-environment.md) | `apps/**`, `packages/{auth,shared}/**`, `packages/ui/src/**`, `packages/ui/styles/**`, `**/.env*`, `.browserslistrc` |
 | §12 Documentation | [`12-documentation.md`](.claude/rules/conventions/12-documentation.md) | `**/*.md`, `**/*.{ts,tsx,mts,cts}` |
 | §13 Docs site | [`13-docs-site.md`](.claude/rules/conventions/13-docs-site.md) | `packages/ui/src/docs/**` |
 
