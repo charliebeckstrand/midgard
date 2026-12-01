@@ -52,6 +52,14 @@ const slide = {
  * container, so the content moved up in the panel as it closed. A `clip`
  * panel is not a scroll container, so its content cannot move.
  *
+ * A `clip` panel is also not a block formatting context, as a `hidden` panel
+ * is. Thus each panel that takes these variants is `flow-root` in its own
+ * recipe, at rest and in motion. Without it, the top margin of the first child
+ * collapses through the panel. At height zero, the panel then still pushes the
+ * content after it by the margin, and the end of a close and the start of an
+ * open jump by that margin. The panel is a block formatting context at rest
+ * too, so the margin does not move out of the panel when the clip goes.
+ *
  * Motion cannot animate `overflow`, so it sets each value immediately. It
  * applies `transitionEnd` only when all the animations of the target land. A
  * target that a new target stops does not land, so an open that a close stops

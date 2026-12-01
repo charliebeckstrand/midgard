@@ -212,3 +212,75 @@ describe('the clip of a Collapse panel and the scroll of its content (real Motio
 		},
 	)
 })
+
+describe('the clip of a Collapse panel and the margin of its content (real Motion)', () => {
+	it.each(modes)(
+		'keeps the top margin of the content in a %s panel (mount=%s) that moves',
+		async (animate, mount) => {
+			const onOpenComplete = vi.fn()
+
+			renderUI(
+				<div>
+					<Collapse animate={animate} mount={mount} onOpenComplete={onOpenComplete}>
+						<CollapseTrigger>Toggle</CollapseTrigger>
+						<CollapsePanel>
+							<p style={{ marginTop: 16, height: 40 }}>Text</p>
+						</CollapsePanel>
+					</Collapse>
+					<div data-testid="after">After</div>
+				</div>,
+			)
+
+			const after = screen.getByTestId('after')
+
+			const closed = after.getBoundingClientRect().top
+
+			// The places of the content after the panel on each frame where the panel has no height.
+			const shut: number[] = []
+
+			const watchShut = (done: () => boolean) =>
+				sampleMotionFrames(
+					() => {
+						if (done()) return true
+
+						const node = document.querySelector(PANEL)
+
+						if (node && getComputedStyle(node).display !== 'none') {
+							if (node.getBoundingClientRect().height < 0.5)
+								shut.push(after.getBoundingClientRect().top)
+						}
+
+						return false
+					},
+					(finished) => finished,
+					{ deadline: budget(5000) },
+				)
+
+			const opening = watchShut(() => onOpenComplete.mock.calls.length > 0)
+
+			await toggle()
+
+			await opening
+
+			const open = after.getBoundingClientRect().top
+
+			// The control: the margin is in the open panel.
+			expect(open - closed).toBeGreaterThan(40 + 15)
+
+			const closing = watchShut(() => {
+				const node = document.querySelector(PANEL)
+
+				return !node || getComputedStyle(node).display === 'none'
+			})
+
+			await toggle()
+
+			await closing
+
+			expect(after.getBoundingClientRect().top).toBe(closed)
+
+			// A panel with no height pushes nothing: the margin moves with the height.
+			expect(shut.filter((top) => Math.abs(top - closed) > 0.5)).toEqual([])
+		},
+	)
+})

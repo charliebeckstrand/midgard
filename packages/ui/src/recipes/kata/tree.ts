@@ -123,10 +123,12 @@ export const k = defineKata(
 			affix: [flex.row, 'flex-none'],
 			label: 'flex-1 truncate text-start',
 			// A group has no clip of its own: its motion clips it only while its height
-			// moves.
+			// moves. The group is a block formatting context, so the margin of its
+			// first child stays in the height that moves (`ugoki.collapse`).
 			group: {
 				/** The group of an item in the chain of last items has the bottom padding of its row at its top. */
 				base: [
+					'flow-root',
 					'[[data-slot=tree-item]:last-child:not([data-slot=tree-item]:not(:last-child)_*)>&]:before:block',
 					dan.space.tree.lead,
 				],
