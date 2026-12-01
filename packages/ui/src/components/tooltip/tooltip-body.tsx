@@ -103,13 +103,16 @@ export function TooltipBody({
 			<TooltipPanel
 				ref={setPanel}
 				onFocus={() => reportFocus?.(true)}
-				// A move out of the panel ends the hold. A blur to nothing does not:
-				// the surface blurs the focused element at the close, before the focus
-				// goes back.
+				// A move out of the panel ends the hold, also a blur to nothing while
+				// the panel is open, such as a press on text. The blur of a close does
+				// not: the surface turns `inert` and blurs the focused element before
+				// the focus goes back (`FloatingSurface`).
 				onBlur={(event) => {
-					const next = event.relatedTarget
+					if (event.currentTarget.contains(event.relatedTarget)) return
 
-					if (next && !event.currentTarget.contains(next)) reportFocus?.(false)
+					if (event.relatedTarget === null && event.currentTarget.closest('[inert]')) return
+
+					reportFocus?.(false)
 				}}
 				className={cn(k({ surface: glass ? 'glass' : 'flat' }).base, className)}
 			>

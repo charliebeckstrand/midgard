@@ -160,6 +160,46 @@ describe('Tooltip focus order (real browser)', () => {
 		await waitFor(() => expect(trigger).toHaveFocus())
 	})
 
+	// A press on text moves the focus out of the panel to the body. The panel
+	// then holds no focus, so a later close of a held tooltip leaves the focus
+	// where the reader put it.
+	it('gives the trigger no focus at a close after the focus left the panel to the body', async () => {
+		function Held({ open }: { open: boolean }) {
+			return (
+				<Tooltip delay={0} interactive open={open}>
+					<TooltipTrigger>
+						<button type="button">Details</button>
+					</TooltipTrigger>
+					<TooltipContent>
+						<button type="button">Undo</button>
+					</TooltipContent>
+				</Tooltip>
+			)
+		}
+
+		const { rerender } = renderUI(<Held open />)
+
+		const trigger = screen.getByRole('button', { name: 'Details' })
+
+		const undo = await screen.findByRole('button', { name: 'Undo' })
+
+		await screen.findByRole('dialog', { name: 'Details' })
+
+		undo.focus()
+
+		await waitFor(() => expect(undo).toHaveFocus())
+
+		undo.blur()
+
+		expect(document.activeElement).toBe(document.body)
+
+		rerender(<Held open={false} />)
+
+		await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull())
+
+		expect(trigger).not.toHaveFocus()
+	})
+
 	it('leaves the tab order alone for a panel with nothing tabbable', async () => {
 		renderUI(
 			<Harness>
