@@ -156,7 +156,10 @@ for (const dir of ['recipes', 'components', 'modules']) {
 
 describe('forced-colors fallbacks in ui', () => {
 	it('each ring comes from kiso or has a forced-colors fallback behind its gate', () => {
-		expect(found).toEqual([])
+		expect(
+			found,
+			'forced colors remove a ring (CONVENTIONS §5.10). Take the ring from `sen.ring` or `sen.focus`, or add a `forced-colors:` class behind the same gate, with `outline-solid` and not a bare `outline`',
+		).toEqual([])
 	})
 
 	it('finds a ring width in a kata', () => {

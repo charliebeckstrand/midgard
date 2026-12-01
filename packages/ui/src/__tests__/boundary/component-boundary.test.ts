@@ -68,7 +68,7 @@ describe('component internals boundary', () => {
 
 		expect(
 			violations,
-			`component barrel re-exports a sibling's files:\n  ${violations.join('\n  ')}`,
+			`component barrel re-exports a sibling's files. Re-export from the folder of the component or its own kata, and let a consumer import the sibling through its barrel:\n  ${violations.join('\n  ')}`,
 		).toEqual([])
 	})
 
@@ -95,7 +95,7 @@ describe('component internals boundary', () => {
 
 		expect(
 			violations,
-			`Context provider rendered without 'use client' (crashes in RSC):\n  ${violations.join('\n  ')}`,
+			`Context provider rendered without 'use client' (crashes in RSC). Open the file with 'use client', or render a small client leaf that writes the context:\n  ${violations.join('\n  ')}`,
 		).toEqual([])
 	})
 

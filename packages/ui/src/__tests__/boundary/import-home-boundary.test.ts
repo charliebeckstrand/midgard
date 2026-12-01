@@ -185,7 +185,10 @@ describe('import home boundary', () => {
 	})
 
 	it.each(NO_BARREL)('%s has no barrel', (folder) => {
-		expect(existsSync(join(srcDir, folder, 'index.ts'))).toBe(false)
+		expect(
+			existsSync(join(srcDir, folder, 'index.ts')),
+			'each file of this folder is its own home, so it has no barrel (CONVENTIONS §9.3). Delete the index.ts, and import each name from its file',
+		).toBe(false)
 	})
 
 	it('across units, the private layout comes through the barrel and any other name from its file', () => {

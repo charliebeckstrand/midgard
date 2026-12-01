@@ -92,13 +92,16 @@ describe('size scale', () => {
 			).flat(),
 		)
 
-		expect(broken).toEqual([])
+		expect(broken, 'give each ramp five values, one for each step from xs to xl').toEqual([])
 	})
 
 	it('writes a ramp only in the home of the ramps', () => {
 		const outside = sources.filter(({ file }) => !file.startsWith(RAMP_HOME))
 
-		expect(countMatches(RAMP, outside)).toEqual({})
+		expect(
+			countMatches(RAMP, outside),
+			`move the ramp to ${RAMP_HOME}, and import it (CONVENTIONS §5.5)`,
+		).toEqual({})
 	})
 
 	it('writes each ramp once in the home of the ramps', () => {
@@ -115,10 +118,16 @@ describe('size scale', () => {
 
 		expect(ramps.length).toBeGreaterThan(0)
 
-		expect(twice).toEqual([])
+		expect(
+			twice,
+			`write each ramp once in ${RAMP_HOME}, and import that one name where a second name now writes it`,
+		).toEqual([])
 	})
 
 	it('picks no step by hand outside the density core', () => {
-		expect(countMatches(HAND_STEP)).toEqual({})
+		expect(
+			countMatches(HAND_STEP),
+			'pick no step by hand (CONVENTIONS §5.5). Type a size prop as ScaleStep<typeof scale>, and read a value at its step with rampValue or from geometry.ts',
+		).toEqual({})
 	})
 })

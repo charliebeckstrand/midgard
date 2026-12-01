@@ -50,7 +50,10 @@ describe('mobile-first classes in ui', () => {
 			found.push(...offenders(srcRelative(file), stripSourceComments(content)))
 		})
 
-		expect(found).toEqual([])
+		expect(
+			found,
+			'write the class mobile-first: the class with no prefix for the smallest width, and a min-width prefix such as sm: from that width up (CONVENTIONS §5.9). A container query is exempt',
+		).toEqual([])
 	})
 
 	it('no default outside the docs writes a breakpoint map by hand', () => {
@@ -68,13 +71,19 @@ describe('mobile-first classes in ui', () => {
 			docsSites,
 		)
 
-		expect(found).toEqual([])
+		expect(
+			found,
+			'a default of ui names size classes through `adaptive`, and never a breakpoint (CONVENTIONS §5.9)',
+		).toEqual([])
 	})
 
 	it('ui/tailwind.css writes no viewport max-* variant', () => {
 		const css = readFileSync(join(uiRoot, 'styles', 'tailwind.css'), 'utf8')
 
-		expect(offenders('styles/tailwind.css', css.replace(/\/\*[\s\S]*?\*\//g, ''))).toEqual([])
+		expect(
+			offenders('styles/tailwind.css', css.replace(/\/\*[\s\S]*?\*\//g, '')),
+			'write the rule mobile-first, with a min-width query, and not a max-* variant (CONVENTIONS §5.9)',
+		).toEqual([])
 	})
 
 	it('the pattern finds a viewport variant and passes a container query', () => {

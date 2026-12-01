@@ -59,7 +59,10 @@ describe('React Compiler opt-outs', () => {
 			if (count > 0) found[srcRelative(file)] = count
 		})
 
-		expect(found).toEqual(OPT_OUTS)
+		expect(
+			found,
+			"a 'use no memo' directive that OPT_OUTS does not list, or an entry with no directive. Let the compiler run, or add the function to OPT_OUTS with its reason in its TSDoc",
+		).toEqual(OPT_OUTS)
 	})
 
 	// The compiler caches on the dependencies that the lint reads, so a

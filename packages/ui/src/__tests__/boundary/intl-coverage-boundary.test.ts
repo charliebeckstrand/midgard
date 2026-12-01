@@ -496,17 +496,26 @@ describe('intl coverage boundary', () => {
 	const numbers = numberArgumentFindings(project, messageFiles)
 
 	it('shows no text that a message does not give, and names the locale of each format', () => {
-		expect(unallowed(texts)).toEqual([])
+		expect(
+			unallowed(texts),
+			'text that a person sees or hears comes from a message, and each format names the locale (CONVENTIONS §13.11). Define a message and read it through useIntl, or add the place to ALLOWED with its reason',
+		).toEqual([])
 	})
 
 	it('formats each number that a message takes', () => {
-		expect(unallowed(numbers)).toEqual([])
+		expect(
+			unallowed(numbers),
+			'a message formats each number that it takes: write {name, number}, a plural, or a selectordinal, and not {name}',
+		).toEqual([])
 	})
 
 	it('keeps no allowlist entry that the source no longer needs', () => {
 		const used = new Set([...texts, ...numbers].map((finding) => `${finding.file} ${finding.rule}`))
 
-		expect([...ALLOWED.keys()].filter((key) => !used.has(key))).toEqual([])
+		expect(
+			[...ALLOWED.keys()].filter((key) => !used.has(key)),
+			'remove each entry from ALLOWED that the source no longer needs',
+		).toEqual([])
 	})
 
 	it('reads the type argument of each message set', () => {
