@@ -11,9 +11,9 @@ import {
 	barTracks,
 	barValueHeadroom,
 	barValueLabels,
-	outsideLabelBoxes,
 	stackedBarMarks,
 	stackedBarSnaps,
+	valueLabelBoxes,
 } from '../../modules/chart/engine/chart-geometry/bar'
 import { bandScale } from '../../modules/chart/engine/chart-scale'
 
@@ -248,15 +248,15 @@ describe('barValueLabels', () => {
 	})
 })
 
-describe('outsideLabelBoxes', () => {
+describe('valueLabelBoxes', () => {
 	const band = bandScale({ count: 2, range: [0, 200] })
 
 	const frame = { x: 0, y: 0, width: 200, height: 200 }
 
-	it('gives the box and the category of each outside label, and none for inside labels', () => {
+	it('gives the box and the category of each label, outside or inside its bar', () => {
 		const marks = barMarks([[10]], band, (value) => 100 - value, 100, 'vertical', true)
 
-		const [box] = outsideLabelBoxes(barValueLabels(marks, [['10']], { frame }))
+		const [box] = valueLabelBoxes(barValueLabels(marks, [['10']], { frame }))
 
 		// Two characters wide, over the bar that ends at 90.
 		expect(box).toEqual({
@@ -270,7 +270,17 @@ describe('outsideLabelBoxes', () => {
 
 		const inside = barMarks([[60]], band, (value) => 100 - value, 100, 'vertical', true)
 
-		expect(outsideLabelBoxes(barValueLabels(inside, [['60']], { frame }))).toEqual([])
+		// Centered in the bar from 40 to 100.
+		expect(valueLabelBoxes(barValueLabels(inside, [['60']], { frame }))).toEqual([
+			{
+				kind: 'bar-value',
+				datum: 0,
+				x0: 50 - TICK_CHAR_WIDTH,
+				x1: 50 + TICK_CHAR_WIDTH,
+				y0: 70 - 8,
+				y1: 70 + 8,
+			},
+		])
 	})
 })
 

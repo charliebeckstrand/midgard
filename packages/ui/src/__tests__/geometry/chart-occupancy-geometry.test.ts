@@ -80,8 +80,11 @@ describe('LABEL_RULES', () => {
 		expect(LABEL_RULES).toEqual({
 			'bar-value': { keepsOff: [] },
 			callout: { keepsOff: ['bar', 'bar-value', 'point', 'line', 'rule'] },
-			'reference-label': { keepsOff: ['callout', 'bar-value'], prefersOff: ['point', 'line'] },
-			'point-label': { keepsOff: ['reference-label'] },
+			'reference-label': {
+				keepsOff: ['callout', 'bar-value'],
+				prefersOff: ['bar', 'point', 'line'],
+			},
+			'point-label': { keepsOff: ['reference-label', 'callout'] },
 		})
 	})
 

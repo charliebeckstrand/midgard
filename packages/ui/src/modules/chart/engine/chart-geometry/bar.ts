@@ -578,21 +578,20 @@ function valueLabelBox(label: BarValueLabel): LabelBox {
 }
 
 /**
- * The box of each outside value label, with its category: a `bar-value` of
- * the list of the plot ({@link Occupant}). The chart gives these to the frame,
- * and each label of the frame keeps off the kinds that its rule names. Inside
- * labels are in their bars, so they give none.
+ * The box of each value label, with its category: a `bar-value` of the list of
+ * the plot ({@link Occupant}), inside its bar or outside it. The chart gives
+ * these to the frame, and each label of the frame keeps off the kinds that its
+ * rule names. A callout sits past the labels of its category, and a reference
+ * rule breaks for each label that it crosses.
  *
  * @internal
  */
-export function outsideLabelBoxes(values: BarValueLabels): Occupant[] {
-	return values.placement === 'outside'
-		? values.labels.map((label) => ({
-				kind: 'bar-value',
-				datum: label.datum,
-				...valueLabelBox(label),
-			}))
-		: []
+export function valueLabelBoxes(values: BarValueLabels): Occupant[] {
+	return values.labels.map((label) => ({
+		kind: 'bar-value',
+		datum: label.datum,
+		...valueLabelBox(label),
+	}))
 }
 
 /** The labels of `entries` at their spots, all of which are set. @internal */
