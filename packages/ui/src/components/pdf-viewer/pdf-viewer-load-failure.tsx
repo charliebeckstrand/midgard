@@ -3,10 +3,9 @@
 import { FileExclamationPoint } from 'lucide-react'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
-import type { IntlShape } from '../../primitives/intl/types'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { Button } from '../button'
-import { type PdfLoadReason, pdfLoadFailure } from './pdf-viewer-load-error'
+import { type PdfLoadReason, pdfLoadReason } from './pdf-viewer-load-error'
 import { pdfViewerMessages } from './pdf-viewer-messages'
 
 /** The message that says why a load failed, for each reason. @internal */
@@ -19,24 +18,6 @@ const REASON_MESSAGES = {
 	locked: pdfViewerMessages.failedLocked,
 	unknown: pdfViewerMessages.failedUnknown,
 } satisfies Record<PdfLoadReason, unknown>
-
-/** The detail line: why the load failed, with the HTTP status where the server sent one. @internal */
-function failureDetail(intl: IntlShape, error: Error): { reason: PdfLoadReason; detail: string } {
-	const { reason, status } = pdfLoadFailure(error)
-
-	const detail = intl.formatMessage(REASON_MESSAGES[reason])
-
-	if (status === null) return { reason, detail }
-
-	return {
-		reason,
-		detail: intl.formatMessage(pdfViewerMessages.failedWithStatus, {
-			detail,
-			// A code that names the failure, not a quantity, so it takes no number format.
-			status: String(status),
-		}),
-	}
-}
 
 /** Props for {@link PdfViewerLoadFailure}. @internal */
 type PdfViewerLoadFailureProps = {
@@ -57,8 +38,8 @@ type PdfViewerLoadFailureProps = {
  * when the failure shows. The actions are outside it, so the alert does not read the names of
  * the buttons.
  *
- * The reason comes from the error ({@link pdfLoadFailure}), not from its English message. The
- * HTTP status follows the reason, for a reader who reports the failure.
+ * The reason comes from the error ({@link pdfLoadReason}), not from its English message. It is
+ * one short sentence, with no status code.
  *
  * The Retry button stays while the retry runs, with a busy spinner, so the focus stays on
  * it. Where the request got no response, an Open file link opens the `src` in a new tab. A
@@ -69,7 +50,7 @@ type PdfViewerLoadFailureProps = {
 export function PdfViewerLoadFailure({ error, src, retry, retrying }: PdfViewerLoadFailureProps) {
 	const intl = useIntl()
 
-	const { reason, detail } = failureDetail(intl, error)
+	const reason = pdfLoadReason(error)
 
 	const failure = k().viewport.page.failure
 
@@ -80,7 +61,7 @@ export function PdfViewerLoadFailure({ error, src, retry, retrying }: PdfViewerL
 			<Glyph icon={FileExclamationPoint} className={failure.icon} />
 			<div role="alert" className={failure.message}>
 				<p className={failure.title}>{intl.formatMessage(pdfViewerMessages.loadFailed)}</p>
-				<p className={failure.detail}>{detail}</p>
+				<p className={failure.detail}>{intl.formatMessage(REASON_MESSAGES[reason])}</p>
 			</div>
 			{(retry || openable) && (
 				<div className={failure.actions}>

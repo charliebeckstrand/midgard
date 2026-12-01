@@ -20,10 +20,10 @@ export type PdfLoadReason =
 
 /**
  * The failure of the fetch of a `src`, with the HTTP status of the response, or `null` where
- * the request got no response.
+ * the request got no response. The viewer reads the reason from the status.
  *
  * @remarks The message stays the English text that `onError` gave before, so a consumer that
- * reads it sees no change. The viewer reads the status, not the message.
+ * reads it sees no change.
  * @internal
  */
 export class PdfFetchError extends Error {
@@ -38,13 +38,6 @@ export class PdfFetchError extends Error {
 	}
 }
 
-/** What {@link pdfLoadFailure} reads from an error. @internal */
-export type PdfLoadFailure = {
-	reason: PdfLoadReason
-	/** The HTTP status of the response, where the server sent one. */
-	status: number | null
-}
-
 /**
  * Reads why a load failed from its error.
  *
@@ -52,24 +45,24 @@ export type PdfLoadFailure = {
  * pdf.js only when a document opens, and a check by class would pull pdf.js into this chunk.
  * @internal
  */
-export function pdfLoadFailure(error: Error): PdfLoadFailure {
+export function pdfLoadReason(error: Error): PdfLoadReason {
 	if (error instanceof PdfFetchError) {
 		const { status } = error
 
-		if (status === null) return { reason: 'network', status }
+		if (status === null) return 'network'
 
-		if (status === 404 || status === 410) return { reason: 'missing', status }
+		if (status === 404 || status === 410) return 'missing'
 
-		if (status === 401 || status === 403) return { reason: 'denied', status }
+		if (status === 401 || status === 403) return 'denied'
 
-		if (status >= 500) return { reason: 'server', status }
+		if (status >= 500) return 'server'
 
-		return { reason: 'unknown', status }
+		return 'unknown'
 	}
 
-	if (error.name === 'InvalidPDFException') return { reason: 'invalid', status: null }
+	if (error.name === 'InvalidPDFException') return 'invalid'
 
-	if (error.name === 'PasswordException') return { reason: 'locked', status: null }
+	if (error.name === 'PasswordException') return 'locked'
 
-	return { reason: 'unknown', status: null }
+	return 'unknown'
 }

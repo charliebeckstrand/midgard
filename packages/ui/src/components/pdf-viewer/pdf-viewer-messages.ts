@@ -40,7 +40,6 @@ type PdfViewerValues = {
 	failedInvalid: Record<never, never>
 	failedLocked: Record<never, never>
 	failedUnknown: Record<never, never>
-	failedWithStatus: { detail: string; status: string }
 	retry: Record<never, never>
 	openFile: Record<never, never>
 	noPages: Record<never, never>
@@ -246,7 +245,7 @@ export const pdfViewerMessages: MessageSet<PdfViewerValues> = defineMessages<Pdf
 	},
 	failedNetwork: {
 		id: 'ui.pdfViewer.failedNetwork',
-		defaultMessage: "The file couldn't be reached. Check your connection.",
+		defaultMessage: "The file couldn't be reached.",
 		description: 'Why a PDF did not load: the request got no response.',
 	},
 	failedInvalid: {
@@ -263,12 +262,6 @@ export const pdfViewerMessages: MessageSet<PdfViewerValues> = defineMessages<Pdf
 		id: 'ui.pdfViewer.failedUnknown',
 		defaultMessage: 'Something went wrong while opening the file.',
 		description: 'Why a PDF did not load, when the reason is not known.',
-	},
-	failedWithStatus: {
-		id: 'ui.pdfViewer.failedWithStatus',
-		defaultMessage: '{detail} Error {status}.',
-		description:
-			'Why a PDF did not load, with the HTTP status code of the server, such as 404. The detail is one of the reasons above.',
 	},
 	retry: {
 		id: 'ui.pdfViewer.retry',

@@ -456,7 +456,7 @@ describe('PdfViewer', () => {
 
 			expect(alert).toHaveTextContent("Couldn't load this PDF")
 
-			expect(alert).toHaveTextContent('The file was not found. Error 404.')
+			expect(alert).toHaveTextContent('The file was not found.')
 
 			expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
 
@@ -465,8 +465,8 @@ describe('PdfViewer', () => {
 		})
 
 		it.each([
-			[new PdfFetchError(403), "You don't have access to this file. Error 403."],
-			[new PdfFetchError(503), 'The server could not send the file. Error 503.'],
+			[new PdfFetchError(403), "You don't have access to this file."],
+			[new PdfFetchError(503), 'The server could not send the file.'],
 			[
 				Object.assign(new Error('Invalid PDF structure.'), { name: 'InvalidPDFException' }),
 				"This file isn't a valid PDF.",
@@ -495,9 +495,7 @@ describe('PdfViewer', () => {
 
 			await act(async () => {})
 
-			expect(screen.getByRole('alert')).toHaveTextContent(
-				"The file couldn't be reached. Check your connection.",
-			)
+			expect(screen.getByRole('alert')).toHaveTextContent("The file couldn't be reached.")
 
 			const link = screen.getByRole('link', { name: 'Open file' })
 
@@ -536,7 +534,7 @@ describe('PdfViewer', () => {
 
 			expect(button).toHaveAttribute('aria-busy', 'true')
 
-			expect(screen.getByRole('alert')).toHaveTextContent('Error 503.')
+			expect(screen.getByRole('alert')).toHaveTextContent('The server could not send the file.')
 
 			await act(async () => {
 				fetched.reject(new TypeError('Failed to fetch'))
@@ -546,9 +544,7 @@ describe('PdfViewer', () => {
 
 			await waitFor(() => expect(onError).toHaveBeenCalledTimes(2))
 
-			expect(screen.getByRole('alert')).toHaveTextContent(
-				"The file couldn't be reached. Check your connection.",
-			)
+			expect(screen.getByRole('alert')).toHaveTextContent("The file couldn't be reached.")
 
 			expect(screen.getByRole('link', { name: 'Open file' })).toHaveAttribute('href', '/flaky.pdf')
 
