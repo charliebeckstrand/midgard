@@ -3,7 +3,7 @@
 import { type FocusEvent as ReactFocusEvent, type RefObject, useCallback, useRef } from 'react'
 import { ownerUnit } from './engine/grid-cell-controls'
 import { type PendingLeave, readLeave } from './engine/grid-edit/leave'
-import type { SessionRow } from './engine/grid-edit/transition'
+import type { GridEditSession } from './engine/grid-edit/session'
 import { inGrid } from './engine/grid-edit/utilities'
 import type { CommitOn } from './use-grid-commit-on'
 import type { GridSessionTarget } from './use-grid-edit-keys'
@@ -21,8 +21,7 @@ export function useGridEditLeave({
 	commitOn,
 	cellScoped,
 	reseatingRef,
-	editableRowsRef,
-	sessionRowRef,
+	session,
 	sessionTarget,
 	exitSession,
 }: {
@@ -31,9 +30,8 @@ export function useGridEditLeave({
 	cellScoped: boolean
 	/** Set while the grid moves focus itself. */
 	reseatingRef: RefObject<boolean>
-	editableRowsRef: RefObject<Set<string | number>>
-	/** The row the grid-owned session holds. */
-	sessionRowRef: RefObject<SessionRow | null>
+	/** The edit session, read at event time. */
+	session: GridEditSession
 	/** The session that an element of the grid names (see `useGridEditKeys`). */
 	sessionTarget: (target: Element) => GridSessionTarget | null
 	exitSession: (rowKey: string | number, outcome: 'save' | 'discard', reseatFocus: boolean) => void
@@ -48,11 +46,11 @@ export function useGridEditLeave({
 
 			if (hit) return hit.rowKey
 
-			const held = sessionRowRef.current?.rowKey
+			const held = session.sessionRow()?.rowKey
 
-			return held != null && editableRowsRef.current.has(held) ? held : null
+			return held != null && session.rows().has(held) ? held : null
 		},
-		[sessionTarget, sessionRowRef, editableRowsRef],
+		[sessionTarget, session],
 	)
 
 	// A focus move out of the table's DOM, while its focus event is due.

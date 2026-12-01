@@ -4,12 +4,12 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import type { Coord } from './engine/grid-cursor/position'
 import {
-	type FocusOrigin,
 	interactionPlace,
 	reseatFlagged,
 	returnElement,
 	returnFlagged,
 } from './engine/grid-edit/focus'
+import type { GridEditSession } from './engine/grid-edit/session'
 import { askedExitRow, type TransitionPlan } from './engine/grid-edit/transition'
 import {
 	EDITOR_FOCUSABLE,
@@ -22,12 +22,14 @@ import {
 import type { GridColumn } from './types'
 
 /**
- * Owns where focus goes in an edit session. It holds the focus intent and the
- * typed seed of an entry, which the entered cell's editor claims as it mounts.
- * It reseats focus on the tab stop as the grid ends a session, and marks that
+ * Owns where focus goes in an edit session. The entered cell's editor claims
+ * the focus intent and the typed seed that the session holds for an entry, as
+ * the editor mounts. It reseats focus on the tab stop as the grid ends a session, and marks that
  * move as the grid's own for the commit on leave. It also records where focus
  * returns as the session on each open row ends: the cell that the session
- * entered, or the place of the last press or focus as the row opened. Focus
+ * entered, or the place of the last press or focus as the row opened. The
+ * session keeps the intents and the origins, and this hook does the DOM work.
+ * Focus
  * returns to a cell as the tab stop with the cursor on that cell, never to a
  * control in the cell, so the arrows move the cursor at once.
  *
@@ -37,8 +39,7 @@ import type { GridColumn } from './types'
 export function useGridEditFocus<T>({
 	editableRows,
 	activeEdit,
-	isOpen,
-	activeEditRef,
+	session,
 	tableRef,
 	rowKeysRef,
 	cursorColumnsRef,
@@ -49,10 +50,8 @@ export function useGridEditFocus<T>({
 	editableRows: Set<string | number>
 	/** The cell that a cell-scoped session edits in this render. */
 	activeEdit: GridActiveEdit | null
-	/** Whether the session holds the cell open now, read at event time. */
-	isOpen: (rowKey: string | number, columnId: string | number) => boolean
-	/** The cell of the session, read at event time. */
-	activeEditRef: RefObject<GridActiveEdit | null>
+	/** The edit session, read and written at event time. */
+	session: GridEditSession
 	/** The grid `<table>`, the tab stop that a session exit reseats focus on. */
 	tableRef: RefObject<HTMLTableElement | null>
 	rowKeysRef: RefObject<(string | number)[]>
@@ -63,73 +62,38 @@ export function useGridEditFocus<T>({
 	/** The cursor's clamped move. */
 	moveTo: (coord: Coord) => void
 }) {
-	// The cell whose editor takes focus once it mounts. The entry sets it, and the
-	// editor claims it as it mounts or as the session comes to hold it. A
-	// controlled binding can delay that mount by a consumer round-trip.
-	const pendingFocusRef = useRef<GridActiveEdit | null>(null)
-
-	// The value a type-to-edit entry opens its editor with, beside the focus
-	// intent and cleared with it. The editor reads it once, as it mounts.
-	const pendingSeedRef = useRef<(GridActiveEdit & { value?: string | number }) | null>(null)
-
-	const entrySeed = useCallback((rowKey: string | number, columnId: string | number) => {
-		const pending = pendingSeedRef.current
-
-		return pending && pointsAt(pending, { rowKey, columnId }) ? pending.value : undefined
-	}, [])
-
-	// Whether an entry named this cell. Each entry sets the seed, with a typed
-	// value or with none, so the seed marks the entry too.
-	const hasEntry = useCallback((rowKey: string | number, columnId: string | number) => {
-		const pending = pendingSeedRef.current
-
-		return pending !== null && pointsAt(pending, { rowKey, columnId })
-	}, [])
-
-	const dropIntents = useCallback(() => {
-		pendingFocusRef.current = null
-
-		pendingSeedRef.current = null
-	}, [])
-
 	// Called by an editor as it mounts, and as the session comes to hold it. It
 	// takes the focus intent when the intent names its cell and that cell is
 	// open. The editor then focuses itself. It knows its own element, so no
-	// display coord travels from the entry, and a re-sort cannot misplace it.
+	// display coord travels from the entry, and a re-sort cannot misplace it. A
+	// controlled binding can delay that mount by a consumer round-trip.
 	const claimFocus = useCallback(
 		(rowKey: string | number, columnId: string | number) => {
-			const pending = pendingFocusRef.current
+			const pending = session.focusIntent()
 
 			if (!pending || !pointsAt(pending, { rowKey, columnId })) return false
 
-			const open = isOpen(rowKey, columnId)
+			const open = session.isOpen(rowKey, columnId)
 
-			if (open) dropIntents()
+			if (open) session.dropIntents()
 
 			return open
 		},
-		[dropIntents, isOpen],
+		[session],
 	)
-
-	// Set when a transition opens a row this commit, so the drop below waits one
-	// render for the row to arrive.
-	const awaitRowRef = useRef(false)
 
 	// Drop a focus intent whose cell the session does not hold, after each render.
 	// A binding declined the entry, or the session moved on. Without this the
 	// intent would steal focus at the next, unrelated open of that cell. An open
 	// cell keeps its intent: its editor claims it as it mounts, which under a
-	// controlled binding is the render after this one.
+	// controlled binding is the render after this one. A transition that opens a
+	// row this commit makes the drop wait one render for the row to arrive.
 	useEffect(() => {
-		if (awaitRowRef.current) {
-			awaitRowRef.current = false
+		if (session.takeAwait()) return
 
-			return
-		}
+		const pending = session.focusIntent()
 
-		const pending = pendingFocusRef.current
-
-		if (pending && !isCellEditing({ ...pending, editableRows, activeEdit })) dropIntents()
+		if (pending && !isCellEditing({ ...pending, editableRows, activeEdit })) session.dropIntents()
 	})
 
 	// Set while the grid moves focus itself, so the commit on leave does not
@@ -139,12 +103,6 @@ export function useGridEditFocus<T>({
 	// Reseats focus on the tab stop, marked as the grid's own move for the
 	// commit on leave.
 	const reseat = useCallback(() => reseatFlagged(reseatingRef, tableRef.current), [tableRef])
-
-	// Where focus returns as the session on each open row ends. A cell entry
-	// records its cell. A row that the consumer opens records the place of the
-	// last press or focus, so focus returns only to a cell that the session
-	// edited or that was in use as it started.
-	const originsRef = useRef(new Map<string | number, FocusOrigin>())
 
 	// The place of the last press or focus on the page, as `interactionPlace`
 	// gives it. A row that the consumer opens takes it as its origin. A press
@@ -187,29 +145,26 @@ export function useGridEditFocus<T>({
 		}
 	}, [tableRef])
 
+	// Where focus returns as the session on each open row ends. A cell entry
+	// records its cell. A row that the consumer opens records the place of the
+	// last press or focus, so focus returns only to a cell that the session
+	// edited or that was in use as it started.
 	useLayoutEffect(() => {
-		const origins = originsRef.current
-
-		for (const key of origins.keys()) if (!editableRows.has(key)) origins.delete(key)
-
-		for (const key of editableRows) {
-			if (origins.has(key)) continue
-
-			const element = lastPlaceRef.current
-
-			if (element) origins.set(key, { element })
-		}
-	}, [editableRows])
+		session.syncOrigins(editableRows, lastPlaceRef.current)
+	}, [session, editableRows])
 
 	// Records the place of the last press or focus as the origin of `rowKey`, in
 	// place of the cell that an entry records. As the session on the row ends,
 	// the cursor goes back to the cell of a control that opened it, such as a
 	// pencil, and focus goes back to the tab stop.
-	const placeOrigin = useCallback((rowKey: string | number) => {
-		const element = lastPlaceRef.current
+	const placeOrigin = useCallback(
+		(rowKey: string | number) => {
+			const element = lastPlaceRef.current
 
-		if (element) originsRef.current.set(rowKey, { element })
-	}, [])
+			if (element) session.setOrigin(rowKey, { element })
+		},
+		[session],
+	)
 
 	// The place of the cursor that holds `cell`, a cell of this grid's data
 	// rows, or `null` when the cursor has no cell with its id.
@@ -235,7 +190,7 @@ export function useGridEditFocus<T>({
 	// pencil, the cursor moves onto it, so the ring and the focus agree.
 	const focusTarget = useCallback(
 		(rowKey: string | number): HTMLElement | null => {
-			const origin = originsRef.current.get(rowKey)
+			const origin = session.origin(rowKey)
 
 			if (!origin) return null
 
@@ -249,7 +204,7 @@ export function useGridEditFocus<T>({
 				return returnElement(origin.element, table)
 			}
 
-			const active = activeEditRef.current
+			const active = session.cell()
 
 			const cell = active?.rowKey === rowKey ? active : origin.cell
 
@@ -259,7 +214,7 @@ export function useGridEditFocus<T>({
 
 			return table
 		},
-		[activeEditRef, cellCoord, cursorColumnsRef, moveTo, rowKeysRef, tableRef],
+		[session, cellCoord, cursorColumnsRef, moveTo, rowKeysRef, tableRef],
 	)
 
 	// Returns focus as the session on `rowKey` ends, when focus is in the grid.
@@ -301,9 +256,9 @@ export function useGridEditFocus<T>({
 			const focused = inGrid(document.activeElement, tableRef.current)
 
 			if (!plan.asked) {
-				dropIntents()
+				session.dropIntents()
 
-				if (plan.next && focused) pendingFocusRef.current = plan.next
+				if (plan.next && focused) session.intendFocus(plan.next)
 			}
 
 			const target = exitTarget(plan, blur)
@@ -311,7 +266,7 @@ export function useGridEditFocus<T>({
 			if (target) returnFlagged(reseatingRef, target)
 			else if (plan.asked ? blur : focused) reseat()
 		},
-		[dropIntents, exitTarget, reseat, tableRef],
+		[session, exitTarget, reseat, tableRef],
 	)
 
 	// Moves focus into the open editor of a cell. The editor claims the entry's
@@ -329,21 +284,14 @@ export function useGridEditFocus<T>({
 
 			focusFromInput(editor)
 
-			dropIntents()
+			session.dropIntents()
 		},
-		[cellId, cursorColumnsRef, dropIntents, rowKeysRef],
+		[session, cellId, cursorColumnsRef, rowKeysRef],
 	)
 
 	return {
-		pendingFocusRef,
-		pendingSeedRef,
-		awaitRowRef,
 		reseatingRef,
-		originsRef,
 		placeOrigin,
-		entrySeed,
-		hasEntry,
-		dropIntents,
 		claimFocus,
 		reseat,
 		focusTarget,

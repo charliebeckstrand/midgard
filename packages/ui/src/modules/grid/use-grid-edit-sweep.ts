@@ -1,14 +1,6 @@
 'use client'
 
-import {
-	type RefObject,
-	useCallback,
-	useEffect,
-	useEffectEvent,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from 'react'
+import { type RefObject, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { announce } from '../../core/announcer'
 import { useRunMounted } from '../../hooks/use-run-mounted'
 import { useIntl } from '../../primitives/intl/context'
@@ -29,8 +21,7 @@ import {
 	recordWrite,
 	settlePendingEntry,
 } from './engine/grid-edit/history'
-import type { createActiveEditStore } from './engine/grid-edit/store'
-import type { CellRequest } from './engine/grid-edit/transition'
+import type { GridEditSession } from './engine/grid-edit/session'
 import {
 	type GridActiveEdit,
 	type GridDraftStore,
@@ -69,12 +60,7 @@ export function useGridEditSweep<T>({
 	editableRows,
 	activeEdit,
 	drafts,
-	activeEditStore,
-	editableRowsRef,
-	isOpen,
-	sweptRef,
-	gridClosedRef,
-	requestRef,
+	session,
 	editSourceRef,
 	setEditableRows,
 	exitSession,
@@ -91,16 +77,11 @@ export function useGridEditSweep<T>({
 	/** The cell that a cell-scoped session edits in this render. */
 	activeEdit: GridActiveEdit | null
 	drafts: GridDraftStore
-	activeEditStore: ReturnType<typeof createActiveEditStore>
-	editableRowsRef: RefObject<Set<string | number>>
-	/** Whether the session holds the cell open now, read at event time. */
-	isOpen: (rowKey: string | number, columnId: string | number) => boolean
-	/** The open state that the last sweep saw. The sweep writes it. */
-	sweptRef: RefObject<{ rows: Set<string | number>; cell: GridActiveEdit | null }>
-	/** The rows that the grid itself closed since the last sweep. */
-	gridClosedRef: RefObject<Set<string | number>>
-	/** The move that a controlled binding has yet to apply. */
-	requestRef: RefObject<CellRequest | null>
+	/**
+	 * The edit session. The sweep reads the open state at event time and the
+	 * rows that the grid closed, and records the open state that it saw.
+	 */
+	session: GridEditSession
 	editSourceRef: RefObject<GridEditSource<T>>
 	setEditableRows: (next: (prev: Set<string | number> | undefined) => Set<string | number>) => void
 	exitSession: (rowKey: string | number, outcome: 'save' | 'discard', reseatFocus: boolean) => void
@@ -130,14 +111,14 @@ export function useGridEditSweep<T>({
 			for (const rowKey of rowKeys) {
 				const waiters = waitersByRow.get(rowKey)
 
-				if (!waiters || !editableRowsRef.current.has(rowKey)) continue
+				if (!waiters || !session.rows().has(rowKey)) continue
 
 				waitersByRow.delete(rowKey)
 
 				for (const waiter of waiters) waiter()
 			}
 		},
-		[editableRowsRef],
+		[session],
 	)
 
 	// The save of the overlay: the exit of Enter, settled when its commit does.
@@ -145,7 +126,7 @@ export function useGridEditSweep<T>({
 	const saveSession = useCallback(
 		(rowKey: string | number) =>
 			new Promise<void>((resolve) => {
-				if (!editableRowsRef.current.has(rowKey)) {
+				if (!session.rows().has(rowKey)) {
 					resolve()
 
 					return
@@ -158,18 +139,19 @@ export function useGridEditSweep<T>({
 				exitSession(rowKey, 'save', true)
 
 				// A render must follow, even where the consumer declines the rows
-				// write, so that the effect below sees the answer.
+				// write, so that the commit point sees the answer.
 				bump()
 			}),
-		[editableRowsRef, exitSession, bump],
+		[session, exitSession, bump],
 	)
 
-	// Settles the saves whose exit the consumer declined. A controlled move
-	// waits for `settleBinding`, which comes after this effect and settles a
-	// declined move itself. Any other exit has its answer in this commit.
-	useLayoutEffect(() => {
-		if (requestRef.current === null) settleDeclinedSaves(saveWaitersRef.current.keys())
-	})
+	// Settles the saves whose exit the consumer declined, at the commit point of
+	// the session. A controlled move waits for the binding, which settles after
+	// this and settles a declined move itself. Any other exit has its answer in
+	// this commit.
+	const settleIdleSaves = useCallback(() => {
+		if (!session.asking()) settleDeclinedSaves(saveWaitersRef.current.keys())
+	}, [session, settleDeclinedSaves])
 
 	// Runs the settle of a commit while the effects of the grid are mounted. A
 	// commit that settles while a hidden Activity holds the grid settles when
@@ -271,11 +253,11 @@ export function useGridEditSweep<T>({
 
 		// A dropped draft can change what a cell shows, so the cells read again.
 		if (dropped > 0) {
-			activeEditStore.notify()
+			session.notify()
 
 			announceDiscard(dropped)
 		}
-	}, [drafts, editableRows, reopenRequest, activeEditStore])
+	}, [drafts, editableRows, reopenRequest, session])
 
 	// Settles one async batch. An accepted draft leaves the store, and the cell
 	// reads the row again. A refused draft is staged again, with its error, and
@@ -289,7 +271,7 @@ export function useGridEditSweep<T>({
 
 			// A cell-scoped session holds one cell, so a refused cell opens beside
 			// it. A cell that the session holds already needs no mark.
-			const reopen = (columnId: string | number) => cellScoped && !isOpen(rowKey, columnId)
+			const reopen = (columnId: string | number) => cellScoped && !session.isOpen(rowKey, columnId)
 
 			const { saved, failed, accepted } = settleDrafts({ batch, refused, drafts, reopen })
 
@@ -307,7 +289,7 @@ export function useGridEditSweep<T>({
 
 			if (saved.length + failed.length === 0) return
 
-			activeEditStore.notify()
+			session.notify()
 
 			// A refused cell of an undo or a redo goes back.
 			if (step) {
@@ -317,7 +299,7 @@ export function useGridEditSweep<T>({
 				)
 			}
 
-			if (failed.length > 0 && !cellScoped && !editableRowsRef.current.has(rowKey)) {
+			if (failed.length > 0 && !cellScoped && !session.rows().has(rowKey)) {
 				const request = ++reopenCountRef.current
 
 				awaitingReopenRef.current.set(rowKey, request)
@@ -327,17 +309,7 @@ export function useGridEditSweep<T>({
 				setReopenRequest(request)
 			}
 		},
-		[
-			cellScoped,
-			drafts,
-			activeEditStore,
-			editableRowsRef,
-			isOpen,
-			setEditableRows,
-			recordEntry,
-			restoreStep,
-			tallySettle,
-		],
+		[cellScoped, drafts, session, setEditableRows, recordEntry, restoreStep, tallySettle],
 	)
 
 	// Puts the drafts of an async batch back as pending, and settles them when
@@ -347,7 +319,7 @@ export function useGridEditSweep<T>({
 		(batch: InFlightBatch, entry: GridPendingEntry) => {
 			for (const [columnId, draft] of batch.drafts) drafts.pend(batch.rowKey, columnId, draft)
 
-			activeEditStore.notify()
+			session.notify()
 
 			const takes = (refusal: { rowKey?: string | number; columnId: string | number }) =>
 				refusal.rowKey === batch.rowKey && batch.drafts.has(refusal.columnId)
@@ -356,7 +328,7 @@ export function useGridEditSweep<T>({
 				settleBatch(batch, readRefusals(outcome, batch.drafts.keys(), takes), entry),
 			)
 		},
-		[drafts, activeEditStore, settleBatch, runMounted],
+		[drafts, session, settleBatch, runMounted],
 	)
 
 	// Settles each save whose row this sweep closed: at once for a commit that
@@ -400,20 +372,20 @@ export function useGridEditSweep<T>({
 
 		const dropped = dropStrandedHolds({
 			drafts,
-			before: sweptRef.current.rows,
+			before: session.swept().rows,
 			after: editableRows,
-			gridClosed: gridClosedRef.current,
+			gridClosed: session.closed(),
 			getRow,
 		})
 
 		// A dropped draft can change what a cell shows, so the cells read again.
 		if (dropped > 0) {
-			activeEditStore.notify()
+			session.notify()
 
 			announceDiscard(dropped)
 		}
 
-		sweptRef.current = { rows: editableRows, cell: activeEdit }
+		session.sweep({ rows: editableRows, cell: activeEdit })
 
 		const { saved, inFlight } = flushClosedCells({
 			drafts,
@@ -442,14 +414,12 @@ export function useGridEditSweep<T>({
 		editableRows,
 		activeEdit,
 		editSourceRef,
-		sweptRef,
-		gridClosedRef,
-		activeEditStore,
+		session,
 		recordEntry,
 		hasCommit,
 		sendCommit,
 		sendReject,
 	])
 
-	return { saveSession, settleDeclinedSaves, trackBatch }
+	return { saveSession, settleDeclinedSaves, settleIdleSaves, trackBatch }
 }

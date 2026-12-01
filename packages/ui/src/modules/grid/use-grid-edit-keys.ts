@@ -9,7 +9,7 @@ import {
 	pressOrigin,
 	type SessionMove,
 } from './engine/grid-edit/keys'
-import type { CellRequest, SessionRow } from './engine/grid-edit/transition'
+import type { GridEditSession } from './engine/grid-edit/session'
 import {
 	findCoord,
 	isColumnEditable,
@@ -47,10 +47,7 @@ export function useGridEditKeys<T>({
 	tableRef,
 	rowKeysRef,
 	cursorColumnsRef,
-	editableRowsRef,
-	isOpen,
-	sessionRowRef,
-	requestRef,
+	session,
 	moveTo,
 	rowStep,
 	reseat,
@@ -67,13 +64,8 @@ export function useGridEditKeys<T>({
 	rowKeysRef: RefObject<(string | number)[]>
 	/** The columns of the cursor: the visible columns, in display order. */
 	cursorColumnsRef: RefObject<GridColumn<T>[]>
-	editableRowsRef: RefObject<Set<string | number>>
-	/** Whether the session holds the cell open now, read at event time. */
-	isOpen: (rowKey: string | number, columnId: string | number) => boolean
-	/** The row the grid-owned session holds. */
-	sessionRowRef: RefObject<SessionRow | null>
-	/** The move that a controlled binding has yet to apply. */
-	requestRef: RefObject<CellRequest | null>
+	/** The edit session, read and written at event time. */
+	session: GridEditSession
 	moveTo: (coord: Coord) => void
 	/** The data row a number of rows away, over the rows that the cursor shows. */
 	rowStep: GridRowStep
@@ -108,20 +100,20 @@ export function useGridEditKeys<T>({
 
 			const rowKey =
 				rowIndex === null || rowIndex === undefined
-					? sessionRowRef.current?.rowKey
+					? session.sessionRow()?.rowKey
 					: rowKeysRef.current[Number(rowIndex)]
 
-			if (rowKey == null || !editableRowsRef.current.has(rowKey)) return null
+			if (rowKey == null || !session.rows().has(rowKey)) return null
 
 			const colAttr = ownerUnit(target, table, 'td[data-grid-col]')?.getAttribute('data-grid-col')
 
 			const col = cursorColumnsRef.current.find((candidate) => String(candidate.id) === colAttr)
 
-			const open = col !== undefined && isColumnEditable(col) && isOpen(rowKey, col.id)
+			const open = col !== undefined && isColumnEditable(col) && session.isOpen(rowKey, col.id)
 
 			return { rowKey, columnId: open ? col.id : null }
 		},
-		[rowKeysRef, cursorColumnsRef, tableRef, sessionRowRef, editableRowsRef, isOpen],
+		[rowKeysRef, cursorColumnsRef, tableRef, session],
 	)
 
 	// Enter commits the session and moves the cursor down one row, the next data
@@ -201,7 +193,7 @@ export function useGridEditKeys<T>({
 
 			enterEdit(rowKey, target.id)
 
-			if (requestRef.current) requestRef.current.blur = true
+			session.blurOnSettle()
 		},
 		[
 			controlled,
@@ -211,7 +203,7 @@ export function useGridEditKeys<T>({
 			moveTo,
 			rowKeysRef,
 			cursorColumnsRef,
-			requestRef,
+			session,
 			reseat,
 		],
 	)

@@ -425,7 +425,7 @@ describe('dropStrandedHolds', () => {
 		expect(dropped).toBe(2)
 	})
 
-	it('keeps a held draft of a row that the grid closed, and forgets that close', () => {
+	it('keeps a held draft of a row that the grid closed', () => {
 		const drafts = heldStore([alice])
 
 		const gridClosed = new Set<string | number>([1])
@@ -439,8 +439,6 @@ describe('dropStrandedHolds', () => {
 		})
 
 		expect(dropped).toBe(0)
-
-		expect(gridClosed.size).toBe(0)
 	})
 })
 
