@@ -6805,7 +6805,7 @@
 	},
 	"docs.prop.gap": {
 		"defaultMessage": "Gap",
-		"description": "The label of a field of a playground in the docs. The field sets the prop gap of Columns, Dashboard, Flex, Split, Stack."
+		"description": "The label of a field of a playground in the docs. The field sets the prop gap of Columns, Flex, Split, Stack."
 	},
 	"docs.prop.gap.lg": {
 		"defaultMessage": "Large",

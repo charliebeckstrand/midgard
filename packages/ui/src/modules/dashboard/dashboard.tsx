@@ -69,8 +69,8 @@ import { useDashboardHandle } from './use-dashboard-handle'
 import { useDashboardResize } from './use-dashboard-resize'
 import { useDashboardSteps } from './use-dashboard-steps'
 
-/** The default gutter between tiles, in px. */
-const DEFAULT_GAP = 12
+/** The gutter between tiles, in px. Each tile insets half of it on each side. */
+const GAP = 12
 
 /** The empty layout, shared so that an unset binding never changes identity. */
 const EMPTY_LAYOUT: readonly DashboardLayoutItem[] = []
@@ -87,13 +87,13 @@ const EMPTY_SELECTIONS: readonly DashboardSelection[] = []
  * The re-pack (`projected`) paints each shelf as one row of auto height, and
  * each tile takes its height from the row unit or from its content.
  */
-function canvasStyle(columns: number, gap: number, projected: boolean): CSSProperties {
+function canvasStyle(columns: number, projected: boolean): CSSProperties {
 	return {
-		margin: -gap / 2,
+		margin: -GAP / 2,
 		gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
 		gridAutoRows: projected ? 'auto' : 'var(--dashboard-row)',
-		['--dashboard-row' as string]: `calc((100cqi + ${gap}px) / ${columns * ROW_SUBDIVISION})`,
-		['--dashboard-gap' as string]: `${gap}px`,
+		['--dashboard-row' as string]: `calc((100cqi + ${GAP}px) / ${columns * ROW_SUBDIVISION})`,
+		['--dashboard-gap' as string]: `${GAP}px`,
 		['--dashboard-columns' as string]: columns,
 	}
 }
@@ -258,13 +258,6 @@ export type DashboardProps = AccessibleName &
 		 * @defaultValue 24
 		 */
 		columns?: number
-		/**
-		 * The gutter between tiles, in px. Each tile insets half of it on each side.
-		 * A negative value clamps to 0.
-		 * @minimum 0
-		 * @defaultValue 12
-		 */
-		gap?: number
 		/** Fires when a pointer drag starts. A keyboard lift commits steps, and fires no drag event. */
 		onDragStart?: (event: DashboardGestureStartEvent) => void
 		/** Fires when a pointer drag ends, with `canceled` when it changed nothing. */
@@ -370,7 +363,6 @@ export function Dashboard({
 	selection,
 	editing = false,
 	columns = DEFAULT_COLUMNS,
-	gap: rawGap = DEFAULT_GAP,
 	onDragStart,
 	onDragEnd,
 	onResizeStart,
@@ -382,8 +374,6 @@ export function Dashboard({
 	children,
 	...props
 }: DashboardProps) {
-	const gap = Math.max(0, rawGap)
-
 	const [layoutValue, setLayoutValue] = useControllable<DashboardLayoutItem[]>({
 		value: layout?.value,
 		defaultValue: layout?.defaultValue,
@@ -417,14 +407,14 @@ export function Dashboard({
 			layout: layoutValue ?? EMPTY_LAYOUT,
 			...declared,
 			columns,
-			gap,
+			gap: GAP,
 		}),
 	)
 
 	const [store] = useState(() =>
 		createDashboardStore({
 			columns,
-			gap,
+			gap: GAP,
 			editing,
 			layout: layoutValue ?? EMPTY_LAYOUT,
 			demands: new Map(),
@@ -446,7 +436,7 @@ export function Dashboard({
 		return store.close
 	}, [store])
 
-	useLayoutEffect(() => store.setState({ columns, gap, editing }), [store, columns, gap, editing])
+	useLayoutEffect(() => store.setState({ columns, editing }), [store, columns, editing])
 
 	// A commit bumps this count. The effect below writes each new layout into the
 	// store. After a commit, the same write also ends the settle phase. The render
@@ -607,7 +597,6 @@ export function Dashboard({
 					scope={scope}
 					firstPaint={firstPaint}
 					columns={columns}
-					gap={gap}
 					canvasRef={canvasRef}
 					dnd={dndContextProps}
 					onProjectedChange={onProjectedChange}
@@ -627,7 +616,6 @@ type DashboardCanvasProps = Omit<ComponentProps<'section'>, 'ref'> & {
 	scope: string
 	firstPaint: string
 	columns: number
-	gap: number
 	canvasRef: RefObject<HTMLDivElement | null>
 	/** The props of `DndContext`, which holds the tiles. */
 	dnd: DndContextProps
@@ -655,7 +643,6 @@ function DashboardCanvas({
 	scope,
 	firstPaint,
 	columns,
-	gap,
 	canvasRef,
 	dnd,
 	onProjectedChange,
@@ -712,7 +699,7 @@ function DashboardCanvas({
 				ref={canvasRef}
 				data-slot="dashboard-canvas"
 				data-measured={dataAttr(measured)}
-				style={canvasStyle(columns, gap, projected)}
+				style={canvasStyle(columns, projected)}
 				// The column guides belong to the saved layout, and not to the re-pack.
 				className={k({ editable: editable && !projected }).base}
 			>
