@@ -194,6 +194,60 @@ describe('grid virtualized master-detail body (real browser)', () => {
 		expect(landings).toContain('transitionend')
 	})
 
+	// A panel that leaves the window while it closes loses its node, so its reveal
+	// cannot land. The body releases it in the commit that drops it, and the
+	// panel does not come back when the reader scrolls back to its row.
+	it('releases a closing panel that leaves the window before its close lands', async () => {
+		const { scroll, body } = await renderGrid()
+
+		const [target] = rowsInView(scroll, body) as [HTMLElement]
+
+		const key = readKey(target)
+
+		const panel = () => body.querySelector(`tr[data-detail-row="${key}"]`)
+
+		control.set(new Set([key]))
+
+		await waitFor(() =>
+			expect(present(panel(), 'the panel').getBoundingClientRect().height).toBeGreaterThan(50),
+		)
+
+		await waitFor(() =>
+			expect(present(panel(), 'the panel').getAnimations({ subtree: true })).toEqual([]),
+		)
+
+		// Hold the close in flight, so that no landing can release the panel.
+		const closing = new Promise<void>((resolve) => {
+			body.addEventListener('transitionrun', (event) => {
+				if ((event as TransitionEvent).propertyName !== 'grid-template-rows') return
+
+				for (const animation of (event.target as Element).getAnimations()) animation.pause()
+
+				resolve()
+			})
+		})
+
+		const top = scroll.scrollTop
+
+		control.set(new Set())
+
+		await closing
+
+		expect(panel()).not.toBeNull()
+
+		scroll.scrollTop = top + 6000
+
+		await waitFor(() => expect(panel()).toBeNull())
+
+		scroll.scrollTop = top
+
+		await waitFor(() => expect(body.querySelector(`tr[data-grid-row="${key}"]`)).not.toBeNull())
+
+		await frames(2)
+
+		expect(panel()).toBeNull()
+	})
+
 	it('opens and closes a panel above the viewport at once, with no jump', async () => {
 		const { scroll, body } = await renderGrid()
 

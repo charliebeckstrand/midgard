@@ -1,6 +1,6 @@
 'use client'
 
-import { type TransitionEvent, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import type { GridGroup } from './engine/grid-group/tree'
 import {
 	type GridGroupedWindowItem,
@@ -213,18 +213,12 @@ export function GridVirtualizedGroupedBody<T>({
 		[shown, totaled, motions],
 	)
 
-	const itemWindow = useGridItemWindow(items, rowWindow, record)
+	const itemWindow = useGridItemWindow(items, rowWindow, record, (item) => release(item.reactKey))
 
 	// The cursor walks the open rows. A scroll frame keeps the same order.
 	useGroupedCursorOrder(shown, totaled, toggleGroup)
 
 	const getColor = (group: GridGroup<T>) => presentation?.color(getGroupKey(group))
-
-	const onRevealLand = (event: TransitionEvent<HTMLTableSectionElement>) => {
-		const item = itemWindow.closingEndItem(event)
-
-		if (item) release(item.reactKey)
-	}
 
 	const windowRow = (item: GridGroupedWindowItem<T>, index: number): GridWindowRowProps => ({
 		ref: itemWindow.measureRef,
@@ -238,7 +232,6 @@ export function GridVirtualizedGroupedBody<T>({
 			columns={columns}
 			pinning={pinning}
 			itemCount={items.length}
-			onRevealLand={onRevealLand}
 			renderItem={(virtualItem) => {
 				const item = items[virtualItem.index] as GridGroupedWindowItem<T>
 

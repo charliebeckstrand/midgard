@@ -6,13 +6,6 @@ import type { GridRowMotion } from './engine/grid-items/items'
 import { type GridWindowRecord, type GridWindowView, gridWindowView } from './use-grid-item-window'
 
 /**
- * The time in milliseconds after which closing rows leave the item list, if no
- * reveal lands first. A row that leaves the window while it closes sends no
- * `transitionend`. The reveal itself takes 200 ms.
- */
-const RELEASE_FALLBACK_MS = 1000
-
-/**
  * What one toggle does to the motion of the rows.
  *
  * - `opened` holds the rows that open. Each loses the motion it had.
@@ -130,9 +123,9 @@ function noFlips<G>(flips: GridMotionFlips<G>) {
  *
  * The entering rows lose their motion after the commit that mounts them,
  * because a row that mounts later, as the reader scrolls, mounts open.
- * `release` drops a closing row once its reveal lands, and a fallback timer
- * drops each closing row that sends no `transitionend`. The hook reads
- * reduced motion live.
+ * `release` drops a closing row. The window calls it when the reveal of the
+ * row lands, and when the row leaves the window before then (see
+ * `useGridItemWindow`). The hook reads reduced motion live.
  *
  * @internal
  */
@@ -213,20 +206,6 @@ export function useGridWindowMotion<L, S, G, K>(
 			setState((prev) => ({ ...prev, motions: withoutPhase(prev.motions, 'entering') }))
 		}
 	}, [entering])
-
-	// A closing row that left the window sends no `transitionend`. Each new
-	// motion starts the timer again, so a row that starts to close late keeps
-	// its full reveal.
-	useEffect(() => {
-		if (!hasPhase(motions, 'closing')) return
-
-		const timer = setTimeout(
-			() => setState((prev) => ({ ...prev, motions: withoutPhase(prev.motions, 'closing') })),
-			RELEASE_FALLBACK_MS,
-		)
-
-		return () => clearTimeout(timer)
-	}, [motions])
 
 	const release = useCallback(
 		(key: K) =>

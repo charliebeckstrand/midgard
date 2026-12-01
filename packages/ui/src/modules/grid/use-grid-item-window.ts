@@ -145,8 +145,10 @@ export function gridWindowView(
 /**
  * Drives the measured window of a grouped or master-detail body over its item
  * list. It returns the body ref, the rendered items, the two spacer heights,
- * the measure ref that each rendered row attaches, and the reveal-end reader.
- * After each commit it writes the window to `recordRef`.
+ * the measure ref that each rendered row attaches, and the reveal-end handler
+ * of the body. After each commit it writes the window to `recordRef`. It calls
+ * `release` for a closing item when its reveal lands, and when the window
+ * drops it before then.
  *
  * @remarks Each item has a prefixed key, and the virtualizer caches each
  * measured height against it. Before a row measures, a closing row guesses the
@@ -175,6 +177,7 @@ export function useGridItemWindow<I extends WindowItem>(
 	items: readonly I[],
 	options: GridItemWindowOptions,
 	recordRef: RefObject<GridWindowRecord>,
+	release: (item: I) => void,
 ) {
 	const { scrollRef, estimateSize, overscan, fitRenderedRows, stickyHeader } = options
 
@@ -234,23 +237,33 @@ export function useGridItemWindow<I extends WindowItem>(
 	// still runs (`transitionLanded`). The row that sent it is a direct child of
 	// the body, which a nested table in a detail panel is not. Only a closing row
 	// has work to do when its reveal lands: the body releases it.
-	const closingEndItem = useCallback(
-		(event: TransitionEvent<HTMLElement>): I | undefined => {
-			// React builds a `transitioncancel` with no `propertyName` of its own.
-			if (event.nativeEvent.propertyName !== REVEAL_PROPERTY) return undefined
+	const onRevealLand = (event: TransitionEvent<HTMLTableSectionElement>) => {
+		// React builds a `transitioncancel` with no `propertyName` of its own.
+		if (event.nativeEvent.propertyName !== REVEAL_PROPERTY) return
 
-			if (!transitionLanded(event.nativeEvent)) return undefined
+		if (!transitionLanded(event.nativeEvent)) return
 
-			const row = (event.target as Element).closest('tr')
+		const row = (event.target as Element).closest('tr')
 
-			if (!row || row.parentElement !== bodyRef.current) return undefined
+		if (!row || row.parentElement !== bodyRef.current) return
 
-			const item = items[Number(row.getAttribute('data-index'))]
+		const item = items[Number(row.getAttribute('data-index'))]
 
-			return item?.phase === 'closing' ? item : undefined
-		},
-		[items],
-	)
+		if (item?.phase === 'closing') release(item)
+	}
+
+	const closing = useMemo(() => items.filter((item) => item.phase === 'closing'), [items])
+
+	// A closing row that this commit does not render has lost its node, so its
+	// reveal cannot land. If it comes back into the window, it mounts closed and
+	// runs no transition. The body thus releases it in the commit that drops it.
+	useLayoutEffect(() => {
+		if (closing.length === 0) return
+
+		const rendered = new Set(virtualWindow.virtualItems.map((virtualItem) => virtualItem.key))
+
+		for (const item of closing) if (!rendered.has(item.key)) release(item)
+	})
 
 	// The cursor names an item by its key. While this body is mounted, it scrolls
 	// the item with that key into the window before the cursor points at it.
@@ -270,5 +283,5 @@ export function useGridItemWindow<I extends WindowItem>(
 		}
 	}, [scrollIntoViewRef, scrollToIndex, recordRef])
 
-	return { bodyRef, closingEndItem, onFocus, onBlur, ...virtualWindow }
+	return { bodyRef, onRevealLand, onFocus, onBlur, ...virtualWindow }
 }

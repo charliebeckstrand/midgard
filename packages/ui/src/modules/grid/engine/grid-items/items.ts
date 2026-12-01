@@ -4,7 +4,8 @@ import type { GridGroup, GridLeaf } from '../grid-group/tree'
 
 /**
  * The phase of a leaf, a total, or a detail panel in a window. An open row is
- * in view as usual. A closing row stays as an item until its reveal lands.
+ * in view as usual. A closing row stays as an item until its reveal lands, or
+ * until it leaves the window.
  *
  * @internal
  */
@@ -13,8 +14,8 @@ type GridItemPhase = 'open' | 'closing'
 /**
  * The motion of one row, as a windowed body tracks it.
  *
- * - A closing row stays as an item until its reveal lands. `size` is the
- *   height it had in view, which is its first height guess under its closing key.
+ * - A closing row stays as an item until its reveal lands, or until it leaves
+ *   the window. `size` is the height it had in view, which is its first height guess under its closing key.
  * - An entering row mounts closed and opens over the transition.
  *
  * @internal

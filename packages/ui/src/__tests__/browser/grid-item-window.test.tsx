@@ -59,6 +59,7 @@ describe('useGridItemWindow (real browser)', () => {
 				scrollIntoViewRef,
 			},
 			snapshot,
+			() => {},
 		)
 
 		handle.scrollToIndex = itemWindow.scrollToIndex
