@@ -1,9 +1,8 @@
 'use client'
 
 import { ChevronDown, ChevronUp, Search } from 'lucide-react'
-import { type KeyboardEvent, useState } from 'react'
+import { type KeyboardEvent, useRef, useState } from 'react'
 import { useA11yLiveRegion } from '../../hooks/a11y/use-a11y-live-region'
-import { useAutoFocus } from '../../primitives/focus/use-auto-focus'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
@@ -42,10 +41,8 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 
 	const [open, setOpen] = useState(false)
 
-	// State, not a ref: the field mounts inside the portal a commit after the panel opens.
-	const [field, setField] = useState<HTMLInputElement | null>(null)
-
-	useAutoFocus(field, open)
+	// The panel gives the field the focus at each open (`autoFocus`).
+	const fieldRef = useRef<HTMLInputElement | null>(null)
 
 	const status = useA11yLiveRegion({ className: k().search.count })
 
@@ -87,12 +84,13 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 				/>
 			</PopoverTrigger>
 			<PopoverContent
+				autoFocus={() => fieldRef.current}
 				aria-label={intl.formatMessage(pdfViewerMessages.search)}
 				data-slot="pdf-viewer-search"
 			>
 				<div className={k().search.bar}>
 					<SearchInput
-						ref={setField}
+						ref={fieldRef}
 						variant="soft"
 						aria-label={intl.formatMessage(pdfViewerMessages.searchQuery)}
 						value={query}

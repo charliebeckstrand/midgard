@@ -1,6 +1,5 @@
-import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { useAutoFocus } from '../../primitives/focus/use-auto-focus'
+import { focusArrival } from '../../primitives/focus/focus-arrival'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { attach, renderUI } from '../helpers'
 
@@ -33,7 +32,7 @@ describe('floating autofocus', () => {
 			},
 		],
 		[
-			'useAutoFocus, which PopoverContent uses',
+			'focusArrival, which FloatingSurface uses',
 			() => {
 				const node = document.createElement('div')
 
@@ -41,7 +40,7 @@ describe('floating autofocus', () => {
 
 				attach(node)
 
-				renderHook(() => useAutoFocus(node, true))
+				focusArrival(node)
 			},
 		],
 	])('focuses %s without a scroll of the page', (_name, open) => {

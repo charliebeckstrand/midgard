@@ -27,7 +27,7 @@ import {
 //      A primitive is a namespace that other units read, so the stem of a
 //      primitive hook keeps the name of the primitive, as in the flat `hooks/`
 //      tree: `use-focus-return.ts` exports `useFocusReturn`, and
-//      `use-auto-focus.ts` exports `useAutoFocus`. Words can come
+//      `use-initial-focus.ts` exports `useInitialFocus`. Words can come
 //      before or after the stem: `use-query-value.ts` can export
 //      `useQueryValue` and `useDeferredQueryValue`.
 //   3. No file of a unit imports the main `<name>` file of another unit that

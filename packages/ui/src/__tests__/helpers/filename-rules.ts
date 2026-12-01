@@ -170,7 +170,7 @@ export function listLeafFolders(root: string): string[] {
  * Applies the folder naming grammar to one folder's files: `folderName`
  * supplies the accepted stems and `pathBase` anchors the reported paths. A
  * primitive is a namespace, so a hook file can name it at the end too
- * (`suffix`): `use-auto-focus.ts` in `primitives/focus` (CONVENTIONS.md §3.4).
+ * (`suffix`): `use-initial-focus.ts` in `primitives/focus` (CONVENTIONS.md §3.4).
  */
 export function checkFolder(
 	folderPath: string,

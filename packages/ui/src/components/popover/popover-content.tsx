@@ -1,12 +1,11 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, type ReactNode, useLayoutEffect, useState } from 'react'
+import { type ComponentProps, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
-import { useAutoFocus } from '../../primitives/focus/use-auto-focus'
 import { useResolvedGlass } from '../../primitives/glass/context'
 import * as m from '../../primitives/motion/motion-elements'
 import { k, type scale } from '../../recipes/kata/popover'
@@ -21,14 +20,17 @@ import { usePopoverContext, usePopoverPosition } from './context'
  */
 export type PopoverContentProps = Omit<
 	ComponentProps<'div'>,
-	'children' | 'onAnimationStart' | 'onDrag' | 'onDragStart' | 'onDragEnd'
+	'children' | 'autoFocus' | 'onAnimationStart' | 'onDrag' | 'onDragStart' | 'onDragEnd'
 > & {
 	/**
 	 * Moves initial focus into the panel on open. A focus that is already in the
-	 * panel stays, such as the focus of a field with `autoFocus`.
+	 * panel stays, such as the focus of a field with `autoFocus`. `true` focuses
+	 * the panel. A function gives the element in the panel that takes the focus,
+	 * such as a search field, and the panel takes it when the function gives
+	 * `null`.
 	 * @defaultValue false
 	 */
-	autoFocus?: boolean
+	autoFocus?: boolean | ((panel: HTMLElement) => HTMLElement | null)
 	/**
 	 * Traps focus inside the panel while open (`FloatingFocusManager`): Tab
 	 * cycles within it and focus returns to the trigger on close. For panels
@@ -96,18 +98,26 @@ export function PopoverContent({
 
 	const { floatingStyles, floatingContext } = usePopoverPosition()
 
-	// State, not a ref: the panel attaches inside its portal a commit after `open`
-	// flips, and the auto-focus effect must run again when it arrives.
-	const [content, setContent] = useState<HTMLDivElement | null>(null)
+	// The arrival focus reads the node, so a consumer `ref` joins it.
+	const contentRef = useRef<HTMLDivElement | null>(null)
 
-	// The auto-focus reads the node, so a consumer `ref` joins it.
-	const setPanel = useComposedRefs(setContent, ref)
+	const setPanel = useComposedRefs(contentRef, ref)
 
 	const glass = useResolvedGlass(glassProp) === 'glass'
 
 	const slots = k({ surface: glass ? 'glass' : 'flat' })
 
-	useAutoFocus(content, open && autoFocus)
+	// The surface calls it after the commit that attaches the panel, so the ref
+	// holds the node.
+	const target = typeof autoFocus === 'function' ? autoFocus : undefined
+
+	const initialFocus = autoFocus
+		? () => {
+				const panel = contentRef.current
+
+				return (panel && target?.(panel)) ?? panel
+			}
+		: undefined
 
 	return (
 		<FloatingSurface
@@ -120,8 +130,9 @@ export function PopoverContent({
 			// manager makes the portal draw its tab-order guards: Tab goes from the
 			// trigger into the panel and from the panel on to the next element after
 			// the trigger.
-			trapFocusContext={floatingContext}
-			trapFocusProps={{ modal }}
+			focusContext={floatingContext}
+			focus={modal ? 'modal' : 'tab-order'}
+			initialFocus={initialFocus}
 		>
 			<m.div
 				data-slot="popover-content"
@@ -129,7 +140,7 @@ export function PopoverContent({
 				{...k.motion}
 				ref={setPanel}
 				id={panelId}
-				tabIndex={autoFocus ? -1 : undefined}
+				tabIndex={autoFocus === false ? undefined : -1}
 				role={dialog ? 'dialog' : undefined}
 				aria-label={ariaLabel}
 				aria-labelledby={ariaLabelledby}

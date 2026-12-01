@@ -1,18 +1,17 @@
 'use client'
 
-import {
-	FloatingFocusManager,
-	type FloatingFocusManagerProps,
-	type FloatingRootContext,
-} from '@floating-ui/react'
+import { FloatingFocusManager, type FloatingRootContext } from '@floating-ui/react'
 import { useComposedRefs } from 'motion/react'
 import {
 	type ComponentProps,
 	type CSSProperties,
 	type ReactNode,
 	useCallback,
+	useEffect,
+	useEffectEvent,
 	useLayoutEffect,
 	useRef,
+	useState,
 } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -20,13 +19,30 @@ import type { DensityStep } from '../../core/density/steps'
 import { k } from '../../recipes/kata/popover'
 import { liveLayers } from '../../utilities/live-layer'
 import { Density } from '../density'
+import { focusArrival } from '../focus/focus-arrival'
 import { PortalSurfaceContext } from '../portal/context'
 import { Portal, type PortalProps } from '../portal/portal'
 
 /**
+ * How a {@link FloatingSurface} manages the focus while it is open.
+ *
+ * - `'modal'`: Tab cycles in the surface, and the page outside is hidden from
+ *   assistive tech.
+ * - `'tab-order'`: the surface is in the tab order right after its trigger. Tab
+ *   goes from the trigger into the surface, and from the surface on to the
+ *   element after the trigger.
+ * - `'off'`: the manager stays mounted but does nothing. Use it to turn a
+ *   manager off for a time. A manager that goes away remounts the live panel.
+ *
+ * @internal
+ */
+export type FloatingSurfaceFocus = 'modal' | 'tab-order' | 'off'
+
+/**
  * Props for {@link FloatingSurface}: the floating-ui positioning handles
  * (`setFloating`, `floatingStyles`, `getFloatingProps`), the `open` /
- * `onExitComplete` presence pair, and the optional `trapFocusContext`.
+ * `onExitComplete` presence pair, and the focus options (`focusContext`,
+ * `focus`, `initialFocus`, `inside`).
  *
  * @internal
  */
@@ -36,19 +52,30 @@ export type FloatingSurfaceProps = {
 	floatingStyles: CSSProperties
 	getFloatingProps: (userProps?: object) => Record<string, unknown>
 	/**
-	 * Floating-ui root context; when set, a modal `FloatingFocusManager`
-	 * traps Tab inside the surface while open.
+	 * Floating-ui root context. When set, a `FloatingFocusManager` manages the
+	 * focus of the surface while it is open, as `focus` tells.
 	 */
-	trapFocusContext?: FloatingRootContext
+	focusContext?: FloatingRootContext
 	/**
-	 * Escape hatch: `FloatingFocusManager` props merged over the surface
-	 * defaults, read only alongside `trapFocusContext`. Gate a conditional trap
-	 * through `disabled` here, rather than by dropping `trapFocusContext`. The
-	 * manager's presence decides the element type wrapping the surface, so
-	 * withdrawing it mid-open remounts the live panel. A `disabled` manager
-	 * renders neither guards nor listeners, leaving the DOM as it is untrapped.
+	 * How the manager manages the focus. Read only with `focusContext`.
+	 * @defaultValue 'modal'
 	 */
-	trapFocusProps?: Omit<FloatingFocusManagerProps, 'context' | 'children'>
+	focus?: FloatingSurfaceFocus
+	/**
+	 * The arrival focus of the surface. Each open moves the focus into the
+	 * surface by the one rule of floating panels (`focusArrival`): a focus that
+	 * is already in the surface stays. Otherwise the focus goes to the element
+	 * that the function gives, else to the surface. Omit it for a surface that
+	 * opens without the focus, or whose content seats the focus itself.
+	 *
+	 * @param surface - The positioned wrapper of the surface.
+	 */
+	initialFocus?: (surface: HTMLElement) => HTMLElement | null
+	/**
+	 * Gives the elements outside the surface that a `'modal'` surface keeps
+	 * reachable, as the live layers of the document are.
+	 */
+	inside?: () => Element[]
 	onExitComplete?: () => void
 	/**
 	 * Whether the surface opens and closes with no motion, as a surface that
@@ -78,14 +105,15 @@ export type FloatingSurfaceProps = {
  *
  * A closed surface is `inert` for its exit animation, so it takes no press and
  * no key. When the surface closes with the focus in it, the focus goes to
- * `<body>`. `useFloatingPanel` then gives it back to the trigger. The focus
- * manager gives it back only when `trapFocusProps` sets `returnFocus`.
+ * `<body>`. `useFloatingPanel` then gives it back to the trigger. That is the
+ * one return path: the focus manager gives back nothing.
  *
- * @remarks Passing `trapFocusContext` wraps the open surface in a modal
- * `FloatingFocusManager` that traps Tab. It cedes initial focus and close-time
- * restore to the consuming panel hook, which `trapFocusProps` overrides
- * per-surface. A modal trap keeps the live layers of the document, such as the
- * toast viewport, out of the hidden page (`liveLayers`).
+ * @remarks Passing `focusContext` wraps the open surface in a
+ * `FloatingFocusManager` that `focus` sets. The manager moves no focus. The
+ * surface gives the arrival focus (`initialFocus`) through `focusArrival`, so
+ * the focus ring follows the last input (`focusFromInput`). A modal manager
+ * keeps the live layers of the document, such as the toast viewport, out of
+ * the hidden page (`liveLayers`).
  *
  * The positioned wrapper carries `data-slot="floating-surface"`, and it stamps
  * `data-open` while the surface is open.
@@ -101,8 +129,10 @@ export function FloatingSurface({
 	setFloating,
 	floatingStyles,
 	getFloatingProps,
-	trapFocusContext,
-	trapFocusProps,
+	focusContext,
+	focus = 'modal',
+	initialFocus,
+	inside,
 	onExitComplete,
 	instant,
 	density,
@@ -114,7 +144,11 @@ export function FloatingSurface({
 }: FloatingSurfaceProps) {
 	const wrapperRef = useRef<HTMLDivElement | null>(null)
 
-	const setWrapper = useComposedRefs<HTMLDivElement>(wrapperRef, setFloating, ref)
+	// State too, not only a ref: the wrapper attaches inside the portal a commit
+	// after `open` turns true, and the arrival focus must run when it attaches.
+	const [wrapper, setWrapperNode] = useState<HTMLDivElement | null>(null)
+
+	const setWrapper = useComposedRefs<HTMLDivElement>(wrapperRef, setWrapperNode, setFloating, ref)
 
 	// An overlay that opens in the content counts as a part of this surface.
 	const getNode = useCallback(() => wrapperRef.current, [])
@@ -156,6 +190,18 @@ export function FloatingSurface({
 		if (active instanceof HTMLElement && node.contains(active)) active.blur()
 	}, [open, inert])
 
+	// An effect event: the target can be a new function on each render, and only
+	// an open or a new wrapper moves the focus.
+	const arrive = useEffectEvent((node: HTMLElement) => {
+		if (initialFocus) focusArrival(node, initialFocus)
+	})
+
+	// A passive effect, so it runs after the layout effect above drops `inert`
+	// on a reopen, and after React focuses a control with `autoFocus`.
+	useEffect(() => {
+		if (open && wrapper) arrive(wrapper)
+	}, [open, wrapper])
+
 	const surface = (
 		<div
 			ref={setWrapper}
@@ -173,34 +219,30 @@ export function FloatingSurface({
 		</div>
 	)
 
+	const modal = focus === 'modal'
+
 	// A modal manager hides the page, but not the live layers (`liveLayers`), so
 	// a toast that comes while the surface is open is spoken. The elements that
 	// the caller gives stay inside too.
-	const givenInside = trapFocusProps?.getInsideElements
-
-	const insideElements =
-		(trapFocusProps?.modal ?? true)
-			? () => [...liveLayers(), ...(givenInside?.() ?? [])]
-			: givenInside
+	const insideElements = modal ? () => [...liveLayers(), ...(inside?.() ?? [])] : inside
 
 	// `Density` sits above the portal, so an explicit step is the scope that the
 	// portal host writes, and the children read the same step in context.
 	return (
 		<Density step={density}>
 			<Portal open={open} instant={instant} onExitComplete={onExitComplete}>
-				{trapFocusContext ? (
-					// `returnFocus={false}`: `useFloatingPanel`'s reason-aware effect owns
-					// the close restore, as in DatePickerContent. `initialFocus={-1}`: the
-					// surface owns initial focus (the month picker seats it on the selected
-					// cell), so the manager must not race it to the first tabbable. A
-					// surface whose trap works the other way round (one that opens without
-					// taking focus, like an interactive Tooltip) overrides both.
+				{focusContext ? (
+					// The manager moves no focus. `initialFocus={-1}`: the surface gives the
+					// arrival focus. `returnFocus={false}`: `useFloatingPanel` gives the focus
+					// back at the close, by the reason of the close. `'off'` keeps the
+					// manager mounted, so a change of mode does not remount the panel. A
+					// disabled manager renders neither guards nor listeners.
 					<FloatingFocusManager
-						context={trapFocusContext}
-						modal
-						returnFocus={false}
+						context={focusContext}
+						modal={modal}
+						disabled={focus === 'off'}
 						initialFocus={-1}
-						{...trapFocusProps}
+						returnFocus={false}
 						getInsideElements={insideElements}
 					>
 						{surface}
