@@ -266,8 +266,11 @@ export type MapOverlay = {
 	neighbors: () => MapGroundDot[]
 	/** Whether the plat animates; the mark picks its motion renderers off it. */
 	animate: boolean
-	/** Registration ordinal, so a mount reveal can stagger by it. */
-	order: number
+	/**
+	 * The registration ordinal of the mark, and the number of marks on the plat,
+	 * so a mount reveal can stagger by it.
+	 */
+	order: { index: number; count: number }
 	/** The dim class for the mark's group, under the shared emphasis. */
 	dim: string
 	/**
@@ -653,7 +656,7 @@ export function useMapOverlay({
 		neighbors,
 		unitsPerPixel,
 		animate,
-		order: order.get(id) ?? 0,
+		order: { index: order.get(id) ?? 0, count: order.size },
 		// Spread, not passed whole: `cn` memoizes on string arguments and sends an
 		// array straight to the merge, and this resolves per mark on every crossing.
 		dim: cn(...k.group(dimmed)),

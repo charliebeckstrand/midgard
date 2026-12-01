@@ -215,6 +215,9 @@ function AnimatedSparklineMarks({
 
 	if (shape === 'bar') {
 		// `bar.index` paces the stagger too, so a bar rises on its own slot's beat.
+		// The run ends at the slot of the last bar.
+		const slots = (geometry.bars.at(-1)?.index ?? 0) + 1
+
 		return geometry.bars.map((bar) => (
 			<m.rect
 				key={bar.index}
@@ -224,7 +227,7 @@ function AnimatedSparklineMarks({
 				className={fillClass}
 				initial={still ? false : { y: geometry.baseline, height: 0 }}
 				animate={{ y: bar.y, height: bar.height }}
-				transition={{ ...k.motion.grow, delay: bar.index * k.motion.stagger }}
+				transition={{ ...k.motion.grow, delay: k.motion.staggerDelay(bar.index, slots) }}
 			/>
 		))
 	}

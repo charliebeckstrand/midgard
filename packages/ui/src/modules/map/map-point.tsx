@@ -175,7 +175,7 @@ export function MapPoint({ at, shape = 'circle', ...shared }: MapPointProps) {
 					scale={unitsPerPixel}
 					className={cn(...k.series[slot].stroke)}
 					animate={animate}
-					transition={pointPop(order)}
+					transition={pointPop(order.index, order.count)}
 				/>
 
 				<circle

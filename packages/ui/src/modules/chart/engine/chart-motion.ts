@@ -63,28 +63,13 @@ export const POINT_POP = mark.land
 /** Per-bar grow from the zero baseline. @internal */
 export const BAR_GROW = mark.grow
 
-/** Delay step between adjacent bar groups, so they rise in sequence. @internal */
-const BAR_STAGGER = mark.stagger
-
 /**
- * The longest a run of bars staggers its grow, in seconds. A run of more bars
- * than the step fits in it shortens the step, so the run still rises in order
- * but in one beat. The map caps its point stagger in the same way.
+ * The grow delay of the bar at `index` in a run of `count` bars: the shared
+ * stagger of the mark family (`mark.staggerDelay`).
  *
  * @internal
  */
-const BAR_STAGGER_SPAN = 0.6
-
-/**
- * The grow delay of the bar at `index` in a run of `count` bars: the
- * {@link BAR_STAGGER} step, shortened so the run spans at most
- * {@link BAR_STAGGER_SPAN}.
- *
- * @internal
- */
-export function barGrowDelay(index: number, count: number): number {
-	return index * (count > 1 ? Math.min(BAR_STAGGER, BAR_STAGGER_SPAN / (count - 1)) : BAR_STAGGER)
-}
+export const barGrowDelay = mark.staggerDelay
 
 /**
  * Reference-rule rise: the rule slides in along the value axis from the baseline
