@@ -31,6 +31,8 @@ import {
 type PdfViewerMagnifierSettingsProps = {
 	/** Disables the control while the viewer is loading or empty, as the toolbar's others are. */
 	disabled: boolean
+	/** A load that failed: the button then shows no fill, because there is no lens to report. */
+	failed: boolean
 }
 
 /**
@@ -56,7 +58,7 @@ type PdfViewerMagnifierSettingsProps = {
  * reasonable. A row of dead radios would only say they cannot.
  * @internal
  */
-export function PdfViewerMagnifierSettings({ disabled }: PdfViewerMagnifierSettingsProps) {
+export function PdfViewerMagnifierSettings({ disabled, failed }: PdfViewerMagnifierSettingsProps) {
 	const {
 		magnifierOn,
 		setMagnifierOn,
@@ -85,7 +87,7 @@ export function PdfViewerMagnifierSettings({ disabled }: PdfViewerMagnifierSetti
 					icon={<Glyph icon={ScanSearch} />}
 					// Keyed on the loupe rather than on the dialog: the glyph stands for the lens, so
 					// the fill has to report whether the lens is on, not whether its settings are up.
-					active={magnifierOn}
+					active={magnifierOn && !failed}
 					data-slot="pdf-viewer-magnifier-settings-trigger"
 					disabled={disabled}
 				/>

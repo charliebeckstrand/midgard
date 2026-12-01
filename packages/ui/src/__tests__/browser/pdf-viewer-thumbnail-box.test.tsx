@@ -27,7 +27,7 @@ function box(element: Element) {
 describe.each(['list', 'grid'] as const)(
 	'pdf viewer thumbnail box, %s (real browser)',
 	(layout) => {
-		function rail(props: { items: typeof items; placeholders: 'pulse' | null }) {
+		function rail(props: { items: typeof items; loading: boolean }) {
 			return renderUI(
 				<div style={{ width: 300 }}>
 					<PdfViewerThumbnailList
@@ -43,7 +43,7 @@ describe.each(['list', 'grid'] as const)(
 		}
 
 		it('gives a tile with no thumbnail the box of a tile with one', async () => {
-			const { container } = rail({ items, placeholders: null })
+			const { container } = rail({ items, loading: false })
 
 			const [loaded, pending] = [
 				...getSlot(container, 'pdf-viewer-thumbnails').querySelectorAll(
@@ -61,15 +61,10 @@ describe.each(['list', 'grid'] as const)(
 		})
 
 		it('gives a placeholder of a loading document the box of a tile', () => {
-			const tile = box(
-				getSlot(rail({ items, placeholders: null }).container, 'pdf-viewer-thumbnail'),
-			)
+			const tile = box(getSlot(rail({ items, loading: false }).container, 'pdf-viewer-thumbnail'))
 
 			const placeholder = box(
-				getSlot(
-					rail({ items: [], placeholders: 'pulse' }).container,
-					'pdf-viewer-thumbnail-placeholder',
-				),
+				getSlot(rail({ items: [], loading: true }).container, 'pdf-viewer-thumbnail-placeholder'),
 			)
 
 			expect(placeholder).toEqual(tile)

@@ -16,7 +16,7 @@ function rail() {
 		<div style={{ display: 'flex', flexDirection: 'column', width: 200, height: 400 }}>
 			<PdfViewerThumbnailList
 				items={items}
-				placeholders={null}
+				loading={false}
 				safePage={1}
 				goToPage={() => {}}
 				scrollCurrentIntoView={null}
