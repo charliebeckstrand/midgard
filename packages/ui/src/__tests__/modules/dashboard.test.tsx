@@ -37,7 +37,9 @@ import {
 	attach,
 	bySlot,
 	deferred,
+	expectAnnouncement,
 	fireEvent,
+	frames,
 	nonEmpty,
 	present,
 	renderUI,
@@ -47,21 +49,21 @@ import {
 } from '../helpers'
 import {
 	ControlledDashboard,
+	carryTile,
 	pressSplitter,
 	SALES_LAYOUT,
 	SalesBoard,
 	StoreProbe,
-	settleKeyboardLifts,
+	settlePointerDrags,
 	stubCanvasWidth,
+	type TileCarry,
 	useControlledLayout,
 } from '../helpers/dashboard-board'
-import { keyboardSensorAttached, pointerSensorDetached } from '../helpers/dnd-kit'
+import { pointerSensorDetached } from '../helpers/dnd-kit'
 import { it, onFakeClock } from '../helpers/fake-clock'
 import { serverMarkup } from '../helpers/hydrate'
 
 stubCanvasWidth()
-
-settleKeyboardLifts()
 
 /** Three free-form tiles of one span: two in the first row, and one under the first. */
 const GRID: DashboardLayoutItem[] = [
@@ -426,7 +428,7 @@ describe('Dashboard', () => {
 		expect(onValueChange).not.toHaveBeenCalled()
 	})
 
-	it('marks the grip and the card as held while a tile drags, so the grab hand closes', async () => {
+	it('marks the grip and the card as held while the keyboard lifts a tile, so the grab hand closes', async () => {
 		const { container } = renderUI(<SalesBoard editing />)
 
 		const grip = screen.getByRole('button', { name: 'Move Revenue' })
@@ -442,8 +444,6 @@ describe('Dashboard', () => {
 		expect(grip).toHaveAttribute('data-dragging')
 
 		expect(card).toHaveAttribute('data-dragging')
-
-		await keyboardSensorAttached()
 
 		fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
 
@@ -468,8 +468,6 @@ describe('Dashboard', () => {
 
 		expect(grip).not.toHaveClass('focus-visible:outline-blue-600')
 
-		await keyboardSensorAttached()
-
 		fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
 
 		expect(grip).toHaveClass('focus-visible:outline-blue-600')
@@ -477,7 +475,9 @@ describe('Dashboard', () => {
 		expect(grip).not.toHaveClass('focus-visible:outline-violet-600')
 	})
 
-	it('cancels a drag on Escape, and keeps the dialog around the board open', async () => {
+	it('cancels a pointer drag on Escape, and keeps the dialog around the board open', async () => {
+		onTestFinished(pointerSensorDetached)
+
 		const onOpenChange = vi.fn()
 
 		const onDragEnd = vi.fn()
@@ -492,11 +492,7 @@ describe('Dashboard', () => {
 
 		const grip = screen.getByRole('button', { name: 'Move Revenue' })
 
-		act(() => grip.focus())
-
-		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
-
-		await keyboardSensorAttached()
+		carryTile(grip).move('ArrowRight', 2)
 
 		fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
 
@@ -509,39 +505,180 @@ describe('Dashboard', () => {
 		)
 	})
 
+	it('puts a lifted tile back on Escape, and keeps the dialog around the board open', async () => {
+		const onOpenChange = vi.fn()
+
+		const onLayout = vi.fn()
+
+		const onDragEnd = vi.fn()
+
+		renderUI(
+			<Dialog open onOpenChange={onOpenChange}>
+				<DialogPanel aria-label="Edit the board">
+					<SalesBoard
+						editing
+						onDragEnd={onDragEnd}
+						layout={{ defaultValue: SALES_LAYOUT, onValueChange: onLayout }}
+					/>
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+		act(() => grip.focus())
+
+		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+
+		fireEvent.keyDown(grip, { code: 'ArrowDown', key: 'ArrowDown' })
+
+		expect(onLayout).toHaveBeenCalledTimes(1)
+
+		expect(fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })).toBe(false)
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		// Escape commits the layout from the start of the lift.
+		expect(onLayout).toHaveBeenCalledTimes(2)
+
+		expect(onLayout.mock.lastCall?.[0]).toEqual(SALES_LAYOUT)
+
+		await expectAnnouncement(
+			'Canceled. Revenue returned to column 1 of 24, row 1, 12 columns wide.',
+			'assertive',
+		)
+
+		expect(grip).not.toHaveAttribute('data-dragging')
+
+		// A lift is no drag, so it never reports one.
+		expect(onDragEnd).not.toHaveBeenCalled()
+
+		// With no lift, the next Escape reaches the dialog.
+		fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+
 	it('shows the grabbing cursor on the whole page while a tile drags, until the drop or the cancel', async () => {
+		onTestFinished(pointerSensorDetached)
+
 		renderUI(<SalesBoard editing />)
 
 		const cursor = () => document.head.querySelector('style[data-drag-cursor]')
 
 		const grip = screen.getByRole('button', { name: 'Move Revenue' })
 
-		act(() => grip.focus())
-
-		// The keyboard sensor attaches its keys on a timer after the lift.
-		const settle = () => act(tick)
-
-		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+		carryTile(grip)
 
 		expect(cursor()).not.toBeNull()
-
-		await settle()
 
 		fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
 
 		expect(cursor()).toBeNull()
 
-		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+		await pointerSensorDetached()
+
+		const carry = carryTile(grip)
 
 		expect(cursor()).not.toBeNull()
 
-		await settle()
+		carry.drop()
+
+		await act(tick)
+
+		expect(cursor()).toBeNull()
+	})
+
+	it('shows no grabbing cursor for a keyboard lift', () => {
+		renderUI(<SalesBoard editing />)
+
+		const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+		act(() => grip.focus())
 
 		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
 
-		await settle()
+		expect(document.head.querySelector('style[data-drag-cursor]')).toBeNull()
+	})
 
-		expect(cursor()).toBeNull()
+	it('commits each step of a keyboard lift, and keeps the steps on Enter', async () => {
+		const onLayout = vi.fn()
+
+		renderUI(
+			<SalesBoard editing layout={{ defaultValue: SALES_LAYOUT, onValueChange: onLayout }} />,
+		)
+
+		const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+		act(() => grip.focus())
+
+		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+
+		expect(grip).toBePressed()
+
+		await expectAnnouncement(/Picked up Revenue\./, 'assertive')
+
+		fireEvent.keyDown(grip, { code: 'ArrowDown', key: 'ArrowDown' })
+
+		expect(onLayout).toHaveBeenCalledTimes(1)
+
+		const moved = onLayout.mock.lastCall?.[0]
+
+		fireEvent.keyDown(grip, { code: 'Enter', key: 'Enter' })
+
+		await expectAnnouncement('Dropped Revenue.', 'assertive')
+
+		expect(grip).not.toHaveAttribute('aria-pressed')
+
+		// A drop commits nothing more, and Escape after it puts nothing back.
+		fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
+
+		expect(onLayout).toHaveBeenCalledExactlyOnceWith(moved)
+	})
+
+	it('scrolls the grip of a lifted tile into view after a step', async () => {
+		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+
+		renderUI(<SalesBoard editing layout={{ defaultValue: SALES_LAYOUT }} />)
+
+		const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+		act(() => grip.focus())
+
+		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+
+		fireEvent.keyDown(grip, { code: 'ArrowDown', key: 'ArrowDown' })
+
+		// The focus and the scroll come on the frame after the step.
+		await act(() => frames())
+
+		expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' })
+
+		expect(scroll.mock.contexts[0]).toBe(grip)
+
+		expect(grip).toHaveFocus()
+	})
+
+	it('lifts no tile under a lock', () => {
+		const onLayout = vi.fn()
+
+		renderUI(
+			<ControlLockContext value={true}>
+				<SalesBoard editing layout={{ defaultValue: SALES_LAYOUT, onValueChange: onLayout }} />
+			</ControlLockContext>,
+		)
+
+		const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+		act(() => grip.focus())
+
+		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+
+		fireEvent.keyDown(grip, { code: 'ArrowDown', key: 'ArrowDown' })
+
+		expect(grip).not.toHaveAttribute('data-dragging')
+
+		expect(onLayout).not.toHaveBeenCalled()
 	})
 
 	// dnd-kit removes the document listeners of a pointer sensor 50 ms after a
@@ -848,18 +985,16 @@ describe('Dashboard', () => {
 			</Dashboard>,
 		)
 
+		onTestFinished(pointerSensorDetached)
+
 		const grip = screen.getByRole('button', { name: 'Move Traffic' })
 
-		act(() => grip.focus())
-
-		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
-
-		await keyboardSensorAttached()
+		const carry = carryTile(grip)
 
 		renders.clear()
 
 		// One column to the right, Traffic moves into free cells.
-		fireEvent.keyDown(grip, { code: 'ArrowRight', key: 'ArrowRight' })
+		carry.move('ArrowRight')
 
 		expect(bySlot(container, 'dashboard-placeholder')?.style.gridArea).toBe(
 			'1 / 10 / span 10 / span 8',
@@ -889,13 +1024,11 @@ describe('Dashboard', () => {
 			</Dashboard>,
 		)
 
+		onTestFinished(pointerSensorDetached)
+
 		const grip = screen.getByRole('button', { name: 'Move Revenue' })
 
-		act(() => grip.focus())
-
-		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
-
-		await keyboardSensorAttached()
+		const carry = carryTile(grip)
 
 		const listener = vi.fn()
 
@@ -904,7 +1037,7 @@ describe('Dashboard', () => {
 		board.subscribe(listener)
 
 		// One column to the right, Revenue meets Traffic and snaps back to its start cell.
-		fireEvent.keyDown(grip, { code: 'ArrowRight', key: 'ArrowRight' })
+		carry.move('ArrowRight')
 
 		expect(dragNarration()).toBe('Revenue cannot go here. A drop now changes nothing.')
 
@@ -1384,27 +1517,33 @@ describe('Dashboard', () => {
 })
 
 describe('Dashboard gesture owner', () => {
-	/** Lets the keyboard sensor attach its keys after a lift, and lets dnd-kit tear down after a drop. */
+	settlePointerDrags()
+
+	/** Lets dnd-kit tear down after a drop. */
 	const settleTick = () => act(tick)
 
-	/** Lifts the tile of the grip `name` with Space, then presses `code` `steps` times. */
+	/** The pointer drag of the last {@link lift}. */
+	let carry: TileCarry | undefined
+
+	/** Carries the tile of the grip `name` with the pointer the travel of `steps` presses of `code`. */
 	async function lift(name: string, code = 'ArrowRight', steps = 0): Promise<HTMLElement> {
 		const grip = screen.getByRole('button', { name })
 
-		act(() => grip.focus())
+		carry = carryTile(grip)
 
-		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
-
-		await settleTick()
-
-		for (let step = 0; step < steps; step++) fireEvent.keyDown(grip, { code, key: code })
+		carry.move(code, steps)
 
 		return grip
 	}
 
-	/** Drops the drag of `grip` with Space. */
-	async function drop(grip: HTMLElement): Promise<void> {
-		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+	/** Moves the pointer of the live drag the travel of one press of `code`. */
+	function step(code: string): void {
+		carry?.move(code)
+	}
+
+	/** Drops the live drag with a release. */
+	async function drop(_grip: HTMLElement): Promise<void> {
+		carry?.drop()
 
 		await settleTick()
 	}
@@ -1696,7 +1835,7 @@ describe('Dashboard gesture owner', () => {
 		{ change: 'edit mode ends', props: { editing: false } },
 		{ change: 'a lock arrives', props: { locked: true } },
 	])(
-		'ends a keyboard drag as canceled when $change, so a later Space commits nothing',
+		'ends a drag as canceled when $change, so a later release commits nothing',
 		async ({ props }) => {
 			const onLayout = vi.fn()
 
@@ -1718,9 +1857,8 @@ describe('Dashboard gesture owner', () => {
 				'1 / 1 / span 27 / span 12',
 			)
 
-			// The grip left with edit mode or took the lock, and the keyboard sensor still
-			// listens on the document.
-			fireEvent.keyDown(document, { code: 'Space', key: ' ' })
+			// The grip left with edit mode or took the lock, and the pointer is still down.
+			carry?.drop()
 
 			await settleTick()
 
@@ -1730,7 +1868,7 @@ describe('Dashboard gesture owner', () => {
 		},
 	)
 
-	it('ends a keyboard drag as canceled when the board unmounts, so a later Space commits nothing', async () => {
+	it('ends a drag as canceled when the board unmounts, so a later release commits nothing', async () => {
 		const onLayout = vi.fn()
 
 		const onDragEnd = vi.fn()
@@ -1747,7 +1885,7 @@ describe('Dashboard gesture owner', () => {
 			layout: SALES_LAYOUT,
 		})
 
-		fireEvent.keyDown(document, { code: 'Space', key: ' ' })
+		carry?.drop()
 
 		await settleTick()
 
@@ -1905,48 +2043,38 @@ describe('Dashboard gesture owner', () => {
 	})
 
 	// See `pointer gestures` above.
-	describe('an edit exit during a lift', () => {
+	describe('an edit exit during a drag', () => {
 		onFakeClock()
 
 		afterEach(pointerSensorDetached)
 
-		it('ends a keyboard lift that an edit exit cancels in the same task, and holds no key', async () => {
+		it('drops a keyboard lift when edit mode ends, so a later arrow moves nothing', async () => {
+			const onLayout = vi.fn()
+
 			const onDragEnd = vi.fn()
 
-			// Enter lifts the grip, and the same keydown ends edit mode in a handler on an ancestor.
-			function ExitOnEnter() {
-				const [editing, setEditing] = useState(true)
-
-				return (
-					<fieldset onKeyDown={(event) => event.key === 'Enter' && setEditing(false)}>
-						<Controlled editing={editing} onLayout={vi.fn()} onDragEnd={onDragEnd} />
-					</fieldset>
-				)
-			}
-
-			renderUI(<ExitOnEnter />)
+			const { rerender } = renderUI(<Controlled onLayout={onLayout} onDragEnd={onDragEnd} />)
 
 			const grip = screen.getByRole('button', { name: 'Move Revenue' })
 
 			act(() => grip.focus())
 
-			fireEvent.keyDown(grip, { code: 'Enter', key: 'Enter' })
+			fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
 
-			await pointerSensorDetached()
+			rerender(<Controlled editing={false} onLayout={onLayout} onDragEnd={onDragEnd} />)
 
-			expect(onDragEnd).toHaveBeenCalledExactlyOnceWith({
-				id: 'a',
-				canceled: true,
-				layout: SALES_LAYOUT,
-			})
+			rerender(<Controlled onLayout={onLayout} onDragEnd={onDragEnd} />)
 
-			// No keyboard sensor holds the document, so a page key goes through.
-			const passed = fireEvent.keyDown(screen.getByRole('button', { name: 'Inside a' }), {
-				code: 'Space',
-				key: ' ',
-			})
+			const again = screen.getByRole('button', { name: 'Move Revenue' })
 
-			expect(passed).toBe(true)
+			act(() => again.focus())
+
+			fireEvent.keyDown(again, { code: 'ArrowRight', key: 'ArrowRight' })
+
+			// A lift is no drag, so it never reports one.
+			expect(onLayout).not.toHaveBeenCalled()
+
+			expect(onDragEnd).not.toHaveBeenCalled()
 		})
 
 		it('ends a pointer drag with the board when edit mode ends, so the next drag starts', async () => {
@@ -2018,7 +2146,7 @@ describe('Dashboard gesture owner', () => {
 
 		expect(dragNarration()).toBe('Orders moves to column 2 of 24, row 11, 8 columns wide.')
 
-		fireEvent.keyDown(grip, { code: 'ArrowLeft', key: 'ArrowLeft' })
+		step('ArrowLeft')
 
 		expect(dragNarration()).toBe(
 			'Orders is over its start place, column 1 of 24, row 11, 8 columns wide. A drop now changes nothing.',
@@ -2027,7 +2155,7 @@ describe('Dashboard gesture owner', () => {
 		await drop(grip)
 	})
 
-	it('narrates the keys when a drag in the re-pack lifts a tile', async () => {
+	it('narrates the place when a drag in the re-pack lifts a tile', async () => {
 		// A minimum width wider than the canvas puts the board in the re-pack.
 		renderUI(
 			<Dashboard aria-label="Sales" editing layout={{ defaultValue: GRID }}>
@@ -2039,9 +2167,7 @@ describe('Dashboard gesture owner', () => {
 
 		const grip = await lift('Move Revenue')
 
-		expect(dragNarration()).toBe(
-			'Picked up Revenue, position 1 of 3. Use the arrow keys to move it. Press Space to drop it, or Escape to cancel.',
-		)
+		expect(dragNarration()).toBe('Picked up Revenue, position 1 of 3.')
 
 		await drop(grip)
 	})

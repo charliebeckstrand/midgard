@@ -17,7 +17,6 @@ const messages = defineMessages<{
 	cell: { column: number; columns: number; row: number; width: number }
 	position: DashboardStackPlace
 	dragStart: TileAtCell
-	dragHint: Record<never, never>
 	cannotGo: { item: string }
 	atStart: TileAtCell
 	swaps: TileAtCell & { partner: string }
@@ -51,11 +50,6 @@ const messages = defineMessages<{
 		defaultMessage: 'Picked up {item} at {cell}.',
 		description:
 			'Spoken when the reader picks up a dashboard tile. The cell is the place of the tile.',
-	},
-	dragHint: {
-		id: 'ui.dashboard.dragHint',
-		defaultMessage: 'Use the arrow keys to move it. Press Space to drop it, or Escape to cancel.',
-		description: 'Spoken after the reader picks up a dashboard tile.',
 	},
 	cannotGo: {
 		id: 'ui.dashboard.cannotGo',
@@ -153,12 +147,10 @@ export function describeDragStart(
 	cell: DashboardCell,
 	columns: number,
 ): string {
-	const start = intl.formatMessage(messages.dragStart, {
+	return intl.formatMessage(messages.dragStart, {
 		item: label,
 		cell: describeCell(intl, cell, columns),
 	})
-
-	return `${start} ${intl.formatMessage(messages.dragHint)}`
 }
 
 /** The text when a drag previews a new place, or no change. */
@@ -284,11 +276,9 @@ export function describeStackStart(
 	label: string,
 	place: DashboardStackPlace,
 ): string {
-	const start = intl.formatMessage(sortableMessages.pickedUp, {
+	return intl.formatMessage(sortableMessages.pickedUp, {
 		subject: describeSubject(intl, label, place),
 	})
-
-	return `${start} ${intl.formatMessage(messages.dragHint)}`
 }
 
 /** The text when a drag in the re-pack previews a new place. */

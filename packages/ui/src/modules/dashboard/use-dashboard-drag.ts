@@ -1,20 +1,12 @@
 'use client'
 
-import type {
-	Announcements,
-	DndContextProps,
-	DragMoveEvent,
-	DragStartEvent,
-	KeyboardCoordinateGetter,
-} from '@dnd-kit/core'
+import type { Announcements, DndContextProps, DragMoveEvent, DragStartEvent } from '@dnd-kit/core'
 import { type RefObject, useCallback, useId, useMemo, useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { useSortableSensors } from '../../primitives/sortable/use-sortable-sensors'
-import { clamp } from '../../utilities/clamp'
-import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { type DashboardCommit, endGesture, measureGesture, startGesture } from './dashboard-gesture'
 import {
 	type DashboardStackPlace,
@@ -72,12 +64,8 @@ type SensedDrag = {
 	owned: boolean
 	/** Whether dnd-kit still runs the drag. */
 	live: boolean
-	/** The window of the canvas, where the dnd-kit sensors listen. */
+	/** The window of the canvas, where the dnd-kit sensor listens. */
 	view: Window | null
-	/** Whether the task of the lift is over, so the sensor can cancel at once. */
-	attached: boolean
-	/** Whether the board canceled the drag in the task of the lift, so the sensor cancels later. */
-	pending: boolean
 }
 
 /**
@@ -138,29 +126,6 @@ function nearestPlace(stack: StackDrag, point: DashboardOffset): number {
 	})
 
 	return best
-}
-
-/**
- * The step of one arrow press in the re-pack: one place forward or back in
- * reading order. The inline arrows follow the direction of the canvas.
- *
- * @returns The step, or null for a key that does not move the tile.
- */
-function stackStep(event: KeyboardEvent, inline: 1 | -1): number | null {
-	if (hasBrowserModifier(event)) return null
-
-	switch (event.code) {
-		case 'ArrowDown':
-			return 1
-		case 'ArrowUp':
-			return -1
-		case 'ArrowRight':
-			return inline
-		case 'ArrowLeft':
-			return -inline
-		default:
-			return null
-	}
 }
 
 /**
@@ -249,35 +214,6 @@ function moveInStack(store: DashboardStore, stack: StackDrag, delta: DashboardOf
 }
 
 /**
- * The coordinates of one arrow press in the re-pack: the travel that puts the
- * center of the dragged tile on the start center of the tile one place away.
- *
- * @returns The coordinates, or undefined for a key that does not move the tile.
- */
-function stackCoordinates(
-	stack: StackDrag,
-	event: KeyboardEvent,
-	id: string,
-	inline: 1 | -1,
-	current: DashboardOffset,
-	delta: DashboardOffset,
-): DashboardOffset | undefined {
-	const step = stackStep(event, inline)
-
-	if (step === null) return undefined
-
-	const from = stack.centers.get(id)
-
-	const target = stack.order[clamp(stack.index + step, 0, stack.order.length - 1)]
-
-	const to = target === undefined ? undefined : stack.centers.get(target)
-
-	if (from === undefined || to === undefined) return current
-
-	return { x: current.x + to.x - from.x - delta.x, y: current.y + to.y - from.y - delta.y }
-}
-
-/**
  * Ends the dnd-kit drag through its own cancel path. The library has no cancel for
  * a caller outside its sensors, but each sensor cancels on a resize of its window.
  * The sensor then lets go of the keys and the pointer of the page. Each other
@@ -285,29 +221,6 @@ function stackCoordinates(
  */
 function cancelSensor(drag: SensedDrag): void {
 	if (drag.live) drag.view?.dispatchEvent(new Event('resize'))
-}
-
-/**
- * The move of one arrow press on a traveling tile: one column of `pitch` px across, or one
- * row down or up. A key with Ctrl, Meta, or Alt is for the browser, so it moves nothing.
- *
- * @returns The move in px, or null for a key that does not move the tile.
- */
-function arrowStep(event: KeyboardEvent, pitch: number): { x: number; y: number } | null {
-	if (hasBrowserModifier(event)) return null
-
-	switch (event.code) {
-		case 'ArrowRight':
-			return { x: pitch, y: 0 }
-		case 'ArrowLeft':
-			return { x: -pitch, y: 0 }
-		case 'ArrowDown':
-			return { x: 0, y: pitch / ROW_SUBDIVISION }
-		case 'ArrowUp':
-			return { x: 0, y: -pitch / ROW_SUBDIVISION }
-		default:
-			return null
-	}
 }
 
 /** Whether the store gesture owns the last drag that dnd-kit started, of the tile `id`. */
@@ -330,8 +243,9 @@ function currentCell(store: DashboardStore, id: string): DashboardCell | null {
 }
 
 /**
- * The drag orchestration of the dashboard. dnd-kit supplies the sensors, the
- * keyboard, and the live region. The policy is the pure {@link dragPreview}, and
+ * The pointer drag orchestration of the dashboard. dnd-kit supplies the
+ * pointer sensor and the live region. The keyboard lift of each tile is in
+ * `useDashboardTileDrag`, and it commits steps. The policy is the pure {@link dragPreview}, and
  * it reads only the snapshot from the start of the drag.
  *
  * The traveling tile decides the target, not the pointer. The target is the
@@ -340,7 +254,7 @@ function currentCell(store: DashboardStore, id: string): DashboardCell | null {
  *
  * In the re-pack, a drag reorders the tiles as a list ({@link stackPreview}).
  * The target is the place of the tile whose start center is nearest to the
- * center of the traveling tile, and an arrow press moves one place.
+ * center of the traveling tile.
  *
  * @returns The props for `DndContext`, and the cancel of the live drag.
  * @internal
@@ -356,9 +270,6 @@ export function useDashboardDrag({
 
 	/** The last target, so a move inside one unit does nothing. */
 	const targetRef = useRef<{ x: number; y: number } | null>(null)
-
-	/** The last raw delta of the live drag, before the clamp to the travel range. */
-	const deltaRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
 
 	// The handlers read the newest callbacks, and they keep their identity.
 	const commitCells = useStableEvent(commit)
@@ -385,33 +296,18 @@ export function useDashboardDrag({
 
 			const view = canvas?.ownerDocument.defaultView ?? null
 
-			const drag: SensedDrag = {
+			sensed.current = {
 				id,
 				owned: measure !== null,
 				live: true,
 				view,
-				attached: false,
-				pending: false,
 			}
-
-			sensed.current = drag
-
-			// The keyboard sensor queues its keydown listener in a timer after this call. A cancel
-			// in this task would detach the sensor before that timer, and the late listener would
-			// hold the next end key. So such a cancel waits for a timer after the timer of the sensor.
-			setTimeout(() => {
-				drag.attached = true
-
-				if (drag.pending) setTimeout(() => cancelSensor(drag))
-			})
 
 			stackRef.current = null
 
 			if (measure === null || canvas === null) return
 
 			targetRef.current = null
-
-			deltaRef.current = { x: 0, y: 0 }
 
 			if (measure.view.projected) stackRef.current = startStack(measure.snapshot, id, canvas)
 
@@ -425,9 +321,6 @@ export function useDashboardDrag({
 			const gesture = store.getState().gesture
 
 			if (gesture?.kind !== 'drag' || gesture.pitch <= 0) return
-
-			// The keyboard steps from this delta, so it records each move, also inside one unit.
-			deltaRef.current = event.delta
 
 			const stack = stackRef.current
 
@@ -445,8 +338,6 @@ export function useDashboardDrag({
 			if (gesture?.kind !== 'drag') return
 
 			targetRef.current = null
-
-			deltaRef.current = { x: 0, y: 0 }
 
 			endGesture(store, gesture.id, keep, {
 				commit: commitCells,
@@ -474,8 +365,7 @@ export function useDashboardDrag({
 		const drag = sensed.current
 
 		if (drag !== null) {
-			if (drag.attached) cancelSensor(drag)
-			else drag.pending = true
+			cancelSensor(drag)
 
 			// A dnd-kit drag that outlives the cancel belongs to no gesture.
 			drag.owned = false
@@ -484,55 +374,8 @@ export function useDashboardDrag({
 		finishDrag(false)
 	}, [finishDrag])
 
-	// One arrow press moves one column, or one row, of the traveling tile. Each press starts
-	// from the position inside the travel range, so a press past an edge leaves no overshoot,
-	// and the next opposite press moves the tile at once. The pointer keeps its overshoot.
-	// In the re-pack, one arrow press moves one place.
-	const coordinateGetter = useCallback<KeyboardCoordinateGetter>(
-		(event, { currentCoordinates }) => {
-			const gesture = store.getState().gesture
-
-			const pitch = gesture?.pitch ?? 0
-
-			if (gesture === null || pitch <= 0) return undefined
-
-			const stack = stackRef.current
-
-			if (stack !== null) {
-				return stackCoordinates(
-					stack,
-					event,
-					gesture.id,
-					gesture.inline,
-					currentCoordinates,
-					deltaRef.current,
-				)
-			}
-
-			const step = arrowStep(event, pitch)
-
-			if (step === null) return undefined
-
-			const { cells, travel } = store.getView()
-
-			const origin = cells.get(gesture.id)
-
-			const delta = deltaRef.current
-
-			const clamped =
-				origin === undefined || travel === null
-					? delta
-					: travelOffset(origin, delta, travel, pitch, gesture.inline)
-
-			return {
-				x: currentCoordinates.x + clamped.x - delta.x + step.x,
-				y: currentCoordinates.y + clamped.y - delta.y + step.y,
-			}
-		},
-		[store],
-	)
-
-	const sensors = useSortableSensors({ keyboardCoordinateGetter: coordinateGetter })
+	// The keyboard lift of each tile commits steps, so dnd-kit reads only the pointer.
+	const sensors = useSortableSensors({ keyboard: false })
 
 	// An id from `useId`, so the server and the browser agree on the id of the
 	// drag description. dnd-kit makes it from a shared counter without one.
@@ -666,12 +509,12 @@ export function useDashboardDrag({
 		}
 	}, [gridAnnouncements, stackAnnouncements])
 
-	// The keyboard sensor of dnd-kit drops with Space and cancels with Escape.
+	// The grip of each tile takes the keyboard lift.
 	const accessibility = useMemo(
 		() => ({
 			announcements,
 			screenReaderInstructions: {
-				draggable: intl.formatMessage(sortableMessages.sensorInstructions),
+				draggable: intl.formatMessage(sortableMessages.liftInstructions),
 			},
 		}),
 		[announcements, intl],

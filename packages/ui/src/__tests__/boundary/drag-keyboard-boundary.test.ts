@@ -40,7 +40,6 @@ const KEYBOARD_SENSOR: Record<string, string> = {
 		'the lift must give the auto-scroll and the announcements that dnd-kit gives each sortable list',
 	'modules/grid/grid-group-manager.tsx':
 		'the lift must step between the group and the column zones of one context',
-	'modules/dashboard/use-dashboard-drag.ts': 'the lift must commit each step through stepTile',
 }
 
 describe('drag-keyboard boundary', () => {

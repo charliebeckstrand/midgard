@@ -8,12 +8,11 @@ import {
 	DashboardTile,
 } from '../../modules/dashboard'
 import { expectAnnouncement, fireEvent, renderUI, screen } from '../helpers'
-import { settleKeyboardLifts, stubCanvasWidth } from '../helpers/dashboard-board'
-import { keyboardSensorAttached } from '../helpers/dnd-kit'
+import { carryTile, settlePointerDrags, stubCanvasWidth } from '../helpers/dashboard-board'
 
 stubCanvasWidth()
 
-settleKeyboardLifts()
+settlePointerDrags()
 
 // a sits under a gap, b has a gap over it, and c is already packed under a.
 const GAPPY: DashboardLayoutItem[] = [
@@ -152,13 +151,9 @@ describe('DashboardHandle.tidy', () => {
 
 		const grip = screen.getByRole('button', { name: 'Move Revenue' })
 
-		act(() => grip.focus())
-
-		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+		carryTile(grip)
 
 		expect(tidy()).toBe(false)
-
-		await keyboardSensorAttached()
 
 		fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
 
