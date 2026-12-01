@@ -10,7 +10,7 @@ import { closestFloatingPortal, portalReference } from './floating-portal-regist
  * order, above each overlay, because a float often opens from inside a panel.
  * The rung alone cannot tell where the anchor of the float is. A float that is
  * anchored under an open Sheet thus painted over the Sheet. The stack gives the
- * order of the overlays, and `useFloatingPanel` hides a float while an overlay
+ * order of the overlays, and `useFloatingPosition` hides a float while an overlay
  * above its anchor is open.
  *
  * The DOM order cannot give this order. Under a `<UIProvider>` with a

@@ -1,6 +1,6 @@
 import type { Middleware } from '@floating-ui/react'
 import { describe, expect, it } from 'vitest'
-import { useFloatingPanel } from '../../../primitives/floating/use-floating-panel'
+import { useFloatingPosition } from '../../../primitives/floating/use-floating-position'
 import { frames, renderUI, screen, waitFor } from '../../helpers'
 import { PIXEL } from '../../helpers/geometry/tolerance'
 
@@ -26,7 +26,7 @@ describe('a floating panel that a pass outside the tracker moved (real floating 
 	let update = () => {}
 
 	function Harness() {
-		const panel = useFloatingPanel({ placement: 'bottom-start', open: true, middleware: chain })
+		const panel = useFloatingPosition({ placement: 'bottom-start', open: true, middleware: chain })
 
 		update = panel.update
 

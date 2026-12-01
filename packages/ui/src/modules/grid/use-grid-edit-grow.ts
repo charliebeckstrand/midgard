@@ -20,7 +20,7 @@ import {
 	useRef,
 	useState,
 } from 'react'
-import { useFloatingPanel } from '../../primitives/floating/use-floating-panel'
+import { useFloatingPosition } from '../../primitives/floating/use-floating-position'
 import { cellChrome } from './engine/grid-sizing/measure'
 
 /** The widest that a grown editor gets, in rem. @internal */
@@ -398,7 +398,10 @@ export function useGridEditGrow(cell: HTMLElement | null): {
 
 	const middleware = useMemo(() => growMiddleware(grow ?? 0), [grow])
 
-	const { refs, floatingStyles } = useFloatingPanel({
+	// The editor covers its cell, so it does not take the chain of a panel
+	// beside its reference (`useFloatingPanel`). The engine still tracks the
+	// cell, hides the editor while the cell is out of view, and anchors it.
+	const { refs, floatingStyles } = useFloatingPosition({
 		placement: 'bottom-start',
 		open: grown,
 		reference: grown ? cell : null,

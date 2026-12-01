@@ -10,6 +10,7 @@ import type {
 import { type CSSProperties, type RefObject, useCallback, useLayoutEffect, useRef } from 'react'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import { type FloatingRole, useFloatingDismissal } from './use-floating-dismissal'
+import { useFloatingFocusReturn, useFloatingFocusReturnReason } from './use-floating-focus-return'
 import { type FloatingPanelOptions, useFloatingPanel } from './use-floating-panel'
 
 type FloatingDisclosureGate = (
@@ -23,10 +24,7 @@ type FloatingDisclosureGate = (
  *
  * @internal
  */
-export type FloatingDisclosureOptions = Omit<
-	FloatingPanelOptions,
-	'open' | 'onOpenChange' | 'returnFocusTo'
-> & {
+export type FloatingDisclosureOptions = Omit<FloatingPanelOptions, 'open' | 'onOpenChange'> & {
 	open?: boolean
 	defaultOpen?: boolean
 	onOpenChange?: (open: boolean) => void
@@ -59,7 +57,7 @@ export type FloatingDisclosureOptions = Omit<
 }
 
 // Explicit return type: `@floating-ui/react-dom` is a transitive dep TS
-// can't express in a portable `.d.ts` (TS2742); same constraint as `useFloatingPanel`.
+// can't express in a portable `.d.ts` (TS2742); same constraint as `useFloatingPosition`.
 /**
  * Return shape of {@link useFloatingDisclosure}. It holds the open state and
  * its setters, the trigger ref, the floating-ui wiring, and the dismiss and role
@@ -135,12 +133,15 @@ export function useFloatingDisclosure({
 
 	const triggerRef = useRef<HTMLElement | null>(null)
 
+	const [handleOpenChange, closeReasonRef] = useFloatingFocusReturnReason(setOpen)
+
 	const { refs, floatingStyles, context } = useFloatingPanel({
 		...panelOptions,
 		open,
-		onOpenChange: setOpen,
-		returnFocusTo: triggerRef,
+		onOpenChange: handleOpenChange,
 	})
+
+	useFloatingFocusReturn(context, triggerRef, closeReasonRef)
 
 	// Synced before paint, not during render. Events run after the commit. A set
 	// during render reads the gate and the refs of the last commit.

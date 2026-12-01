@@ -1,4 +1,4 @@
-import type { FloatingHeightSnap } from '../../primitives/floating/use-floating-panel'
+import type { FloatingHeightSnap } from '../../primitives/floating/floating-middleware'
 
 /**
  * Lowers the height of a floating menu panel that does not fit, so that the

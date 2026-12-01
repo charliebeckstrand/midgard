@@ -20,7 +20,7 @@ import {
 } from '../../utilities/floating-portal-registry'
 import { isScrollbarPress } from '../../utilities/scrollbar-press'
 import { notifyOverlaySignal } from '../overlay/overlay-signal'
-import { referenceElement } from './use-floating-panel'
+import { referenceElement } from './floating-middleware'
 
 /** Ref shape {@link isOutsidePress} needs from a floating panel's `refs`. @internal */
 type FloatingOutsidePressRefs = Pick<
@@ -223,7 +223,7 @@ type FloatingDismissalOptions = {
  * sends no signal. An interactive tooltip that holds a control is a layer.
  *
  * Dismissals go through `context.onOpenChange`, so the close reason gets to the
- * focus return of `useFloatingPanel` and to the `openchange` listeners of
+ * focus return of `useFloatingFocusReturn` and to the `openchange` listeners of
  * floating-ui. The `'escape-key'` reason arms the re-open block of `useFocus`.
  *
  * @returns The `dismiss` and `role` interactions, for `useInteractions`.

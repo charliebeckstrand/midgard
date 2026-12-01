@@ -302,7 +302,7 @@ describe('a dropdown menu reopened in its exit (real engine, real Motion)', () =
 })
 
 describe('a surface that holds the focus in its exit (real engine, real Motion)', () => {
-	// `useFloatingPanel` returns the focus to the trigger in an effect. The move
+	// `useFloatingFocusReturn` returns the focus to the trigger in an effect. The move
 	// out of the panel runs before it, so the two do not compete.
 	it('puts the focus on the Popover trigger when Escape closes it from inside', async () => {
 		renderUI(

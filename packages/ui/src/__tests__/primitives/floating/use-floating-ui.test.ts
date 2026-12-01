@@ -2,10 +2,25 @@ import { render, renderHook } from '@testing-library/react'
 import { createElement, createRef, type RefObject, useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useTruncation } from '../../../hooks/use-truncation'
+import {
+	useFloatingFocusReturn,
+	useFloatingFocusReturnReason,
+} from '../../../primitives/floating/use-floating-focus-return'
 import { useFloatingPanel } from '../../../primitives/floating/use-floating-panel'
 import { useFloatingUi } from '../../../primitives/floating/use-floating-ui'
 import { attach } from '../../helpers'
 import { scrollbarPress } from '../../helpers/scrollbar-press'
+
+/** A panel that gives the focus back to `returnFocusTo` at its close. */
+function usePanelWithReturn(open: boolean, returnFocusTo: RefObject<HTMLElement | null>) {
+	const [onOpenChange, closeReasonRef] = useFloatingFocusReturnReason(() => {})
+
+	const panel = useFloatingPanel({ placement: 'bottom-start', open, onOpenChange })
+
+	useFloatingFocusReturn(panel.context, returnFocusTo, closeReasonRef)
+
+	return panel
+}
 
 describe('useFloatingPanel', () => {
 	it('returns refs, floatingStyles, and context', () => {
@@ -30,13 +45,7 @@ describe('useFloatingPanel', () => {
 		;(triggerRef as { current: HTMLElement }).current = element
 
 		const { rerender } = renderHook(
-			({ open }: { open: boolean }) =>
-				useFloatingPanel({
-					placement: 'bottom-start',
-					open,
-					onOpenChange: () => {},
-					returnFocusTo: triggerRef,
-				}),
+			({ open }: { open: boolean }) => usePanelWithReturn(open, triggerRef),
 			{ initialProps: { open: true } },
 		)
 
@@ -59,13 +68,7 @@ describe('useFloatingPanel', () => {
 		const triggerRef = { current: wrapper as HTMLElement }
 
 		const { rerender } = renderHook(
-			({ open }: { open: boolean }) =>
-				useFloatingPanel({
-					placement: 'bottom-start',
-					open,
-					onOpenChange: () => {},
-					returnFocusTo: triggerRef,
-				}),
+			({ open }: { open: boolean }) => usePanelWithReturn(open, triggerRef),
 			{ initialProps: { open: true } },
 		)
 
@@ -92,13 +95,7 @@ describe('useFloatingPanel', () => {
 		const triggerRef = { current: wrapper as HTMLElement }
 
 		const { rerender } = renderHook(
-			({ open }: { open: boolean }) =>
-				useFloatingPanel({
-					placement: 'bottom-start',
-					open,
-					onOpenChange: () => {},
-					returnFocusTo: triggerRef,
-				}),
+			({ open }: { open: boolean }) => usePanelWithReturn(open, triggerRef),
 			{ initialProps: { open: true } },
 		)
 
@@ -120,12 +117,7 @@ describe('useFloatingPanel', () => {
 
 			const [ref] = useTruncation<HTMLDivElement>()
 
-			useFloatingPanel({
-				placement: 'bottom-start',
-				open,
-				onOpenChange: () => {},
-				returnFocusTo: triggerRef,
-			})
+			usePanelWithReturn(open, triggerRef)
 
 			return createElement(
 				'div',
@@ -159,13 +151,7 @@ describe('useFloatingPanel', () => {
 		;(triggerRef as { current: HTMLElement }).current = element
 
 		const { rerender } = renderHook(
-			({ open }: { open: boolean }) =>
-				useFloatingPanel({
-					placement: 'bottom-start',
-					open,
-					onOpenChange: () => {},
-					returnFocusTo: triggerRef,
-				}),
+			({ open }: { open: boolean }) => usePanelWithReturn(open, triggerRef),
 			{ initialProps: { open: false } },
 		)
 
@@ -280,7 +266,7 @@ describe('useFloatingUi', () => {
 	})
 
 	// Restoration is reason-aware: a dismissal's reason flows through
-	// `context.onOpenChange` into `useFloatingPanel`. Its focus-return effect
+	// `context.onOpenChange` into `useFloatingFocusReturnReason`. The focus-return effect
 	// skips `'outside-press'` (focus follows the pointer) and restores the
 	// trigger for every other close.
 	describe('reason-aware focus return', () => {
