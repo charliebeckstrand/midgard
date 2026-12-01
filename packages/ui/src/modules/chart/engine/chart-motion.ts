@@ -65,11 +65,11 @@ export const BAR_GROW = mark.grow
 
 /**
  * The grow delay of the bar at `index` in a run of `count` bars: the shared
- * stagger of the mark family (`mark.staggerDelay`).
+ * stagger of the mark family (`mark.stagger.delay`).
  *
  * @internal
  */
-export const barGrowDelay = mark.staggerDelay
+export const barGrowDelay = mark.stagger.delay
 
 /**
  * Reference-rule rise: the rule slides in along the value axis from the baseline

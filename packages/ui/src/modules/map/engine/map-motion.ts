@@ -30,17 +30,17 @@ export const POINT_POP = mark.pop
  * shared stagger, plus the pop that the dot then runs. After it, a dot that a
  * regroup adds is not a reveal (`MapPoints`). @internal
  */
-export const POINT_REVEAL_SETTLE = mark.staggerSpan + POINT_POP.duration
+export const POINT_REVEAL_SETTLE = mark.stagger.span + POINT_POP.duration
 
 /**
  * The pop of the dot at `index` in a run of `count` dots, delayed by the shared
- * stagger of the mark family (`mark.staggerDelay`). The set reveals in sequence
+ * stagger of the mark family (`mark.stagger.delay`). The set reveals in sequence
  * and in one beat, the same as a run of chart bars.
  *
  * @internal
  */
 export function pointPop(index: number, count: number) {
-	return { ...POINT_POP, delay: mark.staggerDelay(index, count) } as const
+	return { ...POINT_POP, delay: mark.stagger.delay(index, count) } as const
 }
 
 /**

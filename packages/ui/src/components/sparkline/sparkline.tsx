@@ -227,7 +227,7 @@ function AnimatedSparklineMarks({
 				className={fillClass}
 				initial={still ? false : { y: geometry.baseline, height: 0 }}
 				animate={{ y: bar.y, height: bar.height }}
-				transition={{ ...k.motion.grow, delay: k.motion.staggerDelay(bar.index, slots) }}
+				transition={{ ...k.motion.grow, delay: k.motion.stagger.delay(bar.index, slots) }}
 			/>
 		))
 	}

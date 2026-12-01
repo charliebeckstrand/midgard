@@ -50,7 +50,10 @@ export const mark = {
 	land: { ...pop, delay: draw.duration },
 	/** The growth of each bar from the zero baseline. */
 	grow: { duration: duration[400], ease: ease.out },
-	/** The longest that a staggered run takes to start its last mark, in seconds. */
-	staggerSpan: STAGGER_SPAN,
-	staggerDelay,
+	/** The stagger of a run of marks, so they reveal in sequence. */
+	stagger: {
+		/** The longest that a run takes to start its last mark, in seconds. */
+		span: STAGGER_SPAN,
+		delay: staggerDelay,
+	},
 } as const
