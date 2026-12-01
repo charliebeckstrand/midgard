@@ -397,7 +397,10 @@ describe('engine-handle boundary', () => {
 	const scan = scanSource(server)
 
 	it('reads the engine handle only when an action or an effect runs', () => {
-		expect(lines(scan.violations)).toEqual([])
+		expect(
+			lines(scan.violations),
+			'render code reads the table of the render, and only an action or an effect reads the engine handle (CONVENTIONS §10.7). Move the read into a callback or an effect, or add the function that takes the handle to RECEIVERS',
+		).toEqual([])
 	})
 
 	it('lists no receiver that the handle does not reach', () => {
@@ -405,7 +408,10 @@ describe('engine-handle boundary', () => {
 			(receiver) => receiver.fn,
 		)
 
-		expect(stale).toEqual([])
+		expect(
+			stale,
+			'remove each receiver from RECEIVERS that the engine handle no longer reaches',
+		).toEqual([])
 	})
 
 	// The scan must fail each kind of break, or a pass means nothing.

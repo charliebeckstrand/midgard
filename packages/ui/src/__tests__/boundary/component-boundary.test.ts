@@ -9,20 +9,18 @@ import {
 	walkSource,
 } from '../helpers/walk-source'
 
-// Two invariants keep components composing through their public surface
-// rather than reaching into each other's files:
+// A component composes through the public surface of each other unit, and not
+// through its files. So a component's index.ts re-exports only from within its
+// own folder, or from its owning kata: `recipes/kata/<same-name>` and any
+// sub-kata `recipes/kata/<same-name>-<anything>`. Kata variants are part of the
+// component's public API; re-exporting from a sibling component's internals is
+// not. A module barrel can also re-export from the internal primitive of its
+// own name (`primitives/<same-name>/<file>`). That primitive holds the contract
+// that the components read below the module, and the module is its public
+// surface.
 //
-//   1. A component's index.ts re-exports only from within its own folder, or
-//      from its owning kata: `recipes/kata/<same-name>` and any sub-kata
-//      `recipes/kata/<same-name>-<anything>`. Kata variants are part of the
-//      component's public API; re-exporting from a sibling component's
-//      internals is not. A module barrel can also re-export from the internal
-//      primitive of its own name (`primitives/<same-name>/<file>`). That
-//      primitive holds the contract that the components read below the
-//      module, and the module is its public surface.
-//   2. No file imports a sibling component's main `<name>.tsx` via a deep
-//      relative path (`'../<other>/<other>'`). The barrel, `'../<other>'`,
-//      is the public entry point; deep main-file imports bypass it.
+// The `no-deep-main-file-import` Biome plugin holds the other half: no file
+// imports the main file of a sibling unit (`'../<other>/<other>'`).
 
 const componentsDir = join(srcDir, 'components')
 
@@ -33,8 +31,6 @@ const providersDir = join(srcDir, 'providers')
 const structureDir = join(srcDir, 'structure')
 
 const REEXPORT_FROM = /export\s+(?:\*|\{[^}]*\}|type\s+\{[^}]*\})\s+from\s+['"]([^'"]+)['"]/g
-
-const SIBLING_MAIN_IMPORT = /from\s+['"]\.\.\/([a-z][a-z0-9-]*)\/\1(?:\.tsx?)?['"]/g
 
 describe('component internals boundary', () => {
 	it("a component's index.ts re-exports only from within its own folder", () => {
@@ -72,27 +68,7 @@ describe('component internals boundary', () => {
 
 		expect(
 			violations,
-			`component barrel re-exports a sibling's files:\n  ${violations.join('\n  ')}`,
-		).toEqual([])
-	})
-
-	it("no file imports a sibling component's main file via a deep relative path", () => {
-		const violations: string[] = []
-
-		for (const dir of [componentsDir, modulesDir, structureDir])
-			walkSource(dir, (file, content) => {
-				if (!isSourceFile(file)) return
-
-				const rel = srcRelative(file)
-
-				for (const match of content.matchAll(SIBLING_MAIN_IMPORT)) {
-					violations.push(`${rel} → ../${match[1]}/${match[1]}`)
-				}
-			})
-
-		expect(
-			violations,
-			`sibling main file imported deeply (use the barrel '../<name>' instead):\n  ${violations.join('\n  ')}`,
+			`component barrel re-exports a sibling's files. Re-export from the folder of the component or its own kata, and let a consumer import the sibling through its barrel:\n  ${violations.join('\n  ')}`,
 		).toEqual([])
 	})
 
@@ -119,7 +95,7 @@ describe('component internals boundary', () => {
 
 		expect(
 			violations,
-			`Context provider rendered without 'use client' (crashes in RSC):\n  ${violations.join('\n  ')}`,
+			`Context provider rendered without 'use client' (crashes in RSC). Open the file with 'use client', or render a small client leaf that writes the context:\n  ${violations.join('\n  ')}`,
 		).toEqual([])
 	})
 

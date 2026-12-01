@@ -77,17 +77,19 @@ describe('grid lazy boundary', () => {
 	const graph = staticGraph(gridModule)
 
 	it('Grid loads no @dnd-kit before it takes a reorder', () => {
-		expect(graph.dnd, `\`Grid\` must not load \`@dnd-kit\`:\n  ${graph.dnd.join('\n  ')}`).toEqual(
-			[],
-		)
+		expect(
+			graph.dnd,
+			`\`Grid\` must not load \`@dnd-kit\` (CONVENTIONS §9.4). Load the reorder layer through an \`import()\`, as grid-region.tsx does:\n  ${graph.dnd.join('\n  ')}`,
+		).toEqual([])
 	})
 
 	it('Grid loads no dialog before one opens', () => {
 		const reached = dialogModules.filter((file) => graph.files.has(file)).map(srcRelative)
 
-		expect(reached, `\`Grid\` must not load a dialog module:\n  ${reached.join('\n  ')}`).toEqual(
-			[],
-		)
+		expect(
+			reached,
+			`\`Grid\` must not load a dialog module (CONVENTIONS §9.4). Load the dialog through an \`import()\`, as grid-data-dialogs.tsx does:\n  ${reached.join('\n  ')}`,
+		).toEqual([])
 	})
 
 	it('detects the @dnd-kit import of the drag and drop module', () => {

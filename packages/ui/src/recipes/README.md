@@ -47,7 +47,8 @@ Cross-layer value imports are forbidden. The barrel `index.ts` re-exports founda
 These pin the contract:
 
 - `__tests__/boundary/recipe-boundary.test.ts`: the barrel is types-only, and `package.json` `exports` never lists `./recipes`.
-- `__tests__/boundary/kiso-families-boundary.test.ts`: the kiso barrel exports each family and no other value, and a kata or a group reads kiso through the barrel only.
+- `__tests__/boundary/kiso-families-boundary.test.ts`: the kiso barrel exports each family and no other value.
+- `.biome/plugins/no-deep-kiso-import.grit`: a kata or a group reads kiso through the barrel only.
 - `biome.json`, the overrides of `components`, `structure`, `layouts`, `modules`, and `primitives`: a consumer imports no module of kumi or kiso, so each value arrives through its kata. The `hooks` override also keeps kata and kumi out of a hook.
 - `biome.json`, the `recipes/kiso/**` override: kiso never reaches upward into kumi, kata, components, primitives, layouts, hooks, or providers.
 - `biome.json`, the `recipes/kumi/**` override: kumi reads kiso and the recipe engine, and never reaches upward into kata, components, primitives, layouts, hooks, or providers.

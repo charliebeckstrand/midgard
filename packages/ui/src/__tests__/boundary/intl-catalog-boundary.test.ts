@@ -51,15 +51,24 @@ describe('intl catalog', () => {
 
 	describe.each(translations)('the $language translation', ({ language, messages }) => {
 		it('has each id of the source catalog, and no other id', () => {
-			expect(Object.keys(messages).sort()).toEqual(Object.keys(source).sort())
+			expect(
+				Object.keys(messages).sort(),
+				'give the translation each id of the source catalog and no other id: translate each new message, and remove each id that the source no longer has',
+			).toEqual(Object.keys(source).sort())
 		})
 
 		it('loads in the catalog of ui', async () => {
-			expect(await loadMessages(uiChain, language)).toEqual(messages)
+			expect(
+				await loadMessages(uiChain, language),
+				'run `pnpm -F ui intl` to write the module that loads each translation',
+			).toEqual(messages)
 		})
 
 		it('parses each message, with the arguments of its English default', () => {
-			expect(argumentErrors(source, messages)).toEqual([])
+			expect(
+				argumentErrors(source, messages),
+				'give each translated message the arguments of its English default, of the same types',
+			).toEqual([])
 		})
 	})
 })

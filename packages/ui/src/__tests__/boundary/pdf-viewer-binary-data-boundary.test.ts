@@ -37,26 +37,36 @@ describe('the bundled pdf.js files', () => {
 
 		const decoders = [...worker.matchAll(/\b_filename = "([^"]+\.wasm)"/g)].map(([, name]) => name)
 
-		expect(Object.keys(WASM_FILES).sort()).toEqual(decoders.sort())
+		expect(
+			Object.keys(WASM_FILES).sort(),
+			'give WASM_FILES a URL for each wasm decoder of this pdfjs-dist, and no other',
+		).toEqual(decoders.sort())
 	})
 
 	it('has each standard font that the worker loads beside the system fonts', () => {
 		const worker = readFileSync(join(PDFJS, 'legacy/build/pdf.worker.mjs'), 'utf8')
 
 		// The worker skips each other standard font when `useSystemFonts` is on, its default.
-		expect(worker).toContain(
-			'if (this.options.useSystemFonts && name !== "Symbol" && name !== "ZapfDingbats")',
-		)
+		expect(
+			worker,
+			'the pdfjs-dist worker no longer skips the standard fonts when it uses the system fonts. Check which fonts it loads, and update STANDARD_FONT_FILES and this case',
+		).toContain('if (this.options.useSystemFonts && name !== "Symbol" && name !== "ZapfDingbats")')
 
 		const files = [...worker.matchAll(/\bt\.(?:Symbol|ZapfDingbats) = "([^"]+\.pfb)"/g)].map(
 			([, name]) => name,
 		)
 
-		expect(Object.keys(STANDARD_FONT_FILES).sort()).toEqual(files.sort())
+		expect(
+			Object.keys(STANDARD_FONT_FILES).sort(),
+			'give STANDARD_FONT_FILES a URL for each standard font that this pdfjs-dist loads, and no other',
+		).toEqual(files.sort())
 	})
 
 	it('has each packed CMap', () => {
-		expect(Object.keys(CMAP_FILES).sort()).toEqual(listFiles('cmaps', /\.bcmap$/))
+		expect(
+			Object.keys(CMAP_FILES).sort(),
+			'give CMAP_FILES a URL for each packed CMap of this pdfjs-dist, and no other',
+		).toEqual(listFiles('cmaps', /\.bcmap$/))
 	})
 
 	it('points each file name at the same file in its directory', () => {
@@ -64,7 +74,10 @@ describe('the bundled pdf.js files', () => {
 
 		for (const [directory, files] of Object.entries(lists)) {
 			for (const [name, url] of Object.entries(files)) {
-				expect(url.href).toMatch(new RegExp(`/pdfjs-dist/${directory}/${name}$`))
+				expect(
+					url.href,
+					`point ${name} at the file of the same name in pdfjs-dist/${directory}`,
+				).toMatch(new RegExp(`/pdfjs-dist/${directory}/${name}$`))
 			}
 		}
 	})
@@ -97,6 +110,9 @@ describe('the bundled pdf.js files', () => {
 			}
 		})
 
-		expect(violations).toEqual([])
+		expect(
+			violations,
+			'import pdfjs-dist/legacy/…, because the modern build calls built-ins above the browser floor. A bare pdfjs-dist can give only a type',
+		).toEqual([])
 	})
 })

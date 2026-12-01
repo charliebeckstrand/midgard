@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import * as kiso from '../../recipes/kiso'
-import { isSourceFile, srcDir, srcRelative, walkSource } from '../helpers/walk-source'
+import { srcDir } from '../helpers/walk-source'
 
 // The token families of kiso (`recipes/kiso/README.md`).
 //
@@ -14,8 +14,10 @@ import { isSourceFile, srcDir, srcRelative, walkSource } from '../helpers/walk-s
 //   - The barrel of kiso exports each family and no other value.
 //   - Each entry of the kiso folder is a family: a folder, or one flat file.
 //   - The README of kiso names each family with its kanji.
-//   - A kata or a group reads kiso through the barrel only, so a fragment that
-//     the barrel does not export is not part of the token layer.
+//
+// A kata or a group reads kiso through the barrel only, so a fragment that the
+// barrel does not export is not part of the token layer. The
+// `no-deep-kiso-import` Biome plugin holds that rule.
 //
 // To add a family, add it here with its kanji and its meaning.
 
@@ -43,7 +45,10 @@ const kisoDir = join(srcDir, 'recipes', 'kiso')
 
 describe('kiso families', () => {
 	it('the barrel exports each family and no other value', () => {
-		expect(Object.keys(kiso).sort()).toEqual(names)
+		expect(
+			Object.keys(kiso).sort(),
+			'the kiso barrel exports each family and no other value. Add a new family to FAMILIES here, or move the value into a family',
+		).toEqual(names)
 	})
 
 	it('each entry of the kiso folder is a family', () => {
@@ -52,7 +57,10 @@ describe('kiso families', () => {
 			.map((entry) => (entry.isDirectory() ? entry.name : entry.name.replace(/\.ts$/, '')))
 			.sort()
 
-		expect(entries).toEqual(names)
+		expect(
+			entries,
+			'each entry of recipes/kiso is a family. Add a new family to FAMILIES here, or move the file into a family folder',
+		).toEqual(names)
 	})
 
 	it('the README names each family with its kanji', () => {
@@ -62,20 +70,9 @@ describe('kiso families', () => {
 			.filter(([name, [kanji]]) => !readme.includes(`\`${name}`) || !readme.includes(kanji))
 			.map(([name]) => name)
 
-		expect(missing).toEqual([])
-	})
-
-	it('a kata or a group reads kiso through the barrel only', () => {
-		const deep = /from\s+['"](?:\.\.\/)+kiso\/[^'"]+['"]/
-
-		const found: string[] = []
-
-		for (const layer of ['kata', 'kumi']) {
-			walkSource(join(srcDir, 'recipes', layer), (file, content) => {
-				if (isSourceFile(file) && deep.test(content)) found.push(srcRelative(file))
-			})
-		}
-
-		expect(found).toEqual([])
+		expect(
+			missing,
+			'name each family in recipes/kiso/README.md with its kanji, as FAMILIES gives it',
+		).toEqual([])
 	})
 })

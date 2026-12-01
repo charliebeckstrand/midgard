@@ -66,6 +66,9 @@ function repeatedNames(): string[] {
 
 describe('name-scope boundary', () => {
 	it('a file-private function does not repeat two words of its file name', () => {
-		expect(repeatedNames()).toEqual([])
+		expect(
+			repeatedNames(),
+			'a name does not repeat what its scope says (CONVENTIONS §8.4). Drop the words of the file name from the name of the function',
+		).toEqual([])
 	})
 })

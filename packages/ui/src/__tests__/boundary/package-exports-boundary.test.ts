@@ -18,12 +18,18 @@ const pkg = JSON.parse(readFileSync(join(uiRoot, 'package.json'), 'utf8')) as {
 
 describe('package exports', () => {
 	it('gives the ./* fallback one target, because Next.js resolves only the first', () => {
-		expect(Array.isArray(pkg.exports['./*'])).toBe(false)
+		expect(
+			Array.isArray(pkg.exports['./*']),
+			'give the ./* key of package.json exports one target, because Next.js resolves only the first',
+		).toBe(false)
 	})
 
 	it.each(['modules', 'structure'])('gives no %s unit a bare key', (layer) => {
 		const bare = units(layer).filter((name) => `./${name}` in pkg.exports)
 
-		expect(bare).toEqual([])
+		expect(
+			bare,
+			'remove the bare key from package.json exports: a module or a structure unit has only its nested path',
+		).toEqual([])
 	})
 })

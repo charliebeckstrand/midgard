@@ -66,6 +66,9 @@ describe('demo width boundary', () => {
 			if (widths.length > 0) found[srcRelative(file)] = widths
 		})
 
-		expect(found).toEqual(WIDTHS)
+		expect(
+			found,
+			'an example sets no width on the component that it shows: the frame gives the width. Remove the class, or add a width that is not on the component to WIDTHS with its reason',
+		).toEqual(WIDTHS)
 	})
 })

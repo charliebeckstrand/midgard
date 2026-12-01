@@ -59,7 +59,10 @@ describe('demo remount boundary', () => {
 			if (count > 0) found[srcRelative(file)] = count
 		})
 
-		expect(found).toEqual(LABELS)
+		expect(
+			found,
+			'remove the Reset or Replay control from the example, and give its frame `remount` (CONVENTIONS §13.15). A control of the pattern goes in LABELS with its reason',
+		).toEqual(LABELS)
 	})
 
 	it('imports no frame of the kit into an example', () => {
@@ -71,7 +74,10 @@ describe('demo remount boundary', () => {
 			}
 		})
 
-		expect(found).toEqual([])
+		expect(
+			found,
+			'an example imports no frame of the kit. Let the page put the example in its frame',
+		).toEqual([])
 	})
 
 	// An Animated example plays its animation when it mounts, so its frame
@@ -91,6 +97,6 @@ describe('demo remount boundary', () => {
 			if (!frame?.includes('remount="replay"')) found.push(srcRelative(file))
 		})
 
-		expect(found).toEqual([])
+		expect(found, 'show each written Animated example in a frame with remount="replay"').toEqual([])
 	})
 })

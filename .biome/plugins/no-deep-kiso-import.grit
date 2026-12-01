@@ -1,0 +1,22 @@
+language js
+
+// A kata or a kumi group reads kiso through the barrel of kiso only
+// (`recipes/kiso/README.md`). The barrel exports each token family and no
+// other value, so a fragment that the barrel does not export is not part of
+// the token layer. `kiso-families-boundary.test.ts` holds the list of families.
+//
+// Reach is the `includes` beside this plugin in `biome.json`: `recipes/kata`
+// and `recipes/kumi`.
+or {
+	`import $clause from $source`,
+	`export { $names } from $source`,
+	`export type { $names } from $source`,
+	`export * from $source`,
+	`export * as $namespace from $source`
+} as $import where {
+	$source <: r"['\"](?:\.\./)+kiso/[^'\"]+['\"]",
+	register_diagnostic(
+		span = $import,
+		message = "read kiso through its barrel: import the family from `kiso`, and not from a file in it (recipes/kiso/README.md)"
+	)
+}
