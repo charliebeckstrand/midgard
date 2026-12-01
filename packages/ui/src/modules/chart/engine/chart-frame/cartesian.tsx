@@ -691,6 +691,7 @@ export function ChartCartesianFrame({
 				animate={animate}
 				labels={referenceLabels}
 				points={points}
+				onExitComplete={chart.landReferences}
 			/>
 
 			{/* Last, over the rules, so no rule paints over a label's halo. The labels

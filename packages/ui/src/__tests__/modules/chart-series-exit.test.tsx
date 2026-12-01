@@ -1,25 +1,26 @@
-import { fireEvent } from '@testing-library/react'
+import { act, fireEvent } from '@testing-library/react'
 import { describe, expect, vi } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
-import {
-	BAR_SHRINK,
-	LINE_UNDRAW,
-	POINT_UNPOP,
-	REFERENCE_FALL,
-} from '../../modules/chart/engine/chart-motion'
 import { LineChart } from '../../modules/chart/line-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { allBySlot, renderUI, stubMatchMedia } from '../helpers'
 import { it } from '../helpers/fake-clock'
+import { landPresenceExits } from '../mocks/motion-react'
 
 /**
  * The layout hold of a legend toggle. A hidden series or reference rule plays
- * its exit, and the rest of the chart keeps its place until the exit ends. Then
+ * its exit, and the rest of the chart keeps its place until the exit lands. Then
  * the layout closes the gap. `motion/react` is mocked here, so a hidden series
- * or rule leaves the DOM at once, and no exit frame plays. The real exit runs in the `motion` browser
- * project (`chart-series-exit.test.tsx`).
+ * or rule leaves the DOM at once, and no exit frame plays. The real exit runs in
+ * the `motion` browser project (`chart-series-exit.test.tsx`). The mock presence
+ * holds the exit until the test lands it ({@link landPresenceExits}).
  */
+
+/** Lands each exit that the mock presences hold. */
+function landExits() {
+	act(() => landPresenceExits())
+}
 
 const DATA = [
 	{ quarter: 'Q1', north: 32, south: 24, west: 18 },
@@ -33,14 +34,22 @@ const SERIES = [
 	{ xKey: 'quarter', yKey: 'west', yName: 'West' },
 ] as const
 
+/** The data of a data change. */
+const NEXT = [
+	{ quarter: 'Q1', north: 12, south: 44, west: 28 },
+	{ quarter: 'Q2', north: 20, south: 18, west: 32 },
+	{ quarter: 'Q3', north: 48, south: 25, west: 10 },
+]
+
 function bars(extra: {
 	animate?: boolean
+	data?: typeof DATA
 	onHiddenItemsChange?: (hiddenItems: ReadonlySet<string>) => void
 }) {
 	return (
 		<BarChart
 			aria-label="Sales by quarter"
-			data={DATA}
+			data={extra.data ?? DATA}
 			series={[...SERIES]}
 			width={400}
 			stacked
@@ -79,8 +88,8 @@ function legendItem(container: HTMLElement, name: string): HTMLElement {
 }
 
 /** The series paths of a static chart with `South` toggled off: where the layout lands. */
-function settledPaths(): string[] {
-	const { container } = renderUI(bars({ animate: false }))
+function settledPaths(data = DATA): string[] {
+	const { container } = renderUI(bars({ animate: false, data }))
 
 	fireEvent.click(legendItem(container, 'South'))
 
@@ -101,17 +110,18 @@ describe('legend toggle layout hold', () => {
 		// The South bars leave, and North and West keep their place in the stack.
 		expect(barPaths(container)).toEqual([...before.slice(0, 3), ...before.slice(6)])
 
-		await clock.advance(BAR_SHRINK.duration * 1000 - 1)
+		// No clock ends the hold: only the exit does.
+		await clock.advance(10_000)
 
 		expect(barPaths(container)).toEqual([...before.slice(0, 3), ...before.slice(6)])
 
-		await clock.advance(1)
+		landExits()
 
 		// West drops onto North, as a static chart lays it out.
 		expect(seriesPaths(container)).toEqual(settledPaths())
 	})
 
-	it('reports the hidden set at once', async ({ clock }) => {
+	it('reports the hidden set at once', () => {
 		const onHiddenItemsChange = vi.fn()
 
 		const { container } = renderUI(bars({ onHiddenItemsChange }))
@@ -120,19 +130,19 @@ describe('legend toggle layout hold', () => {
 
 		expect(onHiddenItemsChange).toHaveBeenLastCalledWith(new Set(['south']))
 
-		await clock.advance(BAR_SHRINK.duration * 1000)
+		landExits()
 
 		expect(onHiddenItemsChange).toHaveBeenCalledTimes(1)
 	})
 
-	it('lays out a show at once', async ({ clock }) => {
+	it('lays out a show at once', () => {
 		const { container } = renderUI(bars({}))
 
 		const before = barPaths(container)
 
 		fireEvent.click(legendItem(container, 'South'))
 
-		await clock.advance(BAR_SHRINK.duration * 1000)
+		landExits()
 
 		fireEvent.click(legendItem(container, 'South'))
 
@@ -151,26 +161,34 @@ describe('legend toggle layout hold', () => {
 		expect(barPaths(container)).toEqual(before)
 	})
 
-	it('starts the hold again on a second hide', async ({ clock }) => {
+	it('holds a second hide until the exits of the layer land', () => {
 		const { container } = renderUI(bars({}))
 
 		const before = barPaths(container)
 
 		fireEvent.click(legendItem(container, 'South'))
 
-		await clock.advance(BAR_SHRINK.duration * 500)
-
 		fireEvent.click(legendItem(container, 'West'))
-
-		await clock.advance(BAR_SHRINK.duration * 500)
 
 		// North still stands in the stack that held all three series.
 		expect(barPaths(container)).toEqual(before.slice(0, 3))
 
-		await clock.advance(BAR_SHRINK.duration * 500)
+		landExits()
 
 		// North alone fills the axis now.
 		expect(barPaths(container)).not.toEqual(before.slice(0, 3))
+	})
+
+	it('ends the hold on a data change', () => {
+		const { container, rerender } = renderUI(bars({}))
+
+		fireEvent.click(legendItem(container, 'South'))
+
+		// The marks replay out and then in, and the new generation lays out
+		// without South. The bars of the stale generation land nothing.
+		rerender(bars({ data: NEXT }))
+
+		expect(seriesPaths(container)).toEqual(settledPaths(NEXT))
 	})
 
 	it('lays out at once on a static chart', () => {
@@ -193,7 +211,7 @@ describe('legend toggle layout hold', () => {
 		expect(seriesPaths(container)).toEqual(settledPaths())
 	})
 
-	it('holds a line chart for the stroke to un-draw', async ({ clock }) => {
+	it('holds a line chart for the stroke to un-draw', () => {
 		const { container } = renderUI(
 			<LineChart
 				aria-label="Sales by quarter"
@@ -213,12 +231,12 @@ describe('legend toggle layout hold', () => {
 
 		expect(lines()).toEqual(before.slice(1))
 
-		await clock.advance(LINE_UNDRAW.duration * 1000)
+		landExits()
 
 		expect(lines()).not.toEqual(before.slice(1))
 	})
 
-	it('holds a scatter chart for the discs to pop out', async ({ clock }) => {
+	it('holds a scatter chart for the discs to pop out', () => {
 		const { container } = renderUI(
 			<ScatterChart
 				aria-label="Sales against reach"
@@ -242,7 +260,7 @@ describe('legend toggle layout hold', () => {
 
 		expect(discs()).toEqual(before.slice(0, 3))
 
-		await clock.advance(POINT_UNPOP.duration * 1000)
+		landExits()
 
 		expect(discs()).not.toEqual(before.slice(0, 3))
 	})
@@ -283,11 +301,11 @@ describe('reference toggle layout hold', () => {
 
 		expect(barPaths(container)).toEqual(before)
 
-		await clock.advance(REFERENCE_FALL.duration * 1000 - 1)
+		await clock.advance(10_000)
 
 		expect(barPaths(container)).toEqual(before)
 
-		await clock.advance(1)
+		landExits()
 
 		// The bars grow into the axis that the rule no longer stretches.
 		expect(barPaths(container)).not.toEqual(before)

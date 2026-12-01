@@ -102,6 +102,11 @@ export type ChartReferenceLinesProps = {
 	 * ({@link pointsOnRule}).
 	 */
 	points?: readonly Vec[]
+	/**
+	 * Fires with the index of each rule when the exit of each hidden rule has
+	 * played. A static chart plays no exit and never calls it.
+	 */
+	onExitComplete?: (rules: readonly number[]) => void
 }
 
 /**
@@ -796,9 +801,19 @@ function ReferenceRule({ readouts, ...props }: ReferenceRuleProps & { readouts: 
  * its exit. A static chart removes the rule at once. No rule animates its
  * layout, so the presence keeps one context value through a render. @internal
  */
-function RulePresence({ animate, children }: { animate: boolean; children: ReactNode }) {
+function RulePresence({
+	animate,
+	onExitComplete,
+	children,
+}: {
+	animate: boolean
+	onExitComplete?: () => void
+	children: ReactNode
+}) {
 	return animate ? (
-		<AnimatePresence presenceAffectsLayout={false}>{children}</AnimatePresence>
+		<AnimatePresence presenceAffectsLayout={false} onExitComplete={onExitComplete}>
+			{children}
+		</AnimatePresence>
 	) : (
 		children
 	)
@@ -835,6 +850,7 @@ export function ChartReferenceLines({
 	animate = false,
 	labels,
 	points = [],
+	onExitComplete,
 }: ChartReferenceLinesProps) {
 	if (!reference || reference.length === 0) return null
 
@@ -907,9 +923,15 @@ export function ChartReferenceLines({
 
 	// The labels draw after every rule, so no rule paints over a label's halo. A
 	// rule toggled off leaves its presence as it last drew, and plays its exit there.
+	// A label falls with its rule, so the exit of the rules lands both.
 	const group = (
 		<g data-slot="chart-reference-lines">
-			<RulePresence animate={animate}>
+			<RulePresence
+				animate={animate}
+				onExitComplete={
+					onExitComplete && (() => onExitComplete(reference.map((_, index) => index)))
+				}
+			>
 				{rules.map(({ key, from, to, ...rule }) => (
 					<ReferenceRule
 						key={key}

@@ -51,7 +51,7 @@ import {
 } from './chart-layout'
 import type { ChartLegendItem, ChartLegendReference } from './chart-legend/legend'
 import { legendVisible, type ResolvedLegend, resolveLegend } from './chart-legend/schema'
-import { REFERENCE_FALL, seriesDataKey } from './chart-motion'
+import { seriesDataKey } from './chart-motion'
 import type { ChartOrientation } from './chart-orientation'
 import {
 	type ChartReferenceCallout,
@@ -197,13 +197,6 @@ export type CartesianConfig<T> = {
 	 * @defaultValue 'edge'
 	 */
 	categoryRule?: 'zero' | 'edge'
-	/**
-	 * How long the exit of a toggled-off series takes under `animate`, in
-	 * seconds: the longest exit of the marks that the chart draws. The layout
-	 * holds the place of the series for that time ({@link useLaidOutHidden}).
-	 * Absent, a toggle lays out at once.
-	 */
-	seriesExit?: number
 }
 
 /**
@@ -427,7 +420,7 @@ export type CartesianChart = CartesianLayout & {
 	/**
 	 * The series that the layout holds: scales, marks, and readout draw these.
 	 * They are the series still toggled on, and also a toggled-off series while
-	 * it plays its exit ({@link CartesianConfig.seriesExit}).
+	 * it plays its exit ({@link useLaidOutHidden}).
 	 */
 	visible: SeriesMeta[]
 	/**
@@ -441,6 +434,11 @@ export type CartesianChart = CartesianLayout & {
 	 * these, so a series that the layout still holds plays its exit.
 	 */
 	hidden: ReadonlySet<number>
+	/**
+	 * Lands the exits of the hidden series that a layer of marks draws. Give it
+	 * to the `onExitComplete` of each layer ({@link useLaidOutHidden}).
+	 */
+	landSeries: (series: Iterable<number>) => void
 	/** Toggles a series on or off by its index. */
 	toggleSeries: (index: number) => void
 	readout: ChartReadoutSource | null
@@ -474,6 +472,8 @@ export type CartesianChart = CartesianLayout & {
 	referenceLabelCut: ReferenceLabelCut
 	/** Reference indexes toggled off: their rules are pulled and their chips struck through. */
 	referenceHidden: ReadonlySet<number>
+	/** Lands the exits of the hidden rules. The rules call it when each exit has played. */
+	landReferences: (rules: Iterable<number>) => void
 	/** Toggles a reference rule on or off by its index in the `reference` array. */
 	toggleReference: (index: number) => void
 	/**
@@ -741,13 +741,22 @@ export function useChartCartesian<T>(
 		[data, series, config.swatch, stack],
 	)
 
+	// Read off every series' values, so a legend toggle (which drops a series
+	// from `visible`) leaves the key steady and only a real data change swaps it.
+	const dataKey = useMemo(() => seriesDataKey(metas.map((meta) => meta.values)), [metas])
+
 	// A hidden series keeps its place in the layout while it plays its exit. The
-	// legend and the emphasis read `hidden` at once.
-	const laid = useLaidOutHidden(hidden, props.animate, config.seriesExit)
+	// legend and the emphasis read `hidden` at once. The marks swap their
+	// generation on `dataKey`, so a data change ends the hold.
+	const { laid, land: landSeries } = useLaidOutHidden(hidden, props.animate, dataKey)
 
 	// A hidden rule keeps its value in the domain while it falls, so the axis
-	// holds its scale until the rule has gone.
-	const laidReferences = useLaidOutHidden(referenceHidden, props.animate, REFERENCE_FALL.duration)
+	// holds its scale until the rule has gone. The rules stay through a data
+	// change, so they hold across it.
+	const { laid: laidReferences, land: landReferences } = useLaidOutHidden(
+		referenceHidden,
+		props.animate,
+	)
 
 	// Toggled-off series leave the scales and readout; slot colors stay put
 	// because each meta's paint keyed off its original index.
@@ -1030,10 +1039,6 @@ export function useChartCartesian<T>(
 		[metas, legend, config.legendByValue, listedReferences.size],
 	)
 
-	// Read off every series' values, so a legend toggle (which drops a series
-	// from `visible`) leaves the key steady and only a real data change swaps it.
-	const dataKey = useMemo(() => seriesDataKey(metas.map((meta) => meta.values)), [metas])
-
 	const gridPositions = useMemo(
 		() => buildGrid(axes, layout, policy.grid),
 		[axes, layout, policy.grid],
@@ -1067,6 +1072,7 @@ export function useChartCartesian<T>(
 		visible,
 		drawn,
 		hidden,
+		landSeries,
 		toggleSeries: toggle,
 		readout,
 		readoutOrder,
@@ -1077,6 +1083,7 @@ export function useChartCartesian<T>(
 		referenceLabelWidth: referenceLabels.width,
 		referenceLabelCut: referenceLabels.cut,
 		referenceHidden,
+		landReferences,
 		toggleReference,
 		referencePositions,
 		categoryReferencePositions,

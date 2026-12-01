@@ -46,6 +46,12 @@ export type ScatterChartMarksProps = {
 	 * that the layout still holds plays its exit. The plain discs ignore it.
 	 */
 	hidden?: ReadonlySet<number>
+	/**
+	 * Fires with the series of the layer (the index of each entry of `list`)
+	 * when the exit of each hidden series has played. The plain discs play no
+	 * exit and never call it.
+	 */
+	onExitComplete?: (series: readonly number[]) => void
 }
 
 /**
@@ -228,7 +234,7 @@ const DISC_EXIT = { scale: 0, opacity: 0, transition: POINT_UNPOP }
  *
  * @internal
  */
-function AnimatedScatterChartMarks({ list, hidden }: ScatterChartMarksProps) {
+function AnimatedScatterChartMarks({ list, hidden, onExitComplete }: ScatterChartMarksProps) {
 	const { lit } = useChartMarkEmphasis()
 
 	const still = usePrefersReducedMotion()
@@ -236,9 +242,14 @@ function AnimatedScatterChartMarks({ list, hidden }: ScatterChartMarksProps) {
 	// Each series is its own presence, so a hidden one plays its exit while the
 	// rest stay. `propagate` passes the exit of the marks generation through. No
 	// disc animates its layout, so the presence keeps one context value, and a
-	// memoized disc does not render again with it.
+	// memoized disc does not render again with it. The presence fires its exit
+	// complete when the last disc of each hidden series has popped out.
 	return (
-		<AnimatePresence propagate presenceAffectsLayout={false}>
+		<AnimatePresence
+			propagate
+			presenceAffectsLayout={false}
+			onExitComplete={onExitComplete && (() => onExitComplete(list.map((series) => series.index)))}
+		>
 			{list.map(({ index, label, paint, marks, sized }) =>
 				hidden?.has(index) ? null : (
 					<g key={index} data-slot="chart-scatter-series">

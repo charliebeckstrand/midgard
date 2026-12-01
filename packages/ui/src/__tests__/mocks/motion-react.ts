@@ -1,9 +1,11 @@
 import type { MotionValue } from 'motion/react'
 import {
+	Children,
 	type ComponentType,
 	createContext,
 	createElement,
 	forwardRef,
+	isValidElement,
 	type ReactNode,
 	use,
 	useEffect,
@@ -215,12 +217,74 @@ const PresenceContext = createContext<{ initial?: false | string | string[] } | 
 
 const AT_REST = { initial: false } as const
 
-function AnimatePresence({ children, initial }: { children: ReactNode; initial?: boolean }) {
+/** A presence that lost a child, and whose exit waits for {@link landPresenceExits}. */
+type PendingExit = { mounted: { current: boolean }; complete: { current?: () => void } }
+
+/** Each pending exit, in the order of the exits. */
+const pendingExits: PendingExit[] = []
+
+/**
+ * Lands the exits that the mock `AnimatePresence` holds: all of them, or the
+ * first `count`, in the order of the exits. Each presence that lost a keyed
+ * child holds one exit, and landing it fires its `onExitComplete`, as a real
+ * exit does when its last child has left. Without a call, `onExitComplete`
+ * never fires. A presence that has unmounted lands nothing, so a stale exit of
+ * an earlier test is dropped. Call it inside `act`.
+ */
+export function landPresenceExits(count?: number): void {
+	const live = pendingExits.splice(0).filter((exit) => exit.mounted.current)
+
+	const landed = live.splice(0, count ?? live.length)
+
+	pendingExits.push(...live)
+
+	for (const exit of landed) exit.complete.current?.()
+}
+
+/** The keys of the keyed children of a presence. */
+function childKeys(children: ReactNode): Set<string> {
+	return new Set(
+		Children.toArray(children).flatMap((child) =>
+			isValidElement(child) && child.key !== null ? [child.key] : [],
+		),
+	)
+}
+
+function AnimatePresence({
+	children,
+	initial,
+	onExitComplete,
+}: {
+	children: ReactNode
+	initial?: boolean
+	onExitComplete?: () => void
+}) {
 	const firstRef = useRef(true)
 
 	useEffect(() => {
 		firstRef.current = false
 	}, [])
+
+	const mounted = useMountedRef()
+
+	const keys = childKeys(children)
+
+	const lastKeys = useRef(keys)
+
+	const complete = useRef(onExitComplete)
+
+	// A keyed child that this render drops holds an exit until a test lands it.
+	useEffect(() => {
+		complete.current = onExitComplete
+
+		const left = [...lastKeys.current].some((key) => !keys.has(key))
+
+		lastKeys.current = keys
+
+		if (left && onExitComplete && !pendingExits.some((exit) => exit.complete === complete)) {
+			pendingExits.push({ mounted, complete })
+		}
+	})
 
 	return createElement(
 		PresenceContext,

@@ -17,7 +17,6 @@ import {
 import { barMarkAt, washMarkAt } from '../engine/chart-hit-test'
 import { ChartBarMarks } from '../engine/chart-marks/bar'
 import { ChartLineMarks } from '../engine/chart-marks/line'
-import { BAR_SHRINK, LINE_UNDRAW } from '../engine/chart-motion'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { ChartMarkRef } from '../engine/context'
 import type {
@@ -148,10 +147,6 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 				labels,
 				visible.filter((meta) => series[meta.index]?.type !== 'bar').length,
 			),
-		// A line or an area edge un-draws for longer than a bar shrinks.
-		seriesExit: series.some((entry) => entry.type !== 'bar')
-			? LINE_UNDRAW.duration
-			: BAR_SHRINK.duration,
 	})
 
 	// Spark needs no gate here: the frame renders the drawing pointer-inert, and
@@ -231,6 +226,7 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 				indices={barIndices}
 				texture={tex}
 				hidden={chart.hidden}
+				onExitComplete={chart.landSeries}
 			/>
 
 			<ChartLineMarks
@@ -241,6 +237,7 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 				texture={tex}
 				plot={chart.plot}
 				hidden={chart.hidden}
+				onExitComplete={chart.landSeries}
 			/>
 
 			<ChartLineMarks
@@ -250,6 +247,7 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 				stroke={stroke}
 				plot={chart.plot}
 				hidden={chart.hidden}
+				onExitComplete={chart.landSeries}
 			/>
 		</>
 	)

@@ -14,7 +14,6 @@ import {
 } from '../engine/chart-geometry/line'
 import { washMarkAt } from '../engine/chart-hit-test'
 import { ChartLineMarks } from '../engine/chart-marks/line'
-import { LINE_UNDRAW } from '../engine/chart-motion'
 import { categoryStops } from '../engine/chart-snap'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
@@ -238,8 +237,6 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 		// Reserve the room the point labels need past the data extremes, so a
 		// label at an edge sits clear of the band edge rather than flip onto it.
 		valueHeadroom: (visible) => valueLabelHeadroom(labels, visible.length),
-		// The edge un-draws last: the ribbon or the wash fades sooner.
-		seriesExit: LINE_UNDRAW.duration,
 	})
 
 	// Spark needs no gate here: the frame renders the drawing pointer-inert, and
@@ -283,6 +280,7 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 			texture={tex}
 			plot={chart.plot}
 			hidden={chart.hidden}
+			onExitComplete={chart.landSeries}
 		/>
 	)
 
