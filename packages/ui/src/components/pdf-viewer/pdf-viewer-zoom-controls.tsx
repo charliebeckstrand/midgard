@@ -1,3 +1,5 @@
+'use client'
+
 import { Maximize, Maximize2, ZoomIn, ZoomOut } from 'lucide-react'
 import { useMemo } from 'react'
 import { Glyph } from '../../primitives/glyph/glyph'

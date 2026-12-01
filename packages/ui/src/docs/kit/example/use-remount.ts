@@ -1,5 +1,4 @@
 import { type RefObject, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion.ts'
 import { focusFromInput } from '../../../primitives/focus/focus-from-input.ts'
 import { getTabbableElements } from '../../../utilities/tabbable.ts'
 import { clearActions } from './example-action-log.ts'
@@ -27,8 +26,10 @@ export type RemountState = {
  *   the example again. A change is a call of a callback that the example gives
  *   a component (`example-changes.ts`). Reset also empties the Actions of the
  *   example, because the example goes back to its first state.
- * - Replay shows while the reader allows motion. Under reduced motion the
- *   example does not animate, so Replay has nothing to play.
+ * - Replay always renders. Under reduced motion the example does not animate,
+ *   so Replay has nothing to play, and the frame hides it with the
+ *   `motion-reduce` variant. CSS reads the setting, so the server markup is the
+ *   final layout, and hydration does not add the header.
  *
  * When a Reset example removes the element that has the focus, the focus goes
  * to Reset. The change that removes the element also shows Reset, and the
@@ -54,9 +55,7 @@ export function useRemount(
 
 	const [key, setKey] = useState(0)
 
-	const reduced = usePrefersReducedMotion()
-
-	const shown = resets ? changes > base : kind === 'replay' && !reduced
+	const shown = resets ? changes > base : kind === 'replay'
 
 	const ref = useRef<HTMLButtonElement>(null)
 

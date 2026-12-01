@@ -1,3 +1,5 @@
+'use client'
+
 import { memo, useMemo } from 'react'
 import { selectedText } from '../../hooks/use-plot-pick-speech'
 import { useIntl } from '../../primitives/intl/context'

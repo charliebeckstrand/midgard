@@ -1,3 +1,5 @@
+'use client'
+
 import { Download, Printer } from 'lucide-react'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'

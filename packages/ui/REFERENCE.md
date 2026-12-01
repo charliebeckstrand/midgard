@@ -96,6 +96,8 @@ It starts from each listed source file (the list is in that test), each structur
 It walks their runtime imports, and stops at each `'use client'` file.
 Each file that it reaches must have no directive, no hook call, and no ambient import.
 Thus a transitive client pull fails the test, not only the `next build` of an app.
+`component-boundary.test.ts` holds the other side.
+Each `.tsx` file of the library that calls a hook carries `'use client'`, so that a server module that imports it first does not crash.
 
 Two cascades still cross the boundary through context, `locale` and `glass`.
 A format cannot move to CSS, so `locale` stays in context.

@@ -16,7 +16,10 @@ export { useIdleLoad } from './use-idle-load'
 export { type IntentLoad, useIntentLoad } from './use-intent-load'
 export { type KeybindingsOptions, useKeybindings } from './use-keybindings'
 export { useMediaQuery } from './use-media-query'
-export { usePrefersReducedMotion } from './use-prefers-reduced-motion'
+export {
+	usePrefersReducedMotion,
+	usePrefersReducedMotionReader,
+} from './use-prefers-reduced-motion'
 export { useResizeObserver } from './use-resize-observer'
 export { useResponsiveValue } from './use-responsive-value'
 export { type ScrollRegionOptions, useScrollRegion } from './use-scroll-region'

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import type { Color } from '../../core/recipe/colors'
 import { useControllable } from '../../hooks/use-controllable'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { toFractionRect } from './pdf-viewer-highlight-geometry'
@@ -124,7 +124,7 @@ export function usePdfViewerHighlights({
 		onValueChange: onActiveHighlightIdChange,
 	})
 
-	const reduceMotion = usePrefersReducedMotion()
+	const readReducedMotion = usePrefersReducedMotionReader()
 
 	const regions: PdfViewerRegion[] = []
 
@@ -239,10 +239,10 @@ export function usePdfViewerHighlights({
 			scrollWithin(node, {
 				block: 'nearest',
 				inline: 'nearest',
-				behavior: reduceMotion ? 'auto' : 'smooth',
+				behavior: readReducedMotion() ? 'auto' : 'smooth',
 			})
 		},
-		[reduceMotion],
+		[readReducedMotion],
 	)
 
 	const revealOnShow = useCallback(() => {

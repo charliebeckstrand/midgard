@@ -2,7 +2,7 @@
 
 import { type AnimationPlaybackControls, animate } from 'motion'
 import { type RefObject, useRef } from 'react'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/lightbox'
 import {
 	constrainView,
@@ -96,7 +96,7 @@ function paintedView(photo: HTMLElement): LightboxView {
  * @internal
  */
 export function useLightboxZoom(trackRef: RefObject<HTMLElement | null>): LightboxZoom {
-	const reduceMotion = usePrefersReducedMotion()
+	const readReducedMotion = usePrefersReducedMotionReader()
 
 	// The view that the photo paints, or the end of the tween that runs.
 	const view = useRef(REST_VIEW)
@@ -154,7 +154,7 @@ export function useLightboxZoom(trackRef: RefObject<HTMLElement | null>): Lightb
 
 		const to = resting ? REST_VIEW : next
 
-		if (reduceMotion) {
+		if (readReducedMotion()) {
 			paint(photo, to)
 
 			return

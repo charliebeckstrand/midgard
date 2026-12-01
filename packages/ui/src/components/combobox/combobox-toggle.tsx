@@ -1,3 +1,5 @@
+'use client'
+
 import { ChevronsUpDown } from 'lucide-react'
 import { noop } from '../../utilities/noop'
 import { Icon } from '../icon'
@@ -17,7 +19,8 @@ function takePress(node: HTMLSpanElement) {
 }
 
 /**
- * The default chevron of the combobox suffix. Its box and its `::before` give
+ * The default chevron of the combobox suffix. It is a client part, because
+ * its ref puts a native listener on the element. Its box and its `::before` give
  * it a press area of one width on each side (the `toggle` slot of the
  * combobox kata). The press goes up to the suffix slot, which toggles the menu.
  *

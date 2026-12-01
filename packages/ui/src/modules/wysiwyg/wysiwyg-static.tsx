@@ -1,3 +1,5 @@
+'use client'
+
 import { createElement, type ReactNode, useState } from 'react'
 import type { MarkdownRange } from '../../components/markdown/markdown-ranges'
 import { dataAttr } from '../../core/data-attr'

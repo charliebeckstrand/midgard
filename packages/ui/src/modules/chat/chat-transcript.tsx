@@ -8,7 +8,6 @@ import { IconButton } from '../../components/icon-button'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
@@ -343,9 +342,6 @@ export function ChatTranscript({
 
 	const getScrollElement = useCallback(() => containerRef.current, [])
 
-	// The follow glides, and jumps when the reader asks for reduced motion.
-	const follow = usePrefersReducedMotion() ? 'auto' : 'smooth'
-
 	// The end anchor keeps a pinned transcript at its end while a row grows. The
 	// append rule below follows a new row. Where the anchor does not hold the end,
 	// as on iOS, the pin takes the transcript back there.
@@ -366,7 +362,6 @@ export function ChatTranscript({
 		containerRef,
 		contentRef,
 		goToEnd: (behavior) => scrollToIndex(count - 1, { align: 'end', behavior }),
-		follow,
 	})
 
 	// The end anchor has no mount arm, so the first window that holds rows jumps
