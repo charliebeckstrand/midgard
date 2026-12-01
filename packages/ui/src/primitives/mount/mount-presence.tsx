@@ -6,6 +6,7 @@ import { useMotionHeightHost } from '../motion/context'
 import { type HeldMotionPreset, heldMotionProps, heldMotionTargets } from '../motion/motion-held'
 import { ReducedMotion } from '../reduced-motion'
 import { MountHold } from './mount-hold'
+import { MountKeepValues } from './mount-keep-values'
 import type { MountHoldState } from './use-mount'
 
 /** Props for {@link MountPresence}. */
@@ -74,6 +75,11 @@ const wholePreset = (preset: HeldMotionPreset) => preset
  * in place through {@link heldMotionProps}. It rests only once the closing
  * transition lands, because `display: none` cannot animate.
  *
+ * When an enclosing `<Activity>` shows an open panel again, the panel keeps its
+ * open values and does not play its open again ({@link MountKeepValues}). An
+ * unmounting panel gets the keep inside `AnimatePresence`, and a held panel gets
+ * it from {@link MountHold}.
+ *
  * The panel tells the enclosing height motion host when its height moves, so a
  * `fit` drawer follows the motion and does not travel on top of it.
  *
@@ -99,18 +105,21 @@ export function MountPresence({
 		return (
 			<ReducedMotion>
 				<AnimatePresence initial={false}>
-					{open &&
-						children(
-							{
-								initial: preset.initial,
-								animate: preset.animate,
-								exit: preset.exit,
-								transition: preset.transition,
-								onAnimationStart: move.start,
-								onAnimationComplete: landed,
-							},
-							wholePreset,
-						)}
+					{open && (
+						<MountKeepValues key="panel">
+							{children(
+								{
+									initial: preset.initial,
+									animate: preset.animate,
+									exit: preset.exit,
+									transition: preset.transition,
+									onAnimationStart: move.start,
+									onAnimationComplete: landed,
+								},
+								wholePreset,
+							)}
+						</MountKeepValues>
+					)}
 				</AnimatePresence>
 			</ReducedMotion>
 		)
