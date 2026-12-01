@@ -39,12 +39,13 @@ export const k = defineKata({
 	// with no descender, such as `v2`, thus has more space below it than above
 	// it. Where the browser trims an inline box (`inline-trim`), the mark trims
 	// its text box to the cap height and the baseline, and a larger padding
-	// (`mark.trim`) gives the same space on the two sides.
+	// (`mark.trim`) gives the same space on the two sides. The padding also
+	// keeps the height of the mark when the mono font swaps in.
 	base: [
 		...mark.base,
 		...mark.density,
 		'inline-trim:[text-box:trim-both_cap_alphabetic]',
-		dan.space.mark.trim,
+		...dan.space.mark.trim,
 	],
 	slots: {
 		/** The frame of {@link CodeBlock}. */

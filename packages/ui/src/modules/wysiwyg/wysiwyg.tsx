@@ -27,13 +27,14 @@ import { clamp } from '../../utilities/clamp'
 import { noopSubscribe } from '../../utilities/noop'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { WysiwygContext, type WysiwygContextValue } from './context'
-import type { WysiwygBlock, WysiwygHandle, WysiwygToggleAction } from './types'
+import { markdownDoc, type WysiwygDocNode } from './engine/wysiwyg-markdown/doc'
+import type { WysiwygAction, WysiwygBlock, WysiwygHandle, WysiwygToggleAction } from './types'
 import { useWysiwygEditor } from './use-wysiwyg-editor'
 import { useWysiwygField } from './use-wysiwyg-field'
 import { useWysiwygLabelFocus } from './use-wysiwyg-label-focus'
 import { useWysiwygSelection } from './use-wysiwyg-selection'
-import { wysiwygActions } from './wysiwyg-actions'
-import { staticHeadingLevel, type WysiwygEarlyItem } from './wysiwyg-early-input'
+import type { WysiwygEarlyItem } from './wysiwyg-early-input'
+import { docActive, markupActive } from './wysiwyg-markup-active'
 import { WysiwygStatic } from './wysiwyg-static'
 
 /**
@@ -468,6 +469,12 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 		[editor, subscribe],
 	)
 
+	// The server render and the hydration render have no markup to read, so
+	// they read the doc of the value, at the start where the editor puts its
+	// caret. Each is the first render of the field, so the doc of the first value
+	// serves them, and the reader keeps one identity for the mount.
+	const [startActive] = useState(() => startReader(value, ranges))
+
 	const context = useMemo<WysiwygContextValue>(
 		() => ({
 			fieldId,
@@ -481,13 +488,12 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 
 				if (editor) return editor.isActive(action)
 
-				// Before the editor loads, the markup gives the heading level, so a
-				// heading button is on from the first paint.
-				const level = wysiwygActions[action].level
-
+				// Before the editor loads, the markup and its selection give the state,
+				// so each button shows from the first paint the state that it has when
+				// the editor loads.
 				const markup = host.current?.firstElementChild
 
-				return level !== undefined && !!markup && staticHeadingLevel(markup) === level
+				return markup ? markupActive(markup, action) : startActive(action)
 			},
 			// A press before the editor loads starts the load, and the action runs
 			// when the editor comes.
@@ -508,6 +514,7 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 			locked,
 			toolbarClassName,
 			followSelection,
+			startActive,
 			whenReady,
 			registerLink,
 			focusField,
@@ -592,6 +599,20 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 			</div>
 		</WysiwygContext>
 	)
+}
+
+/**
+ * Reads whether an action is on at the start of the doc of `value`. The doc is
+ * made on the first read, and the later reads share it.
+ */
+function startReader(value: string, ranges: readonly MarkdownRange[]) {
+	let doc: WysiwygDocNode | undefined
+
+	return (action: WysiwygAction) => {
+		doc ??= markdownDoc(value, ranges)
+
+		return docActive(doc, action)
+	}
 }
 
 /** The custom properties of the field: its minimum rows and its placeholder text. */
