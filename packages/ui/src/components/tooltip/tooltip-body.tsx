@@ -97,8 +97,11 @@ export function TooltipBody({
 			// tabbable control, one commit after the panel mounts. The manager then
 			// starts in place, and the panel does not remount. A close from inside
 			// the panel gives the focus back to the trigger (`useFloatingFocusReturn`).
-			focusContext={interactive ? floatingContext : undefined}
-			focus={hasTabbable ? 'tab-order' : 'off'}
+			focus={
+				interactive && floatingContext
+					? { context: floatingContext, mode: hasTabbable ? 'tab-order' : 'off' }
+					: undefined
+			}
 			data-slot="tooltip-content"
 			density={size}
 		>
