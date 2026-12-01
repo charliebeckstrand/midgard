@@ -52,6 +52,23 @@ describe('DashboardTile limits', () => {
 		expect(lastEntry(onLayout, 'a')).toEqual({ id: 'a', x: 0, y: 0, w: 10, h: 11 })
 	})
 
+	// The splitter owns the keys of each handle, so the board takes Home and End as a
+	// grid column does.
+	it('sets the limits of the tile with Home and End', () => {
+		const onLayout = renderLimited(
+			[{ id: 'a', x: 0, y: 0, w: 6, h: 10 }],
+			<DashboardTile id="a" minWidth={0} minSize={{ w: 3 }} maxSize={{ w: 10, h: 11 }} />,
+		)
+
+		pressSplitter('a', 0, 'End')
+
+		expect(lastEntry(onLayout, 'a')).toMatchObject({ w: 10 })
+
+		pressSplitter('a', 0, 'Home')
+
+		expect(lastEntry(onLayout, 'a')).toMatchObject({ w: 3 })
+	})
+
 	it('reads a minWidth that is not a usable number as no floor, so a resize commits a width', () => {
 		const onLayout = renderLimited(
 			[{ id: 'a', x: 0, y: 0, w: 5, h: 9 }],

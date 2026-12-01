@@ -1,8 +1,8 @@
 'use client'
 
-import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef, useState } from 'react'
+import { type PointerEvent, useLayoutEffect, useRef, useState } from 'react'
 import { dataAttr } from '../../core/data-attr'
-import { isRtl, logicalArrowKey } from '../../hooks/a11y/logical-arrow'
+import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDragCursor } from '../../hooks/use-drag-cursor'
 import { useIntl } from '../../primitives/intl/context'
 import { Splitter } from '../../primitives/splitter/splitter'
@@ -10,7 +10,6 @@ import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { clamp } from '../../utilities/clamp'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { createPressOwner } from '../../utilities/primary-press'
 import { pdfViewerMessages } from './pdf-viewer-messages'
 import { PDF_VIEWER_RAIL_PROPERTY, PDF_VIEWER_RAIL_WIDTH } from './pdf-viewer-rail'
@@ -22,26 +21,6 @@ const STEP = 8
 
 /** How far one PageUp or PageDown press moves the edge, in CSS pixels. */
 const PAGE_STEP = 32
-
-/** The width that a key sets from `width`, or `null` for a key that does not resize. @internal */
-function widthForKey(key: string, width: number): number | null {
-	switch (key) {
-		case 'ArrowLeft':
-			return width - STEP
-		case 'ArrowRight':
-			return width + STEP
-		case 'PageDown':
-			return width - PAGE_STEP
-		case 'PageUp':
-			return width + PAGE_STEP
-		case 'Home':
-			return min
-		case 'End':
-			return max
-		default:
-			return null
-	}
-}
 
 /** What a drag measured at its start. @internal */
 type Grab = {
@@ -62,11 +41,11 @@ type PdfViewerRailHandleProps = {
  * The resize handle of the thumbnail rail: a {@link Splitter} on the end edge of the rail. It
  * is a child of the rail, and it sizes its parent.
  *
- * A drag moves the edge. The arrow keys step the width by 8px, PageUp and PageDown step it by
- * 32px, and Home and End set the bounds of {@link PDF_VIEWER_RAIL_WIDTH}. A double-click sets the
- * default width again, unless its second press dragged. A key with Ctrl, Meta, or Alt is for the
- * browser, so it keeps its default. The rail starts at the inline start, so in a right-to-left layout the drag and the horizontal
- * arrows mirror: ArrowLeft and a move to the left widen the rail.
+ * A drag moves the edge. The arrow keys step the width by 8px. Shift+arrow, PageUp, and PageDown
+ * step it by 32px, and Home and End set the bounds of {@link PDF_VIEWER_RAIL_WIDTH}. A
+ * double-click sets the default width again, unless its second press dragged. The rail starts at
+ * the inline start, so in a right-to-left layout the drag and the horizontal arrows mirror:
+ * ArrowLeft and a move to the left widen the rail. The {@link Splitter} owns the keys.
  *
  * @remarks The handle holds the width, and writes it on the rail as the custom property
  * `--pdf-viewer-rail`. Thus a drag renders only the handle, and not the tiles of the rail, which
@@ -155,18 +134,6 @@ export function PdfViewerRailHandle({ controls }: PdfViewerRailHandleProps) {
 		setDragging(false)
 	}
 
-	function handleKeyDown(event: KeyboardEvent<HTMLHRElement>) {
-		if (hasBrowserModifier(event)) return
-
-		const next = widthForKey(logicalArrowKey(event.key, event.currentTarget), width)
-
-		if (next === null) return
-
-		event.preventDefault()
-
-		resizeTo(next)
-	}
-
 	return (
 		<Splitter
 			ref={ref}
@@ -186,7 +153,9 @@ export function PdfViewerRailHandle({ controls }: PdfViewerRailHandleProps) {
 			onDoubleClick={() => {
 				if (!dragged.current) resizeTo(PDF_VIEWER_RAIL_WIDTH.default)
 			}}
-			onKeyDown={handleKeyDown}
+			step={STEP}
+			pageStep={PAGE_STEP}
+			onValueChange={resizeTo}
 		/>
 	)
 }

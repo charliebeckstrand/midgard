@@ -9,8 +9,8 @@ import { k } from '../../recipes/kata/drawer'
 export type DrawerHandleProps = {
 	/** The gesture bindings, from {@link usePanelResize} on the panel's owner. */
 	handleProps: PanelResize['handleProps']
-	/** The share of the screen the panel covers, which is what the value reports. */
-	covers: number
+	/** The value and the keys, from {@link usePanelResize} on the panel's owner. */
+	splitterProps: PanelResize['splitterProps']
 	/** The id of the drawer panel, which the separator names in `aria-controls`. */
 	controls: string
 	className?: string
@@ -23,13 +23,18 @@ export type DrawerHandleProps = {
  *
  * @internal
  */
-export function DrawerHandle({ handleProps, covers, controls, className }: DrawerHandleProps) {
+export function DrawerHandle({
+	handleProps,
+	splitterProps,
+	controls,
+	className,
+}: DrawerHandleProps) {
 	return (
 		<PanelHandle
 			slot="drawer-handle"
 			orientation="horizontal"
 			handleProps={handleProps}
-			covers={covers}
+			splitterProps={splitterProps}
 			controls={controls}
 			className={cn(k.handle.base, k.handle.bar, className)}
 		/>
