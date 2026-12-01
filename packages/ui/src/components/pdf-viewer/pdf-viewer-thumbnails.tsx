@@ -43,7 +43,8 @@ function matchMarker(pageNumber: number, descriptionId: string) {
  * @remarks Renders nothing when there are no pages, no load is in progress
  * or about to start, and no load failed. On the server and before the load, the rail shows its
  * loading tiles, so the first paint has the layout of the loaded viewer. After a load that
- * failed, the tiles stay and stop their pulse, so the failure keeps that layout. The
+ * failed, the rail stays and shows "No pages" in place of the tiles, so the failure keeps that
+ * layout. The
  * desktop sidebar collapses via the toolbar toggle (`sidebarOpen`), sliding
  * off-canvas while staying mounted for the transition. When collapsed it is
  * `inert` and `aria-hidden`, off the tab order and a11y tree. Once the slide
@@ -124,10 +125,8 @@ export function PdfViewerThumbnails() {
 
 	if (pages.length === 0 && !opening && !error) return null
 
-	// A failure holds its tiles still, also while a retry runs, as the page holds its failure.
-	let placeholders: 'pulse' | 'still' | null = opening ? 'pulse' : null
-
-	if (error) placeholders = 'still'
+	// A failure holds the rail empty, also while a retry runs, as the page holds its failure.
+	const loadingTiles = opening && !error
 
 	return (
 		<>
@@ -148,7 +147,7 @@ export function PdfViewerThumbnails() {
 						</div>
 						<PdfViewerThumbnailList
 							items={thumbnails}
-							placeholders={placeholders}
+							loading={loadingTiles}
 							defaultRatio={reservedRatio}
 							safePage={safePage}
 							goToPage={goToPage}
@@ -178,7 +177,7 @@ export function PdfViewerThumbnails() {
 					<SheetBody>
 						<PdfViewerThumbnailList
 							items={thumbnails}
-							placeholders={placeholders}
+							loading={loadingTiles}
 							defaultRatio={reservedRatio}
 							safePage={safePage}
 							goToPage={goToPage}
