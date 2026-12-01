@@ -1,6 +1,6 @@
 'use client'
 
-import { type KeyboardEvent, useRef } from 'react'
+import type { KeyboardEvent } from 'react'
 import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -87,13 +87,16 @@ export function GridColumnResizeHandle({
 		announceSettledWidth()
 	}
 
-	// Whether the last tap was the second tap of a double tap.
-	const doubleTapped = useRef(false)
-
-	const autoSizeTimer = useTimeout()
-
+	// The second tap of a double tap lifts while its drag-resize is in flight. The
+	// engine ends that drag in its own touch end listener on the document, and it
+	// writes the width of the drag there, which can move a few px with the finger.
+	// Thus the auto-size runs in that event, after the width of the drag.
 	const touch = useTouchTap((_clientX, _clientY, count) => {
-		doubleTapped.current = count % 2 === 0
+		if (count % 2 !== 0) return
+
+		resize.autoSizeAtDragEnd(id)
+
+		announceSettledWidth()
 	})
 
 	// Enter auto-sizes the column to its content, the keyboard twin of the double-click. The
@@ -150,8 +153,6 @@ export function GridColumnResizeHandle({
 				// example a second finger.
 				if (!isPrimaryPress(event)) return
 
-				doubleTapped.current = false
-
 				touch.onPointerDown(event)
 
 				holdTextSelection(event)
@@ -165,19 +166,6 @@ export function GridColumnResizeHandle({
 			onPointerMove={touch.onPointerMove}
 			onPointerUp={touch.onPointerUp}
 			onPointerCancel={touch.onPointerCancel}
-			onTouchEnd={() => {
-				if (!doubleTapped.current) return
-
-				doubleTapped.current = false
-
-				// The engine ends the drag-resize of the tap from its own touch end
-				// listener on the document. That end writes the width of the drag, which
-				// can move a few px with the finger, so the auto-size must come after it.
-				// A listener cannot follow it: when React listens on the document, its
-				// listeners run first, and the engine stops the event there. A timer
-				// fires in a later task, after the whole dispatch of this touch end.
-				autoSizeTimer.set(autoSize, 0)
-			}}
 			onClick={(event) => event.stopPropagation()}
 			onDoubleClick={(event) => {
 				// Double-click auto-sizes the column to its content: the pointer

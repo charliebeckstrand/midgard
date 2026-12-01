@@ -362,7 +362,10 @@ function useResizeView<T>(args: {
 	manual: boolean
 	/** The widths of a controlled binding, or `undefined`. */
 	bound: ColumnSizingState | undefined
-	sizer: Pick<GridColumnResizeActions, 'autoSizeColumn' | 'autoSizeAll' | 'resetWidths'> & {
+	sizer: Pick<
+		GridColumnResizeActions,
+		'autoSizeColumn' | 'autoSizeAtDragEnd' | 'autoSizeAll' | 'resetWidths'
+	> & {
 		takeControl: () => void
 		syncWidths: () => void
 	}
@@ -375,7 +378,8 @@ function useResizeView<T>(args: {
 	// change, or a controlled binding that names a width.
 	const customized = args.manual || Object.keys(args.bound ?? {}).length > 0
 
-	const { autoSizeColumn, autoSizeAll, resetWidths, takeControl, syncWidths } = args.sizer
+	const { autoSizeColumn, autoSizeAtDragEnd, autoSizeAll, resetWidths, takeControl, syncWidths } =
+		args.sizer
 
 	const actions = useMemo<GridColumnResizeActions>(() => {
 		const engine = columnResizeActions(table, columnFloors)
@@ -398,10 +402,20 @@ function useResizeView<T>(args: {
 				takeControl()
 			},
 			autoSizeColumn,
+			autoSizeAtDragEnd,
 			autoSizeAll,
 			resetWidths,
 		}
-	}, [table, columnFloors, takeControl, syncWidths, autoSizeColumn, autoSizeAll, resetWidths])
+	}, [
+		table,
+		columnFloors,
+		takeControl,
+		syncWidths,
+		autoSizeColumn,
+		autoSizeAtDragEnd,
+		autoSizeAll,
+		resetWidths,
+	])
 
 	const resize = useMemo(
 		() =>
@@ -880,6 +894,7 @@ export function useGridTable<T>({
 	// header menu's width actions.
 	const {
 		autoSizeColumn,
+		autoSizeAtDragEnd,
 		autoSizeAll,
 		resetWidths,
 		takeControl,
@@ -933,7 +948,14 @@ export function useGridTable<T>({
 		least,
 		manual: manualWidths,
 		bound: columnSizingConfig?.value,
-		sizer: { autoSizeColumn, autoSizeAll, resetWidths, takeControl, syncWidths },
+		sizer: {
+			autoSizeColumn,
+			autoSizeAtDragEnd,
+			autoSizeAll,
+			resetWidths,
+			takeControl,
+			syncWidths,
+		},
 	})
 
 	useColumnResizeLifecycle(
