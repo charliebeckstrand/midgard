@@ -18,7 +18,7 @@ type Family = {
 	name: string
 	Root: ComponentType<RootProps>
 	Panel: ComponentType<{ 'aria-label'?: string; footer?: ReactNode; children: ReactNode }>
-	Trigger: ComponentType<{ children: ReactNode }>
+	Trigger: ComponentType<{ className?: string; children: ReactNode }>
 	Close: ComponentType<{ children?: ReactNode }>
 }
 
@@ -162,6 +162,23 @@ describe.each(FAMILIES)('$name trigger', ({ Root, Panel, Trigger, Close }) => {
 		expect(childClick).toHaveBeenCalledOnce()
 
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
+	})
+
+	it('joins its className to the className of a cloned child', () => {
+		renderUI(
+			<Root>
+				<Trigger className="trigger-class">
+					<button type="button" className="child-class">
+						Open
+					</button>
+				</Trigger>
+				<Panel aria-label="Panel">Body</Panel>
+			</Root>,
+		)
+
+		const trigger = screen.getByRole('button', { name: 'Open' })
+
+		expect(trigger).toHaveClass('trigger-class', 'child-class')
 	})
 
 	it('renders its own button for a non-element child', async () => {
