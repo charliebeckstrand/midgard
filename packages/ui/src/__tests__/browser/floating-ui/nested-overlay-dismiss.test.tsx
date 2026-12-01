@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { Dialog, DialogPanel, DialogTitle } from '../../../components/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '../../../components/popover'
 import { Sheet, SheetPanel } from '../../../components/sheet'
+import { Grid, type GridColumn } from '../../../modules/grid'
 import { fireEvent, renderUI, screen, waitFor } from '../../helpers'
+import { gridCell } from '../../helpers/grid-cells'
 
 /**
  * A non-modal Sheet closes on a press outside it. A Dialog that opens from the
@@ -217,5 +220,68 @@ describe('a non-modal Sheet with no nested overlay (real browser)', () => {
 		press(screen.getByTestId('page'))
 
 		await waitFor(() => expect(onSheetChange).toHaveBeenCalledWith(false))
+	})
+})
+
+type GridRow = { id: number; name: string }
+
+const gridRows: GridRow[] = [{ id: 1, name: 'Alice' }]
+
+const gridColumns: GridColumn<GridRow>[] = [
+	{ id: 'name', title: 'Name', field: 'name', width: '200px', cell: (row) => row.name },
+]
+
+/** An editable Grid with cell-scoped sessions in a non-modal Sheet. */
+function GridInSheet({ onSheetChange }: { onSheetChange: (open: boolean) => void }) {
+	const [open, setOpen] = useState(false)
+
+	return (
+		<>
+			<button type="button" onClick={() => setOpen(true)}>
+				Open sheet
+			</button>
+			<Sheet
+				open={open}
+				onOpenChange={(next) => {
+					onSheetChange(next)
+
+					setOpen(next)
+				}}
+			>
+				<SheetPanel side="start" modal={false} footer={null} aria-label="Records">
+					<Grid
+						columns={gridColumns}
+						rows={gridRows}
+						getKey={(row) => row.id}
+						editable={{ session: 'managed', scope: 'cell', onCommit: () => {} }}
+					/>
+				</SheetPanel>
+			</Sheet>
+		</>
+	)
+}
+
+describe('an editable Grid in a non-modal Sheet (real browser)', () => {
+	it('keeps the Sheet open on a press on the settle controls below the cell', async () => {
+		const onSheetChange = vi.fn()
+
+		renderUI(<GridInSheet onSheetChange={onSheetChange} />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Open sheet' }))
+
+		const panel = await screen.findByRole('dialog', { name: 'Records' })
+
+		const cell = await waitFor(() => gridCell(panel, 'name', 0))
+
+		await userEvent.dblClick(cell)
+
+		// The settle controls float in their own portal, out of the DOM of the Sheet.
+		const save = await screen.findByRole('button', { name: 'Save Name, row 2' })
+
+		expect(panel.contains(save)).toBe(false)
+
+		press(save)
+
+		expect(onSheetChange).not.toHaveBeenCalled()
 	})
 })
