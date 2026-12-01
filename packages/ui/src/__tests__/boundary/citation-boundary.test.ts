@@ -74,7 +74,7 @@ function scannedFiles(): string[] {
 }
 
 /** The citations that `citation` finds in the scan and that `known` does not hold. */
-function dangling(citation: RegExp, known: Set<string>): string[] {
+function dangling(citation: RegExp, known: ReadonlySet<string | undefined>): string[] {
 	const found: string[] = []
 
 	for (const file of scannedFiles()) {
@@ -93,8 +93,8 @@ function dangling(citation: RegExp, known: Set<string>): string[] {
 }
 
 /** The section numbers and the clause numbers of the CONVENTIONS rule files. */
-function conventionsNumbers(): Set<string> {
-	const numbers = new Set<string>()
+function conventionsNumbers(): Set<string | undefined> {
+	const numbers = new Set<string | undefined>()
 
 	for (const file of files(CONVENTIONS_DIR, (path) => path.endsWith('.md'))) {
 		const content = readFileSync(file, 'utf8')
@@ -139,7 +139,7 @@ describe('citation boundary', () => {
 			const section = SECTION.exec(content)?.[1]
 
 			for (const match of content.matchAll(CLAUSE)) {
-				if (match[1].split('.')[0] !== section) {
+				if (match[1]?.split('.')[0] !== section) {
 					misplaced.push(`${relative(workspaceRoot, file).split(sep).join('/')} §${match[1]}`)
 				}
 			}
