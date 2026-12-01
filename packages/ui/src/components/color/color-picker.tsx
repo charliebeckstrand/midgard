@@ -2,7 +2,7 @@
 
 import type { Ref } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
-import type { FloatingPlacement } from '../../primitives/floating/use-floating-panel'
+import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
 import type { scale } from '../../recipes/kata/color-picker'
 import { type ColorPanel, ColorPanelView } from './color-panel'
 import { ColorPickerContent } from './color-picker-content'

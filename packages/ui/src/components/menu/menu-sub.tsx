@@ -1,6 +1,5 @@
 'use client'
 
-import { autoPlacement, type Middleware, offset, shift } from '@floating-ui/react'
 import { isVirtualClick } from '@floating-ui/react/utils'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import {
@@ -23,7 +22,6 @@ import { useReportedChange } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { useFloatingDeferredReference } from '../../primitives/floating/use-floating-deferred-reference'
-import { fitMiddleware } from '../../primitives/floating/use-floating-panel'
 import { useFloatingUi } from '../../primitives/floating/use-floating-ui'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useResolvedGlass } from '../../primitives/glass/context'
@@ -55,7 +53,7 @@ const OPEN_KEYS = ['Enter', ' ']
  * Whether `event` opens the submenu of the parent row `row`: Enter, Space, or
  * ArrowRight (ArrowLeft in a right-to-left menu), as in the WAI-ARIA APG menu
  * pattern. The arrow follows the reading direction, not the side that the
- * panel takes ({@link SUBMENU_MIDDLEWARE}), as in Radix and React Aria. A screen
+ * panel takes (`sides: 'roomier'`), as in Radix and React Aria. A screen
  * reader user cannot see the side. A browser chord such as Alt+ArrowRight
  * (Forward) opens nothing.
  *
@@ -66,48 +64,6 @@ export function opensSubmenu(event: KeyboardEvent, row: Element): boolean {
 
 	return !hasBrowserModifier(event) && logicalArrowKey(event.key, row) === 'ArrowRight'
 }
-
-/**
- * Moves the panel back across the edge of the viewport, after the width is
- * set. It is a second `shift` under its own name: `size` reads the data of the
- * middleware named `shift`, and would then cap the width at the viewport, not
- * at the space on the side.
- *
- * @internal
- */
-const SHIFT_ACROSS: Middleware = {
-	...shift({ mainAxis: false, crossAxis: true, padding: 8 }),
-	name: 'shiftAcross',
-}
-
-/**
- * Positions the panel beside its parent row on whichever side has the most
- * room, rather than committing to one and flipping only once it overflows.
- * `autoPlacement` measures both edges every reposition. A menu opened near the
- * right edge of the viewport therefore opens leftward from the start, instead
- * of being clipped. Restricted to the horizontal sides, because a submenu above
- * or below its parent would cover the menu it came from. Top-aligned with the
- * row it hangs off, with `shift` nudging it back into view when it runs past
- * the bottom. A panel taller than the viewport shrinks to fit it, and scrolls.
- *
- * The width cap is the space on the side, so a panel with long rows wraps them
- * and does not cover its parent row. The wrapper has the min-width of the
- * panel, and in CSS a min-width wins over a max-width, so the cap does not go
- * below it. A panel that is wider than the space on both sides, as on a
- * phone, goes on the side with more space, and {@link SHIFT_ACROSS} moves it
- * back into the viewport. It then covers a part of the menu it came from, as a
- * native menu does. If it went past the edge, the page would scroll to the side
- * while it was open.
- *
- * @internal
- */
-const SUBMENU_MIDDLEWARE: Middleware[] = [
-	offset(4),
-	autoPlacement({ allowedPlacements: ['right-start', 'left-start'] }),
-	shift({ padding: 8 }),
-	fitMiddleware({ fitHeight: snapMenuHeight }),
-	SHIFT_ACROSS,
-]
 
 /** Props for {@link MenuSub}. */
 export type MenuSubProps = {
@@ -152,9 +108,8 @@ export type MenuSubProps = {
  * (ArrowLeft in a right-to-left menu) move focus to the first row of the panel
  * (APG).
  *
- * The panel takes whichever side of the row has room
- * ({@link SUBMENU_MIDDLEWARE}), so it opens leftward near the viewport's right
- * edge rather than being clipped. Where neither side has room for it, as on a
+ * The panel takes whichever side of the row has more room, so it opens
+ * leftward near the viewport's right edge rather than being clipped. Where neither side has room for it, as on a
  * phone, it covers a part of the menu and stays on the screen. The arrows follow the reading direction and
  * not that side: the forward arrow opens the panel, and the back arrow closes
  * it, whatever side it opened on. The APG pattern names those keys, and a
@@ -375,10 +330,15 @@ function MenuSubFloating({
 	const panelId = useId()
 
 	const { refs, floatingStyles, getReferenceProps, getFloatingProps } = useFloatingUi({
-		// A starting point only: `SUBMENU_MIDDLEWARE`'s `autoPlacement` resolves the
-		// side on every reposition.
+		// Beside the parent row, on the side with more space at each reposition. A
+		// submenu above or below its row would cover the menu it came from. A
+		// panel that fits on neither side covers a part of that menu and stays on
+		// the screen, as a native submenu does.
 		placement: 'right-start',
-		middleware: SUBMENU_MIDDLEWARE,
+		sides: 'roomier',
+		// A panel taller than the viewport shrinks to fit it, and scrolls. Its last
+		// visible row is cut at the middle.
+		fitHeight: snapMenuHeight,
 		open,
 		// Only dismissals arrive here: the composed interactions are `useDismiss`
 		// and `useRole`, and neither ever reports an open.

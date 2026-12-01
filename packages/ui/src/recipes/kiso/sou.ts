@@ -22,7 +22,7 @@
  * select, combobox, listbox, date and color picker. It clears the overlay
  * rung, because a float is routinely raised *from inside* a panel. A tooltip that renders under the panel it describes
  * is worse than no tooltip. A float whose anchor is under an open overlay
- * would then paint over that overlay, so `useFloatingPanel` hides it while the
+ * would then paint over that overlay, so `useFloatingPosition` hides it while the
  * overlay is open (`utilities/overlay-layers`).
  *
  * `lens` is a surface that magnifies the content beneath it: the PDF viewer's

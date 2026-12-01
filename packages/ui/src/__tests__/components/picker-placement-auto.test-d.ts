@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, it } from 'vitest'
 import type { ColorPickerProps } from '../../components/color'
 import type { ComboboxProps } from '../../components/combobox'
-import type { FloatingPlacement } from '../../primitives/floating/use-floating-panel'
+import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
 
 /** Every floating picker takes the `<side>-auto` placement that Popover, Menu, and DatePicker take. */
 describe('the placement prop of Combobox and ColorPicker', () => {

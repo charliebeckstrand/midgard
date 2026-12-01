@@ -5,7 +5,7 @@ import { attach } from '../helpers'
 /**
  * The two reads that decide whether a panel anchors to a reference under a
  * transform. An engine that resolves the anchor without the transform keeps
- * the `transform` position for such a reference (`useFloatingPanel`). The
+ * the `transform` position for such a reference (`useFloatingPosition`). The
  * suite runs in Chromium, which includes the transform, as the specification
  * does.
  */

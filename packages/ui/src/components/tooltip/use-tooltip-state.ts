@@ -265,7 +265,7 @@ export function useTooltipState({
 
 	// The focus goes back to the trigger only when the tooltip closes from
 	// inside its panel, by the one return rule of floating panels
-	// (`useFloatingPanel`). The panel reports its focus, and the trigger is the
+	// (`useFloatingFocusReturn`). The panel reports its focus, and the trigger is the
 	// return target only while the panel holds the focus. A close with the focus
 	// on the body gives the trigger no focus: a tap in WebKit gives a button no
 	// focus, and a trigger that a close focused loses the focus on the press of
