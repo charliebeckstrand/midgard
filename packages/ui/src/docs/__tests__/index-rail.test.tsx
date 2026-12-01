@@ -678,6 +678,16 @@ describe('IndexRail', () => {
 		release(track)
 	})
 
+	// A finger on the rail covers the marks under it, so a coarse pointer keeps the bubble 2rem off the track.
+	it('keeps the bubble near the track for a fine pointer and clear of a finger for a coarse pointer', () => {
+		const { rail } = renderSidebar()
+
+		expect(rail.querySelector('[data-slot="index-rail-bubble"]')).toHaveClass(
+			'me-2',
+			'pointer-coarse:me-8',
+		)
+	})
+
 	describe('touch hold', () => {
 		// The case decides when the hold of a touch ends.
 		onFakeClock()
