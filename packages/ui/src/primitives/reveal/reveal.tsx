@@ -13,6 +13,7 @@ import {
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
+import type { PlaceholderVariant } from '../../recipes/kata/placeholder'
 import { k } from '../../recipes/kata/reveal'
 import { getTabbableElements } from '../../utilities/tabbable'
 import { focusDropped } from '../focus/focus-dropped'
@@ -33,6 +34,14 @@ export type RevealProps = Omit<ComponentProps<'div'>, 'children'> & {
 	 * through `className`, for example `size-full` in a sized parent.
 	 */
 	fallback: ReactNode
+	/**
+	 * The fill of each placeholder in `fallback`, such as `'halo'`. The
+	 * fallback layer writes it as `data-skeleton`, so each skeleton in it takes
+	 * the fill with no prop of its own. A placeholder with its own `variant`
+	 * keeps it.
+	 * @defaultValue No mark, so each placeholder keeps its own fill.
+	 */
+	skeleton?: PlaceholderVariant
 	/**
 	 * Content revealed when loading ends. It sets the size of the box in both
 	 * states. Give an inline-level child `display: block` (or `flex`). An inline
@@ -146,6 +155,7 @@ const FALLBACK_CELL = { position: 'absolute', inset: 0 } as const
 export function Reveal({
 	loading,
 	fallback,
+	skeleton,
 	children,
 	onRevealComplete,
 	loadingLabel,
@@ -291,6 +301,7 @@ export function Reveal({
 				<Activity mode={!loading && settled ? 'hidden' : 'visible'}>
 					<m.div
 						ref={fallbackRef}
+						data-skeleton={skeleton}
 						// Track the focused element in each layer (focusin and focusout
 						// bubble here), so the effect can tell whether the deactivating
 						// layer held focus.

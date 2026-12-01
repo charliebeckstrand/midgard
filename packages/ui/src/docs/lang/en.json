@@ -2387,6 +2387,10 @@
 		"defaultMessage": "Set password",
 		"description": "Text of a demo in the docs, in components/password-confirm/in-a-form.tsx."
 	},
+	"docs.demo.4e86512d9a0a": {
+		"defaultMessage": "Halo",
+		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-tone.tsx."
+	},
 	"docs.demo.4e94c73bb0ca": {
 		"defaultMessage": "The new pricing tiers shipped.",
 		"description": "Text of a demo in the docs as description, in modules/chart/line/reference-notes.tsx."
@@ -4399,6 +4403,10 @@
 		"defaultMessage": "Costs",
 		"description": "Text of a demo in the docs as yName, in modules/chart/area/animated.tsx, modules/chart/combo/animated.tsx, modules/chart/combo/with-area.tsx and 8 more."
 	},
+	"docs.demo.b8b311b0f273": {
+		"defaultMessage": "Solid",
+		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-tone.tsx."
+	},
 	"docs.demo.b8e3da36cf84": {
 		"defaultMessage": "Right-click a message",
 		"description": "Text of a demo in the docs as mouseText, in modules/chat/with-context-menu.tsx."
@@ -4586,6 +4594,10 @@
 	"docs.demo.c2b428eb089e": {
 		"defaultMessage": "You can read the terms at any time in your account settings.",
 		"description": "Text of a demo in the docs, in components/checkbox/with-description.tsx."
+	},
+	"docs.demo.c2c8b72e302e": {
+		"defaultMessage": "Tone",
+		"description": "Text of a demo in the docs as aria-label, in primitives/skeleton/skeleton-tone.tsx."
 	},
 	"docs.demo.c3161c04d677": {
 		"defaultMessage": "Delete report",
@@ -7685,7 +7697,7 @@
 	},
 	"docs.prop.variant": {
 		"defaultMessage": "Variant",
-		"description": "The label of a field of a playground in the docs. The field sets the prop variant of Accordion, Alert, Avatar, Badge, Banner, Button, Control, CreditCardInput, CurrencyInput, DateInput, HoldButton, IconButton, Input, List, MaskInput, NumberInput, PasswordInput, SearchInput, StatusDot, Swatch, Tabs, TagInput, Textarea, Timeline, Toolbar, Wysiwyg."
+		"description": "The label of a field of a playground in the docs. The field sets the prop variant of Accordion, Alert, Avatar, Badge, Banner, Button, Control, CreditCardInput, CurrencyInput, DateInput, HoldButton, IconButton, Input, List, MaskInput, NumberInput, PasswordInput, Placeholder, SearchInput, StatusDot, Swatch, Tabs, TagInput, Textarea, Timeline, Toolbar, Wysiwyg."
 	},
 	"docs.prop.variant.bare": {
 		"defaultMessage": "Bare",
@@ -7698,6 +7710,10 @@
 	"docs.prop.variant.default": {
 		"defaultMessage": "Default",
 		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'default' on Control, CreditCardInput, CurrencyInput, DateInput, Input, MaskInput, NumberInput, PasswordInput, SearchInput, TagInput, Textarea, Wysiwyg."
+	},
+	"docs.prop.variant.halo": {
+		"defaultMessage": "Halo",
+		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'halo' on Placeholder."
 	},
 	"docs.prop.variant.outline": {
 		"defaultMessage": "Outline",
@@ -7721,7 +7737,7 @@
 	},
 	"docs.prop.variant.solid": {
 		"defaultMessage": "Solid",
-		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'solid' on Alert, Avatar, Badge, Banner, Button, HoldButton, IconButton, List, StatusDot, Swatch, Timeline, Toolbar."
+		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'solid' on Alert, Avatar, Badge, Banner, Button, HoldButton, IconButton, List, Placeholder, StatusDot, Swatch, Timeline, Toolbar."
 	},
 	"docs.prop.variant.tab": {
 		"defaultMessage": "Tab",

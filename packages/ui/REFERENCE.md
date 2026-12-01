@@ -83,6 +83,8 @@ A static host can *open* a context scope without reading one. The prop renders t
 
 A caller composes loading UI explicitly from the `<Name>Skeleton` variants ([CONVENTIONS.md](../../CONVENTIONS.md) §3.7); the variants are themselves static. A skeleton follows density as its component does. With no `size`, it takes the step of its nearest scope through stepped classes, and an explicit `size` writes `data-density`. The skeleton of an inline component (Badge, Avatar) is an inline-block `<span>`, from the `inline` key of its recipe. Thus it can sit in a line of text.
 
+A skeleton takes its fill from the DOM, as it takes its density. The `data-skeleton` attribute of a placeholder or of its nearest marked ancestor selects the fill: `solid` or `halo`. The `variant` prop of Placeholder and the `skeleton` prop of Reveal write the attribute. A Suspense fallback or a `loading.tsx` writes it on its own region. `ui/tailwind.css` holds the rainbow fill. Its ring turns in place of the pulse, and stops under reduced motion.
+
 Static leaves that link route through `PolymorphicStatic`: `href` renders a plain anchor, `render={<Link />}` composes the app router link per call site. Client components keep `Polymorphic`, which resolves the `<UIProvider>`-registered link from context.
 
 ### Gate and exceptions
