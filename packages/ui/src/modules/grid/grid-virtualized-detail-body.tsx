@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, type TransitionEvent, useMemo, useRef } from 'react'
+import { Fragment, useMemo, useRef } from 'react'
 import type { GridDetailExpansion } from './engine/grid-group/resolve'
 import { detailWindowItems, type GridDetailWindowItem } from './engine/grid-items/items'
 import { itemAriaRowIndex } from './engine/grid-row/shell'
@@ -114,6 +114,7 @@ export function GridVirtualizedDetailBody<T>(props: GridVirtualizedDetailBodyPro
 		applied: expanded,
 		motions,
 		release,
+		retain,
 	} = useGridWindowMotion(expansion.expanded, detailMotionSource, record, props.scrollRef)
 
 	const rowsProps = { ...props, expansion: { ...expansion, expanded } }
@@ -132,16 +133,15 @@ export function GridVirtualizedDetailBody<T>(props: GridVirtualizedDetailBodyPro
 		[rows, rowKeys, expanded, rowExpandable, motions, indexed],
 	)
 
-	const itemWindow = useGridItemWindow(items, props, record)
+	const itemWindow = useGridItemWindow(items, props, record, {
+		motions,
+		key: (item) => rowKeys[item.dataIndex] as string | number,
+		release,
+		retain,
+	})
 
 	// The cursor walks each data row and each open panel.
 	useDetailCursorOrder(rows, rowKeys, expanded, rowExpandable)
-
-	const onRevealLand = (event: TransitionEvent<HTMLTableSectionElement>) => {
-		const item = itemWindow.closingEndItem(event)
-
-		if (item) release(rowKeys[item.dataIndex] as string | number)
-	}
 
 	const aria = (item: GridDetailWindowItem) =>
 		itemAriaRowIndex(props.gridSemantics, props.rowIndexOffset, item.position)
@@ -152,7 +152,6 @@ export function GridVirtualizedDetailBody<T>(props: GridVirtualizedDetailBodyPro
 			columns={columns}
 			pinning={pinning}
 			itemCount={items.length}
-			onRevealLand={onRevealLand}
 			renderItem={(virtualItem) => {
 				const item = items[virtualItem.index] as GridDetailWindowItem
 

@@ -6,13 +6,6 @@ import type { GridRowMotion } from './engine/grid-items/items'
 import { type GridWindowRecord, type GridWindowView, gridWindowView } from './use-grid-item-window'
 
 /**
- * The time in milliseconds after which closing rows leave the item list, if no
- * reveal lands first. A row that leaves the window while it closes sends no
- * `transitionend`. The reveal itself takes 200 ms.
- */
-const RELEASE_FALLBACK_MS = 1000
-
-/**
  * What one toggle does to the motion of the rows.
  *
  * - `opened` holds the rows that open. Each loses the motion it had.
@@ -130,9 +123,10 @@ function noFlips<G>(flips: GridMotionFlips<G>) {
  *
  * The entering rows lose their motion after the commit that mounts them,
  * because a row that mounts later, as the reader scrolls, mounts open.
- * `release` drops a closing row once its reveal lands, and a fallback timer
- * drops each closing row that sends no `transitionend`. The hook reads
- * reduced motion live.
+ * `release` drops a closing row when its reveal lands. `retain` drops each
+ * closing row that the window does not render: a row that left the window, or
+ * whose item left the list, can no longer land (see `useGridItemWindow`). The
+ * hook reads reduced motion live.
  *
  * @internal
  */
@@ -214,20 +208,6 @@ export function useGridWindowMotion<L, S, G, K>(
 		}
 	}, [entering])
 
-	// A closing row that left the window sends no `transitionend`. Each new
-	// motion starts the timer again, so a row that starts to close late keeps
-	// its full reveal.
-	useEffect(() => {
-		if (!hasPhase(motions, 'closing')) return
-
-		const timer = setTimeout(
-			() => setState((prev) => ({ ...prev, motions: withoutPhase(prev.motions, 'closing') })),
-			RELEASE_FALLBACK_MS,
-		)
-
-		return () => clearTimeout(timer)
-	}, [motions])
-
 	const release = useCallback(
 		(key: K) =>
 			setState((prev) => {
@@ -242,5 +222,18 @@ export function useGridWindowMotion<L, S, G, K>(
 		[],
 	)
 
-	return { applied: held ? state.applied : live, motions, release }
+	// Drops each closing row that `keys` does not hold.
+	const retain = useCallback(
+		(keys: ReadonlySet<K>) =>
+			setState((prev) => {
+				const next = new Map(
+					[...prev.motions].filter(([key, motion]) => motion.phase !== 'closing' || keys.has(key)),
+				)
+
+				return next.size === prev.motions.size ? prev : { ...prev, motions: next }
+			}),
+		[],
+	)
+
+	return { applied: held ? state.applied : live, motions, release, retain }
 }
