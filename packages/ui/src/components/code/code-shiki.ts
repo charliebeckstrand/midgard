@@ -7,6 +7,14 @@ import { openShikiWorker } from './code-shiki-port.ts'
 // module resets its module registry and imports this file again, and a small
 // import keeps the cost of that step out of the time limit of the test.
 
+/**
+ * Whether the `#code-highlight` import is the highlighter of the server. This
+ * module is the client of the worker, so it is `false`.
+ *
+ * @internal
+ */
+export const highlightsOnServer = false
+
 /** The grammar of a `CodeBlock` that gives no `lang`. */
 export const DEFAULT_LANG = 'tsx' satisfies BundledLanguage
 

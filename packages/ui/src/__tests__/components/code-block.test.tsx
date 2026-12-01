@@ -568,31 +568,39 @@ describe('CodeBlock hydration', () => {
 		expect(highlight.mock.calls.length).toBe(calls)
 	})
 
-	it('renders the plain block on the server and in the hydration when the highlight fails, then asks again', async ({
+	it('keeps the highlighted server markup when the client cannot highlight it', async ({
 		signal,
 	}) => {
-		const element = <CodeBlock code="hydrate-failed-token" copy={false} />
+		const element = <CodeBlock code="hydrate-failed-token" />
 
-		// A failed highlight answers the next read with the plain block.
-		highlight.mockRejectedValueOnce(new Error('no grammar'))
-
-		await warmCodeBlock('hydrate-failed-token')
+		await primeAsWorker('hydrate-failed-token')
 
 		const markup = renderToString(element)
 
-		expect(markup).not.toContain('shiki')
-
-		expect(markup).toContain('hydrate-failed-token')
-
 		signal.throwIfAborted()
 
-		highlight.mockRejectedValueOnce(new Error('no grammar'))
+		// The client starts with no entry for the snippet, and its worker fails.
+		fillCache('hydrate-failed-filler-')
+
+		highlight.mockRejectedValueOnce(new Error('no worker'))
 
 		const { container, onRecoverableError } = await hydrateMarkup(markup, element)
 
+		await tick()
+
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
-		// After hydration, the block asks the worker again, as a new mount does.
-		await settled(container)
+		// The code stays as the server sent it, and the CopyButton hydrates.
+		expect(container.innerHTML).toBe(markup)
+
+		signal.throwIfAborted()
+
+		const writeText = vi.fn().mockResolvedValue(undefined)
+
+		stubClipboard({ writeText })
+
+		fireEvent.click(getSlot(container, 'copy-button'))
+
+		await waitFor(() => expect(writeText).toHaveBeenCalledWith('hydrate-failed-token'))
 	})
 })

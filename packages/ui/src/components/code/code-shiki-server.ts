@@ -8,6 +8,14 @@ import { highlightShiki, warmShikiPair } from './code-shiki-highlighter.ts'
 // browser chunk.
 
 /**
+ * Whether the `#code-highlight` import is the highlighter of the server. This
+ * module is that highlighter, so it is `true`.
+ *
+ * @internal
+ */
+export const highlightsOnServer = true
+
+/**
  * The longest time to tokenize one line on the server, in milliseconds. It is
  * the default of Shiki. The tokenization is synchronous, and the thread of the
  * render also serves each other request of the server. A line that makes a

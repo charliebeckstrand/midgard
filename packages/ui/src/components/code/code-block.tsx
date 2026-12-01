@@ -10,7 +10,7 @@ import {
 	useState,
 } from 'react'
 import type { BundledLanguage, BundledTheme } from 'shiki'
-import { highlightCode } from '#code-highlight'
+import { highlightCode, highlightsOnServer } from '#code-highlight'
 import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
 import { useHydrated } from '../../hooks/use-hydrated'
@@ -217,11 +217,18 @@ export function primeCodeBlock({
 	cacheSet(cacheKey(trimBlankLines(code), lang, theme), highlight)
 }
 
+// A promise that never settles. The hydration render of a block suspends on it
+// when the client cannot highlight the code.
+const never = new Promise<never>(() => {})
+
 /**
- * A highlight in flight, by the cache key. `failed` marks a highlight that
- * failed. A success stores the markup in the cache and removes the request.
+ * A highlight in flight, by the cache key. `promise` settles on a success and
+ * on a failure. `held` settles only on a success, so a hydration render that
+ * suspends on it keeps the server HTML after a failure. `failed` marks a
+ * highlight that failed. A success stores the markup in the cache and removes
+ * the request.
  */
-type HighlightRequest = { promise: Promise<void>; failed?: true }
+type HighlightRequest = { promise: Promise<void>; held: Promise<void>; failed?: true }
 
 // Each highlight in flight, by the cache key, so two callers of one snippet
 // share one request: `warmCodeBlock`, and a block that suspends on the server
@@ -241,17 +248,20 @@ function requestHighlight(
 	theme: string,
 ): HighlightRequest {
 	return getOrCompute(requests, key, () => {
-		const request: HighlightRequest = {
-			promise: highlightCode(code, lang, theme).then(
-				(highlight) => {
-					cacheSet(key, highlight)
+		const promise = highlightCode(code, lang, theme).then(
+			(highlight) => {
+				cacheSet(key, highlight)
 
-					requests.delete(key)
-				},
-				() => {
-					request.failed = true
-				},
-			),
+				requests.delete(key)
+			},
+			() => {
+				request.failed = true
+			},
+		)
+
+		const request: HighlightRequest = {
+			promise,
+			held: promise.then(() => (request.failed ? never : undefined)),
 		}
 
 		return request
@@ -304,8 +314,17 @@ export function warmCodeBlock(
  * block suspends until the highlight is in the cache, so the server output
  * holds the markup, and the hydration render gives the same markup.
  *
- * @returns The highlight, or `null` when it failed. The block then renders the
- *   plain fallback, on the server and in the hydration render alike.
+ * @returns The highlight, or `null` when the server cannot highlight the code.
+ *   The server then sends the plain fallback.
+ * @remarks
+ * When the client cannot highlight the code in the hydration render, it cannot
+ * give the markup of the server, and the plain fallback would not match it.
+ * The causes are those of the worker: a CSP that refuses the worker, a chunk
+ * that does not load after a deploy, or no reply. The hydration render then
+ * suspends with no end, and React keeps the server HTML of the code: the
+ * highlighted markup, or the fallback that the server sent. That code does not
+ * hydrate, so a line that overflows gives no tab stop. A later change of the
+ * props renders the block on the client.
  */
 function readHighlight(
 	key: string,
@@ -316,6 +335,12 @@ function readHighlight(
 	const cached = highlightCache.get(key)
 
 	if (cached !== undefined) return cached
+
+	if (!highlightsOnServer) {
+		use(requestHighlight(key, code, lang, theme).held)
+
+		return highlightCache.get(key) ?? null
+	}
 
 	if (takeFailure(key)) return null
 
@@ -376,8 +401,10 @@ export function hasCodeBlockHighlight(
  * once, and another snippet waits for the worker. The boundary holds only the
  * code and the canvas of the theme, so the frame and the CopyButton hydrate at
  * once, and a press on the CopyButton copies before the worker answers. When the
- * highlight fails, the server and the hydration render each show the fallback,
- * and the block asks the worker again after hydration. A block that mounts
+ * server cannot highlight the code, it sends the fallback. When the client
+ * cannot, the code of the block does not hydrate and keeps the server HTML, so
+ * the highlighted code stays and nothing flashes. That code then gives no tab
+ * stop when a line overflows. A block that mounts
  * after hydration does not suspend: it shows the fallback until the worker
  * gives the markup.
  *
