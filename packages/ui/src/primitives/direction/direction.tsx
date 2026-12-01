@@ -16,8 +16,8 @@ export type DirectionProps = {
 }
 
 /**
- * Opens a direction scope in context. A `Portal` below it writes `dir` on its
- * host, so a surface that the region opens keeps the direction. With no `dir`,
+ * Opens a direction scope in context. A portal below it writes `dir` on its
+ * `PortalHost`, so a surface that the region opens keeps the direction. With no `dir`,
  * it renders its children alone.
  *
  * @remarks

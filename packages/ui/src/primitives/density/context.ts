@@ -17,7 +17,7 @@ export const DensityContext = density[0]
 
 /**
  * Reads the step of the nearest density scope, or `null` outside each such
- * scope. Use it when "no scope" must differ from a step. A `Portal` writes the
+ * scope. Use it when "no scope" must differ from a step. A `PortalHost` writes the
  * step of its scope, and it writes nothing at the root, so its panel follows
  * the root element. Each other reader uses {@link useDensityStep}.
  */

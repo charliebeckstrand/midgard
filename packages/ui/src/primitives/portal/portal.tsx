@@ -8,13 +8,7 @@ import {
 	closestFloatingPortal,
 	publishPortalReference,
 } from '../../utilities/floating-portal-registry'
-import {
-	BreakpointFrameContext,
-	findBreakpointFrame,
-	useMountedBreakpointFrame,
-} from '../breakpoint/context'
-import { useDensityScope } from '../density/context'
-import { useDirectionScope } from '../direction/context'
+import { findBreakpointFrame, useMountedBreakpointFrame } from '../breakpoint/context'
 import { MotionRoot } from '../motion'
 import {
 	type PortalContainer,
@@ -23,6 +17,7 @@ import {
 	usePortalContainer,
 	usePortalScope,
 } from './context'
+import { PortalHost } from './portal-host'
 
 /** Props for {@link Portal}. @internal */
 export type PortalProps = {
@@ -110,13 +105,8 @@ function PortalScope({ children }: { children: ReactNode }) {
  * surface with `ssr` set.
  *
  * The teleport takes the surface out of the DOM subtree of the place that
- * opened it. Thus the attributes that cascade through the DOM do not reach it.
- * Portal therefore renders one host, `data-slot="portal"` with
- * `display: contents`, around the surface. The host writes the step of the
- * nearest density scope as `data-density` and the direction of the nearest
- * direction scope as `dir`. Outside a scope it writes nothing, and the surface
- * follows the root element. A host never makes a box, so it changes no
- * layout or positioning.
+ * opened it. Portal therefore renders the surface in a {@link PortalHost},
+ * which writes the density and the direction of the scope.
  *
  * A surface that the portal moves out of a breakpoint frame reads the
  * breakpoints of the viewport, as its CSS does. A surface in a container in
@@ -161,10 +151,6 @@ export function Portal({
 	const parentSurface = use(PortalSurfaceContext)
 
 	const getReference = reference ?? parentSurface
-
-	const density = useDensityScope()
-
-	const dir = useDirectionScope()
 
 	const ambient = useMountedBreakpointFrame()
 
@@ -230,27 +216,19 @@ export function Portal({
 	if (!mounted || (!hydrated && !ssr)) return null
 
 	const surface = (
-		<div
-			ref={setHost}
-			data-slot="portal"
-			data-density={density ?? undefined}
-			dir={dir ?? undefined}
-			className="contents"
-		>
+		<PortalHost ref={setHost} frame={frame}>
 			<PortalScope>
-				<BreakpointFrameContext value={frame}>
-					<MotionRoot>
-						<AnimatePresence
-							initial={!restore && !instant}
-							custom={instant}
-							onExitComplete={handleExitComplete}
-						>
-							{open && children}
-						</AnimatePresence>
-					</MotionRoot>
-				</BreakpointFrameContext>
+				<MotionRoot>
+					<AnimatePresence
+						initial={!restore && !instant}
+						custom={instant}
+						onExitComplete={handleExitComplete}
+					>
+						{open && children}
+					</AnimatePresence>
+				</MotionRoot>
 			</PortalScope>
-		</div>
+		</PortalHost>
 	)
 
 	// In place until hydration. The move remounts the surface, which is still at rest.

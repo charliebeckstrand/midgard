@@ -4,6 +4,8 @@ import { StrictMode, useEffect, useLayoutEffect, useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest'
 import { Toast, ToastProvider, useToast } from '../../components/toast'
 import { useToastViewport } from '../../components/toast/context'
+import { Density } from '../../primitives/density/density'
+import { Direction } from '../../primitives/direction/direction'
 import {
 	act,
 	fireEvent,
@@ -72,6 +74,45 @@ describe('Toast', () => {
 
 			expect(item.querySelector('[role="status"], [role="alert"]')).toBeInTheDocument()
 		}
+	})
+	it('writes the density and the direction of its scope on the portal host', () => {
+		function Fire() {
+			const { toast } = useToast()
+
+			const fired = useRef(false)
+
+			useEffect(() => {
+				if (fired.current) return
+
+				fired.current = true
+
+				toast({ title: 'Scoped' })
+			}, [toast])
+
+			return null
+		}
+
+		renderUI(
+			<Density step="sm">
+				<Direction dir="rtl">
+					<ToastProvider>
+						<Fire />
+						<Toast />
+					</ToastProvider>
+				</Direction>
+			</Density>,
+		)
+
+		const host = present(
+			screen.getByText('Scoped').closest('[data-slot="portal"]'),
+			'the portal host',
+		)
+
+		expect(host).toHaveAttribute('data-density', 'sm')
+
+		expect(host).toHaveAttribute('dir', 'rtl')
+
+		expect(host.querySelector('[data-slot="toast-viewport"]')).not.toHaveAttribute('dir')
 	})
 })
 
