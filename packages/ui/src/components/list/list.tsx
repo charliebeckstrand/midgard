@@ -1,6 +1,15 @@
 'use client'
 
-import { type ComponentProps, type ReactNode, useCallback, useId, useMemo, useRef } from 'react'
+import { useComposedRefs } from 'motion/react'
+import {
+	type ComponentProps,
+	type ReactNode,
+	useCallback,
+	useId,
+	useMemo,
+	useRef,
+	useState,
+} from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
@@ -234,9 +243,14 @@ export function List<T>({
 	// `Reorder` loads in a chunk of its own, so a read-only list does not load it.
 	const reorderParts = useListReorder(interactive)
 
+	// The root changes when the parts arrive, so the focus keep reads it from state.
+	const [listRoot, setListRoot] = useState<HTMLUListElement | null>(null)
+
+	const setRoot = useComposedRefs(containerRef, setListRoot)
+
 	// The arrival of the parts mounts the rows again, so the focus of a row
 	// moves to its new row.
-	useListKeepFocus(containerRef, reorderParts)
+	useListKeepFocus(listRoot)
 
 	// Motion reads the reduced-motion preference only when an element mounts, and
 	// a list can render outside a `ReducedMotion` root. So the rows read the
@@ -379,7 +393,7 @@ export function List<T>({
 
 	const ulProps = {
 		...props,
-		ref: containerRef,
+		ref: setRoot,
 		'aria-label': ariaLabel,
 		'data-slot': 'list',
 		'data-orientation': orientation,

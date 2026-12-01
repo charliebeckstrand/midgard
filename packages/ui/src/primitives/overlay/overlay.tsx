@@ -417,7 +417,12 @@ export function Overlay({
 	return (
 		<Portal open={open} container={container} ssr onExitComplete={() => setPresent(false)}>
 			{modal ? (
-				<OverlayFocus container={container} context={context} returnFocusTo={returnFocusTo}>
+				<OverlayFocus
+					container={container}
+					context={context}
+					floating={floating}
+					returnFocusTo={returnFocusTo}
+				>
 					{panel}
 				</OverlayFocus>
 			) : (
@@ -461,12 +466,15 @@ function outside(box: Element): Element[] {
 function OverlayFocus({
 	container,
 	context,
+	floating,
 	returnFocusTo,
 	children,
 }: {
 	/** The box that the overlay covers, or none for the viewport. */
 	container: HTMLElement | null | undefined
 	context: FloatingRootContext
+	/** The panel of the overlay, the floating element of `context`. */
+	floating: HTMLElement | null
 	returnFocusTo: RefObject<HTMLElement | null> | undefined
 	children: ReactElement
 }) {
@@ -504,7 +512,8 @@ function OverlayFocus({
 	// early (see `useFocusReturn`). Thus it gets no return focus.
 	const present = useIsPresent()
 
-	useFocusKeep(present ? context.elements.floating : null)
+	// `useFocusReturn` gives the focus back at the close.
+	useFocusKeep(present ? floating : null, { returnsFocus: true })
 
 	useFocusReturn(returnFocusTo)
 

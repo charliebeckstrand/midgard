@@ -1,6 +1,5 @@
 'use client'
 
-import { useComposedRefs } from 'motion/react'
 import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { dataAttr } from '../../core/data-attr'
@@ -10,7 +9,6 @@ import { Splitter } from '../../primitives/splitter/splitter'
 import { k } from '../../recipes/kata/dashboard'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { useDashboardActions } from './context'
-import { keepFocusOnBoard } from './dashboard-focus'
 import { dashboardMessages } from './dashboard-messages'
 import type { DashboardCell } from './engine/dashboard-layout'
 import type { DashboardResizeEdge, DashboardResizeRange } from './engine/dashboard-resize'
@@ -85,8 +83,6 @@ export function DashboardResizeHandle({
 
 	const ref = useRef<HTMLHRElement>(null)
 
-	const setRef = useComposedRefs(ref, keepFocusOnBoard)
-
 	// The span of the last check, so the scroll below runs on a new span only.
 	const checkedSpan = useRef(span)
 
@@ -135,7 +131,7 @@ export function DashboardResizeHandle({
 	return (
 		<Splitter
 			{...shared}
-			ref={setRef}
+			ref={ref}
 			label={intl.formatMessage(dashboardMessages.resize, { label })}
 			orientation={horizontal ? 'horizontal' : 'vertical'}
 			value={span}

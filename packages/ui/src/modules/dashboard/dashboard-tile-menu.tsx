@@ -17,7 +17,6 @@ import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { useDashboardActions } from './context'
-import { keepFocusOnBoard } from './dashboard-focus'
 import { dashboardMessages } from './dashboard-messages'
 import type { DashboardTileStep } from './use-dashboard-steps'
 
@@ -95,7 +94,6 @@ export function DashboardTileMenu({ id, label, className }: DashboardTileMenuPro
 	return (
 		<MenuMove read={read} empty={intl.formatMessage(dashboardMessages.noStep)}>
 			<IconButton
-				ref={keepFocusOnBoard}
 				data-slot="dashboard-tile-menu"
 				aria-label={intl.formatMessage(dashboardMessages.arrange, { label })}
 				icon={EllipsisVertical}

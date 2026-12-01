@@ -5,7 +5,7 @@ import type { RefObject } from 'react'
 import { IconButton } from '../../components/icon-button'
 import { announce } from '../../core/announcer'
 import { useIntl } from '../../primitives/intl/context'
-import { focusGripOrBoard, keepFocusOnBoard } from './dashboard-focus'
+import { focusGripOrBoard } from './dashboard-focus'
 import { dashboardMessages } from './dashboard-messages'
 import { describeDuplicate, describeRemove } from './engine/dashboard-announcements'
 
@@ -58,7 +58,6 @@ export function DashboardTileControls({
 		<>
 			{onDuplicate && (
 				<IconButton
-					ref={keepFocusOnBoard}
 					data-slot="dashboard-tile-duplicate"
 					aria-label={intl.formatMessage(dashboardMessages.duplicate, { item: label })}
 					icon={Copy}
@@ -72,7 +71,6 @@ export function DashboardTileControls({
 
 			{onRemove && (
 				<IconButton
-					ref={keepFocusOnBoard}
 					data-slot="dashboard-tile-remove"
 					aria-label={intl.formatMessage(dashboardMessages.remove, { item: label })}
 					icon={X}

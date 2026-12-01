@@ -26,6 +26,7 @@ import { useReportedChange } from '../../hooks/use-reported-change'
 import { useResizeObserver } from '../../hooks/use-resize-observer'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useControlLock } from '../../primitives/control/context'
+import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
 import { k } from '../../recipes/kata/dashboard'
 import type { HeadingLevel } from '../../recipes/kata/heading'
 import type { AccessibleName } from '../../types/accessible-name'
@@ -695,13 +696,23 @@ function DashboardCanvas({
 
 	const tiles = useMemo(() => inReadingOrder(children, order), [children, order])
 
+	const [board, setBoard] = useState<HTMLElement | null>(null)
+
+	// A control of a tile can unmount with the focus: the grip or a splitter when
+	// edit mode ends, Clear when the selection clears. The focus then goes to the
+	// board, so it never falls to the page. The remove control gives the focus to
+	// a grip before the tile goes.
+	useFocusKeep(board)
+
 	return (
 		<section
 			{...props}
+			ref={setBoard}
 			data-slot="dashboard"
 			data-editing={dataAttr(editable)}
 			data-dashboard={scope}
-			// The focus lands here when a remove takes away the last tile.
+			// The focus lands here when a remove takes away the last tile, and when
+			// a focused control of a tile unmounts.
 			tabIndex={-1}
 			className={cn('@container w-full', className)}
 		>
