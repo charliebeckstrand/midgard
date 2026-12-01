@@ -169,8 +169,8 @@ export const k = defineKata({
 		sidebar: {
 			// The width is the custom property that the resize handle writes. Its fallback is the
 			// default width, so the server render and the first paint have it. The end padding is
-			// the gutter of the handle, which is `w-2`. It keeps the handle off the scrollbar of the
-			// list, which is at the end edge of the list.
+			// the 8px gutter where the handle starts. It keeps the handle off the scrollbar of the list,
+			// which is at the end edge of the list.
 			//
 			// The rail does not clip its overflow, so the hit area of the handle can go past the
 			// border. The root of the viewer clips the rail when it slides off.
@@ -215,22 +215,25 @@ export const k = defineKata({
 					'select-none',
 				],
 				/**
-				 * The resize handle on the end edge of the rail, and the grip that it draws as its
-				 * `::after`. It fills the end padding of the rail, so it covers no part of the list or
-				 * its scrollbar.
+				 * The resize handle on the end edge of the rail. It draws no grip: the border of the
+				 * rail is the mark. The `::after` of the handle is a 1px line on that border, which
+				 * shows the border stronger while the pointer is on the handle and during a drag.
 				 *
-				 * Its `::before` is the hit area: the full height of the rail, and 24px wide (WCAG
-				 * 2.5.8). It starts at the gutter and goes 16px past the border, over the padding of
-				 * the viewport, which is `p-4`.
+				 * The box is the hit area and the box of the focus ring: the full height of the rail,
+				 * and 24px wide (WCAG 2.5.8). It starts at the gutter, which is the end padding of
+				 * the rail, and goes 16px past the border, over the padding of the viewport, which is
+				 * `p-4`. So it covers no part of the list or its scrollbar.
 				 */
 				handle: [
-					'absolute inset-y-0 end-0 z-10',
-					flex.row,
-					'w-2 items-center justify-center',
-					"before:absolute before:inset-y-0 before:start-0 before:-end-4 before:content-['']",
-					'cursor-col-resize touch-none outline-none',
-					sen.grip,
-					'after:h-6 after:w-0.5',
+					'absolute inset-y-0 -end-4 z-10 w-6',
+					'cursor-col-resize touch-none',
+					"after:absolute after:inset-y-0 after:start-2 after:w-px after:content-['']",
+					...mode(
+						'hover:after:bg-zinc-400 data-dragging:after:bg-zinc-400',
+						'dark:hover:after:bg-zinc-600 dark:data-dragging:after:bg-zinc-600',
+					),
+					'forced-colors:hover:after:bg-[CanvasText] forced-colors:data-dragging:after:bg-[CanvasText]',
+					...sen.focus.ring,
 				],
 			},
 		},
