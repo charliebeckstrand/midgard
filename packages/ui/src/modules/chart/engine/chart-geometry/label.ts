@@ -29,13 +29,23 @@
  * The standing reference labels place first (see {@link referenceLabels}). Each
  * takes the most open free spot of a short list on its rule, clear of the data,
  * the other rules, and the other labels where it can. A value label whose box
- * meets one drops.
+ * meets one drops. Each placer reads the space of the other things in the plot
+ * from one list ({@link PlotOccupancy}), and {@link LABEL_RULES} gives the kinds
+ * that it keeps off.
  */
 
 import { getOrCompute } from '../../../../utilities/get-or-compute'
 import { LABEL_GAP, LABEL_ROOM, MARKER_REACH, TICK_CHAR_WIDTH } from '../chart-constants'
 import { type ChartOrientation, type PlotRect, type Vec, valueRule } from '../chart-orientation'
 import type { ValueHeadroom } from '../chart-scale'
+import {
+	EMPTY_PLOT,
+	findLines,
+	findOccupants,
+	LABEL_RULES,
+	type Occupant,
+	type PlotOccupancy,
+} from './occupancy'
 
 /** The collision height of a label, which its flip tests. @internal */
 export const LABEL_HEIGHT = 13
@@ -144,10 +154,10 @@ export type ValueLabelsOptions = {
 	/** Label each series' minimum and maximum point. */
 	extremes: boolean
 	/**
-	 * The boxes of the labels that placed first: the standing reference labels.
-	 * A value label whose box meets one drops.
+	 * The things in the plot. A value label whose box meets a thing that point
+	 * labels keep off ({@link LABEL_RULES}) drops: a standing reference label.
 	 */
-	obstacles?: LabelBox[]
+	space?: PlotOccupancy
 }
 
 /** A placed label: where its text anchors, what it reads, and its ink. @internal */
@@ -181,15 +191,6 @@ type Candidate = ValueLabelPoint & {
 
 /** An axis-aligned box, for the overlap test. @internal */
 export type LabelBox = { x0: number; x1: number; y0: number; y1: number }
-
-/**
- * The box of a text that a chart draws past a mark of one category, such as a
- * bar value outside its bar. @internal
- */
-export type CategoryLabelBox = LabelBox & {
-	/** The index of the category. */
-	datum: number
-}
 
 /**
  * The endpoint and extreme candidates for one series, de-duped so a point that
@@ -400,7 +401,8 @@ export function meetsMarks(box: LabelBox, marks: ReferenceLabelMarks): boolean {
 /**
  * Places the selective value labels across every series, highest rank first.
  * Each label takes the first of its {@link placements} whose box meets no label
- * already placed and no obstacle. A label with no such spot drops.
+ * already placed and no thing of `space` that point labels keep off. A label
+ * with no such spot drops.
  *
  * @internal
  */
@@ -409,7 +411,10 @@ export function valueLabels(options: ValueLabelsOptions): PlacedValueLabel[] {
 		.flatMap((series, order) => candidatesFor(series, order, options.endpoints, options.extremes))
 		.sort((a, b) => b.priority - a.priority)
 
-	const placed: LabelBox[] = [...(options.obstacles ?? [])]
+	const placed: LabelBox[] = findOccupants(
+		options.space ?? EMPTY_PLOT,
+		LABEL_RULES['point-label'].keepsOff,
+	)
 
 	const labels: PlacedValueLabel[] = []
 
@@ -451,7 +456,7 @@ export type LabelableSeries = {
  * series, the numbers would crowd between the lines with no reliable place to
  * sit. The labels therefore stand down, and the tooltip carries the readout.
  * Reference labels are unaffected: they route through the reference rules.
- * Their boxes arrive as `obstacles`, and a value label that meets one drops.
+ * Their boxes are in `space`, and a value label that meets one drops.
  *
  * @internal
  */
@@ -459,7 +464,7 @@ export function resolveValueLabels(
 	config: ValueLabelConfig | undefined,
 	list: LabelableSeries[],
 	plot: PlotRect,
-	obstacles?: LabelBox[],
+	space?: PlotOccupancy,
 ): PlacedValueLabel[] {
 	if ((!config?.endpoints && !config?.extremes) || list.length !== 1) return []
 
@@ -473,7 +478,7 @@ export function resolveValueLabels(
 		plot,
 		endpoints: config.endpoints ?? false,
 		extremes: config.extremes ?? false,
-		obstacles,
+		space,
 	})
 }
 
@@ -964,13 +969,24 @@ function mostOpen(
 }
 
 /**
+ * The box that a thing of the plot takes for a label: a drawn point takes the
+ * box of its marker ({@link markerBox}), and each other thing takes its own box.
+ * @internal
+ */
+function reachBox(occupant: Occupant): LabelBox {
+	return occupant.kind === 'point' ? markerBox({ x: occupant.x0, y: occupant.y0 }) : occupant
+}
+
+/**
  * Places the standing reference labels, aligned with `rules`, in the order of
  * `rules`. Each label takes a spot on its rule ({@link referenceSpots}) that
  * keeps {@link LABEL_GAP} clear of each label already placed and of each text
- * in `texts`, which the chart drew first. Of those spots,
+ * of `space` that reference labels keep off ({@link LABEL_RULES}): the
+ * callouts and the bar values, which the chart placed first. Of those spots,
  * it takes the most open, and the order of the spots breaks a tie
- * ({@link spotCost}). First, the fewer data marks of `marks` that a spot
- * crosses (comes within the gap of), the more open it is. Next, the fewer
+ * ({@link spotCost}). First, the fewer data marks of `space` that a spot
+ * crosses (comes within the gap of), the more open it is. A data mark is a
+ * drawn point, with the reach of its marker, or a drawn line run. Next, the fewer
  * other rules that it crosses, because a rule that near breaks for the label.
  * Last, the fewer things inside {@link LABEL_ROOM} of it: the data marks, the
  * other rules, the labels already placed, and the top and bottom edges of the
@@ -991,14 +1007,15 @@ export function referenceLabels(
 	rules: ReferenceLabelRule[],
 	orientation: ChartOrientation,
 	plot: PlotRect,
-	marks: ReferenceLabelMarks = {},
-	texts: readonly LabelBox[] = [],
+	space: PlotOccupancy = EMPTY_PLOT,
 ): (PlacedReferenceLabel | null)[] {
-	const placed: LabelBox[] = [...texts]
+	const { keepsOff, prefersOff } = LABEL_RULES['reference-label']
 
-	const markers = marks.markers ?? []
+	const placed: LabelBox[] = findOccupants(space, keepsOff)
 
-	const lines = marks.lines ?? []
+	const markers = findOccupants(space, prefersOff).map(reachBox)
+
+	const lines = findLines(space, prefersOff)
 
 	// The top and bottom edges of the plot, which an open spot keeps room from.
 	const edges: LabelBox[] = [plot.y, plot.y + plot.height].map((y) => ({

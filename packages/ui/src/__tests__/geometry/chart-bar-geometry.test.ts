@@ -260,6 +260,7 @@ describe('outsideLabelBoxes', () => {
 
 		// Two characters wide, over the bar that ends at 90.
 		expect(box).toEqual({
+			kind: 'bar-value',
 			datum: 0,
 			x0: 50 - TICK_CHAR_WIDTH,
 			x1: 50 + TICK_CHAR_WIDTH,

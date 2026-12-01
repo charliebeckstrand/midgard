@@ -7,7 +7,8 @@ import * as m from '../../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../../recipes/kata/chart'
 import type { ChartValueAxisId } from './chart-axes/schema'
 import { type ChartPaint, inkClass, rawColor } from './chart-color/paint'
-import { type LabelBox, type PlacedValueLabel, resolveValueLabels } from './chart-geometry/label'
+import { type PlacedValueLabel, resolveValueLabels } from './chart-geometry/label'
+import type { PlotOccupancy } from './chart-geometry/occupancy'
 import { ChartGeneration } from './chart-marks/layer'
 import { LABEL_FADE, LABEL_FADE_STILL } from './chart-motion'
 import type { PlotRect } from './chart-orientation'
@@ -98,8 +99,8 @@ type ValueLabelChart = {
  *
  * @param list - The drawn line or area series, aligned with `metas`.
  * @param metas - The values and the value axis of each series in `list`.
- * @param obstacles - The boxes of the standing reference labels
- * ({@link placeReferenceLabels}). A point label that meets one drops.
+ * @param space - The things in the plot. A point label that meets a standing
+ * reference label in it drops.
  * @internal
  */
 export function cartesianValueLabels(
@@ -107,7 +108,7 @@ export function cartesianValueLabels(
 	config: ChartValueLabelOptions | undefined,
 	list: { paint: ChartPaint; geometry: { points: { x: number; y: number }[] } }[],
 	metas: { values: (number | null)[]; axis: ChartValueAxisId }[],
-	obstacles?: LabelBox[],
+	space?: PlotOccupancy,
 ): PlacedValueLabel[] {
 	return resolveValueLabels(
 		config,
@@ -125,7 +126,7 @@ export function cartesianValueLabels(
 			}
 		}),
 		chart.plot,
-		obstacles,
+		space,
 	)
 }
 

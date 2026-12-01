@@ -19,7 +19,8 @@ import { coord } from '../chart-coords'
 import type { ChartOrientation, PlotRect } from '../chart-orientation'
 import type { BandScale, ValueHeadroom } from '../chart-scale'
 import { categoryStops } from '../chart-snap'
-import type { CategoryLabelBox, LabelBox } from './label'
+import type { LabelBox } from './label'
+import type { Occupant } from './occupancy'
 
 /** One drawable bar: its path, hit rect, and the animation facts about it. @internal */
 export type BarMark = {
@@ -145,7 +146,8 @@ export function barSpanFields(
 /**
  * The box of each drawn bar of `marks`, which is series-major. The bars of a
  * series whose index (`indices`, aligned to `marks`) `hidden` holds are out:
- * they leave the drawing. The callouts keep off these boxes.
+ * they leave the drawing. Each box is a `bar` of the list of the plot
+ * ({@link Occupant}).
  *
  * @internal
  */
@@ -153,12 +155,12 @@ export function barBoxes(
 	marks: readonly (readonly (BarMark | null)[])[],
 	indices: readonly number[],
 	hidden: ReadonlySet<number>,
-): LabelBox[] {
+): Occupant[] {
 	return marks.flatMap((series, order) =>
 		hidden.has(indices[order] ?? -1)
 			? []
-			: series.flatMap((mark) =>
-					mark ? [{ x0: mark.x, x1: mark.x1, y0: mark.top, y1: mark.bottom }] : [],
+			: series.flatMap((mark): Occupant[] =>
+					mark ? [{ kind: 'bar', x0: mark.x, x1: mark.x1, y0: mark.top, y1: mark.bottom }] : [],
 				),
 	)
 }
@@ -576,15 +578,20 @@ function valueLabelBox(label: BarValueLabel): LabelBox {
 }
 
 /**
- * The box of each outside value label, with its category. The chart gives
- * these to the frame, which keeps the callouts and the standing reference
- * labels off them. Inside labels are in their bars, so they give none.
+ * The box of each outside value label, with its category: a `bar-value` of
+ * the list of the plot ({@link Occupant}). The chart gives these to the frame,
+ * and each label of the frame keeps off the kinds that its rule names. Inside
+ * labels are in their bars, so they give none.
  *
  * @internal
  */
-export function outsideLabelBoxes(values: BarValueLabels): CategoryLabelBox[] {
+export function outsideLabelBoxes(values: BarValueLabels): Occupant[] {
 	return values.placement === 'outside'
-		? values.labels.map((label) => ({ datum: label.datum, ...valueLabelBox(label) }))
+		? values.labels.map((label) => ({
+				kind: 'bar-value',
+				datum: label.datum,
+				...valueLabelBox(label),
+			}))
 		: []
 }
 

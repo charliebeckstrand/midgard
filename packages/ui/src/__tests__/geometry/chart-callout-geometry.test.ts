@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { CALLOUT_GAP, CALLOUT_HEIGHT } from '../../modules/chart/engine/chart-constants'
 import { placeCallouts } from '../../modules/chart/engine/chart-geometry/callout'
+import { type PlotMarks, plotOccupancy } from '../../modules/chart/engine/chart-geometry/occupancy'
 
 /**
  * The placement of a callout badge. What a chart draws from it is in
@@ -82,19 +83,22 @@ describe('placeCallouts', () => {
 		expect([callout?.x, callout?.align]).toEqual([120 - CALLOUT_GAP, [1, 0.5]])
 	})
 
-	it('sits past the far edge of each label of its category, and not of another', () => {
-		const label = (datum: number, y0: number, y1: number) => ({ datum, x0: 90, x1: 110, y0, y1 })
+	it('sits past the far edge of each bar value of its category, and not of another', () => {
+		const label = (datum: number, y0: number, y1: number) => ({
+			kind: 'bar-value' as const,
+			datum,
+			x0: 90,
+			x1: 110,
+			y0,
+			y1,
+		})
 
 		const [up, down] = placeCallouts(
 			[item(0), item(1)],
-			{
-				bandPositions: [100, 300],
-				points: [[80], [120]],
-				baseline: 100,
-				labels: [label(0, 60, 76), label(1, 124, 140)],
-			},
+			{ bandPositions: [100, 300], points: [[80], [120]], baseline: 100 },
 			'vertical',
 			FRAME,
+			plotOccupancy({ occupants: [label(0, 60, 76), label(1, 124, 140)] }),
 		)
 
 		// Over the rising bar of category 0, and under the falling bar of category 1.
@@ -127,36 +131,45 @@ describe('placeCallouts', () => {
 		expect(placed.map((callout) => callout.index)).toEqual([0])
 	})
 
-	describe('obstacles', () => {
+	describe('the things of the plot', () => {
 		// Over a bar at 80, the badge spans 100 ± 18 across x and 46 to 74 across y.
-		const place = (obstacles: Parameters<typeof placeCallouts>[4]) =>
+		const place = (marks: PlotMarks) =>
 			placeCallouts(
 				[item(0)],
 				{ bandPositions: [100], points: [[80]], baseline: 180 },
 				'vertical',
 				FRAME,
-				obstacles,
+				plotOccupancy(marks),
 			)
 
+		const bar = (x0: number, x1: number, y0: number) => ({
+			kind: 'bar' as const,
+			x0,
+			x1,
+			y0,
+			y1: 180,
+		})
+
 		it('drops a badge that meets the bar of another category', () => {
-			expect(place({ markers: [{ x0: 110, x1: 140, y0: 60, y1: 180 }] })).toEqual([])
+			expect(place({ occupants: [bar(110, 140, 60)] })).toEqual([])
 		})
 
 		it('keeps a badge clear of a lower bar beside it, and of its own bar', () => {
-			const placed = place({
-				markers: [
-					{ x0: 110, x1: 140, y0: 90, y1: 180 },
-					{ x0: 85, x1: 115, y0: 80, y1: 180 },
-				],
-			})
+			const placed = place({ occupants: [bar(110, 140, 90), bar(85, 115, 80)] })
 
 			expect(placed).toHaveLength(1)
 		})
 
 		it('drops a badge that a rule crosses', () => {
-			expect(place({ markers: [{ x0: 0, x1: 400, y0: 60, y1: 60 }] })).toEqual([])
+			expect(place({ rules: [{ x0: 0, x1: 400, y0: 60, y1: 60 }] })).toEqual([])
 
-			expect(place({ markers: [{ x0: 0, x1: 400, y0: 30, y1: 30 }] })).toHaveLength(1)
+			expect(place({ rules: [{ x0: 0, x1: 400, y0: 30, y1: 30 }] })).toHaveLength(1)
+		})
+
+		it('keeps off the kinds of its rule only', () => {
+			const text = { kind: 'reference-label' as const, x0: 0, x1: 400, y0: 40, y1: 80 }
+
+			expect(place({ occupants: [text] })).toHaveLength(1)
 		})
 
 		it('drops a badge that a line crosses, and keeps one over a peak', () => {
@@ -178,9 +191,7 @@ describe('placeCallouts', () => {
 				smooth: false,
 			}
 
-			expect(
-				place({ lines: [falling], markers: [{ x0: 100, x1: 100, y0: 80, y1: 80 }] }),
-			).toHaveLength(1)
+			expect(place({ lines: [falling], points: [{ x: 100, y: 80 }] })).toHaveLength(1)
 		})
 	})
 })

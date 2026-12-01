@@ -19,13 +19,8 @@ import {
 } from './chart-color/paint'
 import { LABEL_GAP, MARKER_REACH, REFERENCE_STROKE_WIDTH } from './chart-constants'
 import { round } from './chart-coords'
-import {
-	type LabelBox,
-	type LabelLine,
-	markerBox,
-	type PlacedReferenceLabel,
-	referenceLabels,
-} from './chart-geometry/label'
+import { type PlacedReferenceLabel, referenceLabels } from './chart-geometry/label'
+import { EMPTY_PLOT, type PlotOccupancy } from './chart-geometry/occupancy'
 import { type RuleBreak, ruleDashArray } from './chart-geometry/rule'
 import { REFERENCE_FALL, REFERENCE_RISE, referenceRise } from './chart-motion'
 import { type ChartOrientation, crossOrientation, type Vec, valueRule } from './chart-orientation'
@@ -199,9 +194,9 @@ export type StandingReferenceLabel = PlacedReferenceLabel & {
  * {@link ChartReferenceLines}, which draws them, and to the point value labels,
  * which drop where they meet one. Each label takes the most open free spot on
  * its rule ({@link referenceLabels}). The spot is always clear of the other
- * labels and of the texts in `texts`: the callout pills and the outside bar
- * values. Where it can, it is also clear of the drawn point markers in
- * `points`, the drawn lines in `lines`, and the other rules. A value rule whose
+ * labels and of the texts of `space` that it keeps off: the callout pills and
+ * the outside bar values. Where it can, it is also clear of the drawn point
+ * markers and lines of `space`, and of the other rules. A value rule whose
  * label finds none keeps its hover tooltip. A category rule whose label finds
  * none reads in the readout of its category only.
  *
@@ -211,9 +206,7 @@ export function placeReferenceLabels(
 	chart: ChartReferenceFrame,
 	reference: ChartReferenceLine[] | undefined,
 	modes: ReferenceLabelModes,
-	points: readonly Vec[] = [],
-	lines: readonly LabelLine[] = [],
-	texts: readonly LabelBox[] = [],
+	space: PlotOccupancy = EMPTY_PLOT,
 ): (StandingReferenceLabel | null)[] | undefined {
 	if (!reference || reference.length === 0) return undefined
 
@@ -253,8 +246,7 @@ export function placeReferenceLabels(
 		}),
 		chart.orientation,
 		chart.plot,
-		{ markers: points.map(markerBox), lines },
-		texts,
+		space,
 	)
 
 	return placed.map((label, index) => {

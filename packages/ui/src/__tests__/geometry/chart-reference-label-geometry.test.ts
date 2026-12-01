@@ -5,12 +5,15 @@ import {
 	LABEL_HEIGHT,
 	type LabelBox,
 	type LabelLine,
-	markerBox,
 	type PlacedReferenceLabel,
 	referenceLabels,
 	type ValueLabelSeries,
 	valueLabels,
 } from '../../modules/chart/engine/chart-geometry/label'
+import {
+	type OccupantKind,
+	plotOccupancy,
+} from '../../modules/chart/engine/chart-geometry/occupancy'
 
 /** The plot box of the tests: 200 units wide and 100 units high. A label is 7 units wide for each character. */
 const PLOT = { x: 0, y: 0, width: 200, height: 100 }
@@ -30,6 +33,11 @@ const OPEN_TOP = PLOT.y + LABEL_ROOM + LABEL_HEIGHT / 2
 /** Two boxes share area. */
 function overlaps(a: LabelBox, b: LabelBox): boolean {
 	return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
+}
+
+/** A plot that holds each box of `boxes` as a thing of `kind`. */
+function holding(kind: OccupantKind, boxes: LabelBox[]) {
+	return plotOccupancy({ occupants: boxes.map((box) => ({ kind, ...box })) })
 }
 
 /** The placed labels, without the `null` slots of the rules that draw nothing. */
@@ -70,9 +78,12 @@ describe('referenceLabels', () => {
 	})
 
 	it('prefers a spot that no point marker meets', () => {
-		const [goal] = referenceLabels([{ at: 60, width: 28 }], 'vertical', PLOT, {
-			markers: [markerBox({ x: PLOT.x + PLOT.width - 4, y: 61 })],
-		})
+		const [goal] = referenceLabels(
+			[{ at: 60, width: 28 }],
+			'vertical',
+			PLOT,
+			plotOccupancy({ points: [{ x: PLOT.x + PLOT.width - 4, y: 61 }] }),
+		)
 
 		expect(goal?.anchor).toBe('start')
 	})
@@ -80,27 +91,37 @@ describe('referenceLabels', () => {
 	it('keeps off a text that the chart drew first, and draws no label where texts take every spot', () => {
 		const text = (x: number): LabelBox => ({ x0: x - 8, x1: x + 8, y0: 52, y1: 68 })
 
-		const [moved] = referenceLabels([{ at: 60, width: 28 }], 'vertical', PLOT, {}, [
-			text(PLOT.x + PLOT.width - 10),
-		])
+		const [moved] = referenceLabels(
+			[{ at: 60, width: 28 }],
+			'vertical',
+			PLOT,
+			holding('callout', [text(PLOT.x + PLOT.width - 10)]),
+		)
 
 		expect(moved?.anchor).toBe('start')
 
-		const [none] = referenceLabels([{ at: 60, width: 28 }], 'vertical', PLOT, {}, [
-			text(PLOT.x + 10),
-			text(PLOT.x + PLOT.width - 10),
-		])
+		const [none] = referenceLabels(
+			[{ at: 60, width: 28 }],
+			'vertical',
+			PLOT,
+			holding('bar-value', [text(PLOT.x + 10), text(PLOT.x + PLOT.width - 10)]),
+		)
 
 		expect(none).toBeNull()
 	})
 
 	it('keeps the first spot that meets no label where a marker meets every spot', () => {
-		const [goal] = referenceLabels([{ at: 60, width: 28 }], 'vertical', PLOT, {
-			markers: [
-				markerBox({ x: PLOT.x + 4, y: 60 }),
-				markerBox({ x: PLOT.x + PLOT.width - 4, y: 60 }),
-			],
-		})
+		const [goal] = referenceLabels(
+			[{ at: 60, width: 28 }],
+			'vertical',
+			PLOT,
+			plotOccupancy({
+				points: [
+					{ x: PLOT.x + 4, y: 60 },
+					{ x: PLOT.x + PLOT.width - 4, y: 60 },
+				],
+			}),
+		)
 
 		expect(goal?.anchor).toBe('end')
 	})
@@ -231,9 +252,14 @@ describe('referenceLabels', () => {
 			smooth: false,
 		}
 
-		const [release] = referenceLabels([{ at: 100, width: 42 }], 'horizontal', PLOT, {
-			lines: [line],
-		})
+		const [release] = referenceLabels(
+			[{ at: 100, width: 42 }],
+			'horizontal',
+			PLOT,
+			plotOccupancy({
+				lines: [line],
+			}),
+		)
 
 		// The label sits just under the line, the room clear of it: the line is
 		// between y 15 and y 20 across any spot.
@@ -260,7 +286,7 @@ describe('referenceLabels', () => {
 			],
 			'horizontal',
 			PLOT,
-			{ lines: [line] },
+			plotOccupancy({ lines: [line] }),
 		)
 
 		expect(hold?.anchor).toBe('start')
@@ -275,17 +301,27 @@ describe('referenceLabels', () => {
 			{ x: 150, y: 100 },
 		]
 
-		const [straight] = referenceLabels([{ at: 60, width: 7 }], 'horizontal', PLOT, {
-			lines: [{ points, smooth: false }],
-		})
+		const [straight] = referenceLabels(
+			[{ at: 60, width: 7 }],
+			'horizontal',
+			PLOT,
+			plotOccupancy({
+				lines: [{ points, smooth: false }],
+			}),
+		)
 
 		// The straight line runs under y 24.5 beside the label, so the label
 		// keeps the room under it.
 		expect(straight?.box.y0).toBeGreaterThanOrEqual(24.5)
 
-		const [smooth] = referenceLabels([{ at: 60, width: 7 }], 'horizontal', PLOT, {
-			lines: [{ points, smooth: true }],
-		})
+		const [smooth] = referenceLabels(
+			[{ at: 60, width: 7 }],
+			'horizontal',
+			PLOT,
+			plotOccupancy({
+				lines: [{ points, smooth: true }],
+			}),
+		)
 
 		// The curve can be anywhere in the box of its two points, which covers the
 		// label at every height.
@@ -449,7 +485,7 @@ describe('valueLabels against the reference labels', () => {
 			plot: PLOT,
 			endpoints: true,
 			extremes: false,
-			obstacles: [right],
+			space: holding('reference-label', [right]),
 		})
 
 		// The last point is the maximum, so its label stays on the outward side,
@@ -465,7 +501,7 @@ describe('valueLabels against the reference labels', () => {
 			plot: PLOT,
 			endpoints: true,
 			extremes: false,
-			obstacles: [{ x0: 60, x1: 200, y0: 0, y1: 45 }],
+			space: holding('reference-label', [{ x0: 60, x1: 200, y0: 0, y1: 45 }]),
 		})
 
 		expect(blocked.map((label) => label.text)).toEqual(['5'])
