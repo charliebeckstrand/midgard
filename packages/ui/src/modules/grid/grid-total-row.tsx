@@ -314,7 +314,7 @@ function GridGroupTotalRow<T>({
 	/** The props that a windowed body gives the row. */
 	windowRow: GridWindowRowProps
 }) {
-	const reveal = useGridRevealHold(expanded, enter)
+	const reveal = useGridRevealHold(expanded, enter, windowRow.ref)
 
 	const { locale } = useLocale()
 
@@ -331,7 +331,7 @@ function GridGroupTotalRow<T>({
 				data-total-row="group"
 				aria-hidden={ariaAttr(!expanded)}
 				inert={!expanded}
-				{...reveal.landing}
+				ref={reveal.ref}
 			>
 				<GroupRevealCell
 					open={reveal.open}

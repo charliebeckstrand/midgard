@@ -258,7 +258,7 @@ function GridGroupLeafRowImpl<T>({
 	// Rests the row once its reveal has shrunk to nothing, so a collapsed group's
 	// leaves stop riding the visible commit. A windowed leaf that enters mounts
 	// at the closed track and opens over the transition.
-	const reveal = useGridRevealHold(expanded, enter)
+	const reveal = useGridRevealHold(expanded, enter, windowRow.ref)
 
 	return (
 		<MountHold hold={reveal.hold} name="grid-group-leaf-row">
@@ -288,7 +288,7 @@ function GridGroupLeafRowImpl<T>({
 				{...treeRowProps(tree, level, { place, setSize })}
 				data-row-index={rowIndex}
 				inert={!expanded}
-				{...reveal.landing}
+				ref={reveal.ref}
 				// As on a flat row (see `GridRow`).
 				className={cn(
 					loading && k.row.loading,

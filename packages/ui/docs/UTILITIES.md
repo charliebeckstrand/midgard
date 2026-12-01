@@ -195,6 +195,7 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `validationAttrs`, `ValidationAttrs` *(type)* | The attributes of a control for its `Severity`, or `undefined`. Import it from `utilities/validation-attrs`. |
 | `accessibleName`, `ownAccessibleName`, `spokenText` | The accessible name of an element, and the text that a screen reader speaks for a node. Import them from `utilities/accessible-name`. |
 | `liveLayers` | The live regions that a modal surface must not hide, so that a toast stays spoken while a Dialog is open. Import it from `utilities/live-layer`. |
+| `joinRefs` | Joins two refs into one callback ref, which keeps its identity for the same two refs. Import it from `utilities/join-refs`. |
 | `twMerge` | `tailwind-merge`, extended with the density utilities. `cn` and the recipe engine merge through it. Import it from `utilities/tw-merge`. |
 
 ## Measurement
@@ -221,8 +222,7 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `anchorFollowsTransforms` | Whether the browser puts an anchored box at the transformed box of its anchor. A probe reads it one time for each document. Call it only in a browser that supports anchor positioning. |
 | `inTransformedSubtree` | Whether an element or one of its ancestors in the flattened tree has a transform. Import the two from `utilities/anchor-transforms`. |
 | `forceStyleFlush` | Makes the browser compute styles and layout now, so a CSS transition has a style to start from. It is a call, not a bare `offsetHeight` read, which the React Compiler removes. |
-| `transitionLanded` | Whether a `transitionend` or a `transitioncancel` lands the transition of its property. A cancel lands only when no transition of that property still runs on the target. An ancestor's `display: none` lands it. A toggle that reverses the transition does not. |
-| `whenLanded` | Calls a function when each transition of one property that runs under a layer has landed. It calls at once when none runs. It returns the cancel, so an effect returns it as its cleanup. Import the two from `utilities/transition-landed`. |
+| `whenLanded` | Calls a function when each transition of one property, or of a list of properties, that runs under a layer has landed. A cancel lands a transition. It calls at once when none runs. It returns the cancel, so an effect returns it as its cleanup. Import it from `utilities/transition-landed`. |
 
 ## Keyboard navigation
 

@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Grid, type GridColumn } from '../../modules/grid'
 import { k } from '../../recipes/kata/grid'
-import { bySlot, fireEvent, renderUI, screen, setupUser, within } from '../helpers'
+import { bySlot, renderUI, screen, setupUser, within } from '../helpers'
+import { stubRunningTransitions } from '../helpers/running-transitions'
 
 /**
  * Row grouping (`groupBy` + a grouped column): the engine's grouped/expanded row
@@ -150,21 +151,15 @@ describe('Grid row grouping', () => {
 
 		renderUI(<Grid columns={columns} rows={people} getKey={getKey} groupBy={{ value: 'role' }} />)
 
+		const reveal = stubRunningTransitions('grid-template-rows')
+
 		await user.click(screen.getByRole('button', { name: /^Developer \(/, expanded: true }))
 
 		// Still live through the reveal: `display: none` can't tween the collapse,
 		// so hiding on the toggle would snap the rows away instead of shrinking them.
 		expect(leafRow('Wade')).toBeVisible()
 
-		// The reveal lands. It bubbles from the cells that animate, and only the
-		// reveal's own property counts.
-		fireEvent.transitionEnd(leafRow('Wade') as HTMLElement, { propertyName: 'color' })
-
-		expect(leafRow('Wade')).toBeVisible()
-
-		fireEvent.transitionEnd(leafRow('Wade') as HTMLElement, {
-			propertyName: 'grid-template-rows',
-		})
+		await reveal.land()
 
 		// Rested: out of the visible commit, but still mounted with its state.
 		expect(leafRow('Wade')).not.toBeVisible()
@@ -175,6 +170,21 @@ describe('Grid row grouping', () => {
 		await user.click(screen.getByRole('button', { name: /^Developer \(/, expanded: false }))
 
 		expect(leafRow('Wade')).toBeVisible()
+	})
+
+	it('rests a collapsed group\u2019s leaves at once when no reveal runs', async () => {
+		const user = setupUser()
+
+		renderUI(<Grid columns={columns} rows={people} getKey={getKey} groupBy={{ value: 'role' }} />)
+
+		// A transition of another property does not hold the rest.
+		stubRunningTransitions('color')
+
+		await user.click(screen.getByRole('button', { name: /^Developer \(/, expanded: true }))
+
+		expect(leafRow('Wade')).not.toBeVisible()
+
+		expect(leafRow('Wade')).toBeInTheDocument()
 	})
 
 	it('starts collapsed under defaultExpanded: false', () => {

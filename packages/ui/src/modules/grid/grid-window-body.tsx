@@ -1,7 +1,7 @@
 'use client'
 
 import type { VirtualItem } from '@tanstack/virtual-core'
-import type { FocusEventHandler, ReactNode, RefObject, TransitionEventHandler } from 'react'
+import type { FocusEventHandler, ReactNode, RefObject } from 'react'
 import { TableBody } from '../../components/table'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { GridSkeletonRows } from './grid-skeleton-cells'
@@ -24,13 +24,6 @@ type GridWindowBodyProps<T> = {
 	gaps: readonly number[]
 	/** Renders the keyed row of one item. */
 	renderItem: (virtualItem: VirtualItem) => ReactNode
-	/**
-	 * Called when the reveal of a row ends. That is a `transitionend` or a
-	 * `transitioncancel`. A cancel lands the reveal when an ancestor's
-	 * `display: none` interrupts its collapse, and not when a toggle reverses it
-	 * (`transitionLanded`).
-	 */
-	onRevealLand?: TransitionEventHandler<HTMLTableSectionElement>
 	onFocus?: FocusEventHandler<HTMLTableSectionElement>
 	onBlur?: FocusEventHandler<HTMLTableSectionElement>
 	/** A row after the bottom spacer, such as the infinite-scroll trailer. */
@@ -89,7 +82,6 @@ export function GridWindowBody<T>({
 	virtualItems,
 	gaps,
 	renderItem,
-	onRevealLand,
 	onFocus,
 	onBlur,
 	trailer,
@@ -114,13 +106,7 @@ export function GridWindowBody<T>({
 	})
 
 	return (
-		<TableBody
-			ref={bodyRef}
-			onTransitionEnd={onRevealLand}
-			onTransitionCancel={onRevealLand}
-			onFocus={onFocus}
-			onBlur={onBlur}
-		>
+		<TableBody ref={bodyRef} onFocus={onFocus} onBlur={onBlur}>
 			<GridWindowSpacer height={topSpacer} colSpan={columns.length} />
 			{warming ? <GridSkeletonRows columns={columns} pinning={pinning} /> : rows}
 			{!warming && <GridWindowSpacer height={bottomSpacer} colSpan={columns.length} />}
