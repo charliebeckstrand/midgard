@@ -460,7 +460,7 @@ export function GridCellEditor<T>({
 function GridEditBelow({ anchor, children }: { anchor: HTMLElement | null; children: ReactNode }) {
 	const open = anchor !== null
 
-	const { refs, floatingStyles, placement, isPositioned } = useFloatingPanel({
+	const { refs, floatingStyles, placement, isPositioned, getReference } = useFloatingPanel({
 		placement: 'bottom-end',
 		open,
 		reference: anchor,
@@ -474,6 +474,7 @@ function GridEditBelow({ anchor, children }: { anchor: HTMLElement | null; child
 		<FloatingSurface
 			open={open}
 			setFloating={refs.setFloating}
+			reference={getReference}
 			floatingStyles={floatingStyles}
 			getFloatingProps={getFloatingProps}
 			data-side={placement.split('-')[0]}

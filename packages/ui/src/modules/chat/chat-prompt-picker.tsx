@@ -60,14 +60,14 @@ export const ChatPromptPicker = memo(function ChatPromptPicker({
 }: ChatPromptPickerProps) {
 	const slots = k()
 
-	const { floatingStyles, setFloating, getFloatingProps } = usePickerPlacement(
+	const { floatingStyles, setFloating, getReference, getFloatingProps } = usePickerPlacement(
 		open,
 		elementRef,
 		onDismiss,
 	)
 
 	return (
-		<Portal open={open}>
+		<Portal open={open} reference={getReference}>
 			<div
 				ref={setFloating}
 				data-slot="chat-prompt-picker"
@@ -156,6 +156,7 @@ function usePickerPlacement(
 	return {
 		floatingStyles: floating.floatingStyles,
 		setFloating,
+		getReference: floating.getReference,
 		getFloatingProps: floating.getFloatingProps,
 	}
 }

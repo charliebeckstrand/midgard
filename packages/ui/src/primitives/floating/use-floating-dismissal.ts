@@ -11,71 +11,20 @@ import {
 import { useEffect } from 'react'
 import { useEscapeLayer } from '../../hooks/use-escape-layer'
 import { subscribeDocumentEvent } from '../../utilities/document-listener'
-import {
-	closestFloatingPortal,
-	foreignFloatingPortal,
-	hasPortalReference,
-	publishPortalReference,
-	referenceOpenedWithin,
-} from '../../utilities/floating-portal-registry'
-import { isScrollbarPress } from '../../utilities/scrollbar-press'
+import { isOutsidePress } from '../../utilities/floating-portal-registry'
 import { notifyOverlaySignal } from '../overlay/overlay-signal'
-import { referenceElement } from './floating-middleware'
 
-/** Ref shape {@link isOutsidePress} needs from a floating panel's `refs`. @internal */
-type FloatingOutsidePressRefs = Pick<
-	ExtendedRefs<ReferenceType>,
-	'floating' | 'domReference' | 'reference'
->
+/** Ref shape {@link useFloatingOutsidePress} needs from a floating panel's `refs`. @internal */
+type FloatingOutsidePressRefs = Pick<ExtendedRefs<ReferenceType>, 'floating' | 'domReference'>
 
 /**
- * The DOM element that a floating panel is anchored to: its `domReference`, or
- * the element that holds its position reference. A context menu at the cursor
- * uses the second. The ancestor-portal test needs it when no DOM reference is set.
- *
- * @internal
- */
-function floatingReferenceElement(refs: FloatingOutsidePressRefs): Element | null {
-	return refs.domReference.current ?? referenceElement(refs.reference.current)
-}
-
-/**
- * Publishes this panel's reference against its portal node while it is open, so
- * a sibling panel's outside-press test can recognize it.
- *
- * @internal
- */
-function useFloatingPortalReference(
-	context: FloatingRootContext,
-	refs: FloatingOutsidePressRefs,
-): void {
-	const { open, elements } = context
-
-	// Keyed on the state-tracked floating element, not `refs.floating.current`:
-	// the panel mounts inside its portal a commit after `open` flips, so a ref
-	// read here would still be null and never re-run.
-	const floatingElement = elements.floating
-
-	useEffect(() => {
-		if (!open) return
-
-		const portal = closestFloatingPortal(floatingElement)
-
-		if (!portal) return
-
-		return publishPortalReference(portal, () => floatingReferenceElement(refs))
-	}, [open, refs, floatingElement])
-}
-
-/**
- * Closes `context` on a document `pointerdown` that {@link isOutsidePress}
- * calls outside the panel, while `enabled`.
+ * Closes `context` on a document `pointerdown` that `isOutsidePress` calls
+ * outside the panel and its trigger, while `enabled`.
  *
  * @remarks
  * The listener stands in for floating-ui's own `outsidePress`, which its
- * callers disable (see {@link useFloatingDismissal} for why). One hook rather
- * than the same effect in each, so the guard and the predicate cannot drift
- * apart between them.
+ * callers disable (see {@link useFloatingDismissal} for why). `useDismissable`
+ * asks the same test, so a Dialog and a Popover agree on each press.
  *
  * `context.onOpenChange` is floating-ui's own effect event: one identity for the
  * whole mount, always calling the newest `onOpenChange` this package handed
@@ -97,79 +46,15 @@ function useFloatingOutsidePress(
 		if (!enabled) return
 
 		const onPointerDown = (event: PointerEvent) => {
-			if (isOutsidePress(event, refs)) onOpenChange(false, event, 'outside-press')
+			const floating = refs.floating.current
+
+			if (floating && isOutsidePress(event, floating, refs.domReference.current)) {
+				onOpenChange(false, event, 'outside-press')
+			}
 		}
 
 		return subscribeDocumentEvent('pointerdown', onPointerDown)
 	}, [enabled, refs, onOpenChange])
-}
-
-/**
- * True when a document `pointerdown` at `event` falls outside the floating
- * panel described by `refs`. Outside means not inside the panel or its
- * reference, and not a press on the panel's own scrollbar. It also means not
- * inside a floating surface opened from within this panel. A Select listbox is
- * one, as is the calendar's month/year popover inside a DatePicker dialog.
- * Those surfaces teleport outside this
- * panel's DOM subtree, so the containment checks miss them;
- * {@link isPressInNested} owns that relation and the rule it applies.
- *
- * @see {@link useFloatingDismissal}, which tells why a document listener
- * replaces the `outsidePress` option of `useDismiss`.
- */
-function isOutsidePress(event: PointerEvent, refs: FloatingOutsidePressRefs): boolean {
-	const target = event.target
-
-	if (!(target instanceof Node)) return false
-
-	const floating = refs.floating.current
-
-	if (!floating) return false
-
-	// Cheapest tests first, and both are the common case: a press inside the
-	// open panel or on its trigger. Returning here skips the forced style recalc
-	// of `isScrollbarPress` and the portal walks of `isPressInNested` on every
-	// such press, per open panel.
-	if (floating.contains(target) || refs.domReference.current?.contains(target)) return false
-
-	// `isPressInNested` is pure DOM ancestry; `isScrollbarPress` forces
-	// a style recalc and reads layout. Same verdict either way, so the cheap
-	// one decides first: a press into a nested surface, which is what this
-	// predicate exists for, never reaches the recalc.
-	return !(
-		isPressInNested(floating, target, refs) ||
-		(target instanceof HTMLElement && isScrollbarPress(event, target))
-	)
-}
-
-/**
- * Whether `target` lies in a floating surface opened from *within* `floating`:
- * a descendant, whose presses this panel must survive.
- *
- * @remarks
- * The descendancy rule itself lives in `referenceOpenedWithin`, shared with the
- * `Overlay` boundaries that ask the same question through
- * `pressLandsInSurfaceOpenedWithin`. A surface that published its reference is a
- * descendant only when that reference sits inside this panel. A getter that
- * yields nothing (a context menu anchored at a bare coordinate) claims no
- * descendancy, so the press dismisses. What this predicate adds is the fallback
- * below. A portal that never registered at all keeps the older ancestor test,
- * which is all that is knowable about it.
- *
- * @internal
- */
-function isPressInNested(floating: Element, target: Node, refs: FloatingOutsidePressRefs): boolean {
-	const targetPortal = foreignFloatingPortal(floating, target)
-
-	if (!targetPortal) return false
-
-	// A surface that published a reference answers for itself, by the shared rule.
-	if (hasPortalReference(targetPortal)) return referenceOpenedWithin(floating, targetPortal)
-
-	// Nothing published: the older ancestor test is all that is knowable.
-	const reference = floatingReferenceElement(refs)
-
-	return !(reference != null && targetPortal.contains(reference))
 }
 
 /**
@@ -244,10 +129,6 @@ export function useFloatingDismissal(
 		layered,
 		onDismiss: (event) => context.onOpenChange(false, event, 'escape-key'),
 	})
-
-	// Published whether or not the panel dismisses on an outside press. A test in
-	// a sibling reads it to tell a nested surface from an unrelated one.
-	useFloatingPortalReference(context, refs)
 
 	useFloatingOutsidePress(context, refs, context.open && dismissable)
 

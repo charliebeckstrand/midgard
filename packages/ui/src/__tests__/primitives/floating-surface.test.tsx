@@ -8,6 +8,7 @@ const mergeFloatingProps = (userProps?: object) => ({ ...userProps })
 
 const baseProps = {
 	setFloating: noop,
+	reference: () => null,
 	floatingStyles: {},
 	getFloatingProps: mergeFloatingProps,
 }
@@ -44,6 +45,7 @@ describe('FloatingSurface', () => {
 			<FloatingSurface
 				open
 				setFloating={noop}
+				reference={() => null}
 				floatingStyles={{}}
 				getFloatingProps={getFloatingProps}
 				onKeyDown={onKeyDown}
@@ -104,6 +106,7 @@ describe('FloatingSurface', () => {
 			<FloatingSurface
 				open
 				setFloating={noop}
+				reference={() => null}
 				floatingStyles={{ position: 'absolute', top: 0 }}
 				getFloatingProps={mergeFloatingProps}
 				// The position keys carry the placement, so a caller value of the same

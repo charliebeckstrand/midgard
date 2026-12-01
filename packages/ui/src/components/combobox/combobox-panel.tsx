@@ -33,6 +33,8 @@ type ComboboxPanelProps = {
 	getFloatingProps: () => Record<string, unknown>
 	optionsRef: Ref<HTMLDivElement>
 	setFloating: (node: HTMLElement | null) => void
+	/** Gives the input, for the `reference` of the portal. */
+	reference: () => Element | null
 	scrollToSelected: (node: HTMLDivElement | null) => void
 	flushPending: () => void
 	onClose: () => void
@@ -66,6 +68,7 @@ export function ComboboxPanel({
 	getFloatingProps,
 	optionsRef,
 	setFloating,
+	reference,
 	scrollToSelected,
 	flushPending,
 	onClose,
@@ -83,7 +86,7 @@ export function ComboboxPanel({
 	return (
 		// `Portal` mounts the portal only while open, so a closed Combobox keeps no
 		// empty portal node in the document.
-		<Portal open={open} onExitComplete={flushPending}>
+		<Portal open={open} reference={reference} onExitComplete={flushPending}>
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: a press guard, not an interactive control. The input keeps focus and the keyboard model. */}
 			<div ref={optionsRef} onMouseDown={keepInputFocus}>
 				<div

@@ -123,6 +123,7 @@ export function useColorPickerState({
 		onTriggerKeyDown: popover.onTriggerKeyDown,
 		setReference: popover.setReference,
 		setFloating: popover.refs.setFloating,
+		getReference: popover.getReference,
 		floatingStyles: popover.floatingStyles,
 		getReferenceProps: popover.getReferenceProps,
 		getFloatingProps: popover.getFloatingProps,

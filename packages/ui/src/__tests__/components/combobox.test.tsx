@@ -1403,6 +1403,7 @@ describe('ComboboxPanel', () => {
 				getFloatingProps={() => ({})}
 				optionsRef={null}
 				setFloating={() => {}}
+				reference={() => null}
 				scrollToSelected={() => {}}
 				flushPending={() => {}}
 				onClose={() => {}}

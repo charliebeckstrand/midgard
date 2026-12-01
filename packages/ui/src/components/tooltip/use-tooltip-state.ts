@@ -205,7 +205,7 @@ export function useTooltipState({
 
 	const openDelay = warm ? 0 : delay
 
-	const { open, setOpen, triggerRef, refs, floatingStyles, context, dismiss, role } =
+	const { open, setOpen, triggerRef, refs, floatingStyles, context, getReference, dismiss, role } =
 		useFloatingDisclosure({
 			role: dialog ? 'dialog' : 'tooltip',
 			placement,
@@ -570,6 +570,7 @@ export function useTooltipState({
 			enabled,
 			setReference,
 			setFloating: refs.setFloating,
+			getReference,
 			floatingStyles,
 			getReferenceProps,
 			getFloatingProps,
@@ -590,6 +591,7 @@ export function useTooltipState({
 			enabled,
 			setReference,
 			refs.setFloating,
+			getReference,
 			floatingStyles,
 			getReferenceProps,
 			getFloatingProps,

@@ -38,6 +38,8 @@ export type DatePickerContentState = {
 	dialogId?: string
 	open: boolean
 	setFloating: (node: HTMLElement | null) => void
+	/** Gives the trigger, for the `reference` of the surface. */
+	getReference: () => Element | null
 	floatingStyles: CSSProperties
 	getFloatingProps: FloatingSurfaceProps['getFloatingProps']
 	context: FloatingRootContext
@@ -147,6 +149,7 @@ export function DatePickerContent({
 		dialogId,
 		open,
 		setFloating,
+		getReference,
 		floatingStyles,
 		getFloatingProps,
 		context,
@@ -253,6 +256,7 @@ export function DatePickerContent({
 			density={size}
 			onExitComplete={onExitComplete}
 			setFloating={setFloating}
+			reference={getReference}
 			floatingStyles={floatingStyles}
 			getFloatingProps={getFloatingProps}
 			focusContext={context}

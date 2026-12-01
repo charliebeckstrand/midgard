@@ -50,6 +50,7 @@ function makeContext(
 		enabled: true,
 		setReference: noop,
 		setFloating: noop,
+		getReference: () => null,
 		floatingStyles: {},
 		getReferenceProps: () => ({}),
 		// Mirrors floating-ui's contract: user props merge into the result.

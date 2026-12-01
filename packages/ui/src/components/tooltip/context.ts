@@ -31,6 +31,8 @@ export type TooltipContextValue = {
 	enabled: boolean
 	setReference: (node: HTMLElement | null) => void
 	setFloating: (node: HTMLElement | null) => void
+	/** Gives the element that the tooltip opened from, for the `reference` of its surface. */
+	getReference: () => Element | null
 	floatingStyles: CSSProperties
 	getReferenceProps: (userProps?: object) => Record<string, unknown>
 	getFloatingProps: (userProps?: object) => Record<string, unknown>

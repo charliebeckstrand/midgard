@@ -2,13 +2,12 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import {
 	closestFloatingPortal,
 	containsThroughPortals,
-	foreignFloatingPortal,
-	hasPortalReference,
+	isOutsidePress,
 	portalReference,
-	pressLandsInSurfaceOpenedWithin,
 	publishPortalReference,
 	referenceOpenedWithin,
 } from '../../utilities/floating-portal-registry'
+import { scrollbarPress } from '../helpers/scrollbar-press'
 
 // The count of published references is module-level state, and the unit
 // project runs with `isolate: false`. So each publication ends when its case
@@ -29,6 +28,19 @@ function box(parent: Element = document.body, attributes: Record<string, string>
 
 /** A floating portal node, as `Portal` stamps it. */
 const portal = () => box(document.body, { 'data-floating-ui-portal': '' })
+
+/** A document `pointerdown` that landed on `target`. */
+function pressOn(target: EventTarget): PointerEvent {
+	const event = new PointerEvent('pointerdown', { bubbles: true })
+
+	Object.defineProperty(event, 'target', { value: target })
+
+	return event
+}
+
+/** Whether a press on `target` is outside `container`. */
+const outside = (container: Element, target: EventTarget, reference?: Element | null) =>
+	isOutsidePress(pressOn(target), container, reference)
 
 /** Publishes `reference` for the surface in `node`. The publication ends when the case finishes. */
 function publish(node: Element, reference: () => Element | null) {
@@ -67,13 +79,9 @@ describe('publishPortalReference', () => {
 
 		const end = publish(node, () => reference)
 
-		expect(hasPortalReference(node)).toBe(true)
-
 		expect(portalReference(node)).toBe(reference)
 
 		end()
-
-		expect(hasPortalReference(node)).toBe(false)
 
 		expect(portalReference(node)).toBeNull()
 	})
@@ -101,10 +109,8 @@ describe('publishPortalReference', () => {
 
 		earlier()
 
-		expect(hasPortalReference(node)).toBe(true)
-
 		// The count stays above zero, so the press test still asks the portal.
-		expect(pressLandsInSurfaceOpenedWithin(container, box(node))).toBe(true)
+		expect(outside(container, box(node))).toBe(false)
 	})
 
 	it('answers no press after the last teardown', () => {
@@ -118,25 +124,7 @@ describe('publishPortalReference', () => {
 
 		end()
 
-		expect(pressLandsInSurfaceOpenedWithin(container, box(node))).toBe(false)
-	})
-})
-
-describe('foreignFloatingPortal', () => {
-	it('gives the portal of a press in another surface', () => {
-		const node = portal()
-
-		expect(foreignFloatingPortal(box(), box(node))).toBe(node)
-	})
-
-	it('gives no portal for a press in the own portal of the container', () => {
-		const node = portal()
-
-		expect(foreignFloatingPortal(box(node), box(node))).toBeNull()
-	})
-
-	it('gives no portal for a press on the page', () => {
-		expect(foreignFloatingPortal(box(), box())).toBeNull()
+		expect(outside(container, box(node))).toBe(true)
 	})
 })
 
@@ -196,42 +184,82 @@ describe('containsThroughPortals', () => {
 	})
 })
 
-describe('pressLandsInSurfaceOpenedWithin', () => {
-	it('answers no with no published reference', () => {
+describe('isOutsidePress', () => {
+	it('calls a press on the page outside, and a press in the container or the reference inside', () => {
 		const container = box()
 
-		expect(pressLandsInSurfaceOpenedWithin(container, box(portal()))).toBe(false)
+		const reference = box()
+
+		expect(outside(container, box())).toBe(true)
+
+		expect(outside(container, box(container))).toBe(false)
+
+		expect(outside(container, box(reference), reference)).toBe(false)
 	})
 
-	it('answers yes for a press in a surface that opened from the container', () => {
-		const container = box()
-
-		const node = portal()
-
-		publish(node, () => box(container))
-
-		expect(pressLandsInSurfaceOpenedWithin(container, box(node))).toBe(true)
+	it('calls a press in a surface with no published reference outside', () => {
+		expect(outside(box(), box(portal()))).toBe(true)
 	})
 
-	it('answers no for a press in a surface that opened from elsewhere, and for a press on the page', () => {
+	it('calls a press in a surface that opened from the container inside, at any depth', () => {
 		const container = box()
 
+		const outer = portal()
+
+		const inner = portal()
+
+		publish(outer, () => box(container))
+
+		publish(inner, () => box(outer))
+
+		expect(outside(container, box(outer))).toBe(false)
+
+		expect(outside(container, box(inner))).toBe(false)
+	})
+
+	it('calls a press in a surface that opened from elsewhere outside', () => {
 		const node = portal()
 
 		publish(node, () => box())
 
-		expect(pressLandsInSurfaceOpenedWithin(container, box(node))).toBe(false)
-
-		expect(pressLandsInSurfaceOpenedWithin(container, box())).toBe(false)
+		expect(outside(box(), box(node))).toBe(true)
 	})
 
-	it('answers no for a press in the own portal of the container', () => {
+	it('calls a press in a surface that opened from the page outside', () => {
+		const node = portal()
+
+		publish(node, () => null)
+
+		expect(outside(box(), box(node))).toBe(true)
+	})
+
+	it('does not call a press in the own portal of the container a nested surface', () => {
 		const node = portal()
 
 		const container = box(node)
 
 		publish(node, () => box(container))
 
-		expect(pressLandsInSurfaceOpenedWithin(container, box(node))).toBe(false)
+		expect(outside(container, box(node))).toBe(true)
+	})
+
+	it('does not call a press on a scrollbar outside', () => {
+		const scroller = box() as HTMLElement
+
+		const container = box()
+
+		let verdict: boolean | undefined
+
+		scroller.addEventListener('pointerdown', (event) => {
+			verdict = isOutsidePress(event, container)
+		})
+
+		scroller.dispatchEvent(scrollbarPress(scroller))
+
+		expect(verdict).toBe(false)
+	})
+
+	it('does not call a press with no node target outside', () => {
+		expect(outside(box(), window)).toBe(false)
 	})
 })

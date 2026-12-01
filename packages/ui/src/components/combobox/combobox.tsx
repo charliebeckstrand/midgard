@@ -556,19 +556,21 @@ export function Combobox<T>({
 		setOpen(true)
 	}, [resolvedReadOnly, flushPending, anchorSelectionOnOpen, setOpen])
 
-	const { refs, floatingStyles, getReferenceProps, getFloatingProps } = useFloatingUi({
-		placement,
-		open,
-		// An outside press or an Escape closes through close(), as a blur does.
-		onOpenChange: routeFloatingOpenChange(setOpenGuarded, close),
-		matchReferenceWidth: true,
-		// A panel taller than the space on its side of the trigger shrinks into that
-		// space and scrolls, as a menu does.
-		fitHeight: true,
-		// The input and panel carry their own roles + popup wiring; `role: null`
-		// suppresses floating-ui's wrapper roles.
-		role: null,
-	})
+	const { refs, floatingStyles, getReference, getReferenceProps, getFloatingProps } = useFloatingUi(
+		{
+			placement,
+			open,
+			// An outside press or an Escape closes through close(), as a blur does.
+			onOpenChange: routeFloatingOpenChange(setOpenGuarded, close),
+			matchReferenceWidth: true,
+			// A panel taller than the space on its side of the trigger shrinks into that
+			// space and scrolls, as a menu does.
+			fitHeight: true,
+			// The input and panel carry their own roles + popup wiring; `role: null`
+			// suppresses floating-ui's wrapper roles.
+			role: null,
+		},
+	)
 
 	const inputDisplay = resolveInputDisplay({
 		editing,
@@ -752,6 +754,7 @@ export function Combobox<T>({
 						getFloatingProps={getFloatingProps}
 						optionsRef={attachOptions}
 						setFloating={refs.setFloating}
+						reference={getReference}
 						scrollToSelected={scrollToSelected}
 						flushPending={flushPending}
 						onClose={close}

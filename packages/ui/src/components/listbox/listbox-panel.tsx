@@ -27,6 +27,8 @@ type ListboxPanelProps = {
 	context: FloatingRootContext
 	getFloatingProps: (userProps?: HTMLProps<HTMLElement>) => Record<string, unknown>
 	setFloating: (node: HTMLElement | null) => void
+	/** Gives the trigger, for the `reference` of the surface. */
+	reference: () => Element | null
 	flushPending: () => void
 	/** Tab keydown anywhere in the panel: close and carry focus past the trigger. */
 	onTabOut: KeyboardEventHandler<HTMLElement>
@@ -52,6 +54,7 @@ export function ListboxPanel({
 	context,
 	getFloatingProps,
 	setFloating,
+	reference,
 	flushPending,
 	onTabOut,
 	children,
@@ -68,6 +71,7 @@ export function ListboxPanel({
 		<FloatingSurface
 			open={open}
 			setFloating={setFloating}
+			reference={reference}
 			floatingStyles={floatingStyles}
 			getFloatingProps={getFloatingProps}
 			focusContext={context}

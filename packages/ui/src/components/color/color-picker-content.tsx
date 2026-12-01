@@ -27,6 +27,8 @@ type ColorPickerContentProps = {
 	/** The dialog id, which the trigger names in `aria-controls`. */
 	id?: string
 	setFloating: (node: HTMLElement | null) => void
+	/** Gives the trigger, for the `reference` of the surface. */
+	reference: () => Element | null
 	floatingStyles: CSSProperties
 	getFloatingProps: FloatingSurfaceProps['getFloatingProps']
 	context: FloatingRootContext
@@ -57,6 +59,7 @@ export function ColorPickerContent({
 	open,
 	id,
 	setFloating,
+	reference,
 	floatingStyles,
 	getFloatingProps,
 	context,
@@ -75,6 +78,7 @@ export function ColorPickerContent({
 			open={open}
 			density={size}
 			setFloating={setFloating}
+			reference={reference}
 			floatingStyles={floatingStyles}
 			getFloatingProps={getFloatingProps}
 			focusContext={context}

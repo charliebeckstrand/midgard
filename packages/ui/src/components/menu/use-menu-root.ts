@@ -164,25 +164,35 @@ export function useMenuRoot({
 	// `aria-controls` to the real menu panel.
 	const menuId = useId()
 
-	const { open, setOpen, close, triggerRef, refs, floatingStyles, context, dismiss, role } =
-		useFloatingDisclosure({
-			open: openProp,
-			defaultOpen,
-			onOpenChange,
-			role: null,
-			placement: placement ?? 'bottom-start',
-			matchReferenceWidth: isDropdown,
-			// A menu taller than the space on its side of the trigger shrinks into
-			// that space and scrolls, instead of running off the screen. The cut
-			// falls at the middle of a row, so the clipped row shows the overflow.
-			fitHeight: snapMenuHeight,
-			// A static menu renders inline and stays visible: `MenuContent` gates
-			// the panel on `isStatic`, not on `open`. Left dismissable it would take
-			// a slot on the shared Escape stack, report a close that changes nothing,
-			// and swallow the press meant for an enclosing Dialog.
-			dismissable: !isStatic,
-			gate: (next) => !next || !suppressed,
-		})
+	const {
+		open,
+		setOpen,
+		close,
+		triggerRef,
+		refs,
+		floatingStyles,
+		context,
+		getReference,
+		dismiss,
+		role,
+	} = useFloatingDisclosure({
+		open: openProp,
+		defaultOpen,
+		onOpenChange,
+		role: null,
+		placement: placement ?? 'bottom-start',
+		matchReferenceWidth: isDropdown,
+		// A menu taller than the space on its side of the trigger shrinks into
+		// that space and scrolls, instead of running off the screen. The cut
+		// falls at the middle of a row, so the clipped row shows the overflow.
+		fitHeight: snapMenuHeight,
+		// A static menu renders inline and stays visible: `MenuContent` gates
+		// the panel on `isStatic`, not on `open`. Left dismissable it would take
+		// a slot on the shared Escape stack, report a close that changes nothing,
+		// and swallow the press meant for an enclosing Dialog.
+		dismissable: !isStatic,
+		gate: (next) => !next || !suppressed,
+	})
 
 	// A context menu that turns off while open closes before the paint. Thus it
 	// does not open again when it turns back on. The close runs in a layout
@@ -338,6 +348,7 @@ export function useMenuRoot({
 			triggerRef,
 			setReference: refs.setReference,
 			setFloating: refs.setFloating,
+			getReference,
 			openAt,
 		}),
 		[
@@ -349,6 +360,7 @@ export function useMenuRoot({
 			triggerRef,
 			refs.setReference,
 			refs.setFloating,
+			getReference,
 			openAt,
 		],
 	)

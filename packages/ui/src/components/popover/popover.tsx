@@ -65,15 +65,25 @@ export function Popover({
 	// The panel reports its role, because only a named panel is a dialog.
 	const [dialog, setDialog] = useState(true)
 
-	const { open, setOpen, close, triggerRef, refs, floatingStyles, context, dismiss, role } =
-		useFloatingDisclosure({
-			open: openProp,
-			defaultOpen,
-			onOpenChange,
-			role: null,
-			placement,
-			offset: 8,
-		})
+	const {
+		open,
+		setOpen,
+		close,
+		triggerRef,
+		refs,
+		floatingStyles,
+		context,
+		getReference,
+		dismiss,
+		role,
+	} = useFloatingDisclosure({
+		open: openProp,
+		defaultOpen,
+		onOpenChange,
+		role: null,
+		placement,
+		offset: 8,
+	})
 
 	const click = useClick(context)
 
@@ -90,6 +100,7 @@ export function Popover({
 			triggerRef,
 			setReference: refs.setReference,
 			setFloating: refs.setFloating,
+			getReference,
 			getReferenceProps,
 			getFloatingProps,
 		}),
@@ -102,6 +113,7 @@ export function Popover({
 			triggerRef,
 			refs.setReference,
 			refs.setFloating,
+			getReference,
 			getReferenceProps,
 			getFloatingProps,
 		],

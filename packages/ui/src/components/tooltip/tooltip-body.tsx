@@ -54,6 +54,7 @@ export function TooltipBody({
 		interactive,
 		takesPointer,
 		setFloating,
+		getReference,
 		floatingStyles,
 		getFloatingProps,
 		floatingContext,
@@ -79,6 +80,7 @@ export function TooltipBody({
 		<FloatingSurface
 			open={open}
 			setFloating={setFloating}
+			reference={getReference}
 			floatingStyles={floatingStyles}
 			getFloatingProps={getFloatingProps}
 			className={surfaceClassName}

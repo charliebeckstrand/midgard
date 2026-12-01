@@ -51,10 +51,10 @@ export function usePortalContainer(container?: PortalContainer): PortalContainer
 
 /**
  * The root node of the nearest surface that a `Portal` mounts: the root of an
- * `Overlay`, or the positioned wrapper of a `FloatingSurface`. An overlay that
- * opens in the content of the surface publishes the node as the reference of
- * its portal (`useOverlayNesting`). The value is a getter with one identity for
- * the life of the surface, so the mount of the node does not render the
+ * `Overlay`, or the positioned wrapper of a `FloatingSurface`. A portal that
+ * opens in the content of the surface, and that has no `reference` of its own,
+ * publishes the node as its reference. The value is a getter with one identity
+ * for the life of the surface, so the mount of the node does not render the
  * content again.
  *
  * @remarks Each surface gives its own node, so the reference is always the
