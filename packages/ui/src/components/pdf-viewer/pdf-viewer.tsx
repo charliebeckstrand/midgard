@@ -283,8 +283,8 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
  * the page, or US Letter before the page size is known.
  *
  * The toolbar shows while a `src` opens, so the layout does not change when the document lands.
- * A load that failed keeps that layout: the toolbar stays with its controls disabled, the rail
- * keeps its tiles still, and the frame of the page shows the failure. The failure says why the
+ * A load that failed keeps that layout: the toolbar stays with its controls disabled and no
+ * toggle pressed, the rail says "No pages", and the frame of the page shows the failure. The failure says why the
  * load failed, from the HTTP status or the error of pdf.js, and has a Try again button. Where
  * the request got no response, it also has an Open file link. A document with no page shows the
  * message of the pane and no toolbar.

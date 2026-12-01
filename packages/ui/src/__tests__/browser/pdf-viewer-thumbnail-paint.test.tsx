@@ -22,7 +22,7 @@ function rail() {
 		<div style={{ width: 300 }}>
 			<PdfViewerThumbnailList
 				items={items}
-				placeholders={null}
+				loading={false}
 				safePage={1}
 				goToPage={() => {}}
 				scrollCurrentIntoView={null}

@@ -30,8 +30,10 @@ import { PdfViewerZoomControls } from './pdf-viewer-zoom-controls'
  * pane shows only its message. The thumbnail rail follows the same rule.
  *
  * While the document opens, and after a load that failed, the controls are disabled, except
- * the thumbnail control, because the rail shows then. The page navigation is disabled until the count arrives. The controls
- * work while the pages render, because the open gives every page slot.
+ * the thumbnail control, because the rail shows then. After a load that failed, no toggle shows
+ * as pressed, because there is no document for its state to apply to. The page navigation is
+ * disabled until the count arrives. The controls work while the pages render, because the open
+ * gives every page slot.
  *
  * The magnifier control is one of two, and {@link PdfViewerMagnifierMode} says which: a
  * toggle, or the button that opens {@link PdfViewerMagnifierSettings}.
@@ -68,6 +70,10 @@ export function PdfViewerToolbar() {
 	// The page count is whole when the document opens, so every control works while the
 	// pages render. Before the open, the count is 0.
 	const controlsDisabled = total === 0
+
+	// A load that failed has no document, so no toggle shows a state. The choice of the reader
+	// stays, and a retry that opens the document shows it again.
+	const failed = !!error
 
 	// A document with no page has no controls to offer. The bar keeps its place while the
 	// document opens, so the page does not shift when the document lands, and after a load
@@ -113,7 +119,7 @@ export function PdfViewerToolbar() {
 								tooltip
 								aria-label={intl.formatMessage(pdfViewerMessages.highlights)}
 								icon={<Glyph icon={Highlighter} />}
-								pressed={highlightsVisible}
+								pressed={highlightsVisible && !failed}
 								onPressedChange={setHighlightsVisible}
 								disabled={controlsDisabled}
 							/>
@@ -130,13 +136,13 @@ export function PdfViewerToolbar() {
 								tooltip
 								aria-label={intl.formatMessage(pdfViewerMessages.magnifierToggle)}
 								icon={<Glyph icon={ScanSearch} />}
-								pressed={magnifierOn}
+								pressed={magnifierOn && !failed}
 								onPressedChange={setMagnifierOn}
 								disabled={controlsDisabled}
 							/>
 						)}
 						{magnifierMode === 'config' && (
-							<PdfViewerMagnifierSettings disabled={controlsDisabled} />
+							<PdfViewerMagnifierSettings disabled={controlsDisabled} failed={failed} />
 						)}
 					</ToolbarGroup>
 					{documentSrc && (

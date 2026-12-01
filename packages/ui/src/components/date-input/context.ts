@@ -1,13 +1,12 @@
 'use client'
 
+import { useReducer } from 'react'
 import { createContext } from '../../core/create-context'
-import { useFormResets } from '../../primitives/form/context'
 
 /**
- * Carries a Form reset count to a {@link DateInput} that has no `name`. A
- * picker that binds a Form field, and puts a DateInput without a `name` in it,
- * provides the reset count of its Form here. Thus a reset of that Form drops
- * the typed text of the DateInput. The barrel does not export this context.
+ * Carries a reset count to the {@link DateInput} in a picker. A change of the
+ * count drops the typed text of the DateInput, also when the value stays. The
+ * barrel does not export this context.
  *
  * @internal
  */
@@ -17,18 +16,22 @@ export const [DateInputResetContext, useDateInputResetContext] = createContext<n
 )
 
 /**
- * Returns the Form reset count that drops the typed text of a {@link DateInput}.
+ * Counts the resets of the field of a picker for the {@link DateInput} in it.
  *
- * @param name - The bound Form field of the control, if any.
- * @returns The reset count of the enclosing Form for a control with a `name`.
- * Else the count from {@link DateInputResetContext}, which is `0` outside a
- * provider.
+ * @remarks
+ * Give `onReset` to the Form binding of the picker, and provide `resets`
+ * through {@link DateInputResetContext}. Thus only a reset of the value of the
+ * picker drops the typed text: a reset of the Form that binds the field. A
+ * `value` prop gives the value to the parent, so a reset of the Form is then
+ * not a reset of the field. The count adds the count of an enclosing picker,
+ * so the Start and End fields of the relative picker follow its resets.
+ * @returns `[resets, onReset]`.
  * @internal
  */
-export function useDateInputResets(name: string | undefined): number {
-	const formResets = useFormResets()
-
+export function useDateInputResetScope(): [resets: number, onReset: () => void] {
 	const inherited = useDateInputResetContext()
 
-	return name === undefined ? inherited : formResets
+	const [own, onReset] = useReducer((count: number) => count + 1, 0)
+
+	return [inherited + own, onReset]
 }

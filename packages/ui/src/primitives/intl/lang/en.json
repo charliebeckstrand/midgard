@@ -1723,6 +1723,10 @@
 		"defaultMessage": "No pages to display",
 		"description": "The text of a PDF viewer that has no pages."
 	},
+	"ui.pdfViewer.noThumbnails": {
+		"defaultMessage": "No pages",
+		"description": "The text of the panel of the small images of the pages of a PDF that did not load."
+	},
 	"ui.pdfViewer.ofTotal": {
 		"defaultMessage": "of {total, number}",
 		"description": "Read after the current page number in the toolbar of a PDF, such as \"of 12\". The total is the number of pages."

@@ -132,8 +132,7 @@ export function PopoverContent({
 			// manager makes the portal draw its tab-order guards: Tab goes from the
 			// trigger into the panel and from the panel on to the next element after
 			// the trigger.
-			focusContext={floatingContext}
-			focus={modal ? 'modal' : 'tab-order'}
+			focus={{ context: floatingContext, mode: modal ? 'modal' : 'tab-order' }}
 			initialFocus={initialFocus}
 		>
 			<m.div

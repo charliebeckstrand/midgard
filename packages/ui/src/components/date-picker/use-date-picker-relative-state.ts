@@ -11,7 +11,7 @@ import { useLocale } from '../../providers/locale/context'
 import { wrap } from '../../utilities/keyboard-navigation'
 import { orderDates, sameDay } from '../calendar/calendar-utilities'
 import { NAVIGATION_KEYS } from '../calendar/use-calendar-focus'
-import { useControlPickerField } from '../control/use-control-picker-field'
+import { type PickerResetOption, useControlPickerField } from '../control/use-control-picker-field'
 import { useControlPickerPopover } from '../control/use-control-picker-popover'
 import type { DatePickerBaseProps, DatePickerRelativeProps } from './date-picker'
 import {
@@ -61,6 +61,7 @@ export function useDatePickerRelativeState({
 	value: valueProp,
 	defaultValue,
 	onValueChange,
+	onReset,
 	relative,
 	footer,
 	placement = 'bottom-start',
@@ -74,7 +75,7 @@ export function useDatePickerRelativeState({
 	open: openProp,
 	defaultOpen,
 	onOpenChange: onOpenChangeProp,
-}: DatePickerBaseProps & DatePickerRelativeProps) {
+}: DatePickerBaseProps & DatePickerRelativeProps & PickerResetOption) {
 	// Custom-range chip labels read the same ambient locale the Calendar does.
 	const ambient = useLocale()
 
@@ -88,6 +89,7 @@ export function useDatePickerRelativeState({
 		value: valueProp,
 		defaultValue,
 		onValueChange,
+		onReset,
 		disabled,
 		readOnly,
 		required,

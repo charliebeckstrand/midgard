@@ -1,6 +1,6 @@
 'use client'
 
-import { FloatingFocusManager, type FloatingRootContext } from '@floating-ui/react'
+import type { FloatingRootContext } from '@floating-ui/react'
 import { useComposedRefs } from 'motion/react'
 import {
 	type ComponentProps,
@@ -17,32 +17,34 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { DensityStep } from '../../core/density/steps'
 import { k } from '../../recipes/kata/popover'
-import { liveLayers } from '../../utilities/live-layer'
 import { Density } from '../density'
 import { focusArrival } from '../focus/focus-arrival'
+import { FocusManager, type FocusManagerMode } from '../focus/focus-manager'
 import { PortalSurfaceContext } from '../portal/context'
 import { Portal, type PortalProps } from '../portal/portal'
 
 /**
- * How a {@link FloatingSurface} manages the focus while it is open.
- *
- * - `'modal'`: Tab cycles in the surface, and the page outside is hidden from
- *   assistive tech.
- * - `'tab-order'`: the surface is in the tab order right after its trigger. Tab
- *   goes from the trigger into the surface, and from the surface on to the
- *   element after the trigger.
- * - `'off'`: the manager stays mounted but does nothing. Use it to turn a
- *   manager off for a time. A manager that goes away remounts the live panel.
+ * The focus options of a {@link FloatingSurface}.
  *
  * @internal
  */
-export type FloatingSurfaceFocus = 'modal' | 'tab-order' | 'off'
+export type FloatingSurfaceFocus = {
+	/** The floating-ui root context of the surface. */
+	context: FloatingRootContext
+	/** How the manager manages the focus ({@link FocusManagerMode}). */
+	mode: FocusManagerMode
+	/**
+	 * Gives the elements outside the surface that a `'modal'` surface keeps
+	 * reachable, as the live layers of the document are.
+	 */
+	inside?: () => Element[]
+}
 
 /**
  * Props for {@link FloatingSurface}: the floating-ui positioning handles
  * (`setFloating`, `reference`, `floatingStyles`, `getFloatingProps`), the `open` /
- * `onExitComplete` presence pair, and the focus options (`focusContext`,
- * `focus`, `initialFocus`, `inside`).
+ * `onExitComplete` presence pair, and the focus options (`focus`,
+ * `initialFocus`).
  *
  * @internal
  */
@@ -58,13 +60,9 @@ export type FloatingSurfaceProps = {
 	floatingStyles: CSSProperties
 	getFloatingProps: (userProps?: object) => Record<string, unknown>
 	/**
-	 * Floating-ui root context. When set, a `FloatingFocusManager` manages the
-	 * focus of the surface while it is open, as `focus` tells.
-	 */
-	focusContext?: FloatingRootContext
-	/**
-	 * How the manager manages the focus. Read only with `focusContext`.
-	 * @defaultValue 'modal'
+	 * The focus manager of the surface. When set, a {@link FocusManager} manages
+	 * the focus of the surface while it is present, as `mode` tells. Omit it
+	 * for a surface that does not manage the focus.
 	 */
 	focus?: FloatingSurfaceFocus
 	/**
@@ -77,11 +75,6 @@ export type FloatingSurfaceProps = {
 	 * @param surface - The positioned wrapper of the surface.
 	 */
 	initialFocus?: (surface: HTMLElement) => HTMLElement | null
-	/**
-	 * Gives the elements outside the surface that a `'modal'` surface keeps
-	 * reachable, as the live layers of the document are.
-	 */
-	inside?: () => Element[]
 	onExitComplete?: () => void
 	/**
 	 * Whether the surface opens and closes with no motion, as a surface that
@@ -114,12 +107,12 @@ export type FloatingSurfaceProps = {
  * `<body>`. `useFloatingFocusReturn` then gives it back to the trigger. That is the
  * one return path: the focus manager gives back nothing.
  *
- * @remarks Passing `focusContext` wraps the open surface in a
- * `FloatingFocusManager` that `focus` sets. The manager moves no focus. The
- * surface gives the arrival focus (`initialFocus`) through `focusArrival`, so
- * the focus ring follows the last input (`focusFromInput`). A modal manager
- * keeps the live layers of the document, such as the toast viewport, out of
- * the hidden page (`liveLayers`).
+ * @remarks Passing `focus` wraps the surface in a {@link FocusManager} that
+ * `focus.mode` sets. The manager turns off at the close, so the page is not
+ * sealed and has no Tab guards through the exit. The manager moves no focus.
+ * The surface gives the arrival focus (`initialFocus`) through
+ * `focusArrival`, so the focus ring follows the last input
+ * (`focusFromInput`).
  *
  * The positioned wrapper carries `data-slot="floating-surface"`, and it stamps
  * `data-open` while the surface is open.
@@ -136,10 +129,8 @@ export function FloatingSurface({
 	reference,
 	floatingStyles,
 	getFloatingProps,
-	focusContext,
-	focus = 'modal',
+	focus,
 	initialFocus,
-	inside,
 	onExitComplete,
 	instant,
 	density,
@@ -226,34 +217,17 @@ export function FloatingSurface({
 		</div>
 	)
 
-	const modal = focus === 'modal'
-
-	// A modal manager hides the page, but not the live layers (`liveLayers`), so
-	// a toast that comes while the surface is open is spoken. The elements that
-	// the caller gives stay inside too.
-	const insideElements = modal ? () => [...liveLayers(), ...(inside?.() ?? [])] : inside
-
 	// `Density` sits above the portal, so an explicit step is the scope that the
 	// portal host writes, and the children read the same step in context.
 	return (
 		<Density step={density}>
 			<Portal open={open} reference={reference} instant={instant} onExitComplete={onExitComplete}>
-				{focusContext ? (
-					// The manager moves no focus. `initialFocus={-1}`: the surface gives the
-					// arrival focus. `returnFocus={false}`: `useFloatingFocusReturn` gives the focus
-					// back at the close, by the reason of the close. `'off'` keeps the
-					// manager mounted, so a change of mode does not remount the panel. A
-					// disabled manager renders neither guards nor listeners.
-					<FloatingFocusManager
-						context={focusContext}
-						modal={modal}
-						disabled={focus === 'off'}
-						initialFocus={-1}
-						returnFocus={false}
-						getInsideElements={insideElements}
-					>
+				{focus ? (
+					// `'off'` keeps the manager mounted, so a change of mode does not
+					// remount the surface.
+					<FocusManager context={focus.context} mode={focus.mode} inside={focus.inside}>
 						{surface}
-					</FloatingFocusManager>
+					</FocusManager>
 				) : (
 					surface
 				)}

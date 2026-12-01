@@ -5,7 +5,6 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import { MotionRoot } from '../motion'
 import { useMotionHeightHost } from '../motion/context'
 import { MountHold } from './mount-hold'
-import { MountKeepValues } from './mount-keep-values'
 import { panelMotion, panelTargets } from './mount-presence-motion'
 import type { MountHoldState } from './use-mount'
 
@@ -107,11 +106,6 @@ function useHeightMove() {
  * landing then rests the hold: a held panel drops into the hidden Activity of
  * {@link MountHold}, and an `active` panel unmounts.
  *
- * When an enclosing `<Activity>` shows an open panel again, the panel keeps its
- * open values and does not play its open again ({@link MountKeepValues}). A held
- * panel gets the keep from {@link MountHold}. An unheld panel gets it here, for
- * an `<Activity>` of the consumer.
- *
  * The panel tells the enclosing height motion host when its height moves, so a
  * `fit` drawer follows the motion and does not travel on top of it.
  *
@@ -143,7 +137,7 @@ export function MountPresence({
 	return (
 		<MotionRoot>
 			<MountHold hold={hold} name={name}>
-				{hold.held ? panel : <MountKeepValues>{panel}</MountKeepValues>}
+				{panel}
 			</MountHold>
 		</MotionRoot>
 	)

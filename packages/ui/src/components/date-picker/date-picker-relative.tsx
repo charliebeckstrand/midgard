@@ -9,7 +9,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/date-picker'
 import { Badge } from '../badge'
 import { Button } from '../button'
-import { DateInputResetContext, useDateInputResets } from '../date-input/context'
+import { DateInputResetContext, useDateInputResetScope } from '../date-input/context'
 import { DateTimePending } from '../date-time/date-time-pending'
 import { Field, Label } from '../fieldset'
 import { Icon } from '../icon'
@@ -45,7 +45,11 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 		ref,
 	} = props
 
-	const state = useDatePickerRelativeState(props)
+	// The custom Start and End pickers get no `name`, so the relative picker
+	// counts the resets of its own field for their typed fields.
+	const [resets, onReset] = useDateInputResetScope()
+
+	const state = useDatePickerRelativeState({ ...props, onReset })
 
 	const sheet = useDatePickerSheet(props.sheet)
 
@@ -54,10 +58,6 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 	const selectRange = intl.formatMessage(datePickerMessages.selectRange)
 
 	const customRange = intl.formatMessage(datePickerMessages.customRange)
-
-	// The custom Start and End pickers get no `name`, so the relative picker
-	// passes the reset count of its Form down to their typed fields.
-	const resets = useDateInputResets(props.name)
 
 	// Row count that splits the presets plus the trailing custom row into two
 	// balanced, column-major columns (see the `relative.list` recipe): the leading

@@ -8,7 +8,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/date-picker'
 import { Calendar } from '../calendar'
 import { DateInput } from '../date-input'
-import { DateInputResetContext, useDateInputResets } from '../date-input/context'
+import { DateInputResetContext, useDateInputResetScope } from '../date-input/context'
 import type { DatePickerBaseProps, DatePickerSingleProps } from './date-picker'
 import { DatePickerCalendarButton } from './date-picker-calendar-button'
 import { DatePickerContent } from './date-picker-content'
@@ -43,7 +43,11 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 
 	const intl = useIntl()
 
-	const state = useDatePickerState(props)
+	// The DateInput gets no `name`, so the picker counts the resets of its own
+	// field for it. A reset then drops the typed text, also when the value stays.
+	const [resets, onReset] = useDateInputResetScope()
+
+	const state = useDatePickerState({ ...props, onReset })
 
 	const {
 		triggerRef,
@@ -75,10 +79,6 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 	const setConsumerRef = useComposedRefs<HTMLButtonElement | HTMLInputElement>(ref)
 
 	const setInputRefs = useComposedRefs<HTMLInputElement>(inputRef, setConsumerRef)
-
-	// The DateInput gets no `name`, so the picker passes the reset count of its
-	// Form down. A reset then drops the typed text, also when the value stays.
-	const resets = useDateInputResets(props.name)
 
 	const sheet = useDatePickerSheet(props.sheet)
 

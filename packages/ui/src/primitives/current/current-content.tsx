@@ -229,9 +229,9 @@ export function CurrentContent({
 	if (!hold.present) return null
 
 	if (animation === false) {
-		// `MountHold` wraps only when the policy holds inactive panels: `active` gets
-		// the bare div, `always`/`lazy` get it inside an Activity that preserves
-		// state while hidden but tears down effects and defers re-rendering.
+		// `MountHold` adds the Activity only when the policy holds inactive panels:
+		// `always`/`lazy` get it, which preserves state while hidden but tears down
+		// effects and defers re-rendering. `active` gets no Activity.
 		return (
 			<MountHold hold={hold} name={`${slotPrefix}-content`}>
 				<div ref={ref} data-slot={slot} className={className} style={style} {...props}>

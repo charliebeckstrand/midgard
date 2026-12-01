@@ -74,8 +74,7 @@ export function ListboxPanel({
 			reference={reference}
 			floatingStyles={floatingStyles}
 			getFloatingProps={getFloatingProps}
-			focusContext={context}
-			focus="tab-order"
+			focus={{ context, mode: 'tab-order' }}
 			onExitComplete={flushPending}
 			className={cn(k.portal)}
 			tabIndex={-1}

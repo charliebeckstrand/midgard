@@ -229,12 +229,12 @@ export function DateInput({
 		verdict.clear()
 	}
 
-	// An external change or a form reset overrides any in-progress text. The
-	// hook keeps the last own commit, so it can tell an external change (a form
-	// reset, a calendar pick) apart from the echo of that commit.
+	// An external change or a reset from the picker that holds the field
+	// overrides any in-progress text. The hook keeps the last own commit, so it
+	// can tell an external change (a calendar pick) apart from the echo of that
+	// commit. A reset of the bound field goes through `onReset` above.
 	const recordCommit = useDateInputOverride({
 		date,
-		name,
 		editing: editingText !== null,
 		onOverride: dropEntry,
 	})
