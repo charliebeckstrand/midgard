@@ -1,7 +1,6 @@
 'use client'
 
-import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, type ReactNode, useRef, useState } from 'react'
+import { type ComponentProps, type ReactNode, useState } from 'react'
 import { ControlTargetsContext } from '../../components/control/context'
 import { Fieldset } from '../../components/fieldset'
 import { cn } from '../../core/cn'
@@ -11,7 +10,6 @@ import { createFormFieldTargets } from '../../primitives/form/form-field-targets
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import type { FormSubmitHandler, SubmitOutcome, ValidateOn, Validators } from './engine/types'
-import { useFormNativeLock } from './use-form-native-lock'
 import { useFormReducer } from './use-form-reducer'
 
 const messages = defineMessages({
@@ -179,13 +177,6 @@ export function Form<T extends Record<string, unknown>>({
 	// speaks again.
 	useA11yAnnouncements(formState.submitting ? intl.formatMessage(messages.submitting) : '')
 
-	// A native field reads no lock scope, so the form refuses its edits itself.
-	const formRef = useRef<HTMLFormElement>(null)
-
-	const setFormRef = useComposedRefs(formRef, ref)
-
-	useFormNativeLock(formRef, formState.submitting)
-
 	return (
 		<FormProvider
 			store={store}
@@ -197,7 +188,7 @@ export function Form<T extends Record<string, unknown>>({
 			targets={targets}
 		>
 			<form
-				ref={setFormRef}
+				ref={ref}
 				data-slot="form"
 				noValidate
 				onSubmit={handleSubmit}
@@ -205,8 +196,9 @@ export function Form<T extends Record<string, unknown>>({
 				className={cn('contents', className)}
 				{...props}
 			>
-				{/* The fieldset only cascades `disabled`. It has no legend, so `role="none"`
-				keeps it from an unnamed `group` around every form. */}
+				{/* The fieldset only cascades `disabled`, and its scope holds the bare
+				native fields of the form while a submit runs. It has no legend, so
+				`role="none"` keeps it from an unnamed `group` around every form. */}
 				<Fieldset role="none" disabled={disabled} className="contents">
 					<ControlTargetsContext value={targets}>{children}</ControlTargetsContext>
 				</Fieldset>
