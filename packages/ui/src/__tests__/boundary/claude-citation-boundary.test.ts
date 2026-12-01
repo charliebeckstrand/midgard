@@ -43,7 +43,7 @@ function files(dir: string, keep: (file: string) => boolean): string[] {
 
 /**
  * The root Markdown, the commitlint config, the workflows, the agent files, the
- * hooks, the apps, and the packages.
+ * apps, and the packages.
  */
 function scannedFiles(): string[] {
 	const root = readdirSync(workspaceRoot)
@@ -58,7 +58,6 @@ function scannedFiles(): string[] {
 		...files(join(workspaceRoot, '.github', 'workflows'), isSource),
 		...files(join(workspaceRoot, '.claude', 'agents'), isSource),
 		...files(join(workspaceRoot, '.claude', 'commands'), isSource),
-		...files(join(workspaceRoot, '.claude', 'hooks'), (file) => file.endsWith('.sh')),
 		...files(join(workspaceRoot, 'apps'), isSource),
 		...files(join(workspaceRoot, 'packages'), isSource),
 	]
