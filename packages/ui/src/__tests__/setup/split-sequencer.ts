@@ -4,11 +4,17 @@ import { BaseSequencer, type TestSpecification } from 'vitest/node'
 // The global setup `shard.ts` gives each test file the shard of the run. This
 // module holds no declaration of the context, so a config can import it.
 
-/** Orders two files by path, so that each shard sees the same order. */
+/**
+ * Orders two files by path, and two runs of one file by the name of the
+ * project, so that each shard sees the same order. A browser config runs one
+ * file in more than one instance, and each instance is a project.
+ */
 function byPath(a: TestSpecification, b: TestSpecification): number {
-	if (a.moduleId < b.moduleId) return -1
+	if (a.moduleId !== b.moduleId) return a.moduleId < b.moduleId ? -1 : 1
 
-	return a.moduleId > b.moduleId ? 1 : 0
+	if (a.project.name === b.project.name) return 0
+
+	return a.project.name < b.project.name ? -1 : 1
 }
 
 /**

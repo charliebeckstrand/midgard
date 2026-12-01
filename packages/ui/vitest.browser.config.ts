@@ -5,6 +5,7 @@ import { playwright } from '@vitest/browser-playwright'
 import type { Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 import type { BrowserCommand } from 'vitest/node'
+import { splitSequencer } from './src/__tests__/setup/split-sequencer.ts'
 import { assertions, budgets, CI, cleanup, coverage, reporters, sequence } from './vitest.base.ts'
 
 /**
@@ -593,7 +594,21 @@ export default defineConfig({
 		// dependency between files that share a page fails early rather than once
 		// a file moves. It could not land while clicks died at random after a
 		// drag. Since #1180 closed that, ten seeds pass.
-		sequence,
+		//
+		// The sequencer deals the files to the shards (`split-sequencer.ts`).
+		// The default shard of Vitest hashes the path of each file, so the two
+		// forced instances of a file always went to the same shard. The two runs
+		// of `focus-sweep` take about 50 s each, and the shard with them took
+		// about 1.6 times as long as the others. The sequencer deals the heavy
+		// files first, so the four runs of the two forced files below go to four
+		// shards.
+		sequence: {
+			...sequence,
+			sequencer: splitSequencer(
+				[],
+				['forced/focus-sweep.test.tsx', 'forced/forced-colors-indicators.test.tsx'],
+			),
+		},
 		// A run that does not pass prints the command that replays it, with its
 		// seed, its shard, and `COVERAGE` (`replayReporter` in `vitest.base.ts`).
 		// A replay with the seed alone runs another order, because the sequencer
