@@ -55,23 +55,26 @@ pnpm install --prefer-offline
 
 # The container ships Chromium builds for its own Playwright version, and the
 # pinned Playwright asks for other build numbers. Link each missing build
-# number to the shipped build of the same browser.
+# number to the shipped build of the same browser. Skip this step when the
+# browser folder does not exist.
 browsers_dir="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
-node -e '
-  const { createRequire } = require("node:module")
-  const path = require("node:path")
-  const req = createRequire(require.resolve("playwright/package.json", { paths: ["packages/ui"] }))
-  const core = path.dirname(req.resolve("playwright-core/package.json"))
-  for (const b of require(path.join(core, "browsers.json")).browsers) {
-    if (b.name.startsWith("chromium")) console.log(b.name.replaceAll("-", "_"), b.revision)
-  }
-' | while read -r browser revision; do
-  [ -e "$browsers_dir/$browser-$revision" ] && continue
-  shipped=$(find "$browsers_dir" -maxdepth 1 -type d -name "$browser-[0-9]*" | sort -V | tail -n 1)
-  if [ -n "$shipped" ]; then
-    ln -sfn "$shipped" "$browsers_dir/$browser-$revision"
-  fi
-done
+if [ -d "$browsers_dir" ]; then
+  node -e '
+    const { createRequire } = require("node:module")
+    const path = require("node:path")
+    const req = createRequire(require.resolve("playwright/package.json", { paths: ["packages/ui"] }))
+    const core = path.dirname(req.resolve("playwright-core/package.json"))
+    for (const b of require(path.join(core, "browsers.json")).browsers) {
+      if (b.name.startsWith("chromium")) console.log(b.name.replaceAll("-", "_"), b.revision)
+    }
+  ' | while read -r browser revision; do
+    [ -e "$browsers_dir/$browser-$revision" ] && continue
+    shipped=$(find "$browsers_dir" -maxdepth 1 -type d -name "$browser-[0-9]*" | sort -V | tail -n 1)
+    if [ -n "$shipped" ]; then
+      ln -sfn "$shipped" "$browsers_dir/$browser-$revision"
+    fi
+  done
+fi
 
 # Warm the turbo cache, then Vitest, in one detached background chain.
 # The pre-push gate runs check-types and test:changed, and test:changed
