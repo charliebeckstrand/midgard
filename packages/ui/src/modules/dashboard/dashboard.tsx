@@ -21,7 +21,6 @@ import {
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useControllable } from '../../hooks/use-controllable'
-import { useDragCursor } from '../../hooks/use-drag-cursor'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { useResizeObserver } from '../../hooks/use-resize-observer'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -562,16 +561,6 @@ export function Dashboard({
 	const readEditable = () => store.getView().editable
 
 	const editable = useSyncExternalStore(store.subscribe, readEditable, readEditable)
-
-	// The store gesture owns the drag. The dnd-kit drag of a tile can outlive the
-	// gesture after an edit exit, and the tile can unmount before the drag ends.
-	const readDragging = () => store.getState().gesture?.kind === 'drag'
-
-	const dragging = useSyncExternalStore(store.subscribe, readDragging, readDragging)
-
-	// dnd-kit sets no cursor, so the element under the pointer sets it. The rule
-	// holds the closed hand on the whole page until the drop or the cancel.
-	useDragCursor(dragging)
 
 	// A gesture needs edit mode and no lock, and its listeners outlive the
 	// splitter and the board. So an edit exit, a lock, or an unmount ends a live

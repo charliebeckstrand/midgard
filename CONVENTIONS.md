@@ -72,7 +72,7 @@ Side behavior, such as a preload or a pause on hover, keeps the default.
 |---|---|---|
 | A horizontal arrow key that steps through the reading order, which swaps in RTL | `logicalArrowKey` in `hooks/a11y/logical-arrow.ts`; `useA11yRoving` applies it | `logical-arrow-boundary.test.ts` |
 | The cursor for the span of a drag | `hooks/use-drag-cursor.ts` (`useDragCursor`, `useDragCursorHold`, `holdDragCursor`) | `drag-cursor-boundary.test.ts` |
-| A keyboard reorder: the APG lift. dnd-kit moves an item only for the pointer, so each `useSortableSensors` call passes `keyboard: false` | `useKeyboardLifted` in `hooks/use-keyboard-lifted.ts` | `drag-keyboard-boundary.test.ts` |
+| A keyboard reorder: the APG lift. dnd-kit moves an item only for the pointer, so each `useSortableContext` call passes `keyboard: 'lift'` | `useKeyboardLifted` in `hooks/use-keyboard-lifted.ts` | `drag-keyboard-boundary.test.ts` |
 | The Escape that cancels a live gesture, which holds the top of the dismiss stack | `claimEscape` in `utilities/dismiss-layers.ts` | `drag-keyboard-boundary.test.ts` |
 | The grab cursors of a surface that the reader drags | `hannou.grab` in `recipes/kiso/hannou/cursor.ts` | `grab-cursor-boundary.test.ts` |
 | A gap between the hosts of a hit area that is also the touch gap of each `TouchTarget` | The `touch-gap-x`, `touch-gap-y`, and `touch-gap` utilities in `core/touch/gap.ts` write the gap and `--touch-target-gap-*` from one stop. A container whose hosts have padding around them writes the two apart | `touch-gap.test.ts` |

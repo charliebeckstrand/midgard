@@ -117,7 +117,6 @@ export function GridReorderRegion<T>({
 		<DndContext
 			{...contextProps}
 			id={dndId}
-			sensors={contextProps.sensors}
 			modifiers={mode === 'row' ? ROW_REORDER_MODIFIERS : REORDER_MODIFIERS}
 			autoScroll={mode === 'row' ? ROW_REORDER_AUTO_SCROLL : REORDER_AUTO_SCROLL}
 		>
