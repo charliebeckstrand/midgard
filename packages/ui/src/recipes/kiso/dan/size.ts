@@ -227,12 +227,18 @@ export const size = {
 		 */
 		touch: 'pointer-coarse:density-w-[70,70,77,84,84]',
 		/**
-		 * The height of the header row and of each day row of a calendar skeleton:
-		 * the height of a button at each step of the calendar.
+		 * The height of the header row of a calendar skeleton: the height of a
+		 * button at each step of the calendar.
 		 */
 		row: 'density-h-[8,8,9.5,11,11]',
-		/** The height of each day row of a calendar skeleton on a coarse pointer: the side of a cell. */
-		cell: 'pointer-coarse:density-h-[10,10,11,12,12]',
+		/**
+		 * The height of a day row of a calendar, in `--ui-calendar-day`: the height
+		 * of a button at each step. The day grid and the rows of the skeleton read
+		 * it.
+		 */
+		day: 'density-set-[8,8,9.5,11,11]/[--ui-calendar-day]',
+		/** The height of a day row of a calendar on a coarse pointer, in `--ui-calendar-day`: the side of a cell. */
+		cell: 'pointer-coarse:density-set-[10,10,11,12,12]/[--ui-calendar-day]',
 	},
 	toast: {
 		/**

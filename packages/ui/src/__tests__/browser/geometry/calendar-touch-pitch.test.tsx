@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Calendar, CalendarSkeleton } from '../../../components/calendar'
+import { scale } from '../../../recipes/kata/calendar'
 import { Box } from '../../../structure/box'
 import { getSlot, present, renderUI } from '../../helpers'
 
@@ -14,6 +15,9 @@ const FLOOR = 44
 
 /** A month that spans six weeks, the tallest month a calendar draws. */
 const MONTH = new Date(2026, 4, 15)
+
+/** A month that spans four weeks in `en-US`: February 2026 starts on a Sunday. */
+const SHORT_MONTH = new Date(2026, 1, 15)
 
 /** Each option of the first listbox in `root`. */
 function options(root: HTMLElement) {
@@ -80,5 +84,25 @@ describe('the days of Calendar on a fine pointer and in a scope', () => {
 		const [day] = options(renderUI(<Calendar size="md" defaultValue={MONTH} />).container)
 
 		expect(present(day, 'a day').getBoundingClientRect().width).toBeLessThan(FLOOR - 0.5)
+	})
+
+	it.each(scale)('gives a month of four weeks the box of a month of six weeks at %s', (size) => {
+		const tall = getSlot(
+			renderUI(<Calendar size={size} defaultValue={MONTH} />).container,
+			'calendar',
+		)
+
+		const short = getSlot(
+			renderUI(<Calendar size={size} defaultValue={SHORT_MONTH} />).container,
+			'calendar',
+		)
+
+		expect(options(short)).toHaveLength(28)
+
+		const a = tall.getBoundingClientRect()
+
+		const b = short.getBoundingClientRect()
+
+		expect([b.width, b.height]).toEqual([a.width, a.height])
 	})
 })
