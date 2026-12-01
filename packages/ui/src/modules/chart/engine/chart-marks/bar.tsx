@@ -19,10 +19,9 @@ import type { BarMark, BarValueLabel } from '../chart-geometry/bar'
 import { BAR_GROW, BAR_SHRINK, barGrow, barGrowDelay, cellReveal, cellSteps } from '../chart-motion'
 import type { ChartOrientation } from '../chart-orientation'
 import { TrackTile, textureClass, textureStyle } from '../chart-pattern-defs'
-import { seriesGroupClass, spotClass } from '../chart-series'
+import { seriesGroupClass } from '../chart-series'
 import { ChartLabelText } from '../chart-value-labels'
 import { useChartMarkEmphasis, useChartMarkLit } from '../context'
-import { useChartSpot } from '../use-chart-spot'
 import type { ChartTexture } from '../use-chart-texture'
 
 /** Props for {@link ChartBarMarks}. @internal */
@@ -148,9 +147,13 @@ type ChartBarSeriesProps = {
 	textureActive: boolean
 }
 
-/** One series of plain-SVG bars: the series path and the spot of its lit bars ({@link useChartSpot}). @internal */
+/**
+ * One series of plain-SVG bars: the series path and the spot of its lit bars.
+ * The spot draws the lit bars again at full strength over the receded series,
+ * and only while the series recedes. @internal
+ */
 function ChartBarSeries({ d, overlay, dimmed, paint, tile, textureActive }: ChartBarSeriesProps) {
-	const spot = useChartSpot(overlay, dimmed)
+	const spot = dimmed ? overlay : null
 
 	return (
 		<g data-slot="chart-bar-series">
@@ -168,7 +171,7 @@ function ChartBarSeries({ d, overlay, dimmed, paint, tile, textureActive }: Char
 					d={spot}
 					fill={paint && rawColor(paint)}
 					style={textureStyle(tile)}
-					className={cn(barClass(paint, false, textureActive, tile), spotClass(dimmed))}
+					className={barClass(paint, false, textureActive, tile)}
 				/>
 			)}
 		</g>

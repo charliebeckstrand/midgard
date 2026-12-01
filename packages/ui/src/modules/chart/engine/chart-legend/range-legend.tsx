@@ -331,8 +331,8 @@ function RangeScaleLabels({
 	slot,
 }: RangeScaleLabelsProps) {
 	const endpoint = cn(
-		'tabular-nums leading-none transition-opacity',
-		probe !== null && 'opacity-30',
+		'tabular-nums leading-none transition-colors',
+		probe !== null && 'text-zinc-500/30 dark:text-zinc-400/30',
 	)
 
 	return (

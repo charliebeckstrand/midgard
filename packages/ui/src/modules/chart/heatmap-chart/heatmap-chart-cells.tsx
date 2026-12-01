@@ -22,13 +22,13 @@ export const NO_DATA_FILL = 'fill-zinc-100 dark:fill-zinc-800'
 export const NO_DATA_TEXT = 'text-zinc-200 dark:text-zinc-700'
 
 /**
- * The color transition of a cell under `animate`: the fill, and the opacity of
- * the legend probe's dim. The reveal and a later data change crossfade every
+ * The color transition of a cell under `animate`: the fill. The legend probe's
+ * dim takes effect at once (CONVENTIONS §5.14). The reveal and a later data change crossfade every
  * cell at once, in the tempo of the map's region wash, because the two
  * sequential-color charts fill in the same way. `motion-reduce` drops it, so a
  * reader who asked for reduced motion sees each color at once. @internal
  */
-const WASH_CLASS = 'transition-[fill,opacity] duration-400 ease-out motion-reduce:transition-none'
+const WASH_CLASS = 'transition-[fill] duration-400 ease-out motion-reduce:transition-none'
 
 /**
  * Where the color wash of an animated heatmap stands. A static heatmap is

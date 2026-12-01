@@ -31,8 +31,9 @@ const MARK = "inline-block text-blue-600 dark:text-blue-500 before:me-1.5 before
  * The link from a heading or a name of a page to its own element, such as the
  * "Playground" heading to `#playground`.
  *
- * A blue `#` mark comes before the text, at half opacity. On keyboard focus and
- * on hover, the mark fades to full opacity. The mark shows the focus, in place
+ * A blue `#` mark comes before the text, in a faint blue. On keyboard focus and
+ * on hover, the mark changes to the full blue. The color changes, not the
+ * opacity, because the mark rests in view (CONVENTIONS §5.14). The mark shows the focus, in place
  * of the focus ring of the library. A click focus does not change the mark.
  *
  * With `reveal`, the mark shows only on keyboard focus and on hover. The mark
@@ -52,8 +53,9 @@ export function HashAnchor({ to, reveal = false, children }: HashAnchorProps) {
 				aria-hidden
 				className={cn(
 					MARK,
-					'opacity-50 group-hover:opacity-100 group-focus-visible:opacity-100',
-					ugoki.css.opacity,
+					'text-blue-600/50 group-hover:text-blue-600 group-focus-visible:text-blue-600',
+					'dark:text-blue-500/50 dark:group-hover:text-blue-500 dark:group-focus-visible:text-blue-500',
+					ugoki.css.color,
 					ugoki.css.duration,
 				)}
 			/>

@@ -26,8 +26,8 @@ const expectFills = vi.defineHelper(
 		expect(fills).toHaveLength(count)
 
 		for (const fill of fills) {
-			if (receded) expect(fill).toHaveClass('opacity-40')
-			else expect(fill).not.toHaveClass('opacity-40')
+			if (receded) expect(fill).toHaveClass('text-current/40')
+			else expect(fill).not.toHaveClass('text-current/40')
 		}
 
 		return fills
@@ -144,13 +144,13 @@ describe('Rating', () => {
 
 		const fill = () => allBySlot(container, 'rating-fill')[0]
 
-		expect(fill()).not.toHaveClass('opacity-40')
+		expect(fill()).not.toHaveClass('text-current/40')
 
 		// At a score of one this is the only filled star, so without the recede
 		// nothing on the row answers the pointer.
 		await user.hover(allBySlot(container, 'rating-star')[0] as HTMLElement)
 
-		expect(fill()).toHaveClass('opacity-40')
+		expect(fill()).toHaveClass('text-current/40')
 	})
 
 	it('previews rather than recedes on a star that would set a score', async () => {
@@ -266,7 +266,7 @@ describe('Rating', () => {
 
 		await user.hover(allBySlot(container, 'rating-star')[0] as HTMLElement)
 
-		expect(allBySlot(container, 'rating-fill')[0]).not.toHaveClass('opacity-40')
+		expect(allBySlot(container, 'rating-fill')[0]).not.toHaveClass('text-current/40')
 	})
 
 	it('keeps the score when clearable is off', async () => {

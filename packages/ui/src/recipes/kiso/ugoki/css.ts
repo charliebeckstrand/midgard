@@ -10,6 +10,8 @@
 
 export const css = {
 	opacity: 'motion-safe:transition-opacity',
+	/** A resting element that eases its color, in place of its opacity (CONVENTIONS §5.14). */
+	color: 'motion-safe:transition-colors',
 	transform: 'motion-safe:transition-transform',
 	/**
 	 * A box resizing between two fixed sizes: the drawer's `half` ↔ `full`, not a

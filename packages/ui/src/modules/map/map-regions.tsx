@@ -17,7 +17,6 @@ import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/map'
 import { clickPress } from '../chart/engine/chart-press'
 import type { ChartPress } from '../chart/engine/types'
-import { useChartSpot } from '../chart/engine/use-chart-spot'
 import { useChartSweep, type WashDelay } from '../chart/engine/use-chart-sweep'
 import {
 	MapZoomScaleContext,
@@ -405,17 +404,8 @@ export const MapRegions = memo(function MapRegions({
 		[categories, patternBase, hidden, revealed, animate, clickable],
 	)
 
-	// With no recede, the layer never dims, and the spots below stay `null`, so no
-	// lit copy renders.
+	// With no recede, the layer never dims, and no lit copy renders.
 	const receded = recede && (pointed !== null || emphasis !== null)
-
-	// The lit copies keep their emphasis while a lift fades the layer back up, so
-	// a lit region never drops to the dim on its way ({@link useChartSpot}).
-	const litPointed = useChartSpot(pointed, receded)
-
-	// The spot seeds its held state with the first value, so a plat that does not
-	// recede passes no emphasis. A controlled emphasis at mount then lights nothing.
-	const litEmphasis = useChartSpot(recede ? emphasis : null, receded)
 
 	// One path for every ring: the ring takes no fill, so the outlines of two
 	// neighbors stroke their shared border twice in one ink, which does not show.
@@ -458,9 +448,8 @@ export const MapRegions = memo(function MapRegions({
 			</g>
 
 			<MapRegionsLit
-				pointed={litPointed}
-				emphasis={litEmphasis}
-				receded={receded}
+				pointed={receded ? pointed : null}
+				emphasis={receded ? emphasis : null}
 				paths={paths}
 				regionCategory={regionCategory}
 				paints={paints}

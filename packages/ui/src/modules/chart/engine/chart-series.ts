@@ -4,7 +4,6 @@
  * `chart-color` namespace.
  */
 
-import { cn } from '../../../core/cn'
 import type { ChartColorSlot } from '../../../recipes/kata/chart'
 import { parseNumeric } from '../../../utilities/parse-numeric'
 import type { ChartValueAxisId } from './chart-axes/schema'
@@ -14,11 +13,8 @@ import type { ChartReadout, DataKey } from './types'
 /** The em-dash a readout shows where a datum is non-finite. @internal */
 export const READOUT_GAP = '—'
 
-/** The classes of a mark at full strength. @internal */
-const LIT_CLASS = cn('transition-opacity')
-
 /** The classes of a mark that recedes behind an emphasis. @internal */
-const RECEDED_CLASS = cn('transition-opacity', 'opacity-25')
+const RECEDED_CLASS = 'opacity-25'
 
 /**
  * The recede classes of a mark: a series group, a slice, a bar, a heatmap cell,
@@ -26,31 +22,13 @@ const RECEDED_CLASS = cn('transition-opacity', 'opacity-25')
  * group wrapper of an animated mark, so the inline motion opacity of the mark
  * still composes over it. This is the one home of the recede class.
  *
+ * The recede and its lift take effect at once. A mark rests in view, so it does
+ * not fade its opacity (CONVENTIONS §5.14).
+ *
  * @internal
  */
 export function seriesGroupClass(dimmed: boolean | undefined): string {
-	return dimmed ? RECEDED_CLASS : LIT_CLASS
-}
-
-/** The classes of a spot that draws over its receded series. @internal */
-const SPOT_CLASS = cn('transition-[visibility]')
-
-/** The classes of a spot that the lift of its series leaves behind. @internal */
-const SPOT_LEFT_CLASS = cn('transition-[visibility]', 'invisible')
-
-/**
- * The classes of a spot: the lit marks that a static renderer draws again over
- * its receded series (`useChartSpot`). When the recede lifts, the spot
- * stays visible for the duration of the opacity transition of
- * {@link seriesGroupClass}, and then hides.
- *
- * @remarks A transition from `visible` to `hidden` holds `visible` until it
- * ends. The two transitions use the same duration and the same easing.
- * @param dimmed - Whether the series under the spot recedes.
- * @internal
- */
-export function spotClass(dimmed: boolean): string {
-	return dimmed ? SPOT_CLASS : SPOT_LEFT_CLASS
+	return dimmed ? RECEDED_CLASS : ''
 }
 
 /**

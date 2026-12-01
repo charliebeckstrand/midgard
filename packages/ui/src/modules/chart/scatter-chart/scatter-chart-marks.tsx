@@ -11,9 +11,8 @@ import { type ChartPaint, fillClass, rawColor } from '../engine/chart-color/pain
 import { BUBBLE_FILL_OPACITY, MARKER_RADIUS, MARKER_RING_WIDTH } from '../engine/chart-constants'
 import { type ScatterMark, scatterDiscLayers } from '../engine/chart-geometry/scatter'
 import { POINT_POP, POINT_UNPOP } from '../engine/chart-motion'
-import { seriesGroupClass, spotClass } from '../engine/chart-series'
+import { seriesGroupClass } from '../engine/chart-series'
 import { useChartMarkEmphasis } from '../engine/context'
-import { useChartSpot } from '../engine/use-chart-spot'
 
 /**
  * The opacity a receded disc fades to: the numeric twin of the `opacity-25`
@@ -174,9 +173,13 @@ type ScatterDiscSeriesProps = {
 	paint: ChartPaint
 }
 
-/** One plain scatter series: its disc layers and the spot of its pointed disc ({@link useChartSpot}). @internal */
+/**
+ * One plain scatter series: its disc layers and the spot of its pointed disc.
+ * The spot draws the pointed disc again at full strength over the receded
+ * series, and only while the series recedes. @internal
+ */
 function ScatterDiscSeries({ layers, spot, dimmed, paint }: ScatterDiscSeriesProps) {
-	const held = useChartSpot(spot, dimmed)
+	const lit = dimmed ? spot : null
 
 	const props = markProps(paint, false)
 
@@ -192,16 +195,7 @@ function ScatterDiscSeries({ layers, spot, dimmed, paint }: ScatterDiscSeriesPro
 				/>
 			))}
 
-			{held && (
-				<circle
-					data-slot="chart-scatter-point"
-					cx={held.x}
-					cy={held.y}
-					r={held.r}
-					{...props}
-					className={cn(props.className, spotClass(dimmed))}
-				/>
-			)}
+			{lit && <circle data-slot="chart-scatter-point" cx={lit.x} cy={lit.y} r={lit.r} {...props} />}
 		</g>
 	)
 }

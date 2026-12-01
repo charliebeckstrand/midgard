@@ -267,7 +267,7 @@ describe('ScatterChart', () => {
 		expect(receded()).toEqual([false, false])
 	})
 
-	it('keeps the pointed disc lit while the cloud fades back up', () => {
+	it('drops the pointed disc at once when the cloud lifts', () => {
 		const { container } = renderUI(scatter({ 'aria-label': 'Stops' }))
 
 		const hit = getSlot(container, 'chart-hit')
@@ -279,9 +279,7 @@ describe('ScatterChart', () => {
 
 		fireEvent.pointerOver(hit, at)
 
-		const [spot] = points(container)
-
-		expect(spot?.getAttribute('class')).not.toContain('invisible')
+		expect(points(container)).toHaveLength(1)
 
 		fireEvent.pointerOut(hit, at)
 
@@ -289,10 +287,8 @@ describe('ScatterChart', () => {
 			CHART_RECEDE,
 		)
 
-		// The disc stays drawn over the lift and hides when the fade ends.
-		expect(points(container)).toEqual([spot])
-
-		expect(spot?.getAttribute('class')).toContain('invisible')
+		// The cloud is at full strength at once (CONVENTIONS §5.14), so no spot stays.
+		expect(points(container)).toEqual([])
 	})
 
 	it('pins the readout to a click under trigger click, ignoring hover', () => {

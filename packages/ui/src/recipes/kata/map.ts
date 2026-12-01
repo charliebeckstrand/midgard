@@ -292,11 +292,10 @@ export const k = {
 	 * A mark group's response to emphasis: the legend's focused group, or the
 	 * pointed mark on the map itself. Everything outside it dims, and the
 	 * emphasized mark holds. On a wrapper (an overlay's, or the whole region
-	 * layer's recede group), so motion's inline opacity composes. A county atlas
-	 * also fades as one transition, never one per path. Thousands of simultaneous
-	 * opacity transitions made a legend focus miss frames.
+	 * layer's recede group), so motion's inline opacity composes. The dim takes
+	 * effect at once, because the group rests in view (CONVENTIONS §5.14).
 	 */
-	group: (dimmed: boolean) => ['transition-opacity', dimmed ? 'opacity-25' : ''],
+	group: (dimmed: boolean) => [dimmed ? 'opacity-25' : ''],
 	/**
 	 * The touch posture of the plot: the root of a readout surface, from `zu`, so
 	 * a hold on a map and on a chart selects no text and opens no callout.

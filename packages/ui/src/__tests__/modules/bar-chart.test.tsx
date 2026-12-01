@@ -1128,10 +1128,10 @@ describe('BarChart', () => {
 		expect(spots(container).map((spot) => subpathCount(spot.getAttribute('d')))).toEqual([1, 1])
 	})
 
-	it('keeps a cleared selection lit while the rest fade back up', () => {
+	it('drops the spot of a cleared selection at once, with the lift', () => {
 		const { container, rerender } = renderUI(chart({ selectedCategories: ['Q2'] }))
 
-		const before = spots(container).map((spot) => spot.getAttribute('d'))
+		expect(spots(container).length).toBeGreaterThan(0)
 
 		rerender(chart({ selectedCategories: [] }))
 
@@ -1139,12 +1139,8 @@ describe('BarChart', () => {
 			expect(series.getAttribute('class')).not.toContain(CHART_RECEDE)
 		}
 
-		// The Q2 bars stay drawn over the lift and hide when the fade ends.
-		expect(spots(container).map((spot) => spot.getAttribute('d'))).toEqual(before)
-
-		for (const spot of spots(container)) {
-			expect(spot.getAttribute('class')).toContain('invisible')
-		}
+		// The series is at full strength at once (CONVENTIONS §5.14), so no spot stays.
+		expect(spots(container)).toEqual([])
 	})
 
 	it('moves a held selection at once, with no trail of the old bar', () => {
@@ -1157,10 +1153,6 @@ describe('BarChart', () => {
 		const q3 = spots(container)
 
 		expect(q3.map((spot) => spot.getAttribute('d'))).not.toEqual(q2)
-
-		for (const spot of q3) {
-			expect(spot.getAttribute('class')).not.toContain('invisible')
-		}
 	})
 
 	it('selects nothing for an empty list', () => {

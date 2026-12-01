@@ -767,7 +767,7 @@ describe('HeatmapChart animate', () => {
 	/** Whether each cell, in order, carries the wash transition. */
 	const washed = (container: HTMLElement) =>
 		cellRects(container).map(
-			(rect) => rect.getAttribute('class')?.includes('transition-[fill,opacity]') ?? false,
+			(rect) => rect.getAttribute('class')?.includes('transition-[fill]') ?? false,
 		)
 
 	it('takes no transition on a static heatmap', () => {
