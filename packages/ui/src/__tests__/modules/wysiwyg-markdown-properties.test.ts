@@ -74,11 +74,8 @@ const markSet = fc
 /**
  * A text node with its marks, as Markdown can write it.
  *
- * CommonMark does not count a delimiter that has punctuation on its inner side
- * and a letter on its outer side, such as the delimiters of `*`a`*b` and of
- * `**a.**b`. Thus the text of an emphasis mark starts and ends with a letter
- * and has a space on each side, and it holds no code mark. The reader also
- * does not read `***a* b *c***` correctly, so a node takes one emphasis mark.
+ * A node takes one emphasis mark. The reader does not read some emphasis
+ * spans in others, such as the spans of `**.*a*a**` and of `**a *a*a**`.
  *
  * The reader does not find the text of a link that holds a code span with a
  * backtick in it, so the code in a link holds no backtick. A `]` in the code
@@ -87,13 +84,6 @@ const markSet = fc
  */
 function textNode(content: string, set: readonly Mark[]): Node {
 	const has = (type: (typeof marks)[keyof typeof marks]) => set.some((mark) => mark.type === type)
-
-	if (EMPHASIS.some(has)) {
-		return schema.text(
-			` a${content}a `,
-			set.filter((mark) => mark.type !== marks.code),
-		)
-	}
 
 	if (has(marks.link) && has(marks.code)) {
 		return schema.text(content.replace(/[`\]]/g, '') || 'a', set)
