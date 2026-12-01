@@ -2,6 +2,8 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
+import { useStableValue } from '../../../hooks/use-stable-value'
+import { sameMembers } from '../../../utilities/same-elements'
 
 /** What {@link useLaidOutHidden} gives a chart. @internal */
 export type LaidOutHidden = {
@@ -53,7 +55,9 @@ export function useLaidOutHidden(
 	const holds = Boolean(animate) && !still
 
 	// The hidden series whose exit has not landed.
-	const [held, setHeld] = useState(NONE)
+	const [heldState, setHeld] = useState(NONE)
+
+	let held = heldState
 
 	// The inputs of the last render, to find each series that a toggle hides. A
 	// chart that holds nothing keeps no set, so a toggle does not render the
@@ -62,15 +66,17 @@ export function useLaidOutHidden(
 
 	const [seen, setSeen] = useState({ hidden: tracked, generation })
 
-	// A set during render replaces this render at once.
+	// A set during render replaces this render at once. This render reads the
+	// new held set too, so no part of it lays out the toggle before the hold.
 	if (seen.hidden !== tracked || seen.generation !== generation) {
-		setSeen({ hidden: tracked, generation })
-
-		setHeld(
+		held =
 			tracked === null || seen.hidden === null || seen.generation !== generation
 				? NONE
-				: nextHeld(held, seen.hidden, tracked),
-		)
+				: nextHeld(heldState, seen.hidden, tracked)
+
+		setSeen({ hidden: tracked, generation })
+
+		setHeld(held)
 	}
 
 	const land = useCallback(
@@ -89,10 +95,14 @@ export function useLaidOutHidden(
 		[],
 	)
 
-	const laid = useMemo(
+	const left = useMemo(
 		() => (held.size === 0 ? hidden : new Set([...hidden].filter((index) => !held.has(index)))),
 		[hidden, held],
 	)
+
+	// Held by content, so a hide that the hold keeps out of the layout hands the
+	// chart body the set it already lays out, and the body runs no geometry.
+	const laid = useStableValue(left, sameMembers)
 
 	return { laid, land }
 }
