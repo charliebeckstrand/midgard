@@ -142,9 +142,13 @@ function stepCategory(targets: ChartFocusTargets, from: number, dir: 1 | -1): nu
  * What a cursor step lands on: the reference line it parks on, or the hover
  * index and the series that it writes. @internal
  */
-type ChartCursorRead =
-	| { reference: number }
-	| { index: number; series: number | null; stop: number }
+type ChartCursorRead = { reference: number } | ChartCursorPoint
+
+/**
+ * A data point under the cursor: the hover index and the series that the cursor
+ * writes, and the place of its stop in its category. @internal
+ */
+export type ChartCursorPoint = { index: number; series: number | null; stop: number }
 
 /** Whether a reference index names a live (finite) reference stop. @internal */
 function isReferenceStop(
@@ -473,6 +477,8 @@ type ChartKeyboard = {
 	tabStop: PlotTabStopProps | null
 	/** The reference line that the cursor parks on, or `null` off a live rule. */
 	reference: number | null
+	/** The data point that the cursor sits on, or `null` off a point. */
+	point: ChartCursorPoint | null
 }
 
 /**
@@ -513,7 +519,9 @@ type ChartKeyboard = {
  * The tab stop is `null` when navigation is off or the chart carries no value
  * point, leaving the region the plain `role="img"` it was. The reference is the
  * rule that the cursor parks on, which recedes the marks. It reads from the
- * cursor, so it goes with the rule or the cursor in the same render.
+ * cursor, so it goes with the rule or the cursor in the same render. The point
+ * is the data point that the cursor sits on, which the frame reads to speak the
+ * result of a pick.
  *
  * @param targets - The per-category anchor points and reference stops to navigate, or `undefined` on a chart with none.
  * @param orientation - Which screen axis the value runs along, so the arrows map to the right axes and steps sort in screen order.
@@ -636,6 +644,12 @@ export function useChartKeyboard(
 		if (stop !== null) reanchor(stop.live)
 	}, [stop])
 
+	// The data point under the cursor. A cursor on a rule has no anchor.
+	const held =
+		active && stop?.anchor && targets
+			? { index: cursorIndex(stop.live, targets), series: stop.series, stop: stop.live.value }
+			: null
+
 	const { leave, onBlur } = usePlotTabStop(cursor !== null, () => applyCursor(null))
 
 	// Reports what a key moved the cursor onto. A band step slides a parked rule
@@ -660,9 +674,7 @@ export function useChartKeyboard(
 
 		event.preventDefault()
 
-		if (stop?.anchor && targets) {
-			onActivate(cursorIndex(stop.live, targets), KEY_PRESS, stop.live.value)
-		}
+		if (held !== null) onActivate(held.index, KEY_PRESS, held.stop)
 	}
 
 	const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -701,5 +713,6 @@ export function useChartKeyboard(
 		// The rule is read from the clamped cursor, so it goes in the same render as
 		// the rule or the cursor, and no copy of it can outlive either.
 		reference: active ? cursorRule(live, targets) : null,
+		point: held,
 	}
 }

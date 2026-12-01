@@ -80,36 +80,3 @@ export const mapZoomMessage: TypedMessageDescriptor<{ scale: number }> = defineM
 	description:
 		'Spoken when a key or a zoom button zooms a map in or out, with the zoom as a percent of the fit, such as "Zoom 150%".',
 })
-
-/**
- * The text of a region or a mark that the map holds selected, such as "Ohio,
- * 12 stores, selected". The keyboard cursor speaks it on a step onto the stop,
- * and after a pick selects the stop. The data table names the row of the stop
- * with it. It takes the `readout` of the stop, or the name of the row.
- *
- * @internal
- */
-export const mapSelectedStopMessage: TypedMessageDescriptor<{ readout: string }> = defineMessage<{
-	readout: string
-}>({
-	id: 'ui.map.selectedStop',
-	defaultMessage: '{readout}, selected',
-	description:
-		'The text of a region or a mark of a map that the map holds selected. A screen reader hears it as the keyboard cursor moves onto it or a pick selects it, such as "Ohio, 12 stores, selected". It also names the row of the data table, such as "Ohio, selected".',
-})
-
-/**
- * What the keyboard cursor speaks after a pick removes the stop from the
- * selection, such as "Ohio, 12 stores, not selected". It takes the `readout` of
- * the stop.
- *
- * @internal
- */
-export const mapUnselectedStopMessage: TypedMessageDescriptor<{ readout: string }> = defineMessage<{
-	readout: string
-}>({
-	id: 'ui.map.unselectedStop',
-	defaultMessage: '{readout}, not selected',
-	description:
-		'What a screen reader hears after a pick on a map removes a region or a mark from the selection, such as "Ohio, 12 stores, not selected".',
-})

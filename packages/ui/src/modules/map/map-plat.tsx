@@ -13,6 +13,7 @@ import {
 	useState,
 } from 'react'
 import { useMeasuredWidth } from '../../hooks/use-measured-width'
+import { selectedText } from '../../hooks/use-plot-pick-speech'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
@@ -69,7 +70,7 @@ import type {
 import { MapChrome } from './map-chrome'
 import { MapFrame, MapPlotRegion } from './map-frame'
 import { MapLegendRegion } from './map-legend-region'
-import { mapMessages, mapSelectedStopMessage } from './map-messages'
+import { mapMessages } from './map-messages'
 import { MapRegions } from './map-regions'
 import { MapTable } from './map-table'
 import {
@@ -1699,9 +1700,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		(target: MapHoverTarget) => {
 			const readout = describeStop(target)
 
-			return readout !== null && isStopSelected(target)
-				? intl.formatMessage(mapSelectedStopMessage, { readout })
-				: readout
+			return readout === null ? null : selectedText(intl, readout, isStopSelected(target))
 		},
 		[describeStop, isStopSelected, intl],
 	)
