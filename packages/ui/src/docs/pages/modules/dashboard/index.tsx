@@ -7,12 +7,7 @@ import Query from './query.tsx'
 export default function DashboardPage() {
 	return (
 		<>
-			<ExamplePlayground
-				of={DashboardPlayground}
-				api={api}
-				omit={['columns', 'titleLevel']}
-				box="surface"
-			/>
+			<ExamplePlayground of={DashboardPlayground} api={api} omit={['columns']} box="surface" />
 			<Example of={Query} box="surface" />
 			<Example of={BuildAndSave} box="surface" />
 			<ApiTable api={api} />

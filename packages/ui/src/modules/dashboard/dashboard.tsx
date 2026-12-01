@@ -28,7 +28,6 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useControlLock } from '../../primitives/control/context'
 import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
 import { k } from '../../recipes/kata/dashboard'
-import type { HeadingLevel } from '../../recipes/kata/heading'
 import type { AccessibleName } from '../../types/accessible-name'
 import { flattenFragments, isElementOfType } from '../../utilities/children'
 import type { QueryGroup } from '../query/engine/types'
@@ -37,7 +36,6 @@ import {
 	DashboardActionsContext,
 	DashboardStoreContext,
 	DashboardTileRankContext,
-	DashboardTitleLevelContext,
 	useDashboardWidgets,
 } from './context'
 import { firstPaintRules } from './dashboard-first-paint'
@@ -267,15 +265,6 @@ export type DashboardProps = AccessibleName &
 		 * @defaultValue 12
 		 */
 		gap?: number
-		/**
-		 * Heading level of each tile title. The dashboard shows no heading of its own,
-		 * so set it one level below the heading above the dashboard on the page. The
-		 * level also sets the weight of the title. Level 1 is bold, levels 2 and 3 are
-		 * semibold, and levels 4 to 6 are medium. The size of the title stays the same
-		 * at each level.
-		 * @defaultValue 3
-		 */
-		titleLevel?: HeadingLevel
 		/** Fires when a pointer drag starts. A keyboard lift commits steps, and fires no drag event. */
 		onDragStart?: (event: DashboardGestureStartEvent) => void
 		/** Fires when a pointer drag ends, with `canceled` when it changed nothing. */
@@ -323,6 +312,11 @@ export type DashboardProps = AccessibleName &
  * A board of tiles that arranges widgets and shares one filter scope between
  * them. The dashboard imports no widget, and no widget needs dashboard code:
  * each `DashboardTile` owns its chrome, and the scope hooks carry the filter.
+ *
+ * The title of each tile is a level 3 heading. Each tile takes the density step
+ * of the nearest density scope, so the title, the pads, and the radius follow
+ * the density of the page. For smaller tiles, put the board in a `Density`
+ * scope.
  *
  * The board never moves a tile by itself. A drag moves a tile into free cells,
  * or it reorders it against an equal tile. Else the tile snaps to the nearest
@@ -377,7 +371,6 @@ export function Dashboard({
 	editing = false,
 	columns = DEFAULT_COLUMNS,
 	gap: rawGap = DEFAULT_GAP,
-	titleLevel = 3,
 	onDragStart,
 	onDragEnd,
 	onResizeStart,
@@ -615,7 +608,6 @@ export function Dashboard({
 					firstPaint={firstPaint}
 					columns={columns}
 					gap={gap}
-					titleLevel={titleLevel}
 					canvasRef={canvasRef}
 					dnd={dndContextProps}
 					onProjectedChange={onProjectedChange}
@@ -636,7 +628,6 @@ type DashboardCanvasProps = Omit<ComponentProps<'section'>, 'ref'> & {
 	firstPaint: string
 	columns: number
 	gap: number
-	titleLevel: HeadingLevel
 	canvasRef: RefObject<HTMLDivElement | null>
 	/** The props of `DndContext`, which holds the tiles. */
 	dnd: DndContextProps
@@ -665,7 +656,6 @@ function DashboardCanvas({
 	firstPaint,
 	columns,
 	gap,
-	titleLevel,
 	canvasRef,
 	dnd,
 	onProjectedChange,
@@ -726,9 +716,7 @@ function DashboardCanvas({
 				// The column guides belong to the saved layout, and not to the re-pack.
 				className={k({ editable: editable && !projected }).base}
 			>
-				<DashboardTitleLevelContext value={titleLevel}>
-					<DndContext {...dnd}>{tiles}</DndContext>
-				</DashboardTitleLevelContext>
+				<DndContext {...dnd}>{tiles}</DndContext>
 
 				<DashboardPlaceholder />
 			</div>

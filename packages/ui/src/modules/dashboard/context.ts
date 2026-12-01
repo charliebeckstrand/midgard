@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { createContext } from '../../core/create-context'
-import type { HeadingLevel } from '../../recipes/kata/heading'
 import type { QueryGroup } from '../query/engine/types'
 import type { DashboardTileRank } from './engine/dashboard-layout'
 import type { DashboardSelection } from './engine/dashboard-scope'
@@ -42,16 +41,6 @@ export type DashboardActions = DashboardResizeHandlers &
 /** @internal */
 export const [DashboardActionsContext, useDashboardActions] = createContext<DashboardActions>(
 	'DashboardActions',
-	{ within: 'Dashboard' },
-)
-
-/**
- * The heading level of each tile title in the nearest `Dashboard`.
- *
- * @internal
- */
-export const [DashboardTitleLevelContext, useDashboardTitleLevel] = createContext<HeadingLevel>(
-	'DashboardTitleLevel',
 	{ within: 'Dashboard' },
 )
 

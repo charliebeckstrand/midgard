@@ -155,6 +155,12 @@ export const gap = {
 	control: narrow,
 	/** The gap of a button. */
 	button: 'density-gap-[0.75,1,1.25,1.5,1.75]',
+	/**
+	 * The gap of the header row of a dashboard tile: twice the negative margin of
+	 * a bare icon button there (`space.dashboard.bare`). Two adjacent bare buttons
+	 * then touch edge to edge at each density step, and do not overlap.
+	 */
+	dashboard: 'density-gap-[1.5,2,2.5,3,3.5]',
 	/** The gap of a badge. */
 	badge: narrow,
 	/** The gap of loading dots. */

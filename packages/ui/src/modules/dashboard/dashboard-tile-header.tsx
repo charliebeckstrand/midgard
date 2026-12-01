@@ -7,7 +7,6 @@ import { useEscapeLayer } from '../../hooks/use-escape-layer'
 import { useTruncation } from '../../hooks/use-truncation'
 import { k } from '../../recipes/kata/dashboard'
 import { hasContent } from '../../utilities/children'
-import { useDashboardTitleLevel } from './context'
 import { DashboardTileGuard } from './dashboard-tile-boundary'
 
 /**
@@ -82,9 +81,8 @@ type DashboardTileHeadingProps = {
 }
 
 /**
- * The title block of a tile: the title, a heading at the `titleLevel` of the
- * dashboard, over the description. Each line is clipped to one line. While a
- * line truncates, a hover of the block and a keyboard focus in the tile show
+ * The title block of a tile: the title, a level 3 heading, over the
+ * description. Each line is clipped to one line. While a line truncates, a hover of the block and a keyboard focus in the tile show
  * the text of each line that truncates in a tooltip (WCAG 1.4.10). The title is
  * not focusable, so the keyboard reaches it through the controls and the
  * widget of the tile. This is the reveal of the chart header and the grid
@@ -104,8 +102,6 @@ function DashboardTileHeading({
 }: DashboardTileHeadingProps) {
 	const slots = k()
 
-	const level = useDashboardTitleLevel()
-
 	// The tile arms the measure of each line: a hover of the block is in the tile,
 	// and the keyboard focus that shows the reveal is on a control of the tile.
 	const [titleRef, titleCut] = useTruncation<HTMLHeadingElement>({ armRef: shell })
@@ -123,7 +119,7 @@ function DashboardTileHeading({
 			<TooltipTrigger>
 				<div className={slots.heading}>
 					{title !== undefined && (
-						<CardTitle ref={titleRef} id={titleId} level={level} className="truncate">
+						<CardTitle ref={titleRef} id={titleId} level={3} className="truncate">
 							{title}
 						</CardTitle>
 					)}
