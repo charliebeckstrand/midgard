@@ -497,6 +497,11 @@ describe('wysiwyg markdown', () => {
 			],
 			['a `<`', [paragraph(text('a <b> c'))], 'a \\<b> c'],
 			[
+				'an address as the text of its link',
+				[paragraph(text('www.x.io', link('http://www.x.io')))],
+				'[www.x.io](http://www.x.io)',
+			],
+			[
 				'a table row after a line break',
 				[paragraph(text('a'), nodes.hard_break.create(), text('-:'))],
 				'a\\\n\\-:',

@@ -1043,11 +1043,6 @@ function escapeText(text: string, lineStart: boolean, link: boolean): string {
 		// code span ends, and the text after it can be in the next node.
 		.replace(/</g, '\\<')
 		.replace(/&(?=#?\w+;)/g, '\\&')
-		// The reader links a bare URL, a `www.` address, and an email address
-		// in text, so the text of each takes an escape where it starts.
-		.replace(/:(?=\/\/)/g, '\\:')
-		.replace(/www\./g, 'www\\.')
-		.replace(/@(?=[\w-]+(?:\.[\w-]*[A-Za-z0-9])+)/g, '\\@')
 		// An underscore inside a word does not open emphasis, so only one at the
 		// edge of a word needs the escape.
 		.replace(/_/g, (match, at: number, all: string) =>
@@ -1055,8 +1050,15 @@ function escapeText(text: string, lineStart: boolean, link: boolean): string {
 		)
 
 	// The reader can read `\[a\](b)` in the text of a link as a link in it, and
-	// then the outer link is text.
-	if (link) out = out.replace(/[()]/g, '\\$&')
+	// then the outer link is text. Out of a link, the reader links a bare URL,
+	// a `www.` address, and an email address, so each takes an escape where it
+	// starts. In the text of a link, the reader links none of them.
+	out = link
+		? out.replace(/[()]/g, '\\$&')
+		: out
+				.replace(/:(?=\/\/)/g, '\\:')
+				.replace(/www\./g, 'www\\.')
+				.replace(/@(?=[\w-]+(?:\.[\w-]*[A-Za-z0-9])+)/g, '\\@')
 
 	if (lineStart) {
 		out = out
