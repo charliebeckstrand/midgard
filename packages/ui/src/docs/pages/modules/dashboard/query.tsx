@@ -56,13 +56,13 @@ const tiles = (
 		>
 			<ProductMix />
 		</DashboardTile>
-		<DashboardTile id="units" title="Units sold" minWidth={160} fitContent>
+		<DashboardTile id="units" title="Units sold" minWidth={260} fitContent>
 			<Units />
 		</DashboardTile>
-		<DashboardTile id="units-trend" expandable title="Monthly units" minWidth={200} fitContent>
+		<DashboardTile id="units-trend" expandable title="Monthly units" minWidth={260} fitContent>
 			<Kpi value="units" />
 		</DashboardTile>
-		<DashboardTile id="revenue-trend" expandable title="Monthly revenue" minWidth={200} fitContent>
+		<DashboardTile id="revenue-trend" expandable title="Monthly revenue" minWidth={260} fitContent>
 			<Kpi value="revenue" />
 		</DashboardTile>
 		<DashboardTile
