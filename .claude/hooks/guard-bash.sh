@@ -19,18 +19,42 @@ block() {
 }
 
 # Remove the text that a command gives as data: each heredoc body, and each
-# quoted string. Thus a commit message that names a flag does not match.
+# quoted string. Thus a commit message that names a flag does not match. A
+# quoted string can continue across lines, so the quote state stays from one
+# line to the next. A backslash escapes the next character outside single
+# quotes.
 code=$(printf '%s\n' "$command" | awk -v q="'" '
 	BEGIN { start = "<<-?[[:space:]]*[\"" q "]?" }
 	heredoc { if ($0 ~ "^[[:space:]]*" term "[[:space:]]*$") heredoc = 0; next }
 	{
-		print
-		if (match($0, start "[A-Za-z_][A-Za-z0-9_]*")) {
-			term = substr($0, RSTART, RLENGTH)
+		line = $0
+		if (match(line, start "[A-Za-z_][A-Za-z0-9_]*")) {
+			term = substr(line, RSTART, RLENGTH)
 			sub(start, "", term)
 			heredoc = 1
 		}
-	}' | sed -E "s/'[^']*'//g; s/\"([^\"\\\\]|\\\\.)*\"//g")
+
+		out = ""
+		for (i = 1; i <= length(line); i++) {
+			c = substr(line, i, 1)
+			if (quote == q) {
+				if (c == q) quote = ""
+			} else if (c == "\\") {
+				if (quote == "") out = out c substr(line, i + 1, 1)
+				i++
+			} else if (quote == "\"") {
+				if (c == "\"") quote = ""
+			} else if (c == q || c == "\"") {
+				quote = c
+			} else {
+				out = out c
+			}
+		}
+
+		# A newline in a quoted string is data, not the end of a command.
+		if (quote == "") print out
+		else printf "%s", out
+	}')
 
 hooks_rule='CLAUDE.md §4.3: never bypass the hooks. If the pre-push gate is slow, run `git push` with a ten-minute timeout.'
 
