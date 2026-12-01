@@ -4,8 +4,7 @@ import { createPortal } from 'react-dom'
 import { ContextMenuList } from '../../../components/context-menu'
 import { Menu, MenuContent, MenuTrigger } from '../../../components/menu'
 import { dataAttr } from '../../../core/data-attr'
-import { useHeaderActionsSlotted } from '../../../primitives/header/context'
-import { useHeaderActions } from '../../../primitives/header/use-header-actions'
+import { useHeaderActionsPlace } from '../../../primitives/header/use-header-actions-place'
 import {
 	ChartMenuButtonBox,
 	ChartMenuTriggerButton,
@@ -41,7 +40,8 @@ export type ChartMenuButtonProps = {
  * mark in either place. The portal needs the element, which comes after the
  * mount. In a box that sets `slotted` on its `HeaderActions`, the server render
  * thus shows no button. A {@link ChartHeaderActionsFallback} in the slot draws
- * the same buttons until the chart puts its own there.
+ * the same buttons until the chart puts its own there. If such a box renders
+ * no slot, the button sits in the chart after the mount.
  *
  * A chart that draws no inline header puts the button in the top end corner of
  * the chart instead: the heatmap, the choropleth, a chart with `heading` off, a
@@ -59,14 +59,11 @@ export type ChartMenuButtonProps = {
 export function ChartMenuButton({ place }: ChartMenuButtonProps) {
 	const chartMenu = useChartMenu()
 
-	const host = useHeaderActions()
+	const { place: at, element: host } = useHeaderActionsPlace()
 
-	// A box that renders its slot gets the host copy alone. The element of the
-	// slot comes only after the mount, so without this the server render puts
-	// the other copy in the chart, and the button moves at hydration.
-	const slotted = useHeaderActionsSlotted()
-
-	if (place === 'host' ? host === null : host !== null || slotted) return null
+	// The host copy shows only in the slot, and the other copy only where the
+	// controls stay in the chart. While a slotted box holds them, neither shows.
+	if (place === 'host' ? at !== 'host' : at !== 'inline') return null
 
 	const entries = chartMenu?.entries ?? []
 
