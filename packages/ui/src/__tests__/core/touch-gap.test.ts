@@ -1,15 +1,10 @@
 // @vitest-environment node
 import { compile } from '@tailwindcss/node'
 import { describe, expect, it } from 'vitest'
+import { stripSourceComments, walkSource } from '../../../scripts/source/walk'
 import { cn } from '../../core/cn'
 import { noop } from '../../utilities/noop'
-import {
-	srcDir,
-	srcRelative,
-	stripSourceComments,
-	uiRoot,
-	walkSource,
-} from '../helpers/walk-source'
+import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 /** Builds the CSS of `classes` with the Tailwind extensions of ui. */
 async function buildCss(classes: string[]) {

@@ -1,6 +1,6 @@
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { srcDir, workspaceRoot, workspaceSources } from '../helpers/walk-source'
+import { sourceFiles } from '../../../scripts/source/walk'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // Drag-cursor boundary.
 //
@@ -24,9 +24,6 @@ import { srcDir, workspaceRoot, workspaceSources } from '../helpers/walk-source'
 
 /** The one file that owns the rule. */
 const HOME = 'hooks/use-drag-cursor.ts'
-
-/** The trees to scan: the ui source and the source of each app. */
-const SCAN_ROOTS = [srcDir, join(workspaceRoot, 'apps')]
 
 /**
  * What starts a drag: a pointer capture, a pointer listener that tracks moves
@@ -53,7 +50,7 @@ const DELEGATED: Record<string, string> = {
 }
 
 describe('drag-cursor boundary', () => {
-	const files = workspaceSources(SCAN_ROOTS)
+	const files = sourceFiles([srcDir], srcRelative)
 
 	files.delete(HOME)
 

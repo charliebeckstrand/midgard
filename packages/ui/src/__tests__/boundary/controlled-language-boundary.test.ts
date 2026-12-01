@@ -4,21 +4,21 @@ import { afterAll, describe, expect, it } from 'vitest'
 import {
 	extractComments,
 	fileBreaks,
-	LIVING_MARKDOWN,
 	markdownBreaks,
+	stringBreaks,
+} from '../../../scripts/source/prose'
+import { startTypeScript } from '../../../scripts/source/ts-server'
+import {
+	LIVING_MARKDOWN,
 	PACKAGE_MARKDOWN,
-	RULE_DOCUMENTS,
 	scanPackage,
 	scanUnshipped,
-	scanWorkspace,
-	stringBreaks,
 } from '../helpers/controlled-language'
-import { startTypeScript } from '../helpers/ts-server'
-import { uiRoot, workspaceRoot } from '../helpers/walk-source'
+import { uiRoot } from '../helpers/walk-source'
 
 // STE.md is the project's controlled language, and CLAUDE.md §2.4 applies it to
 // every authored statement. This test reads the breaks of the rules that a
-// reader can count, in nine shapes:
+// reader can count, in seven shapes:
 //
 //   1. Rule 10 in the comments is pinned at zero. The rule admits no judgment
 //      ("must" states a requirement and "can" states a possibility) so any site
@@ -27,22 +27,18 @@ import { uiRoot, workspaceRoot } from '../helpers/walk-source'
 //      breaks, and review decides what to fix.
 //   3. The curated surface docs carry no debt in rules 3, 6, and 10, or in
 //      cadence rule 5.
-//   4. Neither do the rule documents at the repository root.
-//   5. Rule 3 in the comments is pinned at zero: one spelling, the American one
+//   4. Rule 3 in the comments is pinned at zero: one spelling, the American one
 //      that the identifiers use, so a search for `color` finds all the prose
 //      about color.
-//   6. Cadence rule 5 in the comments is pinned at zero. An em-dash in prose is
+//   5. Cadence rule 5 in the comments is pinned at zero. An em-dash in prose is
 //      always the aside that the rule bans, so any site is a break. A code span
 //      and an `@example` block are not prose, so they keep their em-dashes.
-//   7. Cadence rule 5 in every Markdown file of the package is pinned at zero.
+//   6. Cadence rule 5 in every Markdown file of the package is pinned at zero.
 //      The other rules are not gated outside the curated surface docs.
-//   8. Cadence rule 5 outside the shipped tree (the test and benchmark trees,
+//   7. Cadence rule 5 outside the shipped tree (the test and benchmark trees,
 //      the scripts, and the root configs) is pinned at zero. The scan reads the
 //      comments, the titles, and the failure messages there. The other rules
 //      are not gated there.
-//   9. Cadence rule 5 outside ui (the comments, the titles, the failure
-//      messages, and the Markdown of the apps, of auth, and of shared) is
-//      pinned at zero. The other rules are not gated there.
 //
 // Rule 4 is deliberately absent, and the reason is worth keeping. Its two
 // halves behave differently. The descriptive half is conditional (the rule
@@ -57,7 +53,7 @@ import { uiRoot, workspaceRoot } from '../helpers/walk-source'
 
 // The TypeScript server parses each source that this file reads, and stops
 // after the last case.
-const server = startTypeScript()
+const server = startTypeScript(uiRoot)
 
 afterAll(() => server.close())
 
@@ -101,7 +97,7 @@ describe('controlled-language boundary', () => {
 		const violations: string[] = []
 
 		for (const file of LIVING_MARKDOWN) {
-			for (const item of markdownBreaks(file, readFileSync(join(workspaceRoot, file), 'utf8'))) {
+			for (const item of markdownBreaks(file, readFileSync(join(uiRoot, file), 'utf8'))) {
 				violations.push(`${item.file}:${item.line} rule ${item.rule}: ${item.text}`)
 			}
 		}
@@ -135,32 +131,6 @@ describe('controlled-language boundary', () => {
 		expect(
 			violations,
 			`em-dash aside in a comment, a title, or a failure message. Put the aside in its own sentence or in parentheses, or use a colon or a comma (STE.md cadence rule 5):\n${violations.join('\n')}`,
-		).toEqual([])
-	})
-
-	it('no comment, title, failure message, or Markdown file outside ui sets an aside between em-dashes (STE.md cadence rule 5)', () => {
-		const violations = scanWorkspace(server).map(
-			(item) => `${item.file}:${item.line}: ${item.text}`,
-		)
-
-		expect(
-			violations,
-			`em-dash aside outside ui. Put the aside in its own sentence or in parentheses, or use a colon or a comma (STE.md cadence rule 5):\n${violations.join('\n')}`,
-		).toEqual([])
-	})
-
-	it('the rule documents keep rules 3, 6, and 10, and cadence rule 5 (CLAUDE.md §2.4)', () => {
-		const violations: string[] = []
-
-		for (const file of RULE_DOCUMENTS) {
-			for (const item of markdownBreaks(file, readFileSync(join(workspaceRoot, file), 'utf8'))) {
-				violations.push(`${item.file}:${item.line} rule ${item.rule}: ${item.text}`)
-			}
-		}
-
-		expect(
-			violations,
-			`the rule documents state the rules every package follows, so they carry no debt. Split the sentence, drop the modal, use the American spelling, or move the aside out of em-dashes (STE.md rules 3, 6, and 10, and cadence rule 5):\n${violations.join('\n')}`,
 		).toEqual([])
 	})
 })

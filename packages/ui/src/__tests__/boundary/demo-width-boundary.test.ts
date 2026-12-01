@@ -1,13 +1,8 @@
 // @vitest-environment node
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import {
-	isSourceFile,
-	srcDir,
-	srcRelative,
-	stripSourceComments,
-	walkSource,
-} from '../helpers/walk-source'
+import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // The docs frame gives each child of an example one instance box (`Example`).
 // The box sets the width of the component, so an example sets no width on the

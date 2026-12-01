@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { srcDir, srcRelative, walkSource } from '../helpers/walk-source'
+import { walkSource } from '../../../scripts/source/walk'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // A barrel names what it exports (CONVENTIONS §4.6). `export *` hides the
 // surface: it re-exports whatever the module gains next, and the barrel tests

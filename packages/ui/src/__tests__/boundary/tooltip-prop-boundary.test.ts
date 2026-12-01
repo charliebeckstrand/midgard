@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { isSourceFile, srcDir, srcRelative, walkSource } from '../helpers/walk-source'
+import { isSourceFile, walkSource } from '../../../scripts/source/walk'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // A component that a tooltip can describe takes the one `tooltip` prop of
 // `TooltipProp` (`components/tooltip/tooltip-prop.ts`). The object form holds

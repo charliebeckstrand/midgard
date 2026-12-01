@@ -1,6 +1,6 @@
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { srcDir, workspaceRoot, workspaceSources } from '../helpers/walk-source'
+import { sourceFiles } from '../../../scripts/source/walk'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // Inline-scroll boundary.
 //
@@ -34,9 +34,6 @@ const HOME = 'recipes/kiso/omote/rail.ts'
 /** The file that defines the edge fade utilities. */
 const UTILITY = 'core/scroll/fade.ts'
 
-/** The trees to scan: the ui source and the source of each app. */
-const SCAN_ROOTS = [srcDir, join(workspaceRoot, 'apps')]
-
 /** A class or a style that scrolls on the inline axis alone. */
 const INLINE_SCROLL = /\boverflow-x-(?:auto|scroll)\b|\boverflowX:\s*['"](?:auto|scroll)['"]/
 
@@ -47,7 +44,7 @@ const WRITES_FADE = /\bscroll-fade-inline\b/
 const EDGE_ATTRIBUTE = /\bdata-overflow-(?:start|end|above|below)\b/
 
 describe('inline-scroll boundary', () => {
-	const files = workspaceSources(SCAN_ROOTS)
+	const files = sourceFiles([srcDir], srcRelative)
 
 	it('scrolls on the inline axis only through the rail', () => {
 		const violations = [...files]

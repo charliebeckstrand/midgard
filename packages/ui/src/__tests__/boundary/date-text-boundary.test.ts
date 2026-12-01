@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { workspaceRoot, workspaceSources } from '../helpers/walk-source'
+import { sourceFiles } from '../../../scripts/source/walk'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // Date-text boundary (CONVENTIONS.md §3.10, §3.13).
 //
@@ -8,23 +9,14 @@ import { workspaceRoot, workspaceSources } from '../helpers/walk-source'
 // two engines can write different text for one format, such as Node on the
 // server and Safari in the browser. Text that the server writes and the
 // browser writes again in the hydration render can thus differ, and React then
-// renders the tree again from the start. Before, Elections and Places each
-// formatted dates on the server in their own way.
+// renders the tree again from the start.
 //
-// So the apps, `auth`, `shared`, and the demos of the docs write no date text
-// with `Intl` by hand, and no date text with the date methods of FormatJS
-// (`useIntl`), which use `Intl` too. The server writes it with
+// So the demos of the docs write no date text with `Intl` by hand, and no date
+// text with the date methods of FormatJS (`useIntl`), which use `Intl` too. The server writes it with
 // `formatDateText` in `ui/server`, and the browser with `DateTime` or
 // `useDateFormat`, which wait for hydration. The docs prerender each page in
 // Node, so a demo that wrote date text there could differ from the text of the
 // hydration render in Safari.
-
-const SCAN_ROOTS = [
-	join(workspaceRoot, 'apps'),
-	join(workspaceRoot, 'packages', 'auth'),
-	join(workspaceRoot, 'packages', 'shared'),
-	join(workspaceRoot, 'packages', 'ui', 'src', 'docs'),
-]
 
 /**
  * A date formatter of `Intl`, or a date method or a component that formats
@@ -65,7 +57,7 @@ describe('date-text boundary', () => {
 	})
 
 	it('writes each date text through ui', () => {
-		const files = workspaceSources(SCAN_ROOTS)
+		const files = sourceFiles([join(srcDir, 'docs')], srcRelative)
 
 		expect(files.size).toBeGreaterThan(0)
 

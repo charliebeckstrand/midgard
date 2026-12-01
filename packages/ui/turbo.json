@@ -26,18 +26,7 @@
 			"inputs": [
 				"$TURBO_DEFAULT$",
 				"$TURBO_ROOT$/vitest.shared.mts",
-				"$TURBO_ROOT$/*.md",
-				"$TURBO_ROOT$/.github/workflows/*.{yml,yaml,md}",
-				"$TURBO_ROOT$/.claude/{agents,commands,rules,skills}/**",
-				"$TURBO_ROOT$/{Dockerfile,Dockerfile.*,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,renovate.json}",
-				"$TURBO_ROOT$/biome.json",
-				"$TURBO_ROOT$/.biome/plugins/**",
-				"$TURBO_ROOT$/apps/**/*.{ts,tsx,mts,cts,md}",
-				"!$TURBO_ROOT$/apps/*/.next/**",
-				"!$TURBO_ROOT$/apps/*/node_modules/**",
-				"$TURBO_ROOT$/packages/*/src/**",
-				"$TURBO_ROOT$/packages/{auth,shared}/*.{ts,md}",
-				"$TURBO_ROOT$/packages/shared/scripts/**"
+				"$TURBO_ROOT$/.github/workflows/*.{yml,yaml}"
 			]
 		},
 		"test:browser": {

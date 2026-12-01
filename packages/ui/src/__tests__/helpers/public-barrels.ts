@@ -6,7 +6,7 @@ import {
 	SymbolFlags,
 	type Symbol as TsSymbol,
 } from 'typescript/unstable/sync'
-import type { TypeScriptServer } from './ts-server'
+import type { TypeScriptServer } from '../../../scripts/source/ts-server'
 import { srcDir, uiRoot } from './walk-source'
 
 /** The folders of `src/<layer>` that hold a barrel (`index.ts`), by name, in order. */

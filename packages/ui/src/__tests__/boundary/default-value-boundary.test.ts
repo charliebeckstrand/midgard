@@ -49,10 +49,10 @@ import {
 	type Type,
 } from 'typescript/unstable/sync'
 import { describe, expect, it } from 'vitest'
+import { startTypeScript } from '../../../scripts/source/ts-server'
 import type { ResolvedConfig } from '../../core/recipe/engine/types'
 import { openPublicProject, publicBarrels, resolvedSymbol } from '../helpers/public-barrels'
-import { startTypeScript } from '../helpers/ts-server'
-import { srcDir, srcRelative } from '../helpers/walk-source'
+import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // A component applies a default when a prop is unset. The default comes from
 // the component itself, or from the recipe that styles it. The docs read the
@@ -253,7 +253,7 @@ type Scan = {
 function scan(): Scan {
 	const kataFiles = Object.keys(kataModules).map((key) => join(kataDir, basename(key)))
 
-	const server = startTypeScript()
+	const server = startTypeScript(uiRoot)
 
 	try {
 		const project = openPublicProject(server, kataFiles)

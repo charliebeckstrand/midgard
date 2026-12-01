@@ -1,14 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
 import { valuesByStep } from '../../core/density/steps'
-import {
-	docsSites,
-	isSourceFile,
-	srcDir,
-	srcRelative,
-	stripSourceComments,
-	walkSource,
-} from '../helpers/walk-source'
+import { docsSites, srcDir, srcRelative } from '../helpers/walk-source'
 
 // A ramp is the one place that writes a value for each density step, and a
 // size scale (`defineScale`) reads its steps from the ramps. Three rules hold

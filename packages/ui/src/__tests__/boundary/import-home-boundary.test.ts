@@ -1,14 +1,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import {
-	docsSites,
-	isSourceFile,
-	srcDir,
-	srcRelative,
-	stripSourceComments,
-	walkSource,
-} from '../helpers/walk-source'
+import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
+import { docsSites, srcDir, srcRelative } from '../helpers/walk-source'
 
 // Import a name from the file that declares it (CONVENTIONS §9.3). The one
 // exception is a name in the main file or a component file of another unit:

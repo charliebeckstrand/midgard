@@ -1,13 +1,8 @@
 // @vitest-environment node
 import { basename, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import {
-	isSourceFile,
-	srcDir,
-	srcRelative,
-	stripSourceComments,
-	walkSource,
-} from '../helpers/walk-source'
+import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // An example shows one case, and holds no control whose only job is to drive
 // the demo (CONVENTIONS.md §13.15). The frame of the example gives the one such

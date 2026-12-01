@@ -4,17 +4,11 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
 import { STANDARD_FONT_FILES, WASM_FILES } from '../../components/pdf-viewer/pdf-viewer-binary-data'
 import { CMAP_FILES } from '../../components/pdf-viewer/pdf-viewer-cmap-files'
 import { parseImports } from '../helpers/source-imports'
-import {
-	collectPatternViolations,
-	isSourceFile,
-	srcDir,
-	srcRelative,
-	stripSourceComments,
-	walkSource,
-} from '../helpers/walk-source'
+import { collectPatternViolations, srcDir, srcRelative } from '../helpers/walk-source'
 
 // The viewer gives pdf.js a URL for each file that pdf.js loads at run time. A new version of
 // `pdfjs-dist` can add, remove or rename a file. Then pdf.js asks for a file that has no URL,

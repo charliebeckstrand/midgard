@@ -36,12 +36,19 @@ A script of `shared` is in `scripts/<group>/`, with one folder for each group of
 | Goal | Command |
 |---|---|
 | Test | `pnpm --filter shared test` |
+| Test the workspace checks | `pnpm --filter shared test:workspace` |
 | Build the server of the app images | `pnpm --filter shared build` |
 | Generate the Mimir types | `pnpm --filter shared openapi` |
 | Write the English message catalog, `src/locale/lang/en.json` | `pnpm --filter shared intl` |
 | Write the Tailwind sources of an app, `app/sources.css` (`--full` for all of `shared/src` and `ui/src`) | `node ../../packages/shared/scripts/sources/css.ts`, from the folder of the app |
 
-## 4. Consumers
+## 4. Tests
+
+The `unit` project of Vitest holds the tests of this package. The `workspace` project holds the tests in `src/__tests__/workspace/`, which read more than one package. They hold the rules of `ui` on its consumers: the apps, `auth`, and `shared`. They also check the files of the repository: the rule documents, the citations of CLAUDE.md and CONVENTIONS, the Biome plugins, the Dockerfile pins, and the release age of the dependencies. A check that has a half in `ui` has the same file name as the check of `ui`, and the check of `ui` gives the reason of the rule.
+
+The checks read the source with the readers that `ui` exports from `ui/scripts/source/*`. `ui` does not know its consumers (CONVENTIONS.md §1.3), so a check of a consumer goes here, not in `ui`. The `test:workspace` task of turbo runs the project with the files of the repository as its inputs, so an edit to an app does not clear the cache of `unit`.
+
+## 5. Consumers
 
 Each app uses the providers, the stylesheet, and the error and 404 pages. Admin, places, picks, and numbers also use the auth UI. [`apps/places`](../../apps/places/README.md), [`apps/picks`](../../apps/picks/README.md), and [`apps/numbers`](../../apps/numbers/README.md) use the Mimir types. This package depends on [`ui`](../ui/README.md).
 

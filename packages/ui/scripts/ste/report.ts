@@ -9,9 +9,10 @@
  */
 
 import { scanPackage } from '../../src/__tests__/helpers/controlled-language.ts'
-import { startTypeScript } from '../../src/__tests__/helpers/ts-server.ts'
+import { uiRoot } from '../../src/__tests__/helpers/walk-source.ts'
+import { startTypeScript } from '../source/ts-server.ts'
 
-const server = startTypeScript()
+const server = startTypeScript(uiRoot)
 
 const breaks = scanPackage(server).filter((item) => item.rule === 6)
 

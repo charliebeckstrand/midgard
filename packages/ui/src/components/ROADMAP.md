@@ -86,7 +86,7 @@ The apps copy parts of the kit by hand in several places: a focus outline and th
 
 ## Not planned
 
-- A segmented one-time-code field, as in Mantine `PinInput`. Both two-step forms (`packages/shared/src/auth/second-step.tsx` and the Admin two-step page) use one `Input` with `autoComplete="one-time-code"` and `inputMode="numeric"`. One field takes a paste and the autofill of the platform, and a screen reader reads one field, not one for each digit.
+- A segmented one-time-code field, as in Mantine `PinInput`. The two-step forms of the apps use one `Input` with `autoComplete="one-time-code"` and `inputMode="numeric"`. One field takes a paste and the autofill of the platform, and a screen reader reads one field, not one for each digit.
 
 - A built-in filter on `Combobox`. The consumer filters with `useComboboxDeferredQuery`, so the app owns the match rule, such as the accent fold of the region filter in Places.
 

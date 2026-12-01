@@ -19,10 +19,11 @@ import {
 	type Node,
 } from 'typescript/unstable/ast'
 import { afterAll, describe, expect, it } from 'vitest'
-import { extractComments } from '../helpers/controlled-language'
+import { extractComments } from '../../../scripts/source/prose'
+import { startTypeScript, type TypeScriptServer } from '../../../scripts/source/ts-server'
+import { isSourceFile } from '../../../scripts/source/walk'
 import { docComments } from '../helpers/ts-ast'
-import { startTypeScript, type TypeScriptServer } from '../helpers/ts-server'
-import { isSourceFile, srcDir, srcRelative } from '../helpers/walk-source'
+import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // A comment that names a file or a symbol states a fact about the tree, and the
 // tree moves. CONVENTIONS.md §12.4 bans the nearest spelling of the defect (an
@@ -491,7 +492,7 @@ function unknownLinks(server: TypeScriptServer): string[] {
 describe('comment reference boundary', () => {
 	// The TypeScript server parses each source that the cases read, and stops
 	// after the last case.
-	const server = startTypeScript()
+	const server = startTypeScript(uiRoot)
 
 	afterAll(() => server.close())
 

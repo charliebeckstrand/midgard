@@ -18,7 +18,27 @@
 				"!$TURBO_ROOT$/apps/*/.next/**",
 				"!$TURBO_ROOT$/apps/*/node_modules/**",
 				"$TURBO_ROOT$/packages/ui/package.json",
-				"$TURBO_ROOT$/packages/ui/src/**"
+				"$TURBO_ROOT$/packages/ui/src/**",
+				"$TURBO_ROOT$/packages/ui/scripts/**"
+			]
+		},
+		"test:workspace": {
+			"dependsOn": ["^build"],
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"$TURBO_ROOT$/vitest.shared.mts",
+				"$TURBO_ROOT$/*.md",
+				"$TURBO_ROOT$/.github/workflows/*.{yml,yaml,md}",
+				"$TURBO_ROOT$/.claude/{agents,commands,rules,skills}/**",
+				"$TURBO_ROOT$/{Dockerfile,Dockerfile.*,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,renovate.json}",
+				"$TURBO_ROOT$/biome.json",
+				"$TURBO_ROOT$/.biome/plugins/**",
+				"$TURBO_ROOT$/apps/**/*.{ts,tsx,mts,cts,md,css}",
+				"!$TURBO_ROOT$/apps/*/.next/**",
+				"!$TURBO_ROOT$/apps/*/node_modules/**",
+				"$TURBO_ROOT$/packages/*/{src,scripts}/**",
+				"$TURBO_ROOT$/packages/*/*.{ts,md,json,css}",
+				"$TURBO_ROOT$/packages/ui/styles/**"
 			]
 		},
 		"test:changed": {
@@ -32,7 +52,8 @@
 				"$TURBO_ROOT$/tsconfig.nextjs.json",
 				"$TURBO_ROOT$/vitest.shared.mts",
 				"$TURBO_ROOT$/apps/**/*.{ts,tsx,mts,cts}",
-				"$TURBO_ROOT$/packages/ui/src/**"
+				"$TURBO_ROOT$/packages/ui/src/**",
+				"$TURBO_ROOT$/packages/ui/scripts/**"
 			]
 		}
 	}

@@ -1,8 +1,9 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { walkSource } from '../../../scripts/source/walk'
 import { runtimeFiles } from '../helpers/import-graph'
 import { parseImports, resolveSource } from '../helpers/source-imports'
-import { docblockEnvironment, srcDir, srcRelative, walkSource } from '../helpers/walk-source'
+import { docblockEnvironment, srcDir, srcRelative } from '../helpers/walk-source'
 
 // The `unit` project does not load the grid modules in its setup
 // (`setup/grid-modules.ts`, `vitest.config.ts`). Vitest runs each file of a

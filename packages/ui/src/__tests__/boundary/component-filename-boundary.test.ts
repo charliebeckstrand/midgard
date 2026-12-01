@@ -36,8 +36,7 @@ const primitivesDir = join(srcDir, 'primitives')
 
 // The files below are deliberate exemptions. Their exports (`Field`, `Label`,
 // `Description`, `Message`, `Legend`, `DescriptionTerm`, and
-// `DescriptionDetails`) are public API, and the apps and `packages/shared`
-// import them. A rename of an export is a breaking change, so these names stay.
+// `DescriptionDetails`) are public API, and consumers import them. A rename of an export is a breaking change, so these names stay.
 // Do not add a new file to this list. Fix the file or fix the export.
 const ALLOWLIST = new Set([
 	'description-list/description-details.tsx',

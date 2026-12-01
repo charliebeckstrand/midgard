@@ -40,7 +40,7 @@ function Steps() {
 
 /**
  * A palette that opens a Drawer: a pick closes the palette and opens the Drawer
- * in the same update, as the search of the Elections header does.
+ * in the same update, as a search in the header of an app can do.
  */
 function PaletteToDrawer() {
 	const [palette, setPalette] = useState(false)

@@ -1,20 +1,18 @@
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { srcDir, workspaceRoot, workspaceSources } from '../helpers/walk-source'
+import { sourceFiles } from '../../../scripts/source/walk'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // Hydration-gate boundary (CONVENTIONS.md §3.10, §3.13).
 //
 // A value that only the browser can read waits for hydration, so the
 // hydration render has the markup of the server. `useHydrated` in `ui/hooks`
-// is the one home of the gate. Before, Places wrote its own gate: a
-// `useSyncExternalStore` whose subscribe never fires, with a server snapshot.
+// is the one home of the gate.
 //
 // So no source file calls `useSyncExternalStore` with a subscribe that never
 // fires: `noopSubscribe`, or a function that returns a function with an empty
 // body. A store that changes after hydration has a real subscribe, and it
 // keeps its own server snapshot. A file that keeps its own gate is on the list
-// below with the reason. The scan reads ui, the docs site, the apps, `auth`,
-// and `shared`.
+// below with the reason. The scan reads ui and the docs site.
 
 /** The one file that owns the gate. */
 const HOME = 'hooks/use-hydrated.ts'
@@ -33,13 +31,6 @@ const KEPT: Record<string, string> = {
 	'hooks/use-apple-platform.ts': `${SKIPS_RENDER}: the server writes the Apple key`,
 }
 
-const SCAN_ROOTS = [
-	srcDir,
-	join(workspaceRoot, 'apps'),
-	join(workspaceRoot, 'packages', 'auth'),
-	join(workspaceRoot, 'packages', 'shared'),
-]
-
 /** A `useSyncExternalStore` call whose subscribe is `noopSubscribe`. */
 const NOOP_CALL = /useSyncExternalStore\(\s*noopSubscribe\s*,/
 
@@ -57,7 +48,7 @@ function writesGate(code: string): boolean {
 function gateFiles(): Set<string> {
 	const files = new Set<string>()
 
-	for (const [file, code] of workspaceSources(SCAN_ROOTS)) {
+	for (const [file, code] of sourceFiles([srcDir], srcRelative)) {
 		if (file !== HOME && writesGate(code)) files.add(file)
 	}
 

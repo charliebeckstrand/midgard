@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import { runtimeFiles } from '../helpers/import-graph'
 import { parseImports, REACT_SPECIFIER, resolveSource } from '../helpers/source-imports'
-import { isSourceFile, srcDir, srcRelative, walkSource } from '../helpers/walk-source'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // The ROADMAP of each module with an engine states the pure-core invariant in
 // prose. This gate holds it once for each engine, so the rule does not depend on

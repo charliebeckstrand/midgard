@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { srcDir, workspaceRoot, workspaceSources } from '../helpers/walk-source'
+import { sourceFiles } from '../../../scripts/source/walk'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // App gap boundary.
 //
@@ -9,29 +10,21 @@ import { srcDir, workspaceRoot, workspaceSources } from '../helpers/walk-source'
 // shared spacing scale, and each stop of the scale steps with the nearest
 // density scope. A `gap-*` or `space-*` class has the same length at each
 // step, and a class on a ui component overrides the gap that the component
-// steps. So the apps, the docs app of ui, and the shared package write no gap
-// class. A layout with a gap is a structure unit, and a component keeps its own
-// gap.
-
-/** The trees to scan: the source of each app, of the docs app, and of the shared package. */
-const SCAN_ROOTS = [
-	join(workspaceRoot, 'apps'),
-	join(srcDir, 'docs'),
-	join(workspaceRoot, 'packages', 'shared'),
-]
+// steps. So the docs app writes no gap class. A layout with a gap is a
+// structure unit, and a component keeps its own gap.
 
 /** A gap or a space class, with any variant prefix: `gap-4`, `sm:gap-x-2`, `space-y-6`, `-space-x-1`. */
 const GAP_CLASS = /(?<![\w[-])-?(?:gap|gap-x|gap-y|space-x|space-y)-(?:\d|px\b|\[|\()/
 
 describe('app gap boundary', () => {
-	const files = workspaceSources(SCAN_ROOTS)
+	const files = sourceFiles([join(srcDir, 'docs')], srcRelative)
 
-	it('reads the source of the apps', () => {
+	it('reads the source of the docs app', () => {
 		// A walk that read no file would pass the case below with an empty list.
 		expect(files.size).toBeGreaterThan(100)
 	})
 
-	it('writes no gap class in the apps, the docs app, or the shared package', () => {
+	it('writes no gap class in the docs app', () => {
 		const violations = [...files].flatMap(([key, code]) =>
 			code
 				.split('\n')

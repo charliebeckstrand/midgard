@@ -1,7 +1,8 @@
 import { transformSync, traverse, types } from '@babel/core'
 import reactCompiler, { type LoggerEvent, OPT_OUT_DIRECTIVES } from 'babel-plugin-react-compiler'
 import { describe, expect, inject, it } from 'vitest'
-import { docsSites, srcDir, srcRelative, walkSource } from '../helpers/walk-source'
+import { walkSource } from '../../../scripts/source/walk'
+import { docsSites, srcDir, srcRelative } from '../helpers/walk-source'
 
 // The React Compiler skip gate. The compiler skips a function that it cannot
 // compile, or that breaks one of its rules. A skipped function runs as plain

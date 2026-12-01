@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { walkSource } from './walk-source'
+import { walkSource } from '../../../scripts/source/walk'
 
 // A build tool writes a temporary file at the root of a package and removes it
 // again, as tsup does with `tsup.config.bundled_*.mjs`. A walk that lists the

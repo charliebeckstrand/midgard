@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { srcDir, srcRelative, stripSourceComments, walkSource } from '../helpers/walk-source'
+import { stripSourceComments, walkSource } from '../../../scripts/source/walk'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // A file holds what its name says (CONVENTIONS §9.2). A `types.ts` file and each
 // file in `src/types` hold types only. A value in such a file hides from a

@@ -2,11 +2,8 @@ import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import type { Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
-import {
-	docblockEnvironment,
-	docsTestDir,
-	walkSource,
-} from './src/__tests__/helpers/walk-source.ts'
+import { walkSource } from './scripts/source/walk.ts'
+import { docblockEnvironment, docsTestDir } from './src/__tests__/helpers/walk-source.ts'
 import { splitSequencer } from './src/__tests__/setup/split-sequencer.ts'
 import { assertions, budgets, CI, cleanup, coverage, reporters, sequence } from './vitest.base.ts'
 
@@ -40,33 +37,12 @@ function nodeEnvironmentFiles(): string[] {
 /** The test files with the node docblock (see `nodeEnvironmentFiles`). */
 export const nodeFiles = nodeEnvironmentFiles()
 
-// The boundary suites that read files outside this package: the rule documents,
-// the agent definitions, the Dockerfiles, `package.json`, and the lockfile at the
-// repository root, the CI workflows, the Biome plugins, and the sources of the
-// apps and of the other packages. They run as the `workspace` project, which the
-// `test:workspace` task of turbo runs with those files as its inputs. Thus an
-// edit outside ui does not clear the cache of the whole ui suite.
+// The boundary suites that read the CI workflows at the repository root. They
+// run as the `workspace` project, which the `test:workspace` task of turbo runs
+// with the workflows as its inputs. Thus an edit to a workflow does not clear
+// the cache of the whole ui suite.
 const workspaceScans = [
-	'src/__tests__/boundary/app-gap-boundary.test.ts',
-	'src/__tests__/boundary/app-hook-file-boundary.test.ts',
-	'src/__tests__/boundary/app-page-title-boundary.test.ts',
-	'src/__tests__/boundary/biome-plugin-boundary.test.ts',
-	'src/__tests__/boundary/cadence-boundary.test.ts',
-	'src/__tests__/boundary/catalog-wording-boundary.test.ts',
-	'src/__tests__/boundary/citation-boundary.test.ts',
-	'src/__tests__/boundary/compiler-opt-out-boundary.test.ts',
-	'src/__tests__/boundary/controlled-language-boundary.test.ts',
-	'src/__tests__/boundary/date-text-boundary.test.ts',
-	'src/__tests__/boundary/dockerfile-pin-boundary.test.ts',
-	'src/__tests__/boundary/drag-cursor-boundary.test.ts',
-	'src/__tests__/boundary/hydration-gate-boundary.test.ts',
-	'src/__tests__/boundary/icon-name-boundary.test.ts',
-	'src/__tests__/boundary/inline-scroll-boundary.test.ts',
-	'src/__tests__/boundary/intl-precompile-boundary.test.ts',
-	'src/__tests__/boundary/panel-close-boundary.test.ts',
 	'src/__tests__/boundary/playwright-image-boundary.test.ts',
-	'src/__tests__/boundary/recipe-boundary.test.ts',
-	'src/__tests__/boundary/release-age-boundary.test.ts',
 	'src/__tests__/boundary/vitest-config-boundary.test.ts',
 ]
 

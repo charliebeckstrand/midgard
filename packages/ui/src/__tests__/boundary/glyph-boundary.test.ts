@@ -1,14 +1,8 @@
 // @vitest-environment node
 import * as lucide from 'lucide-react'
 import { describe, expect, it } from 'vitest'
-import {
-	docsSites,
-	isSourceFile,
-	srcDir,
-	srcRelative,
-	stripSourceComments,
-	walkSource,
-} from '../helpers/walk-source'
+import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
+import { docsSites, srcDir, srcRelative } from '../helpers/walk-source'
 
 // Glyph boundary.
 //

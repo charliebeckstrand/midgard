@@ -32,6 +32,8 @@ import {
 } from 'typescript/unstable/ast'
 import { type Project, SymbolFlags } from 'typescript/unstable/sync'
 import { afterAll, describe, expect, it } from 'vitest'
+import { startTypeScript } from '../../../scripts/source/ts-server'
+import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import {
 	barrelExports,
 	openPublicProject,
@@ -39,8 +41,7 @@ import {
 	resolvedSymbol,
 } from '../helpers/public-barrels'
 import { isFunctionLike } from '../helpers/ts-ast'
-import { startTypeScript } from '../helpers/ts-server'
-import { isSourceFile, srcDir, srcRelative, walkSource } from '../helpers/walk-source'
+import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // `ComponentProps<'tag'>` is the only native-prop base (CONVENTIONS §4.3). It
 // carries `ref`, so the older bases (which drop it) are gone: a props type
@@ -644,7 +645,7 @@ function redeclaredKeys(project: Project): string[] {
 }
 
 describe('props base boundary: the checker', () => {
-	const server = startTypeScript()
+	const server = startTypeScript(uiRoot)
 
 	afterAll(() => server.close())
 

@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { workspaceRoot } from '../helpers/walk-source'
+import { workspaceRoot } from './roots'
 
 // Each GritQL plugin in `.biome/plugins` holds a rule at lint time. A plugin
 // that stops matching fails nothing: the lint stays green while the rule rots.

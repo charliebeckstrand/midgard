@@ -50,9 +50,10 @@
 		"check-types": "tsc --noEmit",
 		"intl": "node scripts/intl/extract.ts",
 		"openapi": "openapi-typescript https://raw.githubusercontent.com/charliebeckstrand/asgard/main/services/mimir/openapi.json -o src/mimir/openapi.d.ts && biome format --write src/mimir/openapi.d.ts",
-		"test": "LANG=en-US vitest run",
-		"test:changed": "LANG=en-US vitest run",
-		"test:related": "LANG=en-US vitest related --run --passWithNoTests=false"
+		"test": "LANG=en-US vitest run --project unit",
+		"test:changed": "LANG=en-US vitest run --project unit",
+		"test:related": "LANG=en-US vitest related --run --passWithNoTests=false",
+		"test:workspace": "LANG=en-US vitest run --project workspace"
 	},
 	"dependencies": {
 		"@simplewebauthn/browser": "catalog:",

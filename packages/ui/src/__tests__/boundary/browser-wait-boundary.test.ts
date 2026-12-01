@@ -1,5 +1,7 @@
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
+import { startTypeScript } from '../../../scripts/source/ts-server'
+import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import {
 	FACTORS,
 	type Finding,
@@ -7,8 +9,7 @@ import {
 	TEST_TIMEOUT,
 	WALL_CLOCK,
 } from '../helpers/browser-waits'
-import { startTypeScript } from '../helpers/ts-server'
-import { isSourceFile, srcDir, srcRelative, walkSource } from '../helpers/walk-source'
+import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // Browser wait boundary. The browser suite waits for a signal with a deadline,
 // and never for a fixed time (#2006). `vitest.browser.config.ts` states the
@@ -36,7 +37,7 @@ const browserDir = join(srcDir, '__tests__', 'browser')
 
 describe('browser wait boundary', () => {
 	// The TypeScript server parses each browser file, and stops after the last case.
-	const server = startTypeScript()
+	const server = startTypeScript(uiRoot)
 
 	afterAll(() => server.close())
 

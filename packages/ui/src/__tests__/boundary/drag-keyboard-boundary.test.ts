@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { srcDir, workspaceSources } from '../helpers/walk-source'
+import { sourceFiles } from '../../../scripts/source/walk'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // Drag-keyboard boundary.
 //
@@ -49,7 +50,7 @@ const KEYBOARD_SENSOR: Record<string, string> = {
 }
 
 describe('drag-keyboard boundary', () => {
-	const files = [...workspaceSources([srcDir])]
+	const files = [...sourceFiles([srcDir], srcRelative)]
 
 	const keyboardSensors = new Set(
 		files
