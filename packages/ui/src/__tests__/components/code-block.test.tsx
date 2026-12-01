@@ -2,7 +2,12 @@ import { Profiler, type ReactElement, useLayoutEffect } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { CodeBlockVariants } from '../../components/code'
-import { CodeBlock, primeCodeBlock } from '../../components/code/code-block'
+import {
+	CodeBlock,
+	hasCodeBlockHighlight,
+	primeCodeBlock,
+	warmCodeBlock,
+} from '../../components/code/code-block'
 import {
 	attach,
 	bySlot,
@@ -402,6 +407,40 @@ describe('CodeBlock', () => {
 		expect(container.querySelector('pre.shiki[data-primed]')).not.toBeNull()
 
 		expect(highlight.mock.calls.length).toBe(calls)
+	})
+
+	it('warms the cache in the worker, so a block paints the markup on its first render', async () => {
+		const calls = highlight.mock.calls.length
+
+		const first = warmCodeBlock('\nwarm-token\n')
+
+		// Two calls for one snippet share one request to the worker.
+		expect(warmCodeBlock('warm-token')).toBe(first)
+
+		expect(hasCodeBlockHighlight('warm-token')).toBe(false)
+
+		await first
+
+		expect(highlight.mock.calls.length).toBe(calls + 1)
+
+		expect(hasCodeBlockHighlight('warm-token')).toBe(true)
+
+		// A snippet in the cache is ready at once.
+		expect(warmCodeBlock('warm-token')).toBeUndefined()
+
+		const { container } = renderUI(<CodeBlock code="warm-token" copy={false} />)
+
+		expect(container.querySelector('pre.shiki')).not.toBeNull()
+	})
+
+	it('settles a warm that fails, and leaves the cache with no entry', async () => {
+		highlight.mockImplementationOnce(async () => {
+			throw new Error('no grammar')
+		})
+
+		await expect(warmCodeBlock('failed-warm-token')).resolves.toBeUndefined()
+
+		expect(hasCodeBlockHighlight('failed-warm-token')).toBe(false)
 	})
 
 	it('keeps primed markup to its own language and theme', async () => {

@@ -10,6 +10,8 @@ import { useIntl } from '../../primitives/intl/context'
 import { defineMessage, defineMessages } from '../../primitives/intl/intl-messages'
 import type { IntlShape } from '../../primitives/intl/types'
 import { type CodeBlockVariants, k } from '../../recipes/kata/code'
+import { getOrCompute } from '../../utilities/get-or-compute'
+import { noop } from '../../utilities/noop'
 import { CopyButton } from '../copy-button'
 import { DEFAULT_LANG, DEFAULT_THEME, highlightCode, trimBlankLines } from './code-shiki'
 import type { ShikiHighlight } from './code-shiki-highlighter'
@@ -204,6 +206,54 @@ export function primeCodeBlock({
 	...highlight
 }: Pick<CodeBlockProps, 'code' | 'lang' | 'theme'> & ShikiHighlight): void {
 	cacheSet(cacheKey(trimBlankLines(code), lang, theme), highlight)
+}
+
+// The highlight of each snippet in flight from `warmCodeBlock`, by the cache
+// key, so two calls for one snippet share one request to the worker.
+const warming = new Map<string, Promise<void>>()
+
+/**
+ * Highlights `code` in the worker and stores the markup in the cache, so a
+ * {@link CodeBlock} with the same code, language, and theme paints it on its
+ * first render. Use it before a block mounts, so that the block never shows
+ * the plain fallback.
+ *
+ * @returns `undefined` when the cache holds the snippet, and a block paints it
+ *   at once. Else a promise that settles when the cache holds the snippet, or
+ *   when the highlight fails. A failure does not reject the promise, because
+ *   the block then shows its plain fallback.
+ * @internal
+ */
+export function warmCodeBlock(
+	code: string,
+	lang: string = DEFAULT_LANG,
+	theme: string = DEFAULT_THEME,
+): Promise<void> | undefined {
+	const trimmed = trimBlankLines(code)
+
+	const key = cacheKey(trimmed, lang, theme)
+
+	if (highlightCache.has(key)) return undefined
+
+	return getOrCompute(warming, key, () =>
+		highlightCode(trimmed, lang, theme)
+			.then((highlight) => cacheSet(key, highlight), noop)
+			.finally(() => warming.delete(key)),
+	)
+}
+
+/**
+ * Whether the cache holds `code`, so a {@link CodeBlock} paints its markup on
+ * the render that asks for it.
+ *
+ * @internal
+ */
+export function hasCodeBlockHighlight(
+	code: string,
+	lang: string = DEFAULT_LANG,
+	theme: string = DEFAULT_THEME,
+): boolean {
+	return highlightCache.has(cacheKey(trimBlankLines(code), lang, theme))
 }
 
 /**
