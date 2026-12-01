@@ -30,6 +30,7 @@ import { exampleTitle } from '../names.ts'
 import { useLoadThenOpen } from '../use-load-then-open.ts'
 import { ExampleActions } from './example-actions.tsx'
 import { type Remount, RemountButton } from './example-remount.tsx'
+import { type DemoControls, useDemoControls } from './use-demo-controls.tsx'
 import { useRemount } from './use-remount.ts'
 
 const messages = defineMessages({
@@ -350,6 +351,45 @@ function InstanceBox({
 }
 
 /**
+ * The header line over the instance: the controls of the example at the start,
+ * and Reset or Replay at the end. It shows only while it has a control or a
+ * button to give, so a frame with neither has no empty line over the instance.
+ */
+function FrameHeader({
+	controls,
+	remount,
+	remounter,
+}: {
+	controls: ReactNode
+	remount: Remount | undefined
+	remounter: ReturnType<typeof useRemount>
+}) {
+	const button = remount !== undefined && remounter.shown
+
+	if (!controls && !button) return null
+
+	return (
+		<Flex
+			data-slot="example-header"
+			gap="sm"
+			align="center"
+			wrap
+			className={cn(
+				'border-b border-zinc-200 dark:border-zinc-800',
+				controls ? 'px-4 py-2' : 'px-2 py-0.5',
+			)}
+		>
+			{controls}
+			{button && (
+				<div className="ms-auto">
+					<RemountButton kind={remount} ref={remounter.ref} onRemount={remounter.remount} />
+				</div>
+			)}
+		</Flex>
+	)
+}
+
+/**
  * The frame of an example: the title, the instance, and "Show code".
  *
  * The title is a link to the frame. Its id is the file name of the example,
@@ -358,7 +398,9 @@ function InstanceBox({
  * An example shows one case, and holds no control whose only job is to drive
  * the demo (CONVENTIONS.md §13.15). With `remount`, the frame gives the one such
  * control that a reader needs: a button that mounts the instance again, in a
- * header line over the instance. The header shows only while its button shows. "Reset" puts an example back in its first state after a
+ * header line over the instance. The header also holds the controls of an
+ * example that a reader drives (see {@link Example}), at its start. The
+ * header shows only while it has a control or a button. "Reset" puts an example back in its first state after a
  * close or a delete, and "Replay" plays the animation of an example again. The
  * button is not in the code of the example. Reset shows after the example
  * changes its state, and Replay shows while the reader allows motion. When the
@@ -433,6 +475,8 @@ export function ExampleFrame(
 		print?: (code: ExampleCode) => string
 		/** Shows the Actions under the instance before the first call too, as a Controlled example does. */
 		showActions?: boolean
+		/** The controls that drive the instance, at the start of the header line over it. */
+		controls?: ReactNode
 		children: ReactNode
 	},
 ) {
@@ -441,6 +485,7 @@ export function ExampleFrame(
 		actions,
 		print,
 		showActions = false,
+		controls,
 		box = 'content',
 		viewport = false,
 		page = false,
@@ -550,16 +595,7 @@ export function ExampleFrame(
 					/>
 				</div>
 				<div className="overflow-auto rounded-lg border border-zinc-200 peer-hover:border-zinc-400 peer-data-dragging:border-zinc-400 dark:border-zinc-800 dark:peer-hover:border-zinc-600 dark:peer-data-dragging:border-zinc-600">
-					{remount && remounter.shown && (
-						// The header shows only while its button applies, so a frame with no
-						// Reset or Replay to give has no empty line over the instance.
-						<div
-							data-slot="example-header"
-							className="flex justify-end border-b border-zinc-200 px-2 py-0.5 dark:border-zinc-800"
-						>
-							<RemountButton kind={remount} ref={remounter.ref} onRemount={remounter.remount} />
-						</div>
-					)}
+					<FrameHeader controls={controls} remount={remount} remounter={remounter} />
 					<div className="relative">
 						{/* The breakpoint frame has no padding, so its width is the width that its container query reads. */}
 						<BreakpointFrame
@@ -649,20 +685,32 @@ export function ExampleFrame(
  * One static example: the default export of an example module, as it is.
  * "Show code" shows the file of the module.
  *
- * @example
- * import WithIcon from './with-icon.tsx'
+ * An example that a reader drives, such as a form that loads or a chart with
+ * a legend at each edge, takes the value as a prop, and `controls` gives a
+ * control for each such prop. The controls are in the header line over the
+ * instance, and not in the code of the example (CONVENTIONS.md §13.15). A
+ * boolean prop gets a switch. Each other prop gets a picker of its options.
+ * The instance starts with the `start` of each control.
  *
- * <Example of={WithIcon} />
+ * @example
+ * import Form from './form.tsx'
+ *
+ * <Example of={Form} controls={{ loading: { label: 'Loading', start: true } }} />
  */
-export function Example({
+export function Example<P extends object>({
 	of: Of,
+	controls,
 	...options
 }: FrameOptions & {
-	of: ComponentType
+	of: ComponentType<P>
+	/** The controls of the props of the example, in the header line over the instance. */
+	controls?: DemoControls<P>
 }) {
+	const demo = useDemoControls(controls)
+
 	return (
-		<ExampleFrame meta={getMeta(Of)} {...options}>
-			<Of />
+		<ExampleFrame meta={getMeta(Of)} {...options} controls={demo.nodes}>
+			<Of {...demo.values} />
 		</ExampleFrame>
 	)
 }

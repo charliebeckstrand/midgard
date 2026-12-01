@@ -29,6 +29,7 @@ import {
 	type FreeField,
 	type Value,
 } from './example-playground-fields.ts'
+import { FieldLabel } from './use-demo-controls.tsx'
 
 type Values = { readonly [prop: string]: Value | undefined }
 
@@ -326,11 +327,6 @@ function buildProps(fields: readonly Field[], values: Values): Props {
 			return value === undefined || value === fallback ? [] : [[name, value] as const]
 		}),
 	)
-}
-
-/** The prefix of a field: the label of its prop. */
-function FieldLabel({ label }: { label: string }) {
-	return <span className="text-zinc-500 select-none dark:text-zinc-400">{label}</span>
 }
 
 /**

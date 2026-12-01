@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { Group } from 'ui/group'
 import { defineMessages, type IntlCatalogs, useIntl } from 'ui/primitives/intl'
 import { LocaleProvider } from 'ui/providers/locale'
 import { Stack } from 'ui/structure/stack'
@@ -35,14 +34,6 @@ const catalogs: IntlCatalogs = {
 	de: () => import('./lang/de.json'),
 }
 
-// Each button shows the name of its language in that language, so the button
-// sets the `lang` of that language.
-const languages = [
-	{ locale: 'en', name: 'English' },
-	{ locale: 'es', name: 'Español' },
-	{ locale: 'de', name: 'Deutsch' },
-]
-
 // `useIntl` reads the intl of the nearest `LocaleProvider`, and
 // `formatMessage` gives the message in its language, with the values. The
 // `lang` of the text comes from the intl, not from the state. While a
@@ -59,26 +50,11 @@ function Inbox({ count }: { count: number }) {
 	)
 }
 
-export default function TranslateMessages() {
-	const [locale, setLocale] = useState('en')
-
+export default function TranslateMessages({ locale }: { locale: string }) {
 	const [count, setCount] = useState(1)
 
 	return (
 		<Stack gap="md">
-			<Group>
-				{languages.map((language) => (
-					<Button
-						key={language.locale}
-						lang={language.locale}
-						variant={language.locale === locale ? undefined : 'soft'}
-						aria-pressed={language.locale === locale}
-						onClick={() => setLocale(language.locale)}
-					>
-						{language.name}
-					</Button>
-				))}
-			</Group>
 			<LocaleProvider locale={locale} catalogs={catalogs}>
 				<Inbox count={count} />
 			</LocaleProvider>

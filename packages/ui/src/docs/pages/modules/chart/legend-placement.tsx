@@ -1,42 +1,17 @@
-import { useState } from 'react'
-import { Field, Label } from 'ui/fieldset'
-import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { BarChart, type ChartLegendPlacement } from 'ui/modules/chart'
-import { legendPlacements, months } from './data.ts'
+import { months } from './data.ts'
 
-export default function LegendPlacement() {
-	const [placement, setPlacement] = useState<ChartLegendPlacement>('right')
-
+export default function LegendPlacement({ placement }: { placement: ChartLegendPlacement }) {
 	return (
-		<>
-			<Field>
-				<Label>Legend placement</Label>
-				<Listbox<ChartLegendPlacement>
-					value={placement}
-					displayValue={(value) =>
-						legendPlacements.find((option) => option.value === value)?.label ?? value
-					}
-					onValueChange={(value) => {
-						if (value) setPlacement(value)
-					}}
-				>
-					{legendPlacements.map((option) => (
-						<ListboxOption key={option.value} value={option.value}>
-							<ListboxLabel>{option.label}</ListboxLabel>
-						</ListboxOption>
-					))}
-				</Listbox>
-			</Field>
-			<BarChart
-				aria-label="Revenue and costs by month"
-				data={months}
-				series={[
-					{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' },
-					{ xKey: 'month', yKey: 'costs', yName: 'Costs' },
-				]}
-				aspectRatio={16 / 9}
-				legend={placement}
-			/>
-		</>
+		<BarChart
+			aria-label="Revenue and costs by month"
+			data={months}
+			series={[
+				{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' },
+				{ xKey: 'month', yKey: 'costs', yName: 'Costs' },
+			]}
+			aspectRatio={16 / 9}
+			legend={placement}
+		/>
 	)
 }

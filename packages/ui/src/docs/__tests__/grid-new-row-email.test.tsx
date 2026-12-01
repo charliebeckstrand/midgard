@@ -35,7 +35,7 @@ function addPerson(container: HTMLElement, name: string, email: string) {
 
 describe('the New row demo', () => {
 	it('refuses an email that differs from a stored one only by a space', async ({ clock }) => {
-		const { container } = renderInLocale(<NewRow />, 'en')
+		const { container } = renderInLocale(<NewRow position="bottom" addControl="button" />, 'en')
 
 		addPerson(container, 'Ann', 'ann@example.com ')
 

@@ -1,4 +1,5 @@
 import { Example } from '../../../../kit/index.ts'
+import { legendPlacements } from '../data.ts'
 import Animated from './animated.tsx'
 import CalloutLabels from './callout-labels.tsx'
 import LegendPlacement from './legend-placement.tsx'
@@ -11,7 +12,10 @@ export default function PieTab() {
 			<Example of={NoLabels} />
 			<Example of={SegmentLabels} />
 			<Example of={CalloutLabels} />
-			<Example of={LegendPlacement} />
+			<Example
+				of={LegendPlacement}
+				controls={{ placement: { label: 'Legend', start: 'right', options: legendPlacements } }}
+			/>
 			<Example of={Animated} remount="replay" />
 		</>
 	)
