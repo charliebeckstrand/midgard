@@ -8,7 +8,7 @@ import { useHydrated } from '../../hooks/use-hydrated'
 import { useLocale } from '../../providers/locale/context'
 import type { CalendarActive, CalendarHandle } from '../calendar'
 import { dayOptionId } from '../calendar/calendar-utilities'
-import { useControlPickerField } from '../control/use-control-picker-field'
+import { type PickerResetOption, useControlPickerField } from '../control/use-control-picker-field'
 import { useControlPickerPopover } from '../control/use-control-picker-popover'
 import { formatDateValue } from '../date-input/date-input-utilities'
 import type { DatePickerBaseProps, DatePickerSingleProps } from './date-picker'
@@ -67,6 +67,7 @@ export function useDatePickerState({
 	value: valueProp,
 	defaultValue,
 	onValueChange,
+	onReset,
 	min,
 	max,
 	footer,
@@ -83,7 +84,7 @@ export function useDatePickerState({
 	onOpenChange: onOpenChangeProp,
 	input = false,
 	format,
-}: DatePickerBaseProps & DatePickerSingleProps) {
+}: DatePickerBaseProps & DatePickerSingleProps & PickerResetOption) {
 	// Without a `format`, the trigger label reads the same ambient locale as the
 	// Calendar beside it.
 	const ambient = useLocale()
@@ -102,6 +103,7 @@ export function useDatePickerState({
 		value: valueProp,
 		defaultValue,
 		onValueChange,
+		onReset,
 		disabled,
 		readOnly,
 		required,

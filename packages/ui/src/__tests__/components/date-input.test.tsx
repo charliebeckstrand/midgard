@@ -966,6 +966,33 @@ describe('DateInput form reset', () => {
 		expect(onValidityChange).toHaveBeenLastCalledWith({ isValid: false, isPotentiallyValid: true })
 	})
 
+	// A `value` prop gives the value to the parent, so a reset of the Form is not
+	// a reset of the field, also when the field has a `name`.
+	it('keeps the typed text of a controlled field with a name when the form resets', async () => {
+		const user = setupUser()
+
+		function Controlled() {
+			const [due, setDue] = useState<Date | null>(null)
+
+			return (
+				<Form defaultValues={{ due: undefined as Date | undefined }}>
+					<DateInput name="due" aria-label="Due" value={due} onValueChange={setDue} />
+					<Button type="reset">Reset</Button>
+				</Form>
+			)
+		}
+
+		renderUI(<Controlled />)
+
+		const input = screen.getByLabelText('Due')
+
+		await user.type(input, '12/3')
+
+		await user.click(screen.getByRole('button', { name: 'Reset' }))
+
+		expect(input).toHaveValue('12/3')
+	})
+
 	// B01-C02: a picker passes the reset count of its Form to a DateInput that has
 	// no `name`, as the relative picker does for its Start and End fields.
 	it('drops a refused partial entry when the reset count from a picker moves', async () => {
