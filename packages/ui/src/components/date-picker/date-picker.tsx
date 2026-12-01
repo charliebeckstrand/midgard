@@ -316,6 +316,10 @@ export type DatePickerProps = DatePickerBaseProps &
  * as a form column, sets the width. With `input`, the DateInput also fills its
  * parent.
  *
+ * The picker puts no value in a native form, so a native form reset does not
+ * change it. The reset of a `<Form>` sets a bound picker back to the default
+ * of its field.
+ *
  * @remarks
  * The calendar variants follow the WAI-ARIA APG date picker dialog. The open
  * moves DOM focus to a day: the selected day (the start of a range), else

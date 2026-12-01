@@ -1,8 +1,8 @@
 # Utilities
 
-> **Quick-glance index of `src/utilities/`.** Small helpers shared across the package: numeric clamping and formatting, locale coalescing, and WCAG color-contrast maths. They also cover caret bookkeeping for formatted inputs, the Escape dismiss-layer stack, a shared document-event subscriber, and roving keyboard-navigation math. **Internal:** `utilities` is not a `package.json` export. Reach it by relative import within the package, not as `ui/utilities`. The folder has no barrel: a caller imports each helper from the file that declares it, such as `from '../../utilities/contrast'` (CONVENTIONS §9.3).
+> **Quick-glance index of `src/utilities/`.** The internal helpers shared across the package. The folder has no barrel and no package export, so a caller imports each helper from the file that declares it (CONVENTIONS §9.3).
 
-A helper of `ui` that `ui/core` does not export lives here. Only a file that `ui/core` exports from, a Tailwind plugin, or the recipe engine lives in `core/` ([`CORE.md`](CORE.md)). `core-home-boundary.test.ts` holds the rule.
+A helper of `ui` that `ui/core` does not export lives here ([`CORE.md`](CORE.md)). `core-home-boundary.test.ts` holds the rule.
 
 ## Numeric
 
@@ -104,7 +104,7 @@ The sequential-scale primitives the data-driven color charts share: the chorople
 
 ## Floating portals
 
-Import these from `utilities/floating-portal-registry`. They tell whether a press landed in a surface that opened from inside a container. Each portal is a sibling node, so the DOM cannot tell. `Portal` publishes the reference of each surface that it mounts.
+Import these from `utilities/floating-portal-registry`. They tell whether a press landed in a surface that opened from inside a container, which the DOM of a portal cannot tell.
 
 | Export | Summary |
 |---|---|
@@ -112,7 +112,7 @@ Import these from `utilities/floating-portal-registry`. They tell whether a pres
 | `publishPortalReference` | Records the reference element of the surface in a portal node, so that another surface can find it. `Portal` calls it. Returns the teardown. |
 | `portalReference` | The reference element of the surface in a portal node, or `null`. |
 | `referenceOpenedWithin` | Whether the surface in a portal node was opened from inside a container, at any depth. A surface that opened from a surface in the container is in the container too. |
-| `isOutsidePress` | The one outside-press test, which `useDismissable` and `useFloatingDismissal` ask. A press in the container or in the trigger of a panel is not outside. Neither is a press in a surface that opened from inside the container, or on a scrollbar. |
+| `isOutsidePress` | The one outside-press test, which `useDismissable` and `useFloatingDismissal` ask. |
 | `containsThroughPortals` | Whether an element is in a container, or in a floating surface that was opened from inside the container, at any depth. |
 
 ## Overlay layers
@@ -161,7 +161,7 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `printInHiddenFrame` | Prints a document through a hidden iframe, and reclaims the frame after the print or on a failure. |
 | `requestIdle` | Calls a callback in idle time. A browser with no `requestIdleCallback`, such as Safari, calls it after a fallback delay, with no deadline. Import it from `utilities/idle`. |
 | `cancelIdle` | Cancels a callback that `requestIdle` scheduled. |
-| `lastInput` | The last input on the page: the `pointerType` of the last press, `keyboard` for a key press, or `null` before the first input. Listeners in the capture phase record it from the load of the module. `focusFromInput` reads it for the focus ring, and a tooltip reads it to skip a touch. Import it from `utilities/last-input`. |
+| `lastInput` | The last input on the page: the `pointerType` of the last press, `keyboard` for a key press, or `null` before the first input. Import it from `utilities/last-input`. |
 
 ## Tab order
 
@@ -177,11 +177,11 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | Export | Summary |
 |---|---|
 | `StoredChoice` *(type)* | One stored choice of the reader: its `key`, its `values`, and its `fallback`. The appearance choices, the sidebar, and the locale each store one. Import it from `utilities/stored-choice`. |
-| `readChoice` | The stored value of a choice: the value in its cookie, else the value in `localStorage`, else the fallback. A value outside the values of the choice does not count. Import it from `utilities/stored-choice`. |
+| `readChoice` | The stored value of a choice: the value in its cookie, else in `localStorage`, else the fallback. Import it from `utilities/stored-choice`. |
 | `parseChoice` | The value of a choice that a raw string holds, else the fallback. A server reads the cookie of a choice with it. Import it from `utilities/stored-choice`. |
-| `writeChoice` | Stores a value in `localStorage` and in the cookie of a choice, and notifies each subscriber in the page. A write that `localStorage` refuses stays in memory for the life of the page. Import it from `utilities/stored-choice`. |
+| `writeChoice` | Stores a value in `localStorage` and in the cookie of a choice, and notifies each subscriber in the page. Import it from `utilities/stored-choice`. |
 | `restoreChoiceCookie` | Writes the value in `localStorage` to the cookie of a choice when the cookie holds no value of the choice. Call it in an effect. Import it from `utilities/stored-choice`. |
-| `subscribeChoices` | Subscribes to the writes of each choice in this page and to the `storage` events of the other tabs. Import it from `utilities/stored-choice`. The hook `useStoredChoice` (`hooks/use-stored-choice`) reads a choice through it. |
+| `subscribeChoices` | Subscribes to the writes of each choice in this page and in the other tabs. Import it from `utilities/stored-choice`. `useStoredChoice` reads a choice through it. |
 
 ## Slots & attributes
 
@@ -204,9 +204,9 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `measureContentBox` | The content box of an element. Use it to size a drawing surface, such as a canvas, inside a border or padding. |
 | `BorderBox` *(type)* | An element's border box, on the two axes a resize is read along: `inline` and `block`. |
 | `ContentBox` *(type)* | An element's content box in CSS px: `width` and `height`. The return type of `measureContentBox`. |
-| `observeResizeBeforePaint` | Observes a box, and commits each new reading before the paint. The frame that resizes the box then shows the content at the matching size. Use it where a measurement of a box sets the size of the content in it. |
-| `observeResizePausing` | Observes boxes, and stops the observation for the rest of a delivery after a write that can resize a box. It observes again in the next frame, so the browser fires no `ResizeObserver` loop error. `observeResizeBeforePaint` calls it. Import it from `utilities/observe-resize-before-paint`. |
-| `rewatchResize` | Moves the observation of a `ResizeObserver` to the elements of a new scan, when the scan found other elements. Use it where React can mount the observed elements again. Import it from `utilities/rewatch-resize`. |
+| `observeResizeBeforePaint` | Observes a box and commits each new reading before the paint. The content then matches the size of the box in the frame that resizes it. |
+| `observeResizePausing` | Observes boxes, and pauses the observation for the rest of a delivery after a write, so no `ResizeObserver` loop error fires. Import it from `utilities/observe-resize-before-paint`. |
+| `rewatchResize` | Moves the observation of a `ResizeObserver` to the elements of a new scan. Import it from `utilities/rewatch-resize`. |
 | `getScroller` | The nearest element from a start node up that scrolls, or `null`. The walk stops below `<body>`. Import it from `utilities/get-scroller`. |
 | `ScrollerOptions` *(type)* | Options for `getScroller`: `inline`, `overflowing`, and `stopAtClip`. |
 | `readScrollMargin` | The distance from the top of the scroll content of a scroller to the content box of a list in it. A virtualizer takes it as its `scrollMargin`. |
@@ -219,7 +219,7 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `anchorFollowsTransforms` | Whether the browser puts an anchored box at the transformed box of its anchor. A probe reads it one time for each document. Call it only in a browser that supports anchor positioning. |
 | `inTransformedSubtree` | Whether an element or one of its ancestors in the flattened tree has a transform. Import the two from `utilities/anchor-transforms`. |
 | `forceStyleFlush` | Makes the browser compute styles and layout now, so a CSS transition has a style to start from. It is a call, not a bare `offsetHeight` read, which the React Compiler removes. |
-| `whenLanded` | Calls a function when each transition of one property, or of a list of properties, that runs under a layer has landed. A cancel lands a transition. It calls at once when none runs. It returns the cancel, so an effect returns it as its cleanup. Import it from `utilities/transition-landed`. |
+| `whenLanded` | Calls a function when the transitions of a property under a layer have landed, and returns the cancel. Import it from `utilities/transition-landed`. |
 
 ## Keyboard navigation
 
@@ -246,7 +246,7 @@ Import these from `utilities/overlay-layers`. They tell whether an open overlay 
 | `moveItem` | Returns a copy of `items` with the item at `from` moved to index `to`. No mutation. |
 | `toggleListItem` | Returns a copy of `list` with `item` toggled: removed if present, else added at the end. No mutation. |
 | `isRecord` | Whether a value is a plain object, which JSON gives for `{}`. A parse of untrusted JSON reads it before it reads a key. Import it from `utilities/is-record`. |
-| `resolveOption` | Reads a feature prop of the form `boolean \| <Owner><Feature>Options` (CONVENTIONS §4.9). It gives the defaults merged with the options, or `null` when the feature is off. `true` gives the defaults object itself. Import it from `utilities/resolve-option`. |
+| `resolveOption` | Reads a feature prop of the form `boolean \| <Owner><Feature>Options` (CONVENTIONS §4.9): the merged options, or `null` when the feature is off. Import it from `utilities/resolve-option`. |
 | `isThenable` | Whether a value is a promise, by the thenable rule of Promises/A+: an object or a function with a `then` method. React reads a promise by the same rule. Import it from `utilities/is-thenable`. |
 | `sameElements` | Whether two lists hold the same items in the same order, by reference. `undefined` matches only `undefined`. |
 | `sameMembers` | Whether two sets hold the same members, in any order. |

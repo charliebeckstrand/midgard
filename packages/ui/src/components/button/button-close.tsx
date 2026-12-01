@@ -66,7 +66,9 @@ export function createPanelClose(slotPrefix: string) {
 export type ClosableHeaderProps = PanelHeaderProps & {
 	/**
 	 * Puts an X close at the end of the header, on the line of the title. The X
-	 * stamps `data-slot="<slotPrefix>-close"`.
+	 * has the label "Close" in the language of the reader, and stamps
+	 * `data-slot="<slotPrefix>-close"`. A panel with the X usually takes
+	 * `footer={null}`, so it shows no second Close.
 	 *
 	 * @defaultValue false
 	 */

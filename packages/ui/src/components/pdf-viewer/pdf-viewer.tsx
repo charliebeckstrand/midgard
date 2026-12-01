@@ -264,7 +264,10 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * single value sets it at each width. The rail starts open for each document,
 	 * also while a `src` loads, so the viewer keeps one layout from the first paint.
 	 * The rail opens 240px wide. The reader can resize it from 160px to 320px with
-	 * the splitter on its edge, by a drag or by the arrow keys.
+	 * the splitter on its edge, by a drag or by the arrow keys. A double-click on the
+	 * splitter sets 240px again, unless its second press dragged. The rail is one Tab stop,
+	 * and the arrow keys move between its pages. A `src` document renders each thumbnail
+	 * for the widest rail, so a thumbnail is sharp at each width.
 	 * @defaultValue {@link PDF_VIEWER_THUMBNAILS}
 	 */
 	thumbnails?: Responsive<PdfViewerThumbnailLayout>
@@ -288,6 +291,9 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
  * load failed, from the HTTP status or the error of pdf.js, and has a Try again button. Where
  * the request got no response, it also has an Open file link. A document with no page shows the
  * message of the pane and no toolbar.
+ *
+ * A visually hidden status says "Loading PDF" while a `src` opens. When the document is ready,
+ * it says "Page X of Y", and again on each page turn. A failed load speaks through its alert.
  *
  * `highlights` is a controlled projection, and the viewer never changes it. The search reads
  * the OCR `data` that the consumer gives, not a text layer of the document. The page is an

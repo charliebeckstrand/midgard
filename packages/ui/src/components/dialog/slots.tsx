@@ -51,7 +51,10 @@ const Close = createPanelClose('dialog')
  */
 const ClosableHeader = createPanelHeader('dialog', Header)
 
-/** `<div>` scroll region for the dialog's main content; marked as a scroll region for overflow handling. */
+/**
+ * `<div>` scroll region for the dialog's main content; marked as a scroll region for overflow handling.
+ * While it scrolls, it is a tab stop, so a keyboard user can scroll it (WCAG 2.1.1).
+ */
 export const DialogBody = Body
 
 /** `<div>` wrapper for arbitrary dialog content outside the header/body/footer rhythm. */

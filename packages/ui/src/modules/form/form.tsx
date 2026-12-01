@@ -99,7 +99,8 @@ export type FormProps<T extends Record<string, unknown>> = {
  * inputs: the form cancels it and resets its bound fields.
  *
  * A refused submit moves the focus to the first invalid control, in the order
- * of the document. A mounted {@link FormErrorSummary} takes the focus in its
+ * of the document. In a set of radios, the focus goes to the checked radio,
+ * as for Tab. A mounted {@link FormErrorSummary} takes the focus in its
  * place, and an `onInvalidSubmit` that moves the focus wins.
  *
  * While a submit runs, the form announces it politely and locks its parts. It
@@ -116,8 +117,9 @@ export type FormProps<T extends Record<string, unknown>> = {
  * `<textarea>` in the `<form>` refuses an edit, unless a nested scope with its
  * own element holds it, such as a filter bar. The lock cancels the edit, or
  * puts back the last value of the field. No handler of the app sees the
- * refused edit. A native field in a portal is outside the `<form>`, so it
- * stays live.
+ * refused edit. A bare text field also takes `aria-readonly="true"` while the
+ * lock holds. A native field in a portal is outside the `<form>`, so it stays
+ * live.
  *
  * The `<form>` sets `noValidate`, so a native constraint such as `type="url"` or
  * `required` never stops a submit before the validators run. Otherwise the
