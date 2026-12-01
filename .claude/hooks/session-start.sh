@@ -10,24 +10,33 @@ cd "${CLAUDE_PROJECT_DIR:-$(git -C "$(dirname "$0")" rev-parse --show-toplevel)}
 # The container ships an older Node major than `.node-version`, and some tests
 # need the newer `Intl` API. Install the latest release of that major from
 # nodejs.org, check it against SHASUMS256, and link its binaries into
-# `~/.local/bin`, which comes before the system Node on PATH.
+# `~/.local/bin`, which comes before the system Node on PATH. A failed install
+# does not stop the hook, because the session can work on the system Node.
+# The `||` caller turns off `set -e` in the function, so each step chains on `&&`.
+install_node() {
+  local arch url tmp tar home status
+  case "$(uname -m)" in
+    x86_64) arch=x64 ;;
+    aarch64) arch=arm64 ;;
+    *) arch=$(uname -m) ;;
+  esac
+  url="https://nodejs.org/dist/latest-v$1.x"
+  tmp=$(mktemp -d)
+  curl -fsSL -o "$tmp/SHASUMS256.txt" "$url/SHASUMS256.txt" &&
+    tar=$(grep -o "node-v[0-9.]*-linux-$arch\.tar\.xz$" "$tmp/SHASUMS256.txt") &&
+    curl -fsSL -o "$tmp/$tar" "$url/$tar" &&
+    (cd "$tmp" && grep " $tar\$" SHASUMS256.txt | sha256sum -c --quiet) &&
+    home="$HOME/.local/${tar%.tar.xz}" &&
+    mkdir -p "$home" "$HOME/.local/bin" &&
+    tar -xJf "$tmp/$tar" -C "$home" --strip-components=1 &&
+    ln -sfn "$home"/bin/* "$HOME/.local/bin/"
+  status=$?
+  rm -rf "$tmp"
+  return "$status"
+}
 node_major=$(tr -d 'v \n' <.node-version)
 if [ "$(node --version | cut -d. -f1)" != "v$node_major" ]; then
-  case "$(uname -m)" in
-    x86_64) node_arch=x64 ;;
-    aarch64) node_arch=arm64 ;;
-    *) node_arch=$(uname -m) ;;
-  esac
-  node_url="https://nodejs.org/dist/latest-v$node_major.x"
-  node_tar=$(curl -fsSL "$node_url/SHASUMS256.txt" | grep -o "node-v[0-9.]*-linux-$node_arch\.tar\.xz$")
-  node_tmp=$(mktemp -d)
-  curl -fsSL -o "$node_tmp/$node_tar" "$node_url/$node_tar"
-  (cd "$node_tmp" && curl -fsSL "$node_url/SHASUMS256.txt" | grep " $node_tar\$" | sha256sum -c --quiet)
-  node_home="$HOME/.local/${node_tar%.tar.xz}"
-  mkdir -p "$node_home" "$HOME/.local/bin"
-  tar -xJf "$node_tmp/$node_tar" -C "$node_home" --strip-components=1
-  rm -rf "$node_tmp"
-  ln -sfn "$node_home"/bin/* "$HOME/.local/bin/"
+  install_node "$node_major" || echo "session-start: Node $node_major install failed" >&2
 fi
 export PATH="$HOME/.local/bin:$PATH"
 
