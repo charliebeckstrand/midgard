@@ -249,4 +249,26 @@ describe('PdfViewer rail resize handle', () => {
 
 		expect(railWidth(rail)).toBe('160px')
 	})
+
+	// A narrow viewer shows the thumbnails in a Sheet, and the handle unmounts with the rail.
+	it('keeps the width when the rail becomes a Sheet and then a rail again', () => {
+		const { container, rerender } = renderUI(<PdfViewer pages={pages} thumbnails="rail" />)
+
+		fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize thumbnails' }), {
+			key: 'End',
+		})
+
+		rerender(<PdfViewer pages={pages} thumbnails="sheet" />)
+
+		expect(screen.queryByRole('separator', { name: 'Resize thumbnails' })).toBeNull()
+
+		rerender(<PdfViewer pages={pages} thumbnails="rail" />)
+
+		expect(screen.getByRole('separator', { name: 'Resize thumbnails' })).toHaveAttribute(
+			'aria-valuenow',
+			'320',
+		)
+
+		expect(railWidth(getSlot(container, 'pdf-viewer-sidebar'))).toBe('320px')
+	})
 })

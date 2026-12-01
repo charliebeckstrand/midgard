@@ -77,8 +77,15 @@ describe.each(['ltr', 'rtl'] as const)('pdf viewer rail handle, %s (real browser
 
 		const box = handle.getBoundingClientRect()
 
-		// The border of the rail is 1px past the end of the handle.
-		const outward = dir === 'ltr' ? box.right + 15 : box.left - 15
+		expect(box.width).toBe(24)
+
+		// The handle starts at the gutter, so the rail ends 9px past the start of the handle: the
+		// 8px gutter and the 1px border.
+		const rail = getSlot(container, 'pdf-viewer-sidebar').getBoundingClientRect()
+
+		expect(dir === 'ltr' ? rail.right - box.left : box.right - rail.left).toBe(9)
+
+		const outward = dir === 'ltr' ? box.right - 1 : box.left + 1
 
 		const inward = dir === 'ltr' ? box.left + 1 : box.right - 1
 
@@ -88,7 +95,7 @@ describe.each(['ltr', 'rtl'] as const)('pdf viewer rail handle, %s (real browser
 			expect(document.elementFromPoint(inward, y)).toBe(handle)
 		}
 
-		const past = dir === 'ltr' ? box.right + 18 : box.left - 18
+		const past = dir === 'ltr' ? box.right + 2 : box.left - 2
 
 		expect(document.elementFromPoint(past, box.top + box.height / 2)).not.toBe(handle)
 	})
