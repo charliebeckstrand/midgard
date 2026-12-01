@@ -37,6 +37,15 @@ const ITEM = /^(\s*)([-*+]|\d{1,9}[.)])(\s+)(?=\S)/
 
 const QUOTE = /^(\s*)> ?/
 
+/** The underline of a heading, which turns the paragraph above it into a heading. */
+const UNDERLINE = /^\s{0,3}(?:=+|-+)\s*$/
+
+/** The two or more spaces at the end of a line that make a hard break. */
+const HARD_BREAK_SPACES = / {2,}$/
+
+/** The end of a line that makes a hard break: a backslash, or two or more spaces. */
+const HARD_BREAK = /(?:\\| {2})$/
+
 /**
  * A line that a sentence must not open. Each one starts a different block, or
  * a numbered clause of a rule document (STE.md cadence rule 3).
@@ -107,7 +116,12 @@ type Paragraph = { prefix: string; indent: string; lines: string[] }
 
 /** The lines of `paragraph`, with one sentence on each line. */
 function wrapParagraph({ prefix, indent, lines }: Paragraph): string[] {
-	return sentences(lines).map((sentence, index) => (index === 0 ? prefix : indent) + sentence)
+	const rows = sentences(lines).map((sentence, index) => (index === 0 ? prefix : indent) + sentence)
+
+	// A paragraph that ends in a hard break of two spaces keeps the spaces.
+	const hardBreak = HARD_BREAK_SPACES.exec(lines.at(-1) ?? '')?.[0] ?? ''
+
+	return [...rows.slice(0, -1), `${rows.at(-1)}${hardBreak}`]
 }
 
 /** True when `line` opens a block that ends a paragraph. */
@@ -159,10 +173,10 @@ function paragraphEnd(lines: readonly string[], index: number): number {
 	while (end < lines.length) {
 		const line = lines[end] as string
 
-		if (line.trim() === '' || opensBlock(line)) break
+		if (line.trim() === '' || opensBlock(line) || UNDERLINE.test(line)) break
 
-		// A line that ends in a backslash is a hard break, which keeps its newline.
-		if (/\\$/.test(lines[end - 1] as string)) break
+		// A hard break keeps its newline.
+		if (HARD_BREAK.test(lines[end - 1] as string)) break
 
 		end += 1
 	}
@@ -214,7 +228,7 @@ function rewrapParagraph(lines: readonly string[], index: number): Block {
 	const block = lines.slice(index, end)
 
 	// A paragraph above `===` or `---` is a heading. It stays as it is.
-	const heading = end < lines.length && /^\s{0,3}(?:=+|-+)\s*$/.test(lines[end] as string)
+	const heading = end < lines.length && UNDERLINE.test(lines[end] as string)
 
 	return { rows: heading ? block : wrapParagraph(readParagraph(block)), end }
 }

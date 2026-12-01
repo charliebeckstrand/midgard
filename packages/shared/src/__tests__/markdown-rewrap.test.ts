@@ -72,6 +72,16 @@ describe('rewrapMarkdown', () => {
 		expect(rewrapMarkdown(source)).toBe('One.\nTwo.\\\nThree.\n\nTitle. Two.\n===\n')
 	})
 
+	it('keeps a hard break of two spaces', () => {
+		expect(rewrapMarkdown('One. Line one  \nline two.\n')).toBe('One.\nLine one  \nline two.\n')
+	})
+
+	it('keeps a heading with an underline of one or two characters', () => {
+		const source = 'Title. Two\n--\n\nTitle. Two\n=\n'
+
+		expect(rewrapMarkdown(source)).toBe(source)
+	})
+
 	it('keeps each line of an indented block after a blank line', () => {
 		const source = 'Text.\n\n    const a = 1\n    const b = 2\n    const c = 3\n'
 
