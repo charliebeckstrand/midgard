@@ -11,10 +11,11 @@ import { k } from '../../recipes/kata/button'
 import { LoadingSpinner } from '../loading'
 import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
-import { loadingProps, lockedProps } from './button-constants'
+import { heldDisabledProps, loadingProps, lockedProps } from './button-constants'
 import { ButtonHeadless } from './button-headless'
 import { type ButtonBaseProps, hasTextLabel } from './button-utilities'
 import { useButtonDefaults } from './context'
+import { useHeldFocus } from './use-held-focus'
 
 /**
  * Props for {@link Button}: visual `variant`/`color`/`size`, the `loading`
@@ -39,6 +40,13 @@ export type ButtonProps = TooltipProp & ButtonBaseProps & PolymorphicProps<'butt
  * submission of its form included. In a locked scope, such as a `Form` while a
  * submit runs, a button is `aria-disabled` and cancels each activation too, but
  * it stays in the tab order. Pass `lockable={false}` to keep it live.
+ *
+ * A disabled button is natively disabled, except while it holds the focus. A
+ * press can disable its own button, such as Next on the last page, and the
+ * native `disabled` then drops the focus to the page (WCAG 2.4.3). Thus a
+ * button that holds the focus when it disables keeps the focus. It is
+ * `aria-disabled`, leaves the tab order, and cancels each activation. When it
+ * loses the focus, it takes the native `disabled`.
  *
  * @remarks
  * Mirrors native `<button>` submission semantics. An untyped Button emits no
@@ -69,11 +77,14 @@ function ButtonElement({
 	children,
 	href,
 	ref,
+	disabled = false,
 	loading = false,
 	lockable = true,
 	prefix,
 	suffix,
 	type,
+	onFocus,
+	onBlur,
 	'data-slot': slot = 'button',
 	...props
 }: ButtonElementProps) {
@@ -84,6 +95,8 @@ function ButtonElement({
 	// A locked scope, such as a form that submits, makes the button inert. A link
 	// leaves the page, and the lock does not reach it.
 	const locked = useControlLock() && lockable && href === undefined
+
+	const { held, focusProps } = useHeldFocus(disabled && href === undefined, onFocus, onBlur)
 
 	// The spinner takes the place of the leading content while the button loads.
 	const leading = loading ? <LoadingSpinner /> : prefix
@@ -97,8 +110,10 @@ function ButtonElement({
 				className={className}
 				loading={loading}
 				locked={locked}
+				held={held}
 				type={type as ComponentProps<'button'>['type']}
 				{...(props as ComponentProps<'button'>)}
+				{...focusProps}
 			>
 				{leading}
 				{children}
@@ -143,11 +158,13 @@ function ButtonElement({
 			data-has-label={dataAttr(hasLabel)}
 			className={classes}
 			{...(props as ComponentProps<'button'>)}
+			{...focusProps}
 			type={type as ComponentProps<'button'>['type']}
-			// A loading or locked button stays enabled, so it keeps the focus that it
-			// has. These props cancel its activation instead of `disabled`. A link is
-			// never locked.
+			// A loading, locked, or held button stays enabled, so it keeps the focus
+			// that it has. These props cancel its activation instead of `disabled`. A
+			// link is never locked.
 			{...(locked && lockedProps)}
+			{...(held && heldDisabledProps)}
 			{...(loading && loadingProps)}
 		>
 			{content}

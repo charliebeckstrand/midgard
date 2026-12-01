@@ -403,7 +403,7 @@ describe('Grid pagination', () => {
 			expect(onValueChange).not.toHaveBeenCalled()
 		})
 
-		it('restores focus when the consumer commits the page in a transition', async () => {
+		it('keeps focus on Next when the consumer commits the last page in a transition', async () => {
 			const user = setupUser()
 
 			function Deferred() {
@@ -428,9 +428,11 @@ describe('Grid pagination', () => {
 			// Next is still enabled; the transition's commit then disables it.
 			await user.click(screen.getByRole('button', { name: 'Next page' }))
 
-			expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
+			const next = screen.getByRole('button', { name: 'Next page' })
 
-			expect(document.activeElement).toBe(screen.getByRole('button', { current: 'page' }))
+			expect(next).toHaveAttribute('aria-disabled', 'true')
+
+			expect(document.activeElement).toBe(next)
 		})
 
 		it('leaves focus outside the nav when a rejected navigation precedes a page change', async () => {

@@ -767,9 +767,12 @@ describe('TabList tabbable floor', () => {
 
 		expect(b).toHaveAttribute('tabindex', '-1')
 
+		// A Button that disables while its Activity is hidden takes the native
+		// `disabled` from a layout effect, one commit after the show. Thus the
+		// floor reads the disabled first tab from its observer.
 		rerender(<FloorTabs mode="visible" disabled />)
 
-		expect(b).toHaveAttribute('tabindex', '0')
+		await waitFor(() => expect(b).toHaveAttribute('tabindex', '0'))
 	})
 
 	// The floor raises the first tab. When a different tab becomes current, the

@@ -127,10 +127,11 @@ export function GridPagination({ pagination, label, labelledBy }: GridPagination
 		? { 'aria-label': undefined, 'aria-labelledby': `${labelledBy} ${wordId}` }
 		: labelName
 
-	// When a page change disables the control the user activated (reaching an
-	// extent), or scrolls its number out of the window, the browser drops focus to
-	// the body. Restore it to the current-page marker so focus stays in the nav
-	// (WCAG 2.4.3 / 2.4.7). Scoped to user-driven changes via `restoreFrom`.
+	// When a page change scrolls the number that the user activated out of the
+	// window, the browser drops focus to the body. Restore it to the current-page
+	// marker so focus stays in the nav (WCAG 2.4.3 / 2.4.7). A Previous or Next
+	// control that the change disables keeps its focus (`Button`). Scoped to
+	// user-driven changes via `restoreFrom`.
 	const navRef = useRef<HTMLDivElement>(null)
 
 	// The numbered pages, which hide below the `@2xl` footer width.
@@ -160,19 +161,12 @@ export function GridPagination({ pagination, label, labelledBy }: GridPagination
 
 		if (!nav) return
 
-		const active = document.activeElement
-
-		// Move only focus that the change dropped. That is the body, where a number
-		// that scrolled out of the window leaves it, or a nav control that just
-		// disabled, which cannot hold focus even if the browser's blur lags this
-		// commit. Focus that the reader moved elsewhere stays there. A consumer can
-		// reject a navigation, and the latch then waits for a later change; this
-		// check keeps that change from pulling focus back into the nav.
-		const dropped =
-			focusDropped() ||
-			(active instanceof HTMLButtonElement && active.disabled && nav.contains(active))
-
-		if (!dropped) return
+		// Move only focus that the change dropped to the body, where a number that
+		// scrolled out of the window leaves it. Focus that the reader moved
+		// elsewhere stays there. A consumer can reject a navigation, and the latch
+		// then waits for a later change; this check keeps that change from pulling
+		// focus back into the nav.
+		if (!focusDropped()) return
 
 		// The current-page marker takes focus when it shows. Below `@2xl` the
 		// numbered pages hide, so the enabled Previous or Next control takes it.
