@@ -8,7 +8,7 @@ import { useControlProps } from '../../components/control/use-control-props'
 import { Field, Message } from '../../components/fieldset'
 import { composeEventHandlers } from '../../core'
 import { Form, FormErrorSummary, useFormActions, useFormField } from '../../modules/form'
-import { Density } from '../../primitives/density'
+import { Density } from '../../primitives/density/context'
 import { corpus } from '../a11y/cases'
 import type {
 	DensitySubject,

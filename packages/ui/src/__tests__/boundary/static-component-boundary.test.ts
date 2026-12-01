@@ -121,8 +121,10 @@ function collectStructureFiles(): string[] {
 
 const modulesDir = join(srcDir, 'modules')
 
-// Ambient-context sources a static leaf must not import. `primitives/link`
-// and `primitives/polymorphic`'s client export read LinkContext;
+// Ambient-context sources a static leaf must not import. The link context
+// (`primitives/link/context`) holds `LinkContext` and `useLink`, and the client
+// export of `primitives/polymorphic` reads it. The pure link helpers
+// (`link-rel`, `link-inert`) stay open;
 // `primitives/density` holds the density context; `providers/*` are ambient by
 // definition; `motion/react` forces a client module. Type-only imports are fine:
 // TypeScript erases them. One value exemption: the bare `Density` scope
@@ -130,11 +132,12 @@ const modulesDir = join(srcDir, 'modules')
 // host read anything. The `density` prop of PolymorphicStatic uses it, so a
 // static host may *open* a density scope. A static host may never *read* the
 // context, and the hook scan below still catches a read. A primitive imports
-// its siblings as `../density`, so the density source matches that form too.
+// its siblings as `../density`, and a file of `ui` imports `Density` from its
+// own file, so the density source matches both forms and each file under it.
 const BANNED_IMPORT_SOURCES = [
 	/^import (?!type[\s{])[^'"]*['"][^'"]*\/providers\//m,
-	/^import (?!type[\s{])(?!\{ Density \} from )[^'"]*['"][^'"]*(?:\/primitives|\.\.)\/density['"]/m,
-	/^import (?!type[\s{])[^'"]*['"][^'"]*\/primitives\/link['"]/m,
+	/^import (?!type[\s{])(?!\{ Density \} from )[^'"]*['"][^'"]*(?:\/primitives|\.\.)\/density(?:\/[\w-]+)?['"]/m,
+	/^import (?!type[\s{])[^'"]*['"][^'"]*(?:\/primitives|\.\.)\/link(?:\/context)?['"]/m,
 	/^import [^'"]*['"]motion\/react['"]/m,
 ]
 

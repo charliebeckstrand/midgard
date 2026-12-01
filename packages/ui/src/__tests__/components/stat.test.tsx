@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { StatDelta, StatValue } from '../../components/stat'
-import { Density, useDensityStep } from '../../primitives/density'
+import { useDensityStep } from '../../primitives/density'
+import { Density } from '../../primitives/density/context'
 import { bySlot, renderUI } from '../helpers'
 
 describe('StatValue size resolution', () => {
