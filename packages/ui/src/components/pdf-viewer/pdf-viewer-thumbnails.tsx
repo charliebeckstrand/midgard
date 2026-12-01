@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useMemo, useRef } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { useIntl } from '../../primitives/intl/context'
 import { MountHold } from '../../primitives/mount'
@@ -10,6 +10,7 @@ import { scrollWithin } from '../../utilities/scroll-within'
 import { SheetBody, SheetHeader, SheetPanel, SheetTitle } from '../sheet'
 import { usePdfViewerContext } from './context'
 import { pageLabel, pdfViewerMessages } from './pdf-viewer-messages'
+import { PDF_VIEWER_RAIL_WIDTH } from './pdf-viewer-rail'
 import { PdfViewerRailHandle } from './pdf-viewer-rail-handle'
 import { PdfViewerThumbnailList } from './pdf-viewer-thumbnail-list'
 import { PdfViewerThumbnailMatches } from './pdf-viewer-thumbnail-matches'
@@ -76,6 +77,10 @@ export function PdfViewerThumbnails() {
 	} = usePdfViewerContext()
 
 	const sidebarRef = useRef<HTMLElement>(null)
+
+	// The width of the rail that the reader set. It is here, and not only in the handle, because
+	// the handle unmounts while the thumbnails are a Sheet.
+	const [railWidth, setRailWidth] = useState<number>(PDF_VIEWER_RAIL_WIDTH.default)
 
 	// The sidebar is always mounted; the hold only decides whether its contents
 	// are live. It waits for the slide, so the rail does not blank in the middle
@@ -159,7 +164,11 @@ export function PdfViewerThumbnails() {
 					</MountHold>
 
 					{/* Outside the hold, so the width stays on the rail while its contents rest. */}
-					<PdfViewerRailHandle controls={sidebarId} />
+					<PdfViewerRailHandle
+						controls={sidebarId}
+						defaultWidth={railWidth}
+						onWidthCommit={setRailWidth}
+					/>
 				</nav>
 			)}
 

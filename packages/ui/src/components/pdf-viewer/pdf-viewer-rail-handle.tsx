@@ -35,6 +35,14 @@ type Grab = {
 type PdfViewerRailHandleProps = {
 	/** The id of the rail, which the splitter names in `aria-controls`. */
 	controls: string
+	/** The width that the handle starts at, in CSS pixels. */
+	defaultWidth: number
+	/**
+	 * Receives each width that a key, a double-click, or the end of a drag sets. The parent
+	 * keeps it for the next handle, because the handle unmounts while the thumbnails are a
+	 * Sheet.
+	 */
+	onWidthCommit: (width: number) => void
 }
 
 /**
@@ -49,17 +57,24 @@ type PdfViewerRailHandleProps = {
  *
  * @remarks The handle holds the width, and writes it on the rail as the custom property
  * `--pdf-viewer-rail`. Thus a drag renders only the handle, and not the tiles of the rail, which
- * a long document has many of. The width stays when the rail collapses and opens again.
+ * a long document has many of. The handle gives the width to its parent at the end of a drag,
+ * and at each key and double-click. The parent gives it back as `defaultWidth` to the next
+ * handle. Thus the width stays when the rail collapses and opens again, and when the
+ * thumbnails become a Sheet and then a rail again.
  *
  * The handle is in the rail, which moves focus between its tiles with the arrow keys, Home, and
  * End. The roving focus of the rail acts only on a key from a tile, so a key on the handle
  * resizes and does not move focus.
  * @internal
  */
-export function PdfViewerRailHandle({ controls }: PdfViewerRailHandleProps) {
+export function PdfViewerRailHandle({
+	controls,
+	defaultWidth,
+	onWidthCommit,
+}: PdfViewerRailHandleProps) {
 	const intl = useIntl()
 
-	const [width, setWidth] = useState<number>(PDF_VIEWER_RAIL_WIDTH.default)
+	const [width, setWidth] = useState(defaultWidth)
 
 	const [dragging, setDragging] = useState(false)
 
@@ -86,7 +101,12 @@ export function PdfViewerRailHandle({ controls }: PdfViewerRailHandleProps) {
 	}, [width])
 
 	function resizeTo(next: number) {
-		setWidth(clamp(Math.round(next), min, max))
+		const clamped = clamp(Math.round(next), min, max)
+
+		setWidth(clamped)
+
+		// A drag gives the width to the parent at its end, so a move renders only the handle.
+		if (grab.current === null) onWidthCommit(clamped)
 	}
 
 	function handlePointerDown(event: PointerEvent<HTMLHRElement>) {
@@ -130,6 +150,8 @@ export function PdfViewerRailHandle({ controls }: PdfViewerRailHandleProps) {
 		press.release()
 
 		grab.current = null
+
+		onWidthCommit(width)
 
 		setDragging(false)
 	}
