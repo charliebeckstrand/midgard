@@ -5,8 +5,6 @@ paths:
 
 ## 8. Naming
 
-This file is §8 of [CONVENTIONS.md](../../../CONVENTIONS.md). Keep the number of each clause, because other files cite it.
-
 8.1 kebab-case files/directories; PascalCase components; `useCamelCase` hooks (`use-*.ts`); PascalCase types with a contextual suffix (`<Component>Props`, `<Thing>Option`, `<Feature>State`). Biome's `useFilenamingConvention` pins the file names. The option, parameter, and result types of a hook take no `Use` prefix: `TagInputOptions`, not `UseTagInputOptions`. The [`no-use-prefixed-type-name`](../../../.biome/plugins/no-use-prefixed-type-name.grit) Biome plugin holds the rule in `ui`.
 
 8.2 Feature folders mirror their route segment. Co-located helpers carry intent-revealing suffixes: `<feature>-api.ts`, `types.ts`, `constants.ts`, `utilities.ts`.
@@ -25,7 +23,7 @@ The [`no-abbreviated-binding`](../../../.biome/plugins/no-abbreviated-binding.gr
 
 8.5 A function name tells what the function gives or what it does.
 
-A query gives a value and has no other effect. Give it the name of its value, as `Object.keys` and `Math.max` do: `chatBranches(tree)`, `embedCount(content)`, and `linearScale(options)`. The call then reads as the value. A variable and a data name are also nouns.
+A query gives a value and has no other effect. Give it the name of its value, as `Object.keys` and `Math.max` do: `chatBranches(tree)`, `embedCount(content)`, and `linearScale(options)`. A variable and a data name are also nouns.
 
 A command has an effect, so its name starts with a verb. A command writes state, the DOM, or storage. It can also read an outside source, start a timer, or add a listener.
 
@@ -53,14 +51,14 @@ In one file, the functions that do the same kind of work take the same form. In 
 
 A test fixture starts with `make`, as `makeQueryTree` does.
 
-Do not add a verb to a clear query, and do not remove a verb only to make a noun.
+Do not remove a verb only to make a noun.
 
 Do not write `isSameDay`, `isInGrid`, or `valuesEqual`. The [`no-alternate-predicate-binding`](../../../.biome/plugins/no-alternate-predicate-binding.grit) Biome plugin finds these forms.
 
 A boolean value takes no `is` when its word is an adjective, as a prop does: `transposed`, `controlled`, `empty`. The bare word must be free in the scope. Keep `is` for a noun (`isArray`) and for a word that is taken (`isDisabled` beside the `disabled` prop, in `stepper-step.tsx`). Keep a name that a library gives (`isDragging`). Do not make up a weaker word only to drop `is`. Rename a name only when the new name is clearer.
 
-Do not end a name with `Of`, as `rowOf` does. A query takes the name of its value, so the preposition adds nothing, and a command names its work with a verb. A lookup table is not a function. Give it the name of its value and of its key, as `sectionByPath` does. A type also does not end with `Of`. A type does not get data, so it does not start with a verb. Give it the shortest noun for the type that it gives, as `Root` does.
+Do not end a name with `Of`, as `rowOf` does. A lookup table is not a function. Give it the name of its value and of its key, as `sectionByPath` does. A type also does not end with `Of`. A type does not get data, so it does not start with a verb. Give it the shortest noun for the type that it gives, as `Root` does. The [`no-of-suffixed-binding`](../../../.biome/plugins/no-of-suffixed-binding.grit) Biome plugin finds an `Of` suffix on a value or a type in the apps and the packages.
 
-Use the shortest name that still tells what the function does (§8.4). A name does not repeat what its file tells, so the column sizer reads its environment with `readEnv`, not `readSizerEnv`. An export keeps a word only when an importer needs that word to tell the export from a different name, as `resolveStackMode` and `resolveStackAxis` do. The [`no-of-suffixed-binding`](../../../.biome/plugins/no-of-suffixed-binding.grit) Biome plugin finds an `Of` suffix on a value or a type in the apps and the packages.
+An export keeps a word only when an importer needs that word to tell the export from a different name, as `resolveStackMode` and `resolveStackAxis` do.
 
 8.6 A recipe object puts the members of one concept under one key. Write `mark.stagger = { span, delay }`, and read `mark.stagger.delay(index, count)`. Do not write `mark.staggerDelay` and `mark.staggerSpan`.

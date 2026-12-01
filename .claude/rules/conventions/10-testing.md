@@ -9,8 +9,6 @@ paths:
 
 ## 10. Testing
 
-This file is §10 of [CONVENTIONS.md](../../../CONVENTIONS.md). Keep the number of each clause, because other files cite it.
-
 10.1 Test locations:
 
 | Scope | Location |
@@ -26,7 +24,7 @@ In each test tree, a test goes in the folder of the kind of its unit, such as `h
 
 10.3 **Don't drive third-party async lifecycles** (fetch, virtualization, floating-ui, pdfjs) in tests. They flake on CI. Test the synchronous seam (a reducer, a callback, a typed harness), or skip with a stated reason.
 
-10.4 While you edit, run a scoped subset (`test:changed` or `test:related`), as [CLAUDE.md](../../../CLAUDE.md) §3.4 requires. Give `test:related` each path relative to its package, because pnpm runs the script there. A run that finds no test file fails, so a wrong path or a file with no test does not pass as a check.
+10.4 A `test:related` run that finds no test file fails. Thus a wrong path or a file with no test does not pass.
 
 10.5 A guarantee that holds for every component of a kind goes in the shared corpus (`a11y/cases`), and a sweep gate asserts it. One new corpus entry then buys every gate. Behavior specific to one component goes in its own test file.
 
@@ -68,7 +66,7 @@ Each project except `integration` keeps one module registry for each worker (`is
 
 10.12 Each case in `ui` makes at least one assertion at run time. A case that makes none fails, because its pass checks nothing. A type assertion (`expectTypeOf`) does not count: a type case goes in a `*.test-d.ts` file, which `check-types` reads. The `requireAssertions` option of the root `vitest.shared.mts` holds the rule in each suite of the repository. Before each case, that file also restores the spies and the stubs and clears the mock calls. Thus a test file restores nothing itself. The file also shuffles the files of each suite and the cases of each file, with a new seed on each run. Thus an order dependency fails early. Replay a red run with `VITEST_SEED=<seed>`, never with `--sequence.seed`: in `ui`, a flag on the command line replaces the sequence of each project. In `ui`, use the replay command that the red run prints.
 
-10.13 A jsdom case that needs the whole fake clock takes the `clock` fixture of `helpers/fake-clock.ts`. The fixture fakes each clock except `Intl` (#3616). A cache of formatters, such as that of `DateFormatter` in `@internationalized/date`, keeps a fake formatter for the later files of the worker. The fixture moves the clock in `act`, so the React commits that follow are done. Where each case of a block depends on time, call `onFakeClock()` in the `describe` block, never at file level. A case that fakes only some clocks, such as `Date`, names them with `toFake`. The setups restore the spies, the stubs, the environment, and the clock after each case (`restoreTestState`), so a case does not restore them itself. A case stubs an accessor with `vi.spyOn(target, key, 'get')`, and does not save its descriptor to restore it. `stubClipboard` sets the clipboard, which jsdom does not have. [`test-isolation-boundary.test.ts`](../../../packages/ui/src/__tests__/boundary/test-isolation-boundary.test.ts) holds these rules.
+10.13 A jsdom case that needs the whole fake clock takes the `clock` fixture of `helpers/fake-clock.ts`. The fixture fakes each clock except `Intl` (#3616). A cache of formatters, such as that of `DateFormatter` in `@internationalized/date`, keeps a fake formatter for the later files of the worker. The fixture moves the clock in `act`, so the React commits that follow are done. Where each case of a block depends on time, call `onFakeClock()` in the `describe` block, never at file level. A case that fakes only some clocks, such as `Date`, names them with `toFake`. The setups also restore the environment and the clock after each case (`restoreTestState`). A case stubs an accessor with `vi.spyOn(target, key, 'get')`, and does not save its descriptor to restore it. `stubClipboard` sets the clipboard, which jsdom does not have. [`test-isolation-boundary.test.ts`](../../../packages/ui/src/__tests__/boundary/test-isolation-boundary.test.ts) holds these rules.
 
 10.14 A case times only its own work. The first load of a module transforms and evaluates it. On a busy machine with a cold cache, that load can take longer than the budget of the case or of a `findBy`. The pre-push gate after an edit to a config is such a machine. So when a case starts the first load of a heavy lazy module, load the module at collection. Put a bare `import` of it in the test file, with a comment that names what starts the load. Collection runs under no budget. A hook does not, so do not load the module in a `beforeAll`. The case still runs its own `import()`, which then comes from the module registry. A heavy scan, such as a TypeScript program, also runs at collection (`nodeScan` in `packages/ui/vitest.config.ts`).
 

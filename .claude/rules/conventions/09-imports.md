@@ -5,8 +5,6 @@ paths:
 
 ## 9. Imports
 
-This file is §9 of [CONVENTIONS.md](../../../CONVENTIONS.md). Keep the number of each clause, because other files cite it.
-
 9.1 In apps, the `@/*` alias maps to the source root: `src` in `elections`, `numbers`, `places`, and `picks`, and `app` in `admin`. Use the alias in place of a deep relative chain, that is, three or more `../` segments.
 
 From `packages/ui`, import per-component entries (`ui/button`, `ui/dialog`) plus `ui/core`, `ui/hooks`, `ui/layouts`, `ui/modules/*`, `ui/structure/*`, `ui/primitives/*`, `ui/providers/*`, and `ui/server`. A module or a structure unit has one path, the nested one, such as `ui/modules/form` or `ui/structure/stack`. No root barrel. `src/types`, `src/recipes`, and `src/utilities` stay package-internal, reached by relative import; `internal-barrel-boundary.test.ts` holds `./types` off the `exports` map.

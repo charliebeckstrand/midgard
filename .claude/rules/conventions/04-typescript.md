@@ -5,8 +5,6 @@ paths:
 
 ## 4. TypeScript
 
-This file is §4 of [CONVENTIONS.md](../../../CONVENTIONS.md). Keep the number of each clause, because other files cite it.
-
 4.1 In place of `any`, use `unknown` with narrowing, generics, or a precise type. Type external responses at the fetch boundary. Biome's `noExplicitAny` gates the first rule as an error.
 
 4.2 Use `type` aliases for props and data shapes; never `interface`. Co-locate small ones, extract to `types.ts` once shared or large. An augmentation in `declare global` or `declare module` is the one exception, because only an `interface` merges. The [`no-interface`](../../../.biome/plugins/no-interface.grit) Biome plugin holds this rule.
@@ -27,7 +25,7 @@ Do not declare a key again when the base gives it. `Omit<ComponentProps<'div'>, 
 
 4.7 A module constant that holds a fixed string, number, or regex takes `UPPER_SNAKE_CASE`, as `SEPARATOR` and `MINUS_SIGNS` do. A fixed `Set` takes it too. A recipe part, a cache, and a value that changes take `camelCase`. An object or an array table follows the form of its file. The [`no-camel-case-fixed-constant`](../../../.biome/plugins/no-camel-case-fixed-constant.grit) Biome plugin finds a fixed value with a `camelCase` name. The route segment config of Next.js keeps its names, as `instant` does.
 
-4.8 Biome's `noExcessiveCognitiveComplexity` is an error in the source of `ui`, `apps`, `auth`, and `shared`. Tests and benchmarks are out of its reach. Split a function that breaks the rule. Do not suppress it. Biome's `noNestedTernary` is an error in each file of `ui`, the tests and benchmarks included (§8.4).
+4.8 Biome's `noExcessiveCognitiveComplexity` is an error in the source of `ui`, `apps`, `auth`, and `shared`. Tests and benchmarks are out of its reach. Split a function that breaks the rule. Biome's `noNestedTernary` is an error in each file of `ui`, the tests and benchmarks included (§8.4).
 
 4.9 A prop takes the name that the table gives for its idea. Use the name in each component that has the idea, and do not use the alias in the last column:
 
@@ -64,4 +62,4 @@ A feature prop follows these rules:
 - A component reads the prop through `resolveOption(value, defaults)` (`utilities/resolve-option.ts`). The function gives the merged options, or `null` when the feature is off. A component does not write its own `typeof x === 'object'` check. A prop with a shorthand arm first changes the shorthand into its options object, such as `'bottom'` into `{ placement: 'bottom' }`. That check of the shorthand is the only check of the type that the component writes. A `TooltipProp` reads through `resolveTooltip`, because a `ReactElement` is an object too.
 - The opposite spelling `Options | false` (on by default) becomes `boolean | Options` with `@defaultValue true`.
 
-`prop-vocabulary-boundary.test.ts` holds each row that has an entry in the last column, except the `onChange` row, because a native `onChange` is correct on an input. It also holds the feature row. Its `PENDING_OPTIONS` list names each current break with the pull request that removes it.
+`prop-vocabulary-boundary.test.ts` holds each row that has an entry in the last column, except the `onChange` row, because a native `onChange` is correct on an input. It also holds the feature row.
