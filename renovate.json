@@ -62,7 +62,7 @@
 			"matchUpdateTypes": ["minor", "patch"]
 		},
 		{
-			"description": "Minor and patch updates merge without a click when every check is green. Renovate merges them itself, not with GitHub auto-merge, and only when every check on the branch passes. Branch protection also requires `ci-ok` and `commitlint` (packages/ui/REFERENCE.md §4). Majors still wait for approval on the dependency dashboard.",
+			"description": "Minor and patch updates merge without a click when every check is green. Renovate merges them itself, not with GitHub auto-merge, and only when every check on the branch passes. Branch protection also requires `ci-ok` and `commitlint` (.github/workflows/README.md). Majors still wait for approval on the dependency dashboard.",
 			"matchUpdateTypes": ["minor", "patch"],
 			"automerge": true,
 			"platformAutomerge": false
