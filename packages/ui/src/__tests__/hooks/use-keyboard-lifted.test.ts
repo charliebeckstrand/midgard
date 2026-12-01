@@ -1,29 +1,41 @@
 import { act, renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import * as announcer from '../../core/announcer'
 import { useKeyboardLifted } from '../../hooks/use-keyboard-lifted'
 
 describe('useKeyboardLifted', () => {
-	beforeEach(() => {
-		vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] })
-	})
-
-	it('refocuses the item on the next frame', () => {
+	it('refocuses the item in the commit of the next order', () => {
 		const focus = vi.fn()
 
-		const { result } = renderHook(() => useKeyboardLifted(focus, true))
+		const start = ['a', 'b']
+
+		const { result, rerender } = renderHook(({ order }) => useKeyboardLifted(focus, true, order), {
+			initialProps: { order: start },
+		})
 
 		act(() => result.current.refocus('a'))
 
-		vi.advanceTimersToNextFrame()
+		// A commit with the same order, as of a pending transition, does not focus.
+		rerender({ order: start })
 
-		expect(focus).toHaveBeenCalledWith('a')
+		expect(focus).toHaveBeenCalledTimes(0)
+
+		rerender({ order: ['b', 'a'] })
+
+		expect(focus.mock.calls).toEqual([['a']])
+
+		// The refocus ends with its commit.
+		rerender({ order: ['a', 'b'] })
+
+		expect(focus).toHaveBeenCalledTimes(1)
 	})
 
 	it('replaces a pending refocus with a later one', () => {
 		const focus = vi.fn()
 
-		const { result } = renderHook(() => useKeyboardLifted(focus, true))
+		const { result, rerender } = renderHook(({ order }) => useKeyboardLifted(focus, true, order), {
+			initialProps: { order: 1 },
+		})
 
 		act(() => {
 			result.current.refocus('a')
@@ -31,21 +43,52 @@ describe('useKeyboardLifted', () => {
 			result.current.refocus('b')
 		})
 
-		vi.advanceTimersToNextFrame()
+		rerender({ order: 2 })
 
 		expect(focus.mock.calls).toEqual([['b']])
 	})
 
-	it('cancels a pending refocus on unmount', () => {
+	it('ends the lift and a pending refocus on blur', () => {
 		const focus = vi.fn()
 
-		const { result, unmount } = renderHook(() => useKeyboardLifted(focus, true))
+		const { result, rerender } = renderHook(({ order }) => useKeyboardLifted(focus, true, order), {
+			initialProps: { order: 1 },
+		})
 
-		act(() => result.current.refocus('a'))
+		act(() => {
+			result.current.setLiftedId('a')
 
-		unmount()
+			result.current.refocus('a')
+		})
 
-		vi.advanceTimersToNextFrame()
+		act(() => result.current.onBlur())
+
+		expect(result.current.liftedId).toBeNull()
+
+		// A late commit does not take the focus back from where the user went.
+		rerender({ order: 2 })
+
+		expect(focus).not.toHaveBeenCalled()
+	})
+
+	it('drops a refocus that no commit took at the next key', () => {
+		const focus = vi.fn()
+
+		const { result, rerender } = renderHook(({ order }) => useKeyboardLifted(focus, true, order), {
+			initialProps: { order: 1 },
+		})
+
+		act(() => {
+			result.current.setLiftedId('a')
+
+			result.current.refocus('a')
+		})
+
+		act(() => result.current.endRefocus())
+
+		expect(result.current.liftedId).toBe('a')
+
+		rerender({ order: 2 })
 
 		expect(focus).not.toHaveBeenCalled()
 	})
@@ -53,7 +96,7 @@ describe('useKeyboardLifted', () => {
 	it('lifts and drops through toggleLift and announces each', () => {
 		const announce = vi.spyOn(announcer, 'announce').mockImplementation(() => {})
 
-		const { result } = renderHook(() => useKeyboardLifted(vi.fn(), true))
+		const { result } = renderHook(() => useKeyboardLifted(vi.fn(), true, null))
 
 		act(() => result.current.toggleLift('a', () => 'Alpha, position 1 of 2'))
 
@@ -72,7 +115,7 @@ describe('useKeyboardLifted', () => {
 	it('reads a lift before its commit', () => {
 		vi.spyOn(announcer, 'announce').mockImplementation(() => {})
 
-		const { result } = renderHook(() => useKeyboardLifted(vi.fn(), true))
+		const { result } = renderHook(() => useKeyboardLifted(vi.fn(), true, null))
 
 		const seen: (string | null)[] = []
 
@@ -90,7 +133,7 @@ describe('useKeyboardLifted', () => {
 	})
 
 	it('drops the lift on blur', () => {
-		const { result } = renderHook(() => useKeyboardLifted(vi.fn(), true))
+		const { result } = renderHook(() => useKeyboardLifted(vi.fn(), true, null))
 
 		act(() => result.current.setLiftedId('a'))
 

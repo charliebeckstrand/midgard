@@ -4,25 +4,32 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { announce } from '../core/announcer'
 import { useIntl } from '../primitives/intl/context'
 import { sortableMessages } from '../primitives/sortable/sortable-messages'
-import { useAnimationFrame } from './use-animation-frame'
+import { useStableEvent } from './use-stable-event'
 
 /**
  * Lifted-item state for keyboard reordering. Space toggles an item's "lifted"
- * id; blur drops it. `refocus` restores focus on the frame after a reorder
- * re-renders the DOM; blurs it causes keep the lifted state.
+ * id; blur drops it. `refocus` gives the focus back to the item in the commit
+ * that moves it. React sends no blur while it commits, so the move keeps the
+ * lifted state.
  *
  * Each step of a lift commits, so Enter, Space, and a blur keep the moves.
  * Escape cancels (APG grabbed-element pattern): a lift holds the order of the
  * surface at its start, `O`, and `takeOrigin` gives it back after a move. The
  * surface then reports that order, as a pointer drag cancel does.
  *
- * @param focus - Moves DOM focus to the item with the given id; invoked by
- * `refocus` on the next animation frame. A later `refocus` replaces a pending
- * frame, and an unmount cancels it.
+ * @param focus - Moves DOM focus to the item with the given id. The layout
+ * effect of the commit that renders a new `order` calls it for the id of a
+ * pending `refocus`. A later `refocus` replaces the pending id.
  * @param enabled - Whether the surface takes a lift. When it turns false, the
  * lift drops before paint. A disabled surface swaps or disables its handle, so
  * focus leaves the handle with no blur. A lift that stays would then move the
  * item on the first arrow after the surface turns enabled again.
+ * @param order - The order that the surface renders, compared with
+ * `Object.is`. It must change in the commit that moves an item, and only then,
+ * so give a value such as a string of the keys and not an array that a
+ * consumer can derive in render. A consumer can commit a move late, for
+ * example in a transition or after an `await`, so the focus follows this
+ * commit and not a guessed time.
  * @returns
  * - `liftedId`: the lifted item of the last render, or `null`.
  * - `readLifted`: the lifted item of the last write. A second key in the same
@@ -38,12 +45,19 @@ import { useAnimationFrame } from './use-animation-frame'
  *   `null`. It drops the lift and announces nothing, so the caller reports the
  *   origin and announces the return. With `null`, the caller drops.
  * - `drop(describe)`: drops the lift and announces "Dropped".
- * - `refocus(id)`: refocuses after a reorder and keeps the lift through the blur.
- * - `onBlur`: clears the lift unless a reorder is in flight.
+ * - `refocus(id)`: focuses `id` in the commit of the next `order`.
+ * - `endRefocus()`: drops a pending `refocus`. Each key on an item calls it
+ *   first, so a later change of the order does not focus an item whose move
+ *   the consumer refused.
+ * - `onBlur`: clears the lift and a pending `refocus`.
  *
  * @internal
  */
-export function useKeyboardLifted<O>(focus: (id: string) => void, enabled: boolean) {
+export function useKeyboardLifted<O>(
+	focus: (id: string) => void,
+	enabled: boolean,
+	order: unknown,
+) {
 	const intl = useIntl()
 
 	const [liftedId, setLiftedState] = useState<string | null>(null)
@@ -114,27 +128,43 @@ export function useKeyboardLifted<O>(focus: (id: string) => void, enabled: boole
 		return origin.value
 	}, [setLiftedId])
 
-	const movingRef = useRef(false)
+	// The item to focus in the commit of the next order.
+	const pendingRef = useRef<string | null>(null)
 
-	// The pending refocus frame. A new reorder replaces it, and an unmount
-	// cancels it, so no frame moves focus after the list is gone.
-	const frame = useAnimationFrame()
+	const refocus = useCallback((id: string) => {
+		pendingRef.current = id
+	}, [])
 
-	const refocus = useCallback(
-		(id: string) => {
-			movingRef.current = true
+	const endRefocus = useCallback(() => {
+		pendingRef.current = null
+	}, [])
 
-			frame.set(() => {
-				focus(id)
+	const focusItem = useStableEvent(focus)
 
-				movingRef.current = false
-			})
-		},
-		[focus, frame],
-	)
+	// The order of the last commit.
+	const shownRef = useRef(order)
 
+	// The commit that moves the item. A late commit, as in a transition, still
+	// gets the focus, and the item can mount again, as in a move across columns.
+	useLayoutEffect(() => {
+		if (shownRef.current === order) return
+
+		shownRef.current = order
+
+		const id = pendingRef.current
+
+		if (id === null) return
+
+		pendingRef.current = null
+
+		focusItem(id)
+	}, [order, focusItem])
+
+	// React sends no blur while it commits, so the blur of a moved or mounted
+	// item never comes here. Each blur that comes is the user's, such as a press
+	// outside the surface, so it ends a pending refocus too.
 	const onBlur = useCallback(() => {
-		if (movingRef.current) return
+		pendingRef.current = null
 
 		setLiftedId(null)
 	}, [setLiftedId])
@@ -148,6 +178,7 @@ export function useKeyboardLifted<O>(focus: (id: string) => void, enabled: boole
 		markMoved,
 		takeOrigin,
 		refocus,
+		endRefocus,
 		onBlur,
 	}
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import type { KeyboardEvent } from 'react'
+import { type KeyboardEvent, useMemo } from 'react'
 import { announce } from '../core/announcer'
 import { useIntl } from '../primitives/intl/context'
 import {
@@ -97,6 +97,15 @@ function returnTarget<T>(
 }
 
 /**
+ * The keys of `items` in order, as one string. A consumer can derive `items`
+ * in render, so the identity of the array changes with no move. The string
+ * changes only when the order changes.
+ */
+function useOrderKey<T>({ items, getKey }: Pick<KeyboardReorderOptions<T>, 'items' | 'getKey'>) {
+	return useMemo(() => JSON.stringify(items.map(getKey)), [items, getKey])
+}
+
+/**
  * The keyboard reorder model of a sortable list. Space lifts, a step key moves focus
  * or, when lifted, moves the item, Home and End jump to the ends, and Enter drops. Each step
  * commits through `onReorder`. Escape cancels the lift: it reports the order of the lift start,
@@ -118,6 +127,8 @@ function returnTarget<T>(
 export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 	const intl = useIntl()
 
+	const orderKey = useOrderKey(options)
+
 	const {
 		liftedId,
 		readLifted,
@@ -127,8 +138,9 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 		markMoved,
 		takeOrigin,
 		refocus,
+		endRefocus,
 		onBlur: onItemBlur,
-	} = useKeyboardLifted<readonly T[]>(options.focusItem, options.enabled)
+	} = useKeyboardLifted<readonly T[]>(options.focusItem, options.enabled, orderKey)
 
 	/**
 	 * Lifted: Escape puts the items back in the order of the lift start, as a pointer
@@ -155,6 +167,8 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 	})
 
 	const onItemKeyDown = useStableEvent((id: string, event: KeyboardEvent) => {
+		endRefocus()
+
 		// A modified key is a browser or OS gesture, never a move.
 		if (hasBrowserModifier(event) || event.shiftKey) return
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { type KeyboardEvent, type RefObject, useCallback } from 'react'
+import { type KeyboardEvent, type RefObject, useCallback, useMemo } from 'react'
 import { announce } from '../../core/announcer'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useKeyboardLifted } from '../../hooks/use-keyboard-lifted'
@@ -131,6 +131,13 @@ export function useKanbanKeyboard<T, C extends KanbanColumnBase<T>>({
 		[containerRef],
 	)
 
+	// The cards of each column in order, as one string. A consumer can derive
+	// `columns` in render, so the identity of the array changes with no move.
+	const orderKey = useMemo(
+		() => JSON.stringify(columns.map((column) => [column.id, column.items.map(getKey)])),
+		[columns, getKey],
+	)
+
 	const {
 		liftedId: liftedCardId,
 		readLifted,
@@ -140,8 +147,9 @@ export function useKanbanKeyboard<T, C extends KanbanColumnBase<T>>({
 		markMoved,
 		takeOrigin,
 		refocus: refocusCard,
+		endRefocus,
 		onBlur: onCardBlur,
-	} = useKeyboardLifted<C[]>(focusCard, enabled)
+	} = useKeyboardLifted<C[]>(focusCard, enabled, orderKey)
 
 	// A stable event, so that the key handler keeps one identity. With `columns`
 	// in its dependencies, the handler, and through it the board context, took a
@@ -149,6 +157,8 @@ export function useKanbanKeyboard<T, C extends KanbanColumnBase<T>>({
 	const onCardKeyDown = useStableEvent((cardId: string, event: KeyboardEvent) => {
 		// A key from a control inside the card belongs to that control.
 		if (event.target !== event.currentTarget) return
+
+		endRefocus()
 
 		if (hasBrowserModifier(event) || event.shiftKey) return
 
