@@ -133,6 +133,8 @@ export const d = () => fetch('/auth/logout', { method: 'POST' })
 			source: `import { sen } from '../kiso/sen' // flag
 import type { Sen } from '../kiso/sen/types' // flag
 export { iro } from '../../kiso/iro' // flag
+export * from '../kiso/dan' // flag
+export * as ugoki from '../kiso/ugoki/motion' // flag
 import { kasane, omote } from '../kiso'
 import { group } from '../kumi/group'
 export { sen, kasane, omote, group, type Sen }
@@ -145,6 +147,8 @@ export { sen, kasane, omote, group, type Sen }
 			source: `import { Grid } from '../../modules/grid/grid' // flag
 import type { GridProps } from '../../modules/grid/grid.tsx' // flag
 export { Stack } from '../../structure/stack/stack' // flag
+export * from '../../modules/dialog/dialog' // flag
+export * as Tabs from '../tabs/tabs' // flag
 import { Motion } from '../../primitives/motion/motion' // flag
 import { Button } from '../button/button' // flag
 import { Glyph } from '../../primitives/glyph/glyph'

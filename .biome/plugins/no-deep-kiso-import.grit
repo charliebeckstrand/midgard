@@ -10,7 +10,9 @@ language js
 or {
 	`import $clause from $source`,
 	`export { $names } from $source`,
-	`export type { $names } from $source`
+	`export type { $names } from $source`,
+	`export * from $source`,
+	`export * as $namespace from $source`
 } as $import where {
 	$source <: r"['\"](?:\.\./)+kiso/[^'\"]+['\"]",
 	register_diagnostic(
