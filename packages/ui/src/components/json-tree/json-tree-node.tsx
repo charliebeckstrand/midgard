@@ -212,6 +212,7 @@ function JsonTreeNodeView({ keyName, value, searchState }: JsonNodeProps) {
 							id={groupId}
 							role="group"
 							data-slot="json-group"
+							className={k().group}
 							// The motion element drops the stamp while the group leaves.
 							data-open={dataAttr(open)}
 							// No clip of its own: the motion clips the group only while its height
