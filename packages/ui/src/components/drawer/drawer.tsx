@@ -233,8 +233,9 @@ export function DrawerPanel({
 
 	// One node, three readers of it. The gesture writes the height the reader sets
 	// and the fit writes the height the content asks for; both need the element.
-	// A consumer `ref` joins them.
-	const panelRef = useComposedRefs(resize.ref, fit.ref, ref)
+	// A consumer `ref` joins them. The gesture reads the node only while the panel
+	// has a grip, as a sheet does, so a panel without one measures nothing for it.
+	const panelRef = useComposedRefs(grip ? resize.ref : undefined, fit.ref, ref)
 
 	const full = resize.size === null ? height === 'full' : resize.atCeiling
 

@@ -336,7 +336,12 @@ export function usePanelResize({
 
 		const viewport = dockExtent(panel, axis)
 
-		setShare(toShare(measured, getFloor(panel, measured), getCeiling(panel, viewport), viewport))
+		const next = toShare(measured, getFloor(panel, measured), getCeiling(panel, viewport), viewport)
+
+		// The observer reports each box change, and most leave the share as it was.
+		setShare((prev) =>
+			prev.value === next.value && prev.min === next.min && prev.max === next.max ? prev : next,
+		)
 	})
 
 	useEffect(() => {
