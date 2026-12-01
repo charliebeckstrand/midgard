@@ -48,8 +48,11 @@ export type DashboardResizeHandlers = {
 		edge: DashboardResizeEdge,
 		event: ReactPointerEvent<HTMLElement>,
 	) => void
-	/** Applies one keyboard step, and commits it at once. */
-	resizeBy: (id: string, edge: DashboardResizeEdge, dw: number, dh: number) => void
+	/**
+	 * Resizes the span that `edge` drives toward `span`, in columns or rows, and
+	 * commits it at once. A key on the splitter of the edge sets it.
+	 */
+	resizeTo: (id: string, edge: DashboardResizeEdge, span: number) => void
 	/**
 	 * Ends the live pointer resize as canceled, and detaches its listeners. With an
 	 * `id`, it ends only a resize of that tile. It does nothing when no such resize
@@ -281,18 +284,17 @@ export function useDashboardResize({
 		if (resize !== null && (id === undefined || resize.id === id)) resize.finish(false)
 	}, [])
 
-	const resizeBy = useCallback(
-		(id: string, edge: DashboardResizeEdge, dw: number, dh: number) => {
+	const resizeTo = useCallback(
+		(id: string, edge: DashboardResizeEdge, span: number) => {
 			const context = resizeContext(store, canvasRef.current, id)
 
 			if (context === null) return
 
-			const { origin, inline, snapshot, limits } = context
+			const { origin, snapshot, limits } = context
 
-			// The arrow keys follow the screen: in a right-to-left tile the end edge is on the left.
-			const w = drivesWidth(edge) ? origin.w + inline * dw : origin.w
+			const w = drivesWidth(edge) ? span : origin.w
 
-			const h = drivesHeight(edge, limits.ratio) ? origin.h + dh : origin.h
+			const h = drivesHeight(edge, limits.ratio) ? span : origin.h
 
 			const preview = resizePreview(snapshot, id, w, h, limits)
 
@@ -305,5 +307,5 @@ export function useDashboardResize({
 		[store, canvasRef, commitCells],
 	)
 
-	return { beginResize, resizeBy, cancelResize }
+	return { beginResize, resizeTo, cancelResize }
 }

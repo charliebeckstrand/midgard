@@ -26,8 +26,8 @@ export type PanelHandleProps = {
 	orientation: Orientation
 	/** The gesture bindings, from {@link usePanelResize} on the panel's owner. */
 	handleProps: PanelResize['handleProps']
-	/** The share of the screen the panel covers, which is what the value reports. */
-	covers: number
+	/** The value and the keys, from {@link usePanelResize} on the panel's owner. */
+	splitterProps: PanelResize['splitterProps']
 	/** The id of the panel that the handle sizes. The separator names it in `aria-controls`. */
 	controls: string
 	/** The grab area's styling and the bar it draws, which is the panel's own kata to say. */
@@ -57,7 +57,7 @@ export function PanelHandle({
 	slot,
 	orientation,
 	handleProps,
-	covers,
+	splitterProps,
 	controls,
 	className,
 }: PanelHandleProps) {
@@ -69,9 +69,7 @@ export function PanelHandle({
 			label={intl.formatMessage(messages.resize)}
 			orientation={orientation}
 			controls={controls}
-			value={covers}
-			min={0}
-			max={100}
+			{...splitterProps}
 			{...handleProps}
 			className={className}
 		/>

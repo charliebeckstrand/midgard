@@ -1,13 +1,12 @@
 'use client'
 
-import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef } from 'react'
+import { type PointerEvent, useLayoutEffect, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { dataAttr } from '../../core/data-attr'
 import { useControlLock } from '../../primitives/control/context'
 import { useIntl } from '../../primitives/intl/context'
 import { Splitter } from '../../primitives/splitter/splitter'
 import { k } from '../../recipes/kata/dashboard'
-import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { useDashboardActions } from './context'
 import { dashboardMessages } from './dashboard-messages'
 import type { DashboardCell } from './engine/dashboard-layout'
@@ -29,19 +28,11 @@ export type DashboardResizeHandleProps = {
 	resizing: boolean
 }
 
-/** The arrow keys that step each edge, as a change of width and height in grid units. */
-const STEPS: Record<string, readonly [number, number]> = {
-	ArrowRight: [1, 0],
-	ArrowLeft: [-1, 0],
-	ArrowDown: [0, 1],
-	ArrowUp: [0, -1],
-}
-
 /**
  * One resize splitter of a tile in edit mode. A pointer drag resizes the tile
- * live; the arrow keys on a focused splitter step it by one grid unit and commit
- * at once. A key with Ctrl, Meta, or Alt is for the browser, so it keeps its
- * default. After each step, the focused splitter scrolls into view, so its focus
+ * live. The keys of the {@link Splitter} step it by one grid unit, and Home and
+ * End set the limits. Each key commits at once. The end edge sits on the left of
+ * a right-to-left tile, so ArrowLeft widens the tile there. After each step, the focused splitter scrolls into view, so its focus
  * ring stays on screen. The corner takes the pointer only, because the two edges
  * already serve the keyboard. Each edge reports the span on its axis in columns
  * or rows, and the range that the limits of the tile allow.
@@ -63,7 +54,7 @@ export function DashboardResizeHandle({
 }: DashboardResizeHandleProps) {
 	const intl = useIntl()
 
-	const { beginResize, resizeBy } = useDashboardActions()
+	const { beginResize, resizeTo } = useDashboardActions()
 
 	// The board refuses a resize while a lock holds. The handle says so, and it
 	// stays in the tab order, as a locked button does.
@@ -101,22 +92,6 @@ export function DashboardResizeHandle({
 		el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 	}, [span, resizing])
 
-	const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-		if (hasBrowserModifier(event)) return
-
-		const step = STEPS[event.key]
-
-		if (step === undefined) return
-
-		const [dw, dh] = step
-
-		if ((horizontal ? dh : dw) === 0) return
-
-		event.preventDefault()
-
-		resizeBy(id, edge, dw, dh)
-	}
-
 	const shared = {
 		'data-slot': 'dashboard-resize-handle',
 		'data-edge': edge,
@@ -138,7 +113,8 @@ export function DashboardResizeHandle({
 			valueText={intl.formatMessage(unit, { count: span })}
 			min={least}
 			max={most === undefined ? undefined : Math.max(most, span)}
-			onKeyDown={onKeyDown}
+			step={1}
+			onValueChange={(next) => resizeTo(id, edge, next)}
 		/>
 	)
 }

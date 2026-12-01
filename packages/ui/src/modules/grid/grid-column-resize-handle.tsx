@@ -4,7 +4,6 @@ import { type KeyboardEvent, useRef } from 'react'
 import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
-import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useDragCursor } from '../../hooks/use-drag-cursor'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTimeout } from '../../hooks/use-timeout'
@@ -39,8 +38,9 @@ type GridColumnResizeHandleProps = {
 
 /**
  * Resize separator on a resizable column header's trailing edge: a focusable
- * window-splitter sized to the header. It starts a pointer drag-resize and
- * accepts Arrow keys to nudge the width. A double-click or a double tap
+ * window-splitter sized to the header. It starts a pointer drag-resize, and the
+ * keys of the {@link Splitter} step the width. The arrows move the trailing edge on
+ * screen, so ArrowLeft widens the column of a right-to-left header. A double-click or a double tap
  * auto-sizes the column to its content. Its always-visible grip is the
  * `aria-hidden` child.
  *
@@ -96,49 +96,14 @@ export function GridColumnResizeHandle({
 		doubleTapped.current = count % 2 === 0
 	})
 
-	function handleKeyDown(event: KeyboardEvent<HTMLSpanElement>) {
-		// Arrow nudges, PageUp/Down coarse steps, Home/End to the bounds, and Enter to
-		// auto-size the column to its content: the window-splitter key set (WCAG 4.1.2).
-		// The arrows move the trailing edge on screen. That edge is on the left of a
-		// right-to-left header, so ArrowLeft widens the column there. A key with Ctrl,
-		// Meta, or Alt is for the browser, such as its history.
-		if (hasBrowserModifier(event)) return
-
-		const key = logicalArrowKey(event.key, event.currentTarget)
-
-		switch (key) {
-			case 'ArrowLeft':
-				resize.nudge(id, -COLUMN_RESIZE_STEP)
-				break
-			case 'ArrowRight':
-				resize.nudge(id, COLUMN_RESIZE_STEP)
-				break
-			case 'PageDown':
-				resize.nudge(id, -COLUMN_RESIZE_PAGE_STEP)
-				break
-			case 'PageUp':
-				resize.nudge(id, COLUMN_RESIZE_PAGE_STEP)
-				break
-			case 'Home':
-				resize.nudge(id, min - size)
-				break
-			case 'End':
-				// To the max when bounded; an unbounded column grows a coarse step instead.
-				resize.nudge(
-					id,
-					(max < Number.MAX_SAFE_INTEGER ? max : size + COLUMN_RESIZE_PAGE_STEP) - size,
-				)
-				break
-			case 'Enter':
-				resize.autoSizeColumn(id)
-				break
-			default:
-				return
-		}
+	// Enter auto-sizes the column to its content, the keyboard twin of the double-click. The
+	// splitter owns the other keys of the window splitter (WCAG 4.1.2).
+	function handleKeyDown(event: KeyboardEvent<HTMLHRElement>) {
+		if (event.key !== 'Enter' || hasBrowserModifier(event)) return
 
 		event.preventDefault()
 
-		announceSettledWidth()
+		autoSize()
 	}
 
 	return (
@@ -222,6 +187,14 @@ export function GridColumnResizeHandle({
 				event.stopPropagation()
 
 				autoSize()
+			}}
+			step={COLUMN_RESIZE_STEP}
+			pageStep={COLUMN_RESIZE_PAGE_STEP}
+			onValueChange={(next) => {
+				// The value is the rounded width, and the step lands on it.
+				resize.nudge(id, next - size)
+
+				announceSettledWidth()
 			}}
 			onKeyDown={handleKeyDown}
 		/>

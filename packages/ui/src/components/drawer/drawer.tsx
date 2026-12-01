@@ -276,7 +276,11 @@ export function DrawerPanel({
 			other panel gives `null`, so its content does not tell a `fit` drawer outside it. */}
 			<MotionHeightContext value={height === 'fit' ? fit.host : null}>
 				{grip ? (
-					<DrawerHandle handleProps={resize.handleProps} covers={resize.covers} controls={paneId} />
+					<DrawerHandle
+						handleProps={resize.handleProps}
+						splitterProps={resize.splitterProps}
+						controls={paneId}
+					/>
 				) : null}
 
 				<Density step={size}>

@@ -1,15 +1,13 @@
 'use client'
 
-import { type ComponentProps, type KeyboardEvent, useCallback } from 'react'
+import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
-import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { Splitter } from '../../primitives/splitter/splitter'
 import { k } from '../../recipes/kata/resizable'
-import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { useResizable, useResizableIndex } from './context'
 import { pairRange } from './use-resizable-panel'
 
@@ -35,42 +33,14 @@ export type ResizableHandleProps = Omit<ComponentProps<'hr'>, 'children' | 'role
 	'aria-label'?: string
 }
 
-/** The drag and the keys are the activation of the handle, so a consumer cannot cancel them. @internal */
+/** The drag is the activation of the handle, so a consumer cannot cancel it. @internal */
 const alwaysResize = { checkForDefaultPrevented: false }
 
 /** How far one arrow press moves the handle, in percent of the group. @internal */
 const STEP = 5
 
 /** How far a Shift+arrow, PageUp, or PageDown press moves the handle, in percent of the group. @internal */
-const LARGE_STEP = 10
-
-/**
- * Resize delta for a key press: arrows move by `step` along the panel axis,
- * PageUp and PageDown grow and shrink the panel before the handle by
- * {@link LARGE_STEP}, and Home / End jump to the bounds. Returns 0 for keys
- * that don't resize. A horizontal arrow comes in the reading order, after
- * `logicalArrowKey`.
- *
- * @internal
- */
-function resizeDeltaForKey(key: string, isHorizontal: boolean, step: number): number {
-	const increase = isHorizontal ? 'ArrowRight' : 'ArrowDown'
-	const decrease = isHorizontal ? 'ArrowLeft' : 'ArrowUp'
-
-	if (key === increase) return step
-
-	if (key === decrease) return -step
-
-	if (key === 'PageUp') return LARGE_STEP
-
-	if (key === 'PageDown') return -LARGE_STEP
-
-	if (key === 'Home') return -100
-
-	if (key === 'End') return 100
-
-	return 0
-}
+const PAGE_STEP = 10
 
 /**
  * Draggable divider between two {@link ResizablePanel}s. Renders a focusable
@@ -94,7 +64,7 @@ export function ResizableHandle({
 	'aria-label': ariaLabel,
 	className,
 	onPointerDown,
-	onKeyDown: onKeyDownProp,
+	onKeyDown,
 	onDoubleClick,
 	...props
 }: ResizableHandleProps) {
@@ -116,29 +86,6 @@ export function ResizableHandle({
 
 	const isDragging = dragging === handleIndex
 
-	const onKeyDown = useCallback(
-		(event: KeyboardEvent) => {
-			if (hasBrowserModifier(event)) return
-
-			const step = event.shiftKey ? LARGE_STEP : STEP
-
-			// In a right-to-left group the first panel is on the right, so the
-			// horizontal arrows swap: ArrowLeft grows it.
-			const delta = resizeDeltaForKey(
-				logicalArrowKey(event.key, event.currentTarget),
-				isHorizontal,
-				step,
-			)
-
-			if (delta !== 0) {
-				event.preventDefault()
-
-				resize(handleIndex, delta)
-			}
-		},
-		[handleIndex, isHorizontal, resize],
-	)
-
 	return (
 		<Splitter
 			{...props}
@@ -159,7 +106,11 @@ export function ResizableHandle({
 				(event) => startDrag(handleIndex, event),
 				alwaysResize,
 			)}
-			onKeyDown={composeEventHandlers(onKeyDownProp, onKeyDown, alwaysResize)}
+			step={STEP}
+			pageStep={PAGE_STEP}
+			// The sizes are fractional, so the step lands on the value that the handle reports.
+			onValueChange={(next) => resize(handleIndex, next - (sizes[handleIndex] ?? 0))}
+			onKeyDown={onKeyDown}
 			// A double-click resets the pair. A consumer can cancel it with `preventDefault`.
 			onDoubleClick={composeEventHandlers(onDoubleClick, () => reset(handleIndex))}
 			className={cn(k({ orientation }).handle, className)}

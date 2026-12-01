@@ -272,17 +272,15 @@ describe('Sheet handle', () => {
 	}
 
 	/** The size the panel settles at after `key` is pressed twice. */
+	/** The size that the panel states after a press of `key`, or `''` when the key sets none. */
 	async function pressed(side: 'top' | 'right' | 'bottom' | 'left', key: string) {
 		const { handle, panel } = renderHandled(side)
 
 		handle.focus()
 
-		// Twice, because the first press lands on the floor from either direction:
-		// an unmeasured panel starts at nothing, so the floor is what clamps it.
-		// The second is the one that says which way the key moves the edge.
-		await setupUser().keyboard(`${key}${key}`)
+		await setupUser().keyboard(key)
 
-		return Number.parseFloat(panel.style[panelAxis(side)])
+		return panel.style[panelAxis(side)]
 	}
 
 	it('states a dragged size on the axis the panel is docked across', async () => {
@@ -350,18 +348,18 @@ describe('Sheet handle', () => {
 		// axis alone cannot say which way is bigger. A sheet on the left grows as
 		// its inner edge travels right, and one on the right as it travels left;
 		// keyed on the axis, one of each pair runs backwards.
-		expect(await pressed('right', '{ArrowLeft}')).toBeGreaterThan(
-			await pressed('right', '{ArrowRight}'),
-		)
+		//
+		// An unmeasured panel covers none of the screen, so the key that shrinks it
+		// has nowhere to go and sets no size.
+		for (const [side, grow, shrink] of [
+			['right', '{ArrowLeft}', '{ArrowRight}'],
+			['left', '{ArrowRight}', '{ArrowLeft}'],
+			['bottom', '{ArrowUp}', '{ArrowDown}'],
+			['top', '{ArrowDown}', '{ArrowUp}'],
+		] as const) {
+			expect(Number.parseFloat(await pressed(side, grow)), side).toBeGreaterThan(0)
 
-		expect(await pressed('left', '{ArrowRight}')).toBeGreaterThan(
-			await pressed('left', '{ArrowLeft}'),
-		)
-
-		expect(await pressed('bottom', '{ArrowUp}')).toBeGreaterThan(
-			await pressed('bottom', '{ArrowDown}'),
-		)
-
-		expect(await pressed('top', '{ArrowDown}')).toBeGreaterThan(await pressed('top', '{ArrowUp}'))
+			expect(await pressed(side, shrink), side).toBe('')
+		}
 	})
 })

@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { type PanelSide, panelAxis, usePanelResize } from '../../hooks/use-panel-resize'
-import { makeKeyEvent, makePointerEvent } from '../helpers'
+import { makePointerEvent } from '../helpers'
 
 /** A panel that measures `height` px on each axis. jsdom lays nothing out. */
 function makePanel(height = 300): HTMLDivElement {
@@ -251,38 +251,39 @@ describe('usePanelResize', () => {
 		})
 	})
 
-	describe('keyboard', () => {
-		it.each([
-			['a key off the arrows', 'Enter'],
-			['an arrow across the axis', 'ArrowLeft'],
-		])('leaves %s to the page', (_name, key) => {
-			const { result } = renderAttached('bottom')
+	describe('splitter', () => {
+		/** Steps the panel to `share` percent of the screen, as a key on the splitter does. */
+		function step(result: ReturnType<typeof renderResize>['result'], share: number) {
+			act(() => result.current.splitterProps.onValueChange(share))
+		}
 
-			const event = makeKeyEvent<HTMLElement>(key)
+		// A side is physical, so a sheet on the right grows to the left in each layout.
+		it.each<[PanelSide, string]>([
+			['bottom', 'start'],
+			['top', 'end'],
+			['right', 'left'],
+			['left', 'right'],
+		])('grows a panel on the %s toward the %s', (side, grows) => {
+			const { result } = renderAttached(side)
 
-			act(() => result.current.handleProps.onKeyDown(event))
-
-			expect(event.preventDefault).not.toHaveBeenCalled()
-
-			expect(result.current.size).toBeNull()
+			expect(result.current.splitterProps.grows).toBe(grows)
 		})
 
-		// A chord with Ctrl, Meta, or Alt is for the browser: Alt+Left and Cmd+Left go
-		// back in the history of the page.
-		it.each([
-			['Ctrl', { ctrlKey: true }],
-			['Meta', { metaKey: true }],
-			['Alt', { altKey: true }],
-		])('leaves an arrow with %s to the browser', (_name, modifier) => {
-			const { result } = renderAttached('left')
+		it('steps the panel by the change of the share, as a part of the screen', () => {
+			const { result } = renderAttached('bottom')
 
-			const event = makeKeyEvent<HTMLElement>('ArrowLeft', modifier)
+			step(result, result.current.splitterProps.value + 10)
 
-			act(() => result.current.handleProps.onKeyDown(event))
+			expect(result.current.size).toBe(300 + window.innerHeight / 10)
+		})
 
-			expect(event.preventDefault).not.toHaveBeenCalled()
+		// Home gives a share of 0, and the floor stops the panel short of it.
+		it('stops a step past the floor at the floor', () => {
+			const { result } = renderAttached('bottom', () => 120)
 
-			expect(result.current.size).toBeNull()
+			step(result, 0)
+
+			expect(result.current.size).toBe(120)
 		})
 
 		// A key step that eased would leave the next step measuring a box still on its
@@ -291,7 +292,7 @@ describe('usePanelResize', () => {
 		it('suspends the size transition after a key step, until the next press', () => {
 			const { result, rerender } = renderAttached('bottom')
 
-			act(() => result.current.handleProps.onKeyDown(makeKeyEvent<HTMLElement>('ArrowUp')))
+			step(result, 50)
 
 			expect(result.current.resizing).toBe(true)
 
@@ -305,7 +306,7 @@ describe('usePanelResize', () => {
 
 			expect(result.current.resizing).toBe(false)
 
-			act(() => result.current.handleProps.onKeyDown(makeKeyEvent<HTMLElement>('ArrowUp')))
+			step(result, 50)
 
 			rerender({ open: false })
 
@@ -314,7 +315,7 @@ describe('usePanelResize', () => {
 
 		// The pointer owns the size until it lets go. An arrow mid-drag committed a
 		// size under the pointer and turned the gesture into a key step.
-		it('takes the arrow but sizes nothing while a pointer drags', () => {
+		it('sizes nothing from a key while a pointer drags', () => {
 			const { result } = renderAttached('bottom')
 
 			press(result)
@@ -325,25 +326,17 @@ describe('usePanelResize', () => {
 
 			const dragged = result.current.size
 
-			const event = makeKeyEvent<HTMLElement>('ArrowUp')
-
-			act(() => result.current.handleProps.onKeyDown(event))
-
-			expect(event.preventDefault).toHaveBeenCalled()
+			step(result, 90)
 
 			expect(result.current.size).toBe(dragged)
 
 			expect(result.current.handleProps['data-dragging']).toBe('')
 		})
 
-		it('takes the arrow but sizes nothing before the panel mounts', () => {
+		it('sizes nothing from a key before the panel mounts', () => {
 			const { result } = renderResize('bottom')
 
-			const event = makeKeyEvent<HTMLElement>('ArrowUp')
-
-			act(() => result.current.handleProps.onKeyDown(event))
-
-			expect(event.preventDefault).toHaveBeenCalled()
+			step(result, 90)
 
 			expect(result.current.size).toBeNull()
 		})
