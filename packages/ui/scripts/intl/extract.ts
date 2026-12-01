@@ -9,7 +9,7 @@
  * translators. Each translation in the folder of a catalog maps the same ids
  * to the text of its language. The test `intl-catalog-boundary.test.ts`
  * compares the catalog of ui with the output of this script, and each
- * translation with the catalog. The test `src/docs/__tests__/intl-catalog.test.ts`
+ * translation with the catalog. The test `docs-intl-catalog-boundary.test.ts`
  * does the same for the docs. The extraction and the checks are in
  * `catalog.ts`, which the other packages also use.
  */

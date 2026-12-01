@@ -17,8 +17,8 @@ import {
 	DOCS_SOURCE_CATALOG,
 	extractDocsCatalog,
 } from '../../../scripts/intl/extract.ts'
-import { catalogs } from '../app/catalogs.ts'
-import { it } from './helpers/extractor.ts'
+import { it } from '../../docs/__tests__/helpers/extractor.ts'
+import { catalogs } from '../../docs/app/catalogs.ts'
 
 // The source catalog holds the English default of each message of the docs,
 // and each translation maps the same ids to the text of its language. The
@@ -31,11 +31,16 @@ import { it } from './helpers/extractor.ts'
 //      message of ui.
 //   3. Each translation of the docs is in a language that ui has a catalog
 //      for, so the controls of ui show the same language. The reader can
-//      choose each of these languages (`app/language.ts`).
+//      choose each of these languages (`src/docs/app/language.ts`).
 //   4. Each translation has each id of the source catalog, and no other id, and
 //      the catalogs of the docs load it.
 //   5. Each translated message parses, and it uses the same arguments as its
 //      English default, of the same types.
+//
+// The extraction reads the files of the docs and the API of each component
+// by path, not by import. Thus `vitest --changed` cannot select this test after
+// a change to a demo or to a prop. `pnpm check` runs each test of the
+// `boundary` project, so this test is in that project.
 
 const source = readCatalog(DOCS_SOURCE_CATALOG)
 
