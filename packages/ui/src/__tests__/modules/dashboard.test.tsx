@@ -164,34 +164,10 @@ describe('Dashboard', () => {
 		expect(bySlot(container, 'dashboard')?.tagName).toBe('SECTION')
 	})
 
-	it('clamps a negative gap to 0', () => {
-		const { container } = renderUI(
-			<Dashboard aria-label="Sales" gap={-8} layout={{ defaultValue: SALES_LAYOUT }}>
-				<DashboardTile id="a" title="Revenue">
-					<div />
-				</DashboardTile>
-			</Dashboard>,
-		)
-
-		const canvas = bySlot(container, 'dashboard-canvas')
-
-		expect(canvas?.style.getPropertyValue('--dashboard-gap')).toBe('0px')
-	})
-
-	it('renders each tile title as a level 3 heading, or at the titleLevel of the board', () => {
-		const { unmount } = renderUI(<SalesBoard />)
+	it('renders each tile title as a level 3 heading', () => {
+		renderUI(<SalesBoard />)
 
 		expect(screen.getByRole('heading', { level: 3, name: 'Revenue' })).toBeInTheDocument()
-
-		unmount()
-
-		renderUI(
-			<Dashboard aria-label="Sales" titleLevel={2}>
-				<DashboardTile id="a" title="Revenue" ratio={16 / 9} />
-			</Dashboard>,
-		)
-
-		expect(screen.getByRole('heading', { level: 2, name: 'Revenue' })).toBeInTheDocument()
 	})
 
 	it('names each titled tile, and draws no grip at rest', () => {

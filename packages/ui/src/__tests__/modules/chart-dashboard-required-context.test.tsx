@@ -5,7 +5,7 @@ import {
 	useChartSeriesEmphasis,
 	useChartTier,
 } from '../../modules/chart/engine/context'
-import { useDashboardTileRankScope, useDashboardTitleLevel } from '../../modules/dashboard/context'
+import { useDashboardTileRankScope } from '../../modules/dashboard/context'
 import { renderUI } from '../helpers'
 
 // The frame and the board provide these contexts to each reader. A reader with no
@@ -15,7 +15,6 @@ const READERS = [
 	['useChartActions', useChartActions, 'ChartActions'],
 	['useChartSeriesEmphasis', useChartSeriesEmphasis, 'ChartSeriesEmphasis'],
 	['useChartTier', useChartTier, 'ChartTier'],
-	['useDashboardTitleLevel', useDashboardTitleLevel, 'Dashboard'],
 	['useDashboardTileRankScope', useDashboardTileRankScope, 'DashboardTileRank'],
 ] as const
 

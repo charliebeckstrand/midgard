@@ -91,16 +91,18 @@ const card = {
  * button (`kata/button.ts`). Each item of the row then shows the same gap, and
  * the hit area of the button stays the same.
  *
- * At the `sm` step of the card, the negative margin puts two adjacent icon
- * buttons edge to edge. On a coarse pointer, their hit areas then overlap, and
- * the later button takes all of the overlap. The row therefore sets the gap of
+ * The gap of the row is twice that negative margin at each density step
+ * (`dan.gap.dashboard`), so two adjacent icon buttons touch edge to edge. On a
+ * coarse pointer, their hit areas then overlap, and the later button takes all
+ * of the overlap. The row therefore sets the gap of
  * `TouchTarget` to zero. Each hit area keeps to the width of its button, so
  * adjacent buttons get equal targets that do not overlap. The height keeps
  * the floor.
  */
 const header = [
 	flex.row,
-	'min-w-0 gap-2',
+	'min-w-0',
+	dan.gap.dashboard,
 	dan.space.box.bottom,
 	touch.flush.x,
 	'pointer-coarse:has-data-own-fullscreen:**:data-[slot=dashboard-tile-expand]:hidden',
@@ -122,7 +124,7 @@ const heading = 'block min-w-0 flex-1'
  * controls in the row after hydration, so the row then keeps its height, and a
  * tile that takes the height of its content keeps the height of its first paint.
  */
-const actions = [flex.row, 'shrink-0 gap-2', dan.size.button.row]
+const actions = [flex.row, 'shrink-0', dan.gap.dashboard, dan.size.button.row]
 
 /**
  * The Clear control of the action row. A labeled button is taller than a bare

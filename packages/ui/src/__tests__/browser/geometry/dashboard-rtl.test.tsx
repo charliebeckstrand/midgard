@@ -12,7 +12,7 @@ import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
  * the splitters, and a real pointer resize, run here.
  */
 describe('dashboard right to left (real browser)', () => {
-	// At 960 px, a column is 40 px.
+	// At 948 px, the canvas is 960 px with the gutter, so a column is 40 px.
 	const LAYOUT: DashboardLayoutItem[] = [
 		{ id: 'a', x: 0, y: 0, w: 6, h: 10 },
 		{ id: 'b', x: 12, y: 0, w: 6, h: 10 },
@@ -20,13 +20,8 @@ describe('dashboard right to left (real browser)', () => {
 
 	function Board({ onLayout }: { onLayout?: (next: DashboardLayoutItem[]) => void }) {
 		return (
-			<div dir="rtl" style={{ width: 960 }}>
-				<Dashboard
-					aria-label="Board"
-					editing
-					gap={0}
-					layout={useControlledLayout(LAYOUT, onLayout)}
-				>
+			<div dir="rtl" style={{ width: 948 }}>
+				<Dashboard aria-label="Board" editing layout={useControlledLayout(LAYOUT, onLayout)}>
 					<DashboardTile id="a" title="A" minWidth={0} />
 
 					<DashboardTile id="b" title="B" minWidth={0} />

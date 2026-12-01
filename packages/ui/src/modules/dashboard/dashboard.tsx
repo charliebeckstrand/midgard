@@ -28,7 +28,6 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useControlLock } from '../../primitives/control/context'
 import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
 import { k } from '../../recipes/kata/dashboard'
-import type { HeadingLevel } from '../../recipes/kata/heading'
 import type { AccessibleName } from '../../types/accessible-name'
 import { flattenFragments, isElementOfType } from '../../utilities/children'
 import type { QueryGroup } from '../query/engine/types'
@@ -37,7 +36,6 @@ import {
 	DashboardActionsContext,
 	DashboardStoreContext,
 	DashboardTileRankContext,
-	DashboardTitleLevelContext,
 	useDashboardWidgets,
 } from './context'
 import { firstPaintRules } from './dashboard-first-paint'
@@ -71,8 +69,8 @@ import { useDashboardHandle } from './use-dashboard-handle'
 import { useDashboardResize } from './use-dashboard-resize'
 import { useDashboardSteps } from './use-dashboard-steps'
 
-/** The default gutter between tiles, in px. */
-const DEFAULT_GAP = 12
+/** The gutter between tiles, in px. Each tile insets half of it on each side. */
+const GAP = 12
 
 /** The empty layout, shared so that an unset binding never changes identity. */
 const EMPTY_LAYOUT: readonly DashboardLayoutItem[] = []
@@ -89,13 +87,13 @@ const EMPTY_SELECTIONS: readonly DashboardSelection[] = []
  * The re-pack (`projected`) paints each shelf as one row of auto height, and
  * each tile takes its height from the row unit or from its content.
  */
-function canvasStyle(columns: number, gap: number, projected: boolean): CSSProperties {
+function canvasStyle(columns: number, projected: boolean): CSSProperties {
 	return {
-		margin: -gap / 2,
+		margin: -GAP / 2,
 		gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
 		gridAutoRows: projected ? 'auto' : 'var(--dashboard-row)',
-		['--dashboard-row' as string]: `calc((100cqi + ${gap}px) / ${columns * ROW_SUBDIVISION})`,
-		['--dashboard-gap' as string]: `${gap}px`,
+		['--dashboard-row' as string]: `calc((100cqi + ${GAP}px) / ${columns * ROW_SUBDIVISION})`,
+		['--dashboard-gap' as string]: `${GAP}px`,
 		['--dashboard-columns' as string]: columns,
 	}
 }
@@ -260,22 +258,6 @@ export type DashboardProps = AccessibleName &
 		 * @defaultValue 24
 		 */
 		columns?: number
-		/**
-		 * The gutter between tiles, in px. Each tile insets half of it on each side.
-		 * A negative value clamps to 0.
-		 * @minimum 0
-		 * @defaultValue 12
-		 */
-		gap?: number
-		/**
-		 * Heading level of each tile title. The dashboard shows no heading of its own,
-		 * so set it one level below the heading above the dashboard on the page. The
-		 * level also sets the weight of the title. Level 1 is bold, levels 2 and 3 are
-		 * semibold, and levels 4 to 6 are medium. The size of the title stays the same
-		 * at each level.
-		 * @defaultValue 3
-		 */
-		titleLevel?: HeadingLevel
 		/** Fires when a pointer drag starts. A keyboard lift commits steps, and fires no drag event. */
 		onDragStart?: (event: DashboardGestureStartEvent) => void
 		/** Fires when a pointer drag ends, with `canceled` when it changed nothing. */
@@ -323,6 +305,11 @@ export type DashboardProps = AccessibleName &
  * A board of tiles that arranges widgets and shares one filter scope between
  * them. The dashboard imports no widget, and no widget needs dashboard code:
  * each `DashboardTile` owns its chrome, and the scope hooks carry the filter.
+ *
+ * The title of each tile is a level 3 heading. Each tile takes the density step
+ * of the nearest density scope, so the title, the pads, and the radius follow
+ * the density of the page. For smaller tiles, put the board in a `Density`
+ * scope.
  *
  * The board never moves a tile by itself. A drag moves a tile into free cells,
  * or it reorders it against an equal tile. Else the tile snaps to the nearest
@@ -376,8 +363,6 @@ export function Dashboard({
 	selection,
 	editing = false,
 	columns = DEFAULT_COLUMNS,
-	gap: rawGap = DEFAULT_GAP,
-	titleLevel = 3,
 	onDragStart,
 	onDragEnd,
 	onResizeStart,
@@ -389,8 +374,6 @@ export function Dashboard({
 	children,
 	...props
 }: DashboardProps) {
-	const gap = Math.max(0, rawGap)
-
 	const [layoutValue, setLayoutValue] = useControllable<DashboardLayoutItem[]>({
 		value: layout?.value,
 		defaultValue: layout?.defaultValue,
@@ -424,14 +407,14 @@ export function Dashboard({
 			layout: layoutValue ?? EMPTY_LAYOUT,
 			...declared,
 			columns,
-			gap,
+			gap: GAP,
 		}),
 	)
 
 	const [store] = useState(() =>
 		createDashboardStore({
 			columns,
-			gap,
+			gap: GAP,
 			editing,
 			layout: layoutValue ?? EMPTY_LAYOUT,
 			demands: new Map(),
@@ -453,7 +436,7 @@ export function Dashboard({
 		return store.close
 	}, [store])
 
-	useLayoutEffect(() => store.setState({ columns, gap, editing }), [store, columns, gap, editing])
+	useLayoutEffect(() => store.setState({ columns, editing }), [store, columns, editing])
 
 	// A commit bumps this count. The effect below writes each new layout into the
 	// store. After a commit, the same write also ends the settle phase. The render
@@ -614,8 +597,6 @@ export function Dashboard({
 					scope={scope}
 					firstPaint={firstPaint}
 					columns={columns}
-					gap={gap}
-					titleLevel={titleLevel}
 					canvasRef={canvasRef}
 					dnd={dndContextProps}
 					onProjectedChange={onProjectedChange}
@@ -635,8 +616,6 @@ type DashboardCanvasProps = Omit<ComponentProps<'section'>, 'ref'> & {
 	scope: string
 	firstPaint: string
 	columns: number
-	gap: number
-	titleLevel: HeadingLevel
 	canvasRef: RefObject<HTMLDivElement | null>
 	/** The props of `DndContext`, which holds the tiles. */
 	dnd: DndContextProps
@@ -664,8 +643,6 @@ function DashboardCanvas({
 	scope,
 	firstPaint,
 	columns,
-	gap,
-	titleLevel,
 	canvasRef,
 	dnd,
 	onProjectedChange,
@@ -722,13 +699,11 @@ function DashboardCanvas({
 				ref={canvasRef}
 				data-slot="dashboard-canvas"
 				data-measured={dataAttr(measured)}
-				style={canvasStyle(columns, gap, projected)}
+				style={canvasStyle(columns, projected)}
 				// The column guides belong to the saved layout, and not to the re-pack.
 				className={k({ editable: editable && !projected }).base}
 			>
-				<DashboardTitleLevelContext value={titleLevel}>
-					<DndContext {...dnd}>{tiles}</DndContext>
-				</DashboardTitleLevelContext>
+				<DndContext {...dnd}>{tiles}</DndContext>
 
 				<DashboardPlaceholder />
 			</div>

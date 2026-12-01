@@ -64,6 +64,9 @@ export type DashboardTileCardProps = {
  * The card of a tile: the grip, the header row, the menu in edit mode, and the
  * content box.
  *
+ * The card takes the density step of the nearest density scope, so the title,
+ * the pads, and the radius of each tile follow the density of the page.
+ *
  * It renders again only when one of its props changes by identity. Each tile
  * reads the dnd-kit context, which changes when a drag lifts and when it drops.
  * A tile that is not dragged keeps its grip. Such a change therefore renders
@@ -155,7 +158,6 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 	return (
 		<HeaderActions slotted={slotted}>
 			<Card
-				size="sm"
 				bg="surface"
 				{...(title === undefined ? {} : { role: 'group', 'aria-labelledby': titleId })}
 				data-dragging={dataAttr(dragging)}
