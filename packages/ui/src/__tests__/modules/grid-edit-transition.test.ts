@@ -55,7 +55,7 @@ function rowsAfter(start: Set<string | number>, plan: ReturnType<typeof planTran
 
 			writes.push(rows)
 		},
-		new Set(),
+		() => {},
 	)
 
 	return writes
@@ -295,7 +295,11 @@ describe('writeRowsPlan', () => {
 
 		const gridClosed = new Set<string | number>()
 
-		writeRowsPlan(plan, () => {}, gridClosed)
+		writeRowsPlan(
+			plan,
+			() => {},
+			(rowKey) => gridClosed.add(rowKey),
+		)
 
 		expect(gridClosed).toEqual(new Set([1]))
 	})

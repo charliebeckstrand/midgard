@@ -44,7 +44,7 @@ export type SettledCell = {
  */
 export function readSettled(
 	settled: SettledCell,
-	rows: Set<string | number>,
+	rows: ReadonlySet<string | number>,
 ): GridActiveEdit | null {
 	const wait = settled.wait
 
@@ -94,7 +94,7 @@ export type SessionRow = { rowKey: string | number; acquired: boolean }
 export function crossRowEntry(
 	to: GridActiveEdit | null,
 	from: GridActiveEdit | null,
-	rows: Set<string | number>,
+	rows: ReadonlySet<string | number>,
 	sessionRow: SessionRow | null,
 ): CrossRowEntry | null {
 	return to && from && !rows.has(to.rowKey) ? { to, from, sessionRow } : null
@@ -110,7 +110,7 @@ export function crossRowEntry(
 export function moveSessionRow(
 	held: SessionRow | null,
 	rowKey: string | number,
-	rows: Set<string | number>,
+	rows: ReadonlySet<string | number>,
 ): { leaving: string | number | null; row: SessionRow } {
 	if (held?.rowKey === rowKey) return { leaving: null, row: held }
 
@@ -165,7 +165,7 @@ export function readInitialCell<T>(
 export function readControlledCell<T>(
 	raw: GridActiveEdit | null,
 	settled: SettledCell,
-	rows: Set<string | number>,
+	rows: ReadonlySet<string | number>,
 	source: GridEditSource<T>,
 ): GridActiveEdit | null {
 	const held = readSettled(settled, rows)
@@ -204,7 +204,7 @@ export function planTransition<T>(args: {
 	from: SettledCell
 	raw: GridActiveEdit | null
 	request: CellRequest | null
-	rows: Set<string | number>
+	rows: ReadonlySet<string | number>
 	sessionRow: SessionRow | null
 	source: GridEditSource<T>
 }): TransitionPlan {
@@ -301,20 +301,20 @@ export function settleOn(
  * entry into a row that is not open is two writes, the exit and then the
  * entry. That is the order of Enter under an uncontrolled cell. A `rows`
  * binding that declines the entry therefore keeps the commit of the exit.
- * Any other plan is one write. Each row that the plan closes goes into
- * `gridClosed`, so the sweep does not read it as closed by the consumer.
+ * Any other plan is one write. Each row that the plan closes goes to
+ * `markClosed`, so the sweep does not read it as closed by the consumer.
  * @internal
  */
 export function writeRowsPlan(
 	plan: TransitionPlan,
 	setRows: (update: (prev: Set<string | number> | undefined) => Set<string | number>) => void,
-	gridClosed: Set<string | number>,
+	markClosed: (rowKey: string | number) => void,
 ): void {
 	if (!plan.writesRows) return
 
-	for (const row of plan.endRows) gridClosed.add(row)
+	for (const row of plan.endRows) markClosed(row)
 
-	if (plan.leaving !== null) gridClosed.add(plan.leaving)
+	if (plan.leaving !== null) markClosed(plan.leaving)
 
 	if (plan.opens && plan.endRows.size > 0) {
 		setRows((prev) => applyRowsPlan(prev, plan, 'exit'))

@@ -8,7 +8,6 @@ import {
 	useLayoutEffect,
 	useMemo,
 	useReducer,
-	useRef,
 	useState,
 } from 'react'
 import { announce } from '../../core/announcer'
@@ -24,9 +23,8 @@ import type { Coord } from './engine/grid-cursor/position'
 import { findRefusal, type GridFillCell, type GridPasteCell } from './engine/grid-edit/commit'
 import { columnInUse, firstEditorCell } from './engine/grid-edit/focus'
 import type { GridHistoryStep } from './engine/grid-edit/history'
-import { createActiveEditStore } from './engine/grid-edit/store'
+import { createEditSession } from './engine/grid-edit/session'
 import {
-	type CellRequest,
 	type CrossRowEntry,
 	crossRowEntry,
 	initialSessionRow,
@@ -281,8 +279,6 @@ export function useGridEditing<T>({
 
 	const newRowOpen = newRowPosition !== null
 
-	const newRowOpenRef = useRef(newRowOpen)
-
 	// A consumer's `cell` decides each move of the session's cell. The
 	// binding applies only where that cell exists.
 	const controlled = cellScoped && config?.cell !== undefined
@@ -333,54 +329,24 @@ export function useGridEditing<T>({
 		entry,
 	})
 
-	// The cell a cell-scoped session edits; null under row scope. The hook's own
-	// effects read `activeEdit`: the commit sweep and the transition. The cells
-	// read the store, each subscribed to its own flag, so a move along a row
-	// renders two cells rather than the whole window.
-	const [activeEditStore] = useState(createActiveEditStore)
+	// The session: the one mirror of the cell and the rows, and the one owner
+	// of the state that its events share. The hook's own effects read
+	// `activeEdit`: the commit sweep and the transition. The cells read the
+	// session as a store, each subscribed to its own flag, so a move along a row
+	// renders two cells rather than the whole window. The row of an initial
+	// cell counts as acquired only when the grid seeded it into an uncontrolled
+	// set that `defaultRows` lacked (see `initialSessionRow`).
+	const [session] = useState(() => createEditSession(initialSessionRow(initial.cell, config)))
 
 	// Seat the resolved coord and rows for the cells that render in this pass.
-	// The other cells hear of them in the layout effect below. An uncontrolled
-	// write of the coord reached the store at event time already, so both are
-	// no-ops for it.
-	activeEditStore.seat(activeEdit, editableRows)
+	// The other cells hear of them as the commit point below commits them. An
+	// uncontrolled move reached the session at event time already, so the seat
+	// is a no-op for it. The events do not read a seated value: React can yield
+	// before it commits this render, or drop it.
+	session.seat(activeEdit, editableRows)
 
-	useLayoutEffect(() => {
-		activeEditStore.setRows(editableRows)
-
-		activeEditStore.set(activeEdit)
-	}, [activeEdit, editableRows, activeEditStore])
-
-	// Read by the [] -stable session callbacks at event time.
-	const editableRowsRef = useRef(editableRows)
-
-	const activeEditRef = useRef(activeEdit)
-
-	// Synced before paint, not during render. Every reader runs after the commit:
-	// key, click, and focus events, an editor's blur, the passive effects of the
-	// cells, a promise of a save, and the transition effect below, which this
-	// effect comes before. React fires no event handler during a commit. Run on
-	// every commit, not keyed on the values: an event writes `editableRowsRef`
-	// and `activeEditRef` ahead of its render, and a render that keeps the values
-	// must still restore them.
-	useLayoutEffect(() => {
-		newRowOpenRef.current = newRowOpen
-
-		editableRowsRef.current = editableRows
-
-		activeEditRef.current = activeEdit
-	})
-
-	// Whether the session holds the cell open now, read at event time (see
-	// `isCellEditing`).
-	const isOpen = useStableEvent((rowKey: string | number, columnId: string | number) =>
-		isCellEditing({
-			rowKey,
-			columnId,
-			editableRows: editableRowsRef.current,
-			activeEdit: activeEditRef.current,
-		}),
-	)
+	// Whether the session holds the cell open now, read at event time.
+	const isOpen = session.isOpen
 
 	const intl = useIntl()
 
@@ -396,13 +362,6 @@ export function useGridEditing<T>({
 	// The undo history, when the config turns it on.
 	const history = useGridEditHistory(config?.history, config?.onHistoryChange)
 
-	// The open state that the last commit sweep saw. A cell that it saw open
-	// has not committed yet, so a write to it still counts.
-	const sweptRef = useRef<{ rows: Set<string | number>; cell: GridActiveEdit | null }>({
-		rows: EMPTY_SET,
-		cell: null,
-	})
-
 	// The session's drafts, keyed by cell. The session owns them, not the
 	// editors: a draft lives while its cell is open, mounted or not. The store
 	// has no subscribers, so staging never re-renders the grid. It takes a
@@ -414,13 +373,13 @@ export function useGridEditing<T>({
 	// render, so the predicate is a stable event.
 	const accepts = useStableEvent((rowKey: GridDraftKey, columnId: string | number) =>
 		rowKey === NEW_ROW_KEY
-			? newRowOpenRef.current
+			? session.newRowOpen()
 			: isOpen(rowKey, columnId) ||
 				isCellEditing({
 					rowKey,
 					columnId,
-					editableRows: sweptRef.current.rows,
-					activeEdit: sweptRef.current.cell,
+					editableRows: session.swept().rows,
+					activeEdit: session.swept().cell,
 				}),
 	)
 
@@ -442,15 +401,8 @@ export function useGridEditing<T>({
 	// The focus intents of an entry, the reseat on a session exit, and where
 	// focus returns as the session on a row ends.
 	const {
-		pendingFocusRef,
-		pendingSeedRef,
-		awaitRowRef,
 		reseatingRef,
-		originsRef,
 		placeOrigin,
-		entrySeed,
-		hasEntry,
-		dropIntents,
 		claimFocus,
 		reseat,
 		focusTarget,
@@ -460,8 +412,7 @@ export function useGridEditing<T>({
 	} = useGridEditFocus({
 		editableRows,
 		activeEdit,
-		isOpen,
-		activeEditRef,
+		session,
 		tableRef,
 		rowKeysRef,
 		cursorColumnsRef,
@@ -492,66 +443,25 @@ export function useGridEditing<T>({
 		stageRow: newRow.stageRow,
 	})
 
-	// The row the grid-owned session holds, with how it came by it. Row scope
-	// keeps no coord, and Escape has to reach the session from anywhere in the
-	// grid under both scopes, so the row is recorded here rather than read off
-	// `activeEdit`. Provenance rides the row because the row is its subject: read
-	// off the cell it would be recomputed on every move, and a move within an
-	// acquired row would find that row already in the set and forget the session
-	// had put it there. An initial cell's row counts as acquired only when the
-	// grid seeded it into an uncontrolled set that `defaultRows` lacked. A
-	// controlled `rows` gets no seed, so the consumer opens that row, and it
-	// stays open when the session leaves it.
-	const sessionRowRef = useRef(initialSessionRow(initial.cell, config))
-
-	// The move a controlled binding has yet to apply. `bump` forces the render
-	// that tells an applied move from a declined one.
-	const requestRef = useRef<CellRequest | null>(null)
-
+	// Forces the render that tells an applied request from a declined one.
 	const bump = useForceRender()
 
-	// The rows that the grid itself closed since the last sweep: a session exit,
-	// or an acquired row that the session leaves. The sweep reads any other row
-	// that left the set as closed by the consumer.
-	const gridClosedRef = useRef(new Set<string | number>())
-
-	// Asks a controlled binding for a move: it reports the cell, and records what
-	// the move needs once the consumer applies it. `exit` names the row that an
-	// exit on the way closes. The counter forces the render that settles it.
+	// Asks a controlled binding for a move: it reports the cell, and the session
+	// records what the move needs once the consumer applies it. `exit` names the
+	// row that an exit on the way closes. The counter forces the render that
+	// settles it.
 	const requestCell = useCallback(
 		(
 			next: GridActiveEdit | null,
 			exit?: { rowKey: string | number; discard: boolean; reseat: boolean },
 		) => {
-			const prev = activeEditRef.current
-
-			const request = requestRef.current ?? {
-				to: prev,
-				endRows: new Set(),
-				discard: null,
-				blur: false,
-				widen: false,
-			}
-
-			request.to = next
-
-			// An exit returns focus, as `endSession` does at event time uncontrolled.
-			// A commit on leave does not, because focus already went elsewhere.
-			if (exit) request.endRows.add(exit.rowKey)
-
-			if (exit?.reseat) request.blur = true
-
-			if (exit?.discard) request.discard = prev
-
-			requestRef.current = request
-
-			activeEditRef.current = next
+			session.ask(next, exit)
 
 			setActiveCellValue(next)
 
 			bump()
 		},
-		[setActiveCellValue, bump],
+		[session, setActiveCellValue, bump],
 	)
 
 	// Writes the session's cell for a move the grid makes. Uncontrolled, the move
@@ -560,7 +470,7 @@ export function useGridEditing<T>({
 	// once the consumer applies it.
 	const writeActiveCell = useCallback(
 		(next: GridActiveEdit | null) => {
-			if (sameCell(activeEditRef.current, next)) return
+			if (sameCell(session.cell(), next)) return
 
 			if (controlled) {
 				requestCell(next)
@@ -568,24 +478,22 @@ export function useGridEditing<T>({
 				return
 			}
 
-			activeEditRef.current = next
+			session.move(next)
 
 			setActiveCellValue(next)
-
-			activeEditStore.set(next)
 		},
-		[controlled, requestCell, setActiveCellValue, activeEditStore],
+		[controlled, requestCell, setActiveCellValue, session],
 	)
 
 	const enterEdit = useCallback(
 		(rowKey: string | number, columnId: string | number, seed?: string | number) => {
 			// An entry edits in place, so a row that a declined expand left marked
 			// does not show its form.
-			activeEditStore.setExpanded(null)
+			session.setExpanded(null)
 
-			const active = activeEditRef.current
+			const active = session.cell()
 
-			const editableRows = editableRowsRef.current
+			const editableRows = session.openRows()
 
 			// A cell-scoped session names one cell and holds one row; row scope names
 			// no cell and leaves the rows the consumer put in the set alone.
@@ -603,11 +511,9 @@ export function useGridEditing<T>({
 			// it can start before the first settles.
 			if (isPending(rowKey, columnId)) return
 
-			pendingFocusRef.current = { rowKey, columnId }
+			session.intend({ rowKey, columnId }, seed)
 
-			pendingSeedRef.current = { rowKey, columnId, value: seed }
-
-			originsRef.current.set(rowKey, { cell: { rowKey, columnId } })
+			session.setOrigin(rowKey, { cell: { rowKey, columnId } })
 
 			// The editor of the cell is open, so the entry only moves focus into it.
 			// The editor claims the intents as it takes the focus, with a typed
@@ -626,16 +532,16 @@ export function useGridEditing<T>({
 				return
 			}
 
-			const move = moveSessionRow(sessionRowRef.current, rowKey, editableRows)
+			const move = moveSessionRow(session.sessionRow(), rowKey, editableRows)
 
 			// Row scope names no cell, so it leaves no row behind.
 			const leaving = entering ? move.leaving : null
 
 			// A controlled `rows` can decline the row that this entry opens. Record
 			// where the session was, so that a decline puts it back there.
-			setEntry(crossRowEntry(entering, active, editableRows, sessionRowRef.current))
+			setEntry(crossRowEntry(entering, active, editableRows, session.sessionRow()))
 
-			sessionRowRef.current = move.row
+			session.holdRow(move.row)
 
 			// The cell goes first, then the rows: `onCellChange` reports ahead of
 			// the `onRowsChange` that opens its row.
@@ -658,7 +564,7 @@ export function useGridEditing<T>({
 				// The row a cell-scoped session leaves exits the set, and the flush
 				// sweep commits what it staged there.
 				if (leaving !== null) {
-					gridClosedRef.current.add(leaving)
+					session.markClosed(leaving)
 
 					next.delete(leaving)
 				}
@@ -667,7 +573,7 @@ export function useGridEditing<T>({
 			})
 		},
 		[
-			activeEditStore,
+			session,
 			bump,
 			cellScoped,
 			controlled,
@@ -675,9 +581,6 @@ export function useGridEditing<T>({
 			isPending,
 			setEditableRows,
 			writeActiveCell,
-			pendingFocusRef,
-			pendingSeedRef,
-			originsRef,
 		],
 	)
 
@@ -705,10 +608,12 @@ export function useGridEditing<T>({
 	 */
 	const exitSession = useCallback(
 		(rowKey: string | number, outcome: 'save' | 'discard', reseatFocus: boolean) => {
-			if (!editableRowsRef.current.has(rowKey)) return
+			if (!session.openRows().has(rowKey)) return
 
 			// The active cell only concerns this call when it sits on this row.
-			const cell = activeEditRef.current?.rowKey === rowKey ? activeEditRef.current : null
+			const active = session.cell()
+
+			const cell = active?.rowKey === rowKey ? active : null
 
 			if (cell && controlled) {
 				requestCell(null, { rowKey, discard: outcome === 'discard', reseat: reseatFocus })
@@ -723,9 +628,9 @@ export function useGridEditing<T>({
 
 			if (outcome === 'discard') discardDrafts(rowKey, cell)
 
-			if (sessionRowRef.current?.rowKey === rowKey) sessionRowRef.current = null
+			session.releaseRow(rowKey)
 
-			gridClosedRef.current.add(rowKey)
+			session.markClosed(rowKey)
 
 			// Two things end a session, and each clears the coord its own way. This
 			// exit is one. The other is a consumer withdrawing the row from under it,
@@ -741,7 +646,15 @@ export function useGridEditing<T>({
 				return next
 			})
 		},
-		[controlled, requestCell, discardDrafts, setEditableRows, writeActiveCell, returnFocus],
+		[
+			session,
+			controlled,
+			requestCell,
+			discardDrafts,
+			setEditableRows,
+			writeActiveCell,
+			returnFocus,
+		],
 	)
 
 	// Whether a save of the open cells of `rowKey` holds back, because
@@ -781,17 +694,12 @@ export function useGridEditing<T>({
 
 	// The commit sweep, its async batches, and the saves of the overlay that
 	// wait for them.
-	const { saveSession, settleDeclinedSaves, trackBatch } = useGridEditSweep({
+	const { saveSession, settleDeclinedSaves, settleIdleSaves, trackBatch } = useGridEditSweep({
 		cellScoped,
 		editableRows,
 		activeEdit,
 		drafts,
-		activeEditStore,
-		editableRowsRef,
-		isOpen,
-		sweptRef,
-		gridClosedRef,
-		requestRef,
+		session,
 		editSourceRef,
 		setEditableRows,
 		exitSession,
@@ -803,11 +711,9 @@ export function useGridEditing<T>({
 		sendReject,
 	})
 
-	// The binding of the session's cell settles after each commit. It comes
-	// after the sweep's settle of a declined save, which it relies on.
-	useGridCellBinding({
+	// The binding of the session's cell, which settles at the commit point below.
+	const settleBinding = useGridCellBinding({
 		controlled,
-		raw,
 		settled,
 		setSettled,
 		activeEdit,
@@ -816,18 +722,28 @@ export function useGridEditing<T>({
 		setEntry,
 		setActiveCellValue,
 		setEditableRows,
-		editableRowsRef,
-		activeEditRef,
-		sessionRowRef,
-		requestRef,
-		gridClosedRef,
-		awaitRowRef,
+		session,
 		editSourceRef,
 		bump,
 		settleFocus,
 		unstageDraft,
-		dropIntents,
 		settleDeclinedSaves,
+	})
+
+	// The commit point of the session, before paint and after each commit. It
+	// commits the resolved cell and rows, and the cells that did not render in
+	// this pass hear of them. It then settles the saves of the overlay whose
+	// exit the consumer declined, and last the binding, which relies on that
+	// settle. It runs on every commit, not keyed on the values: a render that
+	// `bump` forces with equal values is how the binding sees a declined
+	// request. React fires no event handler during a commit, so each event
+	// reads the session as this point left it.
+	useLayoutEffect(() => {
+		session.commit({ cell: activeEdit, rows: editableRows, newRowOpen })
+
+		settleIdleSaves()
+
+		settleBinding(raw)
 	})
 
 	const { sessionKeys, sessionTarget } = useGridEditKeys({
@@ -836,10 +752,7 @@ export function useGridEditing<T>({
 		tableRef,
 		rowKeysRef,
 		cursorColumnsRef,
-		editableRowsRef,
-		isOpen,
-		sessionRowRef,
-		requestRef,
+		session,
 		moveTo,
 		rowStep,
 		reseat,
@@ -854,8 +767,7 @@ export function useGridEditing<T>({
 		commitOn,
 		cellScoped,
 		reseatingRef,
-		editableRowsRef,
-		sessionRowRef,
+		session,
 		sessionTarget,
 		exitSession,
 	})
@@ -865,11 +777,11 @@ export function useGridEditing<T>({
 	// away saves, so a save control is redundant and only discard shows.
 	const settleControls = useCallback(
 		(rowKey: string | number, columnId: string | number): GridSettleControls => {
-			if (!cellScoped || !pointsAt(activeEditStore.get(), { rowKey, columnId })) return 'none'
+			if (!cellScoped || !pointsAt(session.get(), { rowKey, columnId })) return 'none'
 
 			return commitOn === 'leaveEditor' ? 'discard' : 'both'
 		},
-		[cellScoped, commitOn, activeEditStore],
+		[cellScoped, commitOn, session],
 	)
 
 	// Moves a cell-scoped session onto a refused cell that the refusal opened
@@ -881,9 +793,9 @@ export function useGridEditing<T>({
 
 			enterEdit(rowKey, columnId)
 
-			dropIntents()
+			session.dropIntents()
 		},
-		[cellScoped, enterEdit, dropIntents],
+		[cellScoped, enterEdit, session],
 	)
 
 	// Opens a row from a control in it, such as a pencil, as an entry on the
@@ -909,7 +821,7 @@ export function useGridEditing<T>({
 	// widen, and the transition keeps the row open for the form.
 	const leaveHeldCell = useCallback(
 		(rowKey: string | number) => {
-			const active = activeEditRef.current
+			const active = session.cell()
 
 			if (active === null) return
 
@@ -921,9 +833,9 @@ export function useGridEditing<T>({
 
 			writeActiveCell(null)
 
-			if (requestRef.current) requestRef.current.widen = true
+			session.widen()
 		},
-		[exitSession, writeActiveCell],
+		[session, exitSession, writeActiveCell],
 	)
 
 	// Opens a row in the form. The row opens whole, with no active cell, so the
@@ -938,7 +850,7 @@ export function useGridEditing<T>({
 		(rowKey: string | number, columnId?: string | number) => {
 			const columns = cursorColumnsRef.current
 
-			const active = activeEditRef.current
+			const active = session.cell()
 
 			const target =
 				columnId ??
@@ -960,28 +872,26 @@ export function useGridEditing<T>({
 
 			leaveHeldCell(rowKey)
 
-			activeEditStore.setExpanded(rowKey)
+			session.setExpanded(rowKey)
 
-			pendingFocusRef.current = cell
+			session.intendFocus(cell)
 
 			if (columnId === undefined) placeOrigin(rowKey)
-			else originsRef.current.set(rowKey, { cell })
+			else session.setOrigin(rowKey, { cell })
 
-			if (editableRowsRef.current.has(rowKey)) return
+			if (session.openRows().has(rowKey)) return
 
-			sessionRowRef.current = { rowKey, acquired: true }
+			session.holdRow({ rowKey, acquired: true })
 
 			bump()
 
 			setEditableRows((prev) => new Set(prev ?? EMPTY_SET).add(rowKey))
 		},
 		[
-			activeEditStore,
+			session,
 			bump,
 			cursorColumnsRef,
 			leaveHeldCell,
-			originsRef,
-			pendingFocusRef,
 			placeOrigin,
 			readCursor,
 			rowKeysRef,
@@ -994,11 +904,11 @@ export function useGridEditing<T>({
 	const formLeave = useMemo(
 		() => ({
 			blur: (event: ReactFocusEvent<HTMLTableElement>) => {
-				if (activeEditStore.expanded() === null) sessionLeave.blur(event)
+				if (session.expanded() === null) sessionLeave.blur(event)
 			},
 			focus: sessionLeave.focus,
 		}),
-		[activeEditStore, sessionLeave],
+		[session, sessionLeave],
 	)
 
 	// Whether the session holds a cell: its editor is open, or it holds a draft.
@@ -1024,18 +934,18 @@ export function useGridEditing<T>({
 		trackBatch,
 	})
 
-	const session = useMemo<GridEditingSession>(
+	const editing = useMemo<GridEditingSession>(
 		() => ({
-			activeEditStore,
+			activeEditStore: session,
 			stageDraft,
 			unstageDraft,
 			readDraft,
 			endSession,
 			editRow,
 			expandRow,
-			collapseRow: () => activeEditStore.setExpanded(null),
-			entrySeed,
-			hasEntry,
+			collapseRow: () => session.setExpanded(null),
+			entrySeed: session.entrySeed,
+			hasEntry: session.hasEntry,
 			claimFocus,
 			settleControls,
 			resumeCell,
@@ -1043,11 +953,11 @@ export function useGridEditing<T>({
 			overlay,
 			form,
 			saveSession,
-			showOverlay: activeEditStore.setShown,
+			showOverlay: session.setShown,
 			focusTarget,
 		}),
 		[
-			activeEditStore,
+			session,
 			stageDraft,
 			unstageDraft,
 			readDraft,
@@ -1055,8 +965,6 @@ export function useGridEditing<T>({
 			endSession,
 			editRow,
 			expandRow,
-			entrySeed,
-			hasEntry,
 			claimFocus,
 			settleControls,
 			resumeCell,
@@ -1068,7 +976,7 @@ export function useGridEditing<T>({
 	)
 
 	return {
-		session,
+		session: editing,
 		enterEdit,
 		sessionKeys: managed ? sessionKeys : undefined,
 		historyKeys,
