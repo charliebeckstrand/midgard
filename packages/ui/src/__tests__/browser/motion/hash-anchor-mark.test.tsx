@@ -5,11 +5,22 @@ import { ReducedMotionContext } from '../../../primitives/reduced-motion/context
 import { renderUI, screen } from '../../helpers'
 import { frame, nextPaint } from '../../helpers/frames'
 
-/** The `#` mark of the link: its width and its opacity. */
+/** The alpha of a computed color, such as `oklab(0.5 0.1 -0.2 / 0.5)`, or 1 with no alpha. */
+function readAlpha(color: string): number {
+	const alpha = /\/\s*([\d.]+)\)$/.exec(color)?.[1]
+
+	return alpha === undefined ? 1 : Number(alpha)
+}
+
+/** The `#` mark of the link: its width, its opacity, and the alpha of its color. */
 function readMark(link: HTMLElement) {
 	const style = getComputedStyle(link.firstElementChild as HTMLElement)
 
-	return { width: Number.parseFloat(style.width), opacity: Number(style.opacity) }
+	return {
+		width: Number.parseFloat(style.width),
+		opacity: Number(style.opacity),
+		alpha: readAlpha(style.color),
+	}
 }
 
 /**
@@ -34,9 +45,10 @@ async function renderAnchor({ reveal = false, reduced = false } = {}) {
 }
 
 /**
- * The hash anchor of a docs heading. The `#` mark shows at half opacity at
- * rest. Keyboard focus and hover fade it to full opacity. A focus that does not
- * match `:focus-visible`, such as the focus of a click, does not.
+ * The hash anchor of a docs heading. The `#` mark shows in a color at half
+ * alpha at rest. Keyboard focus and hover change it to the full color. The
+ * opacity does not change (CONVENTIONS §5.14). A focus that does not match
+ * `:focus-visible`, such as the focus of a click, does not change the color.
  */
 describe('HashAnchor', () => {
 	it('shows the mark at rest, and keeps it out of the name and the text', async () => {
@@ -48,7 +60,7 @@ describe('HashAnchor', () => {
 
 		expect(readMark(link).width).toBeGreaterThan(0)
 
-		expect(readMark(link).opacity).toBe(0.5)
+		expect(readMark(link).alpha).toBe(0.5)
 	})
 
 	it('fills the mark on keyboard focus and fades it back on blur', async () => {
@@ -60,11 +72,11 @@ describe('HashAnchor', () => {
 
 		expect(document.activeElement).toBe(link)
 
-		await expect.poll(() => readMark(link).opacity).toBe(1)
+		await expect.poll(() => readMark(link).alpha).toBe(1)
 
 		await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
 
-		await expect.poll(() => readMark(link).opacity).toBe(0.5)
+		await expect.poll(() => readMark(link).alpha).toBe(0.5)
 	})
 
 	it('keeps the mark faded for the focus of a click', async () => {
@@ -79,7 +91,7 @@ describe('HashAnchor', () => {
 
 		expect(link.matches(':focus-visible')).toBe(false)
 
-		await expect.poll(() => readMark(link).opacity).toBe(0.5)
+		await expect.poll(() => readMark(link).alpha).toBe(0.5)
 	})
 
 	it('fills the mark while a mouse hovers the link', async () => {
@@ -87,11 +99,11 @@ describe('HashAnchor', () => {
 
 		await userEvent.hover(link)
 
-		await expect.poll(() => readMark(link).opacity).toBe(1)
+		await expect.poll(() => readMark(link).alpha).toBe(1)
 
 		await userEvent.hover(screen.getByRole('button'))
 
-		await expect.poll(() => readMark(link).opacity).toBe(0.5)
+		await expect.poll(() => readMark(link).alpha).toBe(0.5)
 	})
 })
 
@@ -109,7 +121,7 @@ describe('HashAnchor with reveal (real Motion)', () => {
 
 		expect(screen.getByRole('heading').textContent).toBe('Playground')
 
-		expect(readMark(link)).toEqual({ width: 0, opacity: 0 })
+		expect(readMark(link)).toMatchObject({ width: 0, opacity: 0 })
 
 		screen.getByRole('button').focus()
 
@@ -123,7 +135,7 @@ describe('HashAnchor with reveal (real Motion)', () => {
 
 		await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
 
-		await expect.poll(() => readMark(link)).toEqual({ width: 0, opacity: 0 })
+		await expect.poll(() => readMark(link)).toMatchObject({ width: 0, opacity: 0 })
 	})
 
 	it('shows no mark for the focus of a click', async () => {
@@ -138,7 +150,7 @@ describe('HashAnchor with reveal (real Motion)', () => {
 
 		expect(link.matches(':focus-visible')).toBe(false)
 
-		await expect.poll(() => readMark(link)).toEqual({ width: 0, opacity: 0 })
+		await expect.poll(() => readMark(link)).toMatchObject({ width: 0, opacity: 0 })
 	})
 
 	it('shows the mark while a mouse hovers the link', async () => {
@@ -152,7 +164,7 @@ describe('HashAnchor with reveal (real Motion)', () => {
 
 		await userEvent.hover(screen.getByRole('button'))
 
-		await expect.poll(() => readMark(link)).toEqual({ width: 0, opacity: 0 })
+		await expect.poll(() => readMark(link)).toMatchObject({ width: 0, opacity: 0 })
 	})
 
 	it('opens the slot at once under reduced motion, while the mark fades in', async () => {
@@ -165,7 +177,7 @@ describe('HashAnchor with reveal (real Motion)', () => {
 
 		await userEvent.keyboard('{Tab}{Shift>}{Tab}{/Shift}')
 
-		await expect.poll(() => readMark(link)).toEqual({ width: 0, opacity: 0 })
+		await expect.poll(() => readMark(link)).toMatchObject({ width: 0, opacity: 0 })
 
 		link.focus()
 
