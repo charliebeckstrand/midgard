@@ -24,10 +24,12 @@ import { useStableEvent } from './use-stable-event'
  * lift drops before paint. A disabled surface swaps or disables its handle, so
  * focus leaves the handle with no blur. A lift that stays would then move the
  * item on the first arrow after the surface turns enabled again.
- * @param order - The order that the surface renders, such as its items. Its
- * identity must change in the commit that moves an item, and only then. A
- * consumer can commit a move late, for example in a transition or after an
- * `await`, so the focus follows this commit and not a guessed time.
+ * @param order - The order that the surface renders, compared with
+ * `Object.is`. It must change in the commit that moves an item, and only then,
+ * so give a value such as a string of the keys and not an array that a
+ * consumer can derive in render. A consumer can commit a move late, for
+ * example in a transition or after an `await`, so the focus follows this
+ * commit and not a guessed time.
  * @returns
  * - `liftedId`: the lifted item of the last render, or `null`.
  * - `readLifted`: the lifted item of the last write. A second key in the same

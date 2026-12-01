@@ -202,6 +202,86 @@ describe('keyboard lift with a late commit (real browser)', () => {
 		expect(handle('a')).toHaveFocus()
 	})
 
+	it('keeps the lift of a Kanban card when the board renders before the late commit', async () => {
+		type Task = Item & { status: string }
+
+		const statuses = ['todo', 'done']
+
+		function Board() {
+			const [tasks, setTasks] = useState<Task[]>(items.map((item) => ({ ...item, status: 'todo' })))
+
+			const [saving, setSaving] = useState(false)
+
+			// The columns come from the tasks in each render, so each render gives a new array.
+			const columns = statuses.map((status) => ({
+				id: status,
+				items: tasks.filter((task) => task.status === status),
+			}))
+
+			return (
+				<Kanban
+					columns={columns}
+					getKey={(task: Task) => task.id}
+					onReorder={(next) => {
+						setSaving(true)
+
+						setTimeout(() => {
+							setTasks(
+								next.flatMap((column) =>
+									column.items.map((task) => ({ ...task, status: column.id })),
+								),
+							)
+
+							setSaving(false)
+						}, 50)
+					}}
+					aria-label="Board"
+					aria-busy={saving}
+				>
+					{columns.map((column) => (
+						<KanbanColumn key={column.id} value={column.id} aria-label={column.id}>
+							<KanbanColumnBody>
+								{column.items.map((task) => (
+									<KanbanCard key={task.id} value={task.id}>
+										<KanbanCardHandle />
+										<span>{task.label}</span>
+									</KanbanCard>
+								))}
+							</KanbanColumnBody>
+						</KanbanColumn>
+					))}
+				</Kanban>
+			)
+		}
+
+		renderUI(<Board />)
+
+		const card = () =>
+			allBySlot(document.body, 'kanban-card').find(
+				(node) => node.dataset.cardId === 'a',
+			) as HTMLElement
+
+		const handle = () => getSlot(card(), 'kanban-card-handle')
+
+		const column = () => card().closest<HTMLElement>('[data-column-id]')?.dataset.columnId
+
+		handle().focus()
+
+		await userEvent.keyboard(' ')
+
+		await userEvent.keyboard('{ArrowRight}')
+
+		await expect.poll(column).toBe('done')
+
+		expect(handle()).toHaveFocus()
+
+		await userEvent.keyboard('{ArrowLeft}')
+
+		await expect.poll(column).toBe('todo')
+
+		expect(handle()).toHaveFocus()
+	})
+
 	it('keeps the lift of a Dashboard tile', async () => {
 		// At 320 px each tile starves, so the board stacks them in reading order.
 		const start: DashboardLayoutItem[] = [

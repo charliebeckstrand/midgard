@@ -121,6 +121,7 @@ function useTileLift(
 		grip?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 	}
 
+	// The cell keeps its object while its geometry holds, so it changes only with a move.
 	const lift = useKeyboardLifted<readonly DashboardCell[]>(focusGrip, movable && !locked, cell)
 
 	const { readLifted, toggleLift, drop, markMoved, takeOrigin, refocus, endRefocus } = lift
