@@ -28,6 +28,7 @@ type PdfViewerValues = {
 	zoomOutTo: { percent: string }
 	zoomInTo: { percent: string }
 	resetZoom: Record<never, never>
+	fitToWidth: Record<never, never>
 	document: Record<never, never>
 	download: Record<never, never>
 	print: Record<never, never>
@@ -202,6 +203,11 @@ export const pdfViewerMessages: MessageSet<PdfViewerValues> = defineMessages<Pdf
 		id: 'ui.pdfViewer.resetZoom',
 		defaultMessage: 'Reset zoom',
 		description: 'The button that sets the zoom of a PDF back to 100%.',
+	},
+	fitToWidth: {
+		id: 'ui.pdfViewer.fitToWidth',
+		defaultMessage: 'Fit to width',
+		description: 'The button that makes the page of a PDF as wide as the viewer.',
 	},
 	document: {
 		id: 'ui.pdfViewer.document',

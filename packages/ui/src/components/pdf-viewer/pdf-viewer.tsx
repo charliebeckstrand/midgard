@@ -108,6 +108,17 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 */
 	fit?: PdfViewerFit
 	/**
+	 * Shows a fit-to-width button in the toolbar, after the zoom buttons. A press sets the zoom
+	 * to 100% and makes the page as wide as the viewport. The page can then overflow the
+	 * viewport, and it scrolls. Reset zoom returns to `fit`.
+	 *
+	 * @remarks The height of the viewer does not change: `fit` still sets it. Under
+	 * `fit: 'page'`, the page is already as wide as the viewport, except where the viewer
+	 * reaches its maximum height. Under `fit: 'width'`, the button does what Reset zoom does.
+	 * @defaultValue false
+	 */
+	fitToWidth?: boolean
+	/**
 	 * The size of a page in points (1/72 in), which the viewer reserves until it knows the size of
 	 * the page: a `src` until the document opens, and a page of `pages` with no `width` and
 	 * `height` until its image loads.
@@ -298,6 +309,7 @@ export function PdfViewer({
 	defaultZoom,
 	zoomLevels,
 	fit,
+	fitToWidth,
 	pageSize,
 	thumbnails,
 	highlights,
@@ -332,6 +344,7 @@ export function PdfViewer({
 		defaultZoom,
 		zoomLevels,
 		fit,
+		fitToWidth,
 		pageSize,
 		thumbnails,
 		hasHighlights: !!highlights?.length,

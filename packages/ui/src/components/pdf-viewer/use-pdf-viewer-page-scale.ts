@@ -21,8 +21,17 @@ type PageScaleOptions = {
 	zoom: number
 	/** Drives whether the viewport reserves space. When false, `aspectRatio` is undefined and the viewer collapses. */
 	hasContent: boolean
-	/** How the page is scaled into the viewport before `zoom` multiplies it. */
+	/**
+	 * How the viewer is scaled into its host: the `fit` of the viewer. It sets
+	 * {@link PageScaleResult.aspectRatio}.
+	 */
 	fit: PdfViewerFit
+	/**
+	 * How the page is scaled into the viewport before `zoom` multiplies it: `fit`, or `'width'`
+	 * after the reader presses the fit-to-width button. It sets {@link PageScaleResult.frame}.
+	 * @defaultValue `fit`
+	 */
+	frameFit?: PdfViewerFit
 }
 
 /**
@@ -59,10 +68,10 @@ export type PageScaleResult = {
 	 * CSS of the page frame: the width that fits the visible page into the viewport, times the
 	 * zoom, and the aspect ratio of the visible page.
 	 *
-	 * @remarks Under `fit: 'page'`, the width reads the container units of the viewport pane.
-	 * The pane does not scroll, so a scrollbar that comes and goes with a zoomed page does not
-	 * change the fit. Under `fit: 'width'`, the width is a percentage of the scroll box, whose
-	 * content box excludes the reserved gutter.
+	 * @remarks The frame follows `frameFit`. Under `'page'`, the width reads the container
+	 * units of the viewport pane. The pane does not scroll, so a scrollbar that comes and goes
+	 * with a zoomed page does not change the fit. Under `'width'`, the width is a percentage of
+	 * the scroll box, whose content box excludes the reserved gutter.
 	 */
 	frame: CSSProperties
 	/**
@@ -151,7 +160,16 @@ function resolveFrameWidth(ratio: number, zoom: number, fit: PdfViewerFit): stri
  * @internal
  */
 export function usePdfViewerPageScale(input: PageScaleOptions): PageScaleResult {
-	const { pageSize, pointSize = null, reservedSize, rotation, zoom, hasContent, fit } = input
+	const {
+		pageSize,
+		pointSize = null,
+		reservedSize,
+		rotation,
+		zoom,
+		hasContent,
+		fit,
+		frameFit = fit,
+	} = input
 
 	return useMemo(() => {
 		const transposed = isRotationTransposed(rotation)
@@ -164,7 +182,7 @@ export function usePdfViewerPageScale(input: PageScaleOptions): PageScaleResult 
 		const ratio = transposed ? height / width : width / height
 
 		const frame: CSSProperties = {
-			width: resolveFrameWidth(ratio, zoom, fit),
+			width: resolveFrameWidth(ratio, zoom, frameFit),
 			aspectRatio: `${ratio}`,
 		}
 
@@ -180,5 +198,5 @@ export function usePdfViewerPageScale(input: PageScaleOptions): PageScaleResult 
 			frame,
 			page,
 		}
-	}, [pageSize, pointSize, reservedSize, rotation, zoom, hasContent, fit])
+	}, [pageSize, pointSize, reservedSize, rotation, zoom, hasContent, fit, frameFit])
 }

@@ -1647,6 +1647,10 @@
 		"defaultMessage": "Something went wrong while opening the file.",
 		"description": "Why a PDF did not load, when the reason is not known."
 	},
+	"ui.pdfViewer.fitToWidth": {
+		"defaultMessage": "Fit to width",
+		"description": "The button that makes the page of a PDF as wide as the viewer."
+	},
 	"ui.pdfViewer.goTo": {
 		"defaultMessage": "Go to {page}",
 		"description": "The name of the button that shows a page of a PDF. The page is the name of the page, such as \"Page 3\"."
