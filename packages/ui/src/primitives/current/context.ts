@@ -73,6 +73,11 @@ export type CurrentAnimation = 'fade' | 'slide' | false
  */
 export type CurrentContentsState = {
 	/**
+	 * Whether a `CurrentContents` holds the panel. `false` for a panel outside a
+	 * container.
+	 */
+	contained: boolean
+	/**
 	 * How the container animates a switch. An animating panel stays mounted
 	 * through its exit instead of unmounting at once.
 	 */
@@ -112,6 +117,7 @@ export type CurrentDirection = 1 | -1
  * @internal
  */
 export const STILL_CURRENT_CONTENTS: CurrentContentsState = {
+	contained: false,
 	animation: false,
 	mount: 'always',
 	settled: undefined,

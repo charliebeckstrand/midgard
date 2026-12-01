@@ -1,6 +1,7 @@
 import { createRef, useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Sidebar, SidebarItem } from '../../components/sidebar'
+import { Tab, TabList, Tabs } from '../../components/tabs'
 import {
 	SidebarLayout,
 	SidebarLayoutBody,
@@ -140,6 +141,39 @@ describe('SidebarLayout', () => {
 		expect(screen.getByRole('button', { name: 'Inbox' })).toHaveAttribute('aria-current', 'true')
 
 		expect(screen.getByRole('button', { name: 'Home' })).not.toHaveAttribute('aria-current')
+	})
+
+	it('keeps the value of a Tabs beside the Sidebar apart from the value of the Sidebar', () => {
+		renderUI(
+			<SidebarLayout
+				sidebar={
+					<>
+						<Tabs defaultValue="a">
+							<TabList aria-label="Views">
+								<Tab value="a">A</Tab>
+								<Tab value="b">B</Tab>
+							</TabList>
+						</Tabs>
+						<Sidebar defaultValue="home">
+							<SidebarItem value="home">Home</SidebarItem>
+							<SidebarItem value="inbox">Inbox</SidebarItem>
+						</Sidebar>
+					</>
+				}
+			>
+				<SidebarLayoutBody>body</SidebarLayoutBody>
+			</SidebarLayout>,
+		)
+
+		const open = () => fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
+
+		open()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Inbox' }))
+
+		open()
+
+		expect(screen.getByRole('tab', { name: 'A' })).toHaveAttribute('aria-selected', 'true')
 	})
 
 	it('runs the effects of the copy of the sidebar that shows, and not of the hidden copy', () => {
