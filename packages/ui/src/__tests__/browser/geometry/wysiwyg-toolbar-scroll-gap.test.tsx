@@ -44,8 +44,8 @@ describe('Wysiwyg toolbar scroll gap (real browser)', () => {
 
 			await frames()
 
-			// The toolbar row is one grid cell with the heading rail, and the cell
-			// centers the shorter row. So the cell, and not the row, is above the gap.
+			// The toolbar row is in one grid cell, so the cell, and not the row, is
+			// above the gap.
 			const toolbar = getSlot(container, 'wysiwyg-toolbar')
 
 			const [field, plain] = container.querySelectorAll<HTMLElement>('[role="textbox"]')

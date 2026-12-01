@@ -114,7 +114,7 @@ describe('Wysiwyg toolbar More (real browser)', () => {
 		expect(field).toHaveFocus()
 	})
 
-	it('keeps the row and More in the toolbar on a field narrower than the heading rail', async () => {
+	it('keeps the row and More in the toolbar on a very narrow field', async () => {
 		const { container } = renderField(140)
 
 		await editable()
@@ -128,5 +128,25 @@ describe('Wysiwyg toolbar More (real browser)', () => {
 		expect(row.getBoundingClientRect().right).toBeLessThanOrEqual(toolbar.right)
 
 		expect(getMore(row).getBoundingClientRect().right).toBeLessThanOrEqual(toolbar.right)
+	})
+
+	it('wraps the groups onto more rows with no More when collapse is false', async () => {
+		renderUI(
+			<div style={{ width: 320 }}>
+				<Wysiwyg aria-label="Notes" defaultValue="Text">
+					<WysiwygToolbar collapse={false} />
+				</Wysiwyg>
+			</div>,
+		)
+
+		const row = getRow()
+
+		const one = within(row).getByRole('button', { name: 'Bold' }).getBoundingClientRect()
+
+		expect(row.getBoundingClientRect().height).toBeGreaterThan(one.height)
+
+		expect(row.querySelector('[data-slot="toolbar-more"]')).toBeNull()
+
+		expect(within(row).getByRole('button', { name: 'Code block' })).toBeVisible()
 	})
 })
