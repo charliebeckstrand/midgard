@@ -4,7 +4,7 @@ import { type PointerEvent, type TouchEvent, useMemo, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTouchTap } from '../../primitives/touch/use-touch-tap'
-import type { Coord } from './use-grid-navigation'
+import type { Coord } from './engine/grid-cursor/position'
 
 /**
  * The touch handlers of the editable cells of a grid. Each handler keeps one

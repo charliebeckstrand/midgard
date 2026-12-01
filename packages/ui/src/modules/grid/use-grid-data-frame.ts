@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import type { GridSortState } from './context'
+import type { GridNewRowPosition } from './engine/grid-cursor/position'
 import type { GridGroupResult } from './engine/grid-group/resolve'
 import {
 	manualGroupSortDirection,
@@ -30,7 +31,6 @@ import { trailerCounted } from './grid-infinite-scroll-trailer'
 import type { GridRowsProps } from './grid-row'
 import { resolveGrandTotal } from './grid-total-row'
 import type { GridColumn } from './types'
-import type { GridNewRowPosition } from './use-grid-navigation'
 import type { useGridRowGrouping } from './use-grid-row-grouping'
 
 /** The result of {@link useGridRowGrouping}. @internal */

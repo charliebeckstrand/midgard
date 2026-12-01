@@ -11,12 +11,12 @@ import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/grid'
 import { isDataColumn } from './engine/grid-column/data'
+import type { Coord } from './engine/grid-cursor/position'
 import { isColumnEditable } from './engine/grid-edit/utilities'
 import type { GridIndexedColumn } from './engine/grid-row/cell'
 import type { GridEditingCell } from './grid-editing-cell'
 import { GridNavCell, seatingCellProps } from './grid-nav-cell'
 import type { GridColumn } from './types'
-import type { Coord } from './use-grid-navigation'
 import type { GridTouchEntry } from './use-grid-touch-entry'
 
 /**

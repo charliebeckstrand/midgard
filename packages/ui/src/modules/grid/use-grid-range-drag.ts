@@ -5,9 +5,9 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { clamp } from '../../utilities/clamp'
 import type { PressOwner } from '../../utilities/primary-press'
 import { GRID_ROLE } from './engine/grid-constants'
+import type { Coord } from './engine/grid-cursor/position'
 import { edgeScrollStep, RANGE_EDGE } from './engine/grid-range/range'
 import { stickyEdgeInsets } from './engine/grid-sticky-insets'
-import type { Coord } from './use-grid-navigation'
 
 /**
  * The drag of a pointer across the data cells of a grid. A press starts it,

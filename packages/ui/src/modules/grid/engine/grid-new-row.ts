@@ -1,5 +1,5 @@
 import type { GridEditableConfig } from '../grid-editing-types'
-import type { GridNewRowPosition } from '../use-grid-navigation'
+import type { GridNewRowPosition } from './grid-cursor/position'
 import {
 	type EditableColumn,
 	type GridDraft,

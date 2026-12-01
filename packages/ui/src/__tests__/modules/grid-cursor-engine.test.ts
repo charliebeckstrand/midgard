@@ -1,0 +1,259 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { followCell, reseat } from '../../modules/grid/engine/grid-cursor/follow'
+import { groupKeyAction, keyTarget, stopAction } from '../../modules/grid/engine/grid-cursor/keys'
+import {
+	type GridCursorRow,
+	indexOrder,
+	rowAtPlace,
+	rowPlace,
+	sameOrder,
+	seatedRow,
+	shownRowCount,
+} from '../../modules/grid/engine/grid-cursor/order'
+import {
+	type CursorBounds,
+	clampCoord,
+	clampRow,
+	fromPosition,
+	type GridNewRowPosition,
+	HEADER_ROW_INDEX,
+	NEW_ROW_INDEX,
+	seedCoord,
+	toPosition,
+} from '../../modules/grid/engine/grid-cursor/position'
+
+const SLOTS: GridNewRowPosition[] = [null, 'top', 'bottom']
+
+const toggle = () => {}
+
+/**
+ * The order of a body with one open group of two leaves and a total, then one
+ * closed group.
+ */
+const grouped: GridCursorRow[] = [
+	{ key: 'g:a', kind: 'group', expanded: true, toggle },
+	{ key: 'r:1', kind: 'data', row: 'one', parent: 'g:a' },
+	{ key: 'r:2', kind: 'data', row: 'two', parent: 'g:a' },
+	{ key: 't:a', kind: 'total', parent: 'g:a' },
+	{ key: 'g:b', kind: 'group', expanded: false, toggle },
+]
+
+/**
+ * The pure cursor engine of the grid: the place of each cursor row in the
+ * order, the move of each key, and how the cursor finds its cell again in a
+ * new order or a new layout. The hook `useGridNavigation` calls these
+ * functions, and the tests of the grid hold the behavior that it builds on them.
+ */
+describe('grid cursor position', () => {
+	it('maps each cursor row to a place and back', () => {
+		for (const slot of SLOTS) {
+			const rows = [HEADER_ROW_INDEX, 0, 1, 2, ...(slot ? [NEW_ROW_INDEX] : [])]
+
+			for (const row of rows) {
+				expect(fromPosition(toPosition(row, 3, slot), 3, slot)).toBe(row)
+			}
+		}
+	})
+
+	it('puts the new-row slot first or last among the body rows', () => {
+		expect(toPosition(NEW_ROW_INDEX, 3, 'top')).toBe(1)
+
+		expect(toPosition(0, 3, 'top')).toBe(2)
+
+		expect(toPosition(NEW_ROW_INDEX, 3, 'bottom')).toBe(4)
+
+		expect(toPosition(0, 3, 'bottom')).toBe(1)
+	})
+
+	it('clamps a body row into the body, and keeps the header row', () => {
+		expect(clampRow(9, 3, null)).toBe(2)
+
+		expect(clampRow(9, 3, 'bottom')).toBe(NEW_ROW_INDEX)
+
+		expect(clampRow(HEADER_ROW_INDEX, 0, null)).toBe(HEADER_ROW_INDEX)
+
+		expect(clampRow(0, 0, null)).toBeNull()
+
+		expect(clampRow(0, 0, 'top')).toBe(NEW_ROW_INDEX)
+	})
+
+	it('keeps the same coord when the clamp does not move it', () => {
+		const prev = { row: 1, col: 1 }
+
+		const bounds: CursorBounds = { count: 3, slot: null, colCount: 2 }
+
+		expect(clampCoord(prev, prev, bounds)).toBe(prev)
+
+		expect(clampCoord({ row: 5, col: 5 }, prev, bounds)).toEqual({ row: 2, col: 1 })
+
+		expect(clampCoord(prev, prev, { ...bounds, colCount: 0 })).toBeNull()
+	})
+
+	it('seeds the first body cell, else the header row, else nothing', () => {
+		expect(seedCoord({ count: 3, slot: null, colCount: 2 })).toEqual({ row: 0, col: 0 })
+
+		expect(seedCoord({ count: 3, slot: 'top', colCount: 2 })).toEqual({
+			row: NEW_ROW_INDEX,
+			col: 0,
+		})
+
+		expect(seedCoord({ count: 0, slot: null, colCount: 2 })).toEqual({
+			row: HEADER_ROW_INDEX,
+			col: 0,
+		})
+
+		expect(seedCoord({ count: 3, slot: null, colCount: 0 })).toBeNull()
+	})
+})
+
+describe('grid cursor keys', () => {
+	const bounds: CursorBounds = { count: 3, slot: null, colCount: 2 }
+
+	const move = (key: string, row: number, col = 0, toGrid = false, over = bounds) =>
+		keyTarget(key, { row, col }, over, toGrid, 10)
+
+	it('reaches the header row only with ArrowUp from the first body row', () => {
+		expect(move('ArrowUp', 0)).toEqual({ row: HEADER_ROW_INDEX, col: 0 })
+
+		expect(move('PageUp', 2)).toEqual({ row: 0, col: 0 })
+
+		expect(move('Home', 2, 1, true)).toEqual({ row: 0, col: 0 })
+	})
+
+	it('moves from the header row into the body, and stays there with an empty body', () => {
+		expect(move('ArrowDown', HEADER_ROW_INDEX)).toEqual({ row: 0, col: 0 })
+
+		expect(move('ArrowDown', HEADER_ROW_INDEX, 0, false, { ...bounds, slot: 'top' })).toEqual({
+			row: NEW_ROW_INDEX,
+			col: 0,
+		})
+
+		expect(move('ArrowDown', HEADER_ROW_INDEX, 0, false, { ...bounds, count: 0 })).toEqual({
+			row: HEADER_ROW_INDEX,
+			col: 0,
+		})
+	})
+
+	it('clamps a page past the end to the last body row', () => {
+		expect(move('PageDown', 0)).toEqual({ row: 2, col: 0 })
+
+		expect(move('End', 0, 0, true, { ...bounds, slot: 'bottom' })).toEqual({
+			row: NEW_ROW_INDEX,
+			col: 1,
+		})
+	})
+
+	it('returns null for a key that does not move the cursor', () => {
+		expect(move('Enter', 0)).toBeNull()
+	})
+
+	it('gives the action of a key on a one-stop row', () => {
+		expect(groupKeyAction('ArrowRight', false)).toBe('toggle')
+
+		expect(groupKeyAction('ArrowRight', true)).toBe('descend')
+
+		expect(groupKeyAction('ArrowLeft', false)).toBe('swallow')
+
+		expect(stopAction('F2', { key: 'd:1', kind: 'detail', parent: 'r:1' })).toBe('enter')
+
+		expect(stopAction('Enter', { key: 't:a', kind: 'total', parent: 'g:a' })).toBe('swallow')
+
+		expect(stopAction('ArrowDown', { key: 't:a', kind: 'total', parent: 'g:a' })).toBeNull()
+	})
+})
+
+describe('grid cursor order', () => {
+	const rowIndexMap = new Map<unknown, number>([
+		['one', 0],
+		['two', 1],
+	])
+
+	it('indexes the data rows of an order', () => {
+		const index = indexOrder(grouped, rowIndexMap)
+
+		expect(index.rows).toEqual([0, 1])
+
+		expect(index.cursorByRow.get(1)).toBe(2)
+
+		expect(shownRowCount(index, 9)).toBe(2)
+
+		expect(rowPlace(index, 9, 1)).toBe(1)
+
+		expect(rowAtPlace(index, 9, 2)).toBeUndefined()
+	})
+
+	it('reads each data row as its own place with data rows only', () => {
+		expect(shownRowCount(null, 3)).toBe(3)
+
+		expect(rowPlace(null, 3, 2)).toBe(2)
+
+		expect(rowPlace(null, 3, 3)).toBe(-1)
+
+		expect(rowAtPlace(null, 3, -1)).toBeUndefined()
+	})
+
+	it('names the seated row and its parent', () => {
+		expect(seatedRow(grouped, { row: 1, col: 0 })).toEqual({ key: 'r:1', parent: 'g:a' })
+
+		expect(seatedRow(grouped, { row: 0, col: 0 })).toEqual({ key: 'g:a', parent: undefined })
+
+		expect(seatedRow(grouped, { row: HEADER_ROW_INDEX, col: 0 })).toBeNull()
+
+		expect(seatedRow(null, { row: 1, col: 0 })).toBeNull()
+	})
+
+	it('compares two orders by their rows and the state of their groups', () => {
+		expect(sameOrder(grouped, [...grouped])).toBe(true)
+
+		const closed = grouped.map((entry) =>
+			entry.kind === 'group' && entry.key === 'g:a' ? { ...entry, expanded: false } : entry,
+		)
+
+		expect(sameOrder(grouped, closed)).toBe(false)
+	})
+})
+
+describe('grid cursor follow', () => {
+	it('reseats on the same row, then on its parent, then at the clamped place', () => {
+		const prev = { row: 1, col: 1 }
+
+		const moved = [grouped[4], ...grouped.slice(0, 4)] as GridCursorRow[]
+
+		expect(reseat(prev, moved, { key: 'r:1', parent: 'g:a' })).toEqual({ row: 2, col: 1 })
+
+		const closed = [grouped[0], grouped[4]] as GridCursorRow[]
+
+		expect(reseat(prev, closed, { key: 'r:1', parent: 'g:a' })).toEqual({ row: 0, col: 1 })
+
+		expect(reseat({ row: 4, col: 1 }, closed, null)).toEqual({ row: 1, col: 1 })
+
+		expect(reseat(prev, grouped, { key: 'r:1', parent: 'g:a' })).toBe(prev)
+	})
+
+	it('clears with no order, and keeps a cursor on the header row', () => {
+		expect(reseat({ row: 1, col: 0 }, null, null)).toBeNull()
+
+		const header = { row: HEADER_ROW_INDEX, col: 0 }
+
+		expect(reseat(header, null, null)).toBe(header)
+	})
+
+	it('follows the cell by its row key and its column id', () => {
+		const seen = { rows: ['a', 'b', 'c'], cols: ['x', 'y'] }
+
+		const next = { rows: ['c', 'a', 'b'], cols: ['y', 'x'] }
+
+		expect(followCell({ row: 0, col: 0 }, seen, next, true)).toEqual({ row: 1, col: 1 })
+
+		expect(followCell({ row: 0, col: 0 }, seen, next, false)).toEqual({ row: 0, col: 1 })
+	})
+
+	it('keeps the index of a row that is gone', () => {
+		const seen = { rows: ['a', 'b', 'c'], cols: ['x'] }
+
+		const from = { row: 1, col: 0 }
+
+		expect(followCell(from, seen, { rows: ['a', 'c'], cols: ['x'] }, true)).toEqual(from)
+	})
+})

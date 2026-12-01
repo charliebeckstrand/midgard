@@ -3,6 +3,7 @@
 import { type ReactNode, type RefObject, useRef } from 'react'
 import type { Aggregation } from '../../utilities/aggregate'
 import type { GridNavStore } from './context'
+import type { GridNewRowPosition } from './engine/grid-cursor/position'
 import type { GridRangeFill } from './engine/grid-range/fill'
 import type { GridCellActivate, GridRowActivate } from './engine/grid-row/bridges'
 import type { GridCellClick, GridCellClickContext } from './engine/grid-row/cell'
@@ -12,12 +13,7 @@ import type { GridNewRow } from './grid-new-row'
 import type { GridColumn } from './types'
 import { useGridCursorColumns } from './use-grid-cursor-columns'
 import { type GridCopyAt, type GridCursorRefs, useGridCursorNav } from './use-grid-cursor-nav'
-import type {
-	GridNavTableProps,
-	GridNewRowPosition,
-	GridReconcile,
-	GridScrollRowIntoView,
-} from './use-grid-navigation'
+import type { GridNavTableProps, GridReconcile, GridScrollRowIntoView } from './use-grid-navigation'
 import { type GridRangeHandle, gridRangeHandle } from './use-grid-range-value'
 
 /**

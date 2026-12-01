@@ -2,6 +2,7 @@
 
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import type { Coord } from './engine/grid-cursor/position'
 import {
 	type FocusOrigin,
 	interactionPlace,
@@ -19,7 +20,6 @@ import {
 	pointsAt,
 } from './engine/grid-edit/utilities'
 import type { GridColumn } from './types'
-import type { Coord } from './use-grid-navigation'
 
 /**
  * Owns where focus goes in an edit session. It holds the focus intent and the

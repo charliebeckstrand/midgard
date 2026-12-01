@@ -1,23 +1,13 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useGridNavContext } from './context'
+import {
+	detailCursorRows,
+	type GridCursorRow,
+	groupedCursorRows,
+	sameOrder,
+} from './engine/grid-cursor/order'
 import type { GridGroup } from './engine/grid-group/tree'
 import { detailOpen } from './engine/grid-items/items'
-import { detailCursorRows, type GridCursorRow, groupedCursorRows } from './grid-cursor-order'
-
-/** Whether two orders name the same rows, in the same order, with the same state. @internal */
-function sameOrder(a: readonly GridCursorRow[], b: readonly GridCursorRow[]): boolean {
-	if (a.length !== b.length) return false
-
-	return a.every((entry, index) => {
-		const other = b[index] as GridCursorRow
-
-		if (entry.key !== other.key || entry.kind !== other.kind) return false
-
-		if (entry.kind === 'data') return other.kind === 'data' && entry.row === other.row
-
-		return entry.kind !== 'group' || (other.kind === 'group' && entry.expanded === other.expanded)
-	})
-}
 
 /**
  * Gives the body's order to the cursor. The cursor then walks this order in

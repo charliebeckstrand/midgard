@@ -3,13 +3,14 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useControlledLatch } from '../../hooks/use-controlled-latch'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import type { GridCursorRow } from './engine/grid-cursor/order'
+import type { Coord } from './engine/grid-cursor/position'
 import { cellRefAt, findCoord, sameCell } from './engine/grid-edit/utilities'
 import type { GridRangeCells } from './engine/grid-range/range'
-import type { GridCursorRow } from './grid-cursor-order'
 import type { GridRangeOptions, GridRangeState } from './grid-data-types'
 import type { GridCellRef } from './grid-editing-types'
 import type { GridColumn } from './types'
-import type { Coord, useGridNavigation } from './use-grid-navigation'
+import type { useGridNavigation } from './use-grid-navigation'
 
 /**
  * The parts of the cursor that the value of the range reads and writes. The

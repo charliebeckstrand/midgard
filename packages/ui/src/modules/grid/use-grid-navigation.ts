@@ -23,7 +23,6 @@ import { isActivationKey } from '../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { noopSubscribe } from '../../utilities/noop'
 import { createPressOwner, isPrimaryPress, type PressOwner } from '../../utilities/primary-press'
-import { sameElements } from '../../utilities/same-elements'
 import type { GridNavStore } from './context'
 import {
 	focusFirstControl,
@@ -32,7 +31,42 @@ import {
 	SORT_CONTROL,
 } from './engine/grid-cell-controls'
 import { NAV_PAGE_STEP } from './engine/grid-constants'
-import { readKeyPress, shortcutLetter } from './engine/grid-edit/utilities'
+import { type CursorLayout, followCell, layoutMoved, reseat } from './engine/grid-cursor/follow'
+import {
+	browserOwnsKey,
+	isEntryKey,
+	isSelectAllKey,
+	keyTarget,
+	MOVEMENT_KEYS,
+	stopAction,
+} from './engine/grid-cursor/keys'
+import {
+	type CursorView,
+	dataRowIn,
+	type GridCursorRow,
+	indexOrder,
+	type OrderIndex,
+	rowAtPlace,
+	rowPlace,
+	type SeatedRow,
+	seatedRow,
+	shownRowCount,
+	stopIn,
+} from './engine/grid-cursor/order'
+import {
+	ANY_CELL_ID_TAIL,
+	CELL_ID_TAIL,
+	type Coord,
+	type CursorBounds,
+	chromeRow,
+	clampCoord,
+	clampRow,
+	type GridNewRowPosition,
+	HEADER_ROW_INDEX,
+	NEW_ROW_INDEX,
+	sameCoord,
+	seedCoord,
+} from './engine/grid-cursor/position'
 import {
 	type GridRangeCells,
 	type GridRowDistance,
@@ -43,7 +77,6 @@ import {
 } from './engine/grid-range/range'
 import type { GridCellActivate, GridRowActivate } from './engine/grid-row/bridges'
 import { fromInteractiveContent } from './engine/grid-row/cell'
-import type { GridCursorRow } from './grid-cursor-order'
 import { useGridRangeDrag } from './use-grid-range-drag'
 
 /**
@@ -62,86 +95,6 @@ export type GridReconcile = (
 	columnIds: readonly unknown[],
 	slot: GridNewRowPosition,
 ) => void
-
-/**
- * Zero-based cursor position over the grid's data cells, in display order.
- * The new-row slot is the row {@link NEW_ROW_INDEX}. @internal
- */
-export type Coord = { row: number; col: number }
-
-/**
- * The cursor row of the new-row slot ({@link GridEditableConfig.newRow}). It
- * stays the same while the data rows change, so a cursor on the slot stays
- * there when a row is added. It is not `-1`, which a cell of an unknown row
- * reads as. @internal
- */
-export const NEW_ROW_INDEX = -2
-
-/**
- * The cursor row of the header row. It comes before every other row of the
- * cursor's order. Like {@link NEW_ROW_INDEX}, it is not a data row, and it is
- * not `-1`. @internal
- */
-export const HEADER_ROW_INDEX = -3
-
-/** Where the new-row slot sits in the cursor's order, or `null` for no slot. @internal */
-export type GridNewRowPosition = 'top' | 'bottom' | null
-
-/**
- * The count of the body rows of the cursor's order: the data rows, and the
- * new-row slot when there is one. The header row is not a body row. @internal
- */
-function bodySpan(count: number, slot: GridNewRowPosition): number {
-	return count + (slot === null ? 0 : 1)
-}
-
-/**
- * The place of a cursor row in the cursor's order. The order is the header
- * row, then the data rows, with the new-row slot first or last among them. A
- * data row below zero reads as the first data row. @internal
- */
-function toPosition(row: number, count: number, slot: GridNewRowPosition): number {
-	if (row === HEADER_ROW_INDEX) return 0
-
-	if (row === NEW_ROW_INDEX) return slot === 'top' ? 1 : count + 1
-
-	const data = Math.max(row, 0)
-
-	return slot === 'top' ? data + 2 : data + 1
-}
-
-/** The cursor row at a place in the cursor's order (see {@link toPosition}). @internal */
-function fromPosition(position: number, count: number, slot: GridNewRowPosition): number {
-	if (position <= 0) return HEADER_ROW_INDEX
-
-	const body = position - 1
-
-	if (slot === 'top') return body === 0 ? NEW_ROW_INDEX : body - 1
-
-	if (slot === 'bottom' && body === count) return NEW_ROW_INDEX
-
-	return body
-}
-
-/** Whether a cursor row is a row of the grid's chrome, the header row or the new-row slot, and holds no data. @internal */
-function chromeRow(row: number): boolean {
-	return row === HEADER_ROW_INDEX || row === NEW_ROW_INDEX
-}
-
-/**
- * The cursor row nearest to `row` that exists. The header row stays where it
- * is. A body row clamps into the body: the row itself, or the row at the edge
- * of the body. It is `null` for a body row when the body is empty. @internal
- */
-function clampRow(row: number, count: number, slot: GridNewRowPosition): number | null {
-	if (row === HEADER_ROW_INDEX) return row
-
-	const span = bodySpan(count, slot)
-
-	if (span === 0) return null
-
-	return fromPosition(clamp(toPosition(row, count, slot), 1, span), count, slot)
-}
 
 /** Inert store for a non-navigable grid, so the hook can return a stable shape unconditionally. @internal */
 const INERT_STORE: GridNavStore = {
@@ -177,145 +130,6 @@ export type GridNavTableProps = {
 }
 
 /**
- * Resolves a movement key to the cursor's next coord (unclamped), or `null` when
- * the key doesn't move the cursor:
- *
- * - Arrows step one cell.
- * - Home/End jump to the row's edges, or the grid's first/last cell with
- *   Ctrl/Cmd (`toGrid`).
- * - PageUp/Down jump `pageStep` rows (a viewport-relative count, see
- *   {@link resolvePageStep}).
- *
- * @internal
- */
-function navTarget(
-	key: string,
-	base: Coord,
-	rowCount: number,
-	colCount: number,
-	toGrid: boolean,
-	pageStep: number,
-): Coord | null {
-	// `base.row` and the result are places in the cursor's order here, not
-	// cursor rows (see `toPosition`).
-	switch (key) {
-		case 'ArrowUp':
-			return { row: base.row - 1, col: base.col }
-		case 'ArrowDown':
-			return { row: base.row + 1, col: base.col }
-		case 'ArrowLeft':
-			return { row: base.row, col: base.col - 1 }
-		case 'ArrowRight':
-			return { row: base.row, col: base.col + 1 }
-		case 'Home':
-			return toGrid ? { row: 0, col: 0 } : { row: base.row, col: 0 }
-		case 'End':
-			return toGrid
-				? { row: rowCount - 1, col: colCount - 1 }
-				: { row: base.row, col: colCount - 1 }
-		case 'PageUp':
-			return { row: base.row - pageStep, col: base.col }
-		case 'PageDown':
-			return { row: base.row + pageStep, col: base.col }
-		default:
-			return null
-	}
-}
-
-/** The keys that move the cursor. @internal */
-const MOVEMENT_KEYS = new Set([
-	'ArrowUp',
-	'ArrowDown',
-	'ArrowLeft',
-	'ArrowRight',
-	'Home',
-	'End',
-	'PageUp',
-	'PageDown',
-])
-
-/**
- * Whether the browser keeps a movement key: Alt with any of them (history),
- * and Ctrl or Cmd with an arrow or a page key (history, a tab switch). Ctrl or
- * Cmd with Home and End stays the grid's, which jumps to its first or last cell.
- *
- * @internal
- */
-function browserOwnsKey(event: KeyboardEvent): boolean {
-	if (!MOVEMENT_KEYS.has(event.key)) return false
-
-	if (event.altKey) return true
-
-	return (event.metaKey || event.ctrlKey) && event.key !== 'Home' && event.key !== 'End'
-}
-
-/**
- * Whether a key is the select-all key: Ctrl or Cmd with A, and no other
- * modifier. The WAI-ARIA APG grid pattern names it for a grid that selects
- * cells. The letter is read as the undo and the fill read theirs
- * ({@link shortcutLetter}), so a layout with no Latin letters gives the A of
- * the physical key. A press that composes text is not the key. @internal
- */
-function isSelectAllKey(event: KeyboardEvent<HTMLTableElement>): boolean {
-	const press = readKeyPress(event)
-
-	if (press.composing || press.altKey || event.shiftKey) return false
-
-	return press.metaKey !== press.ctrlKey && shortcutLetter(press) === 'a'
-}
-
-/**
- * The cursor coord a movement key moves to from `base`, or `null` when the key
- * does not move the cursor. The move runs over places in the cursor's order
- * (see {@link toPosition}), so the header row and the new-row slot are rows of
- * it. The result is clamped to the rows that exist. Only ArrowUp from the
- * first body row reaches the header row. Every other key keeps to the body,
- * or to the header row when the move starts there or the body is empty.
- * @internal
- */
-function keyTarget(
-	key: string,
-	base: Coord,
-	order: { count: number; slot: GridNewRowPosition; colCount: number },
-	toGrid: boolean,
-	pageStep: number,
-): Coord | null {
-	const { count, slot, colCount } = order
-
-	const body = bodySpan(count, slot)
-
-	const from = toPosition(base.row, count, slot)
-
-	const target = navTarget(key, { row: from, col: base.col }, body + 1, colCount, toGrid, pageStep)
-
-	if (!target) return null
-
-	const floor = key === 'ArrowUp' || from === 0 || body === 0 ? 0 : 1
-
-	return { row: fromPosition(clamp(target.row, floor, body), count, slot), col: target.col }
-}
-
-/**
- * The cell a first focus into the grid seats the cursor on: the first cell of
- * the body, from either side, as the one tab stop of an APG grid. With an
- * empty body, it is the first cell of the header row. It is `null` when the
- * grid has no column. @internal
- */
-function seedCoord(order: {
-	count: number
-	slot: GridNewRowPosition
-	colCount: number
-}): Coord | null {
-	const { count, slot, colCount } = order
-
-	if (colCount === 0) return null
-
-	if (bodySpan(count, slot) === 0) return { row: HEADER_ROW_INDEX, col: 0 }
-
-	return { row: fromPosition(1, count, slot), col: 0 }
-}
-
-/**
  * The number of rows a PageUp/PageDown jumps: a viewport-page of rows. The count
  * is measured from the grid's scroll container height and a rendered row's
  * height, with one row of overlap kept for context. A tall grid therefore pages
@@ -341,150 +155,6 @@ function resolvePageStep(key: string, container: HTMLElement | null, table: HTML
 }
 
 /**
- * The data rows of a published order. `cursorByRow` maps each data row index to
- * its place in the order. `rows` gives the data row indexes that the order
- * shows, in its order, and `placeByRow` gives the place of each among them. A
- * data row that the order does not show is in none of them. @internal
- */
-type OrderIndex = {
-	cursorByRow: Map<number, number>
-	rows: number[]
-	placeByRow: Map<number, number>
-}
-
-/** The {@link OrderIndex} of a published order, in one walk of it. @internal */
-function indexOrder(
-	order: readonly GridCursorRow[] | null,
-	rowIndexMap: Map<unknown, number>,
-): OrderIndex {
-	const index: OrderIndex = { cursorByRow: new Map(), rows: [], placeByRow: new Map() }
-
-	order?.forEach((entry, row) => {
-		const data = entry.kind === 'data' ? rowIndexMap.get(entry.row) : undefined
-
-		if (data === undefined) return
-
-		index.cursorByRow.set(data, row)
-
-		index.placeByRow.set(data, index.rows.length)
-
-		index.rows.push(data)
-	})
-
-	return index
-}
-
-/**
- * The order and the row map that one render of the cursor reads: the published
- * order, or `null` for data rows only, and the row to data index map it was
- * resolved against. @internal
- */
-type CursorView = {
-	order: readonly GridCursorRow[] | null
-	rowIndexMap: Map<unknown, number>
-}
-
-/** The data row index of a cursor row in `view`, or -1 for a row that holds no data. @internal */
-function dataRowIn(view: CursorView, row: number): number {
-	if (!view.order || chromeRow(row)) return row
-
-	const entry = view.order[row]
-
-	return entry?.kind === 'data' ? (view.rowIndexMap.get(entry.row) ?? -1) : -1
-}
-
-/** The one-stop entry at a cursor row in `order`, or `undefined` for a data row, the header row, or the new-row slot. @internal */
-function stopIn(order: readonly GridCursorRow[] | null, row: number): GridCursorRow | undefined {
-	const entry = chromeRow(row) ? undefined : order?.[row]
-
-	return entry && entry.kind !== 'data' ? entry : undefined
-}
-
-/**
- * Finds the cursor's place again in a new order. The same row is found by key.
- * A row that left the order, such as a leaf of a group that closed, gives way
- * to its parent row. Else the place clamps into the order. A body that stops
- * publishing clears the cursor, because its places mean nothing now. @internal
- */
-function reseat(
-	prev: Coord | null,
-	order: readonly GridCursorRow[] | null,
-	seated: { key: string; parent: string | undefined } | null,
-): Coord | null {
-	if (prev === null || chromeRow(prev.row)) return prev
-
-	if (order === null) return null
-
-	const find = (key: string | undefined) =>
-		key === undefined ? -1 : order.findIndex((entry) => entry.key === key)
-
-	let row = find(seated?.key)
-
-	if (row === -1) row = find(seated?.parent)
-
-	if (row === -1 && order.length > 0) row = clamp(prev.row, 0, order.length - 1)
-
-	if (row === -1) return null
-
-	return row === prev.row ? prev : { row, col: prev.col }
-}
-
-/** What a key does on a one-stop row (see `onStopKey`). @internal */
-type StopAction = 'toggle' | 'descend' | 'enter' | 'swallow'
-
-/**
- * What a key does on a group header, for the keyboard cursor and for a grid
- * that roves. Enter or Space toggles the group. ArrowRight opens a closed
- * group, and steps into an open one. ArrowLeft closes an open group. The
- * header has one cell, so ArrowLeft on a closed group does nothing
- * (`swallow`). The key is logical (see `logicalArrowKey` in `hooks/a11y`), so
- * a right-to-left grid mirrors it.
- *
- * @returns The action, or `null` for a key that the header does not take.
- * @internal
- */
-export function groupKeyAction(
-	key: string,
-	open: boolean,
-): 'toggle' | 'descend' | 'swallow' | null {
-	if (isActivationKey(key)) return 'toggle'
-
-	if (key === 'ArrowRight') return open ? 'descend' : 'toggle'
-
-	if (key === 'ArrowLeft') return open ? 'toggle' : 'swallow'
-
-	return null
-}
-
-/**
- * Resolves the action of a key on a one-stop row, or `null` when the cursor
- * takes the key.
- *
- * - A group header takes its keys from {@link groupKeyAction}.
- * - A detail panel takes focus into its controls on Enter or F2.
- * - A one-stop row has no cells, so the other keys that act on a cell do
- *   nothing there.
- *
- * @internal
- */
-function stopAction(key: string, entry: GridCursorRow): StopAction | null {
-	if (entry.kind === 'group') return groupKeyAction(key, entry.expanded)
-
-	if (entry.kind === 'detail' && (key === 'Enter' || key === 'F2')) return 'enter'
-
-	const cellKey = key === 'ArrowLeft' || key === 'ArrowRight' || isActivationKey(key)
-
-	return cellKey ? 'swallow' : null
-}
-
-/** Whether a key moves focus into a cell: Enter or F2, with no modifier. */
-function isEntryKey(event: KeyboardEvent<HTMLTableElement>): boolean {
-	if (event.key !== 'Enter' && event.key !== 'F2') return false
-
-	return !event.shiftKey && !hasBrowserModifier(event)
-}
-
-/**
  * Gives focus back to the grid on an Escape from a control in one of its
  * cells, a detail panel included. The cursor stays on that cell. An Escape
  * that the control took stays with it. @internal
@@ -497,89 +167,6 @@ function escapeFromCell(event: KeyboardEvent<HTMLTableElement>): void {
 	event.preventDefault()
 
 	focusFromInput(event.currentTarget, { preventScroll: true })
-}
-
-/**
- * The index in `after` of the item at `index` in `before`, found by its key.
- * It is `null` when `after` does not hold the item. An index outside `before`
- * stays as it is. The check at the same index comes first, so an item that
- * keeps its place costs no search. @internal
- */
-function followIndex(
-	index: number,
-	before: readonly unknown[],
-	after: readonly unknown[],
-): number | null {
-	if (index < 0 || index >= before.length) return index
-
-	const key = before[index]
-
-	if (Object.is(after[index], key)) return index
-
-	const next = after.indexOf(key)
-
-	return next === -1 ? null : next
-}
-
-/** The row keys and the data column ids of one layout of the grid. @internal */
-type CursorLayout = { rows: readonly unknown[]; cols: readonly unknown[] }
-
-/** Whether a layout has other cells than the layout before it. */
-function layoutMoved(seen: CursorLayout, next: CursorLayout): boolean {
-	return !(sameElements(seen.rows, next.rows) && sameElements(seen.cols, next.cols))
-}
-
-/**
- * Finds the cursor's cell again in a new layout: its column by the column id,
- * and its row by the row key when `byRow` is set. A body that publishes an
- * order finds its row in `publish` (see {@link reseat}), so it does not set
- * `byRow`. It returns `from` when the cell keeps its place. It returns a new
- * coord when the cell moved, or when its row or its column is gone. A cell that
- * is gone keeps the index of the part that is gone, and the clamp then gives the
- * nearest cell. @internal
- */
-function followCell(from: Coord, seen: CursorLayout, next: CursorLayout, byRow: boolean): Coord {
-	const row = byRow && !chromeRow(from.row) ? followIndex(from.row, seen.rows, next.rows) : from.row
-
-	const col = followIndex(from.col, seen.cols, next.cols)
-
-	if (row === from.row && col === from.col) return from
-
-	return { row: row ?? from.row, col: col ?? from.col }
-}
-
-/**
- * `coord` clamped into the cursor's order and the data columns, or `null` when
- * the grid has no cell. It returns `prev` itself when `coord` is `prev`
- * and the clamp keeps its place, so a layout that moves nothing commits no
- * render. @internal
- */
-function clampCoord(
-	coord: Coord,
-	prev: Coord,
-	bounds: { rows: number; cols: number; slot: GridNewRowPosition },
-): Coord | null {
-	const row = clampRow(coord.row, bounds.rows, bounds.slot)
-
-	if (row === null || bounds.cols === 0) return null
-
-	const col = clamp(coord.col, 0, bounds.cols - 1)
-
-	return coord === prev && row === prev.row && col === prev.col ? prev : { row, col }
-}
-
-/** The row and the column at the end of a data cell's element id (see `cellId`). @internal */
-const CELL_ID_TAIL = /cell-(\d+)-(\d+)$/
-
-/**
- * The row and the column at the end of the element id of any cell of the
- * cursor, the header row and the new-row slot included (see `cellId`). @internal
- */
-const ANY_CELL_ID_TAIL = /cell-(-?\d+)-(\d+)$/
-
-/** Whether two places of the cursor are the same cell. */
-function sameCoord(a: Coord | null, b: Coord): boolean {
-	return a?.row === b.row && a.col === b.col
 }
 
 /**
@@ -869,9 +456,19 @@ export function useGridNavigation({
 
 	// The item key and parent of the active row, read against the order it was
 	// seated in, so a new order can find the same row again.
-	const activeKeyRef = useRef<{ key: string; parent: string | undefined } | null>(null)
+	const activeKeyRef = useRef<SeatedRow | null>(null)
 
 	const count = useCallback(() => orderRef.current?.length ?? rowsRef.current.length, [rowsRef])
+
+	/** The bounds of the cursor at call time. */
+	const bounds = useCallback(
+		(): CursorBounds => ({
+			count: count(),
+			slot: newRowRef.current,
+			colCount: colCountRef.current,
+		}),
+		[count, newRowRef, colCountRef],
+	)
 
 	/** The data row index of a cursor row, or -1 for a row that holds no data. */
 	const toDataRow = useCallback(
@@ -887,48 +484,38 @@ export function useGridNavigation({
 		return orderIndexRef.current.cursorByRow.get(row) ?? -1
 	}, [])
 
-	/**
-	 * The place of a data row among the data rows that the cursor shows, or -1
-	 * for a data row that it does not show. With data rows only, a data row is
-	 * its own place.
-	 */
-	const rowPlace = useCallback(
-		(row: number): number => {
-			if (orderRef.current) return orderIndexRef.current.placeByRow.get(row) ?? -1
-
-			return row >= 0 && row < rowsRef.current.length ? row : -1
-		},
-		[rowsRef],
-	)
-
-	/** The data row at a place among the data rows that the cursor shows, or `undefined` past either end. */
-	const rowAtPlace = useCallback(
-		(place: number): number | undefined => {
-			if (orderRef.current) return orderIndexRef.current.rows[place]
-
-			return place >= 0 && place < rowsRef.current.length ? place : undefined
-		},
-		[rowsRef],
+	/** The index of the published order, or `null` for data rows only. */
+	const shownIndex = useCallback(
+		(): OrderIndex | null => (orderRef.current ? orderIndexRef.current : null),
+		[],
 	)
 
 	const rowStep = useCallback<GridRowStep>(
 		(row, steps) => {
-			const place = rowPlace(row)
+			const index = shownIndex()
 
-			return place === -1 ? undefined : rowAtPlace(place + steps)
+			const rowCount = rowsRef.current.length
+
+			const place = rowPlace(index, rowCount, row)
+
+			return place === -1 ? undefined : rowAtPlace(index, rowCount, place + steps)
 		},
-		[rowPlace, rowAtPlace],
+		[shownIndex, rowsRef],
 	)
 
 	const rowDistance = useCallback<GridRowDistance>(
 		(from, to) => {
-			const start = rowPlace(from)
+			const index = shownIndex()
 
-			const end = rowPlace(to)
+			const rowCount = rowsRef.current.length
+
+			const start = rowPlace(index, rowCount, from)
+
+			const end = rowPlace(index, rowCount, to)
 
 			return start === -1 || end === -1 ? 0 : end - start
 		},
-		[rowPlace],
+		[shownIndex, rowsRef],
 	)
 
 	/** The one-stop entry at a cursor row, or `undefined` for a data row or the new-row slot. */
@@ -975,9 +562,9 @@ export function useGridNavigation({
 	// window. A scroll there would fight the scroll of a drag at an edge.
 	const moveToCursor = useCallback(
 		(coord: Coord, extend = false, shown = false) => {
-			const colCount = colCountRef.current
+			const { count: rows, slot, colCount } = bounds()
 
-			const row = clampRow(coord.row, count(), newRowRef.current)
+			const row = clampRow(coord.row, rows, slot)
 
 			if (row === null || colCount === 0) return
 
@@ -1001,19 +588,9 @@ export function useGridNavigation({
 
 			// A move that stays put, such as a held arrow at an edge, keeps the coord,
 			// so it commits no render.
-			setActive((prev) => (prev && prev.row === row && prev.col === col ? prev : { row, col }))
+			setActive((prev) => (sameCoord(prev, { row, col }) ? prev : { row, col }))
 		},
-		[
-			colCountRef,
-			count,
-			scrollRowIntoViewRef,
-			newRowRef,
-			holdAnchor,
-			range,
-			setActive,
-			setAnchor,
-			rangeCols,
-		],
+		[bounds, scrollRowIntoViewRef, holdAnchor, range, setActive, setAnchor, rangeCols],
 	)
 
 	// The public move takes a data row index, as every caller outside this hook
@@ -1040,11 +617,13 @@ export function useGridNavigation({
 	// the window scrolls to it. Returns whether the grid has such a data cell.
 	const selectColumns = useCallback(
 		(left: number, right: number): boolean => {
-			const places = orderRef.current ? orderIndexRef.current.rows.length : rowsRef.current.length
+			const index = shownIndex()
 
-			const first = rowAtPlace(0)
+			const rowCount = rowsRef.current.length
 
-			const last = rowAtPlace(places - 1)
+			const first = rowAtPlace(index, rowCount, 0)
+
+			const last = rowAtPlace(index, rowCount, shownRowCount(index, rowCount) - 1)
 
 			const colCount = Math.min(colCountRef.current, rangeCols())
 
@@ -1059,7 +638,7 @@ export function useGridNavigation({
 
 			return true
 		},
-		[range, rowsRef, rowAtPlace, colCountRef, setAnchor, toCursorRow, moveToCursor, rangeCols],
+		[range, rowsRef, shownIndex, colCountRef, setAnchor, toCursorRow, moveToCursor, rangeCols],
 	)
 
 	// Makes the range from the first data cell to the last, as Shift with
@@ -1136,11 +715,13 @@ export function useGridNavigation({
 
 			if (anchorRow === -1 || row === -1 || !range) return
 
-			setAnchor((held) =>
-				held?.row === anchorRow && held.col === from.col ? held : { row: anchorRow, col: from.col },
-			)
+			const corner = { row: anchorRow, col: from.col }
 
-			setActive((prev) => (prev?.row === row && prev.col === to.col ? prev : { row, col: to.col }))
+			const cursor = { row, col: to.col }
+
+			setAnchor((held) => (sameCoord(held, corner) ? held : corner))
+
+			setActive((prev) => (sameCoord(prev, cursor) ? prev : cursor))
 		},
 		[toCursorRow, range, setActive, setAnchor],
 	)
@@ -1175,11 +756,11 @@ export function useGridNavigation({
 
 			const rect = rangeRect(corners.from, corners.to)
 
-			const place = orderRef.current ? (orderIndexRef.current.cursorByRow.get(row) ?? -1) : row
+			const place = toCursorRow(row)
 
 			return place !== -1 && inRangeRect(rect, place, col)
 		},
-		[readCorners],
+		[readCorners, toCursorRow],
 	)
 
 	// A press on a data cell. Without the range, it only seats the cursor. With
@@ -1233,11 +814,7 @@ export function useGridNavigation({
 	// too: a reseat that clamps to the same place keeps the coord, but the row
 	// at that place is another one.
 	useLayoutEffect(() => {
-		const entry = active && !chromeRow(active.row) ? view.order?.[active.row] : undefined
-
-		activeKeyRef.current = entry
-			? { key: entry.key, parent: entry.kind === 'group' ? undefined : entry.parent }
-			: null
+		activeKeyRef.current = seatedRow(view.order, active)
 	}, [active, view.order])
 
 	// The store's actions. A stop row seats the cursor from an event, and a body
@@ -1321,7 +898,7 @@ export function useGridNavigation({
 	const leftRef = useRef<{
 		coord: Coord
 		layout: CursorLayout | null
-		seated: { key: string; parent: string | undefined } | null
+		seated: SeatedRow | null
 	} | null>(null)
 
 	// Unseats the cursor, and keeps the cell that it leaves, with the key of its
@@ -1357,12 +934,8 @@ export function useGridNavigation({
 
 		const coord = order === null ? followed : (reseat(followed, order, left.seated) ?? followed)
 
-		return clampCoord(coord, coord, {
-			rows: count(),
-			cols: colCountRef.current,
-			slot: newRowRef.current,
-		})
-	}, [readActive, count, colCountRef, newRowRef])
+		return clampCoord(coord, coord, bounds())
+	}, [readActive, bounds])
 
 	// Follows the active cell into a new layout of the grid, and clamps it to the
 	// new bounds. A sort, a filter, a page, or a column change can move the cell.
@@ -1413,7 +986,7 @@ export function useGridNavigation({
 				// A published order holds its own bounds; `rowKeys` counts data rows.
 				const rows = orderRef.current ? orderRef.current.length : rowKeys.length
 
-				return clampCoord(base, prev, { rows, cols: columnIds.length, slot })
+				return clampCoord(base, prev, { count: rows, slot, colCount: columnIds.length })
 			})
 		},
 		[readActive, scrollRowIntoViewRef, activeHeld, anchorHeld, setActive, setAnchor],
@@ -1575,12 +1148,7 @@ export function useGridNavigation({
 	// Moves the cursor from `base` by a movement key. A key that names no cell,
 	// such as Enter or Escape, goes to the active cell (see `onCellKey`).
 	const onMoveKey = useCallback(
-		(
-			event: KeyboardEvent<HTMLTableElement>,
-			key: string,
-			base: Coord,
-			order: { count: number; slot: GridNewRowPosition; colCount: number },
-		) => {
+		(event: KeyboardEvent<HTMLTableElement>, key: string, base: Coord, order: CursorBounds) => {
 			// `event.currentTarget` is the `<table>`; the page step is viewport-relative
 			// (a no-op layout read for non-page keys, see `resolvePageStep`).
 			const target = keyTarget(
@@ -1617,11 +1185,7 @@ export function useGridNavigation({
 				return
 			}
 
-			const order = {
-				count: count(),
-				slot: newRowRef.current,
-				colCount: colCountRef.current,
-			}
+			const order = bounds()
 
 			// A browser shortcut keeps its key: history on Alt or Cmd with an arrow, a
 			// tab switch on Ctrl with a page key.
@@ -1663,7 +1227,7 @@ export function useGridNavigation({
 
 			moveToCursor(resume)
 		},
-		[moveToCursor, onMoveKey, count, colCountRef, newRowRef, onStopKey, readActive, resumeCoord],
+		[moveToCursor, onMoveKey, bounds, onStopKey, readActive, resumeCoord],
 	)
 
 	// Set by a pointer press in the table, and read by the focus that the press
@@ -1731,15 +1295,13 @@ export function useGridNavigation({
 			// An entry from either side lands on the cell that the cursor left, else on
 			// the first cell. A Shift+Tab entry thus does not scroll a windowed grid to
 			// its end, where an infinite scroll can start a load.
-			const seed =
-				resumeCoord() ??
-				seedCoord({ count: count(), slot: newRowRef.current, colCount: colCountRef.current })
+			const seed = resumeCoord() ?? seedCoord(bounds())
 
 			// Through `moveToCursor`, so a windowed body brings the row in first and
 			// `aria-activedescendant` names a cell that is mounted.
 			if (seed) moveToCursor(seed)
 		},
-		[count, colCountRef, newRowRef, readActive, moveToCursor, followFocus, resumeCoord],
+		[bounds, readActive, moveToCursor, followFocus, resumeCoord],
 	)
 
 	const onBlur = useCallback(

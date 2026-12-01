@@ -8,7 +8,7 @@ import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { wrap } from '../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { GRID_ROW } from './engine/grid-cell-controls'
-import { groupKeyAction } from './use-grid-navigation'
+import { groupKeyAction } from './engine/grid-cursor/keys'
 import { useGridTabStops } from './use-grid-tab-stops'
 
 /**

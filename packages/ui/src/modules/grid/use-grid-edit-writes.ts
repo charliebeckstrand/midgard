@@ -14,6 +14,7 @@ import {
 	type GridPasteOutcome,
 	type GridSaveOutcome,
 } from './engine/grid-announcements'
+import type { Coord } from './engine/grid-cursor/position'
 import {
 	type GridFillCell,
 	type GridPasteCell,
@@ -38,7 +39,6 @@ import type { GridEditSource } from './grid-data-types'
 import type { GridCellChange, GridEditableConfig } from './grid-editing-types'
 import type { GridColumn } from './types'
 import type { GridEditHistory } from './use-grid-edit-history'
-import type { Coord } from './use-grid-navigation'
 
 /**
  * Owns the writes that no session staged: a paste, a fill, and a step through

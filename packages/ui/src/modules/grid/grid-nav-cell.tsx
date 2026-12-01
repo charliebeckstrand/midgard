@@ -16,10 +16,10 @@ import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useGridNavContext } from './context'
 import { GRID_CELL, GRID_CELL_PROPS } from './engine/grid-cell-controls'
 import { GRID_ROLE } from './engine/grid-constants'
+import type { Coord } from './engine/grid-cursor/position'
 import { fromInteractiveContent } from './engine/grid-row/cell'
 import { clearStickyChrome, obscuringInsets, setScrollMargin } from './engine/grid-sticky-insets'
 import type { GridColumn } from './types'
-import type { Coord } from './use-grid-navigation'
 import type { GridTouchEntry } from './use-grid-touch-entry'
 
 /**

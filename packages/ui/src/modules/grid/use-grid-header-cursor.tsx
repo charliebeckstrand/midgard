@@ -5,8 +5,8 @@ import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/grid'
 import { useGridNavContext } from './context'
 import { GRID_CELL_PROPS } from './engine/grid-cell-controls'
+import { HEADER_ROW_INDEX } from './engine/grid-cursor/position'
 import { focusGridOnPress, GridNavCell } from './grid-nav-cell'
-import { HEADER_ROW_INDEX } from './use-grid-navigation'
 
 /**
  * The cursor parts of one header cell: the `<th>` props, and the marker that
