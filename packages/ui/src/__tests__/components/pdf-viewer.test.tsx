@@ -490,6 +490,22 @@ describe('PdfViewer', () => {
 			expect(toggle).toHaveAttribute('data-variant', 'plain')
 		})
 
+		// In `'config'` mode the toolbar shows the button of the settings, whose fill reports the lens.
+		it('shows the magnifier settings button with no fill when the load fails', async () => {
+			ensureDocumentLoad('/missing.pdf', () => Promise.reject(new PdfFetchError(404)))
+
+			const { container } = renderUI(
+				<PdfViewer src="/missing.pdf" magnifier={{ mode: 'config' }} />,
+			)
+
+			await act(async () => {})
+
+			expect(getSlot(container, 'pdf-viewer-magnifier-settings-trigger')).toHaveAttribute(
+				'data-variant',
+				'plain',
+			)
+		})
+
 		it.each([
 			[new PdfFetchError(403), "You don't have access to this file."],
 			[new PdfFetchError(503), 'The server could not send the file.'],
