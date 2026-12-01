@@ -24,6 +24,8 @@ const HOME = 'hooks/a11y/logical-arrow.ts'
 
 /** Files whose horizontal arrows stay physical, each with the reason. */
 const PHYSICAL: Record<string, string> = {
+	'components/calendar/use-calendar-focus.ts':
+		'the key set that a sealed calendar swallows has no direction; roving moves the focus',
 	'utilities/keyboard-navigation.ts':
 		'index math only; useA11yRoving hands it the key after the rule has run',
 	'components/color/color-slider.tsx': 'the track is placed with `left: %` and does not mirror',

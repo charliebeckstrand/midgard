@@ -23,6 +23,8 @@ type JsonNodeRowProps = {
 	onToggle: (path: string) => void
 	/** Carries the tree's single Tab stop. Windowing decides per render which mounted row holds it. */
 	tabbable?: boolean
+	/** The id of the treeitem. The windowed tree names each row, so roving can find a row by its index. */
+	id?: string
 }
 
 /**
@@ -45,6 +47,7 @@ export function JsonTreeNodeRow({
 	collapsible = true,
 	onToggle,
 	tabbable,
+	id,
 }: JsonNodeRowProps) {
 	return (
 		<div
@@ -58,6 +61,7 @@ export function JsonTreeNodeRow({
 				collapsible={collapsible}
 				onToggle={onToggle}
 				tabbable={tabbable}
+				id={id}
 			/>
 		</div>
 	)
@@ -68,6 +72,7 @@ function JsonTreeNodeRowContent({
 	collapsible = true,
 	onToggle,
 	tabbable,
+	id,
 }: Omit<JsonNodeRowProps, 'ref' | 'index'>) {
 	if (node.type === 'leaf') {
 		return (
@@ -77,6 +82,7 @@ function JsonTreeNodeRowContent({
 				value={node.value}
 				highlighted={node.highlighted}
 				tabbable={tabbable}
+				id={id}
 				setSize={node.setSize}
 				posInSet={node.posInSet}
 			/>
@@ -99,6 +105,7 @@ function JsonTreeNodeRowContent({
 				count={node.count}
 				highlighted={node.highlighted}
 				tabbable={tabbable}
+				id={id}
 				setSize={node.setSize}
 				posInSet={node.posInSet}
 				collapsible={isCollapsibleDepth(collapsible, node.depth)}
