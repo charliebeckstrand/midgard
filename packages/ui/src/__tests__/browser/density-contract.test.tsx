@@ -19,7 +19,7 @@ import { holdRoot } from './helpers/root-state'
  * The cases cover the parts of the contract that `density-scope.test.tsx` does not hold: a root
  * change on a mounted tree, a slot in a slot, the `xs`, `sm`, and `md` hosts of a slot, a scope
  * deeper than two, a pseudo-element, two stepped classes on one property, the lists of three values
- * that the docs and `apps/places` use, the inset of an open dialog, and two deliberate forms (a
+ * that the docs use, the inset of an open dialog, and two deliberate forms (a
  * group of `space-x` that reads `density-set`, and a rem stop). A case that
  * `density-scope.test.tsx` holds is not repeated here.
  *
@@ -435,8 +435,8 @@ describe('two stepped classes on one property (real browser)', () => {
 
 /**
  * A list of three values gives `sm`, `md`, and `lg`, and each outer step takes the value of its
- * neighbor. A ramp of `ui` has five values, so these classes come from consumers: the sidebar of the
- * docs (`density-pe-ring-[1.5,2,2.5]`) and the category swatch of `apps/places`
+ * neighbor. A ramp of `ui` has five values, so these classes come from consumers, such as the
+ * sidebar of the docs (`density-pe-ring-[1.5,2,2.5]`) and a swatch with a ring
  * (`density-w-[3,4,5] density-me-ring-[2.5,3,3.5]`).
  */
 describe('a list of three values (real browser)', () => {

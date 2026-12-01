@@ -1,14 +1,9 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
 import { forced } from '../../recipes/kiso/sen/forced'
 import { classNames } from '../helpers/class-stops'
-import {
-	isSourceFile,
-	srcDir,
-	srcRelative,
-	stripSourceComments,
-	walkSource,
-} from '../helpers/walk-source'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // Forced-colors boundary (CONVENTIONS §5.10).
 //

@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { stripSourceComments } from '../../../scripts/source/walk'
 import { parseImports, resolveSource } from '../helpers/source-imports'
-import { stripSourceComments, uiRoot, workspaceRoot } from '../helpers/walk-source'
+import { uiRoot, workspaceRoot } from '../helpers/walk-source'
 
 // Vitest keys each entry of its module cache on the text of each file that the
 // config imports. When one of those files changes, each entry of the config

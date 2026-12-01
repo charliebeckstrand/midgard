@@ -1,12 +1,12 @@
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname } from 'node:path'
+import { exportedHooks, hookStem } from 'ui/scripts/source/hook-files'
+import { sourceFiles } from 'ui/scripts/source/walk'
 import { describe, expect, it } from 'vitest'
-import { exportedHooks, hookStem } from '../helpers/hook-files'
-import { workspaceRoot, workspaceSources } from '../helpers/walk-source'
+import { CONSUMER_ROOTS, workspaceKey } from './roots'
 
 // The apps and the other packages keep their hooks in leaf files, as ui does
 // (CONVENTIONS.md §3.4 and §3.5). `hook-file-boundary.test.ts` holds the rule
-// in ui. This gate reads the files outside ui, so it runs in the `workspace`
-// project.
+// in ui, and this check holds it in the apps, `auth`, and `shared`.
 //
 //   1. A file that exports a hook is a `use-*` file, a `context` file, or a
 //      `<feature>-queries` file, which holds the query hooks of a feature
@@ -14,16 +14,10 @@ import { workspaceRoot, workspaceSources } from '../helpers/walk-source'
 //   2. Each hook that a `use-*` file exports has the stem of the file in its
 //      name. The folder of the file is its unit, and the stem leaves it out.
 
-const SCAN_ROOTS = [
-	join(workspaceRoot, 'apps'),
-	join(workspaceRoot, 'packages', 'auth'),
-	join(workspaceRoot, 'packages', 'shared'),
-]
-
 const HOOK_FILE = /^(?:use-[a-z0-9-]+|context|[a-z0-9-]+-queries)\.tsx?$/
 
 describe('app hook file boundary', () => {
-	const files = workspaceSources(SCAN_ROOTS)
+	const files = sourceFiles(CONSUMER_ROOTS, workspaceKey)
 
 	it('reads the source of each app and package', () => {
 		expect(files.size).toBeGreaterThan(0)

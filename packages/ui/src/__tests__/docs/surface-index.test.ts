@@ -11,8 +11,9 @@ import {
 	SyntaxKind,
 } from 'typescript/unstable/ast'
 import { afterAll, describe, expect, it } from 'vitest'
-import { startTypeScript, type TypeScriptServer } from '../helpers/ts-server'
-import { isSourceFile, srcDir, uiRoot, walkSource } from '../helpers/walk-source'
+import { startTypeScript, type TypeScriptServer } from '../../../scripts/source/ts-server'
+import { isSourceFile, walkSource } from '../../../scripts/source/walk'
+import { srcDir, uiRoot } from '../helpers/walk-source'
 
 const DOCS = join(uiRoot, 'docs')
 
@@ -179,7 +180,7 @@ function subdirectories(relPath: string): string[] {
  * checked per directory, matching the convention's granularity.
  */
 describe('surface index ⇄ source sync (CONVENTIONS §12.2)', () => {
-	const server = startTypeScript()
+	const server = startTypeScript(uiRoot)
 
 	afterAll(() => server.close())
 

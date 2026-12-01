@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { srcDir, srcRelative, uiRoot, walkSource } from '../helpers/walk-source'
+import { walkSource } from '../../../scripts/source/walk'
+import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // `@internal` marks a helper no barrel re-exports (CONVENTIONS.md §12.1). The
 // tag and a barrel entry are mutually exclusive: a symbol on a barrel is public

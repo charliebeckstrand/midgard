@@ -10,6 +10,7 @@ import {
 	readTranslations,
 	TRANSLATIONS_MODULE,
 	translationsText,
+	wordBreaks,
 } from 'ui/scripts/intl/catalog'
 import { describe, expect, it } from 'vitest'
 import { CATALOG_SOURCE, LANG_DIR, SOURCE_CATALOG } from '../../scripts/intl/extract'
@@ -30,6 +31,7 @@ import { catalogs } from '../locale/catalogs'
 //      the catalogs of shared load it.
 //   5. Each translated message parses, and it uses the same arguments as its
 //      English default, of the same types.
+//   6. Each English message uses the word of CONVENTIONS.md §13.9 for its idea.
 
 const source = readCatalog(SOURCE_CATALOG)
 
@@ -44,6 +46,14 @@ describe('intl catalog of shared', () => {
 
 	it('names each message under `shared.`', () => {
 		expect(Object.keys(source).filter((id) => !id.startsWith('shared.'))).toEqual([])
+	})
+
+	it('uses the word of the table for each idea', () => {
+		const messages = new Map(
+			Object.entries(source).map(([id, entry]) => [id, entry.defaultMessage]),
+		)
+
+		expect(wordBreaks('shared', messages)).toEqual([])
 	})
 
 	it('loads each translation', () => {

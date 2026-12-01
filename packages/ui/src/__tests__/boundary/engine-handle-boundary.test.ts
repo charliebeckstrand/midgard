@@ -21,9 +21,9 @@ import {
 } from 'typescript/unstable/ast'
 import type { Checker, Project, Symbol as TsSymbol } from 'typescript/unstable/sync'
 import { afterAll, describe, expect, it } from 'vitest'
+import { startTypeScript, type TypeScriptServer } from '../../../scripts/source/ts-server'
 import { isFunctionLike } from '../helpers/ts-ast'
-import { startTypeScript, type TypeScriptServer } from '../helpers/ts-server'
-import { srcDir } from '../helpers/walk-source'
+import { srcDir, uiRoot } from '../helpers/walk-source'
 
 // Engine-handle boundary (CONVENTIONS.md §10.7). The grid boundary holds two
 // table objects. The table of the render changes with the options and the
@@ -390,7 +390,7 @@ function lines(violations: Violation[]): string[] {
 describe('engine-handle boundary', () => {
 	// The TypeScript server holds the program of each scan, and stops after the
 	// last case.
-	const server = startTypeScript()
+	const server = startTypeScript(uiRoot)
 
 	afterAll(() => server.close())
 

@@ -8,14 +8,14 @@ import {
 	type Type,
 } from 'typescript/unstable/sync'
 import { afterAll, describe, expect, it } from 'vitest'
+import { startTypeScript } from '../../../scripts/source/ts-server'
 import {
 	barrelExports,
 	openPublicProject,
 	publicBarrels,
 	resolvedSymbol,
 } from '../helpers/public-barrels'
-import { startTypeScript } from '../helpers/ts-server'
-import { srcRelative } from '../helpers/walk-source'
+import { srcRelative, uiRoot } from '../helpers/walk-source'
 
 // A prop takes the name that the vocabulary of CONVENTIONS §4.9 gives for its
 // idea. This gate reads each props type and each options type of the public
@@ -412,7 +412,7 @@ function violations(project: Project) {
 }
 
 describe('prop vocabulary boundary', () => {
-	const server = startTypeScript()
+	const server = startTypeScript(uiRoot)
 
 	afterAll(() => server.close())
 

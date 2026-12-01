@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { workspaceRoot } from '../helpers/walk-source'
+import { workspaceRoot } from './roots'
 
 // Reviews, roadmaps, rule documents, and commands cite a clause of CLAUDE.md or
 // of CONVENTIONS.md by its number. When a clause moves, a citation that keeps

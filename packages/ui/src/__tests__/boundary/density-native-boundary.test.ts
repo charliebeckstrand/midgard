@@ -2,15 +2,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import {
-	isSourceFile,
-	srcDir,
-	srcRelative,
-	stripSourceComments,
-	uiRoot,
-	walkSource,
-	workspaceRoot,
-} from '../helpers/walk-source'
+import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
+import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // A density-native component takes its step from the nearest density scope.
 // Its kata writes each step in a stepped `density-*` utility, so the DOM selects the
@@ -395,32 +388,15 @@ describe('density selectors', () => {
 const STEP_VARIANT = /(?<![\w-])density-(?:xs|sm|md|lg|xl|\[[a-z,]+\]):/
 
 /**
- * The code of each file that uses the classes of `ui` outside `ui/src`, with
- * the comments removed: the source of each app and of `shared`, and the
- * stylesheets of `ui`, such as the `@source inline` lists of `tailwind.css`.
+ * The code of each stylesheet of `ui`, such as the `@source inline` lists of
+ * `tailwind.css`, with the comments removed.
  */
-const consumers: { file: string; code: string }[] = []
-
-const isConsumer = (file: string) => /\.(?:tsx?|mts|css|mdx)$/.test(file)
-
-const visitConsumer = (file: string, content: string) => {
-	const code = file.endsWith('.css')
-		? content.replace(/\/\*[\s\S]*?\*\//g, '')
-		: stripSourceComments(content)
-
-	consumers.push({ file: file.slice(workspaceRoot.length + 1), code })
-}
-
-for (const app of readdirSync(join(workspaceRoot, 'apps')))
-	walkSource(join(workspaceRoot, 'apps', app), visitConsumer, undefined, isConsumer)
-
-walkSource(join(workspaceRoot, 'packages', 'shared', 'src'), visitConsumer, undefined, isConsumer)
-
-for (const file of readdirSync(uiRoot).filter((name) => name.endsWith('.css'))) {
-	const path = join(uiRoot, file)
-
-	visitConsumer(path, readFileSync(path, 'utf8'))
-}
+const stylesheets = readdirSync(join(uiRoot, 'styles'))
+	.filter((name) => name.endsWith('.css'))
+	.map((file) => ({
+		file,
+		code: readFileSync(join(uiRoot, 'styles', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''),
+	}))
 
 describe('density step variants', () => {
 	it('no source file uses a step variant', () => {
@@ -430,11 +406,11 @@ describe('density step variants', () => {
 		).toEqual([])
 	})
 
-	it('no app, shared source, or ui stylesheet uses a step variant', () => {
-		expect(consumers.length).toBeGreaterThan(100)
+	it('no ui stylesheet uses a step variant', () => {
+		expect(stylesheets.length).toBeGreaterThan(0)
 
 		expect(
-			consumers.filter(({ code }) => STEP_VARIANT.test(code)).map(({ file }) => file),
+			stylesheets.filter(({ code }) => STEP_VARIANT.test(code)).map(({ file }) => file),
 			'Tailwind writes no CSS for a step variant such as density-md:p-3. Write a stepped class, such as density-p-[1,2,3,4,5]',
 		).toEqual([])
 	})

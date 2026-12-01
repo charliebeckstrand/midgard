@@ -1,12 +1,7 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import {
-	docblockEnvironment,
-	docsTestDir,
-	srcDir,
-	stripSourceComments,
-	walkSource,
-} from '../helpers/walk-source'
+import { stripSourceComments, walkSource } from '../../../scripts/source/walk'
+import { docblockEnvironment, docsTestDir, srcDir } from '../helpers/walk-source'
 
 // A test file that opens with `// @vitest-environment node` runs in the `pure`
 // project with no window: no jsdom, no DOM stubs, no module doubles, no RTL

@@ -2,9 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Project } from 'typescript/unstable/sync'
 import { afterAll, describe, expect, it } from 'vitest'
+import { startTypeScript } from '../../../scripts/source/ts-server'
 import { openPublicProject, publicBarrels, resolvedSymbol } from '../helpers/public-barrels'
-import { startTypeScript } from '../helpers/ts-server'
-import { srcDir } from '../helpers/walk-source'
+import { srcDir, uiRoot } from '../helpers/walk-source'
 
 // Each part that has an open state stamps `data-open`, and `data-disabled`
 // where it can be disabled (CONVENTIONS §3.11). The disclosure sweep in
@@ -82,7 +82,7 @@ function sweptComponents(): Set<string> {
 }
 
 describe('disclosure state boundary', () => {
-	const server = startTypeScript()
+	const server = startTypeScript(uiRoot)
 
 	afterAll(() => server.close())
 

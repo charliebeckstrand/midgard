@@ -1,7 +1,6 @@
 import { join } from 'node:path'
 import type { SourceFile } from 'typescript/unstable/ast'
 import { API, type Project } from 'typescript/unstable/sync'
-import { uiRoot } from './walk-source.ts'
 
 // The parse and the checker of TypeScript 7 run in the TypeScript server, not
 // in the test process. A test therefore gets its source files from a project
@@ -57,16 +56,21 @@ export type TypeScriptServer = {
 /**
  * Starts a TypeScript 7 server.
  *
+ * @param root - The package directory. The configs of the server resolve
+ * from it, and a `base` config is relative to it.
  * @param withhold - The files that the server reads as empty text. The
  * server reads each other file from disk.
  */
-export function startTypeScript(withhold?: (file: string) => boolean): TypeScriptServer {
+export function startTypeScript(
+	root: string,
+	withhold?: (file: string) => boolean,
+): TypeScriptServer {
 	// The text of each config and of each file in memory, by path. The server
 	// keeps the parse of a path for its life, so a path never changes its text.
 	const texts = new Map<string, string>()
 
 	const api = new API({
-		cwd: uiRoot,
+		cwd: root,
 		fs: {
 			readFile: (file) => texts.get(file) ?? (withhold?.(file) ? '' : undefined),
 		},
@@ -77,7 +81,7 @@ export function startTypeScript(withhold?: (file: string) => boolean): TypeScrip
 	let written = 0
 
 	const open: TypeScriptServer['open'] = (files, compilerOptions = PARSE_ONLY, base) => {
-		const config = join(uiRoot, `tsconfig.scan-${++projects}.json`)
+		const config = join(root, `tsconfig.scan-${++projects}.json`)
 
 		texts.set(config, JSON.stringify({ extends: base, compilerOptions, files, include: [] }))
 
@@ -107,7 +111,7 @@ export function startTypeScript(withhold?: (file: string) => boolean): TypeScrip
 	const write: TypeScriptServer['write'] = (name, text) => {
 		// A directory of its own for each text, so that two texts under one name
 		// never share a path.
-		const file = join(uiRoot, '.virtual', String(++written), name)
+		const file = join(root, '.virtual', String(++written), name)
 
 		texts.set(file, text)
 

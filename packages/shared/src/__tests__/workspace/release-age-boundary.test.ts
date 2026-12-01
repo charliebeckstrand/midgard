@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { workspaceRoot } from '../helpers/walk-source'
+import { workspaceRoot } from './roots'
 
 // Renovate proposes only versions that are `minimumReleaseAge` old in
 // `renovate.json`, and pnpm resolves only versions that are `minimumReleaseAge`

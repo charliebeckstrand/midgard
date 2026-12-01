@@ -55,17 +55,15 @@ import {
 	type WhileStatement,
 } from 'typescript/unstable/ast'
 import { afterAll, describe, expect, it } from 'vitest'
+import { startTypeScript, type TypeScriptServer } from '../../../scripts/source/ts-server'
+import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
 import { isFunctionLike } from '../helpers/ts-ast'
-import { startTypeScript, type TypeScriptServer } from '../helpers/ts-server'
 import {
 	collectPatternViolations,
 	docsTestDir,
-	isSourceFile,
 	srcDir,
 	srcRelative,
-	stripSourceComments,
 	uiRoot,
-	walkSource,
 } from '../helpers/walk-source'
 
 // A project that runs `isolate: false` shares one module registry across every
@@ -893,7 +891,7 @@ function lateWrites(server: TypeScriptServer, dirs: readonly string[]): string[]
 }
 
 describe('test isolation boundary', () => {
-	const server = startTypeScript()
+	const server = startTypeScript(uiRoot)
 
 	afterAll(() => server.close())
 

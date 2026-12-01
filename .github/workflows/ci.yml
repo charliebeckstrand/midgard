@@ -186,9 +186,9 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: node_modules/.vitest-cache
-          key: ${{ runner.os }}-vitest-cache-${{ matrix.shard }}-${{ steps.ui-deps.outputs.hash }}-${{ hashFiles('packages/ui/vitest.config.ts', 'packages/ui/vitest.base.ts', 'packages/ui/src/__tests__/helpers/walk-source.ts', 'packages/ui/src/__tests__/setup/split-sequencer.ts', 'vitest.shared.mts') }}-${{ github.sha }}
+          key: ${{ runner.os }}-vitest-cache-${{ matrix.shard }}-${{ steps.ui-deps.outputs.hash }}-${{ hashFiles('packages/ui/vitest.config.ts', 'packages/ui/vitest.base.ts', 'packages/ui/src/__tests__/helpers/walk-source.ts', 'packages/ui/scripts/source/walk.ts', 'packages/ui/src/__tests__/setup/split-sequencer.ts', 'vitest.shared.mts') }}-${{ github.sha }}
           restore-keys: |
-            ${{ runner.os }}-vitest-cache-${{ matrix.shard }}-${{ steps.ui-deps.outputs.hash }}-${{ hashFiles('packages/ui/vitest.config.ts', 'packages/ui/vitest.base.ts', 'packages/ui/src/__tests__/helpers/walk-source.ts', 'packages/ui/src/__tests__/setup/split-sequencer.ts', 'vitest.shared.mts') }}-
+            ${{ runner.os }}-vitest-cache-${{ matrix.shard }}-${{ steps.ui-deps.outputs.hash }}-${{ hashFiles('packages/ui/vitest.config.ts', 'packages/ui/vitest.base.ts', 'packages/ui/src/__tests__/helpers/walk-source.ts', 'packages/ui/scripts/source/walk.ts', 'packages/ui/src/__tests__/setup/split-sequencer.ts', 'vitest.shared.mts') }}-
       - id: ui
         run: pnpm turbo run test --filter=ui --summarize -- --shard=${{ matrix.shard }}/2 --coverage
       # The coverage of this shard, for the `coverage` job. A Turbo cache hit
@@ -199,8 +199,8 @@ jobs:
           path: packages/ui/coverage/jsdom/coverage-final.json
           if-no-files-found: error
           retention-days: 1
-      # The ui suites that read files outside ui, apart from `test` so that an
-      # edit outside ui keeps the cache of the ui suite (packages/ui/turbo.json).
+      # The ui suites that read the workflows, apart from `test` so that an
+      # edit to a workflow keeps the cache of the ui suite (packages/ui/turbo.json).
       # One shard runs them whole. A failure of the ui suite does not stop
       # this step, so one run shows the findings of these gates too.
       - if: matrix.shard == 1 && (success() || (!cancelled() && steps.ui.outcome == 'failure'))
@@ -208,13 +208,14 @@ jobs:
       - name: Prune the Turbo cache to this run's tasks
         run: .github/actions/turbo-cache/prune.sh
 
-  # The tests of the packages other than ui: the apps, `auth`, and `shared`. A
-  # job of its own, not a step in a shard of `test`. The sequencer of ui deals
+  # The tests of the packages other than ui: the apps, `auth`, and `shared`,
+  # with the `workspace` project of `shared`, which reads more than one
+  # package. A job of its own, not a step in a shard of `test`. The sequencer of ui deals
   # the files to the shards in turn (packages/ui/src/__tests__/setup/
   # split-sequencer.ts), so the shards take about the same time. A step after
   # the ui part of one shard made that shard the longest job of the run.
-  test-outside-ui:
-    name: test (outside ui)
+  test-apps:
+    name: test (apps)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -224,7 +225,7 @@ jobs:
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/turbo-cache
         with:
-          name: test-outside-ui
+          name: test-apps
       # The disk module cache of Vitest, as in `test`, for the configs of these
       # packages. The first hash joins the hashes of the packages that each
       # task resolves, for the reasons that `test` gives. The second hash
@@ -245,7 +246,7 @@ jobs:
       # of one package then stopped the tests of four apps before they gave a
       # result. With `--continue=dependencies-successful`, the tests of each
       # package run to their end, and the log shows each package that fails.
-      - run: pnpm turbo run test --filter='!ui' --summarize --continue=dependencies-successful
+      - run: pnpm turbo run test test:workspace --filter='!ui' --summarize --continue=dependencies-successful
       - name: Prune the Turbo cache to this run's tasks
         run: .github/actions/turbo-cache/prune.sh
 
@@ -539,9 +540,9 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: node_modules/.vitest-cache-compiler-*
-          key: ${{ runner.os }}-vitest-compiler-cache-${{ matrix.shard }}-${{ steps.ui-deps.outputs.hash }}-${{ hashFiles('packages/ui/vitest.config.ts', 'packages/ui/vitest.base.ts', 'packages/ui/src/__tests__/helpers/walk-source.ts', 'packages/ui/vitest.compiler.config.ts', 'packages/ui/vitest.compiler.preset.ts', 'packages/ui/src/__tests__/setup/split-sequencer.ts', 'vitest.shared.mts') }}-${{ github.sha }}
+          key: ${{ runner.os }}-vitest-compiler-cache-${{ matrix.shard }}-${{ steps.ui-deps.outputs.hash }}-${{ hashFiles('packages/ui/vitest.config.ts', 'packages/ui/vitest.base.ts', 'packages/ui/src/__tests__/helpers/walk-source.ts', 'packages/ui/scripts/source/walk.ts', 'packages/ui/vitest.compiler.config.ts', 'packages/ui/vitest.compiler.preset.ts', 'packages/ui/src/__tests__/setup/split-sequencer.ts', 'vitest.shared.mts') }}-${{ github.sha }}
           restore-keys: |
-            ${{ runner.os }}-vitest-compiler-cache-${{ matrix.shard }}-${{ steps.ui-deps.outputs.hash }}-${{ hashFiles('packages/ui/vitest.config.ts', 'packages/ui/vitest.base.ts', 'packages/ui/src/__tests__/helpers/walk-source.ts', 'packages/ui/vitest.compiler.config.ts', 'packages/ui/vitest.compiler.preset.ts', 'packages/ui/src/__tests__/setup/split-sequencer.ts', 'vitest.shared.mts') }}-
+            ${{ runner.os }}-vitest-compiler-cache-${{ matrix.shard }}-${{ steps.ui-deps.outputs.hash }}-${{ hashFiles('packages/ui/vitest.config.ts', 'packages/ui/vitest.base.ts', 'packages/ui/src/__tests__/helpers/walk-source.ts', 'packages/ui/scripts/source/walk.ts', 'packages/ui/vitest.compiler.config.ts', 'packages/ui/vitest.compiler.preset.ts', 'packages/ui/src/__tests__/setup/split-sequencer.ts', 'vitest.shared.mts') }}-
       # Filtered to `ui`, the one package with the task. Unfiltered, turbo runs
       # the `^build` of each package without it, and builds for nothing.
       - run: pnpm turbo run test:compiler --filter=ui --summarize -- --shard=${{ matrix.shard }}/2
@@ -561,7 +562,7 @@ jobs:
   # end. With them in `needs`, the check passed 26 to 72 s after the last test
   # job. Codecov still reports on the pull request.
   ci-ok:
-    needs: [gate, build, test, test-outside-ui, browser, bench, engines, docs, compiler]
+    needs: [gate, build, test, test-apps, browser, bench, engines, docs, compiler]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

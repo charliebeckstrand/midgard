@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { basename, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { walkSource } from '../../../scripts/source/walk'
 import { readExamples } from '../helpers/page-examples.ts'
-import { srcDir, srcRelative, walkSource } from '../helpers/walk-source'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // A component page of the docs lists its examples in one order (CONVENTIONS.md
 // §13.14). The Playground comes first. The features of the component come next,

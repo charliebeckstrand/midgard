@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import { runtimeFiles } from '../helpers/import-graph'
-import { isSourceFile, srcDir, srcRelative, walkSource } from '../helpers/walk-source'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // Static leaves are the library's server-renderable surface: no 'use client'
 // directive, no React hooks, no ambient-context reads (the boundary

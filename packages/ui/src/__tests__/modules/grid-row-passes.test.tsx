@@ -92,7 +92,7 @@ type Passes = { key: number; value: number }
  *
  * A paged grid keys only the rows of its page. A windowed grid keys each
  * loaded row on each change of the order or of the rows. It reads its rows
- * from arrays of every loaded row (Grid roadmap, Performance item 1).
+ * from arrays of every loaded row.
  */
 const PASSES: Record<Layout, Partial<Record<Gesture, Passes>>> = {
 	paged: {

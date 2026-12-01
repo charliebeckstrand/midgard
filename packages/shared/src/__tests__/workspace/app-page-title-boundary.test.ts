@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { join } from 'node:path'
+import { sourceFiles } from 'ui/scripts/source/walk'
 import { describe, expect, it } from 'vitest'
-import { workspaceRoot, workspaceSources } from '../helpers/walk-source'
+import { workspaceKey, workspaceRoot } from './roots'
 
 // App page title boundary.
 //
@@ -32,7 +33,7 @@ function isHome(route: string | undefined): boolean {
 }
 
 describe('app page title boundary', () => {
-	const files = workspaceSources([join(workspaceRoot, 'apps')])
+	const files = sourceFiles([join(workspaceRoot, 'apps')], workspaceKey)
 
 	const pages = [...files].filter(([file]) => PAGE.test(file))
 

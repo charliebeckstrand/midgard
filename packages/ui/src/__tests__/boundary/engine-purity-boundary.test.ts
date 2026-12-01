@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import { runtimeFiles } from '../helpers/import-graph'
 import { parseImports, REACT_SPECIFIER, resolveSource } from '../helpers/source-imports'
-import { isSourceFile, srcDir, srcRelative, walkSource } from '../helpers/walk-source'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
-// The ROADMAP of each module with an engine states the pure-core invariant in
-// prose. This gate holds it once for each engine, so the rule does not depend on
-// a grep that runs only when a person reads a ROADMAP.
+// The engine of each module is a pure core. This gate holds the invariant once
+// for each engine.
 //
 // A pure engine is a d3-style functional core: framework-free, callable and
 // benchable outside React, and importable without dragging the module's React
@@ -44,8 +44,8 @@ const PURE_ENGINES = [
 
 const enginePath = (module: string) => join(srcDir, 'modules', module, 'engine')
 
-// The pure cores of the chart engine, relative to `modules/chart/engine`: the
-// chart ROADMAP §Engine names them. A folder stands for each source file in it.
+// The pure cores of the chart engine, relative to `modules/chart/engine`. A
+// folder stands for each source file in it.
 const CHART_PURE_CORES = [
 	'chart-geometry',
 	'chart-cartesian',
@@ -182,7 +182,7 @@ describe('engine purity boundary', () => {
 
 			expect(
 				violations,
-				`\`modules/${module}/engine\` is a pure core (see the module ROADMAP §Engine). Drop the 'use client', or import the framework as a type only:\n  ${violations.join('\n  ')}`,
+				`\`modules/${module}/engine\` is a pure core. Drop the 'use client', or import the framework as a type only:\n  ${violations.join('\n  ')}`,
 			).toEqual([])
 		})
 
@@ -253,7 +253,7 @@ describe('chart and map boundary', () => {
 
 describe('engine purity boundary · self-check', () => {
 	// The rules above only earn their place if they can fail. Each of these is a
-	// violation the greps in the ROADMAPs were meant to catch.
+	// violation that the gate must catch.
 	const cases = [
 		{ label: "'use client'", content: "'use client'\n\nexport const a = 1\n" },
 		{ label: 'runtime react', content: "import { useMemo } from 'react'\n" },

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { workspaceRoot } from '../helpers/walk-source'
+import { workspaceRoot } from './roots'
 
 // Each Dockerfile at the repository root installs pnpm at a pinned version, and
 // runs `turbo prune` through `pnpm dlx` at a pinned version. Renovate updates

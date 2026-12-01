@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { stripSourceComments, walkSource } from '../../../scripts/source/walk'
 import { hannou, iro } from '../../recipes/kiso'
-import { srcDir, srcRelative, stripSourceComments, walkSource } from '../helpers/walk-source'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // Grab-cursor boundary.
 //

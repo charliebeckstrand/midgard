@@ -1,10 +1,10 @@
 /**
  * The extraction and the checks of a message catalog. Each package that
- * translates its text uses them: ui, `shared`, and the apps. The `intl` script
- * of a package writes its source catalog with {@link extractCatalog} and
- * {@link catalogText}, and its catalog test reads the files with
- * {@link readCatalog} and {@link readTranslations} and checks each translation
- * with {@link argumentErrors}.
+ * translates its text uses them. The `intl` script of a package writes its
+ * source catalog with {@link extractCatalog} and {@link catalogText}, and its
+ * catalog test reads the files with {@link readCatalog} and
+ * {@link readTranslations}. The test checks each translation with
+ * {@link argumentErrors} and the English text with {@link wordBreaks}.
  *
  * A source catalog, `en.json`, holds the id, the English default, and the
  * description of each message, for the translators. Each translation,
@@ -253,4 +253,31 @@ export function parseValueMessage(message: string): MessagePart[] {
 
 		throw new Error(`the message "${message}" holds an argument with a type or a tag`)
 	})
+}
+
+/**
+ * Each word of the "Not" column of the English table in CONVENTIONS.md §13.9,
+ * and the word to use. "Pick up" is the verb of a drag, not of a selection, so
+ * it passes.
+ */
+const NOT_WORDS: readonly (readonly [RegExp, string])[] = [
+	[/\b(?:choose|chooses|chose|chosen)\b/i, 'Select'],
+	[/\bpick(?:s|ed)?\b(?!\s+up\b)/i, 'Select'],
+	[/\bdismiss(?:es|ed)?\b/i, 'Close'],
+	[/\babort(?:s|ed)?\b/i, 'Cancel'],
+	[/\blog(?:ged)?[\s-]?(?:in|out)\b|\blog(?:in|out)\b/i, 'Sign in, Sign out'],
+	[/\be-mail\b/i, 'Email'],
+	[/\bterms and conditions\b/i, 'Terms of service'],
+]
+
+/**
+ * Each English message in `messages` that uses a word of the "Not" column of
+ * CONVENTIONS.md §13.9, as a fix that starts with `name` and the id.
+ */
+export function wordBreaks(name: string, messages: ReadonlyMap<string, string>): string[] {
+	return [...messages].flatMap(([id, text]) =>
+		NOT_WORDS.filter(([word]) => word.test(text)).map(
+			([, use]) => `${name} ${id}: "${text}" (use ${use})`,
+		),
+	)
 }

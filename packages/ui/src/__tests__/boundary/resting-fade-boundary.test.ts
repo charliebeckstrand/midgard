@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-	isSourceFile,
-	srcDir,
-	srcRelative,
-	stripSourceComments,
-	walkSource,
-} from '../helpers/walk-source'
+import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // Resting-fade boundary (CONVENTIONS §5.14).
 //

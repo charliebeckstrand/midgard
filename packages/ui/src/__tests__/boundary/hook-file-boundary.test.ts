@@ -1,15 +1,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { exportedHooks, hookStem } from '../helpers/hook-files'
-import {
-	isSourceFile,
-	srcDir,
-	srcRelative,
-	stripSourceComments,
-	walkSource,
-	workspaceRoot,
-} from '../helpers/walk-source'
+import { exportedHooks, hookStem } from '../../../scripts/source/hook-files'
+import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
+import { srcDir, srcRelative, workspaceRoot } from '../helpers/walk-source'
 
 // Each unit keeps its hooks in leaf files (CONVENTIONS.md §3.3 to §3.5). A
 // unit is a component, a module, a structure unit, a provider, a layout, or a

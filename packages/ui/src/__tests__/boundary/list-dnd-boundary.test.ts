@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { walkSource } from '../../../scripts/source/walk'
 import { parseImports, resolveSource } from '../helpers/source-imports'
-import { srcDir, srcRelative, walkSource } from '../helpers/walk-source'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // `List` reorders over Motion's `Reorder`, which each page loads. A bundler keeps
 // each static import, so one runtime import of `@dnd-kit` in the module graph of

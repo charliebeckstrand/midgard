@@ -2,8 +2,8 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Checker, SymbolFlags, type Symbol as TsSymbol } from 'typescript/unstable/sync'
 import { afterAll, describe, expect, it } from 'vitest'
-import { startTypeScript, type TypeScriptServer } from '../helpers/ts-server'
-import { srcDir, srcRelative } from '../helpers/walk-source'
+import { startTypeScript, type TypeScriptServer } from '../../../scripts/source/ts-server'
+import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // CONVENTIONS.md §12.1 requires a doccomment on every symbol a barrel
 // re-exports. The rule drifted before this test existed: a sweep found 37
@@ -147,7 +147,7 @@ function undocumentedExports(server: TypeScriptServer): string[] {
 }
 
 describe('TSDoc coverage boundary', () => {
-	const server = startTypeScript(withheld)
+	const server = startTypeScript(uiRoot, withheld)
 
 	afterAll(() => server.close())
 

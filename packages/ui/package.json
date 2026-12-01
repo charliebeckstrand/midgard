@@ -58,6 +58,10 @@
 			"types": "./scripts/intl/loader.ts",
 			"default": "./scripts/intl/loader.ts"
 		},
+		"./scripts/source/*": {
+			"types": "./scripts/source/*.ts",
+			"default": "./scripts/source/*.ts"
+		},
 		"./*": {
 			"types": "./src/components/*/index.ts",
 			"default": "./src/components/*/index.ts"

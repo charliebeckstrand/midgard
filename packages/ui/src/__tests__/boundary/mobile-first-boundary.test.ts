@@ -1,14 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import {
-	docsSites,
-	srcDir,
-	srcRelative,
-	stripSourceComments,
-	uiRoot,
-	walkSource,
-} from '../helpers/walk-source'
+import { stripSourceComments, walkSource } from '../../../scripts/source/walk'
+import { docsSites, srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // Mobile-first boundary.
 //

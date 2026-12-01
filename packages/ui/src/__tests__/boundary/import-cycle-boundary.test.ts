@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import { parseImports, resolveSource } from '../helpers/source-imports'
-import { isSourceFile, srcDir, srcRelative, walkSource } from '../helpers/walk-source'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // A cycle of value imports makes the order of the module bodies depend on the
 // file that a bundler reaches first. A name that one file of the cycle reads at

@@ -36,7 +36,7 @@ No root barrel; the `exports` map exposes each component path.
 | Tests of a press that opens an overlay, in Firefox and WebKit | `ALL_ENGINES=1 pnpm --filter ui test:browser --project press-firefox --project press-webkit` |
 | Tests of Wysiwyg in WebKit | `ALL_ENGINES=1 pnpm --filter ui test:browser --project wysiwyg-webkit --project wysiwyg-floating-ui-webkit --project wysiwyg-floating-motion-webkit` |
 | Tests with the React Compiler on | `pnpm --filter ui test:compiler` |
-| Tests that read files outside `ui` (rule documents, Biome plugins, apps) | `pnpm --filter ui test:workspace` |
+| Tests that read the CI workflows | `pnpm --filter ui test:workspace` |
 | Benchmarks | `pnpm --filter ui bench` |
 | Benchmarks, one sample each, to check that they run (CI runs it) | `pnpm --filter ui bench:smoke` / `pnpm --filter ui bench:browser:smoke` |
 | Typecheck | `pnpm --filter ui check-types` |

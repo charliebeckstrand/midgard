@@ -22,16 +22,10 @@ import {
 	type TypeNode,
 } from 'typescript/unstable/ast'
 import { afterAll, describe, expect, it } from 'vitest'
+import { startTypeScript, type TypeScriptServer } from '../../../scripts/source/ts-server'
+import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import { isFunctionLike } from '../helpers/ts-ast'
-import { startTypeScript, type TypeScriptServer } from '../helpers/ts-server'
-import {
-	docsSites,
-	isSourceFile,
-	srcDir,
-	srcRelative,
-	uiRoot,
-	walkSource,
-} from '../helpers/walk-source'
+import { docsSites, srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // Spread-order boundary. CONVENTIONS.md §3.9 decides what a consumer may
 // override by where an attribute sits relative to `{...props}`. The rule has
@@ -461,7 +455,7 @@ const lines = (violations: string[]) => violations.join('\n  ')
 describe('spread order boundary', () => {
 	// The TypeScript server parses each source that this file reads, and stops
 	// after the last case.
-	const server = startTypeScript()
+	const server = startTypeScript(uiRoot)
 
 	afterAll(() => server.close())
 

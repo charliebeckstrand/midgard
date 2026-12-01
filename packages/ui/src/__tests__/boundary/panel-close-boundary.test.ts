@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { workspaceRoot, workspaceSources } from '../helpers/walk-source'
+import { sourceFiles } from '../../../scripts/source/walk'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // Panel close boundary.
 //
@@ -12,8 +12,8 @@ import { workspaceRoot, workspaceSources } from '../helpers/walk-source'
 // of the line of its search field. A close control built by hand repeats that
 // work, and the copies drift: the label of each copy was an English literal.
 // This test fails on a `DialogClose`, a `DrawerClose`, a `SheetClose`, or a
-// `CommandPaletteClose` that holds an X icon. The
-// standard Close button of a footer, and a close with a text child, pass.
+// `CommandPaletteClose` that holds an X icon. The standard Close button of a
+// footer, and a close with a text child, pass.
 
 /** A close control of a panel that holds the X icon of lucide. */
 const HAND_X =
@@ -25,9 +25,9 @@ function handCloses(code: string): string[] {
 }
 
 describe('panel close boundary', () => {
-	const files = workspaceSources([join(workspaceRoot, 'apps'), join(workspaceRoot, 'packages')])
+	const files = sourceFiles([srcDir], srcRelative)
 
-	it('reads the sources of the apps and the packages', () => {
+	it('reads the source of ui', () => {
 		// A walk that read no file would pass the case below with an empty list.
 		expect(files.size).toBeGreaterThan(500)
 	})

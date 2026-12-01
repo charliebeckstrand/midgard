@@ -1,8 +1,8 @@
 import { basename } from 'node:path'
 
-// The reads that the hook file gates share: `hook-file-boundary.test.ts` for
-// ui and `app-hook-file-boundary.test.ts` for the apps (CONVENTIONS.md §3.4,
-// §3.5, and §6.4).
+// The reads of the hook file gates (CONVENTIONS.md §3.4, §3.5, and §6.4).
+// `hook-file-boundary.test.ts` holds them in ui, and a consumer can hold them
+// on its own source.
 
 // `export function useX`, `export const useX`, and `export const [XContext, useX]`.
 const DECLARED_HOOK = /^export\s+(?:function|const)\s+(use[A-Z]\w*|\[[^\]]*\])/gm

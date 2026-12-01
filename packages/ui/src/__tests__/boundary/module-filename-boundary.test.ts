@@ -1,15 +1,16 @@
 import { readdirSync } from 'node:fs'
 import { basename, join, relative, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { isSourceFile } from '../../../scripts/source/walk'
 import { checkFolder, listLeafFolders, type Violation } from '../helpers/filename-rules'
-import { isSourceFile, srcDir } from '../helpers/walk-source'
+import { srcDir } from '../helpers/walk-source'
 
 // Enforces the file-naming convention documented in CONVENTIONS.md §3.3
 // for the modules tree. Module folders follow the component grammar (files
 // prefixed with their leaf folder's name) plus the engine layout.
 //
 // A module's `engine/` directory is its pure functional core, laid out
-// d3-style (see the module ROADMAP's "Engine" section), and carries its own
+// d3-style, and carries its own
 // naming contract:
 //
 //   - files directly under `engine/` are named for the module (`<module>-*`

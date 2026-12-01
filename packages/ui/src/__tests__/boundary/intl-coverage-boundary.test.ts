@@ -36,8 +36,9 @@ import {
 } from 'typescript/unstable/sync'
 import { afterAll, describe, expect, it } from 'vitest'
 import { isTextName, TEXT_ATTRIBUTES } from '../../../scripts/intl/catalog'
-import { startTypeScript } from '../helpers/ts-server'
-import { docsSites, isSourceFile, srcDir, srcRelative, walkSource } from '../helpers/walk-source'
+import { startTypeScript } from '../../../scripts/source/ts-server'
+import { isSourceFile, walkSource } from '../../../scripts/source/walk'
+import { docsSites, srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // Each text of ui that a person sees or hears is in the language of the
 // reader. This gate holds three rules over the shipped tree.
@@ -476,7 +477,7 @@ function unallowed(findings: readonly Finding[]): string[] {
 }
 
 describe('intl coverage boundary', () => {
-	const server = startTypeScript()
+	const server = startTypeScript(uiRoot)
 
 	afterAll(() => server.close())
 

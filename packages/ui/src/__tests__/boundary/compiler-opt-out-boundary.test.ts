@@ -1,16 +1,7 @@
 // @vitest-environment node
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import {
-	isSourceFile,
-	srcDir,
-	srcRelative,
-	stripSourceComments,
-	walkSource,
-	workspaceKey,
-	workspaceRoot,
-} from '../helpers/walk-source'
+import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
+import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // A `'use no memo'` directive keeps the React Compiler off one function. The
 // skip gate (`compiler/react-compiler-skips.test.ts`) does not report such a
@@ -37,16 +28,6 @@ const DEPENDENCY_IGNORE = new RegExp(
 	['biome', 'ignore(?:-all|-start)? lint/correctness/useExhaustive'].join('-'),
 )
 
-// The apps compile with the React Compiler too (`reactCompiler` in
-// `auth/config`), so the scan of the suppression reads them and the packages
-// that they render.
-const COMPILED_ROOTS = [
-	srcDir,
-	join(workspaceRoot, 'apps'),
-	join(workspaceRoot, 'packages', 'auth', 'src'),
-	join(workspaceRoot, 'packages', 'shared', 'src'),
-]
-
 describe('React Compiler opt-outs', () => {
 	it('only the listed functions keep the compiler off', () => {
 		const found: Record<string, number> = {}
@@ -72,16 +53,14 @@ describe('React Compiler opt-outs', () => {
 	it('no compiled source suppresses the exhaustive dependency lint', () => {
 		const found: string[] = []
 
-		for (const root of COMPILED_ROOTS.filter((dir) => existsSync(dir))) {
-			walkSource(
-				root,
-				(file, content) => {
-					if (DEPENDENCY_IGNORE.test(content)) found.push(workspaceKey(file))
-				},
-				undefined,
-				isSourceFile,
-			)
-		}
+		walkSource(
+			srcDir,
+			(file, content) => {
+				if (DEPENDENCY_IGNORE.test(content)) found.push(srcRelative(file))
+			},
+			undefined,
+			isSourceFile,
+		)
 
 		expect(found, 'list what the effect or the memo reads (CONVENTIONS §10.7)').toEqual([])
 	})
