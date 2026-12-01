@@ -65,8 +65,10 @@ export function ProductMix() {
 // A stat tile takes the height of its content on a narrow board (`fitContent`).
 // The trend is a wide chart under the value. Its ratio gives its height from
 // the width of the tile, and a tile of fixed height caps it. Thus the same markup
-// fills a tile of fixed height and sets the height of a tile in the flow.
-const stat = { root: 'size-full', ratio: '3/1' } as const
+// fills a tile of fixed height and sets the height of a tile in the flow. The
+// chart shrinks (`min-h-0`) to take the room that the value leaves in a tile of
+// fixed height.
+const stat = { root: 'size-full', ratio: '3/1', trend: 'min-h-0' } as const
 
 export function Units() {
 	const { formatNumber } = useIntl()
@@ -90,6 +92,7 @@ export function Units() {
 				data={data}
 				series={[{ xKey: 'key', yKey: 'total', yName: 'Units' }]}
 				aspectRatio={stat.ratio}
+				className={stat.trend}
 			/>
 		</Stack>
 	)
@@ -149,6 +152,7 @@ export function Kpi({ value }: KpiProps) {
 				data={data}
 				series={[{ xKey: 'key', yKey: 'total', yName: value === 'units' ? 'Units' : 'Revenue' }]}
 				aspectRatio={stat.ratio}
+				className={stat.trend}
 			/>
 		</Stack>
 	)
