@@ -20,6 +20,7 @@ import {
 	sizePage,
 	subscribeDocument,
 } from './pdf-viewer-document-cache'
+import { PdfFetchError } from './pdf-viewer-load-error'
 import { PDF_VIEWER_THUMBNAIL_WIDTH } from './pdf-viewer-rail'
 import type { PdfViewerSlot } from './types'
 
@@ -159,6 +160,11 @@ type PdfDocumentResult = PdfDocumentSnapshot & {
 	 * matches, even one that rasterized no pages.
 	 */
 	pending: boolean
+	/**
+	 * Loads the `src` again after a load that failed before the document opened. A no-op with
+	 * no `src`, while a load runs, and where the document opened.
+	 */
+	retry: () => void
 }
 
 /**
@@ -323,11 +329,18 @@ async function rasterizeDocument(src: string, report: PdfLoadReport): Promise<vo
 	try {
 		// Independent: the worker chunk and the document itself. Serializing them costs a
 		// round trip on the first open of a session.
-		const [worker, response] = await Promise.all([resolveWorker(), fetch(src)])
+		// A fetch that gets no response rejects. The viewer tells that apart from a response
+		// with an error status.
+		const [worker, response] = await Promise.all([
+			resolveWorker(),
+			fetch(src).catch((reason: unknown) => {
+				throw new PdfFetchError(null, { cause: reason })
+			}),
+		])
 
 		const pdfjs = await loadPdfjs()
 
-		if (!response.ok) throw new Error(`Failed to fetch PDF (${response.status})`)
+		if (!response.ok) throw new PdfFetchError(response.status)
 
 		const buffer = await response.arrayBuffer()
 
@@ -378,10 +391,10 @@ async function rasterizeDocument(src: string, report: PdfLoadReport): Promise<vo
 /**
  * Loads a PDF from `src`, and renders the pages that the viewers ask for to blob-URL images.
  *
- * @returns `{ pages, documentUrl, loading, error, pending }`. `pages` has a slot for each page,
+ * @returns `{ pages, documentUrl, loading, error, pending, retry }`. `pages` has a slot for each page,
  * with its image once it renders. `documentUrl` is a same-origin blob URL of the source
  * document, for download and print. `loading` and `error` give the progress and the failure.
- * `pending` marks a `src` whose load has not started yet.
+ * `pending` marks a `src` whose load has not started yet. `retry` loads the `src` again after a failure.
  * @remarks **The pages outlive this hook.** They live in a bounded module cache keyed on `src`
  * (`pdf-viewer-document-cache.ts`). A viewer that unmounts and comes back on the same
  * document re-reads the pages it already had, instead of re-fetching and re-rasterizing them.
@@ -408,11 +421,11 @@ export function usePdfViewerDocument(src: string | undefined): PdfDocumentResult
 	// server snapshot is the empty one every miss returns.
 	const serverSnapshot = useCallback(() => EMPTY_DOCUMENT_SNAPSHOT, [])
 
-	useEffect(() => {
-		if (!src) return
-
-		ensureDocumentLoad(src, (report) => rasterizeDocument(src, report))
+	const load = useCallback(() => {
+		if (src) ensureDocumentLoad(src, (report) => rasterizeDocument(src, report))
 	}, [src])
+
+	useEffect(load, [load])
 
 	const current = useSyncExternalStore(subscribe, snapshot, serverSnapshot)
 
@@ -423,7 +436,7 @@ export function usePdfViewerDocument(src: string | undefined): PdfDocumentResult
 	// and a preload matches it only with `crossOrigin: 'anonymous'`.
 	if (pending) preload(src, { as: 'fetch', crossOrigin: 'anonymous' })
 
-	return { ...current, pending }
+	return { ...current, pending, retry: load }
 }
 
 /** What {@link usePdfViewerDocumentFocus} returns, or `null` with no `src`. @internal */

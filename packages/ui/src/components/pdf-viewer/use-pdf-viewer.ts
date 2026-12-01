@@ -32,6 +32,7 @@ import { usePdfViewerPageSize } from './use-pdf-viewer-page-size'
 import { usePdfViewerPageText } from './use-pdf-viewer-page-text'
 import { usePdfViewerPagination } from './use-pdf-viewer-pagination'
 import { usePdfViewerRasterWidth } from './use-pdf-viewer-raster-width'
+import { usePdfViewerRetry } from './use-pdf-viewer-retry'
 
 /** What a load that opened a document with no page reports. @internal */
 const EMPTY_DOCUMENT = new Error('The document has no pages.')
@@ -196,7 +197,18 @@ export type PdfViewerResult = {
 	 * for it, so a cold `src` never shows the empty state first.
 	 */
 	pending: boolean
+	/**
+	 * The failure of the load. It stays while a retry runs, so the failure state keeps its
+	 * place until the retry settles.
+	 */
 	error: Error | null
+	/**
+	 * Loads the `src` again, or `null` where there is nothing to retry: no failure, or a failure
+	 * after the document opened.
+	 */
+	retry: (() => void) | null
+	/** True while a retry runs. */
+	retrying: boolean
 	/** True where `thumbnails` is `'rail'`: pins the thumbnail sidebar instead of the Sheet. */
 	railed: boolean
 	/** `thumbnails` as an offcanvas layout, for the `offcanvas` axis of the kata. */
@@ -482,13 +494,17 @@ export function usePdfViewer({
 
 	const shouldLoadFromSrc = !pagesProp && !!src
 
+	// The `src` that the cache loads: none where `pages` drives the viewer.
+	const loadSrc = shouldLoadFromSrc ? src : undefined
+
 	const {
 		pages: loadedPages,
 		documentUrl,
 		loading,
 		pending,
-		error,
-	} = usePdfViewerDocument(shouldLoadFromSrc ? src : undefined)
+		error: loadError,
+		retry: reload,
+	} = usePdfViewerDocument(loadSrc)
 
 	const pages = pagesProp ?? loadedPages
 
@@ -531,7 +547,7 @@ export function usePdfViewer({
 
 		if (loading && loadedPages.length === 0) return
 
-		const settled = documentSettle(error, loadedPages.length, startedRef.current === src)
+		const settled = documentSettle(loadError, loadedPages.length, startedRef.current === src)
 
 		if (settled === 'pending') return
 
@@ -543,7 +559,19 @@ export function usePdfViewer({
 
 		if (settled) notifyError(settled)
 		else notifyLoad(loadedPages.length)
-	}, [shouldLoadFromSrc, loading, error, loadedPages, src])
+	}, [shouldLoadFromSrc, loading, loadError, loadedPages, src])
+
+	const { error, retry, retrying } = usePdfViewerRetry({
+		src: loadSrc,
+		loading,
+		error: loadError,
+		opened: loadedPages.length > 0,
+		reload,
+		// A retry that fails again reports again.
+		onRetry: () => {
+			reportedRef.current = undefined
+		},
+	})
 
 	// Prefer the same-origin blob URL from the hook for download/print.
 	// Falls back to `src` for same-origin docs; cross-origin docs open in
@@ -664,7 +692,7 @@ export function usePdfViewer({
 
 	// Before the document opens, the target page is the one the viewer asks for. The cache
 	// clamps it to the page count.
-	const focus = usePdfViewerDocumentFocus(shouldLoadFromSrc ? src : undefined, targetPage)
+	const focus = usePdfViewerDocumentFocus(loadSrc, targetPage)
 
 	const frameRef = usePdfViewerRasterWidth(focus?.sizeRaster ?? null, transposed)
 
@@ -672,7 +700,7 @@ export function usePdfViewer({
 
 	const pageText = usePdfViewerPageText({
 		data,
-		src: shouldLoadFromSrc ? src : undefined,
+		src: loadSrc,
 		page: safePage,
 		loading,
 	})
@@ -701,6 +729,8 @@ export function usePdfViewer({
 			loading,
 			pending,
 			error,
+			retry,
+			retrying,
 			railed,
 			offcanvas,
 			sidebarOpen,
@@ -748,6 +778,8 @@ export function usePdfViewer({
 			loading,
 			pending,
 			error,
+			retry,
+			retrying,
 			railed,
 			offcanvas,
 			sidebarOpen,

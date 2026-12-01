@@ -12,6 +12,7 @@ import {
 	resetDocumentCache,
 } from '../../components/pdf-viewer/pdf-viewer-document-cache'
 import { PdfViewerHighlightsProvider } from '../../components/pdf-viewer/pdf-viewer-highlights-provider'
+import { PdfFetchError } from '../../components/pdf-viewer/pdf-viewer-load-error'
 import { PdfViewerPageImage } from '../../components/pdf-viewer/pdf-viewer-page-image'
 import { PdfViewerThumbnailList } from '../../components/pdf-viewer/pdf-viewer-thumbnail-list'
 import {
@@ -423,18 +424,136 @@ describe('PdfViewer', () => {
 			return () => act(async () => finish())
 		}
 
-		// A load that fails, and a load that opens a document with no page, leave nothing to
-		// control. The viewer shows only the message of the pane, and no toolbar.
-		it('shows no toolbar when the load fails', async () => {
-			ensureDocumentLoad('/broken.pdf', () => Promise.reject(new Error('network down')))
+		// A load that fails keeps the layout of the loading viewer, so nothing jumps: the bar
+		// with its controls disabled, the rail with still tiles, and the frame of the page.
+		it('keeps the toolbar, the rail, and the frame of the page when the load fails', async () => {
+			ensureDocumentLoad('/missing.pdf', () => Promise.reject(new PdfFetchError(404)))
+
+			const { container } = renderUI(<PdfViewer src="/missing.pdf" />)
+
+			await act(async () => {})
+
+			expect(screen.getByRole('toolbar', { name: 'PDF controls' })).toBeInTheDocument()
+
+			expect(screen.getByLabelText('Rotate')).toHaveAttribute('aria-disabled', 'true')
+
+			const tiles = allBySlot(container, 'pdf-viewer-thumbnail-placeholder')
+
+			expect(tiles.length).toBeGreaterThan(0)
+
+			for (const tile of tiles) expect(tile.innerHTML).not.toContain('animate-pulse')
+
+			// No page count is on the way, so the page navigation shows no skeleton.
+			const navigation = screen.getByRole('group', { name: 'Page navigation' })
+
+			expect(bySlot(navigation, 'placeholder')).toBeNull()
+
+			const failure = getSlot(container, 'pdf-viewer-load-failure')
+
+			expect(failure.closest('[data-slot="pdf-viewer-page-frame"]')).not.toBeNull()
+
+			const alert = screen.getByRole('alert')
+
+			expect(alert).toHaveTextContent("Couldn't load this PDF")
+
+			expect(alert).toHaveTextContent('The file was not found.')
+
+			expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+
+			// A missing file does not open in a new tab either.
+			expect(screen.queryByRole('link', { name: 'Open file' })).toBeNull()
+		})
+
+		it.each([
+			[new PdfFetchError(403), "You don't have access to this file."],
+			[new PdfFetchError(503), 'The server could not send the file.'],
+			[
+				Object.assign(new Error('Invalid PDF structure.'), { name: 'InvalidPDFException' }),
+				"This file isn't a valid PDF.",
+			],
+			[
+				Object.assign(new Error('No password given'), { name: 'PasswordException' }),
+				'This PDF is protected by a password.',
+			],
+			[new Error('network down'), 'Something went wrong while opening the file.'],
+		])('says why the load failed: %s', async (error, detail) => {
+			ensureDocumentLoad('/broken.pdf', () => Promise.reject(error))
 
 			renderUI(<PdfViewer src="/broken.pdf" />)
 
 			await act(async () => {})
 
-			expect(screen.getByRole('alert')).toHaveTextContent('Failed to load PDF: network down')
+			expect(screen.getByRole('alert')).toHaveTextContent(detail)
+		})
 
-			expect(screen.queryByRole('toolbar', { name: 'PDF controls' })).toBeNull()
+		// A request from the page can fail where a visit to the address works, such as a server
+		// with no CORS headers.
+		it('offers to open the file where the request got no response', async () => {
+			ensureDocumentLoad('/cross.pdf', () => Promise.reject(new PdfFetchError(null)))
+
+			renderUI(<PdfViewer src="/cross.pdf" />)
+
+			await act(async () => {})
+
+			expect(screen.getByRole('alert')).toHaveTextContent("The file couldn't be reached.")
+
+			const link = screen.getByRole('link', { name: 'Open file' })
+
+			expect(link).toHaveAttribute('href', '/cross.pdf')
+
+			expect(link).toHaveAttribute('target', '_blank')
+		})
+
+		it('loads again on Try again, and keeps the failure and its button while the retry runs', async () => {
+			const onError = vi.fn()
+
+			// The retry fetches the document. Stubbed before the first `await`, so a case past its
+			// time limit cannot write the global under a later case.
+			const fetched = deferred<Response>()
+
+			const fetch = vi.fn(() => fetched.promise)
+
+			vi.stubGlobal('fetch', fetch)
+
+			ensureDocumentLoad('/flaky.pdf', () => Promise.reject(new PdfFetchError(503)))
+
+			renderUI(<PdfViewer src="/flaky.pdf" onError={onError} />)
+
+			await act(async () => {})
+
+			expect(onError).toHaveBeenCalledTimes(1)
+
+			const button = screen.getByRole('button', { name: 'Try again' })
+
+			await act(async () => mouseClick(button))
+
+			expect(fetch).toHaveBeenCalledWith('/flaky.pdf')
+
+			// The same button, busy, so the focus that it has stays.
+			expect(screen.getByRole('button', { name: /Try again/ })).toBe(button)
+
+			expect(button).toHaveAttribute('aria-busy', 'true')
+
+			const alert = screen.getByRole('alert')
+
+			expect(alert).toHaveTextContent('The server could not send the file.')
+
+			await act(async () => {
+				fetched.reject(new TypeError('Failed to fetch'))
+
+				await fetched.promise.catch(noop)
+			})
+
+			await waitFor(() => expect(onError).toHaveBeenCalledTimes(2))
+
+			// A new alert, so a screen reader speaks the second failure too, also with the same text.
+			expect(screen.getByRole('alert')).not.toBe(alert)
+
+			expect(screen.getByRole('alert')).toHaveTextContent("The file couldn't be reached.")
+
+			expect(screen.getByRole('link', { name: 'Open file' })).toHaveAttribute('href', '/flaky.pdf')
+
+			expect(screen.getByRole('button', { name: 'Try again' })).not.toHaveAttribute('aria-busy')
 		})
 
 		it('shows no toolbar when the document opens with no page', async () => {
@@ -985,7 +1104,7 @@ describe('PdfViewerThumbnailList', () => {
 					label: page.label ?? `Page ${index + 1}`,
 					thumbnail: page.src,
 				}))}
-				loading={loading}
+				placeholders={loading ? 'pulse' : null}
 				safePage={1}
 				goToPage={noop}
 				scrollCurrentIntoView={null}
