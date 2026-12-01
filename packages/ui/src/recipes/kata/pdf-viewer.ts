@@ -215,9 +215,13 @@ export const k = defineKata({
 					'select-none',
 				],
 				/**
-				 * The resize handle on the end edge of the rail. It draws no grip: the border of the
-				 * rail is the mark. The `::after` of the handle is a 1px line on that border, which
-				 * shows the border stronger while the pointer is on the handle and during a drag.
+				 * The resize handle on the end edge of the rail. The border of the rail is the mark.
+				 * The `::before` of the handle is a 1px line on that border, which shows the border
+				 * stronger while the pointer is on the handle and during a drag.
+				 *
+				 * A coarse pointer has no hover, so there the `::after` draws a grip over the line,
+				 * as the frame of a docs example does. The grip has an odd width, so it centers on
+				 * the 1px line at whole pixels: it starts at `start-1.5`, 2px before the line at `start-2`.
 				 *
 				 * The box is the hit area and the box of the focus ring: the full height of the rail,
 				 * and 24px wide (WCAG 2.5.8). It starts at the gutter, which is the end padding of
@@ -227,12 +231,15 @@ export const k = defineKata({
 				handle: [
 					'absolute inset-y-0 -end-4 z-10 w-6',
 					'cursor-col-resize touch-none',
-					"after:absolute after:inset-y-0 after:start-2 after:w-px after:content-['']",
+					"before:absolute before:inset-y-0 before:start-2 before:w-px before:content-['']",
 					...mode(
-						'hover:after:bg-zinc-400 data-dragging:after:bg-zinc-400',
-						'dark:hover:after:bg-zinc-600 dark:data-dragging:after:bg-zinc-600',
+						'hover:before:bg-zinc-400 data-dragging:before:bg-zinc-400',
+						'dark:hover:before:bg-zinc-600 dark:data-dragging:before:bg-zinc-600',
 					),
-					'forced-colors:hover:after:bg-[CanvasText] forced-colors:data-dragging:after:bg-[CanvasText]',
+					'forced-colors:hover:before:bg-[CanvasText] forced-colors:data-dragging:before:bg-[CanvasText]',
+					"after:absolute after:top-[calc(50%-1rem)] after:start-1.5 after:hidden after:h-8 after:w-[5px] after:content-['']",
+					'pointer-coarse:after:block',
+					sen.grip,
 					...sen.focus.ring,
 				],
 			},
