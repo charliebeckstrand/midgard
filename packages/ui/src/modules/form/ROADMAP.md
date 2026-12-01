@@ -20,7 +20,7 @@ The lock is React context, so it follows the component tree into a portal. A fie
 
 A native field reads no context, so the lock scope locks it from the DOM ([`useControlNativeLock`](../../primitives/control/use-control-native-lock.ts)). The `Fieldset` of the form is the root of its scope. While the submit runs, the root cancels each edit of an `<input>`, a `<select>`, or a `<textarea>` in it, or puts back the state that the field had before the press, and stops the event. A read-only `Fieldset` locks its native fields by the same rule, with no submit. A native field in a portal is outside the root, so it stays live.
 
-The contract has its own `locked` flag. A submit of the form or a locked scope around the form turns it on. The setter of `useFormField` refuses a write while the form is locked, so a control with no read-only state cannot change its field. A write through the form actions still lands, because a write from the app must land. While the submit runs, the form also gives "Submitting" to the shared polite announcer.
+The setter of `useFormField` reads `useControlLock` at the field. A submit of the form or a lock scope around the field, such as a read-only `Fieldset`, refuses the write, and the setter returns `false`. Thus a control with no read-only state cannot change a locked field. A write through the form actions still lands, because a write from the app must land. While the submit runs, the form also gives "Submitting" to the shared polite announcer.
 
 A filter bar inside a form holds its own fields, and its provider sets no submit lock. So its fields and its Clear stay live while the form submits, and stay locked in a lock scope around the bar. It opens no target registry, so its fields stay out of the error summary of the form.
 
