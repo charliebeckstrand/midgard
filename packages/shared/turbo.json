@@ -38,6 +38,7 @@
 				"!$TURBO_ROOT$/apps/*/node_modules/**",
 				"$TURBO_ROOT$/packages/*/{src,scripts}/**",
 				"$TURBO_ROOT$/packages/*/*.{ts,md,json,css}",
+				"$TURBO_ROOT$/packages/*/docs/**",
 				"$TURBO_ROOT$/packages/ui/styles/**"
 			]
 		},

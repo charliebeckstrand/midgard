@@ -4,7 +4,7 @@
 
 ## CI (`ci.yml`)
 
-`pnpm check` runs the `boundary` project and `test:workspace` of `ui` only when the branch changes `ui` (`turbo --affected`). Thus a branch that changes only an app or `shared` runs these gates first in CI. CI keeps the Turbo cache in the cache of GitHub Actions (`.github/actions/turbo-cache`).
+`pnpm check` runs the `boundary` project of `ui` only when the branch changes `ui` (`turbo --affected`). Thus a branch that changes only an app or `shared` runs these gates first in CI. The `test:workspace` task of `shared` reads the apps, the packages, and the files of the repository, so `pnpm check` runs it for such a branch. CI keeps the Turbo cache in the cache of GitHub Actions (`.github/actions/turbo-cache`).
 
 The `gate` job runs Biome on the whole repository, then the type check and Knip of each package. The `compiler` job runs `test:compiler` in two shards. CI runs each test suite.
 
