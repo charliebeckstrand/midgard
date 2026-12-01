@@ -466,24 +466,27 @@ export function scanPackage(server: TypeScriptServer): Break[] {
 
 /**
  * The living Markdown the scan covers: the curated surface docs, the hub, and
- * the two READMEs that hold detail from the hub (CONVENTIONS.md §12.2). Paths
- * are relative to the package root.
+ * the READMEs that hold detail from the hub (CONVENTIONS.md §12.2). Paths are
+ * relative to the repository root.
  */
 export const LIVING_MARKDOWN = [
-	'REFERENCE.md',
-	'scripts/README.md',
-	'src/core/density/README.md',
-	'docs/README.md',
-	'docs/COMPONENTS.md',
-	'docs/CORE.md',
-	'docs/HOOKS.md',
-	'docs/LAYOUTS.md',
-	'docs/MODULES.md',
-	'docs/PRIMITIVES.md',
-	'docs/PROVIDERS.md',
-	'docs/RECIPES.md',
-	'docs/STRUCTURE.md',
-	'docs/UTILITIES.md',
+	'.github/workflows/README.md',
+	...[
+		'REFERENCE.md',
+		'scripts/README.md',
+		'src/core/density/README.md',
+		'docs/README.md',
+		'docs/COMPONENTS.md',
+		'docs/CORE.md',
+		'docs/HOOKS.md',
+		'docs/LAYOUTS.md',
+		'docs/MODULES.md',
+		'docs/PRIMITIVES.md',
+		'docs/PROVIDERS.md',
+		'docs/RECIPES.md',
+		'docs/STRUCTURE.md',
+		'docs/UTILITIES.md',
+	].map((file) => `packages/ui/${file}`),
 ]
 
 // Entries that no package scan reads: dependencies, build output, and

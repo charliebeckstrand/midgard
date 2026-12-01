@@ -39,7 +39,7 @@ The `Claude review` workflow (`claude-review.yml`) reviews a pull request when i
 - A re-run of a job uses the commit and the workflow file of the first run. A fix to a workflow takes effect only in a new run.
 - A `pull_request_target` run reads the workflow file from the base branch, so a change to such a workflow takes effect only after it merges (#4589).
 - GitHub starts no `pull_request` run while a pull request has a merge conflict. A `pull_request_target` run starts also then (#4589).
-- The token exchange of the Claude GitHub app refuses the OIDC token of a `pull_request_target` run, so the review gives the job token to the action (#4592).
+- The token exchange of the Claude GitHub app refuses the OIDC token of a `pull_request_target` run. Thus the review gives the job token to the action (#4592).
 - A comment that the job token writes starts no workflow run (#4592).
 
 ---
