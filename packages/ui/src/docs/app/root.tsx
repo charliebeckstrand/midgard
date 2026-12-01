@@ -40,6 +40,12 @@ import { useMatchedPage } from './use-matched-page.ts'
 import { useNavigationScroll } from './use-navigation-scroll.ts'
 
 /**
+ * The id of the empty element after the shell. The `expect` link in the head holds
+ * the first paint until the parser gets to it ({@link Layout}).
+ */
+const SHELL_END = 'shell-end'
+
+/**
  * The document of each page. The appearance provider is here, so each
  * prerendered file has the script of the latin face before its content. The
  * fallback for a path with no page renders no route, so a provider in a route
@@ -47,6 +53,15 @@ import { useNavigationScroll } from './use-navigation-scroll.ts'
  * language of the locale that the page renders in. The docs server writes the
  * stored settings of the reader on the root element of each page
  * (`scripts/docs/server.ts`), so its classes differ from the markup of React.
+ *
+ * The HTML of a page is large, and Chrome can paint the part that it parsed
+ * before it parses the remainder. Such a frame shows the sidebar with no
+ * content, or with no scroll, or a part of the index rail. The `expect` link
+ * blocks the render until the parser gets to the element of {@link SHELL_END},
+ * after the shell. Thus the first paint shows the full shell. Chrome releases
+ * the block at the start tag of the target, so the target is an empty element
+ * after the shell, and not the shell. A browser that does not know the link
+ * ignores it.
  */
 export function Layout({ children }: { children: ReactNode }) {
 	return (
@@ -54,6 +69,7 @@ export function Layout({ children }: { children: ReactNode }) {
 			<head>
 				<meta charSet="UTF-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+				<link rel="expect" href={`#${SHELL_END}`} blocking="render" />
 				<StaleBuildScript />
 				<Meta />
 				<Links />
@@ -61,6 +77,7 @@ export function Layout({ children }: { children: ReactNode }) {
 			<body className="bg-white text-zinc-950 lg:bg-zinc-100 dark:bg-zinc-950 dark:text-white">
 				<AppearanceProvider>
 					{children}
+					<div id={SHELL_END} hidden />
 					<Scripts />
 				</AppearanceProvider>
 			</body>

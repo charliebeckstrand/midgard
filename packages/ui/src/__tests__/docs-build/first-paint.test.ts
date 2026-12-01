@@ -192,3 +192,46 @@ describe.concurrent('the document of the docs build', () => {
 		expect(hydrated).toEqual(painted)
 	})
 })
+
+/** The target of the `expect` link in the head, and where it is in the body. */
+type RenderBlockState = {
+	blocking: string | null
+	target: string
+	afterShell: boolean
+	last: boolean
+}
+
+/** Reads the {@link RenderBlockState} of the page. */
+const READ_RENDER_BLOCK = `(() => {
+	const link = document.head.querySelector('link[rel="expect"]')
+	const target = document.getElementById(link.getAttribute('href').slice(1))
+	const shell = document.querySelector('[data-slot="sidebar-layout"]')
+	const after = [...document.body.children].slice([...document.body.children].indexOf(target) + 1)
+	return {
+		blocking: link.getAttribute('blocking'),
+		target: target.tagName,
+		afterShell: !!(shell.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) && !shell.contains(target),
+		last: after.every((element) => element.tagName === 'SCRIPT'),
+	}
+})()`
+
+// The HTML of a page is large, and Chrome can paint a part of it before it
+// parses the remainder. The `expect` link of the head blocks the render until
+// the parser gets to its target. The target is after the shell, so the first
+// paint shows the full shell (`Layout` in `app/root.tsx`).
+describe.concurrent('the first paint of the docs build', () => {
+	it.for(PAGES)('%s waits for the full shell', async (path, context) => {
+		const { expect } = context
+
+		const { painted, hydrated } = await readBoth<RenderBlockState>(
+			context,
+			path,
+			1280,
+			READ_RENDER_BLOCK,
+		)
+
+		expect(painted).toEqual({ blocking: 'render', target: 'DIV', afterShell: true, last: true })
+
+		expect(hydrated).toEqual(painted)
+	})
+})
