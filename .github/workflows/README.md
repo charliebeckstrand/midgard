@@ -12,7 +12,7 @@ The `bench` jobs run the jsdom and the browser benchmarks for one sample (`bench
 
 The `test` jobs and the `browser` jobs measure the coverage of each shard. The `coverage` job merges the six reports into one Cobertura report (`packages/ui/scripts/coverage/merge.ts`). A line is thus covered when a test of either suite runs it. The browser suite measures coverage only when `COVERAGE` is set. The block coverage of Chromium makes its heavy cases about three times slower, so its budgets scale by 3 under coverage. The `coverage-upload` job gives that report to Codecov, which compares the coverage of a pull request with the coverage of `main`. The upload needs the `CODECOV_TOKEN` secret of the repository. The coverage is a report, not a gate: an upload that fails does not fail CI, and each status check of Codecov is informational (`codecov.yml`).
 
-The `build` job builds the apps. The `test-outside-ui` job runs the tests of the apps, `auth`, and `shared`.
+The `build` job builds the apps. The `test-apps` job runs the tests of the apps, `auth`, and `shared`, and the workspace checks of `shared`.
 
 The `engines` job runs parts of the browser suite in Firefox and WebKit, in the Playwright image. It runs the density files and the press files in the two browsers (the `density-*` and `press-*` instances of `vitest.browser.config.ts`). It runs the Wysiwyg files in WebKit (the `wysiwyg-*-webkit` instances). The tag of that image is a literal in `ci.yml` and `density-stress.yml`. `playwright-image-boundary.test.ts` fails when the tag is not the version of Playwright that `ui` pins. A regex manager in `renovate.json` moves the tag with the package.
 
