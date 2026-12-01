@@ -20,7 +20,7 @@ import type { DialogPanelVariants } from '../../recipes/kata/dialog'
 import { hasContent } from '../../utilities/children'
 import { isComposing } from '../../utilities/is-composing'
 import { adaptive } from '../../utilities/responsive'
-import { ButtonCloseX } from '../button/button-close'
+import { ButtonCloseX } from '../button/button-close-x'
 import {
 	Dialog,
 	DialogBody,
