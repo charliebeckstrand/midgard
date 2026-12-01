@@ -2,17 +2,7 @@
 
 import { ArrowDown } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
-import {
-	type ComponentProps,
-	memo,
-	type UIEvent,
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import { type ComponentProps, memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import type { ContextMenuOptions } from '../../components/context-menu/types'
 import { IconButton } from '../../components/icon-button'
 import { cn } from '../../core/cn'
@@ -33,6 +23,7 @@ import type { ChatBranch } from './engine/chat-branch/types'
 import type { ChatActionResult } from './engine/chat-content/types'
 import type { ChatMessageData } from './engine/types'
 import { useChatTranscriptItemKey } from './use-chat-transcript-item-key'
+import { useChatTranscriptPin } from './use-chat-transcript-pin'
 import { useChatTranscriptStatus } from './use-chat-transcript-status'
 
 const labels = defineMessages({
@@ -74,18 +65,6 @@ const OVERSCAN = 4
  * @internal
  */
 const UNMEASURED_ROWS = 20
-
-/**
- * How near the end, in pixels, the transcript counts as at its end. It is the
- * default `scrollEndThreshold` of virtual-core, so the pin and the end anchor of
- * the window agree. @internal
- */
-const END_THRESHOLD = 1
-
-/** Whether the scroll of `element` is at its end. @internal */
-function isAtEnd(element: HTMLElement): boolean {
-	return element.scrollHeight - element.clientHeight - element.scrollTop <= END_THRESHOLD
-}
 
 /**
  * Props for {@link ChatTranscript}. The scroll `<div>` takes the rest. The
@@ -365,11 +344,11 @@ export function ChatTranscript({
 	const getScrollElement = useCallback(() => containerRef.current, [])
 
 	// The follow glides, and jumps when the reader asks for reduced motion.
-	const follow: ScrollBehavior = usePrefersReducedMotion() ? 'auto' : 'smooth'
+	const follow = usePrefersReducedMotion() ? 'auto' : 'smooth'
 
 	// The end anchor keeps a pinned transcript at its end while a row grows. The
 	// append rule below follows a new row. Where the anchor does not hold the end,
-	// as on iOS, the pin below takes the transcript back there.
+	// as on iOS, the pin takes the transcript back there.
 	const { virtualItems, topSpacer, bottomSpacer, scrollToIndex, measureRef } = useVirtualWindow({
 		count,
 		getScrollElement,
@@ -379,130 +358,16 @@ export function ChatTranscript({
 		anchorTo: 'end',
 	})
 
-	// Every scroll of the transcript goes to the end of its newest row.
-	const goToEnd = (behavior?: typeof follow) => scrollToIndex(count - 1, { align: 'end', behavior })
-
-	// Whether a glide to the end runs. The virtualizer moves the glide with the
-	// end until it lands there, so the pin does not jump to the end meanwhile.
-	const gliding = useRef(false)
-
-	// A glide that starts at the end moves nothing, and no `scroll` event ends it.
-	const glideToEnd = () => {
-		const element = containerRef.current
-
-		gliding.current = follow === 'smooth' && element !== null && !isAtEnd(element)
-
-		goToEnd(follow)
-	}
-
-	// Whether the transcript follows its end. Only the reader releases it.
-	const [pinned, setPinned] = useState(true)
-
-	const lastScrollTop = useRef(0)
-
-	// Whether the reader moved the scroll since the transcript last reached its
-	// end: a wheel, a touch drag, a key, or a press on the scrollbar. Only such a
-	// scroll releases the pin. The transcript and the browser also move the
-	// scroll toward the start: the virtualizer corrects the offset as rows
-	// measure, and the browser clamps it when the content gets shorter. On iOS,
-	// the virtualizer holds back some of its corrections, and applies them as a
-	// later jump. None of these is the reader, so none of them releases the pin,
-	// and a pinned transcript goes back to its end.
-	const reading = useRef(false)
-
-	useEffect(() => {
-		const element = containerRef.current
-
-		if (!element) return
-
-		const read = () => {
-			reading.current = true
-		}
-
-		// A trackpad sends wheel events toward the end after the scroll stops
-		// there. These events move nothing, and no scroll event clears them.
-		const wheel = (event: WheelEvent) => {
-			if (event.deltaY < 0) read()
-		}
-
-		// A press on the scroll itself, not on a row, is a press on the scrollbar.
-		const press = (event: PointerEvent) => {
-			if (event.target === element) read()
-		}
-
-		element.addEventListener('wheel', wheel, { passive: true })
-		element.addEventListener('touchmove', read, { passive: true })
-		element.addEventListener('keydown', read)
-		element.addEventListener('pointerdown', press)
-
-		return () => {
-			element.removeEventListener('wheel', wheel)
-			element.removeEventListener('touchmove', read)
-			element.removeEventListener('keydown', read)
-			element.removeEventListener('pointerdown', press)
-		}
-	}, [])
-
-	// The pin holds the end. A move or a resize that leaves a pinned transcript
-	// short of its end, and that the reader did not make, takes it back there.
-	// The move can come from the virtualizer, from the browser, or from no
-	// `scroll` event at all, as when a row grows or the viewport gets shorter.
-	// A transcript at its end is pinned, whatever took it there. That includes
-	// content that gets too short to overflow, as after a branch switch, for
-	// which iOS sends no `scroll` event. A stable event, since it reads refs.
-	const holdEnd = useStableEvent(() => {
-		const element = containerRef.current
-
-		if (!element) return
-
-		if (isAtEnd(element)) {
-			gliding.current = false
-
-			reading.current = false
-
-			setPinned(true)
-
-			return
-		}
-
-		if (pinned && !reading.current && !gliding.current) goToEnd()
-	})
-
-	// A stable event, since it reads a ref and goes through `composeEventHandlers`.
-	const trackPin = useStableEvent((event: UIEvent<HTMLDivElement>) => {
-		const element = event.currentTarget
-
-		const { scrollTop } = element
-
-		if (!isAtEnd(element) && reading.current && scrollTop < lastScrollTop.current) {
-			setPinned(false)
-		}
-
-		lastScrollTop.current = scrollTop
-
-		// At the end, this pins the transcript again.
-		holdEnd()
-	})
-
-	// A row that grows, a window that changes its spacers, and a viewport that
-	// changes its height all move the end with no `scroll` event.
+	// The rows and the spacers. A resize of them moves the end.
 	const contentRef = useRef<HTMLDivElement>(null)
 
-	useEffect(() => {
-		const element = containerRef.current
-
-		const content = contentRef.current
-
-		if (!element || !content) return
-
-		const observer = new ResizeObserver(() => holdEnd())
-
-		observer.observe(element)
-
-		observer.observe(content)
-
-		return () => observer.disconnect()
-	}, [holdEnd])
+	// Every scroll of the transcript goes to the end of its newest row.
+	const pin = useChatTranscriptPin({
+		containerRef,
+		contentRef,
+		goToEnd: (behavior) => scrollToIndex(count - 1, { align: 'end', behavior }),
+		follow,
+	})
 
 	// The end anchor has no mount arm, so the first window that holds rows jumps
 	// to the newest one. It runs before paint, so the transcript never shows its top.
@@ -513,11 +378,7 @@ export function ChatTranscript({
 
 		opened.current = true
 
-		goToEnd()
-
-		// The browser reports this jump at the next frame. A scroll of the reader
-		// before then is measured from here, not from the top.
-		lastScrollTop.current = containerRef.current?.scrollTop ?? 0
+		pin.open()
 	})
 
 	// The newest row as the last commit held it. A row appended at the end
@@ -526,9 +387,7 @@ export function ChatTranscript({
 
 	const newest = useRef({ count, key: newestKey })
 
-	// A pinned transcript follows each new row. The reader's own message pins it
-	// as well: the reader sent it, so they expect to see it, wherever they had
-	// scrolled.
+	// The pin follows each new row. The rules decide whether it glides.
 	useLayoutEffect(() => {
 		const before = newest.current
 
@@ -542,13 +401,7 @@ export function ChatTranscript({
 
 		while (start > 0 && getItemKey(start - 1) !== before.key) start--
 
-		const sent = messages.slice(start).some((message) => message.sender === 'user')
-
-		if (!pinned && !sent) return
-
-		setPinned(true)
-
-		glideToEnd()
+		pin.arrive(messages.slice(start).some((message) => message.sender === 'user'))
 	})
 
 	const slots = k()
@@ -560,9 +413,7 @@ export function ChatTranscript({
 	// The button leaves as the glide starts, so the focus goes to the transcript
 	// and does not fall to the body.
 	const goToNewest = () => {
-		setPinned(true)
-
-		glideToEnd()
+		pin.goToNewest()
 
 		focusFromInput(containerRef.current, { preventScroll: true })
 	}
@@ -582,7 +433,7 @@ export function ChatTranscript({
 			aria-label={intl.formatMessage(labels.conversation)}
 			{...props}
 			ref={setContainer}
-			onScroll={composeEventHandlers(onScroll, trackPin)}
+			onScroll={composeEventHandlers(onScroll, pin.onScroll)}
 			role="log"
 			aria-live="off"
 			className={cn(slots.base, className)}
@@ -621,7 +472,7 @@ export function ChatTranscript({
 					<div aria-hidden="true" style={{ height: bottomSpacer }} />
 				)}
 			</div>
-			{!pinned && (
+			{!pin.pinned && (
 				<div data-slot="chat-transcript-newest" className={slots.newest.base}>
 					<IconButton
 						variant="plain"
