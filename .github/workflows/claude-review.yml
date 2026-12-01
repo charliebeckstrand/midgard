@@ -52,18 +52,21 @@ jobs:
         && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # The concurrency is on the job, not on the workflow. Each comment on the
-    # pull request starts a run, the comments of the review too. A run with
-    # concurrency on the workflow would cancel a review in progress, even
-    # when its own job is skipped.
+    # The concurrency is on the job, not on the workflow. Each comment of a
+    # person on the pull request starts a run. A run with concurrency on the
+    # workflow would cancel a review in progress, even when its own job is
+    # skipped. A comment that the job token writes starts no run, so the
+    # comments of the review start none.
     concurrency:
       group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number }}
       cancel-in-progress: true
     permissions:
       contents: read
+      # The review steps give the job token to the action for the comments
+      # (`github_token`). The token exchange of the Claude GitHub app refuses
+      # the OIDC token of a `pull_request_target` run (run 46714206730), so
+      # the action does not use the app.
       pull-requests: write
-      # The action exchanges an OIDC token for a token of the Claude GitHub app.
-      id-token: write
     steps:
       # The review runs only for a pull request from a branch of this
       # repository, and only when one of the two secrets is set. A
@@ -96,8 +99,8 @@ jobs:
       #
       # `persist-credentials: false` keeps the job token out of `.git/config`.
       # Claude reads the files of a pull request that can come from a fork, and
-      # the token must not be on the disk that it reads. The action gets its
-      # own token for its comments (see `id-token` above).
+      # the token must not be on the disk that it reads. The action gets the
+      # token for its comments from `github_token`.
       - if: steps.token.outputs.set
         uses: actions/checkout@v7
         with:
@@ -135,6 +138,7 @@ jobs:
         uses: anthropics/claude-code-action@f431adaf77e0fecf918431e75a2b5b45b85af002 # v1.0.283
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
           claude_args: &review-args >-
             --strict-mcp-config
             --model opus
@@ -168,6 +172,7 @@ jobs:
         uses: anthropics/claude-code-action@f431adaf77e0fecf918431e75a2b5b45b85af002 # v1.0.283
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK }}
+          github_token: ${{ github.token }}
           claude_args: *review-args
           prompt: *review-prompt
 

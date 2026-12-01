@@ -32,10 +32,10 @@ describe('grid resize handle: double tap (real browser)', () => {
 		vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {})
 	})
 
-	async function setup() {
+	async function setup(gridColumns = columns) {
 		const { container } = renderUI(
 			<div style={{ width: '600px' }}>
-				<Grid resizable columns={columns} rows={rows} getKey={(row) => row.id} />
+				<Grid resizable columns={gridColumns} rows={rows} getKey={(row) => row.id} />
 			</div>,
 		)
 
@@ -50,11 +50,13 @@ describe('grid resize handle: double tap (real browser)', () => {
 
 	/**
 	 * Sends the events of a tap of a finger on `target`, in the order of a
-	 * browser: the pointer event, then the touch event. The finger moves `drift`
-	 * px before it lifts, as a real finger does. The pointer events of the tap
-	 * have a time stamp `later` ms after the time of the browser.
+	 * browser: the pointer event, then the touch event. As in a browser, the
+	 * microtasks run after each event, so React commits the update of each event
+	 * before the next event. The finger moves `drift` px before it lifts, as a real
+	 * finger does. The pointer events of the tap have a time stamp `later` ms
+	 * after the time of the browser.
 	 */
-	function tap(target: HTMLElement, drift = 0, later = 0) {
+	async function tap(target: HTMLElement, drift = 0, later = 0) {
 		const rect = target.getBoundingClientRect()
 
 		const x = rect.left + rect.width / 2
@@ -72,17 +74,23 @@ describe('grid resize handle: double tap (real browser)', () => {
 
 		const touchAt = (clientX: number) => new Touch({ identifier: 7, target, clientX, clientY: y })
 
+		const dispatch = async (event: Event) => {
+			target.dispatchEvent(event)
+
+			await Promise.resolve()
+		}
+
 		const send = (type: string, clientX: number) => {
 			const event = new PointerEvent(type, { ...pointer, clientX })
 
 			Object.defineProperty(event, 'timeStamp', { value: event.timeStamp + later })
 
-			target.dispatchEvent(event)
+			return dispatch(event)
 		}
 
-		send('pointerdown', x)
+		await send('pointerdown', x)
 
-		target.dispatchEvent(
+		await dispatch(
 			new TouchEvent('touchstart', {
 				bubbles: true,
 				cancelable: true,
@@ -92,9 +100,9 @@ describe('grid resize handle: double tap (real browser)', () => {
 		)
 
 		if (drift !== 0) {
-			send('pointermove', x + drift)
+			await send('pointermove', x + drift)
 
-			target.dispatchEvent(
+			await dispatch(
 				new TouchEvent('touchmove', {
 					bubbles: true,
 					cancelable: true,
@@ -104,9 +112,9 @@ describe('grid resize handle: double tap (real browser)', () => {
 			)
 		}
 
-		send('pointerup', x + drift)
+		await send('pointerup', x + drift)
 
-		target.dispatchEvent(
+		await dispatch(
 			new TouchEvent('touchend', {
 				bubbles: true,
 				cancelable: true,
@@ -121,7 +129,7 @@ describe('grid resize handle: double tap (real browser)', () => {
 
 		const start = width()
 
-		tap(separator)
+		await tap(separator)
 
 		await frames()
 
@@ -130,7 +138,7 @@ describe('grid resize handle: double tap (real browser)', () => {
 
 		// The finger drifts on the second tap. The width of that drag must not
 		// take the place of the auto-size.
-		tap(separator, 3)
+		await tap(separator, 3)
 
 		await frames()
 
@@ -152,12 +160,36 @@ describe('grid resize handle: double tap (real browser)', () => {
 
 		const start = width()
 
-		tap(separator)
+		await tap(separator)
 
-		tap(separator, 0, TOUCH_MULTI_TAP_WINDOW + 1)
+		await tap(separator, 0, TOUCH_MULTI_TAP_WINDOW + 1)
 
 		await frames()
 
 		expect(width()).toBe(start)
+	})
+
+	it('auto-sizes a column of the automatic layout in the commit that ends the drag', async () => {
+		const error = vi.spyOn(console, 'error')
+
+		// No column has a width, so the browser lays the columns out, and the end of
+		// the drag gives the layout back to the browser.
+		const { separator, width } = await setup(columns.map(({ width: _, ...column }) => column))
+
+		await tap(separator)
+
+		await tap(separator)
+
+		await frames()
+
+		const tapped = width()
+
+		fireEvent.doubleClick(separator)
+
+		await frames()
+
+		expect(width()).toBe(tapped)
+
+		expect(error).not.toHaveBeenCalled()
 	})
 })

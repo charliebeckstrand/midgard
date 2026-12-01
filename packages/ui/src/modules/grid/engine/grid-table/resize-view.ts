@@ -61,6 +61,13 @@ export type GridColumnResize = {
 	 */
 	autoSizeColumn: (id: string | number) => void
 	/**
+	 * Auto-sizes the column when its drag-resize in flight ends, in the event that
+	 * ends the drag: the double tap of the handle. The engine writes the width of
+	 * the drag in that event too, so the auto-size comes after it. With no drag of
+	 * the column in flight, it does nothing.
+	 */
+	autoSizeAtDragEnd: (id: string | number) => void
+	/**
 	 * "Auto-size all columns": sizes every data column to its content, as
 	 * `autoSizeColumn` sizes each one, and holds them there.
 	 */
@@ -77,7 +84,7 @@ export type GridColumnResize = {
 /** The actions of {@link GridColumnResize}. @internal */
 export type GridColumnResizeActions = Pick<
 	GridColumnResize,
-	'startResize' | 'nudge' | 'autoSizeColumn' | 'autoSizeAll' | 'resetWidths'
+	'startResize' | 'nudge' | 'autoSizeColumn' | 'autoSizeAtDragEnd' | 'autoSizeAll' | 'resetWidths'
 >
 
 /** The default size and bounds of an engine column. @internal */

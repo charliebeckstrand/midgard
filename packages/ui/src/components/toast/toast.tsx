@@ -7,12 +7,12 @@ import { useHydrated } from '../../hooks/use-hydrated'
 import { useIsRtl } from '../../hooks/use-is-rtl'
 import { useResponsiveValueIn } from '../../hooks/use-responsive-value'
 import { findBreakpointFrame, useMountedBreakpointFrame } from '../../primitives/breakpoint/context'
-import { useDirectionScope } from '../../primitives/direction/context'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { MotionRoot } from '../../primitives/motion'
 import { usePortalContainer } from '../../primitives/portal/context'
+import { PortalHost } from '../../primitives/portal/portal-host'
 import { k } from '../../recipes/kata/toast'
 import { subscribeDocumentEvent } from '../../utilities/document-listener'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
@@ -115,11 +115,6 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 
 	const portalContainer = usePortalContainer()
 
-	// The viewport portals out of the region that renders it, so it writes the
-	// direction of the scope, as `Portal` does. A `start` or `end` position and
-	// the text of each toast then follow that direction.
-	const dir = useDirectionScope()
-
 	// The recipe holds physical positions only, so a `start` or `end` corner
 	// resolves against the direction of the scope first.
 	const rtl = useIsRtl()
@@ -133,7 +128,8 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 	const stack = k({ position: physical })
 
 	// The stack portals out of the place that renders it, so its breakpoints
-	// read the box that holds the portal, as its CSS does.
+	// read the box that holds the portal, as its CSS does. The host gives the
+	// same frame to the toasts.
 	const frame = findBreakpointFrame(useMountedBreakpointFrame(), portalContainer)
 
 	// The order, the motion, and the gap of the stack follow the edge that the
@@ -175,65 +171,69 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 
 	if (!hydrated) return null
 
+	// The host writes the density and the direction of the scope, as for each
+	// portal. A `start` or `end` position and the text of each toast then
+	// follow that direction.
 	return createPortal(
-		// `layout`: each toast FLIPs into the slot of a toast that leaves.
-		<MotionRoot layout>
-			{/* A named `section` is a `region` landmark. The viewport is not a live
-			    region: each toast carries its own `role` (status / alert) mapping
-			    severity to politeness directly. */}
-			<section
-				ref={viewportRef}
-				data-slot="toast-viewport"
-				// A modal overlay keeps a live layer in the accessibility tree, so a
-				// toast that comes while a Dialog is open is spoken (`utilities/live-layer.ts`).
-				data-live-layer=""
-				// Named only while it holds a toast: an empty stack is no landmark, and
-				// two empty stacks on one page do not give two of the same name.
-				aria-label={hasToasts ? intl.formatMessage(messages.notifications) : undefined}
-				dir={dir ?? undefined}
-				className={stack.base}
-				// The `relatedTarget` of a focus that comes from outside the viewport is
-				// the element to return to. A focus from the body, as from F8, has no
-				// `relatedTarget` and clears the target, so a close never goes to an
-				// element that did not have focus. A focus in a portal of a toast, as in
-				// a menu of its actions, comes up the React tree but is not in the
-				// viewport, so it records nothing.
-				onFocus={(event) => {
-					const viewport = event.currentTarget
+		<PortalHost frame={frame}>
+			{/* `layout`: each toast FLIPs into the slot of a toast that leaves. */}
+			<MotionRoot layout>
+				{/* A named `section` is a `region` landmark. The viewport is not a live
+				    region: each toast carries its own `role` (status / alert) mapping
+				    severity to politeness directly. */}
+				<section
+					ref={viewportRef}
+					data-slot="toast-viewport"
+					// A modal overlay keeps a live layer in the accessibility tree, so a
+					// toast that comes while a Dialog is open is spoken (`utilities/live-layer.ts`).
+					data-live-layer=""
+					// Named only while it holds a toast: an empty stack is no landmark, and
+					// two empty stacks on one page do not give two of the same name.
+					aria-label={hasToasts ? intl.formatMessage(messages.notifications) : undefined}
+					className={stack.base}
+					// The `relatedTarget` of a focus that comes from outside the viewport is
+					// the element to return to. A focus from the body, as from F8, has no
+					// `relatedTarget` and clears the target, so a close never goes to an
+					// element that did not have focus. A focus in a portal of a toast, as in
+					// a menu of its actions, comes up the React tree but is not in the
+					// viewport, so it records nothing.
+					onFocus={(event) => {
+						const viewport = event.currentTarget
 
-					const from = event.relatedTarget
+						const from = event.relatedTarget
 
-					if (!viewport.contains(event.target) || viewport.contains(from)) return
+						if (!viewport.contains(event.target) || viewport.contains(from)) return
 
-					returnFocusRef.current = from instanceof HTMLElement ? from : null
-				}}
-			>
-				{/* A list, so AT gives the count of the toasts and the position of each. */}
-				<ol className={stack.scroll}>
-					<AnimatePresence>
-						{toasts.map((toast, index) => (
-							<ToastAlert
-								key={toast.id}
-								toast={toast}
-								edge={isTop ? 'top' : 'bottom'}
-								zIndex={toasts.length - index}
-								closable={toast.closable}
-								onOpenChange={(open, id) => {
-									// The only dismissal a reader drives directly, so it names itself.
-									if (!open) dismiss(id, 'close')
-								}}
-								onLeave={() => returnFocus(returnFocusRef.current)}
-								onShow={show}
-								onMarked={marked}
-								onPause={pause}
-								onResume={resume}
-								onReset={reset}
-							/>
-						))}
-					</AnimatePresence>
-				</ol>
-			</section>
-		</MotionRoot>,
+						returnFocusRef.current = from instanceof HTMLElement ? from : null
+					}}
+				>
+					{/* A list, so AT gives the count of the toasts and the position of each. */}
+					<ol className={stack.scroll}>
+						<AnimatePresence>
+							{toasts.map((toast, index) => (
+								<ToastAlert
+									key={toast.id}
+									toast={toast}
+									edge={isTop ? 'top' : 'bottom'}
+									zIndex={toasts.length - index}
+									closable={toast.closable}
+									onOpenChange={(open, id) => {
+										// The only dismissal a reader drives directly, so it names itself.
+										if (!open) dismiss(id, 'close')
+									}}
+									onLeave={() => returnFocus(returnFocusRef.current)}
+									onShow={show}
+									onMarked={marked}
+									onPause={pause}
+									onResume={resume}
+									onReset={reset}
+								/>
+							))}
+						</AnimatePresence>
+					</ol>
+				</section>
+			</MotionRoot>
+		</PortalHost>,
 		portalContainer ?? document.body,
 	)
 }
