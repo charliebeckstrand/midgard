@@ -81,7 +81,9 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * A 404, a refused range request, and a file pdf.js cannot parse all land here.
 	 * Without it the viewer shows its own failure state and the consumer cannot
 	 * tell a broken document from one that is still on the way. Exactly one of
-	 * `onLoad` and `onError` fires for each `src`.
+	 * `onLoad` and `onError` fires for each attempt to open a `src`. The Try again
+	 * button of the failure state starts a new attempt, so a retry that fails
+	 * fires `onError` again.
 	 */
 	onError?: (error: Error) => void
 	/**
@@ -270,7 +272,11 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
  * the page, or US Letter before the page size is known.
  *
  * The toolbar shows while a `src` opens, so the layout does not change when the document lands.
- * A load that failed and a document with no page show the message of the pane and no toolbar.
+ * A load that failed keeps that layout: the toolbar stays with its controls disabled, the rail
+ * keeps its tiles still, and the frame of the page shows the failure. The failure says why the
+ * load failed, from the HTTP status or the error of pdf.js, and has a Try again button. Where
+ * the request got no response, it also has an Open file link. A document with no page shows the
+ * message of the pane and no toolbar.
  *
  * `highlights` is a controlled projection, and the viewer never changes it. The search reads
  * the OCR `data` that the consumer gives, not a text layer of the document. The page is an

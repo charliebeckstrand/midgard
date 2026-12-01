@@ -1619,6 +1619,38 @@
 		"defaultMessage": "Download",
 		"description": "The button that downloads a PDF."
 	},
+	"ui.pdfViewer.failedDenied": {
+		"defaultMessage": "You don't have access to this file.",
+		"description": "Why a PDF did not load: the server refused access to the file."
+	},
+	"ui.pdfViewer.failedInvalid": {
+		"defaultMessage": "This file isn't a valid PDF.",
+		"description": "Why a PDF did not load: the file is damaged or is not a PDF."
+	},
+	"ui.pdfViewer.failedLocked": {
+		"defaultMessage": "This PDF is protected by a password.",
+		"description": "Why a PDF did not load: the PDF needs a password."
+	},
+	"ui.pdfViewer.failedMissing": {
+		"defaultMessage": "The file was not found.",
+		"description": "Why a PDF did not load: the server has no file at the address."
+	},
+	"ui.pdfViewer.failedNetwork": {
+		"defaultMessage": "The file couldn't be reached. Check your connection.",
+		"description": "Why a PDF did not load: the request got no response."
+	},
+	"ui.pdfViewer.failedServer": {
+		"defaultMessage": "The server could not send the file.",
+		"description": "Why a PDF did not load: the server had an error."
+	},
+	"ui.pdfViewer.failedUnknown": {
+		"defaultMessage": "Something went wrong while opening the file.",
+		"description": "Why a PDF did not load, when the reason is not known."
+	},
+	"ui.pdfViewer.failedWithStatus": {
+		"defaultMessage": "{detail} Error {status}.",
+		"description": "Why a PDF did not load, with the HTTP status code of the server. The detail is one of the reasons above."
+	},
 	"ui.pdfViewer.goTo": {
 		"defaultMessage": "Go to {page}",
 		"description": "The name of the button that shows a page of a PDF. The page is the name of the page, such as \"Page 3\"."
@@ -1644,8 +1676,8 @@
 		"description": "The largest size of the lens that magnifies the page of a PDF."
 	},
 	"ui.pdfViewer.loadFailed": {
-		"defaultMessage": "Failed to load PDF: {message}",
-		"description": "The error of a PDF that did not load. The message is the error from the PDF reader, in English."
+		"defaultMessage": "Couldn't load this PDF",
+		"description": "The title of the message in place of a PDF that did not load."
 	},
 	"ui.pdfViewer.loading": {
 		"defaultMessage": "Loading PDF",
@@ -1695,6 +1727,10 @@
 		"defaultMessage": "of {total, number}",
 		"description": "Read after the current page number in the toolbar of a PDF, such as \"of 12\". The total is the number of pages."
 	},
+	"ui.pdfViewer.openFile": {
+		"defaultMessage": "Open file",
+		"description": "The link that opens a PDF that did not load in a new tab of the browser."
+	},
 	"ui.pdfViewer.page": {
 		"defaultMessage": "Page {page}",
 		"description": "The name of a page of a PDF. The page is its number, or the label that the PDF prints, such as \"iv\"."
@@ -1738,6 +1774,10 @@
 	"ui.pdfViewer.resizeThumbnails": {
 		"defaultMessage": "Resize thumbnails",
 		"description": "The name of the bar on the edge of the panel with the small images of the pages of a PDF. A drag or the arrow keys change the width of the panel."
+	},
+	"ui.pdfViewer.retry": {
+		"defaultMessage": "Try again",
+		"description": "The button that loads a PDF again after it did not load."
 	},
 	"ui.pdfViewer.rotate": {
 		"defaultMessage": "Rotate",

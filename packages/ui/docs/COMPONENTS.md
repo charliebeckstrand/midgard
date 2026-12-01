@@ -177,7 +177,7 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > The page of `PdfViewer` is an image, so the text of the page on screen follows it as visually hidden text, for a screen reader. The text comes from the runs of `data` on that page. A page with no run in `data` takes the text that pdf.js reads off a `src` document. A scan with no `data` has no text.
 
-> `PdfViewer` shows its toolbar while a `src` opens and after the document opens with a page. A load that failed and a document with no page show the message of the pane and no toolbar. A visually hidden status says "Loading PDF" while a `src` opens. When the document is ready, it says "Page X of Y", and again on each page turn. A failed load speaks through its alert.
+> `PdfViewer` shows its toolbar while a `src` opens, after the document opens with a page, and after a load that failed. A failure keeps the layout of the viewer: the toolbar stays with its controls disabled, the rail keeps its tiles still, and the frame of the page shows why the load failed, with a Try again button. A document with no page shows the message of the pane and no toolbar. A visually hidden status says "Loading PDF" while a `src` opens. When the document is ready, it says "Page X of Y", and again on each page turn. A failed load speaks through its alert.
 
 > The thumbnail rail of `PdfViewer` opens 240px wide. A splitter named "Resize thumbnails" on its end edge resizes it from 160px to 320px, by a drag or by the arrow keys. A double-click sets 240px again, unless its second press dragged. The rail is one Tab stop on the current page, and the arrow keys move between the pages. A `src` document renders each thumbnail for the widest rail, so a thumbnail is sharp at each width.
 

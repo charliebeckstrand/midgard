@@ -32,7 +32,17 @@ type PdfViewerValues = {
 	download: Record<never, never>
 	print: Record<never, never>
 	loading: Record<never, never>
-	loadFailed: { message: string }
+	loadFailed: Record<never, never>
+	failedMissing: Record<never, never>
+	failedDenied: Record<never, never>
+	failedServer: Record<never, never>
+	failedNetwork: Record<never, never>
+	failedInvalid: Record<never, never>
+	failedLocked: Record<never, never>
+	failedUnknown: Record<never, never>
+	failedWithStatus: { detail: string; status: number }
+	retry: Record<never, never>
+	openFile: Record<never, never>
 	noPages: Record<never, never>
 	highlightedRegion: { label: string }
 	highlightedRegions: Record<never, never>
@@ -216,9 +226,59 @@ export const pdfViewerMessages: MessageSet<PdfViewerValues> = defineMessages<Pdf
 	},
 	loadFailed: {
 		id: 'ui.pdfViewer.loadFailed',
-		defaultMessage: 'Failed to load PDF: {message}',
+		defaultMessage: "Couldn't load this PDF",
+		description: 'The title of the message in place of a PDF that did not load.',
+	},
+	failedMissing: {
+		id: 'ui.pdfViewer.failedMissing',
+		defaultMessage: 'The file was not found.',
+		description: 'Why a PDF did not load: the server has no file at the address.',
+	},
+	failedDenied: {
+		id: 'ui.pdfViewer.failedDenied',
+		defaultMessage: "You don't have access to this file.",
+		description: 'Why a PDF did not load: the server refused access to the file.',
+	},
+	failedServer: {
+		id: 'ui.pdfViewer.failedServer',
+		defaultMessage: 'The server could not send the file.',
+		description: 'Why a PDF did not load: the server had an error.',
+	},
+	failedNetwork: {
+		id: 'ui.pdfViewer.failedNetwork',
+		defaultMessage: "The file couldn't be reached. Check your connection.",
+		description: 'Why a PDF did not load: the request got no response.',
+	},
+	failedInvalid: {
+		id: 'ui.pdfViewer.failedInvalid',
+		defaultMessage: "This file isn't a valid PDF.",
+		description: 'Why a PDF did not load: the file is damaged or is not a PDF.',
+	},
+	failedLocked: {
+		id: 'ui.pdfViewer.failedLocked',
+		defaultMessage: 'This PDF is protected by a password.',
+		description: 'Why a PDF did not load: the PDF needs a password.',
+	},
+	failedUnknown: {
+		id: 'ui.pdfViewer.failedUnknown',
+		defaultMessage: 'Something went wrong while opening the file.',
+		description: 'Why a PDF did not load, when the reason is not known.',
+	},
+	failedWithStatus: {
+		id: 'ui.pdfViewer.failedWithStatus',
+		defaultMessage: '{detail} Error {status}.',
 		description:
-			'The error of a PDF that did not load. The message is the error from the PDF reader, in English.',
+			'Why a PDF did not load, with the HTTP status code of the server. The detail is one of the reasons above.',
+	},
+	retry: {
+		id: 'ui.pdfViewer.retry',
+		defaultMessage: 'Try again',
+		description: 'The button that loads a PDF again after it did not load.',
+	},
+	openFile: {
+		id: 'ui.pdfViewer.openFile',
+		defaultMessage: 'Open file',
+		description: 'The link that opens a PDF that did not load in a new tab of the browser.',
 	},
 	noPages: {
 		id: 'ui.pdfViewer.noPages',
