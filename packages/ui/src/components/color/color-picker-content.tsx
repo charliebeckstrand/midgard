@@ -81,7 +81,7 @@ export function ColorPickerContent({
 			reference={reference}
 			floatingStyles={floatingStyles}
 			getFloatingProps={getFloatingProps}
-			focusContext={context}
+			focus={{ context, mode: 'modal' }}
 			initialFocus={firstTabbable}
 			id={id}
 			role="dialog"

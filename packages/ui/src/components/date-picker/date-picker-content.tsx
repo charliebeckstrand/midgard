@@ -259,9 +259,8 @@ export function DatePickerContent({
 			reference={getReference}
 			floatingStyles={floatingStyles}
 			getFloatingProps={getFloatingProps}
-			focusContext={context}
+			focus={{ context, mode: 'modal', inside: getInsideElements }}
 			initialFocus={() => focusRef.current}
-			inside={getInsideElements}
 			ref={dialogRef}
 			id={dialogId}
 			role="dialog"

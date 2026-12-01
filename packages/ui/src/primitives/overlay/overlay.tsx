@@ -1,10 +1,6 @@
 'use client'
 
-import {
-	FloatingFocusManager,
-	type FloatingRootContext,
-	useFloatingRootContext,
-} from '@floating-ui/react'
+import { type FloatingRootContext, useFloatingRootContext } from '@floating-ui/react'
 import { useComposedRefs, useIsPresent } from 'motion/react'
 import {
 	type ComponentProps,
@@ -22,8 +18,8 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useDismissable } from '../../hooks/use-dismissable'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
-import { liveLayers } from '../../utilities/live-layer'
 import { registerOverlayLayer } from '../../utilities/overlay-layers'
+import { FocusManager } from '../focus/focus-manager'
 import { useFocusKeep } from '../focus/use-focus-keep'
 import { useFocusReturn } from '../focus/use-focus-return'
 import { useInitialFocus } from '../focus/use-initial-focus'
@@ -454,8 +450,8 @@ function outside(box: Element): Element[] {
 }
 
 /**
- * Wraps the overlay panel in a modal `FloatingFocusManager`, which traps focus
- * and seals the page while the overlay is open. `useInitialFocus` moves
+ * Wraps the overlay panel in a modal `FocusManager`, which traps focus
+ * and seals the page while the overlay is present. `useInitialFocus` moves
  * the focus in on open, `useFocusKeep` keeps it in while the overlay is
  * open, and `useFocusReturn` gives it back at unmount.
  * Only a modal overlay renders it. A non-modal surface renders bare: no trap,
@@ -482,53 +478,33 @@ function OverlayFocus({
 	// bounce a Tab at the edge of the panel back inside, and the page is
 	// `aria-hidden`.
 	//
-	// An overlay in a container seals only the container. `getInsideElements`
-	// gives the page outside the container to the trap as part of the surface,
-	// so the trap does not mark it. Two halves of the trap then change. The
-	// focus guards must not bounce a Tab back inside, so `guards={false}` removes
-	// them. `outsideElementsInert` marks the covered content `inert`, not
-	// `aria-hidden`. Thus the tab order skips that content with no guard, and a
-	// press does not get to it. The tab order runs in DOM order out of the
-	// panel, through the page, and back.
-	//
-	// An overlay fixed to the viewport gives the live layers to the trap, so the
-	// trap does not hide a toast that comes while the overlay is open
-	// (`liveLayers`). An overlay in a container does not cover them.
-	//
-	// `guards={false}` alone already forces the `inert` marking in 0.27. The
-	// prop `outsideElementsInert` states the intent, because no version
-	// promises to keep that side effect.
+	// An overlay in a container seals only the container. `inside` gives the
+	// page outside the container to the trap as part of the surface, so the
+	// trap does not mark it. Two halves of the trap then change. The focus
+	// guards must not bounce a Tab back inside, so the trap has no guards, and
+	// it marks the covered content `inert`, not `aria-hidden` (`outsideInert`).
+	// Thus the tab order skips that content with no guard, and a press does not
+	// get to it. The tab order runs in DOM order out of the panel, through the
+	// page, and back.
 	const scoped = container != null
 
-	// `AnimatePresence` holds the exiting subtree at the props of its last open
-	// render, so the focus manager does not see the close. Without `disabled`,
-	// it keeps the page `aria-hidden` through the exit, while the overlay is
-	// `inert`. Assistive technology then finds no content at all. Disabled at
-	// the close, the focus manager clears its marks, and the page is back in
-	// the accessibility tree for the exit. A reopen during the exit enables
-	// it again.
-	//
-	// The focus manager returns the focus when it is disabled, which is too
-	// early (see `useFocusReturn`). Thus it gets no return focus.
+	// The focus manager seals the page only while the overlay is present
+	// (`FocusManager`), and the keep holds the focus in it only for that time.
+	// `useFocusReturn` gives the focus back at the close.
 	const present = useIsPresent()
 
-	// `useFocusReturn` gives the focus back at the close.
 	useFocusKeep(present ? floating : null, { returnsFocus: true })
 
 	useFocusReturn(returnFocusTo)
 
 	return (
-		<FloatingFocusManager
+		<FocusManager
 			context={context}
-			disabled={!present}
-			modal
-			initialFocus={-1}
-			returnFocus={false}
-			guards={!scoped}
-			outsideElementsInert={scoped}
-			getInsideElements={scoped ? () => outside(container) : liveLayers}
+			mode="modal"
+			inside={scoped ? () => outside(container) : undefined}
+			outsideInert={scoped}
 		>
 			{children}
-		</FloatingFocusManager>
+		</FocusManager>
 	)
 }
