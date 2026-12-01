@@ -27,6 +27,9 @@ const CELL = { sm: 40, md: 44, lg: 48 } as const
 /** A month that spans six weeks, the tallest month a calendar draws. */
 const MONTH = new Date(2026, 4, 15)
 
+/** A month that spans four weeks in `en-US`: February 2026 starts on a Sunday. */
+const SHORT_MONTH = new Date(2026, 1, 15)
+
 /** Each option of the first listbox in `root`. */
 function options(root: HTMLElement) {
 	return [...present(root.querySelector('[role="listbox"]'), 'the listbox').children].filter(
@@ -145,6 +148,26 @@ describe('the touch pitch of Calendar on a coarse pointer', () => {
 		const a = real.getBoundingClientRect()
 
 		const b = skeleton.getBoundingClientRect()
+
+		expect([b.width, b.height]).toEqual([a.width, a.height])
+	})
+
+	it.each(scale)('gives a month of four weeks the box of a month of six weeks at %s', (size) => {
+		const tall = getSlot(
+			renderUI(<Calendar size={size} defaultValue={MONTH} />).container,
+			'calendar',
+		)
+
+		const short = getSlot(
+			renderUI(<Calendar size={size} defaultValue={SHORT_MONTH} />).container,
+			'calendar',
+		)
+
+		expect(options(short)).toHaveLength(28)
+
+		const a = tall.getBoundingClientRect()
+
+		const b = short.getBoundingClientRect()
 
 		expect([b.width, b.height]).toEqual([a.width, a.height])
 	})

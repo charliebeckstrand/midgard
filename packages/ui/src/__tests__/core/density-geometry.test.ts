@@ -291,6 +291,7 @@ const sharedRamps = new Set([
 	'size.calendar.width',
 	'size.calendar.touch',
 	'size.calendar.row',
+	'size.calendar.day',
 	'size.calendar.cell',
 	'space.calendar.header.bottom',
 ])

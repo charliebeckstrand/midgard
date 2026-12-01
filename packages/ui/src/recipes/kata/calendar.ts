@@ -17,13 +17,16 @@ const { focus } = sen
 
 /**
  * On a coarse pointer, the width gives each day a cell of 40, 44, or 48 px, so
- * the cells step as the density does.
+ * the cells step as the density does. The root sets the height of a day row in
+ * `--ui-calendar-day`, and the day grid and the skeleton read it.
  */
 const base = [
 	'inline-flex flex-col',
 	'select-none',
 	dan.size.calendar.width,
 	dan.size.calendar.touch,
+	dan.size.calendar.day,
+	dan.size.calendar.cell,
 ]
 
 const header = [flex.row, 'justify-between', dan.space.calendar.header.bottom]
@@ -47,8 +50,16 @@ const pickerGrid = [
  * The listbox of the days. The days touch, so the hit area of each day keeps
  * to the day (`touch.flush`). On a coarse pointer, each day fills its square
  * cell, so the hit areas tile the grid.
+ *
+ * The grid has six rows of a fixed height, the rows of a month that spans six
+ * weeks. Thus each month, and the grid with no days that the server renders
+ * before the calendar reads the clock, has the same box.
  */
-const days = ['col-span-7 grid grid-cols-7', touch.flush.x, touch.flush.y]
+const days = [
+	'col-span-7 grid grid-cols-7 grid-rows-[repeat(6,var(--ui-calendar-day))]',
+	touch.flush.x,
+	touch.flush.y,
+]
 
 const weekday = [
 	flex.row,
