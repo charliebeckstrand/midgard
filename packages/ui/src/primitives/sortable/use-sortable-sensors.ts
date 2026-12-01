@@ -14,15 +14,16 @@ import {
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { type PointerEvent as ReactPointerEvent, use, useMemo } from 'react'
-import { registerDismissLayer } from '../../utilities/dismiss-layers'
+import { claimEscape } from '../../utilities/dismiss-layers'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { matchesMediaQuery, REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { ReducedMotionContext } from '../reduced-motion/context'
 
 /**
- * Changes the props of a sensor so that the sensor holds the top of the
- * dismiss stack while its drag runs.
+ * Changes the props of a sensor so that the sensor claims Escape while its
+ * drag runs ({@link claimEscape}). The claim only holds the top of the dismiss
+ * stack, because the sensor reads the key itself.
  *
  * Each sensor cancels its drag on Escape. Its key listener goes on the
  * document when the press or the drag starts. It thus comes after the listener
@@ -50,7 +51,7 @@ function layered<T extends SensorProps<unknown>>(props: T): T {
 	return {
 		...props,
 		onStart: (coordinates) => {
-			release = registerDismissLayer({})
+			release = claimEscape()
 
 			props.onStart(coordinates)
 		},

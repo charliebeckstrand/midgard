@@ -10,6 +10,7 @@ import {
 	sortablePickedUpText,
 	sortableReturnedText,
 } from '../primitives/sortable/sortable-messages'
+import { claimEscape } from '../utilities/dismiss-layers'
 import { sameElements } from '../utilities/same-elements'
 import { useDragCursor } from './use-drag-cursor'
 
@@ -105,19 +106,6 @@ export function useReorderDrag({
 		[ids, setDraft],
 	)
 
-	const onKeyDown = useCallback(
-		(event: KeyboardEvent) => {
-			const live = drag.current
-
-			if (event.key !== 'Escape' || live === null) return
-
-			event.preventDefault()
-
-			cancel(live)
-		},
-		[cancel],
-	)
-
 	// A layout effect, so the frame that shows the disabled surface shows the
 	// items back in their places.
 	useLayoutEffect(() => {
@@ -128,33 +116,34 @@ export function useReorderDrag({
 		cancel(live)
 	}, [enabled, cancel])
 
-	const listen = useRef<((event: KeyboardEvent) => void) | null>(null)
+	// The Escape claim of the live drag. The drop or an unmount releases it.
+	const claim = useRef<(() => void) | null>(null)
 
-	const unlisten = useCallback(() => {
-		if (listen.current) window.removeEventListener('keydown', listen.current, true)
+	const release = useCallback(() => {
+		claim.current?.()
 
-		listen.current = null
+		claim.current = null
 	}, [])
 
-	useEffect(() => unlisten, [unlisten])
+	useEffect(() => release, [release])
 
 	const onDragStart = useCallback(
 		(id: string, controls: DragControls) => {
 			onStart()
 
-			drag.current = { id, controls, canceled: false }
+			const live: Drag = { id, controls, canceled: false }
+
+			drag.current = live
 
 			setDraft(ids)
 
-			unlisten()
+			release()
 
-			listen.current = onKeyDown
-
-			window.addEventListener('keydown', onKeyDown, true)
+			claim.current = claimEscape({ view: window, onEscape: () => cancel(live) })
 
 			announce(sortablePickedUpText(intl, name(id), getSlot(ids, id)), { assertive: true })
 		},
-		[ids, onStart, setDraft, unlisten, onKeyDown, name, intl],
+		[ids, onStart, setDraft, release, cancel, name, intl],
 	)
 
 	const onDragEnd = useCallback(
@@ -167,7 +156,7 @@ export function useReorderDrag({
 
 			setDraft(null)
 
-			unlisten()
+			release()
 
 			if (live === null) return
 
@@ -191,7 +180,7 @@ export function useReorderDrag({
 
 			onReorder(order, live.id)
 		},
-		[ids, onReorder, onDrop, setDraft, unlisten, name, intl],
+		[ids, onReorder, onDrop, setDraft, release, name, intl],
 	)
 
 	return { order: draft ?? ids, sorting: draft !== null, setDraft, onDragStart, onDragEnd }

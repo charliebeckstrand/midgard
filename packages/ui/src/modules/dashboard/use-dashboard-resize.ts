@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { type DragCursor, holdDragCursor } from '../../hooks/use-drag-cursor'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { claimEscape } from '../../utilities/dismiss-layers'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { createPressOwner } from '../../utilities/primary-press'
 import { type DashboardCommit, endGesture, measureGesture, startGesture } from './dashboard-gesture'
@@ -248,16 +249,6 @@ export function useDashboardResize({
 				})
 			}
 
-			const onKey = (keyEvent: KeyboardEvent) => {
-				if (keyEvent.key !== 'Escape') return
-
-				keyEvent.preventDefault()
-
-				keyEvent.stopPropagation()
-
-				finish(false)
-			}
-
 			const { signal } = listening
 
 			handle.addEventListener('pointermove', move, { signal })
@@ -273,7 +264,8 @@ export function useDashboardResize({
 
 			handle.addEventListener('lostpointercapture', end(false), { signal })
 
-			window.addEventListener('keydown', onKey, { capture: true, signal })
+			// The end of the gesture releases its claim of Escape.
+			signal.addEventListener('abort', claimEscape({ view: window, onEscape: () => finish(false) }))
 
 			// A scroll event does not bubble, so the capture phase on the window reads each scroll box.
 			window.addEventListener('scroll', update, { capture: true, passive: true, signal })

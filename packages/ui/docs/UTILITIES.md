@@ -98,6 +98,7 @@ The sequential-scale primitives the data-driven color charts share: the chorople
 | `registerDismissLayer` | Puts a layer on the Escape-dismiss stack at its open order; returns its unregister fn. |
 | `takeDismissOrder` | Gives the next open order for `registerDismissLayer`. Call it in the render that opens a layer. |
 | `isTopDismissLayer` | True when `layer` is the topmost layer on the dismiss stack. |
+| `claimEscape` | Claims Escape for a live gesture: holds the top of the dismiss stack, and with a listener cancels the gesture on Escape. Returns the release. The one Escape path of a drag or a resize. |
 
 ## Floating portals
 

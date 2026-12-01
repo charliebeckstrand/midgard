@@ -22,7 +22,6 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useControllable } from '../../hooks/use-controllable'
 import { useDragCursor } from '../../hooks/use-drag-cursor'
-import { useEscapeLayer } from '../../hooks/use-escape-layer'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { useResizeObserver } from '../../hooks/use-resize-observer'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -31,7 +30,6 @@ import { k } from '../../recipes/kata/dashboard'
 import type { HeadingLevel } from '../../recipes/kata/heading'
 import type { AccessibleName } from '../../types/accessible-name'
 import { flattenFragments, isElementOfType } from '../../utilities/children'
-import { noop } from '../../utilities/noop'
 import type { QueryGroup } from '../query/engine/types'
 import {
 	type DashboardActions,
@@ -583,9 +581,6 @@ export function Dashboard({
 	const readDragging = () => store.getState().gesture?.kind === 'drag'
 
 	const dragging = useSyncExternalStore(store.subscribe, readDragging, readDragging)
-
-	// The layer only takes the press from the surfaces under it. dnd-kit cancels the drag.
-	useEscapeLayer({ open: dragging, onDismiss: noop })
 
 	// dnd-kit sets no cursor, so the element under the pointer sets it. The rule
 	// holds the closed hand on the whole page until the drop or the cancel.
