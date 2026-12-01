@@ -2,6 +2,7 @@
 	"$schema": "https://v2-11-7.turborepo.dev/schema.json",
 	"agentGuidance": false,
 	"globalDependencies": [".node-version"],
+	"globalPassThroughEnv": ["AI_AGENT", "CLAUDECODE"],
 	"tasks": {
 		"build": {
 			"dependsOn": ["^build"],

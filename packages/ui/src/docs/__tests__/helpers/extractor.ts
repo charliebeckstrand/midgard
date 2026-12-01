@@ -20,8 +20,8 @@ function deepFreeze<T>(value: T): T {
  *
  * The first `extract` of an extractor starts a TypeScript API server and opens
  * `tsconfig.api.json`, which is slow. The fixture is worker-scoped, and the
- * `pure` project runs with `isolate: false`, so the files of a worker share one
- * server. The fixture closes the extractor when the worker ends.
+ * `pure` and `boundary` projects run with `isolate: false`, so the files of a
+ * worker share one server. The fixture closes the extractor when the worker ends.
  *
  * The fixture also keeps the result of each barrel, so the files of a worker
  * extract a barrel one time. Each file gets the same object, so the fixture

@@ -8,7 +8,7 @@
 		"lint:fix": "biome check --write .",
 		"check-types": "turbo run check-types",
 		"knip": "knip",
-		"check": "turbo run lint knip && base=$(git merge-base HEAD origin/main) && TURBO_SCM_BASE=$base turbo run check-types test:changed test:workspace --affected",
+		"check": "turbo run lint knip --output-logs=errors-only && base=$(git merge-base HEAD origin/main) && TURBO_SCM_BASE=$base turbo run check-types test:changed test:workspace --affected --output-logs=errors-only",
 		"test": "turbo run test",
 		"prepare": "lefthook install"
 	},

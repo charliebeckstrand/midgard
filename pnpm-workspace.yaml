@@ -68,12 +68,13 @@ overrides:
   undici: '>=7.30.1 <8'
 
 # pnpm resolves only versions that are 3 days old or older. This value must
-# equal `minimumReleaseAge` in renovate.json. The built-in value of pnpm is 1
-# day. With it, each lock file maintenance branch held versions from 1 to 3
-# days old, the `renovate/stability-days` check stayed pending, and Renovate
-# rebased the branch and ran CI again on each push to main. A value of its own
-# also makes pnpm strict: when no version of a range is old enough, the install
-# stops. To accept a new version earlier, add it to the exclude list.
+# equal `minimumReleaseAge` in renovate.json, and `release-age-boundary.test.ts`
+# fails when it does not. The built-in value of pnpm is 1 day. With it, each
+# lock file maintenance branch held versions from 1 to 3 days old, the
+# `renovate/stability-days` check stayed pending, and Renovate rebased the
+# branch and ran CI again on each push to main. A value of its own also makes
+# pnpm strict: when no version of a range is old enough, the install stops. To
+# accept a new version earlier, add it to the exclude list.
 minimumReleaseAge: 4320
 
 minimumReleaseAgeExclude:
