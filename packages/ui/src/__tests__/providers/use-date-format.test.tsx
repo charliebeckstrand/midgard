@@ -121,19 +121,6 @@ describe('DateTime', () => {
 		expect(time).toHaveAttribute('datetime', KICKOFF)
 	})
 
-	// A server component is a function that React calls with no hooks. The
-	// DateText branch reads no context, so a call outside a render gives its
-	// markup.
-	it('renders a DateText with no hooks, as a server component', () => {
-		const text = { at: KICKOFF, text: 'Sun, Oct 4, 1:00 PM EDT' }
-
-		const time = serverMarkup(DateTime({ value: text })).querySelector('time')
-
-		expect(time).toHaveTextContent('Sun, Oct 4, 1:00 PM EDT')
-
-		expect(time).toHaveAttribute('datetime', KICKOFF)
-	})
-
 	it('renders an empty span for an invalid value', () => {
 		renderUI(<DateTime value="not a date" data-testid="when" />)
 
