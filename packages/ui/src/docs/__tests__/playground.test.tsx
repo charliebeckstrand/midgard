@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { deferred } from '../../__tests__/helpers/deferred.ts'
 import { getSlot } from '../../__tests__/helpers/slot-queries.ts'
+import { highlight } from '../../__tests__/mocks/shiki.ts'
 import { ExamplePlayground } from '../kit/example/example-playground.tsx'
 import { ExampleState } from '../kit/example/example-state.tsx'
 import type { BarrelApi } from '../plugin/api.ts'
@@ -279,6 +281,84 @@ describe('ExamplePlayground', () => {
 		await waitFor(() =>
 			expect(panel.textContent).toContain('return <Thing orientation="vertical" />'),
 		)
+	})
+
+	// The build highlights the file of the playground. The code that "Show code"
+	// shows has an attribute for each prop, so the worker highlights it before
+	// the panel opens, and the panel never shows plain code.
+	it('opens "Show code" when the printed code is highlighted, and keeps the old code until the new code is', async ({
+		signal,
+	}) => {
+		const first = deferred<string>()
+
+		const calls = highlight.mock.calls.length
+
+		highlight.mockImplementationOnce(() => first.promise)
+
+		const { container } = render(
+			<ExamplePlayground of={ThingPlayground} api={API} free={{ label: 'Highlight first' }} />,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Show code' }))
+
+		// The code module is loaded, and the highlight is in flight.
+		await waitFor(() =>
+			expect(highlight).toHaveBeenCalledWith(
+				'return <Thing label="Highlight first" />',
+				'tsx',
+				expect.any(String),
+			),
+		)
+
+		expect(container.querySelector('[data-slot="collapse-panel"]')).toBeNull()
+
+		first.resolve('<pre class="shiki"><code>first</code></pre>')
+
+		const panel = await waitFor(() => getSlot(container, 'collapse-panel'))
+
+		expect(panel.querySelector('pre.shiki')?.textContent).toBe('first')
+
+		const second = deferred<string>()
+
+		signal.throwIfAborted()
+
+		highlight.mockImplementationOnce(() => second.promise)
+
+		fireEvent.change(screen.getByRole('spinbutton', { name: 'Max' }), { target: { value: '7' } })
+
+		await waitFor(() =>
+			expect(highlight).toHaveBeenCalledWith(
+				'return <Thing label="Highlight first" max={7} />',
+				'tsx',
+				expect.any(String),
+			),
+		)
+
+		// The block keeps the highlighted code of the last props, and shows no plain code.
+		expect(panel.querySelector('pre.shiki')?.textContent).toBe('first')
+
+		second.resolve('<pre class="shiki"><code>second</code></pre>')
+
+		await waitFor(() => expect(panel.querySelector('pre.shiki')?.textContent).toBe('second'))
+
+		const third = deferred<string>()
+
+		signal.throwIfAborted()
+
+		highlight.mockImplementationOnce(() => third.promise)
+
+		fireEvent.change(screen.getByRole('spinbutton', { name: 'Max' }), { target: { value: '8' } })
+
+		await waitFor(() => expect(highlight).toHaveBeenCalledTimes(calls + 3))
+
+		// A close shows no code, so it does not wait for the highlight in flight.
+		const hide = screen.getByRole('button', { name: 'Hide code' })
+
+		fireEvent.click(hide)
+
+		expect(hide).toBeCollapsed()
+
+		third.resolve('<pre class="shiki"><code>third</code></pre>')
 	})
 
 	it('throws for a start that is not a value of its field', () => {

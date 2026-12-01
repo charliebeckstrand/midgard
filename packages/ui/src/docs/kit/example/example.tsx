@@ -4,6 +4,7 @@ import {
 	type FocusEvent,
 	Fragment,
 	type ReactNode,
+	useEffect,
 	useLayoutEffect,
 	useRef,
 	useState,
@@ -15,9 +16,11 @@ import { Heading } from 'ui/heading'
 import { defineMessage, defineMessages, useIntl } from 'ui/primitives/intl'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { hasCodeBlockHighlight, warmCodeBlock } from '../../../components/code/code-block.tsx'
 import { ToastHost } from '../../../components/toast/toast-host.tsx'
 import { useIsRtl } from '../../../hooks/use-is-rtl.ts'
 import { usePanelResize } from '../../../hooks/use-panel-resize.ts'
+import { useStableEvent } from '../../../hooks/use-stable-event.ts'
 import { BreakpointFrame } from '../../../primitives/breakpoint/breakpoint-frame.tsx'
 import { Splitter } from '../../../primitives/splitter/splitter.tsx'
 import { sen } from '../../../recipes/kiso/index.ts'
@@ -113,6 +116,43 @@ function getCodeModule(meta: ExampleMeta): LazyModule<ExampleCode> {
 	)
 }
 
+/**
+ * The code that the block of "Show code" shows: `printed` when the cache of
+ * `CodeBlock` holds its highlight. Else the last code that had its highlight,
+ * until the highlight of `printed` lands. A change of a prop of a playground
+ * thus replaces highlighted code with highlighted code, and the block never
+ * shows the plain fallback. When the highlight fails, `printed` shows plain.
+ */
+function useShownCode(printed: string | null): string | null {
+	const [held, setHeld] = useState<string | null>(null)
+
+	const ready = printed !== null && hasCodeBlockHighlight(printed)
+
+	// The render keeps the code that it paints highlighted, so a later change
+	// shows it until the new code has its highlight.
+	if (ready && held !== printed) setHeld(printed)
+
+	useEffect(() => {
+		if (printed === null) return
+
+		const wait = warmCodeBlock(printed)
+
+		if (wait === undefined) return
+
+		let live = true
+
+		wait.then(() => {
+			if (live) setHeld(printed)
+		})
+
+		return () => {
+			live = false
+		}
+	}, [printed])
+
+	return ready ? printed : (held ?? printed)
+}
+
 function Code({
 	code,
 	print,
@@ -120,11 +160,13 @@ function Code({
 	code: ExampleCode | null
 	print?: (code: ExampleCode) => string
 }) {
-	if (!code) return null
+	const shown = useShownCode(code && (print ? print(code) : code.code))
+
+	if (shown === null) return null
 
 	return (
 		<CodeBlock
-			code={print ? print(code) : code.code}
+			code={shown}
 			className="rounded-t-none border-t border-zinc-200 dark:border-zinc-800"
 		/>
 	)
@@ -134,8 +176,17 @@ function Code({
 function ShowCode({ meta, print }: { meta: ExampleMeta; print?: (code: ExampleCode) => string }) {
 	const intl = useIntl()
 
-	// The code module loads in idle time, so "Show code" opens at once. It loads
-	// before that when the reader points at "Show code" or focuses it.
+	// The code that the block shows is highlighted before "Show code" opens. The
+	// build highlights the file of the example. A playground adds an attribute
+	// for each of its props, so the worker highlights that code. A close shows no
+	// code, so it does not wait.
+	const ready = useStableEvent((code: ExampleCode, next: boolean | undefined) =>
+		next === false ? undefined : warmCodeBlock(print ? print(code) : code.code),
+	)
+
+	// The code module and the highlight of its code load in idle time, so "Show
+	// code" opens at once. They load before that when the reader points at
+	// "Show code" or focuses it, and "Show code" opens when both are ready.
 	const {
 		module: code,
 		open,
@@ -144,6 +195,7 @@ function ShowCode({ meta, print }: { meta: ExampleMeta; print?: (code: ExampleCo
 	} = useLoadThenOpen({
 		initial: false,
 		lazy: getCodeModule(meta),
+		ready,
 	})
 
 	return (
