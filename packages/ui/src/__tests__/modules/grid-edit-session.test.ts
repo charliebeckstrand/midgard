@@ -45,6 +45,36 @@ describe('createEditSession', () => {
 		expect(listener).toHaveBeenCalledTimes(1)
 	})
 
+	it('keeps the event-time cell and rows of the last commit while a render seats others', () => {
+		const session = createEditSession(null)
+
+		session.commit({ cell: at(1), rows: new Set([1]), newRowOpen: false })
+
+		session.seat(null, new Set())
+
+		expect(session.get()).toBeNull()
+
+		expect(session.rows()).toEqual(new Set())
+
+		expect(session.cell()).toEqual(at(1))
+
+		expect(session.openRows()).toEqual(new Set([1]))
+
+		expect(session.isOpen(1, 'name')).toBe(true)
+	})
+
+	it('moves the event-time cell with an uncontrolled move', () => {
+		const session = createEditSession(null)
+
+		session.commit({ cell: at(1), rows: new Set([1, 2]), newRowOpen: false })
+
+		session.move(at(2))
+
+		expect(session.cell()).toEqual(at(2))
+
+		expect(session.get()).toEqual(at(2))
+	})
+
 	it('reads the cell that a request asks for until the binding takes it', () => {
 		const session = createEditSession(null)
 

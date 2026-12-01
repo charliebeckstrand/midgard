@@ -48,7 +48,7 @@ export function useGridEditLeave({
 
 			const held = session.sessionRow()?.rowKey
 
-			return held != null && session.rows().has(held) ? held : null
+			return held != null && session.openRows().has(held) ? held : null
 		},
 		[sessionTarget, session],
 	)

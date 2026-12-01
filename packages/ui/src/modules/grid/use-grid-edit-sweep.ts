@@ -111,7 +111,7 @@ export function useGridEditSweep<T>({
 			for (const rowKey of rowKeys) {
 				const waiters = waitersByRow.get(rowKey)
 
-				if (!waiters || !session.rows().has(rowKey)) continue
+				if (!waiters || !session.openRows().has(rowKey)) continue
 
 				waitersByRow.delete(rowKey)
 
@@ -126,7 +126,7 @@ export function useGridEditSweep<T>({
 	const saveSession = useCallback(
 		(rowKey: string | number) =>
 			new Promise<void>((resolve) => {
-				if (!session.rows().has(rowKey)) {
+				if (!session.openRows().has(rowKey)) {
 					resolve()
 
 					return
@@ -299,7 +299,7 @@ export function useGridEditSweep<T>({
 				)
 			}
 
-			if (failed.length > 0 && !cellScoped && !session.rows().has(rowKey)) {
+			if (failed.length > 0 && !cellScoped && !session.openRows().has(rowKey)) {
 				const request = ++reopenCountRef.current
 
 				awaitingReopenRef.current.set(rowKey, request)

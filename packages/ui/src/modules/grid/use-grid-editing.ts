@@ -341,7 +341,8 @@ export function useGridEditing<T>({
 	// Seat the resolved coord and rows for the cells that render in this pass.
 	// The other cells hear of them as the commit point below commits them. An
 	// uncontrolled move reached the session at event time already, so the seat
-	// is a no-op for it.
+	// is a no-op for it. The events do not read a seated value: React can yield
+	// before it commits this render, or drop it.
 	session.seat(activeEdit, editableRows)
 
 	// Whether the session holds the cell open now, read at event time.
@@ -492,7 +493,7 @@ export function useGridEditing<T>({
 
 			const active = session.cell()
 
-			const editableRows = session.rows()
+			const editableRows = session.openRows()
 
 			// A cell-scoped session names one cell and holds one row; row scope names
 			// no cell and leaves the rows the consumer put in the set alone.
@@ -607,7 +608,7 @@ export function useGridEditing<T>({
 	 */
 	const exitSession = useCallback(
 		(rowKey: string | number, outcome: 'save' | 'discard', reseatFocus: boolean) => {
-			if (!session.rows().has(rowKey)) return
+			if (!session.openRows().has(rowKey)) return
 
 			// The active cell only concerns this call when it sits on this row.
 			const active = session.cell()
@@ -878,7 +879,7 @@ export function useGridEditing<T>({
 			if (columnId === undefined) placeOrigin(rowKey)
 			else session.setOrigin(rowKey, { cell })
 
-			if (session.rows().has(rowKey)) return
+			if (session.openRows().has(rowKey)) return
 
 			session.holdRow({ rowKey, acquired: true })
 

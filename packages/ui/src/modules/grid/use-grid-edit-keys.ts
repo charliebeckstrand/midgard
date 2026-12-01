@@ -103,7 +103,7 @@ export function useGridEditKeys<T>({
 					? session.sessionRow()?.rowKey
 					: rowKeysRef.current[Number(rowIndex)]
 
-			if (rowKey == null || !session.rows().has(rowKey)) return null
+			if (rowKey == null || !session.openRows().has(rowKey)) return null
 
 			const colAttr = ownerUnit(target, table, 'td[data-grid-col]')?.getAttribute('data-grid-col')
 

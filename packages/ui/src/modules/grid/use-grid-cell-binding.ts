@@ -93,7 +93,7 @@ export function useGridCellBinding<T>({
 	// the held row, as a save does.
 	const applyTransition = useCallback(
 		(raw: GridActiveEdit | null, from: SettledCell, request: CellRequest | null) => {
-			const rows = session.rows()
+			const rows = session.openRows()
 
 			const plan = planTransition({
 				from,
@@ -145,7 +145,7 @@ export function useGridCellBinding<T>({
 		(current: SettledCell): SettledCell => {
 			const wait = current.wait
 
-			if (!wait || !session.rows().has(wait.cell.rowKey)) return current
+			if (!wait || !session.openRows().has(wait.cell.rowKey)) return current
 
 			session.holdRow(wait.sessionRow)
 

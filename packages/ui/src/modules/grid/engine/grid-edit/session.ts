@@ -27,7 +27,9 @@ type SeedIntent = GridActiveEdit & { value?: string | number }
 export type GridEditSession = GridActiveEditStore & {
 	/**
 	 * Seats the resolved cell and rows for the cells that render in this pass,
-	 * with no notice. The cells that render in that pass read the new values.
+	 * with no notice. The cells that render in that pass read the new values
+	 * through `get` and `rows`. The event-time reads do not change: React can
+	 * yield before it commits the render, or drop it.
 	 */
 	seat: (cell: GridActiveEdit | null, rows: ReadonlySet<string | number>) => void
 	/**
@@ -54,6 +56,8 @@ export type GridEditSession = GridActiveEditStore & {
 	 * asks for, else the cell of the last commit or uncontrolled move.
 	 */
 	cell: () => GridActiveEdit | null
+	/** The editable rows at event time: the rows of the last commit. */
+	openRows: () => ReadonlySet<string | number>
 	/** Whether the session holds the cell open at event time (see `isCellEditing`). */
 	isOpen: (rowKey: string | number, columnId: string | number) => boolean
 	/** Whether the new-row slot showed at the last commit. */
@@ -131,6 +135,7 @@ export type GridEditSession = GridActiveEditStore & {
  * cell (see `initialSessionRow`). @internal
  */
 export function createEditSession(sessionRow: SessionRow | null): GridEditSession {
+	// The values that the cells read, which a render seats.
 	let coord: GridActiveEdit | null = null
 
 	let told: GridActiveEdit | null = null
@@ -138,6 +143,12 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 	let rows: ReadonlySet<string | number> = EMPTY_SET
 
 	let toldRows: ReadonlySet<string | number> = EMPTY_SET
+
+	// The values that the events read, which only a commit, a move, or an ask
+	// writes.
+	let held: GridActiveEdit | null = null
+
+	let heldRows: ReadonlySet<string | number> = EMPTY_SET
 
 	let shown: string | number | null = null
 
@@ -147,7 +158,7 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 
 	let request: CellRequest | null = null
 
-	let held = sessionRow
+	let heldRow = sessionRow
 
 	let awaiting = false
 
@@ -168,6 +179,8 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 	const tell = (next: GridActiveEdit | null) => {
 		coord = next
 
+		held = next
+
 		if (sameCell(told, next)) return
 
 		told = next
@@ -175,7 +188,7 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 		emit()
 	}
 
-	const cell = () => (request ? request.to : coord)
+	const cell = () => (request ? request.to : held)
 
 	return {
 		subscribe,
@@ -192,6 +205,8 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 			newRowOpen = state.newRowOpen
 
 			rows = state.rows
+
+			heldRows = state.rows
 
 			// A controlled `rows` built again with the same keys renders nothing.
 			const same = sameMembers(toldRows, state.rows)
@@ -220,8 +235,9 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 		},
 
 		cell,
+		openRows: () => heldRows,
 		isOpen: (rowKey, columnId) =>
-			isCellEditing({ rowKey, columnId, editableRows: rows, activeEdit: cell() }),
+			isCellEditing({ rowKey, columnId, editableRows: heldRows, activeEdit: cell() }),
 		newRowOpen: () => newRowOpen,
 
 		ask: (next, exit) => {
@@ -260,12 +276,12 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 			return taken
 		},
 
-		sessionRow: () => held,
+		sessionRow: () => heldRow,
 		holdRow: (row) => {
-			held = row
+			heldRow = row
 		},
 		releaseRow: (rowKey) => {
-			if (held?.rowKey === rowKey) held = null
+			if (heldRow?.rowKey === rowKey) heldRow = null
 		},
 
 		awaitRow: (waits) => {
