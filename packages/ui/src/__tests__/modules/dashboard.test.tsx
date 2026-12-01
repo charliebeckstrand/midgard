@@ -659,6 +659,35 @@ describe('Dashboard', () => {
 		expect(grip).toHaveFocus()
 	})
 
+	it('scrolls the grip of a lifted tile into view after Escape puts it back', async () => {
+		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+
+		renderUI(<SalesBoard editing layout={{ defaultValue: SALES_LAYOUT }} />)
+
+		const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+		act(() => grip.focus())
+
+		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+
+		fireEvent.keyDown(grip, { code: 'ArrowDown', key: 'ArrowDown' })
+
+		await act(() => frames())
+
+		// The step scrolled once, so the count starts after it.
+		scroll.mockClear()
+
+		fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
+
+		await act(() => frames())
+
+		expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' })
+
+		expect(scroll.mock.contexts[0]).toBe(grip)
+
+		expect(grip).toHaveFocus()
+	})
+
 	it('lifts no tile under a lock', () => {
 		const onLayout = vi.fn()
 

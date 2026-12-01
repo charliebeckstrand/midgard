@@ -126,8 +126,16 @@ function useTileLift(id: string, node: RefObject<HTMLElement | null>, movable: b
 	const cancel = () => {
 		const origin = takeOrigin()
 
-		if (origin === null) drop(describe)
-		else returnTile(id, origin)
+		if (origin === null) {
+			drop(describe)
+
+			return
+		}
+
+		returnTile(id, origin)
+
+		// The tile snaps back, and a step can have left the start cell out of view.
+		refocus(id)
 	}
 
 	const run = (action: LiftAction) => {
