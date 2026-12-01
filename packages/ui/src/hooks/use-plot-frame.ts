@@ -37,11 +37,16 @@ import { observeResizeBeforePaint } from '../utilities/observe-resize-before-pai
  * margins from a pixel width and up. An example is a column of labels beside
  * the circle where the width holds it.
  *
+ * A width-derived height (`aspect`, `content`) is a preference. With `cap`, a
+ * parent of definite height can make the box shorter than the preference, and
+ * the drawing then takes the measured height of the box. `aspect-fill` is
+ * always capped, because the figure carries its ratio.
+ *
  * @internal
  */
 export type FrameSizing =
 	| { mode: 'fixed'; height: number }
-	| { mode: 'aspect'; ratio: number }
+	| { mode: 'aspect'; ratio: number; cap?: boolean }
 	| {
 			/**
 			 * The ratio governs the whole figure (plot and legend together) through a
@@ -58,7 +63,7 @@ export type FrameSizing =
 			ratio: number
 	  }
 	| { mode: 'fill' }
-	| { mode: 'content'; hMargin: number; vMargin: number; wide?: FrameStep }
+	| { mode: 'content'; hMargin: number; vMargin: number; wide?: FrameStep; cap?: boolean }
 
 /**
  * The margins of a `content` frame from `from` px wide and up. Below that width
@@ -95,6 +100,13 @@ export type FrameReserve =
 export type ResolvedFrameSizing = {
 	/** The frame's drawing height in px; `0` until the width is measured. */
 	height: number
+	/**
+	 * The height that the policy gives the width, before a cap. It is the same
+	 * as `height` when no parent caps the box. A caller reads it for a decision
+	 * that changes the chrome around the box, because the capped height moves
+	 * with that chrome.
+	 */
+	natural: number
 	/**
 	 * How the plot box reserves its height from its own width through CSS. It is
 	 * `null` under `fixed`, `fill`, and `aspect-fill`.
@@ -141,9 +153,9 @@ export function resolveFrameSizing(
 	boxHeight: number,
 	exact = false,
 ): ResolvedFrameSizing {
-	if (sizing.mode === 'fixed') return { height: sizing.height, reserve: null }
+	if (sizing.mode === 'fixed') return uncapped(sizing.height, null)
 
-	if (sizing.mode === 'fill') return { height: boxHeight, reserve: null }
+	if (sizing.mode === 'fill') return uncapped(boxHeight, null)
 
 	if (sizing.mode === 'aspect-fill') {
 		// The figure's CSS aspect-ratio drives the whole-chart height; the plot
@@ -153,7 +165,7 @@ export function resolveFrameSizing(
 		// collapsing. The browser refines to the measured remainder once it does.
 		const remainder = boxHeight > 0 ? boxHeight : Math.round(width / sizing.ratio)
 
-		return { height: width > 0 ? remainder : 0, reserve: null }
+		return uncapped(width > 0 ? remainder : 0, null)
 	}
 
 	if (sizing.mode === 'content') {
@@ -165,7 +177,7 @@ export function resolveFrameSizing(
 			...(wide && { wide: { from: wide.from, ...contentReserve(wide) } }),
 		}
 
-		if (width <= 0) return { height: 0, reserve }
+		if (width <= 0) return uncapped(0, reserve)
 
 		// height = 2·radius + 2·vMargin and radius = max(0, width/2 − hMargin), so
 		// the box is aspect-ratio 1 shifted by `offset`, floored at `min`. It is
@@ -176,13 +188,37 @@ export function resolveFrameSizing(
 
 		const radius = Math.max(0, width / 2 - fit.hMargin)
 
-		return { height: Math.round(2 * radius + 2 * fit.vMargin), reserve }
+		return capped(Math.round(2 * radius + 2 * fit.vMargin), boxHeight, sizing.cap, reserve)
 	}
 
-	return {
-		height: aspectHeight(width, sizing.ratio, exact),
-		reserve: { mode: 'aspect', ratio: sizing.ratio },
-	}
+	return capped(aspectHeight(width, sizing.ratio, exact), boxHeight, sizing.cap, {
+		mode: 'aspect',
+		ratio: sizing.ratio,
+	})
+}
+
+/** A resolved box that no parent caps. @internal */
+function uncapped(height: number, reserve: FrameReserve | null): ResolvedFrameSizing {
+	return { height, natural: height, reserve }
+}
+
+/**
+ * A resolved width-derived box. With `cap`, a measured box shorter than the
+ * preference by more than the rounding of a pixel gives the drawing height. A
+ * box that is not measured yet (`0`) keeps the preference, so a server render
+ * and a test frame draw from the width alone.
+ *
+ * @internal
+ */
+function capped(
+	natural: number,
+	boxHeight: number,
+	cap: boolean | undefined,
+	reserve: FrameReserve,
+): ResolvedFrameSizing {
+	const height = cap && boxHeight > 0 && boxHeight < natural - 1 ? boxHeight : natural
+
+	return { height, natural, reserve }
 }
 
 /**
@@ -226,9 +262,10 @@ function sameSize(a: FrameSize, b: FrameSize): boolean {
  * measurement, the deterministic path for fixed frames, SSR output, and
  * tests. Otherwise the container's width is measured and the frame fills
  * it. A height is measured only where the policy reads one: the plot box under
- * `fill` and `aspect-fill`, and the container under `fill` too. `fixed`,
- * `aspect`, and `content` heights ignore it, so tracking it would re-render
- * the frame on every resize for a value the policy discards. A frame whose
+ * `fill`, `aspect-fill`, and a capped `aspect` or `content`, and the own box
+ * of the frame under `fill` and `aspect-fill`. `fixed` and an uncapped
+ * `aspect` or `content` ignore it, so tracking it would re-render the frame on
+ * every resize for a value the policy discards. A frame whose
  * size is fully fixed by props observes nothing at all, so a resize never
  * reaches it.
  *
@@ -282,11 +319,14 @@ export function usePlotFrame(
 	ref: PlotFrameRef
 	width: number
 	height: number
+	/** The height that the policy gives the width, before a cap ({@link ResolvedFrameSizing.natural}). */
+	natural: number
 	/**
-	 * The fill frame's own box height, measured from the nearest ancestor marked
-	 * `data-plot-fill-container`. It is the chrome-independent height a tier
-	 * decision can read without the plot's chrome feeding back into it (see the
-	 * chart callers). `0` outside `fill` mode, where no such ancestor is marked.
+	 * The frame's own box height, measured from the nearest ancestor marked
+	 * `data-plot-fill-container`: the box of a `fill` frame, or the figure of an
+	 * `aspect-fill` frame. It is the chrome-independent height a tier decision
+	 * can read without the plot's chrome feeding back into it (see the chart
+	 * callers). `0` in the other modes, where no such ancestor is marked.
 	 */
 	containerHeight: number
 	reserve: FrameReserve | null
@@ -309,15 +349,19 @@ export function usePlotFrame(
 
 	// `fill` and `aspect-fill` both read the height of the plot box. Under
 	// `aspect-fill`, it is the remainder that the aspect-ratio of the figure
-	// leaves once the legend takes its size.
-	const measureHeight = sizing.mode === 'fill' || sizing.mode === 'aspect-fill'
+	// leaves once the legend takes its size. A capped `aspect` or `content` box
+	// reads it too, because a parent can make it shorter than its preference.
+	const cappedReserve =
+		(sizing.mode === 'aspect' || sizing.mode === 'content') && sizing.cap === true
 
-	// Only a free-form fill frame needs the container box measured too: its tier
-	// resolves the spark floor against a height, and the plot's own remainder shifts
-	// with the chrome the tier drops, so read the chrome-independent container
-	// instead. `aspect-fill` resolves that height from the width / ratio, so it never
-	// reads this.
-	const measureContainer = sizing.mode === 'fill'
+	const measureHeight = sizing.mode === 'fill' || sizing.mode === 'aspect-fill' || cappedReserve
+
+	// A free-form fill frame and an aspect-fill frame measure their own box too:
+	// the tier resolves against a height, and the plot's own remainder shifts with
+	// the chrome the tier drops, so read the chrome-independent box instead. The
+	// box of an aspect-fill figure is its `width / ratio`, or less where a parent
+	// of definite height caps it.
+	const measureContainer = sizing.mode === 'fill' || sizing.mode === 'aspect-fill'
 
 	// The size of the plot element. An axis the policy ignores stays 0, so it
 	// never re-renders the frame. A pixel drawing reads whole px. A scaled
@@ -331,10 +375,9 @@ export function usePlotFrame(
 			// remount loop. Skip it; the replacement node measures on attach.
 			if (!el.isConnected) return null
 
-			// The fill frame's own box: the nearest ancestor the frame marks. Its
-			// height is the tile's, held steady as the tier mounts or drops the chrome
-			// inside it, so a tier read off it can't oscillate the way the plot's
-			// chrome-shrunk remainder does.
+			// The frame's own box: the nearest ancestor the frame marks. Its height
+			// holds steady as the tier mounts or drops the chrome inside it, so a tier
+			// read off it can't oscillate the way the plot's chrome-shrunk remainder does.
 			const container = measureContainer
 				? (el.closest<HTMLElement>('[data-plot-fill-container]')?.clientHeight ?? 0)
 				: 0
@@ -445,7 +488,19 @@ export function usePlotFrame(
 	// The explicit width stands until a shared plot has a measurement.
 	const resolvedWidth = width === undefined || (sharedWidth && size.width > 0) ? size.width : width
 
-	const { height, reserve } = resolveFrameSizing(sizing, resolvedWidth, size.height, scaled)
+	const { height, natural, reserve } = resolveFrameSizing(
+		sizing,
+		resolvedWidth,
+		size.height,
+		scaled,
+	)
 
-	return { ref, width: resolvedWidth, height, containerHeight: size.containerHeight, reserve }
+	return {
+		ref,
+		width: resolvedWidth,
+		height,
+		natural,
+		containerHeight: size.containerHeight,
+		reserve,
+	}
 }

@@ -59,7 +59,8 @@ export function chartAspectRatio<Fit extends ChartAspectRatio | undefined>(
  * always wins as a fixed pixel box. Otherwise a live `aspectRatio` derives the
  * height from the width, and with the ratio off (or unparseable) the frame is
  * free-form and fills its container. Density never sets a height, so it can't
- * conflict with the ratio.
+ * conflict with the ratio. A ratio is a preference: a parent of definite height
+ * caps the box, and the drawing takes the height of the capped box.
  *
  * @remarks The plot-only sizing: the ratio governs the drawing box alone. The
  * cartesian charts, the scatter, the pie, and the seat chart measure through
@@ -78,7 +79,7 @@ export function chartFrameSizing(
 
 	const ratio = parseAspectRatio(aspectRatio)
 
-	return ratio === null ? { mode: 'fill' } : { mode: 'aspect', ratio }
+	return ratio === null ? { mode: 'fill' } : { mode: 'aspect', ratio, cap: true }
 }
 
 /**
