@@ -46,7 +46,8 @@ type Item = { node: Node; marks: readonly Mark[] }
  * outer span holds with more, or `''`. `family` is the delimiter of the
  * strong or em span that the walk writes next (see {@link families}).
  * `leading` tells whether the walk is in a span that has written only white
- * space and line breaks.
+ * space and line breaks. `depth` counts the runs that hold the walk, so the
+ * run of the whole textblock is at depth 1.
  *
  * @internal
  */
@@ -61,6 +62,7 @@ type Line = {
 	outer: string
 	family: Family
 	leading: boolean
+	depth: number
 }
 
 /** The delimiter character of a strong or an em span. @internal */
@@ -110,6 +112,7 @@ export function inline(textblock: Node, ranges: RangeMarks | undefined): string 
 		outer: '',
 		family: '*',
 		leading: false,
+		depth: 0,
 	}
 
 	let out = run(items, line)
@@ -256,6 +259,8 @@ function run(items: readonly Item[], line: Line): string {
 
 	line.outer = ''
 
+	line.depth++
+
 	let index = 0
 
 	while (index < items.length) {
@@ -277,6 +282,8 @@ function run(items: readonly Item[], line: Line): string {
 	}
 
 	line.opens = opens
+
+	line.depth--
 
 	return out
 }
@@ -460,21 +467,26 @@ function write(
  * with punctuation and which the reader decodes. A bare URL there takes angle
  * brackets.
  *
+ * A bare URL is in the run of the whole textblock, because a link is the
+ * outermost mark. Thus only that run holds the offsets of {@link Line} URLs.
+ *
  * @param closes - Whether the output ends with a closing delimiter after
  *   punctuation.
  * @internal
  */
 function flank(out: string, written: string, closes: boolean, line: Line): string {
+	const top = line.depth === 1
+
 	let before = out
 
 	if (line.opens && plain(out, line.ranges) !== '') {
-		before = encodeAt(out, lastVisible(out, line.ranges), 0, line)
+		before = encodeAt(out, lastVisible(out, line.ranges), top ? 0 : undefined, line)
 
 		line.opens = false
 	}
 
 	const after = closes
-		? encodeAt(written, firstVisible(written, line.ranges), out.length, line)
+		? encodeAt(written, firstVisible(written, line.ranges), top ? out.length : undefined, line)
 		: written
 
 	return before + after
@@ -485,17 +497,19 @@ function flank(out: string, written: string, closes: boolean, line: Line): strin
  * character of a bare URL stays, and the URL takes angle brackets. A character
  * that is not a word character stays.
  *
- * @param offset - The offset of the text in the output of the textblock.
+ * @param offset - The offset of the text in the output of the textblock, or
+ *   `undefined` in a run that holds no bare URL.
  * @internal
  */
-function encodeAt(text: string, at: number, offset: number, line: Line): string {
+function encodeAt(text: string, at: number, offset: number | undefined, line: Line): string {
 	const point = text.codePointAt(at)
 
 	if (point === undefined || !isWordPoint(point)) return text
 
-	const url = line.urls.find(
-		(each) => offset + at >= each.at && offset + at < each.at + each.url.length,
-	)
+	const url =
+		offset === undefined
+			? undefined
+			: line.urls.find((each) => offset + at >= each.at && offset + at < each.at + each.url.length)
 
 	if (url) {
 		url.angle = true

@@ -584,6 +584,18 @@ describe('wysiwyg markdown', () => {
 				[paragraph(text('https://x.io', link('https://x.io')), text('.b', strong))],
 				'<https://x.io>**.b**',
 			],
+			[
+				'a bare URL before emphasis in strong text',
+				[
+					paragraph(
+						text('https://x.io', link('https://x.io')),
+						text(' '),
+						text('a', strong),
+						text('.b', strong, em),
+					),
+				],
+				'https://x.io **&#97;*.b***',
+			],
 			['strong text before emphasis', [paragraph(text('a', strong), text('b', em))], '**a**_b_'],
 			[
 				'strong text that ends with punctuation before struck text',
