@@ -28,7 +28,7 @@ The repository rules outrank a skill. When a skill disagrees with this file, [CO
 
 ### Before you start
 
-3.1 Start from the docs of the area, not from a search of the code. For `ui`, read [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md): its §4 gives the commands, and its §5 gives the paths. For an app or another package, read its README. In [CONVENTIONS.md](CONVENTIONS.md), read the sections that the change touches, not the whole file.
+3.1 Start from the docs of the area, not from a search of the code. For `ui`, read [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md): its §4 gives the commands, and its §5 gives the paths. For an app or another package, read its README. The sections of [CONVENTIONS.md](CONVENTIONS.md) load by file path from `.claude/rules/conventions/`, so do not read the whole file.
 
 3.2 Before architectural work, work that crosses packages, or a breaking change to a public export, surface the approach for assent.
 

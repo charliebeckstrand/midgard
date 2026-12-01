@@ -149,7 +149,7 @@ jobs:
 
             Review this pull request. The working directory holds its head.
 
-            Read CLAUDE.md, CONVENTIONS.md, and STE.md first. They are the rules of this repository, and a break of a rule is a finding. Also read the README.md of each package or app that the diff touches.
+            Read CLAUDE.md and STE.md first. CONVENTIONS.md is an index of rule files in `.claude/rules/conventions/`, each with the paths that it covers. Read each rule file whose paths match a file that the diff changes. These files are the rules of this repository, and a break of a rule is a finding. Also read the README.md of each package or app that the diff touches.
 
             Get the diff with `gh pr diff` and the title and the description with `gh pr view`. Read a changed file in full when the diff alone does not show the effect of a change.
 

@@ -586,11 +586,19 @@ export function scanWorkspace(server: TypeScriptServer): Break[] {
 }
 
 /**
- * The rule documents at the repository root. Every package follows them, so
- * they carry no debt in rules 6 and 10, and they keep the cadence (CLAUDE.md
+ * The rule documents: the three at the repository root, and the section files
+ * of CONVENTIONS.md in `.claude/rules/conventions`. Every package follows them,
+ * so they carry no debt in rules 6 and 10, and they keep the cadence (CLAUDE.md
  * §2.4). Paths are relative to the repository root.
  */
-export const RULE_DOCUMENTS = ['CLAUDE.md', 'CONVENTIONS.md', 'STE.md']
+export const RULE_DOCUMENTS = [
+	'CLAUDE.md',
+	'CONVENTIONS.md',
+	'STE.md',
+	...readdirSync(join(workspaceRoot, '.claude', 'rules', 'conventions'))
+		.filter((name) => name.endsWith('.md'))
+		.map((name) => `.claude/rules/conventions/${name}`),
+]
 
 /**
  * Every rule 3, rule 6, and rule 10 break and every cadence rule 5 break in one

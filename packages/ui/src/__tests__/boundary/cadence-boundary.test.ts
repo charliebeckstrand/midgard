@@ -31,8 +31,9 @@ import { workspaceRoot } from '../helpers/walk-source'
 //
 //   - Rule 1: one blank line before each numbered clause, and never two blank
 //     lines in a row.
-//   - Rule 3: the numbered sections run 1, 2, 3 with no gap, and the clauses of
-//     section N run N.1, N.2, N.3 with no gap.
+//   - Rule 3: the numbered sections run with no gap from the first section of
+//     the document, and the clauses of section N run N.1, N.2, N.3 with no
+//     gap. A section file of CONVENTIONS starts at its own number.
 //   - Rule 4: each numbered clause ends with sentence punctuation.
 //   - Rule 7: no trailing whitespace, and one newline at the end of the file.
 //
@@ -61,7 +62,9 @@ function cadenceBreaks(file: string, source: string): string[] {
 	const lines = source.replace(/\n$/, '').split('\n')
 
 	let fenced = false
-	let section = 0
+	// A section file of CONVENTIONS opens at its own number, so the first
+	// heading of a document sets the start of the sequence.
+	let section: number | undefined
 	let clause = 0
 
 	lines.forEach((text, index) => {
@@ -80,7 +83,9 @@ function cadenceBreaks(file: string, source: string): string[] {
 		if (heading) {
 			const number = Number(heading[1])
 
-			if (number !== section + 1) report(line, 3, `section ${number} follows section ${section}`)
+			if (section !== undefined && number !== section + 1) {
+				report(line, 3, `section ${number} follows section ${section}`)
+			}
 
 			section = number
 			clause = 0
@@ -95,7 +100,7 @@ function cadenceBreaks(file: string, source: string): string[] {
 		const [major, minor] = [Number(numbered[1]), Number(numbered[2])]
 
 		if (major !== section || minor !== clause + 1) {
-			report(line, 3, `clause ${major}.${minor} follows ${section}.${clause}`)
+			report(line, 3, `clause ${major}.${minor} follows ${section ?? 0}.${clause}`)
 		}
 
 		clause = minor
