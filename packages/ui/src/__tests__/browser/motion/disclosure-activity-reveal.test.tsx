@@ -18,7 +18,8 @@ import { budget } from '../helpers/wall-clock'
  * hidden `<Activity>` holds. When the Activity shows the subtree again, Motion
  * mounts each element again. Without the keep of the hold, Motion set each
  * value back to `initial`, so the panel went to height 0 and played its open
- * again.
+ * again. A tab panel that became current after the mount faded or slid in
+ * again under `mount="active"`, because only a held panel had the keep.
  *
  * Real Motion is necessary: the instant mock removes the motion.
  */
@@ -32,15 +33,15 @@ function Held({ children }: { children: ReactNode }) {
 	return <Activity mode={shown ? 'visible' : 'hidden'}>{children}</Activity>
 }
 
-/** The height of the element on each frame after `during`, for 300 ms. */
-async function heightsAfter(element: () => Element, during: () => void): Promise<number[]> {
-	const heights: number[] = []
+/** The value of `read` on each frame after `during`, for 300 ms. */
+async function framesAfter<T>(read: () => T, during: () => void): Promise<T[]> {
+	const frames: T[] = []
 
 	const end = performance.now() + budget(300)
 
 	const sampled = new Promise<void>((resolve) => {
 		const step = () => {
-			heights.push(Math.round(element().getBoundingClientRect().height))
+			frames.push(read())
 
 			if (performance.now() < end) requestAnimationFrame(step)
 			else resolve()
@@ -53,8 +54,12 @@ async function heightsAfter(element: () => Element, during: () => void): Promise
 
 	await sampled
 
-	return heights
+	return frames
 }
+
+/** The height of the element on each frame after `during`, for 300 ms. */
+const heightsAfter = (element: () => Element, during: () => void) =>
+	framesAfter(() => Math.round(element().getBoundingClientRect().height), during)
 
 /** Waits until the height of the element is `height`. */
 async function settles(element: () => Element, height: number) {
@@ -193,4 +198,51 @@ describe('an open disclosure panel that an Activity shows again (real Motion)', 
 
 		expect(heights.filter((height) => height !== 120)).toEqual([])
 	})
+
+	it.each(['fade', 'slide'] as const)(
+		'keeps a tab panel that became current after the mount at rest under animate=%s',
+		async (animate) => {
+			renderUI(
+				<Held>
+					<Tabs defaultValue="one">
+						<TabList aria-label="Views">
+							<Tab value="one">One</Tab>
+							<Tab value="two">Two</Tab>
+						</TabList>
+						<TabContents animate={animate}>
+							<TabContent value="one">One</TabContent>
+							<TabContent value="two">
+								<div style={{ height: 120 }} />
+							</TabContent>
+						</TabContents>
+					</Tabs>
+				</Held>,
+			)
+
+			const panel = () => getSlot(document, 'tab-content')
+
+			await userEvent.click(screen.getByRole('tab', { name: 'Two' }))
+
+			await waitFor(() =>
+				expect(document.querySelectorAll('[data-slot="tab-content"]')).toHaveLength(1),
+			)
+
+			await waitFor(() => expect(panel().getAnimations()).toHaveLength(0))
+
+			const left = panel().getBoundingClientRect().left
+
+			act(() => show(false))
+
+			await waitFor(() => expect(panel().checkVisibility()).toBe(false))
+
+			// The opacity and the offset from the rest place on each frame after the show.
+			const frames = await framesAfter(
+				() =>
+					`${getComputedStyle(panel()).opacity}@${Math.round(panel().getBoundingClientRect().left - left)}`,
+				() => act(() => show(true)),
+			)
+
+			expect(frames.filter((frame) => frame !== '1@0')).toEqual([])
+		},
+	)
 })

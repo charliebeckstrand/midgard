@@ -16,24 +16,31 @@ export type MountHoldProps = {
 
 /**
  * Applies a {@link MountHoldState} to a panel: a held one is wrapped in `<Activity>`
- * and toggled between `visible` and `hidden`; an unheld one renders bare.
+ * and toggled between `visible` and `hidden`; an unheld one renders without it.
  *
  * @remarks
  * A hidden Activity keeps its subtree in the DOM at `display: none` with state
  * intact, and tears its effects down. It defers its re-renders off the visible
  * commit. They still run, just at a lower priority once the visible work has
- * landed. When the Activity shows the panel again, each Motion element in it
- * keeps the values that it had. Thus an open panel in it does not play its open
- * again. Presence is the caller's to gate. Render nothing when
+ * landed.
+ *
+ * Under each policy, each Motion element in the panel keeps the values that it
+ * had when an `<Activity>` or a Suspense boundary shows it again
+ * ({@link MountKeepValues}). The boundary can be the Activity of the hold or one
+ * of the consumer. Thus an open or current panel does not play its entrance
+ * again.
+ *
+ * Presence is the caller's to gate. Render nothing when
  * {@link MountHoldState.present} is false, rather than passing an absent panel here.
- * A policy that unmounts then costs no wrapper at all.
  */
 export function MountHold({ hold, name, children }: MountHoldProps) {
-	if (!hold.held) return children
+	const panel = <MountKeepValues>{children}</MountKeepValues>
+
+	if (!hold.held) return panel
 
 	return (
 		<Activity mode={hold.hidden ? 'hidden' : 'visible'} name={name}>
-			<MountKeepValues>{children}</MountKeepValues>
+			{panel}
 		</Activity>
 	)
 }
