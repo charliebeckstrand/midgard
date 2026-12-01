@@ -1,6 +1,7 @@
 import { cn } from '../../../core/cn'
 import type { FrameSizing, FrameStep } from '../../../hooks/use-plot-frame'
 import type { ChartColorSlot } from '../../../recipes/kata/chart'
+import { sameMembers } from '../../../utilities/same-elements'
 import type { SlotPaint } from '../engine/chart-color/paint'
 import { type ChartAspectRatio, chartFrameSizing } from '../engine/chart-frame/sizing'
 import type { ChartLegendItem } from '../engine/chart-legend/legend'
@@ -84,6 +85,19 @@ export function drawnSelection(
 	drawn: ReadonlySet<number>,
 ): ReadonlySet<number> | null {
 	return selected && new Set([...selected].filter((index) => drawn.has(index)))
+}
+
+/**
+ * Whether two held selections hold the same slices. Two `null` selections are
+ * the same, and `null` differs from each set.
+ *
+ * @internal
+ */
+export function sameSelection(
+	a: ReadonlySet<number> | null,
+	b: ReadonlySet<number> | null,
+): boolean {
+	return a === b || (a !== null && b !== null && sameMembers(a, b))
 }
 
 /**

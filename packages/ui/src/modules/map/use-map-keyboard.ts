@@ -12,6 +12,7 @@ import {
 	useSyncExternalStore,
 } from 'react'
 import { announce } from '../../core/announcer'
+import { usePlotPickSpeech } from '../../hooks/use-plot-pick-speech'
 import { type PlotTabStopProps, usePlotTabStop } from '../../hooks/use-plot-tab-stop'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
@@ -29,7 +30,6 @@ import { frameToClient } from './engine/map-projection/frame'
 import { type MapZoomKey, mapZoomKey } from './engine/map-zoom/gesture'
 import { applyTransform, MAP_FIT_TRANSFORM, type MapTransform } from './engine/map-zoom/transform'
 import type { MapPoint2D } from './engine/types'
-import { mapUnselectedStopMessage } from './map-messages'
 import { type MapZoomCursor, zoomByKey } from './use-map-zoom'
 
 /**
@@ -324,36 +324,12 @@ export function useMapKeyboard({
 		if (text) announce(text)
 	}
 
-	// The stop of the last pick and its selected state before the pick. The
-	// caller echoes a pick into the selection in its own render, so the change
-	// shows up in a later render, not in the key handler.
-	const pick = useRef<{ key: string; was: boolean } | null>(null)
-
+	// Speaks the result of a pick once the caller echoes it into the selection.
 	const heldKey = held === null ? null : stopKey(held)
 
-	useEffect(() => {
-		const last = pick.current
-
-		if (last === null) return
-
-		if (held === null || heldKey !== last.key) {
-			pick.current = null
-
-			return
-		}
-
-		const now = selected(held)
-
-		if (now === last.was) return
-
-		pick.current = null
-
-		const readout = describe(held)
-
-		if (!readout) return
-
-		announce(now ? readout : intl.formatMessage(mapUnselectedStopMessage, { readout }))
-	})
+	const armPick = usePlotPickSpeech(heldKey, held !== null && selected(held), () =>
+		held === null ? null : describe(held),
+	)
 
 	const { leave, onBlur: exit } = usePlotTabStop(cursor !== null, () => show(null))
 
@@ -465,7 +441,7 @@ export function useMapKeyboard({
 
 			event.preventDefault()
 
-			pick.current = { key: stopKey(held), was: selected(held) }
+			armPick()
 
 			activate(held, KEY_PRESS)
 

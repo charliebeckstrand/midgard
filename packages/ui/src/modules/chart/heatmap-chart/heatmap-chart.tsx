@@ -1,6 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
+import { useMemo } from 'react'
 import { useMeasuredWidth } from '../../../hooks/use-measured-width'
 import { useStableEvent } from '../../../hooks/use-stable-event'
 import { ChartAxis } from '../engine/chart-axes/axis'
@@ -151,6 +152,10 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 
 	const selected = cellIndex(matrix.columns, matrix.rows, selectedCell)
 
+	// The selected cell as the frame's held selection, so the keyboard cursor
+	// says "selected" on it and speaks a pick.
+	const selectedCells = useMemo(() => (selected === null ? null : new Set([selected])), [selected])
+
 	// The pointer reports a cell by its row-major index. A click names the cell by
 	// its two band labels and its matrix position.
 	const reportCell = useStableEvent((index: number, press: ChartPress) => {
@@ -234,6 +239,7 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 				describePoint={describeCell}
 				nameMark={nameCell}
 				onActivate={onCellClick ? reportCell : undefined}
+				selected={selectedCells}
 				className={className}
 				contextMenu={contextMenu}
 				fullscreen={<HeatmapChart {...props} />}

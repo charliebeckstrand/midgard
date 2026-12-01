@@ -16,7 +16,10 @@ import {
 import { announce } from '../../../../core/announcer'
 import { cn } from '../../../../core/cn'
 import type { FrameReserve } from '../../../../hooks/use-plot-frame'
+import { selectedText, usePlotPickSpeech } from '../../../../hooks/use-plot-pick-speech'
 import type { PlotTabStopProps } from '../../../../hooks/use-plot-tab-stop'
+import { useIntl } from '../../../../primitives/intl/context'
+import type { IntlShape } from '../../../../primitives/intl/types'
 import { k } from '../../../../recipes/kata/chart'
 import type { AccessibleName } from '../../../../types/accessible-name'
 import { createValueStore } from '../../../../utilities/emitter'
@@ -50,7 +53,11 @@ import {
 	sameTarget,
 } from '../context'
 import type { ChartPress, ChartReadoutNote, ChartReadoutSource } from '../types'
-import { type ChartFocusTargets, useChartKeyboard } from '../use-chart-keyboard'
+import {
+	type ChartCursorPoint,
+	type ChartFocusTargets,
+	useChartKeyboard,
+} from '../use-chart-keyboard'
 
 /** The stable no-op the keyboard takes when its stops name no single series. @internal */
 function ignoreActiveSeries(_series: number | null): void {}
@@ -428,8 +435,12 @@ export type ChartFrameProps = AccessibleName & {
 	 */
 	onActivate?: (index: number, press: ChartPress, stop: number) => void
 	/**
-	 * The data indices of the held category selection, or `null`. Their marks keep
-	 * full strength and the others recede, until a hover takes the emphasis.
+	 * The hover indices of the held selection, or `null`. Marks that read the mark
+	 * emphasis keep full strength on these and recede elsewhere, until a hover
+	 * takes the emphasis. The keyboard cursor says "selected" on a stop at one of
+	 * these, and speaks the new state after Enter or Space picks it. Where the
+	 * stops index {@link readout}'s categories (no {@link describePoint}), the
+	 * data table also names the row of each one "selected".
 	 */
 	selected?: ReadonlySet<number> | null
 	/**
@@ -486,6 +497,89 @@ export type ChartFrameProps = AccessibleName & {
 	prepaint?: ReactNode
 	/** The SVG content: axes, gridlines, marks, and the hit layer. */
 	children: ReactNode
+}
+
+/**
+ * The text of the point at a keyboard stop: its readout, which says "selected"
+ * where the chart holds the point selected. A chart that gives `describePoint`
+ * names the point through it. Else the text is the readout at the hover index
+ * of the stop.
+ *
+ * @internal
+ */
+function pointText(
+	intl: IntlShape,
+	selected: ReadonlySet<number> | null,
+	describePoint: ChartFrameProps['describePoint'],
+	readout: ChartReadoutSource | null,
+	order: number[] | undefined,
+): (index: number, series: number | null, stop: number) => string | null {
+	return (index, series, stop) => {
+		const text = describePoint
+			? describePoint(index, series, stop)
+			: readout && describeReadout(readout(), index, series, order)
+
+		return text && selectedText(intl, text, selected?.has(index) === true)
+	}
+}
+
+/**
+ * The click callback that Enter and Space fire, which arms the pick speech
+ * first, or `undefined` for a chart with no click callback. The keys then stay
+ * with the browser.
+ *
+ * @internal
+ */
+function pickActivation(
+	onActivate: ChartFrameProps['onActivate'],
+	arm: () => void,
+): ChartFrameProps['onActivate'] {
+	return (
+		onActivate &&
+		((index, press, stop) => {
+			arm()
+
+			onActivate(index, press, stop)
+		})
+	)
+}
+
+/**
+ * The rows of the data table that a held selection names. The table has one row
+ * for each category of the readout. The stops index those categories unless the
+ * chart names its points through `describePoint`, so the selection names rows
+ * only then.
+ *
+ * @internal
+ */
+function tableSelection(
+	selected: ReadonlySet<number> | null,
+	describePoint: ChartFrameProps['describePoint'],
+): ReadonlySet<number> | null {
+	return describePoint ? null : selected
+}
+
+/**
+ * Speaks a keyboard pick on the chart. Enter and Space pick the point under the
+ * cursor through the click callback, and the chart echoes the pick into its
+ * `selected` in a later render. That render speaks the new state of the point.
+ *
+ * @param point - The data point under the keyboard cursor, or `null` off a point.
+ * @param selected - The hover indices of the held selection, or `null`.
+ * @param describe - The text of the point at a stop, with its selected state.
+ * @returns `arm`, which the frame calls just before it fires the click callback.
+ * @internal
+ */
+function useChartPickSpeech(
+	point: ChartCursorPoint | null,
+	selected: ReadonlySet<number> | null,
+	describe: (index: number, series: number | null, stop: number) => string | null,
+): () => void {
+	return usePlotPickSpeech(
+		point && `${point.index}:${point.series}:${point.stop}`,
+		point !== null && selected?.has(point.index) === true,
+		() => point && describe(point.index, point.series, point.stop),
+	)
 }
 
 /**
@@ -550,6 +644,8 @@ export function ChartFrame({
 
 	const rootRefs = useComposedRefs(rootRef, textHostRef)
 
+	const intl = useIntl()
+
 	// The hover lives in a store the frame makes once. A pointer move then renders
 	// only the readers that subscribe to it (tooltip, crosshair, hit layers), and
 	// not the frame, its header, its legend, or its context menu.
@@ -607,13 +703,13 @@ export function ChartFrame({
 	// keeps the caller's `tooltip`.
 	const tooltipShown = tooltip && !spark
 
+	const describeRead = pointText(intl, selected, describePoint, readout, readoutOrder)
+
 	// The tooltip is `aria-hidden`, so a key that moves the cursor onto a point
-	// also speaks the readout of that point through the shared polite live
-	// region. A pointer move speaks nothing.
+	// also speaks the text of that point through the shared polite live region. A
+	// pointer move speaks nothing.
 	const announceRead = (index: number, series: number | null, stop: number) => {
-		const text = describePoint
-			? describePoint(index, series, stop)
-			: readout && describeReadout(readout(), index, series, readoutOrder)
+		const text = describeRead(index, series, stop)
 
 		if (text) announce(text)
 	}
@@ -626,11 +722,18 @@ export function ChartFrame({
 		if (text) announce(text)
 	}
 
+	// The arm is read at the key press, after the keyboard below gives the point.
+	const activatePick = pickActivation(onActivate, () => armPick())
+
 	// Arrow-key navigation over the value points and reference lines, driving the
 	// same hover the pointer does: a tab stop only where a readout can answer it.
 	// A click callback keeps the stop with the tooltip off, so Enter and Space fire
 	// what a click fires. The live region then names the point alone.
-	const { tabStop: keyboard, reference: activeReference } = useChartKeyboard(
+	const {
+		tabStop: keyboard,
+		reference: activeReference,
+		point: cursorPoint,
+	} = useChartKeyboard(
 		focus,
 		orientation ?? 'vertical',
 		readout !== null && keyboardAnswers(tooltipShown, onActivate !== undefined, spark),
@@ -638,8 +741,10 @@ export function ChartFrame({
 		keyboardEmphasis ? setSeriesFocus : ignoreActiveSeries,
 		announceRead,
 		announceReference,
-		onActivate,
+		activatePick,
 	)
+
+	const armPick = useChartPickSpeech(cursorPoint, selected, describeRead)
 
 	// The rules recede to an emphasis: the rules that the pointer emphasizes (none
 	// for a pointer on the data alone), else the rule of a pointed legend chip,
@@ -859,6 +964,7 @@ export function ChartFrame({
 			{readout && (
 				<ChartTable
 					readout={readout}
+					selected={tableSelection(selected, describePoint)}
 					label={plotName(label)['aria-label']}
 					labelledBy={plotName(label)['aria-labelledby']}
 				/>

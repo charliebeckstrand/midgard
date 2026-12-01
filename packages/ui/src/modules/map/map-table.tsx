@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react'
+import { selectedText } from '../../hooks/use-plot-pick-speech'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
 import { rangeKeys } from '../../utilities/range-keys'
@@ -8,7 +9,7 @@ import { markRows } from './engine/map-overlay/readout'
 import { selectedMarkRows } from './engine/map-overlay/selection'
 import type { MapCategoryMeta } from './engine/map-region/category'
 import type { MapOverlaySelection } from './engine/types'
-import { mapMessages, mapSelectedStopMessage } from './map-messages'
+import { mapMessages } from './map-messages'
 
 /** Props for {@link MapTable}. @internal */
 export type MapTableProps = {
@@ -49,7 +50,7 @@ export type MapTableProps = {
 function rowName(intl: IntlShape, name: string | undefined, picked: boolean): string {
 	const text = name || READOUT_GAP
 
-	return picked ? intl.formatMessage(mapSelectedStopMessage, { readout: text }) : text
+	return selectedText(intl, text, picked)
 }
 
 /** Props for {@link MapTableRow}: the resolved text of one row. @internal */

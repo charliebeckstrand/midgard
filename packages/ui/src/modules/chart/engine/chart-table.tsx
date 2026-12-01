@@ -1,4 +1,6 @@
 import { memo, useDeferredValue } from 'react'
+import { selectedText } from '../../../hooks/use-plot-pick-speech'
+import { useIntl } from '../../../primitives/intl/context'
 import { rangeKeys } from '../../../utilities/range-keys'
 import type { ChartReadoutSource } from './types'
 
@@ -9,6 +11,11 @@ export type ChartTableProps = {
 	label?: string
 	/** The `aria-labelledby` of the plot. The table takes it when it has no `label`. */
 	labelledBy?: string
+	/**
+	 * The category indices of the held selection, or `null`. The header of each of
+	 * these rows says "selected".
+	 */
+	selected?: ReadonlySet<number> | null
 }
 
 /**
@@ -16,7 +23,8 @@ export type ChartTableProps = {
  * plain markup, outside the `role="img"` region. Assistive tech gets full
  * value parity without the pointer, so the tooltip stays an enhancement. The
  * name of the plot also names the table, so a user who moves from table to
- * table knows which chart a table is for.
+ * table knows which chart a table is for. The header of a row that the chart
+ * holds selected says "selected", as the keyboard cursor does on its stop.
  *
  * The table holds one row for each datum, so at large row counts building and
  * committing it costs the most. Nothing visual waits on it, and assistive tech
@@ -30,19 +38,29 @@ export type ChartTableProps = {
  *
  * @internal
  */
-export function ChartTable({ readout, label, labelledBy }: ChartTableProps) {
+export function ChartTable({ readout, label, labelledBy, selected = null }: ChartTableProps) {
 	const deferred = useDeferredValue(readout, null)
 
-	return deferred && <ChartTableBody readout={deferred} label={label} labelledBy={labelledBy} />
+	return (
+		deferred && (
+			<ChartTableBody
+				readout={deferred}
+				label={label}
+				labelledBy={labelledBy}
+				selected={selected}
+			/>
+		)
+	)
 }
 
 /**
  * The deferred body of {@link ChartTable}. It materializes the readout thunk and
  * warms the cache that the tooltip shares.
  *
- * It is memoized on the thunk. A frame render (a mark crossing, a legend or
- * reference emphasis) keeps the identity of the thunk, so the table holds. It
- * renders again only when its host gives a new readout.
+ * It is memoized on the thunk and the selection. A frame render (a mark
+ * crossing, a legend or reference emphasis) keeps the identity of both, so the
+ * table holds. It renders again only when its host gives a new readout or a new
+ * selection.
  *
  * @internal
  */
@@ -50,7 +68,10 @@ const ChartTableBody = memo(function ChartTableBody({
 	readout: source,
 	label,
 	labelledBy,
+	selected,
 }: ChartTableProps) {
+	const intl = useIntl()
+
 	const readout = source()
 
 	if (readout === null) return null
@@ -79,7 +100,9 @@ const ChartTableBody = memo(function ChartTableBody({
 				<tbody>
 					{rangeKeys(readout.categories.length, 'category').map((key, index) => (
 						<tr key={key}>
-							<th scope="row">{readout.categories[index]}</th>
+							<th scope="row">
+								{selectedText(intl, readout.categories[index] ?? '', selected?.has(index) === true)}
+							</th>
 
 							{readout.rows.map((row, column) => (
 								<td key={row.index ?? column}>{row.values[index]}</td>

@@ -1487,14 +1487,6 @@
 		"defaultMessage": "Route",
 		"description": "The value cell of the data table of a map for a route that the map gives no detail for."
 	},
-	"ui.map.selectedStop": {
-		"defaultMessage": "{readout}, selected",
-		"description": "The text of a region or a mark of a map that the map holds selected. A screen reader hears it as the keyboard cursor moves onto it or a pick selects it, such as \"Ohio, 12 stores, selected\". It also names the row of the data table, such as \"Ohio, selected\"."
-	},
-	"ui.map.unselectedStop": {
-		"defaultMessage": "{readout}, not selected",
-		"description": "What a screen reader hears after a pick on a map removes a region or a mark from the selection, such as \"Ohio, 12 stores, not selected\"."
-	},
 	"ui.map.zoom": {
 		"defaultMessage": "Zoom {scale, number, percent}",
 		"description": "Spoken when a key or a zoom button zooms a map in or out, with the zoom as a percent of the fit, such as \"Zoom 150%\"."
@@ -1814,6 +1806,14 @@
 	"ui.pivotTable.total": {
 		"defaultMessage": "Total",
 		"description": "The header of the column and of the row that hold the totals of a pivot table."
+	},
+	"ui.plot.selected": {
+		"defaultMessage": "{readout}, selected",
+		"description": "The text of a mark of a chart or a map that the plot holds selected. A screen reader hears it as the keyboard cursor moves onto it or a pick selects it, such as \"Ohio, 12 stores, selected\". It also names the row of the data table, such as \"Ohio, selected\"."
+	},
+	"ui.plot.unselected": {
+		"defaultMessage": "{readout}, not selected",
+		"description": "What a screen reader hears after a pick on a chart or a map removes a mark from the selection, such as \"Ohio, 12 stores, not selected\"."
 	},
 	"ui.progress.segment": {
 		"defaultMessage": "{label} {value}",

@@ -40,6 +40,7 @@ import {
 	donutCenterStyle,
 	drawnSelection,
 	resolveLabels,
+	sameSelection,
 	sectorFrameSizing,
 	sectorLegendItems,
 	sectorReadout,
@@ -311,7 +312,12 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	// The held selection keys off the same label that a slice click reports. It
 	// keeps only the rows that draw a slice, for the same reason as the emphasis:
 	// a selection of sliceless rows alone would recede every real slice.
-	const selectedSlices = drawnSelection(selectedIndices(sliceLabels, selectedCategories), drawn)
+	// It is held while its members stay the same, so the frame and its table do
+	// not render again for a new set of the same slices.
+	const selectedSlices = useStableValue(
+		drawnSelection(selectedIndices(sliceLabels, selectedCategories), drawn),
+		sameSelection,
+	)
 
 	const calloutItems =
 		drawCallouts && radius > 0
@@ -472,6 +478,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 			focus={{ points: focusPoints, series: focusSeries, categoryArrows: true }}
 			keyboardEmphasis
 			onActivate={activateSlice}
+			selected={selectedSlices}
 			className={className}
 			overlay={
 				innerRatio > 0 && children ? (
