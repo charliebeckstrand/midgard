@@ -9,9 +9,6 @@ import { useWysiwyg } from './context'
 import type { WysiwygAction } from './types'
 import { shortcutAria, wysiwygActions } from './wysiwyg-actions'
 
-/** The server render has no editor, so no action is on. @internal */
-const serverInactive = () => false
-
 /** The server render has no editor, so each action can run. @internal */
 const serverOpen = () => true
 
@@ -30,7 +27,7 @@ type WysiwygActionButtonProps = { action: WysiwygAction } & Omit<
  * on while each text block of the selection is a heading of that level, and a
  * press when it is on makes the blocks paragraphs. A heading level that the
  * selection cannot take, such as in the first block of a list item, is
- * disabled. Before the editor loads, the markup of the field gives the level.
+ * disabled. Before the editor loads, the markup of the field gives the state.
  * The link button opens a dialog, so it is not a toggle, and the `onClick` of
  * the caller handles the press. Link is on while the selection is in a link.
  *
@@ -44,14 +41,21 @@ type WysiwygActionButtonProps = { action: WysiwygAction } & Omit<
  * @internal
  */
 export function WysiwygActionButton({ action, onClick, ...props }: WysiwygActionButtonProps) {
-	const { locked, subscribe, isActive, run, canRun } = useWysiwyg()
+	const { locked, subscribe, isActive, isActiveAtStart, run, canRun } = useWysiwyg()
 
 	const intl = useIntl()
 
 	// The server render and the hydration render name the keys of an Apple platform.
 	const apple = useApplePlatform()
 
-	const active = useSyncExternalStore(subscribe, () => isActive(action), serverInactive)
+	// The server render and the hydration render have no editor and no
+	// selection, so they show the state at the start of the doc, where the
+	// editor puts its caret.
+	const active = useSyncExternalStore(
+		subscribe,
+		() => isActive(action),
+		() => isActiveAtStart(action),
+	)
 
 	const { message, icon, shortcut, level } = wysiwygActions[action]
 

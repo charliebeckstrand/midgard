@@ -3,7 +3,7 @@ import { isApplePlatform } from '../../utilities/apple-platform'
 import { createEmitter } from '../../utilities/emitter'
 import { isComposing } from '../../utilities/is-composing'
 import { LEAF } from './engine/wysiwyg-dom'
-import type { WysiwygHeadingLevel, WysiwygToggleAction } from './types'
+import type { WysiwygToggleAction } from './types'
 import { formatAction, WYSIWYG_SHORTCUTS } from './wysiwyg-actions'
 import type { WysiwygEditor } from './wysiwyg-editor'
 
@@ -80,7 +80,7 @@ type DomPoint = { node: Node; offset: number }
 const TEXT_BLOCK = 'p, h1, h2, h3, h4, h5, h6, pre:not([data-raw]) > code'
 
 /** The content element of each text block of `root`, in its order. @internal */
-function textBlocks(root: Element): Element[] {
+export function textBlocks(root: Element): Element[] {
 	return [...root.querySelectorAll(TEXT_BLOCK)].filter((block) => !block.closest('[data-raw]'))
 }
 
@@ -102,45 +102,20 @@ function findTextBlock(root: Element, node: Node): Element | null {
 }
 
 /**
- * The heading level that the text blocks of the selection in the markup
- * have, as `headingLevel` of the engine gives it for the doc. When the
- * selection is not in the markup, the first text block gives the level, as
- * the editor puts its selection at the start of the doc. A paragraph is `0`,
- * a heading of level 1 to 3 is its level, and each other text block gives
- * `null`, as do blocks that do not all have the same level.
+ * A leaf of the text of a block ({@link readBlock}): a text node, or a line
+ * break or an inline atom, which is one {@link LEAF} and has no `text`. It
+ * spans `start` to `end` in the text of the block.
  *
  * @internal
  */
-export function staticHeadingLevel(root: Element): WysiwygHeadingLevel | null {
-	const blocks = textBlocks(root)
+type WysiwygMarkupLeaf = { node: Node; text: string | null; start: number; end: number }
 
-	const selection = root.ownerDocument.getSelection()
-
-	const range = selection?.rangeCount ? selection.getRangeAt(0) : null
-
-	const selected =
-		range && root.contains(range.commonAncestorContainer)
-			? blocks.filter((block) => range.intersectsNode(block))
-			: []
-
-	const [first = 0, ...rest] = (selected.length > 0 ? selected : blocks.slice(0, 1)).map(
-		(block) => {
-			if (block.tagName === 'P') return 0
-
-			const level = /^H([1-3])$/.exec(block.tagName)?.[1]
-
-			return level === undefined ? null : (Number(level) as WysiwygHeadingLevel)
-		},
-	)
-
-	return first !== null && rest.every((level) => level === first) ? first : null
-}
-
-/** The state of {@link readBlock}: the text so far, and the offset of each point that it found. @internal */
+/** The state of {@link readBlock}: the text so far, its leaves, and the offset of each point that it found. @internal */
 type BlockRead = {
 	content: Element
 	points: readonly DomPoint[]
 	text: string
+	leaves: WysiwygMarkupLeaf[]
 	offsets: (number | null)[]
 }
 
@@ -153,15 +128,30 @@ type BlockRead = {
  *
  * @internal
  */
-function readBlock(
+export function readBlock(
 	content: Element,
 	points: readonly DomPoint[] = [],
-): { text: string; offsets: (number | null)[] } {
-	const read: BlockRead = { content, points, text: '', offsets: points.map(() => null) }
+): { text: string; leaves: readonly WysiwygMarkupLeaf[]; offsets: (number | null)[] } {
+	const read: BlockRead = {
+		content,
+		points,
+		text: '',
+		leaves: [],
+		offsets: points.map(() => null),
+	}
 
 	readChildren(read, content)
 
-	return { text: read.text, offsets: read.offsets }
+	return { text: read.text, leaves: read.leaves, offsets: read.offsets }
+}
+
+/** Adds a leaf to the text of the block: the text of a text node, or a {@link LEAF}. @internal */
+function addLeaf(read: BlockRead, node: Node, text: string | null): void {
+	const start = read.text.length
+
+	read.text += text ?? LEAF
+
+	read.leaves.push({ node, text, start, end: read.text.length })
 }
 
 /** Sets the offset of each point not yet found that `findOffset` places. @internal */
@@ -195,7 +185,7 @@ function readChild(read: BlockRead, parent: Node, child: Node): void {
 	if (child.nodeType === child.TEXT_NODE) {
 		placePoints(read, (point) => (point.node === child ? read.text.length + point.offset : null))
 
-		read.text += child.nodeValue ?? ''
+		addLeaf(read, child, child.nodeValue ?? '')
 
 		return
 	}
@@ -203,7 +193,7 @@ function readChild(read: BlockRead, parent: Node, child: Node): void {
 	if (!(child instanceof Element)) return
 
 	if (child.localName === 'br') {
-		if (parent !== read.content || child !== read.content.lastChild) read.text += LEAF
+		if (parent !== read.content || child !== read.content.lastChild) addLeaf(read, child, null)
 
 		return
 	}
@@ -211,7 +201,7 @@ function readChild(read: BlockRead, parent: Node, child: Node): void {
 	if (child.hasAttribute('data-raw')) {
 		placePoints(read, (point) => (child.contains(point.node) ? read.text.length : null))
 
-		read.text += LEAF
+		addLeaf(read, child, null)
 
 		return
 	}
@@ -220,7 +210,7 @@ function readChild(read: BlockRead, parent: Node, child: Node): void {
 }
 
 /** The DOM selection in `root` as points of its text blocks ({@link WysiwygEarlyPoint}). @internal */
-function readSelection(root: Element, blocks = textBlocks(root)): WysiwygEarlySelection {
+export function readSelection(root: Element, blocks = textBlocks(root)): WysiwygEarlySelection {
 	const selection = root.ownerDocument.getSelection()
 
 	const point = (node: Node | null | undefined, offset: number): WysiwygEarlyPoint | null => {

@@ -166,7 +166,9 @@ describe('Wysiwyg', () => {
 
 		expect(bold).not.toHaveAttribute('aria-disabled')
 
-		expect(bold).toBeUnpressed()
+		// The markup gives the state of the caret that the editor puts at the
+		// start, in the bold text.
+		expect(bold).toBePressed()
 
 		// The focus of the markup loads the editor at once.
 		act(() => field.focus())
@@ -180,7 +182,7 @@ describe('Wysiwyg', () => {
 
 		expect(editor).toHaveTextContent('Launch')
 
-		// The caret starts in the bold text.
+		// The caret starts in the bold text, so the button stays on.
 		await waitFor(() => expect(bold).toBePressed())
 	})
 
@@ -826,7 +828,7 @@ describe('WysiwygToolbar', () => {
 
 		await loadEditor()
 
-		// The caret starts in the bold text.
+		// The caret starts in the bold text, so the button stays on.
 		await waitFor(() => expect(bold).toBePressed())
 
 		expect(screen.getByRole('button', { name: 'Italic' })).toBeUnpressed()

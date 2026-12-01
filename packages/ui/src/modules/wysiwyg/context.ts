@@ -25,9 +25,16 @@ export type WysiwygContextValue = {
 	subscribe: (listener: () => void) => () => void
 	/**
 	 * Whether an action is on at the selection. Before the editor loads, the
-	 * markup of the field gives the heading level, and no other action is on.
+	 * markup of the field and its selection give the state, as the editor gives
+	 * it when it loads.
 	 */
 	isActive: (action: WysiwygAction) => boolean
+	/**
+	 * Whether an action is on at the start of the doc of the value, where the
+	 * editor puts its caret. The server render and the hydration render have
+	 * no markup to read, so they read this.
+	 */
+	isActiveAtStart: (action: WysiwygAction) => boolean
 	/**
 	 * Runs a toggle action on the selection. Before the editor loads, it starts
 	 * the load, and the action runs when the editor comes.
