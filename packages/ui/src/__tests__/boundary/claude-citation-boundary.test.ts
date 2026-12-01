@@ -41,7 +41,10 @@ function files(dir: string, keep: (file: string) => boolean): string[] {
 	return found
 }
 
-/** The root Markdown, the workflows, the agent files, the apps, and the packages. */
+/**
+ * The root Markdown, the commitlint config, the workflows, the agent files, the
+ * hooks, the apps, and the packages.
+ */
 function scannedFiles(): string[] {
 	const root = readdirSync(workspaceRoot)
 		.filter((name) => name.endsWith('.md') && name !== 'CLAUDE.md')
@@ -51,9 +54,11 @@ function scannedFiles(): string[] {
 
 	return [
 		...root,
+		join(workspaceRoot, 'commitlint.config.mjs'),
 		...files(join(workspaceRoot, '.github', 'workflows'), isSource),
 		...files(join(workspaceRoot, '.claude', 'agents'), isSource),
 		...files(join(workspaceRoot, '.claude', 'commands'), isSource),
+		...files(join(workspaceRoot, '.claude', 'hooks'), (file) => file.endsWith('.sh')),
 		...files(join(workspaceRoot, 'apps'), isSource),
 		...files(join(workspaceRoot, 'packages'), isSource),
 	]

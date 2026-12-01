@@ -14,7 +14,7 @@ agent_id=$(printf '%s' "$input" | jq -r '.agent_id // empty')
 [ -z "$command" ] && exit 0
 
 block() {
-	printf 'Blocked by CLAUDE.md %s\n' "$1" >&2
+	printf 'Blocked by %s\n' "$1" >&2
 	exit 2
 }
 
@@ -32,7 +32,7 @@ code=$(printf '%s\n' "$command" | awk -v q="'" '
 		}
 	}' | sed -E "s/'[^']*'//g; s/\"([^\"\\\\]|\\\\.)*\"//g")
 
-hooks_rule='§4.3: never bypass the hooks. If the pre-push gate is slow, run `git push` with a ten-minute timeout.'
+hooks_rule='CLAUDE.md §4.3: never bypass the hooks. If the pre-push gate is slow, run `git push` with a ten-minute timeout.'
 
 # An exported variable turns off the hooks for each later segment, so this
 # pattern applies to the full command.
@@ -84,18 +84,18 @@ while IFS= read -r segment; do
 		push)
 			for arg in "${rest[@]}"; do
 				if [ "$arg" = --force ] || [[ $arg =~ ^-[[:alpha:]]*f ]] || [[ $arg == +* ]]; then
-					block '§4.4: never force-push a shared branch. Merge the base branch in. `--force-with-lease` is permitted when the branch holds only your own work.'
+					block 'CLAUDE.md §4.4: never force-push a shared branch. Merge the base branch in. `--force-with-lease` is permitted when the branch holds only your own work.'
 				fi
 			done
 			;;
 		esac
 
 		if [ -n "$agent_id" ] && { [ "$subcommand" = commit ] || [ "$subcommand" = push ]; }; then
-			block '§3.6: a subagent does not commit or push, because the hooks run the gate, and two gates at once run out of memory. Report the change to the main session.'
+			block 'CLAUDE.md §3.6: a subagent does not commit or push, because the hooks run the gate, and two gates at once run out of memory. Report the change to the main session.'
 		fi
 		;;
 	biome | knip)
-		block '§3.8: do not run Biome, check-types, or Knip alone. `pnpm check` runs them, and a hook runs Biome on each file that you edit.'
+		block 'CLAUDE.md §3.8: do not run Biome, check-types, or Knip alone. `pnpm check` runs them, and a hook runs Biome on each file that you edit.'
 		;;
 	pnpm | npx | yarn | turbo)
 		# Find the script or the binary that the runner starts. `turbo run`
@@ -123,11 +123,11 @@ while IFS= read -r segment; do
 		for name in "${names[@]}"; do
 			case "$name" in
 			biome | knip | lint | lint:fix | check-types)
-				block '§3.8: do not run Biome, check-types, or Knip alone. `pnpm check` runs them, and a hook runs Biome on each file that you edit.'
+				block 'CLAUDE.md §3.8: do not run Biome, check-types, or Knip alone. `pnpm check` runs them, and a hook runs Biome on each file that you edit.'
 				;;
 			check)
 				[ -n "$agent_id" ] && [ "$runner" = pnpm ] &&
-					block '§3.6: a subagent does not run `pnpm check`, because two gates at once run out of memory. Report the change to the main session.'
+					block 'CLAUDE.md §3.6: a subagent does not run `pnpm check`, because two gates at once run out of memory. Report the change to the main session.'
 				;;
 			esac
 		done

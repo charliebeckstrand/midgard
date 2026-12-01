@@ -29,6 +29,8 @@
 				"$TURBO_ROOT$/*.md",
 				"$TURBO_ROOT$/.github/workflows/*.{yml,yaml,md}",
 				"$TURBO_ROOT$/.claude/{agents,commands}/*.md",
+				"$TURBO_ROOT$/.claude/hooks/*.sh",
+				"$TURBO_ROOT$/commitlint.config.mjs",
 				"$TURBO_ROOT$/{Dockerfile,Dockerfile.*,package.json,pnpm-lock.yaml}",
 				"$TURBO_ROOT$/biome.json",
 				"$TURBO_ROOT$/.biome/plugins/**",
