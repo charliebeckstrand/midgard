@@ -6,8 +6,8 @@ import { EXIT_MOTION_CASES, getGroup, pressKey } from '../helpers/exit'
 
 /**
  * Under the default `mount="active"`, a closed Tree group stays on screen for
- * its 200 ms exit, and `AnimatePresence` keeps the rows of the last open
- * render. Under reduced motion the height snaps, but the fade runs. Roving must
+ * its 200 ms exit. `MountPresence` keeps the group present and `inert` until
+ * the close lands. Under reduced motion the height snaps, but the fade runs. Roving must
  * not move focus to a row of the exiting group, because the group then unmounts
  * and focus falls to the body.
  *
