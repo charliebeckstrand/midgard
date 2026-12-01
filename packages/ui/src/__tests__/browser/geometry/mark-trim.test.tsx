@@ -83,6 +83,25 @@ describe.skipIf(!TRIMS)('the space around the text of an inline mark (real brows
 		}
 	})
 
+	it.for(densitySteps)('keeps the box of a code mark in a fallback face at %s', (step) => {
+		const { container } = renderUI(
+			<p data-density={step}>
+				<Code>v2</Code> <Code style={{ fontSizeAdjust: 'cap-height 0.5' }}>v2</Code>
+			</p>,
+		)
+
+		const [font, fallback] = [...container.querySelectorAll<HTMLElement>('code')].map((mark) =>
+			mark.getBoundingClientRect(),
+		) as [DOMRect, DOMRect]
+
+		// `font-size-adjust` gives the text the cap height of a system face with a
+		// lower cap height, as the fallback face of the mono font has. The top
+		// padding adds back the difference, so the swap to the font moves no layout.
+		expect(fallback.top).toBeNear(font.top, HALF_PIXEL)
+
+		expect(fallback.bottom).toBeNear(font.bottom, HALF_PIXEL)
+	})
+
 	it('trims an inline box here, so the probe adds no class to the root', () => {
 		const root = document.documentElement
 
