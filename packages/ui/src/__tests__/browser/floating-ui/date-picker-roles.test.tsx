@@ -4,8 +4,8 @@ import { DatePicker } from '../../../components/date-picker'
 import { getSlot, renderUI, screen, waitFor } from '../../helpers'
 
 /**
- * DatePicker ARIA roles (real floating engine). `role: null` on the floating
- * hook keeps floating-ui's `useRole` from putting the popup ARIA on the
+ * DatePicker ARIA roles (real floating engine). The floating hook takes no
+ * role, which keeps floating-ui's `useRole` from putting the popup ARIA on the
  * positioning wrapper. Then the trigger is the only control that tells of the
  * dialog. jsdom mocks `useRole` away, so only the real engine runs this path.
  */

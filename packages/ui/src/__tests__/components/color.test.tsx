@@ -1285,8 +1285,8 @@ describe('ColorPicker', () => {
 		const wrapper = present(button.closest('[data-slot="control"]'), 'the positioning wrapper')
 
 		// The button hand-rolls `aria-haspopup`/`aria-expanded` and the panel
-		// hand-rolls `role="dialog"`, so `useColorPickerState` passes `role: null`
-		// and floating-ui's `useRole` stamps nothing on this roleless wrapper. A
+		// hand-rolls `role="dialog"`. `useFloatingUi` takes no role, so
+		// floating-ui's `useRole` stamps nothing on this roleless wrapper. A
 		// role here repeats the trigger's popup state on the element above it, so
 		// two nodes report one expanded widget. Per §10.3 the real `useRole` stays
 		// undriven: the double stamps `aria-describedby` alone, which is the entry

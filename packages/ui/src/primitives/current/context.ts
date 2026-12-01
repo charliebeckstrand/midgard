@@ -24,7 +24,7 @@ export type CurrentContextValue = {
  * {@link CurrentContent} consumers compare their own `value` against the context
  * and render accordingly. `undefined` outside a provider.
  *
- * @see {@link useCurrentState}
+ * @see {@link CurrentRoot}
  *
  * @internal
  */

@@ -201,8 +201,8 @@ function mergeProps(list: (MockProps | undefined)[]): MockProps {
  *     (overlay signal, outside-press).
  *   - `useRole` is additive but gated on `enabled`: it emits the tooltip
  *     `aria-describedby` (reference, while open) + panel `id`/`role` (floating)
- *     only when `enabled !== false`. Every consumer that passes `role: null`
- *     calls `useRole` with `enabled: false`, so it stays a noop for them and
+ *     only when `enabled !== false`. Every consumer that gives no role calls
+ *     `useRole` with `enabled: false`, so it stays a noop for them and
  *     they keep hand-rolling their own roles; the positioning wrapper is not
  *     stamped with a duplicate role.
  *   - `useInteractions` merges interaction reference/floating prop bags (and

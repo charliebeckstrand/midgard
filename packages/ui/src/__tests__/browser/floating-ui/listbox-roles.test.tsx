@@ -5,8 +5,8 @@ import { ListboxOption } from '../../../components/listbox/listbox-option'
 import { renderUI, screen, waitFor } from '../../helpers'
 
 /**
- * Listbox ARIA roles (real floating engine). Verifies `role: null` on
- * `useFloatingUi` keeps floating-ui's `useRole` from stamping a `combobox`
+ * Listbox ARIA roles (real floating engine). Verifies that `useFloatingUi`,
+ * which takes no role, keeps floating-ui's `useRole` from stamping a `combobox`
  * role on the reference wrapper and a popup role on the positioning wrapper,
  * which would nest duplicates inside the Listbox's hand-rolled
  * `role="combobox"` trigger and `role="listbox"` panel. jsdom mocks `useRole`
