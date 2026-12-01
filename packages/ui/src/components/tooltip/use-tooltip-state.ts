@@ -378,7 +378,11 @@ export function useTooltipState({
 		return hover ? reopenUnderHover : undefined
 	})
 
-	useEffect(() => subscribeOverlaySignal(hideForSurface), [hideForSurface])
+	// The floating root of the tooltip owns the listener. An interactive tooltip
+	// that holds a control sends the signal, and must not close itself.
+	const { dataRef } = context
+
+	useEffect(() => subscribeOverlaySignal(hideForSurface, dataRef), [hideForSurface, dataRef])
 
 	/*
 	 * Watched rather than wrapped around the disclosure's setter. The open state on

@@ -7,16 +7,8 @@ import type {
 	OpenChangeReason,
 	ReferenceType,
 } from '@floating-ui/react'
-import {
-	type CSSProperties,
-	type RefObject,
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-} from 'react'
+import { type CSSProperties, type RefObject, useCallback, useLayoutEffect, useRef } from 'react'
 import { useControllableFlag } from '../../hooks/use-controllable'
-import { notifyOverlaySignal } from '../overlay/overlay-signal'
 import { type FloatingRole, useFloatingDismissal } from './use-floating-dismissal'
 import { type FloatingPanelOptions, useFloatingPanel } from './use-floating-panel'
 
@@ -27,7 +19,7 @@ type FloatingDisclosureGate = (
 ) => boolean
 
 /**
- * Options for {@link useFloatingDisclosure}: the panel options, the open-state triad, the role, the gate, and the dismiss and signal flags.
+ * Options for {@link useFloatingDisclosure}: the panel options, the open-state triad, the role, the gate, and the dismiss flag.
  *
  * @internal
  */
@@ -64,15 +56,6 @@ export type FloatingDisclosureOptions = Omit<
 	 * @defaultValue true
 	 */
 	dismissable?: boolean
-	/**
-	 * Sends the overlay signal each time the surface opens, as an `Overlay` does.
-	 * An open tooltip closes on the signal, and opens again when the surface
-	 * closes under a mouse or pen hover of its trigger. Set it for a surface that a reader
-	 * opens on purpose, such as a popover or a menu. A tooltip does not set it.
-	 *
-	 * @defaultValue false
-	 */
-	signal?: boolean
 }
 
 // Explicit return type: `@floating-ui/react-dom` is a transitive dep TS
@@ -121,7 +104,6 @@ export function useFloatingDisclosure({
 	role: roleProp,
 	gate,
 	dismissable = true,
-	signal = false,
 	...panelOptions
 }: FloatingDisclosureOptions): FloatingDisclosureResult {
 	const [open, setOpenInner] = useControllableFlag({
@@ -167,13 +149,6 @@ export function useFloatingDisclosure({
 
 		refsRef.current = refs
 	})
-
-	// The cleanup tells the listeners that the surface closed.
-	useEffect(() => {
-		if (!signal || !open) return
-
-		return notifyOverlaySignal()
-	}, [signal, open])
 
 	const { dismiss, role } = useFloatingDismissal(context, refs, { role: roleProp, dismissable })
 

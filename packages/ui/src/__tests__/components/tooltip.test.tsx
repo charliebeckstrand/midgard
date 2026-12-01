@@ -85,9 +85,15 @@ describe('Tooltip', () => {
 
 		expect(screen.getByText('Tooltip text')).toBeInTheDocument()
 
-		act(() => notifyOverlaySignal())
+		let close = noop
+
+		act(() => {
+			close = notifyOverlaySignal()
+		})
 
 		expect(screen.queryByText('Tooltip text')).not.toBeInTheDocument()
+
+		act(() => close())
 	})
 
 	it('reports both ends of the open state, whatever drove them', async () => {
@@ -105,11 +111,17 @@ describe('Tooltip', () => {
 		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true)
 
 		// A close nothing in the consumer's hands drove: the shared overlay signal.
-		act(() => notifyOverlaySignal())
+		let close = noop
+
+		act(() => {
+			close = notifyOverlaySignal()
+		})
 
 		await waitFor(() => expect(onOpenChange).toHaveBeenLastCalledWith(false))
 
 		expect(onOpenChange).toHaveBeenCalledTimes(2)
+
+		act(() => close())
 	})
 
 	it('keeps reporting the resolved state while open holds it open', async () => {
