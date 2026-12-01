@@ -3,7 +3,7 @@
 import type { ComponentProps } from 'react'
 import { useHeadless } from './context'
 
-/** Props for {@link HeadlessShell}: the standard `span` attributes. */
+/** Props for {@link HeadlessShell}: the standard `span` attributes. @internal */
 export type HeadlessShellProps = ComponentProps<'span'>
 
 /**

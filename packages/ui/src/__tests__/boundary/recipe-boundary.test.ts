@@ -69,7 +69,7 @@ describe('recipes internal-boundary contract', () => {
 
 		expect(
 			violations,
-			`recipes barrel leaks runtime values:\n  ${violations.join('\n  ')}`,
+			`recipes barrel leaks runtime values. Export only types from it, with \`export type\`, and let a consumer import a value from its kata:\n  ${violations.join('\n  ')}`,
 		).toEqual([])
 	})
 

@@ -41,7 +41,7 @@ describe('wysiwyg lazy boundary', () => {
 
 			expect(
 				paths,
-				`The editor of a Wysiwyg loads only through an \`import()\`:\n  ${paths.join('\n  ')}`,
+				`The editor of a Wysiwyg loads only through an \`import()\` (CONVENTIONS §9.4). Replace the static import on each path with an \`import()\`:\n  ${paths.join('\n  ')}`,
 			).toEqual([])
 		})
 
@@ -50,7 +50,7 @@ describe('wysiwyg lazy boundary', () => {
 
 			expect(
 				imports,
-				`ProseMirror loads only with the editor of a Wysiwyg:\n  ${imports.join('\n  ')}`,
+				`ProseMirror loads only with the editor of a Wysiwyg (CONVENTIONS §9.4). Move the import into a file that only the editor chunk reaches:\n  ${imports.join('\n  ')}`,
 			).toEqual([])
 		})
 	}

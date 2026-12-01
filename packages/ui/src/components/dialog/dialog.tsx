@@ -143,8 +143,10 @@ export function Dialog(props: DialogProps) {
  * The surface of a {@link Dialog}, rendered in an `Overlay` with focus trapping and
  * backdrop dismiss. It reads the open state of the enclosing `<Dialog>`. By default it
  * is a bottom sheet on a compact viewport and a centered panel from medium (`align`). The
- * surface follows the Surfaces setting of the reader: glass by default, flat for
- * `'solid'`. Compose `<DialogClose>`
+ * surface follows the Surfaces setting of the reader: flat by default, glass for
+ * `'glass'`. The panel has no `glass` prop, and a `<GlassProvider>` does not
+ * change it. `Confirm` and `CommandPalette` are dialogs, so they follow the
+ * same setting. Compose `<DialogClose>`
  * and the slot family (`<DialogContent>`, `<DialogHeader>`, `<DialogTitle>`,
  * `<DialogDescription>`, `<DialogBody>`, `<DialogFooter>`) within. With no
  * `<DialogFooter>` in its children, the dialog shows a footer with the standard Close

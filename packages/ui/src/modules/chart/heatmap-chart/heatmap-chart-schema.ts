@@ -159,6 +159,10 @@ export type HeatmapChartProps<T = never> = AccessibleName &
 		 * picked map region. It never dims the rest of the grid, so each cell keeps
 		 * its color for comparison. A pair that names no cell of the grid marks
 		 * nothing, and `null` (or no value) selects nothing.
+		 *
+		 * The keyboard cursor says "selected" on a step onto the selected cell.
+		 * After Enter or Space, a change of the selection for the cell under the
+		 * cursor speaks its new state.
 		 */
 		selectedCell?: { x: string; y: string } | null
 		/**

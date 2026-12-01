@@ -77,7 +77,8 @@ export function parseChoice<T extends string>(
 
 /**
  * Stores `value` in `localStorage` and in the cookie of `choice`, and notifies
- * every subscriber in this page.
+ * every subscriber in this page. When `localStorage` refuses the write, the
+ * value stays in memory for the life of the page.
  *
  * @internal
  */

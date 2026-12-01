@@ -80,6 +80,14 @@ describe('useSortableContext', () => {
 		expect(result.current.contextProps).toBe(first)
 	})
 
+	it('commits a drop while the owner is interactive and no lock applies', () => {
+		const { commits, contextProps } = renderSetup().result.current
+
+		expect(commits).toBe(true)
+
+		expect(contextProps.cancelDrop).toBeUndefined()
+	})
+
 	it.each([
 		['the owner is not interactive', false, false],
 		['a lock applies', true, true],

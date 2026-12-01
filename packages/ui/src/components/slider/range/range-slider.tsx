@@ -158,6 +158,10 @@ const ungated = { checkForDefaultPrevented: false }
  * thumb is then on the right, and a pointer press reads the value from the right edge.
  * `ArrowLeft` steps a thumb up, and `ArrowRight` steps it down.
  *
+ * The slider puts no value in a native form, so a native form reset does not
+ * change it. The reset of a `<Form>` sets a bound slider back to the default
+ * of its field.
+ *
  * @remarks Bound to a Form field through `name`, the slider marks the field touched when
  * focus leaves the widget. A move from one thumb to the other does not mark it. An error
  * on the field, or an `error` severity on an enclosing Control, marks each thumb invalid.

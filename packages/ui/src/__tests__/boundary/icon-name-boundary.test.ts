@@ -135,7 +135,7 @@ describe('icon name boundary', () => {
 
 		expect(
 			violations,
-			`icons with another name or another icon:\n  ${violations.join('\n  ')}`,
+			`icons with another name or another icon. Import the icon that each line names:\n  ${violations.join('\n  ')}`,
 		).toEqual([])
 	})
 

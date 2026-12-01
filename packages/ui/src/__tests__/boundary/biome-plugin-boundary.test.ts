@@ -38,6 +38,9 @@ import { workspaceRoot } from '../helpers/walk-source'
 // `/* flag */`.
 // Every other line must carry none. For a file-level rule, the flagged line is
 // where the plugin puts its span.
+//
+// The `file` of a fixture can hold folders, for a plugin that reads the path
+// of its file, such as `no-deep-main-file-import`.
 
 const pluginDir = join(workspaceRoot, '.biome', 'plugins')
 
@@ -123,6 +126,46 @@ export const d = () => fetch('/auth/logout', { method: 'POST' })
 `,
 		},
 		{ file: 'server.tsx', source: `import { bifrost } from 'auth'\n\nexport const a = bifrost\n` },
+	],
+	'no-deep-kiso-import': [
+		{
+			file: 'kata.ts',
+			source: `import { sen } from '../kiso/sen' // flag
+import type { Sen } from '../kiso/sen/types' // flag
+export { iro } from '../../kiso/iro' // flag
+export * from '../kiso/dan' // flag
+export * as ugoki from '../kiso/ugoki/motion' // flag
+import { kasane, omote } from '../kiso'
+import { group } from '../kumi/group'
+export { sen, kasane, omote, group, type Sen }
+`,
+		},
+	],
+	'no-deep-main-file-import': [
+		{
+			file: 'src/components/card/card-body.ts',
+			source: `import { Grid } from '../../modules/grid/grid' // flag
+import type { GridProps } from '../../modules/grid/grid.tsx' // flag
+export { Stack } from '../../structure/stack/stack' // flag
+export * from '../../modules/dialog/dialog' // flag
+export * as Tabs from '../tabs/tabs' // flag
+import { Motion } from '../../primitives/motion/motion' // flag
+import { Button } from '../button/button' // flag
+import { Glyph } from '../../primitives/glyph/glyph'
+import { Card } from '../../components/card/card'
+import { useGridCell } from '../../modules/grid/use-grid-cell'
+import { Dialog } from '../dialog'
+import { Badge } from '../badge/badge-dot'
+export { Grid, Motion, Button, Glyph, Card, useGridCell, Dialog, Badge, type GridProps }
+`,
+		},
+		{
+			file: 'src/modules/chart/bar-chart/bar-marks.ts',
+			source: `import { LineChart } from '../line-chart/line-chart' // flag
+import { Chart } from '../../../modules/chart/chart'
+export { LineChart, Chart }
+`,
+		},
 	],
 	'no-faint-text-color': [
 		{
@@ -629,6 +672,14 @@ const SCOPE: Record<string, { in: string; out: string }> = {
 	'no-camel-case-fixed-constant': { in: 'packages/ui/src/hooks', out: 'packages/ui/src/recipes' },
 	'no-client-directive-in-route-file': { in: 'apps/places/app', out: 'apps/places/src' },
 	'no-client-gateway-access': { in: 'apps/places/src', out: 'apps/places/src/server' },
+	'no-deep-kiso-import': {
+		in: 'packages/ui/src/recipes/kumi',
+		out: 'packages/ui/src/recipes/kiso',
+	},
+	'no-deep-main-file-import': {
+		in: 'packages/ui/src/components',
+		out: 'packages/ui/src/__tests__/boundary',
+	},
 	'no-faint-text-color': { in: 'apps/places/src', out: 'packages/ui/src/components' },
 	'no-formatjs-import-outside-intl': {
 		in: 'packages/ui/src/components',
@@ -751,7 +802,13 @@ describe('biome plugin boundary', () => {
 		const overrides = Object.entries(FIXTURES).map(([plugin, fixtures]) => {
 			mkdirSync(join(workspace, plugin))
 
-			for (const { file, source } of fixtures) writeFileSync(join(workspace, plugin, file), source)
+			for (const { file, source } of fixtures) {
+				const path = join(workspace, plugin, file)
+
+				mkdirSync(dirname(path), { recursive: true })
+
+				writeFileSync(path, source)
+			}
 
 			return { includes: [`${plugin}/**`], plugins: [join(pluginDir, `${plugin}.grit`)] }
 		})

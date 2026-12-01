@@ -104,8 +104,9 @@ type Position = 'start' | 'center' | 'end'
  * to `defaultValue` on a native form reset, and `onValueChange` reports it.
  * Resolves `id` / `disabled` / `readOnly` / `required` / `invalid` from an
  * enclosing `<Control>` or `<Field>`. A `<Label as="span">` in the Field names the group
- * through `aria-labelledby`. The track takes the step of the nearest density
- * scope.
+ * through `aria-labelledby`. A consumer `aria-labelledby` merges after that
+ * label, and it wins over `aria-label`. The track takes the step of the
+ * nearest density scope.
  */
 export function SwitchChoice<T extends string = string>({
 	options,

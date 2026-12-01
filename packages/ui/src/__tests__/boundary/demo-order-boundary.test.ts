@@ -52,7 +52,10 @@ describe('demo order boundary', () => {
 			if (sorted.join() !== names.join()) found[srcRelative(file)] = sorted
 		})
 
-		expect(found).toEqual({})
+		expect(
+			found,
+			'list the examples of each page as the sorted order here gives them: the features first, then the states in the order of STATES (CONVENTIONS §13.14)',
+		).toEqual({})
 	})
 
 	// A Controlled example shows its Actions on each load (§13.14).
@@ -68,7 +71,9 @@ describe('demo order boundary', () => {
 			}
 		})
 
-		expect(found).toEqual([])
+		expect(found, 'show each Controlled example in ExampleControlled (CONVENTIONS §13.14)').toEqual(
+			[],
+		)
 	})
 
 	// A Controlled example is the instance of the playground with one state
@@ -89,7 +94,10 @@ describe('demo order boundary', () => {
 			}
 		})
 
-		expect(found).toEqual([])
+		expect(
+			found,
+			'keep one useState in each Controlled example, named for the prop of its pair: value, checked, or open (CONVENTIONS §13.14)',
+		).toEqual([])
 	})
 
 	// A Validation example shows the error state of one field, with a Message
@@ -113,7 +121,10 @@ describe('demo order boundary', () => {
 			}
 		})
 
-		expect(found).toEqual([])
+		expect(
+			found,
+			'show one Field with severity="error" and a Message in each Validation example (CONVENTIONS §13.4, §13.14)',
+		).toEqual([])
 	})
 
 	it('leaves the Skeleton and the Glass examples to their own pages', () => {
@@ -127,6 +138,9 @@ describe('demo order boundary', () => {
 			}
 		})
 
-		expect(found).toEqual([])
+		expect(
+			found,
+			'remove the Skeleton and the Glass examples from a component page: the Skeleton page and the Glass page show them',
+		).toEqual([])
 	})
 })

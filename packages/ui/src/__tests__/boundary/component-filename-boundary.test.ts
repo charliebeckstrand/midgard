@@ -65,7 +65,7 @@ describe('component filename boundary', () => {
 	it('every component file matches the filename convention', () => {
 		expect(
 			newViolations,
-			`filename violation(s) in packages/ui/src/{components,structure,primitives} (see CONVENTIONS.md §3.3):\n${newViolations
+			`filename violation(s) in packages/ui/src/{components,structure,primitives} (see CONVENTIONS.md §3.3). Rename the file to a form of the folder name, or rename the export to match the file. Do not add the file to ALLOWLIST:\n${newViolations
 				.map((violation) => `  ${violation.path}\n    ${violation.reason}`)
 				.join('\n')}`,
 		).toEqual([])

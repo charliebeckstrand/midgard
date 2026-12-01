@@ -214,7 +214,9 @@ export type TagInputProps = Omit<
  * `<Input>` prefix. It is controlled or uncontrolled via
  * `value`/`defaultValue`. It commits on Enter, comma, blur, the Add button or a
  * paste. Backspace removes the trailing tag, and `validate` and `max` gate the
- * additions.
+ * additions. While the label of a tag truncates, a hover of its chip and a
+ * keyboard focus of its remove button show the full label in a tooltip (WCAG
+ * 1.4.10).
  *
  * @remarks
  * Binds to an enclosing `<Form>` field by `name` (the inner text input stays

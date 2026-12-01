@@ -182,7 +182,7 @@ describe('engine purity boundary', () => {
 
 			expect(
 				violations,
-				`\`modules/${module}/engine\` is a pure core (see the module ROADMAP §Engine):\n  ${violations.join('\n  ')}`,
+				`\`modules/${module}/engine\` is a pure core (see the module ROADMAP §Engine). Drop the 'use client', or import the framework as a type only:\n  ${violations.join('\n  ')}`,
 			).toEqual([])
 		})
 
@@ -207,7 +207,7 @@ describe('engine purity boundary', () => {
 
 			expect(
 				violations,
-				`\`modules/${module}/engine\` must not depend on its React shell:\n  ${violations.join('\n  ')}`,
+				`\`modules/${module}/engine\` must not depend on its React shell. Move the shared part into the engine, and let the shell import it:\n  ${violations.join('\n  ')}`,
 			).toEqual([])
 		})
 
@@ -216,7 +216,7 @@ describe('engine purity boundary', () => {
 
 			expect(
 				found,
-				`\`modules/${module}/engine\` is imported file-by-file, so it carries no barrel:\n  ${found.join('\n  ')}`,
+				`\`modules/${module}/engine\` is imported file-by-file, so it carries no barrel. Delete the index, and import each file by its path:\n  ${found.join('\n  ')}`,
 			).toEqual([])
 		})
 	}
@@ -246,7 +246,7 @@ describe('chart and map boundary', () => {
 
 		expect(
 			violations,
-			`The map reads \`modules/chart/engine\`, never the reverse:\n  ${violations.join('\n  ')}`,
+			`The map reads \`modules/chart/engine\`, never the reverse. Move the shared part into the chart engine, or move the chart into the shell of the chart module:\n  ${violations.join('\n  ')}`,
 		).toEqual([])
 	})
 })

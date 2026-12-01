@@ -101,7 +101,7 @@ describe('controlled-language boundary', () => {
 		const violations: string[] = []
 
 		for (const file of LIVING_MARKDOWN) {
-			for (const item of markdownBreaks(file, readFileSync(join(uiRoot, file), 'utf8'))) {
+			for (const item of markdownBreaks(file, readFileSync(join(workspaceRoot, file), 'utf8'))) {
 				violations.push(`${item.file}:${item.line} rule ${item.rule}: ${item.text}`)
 			}
 		}

@@ -329,6 +329,9 @@ export type ComboboxProps<T> = ComboboxBaseProps<T> & SelectionValueProps<T>
  * hover, such as a phone, a filter change clears the highlight, and only an
  * arrow key sets it.
  *
+ * A native form reset of an uncontrolled combobox, or the reset of the `<Form>`
+ * that binds it, drops the typed query, and the input shows the value again.
+ *
  * While the open list holds no option, the panel shows "No results", and the
  * shared announcer speaks it. The panel mounts with each open, so a live
  * region in it would not speak.

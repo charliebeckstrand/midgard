@@ -64,17 +64,28 @@ describe('grab-cursor boundary', () => {
 	it('closes the hand on data-dragging, never on :active', () => {
 		const classes = hannou.grab.default.join(' ').split(/\s+/)
 
-		expect(classes).toContain('data-dragging:cursor-grabbing')
+		expect(classes, `close the hand on data-dragging in hannou.grab.default (${HOME})`).toContain(
+			'data-dragging:cursor-grabbing',
+		)
 
-		expect(classes.filter((name) => name.startsWith('active:'))).toEqual([])
+		expect(
+			classes.filter((name) => name.startsWith('active:')),
+			`close the hand on data-dragging, and not on :active, in hannou.grab.default (${HOME})`,
+		).toEqual([])
 
-		expect(classes).toContain('touch-none')
+		expect(
+			classes,
+			`keep touch-none in hannou.grab.default (${HOME}), so a touch drags and does not scroll`,
+		).toContain('touch-none')
 	})
 
 	it('shows not-allowed on a disabled surface in each spelling of disabled', () => {
 		const classes = hannou.grab.default.join(' ').split(/\s+/)
 
-		expect(classes).toEqual(
+		expect(
+			classes,
+			`keep not-allowed for both spellings of disabled in hannou.grab.default (${HOME})`,
+		).toEqual(
 			expect.arrayContaining(['disabled:cursor-not-allowed', 'data-disabled:cursor-not-allowed']),
 		)
 	})
@@ -82,22 +93,27 @@ describe('grab-cursor boundary', () => {
 	it('stops a long press on iOS from selecting text or showing the callout', () => {
 		const classes = hannou.grab.default.join(' ').split(/\s+/)
 
-		expect(classes).toEqual(
+		expect(
+			classes,
+			`keep the iOS long-press guards in hannou.grab.default (${HOME}): no text selection and no callout`,
+		).toEqual(
 			expect.arrayContaining(['select-none', '**:select-none', '[-webkit-touch-callout:none]']),
 		)
 	})
 
 	it('gives a drag grip the drag rules, the muted ink, and the hover of fg', () => {
-		expect(hannou.grab.grip).toEqual([
-			...iro.text.muted,
-			...hannou.fg.hover,
-			...hannou.grab.default,
-		])
+		expect(
+			hannou.grab.grip,
+			`build hannou.grab.grip from the muted ink, the hover of fg, and hannou.grab.default (${HOME})`,
+		).toEqual([...iro.text.muted, ...hannou.fg.hover, ...hannou.grab.default])
 	})
 
 	it('holds the hover foreground off a part that is disabled in either spelling', () => {
 		for (const name of hannou.fg.hover.join(' ').split(/\s+/)) {
-			expect(name).toContain('hover:not-disabled:not-data-disabled:')
+			expect(
+				name,
+				'gate each class of hannou.fg.hover with hover:not-disabled:not-data-disabled:, so a disabled part shows no hover',
+			).toContain('hover:not-disabled:not-data-disabled:')
 		}
 	})
 })

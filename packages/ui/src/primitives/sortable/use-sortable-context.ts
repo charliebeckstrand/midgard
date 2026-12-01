@@ -9,9 +9,9 @@ import type {
 } from '@dnd-kit/core'
 import { useId, useMemo } from 'react'
 import { useDragCursor } from '../../hooks/use-drag-cursor'
+import { useControlLock } from '../control/context'
 import { useIntl } from '../intl/context'
 import { sortableMessages } from './sortable-messages'
-import { useSortableDrop } from './use-sortable-drop'
 import { useSortableSensors } from './use-sortable-sensors'
 
 /**
@@ -47,6 +47,9 @@ export type SortableContextOptions = {
 	interactive?: boolean
 }
 
+/** Makes each drop a cancel. */
+const cancelEveryDrop = () => true
+
 /**
  * The props of `<DndContext>` that each sortable scope shares. The owner adds
  * its collision detection and its drag handlers.
@@ -74,7 +77,12 @@ export type SortableContextProps = {
  *   `keyboard: 'sensor'`.
  * - the announcements, and the instructions of the handles for the keyboard
  *   mode.
- * - the drop rule of {@link useSortableDrop}.
+ * - the drop rule of the scope. A drop commits only while the owner is
+ *   interactive and no lock scope, such as a `Form` that submits, locks it. A
+ *   drag that is in progress when a drop can no longer commit ends as a cancel
+ *   at its drop: dnd-kit reads `cancelDrop` at the drop, from the latest props,
+ *   so the owner keeps its end and cancel handlers attached. The cancel
+ *   announces the return, and the owner reverts its live moves.
  * - the grabbing cursor on the page while `dragging` is true. dnd-kit sets no
  *   cursor, so the element under the pointer would set it.
  *
@@ -93,7 +101,11 @@ export function useSortableContext({
 }: SortableContextOptions) {
 	const intl = useIntl()
 
-	const { commits, cancelDrop } = useSortableDrop(interactive)
+	const locked = useControlLock()
+
+	const commits = interactive && !locked
+
+	const cancelDrop = commits ? undefined : cancelEveryDrop
 
 	const sensors = useSortableSensors({ keyboard: keyboard === 'sensor', keyboardCoordinateGetter })
 

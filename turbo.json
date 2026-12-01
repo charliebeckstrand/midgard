@@ -3,6 +3,7 @@
 	"agentGuidance": false,
 	"futureFlags": { "affectedUsingTaskInputs": true },
 	"globalDependencies": [".node-version"],
+	"globalPassThroughEnv": ["AI_AGENT", "CLAUDECODE"],
 	"tasks": {
 		"build": {
 			"dependsOn": ["^build"],

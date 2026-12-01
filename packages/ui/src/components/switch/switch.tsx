@@ -47,7 +47,8 @@ export type SwitchProps = SwitchVariants & {
  * fires in either mode. `className`, `style`, and `hidden` go to the visible
  * track, and the other native attributes go to the input. The hit area floors
  * at the minimums of `TouchTarget`, 24 px on a fine pointer and 44 px on a
- * coarse pointer, and the track keeps its size.
+ * coarse pointer, and the track keeps its size. An `aria-labelledby` merges
+ * after the label of the enclosing Field, and it wins over `aria-label`.
  */
 export function Switch({
 	className,
