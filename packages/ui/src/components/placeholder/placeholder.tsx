@@ -21,9 +21,8 @@ export type PlaceholderProps = {
 	 * The fill. `solid` is the gray fill. `aurora` shows a part of one spectrum
 	 * that lies behind the viewport, so a group of placeholders reads as one
 	 * field of color. `halo` is a clear fill in a thin ring of spectrum that
-	 * turns. Omit it to take the fill of the nearest ancestor with a
-	 * `data-skeleton` attribute, such as the fallback of a `Reveal` with
-	 * `skeleton`, else `solid`.
+	 * turns.
+	 * @defaultValue `'solid'`, or the fill of the nearest ancestor with a `data-skeleton` attribute, such as the fallback of a `Reveal` with `skeleton`.
 	 */
 	variant?: PlaceholderVariant
 	[key: `data-${string}`]: string | number | boolean | undefined

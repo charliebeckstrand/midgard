@@ -38,7 +38,8 @@ export type RevealProps = Omit<ComponentProps<'div'>, 'children'> & {
 	 * The fill of each placeholder in `fallback`, such as `'aurora'`. The
 	 * fallback layer writes it as `data-skeleton`, so each skeleton in it takes
 	 * the fill with no prop of its own. A placeholder with its own `variant`
-	 * keeps it. Omit it to keep the fill of each placeholder.
+	 * keeps it.
+	 * @defaultValue No mark, so each placeholder keeps its own fill.
 	 */
 	skeleton?: PlaceholderVariant
 	/**
