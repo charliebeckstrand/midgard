@@ -46,4 +46,8 @@ if (typeof window !== 'undefined') {
 
 	// jsdom has no layout, and a trail measures the text of its crumbs.
 	Range.prototype.getBoundingClientRect ??= () => new DOMRect()
+
+	// A tooltip measures the lines of its text to fit its width to them. With no
+	// line, it keeps its width.
+	Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList
 }

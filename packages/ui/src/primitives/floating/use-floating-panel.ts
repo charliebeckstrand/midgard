@@ -36,6 +36,7 @@ import { isCoveredByOverlay, subscribeOverlayLayers } from '../../utilities/over
 import { isUnderStickyBar } from '../../utilities/sticky-cover'
 import { focusDropped } from '../focus/focus-dropped'
 import { returnFocus, returnPath } from '../focus/focus-return'
+import { fitText } from './floating-fit-text'
 
 /**
  * Explicit return shape for {@link useFloatingPanel}.
@@ -469,6 +470,8 @@ type FitOptions = {
 	matchReferenceWidth?: boolean
 	/** Cap the max-height of the floating element, and lower the cap with a snap function. */
 	fitHeight?: boolean | FloatingHeightSnap
+	/** Make the floating element only as wide as the longest line of its text ({@link fitText}). */
+	fitText?: boolean
 }
 
 /**
@@ -483,6 +486,13 @@ type FitOptions = {
  * wrapper.
  *
  * With `matchReferenceWidth`, the min-width is the reference width.
+ *
+ * With `fitText`, the width is the width of the longest line of the text, in
+ * the max-width. Text that wraps then leaves no empty band at the end of the
+ * lines. The middleware measures again in each pass, so a change of the
+ * available width or of the size of the content gives a new width. A change
+ * of the width resizes the panel, and floating-ui places it again in the same
+ * pass.
  *
  * With `fitHeight`, the max-height is the height that is available on the side
  * of the reference, less an 8px margin to the viewport edge. When the panel
@@ -500,6 +510,7 @@ type FitOptions = {
 export function fitMiddleware({
 	matchReferenceWidth = false,
 	fitHeight = false,
+	fitText: fitsText = false,
 }: FitOptions = {}): Middleware {
 	const snap = typeof fitHeight === 'function' ? fitHeight : undefined
 
@@ -511,6 +522,8 @@ export function fitMiddleware({
 			style.maxWidth = `${Math.max(0, availableWidth)}px`
 
 			if (matchReferenceWidth) style.minWidth = `${rects.reference.width}px`
+
+			if (fitsText) fitText(elements.floating)
 
 			if (!fitHeight) return
 
@@ -541,13 +554,14 @@ function buildMiddleware(
 	offsetPx: number,
 	matchReferenceWidth: boolean,
 	fitHeight: boolean | FloatingHeightSnap,
+	fitsText: boolean,
 	horizontal: boolean,
 ): Middleware[] {
 	return [
 		offset(offsetPx),
 		flip(horizontal ? { fallbackAxisSideDirection: 'end' } : undefined),
 		shift({ padding: 8 }),
-		fitMiddleware({ matchReferenceWidth, fitHeight }),
+		fitMiddleware({ matchReferenceWidth, fitHeight, fitText: fitsText }),
 	]
 }
 
@@ -583,7 +597,15 @@ export type FloatingPanelOptions = {
 	 * @defaultValue false
 	 */
 	fitHeight?: boolean | FloatingHeightSnap
-	/** Escape hatch: fully overrides the default offset/flip/shift/size middleware chain. `matchReferenceWidth` and `fitHeight` then do nothing. The panel still hides while its reference is out of view. */
+	/**
+	 * When true, makes the floating element only as wide as the longest line of
+	 * its text, so a wrapped line leaves no empty band at the end of the panel.
+	 * The panel is the first element child of the floating element, and it holds
+	 * the padding.
+	 * @defaultValue false
+	 */
+	fitText?: boolean
+	/** Escape hatch: fully overrides the default offset/flip/shift/size middleware chain. `matchReferenceWidth`, `fitHeight`, and `fitText` then do nothing. The panel still hides while its reference is out of view. */
 	middleware?: Middleware[]
 	/**
 	 * Reposition strategy while mounted. `'auto'` wires `autoUpdate`
@@ -698,6 +720,7 @@ export function useFloatingPanel({
 	offset: offsetPx = 4,
 	matchReferenceWidth = false,
 	fitHeight = false,
+	fitText: fitsText = false,
 	middleware,
 	returnFocusTo,
 	track = 'auto',
@@ -715,7 +738,7 @@ export function useFloatingPanel({
 	// final position.
 	const resolvedMiddleware = useMemo(() => {
 		const chain =
-			middleware ?? buildMiddleware(offsetPx, matchReferenceWidth, fitHeight, horizontal)
+			middleware ?? buildMiddleware(offsetPx, matchReferenceWidth, fitHeight, fitsText, horizontal)
 
 		return [
 			...(side ? [autoAlignMiddleware] : []),
@@ -723,7 +746,7 @@ export function useFloatingPanel({
 			hideMiddleware,
 			...(anchorPositioning ? [anchorOffsetMiddleware] : []),
 		]
-	}, [middleware, offsetPx, matchReferenceWidth, fitHeight, horizontal, side])
+	}, [middleware, offsetPx, matchReferenceWidth, fitHeight, fitsText, horizontal, side])
 
 	// Reason of the pending close request; the focus-return effect reads it.
 	// Every close that flows through floating-ui's `context.onOpenChange`
