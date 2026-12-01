@@ -78,7 +78,7 @@ import type {
 	ChartSeries,
 } from './types'
 import { useChartFrameSizing } from './use-chart-frame-sizing'
-import { useLaidOutHidden } from './use-chart-laid-out-hidden'
+import { useLandedHidden } from './use-chart-landed-hidden'
 import {
 	type ReferenceLabelCut,
 	type ReferenceLabelWidth,
@@ -420,7 +420,7 @@ export type CartesianChart = CartesianLayout & {
 	/**
 	 * The series that the layout holds: scales, marks, and readout draw these.
 	 * They are the series still toggled on, and also a toggled-off series while
-	 * it plays its exit ({@link useLaidOutHidden}).
+	 * it plays its exit ({@link useLandedHidden}).
 	 */
 	visible: SeriesMeta[]
 	/**
@@ -436,7 +436,7 @@ export type CartesianChart = CartesianLayout & {
 	hidden: ReadonlySet<number>
 	/**
 	 * Lands the exits of the hidden series that a layer of marks draws. Give it
-	 * to the `onExitComplete` of each layer ({@link useLaidOutHidden}).
+	 * to the `onExitComplete` of each layer ({@link useLandedHidden}).
 	 */
 	landSeries: (series: Iterable<number>) => void
 	/** Toggles a series on or off by its index. */
@@ -748,19 +748,19 @@ export function useChartCartesian<T>(
 	// A hidden series keeps its place in the layout while it plays its exit. The
 	// legend and the emphasis read `hidden` at once. The marks swap their
 	// generation on `dataKey`, so a data change ends the hold.
-	const { laid, land: landSeries } = useLaidOutHidden(hidden, props.animate, dataKey)
+	const { landed, land: landSeries } = useLandedHidden(hidden, props.animate, dataKey)
 
 	// A hidden rule keeps its value in the domain while it falls, so the axis
 	// holds its scale until the rule has gone. The rules stay through a data
 	// change, so they hold across it.
-	const { laid: laidReferences, land: landReferences } = useLaidOutHidden(
+	const { landed: landedReferences, land: landReferences } = useLandedHidden(
 		referenceHidden,
 		props.animate,
 	)
 
 	// Toggled-off series leave the scales and readout; slot colors stay put
 	// because each meta's paint keyed off its original index.
-	const visible = useMemo(() => metas.filter((meta) => !laid.has(meta.index)), [metas, laid])
+	const visible = useMemo(() => metas.filter((meta) => !landed.has(meta.index)), [metas, landed])
 
 	// One tile set over every visible slot, so that each filled mark of a chart
 	// resolves its fill: the bars and the area washes of a combo alike.
@@ -787,7 +787,7 @@ export function useChartCartesian<T>(
 				plotted,
 				stackMode,
 				data,
-				laidReferences,
+				landedReferences,
 				policy.compactFormat,
 				policy.axisTitles,
 				locale,
@@ -799,7 +799,7 @@ export function useChartCartesian<T>(
 			plotted,
 			stackMode,
 			data,
-			laidReferences,
+			landedReferences,
 			policy.compactFormat,
 			policy.axisTitles,
 			locale,
