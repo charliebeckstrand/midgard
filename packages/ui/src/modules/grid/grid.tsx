@@ -1,8 +1,7 @@
 'use client'
 
-import { memo, useLayoutEffect, useMemo } from 'react'
-import { useContentHeightHost } from '../../primitives/content/context'
-import { useContentHeightAvailable } from '../../primitives/content/use-content-height'
+import { memo, useMemo } from 'react'
+import { useContentHeightClaim } from '../../primitives/content/use-content-height'
 import { resolveOption } from '../../utilities/resolve-option'
 import { GridData } from './grid-data'
 import type { GridDataProps } from './grid-data-types'
@@ -102,20 +101,14 @@ const DEFAULT_PAGINATION: GridPaginationOptions = {}
  * @typeParam T - Shape of a single row.
  */
 function GridImpl<T>({ pagination, maxHeight, ...props }: GridProps<T>) {
-	const host = useContentHeightHost()
-
-	const available = useContentHeightAvailable(host)
-
 	// A grid that fills a box which can grow shows pages in the flow instead.
 	// A window of rows needs its scroll region, so a virtual or an infinite grid keeps it.
-	const flow =
+	const flow = useContentHeightClaim(
 		pagination === undefined &&
-		maxHeight === 'fill' &&
-		available &&
-		!props.virtualize &&
-		props.infiniteScroll === undefined
-
-	useLayoutEffect(() => (flow ? host?.claim() : undefined), [flow, host])
+			maxHeight === 'fill' &&
+			!props.virtualize &&
+			props.infiniteScroll === undefined,
+	)
 
 	const resolved = useMemo(
 		() => resolveOption(pagination, DEFAULT_PAGINATION) ?? undefined,

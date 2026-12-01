@@ -130,7 +130,7 @@ function checkSymbolMatch(folderPath: string, file: string, stems: string[]): st
 
 	// A hook can add words before or after the stem of its file:
 	// `use-query-value.ts` can export `useDeferredQueryValue`, and
-	// `use-content-height.ts` can export `useContentHeightAvailable`. The stem
+	// `use-content-height.ts` can export `useContentHeightClaim`. The stem
 	// leaves out the unit that the folder names.
 	const hook = isHook ? hookStem(file, stems) : ''
 
