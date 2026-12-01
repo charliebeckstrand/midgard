@@ -41,20 +41,19 @@ type WysiwygActionButtonProps = { action: WysiwygAction } & Omit<
  * @internal
  */
 export function WysiwygActionButton({ action, onClick, ...props }: WysiwygActionButtonProps) {
-	const { locked, subscribe, isActive, isActiveAtStart, run, canRun } = useWysiwyg()
+	const { locked, subscribe, isActive, run, canRun } = useWysiwyg()
 
 	const intl = useIntl()
 
 	// The server render and the hydration render name the keys of an Apple platform.
 	const apple = useApplePlatform()
 
-	// The server render and the hydration render have no editor and no
-	// selection, so they show the state at the start of the doc, where the
-	// editor puts its caret.
+	// The server render and the hydration render read the same state: the
+	// start of the doc, where the editor puts its caret.
 	const active = useSyncExternalStore(
 		subscribe,
 		() => isActive(action),
-		() => isActiveAtStart(action),
+		() => isActive(action),
 	)
 
 	const { message, icon, shortcut, level } = wysiwygActions[action]

@@ -469,10 +469,10 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 		[editor, subscribe],
 	)
 
-	// The server render and the hydration render read the doc of the value, at
-	// the start where the editor puts its caret. Each is the first render of the
-	// field, so the doc of the first value serves them, and the reader keeps one
-	// identity for the mount. The buttons of the render share one doc.
+	// The server render and the hydration render have no markup to read, so
+	// they read the doc of the value, at the start where the editor puts its
+	// caret. Each is the first render of the field, so the doc of the first value
+	// serves them, and the reader keeps one identity for the mount.
 	const [startActive] = useState(() => startReader(value, ranges))
 
 	const context = useMemo<WysiwygContextValue>(
@@ -488,13 +488,13 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 
 				if (editor) return editor.isActive(action)
 
-				// Before the editor loads, the markup gives the state, so each button
-				// shows from the first paint the state that it has when the editor loads.
+				// Before the editor loads, the markup and its selection give the state,
+				// so each button shows from the first paint the state that it has when
+				// the editor loads.
 				const markup = host.current?.firstElementChild
 
-				return !!markup && markupActive(markup, action)
+				return markup ? markupActive(markup, action) : startActive(action)
 			},
-			isActiveAtStart: (action) => !locked && startActive(action),
 			// A press before the editor loads starts the load, and the action runs
 			// when the editor comes.
 			run: (action: WysiwygToggleAction) => whenReady((ready) => ready.run(action)),

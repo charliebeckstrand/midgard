@@ -50,6 +50,9 @@ type Block = {
 	leaves: readonly Leaf[]
 }
 
+/** The start of the doc, where the editor puts its caret when it loads. @internal */
+const START: WysiwygEarlyPoint = { block: 0, offset: 0 }
+
 /** Whether `a` is before `b`. @internal */
 function isBefore(a: WysiwygEarlyPoint, b: WysiwygEarlyPoint): boolean {
 	return a.block < b.block || (a.block === b.block && a.offset < b.offset)
@@ -150,6 +153,22 @@ function isMarkOn(
 }
 
 /**
+ * The start and the end of a selection. A selection that is not in the text
+ * blocks is a caret at the start of the doc.
+ *
+ * @internal
+ */
+function orderedRange(
+	selection: WysiwygEarlySelection | null,
+): [WysiwygEarlyPoint, WysiwygEarlyPoint] {
+	const { anchor, head } = selection ?? {}
+
+	if (!anchor || !head) return [START, START]
+
+	return isBefore(head, anchor) ? [head, anchor] : [anchor, head]
+}
+
+/**
  * Whether an action is on at a selection of the text blocks of a doc, as the
  * active test of the engine gives it. A `null` selection is a caret at the
  * start of the doc, where the editor puts its selection when it loads.
@@ -166,13 +185,7 @@ function isActive(
 	selection: WysiwygEarlySelection | null,
 	action: WysiwygAction,
 ): boolean {
-	const start = { block: 0, offset: 0 }
-
-	const anchor = (selection?.head && selection.anchor) || start
-
-	const head = (selection?.anchor && selection.head) || start
-
-	const [from, to] = isBefore(head, anchor) ? [head, anchor] : [anchor, head]
+	const [from, to] = orderedRange(selection)
 
 	const first = blocks[from.block]
 
