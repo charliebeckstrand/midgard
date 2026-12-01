@@ -225,11 +225,28 @@ function keepsLine(lines: readonly string[], index: number): boolean {
 
 	if (ITEM.test(line)) return false
 
-	if (line.trim() === '' || opensBlock(line)) return true
+	return line.trim() === '' || opensBlock(line)
+}
 
-	// An indented line after a blank line can be a code block, or a paragraph
-	// of a list item. Either way, it stays as it is.
-	return /^ {4,}/.test(line) && lines[index - 1]?.trim() === ''
+/**
+ * The index after the indented block that opens at `index`, or `undefined`
+ * when no such block opens there.
+ *
+ * @remarks
+ * A run of lines that opens with an indent of four spaces after a blank line
+ * can be a code block, or a paragraph of a list item. Either way, the whole run
+ * stays as it is, up to the next blank line.
+ */
+function indentedEnd(lines: readonly string[], index: number): number | undefined {
+	const line = lines[index] as string
+
+	if (!/^ {4,}/.test(line) || ITEM.test(line) || lines[index - 1]?.trim() !== '') return undefined
+
+	let end = index + 1
+
+	while (end < lines.length && (lines[end] as string).trim() !== '') end += 1
+
+	return end
 }
 
 /** The block that opens at `index`, with one sentence on each line of its prose. */
@@ -243,6 +260,10 @@ function rewrapBlock(lines: readonly string[], index: number): Block {
 	}
 
 	if (QUOTE.test(line)) return rewrapQuote(lines, index)
+
+	const indented = indentedEnd(lines, index)
+
+	if (indented !== undefined) return { rows: lines.slice(index, indented), end: indented }
 
 	if (keepsLine(lines, index)) return { rows: [line], end: index + 1 }
 
