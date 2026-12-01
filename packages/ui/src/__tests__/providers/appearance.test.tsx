@@ -9,7 +9,7 @@ import { useStoredChoice } from '../../hooks/use-stored-choice'
 import { SidebarLayout } from '../../layouts/sidebar/sidebar'
 import { useDensityStep } from '../../primitives/density'
 import { useReaderGlass } from '../../primitives/glass/context'
-import { ReducedMotion } from '../../primitives/reduced-motion'
+import { MotionRoot } from '../../primitives/motion'
 import {
 	AppearanceLanguageField,
 	AppearanceProvider,
@@ -224,9 +224,9 @@ describe('AppearanceProvider', () => {
 
 		renderUI(
 			<AppearanceProvider>
-				<ReducedMotion>
+				<MotionRoot>
 					<MotionProbe />
-				</ReducedMotion>
+				</MotionRoot>
 			</AppearanceProvider>,
 		)
 
@@ -240,9 +240,9 @@ describe('AppearanceProvider', () => {
 
 		renderUI(
 			<AppearanceProvider>
-				<ReducedMotion>
+				<MotionRoot>
 					<MotionProbe />
-				</ReducedMotion>
+				</MotionRoot>
 			</AppearanceProvider>,
 		)
 

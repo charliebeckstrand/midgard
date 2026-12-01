@@ -3,15 +3,15 @@
 import { AnimatePresence } from 'motion/react'
 import { type ReactNode, useState } from 'react'
 import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-motion'
-import { ReducedMotion } from '../../../../primitives/reduced-motion'
-import * as m from '../../../../primitives/reduced-motion/reduced-motion-elements'
+import { MotionRoot } from '../../../../primitives/motion'
+import * as m from '../../../../primitives/motion/motion-elements'
 import { STATIC_GENERATION } from '../chart-motion'
 import { seriesGroupClass } from '../chart-series'
 import { useChartEmphasis } from '../context'
 
 /** Props for {@link ChartGeneration}. @internal */
 export type ChartGenerationProps = {
-	/** Whether the content animates; the reveal wraps in `ReducedMotion` when so. */
+	/** Whether the content animates; the reveal wraps in `MotionRoot` when so. */
 	animate: boolean
 	/**
 	 * A signature of the resolved series values ({@link seriesDataKey}). The
@@ -54,7 +54,7 @@ export type ChartGenerationProps = {
  * reduced motion, and a key that followed the preference would swap when the
  * client reads the real setting, and replay the reveal of a server-rendered
  * chart. The mount reveal still obeys the preference through the surrounding
- * {@link ReducedMotion}. The group shows the current generation as
+ * {@link MotionRoot}. The group shows the current generation as
  * `data-generation`, for tests and debugging. Static content renders a plain
  * group.
  *
@@ -104,7 +104,7 @@ export function ChartGeneration({
 	const shared = { 'data-slot': slot, 'data-generation': generation, className }
 
 	return (
-		<ReducedMotion>
+		<MotionRoot>
 			{/* No mark animates its layout, so the presence keeps one context value
 			    through a render. */}
 			<AnimatePresence mode="wait" presenceAffectsLayout={false}>
@@ -118,7 +118,7 @@ export function ChartGeneration({
 					</m.g>
 				)}
 			</AnimatePresence>
-		</ReducedMotion>
+		</MotionRoot>
 	)
 }
 

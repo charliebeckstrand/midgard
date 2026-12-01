@@ -8,7 +8,7 @@ import { budget } from '../helpers/wall-clock'
 /**
  * A held Tree group opens on its first reveal. Under `always`, the group of a closed branch is
  * present from the start. Its `initial` must key on the state it mounted in, as
- * `heldMotionProps` does: `false` there suppresses the reveal, and the group stays at opacity 0
+ * `heldTargets` does: `false` there suppresses the reveal, and the group stays at opacity 0
  * and height 0.
  *
  * Real Motion is necessary: the instant mock lands each target at once.

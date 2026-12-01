@@ -1,7 +1,7 @@
 'use client'
 
 import { use } from 'react'
-import { ReducedMotionContext } from '../primitives/reduced-motion/context'
+import { ReducedMotionContext } from '../primitives/motion/context'
 import { REDUCED_MOTION_QUERY } from '../utilities/media-query'
 import { useMediaQuery } from './use-media-query'
 

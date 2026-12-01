@@ -1,7 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, it } from 'vitest'
 import { Grid, type GridColumn } from '../../modules/grid'
-import { ReducedMotionContext } from '../../primitives/reduced-motion/context'
+import { ReducedMotionContext } from '../../primitives/motion/context'
 import { fireEvent, renderUI, screen } from '../helpers'
 
 describe('Grid client sorting', () => {

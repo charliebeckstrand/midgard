@@ -162,7 +162,7 @@ import { motion as framer } from 'framer-motion' // flag
 import { type MotionStyle, MotionConfig, Reorder, useMotionValue } from 'motion/react'
 import * as m from 'motion/react-m' // flag
 import { div } from 'motion/react-m' // flag
-import * as elements from './reduced-motion-elements'
+import * as elements from './motion-elements'
 export { motion, AnimatePresence, full, framer, MotionConfig, Reorder, useMotionValue, m, div, elements }
 export type { MotionStyle }
 `,
@@ -636,7 +636,7 @@ const SCOPE: Record<string, { in: string; out: string }> = {
 	},
 	'no-full-motion-component': {
 		in: 'packages/ui/src/components',
-		out: 'packages/ui/src/primitives/reduced-motion/reduced-motion-elements.ts',
+		out: 'packages/ui/src/primitives/motion/motion-elements.ts',
 	},
 	'no-hand-composed-handler': { in: 'packages/shared/src', out: 'apps/places/src' },
 	'no-hand-written-aria-check': {

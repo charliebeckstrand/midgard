@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
-import { heldMotionProps } from '../../primitives/motion/motion-held'
 import { type Mount, MountHold, useInactiveMounted, useMountHold } from '../../primitives/mount'
 import { mountsInactive } from '../../primitives/mount/mount'
+import { heldMotion } from '../../primitives/mount/mount-presence-motion'
+import { noop } from '../../utilities/noop'
 import { attach, renderUI, screen, setupUser } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 
@@ -278,16 +279,21 @@ describe('useInactiveMounted', () => {
  * The motion props of a held panel. The panel animates in place, outside
  * `AnimatePresence`, so the `m` element does not go `inert` as it closes.
  */
-describe('heldMotionProps', () => {
-	const preset = { initial: { h: 0 }, animate: { h: 1 }, exit: { h: 0 }, transition: {} }
+describe('heldMotion', () => {
+	const preset = {
+		initial: { height: 0 },
+		animate: { height: 1 },
+		exit: { height: 0 },
+		transition: {},
+	}
 
 	const hold = { rest: () => {}, mountedActive: false }
 
 	it('makes the panel inert while it closes', () => {
-		expect(heldMotionProps(preset, false, hold).inert).toBe(true)
+		expect(heldMotion(preset, false, hold, noop).inert).toBe(true)
 	})
 
 	it('keeps an open panel, and a panel that reopens during its close, out of inert', () => {
-		expect(heldMotionProps(preset, true, hold).inert).toBe(false)
+		expect(heldMotion(preset, true, hold, noop).inert).toBe(false)
 	})
 })

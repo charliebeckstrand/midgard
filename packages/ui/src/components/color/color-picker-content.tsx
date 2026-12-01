@@ -10,7 +10,7 @@ import {
 } from '../../primitives/floating/floating-surface'
 import { useGlass } from '../../primitives/glass/context'
 import { useIntl } from '../../primitives/intl/context'
-import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
+import * as m from '../../primitives/motion/motion-elements'
 import type { scale } from '../../recipes/kata/color-picker'
 import { k } from '../../recipes/kata/color-picker'
 import { Box } from '../../structure/box'

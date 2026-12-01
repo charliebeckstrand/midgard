@@ -361,7 +361,7 @@ describe('a page whose module file fails to load one time', () => {
 	})
 
 	it('fetches the module files again when a chunk fails after hydration', async () => {
-		const { tab, loads, refetched } = await openFailed(/\/reduced-motion-features-animation-/)
+		const { tab, loads, refetched } = await openFailed(/\/motion-features-animation-/)
 
 		await tab.waitForFunction(HYDRATED)
 
@@ -370,7 +370,7 @@ describe('a page whose module file fails to load one time', () => {
 		// occurs before the chunk loads, and does not wait for the new fetches.
 		await expect
 			.poll(() => refetched, { timeout: 30_000 })
-			.toContainEqual(expect.stringMatching(/\/reduced-motion-features-animation-/))
+			.toContainEqual(expect.stringMatching(/\/motion-features-animation-/))
 
 		await tab.waitForLoadState('networkidle')
 

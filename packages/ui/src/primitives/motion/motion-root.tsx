@@ -4,10 +4,10 @@ import { LazyMotion, MotionConfig } from 'motion/react'
 import { memo, type ReactNode, use } from 'react'
 import { createContext } from '../../core/create-context'
 import { MotionFeaturesContext, ReducedMotionContext } from './context'
-import { type MotionFeatureSet, motionFeatures } from './reduced-motion-features'
+import { type MotionFeatureSet, motionFeatures } from './motion-features'
 
-/** Props for {@link ReducedMotion}. */
-export type ReducedMotionProps = {
+/** Props for {@link MotionRoot}. */
+export type MotionRootProps = {
 	/**
 	 * Load drag and layout projection too, for an `m` element in the subtree that
 	 * sets `layout` or `layoutId`. Without it, the root loads only the animation
@@ -50,7 +50,7 @@ const RootFeatures = memo(function RootFeatures({ features }: { features: Motion
  * every motion-emitting root that the library controls. It does two things.
  *
  * It gives the Motion features to the `m` elements in its subtree. A component
- * takes the elements from `reduced-motion-elements`. The features load in a
+ * takes the elements from `motion-elements`. The features load in a
  * chunk of their own after the root mounts, so no page loads them before it
  * hydrates. Until they arrive, an `m` element shows its
  * `initial` style. When they arrive, it animates to its `animate` target. When
@@ -77,7 +77,7 @@ const RootFeatures = memo(function RootFeatures({ features }: { features: Motion
  * A render of the root does not render the `m` elements of its subtree. Only
  * the elements that render for their own reasons render.
  */
-export function ReducedMotion({ children, layout = false }: ReducedMotionProps) {
+export function MotionRoot({ children, layout = false }: MotionRootProps) {
 	const reduced = use(ReducedMotionContext)
 
 	const outerFeatures = use(MotionFeaturesContext)

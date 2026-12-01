@@ -4,9 +4,9 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useOpenComplete } from '../../hooks/use-open-complete'
-import { MountPresence } from '../../primitives/mount/mount-presence'
+import * as m from '../../primitives/motion/motion-elements'
+import { MountPresence, type MountPresenceMotion } from '../../primitives/mount/mount-presence'
 import { useMountHold } from '../../primitives/mount/use-mount'
-import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../recipes/kata/accordion'
 import { useAccordion, useAccordionItem } from './context'
 
@@ -70,7 +70,7 @@ export function AccordionPanel({ className, children, ...props }: AccordionPanel
 	// One shape for the unheld and the held panel; only how it animates differs.
 	// The consumer props spread first, so the wiring of the item and the motion
 	// win.
-	const panel = (motionProps: object) => (
+	const panel = (motionProps: MountPresenceMotion) => (
 		<m.div
 			// No selector of the library reads this anchor, so it comes before the
 			// spread, and a wrapper can replace it (CONVENTIONS.md §3.9).

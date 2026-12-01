@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MapLine } from '../../../modules/map/map-line'
-import { ReducedMotion } from '../../../primitives/reduced-motion'
+import { MotionRoot } from '../../../primitives/motion'
 import { bySlot, present, renderUI, waitFor } from '../../helpers'
 import { sampleUntil } from '../helpers/sample'
 import { budget } from '../helpers/wall-clock'
@@ -36,8 +36,8 @@ function opacity(line: SVGPathElement): number {
 describe('MapLine draw (real Motion)', () => {
 	it('paints nothing while the draw holds at zero length, and the whole line after', async () => {
 		const { container } = renderUI(
-			// The animated marks of a map render under its `ReducedMotion` root.
-			<ReducedMotion>
+			// The animated marks of a map render under its `MotionRoot`.
+			<MotionRoot>
 				<svg aria-hidden="true" width={200} height={20} viewBox="0 0 200 20">
 					<MapLine
 						slot="map-line"
@@ -48,7 +48,7 @@ describe('MapLine draw (real Motion)', () => {
 						transition={HELD}
 					/>
 				</svg>
-			</ReducedMotion>,
+			</MotionRoot>,
 		)
 
 		const line = present<SVGPathElement>(bySlot(container, 'map-line'), 'map-line')

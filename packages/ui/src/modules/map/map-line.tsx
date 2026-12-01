@@ -4,7 +4,7 @@ import type { Transition } from 'motion/react'
 import type { SVGProps } from 'react'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStrokeDraw } from '../../hooks/use-stroke-draw'
-import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
+import * as m from '../../primitives/motion/motion-elements'
 import { ROUTE_HIT_WIDTH, ROUTE_STROKE_WIDTH } from './engine/map-constants'
 import type { MapOverlayHit } from './use-map-overlay'
 

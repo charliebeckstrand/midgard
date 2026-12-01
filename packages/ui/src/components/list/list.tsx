@@ -253,7 +253,7 @@ export function List<T>({
 	useListKeepFocus(listRoot)
 
 	// Motion reads the reduced-motion preference only when an element mounts, and
-	// a list can render outside a `ReducedMotion` root. So the rows read the
+	// a list can render outside a `MotionRoot`. So the rows read the
 	// live preference themselves (WCAG 2.3.3).
 	const instant = usePrefersReducedMotion()
 

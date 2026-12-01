@@ -4,7 +4,7 @@ import { userEvent } from 'vitest/browser'
 import { Combobox, ComboboxLabel, ComboboxOption } from '../../../components/combobox'
 import { Listbox } from '../../../components/listbox'
 import { ListboxOption } from '../../../components/listbox/listbox-option'
-import { ReducedMotionContext } from '../../../primitives/reduced-motion/context'
+import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { fireEvent, present, renderUI, screen, waitFor } from '../../helpers'
 import { EXIT_MOTION_CASES, expectExiting, focusedElement, gone } from '../helpers/exit'
 

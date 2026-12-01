@@ -4,7 +4,7 @@ import { Fragment, memo, type ReactElement, type ReactNode, use } from 'react'
 import { Alert } from '../../components/alert'
 import { TableBody, TableEmpty } from '../../components/table'
 import { useIntl } from '../../primitives/intl/context'
-import { ReducedMotion } from '../../primitives/reduced-motion'
+import { MotionRoot } from '../../primitives/motion'
 import { useLocale } from '../../providers/locale/context'
 import { GridReorderKitContext } from './context'
 import { hasErrorSlot } from './engine/grid-data/guards'
@@ -509,7 +509,7 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 
 	// Sort-animated rows load layout projection through one root for the body. The
 	// root renders no element, so it nests inside `<tbody>`.
-	const body = props.animateSortRows ? <ReducedMotion layout>{rowNodes}</ReducedMotion> : rowNodes
+	const body = props.animateSortRows ? <MotionRoot layout>{rowNodes}</MotionRoot> : rowNodes
 
 	// When rows are drag-reorderable, the sortable context of the drag and drop
 	// module wraps them (its `<DndContext>` sits outside the `<table>`, provided

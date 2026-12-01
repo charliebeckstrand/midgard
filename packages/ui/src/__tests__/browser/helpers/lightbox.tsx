@@ -4,7 +4,7 @@ import {
 	type LightboxProps,
 	LightboxTrigger,
 } from '../../../components/lightbox'
-import { ReducedMotionContext } from '../../../primitives/reduced-motion/context'
+import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { present } from '../../helpers'
 
 /** The size of a photo, in px. */

@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { describe, expect, it } from 'vitest'
-import { ReducedMotion } from '../../../primitives/reduced-motion'
-import * as m from '../../../primitives/reduced-motion/reduced-motion-elements'
+import { MotionRoot } from '../../../primitives/motion'
+import * as m from '../../../primitives/motion/motion-elements'
 import { act, renderUI } from '../../helpers'
 import { motionRenders } from '../helpers/motion-renders'
 
@@ -26,26 +26,26 @@ const Marks = memo(function Marks({ tone }: { tone: number }) {
 /** A root whose owner renders it again with a new `children` element each time. */
 function tree(tone: number, layout = false) {
 	return (
-		<ReducedMotion>
+		<MotionRoot>
 			{layout ? (
-				<ReducedMotion layout>
+				<MotionRoot layout>
 					<Marks tone={tone} />
-				</ReducedMotion>
+				</MotionRoot>
 			) : (
 				<Marks tone={tone} />
 			)}
-		</ReducedMotion>
+		</MotionRoot>
 	)
 }
 
 /**
- * A render of a `ReducedMotion` root renders only the `m` elements that render
+ * A render of a `MotionRoot` renders only the `m` elements that render
  * for their own reasons. `LazyMotion` gives a new context value each time that
  * it renders, so the root hosts it in a memo. Without the memo, each `m` element
  * in the subtree renders past the memo of its owner. The jsdom suites mock
  * Motion, so only a browser run with real Motion can see it.
  */
-describe('ReducedMotion root renders (real Motion)', () => {
+describe('MotionRoot renders (real Motion)', () => {
 	it.each([
 		['an animation root', false],
 		['a layout root inside an animation root', true],

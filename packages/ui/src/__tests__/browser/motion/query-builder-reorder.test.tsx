@@ -9,7 +9,7 @@ import {
 	type QueryNode,
 	type QueryRule,
 } from '../../../modules/query'
-import { ReducedMotionContext } from '../../../primitives/reduced-motion/context'
+import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { allBySlot, fireEvent, frames, getSlot, present, renderUI, screen } from '../../helpers'
 import { drag } from '../helpers/drag'
 

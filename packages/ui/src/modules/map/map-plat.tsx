@@ -19,8 +19,8 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
+import { MotionRoot } from '../../primitives/motion'
 import { useUnderOverlay } from '../../primitives/overlay/use-under-overlay'
-import { ReducedMotion } from '../../primitives/reduced-motion'
 import type { MapSeriesColor } from '../../recipes/kata/map'
 import type { AccessibleName } from '../../types/accessible-name'
 import { hasContent } from '../../utilities/children'
@@ -366,7 +366,7 @@ type MapPlatBaseProps = AccessibleName &
 		 * then pops its end pin. The geography itself never fades, so the map is
 		 * legible immediately and only the data animates on.
 		 *
-		 * Honors `prefers-reduced-motion` through the `ReducedMotion` primitive and
+		 * Honors `prefers-reduced-motion` through the `MotionRoot` primitive and
 		 * the color wash's `motion-reduce` fallback. Off by default: a static map
 		 * stays a plain-SVG tree with no motion runtime work.
 		 *
@@ -661,7 +661,7 @@ export type MapPlatProps<T = never> =
 	| MapPlatNoDataProps
 
 /**
- * The animated wrapper: `ReducedMotion` around the marks; static marks render
+ * The animated wrapper: `MotionRoot` around the marks; static marks render
  * bare. The reveal plays when the marks mount, at the beat the SVG first gains
  * a width, and never replays. A resize-keyed remount would unmount the overlay
  * children, whose cleanup unregisters their legend entries. The legend churn
@@ -674,9 +674,9 @@ function MapMarksLayer({ animate, children }: { animate: boolean; children: Reac
 	if (!animate) return <>{children}</>
 
 	return (
-		<ReducedMotion>
+		<MotionRoot>
 			<g data-slot="map-marks">{children}</g>
-		</ReducedMotion>
+		</MotionRoot>
 	)
 }
 

@@ -12,8 +12,8 @@ import { cn } from '../../core/cn'
 import { createContext } from '../../core/create-context'
 import { k } from '../../recipes/kata/active-indicator'
 import type { Orientation } from '../../types/orientation'
-import { ReducedMotion } from '../reduced-motion'
-import * as m from '../reduced-motion/reduced-motion-elements'
+import { MotionRoot } from '../motion'
+import * as m from '../motion/motion-elements'
 
 // Default indicator corner radius (px). Kept inline (not a Tailwind class) so
 // Motion's layout projection can apply inverse-scale correction to it during
@@ -119,7 +119,7 @@ export type ActiveIndicatorScopeProps = {
  * Motion `LayoutGroup`. Descendant {@link ActiveIndicator}s then morph against
  * each other rather than against indicators in sibling groups.
  *
- * @remarks Wraps the group in {@link ReducedMotion}, so under reduced motion the
+ * @remarks Wraps the group in {@link MotionRoot}, so under reduced motion the
  * indicator moves to the new item with no morph. With an `orientation`, the
  * marker morphs only along the axis of the group. A move of the group then does
  * not slide the marker off the line of its items. The root loads layout
@@ -136,9 +136,9 @@ export function ActiveIndicatorScope({ children, orientation }: ActiveIndicatorS
 
 	return (
 		<ActiveIndicatorScopeContext value={{ layoutId, axis }}>
-			<ReducedMotion layout>
+			<MotionRoot layout>
 				<LayoutGroup id={layoutId}>{children}</LayoutGroup>
-			</ReducedMotion>
+			</MotionRoot>
 		</ActiveIndicatorScopeContext>
 	)
 }
@@ -199,7 +199,7 @@ export function ActiveIndicator({ className, style, ref, ...props }: ActiveIndic
 	// marker of its group.
 	return (
 		<PresenceContext value={null}>
-			<ReducedMotion layout>
+			<MotionRoot layout>
 				<m.span
 					data-slot="active-indicator"
 					{...props}
@@ -215,7 +215,7 @@ export function ActiveIndicator({ className, style, ref, ...props }: ActiveIndic
 					transformTemplate={flatTransform}
 					transition={k.spring}
 				/>
-			</ReducedMotion>
+			</MotionRoot>
 		</PresenceContext>
 	)
 }

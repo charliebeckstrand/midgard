@@ -8,7 +8,7 @@ import { ROOT_GLASS_SURFACES_CLASS } from '../../core/surfaces/root'
 import { markInlineTrim } from '../../core/text-trim/root'
 import { useStoredChoice } from '../../hooks/use-stored-choice'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
-import { ReducedMotionContext } from '../../primitives/reduced-motion/context'
+import { ReducedMotionContext } from '../../primitives/motion/context'
 import { matchesMediaQuery, subscribeMediaQuery } from '../../utilities/media-query'
 import { readChoice, subscribeChoices } from '../../utilities/stored-choice'
 import { levelToStep } from '../density/context'
@@ -42,7 +42,7 @@ export type AppearanceProviderProps = {
  * While the motion is `'reduced'`, the root element has the `reduced-motion`
  * class, which the `motion-reduce` and `motion-safe` variants of
  * `ui/tailwind.css` read. The provider also gives the choice to the JS readers
- * of reduced motion: `usePrefersReducedMotion` and the `ReducedMotion` roots.
+ * of reduced motion: `usePrefersReducedMotion` and the `MotionRoot` elements.
  * While the motion is `'system'`, the platform `prefers-reduced-motion` setting
  * decides.
  *

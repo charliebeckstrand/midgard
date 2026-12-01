@@ -601,7 +601,7 @@
 		{
 			"includes": [
 				"packages/ui/src/**",
-				"!packages/ui/src/primitives/reduced-motion/reduced-motion-elements.ts",
+				"!packages/ui/src/primitives/motion/motion-elements.ts",
 				"!**/__tests__/**",
 				"!**/__benchmarks__/**"
 			],

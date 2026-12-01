@@ -4,10 +4,14 @@ import type { ComponentProps, ReactNode } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { useOpenComplete } from '../../hooks/use-open-complete'
 import { useReportedChange } from '../../hooks/use-reported-change'
+import * as m from '../../primitives/motion/motion-elements'
 import { MountHold } from '../../primitives/mount'
-import { MountPresence } from '../../primitives/mount/mount-presence'
+import {
+	MountPresence,
+	type MountPresenceMotion,
+	type MountPresenceTargets,
+} from '../../primitives/mount/mount-presence'
 import { useMountHold } from '../../primitives/mount/use-mount'
-import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../recipes/kata/collapse'
 import { useCollapseContext } from './context'
 
@@ -91,7 +95,7 @@ export function CollapsePanel({ children, className, ...props }: CollapsePanelPr
 
 	// One shape for the unheld and the held panel; only how it animates differs.
 	// The consumer props spread first, so the id wiring and the motion win.
-	const panel = (motionProps: object, contentProps?: object) => (
+	const panel = (motionProps: MountPresenceMotion, contentProps?: MountPresenceTargets) => (
 		<m.div
 			data-slot="collapse-panel"
 			{...props}

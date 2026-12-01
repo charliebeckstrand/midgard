@@ -6,7 +6,7 @@ import { vi } from 'vitest'
 // it ("route.fulfill: The object has been collected"). Loaded here, the
 // factory gets the mock from the module cache.
 import '../../../mocks/floating-ui'
-import { loadMotionFeatures } from '../../../../primitives/reduced-motion/reduced-motion-features'
+import { loadMotionFeatures } from '../../../../primitives/motion/motion-features'
 import { giveReducedMotionHint } from '../../setup/reduced-motion-hint'
 
 /**
@@ -16,7 +16,7 @@ import { giveReducedMotionHint } from '../../setup/reduced-motion-hint'
  */
 vi.mock('@floating-ui/react', async () => (await import('../../../mocks/floating-ui')).default)
 
-// A `ReducedMotion` root loads the Motion features after it mounts. In an app,
+// A `MotionRoot` loads the Motion features after it mounts. In an app,
 // `UIProvider` loads them at idle after hydration, so a surface that opens
 // later finds them ready. The suites start from that state, and each root gives
 // the features in its first render. `lazy-features.test.tsx` checks the state

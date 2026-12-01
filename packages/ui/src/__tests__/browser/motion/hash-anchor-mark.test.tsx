@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { HashAnchor } from '../../../docs/kit/hash-anchor.tsx'
-import { ReducedMotionContext } from '../../../primitives/reduced-motion/context'
+import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { renderUI, screen } from '../../helpers'
 import { frame, nextPaint } from '../../helpers/frames'
 

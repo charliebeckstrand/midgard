@@ -11,7 +11,7 @@ import {
 } from '../breakpoint/context'
 import { useDensityScope } from '../density/context'
 import { useDirectionScope } from '../direction/context'
-import { ReducedMotion } from '../reduced-motion'
+import { MotionRoot } from '../motion'
 import {
 	type PortalContainer,
 	PortalScopeContext,
@@ -84,7 +84,7 @@ function PortalScope({ children }: { children: ReactNode }) {
  * Portal + presence mount cell shared by the floating and overlay shells: owns
  * the teleport ({@link usePortalContainer} → `FloatingPortal`), the
  * mount-only-while-open lifecycle, and the `AnimatePresence` exit under
- * {@link ReducedMotion}. Consumers render their own surface as `children`.
+ * {@link MotionRoot}. Consumers render their own surface as `children`.
  * `Portal` gates it on `open`, so nothing renders while closed and the
  * portal node is removed once the exit completes. A page of N closed surfaces
  * (a filter drawer per grid column, a tooltip per cell) therefore strands no
@@ -197,7 +197,7 @@ export function Portal({
 		>
 			<PortalScope>
 				<BreakpointFrameContext value={frame}>
-					<ReducedMotion>
+					<MotionRoot>
 						<AnimatePresence
 							initial={!restore && !instant}
 							custom={instant}
@@ -205,7 +205,7 @@ export function Portal({
 						>
 							{open && children}
 						</AnimatePresence>
-					</ReducedMotion>
+					</MotionRoot>
 				</BreakpointFrameContext>
 			</PortalScope>
 		</div>

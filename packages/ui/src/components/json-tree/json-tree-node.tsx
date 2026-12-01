@@ -4,8 +4,8 @@ import { AnimatePresence } from 'motion/react'
 import { memo, useId, useMemo, useState } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { useKeyedValue } from '../../hooks/use-keyed-value'
-import { ReducedMotion } from '../../primitives/reduced-motion'
-import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
+import { MotionRoot } from '../../primitives/motion'
+import * as m from '../../primitives/motion/motion-elements'
 import { k } from '../../recipes/kata/json-tree'
 import { JsonTreeContext, useJsonTreeContext } from './context'
 import { JsonTreeBranchClose } from './json-tree-branch-close'
@@ -205,7 +205,7 @@ function JsonTreeNodeView({ keyName, value, searchState }: JsonNodeProps) {
 				collapsible={collapsible}
 				onToggle={handleToggle}
 			/>
-			<ReducedMotion>
+			<MotionRoot>
 				<AnimatePresence initial={false}>
 					{open && (
 						<m.div
@@ -228,7 +228,7 @@ function JsonTreeNodeView({ keyName, value, searchState }: JsonNodeProps) {
 						</m.div>
 					)}
 				</AnimatePresence>
-			</ReducedMotion>
+			</MotionRoot>
 		</div>
 	)
 }

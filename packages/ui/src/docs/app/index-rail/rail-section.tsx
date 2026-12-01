@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import { cn, dataAttr } from 'ui/core'
 import { Icon } from 'ui/icon'
-import * as m from '../../../primitives/reduced-motion/reduced-motion-elements.ts'
+import * as m from '../../../primitives/motion/motion-elements.ts'
 import { sen, ugoki } from '../../../recipes/kiso/index.ts'
 import { sectionIcon, sectionTint } from '../section-icon.tsx'
 import { DOT, MIN_DOT, type RailGroup, toKey } from './model.ts'

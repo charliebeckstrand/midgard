@@ -6,7 +6,7 @@ import { nextPaint } from '../../helpers/frames'
 
 /**
  * Real-Motion check of an `m` element whose features arrive after it mounts. A
- * `ReducedMotion` root loads the features in a chunk after the root mounts, so
+ * `MotionRoot` loads the features in a chunk after the root mounts, so
  * a root that mounts at hydration renders before they arrive.
  *
  * The setup of this project loads the features before each suite, and a root

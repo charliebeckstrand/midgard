@@ -347,7 +347,7 @@ export type ChartBaseProps<T> = AccessibleName & {
 	tooltip?: boolean | ChartTooltipOptions
 	/**
 	 * Animates the marks in on mount with Framer Motion, honoring
-	 * `prefers-reduced-motion` through the `ReducedMotion` primitive. Where present,
+	 * `prefers-reduced-motion` through the `MotionRoot` primitive. Where present,
 	 * the reference rules rise along the value axis to their values. Off by
 	 * default: a static dashboard of charts stays a plain-SVG tree with no
 	 * motion runtime work.

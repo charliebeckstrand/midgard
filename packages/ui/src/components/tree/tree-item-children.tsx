@@ -2,9 +2,9 @@
 
 import { createElement, isValidElement, type ReactNode, useLayoutEffect, useMemo } from 'react'
 import { dataAttr } from '../../core/data-attr'
-import { MountPresence } from '../../primitives/mount/mount-presence'
+import * as m from '../../primitives/motion/motion-elements'
+import { MountPresence, type MountPresenceMotion } from '../../primitives/mount/mount-presence'
 import { useMountHold } from '../../primitives/mount/use-mount'
-import * as m from '../../primitives/reduced-motion/reduced-motion-elements'
 import { k } from '../../recipes/kata/tree'
 import { flattenFragments } from '../../utilities/children'
 import { TreeContext, TreePositionContext, useTreeContext } from './context'
@@ -101,7 +101,7 @@ export function TreeItemChildren({ id, open, disabled, label, children }: TreeIt
 		if (!open) seatStopOnBranch(document.getElementById(id))
 	}, [open, id])
 
-	const group = (motionProps: object) => (
+	const group = (motionProps: MountPresenceMotion) => (
 		<TreeContext value={childContextValue}>
 			<m.div
 				id={id}
