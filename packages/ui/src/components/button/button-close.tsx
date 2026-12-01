@@ -1,14 +1,12 @@
-import { X } from 'lucide-react'
 import type { ComponentType, MouseEventHandler } from 'react'
 import { cn } from '../../core/cn'
 import { IntlMessage } from '../../primitives/intl'
-import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { PanelClose, type PanelCloseProps } from '../../primitives/panel/panel-close'
 import type { PanelHeaderProps } from '../../primitives/panel/types'
 import { k } from '../../recipes/kata/panel'
-import { IconButton } from '../icon-button'
 import { Button } from './button'
+import { ButtonCloseX } from './button-close-x'
 
 /**
  * The standard Close button of a panel or a popover: a `soft` button with the
@@ -23,28 +21,6 @@ export function ButtonClose({ slot, onClick }: { slot: string; onClick?: MouseEv
 		<Button lockable={false} type="button" variant="soft" data-slot={slot} onClick={onClick}>
 			<IntlMessage message={intlMessages.close} />
 		</Button>
-	)
-}
-
-/**
- * The X close of a panel header: a `bare` icon button with the label "Close"
- * in the language of the reader. It stays live in a locked scope, as
- * {@link ButtonClose} does. `CommandPalette` also puts it at the end of the
- * line of its search field.
- *
- * @internal
- */
-export function ButtonCloseX({ slot, onClick }: { slot: string; onClick?: MouseEventHandler }) {
-	const intl = useIntl()
-
-	return (
-		<IconButton
-			lockable={false}
-			data-slot={slot}
-			aria-label={intl.formatMessage(intlMessages.close)}
-			icon={X}
-			onClick={onClick}
-		/>
 	)
 }
 

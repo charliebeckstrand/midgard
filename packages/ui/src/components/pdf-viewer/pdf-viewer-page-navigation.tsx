@@ -1,3 +1,5 @@
+'use client'
+
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { Listbox, ListboxLabel, ListboxOption } from '../listbox'

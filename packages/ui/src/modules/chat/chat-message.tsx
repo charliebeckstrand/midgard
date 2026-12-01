@@ -1,3 +1,5 @@
+'use client'
+
 import { type ComponentProps, memo, type ReactNode, useId } from 'react'
 import type { ContextMenuOptions } from '../../components/context-menu/types'
 import { LoadingDots } from '../../components/loading'

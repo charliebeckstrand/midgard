@@ -1,3 +1,5 @@
+'use client'
+
 import { ChevronRight } from 'lucide-react'
 import { type KeyboardEvent, useId } from 'react'
 import { dataAttr } from '../../core/data-attr'
