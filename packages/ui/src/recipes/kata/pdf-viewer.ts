@@ -10,11 +10,12 @@
  *   `highlights` layer with each `region`, and the `search` layer with each `hit`.
  */
 import { colors, defineKata, mode, type VariantProps } from '../../core/recipe'
-import { dan, hannou, iro, ji, narabi, omote, sen, sou, ugoki } from '../kiso'
+import { dan, hannou, iro, ji, kasane, narabi, omote, sen, sou, ugoki } from '../kiso'
 
 const { cursor } = hannou
 const { text } = iro
 const { size } = ji
+const { rounded } = kasane
 const { flex, offcanvas } = narabi
 const { bg, rail } = omote
 const { border, focus, forced, ring } = sen
@@ -362,6 +363,35 @@ export const k = defineKata({
 						// of the viewport, not on the page surface. The muted text of the page is 4.39:1
 						// there, so the message takes the muted rung of the neutral wash, the same gray.
 						empty: [flex.row, 'justify-center', 'w-full h-full', 'py-2', iro.on.wash.muted],
+						/**
+						 * The state of a load that failed. It fills the frame of the page that the load
+						 * reserved, so the change from the loading page to the failure moves nothing. The
+						 * dashed edge marks the place of a page that is not there. The box scrolls where a
+						 * small frame cannot hold its content.
+						 */
+						failure: {
+							base: [
+								flex.col,
+								'items-center justify-center-safe',
+								dan.gap.scale.md,
+								'w-full h-full',
+								'overflow-auto',
+								'p-6',
+								'text-center',
+								rounded.lg,
+								'border border-dashed',
+								...border.color.emphasis,
+								...mode('bg-white/60', 'dark:bg-zinc-950/30'),
+							],
+							slots: {
+								icon: ['size-8 shrink-0', text.muted],
+								// The title and the detail, read as one alert.
+								message: [flex.col, 'items-center', dan.gap.scale.xs, 'max-w-80'],
+								title: [size.md, 'font-medium', text.default],
+								detail: [size.sm, text.muted],
+								actions: [flex.row, 'flex-wrap justify-center', dan.gap.scale.sm],
+							},
+						},
 						magnifier: {
 							slots: {
 								/**

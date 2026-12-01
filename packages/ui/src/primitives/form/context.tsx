@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useSyncExternalStore } 
 import { createContext } from '../../core/create-context'
 import { noopSubscribe } from '../../utilities/noop'
 import { sameElements } from '../../utilities/same-elements'
+import { ControlSubmitLock, useControlLock } from '../control/context'
 import type { FormFieldTarget, FormFieldTargets } from './form-field-targets'
 
 /** Snapshot of a form's reactive state: field values, per-field errors/touched/dirty maps, the derived `dirty`/`valid`/`submitting` flags, and the issue of the whole form. */
@@ -121,26 +122,6 @@ export function useFormErrorWrites(): number {
 	return useFormErrorWritesContext()
 }
 
-const [FormLockedContext, useFormLockedContext] = createContext<boolean>('FormLocked', {
-	default: false,
-})
-
-/**
- * Whether the enclosing form locks its fields: `true` while a submit of a
- * `Form` runs, or while the form sits in a locked scope.
- *
- * @returns The flag, or `false` outside a form.
- * @remarks The setter of {@link useFormField} refuses a write while the form
- * is locked, so no control can change its field. `Form` also locks the Control
- * scope of its parts, which shows each field as read-only. A filter bar gives
- * the lock of the scope that it sits in. Inside a `Form`, that is the lock
- * outside the `Form`, so the bar escapes only the submit lock.
- * @internal
- */
-export function useFormLocked(): boolean {
-	return useFormLockedContext()
-}
-
 const [FormFieldTargetsContext, useFormFieldTargetsContext] = createContext<
 	FormFieldTargets | undefined
 >('FormFieldTargets', { default: undefined })
@@ -158,7 +139,7 @@ export function FormProvider({
 	resets,
 	failures = 0,
 	formErrorWrites = 0,
-	locked = false,
+	submitting = false,
 	targets,
 	children,
 }: {
@@ -169,8 +150,13 @@ export function FormProvider({
 	failures?: number
 	/** How many times the form has written an issue of the whole form. A provider with no submit leaves it at `0`. */
 	formErrorWrites?: number
-	/** Locks each field of the form: a field write does nothing. */
-	locked?: boolean
+	/**
+	 * Whether a submit of this form runs. It sets the submit lock of
+	 * {@link useControlLock} for the parts of this form only, so the submit
+	 * lock of an enclosing form does not reach them. A provider with no submit
+	 * leaves it at `false`.
+	 */
+	submitting?: boolean
 	/** The registry of the control ids and the labels of the fields, which a `FormErrorSummary` reads. A provider with no summary leaves it out. */
 	targets?: FormFieldTargets
 	children: ReactNode
@@ -181,9 +167,9 @@ export function FormProvider({
 				<FormResetContext value={resets}>
 					<FormFailureContext value={failures}>
 						<FormErrorWritesContext value={formErrorWrites}>
-							<FormLockedContext value={locked}>
+							<ControlSubmitLock submitting={submitting}>
 								<FormFieldTargetsContext value={targets}>{children}</FormFieldTargetsContext>
-							</FormLockedContext>
+							</ControlSubmitLock>
 						</FormErrorWritesContext>
 					</FormFailureContext>
 				</FormResetContext>
@@ -202,7 +188,8 @@ type FieldSlice = {
 /** One field's slice of form state plus its bound `setValue`/`setTouched` mutators. */
 export type FormFieldState = {
 	value: unknown
-	setValue: (value: unknown) => void
+	/** Writes the value of the field. Returns `false` when the lock refuses the write. */
+	setValue: (value: unknown) => boolean
 	setTouched: () => void
 	errors: string[] | undefined
 	touched: boolean
@@ -221,14 +208,15 @@ export type FormFieldState = {
  * field does not re-render its siblings. Used by the binding hooks
  * (`useInputValue`, {@link useFormToggle}, {@link useFormValue}).
  *
- * While the form is locked, `setValue` does nothing. A submit of the form or a
- * locked scope around it locks the form. A write through
+ * While the field is locked ({@link useControlLock}), `setValue` writes
+ * nothing and returns `false`. A submit of the form or a lock scope around the
+ * field, such as a read-only `Fieldset`, locks it. A write through
  * {@link useFormActions} still lands.
  */
 export function useFormField(name: string | undefined): FormFieldState | undefined {
 	const store = useFormStoreContext()
 	const actions = useFormActions()
-	const locked = useFormLocked()
+	const locked = useControlLock()
 
 	// Caches the last slice by content; an unchanged field returns a stable
 	// reference across snapshots.
@@ -270,10 +258,14 @@ export function useFormField(name: string | undefined): FormFieldState | undefin
 		() => select(store?.getServerState()),
 	)
 
-	// A locked form refuses the write, so no field changes while the form is locked.
+	// A locked field refuses the write, so no control changes a locked field.
 	const setValue = useCallback(
 		(value: unknown) => {
-			if (name && !locked) actions?.setValue(name, value)
+			if (!name || !actions || locked) return false
+
+			actions.setValue(name, value)
+
+			return true
 		},
 		[actions, name, locked],
 	)

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { Grid, type GridColumn } from '../../modules/grid'
 import { loadGridReorderKit } from '../../modules/grid/grid-region'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { act, renderUI, screen } from '../helpers'
 import { drag } from './helpers/drag'
 
@@ -99,7 +99,7 @@ describe('grid row reorder: a drag commits the new order (real browser)', () => 
 			lock = () => setLocked(true)
 
 			return (
-				<ControlLockContext value={locked}>
+				<ControlScope locked={locked}>
 					<Grid
 						columns={columns}
 						rows={rows}
@@ -113,7 +113,7 @@ describe('grid row reorder: a drag commits the new order (real browser)', () => 
 							},
 						}}
 					/>
-				</ControlLockContext>
+				</ControlScope>
 			)
 		}
 

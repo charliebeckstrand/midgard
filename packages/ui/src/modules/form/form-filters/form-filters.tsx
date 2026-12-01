@@ -1,16 +1,12 @@
 'use client'
 
-import { type ComponentProps, type ReactNode, useCallback, useMemo, useState } from 'react'
+import { useComposedRefs } from 'motion/react'
+import { type ComponentProps, type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { ControlTargetsContext } from '../../../components/control/context'
 import { cn } from '../../../core/cn'
 import { useA11yAnnouncements } from '../../../hooks/a11y/use-a11y-announcements'
 import { useControllable } from '../../../hooks/use-controllable'
-import {
-	ControlDisabledContext,
-	ControlLockContext,
-	useControlDisabled,
-	useControlLock,
-} from '../../../primitives/control/context'
+import { ControlScope } from '../../../primitives/control/context'
 import { type FormActions, FormProvider } from '../../../primitives/form/context'
 import { useIntl } from '../../../primitives/intl/context'
 import { k } from '../../../recipes/kata/form-filters'
@@ -25,12 +21,7 @@ import {
 } from '../engine/form-filters'
 import type { FormFiltersLayout } from '../engine/types'
 import { useFormStore } from '../use-form-store'
-import {
-	FormFiltersContext,
-	type FormFiltersContextValue,
-	FormFiltersNameContext,
-	useFormOuterLock,
-} from './context'
+import { FormFiltersContext, type FormFiltersContextValue, FormFiltersNameContext } from './context'
 
 type FilterValue = Record<string, unknown>
 
@@ -110,8 +101,13 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 	layout = 'stack',
 	children,
 	className,
+	ref,
 	...props
 }: FormFiltersProps<T>) {
+	const rootRef = useRef<HTMLFieldSetElement>(null)
+
+	const setRef = useComposedRefs(rootRef, ref)
+
 	const [state, setState] = useControllable<T>({
 		value: valueProp,
 		defaultValue,
@@ -191,40 +187,33 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 		[filterValue, setValue, handleClear, activeCount, clearable, layout],
 	)
 
-	const disabledByAncestor = useControlDisabled()
-
-	// Inside a Form, the bar takes the lock outside the Form, so it escapes only
-	// the submit lock. Outside a Form, it keeps the lock that it sits in.
-	const lockedByScope = useControlLock()
-
-	const lockedOutsideForm = useFormOuterLock()
-
-	const locked = lockedOutsideForm ?? lockedByScope
-
 	return (
 		<FormFiltersContext value={context}>
 			<FormFiltersNameContext value={name}>
-				{/* `min-w-auto` replaces the min-content floor of a `<fieldset>`, so the
-			    bar sizes as a `<div>` does. The anchor comes after the spread, because
-			    `FormFiltersClear` finds the bar by it. The bar takes the focus from a
-			    clear trigger that hides, and it is not a tab stop. */}
-				<fieldset
-					{...props}
-					data-slot="form-filters"
-					tabIndex={-1}
-					className={cn(k().base, className)}
-				>
-					<FormProvider store={store} actions={formActions} resets={resets} locked={locked}>
-						{/* A bar inside a Form holds its own fields. It escapes the submit lock
-						of the Form, and keeps its fields out of the targets of its summary. A
-						disabled bar disables the Control cascade, as a Fieldset does. */}
-						<ControlTargetsContext value={undefined}>
-							<ControlDisabledContext value={disabledByAncestor || props.disabled === true}>
-								<ControlLockContext value={locked}>{children}</ControlLockContext>
-							</ControlDisabledContext>
-						</ControlTargetsContext>
-					</FormProvider>
-				</fieldset>
+				<FormProvider store={store} actions={formActions} resets={resets}>
+					{/* A bar inside a Form holds its own fields. Its own provider has no
+					submit, so the submit lock of the Form does not reach them, and it keeps
+					its fields out of the targets of its summary. The scope holds the bare
+					native fields of the bar by the same rule, so it renders the bar. A
+					disabled bar disables the Control cascade, as a Fieldset does. */}
+					<ControlTargetsContext value={undefined}>
+						<ControlScope disabled={props.disabled} root={rootRef}>
+							{/* `min-w-auto` replaces the min-content floor of a `<fieldset>`, so
+							the bar sizes as a `<div>` does. The anchor comes after the spread,
+							because `FormFiltersClear` finds the bar by it. The bar takes the
+							focus from a clear trigger that hides, and it is not a tab stop. */}
+							<fieldset
+								{...props}
+								ref={setRef}
+								data-slot="form-filters"
+								tabIndex={-1}
+								className={cn(k().base, className)}
+							>
+								{children}
+							</fieldset>
+						</ControlScope>
+					</ControlTargetsContext>
+				</FormProvider>
 			</FormFiltersNameContext>
 		</FormFiltersContext>
 	)

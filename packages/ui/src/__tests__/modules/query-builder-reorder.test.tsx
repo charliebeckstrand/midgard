@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { createGroup, QueryBuilder, type QueryField, type QueryGroup } from '../../modules/query'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { allBySlot, expectAnnouncement, renderUI, screen, setupUser } from '../helpers'
 
 const fields: QueryField[] = [{ name: 'title', label: 'Title', type: 'text' }]
@@ -199,17 +199,17 @@ describe('QueryBuilder move menu', () => {
 		const value = tree(['r1', 'r2'])
 
 		const { rerender } = renderUI(
-			<ControlLockContext value={false}>
+			<ControlScope locked={false}>
 				<Harness value={value} onValueChange={onValueChange} />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		const user = await openMenu('Title contains r1')
 
 		rerender(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<Harness value={value} onValueChange={onValueChange} />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		await user.click(screen.getByRole('menuitem', { name: 'Move down' }))
@@ -223,17 +223,17 @@ describe('QueryBuilder move menu', () => {
 		const value = nested()
 
 		const { rerender } = renderUI(
-			<ControlLockContext value={false}>
+			<ControlScope locked={false}>
 				<Harness value={value} onValueChange={onValueChange} />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		const user = await openMenu('Title contains y')
 
 		rerender(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<Harness value={value} onValueChange={onValueChange} />
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		await user.click(screen.getByRole('menuitem', { name: 'Move out of group' }))

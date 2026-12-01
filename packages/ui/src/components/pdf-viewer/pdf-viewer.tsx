@@ -81,7 +81,9 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * A 404, a refused range request, and a file pdf.js cannot parse all land here.
 	 * Without it the viewer shows its own failure state and the consumer cannot
 	 * tell a broken document from one that is still on the way. Exactly one of
-	 * `onLoad` and `onError` fires for each `src`.
+	 * `onLoad` and `onError` fires for each attempt to open a `src`. The Try again
+	 * button of the failure state starts a new attempt, so a retry that fails
+	 * fires `onError` again.
 	 */
 	onError?: (error: Error) => void
 	/**
@@ -105,6 +107,17 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * @defaultValue 'page'
 	 */
 	fit?: PdfViewerFit
+	/**
+	 * Shows a fit-to-width button in the toolbar, after the zoom buttons. A press sets the zoom
+	 * to 100% and makes the page as wide as the viewport. The page can then overflow the
+	 * viewport, and it scrolls. Reset zoom returns to `fit`.
+	 *
+	 * @remarks The height of the viewer does not change: `fit` still sets it. Under
+	 * `fit: 'page'`, the page is already as wide as the viewport, except where the viewer
+	 * reaches its maximum height. Under `fit: 'width'`, the button does what Reset zoom does.
+	 * @defaultValue false
+	 */
+	fitToWidth?: boolean
 	/**
 	 * The size of a page in points (1/72 in), which the viewer reserves until it knows the size of
 	 * the page: a `src` until the document opens, and a page of `pages` with no `width` and
@@ -270,7 +283,11 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
  * the page, or US Letter before the page size is known.
  *
  * The toolbar shows while a `src` opens, so the layout does not change when the document lands.
- * A load that failed and a document with no page show the message of the pane and no toolbar.
+ * A load that failed keeps that layout: the toolbar stays with its controls disabled, the rail
+ * keeps its tiles still, and the frame of the page shows the failure. The failure says why the
+ * load failed, from the HTTP status or the error of pdf.js, and has a Try again button. Where
+ * the request got no response, it also has an Open file link. A document with no page shows the
+ * message of the pane and no toolbar.
  *
  * `highlights` is a controlled projection, and the viewer never changes it. The search reads
  * the OCR `data` that the consumer gives, not a text layer of the document. The page is an
@@ -292,6 +309,7 @@ export function PdfViewer({
 	defaultZoom,
 	zoomLevels,
 	fit,
+	fitToWidth,
 	pageSize,
 	thumbnails,
 	highlights,
@@ -326,6 +344,7 @@ export function PdfViewer({
 		defaultZoom,
 		zoomLevels,
 		fit,
+		fitToWidth,
 		pageSize,
 		thumbnails,
 		hasHighlights: !!highlights?.length,

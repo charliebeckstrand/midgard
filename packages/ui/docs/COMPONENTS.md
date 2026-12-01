@@ -73,7 +73,7 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > `Control` broadcasts the state of a `Field` to one control-aware descendant. Its `variant` sets the surface of that control, also of a `Listbox`, `Combobox`, `DatePicker`, or `ColorPicker` trigger. A `soft` control has no border and a translucent wash, so it reads on a glass panel. A `bare` control draws no frame and no focus ring, for a host that draws them, such as a `Grid` cell around its editor. `Form` and its filter bar are parts of the `form` module ([`MODULES.md`](MODULES.md)).
 
-> A disabled `Fieldset` disables the Control cascade in it. Thus a control that is not form-associated, such as a `SignaturePad` or the track of a `RangeSlider`, is disabled too. A read-only `Fieldset` locks its scope, as a `Form` does while it submits. Each field is then read-only, and each `Button` is inert unless it takes `lockable={false}`. A nested `Fieldset` cannot unlock a locked scope. `Fieldset` is a client component.
+> A disabled `Fieldset` disables the Control cascade in it. Thus a control that is not form-associated, such as a `SignaturePad` or the track of a `RangeSlider`, is disabled too. A read-only `Fieldset` locks its scope, as a `Form` does while it submits. Each field is then read-only, and each `Button` is inert unless it takes `lockable={false}`. A bare native `<input>`, `<select>`, or `<textarea>` in a read-only `Fieldset` refuses each edit too, and a bare text field takes `aria-readonly="true"`. A native field in a portal is outside the `<fieldset>`, so it stays live. A nested `Fieldset` cannot unlock a locked scope. `Fieldset` is a client component.
 
 > Only a `Message` with no form binding is a live region: an `error` message is `role="alert"`, and a `warning` or `success` message is `role="status"`. A polite message that mounts after its `Field` also sends its text to the shared announcer. A form-bound `Message` is not a live region. It stays in the `aria-describedby` of the control, and the focus move of a refused submit speaks it.
 
@@ -173,11 +173,13 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 > `PdfViewer` reserves a page of `pageSize`, a `PdfViewerPageSize` in points, until it knows the size of the page. The default is US Letter. The server cannot read the size from the file. A consumer that knows the size of its documents gives it. The first paint then has the box of the opened document.
 
+> `fitToWidth` adds a Fit to width button to the toolbar of `PdfViewer`, after Reset zoom. A press sets the zoom to 100% and makes the page as wide as the viewport. The height of the viewer does not change. Reset zoom sets the fit of `fit` again.
+
 > `PdfViewer` searches the OCR text that `data` gives, as `PdfViewerTextItem` runs. The toolbar then has a Search control. `search` turns it off, or sets the color of the matches and the page turn, through `PdfViewerSearchOptions`.
 
 > The page of `PdfViewer` is an image, so the text of the page on screen follows it as visually hidden text, for a screen reader. The text comes from the runs of `data` on that page. A page with no run in `data` takes the text that pdf.js reads off a `src` document. A scan with no `data` has no text.
 
-> `PdfViewer` shows its toolbar while a `src` opens and after the document opens with a page. A load that failed and a document with no page show the message of the pane and no toolbar. A visually hidden status says "Loading PDF" while a `src` opens. When the document is ready, it says "Page X of Y", and again on each page turn. A failed load speaks through its alert.
+> `PdfViewer` shows its toolbar while a `src` opens, after the document opens with a page, and after a load that failed. A failure keeps the layout of the viewer. The toolbar stays with its controls disabled, and the rail keeps its tiles still. The frame of the page shows why the load failed, with a Try again button. A document with no page shows the message of the pane and no toolbar. A visually hidden status says "Loading PDF" while a `src` opens. When the document is ready, it says "Page X of Y", and again on each page turn. A failed load speaks through its alert.
 
 > The thumbnail rail of `PdfViewer` opens 240px wide. A splitter named "Resize thumbnails" on its end edge resizes it from 160px to 320px, by a drag or by the arrow keys. A double-click sets 240px again, unless its second press dragged. The rail is one Tab stop on the current page, and the arrow keys move between the pages. A `src` document renders each thumbnail for the widest rail, so a thumbnail is sharp at each width.
 

@@ -32,6 +32,7 @@ import { usePdfViewerPageSize } from './use-pdf-viewer-page-size'
 import { usePdfViewerPageText } from './use-pdf-viewer-page-text'
 import { usePdfViewerPagination } from './use-pdf-viewer-pagination'
 import { usePdfViewerRasterWidth } from './use-pdf-viewer-raster-width'
+import { usePdfViewerRetry } from './use-pdf-viewer-retry'
 
 /** What a load that opened a document with no page reports. @internal */
 const EMPTY_DOCUMENT = new Error('The document has no pages.')
@@ -133,6 +134,7 @@ type PdfViewerOptions = Pick<
 	| 'defaultZoom'
 	| 'zoomLevels'
 	| 'fit'
+	| 'fitToWidth'
 	| 'pageSize'
 	| 'thumbnails'
 	| 'magnifier'
@@ -195,7 +197,18 @@ export type PdfViewerResult = {
 	 * for it, so a cold `src` never shows the empty state first.
 	 */
 	pending: boolean
+	/**
+	 * The failure of the load. It stays while a retry runs, so the failure state keeps its
+	 * place until the retry settles.
+	 */
 	error: Error | null
+	/**
+	 * Loads the `src` again, or `null` where there is nothing to retry: no failure, or a failure
+	 * after the document opened.
+	 */
+	retry: (() => void) | null
+	/** True while a retry runs. */
+	retrying: boolean
 	/** True where `thumbnails` is `'rail'`: pins the thumbnail sidebar instead of the Sheet. */
 	railed: boolean
 	/** `thumbnails` as an offcanvas layout, for the `offcanvas` axis of the kata. */
@@ -225,6 +238,8 @@ export type PdfViewerResult = {
 	setThumbsOpen: (open: boolean) => void
 	/** How the page is scaled into the viewport before `zoom` applies. */
 	fit: PdfViewerFit
+	/** True where the toolbar shows the fit-to-width button. */
+	fitToWidth: boolean
 	/**
 	 * The width over the height of the reserved page size. A thumbnail takes it while the
 	 * document loads, and where its page gives no size.
@@ -306,6 +321,37 @@ const toOffcanvas = (layout: PdfViewerThumbnailLayout): OffcanvasLayout =>
 	layout === 'rail' ? 'inline' : 'drawer'
 
 /**
+ * The zoom state of the viewer: the scale of the reader, and the fit that the scale multiplies.
+ *
+ * @remarks The fit starts as the `fit` of the viewer. The fit-to-width button changes it to
+ * `'width'`, and Reset zoom returns it to the `fit` of the viewer. The choice is `null` while
+ * it is the `fit` of the viewer, so a new `fit` prop holds.
+ * @internal
+ */
+function useZoomState(
+	defaultZoom: number,
+	levels: number[],
+	defaultFit: PdfViewerFit,
+): PdfViewerZoom {
+	const [value, setValue] = useState(defaultZoom)
+
+	const [fitChoice, setFitChoice] = useState<PdfViewerFit | null>(null)
+
+	const fit = fitChoice ?? defaultFit
+
+	const fitTo = useStableEvent((next: PdfViewerFit) => {
+		setValue(1)
+
+		setFitChoice(next === defaultFit ? null : next)
+	})
+
+	return useMemo(
+		() => ({ value, setValue, levels, fit, defaultFit, fitTo }),
+		[value, levels, fit, defaultFit, fitTo],
+	)
+}
+
+/**
  * Composes the PDF viewer's state (document loading, pagination, per-page
  * rotation, zoom, and the CSS page scale) into one memoized
  * value for {@link PdfViewerContext}.
@@ -329,6 +375,7 @@ export function usePdfViewer({
 	defaultZoom = 1,
 	zoomLevels = DEFAULT_ZOOM_LEVELS,
 	fit = 'page',
+	fitToWidth = false,
 	pageSize: pageSizeProp,
 	thumbnails = PDF_VIEWER_THUMBNAILS,
 	hasHighlights = false,
@@ -447,13 +494,17 @@ export function usePdfViewer({
 
 	const shouldLoadFromSrc = !pagesProp && !!src
 
+	// The `src` that the cache loads: none where `pages` drives the viewer.
+	const loadSrc = shouldLoadFromSrc ? src : undefined
+
 	const {
 		pages: loadedPages,
 		documentUrl,
 		loading,
 		pending,
-		error,
-	} = usePdfViewerDocument(shouldLoadFromSrc ? src : undefined)
+		error: loadError,
+		retry: reload,
+	} = usePdfViewerDocument(loadSrc)
 
 	const pages = pagesProp ?? loadedPages
 
@@ -496,7 +547,7 @@ export function usePdfViewer({
 
 		if (loading && loadedPages.length === 0) return
 
-		const settled = documentSettle(error, loadedPages.length, startedRef.current === src)
+		const settled = documentSettle(loadError, loadedPages.length, startedRef.current === src)
 
 		if (settled === 'pending') return
 
@@ -508,7 +559,19 @@ export function usePdfViewer({
 
 		if (settled) notifyError(settled)
 		else notifyLoad(loadedPages.length)
-	}, [shouldLoadFromSrc, loading, error, loadedPages, src])
+	}, [shouldLoadFromSrc, loading, loadError, loadedPages, src])
+
+	const { error, retry, retrying } = usePdfViewerRetry({
+		src: loadSrc,
+		loading,
+		error: loadError,
+		opened: loadedPages.length > 0,
+		reload,
+		// A retry that fails again reports again.
+		onRetry: () => {
+			reportedRef.current = undefined
+		},
+	})
 
 	// Prefer the same-origin blob URL from the hook for download/print.
 	// Falls back to `src` for same-origin docs; cross-origin docs open in
@@ -526,7 +589,7 @@ export function usePdfViewer({
 		onPageChange,
 	})
 
-	const [zoomValue, setZoomValue] = useState(defaultZoom)
+	const zoom = useZoomState(defaultZoom, zoomLevels, fit)
 
 	/*
 	 * The choice of the reader for the thumbnail rail, and `null` until they press the toggle.
@@ -621,27 +684,23 @@ export function usePdfViewer({
 		pointSize,
 		reservedSize,
 		rotation,
-		zoom: zoomValue,
+		zoom: zoom.value,
 		hasContent,
 		fit,
+		frameFit: zoom.fit,
 	})
 
 	// Before the document opens, the target page is the one the viewer asks for. The cache
 	// clamps it to the page count.
-	const focus = usePdfViewerDocumentFocus(shouldLoadFromSrc ? src : undefined, targetPage)
+	const focus = usePdfViewerDocumentFocus(loadSrc, targetPage)
 
 	const frameRef = usePdfViewerRasterWidth(focus?.sizeRaster ?? null, transposed)
-
-	const zoom = useMemo<PdfViewerZoom>(
-		() => ({ value: zoomValue, setValue: setZoomValue, levels: zoomLevels }),
-		[zoomValue, zoomLevels],
-	)
 
 	const visible = !!pageSize
 
 	const pageText = usePdfViewerPageText({
 		data,
-		src: shouldLoadFromSrc ? src : undefined,
+		src: loadSrc,
 		page: safePage,
 		loading,
 	})
@@ -661,6 +720,7 @@ export function usePdfViewer({
 			rotate,
 			scale,
 			fit,
+			fitToWidth,
 			reservedRatio: reservedSize.width / reservedSize.height,
 			documentSrc,
 			showThumbnails: focus?.showThumbnails ?? null,
@@ -669,6 +729,8 @@ export function usePdfViewer({
 			loading,
 			pending,
 			error,
+			retry,
+			retrying,
 			railed,
 			offcanvas,
 			sidebarOpen,
@@ -707,6 +769,7 @@ export function usePdfViewer({
 			rotate,
 			scale,
 			fit,
+			fitToWidth,
 			reservedSize,
 			documentSrc,
 			focus,
@@ -715,6 +778,8 @@ export function usePdfViewer({
 			loading,
 			pending,
 			error,
+			retry,
+			retrying,
 			railed,
 			offcanvas,
 			sidebarOpen,

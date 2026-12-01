@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Segment, SegmentControl, SegmentItem } from '../../components/segment'
 import { TabContent, TabContents } from '../../components/tabs'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { act, allBySlot, bySlot, fireEvent, renderUI, screen, setupUser } from '../helpers'
 
 // Segment is a thin preset over <Tabs variant="segment">, so it renders the
@@ -303,7 +303,7 @@ describe('Segment in a locked scope', () => {
 		const onValueChange = vi.fn()
 
 		renderUI(
-			<ControlLockContext value>
+			<ControlScope locked>
 				<Segment value="a" onValueChange={onValueChange}>
 					<SegmentControl aria-label="View">
 						<SegmentItem value="a">A</SegmentItem>
@@ -313,7 +313,7 @@ describe('Segment in a locked scope', () => {
 						</SegmentItem>
 					</SegmentControl>
 				</Segment>
-			</ControlLockContext>,
+			</ControlScope>,
 		)
 
 		const b = screen.getByRole('radio', { name: 'B' })

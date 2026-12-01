@@ -26,7 +26,11 @@ const PLACEHOLDER_KEYS = rangeKeys(6, 'placeholder')
 /** Props for {@link PdfViewerThumbnailList}. @internal */
 type PdfViewerThumbnailListProps = {
 	items: PdfViewerThumbnailItem[]
-	loading: boolean
+	/**
+	 * The tiles that stand in for the pages before they are known: `pulse` while the document
+	 * loads, `still` after a load that failed, and `null` for none.
+	 */
+	placeholders: 'pulse' | 'still' | null
 	/** The width over the height of a loading tile, and of a tile whose page gives no size. */
 	defaultRatio: number
 	safePage: number
@@ -139,7 +143,7 @@ function useVisibleTiles(
  */
 export function PdfViewerThumbnailList({
 	items,
-	loading,
+	placeholders,
 	defaultRatio,
 	safePage,
 	goToPage,
@@ -161,7 +165,7 @@ export function PdfViewerThumbnailList({
 	// While the list holds only the loading placeholders, it hides from
 	// assistive tech as a whole. Empty items would read as a list of blank
 	// entries, and a hidden item would give a wrong item count.
-	const placeholdersOnly = loading && items.length === 0
+	const placeholdersOnly = !!placeholders && items.length === 0
 
 	return (
 		<ul
@@ -180,7 +184,7 @@ export function PdfViewerThumbnailList({
 								className={k().thumbnail.placeholder}
 							>
 								<span className={k().thumbnail.frame} style={{ aspectRatio: defaultRatio }}>
-									<span className={k({ pulse: true }).thumbnail.skeleton} />
+									<span className={k({ pulse: placeholders === 'pulse' }).thumbnail.skeleton} />
 								</span>
 								<span className={k().thumbnail.label}>{'\u00a0'}</span>
 							</span>

@@ -6795,6 +6795,10 @@
 		"defaultMessage": "Width",
 		"description": "An option of the Fit field of a playground in the docs. It sets the prop fit to 'width' on PdfViewer."
 	},
+	"docs.prop.fitToWidth": {
+		"defaultMessage": "Fit to width",
+		"description": "The label of a field of a playground in the docs. The field sets the prop fitToWidth of PdfViewer."
+	},
 	"docs.prop.flex": {
 		"defaultMessage": "Flex",
 		"description": "The label of a field of a playground in the docs. The field sets the prop flex of Flex, Stack."

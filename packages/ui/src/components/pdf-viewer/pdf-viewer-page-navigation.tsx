@@ -12,6 +12,8 @@ type PdfViewerPageNavigationProps = {
 	/** The page that the viewer shows, or asks for while the document opens. */
 	page: number
 	goToPage: (page: number) => void
+	/** True after a load that failed: the group then shows nothing, and keeps its box. */
+	failed: boolean
 }
 
 /**
@@ -21,10 +23,16 @@ type PdfViewerPageNavigationProps = {
  * A narrow bar scrolls, so a group that arrived with the document pushed the controls after it
  * along the bar. Until the count arrives, the group keeps the box of a count of one digit, its
  * content does not show, and one skeleton fills the box. The picker is disabled, so it is not
- * in the arrow order of the toolbar.
+ * in the arrow order of the toolbar. After a load that failed, there is no page to wait for, so
+ * the skeleton goes. The hidden group keeps its box, so the bar does not move.
  * @internal
  */
-export function PdfViewerPageNavigation({ pages, page, goToPage }: PdfViewerPageNavigationProps) {
+export function PdfViewerPageNavigation({
+	pages,
+	page,
+	goToPage,
+	failed,
+}: PdfViewerPageNavigationProps) {
 	const intl = useIntl()
 
 	const total = pages.length
@@ -75,7 +83,7 @@ export function PdfViewerPageNavigation({ pages, page, goToPage }: PdfViewerPage
 					</>
 				)}
 			</span>
-			{opening && <Placeholder className={k().toolbar.skeleton} />}
+			{opening && !failed && <Placeholder className={k().toolbar.skeleton} />}
 		</ToolbarGroup>
 	)
 }
