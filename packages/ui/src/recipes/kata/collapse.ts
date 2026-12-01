@@ -16,7 +16,9 @@ export const k = defineKata(
 			// accordion panel does. A host that fits its content thus keeps one width
 			// while the panel opens and closes, and the text of the panel wraps at that
 			// width. A block host sets the width itself, so there nothing changes.
-			panel: 'contain-inline-size',
+			// The panel is a block formatting context, so the margin of its first
+			// child stays in the height that moves (`ugoki.collapse`).
+			panel: ['contain-inline-size', 'flow-root'],
 			trigger: [
 				flex.inline,
 				dan.gap.scale.sm,

@@ -80,8 +80,10 @@ export const k = defineKata(
 			// fits its content thus keeps one width while a section opens and closes, and
 			// the text of an open panel wraps at that width. A block host sets the width
 			// itself, so there nothing changes. The panel has no clip of its own: its
-			// motion clips it only while its height moves.
-			panel: 'contain-inline-size',
+			// motion clips it only while its height moves. The panel is a block
+			// formatting context, so the margin of its first child stays in the height
+			// that moves (`ugoki.collapse`).
+			panel: ['contain-inline-size', 'flow-root'],
 			body: [
 				dan.space.accordion.body.x,
 				dan.space.accordion.body.bottom,

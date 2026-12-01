@@ -101,6 +101,12 @@ export const k = defineKata(
 			index: text.muted,
 			punctuation: text.muted,
 			summary: text.muted,
+			/**
+			 * The group of the children of a branch. Its motion clips it only while its
+			 * height moves. The group is a block formatting context, so a margin of its
+			 * content stays in the height that moves (`ugoki.collapse`).
+			 */
+			group: 'flow-root',
 			/** The start padding of the children of a nested group: one level of `narabi.nest`. */
 			indent: nest.indent,
 			/** A row of the windowed tree, which pads to the level that its style sets in `--nest-depth`. */
