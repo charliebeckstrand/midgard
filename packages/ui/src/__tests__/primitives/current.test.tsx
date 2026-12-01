@@ -3,7 +3,6 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	CurrentContext,
-	SharedCurrentContext,
 	type SharedCurrentValue,
 	useCurrent,
 	useCurrentContents,
@@ -55,12 +54,10 @@ function ItemProbe({ id, value }: { id: string; value: string }) {
 	)
 }
 
-function SharedLayout({ children }: { children: ReactNode }) {
+function SharedLayout({ children }: { children: (shared: SharedCurrentValue) => ReactNode }) {
 	const [value, setValue] = useState<string | null | undefined>(undefined)
 
-	const shared: SharedCurrentValue = { value, setValue }
-
-	return <SharedCurrentContext value={shared}>{children}</SharedCurrentContext>
+	return children({ value, setValue })
 }
 
 describe('CurrentRoot', () => {
@@ -96,12 +93,16 @@ describe('CurrentRoot', () => {
 
 		renderUI(
 			<SharedLayout>
-				<CurrentRoot defaultValue="a" onValueChange={onValueChange}>
-					<ItemProbe id="copy-1-b" value="b" />
-				</CurrentRoot>
-				<CurrentRoot defaultValue="a" onValueChange={onValueChange}>
-					<ItemProbe id="copy-2-b" value="b" />
-				</CurrentRoot>
+				{(shared) => (
+					<>
+						<CurrentRoot defaultValue="a" onValueChange={onValueChange} shared={shared}>
+							<ItemProbe id="copy-1-b" value="b" />
+						</CurrentRoot>
+						<CurrentRoot defaultValue="a" onValueChange={onValueChange} shared={shared}>
+							<ItemProbe id="copy-2-b" value="b" />
+						</CurrentRoot>
+					</>
+				)}
 			</SharedLayout>,
 		)
 
@@ -112,38 +113,21 @@ describe('CurrentRoot', () => {
 		expect(onValueChange).toHaveBeenCalledWith('b')
 	})
 
-	it('keeps the shared value from a nested root', async () => {
-		const user = setupUser()
-
-		renderUI(
-			<SharedLayout>
-				<CurrentRoot defaultValue="a">
-					<ItemProbe id="outer-a" value="a" />
-					<CurrentRoot defaultValue="x">
-						<ItemProbe id="inner-y" value="y" />
-					</CurrentRoot>
-				</CurrentRoot>
-			</SharedLayout>,
-		)
-
-		await user.click(screen.getByTestId('inner-y'))
-
-		expect(screen.getByTestId('inner-y')).toHaveTextContent('true')
-
-		expect(screen.getByTestId('outer-a')).toHaveTextContent('true')
-	})
-
 	it('keeps a controlled root out of the shared value', async () => {
 		const user = setupUser()
 
 		renderUI(
 			<SharedLayout>
-				<CurrentRoot value="a" onValueChange={vi.fn()}>
-					<ItemProbe id="controlled-b" value="b" />
-				</CurrentRoot>
-				<CurrentRoot defaultValue="a">
-					<ItemProbe id="shared-b" value="b" />
-				</CurrentRoot>
+				{(shared) => (
+					<>
+						<CurrentRoot value="a" onValueChange={vi.fn()} shared={shared}>
+							<ItemProbe id="controlled-b" value="b" />
+						</CurrentRoot>
+						<CurrentRoot defaultValue="a" shared={shared}>
+							<ItemProbe id="shared-b" value="b" />
+						</CurrentRoot>
+					</>
+				)}
 			</SharedLayout>,
 		)
 

@@ -7,6 +7,7 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { ActiveIndicatorScope } from '../../primitives/active-indicator/active-indicator'
+import { useSharedCurrent } from '../../primitives/current/context'
 import { CurrentRoot } from '../../primitives/current/current-root'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
@@ -117,8 +118,19 @@ export function Sidebar({
 	// it is in the drawer. The panel and the floating sheet show the rail.
 	const resolvedMini = mini && use(OffcanvasContext) === null
 
+	// A `SidebarLayout` renders a copy of the sidebar in each of its surfaces. An
+	// uncontrolled sidebar there keeps its value in the layout, so each copy marks
+	// the same item. The layout gives the value to the sidebar alone, so a root
+	// beside or inside it keeps its own value.
+	const shared = useSharedCurrent()
+
 	return (
-		<CurrentRoot value={value} defaultValue={defaultValue} onValueChange={onValueChange}>
+		<CurrentRoot
+			value={value}
+			defaultValue={defaultValue}
+			onValueChange={onValueChange}
+			shared={shared}
+		>
 			<ActiveIndicatorScope>
 				<SidebarMiniContext value={resolvedMini}>
 					<nav

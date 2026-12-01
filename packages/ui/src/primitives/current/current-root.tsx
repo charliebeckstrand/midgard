@@ -6,8 +6,7 @@ import {
 	CurrentContext,
 	type CurrentStore,
 	CurrentStoreContext,
-	SharedCurrentContext,
-	useSharedCurrent,
+	type SharedCurrentValue,
 } from './context'
 import { useCurrentState } from './use-current-state'
 
@@ -19,6 +18,11 @@ export type CurrentRootProps = {
 	defaultValue?: string
 	/** Fires with the newly current value, or `null` once none is current. */
 	onValueChange?: (value: string | null) => void
+	/**
+	 * The value that the copies of this root share, from
+	 * {@link SharedCurrentContext}. An uncontrolled root keeps its value there.
+	 */
+	shared?: SharedCurrentValue
 	children?: ReactNode
 }
 
@@ -32,17 +36,19 @@ export type CurrentRootProps = {
  * renders only the item that stops being current and the item that becomes
  * current. The store publishes the value in a layout effect.
  *
- * A layout that renders copies of one root gives a
- * {@link SharedCurrentContext}. An uncontrolled root in it keeps its value
- * there, so each copy marks the same item. Before the first change,
- * `defaultValue` gives the value. The root removes the shared value from its
- * subtree, so a nested root keeps its own value.
+ * A layout that renders copies of one root gives the root a `shared` value.
+ * An uncontrolled root keeps its value there, so each copy marks the same
+ * item. Before the first change, `defaultValue` gives the value.
  *
  * @internal
  */
-export function CurrentRoot({ value, defaultValue, onValueChange, children }: CurrentRootProps) {
-	const shared = useSharedCurrent()
-
+export function CurrentRoot({
+	value,
+	defaultValue,
+	onValueChange,
+	shared,
+	children,
+}: CurrentRootProps) {
 	const sharedValue = value === undefined ? shared : undefined
 
 	const context = useCurrentState(
@@ -67,9 +73,7 @@ export function CurrentRoot({ value, defaultValue, onValueChange, children }: Cu
 
 	return (
 		<CurrentContext value={context}>
-			<CurrentStoreContext value={store}>
-				<SharedCurrentContext value={undefined}>{children}</SharedCurrentContext>
-			</CurrentStoreContext>
+			<CurrentStoreContext value={store}>{children}</CurrentStoreContext>
 		</CurrentContext>
 	)
 }
