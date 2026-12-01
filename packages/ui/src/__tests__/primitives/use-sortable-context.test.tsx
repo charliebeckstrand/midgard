@@ -2,7 +2,7 @@ import type { Announcements } from '@dnd-kit/core'
 import { renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { ControlLockContext } from '../../primitives/control/context'
+import { ControlScope } from '../../primitives/control/context'
 import { intlEn } from '../../primitives/intl/intl-catalog'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import {
@@ -20,7 +20,7 @@ const announcements: Announcements = {
 /** Renders the setup with `options`, under a lock scope set to `locked`. */
 function renderSetup(options: Partial<SortableContextOptions> = {}, locked = false) {
 	const wrapper = ({ children }: { children: ReactNode }) => (
-		<ControlLockContext value={locked}>{children}</ControlLockContext>
+		<ControlScope locked={locked}>{children}</ControlScope>
 	)
 
 	return renderHook(
