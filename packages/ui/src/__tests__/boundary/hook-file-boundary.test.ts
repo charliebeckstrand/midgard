@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { exportedHooks, hookStem } from '../helpers/hook-files'
@@ -8,6 +8,7 @@ import {
 	srcRelative,
 	stripSourceComments,
 	walkSource,
+	workspaceRoot,
 } from '../helpers/walk-source'
 
 // Each unit keeps its hooks in leaf files (CONVENTIONS.md §3.3 to §3.5). A
@@ -30,9 +31,12 @@ import {
 //      `use-initial-focus.ts` exports `useInitialFocus`. Words can come
 //      before or after the stem: `use-query-value.ts` can export
 //      `useQueryValue` and `useDeferredQueryValue`.
-//   3. No file of a unit imports the main `<name>` file of another unit that
-//      has a barrel. It imports the barrel or a leaf file. A unit with no
-//      barrel has no other entry, so its main file is open.
+//
+// The `no-deep-main-file-import` Biome plugin holds a third rule: no file of a
+// unit imports the main `<name>` file of another unit that has a barrel. A
+// pattern cannot read the disk, so the plugin names each primitive that has a
+// barrel, and takes each unit of the other trees to have one. The last case
+// here holds both against the disk.
 
 const TREES = [
 	'components',
@@ -47,9 +51,13 @@ const TREES = [
 
 const HOOK_FILE = /^(?:use-[a-z0-9-]+|context)\.tsx?$/
 
-// A relative import of `<tree>/<name>/<name>`, at any depth.
-const MAIN_IMPORT =
-	/from\s+['"](?:\.\.\/)+(components|layouts|modules|primitives|providers|structure)\/([a-z][a-z0-9-]*)\/\2(?:\.tsx?)?['"]/g
+const MAIN_FILE_PLUGIN = join(workspaceRoot, '.biome', 'plugins', 'no-deep-main-file-import.grit')
+
+// The trees in which the plugin takes each unit to have a barrel.
+const BARRELED_TREES = ['components', 'layouts', 'modules', 'providers', 'structure']
+
+// The branch of the plugin that names the primitives with a barrel.
+const PRIMITIVE_BRANCH = /\(primitives\)\/\(([a-z|-]+)\)/
 
 /**
  * The unit that the stem of a hook file leaves out, or `null` when the stem
@@ -133,26 +141,24 @@ describe('hook file boundary', () => {
 		).toEqual([])
 	})
 
-	it('no unit imports the main file of another unit that has a barrel', () => {
-		const barrels = new Map(TREES.map((tree) => [tree, unitsWithBarrel(tree)]))
-
-		const violations: string[] = []
-
-		eachSource((file, content) => {
-			for (const match of content.matchAll(MAIN_IMPORT)) {
-				const [, tree = '', name = ''] = match
-
-				// A file inside the unit imports its own main file freely.
-				if (file.startsWith(join(srcDir, tree, name) + sep)) continue
-
-				if (barrels.get(tree)?.has(name))
-					violations.push(`${srcRelative(file)} → ${tree}/${name}/${name}`)
-			}
-		})
+	it('the main-file plugin matches the barrels on disk', () => {
+		const unbarreled = BARRELED_TREES.flatMap((tree) =>
+			readdirSync(join(srcDir, tree), { withFileTypes: true })
+				.filter((entry) => entry.isDirectory() && !unitsWithBarrel(tree).has(entry.name))
+				.map((entry) => `${tree}/${entry.name}`),
+		)
 
 		expect(
-			violations,
-			`main file of a unit imported deeply (import the barrel or a leaf file):\n  ${violations.join('\n  ')}`,
+			unbarreled,
+			`the plugin takes each unit of these trees to have a barrel. Give the unit an index.ts:\n  ${unbarreled.join('\n  ')}`,
 		).toEqual([])
+
+		const named =
+			PRIMITIVE_BRANCH.exec(readFileSync(MAIN_FILE_PLUGIN, 'utf8'))?.[1]?.split('|') ?? []
+
+		expect(
+			named.sort(),
+			'set the primitive branch of `.biome/plugins/no-deep-main-file-import.grit` to the primitives with an index.ts',
+		).toEqual([...unitsWithBarrel('primitives')].sort())
 	})
 })

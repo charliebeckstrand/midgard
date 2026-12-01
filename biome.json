@@ -571,6 +571,19 @@
 		},
 		{
 			"includes": [
+				"packages/ui/src/recipes/kata/**",
+				"packages/ui/src/recipes/kumi/**",
+				"!**/__tests__/**",
+				"!**/__benchmarks__/**"
+			],
+			"plugins": ["./.biome/plugins/no-deep-kiso-import.grit"]
+		},
+		{
+			"includes": ["packages/ui/src/**", "!**/__tests__/**", "!**/__benchmarks__/**"],
+			"plugins": ["./.biome/plugins/no-deep-main-file-import.grit"]
+		},
+		{
+			"includes": [
 				"packages/ui/src/**",
 				"!packages/ui/src/modules/grid/use-grid-table.ts",
 				"!packages/ui/src/modules/grid/engine/**",

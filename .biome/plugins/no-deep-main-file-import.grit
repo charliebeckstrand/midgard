@@ -1,0 +1,47 @@
+language js
+
+// A unit of ui keeps its main file private (CONVENTIONS §3.5 and §9.3). A file
+// outside the unit imports the barrel of the unit, or a leaf file such as a
+// `use-*` file or `context.ts`, and never the main `<name>` file. The barrel is
+// the public surface, so a deep import of the main file goes around it.
+//
+// The pattern flags two forms of the path:
+//
+//   - `(../)+<tree>/<name>/<name>`, at any depth, from a file outside that
+//     unit. Each unit of `components`, `layouts`, `modules`, `providers`, and
+//     `structure` has a barrel. In `primitives`, only some units have one, and
+//     the second branch names them. A primitive with no barrel has no other
+//     entry, so its main file is open. `hook-file-boundary.test.ts` holds that
+//     list against the primitives on disk.
+//   - `../<name>/<name>` from a file at the top of a unit of `components`,
+//     `modules`, or `structure`: the main file of a sibling unit.
+//
+// Regex in GritQL has no back-reference, so the pattern captures the folder
+// and the file, and compares them.
+//
+// Reach is the `includes` beside this plugin in `biome.json`: the source of
+// `ui`, minus tests and benchmarks.
+or {
+	`import $clause from $source`,
+	`export { $names } from $source`,
+	`export type { $names } from $source`
+} as $import where {
+	or {
+		and {
+			or {
+				$source <: r"['\"](?:\.\./)+(components|layouts|modules|providers|structure)/([a-z][a-z0-9-]*)/([a-z][a-z0-9-]*)(?:\.tsx?)?['\"]"($tree, $unit, $file),
+				$source <: r"['\"](?:\.\./)+(primitives)/(content|density|header|intl|link|motion|mount|offcanvas|polymorphic|reveal|touch|virtual)/([a-z][a-z0-9-]*)(?:\.tsx?)?['\"]"($tree, $unit, $file)
+			},
+			not $filename <: includes `src/$tree/$unit/`
+		},
+		and {
+			$source <: r"['\"]\.\./([a-z][a-z0-9-]*)/([a-z][a-z0-9-]*)(?:\.tsx?)?['\"]"($unit, $file),
+			$filename <: r".*/src/(?:components|modules|structure)/[a-z][a-z0-9-]*/[^/]+"
+		}
+	},
+	$file <: $unit,
+	register_diagnostic(
+		span = $import,
+		message = "import the barrel of a unit, or a leaf file of it, and not its main file: the main file is the private layout of the unit (CONVENTIONS §3.5, §9.3)"
+	)
+}
