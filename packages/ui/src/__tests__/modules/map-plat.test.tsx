@@ -683,6 +683,39 @@ describe('MapPlat', () => {
 		expect(recede()).toContain(MAP_RECEDE)
 	})
 
+	it('holds the emphasis from the commit that restores a controlled category', async () => {
+		const onHiddenItemsChange = vi.fn()
+
+		const plat = (hiddenItems: ReadonlySet<string>) =>
+			categoricalPlat({ animate: true, hiddenItems, onHiddenItemsChange })
+
+		const { container, rerender } = renderUI(plat(new Set(['category:East'])))
+
+		const recede = () => bySlot(container, 'map-regions-recede')?.getAttribute('class') ?? ''
+
+		const [east] = allBySlot(container, 'map-legend-item')
+
+		fireEvent.pointerEnter(east as HTMLButtonElement)
+
+		// The parent holds the change back, as a transition of its own does. The
+		// commit of the click starts no wash, so the hold must not end there.
+		fireEvent.click(east as HTMLButtonElement)
+
+		expect(onHiddenItemsChange).toHaveBeenCalledOnce()
+
+		const wash = stubRunningTransitions('fill')
+
+		rerender(plat(new Set()))
+
+		expect(allRegions(container)[0]?.getAttribute('class')).toContain('fill-blue-600')
+
+		expect(recede()).not.toContain(MAP_RECEDE)
+
+		await wash.land()
+
+		expect(recede()).toContain(MAP_RECEDE)
+	})
+
 	/** Toggles a category off and straight back on with the pointer held on its chip. */
 	function roundTrip(container: HTMLElement) {
 		const [east] = allBySlot(container, 'map-legend-item')

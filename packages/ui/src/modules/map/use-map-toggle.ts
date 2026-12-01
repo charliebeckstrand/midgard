@@ -46,8 +46,8 @@ const NO_IDS: ReadonlySet<string> = new Set()
  * dims around it.
  *
  * The wait is the region wash's, because the region layer is the only thing an
- * emphasis paints a copy over. The hook reads the layer after the commit of the
- * toggle. An overlay's marks unmount when hidden, so a toggled-on overlay has
+ * emphasis paints a copy over. The hook reads the layer after the commit that
+ * restores the entry. An overlay's marks unmount when hidden, so a toggled-on overlay has
  * nothing dimmed underneath to cover. Its toggle starts no region wash, so its
  * emphasis does not wait.
  *
@@ -83,17 +83,23 @@ export function useMapToggle(
 
 	const washes = animate && !reducedMotion
 
-	// The toggle whose wash holds the emphasis off, or `null` for no hold. Each
+	// The restore whose wash holds the emphasis off, or `null` for no hold. Each
 	// toggle that restores an entry sets a new token, so the effect below reads
 	// the layer again. The wait of an earlier toggle then cannot release the hold:
 	// its cleanup cancels it, and the new read waits for each wash that still runs.
-	const [washing, setWashing] = useState<object | null>(null)
+	const [washing, setWashing] = useState<{ id: string } | null>(null)
+
+	// The restore starts the wash in the commit where the hidden set lets the id
+	// go. A controlled set can commit it after the toggle, for example in a
+	// transition of the parent, or never. Thus the hold starts in that commit, and
+	// not in the commit of the click.
+	const restored = washing !== null && !hidden.has(washing.id) ? washing : null
 
 	useEffect(() => {
-		if (washing === null) return
+		if (restored === null) return
 
 		return whenLanded(layer.current, 'fill', () => setWashing(null))
-	}, [washing, layer])
+	}, [restored, layer])
 
 	// One identity for the mount. Each memoized legend entry takes this handler,
 	// and the handler reads the hidden set. A handler with a new identity for each
@@ -109,7 +115,7 @@ export function useMapToggle(
 
 		if (!washes || !restoring) return
 
-		setWashing({})
+		setWashing({ id })
 	})
 
 	const shown = focus !== null && !hidden.has(focus)
@@ -118,6 +124,6 @@ export function useMapToggle(
 		hidden,
 		toggle,
 		setFocus,
-		emphasis: shown && washing === null ? focus : null,
+		emphasis: shown && restored === null ? focus : null,
 	}
 }
