@@ -49,6 +49,7 @@
 		"build": "tsup",
 		"check-types": "tsc --noEmit",
 		"intl": "node scripts/intl/extract.ts",
+		"rewrap": "node scripts/markdown/rewrap.ts",
 		"openapi": "openapi-typescript https://raw.githubusercontent.com/charliebeckstrand/asgard/main/services/mimir/openapi.json -o src/mimir/openapi.d.ts && biome format --write src/mimir/openapi.d.ts",
 		"test": "LANG=en-US vitest run --project unit",
 		"test:changed": "LANG=en-US vitest run --project unit",
