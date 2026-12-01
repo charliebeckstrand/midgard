@@ -1,0 +1,107 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+import { LineChart } from '../../../modules/chart/line-chart'
+import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../../modules/dashboard'
+import { getSlot, renderUI, screen } from '../../helpers'
+
+/**
+ * A chart in a tile keeps its ratio. Its height follows the width of the tile,
+ * and the content box of the tile caps it. The expand dialog takes the shape of
+ * the content box of the tile. The sizes come from flex, CSS `aspect-ratio`, and
+ * the grid of the board, which jsdom can't measure, so this rides the real
+ * browser.
+ */
+beforeAll(() => page.viewport(1100, 900))
+
+// A rounded length drifts from the exact length by less than this.
+const PIXEL = 1.5
+
+const DATA = [3, 8, 5, 9, 4, 7].map((value, index) => ({ week: `W${index + 1}`, value }))
+
+/** A board 960 px wide, so a column is 40 px, with one free-form tile. */
+function Board({ layout }: { layout: DashboardLayoutItem[] }) {
+	return (
+		<div style={{ width: 960 }}>
+			<Dashboard aria-label="Board" layout={{ value: layout }}>
+				<DashboardTile id="trend" title="Trend" expandable minWidth={0}>
+					<LineChart
+						aria-label="Signups"
+						data={DATA}
+						series={[{ xKey: 'week', yKey: 'value', yName: 'Value' }]}
+						contextMenu={false}
+					/>
+				</DashboardTile>
+			</Dashboard>
+		</div>
+	)
+}
+
+/** The content box of the tile, and the chart in it. */
+function parts() {
+	const tile = screen.getByRole('group', { name: 'Trend' })
+
+	const content = getSlot(tile, 'dashboard-tile-content')
+
+	return { content, chart: getSlot(content, 'chart') }
+}
+
+/** The height of the chart, once its drawing has a size. */
+async function chartHeight(): Promise<number> {
+	await expect
+		.poll(() => parts().chart.querySelector('svg')?.getBoundingClientRect().height ?? 0)
+		.toBeGreaterThan(0)
+
+	return parts().chart.getBoundingClientRect().height
+}
+
+describe('chart ratio in a dashboard tile (real browser)', () => {
+	it('gets shorter as the tile narrows, at the same row span', async () => {
+		// A tall free-form tile: its content box is taller than the 16:9 of the chart.
+		const { rerender } = renderUI(<Board layout={[{ id: 'trend', x: 0, y: 0, w: 12, h: 48 }]} />)
+
+		const wide = await chartHeight()
+
+		expect(wide).toBeNear(parts().content.clientWidth * (9 / 16), PIXEL)
+
+		rerender(<Board layout={[{ id: 'trend', x: 0, y: 0, w: 8, h: 48 }]} />)
+
+		await expect.poll(() => parts().chart.getBoundingClientRect().height).toBeLessThan(wide - 40)
+
+		expect(parts().chart.getBoundingClientRect().height).toBeNear(
+			parts().content.clientWidth * (9 / 16),
+			PIXEL,
+		)
+	})
+
+	it('caps at a content box shorter than its ratio, with no scroll', async () => {
+		renderUI(<Board layout={[{ id: 'trend', x: 0, y: 0, w: 12, h: 16 }]} />)
+
+		await chartHeight()
+
+		const { content, chart } = parts()
+
+		expect(chart.getBoundingClientRect().height).toBeLessThanOrEqual(content.clientHeight + PIXEL)
+
+		expect(content.scrollHeight).toBeLessThanOrEqual(content.clientHeight + PIXEL)
+	})
+
+	it('opens the expand dialog in the shape of the content box of the tile', async () => {
+		renderUI(<Board layout={[{ id: 'trend', x: 0, y: 0, w: 12, h: 24 }]} />)
+
+		await chartHeight()
+
+		const { content } = parts()
+
+		const shape = content.clientWidth / content.clientHeight
+
+		await userEvent.click(screen.getByRole('button', { name: 'Expand Trend' }))
+
+		const dialog = await screen.findByRole('dialog', { name: 'Trend' })
+
+		const box = getSlot(dialog, 'dashboard-tile-expanded')
+
+		await expect.poll(() => box.clientHeight).toBeGreaterThan(0)
+
+		expect(box.clientWidth / box.clientHeight).toBeNear(shape, 0.05)
+	})
+})

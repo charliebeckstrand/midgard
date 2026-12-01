@@ -91,7 +91,9 @@ export type DashboardTileProps = {
 	 */
 	actions?: ReactNode
 	/**
-	 * Fixes the `width / height` ratio of the tile, for example `16 / 9` for a chart.
+	 * Fixes the `width / height` ratio of the cell of the tile, for example `16 / 9`
+	 * for a chart. The header row comes out of the cell, so the content box is
+	 * wider than the ratio. A chart in it keeps its own ratio and caps at the box.
 	 * The saved layout then stores no height, because the height follows the width.
 	 * Omit it for a free-form tile, which resizes on both axes. A value that is not
 	 * a finite number above 0, such as the 0/0 of an image before it loads, counts
@@ -235,6 +237,12 @@ export type DashboardTileProps = {
  * The content box is an inline-size container. A container query or a `cqi`
  * unit in a widget therefore reads the tile, and not the board.
  *
+ * A chart keeps its `aspectRatio` in the tile. Its height follows its width,
+ * and the content box caps it. Thus a chart gets shorter when the tile narrows,
+ * and it never scrolls in a tile of fixed height. In the re-pack, a tile with
+ * `fitContent` takes the height that the ratio gives the chart. Give a small
+ * trend, such as the chart of a KPI, a wide ratio of its own.
+ *
  * In the re-pack of a narrow board, a tile with `fitContent` takes the height of
  * its content. A widget can also claim the height of its content through
  * `ContentHeightContext` (`ui/primitives/content`). A `Grid` with
@@ -277,7 +285,7 @@ export type DashboardTileProps = {
  * @example
  * ```tsx
  * <DashboardTile id="revenue" title="Revenue" ratio={16 / 9} actions={<Badge>Live</Badge>}>
- *   <BarChart aria-label="Revenue by month" aspectRatio={false} data={rows} series={series} />
+ *   <BarChart aria-label="Revenue by month" data={rows} series={series} />
  * </DashboardTile>
  * ```
  */

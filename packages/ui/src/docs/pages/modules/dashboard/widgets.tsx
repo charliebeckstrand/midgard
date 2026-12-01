@@ -39,7 +39,6 @@ export function RevenueBars({ by }: RevenueBarsProps) {
 			aria-label={by === 'region' ? 'Revenue by region' : 'Revenue by product'}
 			data={data}
 			series={[{ xKey: 'key', yKey: 'total', yName: 'Revenue' }]}
-			aspectRatio={false}
 			selectedCategories={scope.selected(by)}
 			onCategoryClick={(value) => scope.select(by, value)}
 		/>
@@ -56,7 +55,6 @@ export function ProductMix() {
 			aria-label="Revenue by product"
 			data={data}
 			series={[{ xKey: 'key', yKey: 'total', yName: 'Revenue' }]}
-			aspectRatio={false}
 			categories={products}
 			selectedCategories={scope.selected('product')}
 			onCategoryClick={(product) => scope.select('product', product)}
@@ -65,12 +63,10 @@ export function ProductMix() {
 }
 
 // A stat tile takes the height of its content on a narrow board (`fitContent`).
-// The trend starts at 5rem and grows into the room of a fixed tile, so the same
-// markup fills a tile of fixed height and sets the height of a tile in the flow.
-// The trend is a grid, so the chart fills the grid area. In a tile of auto
-// height, the flexed 5rem is not a definite height, and WebKit then can resolve
-// the height of a block child as 0 after a resize.
-const stat = { root: 'size-full', trend: 'grid min-h-0 flex-[1_1_5rem]' }
+// The trend is a wide chart under the value. Its ratio gives its height from
+// the width of the tile, and a tile of fixed height caps it. Thus the same markup
+// fills a tile of fixed height and sets the height of a tile in the flow.
+const stat = { root: 'size-full', ratio: '3/1' } as const
 
 export function Units() {
 	const { formatNumber } = useIntl()
@@ -89,14 +85,12 @@ export function Units() {
 					<StatDescription>in {data.length} months</StatDescription>
 				</Flex>
 			</Stat>
-			<div className={stat.trend}>
-				<BarChart
-					aria-label="Units sold by month"
-					data={data}
-					series={[{ xKey: 'key', yKey: 'total', yName: 'Units' }]}
-					aspectRatio={false}
-				/>
-			</div>
+			<BarChart
+				aria-label="Units sold by month"
+				data={data}
+				series={[{ xKey: 'key', yKey: 'total', yName: 'Units' }]}
+				aspectRatio={stat.ratio}
+			/>
 		</Stack>
 	)
 }
@@ -109,7 +103,6 @@ export function Trend() {
 			aria-label="Revenue by month"
 			data={data}
 			series={[{ xKey: 'key', yKey: 'total', yName: 'Revenue' }]}
-			aspectRatio={false}
 		/>
 	)
 }
@@ -151,14 +144,12 @@ export function Kpi({ value }: KpiProps) {
 					</StatDelta>
 				</Flex>
 			</Stat>
-			<div className={stat.trend}>
-				<LineChart
-					aria-label={value === 'units' ? 'Units by month' : 'Revenue by month'}
-					data={data}
-					series={[{ xKey: 'key', yKey: 'total', yName: value === 'units' ? 'Units' : 'Revenue' }]}
-					aspectRatio={false}
-				/>
-			</div>
+			<LineChart
+				aria-label={value === 'units' ? 'Units by month' : 'Revenue by month'}
+				data={data}
+				series={[{ xKey: 'key', yKey: 'total', yName: value === 'units' ? 'Units' : 'Revenue' }]}
+				aspectRatio={stat.ratio}
+			/>
 		</Stack>
 	)
 }
