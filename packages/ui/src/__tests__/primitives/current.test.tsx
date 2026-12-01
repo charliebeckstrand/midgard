@@ -1,9 +1,18 @@
 import { renderHook } from '@testing-library/react'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { CurrentContext, useCurrent, useCurrentPanelActive } from '../../primitives/current/context'
+import {
+	CurrentContext,
+	SharedCurrentContext,
+	type SharedCurrentValue,
+	useCurrent,
+	useCurrentContents,
+	useCurrentPanelActive,
+} from '../../primitives/current/context'
 import { CurrentContent } from '../../primitives/current/current-content'
 import { CurrentContents } from '../../primitives/current/current-contents'
+import { CurrentRoot } from '../../primitives/current/current-root'
+import { useCurrentItem } from '../../primitives/current/use-current'
 import { useCurrentState } from '../../primitives/current/use-current-state'
 import type { Mount } from '../../primitives/mount'
 import { act, bySlot, renderUI, screen, setupUser } from '../helpers'
@@ -36,7 +45,142 @@ describe('useCurrentState', () => {
 	})
 })
 
+function ItemProbe({ id, value }: { id: string; value: string }) {
+	const { current, onValueChange } = useCurrentItem(value)
+
+	return (
+		<button type="button" data-testid={id} onClick={() => onValueChange?.(value)}>
+			{String(current)}
+		</button>
+	)
+}
+
+function SharedLayout({ children }: { children: ReactNode }) {
+	const [value, setValue] = useState<string | null | undefined>(undefined)
+
+	const shared: SharedCurrentValue = { value, setValue }
+
+	return <SharedCurrentContext value={shared}>{children}</SharedCurrentContext>
+}
+
+describe('CurrentRoot', () => {
+	it('marks the item of its value as current', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<CurrentRoot defaultValue="a">
+				<ItemProbe id="a" value="a" />
+				<ItemProbe id="b" value="b" />
+			</CurrentRoot>,
+		)
+
+		expect(screen.getByTestId('a')).toHaveTextContent('true')
+
+		await user.click(screen.getByTestId('b'))
+
+		expect(screen.getByTestId('a')).toHaveTextContent('false')
+
+		expect(screen.getByTestId('b')).toHaveTextContent('true')
+	})
+
+	it('reads no item as current outside a root', () => {
+		renderUI(<ItemProbe id="a" value="a" />)
+
+		expect(screen.getByTestId('a')).toHaveTextContent('false')
+	})
+
+	it('keeps one value across the copies of an uncontrolled root in a shared layout', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<SharedLayout>
+				<CurrentRoot defaultValue="a" onValueChange={onValueChange}>
+					<ItemProbe id="copy-1-b" value="b" />
+				</CurrentRoot>
+				<CurrentRoot defaultValue="a" onValueChange={onValueChange}>
+					<ItemProbe id="copy-2-b" value="b" />
+				</CurrentRoot>
+			</SharedLayout>,
+		)
+
+		await user.click(screen.getByTestId('copy-1-b'))
+
+		expect(screen.getByTestId('copy-2-b')).toHaveTextContent('true')
+
+		expect(onValueChange).toHaveBeenCalledWith('b')
+	})
+
+	it('keeps the shared value from a nested root', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<SharedLayout>
+				<CurrentRoot defaultValue="a">
+					<ItemProbe id="outer-a" value="a" />
+					<CurrentRoot defaultValue="x">
+						<ItemProbe id="inner-y" value="y" />
+					</CurrentRoot>
+				</CurrentRoot>
+			</SharedLayout>,
+		)
+
+		await user.click(screen.getByTestId('inner-y'))
+
+		expect(screen.getByTestId('inner-y')).toHaveTextContent('true')
+
+		expect(screen.getByTestId('outer-a')).toHaveTextContent('true')
+	})
+
+	it('keeps a controlled root out of the shared value', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<SharedLayout>
+				<CurrentRoot value="a" onValueChange={vi.fn()}>
+					<ItemProbe id="controlled-b" value="b" />
+				</CurrentRoot>
+				<CurrentRoot defaultValue="a">
+					<ItemProbe id="shared-b" value="b" />
+				</CurrentRoot>
+			</SharedLayout>,
+		)
+
+		await user.click(screen.getByTestId('controlled-b'))
+
+		expect(screen.getByTestId('controlled-b')).toHaveTextContent('false')
+
+		expect(screen.getByTestId('shared-b')).toHaveTextContent('false')
+	})
+})
+
+function ContainedProbe() {
+	return <span data-testid="contained">{String(useCurrentContents().contained)}</span>
+}
+
 describe('CurrentContents / CurrentContent', () => {
+	it.each([false, 'fade'] as const)(
+		'tells a panel that it is contained (animate %s)',
+		(animate) => {
+			renderUI(
+				<CurrentContext value={{ value: 'a', onValueChange: undefined }}>
+					<CurrentContents slotPrefix="test" animate={animate}>
+						<ContainedProbe />
+					</CurrentContents>
+				</CurrentContext>,
+			)
+
+			expect(screen.getByTestId('contained')).toHaveTextContent('true')
+		},
+	)
+
+	it('tells a panel outside a container that it is not contained', () => {
+		renderUI(<ContainedProbe />)
+
+		expect(screen.getByTestId('contained')).toHaveTextContent('false')
+	})
+
 	it('CurrentContents renders with its data-slot', () => {
 		const { container } = renderUI(
 			<CurrentContext value={{ value: 'a', onValueChange: undefined }}>

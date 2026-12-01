@@ -7,13 +7,7 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { ActiveIndicatorScope } from '../../primitives/active-indicator/active-indicator'
-import {
-	CurrentContext,
-	CurrentStoreContext,
-	useSharedCurrent,
-} from '../../primitives/current/context'
-import { useCurrentState } from '../../primitives/current/use-current-state'
-import { useCurrentStore } from '../../primitives/current/use-current-store'
+import { CurrentRoot } from '../../primitives/current/current-root'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { OffcanvasContext } from '../../primitives/offcanvas/context'
@@ -123,56 +117,27 @@ export function Sidebar({
 	// it is in the drawer. The panel and the floating sheet show the rail.
 	const resolvedMini = mini && use(OffcanvasContext) === null
 
-	// A `SidebarLayout` renders a copy of the sidebar in each of its surfaces. An
-	// uncontrolled sidebar there keeps its value in the store of the layout, so
-	// each copy marks the same item. Before the first change, `defaultValue`
-	// gives the value.
-	const shared = useSharedCurrent()
-
-	const sharedValue = value === undefined && shared !== undefined ? shared : undefined
-
-	// The same current-item cascade as Nav, so a `SidebarItem` with a `value`
-	// binds to it as a `NavItem` binds to its Nav.
-	const context = useCurrentState(
-		sharedValue
-			? {
-					value: sharedValue.value === undefined ? defaultValue : sharedValue.value,
-					onValueChange: (next) => {
-						sharedValue.setValue(next)
-
-						onValueChange?.(next)
-					},
-				}
-			: { value, defaultValue, onValueChange },
-	)
-
-	// Each item reads its own value from the store, so a change renders only the
-	// item that stops being current and the item that becomes current.
-	const store = useCurrentStore(context)
-
 	return (
-		<CurrentContext value={context}>
-			<CurrentStoreContext value={store}>
-				<ActiveIndicatorScope>
-					<SidebarMiniContext value={resolvedMini}>
-						<nav
-							ref={composedRef}
-							data-slot="sidebar"
-							data-mini={dataAttr(resolvedMini)}
-							aria-label={ariaLabel ?? intl.formatMessage(messages.label)}
-							className={cn(k().base, className)}
-							// Roving is a keyboard model no consumer switches off, so a consumer's
-							// preventDefault() does not cancel it (CONVENTIONS.md §3.9).
-							onKeyDown={composeEventHandlers(onKeyDown, handleKeyDown, {
-								checkForDefaultPrevented: false,
-							})}
-							{...props}
-						>
-							{children}
-						</nav>
-					</SidebarMiniContext>
-				</ActiveIndicatorScope>
-			</CurrentStoreContext>
-		</CurrentContext>
+		<CurrentRoot value={value} defaultValue={defaultValue} onValueChange={onValueChange}>
+			<ActiveIndicatorScope>
+				<SidebarMiniContext value={resolvedMini}>
+					<nav
+						ref={composedRef}
+						data-slot="sidebar"
+						data-mini={dataAttr(resolvedMini)}
+						aria-label={ariaLabel ?? intl.formatMessage(messages.label)}
+						className={cn(k().base, className)}
+						// Roving is a keyboard model no consumer switches off, so a consumer's
+						// preventDefault() does not cancel it (CONVENTIONS.md §3.9).
+						onKeyDown={composeEventHandlers(onKeyDown, handleKeyDown, {
+							checkForDefaultPrevented: false,
+						})}
+						{...props}
+					>
+						{children}
+					</nav>
+				</SidebarMiniContext>
+			</ActiveIndicatorScope>
+		</CurrentRoot>
 	)
 }
