@@ -1338,6 +1338,35 @@ describe('DatePicker input', () => {
 		expect(screen.queryByText(/Enter a valid date/)).not.toBeInTheDocument()
 	})
 
+	// A `value` prop gives the value to the parent, so the picker passes no Form
+	// reset down, also when it has a `name`.
+	it('keeps the typed text of a controlled picker with a name when the Form resets', async () => {
+		const user = setupUser()
+
+		function Controlled() {
+			const [when, setWhen] = useState<Date | null>(null)
+
+			return (
+				<Form defaultValues={{ when: undefined as Date | undefined }}>
+					<DatePicker input name="when" aria-label="When" value={when} onValueChange={setWhen} />
+					<button type="reset">Reset</button>
+				</Form>
+			)
+		}
+
+		const { container } = renderUI(<Controlled />)
+
+		const input = getSlot<HTMLInputElement>(container, 'datepicker-input')
+
+		await user.type(input, '01/0')
+
+		await user.tab()
+
+		await user.click(screen.getByRole('button', { name: 'Reset' }))
+
+		expect(input).toHaveValue('01/0')
+	})
+
 	it('marks the typed input invalid from an enclosing Control error', () => {
 		const { container } = renderUI(
 			<Control severity="error">

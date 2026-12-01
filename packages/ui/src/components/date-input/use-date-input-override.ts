@@ -2,23 +2,18 @@
 
 import { useState } from 'react'
 import { sameDayOrEmpty, sameInstant } from '../calendar/calendar-utilities'
-import { useDateInputResets } from './context'
+import { useDateInputResetContext } from './context'
 
 type DateInputOverrideOptions = {
 	/** The resolved value. */
 	date: Date | undefined
-	/**
-	 * The bound Form field. A field without one reads the reset count that an
-	 * enclosing picker passes down, else it ignores Form resets.
-	 */
-	name: string | undefined
 	/** True while the field holds typed text. */
 	editing: boolean
 	/** Drops the typed text and its verdict. Runs during render. */
 	onOverride: () => void
 }
 
-/** The value and the Form reset count that the field saw last, and its own commit after them. @internal */
+/** The value and the reset count from a picker that the field saw last, and its own commit after them. @internal */
 type DateInputKnown = {
 	date: Date | undefined
 	resets: number
@@ -31,13 +26,15 @@ type DateInputKnown = {
  * {@link DateInput}.
  *
  * @remarks
- * A change is a new instant of the value, or a reset of the bound Form. A new
+ * A change is a new instant of the value, or a reset from the picker that
+ * holds the field (`DateInputResetContext`). A new
  * `Date` of the same instant is not a change. A change is from outside unless
  * it falls on the day that the field committed after the last change that it
  * saw. Thus a calendar pick overrides the typed text, also when the pick
  * returns to an earlier commit of the field. A reset that leaves the value as
  * it was (a partial entry over an empty field) does not change the value, so
- * the Form reset count tells it apart. The check runs during render, so
+ * the reset count tells it apart. The DateInput drops the text itself on a
+ * reset of its own bound field. The check runs during render, so
  * `onOverride` must only set state.
  * @returns A function that records a commit of the field. Call it in the same
  * batch as the commit of the value, so the render that sees the value also
@@ -46,11 +43,10 @@ type DateInputKnown = {
  */
 export function useDateInputOverride({
 	date,
-	name,
 	editing,
 	onOverride,
 }: DateInputOverrideOptions): (committed: Date | undefined) => void {
-	const resets = useDateInputResets(name)
+	const resets = useDateInputResetContext()
 
 	const [known, setKnown] = useState<DateInputKnown>({ date, resets, commit: undefined })
 

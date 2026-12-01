@@ -6,7 +6,16 @@ import { useFormValue } from '../../primitives/form/use-form-value'
 import { useControlProps } from './use-control-props'
 import { useControlScope } from './use-control-scope'
 
-type PickerFieldOptions<T> = {
+/** The reset option of a picker state hook, which passes it to {@link useControlPickerField}. @internal */
+export type PickerResetOption = {
+	/**
+	 * Runs after a reset of the value: a reset of the Form that binds `name`
+	 * while no `value` prop controls the picker (see `useFormValue`).
+	 */
+	onReset?: () => void
+}
+
+type PickerFieldOptions<T> = PickerResetOption & {
 	/** The Form field name. It binds the value to an enclosing `<Form>`. */
 	name: string | undefined
 	value: T | null | undefined
@@ -48,6 +57,7 @@ export function useControlPickerField<T>({
 	value,
 	defaultValue,
 	onValueChange,
+	onReset,
 	disabled,
 	readOnly,
 	required,
@@ -56,7 +66,7 @@ export function useControlPickerField<T>({
 	'aria-labelledby': ariaLabelledby,
 	invalid,
 }: PickerFieldOptions<T>) {
-	const bound = useFormValue<T>(name, { value, defaultValue, onValueChange })
+	const bound = useFormValue<T>(name, { value, defaultValue, onValueChange, onReset })
 
 	const controlProps = useControlProps({
 		id,
