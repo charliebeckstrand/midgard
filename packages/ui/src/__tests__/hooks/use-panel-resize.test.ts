@@ -286,6 +286,36 @@ describe('usePanelResize', () => {
 			expect(result.current.size).toBe(120)
 		})
 
+		// A `fit` panel grows with content that loads after the open. The share follows
+		// the box, so a key steps from the size on screen, and Home reaches the floor.
+		it('steps from the size that the box has now, after a change without a gesture', () => {
+			const rendered = renderResize('bottom', () => 120)
+
+			let height = 100
+
+			const panel = document.createElement('div')
+
+			Object.defineProperty(panel, 'getBoundingClientRect', {
+				value: () => DOMRect.fromRect({ width: height, height }),
+			})
+
+			act(() => rendered.result.current.ref(panel))
+
+			height = 500
+
+			act(() => {
+				window.dispatchEvent(new Event('resize'))
+			})
+
+			expect(rendered.result.current.splitterProps.value).toBe(
+				Math.round((500 / window.innerHeight) * 100),
+			)
+
+			step(rendered.result, 0)
+
+			expect(rendered.result.current.size).toBe(120)
+		})
+
 		// A key step that eased would leave the next step measuring a box still on its
 		// way, and the drawer floor then fell below the chrome. A key step lands at once
 		// instead, until a press of the pointer or a close.

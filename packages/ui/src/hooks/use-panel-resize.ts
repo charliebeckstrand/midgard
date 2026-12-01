@@ -299,13 +299,38 @@ export function usePanelResize({
 		setAtCeiling(false)
 	}, [open])
 
-	// Deliberately not a layout effect. Nothing paints from `covers` (it is the
-	// splitter's `aria-valuenow` and nothing else), so measuring before the first
-	// paint would put a forced layout and an extra render on the open's critical
-	// path, whether or not anyone ever drags.
+	// The share follows the box, because the box changes without a gesture: a
+	// `fit` panel grows with content that loads after the open, and the screen
+	// resizes. A stale share is a wrong `aria-valuenow`, and the splitter steps
+	// from it. The observer reads after the layout, so a measure costs no forced
+	// layout. A pointer drag commits the share on release, so the drag frames
+	// render nothing.
 	useEffect(() => {
-		if (panel !== null) {
+		if (panel === null) return
+
+		const measure = () => {
+			if (grabRef.current !== null) return
+
 			setCovers(toShare(panel.getBoundingClientRect()[axis], dockExtent(panel, axis)))
+		}
+
+		measure()
+
+		const observer = new ResizeObserver(measure)
+
+		observer.observe(panel)
+
+		// The box that the panel docks in. Without one, the panel measures against the window.
+		const box = panel.offsetParent
+
+		if (box instanceof HTMLElement) observer.observe(box)
+
+		window.addEventListener('resize', measure)
+
+		return () => {
+			observer.disconnect()
+
+			window.removeEventListener('resize', measure)
 		}
 	}, [panel, axis])
 
