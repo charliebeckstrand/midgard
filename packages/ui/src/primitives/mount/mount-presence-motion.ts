@@ -7,30 +7,31 @@ import type { MountHoldState } from './use-mount'
 
 /**
  * The motion props of a panel that a deferred {@link MountHoldState} keeps
- * mounted. Held, the panel animates between its open and closed states in
- * place. It does not enter and exit. It therefore takes no `exit`, which only
- * `AnimatePresence` reads. Both landings arrive on one `onAnimationComplete`:
- * the close that rests the hold, and the open that the arrival gate reports.
+ * present until its close lands. The panel animates between its open and closed
+ * states in place. It does not enter and exit. It therefore takes no `exit`,
+ * which only `AnimatePresence` reads. Both landings arrive on one
+ * `onAnimationComplete`: the close that rests the hold, and the open that the
+ * arrival gate reports.
  *
  * The panel is `inert` while it is closed. Outside `AnimatePresence`, the `m`
- * element does not go `inert` as it exits, and the hold hides the panel only
- * when the close lands. Without this value, Tab can move focus into the closing
- * panel, and focus falls to the body when the panel goes hidden. An open again
- * during the close clears the value.
+ * element does not go `inert` as it exits, and the hold hides or unmounts the
+ * panel only when the close lands. Without this value, Tab can move focus into
+ * the closing panel, and focus falls to the body when the panel leaves. An open
+ * again during the close clears the value.
  *
  * @param preset - The preset of the recipe.
  * @param open - Whether the panel is open now.
  * @param hold - The hold of the panel. `rest` latches it on each landing.
  * @param landed - Receives each landing after the hold.
  */
-export function heldMotion(
+export function panelMotion(
 	preset: MountPresencePreset,
 	open: boolean,
 	hold: Pick<MountHoldState, 'rest' | 'mountedActive'>,
 	landed: NonNullable<MountPresenceMotion['onAnimationComplete']>,
 ): MountPresenceMotion {
 	return {
-		...heldTargets(preset, open, hold),
+		...panelTargets(preset, open, hold),
 		inert: !open,
 		onAnimationComplete: (definition) => {
 			hold.rest()
@@ -41,8 +42,8 @@ export function heldMotion(
 }
 
 /**
- * The targets of {@link heldMotion} without its landing handler and its `inert`
- * value, for a motion element inside a held panel. The panel element rests the
+ * The targets of {@link panelMotion} without its landing handler and its `inert`
+ * value, for a motion element inside a panel. The panel element rests the
  * hold, so this element must not. The `inert` value of the panel also applies to
  * this element.
  *
@@ -61,7 +62,7 @@ export function heldMotion(
  * @param open - Whether the panel is open now.
  * @param hold - The hold of the panel. `mountedActive` names the state that it mounted in.
  */
-export function heldTargets(
+export function panelTargets(
 	preset: MountPresencePreset,
 	open: boolean,
 	hold: Pick<MountHoldState, 'mountedActive'>,

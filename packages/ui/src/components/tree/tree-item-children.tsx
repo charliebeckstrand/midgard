@@ -76,10 +76,10 @@ type TreeItemChildrenProps = {
  *
  * @remarks
  * A held group stays mounted, so its items keep their own uncontrolled open
- * state across a parent's collapse. That is the reason the policy exists. It
- * therefore animates between its open and closed states in place, rather than
- * entering and exiting. It rests only once the closing height transition lands,
- * since `display: none` cannot animate.
+ * state across a parent's collapse. That is the reason the policy exists. Under
+ * each policy the group animates between its open and closed states in place.
+ * It unmounts or rests only once the closing height transition lands, since an
+ * unmount or `display: none` cannot animate.
  *
  * @internal
  */

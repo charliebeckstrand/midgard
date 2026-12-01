@@ -1,6 +1,6 @@
 'use client'
 
-import { type ComponentProps, useCallback, useEffect, useState } from 'react'
+import { type ComponentProps, useEffect, useState } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/current'
@@ -39,35 +39,6 @@ export type CurrentContentProps = Omit<
 	 * @defaultValue `${slotPrefix}-content`
 	 */
 	'data-slot'?: string
-}
-
-/**
- * Exit hold for a panel whose mount policy would unmount it the instant it
- * stops being current. It latches when `current` flips off while `hold` applies,
- * keeping the outgoing panel mounted so its exit can play. `release` clears
- * the latch once that animation completes. The previous-value comparison runs
- * in render (React's adjust-state-during-render form) so the hold takes effect
- * in the same pass that would otherwise have unmounted the panel.
- */
-function useExitHold(current: boolean, hold: boolean): [boolean, () => void] {
-	const [prevCurrent, setPrevCurrent] = useState(current)
-
-	const [exiting, setExiting] = useState(false)
-
-	if (prevCurrent !== current) {
-		setPrevCurrent(current)
-
-		setExiting(!current && hold)
-	}
-
-	// The latch is only valid while its conditions are: if the container stops
-	// fading (or the mount policy changes) mid-exit, release now (no animation
-	// completion will arrive to do it).
-	if (exiting && !hold) setExiting(false)
-
-	const release = useCallback(() => setExiting(false), [])
-
-	return [exiting, release]
 }
 
 /**
@@ -206,11 +177,10 @@ function panelMotion(
  *
  * - a panel mounting after the container settles enters from its transparent
  *   start, and its entrance starts on the frame after its first paint
- * - an `active`-mounted outgoing panel holds its unmount until its exit
- *   completes
- * - a held (`always`/`lazy`) panel rests in `<Activity mode="hidden">` between
- *   switches, live only while an animation is in flight or it is the current
- *   panel
+ * - an outgoing panel leaves only when its exit completes: an `active` panel
+ *   unmounts, and a held (`always`/`lazy`) panel rests in
+ *   `<Activity mode="hidden">` between switches, live only while an animation
+ *   is in flight or it is the current panel
  *
  * @internal
  */
@@ -244,27 +214,19 @@ export function CurrentContent({
 	const active = inheritedActive && current
 
 	// Presence, the lazy latch, and the Activity hold: shared with the
-	// disclosure and stepper panels. An animating container defers the hide to
-	// the rest latch, since `display: none` can't animate; a still one hides
-	// on the switch itself.
+	// disclosure and stepper panels. An animating container defers the leave to
+	// the rest latch, since `display: none` and an unmount can't animate: a held
+	// outgoing panel then rests in the hidden Activity, and an `active` one
+	// unmounts. A still container leaves on the switch itself.
 	const hold = useMountHold(current, mount, { defer: animation !== false })
 
-	// Under an animating container, an `active`-mounted outgoing panel defers
-	// its unmount until its exit completes, so the outgoing panel animates
-	// instead of snapping away. Held panels take the rest latch instead;
-	// exactly one of the two applies per mount policy.
-	const [exiting, releaseExit] = useExitHold(current, animation !== false && mount === 'active')
-
 	// A panel that stops being current before its entrance starts is still
-	// transparent, so no exit lands to release it. The latch releases it.
+	// transparent, so no exit lands to rest it. The latch rests it.
 	const entering = Boolean(settled?.current)
 
-	const ready = useEntranceLatch(current, !entering, () => {
-		if (hold.held) hold.rest()
-		else releaseExit()
-	})
+	const ready = useEntranceLatch(current, !entering, hold.rest)
 
-	if (!hold.present && !exiting) return null
+	if (!hold.present) return null
 
 	if (animation === false) {
 		// `MountHold` wraps only when the policy holds inactive panels: `active` gets
@@ -286,17 +248,10 @@ export function CurrentContent({
 			data-slot={slot}
 			data-current={dataAttr(current)}
 			{...panelMotion(animation, { current, ready, entering, direction, reducedMotion })}
-			// Entrance completions arrive while still current and pass through; a
-			// landed exit releases the exit hold (`active`, unmounting) or
-			// rests the held panel (`always`/`lazy`, into a hidden Activity).
-			onAnimationComplete={() => {
-				if (current) return
-
-				// `hold.rest` ignores a landing on an active panel, but the exit
-				// release does not, so the current-panel guard stays.
-				if (hold.held) hold.rest()
-				else releaseExit()
-			}}
+			// Entrance completions arrive while still current, and `hold.rest`
+			// ignores them. A landed exit rests the hold: a held panel goes into
+			// the hidden Activity, and an `active` panel unmounts.
+			onAnimationComplete={hold.rest}
 			// Caller style is preserved under the positioning keys, matching the
 			// still branch; the positioning wins on collision.
 			style={

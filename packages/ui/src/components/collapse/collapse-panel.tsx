@@ -30,7 +30,7 @@ export type CollapsePanelProps = Omit<
 /**
  * Collapsible content panel for the {@link Collapse} compound API. Reads
  * `open`, the resolved `animate` mode, and the `mount` policy from context. It
- * animates height via `AnimatePresence`. `'fade'` adds opacity, and `'slide'`
+ * animates height. `'fade'` adds opacity, and `'slide'`
  * moves the content down with the panel edge. The `false` mode renders
  * synchronously without motion. Honors reduced-motion. The panel clips its
  * content only while its height moves, so at rest an outline, a ring, or a
@@ -50,11 +50,11 @@ export type CollapsePanelProps = Omit<
  * @remarks
  * Under the default `mount="active"` the panel unmounts while closed, so
  * reopening resets its state. `always` and `lazy` instead hold it in
- * `<Activity mode="hidden">`: state preserved, effects torn down. A held panel
- * stays mounted, so it animates between its open and closed states in place
- * rather than entering and exiting. It drops into the hold only once the
- * closing height transition lands: `display: none` cannot animate, so the hold
- * has to wait for it.
+ * `<Activity mode="hidden">`: state preserved, effects torn down. Under each
+ * policy the panel animates between its open and closed states in place. It
+ * unmounts or drops into the hold only once the closing height transition
+ * lands: an unmount or `display: none` cannot animate, so the panel has to
+ * wait for it.
  */
 export function CollapsePanel({ children, className, ...props }: CollapsePanelProps) {
 	const { open, animate, mount, onOpenComplete, onCloseComplete, panelProps } = useCollapseContext()
@@ -80,8 +80,8 @@ export function CollapsePanel({ children, className, ...props }: CollapsePanelPr
 		else onCloseComplete?.()
 	})
 
-	// The exit lands on the same handler as the enter. The motion library hands
-	// back the preset's own `exit` on the way out, held or unheld.
+	// The close lands on the same handler as the open. The motion library hands
+	// back the preset's own `exit` target on the way out.
 	const landed = (definition: unknown) => {
 		if (preset && definition === preset.exit) onCloseComplete?.()
 
@@ -93,7 +93,7 @@ export function CollapsePanel({ children, className, ...props }: CollapsePanelPr
 	// region landmark, so each panel would add one landmark to the page.
 	const { id } = panelProps
 
-	// One shape for the unheld and the held panel; only how it animates differs.
+	// One shape for the animated panel under each policy.
 	// The consumer props spread first, so the id wiring and the motion win.
 	const panel = (motionProps: MountPresenceMotion, contentProps?: MountPresenceTargets) => (
 		<m.div

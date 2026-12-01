@@ -3,7 +3,7 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { type Mount, MountHold, useInactiveMounted, useMountHold } from '../../primitives/mount'
 import { mountsInactive } from '../../primitives/mount/mount'
-import { heldMotion } from '../../primitives/mount/mount-presence-motion'
+import { panelMotion } from '../../primitives/mount/mount-presence-motion'
 import { noop } from '../../utilities/noop'
 import { attach, renderUI, screen, setupUser } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
@@ -198,6 +198,91 @@ describe('useMountHold', () => {
 		expect(screen.getByTestId('body')).toBeVisible()
 	})
 
+	it('mount="active" defers the unmount until the caller lands the transition', async () => {
+		const user = setupUser()
+
+		renderUI(<Panel mount="active" defer />)
+
+		expect(screen.queryByTestId('body')).not.toBeInTheDocument()
+
+		await user.click(screen.getByText('toggle'))
+
+		expect(screen.getByTestId('body')).toBeVisible()
+
+		// The close must play, so the panel stays until its landing.
+		await user.click(screen.getByText('toggle'))
+
+		expect(screen.getByTestId('body')).toBeVisible()
+
+		await user.click(screen.getByText('land'))
+
+		expect(screen.queryByTestId('body')).not.toBeInTheDocument()
+	})
+
+	it('mount="active" unmounts a closing panel when the hold stops deferring', () => {
+		function Switch({ defer }: { defer: boolean }) {
+			const hold = useMountHold(false, 'active', { defer })
+
+			return hold.present ? <p>closing</p> : null
+		}
+
+		// A panel that mounts inactive under a deferred hold starts at rest.
+		const { rerender } = renderUI(<Switch defer />)
+
+		expect(screen.queryByText('closing')).not.toBeInTheDocument()
+
+		rerender(<Switch defer={false} />)
+
+		expect(screen.queryByText('closing')).not.toBeInTheDocument()
+	})
+
+	it.each([
+		['active', false],
+		['lazy', true],
+		['always', true],
+	] as const)(
+		'under mount="%s", a panel that mounted active reads mountedActive=%s after a close',
+		async (mount, expected) => {
+			function Probe() {
+				const [active, setActive] = useState(true)
+
+				const hold = useMountHold(active, mount, { defer: true })
+
+				return (
+					<>
+						<button type="button" onClick={() => setActive((value) => !value)}>
+							toggle
+						</button>
+
+						<button type="button" onClick={hold.rest}>
+							land
+						</button>
+
+						<p>{hold.mountedActive ? 'mounted active' : 'mounted inactive'}</p>
+					</>
+				)
+			}
+
+			const user = setupUser()
+
+			renderUI(<Probe />)
+
+			expect(screen.getByText('mounted active')).toBeInTheDocument()
+
+			await user.click(screen.getByText('toggle'))
+
+			// Still the same mount while the close plays.
+			expect(screen.getByText('mounted active')).toBeInTheDocument()
+
+			await user.click(screen.getByText('land'))
+
+			await user.click(screen.getByText('toggle'))
+
+			// The `active` panel left the tree, so its next mount plays its entrance.
+			expect(screen.getByText(expected ? 'mounted active' : 'mounted inactive')).toBeInTheDocument()
+		},
+	)
+
 	it('rests an inactive panel when the policy starts to hold it', () => {
 		const { rerender } = renderUI(<Panel mount="active" defer />)
 
@@ -276,10 +361,10 @@ describe('useInactiveMounted', () => {
 })
 
 /**
- * The motion props of a held panel. The panel animates in place, outside
+ * The motion props of a panel. The panel animates in place, outside
  * `AnimatePresence`, so the `m` element does not go `inert` as it closes.
  */
-describe('heldMotion', () => {
+describe('panelMotion', () => {
 	const preset = {
 		initial: { height: 0 },
 		animate: { height: 1 },
@@ -290,10 +375,10 @@ describe('heldMotion', () => {
 	const hold = { rest: () => {}, mountedActive: false }
 
 	it('makes the panel inert while it closes', () => {
-		expect(heldMotion(preset, false, hold, noop).inert).toBe(true)
+		expect(panelMotion(preset, false, hold, noop).inert).toBe(true)
 	})
 
 	it('keeps an open panel, and a panel that reopens during its close, out of inert', () => {
-		expect(heldMotion(preset, true, hold, noop).inert).toBe(false)
+		expect(panelMotion(preset, true, hold, noop).inert).toBe(false)
 	})
 })

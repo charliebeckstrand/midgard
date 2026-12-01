@@ -1,20 +1,20 @@
 'use client'
 
-import { AnimatePresence, type HTMLMotionProps } from 'motion/react'
+import type { HTMLMotionProps } from 'motion/react'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { MotionRoot } from '../motion'
 import { useMotionHeightHost } from '../motion/context'
 import { MountHold } from './mount-hold'
 import { MountKeepValues } from './mount-keep-values'
-import { heldMotion, heldTargets } from './mount-presence-motion'
+import { panelMotion, panelTargets } from './mount-presence-motion'
 import type { MountHoldState } from './use-mount'
 
 /** The Motion props of an animated `div`. */
 type DivMotion = HTMLMotionProps<'div'>
 
 /**
- * The preset of a recipe that a disclosure panel animates with: the
- * enter/exit triple of `AnimatePresence` and its transition.
+ * The preset of a recipe that a disclosure panel animates with: its closed
+ * start, its open and closed targets, and its transition.
  *
  * @internal
  */
@@ -98,22 +98,19 @@ function useHeightMove() {
 	}
 }
 
-/** The props of an inner motion element of an unheld panel: its whole preset. */
-const wholePreset = (preset: MountPresencePreset): MountPresenceTargets => preset
-
 /**
  * The animated presence of a disclosure panel under a `mount` policy.
  *
- * `active` unmounts the closed panel, so its exit rides `AnimatePresence` and
- * the enter/exit pair of the preset applies as written. A held panel stays
- * mounted in {@link MountHold}, and animates between its open and closed states
- * in place through {@link heldMotion}. It rests only once the closing
- * transition lands, because `display: none` cannot animate.
+ * The panel animates between its open and closed states in place, through
+ * {@link panelMotion}, under every policy. The close keeps the panel present
+ * until it lands, because `display: none` and an unmount cannot animate. The
+ * landing then rests the hold: a held panel drops into the hidden Activity of
+ * {@link MountHold}, and an `active` panel unmounts.
  *
  * When an enclosing `<Activity>` shows an open panel again, the panel keeps its
- * open values and does not play its open again ({@link MountKeepValues}). An
- * unmounting panel gets the keep inside `AnimatePresence`, and a held panel gets
- * it from {@link MountHold}.
+ * open values and does not play its open again ({@link MountKeepValues}). A held
+ * panel gets the keep from {@link MountHold}. An unheld panel gets it here, for
+ * an `<Activity>` of the consumer.
  *
  * The panel tells the enclosing height motion host when its height moves, so a
  * `fit` drawer follows the motion and does not travel on top of it.
@@ -136,39 +133,17 @@ export function MountPresence({
 		onAnimationComplete?.(definition)
 	}
 
-	if (!hold.held) {
-		return (
-			<MotionRoot>
-				<AnimatePresence initial={false}>
-					{open && (
-						<MountKeepValues key="panel">
-							{children(
-								{
-									initial: preset.initial,
-									animate: preset.animate,
-									exit: preset.exit,
-									transition: preset.transition,
-									onAnimationStart: move.start,
-									onAnimationComplete: landed,
-								},
-								wholePreset,
-							)}
-						</MountKeepValues>
-					)}
-				</AnimatePresence>
-			</MotionRoot>
-		)
-	}
-
 	if (!hold.present) return null
+
+	const panel = children(
+		{ ...panelMotion(preset, open, hold, landed), onAnimationStart: move.start },
+		(inner) => panelTargets(inner, open, hold),
+	)
 
 	return (
 		<MotionRoot>
 			<MountHold hold={hold} name={name}>
-				{children(
-					{ ...heldMotion(preset, open, hold, landed), onAnimationStart: move.start },
-					(inner) => heldTargets(inner, open, hold),
-				)}
+				{hold.held ? panel : <MountKeepValues>{panel}</MountKeepValues>}
 			</MountHold>
 		</MotionRoot>
 	)
