@@ -73,8 +73,8 @@ export function useRailGesture(
 
 	const [at, setAt] = useState(0)
 
-	// The key of the entry that the last press or slide selected. Its bubble
-	// shows, also as the bubble fades after the gesture.
+	// The key of the entry that the last press or slide selected. Its mark has
+	// `data-selected`.
 	const [selected, setSelected] = useState<string | undefined>(undefined)
 
 	const [hovered, setHovered] = useState(false)
