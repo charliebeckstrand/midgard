@@ -1,6 +1,7 @@
 'use client'
 
 import { FileExclamationPoint } from 'lucide-react'
+import { useState } from 'react'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
@@ -36,7 +37,9 @@ type PdfViewerLoadFailureProps = {
  *
  * @remarks The title and the reason are in a `role="alert"`, so a screen reader speaks them
  * when the failure shows. The actions are outside it, so the alert does not read the names of
- * the buttons.
+ * the buttons. A retry that fails again keeps the card on screen, and often its text too, and a
+ * live region speaks only a change. So each new error mounts a new alert, which a screen reader
+ * speaks again.
  *
  * The reason comes from the error ({@link pdfLoadReason}), not from its English message. It is
  * one short sentence, with no status code.
@@ -52,6 +55,11 @@ export function PdfViewerLoadFailure({ error, src, retry, retrying }: PdfViewerL
 
 	const reason = pdfLoadReason(error)
 
+	// One key for each error that the card shows. Each load that fails gives a new error.
+	const [alert, setAlert] = useState({ error, key: 0 })
+
+	if (alert.error !== error) setAlert({ error, key: alert.key + 1 })
+
 	const failure = k().viewport.page.failure
 
 	const openable = reason === 'network' && !!src
@@ -59,7 +67,7 @@ export function PdfViewerLoadFailure({ error, src, retry, retrying }: PdfViewerL
 	return (
 		<div data-slot="pdf-viewer-load-failure" className={failure.base}>
 			<Glyph icon={FileExclamationPoint} className={failure.icon} />
-			<div role="alert" className={failure.message}>
+			<div key={alert.key} role="alert" className={failure.message}>
 				<p className={failure.title}>{intl.formatMessage(pdfViewerMessages.loadFailed)}</p>
 				<p className={failure.detail}>{intl.formatMessage(REASON_MESSAGES[reason])}</p>
 			</div>

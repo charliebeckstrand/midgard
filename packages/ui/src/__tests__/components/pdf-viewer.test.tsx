@@ -534,7 +534,9 @@ describe('PdfViewer', () => {
 
 			expect(button).toHaveAttribute('aria-busy', 'true')
 
-			expect(screen.getByRole('alert')).toHaveTextContent('The server could not send the file.')
+			const alert = screen.getByRole('alert')
+
+			expect(alert).toHaveTextContent('The server could not send the file.')
 
 			await act(async () => {
 				fetched.reject(new TypeError('Failed to fetch'))
@@ -543,6 +545,9 @@ describe('PdfViewer', () => {
 			})
 
 			await waitFor(() => expect(onError).toHaveBeenCalledTimes(2))
+
+			// A new alert, so a screen reader speaks the second failure too, also with the same text.
+			expect(screen.getByRole('alert')).not.toBe(alert)
 
 			expect(screen.getByRole('alert')).toHaveTextContent("The file couldn't be reached.")
 
