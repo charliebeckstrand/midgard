@@ -38,7 +38,7 @@ import { useFloatingReference } from './use-floating-reference'
  * @param open - Whether the disclosure is open. The first `true` registers a
  * node that did not register at mount.
  * @param triggerRef - The trigger's own ref, or `undefined` where it keeps none.
- * @param childRef - A cloned child's `ref`, or `undefined` where there is no child.
+ * @param consumerRef - The `ref` that the consumer gives the trigger, or `undefined` where there is none.
  * @returns One callback ref for the trigger node.
  * @internal
  */
@@ -46,7 +46,7 @@ export function useFloatingDeferredReference<T extends HTMLElement>(
 	setReference: (node: HTMLElement | null) => void,
 	open: boolean,
 	triggerRef: Ref<T> | undefined,
-	childRef: Ref<T> | undefined,
+	consumerRef: Ref<T> | undefined,
 ): RefCallback<T> {
 	// The node the engine anchors to, held here until the first open.
 	const referenceNode = useRef<HTMLElement | null>(null)
@@ -77,5 +77,5 @@ export function useFloatingDeferredReference<T extends HTMLElement>(
 		setReference(referenceNode.current)
 	}, [open, setReference])
 
-	return useFloatingReference<T>(captureReference, triggerRef, childRef)
+	return useFloatingReference<T>(captureReference, triggerRef, consumerRef)
 }

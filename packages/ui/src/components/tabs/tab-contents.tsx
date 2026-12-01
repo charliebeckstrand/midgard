@@ -4,7 +4,7 @@ import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, useEffect, useState } from 'react'
 import { cn } from '../../core/cn'
 import { useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
-import { STILL_CURRENT_CONTENTS, useCurrentContents } from '../../primitives/current/context'
+import { useCurrentContents } from '../../primitives/current/context'
 import { CurrentContent } from '../../primitives/current/current-content'
 import { CurrentContents } from '../../primitives/current/current-contents'
 import { k } from '../../recipes/kata/tabs'
@@ -106,12 +106,12 @@ export function TabContent({ value, className, ref: consumerRef, ...props }: Tab
 
 	const auto = value !== undefined && tabsContext?.baseId !== undefined
 
-	// Outside a container the panel reads the still state, which is never
-	// unmounted. Such a panel registers its own presence, so its tab keeps
-	// `aria-controls`; inside a `TabContents` the container registers.
-	const bare = useCurrentContents() === STILL_CURRENT_CONTENTS
+	// A panel outside a container is never unmounted. Such a panel registers its
+	// own presence, so its tab keeps `aria-controls`; inside a `TabContents` the
+	// container registers.
+	const { contained } = useCurrentContents()
 
-	const registers = auto && bare
+	const registers = auto && !contained
 
 	const registerMountedPanels = tabsContext?.panels.registerMounted
 

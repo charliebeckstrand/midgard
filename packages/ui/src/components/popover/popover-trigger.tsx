@@ -1,16 +1,10 @@
 'use client'
 
-import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, type Ref, type SyntheticEvent, useCallback } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useFloatingDeferredReference } from '../../primitives/floating/use-floating-deferred-reference'
-import {
-	mergeTriggerProps,
-	TriggerChild,
-	triggerChild,
-	triggerDisclosureProps,
-} from '../../primitives/trigger/trigger-child'
+import { TriggerElement, triggerDisclosureProps } from '../../primitives/trigger/trigger-element'
 import { k } from '../../recipes/kata/popover'
 import { usePopoverContext } from './context'
 
@@ -45,16 +39,6 @@ export type PopoverTriggerProps = ComponentProps<'button'>
 export function PopoverTrigger({ children, className, ref, ...props }: PopoverTriggerProps) {
 	const { open, panelId, dialog, triggerRef, setReference, getReferenceProps } = usePopoverContext()
 
-	const child = triggerChild(children)
-
-	// Merges the child's own ref (React 19 ref-as-prop) with the floating
-	// reference; both receive the node.
-	// A consumer `ref` on the trigger joins the ref of the child.
-	const childRef = useComposedRefs<HTMLElement>(
-		child?.props.ref,
-		ref as Ref<HTMLElement> | undefined,
-	)
-
 	// Registration waits for the first open, so a closed popover renders once
 	// rather than twice. `Popover` wires `useClick`, and its outside-press is
 	// armed on `open`, so nothing binds to the node while it is shut. `useClick`
@@ -65,7 +49,7 @@ export function PopoverTrigger({ children, className, ref, ...props }: PopoverTr
 		setReference,
 		open,
 		triggerRef,
-		childRef,
+		ref as Ref<HTMLElement> | undefined,
 	)
 
 	// A match counts only below the trigger. The trigger itself and its
@@ -113,35 +97,19 @@ export function PopoverTrigger({ children, className, ref, ...props }: PopoverTr
 		[getReferenceProps, shouldIgnore],
 	)
 
-	if (child) {
-		const childProps = mergeTriggerProps(props, child.props)
-
-		return (
-			<TriggerChild
-				child={child}
-				props={{
-					...childProps,
-					...wrapReferenceProps(childProps),
-					...triggerDisclosureProps(open, panelId, dialog ? 'dialog' : undefined, childProps),
-				}}
-				ref={setTrigger}
-				slot="popover-trigger"
-				className={cn(slots.trigger, className)}
-			/>
-		)
-	}
-
 	return (
-		<button
-			data-slot="popover-trigger"
-			{...props}
-			{...wrapReferenceProps(props)}
+		<TriggerElement
+			as="button"
+			slot="popover-trigger"
+			props={props}
+			own={(elementProps) => ({
+				...wrapReferenceProps(elementProps),
+				...triggerDisclosureProps(open, panelId, dialog ? 'dialog' : undefined, elementProps),
+			})}
 			ref={setTrigger}
-			type="button"
-			{...triggerDisclosureProps(open, panelId, dialog ? 'dialog' : undefined, props)}
 			className={cn(slots.trigger, className)}
 		>
 			{children}
-		</button>
+		</TriggerElement>
 	)
 }

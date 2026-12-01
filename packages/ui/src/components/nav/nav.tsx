@@ -1,9 +1,7 @@
 'use client'
 
 import { type ComponentProps, useMemo } from 'react'
-import { CurrentContext, CurrentStoreContext } from '../../primitives/current/context'
-import { useCurrentState } from '../../primitives/current/use-current-state'
-import { useCurrentStore } from '../../primitives/current/use-current-store'
+import { CurrentRoot } from '../../primitives/current/current-root'
 import { partitionByType } from '../../utilities/children'
 import { NavContents } from './nav-content'
 
@@ -36,14 +34,6 @@ export function Nav({
 	children,
 	...props
 }: NavProps) {
-	// Shares the current-item cascade with Tabs rather than hand-rolling the
-	// context, so controlled and uncontrolled behave identically across both.
-	const context = useCurrentState({ value, defaultValue, onValueChange })
-
-	// Each item reads its own value from the store, so a change renders only the
-	// item that stops being current and the item that becomes current.
-	const store = useCurrentStore(context)
-
 	// The panels are page content, not navigation, so they render after the
 	// landmark.
 	const { matched: contents, rest } = useMemo(
@@ -52,13 +42,11 @@ export function Nav({
 	)
 
 	return (
-		<CurrentContext value={context}>
-			<CurrentStoreContext value={store}>
-				<nav data-slot="nav" className={className} {...props}>
-					{rest}
-				</nav>
-				{contents}
-			</CurrentStoreContext>
-		</CurrentContext>
+		<CurrentRoot value={value} defaultValue={defaultValue} onValueChange={onValueChange}>
+			<nav data-slot="nav" className={className} {...props}>
+				{rest}
+			</nav>
+			{contents}
+		</CurrentRoot>
 	)
 }
