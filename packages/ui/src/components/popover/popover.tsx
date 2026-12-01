@@ -57,37 +57,26 @@ export function Popover({
 	...props
 }: PopoverProps) {
 	// The trigger (`aria-haspopup="dialog"`) and the panel (`role="dialog"`)
-	// carry their own roles; `role: null` suppresses floating-ui's `useRole`,
-	// which stamps a second, unnamed `role="dialog"` onto the positioning
+	// carry their own roles. The disclosure takes no role, because floating-ui's
+	// `useRole` stamps a second, unnamed `role="dialog"` onto the positioning
 	// wrapper. `panelId` wires the trigger's `aria-controls` to the real panel.
 	const panelId = useId()
 
 	// The panel reports its role, because only a named panel is a dialog.
 	const [dialog, setDialog] = useState(true)
 
-	const {
-		open,
-		setOpen,
-		close,
-		triggerRef,
-		refs,
-		floatingStyles,
-		context,
-		getReference,
-		dismiss,
-		role,
-	} = useFloatingDisclosure({
-		open: openProp,
-		defaultOpen,
-		onOpenChange,
-		role: null,
-		placement,
-		offset: 8,
-	})
+	const { open, setOpen, close, triggerRef, refs, floatingStyles, context, getReference, dismiss } =
+		useFloatingDisclosure({
+			open: openProp,
+			defaultOpen,
+			onOpenChange,
+			placement,
+			offset: 8,
+		})
 
 	const click = useClick(context)
 
-	const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss, role])
+	const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss])
 
 	const contextValue = useMemo(
 		() => ({

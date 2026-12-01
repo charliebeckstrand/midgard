@@ -375,10 +375,6 @@ export function Listbox<T>({
 			// space and scrolls, as a menu does.
 			fitHeight: true,
 			returnFocusTo: triggerRef,
-			// The trigger button (`role="combobox"`) and the panel (`role="listbox"`)
-			// carry their own roles + popup wiring. Setting `role: null` prevents
-			// floating-ui's positioning wrappers from stamping a duplicate role.
-			role: null,
 		})
 
 	// Tab in either direction exits the composite widget in one keystroke (APG

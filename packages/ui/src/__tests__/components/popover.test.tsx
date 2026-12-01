@@ -277,7 +277,7 @@ describe('Popover non-modal semantics', () => {
 			</Popover>,
 		)
 
-		// floating-ui's `useRole` is suppressed (`role: null`); only the panel
+		// The disclosure takes no role, so floating-ui's `useRole` is off; only the panel
 		// itself carries `role="dialog"`, not the positioning wrapper.
 		expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1)
 

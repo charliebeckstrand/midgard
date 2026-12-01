@@ -5,8 +5,8 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../../components/me
 import { renderUI, screen, waitFor } from '../../helpers'
 
 /**
- * Menu ARIA roles (real floating engine). Verifies `role: null` on
- * `useFloatingDisclosure` plus a hand-rolled `aria-controls` → panel id keep
+ * Menu ARIA roles (real floating engine). Verifies that a `useFloatingDisclosure`
+ * with no role, plus a hand-rolled `aria-controls` → panel id keep
  * floating-ui's `useRole` from stamping `role="menu"` on the positioning
  * wrapper alongside `PopoverPanel`'s real `role="menu"`, which would nest two
  * menus and point the trigger's `aria-controls` at the wrapper rather than

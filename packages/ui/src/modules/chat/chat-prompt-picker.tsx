@@ -138,7 +138,6 @@ function usePickerPlacement(
 		placement: 'top-start',
 		matchReferenceWidth: true,
 		fitHeight: true,
-		role: null,
 	})
 
 	const { setReference, setFloating } = floating.refs

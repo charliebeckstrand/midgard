@@ -4,9 +4,7 @@ import { useFloatingDisclosure } from '../../../primitives/floating/use-floating
 
 describe('useFloatingDisclosure', () => {
 	it('returns the open/setOpen/close shape plus refs and interactions', () => {
-		const { result } = renderHook(() =>
-			useFloatingDisclosure({ placement: 'bottom-start', role: 'menu' }),
-		)
+		const { result } = renderHook(() => useFloatingDisclosure({ placement: 'bottom-start' }))
 
 		expect(result.current).toMatchObject({
 			open: false,

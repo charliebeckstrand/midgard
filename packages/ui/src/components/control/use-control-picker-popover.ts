@@ -116,7 +116,6 @@ export function useControlPickerPopover({
 		// A panel taller than the space on its side of the trigger shrinks into that
 		// space and scrolls, as a menu does.
 		fitHeight: true,
-		role: null,
 		returnFocusTo: returnFocusRef,
 	})
 
