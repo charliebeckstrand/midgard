@@ -7,13 +7,15 @@
 
 import { CALLOUT_GAP, CALLOUT_HEIGHT } from '../chart-constants'
 import type { ChartOrientation, PlotRect } from '../chart-orientation'
+import { type LabelBox, meetsMarks, overlaps } from './label'
 import {
-	type CategoryLabelBox,
-	type LabelBox,
-	meetsMarks,
-	overlaps,
-	type ReferenceLabelMarks,
-} from './label'
+	EMPTY_PLOT,
+	findLines,
+	findOccupants,
+	LABEL_RULES,
+	type Occupant,
+	type PlotOccupancy,
+} from './occupancy'
 
 /** One callout to place: its reference index, its row, its text, and the width of its badge. @internal */
 export type CalloutInput = {
@@ -56,11 +58,6 @@ export type CalloutMarks = {
 	points: readonly (readonly number[])[]
 	/** The value-axis position of zero, where a bar starts. */
 	baseline: number
-	/**
-	 * The text that the chart draws past its marks. A callout sits past the far
-	 * edge of each label of its category, so the badge does not cover the text.
-	 */
-	labels?: readonly CategoryLabelBox[]
 }
 
 /**
@@ -68,7 +65,7 @@ export type CalloutMarks = {
  * away from `baseline`. @internal
  */
 function labelEdges(
-	labels: readonly CategoryLabelBox[],
+	labels: readonly Occupant[],
 	row: number,
 	orientation: ChartOrientation,
 	baseline: number,
@@ -103,15 +100,18 @@ function clampSpan(start: number, size: number, low: number, high: number): numb
  * away from the baseline: above a bar that rises and below one that falls in
  * a vertical chart, and right or left of the bar in a horizontal chart. The
  * badge centers on the band, and sits {@link CALLOUT_GAP} from the end of the
- * mark. A badge stays inside the frame (`frame`), so a badge at the end of the
- * value axis takes the room that the layout keeps past the plot. A category
- * that draws no mark takes no callout.
+ * mark. It also sits past the far edge of each bar value of its category in
+ * `space`, so the badge does not cover the text. A badge stays inside the
+ * frame (`frame`), so a badge at the end of the value axis takes the room that
+ * the layout keeps past the plot. A category that draws no mark takes no
+ * callout.
  *
- * A badge that meets a drawn mark or a rule (`obstacles`) does not draw. Where
- * two badges overlap, the later one in the order of the prop does not draw.
- * Thus no badge covers the data, a rule, or another badge. This occurs in a
- * small chart, where a badge can be wider than its band. The readout of the
- * category and the reference list still carry the text.
+ * A badge that meets a thing of `space` that callouts keep off
+ * ({@link LABEL_RULES}) does not draw: a bar, a bar value, a drawn point or
+ * line, or a rule. Where two badges overlap, the later one in the order of the
+ * prop does not draw. Thus no badge covers the data, a rule, or another badge.
+ * This occurs in a small chart, where a badge can be wider than its band. The
+ * readout of the category and the reference list still carry the text.
  *
  * @internal
  */
@@ -120,9 +120,15 @@ export function placeCallouts(
 	marks: CalloutMarks,
 	orientation: ChartOrientation,
 	frame: PlotRect,
-	obstacles: ReferenceLabelMarks = {},
+	space: PlotOccupancy = EMPTY_PLOT,
 ): PlacedCallout[] {
 	const placed: PlacedCallout[] = []
+
+	const { keepsOff } = LABEL_RULES.callout
+
+	const obstacles = { markers: findOccupants(space, keepsOff), lines: findLines(space, keepsOff) }
+
+	const values = findOccupants(space, ['bar-value'])
 
 	for (const item of items) {
 		const center = marks.bandPositions[item.row]
@@ -130,7 +136,7 @@ export function placeCallouts(
 		const end = outermost(
 			[
 				...(marks.points[item.row] ?? []),
-				...labelEdges(marks.labels ?? [], item.row, orientation, marks.baseline),
+				...labelEdges(values, item.row, orientation, marks.baseline),
 			],
 			marks.baseline,
 		)

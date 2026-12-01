@@ -460,8 +460,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 				return hit && { series: indices[hit.series] ?? hit.series, datum: hit.datum }
 			}}
 			snapStops={barSnaps(chart, marks, indices, stacked, grids !== null)}
-			barBoxes={barBoxes(marks, indices, chart.hidden)}
-			outsideLabels={outsideLabelBoxes(valueLabels)}
+			occupants={[...barBoxes(marks, indices, chart.hidden), ...outsideLabelBoxes(valueLabels)]}
 			// Past the bars the emphasis goes to the stop the snapped readout anchors
 			// (the bar top nearest the pointer along the value axis in the snapped
 			// band), isolating that one bar.

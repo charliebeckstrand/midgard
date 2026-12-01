@@ -7,14 +7,9 @@ import type { ChartValueAxisId } from '../chart-axes/schema'
 import { ChartCallouts } from '../chart-callouts'
 import { ChartCrosshair, type ChartCrosshairOptions, resolveCrosshair } from '../chart-crosshair'
 import { placeCallouts } from '../chart-geometry/callout'
-import {
-	type CategoryLabelBox,
-	type LabelBox,
-	type LabelLine,
-	type ReferenceLabelMarks,
-	ruleBox,
-} from '../chart-geometry/label'
+import { type LabelBox, type LabelLine, ruleBox } from '../chart-geometry/label'
 import type { ChartLineSeries } from '../chart-geometry/line'
+import { type Occupant, occupy, plotOccupancy } from '../chart-geometry/occupancy'
 import { ChartHitArea, cartesianHitActive } from '../chart-hit-area'
 import { type RuleStop, type ThinMark, thinMarksAt } from '../chart-hit-test'
 import { ChartLegend, ChartLegendReferences } from '../chart-legend/legend'
@@ -141,16 +136,13 @@ export type ChartCartesianFrameProps = AccessibleName &
 		 */
 		bars?: boolean | ((series: number) => boolean)
 		/**
-		 * The box of each drawn bar. A callout that meets one does not draw.
+		 * The things that the chart puts in its plot before the frame places a
+		 * label: each drawn bar, and each bar value with its category. The frame
+		 * starts its list of the plot with them, and each label that it places
+		 * keeps off the kinds that its rule names (`LABEL_RULES` of
+		 * `chart-geometry/occupancy.ts`).
 		 */
-		barBoxes?: readonly LabelBox[]
-		/**
-		 * The box of each text that the chart drew past its marks, with its
-		 * category: the bar values outside their bars. A callout sits past the
-		 * labels of its category and does not draw where it meets another. A
-		 * standing reference label never meets one.
-		 */
-		outsideLabels?: readonly CategoryLabelBox[]
+		occupants?: readonly Occupant[]
 		/**
 		 * The value labels of the chart. With `references`, each value rule draws
 		 * its label on it in place of its hover tooltip, its keyboard stop, and its
@@ -403,24 +395,18 @@ function cartesianLegend(chart: CartesianChart): { legend: ReactNode; footer: Re
 }
 
 /**
- * What a callout keeps off: each drawn bar and outside label (`boxes`), each
- * drawn point and line of a line or an area series, and each drawn rule. A
- * point is a box with no size, because the ring of a marker reaches past the
- * gap between a badge and the point of its mark. A rule is a box with no
- * thickness.
+ * The box of each drawn reference rule of `reference`, with no thickness. A
+ * callout draws no rule, so it takes none.
  *
  * @internal
  */
-function calloutObstacles(
+function drawnRules(
 	chart: CartesianChart,
 	reference: readonly ChartReferenceLine[] | undefined,
-	boxes: readonly LabelBox[] = [],
-	points: readonly Vec[] = [],
-	lines: readonly LabelLine[] = [],
-): ReferenceLabelMarks {
+): LabelBox[] {
 	const { orientation, plot } = chart
 
-	const rules = (reference ?? []).flatMap((line, index) => {
+	return (reference ?? []).flatMap((line, index) => {
 		const at = isCallout(line) ? null : rulePosition(chart, line, index)
 
 		if (at === null) return []
@@ -429,10 +415,6 @@ function calloutObstacles(
 			ruleBox(at, isCategoryReference(line) ? crossOrientation(orientation) : orientation, plot),
 		]
 	})
-
-	const dots = points.map(({ x, y }) => ({ x0: x, x1: x, y0: y, y1: y }))
-
-	return { markers: [...boxes, ...dots, ...rules], lines }
 }
 
 /**
@@ -487,11 +469,10 @@ export function ChartCartesianFrame({
 	snapStops,
 	focusStops,
 	bars = false,
-	barBoxes,
+	occupants,
 	labels,
 	valueLabels,
 	lineHits = false,
-	outsideLabels = [],
 	className,
 	title,
 	subtitle,
@@ -533,30 +514,44 @@ export function ChartCartesianFrame({
 
 	const lines = labelled && drawnLines(labelled)
 
+	// The list of the plot, in a fixed order: the marks, the rules, and the text
+	// of the chart. Each label below places against it, and then adds its own.
+	const marked = plotOccupancy({
+		occupants,
+		points,
+		lines,
+		rules: drawnRules(chart, reference),
+	})
+
 	// Placed before the standing labels, which keep off the badges. The badges
 	// sit past the drawn edges that the keyboard stops read: a stacked column or a
 	// stacked area at its top. The snap stops do not serve, because a stacked
 	// area hands the tooltip none. They also sit past the outside labels.
 	const callouts = placeCallouts(
 		chart.callouts,
-		{
-			bandPositions: chart.bandPositions,
-			points: focus.points,
-			baseline: chart.baseline,
-			labels: outsideLabels,
-		},
+		{ bandPositions: chart.bandPositions, points: focus.points, baseline: chart.baseline },
 		orientation,
 		annotationFrame(chart, orientation),
-		calloutObstacles(chart, reference, [...(barBoxes ?? []), ...outsideLabels], points, lines),
+		marked,
+	)
+
+	const called = occupy(
+		marked,
+		'callout',
+		callouts.map((callout) => callout.box),
 	)
 
 	const referenceLabels = placeReferenceLabels(
 		chart,
 		reference,
 		{ values: standing, categories: !spark, withValue, listed: chart.listedReferences },
-		points,
-		lines,
-		[...callouts.map((callout) => callout.box), ...outsideLabels],
+		called,
+	)
+
+	const referenced = occupy(
+		called,
+		'reference-label',
+		referenceLabels?.flatMap((placed) => (placed ? [placed.box] : [])) ?? [],
 	)
 
 	// The value rules that take the keyboard stops: each value rule that carries
@@ -708,7 +703,7 @@ export function ChartCartesianFrame({
 							(entry) =>
 								chart.drawn.find(({ meta }) => meta.index === entry.index)?.meta ?? NO_VALUES,
 						),
-						referenceLabels?.flatMap((placed) => (placed ? [placed.box] : [])),
+						referenced,
 					)}
 					animate={animate}
 					dataKey={chart.dataKey}
