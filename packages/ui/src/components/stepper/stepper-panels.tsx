@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
-import { createSlot } from '../../core/create-slot'
 import { k } from '../../recipes/kata/stepper'
+import { createSlot } from '../../utilities/create-slot'
 
 /** Props for {@link StepperPanels}: `className` plus `<div>` attributes. */
 export type StepperPanelsProps = ComponentProps<'div'>

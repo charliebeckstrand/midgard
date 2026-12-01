@@ -1,6 +1,6 @@
+import { readCookie } from '../../core/cookie.ts'
 import { CATALOG_LOCALES } from '../../primitives/intl/intl-language.ts'
 import { LOCALE_COOKIE, resolveRequestLocale } from '../../providers/locale/locale-choice.ts'
-import { readCookie } from '../../utilities/cookie.ts'
 import { languages } from '../lang/index.ts'
 
 // The docs have one HTML file for each page in each language: `index.html`

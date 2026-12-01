@@ -1,5 +1,5 @@
+import { foldText } from '../../core/fold-text'
 import type { JsonValueType } from '../../recipes/kata/json-tree'
-import { foldText } from '../../utilities/fold-text'
 import type { JsonValue } from './types'
 
 /**

@@ -3,11 +3,11 @@
 import { X } from 'lucide-react'
 import { type ComponentProps, use } from 'react'
 import { cn } from '../../core/cn'
-import { createSlot } from '../../core/create-slot'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { OffcanvasContext } from '../../primitives/offcanvas/context'
 import { k } from '../../recipes/kata/sidebar'
+import { createSlot } from '../../utilities/create-slot'
 import { IconButton } from '../icon-button'
 
 const messages = defineMessages({

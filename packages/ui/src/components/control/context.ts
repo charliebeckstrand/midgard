@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext } from '../../core/create-context'
-import type { Severity } from '../../core/validation-attrs'
+import type { Severity } from '../../core/severity'
 
 /**
  * The surface that a Control's fields share: `default` (filled), `outline` (a

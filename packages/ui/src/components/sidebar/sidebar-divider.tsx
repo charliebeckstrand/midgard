@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
-import { createSlot } from '../../core/create-slot'
 import { k } from '../../recipes/kata/sidebar'
+import { createSlot } from '../../utilities/create-slot'
 
 /** Props for {@link SidebarDivider} (`<hr>` attributes). */
 export type SidebarDividerProps = ComponentProps<'hr'>

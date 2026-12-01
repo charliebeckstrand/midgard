@@ -37,7 +37,7 @@ export type UtilityEntry = {
  * (`p-ring-2`) and the stepped ring utility (`density-p-ring-[2,3,4]`).
  *
  * The plugin of `utilities.ts` registers each utility from this table, and
- * `core/tw-merge.ts` builds its class groups and conflicts from it. So a new
+ * `utilities/tw-merge.ts` builds its class groups and conflicts from it. So a new
  * utility is one entry, and `cn` merges it with no other change. The table
  * holds data only, so `cn` reads it with no plugin code. `density-set` is not
  * in the table, because its modifier gives the property that it writes

@@ -30,17 +30,17 @@ import { cn, createContext, announce } from 'ui/core'
 
 > For declarative announcements that track a changing value, prefer `useA11yAnnouncements` ([`HOOKS.md`](HOOKS.md)) over calling `announce` directly.
 
+## What lives in `core`
+
+A file at the top of `core/` is a file that `core/index.ts` exports from. Such a file can also hold internal helpers, such as `localWallDate`. A folder in `core/` is a Tailwind plugin, which `styles/tailwind.css` loads with `@plugin`, with the helpers of the plugin. The one other folder is the recipe engine, `core/recipe/`. Each other helper of `ui` lives in `utilities/` ([`UTILITIES.md`](UTILITIES.md)). `core-home-boundary.test.ts` holds the rule.
+
 ## Internal
 
 These helpers are `@internal`, because only the units of `ui` use them. Each importer reads the file that declares the helper (CONVENTIONS §9.3).
 
 | Helpers | File |
 |---|---|
-| `createSlot` | `core/create-slot.ts` |
-| `querySlot` | `core/query-slot.ts` |
-| `invalidAttrs` | `core/invalid-attrs.ts` |
-| `validationAttrs`, `ValidationAttrs` | `core/validation-attrs.ts` |
-| `accessibleName` | `core/accessible-name.ts` |
+| `localWallDate` | `core/iso-day.ts` |
 | `densitySteps`, `InnerStep` | `core/density/steps.ts` |
 | `defineScale`, `rampValue`, `Scale`, `ScaleStep` (the size scale engine) | `core/density/scale.ts` |
 

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { fromIsoDay, localWallDate, toIsoDay } from '../../utilities/iso-day'
+import { fromIsoDay, localWallDate, toIsoDay } from '../../core/iso-day'
 
 describe('toIsoDay', () => {
 	it('gives the ISO date of the local day', () => {

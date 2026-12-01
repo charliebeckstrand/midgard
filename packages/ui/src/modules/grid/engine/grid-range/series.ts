@@ -1,4 +1,4 @@
-import { localWallDate, utcWallDate } from '../../../../utilities/iso-day'
+import { localWallDate, utcWallDate } from '../../../../core/iso-day'
 import { DAY } from '../../../../utilities/time-units'
 
 /**

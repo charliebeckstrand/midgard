@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createSlot } from '../../core/create-slot'
+import { createSlot } from '../../utilities/create-slot'
 import { bySlot, getSlot, renderUI, screen } from '../helpers'
 
 describe('createSlot', () => {

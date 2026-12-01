@@ -1,4 +1,4 @@
-import { readCookie, writeCookie } from './cookie.ts'
+import { readCookie, writeCookie } from '../core/cookie.ts'
 import { createEmitter } from './emitter.ts'
 
 /**

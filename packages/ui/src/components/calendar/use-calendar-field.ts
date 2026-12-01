@@ -1,4 +1,4 @@
-import type { ValidationAttrs } from '../../core/validation-attrs'
+import type { ValidationAttrs } from '../../utilities/validation-attrs'
 import { useControl } from '../control/context'
 import type { ControlPropsResult } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'

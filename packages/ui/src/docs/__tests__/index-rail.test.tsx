@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, vi } from 'vitest'
 import { clearCookies } from '../../__tests__/helpers/clear-cookies'
 import { it, onFakeClock } from '../../__tests__/helpers/fake-clock'
 import { stubResizeObserver } from '../../__tests__/helpers/stub-resize-observer'
+import { writeCookie } from '../../core/cookie.ts'
 import { UIProvider } from '../../providers/ui'
 import { clamp } from '../../utilities/clamp.ts'
-import { writeCookie } from '../../utilities/cookie.ts'
 import { RAIL_PARTS, RAIL_RULES, railRootClasses } from '../app/index-rail/mode.ts'
 import {
 	bandAt,

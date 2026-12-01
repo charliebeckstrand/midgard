@@ -5,7 +5,7 @@ import {
 	extendTailwindMerge,
 	validators,
 } from 'tailwind-merge'
-import { type UtilityEntry, utilityTable } from './density/utility-table'
+import { type UtilityEntry, utilityTable } from '../core/density/utility-table'
 
 /** A stepped utility, such as `density-px`. */
 type SteppedGroup = `density-${keyof typeof utilityTable}`

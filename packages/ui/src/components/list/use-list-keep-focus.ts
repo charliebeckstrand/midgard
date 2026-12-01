@@ -1,7 +1,7 @@
 'use client'
 
-import { querySlot } from '../../core/query-slot'
 import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
+import { querySlot } from '../../utilities/query-slot'
 
 /** The child indexes from `row` down to `element`. */
 function pathFrom(row: Element, element: Element): number[] {

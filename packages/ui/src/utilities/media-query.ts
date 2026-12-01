@@ -1,5 +1,5 @@
-import { BREAKPOINT_WIDTHS } from '../utilities/responsive'
 import { createListenerRegistry } from './listener-registry'
+import { BREAKPOINT_WIDTHS } from './responsive'
 
 /** The media query that matches when the reader asks the platform for reduced motion. @internal */
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'

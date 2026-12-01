@@ -3,9 +3,9 @@
 import { type ComponentProps, useEffect, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { createContext } from '../../core/create-context'
-import { createSlot } from '../../core/create-slot'
 import { type A11yRelation, useA11yScope } from '../../hooks/a11y/use-a11y-scope'
 import { k } from '../../recipes/kata/command-palette'
+import { createSlot } from '../../utilities/create-slot'
 import { Kbd, type KbdProps } from '../kbd'
 
 /** The slots of a result row. */

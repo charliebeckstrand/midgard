@@ -606,7 +606,7 @@ export type SinkOutcome = { value: unknown } | { reason: unknown }
 /**
  * Calls `settle` with the outcome of `result`, the promise that a sink
  * returned, when it settles. The call goes through `runMounted` (see
- * `useRunMounted`). Thus a promise that settles while a hidden `<Activity>`
+ * `useMountRunner`). Thus a promise that settles while a hidden `<Activity>`
  * holds the grid settles when the grid shows again, and a promise that settles
  * after the grid unmounts calls nothing. @internal
  */

@@ -2,7 +2,7 @@
 
 import { type HTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
-import type { Severity } from '../../core/validation-attrs'
+import type { Severity } from '../../core/severity'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
 import { useFormField } from '../../primitives/form/context'
 import { hasFormIssues } from '../../primitives/form/form-issues'

@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
-import { createSlot } from '../../core/create-slot'
 import { k } from '../../recipes/kata/breadcrumb'
+import { createSlot } from '../../utilities/create-slot'
 
 /** Props for {@link BreadcrumbList}; the underlying `<ol>` attributes. */
 export type BreadcrumbListProps = ComponentProps<'ol'>

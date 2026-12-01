@@ -1,7 +1,7 @@
 import type { DateDuration } from '@internationalized/date'
 import { type KeyboardEvent, type RefObject, useCallback } from 'react'
+import { fromIsoDay } from '../../core/iso-day'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
-import { fromIsoDay } from '../../utilities/iso-day'
 import { isActivationKey, isArrowKey, wrap } from '../../utilities/keyboard-navigation'
 import type { CalendarActive, CalendarHandle } from '../calendar'
 import { DAY_KEY_SELECTOR, gridStep, sameDay } from '../calendar/calendar-utilities'

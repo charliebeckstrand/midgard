@@ -2,8 +2,8 @@
 
 import { type RefObject, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { announce } from '../../core/announcer'
-import { useRunMounted } from '../../hooks/use-run-mounted'
 import { useIntl } from '../../primitives/intl/context'
+import { useMountRunner } from '../../primitives/mount/use-mount-runner'
 import { describeDiscard, describeSettle } from './engine/grid-announcements'
 import { EMPTY_SET } from './engine/grid-constants'
 import {
@@ -157,7 +157,7 @@ export function useGridEditSweep<T>({
 	// commit that settles while a hidden Activity holds the grid settles when
 	// the grid shows again. A commit that settles after the unmount changes
 	// nothing and announces nothing.
-	const runMounted = useRunMounted()
+	const runMounted = useMountRunner()
 
 	// The refused rows that a settle asked `rows` to open again, each with the
 	// number of its request. The request is state, so it forces the render that

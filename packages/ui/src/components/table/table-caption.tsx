@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
-import { createSlot } from '../../core/create-slot'
 import { k } from '../../recipes/kata/table'
+import { createSlot } from '../../utilities/create-slot'
 
 /** Props for {@link TableCaption}: native `<caption>` attributes. */
 export type TableCaptionProps = ComponentProps<'caption'>

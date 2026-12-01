@@ -1,7 +1,7 @@
 'use client'
 
 import { type RefObject, useLayoutEffect, useState, useSyncExternalStore } from 'react'
-import { isUnderEnteringOverlay, subscribeOverlayLayers } from '../utilities/overlay-layers'
+import { isUnderEnteringOverlay, subscribeOverlayLayers } from '../../utilities/overlay-layers'
 
 /**
  * Holds a value of a mark on the page while the backdrop of an overlay that

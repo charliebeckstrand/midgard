@@ -2,11 +2,11 @@
 
 import { ArrowLeftRight, ArrowUpDown } from 'lucide-react'
 import type { ComponentProps } from 'react'
-import { accessibleName } from '../../core/accessible-name'
 import { cn } from '../../core/cn'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/list'
+import { accessibleName } from '../../utilities/accessible-name'
 import { Icon } from '../icon'
 import { MenuMoveButton, placeMoveItems } from '../menu/menu-move'
 import { useListContext, useListItemContext } from './context'

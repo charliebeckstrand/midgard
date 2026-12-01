@@ -1,13 +1,13 @@
 import { act, render } from '@testing-library/react'
 import { Activity } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { useRunMounted } from '../../hooks/use-run-mounted'
+import { useMountRunner } from '../../primitives/mount/use-mount-runner'
 
-describe('useRunMounted', () => {
+describe('useMountRunner', () => {
 	let runMounted: (work: () => void) => void = () => {}
 
 	function Probe() {
-		runMounted = useRunMounted()
+		runMounted = useMountRunner()
 
 		return null
 	}

@@ -1,6 +1,6 @@
 import type { ClassValue } from 'clsx'
 import clsx from 'clsx'
-import { twMerge } from './tw-merge'
+import { twMerge } from '../utilities/tw-merge'
 
 /**
  * One argument's step in the memo: the merge for the path walked so far, and
@@ -117,7 +117,7 @@ function walk(node: MemoNode, inputs: readonly ClassValue[]): MemoNode | null {
 
 /**
  * Class composer for the package: `clsx` for conditional input plus
- * `tailwind-merge` extended with the density utilities (`core/tw-merge.ts`).
+ * `tailwind-merge` extended with the density utilities (`utilities/tw-merge.ts`).
  * A later class replaces an earlier class of each property that it covers.
  *
  * @remarks

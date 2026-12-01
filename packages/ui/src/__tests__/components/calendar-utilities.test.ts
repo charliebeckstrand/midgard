@@ -10,7 +10,7 @@ import {
 	sameDay,
 	sameDayOrEmpty,
 } from '../../components/calendar/calendar-utilities'
-import { fromCalendarDate, toCalendarDate } from '../../utilities/iso-day'
+import { fromCalendarDate, toCalendarDate } from '../../core/iso-day'
 
 describe('sameDay', () => {
 	it('returns true for two Date instances representing the same calendar day', () => {

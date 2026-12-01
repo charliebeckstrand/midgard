@@ -11,10 +11,10 @@ import {
 } from 'react'
 import { announce } from '../../core/announcer'
 import { useDevWarning } from '../../hooks/use-dev-warning'
-import { useRunMounted } from '../../hooks/use-run-mounted'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
+import { useMountRunner } from '../../primitives/mount/use-mount-runner'
 import { isThenable } from '../../utilities/is-thenable'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import type { GridNewRowSession } from './context'
@@ -166,7 +166,7 @@ export function useGridNewRow<T>({
 	// Runs the settle of an async add while the effects of the grid are
 	// mounted, so an add that settles under a hidden Activity settles when the
 	// grid shows again.
-	const runMounted = useRunMounted()
+	const runMounted = useMountRunner()
 
 	const claimFocus = useCallback((columnId: string | number) => {
 		if (focusRef.current === null || focusRef.current !== columnId) return false

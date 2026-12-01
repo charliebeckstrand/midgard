@@ -13,6 +13,6 @@ or {
 } as $call where {
 	register_diagnostic(
 		span = $call,
-		message = "fold a text for a search with `foldText` from `ui/core` (`utilities/fold-text` in `ui`), so each search folds the same way"
+		message = "fold a text for a search with `foldText` from `ui/core` (`core/fold-text` in `ui`), so each search folds the same way"
 	)
 }
