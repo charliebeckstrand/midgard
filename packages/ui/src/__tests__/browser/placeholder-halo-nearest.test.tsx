@@ -17,9 +17,9 @@ describe('the fill of a placeholder (real browser)', () => {
 	function hasHalo(element: ReactElement) {
 		const { container } = renderUI(element)
 
-		return getComputedStyle(getSlot(container, 'placeholder')).backgroundImage.includes(
-			'conic-gradient',
-		)
+		const ring = getComputedStyle(getSlot(container, 'placeholder'), '::before')
+
+		return ring.backgroundImage.includes('conic-gradient')
 	}
 
 	it('takes the halo fill of a marked ancestor', () => {
@@ -64,5 +64,20 @@ describe('the fill of a placeholder (real browser)', () => {
 				</div>,
 			),
 		).toBe(false)
+	})
+
+	it('keeps the box of the gray fill, so a box sized by its padding does not grow', () => {
+		const { container } = renderUI(
+			<>
+				<Placeholder className="h-auto py-2" />
+				<div data-skeleton="halo">
+					<Placeholder className="h-auto py-2" />
+				</div>
+			</>,
+		)
+
+		const [solid, halo] = container.querySelectorAll('[data-slot="placeholder"]')
+
+		expect(halo?.getBoundingClientRect().height).toBe(solid?.getBoundingClientRect().height)
 	})
 })

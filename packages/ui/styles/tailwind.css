@@ -133,12 +133,18 @@
  * thin ring of brighter spectrum. The animation turns the ring. Each spectrum
  * is a full turn of hue in oklch, so each color has the same lightness.
  *
+ * A `::before` layer draws the ring inside the edge of the box, and a mask
+ * cuts its center out. Thus the ring adds no border, and the box keeps the
+ * size of the gray fill. `contain: paint` makes the box the containing block
+ * of the layer, and keeps the `position` of the placeholder. The layer
+ * inherits the angle of the ring from the placeholder, which animates it.
+ *
  * Forced colors remove each image. The placeholder then keeps its outline, as
  * the gray fill does.
  */
 @property --skeleton-spin {
 	syntax: '<angle>';
-	inherits: false;
+	inherits: true;
 	initial-value: 0deg;
 }
 
@@ -161,24 +167,38 @@
 		--skeleton-fill: color-mix(in oklab, var(--color-zinc-900) 82%, transparent);
 	}
 
-	border: 1.5px solid transparent;
 	background:
-		linear-gradient(var(--skeleton-fill), var(--skeleton-fill)) padding-box,
+		linear-gradient(var(--skeleton-fill), var(--skeleton-fill)),
 		linear-gradient(
 			to right in oklch longer hue,
 			oklch(var(--skeleton-l) 0.11 20),
 			oklch(var(--skeleton-l) 0.11 20)
-		)
-		padding-box,
-		conic-gradient(
+		);
+	contain: paint;
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		padding: 1.5px;
+		background: conic-gradient(
 			from var(--skeleton-spin) in oklch longer hue,
 			oklch(var(--skeleton-ring) 0.17 20),
 			oklch(var(--skeleton-ring) 0.17 20)
-		)
-		border-box;
+		);
+		mask:
+			linear-gradient(#000 0 0) content-box exclude,
+			linear-gradient(#000 0 0);
+		pointer-events: none;
+	}
 
 	@media (forced-colors: active) {
 		background: none;
+
+		&::before {
+			content: none;
+		}
 	}
 }
 
