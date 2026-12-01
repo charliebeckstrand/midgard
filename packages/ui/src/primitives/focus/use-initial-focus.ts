@@ -1,6 +1,6 @@
 'use client'
 
-import { type RefObject, useLayoutEffect } from 'react'
+import { useEffectEvent, useLayoutEffect } from 'react'
 import { delayFocus } from './focus-delay'
 
 /**
@@ -33,16 +33,22 @@ import { delayFocus } from './focus-delay'
  * overlay stops the default action of that `mousedown` (`useOverlayAbsorb`),
  * so it does not move the focus back to the trigger.
  *
+ * The hook reads the target when the focus moves, not when the overlay
+ * renders. Thus a target that mounts in the same commit as the overlay is
+ * ready.
+ *
  * @param floating - The root of the overlay, or `null` before it mounts.
  * @param open - Whether the overlay is open.
- * @param initialFocus - The element to focus first, if any.
+ * @param initialFocus - Gives the element to focus first, or none for the root.
  * @internal
  */
 export function useInitialFocus(
 	floating: HTMLElement | null,
 	open: boolean,
-	initialFocus: RefObject<HTMLElement | null> | undefined,
+	initialFocus: (() => HTMLElement | null | undefined) | undefined,
 ): void {
+	const target = useEffectEvent(() => initialFocus?.() ?? floating)
+
 	useLayoutEffect(() => {
 		if (!open || !floating) return
 
@@ -56,10 +62,10 @@ export function useInitialFocus(
 		// A focus that went anywhere else after the open, also into a popup of
 		// the panel in a portal, stays too.
 
-		const focusIn = delayFocus(() => initialFocus?.current ?? floating, { from: () => before })
+		const focusIn = delayFocus(target, { from: () => before })
 
 		queueMicrotask(focusIn)
 
 		return focusIn.cancel
-	}, [open, floating, initialFocus])
+	}, [open, floating])
 }

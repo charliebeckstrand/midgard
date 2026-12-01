@@ -8,7 +8,9 @@
  *
  * The panel starts outside the view, so a focus on an element in it waits
  * for the arrival (`delayFocus`). Else iOS scrolls the page to show the
- * element, also with `preventScroll`.
+ * element, also with `preventScroll`. A field that opens the on-screen keyboard
+ * does not wait, because iOS opens the keyboard only for a focus in the press
+ * that opened the panel (`PanelSurface`).
  *
  * The panel rests at `transform: none`. Any other transform makes the panel a
  * containing block for fixed descendants and a stacking context. Motion writes

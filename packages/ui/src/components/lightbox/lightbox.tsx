@@ -292,7 +292,7 @@ export function Lightbox({
 				}}
 				backdrop={false}
 				dismissOnBackdrop={false}
-				initialFocus={viewerRef}
+				initialFocus={() => viewerRef.current}
 				returnFocusTo={returnRef}
 			>
 				{position >= 0 && (

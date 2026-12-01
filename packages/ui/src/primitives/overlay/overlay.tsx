@@ -88,10 +88,13 @@ export type OverlayProps = {
 	 * overlay that has the focus at the open, such as a field with
 	 * `autoFocus`, keeps it.
 	 *
+	 * The overlay calls the function at the focus, after the commit of the
+	 * open. A function that gives no element focuses the root.
+	 *
 	 * @defaultValue the root of the overlay. Give the root the role of the
 	 * dialog, as `PanelSurface` does.
 	 */
-	initialFocus?: RefObject<HTMLElement | null>
+	initialFocus?: () => HTMLElement | null | undefined
 	/**
 	 * Element to receive the focus when a modal overlay closes. Give it when
 	 * the focus belongs elsewhere. Also give it when the element that had the
