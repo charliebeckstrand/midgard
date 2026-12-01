@@ -173,12 +173,16 @@ export async function warmShikiPair(lang: string, theme: string): Promise<void> 
  * device that can take more than 500 ms. The worker does not block the page, so
  * it sets no limit, and each line gets all of its tokens.
  *
+ * @param timeLimit - The longest time to tokenize one line, in milliseconds,
+ *   or 0 for no limit. A caller on a thread that other work shares, such as a
+ *   server, sets a limit.
  * @internal
  */
 export async function highlightShiki(
 	code: string,
 	lang: string,
 	theme: string,
+	timeLimit = 0,
 ): Promise<ShikiHighlight> {
 	await loadShikiPair(lang, theme)
 
@@ -187,7 +191,7 @@ export async function highlightShiki(
 	const { bg, type } = hl.getTheme(theme)
 
 	return {
-		html: hl.codeToHtml(code, { lang, theme, tabindex: -1, tokenizeTimeLimit: 0 }),
+		html: hl.codeToHtml(code, { lang, theme, tabindex: -1, tokenizeTimeLimit: timeLimit }),
 		bg,
 		type,
 	}
