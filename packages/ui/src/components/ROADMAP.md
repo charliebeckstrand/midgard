@@ -1,115 +1,17 @@
 # Components roadmap
 
-> **Goal: components that bind, announce, and fit the apps with no local copy in an app.** Each item comes from a need of an app, a gap against a peer library, or drift from [`CONVENTIONS.md`](../../../../CONVENTIONS.md).
+> **Goal: small, clear work on the components, one pull request each.** Each item names its proof.
 
-## Status
+## Next
 
-The components live in one directory for each unit, and [`docs/COMPONENTS.md`](../../docs/COMPONENTS.md) indexes them by domain. Each component takes its styling from a recipe in [`recipes/`](../recipes), and the static tier and the client tier split as [`REFERENCE.md`](../../REFERENCE.md) §2 says.
+1. **DatePicker: unavailable days.** `Calendar` takes `isDayDisabled`, but `DatePicker` does not give it to its calendar. Add the prop to `DatePicker`, and pass it through. Prove that a disabled day takes no selection in `date-picker.test.tsx`.
 
-Gates hold the shared contracts. [`static-component-boundary.test.ts`](../__tests__/boundary/static-component-boundary.test.ts) holds the static tier. [`props-base-boundary.test.ts`](../__tests__/boundary/props-base-boundary.test.ts) holds the native base of each props type. [`tsdoc-coverage-boundary.test.ts`](../__tests__/boundary/tsdoc-coverage-boundary.test.ts) and [`default-value-boundary.test.ts`](../__tests__/boundary/default-value-boundary.test.ts) hold the TSDoc and its defaults.
+2. **CopyButton: a failure state.** The TSDoc of `copy-button/copy-button.tsx` says that the rest glyph means both "not copied yet" and "copy failed". Give `useCopyButtonState` a `failed` state that holds for the `timeout`, with its own glyph and a name from the catalog. Prove the state with a clipboard that refuses the write.
 
-The shared corpus in [`__tests__/a11y/cases`](../__tests__/a11y/cases) gives each subject to the axe baseline and to the focus sweeps. A component with no subject gets no axe scan. Only [`disclosure-state-boundary.test.ts`](../__tests__/boundary/disclosure-state-boundary.test.ts) requires a subject, and only for a component with an open state.
+3. **AvatarGroup: an overflow count.** The TSDoc of `AvatarGroup` tells the consumer to append `<Avatar initials="+N" alt="N more" />` by hand, so the name is outside the catalog. Add a `max` prop that shows the first avatars and one count, with its name from the catalog. Prove the count and its name in `avatar.test.tsx`.
 
-The apps copy parts of the kit by hand in several places: a focus outline and the last content of an overlay through its exit. The items below move each copy into the kit. This file covers the units of `components/`, and [`../../ROADMAP.md`](../../ROADMAP.md) covers the layers below them.
+4. **Combobox: a loading state.** A `Combobox` that waits for its options shows "No results", because it has no `loading` prop. Add `loading`, which shows a busy row from the catalog in place of the empty text and sets `aria-busy` on the list. Prove it in `combobox.test.tsx`.
 
-## Features
+5. **Button: a warning for an icon-only button with no name.** `button/button.tsx` knows when a button has no text label (`hasLabel`). It does not warn when such a button also has no `aria-label` and no `aria-labelledby`. Add a `useDevWarning` for that case, and prove it in `button.test.tsx`.
 
-1. **RadioGroup: a bound value (*P2*).** A `RadioGroup` takes no `name`, `value`, `defaultValue`, or `onValueChange`, so a set of radios cannot bind a `Form` field or a `FormFilters` slot. `modules/form/form-filters/form-filters-field.tsx` tells the consumer to bind a radio group through `useFormValue` in a custom control for this reason. Radix, React Aria, and Mantine each put the value on the group. Add the value triad and `name` to `radio/radio-group.tsx` through `useFormValue`, and put the bound group in the corpus. Each `Radio` of the group then takes its `checked` and its native `name` from `radio/context.ts`, and a `Radio` outside a group stays as it is. Prove it in `radio.test.tsx` with a submit, a `Form` reset, and a native reset.
-
-2. **DatePicker: unavailable days (*P2*).** `Calendar` takes `isDayDisabled`, and Elections uses it in `apps/elections/src/components/level-view/level-view.tsx`, but `DatePicker` does not give it to its calendar. React Aria (`isDateUnavailable`), MUI (`shouldDisableDate`), and Mantine (`excludeDate`) each take the rule on the picker. Add the prop to `DatePickerBaseProps` in `date-picker/date-picker.tsx`, and pass it to the calendar of the single, the range, and the relative variants. In `input` mode, the typed `DateInput` must refuse a disabled day, as it refuses a day outside `min` and `max`. The open question is a range that spans a disabled day, which React Aria refuses unless `allowsNonContiguousRanges` is set. Prove it in `date-picker.test.tsx`.
-
-3. **Combobox: option groups (*P2*).** A `Combobox` has no part that groups its options under a heading, and neither has `Select`, which is a `Listbox`. Radix (`Select.Group`), React Aria (`ListBoxSection`), and MUI (`groupBy`) each have one. Extend the pattern of `MenuSection` and `MenuHeading` in `menu/slots.tsx` to a `ComboboxSection` and a `ComboboxHeading`. The section is a `role="group"` that its heading names, as the WAI-ARIA APG listbox shows. The roving and the type-ahead must skip a heading, and `Listbox` must take the same part, so `Select` gets it too. Prove it in `combobox.test.tsx` and with a grouped case in the corpus.
-
-4. **CopyButton: a failure state (*P2*).** The TSDoc of `copy-button/copy-button.tsx` says that the rest glyph means both "not copied yet" and "copy failed". No app gives `onCopyError`, so a refused write on the two-step page of Admin (`apps/admin/app/(signed-in)/account/two-step.tsx`) tells the reader nothing. Give `useCopyButtonState` a `failed` state that holds for `timeout`, as `copied` does. In it, `CopyButton` shows the `X` glyph in red, and the shared announcer speaks a new catalog message, such as "Copy failed". `onCopyError` still fires. Change the case of `copy-button.test.tsx` that holds the idle state after a rejection, and add a case for the announcement.
-
-5. **Tooltip: a trigger that follows the device (*P2*).** `trigger` takes `'hover'` or `'click'`. `IncumbentMark` in `apps/elections/src/components/race-summary/reporting-row.tsx` selects one with `useHasHover`, so a mouse hovers and a touch screen taps. Add a third value of `trigger` in `use-tooltip-state.ts` that reads the same media query. The server render keeps the markup of `'hover'`, as the app gets today. Proof: a case in `browser/floating-ui/tooltip-touch.test.tsx` that taps on a coarse pointer, and a docs example.
-
-6. **Tooltip: no open delay along a `mini` Sidebar (*P2*).** A `TooltipGroup` opens the next tooltip at once in a short window after a close, and each `Toolbar` is a group (`tooltip/tooltip-group.tsx`). The rail of a `mini` `Sidebar` is not a group, so each tooltip of the rail waits its `delay`, and the reader reads each tooltip in turn. Make the rail a `TooltipGroup`. Proof: a browser case that hovers along the rail.
-
-7. **Card: a card that is one button (*P2*).** With `href`, `Card` renders a link with the focus ring of a control. It has no button form. `CardButton` in `apps/elections/src/components/card-button/card-button.tsx` wraps a `Card` in a `<button>` for the race card and the office card. It writes its own focus outline, which goes around `sen.focus` and its forced-colors fallback (CONVENTIONS §5.10).
-
-   Add the button form to `Card` through Box, as `href` adds the link form, with the ring inside the edge that a scroll box needs. Peer: the `CardActionArea` of MUI. Proof: a `card.test.tsx` case for the role and the click, a corpus subject, and a docs example.
-
-8. **Collapse: an open indicator (*P2*).** `AccordionTrigger` draws a chevron that turns while its item is open (the `indicator` slot of `recipes/kata/accordion.ts`). `CollapseTrigger` has no indicator. `CollapseCaret` in `apps/elections/src/components/collapse-caret/collapse-caret.tsx` thus reads `useCollapseContext` and turns an `Icon` with classes of its own. Export a `CollapseIndicator` that reads the open state and takes the indicator classes of the accordion, so the two disclosures turn one chevron. Proof: a `collapse.test.tsx` case for the state of the indicator, and the uncalled table of Elections on the new part.
-
-9. **Breadcrumb: a crumb with a menu (*P2*).** `MenuCrumb` in `apps/elections/src/components/menu-crumb/menu-crumb.tsx` puts a `Menu` on a crumb. The reader can then go to a sibling of the crumb, such as another office. It writes its own focus outline and an English `aria-label` that the catalog does not hold. Ant Design gives the same part through the `menu` of a breadcrumb item.
-
-    Add a `BreadcrumbMenu` part that renders the crumb and a chevron `MenuTrigger`. It must keep the fit of a collapsing trail and name the trigger through `primitives/intl`. Proof: a `breadcrumb.test.tsx` case, and a menu crumb in `browser/breadcrumb-collapse.test.tsx`.
-
-10. **Dialog, Drawer, Sheet: content that stays through the exit (*P2*).** A panel that opens on a value closes when the value becomes `null`. Its body must show the last value while the exit plays. `ResultDrawer` in `apps/elections/src/components/result-drawer/result-drawer.tsx` and `SummaryDrawer` in `apps/places/src/components/summary-drawer/summary-drawer.tsx` each keep the last value in state by hand.
-
-    `hooks/use-frozen-on-close.ts` holds the same mechanism for `useDeferredToggle` and `Combobox` as an internal hook. Extend it to a public hook in `ui/hooks` that gives the last value of an overlay through its exit. Link the hook from the TSDoc of `Dialog`, `Drawer`, and `Sheet`. Proof: a hook test with an exit that a reopen interrupts, and a Drawer docs example that swaps its content.
-
-11. **Kbd: a `$mod` shortcut for each platform (*P2*).** `ShortcutHint` in `src/docs/kit/shortcut-hint.tsx` shows ⌘ on an Apple platform and ⌃ elsewhere. It writes the two texts in one grid cell, so the key keeps its size across hydration (CONVENTIONS §3.13). `ui` has no such part, so `Kbd` and `MenuShortcut` show fixed text. The palettes of Places and Elections bind ⌘K and Ctrl+K, and their TSDoc says that the page does not show the shortcut.
-
-    Move the hint into `Kbd` as a prop that takes a binding in the syntax of `useKeybindings`, such as `'$mod+KeyK'`. Then render `ShortcutHint` from it. Proof: a `kbd.test.tsx` case for the server markup and the hydrated text, and the `modifier-glyphs.tsx` docs example on the new prop.
-
-12. **Combobox: a loading state (*P3*).** A `Combobox` that waits for its options shows "No results" or nothing, because it has no `loading` prop. MUI (`loading`, `loadingText`) and React Aria (`loadingState`) show a busy panel. `AddressInput` builds a spinner suffix itself in `address-input/address-input.tsx`, and it holds the panel closed until its first results arrive. Add `loading` to the `Combobox`, with a `LoadingSpinner` suffix and a loading status in place of "No results", and move `AddressInput` onto it. The open question is a panel that shows stale options while a new query loads.
-
-13. **NumberInput: a held stepper repeats (*P3*).** The steppers of `number-input/number-input.tsx` step once for each click. React Aria (`NumberField`) and Mantine (`stepHoldDelay`, `stepHoldInterval`) repeat the step while the reader holds a stepper. Start the repeat on a primary press (`isPrimaryPress`), stop it on the release, the cancel, and the leave, and announce only the last value. The keyboard keeps the native arrow keys of `type="number"`. Prove it in `number-input.test.tsx` with the `clock` fixture.
-
-14. **FileUpload: object URLs for a preview (*P3*).** Places shows a thumbnail of each new photo, and its `usePhotoSources` (`apps/places/src/components/place-form-drawer/place-photos-field.tsx`) makes an object URL for each new file. It revokes the URL when the file leaves or the field unmounts. Ark UI has `FileUpload.ItemPreview` for this. Move the lifecycle into `file-upload` as a hook that gives a URL for each file. The URL must keep its identity while its file stays, so a reorder loads no image again. Prove the revoke in `file-upload.test.tsx`.
-
-15. **Textarea: a text edit that keeps the undo history (*P3*).** The review field of Places (`apps/places/src/components/place-form-drawer/place-review-field.tsx`) writes Markdown marks into a `Textarea` through `setValue` of the form. A browser can drop its undo history when a script replaces the value, so Ctrl+Z cannot undo a Bold. A helper beside `textarea/textarea.tsx` that inserts text with `execCommand('insertText')` keeps the history. First write a browser test that shows the loss. Add the helper only if the test fails on the current approach.
-
-16. **Menu: checkable items (*P3*).** `MenuItem` acts and closes, and no part of `ui` has the role `menuitemcheckbox` or `menuitemradio`. Radix (`CheckboxItem`, `RadioGroup`) and React Aria (`selectionMode`) give these items, for a menu that turns a view setting on or off.
-
-    Add a checkbox item and a radio group to `components/menu`, with `aria-checked`, a check glyph, and `closeOnSelect`. Add the same kinds to `ContextMenuEntry`. Open question: no app asks for them yet. Proof: `menu.test.tsx` cases for the roles and the state, and the menu subject of the corpus.
-
-17. **AvatarGroup: an overflow count (*P3*).** The TSDoc of `AvatarGroup` tells the consumer to append `<Avatar initials="+N" alt="N more" />` by hand. That name is outside the catalog of `primitives/intl`, and each consumer counts the rest again. MUI gives the count through `max` and `total`. Add a `max` prop that renders the first avatars and one count avatar, with its name from the catalog. Proof: an `avatar.test.tsx` case, and the count avatar in `browser/avatar-group-overlap.test.tsx`.
-
-18. **PdfViewer: a text layer (*P3*).** The search reads only the OCR `data` of the consumer. Each page is an image whose name is its label. A screen reader gets the text of the page after the image, as visually hidden text (`use-pdf-viewer-page-text.ts`). But the reader cannot select text. pdf.js gives the text of a page through `getTextContent`, and the PDF.js viewer and react-pdf draw it as a clear layer over the page.
-
-    The TSDoc of `PdfViewer` says that a text layer needs the page surface in a component of its own first. Make that split, then draw the layer, and let the search read it when `data` is absent. Open question: the cost of the layer on a long document, which `__benchmarks__/browser/pdf-viewer-open.bench.tsx` must measure. Proof: a browser case that selects text on a page.
-
-## Performance
-
-1. **DatePicker, ColorPicker, Combobox: the cost of a closed picker (*P2*).** A form can hold a closed picker in each row. The stops field of Places (`apps/places/src/components/place-form-drawer/trip-stops-field.tsx`) renders a `DatePicker` and an `AddressInput` for each stop. The browser suite measures the closed shell of a menu (`menu-mount.bench.tsx`) and of a popover (`popover-mount.bench.tsx`), but not of a picker. `combobox.bench.tsx` measures a closed `Combobox` only under jsdom. Add a browser bench for a closed picker on the shape of `popover-mount.bench.tsx`, with a rung for each picker. Record its findings in a dated section of `__benchmarks__/browser/README.md`, and gate the costly parts of a closed picker, as the menu work did.
-
-2. **Markdown: the lex of a streamed source (*P2*).** `Markdown` lexes its whole source each time the source changes (`markdown-lex.ts`). A chat reply streams as cumulative snapshots, so the streaming bubble lexes each snapshot from the start. The total cost grows with the square of the reply. Each snapshot also takes an entry in the token cache, which holds `MARKDOWN_CACHE_SIZE` sources. A long reply thus pushes out the tokens of the settled messages, and a windowed row that mounts again must lex again.
-
-   Lex only the tail. When the new source extends the old one, keep the tokens before the last block, and lex from that block. Do not cache a snapshot that a longer source replaces. Open question: a link reference that a source defines late changes earlier tokens. Measure with a new Markdown bench that streams a long reply in small chunks, beside the stream scenario of `chat-render.bench.tsx`.
-
-3. **SignaturePad: the encode at each stroke end (*P3*).** `signature-pad/use-signature-pad-drawing.ts` calls `canvas.toDataURL()` at the end of each stroke. The encode is synchronous at the pixel ratio of the device, so a large pad on a dense screen can make a long task. No bench measures it. Add a browser bench that times a stroke end on a pad at a device pixel ratio of 3. Change the emit only if the bench shows a task of more than 50 ms.
-
-## Accessibility and testing
-
-1. **DatePicker: the range and relative panels in the corpus (*P2*).** The corpus case of `DatePicker` in `a11y/cases/interactive.tsx` opens a single-date picker only. The range calendar and the relative presets, chips, and custom range get no axe scan and no focus checks. Places uses both in its trip form and its filter bar. Add a corpus case that opens a `range` picker and one that opens a `relative` picker with `multiple`. Each case gives its subject to the baseline and focus sweeps.
-
-2. **HoldButton: an instruction and a path for assistive technology (*P2*).** The name of a `HoldButton` does not tell the reader to hold it. WCAG 2.2 SC 3.3.2 asks for an instruction where a control needs input. Also, a screen reader in browse mode can send a click with no press before it, and the button then does nothing. Give the button a description from the catalog, such as "Press and hold", through `aria-describedby`. For a click that no press started, ask with `useConfirm()` and run `onHoldComplete` on a yes. The open question is the text of that confirm, so prove the description first in `hold-button.test.tsx`.
-
-3. **Button: a warning for an icon-only button with no name (*P2*).** `button/button.tsx` knows when a button has no text label (`hasLabel`). It does not warn when such a button also has no `aria-label`, no `aria-labelledby`, and no visually hidden child. React Aria warns in this case. The axe sweep finds such a button only in the corpus, and not in an app. Add a `useDevWarning` for that case. Prove it in `button.test.tsx`.
-
-4. **Corpus: a subject for each barreled component (*P2*).** The shared corpus (`__tests__/a11y/cases`) has no subject for `ContextMenu`, `Swatch`, `DateTime`, `CodeBlock`, `AvatarGroup`, `TableEmpty`, or `TableLoading`. The axe gate of `a11y/baseline.test.tsx` and the sweeps of `sweeps/capabilities.test.tsx` thus never render them. `Swatch` takes `role="img"` with a name, and `TableLoading` sets `aria-busy` (CONVENTIONS §3.7), so each has a contract that axe can read.
-
-   Add the subjects, with the context menu among the overlays and opened by a right-click. Then add a gate in the form of `disclosure-state-boundary.test.ts`. It finds each barreled component of `components/` with no subject, and its exemption list gives a reason for each exemption. Proof: the gate fails on a new component that has no subject.
-
-## Not planned
-
-- A segmented one-time-code field, as in Mantine `PinInput`. The two-step forms of the apps use one `Input` with `autoComplete="one-time-code"` and `inputMode="numeric"`. One field takes a paste and the autofill of the platform, and a screen reader reads one field, not one for each digit.
-
-- A built-in filter on `Combobox`. The consumer filters with `useComboboxDeferredQuery`, so the app owns the match rule, such as the accent fold of the region filter in Places.
-
-- Locale-formatted text in `NumberInput`, such as group marks and units. `CurrencyInput` owns the formatted-text path. `NumberInput` keeps `type="number"`, which gives the native spinbutton and the numeric keypad on a phone.
-
-- A time field. No app enters a time of day, and `DatePicker` keeps the time of day of its value. Add a time field on `useFormattedInput` when an app needs one.
-
-- One hoisted copy of the Breadcrumb order rule, through the `href` and `precedence` of `<style>`. React keeps a hoisted style in a cache for the document. A hydrated trail adopts the style from the markup of the server, so the style is inside the markup of the page. When that markup goes, the style goes too, and the cache still holds it. A later collapsing trail then gets no rule, and it does not collapse. The browser suite showed it in a shuffled order. The rule is small, and a page seldom has more than one trail, so each trail keeps its own `<style>`.
-
-- An array value on `CheckboxGroup`. Each `Checkbox` binds its own boolean field, as the checkbox demo of the form module does. An array value adds a second binding for the same set.
-
-- A native `disabled` on a `Button` in a locked scope. The lock makes the button `aria-disabled`, so it keeps the focus. Chromium moves the focus of a control that becomes disabled to the body.
-
-- Sorting, selection, and pagination in `Table`. `Table` is a static-tier component for a table that the server renders, and `Grid` is the interactive table.
-
-- A promise helper on `Toast`, as in Sonner. A live id replaces its toast, so a call with the same id moves a loading toast to its result. A second API adds nothing.
-
-- Raw HTML in `Markdown`. The renderer drops each `html` token, because a chat transcript renders text that the reader does not control.
-
-- A rename of `dismissOnBackdrop` to a `closeOn*` name. It is one name across `Dialog`, `Drawer`, `Sheet`, `CommandPalette`, `Lightbox`, and the panel primitive. A rename breaks each consumer and adds no behavior (CLAUDE.md §1.5).
-
-- Separate keys for the open state and the photo of `Lightbox`. `index` holds the two, and `null` is the closed state. Two keys can disagree, as in an open viewer with no photo.
-
----
-
-**See also:** [`docs/COMPONENTS.md`](../../docs/COMPONENTS.md) · [`../../ROADMAP.md`](../../ROADMAP.md) · [`CONVENTIONS.md`](../../../../CONVENTIONS.md).
+6. **Corpus: a subject for each barreled component.** The corpus in `__tests__/a11y/cases` has no subject for `Swatch`, `DateTime`, `CodeBlock`, `AvatarGroup`, `TableEmpty`, or `TableLoading`. The axe baseline and the sweeps thus never render them. Add a subject for each.

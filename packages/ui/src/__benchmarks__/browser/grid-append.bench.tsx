@@ -7,7 +7,7 @@
  * The `hold` grid keeps the default `stableColumnWidths`, so an append
  * measures nothing. The `widen` grid sets it to `false`, so each append runs
  * the width pass over the window. The difference of the two rows is the cost
- * of that pass (Grid roadmap, avenue 5).
+ * of that pass.
  */
 
 import { flushSync } from 'react-dom'

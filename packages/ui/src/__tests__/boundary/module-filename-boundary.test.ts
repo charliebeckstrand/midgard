@@ -10,7 +10,7 @@ import { srcDir } from '../helpers/walk-source'
 // prefixed with their leaf folder's name) plus the engine layout.
 //
 // A module's `engine/` directory is its pure functional core, laid out
-// d3-style (see the module ROADMAP's "Engine" section), and carries its own
+// d3-style, and carries its own
 // naming contract:
 //
 //   - files directly under `engine/` are named for the module (`<module>-*`
