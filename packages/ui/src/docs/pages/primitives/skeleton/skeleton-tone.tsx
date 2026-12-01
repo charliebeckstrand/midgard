@@ -7,7 +7,6 @@ type Tone = NonNullable<PlaceholderProps['variant']>
 
 const TONES: readonly { value: Tone; label: string }[] = [
 	{ value: 'solid', label: 'Solid' },
-	{ value: 'aurora', label: 'Aurora' },
 	{ value: 'halo', label: 'Halo' },
 ]
 

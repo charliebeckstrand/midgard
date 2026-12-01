@@ -30,9 +30,9 @@ describe('Placeholder', () => {
 	})
 
 	it('writes its variant as the fill mark', () => {
-		const { container } = renderUI(<Placeholder variant="aurora" />)
+		const { container } = renderUI(<Placeholder variant="halo" />)
 
-		expect(bySlot(container, 'placeholder')).toHaveAttribute('data-skeleton', 'aurora')
+		expect(bySlot(container, 'placeholder')).toHaveAttribute('data-skeleton', 'halo')
 	})
 
 	it('moves a rainbow fill in place of the pulse, and stays still when pulse is false', () => {

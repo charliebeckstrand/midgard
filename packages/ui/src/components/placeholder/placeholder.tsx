@@ -18,10 +18,8 @@ export type PlaceholderProps = {
 	 */
 	pulse?: boolean
 	/**
-	 * The fill. `solid` is the gray fill. `aurora` shows a part of one spectrum
-	 * that lies behind the viewport, so a group of placeholders reads as one
-	 * field of color. `halo` is a clear fill in a thin ring of spectrum that
-	 * turns.
+	 * The fill. `solid` is the gray fill. `halo` is a clear fill in a thin ring
+	 * of spectrum that turns.
 	 * @defaultValue `'solid'`, or the fill of the nearest ancestor with a `data-skeleton` attribute, such as the fallback of a `Reveal` with `skeleton`.
 	 */
 	variant?: PlaceholderVariant
@@ -31,7 +29,7 @@ export type PlaceholderProps = {
 /**
  * A skeleton shape that pulses while content loads. Renders a line by default;
  * pass `className` for other shapes, and `pulse={false}` for a still one.
- * `variant` selects a rainbow fill, which moves its colors in place of the pulse.
+ * `variant="halo"` selects the rainbow fill, which turns its ring in place of the pulse.
  * @remarks Static leaf: renders in React Server Components.
  * @remarks To join adjacent placeholders like grouped controls, render them
  * as the children of a `<Group>`.
