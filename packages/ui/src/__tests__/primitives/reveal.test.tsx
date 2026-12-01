@@ -43,6 +43,26 @@ describe('Reveal', () => {
 
 		expect(fallback).toHaveAttribute('aria-hidden', 'true')
 	})
+
+	it('writes its skeleton fill on the fallback layer', () => {
+		renderUI(
+			<Reveal loading skeleton="halo" fallback={<span>P</span>}>
+				<span>C</span>
+			</Reveal>,
+		)
+
+		expect(screen.getByText('P').parentElement).toHaveAttribute('data-skeleton', 'halo')
+	})
+
+	it('writes no fill mark without a skeleton fill', () => {
+		renderUI(
+			<Reveal loading fallback={<span>P</span>}>
+				<span>C</span>
+			</Reveal>,
+		)
+
+		expect(screen.getByText('P').parentElement).not.toHaveAttribute('data-skeleton')
+	})
 })
 
 describe('Reveal onRevealComplete', () => {

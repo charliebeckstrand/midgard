@@ -155,10 +155,10 @@ const clear = dan.space.button.row
 const content = ['@container relative min-h-0 flex-auto overflow-auto', touch.scroll]
 
 /**
- * The content box of an expanded tile, in its dialog. The tile sets the ratio
- * of its shape on the board, and the box takes its height from its width. A
- * chart that fills its box then has a box to fill, and a small tile such as a
- * stat does not get a tall, empty box. The box keeps the full width, and its
+ * The content box of an expanded tile, in its dialog. It takes the ratio of the
+ * content box of the tile on the board, and its height from its width. A chart
+ * then gets the shape that it had in the tile, and a small tile such as a stat
+ * does not get a tall, empty box. The box keeps the full width, and its
  * height stops at 70% of the viewport or 40rem. A tall, narrow tile therefore
  * gets a wider box than its shape.
  */

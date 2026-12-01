@@ -17,13 +17,13 @@ const layout: DashboardLayoutItem[] = [
 export default function DashboardPlayground(props: DashboardProps) {
 	return (
 		<Dashboard {...props} aria-label="Sales dashboard" layout={{ defaultValue: layout }}>
-			<DashboardTile id="revenue" expandable title="Monthly revenue" minWidth={200} fitContent>
+			<DashboardTile id="revenue" expandable title="Monthly revenue" minWidth={260} fitContent>
 				<Kpi value="revenue" />
 			</DashboardTile>
-			<DashboardTile id="units" expandable title="Monthly units" minWidth={200} fitContent>
+			<DashboardTile id="units" expandable title="Monthly units" minWidth={260} fitContent>
 				<Kpi value="units" />
 			</DashboardTile>
-			<DashboardTile id="sold" title="Units sold" minWidth={160} fitContent>
+			<DashboardTile id="sold" title="Units sold" minWidth={260} fitContent>
 				<Units />
 			</DashboardTile>
 			<DashboardTile

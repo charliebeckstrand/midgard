@@ -733,8 +733,11 @@ describe('RatingSkeleton', () => {
 	// The class strings came from the render before the skeleton moved from the
 	// extras into the config. A change in them is a change in the silhouette.
 	// The stepped glyph `density-size-*` wins over the Placeholder's default height.
-	const placeholder =
-		'bg-zinc-200 dark:bg-zinc-700 forced-colors:outline-solid forced-colors:outline-1 block density-any:h-4 motion-safe:animate-pulse rounded-sm'
+	const placeholder = [
+		'bg-zinc-200 dark:bg-zinc-700 forced-colors:outline-solid forced-colors:outline-1 block density-any:h-4',
+		'skeleton-halo:skeleton-halo motion-safe:animate-pulse',
+		'skeleton-halo:motion-safe:animate-skeleton-halo rounded-sm',
+	].join(' ')
 
 	// The glyph and the gap are stepped classes, so the browser picks the step of the nearest
 	// scope. The real row and its stars share them.

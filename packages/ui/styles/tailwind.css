@@ -6,7 +6,8 @@
  *   latin face, because `AppearanceProvider` adds it.
  * - The plugins: the variants, the utilities, and the base styles. Each plugin
  *   explains its classes or its styles.
- * - The `2xs` step of the text scale and the keyframes of the two endless loops.
+ * - The `2xs` step of the text scale and the keyframes of the endless loops.
+ * - The rainbow fill of a skeleton: `halo`.
  * - The breakpoint classes that the scanner does not find in the source.
  */
 @import '../src/fonts/fonts.css';
@@ -36,7 +37,7 @@
 }
 
 /*
- * The two endless loops of ui. Each runs in CSS, so no script runs in each
+ * The endless loops of ui. Each runs in CSS, so no script runs in each
  * frame. A component puts the class behind `motion-safe:`, so the loop stops
  * under reduced motion, as `animate-spin` of LoadingSpinner does.
  *
@@ -54,6 +55,9 @@
  * right edge. The `direction` prop of ShinyText selects one of the two, and
  * ShinyText sets the duration from its `speed` prop.
  *
+ * `animate-skeleton-halo` turns the ring of a `halo` skeleton through one
+ * full turn.
+ *
  * `animate-drop-in` brings a surface in from a little above its place, as it
  * fades in. The skip link of SidebarLayout takes it when it gets the focus.
  */
@@ -63,6 +67,7 @@
 	--animate-shiny-text: shiny-text 2s linear infinite;
 	--animate-shiny-text-reverse: shiny-text-reverse 2s linear infinite;
 	--animate-drop-in: drop-in 150ms ease-out;
+	--animate-skeleton-halo: skeleton-halo 3.5s linear infinite;
 
 	@keyframes progress-sweep {
 		from {
@@ -89,6 +94,12 @@
 		}
 	}
 
+	@keyframes skeleton-halo {
+		to {
+			--skeleton-spin: 360deg;
+		}
+	}
+
 	@keyframes shiny-text {
 		from {
 			background-position: -50% center;
@@ -104,6 +115,89 @@
 		}
 		to {
 			background-position: -50% center;
+		}
+	}
+}
+
+/*
+ * The rainbow fill of a skeleton. A placeholder takes it when it, or its
+ * nearest ancestor with the attribute, has `data-skeleton="halo"`. The
+ * `variant` prop of Placeholder and the `skeleton` prop of Reveal write the
+ * attribute. A placeholder with its own attribute does not read an ancestor,
+ * so `variant="solid"` keeps the gray fill. The nearest mark wins, so a
+ * `solid` mark inside a `halo` mark keeps the gray fill, and a `halo` mark
+ * inside a `solid` mark gives the rainbow fill. The selector holds these two
+ * levels of nesting, not more.
+ *
+ * `halo` is a fill of the page color, a little clear, over a spectrum, in a
+ * thin ring of brighter spectrum. The animation turns the ring. Each spectrum
+ * is a full turn of hue in oklch, so each color has the same lightness.
+ *
+ * A `::before` layer draws the ring inside the edge of the box, and a mask
+ * cuts its center out. Thus the ring adds no border, and the box keeps the
+ * size of the gray fill. `contain: paint` makes the box the containing block
+ * of the layer, and keeps the `position` of the placeholder. The layer
+ * inherits the angle of the ring from the placeholder, which animates it.
+ *
+ * Forced colors remove each image. The placeholder then keeps its outline, as
+ * the gray fill does.
+ */
+@property --skeleton-spin {
+	syntax: '<angle>';
+	inherits: true;
+	initial-value: 0deg;
+}
+
+@custom-variant skeleton-halo (
+	&:where(
+		[data-skeleton='halo'],
+		[data-skeleton='halo'] :not([data-skeleton], [data-skeleton='solid'] *),
+		[data-skeleton='solid'] [data-skeleton='halo'] :not([data-skeleton])
+	)
+);
+
+@utility skeleton-halo {
+	--skeleton-l: 0.86;
+	--skeleton-ring: 0.72;
+	--skeleton-fill: oklch(1 0 0 / 0.82);
+
+	@variant dark {
+		--skeleton-l: 0.56;
+		--skeleton-ring: 0.74;
+		--skeleton-fill: color-mix(in oklab, var(--color-zinc-900) 82%, transparent);
+	}
+
+	background:
+		linear-gradient(var(--skeleton-fill), var(--skeleton-fill)),
+		linear-gradient(
+			to right in oklch longer hue,
+			oklch(var(--skeleton-l) 0.11 20),
+			oklch(var(--skeleton-l) 0.11 20)
+		);
+	contain: paint;
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		padding: 1.5px;
+		background: conic-gradient(
+			from var(--skeleton-spin) in oklch longer hue,
+			oklch(var(--skeleton-ring) 0.17 20),
+			oklch(var(--skeleton-ring) 0.17 20)
+		);
+		mask:
+			linear-gradient(#000 0 0) content-box exclude,
+			linear-gradient(#000 0 0);
+		pointer-events: none;
+	}
+
+	@media (forced-colors: active) {
+		background: none;
+
+		&::before {
+			content: none;
 		}
 	}
 }

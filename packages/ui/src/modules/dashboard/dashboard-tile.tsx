@@ -91,7 +91,9 @@ export type DashboardTileProps = {
 	 */
 	actions?: ReactNode
 	/**
-	 * Fixes the `width / height` ratio of the tile, for example `16 / 9` for a chart.
+	 * Fixes the `width / height` ratio of the cell of the tile, for example `16 / 9`
+	 * for a chart. The header row comes out of the cell, so the content box is
+	 * wider than the ratio. A chart in it keeps its own ratio and caps at the box.
 	 * The saved layout then stores no height, because the height follows the width.
 	 * Omit it for a free-form tile, which resizes on both axes. A value that is not
 	 * a finite number above 0, such as the 0/0 of an image before it loads, counts
@@ -114,12 +116,10 @@ export type DashboardTileProps = {
 	 *
 	 * @remarks
 	 * Write the widget so that it fits a box of fixed height and a box of auto
-	 * height with the same markup. An example is a chart in a box with
-	 * `grid flex-[1_1_5rem] min-h-0` in a column: it fills the box, and it takes
-	 * 5rem in the flow. The box must be a grid. In a tile of auto height, the
-	 * flexed size of the box is not a definite height. WebKit can then give a
-	 * block child that fills the box a height of 0 after a resize, and the chart
-	 * draws nothing. A grid area is always a definite height. A widget that
+	 * height with the same markup. An example is a stat over a trend chart in a
+	 * column, with `aspectRatio="3/1"` and `min-h-0` on the chart. In the flow,
+	 * the chart takes the height that its ratio gives its width. In a tile of
+	 * fixed height, it shrinks into the room that the stat leaves. A widget that
 	 * claims the height of its content through `ContentHeightContext` gets the
 	 * same height, but only after hydration.
 	 * @defaultValue false
@@ -235,6 +235,12 @@ export type DashboardTileProps = {
  * The content box is an inline-size container. A container query or a `cqi`
  * unit in a widget therefore reads the tile, and not the board.
  *
+ * A chart keeps its `aspectRatio` in the tile. Its height follows its width,
+ * and the content box caps it. Thus a chart gets shorter when the tile narrows,
+ * and it never scrolls in a tile of fixed height. In the re-pack, a tile with
+ * `fitContent` takes the height that the ratio gives the chart. Give a small
+ * trend, such as the chart of a KPI, a wide ratio of its own.
+ *
  * In the re-pack of a narrow board, a tile with `fitContent` takes the height of
  * its content. A widget can also claim the height of its content through
  * `ContentHeightContext` (`ui/primitives/content`). A `Grid` with
@@ -277,7 +283,7 @@ export type DashboardTileProps = {
  * @example
  * ```tsx
  * <DashboardTile id="revenue" title="Revenue" ratio={16 / 9} actions={<Badge>Live</Badge>}>
- *   <BarChart aria-label="Revenue by month" aspectRatio={false} data={rows} series={series} />
+ *   <BarChart aria-label="Revenue by month" data={rows} series={series} />
  * </DashboardTile>
  * ```
  */

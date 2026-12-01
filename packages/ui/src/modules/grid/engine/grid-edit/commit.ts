@@ -710,7 +710,7 @@ export function settleDrafts(args: {
  * two sweeps, `before` and `after`, was closed by the consumer unless the
  * grid closed it (`gridClosed`). A row that is no longer in the source rows
  * is deleted. Neither row opens again for the refusal, so its draft would
- * otherwise wait forever. It also forgets each grid close whose row left.
+ * otherwise wait forever.
  *
  * @remarks Under server-side pagination a row on another page is absent from
  * the source rows too, and the grid cannot tell it from a deleted row. A held
@@ -718,9 +718,9 @@ export function settleDrafts(args: {
  */
 export function dropStrandedHolds<T>(args: {
 	drafts: GridDraftStore
-	before: Set<string | number>
-	after: Set<string | number>
-	gridClosed: Set<string | number>
+	before: ReadonlySet<string | number>
+	after: ReadonlySet<string | number>
+	gridClosed: ReadonlySet<string | number>
 	getRow: (rowKey: string | number) => T | undefined
 }): number {
 	const { before, after, gridClosed, getRow } = args
@@ -732,14 +732,8 @@ export function dropStrandedHolds<T>(args: {
 
 	// A draft of the new-row slot is never reopened, so the slot test never
 	// fails. It narrows the key to a data row key for the two sets.
-	const dropped = args.drafts.drop(
+	return args.drafts.drop(
 		(rowKey, _, draft) =>
 			draft.reopened && rowKey !== NEW_ROW_KEY && (closed(rowKey) || gone(rowKey)),
 	)
-
-	// A grid close is spent once its row leaves the set. A close that has not
-	// landed yet, as under a controlled `cell`, stays for a later sweep.
-	for (const rowKey of before) if (!after.has(rowKey)) gridClosed.delete(rowKey)
-
-	return dropped
 }

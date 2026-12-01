@@ -9,7 +9,13 @@ import { ChartCrosshair, type ChartCrosshairOptions, resolveCrosshair } from '..
 import { placeCallouts } from '../chart-geometry/callout'
 import { type LabelBox, type LabelLine, ruleBox } from '../chart-geometry/label'
 import type { ChartLineSeries } from '../chart-geometry/line'
-import { type Occupant, occupy, plotOccupancy } from '../chart-geometry/occupancy'
+import {
+	findOccupants,
+	type Occupant,
+	occupy,
+	plotOccupancy,
+	RULE_BREAKS,
+} from '../chart-geometry/occupancy'
 import { ChartHitArea, cartesianHitActive } from '../chart-hit-area'
 import { type RuleStop, type ThinMark, thinMarksAt } from '../chart-hit-test'
 import { ChartLegend, ChartLegendReferences } from '../chart-legend/legend'
@@ -686,6 +692,7 @@ export function ChartCartesianFrame({
 				animate={animate}
 				labels={referenceLabels}
 				points={points}
+				texts={findOccupants(referenced, RULE_BREAKS)}
 				onExitComplete={chart.landReferences}
 			/>
 

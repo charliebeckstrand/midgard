@@ -22,4 +22,31 @@ describe('Placeholder', () => {
 
 		expect(bySlot(container, 'placeholder')?.className).not.toContain('animate-pulse')
 	})
+
+	it('writes no fill mark by default', () => {
+		const { container } = renderUI(<Placeholder />)
+
+		expect(bySlot(container, 'placeholder')).not.toHaveAttribute('data-skeleton')
+	})
+
+	it('writes its variant as the fill mark', () => {
+		const { container } = renderUI(<Placeholder variant="halo" />)
+
+		expect(bySlot(container, 'placeholder')).toHaveAttribute('data-skeleton', 'halo')
+	})
+
+	it('moves a rainbow fill in place of the pulse, and stays still when pulse is false', () => {
+		const { container } = renderUI(
+			<>
+				<Placeholder variant="halo" />
+				<Placeholder variant="halo" pulse={false} />
+			</>,
+		)
+
+		const [moving, still] = container.querySelectorAll('[data-slot="placeholder"]')
+
+		expect(moving?.className).toContain('skeleton-halo:motion-safe:animate-skeleton-halo')
+
+		expect(still?.className).not.toContain('animate-skeleton-halo')
+	})
 })

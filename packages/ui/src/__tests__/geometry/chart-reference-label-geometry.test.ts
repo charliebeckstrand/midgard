@@ -110,6 +110,32 @@ describe('referenceLabels', () => {
 		expect(none).toBeNull()
 	})
 
+	it('prefers a spot off a drawn bar, and keeps off a bar value inside it', () => {
+		// A bar under the right end of a rule at y 60, and a value inside the bar.
+		const bar = { x0: PLOT.x + PLOT.width - 30, x1: PLOT.x + PLOT.width, y0: 40, y1: 100 }
+
+		const [off] = referenceLabels([{ at: 60, width: 28 }], 'vertical', PLOT, holding('bar', [bar]))
+
+		expect(off?.anchor).toBe('start')
+
+		const value = { x0: PLOT.x + 4, x1: PLOT.x + 30, y0: 52, y1: 68 }
+
+		const [kept] = referenceLabels(
+			[{ at: 60, width: 28 }],
+			'vertical',
+			PLOT,
+			plotOccupancy({
+				occupants: [
+					{ kind: 'bar', ...bar },
+					{ kind: 'bar-value', ...value },
+				],
+			}),
+		)
+
+		// The left end meets the value, so the label takes the right end over the bar.
+		expect(kept?.anchor).toBe('end')
+	})
+
 	it('keeps the first spot that meets no label where a marker meets every spot', () => {
 		const [goal] = referenceLabels(
 			[{ at: 60, width: 28 }],
@@ -505,5 +531,35 @@ describe('valueLabels against the reference labels', () => {
 		})
 
 		expect(blocked.map((label) => label.text)).toEqual(['5'])
+	})
+
+	it('drops a point label that a callout covers, and keeps one clear of it', () => {
+		const points = series([
+			[10, 50, 5],
+			[100, 20, 9],
+		])
+
+		// A callout badge over every outward spot of the maximum.
+		const badge = { x0: 60, x1: 200, y0: 0, y1: 45 }
+
+		const covered = valueLabels({
+			series: [points],
+			plot: PLOT,
+			endpoints: true,
+			extremes: false,
+			space: holding('callout', [badge]),
+		})
+
+		expect(covered.map((label) => label.text)).toEqual(['5'])
+
+		const clear = valueLabels({
+			series: [points],
+			plot: PLOT,
+			endpoints: true,
+			extremes: false,
+			space: holding('callout', [{ ...badge, y0: 90, y1: 100 }]),
+		})
+
+		expect(clear.map((label) => label.text)).toEqual(['9', '5'])
 	})
 })

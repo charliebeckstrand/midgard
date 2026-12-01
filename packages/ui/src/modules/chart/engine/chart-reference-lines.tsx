@@ -19,7 +19,7 @@ import {
 } from './chart-color/paint'
 import { LABEL_GAP, MARKER_REACH, REFERENCE_STROKE_WIDTH } from './chart-constants'
 import { round } from './chart-coords'
-import { type PlacedReferenceLabel, referenceLabels } from './chart-geometry/label'
+import { type LabelBox, type PlacedReferenceLabel, referenceLabels } from './chart-geometry/label'
 import { EMPTY_PLOT, type PlotOccupancy } from './chart-geometry/occupancy'
 import { type RuleBreak, ruleDashArray } from './chart-geometry/rule'
 import { REFERENCE_FALL, REFERENCE_RISE, referenceRise } from './chart-motion'
@@ -97,6 +97,12 @@ export type ChartReferenceLinesProps = {
 	 * ({@link pointsOnRule}).
 	 */
 	points?: readonly Vec[]
+	/**
+	 * The boxes of the texts other than the standing labels that the rules break
+	 * for: the bar values (`RULE_BREAKS` of `chart-geometry/occupancy.ts`). A rule breaks for each box that
+	 * it crosses, so the dash does not cross the text.
+	 */
+	texts?: readonly LabelBox[]
 	/**
 	 * Fires with the index of each rule when the exit of each hidden rule has
 	 * played. A static chart plays no exit and never calls it.
@@ -377,10 +383,13 @@ function textSpan(label: PlacedReferenceLabel): { x0: number; x1: number } {
  * than {@link LABEL_GAP}, not only for its own. Thus no dash shows through,
  * or runs along, a label that another rule passes under. It
  * also breaks around each point marker in `points` that sits on it
- * ({@link pointsOnRule}). Each break clears its label or its marker by
- * {@link LABEL_GAP} on each side. A label text runs horizontally: a
- * horizontal rule breaks for the measured width of the text, and a vertical
- * rule for the height of the label.
+ * ({@link pointsOnRule}), and for each box of `texts` that it crosses or comes
+ * nearer to than the gap: the bar values (`RULE_BREAKS` of
+ * `chart-geometry/occupancy.ts`). Each break
+ * clears its label, its text, or its marker by {@link LABEL_GAP} on each side.
+ * A label text runs horizontally: a horizontal rule breaks for the measured
+ * width of the text, and a vertical rule for the height of the label. A box of
+ * `texts` breaks the rule for its own extent.
  *
  * @internal
  */
@@ -389,6 +398,7 @@ export function ruleBreaks(
 	to: Vec,
 	labels: readonly PlacedReferenceLabel[],
 	points: readonly Vec[],
+	texts: readonly LabelBox[] = [],
 ): RuleBreak[] {
 	const across = from.x === to.x
 
@@ -403,13 +413,13 @@ export function ruleBreaks(
 
 	// A label that comes nearer to the rule than the gap also breaks it, so that a
 	// close rule does not run along the glyphs of its neighbor's label.
-	const crossed = labels.filter(
-		({ box }) =>
-			box.x0 - LABEL_GAP <= x1 &&
-			x0 <= box.x1 + LABEL_GAP &&
-			box.y0 - LABEL_GAP <= y1 &&
-			y0 <= box.y1 + LABEL_GAP,
-	)
+	const near = (box: LabelBox) =>
+		box.x0 - LABEL_GAP <= x1 &&
+		x0 <= box.x1 + LABEL_GAP &&
+		box.y0 - LABEL_GAP <= y1 &&
+		y0 <= box.y1 + LABEL_GAP
+
+	const crossed = labels.filter(({ box }) => near(box))
 
 	const labelBreaks = crossed.map((label): RuleBreak => {
 		if (across) {
@@ -424,6 +434,15 @@ export function ruleBreaks(
 		return { from: along(span.x0, 0) - LABEL_GAP, to: along(span.x1, 0) + LABEL_GAP }
 	})
 
+	const textBreaks = texts
+		.filter(near)
+		.map(
+			(box): RuleBreak =>
+				across
+					? { from: along(0, box.y0) - LABEL_GAP, to: along(0, box.y1) + LABEL_GAP }
+					: { from: along(box.x0, 0) - LABEL_GAP, to: along(box.x1, 0) + LABEL_GAP },
+		)
+
 	const pointBreaks = pointsOnRule(points, from, to).map((point): RuleBreak => {
 		const half = Math.sqrt(Math.max(POINT_BREAK ** 2 - offset(point) ** 2, 0))
 
@@ -432,7 +451,7 @@ export function ruleBreaks(
 		return { from: at - half, to: at + half }
 	})
 
-	return [...labelBreaks, ...pointBreaks]
+	return [...labelBreaks, ...textBreaks, ...pointBreaks]
 }
 
 /**
@@ -842,6 +861,7 @@ export function ChartReferenceLines({
 	animate = false,
 	labels,
 	points = [],
+	texts,
 	onExitComplete,
 }: ChartReferenceLinesProps) {
 	if (!reference || reference.length === 0) return null
@@ -931,7 +951,7 @@ export function ChartReferenceLines({
 						readouts={readouts}
 						dashes={ruleDashArray(
 							Math.hypot(to.x - from.x, to.y - from.y),
-							ruleBreaks(from, to, placed, points),
+							ruleBreaks(from, to, placed, points, texts),
 							rule.line.dashed !== false,
 						)}
 					/>

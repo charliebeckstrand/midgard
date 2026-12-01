@@ -94,7 +94,7 @@ export type DashboardTileRank = readonly [slot: number, group: number, index: nu
  * saved layout never stores them.
  */
 export type DashboardTileDemands = {
-	/** The fixed `width / height` ratio of the content box, or `undefined` for a free-form tile. */
+	/** The fixed `width / height` ratio of the cell, or `undefined` for a free-form tile. */
 	ratio?: number
 	/** The narrowest content width in px at which the content stays legible. */
 	minWidth?: number

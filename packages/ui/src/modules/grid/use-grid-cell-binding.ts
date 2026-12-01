@@ -1,12 +1,12 @@
 'use client'
 
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { type RefObject, useCallback, useEffect, useRef } from 'react'
+import type { GridEditSession } from './engine/grid-edit/session'
 import {
 	type CellRequest,
 	type CrossRowEntry,
 	planTransition,
 	readSettled,
-	type SessionRow,
 	type SettledCell,
 	settledAt,
 	settleOn,
@@ -18,15 +18,15 @@ import type { GridEditSource } from './grid-data-types'
 import { UNEDITABLE_CELL_WARNING } from './use-grid-editing-warnings'
 
 /**
- * Settles the session's cell after each commit. Under a controlled `cell` it
- * acts on each new value, whether the grid asked for it or the consumer set it,
- * and writes the rows that the value needs. Uncontrolled, it settles the
- * cross-row entry that the last event recorded. It warns once for a
- * consumer's cell that is not editable. @internal
+ * Gives the settle of the session's cell, which the commit point of the
+ * session runs after each commit. Under a controlled `cell` it acts on each
+ * new value, whether the grid asked for it or the consumer set it, and writes
+ * the rows that the value needs. Uncontrolled, it settles the cross-row entry
+ * that the last event recorded. It warns once for a consumer's cell that is
+ * not editable. @internal
  */
 export function useGridCellBinding<T>({
 	controlled,
-	raw,
 	settled,
 	setSettled,
 	activeEdit,
@@ -35,22 +35,14 @@ export function useGridCellBinding<T>({
 	setEntry,
 	setActiveCellValue,
 	setEditableRows,
-	editableRowsRef,
-	activeEditRef,
-	sessionRowRef,
-	requestRef,
-	gridClosedRef,
-	awaitRowRef,
+	session,
 	editSourceRef,
 	bump,
 	settleFocus,
 	unstageDraft,
-	dropIntents,
 	settleDeclinedSaves,
 }: {
 	controlled: boolean
-	/** The session's cell as the binding holds it. */
-	raw: GridActiveEdit | null
 	settled: SettledCell
 	setSettled: (next: SettledCell) => void
 	/** The resolved cell of this render. */
@@ -61,19 +53,14 @@ export function useGridCellBinding<T>({
 	setEntry: (next: CrossRowEntry | null) => void
 	setActiveCellValue: (next: GridActiveEdit | null) => void
 	setEditableRows: (next: (prev: Set<string | number> | undefined) => Set<string | number>) => void
-	editableRowsRef: RefObject<Set<string | number>>
-	activeEditRef: RefObject<GridActiveEdit | null>
-	sessionRowRef: RefObject<SessionRow | null>
-	requestRef: RefObject<CellRequest | null>
-	gridClosedRef: RefObject<Set<string | number>>
-	awaitRowRef: RefObject<boolean>
+	/** The edit session, which the settle reads and moves. */
+	session: GridEditSession
 	editSourceRef: RefObject<GridEditSource<T>>
 	bump: () => void
 	settleFocus: (plan: TransitionPlan, blur: boolean) => void
 	unstageDraft: (rowKey: string | number, columnId: string | number) => void
-	dropIntents: () => void
 	settleDeclinedSaves: (rowKeys: Iterable<string | number>) => void
-}): void {
+}): (raw: GridActiveEdit | null) => void {
 	// Warns once for a consumer's cell that is not editable: the initial value
 	// here, and each later value in the transition effect below.
 	const warnedRef = useRef(false)
@@ -91,8 +78,8 @@ export function useGridCellBinding<T>({
 	}, [initialUneditable, warnUneditable])
 
 	// Acts on each new value of a controlled `cell`, whether the grid asked
-	// for it or the consumer set it. It runs as a layout effect, so the editor the
-	// value names is open before paint.
+	// for it or the consumer set it. It runs at the commit point, a layout
+	// effect, so the editor the value names is open before paint.
 	//
 	// - A value equal to the settled one moves nothing. A request that did not
 	//   land was declined, so its intents drop.
@@ -106,14 +93,14 @@ export function useGridCellBinding<T>({
 	// the held row, as a save does.
 	const applyTransition = useCallback(
 		(raw: GridActiveEdit | null, from: SettledCell, request: CellRequest | null) => {
-			const rows = editableRowsRef.current
+			const rows = session.openRows()
 
 			const plan = planTransition({
 				from,
 				raw,
 				request,
 				rows,
-				sessionRow: sessionRowRef.current,
+				sessionRow: session.sessionRow(),
 				source: editSourceRef.current,
 			})
 
@@ -127,25 +114,22 @@ export function useGridCellBinding<T>({
 
 			// A waiting value keeps the session row until its row opens. An exit on
 			// the way still takes the row that it closes.
-			const sessionRow = sessionRowRef.current
+			const sessionRow = session.sessionRow()
 
-			if (!plan.opens) sessionRowRef.current = plan.sessionRow
-			else if (sessionRow && plan.endRows.has(sessionRow.rowKey)) sessionRowRef.current = null
+			if (!plan.opens) session.holdRow(plan.sessionRow)
+			else if (sessionRow && plan.endRows.has(sessionRow.rowKey)) session.holdRow(null)
 
-			writeRowsPlan(plan, setEditableRows, gridClosedRef.current)
+			writeRowsPlan(plan, setEditableRows, session.markClosed)
 
 			// The render held the settled cell while this value waited for its row. A
 			// render must follow, even where the consumer declines the rows write.
 			if (raw === null || !rows.has(raw.rowKey)) bump()
 
-			awaitRowRef.current = plan.opens
+			session.awaitRow(plan.opens)
 		},
 		[
-			editableRowsRef,
-			sessionRowRef,
+			session,
 			editSourceRef,
-			gridClosedRef,
-			awaitRowRef,
 			setSettled,
 			warnUneditable,
 			settleFocus,
@@ -161,9 +145,9 @@ export function useGridCellBinding<T>({
 		(current: SettledCell): SettledCell => {
 			const wait = current.wait
 
-			if (!wait || !editableRowsRef.current.has(wait.cell.rowKey)) return current
+			if (!wait || !session.openRows().has(wait.cell.rowKey)) return current
 
-			sessionRowRef.current = wait.sessionRow
+			session.holdRow(wait.sessionRow)
 
 			const landed = { raw: current.raw, cell: wait.cell }
 
@@ -171,7 +155,7 @@ export function useGridCellBinding<T>({
 
 			return landed
 		},
-		[editableRowsRef, sessionRowRef, setSettled],
+		[session, setSettled],
 	)
 
 	// Settles an uncontrolled binding: the entry the last event recorded, and the
@@ -184,13 +168,13 @@ export function useGridCellBinding<T>({
 
 			// The render read a declined entry as the cell it left. Write the
 			// state back to that cell, and report it, as the entry was reported.
-			if (sameCell(raw, entry.to) && sameCell(activeEditRef.current, entry.from)) {
-				sessionRowRef.current = entry.sessionRow
+			if (sameCell(raw, entry.to) && sameCell(session.cell(), entry.from)) {
+				session.holdRow(entry.sessionRow)
 
 				setActiveCellValue(entry.from)
 			}
 		},
-		[entry, setEntry, activeEditRef, sessionRowRef, setActiveCellValue],
+		[entry, setEntry, session, setActiveCellValue],
 	)
 
 	// The cell that an uncontrolled binding held at its last commit, for a
@@ -204,9 +188,7 @@ export function useGridCellBinding<T>({
 
 	const settleBinding = useCallback(
 		(raw: GridActiveEdit | null) => {
-			const request = requestRef.current
-
-			requestRef.current = null
+			const request = session.takeRequest()
 
 			const switched = controlled && !wasControlledRef.current
 
@@ -215,7 +197,7 @@ export function useGridCellBinding<T>({
 			if (!controlled) {
 				settleUncontrolled(raw)
 
-				uncontrolledRef.current = activeEditRef.current
+				uncontrolledRef.current = session.cell()
 
 				return
 			}
@@ -233,27 +215,25 @@ export function useGridCellBinding<T>({
 			// An equal value moves nothing. A request that did not land was declined.
 			if (!sameCell(raw, from.raw)) applyTransition(raw, from, request)
 			else if (request) {
-				dropIntents()
+				session.dropIntents()
 
 				settleDeclinedSaves(request.endRows)
 			}
 		},
 		[
-			requestRef,
-			activeEditRef,
+			session,
 			controlled,
 			settled,
 			setSettled,
 			settleUncontrolled,
 			applyTransition,
-			dropIntents,
 			landWait,
 			settleDeclinedSaves,
 		],
 	)
 
-	// Settle the binding after each commit. It acts on a moved value, on a request,
+	// The settle runs after each commit. It acts on a moved value, on a request,
 	// whose render `bump` forces, so a declined move drops its intents, and on a
 	// waiting value whose row has opened. With none of those, it changes nothing.
-	useLayoutEffect(() => settleBinding(raw))
+	return settleBinding
 }

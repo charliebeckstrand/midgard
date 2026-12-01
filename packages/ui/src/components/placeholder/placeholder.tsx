@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { k } from '../../recipes/kata/placeholder'
+import { k, type PlaceholderVariant } from '../../recipes/kata/placeholder'
 
 /** Props for {@link Placeholder}: native `<div>` attributes, including `data-*` keys, plus the element to render. */
 export type PlaceholderProps = {
@@ -17,12 +17,19 @@ export type PlaceholderProps = {
 	 * @defaultValue true
 	 */
 	pulse?: boolean
+	/**
+	 * The fill. `solid` is the gray fill. `halo` is a clear fill in a thin ring
+	 * of spectrum that turns.
+	 * @defaultValue `'solid'`, or the fill of the nearest ancestor with a `data-skeleton` attribute, such as the fallback of a `Reveal` with `skeleton`.
+	 */
+	variant?: PlaceholderVariant
 	[key: `data-${string}`]: string | number | boolean | undefined
 } & ComponentProps<'div'>
 
 /**
  * A skeleton shape that pulses while content loads. Renders a line by default;
  * pass `className` for other shapes, and `pulse={false}` for a still one.
+ * `variant="halo"` selects the rainbow fill, which turns its ring in place of the pulse.
  * @remarks Static leaf: renders in React Server Components.
  * @remarks To join adjacent placeholders like grouped controls, render them
  * as the children of a `<Group>`.
@@ -31,12 +38,14 @@ export function Placeholder({
 	className,
 	as: Element = 'div',
 	pulse = true,
+	variant,
 	...props
 }: PlaceholderProps) {
 	return (
 		<Element
 			data-slot="placeholder"
 			aria-hidden="true"
+			data-skeleton={variant}
 			className={cn(k({ pulse }).base, className)}
 			{...props}
 		/>

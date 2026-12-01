@@ -1709,6 +1709,17 @@ describe('reference rule breaks', () => {
 		// A rule 3.5 units under the box is inside the gap, so it stops short of the text.
 		expect(breaksAt(60)).toEqual([{ from: 160 - LABEL_GAP, to: 200 + LABEL_GAP }])
 	})
+
+	it('breaks a rule for a bar value that it crosses, and not for one clear of the gap', () => {
+		// A bar value from x 40 to 60, between y 42 and 58.
+		const value = { x0: 40, x1: 60, y0: 42, y1: 58 }
+
+		const breaksAt = (y: number) => ruleBreaks({ x: 0, y }, { x: 200, y }, [], [], [value])
+
+		expect(breaksAt(50)).toEqual([{ from: 40 - LABEL_GAP, to: 60 + LABEL_GAP }])
+
+		expect(breaksAt(63)).toEqual([])
+	})
 })
 
 describe('reference lines that the legend names', () => {
