@@ -123,9 +123,10 @@ function noFlips<G>(flips: GridMotionFlips<G>) {
  *
  * The entering rows lose their motion after the commit that mounts them,
  * because a row that mounts later, as the reader scrolls, mounts open.
- * `release` drops a closing row. The window calls it when the reveal of the
- * row lands, and when the row leaves the window before then (see
- * `useGridItemWindow`). The hook reads reduced motion live.
+ * `release` drops a closing row when its reveal lands. `retain` drops each
+ * closing row that the window does not render: a row that left the window, or
+ * whose item left the list, can no longer land (see `useGridItemWindow`). The
+ * hook reads reduced motion live.
  *
  * @internal
  */
@@ -221,5 +222,18 @@ export function useGridWindowMotion<L, S, G, K>(
 		[],
 	)
 
-	return { applied: held ? state.applied : live, motions, release }
+	// Drops each closing row that `keys` does not hold.
+	const retain = useCallback(
+		(keys: ReadonlySet<K>) =>
+			setState((prev) => {
+				const next = new Map(
+					[...prev.motions].filter(([key, motion]) => motion.phase !== 'closing' || keys.has(key)),
+				)
+
+				return next.size === prev.motions.size ? prev : { ...prev, motions: next }
+			}),
+		[],
+	)
+
+	return { applied: held ? state.applied : live, motions, release, retain }
 }

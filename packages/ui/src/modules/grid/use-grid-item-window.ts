@@ -13,6 +13,7 @@ import {
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { transitionLanded } from '../../utilities/transition-landed'
 import { FIRST_WINDOW_RECT } from './engine/grid-constants'
+import type { GridRowMotion } from './engine/grid-items/items'
 import { useGridFitRenderedRows } from './use-grid-fit-rendered-rows'
 import type { GridScrollRowIntoView } from './use-grid-navigation'
 import { REVEAL_PROPERTY } from './use-grid-reveal-hold'
@@ -43,6 +44,21 @@ export type GridItemWindowOptions = {
 	stickyHeader: boolean
 	/** The cursor's row scroller. The body sets it while it is mounted, so the cursor can reach a row outside the window. */
 	scrollIntoViewRef: RefObject<GridScrollRowIntoView | null>
+}
+
+/**
+ * The closing rows of a windowed body, as {@link useGridItemWindow} reads
+ * them. `motions` holds the motion of each row, by motion key. `key` gives the
+ * motion key of an item. `release` drops a closing row whose reveal landed.
+ * `retain` drops each closing row whose key is not in the set.
+ *
+ * @internal
+ */
+export type GridItemWindowClosing<I, K> = {
+	motions: ReadonlyMap<K, GridRowMotion>
+	key: (item: I) => K
+	release: (key: K) => void
+	retain: (keys: ReadonlySet<K>) => void
 }
 
 /** The part of a window item that the window reads. @internal */
@@ -146,9 +162,9 @@ export function gridWindowView(
  * Drives the measured window of a grouped or master-detail body over its item
  * list. It returns the body ref, the rendered items, the two spacer heights,
  * the measure ref that each rendered row attaches, and the reveal-end handler
- * of the body. After each commit it writes the window to `recordRef`. It calls
- * `release` for a closing item when its reveal lands, and when the window
- * drops it before then.
+ * of the body. After each commit it writes the window to `recordRef`. It
+ * releases a closing row when its reveal lands, and it drops each closing row
+ * that the commit does not render (see {@link GridItemWindowClosing}).
  *
  * @remarks Each item has a prefixed key, and the virtualizer caches each
  * measured height against it. Before a row measures, a closing row guesses the
@@ -173,11 +189,11 @@ export function gridWindowView(
  *
  * @internal
  */
-export function useGridItemWindow<I extends WindowItem>(
+export function useGridItemWindow<I extends WindowItem, K>(
 	items: readonly I[],
 	options: GridItemWindowOptions,
 	recordRef: RefObject<GridWindowRecord>,
-	release: (item: I) => void,
+	closing: GridItemWindowClosing<I, K>,
 ) {
 	const { scrollRef, estimateSize, overscan, fitRenderedRows, stickyHeader } = options
 
@@ -249,20 +265,30 @@ export function useGridItemWindow<I extends WindowItem>(
 
 		const item = items[Number(row.getAttribute('data-index'))]
 
-		if (item?.phase === 'closing') release(item)
+		if (item?.phase === 'closing') closing.release(closing.key(item))
 	}
 
-	const closing = useMemo(() => items.filter((item) => item.phase === 'closing'), [items])
-
-	// A closing row that this commit does not render has lost its node, so its
-	// reveal cannot land. If it comes back into the window, it mounts closed and
-	// runs no transition. The body thus releases it in the commit that drops it.
+	// A closing row that this commit does not render has no node, so its reveal
+	// cannot land. This is so for a row that left the window, and for a row whose
+	// item left the list, as after a filter. If the row comes back, it mounts
+	// closed and runs no transition. The body thus drops it in the commit that
+	// does not render it.
 	useLayoutEffect(() => {
-		if (closing.length === 0) return
+		const keys = [...closing.motions].flatMap(([key, motion]) =>
+			motion.phase === 'closing' ? [key] : [],
+		)
 
-		const rendered = new Set(virtualWindow.virtualItems.map((virtualItem) => virtualItem.key))
+		if (keys.length === 0) return
 
-		for (const item of closing) if (!rendered.has(item.key)) release(item)
+		const rendered = new Set<K>()
+
+		for (const virtualItem of virtualWindow.virtualItems) {
+			const item = items[virtualItem.index]
+
+			if (item?.phase === 'closing') rendered.add(closing.key(item))
+		}
+
+		if (keys.some((key) => !rendered.has(key))) closing.retain(rendered)
 	})
 
 	// The cursor names an item by its key. While this body is mounted, it scrolls

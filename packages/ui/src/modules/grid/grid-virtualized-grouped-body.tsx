@@ -205,6 +205,7 @@ export function GridVirtualizedGroupedBody<T>({
 		applied: shown,
 		motions,
 		release,
+		retain,
 	} = useGridWindowMotion(groups, source, record, rowWindow.scrollRef)
 
 	// A toggle gives a new list of groups, so the item list rebuilds with it.
@@ -213,7 +214,12 @@ export function GridVirtualizedGroupedBody<T>({
 		[shown, totaled, motions],
 	)
 
-	const itemWindow = useGridItemWindow(items, rowWindow, record, (item) => release(item.reactKey))
+	const itemWindow = useGridItemWindow(items, rowWindow, record, {
+		motions,
+		key: (item) => item.reactKey,
+		release,
+		retain,
+	})
 
 	// The cursor walks the open rows. A scroll frame keeps the same order.
 	useGroupedCursorOrder(shown, totaled, toggleGroup)

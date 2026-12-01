@@ -32,19 +32,26 @@ describe('grid virtualized master-detail body (real browser)', () => {
 		{ id: 'name', title: 'Name', cell: (row) => row.name, value: (row) => row.name },
 	]
 
-	/** The open keys, which the test writes from outside the grid. */
-	const control: { set: (keys: Set<string | number>) => void } = { set: () => {} }
+	/** The open keys and the rows, which the test writes from outside the grid. */
+	const control: {
+		set: (keys: Set<string | number>) => void
+		setRows: (rows: Item[]) => void
+	} = { set: () => {}, setRows: () => {} }
 
 	function Harness() {
 		const [value, setValue] = useState<Set<string | number>>(new Set())
 
+		const [shown, setShown] = useState(rows)
+
 		control.set = setValue
+
+		control.setRows = setShown
 
 		return (
 			<div style={{ width: 500 }}>
 				<Grid<Item>
 					columns={columns}
-					rows={rows}
+					rows={shown}
 					getKey={(row) => row.id}
 					maxHeight="400px"
 					header={{ position: 'sticky' }}
@@ -240,6 +247,56 @@ describe('grid virtualized master-detail body (real browser)', () => {
 		await waitFor(() => expect(panel()).toBeNull())
 
 		scroll.scrollTop = top
+
+		await waitFor(() => expect(body.querySelector(`tr[data-grid-row="${key}"]`)).not.toBeNull())
+
+		await frames(2)
+
+		expect(panel()).toBeNull()
+	})
+
+	// A filter that removes the row of a closing panel removes the panel item
+	// too, so its reveal cannot land. The body drops the closing panel, and the
+	// panel does not come back with the row.
+	it('releases a closing panel whose row leaves the list before its close lands', async () => {
+		const { scroll, body } = await renderGrid()
+
+		const [target] = rowsInView(scroll, body) as [HTMLElement]
+
+		const key = readKey(target)
+
+		const panel = () => body.querySelector(`tr[data-detail-row="${key}"]`)
+
+		control.set(new Set([key]))
+
+		await waitFor(() =>
+			expect(present(panel(), 'the panel').getBoundingClientRect().height).toBeGreaterThan(50),
+		)
+
+		await waitFor(() =>
+			expect(present(panel(), 'the panel').getAnimations({ subtree: true })).toEqual([]),
+		)
+
+		// Hold the close in flight, so that no landing can release the panel.
+		const closing = new Promise<void>((resolve) => {
+			body.addEventListener('transitionrun', (event) => {
+				if ((event as TransitionEvent).propertyName !== 'grid-template-rows') return
+
+				for (const animation of (event.target as Element).getAnimations()) animation.pause()
+
+				resolve()
+			})
+		})
+
+		control.set(new Set())
+
+		await closing
+
+		control.setRows(rows.filter((row) => row.id !== key))
+
+		await waitFor(() => expect(panel()).toBeNull())
+
+		control.setRows(rows)
 
 		await waitFor(() => expect(body.querySelector(`tr[data-grid-row="${key}"]`)).not.toBeNull())
 

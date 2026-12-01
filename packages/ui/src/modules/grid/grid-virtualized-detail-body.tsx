@@ -114,6 +114,7 @@ export function GridVirtualizedDetailBody<T>(props: GridVirtualizedDetailBodyPro
 		applied: expanded,
 		motions,
 		release,
+		retain,
 	} = useGridWindowMotion(expansion.expanded, detailMotionSource, record, props.scrollRef)
 
 	const rowsProps = { ...props, expansion: { ...expansion, expanded } }
@@ -132,9 +133,12 @@ export function GridVirtualizedDetailBody<T>(props: GridVirtualizedDetailBodyPro
 		[rows, rowKeys, expanded, rowExpandable, motions, indexed],
 	)
 
-	const itemWindow = useGridItemWindow(items, props, record, (item) =>
-		release(rowKeys[item.dataIndex] as string | number),
-	)
+	const itemWindow = useGridItemWindow(items, props, record, {
+		motions,
+		key: (item) => rowKeys[item.dataIndex] as string | number,
+		release,
+		retain,
+	})
 
 	// The cursor walks each data row and each open panel.
 	useDetailCursorOrder(rows, rowKeys, expanded, rowExpandable)
