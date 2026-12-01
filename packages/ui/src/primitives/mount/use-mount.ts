@@ -6,7 +6,10 @@ import { type Mount, mountsInactive } from './mount'
 
 /** The hold state {@link useMountHold} resolves for one panel. */
 export type MountHoldState = {
-	/** Whether the panel exists in the tree at all. */
+	/**
+	 * Whether the panel exists in the tree at all. A deferred hold keeps a
+	 * closing panel present until {@link MountHoldState.rest}, under every policy.
+	 */
 	present: boolean
 	/**
 	 * Whether the policy holds inactive panels, so this panel needs the
@@ -18,18 +21,61 @@ export type MountHoldState = {
 	/** Whether the held panel is resting: the `<Activity mode="hidden">` state. */
 	hidden: boolean
 	/**
-	 * Whether the panel was active on its first render, frozen there. A held
-	 * panel's motion entry point keys on this long after the live value moved on.
+	 * Whether the panel was active on the first render of the hook, and stayed
+	 * present since. A motion entry point keys on this long after the live value
+	 * moved on: such a panel plays no entrance. A panel that leaves the tree reads
+	 * `false` from then on, so its next mount plays its entrance.
 	 */
 	mountedActive: boolean
 	/**
 	 * Latches a deferred hold to rest. Call it when the panel's close animation
-	 * lands. Unconditionally is fine. It ignores a landing that arrives while the
-	 * panel is active, which is the entrance of a panel that just opened. An
-	 * undeferred hold hides on the `active` flip itself, and ignores the landing
+	 * lands. A held panel then hides, and an unheld panel leaves the tree.
+	 * Unconditionally is fine. It ignores a landing that arrives while the panel
+	 * is active, which is the entrance of a panel that just opened. An undeferred
+	 * hold hides or leaves on the `active` flip itself, and ignores the landing
 	 * entirely.
 	 */
 	rest: () => void
+}
+
+/**
+ * Whether a panel left: at rest once its close landed under a deferred hold,
+ * or inactive under an undeferred one. The rest latch owns the deferred case.
+ *
+ * @param active - Whether the panel is the one currently shown.
+ * @param defer - Whether leaving waits on the landing of the close.
+ * @returns Whether the panel left, and the call that latches the rest.
+ */
+function useLeave(active: boolean, defer: boolean): [boolean, () => void] {
+	// Starts latched for a panel mounting inactive under a deferred hold,
+	// deferring its initial render cost; `rest` latches it again on each landing.
+	const [rested, setRested] = useState(!active && defer)
+
+	// The latch is only valid while its conditions are: an active panel or a hold
+	// that stopped deferring clears it now (no animation completion will arrive
+	// to do it).
+	if (rested && (active || !defer)) setRested(false)
+
+	// The arming direction. When the hold starts to defer, an inactive panel has
+	// no close transition in flight. No landing arrives to rest it, so rest it
+	// now. A panel that goes inactive keeps the latch open, because its close
+	// transition must still play.
+	const [wasDeferred, setWasDeferred] = useState(defer)
+
+	if (wasDeferred !== defer) {
+		setWasDeferred(defer)
+
+		if (defer && !active) setRested(true)
+	}
+
+	// Owns the "only a landing that closes counts" rule, so callers can hand every
+	// completion straight through instead of each restating the guard. An active
+	// panel's own entrance completes too, and must not rest it.
+	const rest = useCallback(() => {
+		if (defer && !active) setRested(true)
+	}, [defer, active])
+
+	return [defer ? rested : !active, rest]
 }
 
 /**
@@ -38,23 +84,24 @@ export type MountHoldState = {
  * panels, and stepper panels.
  *
  * @remarks
- * `defer` splits the two ways a hold can hide. Undeferred, `hidden` tracks
+ * `defer` splits the two ways a panel can leave. Undeferred, the panel follows
  * `active` directly, which suits a panel that swaps without animating. Deferred,
- * it tracks a rest latch instead. A `display: none` cannot animate, so an
- * animating panel must stay live and in flow for its close transition. It drops
- * into the hidden Activity only once {@link MountHoldState.rest} says the transition
- * landed. Either way a panel mounting inactive starts hidden, so a held panel
- * never pays a visible first render it doesn't need.
+ * it follows a rest latch instead. A `display: none` or an unmount cannot
+ * animate, so an animating panel must stay live and in flow for its close
+ * transition. It leaves only once {@link MountHoldState.rest} says the
+ * transition landed: a held panel drops into the hidden Activity, and an unheld
+ * panel unmounts. Either way a panel mounting inactive starts at rest, so a held
+ * panel never pays a visible first render it doesn't need.
  *
  * The latch clears during render, in React's adjust-state-during-render form. A
- * resting panel that becomes active, or whose policy stops holding it, therefore
- * wakes in the same pass that reveals it. It does not wake a commit later. The
- * latch also arms during render. An inactive panel whose policy starts to hold
- * it, or whose hold starts to defer, rests in the same pass.
+ * resting panel that becomes active, or whose hold stops deferring, therefore
+ * wakes in the same pass. It does not wake a commit later. The latch also arms
+ * during render. An inactive panel whose hold starts to defer rests in the same
+ * pass.
  *
  * @param active - Whether the panel is the one currently shown.
  * @param mount - The policy governing inactive panels.
- * @param options - `defer`: whether hiding waits on {@link MountHoldState.rest} rather
+ * @param options - `defer`: whether leaving waits on {@link MountHoldState.rest} rather
  * than following `active`. Defaults to `false`.
  * @returns The panel's resolved {@link MountHoldState}.
  */
@@ -71,48 +118,16 @@ export function useMountHold(
 
 	if (active && !everActive) setEverActive(true)
 
-	// The state the panel mounted in. It does not change after the mount.
-	const [mountedActive] = useState(active)
+	const [left, rest] = useLeave(active, defer)
 
-	const held = mount !== 'active'
+	const present = mount === 'always' || !left || (mount === 'lazy' && everActive)
 
-	// Starts latched for a panel mounting inactive under a deferred hold,
-	// deferring its initial render cost; `rest` latches it again on each landing.
-	const [rested, setRested] = useState(!active && held && defer)
+	// The state the panel mounted in, until the panel leaves the tree.
+	const [mountedActive, setMountedActive] = useState(active)
 
-	// The latch is only valid while its conditions are: an active panel, a policy
-	// that stopped holding, or a hold that stopped deferring all clear it now
-	// (no animation completion will arrive to do it).
-	if (rested && (active || !held || !defer)) setRested(false)
+	if (mountedActive && !present) setMountedActive(false)
 
-	// The arming direction. When the policy starts to hold, or the hold starts to
-	// defer, an inactive panel has no close transition in flight. No landing
-	// arrives to rest it, so rest it now. A panel that goes inactive keeps the
-	// latch open, because its close transition must still play.
-	const deferredHold = held && defer
-
-	const [wasDeferredHold, setWasDeferredHold] = useState(deferredHold)
-
-	if (wasDeferredHold !== deferredHold) {
-		setWasDeferredHold(deferredHold)
-
-		if (deferredHold && !active) setRested(true)
-	}
-
-	// Owns the "only a landing that closes counts" rule, so callers can hand every
-	// completion straight through instead of each restating the guard. An active
-	// panel's own entrance completes too, and must not rest it.
-	const rest = useCallback(() => {
-		if (defer && !active) setRested(true)
-	}, [defer, active])
-
-	return {
-		present: mount === 'always' || active || (mount === 'lazy' && everActive),
-		held,
-		hidden: defer ? rested : !active,
-		mountedActive,
-		rest,
-	}
+	return { present, held: mount !== 'active', hidden: left, mountedActive, rest }
 }
 
 /** The snapshots of {@link useInactiveMounted}. Module constants, so React reads no new getter. */
