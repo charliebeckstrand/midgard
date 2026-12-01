@@ -1,56 +1,114 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
-import { sameMembers } from '../../../utilities/same-elements'
+
+/** What {@link useLaidOutHidden} gives a chart. @internal */
+export type LaidOutHidden = {
+	/** The series that the layout leaves out: the hidden set, less each exit that has not landed. */
+	laid: ReadonlySet<number>
+	/**
+	 * Lands the exits of a presence of marks. Give it to the `onExitComplete` of
+	 * the layer that draws the series, which calls it with the series of that
+	 * layer when each exit in it has played. It keeps one identity for the mount.
+	 */
+	land: (series: Iterable<number>) => void
+}
+
+/** The held set when no exit plays. */
+const NONE: ReadonlySet<number> = new Set()
 
 /**
- * The series that the layout leaves out: the hidden set, but held for `exit`
- * seconds after a toggle hides a series. In that time the hidden series plays
- * its exit, and the rest of the chart keeps its place. Then the layout closes
- * the gap. A toggle that shows a series lays out at once, so the layout makes
- * room before the series reveals.
+ * The series that the layout leaves out: the hidden set, less each series whose
+ * exit has not landed. While a hidden series plays its exit, the rest of the
+ * chart keeps its place. When the exit lands, the layout closes the gap. A
+ * toggle that shows a series lays out at once, so the layout makes room before
+ * the series reveals.
  *
- * @remarks Only a toggle that adds to the held set waits. A second hide during
- * the hold starts the wait again from that toggle. A show during the hold lays
- * out each toggle at once. A static chart, or a reduced-motion preference,
- * plays no exit, so it never holds.
+ * @remarks The layer that draws a series owns its exit, so the exit, and not a
+ * clock, ends the hold. Motion counts the marks that exit: the `onExitComplete`
+ * of a presence fires when the last of them leaves. A second hide in the same
+ * layer therefore holds both series until both exits land. Each layer lands
+ * only its own series, so a combo chart that hides a bar series and then a line
+ * series closes each gap when its own exit lands.
+ *
+ * A mark that unmounts never lands, so two events end each hold at once. A new
+ * `generation` replays the marks out and then in, and the layout of the new
+ * generation leaves out each hidden series. A static chart, or a
+ * reduced-motion preference, plays no exit, so it never holds.
+ *
  * @param hidden - The series toggled off, from {@link useChartToggle}.
  * @param animate - The `animate` prop of the chart.
- * @param exit - How long the exit of a hidden series takes, in seconds.
+ * @param generation - The generation of the marks that play the exits (see
+ * `ChartGeneration`), or `undefined` for marks that change in place.
  * @internal
  */
 export function useLaidOutHidden(
 	hidden: ReadonlySet<number>,
 	animate: boolean | undefined,
-	exit: number | undefined,
-): ReadonlySet<number> {
+	generation?: string,
+): LaidOutHidden {
 	const still = usePrefersReducedMotion()
 
-	const hold = animate && !still ? (exit ?? 0) : 0
+	const holds = Boolean(animate) && !still
 
-	// A chart that holds nothing lays out `hidden` itself, so it keeps no set, and
-	// a toggle does not render the chart body again to copy the set.
-	const tracked = hold > 0 ? hidden : null
+	// The hidden series whose exit has not landed.
+	const [held, setHeld] = useState(NONE)
 
-	const [laid, setLaid] = useState(tracked)
+	// The inputs of the last render, to find each series that a toggle hides. A
+	// chart that holds nothing keeps no set, so a toggle does not render the
+	// chart body again to copy the set.
+	const tracked = holds ? hidden : null
 
-	const waits =
-		laid !== null &&
-		tracked !== null &&
-		!sameMembers(laid, hidden) &&
-		[...laid].every((index) => hidden.has(index))
+	const [seen, setSeen] = useState({ hidden: tracked, generation })
 
 	// A set during render replaces this render at once.
-	if (!waits && laid !== tracked) setLaid(tracked)
+	if (seen.hidden !== tracked || seen.generation !== generation) {
+		setSeen({ hidden: tracked, generation })
 
-	useEffect(() => {
-		if (!waits) return
+		setHeld(
+			tracked === null || seen.hidden === null || seen.generation !== generation
+				? NONE
+				: nextHeld(held, seen.hidden, tracked),
+		)
+	}
 
-		const timer = setTimeout(() => setLaid(hidden), hold * 1000)
+	const land = useCallback(
+		(series: Iterable<number>) =>
+			setHeld((current) => {
+				if (current.size === 0) return current
 
-		return () => clearTimeout(timer)
-	}, [waits, hidden, hold])
+				const next = new Set(current)
 
-	return waits && laid !== null ? laid : hidden
+				for (const index of series) next.delete(index)
+
+				if (next.size === current.size) return current
+
+				return next.size === 0 ? NONE : next
+			}),
+		[],
+	)
+
+	const laid = useMemo(
+		() => (held.size === 0 ? hidden : new Set([...hidden].filter((index) => !held.has(index)))),
+		[hidden, held],
+	)
+
+	return { laid, land }
+}
+
+/**
+ * The held set after a toggle: each series that the toggle hides joins it, and
+ * each series that the toggle shows leaves it.
+ */
+function nextHeld(
+	held: ReadonlySet<number>,
+	before: ReadonlySet<number>,
+	after: ReadonlySet<number>,
+): ReadonlySet<number> {
+	const next = new Set([...held].filter((index) => after.has(index)))
+
+	for (const index of after) if (!before.has(index)) next.add(index)
+
+	return next.size === 0 ? NONE : next
 }

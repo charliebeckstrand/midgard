@@ -28,7 +28,6 @@ import { ChartHitArea } from '../engine/chart-hit-area'
 import { ChartLegend } from '../engine/chart-legend/legend'
 import { resolveLegend } from '../engine/chart-legend/schema'
 import { ChartMarksLayer } from '../engine/chart-marks/layer'
-import { POINT_UNPOP } from '../engine/chart-motion'
 import type { PlotRect } from '../engine/chart-orientation'
 import { snapTargets } from '../engine/chart-snap'
 import { type ChartTooltipTrigger, resolveTooltip } from '../engine/chart-tooltip'
@@ -318,8 +317,9 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	)
 
 	// A hidden series keeps its place in the scales while its discs pop out. The
-	// legend and the emphasis read `hidden` at once.
-	const laid = useLaidOutHidden(hidden, animate, POINT_UNPOP.duration)
+	// legend and the emphasis read `hidden` at once. The discs change in place,
+	// with no generation.
+	const { laid, land } = useLaidOutHidden(hidden, animate)
 
 	const visible = useMemo(() => metas.filter((meta) => !laid.has(meta.index)), [metas, laid])
 
@@ -535,7 +535,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 			)}
 
 			<ChartMarksLayer animate={animate}>
-				<ScatterChartMarks list={list} animate={animate} hidden={hidden} />
+				<ScatterChartMarks list={list} animate={animate} hidden={hidden} onExitComplete={land} />
 			</ChartMarksLayer>
 
 			<ScatterHitLayer

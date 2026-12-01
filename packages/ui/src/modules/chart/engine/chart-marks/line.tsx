@@ -49,6 +49,12 @@ export type ChartLineMarksProps = {
 	 * that the layout still holds plays its exit. The plain lines ignore it.
 	 */
 	hidden?: ReadonlySet<number>
+	/**
+	 * Fires with the series of the layer (the index of each entry of `list`)
+	 * when the exit of each hidden series has played. The plain lines play no
+	 * exit and never call it.
+	 */
+	onExitComplete?: (series: readonly number[]) => void
 }
 
 /** The marker dot's classes: series fill, gaining a stroke in the surface color only where a dot crosses opaque marks. @internal */
@@ -353,6 +359,7 @@ export function ChartLineMarks({
 	texture,
 	plot,
 	hidden,
+	onExitComplete,
 }: ChartLineMarksProps) {
 	const { lit } = useChartMarkEmphasis()
 
@@ -405,8 +412,15 @@ export function ChartLineMarks({
 			{/* Each series is its own presence, so a hidden one plays its exit while the
 			    rest stay. `propagate` passes the exit of a data change through. No
 			    mark animates its layout, so the presence keeps one context value, and
-			    a memoized series does not render again with it. */}
-			<AnimatePresence propagate presenceAffectsLayout={false}>
+			    a memoized series does not render again with it. The presence fires its
+			    exit complete when the last mark of each hidden series has left. */}
+			<AnimatePresence
+				propagate
+				presenceAffectsLayout={false}
+				onExitComplete={
+					onExitComplete && (() => onExitComplete(list.map((series) => series.index)))
+				}
+			>
 				{lineSeriesGroups(
 					list,
 					lit,

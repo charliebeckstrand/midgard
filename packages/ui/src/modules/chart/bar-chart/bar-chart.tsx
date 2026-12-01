@@ -33,7 +33,6 @@ import {
 	ChartBarTrack,
 	ChartBarValueLabels,
 } from '../engine/chart-marks/bar'
-import { BAR_SHRINK } from '../engine/chart-motion'
 import type { ChartOrientation } from '../engine/chart-orientation'
 import type { BandScale, ValueScale } from '../engine/chart-scale'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
@@ -293,7 +292,6 @@ export function BarChart<T>(props: BarChartProps<T>) {
 							orientation,
 						)
 				: undefined,
-		seriesExit: BAR_SHRINK.duration,
 	})
 
 	// Each visible series draws through its own axis's scale and grows from its
@@ -391,6 +389,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			texture={tex}
 			orientation={chart.orientation}
 			hidden={chart.hidden}
+			onExitComplete={chart.landSeries}
 		/>
 	)
 

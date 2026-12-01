@@ -48,6 +48,12 @@ export type ChartBarMarksProps = {
 	 * bars ignore it.
 	 */
 	hidden?: ReadonlySet<number>
+	/**
+	 * Fires with the series of the layer ({@link ChartBarMarksProps.indices})
+	 * when the exit of each hidden series has played. The plain bars play no
+	 * exit and never call it.
+	 */
+	onExitComplete?: (series: readonly number[]) => void
 }
 
 /**
@@ -297,6 +303,7 @@ const AnimatedChartBarMarks = memo(function AnimatedChartBarMarks({
 	texture,
 	orientation = 'vertical',
 	hidden,
+	onExitComplete,
 }: ChartBarMarksProps) {
 	const still = usePrefersReducedMotion()
 
@@ -305,9 +312,14 @@ const AnimatedChartBarMarks = memo(function AnimatedChartBarMarks({
 	// `propagate` passes the exit of a data change, or of a hidden series, on to
 	// each bar. Keyed on the series, not the draw slot: a legend toggle then
 	// leaves each shown series on its own nodes, so no other series replays the
-	// grow.
+	// grow. The presence fires its exit complete when the last bar of each
+	// hidden series has shrunk.
 	return (
-		<AnimatePresence propagate presenceAffectsLayout={false}>
+		<AnimatePresence
+			propagate
+			presenceAffectsLayout={false}
+			onExitComplete={onExitComplete && (() => onExitComplete(indices))}
+		>
 			{marks.map((row, seriesIndex) => {
 				const series = indices[seriesIndex] ?? seriesIndex
 
