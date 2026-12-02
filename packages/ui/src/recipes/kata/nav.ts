@@ -59,8 +59,25 @@ export const k = defineKata(
 					plain: [...border.color.transparent],
 				},
 				slots: {
-					/** The row of items in a `<NavBar>`. While it overflows, the edge with more items behind it fades. */
-					rail: [flex.row, dan.gap.scale.lg, ...rail],
+					/**
+					 * The row of items in a `<NavBar>`. While it overflows, the edge with
+					 * more items behind it fades.
+					 *
+					 * The item that is current at its mount is the initial scroll target
+					 * of the rail: the first layout puts it in the center of the view, so
+					 * the server markup paints with the item in view, and no script
+					 * scrolls. An item near an end of the row stops at that end. The rail
+					 * has no snap type, so a scroll does not snap to an item. Only the
+					 * rail takes the rule, because the rail is the one scroller that the
+					 * nav owns. A `<Nav>` outside a bar scrolls with the page, and a
+					 * target there would scroll the page at the load.
+					 */
+					rail: [
+						flex.row,
+						dan.gap.scale.lg,
+						...rail,
+						'**:data-initial-target:[scroll-initial-target:nearest] **:data-initial-target:snap-center',
+					],
 				},
 			},
 		},

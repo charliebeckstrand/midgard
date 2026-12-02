@@ -31,7 +31,10 @@ export type NavBarProps = NavBarVariants &
 /**
  * Horizontal top-level navigation landmark; establishes an active-indicator
  * scope for its child items. The items scroll in a row inside the frame. While
- * they overflow, the edge with more items behind it fades.
+ * they overflow, the edge with more items behind it fades. The item that is
+ * current at the mount is the initial scroll target of the row
+ * (`scroll-initial-target`): where the browser supports it, the first layout
+ * puts the item in view, so the server markup and the hydrated page agree.
  *
  * @remarks
  * That scope resolves nothing in any valid composition today. The only

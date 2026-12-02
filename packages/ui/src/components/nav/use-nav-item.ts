@@ -2,6 +2,7 @@
 
 import { type MouseEvent, type ReactElement, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
+import { useInitialTarget } from '../../hooks/use-initial-target'
 import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
 import type { CurrentPathMatch } from '../../primitives/current/context'
 import { useCurrentItem } from '../../primitives/current/use-current'
@@ -69,8 +70,11 @@ type NavItemOptions = {
 /**
  * Shared behavior for nav-item components. Resolves the current state from an
  * explicit `current` prop, from the selection binding via `value`, or from the
- * path binding via `href`. It also
- * scrolls the active item into view. It composes the click handler from the user `onClick`, the selection change, and
+ * path binding via `href`. It marks the item that is current at its mount as
+ * the initial scroll target (`scroll-initial-target`), and the kata of the
+ * scroller puts that item in view at the first layout. No script scrolls at the
+ * mount. An item that becomes current later scrolls into view on the block axis.
+ * It composes the click handler from the user `onClick`, the selection change, and
  * the offcanvas close. A `preventDefault()` in the user `onClick` cancels the
  * offcanvas close, and does not cancel the selection change (CONVENTIONS §3.9).
  * A Ctrl, Meta, or Alt click on a link does neither, because the chord is for
@@ -79,7 +83,8 @@ type NavItemOptions = {
  * Only the wiring lives here; each consuming component owns its own markup,
  * slot names, classes, and icon sizing.
  *
- * @returns The scroll-target `ref`, resolved `current`, the `aria-current`
+ * @returns The scroll-target `ref`, resolved `current`, whether the item is the
+ * initial scroll target, the `aria-current`
  * token (`'page'` on a link, `'true'` on a button), the active indicator
  * handle, and the composed `handleClick`.
  *
@@ -105,12 +110,18 @@ export function useNavItem({
 	const onPath = useCurrentPathMatch(href, match)
 	const isCurrent = current ?? (value === undefined ? onPath : item.current)
 
-	// Scroll once per becoming-current edge, tracked in a ref. The effect also
-	// re-fires without an edge: StrictMode's dev double-invoke replays layout
-	// effects for fibers that merely moved (keyed list reorders), and scrolling
-	// there yanks the scroller to the current item. The ref persists through
-	// those replays but resets on a true remount, keeping deep-link scroll.
-	const scrolledRef = useRef(false)
+	// The item that is current at its mount is the initial scroll target, so the
+	// first layout puts it in view with no script.
+	const initialTarget = useInitialTarget(isCurrent)
+
+	// Scroll once per becoming-current edge after the mount, tracked in a ref. The
+	// ref starts at the current state of the mount, so the mount does not scroll:
+	// CSS places that item, and a browser with no `scroll-initial-target` leaves
+	// the scroller at its start. The effect also re-fires without an edge:
+	// StrictMode's dev double-invoke replays layout effects for fibers that merely
+	// moved (keyed list reorders), and scrolling there yanks the scroller to the
+	// current item. The ref persists through those replays.
+	const scrolledRef = useRef(isCurrent)
 
 	useLayoutEffect(() => {
 		if (!isCurrent) {
@@ -148,5 +159,5 @@ export function useNavItem({
 
 	const ariaCurrent: 'page' | 'true' | undefined = isCurrent ? currentKind : undefined
 
-	return { ref, current: isCurrent, ariaCurrent, indicator, handleClick }
+	return { ref, current: isCurrent, initialTarget, ariaCurrent, indicator, handleClick }
 }

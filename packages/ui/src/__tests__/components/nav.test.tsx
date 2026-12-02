@@ -5,7 +5,7 @@ import { Nav, NavBar, NavContent, NavContents, NavItem, NavList } from '../../co
 import { Density } from '../../primitives/density/context'
 import { OffcanvasContext } from '../../primitives/offcanvas'
 import { LocaleProvider } from '../../providers/locale'
-import { bySlot, fireEvent, readDensityStep, renderUI, screen } from '../helpers'
+import { allBySlot, bySlot, fireEvent, readDensityStep, renderUI, screen } from '../helpers'
 
 describe('Nav', () => {
 	it('renders with data-slot="nav"', () => {
@@ -71,6 +71,19 @@ describe('NavList', () => {
 	})
 })
 
+/** A nav of three items, with `current` as the current item. */
+const navItems = (current: string) => (
+	<Nav>
+		<NavList>
+			{['Home', 'Settings', 'Help'].map((name) => (
+				<NavItem key={name} current={name === current}>
+					{name}
+				</NavItem>
+			))}
+		</NavList>
+	</Nav>
+)
+
 describe('NavItem', () => {
 	it('keeps its type, current marker and anchor when a consumer supplies them', () => {
 		const { container } = renderUI(
@@ -108,6 +121,26 @@ describe('NavItem', () => {
 		expect(inner?.tagName).toBe('A')
 
 		expect(inner).not.toHaveAttribute('type')
+	})
+
+	it('makes only the item that is current at its mount the initial scroll target', () => {
+		const { container, rerender } = renderUI(navItems('Settings'))
+
+		const targets = () =>
+			allBySlot(container, 'nav-item-inner').map((item) => item.hasAttribute('data-initial-target'))
+
+		expect(targets()).toEqual([false, true, false])
+
+		// A selection is not a mount, so no item is a target, and a browser that
+		// applies a new target again does not scroll the row.
+		rerender(navItems('Help'))
+
+		expect(targets()).toEqual([false, false, false])
+
+		// The item that was current at its mount does not take the target again.
+		rerender(navItems('Settings'))
+
+		expect(targets()).toEqual([false, false, false])
 	})
 
 	it('renders as a button by default', () => {
