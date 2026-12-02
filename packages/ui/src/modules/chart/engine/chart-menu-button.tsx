@@ -30,9 +30,10 @@ export type ChartMenuButtonProps = {
  *
  * Inside a `HeaderActions` that is not `slotted`, such as a dashboard tile at
  * rest with no `widgetActions`, a View data button comes before the menu
- * button. This occurs on each pointer, when the menu has the View data entry. It shows also when the menu
- * button is off. When the menu button shows and the menu has the Fullscreen
- * entry, the row carries `data-own-fullscreen`, as in the header row of a box.
+ * button. This occurs on each pointer, when the menu has the View data entry.
+ * It shows also when the menu button is off. When the menu button shows and
+ * the menu has the Fullscreen entry, the row carries `data-own-fullscreen`, as
+ * in the header row of a box.
  *
  * A chart that draws no inline header puts the buttons in the top end corner of
  * the chart instead: the heatmap, the choropleth, a chart with `heading` off, a

@@ -140,8 +140,7 @@ const line = 'block min-w-0 truncate'
 
 /**
  * The title row of the expand dialog. It is the bar of a tile: the lead with
- * the title and the hint button, then the action row with the controls of the
- * widget. It cancels the pad of each bare icon button and the touch gap, as
+ * the title and the hint button, then the controls of the widget. It cancels the pad of each bare icon button and the touch gap, as
  * the header of a tile does. The description of the dialog is outside the row.
  */
 const expandedTitle = [...bar, touch.flush.x, dan.space.dashboard.bare]
