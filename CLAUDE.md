@@ -87,8 +87,8 @@ Leave the full suites, the builds, and the browser suite to the CI of the pull r
 For a refactor, also compare the docs app with main.
 The [`attest`](.claude/skills/attest/SKILL.md) skill gives the procedure and its scripts.
 
-3.10 Before you open a pull request, review the diff against `main` with the procedure that follows.
-Run the `code-review` skill at the `high` level with `--max-findings all`.
+3.10 Before you open a pull request, fetch `main` and review the diff against `origin/main`, because a local `main` can be old.
+Run the `code-review` skill at the `high` level with `--max-findings all` on `origin/main...HEAD`.
 Then review the diff, the title, and the description against [`.claude/review.md`](.claude/review.md).
 Fix each finding, or reject it under §1.5 and give the reason in the description.
 The review is done when no finding is open.
