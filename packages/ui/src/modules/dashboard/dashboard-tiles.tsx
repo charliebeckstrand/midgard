@@ -94,7 +94,7 @@ export type DashboardTilesProps = {
  * `Dashboard`, beside any JSX tiles.
  *
  * The kind gives the tile its `ratio`, its `minWidth`, its `fitContent`, its
- * `defaultSize`, and its `minSize` and `maxSize`. The spec tile gives the title and the description,
+ * `defaultSize`, its `minSize` and `maxSize`, and its `headerActionsFallback`. The spec tile gives the title and the description,
  * and its own `defaultSize` replaces the one of the kind. The provider `mount`
  * applies to each tile. A kind that no widget claims keeps its tile, and the
  * content box states the gap.
@@ -263,6 +263,7 @@ const DashboardSpecTileView = memo(function DashboardSpecTileView({
 				title={tile.title}
 				description={tile.description}
 				actions={actions && <DashboardSpecTileActions actions={actions} tile={tile} />}
+				headerActionsFallback={widget?.headerActionsFallback?.(tile)}
 				ratio={widget?.ratio}
 				// A tile with no widget shows a line of text. It demands no width, so a
 				// narrow saved span never re-packs the board or stops edit mode.

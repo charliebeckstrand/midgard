@@ -13,6 +13,7 @@ import {
 	MenuText,
 	MenuTrigger,
 } from 'ui/menu'
+import { ChartHeaderActionsFallback } from 'ui/modules/chart'
 import {
 	addSpecTile,
 	Dashboard,
@@ -55,6 +56,9 @@ import {
 const widgets: Readonly<Record<string, DashboardWidget>> = {
 	kpi: {
 		render: (tile) => <Kpi {...(tile.options as KpiProps)} />,
+		headerActionsFallback: (tile) => (
+			<ChartHeaderActionsFallback chart={<Kpi {...(tile.options as KpiProps)} />} />
+		),
 		minWidth: 260,
 		fitContent: true,
 		defaultSize: { w: 8, h: 20 },
@@ -62,6 +66,7 @@ const widgets: Readonly<Record<string, DashboardWidget>> = {
 	},
 	units: {
 		render: () => <Units />,
+		headerActionsFallback: () => <ChartHeaderActionsFallback chart={<Units />} />,
 		minWidth: 260,
 		fitContent: true,
 		defaultSize: { w: 8, h: 20 },
@@ -69,11 +74,24 @@ const widgets: Readonly<Record<string, DashboardWidget>> = {
 	},
 	bars: {
 		render: (tile) => <RevenueBars {...(tile.options as RevenueBarsProps)} />,
+		headerActionsFallback: (tile) => (
+			<ChartHeaderActionsFallback chart={<RevenueBars {...(tile.options as RevenueBarsProps)} />} />
+		),
 		ratio: 16 / 9,
 		defaultSize: { w: 12 },
 	},
-	mix: { render: () => <ProductMix />, ratio: 16 / 9, defaultSize: { w: 12 } },
-	trend: { render: () => <Trend />, defaultSize: { w: 24, h: 36 }, minSize: { h: 20 } },
+	mix: {
+		render: () => <ProductMix />,
+		headerActionsFallback: () => <ChartHeaderActionsFallback chart={<ProductMix />} />,
+		ratio: 16 / 9,
+		defaultSize: { w: 12 },
+	},
+	trend: {
+		render: () => <Trend />,
+		headerActionsFallback: () => <ChartHeaderActionsFallback chart={<Trend />} />,
+		defaultSize: { w: 24, h: 36 },
+		minSize: { h: 20 },
+	},
 	orders: {
 		render: () => <Orders />,
 		minWidth: 480,

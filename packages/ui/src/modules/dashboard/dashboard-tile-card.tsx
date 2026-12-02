@@ -32,6 +32,8 @@ export type DashboardTileCardProps = {
 	description?: ReactNode
 	/** The app controls in the header row, after the title. */
 	actions?: ReactNode
+	/** What the slot of the widget shows until the widget puts its controls in it. */
+	headerActionsFallback?: ReactNode
 	/** Whether the tile draws a header row. */
 	hasHeader: boolean
 	/** Whether the gestures of the board are live. */
@@ -81,6 +83,7 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 	title,
 	description,
 	actions,
+	headerActionsFallback,
 	hasHeader,
 	editable,
 	movable,
@@ -175,7 +178,7 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 						description={description}
 						actions={actions}
 						clear={<DashboardTileClear id={id} label={label} onClear={onClear} />}
-						widget={slotted ? <HeaderActionsSlot /> : null}
+						widget={slotted ? <HeaderActionsSlot>{headerActionsFallback}</HeaderActionsSlot> : null}
 						handle={handle}
 						shell={shell}
 						editing={editable}

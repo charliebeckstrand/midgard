@@ -97,6 +97,27 @@ describe('DashboardTiles', () => {
 		expect(html).toContain('Revenue whole')
 	})
 
+	it('draws the header actions fallback of the kind in the server render', () => {
+		const widgets: Readonly<Record<string, DashboardWidget>> = {
+			metric: {
+				...WIDGETS.metric,
+				render: () => <p>Chart</p>,
+				headerActionsFallback: (tile) => <button type="button">{`Menu for ${tile.id}`}</button>,
+			},
+		}
+
+		const html = renderToString(
+			<DashboardWidgetProvider widgets={widgets}>
+				<Dashboard aria-label="Sales" layout={{ defaultValue: LAYOUT }}>
+					<DashboardTiles tiles={TILES.slice(0, 1)} />
+				</Dashboard>
+			</DashboardWidgetProvider>,
+		)
+
+		// The widget puts its controls in the slot only after the mount.
+		expect(html).toMatch(/data-slot="header-actions-fallback".*Menu for revenue/)
+	})
+
 	it('gives a new tile the default size of its kind', () => {
 		const { container } = renderUI(
 			<Board tiles={[...TILES, { id: 'added', widget: 'stat', title: 'Added' }]} />,

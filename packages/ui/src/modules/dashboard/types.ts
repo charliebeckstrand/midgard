@@ -143,6 +143,13 @@ export type DashboardWidget = Pick<
 > & {
 	/** Draws the content of each tile of this kind. */
 	render: DashboardWidgetRenderer
+	/**
+	 * Draws the `headerActionsFallback` of each tile of this kind: what the
+	 * header row shows in place of the controls of the widget until the widget
+	 * puts them there. For a chart, return a `ChartHeaderActionsFallback` of the
+	 * element that `render` returns.
+	 */
+	headerActionsFallback?: DashboardWidgetRenderer
 }
 
 /**

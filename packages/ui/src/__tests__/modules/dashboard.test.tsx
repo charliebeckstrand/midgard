@@ -250,6 +250,29 @@ describe('Dashboard', () => {
 		expect(screen.queryByRole('button', { name: 'Revenue menu' })).toBeNull()
 	})
 
+	it('draws the header actions fallback in the slot of the server render', () => {
+		const container = attach(
+			serverMarkup(
+				<Dashboard aria-label="Sales" layout={{ defaultValue: SALES_LAYOUT }}>
+					<DashboardTile
+						id="a"
+						title="Revenue"
+						headerActionsFallback={<button type="button">Revenue menu</button>}
+					>
+						<p>Chart</p>
+					</DashboardTile>
+				</Dashboard>,
+			),
+		)
+
+		const slot = bySlot(container, 'header-actions')
+
+		// The widget puts its controls in the slot only after the mount.
+		expect(
+			within(slot as HTMLElement).getByRole('button', { name: 'Revenue menu' }),
+		).toBeInTheDocument()
+	})
+
 	it('keeps the expanded copy of the widget out of the header row of the tile', () => {
 		function Widget() {
 			const host = useHeaderActions()

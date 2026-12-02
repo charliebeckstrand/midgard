@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Badge } from 'ui/badge'
 import { Button } from 'ui/button'
+import { ChartHeaderActionsFallback } from 'ui/modules/chart'
 import {
 	Dashboard,
 	type DashboardLayoutItem,
@@ -44,6 +45,7 @@ const tiles = (
 			title="Revenue by region"
 			description={<FilterHint mark="bar" />}
 			ratio={16 / 9}
+			headerActionsFallback={<ChartHeaderActionsFallback chart={<RevenueBars by="region" />} />}
 		>
 			<RevenueBars by="region" />
 		</DashboardTile>
@@ -53,16 +55,37 @@ const tiles = (
 			title="Product mix"
 			description={<FilterHint mark="slice" />}
 			ratio={16 / 9}
+			headerActionsFallback={<ChartHeaderActionsFallback chart={<ProductMix />} />}
 		>
 			<ProductMix />
 		</DashboardTile>
-		<DashboardTile id="units" title="Units sold" minWidth={260} fitContent>
+		<DashboardTile
+			id="units"
+			title="Units sold"
+			minWidth={260}
+			fitContent
+			headerActionsFallback={<ChartHeaderActionsFallback chart={<Units />} />}
+		>
 			<Units />
 		</DashboardTile>
-		<DashboardTile id="units-trend" expandable title="Monthly units" minWidth={260} fitContent>
+		<DashboardTile
+			id="units-trend"
+			expandable
+			title="Monthly units"
+			minWidth={260}
+			fitContent
+			headerActionsFallback={<ChartHeaderActionsFallback chart={<Kpi value="units" />} />}
+		>
 			<Kpi value="units" />
 		</DashboardTile>
-		<DashboardTile id="revenue-trend" expandable title="Monthly revenue" minWidth={260} fitContent>
+		<DashboardTile
+			id="revenue-trend"
+			expandable
+			title="Monthly revenue"
+			minWidth={260}
+			fitContent
+			headerActionsFallback={<ChartHeaderActionsFallback chart={<Kpi value="revenue" />} />}
+		>
 			<Kpi value="revenue" />
 		</DashboardTile>
 		<DashboardTile
@@ -74,6 +97,7 @@ const tiles = (
 					Live
 				</Badge>
 			}
+			headerActionsFallback={<ChartHeaderActionsFallback chart={<Trend />} />}
 		>
 			<Trend />
 		</DashboardTile>
