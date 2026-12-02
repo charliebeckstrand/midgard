@@ -9,6 +9,15 @@ import { readoutCell, readoutRow } from '../engine/chart-series'
 import type { ChartItemClick, ChartPress, ChartReadout } from '../engine/types'
 import type { SectorLabels } from './sector-chart'
 
+/**
+ * The default ratio of a pie or a donut with a side legend and no callouts.
+ * The figure holds it, and the pie and the legend share its box, as a
+ * cartesian chart and its legend do.
+ *
+ * @internal
+ */
+export const SIDE_LEGEND_ASPECT_RATIO: ChartAspectRatio = '16/9'
+
 /** Defaults both label switches off. @internal */
 export function resolveLabels(labels: SectorLabels | undefined): Required<SectorLabels> {
 	return { segment: labels?.segment ?? false, callouts: labels?.callouts ?? false }
