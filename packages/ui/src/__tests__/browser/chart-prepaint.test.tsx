@@ -327,6 +327,50 @@ function difference(a: ImageData, b: ImageData): number {
 	return ink === 0 ? 0 : changed / ink
 }
 
+/**
+ * The pixels that {@link difference} counts as changed: their box, and a
+ * sample of them with the color before and after, so that a failure shows
+ * which ink moved.
+ */
+function changedPixels(a: ImageData, b: ImageData): string {
+	const changed: number[] = []
+
+	for (let i = 0; i < a.data.length; i += 4) {
+		if (!inked(a.data, i) && !inked(b.data, i)) continue
+
+		const delta = Math.max(
+			...[0, 1, 2].map((offset) =>
+				Math.abs(channel(a.data, i + offset) - channel(b.data, i + offset)),
+			),
+		)
+
+		if (delta > CHANNEL_TOLERANCE) changed.push(i / 4)
+	}
+
+	if (changed.length === 0) return 'no changed pixels'
+
+	const xs = changed.map((pixel) => pixel % a.width)
+
+	const ys = changed.map((pixel) => Math.floor(pixel / a.width))
+
+	const color = (data: Uint8ClampedArray, pixel: number) =>
+		[0, 1, 2].map((offset) => channel(data, pixel * 4 + offset)).join(',')
+
+	const step = Math.max(1, Math.floor(changed.length / 12))
+
+	const sample = changed
+		.filter((_, index) => index % step === 0)
+		.map(
+			(pixel) =>
+				`${pixel % a.width},${Math.floor(pixel / a.width)} ${color(a.data, pixel)} > ${color(b.data, pixel)}`,
+		)
+
+	return [
+		`${changed.length} changed in x ${Math.min(...xs)}..${Math.max(...xs)}, y ${Math.min(...ys)}..${Math.max(...ys)}`,
+		...sample,
+	].join('\n')
+}
+
 /** The text slots of the plot whose place a failure names. */
 const TEXT_SLOTS = [
 	'chart-value-label',
@@ -418,7 +462,10 @@ describe('chart prepaint (real browser)', () => {
 		async ({ chart, width }, { signal }) => {
 			const { before, after, layout } = await drawings(chart, width, signal)
 
-			expect(difference(before, after), layout).toBeLessThan(CHANGED_SHARE)
+			expect(
+				difference(before, after),
+				`${layout}\n-- pixels --\n${changedPixels(before, after)}`,
+			).toBeLessThan(CHANGED_SHARE)
 
 			expect(faintCount(before)).toBeNear(
 				faintCount(after),
