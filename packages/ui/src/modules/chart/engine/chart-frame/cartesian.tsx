@@ -513,8 +513,8 @@ function prepaintNode(
 
 /**
  * The prepaint of a chart, built once for the mount. The step search reads the
- * layout at many widths, so a render that keeps the box at no width, such as a
- * render of a chart in a hidden panel, does not run it again. The server
+ * layout at many widths, so a render before the measure, such as the render of
+ * a legend toggle, does not run it again. The server
  * render and the hydration render each build it from the same props, so the
  * markup agrees.
  *

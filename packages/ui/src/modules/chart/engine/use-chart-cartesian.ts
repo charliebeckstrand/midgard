@@ -683,6 +683,34 @@ function fitBandLabels(layout: CartesianLayout, fit: (text: string) => string): 
 }
 
 /**
+ * Whether a chart lays out its prepaint. A chart that the server drew keeps
+ * its prepaint until its box has a width. The first width ends the prepaint
+ * for the mount, so a box that later goes back to no width, such as a hidden
+ * panel, does not run the step search again. A chart that mounts after
+ * hydration measures before its first paint, so it lays out no prepaint. A box
+ * that does not follow its width, and the horizontal layout, take no prepaint.
+ */
+function usePrepainted({
+	hydrated,
+	frameAt,
+	frameWidth,
+	orientation,
+}: {
+	hydrated: boolean
+	frameAt: FrameAt | null
+	frameWidth: number
+	orientation: ChartOrientation
+}): boolean {
+	const [prepainted, setPrepainted] = useState(
+		() => !hydrated && frameAt !== null && orientation !== 'horizontal',
+	)
+
+	if (prepainted && frameWidth > 0) setPrepainted(false)
+
+	return prepainted
+}
+
+/**
  * A vertical layout at a size that no box has yet, for the prepaint. It is
  * {@link useCartesianLayout} with the table of text widths in place of the
  * measure, which is what the first render of the hook reads.
@@ -983,11 +1011,7 @@ export function useChartCartesian<T>(
 	// of the browser can write different text (see `resolveCategories`).
 	const hydrated = useHydrated()
 
-	// A chart that the server drew keeps its prepaint until its box has a width.
-	// A chart that mounts after hydration measures before its first paint, so it
-	// lays out no prepaint. A box that does not follow its width, and the
-	// horizontal layout, take no prepaint.
-	const [prepainted] = useState(() => !hydrated && frameAt !== null && orientation !== 'horizontal')
+	const prepainted = usePrepainted({ hydrated, frameAt, frameWidth, orientation })
 
 	const dates = useMemo(
 		() => (hydrated ? { locale, timeZone } : null),
