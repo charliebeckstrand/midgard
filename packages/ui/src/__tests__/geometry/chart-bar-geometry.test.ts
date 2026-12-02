@@ -338,6 +338,19 @@ describe('stackedBarMarks', () => {
 		expect(lower?.[0]?.d).not.toContain('A ')
 	})
 
+	it('shrinks the gaps of a thin segment with its length', () => {
+		// The middle segment is 3 px long, between two gaps of 2 px. Its gaps take
+		// half of its length: 0.75 px at each end.
+		const [, middle] = stackedBarMarks([[40], [3], [30]], band, map)
+
+		expect(middle?.[0]?.d).toBe('M 38 59.25 L 38 57.75 L 62 57.75 L 62 59.25 Z')
+
+		// The hit span keeps the full edges.
+		expect(middle?.[0]?.top).toBe(map(43))
+
+		expect(middle?.[0]?.bottom).toBe(map(40))
+	})
+
 	it('takes no segment for a null, zero, or negative value', () => {
 		const [row] = stackedBarMarks(
 			[[null, 0, -5, 20]],

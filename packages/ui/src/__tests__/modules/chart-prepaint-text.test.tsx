@@ -45,12 +45,13 @@ function slotCount(element: HTMLElement, slot: string): number {
 }
 
 describe('chart prepaint text', () => {
-	it('draws the bar values', () => {
+	it.for(['vertical', 'horizontal'] as const)('draws the bar values of %s bars', (orientation) => {
 		const drawing = prepaint(
 			<BarChart
 				aria-label="Bars"
 				data={DATA.slice(0, 4)}
 				series={[FIRST]}
+				orientation={orientation}
 				labels={{ values: true }}
 			/>,
 		)

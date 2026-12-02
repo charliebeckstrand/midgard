@@ -8,7 +8,7 @@
  */
 
 import type { ChartCartesianAxesOptions } from '../chart-axes/schema'
-import { TICK_CHAR_WIDTH } from '../chart-constants'
+import { GUTTER_LABEL_ROOM, LABEL_CHAR_WIDTH, TICK_CHAR_WIDTH } from '../chart-constants'
 import {
 	type BandLabel,
 	bandLabelRoom,
@@ -225,13 +225,22 @@ export function fitBandLabels<L extends CartesianLayout>(
 }
 
 /**
- * The drawing of a vertical chart at a box that no element has yet, for the
- * prepaint. The table of text widths takes the place of the measure, which is
- * what the first render of the measured chart reads.
+ * The drawing of a chart at a box that no element has yet, for the prepaint.
+ * The table of text widths takes the place of the measure, which is what the
+ * first render of the measured chart reads. A horizontal chart cuts its labels
+ * to its gutter, and a vertical chart cuts them to their room.
  *
  * @internal
  */
 export function tableDrawing(source: CartesianSource, box: CartesianBox): CartesianDrawing {
+	if (source.orientation === 'horizontal') {
+		return cartesianDrawing(
+			source,
+			box,
+			tableTextWidth(TICK_TEXT_STYLE, LABEL_CHAR_WIDTH, GUTTER_LABEL_ROOM),
+		)
+	}
+
 	const drawing = cartesianDrawing(source, box, tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH))
 
 	const room = bandLabelRoom(drawing.bandTicks, box.width)

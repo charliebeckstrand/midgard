@@ -345,7 +345,7 @@ function prepaintMarks(
 	const outside = values.placement === 'outside'
 
 	return {
-		parts: barParts(marks, { paints, indices }),
+		parts: barParts(marks, { paints, indices }, drawing.orientation),
 		text: values.labels.map((label) => {
 			const ink = barLabelInk(paints[label.series], outside)
 
@@ -567,9 +567,9 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			chart={chart}
 			fullscreen={<BarChart {...props} />}
 			marks={marksWithLabels}
-			// The grouped bars of a vertical chart, with no track.
+			// The plain bars, grouped or stacked, with no track.
 			prepaint={
-				stacked || track || grids
+				track || grids
 					? undefined
 					: (drawing) =>
 							prepaintMarks(

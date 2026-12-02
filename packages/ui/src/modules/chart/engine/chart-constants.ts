@@ -16,6 +16,14 @@ export const BAR_END_RADIUS = 4
 /** Surface-color gap between touching marks: adjacent bars, pie slices. @internal */
 export const MARK_GAP = 4
 
+/**
+ * The most of the length of a stacked segment that its gaps can take. A short
+ * segment shrinks its gaps to this share, so it keeps the rest of its length.
+ *
+ * @internal
+ */
+export const SEGMENT_GAP_LIMIT = 0.5
+
 /** Line series stroke width. @internal */
 export const LINE_STROKE_WIDTH = 2
 

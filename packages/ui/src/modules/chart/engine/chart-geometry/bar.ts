@@ -13,6 +13,7 @@ import {
 	BAR_MAX_WIDTH,
 	LABEL_GAP,
 	MARK_GAP,
+	SEGMENT_GAP_LIMIT,
 	TICK_CHAR_WIDTH,
 } from '../chart-constants'
 import { coord } from '../chart-coords'
@@ -38,6 +39,37 @@ export type BarMark = {
 	positive: boolean
 	/** The number of lit cells of a cell bar (`cells` of BarChart). A plain bar has none. */
 	cells?: number
+	/**
+	 * How the drawn path ends along the value axis. A cell bar draws cells, so it
+	 * has none.
+	 */
+	ends?: BarEnds
+}
+
+/**
+ * How the drawn path of a bar ends ({@link BarMark}): whether its data end
+ * rounds, and the gap in px that each end keeps from the segment beside it in a
+ * stack. A thin segment keeps only a share of its gaps ({@link gapShare}).
+ *
+ * @internal
+ */
+export type BarEnds = { rounded: boolean; gap: { base: number; data: number } }
+
+/** The ends of a plain bar: a round data end and no gap. @internal */
+const PLAIN_ENDS: BarEnds = { rounded: true, gap: { base: 0, data: 0 } }
+
+/**
+ * The share of its gaps that a stacked segment keeps, from its full `length`
+ * and the sum of its `gaps`. A segment keeps each whole gap while the gaps take
+ * at most {@link SEGMENT_GAP_LIMIT} of its length. A shorter segment keeps a
+ * share that falls with its length, so a short segment keeps the rest of its
+ * length and the drawing does not jump. The prepaint writes the same rule in
+ * CSS.
+ *
+ * @internal
+ */
+export function gapShare(length: number, gaps: number): number {
+	return gaps === 0 ? 0 : Math.min(1, (length * SEGMENT_GAP_LIMIT) / gaps)
 }
 
 /**
@@ -236,6 +268,7 @@ export function barMarks(
 			return {
 				...barSpanFields(orientation, valuePos, seriesBaseline, c0, c1),
 				d: barPath(orientation, c0, c1, valuePos, seriesBaseline, true),
+				ends: PLAIN_ENDS,
 			}
 		}),
 	)
@@ -271,8 +304,8 @@ type StackedSegment = {
 /**
  * One stacked segment. Its hit span keeps the full running-total range, so the
  * column reads as one contiguous target. Its drawn path insets each shared edge
- * by half {@link MARK_GAP}, for the surface gap. The gap is dropped on a segment
- * too thin to hold it, rather than inverting.
+ * by half {@link MARK_GAP}, for the surface gap. A segment too thin to hold the
+ * gap keeps only a share of it ({@link gapShare}).
  *
  * @internal
  */
@@ -281,22 +314,21 @@ function stackedSegment(orientation: ChartOrientation, segment: StackedSegment):
 
 	const c1 = c0 + thickness
 
-	const gap = MARK_GAP / 2
+	const gap = { base: hasBelow ? MARK_GAP / 2 : 0, data: rounded ? 0 : MARK_GAP / 2 }
 
 	const toward = Math.sign(dataEdge - baseEdge)
 
-	const insetTotal = (hasBelow ? gap : 0) + (rounded ? 0 : gap)
+	const share = gapShare(Math.abs(dataEdge - baseEdge), gap.base + gap.data)
 
-	const fits = Math.abs(dataEdge - baseEdge) > insetTotal + 1
+	const pathBase = baseEdge + toward * gap.base * share
 
-	const pathBase = fits && hasBelow ? baseEdge + toward * gap : baseEdge
-
-	const pathData = fits && !rounded ? dataEdge - toward * gap : dataEdge
+	const pathData = dataEdge - toward * gap.data * share
 
 	// The hit span keeps the full edges (a contiguous column); only the path insets.
 	return {
 		...barSpanFields(orientation, dataEdge, baseEdge, c0, c1),
 		d: barPath(orientation, c0, c1, pathData, pathBase, rounded),
+		ends: { rounded, gap },
 	}
 }
 

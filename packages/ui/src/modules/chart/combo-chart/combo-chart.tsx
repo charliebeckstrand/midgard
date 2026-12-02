@@ -180,7 +180,11 @@ function prepaintMarks(
 	if (!washes || !strokes) return null
 
 	return {
-		parts: [...barParts(bars, { paints: barPaints, indices: barIndices }), ...washes, ...strokes],
+		parts: [
+			...barParts(bars, { paints: barPaints, indices: barIndices }, drawing.orientation),
+			...washes,
+			...strokes,
+		],
 		occupants: barBoxes(bars, barIndices, hidden),
 		lines: [...areas, ...lines],
 	}

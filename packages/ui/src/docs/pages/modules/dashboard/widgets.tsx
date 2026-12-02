@@ -1,4 +1,6 @@
+import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-react'
 import { useMemo } from 'react'
+import { Icon } from 'ui/icon'
 import { BarChart, ChartHeaderActionsFallback, DonutChart, LineChart } from 'ui/modules/chart'
 import { type DashboardScope, useDashboardRows, useDashboardScope } from 'ui/modules/dashboard'
 import { Grid, type GridColumn } from 'ui/modules/grid'
@@ -154,7 +156,7 @@ export function TrendActions() {
 
 export type KpiProps = { value: 'revenue' | 'units' }
 
-const arrows = { up: '↑', down: '↓', neutral: '→' } as const
+const arrows = { up: <ArrowUp />, down: <ArrowDown />, neutral: <ArrowRight /> } as const
 
 function kpiChart(value: KpiProps['value'], rows: readonly Sale[]) {
 	return (
@@ -191,8 +193,10 @@ export function Kpi({ value }: KpiProps) {
 
 	const total = latest ? formatNumber(latest.total, value === 'revenue' ? dollars : undefined) : '–'
 
-	const percent = formatNumber(Math.abs(change), {
+	// A change shows its sign, and no sign when it is zero.
+	const percent = formatNumber(change, {
 		style: 'percent',
+		signDisplay: 'exceptZero',
 		minimumFractionDigits: 1,
 		maximumFractionDigits: 1,
 	})
@@ -203,7 +207,8 @@ export function Kpi({ value }: KpiProps) {
 				<Flex align="baseline" gap="sm" wrap>
 					<StatValue size="sm">{total}</StatValue>
 					<StatDelta trend={trend}>
-						{arrows[trend]} {percent} vs {prev?.key ?? 'last month'}
+						<Icon icon={arrows[trend]} size="xs" />
+						{percent} vs {prev?.key ?? 'last month'}
 					</StatDelta>
 				</Flex>
 			</Stat>
