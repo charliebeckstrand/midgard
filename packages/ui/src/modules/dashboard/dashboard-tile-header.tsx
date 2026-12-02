@@ -74,92 +74,6 @@ function useKeyboardFocusWithin(scope: RefObject<HTMLElement | null>, enabled: b
 	return focused && !dismissed
 }
 
-/** Props for {@link DashboardTileHeading}. @internal */
-type DashboardTileHeadingProps = {
-	/** The id of the title element, which names the tile. */
-	titleId: string
-	/** The heading of the tile. */
-	title?: string
-	/** The muted line under the title. */
-	description?: ReactNode
-	/** The name of the tile, for the guard of the description. */
-	label: string
-	/** The tile shell. A keyboard focus in it shows the reveal. */
-	shell: RefObject<HTMLElement | null>
-	/** Edit mode is on, so the tooltip stays closed. */
-	editing: boolean
-	/** Receives each error that the guard of the description catches. */
-	onError: (error: unknown) => void
-}
-
-/**
- * The title block of a tile: the title, a level 3 heading, over the
- * description. Each line is clipped to one line. While a line truncates, a hover of the block and a keyboard focus in the tile show
- * the text of each line that truncates in a tooltip (WCAG 1.4.10). The title is
- * not focusable, so the keyboard reaches it through the controls and the
- * widget of the tile. This is the reveal of the chart header and the grid
- * header. The title names the tile, so the tooltip adds no description.
- *
- * @remarks In edit mode the tooltip stays closed.
- * @internal
- */
-function DashboardTileHeading({
-	titleId,
-	title,
-	description,
-	label,
-	shell,
-	editing,
-	onError,
-}: DashboardTileHeadingProps) {
-	const slots = k()
-
-	// The tile arms the measure of each line: a hover of the block is in the tile,
-	// and the keyboard focus that shows the reveal is on a control of the tile.
-	const [titleRef, titleCut] = useTruncation<HTMLHeadingElement>({ armRef: shell })
-
-	const [descriptionRef, descriptionCut] = useTruncation<HTMLParagraphElement>({ armRef: shell })
-
-	const enabled = (titleCut || descriptionCut) && !editing
-
-	const held = useKeyboardFocusWithin(shell, enabled)
-
-	const hasDescription = hasContent(description)
-
-	return (
-		<Tooltip echo disabled={!enabled} open={held}>
-			<TooltipTrigger>
-				<div className={slots.heading}>
-					{title !== undefined && (
-						<CardTitle ref={titleRef} id={titleId} level={3} className="truncate">
-							{title}
-						</CardTitle>
-					)}
-
-					{hasDescription && (
-						<DashboardTileGuard label={label} onError={onError}>
-							<CardDescription ref={descriptionRef} className="truncate">
-								{description}
-							</CardDescription>
-						</DashboardTileGuard>
-					)}
-				</div>
-			</TooltipTrigger>
-
-			<TooltipContent>
-				{titleCut && <span className="block">{title}</span>}
-
-				{/* The copy of the description renders outside the guard of the row, so it takes a guard of its own. */}
-				{descriptionCut && hasDescription && (
-					<DashboardTileGuard label={label} onError={onError}>
-						<span className="block">{description}</span>
-					</DashboardTileGuard>
-				)}
-			</TooltipContent>
-		</Tooltip>
-	)
-}
-
 /** Props for {@link DashboardTileHeader}. @internal */
 export type DashboardTileHeaderProps = {
 	/** The name of the tile. */
@@ -168,11 +82,11 @@ export type DashboardTileHeaderProps = {
 	titleId: string
 	/** The heading of the tile. */
 	title?: string
-	/** The muted line under the title. */
+	/** The muted line under the bar. */
 	description?: ReactNode
-	/** The text of the tooltip of the hint button, after the title block. */
+	/** The text of the tooltip of the hint button, after the title. */
 	hint?: ReactNode
-	/** The app controls, after the title block and the hint button. */
+	/** The app controls, after the title and the hint button. */
 	actions?: ReactNode
 	/** The control that clears the selection of the tile, before the actions. */
 	clear?: ReactNode
@@ -180,25 +94,36 @@ export type DashboardTileHeaderProps = {
 	widget?: ReactNode
 	/** The drag grip in edit mode, or `null`. */
 	handle: ReactNode
-	/** The standard controls of the tile, at the far end of the row. */
+	/** The standard controls of the tile, at the far end of the bar. */
 	controls?: ReactNode
-	/** The tile shell. A keyboard focus in it shows the truncation reveal of the title block. */
+	/** The tile shell. A keyboard focus in it shows the truncation reveal. */
 	shell: RefObject<HTMLElement | null>
-	/** Edit mode is on, so the title block shows no tooltip. */
+	/** Edit mode is on, so the truncation reveal stays closed. */
 	editing: boolean
-	/** Receives each error that a guard of the row catches. */
+	/** Receives each error that a guard of the header catches. */
 	onError: (error: unknown) => void
 }
 
 /**
- * The header row of a tile: the drag grip, the title block, the hint button,
- * the actions, the controls of the widget, and the standard controls. The standard controls
- * come last, so the expand control is at the far end of the row.
- * The grip enters and leaves with edit mode on the same row. The content box
- * therefore keeps its height, and a widget never re-lays out on the switch.
+ * The header of a tile. The bar holds the drag grip, the title, the hint
+ * button, the actions, the controls of the widget, and the standard controls.
+ * The standard controls come last, so the expand control is at the far end of
+ * the bar. The description goes under the bar, so each control centers on the
+ * line of the title. The grip enters and leaves with edit mode in the same bar.
+ * The content box therefore keeps its height, and a widget never re-lays out on
+ * the switch.
  *
- * The row is outside the boundaries of the content box. The description and the
- * actions of the app therefore each get a guard. A throw in one does not reach the board.
+ * The title and the description each clip to one line. While a line truncates,
+ * a hover of either line, and a keyboard focus in the tile, show the text of
+ * each line that truncates in a tooltip (WCAG 1.4.10). The keyboard reveal
+ * opens on the first line. The title is not focusable, so the keyboard reaches
+ * it through the controls and the widget of the tile. This is the reveal of the
+ * chart header and the grid header. The title names the tile, so the tooltip
+ * adds no description. In edit mode the reveal stays closed.
+ *
+ * The header is outside the boundaries of the content box. The description, the
+ * hint, and the actions of the app therefore each get a guard. A throw in one
+ * does not reach the board.
  *
  * @internal
  */
@@ -219,37 +144,84 @@ export function DashboardTileHeader({
 }: DashboardTileHeaderProps) {
 	const slots = k()
 
+	// The tile arms the measure of each line: a hover of a line is in the tile,
+	// and the keyboard focus that shows the reveal is on a control of the tile.
+	const [titleRef, titleCut] = useTruncation<HTMLHeadingElement>({ armRef: shell })
+
+	const [descriptionRef, descriptionCut] = useTruncation<HTMLParagraphElement>({ armRef: shell })
+
+	const enabled = (titleCut || descriptionCut) && !editing
+
+	const held = useKeyboardFocusWithin(shell, enabled)
+
+	const hasTitle = title !== undefined
+
+	const hasDescription = hasContent(description)
+
+	// The text of each line that truncates. Each line shows all of it, so a hover
+	// of either line reads the whole header.
+	const reveal = (
+		<TooltipContent>
+			{titleCut && <span className="block">{title}</span>}
+
+			{/* The copy of the description renders outside the guard of the line, so it takes a guard of its own. */}
+			{descriptionCut && hasDescription && (
+				<DashboardTileGuard label={label} onError={onError}>
+					<span className="block">{description}</span>
+				</DashboardTileGuard>
+			)}
+		</TooltipContent>
+	)
+
 	return (
 		<div data-slot="card-header" className={slots.header}>
-			{handle}
+			<div className={slots.bar}>
+				{handle}
 
-			<div className={slots.lead}>
-				<DashboardTileHeading
-					titleId={titleId}
-					title={title}
-					description={description}
-					label={label}
-					shell={shell}
-					editing={editing}
-					onError={onError}
-				/>
+				<div className={slots.lead}>
+					{hasTitle && (
+						<Tooltip echo disabled={!enabled} open={held}>
+							<TooltipTrigger>
+								<CardTitle ref={titleRef} id={titleId} level={3} className={slots.line}>
+									{title}
+								</CardTitle>
+							</TooltipTrigger>
 
-				{hasContent(hint) && <DashboardTileHint label={label} hint={hint} onError={onError} />}
+							{reveal}
+						</Tooltip>
+					)}
+
+					{hasContent(hint) && <DashboardTileHint label={label} hint={hint} onError={onError} />}
+				</div>
+
+				<div data-slot="dashboard-tile-actions" className={slots.actions}>
+					{clear}
+
+					{hasContent(actions) && (
+						<DashboardTileGuard label={label} onError={onError}>
+							{actions}
+						</DashboardTileGuard>
+					)}
+				</div>
+
+				{widget}
+
+				{controls}
 			</div>
 
-			<div data-slot="dashboard-tile-actions" className={slots.actions}>
-				{clear}
+			{hasDescription && (
+				<DashboardTileGuard label={label} onError={onError}>
+					<Tooltip echo disabled={!enabled} open={!hasTitle && held}>
+						<TooltipTrigger>
+							<CardDescription ref={descriptionRef} className={slots.line}>
+								{description}
+							</CardDescription>
+						</TooltipTrigger>
 
-				{hasContent(actions) && (
-					<DashboardTileGuard label={label} onError={onError}>
-						{actions}
-					</DashboardTileGuard>
-				)}
-			</div>
-
-			{widget}
-
-			{controls}
+						{reveal}
+					</Tooltip>
+				</DashboardTileGuard>
+			)}
 		</div>
 	)
 }

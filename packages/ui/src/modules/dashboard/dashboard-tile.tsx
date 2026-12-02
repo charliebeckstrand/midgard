@@ -84,8 +84,7 @@ export type DashboardTileProps = {
 	 * the title shows it in a tooltip, on the board and in the expand dialog. A
 	 * hover opens the tooltip on a device with a mouse, and a tap opens it on a
 	 * touch screen. A keyboard focus opens it on each device. When the title
-	 * truncates, the button stays next to its end. With a `description`, the
-	 * button stays on the line of the title, after the longer of the two lines.
+	 * truncates, the button stays next to its end.
 	 *
 	 * @remarks
 	 * The hint has its own error boundary and Suspense boundary, as the

@@ -83,34 +83,31 @@ const card = {
 }
 
 /**
- * The header row: the grip, the title block, the actions, the controls of the
- * widget, and the standard controls of the tile. It pads its bottom edge as a
- * card header does, so the content keeps a gap below the title.
+ * The header of a tile: the bar, then the description under it. It pads its
+ * bottom edge as a card header does, so the content keeps a gap below it.
  *
  * A widget with a fullscreen view of its own, such as a chart with its menu
- * button, marks its controls in the row `data-own-fullscreen`. On a coarse
- * pointer, the row then hides the expand control of the tile, so the tile shows
- * one way to go large. The menu button of a chart shows only on a coarse
+ * button, marks its controls in the bar `data-own-fullscreen`. On a coarse
+ * pointer, the header then hides the expand control of the tile, so the tile
+ * shows one way to go large. The menu button of a chart shows only on a coarse
  * pointer, so on a fine pointer the expand control stays.
  *
  * An icon-only bare button has a pad around its glyph. The pad adds to the gap
- * of the row, so the gap next to a button looks wider than the gap next to a
+ * of the bar, so the gap next to a button looks wider than the gap next to a
  * badge. A negative inline margin at each density step cancels the pad of the
- * button (`kata/button.ts`). Each item of the row then shows the same gap, and
+ * button (`kata/button.ts`). Each item of the bar then shows the same gap, and
  * the hit area of the button stays the same.
  *
- * The gap of the row is twice that negative margin at each density step
+ * The gap of the bar is twice that negative margin at each density step
  * (`dan.gap.dashboard`), so two adjacent icon buttons touch edge to edge. On a
  * coarse pointer, their hit areas then overlap, and the later button takes all
- * of the overlap. The row therefore sets the gap of
+ * of the overlap. The header therefore sets the gap of
  * `TouchTarget` to zero. Each hit area keeps to the width of its button, so
  * adjacent buttons get equal targets that do not overlap. The height keeps
  * the floor.
  */
 const header = [
-	flex.row,
 	'min-w-0',
-	dan.gap.dashboard,
 	dan.space.box.bottom,
 	touch.flush.x,
 	'pointer-coarse:has-data-own-fullscreen:**:data-[slot=dashboard-tile-expand]:hidden',
@@ -118,23 +115,28 @@ const header = [
 ]
 
 /**
- * The lead of the header row: the title block, then the hint button of the
- * tile. It fills the room before the
- * actions. The title block shrinks first, so a long title truncates and the
- * hint button stays next to its end. The items align to the top, so the hint
- * stays on the line of the title when a description adds a second line. The gap
- * is the gap of the header row, because the hint button is a bare icon button
- * with the same negative margin as the buttons of the row.
+ * The bar of the header: the grip, the lead, the actions, the controls of the
+ * widget, and the standard controls of the tile. Each item centers on the line
+ * of the title. A description goes under the bar, so it does not move the
+ * controls off that line.
  */
-const lead = ['flex items-start', 'min-w-0 flex-1', dan.gap.dashboard]
+const bar = [flex.row, 'min-w-0', dan.gap.dashboard]
 
 /**
- * The title block, which shrinks before it pushes the hint and the actions
- * out. Each line in it truncates on its own. It is the trigger of the
- * truncation reveal, so `block` restates its display box over the
- * `inline-flex` of the tooltip trigger, and the lines stay stacked.
+ * The lead of the bar: the title, then the hint button of the tile. It fills
+ * the room before the actions. The title shrinks first, so a long title
+ * truncates and the hint button stays next to its end. The gap is the gap of
+ * the bar, because the hint button is a bare icon button with the same
+ * negative margin as the buttons of the bar.
  */
-const heading = 'block min-w-0'
+const lead = [flex.row, 'min-w-0 flex-1', dan.gap.dashboard]
+
+/**
+ * A line of the header: the title or the description. It truncates on its
+ * own. It is the trigger of the truncation reveal, so `block` restates its
+ * display box over the `inline-flex` of the tooltip trigger.
+ */
+const line = 'block min-w-0 truncate'
 
 /**
  * The title row of the expand dialog: the title, then the hint button. The
@@ -142,12 +144,8 @@ const heading = 'block min-w-0'
  */
 const expandedTitle = [flex.row, dan.gap.dashboard]
 
-/**
- * The box of the hint button. It takes the type of a component title, so `h-lh`
- * gives it the height of the title line, and the button centers on that line.
- * It keeps its size while the title block shrinks.
- */
-const hint = [dan.text.title, 'flex h-lh shrink-0 items-center']
+/** The hint button. It keeps its size while the title shrinks. */
+const hint = 'shrink-0'
 
 /**
  * The action row after the title block. Its gap is the gap of the header row,
@@ -319,8 +317,9 @@ export const k = defineKata(
 			tile,
 			card,
 			header,
+			bar,
 			lead,
-			heading,
+			line,
 			hint,
 			expandedTitle,
 			actions,

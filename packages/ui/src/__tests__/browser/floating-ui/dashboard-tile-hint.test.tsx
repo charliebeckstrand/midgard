@@ -106,12 +106,12 @@ describe('dashboard tile hint (real browser)', () => {
 		).toBeGreaterThan(100)
 	})
 
-	it('centers the hint button on the title line of a tile with a description', async () => {
+	it('keeps the hint button and the controls on the title line of a tile with a description', async () => {
 		const { container } = renderUI(
 			<Board title="Revenue" description="Sales across every store in each region" w={12} />,
 		)
 
-		const title = getSlot(container, 'card-title')
+		const title = getSlot(container, 'card-title').getBoundingClientRect()
 
 		const button = screen.getByRole('button', { name: 'About Revenue' })
 
@@ -119,14 +119,23 @@ describe('dashboard tile hint (real browser)', () => {
 
 		const middle = (box: DOMRect) => box.top + box.height / 2
 
+		const hint = button.getBoundingClientRect()
+
+		const expand = getSlot(container, 'dashboard-tile-expand').getBoundingClientRect()
+
 		const description = getSlot(container, 'card-description').getBoundingClientRect()
 
-		expect(
-			Math.abs(middle(button.getBoundingClientRect()) - middle(title.getBoundingClientRect())),
-		).toBeLessThanOrEqual(1)
+		// The button follows the title, not the longer description.
+		expect(hint.left - title.right).toBeLessThan(16)
 
-		// The button follows the longer line of the title block.
-		expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(description.right)
+		expect(hint.left).toBeLessThan(description.right)
+
+		expect(Math.abs(middle(hint) - middle(title))).toBeLessThanOrEqual(1)
+
+		expect(Math.abs(middle(expand) - middle(title))).toBeLessThanOrEqual(1)
+
+		// The description goes under the bar.
+		expect(description.top).toBeGreaterThanOrEqual(Math.max(hint.bottom, expand.bottom) - 1)
 	})
 
 	it('shows the hint in a tooltip on hover', async () => {
