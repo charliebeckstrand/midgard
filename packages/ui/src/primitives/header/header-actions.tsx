@@ -12,9 +12,11 @@ export type HeaderActionsProps = {
 	 * The header row draws the controls of the widget in the box. The widget then
 	 * draws no copy of its own, and gives the state of its controls to the header
 	 * row with {@link useHeaderActions}. Without it, the widget keeps its
-	 * controls in its own layout. Set it only when the header row renders the
-	 * controls of that widget, such as a `ChartHeaderActions` of the chart: the
-	 * widget cannot see the header row, so it trusts the box.
+	 * controls in its own layout. Set it when the header row renders the
+	 * controls of that widget, such as a `ChartHeaderActions` of the chart. Also
+	 * set it when the box shows no controls of the widget, as a dashboard tile in
+	 * edit mode does. Set it in no other case: the widget cannot see the header
+	 * row, so it trusts the box.
 	 *
 	 * @defaultValue false
 	 */
@@ -23,7 +25,8 @@ export type HeaderActionsProps = {
 
 /**
  * A box with a header row that draws the controls of a widget in the box, such
- * as a dashboard tile. The header row renders the controls itself, so they are
+ * as a dashboard tile. The box can also show no controls of the widget, as a
+ * tile in edit mode does. The header row renders the controls itself, so they are
  * in the server render, and the widget gives them their state after the mount.
  * There is no portal and no swap.
  *
@@ -34,8 +37,9 @@ export type HeaderActionsProps = {
  * they draw the same markup from what the box names.
  *
  * Each `HeaderActions` starts a new scope. Put a copy of the widget that must
- * not reach the header row in a `HeaderActions` with no `slotted`. The copy in
- * an expanded view is an example. It then keeps its controls.
+ * not reach the header row in a `HeaderActions` of its own, as the expand
+ * dialog of a dashboard tile does. With `slotted`, the header row of the copy
+ * draws its controls. Without it, the copy keeps them.
  *
  * Put one widget with controls in each box: the header row reads the state of
  * the last widget that gave it.

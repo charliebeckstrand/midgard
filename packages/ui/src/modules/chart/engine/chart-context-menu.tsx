@@ -510,11 +510,12 @@ export function ChartContextMenu({
 	const menu = useMemo(() => ({ entries, button, capped, name }), [entries, button, capped, name])
 
 	// The header row of a box around the chart, such as a dashboard tile, draws
-	// the buttons of the menu and acts on this state. The fullscreen copy shows
-	// no menu, so it gives nothing and leaves the state of the chart.
+	// the buttons of the menu and acts on this state, or the box shows no
+	// buttons. The fullscreen copy shows no menu, so it gives nothing and leaves
+	// the state of the chart.
 	const hosted = useHeaderActions(shown ? menu : null)
 
-	// A chart in a box that does not draw its buttons keeps them, View data too.
+	// A chart in a box that does not take its buttons keeps them, View data too.
 	const inBox = use(HeaderActionsContext) !== null
 
 	const chartMenu = useMemo(() => ({ ...menu, hosted, inBox }), [menu, hosted, inBox])

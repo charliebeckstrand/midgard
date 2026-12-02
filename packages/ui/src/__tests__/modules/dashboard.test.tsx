@@ -41,6 +41,7 @@ import {
 	expectAnnouncement,
 	fireEvent,
 	frames,
+	getSlot,
 	nonEmpty,
 	present,
 	renderUI,
@@ -274,7 +275,11 @@ describe('Dashboard', () => {
 
 		expect(bySlot(header as HTMLElement, 'dashboard-tile-widget-actions')).toBeNull()
 
-		expect(screen.getByRole('button', { name: 'Revenue menu' })).not.toHaveAttribute('data-given')
+		// The content is inert in edit mode, so no widget draws its own controls,
+		// also on a tile with no header row.
+		expect(screen.queryByRole('button', { name: 'Revenue menu' })).toBeNull()
+
+		expect(screen.queryByRole('button', { name: 'Untitled menu' })).toBeNull()
 	})
 
 	it('draws the controls of the widget in the header row of the server render', () => {
@@ -344,7 +349,7 @@ describe('Dashboard', () => {
 		expect(html).toContain('Controls of a')
 	})
 
-	it('keeps the expanded copy of the widget out of the header row of the tile', () => {
+	it('draws the controls of the expanded copy in the title row of the dialog, out of the tile', () => {
 		renderUI(
 			<Dashboard aria-label="Sales" layout={{ defaultValue: SALES_LAYOUT }}>
 				<DashboardTile
@@ -360,12 +365,23 @@ describe('Dashboard', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: 'Expand Revenue' }))
 
-		// The tile keeps its controls in its header row, and the copy in the dialog keeps its own.
+		const dialog = screen.getByRole('dialog')
+
+		// The tile keeps its controls in its header row, and the title row of the
+		// dialog draws the controls of the copy. Each copy gives its own controls
+		// their state, and draws no copy of its own.
 		expect(screen.getAllByRole('button', { name: 'Revenue menu' })).toHaveLength(2)
 
-		expect(
-			within(screen.getByRole('dialog')).getByRole('button', { name: 'Revenue menu' }),
-		).toBeInTheDocument()
+		const controls = within(dialog).getByRole('button', { name: 'Revenue menu' })
+
+		expect(controls).toHaveAttribute('data-given', 'Revenue')
+
+		// The controls share the title row with the title, as in the header row of the tile.
+		expect(controls.parentElement?.parentElement).toContainElement(
+			within(dialog).getByRole('heading', { name: 'Revenue' }),
+		)
+
+		expect(getSlot(dialog, 'dashboard-tile-expanded')).not.toContainElement(controls)
 	})
 
 	it('puts the expand control after the controls of the widget, at the far end of the row', () => {
@@ -458,6 +474,24 @@ describe('Dashboard', () => {
 		const hint = within(dialog).getByRole('button', { name: 'About Revenue' })
 
 		expect(hint.closest('div')).toContainElement(within(dialog).getByText('Revenue'))
+	})
+
+	it('draws no empty title row above a description alone in the expand dialog', () => {
+		renderUI(
+			<Dashboard aria-label="Sales" layout={{ defaultValue: SALES_LAYOUT }}>
+				<DashboardTile id="a" description="Last 30 days" expandable>
+					<p>Chart</p>
+				</DashboardTile>
+			</Dashboard>,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Expand a' }))
+
+		const header = getSlot(screen.getByRole('dialog'), 'dialog-header')
+
+		expect(header.children).toHaveLength(1)
+
+		expect(header).toHaveTextContent('Last 30 days')
 	})
 
 	it('keeps the hit area of each header button to its own width', () => {

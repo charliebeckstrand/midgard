@@ -39,6 +39,11 @@ export type DashboardTileExpandProps = {
 	description?: ReactNode
 	/** The text of the tooltip of the hint button after the title. */
 	hint?: ReactNode
+	/**
+	 * The controls of the widget that the title row draws, as the header row of
+	 * the tile draws them. The widget in the dialog then draws no copy of them.
+	 */
+	widget?: ReactNode
 	/** What the dialog shows while the content suspends. */
 	fallback: ReactNode
 	/** Receives each error that a boundary in the dialog catches. */
@@ -120,6 +125,7 @@ export function DashboardTileExpand({
 	title,
 	description,
 	hint,
+	widget,
 	fallback,
 	onError,
 	shape,
@@ -149,7 +155,11 @@ export function DashboardTileExpand({
 		setOpen(next)
 	}
 
-	const heading = title !== undefined && <DialogTitle>{title}</DialogTitle>
+	const slots = k()
+
+	// The title row shows only with something in it. A description alone then
+	// gets no empty row above it.
+	const titled = title !== undefined || hasContent(hint) || hasContent(widget)
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
@@ -167,39 +177,45 @@ export function DashboardTileExpand({
 					width="5xl"
 					returnFocusTo={returnFocusTo}
 					{...(title === undefined ? { 'aria-label': label } : {})}
+					className={slots.expandedPanel}
 				>
-					{(title !== undefined || hasContent(description) || hasContent(hint)) && (
-						<DialogHeader>
-							{hasContent(hint) ? (
-								// The hint button follows the title, as in the header row of the tile.
-								<div className={k().expandedTitle}>
-									{heading}
+					{/* The dialog is a scope of its own, so the copy of the widget there does
+					    not reach the header row of the tile behind the dialog. */}
+					<HeaderActions slotted={hasContent(widget)}>
+						{(titled || hasContent(description)) && (
+							<DialogHeader>
+								{/* The title row is the bar of the tile: the title and the hint
+								    button, then the controls of the widget. */}
+								{titled && (
+									<div className={slots.expandedTitle}>
+										<div className={slots.lead}>
+											{title !== undefined && <DialogTitle>{title}</DialogTitle>}
 
-									<DashboardTileHint label={label} hint={hint} onError={onError} />
-								</div>
-							) : (
-								heading
-							)}
+											{hasContent(hint) && (
+												<DashboardTileHint label={label} hint={hint} onError={onError} />
+											)}
+										</div>
 
-							{hasContent(description) && (
-								// The guard holds the whole slot. A failed description then leaves no empty
-								// element for the `aria-describedby` of the dialog.
-								<DashboardTileGuard label={label} onError={onError}>
-									<DialogDescription>{description}</DialogDescription>
-								</DashboardTileGuard>
-							)}
-						</DialogHeader>
-					)}
+										{widget}
+									</div>
+								)}
 
-					<DialogBody>
-						<div
-							data-slot="dashboard-tile-expanded"
-							style={{ aspectRatio: openShape ?? shape }}
-							className={k().expanded}
-						>
-							{/* The expanded copy of the widget does not reach the header row of the
-							    tile behind the dialog: its controls stay in its own layout. */}
-							<HeaderActions>
+								{hasContent(description) && (
+									// The guard holds the whole slot. A failed description then leaves no empty
+									// element for the `aria-describedby` of the dialog.
+									<DashboardTileGuard label={label} onError={onError}>
+										<DialogDescription>{description}</DialogDescription>
+									</DashboardTileGuard>
+								)}
+							</DialogHeader>
+						)}
+
+						<DialogBody>
+							<div
+								data-slot="dashboard-tile-expanded"
+								style={{ aspectRatio: openShape ?? shape }}
+								className={slots.expanded}
+							>
 								<DashboardTileContent
 									id={id}
 									label={label}
@@ -212,9 +228,9 @@ export function DashboardTileExpand({
 								>
 									{children}
 								</DashboardTileContent>
-							</HeaderActions>
-						</div>
-					</DialogBody>
+							</div>
+						</DialogBody>
+					</HeaderActions>
 
 					<DialogFooter>
 						<DialogClose>

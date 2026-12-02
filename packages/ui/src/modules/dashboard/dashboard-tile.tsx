@@ -90,6 +90,12 @@ export type DashboardTileProps = {
 	 * The hint has its own error boundary and Suspense boundary, as the
 	 * description has. When it throws, it goes away, and `onTileError` receives
 	 * the error.
+	 *
+	 * The hint shows in edit mode too. A hint about the use of the widget does
+	 * not apply in edit mode, because the content is inert. Give such a hint
+	 * only at rest: `hint={editing ? undefined : hint}`. When the hint is the
+	 * only part of the header row, the row then goes away in edit mode, and the
+	 * content box gets taller. Give such a tile a title.
 	 */
 	hint?: ReactNode
 	/**
@@ -113,13 +119,17 @@ export type DashboardTileProps = {
 	 * its own layout: a chart draws its View data button in its own header.
 	 *
 	 * @remarks
-	 * The controls show only at rest, and only on a tile with a header row. They
-	 * hide while the tile shows its error state. They read the scope of the tile
+	 * The controls show only at rest, and only on a tile with a header row. The
+	 * expand dialog draws them in its title row too. They hide while the tile
+	 * shows its error state. They read the scope of the tile
 	 * (`useDashboardScope`, `useDashboardRows`), as the widget does, so a chart
 	 * element can take the same data. A chart with no rows then draws no View
 	 * data button. They have their own quiet error boundary, as the actions do.
 	 * When they throw, `onTileError` receives the error, and the widget draws its
-	 * own controls again until the tile mounts again.
+	 * own controls again until the tile mounts again. In edit mode the content is
+	 * inert, so the tile draws no control of its widget. A widget that gives its
+	 * controls through `useHeaderActions`, such as a chart, then draws none of
+	 * its own.
 	 */
 	widgetActions?: ReactNode
 	/**
@@ -285,7 +295,9 @@ export type DashboardTileProps = {
  * names them with `widgetActions`, such as the View data button of a chart and
  * its touch menu button. The widget gives them their state through
  * `useHeaderActions` (`ui/primitives/header`). They show only at rest, and
- * only on a tile with a header row.
+ * only on a tile with a header row. In edit mode the content is inert, so no
+ * tile shows a control of its widget. A widget that gives its controls
+ * through `useHeaderActions`, such as a chart, then shows none of its own.
  *
  * In edit mode, a tile that can move shows a menu button, named "Arrange" and
  * the name of the tile, beside its edit controls. The menu moves the tile left,

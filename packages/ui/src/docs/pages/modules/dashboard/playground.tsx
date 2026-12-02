@@ -60,7 +60,7 @@ export default function DashboardPlayground(props: DashboardProps) {
 				id="regions"
 				expandable
 				title="Revenue by region"
-				hint={<FilterHint mark="bar" />}
+				hint={props.editing ? undefined : <FilterHint mark="bar" />}
 				ratio={16 / 9}
 				widgetActions={<RevenueBarsActions by="region" />}
 			>
@@ -71,7 +71,7 @@ export default function DashboardPlayground(props: DashboardProps) {
 				fitContent
 				expandable
 				title="Product mix"
-				hint={<FilterHint mark="slice" />}
+				hint={props.editing ? undefined : <FilterHint mark="slice" />}
 				ratio={16 / 9}
 				widgetActions={<ProductMixActions />}
 			>

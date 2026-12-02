@@ -702,8 +702,8 @@ describe('Chart menu button', () => {
 		expect(bySlot(getSlot(container, 'box-header'), 'chart-menu-button')).not.toBeNull()
 	})
 
-	// A box that does not set `slotted`, such as an expanded view, draws no
-	// buttons in its header row, so the chart keeps its own.
+	// A box that does not set `slotted` draws no buttons in its header row, so
+	// the chart keeps its own.
 	it('keeps the button in the chart of a box that does not set slotted', () => {
 		const { container } = renderUI(
 			<HeaderActions>
@@ -723,33 +723,48 @@ describe('Chart menu button', () => {
 	})
 
 	// A dashboard tile draws the buttons of its chart only in a header row at
-	// rest, and only when the app names them. Else the chart keeps its own.
+	// rest, and only when the app names them. Else the chart keeps its own. In
+	// edit mode the content is inert, so no tile shows a button of its chart.
 	it.each([
 		{
 			name: 'a tile that names the buttons',
 			title: 'Revenue',
 			editing: false,
 			named: true,
-			inHeader: true,
-		},
-		{ name: 'a tile in edit mode', title: 'Revenue', editing: true, named: true, inHeader: false },
-		{
-			name: 'a tile with no header row',
-			title: undefined,
-			editing: false,
-			named: true,
-			inHeader: false,
+			place: 'header',
 		},
 		{
 			name: 'a tile that names no buttons',
 			title: 'Revenue',
 			editing: false,
 			named: false,
-			inHeader: false,
+			place: 'chart',
 		},
-	])(
-		'puts the button of the chart in the right place for $name',
-		({ title, editing, named, inHeader }) => {
+		{
+			name: 'a tile with no header row',
+			title: undefined,
+			editing: false,
+			named: true,
+			place: 'chart',
+		},
+		{ name: 'a tile in edit mode', title: 'Revenue', editing: true, named: true, place: 'none' },
+		{
+			name: 'a tile in edit mode that names no buttons',
+			title: 'Revenue',
+			editing: true,
+			named: false,
+			place: 'none',
+		},
+		{
+			name: 'a tile in edit mode with no header row',
+			title: undefined,
+			editing: true,
+			named: false,
+			place: 'none',
+		},
+	] as const)(
+		'puts the buttons of the chart in the right place for $name',
+		({ title, editing, named, place }) => {
 			const chart = (
 				<BarChart aria-label="Revenue" data={data} contextMenu={BUTTON} series={[...series]} />
 			)
@@ -770,9 +785,19 @@ describe('Chart menu button', () => {
 				</Dashboard>,
 			)
 
-			const button = getSlot(container, 'chart-menu-button')
+			const buttons = [
+				bySlot(container, 'chart-menu-button'),
+				screen.queryByRole('button', { name: 'View data for Revenue', hidden: true }),
+			]
 
-			expect(getSlot(container, 'chart').contains(button)).toBe(!inHeader)
+			// The place of a button: the chart, the header row of the tile, or none.
+			const places = buttons.map((button) => {
+				if (button === null) return 'none'
+
+				return getSlot(container, 'chart').contains(button) ? 'chart' : 'header'
+			})
+
+			expect(places).toEqual([place, place])
 		},
 	)
 
