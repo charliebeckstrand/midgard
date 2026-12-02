@@ -11,9 +11,16 @@ import { DashboardTileGuard } from './dashboard-tile-boundary'
 import { DashboardTileHint } from './dashboard-tile-hint'
 
 /**
+ * The hint button of a tile. A keyboard focus on it shows the hint in a
+ * tooltip of its own, so the reveal of the title does not also show.
+ */
+const HINT_SELECTOR = '[data-slot=dashboard-tile-hint]'
+
+/**
  * Whether the keyboard focus is in `scope`, until an Escape press. The focus
  * must match `:focus-visible`, so a click that focuses a widget of the tile
- * shows no reveal. Escape puts the reveal away until the focus leaves the
+ * shows no reveal. A focus on the hint button does not count, because the
+ * hint shows there. Escape puts the reveal away until the focus leaves the
  * scope (WCAG 1.4.13), as it closes a `Tooltip`.
  *
  * @param scope - The tile. A focus on any of its controls or of its widget counts.
@@ -42,7 +49,11 @@ function useKeyboardFocusWithin(scope: RefObject<HTMLElement | null>, enabled: b
 		const focusIn = (event: FocusEvent) => {
 			const target = event.target
 
-			setFocused(target instanceof Element && target.matches(':focus-visible'))
+			setFocused(
+				target instanceof Element &&
+					target.matches(':focus-visible') &&
+					!target.matches(HINT_SELECTOR),
+			)
 		}
 
 		const focusOut = (event: FocusEvent) => {
@@ -77,8 +88,6 @@ type DashboardTileHeadingProps = {
 	shell: RefObject<HTMLElement | null>
 	/** Edit mode is on, so the tooltip stays closed. */
 	editing: boolean
-	/** The tooltip of the hint button is open, so the reveal yields to it. */
-	yielded: boolean
 	/** Receives each error that the guard of the description catches. */
 	onError: (error: unknown) => void
 }
@@ -91,9 +100,7 @@ type DashboardTileHeadingProps = {
  * widget of the tile. This is the reveal of the chart header and the grid
  * header. The title names the tile, so the tooltip adds no description.
  *
- * @remarks In edit mode the tooltip stays closed. While the tooltip of the hint
- * button shows, the reveal also stays closed. A keyboard focus on the hint
- * button is in the tile, so the two panels would otherwise show at once.
+ * @remarks In edit mode the tooltip stays closed.
  * @internal
  */
 function DashboardTileHeading({
@@ -103,7 +110,6 @@ function DashboardTileHeading({
 	label,
 	shell,
 	editing,
-	yielded,
 	onError,
 }: DashboardTileHeadingProps) {
 	const slots = k()
@@ -114,7 +120,7 @@ function DashboardTileHeading({
 
 	const [descriptionRef, descriptionCut] = useTruncation<HTMLParagraphElement>({ armRef: shell })
 
-	const enabled = (titleCut || descriptionCut) && !editing && !yielded
+	const enabled = (titleCut || descriptionCut) && !editing
 
 	const held = useKeyboardFocusWithin(shell, enabled)
 
@@ -213,8 +219,6 @@ export function DashboardTileHeader({
 }: DashboardTileHeaderProps) {
 	const slots = k()
 
-	const [hintOpen, setHintOpen] = useState(false)
-
 	return (
 		<div data-slot="card-header" className={slots.header}>
 			{handle}
@@ -227,18 +231,10 @@ export function DashboardTileHeader({
 					label={label}
 					shell={shell}
 					editing={editing}
-					yielded={hintOpen}
 					onError={onError}
 				/>
 
-				{hasContent(hint) && (
-					<DashboardTileHint
-						label={label}
-						hint={hint}
-						onError={onError}
-						onOpenChange={setHintOpen}
-					/>
-				)}
+				{hasContent(hint) && <DashboardTileHint label={label} hint={hint} onError={onError} />}
 			</div>
 
 			<div data-slot="dashboard-tile-actions" className={slots.actions}>

@@ -101,8 +101,8 @@ describe('dashboard tile hint (real browser)', () => {
 		expect(tip).toHaveTextContent(HINT)
 	})
 
-	// A keyboard focus in the tile shows the reveal of a cut title. The hint
-	// button is in the tile, so the reveal yields to the hint, and the two panels do not stack.
+	// A keyboard focus in the tile shows the reveal of a cut title. A focus on
+	// the hint button shows the hint, so the reveal does not also show.
 	it('shows only the hint when the keyboard focus is on the hint button of a cut title', async () => {
 		const { container } = renderUI(<Board title={LONG} />)
 
@@ -127,6 +127,13 @@ describe('dashboard tile hint (real browser)', () => {
 		expect(await tooltipAfterHover()).toBe(tip)
 
 		expect(screen.getAllByRole('tooltip')).toHaveLength(1)
+
+		// Escape closes the hint, and the reveal of the title does not take its place.
+		await userEvent.keyboard('{Escape}')
+
+		await expect.poll(() => screen.queryByRole('tooltip')).toBeNull()
+
+		expect(await tooltipAfterHover()).toBeNull()
 	})
 
 	it('confines an error in the hint to its tooltip, and reports it', async () => {

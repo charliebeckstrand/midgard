@@ -18,8 +18,6 @@ export type DashboardTileHintProps = {
 	hint: ReactNode
 	/** Receives each error that the guard of the hint catches. */
 	onError: (error: unknown) => void
-	/** Fires when the tooltip of the hint opens or closes. */
-	onOpenChange?: (open: boolean) => void
 }
 
 /**
@@ -30,13 +28,13 @@ export type DashboardTileHintProps = {
  *
  * @internal
  */
-export function DashboardTileHint({ label, hint, onError, onOpenChange }: DashboardTileHintProps) {
+export function DashboardTileHint({ label, hint, onError }: DashboardTileHintProps) {
 	const intl = useIntl()
 
 	const trigger = useHasHover() ? 'hover' : 'click'
 
 	return (
-		<Tooltip trigger={trigger} onOpenChange={onOpenChange}>
+		<Tooltip trigger={trigger}>
 			<TooltipTrigger>
 				<IconButton
 					data-slot="dashboard-tile-hint"
