@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactElement, type ReactNode, useState } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import type { AccessibleName } from '../../../../types/accessible-name'
 import { once } from '../../../../utilities/once'
 import { ChartCartesianAxes } from '../chart-axes/cartesian'
@@ -17,7 +17,7 @@ import { ChartMarksLayer } from '../chart-marks/layer'
 import type { ChartOrientation } from '../chart-orientation'
 import { type PlotTextFrame, plotText } from '../chart-plot-text'
 import { cartesianScene, type PrepaintMarks, plotTextParts } from '../chart-prepaint/cartesian'
-import { ChartPrepaint, drawableSteps } from '../chart-prepaint/prepaint'
+import { HeldPrepaint, type ScenePart } from '../chart-prepaint/prepaint'
 import { referenceText } from '../chart-reference'
 import { ChartReferenceLines, ChartReferenceList, referenceStops } from '../chart-reference-lines'
 import { snappedSeriesAt, snapTargets } from '../chart-snap'
@@ -25,7 +25,7 @@ import { resolveTooltip } from '../chart-tooltip'
 import { type ChartValueLabelOptions, ChartValueLabels } from '../chart-value-labels'
 import { type ChartTarget, markTarget, targetMark } from '../context'
 import type { CartesianChartProps } from '../types'
-import type { CartesianChart, CartesianPrepaint, PrepaintDrawing } from '../use-chart-cartesian'
+import type { CartesianChart, PrepaintDrawing } from '../use-chart-cartesian'
 import { cartesianFocus } from '../use-chart-keyboard'
 import type { ChartMarkAt, ChartTargetAt } from '../use-chart-pointer'
 import { ChartFrame, type ChartFrameProps, plotName } from './frame'
@@ -359,58 +359,34 @@ function cartesianLegend(chart: CartesianChart): { legend: ReactNode; footer: Re
 }
 
 /**
- * The prepaint of a cartesian chart, built once for the mount: the steps of
- * its layout ({@link drawableSteps}), each the chrome of the drawing, the
- * marks of the chart, and the text of its plot ({@link plotText}). Where the
- * text changes at too many widths, the prepaint draws the chrome and the
- * marks alone, and the text draws once the box is measured. The step search
- * reads the layout at many widths, so a render before the measure, such as
- * the render of a legend toggle, does not run it again. The server render and
- * the hydration render each build it from the same props, so the markup
- * agrees.
+/**
+ * The text of the plot of a cartesian chart in a drawing of the prepaint
+ * ({@link plotText}): the drawing at a size, with what the chart reads apart
+ * from the size, placed as the measured frame places it.
  *
  * @internal
  */
-function HeldPrepaint({
-	chart,
-	source,
-	marks,
-	reference,
-	labels,
-}: {
-	chart: CartesianChart
-	source: CartesianPrepaint
-	marks: (drawing: CartesianDrawing) => PrepaintMarks | null
-} & Pick<ChartCartesianFrameProps, 'reference' | 'labels'>) {
-	const [node] = useState(() => {
-		const text = (drawing: PrepaintDrawing, drawn: PrepaintMarks) => {
-			// The drawing at a size, with what the chart reads apart from the size.
-			const frame: PlotTextFrame = {
-				...drawing,
-				formatAxisValue: chart.formatAxisValue,
-				referenceLabelWidth: chart.referenceLabelWidth,
-				referenceLabelCut: chart.referenceLabelCut,
-				listedReferences: chart.listedReferences,
-				hidden: chart.hidden,
-			}
-
-			const placed = plotText(frame, reference, labels, {
-				...drawn,
-				focusPoints: drawn.focusPoints ?? drawing.snapPoints,
-			})
-
-			return plotTextParts(frame, reference, placed, chart.selected)
+function prepaintText(
+	chart: CartesianChart,
+	{ reference, labels }: Pick<ChartCartesianFrameProps, 'reference' | 'labels'>,
+) {
+	return (drawing: PrepaintDrawing, drawn: PrepaintMarks): ScenePart[] => {
+		const frame: PlotTextFrame = {
+			...drawing,
+			formatAxisValue: chart.formatAxisValue,
+			referenceLabelWidth: chart.referenceLabelWidth,
+			referenceLabelCut: chart.referenceLabelCut,
+			listedReferences: chart.listedReferences,
+			hidden: chart.hidden,
 		}
 
-		const steps = drawableSteps([
-			cartesianScene(source, marks, text),
-			cartesianScene(source, marks),
-		])
+		const placed = plotText(frame, reference, labels, {
+			...drawn,
+			focusPoints: drawn.focusPoints ?? drawing.snapPoints,
+		})
 
-		return <ChartPrepaint steps={steps} texture={chart.tex} />
-	})
-
-	return node
+		return plotTextParts(frame, reference, placed, chart.selected)
+	}
 }
 
 /**
@@ -512,12 +488,14 @@ export function ChartCartesianFrame({
 			prepaint={
 				chart.prepaint &&
 				prepaint && (
+					// The text of the plot draws where it changes at few widths. Else the
+					// prepaint draws the chrome and the marks alone.
 					<HeldPrepaint
-						chart={chart}
-						source={chart.prepaint}
-						marks={prepaint}
-						reference={reference}
-						labels={labels}
+						sources={[
+							cartesianScene(chart.prepaint, prepaint, prepaintText(chart, { reference, labels })),
+							cartesianScene(chart.prepaint, prepaint),
+						]}
+						texture={chart.tex}
 					/>
 				)
 			}

@@ -353,7 +353,7 @@ describe('DashboardTile actions', () => {
 		expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Sales' }))
 	})
 
-	it('names the dialog of an untitled tile by its id', () => {
+	it('names the dialog of an untitled tile by its id', async () => {
 		renderUI(
 			<Dashboard aria-label="Sales" layout={{ defaultValue: LAYOUT }}>
 				<DashboardTile id="a" expandable>
@@ -364,7 +364,14 @@ describe('DashboardTile actions', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: 'Expand a' }))
 
-		expect(screen.getByRole('dialog', { name: 'a' })).toHaveTextContent('Untitled')
+		// The dialog takes the focus after its open, so the test waits for that move.
+		await act(async () => {})
+
+		const dialog = screen.getByRole('dialog', { name: 'a' })
+
+		expect(dialog).toHaveTextContent('Untitled')
+
+		expect(dialog).toContainElement(document.activeElement as HTMLElement)
 	})
 
 	it('keeps the expand dialog when the description throws, and describes it by nothing', () => {

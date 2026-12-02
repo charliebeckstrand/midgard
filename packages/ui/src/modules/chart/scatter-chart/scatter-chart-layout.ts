@@ -6,7 +6,6 @@
  */
 
 import { compactTickFormat, readoutFormat, tickFormat } from '../../../utilities/format-number'
-import type { ChartAxisTick } from '../engine/chart-axes/axis'
 import type { ChartValueAxis, ScatterChartAxesOptions } from '../engine/chart-axes/schema'
 import { toLegendItem } from '../engine/chart-cartesian/series'
 import type { ChartPaint } from '../engine/chart-color/paint'
@@ -21,25 +20,22 @@ import {
 } from '../engine/chart-constants'
 import {
 	anchorEndTicks,
+	bubbleCeiling,
 	diameterRange,
 	type ScatterDatum,
+	type ScatterDrawing,
 	scatterData,
 	scatterDrawn,
+	scatterMarks,
 	sizePeak,
 	sizeRadius,
 } from '../engine/chart-geometry/scatter'
-import {
-	axisTitles,
-	buildValueTicks,
-	type ChartAxisTitlePlacement,
-	plotRect,
-	valueAxisRange,
-} from '../engine/chart-layout'
+import { axisTitles, buildValueTicks, plotRect, valueAxisRange } from '../engine/chart-layout'
 import type { ChartLegendItem } from '../engine/chart-legend/legend'
 import { legendVisible, type ResolvedLegend } from '../engine/chart-legend/schema'
 import type { PlotRect } from '../engine/chart-orientation'
-import { tickGap, type ValueScale, valueScale } from '../engine/chart-scale'
-import { valueTickTarget } from '../engine/chart-tier'
+import { tickGap, valueScale } from '../engine/chart-scale'
+import { type ChartPolicy, valueTickTarget } from '../engine/chart-tier'
 import type { ScatterChartSeries } from '../engine/types'
 
 /** One series resolved to everything the frame parts read. @internal */
@@ -212,15 +208,10 @@ export function scatterFormats(
 type ScatterPins = { min?: number; max?: number; xMin?: number; xMax?: number }
 
 /** The resolved scatter plot: rect, scales, ticks, and placed axis titles. @internal */
-type ScatterScales = {
-	plot: PlotRect
-	xScale: ValueScale | null
-	yScale: ValueScale | null
-	xTicks: ChartAxisTick[]
-	yTicks: ChartAxisTick[]
-	/** The x / y axis titles placed in the bands the plot reserved for them; empty without titles. */
-	titles: ChartAxisTitlePlacement[]
-}
+type ScatterScales = Pick<
+	ScatterDrawing,
+	'plot' | 'xScale' | 'yScale' | 'xTicks' | 'yTicks' | 'titles'
+>
 
 /**
  * How far the largest disc paints past its center: the widest disc radius
@@ -410,5 +401,89 @@ export function scatterScales(args: {
 			plot,
 			frameWidth,
 		),
+	}
+}
+
+/**
+ * What the drawing of a point chart reads from its props. The box gives the
+ * rest ({@link ScatterBox}).
+ *
+ * @internal
+ */
+export type ScatterSource = {
+	/** The series that draw: each series that the legend does not hide. */
+	visible: ScatterMeta[]
+	/** Whether the axes draw: the `axes` switch. */
+	draw: boolean
+	/** The options of each axis. */
+	axes: Partial<ScatterChartAxesOptions>
+	formatValue: ((value: number) => string) | undefined
+	locale: string | undefined
+}
+
+/** The box of a drawing: its size, and the policy that the sizing gives it. @internal */
+export type ScatterBox = { width: number; height: number; policy: ChartPolicy }
+
+/**
+ * The drawing of a point chart at a box ({@link ScatterDrawing}). The measured
+ * chart reads it at its box, and the prepaint at each box of its step search,
+ * so the two drawings have one rule.
+ *
+ * @internal
+ */
+export function scatterDrawing(
+	{ visible, draw, axes, formatValue, locale }: ScatterSource,
+	{ width, height, policy }: ScatterBox,
+): ScatterDrawing {
+	const spark = policy.tier === 'spark'
+
+	const { tickFormat, tickFormatX } = scatterFormats(
+		axes,
+		formatValue,
+		locale,
+		policy.compactFormat,
+	)
+
+	// The largest bubble diameter follows the frame, so a sized series gets more
+	// range in a large frame. A resize therefore changes the radii.
+	const ceiling = bubbleCeiling(width, height)
+
+	const scales = scatterScales({
+		visible,
+		frameWidth: width,
+		frameHeight: height,
+		ceiling,
+		axes: draw,
+		spark,
+		tickTarget: policy.tickTarget,
+		pins: { min: axes.y?.min, max: axes.y?.max, xMin: axes.x?.min, xMax: axes.x?.max },
+		format: tickFormat,
+		formatX: tickFormatX,
+		// Titles resolve only when the tier affords a title band, the same gate the
+		// cartesian value titles pass through.
+		xTitle: policy.axisTitles ? axes.x?.title : undefined,
+		yTitle: policy.axisTitles ? axes.y?.title : undefined,
+		spacing: { x: axes.x?.scale, y: axes.y?.scale },
+	})
+
+	const { xScale, yScale } = scales
+
+	const series =
+		xScale !== null && yScale !== null
+			? visible.map((meta) => ({
+					index: meta.index,
+					label: meta.label,
+					paint: meta.paint,
+					marks: scatterMarks(meta.drawn, xScale.map, yScale.map, meta.radius(ceiling)),
+					sized: meta.sized,
+				}))
+			: []
+
+	return {
+		...scales,
+		spark,
+		axes: draw,
+		grid: { x: axes.x?.grid ?? true, y: axes.y?.grid ?? true },
+		series,
 	}
 }

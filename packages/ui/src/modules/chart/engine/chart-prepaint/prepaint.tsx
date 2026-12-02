@@ -1,10 +1,11 @@
 'use client'
 
-import { type ReactNode, useId } from 'react'
+import { type ReactNode, useId, useState } from 'react'
 import { rangeKeys } from '../../../../utilities/range-keys'
 import type { ChartTexture } from '../use-chart-texture'
 import { type BarPart, BarView } from './bar'
 import { type CalloutPart, CalloutView } from './callout'
+import { type DiscPart, DiscView } from './disc'
 import { type FittedPart, type PrepaintSource, type PrepaintStep, prepaintSteps } from './engine'
 import { type LabelPart, LabelView } from './label'
 import { type LinesPart, LinesView } from './lines'
@@ -23,6 +24,7 @@ export type ScenePart =
 	| ReferencePart
 	| LabelPart
 	| CalloutPart
+	| DiscPart
 
 /** One fitted part of a prepaint scene. @internal */
 type FittedScenePart = FittedPart<ScenePart>
@@ -50,6 +52,7 @@ const PART_VIEWS: {
 	reference: { view: ReferenceView, placed: true },
 	label: { view: LabelView, placed: false },
 	callout: { view: CalloutView, placed: true },
+	disc: { view: DiscView, placed: false },
 }
 
 /**
@@ -245,4 +248,31 @@ export function ChartPrepaint({ steps, texture }: ChartPrepaintProps) {
 			)}
 		</div>
 	)
+}
+
+/** Props for {@link HeldPrepaint}. @internal */
+type HeldPrepaintProps = {
+	/**
+	 * The scene of the chart at each size, for the step search, from the one
+	 * that draws the most ({@link drawableSteps}).
+	 */
+	sources: readonly PrepaintSource<ScenePart>[]
+	/** The texture of the chart, which gives the tile of each bar and wash. */
+	texture: ChartTexture
+}
+
+/**
+ * The prepaint of a chart, built once for the mount: the steps of its layout
+ * from the first source that a prepaint can draw ({@link drawableSteps}). The
+ * step search reads the layout at many widths, so a render before the
+ * measure, such as the render of a legend toggle, does not run it again. The
+ * server render and the hydration render each build it from the same props,
+ * so the markup agrees.
+ *
+ * @internal
+ */
+export function HeldPrepaint({ sources, texture }: HeldPrepaintProps) {
+	const [node] = useState(() => <ChartPrepaint steps={drawableSteps(sources)} texture={texture} />)
+
+	return node
 }

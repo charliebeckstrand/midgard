@@ -344,6 +344,73 @@ describe('Dashboard', () => {
 		expect(names).toEqual(['Filter', 'Menu', 'Expand Revenue'])
 	})
 
+	it('puts the hint button right after the title, before the actions', () => {
+		const { container } = renderUI(
+			<Dashboard aria-label="Sales" layout={{ defaultValue: SALES_LAYOUT }}>
+				<DashboardTile
+					id="a"
+					title="Revenue"
+					hint="Click a bar to filter the other tiles"
+					expandable
+					actions={<button type="button">Filter</button>}
+				>
+					<p>Chart</p>
+				</DashboardTile>
+			</Dashboard>,
+		)
+
+		const [header] = allBySlot(container, 'card-header')
+
+		const names = within(header as HTMLElement)
+			.getAllByRole('button')
+			.map((button) => button.getAttribute('aria-label') ?? button.textContent)
+
+		expect(names).toEqual(['About Revenue', 'Filter', 'Expand Revenue'])
+
+		// The title and the hint button share the lead of the row, so the button follows the title.
+		const hint = bySlot(header as HTMLElement, 'dashboard-tile-hint')
+
+		expect(hint?.closest('div')).toContainElement(bySlot(header as HTMLElement, 'card-title'))
+
+		// The hint shows in a tooltip, not as a line under the title.
+		expect(bySlot(header as HTMLElement, 'card-description')).toBeNull()
+	})
+
+	it('draws a header row for a tile that has only a hint', () => {
+		renderUI(
+			<Dashboard aria-label="Sales" layout={{ defaultValue: SALES_LAYOUT }}>
+				<DashboardTile id="a" hint="Click a bar to filter the other tiles">
+					<p>Chart</p>
+				</DashboardTile>
+			</Dashboard>,
+		)
+
+		expect(screen.getByRole('button', { name: 'About a' })).toBeInTheDocument()
+	})
+
+	it('shows the hint button after the title in the expand dialog', () => {
+		renderUI(
+			<Dashboard aria-label="Sales" layout={{ defaultValue: SALES_LAYOUT }}>
+				<DashboardTile
+					id="a"
+					title="Revenue"
+					hint="Click a bar to filter the other tiles"
+					expandable
+				>
+					<p>Chart</p>
+				</DashboardTile>
+			</Dashboard>,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Expand Revenue' }))
+
+		const dialog = screen.getByRole('dialog')
+
+		const hint = within(dialog).getByRole('button', { name: 'About Revenue' })
+
+		expect(hint.closest('div')).toContainElement(within(dialog).getByText('Revenue'))
+	})
+
 	it('keeps the hit area of each header button to its own width', () => {
 		const { container } = renderUI(<SalesBoard editing />)
 
