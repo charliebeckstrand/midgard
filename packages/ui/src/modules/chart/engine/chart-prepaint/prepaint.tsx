@@ -5,6 +5,7 @@ import { rangeKeys } from '../../../../utilities/range-keys'
 import type { ChartTexture } from '../use-chart-texture'
 import { type BarPart, BarView } from './bar'
 import { type CellPart, CellView } from './cell'
+import { type DiscPart, DiscView } from './disc'
 import { type FittedPart, type PrepaintSource, type PrepaintStep, prepaintSteps } from './engine'
 import { type LinesPart, LinesView } from './lines'
 import { type PointPart, PointView } from './point'
@@ -12,7 +13,7 @@ import { type RulePart, RuleView } from './rule'
 import { type TextPart, TextView } from './text'
 
 /** One part of a prepaint scene, of each kind that {@link ChartPrepaint} draws. @internal */
-export type ScenePart = RulePart | TextPart | BarPart | LinesPart | PointPart | CellPart
+export type ScenePart = RulePart | TextPart | BarPart | LinesPart | PointPart | DiscPart | CellPart
 
 /** One fitted part of a prepaint scene. @internal */
 type FittedScenePart = FittedPart<ScenePart>
@@ -37,6 +38,7 @@ const PART_VIEWS: {
 	bar: { view: BarView, placed: false },
 	lines: { view: LinesView, placed: true },
 	point: { view: PointView, placed: false },
+	disc: { view: DiscView, placed: false },
 	cell: { view: CellView, placed: false },
 }
 
@@ -52,17 +54,11 @@ const MAX_PREPAINT_STEPS = 12
 /** The name of the query container of the prepaint: the drawing box. @internal */
 const CONTAINER = 'chart-prepaint'
 
-/** The texture of a chart that draws no tile. @internal */
-const NO_TEXTURE: ChartTexture = { defs: null, fillFor: () => undefined, active: false }
-
 /** Props for {@link ChartPrepaint}. @internal */
 type ChartPrepaintProps = {
 	steps: PrepaintStep<ScenePart>[]
-	/**
-	 * The texture of the chart, which gives the tile of each bar and wash. A
-	 * chart with no texture leaves it unset.
-	 */
-	texture?: ChartTexture
+	/** The texture of the chart, which gives the tile of each bar and wash. */
+	texture: ChartTexture
 }
 
 /**
@@ -178,7 +174,7 @@ function PrepaintScene({
  *
  * @internal
  */
-export function ChartPrepaint({ steps, texture = NO_TEXTURE }: ChartPrepaintProps) {
+export function ChartPrepaint({ steps, texture }: ChartPrepaintProps) {
 	const id = useId()
 
 	if (steps.length === 0 || steps.length > MAX_PREPAINT_STEPS) return null
@@ -219,22 +215,24 @@ export function ChartPrepaint({ steps, texture = NO_TEXTURE }: ChartPrepaintProp
 	)
 }
 
+/** Props for {@link HeldPrepaint}. @internal */
+type HeldPrepaintProps = {
+	/** The scene of the chart at each size, for the step search. */
+	source: PrepaintSource<ScenePart>
+	/** The texture of the chart, which gives the tile of each bar and wash. */
+	texture: ChartTexture
+}
+
 /**
- * The prepaint of a chart, built once for the mount: the steps of its scene
+ * The prepaint of a chart, built once for the mount: the steps of its layout
  * ({@link prepaintSteps}). The step search reads the layout at many widths, so
- * a render before the measure, such as the render of a legend toggle, does not
- * run it again. The server render and the hydration render each build it from
- * the same props, so the markup agrees.
+ * a render before the measure, such as the render of a legend toggle, does
+ * not run it again. The server render and the hydration render each build it
+ * from the same props, so the markup agrees.
  *
  * @internal
  */
-export function HeldPrepaint({
-	source,
-	texture,
-}: {
-	source: PrepaintSource<ScenePart>
-	texture?: ChartTexture
-}) {
+export function HeldPrepaint({ source, texture }: HeldPrepaintProps) {
 	const [node] = useState(() => <ChartPrepaint steps={prepaintSteps(source)} texture={texture} />)
 
 	return node

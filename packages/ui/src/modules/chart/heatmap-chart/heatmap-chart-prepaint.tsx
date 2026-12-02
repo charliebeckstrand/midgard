@@ -3,12 +3,15 @@
 import { SparkSide } from '../engine/chart-frame/frame'
 import type { PrepaintSource } from '../engine/chart-prepaint/engine'
 import { HeldPrepaint, type ScenePart } from '../engine/chart-prepaint/prepaint'
+import { NO_TEXTURE } from '../engine/use-chart-texture'
 import type { HeatmapSides } from './use-heatmap-chart'
 
 /** The prepaint of each layer of one side, in the order of the measured drawing. @internal */
 function Layers({ scenes }: { scenes: PrepaintSource<ScenePart>[] }) {
 	// The layers of a side are fixed for the mount, so the place of each is its key.
-	return scenes.map((scene, index) => <HeldPrepaint key={String(index)} source={scene} />)
+	return scenes.map((scene, index) => (
+		<HeldPrepaint key={String(index)} source={scene} texture={NO_TEXTURE} />
+	))
 }
 
 /**
