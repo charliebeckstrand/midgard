@@ -17,7 +17,6 @@ import {
 	type PrepaintStep,
 	scaleLength,
 	sumLengths,
-	ZERO_LENGTH,
 } from '../chart-prepaint'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
@@ -129,18 +128,24 @@ function PrepaintRule({ shape }: { shape: Extract<FittedShape, { kind: 'rule' }>
 		? sumLengths([1, shape.x2], [-1, shape.x1])
 		: sumLengths([1, shape.y2], [-1, shape.y1])
 
+	// A box of 1 px across the rule, centered on it: Chromium paints nothing in
+	// an SVG of no size, also with visible overflow.
+	const across = { px: 1, width: 0, height: 0 }
+
+	const half = { px: 0.5, width: 0, height: 0 }
+
 	return (
 		<PlacedBox
-			x={shape.x1}
-			y={shape.y1}
-			width={flat ? span : ZERO_LENGTH}
-			height={flat ? ZERO_LENGTH : span}
+			x={flat ? shape.x1 : sumLengths([1, shape.x1], [-1, half])}
+			y={flat ? sumLengths([1, shape.y1], [-1, half]) : shape.y1}
+			width={flat ? span : across}
+			height={flat ? across : span}
 		>
 			<line
-				x1={0}
-				y1={0}
-				x2={flat ? '100%' : 0}
-				y2={flat ? 0 : '100%'}
+				x1={flat ? 0 : 0.5}
+				y1={flat ? 0.5 : 0}
+				x2={flat ? '100%' : 0.5}
+				y2={flat ? 0.5 : '100%'}
 				strokeWidth={1}
 				strokeDasharray={shape.role === 'divider' ? '3 3' : undefined}
 				shapeRendering="crispEdges"

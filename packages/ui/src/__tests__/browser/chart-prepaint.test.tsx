@@ -44,6 +44,15 @@ const CHANNEL_TOLERANCE = 48
 /** The share of the inked pixels that can change: the edges that the two engines antialias apart. */
 const CHANGED_SHARE = 0.02
 
+/**
+ * The share by which the count of faint gray pixels can change. The gridlines
+ * are faint gray, so the threshold of the change of a pixel does not see them.
+ */
+const FAINT_SHARE = 0.1
+
+/** The count of faint gray pixels that can change in any case: a few antialiased edges, far less than one gridline. */
+const FAINT_FLOOR = 20
+
 const FIRST = { xKey: 'm' as const, yKey: 'a' as const, yName: 'A' }
 
 const SECOND = { xKey: 'm' as const, yKey: 'b' as const, yName: 'B' }
@@ -101,6 +110,21 @@ function channel(data: Uint8ClampedArray, index: number): number {
 /** Whether the pixel at `index` of `data` holds ink: a channel below near-white. */
 function inked(data: Uint8ClampedArray, index: number): boolean {
 	return [0, 1, 2].some((offset) => channel(data, index + offset) < 240)
+}
+
+/** The count of the faint gray pixels: the gridlines and the antialiasing of the text. */
+function faintCount(image: ImageData): number {
+	let count = 0
+
+	for (let i = 0; i < image.data.length; i += 4) {
+		const rgb = [0, 1, 2].map((offset) => channel(image.data, i + offset))
+
+		const low = Math.min(...rgb)
+
+		if (low >= 190 && low < 245 && Math.max(...rgb) - low < 12) count++
+	}
+
+	return count
 }
 
 /** The share of the inked pixels that change by more than {@link CHANNEL_TOLERANCE} in a channel. */
@@ -169,6 +193,11 @@ describe('chart prepaint (real browser)', () => {
 			const after = await screenshotPixels(plot)
 
 			expect(difference(before, after)).toBeLessThan(CHANGED_SHARE)
+
+			expect(faintCount(before)).toBeNear(
+				faintCount(after),
+				Math.max(faintCount(after) * FAINT_SHARE, FAINT_FLOOR),
+			)
 		},
 	)
 })

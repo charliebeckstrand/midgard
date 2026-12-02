@@ -507,7 +507,7 @@ export function prepaintSteps<Scene extends SceneValue>(
 }
 
 /** The length of zero px. @internal */
-export const ZERO_LENGTH: DrawingLength = { px: 0, width: 0, height: 0 }
+const ZERO_LENGTH: DrawingLength = { px: 0, width: 0, height: 0 }
 
 /** The sum of lengths, each with its sign: `1` adds it, `-1` takes it away. @internal */
 export function sumLengths(...terms: readonly (readonly [number, DrawingLength])[]): DrawingLength {
