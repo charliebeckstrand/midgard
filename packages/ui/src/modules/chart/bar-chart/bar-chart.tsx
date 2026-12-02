@@ -345,21 +345,19 @@ function prepaintMarks(
 	const outside = values.placement === 'outside'
 
 	return {
-		parts: [
-			...barParts(marks, { paints, indices }),
-			...values.labels.map((label) => {
-				const ink = barLabelInk(paints[label.series], outside)
+		parts: barParts(marks, { paints, indices }),
+		text: values.labels.map((label) => {
+			const ink = barLabelInk(paints[label.series], outside)
 
-				return labelPart(label, {
-					slot: 'chart-bar-label',
-					className: ink.className,
-					color: ink.fill,
-					anchor: 'middle',
-					text: label.text,
-					mark: { series: indices[label.series] ?? label.series, datum: label.datum },
-				})
-			}),
-		],
+			return labelPart(label, {
+				slot: 'chart-bar-label',
+				className: ink.className,
+				color: ink.fill,
+				anchor: 'middle',
+				text: label.text,
+				mark: { series: indices[label.series] ?? label.series, datum: label.datum },
+			})
+		}),
 		occupants: [...barBoxes(marks, indices, options.hidden), ...valueLabelBoxes(values)],
 	}
 }

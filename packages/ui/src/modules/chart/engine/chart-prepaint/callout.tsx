@@ -14,6 +14,8 @@ import { cssLength, type FittedPart } from './engine'
  */
 export type CalloutPart = {
 	kind: 'callout'
+	/** The index of the callout in the `reference` prop. */
+	index: number
 	/** The callout reference that the badge draws. */
 	line: ChartReferenceCallout
 	text: string
@@ -31,6 +33,7 @@ export function calloutPart(
 ): CalloutPart {
 	return {
 		kind: 'callout',
+		index: callout.index,
 		line,
 		text: callout.text,
 		align: callout.align,

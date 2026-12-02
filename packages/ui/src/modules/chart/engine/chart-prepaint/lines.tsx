@@ -47,7 +47,7 @@ const FLOOR_TOLERANCE = 1e-6
  *
  * @internal
  */
-function boxCeiling({ domain: [floor, ceiling], ticks }: ValueScale): number {
+export function boxCeiling({ domain: [floor, ceiling], ticks }: ValueScale): number {
 	const last = ticks.at(-1)
 
 	return last !== undefined && last > floor ? last : ceiling

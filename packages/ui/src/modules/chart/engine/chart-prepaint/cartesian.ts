@@ -13,6 +13,7 @@
 
 import { cn } from '../../../../core/cn'
 import { k } from '../../../../recipes/kata/chart'
+import { getOrCompute } from '../../../../utilities/get-or-compute'
 import type { ChartAxisTick } from '../chart-axes/axis'
 import type { CartesianDrawing } from '../chart-cartesian/drawing'
 import { inkClass, rawColor, resolvePaint } from '../chart-color/paint'
@@ -26,21 +27,25 @@ import { referencePaint, referenceSpans, ruleBreaks } from '../chart-reference-l
 import type { ValueScale } from '../chart-scale'
 import type { CartesianPrepaint, PrepaintDrawing } from '../use-chart-cartesian'
 import { calloutPart } from './callout'
-import type { PrepaintSource } from './engine'
+import type { PrepaintFrame, PrepaintSource } from './engine'
 import { labelPart } from './label'
+import { boxCeiling } from './lines'
 import type { ScenePart } from './prepaint'
 import { referencePart } from './reference'
 import { rulePart } from './rule'
 import { type TextAlign, textPart } from './text'
 
 /**
- * What the marks of a chart give the prepaint in a drawing: their parts, and
- * what they put in the plot before the frame places a text. With no
- * `focusPoints`, the callouts sit past the snap points of the drawing.
+ * What the marks of a chart give the prepaint in a drawing: their parts, the
+ * text that they place themselves, and what they put in the plot before the
+ * frame places its text. The text of the marks, such as the bar values, draws
+ * with the text of the frame, so a prepaint of the marks alone draws neither.
+ * With no `focusPoints`, the callouts sit past the snap points of the
+ * drawing.
  *
  * @internal
  */
-export type PrepaintMarks = { parts: ScenePart[] } & Partial<PlotTextMarks>
+export type PrepaintMarks = { parts: ScenePart[]; text?: ScenePart[] } & Partial<PlotTextMarks>
 
 /**
  * The key of the decisions of a drawing: the parts that it lays out, not
@@ -70,16 +75,18 @@ function drawingKey(drawing: CartesianDrawing): string {
 }
 
 /**
- * The key of a value domain. A ceiling past the last tick is the exact room
- * that the value labels take past the data. It changes with the size, but
- * each position on the scale stays affine in the size, so the key names it
- * and not its value. The fit check of the steps finds where the ceiling
- * changes to a tick, or the room stops.
+ * The key of a value domain. A ceiling past the top of the box of the lines
+ * ({@link boxCeiling}) is the exact room that the value labels take past the
+ * data. It changes with the size, but each position on the scale stays affine
+ * in the size, so the key names it and not its value. The fit check of the
+ * steps finds where the ceiling changes to a tick, or the room stops.
  *
  * @internal
  */
-function domainKey({ domain: [low, high], ticks }: ValueScale): [number, number | 'room'] {
-	return [low, ticks.length === 0 || ticks.at(-1) === high ? high : 'room']
+function domainKey(scale: ValueScale): [number, number | 'room'] {
+	const [low, high] = scale.domain
+
+	return [low, boxCeiling(scale) === high ? high : 'room']
 }
 
 /** The label of an axis tick at a point. A date label draws no text. @internal */
@@ -282,13 +289,15 @@ export function plotTextParts(
 /**
  * The key of the parts of a scene: each part, less its coordinates. Two
  * sizes whose parts differ, such as a label that drops or flips its side,
- * take two steps.
+ * take two steps. A path of the base size changes with the size, and the
+ * reference of a callout can hold a React element, so the key leaves them
+ * out. The index of the callout names it.
  *
  * @internal
  */
 function partsKey(parts: readonly ScenePart[]): string {
-	return JSON.stringify(
-		parts.map(({ at, ...part }) => ('base' in part ? { ...part, base: undefined } : part)),
+	return JSON.stringify(parts, (key, value) =>
+		key === 'at' || key === 'base' || key === 'line' ? undefined : value,
 	)
 }
 
@@ -302,6 +311,7 @@ function partsKey(parts: readonly ScenePart[]): string {
  * @param marks - The marks of the chart in a drawing, or `null` where its
  * marks have no prepaint.
  * @param text - The text of the plot on the marks, or `undefined` for none.
+ * With none, the scene also drops the own text of the marks, such as bar values.
  * @internal
  */
 export function cartesianScene(
@@ -309,20 +319,29 @@ export function cartesianScene(
 	marks: (drawing: CartesianDrawing) => PrepaintMarks | null,
 	text?: (drawing: PrepaintDrawing, marks: PrepaintMarks) => ScenePart[],
 ): PrepaintSource<ScenePart> {
-	const sceneAt = (width: number, height: number) => {
+	// The search reads a size again to fit the step that it found there.
+	const byKey = new Map<string, PrepaintFrame<ScenePart> | null>()
+
+	const build = (width: number, height: number) => {
 		const drawing = source.drawingAt(width, height)
 
 		const drawn = marks(drawing)
 
 		if (!drawn) return null
 
-		const parts = [...drawn.parts, ...(text?.(drawing, drawn) ?? [])]
+		const parts = [
+			...drawn.parts,
+			...(text ? [...(drawn.text ?? []), ...text(drawing, drawn)] : []),
+		]
 
 		return {
 			key: drawingKey(drawing) + partsKey(parts),
 			scene: [...axisParts(drawing), ...parts],
 		}
 	}
+
+	const sceneAt = (width: number, height: number) =>
+		getOrCompute(byKey, `${width}:${height}`, () => build(width, height))
 
 	return {
 		heightAt: source.heightAt,

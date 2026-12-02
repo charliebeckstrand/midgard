@@ -74,7 +74,7 @@ export function drawableSteps(
 	sources: readonly PrepaintSource<ScenePart>[],
 ): PrepaintStep<ScenePart>[] {
 	for (const source of sources) {
-		const steps = prepaintSteps(source)
+		const steps = prepaintSteps(source, MAX_PREPAINT_STEPS)
 
 		if (steps.length > 0 && steps.length <= MAX_PREPAINT_STEPS) return steps
 	}
