@@ -307,8 +307,8 @@ export function useHeatmapChart<T>(
 	// Before the box has a width, the frame paints the chrome of both sides of the
 	// spark width, and a container query shows one. A box whose height also waits
 	// for the measure reads as spark at each width, so it gets no spark width.
-	const isSparkAt = (at: number) =>
-		chartPolicy(at, resolveBoxHeight(sizing, at, 0, 0)).tier === 'spark'
+	const isSparkAt = (chartWidth: number) =>
+		chartPolicy(chartWidth, resolveBoxHeight(sizing, chartWidth, 0, 0)).tier === 'spark'
 
 	const sparkWidth = tier === undefined ? findSparkWidth(isSparkAt) : undefined
 

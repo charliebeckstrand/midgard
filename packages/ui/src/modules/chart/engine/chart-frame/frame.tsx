@@ -89,12 +89,12 @@ type Chrome = {
 	corner: ReactNode
 	rootClass?: string
 	/**
-	 * The spark width that the chrome holds before the measure, which the root
-	 * publishes as `data-spark-width` for {@link sparkWidthRule}.
+	 * The spark width of the chrome before the measure. The root publishes it as
+	 * `data-spark-width`, the scope of {@link sparkWidthRule}.
 	 */
-	sparkWidth?: number
+	rootSparkWidth?: number
 	/** The style element of {@link sparkWidthRule}. */
-	style?: ReactNode
+	sparkStyle?: ReactNode
 }
 
 /**
@@ -191,8 +191,9 @@ function sparkWidthRule(sparkWidth: number): string {
 
 /**
  * The chrome of a frame that has no width yet, such as the server render. It
- * is the chrome of a framed tier and the chrome of the spark tier, each part
- * in its {@link SparkSide}, and a container query shows one side. The first
+ * is the chrome of the tier that the frame has with no width, which is framed,
+ * and the chrome of the spark tier. Each part is in its {@link SparkSide}, and
+ * a container query shows one side. The first
  * paint is thus the chrome that the measure resolves, and the measure only
  * removes the side that does not show.
  *
@@ -202,8 +203,12 @@ function sparkWidthRule(sparkWidth: number): string {
  *
  * @internal
  */
-function unmeasuredChrome(sparkWidth: number, props: ChromeProps): Chrome {
-	const framed = chartChrome('compact', props)
+function unmeasuredChrome(
+	sparkWidth: number,
+	tier: ChartTier | undefined,
+	props: ChromeProps,
+): Chrome {
+	const framed = chartChrome(tier, props)
 
 	const spark = chartChrome('spark', { ...props, titleId: undefined })
 
@@ -215,8 +220,8 @@ function unmeasuredChrome(sparkWidth: number, props: ChromeProps): Chrome {
 		labelledBy: framed.labelledBy,
 		corner: framed.corner ?? <SparkSide side="spark">{spark.corner}</SparkSide>,
 		rootClass: spark.rootClass,
-		sparkWidth,
-		style: <style>{sparkWidthRule(sparkWidth)}</style>,
+		rootSparkWidth: sparkWidth,
+		sparkStyle: <style>{sparkWidthRule(sparkWidth)}</style>,
 	}
 }
 
@@ -234,7 +239,7 @@ function resolveChrome(
 	props: ChromeProps,
 ): Chrome {
 	return width <= 0 && sparkWidth !== undefined
-		? unmeasuredChrome(sparkWidth, props)
+		? unmeasuredChrome(sparkWidth, tier, props)
 		: chartChrome(tier, props)
 }
 
@@ -994,8 +999,8 @@ export function ChartFrame({
 		labelledBy,
 		corner,
 		rootClass,
-		sparkWidth: unmeasuredSparkWidth,
-		style,
+		rootSparkWidth,
+		sparkStyle,
 	} = resolveChrome(width, tier, sparkWidth, { heading, title, titleId, subtitle, legend, footer })
 
 	const plotRegion = (
@@ -1047,7 +1052,7 @@ export function ChartFrame({
 			ref={rootRefs}
 			data-slot="chart"
 			data-tier={tier}
-			data-spark-width={unmeasuredSparkWidth}
+			data-spark-width={rootSparkWidth}
 			// Capture phase, so the snapshot lands before the menu's own handler opens it: the menu then
 			// renders from a target that stays put however the pointer travels while it is open.
 			onContextMenuCapture={() => setMenuIndex(menuTarget(hoverStore.get(), snap != null))}
@@ -1084,7 +1089,7 @@ export function ChartFrame({
 			)}
 			style={fixedWidth === undefined ? undefined : { width: fixedWidth }}
 		>
-			{style}
+			{sparkStyle}
 
 			<ChartTierContext value={tier ?? 'standard'}>
 				<ChartEmphasisContext value={emphasis}>

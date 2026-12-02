@@ -149,9 +149,12 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 	// the chart, and the policy reads the width of the plot. A side legend takes a
 	// part of that width from the container step of the figure, so the plot can be
 	// spark where the chart is wide: a frame with a side legend gets no query.
-	const spark = { sizing, aspect, chrome, orientation: input.orientation }
+	const sparkSizing = { sizing, aspect, chrome, orientation: input.orientation }
 
-	const sparkWidth = width > 0 || aside ? undefined : findSparkWidth((at) => isSparkAt(spark, at))
+	const sparkWidth =
+		width > 0 || aside
+			? undefined
+			: findSparkWidth((chartWidth) => isSparkAt(sparkSizing, chartWidth))
 
 	return { ref, width, height, reserve, policy, fill, aspect, aside, sparkWidth }
 }

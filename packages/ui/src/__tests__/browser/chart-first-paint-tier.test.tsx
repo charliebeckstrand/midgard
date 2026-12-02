@@ -27,12 +27,12 @@ const chart = (
 )
 
 /** Whether `el` draws a box. A part in a removed side has no box. */
-function drawn(el: Element | null): boolean {
-	return el !== null && el.getClientRects().length > 0
+function drawn(el: Element | null | undefined): boolean {
+	return Boolean(el?.getClientRects().length)
 }
 
-/** The chrome that the chart in `container` draws. */
-function chrome(container: HTMLElement) {
+/** The chrome that the chart in `container` draws, and the height of its plot. */
+function drawnChrome(container: HTMLElement) {
 	const figure = getSlot(container, 'chart-figure')
 
 	const plot = getSlot(container, 'chart-plot')
@@ -42,7 +42,7 @@ function chrome(container: HTMLElement) {
 	)
 
 	return {
-		header: drawn(header ?? null),
+		header: drawn(header),
 		veil: drawn(plot.querySelector('[data-slot="chart-header"]')),
 		legend: [...container.querySelectorAll('[data-slot="chart-legend-item"]')].some(drawn),
 		plotHeight: Math.round(plot.getBoundingClientRect().height),
@@ -57,21 +57,23 @@ function chrome(container: HTMLElement) {
  */
 describe('chart first paint tier (real browser)', () => {
 	it.each([
-		{ width: 140, spark: true },
-		{ width: 280, spark: true },
+		{ width: 140, tier: 'spark' },
+		{ width: 280, tier: 'spark' },
 		// The two whole widths at the edge: the query and the measure take the same step.
-		{ width: 312, spark: true },
-		{ width: 313, spark: false },
-		{ width: 330, spark: false },
-		{ width: 640, spark: false },
+		{ width: 312, tier: 'spark' },
+		{ width: 313, tier: 'compact' },
+		{ width: 330, tier: 'compact' },
+		{ width: 640, tier: 'standard' },
 	])(
 		'paints the chrome of a $width px chart before and after hydration',
-		async ({ width, spark }) => {
+		async ({ width, tier }) => {
+			const spark = tier === 'spark'
+
 			const container = attach(serverMarkup(chart))
 
 			container.style.width = `${width}px`
 
-			const before = chrome(container)
+			const before = drawnChrome(container)
 
 			expect(before).toMatchObject({ header: !spark, veil: spark, legend: !spark })
 
@@ -84,9 +86,9 @@ describe('chart first paint tier (real browser)', () => {
 
 			expect(consoleError).not.toHaveBeenCalled()
 
-			expect(getSlot(container, 'chart').getAttribute('data-tier') === 'spark').toBe(spark)
+			expect(getSlot(container, 'chart')).toHaveAttribute('data-tier', tier)
 
-			expect(chrome(container)).toEqual(before)
+			expect(drawnChrome(container)).toEqual(before)
 
 			// The rule of the first paint stands down with the side that does not show.
 			expect(getSlot(container, 'chart')).not.toHaveAttribute('data-spark-width')
