@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BarChart, LineChart } from '../../modules/chart'
 import type { ChartReferenceLine } from '../../modules/chart/engine/chart-reference'
+import { textExtent } from '../../utilities/text-extent'
 import {
 	allBySlot,
 	bySlot,
@@ -171,12 +172,12 @@ describe('a category reference', () => {
 		expect(cut.textContent).toMatch(/^Rel.*…$/)
 
 		// The cut centers on its rule, and ends the room (8) short of the rule on
-		// each side. jsdom has no text layout, so a character is 8.5 wide.
+		// each side. The width of the cut comes from the table of the font.
 		expect(cut).toHaveAttribute('text-anchor', 'middle')
 
 		const [jan, , mar] = rules(container).map((rule) => Number(rule.getAttribute('x1')))
 
-		const half = (8.5 * (cut.textContent?.length ?? 0)) / 2
+		const half = (textExtent(cut.textContent ?? '', 'xs-semibold')?.width ?? 0) / 2
 
 		expect(Number(cut.getAttribute('x')) - half).toBeGreaterThanOrEqual((jan ?? 0) + 8)
 

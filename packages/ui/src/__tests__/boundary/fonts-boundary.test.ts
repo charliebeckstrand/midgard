@@ -13,6 +13,8 @@ import {
 	SANS,
 	sourceCodePoints,
 	subsetBytes,
+	TEXT_METRICS_TS,
+	textMetricsSource,
 } from '../../../scripts/fonts/build'
 
 // `pnpm fonts` writes the font files of ui and `src/fonts/fonts.css` from the
@@ -34,6 +36,16 @@ describe('fonts.css', () => {
 			compact(readFileSync(FONTS_CSS, 'utf8')),
 			'run `pnpm -F ui fonts` to write fonts.css from the source fonts',
 		).toBe(compact(await fontsCss()))
+	})
+})
+
+describe('the table of text widths', () => {
+	// White space does not count, because Biome formats the file.
+	it('agrees with the latin subset of the sans family', async () => {
+		expect(
+			compact(readFileSync(TEXT_METRICS_TS, 'utf8')),
+			'run `pnpm -F ui fonts` to write the table of text widths',
+		).toBe(compact(await textMetricsSource()))
 	})
 })
 

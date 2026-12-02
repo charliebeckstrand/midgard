@@ -1,7 +1,6 @@
 'use client'
 
 import { type RefObject, useCallback, useMemo } from 'react'
-import { cn } from '../../../core/cn'
 import {
 	type FrameReserve,
 	type FrameSizing,
@@ -10,7 +9,6 @@ import {
 } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
-import { k } from '../../../recipes/kata/chart'
 import { clamp } from '../../../utilities/clamp'
 import {
 	type BinScale,
@@ -38,6 +36,7 @@ import { buildBandTicks, plotRect, thinned } from '../engine/chart-layout'
 import type { PlotRect } from '../engine/chart-orientation'
 import { type BandScale, bandScale } from '../engine/chart-scale'
 import { readoutCell } from '../engine/chart-series'
+import { TICK_TEXT_STYLE } from '../engine/chart-text-width'
 import {
 	type ChartTier,
 	COMPACT_WIDTH,
@@ -55,9 +54,6 @@ import {
 	resolveMatrix,
 	sameHeatmapSeries,
 } from './heatmap-chart-schema'
-
-/** The classes of a row label, as the y axis draws it. @internal */
-const ROW_LABEL_CLASS = cn(k.tick)
 
 /**
  * The widest default ratio, 4. A box at the compact width then stands at the
@@ -341,7 +337,7 @@ export function useHeatmapChart<T>(
 	// ellipsis. The tooltip and the data table show the full label.
 	const rowText = useChartTextWidth(
 		matrix.rows,
-		ROW_LABEL_CLASS,
+		TICK_TEXT_STYLE,
 		LABEL_CHAR_WIDTH,
 		GUTTER_LABEL_ROOM,
 	)

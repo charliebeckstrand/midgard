@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { estimateTextFit, estimateTextWrap } from '../../modules/chart/engine/chart-text-width'
+import {
+	ELLIPSIS,
+	estimateTextFit,
+	estimateTextWrap,
+	tableTextFit,
+} from '../../modules/chart/engine/chart-text-width'
+import { textExtent } from '../../utilities/text-extent'
 
 /** Whether `text` holds a UTF-16 surrogate without its pair. */
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
@@ -27,6 +33,38 @@ describe('estimateTextFit', () => {
 		// Each flag is two regional letters of two code units each. The room keeps
 		// six code units: one flag and half of the next.
 		expect(estimateTextFit('🇺🇸🇫🇷🇩🇪', 1, 7).text).toBe('🇺🇸…')
+	})
+})
+
+describe('tableTextFit', () => {
+	it('keeps the whole text at its width in the table when it fits', () => {
+		const width = textExtent('Direct', 'sm')?.width ?? 0
+
+		expect(tableTextFit('Direct', 'sm', width)).toEqual({ text: 'Direct', width })
+	})
+
+	it('cuts a text that does not fit to its longest start that fits, with an ellipsis', () => {
+		const room = textExtent(`Organic${ELLIPSIS}`, 'sm')?.width ?? 0
+
+		expect(tableTextFit('Organic search', 'sm', room)).toEqual({
+			text: `Organic${ELLIPSIS}`,
+			width: room,
+		})
+	})
+
+	it('drops the space before the ellipsis', () => {
+		const room = textExtent(`Net${ELLIPSIS}`, 'sm')?.width ?? 0
+
+		// The start `Net ` fits once its space goes, so the cut keeps no space.
+		expect(tableTextFit('Net revenue', 'sm', room)?.text).toBe(`Net${ELLIPSIS}`)
+	})
+
+	it('keeps only the ellipsis when no character fits', () => {
+		expect(tableTextFit('Revenue', 'sm', 1)?.text).toBe(ELLIPSIS)
+	})
+
+	it('gives null for a text that the table does not hold', () => {
+		expect(tableTextFit('東京', 'sm', 100)).toBeNull()
 	})
 })
 

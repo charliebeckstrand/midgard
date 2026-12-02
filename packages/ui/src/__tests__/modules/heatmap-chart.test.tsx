@@ -1,8 +1,8 @@
 import { describe, expect, vi } from 'vitest'
 import { HeatmapChart, type HeatmapChartSeries } from '../../modules/chart'
-import { LABEL_CHAR_WIDTH } from '../../modules/chart/engine/chart-constants'
 import { ChartFullscreenContext } from '../../modules/chart/engine/context'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
+import { textExtent } from '../../utilities/text-extent'
 import {
 	act,
 	allBySlot,
@@ -425,14 +425,17 @@ describe('HeatmapChart', () => {
 		)
 
 		// The left y-axis labels are right-anchored at `plot.x - GUTTER_GAP`, so this
-		// x is the widest label's right edge. jsdom has no text layout, so the width
-		// is the proportional estimate. Rows are 'Mon'/'Tue' (3 chars).
+		// x is the widest label's right edge. The width comes from the table of the
+		// font, as on the server and in the browser.
 		const label = container.querySelector('[data-slot="chart-axis-y"] text')
 
 		const x = Number(label?.getAttribute('x'))
 
 		// The widest label starts at the frame edge.
-		expect(x).toBe(3 * LABEL_CHAR_WIDTH)
+		const widest = Math.max(...['Mon', 'Tue'].map((day) => textExtent(day, 'sm')?.width ?? 0))
+
+		// The gutter rounds up to a whole pixel.
+		expect(x).toBe(Math.ceil(widest))
 	})
 
 	it('cuts a row label past the gutter with an ellipsis and keeps it whole in the table', () => {
@@ -451,7 +454,9 @@ describe('HeatmapChart', () => {
 			(text) => text.textContent,
 		)
 
-		expect(labels).toEqual(['Mon', 'Tue', 'Email ne…'])
+		expect(labels.slice(0, 2)).toEqual(['Mon', 'Tue'])
+
+		expect(labels[2]).toMatch(/^Email.*…$/)
 
 		expect(container.querySelector('table')?.textContent).toContain(long)
 	})

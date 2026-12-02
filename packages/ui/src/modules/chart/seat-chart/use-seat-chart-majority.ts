@@ -15,7 +15,7 @@ import {
 	seatFit,
 } from '../engine/chart-geometry/seat'
 import { useChartTextWidth } from '../engine/use-chart-text-width'
-import { CALLOUT_TEXT_CLASS } from '../sector-chart/sector-chart-callouts'
+import { CALLOUT_TEXT_STYLE } from '../sector-chart/sector-chart-callouts'
 
 const messages = defineMessages<{ toWin: { majority: number } }>({
 	toWin: {
@@ -73,7 +73,7 @@ export function useSeatChartMajority({
 
 	const textWidth = useChartTextWidth(
 		text === '' ? [] : [text],
-		CALLOUT_TEXT_CLASS,
+		CALLOUT_TEXT_STYLE,
 		CALLOUT_CHAR_WIDTH,
 	)
 

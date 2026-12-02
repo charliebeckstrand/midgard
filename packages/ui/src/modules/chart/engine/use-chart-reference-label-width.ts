@@ -10,7 +10,7 @@ import {
 	isCategoryReference,
 	type ReferenceFormat,
 } from './chart-reference'
-import { ELLIPSIS, graphemeEnds } from './chart-text-width'
+import { type ChartTextStyle, ELLIPSIS, graphemeEnds } from './chart-text-width'
 import { useChartTextWidth } from './use-chart-text-width'
 
 /** The two parts of a rule's standing label. @internal */
@@ -49,11 +49,14 @@ export function referenceLabelParts(
 /** The space between the two parts of a standing label. @internal */
 export const LABEL_PART_SPACE = 4
 
-/** The face of the lead of a standing label, which the measure sets as the label does. @internal */
-const LEAD_FACE = cn(k.mark.face)
+/** The look of the lead of a standing label, which the measure sets as the label does. @internal */
+export const LEAD_STYLE: ChartTextStyle = { className: cn(k.mark.face), face: 'xs-semibold' }
 
-/** The face of the tail of a standing label, one weight lighter. @internal */
-const TAIL_FACE = cn(k.mark.face, 'font-medium')
+/** The look of the tail of a standing label, one weight lighter. @internal */
+export const TAIL_STYLE: ChartTextStyle = {
+	className: cn(k.mark.face, 'font-medium'),
+	face: 'xs-medium',
+}
 
 /** The drawn width of a standing label, from its parts. @internal */
 export type ReferenceLabelWidth = (parts: ReferenceLabelParts) => number
@@ -119,13 +122,13 @@ export function useReferenceLabelWidth(
 
 	const leads = useChartTextWidth(
 		parts.flatMap(({ lead }) => [lead, ...leadCuts(lead)]),
-		LEAD_FACE,
+		LEAD_STYLE,
 		TICK_CHAR_WIDTH,
 	)
 
 	const tails = useChartTextWidth(
 		parts.map(({ tail }) => tail),
-		TAIL_FACE,
+		TAIL_STYLE,
 		TICK_CHAR_WIDTH,
 	)
 

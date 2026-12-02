@@ -171,6 +171,7 @@
 		"babel-plugin-react-compiler": "catalog:",
 		"eruda": "3.4.3",
 		"fontkitten": "^1.0.3",
+		"harfbuzzjs": "^1.6.4",
 		"istanbul-lib-coverage": "^3.2.2",
 		"istanbul-lib-report": "^3.0.1",
 		"istanbul-reports": "^3.2.0",

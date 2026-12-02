@@ -1,3 +1,7 @@
+import { cn } from '../../../core/cn'
+import { k } from '../../../recipes/kata/chart'
+import { type TextFace, textExtent } from '../../../utilities/text-extent'
+
 /** The rendered width, in px, of one label string. @internal */
 export type TextWidth = (text: string) => number
 
@@ -50,6 +54,52 @@ export function estimateTextFit(text: string, charWidth: number, maxWidth: numbe
 	const cut = cutText(text, Math.max(0, Math.floor(maxWidth / charWidth) - 1))
 
 	return { text: cut, width: cut.length * charWidth }
+}
+
+/**
+ * The look of a chart text that a chart measures: the classes of the drawn
+ * text, and the face of the font table that the classes set.
+ *
+ * @internal
+ */
+export type ChartTextStyle = {
+	/** The classes of the drawn text, which set its size, weight, and figures. */
+	className: string
+	/** The face of the table of text widths with the size and the weight of `className`. */
+	face: TextFace
+}
+
+/** The look of a tick label and of a band label: `text-sm`, with tabular figures. @internal */
+export const TICK_TEXT_STYLE: ChartTextStyle = { className: cn(k.tick), face: 'sm' }
+
+/**
+ * The {@link TextFit} of `text` in `maxWidth`, from the table of text widths
+ * ({@link textExtent}). A text wider than the room keeps its longest start
+ * that fits with the {@link ELLIPSIS}, cut at a whole character. The fit is
+ * the same on the server and in the browser.
+ *
+ * @returns The fit, or `null` when the table does not hold a character of
+ * `text`.
+ * @internal
+ */
+export function tableTextFit(text: string, face: TextFace, maxWidth: number): TextFit | null {
+	const whole = textExtent(text, face)
+
+	if (!whole) return null
+
+	if (whole.width <= maxWidth) return { text, width: whole.width }
+
+	const ends = [0, ...graphemeEnds(text)]
+
+	// The last end is the whole text, so the cuts start one end before it.
+	for (let at = ends.length - 2; ; at--) {
+		const cut = `${text.slice(0, ends[at]).trimEnd()}${ELLIPSIS}`
+
+		// The table holds each character of the text and the ellipsis.
+		const width = textExtent(cut, face)?.width ?? 0
+
+		if (width <= maxWidth || at <= 0) return { text: cut, width }
+	}
 }
 
 /** The spaces a label wraps at: not a no-break space (U+00A0, U+202F). @internal */

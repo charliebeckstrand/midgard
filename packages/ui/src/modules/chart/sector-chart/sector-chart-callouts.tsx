@@ -20,7 +20,7 @@ import {
 	pieCalloutFit,
 	pieCallouts,
 } from '../engine/chart-geometry/pie'
-import type { TextWidth } from '../engine/chart-text-width'
+import type { ChartTextStyle, TextWidth } from '../engine/chart-text-width'
 import { isSparkBox } from '../engine/chart-tier'
 import { useChartSeriesEmphasis } from '../engine/context'
 import type { ChartTextWidth } from '../engine/use-chart-text-width'
@@ -39,6 +39,12 @@ type CalloutLabel = PieCallout & { text: string }
  * @internal
  */
 export const CALLOUT_TEXT_CLASS = cn('font-medium whitespace-pre', k.tick)
+
+/** The look of a callout label, which the measure of its width reads. @internal */
+export const CALLOUT_TEXT_STYLE: ChartTextStyle = {
+	className: CALLOUT_TEXT_CLASS,
+	face: 'sm-medium',
+}
 
 /** What a callout's text reads: the slice name plus its percent share. @internal */
 export type CalloutText = {
