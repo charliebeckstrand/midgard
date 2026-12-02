@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Badge } from 'ui/badge'
 import { Button } from 'ui/button'
 import {
@@ -46,82 +46,89 @@ const startFilter: QueryGroup = {
 	children: [{ id: 'revenue', type: 'rule', field: 'revenue', operator: 'gte', value: 200 }],
 }
 
-// The tiles take no state of the example, so each render gives the same
-// elements. A change of the example, such as the re-pack that hides the edit
-// control, then does not render the tiles again.
-const tiles = (
-	<>
-		<DashboardTile
-			id="regions"
-			expandable
-			title="Revenue by region"
-			hint={<FilterHint mark="bar" />}
-			ratio={16 / 9}
-			widgetActions={<RevenueBarsActions by="region" />}
-		>
-			<RevenueBars by="region" />
-		</DashboardTile>
-		<DashboardTile
-			id="mix"
-			fitContent
-			expandable
-			title="Product mix"
-			hint={<FilterHint mark="slice" />}
-			ratio={16 / 9}
-			widgetActions={<ProductMixActions />}
-		>
-			<ProductMix />
-		</DashboardTile>
-		<DashboardTile
-			id="units"
-			title="Units sold"
-			minWidth={260}
-			fitContent
-			widgetActions={<UnitsActions />}
-		>
-			<Units />
-		</DashboardTile>
-		<DashboardTile
-			id="units-trend"
-			expandable
-			title="Monthly units"
-			minWidth={260}
-			fitContent
-			widgetActions={<KpiActions value="units" />}
-		>
-			<Kpi value="units" />
-		</DashboardTile>
-		<DashboardTile
-			id="revenue-trend"
-			expandable
-			title="Monthly revenue"
-			minWidth={260}
-			fitContent
-			widgetActions={<KpiActions value="revenue" />}
-		>
-			<Kpi value="revenue" />
-		</DashboardTile>
-		<DashboardTile
-			id="trend"
-			expandable
-			title="Revenue by month"
-			actions={
-				<Badge color="green" variant="soft">
-					Live
-				</Badge>
-			}
-			widgetActions={<TrendActions />}
-		>
-			<Trend />
-		</DashboardTile>
-		<DashboardTile id="orders" expandable title="Orders" minWidth={480}>
-			<Orders />
-		</DashboardTile>
-	</>
-)
+/**
+ * The tiles of the board. The hints tell how to filter with a chart, and the
+ * charts do not respond in edit mode, so the tiles show the hints only at rest.
+ */
+function buildTiles(editing: boolean) {
+	return (
+		<>
+			<DashboardTile
+				id="regions"
+				expandable
+				title="Revenue by region"
+				hint={editing ? undefined : <FilterHint mark="bar" />}
+				ratio={16 / 9}
+				widgetActions={<RevenueBarsActions by="region" />}
+			>
+				<RevenueBars by="region" />
+			</DashboardTile>
+			<DashboardTile
+				id="mix"
+				fitContent
+				expandable
+				title="Product mix"
+				hint={editing ? undefined : <FilterHint mark="slice" />}
+				ratio={16 / 9}
+				widgetActions={<ProductMixActions />}
+			>
+				<ProductMix />
+			</DashboardTile>
+			<DashboardTile
+				id="units"
+				title="Units sold"
+				minWidth={260}
+				fitContent
+				widgetActions={<UnitsActions />}
+			>
+				<Units />
+			</DashboardTile>
+			<DashboardTile
+				id="units-trend"
+				expandable
+				title="Monthly units"
+				minWidth={260}
+				fitContent
+				widgetActions={<KpiActions value="units" />}
+			>
+				<Kpi value="units" />
+			</DashboardTile>
+			<DashboardTile
+				id="revenue-trend"
+				expandable
+				title="Monthly revenue"
+				minWidth={260}
+				fitContent
+				widgetActions={<KpiActions value="revenue" />}
+			>
+				<Kpi value="revenue" />
+			</DashboardTile>
+			<DashboardTile
+				id="trend"
+				expandable
+				title="Revenue by month"
+				actions={
+					<Badge color="green" variant="soft">
+						Live
+					</Badge>
+				}
+				widgetActions={<TrendActions />}
+			>
+				<Trend />
+			</DashboardTile>
+			<DashboardTile id="orders" expandable title="Orders" minWidth={480}>
+				<Orders />
+			</DashboardTile>
+		</>
+	)
+}
 
 export default function Query() {
 	const [editing, setEditing] = useState(false)
+
+	// The tiles take only the edit state, so a change of the example, such as the
+	// re-pack that hides the edit control, does not render the tiles again.
+	const tiles = useMemo(() => buildTiles(editing), [editing])
 
 	// A narrow board shows a re-pack, and edit mode stops there. The edit control then hides.
 	const [projected, setProjected] = useState(false)

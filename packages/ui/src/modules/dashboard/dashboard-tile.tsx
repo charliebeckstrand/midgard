@@ -90,6 +90,10 @@ export type DashboardTileProps = {
 	 * The hint has its own error boundary and Suspense boundary, as the
 	 * description has. When it throws, it goes away, and `onTileError` receives
 	 * the error.
+	 *
+	 * The hint shows in edit mode too. A hint about the use of the widget does
+	 * not apply in edit mode, because the content is inert. Give such a hint
+	 * only at rest: `hint={editing ? undefined : hint}`.
 	 */
 	hint?: ReactNode
 	/**
