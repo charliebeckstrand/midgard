@@ -356,7 +356,7 @@ describe('Tab', () => {
 
 	it('sets no aria-controls on a segment item with no TabContents', () => {
 		// A segmented control often has no panels, so a reference would point at a
-		// missing id. With no panels, each item is a radio.
+		// missing id.
 		renderUI(
 			<Tabs variant="segment" defaultValue="a">
 				<TabList aria-label="Tabs">
@@ -366,7 +366,7 @@ describe('Tab', () => {
 			</Tabs>,
 		)
 
-		for (const item of screen.getAllByRole('radio')) {
+		for (const item of screen.getAllByRole('tab')) {
 			expect(item).not.toHaveAttribute('aria-controls')
 		}
 	})
@@ -441,10 +441,42 @@ describe('Tab', () => {
 
 		rerender(<Group withPanel={false} />)
 
-		// With no panel, the segment items are radios.
-		for (const item of screen.getAllByRole('radio')) {
+		// With no panel, a reference would point at a missing id.
+		for (const item of screen.getAllByRole('tab')) {
 			expect(item).not.toHaveAttribute('aria-controls')
 		}
+	})
+
+	it('makes only the tab that is current at its mount the initial scroll target', () => {
+		const tabs = (value: string) => (
+			<Tabs value={value}>
+				<TabList aria-label="Sections">
+					{['a', 'b', 'c'].map((key) => (
+						<Tab key={key} value={key}>
+							{key}
+						</Tab>
+					))}
+				</TabList>
+			</Tabs>
+		)
+
+		const { rerender } = renderUI(tabs('b'))
+
+		const targets = () =>
+			screen.getAllByRole('tab').map((tab) => tab.hasAttribute('data-initial-target'))
+
+		expect(targets()).toEqual([false, true, false])
+
+		// A selection is not a mount, so no tab is a target, and a browser that
+		// applies a new target again does not scroll the row.
+		rerender(tabs('c'))
+
+		expect(targets()).toEqual([false, false, false])
+
+		// The tab that was current at its mount does not take the target again.
+		rerender(tabs('b'))
+
+		expect(targets()).toEqual([false, false, false])
 	})
 
 	it('applies a custom className on Tab', () => {

@@ -61,7 +61,11 @@ function click(role: 'tab' | 'button', name: string, count: () => number) {
 	return count()
 }
 
-const tabRenders = () => vi.mocked(Tab).mock.calls.length
+/**
+ * The tabs that rendered. A tab that adjusts its state during render runs again
+ * at once, in the same render, so the count is of the tabs and not of the calls.
+ */
+const tabRenders = () => new Set(vi.mocked(Tab).mock.calls.map(([props]) => props.value)).size
 
 const navItemRenders = () => vi.mocked(useNavItem).mock.calls.length
 

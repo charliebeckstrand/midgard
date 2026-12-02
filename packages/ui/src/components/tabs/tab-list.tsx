@@ -11,7 +11,6 @@ import type { AccessibleName } from '../../types/accessible-name'
 import { useTabsContext } from './context'
 import { TAB_SELECTOR } from './tabs-constants'
 import { useTabListScroll } from './use-tab-list-scroll'
-import { useTabsPanels } from './use-tabs-panels'
 
 /**
  * Keeps at least one enabled tab in `list` tabbable, now and after each change
@@ -64,7 +63,7 @@ export type TabListProps = AccessibleName &
 
 /**
  * `role="tablist"` container for `<Tab>` children, or a `role="radiogroup"` in a
- * segment group with no panels (see {@link Tabs}). Manages roving focus along
+ * group that picks a value (see {@link Tabs}). Manages roving focus along
  * the resolved `orientation`, and scopes the shared `<ActiveIndicator>`
  * animation. The indicator morphs only along that orientation. A container that
  * moves the list, such as a Dialog that takes its height from the panel, thus
@@ -72,9 +71,12 @@ export type TabListProps = AccessibleName &
  * one tab tabbable as a floor; the single Tab stop itself comes from each
  * `<Tab>`'s roving `tabIndex`. The list of each variant sits in an overflow
  * viewport, so an over-long tab row scrolls in place rather than widening the
- * page, and the edge with more tabs behind it fades. The row paints at its start, on the server and on the
- * client, and a mount does not scroll it. The active tab scrolls into view when
- * the selection changes and as focus roves. A consumer `ref` reaches the
+ * page, and the edge with more tabs behind it fades. The tab that is current at
+ * the mount is the initial scroll target of the viewport
+ * (`scroll-initial-target`): where the browser supports it, the first layout
+ * puts the tab in view, so the server markup and the hydrated page agree. No
+ * script scrolls at the mount. The active tab scrolls into view when the
+ * selection changes and as focus roves. A consumer `ref` reaches the
  * `role="tablist"` element.
  */
 export function TabList({
@@ -103,7 +105,7 @@ export function TabList({
 		orientation,
 	})
 
-	const { choice } = useTabsPanels()
+	const choice = tabsContext?.choice ?? false
 
 	// In a choice group, the item that an arrow key focuses is also selected, as
 	// a native radio is. The click goes through the handler of the item, so a

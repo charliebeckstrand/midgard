@@ -10,12 +10,13 @@ import { TabsActivationContext } from '../tabs/context'
  */
 export type SegmentProps = Omit<TabsProps, 'variant' | 'orientation'> & {
 	/**
-	 * How a `Segment` with no panels selects an item. With `automatic`, the
+	 * How the `Segment` selects an item, and so its roles. With `automatic`, the
 	 * group is a radio group, and an arrow key moves the focus and selects the
-	 * item. With `manual`, the group keeps the tab roles: an arrow key moves only
+	 * item. With `manual`, the group has the tab roles: an arrow key moves only
 	 * the focus, and Enter or Space selects the item. Use `manual` when a pick
-	 * shows a different view or writes the address, so that each arrow key does
-	 * not load a view. A `Segment` with panels always keeps the tab roles.
+	 * shows a panel or a different view, or writes the address, so that each
+	 * arrow key does not load a view. The prop decides the roles, so the server
+	 * and the client render the same roles.
 	 * @defaultValue 'automatic'
 	 */
 	activation?: 'automatic' | 'manual'
@@ -25,10 +26,10 @@ export type SegmentProps = Omit<TabsProps, 'variant' | 'orientation'> & {
  * A segmented control that selects one option in a horizontal row. It is a
  * preset over `<Tabs variant="segment">` with orientation pinned to horizontal.
  *
- * A `Segment` with no `TabContents` and no `TabContent` picks a value, so its
- * list is a `radiogroup` of `radio` items, and an arrow key moves the focus and
- * selects the item. A `Segment` with panels, or with `activation="manual"`,
- * keeps the tab roles.
+ * A `Segment` picks a value, so its list is a `radiogroup` of `radio` items,
+ * and an arrow key moves the focus and selects the item. A `Segment` with
+ * `activation="manual"` has the tab roles. Give that activation to a `Segment`
+ * that shows `TabContents` or `TabContent` panels.
  */
 export function Segment({ activation = 'automatic', ...props }: SegmentProps) {
 	return (

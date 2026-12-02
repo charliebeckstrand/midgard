@@ -87,7 +87,6 @@ const NO_PANELS = { subscribe: noopSubscribe, mounted: none, present: none }
 export function useTabsPanels(): {
 	panelsMounted: boolean
 	panelsPresent: boolean
-	choice: boolean
 } {
 	const tabsContext = useTabsContext()
 
@@ -97,12 +96,5 @@ export function useTabsPanels(): {
 
 	const panelsPresent = useSyncExternalStore(panels.subscribe, panels.present, none)
 
-	// A segmented control with no panels picks a value, as a set of radios does.
-	// The role `tab` tells a reader that a panel shows, so the group takes the
-	// radio roles until a panel registers. A group with manual activation keeps
-	// the tab roles, because a radio selects on each arrow key.
-	const choice =
-		tabsContext?.variant === 'segment' && !panelsPresent && tabsContext.activation === 'automatic'
-
-	return { panelsMounted, panelsPresent, choice }
+	return { panelsMounted, panelsPresent }
 }

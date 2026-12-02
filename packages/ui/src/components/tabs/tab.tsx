@@ -6,6 +6,7 @@ import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { type A11yDisclosure, useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
+import { useInitialTarget } from '../../hooks/use-initial-target'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
 import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
@@ -102,13 +103,15 @@ function resolveIds(options: {
 
 /**
  * Single tab trigger: a headless `<Button>` carrying `role="tab"` (or
- * `role="radio"` with `aria-checked` in a segment group with no panels), roving
+ * `role="radio"` with `aria-checked` in a group that picks a value), roving
  * `tabIndex`, and an `<ActiveIndicator>` while selected. Its padding and text
  * follow the nearest density scope. In the `tab` variant it
  * auto-wires `aria-controls` to its `<TabContent>` via the Tabs base id +
  * `value`. A `segment` tab does the same while the group renders a
  * `<TabContents>`, because a segmented control often has no panels. Clicking
- * sets the enclosing selection state.
+ * sets the enclosing selection state. The tab that is current at its mount is
+ * the initial scroll target of the viewport of the list
+ * (`scroll-initial-target`), so the first layout puts it in view.
  */
 export function Tab({
 	value,
@@ -138,9 +141,11 @@ export function Tab({
 
 	const isSegment = tabsContext?.variant === 'segment'
 
-	// The registered panels, from the store of the group. A segment group with
-	// no panels picks a value, so the item is a radio.
-	const { panelsMounted, panelsPresent, choice } = useTabsPanels()
+	// The registered panels, from the store of the group.
+	const { panelsMounted, panelsPresent } = useTabsPanels()
+
+	// An item of a group that picks a value is a radio.
+	const choice = tabsContext?.choice ?? false
 
 	const orientation = tabsContext?.orientation ?? 'horizontal'
 
@@ -208,6 +213,10 @@ export function Tab({
 
 	const setTab = useComposedRefs(selectScrollRef, consumerRef)
 
+	// The tab that is current at the mount is the initial scroll target of the
+	// viewport, so the first layout puts it in view.
+	const initialTarget = useInitialTarget(current)
+
 	const slots = k({ orientation, stretch })
 
 	return (
@@ -226,6 +235,7 @@ export function Tab({
 					ref={setTab}
 					data-slot="tab"
 					data-current={dataAttr(current)}
+					data-initial-target={dataAttr(initialTarget)}
 					role={choice ? 'radio' : 'tab'}
 					id={tabId}
 					aria-selected={choice ? undefined : current}

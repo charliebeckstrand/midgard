@@ -186,7 +186,16 @@ export const k = defineKata(
 			},
 			/** The trigger chrome that the `tab` and `segment.item` surfaces layer over. */
 			trigger: {
-				base: 'relative z-1',
+				base: [
+					'relative z-1',
+					// The tab that is current at its mount is the initial scroll target of
+					// the viewport: the first layout puts it in the center of the view, so
+					// the server markup paints with the tab in view, and no script scrolls.
+					// The viewport has no snap type, so a scroll does not snap to a tab. A
+					// tab near an end of the row stops at that end. A tab that becomes
+					// current later does not take the target.
+					'data-initial-target:[scroll-initial-target:nearest] data-initial-target:snap-center',
+				],
 				stretch: { true: 'w-full justify-center', false: '' },
 			},
 			/**

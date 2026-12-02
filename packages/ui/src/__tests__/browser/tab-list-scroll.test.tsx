@@ -161,13 +161,19 @@ function selectWithoutFocus(orientation: TabsOrientation) {
 }
 
 describe('TabList mount scroll (real browser)', () => {
-	// The server cannot scroll the row, so a client mount does not scroll it
-	// either. The first paint and the hydrated page then agree.
-	it.for(['horizontal', 'vertical'] as const)('paints a %s list at its start', (orientation) => {
-		const painted = mountOnClient(orientation)
+	// The current tab is the initial scroll target of the row, so the first
+	// layout puts it in view, with no script. The server markup then paints the
+	// same scroll.
+	it.for(['horizontal', 'vertical'] as const)(
+		'paints a %s list with the current tab in view',
+		(orientation) => {
+			const painted = mountOnClient(orientation)
 
-		expect(painted).toEqual({ scroll: 0, visible: false })
-	})
+			expect(painted.scroll).toBeGreaterThan(0)
+
+			expect(painted.visible).toBe(true)
+		},
+	)
 })
 
 describe('TabList hydration scroll (real browser)', () => {
@@ -177,6 +183,8 @@ describe('TabList hydration scroll (real browser)', () => {
 		'keeps the scroll of the server paint of a %s list',
 		(orientation) => {
 			const { painted, hydrated } = hydrateServerMarkup(orientation)
+
+			expect(painted.visible).toBe(true)
 
 			expect(hydrated).toEqual(painted)
 		},

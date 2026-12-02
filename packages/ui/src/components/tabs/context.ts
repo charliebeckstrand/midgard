@@ -19,8 +19,12 @@ type TabsContextValue = {
 	 * because the counts change after the mount ({@link TabsPanels}).
 	 */
 	panels: TabsPanels
-	/** How a `segment` group with no panels selects an item, from the enclosing `Segment`. */
-	activation: 'automatic' | 'manual'
+	/**
+	 * Whether the group picks a value, as a set of radios does: a `Segment` with
+	 * `automatic` activation. Its list is then a `radiogroup` of `radio` items.
+	 * The props decide it, so the server and the client render the same roles.
+	 */
+	choice: boolean
 }
 
 export const [TabsContext, useTabsContext] = createContext<TabsContextValue | undefined>('Tabs', {
@@ -28,11 +32,12 @@ export const [TabsContext, useTabsContext] = createContext<TabsContextValue | un
 })
 
 /**
- * How a `segment` group with no panels selects an item. `Segment` gives it from
- * its `activation` prop, and each `Tabs` reads it. A `Tabs` gives `automatic`
- * to its children, so a group inside a manual `Segment` does not take it.
+ * How a group selects an item. `Segment` gives it from its `activation` prop,
+ * and each `Tabs` reads it. A `Tabs` with no `Segment` has `manual` activation,
+ * as a tab group with panels does. A `Tabs` gives `manual` to its children, so
+ * a group inside an automatic `Segment` does not take it.
  */
 export const [TabsActivationContext, useTabsActivation] = createContext<'automatic' | 'manual'>(
 	'TabsActivation',
-	{ default: 'automatic' },
+	{ default: 'manual' },
 )

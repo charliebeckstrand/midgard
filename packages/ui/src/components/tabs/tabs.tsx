@@ -49,13 +49,11 @@ export type TabsProps = Omit<ComponentProps<'div'>, 'defaultValue'> & {
  * uncontrolled via `value`/`defaultValue`; the `segment` variant forces
  * horizontal orientation. An explicit `size` makes the group a density scope.
  *
- * A `segment` group with no `TabContents` and no `TabContent` picks a value and
- * shows no panel. Its list is then a `radiogroup`, and each item is a `radio`
- * with `aria-checked`. An arrow key moves the focus and selects the item, as in
- * a group of native radios. A group with panels keeps the tab roles. The
- * server and the first client render do not know of the panels, so they render
- * the radio roles. The tab roles follow when a panel registers. A `Segment`
- * with `activation="manual"` keeps the tab roles.
+ * A `Segment` with `automatic` activation picks a value, as a group of native
+ * radios does. Its list is a `radiogroup`, each item is a `radio` with
+ * `aria-checked`, and an arrow key moves the focus and selects the item. Each
+ * other group, a `Tabs` with the `segment` variant too, has the tab roles. The
+ * props decide the roles, so the server and the client render the same roles.
  */
 export function Tabs({
 	value,
@@ -79,9 +77,14 @@ export function Tabs({
 	// change the context value (`use-tabs-panels.ts`).
 	const [panels] = useState(createTabsPanels)
 
+	// A Segment with automatic activation picks a value, as a set of radios
+	// does. An arrow key selects a radio, so manual activation keeps the tab
+	// roles.
+	const choice = activation === 'automatic'
+
 	const tabsContext = useMemo(
-		() => ({ variant, orientation: resolvedOrientation, baseId, panels, activation }),
-		[variant, resolvedOrientation, baseId, panels, activation],
+		() => ({ variant, orientation: resolvedOrientation, baseId, panels, choice }),
+		[variant, resolvedOrientation, baseId, panels, choice],
 	)
 
 	return (
@@ -95,7 +98,7 @@ export function Tabs({
 					{...props}
 				>
 					{/* The activation of a Segment is for its own group only. */}
-					<TabsActivationContext value="automatic">{children}</TabsActivationContext>
+					<TabsActivationContext value="manual">{children}</TabsActivationContext>
 				</Box>
 			</TabsContext>
 		</CurrentRoot>
