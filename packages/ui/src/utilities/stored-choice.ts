@@ -1,5 +1,6 @@
 import { readCookie, writeCookie } from '../core/cookie.ts'
 import { createEmitter } from './emitter.ts'
+import { getOrCompute } from './get-or-compute.ts'
 
 /**
  * One stored choice of the reader: its key, the values it can hold, and the
@@ -15,7 +16,9 @@ export type StoredChoice<T extends string> = {
 	 * choice. A server reads the cookie with {@link parseChoice}. In the browser,
 	 * the cookie wins over `localStorage`, so the server and the browser read
 	 * the same value. The copy in `localStorage` tells the other tabs about a
-	 * change, and it keeps the choice when the cookie expires.
+	 * change, and it keeps the choice when the cookie expires. In the browser,
+	 * write the cookie only through {@link writeChoice}, because a read keeps a
+	 * copy of the cookie while a subscriber exists.
 	 */
 	key: string
 	values: readonly T[]
@@ -28,6 +31,18 @@ export type StoredChoice<T extends string> = {
 const memory = new Map<string, string>()
 
 const choiceChange = createEmitter()
+
+// The count of the listeners of `subscribeChoices`, and the cookie of each
+// choice that a read got while a listener exists. A subscriber reads its choice
+// in each render, and a read of `document.cookie` is slow, so a route change
+// would read and parse the cookies of the page many times. While a listener
+// exists, the cookie of a choice changes only through `writeChoice`,
+// `restoreChoiceCookie`, or a write in another tab, and each of them removes
+// the copy. With no listener, no `storage` event comes, so each read gets the
+// cookie again.
+let listeners = 0
+
+const mirrors = new Map<string, string | undefined>()
 
 // The value of `choice` in `localStorage`, or `undefined` when the value is
 // absent or is not one of the values of the choice.
@@ -46,7 +61,7 @@ function readStored<T extends string>({ key, values }: StoredChoice<T>): T | und
 // The value of `choice` in its cookie, or `undefined` when the cookie holds no
 // value of the choice.
 function readMirror<T extends string>({ key, values }: StoredChoice<T>): T | undefined {
-	const raw = readCookie(key)
+	const raw = listeners === 0 ? readCookie(key) : getOrCompute(mirrors, key, readCookie)
 
 	return values.find((value) => value === raw)
 }
@@ -93,6 +108,8 @@ export function writeChoice<T extends string>({ key }: StoredChoice<T>, value: T
 
 	writeCookie(key, value)
 
+	mirrors.delete(key)
+
 	choiceChange.emit()
 }
 
@@ -109,7 +126,11 @@ export function restoreChoiceCookie<T extends string>(choice: StoredChoice<T>) {
 
 	const stored = readStored(choice)
 
-	if (stored !== undefined) writeCookie(choice.key, stored)
+	if (stored === undefined) return
+
+	writeCookie(choice.key, stored)
+
+	mirrors.delete(choice.key)
 }
 
 /**
@@ -121,10 +142,20 @@ export function restoreChoiceCookie<T extends string>(choice: StoredChoice<T>) {
 export function subscribeChoices(listener: () => void) {
 	const unsubscribe = choiceChange.subscribe(listener)
 
-	// A write in another tab replaces the value in memory, so that write applies.
+	listeners += 1
+
+	// A write in another tab replaces the value in memory and in the cookie, so
+	// that write applies.
 	const onStorage = (event: StorageEvent) => {
-		if (event.key === null) memory.clear()
-		else memory.delete(event.key)
+		if (event.key === null) {
+			memory.clear()
+
+			mirrors.clear()
+		} else {
+			memory.delete(event.key)
+
+			mirrors.delete(event.key)
+		}
 
 		listener()
 	}
@@ -135,5 +166,9 @@ export function subscribeChoices(listener: () => void) {
 		unsubscribe()
 
 		window.removeEventListener('storage', onStorage)
+
+		listeners -= 1
+
+		if (listeners === 0) mirrors.clear()
 	}
 }
