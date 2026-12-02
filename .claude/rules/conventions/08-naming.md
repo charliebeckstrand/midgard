@@ -114,3 +114,5 @@ An export keeps a word only when an importer needs that word to tell the export 
 8.6 A recipe object puts the members of one concept under one key.
 Write `mark.stagger = { span, delay }`, and read `mark.stagger.delay(index, count)`.
 Do not write `mark.staggerDelay` and `mark.staggerSpan`.
+
+8.7 Give a new name the form that this section and the nearby code already use for the same idea.
