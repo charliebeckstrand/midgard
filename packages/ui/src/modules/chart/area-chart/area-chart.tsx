@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react'
 import type { CartesianDrawing } from '../engine/chart-cartesian/drawing'
-import { lineShapes, type PrepaintShape } from '../engine/chart-cartesian/prepaint'
 import type { DrawnSeries } from '../engine/chart-cartesian/series'
 import type { ChartCrosshairOptions } from '../engine/chart-crosshair'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
@@ -16,6 +15,7 @@ import {
 } from '../engine/chart-geometry/line'
 import { washMarkAt } from '../engine/chart-hit-test'
 import { ChartLineMarks } from '../engine/chart-marks/line'
+import { lineParts } from '../engine/chart-prepaint/lines'
 import { categoryStops } from '../engine/chart-snap'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
@@ -224,12 +224,9 @@ function markGeometry(
 	}
 }
 
-/** The areas of an area chart as prepaint shapes. @internal */
-function markShapes(
-	{ list }: ReturnType<typeof markGeometry>,
-	drawing: CartesianDrawing,
-): PrepaintShape[] | null {
-	return lineShapes(list, drawing, { fill: true })
+/** The areas of an area chart as prepaint parts. @internal */
+function markShapes({ list }: ReturnType<typeof markGeometry>, drawing: CartesianDrawing) {
+	return lineParts(list, drawing, { fill: true })
 }
 
 /** Every area series takes a line swatch. One function, so the series memo of the chart holds. @internal */

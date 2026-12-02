@@ -46,7 +46,7 @@ export function SeatChartPrepaint({ layout, owners, groups, mark }: SeatChartPre
 	const { top, across, down } = seatExtent(layout)
 
 	return (
-		<div className="absolute" style={{ inset: MARK_GAP }}>
+		<div data-slot="chart-prepaint" className="absolute" style={{ inset: MARK_GAP }}>
 			<svg
 				aria-hidden="true"
 				// The drawing is physical, as the measured drawing is.

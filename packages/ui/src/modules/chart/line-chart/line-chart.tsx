@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react'
 import type { CartesianDrawing } from '../engine/chart-cartesian/drawing'
-import { lineShapes, type PrepaintShape } from '../engine/chart-cartesian/prepaint'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
 import { valueLabelHeadroom } from '../engine/chart-geometry/label'
 import {
@@ -12,6 +11,7 @@ import {
 } from '../engine/chart-geometry/line'
 import { washMarkAt } from '../engine/chart-hit-test'
 import { ChartLineMarks } from '../engine/chart-marks/line'
+import { lineParts } from '../engine/chart-prepaint/lines'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
 import { useChartCartesian } from '../engine/use-chart-cartesian'
@@ -70,17 +70,13 @@ function markGeometry(
 }
 
 /**
- * The lines of a line chart as prepaint shapes. Each wash closes on the floor
+ * The lines of a line chart as prepaint parts. Each wash closes on the floor
  * of the plot.
  *
  * @internal
  */
-function markShapes(
-	list: ChartLineSeries[],
-	drawing: CartesianDrawing,
-	fill: boolean,
-): PrepaintShape[] | null {
-	return lineShapes(list, drawing, { fill, floored: true })
+function markShapes(list: ChartLineSeries[], drawing: CartesianDrawing, fill: boolean) {
+	return lineParts(list, drawing, { fill, floored: true })
 }
 
 /**

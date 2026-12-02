@@ -8,7 +8,7 @@ import {
 	type PrepaintStep,
 	prepaintBreaks,
 	prepaintSteps,
-} from '../../modules/chart/engine/chart-prepaint'
+} from '../../modules/chart/engine/chart-prepaint/engine'
 import { FLOAT } from '../helpers/geometry/tolerance'
 
 /**

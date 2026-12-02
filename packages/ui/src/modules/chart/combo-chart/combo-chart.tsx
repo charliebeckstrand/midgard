@@ -5,7 +5,6 @@ import { useStableValue } from '../../../hooks/use-stable-value'
 import type { AccessibleName } from '../../../types/accessible-name'
 import { sameElements } from '../../../utilities/same-elements'
 import type { CartesianDrawing } from '../engine/chart-cartesian/drawing'
-import { barShapes, lineShapes, type PrepaintShape } from '../engine/chart-cartesian/prepaint'
 import { barProjection } from '../engine/chart-cartesian/series'
 import { MARK_GAP } from '../engine/chart-constants'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
@@ -19,6 +18,8 @@ import {
 import { barMarkAt, washMarkAt } from '../engine/chart-hit-test'
 import { ChartBarMarks } from '../engine/chart-marks/bar'
 import { ChartLineMarks } from '../engine/chart-marks/line'
+import { barParts } from '../engine/chart-prepaint/bar'
+import { lineParts } from '../engine/chart-prepaint/lines'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { ChartMarkRef } from '../engine/context'
 import type {
@@ -158,22 +159,29 @@ function markGeometry<T>(
 }
 
 /**
- * The marks of a combo chart as prepaint shapes: the bars, then the washes,
+ * The marks of a combo chart as prepaint parts: the bars, then the washes,
  * then the lines, as the chart draws them.
  *
  * @internal
  */
 function markShapes(
-	{ bars, areas, lines, barIndices }: ReturnType<typeof markGeometry>,
+	{ bars, areas, lines, barPaints, barIndices }: ReturnType<typeof markGeometry>,
 	drawing: CartesianDrawing,
-): PrepaintShape[] | null {
+) {
 	const stroke = bars.length > 0
 
-	const washes = lineShapes(areas, drawing, { fill: true, stroke })
+	const washes = lineParts(areas, drawing, { fill: true, stroke })
 
-	const strokes = lineShapes(lines, drawing, { fill: false, stroke })
+	const strokes = lineParts(lines, drawing, { fill: false, stroke })
 
-	return washes && strokes && [...barShapes(bars, barIndices), ...washes, ...strokes]
+	return (
+		washes &&
+		strokes && [
+			...barParts(bars, { paints: barPaints, indices: barIndices }),
+			...washes,
+			...strokes,
+		]
+	)
 }
 
 /**

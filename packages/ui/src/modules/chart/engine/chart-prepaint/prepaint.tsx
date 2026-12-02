@@ -1,0 +1,212 @@
+'use client'
+
+import { type ReactNode, useId } from 'react'
+import { rangeKeys } from '../../../../utilities/range-keys'
+import type { ChartTexture } from '../use-chart-texture'
+import { type BarPart, BarView } from './bar'
+import type { FittedPart, PrepaintStep } from './engine'
+import { type LinesPart, LinesView } from './lines'
+import { type PointPart, PointView } from './point'
+import { type RulePart, RuleView } from './rule'
+import { type TextPart, TextView } from './text'
+
+/** One part of a prepaint scene, of each kind that {@link ChartPrepaint} draws. @internal */
+export type ScenePart = RulePart | TextPart | BarPart | LinesPart | PointPart
+
+/** One fitted part of a prepaint scene. @internal */
+type FittedScenePart = FittedPart<ScenePart>
+
+/** The fitted part of one kind. @internal */
+type FittedKind<Kind extends ScenePart['kind']> = Extract<FittedScenePart, { kind: Kind }>
+
+/**
+ * The view of each kind of part, and whether the view places an SVG of its own
+ * on its box. A run of the other parts shares one full-box SVG.
+ *
+ * @internal
+ */
+const PART_VIEWS: {
+	[Kind in ScenePart['kind']]: {
+		view: (props: { part: FittedKind<Kind>; texture: ChartTexture }) => ReactNode
+		placed: boolean
+	}
+} = {
+	rule: { view: RuleView, placed: true },
+	text: { view: TextView, placed: false },
+	bar: { view: BarView, placed: false },
+	lines: { view: LinesView, placed: true },
+	point: { view: PointView, placed: false },
+}
+
+/**
+ * The most steps that a prepaint draws. Each step draws the whole chart, so a
+ * chart whose labels change at many widths draws no prepaint, and its box stays
+ * empty until it has a width.
+ *
+ * @internal
+ */
+const MAX_PREPAINT_STEPS = 12
+
+/** The name of the query container of the prepaint: the drawing box. @internal */
+const CONTAINER = 'chart-prepaint'
+
+/** Props for {@link ChartPrepaint}. @internal */
+type ChartPrepaintProps = {
+	steps: PrepaintStep<ScenePart>[]
+	/** The texture of the chart, which gives the tile of each bar and wash. */
+	texture: ChartTexture
+}
+
+/**
+ * The style that shows one step of each prepaint: a step shows from its first
+ * width to the first width of the next step. The measured width is rounded to
+ * whole px, so each query starts half a pixel early, and the query and the
+ * measure take the same step. A rule selects only the steps of its own
+ * prepaint, so two charts do not share a rule.
+ *
+ * @internal
+ */
+function stepRules(id: string, steps: readonly { from: number }[]): string {
+	return steps
+		.map((step, index) => {
+			const next = steps[index + 1]
+
+			const range = [
+				index > 0 && `(width >= ${step.from - 0.5}px)`,
+				next && `(width < ${next.from - 0.5}px)`,
+			].filter(Boolean)
+
+			const selector = `[data-prepaint="${id}"][data-prepaint-step="${index}"]`
+
+			return range.length > 0
+				? `@container ${CONTAINER} ${range.join(' and ')}{${selector}{display:block}}`
+				: `${selector}{display:block}`
+		})
+		.join('')
+}
+
+/** The run of parts that one full-box SVG draws, or a part that places its own SVG. @internal */
+type Layer = { placed: false; parts: FittedScenePart[] } | { placed: true; part: FittedScenePart }
+
+/** Splits a scene into its layers, in order ({@link PART_VIEWS}). @internal */
+function sceneLayers(scene: readonly FittedScenePart[]): Layer[] {
+	const layers: Layer[] = []
+
+	for (const part of scene) {
+		if (PART_VIEWS[part.kind].placed) {
+			layers.push({ placed: true, part })
+
+			continue
+		}
+
+		const last = layers.at(-1)
+
+		if (last && !last.placed) last.parts.push(part)
+		else layers.push({ placed: false, parts: [part] })
+	}
+
+	return layers
+}
+
+/** The view of a part, by its kind ({@link PART_VIEWS}). @internal */
+function PartView<Kind extends ScenePart['kind']>({
+	part,
+	texture,
+}: {
+	part: FittedKind<Kind>
+	texture: ChartTexture
+}) {
+	const View = PART_VIEWS[part.kind].view
+
+	return <View part={part} texture={texture} />
+}
+
+/** The drawing of one step: its layers, in the order of the measured drawing. @internal */
+function PrepaintScene({
+	scene,
+	texture,
+}: {
+	scene: readonly FittedScenePart[]
+	texture: ChartTexture
+}) {
+	const layers = sceneLayers(scene)
+
+	return rangeKeys(layers.length, 'layer').map((key, index) => {
+		const layer = layers[index]
+
+		if (!layer) return null
+
+		if (layer.placed) return <PartView key={key} part={layer.part} texture={texture} />
+
+		return (
+			<svg
+				key={key}
+				aria-hidden="true"
+				// The drawing is physical, as the measured drawing is.
+				direction="ltr"
+				className="absolute inset-0 size-full overflow-visible"
+			>
+				{rangeKeys(layer.parts.length, 'part').map((partKey, at) => {
+					const part = layer.parts[at]
+
+					return part && <PartView key={partKey} part={part} texture={texture} />
+				})}
+			</svg>
+		)
+	})
+}
+
+/**
+ * The drawing of a chart before its box is measured: the server render and
+ * the hydration render. Each step of the prepaint ({@link prepaintSteps})
+ * draws its fitted scene, and a container query on the drawing box shows the
+ * step of its width. Each coordinate is px plus container units, so the
+ * drawing sits where the measured drawing draws it, at each size in the step.
+ *
+ * The prepaint draws the chrome and the marks at rest. Once the box is
+ * measured, the frame draws its measured SVG in place of the prepaint. A chart
+ * with no step, or with more steps than {@link MAX_PREPAINT_STEPS}, draws no
+ * prepaint, and its box stays empty until it has a width.
+ *
+ * @internal
+ */
+export function ChartPrepaint({ steps, texture }: ChartPrepaintProps) {
+	const id = useId()
+
+	if (steps.length === 0 || steps.length > MAX_PREPAINT_STEPS) return null
+
+	return (
+		<div
+			data-slot="chart-prepaint"
+			aria-hidden="true"
+			className="absolute inset-0"
+			style={{ containerType: 'size', containerName: CONTAINER }}
+		>
+			<style>{stepRules(id, steps)}</style>
+
+			{/* The texture tiles, once, outside each step: a tile under `display: none`
+			    paints nothing in some engines. */}
+			{texture.defs && (
+				<svg aria-hidden="true" className="absolute size-0">
+					{texture.defs}
+				</svg>
+			)}
+
+			{/* A step with no scene draws nothing, and its range keeps the steps
+			    beside it out. */}
+			{steps.map(
+				(step, index) =>
+					step.scene && (
+						<div
+							key={step.from}
+							data-prepaint={id}
+							data-prepaint-step={index}
+							className="absolute inset-0 hidden"
+						>
+							<PrepaintScene scene={step.scene} texture={texture} />
+						</div>
+					),
+			)}
+		</div>
+	)
+}

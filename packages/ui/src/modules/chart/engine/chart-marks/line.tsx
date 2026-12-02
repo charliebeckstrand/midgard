@@ -63,7 +63,7 @@ export function markerClass(paint: ChartPaint, stroke: boolean): string {
 }
 
 /** A line segment's shared presentation, dashed for a dashed series. @internal */
-export function segmentProps(paint: ChartPaint, dashed: boolean | undefined) {
+function segmentProps(paint: ChartPaint, dashed: boolean | undefined) {
 	return {
 		fill: 'none',
 		stroke: rawColor(paint),
@@ -77,11 +77,7 @@ export function segmentProps(paint: ChartPaint, dashed: boolean | undefined) {
 }
 
 /** The presentation of an area wash: the series fill at the wash opacity, and its texture tile. @internal */
-export function areaProps(
-	paint: ChartPaint,
-	textureActive: boolean,
-	patternFill: string | undefined,
-) {
+function areaProps(paint: ChartPaint, textureActive: boolean, patternFill: string | undefined) {
 	return {
 		stroke: 'none',
 		fill: rawColor(paint),
