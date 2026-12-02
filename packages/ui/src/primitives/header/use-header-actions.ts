@@ -9,12 +9,13 @@ const none = () => null
 /**
  * Gives the state of the controls of a widget to the header row of the box
  * around it. The header row of a `slotted` {@link HeaderActions} draws the
- * controls, and reads the state with {@link useHeaderActionsValue}.
+ * controls, or the box shows none, and the header row reads the state with
+ * {@link useHeaderActionsValue}.
  *
  * @param controls - The state that the controls in the header row act on, or
  * `null` to give nothing. A copy of the widget that has no controls, such as a
  * fullscreen copy, gives `null`, so it does not clear the state of the widget.
- * @returns Whether the header row draws the controls: the box is `slotted`,
+ * @returns Whether the box takes the controls: the box is `slotted`,
  * and the widget gives a state. When it does, the widget draws no copy of them. The value is the same in the server render and in the
  * hydration render, so the markup does not change at hydration.
  *

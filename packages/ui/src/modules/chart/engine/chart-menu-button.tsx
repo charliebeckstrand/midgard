@@ -24,12 +24,12 @@ export type ChartMenuButtonProps = {
  * `contextMenu.button`. It holds the same entries as the right-click menu.
  *
  * Inside a `slotted` `HeaderActions`, such as a dashboard tile, the header row
- * of the box draws the button with `ChartHeaderActions`, and this button
- * renders nothing. Otherwise it sits at the end of the chart header, where it
+ * of the box draws the button with `ChartHeaderActions`, or the box shows no
+ * button, as a tile in edit mode does. This button then renders nothing. Otherwise it sits at the end of the chart header, where it
  * covers no mark.
  *
- * Inside a `HeaderActions` that is not `slotted`, such as a dashboard tile with
- * no `widgetActions`, a View data button comes before the menu button on each
+ * Inside a `HeaderActions` that is not `slotted`, such as a dashboard tile at
+ * rest with no `widgetActions`, a View data button comes before the menu button on each
  * pointer, when the menu has the View data entry. It shows also when the menu
  * button is off. When the menu button shows and the menu has the Fullscreen
  * entry, the row carries `data-own-fullscreen`, as in the header row of a box.

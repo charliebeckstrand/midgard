@@ -114,7 +114,9 @@ export type DashboardTileProps = {
 	 *
 	 * @remarks
 	 * The controls show only at rest, and only on a tile with a header row. They
-	 * hide while the tile shows its error state. They read the scope of the tile
+	 * hide while the tile shows its error state. In edit mode the content is
+	 * inert, so the tile draws no control of its widget, and the widget draws
+	 * none of its own. They read the scope of the tile
 	 * (`useDashboardScope`, `useDashboardRows`), as the widget does, so a chart
 	 * element can take the same data. A chart with no rows then draws no View
 	 * data button. They have their own quiet error boundary, as the actions do.
@@ -285,7 +287,8 @@ export type DashboardTileProps = {
  * names them with `widgetActions`, such as the View data button of a chart and
  * its touch menu button. The widget gives them their state through
  * `useHeaderActions` (`ui/primitives/header`). They show only at rest, and
- * only on a tile with a header row.
+ * only on a tile with a header row. In edit mode no tile shows a control of its
+ * widget, and no widget shows its own, because the content is inert.
  *
  * In edit mode, a tile that can move shows a menu button, named "Arrange" and
  * the name of the tile, beside its edit controls. The menu moves the tile left,

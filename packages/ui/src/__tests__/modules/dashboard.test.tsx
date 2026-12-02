@@ -274,7 +274,11 @@ describe('Dashboard', () => {
 
 		expect(bySlot(header as HTMLElement, 'dashboard-tile-widget-actions')).toBeNull()
 
-		expect(screen.getByRole('button', { name: 'Revenue menu' })).not.toHaveAttribute('data-given')
+		// The content is inert in edit mode, so no widget draws its own controls,
+		// also on a tile with no header row.
+		expect(screen.queryByRole('button', { name: 'Revenue menu' })).toBeNull()
+
+		expect(screen.queryByRole('button', { name: 'Untitled menu' })).toBeNull()
 	})
 
 	it('draws the controls of the widget in the header row of the server render', () => {

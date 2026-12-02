@@ -13,8 +13,9 @@ export type HeaderActionsProps = {
 	 * draws no copy of its own, and gives the state of its controls to the header
 	 * row with {@link useHeaderActions}. Without it, the widget keeps its
 	 * controls in its own layout. Set it only when the header row renders the
-	 * controls of that widget, such as a `ChartHeaderActions` of the chart: the
-	 * widget cannot see the header row, so it trusts the box.
+	 * controls of that widget, such as a `ChartHeaderActions` of the chart, or
+	 * when the box shows no controls of the widget, as a dashboard tile in edit
+	 * mode does. The widget cannot see the header row, so it trusts the box.
 	 *
 	 * @defaultValue false
 	 */
