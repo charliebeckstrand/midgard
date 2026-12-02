@@ -58,12 +58,12 @@ export type ChartLineMarksProps = {
 }
 
 /** The marker dot's classes: series fill, gaining a stroke in the surface color only where a dot crosses opaque marks. @internal */
-function markerClass(paint: ChartPaint, stroke: boolean): string {
+export function markerClass(paint: ChartPaint, stroke: boolean): string {
 	return cn(fillClass(paint), stroke && k.mark.stroke)
 }
 
 /** A line segment's shared presentation, dashed for a dashed series. @internal */
-function segmentProps(paint: ChartPaint, dashed: boolean | undefined) {
+export function segmentProps(paint: ChartPaint, dashed: boolean | undefined) {
 	return {
 		fill: 'none',
 		stroke: rawColor(paint),
@@ -73,6 +73,21 @@ function segmentProps(paint: ChartPaint, dashed: boolean | undefined) {
 		// The reference-line dash, so a dashed data line and a dashed rule read as one idiom.
 		strokeDasharray: dashed ? REFERENCE_DASH : undefined,
 		className: cn(strokeClass(paint)),
+	} as const
+}
+
+/** The presentation of an area wash: the series fill at the wash opacity, and its texture tile. @internal */
+export function areaProps(
+	paint: ChartPaint,
+	textureActive: boolean,
+	patternFill: string | undefined,
+) {
+	return {
+		stroke: 'none',
+		fill: rawColor(paint),
+		fillOpacity: AREA_FILL_OPACITY,
+		style: textureStyle(patternFill),
+		className: cn(fillClass(paint), textureClass(textureActive, patternFill)),
 	} as const
 }
 
@@ -227,9 +242,7 @@ const LineSeriesBody = memo(function LineSeriesBody({
 
 	const color = rawColor(paint)
 
-	const areaStyle = textureStyle(patternFill)
-
-	const areaClass = cn(fillClass(paint), textureClass(textureActive, patternFill))
+	const area = areaProps(paint, textureActive, patternFill)
 
 	const dotClass = markerClass(paint, stroke)
 
@@ -242,27 +255,14 @@ const LineSeriesBody = memo(function LineSeriesBody({
 							key={key}
 							data-slot="chart-area"
 							d={geometry.areas[index]}
-							stroke="none"
-							fill={color}
-							fillOpacity={AREA_FILL_OPACITY}
-							style={areaStyle}
-							className={areaClass}
+							{...area}
 							initial={still ? false : AREA_HIDDEN}
 							animate={AREA_SHOWN}
 							exit={still ? undefined : AREA_EXIT}
 							transition={AREA_FADE}
 						/>
 					) : (
-						<path
-							key={key}
-							data-slot="chart-area"
-							d={geometry.areas[index]}
-							stroke="none"
-							fill={color}
-							fillOpacity={AREA_FILL_OPACITY}
-							style={areaStyle}
-							className={areaClass}
-						/>
+						<path key={key} data-slot="chart-area" d={geometry.areas[index]} {...area} />
 					),
 				)}
 
@@ -285,6 +285,9 @@ const LineSeriesBody = memo(function LineSeriesBody({
 						data-slot="chart-point"
 						cx={points[index]?.x}
 						cy={points[index]?.y}
+						// Motion writes no attribute for an `animate` target that `initial={false}`
+						// starts at, so the dot at rest takes its radius here.
+						r={MARKER_RADIUS}
 						fill={color}
 						strokeWidth={MARKER_RING_WIDTH}
 						className={dotClass}

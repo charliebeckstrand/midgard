@@ -1,10 +1,18 @@
-import type { ReactElement, ReactNode } from 'react'
+'use client'
+
+import { type ReactElement, type ReactNode, useState } from 'react'
 import type { AccessibleName } from '../../../../types/accessible-name'
 import { once } from '../../../../utilities/once'
 import { resolveOption } from '../../../../utilities/resolve-option'
 import { ChartCartesianAxes } from '../chart-axes/cartesian'
 import type { ChartValueAxisId } from '../chart-axes/schema'
 import { ChartCallouts } from '../chart-callouts'
+import {
+	axisShapes,
+	type CartesianDrawing,
+	drawingKey,
+	type PrepaintShape,
+} from '../chart-cartesian/prepaint'
 import { ChartCrosshair, type ChartCrosshairOptions, resolveCrosshair } from '../chart-crosshair'
 import { placeCallouts } from '../chart-geometry/callout'
 import { type LabelBox, type LabelLine, ruleBox } from '../chart-geometry/label'
@@ -27,6 +35,7 @@ import {
 	type PlotRect,
 	type Vec,
 } from '../chart-orientation'
+import { prepaintSteps } from '../chart-prepaint'
 import {
 	type ChartReferenceLine,
 	isCallout,
@@ -49,10 +58,11 @@ import {
 } from '../chart-value-labels'
 import { type ChartTarget, markTarget, targetMark } from '../context'
 import type { CartesianChartProps } from '../types'
-import type { CartesianChart } from '../use-chart-cartesian'
+import type { CartesianChart, CartesianPrepaint } from '../use-chart-cartesian'
 import { cartesianFocus } from '../use-chart-keyboard'
 import type { ChartMarkAt, ChartTargetAt } from '../use-chart-pointer'
 import { ChartFrame, type ChartFrameProps, plotName } from './frame'
+import { ChartPrepaint } from './prepaint'
 
 /**
  * Per category, the value-axis stops of a cartesian chart, and the series
@@ -99,6 +109,14 @@ export type ChartCartesianFrameProps = AccessibleName &
 		fullscreen: ReactElement
 		/** The chart's own marks, which the marks layer wraps. */
 		marks: ReactNode
+		/**
+		 * The marks of the chart in the drawing at a size, for the drawing before
+		 * the box is measured ({@link ChartPrepaint}). The chart builds them with
+		 * the geometry that builds `marks`. It returns `null` where its marks have
+		 * no prepaint, and a chart with no prepaint leaves it unset: the box then
+		 * stays empty until it has a width.
+		 */
+		prepaint?: (drawing: CartesianDrawing) => PrepaintShape[] | null
 		/**
 		 * Chrome under the marks and over the axes, out of the marks layer: it
 		 * does not replay on a data change, and it does not recede with the marks.
@@ -444,6 +462,79 @@ export function annotationFrame(
 }
 
 /**
+ * The most steps that a prepaint draws. Each step draws the whole chart, so a
+ * chart whose labels change at many widths draws no prepaint, and its box stays
+ * empty until it has a width.
+ *
+ * @internal
+ */
+const MAX_PREPAINT_STEPS = 12
+
+/**
+ * The drawing of a cartesian chart before its box is measured: the steps of
+ * its layout ({@link prepaintSteps}), each the chrome of the drawing and the
+ * marks of the chart. It is `undefined` where the chart has no marks at a size,
+ * or more steps than {@link MAX_PREPAINT_STEPS}.
+ *
+ * @internal
+ */
+function prepaintNode(
+	chart: CartesianChart,
+	source: CartesianPrepaint,
+	marks: (drawing: CartesianDrawing) => PrepaintShape[] | null,
+): ReactNode {
+	const sceneAt = (width: number, height: number) => {
+		const drawing = source.drawingAt(width, height)
+
+		const shapes = marks(drawing)
+
+		return shapes && { key: drawingKey(drawing), scene: [...axisShapes(drawing), ...shapes] }
+	}
+
+	const steps = prepaintSteps({
+		heightAt: source.heightAt,
+		keyAt: (width) => drawingKey(source.drawingAt(width, source.heightAt(width))),
+		sceneAt,
+	})
+
+	if (steps.length === 0 || steps.length > MAX_PREPAINT_STEPS) return undefined
+
+	return (
+		<ChartPrepaint
+			steps={steps}
+			series={{
+				paints: new Map(chart.metas.map((meta) => [meta.index, meta.paint])),
+				dashed: new Set(chart.metas.flatMap((meta) => (meta.dashed ? [meta.index] : []))),
+				texture: chart.tex,
+			}}
+		/>
+	)
+}
+
+/**
+ * The prepaint of a chart, built once for the mount. The step search reads the
+ * layout at many widths, so a render before the measure, such as the render of
+ * a legend toggle, does not run it again. The server
+ * render and the hydration render each build it from the same props, so the
+ * markup agrees.
+ *
+ * @internal
+ */
+function HeldPrepaint({
+	chart,
+	source,
+	marks,
+}: {
+	chart: CartesianChart
+	source: CartesianPrepaint
+	marks: (drawing: CartesianDrawing) => PrepaintShape[] | null
+}) {
+	const [node] = useState(() => prepaintNode(chart, source, marks))
+
+	return node
+}
+
+/**
  * The frame and the layer stack that every cartesian chart (bar, line, area,
  * combo) shares. It is the {@link ChartFrame} wired to the resolved chart's
  * sizing, tier, cartesian legend, readout, and reference annotations. Inside
@@ -464,6 +555,7 @@ export function ChartCartesianFrame({
 	chart,
 	fullscreen,
 	marks,
+	prepaint,
 	underlay,
 	markAt,
 	crosshair,
@@ -588,6 +680,10 @@ export function ChartCartesianFrame({
 
 	return (
 		<ChartFrame
+			prepaint={
+				chart.prepaint &&
+				prepaint && <HeldPrepaint chart={chart} source={chart.prepaint} marks={prepaint} />
+			}
 			// The entry spreads all its props in, so the rest holds each prop the
 			// frame does not name. The frame takes the accessible name alone from it.
 			{...(plotName(label) as AccessibleName)}

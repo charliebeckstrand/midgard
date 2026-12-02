@@ -70,7 +70,23 @@ type ChartFrameSize = {
 	 * or when the width of the chart does not decide the tier.
 	 */
 	sparkWidth?: number
+	/**
+	 * The box at each width, while the box has no width yet ({@link FrameAt}).
+	 * It is `null` once the box is measured, and for a `fill` frame, whose
+	 * height does not follow its width.
+	 */
+	frameAt: FrameAt | null
 }
+
+/**
+ * The drawing box that a frame takes at a whole `width` before the measure:
+ * the height that its sizing gives the width, and the policy of that box. It
+ * reads the rule that the measured frame reads, so a drawing laid out at a
+ * width is the drawing that the measure gives.
+ *
+ * @internal
+ */
+export type FrameAt = (width: number) => { height: number; policy: ChartPolicy }
 
 /** The sizing of a frame that {@link isSparkAt} reads. @internal */
 type SparkSizing = {
@@ -87,12 +103,33 @@ type SparkSizing = {
  *
  * @internal
  */
-function isSparkAt({ sizing, aspect, chrome, orientation }: SparkSizing, width: number): boolean {
+function isSparkAt(frame: SparkSizing, width: number): boolean {
+	return boxAt(frame, width).policy.tier === 'spark'
+}
+
+/**
+ * The box of a frame at a whole `width`, before the measure ({@link FrameAt}).
+ * The policy of an aspect-fill figure reads the `width / ratio` of the figure
+ * less its chrome. The drawing takes the same height, except at the spark tier,
+ * which draws no chrome.
+ *
+ * @internal
+ */
+function boxAt({ sizing, aspect, chrome, orientation }: SparkSizing, width: number) {
 	const { natural } = resolveFrameSizing(sizing, width, 0)
 
 	const height = policyPlotHeight(natural, width, aspect, chrome)
 
-	return chartPolicy(width, height, sizing.mode === 'fill', orientation).tier === 'spark'
+	const policy = chartPolicy(width, height, sizing.mode === 'fill', orientation)
+
+	// The spark tier drops the header and the legend, so the plot takes the whole
+	// box of the figure.
+	const plot =
+		policy.tier === 'spark'
+			? policyPlotHeight(natural, width, aspect, { headerLines: 0, legend: false })
+			: height
+
+	return { height: plot, policy }
 }
 
 /**
@@ -156,5 +193,13 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 			? undefined
 			: findSparkWidth((chartWidth) => isSparkAt(sparkSizing, chartWidth))
 
-	return { ref, width, height, reserve, policy, fill, aspect, aside, sparkWidth }
+	// The server has no width, so a chart draws its prepaint from the box of each
+	// width. A free-form fill frame takes its height from its parent, so its
+	// box does not follow its width.
+	const frameAt =
+		width > 0 || sizing.mode === 'fill'
+			? null
+			: (chartWidth: number) => boxAt(sparkSizing, chartWidth)
+
+	return { ref, width, height, reserve, policy, fill, aspect, aside, sparkWidth, frameAt }
 }

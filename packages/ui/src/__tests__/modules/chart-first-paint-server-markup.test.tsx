@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { DonutChart } from '../../modules/chart/donut-chart'
 import { HeatmapChart } from '../../modules/chart/heatmap-chart'
+import { LineChart } from '../../modules/chart/line-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
 
 /**
@@ -14,8 +15,10 @@ import { ScatterChart } from '../../modules/chart/scatter-chart'
  * the chrome of the framed tier (the header and the legend) and of the spark
  * tier (the veil), and a container query shows one side. The browser suite
  * (`chart-first-paint-tier.test.tsx`) proves which side shows. The plot box
- * stays empty until the measure: no placeholder, and no drawing at a width the
- * chart does not have.
+ * has no placeholder and no drawing at a width the chart does not have. A
+ * vertical cartesian chart paints its prepaint there, which draws at the width
+ * of the box (`chart-prepaint.test.tsx`), and the other charts paint nothing
+ * until the measure.
  */
 const DATA = [
 	{ q: 'Q1', revenue: 10, costs: 6 },
@@ -70,7 +73,7 @@ const charts: [string, ReactElement][] = [
 ]
 
 describe('unmeasured chart server markup', () => {
-	it.each(charts)('draws the %s chrome around an empty plot box', (_name, chart) => {
+	it.each(charts)('draws the %s chrome around the plot box', (_name, chart) => {
 		const markup = renderToString(chart)
 
 		expect(markup).not.toContain('data-tier="spark"')
@@ -92,7 +95,50 @@ describe('unmeasured chart server markup', () => {
 
 		expect(slots(markup, 'placeholder')).toBe(0)
 
-		expect(markup).not.toContain('<svg aria-hidden="true" direction="ltr"')
+		// No drawing at a measured width: the measured SVG has a size in px.
+		expect(markup).not.toMatch(/<svg[^>]*direction="ltr"[^>]*width="/)
+	})
+
+	it('paints the prepaint of a vertical cartesian chart in the plot box', () => {
+		const markup = renderToString(
+			<BarChart aria-label="Revenue" title="Revenue" data={DATA} series={[...TWO_SERIES]} />,
+		)
+
+		expect(slots(markup, 'chart-prepaint')).toBe(1)
+
+		expect(slots(markup, 'chart-bar')).toBeGreaterThan(0)
+	})
+
+	it('paints no date label in the prepaint, as a date label waits for hydration', () => {
+		const markup = renderToString(
+			<LineChart
+				aria-label="Visits by day"
+				data={[
+					{ day: '2026-01-05', visits: 120 },
+					{ day: '2026-02-05', visits: 180 },
+					{ day: '2026-03-05', visits: 150 },
+				]}
+				series={[{ xKey: 'day', yKey: 'visits', yName: 'Visits' }]}
+				axes={{ x: { type: 'time' } }}
+			/>,
+		)
+
+		expect(slots(markup, 'chart-prepaint')).toBe(1)
+
+		expect(markup).not.toMatch(/Jan|Feb|Mar/)
+	})
+
+	it('paints no prepaint for a horizontal bar chart', () => {
+		const markup = renderToString(
+			<BarChart
+				aria-label="Revenue"
+				orientation="horizontal"
+				data={DATA}
+				series={[...TWO_SERIES]}
+			/>,
+		)
+
+		expect(slots(markup, 'chart-prepaint')).toBe(0)
 	})
 
 	it('paints the framed chrome alone beside a side legend', () => {

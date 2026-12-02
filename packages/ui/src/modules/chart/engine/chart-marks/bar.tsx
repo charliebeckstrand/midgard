@@ -66,7 +66,7 @@ export function ChartBarMarks(props: ChartBarMarksProps) {
 }
 
 /** One bar's classes: series fill, its texture tile, and the emphasis dim. @internal */
-function barClass(
+export function barClass(
 	paint: ChartPaint | undefined,
 	dim: boolean,
 	active: boolean,

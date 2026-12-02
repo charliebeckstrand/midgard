@@ -1,14 +1,19 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type Ref, useMemo } from 'react'
+import { type Ref, useMemo, useState } from 'react'
 import { useHydrated } from '../../../hooks/use-hydrated'
 import type { FrameReserve, PlotFrameRef } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
+import { getOrCompute } from '../../../utilities/get-or-compute'
 import { once } from '../../../utilities/once'
 import { sameFieldElements } from '../../../utilities/same-elements'
-import { type ChartValueAxisId, resolveAxes } from './chart-axes/schema'
+import {
+	type ChartCartesianAxesOptions,
+	type ChartValueAxisId,
+	resolveAxes,
+} from './chart-axes/schema'
 import {
 	axisReadoutFormat,
 	axisScales,
@@ -16,9 +21,11 @@ import {
 	buildCategoryReferences,
 	buildGrid,
 	buildReferences,
+	type ResolvedValueAxes,
 	resolveValueAxes,
 } from './chart-cartesian/axes'
 import { resolveCategories } from './chart-cartesian/categories'
+import type { CartesianDrawing } from './chart-cartesian/prepaint'
 import {
 	cartesianLegendItems,
 	type DrawnSeries,
@@ -66,8 +73,8 @@ import {
 } from './chart-reference'
 import type { ValueHeadroom } from './chart-scale'
 import { chartReadout, type SeriesMeta, selectedIndices } from './chart-series'
-import { TICK_TEXT_STYLE } from './chart-text-width'
-import type { ChartTier } from './chart-tier'
+import { TICK_TEXT_STYLE, tableTextWidth } from './chart-text-width'
+import type { ChartPolicy, ChartTier } from './chart-tier'
 import { parseInstant } from './chart-time'
 import type { ChartValueLabelOptions } from './chart-value-labels'
 import type {
@@ -77,7 +84,7 @@ import type {
 	ChartReadoutSource,
 	ChartSeries,
 } from './types'
-import { useChartFrameSizing } from './use-chart-frame-sizing'
+import { type FrameAt, useChartFrameSizing } from './use-chart-frame-sizing'
 import { useLandedHidden } from './use-chart-landed-hidden'
 import {
 	type ReferenceLabelCut,
@@ -307,7 +314,7 @@ function useCalloutRoom(
 
 	// Keyed on the numbers, so a new reservation object on each render changes no memo.
 	const joined = useMemo(
-		() => ({ ceiling, floor: Math.max(ownFloor, floor) }),
+		() => calloutHeadroom({ ceiling, floor: ownFloor }, floor),
 		[ceiling, ownFloor, floor],
 	)
 
@@ -315,6 +322,16 @@ function useCalloutRoom(
 		endRoom: calloutRoom(reference, orientation, width),
 		valueHeadroom: floor === 0 && own === undefined ? undefined : joined,
 	}
+}
+
+/**
+ * The headroom of the chart (`own`) joined with the room past the trough of the
+ * data that the callouts take ({@link calloutFloor}).
+ *
+ * @internal
+ */
+function calloutHeadroom(own: ValueHeadroom | undefined, floor: number): ValueHeadroom {
+	return { ceiling: own?.ceiling ?? 0, floor: Math.max(own?.floor ?? 0, floor) }
 }
 
 /**
@@ -532,10 +549,173 @@ export type CartesianChart = CartesianLayout & {
 	 * recedes the rest.
 	 */
 	selected: ReadonlySet<number> | null
+	/**
+	 * The layout at each size, for the drawing before the box is measured
+	 * ({@link CartesianPrepaint}). It is `null` once the box is measured, for a
+	 * chart that mounts after hydration, and where the box does not follow its
+	 * width.
+	 */
+	prepaint: CartesianPrepaint | null
+}
+
+/**
+ * What the prepaint of a cartesian chart reads: the height of the drawing at a
+ * width, and the drawing laid out at a size. The drawing takes the decisions
+ * of the box that the sizing gives its width, and lays out at the height
+ * passed, so a height off that box moves only the coordinates.
+ *
+ * @internal
+ */
+export type CartesianPrepaint = {
+	heightAt: (width: number) => number
+	drawingAt: (width: number, height: number) => CartesianDrawing
+}
+
+/** The parts of a cartesian chart that do not change with the size of its box. @internal */
+type PrepaintBase<T> = {
+	frameAt: FrameAt
+	/** The `axes` intent of the caller. */
+	draw: boolean
+	axes: Partial<ChartCartesianAxesOptions>
+	config: Pick<CartesianConfig<T>, 'zeroBaseline' | 'categoryRule'>
+	plotted: SeriesMeta[]
+	/** The value axes at a number format and a choice of titles, as the hook resolves them. */
+	valueAxesAt: (compactFormat: boolean, axisTitles: boolean) => ResolvedValueAxes
+	/** The input of the layout at the measured size, which the drawing resizes. */
+	input: CartesianLayoutInput
+	/**
+	 * The headroom of the chart alone. The spark tier draws no callout, so its
+	 * layout reserves no room for one.
+	 */
+	ownHeadroom: ValueHeadroom | undefined
+}
+
+/**
+ * The prepaint source of a vertical cartesian chart ({@link CartesianPrepaint}).
+ * It derives each part of the layout from the size as the hook does, through
+ * the same helpers. The value axes resolve once for each set of the number
+ * format and the titles, since a step of the width changes only those.
+ *
+ * @internal
+ */
+function cartesianPrepaint<T>(base: PrepaintBase<T>): CartesianPrepaint {
+	const valueAxes = new Map<string, ResolvedValueAxes>()
+
+	const valueAxesAt = ({ compactFormat, axisTitles }: ChartPolicy) =>
+		getOrCompute(valueAxes, `${compactFormat}:${axisTitles}`, () =>
+			base.valueAxesAt(compactFormat, axisTitles),
+		)
+
+	return {
+		heightAt: (width) => base.frameAt(width).height,
+		drawingAt: (width, height) => {
+			const { policy } = base.frameAt(width)
+
+			const { value, value2, bandTitle } = valueAxesAt(policy)
+
+			const axes = base.draw && policy.tier !== 'spark'
+
+			const layout = tableLayout({
+				...base.input,
+				...(policy.tier === 'spark' && {
+					endRoom: 0,
+					valueHeadroom: base.ownHeadroom && calloutHeadroom(base.ownHeadroom, 0),
+				}),
+				frameWidth: width,
+				frameHeight: height,
+				axes,
+				tickTarget: policy.tickTarget,
+				value,
+				value2,
+				bandTitle,
+				bandAxis: policy.bandAxis,
+			})
+
+			return {
+				...layout,
+				width,
+				height,
+				floor: layout.plot.y + layout.plot.height,
+				tier: policy.tier,
+				axes,
+				drawn: drawnSeries(base.plotted, layout),
+				gridPositions: buildGrid(base.axes, layout, policy.grid),
+				categoryGridPositions: buildCategoryGrid(base.axes, layout, base.input.count, policy.grid),
+				categoryBaseline:
+					base.config.categoryRule === 'zero' && base.config.zeroBaseline
+						? layout.baseline
+						: undefined,
+				dates: base.input.times !== undefined,
+			}
+		},
+	}
 }
 
 /** No reference rule that the legend names. @internal */
 const NO_RULES: ReadonlySet<number> = new Set()
+
+/**
+ * A vertical layout with each category label cut to its room by `fit`. A
+ * wrapped label fits each of its lines.
+ *
+ * @internal
+ */
+function fitBandLabels(layout: CartesianLayout, fit: (text: string) => string): CartesianLayout {
+	return {
+		...layout,
+		bandTicks: layout.bandTicks.map((tick) =>
+			tick.lines
+				? { ...tick, lines: tick.lines.map((line) => fit(line)) }
+				: { ...tick, label: fit(tick.label) },
+		),
+	}
+}
+
+/**
+ * Whether a chart lays out its prepaint. A chart that the server drew keeps
+ * its prepaint until its box has a width. The first width ends the prepaint
+ * for the mount, so a box that later goes back to no width, such as a hidden
+ * panel, does not run the step search again. A chart that mounts after
+ * hydration measures before its first paint, so it lays out no prepaint. A box
+ * that does not follow its width, and the horizontal layout, take no prepaint.
+ */
+function usePrepainted({
+	hydrated,
+	frameAt,
+	frameWidth,
+	orientation,
+}: {
+	hydrated: boolean
+	frameAt: FrameAt | null
+	frameWidth: number
+	orientation: ChartOrientation
+}): boolean {
+	const [prepainted, setPrepainted] = useState(
+		() => !hydrated && frameAt !== null && orientation !== 'horizontal',
+	)
+
+	if (prepainted && frameWidth > 0) setPrepainted(false)
+
+	return prepainted
+}
+
+/**
+ * A vertical layout at a size that no box has yet, for the prepaint. It is
+ * {@link useCartesianLayout} with the table of text widths in place of the
+ * measure, which is what the first render of the hook reads.
+ *
+ * @internal
+ */
+function tableLayout(input: CartesianLayoutInput): CartesianLayout {
+	const vertical = verticalLayout({
+		...input,
+		bandLabel: tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH),
+	})
+
+	const room = bandLabelRoom(vertical.bandTicks, input.frameWidth)
+
+	return fitBandLabels(vertical, tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH, room).fit)
+}
 
 /**
  * The layout of a cartesian chart, with its drawn category labels. The labels
@@ -588,14 +768,7 @@ function useCartesianLayout(
 	const layout = useMemo(
 		() =>
 			vertical
-				? {
-						...vertical,
-						bandTicks: vertical.bandTicks.map((tick) =>
-							tick.lines
-								? { ...tick, lines: tick.lines.map((line) => text.fit(line)) }
-								: { ...tick, label: text.fit(tick.label) },
-						),
-					}
+				? fitBandLabels(vertical, text.fit)
 				: horizontalLayout({ ...input, bandLabel: text }),
 		[vertical, input, text],
 	)
@@ -705,6 +878,7 @@ export function useChartCartesian<T>(
 		fill,
 		aspect,
 		sparkWidth,
+		frameAt,
 	} = useChartFrameSizing({
 		width,
 		sizing: chartFrameSizing(height, aspectRatio),
@@ -825,6 +999,8 @@ export function useChartCartesian<T>(
 	// A date label waits for hydration, because the date data of the server and
 	// of the browser can write different text (see `resolveCategories`).
 	const hydrated = useHydrated()
+
+	const prepainted = usePrepainted({ hydrated, frameAt, frameWidth, orientation })
 
 	const dates = useMemo(
 		() => (hydrated ? { locale, timeZone } : null),
@@ -1064,6 +1240,33 @@ export function useChartCartesian<T>(
 		[axes, layout, data.length, policy.grid],
 	)
 
+	// No memo: the source holds only closures, and the frame runs its step search
+	// once for the mount.
+	const prepaint =
+		prepainted && frameAt
+			? cartesianPrepaint({
+					frameAt,
+					draw,
+					axes,
+					config,
+					plotted,
+					valueAxesAt: (compactFormat, axisTitles) =>
+						resolveValueAxes(
+							{ formatValue, reference },
+							axes,
+							plotted,
+							stackMode,
+							data,
+							landedReferences,
+							compactFormat,
+							axisTitles,
+							locale,
+						),
+					input: layoutInput,
+					ownHeadroom,
+				})
+			: null
+
 	return {
 		ref,
 		textHostRef,
@@ -1112,5 +1315,6 @@ export function useChartCartesian<T>(
 		orientation,
 		onBandClick,
 		selected,
+		prepaint,
 	}
 }

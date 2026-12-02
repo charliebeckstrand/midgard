@@ -1,6 +1,11 @@
 'use client'
 
 import { useMemo } from 'react'
+import {
+	type CartesianDrawing,
+	lineShapes,
+	type PrepaintShape,
+} from '../engine/chart-cartesian/prepaint'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
 import { valueLabelHeadroom } from '../engine/chart-geometry/label'
 import { buildLineSeries, type LineInterpolation } from '../engine/chart-geometry/line'
@@ -45,6 +50,27 @@ export type LineChartProps<T = never> = CartesianChartProps<T> & {
 
 /** Every line series takes a line swatch. One function, so the series memo of the chart holds. @internal */
 const LINE_SWATCH = () => 'line' as const
+
+/**
+ * The marks of a line chart in the drawing at a size, for the prepaint. Each
+ * wash closes on the floor of the plot.
+ *
+ * @internal
+ */
+function prepaintMarks(
+	drawing: CartesianDrawing,
+	options: { fill: boolean; interpolation: LineInterpolation; points: boolean },
+): PrepaintShape[] | null {
+	const list = buildLineSeries(
+		drawing.drawn,
+		drawing.bandPositions,
+		drawing.floor,
+		options.interpolation,
+		options.points,
+	)
+
+	return lineShapes(list, drawing, { fill: options.fill, floored: true })
+}
 
 /**
  * A multi-series line chart on the shared cartesian frame. It draws 2px
@@ -113,6 +139,12 @@ export function LineChart<T>(props: LineChartProps<T>) {
 			chart={chart}
 			fullscreen={<LineChart {...props} />}
 			marks={marks}
+			// A texture tile would stretch with the box that scales the washes.
+			prepaint={
+				fill && chart.tex.active
+					? undefined
+					: (drawing) => prepaintMarks(drawing, { fill, interpolation, points })
+			}
 			// The frame catches the lines themselves (`lineHits`). Off every line, a
 			// filled chart reads the wash under the pointer.
 			markAt={(x, y) => (fill ? washMarkAt(list, floor, x, y) : null)}
