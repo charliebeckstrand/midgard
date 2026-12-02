@@ -21,6 +21,7 @@ import { dataAttr } from '../../../../core/data-attr'
 import { isRtl } from '../../../../hooks/a11y/logical-arrow'
 import { useReportedChange } from '../../../../hooks/use-reported-change'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
+import type { FloatingPlacement } from '../../../../primitives/floating/floating-middleware'
 import { focusDropped } from '../../../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../../../primitives/focus/focus-from-input'
 import { useIntl } from '../../../../primitives/intl/context'
@@ -38,6 +39,7 @@ import {
 	visibleLegendCount,
 } from './fit'
 import { LEGEND_TOUCH_ROWS, LegendSwitch } from './legend-switch'
+import type { ChartLegendPlacement } from './schema'
 import { type LegendEmphasis, useLegendEmphasis } from './use-legend-emphasis'
 import { useLegendToolbar } from './use-legend-toolbar'
 
@@ -51,28 +53,46 @@ const PAGE_SIZE = 5
 type LegendCap = number | 'height'
 
 /**
- * The widest that the side panel of a pie gets: `16rem`, 40% of the chart,
- * and the width that leaves the plot the spark width (`SPARK_WIDTH`, 160px)
- * and the gap of the row (8px). A narrower plot would strip to a sparkline,
- * which drops the legend, and the plot would then widen and frame again: a
- * loop with no end. The cap is a function of the container alone.
- * {@link panelMaxWidth} reads the same values.
+ * The widths that cap the side panel of a pie. A name gets no wider than
+ * `16rem` or 40% of the chart. The share after it holds its own room, so a
+ * share does not take the width of a name. The panel leaves the plot the spark
+ * width (`SPARK_WIDTH`, 160px) and the gap of the row (8px). A narrower plot
+ * would strip to a sparkline, which drops the legend, and the plot would then
+ * widen and frame again: a loop with no end. Each cap is a function of the
+ * container alone. {@link twoColumnsFit} reads the same values.
  */
 const PANEL_MAX = { rem: 16, share: 0.4, plotRoom: 168 } as const
 
 /** The CSS `max-width` of the side panel of a pie ({@link PANEL_MAX}). */
-const PANEL_MAX_WIDTH = `min(${PANEL_MAX.rem}rem, ${PANEL_MAX.share * 100}cqw, calc(100cqw - ${PANEL_MAX.plotRoom}px))`
+const PANEL_MAX_WIDTH = `calc(100cqw - ${PANEL_MAX.plotRoom}px)`
 
 /**
- * The width in px that {@link PANEL_MAX_WIDTH} gives a chart of `chartWidth`.
+ * The `max-width` class of a name in the side panel of a pie ({@link PANEL_MAX}).
+ * Tailwind finds a class only as a whole literal, so the class repeats the values.
+ */
+const NAME_MAX_WIDTH = 'max-w-[min(16rem,40cqw)]'
+
+/**
+ * Whether two columns of switches `widest` wide fit the side panel of a chart
+ * of `chartWidth`. Without their shares, the two switches fit the cap of one
+ * name, as one switch without a share column did. With the shares, they fit
+ * the room that {@link PANEL_MAX_WIDTH} gives.
  *
+ * @param share - The width of the share column of a switch, or `0`.
  * @internal
  */
-function panelMaxWidth(chartWidth: number, rem: number): number {
-	return Math.min(
-		PANEL_MAX.rem * rem,
-		PANEL_MAX.share * chartWidth,
-		chartWidth - PANEL_MAX.plotRoom,
+function twoColumnsFit(
+	widest: number,
+	share: number,
+	columnGap: number,
+	chartWidth: number,
+	rem: number,
+): boolean {
+	const nameMax = Math.min(PANEL_MAX.rem * rem, PANEL_MAX.share * chartWidth)
+
+	return (
+		2 * (widest - share) + columnGap <= nameMax &&
+		2 * widest + columnGap <= chartWidth - PANEL_MAX.plotRoom
 	)
 }
 
@@ -92,8 +112,9 @@ function fullSwitchWidth(control: HTMLElement): number {
  * The grid of the column controls in `ghost` in the height of the panel that
  * holds it ({@link legendColumns}). Each control has the height of the first,
  * and the gap of the ghost sets the pitch of the rows. A second column opens
- * only where two columns of the widest switch fit the widest panel, so a
- * column never truncates a name that one column shows whole.
+ * only where two columns of the widest switch fit the panel
+ * ({@link twoColumnsFit}), so a column never truncates a name that one column
+ * shows whole.
  *
  * @internal
  */
@@ -112,8 +133,16 @@ function columnFit(ghost: HTMLElement): LegendColumns {
 
 	const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
 
-	const maxColumns =
-		2 * widest + columnGap <= panelMaxWidth(chartWidth, rem) ? LEGEND_MAX_COLUMNS : 1
+	const share = Math.max(
+		0,
+		...[...ghost.querySelectorAll<HTMLElement>('[data-slot="chart-legend-detail"]')].map(
+			(detail) => detail.offsetWidth,
+		),
+	)
+
+	const maxColumns = twoColumnsFit(widest, share, columnGap, chartWidth, rem)
+		? LEGEND_MAX_COLUMNS
+		: 1
 
 	return legendColumns(
 		controls.length,
@@ -294,6 +323,21 @@ function useLegendFit(
 /** The series switches of a row, in render order. @internal */
 const ROW_CONTROLS = 'button[data-slot="chart-legend-item"]'
 
+/**
+ * The side that the tooltip of a truncated name opens on, by the placement of
+ * the legend. A row opens it above the entry. A side panel lists its entries
+ * in a column, so it opens the tooltip to the side, clear of the entries above
+ * and below. Beside the plot, that side faces the plot. Where a narrow chart
+ * puts the panel under the plot, the tooltip flips if the side has no room.
+ * @internal
+ */
+const REVEAL_PLACEMENT: Record<ChartLegendPlacement, FloatingPlacement> = {
+	top: 'top',
+	bottom: 'top',
+	left: 'right',
+	right: 'left',
+}
+
 /** The stable empty set a legend without a reference toggle reads for its off chips. @internal */
 const EMPTY_HIDDEN: ReadonlySet<number> = new Set()
 
@@ -303,8 +347,18 @@ type ChartLegendEntryProps = ChartLegendItem & {
 	off: boolean
 	/** Panel layout: the entry stretches full-width and left-justifies its content. */
 	panel: boolean
+	/**
+	 * The panel stays beside the plot at each width, as the panel of a pie does
+	 * ({@link ChartLegendProps.beside}). Its names take the cap of
+	 * {@link PANEL_MAX}.
+	 */
+	beside: boolean
 	/** The `texture` prop is on, so the square swatch hatches in every mode. */
 	texture: boolean
+	/** The texts whose width the readout holds ({@link ChartLegendProps.detailRoom}). */
+	detailRoom?: string[]
+	/** The side that the tooltip of a truncated name opens on. */
+	revealPlacement: FloatingPlacement
 	/** Toggles this entry's series on or off. */
 	onToggle: (index: number) => void
 	/** The legend's shared pointer and focus emphasis. */
@@ -337,7 +391,10 @@ type ChartLegendEntryProps = ChartLegendItem & {
 const ChartLegendEntry = memo(function ChartLegendEntry({
 	off,
 	panel,
+	beside,
 	texture,
+	detailRoom,
+	revealPlacement,
 	onToggle,
 	emphasis,
 	ghost = false,
@@ -350,27 +407,63 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 			label={item.label}
 			ghost={ghost}
 			className={cn(panel && 'w-full min-w-0 justify-start')}
+			// A panel entry stretches to the column, and the name takes the room that
+			// the readout leaves. The names thus share one start edge and the
+			// readouts one end edge. A long name truncates, and the readout stays.
+			labelClassName={cn(panel && 'flex-1', beside && NAME_MAX_WIDTH)}
+			revealPlacement={revealPlacement}
 			keys={<ChartSwatch {...item} active={texture} />}
-			detail={
-				item.detail && (
-					<Text
-						as="span"
-						tone="muted"
-						size="sm"
-						className={cn('text-start leading-tight tabular-nums', k.legend.off.detail)}
-					>
-						{item.detail}
-					</Text>
-				)
-			}
+			detail={item.detail && <ChartLegendDetail text={item.detail} room={detailRoom} />}
 			onToggle={() => onToggle(item.index)}
 			emphasis={emphasis.bind(item.index)}
 		/>
 	)
 })
 
+/** Props for {@link ChartLegendDetail}. @internal */
+type ChartLegendDetailProps = {
+	/** The readout to show. */
+	text: string
+	/** The texts whose width the readout holds. */
+	room?: string[]
+}
+
+/**
+ * The readout of an entry. Each text of `room` sits in the same grid cell as
+ * the readout, hidden. The box thus holds the widest text, and a new readout
+ * does not change the width of the entry. The readout aligns to the end of the
+ * box, so the readouts of a column share one end edge. The width comes from the
+ * markup, so the server render paints the same box.
+ * @internal
+ */
+function ChartLegendDetail({ text, room = [] }: ChartLegendDetailProps) {
+	return (
+		<Text
+			as="span"
+			tone="muted"
+			size="sm"
+			data-slot="chart-legend-detail"
+			className={cn(
+				'inline-grid shrink-0 justify-items-end text-end leading-tight tabular-nums',
+				k.legend.off.detail,
+			)}
+		>
+			<span className="col-start-1 row-start-1">{text}</span>
+
+			{room.map((fit) => (
+				<span key={fit} aria-hidden className="invisible col-start-1 row-start-1">
+					{fit}
+				</span>
+			))}
+		</Text>
+	)
+}
+
 /** Props for {@link ChartLegendOverflowSwitch}. @internal */
-type ChartLegendOverflowSwitchProps = Omit<ChartLegendEntryProps, 'panel' | 'ghost'>
+type ChartLegendOverflowSwitchProps = Omit<
+	ChartLegendEntryProps,
+	'panel' | 'beside' | 'ghost' | 'detailRoom' | 'revealPlacement'
+>
 
 /**
  * One switch in the `+N` overflow popover: the same series toggle, and the same
@@ -608,6 +701,13 @@ export type ChartLegendProps = {
 	/** Toggles a reference rule on or off by its index; omitted, the chips are static. */
 	onToggleReference?: (index: number) => void
 	/**
+	 * The side of the plot that the legend takes. A legend beside the plot opens
+	 * the tooltip of a truncated name toward the plot, so the tooltip does not
+	 * cover the entry above or below.
+	 * @defaultValue 'bottom'
+	 */
+	placement?: ChartLegendPlacement
+	/**
 	 * Lay the entries out as a single column rather than the centered wrap
 	 * row: the side rail beside the plot. Reserves a rail that scales with
 	 * the chart's container (`min(16rem, 40cqw)`, once it has room for it at
@@ -619,10 +719,10 @@ export type ChartLegendProps = {
 	panel?: boolean
 	/**
 	 * With `panel`, the panel stays beside the plot at each width
-	 * (`legendBeside` of the frame). It takes the width of its columns, up to
-	 * `min(16rem, 40cqw)`, and a longer name truncates. It always leaves the plot
-	 * the spark width, so the legend cannot strip the plot to a sparkline. It takes the height of
-	 * the plot and adds none. The switches fill a column, then a second column.
+	 * (`legendBeside` of the frame). It takes the width of its columns. A name
+	 * is no wider than `min(16rem, 40cqw)`, and a longer name truncates. The
+	 * panel always leaves the plot the spark width, so the legend cannot strip
+	 * the plot to a sparkline. It takes the height of the plot and adds none. The switches fill a column, then a second column.
 	 * The switches that do not fit two columns fold into a `+N` chip, which
 	 * opens the rest as a popover switchboard. It holds the series alone, with
 	 * no References section.
@@ -631,6 +731,12 @@ export type ChartLegendProps = {
 	beside?: boolean
 	/** The `texture` prop is on, so square swatches hatch in every mode, mirroring the marks. */
 	texture?: boolean
+	/**
+	 * The texts that the readout of an entry can show as the series toggle. Each
+	 * readout holds the width of the widest, so a toggle that changes a readout
+	 * does not change the width of the legend or move the chart beside it.
+	 */
+	detailRoom?: string[]
 	/**
 	 * The stacked (wrap-row) band's row cap from the frame's tier. Past it the
 	 * overflow controls collapse into a `+N` chip, opening the rest as a popover
@@ -1048,9 +1154,11 @@ export function ChartLegend({
 	referenceHidden = EMPTY_HIDDEN,
 	onToggle,
 	onToggleReference,
+	placement = 'bottom',
 	panel = false,
 	beside = false,
 	texture = false,
+	detailRoom,
 	maxRows,
 	inert = false,
 }: ChartLegendProps) {
@@ -1105,7 +1213,10 @@ export function ChartLegend({
 			{...item}
 			off={hidden.has(item.index)}
 			panel={panel}
+			beside={column}
 			texture={texture}
+			detailRoom={detailRoom}
+			revealPlacement={REVEAL_PLACEMENT[placement]}
 			ghost={ghost}
 			onToggle={onToggle}
 			emphasis={emphasis}

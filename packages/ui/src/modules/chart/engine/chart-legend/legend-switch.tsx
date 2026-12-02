@@ -6,6 +6,7 @@ import { Text } from '../../../../components/text'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../../components/tooltip'
 import { cn } from '../../../../core/cn'
 import { useTruncation } from '../../../../hooks/use-truncation'
+import type { FloatingPlacement } from '../../../../primitives/floating/floating-middleware'
 import { k } from '../../../../recipes/kata/chart'
 import type { LegendSwitchHandlers } from './use-legend-emphasis'
 
@@ -45,6 +46,14 @@ export type LegendSwitchProps = {
 	/** The `data-slot` of the label, if any. */
 	labelSlot?: string
 	/**
+	 * The side of the switch that the tooltip of a truncated name opens on. An
+	 * entry in a column takes a side that faces away from the entries above and
+	 * below it. A hover tooltip takes the pointer, so a tooltip over the next
+	 * entry would catch the pointer on its way there.
+	 * @defaultValue 'top'
+	 */
+	revealPlacement?: FloatingPlacement
+	/**
 	 * Renders for measurement only, with no reveal tooltip but the same box.
 	 * @defaultValue false
 	 */
@@ -79,6 +88,7 @@ export function LegendSwitch({
 	className,
 	labelClassName,
 	labelSlot,
+	revealPlacement = 'top',
 	ghost = false,
 	onToggle,
 	emphasis,
@@ -126,7 +136,7 @@ export function LegendSwitch({
 	if (ghost) return control
 
 	return (
-		<Tooltip echo disabled={!truncated}>
+		<Tooltip echo disabled={!truncated} placement={revealPlacement}>
 			{/* The tooltip echoes the label, which is already in the name of the
 			    switch, so its description would repeat the name. */}
 			<TooltipTrigger>{control}</TooltipTrigger>

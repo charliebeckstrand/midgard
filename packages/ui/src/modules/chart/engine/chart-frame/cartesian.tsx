@@ -340,6 +340,7 @@ function cartesianLegend(chart: CartesianChart): { legend: ReactNode; footer: Re
 				referenceHidden={chart.referenceHidden}
 				onToggle={chart.toggleSeries}
 				onToggleReference={chart.toggleReference}
+				placement={resolvedLegend.placement}
 				panel={panel}
 				maxRows={chart.legendRows}
 				texture={chart.tex.active}
