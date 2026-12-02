@@ -13,13 +13,12 @@ function Broken(): never {
 }
 
 /**
- * The header actions fallback hides when the widget puts its controls in the
- * slot. A widget that fails never does, so the card hides the fallback with a
- * rule of CSS. jsdom applies no Tailwind CSS, so this suite rides the real
+ * A widget that fails never gives its controls their state, so the card hides
+ * the controls of the widget in the header row with a rule of CSS. jsdom applies no Tailwind CSS, so this suite rides the real
  * browser.
  */
-describe('dashboard header actions fallback (real browser)', () => {
-	it('hides the fallback of a tile whose widget fails', () => {
+describe('dashboard widget actions (real browser)', () => {
+	it('hides the widget actions of a tile whose widget fails', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {})
 
 		renderUI(
@@ -27,7 +26,7 @@ describe('dashboard header actions fallback (real browser)', () => {
 				<DashboardTile
 					id="fine"
 					title="Fine"
-					headerActionsFallback={<button type="button">Fine menu</button>}
+					widgetActions={<button type="button">Fine menu</button>}
 				>
 					<p>Chart</p>
 				</DashboardTile>
@@ -35,14 +34,14 @@ describe('dashboard header actions fallback (real browser)', () => {
 				<DashboardTile
 					id="failed"
 					title="Failed"
-					headerActionsFallback={<button type="button">Failed menu</button>}
+					widgetActions={<button type="button">Failed menu</button>}
 				>
 					<Broken />
 				</DashboardTile>
 			</Dashboard>,
 		)
 
-		// A widget that puts no controls in the slot keeps the fallback.
+		// The controls of a widget that mounts stay.
 		expect(screen.getByRole('button', { name: 'Fine menu' })).toBeVisible()
 
 		expect(screen.getByRole('alert')).toBeInTheDocument()

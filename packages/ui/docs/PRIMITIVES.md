@@ -55,7 +55,7 @@ import { TouchTarget } from 'ui/primitives/touch'
 | `query` | Internal, with no entry point. Query context for type-ahead roots (Combobox, CommandPalette). A consumer that filters items reads the deferred query alone. | `QueryContext`, `useQuery`, `useQueryValue`, `QueryContextValue`, `DeferredQueryContext`, `useDeferredQuery`, `useDeferredQueryValue` (`@internal`) |
 | `active-indicator` | Internal, with no entry point. A Motion marker that morphs between sibling nav and tab items through a scoped `layoutId`. | `ActiveIndicatorScope`, `useActiveIndicator`, `useActiveIndicatorRadius`, `ActiveIndicator`, `ActiveIndicatorProps`, `ActiveIndicatorScopeProps` (`@internal`) |
 | `content` | Context of a box that can take the height of its content, such as a dashboard tile. A widget that scrolls claims it with `useContentHeightClaim`, so the page has no nested scroll region. | `ContentHeightContext`, `useContentHeightClaim`, `ContentHeightHost` |
-| `header` | A box with a header row where a widget can portal its own controls, such as a dashboard tile. A chart puts its buttons there. | `HeaderActions`, `HeaderActionsSlot`, `useHeaderActions` |
+| `header` | A box whose header row draws the controls of a widget, such as a dashboard tile. The hooks give the controls their state, as a chart does. | `HeaderActions`, `useHeaderActions`, `useHeaderActionsValue` |
 | `toggle` | Internal, with no entry point. Layout primitives for toggle/switch fields: a group container and a single control-plus-label row, driven by the shared toggle recipe. | `ToggleGroup`, `ToggleField` (`@internal`) |
 
 ## Focus

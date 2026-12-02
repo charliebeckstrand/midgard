@@ -33,7 +33,7 @@ export default function DashboardPlayground(props: DashboardProps) {
 				title="Monthly revenue"
 				minWidth={260}
 				fitContent
-				headerActionsFallback={<KpiActions value="revenue" />}
+				widgetActions={<KpiActions value="revenue" />}
 			>
 				<Kpi value="revenue" />
 			</DashboardTile>
@@ -43,7 +43,7 @@ export default function DashboardPlayground(props: DashboardProps) {
 				title="Monthly units"
 				minWidth={260}
 				fitContent
-				headerActionsFallback={<KpiActions value="units" />}
+				widgetActions={<KpiActions value="units" />}
 			>
 				<Kpi value="units" />
 			</DashboardTile>
@@ -52,7 +52,7 @@ export default function DashboardPlayground(props: DashboardProps) {
 				title="Units sold"
 				minWidth={260}
 				fitContent
-				headerActionsFallback={<UnitsActions />}
+				widgetActions={<UnitsActions />}
 			>
 				<Units />
 			</DashboardTile>
@@ -62,7 +62,7 @@ export default function DashboardPlayground(props: DashboardProps) {
 				title="Revenue by region"
 				hint={<FilterHint mark="bar" />}
 				ratio={16 / 9}
-				headerActionsFallback={<RevenueBarsActions by="region" />}
+				widgetActions={<RevenueBarsActions by="region" />}
 			>
 				<RevenueBars by="region" />
 			</DashboardTile>
@@ -73,7 +73,7 @@ export default function DashboardPlayground(props: DashboardProps) {
 				title="Product mix"
 				hint={<FilterHint mark="slice" />}
 				ratio={16 / 9}
-				headerActionsFallback={<ProductMixActions />}
+				widgetActions={<ProductMixActions />}
 			>
 				<ProductMix />
 			</DashboardTile>
