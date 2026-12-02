@@ -6,6 +6,7 @@ import { Button } from 'ui/button'
 import { loadShiki } from 'ui/code'
 import { announce } from 'ui/core'
 import { Heading } from 'ui/heading'
+import { useHydrated } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { SidebarLayout, SidebarLayoutBody, SidebarLayoutHeader } from 'ui/layouts'
 import { defineMessage, defineMessages, useIntl } from 'ui/primitives/intl'
@@ -147,17 +148,43 @@ export default function App() {
 	)
 }
 
-// The content of the shell. It reads the intl of the locale provider of the
-// shell, so it is a component under that provider.
-function Shell() {
-	const { pathname } = useLocation()
-
+// The button in the header that shows or hides the sidebar on a wide screen.
+// It is a component of its own, so the render after hydration that gives the
+// stored mode to `aria-expanded` renders only the button, not the shell.
+function SidebarToggle() {
 	const { sidebar, setSidebar } = useAppearance()
+
+	// `aria-expanded` is markup, so the server render and the hydration render
+	// take the fallback mode.
+	const mode = useHydrated() ? sidebar : 'locked'
 
 	const intl = useIntl()
 
 	// The layout binds `$mod+B` to the sidebar (`SidebarLayout`).
 	const sidebarKeys = useShortcutPlatformKeys('B')
+
+	return (
+		<Button
+			variant="bare"
+			className="hidden lg:inline-flex"
+			aria-label={intl.formatMessage(messages.toggleSidebar)}
+			aria-expanded={mode === 'locked'}
+			aria-keyshortcuts={sidebarKeys}
+			onClick={() => setSidebar(sidebar === 'offcanvas' ? 'locked' : 'offcanvas')}
+		>
+			{/* The class of the root selects the icon, so the first paint shows the stored mode. */}
+			<Icon icon={<PanelLeftDashed />} className="sidebar-offcanvas:hidden" />
+			<Icon icon={<PanelLeft />} className="hidden sidebar-offcanvas:block" />
+		</Button>
+	)
+}
+
+// The content of the shell. It reads the intl of the locale provider of the
+// shell, so it is a component under that provider.
+function Shell() {
+	const { pathname } = useLocation()
+
+	const intl = useIntl()
 
 	const page = useMatchedPage()
 
@@ -210,18 +237,7 @@ function Shell() {
 				>
 					<SidebarLayoutHeader>
 						<Flex align="center" gap="md">
-							<Button
-								variant="bare"
-								className="hidden lg:inline-flex"
-								aria-label={intl.formatMessage(messages.toggleSidebar)}
-								aria-expanded={sidebar === 'locked'}
-								aria-keyshortcuts={sidebarKeys}
-								onClick={() => setSidebar(sidebar === 'offcanvas' ? 'locked' : 'offcanvas')}
-							>
-								{/* The class of the root selects the icon, so the first paint shows the stored mode. */}
-								<Icon icon={<PanelLeftDashed />} className="sidebar-offcanvas:hidden" />
-								<Icon icon={<PanelLeft />} className="hidden sidebar-offcanvas:block" />
-							</Button>
+							<SidebarToggle />
 							<Heading>{title}</Heading>
 						</Flex>
 					</SidebarLayoutHeader>

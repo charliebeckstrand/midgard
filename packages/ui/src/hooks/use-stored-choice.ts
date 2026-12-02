@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import {
 	readChoice,
+	readHydrationChoice,
 	restoreChoiceCookie,
 	type StoredChoice,
 	subscribeChoices,
@@ -10,10 +11,18 @@ import {
 } from '../utilities/stored-choice'
 
 /**
- * One stored choice of the reader, such as a choice of appearance. The server render and the hydration render
- * use the fallback of the choice, then the stored value replaces it. Thus a
- * stored choice never causes a hydration mismatch. A choice gets its cookie
- * back from `localStorage` when the cookie is missing.
+ * One stored choice of the reader, such as a choice of appearance. The server
+ * render uses the fallback of the choice. The hydration render uses the value
+ * in the cookie of the choice, which the server also reads for the marks of
+ * the root element (`readHydrationChoice`). Thus a reader of the choice does
+ * not render again after hydration, and a context that carries the choice does
+ * not change. A choice gets its cookie back from `localStorage` when the
+ * cookie is missing.
+ *
+ * @remarks The value of the hydration render can differ from the value of the
+ * server render. Thus a reader must not put the value in the markup. The
+ * markup comes from CSS on the root marks, or the reader waits on
+ * `useHydrated`. `stored-choice-boundary.test.ts` lists each reader.
  *
  * @internal
  */
@@ -21,7 +30,7 @@ export function useStoredChoice<T extends string>(choice: StoredChoice<T>) {
 	const value = useSyncExternalStore(
 		subscribeChoices,
 		() => readChoice(choice),
-		() => choice.fallback,
+		() => readHydrationChoice(choice),
 	)
 
 	useEffect(() => restoreChoiceCookie(choice), [choice])

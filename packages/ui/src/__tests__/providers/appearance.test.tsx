@@ -33,6 +33,8 @@ import {
 	waitFor,
 	within,
 } from '../helpers'
+import { attach } from '../helpers/attach'
+import { hydrate, serverMarkup } from '../helpers/hydrate'
 
 function Probe() {
 	const { theme, density, motion, setTheme, setDensity, setMotion } = useAppearance()
@@ -658,5 +660,59 @@ describe('a stored choice with a cookie', () => {
 		expect(parseChoice(MIRRORED, 'c')).toBe('a')
 
 		expect(parseChoice(MIRRORED, undefined)).toBe('a')
+	})
+})
+
+describe('AppearanceProvider at hydration', () => {
+	// Records the values of each render, so a case can see a render after hydration.
+	function RenderProbe({ renders }: { renders: string[] }) {
+		const { motion, surfaces } = useAppearance()
+
+		renders.push(`${motion} ${surfaces}`)
+
+		return null
+	}
+
+	it('gives the choices of the cookies to the hydration render, so the values do not change after it', () => {
+		const element = (renders: string[]) => (
+			<AppearanceProvider font={false}>
+				<RenderProbe renders={renders} />
+			</AppearanceProvider>
+		)
+
+		// The server has no cookie of the reader, so it renders the defaults.
+		const markup = serverMarkup(element([]))
+
+		writeCookie('motion', 'reduced')
+
+		writeCookie('surfaces', 'glass')
+
+		const container = attach(markup)
+
+		const renders: string[] = []
+
+		const { onRecoverableError } = hydrate(container, element(renders))
+
+		expect(renders).toEqual(['reduced glass'])
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+	})
+
+	it('gives the fallback mode to the inline panel of the sidebar until hydration ends', () => {
+		const element = (
+			<AppearanceProvider font={false}>
+				<SidebarLayout sidebar={<nav>Pages</nav>}>Main</SidebarLayout>
+			</AppearanceProvider>
+		)
+
+		const markup = serverMarkup(element)
+
+		writeCookie('sidebar', 'offcanvas')
+
+		const container = attach(markup)
+
+		const { onRecoverableError } = hydrate(container, element)
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
 	})
 })
