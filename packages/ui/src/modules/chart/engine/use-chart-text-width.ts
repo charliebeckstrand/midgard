@@ -38,14 +38,36 @@ const AGREEMENT_TOLERANCE = 0.1
 const agreementByKey = new Map<string, boolean>()
 
 /**
- * The key of a check: the class, the font family that the host passes down,
- * and the root font size, which sets each `rem` size of the class. Two hosts
- * with the same key draw the text of the class in the same font and size.
+ * The inherited properties of a host that change the length of its text. SVG
+ * text takes each of them from the host, so each is part of the key of a check.
+ */
+const HOST_TEXT_PROPERTIES = [
+	'font-family',
+	'font-stretch',
+	'font-kerning',
+	'font-optical-sizing',
+	'font-feature-settings',
+	'font-variation-settings',
+	'letter-spacing',
+	'word-spacing',
+] as const
+
+/**
+ * The key of a check: the class, each property of the host that changes the
+ * length of its text ({@link HOST_TEXT_PROPERTIES}), and the root font size,
+ * which sets each `rem` size of the class. Two hosts with the same key draw
+ * the text of the class at the same length.
  */
 function agreementKey(host: Element, className: string): string {
+	const style = getComputedStyle(host)
+
 	const rootSize = getComputedStyle(document.documentElement).fontSize
 
-	return [className, getComputedStyle(host).fontFamily, rootSize].join('\u0000')
+	return [
+		className,
+		...HOST_TEXT_PROPERTIES.map((property) => style.getPropertyValue(property)),
+		rootSize,
+	].join('\u0000')
 }
 
 /**
@@ -54,7 +76,8 @@ function agreementKey(host: Element, className: string): string {
  * another root font size, or before the font loads. The table then does not
  * agree, and the chart measures in the DOM. One text checks each key
  * ({@link agreementKey}), and the result holds for each instance until a font
- * or a stylesheet loads. Returns `null` where the DOM has no SVG text layout,
+ * or a stylesheet loads. A check while a font loads is not kept. Returns
+ * `null` where the DOM has no SVG text layout,
  * and where the host has no layout, as in a hidden panel: such a check proves
  * nothing, so it is not kept.
  *
@@ -94,7 +117,9 @@ function measureAgreement(host: Element, { className, face }: ChartTextStyle): b
 	const agrees =
 		Math.abs(length - (textExtent(AGREEMENT_TEXT, face)?.advance ?? 0)) <= AGREEMENT_TOLERANCE
 
-	agreementByKey.set(key, agrees)
+	// A font that still loads draws the probe in a fallback face, so the check
+	// holds only for this measure. No instance may be left to hear the load.
+	if (document.fonts?.status !== 'loading') agreementByKey.set(key, agrees)
 
 	return agrees
 }

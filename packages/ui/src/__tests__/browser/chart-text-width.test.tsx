@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { type ChartTextStyle, TICK_TEXT_STYLE } from '../../modules/chart/engine/chart-text-width'
 import { LEAD_STYLE, TAIL_STYLE } from '../../modules/chart/engine/use-chart-reference-label-width'
 import { useChartTextWidth } from '../../modules/chart/engine/use-chart-text-width'
@@ -20,6 +20,7 @@ const TEXTS = ['Organic search 42%', 'Direct 26%'] as const
 
 function Probe({
 	font = 'monospace',
+	letterSpacing,
 	style = { className: 'text-sm', face: 'sm' },
 	hidden = false,
 	onRender,
@@ -27,6 +28,7 @@ function Probe({
 	font?: string
 	style?: ChartTextStyle
 	hidden?: boolean
+	letterSpacing?: string
 	onRender?: (widths: number[]) => void
 }) {
 	const { width, hostRef } = useChartTextWidth(TEXTS, style, 1)
@@ -34,7 +36,10 @@ function Probe({
 	onRender?.(TEXTS.map(width))
 
 	return (
-		<div ref={hostRef} style={{ fontFamily: font, display: hidden ? 'none' : undefined }}>
+		<div
+			ref={hostRef}
+			style={{ fontFamily: font, letterSpacing, display: hidden ? 'none' : undefined }}
+		>
 			<output data-slot="probe-widths">{TEXTS.map(width).join(',')}</output>
 		</div>
 	)
@@ -225,6 +230,28 @@ describe('useChartTextWidth (real browser)', () => {
 		expect(mono).not.toEqual(table)
 	})
 
+	it('checks the table again for a host that spaces its letters', () => {
+		const style: ChartTextStyle = { className: 'tracking-face text-sm tabular-nums', face: 'sm' }
+
+		const table = TEXTS.map((text) => textExtent(text, 'sm')?.width ?? 0)
+
+		const { container } = renderUI(
+			<>
+				<Probe font="var(--font-sans)" style={style} />
+				<Probe font="var(--font-sans)" letterSpacing="0.1em" style={style} />
+			</>,
+		)
+
+		const [plain, spaced] = getAllSlots(container, 'probe-widths').map((output) =>
+			(output.textContent ?? '').split(',').map(Number),
+		)
+
+		expect(plain).toEqual(table)
+
+		// The spaced host draws each label wider than the table, so it measures in the DOM.
+		expect(spaced?.[0]).toBeGreaterThan(table[0] ?? 0)
+	})
+
 	it('keeps no check from a host with no layout', () => {
 		const style: ChartTextStyle = { className: 'hidden-face text-sm tabular-nums', face: 'sm' }
 
@@ -240,5 +267,22 @@ describe('useChartTextWidth (real browser)', () => {
 		)
 
 		for (const next of renders) expect(next).toEqual(table)
+	})
+
+	it('keeps no check from a time when a font loads', () => {
+		const style: ChartTextStyle = { className: 'loading-face text-sm tabular-nums', face: 'sm' }
+
+		vi.spyOn(document.fonts, 'status', 'get').mockReturnValue('loading')
+
+		const probe = vi.spyOn(SVGTextContentElement.prototype, 'getComputedTextLength')
+
+		renderUI(<Probe font="var(--font-sans)" style={style} />)
+
+		const first = probe.mock.calls.length
+
+		renderUI(<Probe font="var(--font-sans)" style={style} />)
+
+		// The second instance checks for itself, because no check was kept.
+		expect(probe.mock.calls.length).toBeGreaterThan(first)
 	})
 })
