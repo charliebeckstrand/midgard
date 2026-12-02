@@ -26,18 +26,15 @@ import { buildCategoryGrid, buildGrid, type ResolvedValueAxes } from './axes'
 import { type DrawnSeries, drawnSeries } from './series'
 
 /**
- * A cartesian chart laid out at one box size: the layout and what the chart
- * derives from it at that size.
+ * What the box of a drawing decides about the chart, apart from the layout.
  *
  * @internal
  */
-export type CartesianDrawing = CartesianLayout & {
+export type DrawingFrame = {
 	/** The width of the drawing box in px. */
 	width: number
 	/** The height of the drawing box in px. */
 	height: number
-	/** The bottom edge of the plot, where a wash that names no value closes. */
-	floor: number
 	/** Which way the chart faces: the parts of the frame read it to draw the transpose. */
 	orientation: ChartOrientation
 	/**
@@ -50,6 +47,20 @@ export type CartesianDrawing = CartesianLayout & {
 	 * at the spark tier, so that a bare sparkline shows its marks alone.
 	 */
 	axes: boolean
+	/**
+	 * Whether the band labels are dates. A date label waits for hydration
+	 * (CONVENTIONS §3.13), so the prepaint draws none of them.
+	 */
+	dates: boolean
+}
+
+/**
+ * What a drawing draws on its layout: the series that take marks, and the
+ * rules of the plot.
+ *
+ * @internal
+ */
+export type DrawingRules = {
 	/**
 	 * The visible series that take marks, each with the scale and the baseline
 	 * that it draws through ({@link drawnSeries}). The geometry, the fills, and
@@ -73,29 +84,27 @@ export type CartesianDrawing = CartesianLayout & {
 	 * rule on a domain that holds zero, else `undefined`, for the plot floor.
 	 */
 	categoryBaseline: number | undefined
-	/**
-	 * Whether the band labels are dates. A date label waits for hydration
-	 * (CONVENTIONS §3.13), so the prepaint draws none of them.
-	 */
-	dates: boolean
 }
+
+/**
+ * A cartesian chart laid out at one box: the layout ({@link cartesianLayout}),
+ * what the box decides ({@link drawingFrame}), and what the chart draws on the
+ * layout ({@link drawingRules}).
+ *
+ * @internal
+ */
+export type CartesianDrawing = CartesianLayout & DrawingFrame & DrawingRules
 
 /** The room that the callouts take, as the layout reads it. @internal */
 export type CalloutRoom = Pick<CartesianLayoutInput, 'endRoom' | 'valueHeadroom'>
 
-/** The fields of the layout input that the box and its policy decide. @internal */
-type BoxInput =
-	| 'frameWidth'
-	| 'frameHeight'
-	| 'axes'
-	| 'tickTarget'
-	| 'value'
-	| 'value2'
-	| 'bandTitle'
-	| 'bandAxis'
-	| 'bandLabel'
-	| 'endRoom'
-	| 'valueHeadroom'
+/**
+ * The fields of the layout input that change with the box: what its policy
+ * decides, and the widths of the band labels.
+ *
+ * @internal
+ */
+type BoxInput = 'value' | 'value2' | 'bandTitle' | 'bandLabel' | 'endRoom' | 'valueHeadroom'
 
 /**
  * What the drawing of a cartesian chart reads that does not change with its
@@ -104,7 +113,7 @@ type BoxInput =
  * @internal
  */
 export type CartesianSource = {
-	/** The input of the layout, less the fields that the box decides. */
+	/** The input of the layout, less the fields that change with the box. */
 	input: Omit<CartesianLayoutInput, BoxInput>
 	orientation: ChartOrientation
 	/** The `axes` intent of the caller. */
@@ -135,39 +144,63 @@ export type CartesianBox = { width: number; height: number; policy: ChartPolicy 
  */
 export function cartesianDrawing(
 	source: CartesianSource,
-	{ width, height, policy }: CartesianBox,
+	box: CartesianBox,
 	bandLabel: BandLabel,
 ): CartesianDrawing {
-	const axes = source.draw && policy.tier !== 'spark'
+	const frame = drawingFrame(source, box)
 
-	const input: CartesianLayoutInput = {
+	const layout = cartesianLayout(source, box, frame.axes, bandLabel)
+
+	return { ...layout, ...frame, ...drawingRules(source, layout, box.policy) }
+}
+
+/** What the box decides about a chart ({@link DrawingFrame}). @internal */
+function drawingFrame(
+	source: CartesianSource,
+	{ width, height, policy }: CartesianBox,
+): DrawingFrame {
+	return {
+		width,
+		height,
+		orientation: source.orientation,
+		tier: policy.tier,
+		axes: source.draw && policy.tier !== 'spark',
+		dates: source.input.times !== undefined,
+	}
+}
+
+/** The layout of a chart at a box: the source, joined with what the policy of the box decides. @internal */
+function cartesianLayout(
+	source: CartesianSource,
+	{ width, height, policy }: CartesianBox,
+	axes: boolean,
+	bandLabel: BandLabel,
+): CartesianLayout {
+	const input = {
 		...source.input,
 		...source.valueAxes(policy),
 		...source.room(policy.tier),
-		frameWidth: width,
-		frameHeight: height,
-		axes,
-		tickTarget: policy.tickTarget,
-		bandAxis: policy.bandAxis,
 		bandLabel,
 	}
 
-	const layout =
-		source.orientation === 'horizontal' ? horizontalLayout(input) : verticalLayout(input)
+	const frame = { width, height, axes, policy }
 
+	return source.orientation === 'horizontal'
+		? horizontalLayout(input, frame)
+		: verticalLayout(input, frame)
+}
+
+/** What a chart draws on its layout ({@link DrawingRules}). @internal */
+function drawingRules(
+	source: CartesianSource,
+	layout: CartesianLayout,
+	{ grid }: ChartPolicy,
+): DrawingRules {
 	return {
-		...layout,
-		width,
-		height,
-		floor: layout.plot.y + layout.plot.height,
-		orientation: source.orientation,
-		tier: policy.tier,
-		axes,
 		drawn: drawnSeries(source.plotted, layout),
-		gridPositions: buildGrid(source.axes, layout, policy.grid),
-		categoryGridPositions: buildCategoryGrid(source.axes, layout, input.count, policy.grid),
+		gridPositions: buildGrid(source.axes, layout, grid),
+		categoryGridPositions: buildCategoryGrid(source.axes, layout, source.input.count, grid),
 		categoryBaseline: source.zeroRule ? layout.baseline : undefined,
-		dates: input.times !== undefined,
 	}
 }
 
