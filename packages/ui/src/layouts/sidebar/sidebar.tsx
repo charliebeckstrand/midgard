@@ -25,6 +25,7 @@ import { IconButton } from '../../components/icon-button'
 import { Kbd } from '../../components/kbd'
 import { Sheet, SheetPanel } from '../../components/sheet'
 import { cn } from '../../core/cn'
+import { useHydrated } from '../../hooks/use-hydrated'
 import { useIsRtl } from '../../hooks/use-is-rtl'
 import { useKeybindings } from '../../hooks/use-keybindings'
 import { OFFCANVAS_LAYOUT, type OffcanvasLayout, useOffcanvas } from '../../hooks/use-offcanvas'
@@ -259,7 +260,12 @@ export function SidebarLayout({
 
 	const [floatingOpen, setFloatingOpen] = useState(false)
 
-	const [mode] = useStoredChoice(SIDEBAR)
+	const [stored] = useStoredChoice(SIDEBAR)
+
+	// The mode decides whether the inline panel is in the markup, so the server
+	// render and the hydration render take the fallback mode. The
+	// `sidebar-offcanvas` root mark hides the panel until hydration ends.
+	const mode = useHydrated() ? stored : SIDEBAR.fallback
 
 	const [prevMode, setPrevMode] = useState(mode)
 

@@ -81,18 +81,20 @@ export type AppearanceProviderProps = {
  * head. With `font={false}`, it renders no script and no link.
  * Render it above all text of the page, as the root layout of an app does.
  *
- * @remarks The server render and the hydration render use the defaults
- * (`'system'`, `'snug'`, `'system'`, and `'locked'`) for the values of the
- * context. The root element carries the stored choices from the first paint,
+ * @remarks The server render uses the defaults (`'system'`, `'snug'`,
+ * `'system'`, `'locked'`, and `'solid'`) for the values of the context. The
+ * hydration render uses the choices in the cookies, which the server also
+ * reads for the marks of the root element. Thus the values of the context do
+ * not change after hydration, and no boundary under the provider must hydrate
+ * at once. The root element carries the stored choices from the first paint,
  * so each stepped `density-*` class is correct at once. A component that reads
  * the step as a JS value takes it one render after hydration.
  *
- * These defaults apply only to a component that hydrates together with the
- * provider. A component in a `Suspense` boundary that hydrates after the
- * provider reads the stored values in its hydration render, but the server
- * rendered the defaults. If such a component renders markup from a value of
- * {@link useAppearance}, gate that markup on `useHydrated`, so that its
- * hydration render also uses the defaults.
+ * A value of {@link useAppearance} in the hydration render can thus differ
+ * from the value in the server render. A component that renders markup from
+ * such a value gates that markup on `useHydrated`, so that its hydration render
+ * also uses the defaults. A style that follows a choice comes from the variant
+ * of its root mark, such as `sidebar-offcanvas:`.
  */
 export function AppearanceProvider({ children, font = true }: AppearanceProviderProps) {
 	const [theme, setTheme] = useStoredChoice(THEME)
@@ -108,7 +110,8 @@ export function AppearanceProvider({ children, font = true }: AppearanceProvider
 	useEffect(() => {
 		// The classes on the root are side effects, not rendered state, so the
 		// store drives them directly. The effect does not read `theme`,
-		// `density`, `motion`, `sidebar`, or `surfaces`: during hydration they hold the defaults, and a
+		// `density`, `motion`, `sidebar`, or `surfaces`: during hydration they
+		// can hold the defaults (a choice in `localStorage` with no cookie), and a
 		// value from a default would undo what the server set.
 		let unsubscribeScheme: (() => void) | undefined
 

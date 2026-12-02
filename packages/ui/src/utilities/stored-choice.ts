@@ -63,6 +63,25 @@ export function readChoice<T extends string>(choice: StoredChoice<T>): T {
 }
 
 /**
+ * Reads the value of `choice` for the server render and the hydration render:
+ * the value in its cookie, else the fallback of the choice. The server reads
+ * the same cookie when it writes the marks of the root element (`rootMarks`),
+ * so the hydration render gets the choice that the first paint shows. On the
+ * server, the render has no cookie to read and gets the fallback.
+ *
+ * @remarks The value can differ between the server render and the hydration
+ * render. Thus a reader must not put it in the markup. The markup comes from
+ * CSS on the root marks, or the reader waits on `useHydrated`.
+ *
+ * @internal
+ */
+export function readHydrationChoice<T extends string>(choice: StoredChoice<T>): T {
+	if (typeof document === 'undefined') return choice.fallback
+
+	return readMirror(choice) ?? choice.fallback
+}
+
+/**
  * The value of `choice` that `raw` holds, else the fallback of the choice. A
  * server reads the cookie of a choice with it.
  *
