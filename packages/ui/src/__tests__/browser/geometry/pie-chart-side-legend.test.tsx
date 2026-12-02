@@ -158,9 +158,25 @@ describe('pie chart side legend (real browser)', () => {
 		expect(start).toBeGreaterThan(100)
 	})
 
+	it('keeps the callouts of a pie with a side legend', async () => {
+		const { container } = renderUI(
+			<div style={{ width: 800 }}>
+				<PieChart
+					aria-label="Revenue by product"
+					data={PRODUCTS}
+					series={SERIES}
+					legend="right"
+					labels={{ callouts: true }}
+				/>
+			</div>,
+		)
+
+		await waitFor(() => expect(allBySlot(container, 'chart-callout-label')).toHaveLength(3))
+	})
+
 	it('opens a second column before it folds a switch into a chip', async () => {
 		const { container } = renderUI(
-			<div style={{ width: 360, height: 110, display: 'flex', flexDirection: 'column' }}>
+			<div style={{ width: 640, height: 110, display: 'flex', flexDirection: 'column' }}>
 				<PieChart
 					aria-label="Traffic by source"
 					data={SOURCES.slice(0, 6)}
@@ -189,6 +205,10 @@ describe('pie chart side legend (real browser)', () => {
 
 		for (const item of allBySlot(panel, 'chart-legend-item')) {
 			expect(panel).toContainBox(item, { tolerance: PIXEL })
+
+			const label = present(item.querySelector('.truncate'), 'the label of a switch')
+
+			expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth)
 		}
 	})
 
@@ -228,6 +248,13 @@ describe('pie chart side legend (real browser)', () => {
 		}
 
 		expect(more).toHaveTextContent(`+${SOURCES.length - shown.length}`)
+
+		// The panel takes the width of the columns that show, so no name truncates.
+		for (const control of shown) {
+			const label = present(control.querySelector('.truncate'), 'the label of a switch')
+
+			expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth)
+		}
 
 		// The chip opens the rest, each with its share.
 		await userEvent.click(more)

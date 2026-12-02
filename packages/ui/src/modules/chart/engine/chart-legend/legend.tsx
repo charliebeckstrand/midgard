@@ -51,22 +51,76 @@ const PAGE_SIZE = 5
 type LegendCap = number | 'height'
 
 /**
+ * The widest that the side panel of a pie gets: `16rem`, 40% of the chart,
+ * and the width that leaves the plot the spark width (`SPARK_WIDTH`, 160px)
+ * and the gap of the row (8px). A narrower plot would strip to a sparkline,
+ * which drops the legend, and the plot would then widen and frame again: a
+ * loop with no end. The cap is a function of the container alone.
+ * {@link panelMaxWidth} reads the same values.
+ */
+const PANEL_MAX = { rem: 16, share: 0.4, plotRoom: 168 } as const
+
+/** The CSS `max-width` of the side panel of a pie ({@link PANEL_MAX}). */
+const PANEL_MAX_WIDTH = `min(${PANEL_MAX.rem}rem, ${PANEL_MAX.share * 100}cqw, calc(100cqw - ${PANEL_MAX.plotRoom}px))`
+
+/**
+ * The width in px that {@link PANEL_MAX_WIDTH} gives a chart of `chartWidth`.
+ *
+ * @internal
+ */
+function panelMaxWidth(chartWidth: number, rem: number): number {
+	return Math.min(
+		PANEL_MAX.rem * rem,
+		PANEL_MAX.share * chartWidth,
+		chartWidth - PANEL_MAX.plotRoom,
+	)
+}
+
+/**
+ * The width of a switch with its whole name, also where the panel truncates
+ * the name.
+ *
+ * @internal
+ */
+function fullSwitchWidth(control: HTMLElement): number {
+	const label = control.querySelector<HTMLElement>('.truncate')
+
+	return label ? control.offsetWidth - label.clientWidth + label.scrollWidth : control.offsetWidth
+}
+
+/**
  * The grid of the column controls in `ghost` in the height of the panel that
  * holds it ({@link legendColumns}). Each control has the height of the first,
- * and the gap of the ghost sets the pitch of the rows.
+ * and the gap of the ghost sets the pitch of the rows. A second column opens
+ * only where two columns of the widest switch fit the widest panel, so a
+ * column never truncates a name that one column shows whole.
  *
  * @internal
  */
 function columnFit(ghost: HTMLElement): LegendColumns {
-	const controls = ghost.querySelectorAll<HTMLElement>('button')
+	const controls = [...ghost.querySelectorAll<HTMLElement>('button')]
 
-	const gap = Number.parseFloat(getComputedStyle(ghost).rowGap) || 0
+	const style = getComputedStyle(ghost)
+
+	const rowGap = Number.parseFloat(style.rowGap) || 0
+
+	const columnGap = Number.parseFloat(style.columnGap) || 0
+
+	const widest = Math.max(0, ...controls.map(fullSwitchWidth))
+
+	const chartWidth = ghost.closest<HTMLElement>('[data-slot="chart"]')?.clientWidth ?? 0
+
+	const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+
+	const maxColumns =
+		2 * widest + columnGap <= panelMaxWidth(chartWidth, rem) ? LEGEND_MAX_COLUMNS : 1
 
 	return legendColumns(
 		controls.length,
 		ghost.parentElement?.clientHeight ?? 0,
 		controls[0]?.offsetHeight ?? 0,
-		gap,
+		rowGap,
+		maxColumns,
 	)
 }
 
@@ -1202,8 +1256,9 @@ function columnRows(rows: number): CSSProperties {
  * The switches that fit sit over the panel, out of the flow, centered on the
  * block axis. They fill a column, then a second column, and the fit cuts the
  * rest into the `+N` chip ({@link legendColumns}). Thus the legend never makes
- * the chart taller. The ghost holds every switch in the same count of columns,
- * so the panel takes the width of the widest switch in them. The server markup
+ * the chart taller. The ghost holds every switch in the same count of
+ * columns, and the columns share one width. The panel therefore takes the
+ * width of the widest switch in each column, and no column truncates a name. The server markup
  * shows each switch in one column, and the panel clips the switches that do not
  * fit until the first fit.
  *
@@ -1217,21 +1272,19 @@ function ChartLegendColumn({
 	rows,
 	children,
 }: ChartLegendColumnProps) {
-	const columns = rows > 0 ? Math.ceil(count / rows) : 1
+	// The ghost holds every switch, in no more columns than the fit shows.
+	const ghostRows = Math.max(rows, Math.ceil(count / LEGEND_MAX_COLUMNS))
 
-	const grid = 'grid grid-flow-col auto-cols-[minmax(0,max-content)] gap-x-3'
+	const grid = 'grid grid-flow-col auto-cols-fr gap-x-3'
 
 	return (
 		<div
 			data-slot="chart-legend-panel"
 			className={cn(
-				// The panel leaves the plot the spark width (`SPARK_WIDTH`, 160px) and
-				// the gap of the row (8px). A narrower plot would strip to a sparkline,
-				// which drops the legend, and the plot would then widen and frame again:
-				// a loop with no end. The cap is a function of the container alone.
-				'relative min-w-0 max-w-[min(16rem,40cqw,calc(100cqw-168px))] shrink-0 self-stretch',
+				'relative min-w-0 shrink-0 self-stretch',
 				'[--touch-target-gap-x:0px] [--touch-target-gap-y:0px]',
 			)}
+			style={{ maxWidth: PANEL_MAX_WIDTH }}
 		>
 			<div
 				ref={ghostRef}
@@ -1242,7 +1295,7 @@ function ChartLegendColumn({
 					grid,
 					LEGEND_TOUCH_ROWS,
 				)}
-				style={columnRows(Math.ceil(count / Math.min(columns, LEGEND_MAX_COLUMNS)))}
+				style={columnRows(ghostRows)}
 			>
 				{ghost}
 			</div>

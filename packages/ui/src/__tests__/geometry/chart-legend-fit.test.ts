@@ -99,6 +99,10 @@ describe('legendColumns', () => {
 		expect(legendColumns(count, height, ROW, GAP)).toEqual({ rows, shown })
 	})
 
+	it('keeps one column where the panel is too narrow for two', () => {
+		expect(legendColumns(5, 84, ROW, GAP, 1)).toEqual({ rows: 3, shown: 2 })
+	})
+
 	it('shows each entry before the first measure', () => {
 		expect(legendColumns(4, 0, 0, 0)).toEqual({ rows: 4, shown: 4 })
 	})

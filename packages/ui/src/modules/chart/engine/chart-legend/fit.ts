@@ -98,15 +98,17 @@ export type LegendColumns = {
 
 /**
  * The grid of a column legend in a panel of `height`. The entries fill one
- * column while they fit its height. More entries open a second column, up to
- * {@link LEGEND_MAX_COLUMNS}, and the columns share the entries evenly. Only
- * when every column is full do the rest fold into a `+N` chip, which takes the
- * last cell. A panel too short for one entry shows the chip alone.
+ * column while they fit its height. More entries open more columns, up to
+ * `maxColumns`, and the columns share the entries evenly. Only when every
+ * column is full do the rest fold into a `+N` chip, which takes the last cell.
+ * A panel too short for one entry shows the chip alone.
  *
  * @param count - The count of the entries.
  * @param height - The height of the panel.
  * @param rowHeight - The height of one entry. Each entry has the same height.
  * @param gap - The gap between two rows.
+ * @param maxColumns - The most columns that the width of the panel holds, up
+ * to {@link LEGEND_MAX_COLUMNS}.
  * @internal
  */
 export function legendColumns(
@@ -114,6 +116,7 @@ export function legendColumns(
 	height: number,
 	rowHeight: number,
 	gap: number,
+	maxColumns = LEGEND_MAX_COLUMNS,
 ): LegendColumns {
 	const fit = rowHeight > 0 ? Math.max(0, Math.floor((height + gap) / (rowHeight + gap))) : count
 
@@ -121,7 +124,7 @@ export function legendColumns(
 
 	if (fit === 0) return { rows: 1, shown: 0 }
 
-	const columns = Math.min(LEGEND_MAX_COLUMNS, Math.ceil(count / fit))
+	const columns = Math.max(1, Math.min(maxColumns, LEGEND_MAX_COLUMNS, Math.ceil(count / fit)))
 
 	if (count <= fit * columns) return { rows: Math.ceil(count / columns), shown: count }
 

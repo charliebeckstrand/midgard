@@ -182,17 +182,17 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 
 	const resolvedLegend = resolveLegend(legend)
 
+	const { segment: showSegmentLabels, callouts: showCallouts } = resolveLabels(labels)
+
 	// Free-form, a pie fits its own square footprint; inside the fullscreen dialog
 	// that square overruns the 16/9 panel, so the re-mounted copy takes the panel's
 	// ratio there instead. A side legend shares the box of the whole chart with
-	// the pie, so the chart then takes the ratio of a cartesian chart.
-	const frameAspectRatio = chartAspectRatio(
-		aspectRatio,
-		legendAside(resolvedLegend.value) ? SIDE_LEGEND_ASPECT_RATIO : undefined,
-		useChartFullscreen(),
-	)
+	// the pie, so the chart then takes the ratio of a cartesian chart. Callouts
+	// keep the fit to their own content, because their columns need the width.
+	const sideFit =
+		legendAside(resolvedLegend.value) && !showCallouts ? SIDE_LEGEND_ASPECT_RATIO : undefined
 
-	const { segment: showSegmentLabels, callouts: showCallouts } = resolveLabels(labels)
+	const frameAspectRatio = chartAspectRatio(aspectRatio, sideFit, useChartFullscreen())
 
 	const { show: showTooltip, trigger } = resolveTooltip(tooltip)
 
@@ -243,7 +243,8 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	// ticks, so the density ceiling the tick target would clamp is moot here. A
 	// live ratio with a stacked legend or with no legend describes the whole chart:
 	// the figure carries the ratio and the pie measures the height that the title
-	// and the legend leave. A side legend keeps the ratio on the pie box.
+	// and the legend leave. With a side legend, the figure carries the ratio too,
+	// and the pie is a square next to the legend.
 	const { ref, frame, policy, aside } = useChartFrameSizing({
 		width,
 		sizing,

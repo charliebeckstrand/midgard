@@ -227,11 +227,12 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 	// A parent of definite height can cap the box. The plot-internal anatomy then
 	// reads the capped plot, and the decisions that change the chrome read the
 	// plot that the width gives, so a cap never feeds the chrome back into itself.
-	// The plot of a `beside` panel has a part of the width of the figure, so the
-	// ratio does not give its height from its width. Its decisions read the box of
+	// The plot of a `beside` panel in a figure that carries the ratio has a part
+	// of the width of the figure, so the ratio does not give its height from its
+	// width. Its decisions read the box of
 	// the figure less the chrome, which the tier does not change either.
 	const policy =
-		aside && input.beside
+		aside && input.beside && aspect !== undefined
 			? chartPolicy(
 					width,
 					height,
