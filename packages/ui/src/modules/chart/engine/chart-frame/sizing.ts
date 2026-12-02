@@ -100,10 +100,11 @@ export function chartFrameSizing(
  *
  * A side legend keeps the ratio on the plot box itself (`aspect`). It bands
  * beside the plot at its own width. The drawing therefore holds its ratio next
- * to the panel, rather than sharing a box with it. A `beside` panel, which stays
- * beside the plot at each width, shares the box of the figure instead. The plot
- * takes the height of the figure, and the plot and the panel center in its
- * width as one group.
+ * to the panel, rather than sharing a box with it. A `beside` panel, which is
+ * one group with the plot, shares the box of the figure instead. From `@sm`,
+ * the plot takes the height of the figure, and the plot and the panel center
+ * in its width. Below `@sm`, the figure holds no ratio, and the panel wraps
+ * under a square plot.
  *
  * @param sizing - The plot-only sizing, from {@link chartFrameSizing} or
  * {@link sectorFrameSizing}.
@@ -111,8 +112,8 @@ export function chartFrameSizing(
  * rather than above or below it. A side legend keeps the ratio on the plot box.
  * Every other live-ratio frame carries it on the figure, so the parent can clamp
  * the chart.
- * @param beside - The side legend stays beside the plot at each width, so the
- * figure carries the ratio as for a stacked legend.
+ * @param beside - The side legend and the plot are one group, so the figure
+ * carries the ratio as for a stacked legend.
  * @returns The `sizing` that {@link usePlotFrame} measures the plot box through,
  * and the `aspect`: the `width / height` that the figure reserves through CSS
  * `aspect-ratio`. The plot then fills the space that the natural size of the

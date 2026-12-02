@@ -41,8 +41,8 @@ type ChartFrameSizingInput = {
 	/** The direction of the bars of a cartesian chart, which the band axis reads. */
 	orientation?: ChartOrientation
 	/**
-	 * A side legend stays beside the plot at each width, as the legend of a pie
-	 * does. The figure then carries a live ratio ({@link chartFrameLayout}).
+	 * A side legend and the plot are one group, as the legend and the pie are.
+	 * The figure then carries a live ratio from `@sm` ({@link chartFrameLayout}).
 	 */
 	beside?: boolean
 }
@@ -227,10 +227,12 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 	// A parent of definite height can cap the box. The plot-internal anatomy then
 	// reads the capped plot, and the decisions that change the chrome read the
 	// plot that the width gives, so a cap never feeds the chrome back into itself.
-	// The plot of a `beside` panel in a figure that carries the ratio has a part
-	// of the width of the figure, so the ratio does not give its height from its
-	// width. Its decisions read the box of
-	// the figure less the chrome, which the tier does not change either.
+	// The plot of a `beside` panel in a figure that carries the ratio is a square.
+	// From `@sm`, it has a part of the width of the figure, so the ratio does not
+	// give its height from its width. Its decisions read the box of the figure
+	// less the chrome, which the tier does not change either. Below `@sm`, the
+	// legend under the plot is in that box too, so the square caps it at the
+	// width of the plot.
 	const policy =
 		aside && input.beside && aspect !== undefined
 			? chartPolicy(
@@ -238,7 +240,7 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 					height,
 					false,
 					input.orientation,
-					figurePlotHeight(height, containerHeight, chrome),
+					Math.min(figurePlotHeight(height, containerHeight, chrome), width),
 				)
 			: chartPolicy(
 					width,

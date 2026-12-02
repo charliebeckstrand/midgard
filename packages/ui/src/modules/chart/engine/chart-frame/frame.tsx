@@ -2,6 +2,7 @@
 
 import { useComposedRefs } from 'motion/react'
 import {
+	type CSSProperties,
 	type ReactElement,
 	type ReactNode,
 	type Ref,
@@ -298,11 +299,13 @@ function keyboardAnswers(tooltipShown: boolean, clickable: boolean, spark: boole
  * height can make the region shorter. The region is then a column that the
  * box shrinks in, and the box centers in the room that the region has.
  *
- * The plot of a `beside` panel in a figure that holds a ratio takes the height
- * of the figure and a square box, not the room that the panel leaves. The plot and the panel then center
- * in the figure as one group, so the panel sits next to the pie at each width.
- * A narrow figure shrinks the square on the inline axis, down to the spark
- * width, and the pie fits the box that is left.
+ * The plot of a `beside` panel in a figure that holds a ratio takes a square
+ * box. From `@sm`, the square takes the height of the figure, not the room that
+ * the panel leaves. The plot and the panel then center in the figure as one
+ * group. A narrow figure shrinks the square on the inline axis, down to the
+ * spark width, and the pie fits the box that is left. Below `@sm`, the square
+ * takes the full width, and the panel goes under it. A parent of definite
+ * height can make the square shorter (`min-h-0`), and the pie fits the box.
  *
  * @internal
  */
@@ -313,7 +316,7 @@ function plotRegionProps(
 	fill: boolean,
 	capped: boolean,
 ) {
-	// The square needs a height that the figure gives, not the drawing.
+	// From `@sm`, the square needs a height that the figure gives, not the drawing.
 	const square = aside && beside && fill
 
 	return {
@@ -322,7 +325,7 @@ function plotRegionProps(
 			'relative rounded-sm',
 			keyboard && k.focus.plot,
 			// The square keeps the spark width (`SPARK_WIDTH`), as the panel leaves it.
-			square ? 'aspect-square min-w-40' : (aside || fill) && 'flex-1',
+			square ? 'aspect-square w-full @sm:w-auto @sm:min-w-40' : (aside || fill) && 'flex-1',
 			aside && !square && 'min-w-0',
 			(fill || capped) && 'min-h-0',
 			capped && !fill && 'flex flex-col justify-center',
@@ -465,16 +468,16 @@ export type ChartFrameProps = AccessibleName & {
 	 * Where the legend sits: a row under or above the plot, or a static panel
 	 * beside it. A row is centered at all widths. A panel sits side by side once
 	 * the chart's own container is wide enough, and under the chart below that
-	 * width, unless `legendBeside` keeps it beside.
+	 * width.
 	 * @defaultValue 'bottom'
 	 */
 	legendPlacement?: ChartLegendPlacement
 	/**
-	 * A side panel stays beside the plot at each width, and does not stack
-	 * under it below `@sm`. A round plot, such as a pie, keeps its shape in the
-	 * width that the panel leaves, and a stacked panel would take its height.
-	 * In a figure that holds a ratio, the plot is a square next to the panel,
-	 * and the two center in the figure.
+	 * A side panel and the plot are one group, for a round plot such as a pie.
+	 * From `@sm`, the figure holds the ratio, the plot is a square next to the
+	 * panel, and the two center in the figure. Below `@sm`, the figure drops the
+	 * ratio. The plot is a square of the full width, and the panel wraps under
+	 * it, so the chart gets taller and the plot keeps its size.
 	 * @defaultValue false
 	 */
 	legendBeside?: boolean
@@ -1156,7 +1159,7 @@ type ChartFigureProps = {
 	labelledBy?: string
 	legend: ReactNode
 	legendPlacement: ChartLegendPlacement
-	/** A side panel stays beside the plot at each width. */
+	/** A side panel and the plot are one group, and the figure holds the ratio only from `@sm`. */
 	beside: boolean
 	/** The legend is a color-scale rail, which keeps a wider gap beside the plot. */
 	rail: boolean
@@ -1172,7 +1175,8 @@ type ChartFigureProps = {
 
 /**
  * The classes of the body of a figure with a side legend: a column that turns
- * into a row from `@sm`, or at each width for a `beside` legend.
+ * into a row from `@sm`. A `beside` row centers the plot and the panel as one
+ * group.
  *
  * @internal
  */
@@ -1182,17 +1186,29 @@ function asideBodyClass(
 	rail: boolean,
 	stretch: boolean,
 ): string {
-	const align = stretch ? 'items-stretch' : 'items-center'
-
 	return cn(
 		'flex min-h-0 flex-1 flex-col',
 		// A rail keeps the wider gap beside the plot. Stacked under it, the rail
 		// takes the figure's own gap, as a bottom bar does.
 		rail ? 'gap-3 @sm:gap-4' : 'gap-2',
 		stretch ? '@sm:items-stretch' : '@sm:items-center',
-		beside && cn(align, 'justify-center'),
-		legendBandRow(placement, beside),
+		beside && '@sm:justify-center',
+		legendBandRow(placement),
 	)
+}
+
+/**
+ * The style that gives a figure its `aspect` ratio. A `beside` figure holds the
+ * ratio only from `@sm`, so a custom property carries it to the class of that
+ * query. Below `@sm`, the panel goes under the plot, and the figure takes the
+ * height of the two.
+ *
+ * @internal
+ */
+function figureStyle(aspect: number | undefined, beside: boolean): CSSProperties | undefined {
+	if (aspect === undefined) return undefined
+
+	return beside ? ({ '--chart-aspect': aspect } as CSSProperties) : { aspectRatio: aspect }
 }
 
 /**
@@ -1203,8 +1219,7 @@ function asideBodyClass(
  * root that its caller sizes taller lets the figure grow past it. A
  * side legend lays the two out in a row once the container has room (`@sm`).
  * The panel is under the chart below that, so a left panel reverses the row
- * instead of moving in the DOM. A `beside` panel lays out in the row at each
- * width. Else they stack, with the legend banding
+ * instead of moving in the DOM. Else they stack, with the legend banding
  * above or below.
  *
  * @internal
@@ -1228,11 +1243,14 @@ function ChartFigure({
 	// height beside the legend.
 	const stretch = capped || containerFill
 
+	// Only a side panel makes a group with the plot. A top or a bottom legend
+	// keeps the ratio on the figure at each width.
+	const group = aside && beside
+
 	// The plot-and-legend arrangement, filling the height the header leaves. A side
 	// rail bands beside the plot in a row once the container has room (`@sm`, the
 	// rail's engage width): below that it stacks under the plot at full width, and
-	// a left rail reverses the row rather than moving in the DOM. A `beside` rail
-	// keeps the row at each width. A stacked legend
+	// a left rail reverses the row rather than moving in the DOM. A stacked legend
 	// bands above or below in the figure's own column, so the wrapper takes no box
 	// (`contents`). Either way the `flex-1` plot draws into the figure's remainder,
 	// so the ratio describes the whole figure. The wrapper and the plot's slot in
@@ -1263,7 +1281,8 @@ function ChartFigure({
 			// remainder, which the tier would otherwise perturb into an oscillation.
 			// An aspect-fill figure is the frame's own box too: its height is the ratio
 			// of its width, less under a cap, or more in a root that grows. The chrome
-			// inside it does not move it.
+			// inside it does not move it. A `beside` figure holds the ratio only from
+			// `@sm`. Below that, the legend under the plot makes it taller.
 			{...((containerFill || aspect !== undefined) && { 'data-plot-fill-container': '' })}
 			// The ratio rides `aspect-ratio` as a preference, not a demand: `max-h-full`
 			// lets a definite-height parent clamp the figure below what the ratio would
@@ -1278,9 +1297,10 @@ function ChartFigure({
 			className={cn(
 				'flex min-h-0 flex-col gap-3',
 				aspect !== undefined && 'max-h-full grow',
+				aspect !== undefined && group && '@sm:aspect-(--chart-aspect)',
 				containerFill && 'h-full flex-1',
 			)}
-			style={aspect === undefined ? undefined : { aspectRatio: aspect }}
+			style={figureStyle(aspect, group)}
 		>
 			{header}
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ChartFullscreenContext } from '../../modules/chart/engine/context'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { LocaleProvider } from '../../providers/locale'
-import { act, allBySlot, bySlot, fireEvent, getSlot, renderUI } from '../helpers'
+import { allBySlot, bySlot, fireEvent, getSlot, renderUI } from '../helpers'
 import { CHART_RECEDE } from '../helpers/recede'
 
 const DATA = [
@@ -533,6 +533,17 @@ describe('PieChart', () => {
 		expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 300 150')
 	})
 
+	it('keeps the ratio on the figure at each width with a bottom legend', () => {
+		// Only a side legend moves the ratio of the figure behind `@sm`.
+		const { container } = renderUI(chart({ height: undefined, aspectRatio: 2, legend: 'bottom' }))
+
+		const figure = getSlot(container, 'chart-figure')
+
+		expect(figure.style.aspectRatio).toBe('2 / 1')
+
+		expect(figure.className).not.toContain('@sm:aspect-')
+	})
+
 	it('restricts the default pie to 16/9 inside the fullscreen dialog', () => {
 		// On the page the default pie fits its own square footprint, which in the
 		// fullscreen dialog overruns the 16/9 panel and renders clipped; the
@@ -614,50 +625,34 @@ describe('PieChart', () => {
 		// Each entry stretches full width so the column shares one edge, but its
 		// own content stays left-justified: a full-width button would otherwise
 		// center a shorter row's swatch under a longer one's.
-		for (const item of items) expect(item.className).toContain('justify-start')
+		for (const item of items) expect(item.className).toContain('@sm:justify-start')
 
 		const panel = bySlot(container, 'chart-legend') as Element
 
-		// The entries fill a column, then the next, at every viewport.
-		expect(panel.className).toContain('grid-flow-col')
+		// From `@sm`, the entries fill a column, then the next. Below it, they wrap
+		// in a centered row under the pie.
+		expect(panel.className).toContain('@sm:grid-flow-col')
 
-		// The panel always follows the plot in the DOM, and stays beside it at each
-		// width: a left panel reverses the row instead of moving.
+		expect(panel.className).toContain('@max-sm:flex-wrap')
+
+		// The panel always follows the plot in the DOM, and goes beside it from
+		// `@sm`: a left panel reverses the row instead of moving. Below `@sm`, the
+		// body is a column, with the panel under the pie.
 		const plot = bySlot(container, 'chart-plot') as Element
 
 		expect(plot.compareDocumentPosition(panel) & 4).toBeTruthy()
 
 		const body = bySlot(container, 'chart-body') as Element
 
-		expect(body.className).toMatch(/(^| )flex-row( |$)/)
+		expect(body.className).toMatch(/(^| )flex-col( |$)/)
 
-		expect(body.className).not.toContain('@sm:flex-row')
+		expect(body.className).toMatch(/(^| )@sm:flex-row( |$)/)
 
 		const left = renderUI(chart({ legend: 'left' }))
 
-		expect(bySlot(left.container, 'chart-body')?.className).toMatch(/(^| )flex-row-reverse( |$)/)
-	})
-
-	it('roves the side panel with the vertical arrow keys, matching its column layout', () => {
-		const { container } = renderUI(chart({ legend: 'right' }))
-
-		// A side panel stacks vertically, so it declares a vertical toolbar and roves
-		// on Up/Down rather than the wrap row's Left/Right.
-		expect(bySlot(container, 'chart-legend')).toHaveAttribute('aria-orientation', 'vertical')
-
-		const items = allBySlot(container, 'chart-legend-item') as HTMLButtonElement[]
-
-		// Raw focus() drives the legend's emphasis state, so flush it under act.
-		act(() => items[0]?.focus())
-
-		fireEvent.keyDown(items[0] as Element, { key: 'ArrowDown' })
-
-		expect(document.activeElement).toBe(items[1])
-
-		// The cross-axis arrow leaves the vertical toolbar where it is.
-		fireEvent.keyDown(items[1] as Element, { key: 'ArrowRight' })
-
-		expect(document.activeElement).toBe(items[1])
+		expect(bySlot(left.container, 'chart-body')?.className).toMatch(
+			/(^| )@sm:flex-row-reverse( |$)/,
+		)
 	})
 
 	it('re-shares the panel details as slices toggle', () => {

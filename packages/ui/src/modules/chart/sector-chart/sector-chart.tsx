@@ -247,8 +247,9 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	// ticks, so the density ceiling the tick target would clamp is moot here. A
 	// live ratio with a stacked legend or with no legend describes the whole chart:
 	// the figure carries the ratio and the pie measures the height that the title
-	// and the legend leave. With a side legend, the figure carries the ratio too,
-	// and the pie is a square next to the legend.
+	// and the legend leave. With a side legend, the figure carries the ratio too
+	// from `@sm`, and the pie is a square next to the legend. Below `@sm`, the
+	// legend wraps under a pie of the full width, and the chart gets taller.
 	const { ref, frame, policy, aside } = useChartFrameSizing({
 		width,
 		sizing,

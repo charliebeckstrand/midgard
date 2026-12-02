@@ -239,7 +239,9 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * the width that the other content of that parent gives. A categorical
 	 * `legend` at `left` or `right` goes beside the plot only at a frame width of
 	 * 24rem (`@sm`) or more. Below that width, the legend stacks under the plot.
-	 * The side legend of a pie or a donut stays beside the plot at each width.
+	 * The side legend of a pie or a donut does the same, and below `@sm` it is a
+	 * row under the pie that wraps, so the chart gets taller and the pie keeps
+	 * its size.
 	 *
 	 * Until the frame measures its width, it paints its shell and the box of
 	 * the plot. A vertical bar, line, area, or combo chart, or a heatmap, whose
@@ -267,8 +269,9 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * natural height leaves. A side (left / right) legend instead bands beside the
 	 * plot at its own width. The ratio then describes the plot alone, and the
 	 * drawing holds it regardless of the panel. The side legend of a pie or a
-	 * donut is the exception: the ratio describes the whole chart, and the pie
-	 * is a square next to the legend. It holds through CSS from the width
+	 * donut is the exception: from `@sm`, the ratio describes the whole chart,
+	 * and the pie is a square next to the legend. Below `@sm`, the legend wraps
+	 * under the pie, and the chart takes no ratio. It holds through CSS from the width
 	 * alone (no container-height measurement) either way. Cartesian charts default to
 	 * `'16/9'`; pie and donut default to a square, fitting height to their own
 	 * content when callout labels are on, and to `'16/9'` with a side legend.
