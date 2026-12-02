@@ -143,6 +143,14 @@ export function drawingKey(drawing: CartesianDrawing): string {
 	])
 }
 
+/**
+ * The largest gap, in px, between the floor of a wash and the bottom of the
+ * value range that counts as none: the rounding of the floats.
+ *
+ * @internal
+ */
+const FLOOR_TOLERANCE = 1e-6
+
 /** The rule of one gridline or divider. @internal */
 function ruleShape(
 	role: 'grid' | 'divider',
@@ -297,16 +305,24 @@ export function barShapes(marks: (BarMark | null)[][], indices: number[]): Prepa
  * of the scale of the series down. Each coordinate of a path is a fixed share
  * of that box at each size of a step, so the box scales the path exactly.
  *
+ * A wash that closes on the floor of the plot, and not on a value of the
+ * scale, scales with the box only where the floor is the bottom of the value
+ * range. Without the axis chrome, the range keeps a pad of fixed px from the
+ * floor, which the box would scale. There the series has no prepaint.
+ *
  * @param list - The line series, as the chart draws them.
  * @param drawing - The drawing that the series were built at.
- * @param options - The `fill` and the `stroke` that the chart gives its line marks.
- * @returns The shapes, or `null` where a series has no scale.
+ * @param options - The `fill` and the `stroke` that the chart gives its line
+ * marks, and the `floor` that each wash closes on, where it is not a value of
+ * the scale.
+ * @returns The shapes, or `null` where a series has no scale, or its wash does
+ * not scale with its box.
  * @internal
  */
 export function lineShapes(
 	list: ChartLineSeries[],
 	drawing: CartesianDrawing,
-	{ fill, stroke = false }: { fill: boolean; stroke?: boolean },
+	{ fill, stroke = false, floor }: { fill: boolean; stroke?: boolean; floor?: number },
 ): PrepaintShape[] | null {
 	const count = drawing.bandPositions.length
 
@@ -324,6 +340,8 @@ export function lineShapes(
 		const top = scale.map(scale.domain[1])
 
 		const bottom = scale.map(scale.domain[0])
+
+		if (fill && floor !== undefined && Math.abs(floor - bottom) > FLOOR_TOLERANCE) return null
 
 		const box = { x: from, y: top, width: drawing.band.step * count, height: bottom - top }
 

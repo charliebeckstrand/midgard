@@ -313,7 +313,7 @@ function useCalloutRoom(
 
 	// Keyed on the numbers, so a new reservation object on each render changes no memo.
 	const joined = useMemo(
-		() => ({ ceiling, floor: Math.max(ownFloor, floor) }),
+		() => calloutHeadroom({ ceiling, floor: ownFloor }, floor),
 		[ceiling, ownFloor, floor],
 	)
 
@@ -321,6 +321,16 @@ function useCalloutRoom(
 		endRoom: calloutRoom(reference, orientation, width),
 		valueHeadroom: floor === 0 && own === undefined ? undefined : joined,
 	}
+}
+
+/**
+ * The headroom of the chart (`own`) joined with the room past the trough of the
+ * data that the callouts take ({@link calloutFloor}).
+ *
+ * @internal
+ */
+function calloutHeadroom(own: ValueHeadroom | undefined, floor: number): ValueHeadroom {
+	return { ceiling: own?.ceiling ?? 0, floor: Math.max(own?.floor ?? 0, floor) }
 }
 
 /**
@@ -575,6 +585,11 @@ type PrepaintBase<T> = {
 	locale: string | undefined
 	/** The input of the layout at the measured size, which the drawing resizes. */
 	input: CartesianLayoutInput
+	/**
+	 * The headroom of the chart alone. The spark tier draws no callout, so its
+	 * layout reserves no room for one.
+	 */
+	ownHeadroom: ValueHeadroom | undefined
 }
 
 /**
@@ -614,6 +629,10 @@ function cartesianPrepaint<T>(base: PrepaintBase<T>): CartesianPrepaint {
 
 			const layout = tableLayout({
 				...base.input,
+				...(policy.tier === 'spark' && {
+					endRoom: 0,
+					valueHeadroom: base.ownHeadroom && calloutHeadroom(base.ownHeadroom, 0),
+				}),
 				frameWidth: width,
 				frameHeight: height,
 				axes,
@@ -1208,8 +1227,8 @@ export function useChartCartesian<T>(
 		[axes, layout, data.length, policy.grid],
 	)
 
-	// No memo: the prepaint lays out only in the server render and the hydration
-	// render, and the measure ends it.
+	// No memo: the source holds only closures, and the frame runs its step search
+	// once for the mount.
 	const prepaint =
 		prepainted && frameAt
 			? cartesianPrepaint({
@@ -1224,6 +1243,7 @@ export function useChartCartesian<T>(
 					landedReferences,
 					locale,
 					input: layoutInput,
+					ownHeadroom,
 				})
 			: null
 

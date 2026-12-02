@@ -80,6 +80,19 @@ const CHARTS: Record<string, ReactElement> = {
 	),
 }
 
+/** A filled line chart. */
+const FILLED = <LineChart aria-label="Filled" data={DATA} series={SERIES} fill />
+
+/** A line chart with a callout on one category. */
+const CALLOUT = (
+	<LineChart
+		aria-label="Callout"
+		data={DATA}
+		series={SERIES}
+		reference={[{ category: 'Jun', mark: 'callout', label: 'Peak' }]}
+	/>
+)
+
 /** The channel at `index` of `data`, or 0 past its end. */
 function channel(data: Uint8ClampedArray, index: number): number {
 	return data[index] ?? 0
@@ -116,11 +129,18 @@ function difference(a: ImageData, b: ImageData): number {
 }
 
 describe('chart prepaint (real browser)', () => {
-	it.for(
-		Object.entries(CHARTS).flatMap(([name, chart]) =>
+	it.for([
+		...Object.entries(CHARTS).flatMap(([name, chart]) =>
 			WIDTHS.map((width) => ({ name, chart, width })),
 		),
-	)(
+		// The spark tier draws no callout, so its layout keeps no room for one. A
+		// wider box draws the badge after the measure.
+		{ name: 'callout', chart: CALLOUT, width: WIDTHS[0] ?? 0 },
+		// The wash of a filled line closes on the floor of the plot. Without the
+		// axis chrome, a pad keeps the floor off the value range, and the spark
+		// tier waits for the measure.
+		...WIDTHS.slice(1).map((width) => ({ name: 'filled', chart: FILLED, width })),
+	])(
 		'draws the $name chart at $width px as the measure does',
 		async ({ chart, width }, { signal }) => {
 			const container = attach(serverMarkup(chart))

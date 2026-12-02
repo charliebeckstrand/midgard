@@ -118,18 +118,21 @@ export function LineChart<T>(props: LineChartProps<T>) {
 			prepaint={
 				fill && chart.tex.active
 					? undefined
-					: (drawing) =>
-							lineShapes(
+					: (drawing) => {
+							const plotFloor = drawing.plot.y + drawing.plot.height
+
+							return lineShapes(
 								buildLineSeries(
 									drawing.drawn,
 									drawing.bandPositions,
-									drawing.plot.y + drawing.plot.height,
+									plotFloor,
 									interpolation,
 									points,
 								),
 								drawing,
-								{ fill },
+								{ fill, floor: plotFloor },
 							)
+						}
 			}
 			// The frame catches the lines themselves (`lineHits`). Off every line, a
 			// filled chart reads the wash under the pointer.

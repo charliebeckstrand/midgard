@@ -120,7 +120,10 @@ function PlacedBox({
  * @internal
  */
 function PrepaintRule({ shape }: { shape: Extract<FittedShape, { kind: 'rule' }> }) {
-	const flat = shape.y1.px === shape.y2.px && shape.y1.width === shape.y2.width
+	const flat =
+		shape.y1.px === shape.y2.px &&
+		shape.y1.width === shape.y2.width &&
+		shape.y1.height === shape.y2.height
 
 	const span = flat
 		? sumLengths([1, shape.x2], [-1, shape.x1])
@@ -250,22 +253,20 @@ function PrepaintLines({
 			viewBox={shape.viewBox}
 		>
 			<g className={seriesGroupClass(dimmed)}>
-				{shape.areas.map((area, index) => (
+				{rangeKeys(shape.areas.length, 'area').map((key, index) => (
 					<path
-						// biome-ignore lint/suspicious/noArrayIndexKey: the washes of a series keep their order
-						key={index}
+						key={key}
 						data-slot="chart-area"
-						d={area.d}
+						d={shape.areas[index]?.d}
 						{...areaProps(paint, series.texture.active, tile)}
 					/>
 				))}
 
-				{shape.segments.map((segment, index) => (
+				{rangeKeys(shape.segments.length, 'segment').map((key, index) => (
 					<path
-						// biome-ignore lint/suspicious/noArrayIndexKey: the runs of a series keep their order
-						key={index}
+						key={key}
 						data-slot="chart-line"
-						d={segment.d}
+						d={shape.segments[index]?.d}
 						vectorEffect="non-scaling-stroke"
 						{...stroke}
 					/>
@@ -364,26 +365,31 @@ function PrepaintScene({
 		}
 	}
 
-	return sceneLayers(scene).map((layer, index) =>
-		layer.kind === 'placed' ? (
-			// biome-ignore lint/suspicious/noArrayIndexKey: the layers of a scene keep their order
-			<Fragment key={index}>{shapeNode(layer.shape)}</Fragment>
-		) : (
+	const layers = sceneLayers(scene)
+
+	return rangeKeys(layers.length, 'layer').map((key, index) => {
+		const layer = layers[index]
+
+		if (!layer) return null
+
+		if (layer.kind === 'placed') return <Fragment key={key}>{shapeNode(layer.shape)}</Fragment>
+
+		return (
 			<svg
-				// biome-ignore lint/suspicious/noArrayIndexKey: the layers of a scene keep their order
-				key={index}
+				key={key}
 				aria-hidden="true"
 				// The drawing is physical, as the measured drawing is.
 				direction="ltr"
 				className="absolute inset-0 size-full overflow-visible"
 			>
-				{layer.shapes.map((shape, at) => (
-					// biome-ignore lint/suspicious/noArrayIndexKey: the shapes of a layer keep their order
-					<Fragment key={at}>{shapeNode(shape)}</Fragment>
-				))}
+				{rangeKeys(layer.shapes.length, 'shape').map((shapeKey, at) => {
+					const shape = layer.shapes[at]
+
+					return shape && <Fragment key={shapeKey}>{shapeNode(shape)}</Fragment>
+				})}
 			</svg>
-		),
-	)
+		)
+	})
 }
 
 /**
@@ -419,16 +425,21 @@ export function ChartPrepaint({ steps, series }: ChartPrepaintProps) {
 				</svg>
 			)}
 
-			{steps.map((step, index) => (
-				<div
-					key={step.from}
-					data-prepaint={id}
-					data-prepaint-step={index}
-					className="absolute inset-0 hidden"
-				>
-					<PrepaintScene scene={step.scene} series={series} />
-				</div>
-			))}
+			{/* A step with no scene draws nothing, and its range keeps the steps
+			    beside it out. */}
+			{steps.map(
+				(step, index) =>
+					step.scene && (
+						<div
+							key={step.from}
+							data-prepaint={id}
+							data-prepaint-step={index}
+							className="absolute inset-0 hidden"
+						>
+							<PrepaintScene scene={step.scene} series={series} />
+						</div>
+					),
+			)}
 		</div>
 	)
 }

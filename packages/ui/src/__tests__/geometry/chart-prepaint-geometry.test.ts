@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest'
 import {
 	cssLength,
-	type DrawingLength,
 	lengthAt,
 	PREPAINT_SEARCH_LIMIT,
 	type PrepaintSource,
@@ -35,13 +34,13 @@ function makeSource<Scene>(
 	}
 }
 
-/** The step that shows at a width: the last step whose first width it reaches. */
-function stepAt<Scene>(steps: PrepaintStep<Scene>[], width: number): PrepaintStep<Scene> {
-	const step = steps.findLast((entry) => entry.from <= width)
+/** The scene that shows at a width: of the last step whose first width it reaches. */
+function sceneAt<Scene>(steps: PrepaintStep<Scene>[], width: number) {
+	const scene = steps.findLast((entry) => entry.from <= width)?.scene
 
-	if (!step) throw new Error(`no step at ${width}`)
+	if (!scene) throw new Error(`no scene at ${width}`)
 
-	return step
+	return scene
 }
 
 describe('prepaintBreaks', () => {
@@ -64,28 +63,22 @@ describe('prepaintSteps', () => {
 
 		expect(steps.map((step) => step.from)).toEqual([1])
 
-		const [step] = steps
-
 		for (const width of [40, 333, 1200, PREPAINT_SEARCH_LIMIT]) {
 			const height = heightAt(width)
 
-			expect(lengthAt(step?.scene.x as DrawingLength, width, height)).toBeNear(
-				12 + width / 3,
-				FIT_ERROR,
-			)
+			const scene = sceneAt(steps, width)
 
-			expect(lengthAt(step?.scene.y as DrawingLength, width, height)).toBeNear(
-				height / 2 - 8,
-				FIT_ERROR,
-			)
+			expect(lengthAt(scene.x, width, height)).toBeNear(12 + width / 3, FIT_ERROR)
+
+			expect(lengthAt(scene.y, width, height)).toBeNear(height / 2 - 8, FIT_ERROR)
 		}
 	})
 
 	it('reads a coordinate off the curve from the height of the box', () => {
-		const [step] = prepaintSteps(makeSource([], (_, height) => ({ y: height - 20 })))
+		const steps = prepaintSteps(makeSource([], (_, height) => ({ y: height - 20 })))
 
-		// A box that a parent caps is shorter than the curve gives.
-		expect(lengthAt(step?.scene.y as DrawingLength, 640, 200)).toBeNear(180, FIT_ERROR)
+		// A box off the curve, such as a box that a parent caps.
+		expect(lengthAt(sceneAt(steps, 640).y, 640, 200)).toBeNear(180, FIT_ERROR)
 	})
 
 	it('starts a step at each change of the key', () => {
@@ -95,9 +88,9 @@ describe('prepaintSteps', () => {
 
 		expect(steps.map((step) => step.from)).toEqual([1, 480])
 
-		expect(lengthAt(stepAt(steps, 479).scene.x, 479, heightAt(479))).toBeNear(239.5, FIT_ERROR)
+		expect(lengthAt(sceneAt(steps, 479).x, 479, heightAt(479))).toBeNear(239.5, FIT_ERROR)
 
-		expect(lengthAt(stepAt(steps, 900).scene.x, 900, heightAt(900))).toBeNear(40, FIT_ERROR)
+		expect(lengthAt(sceneAt(steps, 900).x, 900, heightAt(900))).toBeNear(40, FIT_ERROR)
 	})
 
 	it('splits a step where a coordinate bends with no change of the key', () => {
@@ -107,7 +100,7 @@ describe('prepaintSteps', () => {
 		expect(steps.map((step) => step.from)).toEqual([1, 240])
 
 		for (const width of [100, 239, 240, 2000]) {
-			expect(lengthAt(stepAt(steps, width).scene.t, width, heightAt(width))).toBeNear(
+			expect(lengthAt(sceneAt(steps, width).t, width, heightAt(width))).toBeNear(
 				Math.min(24, width / 10),
 				FIT_ERROR,
 			)
@@ -115,9 +108,9 @@ describe('prepaintSteps', () => {
 	})
 
 	it('keeps a path at the base size of its fit, the wide end of the step', () => {
-		const [step] = prepaintSteps(makeSource([], (width) => ({ d: `M 0 0 H ${width}` })))
+		const steps = prepaintSteps(makeSource([], (width) => ({ d: `M 0 0 H ${width}` })))
 
-		expect(step?.scene.d).toBe(`M 0 0 H ${PREPAINT_SEARCH_LIMIT}`)
+		expect(sceneAt(steps, 640).d).toBe(`M 0 0 H ${PREPAINT_SEARCH_LIMIT}`)
 	})
 
 	it('gives a box narrower than the search the first step', () => {
@@ -127,7 +120,22 @@ describe('prepaintSteps', () => {
 		expect(steps.map((step) => step.from)).toEqual([1])
 	})
 
-	it('gives no step where the chart draws nothing', () => {
+	it('gives an empty step where the chart draws nothing, so no other step reaches it', () => {
+		const source: PrepaintSource<{ x: number }> = {
+			heightAt,
+			keyAt: (width) => (width < 300 ? 'narrow' : 'wide'),
+			sceneAt: (width) => (width < 300 ? null : { key: 'wide', scene: { x: width / 2 } }),
+		}
+
+		const steps = prepaintSteps(source)
+
+		expect(steps.map((step) => [step.from, step.scene === null])).toEqual([
+			[1, true],
+			[300, false],
+		])
+	})
+
+	it('gives no step where the chart draws nothing at any width', () => {
 		const source: PrepaintSource<{ x: number }> = {
 			heightAt,
 			keyAt: () => 'none',

@@ -126,11 +126,13 @@ export type PrepaintSource<Scene> = {
 
 /**
  * One step of the prepaint: its first width, in whole px, and the fitted scene.
- * The step reaches to the first width of the next step.
+ * The step reaches to the first width of the next step. The scene is `null`
+ * where no fit holds, and the step then draws nothing, as a box with no
+ * prepaint.
  *
  * @internal
  */
-export type PrepaintStep<Scene> = { from: number; scene: Fitted<Scene> }
+export type PrepaintStep<Scene> = { from: number; scene: Fitted<Scene> | null }
 
 /**
  * Finds the widths at which the key changes, on the curve, from
@@ -331,7 +333,7 @@ function predicts(
 	return fitted === actual
 }
 
-/** A fit and the base width it came from. @internal */
+/** A fit and the first width of its range. The scene is `null` where no fit holds. @internal */
 type Fit = { from: number; scene: unknown }
 
 /**
@@ -422,7 +424,9 @@ function fitHolds<Scene extends SceneValue>(
  * finds the first width that it gives, and the rest of the run takes its own
  * fit. Thus a decision that the key does not name, such as the cap of a bar
  * thickness, splits the run where the decision changes. The check stops at
- * {@link SEARCH_START}, and a narrower box takes the first fit.
+ * {@link SEARCH_START}, and a narrower box takes the first fit. Where the
+ * scene has no fit, such as where the chart draws nothing, the rest of the run
+ * takes an empty fit.
  *
  * @internal
  */
@@ -441,9 +445,9 @@ function runFits<Scene extends SceneValue>(
 		const fit = fitAt(source, end)
 
 		if (!fit) {
-			end--
+			fits.unshift({ from: floor, scene: null })
 
-			continue
+			break
 		}
 
 		if (fitHolds(source, fit, floor)) {
@@ -478,8 +482,8 @@ function runFits<Scene extends SceneValue>(
  * The steps of a prepaint: the runs of one key along the curve, each split
  * where a fit stops holding, and each with its fitted scene.
  *
- * @returns The steps in order of width, or an empty list when the chart draws
- * nothing at any width.
+ * @returns The steps in order of width, or an empty list when no step has a
+ * scene.
  * @internal
  */
 export function prepaintSteps<Scene extends SceneValue>(
@@ -487,7 +491,7 @@ export function prepaintSteps<Scene extends SceneValue>(
 ): PrepaintStep<Scene>[] {
 	const breaks = prepaintBreaks(source.keyAt)
 
-	return breaks.flatMap((from, index) => {
+	const steps = breaks.flatMap((from, index) => {
 		const next = breaks[index + 1]
 
 		// The last run reaches past the search limit, so its fit must hold there.
@@ -495,9 +499,11 @@ export function prepaintSteps<Scene extends SceneValue>(
 
 		return runFits(source, from, last).map((fit) => ({
 			from: fit.from,
-			scene: fit.scene as Fitted<Scene>,
+			scene: fit.scene as Fitted<Scene> | null,
 		}))
 	})
+
+	return steps.some((step) => step.scene !== null) ? steps : []
 }
 
 /** The length of zero px. @internal */

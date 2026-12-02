@@ -1,4 +1,6 @@
-import type { ReactElement, ReactNode } from 'react'
+'use client'
+
+import { type ReactElement, type ReactNode, useState } from 'react'
 import type { AccessibleName } from '../../../../types/accessible-name'
 import { once } from '../../../../utilities/once'
 import { resolveOption } from '../../../../utilities/resolve-option'
@@ -510,6 +512,29 @@ function prepaintNode(
 }
 
 /**
+ * The prepaint of a chart, built once for the mount. The step search reads the
+ * layout at many widths, so a render that keeps the box at no width, such as a
+ * render of a chart in a hidden panel, does not run it again. The server
+ * render and the hydration render each build it from the same props, so the
+ * markup agrees.
+ *
+ * @internal
+ */
+function HeldPrepaint({
+	chart,
+	source,
+	marks,
+}: {
+	chart: CartesianChart
+	source: CartesianPrepaint
+	marks: (drawing: CartesianDrawing) => PrepaintShape[] | null
+}) {
+	const [node] = useState(() => prepaintNode(chart, source, marks))
+
+	return node
+}
+
+/**
  * The frame and the layer stack that every cartesian chart (bar, line, area,
  * combo) shares. It is the {@link ChartFrame} wired to the resolved chart's
  * sizing, tier, cartesian legend, readout, and reference annotations. Inside
@@ -655,7 +680,10 @@ export function ChartCartesianFrame({
 
 	return (
 		<ChartFrame
-			prepaint={chart.prepaint && prepaint && prepaintNode(chart, chart.prepaint, prepaint)}
+			prepaint={
+				chart.prepaint &&
+				prepaint && <HeldPrepaint chart={chart} source={chart.prepaint} marks={prepaint} />
+			}
 			// The entry spreads all its props in, so the rest holds each prop the
 			// frame does not name. The frame takes the accessible name alone from it.
 			{...(plotName(label) as AccessibleName)}
