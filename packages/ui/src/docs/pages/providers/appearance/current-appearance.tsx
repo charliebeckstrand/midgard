@@ -3,22 +3,11 @@ import { type MessageDescriptor, useIntl } from 'ui/primitives/intl'
 import { motionModes, sidebarModes, themeModes, useAppearance } from 'ui/providers/appearance'
 import { densityLevels } from 'ui/providers/density'
 import { Text } from 'ui/text'
-import {
-	DENSITY,
-	MOTION,
-	SIDEBAR,
-	THEME,
-} from '../../../../providers/appearance/appearance-storage.ts'
 
 type Option<T> = { message: MessageDescriptor; value: T }
 
 /** The choices of the server render: the fallback of each choice. */
-const DEFAULTS = {
-	theme: THEME.fallback,
-	density: DENSITY.fallback,
-	motion: MOTION.fallback,
-	sidebar: SIDEBAR.fallback,
-}
+const DEFAULTS = { theme: 'system', density: 'snug', motion: 'system', sidebar: 'locked' } as const
 
 export default function CurrentAppearance() {
 	const intl = useIntl()
