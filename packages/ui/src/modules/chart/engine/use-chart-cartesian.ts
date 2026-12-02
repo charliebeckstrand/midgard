@@ -2,12 +2,10 @@
 
 import { useComposedRefs } from 'motion/react'
 import { type Ref, useMemo } from 'react'
-import { cn } from '../../../core/cn'
 import { useHydrated } from '../../../hooks/use-hydrated'
 import type { FrameReserve, PlotFrameRef } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
-import { k } from '../../../recipes/kata/chart'
 import { once } from '../../../utilities/once'
 import { sameFieldElements } from '../../../utilities/same-elements'
 import { type ChartValueAxisId, resolveAxes } from './chart-axes/schema'
@@ -68,6 +66,7 @@ import {
 } from './chart-reference'
 import type { ValueHeadroom } from './chart-scale'
 import { chartReadout, type SeriesMeta, selectedIndices } from './chart-series'
+import { TICK_TEXT_STYLE } from './chart-text-width'
 import type { ChartTier } from './chart-tier'
 import { parseInstant } from './chart-time'
 import type { ChartValueLabelOptions } from './chart-value-labels'
@@ -340,9 +339,6 @@ function calloutInputs(
 	})
 }
 
-/** The classes of a category label on the horizontal band axis, as the y axis draws it. @internal */
-const BAND_LABEL_CLASS = cn(k.tick)
-
 /** No labels to measure: the band axis is vertical, or it draws none. @internal */
 const NO_LABELS: readonly string[] = []
 
@@ -562,7 +558,7 @@ function useCartesianLayout(
 	// A whole width does not depend on the layout, so the measure cannot feed back.
 	const whole = useChartTextWidth(
 		drawn && !horizontal ? input.categories : NO_LABELS,
-		BAND_LABEL_CLASS,
+		TICK_TEXT_STYLE,
 		TICK_CHAR_WIDTH,
 	)
 
@@ -582,7 +578,7 @@ function useCartesianLayout(
 
 	const text = useChartTextWidth(
 		drawn ? labels : NO_LABELS,
-		BAND_LABEL_CLASS,
+		TICK_TEXT_STYLE,
 		// Before the measure, a vertical label takes the estimate that thinned it,
 		// so a label that the thinning kept whole draws whole.
 		vertical ? TICK_CHAR_WIDTH : LABEL_CHAR_WIDTH,

@@ -27,7 +27,7 @@ import { useChartToggle } from '../engine/use-chart-toggle'
 import {
 	buildCallouts,
 	CALLOUT_FRAME,
-	CALLOUT_TEXT_CLASS,
+	CALLOUT_TEXT_STYLE,
 	calloutNameRoom,
 	calloutParts,
 	calloutShares,
@@ -264,11 +264,11 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 
 	const shareTexts = calloutShares(parts)
 
-	const shareWidth = useChartTextWidth(shareTexts, CALLOUT_TEXT_CLASS, CALLOUT_CHAR_WIDTH)
+	const shareWidth = useChartTextWidth(shareTexts, CALLOUT_TEXT_STYLE, CALLOUT_CHAR_WIDTH)
 
 	const nameWidth = useChartTextWidth(
 		showCallouts ? sliceLabels : [],
-		CALLOUT_TEXT_CLASS,
+		CALLOUT_TEXT_STYLE,
 		CALLOUT_CHAR_WIDTH,
 		calloutNameRoom(shareTexts, shareWidth.width),
 	)

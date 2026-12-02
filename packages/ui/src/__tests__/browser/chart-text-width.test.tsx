@@ -1,11 +1,17 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { type ChartTextStyle, TICK_TEXT_STYLE } from '../../modules/chart/engine/chart-text-width'
+import { LEAD_STYLE, TAIL_STYLE } from '../../modules/chart/engine/use-chart-reference-label-width'
 import { useChartTextWidth } from '../../modules/chart/engine/use-chart-text-width'
-import { act, getSlot, renderUI, waitFor } from '../helpers'
+import { CALLOUT_TEXT_STYLE } from '../../modules/chart/sector-chart/sector-chart-callouts'
+import { textExtent } from '../../utilities/text-extent'
+import { act, getAllSlots, getSlot, renderUI, waitFor } from '../helpers'
 
 /**
- * `useChartTextWidth` reads the width that a label renders at, in the font of
- * its host. It measures again when a web font or a stylesheet finishes
- * loading, because each can change every width.
+ * `useChartTextWidth` gives the width that a label renders at. In the font of
+ * ui, the table of text widths gives it with no DOM, so the server and the
+ * first client render agree with the drawn text. In another font, the hook
+ * measures the text in the DOM. It measures again when a web font or a
+ * stylesheet finishes loading, because each can change every width.
  *
  * Rides the real browser because the claim is a computed one: jsdom has no
  * text layout.
@@ -14,15 +20,26 @@ const TEXTS = ['Organic search 42%', 'Direct 26%'] as const
 
 function Probe({
 	font = 'monospace',
-	className = 'text-sm',
+	letterSpacing,
+	style = { className: 'text-sm', face: 'sm' },
+	hidden = false,
+	onRender,
 }: {
 	font?: string
-	className?: string
+	style?: ChartTextStyle
+	hidden?: boolean
+	letterSpacing?: string
+	onRender?: (widths: number[]) => void
 }) {
-	const { width, hostRef } = useChartTextWidth(TEXTS, className, 1)
+	const { width, hostRef } = useChartTextWidth(TEXTS, style, 1)
+
+	onRender?.(TEXTS.map(width))
 
 	return (
-		<div ref={hostRef} style={{ fontFamily: font }}>
+		<div
+			ref={hostRef}
+			style={{ fontFamily: font, letterSpacing, display: hidden ? 'none' : undefined }}
+		>
 			<output data-slot="probe-widths">{TEXTS.map(width).join(',')}</output>
 		</div>
 	)
@@ -31,7 +48,99 @@ function Probe({
 const widths = (container: HTMLElement) =>
 	(getSlot(container, 'probe-widths').textContent ?? '').split(',').map(Number)
 
+/**
+ * The browser rounds each advance, so the length of a text in the DOM differs
+ * from the table by a few hundredths of a pixel.
+ */
+const ROUNDING = 0.05
+
+/** The labels that each face of a chart is checked with. */
+const LABELS = [
+	'Jan',
+	'May',
+	'Wednesday',
+	'1,234.5',
+	'−12%',
+	'AVATAR',
+	'Taxes 2026',
+	'Café',
+	'fifty',
+]
+
+/** Reads `node` from a text in `className`, in the font of ui, while the text is in the DOM. */
+function readText<T>(text: string, className: string, read: (node: SVGTextElement) => T): T {
+	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+
+	const node = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+
+	node.setAttribute('class', className)
+
+	node.textContent = text
+
+	svg.append(node)
+
+	document.body.append(svg)
+
+	try {
+		return read(node)
+	} finally {
+		svg.remove()
+	}
+}
+
+/** The length of `text` that the DOM draws in `className`, in the font of ui. */
+const drawnLength = (text: string, className: string) =>
+	readText(text, className, (node) => node.getComputedTextLength())
+
+const STYLES = [
+	['tick', TICK_TEXT_STYLE],
+	['callout', CALLOUT_TEXT_STYLE],
+	['reference lead', LEAD_STYLE],
+	['reference tail', TAIL_STYLE],
+] as const
+
+describe('the table of text widths (real browser)', () => {
+	it.each(STYLES)(
+		'gives the length that the DOM draws for a %s label',
+		(_, { className, face }) => {
+			for (const label of LABELS) {
+				const table = textExtent(label, face)?.advance ?? 0
+
+				expect(Math.abs(drawnLength(label, className) - table), label).toBeLessThanOrEqual(ROUNDING)
+			}
+		},
+	)
+
+	// With font hinting, as a Linux screen can set, the browser otherwise
+	// rounds each advance to a whole pixel, and the table does not agree.
+	it.each(STYLES)('draws a %s label at the precision of the font', (_, { className }) => {
+		const rendering = readText('Jan', className, (node) => getComputedStyle(node).textRendering)
+
+		expect(rendering.toLowerCase()).toBe('geometricprecision')
+	})
+})
+
 describe('useChartTextWidth (real browser)', () => {
+	it('gives the widths of the table from the first render in the font of ui', () => {
+		const renders: number[][] = []
+
+		renderUI(
+			<Probe
+				font="var(--font-sans)"
+				style={TICK_TEXT_STYLE}
+				onRender={(widths) => renders.push(widths)}
+			/>,
+		)
+
+		const table = TEXTS.map((text) => textExtent(text, TICK_TEXT_STYLE.face)?.width)
+
+		// The check of the table runs in a layout effect, which renders again
+		// before the render returns. The check agrees, so no render changes a width.
+		expect(renders.length).toBeGreaterThan(1)
+
+		for (const widths of renders) expect(widths).toEqual(table)
+	})
+
 	it('measures the rendered width in place of the estimate', async () => {
 		const { container } = renderUI(<Probe />)
 
@@ -69,7 +178,7 @@ describe('useChartTextWidth (real browser)', () => {
 	})
 
 	it('measures again after a stylesheet loads', async () => {
-		const { container } = renderUI(<Probe className="probe-face" />)
+		const { container } = renderUI(<Probe style={{ className: 'probe-face', face: 'sm' }} />)
 
 		await waitFor(() => expect(widths(container)[0]).toBeGreaterThan(TEXTS[0].length))
 
@@ -90,5 +199,122 @@ describe('useChartTextWidth (real browser)', () => {
 		} finally {
 			sheet.remove()
 		}
+	})
+
+	it('checks the table again after a stylesheet loads, while it draws from the table', async () => {
+		const style: ChartTextStyle = {
+			className: `table-face ${TICK_TEXT_STYLE.className}`,
+			face: 'sm',
+		}
+
+		const { container } = renderUI(<Probe font="var(--font-sans)" style={style} />)
+
+		const table = TEXTS.map((text) => textExtent(text, 'sm')?.width)
+
+		expect(widths(container)).toEqual(table)
+
+		const sheet = document.createElement('link')
+
+		sheet.rel = 'stylesheet'
+
+		sheet.href = 'data:text/css,.table-face{font-size:40px}'
+
+		document.head.append(sheet)
+
+		try {
+			await waitFor(() => expect(widths(container)[0]).toBeGreaterThan((table[0] ?? 0) * 2))
+		} finally {
+			sheet.remove()
+		}
+	})
+
+	it('checks the table for each font that a host passes down', () => {
+		const style: ChartTextStyle = {
+			className: `host-face ${TICK_TEXT_STYLE.className}`,
+			face: 'sm',
+		}
+
+		const table = TEXTS.map((text) => textExtent(text, 'sm')?.width)
+
+		const { container } = renderUI(
+			<>
+				<Probe font="var(--font-sans)" style={style} />
+				<Probe font="monospace" style={style} />
+			</>,
+		)
+
+		const [sans, mono] = getAllSlots(container, 'probe-widths').map((output) =>
+			(output.textContent ?? '').split(',').map(Number),
+		)
+
+		expect(sans).toEqual(table)
+
+		// The second host draws in another font, so its check does not agree.
+		expect(mono).not.toEqual(table)
+	})
+
+	it('checks the table again for a host that spaces its letters', () => {
+		const style: ChartTextStyle = {
+			className: `tracking-face ${TICK_TEXT_STYLE.className}`,
+			face: 'sm',
+		}
+
+		const table = TEXTS.map((text) => textExtent(text, 'sm')?.width ?? 0)
+
+		const { container } = renderUI(
+			<>
+				<Probe font="var(--font-sans)" style={style} />
+				<Probe font="var(--font-sans)" letterSpacing="0.1em" style={style} />
+			</>,
+		)
+
+		const [plain, spaced] = getAllSlots(container, 'probe-widths').map((output) =>
+			(output.textContent ?? '').split(',').map(Number),
+		)
+
+		expect(plain).toEqual(table)
+
+		// The spaced host draws each label wider than the table, so it measures in the DOM.
+		expect(spaced?.[0]).toBeGreaterThan(table[0] ?? 0)
+	})
+
+	it('keeps no check from a host with no layout', () => {
+		const style: ChartTextStyle = {
+			className: `hidden-face ${TICK_TEXT_STYLE.className}`,
+			face: 'sm',
+		}
+
+		const table = TEXTS.map((text) => textExtent(text, 'sm')?.width)
+
+		// A hidden host draws no text, so its check proves nothing.
+		renderUI(<Probe font="var(--font-sans)" style={style} hidden />)
+
+		const renders: number[][] = []
+
+		renderUI(
+			<Probe font="var(--font-sans)" style={style} onRender={(next) => renders.push(next)} />,
+		)
+
+		for (const next of renders) expect(next).toEqual(table)
+	})
+
+	it('keeps no check from a time when a font loads', () => {
+		const style: ChartTextStyle = {
+			className: `loading-face ${TICK_TEXT_STYLE.className}`,
+			face: 'sm',
+		}
+
+		vi.spyOn(document.fonts, 'status', 'get').mockReturnValue('loading')
+
+		const probe = vi.spyOn(SVGTextContentElement.prototype, 'getComputedTextLength')
+
+		renderUI(<Probe font="var(--font-sans)" style={style} />)
+
+		const first = probe.mock.calls.length
+
+		renderUI(<Probe font="var(--font-sans)" style={style} />)
+
+		// The second instance checks for itself, because no check was kept.
+		expect(probe.mock.calls.length).toBeGreaterThan(first)
 	})
 })

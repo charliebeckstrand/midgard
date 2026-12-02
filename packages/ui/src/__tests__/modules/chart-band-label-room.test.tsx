@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
-import { TICK_CHAR_WIDTH } from '../../modules/chart/engine/chart-constants'
+import { textExtent } from '../../utilities/text-extent'
 import { bySlot, renderUI } from '../helpers'
 import { axisTexts } from '../helpers/axis-labels'
 
@@ -55,9 +55,9 @@ describe('vertical category labels', () => {
 
 			if (!next) continue
 
-			const end = label.at + (label.label.length * TICK_CHAR_WIDTH) / 2
+			const end = label.at + (textExtent(label.label, 'sm')?.width ?? 0) / 2
 
-			const start = next.at - (next.label.length * TICK_CHAR_WIDTH) / 2
+			const start = next.at - (textExtent(next.label, 'sm')?.width ?? 0) / 2
 
 			expect(end).toBeLessThan(start)
 		}
@@ -82,7 +82,10 @@ describe('vertical category labels', () => {
 
 		expect(drawn?.label.endsWith('…')).toBe(true)
 
-		expect(((drawn?.label.length ?? 0) * TICK_CHAR_WIDTH) / 2).toBeLessThanOrEqual(drawn?.at ?? 0)
+		// The cut takes its width from the table of the font, as the chart does.
+		expect((textExtent(drawn?.label ?? '', 'sm')?.width ?? 0) / 2).toBeLessThanOrEqual(
+			drawn?.at ?? 0,
+		)
 	})
 
 	it('keeps the full label in the data table', () => {

@@ -1,15 +1,128 @@
 'use client'
 
 import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { getOrCompute } from '../../../utilities/get-or-compute'
+import { textExtent } from '../../../utilities/text-extent'
 import {
+	type ChartTextStyle,
 	ELLIPSIS,
 	estimateTextFit,
 	graphemeEnds,
 	type TextFit,
 	type TextWidth,
+	tableTextFit,
 } from './chart-text-width'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
+
+/**
+ * The text that checks the table of a face against the DOM. It has capitals
+ * and lowercase letters, figures, and pairs that kern, so a change of the
+ * font, the size, the weight, or the figures changes its length.
+ */
+const AGREEMENT_TEXT = 'AVATAR Wave 0123456789 Toyo fiyj'
+
+/**
+ * The difference of length, in px, that the agreement of the table and the
+ * DOM allows. The browser rounds the advances, so the two lengths of a text
+ * differ by a few hundredths of a pixel. A root font size one pixel off, or
+ * another font, moves the length of {@link AGREEMENT_TEXT} by several pixels.
+ */
+const AGREEMENT_TOLERANCE = 0.1
+
+/**
+ * Whether the table of text widths agrees with the DOM, by the key of each
+ * check ({@link agreementKey}), as the last check found. A font or a
+ * stylesheet that loads clears it, so the next measure checks again.
+ */
+const agreementByKey = new Map<string, boolean>()
+
+/**
+ * The inherited properties of a host that change the length of its text. SVG
+ * text takes each of them from the host, so each is part of the key of a check.
+ */
+const HOST_TEXT_PROPERTIES = [
+	'font-family',
+	'font-stretch',
+	'font-kerning',
+	'font-optical-sizing',
+	'font-feature-settings',
+	'font-variation-settings',
+	'letter-spacing',
+	'word-spacing',
+] as const
+
+/**
+ * The key of a check: the class, each property of the host that changes the
+ * length of its text ({@link HOST_TEXT_PROPERTIES}), and the root font size,
+ * which sets each `rem` size of the class. Two hosts with the same key draw
+ * the text of the class at the same length.
+ */
+function agreementKey(host: Element, className: string): string {
+	const style = getComputedStyle(host)
+
+	const rootSize = getComputedStyle(document.documentElement).fontSize
+
+	return [
+		className,
+		...HOST_TEXT_PROPERTIES.map((property) => style.getPropertyValue(property)),
+		rootSize,
+	].join('\u0000')
+}
+
+/**
+ * Whether the table gives the widths of the text that the DOM draws in
+ * `style`, inside `host`. A page can draw the text in another font, or at
+ * another root font size, or before the font loads. The table then does not
+ * agree, and the chart measures in the DOM. One text checks each key
+ * ({@link agreementKey}), and the result holds for each instance until a font
+ * or a stylesheet loads. A check while a font loads is not kept. Returns
+ * `null` where the DOM has no SVG text layout,
+ * and where the host has no layout, as in a hidden panel: such a check proves
+ * nothing, so it is not kept.
+ *
+ * @internal
+ */
+function measureAgreement(host: Element, { className, face }: ChartTextStyle): boolean | null {
+	const key = agreementKey(host, className)
+
+	const known = agreementByKey.get(key)
+
+	if (known !== undefined) return known
+
+	const svg = document.createElementNS(SVG_NS, 'svg')
+
+	svg.setAttribute('aria-hidden', 'true')
+
+	svg.setAttribute('class', 'invisible absolute size-0 overflow-hidden')
+
+	const node = document.createElementNS(SVG_NS, 'text')
+
+	node.setAttribute('class', className)
+
+	node.textContent = AGREEMENT_TEXT
+
+	svg.append(node)
+
+	if (typeof node.getComputedTextLength !== 'function') return null
+
+	host.append(svg)
+
+	const length = node.getComputedTextLength()
+
+	svg.remove()
+
+	if (length === 0) return null
+
+	const agrees =
+		Math.abs(length - (textExtent(AGREEMENT_TEXT, face)?.advance ?? 0)) <= AGREEMENT_TOLERANCE
+
+	// A font that still loads draws the probe in a fallback face, so the check
+	// holds only for this measure. When the font loads, no instance can be left to hear it.
+	if (document.fonts?.status !== 'loading') agreementByKey.set(key, agrees)
+
+	return agrees
+}
 
 /**
  * The longest start of `text` that fits in `maxWidth` with the ellipsis after
@@ -119,6 +232,12 @@ function measureTexts(
  */
 type Measured = {
 	className: string
+	/**
+	 * Whether the table gives the widths of the class: `null` until a check
+	 * runs, and while it waits for a check after a font or a stylesheet loads.
+	 * Until a check finds that it does not, the instance uses the table.
+	 */
+	tableAgrees: boolean | null
 	widths: ReadonlyMap<string, number>
 	maxWidth: number
 	cuts: ReadonlyMap<string, TextFit>
@@ -130,7 +249,7 @@ const NO_CUTS: ReadonlyMap<string, TextFit> = new Map()
 
 /** What {@link useChartTextWidth} returns. @internal */
 export type ChartTextWidth = {
-	/** The drawn width of a text, cut to its room, or the estimate for a text not measured yet. */
+	/** The drawn width of a text, cut to its room: from the table, from the DOM, or the estimate for a text not measured yet. */
 	width: TextWidth
 	/** The text as it draws: whole, or cut with an ellipsis to fit `maxWidth`. */
 	fit: (text: string) => string
@@ -139,29 +258,35 @@ export type ChartTextWidth = {
 }
 
 /**
- * Measures the rendered width of each label in `texts`, set in `className`, so
- * that a chart reserves room from the real text and not from a per-glyph
- * estimate. A proportional font has no one advance that bounds every label, so
- * an estimate clips a wide label or wastes room on a narrow one.
+ * The rendered width of each label in `texts`, drawn in `style`, so that a
+ * chart reserves room from the real text and not from a per-glyph estimate. A
+ * proportional font has no one advance that bounds every label, so an
+ * estimate clips a wide label or wastes room on a narrow one.
  *
- * @remarks The first render uses the estimate (`estimateTextFit`), on
- * the server and on the client alike, so hydration matches. A layout effect
- * then measures the texts and renders again before the first paint. The
- * instance keeps each width it measures. A change to `texts` measures only the
- * texts that it does not hold yet, and renders again only for them, so a chart
- * that alternates between known labels does no DOM work. A change to
+ * @remarks The widths come from the table of text widths of the font of ui
+ * ({@link tableTextFit}), which needs no DOM. The server and the first client
+ * render thus give the widths of the drawn text, and hydration does not move
+ * the layout. After hydration, a layout effect checks once for each class
+ * that the DOM draws the widths of the table ({@link measureAgreement}). The
+ * check fails on a page that draws in another font or at another root font
+ * size. The instance then measures each text in the DOM, and renders again
+ * before the first paint. A text with a character that the table does not
+ * hold, such as a CJK character or an emoji, draws in another font, so the
+ * instance measures it in the DOM too, and the first render uses the estimate
+ * (`estimateTextFit`) for it.
+ *
+ * The instance keeps each width that it measures in the DOM. A change to
+ * `texts` measures only the texts that it does not hold yet. A change to
  * `maxWidth` keeps the whole widths, and measures again only the texts wider
- * than the new room, so a resize that every label fits does no DOM work. When a
- * web font or a stylesheet finishes loading, the instance lets go of its widths
- * and measures again, because the widths change with the font and with the
- * rules of `className`. A page that loads its stylesheet after hydration thus
- * gets the widths of the drawn text. A label width does not
- * depend on the layout, so a measurement cannot feed back into the layout that
- * reads it.
+ * than the new room. When a web font or a stylesheet finishes loading, the
+ * instance lets go of its DOM widths, and the next measure checks the table
+ * again, because the widths change with the font and with the rules of the
+ * class. A label width does not depend on the layout, so a measurement cannot
+ * feed back into the layout that reads it.
  * @param texts - Every label that the chart can draw. Order and duplicates do
  * not matter.
- * @param className - The classes of the drawn label, so that the probe sets the
- * same size, weight, and figures.
+ * @param style - The classes of the drawn label, so that a DOM probe sets the
+ * same size, weight, and figures, and the face of the table that they set.
  * @param charWidth - The per-glyph advance of the estimate.
  * @param maxWidth - The room of one label. A wider label is cut with an
  * ellipsis to fit it, and its width is the width of the cut text. Unset, no
@@ -170,21 +295,32 @@ export type ChartTextWidth = {
  */
 export function useChartTextWidth(
 	texts: readonly string[],
-	className: string,
+	style: ChartTextStyle,
 	charWidth: number,
 	maxWidth = Number.POSITIVE_INFINITY,
 ): ChartTextWidth {
+	const { className } = style
+
 	const hostRef = useRef<HTMLDivElement>(null)
 
 	const [measured, setMeasured] = useState<Measured>({
 		className,
+		tableAgrees: null,
 		widths: NO_WIDTHS,
 		maxWidth,
 		cuts: NO_CUTS,
 	})
 
+	const sameClass = measured.className === className
+
+	// A check of another class does not apply, so the class waits for its own check.
+	const tableAgrees = sameClass ? measured.tableAgrees : null
+
+	// The table holds until a check finds that it does not.
+	const useTable = tableAgrees !== false
+
 	// Widths from other classes do not apply, and cuts for another room do not either.
-	const widths = measured.className === className ? measured.widths : NO_WIDTHS
+	const widths = sameClass ? measured.widths : NO_WIDTHS
 
 	const cuts = widths !== NO_WIDTHS && measured.maxWidth === maxWidth ? measured.cuts : NO_CUTS
 
@@ -196,36 +332,45 @@ export function useChartTextWidth(
 
 		if (!host || key === '') return
 
-		// A text needs the DOM when its whole width is unknown, or when it is wider
-		// than the room and has no cut for it yet.
+		// Where the DOM has no SVG text layout, or the host has no layout, the table stands.
+		const agrees = measureAgreement(host, style) ?? true
+
+		// A text needs the DOM when the table does not give it, and when its whole
+		// width is unknown, or it is wider than the room and has no cut for it yet.
 		const missing = key.split('\u0000').filter((text) => {
+			if (agrees && textExtent(text, style.face)) return false
+
 			const width = widths.get(text)
 
 			return width === undefined || (width > maxWidth && !cuts.has(text))
 		})
 
-		// A new room that every text fits needs no cut, so it renders nothing again.
-		if (missing.length === 0) return
+		const next = missing.length > 0 ? measureTexts(host, className, missing, maxWidth) : null
 
-		const next = measureTexts(host, className, missing, maxWidth)
+		// A new room that every text fits needs no cut, and a DOM with no text
+		// layout gives no widths, so neither renders again.
+		if (!next && agrees === tableAgrees) return
 
-		if (next) {
-			setMeasured({
-				className,
-				widths: new Map([...widths, ...next.widths]),
-				maxWidth,
-				cuts: new Map([...cuts, ...next.cuts]),
-			})
-		}
-	}, [key, className, maxWidth, widths, cuts])
+		setMeasured({
+			className,
+			tableAgrees: agrees,
+			widths: next ? new Map([...widths, ...next.widths]) : widths,
+			maxWidth,
+			cuts: next ? new Map([...cuts, ...next.cuts]) : cuts,
+		})
+	}, [key, style, className, maxWidth, tableAgrees, widths, cuts])
 
 	// A web font or a stylesheet that loads later changes the widths, so the
-	// instance measures again. A page can load the stylesheet that sets
-	// `className` after the first measure: the probe then measured the text
-	// without the size of the class. The load event of a stylesheet does not
-	// bubble, so the document captures it.
+	// instance measures again, and checks the table again. A page can load the
+	// stylesheet that sets `className` after the first measure: the probe then
+	// measured the text without the size of the class. The load event of a
+	// stylesheet does not bubble, so the document captures it.
 	useLayoutEffect(() => {
-		const forget = () => setMeasured((prev) => ({ ...prev, widths: NO_WIDTHS, cuts: NO_CUTS }))
+		const forget = () => {
+			agreementByKey.clear()
+
+			setMeasured((prev) => ({ ...prev, tableAgrees: null, widths: NO_WIDTHS, cuts: NO_CUTS }))
+		}
 
 		const forgetOnSheet = ({ target }: Event) => {
 			if (target instanceof HTMLLinkElement && target.relList.contains('stylesheet')) forget()
@@ -247,7 +392,14 @@ export function useChartTextWidth(
 	// One identity for each set of fits, so that a memo that reads the widths
 	// computes again only when a width changes.
 	return useMemo(() => {
-		const getFit = (text: string): TextFit => {
+		// A cut walks the starts of a text, so each text fits once for the memo.
+		const fits = new Map<string, TextFit>()
+
+		const findFit = (text: string): TextFit => {
+			const table = useTable ? tableTextFit(text, style, maxWidth) : null
+
+			if (table) return table
+
 			const width = widths.get(text)
 
 			if (width !== undefined && width <= maxWidth) return { text, width }
@@ -255,10 +407,12 @@ export function useChartTextWidth(
 			return cuts.get(text) ?? estimateTextFit(text, charWidth, maxWidth)
 		}
 
+		const getFit = (text: string): TextFit => getOrCompute(fits, text, findFit)
+
 		return {
 			width: (text) => getFit(text).width,
 			fit: (text) => getFit(text).text,
 			hostRef,
 		}
-	}, [widths, cuts, charWidth, maxWidth])
+	}, [useTable, style, widths, cuts, charWidth, maxWidth])
 }

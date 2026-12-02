@@ -1,6 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { estimateTextFit, estimateTextWrap } from '../../modules/chart/engine/chart-text-width'
+import {
+	type ChartTextStyle,
+	ELLIPSIS,
+	estimateTextFit,
+	estimateTextWrap,
+	tableTextFit,
+} from '../../modules/chart/engine/chart-text-width'
+import { textExtent } from '../../utilities/text-extent'
 
 /** Whether `text` holds a UTF-16 surrogate without its pair. */
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
@@ -27,6 +34,53 @@ describe('estimateTextFit', () => {
 		// Each flag is two regional letters of two code units each. The room keeps
 		// six code units: one flag and half of the next.
 		expect(estimateTextFit('🇺🇸🇫🇷🇩🇪', 1, 7).text).toBe('🇺🇸…')
+	})
+})
+
+/** A style in the `sm` face whose text collapses its spaces, as SVG text does. */
+const SM: ChartTextStyle = { className: '', face: 'sm' }
+
+describe('tableTextFit', () => {
+	it('measures the text with its spaces collapsed, as SVG text draws it', () => {
+		const drawn = textExtent('Email newsletters', 'sm')?.width
+
+		expect(tableTextFit(' Email  newsletters ', SM, 1000)?.width).toBe(drawn)
+	})
+
+	it('keeps each space of a style that keeps them', () => {
+		const spaced = textExtent(' 42%', 'sm')?.width
+
+		expect(tableTextFit(' 42%', { ...SM, keepsSpaces: true }, 1000)?.width).toBe(spaced)
+	})
+
+	it('keeps the whole text at its width in the table when it fits', () => {
+		const width = textExtent('Direct', 'sm')?.width ?? 0
+
+		expect(tableTextFit('Direct', SM, width)).toEqual({ text: 'Direct', width })
+	})
+
+	it('cuts a text that does not fit to its longest start that fits, with an ellipsis', () => {
+		const room = textExtent(`Organic${ELLIPSIS}`, 'sm')?.width ?? 0
+
+		expect(tableTextFit('Organic search', SM, room)).toEqual({
+			text: `Organic${ELLIPSIS}`,
+			width: room,
+		})
+	})
+
+	it('drops the space before the ellipsis', () => {
+		const room = textExtent(`Net${ELLIPSIS}`, 'sm')?.width ?? 0
+
+		// The start `Net ` fits once its space goes, so the cut keeps no space.
+		expect(tableTextFit('Net revenue', SM, room)?.text).toBe(`Net${ELLIPSIS}`)
+	})
+
+	it('keeps only the ellipsis when no character fits', () => {
+		expect(tableTextFit('Revenue', SM, 1)?.text).toBe(ELLIPSIS)
+	})
+
+	it('gives null for a text that the table does not hold', () => {
+		expect(tableTextFit('東京', SM, 100)).toBeNull()
 	})
 })
 

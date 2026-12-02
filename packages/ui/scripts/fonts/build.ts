@@ -1,5 +1,6 @@
 /**
- * Writes the font files of ui and `src/fonts/fonts.css` from the source fonts.
+ * Writes the font files of ui, `src/fonts/fonts.css`, and the table of text
+ * widths (`text-metrics.ts`) from the source fonts.
  *
  * Run `pnpm fonts` after a change to a source font or to a setting in this
  * file. The script formats the stylesheet with Biome. The test
@@ -60,6 +61,7 @@ import roboto from '@capsizecss/metrics/roboto'
 import { fromFile } from '@capsizecss/unpack/fs'
 import { create } from 'fontkitten'
 import subsetFont from 'subset-font'
+import { textMetrics } from './text-metrics.ts'
 
 /** A range of an axis of a variable font. */
 type Range = { min: number; max: number }
@@ -142,6 +144,9 @@ export const FONTS_CSS = fileURLToPath(new URL('fonts.css', OUTPUT_DIR))
 
 /** The subset of the sans family that `AppearanceProvider` preloads. */
 export const FIRST_SUBSET = 'latin'
+
+/** The path of the table of text widths that {@link textMetricsSource} gives. */
+export const TEXT_METRICS_TS = fileURLToPath(new URL('text-metrics.ts', OUTPUT_DIR))
 
 /**
  * The layout features that the subsets keep. A browser applies the first
@@ -268,12 +273,19 @@ async function familySubsets(family: FontFamily): Promise<FontSubset[]> {
 		})
 }
 
-/** Returns the bytes of the font file of a subset. */
-export async function subsetBytes(subset: FontSubset): Promise<Buffer> {
+/**
+ * Returns the bytes of the font file of a subset. The font files are `woff2`.
+ * The table of text widths reads the same subset as an SFNT file, because
+ * HarfBuzz does not read `woff2`.
+ */
+export async function subsetBytes(
+	subset: FontSubset,
+	format: 'woff2' | 'sfnt' = 'woff2',
+): Promise<Buffer> {
 	const { source, weight, opticalSize } = subset.family
 
 	return subsetFont(await readFile(source), String.fromCodePoint(...subset.codePoints), {
-		targetFormat: 'woff2',
+		targetFormat: format,
 		keepFeatures: FEATURES,
 		variationAxes: opticalSize ? { wght: weight, opsz: opticalSize } : { wght: weight },
 		preserveNameIds: LICENSE_NAME_IDS,
@@ -365,10 +377,24 @@ async function familyCss(family: FontFamily) {
 	}
 }
 
+/**
+ * Returns the text of the table of text widths, from the `latin` subset of the
+ * sans family ({@link textMetrics}).
+ */
+export async function textMetricsSource(): Promise<string> {
+	const latin = (await familySubsets(SANS)).find(({ name }) => name === FIRST_SUBSET)
+
+	if (!latin) throw new Error(`The source font of ${SANS.name} has no ${FIRST_SUBSET} subset.`)
+
+	return textMetrics(await subsetBytes(latin, 'sfnt'))
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	for (const subset of await fontSubsets()) await writeFile(subset.path, await subsetBytes(subset))
 
 	await writeFile(FONTS_CSS, await fontsCss())
 
-	execFileSync('biome', ['format', '--write', FONTS_CSS], { stdio: 'inherit' })
+	await writeFile(TEXT_METRICS_TS, await textMetricsSource())
+
+	execFileSync('biome', ['format', '--write', FONTS_CSS, TEXT_METRICS_TS], { stdio: 'inherit' })
 }
