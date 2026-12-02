@@ -532,6 +532,16 @@ describe('chart-time in a set zone', () => {
 		expect(parseInstant('2026-03-15T09:30:15.250')).toBe(Date.parse('2026-03-15T09:30:15.250'))
 	})
 
+	it('reads 24:00 as midnight of the next day, as Date.parse does', () => {
+		for (const value of ['2026-06-10T24:00', '2026-06-10T24:00:00', '2026-06-10 24:00']) {
+			expect(parseInstant(value)).toBe(Date.parse('2026-06-11T00:00'))
+		}
+
+		expect(parseInstant('2026-06-30T24:00', TOKYO)).toBe(Date.UTC(2026, 5, 30, 15))
+
+		expect(parseInstant('2026-06-10T24:01')).toBeNull()
+	})
+
 	it('writes an instant as its date and time in the zone', () => {
 		// 20:00 UTC on 31 January is 05:00 on 1 February in Tokyo.
 		const time = Date.UTC(2026, 0, 31, 20)

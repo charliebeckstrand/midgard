@@ -101,11 +101,22 @@ function wallInstant(fields: WallFields, timeZone: string | undefined): number |
 
 	if (days === undefined || day < 1 || day > days) return null
 
-	if (hour > 23 || minute > 59 || second > 59) return null
+	// ECMAScript reads `24:00` as the end of the day: midnight of the next day.
+	const endOfDay = hour === 24 && minute === 0 && second === 0 && millisecond === 0
 
-	const at = new CalendarDateTime(year, month, day, hour, minute, second, millisecond)
+	if ((hour > 23 && !endOfDay) || minute > 59 || second > 59) return null
 
-	return wallDate(at, timeZone).getTime()
+	const at = new CalendarDateTime(
+		year,
+		month,
+		day,
+		endOfDay ? 0 : hour,
+		minute,
+		second,
+		millisecond,
+	)
+
+	return wallDate(endOfDay ? at.add({ days: 1 }) : at, timeZone).getTime()
 }
 
 /**
