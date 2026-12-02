@@ -100,21 +100,23 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * aspect ratio, so the viewer sizes itself and never scrolls vertically at rest.
 	 *
 	 * `'width'` fits the page width and lets the page overflow, which is what a narrow panel
-	 * needs to be readable at all. **The consumer owns the height then**: the viewer stops
-	 * reserving space from the page ratio and instead fills its host's box. Give it one
-	 * with a resolved height: a fixed height, or a flex/grid track that resolves one. Or
-	 * set the height on the viewer directly through `className`.
+	 * needs to be readable at all. The viewer fills the height of its host: a fixed height,
+	 * or a flex or grid track that resolves one. You can also set the height on the viewer
+	 * through `className`. In a host with no height, the viewer takes its height from the
+	 * page's aspect ratio, as under `'page'`.
 	 * @defaultValue 'page'
 	 */
 	fit?: PdfViewerFit
 	/**
-	 * Shows a fit-to-width button in the toolbar, after the zoom buttons. A press sets the zoom
+	 * Shows a fit-to-width toggle in the toolbar, after the zoom buttons. A press sets the zoom
 	 * to 100% and makes the page as wide as the viewport. The page can then overflow the
-	 * viewport, and it scrolls. Reset zoom returns to `fit`.
+	 * viewport, and it scrolls. A second press sets the zoom to 100% and fits the whole page.
+	 * The toggle is pressed while the page is at 100% and as wide as the viewport. Reset zoom
+	 * returns to `fit`.
 	 *
 	 * @remarks The height of the viewer does not change: `fit` still sets it. Under
 	 * `fit: 'page'`, the page is already as wide as the viewport, except where the viewer
-	 * reaches its maximum height. Under `fit: 'width'`, the button does what Reset zoom does.
+	 * reaches its maximum height. Under `fit: 'width'`, the toggle starts pressed.
 	 * @defaultValue false
 	 */
 	fitToWidth?: boolean

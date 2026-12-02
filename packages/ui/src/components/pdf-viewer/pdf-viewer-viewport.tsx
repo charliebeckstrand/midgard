@@ -97,7 +97,7 @@ export function PdfViewerViewport() {
 
 	const composedFrameRef = useComposedRefs(setReference, frameRef)
 
-	// The gutter follows the fit of the page, because the fit-to-width button can give the page
+	// The gutter follows the fit of the page, because the fit-to-width toggle can give the page
 	// a width fit in a viewer whose own `fit` is `'page'`.
 	const { viewport } = k({ fit: zoom.fit })
 

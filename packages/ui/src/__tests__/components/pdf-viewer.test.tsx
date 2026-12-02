@@ -1276,7 +1276,11 @@ describe('PdfViewerZoomControls', () => {
 		zoomValue: number,
 		zoomLevels: number[],
 		setValue: () => void,
-		{ fit = 'page', fitTo = vi.fn() }: { fit?: PdfViewerFit; fitTo?: () => void } = {},
+		{
+			fit = 'page',
+			fitTo = vi.fn(),
+			failed = false,
+		}: { fit?: PdfViewerFit; fitTo?: () => void; failed?: boolean } = {},
 	) {
 		return renderUI(
 			<Toolbar aria-label="PDF tools">
@@ -1284,6 +1288,7 @@ describe('PdfViewerZoomControls', () => {
 					zoom={{ value: zoomValue, levels: zoomLevels, setValue, fit, defaultFit: 'page', fitTo }}
 					disabled={false}
 					fitToWidth
+					failed={failed}
 				/>
 			</Toolbar>,
 		)
@@ -1323,12 +1328,42 @@ describe('PdfViewerZoomControls', () => {
 		expect(fitTo).toHaveBeenLastCalledWith('width')
 	})
 
-	it('disables fit to width at a zoom of 1 under a width fit, and enables reset zoom', () => {
-		renderControls(1, levels, vi.fn(), { fit: 'width' })
+	it('presses fit to width at a zoom of 1 under a width fit, and a press fits the page', () => {
+		const fitTo = vi.fn()
 
-		expect(screen.getByLabelText('Fit to width')).toHaveAttribute('aria-disabled', 'true')
+		renderControls(1, levels, vi.fn(), { fit: 'width', fitTo })
+
+		const toggle = screen.getByLabelText('Fit to width')
+
+		expect(toggle).toBePressed()
+
+		expect(toggle).not.toHaveAttribute('aria-disabled', 'true')
 
 		expect(screen.getByLabelText('Reset zoom')).not.toHaveAttribute('aria-disabled', 'true')
+
+		fireEvent.click(toggle)
+
+		expect(fitTo).toHaveBeenLastCalledWith('page')
+	})
+
+	it('leaves fit to width unpressed under a width fit at another zoom, and a press fits the width', () => {
+		const fitTo = vi.fn()
+
+		renderControls(2, levels, vi.fn(), { fit: 'width', fitTo })
+
+		const toggle = screen.getByLabelText('Fit to width')
+
+		expect(toggle).toBeUnpressed()
+
+		fireEvent.click(toggle)
+
+		expect(fitTo).toHaveBeenLastCalledWith('width')
+	})
+
+	it('leaves fit to width unpressed after a load that failed', () => {
+		renderControls(1, levels, vi.fn(), { fit: 'width', failed: true })
+
+		expect(screen.getByLabelText('Fit to width')).toBeUnpressed()
 	})
 
 	it('falls back to a zoom of 1 and disables every control when no levels are configured', () => {
@@ -2210,14 +2245,15 @@ describe('PdfViewer chrome events', () => {
 })
 
 describe('PdfViewer fit', () => {
-	// The guard for the one thing fit="width" cannot do without help. Withholding the page's
-	// aspect ratio is what lets the page overflow and scroll, but it also leaves the root
-	// with no height of its own, so it has to fill the box its host gives it or it collapses
-	// to the toolbar. This shipped once without it.
-	it('fills its host box under fit="width"', () => {
+	// Under fit="width" the root fills the box of its host. The pane keeps the ratio of the
+	// page, which gives the viewer its height in a host with no height. Without the ratio,
+	// such a viewer collapsed to its toolbar and a strip.
+	it('fills its host box under fit="width", and keeps the page ratio for a host with no height', () => {
 		const { container } = renderUI(<PdfViewer pages={sizedPages} fit="width" />)
 
 		expect(bySlot(container, 'pdf-viewer')).toHaveClass('h-full')
+
+		expect(getSlot(container, 'pdf-viewer-pane').style.aspectRatio).not.toBe('')
 	})
 
 	it('shows no fit-to-width button by default', () => {
@@ -2249,13 +2285,58 @@ describe('PdfViewer fit', () => {
 
 		expect(bySlot(container, 'pdf-viewer')).not.toHaveClass('h-full')
 
-		expect(screen.getByLabelText('Fit to width')).toHaveAttribute('aria-disabled', 'true')
+		expect(screen.getByLabelText('Fit to width')).toBePressed()
 
 		fireEvent.click(screen.getByLabelText('Reset zoom'))
 
 		expect(frame.style.width).toContain('min(')
 
 		expect(bySlot(container, 'pdf-viewer-viewport')).not.toHaveClass('scrollbar-gutter-stable')
+
+		expect(screen.getByLabelText('Fit to width')).toBeUnpressed()
+	})
+
+	// The toggle turns off: a second press fits the whole page again.
+	it('fits the whole page on a second press of fit to width', () => {
+		const { container } = renderUI(<PdfViewer pages={sizedPages} fitToWidth />)
+
+		const frame = getSlot(container, 'pdf-viewer-page-frame')
+
+		const toggle = screen.getByLabelText('Fit to width')
+
+		fireEvent.click(toggle)
+
+		expect(toggle).toBePressed()
+
+		fireEvent.click(toggle)
+
+		expect(toggle).toBeUnpressed()
+
+		expect(frame.style.width).toContain('min(')
+	})
+
+	// Under fit="width" the toggle starts pressed. A press fits the whole page in the height
+	// that the host gives, and Reset zoom returns to the width fit.
+	it('fits the whole page from fit="width" on a press of fit to width', () => {
+		const { container } = renderUI(<PdfViewer pages={sizedPages} fit="width" fitToWidth />)
+
+		const frame = getSlot(container, 'pdf-viewer-page-frame')
+
+		const toggle = screen.getByLabelText('Fit to width')
+
+		expect(toggle).toBePressed()
+
+		fireEvent.click(toggle)
+
+		expect(toggle).toBeUnpressed()
+
+		expect(frame.style.width).toContain('min(')
+
+		expect(bySlot(container, 'pdf-viewer')).toHaveClass('h-full')
+
+		fireEvent.click(screen.getByLabelText('Reset zoom'))
+
+		expect(toggle).toBePressed()
 	})
 
 	it('sizes itself from the page ratio under fit="page", taking no height from its host', () => {

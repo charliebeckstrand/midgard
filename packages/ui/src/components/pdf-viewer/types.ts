@@ -71,8 +71,8 @@ export type PdfViewerZoom = {
 	/** Discrete zoom levels; in/out steps to the next level above/below `value`. */
 	levels: number[]
 	/**
-	 * The fit that the page takes now: the `fit` of the viewer, or `'width'` after the reader
-	 * presses the fit-to-width button.
+	 * The fit that the page takes now: the `fit` of the viewer, or the fit that the reader
+	 * selects with the fit-to-width toggle.
 	 *
 	 * @remarks The `fit` of the viewer also sets how the viewer gets its height. This fit sets
 	 * only the width of the page. Thus a press does not change the height of the viewer.
@@ -201,7 +201,7 @@ export type PdfViewerHighlightUnit = 'fraction' | 'inch'
  *
  * `'page'` fits the whole page and lets the viewer size itself from the page's aspect ratio.
  * `'width'` fits the page width, lets it overflow, and fills the height its container gives
- * it, so the container has to give it one.
+ * it. In a container with no height, it takes its height from the page's aspect ratio.
  */
 export type PdfViewerFit = NonNullable<PdfViewerVariants['fit']>
 

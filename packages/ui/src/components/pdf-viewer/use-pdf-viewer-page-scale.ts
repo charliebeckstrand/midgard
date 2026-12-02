@@ -22,16 +22,11 @@ type PageScaleOptions = {
 	/** Drives whether the viewport reserves space. When false, `aspectRatio` is undefined and the viewer collapses. */
 	hasContent: boolean
 	/**
-	 * How the viewer is scaled into its host: the `fit` of the viewer. It sets
-	 * {@link PageScaleResult.aspectRatio}.
+	 * How the page is scaled into the viewport before `zoom` multiplies it: the `fit` of the
+	 * viewer, or the fit that the reader selects with the fit-to-width toggle. It sets
+	 * {@link PageScaleResult.frame}.
 	 */
 	fit: PdfViewerFit
-	/**
-	 * How the page is scaled into the viewport before `zoom` multiplies it: `fit`, or `'width'`
-	 * after the reader presses the fit-to-width button. It sets {@link PageScaleResult.frame}.
-	 * @defaultValue `fit`
-	 */
-	frameFit?: PdfViewerFit
 }
 
 /**
@@ -47,9 +42,12 @@ export type PageScaleResult = {
 	/**
 	 * CSS `aspect-ratio` for the viewport. The reserved size gives it before the page size is known.
 	 *
-	 * @remarks Undefined under `fit: 'width'`. The ratio is what makes the viewport derive its
-	 * height from its width. That is exactly what has to stop for the page to
-	 * overflow vertically.
+	 * @remarks The ratio gives the viewport its height only where nothing else gives one.
+	 * Under `fit: 'page'`, the viewer takes no height from its host, so the ratio sets it.
+	 * Under `fit: 'width'`, the viewer fills a host that has a height, and the stretch of the
+	 * viewport overrides the ratio. In a host with no height, the ratio sets the height, and the
+	 * viewer does not collapse to its toolbar. The page overflows the scroll box inside the
+	 * viewport, so the ratio does not stop a zoomed page from scrolling.
 	 */
 	aspectRatio: string | undefined
 	/**
@@ -68,7 +66,7 @@ export type PageScaleResult = {
 	 * CSS of the page frame: the width that fits the visible page into the viewport, times the
 	 * zoom, and the aspect ratio of the visible page.
 	 *
-	 * @remarks The frame follows `frameFit`. Under `'page'`, the width reads the container
+	 * @remarks The frame follows `fit`. Under `'page'`, the width reads the container
 	 * units of the viewport pane. The pane does not scroll, so a scrollbar that comes and goes
 	 * with a zoomed page does not change the fit. Under `'width'`, the width is a percentage of
 	 * the scroll box, whose content box excludes the reserved gutter.
@@ -92,8 +90,7 @@ export type PageScaleResult = {
  *
  * - the page's intrinsic ratio, swapped when rotated;
  * - the ratio of the reserved size before the page size is known;
- * - undefined when the viewer reserves no space, or its height is the
- *   consumer's to set.
+ * - undefined when the viewer reserves no space.
  *
  * @internal
  */
@@ -101,9 +98,8 @@ function resolveAspectRatio(
 	hasContent: boolean,
 	{ width, height }: Size,
 	transposed: boolean,
-	fit: PdfViewerFit,
 ): string | undefined {
-	if (!hasContent || fit === 'width') return undefined
+	if (!hasContent) return undefined
 
 	return transposed ? `${height} / ${width}` : `${width} / ${height}`
 }
@@ -160,16 +156,7 @@ function resolveFrameWidth(ratio: number, zoom: number, fit: PdfViewerFit): stri
  * @internal
  */
 export function usePdfViewerPageScale(input: PageScaleOptions): PageScaleResult {
-	const {
-		pageSize,
-		pointSize = null,
-		reservedSize,
-		rotation,
-		zoom,
-		hasContent,
-		fit,
-		frameFit = fit,
-	} = input
+	const { pageSize, pointSize = null, reservedSize, rotation, zoom, hasContent, fit } = input
 
 	return useMemo(() => {
 		const transposed = isRotationTransposed(rotation)
@@ -182,7 +169,7 @@ export function usePdfViewerPageScale(input: PageScaleOptions): PageScaleResult 
 		const ratio = transposed ? height / width : width / height
 
 		const frame: CSSProperties = {
-			width: resolveFrameWidth(ratio, zoom, frameFit),
+			width: resolveFrameWidth(ratio, zoom, fit),
 			aspectRatio: `${ratio}`,
 		}
 
@@ -193,10 +180,10 @@ export function usePdfViewerPageScale(input: PageScaleOptions): PageScaleResult 
 		}
 
 		return {
-			aspectRatio: resolveAspectRatio(hasContent, box, transposed, fit),
+			aspectRatio: resolveAspectRatio(hasContent, box, transposed),
 			naturalWidth: resolveNaturalWidth(hasContent, pageSize, pointSize, reservedSize, transposed),
 			frame,
 			page,
 		}
-	}, [pageSize, pointSize, reservedSize, rotation, zoom, hasContent, fit, frameFit])
+	}, [pageSize, pointSize, reservedSize, rotation, zoom, hasContent, fit])
 }

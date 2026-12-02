@@ -238,7 +238,7 @@ export type PdfViewerResult = {
 	setThumbsOpen: (open: boolean) => void
 	/** How the page is scaled into the viewport before `zoom` applies. */
 	fit: PdfViewerFit
-	/** True where the toolbar shows the fit-to-width button. */
+	/** True where the toolbar shows the fit-to-width toggle. */
 	fitToWidth: boolean
 	/**
 	 * The width over the height of the reserved page size. A thumbnail takes it while the
@@ -323,8 +323,8 @@ const toOffcanvas = (layout: PdfViewerThumbnailLayout): OffcanvasLayout =>
 /**
  * The zoom state of the viewer: the scale of the reader, and the fit that the scale multiplies.
  *
- * @remarks The fit starts as the `fit` of the viewer. The fit-to-width button changes it to
- * `'width'`, and Reset zoom returns it to the `fit` of the viewer. The choice is `null` while
+ * @remarks The fit starts as the `fit` of the viewer. The fit-to-width toggle changes it to
+ * `'width'` or `'page'`, and Reset zoom returns it to the `fit` of the viewer. The choice is `null` while
  * it is the `fit` of the viewer, so a new `fit` prop holds.
  * @internal
  */
@@ -686,8 +686,7 @@ export function usePdfViewer({
 		rotation,
 		zoom: zoom.value,
 		hasContent,
-		fit,
-		frameFit: zoom.fit,
+		fit: zoom.fit,
 	})
 
 	// Before the document opens, the target page is the one the viewer asks for. The cache
