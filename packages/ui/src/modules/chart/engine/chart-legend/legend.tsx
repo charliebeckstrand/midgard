@@ -59,7 +59,7 @@ type LegendCap = number | 'height'
  * width (`SPARK_WIDTH`, 160px) and the gap of the row (8px). A narrower plot
  * would strip to a sparkline, which drops the legend, and the plot would then
  * widen and frame again: a loop with no end. Each cap is a function of the
- * container alone. {@link panelMaxWidth} reads the same values.
+ * container alone. {@link twoColumnsFit} reads the same values.
  */
 const PANEL_MAX = { rem: 16, share: 0.4, plotRoom: 168 } as const
 
@@ -70,17 +70,26 @@ const PANEL_MAX_WIDTH = `calc(100cqw - ${PANEL_MAX.plotRoom}px)`
 const NAME_MAX_WIDTH = `max-w-[min(${PANEL_MAX.rem}rem,${PANEL_MAX.share * 100}cqw)]`
 
 /**
- * The width in px that two columns of switches can take in the side panel of
- * a chart of `chartWidth`: the cap of a name, and no more than
- * {@link PANEL_MAX_WIDTH} gives.
+ * Whether two columns of switches `widest` wide fit the side panel of a chart
+ * of `chartWidth`. Without their shares, the two switches fit the cap of one
+ * name, as one switch without a share column did. With the shares, they fit
+ * the room that {@link PANEL_MAX_WIDTH} gives.
  *
+ * @param share - The width of the share column of a switch, or `0`.
  * @internal
  */
-function panelMaxWidth(chartWidth: number, rem: number): number {
-	return Math.min(
-		PANEL_MAX.rem * rem,
-		PANEL_MAX.share * chartWidth,
-		chartWidth - PANEL_MAX.plotRoom,
+function twoColumnsFit(
+	widest: number,
+	share: number,
+	columnGap: number,
+	chartWidth: number,
+	rem: number,
+): boolean {
+	const nameMax = Math.min(PANEL_MAX.rem * rem, PANEL_MAX.share * chartWidth)
+
+	return (
+		2 * (widest - share) + columnGap <= nameMax &&
+		2 * widest + columnGap <= chartWidth - PANEL_MAX.plotRoom
 	)
 }
 
@@ -100,8 +109,9 @@ function fullSwitchWidth(control: HTMLElement): number {
  * The grid of the column controls in `ghost` in the height of the panel that
  * holds it ({@link legendColumns}). Each control has the height of the first,
  * and the gap of the ghost sets the pitch of the rows. A second column opens
- * only where two columns of the widest switch fit the widest panel, so a
- * column never truncates a name that one column shows whole.
+ * only where two columns of the widest switch fit the panel
+ * ({@link twoColumnsFit}), so a column never truncates a name that one column
+ * shows whole.
  *
  * @internal
  */
@@ -120,8 +130,16 @@ function columnFit(ghost: HTMLElement): LegendColumns {
 
 	const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
 
-	const maxColumns =
-		2 * widest + columnGap <= panelMaxWidth(chartWidth, rem) ? LEGEND_MAX_COLUMNS : 1
+	const share = Math.max(
+		0,
+		...[...ghost.querySelectorAll<HTMLElement>('[data-slot="chart-legend-detail"]')].map(
+			(detail) => detail.offsetWidth,
+		),
+	)
+
+	const maxColumns = twoColumnsFit(widest, share, columnGap, chartWidth, rem)
+		? LEGEND_MAX_COLUMNS
+		: 1
 
 	return legendColumns(
 		controls.length,
@@ -304,8 +322,10 @@ const ROW_CONTROLS = 'button[data-slot="chart-legend-item"]'
 
 /**
  * The side that the tooltip of a truncated name opens on, by the placement of
- * the legend. A row opens it above the entry. A column beside the plot opens it
- * toward the plot, clear of the entries above and below.
+ * the legend. A row opens it above the entry. A side panel lists its entries
+ * in a column, so it opens the tooltip to the side, clear of the entries above
+ * and below. Beside the plot, that side faces the plot. Where a narrow chart
+ * puts the panel under the plot, the tooltip flips if the side has no room.
  * @internal
  */
 const REVEAL_PLACEMENT: Record<ChartLegendPlacement, FloatingPlacement> = {
@@ -412,6 +432,7 @@ function ChartLegendDetail({ text, room = [] }: ChartLegendDetailProps) {
 			as="span"
 			tone="muted"
 			size="sm"
+			data-slot="chart-legend-detail"
 			className={cn(
 				'inline-grid shrink-0 justify-items-end text-end leading-tight tabular-nums',
 				k.legend.off.detail,

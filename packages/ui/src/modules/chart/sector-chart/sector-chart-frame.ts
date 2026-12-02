@@ -181,7 +181,7 @@ export function sectorReadout(
  * toggle. A toggle off grows the share of each slice that stays, from its share
  * of the whole up to the whole. With tabular figures, no share is wider than the
  * widest of these texts. A legend that is not a side panel shows no share, so
- * it gets no texts.
+ * it gets no texts. Each text has its own shape of digits.
  *
  * @param values - The value of each slice, toggled off or not.
  * @internal
@@ -195,7 +195,11 @@ export function sectorDetailRoom(
 
 	const texts = sliceShares(values).flatMap((share) => (share === null ? [] : [percent(share)]))
 
-	return [...new Set([...texts, percent(1)])]
+	// Tabular figures give each digit one width, so texts of one shape, such as
+	// `25%` and `33%`, have one width. One text of each shape holds the room.
+	const byShape = new Map([...texts, percent(1)].map((text) => [text.replace(/\d/g, '0'), text]))
+
+	return [...byShape.values()]
 }
 
 /**

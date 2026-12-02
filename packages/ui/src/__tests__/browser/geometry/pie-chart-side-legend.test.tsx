@@ -185,12 +185,7 @@ describe('pie chart side legend (real browser)', () => {
 			<div style={{ width: 640, height: 110, display: 'flex', flexDirection: 'column' }}>
 				<PieChart
 					aria-label="Traffic by source"
-					// Short names, so that two columns of six switches fit the panel. Each
-					// share holds the width of 100%.
-					data={['Web', 'App', 'Ads', 'Mail', 'Shop', 'Feed'].map((source, index) => ({
-						source,
-						visits: 10 + index,
-					}))}
+					data={SOURCES.slice(0, 6)}
 					series={[{ xKey: 'source', yKey: 'visits' }]}
 					legend="right"
 					className="min-h-0"
