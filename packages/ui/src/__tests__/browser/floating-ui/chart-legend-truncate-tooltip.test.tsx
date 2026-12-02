@@ -68,6 +68,22 @@ describe('chart legend truncation tooltip (real browser)', () => {
 		expect(entry).not.toHaveAttribute('aria-describedby')
 	})
 
+	// Above the entry, the tooltip would cover the entry above. A hover tooltip
+	// takes the pointer, so it would stay open as the pointer moves up to it.
+	it('opens the tooltip of a panel entry toward the plot', async () => {
+		const { container } = renderPie()
+
+		const entry = allBySlot(container, 'chart-legend-item')[0] as HTMLElement
+
+		await userEvent.hover(entry)
+
+		const tip = await screen.findByRole('tooltip')
+
+		expect(tip.getBoundingClientRect().right).toBeLessThanOrEqual(
+			entry.getBoundingClientRect().left,
+		)
+	})
+
 	it('opens no tooltip on an entry whose label fits the column', async () => {
 		const { container } = renderPie()
 

@@ -481,6 +481,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 						items={legendItems}
 						hidden={hidden}
 						onToggle={toggle}
+						placement={resolvedLegend.placement}
 						panel={aside}
 						maxRows={policy.legendRows}
 						inert={resolvedLegend.inert}

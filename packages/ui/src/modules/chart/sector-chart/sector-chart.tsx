@@ -488,6 +488,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 						items={legendItems}
 						hidden={hidden}
 						onToggle={toggle}
+						placement={resolvedLegend.placement}
 						panel={aside}
 						beside
 						detailRoom={detailRoom}

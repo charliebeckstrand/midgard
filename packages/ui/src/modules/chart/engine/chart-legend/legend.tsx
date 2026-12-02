@@ -21,6 +21,7 @@ import { dataAttr } from '../../../../core/data-attr'
 import { isRtl } from '../../../../hooks/a11y/logical-arrow'
 import { useReportedChange } from '../../../../hooks/use-reported-change'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
+import type { FloatingPlacement } from '../../../../primitives/floating/floating-middleware'
 import { focusDropped } from '../../../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../../../primitives/focus/focus-from-input'
 import { useIntl } from '../../../../primitives/intl/context'
@@ -38,6 +39,7 @@ import {
 	visibleLegendCount,
 } from './fit'
 import { LEGEND_TOUCH_ROWS, LegendSwitch } from './legend-switch'
+import type { ChartLegendPlacement } from './schema'
 import { type LegendEmphasis, useLegendEmphasis } from './use-legend-emphasis'
 import { useLegendToolbar } from './use-legend-toolbar'
 
@@ -294,6 +296,19 @@ function useLegendFit(
 /** The series switches of a row, in render order. @internal */
 const ROW_CONTROLS = 'button[data-slot="chart-legend-item"]'
 
+/**
+ * The side that the tooltip of a truncated name opens on, by the placement of
+ * the legend. A row opens it above the entry. A column beside the plot opens it
+ * toward the plot, clear of the entries above and below.
+ * @internal
+ */
+const REVEAL_PLACEMENT: Record<ChartLegendPlacement, FloatingPlacement> = {
+	top: 'top',
+	bottom: 'top',
+	left: 'right',
+	right: 'left',
+}
+
 /** The stable empty set a legend without a reference toggle reads for its off chips. @internal */
 const EMPTY_HIDDEN: ReadonlySet<number> = new Set()
 
@@ -307,6 +322,8 @@ type ChartLegendEntryProps = ChartLegendItem & {
 	texture: boolean
 	/** The texts whose width the readout holds ({@link ChartLegendProps.detailRoom}). */
 	detailRoom?: string[]
+	/** The side that the tooltip of a truncated name opens on. */
+	revealPlacement: FloatingPlacement
 	/** Toggles this entry's series on or off. */
 	onToggle: (index: number) => void
 	/** The legend's shared pointer and focus emphasis. */
@@ -341,6 +358,7 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 	panel,
 	texture,
 	detailRoom,
+	revealPlacement,
 	onToggle,
 	emphasis,
 	ghost = false,
@@ -357,6 +375,7 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 			// the readout leaves. The names thus share one start edge and the
 			// readouts one end edge. A long name truncates, and the readout stays.
 			labelClassName={cn(panel && 'flex-1')}
+			revealPlacement={revealPlacement}
 			keys={<ChartSwatch {...item} active={texture} />}
 			detail={item.detail && <ChartLegendDetail text={item.detail} room={detailRoom} />}
 			onToggle={() => onToggle(item.index)}
@@ -404,7 +423,10 @@ function ChartLegendDetail({ text, room = [] }: ChartLegendDetailProps) {
 }
 
 /** Props for {@link ChartLegendOverflowSwitch}. @internal */
-type ChartLegendOverflowSwitchProps = Omit<ChartLegendEntryProps, 'panel' | 'ghost' | 'detailRoom'>
+type ChartLegendOverflowSwitchProps = Omit<
+	ChartLegendEntryProps,
+	'panel' | 'ghost' | 'detailRoom' | 'revealPlacement'
+>
 
 /**
  * One switch in the `+N` overflow popover: the same series toggle, and the same
@@ -641,6 +663,13 @@ export type ChartLegendProps = {
 	onToggle: (index: number) => void
 	/** Toggles a reference rule on or off by its index; omitted, the chips are static. */
 	onToggleReference?: (index: number) => void
+	/**
+	 * The side of the plot that the legend takes. A legend beside the plot opens
+	 * the tooltip of a truncated name toward the plot, so the tooltip does not
+	 * cover the entry above or below.
+	 * @defaultValue 'bottom'
+	 */
+	placement?: ChartLegendPlacement
 	/**
 	 * Lay the entries out as a single column rather than the centered wrap
 	 * row: the side rail beside the plot. Reserves a rail that scales with
@@ -1088,6 +1117,7 @@ export function ChartLegend({
 	referenceHidden = EMPTY_HIDDEN,
 	onToggle,
 	onToggleReference,
+	placement = 'bottom',
 	panel = false,
 	beside = false,
 	texture = false,
@@ -1148,6 +1178,7 @@ export function ChartLegend({
 			panel={panel}
 			texture={texture}
 			detailRoom={detailRoom}
+			revealPlacement={REVEAL_PLACEMENT[placement]}
 			ghost={ghost}
 			onToggle={onToggle}
 			emphasis={emphasis}

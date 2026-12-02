@@ -349,6 +349,7 @@ export function SeatChart(props: SeatChartProps) {
 						items={legendItems}
 						hidden={NO_GROUPS}
 						onToggle={ignoreToggle}
+						placement={resolvedLegend.placement}
 						panel={aside}
 						maxRows={policy.legendRows}
 						inert
