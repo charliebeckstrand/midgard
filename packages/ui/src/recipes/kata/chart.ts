@@ -15,6 +15,15 @@ const { text } = iro
 
 const { palette, ink, touch } = zu
 
+/**
+ * The rendering of each chart text: the glyphs at the fractions of a pixel
+ * that the font gives. With font hinting, as a Linux screen can set, the
+ * browser otherwise rounds each advance to a whole pixel. The table of text
+ * widths (`utilities/text-extent.ts`) then does not give the drawn width, and
+ * the chart measures the text in the DOM after hydration.
+ */
+const exactText = '[text-rendering:geometricPrecision]'
+
 /** The muted ink of SVG text: a tick label and an axis title. */
 const mutedFill = mode('fill-zinc-500', 'dark:fill-zinc-400')
 
@@ -55,10 +64,10 @@ export const k = {
 		/** The axis baseline, a step firmer than the grid. */
 		line: ink.axis.line,
 		/** SVG value-axis title ink: a step smaller and firmer than the ticks it names. */
-		title: ['text-xs', 'font-medium', ...mutedFill],
+		title: ['text-xs', 'font-medium', exactText, ...mutedFill],
 	},
 	/** SVG tick-label ink: muted, tabular for vertical alignment. */
-	tick: ['text-sm', 'tabular-nums', ...mutedFill],
+	tick: ['text-sm', 'tabular-nums', exactText, ...mutedFill],
 	/** Legend / tooltip label ink (HTML text; marks carry the color, text never does). */
 	label: ['text-sm text-start', 'leading-tight', ...text.muted],
 	/** The parts of a legend entry: its text (`text`) and its look while it is toggled off (`off`). */
@@ -131,6 +140,7 @@ export const k = {
 			'text-xs',
 			'font-semibold',
 			'tabular-nums',
+			exactText,
 			'stroke-3',
 			'[stroke-linejoin:round]',
 			'[paint-order:stroke]',
@@ -146,7 +156,7 @@ export const k = {
 		 * The face of {@link k.mark.label} with no ink: its size, weight, and
 		 * figures. A chart measures the text of a standing label in it.
 		 */
-		face: ['text-xs', 'font-semibold', 'tabular-nums'],
+		face: ['text-xs', 'font-semibold', 'tabular-nums', exactText],
 		/**
 		 * Point-marker stroke: the fill of the surface under the chart, so a dot stays legible
 		 * where it crosses an opaque mark or another dot. A white ring in dark mode showed as

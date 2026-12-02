@@ -185,7 +185,10 @@ describe('useChartTextWidth (real browser)', () => {
 	})
 
 	it('checks the table again after a stylesheet loads, while it draws from the table', async () => {
-		const style: ChartTextStyle = { className: 'table-face text-sm tabular-nums', face: 'sm' }
+		const style: ChartTextStyle = {
+			className: `table-face ${TICK_TEXT_STYLE.className}`,
+			face: 'sm',
+		}
 
 		const { container } = renderUI(<Probe font="var(--font-sans)" style={style} />)
 
@@ -209,7 +212,10 @@ describe('useChartTextWidth (real browser)', () => {
 	})
 
 	it('checks the table for each font that a host passes down', () => {
-		const style: ChartTextStyle = { className: 'host-face text-sm tabular-nums', face: 'sm' }
+		const style: ChartTextStyle = {
+			className: `host-face ${TICK_TEXT_STYLE.className}`,
+			face: 'sm',
+		}
 
 		const table = TEXTS.map((text) => textExtent(text, 'sm')?.width)
 
@@ -231,7 +237,10 @@ describe('useChartTextWidth (real browser)', () => {
 	})
 
 	it('checks the table again for a host that spaces its letters', () => {
-		const style: ChartTextStyle = { className: 'tracking-face text-sm tabular-nums', face: 'sm' }
+		const style: ChartTextStyle = {
+			className: `tracking-face ${TICK_TEXT_STYLE.className}`,
+			face: 'sm',
+		}
 
 		const table = TEXTS.map((text) => textExtent(text, 'sm')?.width ?? 0)
 
@@ -253,7 +262,10 @@ describe('useChartTextWidth (real browser)', () => {
 	})
 
 	it('keeps no check from a host with no layout', () => {
-		const style: ChartTextStyle = { className: 'hidden-face text-sm tabular-nums', face: 'sm' }
+		const style: ChartTextStyle = {
+			className: `hidden-face ${TICK_TEXT_STYLE.className}`,
+			face: 'sm',
+		}
 
 		const table = TEXTS.map((text) => textExtent(text, 'sm')?.width)
 
@@ -270,7 +282,10 @@ describe('useChartTextWidth (real browser)', () => {
 	})
 
 	it('keeps no check from a time when a font loads', () => {
-		const style: ChartTextStyle = { className: 'loading-face text-sm tabular-nums', face: 'sm' }
+		const style: ChartTextStyle = {
+			className: `loading-face ${TICK_TEXT_STYLE.className}`,
+			face: 'sm',
+		}
 
 		vi.spyOn(document.fonts, 'status', 'get').mockReturnValue('loading')
 
