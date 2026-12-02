@@ -1,27 +1,65 @@
 'use client'
 
-import { use, useSyncExternalStore } from 'react'
+import { use, useLayoutEffect, useSyncExternalStore } from 'react'
 import { noopSubscribe } from '../../utilities/noop'
 import { HeaderActionsContext } from './context'
 
 const none = () => null
 
 /**
- * The element in the header row of the box around the reader, where a widget
- * can put its own controls with a portal. The control then sits next to the
- * controls of the box and covers none of the content of the widget. It is
- * `null` outside a {@link HeaderActions}, and while the box shows no header
- * row. Then the widget keeps the control in its own layout.
+ * Gives the state of the controls of a widget to the header row of the box
+ * around it. The header row of a `slotted` {@link HeaderActions} draws the
+ * controls, and reads the state with {@link useHeaderActionsValue}.
+ *
+ * @param controls - The state that the controls in the header row act on, or
+ * `null` to give nothing. A copy of the widget that has no controls, such as a
+ * fullscreen copy, gives `null`, so it does not clear the state of the widget.
+ * @returns Whether the header row draws the controls. When it does, the widget
+ * draws no copy of them. The value is the same in the server render and in the
+ * hydration render, so the markup does not change at hydration.
  *
  * @example
  * ```tsx
- * const actions = useHeaderActions()
+ * const hosted = useHeaderActions(menu)
  *
- * return actions ? createPortal(button, actions) : button
+ * return hosted ? null : <MenuButton menu={menu} />
  * ```
  */
-export function useHeaderActions(): HTMLElement | null {
-	const store = use(HeaderActionsContext)
+export function useHeaderActions<T>(controls: T | null): boolean {
+	const scope = use(HeaderActionsContext)
 
-	return useSyncExternalStore(store?.subscribe ?? noopSubscribe, store?.get ?? none, none)
+	const slotted = scope?.slotted ?? false
+
+	const store = scope?.store
+
+	useLayoutEffect(() => {
+		if (!slotted || !store || controls === null) return
+
+		store.set(controls)
+
+		return () => store.set(null)
+	}, [slotted, store, controls])
+
+	return slotted
+}
+
+/**
+ * The state that the widget in the box gives to its controls in the header row
+ * with {@link useHeaderActions}. It is `null` outside a {@link HeaderActions},
+ * in the server render, in the hydration render, and until the widget mounts.
+ * The controls then draw the same markup from what the box names.
+ *
+ * @remarks
+ * The store holds what the widget gives, with no check of its type. The
+ * controls and the widget of one module pair up, as `ChartHeaderActions` and
+ * a chart do.
+ */
+export function useHeaderActionsValue<T>(): T | null {
+	const store = use(HeaderActionsContext)?.store
+
+	return useSyncExternalStore(
+		store?.subscribe ?? noopSubscribe,
+		store?.get ?? none,
+		none,
+	) as T | null
 }

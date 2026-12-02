@@ -162,7 +162,7 @@ export type DashboardTileHeaderProps = {
 	actions?: ReactNode
 	/** The control that clears the selection of the tile, before the actions. */
 	clear?: ReactNode
-	/** The element where the widget puts its own controls, after the actions. */
+	/** The controls of the widget, after the actions. */
 	widget?: ReactNode
 	/** The drag grip in edit mode, or `null`. */
 	handle: ReactNode

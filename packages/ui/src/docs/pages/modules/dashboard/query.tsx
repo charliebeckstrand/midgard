@@ -57,7 +57,7 @@ const tiles = (
 			title="Revenue by region"
 			description={<FilterHint mark="bar" />}
 			ratio={16 / 9}
-			headerActionsFallback={<RevenueBarsActions by="region" />}
+			widgetActions={<RevenueBarsActions by="region" />}
 		>
 			<RevenueBars by="region" />
 		</DashboardTile>
@@ -67,7 +67,7 @@ const tiles = (
 			title="Product mix"
 			description={<FilterHint mark="slice" />}
 			ratio={16 / 9}
-			headerActionsFallback={<ProductMixActions />}
+			widgetActions={<ProductMixActions />}
 		>
 			<ProductMix />
 		</DashboardTile>
@@ -76,7 +76,7 @@ const tiles = (
 			title="Units sold"
 			minWidth={260}
 			fitContent
-			headerActionsFallback={<UnitsActions />}
+			widgetActions={<UnitsActions />}
 		>
 			<Units />
 		</DashboardTile>
@@ -86,7 +86,7 @@ const tiles = (
 			title="Monthly units"
 			minWidth={260}
 			fitContent
-			headerActionsFallback={<KpiActions value="units" />}
+			widgetActions={<KpiActions value="units" />}
 		>
 			<Kpi value="units" />
 		</DashboardTile>
@@ -96,7 +96,7 @@ const tiles = (
 			title="Monthly revenue"
 			minWidth={260}
 			fitContent
-			headerActionsFallback={<KpiActions value="revenue" />}
+			widgetActions={<KpiActions value="revenue" />}
 		>
 			<Kpi value="revenue" />
 		</DashboardTile>
@@ -109,7 +109,7 @@ const tiles = (
 					Live
 				</Badge>
 			}
-			headerActionsFallback={<TrendActions />}
+			widgetActions={<TrendActions />}
 		>
 			<Trend />
 		</DashboardTile>

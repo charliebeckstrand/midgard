@@ -1104,11 +1104,6 @@ export function ChartFrame({
 
 			{annotations}
 
-			{/* Inside a box with a header row, such as a dashboard tile, the touch menu
-			    button goes to that row. Otherwise the chart header holds it, or the
-			    corner of the chart when it draws no header. */}
-			<ChartMenuButton place="host" />
-
 			{chrome.corner}
 		</div>
 	)

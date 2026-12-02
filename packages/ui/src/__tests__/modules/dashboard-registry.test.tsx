@@ -97,12 +97,12 @@ describe('DashboardTiles', () => {
 		expect(html).toContain('Revenue whole')
 	})
 
-	it('draws the header actions fallback of the kind in the server render', () => {
+	it('draws the widget actions of the kind in the server render', () => {
 		const widgets: Readonly<Record<string, DashboardWidget>> = {
 			metric: {
 				...WIDGETS.metric,
 				render: () => <p>Chart</p>,
-				headerActionsFallback: (tile) => <button type="button">{`Menu for ${tile.id}`}</button>,
+				widgetActions: (tile) => <button type="button">{`Menu for ${tile.id}`}</button>,
 			},
 		}
 
@@ -114,18 +114,18 @@ describe('DashboardTiles', () => {
 			</DashboardWidgetProvider>,
 		)
 
-		// The widget puts its controls in the slot only after the mount.
-		expect(html).toMatch(/data-slot="header-actions-fallback".*Menu for revenue/)
+		// The header row renders before the widget, so it draws the controls itself.
+		expect(html).toMatch(/data-slot="dashboard-tile-widget-actions".*Menu for revenue/)
 	})
 
-	it('hides only the header actions fallback of a kind when it throws', () => {
+	it('hides only the widget actions of a kind when they throw', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {})
 
 		const widgets: Readonly<Record<string, DashboardWidget>> = {
 			metric: {
 				...WIDGETS.metric,
 				render: () => <p>Chart</p>,
-				headerActionsFallback: (tile) => (
+				widgetActions: (tile) => (
 					<button type="button">{(tile.options as { meta: { title: string } }).meta.title}</button>
 				),
 			},
@@ -139,7 +139,7 @@ describe('DashboardTiles', () => {
 			</DashboardWidgetProvider>,
 		)
 
-		// Saved options of an old shape fail the fallback, and the tile stays.
+		// Saved options of an old shape fail the controls, and the tile stays.
 		expect(screen.getByRole('group', { name: 'Revenue' })).toHaveTextContent('Chart')
 
 		expect(screen.queryByRole('button', { name: /Revenue/ })).toBeNull()

@@ -65,15 +65,15 @@ const tile = {
  * card keeps touch scrolling. A dragged card takes a shadow, and under forced
  * colors the solid outline of a lift.
  *
- * A widget that fails never puts its controls in the header row, so the card
- * then hides the header actions fallback. The fallback does nothing, so it
+ * A widget that fails never gives its controls their state, so the card then
+ * hides the controls of the widget in the header row. They do nothing, so they
  * must not stay beside the error.
  */
 const card = {
 	base: [
 		flex.col,
 		'relative size-full min-h-0',
-		'[&:has([data-slot=dashboard-tile-error])_[data-slot=header-actions-fallback]]:hidden',
+		'[&:has([data-slot=dashboard-tile-error])_[data-slot=dashboard-tile-widget-actions]]:hidden',
 	],
 	editable: {
 		true: ['select-none', 'outline-dashed', ...mode('outline-zinc-300', 'dark:outline-zinc-700')],

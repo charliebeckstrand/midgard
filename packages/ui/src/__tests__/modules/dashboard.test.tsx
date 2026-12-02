@@ -32,7 +32,7 @@ import { useDashboardTileId } from '../../modules/dashboard/context'
 import type { DashboardStore } from '../../modules/dashboard/engine/dashboard-store'
 import type { QueryGroup } from '../../modules/query/engine/types'
 import { ControlScope } from '../../primitives/control/context'
-import { useHeaderActions } from '../../primitives/header'
+import { useHeaderActions, useHeaderActionsValue } from '../../primitives/header'
 import {
 	allBySlot,
 	attach,
@@ -141,6 +141,28 @@ function dragNarration(): string {
 /** The press of the main mouse button, which the pointer sensor needs. */
 const PRIMARY = { isPrimary: true, button: 0 }
 
+/**
+ * A widget whose menu the header row of its tile draws, as a chart does with
+ * `ChartHeaderActions`. It gives its name to the controls, and keeps its own
+ * menu button when the header row draws none.
+ */
+function MenuWidget({ name }: { name: string }) {
+	const hosted = useHeaderActions(name)
+
+	return hosted ? <p>{name}</p> : <button type="button">{`${name} menu`}</button>
+}
+
+/** The controls of a {@link MenuWidget} in the header row. They mark the name that the widget gives. */
+function MenuActions({ name }: { name: string }) {
+	const given = useHeaderActionsValue<string>()
+
+	return (
+		<button type="button" data-given={given ?? undefined}>
+			{`${name} menu`}
+		</button>
+	)
+}
+
 describe('Dashboard', () => {
 	it('renders each tile with a layout entry on the server, at its saved cell', () => {
 		const html = renderToString(<SalesBoard />)
@@ -216,21 +238,20 @@ describe('Dashboard', () => {
 		}
 	})
 
-	it('gives the widget a slot in the header row at rest, and none in edit mode', () => {
-		function Widget({ name }: { name: string }) {
-			const host = useHeaderActions()
-
-			return host && createPortal(<button type="button">{name} menu</button>, host)
-		}
-
+	it('draws the controls of the widget in the header row at rest, and none in edit mode', () => {
 		const board = (editing: boolean) => (
 			<Dashboard aria-label="Sales" editing={editing} layout={{ defaultValue: SALES_LAYOUT }}>
-				<DashboardTile id="a" title="Revenue" ratio={16 / 9}>
-					<Widget name="Revenue" />
+				<DashboardTile
+					id="a"
+					title="Revenue"
+					ratio={16 / 9}
+					widgetActions={<MenuActions name="Revenue" />}
+				>
+					<MenuWidget name="Revenue" />
 				</DashboardTile>
 
-				<DashboardTile id="c">
-					<Widget name="Untitled" />
+				<DashboardTile id="c" widgetActions={<MenuActions name="Untitled" />}>
+					<MenuWidget name="Untitled" />
 				</DashboardTile>
 			</Dashboard>
 		)
@@ -239,88 +260,86 @@ describe('Dashboard', () => {
 
 		const [header] = allBySlot(container, 'card-header')
 
+		// The widget gives its state to the controls, and draws no copy of its own.
 		expect(
 			within(header as HTMLElement).getByRole('button', { name: 'Revenue menu' }),
-		).toBeInTheDocument()
+		).toHaveAttribute('data-given', 'Revenue')
 
-		// A tile with no header row has no slot.
-		expect(screen.queryByRole('button', { name: 'Untitled menu' })).toBeNull()
+		expect(screen.getAllByRole('button', { name: 'Revenue menu' })).toHaveLength(1)
+
+		// A tile with no header row draws no controls, so the widget keeps its own.
+		expect(screen.getByRole('button', { name: 'Untitled menu' })).not.toHaveAttribute('data-given')
 
 		rerender(board(true))
 
-		expect(screen.queryByRole('button', { name: 'Revenue menu' })).toBeNull()
+		expect(bySlot(header as HTMLElement, 'dashboard-tile-widget-actions')).toBeNull()
+
+		expect(screen.getByRole('button', { name: 'Revenue menu' })).not.toHaveAttribute('data-given')
 	})
 
-	it('draws the header actions fallback in the slot of the server render', () => {
+	it('draws the controls of the widget in the header row of the server render', () => {
 		const container = attach(
 			serverMarkup(
 				<Dashboard aria-label="Sales" layout={{ defaultValue: SALES_LAYOUT }}>
-					<DashboardTile
-						id="a"
-						title="Revenue"
-						headerActionsFallback={<button type="button">Revenue menu</button>}
-					>
-						<p>Chart</p>
+					<DashboardTile id="a" title="Revenue" widgetActions={<MenuActions name="Revenue" />}>
+						<MenuWidget name="Revenue" />
 					</DashboardTile>
 				</Dashboard>,
 			),
 		)
 
-		const slot = bySlot(container, 'header-actions')
+		const [header] = allBySlot(container, 'card-header')
 
-		// The widget puts its controls in the slot only after the mount.
+		// The header row renders before the widget, so it draws the controls itself.
 		expect(
-			within(slot as HTMLElement).getByRole('button', { name: 'Revenue menu' }),
+			within(header as HTMLElement).getByRole('button', { name: 'Revenue menu' }),
 		).toBeInTheDocument()
+
+		expect(within(container).getAllByRole('button', { name: 'Revenue menu' })).toHaveLength(1)
 	})
 
-	it('gives the header actions fallback the scope of its tile', () => {
-		// The fallback reads the data of the widget, so it reads the same tile.
+	it('gives the controls of the widget the scope of its tile', () => {
+		// The controls read the data of the widget, so they read the same tile.
 		function TileName() {
-			return <span>{`Fallback of ${useDashboardTileId()}`}</span>
+			return <span>{`Controls of ${useDashboardTileId()}`}</span>
 		}
 
 		const html = renderToString(
 			<Dashboard aria-label="Sales" layout={{ defaultValue: SALES_LAYOUT }}>
-				<DashboardTile id="a" title="Revenue" headerActionsFallback={<TileName />}>
+				<DashboardTile id="a" title="Revenue" widgetActions={<TileName />}>
 					<p>Chart</p>
 				</DashboardTile>
 			</Dashboard>,
 		)
 
-		expect(html).toContain('Fallback of a')
+		expect(html).toContain('Controls of a')
 	})
 
 	it('keeps the expanded copy of the widget out of the header row of the tile', () => {
-		function Widget() {
-			const host = useHeaderActions()
-
-			return host ? createPortal(<button type="button">Menu</button>, host) : <span>Inline</span>
-		}
-
 		renderUI(
 			<Dashboard aria-label="Sales" layout={{ defaultValue: SALES_LAYOUT }}>
-				<DashboardTile id="a" title="Revenue" expandable>
-					<Widget />
+				<DashboardTile
+					id="a"
+					title="Revenue"
+					expandable
+					widgetActions={<MenuActions name="Revenue" />}
+				>
+					<MenuWidget name="Revenue" />
 				</DashboardTile>
 			</Dashboard>,
 		)
 
 		fireEvent.click(screen.getByRole('button', { name: 'Expand Revenue' }))
 
-		// The tile keeps one control in its header row, and the copy in the dialog keeps its own.
-		expect(screen.getAllByRole('button', { name: 'Menu' })).toHaveLength(1)
+		// The tile keeps its controls in its header row, and the copy in the dialog keeps its own.
+		expect(screen.getAllByRole('button', { name: 'Revenue menu' })).toHaveLength(2)
 
-		expect(within(screen.getByRole('dialog')).getByText('Inline')).toBeInTheDocument()
+		expect(
+			within(screen.getByRole('dialog')).getByRole('button', { name: 'Revenue menu' }),
+		).toBeInTheDocument()
 	})
 
 	it('puts the expand control after the controls of the widget, at the far end of the row', () => {
-		function Widget() {
-			const host = useHeaderActions()
-
-			return host && createPortal(<button type="button">Menu</button>, host)
-		}
-
 		const { container } = renderUI(
 			<Dashboard aria-label="Sales" layout={{ defaultValue: SALES_LAYOUT }}>
 				<DashboardTile
@@ -328,8 +347,9 @@ describe('Dashboard', () => {
 					title="Revenue"
 					expandable
 					actions={<button type="button">Filter</button>}
+					widgetActions={<MenuActions name="Revenue" />}
 				>
-					<Widget />
+					<MenuWidget name="Revenue" />
 				</DashboardTile>
 			</Dashboard>,
 		)
@@ -341,7 +361,7 @@ describe('Dashboard', () => {
 			.getAllByRole('button')
 			.map((button) => button.getAttribute('aria-label') ?? button.textContent)
 
-		expect(names).toEqual(['Filter', 'Menu', 'Expand Revenue'])
+		expect(names).toEqual(['Filter', 'Revenue menu', 'Expand Revenue'])
 	})
 
 	it('keeps the hit area of each header button to its own width', () => {

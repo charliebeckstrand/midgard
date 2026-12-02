@@ -13,7 +13,7 @@ export type ChartMenuDefaultKey =
 
 /**
  * The keys of the default items of the chart menu, in menu order. The chart
- * menu builds its default items from this list. `ChartHeaderActionsFallback`
+ * menu builds its default items from this list. `ChartHeaderActions`
  * reads the same list, so it draws the buttons of the menu that the chart has.
  *
  * @param fullscreen - The chart has a copy for the fullscreen dialog.
@@ -73,7 +73,7 @@ export type ChartHeaderRow = {
 
 /**
  * The buttons that a chart puts in the header row of a box, from the entries of
- * its menu. The chart and `ChartHeaderActionsFallback` read this one rule. The
+ * its menu. The chart and `ChartHeaderActions` read this one rule. The
  * menu button shows when `button` is on and the menu has an entry.
  *
  * @internal

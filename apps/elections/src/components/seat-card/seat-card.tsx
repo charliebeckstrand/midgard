@@ -2,9 +2,9 @@
 
 import { Card } from 'ui/card'
 import { Link } from 'ui/link'
-import { ChartHeaderActionsFallback, SeatChart } from 'ui/modules/chart'
+import { ChartHeaderActions, SeatChart } from 'ui/modules/chart'
 import { Odometer } from 'ui/odometer'
-import { HeaderActions, HeaderActionsSlot } from 'ui/primitives/header'
+import { HeaderActions } from 'ui/primitives/header'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import type { Contest } from '../../elections/registry'
@@ -70,12 +70,9 @@ export function SeatCard({ contest, parties, href }: SeatCardProps) {
 							{contest.plural}
 						</Link>
 
-						{/* The chart puts its View data and menu buttons here, side by side. The
-						    fallback draws them in the server render, before the chart mounts. */}
+						{/* The View data and menu buttons of the chart, side by side. */}
 						<Flex gap="xs" align="center">
-							<HeaderActionsSlot>
-								<ChartHeaderActionsFallback chart={chart} />
-							</HeaderActionsSlot>
+							<ChartHeaderActions chart={chart} />
 						</Flex>
 					</Flex>
 

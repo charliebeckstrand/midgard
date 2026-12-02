@@ -60,7 +60,7 @@ import {
 const widgets: Readonly<Record<string, DashboardWidget>> = {
 	kpi: {
 		render: (tile) => <Kpi {...(tile.options as KpiProps)} />,
-		headerActionsFallback: (tile) => <KpiActions {...(tile.options as KpiProps)} />,
+		widgetActions: (tile) => <KpiActions {...(tile.options as KpiProps)} />,
 		minWidth: 260,
 		fitContent: true,
 		defaultSize: { w: 8, h: 20 },
@@ -68,7 +68,7 @@ const widgets: Readonly<Record<string, DashboardWidget>> = {
 	},
 	units: {
 		render: () => <Units />,
-		headerActionsFallback: () => <UnitsActions />,
+		widgetActions: () => <UnitsActions />,
 		minWidth: 260,
 		fitContent: true,
 		defaultSize: { w: 8, h: 20 },
@@ -76,19 +76,19 @@ const widgets: Readonly<Record<string, DashboardWidget>> = {
 	},
 	bars: {
 		render: (tile) => <RevenueBars {...(tile.options as RevenueBarsProps)} />,
-		headerActionsFallback: (tile) => <RevenueBarsActions {...(tile.options as RevenueBarsProps)} />,
+		widgetActions: (tile) => <RevenueBarsActions {...(tile.options as RevenueBarsProps)} />,
 		ratio: 16 / 9,
 		defaultSize: { w: 12 },
 	},
 	mix: {
 		render: () => <ProductMix />,
-		headerActionsFallback: () => <ProductMixActions />,
+		widgetActions: () => <ProductMixActions />,
 		ratio: 16 / 9,
 		defaultSize: { w: 12 },
 	},
 	trend: {
 		render: () => <Trend />,
-		headerActionsFallback: () => <TrendActions />,
+		widgetActions: () => <TrendActions />,
 		defaultSize: { w: 24, h: 36 },
 		minSize: { h: 20 },
 	},

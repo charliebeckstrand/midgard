@@ -2,14 +2,18 @@
 
 import { EllipsisVertical, Table2 } from 'lucide-react'
 import type { ComponentProps, ReactElement, ReactNode } from 'react'
+import { ContextMenuList } from '../../../components/context-menu'
 import { IconButton } from '../../../components/icon-button'
+import { Menu, MenuContent, MenuTrigger } from '../../../components/menu'
 import { cn } from '../../../core/cn'
 import { dataAttr } from '../../../core/data-attr'
+import { useHeaderActionsValue } from '../../../primitives/header/use-header-actions'
 import { useIntl } from '../../../primitives/intl/context'
 import { noop } from '../../../utilities/noop'
 import type { ChartContextMenuOptions } from './chart-context-menu'
 import { chartHeaderRow, chartMenuDefaultKeys, chartMenuEntries } from './chart-menu-entries'
 import { chartMenuName, chartMessages } from './chart-messages'
+import type { ChartMenu } from './context'
 import { resolveChartContextMenu } from './use-chart-menu-shown'
 
 /** Props for {@link ChartViewDataButton}. @internal */
@@ -21,9 +25,8 @@ type ChartViewDataButtonProps = {
 }
 
 /**
- * The View data button of a chart in the header row of a box. The chart and
- * {@link ChartHeaderActionsFallback} draw it with this one markup, so the two
- * have the same size.
+ * The View data button of a chart in the header row of a box, which
+ * {@link ChartHeaderActions} draws.
  *
  * @internal
  */
@@ -95,6 +98,36 @@ export function ChartMenuTriggerButton({ name, ...props }: ChartMenuTriggerButto
 	return <IconButton {...props} aria-label={chartMenuName(intl, name)} icon={EllipsisVertical} />
 }
 
+/** Props for {@link ChartMenuPopover}. @internal */
+type ChartMenuPopoverProps = {
+	/** Where the button sits. See `ChartMenuButton`. */
+	place: 'host' | 'header' | 'corner'
+	/** The menu that the button opens. */
+	menu: ChartMenu
+}
+
+/**
+ * The touch menu button of a chart and the menu that it opens. The chart and
+ * {@link ChartHeaderActions} draw it with this one markup.
+ *
+ * @internal
+ */
+export function ChartMenuPopover({ place, menu }: ChartMenuPopoverProps) {
+	return (
+		<ChartMenuButtonBox place={place}>
+			<Menu placement="bottom-end" capped={menu.capped}>
+				<MenuTrigger>
+					<ChartMenuTriggerButton name={menu.name} />
+				</MenuTrigger>
+
+				<MenuContent>
+					<ContextMenuList entries={menu.entries} />
+				</MenuContent>
+			</Menu>
+		</ChartMenuButtonBox>
+	)
+}
+
 /** The props of a chart that decide its buttons in the header row. @internal */
 type ChartHeaderProps = {
 	title?: string
@@ -129,40 +162,34 @@ function chartHasReadout({ data, series, groups }: ChartHeaderProps): boolean {
 	return data.length > 0 && series.length > 0
 }
 
-/**
- * Props for {@link ChartHeaderActionsFallback}. The `<span>` that holds the
- * buttons takes the rest.
- */
-export type ChartHeaderActionsFallbackProps = Omit<ComponentProps<'span'>, 'children'> & {
+/** Props for {@link ChartHeaderActions}. The `<span>` that holds the buttons takes the rest. */
+export type ChartHeaderActionsProps = Omit<ComponentProps<'span'>, 'children'> & {
 	/**
 	 * The chart element that the box renders. Give the same element, so the
-	 * buttons come from the props of the chart: its `title`, its `contextMenu`,
-	 * and whether it has data.
+	 * buttons come from the props of the chart before it mounts: its `title`,
+	 * its `contextMenu`, and whether it has data.
 	 */
 	chart: ReactElement<ChartHeaderProps>
 }
 
 /**
- * The buttons that a chart puts in the header row of a box, drawn before the
- * mount. Put it in the {@link HeaderActionsSlot} of the box.
+ * The buttons that a chart puts in the header row of a box: View data, and the
+ * touch menu button when the chart turns it on. Put it in the header row of a
+ * `slotted` {@link HeaderActions}, and render the same chart in the box.
  *
  * @remarks
- * The chart puts its buttons in the header row with a portal, and the portal
- * needs the element of the slot, which comes only after the mount. The server
- * render thus has no buttons, and they come in at hydration. The header row
- * renders before the chart, so the chart cannot tell the server render what to
- * draw. The box tells it instead: it gives this component the chart element
- * that it renders. This component reads the props of the chart with the rules
- * of the chart, and draws the same buttons with the same markup. They have the
- * same size and place. They do nothing, and they are `inert`. The slot shows
- * them until the chart puts its own buttons in it, in the same frame.
+ * The header row renders before the chart, so it cannot learn the buttons from
+ * the chart. This component draws them from the props of the chart element,
+ * with the rules of the chart menu, so the server render has them. After the
+ * mount, the chart gives the header row the state of its menu, and the same
+ * buttons act on it. Nothing swaps, so the row does not change at hydration.
+ * The chart in a `slotted` box draws no copy of the buttons.
  *
  * The buttons come from the same rules as the menu of the chart: its default
  * items, its custom `items`, `defaultItems`, and `button`. A chart with no data
  * has no View data button. A scatter chart or a bubble chart with rows but no
- * row where the x and the y are numbers is the one exception: this component
- * draws the button until the mount. At the mount the chart puts its row in the
- * slot also when the row is empty, so the fallback hides.
+ * row where the x and the y are numbers is the one exception: the button shows
+ * until the mount, and then goes, because the chart has no readout.
  *
  * @example
  * ```tsx
@@ -171,60 +198,66 @@ export type ChartHeaderActionsFallbackProps = Omit<ComponentProps<'span'>, 'chil
  * <HeaderActions slotted>
  *   <header>
  *     {title}
- *     <HeaderActionsSlot>
- *       <ChartHeaderActionsFallback chart={chart} />
- *     </HeaderActionsSlot>
+ *     <ChartHeaderActions chart={chart} />
  *   </header>
  *
  *   {chart}
  * </HeaderActions>
  * ```
  */
-export function ChartHeaderActionsFallback({
-	chart,
-	className,
-	...props
-}: ChartHeaderActionsFallbackProps) {
-	const { title } = chart.props
+export function ChartHeaderActions({ chart, className, ...props }: ChartHeaderActionsProps) {
+	const given = useHeaderActionsValue<ChartMenu>()
 
-	const contextMenu = resolveChartContextMenu(chart.props.contextMenu)
+	const menu = given ?? chartMenuFromProps(chart.props)
 
-	// The one name of the menu, its button, and the data dialog (`ChartContextMenu`).
-	const name = title ?? chart.props['aria-label']
+	if (!menu) return null
+
+	const { viewData, menu: button, ownFullscreen } = chartHeaderRow(menu.entries, menu.button)
+
+	if (!viewData && !button) return null
+
+	return (
+		<span
+			{...props}
+			data-slot="chart-header-actions"
+			data-own-fullscreen={dataAttr(ownFullscreen)}
+			className={cn('contents', className)}
+		>
+			{viewData && (
+				<ChartViewDataButton
+					name={menu.name}
+					disabled={viewData.disabled}
+					onClick={viewData.onAction}
+				/>
+			)}
+
+			{button && <ChartMenuPopover place="host" menu={menu} />}
+		</span>
+	)
+}
+
+/**
+ * The menu of a chart from the props of its element, before the chart mounts.
+ * The default items are stand-ins: the chart gives the menu a fullscreen copy,
+ * and it has the View data item only with a readout. The custom items and
+ * `button` then decide the row as they do for the chart.
+ */
+function chartMenuFromProps(props: ChartHeaderProps): ChartMenu | null {
+	const contextMenu = resolveChartContextMenu(props.contextMenu)
 
 	if (!contextMenu) return null
 
-	// The rules of the chart menu, with stand-in default items: the chart gives
-	// the menu a fullscreen copy, and it has the View data item only with a
-	// readout. The custom items and `button` then decide the row as they do for
-	// the chart.
-	const defaults = chartMenuDefaultKeys(true, chartHasReadout(chart.props)).map((key) => ({
+	const defaults = chartMenuDefaultKeys(true, chartHasReadout(props)).map((key) => ({
 		key,
 		label: key,
 		onAction: noop,
 	}))
 
-	const { viewData, menu, ownFullscreen } = chartHeaderRow(
-		chartMenuEntries(contextMenu, defaults),
-		contextMenu.button,
-	)
-
-	if (!viewData && !menu) return null
-
-	return (
-		<span
-			{...props}
-			inert
-			data-own-fullscreen={dataAttr(ownFullscreen)}
-			className={cn('contents', className)}
-		>
-			{viewData && <ChartViewDataButton name={name} disabled={viewData.disabled} />}
-
-			{menu && (
-				<ChartMenuButtonBox place="host">
-					<ChartMenuTriggerButton name={name} />
-				</ChartMenuButtonBox>
-			)}
-		</span>
-	)
+	return {
+		entries: chartMenuEntries(contextMenu, defaults),
+		button: contextMenu.button ?? false,
+		capped: contextMenu.capped,
+		// The one name of the menu, its button, and the data dialog (`ChartContextMenu`).
+		name: props.title ?? props['aria-label'],
+	}
 }

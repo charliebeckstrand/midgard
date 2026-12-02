@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { BarChart, ChartHeaderActionsFallback, DonutChart, LineChart } from 'ui/modules/chart'
+import { BarChart, ChartHeaderActions, DonutChart, LineChart } from 'ui/modules/chart'
 import { type DashboardScope, useDashboardRows, useDashboardScope } from 'ui/modules/dashboard'
 import { Grid, type GridColumn } from 'ui/modules/grid'
 import { useIntl } from 'ui/primitives/intl'
@@ -30,9 +30,9 @@ export function FilterHint({ mark }: { mark: 'bar' | 'slice' }) {
 export type RevenueBarsProps = { by: 'region' | 'product' }
 
 // Each chart widget draws its chart with one function. Its `Actions` component
-// gives the same chart to `ChartHeaderActionsFallback`, which the tile shows in
-// its header row until the chart puts its own buttons there. The fallback thus
-// reads the same data, and a chart with no rows draws no View data button.
+// gives the same chart to `ChartHeaderActions`, which draws the buttons of the
+// chart in the header row of the tile. The buttons thus read the same data, and
+// a chart with no rows draws no View data button.
 
 function revenueBarsChart(
 	by: RevenueBarsProps['by'],
@@ -56,7 +56,7 @@ export function RevenueBars({ by }: RevenueBarsProps) {
 
 export function RevenueBarsActions({ by }: RevenueBarsProps) {
 	return (
-		<ChartHeaderActionsFallback
+		<ChartHeaderActions
 			chart={revenueBarsChart(by, useDashboardRows(sales), useDashboardScope())}
 		/>
 	)
@@ -82,9 +82,7 @@ export function ProductMix() {
 
 export function ProductMixActions() {
 	return (
-		<ChartHeaderActionsFallback
-			chart={productMixChart(useDashboardRows(sales), useDashboardScope())}
-		/>
+		<ChartHeaderActions chart={productMixChart(useDashboardRows(sales), useDashboardScope())} />
 	)
 }
 
@@ -131,7 +129,7 @@ function unitsChart(rows: readonly Sale[]) {
 }
 
 export function UnitsActions() {
-	return <ChartHeaderActionsFallback chart={unitsChart(useDashboardRows(sales))} />
+	return <ChartHeaderActions chart={unitsChart(useDashboardRows(sales))} />
 }
 
 function trendChart(rows: readonly Sale[]) {
@@ -149,7 +147,7 @@ export function Trend() {
 }
 
 export function TrendActions() {
-	return <ChartHeaderActionsFallback chart={trendChart(useDashboardRows(sales))} />
+	return <ChartHeaderActions chart={trendChart(useDashboardRows(sales))} />
 }
 
 export type KpiProps = { value: 'revenue' | 'units' }
@@ -169,7 +167,7 @@ function kpiChart(value: KpiProps['value'], rows: readonly Sale[]) {
 }
 
 export function KpiActions({ value }: KpiProps) {
-	return <ChartHeaderActionsFallback chart={kpiChart(value, useDashboardRows(sales))} />
+	return <ChartHeaderActions chart={kpiChart(value, useDashboardRows(sales))} />
 }
 
 export function Kpi({ value }: KpiProps) {
