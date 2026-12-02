@@ -1128,7 +1128,8 @@ function ChartFigure({
 	// The plot-and-legend arrangement, filling the height the header leaves. A side
 	// rail bands beside the plot in a row once the container has room (`@sm`, the
 	// rail's engage width): below that it stacks under the plot at full width, and
-	// a left rail reverses the row rather than moving in the DOM. A stacked legend
+	// a left rail reverses the row rather than moving in the DOM. A `beside` rail
+	// keeps the row at each width. A stacked legend
 	// bands above or below in the figure's own column, so the wrapper takes no box
 	// (`contents`). Either way the `flex-1` plot draws into the ratio's remainder,
 	// so the whole figure still holds the ratio. The wrapper and the plot's slot in
