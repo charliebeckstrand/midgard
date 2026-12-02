@@ -105,8 +105,9 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * through `className`. In a host with no height, the viewer takes its height from the
 	 * page's aspect ratio, as under `'page'`.
 	 *
-	 * @remarks A flex item does not shrink below the height of its content, which is the page
-	 * height here. Thus a flex item that holds the viewer needs `min-h-0` to fill its track.
+	 * @remarks A flex or grid item does not shrink below the height of its content, which is
+	 * the page height here. Thus a flex or grid item that holds the viewer needs `min-h-0` to
+	 * fill its track.
 	 * @defaultValue 'page'
 	 */
 	fit?: PdfViewerFit
