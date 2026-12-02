@@ -54,7 +54,7 @@ function files(dir: string, keep: (file: string) => boolean): string[] {
 	return found
 }
 
-/** The root Markdown, the workflows, the agent files, the rules, the apps, and the packages. */
+/** The root Markdown, the workflows, the Markdown of `.claude`, the agent files, the rules, the apps, and the packages. */
 function scannedFiles(): string[] {
 	const root = readdirSync(workspaceRoot)
 		.filter((name) => name.endsWith('.md'))
@@ -65,6 +65,9 @@ function scannedFiles(): string[] {
 	return [
 		...root,
 		...files(join(workspaceRoot, '.github', 'workflows'), isSource),
+		...readdirSync(join(workspaceRoot, '.claude'))
+			.filter((name) => name.endsWith('.md'))
+			.map((name) => join(workspaceRoot, '.claude', name)),
 		...['agents', 'commands', 'rules', 'skills'].flatMap((dir) =>
 			files(join(workspaceRoot, '.claude', dir), isSource),
 		),

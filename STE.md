@@ -109,7 +109,7 @@ The cadence rules govern the spacing and the shape of statements.
 STE rules 3, 6, and 10 are gated.
 [`controlled-language-boundary.test.ts`](packages/ui/src/__tests__/boundary/controlled-language-boundary.test.ts) in `ui` reads the comments of the `ui` source tree and the curated surface docs.
 The test of the same name in [`packages/shared/src/__tests__/workspace`](packages/shared/src/__tests__/workspace) reads the rule documents and the rest of the repository.
-The rule documents are the three at the repository root and the section files in `.claude/rules/conventions/`.
+The rule documents are the three at the repository root, `.claude/review.md`, and the section files in `.claude/rules/conventions/`.
 Cadence rule 5 is gated in the same places and in every Markdown file of the `ui` package: an em-dash aside fails the run.
 The rule is also gated in the comments, test titles, and failure messages of the `ui` test trees, benchmark trees, scripts, and configs.
 Outside `ui`, the rule is gated in the comments, test titles, failure messages, and Markdown of the apps, `auth`, and `shared`.

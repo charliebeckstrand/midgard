@@ -121,6 +121,101 @@ describe('pie chart side legend (real browser)', () => {
 		expect(label.scrollWidth).toBeGreaterThan(label.clientWidth)
 	})
 
+	it('sits next to the pie, and centers with it in a wide chart', async () => {
+		const { container } = renderUI(
+			<div style={{ width: 800 }}>
+				<DonutChart
+					aria-label="Revenue by product"
+					data={PRODUCTS}
+					series={SERIES}
+					legend="right"
+				/>
+			</div>,
+		)
+
+		const figure = getSlot(container, 'chart-figure')
+
+		const plot = getSlot(container, 'chart-plot')
+
+		const panel = getSlot(container, 'chart-legend-panel')
+
+		await waitFor(() => expect(plot.getBoundingClientRect().width).toBeGreaterThan(0))
+
+		const box = figure.getBoundingClientRect()
+
+		// The chart takes the ratio of a cartesian chart, and the pie a square in it.
+		expect(box.height).toBeNear(box.width * (9 / 16), PIXEL)
+
+		expect(plot.getBoundingClientRect().width).toBeNear(box.height, PIXEL)
+
+		// The panel sits next to the plot, and the two center in the figure.
+		const start = plot.getBoundingClientRect().left - box.left
+
+		const end = box.right - panel.getBoundingClientRect().right
+
+		expect(start).toBeNear(end, PIXEL)
+
+		expect(start).toBeGreaterThan(100)
+	})
+
+	it.each([
+		{ name: 'its own fit', aspectRatio: undefined },
+		{ name: 'a ratio', aspectRatio: '16/9' as const },
+	])('keeps the callouts of a pie with a side legend and $name', async ({ aspectRatio }) => {
+		const { container } = renderUI(
+			<div style={{ width: 800 }}>
+				<PieChart
+					aria-label="Revenue by product"
+					data={PRODUCTS}
+					series={SERIES}
+					legend="right"
+					labels={{ callouts: true }}
+					aspectRatio={aspectRatio}
+				/>
+			</div>,
+		)
+
+		await waitFor(() => expect(allBySlot(container, 'chart-callout-label')).toHaveLength(3))
+	})
+
+	it('opens a second column before it folds a switch into a chip', async () => {
+		const { container } = renderUI(
+			<div style={{ width: 640, height: 110, display: 'flex', flexDirection: 'column' }}>
+				<PieChart
+					aria-label="Traffic by source"
+					data={SOURCES.slice(0, 6)}
+					series={[{ xKey: 'source', yKey: 'visits' }]}
+					legend="right"
+					className="min-h-0"
+				/>
+			</div>,
+		)
+
+		const panel = getSlot(container, 'chart-legend-panel')
+
+		await waitFor(() => {
+			const lefts = new Set(
+				allBySlot(panel, 'chart-legend-item').map((item) =>
+					Math.round(item.getBoundingClientRect().left),
+				),
+			)
+
+			expect(lefts.size).toBe(2)
+		})
+
+		expect(allBySlot(panel, 'chart-legend-item')).toHaveLength(6)
+
+		expect(container.querySelector('[data-slot="chart-legend-more"]')).toBeNull()
+
+		for (const item of allBySlot(panel, 'chart-legend-item')) {
+			expect(panel).toContainBox(item, { tolerance: PIXEL })
+
+			const label = present(item.querySelector('.truncate'), 'the label of a switch')
+
+			expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth)
+		}
+	})
+
 	it('adds no height, and folds the switches that do not fit into a chip', async () => {
 		const { container } = renderUI(
 			<div style={{ width: 300, height: 100, display: 'flex', flexDirection: 'column' }}>
@@ -157,6 +252,13 @@ describe('pie chart side legend (real browser)', () => {
 		}
 
 		expect(more).toHaveTextContent(`+${SOURCES.length - shown.length}`)
+
+		// The panel takes the width of the columns that show, so no name truncates.
+		for (const control of shown) {
+			const label = present(control.querySelector('.truncate'), 'the label of a switch')
+
+			expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth)
+		}
 
 		// The chip opens the rest, each with its share.
 		await userEvent.click(more)
