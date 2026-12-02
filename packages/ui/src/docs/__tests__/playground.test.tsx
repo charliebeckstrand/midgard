@@ -4,6 +4,7 @@ import { attach } from '../../__tests__/helpers/attach.ts'
 import { deferred } from '../../__tests__/helpers/deferred.ts'
 import { hydrate, serverMarkup } from '../../__tests__/helpers/hydrate.tsx'
 import { getSlot } from '../../__tests__/helpers/slot-queries.ts'
+import { stubIdle } from '../../__tests__/helpers/stub-idle.ts'
 import { highlight } from '../../__tests__/mocks/shiki.ts'
 import { writeRootDensity } from '../../core/density/steps.ts'
 import { ExamplePlayground } from '../kit/example/example-playground.tsx'
@@ -531,6 +532,11 @@ describe('ExampleState', () => {
 				],
 			},
 		}
+
+		// "Show code" loads its code module in idle time. The case is not about
+		// that load, and the load can land after the last act of the case, when
+		// no earlier case of the file loaded the module. Thus no idle callback runs.
+		stubIdle()
 
 		const element = <ExamplePlayground of={ThingPlayground} api={api} />
 
