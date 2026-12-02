@@ -1,30 +1,26 @@
 name: Re-run failed jobs
+run-name: 'Re-run failed jobs of #${{ github.event.client_payload.pr }}'
 
-# A comment that starts with `/rerun-failed` on a pull request re-runs the
-# failed jobs of the head commit of that pull request. A Claude session cannot
-# re-run a job itself: the token of the Claude GitHub app has no write
-# permission on Actions, so the API refuses it with a 403. The session can
-# write a comment, and the job token of this workflow has that permission.
+# A `rerun-failed` repository dispatch re-runs the failed jobs of the head
+# commit of a pull request. A Claude session cannot re-run a job itself: the
+# token of the Claude GitHub app has no write permission on Actions, so the API
+# refuses it with a 403. The token can send a repository dispatch, and the job
+# token of this workflow has the permission to re-run a job. Send the dispatch
+# with the number of the pull request:
 #
-# A Claude session writes its comments as the owner of the repository, through
-# the Claude GitHub app. Thus the `if` of the job lets only the owner start a
-# run. A comment that the job token writes starts no run.
+#   gh api -X POST repos/{owner}/{repo}/dispatches \
+#     -f event_type=rerun-failed -F 'client_payload[pr]=<number>'
+#
+# Only a token with write access to the repository can send a dispatch, so a
+# fork cannot start a run. The job checks out no code.
 on:
-  # zizmor flags `issue_comment` as a dangerous trigger. The job checks out no
-  # code and reads no text of the pull request, and only the owner can start
-  # it. The job token can only re-run jobs and read the pull request.
-  issue_comment: # zizmor: ignore[dangerous-triggers]
-    types: [created]
+  repository_dispatch:
+    types: [rerun-failed]
 
 permissions: {}
 
 jobs:
   rerun:
-    if: >-
-      github.event.issue.pull_request
-      && github.event.issue.state == 'open'
-      && startsWith(github.event.comment.body, '/rerun-failed')
-      && github.event.comment.author_association == 'OWNER'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -35,6 +31,12 @@ jobs:
       # older than the newest run of its workflow is out of date, so the step
       # does not re-run it.
       - run: |
+          case "$PR" in
+            '' | *[!0-9]*)
+              echo "::error::The dispatch gives no pull request number in client_payload.pr."
+              exit 1
+              ;;
+          esac
           sha=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
           runs=$(gh api "repos/$REPO/actions/runs?head_sha=$sha&per_page=100" \
             --jq '.workflow_runs | group_by(.workflow_id) | map(max_by(.run_number)) | .[] | select(.conclusion == "failure") | .id')
@@ -55,5 +57,5 @@ jobs:
           exit "$status"
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.issue.number }}
+          PR: ${{ github.event.client_payload.pr }}
           REPO: ${{ github.repository }}

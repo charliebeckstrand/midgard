@@ -109,5 +109,6 @@ Merge the base branch in.
 Never create, change, or delete an App Platform app by hand.
 Each deployment applies `.do/app.yaml` again and removes a change by hand.
 
-4.7 When a CI job fails on a flake that the change does not cause, write the comment `/rerun-failed` on the pull request.
-Your token cannot re-run a job, and the `Re-run failed jobs` workflow re-runs it ([`.github/workflows/README.md`](.github/workflows/README.md)).
+4.7 When a CI job fails on a flake that the change does not cause, send a `rerun-failed` repository dispatch with the number of the pull request.
+Your token cannot re-run a job, and the `Re-run failed jobs` workflow re-runs it.
+[`rerun-failed.yml`](.github/workflows/rerun-failed.yml) gives the command.
