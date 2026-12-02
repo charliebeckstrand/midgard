@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { DonutChart } from '../../../modules/chart/donut-chart'
+import { SPARK_WIDTH } from '../../../modules/chart/engine/chart-tier'
 import { PieChart } from '../../../modules/chart/pie-chart'
 import { allBySlot, getSlot, present, renderUI, screen, waitFor } from '../../helpers'
 import { PIXEL } from '../../helpers/geometry/tolerance'
@@ -56,6 +57,30 @@ describe('pie chart side legend (real browser)', () => {
 
 		// The panel is no wider than 40% of the 300px container.
 		expect(panel.getBoundingClientRect().width).toBeLessThanOrEqual(120 + PIXEL)
+
+		expect(allBySlot(container, 'chart-legend-item')).toHaveLength(3)
+	})
+
+	it('leaves the plot the spark width, so the legend stays', async () => {
+		// Without the cap, the panel would leave this plot under the spark width.
+		// The plot would then strip to a sparkline and drop the legend, and widen
+		// and frame again, with no end.
+		const { container } = renderUI(
+			<PieChart
+				aria-label="Revenue by product"
+				data={PRODUCTS}
+				series={SERIES}
+				width={240}
+				height={160}
+				legend="right"
+			/>,
+		)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		await waitFor(() => expect(plot.getBoundingClientRect().width).toBeGreaterThan(0))
+
+		expect(plot.getBoundingClientRect().width).toBeGreaterThanOrEqual(SPARK_WIDTH - PIXEL)
 
 		expect(allBySlot(container, 'chart-legend-item')).toHaveLength(3)
 	})

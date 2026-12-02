@@ -542,7 +542,8 @@ export type ChartLegendProps = {
 	/**
 	 * With `panel`, the panel stays beside the plot at each width
 	 * (`legendBeside` of the frame). It takes the width of its widest entry, up to
-	 * `min(16rem, 40cqw)`, and a longer name truncates. It takes the height of
+	 * `min(16rem, 40cqw)`, and a longer name truncates. It always leaves the plot
+	 * the spark width, so the legend cannot strip the plot to a sparkline. It takes the height of
 	 * the plot and adds none: the switches that do not fit fold into a `+N`
 	 * chip, which opens the rest as a popover switchboard. It holds the series
 	 * alone, with no References section.
@@ -1156,7 +1157,8 @@ type ChartLegendColumnProps = {
 /**
  * The panel of a `beside` legend. The ghost is in the flow with no height, so
  * the panel takes the width of the widest switch, up to its maximum, and no
- * height of its own. The row stretches the panel to the height of the plot.
+ * height of its own. The maximum always leaves the plot wide enough to keep
+ * its chrome. The row stretches the panel to the height of the plot.
  * The switches that fit sit over the panel, out of the flow, centered on the
  * block axis, and the fit cuts the rest into the `+N` chip. Thus the legend
  * never makes the chart taller. The server markup shows each switch, and the
@@ -1169,7 +1171,11 @@ function ChartLegendColumn({ rootProps, ghostRef, ghost, children }: ChartLegend
 		<div
 			data-slot="chart-legend-panel"
 			className={cn(
-				'relative min-w-0 max-w-[min(16rem,40cqw)] shrink-0 self-stretch',
+				// The panel leaves the plot the spark width (`SPARK_WIDTH`, 160px) and
+				// the gap of the row (8px). A narrower plot would strip to a sparkline,
+				// which drops the legend, and the plot would then widen and frame again:
+				// a loop with no end. The cap is a function of the container alone.
+				'relative min-w-0 max-w-[min(16rem,40cqw,calc(100cqw-168px))] shrink-0 self-stretch',
 				'[--touch-target-gap-x:0px] [--touch-target-gap-y:0px]',
 			)}
 		>
