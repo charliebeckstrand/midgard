@@ -88,7 +88,7 @@ For a refactor, also compare the docs app with main.
 The [`attest`](.claude/skills/attest/SKILL.md) skill gives the procedure and its scripts.
 
 3.10 Before you open a pull request, review the full diff against `main` with the `code-review` skill.
-Fix each correct finding first.
+Open the pull request only after you fix each correct finding.
 
 ## 4. Version Control and Deployment
 
