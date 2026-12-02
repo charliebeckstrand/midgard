@@ -33,6 +33,8 @@ export type DashboardTileCardProps = {
 	title?: string
 	/** The muted line under the title. */
 	description?: ReactNode
+	/** The text of the tooltip of the hint button after the title. */
+	hint?: ReactNode
 	/** The app controls in the header row, after the title. */
 	actions?: ReactNode
 	/** What the slot of the widget shows until the widget puts its controls in it. */
@@ -85,6 +87,7 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 	titleId,
 	title,
 	description,
+	hint,
 	actions,
 	headerActionsFallback,
 	hasHeader,
@@ -146,6 +149,7 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 				label={label}
 				title={title}
 				description={description}
+				hint={hint}
 				fallback={fallback}
 				onError={onError}
 				shape={shape}
@@ -190,6 +194,7 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 						titleId={titleId}
 						title={title}
 						description={description}
+						hint={hint}
 						actions={actions}
 						clear={<DashboardTileClear id={id} label={label} onClear={onClear} />}
 						widget={slotted ? <HeaderActionsSlot>{fallbackActions}</HeaderActionsSlot> : null}

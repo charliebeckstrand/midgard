@@ -25,6 +25,7 @@ import { gripOrBoard } from './dashboard-focus'
 import { dashboardMessages } from './dashboard-messages'
 import { DashboardTileGuard } from './dashboard-tile-boundary'
 import { DashboardTileContent } from './dashboard-tile-content'
+import { DashboardTileHint } from './dashboard-tile-hint'
 
 /** Props for {@link DashboardTileExpand}. @internal */
 export type DashboardTileExpandProps = {
@@ -36,6 +37,8 @@ export type DashboardTileExpandProps = {
 	title?: string
 	/** The muted line under the title. */
 	description?: ReactNode
+	/** The text of the tooltip of the hint button after the title. */
+	hint?: ReactNode
 	/** What the dialog shows while the content suspends. */
 	fallback: ReactNode
 	/** Receives each error that a boundary in the dialog catches. */
@@ -116,6 +119,7 @@ export function DashboardTileExpand({
 	label,
 	title,
 	description,
+	hint,
 	fallback,
 	onError,
 	shape,
@@ -145,6 +149,8 @@ export function DashboardTileExpand({
 		setOpen(next)
 	}
 
+	const heading = title !== undefined && <DialogTitle>{title}</DialogTitle>
+
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
 			<DialogTrigger>
@@ -162,9 +168,18 @@ export function DashboardTileExpand({
 					returnFocusTo={returnFocusTo}
 					{...(title === undefined ? { 'aria-label': label } : {})}
 				>
-					{(title !== undefined || hasContent(description)) && (
+					{(title !== undefined || hasContent(description) || hasContent(hint)) && (
 						<DialogHeader>
-							{title !== undefined && <DialogTitle>{title}</DialogTitle>}
+							{hasContent(hint) ? (
+								// The hint button follows the title, as in the header row of the tile.
+								<div className={k().lead}>
+									{heading}
+
+									<DashboardTileHint label={label} hint={hint} onError={onError} />
+								</div>
+							) : (
+								heading
+							)}
 
 							{hasContent(description) && (
 								// The guard holds the whole slot. A failed description then leaves no empty

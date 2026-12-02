@@ -8,6 +8,7 @@ import { useTruncation } from '../../hooks/use-truncation'
 import { k } from '../../recipes/kata/dashboard'
 import { hasContent } from '../../utilities/children'
 import { DashboardTileGuard } from './dashboard-tile-boundary'
+import { DashboardTileHint } from './dashboard-tile-hint'
 
 /**
  * Whether the keyboard focus is in `scope`, until an Escape press. The focus
@@ -76,6 +77,8 @@ type DashboardTileHeadingProps = {
 	shell: RefObject<HTMLElement | null>
 	/** Edit mode is on, so the tooltip stays closed. */
 	editing: boolean
+	/** The tooltip of the hint button is open, so the reveal yields to it. */
+	yielded: boolean
 	/** Receives each error that the guard of the description catches. */
 	onError: (error: unknown) => void
 }
@@ -88,7 +91,9 @@ type DashboardTileHeadingProps = {
  * widget of the tile. This is the reveal of the chart header and the grid
  * header. The title names the tile, so the tooltip adds no description.
  *
- * @remarks In edit mode the tooltip stays closed.
+ * @remarks In edit mode the tooltip stays closed. While the tooltip of the hint
+ * button shows, the reveal also stays closed. A keyboard focus on the hint
+ * button is in the tile, so the two panels would otherwise show at once.
  * @internal
  */
 function DashboardTileHeading({
@@ -98,6 +103,7 @@ function DashboardTileHeading({
 	label,
 	shell,
 	editing,
+	yielded,
 	onError,
 }: DashboardTileHeadingProps) {
 	const slots = k()
@@ -108,7 +114,7 @@ function DashboardTileHeading({
 
 	const [descriptionRef, descriptionCut] = useTruncation<HTMLParagraphElement>({ armRef: shell })
 
-	const enabled = (titleCut || descriptionCut) && !editing
+	const enabled = (titleCut || descriptionCut) && !editing && !yielded
 
 	const held = useKeyboardFocusWithin(shell, enabled)
 
@@ -158,7 +164,9 @@ export type DashboardTileHeaderProps = {
 	title?: string
 	/** The muted line under the title. */
 	description?: ReactNode
-	/** The app controls, after the title block. */
+	/** The text of the tooltip of the hint button, after the title block. */
+	hint?: ReactNode
+	/** The app controls, after the title block and the hint button. */
 	actions?: ReactNode
 	/** The control that clears the selection of the tile, before the actions. */
 	clear?: ReactNode
@@ -177,8 +185,8 @@ export type DashboardTileHeaderProps = {
 }
 
 /**
- * The header row of a tile: the drag grip, the title block, the actions, the
- * controls of the widget, and the standard controls. The standard controls
+ * The header row of a tile: the drag grip, the title block, the hint button,
+ * the actions, the controls of the widget, and the standard controls. The standard controls
  * come last, so the expand control is at the far end of the row.
  * The grip enters and leaves with edit mode on the same row. The content box
  * therefore keeps its height, and a widget never re-lays out on the switch.
@@ -193,6 +201,7 @@ export function DashboardTileHeader({
 	titleId,
 	title,
 	description,
+	hint,
 	actions,
 	clear,
 	widget,
@@ -204,19 +213,33 @@ export function DashboardTileHeader({
 }: DashboardTileHeaderProps) {
 	const slots = k()
 
+	const [hintOpen, setHintOpen] = useState(false)
+
 	return (
 		<div data-slot="card-header" className={slots.header}>
 			{handle}
 
-			<DashboardTileHeading
-				titleId={titleId}
-				title={title}
-				description={description}
-				label={label}
-				shell={shell}
-				editing={editing}
-				onError={onError}
-			/>
+			<div className={slots.lead}>
+				<DashboardTileHeading
+					titleId={titleId}
+					title={title}
+					description={description}
+					label={label}
+					shell={shell}
+					editing={editing}
+					yielded={hintOpen}
+					onError={onError}
+				/>
+
+				{hasContent(hint) && (
+					<DashboardTileHint
+						label={label}
+						hint={hint}
+						onError={onError}
+						onOpenChange={setHintOpen}
+					/>
+				)}
+			</div>
 
 			<div data-slot="dashboard-tile-actions" className={slots.actions}>
 				{clear}

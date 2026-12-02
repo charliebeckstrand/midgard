@@ -118,12 +118,24 @@ const header = [
 ]
 
 /**
- * The title block, which shrinks before it pushes the actions out. Each line in
- * it truncates on its own. It is the trigger of the truncation reveal, so
- * `block` restates its display box over the `inline-flex` of the tooltip
- * trigger, and the lines stay stacked.
+ * The lead of the header row: the title block, then the hint button of the
+ * tile. It fills the room before the actions. The title block shrinks first,
+ * so a long title truncates and the hint button stays next to its end. The gap
+ * is the gap of the header row, because the hint button is a bare icon button
+ * with the same negative margin as the buttons of the row.
  */
-const heading = 'block min-w-0 flex-1'
+const lead = [flex.row, 'min-w-0 flex-1', dan.gap.dashboard]
+
+/**
+ * The title block, which shrinks before it pushes the hint and the actions
+ * out. Each line in it truncates on its own. It is the trigger of the
+ * truncation reveal, so `block` restates its display box over the
+ * `inline-flex` of the tooltip trigger, and the lines stay stacked.
+ */
+const heading = 'block min-w-0'
+
+/** The hint button. It keeps its size while the title block shrinks. */
+const hint = 'shrink-0'
 
 /**
  * The action row after the title block. Its gap is the gap of the header row,
@@ -295,7 +307,9 @@ export const k = defineKata(
 			tile,
 			card,
 			header,
+			lead,
 			heading,
+			hint,
 			actions,
 			clear,
 			content,

@@ -4,6 +4,7 @@ import type { MessageSet } from '../../primitives/intl/types'
 // The values of each message of the tile chrome, by key.
 type DashboardValues = {
 	expand: { label: string }
+	hint: { label: string }
 	duplicate: { item: string }
 	remove: { item: string }
 	clearSelection: { label: string }
@@ -33,6 +34,11 @@ export const dashboardMessages: MessageSet<DashboardValues> = defineMessages<Das
 		id: 'ui.dashboard.expand',
 		defaultMessage: 'Expand {label}',
 		description: 'The name of the button that opens a dashboard tile in a dialog.',
+	},
+	hint: {
+		id: 'ui.dashboard.hint',
+		defaultMessage: 'About {label}',
+		description: 'The name of the button that shows the hint of a dashboard tile in a tooltip.',
 	},
 	duplicate: {
 		id: 'ui.dashboard.duplicate',
