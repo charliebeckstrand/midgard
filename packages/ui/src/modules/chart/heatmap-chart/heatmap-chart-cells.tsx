@@ -9,12 +9,9 @@ import { seriesGroupClass } from '../engine/chart-series'
 import { useChartSweep } from '../engine/use-chart-sweep'
 import { useHeatmapFocus, useHoveredCell } from './context'
 
-/** The neutral fill for a cell with no datum, one step off the surface. @internal */
-export const NO_DATA_FILL = 'fill-zinc-100 dark:fill-zinc-800'
-
 /**
  * The no-data neutral on `currentColor`, for the HTML swatch that keys a
- * readout to the cell. It is one step past {@link NO_DATA_FILL}, because the
+ * readout to the cell. It is one step past the fill of the cell (`k.emptyCell`), because the
  * popover surface is `zinc-800` in dark mode and would hide the cell step.
  *
  * @internal
@@ -47,16 +44,17 @@ type CellWash = 'none' | 'hold' | 'wash'
  *
  * @remarks The server cannot read the reduced-motion preference, so it renders
  * the colors at rest, as the marks of the other charts do. A grid that mounts at
- * rest (on the server, in the hydration render, or for a reader who asked for
- * reduced motion) plays no wash and only crossfades its later data changes.
+ * rest (on the server, in the hydration render, after a prepaint that drew the
+ * colors, or for a reader who asked for reduced motion) plays no wash and only
+ * crossfades its later data changes.
  * @internal
  */
-function useCellWash(animate: boolean, count: number): CellWash {
+function useCellWash(animate: boolean, count: number, painted: boolean): CellWash {
 	// Read once, for the first render: the preference is `true` on the server and
 	// in the hydration render.
 	const still = usePrefersReducedMotion()
 
-	const [revealed, setRevealed] = useState(!animate || still)
+	const [revealed, setRevealed] = useState(!animate || still || painted)
 
 	useEffect(() => {
 		if (animate && count > 0) setRevealed(true)
@@ -81,6 +79,8 @@ type HeatmapChartCellsProps = {
 	 * {@link useCellWash}). `'sweep'` delays the reveal of each column by its place.
 	 */
 	animate: boolean | 'sweep'
+	/** Whether a prepaint drew the cells at rest, so that they mount at rest and play no wash. */
+	painted: boolean
 }
 
 /**
@@ -102,10 +102,11 @@ export const HeatmapChartCells = memo(function HeatmapChartCells({
 	fills,
 	cellBins,
 	animate,
+	painted,
 }: HeatmapChartCellsProps) {
 	const { bin: focus } = useHeatmapFocus()
 
-	const wash = useCellWash(animate !== false, cells.length)
+	const wash = useCellWash(animate !== false, cells.length, painted)
 
 	// Each cell's place along the sweep is its column.
 	const columns = useCallback(
@@ -136,7 +137,7 @@ export const HeatmapChartCells = memo(function HeatmapChartCells({
 						className={cn(
 							seriesGroupClass(dimmed),
 							wash !== 'none' && WASH_CLASS,
-							fill == null && NO_DATA_FILL,
+							fill == null && k.emptyCell,
 						)}
 						style={delay(index)}
 						{...(fill == null ? {} : { fill })}

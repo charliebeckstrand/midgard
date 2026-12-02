@@ -163,13 +163,14 @@ type SparkSideProps = {
 
 /**
  * A part of the chrome that only one side of the spark width draws, before the
- * measure ({@link unmeasuredChrome}). The wrapper takes no box (`contents`),
+ * measure ({@link unmeasuredChrome}). A chart whose prepaint changes at the
+ * spark width also puts each side of its prepaint in one. The wrapper takes no box (`contents`),
  * so the part lays out as it does with no wrapper. {@link SparkWidthStyle}
  * removes the wrapper on the side that does not draw the part.
  *
  * @internal
  */
-function SparkSide({ side, sparkWidth, children }: SparkSideProps) {
+export function SparkSide({ side, sparkWidth, children }: SparkSideProps) {
 	if (!children) return null
 
 	return (
