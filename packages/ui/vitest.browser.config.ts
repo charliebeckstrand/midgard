@@ -776,6 +776,20 @@ export default defineConfig({
 								include: PRESS_FILES,
 							},
 							{ browser: 'webkit' as const, name: 'press-webkit', include: PRESS_FILES },
+							{
+								browser: 'firefox' as const,
+								name: 'scaled-firefox',
+								provider: playwright({
+									contextOptions: CONTEXT_OPTIONS,
+									launchOptions: { firefoxUserPrefs: FIREFOX_PREFS },
+								}),
+								include: ['src/__tests__/browser/scaled/**/*.test.ts'],
+							},
+							{
+								browser: 'webkit' as const,
+								name: 'scaled-webkit',
+								include: ['src/__tests__/browser/scaled/**/*.test.ts'],
+							},
 						]
 					: []),
 				...(ALL_ENGINES
