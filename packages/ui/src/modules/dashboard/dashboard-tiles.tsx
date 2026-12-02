@@ -195,9 +195,9 @@ type DashboardSpecTileActionsProps = {
 }
 
 /**
- * The header controls of one spec tile. The callback runs here, inside the error
- * boundary and the Suspense boundary of the actions slot. A callback that throws
- * then hides only the controls of its tile.
+ * The header controls of one spec tile, or the header actions fallback of its
+ * kind. The callback runs here, inside the guard of its part in the header row.
+ * A callback that throws then hides only that part of its tile.
  *
  * @internal
  */
@@ -263,7 +263,11 @@ const DashboardSpecTileView = memo(function DashboardSpecTileView({
 				title={tile.title}
 				description={tile.description}
 				actions={actions && <DashboardSpecTileActions actions={actions} tile={tile} />}
-				headerActionsFallback={widget?.headerActionsFallback?.(tile)}
+				headerActionsFallback={
+					widget?.headerActionsFallback && (
+						<DashboardSpecTileActions actions={widget.headerActionsFallback} tile={tile} />
+					)
+				}
 				ratio={widget?.ratio}
 				// A tile with no widget shows a line of text. It demands no width, so a
 				// narrow saved span never re-packs the board or stops edit mode.

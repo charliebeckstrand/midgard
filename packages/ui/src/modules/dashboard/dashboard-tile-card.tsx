@@ -12,6 +12,7 @@ import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { k } from '../../recipes/kata/dashboard'
 import { hasContent } from '../../utilities/children'
 import { DashboardTileContext } from './context'
+import { DashboardTileGuard } from './dashboard-tile-boundary'
 import { DashboardTileClear } from './dashboard-tile-clear'
 import { DashboardTileContent } from './dashboard-tile-content'
 import { DashboardTileControls, type DashboardTileControlsProps } from './dashboard-tile-controls'
@@ -161,9 +162,14 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 	const slotted = hasHeader && !editable
 
 	// The fallback reads the scope of the tile, as the widget does, so it can draw
-	// the controls from the same data.
+	// the controls from the same data. It is an app part in the chrome, so a throw
+	// hides only the fallback.
 	const fallbackActions = hasContent(headerActionsFallback) && (
-		<DashboardTileContext value={id}>{headerActionsFallback}</DashboardTileContext>
+		<DashboardTileContext value={id}>
+			<DashboardTileGuard label={label} onError={onError}>
+				{headerActionsFallback}
+			</DashboardTileGuard>
+		</DashboardTileContext>
 	)
 
 	return (
