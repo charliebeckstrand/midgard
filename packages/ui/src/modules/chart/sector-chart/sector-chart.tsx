@@ -41,11 +41,11 @@ import {
 	donutCenterStyle,
 	drawnSelection,
 	resolveLabels,
-	SIDE_LEGEND_ASPECT_RATIO,
 	sameSelection,
 	sectorFrameSizing,
 	sectorLegendItems,
 	sectorReadout,
+	sideLegendRatio,
 	sliceActivation,
 	sliceShares,
 } from './sector-chart-frame'
@@ -189,12 +189,12 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	// Free-form, a pie fits its own square footprint; inside the fullscreen dialog
 	// that square overruns the 16/9 panel, so the re-mounted copy takes the panel's
 	// ratio there instead. A side legend shares the box of the whole chart with
-	// the pie, so the chart then takes the ratio of a cartesian chart. Callouts
-	// keep the fit to their own content, because their columns need the width.
-	const sideFit =
-		legendAside(resolvedLegend.value) && !showCallouts ? SIDE_LEGEND_ASPECT_RATIO : undefined
-
-	const frameAspectRatio = chartAspectRatio(aspectRatio, sideFit, useChartFullscreen())
+	// the pie, so the chart then takes the ratio of a cartesian chart.
+	const frameAspectRatio = chartAspectRatio(
+		aspectRatio,
+		sideLegendRatio(legendAside(resolvedLegend.value), showCallouts),
+		useChartFullscreen(),
+	)
 
 	const { show: showTooltip, trigger } = resolveTooltip(tooltip)
 
