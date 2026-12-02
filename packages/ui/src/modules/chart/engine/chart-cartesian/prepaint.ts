@@ -14,37 +14,8 @@ import type { ChartAxisTick } from '../chart-axes/axis'
 import { BAND_LABEL_HEIGHT, GUTTER_GAP } from '../chart-constants'
 import type { BarMark } from '../chart-geometry/bar'
 import type { ChartLineSeries } from '../chart-geometry/line'
-import type { CartesianLayout } from '../chart-layout'
 import { type Vec, valueRule } from '../chart-orientation'
-import type { ChartTier } from '../chart-tier'
-import type { DrawnSeries } from './series'
-
-/**
- * A cartesian chart laid out at one box size, as the prepaint reads it: the
- * layout and what the chart derives from it at that size.
- *
- * @internal
- */
-export type CartesianDrawing = CartesianLayout & {
-	/** The width of the drawing box in px. */
-	width: number
-	/** The height of the drawing box in px. */
-	height: number
-	/** The bottom edge of the plot, where a wash that names no value closes. */
-	floor: number
-	tier: ChartTier
-	/** Whether the axis chrome draws at this size. */
-	axes: boolean
-	drawn: DrawnSeries[]
-	gridPositions: number[]
-	categoryGridPositions: number[]
-	categoryBaseline: number | undefined
-	/**
-	 * Whether the band labels are dates. A date label waits for hydration
-	 * (CONVENTIONS §3.13), so the prepaint draws none of them.
-	 */
-	dates: boolean
-}
+import type { CartesianDrawing } from './drawing'
 
 /** The alignment of a label on its point: the `text-anchor` and the `dominant-baseline`. @internal */
 type TextAlign = {

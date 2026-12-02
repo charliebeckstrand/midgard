@@ -1,0 +1,223 @@
+/**
+ * The drawing of a cartesian chart at one box: the layout, and each part that
+ * the chart derives from it at that box. One function makes the drawing, so
+ * the measured chart and the prepaint read the same steps. Only the box and
+ * the widths of the band labels differ: the measured chart gives the box of
+ * its element and the widths that the browser measures, and the prepaint
+ * gives each box of its search and the table of text widths.
+ */
+
+import type { ChartCartesianAxesOptions } from '../chart-axes/schema'
+import { TICK_CHAR_WIDTH } from '../chart-constants'
+import {
+	type BandLabel,
+	bandLabelRoom,
+	type CartesianLayout,
+	type CartesianLayoutInput,
+	horizontalLayout,
+	verticalLayout,
+} from '../chart-layout'
+import type { ChartOrientation } from '../chart-orientation'
+import type { ValueHeadroom } from '../chart-scale'
+import type { SeriesMeta } from '../chart-series'
+import { TICK_TEXT_STYLE, tableTextWidth } from '../chart-text-width'
+import type { ChartPolicy, ChartTier } from '../chart-tier'
+import { buildCategoryGrid, buildGrid, type ResolvedValueAxes } from './axes'
+import { type DrawnSeries, drawnSeries } from './series'
+
+/**
+ * A cartesian chart laid out at one box size: the layout and what the chart
+ * derives from it at that size.
+ *
+ * @internal
+ */
+export type CartesianDrawing = CartesianLayout & {
+	/** The width of the drawing box in px. */
+	width: number
+	/** The height of the drawing box in px. */
+	height: number
+	/** The bottom edge of the plot, where a wash that names no value closes. */
+	floor: number
+	/** Which way the chart faces: the parts of the frame read it to draw the transpose. */
+	orientation: ChartOrientation
+	/**
+	 * The anatomy tier of the box: the `data-tier` styling hook, and the summary
+	 * behind the axis, band, and format budgets of the layout.
+	 */
+	tier: ChartTier
+	/**
+	 * Whether the axis chrome draws: the `axes` intent of the caller, stood down
+	 * at the spark tier, so that a bare sparkline shows its marks alone.
+	 */
+	axes: boolean
+	/**
+	 * The visible series that take marks, each with the scale and the baseline
+	 * that it draws through ({@link drawnSeries}). The geometry, the fills, and
+	 * the value labels of a chart read this one list, so their indices stay
+	 * aligned.
+	 */
+	drawn: DrawnSeries[]
+	/**
+	 * The positions of the gridlines along the value axis, with the participation
+	 * of each axis applied. The `grid` switch of the chart still gates the layer.
+	 */
+	gridPositions: number[]
+	/**
+	 * The positions of the category dividers along the band axis: one for each
+	 * boundary between two rows. Empty unless the category axis sets a
+	 * `separator`.
+	 */
+	categoryGridPositions: number[]
+	/**
+	 * Where the category axis rules: the zero of the value scale for a `'zero'`
+	 * rule on a domain that holds zero, else `undefined`, for the plot floor.
+	 */
+	categoryBaseline: number | undefined
+	/**
+	 * Whether the band labels are dates. A date label waits for hydration
+	 * (CONVENTIONS §3.13), so the prepaint draws none of them.
+	 */
+	dates: boolean
+}
+
+/** The room that the callouts take, as the layout reads it. @internal */
+export type CalloutRoom = Pick<CartesianLayoutInput, 'endRoom' | 'valueHeadroom'>
+
+/** The fields of the layout input that the box and its policy decide. @internal */
+type BoxInput =
+	| 'frameWidth'
+	| 'frameHeight'
+	| 'axes'
+	| 'tickTarget'
+	| 'value'
+	| 'value2'
+	| 'bandTitle'
+	| 'bandAxis'
+	| 'bandLabel'
+	| 'endRoom'
+	| 'valueHeadroom'
+
+/**
+ * What the drawing of a cartesian chart reads that does not change with its
+ * box. The parts that change with the policy of the box are functions of it.
+ *
+ * @internal
+ */
+export type CartesianSource = {
+	/** The input of the layout, less the fields that the box decides. */
+	input: Omit<CartesianLayoutInput, BoxInput>
+	orientation: ChartOrientation
+	/** The `axes` intent of the caller. */
+	draw: boolean
+	axes: Partial<ChartCartesianAxesOptions>
+	/** The visible series as they plot. */
+	plotted: SeriesMeta[]
+	/** Whether the category axis rules at the zero of the value scale. */
+	zeroRule: boolean
+	/** The value axes at the number format and the titles of a policy. */
+	valueAxes: (policy: Pick<ChartPolicy, 'compactFormat' | 'axisTitles'>) => ResolvedValueAxes
+	/** The room that the callouts take at a tier. The spark tier draws no callout. */
+	room: (tier: ChartTier) => CalloutRoom
+}
+
+/** The box of a drawing, and the policy of the frame at that box. @internal */
+export type CartesianBox = { width: number; height: number; policy: ChartPolicy }
+
+/**
+ * The drawing of a cartesian chart at a box. A vertical chart thins its band
+ * labels by their whole widths, and cuts them to their room after
+ * ({@link fitBandLabels}). A horizontal chart cuts its labels to its gutter
+ * here.
+ *
+ * @param bandLabel - The widths of the band labels, and their fit to the
+ * gutter of a horizontal chart.
+ * @internal
+ */
+export function cartesianDrawing(
+	source: CartesianSource,
+	{ width, height, policy }: CartesianBox,
+	bandLabel: BandLabel,
+): CartesianDrawing {
+	const axes = source.draw && policy.tier !== 'spark'
+
+	const input: CartesianLayoutInput = {
+		...source.input,
+		...source.valueAxes(policy),
+		...source.room(policy.tier),
+		frameWidth: width,
+		frameHeight: height,
+		axes,
+		tickTarget: policy.tickTarget,
+		bandAxis: policy.bandAxis,
+		bandLabel,
+	}
+
+	const layout =
+		source.orientation === 'horizontal' ? horizontalLayout(input) : verticalLayout(input)
+
+	return {
+		...layout,
+		width,
+		height,
+		floor: layout.plot.y + layout.plot.height,
+		orientation: source.orientation,
+		tier: policy.tier,
+		axes,
+		drawn: drawnSeries(source.plotted, layout),
+		gridPositions: buildGrid(source.axes, layout, policy.grid),
+		categoryGridPositions: buildCategoryGrid(source.axes, layout, input.count, policy.grid),
+		categoryBaseline: source.zeroRule ? layout.baseline : undefined,
+		dates: input.times !== undefined,
+	}
+}
+
+/**
+ * A vertical drawing with each band label cut to its room by `fit`. A wrapped
+ * label fits each of its lines.
+ *
+ * @internal
+ */
+export function fitBandLabels<L extends CartesianLayout>(
+	layout: L,
+	fit: (text: string) => string,
+): L {
+	return {
+		...layout,
+		bandTicks: layout.bandTicks.map((tick) =>
+			tick.lines
+				? { ...tick, lines: tick.lines.map((line) => fit(line)) }
+				: { ...tick, label: fit(tick.label) },
+		),
+	}
+}
+
+/**
+ * The drawing of a vertical chart at a box that no element has yet, for the
+ * prepaint. The table of text widths takes the place of the measure, which is
+ * what the first render of the measured chart reads.
+ *
+ * @internal
+ */
+export function tableDrawing(source: CartesianSource, box: CartesianBox): CartesianDrawing {
+	const drawing = cartesianDrawing(source, box, tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH))
+
+	const room = bandLabelRoom(drawing.bandTicks, box.width)
+
+	return fitBandLabels(drawing, tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH, room).fit)
+}
+
+/**
+ * The room that the callouts take at each tier: `room` above the spark tier,
+ * and only the headroom of the chart (`own`) at the spark tier, which draws
+ * no callout.
+ *
+ * @internal
+ */
+export function calloutRoomAt(
+	room: CalloutRoom,
+	own: ValueHeadroom | undefined,
+): (tier: ChartTier) => CalloutRoom {
+	const spark: CalloutRoom = { endRoom: 0, valueHeadroom: own }
+
+	return (tier) => (tier === 'spark' ? spark : room)
+}

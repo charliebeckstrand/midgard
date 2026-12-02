@@ -1,14 +1,15 @@
 'use client'
 
 import { useMemo } from 'react'
-import {
-	type CartesianDrawing,
-	lineShapes,
-	type PrepaintShape,
-} from '../engine/chart-cartesian/prepaint'
+import type { CartesianDrawing } from '../engine/chart-cartesian/drawing'
+import { lineShapes, type PrepaintShape } from '../engine/chart-cartesian/prepaint'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
 import { valueLabelHeadroom } from '../engine/chart-geometry/label'
-import { buildLineSeries, type LineInterpolation } from '../engine/chart-geometry/line'
+import {
+	buildLineSeries,
+	type ChartLineSeries,
+	type LineInterpolation,
+} from '../engine/chart-geometry/line'
 import { washMarkAt } from '../engine/chart-hit-test'
 import { ChartLineMarks } from '../engine/chart-marks/line'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
@@ -51,25 +52,35 @@ export type LineChartProps<T = never> = CartesianChartProps<T> & {
 /** Every line series takes a line swatch. One function, so the series memo of the chart holds. @internal */
 const LINE_SWATCH = () => 'line' as const
 
+/** The options of a line chart that its geometry reads. @internal */
+type GeometryOptions = { interpolation: LineInterpolation; points: boolean }
+
 /**
- * The marks of a line chart in the drawing at a size, for the prepaint. Each
- * wash closes on the floor of the plot.
+ * The lines of a line chart in a drawing. One list of band centers serves each
+ * series, because they all span the same categories. The measured marks and
+ * the prepaint read the same geometry.
  *
  * @internal
  */
-function prepaintMarks(
+function markGeometry(
 	drawing: CartesianDrawing,
-	options: { fill: boolean; interpolation: LineInterpolation; points: boolean },
-): PrepaintShape[] | null {
-	const list = buildLineSeries(
-		drawing.drawn,
-		drawing.bandPositions,
-		drawing.floor,
-		options.interpolation,
-		options.points,
-	)
+	{ interpolation, points }: GeometryOptions,
+): ChartLineSeries[] {
+	return buildLineSeries(drawing.drawn, drawing.bandPositions, drawing.floor, interpolation, points)
+}
 
-	return lineShapes(list, drawing, { fill: options.fill, floored: true })
+/**
+ * The lines of a line chart as prepaint shapes. Each wash closes on the floor
+ * of the plot.
+ *
+ * @internal
+ */
+function markShapes(
+	list: ChartLineSeries[],
+	drawing: CartesianDrawing,
+	fill: boolean,
+): PrepaintShape[] | null {
+	return lineShapes(list, drawing, { fill, floored: true })
 }
 
 /**
@@ -113,12 +124,9 @@ export function LineChart<T>(props: LineChartProps<T>) {
 	// Spark needs no gate here: the frame renders the drawing pointer-inert, and
 	// the crosshair, hit layer, value labels, and reference hovers stand
 	// themselves down through ChartTierContext.
-	const floor = chart.plot.y + chart.plot.height
-
-	// One band-center array for every series: they all span the same categories.
 	const list = useMemo(
-		() => buildLineSeries(chart.drawn, chart.bandPositions, floor, interpolation, points),
-		[chart.drawn, chart.bandPositions, floor, interpolation, points],
+		() => markGeometry(chart.drawing, { interpolation, points }),
+		[chart.drawing, interpolation, points],
 	)
 
 	const marks = (
@@ -143,11 +151,11 @@ export function LineChart<T>(props: LineChartProps<T>) {
 			prepaint={
 				fill && chart.tex.active
 					? undefined
-					: (drawing) => prepaintMarks(drawing, { fill, interpolation, points })
+					: (drawing) => markShapes(markGeometry(drawing, { interpolation, points }), drawing, fill)
 			}
 			// The frame catches the lines themselves (`lineHits`). Off every line, a
 			// filled chart reads the wash under the pointer.
-			markAt={(x, y) => (fill ? washMarkAt(list, floor, x, y) : null)}
+			markAt={(x, y) => (fill ? washMarkAt(list, chart.floor, x, y) : null)}
 			valueLabels={list}
 			lineHits
 		/>
