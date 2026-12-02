@@ -313,6 +313,58 @@ describe('pie chart side legend (real browser)', () => {
 		expect(panel).toMatchBox(panelBox)
 	})
 
+	it('aligns the names to the start and the shares to the end', async () => {
+		const { container } = renderUI(
+			<div style={{ width: 300 }}>
+				<DonutChart
+					aria-label="Revenue by product"
+					data={[
+						...PRODUCTS,
+						{ product: 'A very long product name for a narrow rail', revenue: 1 },
+					]}
+					series={SERIES}
+					legend="right"
+				/>
+			</div>,
+		)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		await waitFor(() => expect(plot.getBoundingClientRect().width).toBeGreaterThan(0))
+
+		const entries = allBySlot(container, 'chart-legend-item')
+
+		const labels = entries.map((entry) => present(entry.querySelector('.truncate'), 'a label'))
+
+		const shares = entries.map((entry) =>
+			present(entry.querySelector('.tabular-nums > :first-child'), 'a share'),
+		)
+
+		const first = present(labels[0], 'the first label')
+
+		const firstShare = present(shares[0], 'the first share')
+
+		for (const label of labels) {
+			expect(label.getBoundingClientRect().left).toBeNear(first.getBoundingClientRect().left, PIXEL)
+		}
+
+		for (const share of shares) {
+			expect(share.getBoundingClientRect().right).toBeNear(
+				firstShare.getBoundingClientRect().right,
+				PIXEL,
+			)
+		}
+
+		// The long name truncates, and its share stays in the entry.
+		const long = present(labels.at(-1), 'the long label')
+
+		expect(long.scrollWidth).toBeGreaterThan(long.clientWidth)
+
+		expect(present(entries.at(-1), 'the long entry')).toContainBox(
+			present(shares.at(-1), 'its share'),
+		)
+	})
+
 	it('shows every switch when the plot is tall enough', async () => {
 		const { container } = renderUI(
 			<div style={{ width: 600 }}>

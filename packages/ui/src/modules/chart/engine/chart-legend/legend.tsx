@@ -353,6 +353,10 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 			label={item.label}
 			ghost={ghost}
 			className={cn(panel && 'w-full min-w-0 justify-start')}
+			// A panel entry stretches to the column, and the name takes the room that
+			// the readout leaves. The names thus share one start edge and the
+			// readouts one end edge. A long name truncates, and the readout stays.
+			labelClassName={cn(panel && 'flex-1')}
 			keys={<ChartSwatch {...item} active={texture} />}
 			detail={item.detail && <ChartLegendDetail text={item.detail} room={detailRoom} />}
 			onToggle={() => onToggle(item.index)}
@@ -372,8 +376,9 @@ type ChartLegendDetailProps = {
 /**
  * The readout of an entry. Each text of `room` sits in the same grid cell as
  * the readout, hidden. The box thus holds the widest text, and a new readout
- * does not change the width of the entry. The width comes from the markup, so
- * the server render paints the same box.
+ * does not change the width of the entry. The readout aligns to the end of the
+ * box, so the readouts of a column share one end edge. The width comes from the
+ * markup, so the server render paints the same box.
  * @internal
  */
 function ChartLegendDetail({ text, room = [] }: ChartLegendDetailProps) {
@@ -382,7 +387,10 @@ function ChartLegendDetail({ text, room = [] }: ChartLegendDetailProps) {
 			as="span"
 			tone="muted"
 			size="sm"
-			className={cn('inline-grid text-start leading-tight tabular-nums', k.legend.off.detail)}
+			className={cn(
+				'inline-grid shrink-0 justify-items-end text-end leading-tight tabular-nums',
+				k.legend.off.detail,
+			)}
 		>
 			<span className="col-start-1 row-start-1">{text}</span>
 
