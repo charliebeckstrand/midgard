@@ -68,6 +68,33 @@ const NONE_HIDDEN: ReadonlySet<number> = new Set()
 /** The default for a chart with no value rule. @internal */
 const NO_RULE_NOTES: readonly (ChartReadoutNote | null)[] = []
 
+/** The props of a chart that its chrome reads ({@link chartChrome}). @internal */
+type ChromeProps = {
+	heading: boolean
+	title: string | undefined
+	/** The id of the title line, or `undefined` for a header that must not take the id. */
+	titleId: string | undefined
+	subtitle: string | undefined
+	legend: ReactNode
+	footer: ReactNode
+}
+
+/** The parts of the chrome that the tier decides. @internal */
+type Chrome = {
+	header: ReactNode
+	sparkVeil: ReactNode
+	legend: ReactNode
+	footer: ReactNode
+	labelledBy?: string
+	corner: ReactNode
+	rootClass?: string
+	/**
+	 * The spark width of the chrome before the measure, which
+	 * {@link SparkWidthStyle} reads. It is `undefined` once the frame has a width.
+	 */
+	sparkWidth?: number
+}
+
 /**
  * The header, spark veil, and legend a framed chart draws at its resolved tier.
  * A framed tier bands the header above the plot inside the aspect box, and keeps
@@ -95,21 +122,8 @@ const NO_RULE_NOTES: readonly (ChartReadoutNote | null)[] = []
  */
 function chartChrome(
 	tier: ChartTier | undefined,
-	heading: boolean,
-	title: string | undefined,
-	titleId: string,
-	subtitle: string | undefined,
-	legend: ReactNode,
-	footer: ReactNode,
-): {
-	header: ReactNode
-	sparkVeil: ReactNode
-	legend: ReactNode
-	footer: ReactNode
-	labelledBy?: string
-	corner: ReactNode
-	rootClass?: string
-} {
+	{ heading, title, titleId, subtitle, legend, footer }: ChromeProps,
+): Chrome {
 	const spark = tier === 'spark'
 
 	const head =
@@ -135,6 +149,117 @@ function chartChrome(
 		corner: header ? null : <ChartMenuButton place="corner" />,
 		rootClass: header ? undefined : 'relative',
 	}
+}
+
+/** Props for {@link SparkSide}. @internal */
+type SparkSideProps = {
+	/** The side of the spark width that draws the part. */
+	side: 'framed' | 'spark'
+	/** The spark width, which scopes the part to the rule of its own chart. */
+	sparkWidth: number
+	children: ReactNode
+}
+
+/**
+ * A part of the chrome that only one side of the spark width draws, before the
+ * measure ({@link unmeasuredChrome}). The wrapper takes no box (`contents`),
+ * so the part lays out as it does with no wrapper. {@link SparkWidthStyle}
+ * removes the wrapper on the side that does not draw the part.
+ *
+ * @internal
+ */
+function SparkSide({ side, sparkWidth, children }: SparkSideProps) {
+	if (!children) return null
+
+	return (
+		<div data-spark-side={side} data-spark-width={sparkWidth} className="contents">
+			{children}
+		</div>
+	)
+}
+
+/**
+ * The style that shows one side of each {@link SparkSide}: the spark side
+ * below `sparkWidth` px, and the framed side from `sparkWidth` px and up. The
+ * measured width is rounded to whole px, so the query starts half a pixel
+ * early, and the query and the measure take the same step. A rule selects only
+ * the sides of its spark width, so two charts with other widths do not share a
+ * rule. It renders in place with its chart, so it leaves nothing in the head
+ * when the chart unmounts. With no spark width, it renders nothing.
+ *
+ * @internal
+ */
+function SparkWidthStyle({ sparkWidth }: { sparkWidth: number | undefined }) {
+	if (sparkWidth === undefined) return null
+
+	const side = (name: SparkSideProps['side']) =>
+		`[data-spark-side=${name}][data-spark-width="${sparkWidth}"]`
+
+	const edge = `${sparkWidth - 0.5}px`
+
+	const rule = `@container chart (width < ${edge}){${side('framed')}{display:none}}@container chart (width >= ${edge}){${side('spark')}{display:none}}`
+
+	return <style>{rule}</style>
+}
+
+/**
+ * The chrome of a frame that has no width yet, such as the server render. It
+ * is the chrome of the tier that the frame has with no width, which is framed,
+ * and the chrome of the spark tier. Each part is in its {@link SparkSide}, and
+ * a container query shows one side. The first
+ * paint is thus the chrome that the measure resolves, and the measure only
+ * removes the side that does not show.
+ *
+ * The figure takes its name from the title of the framed header. The veil
+ * takes no id, so the id stays unique. A part that is the same on both sides,
+ * such as the corner button of a chart with no header, takes no side.
+ *
+ * @internal
+ */
+function unmeasuredChrome(
+	sparkWidth: number,
+	tier: ChartTier | undefined,
+	props: ChromeProps,
+): Chrome {
+	const framed = chartChrome(tier, props)
+
+	const spark = chartChrome('spark', { ...props, titleId: undefined })
+
+	// Each part goes in the side that draws it, scoped to this spark width.
+	const side = (name: SparkSideProps['side'], part: ReactNode) => (
+		<SparkSide side={name} sparkWidth={sparkWidth}>
+			{part}
+		</SparkSide>
+	)
+
+	return {
+		header: side('framed', framed.header),
+		sparkVeil: side('spark', spark.sparkVeil),
+		legend: side('framed', framed.legend),
+		footer: side('framed', framed.footer),
+		labelledBy: framed.labelledBy,
+		corner: framed.corner ?? side('spark', spark.corner),
+		rootClass: spark.rootClass,
+		sparkWidth,
+	}
+}
+
+/**
+ * The chrome of a frame. A frame with no width yet that knows its spark width
+ * paints the chrome of both sides of it ({@link unmeasuredChrome}). Every other
+ * frame paints the chrome of its tier ({@link chartChrome}).
+ *
+ * @internal
+ */
+function resolveChrome(
+	width: number,
+	tier: ChartTier | undefined,
+	sparkWidth: number | undefined,
+	props: ChromeProps,
+): Chrome {
+	return width <= 0 && sparkWidth !== undefined
+		? unmeasuredChrome(sparkWidth, tier, props)
+		: chartChrome(tier, props)
 }
 
 /** The accessible-name attributes of the plot region. @internal */
@@ -336,6 +461,14 @@ export type ChartFrameProps = AccessibleName & {
 	 * treats the chart as framed (`'standard'`).
 	 */
 	tier?: ChartTier
+	/**
+	 * The width of the chart, in px, below which it is spark, while the frame
+	 * has no width. The server cannot measure the width, so the frame then
+	 * paints the chrome of both sides of this width, and a container query
+	 * shows the side that applies. Omitted, a frame with no width paints the
+	 * chrome of `tier`.
+	 */
+	sparkWidth?: number
 	/**
 	 * The chart title, drawn above the plot inside the aspect box (so the drawing
 	 * fills the height it leaves). It is clipped to one line with a reveal tooltip. At
@@ -637,6 +770,7 @@ export function ChartFrame({
 	fill = false,
 	aspect,
 	tier,
+	sparkWidth,
 	title,
 	subtitle,
 	heading = true,
@@ -876,15 +1010,14 @@ export function ChartFrame({
 
 	const plotOverlay = describingOverlay(overlay, useId())
 
-	const {
-		header,
-		sparkVeil,
-		legend: legendFrame,
-		footer: footerFrame,
-		labelledBy,
-		corner,
-		rootClass,
-	} = chartChrome(tier, heading, title, titleId, subtitle, legend, footer)
+	const chrome = resolveChrome(width, tier, sparkWidth, {
+		heading,
+		title,
+		titleId,
+		subtitle,
+		legend,
+		footer,
+	})
 
 	const plotRegion = (
 		<div
@@ -907,7 +1040,7 @@ export function ChartFrame({
 
 			{plotOverlay.node}
 
-			{sparkVeil}
+			{chrome.sparkVeil}
 
 			{tooltipShown &&
 				readout &&
@@ -947,11 +1080,13 @@ export function ChartFrame({
 				// a wide screen. `w-full` fills whatever box it is handed: the anatomy
 				// resolves from that box (the intrinsic tiers), so a chart reads at any
 				// width without a max-width cap. A `className` still overrides through
-				// twMerge for a caller that wants to bound it.
+				// twMerge for a caller that wants to bound it. The container has a
+				// name, so the rule of the paint before the measure (SparkWidthStyle) reads
+				// the width of this chart and not of a container in it.
 				// The named group scopes the spark header's hover / focus veil to the
 				// chart, so it never trips on an unnamed `group-hover` inside the marks.
-				'group/chart @container flex flex-col gap-3',
-				rootClass,
+				'group/chart @container/chart flex flex-col gap-3',
+				chrome.rootClass,
 				// The whole chart, labels included, selects no text and opens no callout
 				// under a hold.
 				k.touch.readout,
@@ -969,6 +1104,8 @@ export function ChartFrame({
 			)}
 			style={fixedWidth === undefined ? undefined : { width: fixedWidth }}
 		>
+			<SparkWidthStyle sparkWidth={chrome.sparkWidth} />
+
 			<ChartTierContext value={tier ?? 'standard'}>
 				<ChartEmphasisContext value={emphasis}>
 					<ChartMarkEmphasisContext value={markEmphasis}>
@@ -978,9 +1115,9 @@ export function ChartFrame({
 									<ChartHoverContext value={hoverStore}>
 										<ChartFigure
 											plot={plotRegion}
-											header={header}
-											labelledBy={labelledBy}
-											legend={legendFrame}
+											header={chrome.header}
+											labelledBy={chrome.labelledBy}
+											legend={chrome.legend}
 											legendPlacement={legendPlacement}
 											rail={rail}
 											aside={aside}
@@ -989,7 +1126,7 @@ export function ChartFrame({
 											aspect={aspect}
 										/>
 
-										{footerFrame}
+										{chrome.footer}
 									</ChartHoverContext>
 								</ChartSeriesEmphasisContext>
 							</ChartActionsContext>
@@ -1014,7 +1151,7 @@ export function ChartFrame({
 			    corner of the chart when it draws no header. */}
 			<ChartMenuButton place="host" />
 
-			{corner}
+			{chrome.corner}
 		</div>
 	)
 

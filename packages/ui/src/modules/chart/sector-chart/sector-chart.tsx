@@ -245,6 +245,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		fill,
 		aspect,
 		aside,
+		sparkWidth,
 	} = useChartFrameSizing({
 		width,
 		sizing,
@@ -462,6 +463,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 			fill={fill}
 			aspect={aspect}
 			tier={policy.tier}
+			sparkWidth={sparkWidth}
 			legend={
 				legendItems && (
 					<ChartLegend

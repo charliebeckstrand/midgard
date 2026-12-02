@@ -38,7 +38,13 @@ import { buildBandTicks, plotRect, thinned } from '../engine/chart-layout'
 import type { PlotRect } from '../engine/chart-orientation'
 import { type BandScale, bandScale } from '../engine/chart-scale'
 import { readoutCell } from '../engine/chart-series'
-import { type ChartTier, COMPACT_WIDTH, chartPolicy, SPARK_HEIGHT } from '../engine/chart-tier'
+import {
+	type ChartTier,
+	COMPACT_WIDTH,
+	chartPolicy,
+	findSparkWidth,
+	SPARK_HEIGHT,
+} from '../engine/chart-tier'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartReadout, ChartReadoutSource } from '../engine/types'
 import type { ChartFocusTargets } from '../engine/use-chart-keyboard'
@@ -201,6 +207,12 @@ export type HeatmapChartModel = {
 	boxHeight: number
 	/** The tier of the box that the chart owns, or `undefined` before the box has a width. */
 	tier: ChartTier | undefined
+	/**
+	 * The width of the chart below which it is spark, while the box has no
+	 * width yet. It is `undefined` once the box has a width, or when the height
+	 * of the box waits for the measure too.
+	 */
+	sparkWidth?: number
 	plot: PlotRect
 	matrix: HeatmapMatrix
 	cols: number
@@ -291,6 +303,14 @@ export function useHeatmapChart<T>(
 	// width, the tier stays open, so the rail keeps its place for the first
 	// measure of the plot.
 	const tier = containerWidth > 0 ? chartPolicy(containerWidth, boxHeight).tier : undefined
+
+	// Before the box has a width, the frame paints the chrome of both sides of the
+	// spark width, and a container query shows one. A box whose height also waits
+	// for the measure reads as spark at each width, so it gets no spark width.
+	const isSparkAt = (chartWidth: number) =>
+		chartPolicy(chartWidth, resolveBoxHeight(sizing, chartWidth, 0, 0)).tier === 'spark'
+
+	const sparkWidth = tier === undefined ? findSparkWidth(isSparkAt) : undefined
 
 	const spark = tier === 'spark'
 
@@ -404,6 +424,7 @@ export function useHeatmapChart<T>(
 		fill,
 		boxHeight,
 		tier,
+		sparkWidth,
 		plot,
 		matrix,
 		cols,
