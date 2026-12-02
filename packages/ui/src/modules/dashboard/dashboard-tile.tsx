@@ -114,14 +114,14 @@ export type DashboardTileProps = {
 	 *
 	 * @remarks
 	 * The controls show only at rest, and only on a tile with a header row. They
-	 * hide while the tile shows its error state. In edit mode the content is
-	 * inert, so the tile draws no control of its widget, and the widget draws
-	 * none of its own. They read the scope of the tile
+	 * hide while the tile shows its error state. They read the scope of the tile
 	 * (`useDashboardScope`, `useDashboardRows`), as the widget does, so a chart
 	 * element can take the same data. A chart with no rows then draws no View
 	 * data button. They have their own quiet error boundary, as the actions do.
 	 * When they throw, `onTileError` receives the error, and the widget draws its
-	 * own controls again until the tile mounts again.
+	 * own controls again until the tile mounts again. In edit mode the content is
+	 * inert, so the tile draws no control of its widget, and the widget draws
+	 * none of its own.
 	 */
 	widgetActions?: ReactNode
 	/**

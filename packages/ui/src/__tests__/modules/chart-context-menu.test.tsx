@@ -790,10 +790,14 @@ describe('Chart menu button', () => {
 				screen.queryByRole('button', { name: 'View data for Revenue', hidden: true }),
 			]
 
-			for (const button of buttons) {
-				if (place === 'none') expect(button).toBeNull()
-				else expect(getSlot(container, 'chart').contains(button)).toBe(place === 'chart')
-			}
+			// The place of a button: the chart, the header row of the tile, or none.
+			const places = buttons.map((button) => {
+				if (button === null) return 'none'
+
+				return getSlot(container, 'chart').contains(button) ? 'chart' : 'header'
+			})
+
+			expect(places).toEqual([place, place])
 		},
 	)
 

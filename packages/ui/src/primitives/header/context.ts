@@ -4,8 +4,8 @@ import { createContext } from '../../core/create-context'
 import type { ValueStore } from '../../utilities/emitter'
 
 /**
- * The scope of a {@link HeaderActions}: whether its header row draws the
- * controls of the widget in the box (`slotted`), and the store where the widget
+ * The scope of a {@link HeaderActions}: whether the box takes the controls of
+ * the widget in the box (`slotted`), and the store where the widget
  * puts the state of those controls. {@link useHeaderActions} writes the store,
  * and {@link useHeaderActionsValue} reads it. The store holds `null` until the
  * widget mounts.
