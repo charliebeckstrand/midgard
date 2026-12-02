@@ -172,7 +172,7 @@ export function DashboardTileExpand({
 						<DialogHeader>
 							{hasContent(hint) ? (
 								// The hint button follows the title, as in the header row of the tile.
-								<div className={k().lead}>
+								<div className={k().expandedTitle}>
 									{heading}
 
 									<DashboardTileHint label={label} hint={hint} onError={onError} />

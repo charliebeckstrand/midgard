@@ -22,7 +22,7 @@ export type DashboardTileHintProps = {
 
 /**
  * The info button after the title of a tile, and the tooltip that shows the
- * hint of the tile. A hover opens the tooltip on a device with a mouse. A touch
+ * hint of the tile. The button centers on the line of the title. A hover opens the tooltip on a device with a mouse. A touch
  * screen has no hover, so there a tap opens it. A keyboard focus opens it on
  * each device.
  *
@@ -34,22 +34,23 @@ export function DashboardTileHint({ label, hint, onError }: DashboardTileHintPro
 	const trigger = useHasHover() ? 'hover' : 'click'
 
 	return (
-		<Tooltip trigger={trigger}>
-			<TooltipTrigger>
-				<IconButton
-					data-slot="dashboard-tile-hint"
-					aria-label={intl.formatMessage(dashboardMessages.hint, { label })}
-					icon={Info}
-					className={k().hint}
-				/>
-			</TooltipTrigger>
+		<span className={k().hint}>
+			<Tooltip trigger={trigger}>
+				<TooltipTrigger>
+					<IconButton
+						data-slot="dashboard-tile-hint"
+						aria-label={intl.formatMessage(dashboardMessages.hint, { label })}
+						icon={Info}
+					/>
+				</TooltipTrigger>
 
-			<TooltipContent>
-				{/* The hint is app content in the chrome of the tile, so a throw hides only the hint. */}
-				<DashboardTileGuard label={label} onError={onError}>
-					{hint}
-				</DashboardTileGuard>
-			</TooltipContent>
-		</Tooltip>
+				<TooltipContent>
+					{/* The hint is app content in the chrome of the tile, so a throw hides only the hint. */}
+					<DashboardTileGuard label={label} onError={onError}>
+						{hint}
+					</DashboardTileGuard>
+				</TooltipContent>
+			</Tooltip>
+		</span>
 	)
 }

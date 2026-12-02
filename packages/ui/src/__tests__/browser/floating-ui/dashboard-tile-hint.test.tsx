@@ -23,11 +23,13 @@ describe('dashboard tile hint (real browser)', () => {
 
 	function Board({
 		title,
+		description,
 		hint = HINT,
 		w = 4,
 		onTileError,
 	}: {
 		title: string
+		description?: string
 		hint?: ReactNode
 		w?: number
 		onTileError?: (id: string, error: unknown) => void
@@ -37,7 +39,14 @@ describe('dashboard tile hint (real browser)', () => {
 				<button type="button">before</button>
 
 				<Dashboard aria-label="Board" layout={{ value: layout(w) }} onTileError={onTileError}>
-					<DashboardTile id="revenue" title={title} hint={hint} expandable minWidth={0}>
+					<DashboardTile
+						id="revenue"
+						title={title}
+						description={description}
+						hint={hint}
+						expandable
+						minWidth={0}
+					>
 						<p>Chart</p>
 					</DashboardTile>
 				</Dashboard>
@@ -86,9 +95,38 @@ describe('dashboard tile hint (real browser)', () => {
 
 		expect(gap).toBeLessThan(16)
 
+		const middle = (box: DOMRect) => box.top + box.height / 2
+
+		expect(
+			Math.abs(middle(button.getBoundingClientRect()) - middle(title.getBoundingClientRect())),
+		).toBeLessThanOrEqual(1)
+
 		expect(
 			expand.getBoundingClientRect().left - button.getBoundingClientRect().right,
 		).toBeGreaterThan(100)
+	})
+
+	it('centers the hint button on the title line of a tile with a description', async () => {
+		const { container } = renderUI(
+			<Board title="Revenue" description="Sales across every store in each region" w={12} />,
+		)
+
+		const title = getSlot(container, 'card-title')
+
+		const button = screen.getByRole('button', { name: 'About Revenue' })
+
+		await expect.poll(() => button.getBoundingClientRect().height).toBeGreaterThan(0)
+
+		const middle = (box: DOMRect) => box.top + box.height / 2
+
+		const description = getSlot(container, 'card-description').getBoundingClientRect()
+
+		expect(
+			Math.abs(middle(button.getBoundingClientRect()) - middle(title.getBoundingClientRect())),
+		).toBeLessThanOrEqual(1)
+
+		// The button follows the longer line of the title block.
+		expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(description.right)
 	})
 
 	it('shows the hint in a tooltip on hover', async () => {

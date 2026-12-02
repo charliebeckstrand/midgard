@@ -370,7 +370,7 @@ describe('Dashboard', () => {
 		// The title and the hint button share the lead of the row, so the button follows the title.
 		const hint = bySlot(header as HTMLElement, 'dashboard-tile-hint')
 
-		expect(hint?.parentElement).toContainElement(bySlot(header as HTMLElement, 'card-title'))
+		expect(hint?.closest('div')).toContainElement(bySlot(header as HTMLElement, 'card-title'))
 
 		// The hint shows in a tooltip, not as a line under the title.
 		expect(bySlot(header as HTMLElement, 'card-description')).toBeNull()
@@ -408,7 +408,7 @@ describe('Dashboard', () => {
 
 		const hint = within(dialog).getByRole('button', { name: 'About Revenue' })
 
-		expect(hint.parentElement).toContainElement(within(dialog).getByText('Revenue'))
+		expect(hint.closest('div')).toContainElement(within(dialog).getByText('Revenue'))
 	})
 
 	it('keeps the hit area of each header button to its own width', () => {

@@ -119,12 +119,14 @@ const header = [
 
 /**
  * The lead of the header row: the title block, then the hint button of the
- * tile. It fills the room before the actions. The title block shrinks first,
- * so a long title truncates and the hint button stays next to its end. The gap
+ * tile. It fills the room before the
+ * actions. The title block shrinks first, so a long title truncates and the
+ * hint button stays next to its end. The items align to the top, so the hint
+ * stays on the line of the title when a description adds a second line. The gap
  * is the gap of the header row, because the hint button is a bare icon button
  * with the same negative margin as the buttons of the row.
  */
-const lead = [flex.row, 'min-w-0 flex-1', dan.gap.dashboard]
+const lead = ['flex items-start', 'min-w-0 flex-1', dan.gap.dashboard]
 
 /**
  * The title block, which shrinks before it pushes the hint and the actions
@@ -134,8 +136,18 @@ const lead = [flex.row, 'min-w-0 flex-1', dan.gap.dashboard]
  */
 const heading = 'block min-w-0'
 
-/** The hint button. It keeps its size while the title block shrinks. */
-const hint = 'shrink-0'
+/**
+ * The title row of the expand dialog: the title, then the hint button. The
+ * description of the dialog is outside the row, so the row centers its items.
+ */
+const expandedTitle = [flex.row, dan.gap.dashboard]
+
+/**
+ * The box of the hint button. It takes the type of a component title, so `h-lh`
+ * gives it the height of the title line, and the button centers on that line.
+ * It keeps its size while the title block shrinks.
+ */
+const hint = [dan.text.title, 'flex h-lh shrink-0 items-center']
 
 /**
  * The action row after the title block. Its gap is the gap of the header row,
@@ -310,6 +322,7 @@ export const k = defineKata(
 			lead,
 			heading,
 			hint,
+			expandedTitle,
 			actions,
 			clear,
 			content,
