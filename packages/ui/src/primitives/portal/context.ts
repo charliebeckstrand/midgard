@@ -1,6 +1,8 @@
 'use client'
 
+import { useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
+import { noopSubscribe } from '../../utilities/noop'
 
 /**
  * A DOM node to teleport portaled UI into, or `null` to defer to each
@@ -9,18 +11,45 @@ import { createContext } from '../../core/create-context'
 export type PortalContainer = HTMLElement | null
 
 /**
- * Portal container context: the default node library portals (overlays,
- * floating surfaces, dropdown panels, toasts) render into. The user-facing
- * `<UIProvider>` (which registers it) lives in `providers/ui`; primitives and
- * components consume `usePortalContainer` here without depending on it.
- *
- * @defaultValue `null` outside any provider, leaving each portal to fall back to
- * its own default.
+ * A {@link PortalContainer} that a reader can follow. The store keeps one
+ * identity while its container changes, so a new container renders only the
+ * readers of the container, and not each consumer of the context.
  *
  * @internal
  */
-export const [PortalContext, usePortalContext] = createContext<PortalContainer>('Portal', {
-	default: null,
+export type PortalContainerStore = {
+	/** The current container. */
+	get: () => PortalContainer
+	/** Calls `listener` when the container changes, and gives the unsubscribe. */
+	subscribe: (listener: () => void) => () => void
+}
+
+/**
+ * A store that always holds `container`.
+ *
+ * @param container - The container of the store.
+ * @returns A store whose container does not change.
+ *
+ * @internal
+ */
+export function createPortalContainerStore(container: PortalContainer): PortalContainerStore {
+	return { get: () => container, subscribe: noopSubscribe }
+}
+
+/**
+ * Portal container context: the store of the default node that library portals
+ * (overlays, floating surfaces, dropdown panels, toasts) render into. The
+ * user-facing `<UIProvider>` (which registers it) lives in `providers/ui`, and
+ * a `BreakpointFrame` with `viewport` gives its box. Primitives and components
+ * consume `usePortalContainer` here without depending on either.
+ *
+ * @defaultValue A store of `null` outside any provider, leaving each portal to
+ * fall back to its own default.
+ *
+ * @internal
+ */
+export const [PortalContext, usePortalContext] = createContext<PortalContainerStore>('Portal', {
+	default: createPortalContainerStore(null),
 })
 
 /**
@@ -44,7 +73,11 @@ export const [PortalScopeContext, usePortalScope] = createContext<string | null>
  * `null` (the caller's own fallback).
  */
 export function usePortalContainer(container?: PortalContainer): PortalContainer {
-	const ambient = usePortalContext()
+	const store = usePortalContext()
+
+	// The server render and the hydration render read the same store, so the
+	// server snapshot is the current value.
+	const ambient = useSyncExternalStore(store.subscribe, store.get, store.get)
 
 	return container ?? ambient
 }

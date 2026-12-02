@@ -3,6 +3,7 @@ import { useResponsiveValue } from '../../hooks/use-responsive-value'
 import { BreakpointFrame } from '../../primitives/breakpoint/breakpoint-frame'
 import { useBreakpointFrame } from '../../primitives/breakpoint/context'
 import { Overlay } from '../../primitives/overlay/overlay'
+import { usePortalContext } from '../../primitives/portal/context'
 import { Portal } from '../../primitives/portal/portal'
 import { act, renderUI, screen, stubMatchMedia } from '../helpers'
 import { stubResizeObserver } from '../helpers/stub-resize-observer'
@@ -179,6 +180,32 @@ describe('BreakpointFrame', () => {
 		/** The frame element of the render. */
 		const frameElement = () => document.querySelector('[data-slot="breakpoint-frame"]')
 
+		// A viewport frame gives its box to the portals of its content. The box
+		// mounts after the first render, and the values of the contexts stay.
+		it('keeps one frame value and one portal value when its box mounts', () => {
+			const frames = new Set<unknown>()
+
+			const portals = new Set<unknown>()
+
+			function Spy() {
+				frames.add(useBreakpointFrame())
+
+				portals.add(usePortalContext())
+
+				return null
+			}
+
+			renderUI(
+				<BreakpointFrame viewport>
+					<Spy />
+				</BreakpointFrame>,
+			)
+
+			expect(frames.size).toBe(1)
+
+			expect(portals.size).toBe(1)
+		})
+
 		it('takes the portals of its content, and their content reads the frame', () => {
 			stubMatchMedia(() => true)
 
@@ -197,6 +224,26 @@ describe('BreakpointFrame', () => {
 			expect(frameElement()).toContainElement(probe)
 
 			expect(probe).toHaveTextContent('narrow')
+		})
+
+		it('scopes an overlay to the frame when the frame becomes a viewport', () => {
+			const content = (
+				<Overlay open onOpenChange={() => {}}>
+					<span>panel</span>
+				</Overlay>
+			)
+
+			const { rerender } = renderUI(<BreakpointFrame>{content}</BreakpointFrame>)
+
+			const root = () => screen.getByText('panel').closest('[data-slot="overlay"]')
+
+			expect(root()).toHaveClass('fixed')
+
+			rerender(<BreakpointFrame viewport>{content}</BreakpointFrame>)
+
+			expect(frameElement()).toContainElement(root() as HTMLElement)
+
+			expect(root()).toHaveClass('absolute')
 		})
 
 		it('scopes an overlay with no container to the frame', () => {

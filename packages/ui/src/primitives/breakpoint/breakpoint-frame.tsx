@@ -1,13 +1,13 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, useMemo, useState } from 'react'
+import { type ComponentProps, useState } from 'react'
 import { cn } from '../../core/cn'
-import { createEmitter } from '../../utilities/emitter'
+import { createValueStore } from '../../utilities/emitter'
 import { matchesMediaQuery } from '../../utilities/media-query'
 import { noop } from '../../utilities/noop'
 import { BREAKPOINT_WIDTHS, type MinBreakpoint } from '../../utilities/responsive'
-import { PortalContext } from '../portal/context'
+import { type PortalContainerStore, PortalContext } from '../portal/context'
 import { BreakpointFrameContext, type BreakpointFrameContextValue } from './context'
 
 /** The width of `breakpoint` in pixels. A container query reads `rem` at the root font size. */
@@ -18,44 +18,44 @@ function breakpointPixels(breakpoint: MinBreakpoint): number {
 }
 
 /**
- * A frame value, and the ref callback that gives it its box. The value reads
- * the box at each call, so it works before the box exists. Until then, the
- * frame reads the viewport. @internal
+ * A frame value, the ref callback that gives it its box, and the store of the
+ * box for the portals of the frame. The value reads the box at each call, so it
+ * works before the box exists. Until then, the frame reads the viewport. The
+ * value and the store keep one identity when the box mounts. @internal
  */
-function createFrame(viewport: boolean, initial: HTMLElement | null = null) {
-	let box = initial
-
-	const changes = createEmitter()
+function createFrame(viewport: boolean) {
+	const box = createValueStore<HTMLElement | null>(null)
 
 	const frame: BreakpointFrameContextValue = {
 		get element() {
-			return box
+			return box.get()
 		},
 		viewport,
-		subscribeElement: changes.subscribe,
+		subscribeElement: box.subscribe,
 		subscribe: (callback) => {
+			const element = box.get()
+
 			// React subscribes after the commit, when the box exists.
-			if (box === null) return noop
+			if (element === null) return noop
 
 			const observer = new ResizeObserver(callback)
 
-			observer.observe(box)
+			observer.observe(element)
 
 			return () => observer.disconnect()
 		},
-		matches: (breakpoint) =>
-			box === null
+		matches: (breakpoint) => {
+			const element = box.get()
+
+			return element === null
 				? matchesMediaQuery(`(min-width: ${BREAKPOINT_WIDTHS[breakpoint]})`)
-				: box.getBoundingClientRect().width >= breakpointPixels(breakpoint),
+				: element.getBoundingClientRect().width >= breakpointPixels(breakpoint)
+		},
 	}
 
-	const attach = (node: HTMLElement | null) => {
-		box = node
+	const portal: PortalContainerStore = { get: box.get, subscribe: box.subscribe }
 
-		changes.emit()
-	}
-
-	return { frame, attach }
+	return { frame, portal, attach: box.set }
 }
 
 /** Props for {@link BreakpointFrame}. @internal */
@@ -104,25 +104,18 @@ export function BreakpointFrame({
 	ref,
 	...props
 }: BreakpointFrameProps) {
-	// Each frame that is not a viewport keeps one value. A change of the value
-	// re-renders all of the content, and React must hydrate each Suspense
-	// boundary in the content before it can continue.
-	const [stable] = useState(() => createFrame(false))
+	// Each frame keeps one value, also when its box mounts. A change of the
+	// value re-renders all of the content, and React must hydrate each Suspense
+	// boundary in the content at the sync lane before it can continue. The
+	// readers of the box follow it through the store, so only they render again
+	// when it mounts, and the portals and overlays of a viewport frame then move
+	// into the box.
+	const [stable, setStable] = useState(() => createFrame(viewport))
 
-	// A viewport frame keeps the box in state, so its value changes once the
-	// box exists, and its portals and overlays move into the box.
-	const [element, setElement] = useState<HTMLDivElement | null>(null)
+	// A change of `viewport` makes a new frame, because the value holds it.
+	if (stable.frame.viewport !== viewport) setStable(createFrame(viewport))
 
-	const attachBox: (node: HTMLDivElement | null) => void = viewport ? setElement : stable.attach
-
-	const composedRef = useComposedRefs(attachBox, ref)
-
-	const viewportFrame = useMemo(
-		() => (viewport ? createFrame(true, element).frame : null),
-		[viewport, element],
-	)
-
-	const frame = viewportFrame ?? stable.frame
+	const composedRef = useComposedRefs(stable.attach, ref)
 
 	return (
 		<div
@@ -135,9 +128,9 @@ export function BreakpointFrame({
 			)}
 			{...props}
 		>
-			<BreakpointFrameContext value={frame}>
+			<BreakpointFrameContext value={stable.frame}>
 				{viewport ? (
-					<PortalContext value={element}>
+					<PortalContext value={stable.portal}>
 						<div
 							data-slot="breakpoint-frame-scroll"
 							className="@container-size h-full overflow-auto"

@@ -22,6 +22,7 @@ import {
 } from '../../primitives/link/context'
 import { prefetchMotionFeatures } from '../../primitives/motion/motion-features'
 import {
+	createPortalContainerStore,
 	type PortalContainer,
 	PortalContext,
 	usePortalContext,
@@ -143,6 +144,13 @@ export function UIProvider({
 		[link, outerLink],
 	)
 
+	// A store for each container, so a render with the same container keeps the
+	// value of the context.
+	const portalValue = useMemo(
+		() => (portalContainer == null ? outerPortal : createPortalContainerStore(portalContainer)),
+		[portalContainer, outerPortal],
+	)
+
 	const iconsValue = useMemo<GlyphIcons>(
 		() => (icons === undefined ? outerIcons : { ...outerIcons, ...icons }),
 		[icons, outerIcons],
@@ -157,7 +165,7 @@ export function UIProvider({
 	// value through. A provider that comes and goes with its prop changes the
 	// element type at the root, and React then mounts the full subtree again.
 	return (
-		<PortalContext value={portalContainer ?? outerPortal}>
+		<PortalContext value={portalValue}>
 			<LinkContext value={linkValue}>
 				<CurrentPathContext value={pathname === undefined ? outerPathname : pathnameStore}>
 					<GlyphIconsContext value={iconsValue}>
