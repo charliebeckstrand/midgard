@@ -68,7 +68,11 @@ describe('chart legend baseline (real browser)', () => {
 		)
 
 		for (const entry of allBySlot(container, 'chart-legend-item')) {
-			const [label, share] = entry.querySelectorAll(':scope > span > span')
+			const [label, readout] = entry.querySelectorAll(':scope > span > span')
+
+			// The readout is a grid that holds the room of its widest share in the cell
+			// of the share. The share is its first item, which sets the baseline.
+			const share = readout?.firstElementChild
 
 			expect(share?.textContent).toMatch(/%$/)
 
