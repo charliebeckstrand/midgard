@@ -702,8 +702,8 @@ describe('Chart menu button', () => {
 		expect(bySlot(getSlot(container, 'box-header'), 'chart-menu-button')).not.toBeNull()
 	})
 
-	// A box that does not set `slotted`, such as an expanded view, draws no
-	// buttons in its header row, so the chart keeps its own.
+	// A box that does not set `slotted` draws no buttons in its header row, so
+	// the chart keeps its own.
 	it('keeps the button in the chart of a box that does not set slotted', () => {
 		const { container } = renderUI(
 			<HeaderActions>

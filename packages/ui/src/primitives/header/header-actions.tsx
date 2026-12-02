@@ -37,8 +37,9 @@ export type HeaderActionsProps = {
  * they draw the same markup from what the box names.
  *
  * Each `HeaderActions` starts a new scope. Put a copy of the widget that must
- * not reach the header row in a `HeaderActions` with no `slotted`. The copy in
- * an expanded view is an example. It then keeps its controls.
+ * not reach the header row in a `HeaderActions` of its own, as the expand
+ * dialog of a dashboard tile does. With `slotted`, the header row of the copy
+ * draws its controls. Without it, the copy keeps them.
  *
  * Put one widget with controls in each box: the header row reads the state of
  * the last widget that gave it.

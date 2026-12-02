@@ -113,8 +113,9 @@ export type DashboardTileProps = {
 	 * its own layout: a chart draws its View data button in its own header.
 	 *
 	 * @remarks
-	 * The controls show only at rest, and only on a tile with a header row. They
-	 * hide while the tile shows its error state. They read the scope of the tile
+	 * The controls show only at rest, and only on a tile with a header row. The
+	 * expand dialog draws them in its title row too. They hide while the tile
+	 * shows its error state. They read the scope of the tile
 	 * (`useDashboardScope`, `useDashboardRows`), as the widget does, so a chart
 	 * element can take the same data. A chart with no rows then draws no View
 	 * data button. They have their own quiet error boundary, as the actions do.

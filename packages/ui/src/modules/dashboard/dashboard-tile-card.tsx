@@ -130,7 +130,44 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 	// A tile with no header row floats it on the end corner, across from the grip.
 	const menu = movable && <DashboardTileMenu id={id} label={label} className={slots.menu} />
 
+	// The controls of the widget are an app part in the chrome, so a throw hides
+	// them. The quiet guard keeps them hidden for the mount, and so does this flag.
+	const [widgetFailed, setWidgetFailed] = useState(false)
+
+	const handleWidgetError = (error: unknown) => {
+		setWidgetFailed(true)
+
+		onError(error)
+	}
+
+	// The header row and the expand dialog draw the controls of the widget, such
+	// as the View data button of a chart, when the app names them. One value
+	// renders the controls and tells the widget about them, so the widget draws
+	// no copy of its own and the two cannot disagree. A widget that the app names
+	// no controls for keeps its own. When the controls fail, the widget draws its
+	// own controls again.
+	const named = hasHeader && !widgetFailed && hasContent(widgetActions)
+
+	// In edit mode the content is inert, so no control of the widget can act. The
+	// tile takes the controls of each widget and draws none. The header row shows
+	// the edit controls instead.
+	const slotted = editable || named
+
+	// The controls read the scope of the tile, as the widget does, so they draw
+	// from the same data.
+	const widgetControls = named && !editable && (
+		<span data-slot="dashboard-tile-widget-actions" className="contents">
+			<DashboardTileContext value={id}>
+				<DashboardTileGuard label={label} onError={handleWidgetError}>
+					{widgetActions}
+				</DashboardTileGuard>
+			</DashboardTileContext>
+		</span>
+	)
+
 	// Edit mode swaps the menu and the edit controls in for the expand control.
+	// The expand dialog draws the controls of the widget in its title row, as
+	// the header row of the tile does.
 	const controls = editable ? (
 		<>
 			{menu}
@@ -150,6 +187,7 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 				title={title}
 				description={description}
 				hint={hint}
+				widget={widgetControls}
 				fallback={fallback}
 				onError={onError}
 				shape={shape}
@@ -157,40 +195,6 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 				{children}
 			</DashboardTileExpand>
 		)
-	)
-
-	// The controls of the widget are an app part in the chrome, so a throw hides
-	// them. The quiet guard keeps them hidden for the mount, and so does this flag.
-	const [widgetFailed, setWidgetFailed] = useState(false)
-
-	const handleWidgetError = (error: unknown) => {
-		setWidgetFailed(true)
-
-		onError(error)
-	}
-
-	// The header row draws the controls of the widget, such as the View data
-	// button of a chart, when the app names them. One value renders the controls
-	// and tells the widget about them, so the widget draws no copy of its own and
-	// the two cannot disagree. A widget that the app names no controls for keeps
-	// its own. When the controls fail, the widget draws its own controls again.
-	const named = hasHeader && !widgetFailed && hasContent(widgetActions)
-
-	// In edit mode the content is inert, so no control of the widget can act. The
-	// tile takes the controls of each widget and draws none. The header row shows
-	// the edit controls instead.
-	const slotted = editable || named
-
-	// The controls read the scope of the tile, as the widget does, so they draw
-	// from the same data.
-	const widgetControls = named && !editable && (
-		<span data-slot="dashboard-tile-widget-actions" className="contents">
-			<DashboardTileContext value={id}>
-				<DashboardTileGuard label={label} onError={handleWidgetError}>
-					{widgetActions}
-				</DashboardTileGuard>
-			</DashboardTileContext>
-		</span>
 	)
 
 	return (

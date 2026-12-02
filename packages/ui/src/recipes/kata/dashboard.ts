@@ -139,10 +139,12 @@ const lead = [flex.row, 'min-w-0 flex-1', dan.gap.dashboard]
 const line = 'block min-w-0 truncate'
 
 /**
- * The title row of the expand dialog: the title, then the hint button. The
- * description of the dialog is outside the row, so the row centers its items.
+ * The title row of the expand dialog. It is the bar of a tile: the lead with
+ * the title and the hint button, then the action row with the controls of the
+ * widget. It cancels the pad of each bare icon button and the touch gap, as
+ * the header of a tile does. The description of the dialog is outside the row.
  */
-const expandedTitle = [flex.row, dan.gap.dashboard]
+const expandedTitle = [...bar, touch.flush.x, dan.space.dashboard.bare]
 
 /** The hint button. It keeps its size while the title shrinks. */
 const hint = 'shrink-0'
@@ -193,6 +195,13 @@ const content = ['@container relative min-h-0 flex-auto overflow-auto', touch.sc
  * gets a wider box than its shape.
  */
 const expanded = [flex.col, 'max-h-[min(70dvh,40rem)] min-h-0 w-full']
+
+/**
+ * The panel of the expand dialog. As on the card of a tile, a widget that fails
+ * hides its controls in the title row.
+ */
+const expandedPanel =
+	'[&:has([data-slot=dashboard-tile-error])_[data-slot=dashboard-tile-widget-actions]]:hidden'
 
 /** The error state of a tile: a centered message and a retry button. */
 const error = [
@@ -326,6 +335,7 @@ export const k = defineKata(
 			clear,
 			content,
 			expanded,
+			expandedPanel,
 			error,
 			missing,
 			placeholder,
