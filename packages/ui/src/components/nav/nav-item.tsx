@@ -40,7 +40,10 @@ export type NavMenuItemProps = OmitEach<NavItemProps, 'value'> & {
  * `pathname` of `UIProvider` (see `match`). Hosts `prefix`/`suffix` affix slots outside the
  * inner button and closes an enclosing offcanvas on click unless `closeOnClick` is `false`.
  * A Ctrl, Meta, or Alt click on a link is for the browser, such as a new tab, so
- * the item does not change the selection or close the offcanvas.
+ * the item does not change the selection or close the offcanvas. In a
+ * {@link NavBar}, the item that is current at the mount is the initial scroll
+ * target of the row (`scroll-initial-target`), so the first layout puts it in
+ * view.
  *
  * The height, the text, and the icon take the step of the nearest density
  * scope. At `md` the item is `p-2` with `text-base` and a `size-5` icon. Each
@@ -69,6 +72,7 @@ export function NavItem({
 	const {
 		ref: itemRef,
 		current: isCurrent,
+		initialTarget,
 		ariaCurrent,
 		indicator: { ref: indicatorRef, tapHandlers },
 		handleClick,
@@ -109,6 +113,7 @@ export function NavItem({
 					// form, leaves it live.
 					lockable={false}
 					data-current={dataAttr(isCurrent)}
+					data-initial-target={dataAttr(initialTarget)}
 					className={cn(slots.button, className)}
 					onClick={handleClick}
 					// Consumer props spread first; the type, the anchor a kata

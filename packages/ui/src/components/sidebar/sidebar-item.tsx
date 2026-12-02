@@ -4,7 +4,6 @@ import type { Ref } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
-import { useInitialTarget } from '../../hooks/use-initial-target'
 import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
 import { useActiveIndicatorRadius } from '../../primitives/active-indicator/use-active-indicator-radius'
 import { PolymorphicStatic } from '../../primitives/polymorphic'
@@ -51,8 +50,9 @@ export type SidebarItemProps = NavMenuItemProps & {
  * at its mount is the initial scroll target of its scroller
  * (`scroll-initial-target`): where the browser supports it, the first layout
  * puts the row in the center of the view, or as near to the center as the
- * scroll can go. A row that becomes current later is not
- * a target, so a selection does not move the scroll.
+ * scroll can go. No script scrolls at the mount. A row that becomes current
+ * later is not a target: it scrolls into view by the nearest edge when it is out
+ * of view.
  */
 export function SidebarItem({
 	icon,
@@ -71,6 +71,7 @@ export function SidebarItem({
 	const {
 		ref: itemRef,
 		current: isCurrent,
+		initialTarget,
 		ariaCurrent,
 		indicator: { ref: indicatorRef, tapHandlers },
 		handleClick,
@@ -78,10 +79,6 @@ export function SidebarItem({
 
 	// The marker takes the radius of the item at each step.
 	const radius = useActiveIndicatorRadius(size)
-
-	// The row is the initial scroll target only while it stays current from its
-	// mount, so a selection does not scroll the sidebar.
-	const initialTarget = useInitialTarget(isCurrent)
 
 	// Inside a SidebarList the wrapper is an <li>; standalone it is a <div>. The
 	// wrapper holds the affix slots, which can hold flow content.

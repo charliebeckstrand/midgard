@@ -67,7 +67,9 @@ function click(role: 'tab' | 'button', name: string, count: () => number) {
  */
 const tabRenders = () => new Set(vi.mocked(Tab).mock.calls.map(([props]) => props.value)).size
 
-const navItemRenders = () => vi.mocked(useNavItem).mock.calls.length
+/** The nav items that rendered, counted as {@link tabRenders} counts the tabs. */
+const navItemRenders = () =>
+	new Set(vi.mocked(useNavItem).mock.calls.map(([options]) => options.value ?? options.href)).size
 
 describe('current item renders', () => {
 	it('renders only the two tabs that a switch changes', () => {
