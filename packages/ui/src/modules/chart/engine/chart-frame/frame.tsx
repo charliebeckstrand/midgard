@@ -53,6 +53,7 @@ import {
 	sameTarget,
 } from '../context'
 import type { ChartPress, ChartReadoutNote, ChartReadoutSource } from '../types'
+import type { ChartFrameBox } from '../use-chart-frame-sizing'
 import {
 	type ChartCursorPoint,
 	type ChartFocusTargets,
@@ -421,54 +422,8 @@ export type ChartFrameProps = AccessibleName & {
 	 * does.
 	 */
 	textHostRef?: Ref<HTMLDivElement>
-	/** Resolved drawing width; `0` renders the frame shell without the SVG. */
-	width: number
-	/** Explicit width prop, fixing the wrapper instead of filling the container. */
-	fixedWidth?: number
-	height: number
-	/**
-	 * How the plot box reserves its height from its own width through CSS, or
-	 * `null` to use the pixel `height`. CSS reservation keeps the height stable
-	 * before the width is measured and across animation replays.
-	 */
-	reserve: FrameReserve | null
-	/**
-	 * The plot takes the height its region already holds rather than reserving
-	 * one: a `flex-1` child grown into the space the legend leaves. Set for the
-	 * height-measured frames: a ratio shared with the legend (paired with {@link
-	 * ChartFrameProps.aspect}), and the free-form container-filling frame
-	 * (`aspectRatio={false}`). A definite-height parent then no longer collapses
-	 * the plot to nothing.
-	 * @defaultValue false
-	 */
-	fill?: boolean
-	/**
-	 * The `width / height` the figure wrapper carries as CSS `aspect-ratio`. The
-	 * whole chart (plot and legend together) therefore holds the ratio as a
-	 * preference a definite-height parent can clamp. The plot fills what the
-	 * legend's natural size leaves. Unset, no wrapper ratio: the plot box reserves its own
-	 * (a side legend banding beside it) or the frame is fixed / free-form.
-	 */
-	aspect?: number
-	/**
-	 * The resolved anatomy tier, published on the root as `data-tier` so a
-	 * dashboard tile can co-style its own chrome with the chart's resolution.
-	 * The frame also owns the tier's spark posture. At `'spark'` it stands the
-	 * tooltip and keyboard down, veils the header, and renders the drawing
-	 * pointer-inert. It republishes the tier through `ChartTierContext`, so the
-	 * interactive layers inside stand themselves down. A sparkline is read-only
-	 * without any per-chart gating. Omitted, no attribute renders and the frame
-	 * treats the chart as framed (`'standard'`).
-	 */
-	tier?: ChartTier
-	/**
-	 * The width of the chart, in px, below which it is spark, while the frame
-	 * has no width. The server cannot measure the width, so the frame then
-	 * paints the chrome of both sides of this width, and a container query
-	 * shows the side that applies. Omitted, a frame with no width paints the
-	 * chrome of `tier`.
-	 */
-	sparkWidth?: number
+	/** The box that the frame lays out ({@link ChartFrameBox}). */
+	frame: ChartFrameBox
 	/**
 	 * The chart title, drawn above the plot inside the aspect box (so the drawing
 	 * fills the height it leaves). It is clipped to one line with a reveal tooltip. At
@@ -771,14 +726,7 @@ function useChartPickSpeech(
 export function ChartFrame({
 	ref,
 	textHostRef,
-	width,
-	fixedWidth,
-	height,
-	reserve,
-	fill = false,
-	aspect,
-	tier,
-	sparkWidth,
+	frame: { width, fixedWidth, height, reserve, fill, aspect, tier, sparkWidth },
 	title,
 	subtitle,
 	heading = true,

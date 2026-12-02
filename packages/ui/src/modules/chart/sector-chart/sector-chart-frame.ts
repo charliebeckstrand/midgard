@@ -5,7 +5,7 @@ import { sameMembers } from '../../../utilities/same-elements'
 import type { SlotPaint } from '../engine/chart-color/paint'
 import { type ChartAspectRatio, chartFrameSizing } from '../engine/chart-frame/sizing'
 import type { ChartLegendItem } from '../engine/chart-legend/legend'
-import { readoutCell } from '../engine/chart-series'
+import { readoutCell, readoutRow } from '../engine/chart-series'
 import type { ChartItemClick, ChartPress, ChartReadout } from '../engine/types'
 import type { SectorLabels } from './sector-chart'
 
@@ -134,22 +134,22 @@ export function sectorReadout(
 	shares: (number | null)[],
 	format: { value: (value: number) => string; percent: (share: number) => string },
 ): ChartReadout {
+	const cells = values.map((value, index) => {
+		const cell = readoutCell(value, format.value)
+
+		const share = shares[index]
+
+		return share == null ? cell : `${cell} (${format.percent(share)})`
+	})
+
 	return {
 		categories: labels,
 		rows: [
-			{
-				label: valueLabel,
-				swatchClass: '',
-				swatchClasses: paints.map((paint) => cn(paint.text)),
-				swatch: 'rect',
-				values: values.map((value, index) => {
-					const cell = readoutCell(value, format.value)
-
-					const share = shares[index]
-
-					return share == null ? cell : `${cell} (${format.percent(share)})`
-				}),
-			},
+			readoutRow(
+				valueLabel,
+				cells,
+				paints.map((paint) => cn(paint.text)),
+			),
 		],
 	}
 }

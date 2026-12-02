@@ -375,18 +375,20 @@ export function BarChart<T>(props: BarChartProps<T>) {
 
 	const paints = useMemo(() => drawn.map((entry) => entry.meta.paint), [drawn])
 
-	const values = Boolean(props.labels?.values) && chart.tier !== 'spark'
+	const values = Boolean(props.labels?.values) && chart.frame.tier !== 'spark'
 
 	const valueConfig = props.labels?.values
 
 	const position = typeof valueConfig === 'object' ? valueConfig.position : undefined
 
 	// Read off the chart, so the memo below keys on them, not on the chart.
-	const { formatAxisValue, hidden, plot, width, height } = chart
+	const { formatAxisValue, hidden, plot } = chart
+
+	const { width, height } = chart.frame
 
 	// The box that an outside value stays in.
 	const frame = useMemo(
-		() => annotationFrame({ plot, width, height }, orientation),
+		() => annotationFrame(plot, { width, height }, orientation),
 		[plot, width, height, orientation],
 	)
 
@@ -431,7 +433,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 	const scale = drawn[0]?.scale
 
 	const tracks = useMemo(() => {
-		if (!track || chart.tier === 'spark') return ''
+		if (!track || chart.frame.tier === 'spark') return ''
 
 		const count = chart.bandPositions.length
 
@@ -449,7 +451,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			: ''
 	}, [
 		track,
-		chart.tier,
+		chart.frame.tier,
 		grids,
 		scale,
 		stacked,

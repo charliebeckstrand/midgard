@@ -22,7 +22,7 @@ import type {
 import type { ChartContextMenuOptions } from '../engine/chart-context-menu'
 import { ChartContextMenu } from '../engine/chart-context-menu'
 import { ChartMenuButton } from '../engine/chart-menu-button'
-import { readoutCell, seriesValues } from '../engine/chart-series'
+import { readoutCell, readoutRow, seriesValues } from '../engine/chart-series'
 import type { ChartItemClick, ChartReadout, DataKey } from '../engine/types'
 import { useChartMenuShown } from '../engine/use-chart-menu-shown'
 
@@ -261,12 +261,10 @@ function choroplethReadout<T>(
 	return {
 		categories: data.map((row) => String(row[idKey])),
 		rows: [
-			{
-				label: colorName ?? colorKey,
-				swatchClass: '',
-				swatch: 'rect',
-				values: seriesValues(data, colorKey).map((value) => readoutCell(value, format)),
-			},
+			readoutRow(
+				colorName ?? colorKey,
+				seriesValues(data, colorKey).map((value) => readoutCell(value, format)),
+			),
 		],
 	}
 }

@@ -13,6 +13,7 @@ import type { ChartOrientation } from './chart-orientation'
 import {
 	type ChartChrome,
 	type ChartPolicy,
+	type ChartTier,
 	chartPolicy,
 	findSparkWidth,
 	headerLineCount,
@@ -40,36 +41,74 @@ type ChartFrameSizingInput = {
 	orientation?: ChartOrientation
 }
 
+/**
+ * The box that `ChartFrame` lays out: the sizes of the plot and the figure,
+ * and the tier that the frame publishes. A chart passes it whole as the `frame`
+ * prop.
+ *
+ * @internal
+ */
+export type ChartFrameBox = {
+	/** The drawing width in px; `0` renders the frame shell without the SVG. */
+	width: number
+	/** The explicit `width` prop, which fixes the wrapper instead of filling the container. */
+	fixedWidth?: number
+	/** The drawing height in px; `0` until the width is measured. */
+	height: number
+	/**
+	 * How the plot box reserves its height from its own width through CSS, or
+	 * `null` to use the pixel `height`. CSS reservation keeps the height stable
+	 * before the width is measured and across animation replays.
+	 */
+	reserve: FrameReserve | null
+	/**
+	 * The plot takes the height its region already holds rather than reserving
+	 * one: a `flex-1` child grown into the space the legend leaves. Set for the
+	 * height-measured frames: a ratio shared with the legend (paired with {@link
+	 * ChartFrameBox.aspect}), and the free-form container-filling frame
+	 * (`aspectRatio={false}`). A definite-height parent then no longer collapses
+	 * the plot to nothing.
+	 */
+	fill: boolean
+	/**
+	 * The `width / height` the figure wrapper carries as CSS `aspect-ratio`. The
+	 * whole chart (plot and legend together) therefore holds the ratio as a
+	 * preference a definite-height parent can clamp. The plot fills what the
+	 * legend's natural size leaves. Unset, no wrapper ratio: the plot box reserves its own
+	 * (a side legend banding beside it) or the frame is fixed / free-form.
+	 */
+	aspect?: number
+	/**
+	 * The resolved anatomy tier, published on the root as `data-tier` so a
+	 * dashboard tile can co-style its own chrome with the chart's resolution.
+	 * The frame also owns the tier's spark posture. At `'spark'` it stands the
+	 * tooltip and keyboard down, veils the header, and renders the drawing
+	 * pointer-inert. It republishes the tier through `ChartTierContext`, so the
+	 * interactive layers inside stand themselves down. A sparkline is read-only
+	 * without any per-chart gating. Omitted, no attribute renders and the frame
+	 * treats the chart as framed (`'standard'`).
+	 */
+	tier?: ChartTier
+	/**
+	 * The width of the chart, in px, below which it is spark, while the frame
+	 * has no width. The server cannot measure the width, so the frame then
+	 * paints the chrome of both sides of this width, and a container query
+	 * shows the side that applies. Omitted, a frame with no width paints the
+	 * chrome of `tier`.
+	 */
+	sparkWidth?: number
+}
+
 /** What {@link useChartFrameSizing} returns. @internal */
 type ChartFrameSize = {
 	/** Attach to the plot box, so that the hook measures it. */
 	ref: PlotFrameRef
-	/** The drawing width in px; `0` until the width is measured. */
-	width: number
-	/** The drawing height in px; `0` until the width is measured. */
-	height: number
-	/** How the plot box reserves its height from its own width, or `null` for a pixel height. */
-	reserve: FrameReserve | null
+	/** The box that the chart passes to `ChartFrame`. */
+	frame: ChartFrameBox
 	/** The tier of the measured box, and the budgets that the tier sets. */
 	policy: ChartPolicy
-	/**
-	 * The plot grows into the height that its region holds, rather than reserving
-	 * one: the free-form `fill` and the stacked `aspect-fill` modes.
-	 */
-	fill: boolean
-	/**
-	 * The `width / height` that the figure carries as CSS `aspect-ratio`. It is set
-	 * only when a stacked legend or no legend shares the aspect box.
-	 */
-	aspect?: number
 	/** The legend is a side panel, so it bands beside the plot. */
 	aside: boolean
-	/**
-	 * The width of the chart below which it is spark, while the box has no
-	 * width yet ({@link isSparkAt}). It is `undefined` once the box is measured,
-	 * or when the width of the chart does not decide the tier.
-	 */
-	sparkWidth?: number
 	/**
 	 * The box at each width, while the box has no width yet ({@link FrameAt}).
 	 * It is `null` once the box is measured, and for a `fill` frame, whose
@@ -201,5 +240,16 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 			? null
 			: (chartWidth: number) => boxAt(sparkSizing, chartWidth)
 
-	return { ref, width, height, reserve, policy, fill, aspect, aside, sparkWidth, frameAt }
+	const frame = {
+		width,
+		fixedWidth: input.width,
+		height,
+		reserve,
+		fill,
+		aspect,
+		tier: policy.tier,
+		sparkWidth,
+	}
+
+	return { ref, frame, policy, aside, frameAt }
 }

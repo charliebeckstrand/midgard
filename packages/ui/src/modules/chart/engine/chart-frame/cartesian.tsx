@@ -59,6 +59,7 @@ import {
 import { type ChartTarget, markTarget, targetMark } from '../context'
 import type { CartesianChartProps } from '../types'
 import type { CartesianChart, CartesianPrepaint } from '../use-chart-cartesian'
+import type { ChartFrameBox } from '../use-chart-frame-sizing'
 import { cartesianFocus } from '../use-chart-keyboard'
 import type { ChartMarkAt, ChartTargetAt } from '../use-chart-pointer'
 import { ChartFrame, type ChartFrameProps, plotName } from './frame'
@@ -451,14 +452,13 @@ function drawnRules(
  * @internal
  */
 export function annotationFrame(
-	chart: Pick<CartesianChart, 'plot' | 'width' | 'height'>,
+	plot: PlotRect,
+	box: Pick<ChartFrameBox, 'width' | 'height'>,
 	orientation: ChartOrientation,
 ): PlotRect {
-	const { plot } = chart
-
 	return orientation === 'vertical'
-		? { x: 0, y: 0, width: chart.width, height: plot.y + plot.height }
-		: { x: plot.x, y: 0, width: chart.width - plot.x, height: chart.height }
+		? { x: 0, y: 0, width: box.width, height: plot.y + plot.height }
+		: { x: plot.x, y: 0, width: box.width - plot.x, height: box.height }
 }
 
 /**
@@ -596,7 +596,7 @@ export function ChartCartesianFrame({
 	// Placed once: the rules draw them, and the point labels drop where they meet
 	// one. A category rule stands its label without the `labels.references`
 	// switch. The spark tier draws no label, so it places none.
-	const spark = chart.tier === 'spark'
+	const spark = chart.frame.tier === 'spark'
 
 	const references = resolveOption(labels?.references, REFERENCE_LABEL_DEFAULTS)
 
@@ -629,7 +629,7 @@ export function ChartCartesianFrame({
 		chart.callouts,
 		{ bandPositions: chart.bandPositions, points: focus.points, baseline: chart.baseline },
 		orientation,
-		annotationFrame(chart, orientation),
+		annotationFrame(chart.plot, chart.frame, orientation),
 		marked,
 	)
 
@@ -693,12 +693,7 @@ export function ChartCartesianFrame({
 			fullscreen={fullscreen}
 			ref={chartRef}
 			textHostRef={chart.textHostRef}
-			width={chart.width}
-			fixedWidth={chart.fixedWidth}
-			height={chart.height}
-			reserve={chart.reserve}
-			fill={chart.fill}
-			aspect={chart.aspect}
+			frame={chart.frame}
 			// The callouts draw over the whole drawing, so no rule or label cuts a badge.
 			layer={
 				callouts.length > 0 && (
@@ -711,8 +706,6 @@ export function ChartCartesianFrame({
 					/>
 				)
 			}
-			tier={chart.tier}
-			sparkWidth={chart.sparkWidth}
 			{...cartesianLegend(chart)}
 			legendPlacement={resolvedLegend.placement}
 			readout={chart.readout}

@@ -267,6 +267,32 @@ describe('ScatterChart', () => {
 		expect(receded()).toEqual([false, false])
 	})
 
+	it('recedes the animated discs of the other series with the recede class', () => {
+		const { container } = renderUI(
+			scatter({ 'aria-label': 'Two series', series: [...DWELL_WEIGHT], animate: true }),
+		)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		// Each series reads as receded when the wrapper of each of its discs takes the class.
+		const receded = () =>
+			allBySlot(container, 'chart-scatter-series').map((series) =>
+				Array.from(series.querySelectorAll('[data-slot="chart-scatter-point"]')).every(
+					(disc) => disc.parentElement?.getAttribute('class')?.includes(CHART_RECEDE) ?? false,
+				),
+			)
+
+		act(() => plot.focus())
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		expect(receded()).toEqual([false, true])
+
+		fireEvent.keyDown(plot, { key: 'Escape' })
+
+		expect(receded()).toEqual([false, false])
+	})
+
 	it('drops the pointed disc at once when the cloud lifts', () => {
 		const { container } = renderUI(scatter({ 'aria-label': 'Stops' }))
 

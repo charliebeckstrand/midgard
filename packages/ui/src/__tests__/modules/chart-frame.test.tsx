@@ -2,16 +2,18 @@ import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { ChartFrame } from '../../modules/chart/engine/chart-frame/frame'
 import { ChartLegend } from '../../modules/chart/engine/chart-legend/legend'
+import type { ChartTier } from '../../modules/chart/engine/chart-tier'
 import { bySlot, noop, renderUI, screen } from '../helpers'
 
-function frame(width: number, extras?: Partial<Parameters<typeof ChartFrame>[0]>) {
+function frame(
+	width: number,
+	{ tier, ...extras }: Partial<Parameters<typeof ChartFrame>[0]> & { tier?: ChartTier } = {},
+) {
 	return (
 		<ChartFrame
 			aria-label="Revenue by quarter"
 			ref={createRef<HTMLDivElement>()}
-			width={width}
-			height={240}
-			reserve={null}
+			frame={{ width, height: 240, reserve: null, fill: false, tier }}
 			legend={
 				<ChartLegend
 					items={[{ index: 0, label: 'Revenue', swatchClass: 'bg-blue-600', swatch: 'rect' }]}

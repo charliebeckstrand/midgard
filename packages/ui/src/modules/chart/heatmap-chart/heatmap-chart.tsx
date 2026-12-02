@@ -108,13 +108,8 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 	const {
 		ref,
 		textHostRef,
-		frameWidth,
-		frameHeight,
-		reserve,
-		fill,
+		frame,
 		boxHeight,
-		tier,
-		sparkWidth,
 		plot,
 		matrix,
 		cols,
@@ -197,13 +192,7 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 				{...name}
 				ref={ref}
 				textHostRef={rootRef}
-				width={frameWidth}
-				fixedWidth={width}
-				height={frameHeight}
-				reserve={reserve}
-				fill={fill}
-				tier={tier}
-				sparkWidth={sparkWidth}
+				frame={frame}
 				title={title}
 				heading={false}
 				legend={
@@ -246,7 +235,7 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 				contextMenu={contextMenu}
 				fullscreen={<HeatmapChart {...props} />}
 			>
-				{tier !== 'spark' && (
+				{frame.tier !== 'spark' && (
 					<>
 						<ChartAxis axis="y" plot={plot} ticks={ticks.y} />
 

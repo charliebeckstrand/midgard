@@ -255,17 +255,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	// caps the tick target, and a short box lowers it. A live ratio carries on the
 	// figure, so a definite-height parent clamps the whole chart, unless a side
 	// legend bands beside the plot.
-	const {
-		ref,
-		width: frameWidth,
-		height: frameHeight,
-		reserve,
-		policy,
-		fill,
-		aspect,
-		aside,
-		sparkWidth,
-	} = useChartFrameSizing({
+	const { ref, frame, policy, aside } = useChartFrameSizing({
 		width,
 		sizing: chartFrameSizing(height, aspectRatio),
 		legend: resolvedLegend.value,
@@ -336,14 +326,14 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 
 	// The largest bubble diameter follows the frame, so a sized series gets more
 	// range in a large frame. A resize therefore changes the radii.
-	const ceiling = bubbleCeiling(frameWidth, frameHeight)
+	const ceiling = bubbleCeiling(frame.width, frame.height)
 
 	const { plot, xScale, yScale, xTicks, yTicks, titles } = useMemo(
 		() =>
 			scatterScales({
 				visible,
-				frameWidth,
-				frameHeight,
+				frameWidth: frame.width,
+				frameHeight: frame.height,
 				ceiling,
 				axes: draw,
 				spark,
@@ -357,8 +347,8 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 			}),
 		[
 			visible,
-			frameWidth,
-			frameHeight,
+			frame.width,
+			frame.height,
 			ceiling,
 			draw,
 			spark,
@@ -481,14 +471,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 			{...label}
 			fullscreen={<ScatterChart {...props} />}
 			ref={ref}
-			width={frameWidth}
-			fixedWidth={width}
-			height={frameHeight}
-			reserve={reserve}
-			fill={fill}
-			aspect={aspect}
-			tier={policy.tier}
-			sparkWidth={sparkWidth}
+			frame={frame}
 			legend={
 				legendItems && (
 					<ChartLegend
