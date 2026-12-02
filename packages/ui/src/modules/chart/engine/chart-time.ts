@@ -20,9 +20,9 @@ import {
 	startOfWeek,
 	toCalendarDateTime,
 } from '@internationalized/date'
-import { localWallDate } from '../../../core/iso-day'
 import { resolveLocale } from '../../../utilities/resolve-locale'
 import { DAY, HOUR, MINUTE, MONTH, SECOND, WEEK, YEAR } from '../../../utilities/time-units'
+import { localWallDate } from '../../../utilities/wall-date'
 import type { ChartAxisTick } from './chart-axes/axis'
 import { GUTTER_GAP, TICK_CHAR_WIDTH } from './chart-constants'
 import type { BandScale } from './chart-scale'

@@ -1,4 +1,4 @@
-import { utcWallDate } from '../../core/iso-day'
+import { utcWallDate } from '../../utilities/wall-date'
 
 /**
  * The text that gives the skeleton of a `DateTime` its size: the date in UTC,
