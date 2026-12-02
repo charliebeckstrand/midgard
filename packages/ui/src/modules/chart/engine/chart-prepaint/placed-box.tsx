@@ -16,6 +16,8 @@ type PlacedBoxProps = {
 	/** The `viewBox` that scales the content to the box. Without it, the content draws in px. */
 	viewBox?: string
 	className?: string
+	/** The `clip-path` of the box, or `undefined` for none. */
+	clip?: string
 	children: ReactNode
 }
 
@@ -26,7 +28,7 @@ type PlacedBoxProps = {
  *
  * @internal
  */
-export function PlacedBox({ box, viewBox, className, children }: PlacedBoxProps) {
+export function PlacedBox({ box, viewBox, className, clip, children }: PlacedBoxProps) {
 	return (
 		<svg
 			aria-hidden="true"
@@ -38,6 +40,7 @@ export function PlacedBox({ box, viewBox, className, children }: PlacedBoxProps)
 				width: cssLength(box.width),
 				height: cssLength(box.height),
 				transform: `translate(${cssLength(box.x)}, ${cssLength(box.y)})`,
+				clipPath: clip,
 			}}
 		>
 			{children}

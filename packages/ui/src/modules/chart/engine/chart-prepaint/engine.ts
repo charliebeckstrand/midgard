@@ -129,11 +129,16 @@ export type PrepaintStep<Part extends PrepaintPart> = {
  * bisects each change to the whole px. A key that changes and changes back
  * between two probes is not found.
  *
+ * @param limit - The most runs to find. The search stops at the run past it,
+ * so a key that changes at many widths costs no more than the limit.
  * @returns The first width of each run of one key, in order. The first run
  * starts at 1 px, and holds each box narrower than the search start.
  * @internal
  */
-export function prepaintBreaks(keyAt: (width: number) => string): number[] {
+export function prepaintBreaks(
+	keyAt: (width: number) => string,
+	limit = Number.POSITIVE_INFINITY,
+): number[] {
 	const breaks = [1]
 
 	let prevWidth = SEARCH_START
@@ -166,6 +171,8 @@ export function prepaintBreaks(keyAt: (width: number) => string): number[] {
 		}
 
 		breaks.push(high)
+
+		if (breaks.length > limit) break
 
 		// A second change can sit between `high` and `width`, so the search goes on
 		// from `high`.
@@ -446,14 +453,19 @@ function runFits<Part extends PrepaintPart>(
  * The steps of a prepaint: the runs of one key along the curve, each split
  * where a fit stops holding, and each with its fitted scene.
  *
+ * @param limit - The most runs of one key. A source whose key changes into
+ * more runs gives no step, and the search stops there.
  * @returns The steps in order of width, or an empty list when no step has a
  * scene.
  * @internal
  */
 export function prepaintSteps<Part extends PrepaintPart>(
 	source: PrepaintSource<Part>,
+	limit = Number.POSITIVE_INFINITY,
 ): PrepaintStep<Part>[] {
-	const breaks = prepaintBreaks(source.keyAt)
+	const breaks = prepaintBreaks(source.keyAt, limit)
+
+	if (breaks.length > limit) return []
 
 	const steps = breaks.flatMap((from, index) => {
 		const next = breaks[index + 1]

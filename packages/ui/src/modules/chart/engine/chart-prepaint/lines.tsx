@@ -3,6 +3,7 @@ import { k } from '../../../../recipes/kata/chart'
 import type { CartesianDrawing } from '../chart-cartesian/drawing'
 import type { ChartLineSeries } from '../chart-geometry/line'
 import { ChartLineMarks } from '../chart-marks/line'
+import type { ValueScale } from '../chart-scale'
 import type { ChartTexture } from '../use-chart-texture'
 import type { FittedPart } from './engine'
 import { PlacedBox } from './placed-box'
@@ -37,9 +38,25 @@ export type LinesPart = {
 const FLOOR_TOLERANCE = 1e-6
 
 /**
+ * The top value of the box of a series: the last tick of its scale. A ceiling
+ * past the last tick is the room that the value labels take past the data. It
+ * changes with the size, and so does the share of each value of the whole
+ * domain, but not its share of the range to the last tick. A paint past the
+ * box draws in its overflow. A scale with no tick above its floor reaches its
+ * ceiling, which does not change with the size.
+ *
+ * @internal
+ */
+export function boxCeiling({ domain: [floor, ceiling], ticks }: ValueScale): number {
+	const last = ticks.at(-1)
+
+	return last !== undefined && last > floor ? last : ceiling
+}
+
+/**
  * The line series of a chart, each as its washes and strokes in one scaled box,
  * then its point markers. The box is the band range across and the value range
- * of the scale of the series down. Each coordinate of a path is a fixed share
+ * of the scale of the series down, to its last tick ({@link boxCeiling}). Each coordinate of a path is a fixed share
  * of that box at each size of a step, so the box scales the path exactly.
  *
  * A wash that closes on the floor of the plot, and not on a value of the
@@ -73,7 +90,7 @@ export function lineParts(
 
 		if (!scale) return null
 
-		const top = scale.map(scale.domain[1])
+		const top = scale.map(boxCeiling(scale))
 
 		const bottom = scale.map(scale.domain[0])
 

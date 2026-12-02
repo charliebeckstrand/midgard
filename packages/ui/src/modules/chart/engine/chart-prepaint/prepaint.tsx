@@ -4,16 +4,29 @@ import { type ReactNode, useId, useState } from 'react'
 import { rangeKeys } from '../../../../utilities/range-keys'
 import type { ChartTexture } from '../use-chart-texture'
 import { type BarPart, BarView } from './bar'
+import { type CalloutPart, CalloutView } from './callout'
 import { type CellPart, CellView } from './cell'
 import { type DiscPart, DiscView } from './disc'
 import { type FittedPart, type PrepaintSource, type PrepaintStep, prepaintSteps } from './engine'
+import { type LabelPart, LabelView } from './label'
 import { type LinesPart, LinesView } from './lines'
 import { type PointPart, PointView } from './point'
+import { type ReferencePart, ReferenceView } from './reference'
 import { type RulePart, RuleView } from './rule'
 import { type TextPart, TextView } from './text'
 
 /** One part of a prepaint scene, of each kind that {@link ChartPrepaint} draws. @internal */
-export type ScenePart = RulePart | TextPart | BarPart | LinesPart | PointPart | DiscPart | CellPart
+export type ScenePart =
+	| RulePart
+	| TextPart
+	| BarPart
+	| LinesPart
+	| PointPart
+	| ReferencePart
+	| LabelPart
+	| CalloutPart
+	| DiscPart
+	| CellPart
 
 /** One fitted part of a prepaint scene. @internal */
 type FittedScenePart = FittedPart<ScenePart>
@@ -38,6 +51,9 @@ const PART_VIEWS: {
 	bar: { view: BarView, placed: false },
 	lines: { view: LinesView, placed: true },
 	point: { view: PointView, placed: false },
+	reference: { view: ReferenceView, placed: true },
+	label: { view: LabelView, placed: false },
+	callout: { view: CalloutView, placed: true },
 	disc: { view: DiscView, placed: false },
 	cell: { view: CellView, placed: false },
 }
@@ -50,6 +66,27 @@ const PART_VIEWS: {
  * @internal
  */
 const MAX_PREPAINT_STEPS = 12
+
+/**
+ * The steps of the first source that a prepaint can draw: one step or more,
+ * and at most {@link MAX_PREPAINT_STEPS}. A source whose decisions change at
+ * too many widths gives way to the next, which draws less. With no such
+ * source, it gives no step.
+ *
+ * @param sources - The sources, from the one that draws the most.
+ * @internal
+ */
+export function drawableSteps(
+	sources: readonly PrepaintSource<ScenePart>[],
+): PrepaintStep<ScenePart>[] {
+	for (const source of sources) {
+		const steps = prepaintSteps(source, MAX_PREPAINT_STEPS)
+
+		if (steps.length > 0 && steps.length <= MAX_PREPAINT_STEPS) return steps
+	}
+
+	return []
+}
 
 /** The name of the query container of the prepaint: the drawing box. @internal */
 const CONTAINER = 'chart-prepaint'
@@ -167,7 +204,8 @@ function PrepaintScene({
  * step of its width. Each coordinate is px plus container units, so the
  * drawing sits where the measured drawing draws it, at each size in the step.
  *
- * The prepaint draws the chrome and the marks at rest. Once the box is
+ * The prepaint draws the chrome, the marks, and the text of the plot at rest.
+ * Once the box is
  * measured, the frame draws its measured SVG in place of the prepaint. A chart
  * with no step, or with more steps than {@link MAX_PREPAINT_STEPS}, draws no
  * prepaint, and its box stays empty until it has a width.
@@ -217,23 +255,27 @@ export function ChartPrepaint({ steps, texture }: ChartPrepaintProps) {
 
 /** Props for {@link HeldPrepaint}. @internal */
 type HeldPrepaintProps = {
-	/** The scene of the chart at each size, for the step search. */
-	source: PrepaintSource<ScenePart>
+	/**
+	 * The scene of the chart at each size, for the step search, from the one
+	 * that draws the most ({@link drawableSteps}).
+	 */
+	sources: readonly PrepaintSource<ScenePart>[]
 	/** The texture of the chart, which gives the tile of each bar and wash. */
 	texture: ChartTexture
 }
 
 /**
  * The prepaint of a chart, built once for the mount: the steps of its layout
- * ({@link prepaintSteps}). The step search reads the layout at many widths, so
- * a render before the measure, such as the render of a legend toggle, does
- * not run it again. The server render and the hydration render each build it
- * from the same props, so the markup agrees.
+ * from the first source that a prepaint can draw ({@link drawableSteps}). The
+ * step search reads the layout at many widths, so a render before the
+ * measure, such as the render of a legend toggle, does not run it again. The
+ * server render and the hydration render each build it from the same props,
+ * so the markup agrees.
  *
  * @internal
  */
-export function HeldPrepaint({ source, texture }: HeldPrepaintProps) {
-	const [node] = useState(() => <ChartPrepaint steps={prepaintSteps(source)} texture={texture} />)
+export function HeldPrepaint({ sources, texture }: HeldPrepaintProps) {
+	const [node] = useState(() => <ChartPrepaint steps={drawableSteps(sources)} texture={texture} />)
 
 	return node
 }

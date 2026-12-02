@@ -19,6 +19,7 @@ import { barMarkAt, washMarkAt } from '../engine/chart-hit-test'
 import { ChartBarMarks } from '../engine/chart-marks/bar'
 import { ChartLineMarks } from '../engine/chart-marks/line'
 import { barParts } from '../engine/chart-prepaint/bar'
+import type { PrepaintMarks } from '../engine/chart-prepaint/cartesian'
 import { lineParts } from '../engine/chart-prepaint/lines'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { ChartMarkRef } from '../engine/context'
@@ -159,29 +160,34 @@ function markGeometry<T>(
 }
 
 /**
- * The marks of a combo chart as prepaint parts: the bars, then the washes,
- * then the lines, as the chart draws them.
+ * The marks of a combo chart as prepaint marks: the bars, then the washes,
+ * then the lines, as the chart draws them. The bars take their boxes in the
+ * plot, and the lines and the washes carry the point labels.
  *
  * @internal
  */
-function markShapes(
+function prepaintMarks(
 	{ bars, areas, lines, barPaints, barIndices }: ReturnType<typeof markGeometry>,
 	drawing: CartesianDrawing,
-) {
+	hidden: ReadonlySet<number>,
+): PrepaintMarks | null {
 	const stroke = bars.length > 0
 
 	const washes = lineParts(areas, drawing, { fill: true, stroke })
 
 	const strokes = lineParts(lines, drawing, { fill: false, stroke })
 
-	return (
-		washes &&
-		strokes && [
+	if (!washes || !strokes) return null
+
+	return {
+		parts: [
 			...barParts(bars, { paints: barPaints, indices: barIndices }, drawing.orientation),
 			...washes,
 			...strokes,
-		]
-	)
+		],
+		occupants: barBoxes(bars, barIndices, hidden),
+		lines: [...areas, ...lines],
+	}
 }
 
 /**
@@ -308,7 +314,11 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 				chart.tex.active && areas.length > 0
 					? undefined
 					: (drawing) =>
-							markShapes(markGeometry(drawing, { types, interpolation, points }), drawing)
+							prepaintMarks(
+								markGeometry(drawing, { types, interpolation, points }),
+								drawing,
+								chart.hidden,
+							)
 			}
 			markAt={(x, y) => comboMarkAt({ areas, areaBase, bars, barIndices }, x, y)}
 			bars={(index) => types[index] === 'bar'}

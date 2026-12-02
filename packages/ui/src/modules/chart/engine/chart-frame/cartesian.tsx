@@ -3,58 +3,29 @@
 import type { ReactElement, ReactNode } from 'react'
 import type { AccessibleName } from '../../../../types/accessible-name'
 import { once } from '../../../../utilities/once'
-import { resolveOption } from '../../../../utilities/resolve-option'
 import { ChartCartesianAxes } from '../chart-axes/cartesian'
-import type { ChartValueAxisId } from '../chart-axes/schema'
 import { ChartCallouts } from '../chart-callouts'
 import type { CartesianDrawing } from '../chart-cartesian/drawing'
 import { ChartCrosshair, type ChartCrosshairOptions, resolveCrosshair } from '../chart-crosshair'
-import { placeCallouts } from '../chart-geometry/callout'
-import { type LabelBox, type LabelLine, ruleBox } from '../chart-geometry/label'
 import type { ChartLineSeries } from '../chart-geometry/line'
-import {
-	findOccupants,
-	type Occupant,
-	occupy,
-	plotOccupancy,
-	RULE_BREAKS,
-} from '../chart-geometry/occupancy'
+import { findOccupants, type Occupant, RULE_BREAKS } from '../chart-geometry/occupancy'
 import { ChartHitArea, cartesianHitActive } from '../chart-hit-area'
 import { type RuleStop, type ThinMark, thinMarksAt } from '../chart-hit-test'
 import { ChartLegend, ChartLegendReferences } from '../chart-legend/legend'
 import { legendAside } from '../chart-legend/schema'
 import { ChartMarksLayer } from '../chart-marks/layer'
-import {
-	type ChartOrientation,
-	crossOrientation,
-	type PlotRect,
-	type Vec,
-} from '../chart-orientation'
-import { cartesianScene } from '../chart-prepaint/cartesian'
+import type { ChartOrientation } from '../chart-orientation'
+import { type PlotTextFrame, plotText } from '../chart-plot-text'
+import { cartesianScene, type PrepaintMarks, plotTextParts } from '../chart-prepaint/cartesian'
 import { HeldPrepaint, type ScenePart } from '../chart-prepaint/prepaint'
-import {
-	type ChartReferenceLine,
-	isCallout,
-	isCategoryReference,
-	referenceText,
-} from '../chart-reference'
-import {
-	ChartReferenceLines,
-	ChartReferenceList,
-	placeReferenceLabels,
-	referenceStops,
-	rulePosition,
-} from '../chart-reference-lines'
+import { referenceText } from '../chart-reference'
+import { ChartReferenceLines, ChartReferenceList, referenceStops } from '../chart-reference-lines'
 import { snappedSeriesAt, snapTargets } from '../chart-snap'
 import { resolveTooltip } from '../chart-tooltip'
-import {
-	type ChartValueLabelOptions,
-	ChartValueLabels,
-	cartesianValueLabels,
-} from '../chart-value-labels'
+import { type ChartValueLabelOptions, ChartValueLabels } from '../chart-value-labels'
 import { type ChartTarget, markTarget, targetMark } from '../context'
 import type { CartesianChartProps } from '../types'
-import type { CartesianChart } from '../use-chart-cartesian'
+import type { CartesianChart, PrepaintDrawing } from '../use-chart-cartesian'
 import { cartesianFocus } from '../use-chart-keyboard'
 import type { ChartMarkAt, ChartTargetAt } from '../use-chart-pointer'
 import { ChartFrame, type ChartFrameProps, plotName } from './frame'
@@ -72,28 +43,6 @@ export type CartesianStops = {
 	series: number[][]
 }
 
-/**
- * The point markers that a list of line and area series draws: each point of a
- * series with markers on, and each isolated point of a series with them off,
- * as the marks draw them. @internal
- */
-function drawnPoints(list: readonly ChartLineSeries[]): Vec[] {
-	return list.flatMap(({ markers, geometry }) => (markers ? geometry.points : geometry.isolated))
-}
-
-/**
- * The lines that a list of line and area series draws: each run of two points
- * or more, and whether it curves. The reference labels keep clear of them.
- * @internal
- */
-function drawnLines(list: readonly ChartLineSeries[]): LabelLine[] {
-	return list.flatMap(({ geometry }) =>
-		geometry.runs
-			.filter((run) => run.length > 1)
-			.map((run) => ({ points: run, smooth: geometry.smooth })),
-	)
-}
-
 /** Props for {@link ChartCartesianFrame}. @internal */
 export type ChartCartesianFrameProps = AccessibleName &
 	Pick<ChartFrameProps, 'title' | 'subtitle' | 'contextMenu'> &
@@ -106,12 +55,14 @@ export type ChartCartesianFrameProps = AccessibleName &
 		marks: ReactNode
 		/**
 		 * The marks of the chart in the drawing at a size, for the drawing before
-		 * the box is measured ({@link ChartPrepaint}). The chart builds them with
-		 * the geometry that builds `marks`. It returns `null` where its marks have
+		 * the box is measured ({@link ChartPrepaint}), with what they put in the
+		 * plot before the frame places its text, as `occupants` and `valueLabels`
+		 * give it to the measured drawing. The chart builds them with the geometry
+		 * that builds `marks`. It returns `null` where its marks have
 		 * no prepaint, and a chart with no prepaint leaves it unset: the box then
 		 * stays empty until it has a width.
 		 */
-		prepaint?: (drawing: CartesianDrawing) => ScenePart[] | null
+		prepaint?: (drawing: CartesianDrawing) => PrepaintMarks | null
 		/**
 		 * Chrome under the marks and over the axes, out of the marks layer: it
 		 * does not replay on a data change, and it does not recede with the marks.
@@ -362,12 +313,6 @@ function cartesianTargetAt(hit: CartesianHit): ChartTargetAt {
 	}
 }
 
-/** The standing reference labels with no settings: each shows its value. */
-const REFERENCE_LABEL_DEFAULTS = { value: true }
-
-/** A series with no values, which labels nothing. Only a stale index reads it. @internal */
-const NO_VALUES: { values: (number | null)[]; axis: ChartValueAxisId } = { values: [], axis: 'y' }
-
 /**
  * The legend of a cartesian chart, and the footer of its rules under the
  * figure. No legend resolves for a lone series with `legend` unset. A stacked
@@ -414,45 +359,34 @@ function cartesianLegend(chart: CartesianChart): { legend: ReactNode; footer: Re
 }
 
 /**
- * The box of each drawn reference rule of `reference`, with no thickness. A
- * callout draws no rule, so it takes none.
- *
- * @internal
- */
-function drawnRules(
-	chart: CartesianChart,
-	reference: readonly ChartReferenceLine[] | undefined,
-): LabelBox[] {
-	const { orientation, plot } = chart
-
-	return (reference ?? []).flatMap((line, index) => {
-		const at = isCallout(line) ? null : rulePosition(chart, line, index)
-
-		if (at === null) return []
-
-		return [
-			ruleBox(at, isCategoryReference(line) ? crossOrientation(orientation) : orientation, plot),
-		]
-	})
-}
-
 /**
- * The box that keeps the annotations past the marks, the callouts and the
- * outside bar values: the drawing, less the side past the floor of the value
- * axis, where the category labels or the axis band sit. So a badge under a
- * falling mark at a pinned `min` stays in the plot, and a value over a bar at
- * a pinned `max` can take the room over the plot.
+ * The text of the plot of a cartesian chart in a drawing of the prepaint
+ * ({@link plotText}): the drawing at a size, with what the chart reads apart
+ * from the size, placed as the measured frame places it.
  *
  * @internal
  */
-export function annotationFrame(
-	plot: PlotRect,
-	box: { width: number; height: number },
-	orientation: ChartOrientation,
-): PlotRect {
-	return orientation === 'vertical'
-		? { x: 0, y: 0, width: box.width, height: plot.y + plot.height }
-		: { x: plot.x, y: 0, width: box.width - plot.x, height: box.height }
+function prepaintText(
+	chart: CartesianChart,
+	{ reference, labels }: Pick<ChartCartesianFrameProps, 'reference' | 'labels'>,
+) {
+	return (drawing: PrepaintDrawing, drawn: PrepaintMarks): ScenePart[] => {
+		const frame: PlotTextFrame = {
+			...drawing,
+			formatAxisValue: chart.formatAxisValue,
+			referenceLabelWidth: chart.referenceLabelWidth,
+			referenceLabelCut: chart.referenceLabelCut,
+			listedReferences: chart.listedReferences,
+			hidden: chart.hidden,
+		}
+
+		const placed = plotText(frame, reference, labels, {
+			...drawn,
+			focusPoints: drawn.focusPoints ?? drawing.snapPoints,
+		})
+
+		return plotTextParts(frame, reference, placed, chart.selected)
+	}
 }
 
 /**
@@ -515,62 +449,12 @@ export function ChartCartesianFrame({
 	const count = chart.bandPositions.length
 
 	// Placed once: the rules draw them, and the point labels drop where they meet
-	// one. A category rule stands its label without the `labels.references`
-	// switch. The spark tier draws no label, so it places none.
-	const spark = chart.tier === 'spark'
-
-	const references = resolveOption(labels?.references, REFERENCE_LABEL_DEFAULTS)
-
-	const standing = references !== null && !spark
-
-	const withValue = (references ?? REFERENCE_LABEL_DEFAULTS).value
-
-	// A hidden series drops its labels and its points at once, though the layout
-	// holds its place while its marks play their exit.
-	const labelled = valueLabels?.filter((entry) => !chart.hidden.has(entry.index))
-
-	const points = labelled ? drawnPoints(labelled) : undefined
-
-	const lines = labelled && drawnLines(labelled)
-
-	// The list of the plot, in a fixed order: the marks, the rules, and the text
-	// of the chart. Each label below places against it, and then adds its own.
-	const marked = plotOccupancy({
-		occupants,
-		points,
-		lines,
-		rules: drawnRules(chart, reference),
-	})
-
-	// Placed before the standing labels, which keep off the badges. The badges
-	// sit past the drawn edges that the keyboard stops read: a stacked column or a
-	// stacked area at its top. The snap stops do not serve, because a stacked
-	// area hands the tooltip none. They also sit past the outside labels.
-	const callouts = placeCallouts(
-		chart.callouts,
-		{ bandPositions: chart.bandPositions, points: focus.points, baseline: chart.baseline },
-		orientation,
-		annotationFrame(chart.plot, chart, orientation),
-		marked,
-	)
-
-	const called = occupy(
-		marked,
-		'callout',
-		callouts.map((callout) => callout.box),
-	)
-
-	const referenceLabels = placeReferenceLabels(
+	// one.
+	const { callouts, referenceLabels, pointLabels, labelled, points, space } = plotText(
 		chart,
 		reference,
-		{ values: standing, categories: !spark, withValue, listed: chart.listedReferences },
-		called,
-	)
-
-	const referenced = occupy(
-		called,
-		'reference-label',
-		referenceLabels?.flatMap((placed) => (placed ? [placed.box] : [])) ?? [],
+		labels,
+		{ occupants, lines: valueLabels, focusPoints: focus.points },
 	)
 
 	// The value rules that take the keyboard stops: each value rule that carries
@@ -604,7 +488,15 @@ export function ChartCartesianFrame({
 			prepaint={
 				chart.prepaint &&
 				prepaint && (
-					<HeldPrepaint source={cartesianScene(chart.prepaint, prepaint)} texture={chart.tex} />
+					// The text of the plot draws where it changes at few widths. Else the
+					// prepaint draws the chrome and the marks alone.
+					<HeldPrepaint
+						sources={[
+							cartesianScene(chart.prepaint, prepaint, prepaintText(chart, { reference, labels })),
+							cartesianScene(chart.prepaint, prepaint),
+						]}
+						texture={chart.tex}
+					/>
 				)
 			}
 			// The entry spreads all its props in, so the rest holds each prop the
@@ -705,29 +597,14 @@ export function ChartCartesianFrame({
 				animate={animate}
 				labels={referenceLabels}
 				points={points}
-				texts={findOccupants(referenced, RULE_BREAKS)}
+				texts={findOccupants(space, RULE_BREAKS)}
 				onExitComplete={chart.landReferences}
 			/>
 
 			{/* Last, over the rules, so no rule paints over a label's halo. The labels
 			    take no pointer, so the rules keep it. */}
 			{labelled && (
-				<ChartValueLabels
-					labels={cartesianValueLabels(
-						chart,
-						labels,
-						labelled,
-						// The drawn series, not the raw metas: on a log axis a value at or below
-						// zero is a gap there, so the values align with the drawn points.
-						labelled.map(
-							(entry) =>
-								chart.drawn.find(({ meta }) => meta.index === entry.index)?.meta ?? NO_VALUES,
-						),
-						referenced,
-					)}
-					animate={animate}
-					dataKey={chart.dataKey}
-				/>
+				<ChartValueLabels labels={pointLabels} animate={animate} dataKey={chart.dataKey} />
 			)}
 		</ChartFrame>
 	)

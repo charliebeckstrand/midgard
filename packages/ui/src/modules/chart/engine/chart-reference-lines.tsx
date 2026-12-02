@@ -120,7 +120,7 @@ export type ChartReferenceLinesProps = {
  *
  * @internal
  */
-function ReferenceLabelGlyphs({
+export function ReferenceLabelGlyphs({
 	parts,
 	valuePaint,
 }: {
@@ -478,8 +478,8 @@ function roundDashes(dashes: readonly number[]): string {
  * slot's stroke class, or a raw hex / `oklch()` color inline. Never takes the
  * pointer: the hover rendering lays its own transparent hit line over this.
  * The rule draws its dashes between its breaks from one computed
- * `stroke-dasharray` ({@link ruleDashArray}), so each piece starts and ends on
- * a full dash, and the clear space at each side of a break is the same.
+ * `stroke-dasharray` ({@link ruleDashArray}), so each piece starts on a full
+ * dash, and no dash crosses a break.
  * @internal
  */
 function ReferenceRuleStroke({
@@ -831,6 +831,55 @@ function RulePresence({
 }
 
 /**
+ * The span of one drawn reference rule: its index in the `reference` prop, its
+ * position on its axis, and its two ends.
+ *
+ * @internal
+ */
+export type ReferenceSpan = {
+	index: number
+	line: ChartReferenceLine
+	at: number
+	from: Vec
+	to: Vec
+}
+
+/**
+ * The span of each reference rule that draws. A category rule spans the value
+ * axis at its band, which is the value rule of the other facing. A rule that
+ * the chart holds `null` for, or whose scale never resolved, draws nothing,
+ * but keeps its index, so a shown rule's emphasis still keys off its own
+ * `reference` index. The measured rules and the prepaint read the same spans.
+ *
+ * @internal
+ */
+export function referenceSpans(
+	chart: ChartReferenceFrame,
+	reference: readonly ChartReferenceLine[],
+): ReferenceSpan[] {
+	const { plot, orientation } = chart
+
+	return reference.flatMap((line, index): ReferenceSpan[] => {
+		const category = isCategoryReference(line)
+
+		const scale = line.axis === 'y2' ? chart.value2Scale : chart.valueScale
+
+		const at = rulePosition(chart, line, index)
+
+		if ((!category && !scale) || at === null) return []
+
+		const { from, to } = valueRule(category ? crossOrientation(orientation) : orientation, plot, at)
+
+		return [{ index, line, at, from, to }]
+	})
+}
+
+/** The paint of a rule: its color, or the default reference color. @internal */
+export function referencePaint(line: ChartReferenceLine): ChartPaint {
+	return resolvePaint(line.color ?? DEFAULT_REFERENCE_COLOR)
+}
+
+/**
  * Reference lines at fixed values, drawn across the band axis. Each rule sits at
  * the value-axis position that the chart projected for it, as a grid line of
  * {@link ChartGridLines} does, but over the marks instead of under them. A
@@ -866,32 +915,25 @@ export function ChartReferenceLines({
 }: ChartReferenceLinesProps) {
 	if (!reference || reference.length === 0) return null
 
-	const { plot, orientation } = chart
+	const { orientation } = chart
 
 	const keys = ruleKeys(reference)
 
-	const rules = reference.flatMap(
-		(line, index): (Omit<ReferenceRuleProps, 'dashes'> & { key: string; from: Vec; to: Vec })[] => {
+	const rules = referenceSpans(chart, reference).map(
+		({
+			index,
+			line,
+			at,
+			from,
+			to,
+		}): Omit<ReferenceRuleProps, 'dashes'> & {
+			key: string
+			from: Vec
+			to: Vec
+		} => {
 			const axis = line.axis ?? 'y'
 
 			const scale = axis === 'y2' ? chart.value2Scale : chart.valueScale
-
-			const category = isCategoryReference(line)
-
-			// The chart projected each rule once. A rule it holds `null` for draws
-			// nothing, but keeps its slot, so a shown rule's emphasis still keys off
-			// its own `reference` index.
-			const at = rulePosition(chart, line, index)
-
-			if ((!category && !scale) || at === null) return []
-
-			// A category rule spans the value axis at its band, which is the value rule
-			// of the other facing.
-			const { from, to } = valueRule(
-				category ? crossOrientation(orientation) : orientation,
-				plot,
-				at,
-			)
 
 			// The zero line each value rule reveals from: the baseline the bars grow
 			// from, on the rule's own axis. `map` clamps into the scale's range, so zero
@@ -899,25 +941,25 @@ export function ChartReferenceLines({
 			// rule the way its value does, as the bar that would reach it grows. A
 			// category rule has no value to grow to, so it stands at once.
 			const rise =
-				animate && scale && !category ? referenceRise(orientation, scale.map(0) - at) : null
+				animate && scale && !isCategoryReference(line)
+					? referenceRise(orientation, scale.map(0) - at)
+					: null
 
 			const format = (value: number) => chart.formatAxisValue(value, axis)
 
-			return [
-				{
-					key: keys[index] ?? String(index),
-					from,
-					to,
-					line,
-					index,
-					paint: resolvePaint(line.color ?? DEFAULT_REFERENCE_COLOR),
-					points: { x1: from.x, y1: from.y, x2: to.x, y2: to.y },
-					orientation,
-					format,
-					rise,
-					label: labels?.[index] ?? null,
-				},
-			]
+			return {
+				key: keys[index] ?? String(index),
+				from,
+				to,
+				line,
+				index,
+				paint: referencePaint(line),
+				points: { x1: from.x, y1: from.y, x2: to.x, y2: to.y },
+				orientation,
+				format,
+				rise,
+				label: labels?.[index] ?? null,
+			}
 		},
 	)
 

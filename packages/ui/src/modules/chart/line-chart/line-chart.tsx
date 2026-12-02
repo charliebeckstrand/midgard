@@ -11,6 +11,7 @@ import {
 } from '../engine/chart-geometry/line'
 import { washMarkAt } from '../engine/chart-hit-test'
 import { ChartLineMarks } from '../engine/chart-marks/line'
+import type { PrepaintMarks } from '../engine/chart-prepaint/cartesian'
 import { lineParts } from '../engine/chart-prepaint/lines'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
@@ -70,13 +71,19 @@ function markGeometry(
 }
 
 /**
- * The lines of a line chart as prepaint parts. Each wash closes on the floor
- * of the plot.
+ * The lines of a line chart as prepaint marks. Each wash closes on the floor
+ * of the plot, and the lines carry the point labels.
  *
  * @internal
  */
-function markShapes(list: ChartLineSeries[], drawing: CartesianDrawing, fill: boolean) {
-	return lineParts(list, drawing, { fill, floored: true })
+function prepaintMarks(
+	list: ChartLineSeries[],
+	drawing: CartesianDrawing,
+	fill: boolean,
+): PrepaintMarks | null {
+	const parts = lineParts(list, drawing, { fill, floored: true })
+
+	return parts && { parts, lines: list }
 }
 
 /**
@@ -147,7 +154,8 @@ export function LineChart<T>(props: LineChartProps<T>) {
 			prepaint={
 				fill && chart.tex.active
 					? undefined
-					: (drawing) => markShapes(markGeometry(drawing, { interpolation, points }), drawing, fill)
+					: (drawing) =>
+							prepaintMarks(markGeometry(drawing, { interpolation, points }), drawing, fill)
 			}
 			// The frame catches the lines themselves (`lineHits`). Off every line, a
 			// filled chart reads the wash under the pointer.

@@ -15,6 +15,7 @@ import {
 } from '../engine/chart-geometry/line'
 import { washMarkAt } from '../engine/chart-hit-test'
 import { ChartLineMarks } from '../engine/chart-marks/line'
+import type { PrepaintMarks } from '../engine/chart-prepaint/cartesian'
 import { lineParts } from '../engine/chart-prepaint/lines'
 import { categoryStops } from '../engine/chart-snap'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
@@ -224,9 +225,31 @@ function markGeometry(
 	}
 }
 
-/** The areas of an area chart as prepaint parts. @internal */
-function markShapes({ list }: ReturnType<typeof markGeometry>, drawing: CartesianDrawing) {
-	return lineParts(list, drawing, { fill: true })
+/**
+ * The areas of an area chart as prepaint marks. The lines carry the point
+ * labels, and the callouts sit past the stops of the keyboard
+ * ({@link focusStops}).
+ *
+ * @internal
+ */
+function prepaintMarks(
+	{ list, ribbons }: ReturnType<typeof markGeometry>,
+	drawing: CartesianDrawing,
+	stacked: boolean,
+): PrepaintMarks | null {
+	const parts = lineParts(list, drawing, { fill: true })
+
+	const snap = { points: drawing.snapPoints, series: drawing.snapSeries }
+
+	const count = drawing.bandPositions.length
+
+	return (
+		parts && {
+			parts,
+			lines: list,
+			focusPoints: focusStops(stacked, snap, drawing.drawn, ribbons, count).points,
+		}
+	)
 }
 
 /** Every area series takes a line swatch. One function, so the series memo of the chart holds. @internal */
@@ -323,7 +346,11 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 				tex.active
 					? undefined
 					: (drawing) =>
-							markShapes(markGeometry(drawing, { stacked, interpolation, points }), drawing)
+							prepaintMarks(
+								markGeometry(drawing, { stacked, interpolation, points }),
+								drawing,
+								stacked,
+							)
 			}
 			// The ribbon or wash the pointer sits in isolates its whole series: a dot
 			// on a ribbon's boundary already reads as the ribbon whose edge it marks.

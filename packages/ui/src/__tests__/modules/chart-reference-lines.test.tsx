@@ -299,12 +299,12 @@ describe('reference lines', () => {
 	it('dashes the rule by default and draws it solid when dashed is false', () => {
 		const dashed = bar({ reference: [{ value: 50 }] })
 
-		// The dashes fit the rule, so it starts and ends on a full dash.
+		// The rule starts on a full dash, at the dash and the gap of a rule.
 		const [dash = 0, gap = 0] = readDashes(rule(dashed.container))
 
-		expect(dash).toBeCloseTo(6, 0)
+		expect(dash).toBe(6)
 
-		expect(gap).toBeCloseTo(4, 0)
+		expect(gap).toBe(4)
 
 		const solid = bar({ reference: [{ value: 50, dashed: false }] })
 

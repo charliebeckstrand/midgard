@@ -469,7 +469,7 @@ type ChartBarValueLabelsProps = {
  *
  * @internal
  */
-function barLabelInk(
+export function barLabelInk(
 	paint: ChartPaint | undefined,
 	outside: boolean,
 ): { className: string; fill?: string } {

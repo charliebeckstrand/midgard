@@ -177,6 +177,102 @@ const CALLOUT = (
 	/>
 )
 
+/**
+ * The text of the plot: the value rules with standing labels, a callout, the
+ * bar values, and the point labels. Each draws in the
+ * server markup, and the measure draws it in the same place.
+ */
+const TEXT: Record<string, ReactElement> = {
+	'bar values': (
+		<BarChart
+			aria-label="Bar values"
+			data={DATA.slice(0, 4)}
+			series={[FIRST]}
+			labels={{ values: true }}
+		/>
+	),
+	'horizontal bar values': (
+		<BarChart
+			aria-label="Horizontal bar values"
+			data={DATA.slice(0, 4)}
+			series={[FIRST]}
+			orientation="horizontal"
+			labels={{ values: true }}
+		/>
+	),
+	'stacked callout': (
+		<BarChart
+			aria-label="Stacked callout"
+			data={DATA}
+			series={SERIES}
+			stacked
+			reference={[{ category: 'Dec', mark: 'callout', label: 'Peak' }]}
+		/>
+	),
+	references: (
+		<LineChart
+			aria-label="References"
+			data={DATA}
+			series={SERIES}
+			labels={{ references: true }}
+			reference={[
+				{ value: 600, label: 'Target' },
+				{ value: 300, dashed: false },
+			]}
+		/>
+	),
+	'point labels': (
+		<AreaChart
+			aria-label="Point labels"
+			data={DATA}
+			series={[FIRST]}
+			labels={{ endpoints: true, extremes: true }}
+		/>
+	),
+	// The text of the animated case at rest: it tells the layout of the text from its motion.
+	'still text': (
+		<LineChart
+			aria-label="Still text"
+			data={DATA}
+			series={[FIRST]}
+			labels={{ references: true, endpoints: true }}
+			reference={[
+				{ value: 600, label: 'Target' },
+				{ category: 'Dec', mark: 'callout', label: 'Peak' },
+			]}
+		/>
+	),
+	// The hydration mounts the text at rest, as the prepaint drew it, with no
+	// fade.
+	'animated text': (
+		<LineChart
+			aria-label="Animated text"
+			data={DATA}
+			series={[FIRST]}
+			labels={{ references: true, endpoints: true }}
+			reference={[
+				{ value: 600, label: 'Target' },
+				{ category: 'Dec', mark: 'callout', label: 'Peak' },
+			]}
+			animate
+		/>
+	),
+	callouts: (
+		<ComboChart
+			aria-label="Callouts"
+			data={DATA}
+			series={[
+				{ ...FIRST, type: 'bar' as const },
+				{ ...SECOND, type: 'line' as const },
+			]}
+			reference={[
+				{ category: 'Dec', mark: 'callout', label: 'Peak' },
+				{ value: 200, label: 'Floor' },
+			]}
+		/>
+	),
+}
+
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 /** A week of hours with no Sunday: 24 columns and 6 rows, so the grid takes a ratio of 4. */
@@ -315,6 +411,83 @@ function difference(a: ImageData, b: ImageData): number {
 }
 
 /**
+ * The pixels that {@link difference} counts as changed: their box, and a
+ * sample of them with the color before and after, so that a failure shows
+ * which ink moved.
+ */
+function changedPixels(a: ImageData, b: ImageData): string {
+	const changed: number[] = []
+
+	for (let i = 0; i < a.data.length; i += 4) {
+		if (!inked(a.data, i) && !inked(b.data, i)) continue
+
+		const delta = Math.max(
+			...[0, 1, 2].map((offset) =>
+				Math.abs(channel(a.data, i + offset) - channel(b.data, i + offset)),
+			),
+		)
+
+		if (delta > CHANNEL_TOLERANCE) changed.push(i / 4)
+	}
+
+	if (changed.length === 0) return 'no changed pixels'
+
+	const xs = changed.map((pixel) => pixel % a.width)
+
+	const ys = changed.map((pixel) => Math.floor(pixel / a.width))
+
+	const color = (data: Uint8ClampedArray, pixel: number) =>
+		[0, 1, 2].map((offset) => channel(data, pixel * 4 + offset)).join(',')
+
+	const step = Math.max(1, Math.floor(changed.length / 12))
+
+	const sample = changed
+		.filter((_, index) => index % step === 0)
+		.map(
+			(pixel) =>
+				`${pixel % a.width},${Math.floor(pixel / a.width)} ${color(a.data, pixel)} > ${color(b.data, pixel)}`,
+		)
+
+	return [
+		`${changed.length} changed in x ${Math.min(...xs)}..${Math.max(...xs)}, y ${Math.min(...ys)}..${Math.max(...ys)}`,
+		...sample,
+	].join('\n')
+}
+
+/** The text slots of the plot whose place a failure names. */
+const TEXT_SLOTS = [
+	'chart-value-label',
+	'chart-bar-label',
+	'chart-reference-label',
+	'chart-callout',
+	'chart-reference-line',
+]
+
+/**
+ * The drawn text and rules of `plot`, each as its slot, its text, and its box
+ * in the plot, so that a failure names what moved.
+ */
+function textLayout(plot: HTMLElement): string {
+	const origin = plot.getBoundingClientRect()
+
+	const selector = TEXT_SLOTS.map((slot) => `[data-slot="${slot}"]`).join(', ')
+
+	return [...plot.querySelectorAll(selector)]
+		.flatMap((el) => {
+			const box = el.getBoundingClientRect()
+
+			if (box.width === 0 && box.height === 0) return []
+
+			const at = [box.x - origin.x, box.y - origin.y, box.width, box.height].map((value) =>
+				value.toFixed(1),
+			)
+
+			return [`${el.getAttribute('data-slot')} "${el.textContent ?? ''}" ${at.join(' ')}`]
+		})
+		.join('\n')
+}
+
+/**
  * The plot of `chart` at `width` px in the server markup, and again after the
  * hydration has measured it and drawn the measured SVG in place of the
  * prepaint.
@@ -344,6 +517,8 @@ async function drawings(chart: ReactElement, width: number, signal: AbortSignal,
 
 	const before = await screenshotPixels(plot)
 
+	const layout = textLayout(plot)
+
 	signal.throwIfAborted()
 
 	const { onRecoverableError } = hydrate(container, chart)
@@ -355,7 +530,11 @@ async function drawings(chart: ReactElement, width: number, signal: AbortSignal,
 	// The measured drawing replaces the prepaint.
 	expect(plot.querySelector('[data-slot=chart-prepaint]')).toBeNull()
 
-	return { before, after: await screenshotPixels(plot) }
+	return {
+		before,
+		after: await screenshotPixels(plot),
+		layout: `${layout}\n-- measured --\n${textLayout(plot)}`,
+	}
 }
 
 /** A case of a chart, at a width, with the ratio of a plot that a side rail narrows. */
@@ -366,22 +545,28 @@ describe('chart prepaint (real browser)', () => {
 		...Object.entries({ ...CHARTS, ...POINT_CHARTS }).flatMap(([name, chart]) =>
 			WIDTHS.map((width) => ({ name, chart, width })),
 		),
-		// The spark tier draws no callout, so its layout keeps no room for one. A
-		// wider box draws the badge after the measure.
+		// The spark tier draws no callout, so its layout keeps no room for one. The
+		// wider boxes draw the badge (`TEXT`).
 		{ name: 'callout', chart: CALLOUT, width: WIDTHS[0] ?? 0 },
 		// The wash of a filled line closes on the floor of the plot. Without the
 		// axis chrome, a pad keeps the floor off the value range, and the spark
 		// tier waits for the measure.
 		...WIDTHS.slice(1).map((width) => ({ name: 'filled', chart: FILLED, width })),
+		...Object.entries(TEXT).flatMap(([name, chart]) =>
+			WIDTHS.map((width) => ({ name, chart, width })),
+		),
 		...Object.entries(HEATMAPS).flatMap(([name, chart]) =>
 			WIDTHS.map((width) => ({ name, chart, width, ratio: HEATMAP_RATIO })),
 		),
 	])(
 		'draws the $name chart at $width px as the measure does',
 		async ({ chart, width, ratio }, { signal }) => {
-			const { before, after } = await drawings(chart, width, signal, ratio)
+			const { before, after, layout } = await drawings(chart, width, signal, ratio)
 
-			expect(difference(before, after)).toBeLessThan(CHANGED_SHARE)
+			expect(
+				difference(before, after),
+				`${layout}\n-- pixels --\n${changedPixels(before, after)}`,
+			).toBeLessThan(CHANGED_SHARE)
 
 			expect(faintCount(before)).toBeNear(
 				faintCount(after),
