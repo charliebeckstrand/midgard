@@ -10,11 +10,12 @@ import { ScatterChart } from '../../modules/chart/scatter-chart'
 /**
  * The server markup of a chart that measures its own width.
  *
- * The server has no width, so the frame has no measurement. The chart must
- * still draw its header and its legend, as the hydrated chart does. The plot
- * box stays empty until the measure: no placeholder, and no drawing at a
- * width the chart does not have. A chart that reads the missing width as a
- * sparkline drops all of its chrome until hydration.
+ * The server has no width, so the frame has no measurement. The chart draws
+ * the chrome of the framed tier (the header and the legend) and of the spark
+ * tier (the veil), and a container query shows one side. The browser suite
+ * (`chart-first-paint-tier.test.tsx`) proves which side shows. The plot box
+ * stays empty until the measure: no placeholder, and no drawing at a width the
+ * chart does not have.
  */
 const DATA = [
 	{ q: 'Q1', revenue: 10, costs: 6 },
@@ -74,7 +75,16 @@ describe('unmeasured chart server markup', () => {
 
 		expect(markup).not.toContain('data-tier="spark"')
 
-		expect(slots(markup, 'chart-header')).toBe(1)
+		// The framed header and the spark veil, each on its side of the query.
+		expect(slots(markup, 'chart-header')).toBe(2)
+
+		expect(markup).toContain('data-spark-side="framed"')
+
+		expect(markup).toContain('data-spark-side="spark"')
+
+		expect(markup).toMatch(/data-framed-from="\d+"/)
+
+		expect(markup).toContain('@container chart (width <')
 
 		expect(slots(markup, 'chart-legend-item')).toBeGreaterThanOrEqual(2)
 

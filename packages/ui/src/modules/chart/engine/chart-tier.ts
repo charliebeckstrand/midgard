@@ -276,9 +276,11 @@ function sparkFrame(width: number, height: number, fill: boolean): boolean {
  * render, and the client render before the first measure. It is spark only
  * when a height known before the measure (a fixed `height`) is under the spark
  * height. Else it resolves the full anatomy at the narrowest framed tier. The
- * header, the legend, and the menu are therefore in the server markup. The plot
- * box keeps its reserved size and stays empty until it has a width. Then the
- * axes and the marks draw, and the marks of an `animate` chart play their reveal.
+ * frame then paints the chrome of each side of the spark width
+ * ({@link framedWidth}), and a container query shows the side that applies.
+ * The plot box keeps its reserved size and stays empty until it has a width.
+ * Then the axes and the marks draw, and the marks of an `animate` chart play
+ * their reveal.
  * @internal
  */
 export function chartPolicy(
@@ -314,6 +316,49 @@ export function chartPolicy(
 		// forever in the band a second row spans.
 		legendRows: width < COMPACT_WIDTH || (!fill && natural < TWO_ROW_LEGEND_HEIGHT) ? 1 : 2,
 	}
+}
+
+/**
+ * The widest plot, in px, that {@link framedWidth} reads. A frame that is spark
+ * at this width is spark at each width.
+ *
+ * @internal
+ */
+const FRAMED_SEARCH_LIMIT = 8192
+
+/**
+ * The least whole width, in px, at which a frame draws its chrome and is not
+ * spark. The server cannot measure the width, so it paints the chrome of each
+ * side of this width, and a container query shows the side that applies. The
+ * measured tier then agrees with the first paint.
+ *
+ * `spark` tells whether a frame of a width is spark. It reads the same
+ * {@link chartPolicy} that the measured frame reads, so the query and the
+ * measure have one rule. The search assumes that a wider frame is never more
+ * spark than a narrower one. Each sizing gives a height that does not fall as
+ * the width grows, so this holds.
+ *
+ * @param spark - Whether a frame of a whole width, in px, is spark.
+ * @returns The least width that is not spark, or `null` when each width is
+ * spark.
+ * @internal
+ */
+export function framedWidth(spark: (width: number) => boolean): number | null {
+	if (spark(FRAMED_SEARCH_LIMIT)) return null
+
+	// `low` is spark and `high` is not: the answer is in `(low, high]`.
+	let low = 0
+
+	let high = FRAMED_SEARCH_LIMIT
+
+	while (high - low > 1) {
+		const middle = Math.floor((low + high) / 2)
+
+		if (spark(middle)) low = middle
+		else high = middle
+	}
+
+	return high
 }
 
 /**

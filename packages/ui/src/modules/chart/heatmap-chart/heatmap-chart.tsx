@@ -114,6 +114,7 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 		fill,
 		boxHeight,
 		tier,
+		framedFrom,
 		plot,
 		matrix,
 		cols,
@@ -202,6 +203,7 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 				reserve={reserve}
 				fill={fill}
 				tier={tier}
+				framedFrom={framedFrom}
 				title={title}
 				heading={false}
 				legend={

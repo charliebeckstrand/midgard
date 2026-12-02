@@ -616,6 +616,7 @@ export function ChartCartesianFrame({
 				)
 			}
 			tier={chart.tier}
+			framedFrom={chart.framedFrom}
 			{...cartesianLegend(chart)}
 			legendPlacement={resolvedLegend.placement}
 			readout={chart.readout}

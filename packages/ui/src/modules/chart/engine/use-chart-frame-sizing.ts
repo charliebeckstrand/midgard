@@ -4,12 +4,20 @@ import {
 	type FrameReserve,
 	type FrameSizing,
 	type PlotFrameRef,
+	resolveFrameSizing,
 	usePlotFrame,
 } from '../../../hooks/use-plot-frame'
 import { chartFrameLayout } from './chart-frame/sizing'
 import { legendAside, legendBands, type ResolvedLegend } from './chart-legend/schema'
 import type { ChartOrientation } from './chart-orientation'
-import { type ChartPolicy, chartPolicy, headerLineCount, policyPlotHeight } from './chart-tier'
+import {
+	type ChartChrome,
+	type ChartPolicy,
+	chartPolicy,
+	framedWidth,
+	headerLineCount,
+	policyPlotHeight,
+} from './chart-tier'
 
 /** The inputs of {@link useChartFrameSizing}. @internal */
 type ChartFrameSizingInput = {
@@ -56,6 +64,66 @@ type ChartFrameSize = {
 	aspect?: number
 	/** The legend is a side panel, so it bands beside the plot. */
 	aside: boolean
+	/**
+	 * The least width of the chart that draws the chrome, while the box has no
+	 * width yet ({@link unmeasuredFramedWidth}). It is `undefined` once the box
+	 * is measured, or when the tier does not come from the width alone.
+	 */
+	framedFrom?: number
+}
+
+/**
+ * The width, in px, from which a side legend bands beside the plot: the `@sm`
+ * container step of the figure. Below it the legend stacks under the plot, and
+ * the plot has the width of the chart.
+ *
+ * @internal
+ */
+const RAIL_ROW_WIDTH = 384
+
+/** The inputs of {@link unmeasuredFramedWidth}. @internal */
+type UnmeasuredInput = {
+	sizing: FrameSizing
+	aspect: number | undefined
+	aside: boolean
+	chrome: ChartChrome
+	orientation: ChartOrientation | undefined
+}
+
+/**
+ * The least width of the chart at which the frame is not spark, for the paint
+ * before the measure ({@link framedWidth}). It reads the policy that the
+ * measured frame reads, at each whole width, with the height that the sizing
+ * gives that width.
+ *
+ * The container query reads the width of the chart, and the policy reads the
+ * width of the plot. The two are equal while no side legend bands beside the
+ * plot. A side legend bands there only from {@link RAIL_ROW_WIDTH}, so a width
+ * past that step gives `undefined`, and the frame then paints its chrome until
+ * the measure, as before.
+ *
+ * @internal
+ */
+function unmeasuredFramedWidth({
+	sizing,
+	aspect,
+	aside,
+	chrome,
+	orientation,
+}: UnmeasuredInput): number | undefined {
+	const spark = (width: number) => {
+		const { natural } = resolveFrameSizing(sizing, width, 0)
+
+		const height = policyPlotHeight(natural, width, aspect, chrome)
+
+		return chartPolicy(width, height, sizing.mode === 'fill', orientation).tier === 'spark'
+	}
+
+	const from = framedWidth(spark)
+
+	if (from === null || (aside && from > RAIL_ROW_WIDTH)) return undefined
+
+	return from
 }
 
 /**
@@ -107,5 +175,13 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 
 	const fill = sizing.mode === 'fill' || sizing.mode === 'aspect-fill'
 
-	return { ref, width, height, reserve, policy, fill, aspect, aside }
+	// The server has no width, so the frame paints the chrome of each tier and a
+	// container query shows the one that applies. A box that is spark with no
+	// width, such as a short fixed height, needs no query.
+	const framedFrom =
+		width > 0 || policy.tier === 'spark'
+			? undefined
+			: unmeasuredFramedWidth({ sizing, aspect, aside, chrome, orientation: input.orientation })
+
+	return { ref, width, height, reserve, policy, fill, aspect, aside, framedFrom }
 }
