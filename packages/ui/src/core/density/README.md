@@ -78,7 +78,7 @@ For a numeric value, add a stepped entry to [`utility-table.ts`](utility-table.t
 A shadow has a fixed form and numeric lengths, so it does not need a keyword.
 Set each length with `density-set`, and write one fixed `box-shadow` that reads the custom properties.
 At a step where each length is 0, the shadow is not visible.
-For a keyword, read the step in JS with `useDensityStep`, which paints `md` before hydration (see Density in JS).
+For a keyword, read the step in JS with `useDensityStep`, and keep it out of the markup until hydration (see Density in JS).
 
 The value of each step goes through one function, `pick` in [`utilities.ts`](utilities.ts).
 When each browser of the floor in [`.browserslistrc`](../../../../../.browserslistrc) ships `if()`, `pick` can write `if(style(…))`.
@@ -105,7 +105,9 @@ A scope also opens the density context, one `DensityStep`.
 A client reader that needs the step as a JS value reads it: `Portal` and Grid.
 The context does not hold the root.
 Outside each other scope, `useDensityStep` reads the root element, which the server cannot read.
-So a JS value takes the stored step one render after hydration.
+So the server render takes `md`, and the hydration render reads the stored step on the root.
+The step does not change after hydration, but it can differ between the two renders.
+Thus a reader that puts the step in the markup waits on `useHydrated`.
 A stepped class is correct at the first paint.
 In a control slot, `useDensityStep` gives the step of the host, but the CSS paints the slot one step below it.
 This is intentional: a slot opens no context, so a panel that the slot opens takes the step of the host.

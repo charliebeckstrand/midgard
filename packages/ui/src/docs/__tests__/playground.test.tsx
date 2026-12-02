@@ -1,8 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { attach } from '../../__tests__/helpers/attach.ts'
 import { deferred } from '../../__tests__/helpers/deferred.ts'
+import { hydrate, serverMarkup } from '../../__tests__/helpers/hydrate.tsx'
 import { getSlot } from '../../__tests__/helpers/slot-queries.ts'
 import { highlight } from '../../__tests__/mocks/shiki.ts'
+import { writeRootDensity } from '../../core/density/steps.ts'
 import { ExamplePlayground } from '../kit/example/example-playground.tsx'
 import { ExampleState } from '../kit/example/example-state.tsx'
 import type { BarrelApi } from '../plugin/api.ts'
@@ -511,5 +514,41 @@ describe('ExampleState', () => {
 		expect(() => render(<ExampleState of={Other} state={'disabled' as never} />)).toThrow(
 			'ExampleState shows a playground',
 		)
+	})
+
+	it('gives a size field the step of the page only after hydration', async () => {
+		// A size prop with no default tag starts at the step of the page.
+		const thing = API.Thing
+
+		if (!thing) throw new Error('expected the API of Thing')
+
+		const api: BarrelApi = {
+			Thing: {
+				...thing,
+				props: [
+					...thing.props,
+					{ name: 'size', type: 'DensityStep', values: ['xs', 'sm', 'md', 'lg', 'xl'] },
+				],
+			},
+		}
+
+		const element = <ExamplePlayground of={ThingPlayground} api={api} />
+
+		// The server has no root element to read, so it renders the `md` step.
+		const markup = serverMarkup(element)
+
+		writeRootDensity(document.documentElement, 'lg')
+
+		const { consoleError, onRecoverableError } = hydrate(attach(markup), element)
+
+		expect(consoleError).not.toHaveBeenCalled()
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		expect(screen.getByRole('combobox', { name: 'Size' })).toHaveTextContent('Large')
+
+		// The root stays mounted until the case ends, so its reader sees the reset.
+		// The observer of the root calls back in a microtask, so the act waits for it.
+		await act(async () => writeRootDensity(document.documentElement, 'md'))
 	})
 })

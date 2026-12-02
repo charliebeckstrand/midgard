@@ -4,6 +4,8 @@ import { stepDown, toInnerStep, writeRootDensity } from '../../core/density'
 import { densitySteps, slotStep } from '../../core/density/steps'
 import { useDensityStep } from '../../primitives/density'
 import { Density, useDensityScope } from '../../primitives/density/context'
+import { attach } from '../helpers/attach'
+import { hydrate, serverMarkup } from '../helpers/hydrate'
 
 // A mounted reader re-renders when the root step changes, outside `act()`.
 // Unmount it before the step is removed.
@@ -62,6 +64,32 @@ describe('useDensityStep', () => {
 		})
 
 		expect(result.current).toBe('sm')
+	})
+})
+
+describe('useDensityStep at hydration', () => {
+	// Records the step of each render, so a case can see a render after hydration.
+	function StepProbe({ renders }: { renders: string[] }) {
+		renders.push(useDensityStep())
+
+		return null
+	}
+
+	it('gives the step on the root to the hydration render, so the step does not change after it', async () => {
+		// The server has no root element to read, so it renders `md`.
+		const markup = serverMarkup(<StepProbe renders={[]} />)
+
+		writeRootDensity(document.documentElement, 'lg')
+
+		const renders: string[] = []
+
+		hydrate(attach(markup), <StepProbe renders={renders} />)
+
+		expect(renders).toEqual(['lg'])
+
+		// The root stays mounted until the case ends, so its reader sees the reset.
+		// The observer of the root calls back in a microtask, so the act waits for it.
+		await act(async () => writeRootDensity(document.documentElement, 'md'))
 	})
 })
 

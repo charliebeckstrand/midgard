@@ -1,7 +1,7 @@
 import { type ComponentType, type ReactNode, useState } from 'react'
 import { Badge } from 'ui/badge'
 import { cn } from 'ui/core'
-import { useScrollRegion } from 'ui/hooks'
+import { useHydrated, useScrollRegion } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { Listbox, ListboxDescription, ListboxLabel, ListboxOption, ListboxText } from 'ui/listbox'
 import { NumberInput } from 'ui/number-input'
@@ -565,7 +565,12 @@ export function ExamplePlayground<P extends object>({
 		throw new Error(`docs: the barrel exports no component ${meta.component} for the playground`)
 	}
 
-	const step = useDensityStep()
+	// The step decides the start value of a size field and the size of its
+	// badge, which are markup. The server render and the hydration render thus
+	// take `md`, and the render after hydration takes the step of the page.
+	const pageStep = useDensityStep()
+
+	const step = useHydrated() ? pageStep : 'md'
 
 	const fields = applyRanges(buildFields(component.props, omit, given, free, step), ranges)
 
