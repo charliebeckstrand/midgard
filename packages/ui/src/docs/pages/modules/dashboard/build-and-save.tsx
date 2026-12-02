@@ -40,13 +40,18 @@ import { Text } from 'ui/text'
 import { PointerHint } from '../../../kit/pointer-hint.tsx'
 import {
 	Kpi,
+	KpiActions,
 	type KpiProps,
 	Orders,
 	ProductMix,
+	ProductMixActions,
 	RevenueBars,
+	RevenueBarsActions,
 	type RevenueBarsProps,
 	Trend,
+	TrendActions,
 	Units,
+	UnitsActions,
 } from './widgets.tsx'
 
 // The registry gives each widget a name that a spec can save. It is a module
@@ -55,6 +60,7 @@ import {
 const widgets: Readonly<Record<string, DashboardWidget>> = {
 	kpi: {
 		render: (tile) => <Kpi {...(tile.options as KpiProps)} />,
+		headerActionsFallback: (tile) => <KpiActions {...(tile.options as KpiProps)} />,
 		minWidth: 260,
 		fitContent: true,
 		defaultSize: { w: 8, h: 20 },
@@ -62,6 +68,7 @@ const widgets: Readonly<Record<string, DashboardWidget>> = {
 	},
 	units: {
 		render: () => <Units />,
+		headerActionsFallback: () => <UnitsActions />,
 		minWidth: 260,
 		fitContent: true,
 		defaultSize: { w: 8, h: 20 },
@@ -69,11 +76,22 @@ const widgets: Readonly<Record<string, DashboardWidget>> = {
 	},
 	bars: {
 		render: (tile) => <RevenueBars {...(tile.options as RevenueBarsProps)} />,
+		headerActionsFallback: (tile) => <RevenueBarsActions {...(tile.options as RevenueBarsProps)} />,
 		ratio: 16 / 9,
 		defaultSize: { w: 12 },
 	},
-	mix: { render: () => <ProductMix />, ratio: 16 / 9, defaultSize: { w: 12 } },
-	trend: { render: () => <Trend />, defaultSize: { w: 24, h: 36 }, minSize: { h: 20 } },
+	mix: {
+		render: () => <ProductMix />,
+		headerActionsFallback: () => <ProductMixActions />,
+		ratio: 16 / 9,
+		defaultSize: { w: 12 },
+	},
+	trend: {
+		render: () => <Trend />,
+		headerActionsFallback: () => <TrendActions />,
+		defaultSize: { w: 24, h: 36 },
+		minSize: { h: 20 },
+	},
 	orders: {
 		render: () => <Orders />,
 		minWidth: 480,

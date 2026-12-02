@@ -91,6 +91,22 @@ export type DashboardTileProps = {
 	 */
 	actions?: ReactNode
 	/**
+	 * What the header row shows in place of the controls of the widget until the
+	 * widget puts them there. The widget puts its controls in the header row only
+	 * after the mount, so the server render shows this in their place. For a
+	 * chart, give a `ChartHeaderActionsFallback` of the chart element, which
+	 * draws the same buttons. The tile then shows no change at hydration.
+	 *
+	 * @remarks
+	 * The fallback shows only at rest, and only on a tile with a header row. It
+	 * hides in the frame where the widget puts its controls in the header row,
+	 * and while the tile shows its error state. It reads the scope of the tile
+	 * (`useDashboardScope`, `useDashboardRows`), as the widget does, so it can
+	 * give the chart the same data. A chart with no rows then draws no View data
+	 * button.
+	 */
+	headerActionsFallback?: ReactNode
+	/**
 	 * Fixes the `width / height` ratio of the cell of the tile, for example `16 / 9`
 	 * for a chart. The header row comes out of the cell, so the content box is
 	 * wider than the ratio. A chart in it keeps its own ratio and caps at the box.
@@ -251,7 +267,8 @@ export type DashboardTileProps = {
  * actions, through `useHeaderActions` (`ui/primitives/header`). A
  * chart puts its View data button there, and its touch menu button when it
  * shows one. The slot exists only at rest, and only on a tile with a header
- * row.
+ * row. The widget puts its controls there only after the mount, so give the
+ * tile a `headerActionsFallback` that draws them in the server render.
  *
  * In edit mode, a tile that can move shows a menu button, named "Arrange" and
  * the name of the tile, beside its edit controls. The menu moves the tile left,
@@ -293,6 +310,7 @@ export function DashboardTile(props: DashboardTileProps) {
 		title,
 		description,
 		actions,
+		headerActionsFallback,
 		ratio,
 		minWidth = DEFAULT_MIN_WIDTH,
 		fitContent = false,
@@ -411,6 +429,7 @@ export function DashboardTile(props: DashboardTileProps) {
 				title={title}
 				description={description}
 				actions={actions}
+				headerActionsFallback={headerActionsFallback}
 				hasHeader={hasHeaderRow(props)}
 				editable={editable}
 				movable={movable}

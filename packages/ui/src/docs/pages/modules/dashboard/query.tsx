@@ -12,7 +12,20 @@ import { Flex } from 'ui/structure/flex'
 import { Spacer } from 'ui/structure/spacer'
 import { Stack } from 'ui/structure/stack'
 import { fields } from './data.ts'
-import { FilterHint, Kpi, Orders, ProductMix, RevenueBars, Trend, Units } from './widgets.tsx'
+import {
+	FilterHint,
+	Kpi,
+	KpiActions,
+	Orders,
+	ProductMix,
+	ProductMixActions,
+	RevenueBars,
+	RevenueBarsActions,
+	Trend,
+	TrendActions,
+	Units,
+	UnitsActions,
+} from './widgets.tsx'
 
 const layout: DashboardLayoutItem[] = [
 	{ id: 'units-trend', x: 0, y: 0, w: 8, h: 20 },
@@ -44,6 +57,7 @@ const tiles = (
 			title="Revenue by region"
 			description={<FilterHint mark="bar" />}
 			ratio={16 / 9}
+			headerActionsFallback={<RevenueBarsActions by="region" />}
 		>
 			<RevenueBars by="region" />
 		</DashboardTile>
@@ -53,16 +67,37 @@ const tiles = (
 			title="Product mix"
 			description={<FilterHint mark="slice" />}
 			ratio={16 / 9}
+			headerActionsFallback={<ProductMixActions />}
 		>
 			<ProductMix />
 		</DashboardTile>
-		<DashboardTile id="units" title="Units sold" minWidth={260} fitContent>
+		<DashboardTile
+			id="units"
+			title="Units sold"
+			minWidth={260}
+			fitContent
+			headerActionsFallback={<UnitsActions />}
+		>
 			<Units />
 		</DashboardTile>
-		<DashboardTile id="units-trend" expandable title="Monthly units" minWidth={260} fitContent>
+		<DashboardTile
+			id="units-trend"
+			expandable
+			title="Monthly units"
+			minWidth={260}
+			fitContent
+			headerActionsFallback={<KpiActions value="units" />}
+		>
 			<Kpi value="units" />
 		</DashboardTile>
-		<DashboardTile id="revenue-trend" expandable title="Monthly revenue" minWidth={260} fitContent>
+		<DashboardTile
+			id="revenue-trend"
+			expandable
+			title="Monthly revenue"
+			minWidth={260}
+			fitContent
+			headerActionsFallback={<KpiActions value="revenue" />}
+		>
 			<Kpi value="revenue" />
 		</DashboardTile>
 		<DashboardTile
@@ -74,6 +109,7 @@ const tiles = (
 					Live
 				</Badge>
 			}
+			headerActionsFallback={<TrendActions />}
 		>
 			<Trend />
 		</DashboardTile>
