@@ -149,9 +149,9 @@ jobs:
 
             Review this pull request. The working directory holds its head.
 
-            Review it by the rules of `.claude/review.md`. Get the diff with `gh pr diff` and the title and the description with `gh pr view`.
+            Review it by the rules of `.claude/review.md`. Get the diff with `gh pr diff` and the title and the description with `gh pr view`. Find your own findings before you read the `## Review` section of the description, and then answer each item of that section (`.claude/review.md` §3.2).
 
-            Post each finding as an inline comment on its line with `mcp__github_inline_comment__create_inline_comment` and `confirmed: true`. Then post one summary comment with `gh pr comment`: the findings, most severe first, one line each. When you find no defect, post one line that says so.
+            Post each finding as an inline comment on its line with `mcp__github_inline_comment__create_inline_comment` and `confirmed: true`. Then post one summary comment with `gh pr comment`: the findings, most severe first, one line each, and then one line for each item of the `## Review` section. When you find no defect, say so in one line.
 
       # The review with the token of a second account
       # (`CLAUDE_CODE_OAUTH_TOKEN_FALLBACK`). It runs when the step above fails,
