@@ -15,6 +15,7 @@ import {
 	useLocaleChoice,
 } from './context'
 import { localeChoice } from './locale-choice'
+import { localeDirection } from './locale-direction'
 import { useStoredLocale } from './use-stored-locale'
 
 /**
@@ -43,10 +44,17 @@ export type LocaleProviderProps = LocaleConfig & {
 	 * The text direction of the region. A wrapper element writes it as `dir`,
 	 * and the provider opens a direction scope at the same value. So a dialog,
 	 * a menu, or a panel that the region opens lays out in that direction,
-	 * although it portals out of the region. Omit it to add no element and keep
-	 * the direction of the enclosing region.
+	 * although it portals out of the region.
 	 *
-	 * @defaultValue `'ltr'`, or the direction of the enclosing region.
+	 * Omit it to take the direction of the script of the locale: `rtl` for a
+	 * locale such as `ar` or `he`, else `ltr`. The server knows the locale, so
+	 * the server render and the hydration render agree. The provider adds the
+	 * element at each direction, so a change of direction does not mount the
+	 * subtree again. A provider that sets neither `locale` nor `locales` adds
+	 * no element and keeps the direction of the enclosing region.
+	 *
+	 * @defaultValue The direction of the script of the locale when the provider
+	 * sets `locale` or `locales`, else the direction of the enclosing region.
 	 */
 	dir?: TextDirection
 	/**
@@ -67,6 +75,26 @@ export type LocaleProviderProps = LocaleConfig & {
 	 */
 	catalogs?: IntlCatalogs
 	children: ReactNode
+}
+
+/**
+ * The direction of the scope that a provider opens, or `undefined` for no
+ * scope. An explicit `dir` wins. Else a provider that sets its own locale
+ * takes the direction of the locale, which the server knows, so the server
+ * render and the hydration render agree.
+ *
+ * Such a provider opens its scope at each direction, so the wrapper stays
+ * when the locale or the enclosing direction changes, and the subtree does
+ * not mount again.
+ */
+function scopeDirection(
+	dir: TextDirection | undefined,
+	shown: string | undefined,
+	ownsLocale: boolean,
+): TextDirection | undefined {
+	if (dir) return dir
+
+	return ownsLocale && shown ? localeDirection(shown) : undefined
 }
 
 /**
@@ -116,7 +144,9 @@ export type LocaleProviderProps = LocaleConfig & {
  * Set the direction of a region through `dir` here, not through a raw `dir`
  * attribute. A raw attribute is a DOM setting only, and a portaled surface
  * goes out of its subtree. A `dir` on the root element needs neither, because
- * every portal sits under the root.
+ * every portal sits under the root. A provider with a `locale` or `locales`
+ * takes the direction of its locale with no `dir`, and its scope also gives
+ * the direction to the server render, which cannot read the root element.
  */
 export function LocaleProvider({
 	locale,
@@ -175,9 +205,11 @@ export function LocaleProvider({
 		[locales, stored.choice],
 	)
 
-	const scoped = dir ? (
-		<span data-slot="locale" dir={dir} className="contents">
-			<Direction dir={dir}>{children}</Direction>
+	const scopeDir = scopeDirection(dir, shown, locale !== undefined || locales !== undefined)
+
+	const scoped = scopeDir ? (
+		<span data-slot="locale" dir={scopeDir} className="contents">
+			<Direction dir={scopeDir}>{children}</Direction>
 		</span>
 	) : (
 		children

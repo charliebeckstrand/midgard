@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from '../../core/cn'
-import { type PanelResize, panelAxis } from '../../hooks/use-panel-resize'
+import type { PanelAxis, PanelResize } from '../../hooks/use-panel-resize'
 import { PanelHandle } from '../../primitives/panel/panel-handle'
 import type { SheetPanelVariants } from '../../recipes/kata/sheet'
 import { k } from '../../recipes/kata/sheet'
@@ -16,6 +16,8 @@ export type SheetHandleProps = {
 	controls: string
 	/** Which edge the panel is docked to, which decides the edge the grip rides. */
 	side: NonNullable<SheetPanelVariants['side']>
+	/** The dimension that the drag resizes, which decides the line of the separator. */
+	axis: PanelAxis
 	className?: string
 }
 
@@ -34,10 +36,11 @@ export function SheetHandle({
 	splitterProps,
 	controls,
 	side,
+	axis,
 	className,
 }: SheetHandleProps) {
 	// A panel resized across its width is grabbed by a separator standing upright.
-	const orientation = panelAxis(side) === 'width' ? 'vertical' : 'horizontal'
+	const orientation = axis === 'width' ? 'vertical' : 'horizontal'
 
 	return (
 		<PanelHandle

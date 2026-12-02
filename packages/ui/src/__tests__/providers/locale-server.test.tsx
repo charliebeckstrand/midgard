@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { prerender } from 'react-dom/static'
 import { describe, expect, it } from 'vitest'
+import { useIsRtl } from '../../hooks/use-is-rtl'
 import { defineMessage, useIntl } from '../../primitives/intl'
 import { LocaleProvider } from '../../providers/locale'
 
@@ -12,6 +13,10 @@ const greeting = defineMessage({
 
 function Greeting() {
 	return <p>{useIntl().formatMessage(greeting)}</p>
+}
+
+function DirectionReader() {
+	return <output>{useIsRtl() ? 'reads rtl' : 'reads ltr'}</output>
 }
 
 /** The text of a stream of HTML. */
@@ -34,5 +39,43 @@ describe('LocaleProvider on the server', () => {
 		expect(html).toContain('Hola')
 
 		expect(html).not.toContain('Hello')
+	})
+
+	it('writes the direction of the locale, which the server render reads', async () => {
+		const { prelude } = await prerender(
+			<LocaleProvider locale="ar-EG">
+				<DirectionReader />
+			</LocaleProvider>,
+		)
+
+		const html = await readStream(prelude)
+
+		expect(html).toContain('dir="rtl"')
+
+		expect(html).toContain('reads rtl')
+	})
+
+	it('gives a nested locale of the other direction its own scope', async () => {
+		const { prelude } = await prerender(
+			<LocaleProvider locale="he">
+				<LocaleProvider locale="en-US">
+					<DirectionReader />
+				</LocaleProvider>
+			</LocaleProvider>,
+		)
+
+		expect(await readStream(prelude)).toContain('reads ltr')
+	})
+
+	it('keeps the direction of the enclosing region with no locale of its own', async () => {
+		const { prelude } = await prerender(
+			<LocaleProvider locale="fa-IR">
+				<LocaleProvider currency="EUR">
+					<DirectionReader />
+				</LocaleProvider>
+			</LocaleProvider>,
+		)
+
+		expect(await readStream(prelude)).toContain('reads rtl')
 	})
 })

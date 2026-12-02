@@ -18,7 +18,7 @@ import { css } from './css'
 import { glide } from './glide'
 import { mark } from './mark'
 import { overlay } from './overlay'
-import { panel } from './panel'
+import { inlineSign, panel } from './panel'
 import { popover } from './popover'
 import { reveal } from './reveal'
 import { spring } from './spring'
@@ -37,5 +37,6 @@ export const ugoki = {
 	collapse,
 	glide,
 	panel,
+	inlineSign,
 	still,
 } as const

@@ -838,6 +838,32 @@ describe('Toast: useToast behavior', () => {
 		expect(viewport.querySelector('ol')).toHaveClass('flex-col-reverse')
 	})
 
+	it.each(['ltr', 'rtl'] as const)(
+		'places a logical corner in CSS, with no read of the direction (%s)',
+		(dir) => {
+			stubMatchMedia(() => false)
+
+			const api = renderToasts(
+				{},
+				<Direction dir={dir}>
+					<Toast position="bottom-end" />
+				</Direction>,
+			)
+
+			act(() => {
+				api.toast({ title: `End-${dir}` })
+			})
+
+			const viewport = present(
+				screen.getByText(`End-${dir}`).closest('[data-slot="toast-viewport"]'),
+				'the viewport',
+			)
+
+			// The same classes in each direction: the stack aligns to the end edge.
+			expect(viewport).toHaveClass('justify-end', 'items-end', 'left-0', 'right-0')
+		},
+	)
+
 	it('keeps a single top position on its edge below `sm`', () => {
 		// A single value holds at each width.
 		stubMatchMedia(() => false)

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Sheet, SheetClose, SheetPanel } from '../../components/sheet'
 import { panelAxis } from '../../hooks/use-panel-resize'
+import { Direction } from '../../primitives/direction/direction'
 import { k } from '../../recipes/kata/sheet'
 import { shaku } from '../../recipes/kiso'
 import { bySlot, fireEvent, getSlot, renderUI, screen, setupUser, waitFor } from '../helpers'
@@ -29,6 +30,31 @@ describe('Sheet', () => {
 		expect(panel).toHaveClass('sm:max-w-[calc(100%-2rem)]')
 
 		expect(panel).not.toHaveClass('sm:max-w-md')
+	})
+
+	// The CSS resolves a logical side, so the markup is the same in each
+	// direction, and the server render needs no read of the direction.
+	it.each(['ltr', 'rtl'] as const)('docks and slides a start sheet in CSS (%s)', (dir) => {
+		renderUI(
+			<Direction dir={dir}>
+				<Sheet open onOpenChange={() => {}}>
+					<SheetPanel side="start" aria-label="Start">
+						content
+					</SheetPanel>
+				</Sheet>
+			</Direction>,
+		)
+
+		const panel = getSlot(document.body, 'sheet')
+
+		expect(panel).toHaveClass('start-0', 'sm:start-4')
+
+		expect(panel).not.toHaveClass('left-0', 'right-0')
+
+		expect(panel).toHaveAttribute(
+			'data-initial-transform',
+			'translateX(calc(-100% * var(--ui-inline-sign)))',
+		)
 	})
 
 	it('renders children with role="dialog" when open', () => {
