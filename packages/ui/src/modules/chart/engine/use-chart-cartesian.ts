@@ -679,18 +679,19 @@ export function useChartCartesian<T>(
 	// place its calendar ticks, and a date formatter labels the readout to match.
 	const timeAxis = axes.x?.type === 'time'
 
+	// The band axis writes dates in the ambient locale's field order, and a time
+	// axis floors its week ticks on that locale's first weekday. The dates read
+	// in the ambient zone, so a server and a browser in other zones agree.
+	// Outside a `<LocaleProvider>` both are `undefined`, which fall back to the
+	// runtime locale and zone.
+	const { locale, timeZone } = useLocale()
+
 	// Parses every row, so it is memoized like the categories below: a hover, a
 	// legend toggle, or a resize commit changes none of its inputs.
 	const times = useMemo(
-		() => (timeAxis && xKey ? data.map((datum) => parseInstant(datum[xKey])) : undefined),
-		[timeAxis, xKey, data],
+		() => (timeAxis && xKey ? data.map((datum) => parseInstant(datum[xKey], timeZone)) : undefined),
+		[timeAxis, xKey, data, timeZone],
 	)
-
-	// The band axis writes dates in the ambient locale's field order, and a time
-	// axis floors its week ticks on that locale's first weekday. Outside a
-	// `<LocaleProvider>` this is `undefined`, which both fall back to the runtime
-	// locale on.
-	const { locale } = useLocale()
 
 	// The measured plot box resolves the anatomy tier: the value gutter's compact
 	// format and the band-label density from width, the tick count from height,
@@ -828,8 +829,8 @@ export function useChartCartesian<T>(
 	// memoized rather than re-run on every render: a hover, a legend toggle, or
 	// a resize commit does not change any of its inputs.
 	const { categories, rawCategories } = useMemo(
-		() => resolveCategories(data, xKey, timeAxis, axes.x?.format, locale, times),
-		[data, xKey, timeAxis, axes.x?.format, locale, times],
+		() => resolveCategories(data, xKey, timeAxis, axes.x?.format, locale, timeZone, times),
+		[data, xKey, timeAxis, axes.x?.format, locale, timeZone, times],
 	)
 
 	// The public category-activation callback resolved to the hit layer's
@@ -891,6 +892,7 @@ export function useChartCartesian<T>(
 			tickLayout,
 			times,
 			locale,
+			timeZone,
 			count: data.length,
 			markInset,
 			valueHeadroom,
@@ -911,6 +913,7 @@ export function useChartCartesian<T>(
 			tickLayout,
 			times,
 			locale,
+			timeZone,
 			data.length,
 			markInset,
 			valueHeadroom,

@@ -158,4 +158,31 @@ describe('chart time axis', () => {
 
 		expect(us).not.toContain('10/06')
 	})
+
+	it('reads the instants in the zone of <LocaleProvider>, not the runtime zone', () => {
+		// 20:00 and 21:00 UTC on 31 January are 05:00 and 06:00 on 1 February in
+		// Tokyo. The suite runs in UTC, so the runtime zone reads 31 January.
+		const { container } = renderUI(
+			<LocaleProvider locale="en-US" timeZone="Asia/Tokyo">
+				<LineChart
+					aria-label="Visits by hour"
+					data={[
+						{ at: Date.UTC(2026, 0, 31, 20), visits: 100 },
+						{ at: Date.UTC(2026, 0, 31, 21), visits: 120 },
+					]}
+					series={[{ xKey: 'at', yKey: 'visits', yName: 'Visits' }]}
+					width={600}
+					axes={{ x: { type: 'time' } }}
+				/>
+			</LocaleProvider>,
+		)
+
+		const headers = [...(bySlot(container, 'chart-table')?.querySelectorAll('th') ?? [])].map(
+			(cell) => cell.textContent,
+		)
+
+		expect(headers).toContainEqual(expect.stringMatching(/^Feb 1, 2026, 5:00\sAM$/))
+
+		expect(bySlot(container, 'chart-axis-x')?.textContent).toMatch(/5:00\sAM/)
+	})
 })

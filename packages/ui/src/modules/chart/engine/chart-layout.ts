@@ -391,6 +391,11 @@ export type CartesianLayoutInput = {
 	 * to the runtime locale.
 	 */
 	locale?: string
+	/**
+	 * IANA zone of the time axis's calendar ticks: the boundaries they fall on
+	 * and their labels. `undefined` falls back to the runtime zone.
+	 */
+	timeZone?: string
 	count: number
 	/** Visible series' values with their axis binding, series-major: the per-category snap points. */
 	visibleValues: VisibleValues[]
@@ -688,6 +693,7 @@ function bandAxisTicks(
 			tickTarget: input.tickTarget,
 			axisLength: span,
 			locale: input.locale,
+			timeZone: input.timeZone,
 		})
 
 		if (ticks) return ticks

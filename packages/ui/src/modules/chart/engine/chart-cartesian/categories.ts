@@ -32,6 +32,8 @@ type ResolvedCategories = {
  *
  * @param locale - BCP 47 tag from `<LocaleProvider>`; `undefined` falls back to
  * the runtime locale, which is what a chart outside a provider gets.
+ * @param timeZone - IANA zone from `<LocaleProvider>` that the dates read in;
+ * `undefined` falls back to the runtime zone, as with the locale.
  * @param times - The instant of each row on a time axis, which the readout
  * reads its time fields from. Absent off a time axis.
  * @internal
@@ -42,6 +44,7 @@ export function resolveCategories<T>(
 	timeAxis: boolean,
 	formatCategory: ((value: unknown) => string) | undefined,
 	locale: string | undefined,
+	timeZone: string | undefined,
 	times: readonly (number | null)[] = [],
 ): ResolvedCategories {
 	const rawValues = xKey ? data.map((datum) => datum[xKey]) : []
@@ -49,8 +52,8 @@ export function resolveCategories<T>(
 	const categoryFormat =
 		formatCategory ??
 		(timeAxis
-			? timeCategory(locale, times)
-			: (dateCategoryFormat(rawValues, undefined, locale) ?? undefined))
+			? timeCategory(locale, times, timeZone)
+			: (dateCategoryFormat(rawValues, undefined, locale, timeZone) ?? undefined))
 
 	const rawCategories = rawValues.map(String)
 
