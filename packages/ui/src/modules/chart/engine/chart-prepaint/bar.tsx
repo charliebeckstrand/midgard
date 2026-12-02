@@ -2,17 +2,19 @@
 
 import type { CSSProperties } from 'react'
 import { type ChartPaint, paintSlot, rawColor } from '../chart-color/paint'
-import { BAR_END_RADIUS } from '../chart-constants'
-import type { BarMark } from '../chart-geometry/bar'
+import { BAR_END_RADIUS, SEGMENT_GAP_LIMIT } from '../chart-constants'
+import type { BarEnds, BarMark } from '../chart-geometry/bar'
 import { barClass } from '../chart-marks/bar'
+import type { ChartOrientation } from '../chart-orientation'
 import { textureStyle } from '../chart-pattern-defs'
 import { useChartMarkEmphasis } from '../context'
 import type { ChartTexture } from '../use-chart-texture'
 import { between, cssLength, type FittedPart } from './engine'
 
 /**
- * One bar of the prepaint, from its baseline end to its data end. The round
- * end keeps its radius in px, so the fit places the ends of the bar.
+ * One bar of the prepaint: its full span, as the hit span of the measured bar,
+ * and how its path ends. The view insets the ends and rounds the data end in
+ * CSS, so the fit places only the edges of the span.
  *
  * @internal
  */
@@ -22,22 +24,29 @@ export type BarPart = {
 	series: number
 	datum: number
 	paint: ChartPaint
-	/** Whether the data end is the top. */
-	up: boolean
+	/** Which way the bar grows. */
+	orientation: ChartOrientation
+	/** Whether the data end is past the baseline on the positive side: up, or to the right. */
+	positive: boolean
+	ends: BarEnds
 	at: { x: number; x1: number; top: number; bottom: number }
 }
 
 /**
- * The bars of a vertical chart, series by series, as the plain bars draw them.
+ * The bars of a chart, series by series, as the plain bars draw them. A bar
+ * with no ends, such as a cell bar, has no part.
  *
- * @param marks - The bars, series-major, as `barMarks` gives them.
+ * @param marks - The bars, series-major, as `barMarks` or `stackedBarMarks`
+ * gives them.
  * @param series - The paint and the own index of each series, aligned with
  * `marks`, as the bar marks take them.
+ * @param orientation - Which way the bars grow.
  * @internal
  */
 export function barParts(
 	marks: (BarMark | null)[][],
 	{ paints, indices }: { paints: readonly ChartPaint[]; indices: readonly number[] },
+	orientation: ChartOrientation,
 ): BarPart[] {
 	return marks.flatMap((row, slot) => {
 		const paint = paints[slot]
@@ -45,14 +54,16 @@ export function barParts(
 		if (!paint) return []
 
 		return row.flatMap((bar, datum): BarPart[] =>
-			bar
+			bar?.ends
 				? [
 						{
 							kind: 'bar',
 							series: indices[slot] ?? slot,
 							datum,
 							paint,
-							up: bar.positive,
+							orientation,
+							positive: bar.positive,
+							ends: bar.ends,
 							at: { x: bar.x, x1: bar.x1, top: bar.top, bottom: bar.bottom },
 						},
 					]
@@ -62,39 +73,72 @@ export function barParts(
 }
 
 /**
- * The view of a bar, in two `rect`s that take their geometry from CSS. The
- * first rounds each corner with `rx`, and the second squares the baseline end
- * again: the data end stays round, as on the measured bar. A clip would cut the
- * overhang of one `rect`, but a clip changes the antialiasing of the edges.
+ * The inset of one end of a bar in CSS: its gap, times the share of its gaps
+ * that the bar keeps at its `length`, as `gapShare` gives it.
+ *
+ * @internal
+ */
+function endInset(gap: number, gaps: number, length: string): string {
+	if (gap === 0) return '0px'
+
+	return `min(${gap}px, ${length} * ${(SEGMENT_GAP_LIMIT * gap) / gaps})`
+}
+
+/**
+ * The view of a bar, in `rect`s that take their geometry from CSS. The value
+ * axis insets the ends of the span by their gaps. A bar with a round end draws
+ * two `rect`s: the first rounds each corner with `rx`, and the second squares
+ * the base end again, so the data end stays round, as on the measured bar. A
+ * clip would cut the overhang of one `rect`, but a clip changes the
+ * antialiasing of the edges. An inner segment of a stack draws one square
+ * `rect`.
  *
  * @internal
  */
 export function BarView({ part, texture }: { part: FittedPart<BarPart>; texture: ChartTexture }) {
 	const { lit } = useChartMarkEmphasis()
 
-	const { x: start, x1: end, top, bottom } = part.at
+	const { x, x1, top, bottom } = part.at
 
-	const thickness = between(start, end)
+	const { rounded, gap } = part.ends
 
-	const length = between(top, bottom)
+	const vertical = part.orientation === 'vertical'
 
-	// The radius of the data end, as `endRadius` gives it to the measured bar.
-	const r = `min(${BAR_END_RADIUS}px, ${cssLength(length)}, ${cssLength(thickness)} / 2)`
+	// The span along the value axis and the slot across the band axis.
+	const [low, high] = vertical ? [top, bottom] : [x, x1]
+
+	const [across, acrossEnd] = vertical ? [x, x1] : [top, bottom]
+
+	const span = cssLength(between(low, high))
+
+	// The data end is the low edge for a bar up, and for a bar to the left.
+	const dataLow = vertical === part.positive
+
+	const gaps = gap.base + gap.data
+
+	const lowInset = endInset(dataLow ? gap.data : gap.base, gaps, span)
+
+	const highInset = endInset(dataLow ? gap.base : gap.data, gaps, span)
+
+	const start = `calc(${cssLength(low)} + ${lowInset})`
+
+	const length = `calc(${span} - ${lowInset} - ${highInset})`
+
+	const thickness = cssLength(between(across, acrossEnd))
+
+	// A box from a start and a length on the value axis, over the slot.
+	const box = (from: string, size: string) =>
+		(vertical
+			? { x: cssLength(across), y: from, width: thickness, height: size }
+			: { x: from, y: cssLength(across), width: size, height: thickness }) as CSSProperties
 
 	const tile = texture.fillFor(paintSlot(part.paint))
 
-	const x = cssLength(start)
+	// The radius of the data end, as `endRadius` gives it to the measured bar.
+	const r = `min(${BAR_END_RADIUS}px, ${length}, ${thickness} / 2)`
 
-	const width = cssLength(thickness)
-
-	const round = { x, y: cssLength(top), width, height: cssLength(length), rx: r }
-
-	const square = {
-		x,
-		y: part.up ? `calc(${cssLength(bottom)} - ${r})` : cssLength(top),
-		width,
-		height: r,
-	}
+	// The base end: high under a data end that is low, else low.
+	const capStart = dataLow ? `calc(${start} + ${length} - ${r})` : start
 
 	return (
 		<g
@@ -103,8 +147,9 @@ export function BarView({ part, texture }: { part: FittedPart<BarPart>; texture:
 			style={textureStyle(tile)}
 			className={barClass(part.paint, !lit(part.series, part.datum), texture.active, tile)}
 		>
-			<rect style={round as CSSProperties} />
-			<rect style={square as CSSProperties} />
+			<rect style={rounded ? { ...box(start, length), rx: r } : box(start, length)} />
+
+			{rounded && <rect style={box(capStart, r)} />}
 		</g>
 	)
 }
