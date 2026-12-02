@@ -252,7 +252,8 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		entries: data.length,
 		title: props.title,
 		subtitle: props.subtitle,
-		beside: true,
+		// Callouts need the width of their columns, so the plot keeps the ratio.
+		beside: !showCallouts,
 	})
 
 	// The labels fit the column. Each share stays whole, and a name too long for

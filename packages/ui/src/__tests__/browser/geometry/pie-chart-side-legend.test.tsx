@@ -158,7 +158,10 @@ describe('pie chart side legend (real browser)', () => {
 		expect(start).toBeGreaterThan(100)
 	})
 
-	it('keeps the callouts of a pie with a side legend', async () => {
+	it.each([
+		{ name: 'its own fit', aspectRatio: undefined },
+		{ name: 'a ratio', aspectRatio: '16/9' as const },
+	])('keeps the callouts of a pie with a side legend and $name', async ({ aspectRatio }) => {
 		const { container } = renderUI(
 			<div style={{ width: 800 }}>
 				<PieChart
@@ -167,6 +170,7 @@ describe('pie chart side legend (real browser)', () => {
 					series={SERIES}
 					legend="right"
 					labels={{ callouts: true }}
+					aspectRatio={aspectRatio}
 				/>
 			</div>,
 		)
