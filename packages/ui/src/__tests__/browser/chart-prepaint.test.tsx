@@ -1,7 +1,7 @@
 /**
- * The prepaint of a cartesian chart against its measured drawing, in a real
- * browser. The server markup paints the prepaint at the width of its box. The
- * hydration measures the box and draws the measured SVG in its place. The two
+ * The prepaint of a chart against its measured drawing, in a real browser.
+ * The server markup paints the prepaint at the width of its box. The hydration
+ * measures the box and draws the measured SVG in its place. The two
  * screenshots must match, but for the antialiasing of the edges.
  */
 
@@ -10,7 +10,9 @@ import { describe, expect, it } from 'vitest'
 import { AreaChart } from '../../modules/chart/area-chart'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { ComboChart } from '../../modules/chart/combo-chart'
+import { DonutChart } from '../../modules/chart/donut-chart'
 import { LineChart } from '../../modules/chart/line-chart'
+import { PieChart } from '../../modules/chart/pie-chart'
 import { attach, frames, getSlot } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 import { screenshotPixels } from './helpers/screenshot-pixels'
@@ -45,6 +47,13 @@ const CHANNEL_TOLERANCE = 48
 const CHANGED_SHARE = 0.02
 
 /**
+ * The share of the inked pixels of a pie that can change. A pie has no text
+ * and no stroke, so only the edges of its slices antialias apart. A gap that
+ * is wrong along the radius of a slice changes more.
+ */
+const SECTOR_CHANGED_SHARE = 0.006
+
+/**
  * The share by which the count of faint gray pixels can change. The gridlines
  * are faint gray, so the threshold of the change of a pixel does not see them.
  */
@@ -58,6 +67,32 @@ const FIRST = { xKey: 'm' as const, yKey: 'a' as const, yName: 'A' }
 const SECOND = { xKey: 'm' as const, yKey: 'b' as const, yName: 'B' }
 
 const SERIES = [FIRST, SECOND]
+
+/** The shares of a pie, with a sliver that the pie narrows at a small size. */
+const SHARES = [
+	{ name: 'Rent', value: 40 },
+	{ name: 'Food', value: 25 },
+	{ name: 'Travel', value: 20 },
+	{ name: 'Books', value: 13 },
+	{ name: 'Gifts', value: 2 },
+]
+
+/** Thin equal slices of a pie. */
+const THIN = Array.from({ length: 120 }, (_, index) => ({ name: `${index}`, value: 1 }))
+
+/** A slice of almost the whole pie, beside a sliver. */
+const DOMINANT = [
+	{ name: 'Most', value: 995 },
+	{ name: 'Rest', value: 5 },
+]
+
+/** A slice of three quarters of the pie. */
+const WIDE = [
+	{ name: 'Most', value: 75 },
+	{ name: 'Rest', value: 25 },
+]
+
+const SLICES: [{ xKey: 'name'; yKey: 'value' }] = [{ xKey: 'name', yKey: 'value' }]
 
 const CHARTS: Record<string, ReactElement> = {
 	bar: <BarChart aria-label="Bars" title="Bars" data={DATA} series={SERIES} />,
@@ -100,6 +135,24 @@ const CHARTS: Record<string, ReactElement> = {
 			animate
 		/>
 	),
+}
+
+/** The pies and the donut. */
+const SECTORS: Record<string, ReactElement> = {
+	pie: <PieChart aria-label="Pie" data={SHARES} series={SLICES} />,
+	// The center content sits on the hole before and after the measure.
+	donut: (
+		<DonutChart aria-label="Donut" data={SHARES} series={SLICES}>
+			<span>100</span>
+		</DonutChart>
+	),
+	// The slices out of the selection recede before the measure too.
+	selected: (
+		<PieChart aria-label="Selected" data={SHARES} series={SLICES} selectedCategories={['Food']} />
+	),
+	// The hydration mounts the slices at rest, as the prepaint drew them, with no
+	// sweep.
+	animated: <PieChart aria-label="Animated" data={SHARES} series={SLICES} animate />,
 }
 
 /** A filled line chart. */
@@ -173,6 +226,38 @@ function difference(a: ImageData, b: ImageData): number {
 	return ink === 0 ? 0 : changed / ink
 }
 
+/**
+ * The plot of `chart` at `width` px in the server markup, and again after the
+ * hydration has measured it and drawn the measured SVG in place of the
+ * prepaint.
+ */
+async function drawings(chart: ReactElement, width: number, signal: AbortSignal) {
+	const container = attach(serverMarkup(chart))
+
+	container.style.width = `${width}px`
+
+	const plot = getSlot(container, 'chart-plot')
+
+	expect(plot.querySelector('[data-slot=chart-prepaint]')).not.toBeNull()
+
+	await frames()
+
+	const before = await screenshotPixels(plot)
+
+	signal.throwIfAborted()
+
+	const { onRecoverableError } = hydrate(container, chart)
+
+	await frames()
+
+	expect(onRecoverableError).not.toHaveBeenCalled()
+
+	// The measured drawing replaces the prepaint.
+	expect(plot.querySelector('[data-slot=chart-prepaint]')).toBeNull()
+
+	return { before, after: await screenshotPixels(plot) }
+}
+
 describe('chart prepaint (real browser)', () => {
 	it.for([
 		...Object.entries(CHARTS).flatMap(([name, chart]) =>
@@ -188,30 +273,7 @@ describe('chart prepaint (real browser)', () => {
 	])(
 		'draws the $name chart at $width px as the measure does',
 		async ({ chart, width }, { signal }) => {
-			const container = attach(serverMarkup(chart))
-
-			container.style.width = `${width}px`
-
-			const plot = getSlot(container, 'chart-plot')
-
-			expect(plot.querySelector('[data-slot=chart-prepaint]')).not.toBeNull()
-
-			await frames()
-
-			const before = await screenshotPixels(plot)
-
-			signal.throwIfAborted()
-
-			const { onRecoverableError } = hydrate(container, chart)
-
-			await frames()
-
-			expect(onRecoverableError).not.toHaveBeenCalled()
-
-			// The measured drawing replaces the prepaint.
-			expect(plot.querySelector('[data-slot=chart-prepaint]')).toBeNull()
-
-			const after = await screenshotPixels(plot)
+			const { before, after } = await drawings(chart, width, signal)
 
 			expect(difference(before, after)).toBeLessThan(CHANGED_SHARE)
 
@@ -221,4 +283,59 @@ describe('chart prepaint (real browser)', () => {
 			)
 		},
 	)
+
+	// A pie has no gridlines, so the count of faint pixels reads only the
+	// antialiasing of the edges of the slices.
+	it.for([
+		...Object.entries(SECTORS).flatMap(([name, chart]) =>
+			WIDTHS.map((width) => ({ name, chart, width })),
+		),
+		// Each slice is thin enough at this size that the measure narrows its gap.
+		{
+			name: 'thin',
+			chart: <PieChart aria-label="Thin" data={THIN} series={SLICES} legend={false} />,
+			width: WIDTHS[0] ?? 0,
+		},
+		// The measure narrows the gap of a slice that takes almost the whole pie.
+		{
+			name: 'dominant',
+			chart: <PieChart aria-label="Dominant" data={DOMINANT} series={SLICES} />,
+			width: WIDTHS[0] ?? 0,
+		},
+		// A slice of more than half the pie keeps its narrowed gap inside itself.
+		...WIDTHS.flatMap((width) => [
+			{ name: 'wide', chart: <PieChart aria-label="Wide" data={WIDE} series={SLICES} />, width },
+			{
+				name: 'wide donut',
+				chart: <DonutChart aria-label="Wide" data={WIDE} series={SLICES} />,
+				width,
+			},
+		]),
+		// A fixed height that limits the radius of the pie.
+		{
+			name: 'short',
+			chart: <PieChart aria-label="Short" data={SHARES} series={SLICES} height={160} />,
+			width: WIDTHS[3] ?? 0,
+		},
+	])(
+		'draws the $name pie at $width px as the measure does',
+		async ({ chart, width }, { signal }) => {
+			const { before, after } = await drawings(chart, width, signal)
+
+			expect(difference(before, after)).toBeLessThan(SECTOR_CHANGED_SHARE)
+		},
+	)
+
+	// The callouts need the widths of their text and change the fit of the pie. A
+	// texture tile would stretch with the scale of the slices.
+	it.each([
+		{ name: 'callouts', props: { labels: { callouts: true } } },
+		{ name: 'a texture', props: { texture: true } },
+	])('draws no pie before the measure with $name', ({ props }) => {
+		const container = serverMarkup(
+			<PieChart aria-label="Pie" data={SHARES} series={SLICES} {...props} />,
+		)
+
+		expect(container.querySelector('[data-slot=chart-prepaint]')).toBeNull()
+	})
 })

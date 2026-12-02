@@ -104,19 +104,21 @@ export function sameSelection(
 
 /**
  * Each row's `0..1` share of the positive whole, indexed like `values`, or
- * `null` for a row that takes no slice (a missing, non-positive, or toggled-off
- * value). The callouts, the legend panel, and the readout all read it, so they
+ * `null` for a row that takes no slice (a missing, non-finite, non-positive, or
+ * toggled-off value). The callouts, the legend panel, and the readout all read it, so they
  * agree on each percent.
  *
  * @internal
  */
 export function sliceShares(values: (number | null)[]): (number | null)[] {
-	const total = values.reduce<number>(
-		(sum, value) => sum + (value != null && value > 0 ? value : 0),
-		0,
-	)
+	const total = values.reduce<number>((sum, value) => sum + (sliced(value) ? value : 0), 0)
 
-	return values.map((value) => (value != null && value > 0 && total > 0 ? value / total : null))
+	return values.map((value) => (sliced(value) && total > 0 ? value / total : null))
+}
+
+/** Whether a value takes a slice: a finite value above zero, as `pieSlices` reads it. */
+function sliced(value: number | null): value is number {
+	return value !== null && Number.isFinite(value) && value > 0
 }
 
 /**

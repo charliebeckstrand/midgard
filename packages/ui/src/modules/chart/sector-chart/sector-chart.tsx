@@ -16,6 +16,7 @@ import { ChartLegend } from '../engine/chart-legend/legend'
 import { legendVisible, resolveLegend } from '../engine/chart-legend/schema'
 import { ChartMarksLayer } from '../engine/chart-marks/layer'
 import { seriesDataKey } from '../engine/chart-motion'
+import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import { selectedIndices, seriesValues } from '../engine/chart-series'
 import { resolveTooltip } from '../engine/chart-tooltip'
 import { useChartFullscreen } from '../engine/context'
@@ -53,6 +54,7 @@ import {
 	segmentLabelItems,
 	sliceLayout,
 } from './sector-chart-marks'
+import { SectorChartPrepaint } from './sector-chart-prepaint'
 
 /** The label switches {@link SectorBaseProps.labels} accepts. */
 export type SectorLabels = {
@@ -300,8 +302,9 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	// an emphasis landing on it would recede every real slice with nothing lifted
 	// against them. The frame therefore takes each row without a slice as hidden,
 	// and clamps the emphasis to a slice-bearing row. The keyboard cursor already
-	// steps over the rest.
-	const drawn = new Set(slices.map((slice) => slice.index))
+	// steps over the rest. A row draws a slice where it has a share, so the set
+	// does not wait for the measure, and the prepaint shows the held selection.
+	const drawn = new Set(shares.flatMap((share, index) => (share === null ? [] : [index])))
 
 	const sliceless = new Set(values.flatMap((_, index) => (drawn.has(index) ? [] : [index])))
 
@@ -440,6 +443,19 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		</>
 	)
 
+	// The slices draw in the server markup where their fit needs no measure: with
+	// no callouts, whose fit reads the widths of their text, and with no texture,
+	// whose tiles a scale would stretch. The segment labels show after the
+	// measure.
+	const prepaint = usePrepaint(frame.width, !showCallouts && !tex.active) && (
+		<SectorChartPrepaint
+			values={sliceValues}
+			innerRatio={innerRatio}
+			paints={paints}
+			selected={selectedSlices}
+		/>
+	)
+
 	return (
 		<ChartFrame
 			{...name}
@@ -472,6 +488,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 			onActivate={activateSlice}
 			selected={selectedSlices}
 			className={className}
+			prepaint={prepaint}
 			overlay={
 				innerRatio > 0 && children ? (
 					<div data-slot="chart-center" className="pointer-events-none absolute inset-0">
