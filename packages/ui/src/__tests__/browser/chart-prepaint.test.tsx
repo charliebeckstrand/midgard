@@ -11,6 +11,7 @@ import { AreaChart } from '../../modules/chart/area-chart'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { ComboChart } from '../../modules/chart/combo-chart'
 import { DonutChart } from '../../modules/chart/donut-chart'
+import { HeatmapChart } from '../../modules/chart/heatmap-chart'
 import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { attach, frames, getSlot } from '../helpers'
@@ -173,6 +174,40 @@ const CALLOUT = (
 	/>
 )
 
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/** A week of hours with no Sunday: 24 columns and 6 rows, so the grid takes a ratio of 4. */
+const HOURS = DAYS.flatMap((day, row) =>
+	Array.from({ length: 24 }, (_, hour) => ({
+		day,
+		hour: String(hour),
+		// One cell has no datum, so the grid draws the no-data fill too.
+		orders: row === 2 && hour === 5 ? null : ((row * 7 + hour * 3) % 11) * 10,
+	})),
+)
+
+const HEAT_SERIES = [
+	{
+		xKey: 'hour' as const,
+		yKey: 'day' as const,
+		colorKey: 'orders' as const,
+		colorRange: ['oklch(0.962 0.044 156.743)', 'oklch(0.527 0.154 150.069)'],
+	},
+]
+
+/**
+ * The heatmaps. The side rail narrows the plot from the `@sm` width of the
+ * chart, and a bottom rail does not. The spark tier reads the width of the
+ * chart, so the narrow case draws the spark side.
+ */
+const HEATMAPS: Record<string, ReactElement> = {
+	heatmap: <HeatmapChart aria-label="Heat" data={HOURS} series={HEAT_SERIES} />,
+	'heatmap with a bottom rail': (
+		<HeatmapChart aria-label="Heat" data={HOURS} series={HEAT_SERIES} legend="bottom" />
+	),
+	'animated heatmap': <HeatmapChart aria-label="Heat" data={HOURS} series={HEAT_SERIES} animate />,
+}
+
 /** The channel at `index` of `data`, or 0 past its end. */
 function channel(data: Uint8ClampedArray, index: number): number {
 	return data[index] ?? 0
@@ -275,6 +310,9 @@ describe('chart prepaint (real browser)', () => {
 		// axis chrome, a pad keeps the floor off the value range, and the spark
 		// tier waits for the measure.
 		...WIDTHS.slice(1).map((width) => ({ name: 'filled', chart: FILLED, width })),
+		...Object.entries(HEATMAPS).flatMap(([name, chart]) =>
+			WIDTHS.map((width) => ({ name, chart, width })),
+		),
 	])(
 		'draws the $name chart at $width px as the measure does',
 		async ({ chart, width }, { signal }) => {

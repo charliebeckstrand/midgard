@@ -100,7 +100,7 @@ type AxisPlace = {
  *
  * @internal
  */
-function yAxisParts(plot: PlotRect, ticks: ChartAxisTick[], place: AxisPlace): ScenePart[] {
+export function yAxisParts(plot: PlotRect, ticks: ChartAxisTick[], place: AxisPlace): ScenePart[] {
 	const x = place.far ? plot.x + plot.width + GUTTER_GAP : plot.x - GUTTER_GAP
 
 	const line =
@@ -137,7 +137,7 @@ function xAlign(tick: ChartAxisTick, far: boolean): TextAlign {
  *
  * @internal
  */
-function xAxisParts(
+export function xAxisParts(
 	plot: PlotRect,
 	ticks: ChartAxisTick[],
 	place: AxisPlace & { line: boolean },

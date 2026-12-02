@@ -8,8 +8,12 @@
  * twin of the cartesian frame rather than a value-axis chart.
  */
 
-import { MARK_GAP } from '../chart-constants'
-import { type BandScale, bandIndexAt } from '../chart-scale'
+import type { ChartAxisTick } from '../chart-axes/axis'
+import { BAND_LABEL_HEIGHT, GUTTER_GAP, MARK_GAP, TICK_CHAR_WIDTH } from '../chart-constants'
+import { buildBandTicks, plotRect, thinned } from '../chart-layout'
+import type { PlotRect } from '../chart-orientation'
+import { type BandScale, bandIndexAt, bandScale } from '../chart-scale'
+import type { TextWidth } from '../chart-text-width'
 
 /**
  * Cell corner radius; reads as a tile, not a pill. Clamped per cell below. A
@@ -88,6 +92,121 @@ export function heatmapCells(
 			}),
 		),
 	)
+}
+
+/**
+ * The grid that a heatmap draws: the column and row labels, and the value of
+ * each cell, row-major.
+ *
+ * @internal
+ */
+export type HeatmapGrid = {
+	columns: string[]
+	rows: string[]
+	values: (number | null)[][]
+}
+
+/** The row labels of a heatmap: the drawn width of each, and each label as it draws. @internal */
+export type HeatmapRowText = {
+	width: TextWidth
+	/** The label cut with an ellipsis to the room of the gutter, or whole. */
+	fit: (label: string) => string
+}
+
+/**
+ * The box that a heatmap draws in: its size in px, and whether the chart is in
+ * the spark tier, which draws no axis.
+ *
+ * @internal
+ */
+export type HeatmapBox = { width: number; height: number; spark: boolean }
+
+/**
+ * The drawing of a heatmap in one box: the plot, the band scales of the
+ * columns and the rows, the cells, and the axis labels.
+ *
+ * @internal
+ */
+export type HeatmapDrawing = {
+	plot: PlotRect
+	xBand: BandScale
+	yBand: BandScale
+	cells: HeatmapCell[]
+	ticks: { x: ChartAxisTick[]; y: ChartAxisTick[] }
+}
+
+/**
+ * The x (column) and y (row) band-axis tick labels, thinned to fit their axes.
+ * `fitRow` gives each row label as it draws, cut to the gutter.
+ *
+ * @internal
+ */
+function heatmapTicks(
+	grid: HeatmapGrid,
+	xBand: BandScale,
+	yBand: BandScale,
+	plot: PlotRect,
+	fitRow: (label: string) => string,
+): HeatmapDrawing['ticks'] {
+	const widestCol = grid.columns.reduce((widest, label) => Math.max(widest, label.length), 0)
+
+	// The columns thin as a cartesian band axis does, each slot as wide as the
+	// widest column label.
+	const x = buildBandTicks(
+		grid.columns,
+		xBand,
+		plot.width,
+		widestCol * TICK_CHAR_WIDTH + GUTTER_GAP,
+		false,
+	)
+
+	// Keyed by the row index, not the band center `at`, which collapses onto one
+	// coordinate at zero height; the index is the row's stable identity.
+	const y = thinned(grid.rows.length, plot.height, BAND_LABEL_HEIGHT).map((index) => ({
+		at: yBand.center(index),
+		label: fitRow(grid.rows[index] ?? ''),
+		key: index,
+	}))
+
+	return { x, y }
+}
+
+/** The ticks of a drawing with no axis. @internal */
+const NO_TICKS: HeatmapDrawing['ticks'] = { x: [], y: [] }
+
+/**
+ * The drawing of a heatmap in a box. The measured chart calls it with the
+ * measured box, and the prepaint calls it with each box of its step search, so
+ * the two draw from one rule. A spark box draws no axis, so it has no ticks.
+ *
+ * @internal
+ */
+export function heatmapDrawing(
+	grid: HeatmapGrid,
+	rowText: HeatmapRowText,
+	box: HeatmapBox,
+): HeatmapDrawing {
+	const plot = plotRect(box.width, box.height, !box.spark, grid.rows, rowText.width)
+
+	const xBand = bandScale({
+		count: grid.columns.length,
+		range: [plot.x, plot.x + plot.width],
+		padding: 0,
+	})
+
+	const yBand = bandScale({
+		count: grid.rows.length,
+		range: [plot.y, plot.y + plot.height],
+		padding: 0,
+	})
+
+	return {
+		plot,
+		xBand,
+		yBand,
+		cells: heatmapCells(grid.values, xBand, yBand),
+		ticks: box.spark ? NO_TICKS : heatmapTicks(grid, xBand, yBand, plot, rowText.fit),
+	}
 }
 
 /**
