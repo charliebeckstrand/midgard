@@ -105,6 +105,8 @@ export type DashboardTileProps = {
 	 * (`useDashboardScope`, `useDashboardRows`), as the widget does, so a chart
 	 * element can take the same data. A chart with no rows then draws no View
 	 * data button. They have their own quiet error boundary, as the actions do.
+	 * When they throw, `onTileError` receives the error, and the widget draws its
+	 * own controls again until the tile mounts again.
 	 */
 	widgetActions?: ReactNode
 	/**

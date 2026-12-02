@@ -298,6 +298,35 @@ describe('Dashboard', () => {
 		expect(within(container).getAllByRole('button', { name: 'Revenue menu' })).toHaveLength(1)
 	})
 
+	it('gives the widget its own controls again when the controls in the header row throw', () => {
+		function BrokenActions(): ReactNode {
+			throw new Error('boom')
+		}
+
+		vi.spyOn(console, 'error').mockImplementation(() => {})
+
+		const onTileError = vi.fn()
+
+		const { container } = renderUI(
+			<Dashboard
+				aria-label="Sales"
+				layout={{ defaultValue: SALES_LAYOUT }}
+				onTileError={onTileError}
+			>
+				<DashboardTile id="a" title="Revenue" widgetActions={<BrokenActions />}>
+					<MenuWidget name="Revenue" />
+				</DashboardTile>
+			</Dashboard>,
+		)
+
+		// The failed controls leave the header row, and the widget keeps its menu.
+		expect(bySlot(container, 'dashboard-tile-widget-actions')).toBeNull()
+
+		expect(screen.getByRole('button', { name: 'Revenue menu' })).toBeInTheDocument()
+
+		expect(onTileError).toHaveBeenCalledWith('a', expect.any(Error))
+	})
+
 	it('gives the controls of the widget the scope of its tile', () => {
 		// The controls read the data of the widget, so they read the same tile.
 		function TileName() {
