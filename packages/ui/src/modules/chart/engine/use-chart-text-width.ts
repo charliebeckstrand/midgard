@@ -118,7 +118,7 @@ function measureAgreement(host: Element, { className, face }: ChartTextStyle): b
 		Math.abs(length - (textExtent(AGREEMENT_TEXT, face)?.advance ?? 0)) <= AGREEMENT_TOLERANCE
 
 	// A font that still loads draws the probe in a fallback face, so the check
-	// holds only for this measure. No instance may be left to hear the load.
+	// holds only for this measure. When the font loads, no instance can be left to hear it.
 	if (document.fonts?.status !== 'loading') agreementByKey.set(key, agrees)
 
 	return agrees
