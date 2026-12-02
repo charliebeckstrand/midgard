@@ -341,8 +341,9 @@ function plotRegionProps(
  * A column of charts that is taller than the room scrolls, as before. A caller
  * that wants the chart to take the room its siblings leave puts `min-h-0` on it.
  *
- * The root does not stretch on the cross axis of its parent (`self-start`). A
- * taller cell of a grid or a flex row therefore does not make the chart taller.
+ * The root takes the height of its content (`h-fit`), so it does not stretch on
+ * the cross axis of its parent. A taller cell of a grid or a flex row therefore
+ * does not make the chart taller. The alignment of the parent still applies.
  * A caller that wants the chart to fill more room sizes the root itself, such as
  * with `flex-1` in a column. The figure then grows into that room.
  *
@@ -354,7 +355,7 @@ function frameCap(
 ): { capped: boolean; capClass?: string } {
 	const capped = aspect !== undefined || reserve !== null
 
-	return capped ? { capped, capClass: 'max-h-full self-start' } : { capped }
+	return capped ? { capped, capClass: 'max-h-full h-fit' } : { capped }
 }
 
 /**

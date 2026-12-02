@@ -211,6 +211,37 @@ describe('chart height cap (real browser)', () => {
 		expect(root.getBoundingClientRect().height).toBeNear(natural, PIXEL)
 	})
 
+	it('keeps a chart centered beside a taller item of a flex row', async () => {
+		const chart = () => (
+			<BarChart aria-label="Revenue" data={MONTHS} series={REVENUE} className="w-[600px]" />
+		)
+
+		const natural = await preferred(chart())
+
+		const tall = Math.round(natural * 2)
+
+		const { container } = renderUI(
+			<div data-testid="row" style={{ display: 'flex', alignItems: 'center', width: 700 }}>
+				{chart()}
+				<div style={{ width: 100, height: tall }} />
+			</div>,
+		)
+
+		const row = present(container.querySelector<HTMLElement>('[data-testid="row"]'), 'row')
+
+		const root = getSlot(row, 'chart')
+
+		await drawingHeight(root)
+
+		const box = root.getBoundingClientRect()
+
+		const rowBox = row.getBoundingClientRect()
+
+		expect(box.height).toBeNear(natural, PIXEL)
+
+		expect(box.top + box.height / 2).toBeNear(rowBox.top + rowBox.height / 2, PIXEL)
+	})
+
 	it('keeps the preference of each chart in a flex column that scrolls', async () => {
 		const chart = () => <BarChart aria-label="Revenue" data={MONTHS} series={REVENUE} />
 
