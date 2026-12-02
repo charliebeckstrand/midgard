@@ -474,10 +474,15 @@ const STEP_READ = /\buse(?:Density)?Step\b/
 // `useDensityScope` gives the nearest explicit scope, or `null` at the root.
 // `PortalHost` writes that scope on its host, so a portaled panel keeps the step
 // of the tree that opened it. `useDensityScale` reads it to move an outer scope
-// to a step of a scale. Only `PortalHost` and the primitive may read it. A
-// surface that portals goes through `PortalHost`, and writes no scope of its own.
+// to a step of a scale. The grid reads the scope around its table, so an
+// overlay that it opens keeps that scope and not the step of its cells
+// (`GridOverlayDensity`). The scope comes from the markup, so the value of the
+// overlay context does not change after hydration. Only these files and the
+// primitive may read it. A surface that portals goes through `PortalHost`, and
+// writes no scope of its own.
 
 const SCOPE_READERS = [
+	'modules/grid/use-grid-data-setup.ts',
 	'primitives/density/context.tsx',
 	'primitives/density/use-density-scale.ts',
 	'primitives/density/use-density-step.ts',
@@ -497,7 +502,7 @@ describe('density readers', () => {
 	it('only the portal host reads the nearest density scope', () => {
 		expect(
 			filesMatching(SCOPE_READ),
-			'only PortalHost and the density primitive read the density scope. A surface that portals goes through PortalHost',
+			'only the listed files read the density scope. A surface that portals goes through PortalHost',
 		).toEqual(SCOPE_READERS)
 	})
 })

@@ -9,6 +9,7 @@ import type { DensityStep } from '../../core/density/steps'
 import { useLazyModule } from '../../hooks/use-lazy-module'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { Density } from '../../primitives/density/context'
+import { useDensityRoot } from '../../primitives/density/use-density-root'
 import { k } from '../../recipes/kata/grid'
 import { createLazyModule } from '../../utilities/lazy-module'
 import { GridContextMenu, type GridContextMenuProps } from './grid-context-menu'
@@ -124,15 +125,17 @@ function GridReorderHost<T>({ configured, children, ...props }: GridReorderHostP
 }
 
 /**
- * The step of the nearest density scope around the grid, read above the scope
- * of its table. An overlay that the grid spawns renders at it, rather than at
- * the tightened step of its cells. The one reader is
- * {@link GridOverlayDensity}, so no other file reads the step in JS through it.
+ * The nearest density scope around the grid, read above the scope of its
+ * table, or `null` when the root is the scope. An overlay that the grid spawns
+ * renders at it, rather than at the tightened step of its cells. It holds the
+ * scope, not the resolved step, so it comes from the markup and does not
+ * change after hydration. The one reader is {@link GridOverlayDensity}.
  *
  * @internal
  */
-const [GridOverlayDensityContext, useGridOverlayDensity] =
-	createContext<DensityStep>('GridOverlayDensity')
+const [GridOverlayDensityContext, useGridOverlayDensity] = createContext<DensityStep | null>(
+	'GridOverlayDensity',
+)
 
 export { GridOverlayDensityContext }
 
@@ -148,9 +151,11 @@ export { GridOverlayDensityContext }
  * @internal
  */
 export function GridOverlayDensity({ children }: { children: ReactNode }) {
-	const step = useGridOverlayDensity()
+	const scope = useGridOverlayDensity()
 
-	return <Density step={step}>{children}</Density>
+	const root = useDensityRoot()
+
+	return <Density step={scope ?? root}>{children}</Density>
 }
 
 /**

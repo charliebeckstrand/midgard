@@ -144,7 +144,7 @@ export function useGridDataRender<T>(
 
 	const {
 		density,
-		overlayDensity,
+		overlayScope,
 		step,
 		stickyHeader,
 		wrapperRef,
@@ -804,7 +804,7 @@ export function useGridDataRender<T>(
 	)
 
 	return (
-		<GridOverlayDensityContext value={overlayDensity}>
+		<GridOverlayDensityContext value={overlayScope}>
 			<GridSettleContext value={settle}>
 				<GridUnselectableContext value={unselectable}>
 					<div
