@@ -149,13 +149,7 @@ jobs:
 
             Review this pull request. The working directory holds its head.
 
-            Read CLAUDE.md and STE.md first. CONVENTIONS.md is an index of rule files in `.claude/rules/conventions/`, each with the paths that it covers. Read each rule file whose paths match a file that the diff changes. These files are the rules of this repository, and a break of a rule is a finding. Also read the README.md of each package or app that the diff touches.
-
-            Get the diff with `gh pr diff` and the title and the description with `gh pr view`. Read a changed file in full when the diff alone does not show the effect of a change.
-
-            Report only a defect that you can name: a bug, a wrong result, an edge case that fails, a security problem, a regression, a changed behavior with no test, or a break of a repository rule. Give each finding the concrete input or state that fails. Do not report what Biome, the type check, or Knip catches. Do not restate the diff, and do not praise.
-
-            Challenge each finding before you post it (CLAUDE.md §1.5). Drop a finding that is only a different way to write the same code, and a finding that you cannot support from the code.
+            Review it by the rules of `.claude/review.md`. Get the diff with `gh pr diff` and the title and the description with `gh pr view`.
 
             Post each finding as an inline comment on its line with `mcp__github_inline_comment__create_inline_comment` and `confirmed: true`. Then post one summary comment with `gh pr comment`: the findings, most severe first, one line each. When you find no defect, post one line that says so.
 
