@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
+import type { ValueStore } from '../../utilities/emitter'
 import { noopSubscribe } from '../../utilities/noop'
 import type { MinBreakpoint } from '../../utilities/responsive'
 
@@ -13,12 +14,10 @@ import type { MinBreakpoint } from '../../utilities/responsive'
  */
 export type BreakpointFrameContextValue = {
 	/**
-	 * The element of the frame, or `null` before it mounts. A portal into this
-	 * element stays in the frame.
+	 * The store of the element of the frame, which holds `null` before the
+	 * element mounts. A portal into this element stays in the frame.
 	 */
-	element: HTMLElement | null
-	/** Calls `callback` when the element of the frame changes, and gives the unsubscribe. */
-	subscribeElement: (callback: () => void) => () => void
+	element: Pick<ValueStore<HTMLElement | null>, 'get' | 'subscribe'>
 	/** Calls `callback` when the width of the frame changes, and gives the unsubscribe. */
 	subscribe: (callback: () => void) => () => void
 	/** Whether the frame is at least as wide as `breakpoint`. */
@@ -54,8 +53,8 @@ export function useMountedBreakpointFrame(): BreakpointFrameContextValue | null 
 	const frame = useBreakpointFrame()
 
 	const element = useSyncExternalStore(
-		frame?.subscribeElement ?? noopSubscribe,
-		() => frame?.element ?? null,
+		frame?.element.subscribe ?? noopSubscribe,
+		() => frame?.element.get() ?? null,
 		() => null,
 	)
 
@@ -77,5 +76,5 @@ export function findBreakpointFrame(
 	frame: BreakpointFrameContextValue | null,
 	node: Node | null,
 ): BreakpointFrameContextValue | null {
-	return node !== null && frame?.element?.contains(node) ? frame : null
+	return node !== null && frame?.element.get()?.contains(node) ? frame : null
 }

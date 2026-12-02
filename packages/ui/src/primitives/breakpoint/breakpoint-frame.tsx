@@ -7,7 +7,7 @@ import { createValueStore } from '../../utilities/emitter'
 import { matchesMediaQuery } from '../../utilities/media-query'
 import { noop } from '../../utilities/noop'
 import { BREAKPOINT_WIDTHS, type MinBreakpoint } from '../../utilities/responsive'
-import { type PortalContainerStore, PortalContext } from '../portal/context'
+import { PortalContext } from '../portal/context'
 import { BreakpointFrameContext, type BreakpointFrameContextValue } from './context'
 
 /** The width of `breakpoint` in pixels. A container query reads `rem` at the root font size. */
@@ -18,20 +18,18 @@ function breakpointPixels(breakpoint: MinBreakpoint): number {
 }
 
 /**
- * A frame value, the ref callback that gives it its box, and the store of the
- * box for the portals of the frame. The value reads the box at each call, so it
- * works before the box exists. Until then, the frame reads the viewport. The
- * value and the store keep one identity when the box mounts. @internal
+ * A frame value, and the ref callback that gives it its box. The value holds
+ * the store of the box, which the portals of a viewport frame also read. The
+ * value reads the box at each call, so it works before the box exists. Until
+ * then, the frame reads the viewport. The value and the store keep one
+ * identity when the box mounts. @internal
  */
 function createFrame(viewport: boolean) {
 	const box = createValueStore<HTMLElement | null>(null)
 
 	const frame: BreakpointFrameContextValue = {
-		get element() {
-			return box.get()
-		},
+		element: box,
 		viewport,
-		subscribeElement: box.subscribe,
 		subscribe: (callback) => {
 			const element = box.get()
 
@@ -53,9 +51,7 @@ function createFrame(viewport: boolean) {
 		},
 	}
 
-	const portal: PortalContainerStore = { get: box.get, subscribe: box.subscribe }
-
-	return { frame, portal, attach: box.set }
+	return { frame, attach: box.set }
 }
 
 /** Props for {@link BreakpointFrame}. @internal */
@@ -130,7 +126,7 @@ export function BreakpointFrame({
 		>
 			<BreakpointFrameContext value={stable.frame}>
 				{viewport ? (
-					<PortalContext value={stable.portal}>
+					<PortalContext value={stable.frame.element}>
 						<div
 							data-slot="breakpoint-frame-scroll"
 							className="@container-size h-full overflow-auto"
