@@ -64,9 +64,17 @@ const tile = {
  * card in edit mode shows a dashed outline. The grip is its drag surface, so the
  * card keeps touch scrolling. A dragged card takes a shadow, and under forced
  * colors the solid outline of a lift.
+ *
+ * A widget that fails never puts its controls in the header row, so the card
+ * then hides the header actions fallback. The fallback does nothing, so it
+ * must not stay beside the error.
  */
 const card = {
-	base: [flex.col, 'relative size-full min-h-0'],
+	base: [
+		flex.col,
+		'relative size-full min-h-0',
+		'[&:has([data-slot=dashboard-tile-error])_[data-slot=header-actions-fallback]]:hidden',
+	],
 	editable: {
 		true: ['select-none', 'outline-dashed', ...mode('outline-zinc-300', 'dark:outline-zinc-700')],
 		false: '',
