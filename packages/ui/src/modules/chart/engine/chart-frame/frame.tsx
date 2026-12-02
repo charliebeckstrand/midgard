@@ -491,11 +491,18 @@ export type ChartFrameProps = AccessibleName & {
 	/**
 	 * Where the legend sits: a row under or above the plot, or a static panel
 	 * beside it. A row is centered at all widths. A panel sits side by side once
-	 * the chart's own container is wide enough, and always under the chart below
-	 * that width.
+	 * the chart's own container is wide enough, and under the chart below that
+	 * width, unless `legendBeside` keeps it beside.
 	 * @defaultValue 'bottom'
 	 */
 	legendPlacement?: ChartLegendPlacement
+	/**
+	 * A side panel stays beside the plot at each width, and does not stack
+	 * under it below `@sm`. A round plot, such as a pie, keeps its shape in the
+	 * width that the panel leaves, and a stacked panel would take its height.
+	 * @defaultValue false
+	 */
+	legendBeside?: boolean
 	/**
 	 * The legend is a color-scale rail, not a categorical panel. A rail beside
 	 * the plot keeps the wider gap that the choropleth's rail keeps, so the two
@@ -776,6 +783,7 @@ export function ChartFrame({
 	heading = true,
 	legend,
 	legendPlacement = 'bottom',
+	legendBeside = false,
 	rail = false,
 	readout,
 	readoutOrder,
@@ -1119,6 +1127,7 @@ export function ChartFrame({
 											labelledBy={chrome.labelledBy}
 											legend={chrome.legend}
 											legendPlacement={legendPlacement}
+											beside={legendBeside}
 											rail={rail}
 											aside={aside}
 											containerFill={containerFill}
@@ -1182,6 +1191,8 @@ type ChartFigureProps = {
 	labelledBy?: string
 	legend: ReactNode
 	legendPlacement: ChartLegendPlacement
+	/** A side panel stays beside the plot at each width. */
+	beside: boolean
 	/** The legend is a color-scale rail, which keeps a wider gap beside the plot. */
 	rail: boolean
 	/** The legend is a side panel, so the plot and legend lay out in a row once the container has room. */
@@ -1195,13 +1206,39 @@ type ChartFigureProps = {
 }
 
 /**
+ * The classes of the body of a figure with a side legend: a column that turns
+ * into a row from `@sm`, or at each width for a `beside` legend.
+ *
+ * @internal
+ */
+function asideBodyClass(
+	placement: ChartLegendPlacement,
+	beside: boolean,
+	rail: boolean,
+	stretch: boolean,
+): string {
+	const align = stretch ? 'items-stretch' : 'items-center'
+
+	return cn(
+		'flex min-h-0 flex-1 flex-col',
+		// A rail keeps the wider gap beside the plot. Stacked under it, the rail
+		// takes the figure's own gap, as a bottom bar does.
+		rail ? 'gap-3 @sm:gap-4' : 'gap-2',
+		stretch ? '@sm:items-stretch' : '@sm:items-center',
+		beside && align,
+		legendBandRow(placement, beside),
+	)
+}
+
+/**
  * The legend and plot laid out together under the whole-chart aspect-ratio. The
  * plot fills what the legend's natural size leaves, so the ratio describes the
  * chart rather than the plot alone. It holds as a preference a definite-height
  * parent can clamp (the box-law), rather than a height the drawing forces. A
  * side legend lays the two out in a row once the container has room (`@sm`).
- * The panel is always under the chart below that, so a left panel reverses the
- * row instead of moving in the DOM. Else they stack, with the legend banding
+ * The panel is under the chart below that, so a left panel reverses the row
+ * instead of moving in the DOM. A `beside` panel lays out in the row at each
+ * width. Else they stack, with the legend banding
  * above or below.
  *
  * @internal
@@ -1212,6 +1249,7 @@ function ChartFigure({
 	labelledBy,
 	legend,
 	legendPlacement,
+	beside,
 	rail,
 	aside,
 	containerFill,
@@ -1227,7 +1265,8 @@ function ChartFigure({
 	// The plot-and-legend arrangement, filling the height the header leaves. A side
 	// rail bands beside the plot in a row once the container has room (`@sm`, the
 	// rail's engage width): below that it stacks under the plot at full width, and
-	// a left rail reverses the row rather than moving in the DOM. A stacked legend
+	// a left rail reverses the row rather than moving in the DOM. A `beside` rail
+	// keeps the row at each width. A stacked legend
 	// bands above or below in the figure's own column, so the wrapper takes no box
 	// (`contents`). Either way the `flex-1` plot draws into the ratio's remainder,
 	// so the whole figure still holds the ratio. The wrapper and the plot's slot in
@@ -1236,18 +1275,7 @@ function ChartFigure({
 	const body = (
 		<div
 			data-slot="chart-body"
-			className={
-				aside
-					? cn(
-							'flex min-h-0 flex-1 flex-col',
-							// A rail keeps the wider gap beside the plot. Stacked under it, the rail
-							// takes the figure's own gap, as a bottom bar does.
-							rail ? 'gap-3 @sm:gap-4' : 'gap-2',
-							stretch ? '@sm:items-stretch' : '@sm:items-center',
-							legendBandRow(legendPlacement),
-						)
-					: 'contents'
-			}
+			className={aside ? asideBodyClass(legendPlacement, beside, rail, stretch) : 'contents'}
 		>
 			{legendPlacement === 'top' && legend}
 

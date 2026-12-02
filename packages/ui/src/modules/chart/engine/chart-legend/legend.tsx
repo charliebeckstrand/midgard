@@ -29,7 +29,7 @@ import { observeResizeBeforePaint } from '../../../../utilities/observe-resize-b
 import { chartMessages } from '../chart-messages'
 import { ChartSwatch, type ChartSwatchKey } from '../chart-pattern-defs'
 import { useChartActions } from '../context'
-import { OVERFLOW_CHIP_RESERVE, visibleLegendCount } from './fit'
+import { OVERFLOW_CHIP_RESERVE, visibleColumnCount, visibleLegendCount } from './fit'
 import { LEGEND_TOUCH_ROWS, LegendSwitch } from './legend-switch'
 import { type LegendEmphasis, useLegendEmphasis } from './use-legend-emphasis'
 import { useLegendToolbar } from './use-legend-toolbar'
@@ -38,13 +38,71 @@ import { useLegendToolbar } from './use-legend-toolbar'
 const PAGE_SIZE = 5
 
 /**
- * How many of a stacked band's controls fit within `maxRows` rows before the
- * rest collapse into a `+N` chip. Measures an invisible ghost row that always
- * holds every control. The cut is therefore exact, and never flashes on resize
+ * The cap of a legend: a number of rows for a stacked band, or `'height'` for
+ * a column that fits the height of its panel. @internal
+ */
+type LegendCap = number | 'height'
+
+/**
+ * How many of the column controls in `ghost` fit the height of the panel that
+ * holds it, before the rest collapse into a `+N` chip.
+ *
+ * @internal
+ */
+function columnFit(ghost: HTMLElement): number {
+	const controls = [...ghost.querySelectorAll<HTMLElement>('button')]
+
+	const bottoms = controls.map((control) => control.offsetTop + control.offsetHeight)
+
+	return visibleColumnCount(bottoms, ghost.parentElement?.clientHeight ?? 0)
+}
+
+/**
+ * How many of the controls in the ghost row fit within `maxRows` rows. It
+ * reads the wrapped row and the far edge of each control.
+ *
+ * @internal
+ */
+function rowFit(ghost: HTMLElement, maxRows: number): number {
+	const controls = [...ghost.querySelectorAll<HTMLElement>('button')]
+
+	// A wrapped control drops about a full control-height; a swatch-vs-chip
+	// baseline nudge within a row is a pixel or two (the row centers its
+	// controls, so a shorter one sits a hair lower). Bucket each top to the
+	// nearest control-height so a sub-row offset never reads as its own row and
+	// overflows a control that visually fits, then rank the distinct buckets
+	// into row indices, so a non-uniform pitch a fixed divisor drifts on still
+	// orders correctly.
+	const rowHeight = controls[0]?.offsetHeight || 1
+
+	const getBucket = (control: HTMLElement) => Math.round(control.offsetTop / rowHeight)
+
+	const buckets = [...new Set(controls.map(getBucket))].sort((a, b) => a - b)
+
+	// The row packs from its inline start, which is the right edge in RTL.
+	// The offset parent of each control is the wrapper of the ghost, which
+	// has the width of the ghost.
+	const rtl = isRtl(ghost)
+
+	const rects = controls.map((control) => ({
+		row: buckets.indexOf(getBucket(control)),
+		right: rtl ? ghost.clientWidth - control.offsetLeft : control.offsetLeft + control.offsetWidth,
+	}))
+
+	return visibleLegendCount(rects, maxRows, ghost.clientWidth, OVERFLOW_CHIP_RESERVE)
+}
+
+/**
+ * How many of a stacked band's controls fit within `maxRows` rows, or how many
+ * of a column's controls fit the height of its panel, before the rest collapse
+ * into a `+N` chip. Measures an invisible ghost that always holds every control. The cut is therefore exact, and never flashes on resize
  * the way a measure-then-cut of the visible row would. It reads each control's
  * wrapped row and right edge, and packs them through {@link visibleLegendCount}.
- * Returns the full `count` when nothing caps (no ghost, no measurement), so an
- * uncapped or side-panel legend pays nothing.
+ * A column reads the bottom of each control and the height of its panel, and
+ * cuts through {@link visibleColumnCount}. A resize of the panel fits again,
+ * because the plot beside it sets that height. Returns the full `count` when
+ * nothing caps (no ghost, no measurement), so an uncapped or paged legend pays
+ * nothing.
  *
  * A new cut can unmount the control that holds the focus: a switch folds into
  * the `+N` chip, or the chip goes when every control fits. The focus would then
@@ -62,7 +120,7 @@ const PAGE_SIZE = 5
  */
 function useLegendFit(
 	list: ChartLegendItem[],
-	maxRows: number | undefined,
+	cap: LegendCap | undefined,
 	row: RefObject<HTMLDivElement | null>,
 	onFocusLost: () => void,
 ) {
@@ -109,7 +167,7 @@ function useLegendFit(
 		const ghost = ghostRef.current
 
 		// No labels means no controls, so there is nothing to measure.
-		if (!ghost || maxRows === undefined || labels === '') return
+		if (!ghost || cap === undefined || labels === '') return
 
 		const holdFocus = (cut: number) => {
 			const active = document.activeElement
@@ -118,36 +176,7 @@ function useLegendFit(
 				active !== null && row.current?.contains(active) ? { control: active, cut } : null
 		}
 
-		const fit = () => {
-			const controls = [...ghost.querySelectorAll<HTMLElement>('button')]
-
-			// A wrapped control drops about a full control-height; a swatch-vs-chip
-			// baseline nudge within a row is a pixel or two (the row centers its
-			// controls, so a shorter one sits a hair lower). Bucket each top to the
-			// nearest control-height so a sub-row offset never reads as its own row and
-			// overflows a control that visually fits, then rank the distinct buckets
-			// into row indices, so a non-uniform pitch a fixed divisor drifts on still
-			// orders correctly.
-			const rowHeight = controls[0]?.offsetHeight || 1
-
-			const getBucket = (control: HTMLElement) => Math.round(control.offsetTop / rowHeight)
-
-			const buckets = [...new Set(controls.map(getBucket))].sort((a, b) => a - b)
-
-			// The row packs from its inline start, which is the right edge in RTL.
-			// The offset parent of each control is the wrapper of the ghost, which
-			// has the width of the ghost.
-			const rtl = isRtl(ghost)
-
-			const rects = controls.map((control) => ({
-				row: buckets.indexOf(getBucket(control)),
-				right: rtl
-					? ghost.clientWidth - control.offsetLeft
-					: control.offsetLeft + control.offsetWidth,
-			}))
-
-			return visibleLegendCount(rects, maxRows, ghost.clientWidth, OVERFLOW_CHIP_RESERVE)
-		}
+		const fit = () => (cap === 'height' ? columnFit(ghost) : rowFit(ghost, cap))
 
 		let shown = fit()
 
@@ -156,8 +185,13 @@ function useLegendFit(
 		setVisible(shown)
 
 		// A resize commits the cut before the paint, so the frame that narrows the box does
-		// not wrap the row past `maxRows`.
-		return observeResizeBeforePaint(ghost, () => {
+		// not wrap the row past `maxRows`. A column watches its panel, whose height
+		// the plot sets.
+		const observed = cap === 'height' ? ghost.parentElement : ghost
+
+		if (!observed) return
+
+		return observeResizeBeforePaint(observed, () => {
 			const next = fit()
 
 			if (next === shown) return
@@ -170,11 +204,11 @@ function useLegendFit(
 				setVisible(next)
 			}
 		})
-	}, [labels, maxRows, row])
+	}, [labels, cap, row])
 
 	// Never exceed the real count: a stale larger measurement (a control removed
 	// between renders) can't over-slice the list.
-	const cut = maxRows === undefined ? count : Math.min(visible, count)
+	const cut = cap === undefined ? count : Math.min(visible, count)
 
 	return { ghostRef, shown: list.slice(0, cut), overflow: list.slice(cut) }
 }
@@ -263,7 +297,8 @@ type ChartLegendOverflowSwitchProps = Omit<ChartLegendEntryProps, 'panel' | 'gho
 /**
  * One switch in the `+N` overflow popover: the same series toggle, and the same
  * pointer and focus emphasis, as a row entry. It carries the full label, and none of the row's
- * reveal-tooltip machinery. The popover is a roomy surface with no width
+ * reveal-tooltip machinery. A slice of a pie also shows its share after the
+ * label, as in the side panel. The popover is a roomy surface with no width
  * pressure, so nothing needs clipping. The row's per-commit
  * {@link useTruncation} layout read would also thrash against the floating
  * surface's own resize and reposition observers. That is a measure-perturbs-layout
@@ -300,6 +335,17 @@ function ChartLegendOverflowSwitch({
 			>
 				{item.label}
 			</Text>
+
+			{item.detail && (
+				<Text
+					as="span"
+					tone="muted"
+					size="sm"
+					className={cn('ms-auto leading-tight tabular-nums', k.legend.off.detail)}
+				>
+					{item.detail}
+				</Text>
+			)}
 		</Button>
 	)
 }
@@ -485,13 +531,25 @@ export type ChartLegendProps = {
 	onToggleReference?: (index: number) => void
 	/**
 	 * Lay the entries out as a single column rather than the centered wrap
-	 * row: the side rail beside a pie or donut. Reserves a rail that scales with
+	 * row: the side rail beside the plot. Reserves a rail that scales with
 	 * the chart's container (`min(16rem, 40cqw)`, once it has room for it at
 	 * `@sm`). The legend therefore never dominates the plot. It centers the
 	 * left-aligned entry block within it. Past five switches it paginates them,
-	 * instead of clipping the column.
+	 * instead of clipping the column. A `beside` panel does not page, and takes
+	 * its own width.
 	 */
 	panel?: boolean
+	/**
+	 * With `panel`, the panel stays beside the plot at each width
+	 * (`legendBeside` of the frame). It takes the width of its widest entry, up to
+	 * `min(16rem, 40cqw)`, and a longer name truncates. It always leaves the plot
+	 * the spark width, so the legend cannot strip the plot to a sparkline. It takes the height of
+	 * the plot and adds none: the switches that do not fit fold into a `+N`
+	 * chip, which opens the rest as a popover switchboard. It holds the series
+	 * alone, with no References section.
+	 * @defaultValue false
+	 */
+	beside?: boolean
 	/** The `texture` prop is on, so square swatches hatch in every mode, mirroring the marks. */
 	texture?: boolean
 	/**
@@ -499,7 +557,7 @@ export type ChartLegendProps = {
 	 * overflow controls collapse into a `+N` chip, opening the rest as a popover
 	 * switchboard. The band therefore never takes unbounded height from the aspect
 	 * box, and never silently clips. Ignored by a side panel, which paginates
-	 * instead. Unset or `0` applies no cap, and the row grows freely. A spark frame
+	 * or fits its height instead. Unset or `0` applies no cap, and the row grows freely. A spark frame
 	 * passes `0`, its chrome dropped elsewhere.
 	 */
 	maxRows?: number
@@ -897,7 +955,8 @@ export function ChartLegendReferences({
  * ({@link ChartLegendNote}), the entries are switches ({@link useReferenceChips}). A stacked legend holds the series alone, and the
  * frame puts the rules under the figure ({@link ChartLegendReferences}).
  * {@link ChartReferenceList} still carries the value parity. A panel past five
- * series switches pages instead of clipping. The visible page still renders in
+ * series switches pages instead of clipping, and a `beside` panel folds the
+ * switches that do not fit its height into a `+N` chip. The visible page still renders in
  * `items` order, so the roving and emphasis wiring key off its position there
  * rather than the full list.
  * @internal
@@ -911,6 +970,7 @@ export function ChartLegend({
 	onToggle,
 	onToggleReference,
 	panel = false,
+	beside = false,
 	texture = false,
 	maxRows,
 	inert = false,
@@ -921,11 +981,13 @@ export function ChartLegend({
 
 	const overflowRef = useRef<HTMLDivElement>(null)
 
-	const pages = useLegendPages(items, panel)
+	const column = panel && beside
+
+	const pages = useLegendPages(items, panel && !beside)
 
 	const pageItems = pages.items
 
-	const cap = !panel && maxRows !== undefined && maxRows > 0 ? maxRows : undefined
+	const cap = legendCap(panel, beside, maxRows)
 
 	const { focusSeries: setSeriesFocus } = useChartActions()
 
@@ -998,6 +1060,18 @@ export function ChartLegend({
 
 	const rootProps = { ref, 'data-slot': 'chart-legend', inert, ...toolbarProps }
 
+	if (column) {
+		return (
+			<ChartLegendColumn
+				rootProps={rootProps}
+				ghostRef={series.ghostRef}
+				ghost={items.map((item) => renderEntry(item, true))}
+			>
+				{seriesControls}
+			</ChartLegendColumn>
+		)
+	}
+
 	if (panel) {
 		return (
 			<ChartLegendPanel
@@ -1048,6 +1122,84 @@ export function ChartLegend({
 			</LegendGhost>
 
 			{legend}
+		</div>
+	)
+}
+
+/**
+ * The cap of a legend: the height of the panel for a `beside` panel, the
+ * `maxRows` of a stacked band, or none for a paged panel and an uncapped band.
+ *
+ * @internal
+ */
+function legendCap(
+	panel: boolean,
+	beside: boolean,
+	maxRows: number | undefined,
+): LegendCap | undefined {
+	if (panel) return beside ? 'height' : undefined
+
+	return maxRows !== undefined && maxRows > 0 ? maxRows : undefined
+}
+
+/** Props for {@link ChartLegendColumn}. @internal */
+type ChartLegendColumnProps = {
+	/** The ref, the slot, and the toolbar props of the legend. */
+	rootProps: ComponentProps<'div'>
+	/** The ref of the ghost, which the fit measures. */
+	ghostRef: RefObject<HTMLDivElement | null>
+	/** The ghost of each series switch. */
+	ghost: ReactNode
+	/** The series switches that fit, and the `+N` chip. */
+	children: ReactNode
+}
+
+/**
+ * The panel of a `beside` legend. The ghost is in the flow with no height, so
+ * the panel takes the width of the widest switch, up to its maximum, and no
+ * height of its own. The maximum always leaves the plot wide enough to keep
+ * its chrome. The row stretches the panel to the height of the plot.
+ * The switches that fit sit over the panel, out of the flow, centered on the
+ * block axis, and the fit cuts the rest into the `+N` chip. Thus the legend
+ * never makes the chart taller. The server markup shows each switch, and the
+ * panel clips the switches that do not fit until the first fit.
+ *
+ * @internal
+ */
+function ChartLegendColumn({ rootProps, ghostRef, ghost, children }: ChartLegendColumnProps) {
+	return (
+		<div
+			data-slot="chart-legend-panel"
+			className={cn(
+				// The panel leaves the plot the spark width (`SPARK_WIDTH`, 160px) and
+				// the gap of the row (8px). A narrower plot would strip to a sparkline,
+				// which drops the legend, and the plot would then widen and frame again:
+				// a loop with no end. The cap is a function of the container alone.
+				'relative min-w-0 max-w-[min(16rem,40cqw,calc(100cqw-168px))] shrink-0 self-stretch',
+				'[--touch-target-gap-x:0px] [--touch-target-gap-y:0px]',
+			)}
+		>
+			<div
+				ref={ghostRef}
+				aria-hidden
+				inert
+				className={cn(
+					'pointer-events-none invisible relative flex h-0 flex-col items-start overflow-hidden',
+					LEGEND_TOUCH_ROWS,
+				)}
+			>
+				{ghost}
+			</div>
+
+			<div
+				{...rootProps}
+				className={cn(
+					'absolute inset-0 flex flex-col items-start justify-center overflow-hidden',
+					LEGEND_TOUCH_ROWS,
+				)}
+			>
+				{children}
+			</div>
 		</div>
 	)
 }

@@ -25,14 +25,14 @@ describe('chart legend panel (real browser)', () => {
 
 	it('reserves a fixed-width column and centers the left-aligned block', async () => {
 		const { container } = renderUI(
-			<PieChart
+			<BarChart
 				aria-label="Traffic by source"
-				data={[
-					{ source: 'A', visits: 50 },
-					{ source: 'B', visits: 30 },
-					{ source: 'C', visits: 20 },
+				data={[{ month: 'Jan', a: 50, b: 30, c: 20 }]}
+				series={[
+					{ xKey: 'month', yKey: 'a', yName: 'A' },
+					{ xKey: 'month', yKey: 'b', yName: 'B' },
+					{ xKey: 'month', yKey: 'c', yName: 'C' },
 				]}
-				series={[{ xKey: 'source', yKey: 'visits' }]}
 				width={640}
 				height={320}
 				legend="right"

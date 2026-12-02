@@ -28,16 +28,27 @@ const BAND_ROW = {
 } as const
 
 /**
+ * The row classes of a side legend that stays beside the plot at each width,
+ * for each side. It has the same order rules as {@link BAND_ROW}.
+ */
+const BESIDE_ROW = {
+	left: 'flex-row-reverse rtl:flex-row',
+	right: 'flex-row rtl:flex-row-reverse',
+} as const
+
+/**
  * The row classes that put a side legend beside the plot of a chart from
  * `@sm`, on the physical side that `placement` names. Below the breakpoint the
  * band stays a column, with the legend under the plot. A `left` legend
- * therefore draws on the left in a right-to-left page.
+ * therefore draws on the left in a right-to-left page. A `beside` legend has
+ * no breakpoint: the row applies at each width.
  *
  * @param placement - The legend placement. A `top` or `bottom` placement has no
  * side and takes the `right` row.
+ * @param beside - The legend stays beside the plot at each width.
  * @returns The literal row classes.
  * @internal
  */
-export function legendBandRow(placement: ChartLegendPlacement): string {
-	return BAND_ROW[placement === 'left' ? 'left' : 'right']
+export function legendBandRow(placement: ChartLegendPlacement, beside = false): string {
+	return (beside ? BESIDE_ROW : BAND_ROW)[placement === 'left' ? 'left' : 'right']
 }

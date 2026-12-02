@@ -82,7 +82,8 @@ export type ChartPolicy = {
 	 * - None at spark, where the legend is gone with the chrome.
 	 *
 	 * The cap bounds what the band takes from the aspect box, so the plot can never
-	 * be crushed below its floor. A side rail paginates instead and ignores this.
+	 * be crushed below its floor. A side rail pages or fits its height instead,
+	 * and ignores this.
 	 */
 	legendRows: 0 | 1 | 2
 }

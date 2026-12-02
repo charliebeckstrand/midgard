@@ -54,6 +54,7 @@ export function ProductMix() {
 		<DonutChart
 			aria-label="Revenue by product"
 			data={data}
+			legend="right"
 			series={[{ xKey: 'key', yKey: 'total', yName: 'Revenue' }]}
 			categories={products}
 			selectedCategories={scope.selected('product')}

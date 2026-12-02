@@ -614,19 +614,21 @@ describe('PieChart', () => {
 
 		expect(panel.className).not.toContain('grid')
 
-		// The panel always follows the plot in the DOM: under the chart when
-		// stacked; a left panel reverses the container-query row instead of moving.
+		// The panel always follows the plot in the DOM, and stays beside it at each
+		// width: a left panel reverses the row instead of moving.
 		const plot = bySlot(container, 'chart-plot') as Element
 
 		expect(plot.compareDocumentPosition(panel) & 4).toBeTruthy()
 
-		expect(panel.parentElement?.className).toContain('@sm:flex-row')
+		const body = bySlot(container, 'chart-body') as Element
+
+		expect(body.className).toMatch(/(^| )flex-row( |$)/)
+
+		expect(body.className).not.toContain('@sm:flex-row')
 
 		const left = renderUI(chart({ legend: 'left' }))
 
-		expect(bySlot(left.container, 'chart-legend')?.parentElement?.className).toContain(
-			'@sm:flex-row-reverse',
-		)
+		expect(bySlot(left.container, 'chart-body')?.className).toMatch(/(^| )flex-row-reverse( |$)/)
 	})
 
 	it('roves the side panel with the vertical arrow keys, matching its column layout', () => {
