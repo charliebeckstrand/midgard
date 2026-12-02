@@ -37,7 +37,7 @@ import {
 } from './chart-scale'
 import { categoryStops } from './chart-snap'
 import { estimateTextWrap, type TextWidth } from './chart-text-width'
-import { type ChartBandAxisMode, valueTickTarget } from './chart-tier'
+import { type ChartBandAxisMode, type ChartPolicy, valueTickTarget } from './chart-tier'
 import { timeTicks } from './chart-time'
 
 /**
@@ -270,6 +270,8 @@ export function axisTitles(
  */
 export type CartesianLayout = {
 	plot: PlotRect
+	/** The bottom edge of the plot, where a wash that names no value closes. */
+	floor: number
 	/** The primary value scale, its range already the correct screen axis; `null` for an empty domain. */
 	valueScale: ValueScale | null
 	/** The secondary value scale; `null` while nothing binds to it. */
@@ -320,17 +322,30 @@ export type ChartValueAxisInput = {
 /** A drawn category label: its width, and its text as it draws. @internal */
 export type BandLabel = { width: TextWidth; fit: (label: string) => string }
 
-/** The resolved inputs both {@link verticalLayout} and {@link horizontalLayout} read. @internal */
-export type CartesianLayoutInput = {
-	frameWidth: number
-	frameHeight: number
+/**
+ * The box that a layout fills, and what the policy of the frame decides for
+ * its axes. The drawing of a chart gives its box and policy here as they are.
+ *
+ * @internal
+ */
+export type LayoutFrame = {
+	width: number
+	height: number
+	/** Whether the axis chrome draws. */
 	axes: boolean
 	/**
-	 * The tick target of the policy. A value axis across the plot (horizontal)
-	 * and a time axis aim for it. A vertical value axis aims for the gap on its
-	 * own length instead ({@link valueTickTarget}), and reads `0` as spark.
+	 * The policy of the frame. A value axis across the plot (horizontal) and a
+	 * time axis aim for its `tickTarget`. A vertical value axis aims for the gap
+	 * on its own length instead ({@link valueTickTarget}), and reads `0` as
+	 * spark. Its `bandAxis` thins the category labels, or drops the band row
+	 * (`'off'`) in a short frame and gives its height to the plot. The value
+	 * gutter keeps a floor pad there for its zero label.
 	 */
-	tickTarget: number
+	policy: Pick<ChartPolicy, 'tickTarget' | 'bandAxis'>
+}
+
+/** The resolved inputs both {@link verticalLayout} and {@link horizontalLayout} read. @internal */
+export type CartesianLayoutInput = {
 	zeroBaseline: boolean
 	/**
 	 * The primary value axis. Like {@link CartesianLayoutInput.value2} it is only
@@ -368,18 +383,6 @@ export type CartesianLayoutInput = {
 	 * ChartCategoryAxis.tickLayout}.
 	 */
 	tickLayout?: ChartCategoryAxis['tickLayout']
-	/**
-	 * How the band axis presents at the frame's resolved tier:
-	 *
-	 * - `'thinned'`: every fitting label. The default.
-	 * - `'off'`: no band row at all, in a short frame.
-	 *
-	 * `'off'` returns the band row's height to the plot. The value gutter keeps a
-	 * floor pad there for its zero label. Left unset it thins, so a caller passing
-	 * no tier reads as before.
-	 * @defaultValue 'thinned'
-	 */
-	bandAxis?: ChartBandAxisMode
 	/**
 	 * Each row's instant as epoch ms, in row order (`null` where unparseable), when
 	 * the band axis is a time axis; `undefined` leaves it categorical.
@@ -464,8 +467,8 @@ export function markReach(
  *
  * @internal
  */
-function getMarkPad(input: CartesianLayoutInput): number {
-	return input.axes ? 0 : (input.markInset ?? 0)
+function getMarkPad(input: CartesianLayoutInput, frame: LayoutFrame): number {
+	return frame.axes ? 0 : (input.markInset ?? 0)
 }
 
 /**
@@ -477,8 +480,8 @@ function getMarkPad(input: CartesianLayoutInput): number {
  *
  * @internal
  */
-function getBandPad(input: CartesianLayoutInput): number {
-	return input.axes ? BAND_EDGE_PAD : getMarkPad(input)
+function getBandPad(input: CartesianLayoutInput, frame: LayoutFrame): number {
+	return frame.axes ? BAND_EDGE_PAD : getMarkPad(input, frame)
 }
 
 /**
@@ -489,8 +492,8 @@ function getBandPad(input: CartesianLayoutInput): number {
  *
  * @internal
  */
-function bandSpan(input: CartesianLayoutInput, axisLength: number): number {
-	const [from, to] = markInsetRange([0, axisLength], getBandPad(input))
+function bandSpan(input: CartesianLayoutInput, frame: LayoutFrame, axisLength: number): number {
+	const [from, to] = markInsetRange([0, axisLength], getBandPad(input, frame))
 
 	return to - from
 }
@@ -675,6 +678,7 @@ export function bandLabelRoom(ticks: readonly ChartAxisTick[], frameWidth: numbe
  */
 function bandAxisTicks(
 	input: CartesianLayoutInput,
+	frame: LayoutFrame,
 	band: BandScale,
 	axisLength: number,
 	slot: number,
@@ -684,13 +688,13 @@ function bandAxisTicks(
 ): ChartAxisTick[] {
 	if (mode === 'off') return []
 
-	const span = bandSpan(input, axisLength)
+	const span = bandSpan(input, frame, axisLength)
 
 	if (input.times) {
 		const ticks = timeTicks({
 			times: input.times,
 			band,
-			tickTarget: input.tickTarget,
+			tickTarget: frame.policy.tickTarget,
 			axisLength: span,
 			locale: input.locale,
 			timeZone: input.timeZone,
@@ -757,10 +761,11 @@ function getZero(scale: ValueScale | null, other: ValueScale | null, edge: numbe
  */
 function valueTitles(
 	input: CartesianLayoutInput,
+	frame: LayoutFrame,
 	scales: ValueScales,
 	edges: readonly [AxisTitleEdge, AxisTitleEdge],
 ): [AxisTitleEdge, string | undefined][] {
-	if (!input.axes) return []
+	if (!frame.axes) return []
 
 	return [
 		[edges[0], scales.y ? input.value?.title : undefined],
@@ -902,16 +907,17 @@ function wrappedBandTicks(wrapped: string[][], band: BandScale): ChartAxisTick[]
  */
 function verticalTickTarget(
 	input: CartesianLayoutInput,
+	frame: LayoutFrame,
 	flat: [number, number],
 	drawBand: boolean,
 	top: number,
 ): number {
-	const { tickTarget, zeroBaseline, valueHeadroom } = input
+	const { zeroBaseline, valueHeadroom } = input
 
 	const range: [number, number] =
-		drawBand || !input.axes ? flat : [input.frameHeight - X_AXIS_HEIGHT, top]
+		drawBand || !frame.axes ? flat : [frame.height - X_AXIS_HEIGHT, top]
 
-	return valueTickTarget(range[0] - range[1], tickTarget, (target) =>
+	return valueTickTarget(range[0] - range[1], frame.policy.tickTarget, (target) =>
 		Math.min(
 			tickGap(buildValueScale(input.value, range, target, zeroBaseline, valueHeadroom)),
 			tickGap(buildValueScale(input.value2, range, target, zeroBaseline, valueHeadroom)),
@@ -932,10 +938,12 @@ function verticalTickTarget(
  *
  * @internal
  */
-export function verticalLayout(input: CartesianLayoutInput): CartesianLayout {
-	const { axes, categories, count, frameHeight, frameWidth } = input
+export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame): CartesianLayout {
+	const { categories, count } = input
 
-	const bandMode = input.bandAxis ?? 'thinned'
+	const { axes, width, height } = frame
+
+	const bandMode = frame.policy.bandAxis
 
 	// The band row draws when a band is asked for; dropped, it still leaves a floor
 	// pad so the value gutter's zero label clears the frame, and nothing at all
@@ -955,19 +963,19 @@ export function verticalLayout(input: CartesianLayoutInput): CartesianLayout {
 	// reserves the widest mark's painted reach instead: the floor takes it whole
 	// where the band row would have been; the top pad already seats a marker, so
 	// it only ever widens.
-	const markPad = getMarkPad(input)
+	const markPad = getMarkPad(input, frame)
 
 	// The top of the plot: the pad that seats the top tick label, or the room
 	// past the end of the value axis where it is more.
 	const top = Math.max(PLOT_TOP_PAD, input.endRoom ?? 0)
 
 	const flatRange: [number, number] = axes
-		? [frameHeight - flatHeight, top]
-		: [frameHeight - markPad, Math.max(top, markPad)]
+		? [height - flatHeight, top]
+		: [height - markPad, Math.max(top, markPad)]
 
 	// A tilt or a wrap below keeps the target, so the ticks that sized the gutters
 	// stay the ticks that draw.
-	const tickTarget = verticalTickTarget(input, flatRange, drawBand, top)
+	const tickTarget = verticalTickTarget(input, frame, flatRange, drawBand, top)
 
 	const flatAxes = buildValueAxes(input, flatRange, tickTarget)
 
@@ -987,7 +995,7 @@ export function verticalLayout(input: CartesianLayoutInput): CartesianLayout {
 		input.value2?.title,
 	)
 
-	const plotWidth = Math.max(0, frameWidth - leftGutter - rightGutter)
+	const plotWidth = Math.max(0, width - leftGutter - rightGutter)
 
 	const slot = widestLabel(categories, input.bandLabel?.width) + GUTTER_GAP
 
@@ -996,7 +1004,7 @@ export function verticalLayout(input: CartesianLayoutInput): CartesianLayout {
 	// reserve the taller band for nothing.
 	const labels =
 		drawBand && !input.times
-			? bandLabelLayout(input.tickLayout, categories, bandSpan(input, plotWidth), slot)
+			? bandLabelLayout(input.tickLayout, categories, bandSpan(input, frame, plotWidth), slot)
 			: FLAT_LABELS
 
 	const { tilt, wrapped, height: labelHeight } = labels
@@ -1006,18 +1014,18 @@ export function verticalLayout(input: CartesianLayoutInput): CartesianLayout {
 	const { valueScale, value2Scale, valueTicks, value2Ticks } =
 		axisBandHeight === flatHeight
 			? flatAxes
-			: buildValueAxes(input, [frameHeight - axisBandHeight, top], tickTarget)
+			: buildValueAxes(input, [height - axisBandHeight, top], tickTarget)
 
 	const plot: PlotRect = {
 		x: leftGutter,
 		y: top,
 		width: plotWidth,
-		height: Math.max(0, frameHeight - top - axisBandHeight),
+		height: Math.max(0, height - top - axisBandHeight),
 	}
 
 	const band = bandScale({
 		count,
-		range: markInsetRange(bandExtent('vertical', plot), getBandPad(input)),
+		range: markInsetRange(bandExtent('vertical', plot), getBandPad(input, frame)),
 	})
 
 	const scales: ValueScales = { y: valueScale, y2: value2Scale }
@@ -1026,6 +1034,7 @@ export function verticalLayout(input: CartesianLayoutInput): CartesianLayout {
 
 	return {
 		plot,
+		floor,
 		valueScale,
 		value2Scale,
 		band,
@@ -1035,14 +1044,14 @@ export function verticalLayout(input: CartesianLayoutInput): CartesianLayout {
 		value2Ticks,
 		bandTicks: wrapped
 			? wrappedBandTicks(wrapped, band)
-			: bandAxisTicks(input, band, plot.width, slot, bandMode, tilt),
+			: bandAxisTicks(input, frame, band, plot.width, slot, bandMode, tilt),
 		bandPositions: bandCenters(band, count),
 		...buildSnap(scales, count, input.visibleValues),
 		// A rotated title in each titled value gutter, and the band title under its labels.
 		titles: axisTitles(
-			[...valueTitles(input, scales, ['left', 'right']), ['bottom', bandTitle]],
+			[...valueTitles(input, frame, scales, ['left', 'right']), ['bottom', bandTitle]],
 			plot,
-			frameWidth,
+			width,
 			labelHeight,
 		),
 	}
@@ -1135,10 +1144,12 @@ function horizontalBandGutter(
  *
  * @internal
  */
-export function horizontalLayout(input: CartesianLayoutInput): CartesianLayout {
-	const { axes, categories, count, frameHeight, frameWidth } = input
+export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame): CartesianLayout {
+	const { categories, count } = input
 
-	const bandMode = input.bandAxis ?? 'thinned'
+	const { axes, width, height } = frame
+
+	const bandMode = frame.policy.bandAxis
 
 	// The band labels line the left gutter here; a dropped band frees it. Its title, when set, rides a
 	// rotated band past them at the far left (the transpose of the vertical value
@@ -1147,9 +1158,9 @@ export function horizontalLayout(input: CartesianLayoutInput): CartesianLayout {
 
 	const { gutter, bandTitle } = horizontalBandGutter(input, drawBand, categories)
 
-	const valueProbe = buildProbe(input.value, input.tickTarget, input.zeroBaseline)
+	const valueProbe = buildProbe(input.value, frame.policy.tickTarget, input.zeroBaseline)
 
-	const value2Probe = buildProbe(input.value2, input.tickTarget, input.zeroBaseline)
+	const value2Probe = buildProbe(input.value2, frame.policy.tickTarget, input.zeroBaseline)
 
 	// Each value band holds the ticks of its axis, so an axis that stands down
 	// (nothing binds to it) reserves no band, as the vertical gutters do.
@@ -1162,8 +1173,8 @@ export function horizontalLayout(input: CartesianLayoutInput): CartesianLayout {
 	const plot: PlotRect = {
 		x: gutter,
 		y: PLOT_TOP_PAD + topBand,
-		width: Math.max(0, frameWidth - gutter - (input.endRoom ?? 0)),
-		height: Math.max(0, frameHeight - PLOT_TOP_PAD - topBand - bottomBand),
+		width: Math.max(0, width - gutter - (input.endRoom ?? 0)),
+		height: Math.max(0, height - PLOT_TOP_PAD - topBand - bottomBand),
 	}
 
 	const span = valueExtent('horizontal', plot)
@@ -1173,7 +1184,7 @@ export function horizontalLayout(input: CartesianLayoutInput): CartesianLayout {
 	// Without the axis chrome the marks border the frame directly, so both layouts
 	// reserve the widest mark's painted reach on every plot edge: here the value
 	// axis runs across and the band down, the transpose of the vertical layout's.
-	const markPad = getMarkPad(input)
+	const markPad = getMarkPad(input, frame)
 
 	// The value labels center on their ticks, so without axes there is nothing to
 	// reserve for and the scales fill the whole span, less the marks' own reach.
@@ -1182,18 +1193,19 @@ export function horizontalLayout(input: CartesianLayoutInput): CartesianLayout {
 	const { valueScale, value2Scale, valueTicks, value2Ticks } = buildValueAxes(
 		input,
 		range,
-		input.tickTarget,
+		frame.policy.tickTarget,
 	)
 
 	const band = bandScale({
 		count,
-		range: markInsetRange(bandExtent('horizontal', plot), getBandPad(input)),
+		range: markInsetRange(bandExtent('horizontal', plot), getBandPad(input, frame)),
 	})
 
 	const scales: ValueScales = { y: valueScale, y2: value2Scale }
 
 	return {
 		plot,
+		floor: plot.y + plot.height,
 		valueScale,
 		value2Scale,
 		band,
@@ -1203,6 +1215,7 @@ export function horizontalLayout(input: CartesianLayoutInput): CartesianLayout {
 		value2Ticks,
 		bandTicks: bandAxisTicks(
 			input,
+			frame,
 			band,
 			plot.height,
 			BAND_LABEL_HEIGHT,
@@ -1215,9 +1228,9 @@ export function horizontalLayout(input: CartesianLayoutInput): CartesianLayout {
 		// The value titles under the bottom axis and over the top one, and the band
 		// title rotated in the far-left gutter, past its labels.
 		titles: axisTitles(
-			[...valueTitles(input, scales, ['bottom', 'top']), ['left', bandTitle]],
+			[...valueTitles(input, frame, scales, ['bottom', 'top']), ['left', bandTitle]],
 			plot,
-			input.frameWidth,
+			width,
 		),
 	}
 }

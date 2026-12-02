@@ -24,13 +24,19 @@ import {
 	buildValueTicks,
 	type CartesianLayoutInput,
 	horizontalLayout,
+	type LayoutFrame,
 	markReach,
 	thinned,
 	valueAxisRange,
 	verticalLayout,
 } from '../../modules/chart/engine/chart-layout'
 import { bandScale, tickGap, type ValueHeadroom } from '../../modules/chart/engine/chart-scale'
-import { chartPolicy, MIN_TICK_GAP, policyPlotHeight } from '../../modules/chart/engine/chart-tier'
+import {
+	type ChartBandAxisMode,
+	chartPolicy,
+	MIN_TICK_GAP,
+	policyPlotHeight,
+} from '../../modules/chart/engine/chart-tier'
 
 /**
  * A band scale and a value scale divide the plot span, so a case checks an edge
@@ -41,7 +47,32 @@ const PLOT_EDGE_TOLERANCE = 0.005
 /** The room the point labels keep past the peak and the trough. */
 const LABEL_ROOM = { ceiling: 26, floor: 18 }
 
-const input = (frameHeight: number, valueHeadroom?: ValueHeadroom): CartesianLayoutInput => ({
+/** A case of a layout: its input and its frame, in one flat object. */
+type LayoutCase = CartesianLayoutInput & {
+	frameWidth: number
+	frameHeight: number
+	axes: boolean
+	tickTarget: number
+	bandAxis?: ChartBandAxisMode
+}
+
+/** Splits a case into the input and the frame that a layout reads. */
+function layoutArgs({
+	frameWidth,
+	frameHeight,
+	axes,
+	tickTarget,
+	bandAxis = 'thinned',
+	...input
+}: LayoutCase): [CartesianLayoutInput, LayoutFrame] {
+	return [input, { width: frameWidth, height: frameHeight, axes, policy: { tickTarget, bandAxis } }]
+}
+
+const vertical = (layoutCase: LayoutCase) => verticalLayout(...layoutArgs(layoutCase))
+
+const horizontal = (layoutCase: LayoutCase) => horizontalLayout(...layoutArgs(layoutCase))
+
+const input = (frameHeight: number, valueHeadroom?: ValueHeadroom): LayoutCase => ({
 	frameWidth: 400,
 	frameHeight,
 	axes: true,
@@ -59,7 +90,7 @@ describe('verticalLayout value-label room', () => {
 		// A one-sided widen grows the span, so the other unpinned extreme can fall
 		// under its share of the range. The low label would then have no room.
 		for (let frameHeight = 160; frameHeight <= 400; frameHeight += 1) {
-			const layout = verticalLayout({
+			const layout = vertical({
 				...input(frameHeight, LABEL_ROOM),
 				tickTarget: 2,
 				value: { domainValues: [23, 100], format: String },
@@ -80,7 +111,7 @@ describe('verticalLayout value-label room', () => {
 })
 
 describe('verticalLayout value ticks', () => {
-	const sales = (frameHeight: number, bandAxis: 'thinned' | 'off'): CartesianLayoutInput => ({
+	const sales = (frameHeight: number, bandAxis: 'thinned' | 'off'): LayoutCase => ({
 		...input(frameHeight),
 		tickTarget: 2,
 		zeroBaseline: true,
@@ -91,17 +122,14 @@ describe('verticalLayout value ticks', () => {
 	it('keeps the clean step while the ticks keep their gap', () => {
 		// A target from the frame height took a step of 200,000 here, so the axis
 		// ran to 400,000 and the bars filled half the plot.
-		for (const layout of [
-			verticalLayout(sales(129, 'thinned')),
-			verticalLayout(sales(124, 'off')),
-		]) {
+		for (const layout of [vertical(sales(129, 'thinned')), vertical(sales(124, 'off'))]) {
 			expect(layout.valueScale?.ticks).toEqual([0, 100_000, 200_000, 300_000])
 		}
 	})
 
 	it('keeps the least gap between the ticks', () => {
 		for (let frameHeight = 130; frameHeight <= 400; frameHeight += 1) {
-			const layout = verticalLayout(sales(frameHeight, 'thinned'))
+			const layout = vertical(sales(frameHeight, 'thinned'))
 
 			expect(tickGap(layout.valueScale)).toBeGreaterThanOrEqual(MIN_TICK_GAP)
 		}
@@ -111,7 +139,7 @@ describe('verticalLayout value ticks', () => {
 		// Data from 3 to 17 rounds out to 0 and 20, an interval more than a
 		// target of 3 asks for.
 		for (let frameHeight = 105; frameHeight <= 400; frameHeight += 1) {
-			const layout = verticalLayout({
+			const layout = vertical({
 				...input(frameHeight),
 				tickTarget: 2,
 				value: { domainValues: [3, 17], format: String },
@@ -134,7 +162,7 @@ describe('verticalLayout tick step across widths', () => {
 
 		const policy = chartPolicy(width, frameHeight)
 
-		const ticks = verticalLayout({
+		const ticks = vertical({
 			...input(frameHeight),
 			frameWidth: width,
 			tickTarget: policy.tickTarget,
@@ -164,7 +192,7 @@ describe('verticalLayout tick step across widths', () => {
 
 describe('verticalLayout band-edge inset', () => {
 	it('holds the first and last category the margin off the plot sides', () => {
-		const layout = verticalLayout(input(300))
+		const layout = vertical(input(300))
 
 		const { band, plot } = layout
 
@@ -185,7 +213,7 @@ describe('horizontalLayout value bands', () => {
 		// The primary axis stands down when nothing binds to it, as the vertical
 		// layout drops its left gutter. The band under the plot then holds no ticks,
 		// so the plot takes its height back.
-		const layout = horizontalLayout({
+		const layout = horizontal({
 			...input(300),
 			value: undefined,
 			value2: { domainValues: [12, -6, 9], format: String },
@@ -205,7 +233,7 @@ describe('band label fit', () => {
 	const categories = Array.from({ length: 12 }, (_, index) => `c${index}`)
 
 	it('thins by the span of the band centers, not the plot length', () => {
-		const layout = horizontalLayout({
+		const layout = horizontal({
 			...input(200 + PLOT_TOP_PAD + X_AXIS_HEIGHT),
 			categories,
 			count: categories.length,
@@ -254,7 +282,7 @@ describe('buildBandTicks tilted labels', () => {
 
 describe('verticalLayout tilt', () => {
 	/** A layout input of `categories` along a 600px frame, with the tilt asked for. */
-	const tilted = (categories: string[]): CartesianLayoutInput => ({
+	const tilted = (categories: string[]): LayoutCase => ({
 		...input(300),
 		frameWidth: 600,
 		categories,
@@ -267,7 +295,7 @@ describe('verticalLayout tilt', () => {
 		// so a tilt showed fewer labels and still reserved the taller band.
 		const codes = Array.from({ length: 40 }, (_, index) => `C${index}`.slice(0, 2))
 
-		const layout = verticalLayout(tilted(codes))
+		const layout = vertical(tilted(codes))
 
 		expect(layout.bandTicks.every((tick) => tick.rotate === undefined)).toBe(true)
 	})
@@ -275,7 +303,7 @@ describe('verticalLayout tilt', () => {
 	it('tilts long labels, where a tilt keeps more of them', () => {
 		const names = Array.from({ length: 40 }, (_, index) => `Category number ${index + 1}`)
 
-		const layout = verticalLayout(tilted(names))
+		const layout = vertical(tilted(names))
 
 		expect(layout.bandTicks.every((tick) => tick.rotate !== undefined)).toBe(true)
 	})
@@ -283,10 +311,7 @@ describe('verticalLayout tilt', () => {
 
 describe('verticalLayout wrap', () => {
 	/** A layout input of `categories` along a 600px frame, with the wrap asked for. */
-	const wrapped = (
-		categories: string[],
-		tickLayout: 'thin' | 'wrap' = 'wrap',
-	): CartesianLayoutInput => ({
+	const wrapped = (categories: string[], tickLayout: 'thin' | 'wrap' = 'wrap'): LayoutCase => ({
 		...input(300),
 		frameWidth: 600,
 		categories,
@@ -297,7 +322,7 @@ describe('verticalLayout wrap', () => {
 	const NAMES = Array.from({ length: 6 }, (_, index) => `Category number ${index + 1}`)
 
 	it('keeps every label, each broken at its spaces to fit its band', () => {
-		const layout = verticalLayout(wrapped(NAMES))
+		const layout = vertical(wrapped(NAMES))
 
 		expect(layout.bandTicks.map((tick) => tick.lines)).toEqual(
 			NAMES.map((name) => ['Category', name.slice('Category '.length)]),
@@ -307,9 +332,9 @@ describe('verticalLayout wrap', () => {
 	})
 
 	it('takes one label row more for each line it adds', () => {
-		const thin = verticalLayout(wrapped(NAMES, 'thin'))
+		const thin = vertical(wrapped(NAMES, 'thin'))
 
-		const wrap = verticalLayout(wrapped(NAMES))
+		const wrap = vertical(wrapped(NAMES))
 
 		expect(thin.plot.height - wrap.plot.height).toBe(BAND_LABEL_HEIGHT)
 	})
@@ -317,9 +342,9 @@ describe('verticalLayout wrap', () => {
 	it('thins flat when one word is wider than its band', () => {
 		const words = Array.from({ length: 6 }, (_, index) => `Supercalifragilistic ${index}`)
 
-		const thin = verticalLayout(wrapped(words, 'thin'))
+		const thin = vertical(wrapped(words, 'thin'))
 
-		const wrap = verticalLayout(wrapped(words))
+		const wrap = vertical(wrapped(words))
 
 		expect(wrap.bandTicks).toEqual(thin.bandTicks)
 
@@ -327,7 +352,7 @@ describe('verticalLayout wrap', () => {
 	})
 
 	it('keeps labels on one line when they fit flat', () => {
-		const layout = verticalLayout(wrapped(['North', 'South', 'East', 'West']))
+		const layout = vertical(wrapped(['North', 'South', 'East', 'West']))
 
 		expect(layout.bandTicks.map((tick) => tick.lines)).toEqual([
 			undefined,
@@ -472,7 +497,7 @@ describe('valueAxisRange', () => {
 })
 
 describe('verticalLayout without axes', () => {
-	const spark = (frameWidth: number, markInset?: number): CartesianLayoutInput => ({
+	const spark = (frameWidth: number, markInset?: number): LayoutCase => ({
 		...input(200),
 		frameWidth,
 		axes: false,
@@ -480,7 +505,7 @@ describe('verticalLayout without axes', () => {
 	})
 
 	it('fills the frame and insets the band by the mark reach', () => {
-		const layout = verticalLayout(spark(400, 6.5))
+		const layout = vertical(spark(400, 6.5))
 
 		expect(layout.plot).toEqual({ x: 0, y: PLOT_TOP_PAD, width: 400, height: 200 - PLOT_TOP_PAD })
 
@@ -492,7 +517,7 @@ describe('verticalLayout without axes', () => {
 	})
 
 	it('reserves no inset for a mark that ends at its coordinate', () => {
-		const layout = verticalLayout(spark(400))
+		const layout = vertical(spark(400))
 
 		expect(layout.band.center(0) - layout.band.step / 2).toBeNear(0, PLOT_EDGE_TOLERANCE)
 
@@ -502,7 +527,7 @@ describe('verticalLayout without axes', () => {
 	})
 
 	it('keeps the band span where the frame is too narrow to seat both insets', () => {
-		const layout = verticalLayout(spark(10, 6.5))
+		const layout = vertical(spark(10, 6.5))
 
 		// An inverted band would put the last center before the first.
 		expect(layout.band.center(5)).toBeGreaterThan(layout.band.center(0))
@@ -513,7 +538,7 @@ describe('verticalLayout without axes', () => {
 
 describe('verticalLayout band modes', () => {
 	it('drops the band row and its title, and keeps a floor pad for the zero label', () => {
-		const layout = verticalLayout({ ...input(300), bandAxis: 'off', bandTitle: 'Month' })
+		const layout = vertical({ ...input(300), bandAxis: 'off', bandTitle: 'Month' })
 
 		expect(layout.bandTicks).toEqual([])
 
@@ -527,7 +552,7 @@ describe('verticalLayout time axis', () => {
 	it('draws calendar ticks in place of the category labels', () => {
 		const times = [0, 1, 2, 3, 4, 5].map((month) => Date.UTC(2026, month, 15))
 
-		const layout = verticalLayout({ ...input(300), frameWidth: 600, times, locale: 'en-US' })
+		const layout = vertical({ ...input(300), frameWidth: 600, times, locale: 'en-US' })
 
 		expect(layout.bandTicks.length).toBeGreaterThan(0)
 
@@ -535,14 +560,14 @@ describe('verticalLayout time axis', () => {
 	})
 
 	it('falls back to the category labels when no row carries a date', () => {
-		const layout = verticalLayout({ ...input(300), times: [null, null, null, null, null, null] })
+		const layout = vertical({ ...input(300), times: [null, null, null, null, null, null] })
 
 		expect(layout.bandTicks.map((tick) => tick.label)).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
 	})
 })
 
 describe('verticalLayout axis titles', () => {
-	const dual: CartesianLayoutInput = {
+	const dual: LayoutCase = {
 		...input(300),
 		value: { domainValues: [0, 120], format: String, title: 'Revenue' },
 		value2: { domainValues: [0, 1], format: String, title: 'Share' },
@@ -550,7 +575,7 @@ describe('verticalLayout axis titles', () => {
 	}
 
 	it('places each value title in its gutter and the band title under the labels', () => {
-		const layout = verticalLayout(dual)
+		const layout = vertical(dual)
 
 		const { plot } = layout
 
@@ -564,9 +589,9 @@ describe('verticalLayout axis titles', () => {
 	})
 
 	it('widens each titled gutter by the title band and its gap', () => {
-		const titled = verticalLayout(dual)
+		const titled = vertical(dual)
 
-		const bare = verticalLayout({
+		const bare = vertical({
 			...dual,
 			value: { domainValues: [0, 120], format: String },
 			value2: { domainValues: [0, 1], format: String },
@@ -578,13 +603,13 @@ describe('verticalLayout axis titles', () => {
 	})
 
 	it('places no value title without axes', () => {
-		expect(verticalLayout({ ...dual, axes: false }).titles).toEqual([])
+		expect(vertical({ ...dual, axes: false }).titles).toEqual([])
 	})
 })
 
 describe('verticalLayout snap targets', () => {
 	it('drops a gap, and a series whose axis has no scale, from both snap lists', () => {
-		const layout = verticalLayout({
+		const layout = vertical({
 			...input(300),
 			visibleValues: [
 				{ values: [1, null, 3, 4, 5, 6], axis: 'y', index: 0 },
@@ -607,7 +632,7 @@ describe('verticalLayout snap targets', () => {
 
 describe('verticalLayout baselines', () => {
 	it('takes the zero line of the secondary scale when only it resolves', () => {
-		const layout = verticalLayout({
+		const layout = vertical({
 			...input(300),
 			zeroBaseline: true,
 			value: undefined,
@@ -625,7 +650,7 @@ describe('verticalLayout baselines', () => {
 	})
 
 	it('falls back to the plot floor and places no snap target without a scale', () => {
-		const layout = verticalLayout({
+		const layout = vertical({
 			...input(300),
 			value: undefined,
 			visibleValues: [{ values: [1, 2, 3, 4, 5, 6], axis: 'y', index: 0 }],
@@ -644,14 +669,14 @@ describe('verticalLayout baselines', () => {
 describe('horizontalLayout gutter and titles', () => {
 	const categories = ['a', 'A long middle category', 'b']
 
-	const base: CartesianLayoutInput = {
+	const base: LayoutCase = {
 		...input(300),
 		categories,
 		count: categories.length,
 	}
 
 	it('frees the gutter, and drops the band title, when the band is off', () => {
-		const layout = horizontalLayout({ ...base, bandAxis: 'off', bandTitle: 'Region' })
+		const layout = horizontal({ ...base, bandAxis: 'off', bandTitle: 'Region' })
 
 		expect(layout.plot.x).toBe(0)
 
@@ -659,7 +684,7 @@ describe('horizontalLayout gutter and titles', () => {
 	})
 
 	it('places the value titles under and over the plot, and the band title in the far gutter', () => {
-		const layout = horizontalLayout({
+		const layout = horizontal({
 			...base,
 			value: { domainValues: [0, 120], format: String, title: 'Revenue' },
 			value2: { domainValues: [0, 1], format: String, title: 'Share' },
@@ -677,13 +702,13 @@ describe('horizontalLayout gutter and titles', () => {
 
 		expect(layout.plot.y + layout.plot.height).toBe(300 - X_AXIS_HEIGHT - AXIS_TITLE_BAND)
 
-		const untitled = horizontalLayout(base)
+		const untitled = horizontal(base)
 
 		expect(layout.plot.x - untitled.plot.x).toBe(AXIS_TITLE_BAND + AXIS_TITLE_GAP)
 	})
 
 	it('places no value title without axes', () => {
-		const layout = horizontalLayout({
+		const layout = horizontal({
 			...base,
 			axes: false,
 			value: { domainValues: [0, 120], format: String, title: 'Revenue' },
@@ -696,7 +721,7 @@ describe('horizontalLayout gutter and titles', () => {
 
 describe('horizontalLayout without axes', () => {
 	it('fills the frame and insets the value range by the mark reach', () => {
-		const layout = horizontalLayout({ ...input(300), axes: false, markInset: 6.5 })
+		const layout = horizontal({ ...input(300), axes: false, markInset: 6.5 })
 
 		expect(layout.plot).toEqual({ x: 0, y: PLOT_TOP_PAD, width: 400, height: 300 - PLOT_TOP_PAD })
 
@@ -709,7 +734,7 @@ describe('horizontalLayout without axes', () => {
 })
 
 describe('cartesian layout', () => {
-	const input: CartesianLayoutInput = {
+	const input: LayoutCase = {
 		frameWidth: 400,
 		frameHeight: 240,
 		axes: true,
@@ -722,7 +747,7 @@ describe('cartesian layout', () => {
 	}
 
 	it('runs value up y and the band across x when vertical', () => {
-		const layout = verticalLayout(input)
+		const layout = vertical(input)
 
 		// Zero sits on the plot floor; the ceiling tick sits above it.
 		expect(layout.baseline).toBeNear(layout.plot.y + layout.plot.height, PLOT_EDGE_TOLERANCE)
@@ -738,7 +763,7 @@ describe('cartesian layout', () => {
 	})
 
 	it('runs value along x and the band down y when horizontal', () => {
-		const layout = horizontalLayout(input)
+		const layout = horizontal(input)
 
 		// Zero sits at the left edge; the ceiling tick sits to its right.
 		expect(layout.baseline).toBeNear(layout.plot.x, PLOT_EDGE_TOLERANCE)
@@ -761,7 +786,7 @@ describe('cartesian layout', () => {
 			fit: (label: string) => (label === 'Organic search' ? 'Organic se…' : label),
 		}
 
-		const layout = horizontalLayout({
+		const layout = horizontal({
 			...input,
 			count: 2,
 			categories: ['Organic search', 'Direct'],
@@ -773,7 +798,7 @@ describe('cartesian layout', () => {
 		expect(layout.bandTicks.map((tick) => tick.label)).toEqual(['Organic se…', 'Direct'])
 
 		// Short labels hold only their width and the gap.
-		const short = horizontalLayout({ ...input, count: 2, categories: ['Q1', 'Q2'], bandLabel })
+		const short = horizontal({ ...input, count: 2, categories: ['Q1', 'Q2'], bandLabel })
 
 		expect(short.plot.x).toBe(40 + GUTTER_GAP)
 	})
@@ -781,7 +806,7 @@ describe('cartesian layout', () => {
 	it('insets the horizontal value axis so its centered end labels clear the frame', () => {
 		// Wide currency-style ticks (0 … 6,000) on a narrow frame: the last label
 		// centered on the plot's right edge is exactly what overhangs the SVG clip.
-		const layout = horizontalLayout({
+		const layout = horizontal({
 			...input,
 			frameWidth: 480,
 			value: {

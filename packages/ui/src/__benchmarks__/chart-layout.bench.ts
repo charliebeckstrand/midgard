@@ -6,6 +6,7 @@ import {
 	buildValueTicks,
 	type CartesianLayoutInput,
 	horizontalLayout,
+	type LayoutFrame,
 	thinned,
 	type VisibleValues,
 	verticalLayout,
@@ -32,7 +33,15 @@ const WIDTH = 800
 
 const HEIGHT = 450
 
-/** A layout input over `count` categories of `seriesCount` series, axes on. */
+/** The frame of each layout: the bench box, axes on. */
+const FRAME: LayoutFrame = {
+	width: WIDTH,
+	height: HEIGHT,
+	axes: true,
+	policy: { tickTarget: 5, bandAxis: 'thinned' },
+}
+
+/** A layout input over `count` categories of `seriesCount` series. */
 function layoutInput(count: number, seriesCount: number): CartesianLayoutInput {
 	const { categories, values } = makeTrend(count, seriesCount)
 
@@ -43,10 +52,6 @@ function layoutInput(count: number, seriesCount: number): CartesianLayoutInput {
 	}))
 
 	return {
-		frameWidth: WIDTH,
-		frameHeight: HEIGHT,
-		axes: true,
-		tickTarget: 5,
 		zeroBaseline: true,
 		value: { domainValues: values.flat(), format: (value) => value.toFixed(0) },
 		categories,
@@ -65,11 +70,11 @@ compareBenches('chart-layout · cartesian layout (every mount, every resize fram
 		const input = layoutInput(count, 1)
 
 		bench(`${count.toLocaleString()} categories × 1 series · vertical`, () => {
-			verticalLayout(input)
+			verticalLayout(input, FRAME)
 		})
 
 		bench(`${count.toLocaleString()} categories × 1 series · horizontal`, () => {
-			horizontalLayout(input)
+			horizontalLayout(input, FRAME)
 		})
 	}
 
@@ -78,7 +83,7 @@ compareBenches('chart-layout · cartesian layout (every mount, every resize fram
 	const wide = layoutInput(1_000, 5)
 
 	bench('1,000 categories × 5 series · vertical', () => {
-		verticalLayout(wide)
+		verticalLayout(wide, FRAME)
 	})
 })
 
