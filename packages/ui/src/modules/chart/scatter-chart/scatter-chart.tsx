@@ -1,22 +1,25 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useHydrated } from '../../../hooks/use-hydrated'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
 import type { AccessibleName } from '../../../types/accessible-name'
-import { sameFieldElements } from '../../../utilities/same-elements'
-import { resolveAxes, type ScatterChartAxesOptions } from '../engine/chart-axes/schema'
+import { sameFieldElements, sameFields } from '../../../utilities/same-elements'
+import {
+	type ChartValueAxis,
+	resolveAxes,
+	type ScatterChartAxesOptions,
+} from '../engine/chart-axes/schema'
 import { SCATTER_HIT_SLACK } from '../engine/chart-constants'
 import type { ChartCrosshairOptions, ResolvedCrosshair } from '../engine/chart-crosshair'
 import { ChartCrosshair, resolveCrosshair } from '../engine/chart-crosshair'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartFrameSizing } from '../engine/chart-frame/sizing'
 import {
-	bubbleCeiling,
 	type ScatterMark,
 	type ScatterSnapStop,
 	scatterMarkAt,
-	scatterMarks,
 	scatterPointText,
 	scatterSnapColumns,
 	scatterSnappedStop,
@@ -29,6 +32,9 @@ import { ChartLegend } from '../engine/chart-legend/legend'
 import { resolveLegend } from '../engine/chart-legend/schema'
 import { ChartMarksLayer } from '../engine/chart-marks/layer'
 import type { PlotRect } from '../engine/chart-orientation'
+import { HeldPrepaint } from '../engine/chart-prepaint/prepaint'
+import { MAX_PREPAINT_DISCS, scatterScene } from '../engine/chart-prepaint/scatter'
+import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import { snapTargets } from '../engine/chart-snap'
 import { type ChartTooltipTrigger, resolveTooltip } from '../engine/chart-tooltip'
 import type { ChartMarkRef } from '../engine/context'
@@ -37,16 +43,18 @@ import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { cartesianFocus } from '../engine/use-chart-keyboard'
 import { useLandedHidden } from '../engine/use-chart-landed-hidden'
 import { markTargetAt } from '../engine/use-chart-pointer'
+import { NO_TEXTURE } from '../engine/use-chart-texture'
 import { useChartToggle } from '../engine/use-chart-toggle'
 import { ScatterChartChrome } from './scatter-chart-chrome'
 import {
 	plottedScatter,
+	type ScatterMeta,
+	scatterDrawing,
 	scatterFormats,
 	scatterLegendItems,
 	scatterMetas,
-	scatterScales,
 } from './scatter-chart-layout'
-import { type ChartScatterSeries, ScatterChartMarks } from './scatter-chart-marks'
+import { ScatterChartMarks } from './scatter-chart-marks'
 import { sizeLabel, useScatterChartReadout } from './use-scatter-chart-readout'
 
 /**
@@ -132,6 +140,28 @@ function heldDisc(
 	const series = indices.indexOf(held.series)
 
 	return series < 0 ? null : { series, datum: held.datum }
+}
+
+/** Whether two options of one axis hold the same fields. @internal */
+function sameAxis(a: ChartValueAxis | undefined, b: ChartValueAxis | undefined): boolean {
+	return a === b || (a !== undefined && sameFields(a, b))
+}
+
+/** Whether two `axes` props give the same axes: each axis the same by its fields. @internal */
+function sameAxes(
+	a: boolean | ScatterChartAxesOptions | undefined,
+	b: boolean | ScatterChartAxesOptions | undefined,
+): boolean {
+	if (a === b) return true
+
+	if (typeof a !== 'object' || typeof b !== 'object') return false
+
+	return sameAxis(a.x, b.x) && sameAxis(a.y, b.y)
+}
+
+/** The count of the discs that the visible series draw. @internal */
+function discCount(visible: ScatterMeta[]): number {
+	return visible.reduce((count, meta) => count + meta.drawn.length, 0)
 }
 
 /**
@@ -245,9 +275,13 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 
 	const resolvedLegend = resolveLegend(legend)
 
+	// An `axes` literal is new on each render of the caller, so the chart holds
+	// it by the fields of each axis, and the drawing holds with it.
+	const heldAxes = useStableValue(axes, sameAxes)
+
 	// The one place the `axes` prop's boolean-or-object union is read: the draw
 	// switch and each axis's domain, formatter, title, and grid participation.
-	const { draw, config: axesConfig } = useMemo(() => resolveAxes(axes), [axes])
+	const { draw, config: axesConfig } = useMemo(() => resolveAxes(heldAxes), [heldAxes])
 
 	// The scatter reads the intrinsic tier from its measured box, as a cartesian
 	// chart does: the `data-tier` styling hook, the legend's row cap, and the
@@ -255,7 +289,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	// caps the tick target, and a short box lowers it. A live ratio carries on the
 	// figure, so a definite-height parent clamps the whole chart, unless a side
 	// legend bands beside the plot.
-	const { ref, frame, policy, aside } = useChartFrameSizing({
+	const { ref, frame, policy, aside, frameAt } = useChartFrameSizing({
 		width,
 		sizing: chartFrameSizing(height, aspectRatio),
 		legend: resolvedLegend.value,
@@ -264,17 +298,12 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 		subtitle: props.subtitle,
 	})
 
-	// Spark stands the chart's chrome down to bare marks: ScatterChartChrome and
-	// scatterScales read this to shed their axis labels, gridlines, and the gutter
-	// (geometry the frame can't own). The interactivity gates need no copy of it:
-	// ScatterHitLayer and the crosshair stand themselves down through
-	// ChartTierContext, and the frame renders the drawing pointer-inert.
-	const spark = policy.tier === 'spark'
-
 	// The defaults write numbers in the ambient locale, as a cartesian chart does.
 	const { locale } = useLocale()
 
-	const { format, formatX, formatSize, tickFormat, tickFormatX } = scatterFormats(
+	const hydrated = useHydrated()
+
+	const { format, formatX, formatSize } = scatterFormats(
 		axesConfig,
 		formatValue,
 		locale,
@@ -314,57 +343,44 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 
 	const visible = useMemo(() => metas.filter((meta) => !landed.has(meta.index)), [metas, landed])
 
-	const yMin = axesConfig.y?.min
-	const yMax = axesConfig.y?.max
-	const xMin = axesConfig.x?.min
-	const xMax = axesConfig.x?.max
-	// Titles resolve only when the tier affords a title band, the same gate the
-	// cartesian value titles pass through.
-	const xTitle = policy.axisTitles ? axesConfig.x?.title : undefined
-	const yTitle = policy.axisTitles ? axesConfig.y?.title : undefined
-	const tickTarget = policy.tickTarget
+	// The sizing gives a new policy on each render, so the box holds it while its
+	// fields keep their values.
+	const stablePolicy = useStableValue(policy, sameFields)
 
-	// The largest bubble diameter follows the frame, so a sized series gets more
-	// range in a large frame. A resize therefore changes the radii.
-	const ceiling = bubbleCeiling(frame.width, frame.height)
-
-	const { plot, xScale, yScale, xTicks, yTicks, titles } = useMemo(
-		() =>
-			scatterScales({
-				visible,
-				frameWidth: frame.width,
-				frameHeight: frame.height,
-				ceiling,
-				axes: draw,
-				spark,
-				tickTarget,
-				pins: { min: yMin, max: yMax, xMin, xMax },
-				format: tickFormat,
-				formatX: tickFormatX,
-				xTitle,
-				yTitle,
-				spacing: { x: scaleX, y: scaleY },
-			}),
-		[
-			visible,
-			frame.width,
-			frame.height,
-			ceiling,
-			draw,
-			spark,
-			tickTarget,
-			yMin,
-			yMax,
-			xMin,
-			xMax,
-			tickFormat,
-			tickFormatX,
-			xTitle,
-			yTitle,
-			scaleX,
-			scaleY,
-		],
+	const source = useMemo(
+		() => ({ visible, draw, axes: axesConfig, formatValue, locale }),
+		[visible, draw, axesConfig, formatValue, locale],
 	)
+
+	const drawing = useMemo(
+		() =>
+			scatterDrawing(source, { width: frame.width, height: frame.height, policy: stablePolicy }),
+		[source, frame.width, frame.height, stablePolicy],
+	)
+
+	const { plot, xScale, yScale, xTicks, yTicks, titles, series: list } = drawing
+
+	// A chart that mounts after hydration measures before its first paint, so it
+	// lays out no prepaint. A box that does not follow its width, and a cloud of
+	// more discs than the prepaint draws, take no prepaint. No memo: the source
+	// holds only closures, and the frame runs its step search once for the mount.
+	const prepainted = usePrepaint(
+		frame.width,
+		!hydrated && frameAt !== null && discCount(visible) <= MAX_PREPAINT_DISCS,
+	)
+
+	const prepaint =
+		prepainted && frameAt
+			? scatterScene({
+					heightAt: (chartWidth) => frameAt(chartWidth).height,
+					drawingAt: (chartWidth, chartHeight) =>
+						scatterDrawing(source, {
+							width: chartWidth,
+							height: chartHeight,
+							policy: frameAt(chartWidth).policy,
+						}),
+				})
+			: null
 
 	// The sorted unique x values are the scatter's categories: the hover index,
 	// snap columns, keyboard cursor, and readout all key on them. A point that
@@ -393,20 +409,6 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	)
 
 	const snapColumns = useMemo(() => scatterSnapColumns(snapStops), [snapStops])
-
-	const list: ChartScatterSeries[] = useMemo(
-		() =>
-			xScale !== null && yScale !== null
-				? visible.map((meta) => ({
-						index: meta.index,
-						label: meta.label,
-						paint: meta.paint,
-						marks: scatterMarks(meta.drawn, xScale.map, yScale.map, meta.radius(ceiling)),
-						sized: meta.sized,
-					}))
-				: [],
-		[visible, xScale, yScale, ceiling],
-	)
 
 	const allMarks = list.map((entry) => entry.marks)
 
@@ -469,6 +471,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	return (
 		<ChartFrame
 			{...label}
+			prepaint={prepaint && <HeldPrepaint source={prepaint} texture={NO_TEXTURE} />}
 			fullscreen={<ScatterChart {...props} />}
 			ref={ref}
 			frame={frame}
@@ -499,10 +502,10 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 		>
 			<ScatterChartChrome
 				plot={plot}
-				spark={spark}
-				axes={draw}
-				xGrid={axesConfig.x?.grid ?? true}
-				yGrid={axesConfig.y?.grid ?? true}
+				spark={drawing.spark}
+				axes={drawing.axes}
+				xGrid={drawing.grid.x}
+				yGrid={drawing.grid.y}
 				xScale={xScale}
 				yScale={yScale}
 				xTicks={xTicks}

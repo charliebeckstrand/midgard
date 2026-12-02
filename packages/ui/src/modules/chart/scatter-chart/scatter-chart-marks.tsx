@@ -5,25 +5,18 @@ import { memo, useMemo } from 'react'
 import { cn } from '../../../core/cn'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
 import * as m from '../../../primitives/motion/motion-elements'
-import { k } from '../../../recipes/kata/chart'
 import { rangeKeys } from '../../../utilities/range-keys'
-import { type ChartPaint, fillClass, rawColor } from '../engine/chart-color/paint'
-import { BUBBLE_FILL_OPACITY, MARKER_RADIUS, MARKER_RING_WIDTH } from '../engine/chart-constants'
-import { type ScatterMark, scatterDiscLayers } from '../engine/chart-geometry/scatter'
+import type { ChartPaint } from '../engine/chart-color/paint'
+import { MARKER_RADIUS } from '../engine/chart-constants'
+import {
+	type ChartScatterSeries,
+	type ScatterMark,
+	scatterDiscLayers,
+} from '../engine/chart-geometry/scatter'
 import { POINT_POP, POINT_UNPOP } from '../engine/chart-motion'
+import { discProps } from '../engine/chart-prepaint/disc'
 import { seriesGroupClass } from '../engine/chart-series'
 import { useChartMarkEmphasis } from '../engine/context'
-
-/** One scatter series' render inputs. @internal */
-export type ChartScatterSeries = {
-	/** The series' own index in the caller's list: the React key, unique where two series share a label. */
-	index: number
-	label: string
-	paint: ChartPaint
-	marks: ScatterMark[]
-	/** Whether the series carries the bubble size encoding: sized discs fill translucently. */
-	sized: boolean
-}
 
 /** Props for {@link ScatterChartMarks}. @internal */
 export type ScatterChartMarksProps = {
@@ -55,22 +48,6 @@ export function ScatterChartMarks(props: ScatterChartMarksProps) {
 	) : (
 		<PlainScatterChartMarks {...props} />
 	)
-}
-
-/**
- * A disc's presentation: series fill under a surface ring, translucent once
- * sized. A palette slot fills through its class; a raw color fills inline, as
- * the bar and line marks do.
- *
- * @internal
- */
-function markProps(paint: ChartPaint, sized: boolean) {
-	return {
-		strokeWidth: MARKER_RING_WIDTH,
-		fillOpacity: sized ? BUBBLE_FILL_OPACITY : undefined,
-		fill: rawColor(paint),
-		className: cn(fillClass(paint), k.mark.stroke),
-	}
 }
 
 /**
@@ -108,7 +85,7 @@ function PlainScatterChartMarks({ list }: ScatterChartMarksProps) {
 
 	return list.map(({ index, label, paint, marks, sized }, seriesIndex) => {
 		if (sized) {
-			const props = markProps(paint, true)
+			const props = discProps(paint, true)
 
 			return (
 				<g key={index} data-slot="chart-scatter-series">
@@ -171,7 +148,7 @@ type ScatterDiscSeriesProps = {
 function ScatterDiscSeries({ layers, spot, dimmed, paint }: ScatterDiscSeriesProps) {
 	const lit = dimmed ? spot : null
 
-	const props = markProps(paint, false)
+	const props = discProps(paint, false)
 
 	return (
 		<g data-slot="chart-scatter-series">
@@ -304,7 +281,7 @@ const AnimatedDisc = memo(function AnimatedDisc({
 				cx={cx}
 				cy={cy}
 				r={r}
-				{...markProps(paint, sized)}
+				{...discProps(paint, sized)}
 				initial={still ? false : DISC_HIDDEN}
 				exit={still ? undefined : DISC_EXIT}
 				animate={DISC_SHOWN}

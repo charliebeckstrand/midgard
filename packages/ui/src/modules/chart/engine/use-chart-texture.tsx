@@ -15,6 +15,14 @@ export type ChartTexture = {
 }
 
 /**
+ * The texture of a chart whose marks take no tile, such as the discs of a
+ * point chart.
+ *
+ * @internal
+ */
+export const NO_TEXTURE: ChartTexture = { defs: null, fillFor: () => undefined, active: false }
+
+/**
  * Assembles a chart's texture tiles and a slot-keyed fill resolver. The
  * `<defs>` and URLs are always built. A mark applies them in every mode when
  * `active`, or only where color is gone (forced colors, print). A chart thus
