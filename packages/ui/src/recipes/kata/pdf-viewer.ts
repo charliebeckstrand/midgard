@@ -80,10 +80,9 @@ const currentMatchFill = {
 export const k = defineKata({
 	base: ['relative', flex.col, 'overflow-hidden', bg.surface, border.default],
 	/**
-	 * `width` adds a height, where nothing else gives the viewer one.
-	 * `'page'` derives one from the page's aspect ratio, and withholding that ratio is
-	 * exactly what lets the page overflow and scroll. Without this the root sits at
-	 * `height: auto` in its host's box and grows to its content instead of filling it.
+	 * `width` fills the height of the host. Without this the root sits at `height: auto` in
+	 * its host's box and grows to its content instead of filling it. In a host with no height,
+	 * the percentage resolves to `auto`, and the aspect ratio of the pane gives the height.
 	 */
 	fit: { page: '', width: 'h-full min-h-0' },
 	slots: {

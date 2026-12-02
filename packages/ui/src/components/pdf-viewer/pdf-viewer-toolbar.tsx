@@ -99,7 +99,12 @@ export function PdfViewerToolbar() {
 				<div className={k().toolbar.section}>
 					{/* Renders nothing where the search is not offered. */}
 					<PdfViewerSearch disabled={controlsDisabled} />
-					<PdfViewerZoomControls zoom={zoom} disabled={controlsDisabled} fitToWidth={fitToWidth} />
+					<PdfViewerZoomControls
+						zoom={zoom}
+						disabled={controlsDisabled}
+						fitToWidth={fitToWidth}
+						failed={failed}
+					/>
 					<ToolbarGroup aria-label={intl.formatMessage(pdfViewerMessages.view)}>
 						<IconButton
 							variant="plain"

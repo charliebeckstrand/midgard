@@ -13,19 +13,27 @@ import type { PdfViewerZoom } from './types'
 type PdfViewerZoomControlsProps = {
 	zoom: PdfViewerZoom
 	disabled: boolean
-	/** Shows the fit-to-width button after the reset. */
+	/** Shows the fit-to-width toggle after the reset. */
 	fitToWidth: boolean
+	/** Shows the fit-to-width toggle unpressed, because a load that failed has no page to fit. */
+	failed: boolean
 }
 
 /**
- * Zoom out / in / reset buttons, and the fit-to-width button where the viewer offers it. In
+ * Zoom out / in / reset buttons, and the fit-to-width toggle where the viewer offers it. In
  * and out snap to the next discrete level above or below the current scale. Reset returns to
- * 1 under the `fit` of the viewer. Fit to width returns to 1 under a width fit. Buttons
+ * 1 under the `fit` of the viewer. The toggle is pressed while the page is at 1 under a width
+ * fit. A press sets 1 under a width fit, and a second press sets 1 under a page fit. Buttons
  * disable at the ends of the level range, and where they would change nothing.
  *
  * @internal
  */
-export function PdfViewerZoomControls({ zoom, disabled, fitToWidth }: PdfViewerZoomControlsProps) {
+export function PdfViewerZoomControls({
+	zoom,
+	disabled,
+	fitToWidth,
+	failed,
+}: PdfViewerZoomControlsProps) {
 	const sortedLevels = useMemo(() => zoom.levels.toSorted((a, b) => a - b), [zoom.levels])
 
 	const minZoom = sortedLevels[0] ?? 1
@@ -37,7 +45,9 @@ export function PdfViewerZoomControls({ zoom, disabled, fitToWidth }: PdfViewerZ
 	const zoomIn = () => zoom.setValue(nextLevelUp)
 	const zoomOut = () => zoom.setValue(nextLevelDown)
 	const resetZoom = () => zoom.fitTo(zoom.defaultFit)
-	const fitWidth = () => zoom.fitTo('width')
+	const fitWidth = (pressed: boolean) => zoom.fitTo(pressed ? 'width' : 'page')
+
+	const fittedToWidth = zoom.value === 1 && zoom.fit === 'width'
 
 	const intl = useIntl()
 
@@ -81,8 +91,9 @@ export function PdfViewerZoomControls({ zoom, disabled, fitToWidth }: PdfViewerZ
 					tooltip
 					aria-label={intl.formatMessage(pdfViewerMessages.fitToWidth)}
 					icon={<Glyph icon={Maximize2} />}
-					disabled={disabled || (zoom.value === 1 && zoom.fit === 'width')}
-					onClick={fitWidth}
+					pressed={fittedToWidth && !failed}
+					onPressedChange={fitWidth}
+					disabled={disabled}
 				/>
 			)}
 		</ToolbarGroup>

@@ -102,14 +102,14 @@ describe('usePdfViewerPageScale', () => {
 })
 
 describe('usePdfViewerPageScale fit', () => {
-	it('bounds the frame by width alone under fit="width", and withholds the aspect ratio', () => {
+	it('bounds the frame by width alone under fit="width", and keeps the aspect ratio', () => {
 		const result = renderScale({ fit: 'width', zoom: 1.5 })
 
 		// A percentage of the scroll box, whose content box excludes the reserved gutter.
 		expect(result.current.frame.width).toBe('calc(100% * 1.5)')
 
-		// Withheld so the viewport stops deriving its height from the page and can overflow.
-		expect(result.current.aspectRatio).toBeUndefined()
+		// The ratio gives the viewport a height only in a host that gives it none.
+		expect(result.current.aspectRatio).toBe(`${page.width} / ${page.height}`)
 	})
 
 	it('keeps the visible ratio of the frame under fit="width"', () => {
