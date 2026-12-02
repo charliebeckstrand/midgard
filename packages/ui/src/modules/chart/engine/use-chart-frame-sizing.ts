@@ -72,20 +72,10 @@ type ChartFrameSize = {
 	framedFrom?: number
 }
 
-/**
- * The width, in px, from which a side legend bands beside the plot: the `@sm`
- * container step of the figure. Below it the legend stacks under the plot, and
- * the plot has the width of the chart.
- *
- * @internal
- */
-const RAIL_ROW_WIDTH = 384
-
 /** The inputs of {@link unmeasuredFramedWidth}. @internal */
 type UnmeasuredInput = {
 	sizing: FrameSizing
 	aspect: number | undefined
-	aside: boolean
 	chrome: ChartChrome
 	orientation: ChartOrientation | undefined
 }
@@ -98,16 +88,16 @@ type UnmeasuredInput = {
  *
  * The container query reads the width of the chart, and the policy reads the
  * width of the plot. The two are equal while no side legend bands beside the
- * plot. A side legend bands there only from {@link RAIL_ROW_WIDTH}, so a width
- * past that step gives `undefined`, and the frame then paints its chrome until
- * the measure, as before.
+ * plot. A side legend takes a part of the width from the container step of the
+ * figure, so the plot can be spark where the chart is wide. Thus a frame with
+ * a side legend gets no query, and it paints its chrome until the measure, as
+ * before.
  *
  * @internal
  */
 function unmeasuredFramedWidth({
 	sizing,
 	aspect,
-	aside,
 	chrome,
 	orientation,
 }: UnmeasuredInput): number | undefined {
@@ -119,11 +109,7 @@ function unmeasuredFramedWidth({
 		return chartPolicy(width, height, sizing.mode === 'fill', orientation).tier === 'spark'
 	}
 
-	const from = framedWidth(spark)
-
-	if (from === null || (aside && from > RAIL_ROW_WIDTH)) return undefined
-
-	return from
+	return framedWidth(spark) ?? undefined
 }
 
 /**
@@ -179,9 +165,9 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 	// container query shows the one that applies. A box that is spark with no
 	// width, such as a short fixed height, needs no query.
 	const framedFrom =
-		width > 0 || policy.tier === 'spark'
+		width > 0 || policy.tier === 'spark' || aside
 			? undefined
-			: unmeasuredFramedWidth({ sizing, aspect, aside, chrome, orientation: input.orientation })
+			: unmeasuredFramedWidth({ sizing, aspect, chrome, orientation: input.orientation })
 
 	return { ref, width, height, reserve, policy, fill, aspect, aside, framedFrom }
 }

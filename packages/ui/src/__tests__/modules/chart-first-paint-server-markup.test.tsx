@@ -95,6 +95,27 @@ describe('unmeasured chart server markup', () => {
 		expect(markup).not.toContain('<svg aria-hidden="true" direction="ltr"')
 	})
 
+	it('paints the framed chrome alone beside a side legend', () => {
+		// A side legend narrows the plot from the container step of the figure, so the
+		// width of the chart does not decide the tier, and the frame paints no query.
+		const markup = renderToString(
+			<BarChart
+				aria-label="Revenue"
+				title="Revenue"
+				aspectRatio={3}
+				legend="right"
+				data={DATA}
+				series={[...TWO_SERIES]}
+			/>,
+		)
+
+		expect(markup).not.toContain('data-framed-from')
+
+		expect(markup).not.toContain('data-spark-side')
+
+		expect(slots(markup, 'chart-header')).toBe(1)
+	})
+
 	it('keeps the heatmap out of the spark tier', () => {
 		const markup = renderToString(
 			<HeatmapChart
