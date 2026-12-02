@@ -41,10 +41,14 @@ export const STYLED = `document.querySelector('link[rel="stylesheet"][data-prece
  *
  * The server writes a comment at the start of each boundary (`$` or `&`) and
  * at its end (`/$` or `/&`). The comments stay after hydration. A boundary has
- * hydrated when the first element in it has a React fiber, also when the
- * element is in a boundary inside it. A page with no main region gives `true`.
- * The check reads only the main region, because the shell holds the boundary
- * of the scripts of the router, whose elements get no fiber.
+ * hydrated when each element at its top level has a React fiber. React gives
+ * an element its fiber when it renders the element, before the commit. So a
+ * check of the first element only gives `true` when the hydration renders that
+ * element and then stops at a later part, such as a lazy part whose chunk did
+ * not load. Only the top level counts, because an element that the code of a
+ * part adds, such as a map canvas, gets no fiber. A page with no main region
+ * gives `true`. The check reads only the main region, because the shell holds
+ * the boundary of the scripts of the router, whose elements get no fiber.
  */
 export const CONTENT_HYDRATED = `(() => {
 	const main = document.querySelector('main')
@@ -53,22 +57,20 @@ export const CONTENT_HYDRATED = `(() => {
 
 	const walker = document.createTreeWalker(main, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT)
 
-	// For each open boundary, whether the walk checked its first element.
+	// The parent of each open boundary, which holds its top level.
 	const open = []
 
 	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
 		if (node.nodeType === Node.COMMENT_NODE) {
-			if (node.data.startsWith('$') || node.data.startsWith('&')) open.push(false)
+			if (node.data.startsWith('$') || node.data.startsWith('&')) open.push(node.parentNode)
 			else if (node.data === '/$' || node.data === '/&') open.pop()
 
 			continue
 		}
 
-		if (!open.includes(false)) continue
+		if (node.parentNode !== open.at(-1)) continue
 
 		if (!Object.keys(node).some((key) => key.startsWith('__reactFiber'))) return false
-
-		open.fill(true)
 	}
 
 	return true

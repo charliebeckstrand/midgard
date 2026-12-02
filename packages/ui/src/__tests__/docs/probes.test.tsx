@@ -32,6 +32,7 @@ function Content({ client }: { client: boolean }) {
 				<Suspense fallback={null}>Revenue</Suspense>
 				<Held client={client} />
 			</Suspense>
+
 			<Activity mode="visible">
 				<button type="button">View data</button>
 			</Activity>
@@ -51,6 +52,26 @@ describe('CONTENT_HYDRATED', () => {
 
 		// The held part suspends, so the hydration runs in an `act` that the case awaits.
 		const root = await act(async () => hydrateRoot(container, <Content client />))
+
+		onTestFinished(() => act(() => root.unmount()))
+
+		expect(contentHydrated()).toBe(false)
+	})
+
+	it('is false while a part after the first element of a boundary has not hydrated', async () => {
+		const content = (client: boolean) => (
+			<main>
+				<Suspense fallback={null}>
+					<h2>Units</h2>
+					<Held client={client} />
+				</Suspense>
+			</main>
+		)
+
+		const container = attach(serverMarkup(content(false)))
+
+		// The heading gets its fiber when the hydration renders it, before the held part stops the boundary.
+		const root = await act(async () => hydrateRoot(container, content(true)))
 
 		onTestFinished(() => act(() => root.unmount()))
 
