@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PieChart } from '../../modules/chart/pie-chart'
+import { BarChart } from '../../modules/chart/bar-chart'
 import { act, allBySlot, fireEvent, getSlot, renderUI, screen } from '../helpers'
 
 /**
@@ -8,17 +8,20 @@ import { act, allBySlot, fireEvent, getSlot, renderUI, screen } from '../helpers
  * share the one stop, and the arrows reach them from the switches.
  */
 describe('chart legend roving', () => {
-	const data = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((source, index) => ({
-		source,
-		visits: 10 + index,
-	}))
+	const keys = ['A', 'B', 'C', 'D', 'E', 'F', 'G']
 
-	function pie() {
+	const data: Record<string, string | number>[] = [
+		{ month: 'Jan', ...Object.fromEntries(keys.map((key, index) => [key, 10 + index])) },
+	]
+
+	const series = keys.map((key) => ({ xKey: 'month', yKey: key }))
+
+	function chart() {
 		return renderUI(
-			<PieChart
+			<BarChart
 				aria-label="Traffic by source"
 				data={data}
-				series={[{ xKey: 'source', yKey: 'visits' }]}
+				series={series}
 				width={640}
 				height={320}
 				legend="right"
@@ -27,7 +30,7 @@ describe('chart legend roving', () => {
 	}
 
 	it('keeps the page buttons off the Tab order at rest', () => {
-		const { container } = pie()
+		const { container } = chart()
 
 		const legend = getSlot(container, 'chart-legend')
 
@@ -45,7 +48,7 @@ describe('chart legend roving', () => {
 	})
 
 	it('keeps the page at an end of the range when its page button is pressed', () => {
-		const { container } = pie()
+		const { container } = chart()
 
 		const page = () => getSlot(container, 'chart-legend-pagination').textContent ?? ''
 
@@ -77,7 +80,7 @@ describe('chart legend roving', () => {
 	})
 
 	it('roves from the switches to the page buttons with the arrows', () => {
-		const { container } = pie()
+		const { container } = chart()
 
 		const switches = allBySlot(container, 'chart-legend-item') as HTMLButtonElement[]
 

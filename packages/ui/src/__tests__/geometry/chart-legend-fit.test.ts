@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
 	type LegendEntryRect,
 	OVERFLOW_CHIP_RESERVE,
+	visibleColumnCount,
 	visibleLegendCount,
 } from '../../modules/chart/engine/chart-legend/fit'
 
@@ -66,5 +67,27 @@ describe('visibleLegendCount', () => {
 		},
 	])('$name', ({ entries, cap, count }) => {
 		expect(visibleLegendCount(entries, cap, WIDTH, OVERFLOW_CHIP_RESERVE)).toBe(count)
+	})
+})
+
+describe('visibleColumnCount', () => {
+	// Entries of 30 px, one under the other.
+	const bottoms = [30, 60, 90, 120, 150]
+
+	it.each([
+		{ name: 'shows each entry when the last one fits', height: 150, count: 5 },
+		{ name: 'leaves the pitch of one entry for the chip', height: 149, count: 3 },
+		{ name: 'keeps the entries that the chip fits under', height: 100, count: 2 },
+		{ name: 'shows the chip alone when one entry and the chip do not fit', height: 50, count: 0 },
+	])('$name', ({ height, count }) => {
+		expect(visibleColumnCount(bottoms, height)).toBe(count)
+	})
+
+	it('takes the pitch from a lone entry', () => {
+		expect(visibleColumnCount([30], 20)).toBe(0)
+	})
+
+	it('shows nothing for no entries', () => {
+		expect(visibleColumnCount([], 100)).toBe(0)
 	})
 })

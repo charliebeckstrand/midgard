@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { PieChart } from '../../modules/chart/pie-chart'
+import { BarChart } from '../../modules/chart/bar-chart'
 import { getSlot, renderUI, screen, waitFor } from '../helpers'
 
 /**
@@ -14,17 +14,20 @@ describe('chart legend pager focus (real browser)', () => {
 	// The panel rail engages at the chart's `@sm` width, which 640px clears.
 	beforeAll(() => page.viewport(960, 640))
 
-	const data = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((source, index) => ({
-		source,
-		visits: 10 + index,
-	}))
+	const keys = ['A', 'B', 'C', 'D', 'E', 'F', 'G']
+
+	const data: Record<string, string | number>[] = [
+		{ month: 'Jan', ...Object.fromEntries(keys.map((key, index) => [key, 10 + index])) },
+	]
+
+	const series = keys.map((key) => ({ xKey: 'month', yKey: key }))
 
 	it('keeps the focus on Next when it reaches the last page', async () => {
 		const { container } = renderUI(
-			<PieChart
+			<BarChart
 				aria-label="Traffic by source"
 				data={data}
-				series={[{ xKey: 'source', yKey: 'visits' }]}
+				series={series}
 				width={640}
 				height={320}
 				legend="right"
@@ -69,10 +72,10 @@ describe('chart legend pager focus (real browser)', () => {
 
 	it('says the page in a sentence, and hides the slash from a screen reader', () => {
 		const { container } = renderUI(
-			<PieChart
+			<BarChart
 				aria-label="Traffic by source"
 				data={data}
-				series={[{ xKey: 'source', yKey: 'visits' }]}
+				series={series}
 				width={640}
 				height={320}
 				legend="right"

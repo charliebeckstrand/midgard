@@ -1,0 +1,170 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+import { DonutChart } from '../../../modules/chart/donut-chart'
+import { PieChart } from '../../../modules/chart/pie-chart'
+import { allBySlot, getSlot, present, renderUI, screen, waitFor } from '../../helpers'
+import { PIXEL } from '../../helpers/geometry/tolerance'
+
+/**
+ * The side legend of a pie stays beside the plot at each width, also in a
+ * container under `@sm`, where the side legend of a cartesian chart stacks. It
+ * takes the width of its widest switch, up to `min(16rem, 40cqw)`, and adds no
+ * height: the plot sets the height of the row, and the switches that do not fit
+ * fold into a `+N` chip. These are computed-layout facts that jsdom can't
+ * resolve.
+ */
+describe('pie chart side legend (real browser)', () => {
+	beforeAll(() => page.viewport(960, 700))
+
+	const PRODUCTS = [
+		{ product: 'Tea', revenue: 25 },
+		{ product: 'Coffee', revenue: 33 },
+		{ product: 'Cocoa', revenue: 41 },
+	]
+
+	const SERIES: [{ xKey: 'product'; yKey: 'revenue' }] = [{ xKey: 'product', yKey: 'revenue' }]
+
+	const SOURCES = ['Search', 'Direct', 'Referral', 'Social', 'Email', 'Partners', 'Ads'].map(
+		(source, index) => ({ source, visits: 10 + index }),
+	)
+
+	it('sits beside the plot in a container under `@sm`', async () => {
+		const { container } = renderUI(
+			<div style={{ width: 300 }}>
+				<DonutChart
+					aria-label="Revenue by product"
+					data={PRODUCTS}
+					series={SERIES}
+					legend="right"
+				/>
+			</div>,
+		)
+
+		const body = getSlot(container, 'chart-body')
+
+		const plot = getSlot(container, 'chart-plot')
+
+		const panel = getSlot(container, 'chart-legend-panel')
+
+		await waitFor(() => expect(plot.getBoundingClientRect().width).toBeGreaterThan(0))
+
+		expect(getComputedStyle(body).flexDirection).toBe('row')
+
+		expect(panel.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+			plot.getBoundingClientRect().right - PIXEL,
+		)
+
+		// The panel is no wider than 40% of the 300px container.
+		expect(panel.getBoundingClientRect().width).toBeLessThanOrEqual(120 + PIXEL)
+
+		expect(allBySlot(container, 'chart-legend-item')).toHaveLength(3)
+	})
+
+	it('keeps a long name to the maximum width, and truncates it', async () => {
+		const { container } = renderUI(
+			<div style={{ width: 300 }}>
+				<PieChart
+					aria-label="Revenue by product"
+					data={[
+						...PRODUCTS,
+						{ product: 'A very long product name for a narrow rail', revenue: 9 },
+					]}
+					series={SERIES}
+					legend="left"
+				/>
+			</div>,
+		)
+
+		const panel = getSlot(container, 'chart-legend-panel')
+
+		const plot = getSlot(container, 'chart-plot')
+
+		await waitFor(() => expect(plot.getBoundingClientRect().width).toBeGreaterThan(0))
+
+		expect(panel.getBoundingClientRect().width).toBeLessThanOrEqual(120 + PIXEL)
+
+		// A left legend sits on the left of the plot.
+		expect(panel.getBoundingClientRect().right).toBeLessThanOrEqual(
+			plot.getBoundingClientRect().left + PIXEL,
+		)
+
+		const label = present(
+			allBySlot(container, 'chart-legend-item').at(-1)?.querySelector('.truncate'),
+			'the label of the long entry',
+		)
+
+		expect(label.scrollWidth).toBeGreaterThan(label.clientWidth)
+	})
+
+	it('adds no height, and folds the switches that do not fit into a chip', async () => {
+		const { container } = renderUI(
+			<div style={{ width: 300, height: 100, display: 'flex', flexDirection: 'column' }}>
+				<PieChart
+					aria-label="Traffic by source"
+					data={SOURCES}
+					series={[{ xKey: 'source', yKey: 'visits' }]}
+					legend="right"
+					className="min-h-0"
+				/>
+			</div>,
+		)
+
+		const panel = getSlot(container, 'chart-legend-panel')
+
+		const plot = getSlot(container, 'chart-plot')
+
+		const more = await waitFor(() => getSlot(container, 'chart-legend-more'))
+
+		// The panel takes the height of the plot, and the switches stay in it.
+		expect(panel.getBoundingClientRect().height).toBeNear(
+			plot.getBoundingClientRect().height,
+			PIXEL,
+		)
+
+		const shown = allBySlot(panel, 'chart-legend-item')
+
+		expect(shown.length).toBeLessThan(SOURCES.length)
+
+		for (const control of [...shown, more]) {
+			expect(control.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				panel.getBoundingClientRect().bottom + PIXEL,
+			)
+		}
+
+		expect(more).toHaveTextContent(`+${SOURCES.length - shown.length}`)
+
+		// The chip opens the rest, each with its share.
+		await userEvent.click(more)
+
+		const overflow = await waitFor(() => getSlot(document.body, 'chart-legend-overflow'))
+
+		expect(allBySlot(overflow, 'chart-legend-item')).toHaveLength(SOURCES.length - shown.length)
+
+		expect(overflow).toHaveTextContent('%')
+
+		expect(screen.getByRole('dialog')).toBeVisible()
+	})
+
+	it('shows every switch when the plot is tall enough', async () => {
+		const { container } = renderUI(
+			<div style={{ width: 600 }}>
+				<PieChart
+					aria-label="Traffic by source"
+					data={SOURCES}
+					series={[{ xKey: 'source', yKey: 'visits' }]}
+					legend="right"
+				/>
+			</div>,
+		)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		await waitFor(() => expect(plot.getBoundingClientRect().height).toBeGreaterThan(200))
+
+		expect(allBySlot(container, 'chart-legend-item')).toHaveLength(SOURCES.length)
+
+		expect(container.querySelector('[data-slot="chart-legend-more"]')).toBeNull()
+
+		expect(container.querySelector('[data-slot="chart-legend-pagination"]')).toBeNull()
+	})
+})

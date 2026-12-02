@@ -469,6 +469,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 						hidden={hidden}
 						onToggle={toggle}
 						panel={aside}
+						beside
 						maxRows={policy.legendRows}
 						texture={tex.active}
 						inert={resolvedLegend.inert}
@@ -476,6 +477,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 				)
 			}
 			legendPlacement={resolvedLegend.placement}
+			legendBeside
 			readout={readout}
 			hidden={sliceless}
 			seriesCount={values.length}

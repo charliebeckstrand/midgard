@@ -78,3 +78,31 @@ export function visibleLegendCount(
 
 	return visible
 }
+
+/**
+ * How many entries of a column show before the `+N` chip, given the height of
+ * the column. Everything fits (no chip) when the bottom of the last entry is in
+ * the column; the full count returns. Otherwise the cut keeps the leading
+ * entries that leave room under them for the chip. The chip takes the pitch of
+ * one entry. The cut can be `0`, which shows the chip alone.
+ *
+ * @param bottoms - The bottom edge of each entry, in px from the top of the
+ * column, in DOM order.
+ * @param height - The height of the column.
+ * @internal
+ */
+export function visibleColumnCount(bottoms: number[], height: number): number {
+	const last = bottoms.at(-1)
+
+	if (last === undefined || last <= height) return bottoms.length
+
+	const first = bottoms[0] ?? 0
+
+	const pitch = (bottoms[1] ?? first * 2) - first
+
+	let visible = bottoms.length
+
+	while (visible > 0 && (bottoms[visible - 1] ?? 0) + pitch > height) visible--
+
+	return visible
+}
