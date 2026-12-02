@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest'
 import { clearCookies } from '../../__tests__/helpers/clear-cookies'
 import { it, onFakeClock } from '../../__tests__/helpers/fake-clock'
+import { tick } from '../../__tests__/helpers/frames'
 import { stubResizeObserver } from '../../__tests__/helpers/stub-resize-observer'
 import { writeCookie } from '../../core/cookie.ts'
 import { UIProvider } from '../../providers/ui'
@@ -1197,12 +1198,17 @@ describe('the choice of the rail', () => {
 
 	// A copy of the sidebar that mounts after the change, as in a drawer that
 	// opens, must not find the class of the load.
-	it('removes the root class on a change in another tab', () => {
+	it('removes the root class on a change in another tab', async ({ signal }) => {
 		document.documentElement.classList.add('docs-rail-none')
 
 		writeCookie('docs-rail', 'none')
 
 		const { container } = render(sidebar(PAGES))
+
+		// The write of another tab comes in a later task.
+		await tick()
+
+		signal.throwIfAborted()
 
 		writeCookie('docs-rail', 'rail')
 

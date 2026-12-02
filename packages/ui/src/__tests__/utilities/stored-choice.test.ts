@@ -1,0 +1,59 @@
+import { describe, expect, it, vi } from 'vitest'
+import { writeCookie } from '../../core/cookie'
+import {
+	readChoice,
+	restoreChoiceCookie,
+	type StoredChoice,
+	writeChoice,
+} from '../../utilities/stored-choice'
+import { tick } from '../helpers/frames'
+
+const CHOICE: StoredChoice<'a' | 'b'> = {
+	key: 'choice',
+	values: ['a', 'b'],
+	fallback: 'a',
+}
+
+describe('readChoice', () => {
+	it('reads the cookies of the page once in one task', () => {
+		writeCookie(CHOICE.key, 'b')
+
+		const cookie = vi.spyOn(document, 'cookie', 'get')
+
+		// Each render of each subscriber reads its choice.
+		for (let i = 0; i < 10; i++) expect(readChoice(CHOICE)).toBe('b')
+
+		expect(cookie).toHaveBeenCalledOnce()
+	})
+
+	it('reads a cookie that changes from outside in a later task', async () => {
+		expect(readChoice(CHOICE)).toBe('a')
+
+		// Another tab writes the cookie of the choice.
+		writeCookie(CHOICE.key, 'b')
+
+		await tick()
+
+		expect(readChoice(CHOICE)).toBe('b')
+	})
+
+	it('reads the value that writeChoice stores in the same task', () => {
+		writeCookie(CHOICE.key, 'a')
+
+		expect(readChoice(CHOICE)).toBe('a')
+
+		writeChoice(CHOICE, 'b')
+
+		expect(readChoice(CHOICE)).toBe('b')
+	})
+
+	it('reads the cookie that restoreChoiceCookie gives back in the same task', () => {
+		localStorage.setItem(CHOICE.key, 'b')
+
+		restoreChoiceCookie(CHOICE)
+
+		localStorage.removeItem(CHOICE.key)
+
+		expect(readChoice(CHOICE)).toBe('b')
+	})
+})

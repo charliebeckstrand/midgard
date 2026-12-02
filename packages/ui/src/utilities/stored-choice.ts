@@ -1,5 +1,6 @@
 import { readCookie, writeCookie } from '../core/cookie.ts'
 import { createEmitter } from './emitter.ts'
+import { getOrCompute } from './get-or-compute.ts'
 
 /**
  * One stored choice of the reader: its key, the values it can hold, and the
@@ -29,6 +30,15 @@ const memory = new Map<string, string>()
 
 const choiceChange = createEmitter()
 
+// The cookie of each choice that a read got since the last microtask
+// checkpoint. Each subscriber reads its choice in each render. A read of
+// `document.cookie` is slow, so one render pass would read and parse the
+// cookies many times. The copy goes at the next checkpoint, at the latest when
+// the task ends, so a change from outside this task always applies.
+// `writeChoice` and `restoreChoiceCookie` remove the copy of the cookie that
+// they write.
+const mirrors = new Map<string, string | undefined>()
+
 // The value of `choice` in `localStorage`, or `undefined` when the value is
 // absent or is not one of the values of the choice.
 function readStored<T extends string>({ key, values }: StoredChoice<T>): T | undefined {
@@ -46,7 +56,9 @@ function readStored<T extends string>({ key, values }: StoredChoice<T>): T | und
 // The value of `choice` in its cookie, or `undefined` when the cookie holds no
 // value of the choice.
 function readMirror<T extends string>({ key, values }: StoredChoice<T>): T | undefined {
-	const raw = readCookie(key)
+	if (mirrors.size === 0) queueMicrotask(() => mirrors.clear())
+
+	const raw = getOrCompute(mirrors, key, readCookie)
 
 	return values.find((value) => value === raw)
 }
@@ -55,6 +67,10 @@ function readMirror<T extends string>({ key, values }: StoredChoice<T>): T | und
  * Reads the stored value of `choice`: the value in its cookie, else the value
  * in `localStorage`, else the fallback of the choice. A value that is not one
  * of the values of the choice does not count.
+ *
+ * A read keeps a copy of the cookie until the microtasks of the task run.
+ * Only {@link writeChoice} and {@link restoreChoiceCookie} change the copy
+ * before then.
  *
  * @internal
  */
@@ -93,6 +109,8 @@ export function writeChoice<T extends string>({ key }: StoredChoice<T>, value: T
 
 	writeCookie(key, value)
 
+	mirrors.delete(key)
+
 	choiceChange.emit()
 }
 
@@ -109,7 +127,11 @@ export function restoreChoiceCookie<T extends string>(choice: StoredChoice<T>) {
 
 	const stored = readStored(choice)
 
-	if (stored !== undefined) writeCookie(choice.key, stored)
+	if (stored === undefined) return
+
+	writeCookie(choice.key, stored)
+
+	mirrors.delete(choice.key)
 }
 
 /**
