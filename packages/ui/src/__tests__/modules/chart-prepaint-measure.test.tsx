@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
+import { ScatterChart } from '../../modules/chart/scatter-chart'
 import { SeatChart } from '../../modules/chart/seat-chart'
 import { act, getSlot, mockDomGeometry } from '../helpers'
 import { hydrateServerRender } from '../helpers/hydrate'
@@ -18,12 +19,26 @@ const DATA = [
 	{ x: 'Q3', y: 65 },
 ]
 
-/** A chart of each prepaint: the fitted steps of a cartesian chart, and the scaled seats. */
+/**
+ * A chart of each prepaint: the fitted steps of a cartesian chart and of a
+ * point chart, and the scaled seats.
+ */
 const CHARTS = {
 	bar: (
 		<BarChart
 			aria-label="Values by quarter"
 			data={DATA}
+			series={[{ xKey: 'x', yKey: 'y', yName: 'Value' }]}
+		/>
+	),
+	scatter: (
+		<ScatterChart
+			aria-label="Values by count"
+			data={[
+				{ x: 1, y: 40 },
+				{ x: 2, y: 80 },
+				{ x: 3, y: 65 },
+			]}
 			series={[{ xKey: 'x', yKey: 'y', yName: 'Value' }]}
 		/>
 	),

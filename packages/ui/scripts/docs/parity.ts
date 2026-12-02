@@ -48,7 +48,7 @@ import { rootDensityClasses } from '../../src/core/density/steps.ts'
 import { DENSITY, THEME } from '../../src/providers/appearance/appearance-storage.ts'
 import { type DensityLevel, levelToStep } from '../../src/providers/density/context.ts'
 import { prerenderedPages } from './build.ts'
-import { HYDRATED, STILL, STYLED } from './probes.ts'
+import { CONTENT_HYDRATED, HYDRATED, STILL, STYLED } from './probes.ts'
 import { serveDocs } from './server.ts'
 
 /** One run of the docs app: a theme, a stored density level, and a viewport width. */
@@ -234,6 +234,8 @@ async function readPage(page: Page, origin: string, route: string, full: boolean
 	await page.waitForFunction(HYDRATED, null, { timeout: PAGE_TIMEOUT })
 
 	await page.waitForFunction(STYLED, null, { timeout: PAGE_TIMEOUT })
+
+	await page.waitForFunction(CONTENT_HYDRATED, null, { timeout: PAGE_TIMEOUT })
 
 	await page.waitForLoadState('networkidle', { timeout: PAGE_TIMEOUT })
 

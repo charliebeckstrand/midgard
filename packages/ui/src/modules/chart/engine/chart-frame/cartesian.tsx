@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactElement, type ReactNode, useState } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import type { AccessibleName } from '../../../../types/accessible-name'
 import { once } from '../../../../utilities/once'
 import { resolveOption } from '../../../../utilities/resolve-option'
@@ -31,8 +31,7 @@ import {
 	type Vec,
 } from '../chart-orientation'
 import { cartesianScene } from '../chart-prepaint/cartesian'
-import { prepaintSteps } from '../chart-prepaint/engine'
-import { ChartPrepaint, type ScenePart } from '../chart-prepaint/prepaint'
+import { HeldPrepaint, type ScenePart } from '../chart-prepaint/prepaint'
 import {
 	type ChartReferenceLine,
 	isCallout,
@@ -55,7 +54,7 @@ import {
 } from '../chart-value-labels'
 import { type ChartTarget, markTarget, targetMark } from '../context'
 import type { CartesianChartProps } from '../types'
-import type { CartesianChart, CartesianPrepaint } from '../use-chart-cartesian'
+import type { CartesianChart } from '../use-chart-cartesian'
 import { cartesianFocus } from '../use-chart-keyboard'
 import type { ChartMarkAt, ChartTargetAt } from '../use-chart-pointer'
 import { ChartFrame, type ChartFrameProps, plotName } from './frame'
@@ -457,32 +456,6 @@ export function annotationFrame(
 }
 
 /**
- * The prepaint of a cartesian chart, built once for the mount: the steps of
- * its layout ({@link prepaintSteps}), each the chrome of the drawing and the
- * marks of the chart. The step search reads the layout at many widths, so a
- * render before the measure, such as the render of a legend toggle, does not
- * run it again. The server render and the hydration render each build it from
- * the same props, so the markup agrees.
- *
- * @internal
- */
-function HeldPrepaint({
-	chart,
-	source,
-	marks,
-}: {
-	chart: CartesianChart
-	source: CartesianPrepaint
-	marks: (drawing: CartesianDrawing) => ScenePart[] | null
-}) {
-	const [node] = useState(() => (
-		<ChartPrepaint steps={prepaintSteps(cartesianScene(source, marks))} texture={chart.tex} />
-	))
-
-	return node
-}
-
-/**
  * The frame and the layer stack that every cartesian chart (bar, line, area,
  * combo) shares. It is the {@link ChartFrame} wired to the resolved chart's
  * sizing, tier, cartesian legend, readout, and reference annotations. Inside
@@ -630,7 +603,9 @@ export function ChartCartesianFrame({
 		<ChartFrame
 			prepaint={
 				chart.prepaint &&
-				prepaint && <HeldPrepaint chart={chart} source={chart.prepaint} marks={prepaint} />
+				prepaint && (
+					<HeldPrepaint source={cartesianScene(chart.prepaint, prepaint)} texture={chart.tex} />
+				)
 			}
 			// The entry spreads all its props in, so the rest holds each prop the
 			// frame does not name. The frame takes the accessible name alone from it.
