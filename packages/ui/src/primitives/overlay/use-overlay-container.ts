@@ -16,5 +16,5 @@ import { useMountedBreakpointFrame } from '../breakpoint/context'
 export function useOverlayContainer(container: HTMLElement | null | undefined) {
 	const frame = useMountedBreakpointFrame()
 
-	return container ?? (frame?.viewport ? (frame.element ?? undefined) : undefined)
+	return container ?? (frame?.viewport ? (frame.element.get() ?? undefined) : undefined)
 }
