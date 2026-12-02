@@ -1266,10 +1266,13 @@ function ChartFigure({
 			// to fit (the box is law). The header bands above at its own height, so the
 			// plot fills what the ratio leaves under it. An auto-height parent ignores
 			// `max-h-full`, so the ratio governs as normal; `min-h-0` lets the clamp
-			// actually shrink it.
+			// actually shrink it. The ratio is also the flex basis (`grow`): a root
+			// that its parent makes taller than the ratio, such as a root with
+			// `flex-1` in a column of definite height, gives the figure that room.
+			// A root of auto height has no free room, so the figure keeps the ratio.
 			className={cn(
 				'flex min-h-0 flex-col gap-3',
-				aspect !== undefined && 'max-h-full',
+				aspect !== undefined && 'max-h-full grow',
 				containerFill && 'h-full flex-1',
 			)}
 			style={aspect === undefined ? undefined : { aspectRatio: aspect }}

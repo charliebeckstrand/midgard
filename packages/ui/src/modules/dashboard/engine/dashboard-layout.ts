@@ -318,23 +318,25 @@ export function gridArea(cell: DashboardCell): string {
 /** The paint of a tile in the re-pack, as CSS properties. */
 export type DashboardShelfPaint = {
 	gridArea: string
-	height: string
-	alignSelf: 'start' | 'stretch'
+	minHeight: string
+	contain: 'size' | 'none'
 }
 
 /**
  * The paint of `cell` in the re-pack, where `y` is the index of the shelf. Each
  * shelf is one grid row of auto height, so the tallest tile of a shelf sets its
- * height. A tile with a fixed shape takes the height of its row span, from the
- * row unit that the canvas publishes as `--dashboard-row`. A tile that fits its
- * content (`fit`) takes the height of its content, and it stretches to the
- * height of its shelf.
+ * height, and each tile stretches to the height of its shelf. A tile with a fixed
+ * shape takes at least the height of its row span, from the row unit that the
+ * canvas publishes as `--dashboard-row`. Its content gives the shelf no height
+ * (`contain: size`), so content that is taller than the tile scrolls in the tile
+ * and does not make the shelf taller. A tile that fits its content (`fit`) takes
+ * at least the height of its content.
  */
 export function shelfPaint(cell: DashboardCell, fit: boolean): DashboardShelfPaint {
 	return {
 		gridArea: `${cell.y + 1} / ${cell.x + 1} / auto / span ${cell.w}`,
-		height: fit ? 'auto' : `calc(var(--dashboard-row) * ${cell.h})`,
-		alignSelf: fit ? 'stretch' : 'start',
+		minHeight: fit ? 'auto' : `calc(var(--dashboard-row) * ${cell.h})`,
+		contain: fit ? 'none' : 'size',
 	}
 }
 

@@ -134,6 +134,59 @@ describe('chart height cap (real browser)', () => {
 		})
 	}
 
+	it('fills a taller column when the chart grows in it (flex-1)', async () => {
+		const chart = () => (
+			<BarChart aria-label="Revenue" data={MONTHS} series={REVENUE} className="flex-1" />
+		)
+
+		const natural = await preferred(chart())
+
+		const height = Math.round(natural * 2)
+
+		const { container } = renderUI(
+			<div
+				data-testid="column"
+				style={{ display: 'flex', flexDirection: 'column', width: 600, height }}
+			>
+				{chart()}
+			</div>,
+		)
+
+		const column = present(container.querySelector<HTMLElement>('[data-testid="column"]'), 'column')
+
+		const root = getSlot(column, 'chart')
+
+		// The drawing takes the room that the root grows into, not only the ratio.
+		await expect.poll(() => drawingHeight(root)).toBeGreaterThan(natural + PIXEL)
+
+		expect(root.getBoundingClientRect().height).toBeNear(height, PIXEL)
+
+		expect(column.scrollHeight).toBeLessThanOrEqual(column.clientHeight + PIXEL)
+	})
+
+	it('keeps the preference of a chart that grows in a column of auto height', async () => {
+		const chart = () => (
+			<BarChart aria-label="Revenue" data={MONTHS} series={REVENUE} className="flex-1" />
+		)
+
+		const natural = await preferred(chart())
+
+		const { container } = renderUI(
+			<div data-testid="column" style={{ display: 'flex', flexDirection: 'column', width: 600 }}>
+				{chart()}
+			</div>,
+		)
+
+		const root = getSlot(
+			present(container.querySelector<HTMLElement>('[data-testid="column"]'), 'column'),
+			'chart',
+		)
+
+		await drawingHeight(root)
+
+		expect(root.getBoundingClientRect().height).toBeNear(natural, PIXEL)
+	})
+
 	it('keeps the preference of each chart in a flex column that scrolls', async () => {
 		const chart = () => <BarChart aria-label="Revenue" data={MONTHS} series={REVENUE} />
 

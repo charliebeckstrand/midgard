@@ -92,11 +92,11 @@ export function ProductMixActions() {
 
 // A stat tile takes the height of its content on a narrow board (`fitContent`).
 // The trend is a wide chart under the value. Its ratio gives its height from
-// the width of the tile, and a tile of fixed height caps it. Thus the same markup
-// fills a tile of fixed height and sets the height of a tile in the flow. The
-// chart shrinks (`min-h-0`) to take the room that the value leaves in a tile of
-// fixed height.
-const stat = { root: 'size-full', ratio: '3/1', trend: 'min-h-0' } as const
+// the width of the tile in the flow. In a tile of fixed height, the chart takes
+// the room that the value leaves: it grows into it (`flex-1`) or shrinks into it
+// (`min-h-0`). Thus the same markup fills a tile of fixed height and sets the
+// height of a tile in the flow.
+const stat = { root: 'size-full', ratio: '3/1', trend: 'min-h-0 flex-1' } as const
 
 export function Units() {
 	const { formatNumber } = useIntl()

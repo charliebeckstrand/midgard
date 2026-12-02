@@ -275,7 +275,10 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * shorter caps the chart: the chart stays in the box, and the drawing takes
 	 * the capped height. The header and the legend keep the layout of the
 	 * preferred height, so the cap does not change them. A taller parent, or a
-	 * parent of auto height, leaves the preferred height. Thus a chart in a box that narrows also gets shorter. Use
+	 * parent of auto height, leaves the preferred height. Thus a chart in a box that narrows also gets shorter.
+	 * A chart that grows in a flex column of definite height, such as a chart with
+	 * `flex-1`, takes the room that the column gives it, and the drawing fills it.
+	 * In a column of auto height, the ratio still gives its height. Use
 	 * a ratio, not `false`, for a chart in a box of fixed height, such as a
 	 * dashboard tile.
 	 *

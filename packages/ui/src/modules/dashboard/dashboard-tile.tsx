@@ -146,9 +146,9 @@ export type DashboardTileProps = {
 	 * @remarks
 	 * Write the widget so that it fits a box of fixed height and a box of auto
 	 * height with the same markup. An example is a stat over a trend chart in a
-	 * column, with `aspectRatio="3/1"` and `min-h-0` on the chart. In the flow,
-	 * the chart takes the height that its ratio gives its width. In a tile of
-	 * fixed height, it shrinks into the room that the stat leaves. A widget that
+	 * column, with `aspectRatio="3/1"` and `flex-1 min-h-0` on the chart. In the
+	 * flow, the chart takes the height that its ratio gives its width. In a tile of
+	 * fixed height, it fills the room that the stat leaves. A widget that
 	 * claims the height of its content with `useContentHeightClaim` gets the
 	 * same height, but only after hydration.
 	 * @defaultValue false
@@ -268,10 +268,11 @@ export type DashboardTileProps = {
  * and the content box caps it. Thus a chart gets shorter when the tile narrows,
  * and it never scrolls in a tile of fixed height. In the re-pack, a tile with
  * `fitContent` takes the height that the ratio gives the chart. Give a small
- * trend, such as the chart of a KPI, a wide ratio of its own.
+ * trend, such as the chart of a KPI, a wide ratio of its own. A chart with
+ * `flex-1` in a column also grows into the room that a taller tile gives it.
  *
  * In the re-pack of a narrow board, a tile with `fitContent` takes the height of
- * its content. A widget can also claim the height of its content with
+ * its content, and the other tiles of its shelf stretch to the same height. A widget can also claim the height of its content with
  * `useContentHeightClaim` (`ui/primitives/content`). A `Grid` with
  * `maxHeight="fill"` claims it, and shows pages of 10 rows. Either way, the
  * page has no scroll region inside a scroll region.
