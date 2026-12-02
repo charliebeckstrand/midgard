@@ -11,7 +11,6 @@ import { restoreTestState } from '../../helpers/restore-test-state'
 import '../../setup/aria'
 import '../../setup/geometry'
 import { pageState } from './forensics'
-import '../../../fonts/google-sans-flex-latin.js'
 import './tailwind.css'
 import { settleViewport } from './viewport'
 
@@ -55,8 +54,7 @@ declare module 'vitest/browser' {
 
 configure({ asyncUtilTimeout: inject('asyncUtilTimeout') })
 
-// `tailwind.css` gives the fonts of ui (`src/fonts/fonts.css`), and the script
-// of `pnpm fonts` adds the latin face of the sans family. The browser loads a
+// `tailwind.css` gives the fonts of ui (`src/fonts/fonts.css`). The browser loads a
 // font face only when text first needs it, and then it swaps the font in. A
 // case that reads a text box at that moment reads the fallback face, and a
 // later case reads the font. Each file thus loads the sans and the mono font

@@ -14,16 +14,15 @@ import { readChoice, subscribeChoices } from '../../utilities/stored-choice'
 import { levelToStep } from '../density/context'
 import { DARK_SCHEME, DENSITY, MOTION, SIDEBAR, SURFACES, THEME } from './appearance-storage'
 import { AppearanceContext } from './context'
-import { FontScript } from './font-script'
+import { preloadFont } from './font-preload'
 
 /** Props for {@link AppearanceProvider}: the `children` that take the appearance, and the font switch. */
 export type AppearanceProviderProps = {
 	children: ReactNode
 	/**
-	 * Whether the provider loads the latin face of the ui font
-	 * ({@link FontScript}). Give `false` when the app paints its text in a
-	 * font of its own: the provider then renders no script and no `preload`
-	 * link.
+	 * Whether the provider preloads the latin face of the ui font
+	 * ({@link preloadFont}). Give `false` when the app paints its text in a
+	 * font of its own: the provider then renders no `preload` link.
 	 *
 	 * @defaultValue true
 	 */
@@ -75,11 +74,11 @@ export type AppearanceProviderProps = {
  * at hydration. A light theme adds the `light` class, so a `dark` variant can
  * follow the OS while the root has no theme class.
  *
- * It renders the script of the latin face of the font before its children
- * ({@link FontScript}), so latin text paints in the font from the first paint.
- * In the server render, it also puts a `preload` link for that script in the
- * head. With `font={false}`, it renders no script and no link.
- * Render it above all text of the page, as the root layout of an app does.
+ * In the server render, it puts a `preload` link for the latin face of the
+ * font at the start of the head ({@link preloadFont}), so latin text paints
+ * in the font as soon as the file loads. With `font={false}`, it renders no
+ * link. Render it above all text of the page, as the root layout of an app
+ * does.
  *
  * @remarks The server render uses the defaults (`'system'`, `'snug'`,
  * `'system'`, `'locked'`, and `'solid'`) for the values of the context. The
@@ -198,13 +197,12 @@ export function AppearanceProvider({ children, font = true }: AppearanceProvider
 		],
 	)
 
+	if (font) preloadFont()
+
 	return (
 		<AppearanceContext value={value}>
 			<ReducedMotionContext value={motion === 'reduced'}>
-				<GlassSurfacesContext value={surfaces === 'glass'}>
-					{font ? <FontScript /> : null}
-					{children}
-				</GlassSurfacesContext>
+				<GlassSurfacesContext value={surfaces === 'glass'}>{children}</GlassSurfacesContext>
 			</ReducedMotionContext>
 		</AppearanceContext>
 	)

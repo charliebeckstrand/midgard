@@ -32,9 +32,8 @@ const JPEG_QUALITY = 0.95
 
 /**
  * The latin face of the ui font. The bundler of the app copies the file and
- * gives its URL. The face of the page comes from the bytes in
- * `google-sans-flex-latin.js`, and a page cannot read the bytes of a face back.
- * The raster thus loads the same subset from this file.
+ * gives its URL. A page cannot read the bytes of a face back, so the raster
+ * loads the file of the face of the page (`fonts.css`) again.
  *
  * @internal
  */

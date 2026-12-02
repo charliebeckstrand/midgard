@@ -23,10 +23,9 @@
  * `src/fonts/OFL.txt` holds the copyright notices and the full license next
  * to the font files. A new family adds its notice to that file.
  *
- * The script also writes `src/fonts/google-sans-flex-latin.js`, which adds the
- * face of the `latin` subset from its bytes. `AppearanceProvider` loads it
- * before the first paint (see {@link fontScript}). The stylesheet has no face
- * for the `latin` subset, so the script is the one source of that face.
+ * `AppearanceProvider` preloads the file of the `latin` subset of the sans
+ * family ({@link FIRST_SUBSET}) at a high priority, because most text of a
+ * page is latin.
  *
  * Capsize reads the metrics of a font: the ascent, the descent, the line
  * gap, and the average width of the letters by their frequency in text. It
@@ -38,16 +37,17 @@
  * devices.
  *
  * The faces of the sans family use `font-display: block`. Text does not paint
- * until the font loads, for a maximum of 3 seconds. The `latin` subset is
- * ready before the first paint, so latin text does not wait. Safari does not
- * apply the ascent, descent, and line gap overrides, and it applies only
- * `size-adjust`. With `swap`, an iPhone thus paints text in Arial for a short
- * time before the font loads.
+ * until the font loads, for a maximum of 3 seconds. The layout paints before
+ * the font loads, and the text paints when its subset loads. Thus the text
+ * never paints in a fallback face before the font, unless the load takes more
+ * than 3 seconds. Safari does not apply the ascent, descent, and line gap
+ * overrides, and it applies only `size-adjust`. With `swap`, an iPhone thus
+ * paints text in Arial for a short time before the font loads.
  *
- * The faces of the mono family use `font-display: swap`. No script adds a
- * mono face before the first paint, because most pages have no mono text.
- * Code thus paints at once in the fallback face, and the swap to the font
- * moves little, because the fallback face has the metrics of the font.
+ * The faces of the mono family use `font-display: swap`. No mono face has a
+ * preload, because most pages have no mono text. Code thus paints at once in
+ * the fallback face, and the swap to the font moves little, because the
+ * fallback face has the metrics of the font.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -140,11 +140,8 @@ const OUTPUT_DIR = new URL('../../src/fonts/', import.meta.url)
 /** The path of the stylesheet that {@link fontsCss} gives. */
 export const FONTS_CSS = fileURLToPath(new URL('fonts.css', OUTPUT_DIR))
 
-/** The subset of the sans family that {@link fontScript} adds before the first paint. */
-const FIRST_SUBSET = 'latin'
-
-/** The path of the script that {@link fontScript} gives. */
-export const FONT_SCRIPT = fileURLToPath(new URL(`${SANS.name}-${FIRST_SUBSET}.js`, OUTPUT_DIR))
+/** The subset of the sans family that `AppearanceProvider` preloads. */
+export const FIRST_SUBSET = 'latin'
 
 /**
  * The layout features that the subsets keep. A browser applies the first
@@ -339,18 +336,15 @@ async function familyCss(family: FontFamily) {
 		fontFaceFormat: 'styleObject',
 	})
 
-	// The script of the latin face of the sans family is the one source of that face.
-	const faces = subsets
-		.filter(({ name }) => family !== SANS || name !== FIRST_SUBSET)
-		.map((subset) =>
-			block('@font-face', {
-				'font-family': `'${metrics.familyName}'`,
-				'font-weight': fontWeight(family),
-				'font-display': family.display,
-				src: `url('./${subset.file}') format('woff2-variations')`,
-				'unicode-range': unicodeRange(subset.codePoints),
-			}),
-		)
+	const faces = subsets.map((subset) =>
+		block('@font-face', {
+			'font-family': `'${metrics.familyName}'`,
+			'font-weight': fontWeight(family),
+			'font-display': family.display,
+			src: `url('./${subset.file}') format('woff2-variations')`,
+			'unicode-range': unicodeRange(subset.codePoints),
+		}),
+	)
 
 	const fallbacks = fontFaces.map(({ '@font-face': face }) =>
 		block('@font-face', {
@@ -371,64 +365,10 @@ async function familyCss(family: FontFamily) {
 	}
 }
 
-/**
- * Returns the text of the script that adds the face of the `latin` subset. The
- * face has the weights and the `font-display` of the faces in the stylesheet.
- *
- * The faces use `font-display: block`, so text does not paint until its
- * subset loads. A page can paint before the font file loads, and that paint
- * then shows the layout with no text. The script holds the bytes of the
- * subset. A `FontFace` made from bytes is ready when the constructor returns,
- * so the face is ready before the next layout.
- *
- * The stylesheet has no face for the `latin` subset. WebKit, the engine of
- * each browser on an iPhone, uses a face of a stylesheet before a face from a
- * script with the same descriptors. It then downloads the file of the face of
- * the stylesheet, and it does not paint the text until that file loads.
- *
- * The script decodes the bytes with `Uint8Array.fromBase64`. In Chromium with
- * the CPU slowed 4 times, the decode takes 0.9 ms, and a loop over the text of
- * `atob` takes 5.5 ms. Chrome 140, Firefox 133, and Safari 18.2 have
- * `Uint8Array.fromBase64`, and the floor in `.browserslistrc` is lower. A
- * browser without it thus decodes with the loop.
- */
-export async function fontScript(): Promise<string> {
-	const subset = (await familySubsets(SANS)).find(({ name }) => name === FIRST_SUBSET)
-
-	if (!subset) throw new Error(`The source font of ${SANS.name} has no ${FIRST_SUBSET} subset.`)
-
-	const descriptors = {
-		weight: fontWeight(SANS),
-		display: SANS.display,
-		unicodeRange: unicodeRange(subset.codePoints),
-	}
-
-	const { familyName } = await fromFile(SANS.source)
-
-	const base64 = (await readFile(subset.path)).toString('base64')
-
-	return [
-		'/* Do not edit. `pnpm fonts` (`scripts/fonts/build.ts`) writes this file from the source font. */',
-		'(() => {',
-		`\tconst base64 = '${base64}'`,
-		'\tlet bytes = Uint8Array.fromBase64?.(base64)',
-		'\tif (!bytes) {',
-		'\t\tconst text = atob(base64)',
-		'\t\tbytes = new Uint8Array(text.length)',
-		'\t\tfor (let index = 0; index < text.length; index++) bytes[index] = text.charCodeAt(index)',
-		'\t}',
-		`\tdocument.fonts.add(new FontFace('${familyName}', bytes, ${JSON.stringify(descriptors)}))`,
-		'})()',
-		'',
-	].join('\n')
-}
-
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	for (const subset of await fontSubsets()) await writeFile(subset.path, await subsetBytes(subset))
 
 	await writeFile(FONTS_CSS, await fontsCss())
-
-	await writeFile(FONT_SCRIPT, await fontScript())
 
 	execFileSync('biome', ['format', '--write', FONTS_CSS], { stdio: 'inherit' })
 }

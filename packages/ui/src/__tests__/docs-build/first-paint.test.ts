@@ -16,13 +16,8 @@ const PAGES = ['/badge', '/modules/grid', '/structure/stack']
 /** Tabs in the middle and at the end of a tab row that overflows on a phone. */
 const TABS = ['/modules/grid/editing', '/modules/grid/virtualization']
 
-/**
- * The module scripts of the build. The script of the latin face of the font
- * (`google-sans-flex-latin`) is also in the assets, and it runs before the
- * first paint, so a page without the modules keeps it. Without the face, the
- * text paints in a fallback face of a different width.
- */
-const MODULE_SCRIPT = /\/assets\/(?!google-sans-flex-).+\.js$/
+/** The module scripts of the build. The fonts are not scripts, so a page without the modules keeps them. */
+const MODULE_SCRIPT = /\/assets\/.+\.js$/
 
 const origin = inject('docsOrigin')
 

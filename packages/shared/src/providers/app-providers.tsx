@@ -32,7 +32,7 @@ type AppProvidersProps = {
  * App-wide client providers: `AppearanceProvider`, `UIProvider` wired to
  * Next's `Link`, `LocaleProvider`, and one `QueryClient` for the whole app.
  * The root layout renders it as the content of `<body>`. `AppearanceProvider`
- * is the outermost provider, so its font script comes before all text, and
+ * is the outermost provider, so its font preload comes before all text, and
  * the dialogs and toasts of `UIProvider` read the Motion setting.
  *
  * The apps render in `en`. The text of each app is English, so the reader

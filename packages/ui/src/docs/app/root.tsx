@@ -37,9 +37,9 @@ import { useNavigationScroll } from './use-navigation-scroll.ts'
 
 /**
  * The document of each page. The appearance provider is here, so each
- * prerendered file has the script of the latin face before its content. The
+ * prerendered file has the preload of the latin face in its head. The
  * fallback for a path with no page renders no route, so a provider in a route
- * would leave that file with no latin face. The root element has the
+ * would leave that file with no preload. The root element has the
  * language of the locale that the page renders in. The docs server writes the
  * stored settings of the reader on the root element of each page
  * (`scripts/docs/server.ts`), so its classes differ from the markup of React.
