@@ -9,10 +9,13 @@ import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { AreaChart } from '../../modules/chart/area-chart'
 import { BarChart } from '../../modules/chart/bar-chart'
+import { BubbleChart } from '../../modules/chart/bubble-chart'
 import { ComboChart } from '../../modules/chart/combo-chart'
 import { DonutChart } from '../../modules/chart/donut-chart'
+import { MAX_PREPAINT_DISCS } from '../../modules/chart/engine/chart-prepaint/scatter'
 import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
+import { ScatterChart } from '../../modules/chart/scatter-chart'
 import { attach, frames, getSlot } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 import { screenshotPixels } from './helpers/screenshot-pixels'
@@ -173,6 +176,48 @@ const CALLOUT = (
 	/>
 )
 
+/** The points of a scatter: two measures and a size, spread over both axes. */
+const POINTS = Array.from({ length: 24 }, (_, index) => ({
+	x: 2 + index * 3.7,
+	y: 40 + ((index * 37) % 23) * 9,
+	z: 1 + ((index * 11) % 7) * 6,
+	w: 30 + ((index * 17) % 19) * 7,
+}))
+
+const PLAIN = [
+	{ xKey: 'x' as const, yKey: 'y' as const, yName: 'Y' },
+	{ xKey: 'x' as const, yKey: 'w' as const, yName: 'W' },
+]
+
+/**
+ * The point charts. A bubble takes its largest diameter from the box, so its
+ * radius follows the size of the box. A log axis and an axis title move the
+ * plot and the ticks.
+ */
+const POINT_CHARTS: Record<string, ReactElement> = {
+	scatter: <ScatterChart aria-label="Scatter" data={POINTS} series={PLAIN} />,
+	bubble: (
+		<BubbleChart
+			aria-label="Bubbles"
+			data={POINTS}
+			series={[{ xKey: 'x', yKey: 'y', yName: 'Y', sizeKey: 'z' }]}
+		/>
+	),
+	'animated scatter': <ScatterChart aria-label="Animated" data={POINTS} series={PLAIN} animate />,
+	'titled log scatter': (
+		<ScatterChart
+			aria-label="Log"
+			data={POINTS}
+			series={PLAIN}
+			axes={{ x: { scale: 'log', title: 'Distance' }, y: { title: 'Dwell' } }}
+		/>
+	),
+}
+
+/** A cloud of `count` discs. */
+const cloud = (count: number) =>
+	Array.from({ length: count }, (_, index) => ({ x: index, y: (index * 37) % 101 }))
+
 /** The channel at `index` of `data`, or 0 past its end. */
 function channel(data: Uint8ClampedArray, index: number): number {
 	return data[index] ?? 0
@@ -265,7 +310,7 @@ async function drawings(chart: ReactElement, width: number, signal: AbortSignal)
 
 describe('chart prepaint (real browser)', () => {
 	it.for([
-		...Object.entries(CHARTS).flatMap(([name, chart]) =>
+		...Object.entries({ ...CHARTS, ...POINT_CHARTS }).flatMap(([name, chart]) =>
 			WIDTHS.map((width) => ({ name, chart, width })),
 		),
 		// The spark tier draws no callout, so its layout keeps no room for one. A
@@ -342,5 +387,16 @@ describe('chart prepaint (real browser)', () => {
 		)
 
 		expect(container.querySelector('[data-slot=chart-prepaint]')).toBeNull()
+	})
+
+	it.for([
+		{ count: MAX_PREPAINT_DISCS, prepaints: true },
+		{ count: MAX_PREPAINT_DISCS + 1, prepaints: false },
+	])('prepaints a scatter of $count discs: $prepaints', ({ count, prepaints }) => {
+		const container = serverMarkup(
+			<ScatterChart aria-label="Cloud" data={cloud(count)} series={[{ xKey: 'x', yKey: 'y' }]} />,
+		)
+
+		expect(container.querySelector('[data-slot=chart-prepaint]') !== null).toBe(prepaints)
 	})
 })

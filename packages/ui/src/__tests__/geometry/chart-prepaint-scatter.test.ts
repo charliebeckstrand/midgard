@@ -1,0 +1,74 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { lengthAt, prepaintSteps } from '../../modules/chart/engine/chart-prepaint/engine'
+import { scatterScene } from '../../modules/chart/engine/chart-prepaint/scatter'
+import { chartPolicy } from '../../modules/chart/engine/chart-tier'
+import {
+	scatterDrawing,
+	scatterMetas,
+} from '../../modules/chart/scatter-chart/scatter-chart-layout'
+
+/**
+ * The error of a fitted coordinate, in px. The fit gives each coordinate to the
+ * tolerance of the step search, so a larger error is a decision that the steps
+ * do not name.
+ */
+const FIT_ERROR = 0.05
+
+/** The height of the box at a width: a 16:9 ratio, as a scatter takes by default. */
+const heightAt = (width: number) => (width * 9) / 16
+
+const DATA = [
+	{ x: 1, y: 4, z: 1 },
+	{ x: 3, y: 9, z: 8 },
+	{ x: 6, y: 2, z: 30 },
+	{ x: 9, y: 7, z: 100 },
+]
+
+const source = {
+	visible: scatterMetas(DATA, [{ xKey: 'x', yKey: 'y', sizeKey: 'z' }]),
+	draw: true,
+	axes: {},
+	formatValue: undefined,
+	locale: 'en-US',
+}
+
+/** The drawing of the bubbles at a box, with the policy of a box of that size. */
+const drawingAt = (width: number, height: number) =>
+	scatterDrawing(source, { width, height, policy: chartPolicy(width, heightAt(width)) })
+
+describe('scatterScene', () => {
+	it('fits the center and the radius of each bubble at each width of its step', () => {
+		const steps = prepaintSteps(scatterScene({ heightAt, drawingAt }))
+
+		expect(steps.length).toBeGreaterThan(1)
+
+		// The largest bubble grows with the box, so the fit must carry the radius.
+		const largest = (width: number) =>
+			Math.max(...(drawingAt(width, heightAt(width)).series[0]?.marks ?? []).map((mark) => mark.r))
+
+		expect(largest(2400)).toBeGreaterThan(largest(640))
+
+		for (const width of [120, 260, 400, 640, 900, 1400, 2400]) {
+			const step = steps.findLast((entry) => entry.from <= width)
+
+			const fitted = step?.scene?.flatMap((part) => (part.kind === 'disc' ? [part] : [])) ?? []
+
+			const marks = drawingAt(width, heightAt(width)).series[0]?.marks ?? []
+
+			expect(fitted).toHaveLength(marks.length)
+
+			fitted.forEach((part, index) => {
+				const mark = marks[index]
+
+				const at = (name: 'cx' | 'cy' | 'r') => lengthAt(part.at[name], width, heightAt(width))
+
+				expect(at('cx')).toBeNear(mark?.x ?? Number.NaN, FIT_ERROR)
+
+				expect(at('cy')).toBeNear(mark?.y ?? Number.NaN, FIT_ERROR)
+
+				expect(at('r')).toBeNear(mark?.r ?? Number.NaN, FIT_ERROR)
+			})
+		}
+	})
+})

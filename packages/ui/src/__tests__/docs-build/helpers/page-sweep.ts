@@ -1,7 +1,7 @@
 import type { BrowserContextOptions, Page } from 'playwright'
 import { inject, type TestContext } from 'vitest'
 import { prerenderedPages } from '../../../../scripts/docs/build'
-import { HYDRATED, STYLED } from '../../../../scripts/docs/probes'
+import { CONTENT_HYDRATED, HYDRATED, STYLED } from '../../../../scripts/docs/probes'
 import type { OpenTab } from './chromium'
 
 /**
@@ -38,8 +38,8 @@ export async function openBuildTab(
 }
 
 /**
- * Goes to the page at `route` of the build, and waits until it hydrates, its
- * full stylesheet loads, and its loads end.
+ * Goes to the page at `route` of the build, and waits until its content
+ * hydrates, its full stylesheet loads, and its loads end.
  */
 export async function loadBuildPage(tab: Page, route: string): Promise<void> {
 	await tab.goto(`${inject('docsOrigin')}${route}`)
@@ -47,6 +47,8 @@ export async function loadBuildPage(tab: Page, route: string): Promise<void> {
 	await tab.waitForFunction(HYDRATED)
 
 	await tab.waitForFunction(STYLED)
+
+	await tab.waitForFunction(CONTENT_HYDRATED)
 
 	await tab.waitForLoadState('networkidle')
 }

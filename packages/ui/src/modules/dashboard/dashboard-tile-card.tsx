@@ -1,10 +1,10 @@
 'use client'
 
-import { memo, type ReactNode } from 'react'
+import { memo, type ReactNode, useState } from 'react'
 import { Card } from '../../components/card'
 import { dataAttr } from '../../core/data-attr'
 import type { ContentHeightHost } from '../../primitives/content/context'
-import { HeaderActions, HeaderActionsSlot } from '../../primitives/header'
+import { HeaderActions } from '../../primitives/header'
 import { useIntl } from '../../primitives/intl/context'
 import type { Mount } from '../../primitives/mount'
 import { SortableGrip } from '../../primitives/sortable/sortable-grip'
@@ -37,8 +37,8 @@ export type DashboardTileCardProps = {
 	hint?: ReactNode
 	/** The app controls in the header row, after the title. */
 	actions?: ReactNode
-	/** What the slot of the widget shows until the widget puts its controls in it. */
-	headerActionsFallback?: ReactNode
+	/** The controls of the widget that the header row draws, such as a `ChartHeaderActions`. */
+	widgetActions?: ReactNode
 	/** Whether the tile draws a header row. */
 	hasHeader: boolean
 	/** Whether the gestures of the board are live. */
@@ -89,7 +89,7 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 	description,
 	hint,
 	actions,
-	headerActionsFallback,
+	widgetActions,
 	hasHeader,
 	editable,
 	movable,
@@ -159,21 +159,34 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 		)
 	)
 
-	// The header row holds a slot where the widget puts its own controls, such as
-	// the touch menu button of a chart. Edit mode shows the edit controls there
-	// instead, so the widget then has no slot. One value renders the slot and
-	// tells the widget about it, so the two cannot disagree.
-	const slotted = hasHeader && !editable
+	// The controls of the widget are an app part in the chrome, so a throw hides
+	// them. The quiet guard keeps them hidden for the mount, and so does this flag.
+	const [widgetFailed, setWidgetFailed] = useState(false)
 
-	// The fallback reads the scope of the tile, as the widget does, so it can draw
-	// the controls from the same data. It is an app part in the chrome, so a throw
-	// hides only the fallback.
-	const fallbackActions = hasContent(headerActionsFallback) && (
-		<DashboardTileContext value={id}>
-			<DashboardTileGuard label={label} onError={onError}>
-				{headerActionsFallback}
-			</DashboardTileGuard>
-		</DashboardTileContext>
+	const handleWidgetError = (error: unknown) => {
+		setWidgetFailed(true)
+
+		onError(error)
+	}
+
+	// The header row draws the controls of the widget, such as the View data
+	// button of a chart, when the app names them. Edit mode shows the edit
+	// controls there instead. One value renders the controls and tells the
+	// widget about them, so the widget draws no copy of its own and the two
+	// cannot disagree. A widget that the app names no controls for keeps its own.
+	// When the controls fail, the widget draws its own controls again.
+	const slotted = hasHeader && !editable && !widgetFailed && hasContent(widgetActions)
+
+	// The controls read the scope of the tile, as the widget does, so they draw
+	// from the same data.
+	const widgetControls = slotted && (
+		<span data-slot="dashboard-tile-widget-actions" className="contents">
+			<DashboardTileContext value={id}>
+				<DashboardTileGuard label={label} onError={handleWidgetError}>
+					{widgetActions}
+				</DashboardTileGuard>
+			</DashboardTileContext>
+		</span>
 	)
 
 	return (
@@ -197,7 +210,7 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 						hint={hint}
 						actions={actions}
 						clear={<DashboardTileClear id={id} label={label} onClear={onClear} />}
-						widget={slotted ? <HeaderActionsSlot>{fallbackActions}</HeaderActionsSlot> : null}
+						widget={widgetControls}
 						handle={handle}
 						shell={shell}
 						editing={editable}

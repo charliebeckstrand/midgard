@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	BarChart,
 	type ChartContextMenuTarget,
+	ChartHeaderActions,
+	type ChartHeaderActionsProps,
 	ChoroplethChart,
 	type ChoroplethChartSeries,
 	HeatmapChart,
@@ -11,8 +12,19 @@ import {
 } from '../../modules/chart'
 import { readoutToCsv } from '../../modules/chart/engine/chart-export'
 import { Dashboard, DashboardTile } from '../../modules/dashboard'
-import { HeaderActions, HeaderActionsSlot } from '../../primitives/header'
-import { bySlot, fireEvent, getSlot, noop, present, renderUI, screen, waitFor } from '../helpers'
+import { HeaderActions } from '../../primitives/header'
+import {
+	attach,
+	bySlot,
+	fireEvent,
+	getSlot,
+	noop,
+	present,
+	renderUI,
+	screen,
+	waitFor,
+	within,
+} from '../helpers'
 import { axisLabels } from '../helpers/axis-labels'
 import { hydrateServerRender, serverMarkup } from '../helpers/hydrate'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
@@ -62,13 +74,15 @@ function clickMenuButton(container: HTMLElement): void {
 	)
 }
 
-/** A box with a header row, as a dashboard tile gives. A widget in the box puts its controls in the slot of the row. */
-function Box({ children }: { children: ReactNode }) {
+/** A box with a header row, as a dashboard tile gives. The header row draws the buttons of the chart. */
+function Box({ chart }: { chart: ChartHeaderActionsProps['chart'] }) {
 	return (
-		<HeaderActions>
-			<HeaderActionsSlot />
+		<HeaderActions slotted>
+			<div data-slot="box-header">
+				<ChartHeaderActions chart={chart} />
+			</div>
 
-			<div data-slot="box-content">{children}</div>
+			<div data-slot="box-content">{chart}</div>
 		</HeaderActions>
 	)
 }
@@ -639,28 +653,30 @@ describe('Chart menu button', () => {
 
 	it('goes to the header actions of the box around the chart', () => {
 		const { container } = renderUI(
-			<Box>
-				<BarChart
-					title="Revenue"
-					aria-label="Revenue"
-					data={data}
-					contextMenu={BUTTON}
-					series={[...series]}
-				/>
-			</Box>,
+			<Box
+				chart={
+					<BarChart
+						title="Revenue"
+						aria-label="Revenue"
+						data={data}
+						contextMenu={BUTTON}
+						series={[...series]}
+					/>
+				}
+			/>,
 		)
 
-		const host = getSlot(container, 'header-actions')
+		const host = getSlot(container, 'box-header')
 
 		expect(bySlot(getSlot(container, 'box-content'), 'chart-menu-button')).toBeNull()
 
 		expect(bySlot(host, 'chart-menu-button')).not.toBeNull()
 	})
 
-	// The element of the slot comes after the mount. A box that says it renders
-	// its slot thus gets no copy of the button in the server render, and the
-	// button does not move from the chart to the header row at hydration.
-	it('puts no button in the chart in the server render of a box that renders its slot', () => {
+	// The header row draws the buttons from the props of the chart, so the server
+	// render has them there, and the chart draws no copy. Nothing moves at
+	// hydration.
+	it('puts the button in the header row of the server render, and none in the chart', () => {
 		const chart = (
 			<BarChart
 				title="Revenue"
@@ -671,34 +687,26 @@ describe('Chart menu button', () => {
 			/>
 		)
 
-		const slotted = (
-			<HeaderActions slotted>
-				<HeaderActionsSlot />
+		const markup = serverMarkup(<Box chart={chart} />)
 
-				<div data-slot="box-content">{chart}</div>
-			</HeaderActions>
-		)
+		expect(bySlot(getSlot(markup, 'box-content'), 'chart-menu-button')).toBeNull()
 
-		expect(bySlot(serverMarkup(slotted), 'chart-menu-button')).toBeNull()
+		expect(bySlot(getSlot(markup, 'box-header'), 'chart-menu-button')).not.toBeNull()
 
-		// A box with no slot, such as an expanded view, keeps the button in the chart.
-		expect(bySlot(serverMarkup(<Box>{chart}</Box>), 'chart-menu-button')).not.toBeNull()
-
-		const { container, onRecoverableError } = hydrateServerRender(slotted)
+		const { container, onRecoverableError } = hydrateServerRender(<Box chart={chart} />)
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
 		expect(bySlot(getSlot(container, 'box-content'), 'chart-menu-button')).toBeNull()
 
-		expect(bySlot(getSlot(container, 'header-actions'), 'chart-menu-button')).not.toBeNull()
+		expect(bySlot(getSlot(container, 'box-header'), 'chart-menu-button')).not.toBeNull()
 	})
 
-	// `slotted` holds the first paint only. A box that sets it but renders no
-	// slot thus keeps the button in the chart after the mount, both after
-	// hydration and after a render on the client.
-	it('keeps the button in the chart of a slotted box that renders no slot', () => {
-		const slotless = (
-			<HeaderActions slotted>
+	// A box that does not set `slotted`, such as an expanded view, draws no
+	// buttons in its header row, so the chart keeps its own.
+	it('keeps the button in the chart of a box that does not set slotted', () => {
+		const { container } = renderUI(
+			<HeaderActions>
 				<div data-slot="box-content">
 					<BarChart
 						title="Revenue"
@@ -708,58 +716,82 @@ describe('Chart menu button', () => {
 						series={[...series]}
 					/>
 				</div>
-			</HeaderActions>
+			</HeaderActions>,
 		)
-
-		const hydrated = hydrateServerRender(slotless)
-
-		expect(hydrated.onRecoverableError).not.toHaveBeenCalled()
-
-		expect(bySlot(getSlot(hydrated.container, 'box-content'), 'chart-menu-button')).not.toBeNull()
-
-		const { container } = renderUI(slotless)
 
 		expect(bySlot(getSlot(container, 'box-content'), 'chart-menu-button')).not.toBeNull()
 	})
 
-	// A dashboard tile renders its slot only in a header row outside edit mode. A
-	// tile that says it renders the slot when it does not would lose the button.
+	// A dashboard tile draws the buttons of its chart only in a header row at
+	// rest, and only when the app names them. Else the chart keeps its own.
 	it.each([
-		{ name: 'a tile with a header row', title: 'Revenue', editing: false, inHeader: true },
-		{ name: 'a tile in edit mode', title: 'Revenue', editing: true, inHeader: false },
-		{ name: 'a tile with no header row', title: undefined, editing: false, inHeader: false },
-	])('keeps the button of the chart in $name', ({ title, editing, inHeader }) => {
-		const { container } = renderUI(
-			<Dashboard
-				aria-label="Sales"
-				editing={editing}
-				layout={{ defaultValue: [{ id: 'a', x: 0, y: 0, w: 8, h: 10 }] }}
-			>
-				<DashboardTile id="a" title={title}>
-					<BarChart aria-label="Revenue" data={data} contextMenu={BUTTON} series={[...series]} />
-				</DashboardTile>
-			</Dashboard>,
-		)
+		{
+			name: 'a tile that names the buttons',
+			title: 'Revenue',
+			editing: false,
+			named: true,
+			inHeader: true,
+		},
+		{ name: 'a tile in edit mode', title: 'Revenue', editing: true, named: true, inHeader: false },
+		{
+			name: 'a tile with no header row',
+			title: undefined,
+			editing: false,
+			named: true,
+			inHeader: false,
+		},
+		{
+			name: 'a tile that names no buttons',
+			title: 'Revenue',
+			editing: false,
+			named: false,
+			inHeader: false,
+		},
+	])(
+		'puts the button of the chart in the right place for $name',
+		({ title, editing, named, inHeader }) => {
+			const chart = (
+				<BarChart aria-label="Revenue" data={data} contextMenu={BUTTON} series={[...series]} />
+			)
 
-		const button = getSlot(container, 'chart-menu-button')
+			const { container } = renderUI(
+				<Dashboard
+					aria-label="Sales"
+					editing={editing}
+					layout={{ defaultValue: [{ id: 'a', x: 0, y: 0, w: 8, h: 10 }] }}
+				>
+					<DashboardTile
+						id="a"
+						title={title}
+						widgetActions={named ? <ChartHeaderActions chart={chart} /> : undefined}
+					>
+						{chart}
+					</DashboardTile>
+				</Dashboard>,
+			)
 
-		expect(getSlot(container, 'chart').contains(button)).toBe(!inHeader)
-	})
+			const button = getSlot(container, 'chart-menu-button')
+
+			expect(getSlot(container, 'chart').contains(button)).toBe(!inHeader)
+		},
+	)
 
 	it('puts a View data button in the header row of a box, and marks its own fullscreen', () => {
 		const { container } = renderUI(
-			<Box>
-				<BarChart
-					title="Revenue"
-					aria-label="Revenue"
-					data={data}
-					contextMenu={BUTTON}
-					series={[...series]}
-				/>
-			</Box>,
+			<Box
+				chart={
+					<BarChart
+						title="Revenue"
+						aria-label="Revenue"
+						data={data}
+						contextMenu={BUTTON}
+						series={[...series]}
+					/>
+				}
+			/>,
 		)
 
-		const host = getSlot(container, 'header-actions')
+		const host = getSlot(container, 'box-header')
 
 		// The box hides its own expand control, because the chart menu has Fullscreen.
 		expect(getSlot(host, 'chart-header-actions')).toHaveAttribute('data-own-fullscreen')
@@ -785,9 +817,9 @@ describe('Chart menu button', () => {
 		untitled.unmount()
 
 		const boxed = renderUI(
-			<Box>
-				<BarChart title="Revenue" aria-label="Revenue" data={data} series={[...series]} />
-			</Box>,
+			<Box
+				chart={<BarChart title="Revenue" aria-label="Revenue" data={data} series={[...series]} />}
+			/>,
 		)
 
 		expect(bySlot(boxed.container, 'chart-menu-button')).toBeNull()
@@ -795,12 +827,12 @@ describe('Chart menu button', () => {
 
 	it('keeps the View data button in a box with the menu button off, and leaves the expand control to the box', () => {
 		const { container } = renderUI(
-			<Box>
-				<BarChart title="Revenue" aria-label="Revenue" data={data} series={[...series]} />
-			</Box>,
+			<Box
+				chart={<BarChart title="Revenue" aria-label="Revenue" data={data} series={[...series]} />}
+			/>,
 		)
 
-		const host = getSlot(container, 'header-actions')
+		const host = getSlot(container, 'box-header')
 
 		// No button opens the chart's own Fullscreen in sight, so the box keeps its expand control.
 		expect(getSlot(host, 'chart-header-actions')).not.toHaveAttribute('data-own-fullscreen')
@@ -815,12 +847,14 @@ describe('Chart menu button', () => {
 	// take the same name.
 	it('names its buttons with the accessible name of an untitled chart, as the menu', () => {
 		const { container } = renderUI(
-			<Box>
-				<BarChart aria-label="Revenue" data={data} contextMenu={BUTTON} series={[...series]} />
-			</Box>,
+			<Box
+				chart={
+					<BarChart aria-label="Revenue" data={data} contextMenu={BUTTON} series={[...series]} />
+				}
+			/>,
 		)
 
-		const host = getSlot(container, 'header-actions')
+		const host = getSlot(container, 'box-header')
 
 		const button = present(
 			getSlot(host, 'chart-menu-button').querySelector('button'),
@@ -832,6 +866,34 @@ describe('Chart menu button', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'View data for Revenue' }))
 
 		expect(screen.getByRole('dialog', { name: 'Revenue' })).toBeInTheDocument()
+	})
+
+	it('draws View data in the chart of a box that does not set slotted, also in the server render', () => {
+		const tree = (
+			<HeaderActions>
+				<div data-slot="box-content">
+					<BarChart title="Revenue" aria-label="Revenue" data={data} series={[...series]} />
+				</div>
+			</HeaderActions>
+		)
+
+		// The chart knows the button in its first render, so the markup does not change at
+		// hydration. Before the measure, the framed side and the spark side each draw it.
+		const server = getSlot(attach(serverMarkup(tree)), 'chart-actions')
+
+		expect(
+			within(server).getByRole('button', { name: 'View data for Revenue' }),
+		).toBeInTheDocument()
+
+		const { container } = renderUI(tree)
+
+		const [viewData] = within(getSlot(container, 'box-content')).getAllByRole('button', {
+			name: 'View data for Revenue',
+		})
+
+		fireEvent.click(present(viewData, 'View data button'))
+
+		expect(screen.getByRole('dialog')).toHaveTextContent('Q2')
 	})
 
 	it('shows no View data button outside a box', () => {
@@ -1002,18 +1064,20 @@ describe('Chart menu button on a chart with no header', () => {
 
 	it('goes to the header actions of a box around a heatmap, and not to the corner', () => {
 		const { container } = renderUI(
-			<Box>
-				<HeatmapChart
-					title="Commits"
-					aria-label="Commits"
-					data={CELLS}
-					contextMenu={BUTTON}
-					series={CELL_SERIES}
-				/>
-			</Box>,
+			<Box
+				chart={
+					<HeatmapChart
+						title="Commits"
+						aria-label="Commits"
+						data={CELLS}
+						contextMenu={BUTTON}
+						series={CELL_SERIES}
+					/>
+				}
+			/>,
 		)
 
-		const host = getSlot(container, 'header-actions')
+		const host = getSlot(container, 'box-header')
 
 		expect(bySlot(getSlot(container, 'box-content'), 'chart-menu-button')).toBeNull()
 
@@ -1068,19 +1132,21 @@ describe('Chart menu button on a chart with no header', () => {
 
 	it('goes to the header actions of a box around a choropleth', () => {
 		const { container } = renderUI(
-			<Box>
-				<ChoroplethChart
-					title="Population"
-					aria-label="Population"
-					geography={FIXTURE_GEOJSON}
-					data={REGIONS}
-					contextMenu={BUTTON}
-					series={REGION_SERIES}
-				/>
-			</Box>,
+			<Box
+				chart={
+					<ChoroplethChart
+						title="Population"
+						aria-label="Population"
+						geography={FIXTURE_GEOJSON}
+						data={REGIONS}
+						contextMenu={BUTTON}
+						series={REGION_SERIES}
+					/>
+				}
+			/>,
 		)
 
-		const host = getSlot(container, 'header-actions')
+		const host = getSlot(container, 'box-header')
 
 		expect(bySlot(getSlot(container, 'box-content'), 'chart-menu-button')).toBeNull()
 

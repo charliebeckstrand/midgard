@@ -7,6 +7,7 @@ import {
 	type ReactElement,
 	type ReactNode,
 	type RefObject,
+	use,
 	useCallback,
 	useMemo,
 	useRef,
@@ -19,6 +20,8 @@ import { Dialog, DialogClose, DialogFooter, DialogPanel } from '../../../compone
 import { downloadBlob } from '../../../core/download-blob'
 import { useStableEvent } from '../../../hooks/use-stable-event'
 import { Glyph } from '../../../primitives/glyph/glyph'
+import { HeaderActionsContext } from '../../../primitives/header/context'
+import { useHeaderActions } from '../../../primitives/header/use-header-actions'
 import { useIntl } from '../../../primitives/intl/context'
 import { intlMessages } from '../../../primitives/intl/intl-messages'
 import { copyText, downloadCsv } from '../../../utilities/export-output'
@@ -378,7 +381,7 @@ export function ChartContextMenu({
 	// them. A steady array also spares `ContextMenu` the pass that its own
 	// `entries` memo keys on this array, though that pass is the cheap half: it
 	// reorders the references that exist. The keys and their order come from
-	// `chartMenuDefaultKeys`, which `ChartHeaderActionsFallback` reads too.
+	// `chartMenuDefaultKeys`, which `ChartHeaderActions` reads too.
 	const defaults = useMemo<ContextMenuItem[]>(() => {
 		const byKey: Record<ChartMenuDefaultKey, ContextMenuItem> = {
 			fullscreen: {
@@ -504,10 +507,17 @@ export function ChartContextMenu({
 	// The menu, its button, and the data dialog take this one name.
 	const name = title ?? label
 
-	const chartMenu = useMemo(
-		() => ({ entries, button, capped, name }),
-		[entries, button, capped, name],
-	)
+	const menu = useMemo(() => ({ entries, button, capped, name }), [entries, button, capped, name])
+
+	// The header row of a box around the chart, such as a dashboard tile, draws
+	// the buttons of the menu and acts on this state. The fullscreen copy shows
+	// no menu, so it gives nothing and leaves the state of the chart.
+	const hosted = useHeaderActions(shown ? menu : null)
+
+	// A chart in a box that does not draw its buttons keeps them, View data too.
+	const inBox = use(HeaderActionsContext) !== null
+
+	const chartMenu = useMemo(() => ({ ...menu, hosted, inBox }), [menu, hosted, inBox])
 
 	if (!shown) return <>{children}</>
 

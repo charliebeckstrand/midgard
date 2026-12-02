@@ -4,8 +4,8 @@ import {
 	BarChart,
 	BubbleChart,
 	type ChartContextMenuOptions,
-	ChartHeaderActionsFallback,
-	type ChartHeaderActionsFallbackProps,
+	ChartHeaderActions,
+	type ChartHeaderActionsProps,
 	ChoroplethChart,
 	ComboChart,
 	DonutChart,
@@ -15,13 +15,13 @@ import {
 	ScatterChart,
 	SeatChart,
 } from '../../modules/chart'
-import { HeaderActions, HeaderActionsSlot } from '../../primitives/header'
-import { fireEvent, getSlot, noop, present, renderUI, screen } from '../helpers'
+import { HeaderActions } from '../../primitives/header'
+import { fireEvent, getSlot, noop, present, renderUI, screen, within } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
 
-/** A chart element, as the fallback takes it. */
-type ChartElement = ChartHeaderActionsFallbackProps['chart']
+/** A chart element, as `ChartHeaderActions` takes it. */
+type ChartElement = ChartHeaderActionsProps['chart']
 
 type Row = { quarter: string; revenue: number; x: number; size: number }
 
@@ -103,48 +103,59 @@ function buttons(root: ParentNode): string[] {
 	})
 }
 
-/** The buttons that the chart puts in the header row of a box after the mount. */
-function chartButtons(chart: ChartElement): string[] {
-	const { container, unmount } = renderUI(
-		<HeaderActions>
-			<HeaderActionsSlot />
+/** A box whose header row draws the buttons of the chart. */
+function box(chart: ChartElement) {
+	return (
+		<HeaderActions slotted>
+			<header>
+				<ChartHeaderActions chart={chart} />
+			</header>
 
-			<div>{chart}</div>
-		</HeaderActions>,
+			<div data-testid="content">{chart}</div>
+		</HeaderActions>
 	)
+}
 
-	const row = buttons(getSlot(container, 'header-actions'))
+/** The buttons in the header row after the mount, when the chart gives them its menu. */
+function chartButtons(chart: ChartElement): string[] {
+	const { container, unmount } = renderUI(box(chart))
+
+	const row = buttons(present(container.querySelector('header'), 'header'))
+
+	// The header row draws the buttons, so the chart draws no copy of its own.
+	expect(buttons(screen.getByTestId('content'))).toEqual([])
 
 	unmount()
 
 	return row
 }
 
-/** The buttons that the fallback draws in the server render. */
-function fallbackButtons(chart: ChartElement): string[] {
-	return buttons(serverMarkup(<ChartHeaderActionsFallback chart={chart} />))
+/** The buttons in the header row of the server render, from the props of the chart. */
+function serverButtons(chart: ChartElement): string[] {
+	return buttons(present(serverMarkup(box(chart)).querySelector('header'), 'header'))
 }
 
-// The fallback reads the props of the chart element with the rules of the
-// chart menu and of the readout of the chart. Each test compares the server
-// render of the fallback with the row that the mounted chart puts in the box.
-describe('ChartHeaderActionsFallback', () => {
+// Before the mount, the buttons come from the props of the chart element, with
+// the rules of the chart menu and of the readout of the chart. After the
+// mount, they come from the menu that the chart gives. Each test compares the
+// two.
+describe('ChartHeaderActions', () => {
 	it.each(charts(true, { button: true }))('draws the buttons of a %s with data', (_, chart) => {
-		const fallback = fallbackButtons(chart)
+		const server = serverButtons(chart)
 
-		expect(fallback).toEqual(['chart-view-data', 'chart-menu-button'])
+		expect(server).toEqual(['chart-view-data', 'chart-menu-button'])
 
-		expect(fallback).toEqual(chartButtons(chart))
+		expect(server).toEqual(chartButtons(chart))
 	})
 
 	it.each(charts(false, { button: true }))(
 		'draws no View data for a %s with no data',
 		(_, chart) => {
-			const fallback = fallbackButtons(chart)
+			const server = serverButtons(chart)
 
-			expect(fallback).toEqual(['chart-menu-button'])
+			expect(server).toEqual(['chart-menu-button'])
 
-			expect(fallback).toEqual(chartButtons(chart))
+			expect(server).toEqual(chartButtons(chart))
 		},
 	)
 
@@ -203,30 +214,26 @@ describe('ChartHeaderActionsFallback', () => {
 			/>
 		)
 
-		const fallback = fallbackButtons(chart)
+		const server = serverButtons(chart)
 
-		expect(fallback).toEqual(expected)
+		expect(server).toEqual(expected)
 
-		expect(fallback).toEqual(chartButtons(chart))
+		expect(server).toEqual(chartButtons(chart))
 	})
 
 	it('runs the action of a View data item that replaces the default from the header button', () => {
 		const onTable = vi.fn()
 
 		const { container } = renderUI(
-			<HeaderActions>
-				<HeaderActionsSlot />
-
-				<div>
-					<BarChart
-						title="Revenue"
-						aria-label="Revenue"
-						data={ROWS}
-						contextMenu={{ items: [{ key: 'view-data', label: 'Table', onAction: onTable }] }}
-						series={[{ xKey: 'quarter', yKey: 'revenue' }]}
-					/>
-				</div>
-			</HeaderActions>,
+			box(
+				<BarChart
+					title="Revenue"
+					aria-label="Revenue"
+					data={ROWS}
+					contextMenu={{ items: [{ key: 'view-data', label: 'Table', onAction: onTable }] }}
+					series={[{ xKey: 'quarter', yKey: 'revenue' }]}
+				/>,
+			),
 		)
 
 		const slot = getSlot(container, 'chart-view-data')
@@ -240,9 +247,55 @@ describe('ChartHeaderActionsFallback', () => {
 		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 	})
 
+	it('opens the data dialog of the chart from the header button', () => {
+		const { container } = renderUI(
+			box(
+				<BarChart
+					title="Revenue"
+					aria-label="Revenue"
+					data={ROWS}
+					series={[{ xKey: 'quarter', yKey: 'revenue' }]}
+				/>,
+			),
+		)
+
+		const header = present(container.querySelector('header'), 'header')
+
+		fireEvent.click(within(header).getByRole('button', { name: 'View data for Revenue' }))
+
+		expect(screen.getByRole('dialog')).toBeInTheDocument()
+	})
+
+	it('keeps the buttons inert until the chart gives its menu', () => {
+		const chart = (
+			<BarChart
+				title="Revenue"
+				aria-label="Revenue"
+				data={ROWS}
+				contextMenu={{ button: true }}
+				series={[{ xKey: 'quarter', yKey: 'revenue' }]}
+			/>
+		)
+
+		// A box that holds its content back draws the buttons with no chart to act on.
+		const { container } = renderUI(
+			<HeaderActions slotted>
+				<header>
+					<ChartHeaderActions chart={chart} />
+				</header>
+			</HeaderActions>,
+		)
+
+		expect(getSlot(container, 'chart-header-actions')).toHaveAttribute('inert')
+
+		const mounted = renderUI(box(chart))
+
+		expect(getSlot(mounted.container, 'chart-header-actions')).not.toHaveAttribute('inert')
+	})
+
 	it('names View data after the chart title', () => {
 		const markup = serverMarkup(
-			<ChartHeaderActionsFallback
+			<ChartHeaderActions
 				chart={
 					<BarChart
 						title="Revenue"
@@ -262,7 +315,7 @@ describe('ChartHeaderActionsFallback', () => {
 
 	it('marks its own fullscreen as the chart does', () => {
 		const markup = serverMarkup(
-			<ChartHeaderActionsFallback
+			<ChartHeaderActions
 				chart={
 					<BarChart
 						aria-label="Revenue"

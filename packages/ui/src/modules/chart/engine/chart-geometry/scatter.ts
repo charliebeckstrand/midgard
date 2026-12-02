@@ -12,6 +12,7 @@
 
 import { parseNumeric } from '../../../../utilities/parse-numeric'
 import type { ChartAxisTick } from '../chart-axes/axis'
+import type { ChartPaint } from '../chart-color/paint'
 import {
 	BUBBLE_MAX_DIAMETER,
 	BUBBLE_MAX_SHARE,
@@ -20,7 +21,9 @@ import {
 } from '../chart-constants'
 import { discsPath } from '../chart-coords'
 import { beatsHeldMark } from '../chart-hit-test'
-import type { Vec } from '../chart-orientation'
+import type { ChartAxisTitlePlacement } from '../chart-layout'
+import type { PlotRect, Vec } from '../chart-orientation'
+import type { ValueScale } from '../chart-scale'
 import { READOUT_GAP } from '../chart-series'
 import { nearestStopIndex } from '../chart-snap'
 
@@ -200,6 +203,42 @@ export type ScatterMark = {
 	x: number
 	y: number
 	r: number
+}
+
+/** One scatter series' render inputs. @internal */
+export type ChartScatterSeries = {
+	/** The series' own index in the caller's list: the React key, unique where two series share a label. */
+	index: number
+	label: string
+	paint: ChartPaint
+	marks: ScatterMark[]
+	/** Whether the series carries the bubble size encoding: sized discs fill translucently. */
+	sized: boolean
+}
+
+/**
+ * The drawing of a point chart at one box: the plot, the scales, the ticks,
+ * and the axis titles, the switches of the chrome, and the discs of each
+ * visible series. The measured chart and the prepaint read the same drawing.
+ *
+ * @internal
+ */
+export type ScatterDrawing = {
+	plot: PlotRect
+	xScale: ValueScale | null
+	yScale: ValueScale | null
+	xTicks: ChartAxisTick[]
+	yTicks: ChartAxisTick[]
+	/** The x / y axis titles placed in the bands the plot reserved for them; empty without titles. */
+	titles: ChartAxisTitlePlacement[]
+	/** Whether the box is in the spark tier, which draws no chrome. */
+	spark: boolean
+	/** Whether the axes draw: the `axes` switch. */
+	axes: boolean
+	/** Whether the ticks of each axis rule the grid. */
+	grid: { x: boolean; y: boolean }
+	/** The discs of each visible series, in the order of the series. */
+	series: ChartScatterSeries[]
 }
 
 /**

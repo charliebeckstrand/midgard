@@ -16,9 +16,8 @@ import { ScatterChart } from '../../modules/chart/scatter-chart'
  * tier (the veil), and a container query shows one side. The browser suite
  * (`chart-first-paint-tier.test.tsx`) proves which side shows. The plot box
  * has no placeholder and no drawing at a width the chart does not have. A
- * cartesian chart paints its prepaint there, which draws at the width
- * of the box (`chart-prepaint.test.tsx`), and the other charts paint nothing
- * until the measure.
+ * cartesian chart and a point chart paint their prepaint there, which draws
+ * at the width of the box (`chart-prepaint.test.tsx`).
  */
 const DATA = [
 	{ q: 'Q1', revenue: 10, costs: 6 },

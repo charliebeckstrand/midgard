@@ -13,6 +13,7 @@
 import type { ChartAxisTick } from '../chart-axes/axis'
 import type { CartesianDrawing } from '../chart-cartesian/drawing'
 import { BAND_LABEL_HEIGHT, GUTTER_GAP } from '../chart-constants'
+import type { ChartAxisTitlePlacement } from '../chart-layout'
 import {
 	type ChartOrientation,
 	crossOrientation,
@@ -85,7 +86,7 @@ function tickLabel(
 }
 
 /** Where an axis draws, as `ChartAxis` takes it. @internal */
-type AxisPlace = {
+export type AxisPlace = {
 	/** Whether the labels line the far side of the plot: the right, or the top. */
 	far: boolean
 	/** The position of the axis line across the axis, or `undefined` for its default. */
@@ -100,7 +101,7 @@ type AxisPlace = {
  *
  * @internal
  */
-function yAxisParts(plot: PlotRect, ticks: ChartAxisTick[], place: AxisPlace): ScenePart[] {
+export function yAxisParts(plot: PlotRect, ticks: ChartAxisTick[], place: AxisPlace): ScenePart[] {
 	const x = place.far ? plot.x + plot.width + GUTTER_GAP : plot.x - GUTTER_GAP
 
 	const line =
@@ -137,7 +138,7 @@ function xAlign(tick: ChartAxisTick, far: boolean): TextAlign {
  *
  * @internal
  */
-function xAxisParts(
+export function xAxisParts(
 	plot: PlotRect,
 	ticks: ChartAxisTick[],
 	place: AxisPlace & { line: boolean },
@@ -192,7 +193,12 @@ function axisParts(drawing: CartesianDrawing): ScenePart[] {
 
 	if (!drawing.axes) return rules
 
-	return [...rules, ...valueAxisParts(drawing), ...bandAxisParts(drawing), ...titleParts(drawing)]
+	return [
+		...rules,
+		...valueAxisParts(drawing),
+		...bandAxisParts(drawing),
+		...titleParts(drawing.titles),
+	]
 }
 
 /** The axis that a value rule of an orientation runs along. @internal */
@@ -240,8 +246,8 @@ function bandAxisParts(drawing: CartesianDrawing): ScenePart[] {
 }
 
 /** The axis titles. @internal */
-function titleParts(drawing: CartesianDrawing): ScenePart[] {
-	return drawing.titles.map((title) =>
+export function titleParts(titles: readonly ChartAxisTitlePlacement[]): ScenePart[] {
+	return titles.map((title) =>
 		textPart(title, {
 			role: 'title',
 			text: title.text,
