@@ -359,8 +359,8 @@ export function usePlotFrame(
 	// A free-form fill frame and an aspect-fill frame measure their own box too:
 	// the tier resolves against a height, and the plot's own remainder shifts with
 	// the chrome the tier drops, so read the chrome-independent box instead. The
-	// box of an aspect-fill figure is its `width / ratio`, or less where a parent
-	// of definite height caps it.
+	// box of an aspect-fill figure is its `width / ratio`. A parent of definite
+	// height can cap it, and a root that its caller grows can make it taller.
 	const measureContainer = sizing.mode === 'fill' || sizing.mode === 'aspect-fill'
 
 	// The size of the plot element. An axis the policy ignores stays 0, so it

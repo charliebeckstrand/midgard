@@ -84,7 +84,8 @@ const EMPTY_SELECTIONS: readonly DashboardSelection[] = []
  * that wider span, so a row stays a quarter of the column pitch.
  *
  * The re-pack (`projected`) paints each shelf as one row of auto height, and
- * each tile takes its height from the row unit or from its content.
+ * each tile takes at least the height of its row span or of its content. Each
+ * tile stretches to the height of its shelf.
  */
 function canvasStyle(columns: number, projected: boolean): CSSProperties {
 	return {

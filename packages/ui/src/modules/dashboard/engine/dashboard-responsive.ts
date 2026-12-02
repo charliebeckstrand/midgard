@@ -6,6 +6,7 @@
  * Each tile keeps its shape: a free-form tile scales its row span with its
  * column span, and a tile with a fixed ratio derives its height. A tile that
  * takes the height of its content gets that height from CSS, with no measurement.
+ * A tile of fixed shape stretches to a taller tile of its shelf.
  *
  * The projection is a view. It never writes to the saved layout, and the saved
  * layout returns when the container is wide enough again. There is no

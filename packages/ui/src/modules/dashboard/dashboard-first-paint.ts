@@ -84,7 +84,7 @@ export function firstPaintRules(
 		for (const cell of step.cells) {
 			const paint = shelfPaint(cell, fits.has(cell.id))
 
-			const declarations = `grid-area:${paint.gridArea}!important;height:${paint.height}!important;align-self:${paint.alignSelf}!important`
+			const declarations = `grid-area:${paint.gridArea}!important;min-height:${paint.minHeight}!important;contain:${paint.contain}!important`
 
 			if (painted.get(cell.id) === declarations) continue
 
