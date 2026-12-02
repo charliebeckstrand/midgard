@@ -6,9 +6,9 @@ import { launchChromium } from './helpers/chromium'
 // The first paint of the docs has the current item of the sidebar in view. The
 // current row is the initial scroll target of the sidebar (`SidebarItem`), so
 // in Chromium the paint of the server markup, with the bundled module scripts
-// blocked, shows the same scroll as the page after hydration. The tab row
-// paints at its start, and the hydration does not scroll it
-// (`useTabListScroll`).
+// blocked, shows the same scroll as the page after hydration. The current tab
+// is likewise the initial scroll target of its row (`Tab`), and the hydration
+// does not scroll the row (`useTabSelectScroll`).
 
 /** A page near the top of the sidebar, one in the middle, and one at the end. */
 const PAGES = ['/badge', '/modules/grid', '/structure/stack']
@@ -160,8 +160,11 @@ describe.concurrent('the tab row of the docs build', () => {
 		// The width of a phone, where the row overflows.
 		const { painted, hydrated } = await readBoth<TabRowState>(context, path, 390, READ_TAB_ROW)
 
-		// The row overflows and paints at its start, and the page does not scroll.
-		expect(painted).toEqual({ scrollLeft: 0, overflows: true, pageY: 0 })
+		// The row overflows and paints with the current tab in view, and the page
+		// does not scroll.
+		expect(painted).toEqual({ scrollLeft: expect.any(Number), overflows: true, pageY: 0 })
+
+		expect(painted.scrollLeft).toBeGreaterThan(0)
 
 		expect(hydrated).toEqual(painted)
 	})
