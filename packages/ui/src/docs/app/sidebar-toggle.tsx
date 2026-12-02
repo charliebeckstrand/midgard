@@ -23,7 +23,7 @@ const messages = defineMessages({
 export function SidebarToggle() {
 	// `aria-expanded` is markup, so the server render and the hydration render
 	// take the fallback mode.
-	const [mode, setMode] = useStoredChoice(SIDEBAR, { markup: true })
+	const [mode, setMode] = useStoredChoice(SIDEBAR)
 
 	const intl = useIntl()
 

@@ -71,7 +71,7 @@ export function readChoice<T extends string>(choice: StoredChoice<T>): T {
  *
  * @remarks The value can differ between the server render and the hydration
  * render. Thus a reader must not put it in the markup. The markup comes from
- * CSS on the root marks, or the reader gives `markup` to `useStoredChoice`.
+ * CSS on the root marks, or the reader waits on `useHydrated`.
  *
  * @internal
  */

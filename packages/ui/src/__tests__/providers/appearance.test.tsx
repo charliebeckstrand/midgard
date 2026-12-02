@@ -654,9 +654,9 @@ describe('a stored choice with a cookie', () => {
 		expect(document.cookie).toContain('mirrored=b')
 	})
 
-	it('gives the fallback to the hydration render of a reader with `markup`', () => {
+	it('gives the fallback to the hydration render, so a reader can put the value in the markup', () => {
 		function MarkupProbe() {
-			const [value] = useStoredChoice(MIRRORED, { markup: true })
+			const [value] = useStoredChoice(MIRRORED)
 
 			return <output>{value}</output>
 		}

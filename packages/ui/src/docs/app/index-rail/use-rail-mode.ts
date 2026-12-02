@@ -14,7 +14,7 @@ import { RAIL_CHOICE, type RailMode, retireRailRootClass } from './mode.ts'
 export function useRailMode(): RailMode {
 	// The mode decides the markup of the rail, so the hydration render takes the
 	// default rail, as the server render does.
-	const [mode] = useStoredChoice(RAIL_CHOICE, { markup: true })
+	const [mode] = useStoredChoice(RAIL_CHOICE)
 
 	useEffect(() => {
 		// The effect reads the store, not `mode`: in the hydration render, `mode`

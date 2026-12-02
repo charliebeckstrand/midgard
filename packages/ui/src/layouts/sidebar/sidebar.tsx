@@ -257,7 +257,7 @@ export function SidebarLayout({
 	// The mode decides whether the inline panel is in the markup, so the server
 	// render and the hydration render take the fallback mode. The
 	// `sidebar-offcanvas` root mark hides the panel until hydration ends.
-	const [mode] = useStoredChoice(SIDEBAR, { markup: true })
+	const [mode] = useStoredChoice(SIDEBAR)
 
 	const [prevMode, setPrevMode] = useState(mode)
 

@@ -4,16 +4,17 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // Stored-choice boundary (CONVENTIONS.md §3.13).
 //
-// The hydration render of a stored choice reads its cookie, and the server
-// render reads the fallback (`readHydrationChoice`). Thus a reader of a stored
-// choice must not put the value in the markup: the markup comes from CSS on the
-// root marks, or the reader waits on `useHydrated`. The density step follows
-// the same rule: the hydration render reads the step on the root, and the
-// server render reads `md` (`useDensityRoot`). Each file that reads a stored
-// choice, through `useStoredChoice`, `useAppearance`, or `useDensityStep`, is
-// on the list below with the reason that its markup does not change. A reader
-// that puts the value in the markup gives `markup` to `useStoredChoice`. The scan
-// reads ui and the docs site.
+// `useStoredChoice` gives the fallback to the server render and the hydration
+// render, so its reader can put the value in the markup. With
+// `hydrateFromCookie`, as `AppearanceProvider` reads, the hydration render reads
+// the cookie (`readHydrationChoice`). Thus a reader of such a choice, through
+// `useAppearance`, must not put the value in the markup: the markup comes from
+// CSS on the root marks, or the reader waits on `useHydrated`. The density step
+// follows the same rule: the hydration render reads the step on the root, and
+// the server render reads `md` (`useDensityRoot`). Each file that reads a
+// stored choice, through `useStoredChoice`, `useAppearance`, or
+// `useDensityStep`, is on the list below with the reason that its markup does
+// not change. The scan reads ui and the docs site.
 
 /** The files that define the hooks. */
 const HOMES = new Set([
@@ -26,16 +27,17 @@ const HOMES = new Set([
 const READERS: Record<string, string> = {
 	'providers/appearance/appearance.tsx':
 		'it gives the values to contexts, and it writes the root marks in an effect',
-	'layouts/sidebar/sidebar.tsx': 'the mode reads the fallback until hydration (`markup`)',
+	'layouts/sidebar/sidebar.tsx': 'the mode reads the fallback until hydration (`useStoredChoice`)',
 	'providers/appearance/appearance-settings-dialog.tsx':
 		'the pickers render only in the dialog, which is closed on the server',
 	'providers/appearance/appearance-sidebar-field.tsx':
 		'the picker renders only in the settings dialog, which is closed on the server',
 	'docs/app/sidebar-toggle.tsx':
-		'`aria-expanded` of the sidebar toggle reads the fallback until hydration (`markup`)',
+		'`aria-expanded` of the sidebar toggle reads the fallback until hydration (`useStoredChoice`)',
 	'docs/app/rail-mode-field.tsx':
 		'the picker renders only in the settings dialog, which is closed on the server',
-	'docs/app/index-rail/use-rail-mode.ts': 'the mode reads the fallback until hydration (`markup`)',
+	'docs/app/index-rail/use-rail-mode.ts':
+		'the mode reads the fallback until hydration (`useStoredChoice`)',
 	'docs/pages/providers/appearance/current-appearance.tsx': 'the text waits on `useHydrated`',
 	'modules/grid/use-grid-data-setup.ts':
 		'the step sizes the row estimate and the scope of an overlay, which is closed on the server',
