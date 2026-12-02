@@ -86,8 +86,8 @@ export type ChartCategoryAxis = {
 	 * on a server, set the zone, so the server and the browser agree. The tooltip
 	 * and data table read the same dates, with the time of day where a row
 	 * carries one. The server and the browser can write different text for one
-	 * date, so the date text waits for hydration, and the server markup holds
-	 * the raw keys.
+	 * date, so the date text waits for hydration, and the server markup leaves
+	 * it blank.
 	 * Rows stay index-aligned, so spacing is uniform: the ticks track time, the
 	 * marks track order. Under `orientation="horizontal"` this types the vertical
 	 * band axis. Falls back to plain labels when fewer than two rows carry a

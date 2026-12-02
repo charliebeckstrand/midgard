@@ -45,22 +45,23 @@ describe('chart data table server markup', () => {
 		expect(getSlot(container, 'chart-table').querySelectorAll('tbody tr')).toHaveLength(DATA.length)
 	})
 
-	it('writes a date row as its key on the server and as a date after hydration', () => {
+	it('leaves a date row header blank on the server and writes it after hydration', () => {
 		// The date data of Node and of a browser can write different text for one
-		// format, so the date text waits for hydration.
+		// format, so the date text waits for hydration. The raw key is no fallback,
+		// because `String` writes a `Date` in the runtime zone.
 		const { html, container, onRecoverableError, consoleError } = hydrateServerRender(
 			<LineChart
 				aria-label="Visits by day"
 				data={[
-					{ day: '2026-06-10', visits: 100 },
-					{ day: '2026-06-11', visits: 120 },
+					{ day: new Date(2026, 5, 10), visits: 100 },
+					{ day: new Date(2026, 5, 11), visits: 120 },
 				]}
 				series={[{ xKey: 'day', yKey: 'visits', yName: 'Visits' }]}
 				axes={{ x: { type: 'time' } }}
 			/>,
 		)
 
-		expect(html).toContain('<th scope="row">2026-06-10</th>')
+		expect(html).toContain('<th scope="row"></th><td>100</td>')
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
 

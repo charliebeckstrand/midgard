@@ -40,8 +40,10 @@ type CategoryDates = {
  *
  * The date data of the server and of the browser can write different text for
  * one format, so a date label waits for hydration (CONVENTIONS §3.10). Until
- * then `dates` is `null`, and a date axis keeps its raw labels. An explicit
- * `formatCategory` belongs to the caller and applies at once.
+ * then `dates` is `null`, and each label of a date axis is blank. The raw key
+ * is no fallback: `String` writes a `Date` in the runtime zone, which can
+ * differ too. An explicit `formatCategory` belongs to the caller and applies at
+ * once.
  *
  * @param dates - The locale and the zone of the date labels, or `null` while
  * they wait for hydration.
@@ -59,7 +61,7 @@ export function resolveCategories<T>(
 ): ResolvedCategories {
 	const rawValues = xKey ? data.map((datum) => datum[xKey]) : []
 
-	const categoryFormat = formatCategory ?? (dates && dateFormat(rawValues, timeAxis, dates, times))
+	const categoryFormat = formatCategory ?? dateFormat(rawValues, timeAxis, dates, times)
 
 	const rawCategories = rawValues.map(String)
 
@@ -70,21 +72,29 @@ export function resolveCategories<T>(
 	}
 }
 
+/** The label of a date while the date text waits for hydration. @internal */
+const blankLabel = () => ''
+
 /**
  * The default formatter of the date labels: the readout dates of a time axis
  * ({@link timeCategory}), or the numeric dates of a plain axis whose every value
- * is a date ({@link dateCategoryFormat}). `undefined` leaves a plain axis that is
- * not a date axis its raw labels.
+ * is a date ({@link dateCategoryFormat}). It is {@link blankLabel} while `dates`
+ * is `null`. `undefined` leaves a plain axis that is not a date axis its raw
+ * labels.
  *
  * @internal
  */
 function dateFormat(
 	rawValues: unknown[],
 	timeAxis: boolean,
-	{ locale, timeZone }: CategoryDates,
+	dates: CategoryDates | null,
 	times: readonly (number | null)[],
 ): ((value: unknown) => string) | undefined {
-	if (timeAxis) return timeCategory(locale, times, timeZone)
+	if (timeAxis) return dates ? timeCategory(dates.locale, times, dates.timeZone) : blankLabel
 
-	return dateCategoryFormat(rawValues, undefined, locale, timeZone) ?? undefined
+	const format = dateCategoryFormat(rawValues, undefined, dates?.locale, dates?.timeZone)
+
+	if (format === null) return undefined
+
+	return dates ? format : blankLabel
 }
