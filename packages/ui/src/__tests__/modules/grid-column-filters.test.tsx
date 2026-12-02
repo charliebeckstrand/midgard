@@ -9,7 +9,7 @@ import {
 	type QueryGroup,
 	serializeQuery,
 } from '../../modules/query'
-import { PortalContext } from '../../primitives/portal/context'
+import { createPortalContainerStore, PortalContext } from '../../primitives/portal/context'
 import { DensityProvider } from '../../providers/density'
 import { Box } from '../../structure/box'
 import { act, fireEvent, getAllSlots, readDensityStep, renderUI, screen, waitFor } from '../helpers'
@@ -322,7 +322,7 @@ describe('Grid per-column filters', () => {
 		// not in the form around the grid. React still bubbles the submit through
 		// the portal.
 		renderUI(
-			<PortalContext value={document.body}>
+			<PortalContext value={createPortalContainerStore(document.body)}>
 				<form onSubmit={onSubmit}>
 					<Grid columns={columns} rows={rows} getKey={getKey} />
 				</form>

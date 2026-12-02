@@ -7,7 +7,7 @@ import type { MarkdownRange } from '../../components/markdown/markdown-ranges'
 import { Form } from '../../modules/form'
 import { Wysiwyg, type WysiwygHandle, WysiwygSkeleton, WysiwygToolbar } from '../../modules/wysiwyg'
 import { useWysiwyg } from '../../modules/wysiwyg/context'
-import { PortalContext } from '../../primitives/portal/context'
+import { createPortalContainerStore, PortalContext } from '../../primitives/portal/context'
 import { HeadlessProvider } from '../../providers/headless'
 import { omote } from '../../recipes/kiso'
 import { act, bySlot, fireEvent, getSlot, renderUI, screen, waitFor, within } from '../helpers'
@@ -863,7 +863,7 @@ describe('WysiwygToolbar', () => {
 	// field.
 	it('does not touch the field when the focus moves into its link dialog', async () => {
 		const { container } = renderUI(
-			<PortalContext value={document.body}>
+			<PortalContext value={createPortalContainerStore(document.body)}>
 				<Form defaultValues={{ notes: 'Text' }}>
 					<Wysiwyg aria-label="Notes" name="notes">
 						<WysiwygToolbar actions={['link']} />
