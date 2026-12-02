@@ -3,6 +3,7 @@
 import { useComposedRefs } from 'motion/react'
 import { type Ref, useMemo } from 'react'
 import { cn } from '../../../core/cn'
+import { useHydrated } from '../../../hooks/use-hydrated'
 import type { FrameReserve, PlotFrameRef } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
@@ -825,12 +826,21 @@ export function useChartCartesian<T>(
 		[yFormat, y2Format, locale],
 	)
 
+	// A date label waits for hydration, because the date data of the server and
+	// of the browser can write different text (see `resolveCategories`).
+	const hydrated = useHydrated()
+
+	const dates = useMemo(
+		() => (hydrated ? { locale, timeZone } : null),
+		[hydrated, locale, timeZone],
+	)
+
 	// Walks every row to detect a date axis, then again to label it, so it is
 	// memoized rather than re-run on every render: a hover, a legend toggle, or
 	// a resize commit does not change any of its inputs.
 	const { categories, rawCategories } = useMemo(
-		() => resolveCategories(data, xKey, timeAxis, axes.x?.format, locale, timeZone, times),
-		[data, xKey, timeAxis, axes.x?.format, locale, timeZone, times],
+		() => resolveCategories(data, xKey, timeAxis, axes.x?.format, dates, times),
+		[data, xKey, timeAxis, axes.x?.format, dates, times],
 	)
 
 	// The public category-activation callback resolved to the hit layer's

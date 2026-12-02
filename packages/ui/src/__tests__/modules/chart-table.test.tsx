@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
+import { LineChart } from '../../modules/chart/line-chart'
 import { hydrateServerRender } from '../helpers/hydrate'
 import { getSlot } from '../helpers/slot-queries'
 
@@ -40,5 +41,31 @@ describe('chart data table server markup', () => {
 		expect(consoleError).not.toHaveBeenCalled()
 
 		expect(getSlot(container, 'chart-table').querySelectorAll('tbody tr')).toHaveLength(DATA.length)
+	})
+
+	it('writes a date row as its key on the server and as a date after hydration', () => {
+		// The date data of Node and of a browser can write different text for one
+		// format, so the date text waits for hydration.
+		const { html, container, onRecoverableError, consoleError } = hydrateServerRender(
+			<LineChart
+				aria-label="Visits by day"
+				data={[
+					{ day: '2026-06-10', visits: 100 },
+					{ day: '2026-06-11', visits: 120 },
+				]}
+				series={[{ xKey: 'day', yKey: 'visits', yName: 'Visits' }]}
+				axes={{ x: { type: 'time' } }}
+			/>,
+		)
+
+		expect(html).toContain('<th scope="row">2026-06-10</th>')
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		expect(consoleError).not.toHaveBeenCalled()
+
+		expect(getSlot(container, 'chart-table').querySelector('tbody th')).toHaveTextContent(
+			'Jun 10, 2026',
+		)
 	})
 })
