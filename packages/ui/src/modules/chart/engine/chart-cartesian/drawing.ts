@@ -98,8 +98,13 @@ export type CartesianDrawing = CartesianLayout & DrawingFrame & DrawingRules
 /** The room that the callouts take, as the layout reads it. @internal */
 export type CalloutRoom = Pick<CartesianLayoutInput, 'endRoom' | 'valueHeadroom'>
 
-/** The fields of the layout input that the policy of the box decides. @internal */
-type PolicyInput = 'value' | 'value2' | 'bandTitle' | 'bandLabel' | 'endRoom' | 'valueHeadroom'
+/**
+ * The fields of the layout input that change with the box: what its policy
+ * decides, and the widths of the band labels.
+ *
+ * @internal
+ */
+type BoxInput = 'value' | 'value2' | 'bandTitle' | 'bandLabel' | 'endRoom' | 'valueHeadroom'
 
 /**
  * What the drawing of a cartesian chart reads that does not change with its
@@ -108,8 +113,8 @@ type PolicyInput = 'value' | 'value2' | 'bandTitle' | 'bandLabel' | 'endRoom' | 
  * @internal
  */
 export type CartesianSource = {
-	/** The input of the layout, less the fields that the policy of the box decides. */
-	input: Omit<CartesianLayoutInput, PolicyInput>
+	/** The input of the layout, less the fields that change with the box. */
+	input: Omit<CartesianLayoutInput, BoxInput>
 	orientation: ChartOrientation
 	/** The `axes` intent of the caller. */
 	draw: boolean
