@@ -52,7 +52,12 @@ A part with no item holds the word "None".
 | Not verified | A check that the author did not do (CLAUDE.md §3.4). Examples are a browser check, a full suite, and an input that the author could not make. |
 
 3.2 The workflow reads the `## Review` section only after it has its own findings, so the claims of the author do not steer its review.
-Then it examines each item.
+Then it uses the section to extend its review.
 It checks each fix, and it reads each area that a Fixed or a Look again item names.
 It does each Not verified check that its tools permit.
-It agrees with each item in one line, or it posts a finding that gives the failing input.
+
+3.3 The workflow reports only its own findings (§2).
+It does not restate, grade, or agree with an item of the section.
+When a finding concerns an item, the finding cites the item.
+When a finding matches a Rejected item, the workflow reports it only when the reason of the item does not hold, and the finding tells why.
+A description with no `## Review` section is a finding.

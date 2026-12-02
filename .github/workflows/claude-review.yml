@@ -149,9 +149,9 @@ jobs:
 
             Review this pull request. The working directory holds its head.
 
-            Review it by the rules of `.claude/review.md`. Get the diff with `gh pr diff`. Get the title and the description up to its `## Review` section with `gh pr view --json title,body --jq '.title, (.body | gsub("\r"; "") | ("\n" + .) | split("\n## Review[ \t]*\n"; null)[0][1:])'`. When you have your own findings, get the `## Review` section with `gh pr view --json body --jq '.body | gsub("\r"; "") | ("\n" + .) | split("\n## Review[ \t]*\n"; null)[1] // ""'`, and answer each item of it (`.claude/review.md` §3.2). When the description has no `## Review` section, say so in the summary.
+            Review it by the rules of `.claude/review.md`. Get the diff with `gh pr diff`. Get the title and the description up to its `## Review` section with `gh pr view --json title,body --jq '.title, (.body | gsub("\r"; "") | ("\n" + .) | split("\n## Review[ \t]*\n"; null)[0][1:])'`. When you have your own findings, get the `## Review` section with `gh pr view --json body --jq '.body | gsub("\r"; "") | ("\n" + .) | split("\n## Review[ \t]*\n"; null)[1] // ""'`, and use it as `.claude/review.md` §3.2 and §3.3 tell. When the description has no `## Review` section, report that as a finding.
 
-            Post each finding as an inline comment on its line with `mcp__github_inline_comment__create_inline_comment` and `confirmed: true`. Then post one summary comment with `gh pr comment`: the findings, most severe first, one line each, and then one line for each item of the `## Review` section. When you find no defect, say so in one line.
+            Post each finding as an inline comment on its line with `mcp__github_inline_comment__create_inline_comment` and `confirmed: true`. Then post one summary comment with `gh pr comment`: the findings, most severe first, one line each. Do not list the items of the `## Review` section. When you find no defect, say so in one line.
 
       # The review with the token of a second account
       # (`CLAUDE_CODE_OAUTH_TOKEN_FALLBACK`). It runs when the step above fails,
