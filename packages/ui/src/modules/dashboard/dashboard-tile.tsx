@@ -97,7 +97,7 @@ export type DashboardTileProps = {
 	 * chart, also in the server render, and the chart draws no copy of them.
 	 * Give only the controls of the widget in the tile, because the widget
 	 * trusts the tile to draw them. Without it, the widget keeps its controls in
-	 * its own layout.
+	 * its own layout: a chart draws its View data button in its own header.
 	 *
 	 * @remarks
 	 * The controls show only at rest, and only on a tile with a header row. They

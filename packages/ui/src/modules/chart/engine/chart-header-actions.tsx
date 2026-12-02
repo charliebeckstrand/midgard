@@ -25,8 +25,8 @@ type ChartViewDataButtonProps = {
 }
 
 /**
- * The View data button of a chart in the header row of a box, which
- * {@link ChartHeaderActions} draws.
+ * The View data button of a chart. {@link ChartHeaderActions} draws it in the
+ * header row of a box, and a chart in a box draws it when the box does not.
  *
  * @internal
  */

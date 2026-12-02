@@ -7,6 +7,7 @@ import {
 	type ReactElement,
 	type ReactNode,
 	type RefObject,
+	use,
 	useCallback,
 	useMemo,
 	useRef,
@@ -19,6 +20,7 @@ import { Dialog, DialogClose, DialogFooter, DialogPanel } from '../../../compone
 import { downloadBlob } from '../../../core/download-blob'
 import { useStableEvent } from '../../../hooks/use-stable-event'
 import { Glyph } from '../../../primitives/glyph/glyph'
+import { HeaderActionsContext } from '../../../primitives/header/context'
 import { useHeaderActions } from '../../../primitives/header/use-header-actions'
 import { useIntl } from '../../../primitives/intl/context'
 import { intlMessages } from '../../../primitives/intl/intl-messages'
@@ -512,7 +514,10 @@ export function ChartContextMenu({
 	// no menu, so it gives nothing and leaves the state of the chart.
 	const hosted = useHeaderActions(shown ? menu : null)
 
-	const chartMenu = useMemo(() => ({ ...menu, hosted }), [menu, hosted])
+	// A chart in a box that does not draw its buttons keeps them, View data too.
+	const inBox = use(HeaderActionsContext) !== null
+
+	const chartMenu = useMemo(() => ({ ...menu, hosted, inBox }), [menu, hosted, inBox])
 
 	if (!shown) return <>{children}</>
 

@@ -13,7 +13,18 @@ import {
 import { readoutToCsv } from '../../modules/chart/engine/chart-export'
 import { Dashboard, DashboardTile } from '../../modules/dashboard'
 import { HeaderActions } from '../../primitives/header'
-import { bySlot, fireEvent, getSlot, noop, present, renderUI, screen, waitFor } from '../helpers'
+import {
+	attach,
+	bySlot,
+	fireEvent,
+	getSlot,
+	noop,
+	present,
+	renderUI,
+	screen,
+	waitFor,
+	within,
+} from '../helpers'
 import { axisLabels } from '../helpers/axis-labels'
 import { hydrateServerRender, serverMarkup } from '../helpers/hydrate'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
@@ -855,6 +866,34 @@ describe('Chart menu button', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'View data for Revenue' }))
 
 		expect(screen.getByRole('dialog', { name: 'Revenue' })).toBeInTheDocument()
+	})
+
+	it('draws View data in the chart of a box that does not set slotted, also in the server render', () => {
+		const tree = (
+			<HeaderActions>
+				<div data-slot="box-content">
+					<BarChart title="Revenue" aria-label="Revenue" data={data} series={[...series]} />
+				</div>
+			</HeaderActions>
+		)
+
+		// The chart knows the button in its first render, so the markup does not change at
+		// hydration. Before the measure, the framed side and the spark side each draw it.
+		const server = getSlot(attach(serverMarkup(tree)), 'chart-actions')
+
+		expect(
+			within(server).getByRole('button', { name: 'View data for Revenue' }),
+		).toBeInTheDocument()
+
+		const { container } = renderUI(tree)
+
+		const [viewData] = within(getSlot(container, 'box-content')).getAllByRole('button', {
+			name: 'View data for Revenue',
+		})
+
+		fireEvent.click(present(viewData, 'View data button'))
+
+		expect(screen.getByRole('dialog')).toHaveTextContent('Q2')
 	})
 
 	it('shows no View data button outside a box', () => {

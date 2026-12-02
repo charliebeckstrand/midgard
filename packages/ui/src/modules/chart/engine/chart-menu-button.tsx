@@ -1,6 +1,8 @@
 'use client'
 
-import { ChartMenuPopover } from './chart-header-actions'
+import { cn } from '../../../core/cn'
+import { dataAttr } from '../../../core/data-attr'
+import { ChartMenuPopover, ChartViewDataButton } from './chart-header-actions'
 import { chartHeaderRow } from './chart-menu-entries'
 import { useChartMenu } from './context'
 
@@ -26,10 +28,16 @@ export type ChartMenuButtonProps = {
  * renders nothing. Otherwise it sits at the end of the chart header, where it
  * covers no mark.
  *
- * A chart that draws no inline header puts the button in the top end corner of
+ * Inside a `HeaderActions` that is not `slotted`, such as a dashboard tile with
+ * no `widgetActions`, a View data button comes before the menu button on each
+ * pointer, when the menu has the View data entry. It shows also when the menu
+ * button is off. When the menu button shows and the menu has the Fullscreen
+ * entry, the row carries `data-own-fullscreen`, as in the header row of a box.
+ *
+ * A chart that draws no inline header puts the buttons in the top end corner of
  * the chart instead: the heatmap, the choropleth, a chart with `heading` off, a
  * chart with no title or subtitle, and a spark chart, whose header is a veil
- * that shows no button. There it can cover a mark, but it reserves no height.
+ * that shows no button. There they can cover a mark, but they reserve no height.
  *
  * @internal
  */
@@ -38,7 +46,36 @@ export function ChartMenuButton({ place }: ChartMenuButtonProps) {
 
 	if (!chartMenu || chartMenu.hosted) return null
 
-	if (!chartHeaderRow(chartMenu.entries, chartMenu.button).menu) return null
+	const {
+		viewData,
+		menu: button,
+		ownFullscreen,
+	} = chartHeaderRow(chartMenu.entries, chartMenu.button)
 
-	return <ChartMenuPopover place={place} menu={chartMenu} />
+	const popover = button ? <ChartMenuPopover place={place} menu={chartMenu} /> : null
+
+	// Outside a box, the chart draws only the touch menu button, and its menu gives the data.
+	if (!chartMenu.inBox || !viewData) return popover
+
+	return (
+		<div
+			data-slot="chart-actions"
+			data-own-fullscreen={dataAttr(ownFullscreen)}
+			className={cn(
+				'flex shrink-0 items-center',
+				// In the chart header the row keeps the height of one header line, and
+				// the buttons overflow it. The tier reserve of the header then stays correct.
+				place === 'header' && 'h-6',
+				place === 'corner' && 'absolute end-0 top-0 z-10',
+			)}
+		>
+			<ChartViewDataButton
+				name={chartMenu.name}
+				disabled={viewData.disabled}
+				onClick={viewData.onAction}
+			/>
+
+			{button && <ChartMenuPopover place="host" menu={chartMenu} />}
+		</div>
+	)
 }
