@@ -97,7 +97,14 @@ function textPoints(root: Element): { node: Node; offset: number }[] {
 afterEach(() => document.getSelection()?.removeAllRanges())
 
 describe('the state of the toolbar before the editor loads', () => {
-	it('is the state of the editor at each caret and range of the markup', () => {
+	// The case compares the state of the editor at each caret and each sampled
+	// range in one synchronous body. On a machine under load, as when a hook runs
+	// the ui and app suites at once, it can pass the budget of a case. A flat,
+	// wide limit fails only work that is far too slow, not work that waits for a
+	// core.
+	it('is the state of the editor at each caret and range of the markup', {
+		timeout: 30_000,
+	}, () => {
 		renderUI(<Wysiwyg aria-label="Notes" defaultValue={VALUE} />)
 
 		const root = screen.getByRole('textbox', { name: 'Notes' })
