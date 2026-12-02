@@ -297,21 +297,32 @@ function keyboardAnswers(tooltipShown: boolean, clickable: boolean, spark: boole
  * height can make the region shorter. The region is then a column that the
  * box shrinks in, and the box centers in the room that the region has.
  *
+ * The plot of a `beside` panel in a figure that holds a ratio takes the height
+ * of the figure and a square box, not the room that the panel leaves. The plot and the panel then center
+ * in the figure as one group, so the panel sits next to the pie at each width.
+ * A narrow figure shrinks the square on the inline axis, down to the spark
+ * width, and the pie fits the box that is left.
+ *
  * @internal
  */
 function plotRegionProps(
 	keyboard: PlotTabStopProps | null,
 	aside: boolean,
+	beside: boolean,
 	fill: boolean,
 	capped: boolean,
 ) {
+	// The square needs a height that the figure gives, not the drawing.
+	const square = aside && beside && fill
+
 	return {
 		...keyboard,
 		className: cn(
 			'relative rounded-sm',
 			keyboard && k.focus.plot,
-			(aside || fill) && 'flex-1',
-			aside && 'min-w-0',
+			// The square keeps the spark width (`SPARK_WIDTH`), as the panel leaves it.
+			square ? 'aspect-square min-w-40' : (aside || fill) && 'flex-1',
+			aside && !square && 'min-w-0',
 			(fill || capped) && 'min-h-0',
 			capped && !fill && 'flex flex-col justify-center',
 		),
@@ -455,6 +466,8 @@ export type ChartFrameProps = AccessibleName & {
 	 * A side panel stays beside the plot at each width, and does not stack
 	 * under it below `@sm`. A round plot, such as a pie, keeps its shape in the
 	 * width that the panel leaves, and a stacked panel would take its height.
+	 * In a figure that holds a ratio, the plot is a square next to the panel,
+	 * and the two center in the figure.
 	 * @defaultValue false
 	 */
 	legendBeside?: boolean
@@ -983,7 +996,7 @@ export function ChartFrame({
 			role="img"
 			{...plotName(label)}
 			aria-describedby={plotOverlay.describedBy}
-			{...plotRegionProps(keyboard, aside, fill, capped)}
+			{...plotRegionProps(keyboard, aside, legendBeside, fill, capped)}
 		>
 			{/* ChartPlotBox reserves the box height from its own width, steady before
 			    the width is measured and across animation replays. It takes a fixed
@@ -1174,7 +1187,7 @@ function asideBodyClass(
 		// takes the figure's own gap, as a bottom bar does.
 		rail ? 'gap-3 @sm:gap-4' : 'gap-2',
 		stretch ? '@sm:items-stretch' : '@sm:items-center',
-		beside && align,
+		beside && cn(align, 'justify-center'),
 		legendBandRow(placement, beside),
 	)
 }

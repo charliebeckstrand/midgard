@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import {
 	type LegendEntryRect,
+	legendColumns,
 	OVERFLOW_CHIP_RESERVE,
-	visibleColumnCount,
 	visibleLegendCount,
 } from '../../modules/chart/engine/chart-legend/fit'
 
@@ -70,24 +70,40 @@ describe('visibleLegendCount', () => {
 	})
 })
 
-describe('visibleColumnCount', () => {
-	// Entries of 30 px, one under the other.
-	const bottoms = [30, 60, 90, 120, 150]
+describe('legendColumns', () => {
+	// Entries of 24 px with a gap of 6 px: a pitch of 30 px.
+	const ROW = 24
+
+	const GAP = 6
 
 	it.each([
-		{ name: 'shows each entry when the last one fits', height: 150, count: 5 },
-		{ name: 'leaves the pitch of one entry for the chip', height: 149, count: 3 },
-		{ name: 'keeps the entries that the chip fits under', height: 100, count: 2 },
-		{ name: 'shows the chip alone when one entry and the chip do not fit', height: 50, count: 0 },
-	])('$name', ({ height, count }) => {
-		expect(visibleColumnCount(bottoms, height)).toBe(count)
+		{ name: 'fills one column while the entries fit', count: 3, height: 90, rows: 3, shown: 3 },
+		{ name: 'needs no gap under the last entry', count: 3, height: 84, rows: 3, shown: 3 },
+		{
+			name: 'opens a second column, and shares the entries',
+			count: 5,
+			height: 84,
+			rows: 3,
+			shown: 5,
+		},
+		{ name: 'balances two columns', count: 4, height: 84, rows: 2, shown: 4 },
+		{
+			name: 'folds the rest into the chip in the last cell',
+			count: 9,
+			height: 84,
+			rows: 3,
+			shown: 5,
+		},
+		{ name: 'shows the chip alone when no entry fits', count: 3, height: 20, rows: 1, shown: 0 },
+	])('$name', ({ count, height, rows, shown }) => {
+		expect(legendColumns(count, height, ROW, GAP)).toEqual({ rows, shown })
 	})
 
-	it('takes the pitch from a lone entry', () => {
-		expect(visibleColumnCount([30], 20)).toBe(0)
+	it('shows each entry before the first measure', () => {
+		expect(legendColumns(4, 0, 0, 0)).toEqual({ rows: 4, shown: 4 })
 	})
 
 	it('shows nothing for no entries', () => {
-		expect(visibleColumnCount([], 100)).toBe(0)
+		expect(legendColumns(0, 100, ROW, GAP)).toEqual({ rows: 0, shown: 0 })
 	})
 })

@@ -1,6 +1,7 @@
 /**
- * Pure fit math for the stacked legend's row cap: how many entries show before
- * the rest collapse into a `+N` overflow chip. Kept React-free so the packing
+ * Pure fit math for the stacked legend's row cap, and for the columns of the
+ * side panel of a pie: how many entries show before the rest collapse into a
+ * `+N` overflow chip. Kept React-free so the packing
  * logic is unit-testable without a layout engine. The measurement that feeds it
  * (each entry's wrapped row and far edge) is the browser's job. Deciding the
  * cut from those numbers is this file's.
@@ -80,29 +81,49 @@ export function visibleLegendCount(
 }
 
 /**
- * How many entries of a column show before the `+N` chip, given the height of
- * the column. Everything fits (no chip) when the bottom of the last entry is in
- * the column; the full count returns. Otherwise the cut keeps the leading
- * entries that leave room under them for the chip. The chip takes the pitch of
- * one entry. The cut can be `0`, which shows the chip alone.
+ * The most columns that the side panel of a pie fills before the entries that
+ * do not fit fold into a `+N` chip.
  *
- * @param bottoms - The bottom edge of each entry, in px from the top of the
- * column, in DOM order.
- * @param height - The height of the column.
  * @internal
  */
-export function visibleColumnCount(bottoms: number[], height: number): number {
-	const last = bottoms.at(-1)
+export const LEGEND_MAX_COLUMNS = 2
 
-	if (last === undefined || last <= height) return bottoms.length
+/** The grid of a column legend: its rows, and how many entries show before the `+N` chip. @internal */
+export type LegendColumns = {
+	/** The rows of each column. The entries fill a column, then the next. */
+	rows: number
+	/** The count of the leading entries that show. The chip holds the rest. */
+	shown: number
+}
 
-	const first = bottoms[0] ?? 0
+/**
+ * The grid of a column legend in a panel of `height`. The entries fill one
+ * column while they fit its height. More entries open a second column, up to
+ * {@link LEGEND_MAX_COLUMNS}, and the columns share the entries evenly. Only
+ * when every column is full do the rest fold into a `+N` chip, which takes the
+ * last cell. A panel too short for one entry shows the chip alone.
+ *
+ * @param count - The count of the entries.
+ * @param height - The height of the panel.
+ * @param rowHeight - The height of one entry. Each entry has the same height.
+ * @param gap - The gap between two rows.
+ * @internal
+ */
+export function legendColumns(
+	count: number,
+	height: number,
+	rowHeight: number,
+	gap: number,
+): LegendColumns {
+	const fit = rowHeight > 0 ? Math.max(0, Math.floor((height + gap) / (rowHeight + gap))) : count
 
-	const pitch = (bottoms[1] ?? first * 2) - first
+	if (count <= fit) return { rows: count, shown: count }
 
-	let visible = bottoms.length
+	if (fit === 0) return { rows: 1, shown: 0 }
 
-	while (visible > 0 && (bottoms[visible - 1] ?? 0) + pitch > height) visible--
+	const columns = Math.min(LEGEND_MAX_COLUMNS, Math.ceil(count / fit))
 
-	return visible
+	if (count <= fit * columns) return { rows: Math.ceil(count / columns), shown: count }
+
+	return { rows: fit, shown: fit * columns - 1 }
 }

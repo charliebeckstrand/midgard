@@ -13,7 +13,7 @@ import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartAspectRatio } from '../engine/chart-frame/sizing'
 import { CALLOUT_CHAR_WIDTH, pieSlices } from '../engine/chart-geometry/pie'
 import { ChartLegend } from '../engine/chart-legend/legend'
-import { legendVisible, resolveLegend } from '../engine/chart-legend/schema'
+import { legendAside, legendVisible, resolveLegend } from '../engine/chart-legend/schema'
 import { ChartMarksLayer } from '../engine/chart-marks/layer'
 import { seriesDataKey } from '../engine/chart-motion'
 import { selectedIndices, seriesValues } from '../engine/chart-series'
@@ -40,6 +40,7 @@ import {
 	donutCenterStyle,
 	drawnSelection,
 	resolveLabels,
+	SIDE_LEGEND_ASPECT_RATIO,
 	sameSelection,
 	sectorFrameSizing,
 	sectorLegendItems,
@@ -67,7 +68,9 @@ export type SectorLabels = {
  * plus the single series they slice by share and the label switches.
  *
  * @remarks Left unset, `aspectRatio` reads a plain pie square and fits a
- * callout-labeled one to its own content; see {@link ChartBaseProps.aspectRatio}.
+ * callout-labeled one to its own content. With a side legend, it reads the
+ * whole chart `16/9`, and the pie and the legend center in it as one group; see
+ * {@link ChartBaseProps.aspectRatio}.
  * The legend defaults on for two or more slices: the identity channel color
  * alone must never carry.
  */
@@ -181,8 +184,13 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 
 	// Free-form, a pie fits its own square footprint; inside the fullscreen dialog
 	// that square overruns the 16/9 panel, so the re-mounted copy takes the panel's
-	// ratio there instead.
-	const frameAspectRatio = chartAspectRatio(aspectRatio, undefined, useChartFullscreen())
+	// ratio there instead. A side legend shares the box of the whole chart with
+	// the pie, so the chart then takes the ratio of a cartesian chart.
+	const frameAspectRatio = chartAspectRatio(
+		aspectRatio,
+		legendAside(resolvedLegend.value) ? SIDE_LEGEND_ASPECT_RATIO : undefined,
+		useChartFullscreen(),
+	)
 
 	const { segment: showSegmentLabels, callouts: showCallouts } = resolveLabels(labels)
 
@@ -243,6 +251,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		entries: data.length,
 		title: props.title,
 		subtitle: props.subtitle,
+		beside: true,
 	})
 
 	// The labels fit the column. Each share stays whole, and a name too long for

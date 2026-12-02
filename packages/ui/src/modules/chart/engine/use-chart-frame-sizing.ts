@@ -14,6 +14,7 @@ import {
 	type ChartChrome,
 	type ChartPolicy,
 	type ChartTier,
+	chartChromeReserve,
 	chartPolicy,
 	findSparkWidth,
 	headerLineCount,
@@ -39,6 +40,11 @@ type ChartFrameSizingInput = {
 	subtitle?: string
 	/** The direction of the bars of a cartesian chart, which the band axis reads. */
 	orientation?: ChartOrientation
+	/**
+	 * A side legend stays beside the plot at each width, as the legend of a pie
+	 * does. The figure then carries a live ratio ({@link chartFrameLayout}).
+	 */
+	beside?: boolean
 }
 
 /**
@@ -172,6 +178,17 @@ function boxAt({ sizing, aspect, chrome, orientation }: SparkSizing, width: numb
 }
 
 /**
+ * The height of the plot in the measured box of its figure, less the chrome:
+ * the `natural` height of a plot beside a `beside` panel. It is the measured
+ * plot `height` until the figure is measured.
+ *
+ * @internal
+ */
+function figurePlotHeight(height: number, figureHeight: number, chrome: ChartChrome): number {
+	return figureHeight > 0 ? Math.max(0, figureHeight - chartChromeReserve(chrome)) : height
+}
+
+/**
  * Measures a chart frame, and resolves the tier of the measured box. The
  * cartesian charts, the scatter, the pie, and the seat chart share it. A live
  * ratio moves to the figure, unless a side legend bands beside the plot
@@ -194,7 +211,7 @@ function boxAt({ sizing, aspect, chrome, orientation }: SparkSizing, width: numb
 export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSize {
 	const aside = legendAside(input.legend)
 
-	const { sizing, aspect } = chartFrameLayout(input.sizing, aside)
+	const { sizing, aspect } = chartFrameLayout(input.sizing, aside, input.beside)
 
 	const { ref, width, height, natural, containerHeight, reserve } = usePlotFrame(
 		input.width,
@@ -210,13 +227,25 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 	// A parent of definite height can cap the box. The plot-internal anatomy then
 	// reads the capped plot, and the decisions that change the chrome read the
 	// plot that the width gives, so a cap never feeds the chrome back into itself.
-	const policy = chartPolicy(
-		width,
-		policyPlotHeight(height, width, aspect, chrome, containerHeight),
-		sizing.mode === 'fill',
-		input.orientation,
-		policyPlotHeight(natural, width, aspect, chrome),
-	)
+	// The plot of a `beside` panel has a part of the width of the figure, so the
+	// ratio does not give its height from its width. Its decisions read the box of
+	// the figure less the chrome, which the tier does not change either.
+	const policy =
+		aside && input.beside
+			? chartPolicy(
+					width,
+					height,
+					false,
+					input.orientation,
+					figurePlotHeight(height, containerHeight, chrome),
+				)
+			: chartPolicy(
+					width,
+					policyPlotHeight(height, width, aspect, chrome, containerHeight),
+					sizing.mode === 'fill',
+					input.orientation,
+					policyPlotHeight(natural, width, aspect, chrome),
+				)
 
 	const fill = sizing.mode === 'fill' || sizing.mode === 'aspect-fill'
 
