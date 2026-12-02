@@ -3,8 +3,7 @@
  * test suite. The chart frame settles its measure → reflow → re-measure
  * chain against real computed style, without the stylesheet the figure's
  * `aspect-ratio` never applies and the chain has no fixed point to land on.
- * The script of `pnpm fonts` adds the latin face of the font, which the
- * stylesheet does not have.
+ * The stylesheet also gives the fonts of ui (`src/fonts/fonts.css`).
  *
  * An editable grid renders from a chunk of its own. Until the chunk is loaded,
  * the grid shows the read-only grid, and then it mounts again as an editable
@@ -21,7 +20,6 @@
  * file, and the renderer then holds fewer than 150 descriptors. The collection
  * runs after the last bench of the file, so no sample includes it.
  */
-import '../../fonts/google-sans-flex-latin.js'
 import '../../__tests__/browser/setup/tailwind.css'
 import { afterAll } from 'vitest'
 import { loadGridEditing } from '../../modules/grid/grid-data'

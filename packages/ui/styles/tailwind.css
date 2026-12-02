@@ -2,8 +2,8 @@
  * The Tailwind extensions of ui. Import this file in each Tailwind entry that
  * scans ui. The file holds these parts:
  *
- * - The font of ui and its font stack (`src/fonts/fonts.css`). The file has no
- *   latin face, because `AppearanceProvider` adds it.
+ * - The font of ui and its font stack (`src/fonts/fonts.css`).
+ *   `AppearanceProvider` preloads the file of the latin face.
  * - The plugins: the variants, the utilities, and the base styles. Each plugin
  *   explains its classes or its styles.
  * - The `2xs` step of the text scale and the keyframes of the endless loops.

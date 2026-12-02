@@ -122,17 +122,23 @@ describe('the bundle of the docs app', () => {
 		expect(chunks, 'chunks with the message parser (see `src/docs/plugin/messages.ts`)').toEqual([])
 	})
 
-	// The first paint waits for the script of the latin face, so the browser
-	// requests it before the modules (`FontScript`).
-	it('preloads the font script before the chunks', () => {
+	// Most text is latin, so the browser requests the latin face of the font
+	// before the modules (`preloadFont`). The face in the stylesheet takes the
+	// same file, or the browser downloads the font two times.
+	it('preloads the latin font file before the chunks, at the URL of its face', () => {
 		const html = fs.readFileSync(SHELL_PAGE, 'utf8')
 
-		const font = html.search(
-			/<link rel="preload" href="\/assets\/google-sans-flex-latin-[^"]+" as="script" fetchPriority="high"/,
-		)
+		const link =
+			/<link rel="preload" href="(\/assets\/google-sans-flex-latin-[^"]+\.woff2)"[^>]*>/.exec(html)
 
-		expect(font).toBeGreaterThan(-1)
+		expect(link?.[0]).toContain('as="font"')
 
-		expect(font).toBeLessThan(html.indexOf('<link rel="modulepreload"'))
+		expect(link?.[0]).toContain('crossorigin=""')
+
+		expect(link?.[0]).toContain('fetchPriority="high"')
+
+		expect(link?.index).toBeLessThan(html.indexOf('<link rel="modulepreload"'))
+
+		expect(html).toContain(`url(${link?.[1]})`)
 	})
 })

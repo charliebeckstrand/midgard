@@ -6,9 +6,8 @@ import { fromFile } from '@capsizecss/unpack/fs'
 import { assert, describe, expect, it } from 'vitest'
 import {
 	FAMILIES,
-	FONT_SCRIPT,
+	FIRST_SUBSET,
 	FONTS_CSS,
-	fontScript,
 	fontSubsets,
 	fontsCss,
 	SANS,
@@ -16,15 +15,12 @@ import {
 	subsetBytes,
 } from '../../../scripts/fonts/build'
 
-// `pnpm fonts` writes the font files of ui, `src/fonts/fonts.css`, and the
-// script of the latin face of the sans family from the source fonts. The font
-// files are subsets of the source fonts. The stylesheet gives a face for each
-// subset except the latin subset of the sans family, the fallback faces, and
-// the font stacks. The script gives that latin face. A change to a source font
-// or to the script that does not run the script leaves files that do not agree
-// with the source fonts. Then the
-// fallback metrics can be wrong, the swap to the font moves the layout, or
-// the latin face does not have the bytes of the latin subset.
+// `pnpm fonts` writes the font files of ui and `src/fonts/fonts.css` from the
+// source fonts. The font files are subsets of the source fonts. The stylesheet
+// gives a face for each subset, the fallback faces, and the font stacks. A
+// change to a source font or to the script that does not run the script leaves
+// files that do not agree with the source fonts. Then the fallback metrics can
+// be wrong, or the swap to the font moves the layout.
 
 /** Returns the text with all white space removed. */
 function compact(text: string) {
@@ -38,15 +34,6 @@ describe('fonts.css', () => {
 			compact(readFileSync(FONTS_CSS, 'utf8')),
 			'run `pnpm -F ui fonts` to write fonts.css from the source fonts',
 		).toBe(compact(await fontsCss()))
-	})
-})
-
-describe('the script of the latin face', () => {
-	it('agrees with the latin subset', async () => {
-		expect(
-			readFileSync(FONT_SCRIPT, 'utf8'),
-			'run `pnpm -F ui fonts` to write the script of the latin face',
-		).toBe(await fontScript())
 	})
 })
 
@@ -84,12 +71,12 @@ describe('font files', () => {
 		},
 	)
 
-	// The fallback faces take their metrics from the source font. The pages
-	// add the latin subset of the sans family before the first paint, so its
+	// The fallback faces take their metrics from the source font. The provider
+	// preloads the latin subset of the sans family, which most text uses, so its
 	// metrics must be the same.
 	it('give the latin subset of the sans family the metrics of the source font', async () => {
 		const latin = (await fontSubsets()).find(
-			(subset) => subset.family === SANS && subset.name === 'latin',
+			(subset) => subset.family === SANS && subset.name === FIRST_SUBSET,
 		)
 
 		assert(latin, 'The source font of the sans family has no latin subset.')

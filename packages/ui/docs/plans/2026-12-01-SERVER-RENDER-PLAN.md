@@ -75,7 +75,7 @@ Each fix stabilizes its consumers at once, so this phase comes first.
 | F14 | `useApplePlatform` (`hooks/use-apple-platform.ts`) | The server snapshot is `true`. On another platform, the shortcut hints swap their text after hydration. | Give both key sets the same box, or read the platform on the server from a client hint in `ui/server`. | M | Spike S6. |
 | F15 | `useLazyModule` (`hooks/use-lazy-module.ts`) | The server snapshot is `null`. When the module is already in the browser at hydration, the gated UI swaps in after hydration. This matters for the grid region and Wysiwyg. | Prove which consumers paint the gated UI at mount. Those read the module through Suspense in both renders, as the grid editing chunk does. | S | Spike S7. |
 | F16 | Active indicator radius (`primitives/active-indicator`) | `useActiveIndicatorRadius` writes an inline `borderRadius` after hydration. It is stable only when the computed radius equals the CSS class at each density step. | Prove the two agree at each step, or drop the inline value. | S | Check first. |
-| F17 | `FontScript` (`providers/appearance/font-script.tsx`) | The provider renders a script that blocks the parse until the latin face loads. It is not inline, but it is a pre-paint script, which conflicts with rule 4. | Decide whether this script is an accepted exception, as `StaleBuildScript` is. Else load the face from CSS with a preload link and accept the fallback face or a `font-display` change. | M | Decision for the owner. Spike S8 if the script goes. |
+| F17 | `FontScript` (`providers/appearance/font-script.tsx`) | The provider renders a script that blocks the parse until the latin face loads. It is not inline, but it is a pre-paint script, which conflicts with rule 4. | Remove the script. `fonts.css` gives the latin face with `font-display: block`, and the provider preloads its file at a high priority. Spike S8 measured the first paint of the layout about 1.3 s sooner on a slow cold load, with the text at the same time as before. | M | |
 
 ## Phase 2: shifts after hydration in units
 
@@ -172,7 +172,6 @@ It changes no shipped code.
 | S5 | The header slot of a tile and the fill height of a grid can come from the render and from container queries, with no portal and no measure. | F10, F11 |
 | S6 | A client hint gives the platform to the server, or both key sets fit one box with no visible change. | F14 |
 | S7 | Which consumers of `useLazyModule` paint the gated UI at mount, and whether Suspense in both renders keeps them stable. | F15 |
-| S8 | The latin face can load with no blocking script, and the first paint is acceptable on a slow first load. | F17 |
 | S9 | A sizer with server text reserves the width of the relative time text in each locale. | U5 |
 | S10 | `field-sizing: content` gives the same box as the JS fit in the supported browsers, and the reason in `textarea.tsx` no longer holds. | U6 |
 | S11 | A separator with no inline size keeps the look of the toolbar in each mode. | U7 |

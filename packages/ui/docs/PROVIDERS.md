@@ -29,7 +29,7 @@ The integration point that an app mounts once in its client providers.
 
 | Export | Summary |
 |---|---|
-| `AppearanceProvider` | App-root owner of the theme, density, motion, sidebar, and surfaces preferences, which it writes as classes on the root element. It also loads the latin face of the ui font. |
+| `AppearanceProvider` | App-root owner of the theme, density, motion, sidebar, and surfaces preferences, which it writes as classes on the root element. It also preloads the latin face of the ui font. |
 | `AppearanceProviderProps` *(type)* | Props for `AppearanceProvider`: `children` and `font`. |
 | `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, and motion pickers, plus optional fields and tabs of the app. |
 | `AppearanceLanguageField` | The Language picker of `AppearanceSettings`, for the `locales` of the nearest `LocaleProvider`. Give it as a child of `AppearanceSettings`. |

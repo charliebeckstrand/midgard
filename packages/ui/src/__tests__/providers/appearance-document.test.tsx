@@ -15,7 +15,7 @@ function parse(html: string) {
 }
 
 describe('AppearanceProvider in the server document', () => {
-	it('puts the font script before the text of the body, and its preload in the head', () => {
+	it('puts a preload of the font file in the head, and no script in the document', () => {
 		const doc = parse(
 			renderToString(
 				<html lang="en">
@@ -31,23 +31,23 @@ describe('AppearanceProvider in the server document', () => {
 
 		expect(doc.body.querySelector('[data-testid="theme"]')?.textContent).toBe('system')
 
-		const script = doc.body.firstElementChild
+		// The browser requests the font from the head, before the modules of the page.
+		const preload = doc.head.querySelector('link[rel="preload"][as="font"]')
 
-		expect(script?.tagName).toBe('SCRIPT')
+		expect(preload?.getAttribute('href')).toMatch(/google-sans-flex-latin\.woff2$/)
 
-		// The browser requests the font script from the head, before the modules of the page.
-		const preload = doc.head.querySelector('link[rel="preload"][as="script"]')
+		expect(preload?.getAttribute('type')).toBe('font/woff2')
 
-		expect(preload?.getAttribute('href')).toBe(script?.getAttribute('src'))
+		// A font request is a CORS request, so the face uses the preloaded file only with `crossorigin`.
+		expect(preload?.getAttribute('crossorigin')).toBe('')
 
 		expect(preload?.getAttribute('fetchpriority')).toBe('high')
 
-		const inline = Array.from(doc.querySelectorAll('script')).filter((node) => !node.src)
-
-		expect(inline).toEqual([])
+		// No script loads the face, so nothing blocks the parse or the first paint.
+		expect(doc.querySelectorAll('script')).toHaveLength(0)
 	})
 
-	it('renders no font script and no preload with font={false}', () => {
+	it('renders no preload with font={false}', () => {
 		const doc = parse(
 			renderToString(
 				<html lang="en">

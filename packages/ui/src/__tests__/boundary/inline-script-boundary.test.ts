@@ -13,8 +13,8 @@ import { docsSites, srcDir, srcRelative } from '../helpers/walk-source'
 // Two rules keep the package free of them:
 //
 //   1. No shipped file renders a `<script>` element with inline source. A
-//      `<script>` with a `src` attribute, such as the one of `FontScript`,
-//      holds no inline source, so the rule lets it through.
+//      `<script>` with a `src` attribute holds no inline source, so the rule
+//      lets it through.
 //
 //   2. No shipped file builds a script with `createElement('script')`. A
 //      script that the DOM API adds runs too.
