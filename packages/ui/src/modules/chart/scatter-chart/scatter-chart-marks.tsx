@@ -14,16 +14,6 @@ import { POINT_POP, POINT_UNPOP } from '../engine/chart-motion'
 import { seriesGroupClass } from '../engine/chart-series'
 import { useChartMarkEmphasis } from '../engine/context'
 
-/**
- * The opacity of a receded disc: the numeric twin of the `opacity-25`
- * utility the bar and line dims use. The animated discs therefore recede to the
- * same depth. Those discs drive opacity through motion, where a class would lose
- * to the inline value.
- *
- * @internal
- */
-const DIM_OPACITY = 0.25
-
 /** One scatter series' render inputs. @internal */
 export type ChartScatterSeries = {
 	/** The series' own index in the caller's list: the React key, unique where two series share a label. */
@@ -211,9 +201,16 @@ function ScatterDiscSeries({ layers, spot, dimmed, paint }: ScatterDiscSeriesPro
 const DISC_HIDDEN = { scale: 0 }
 
 /**
- * The transition of a disc: the pop on its scale. The opacity carries only the
- * dim, and the dim takes effect at once, because a disc rests in view
- * (CONVENTIONS §5.14).
+ * A disc at rest. The full opacity brings back at once a disc whose exit a
+ * toggle cuts short.
+ *
+ * @internal
+ */
+const DISC_SHOWN = { scale: 1, opacity: 1 }
+
+/**
+ * The transition of a disc: the pop on its scale. The opacity takes effect at
+ * once, because a disc rests in view (CONVENTIONS §5.14).
  *
  * @internal
  */
@@ -299,19 +296,20 @@ const AnimatedDisc = memo(function AnimatedDisc({
 	still,
 }: AnimatedDiscProps) {
 	return (
-		<m.circle
-			data-slot="chart-scatter-point"
-			cx={cx}
-			cy={cy}
-			r={r}
-			{...markProps(paint, sized)}
-			initial={still ? false : DISC_HIDDEN}
-			exit={still ? undefined : DISC_EXIT}
-			// Motion owns the disc's opacity through the exit, so the dim rides the
-			// same channel (receding to the class dim's depth) rather than a class
-			// the inline value would override.
-			animate={{ scale: 1, opacity: lit ? 1 : DIM_OPACITY }}
-			transition={DISC_POP}
-		/>
+		// Motion owns the opacity of the disc through the exit, so the recede class
+		// sits on a wrapper, where the inline opacity of the disc composes over it.
+		<g className={seriesGroupClass(!lit)}>
+			<m.circle
+				data-slot="chart-scatter-point"
+				cx={cx}
+				cy={cy}
+				r={r}
+				{...markProps(paint, sized)}
+				initial={still ? false : DISC_HIDDEN}
+				exit={still ? undefined : DISC_EXIT}
+				animate={DISC_SHOWN}
+				transition={DISC_POP}
+			/>
+		</g>
 	)
 })

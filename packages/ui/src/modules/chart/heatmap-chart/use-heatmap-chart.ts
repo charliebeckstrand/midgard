@@ -1,12 +1,7 @@
 'use client'
 
 import { type RefObject, useCallback, useMemo } from 'react'
-import {
-	type FrameReserve,
-	type FrameSizing,
-	type PlotFrameRef,
-	usePlotFrame,
-} from '../../../hooks/use-plot-frame'
+import { type FrameSizing, type PlotFrameRef, usePlotFrame } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
 import { clamp } from '../../../utilities/clamp'
@@ -35,17 +30,12 @@ import { cellAt, type HeatmapCell, heatmapCells } from '../engine/chart-geometry
 import { buildBandTicks, plotRect, thinned } from '../engine/chart-layout'
 import type { PlotRect } from '../engine/chart-orientation'
 import { type BandScale, bandScale } from '../engine/chart-scale'
-import { readoutCell } from '../engine/chart-series'
+import { readoutCell, readoutRow } from '../engine/chart-series'
 import { TICK_TEXT_STYLE } from '../engine/chart-text-width'
-import {
-	type ChartTier,
-	COMPACT_WIDTH,
-	chartPolicy,
-	findSparkWidth,
-	SPARK_HEIGHT,
-} from '../engine/chart-tier'
+import { COMPACT_WIDTH, chartPolicy, findSparkWidth, SPARK_HEIGHT } from '../engine/chart-tier'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartReadout, ChartReadoutSource } from '../engine/types'
+import type { ChartFrameBox } from '../engine/use-chart-frame-sizing'
 import type { ChartFocusTargets } from '../engine/use-chart-keyboard'
 import { useChartTextWidth } from '../engine/use-chart-text-width'
 import {
@@ -127,12 +117,12 @@ function heatmapReadout(
 	return {
 		corner: colorName,
 		categories: matrix.columns,
-		rows: matrix.rows.map((label, row) => ({
-			label,
-			swatchClass: '',
-			swatch: 'rect' as const,
-			values: matrix.columns.map((_, col) => readoutCell(matrix.values[row]?.[col], format)),
-		})),
+		rows: matrix.rows.map((label, row) =>
+			readoutRow(
+				label,
+				matrix.columns.map((_, col) => readoutCell(matrix.values[row]?.[col], format)),
+			),
+		),
 	}
 }
 
@@ -191,24 +181,17 @@ export type HeatmapChartModel = {
 	ref: PlotFrameRef
 	/** Attach to an element around the plot, so that the row labels measure in its font. */
 	textHostRef: RefObject<HTMLDivElement | null>
-	frameWidth: number
-	frameHeight: number
-	reserve: FrameReserve | null
-	/** The frame is free-form (`aspectRatio={false}`), so the plot fills the height of its box. */
-	fill: boolean
+	/**
+	 * The box that the chart passes to `ChartFrame`. Its `tier` and its
+	 * `sparkWidth` read the box that the chart owns, before a side rail takes
+	 * its share, and the tier is `undefined` before the box has a width.
+	 */
+	frame: ChartFrameBox
 	/**
 	 * The height of the box that the chart owns before a side rail takes its
 	 * share. The rail cannot move it, so the tier and the rail read it.
 	 */
 	boxHeight: number
-	/** The tier of the box that the chart owns, or `undefined` before the box has a width. */
-	tier: ChartTier | undefined
-	/**
-	 * The width of the chart below which it is spark, while the box has no
-	 * width yet. It is `undefined` once the box has a width, or when the height
-	 * of the box waits for the measure too.
-	 */
-	sparkWidth?: number
 	plot: PlotRect
 	matrix: HeatmapMatrix
 	cols: number
@@ -414,13 +397,16 @@ export function useHeatmapChart<T>(
 	return {
 		ref,
 		textHostRef: rowText.hostRef,
-		frameWidth,
-		frameHeight,
-		reserve,
-		fill,
+		frame: {
+			width: frameWidth,
+			fixedWidth: width,
+			height: frameHeight,
+			reserve,
+			fill,
+			tier,
+			sparkWidth,
+		},
 		boxHeight,
-		tier,
-		sparkWidth,
 		plot,
 		matrix,
 		cols,

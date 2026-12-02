@@ -24,7 +24,7 @@ import {
 import { ChartHitArea } from '../engine/chart-hit-area'
 import { ChartLegend } from '../engine/chart-legend/legend'
 import { legendVisible, resolveLegend } from '../engine/chart-legend/schema'
-import { readoutCell } from '../engine/chart-series'
+import { readoutCell, readoutRow } from '../engine/chart-series'
 import { resolveTooltip } from '../engine/chart-tooltip'
 import { type ChartMarkRef, useChartFullscreen } from '../engine/context'
 import type { ChartBaseProps, ChartReadout } from '../engine/types'
@@ -221,17 +221,7 @@ export function SeatChart(props: SeatChartProps) {
 
 	const hasLegend = legendVisible(resolvedLegend.value, stableGroups.length)
 
-	const {
-		ref,
-		width: frameWidth,
-		height: frameHeight,
-		reserve,
-		policy,
-		fill,
-		aspect,
-		aside,
-		sparkWidth,
-	} = useChartFrameSizing({
+	const { ref, frame, policy, aside } = useChartFrameSizing({
 		width,
 		sizing,
 		legend: resolvedLegend.value,
@@ -255,8 +245,8 @@ export function SeatChart(props: SeatChartProps) {
 		mark,
 		majority,
 		label: majorityLabel,
-		width: frameWidth,
-		height: frameHeight,
+		width: frame.width,
+		height: frame.height,
 	})
 
 	const toFrame = (x: number, y: number) => ({
@@ -274,13 +264,11 @@ export function SeatChart(props: SeatChartProps) {
 						(): ChartReadout => ({
 							categories: stableGroups.map((group) => group.label),
 							rows: [
-								{
-									label: seatsLabel,
-									swatchClass: '',
-									swatchClasses: stableGroups.map((group) => cn(k.series[group.color].text)),
-									swatch: 'rect',
-									values: stableGroups.map((group) => readoutCell(seatCount(group), format)),
-								},
+								readoutRow(
+									seatsLabel,
+									stableGroups.map((group) => readoutCell(seatCount(group), format)),
+									stableGroups.map((group) => cn(k.series[group.color].text)),
+								),
 							],
 						}),
 					)
@@ -348,14 +336,7 @@ export function SeatChart(props: SeatChartProps) {
 				)
 			}
 			ref={ref}
-			width={frameWidth}
-			fixedWidth={width}
-			height={frameHeight}
-			reserve={reserve}
-			fill={fill}
-			aspect={aspect}
-			tier={policy.tier}
-			sparkWidth={sparkWidth}
+			frame={frame}
 			textHostRef={textHostRef}
 			legend={
 				legendItems && (
@@ -385,10 +366,10 @@ export function SeatChart(props: SeatChartProps) {
 			overlay={
 				children ? (
 					<SeatChartHole
-						left={frameWidth > 0 ? `${(fit.cx / frameWidth) * 100}%` : '50%'}
-						top={frameHeight > 0 ? `${(fit.cy / frameHeight) * 100}%` : '100%'}
+						left={frame.width > 0 ? `${(fit.cx / frame.width) * 100}%` : '50%'}
+						top={frame.height > 0 ? `${(fit.cy / frame.height) * 100}%` : '100%'}
 						radius={seatHole(layout) * fit.scale}
-						measured={frameWidth > 0 && frameHeight > 0}
+						measured={frame.width > 0 && frame.height > 0}
 					>
 						{children}
 					</SeatChartHole>
@@ -407,7 +388,7 @@ export function SeatChart(props: SeatChartProps) {
 
 			{showTooltip && total > 0 && (
 				<ChartHitArea
-					plot={{ x: 0, y: 0, width: frameWidth, height: frameHeight }}
+					plot={{ x: 0, y: 0, width: frame.width, height: frame.height }}
 					resolve={groupAt}
 					markAt={markTargetAt(markAt)}
 					trigger={trigger}

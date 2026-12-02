@@ -267,6 +267,46 @@ describe('ScatterChart', () => {
 		expect(receded()).toEqual([false, false])
 	})
 
+	it('recedes the animated discs of the other series with the recede class', () => {
+		const { container } = renderUI(
+			scatter({ 'aria-label': 'Two series', series: [...DWELL_WEIGHT], animate: true }),
+		)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		// The discs of each series, and how many of them stay lit: a receded disc
+		// takes the class on its wrapper.
+		const discs = () =>
+			allBySlot(container, 'chart-scatter-series').map((series) =>
+				Array.from(series.querySelectorAll('[data-slot="chart-scatter-point"]')),
+			)
+
+		const lit = () =>
+			discs().map(
+				(list) =>
+					list.filter(
+						(disc) => !(disc.parentElement?.getAttribute('class') ?? '').includes(CHART_RECEDE),
+					).length,
+			)
+
+		const counts = discs().map((list) => list.length)
+
+		act(() => plot.focus())
+
+		// The cursor reads a Dwell point, so each Dwell disc stays lit and each Weight disc recedes.
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		expect(lit()).toEqual([counts[0], 0])
+
+		fireEvent.keyDown(plot, { key: 'ArrowDown' })
+
+		expect(lit()).toEqual([0, counts[1]])
+
+		fireEvent.keyDown(plot, { key: 'Escape' })
+
+		expect(lit()).toEqual(counts)
+	})
+
 	it('drops the pointed disc at once when the cloud lifts', () => {
 		const { container } = renderUI(scatter({ 'aria-label': 'Stops' }))
 

@@ -236,17 +236,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	// live ratio with a stacked legend or with no legend describes the whole chart:
 	// the figure carries the ratio and the pie measures the height that the title
 	// and the legend leave. A side legend keeps the ratio on the pie box.
-	const {
-		ref,
-		width: frameWidth,
-		height: frameHeight,
-		reserve,
-		policy,
-		fill,
-		aspect,
-		aside,
-		sparkWidth,
-	} = useChartFrameSizing({
+	const { ref, frame, policy, aside } = useChartFrameSizing({
 		width,
 		sizing,
 		legend: resolvedLegend.value,
@@ -287,19 +277,19 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 
 	// Callouts need a wide horizontal band; below CALLOUT_MIN_WIDTH, or where that
 	// band would starve the pie to the spark floor, drop them and draw a bare pie.
-	const drawCallouts = calloutsShown(showCallouts, frameWidth, frameHeight)
+	const drawCallouts = calloutsShown(showCallouts, frame.width, frame.height)
 
 	// A dropped callout returns the pie to the plain gap all round, so it fills the
 	// box rather than holding the taller callout band's margin.
 	const drawVMargin = drawCallouts ? CALLOUT_FRAME.vMargin : MARK_GAP * 2
 
-	const pieFit = resolveFit(drawCallouts, calloutSpec, frameWidth, frameHeight / 2 - drawVMargin)
+	const pieFit = resolveFit(drawCallouts, calloutSpec, frame.width, frame.height / 2 - drawVMargin)
 
 	const radius = Math.max(0, pieFit.radius)
 
 	const innerRadius = radius * innerRatio
 
-	const center = { x: pieFit.cx, y: frameHeight / 2 }
+	const center = { x: pieFit.cx, y: frame.height / 2 }
 
 	const slices =
 		radius > 0
@@ -327,7 +317,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 
 	const calloutItems =
 		drawCallouts && radius > 0
-			? buildCallouts(calloutSpec, slices, center, radius, frameHeight)
+			? buildCallouts(calloutSpec, slices, center, radius, frame.height)
 			: []
 
 	// A cached thunk ({@link ChartReadoutSource}): slices are few, but the frame
@@ -456,14 +446,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 			fullscreen={<SectorChart {...props} />}
 			ref={ref}
 			textHostRef={textHostRef}
-			width={frameWidth}
-			fixedWidth={width}
-			height={frameHeight}
-			reserve={reserve}
-			fill={fill}
-			aspect={aspect}
-			tier={policy.tier}
-			sparkWidth={sparkWidth}
+			frame={frame}
 			legend={
 				legendItems && (
 					<ChartLegend
@@ -493,11 +476,11 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 				innerRatio > 0 && children ? (
 					<div data-slot="chart-center" className="pointer-events-none absolute inset-0">
 						{/* Center the content on the ring's hole, not the plot box. Callouts
-						    shift the pie center off `frameWidth / 2` to balance the two label
+						    shift the pie center off `frame.width / 2` to balance the two label
 						    columns. The content follows it, rather than drifting out of the hole. */}
 						<div
 							className="absolute -translate-x-1/2 -translate-y-1/2"
-							style={donutCenterStyle(center, frameWidth, frameHeight)}
+							style={donutCenterStyle(center, frame.width, frame.height)}
 						>
 							{children}
 						</div>

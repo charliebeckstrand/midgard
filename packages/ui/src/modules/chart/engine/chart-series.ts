@@ -73,6 +73,21 @@ export type SeriesMeta = {
 }
 
 /**
+ * One row of a readout that is not a series of the band axis: a `label`, its
+ * text `cells`, and a rect swatch. A chart that colors each category, as a
+ * slice or a seat group does, gives `swatchClasses`, one class for each cell.
+ *
+ * @internal
+ */
+export function readoutRow(
+	label: string,
+	cells: string[],
+	swatchClasses?: string[],
+): ChartReadout['rows'][number] {
+	return { label, swatchClass: '', swatchClasses, swatch: 'rect', values: cells }
+}
+
+/**
  * Builds the readout behind the marks: category labels crossed with each
  * series' formatted values. Each series is formatted by its own axis's
  * formatter, so a dual-axis tooltip and table read a currency beside a percent.

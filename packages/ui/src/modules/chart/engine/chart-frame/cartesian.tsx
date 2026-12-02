@@ -447,14 +447,13 @@ function drawnRules(
  * @internal
  */
 export function annotationFrame(
-	chart: Pick<CartesianChart, 'plot' | 'width' | 'height'>,
+	plot: PlotRect,
+	box: { width: number; height: number },
 	orientation: ChartOrientation,
 ): PlotRect {
-	const { plot } = chart
-
 	return orientation === 'vertical'
-		? { x: 0, y: 0, width: chart.width, height: plot.y + plot.height }
-		: { x: plot.x, y: 0, width: chart.width - plot.x, height: chart.height }
+		? { x: 0, y: 0, width: box.width, height: plot.y + plot.height }
+		: { x: plot.x, y: 0, width: box.width - plot.x, height: box.height }
 }
 
 /**
@@ -625,7 +624,7 @@ export function ChartCartesianFrame({
 		chart.callouts,
 		{ bandPositions: chart.bandPositions, points: focus.points, baseline: chart.baseline },
 		orientation,
-		annotationFrame(chart, orientation),
+		annotationFrame(chart.plot, chart, orientation),
 		marked,
 	)
 
@@ -689,12 +688,7 @@ export function ChartCartesianFrame({
 			fullscreen={fullscreen}
 			ref={chartRef}
 			textHostRef={chart.textHostRef}
-			width={chart.width}
-			fixedWidth={chart.fixedWidth}
-			height={chart.height}
-			reserve={chart.reserve}
-			fill={chart.fill}
-			aspect={chart.aspect}
+			frame={chart.frame}
 			// The callouts draw over the whole drawing, so no rule or label cuts a badge.
 			layer={
 				callouts.length > 0 && (
@@ -707,8 +701,6 @@ export function ChartCartesianFrame({
 					/>
 				)
 			}
-			tier={chart.tier}
-			sparkWidth={chart.sparkWidth}
 			{...cartesianLegend(chart)}
 			legendPlacement={resolvedLegend.placement}
 			readout={chart.readout}

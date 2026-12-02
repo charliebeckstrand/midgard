@@ -421,7 +421,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 
 	// The box that an outside value stays in.
 	const frame = useMemo(
-		() => annotationFrame({ plot, width, height }, orientation),
+		() => annotationFrame(plot, { width, height }, orientation),
 		[plot, width, height, orientation],
 	)
 

@@ -3,7 +3,7 @@
 import { useComposedRefs } from 'motion/react'
 import { type Ref, useCallback, useMemo, useState } from 'react'
 import { useHydrated } from '../../../hooks/use-hydrated'
-import type { FrameReserve, PlotFrameRef } from '../../../hooks/use-plot-frame'
+import type { PlotFrameRef } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
 import { getOrCompute } from '../../../utilities/get-or-compute'
@@ -77,7 +77,7 @@ import type {
 	ChartReadoutSource,
 	ChartSeries,
 } from './types'
-import { type FrameAt, useChartFrameSizing } from './use-chart-frame-sizing'
+import { type ChartFrameBox, type FrameAt, useChartFrameSizing } from './use-chart-frame-sizing'
 import { useLandedHidden } from './use-chart-landed-hidden'
 import {
 	type ReferenceLabelCut,
@@ -373,26 +373,8 @@ export type CartesianChart = CartesianDrawing & {
 	 * standing reference labels measure in its font.
 	 */
 	textHostRef: Ref<HTMLDivElement>
-	fixedWidth?: number
-	/** How the plot box reserves its height from its own width, or `null` for a pixel height. */
-	reserve: FrameReserve | null
-	/**
-	 * The plot grows into the height its region holds, rather than reserving one.
-	 * Those are the height-measured frames, where a ratio is shared with the legend
-	 * or the frame fills a free-form container.
-	 */
-	fill: boolean
-	/**
-	 * The whole-chart `width / height` the figure carries as CSS `aspect-ratio`
-	 * when the legend shares the aspect box. It is `undefined` when the plot box
-	 * holds the ratio itself, or none is reserved.
-	 */
-	aspect?: number
-	/**
-	 * The width of the chart below which it is spark, while the box has no
-	 * width yet. The frame paints the chrome of both sides of it.
-	 */
-	sparkWidth?: number
+	/** The box that the chart passes to `ChartFrame`. Its `tier` also sums up the budgets that the layout below reads. */
+	frame: ChartFrameBox
 	/**
 	 * How many rows a stacked legend can take before the rest fold into a `+N`
 	 * chip. It is the frame tier's `legendRows` budget, threaded to the legend as
@@ -739,17 +721,7 @@ export function useChartCartesian<T>(
 	// A live ratio carries on the figure, so a definite-height parent clamps the
 	// whole chart, unless a side legend bands beside the plot. The legend entries
 	// are the series and the rules that the legend names in place of their labels.
-	const {
-		ref,
-		width: frameWidth,
-		height: frameHeight,
-		reserve,
-		policy,
-		fill,
-		aspect,
-		sparkWidth,
-		frameAt,
-	} = useChartFrameSizing({
+	const { ref, frame, policy, frameAt } = useChartFrameSizing({
 		width,
 		sizing: chartFrameSizing(height, aspectRatio),
 		legend,
@@ -859,7 +831,7 @@ export function useChartCartesian<T>(
 	// of the browser can write different text (see `resolveCategories`).
 	const hydrated = useHydrated()
 
-	const prepainted = usePrepainted({ hydrated, frameAt, frameWidth, orientation })
+	const prepainted = usePrepainted({ hydrated, frameAt, frameWidth: frame.width, orientation })
 
 	const dates = useMemo(
 		() => (hydrated ? { locale, timeZone } : null),
@@ -964,8 +936,8 @@ export function useChartCartesian<T>(
 	const stablePolicy = useStableValue(policy, sameFields)
 
 	const box = useMemo(
-		() => ({ width: frameWidth, height: frameHeight, policy: stablePolicy }),
-		[frameWidth, frameHeight, stablePolicy],
+		() => ({ width: frame.width, height: frame.height, policy: stablePolicy }),
+		[frame.width, frame.height, stablePolicy],
 	)
 
 	// Spark stands the band labels down with the rest of the axis chrome.
@@ -1093,11 +1065,7 @@ export function useChartCartesian<T>(
 		drawing,
 		ref,
 		textHostRef,
-		fixedWidth: width,
-		reserve,
-		fill,
-		aspect,
-		sparkWidth,
+		frame,
 		legendRows: policy.legendRows,
 		scales: { y: scaleY, y2: scaleY2 },
 		resolvedLegend,
