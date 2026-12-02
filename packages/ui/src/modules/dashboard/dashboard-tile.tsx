@@ -47,11 +47,11 @@ const selectStacked = (view: DashboardView, state: DashboardState) =>
  * of edit mode.
  */
 function hasHeaderRow(props: DashboardTileProps): boolean {
-	const { title, description, actions, onRemove, onDuplicate, expandable } = props
+	const { title, description, hint, actions, onRemove, onDuplicate, expandable } = props
 
 	return (
 		[title, onRemove, onDuplicate].some((part) => part !== undefined) ||
-		[description, actions].some(hasContent) ||
+		[description, hint, actions].some(hasContent) ||
 		expandable === true
 	)
 }
@@ -79,6 +79,19 @@ export type DashboardTileProps = {
 	 * dialog tries it again each time it opens. While it suspends, it shows nothing.
 	 */
 	description?: ReactNode
+	/**
+	 * A hint about the tile, such as how to use its widget. An info button after
+	 * the title shows it in a tooltip, on the board and in the expand dialog. A
+	 * hover opens the tooltip on a device with a mouse, and a tap opens it on a
+	 * touch screen. A keyboard focus opens it on each device. When the title
+	 * truncates, the button stays next to its end.
+	 *
+	 * @remarks
+	 * The hint has its own error boundary and Suspense boundary, as the
+	 * description has. When it throws, it goes away, and `onTileError` receives
+	 * the error.
+	 */
+	hint?: ReactNode
 	/**
 	 * Controls in the header row after the title, for example a menu or a badge. They
 	 * stay live in edit mode, and a press on them or in their portal starts no drag.
@@ -311,6 +324,7 @@ export function DashboardTile(props: DashboardTileProps) {
 		id,
 		title,
 		description,
+		hint,
 		actions,
 		widgetActions,
 		ratio,
@@ -430,6 +444,7 @@ export function DashboardTile(props: DashboardTileProps) {
 				titleId={titleId}
 				title={title}
 				description={description}
+				hint={hint}
 				actions={actions}
 				widgetActions={widgetActions}
 				hasHeader={hasHeaderRow(props)}

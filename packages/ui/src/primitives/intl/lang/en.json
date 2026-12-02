@@ -519,6 +519,10 @@
 		"defaultMessage": "{item} resized to {count, plural, one {# row} other {# rows}} high.",
 		"description": "Spoken when an item of the menu of a dashboard tile changes the height of the tile. The count is the new height in rows."
 	},
+	"ui.dashboard.hint": {
+		"defaultMessage": "About {label}",
+		"description": "The name of the button that shows the hint of a dashboard tile in a tooltip."
+	},
 	"ui.dashboard.increaseHeight": {
 		"defaultMessage": "Increase height",
 		"description": "The menu item that makes a dashboard tile one row higher."
