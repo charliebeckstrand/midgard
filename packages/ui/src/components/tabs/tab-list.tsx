@@ -72,9 +72,12 @@ export type TabListProps = AccessibleName &
  * one tab tabbable as a floor; the single Tab stop itself comes from each
  * `<Tab>`'s roving `tabIndex`. The list of each variant sits in an overflow
  * viewport, so an over-long tab row scrolls in place rather than widening the
- * page, and the edge with more tabs behind it fades. The row paints at its start, on the server and on the
- * client, and a mount does not scroll it. The active tab scrolls into view when
- * the selection changes and as focus roves. A consumer `ref` reaches the
+ * page, and the edge with more tabs behind it fades. The tab that is current at
+ * the mount is the initial scroll target of the viewport
+ * (`scroll-initial-target`): where the browser supports it, the first layout
+ * puts the tab in view, so the server markup and the hydrated page agree. No
+ * script scrolls at the mount. The active tab scrolls into view when the
+ * selection changes and as focus roves. A consumer `ref` reaches the
  * `role="tablist"` element.
  */
 export function TabList({

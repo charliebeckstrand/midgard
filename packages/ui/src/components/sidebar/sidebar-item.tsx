@@ -1,9 +1,10 @@
 'use client'
 
-import { type Ref, useState } from 'react'
+import type { Ref } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
+import { useInitialTarget } from '../../hooks/use-initial-target'
 import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
 import { useActiveIndicatorRadius } from '../../primitives/active-indicator/use-active-indicator-radius'
 import { PolymorphicStatic } from '../../primitives/polymorphic'
@@ -79,11 +80,8 @@ export function SidebarItem({
 	const radius = useActiveIndicatorRadius(size)
 
 	// The row is the initial scroll target only while it stays current from its
-	// mount. When the current row changes, no row is a target, so a browser that
-	// applies a new target again does not scroll the sidebar on a selection.
-	const [initialTarget, setInitialTarget] = useState(isCurrent)
-
-	if (initialTarget && !isCurrent) setInitialTarget(false)
+	// mount, so a selection does not scroll the sidebar.
+	const initialTarget = useInitialTarget(isCurrent)
 
 	// Inside a SidebarList the wrapper is an <li>; standalone it is a <div>. The
 	// wrapper holds the affix slots, which can hold flow content.

@@ -6,6 +6,7 @@ import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { type A11yDisclosure, useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
+import { useInitialTarget } from '../../hooks/use-initial-target'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
 import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
@@ -108,7 +109,9 @@ function resolveIds(options: {
  * auto-wires `aria-controls` to its `<TabContent>` via the Tabs base id +
  * `value`. A `segment` tab does the same while the group renders a
  * `<TabContents>`, because a segmented control often has no panels. Clicking
- * sets the enclosing selection state.
+ * sets the enclosing selection state. The tab that is current at its mount is
+ * the initial scroll target of the viewport of the list
+ * (`scroll-initial-target`), so the first layout puts it in view.
  */
 export function Tab({
 	value,
@@ -208,6 +211,10 @@ export function Tab({
 
 	const setTab = useComposedRefs(selectScrollRef, consumerRef)
 
+	// The tab that is current at the mount is the initial scroll target of the
+	// viewport, so the first layout puts it in view.
+	const initialTarget = useInitialTarget(current)
+
 	const slots = k({ orientation, stretch })
 
 	return (
@@ -226,6 +233,7 @@ export function Tab({
 					ref={setTab}
 					data-slot="tab"
 					data-current={dataAttr(current)}
+					data-initial-target={dataAttr(initialTarget)}
 					role={choice ? 'radio' : 'tab'}
 					id={tabId}
 					aria-selected={choice ? undefined : current}

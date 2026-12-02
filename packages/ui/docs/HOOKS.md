@@ -106,6 +106,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 
 | Hook | Summary |
 |---|---|
+| `useInitialTarget` | Whether an item is the initial scroll target of its scroller (`scroll-initial-target`): true while the item stays current from its mount. |
 | `usePlotFrame` | Resolves the drawing box of a chart or map frame from a `FrameSizing` policy, and measures only the axes that the policy uses. |
 | `useTruncation` | Callback ref plus a flag that is true while the single-line element clips its content. The first hover or focus starts the measure. |
 

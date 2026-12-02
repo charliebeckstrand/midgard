@@ -13,8 +13,9 @@ import { FLOW_SCROLL, TAB_LIST_SCROLL_SELECTOR, TAB_SELECTOR } from './tabs-cons
  * scrolls through {@link useTabSelectScroll}. Each scopes the scroll to the
  * viewport, never an outer container or the page.
  *
- * A mount does not scroll. The server and the client paint the row at its
- * start, so the first paint and the hydrated page agree.
+ * A mount does not scroll. The tab that is current at the mount is the initial
+ * scroll target of the viewport (`scroll-initial-target`), so the first paint
+ * and the hydrated page agree.
  *
  * @param orientation - List flow axis; selects the scroll axis.
  * @returns The focus handler of the tab list.
