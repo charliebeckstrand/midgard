@@ -2,11 +2,8 @@
 
 import { useMemo } from 'react'
 import { resolveOption } from '../../../utilities/resolve-option'
-import {
-	barShapes,
-	type CartesianDrawing,
-	type PrepaintShape,
-} from '../engine/chart-cartesian/prepaint'
+import type { CartesianDrawing } from '../engine/chart-cartesian/drawing'
+import { barShapes, type PrepaintShape } from '../engine/chart-cartesian/prepaint'
 import { barProjection, type DrawnSeries } from '../engine/chart-cartesian/series'
 import { MARK_GAP } from '../engine/chart-constants'
 import { annotationFrame, ChartCartesianFrame } from '../engine/chart-frame/cartesian'
@@ -198,16 +195,6 @@ function groupedBars(
 	)
 }
 
-/** The grouped bars of a vertical chart in the drawing at a size, for the prepaint. @internal */
-function prepaintMarks(drawing: CartesianDrawing, thick: boolean): PrepaintShape[] {
-	const bars = groupedBars(drawing.drawn, drawing, 'vertical', thick)
-
-	return barShapes(
-		bars,
-		drawing.drawn.map((entry) => entry.meta.index),
-	)
-}
-
 /**
  * The cell step that `cells` asks for: `undefined` for an automatic step, or
  * `null` when the bars draw plain. They draw plain with `cells` off, and on a
@@ -230,6 +217,75 @@ function buildCellGrid(
 	step: number | undefined,
 ): CellGrid | null {
 	return scale ? cellGrid(scale, groupSlots(band, seriesCount, thick).thickness, step) : null
+}
+
+/** The options of a bar chart that its geometry reads. @internal */
+type GeometryOptions = {
+	stacked: boolean
+	thick: boolean
+	/** The cell step ({@link cellsStep}), or `null` for plain bars. */
+	cellStep: number | undefined | null
+}
+
+/**
+ * The cell grid of each bar slot of a category, through the scale that its
+ * bars read: one for each series, or the one of a stacked column. It is
+ * `null` for plain bars.
+ *
+ * @internal
+ */
+function cellGrids(
+	{ drawn, band }: CartesianDrawing,
+	{ stacked, thick, cellStep }: GeometryOptions,
+): (CellGrid | null)[] | null {
+	if (cellStep === null) return null
+
+	if (stacked) return [buildCellGrid(drawn[0]?.scale, band, 1, thick, cellStep)]
+
+	return drawn.map((entry) => buildCellGrid(entry.scale, band, drawn.length, thick, cellStep))
+}
+
+/**
+ * The bars of a bar chart in a drawing, and the cell grids that they fill.
+ * The measured marks and the prepaint read the same geometry.
+ *
+ * @internal
+ */
+function markGeometry(drawing: CartesianDrawing, options: GeometryOptions) {
+	const { drawn, band, orientation } = drawing
+
+	const { stacked, thick } = options
+
+	const grids = cellGrids(drawing, options)
+
+	const values = drawn.map((entry) => entry.meta.values)
+
+	if (grids) {
+		return {
+			grids,
+			marks: stacked
+				? stackedCellBarMarks(values, grids[0] ?? null, band, orientation, thick)
+				: cellBarMarks(values, grids, band, orientation, thick),
+		}
+	}
+
+	return {
+		grids,
+		marks: stacked
+			? stackedColumns(drawn, values, band, orientation, thick)
+			: groupedBars(drawn, drawing, orientation, thick),
+	}
+}
+
+/** The bars of a bar chart as prepaint shapes. @internal */
+function markShapes(
+	{ marks }: ReturnType<typeof markGeometry>,
+	drawing: CartesianDrawing,
+): PrepaintShape[] {
+	return barShapes(
+		marks,
+		drawing.drawn.map((entry) => entry.meta.index),
+	)
 }
 
 /**
@@ -341,33 +397,12 @@ export function BarChart<T>(props: BarChartProps<T>) {
 	// A log axis has no fixed step, so its bars draw plain.
 	const cellStep = cellsStep(cells, chart.scales.y === 'log' || chart.scales.y2 === 'log')
 
-	// The cell grid of each bar slot of a category, through the scale that its
-	// bars read: one for each series, or the one of a stacked column.
-	const grids = useMemo(() => {
-		if (cellStep === null) return null
-
-		if (stacked) return [buildCellGrid(drawn[0]?.scale, chart.band, 1, thick, cellStep)]
-
-		return drawn.map((entry) =>
-			buildCellGrid(entry.scale, chart.band, drawn.length, thick, cellStep),
-		)
-	}, [cellStep, stacked, drawn, chart.band, thick])
-
-	// The geometry keeps its identity while the drawn series and the band keep
-	// theirs, so the memos of the marks hold on a parent render.
-	const marks = useMemo(() => {
-		const seriesValues = drawn.map((entry) => entry.meta.values)
-
-		if (grids) {
-			return stacked
-				? stackedCellBarMarks(seriesValues, grids[0] ?? null, chart.band, chart.orientation, thick)
-				: cellBarMarks(seriesValues, grids, chart.band, chart.orientation, thick)
-		}
-
-		return stacked
-			? stackedColumns(drawn, seriesValues, chart.band, chart.orientation, thick)
-			: groupedBars(drawn, { band: chart.band, baseline: chart.baseline }, chart.orientation, thick)
-	}, [drawn, grids, chart.baseline, stacked, chart.band, chart.orientation, thick])
+	// The geometry keeps its identity while the drawing keeps its own, so the
+	// memos of the marks hold on a parent render.
+	const { grids, marks } = useMemo(
+		() => markGeometry(chart.drawing, { stacked, thick, cellStep }),
+		[chart.drawing, stacked, thick, cellStep],
+	)
 
 	// Each drawn series' own index, aligned to `marks`, so the isolation and hit
 	// test speak the series identity the emphasis keys on rather than a draw slot.
@@ -375,16 +410,14 @@ export function BarChart<T>(props: BarChartProps<T>) {
 
 	const paints = useMemo(() => drawn.map((entry) => entry.meta.paint), [drawn])
 
-	const values = Boolean(props.labels?.values) && chart.frame.tier !== 'spark'
+	const values = Boolean(props.labels?.values) && chart.tier !== 'spark'
 
 	const valueConfig = props.labels?.values
 
 	const position = typeof valueConfig === 'object' ? valueConfig.position : undefined
 
 	// Read off the chart, so the memo below keys on them, not on the chart.
-	const { formatAxisValue, hidden, plot } = chart
-
-	const { width, height } = chart.frame
+	const { formatAxisValue, hidden, plot, width, height } = chart
 
 	// The box that an outside value stays in.
 	const frame = useMemo(
@@ -433,7 +466,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 	const scale = drawn[0]?.scale
 
 	const tracks = useMemo(() => {
-		if (!track || chart.frame.tier === 'spark') return ''
+		if (!track || chart.tier === 'spark') return ''
 
 		const count = chart.bandPositions.length
 
@@ -451,7 +484,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			: ''
 	}, [
 		track,
-		chart.frame.tier,
+		chart.tier,
 		grids,
 		scale,
 		stacked,
@@ -486,7 +519,11 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			marks={marksWithLabels}
 			// The grouped bars of a vertical chart, with no track. The value labels
 			// draw once the box has a width.
-			prepaint={stacked || track || grids ? undefined : (drawing) => prepaintMarks(drawing, thick)}
+			prepaint={
+				stacked || track || grids
+					? undefined
+					: (drawing) => markShapes(markGeometry(drawing, { stacked, thick, cellStep }), drawing)
+			}
 			underlay={underlay(tracks, grids !== null)}
 			crosshairOver
 			markAt={(x, y) => {

@@ -1,11 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
-import {
-	type CartesianDrawing,
-	lineShapes,
-	type PrepaintShape,
-} from '../engine/chart-cartesian/prepaint'
+import type { CartesianDrawing } from '../engine/chart-cartesian/drawing'
+import { lineShapes, type PrepaintShape } from '../engine/chart-cartesian/prepaint'
 import type { DrawnSeries } from '../engine/chart-cartesian/series'
 import type { ChartCrosshairOptions } from '../engine/chart-crosshair'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
@@ -186,24 +183,6 @@ function areaSeries(
 	}))
 }
 
-/** The marks of an area chart in the drawing at a size, for the prepaint. @internal */
-function prepaintMarks(
-	drawing: CartesianDrawing,
-	options: { stacked: boolean; interpolation: LineInterpolation; points: boolean },
-): PrepaintShape[] | null {
-	const { drawn, bandPositions: centers } = drawing
-
-	const stackedGeometry = stackedRibbons(drawn, centers, options.stacked)
-
-	const list = areaSeries(
-		drawn,
-		{ stacked: options.stacked, stackedGeometry, centers, interpolation: options.interpolation },
-		options.points,
-	)
-
-	return lineShapes(list, drawing, { fill: true })
-}
-
 /** The stacked ribbons through the stack's one scale; empty unstacked or before it resolves. @internal */
 function stackedRibbons(
 	drawn: DrawnSeries[],
@@ -219,6 +198,38 @@ function stackedRibbons(
 				scale.map,
 			)
 		: []
+}
+
+/** The options of an area chart that its geometry reads. @internal */
+type GeometryOptions = { stacked: boolean; interpolation: LineInterpolation; points: boolean }
+
+/**
+ * The areas of an area chart in a drawing: the stacked ribbons, which are
+ * empty unstacked, and the line series that draw each wash. The measured marks
+ * and the prepaint read the same geometry.
+ *
+ * @internal
+ */
+function markGeometry(
+	{ drawn, bandPositions: centers }: CartesianDrawing,
+	{ stacked, interpolation, points }: GeometryOptions,
+) {
+	// A stack binds to one axis (the side its series agree on, else the left),
+	// so its ribbons read that one scale; unstacked series each read their own.
+	const ribbons = stackedRibbons(drawn, centers, stacked)
+
+	return {
+		ribbons,
+		list: areaSeries(drawn, { stacked, stackedGeometry: ribbons, centers, interpolation }, points),
+	}
+}
+
+/** The areas of an area chart as prepaint shapes. @internal */
+function markShapes(
+	{ list }: ReturnType<typeof markGeometry>,
+	drawing: CartesianDrawing,
+): PrepaintShape[] | null {
+	return lineShapes(list, drawing, { fill: true })
 }
 
 /** Every area series takes a line swatch. One function, so the series memo of the chart holds. @internal */
@@ -281,21 +292,15 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 	// Spark needs no gate here: the frame renders the drawing pointer-inert, and
 	// the crosshair, hit layer, value labels, and reference hovers stand
 	// themselves down through ChartTierContext.
-	const floor = chart.plot.y + chart.plot.height
+	const { drawn, tex } = chart
 
 	const xs = chart.bandPositions
 
-	// A stack binds to one axis (the side its series agree on, else the left),
-	// so its ribbons read that one scale; unstacked series each read their own.
-	const { drawn, tex } = chart
-
-	// The geometry keeps its identity while the drawn series and the band keep
-	// theirs, so the memos of the marks hold on a parent render.
-	const stackedGeometry = useMemo(() => stackedRibbons(drawn, xs, stacked), [drawn, xs, stacked])
-
-	const list = useMemo(
-		() => areaSeries(drawn, { stacked, stackedGeometry, centers: xs, interpolation }, points),
-		[drawn, stackedGeometry, xs, stacked, interpolation, points],
+	// The geometry keeps its identity while the drawing keeps its own, so the
+	// memos of the marks hold on a parent render.
+	const { ribbons, list } = useMemo(
+		() => markGeometry(chart.drawing, { stacked, interpolation, points }),
+		[chart.drawing, stacked, interpolation, points],
 	)
 
 	const marks = (
@@ -320,11 +325,14 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 			prepaint={
 				tex.active
 					? undefined
-					: (drawing) => prepaintMarks(drawing, { stacked, interpolation, points })
+					: (drawing) =>
+							markShapes(markGeometry(drawing, { stacked, interpolation, points }), drawing)
 			}
 			// The ribbon or wash the pointer sits in isolates its whole series: a dot
 			// on a ribbon's boundary already reads as the ribbon whose edge it marks.
-			markAt={(x, y) => washMarkAt(list, (order) => drawn[order]?.baseline ?? floor, x, y, stacked)}
+			markAt={(x, y) =>
+				washMarkAt(list, (order) => drawn[order]?.baseline ?? chart.floor, x, y, stacked)
+			}
 			// The area chart carries a snapping y-rule by default so the fills read
 			// against a category line; a smooth curve drops the snap to glide the rule
 			// and tooltip along the interpolation rather than jumping between points.
@@ -341,7 +349,7 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 				stacked,
 				{ points: chart.snapPoints, series: chart.snapSeries },
 				drawn,
-				stackedGeometry,
+				ribbons,
 				xs.length,
 			)}
 			valueLabels={list}

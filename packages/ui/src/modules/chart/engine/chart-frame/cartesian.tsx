@@ -7,12 +7,8 @@ import { resolveOption } from '../../../../utilities/resolve-option'
 import { ChartCartesianAxes } from '../chart-axes/cartesian'
 import type { ChartValueAxisId } from '../chart-axes/schema'
 import { ChartCallouts } from '../chart-callouts'
-import {
-	axisShapes,
-	type CartesianDrawing,
-	drawingKey,
-	type PrepaintShape,
-} from '../chart-cartesian/prepaint'
+import type { CartesianDrawing } from '../chart-cartesian/drawing'
+import { axisShapes, drawingKey, type PrepaintShape } from '../chart-cartesian/prepaint'
 import { ChartCrosshair, type ChartCrosshairOptions, resolveCrosshair } from '../chart-crosshair'
 import { placeCallouts } from '../chart-geometry/callout'
 import { type LabelBox, type LabelLine, ruleBox } from '../chart-geometry/label'
@@ -59,7 +55,6 @@ import {
 import { type ChartTarget, markTarget, targetMark } from '../context'
 import type { CartesianChartProps } from '../types'
 import type { CartesianChart, CartesianPrepaint } from '../use-chart-cartesian'
-import type { ChartFrameBox } from '../use-chart-frame-sizing'
 import { cartesianFocus } from '../use-chart-keyboard'
 import type { ChartMarkAt, ChartTargetAt } from '../use-chart-pointer'
 import { ChartFrame, type ChartFrameProps, plotName } from './frame'
@@ -453,7 +448,7 @@ function drawnRules(
  */
 export function annotationFrame(
 	plot: PlotRect,
-	box: Pick<ChartFrameBox, 'width' | 'height'>,
+	box: { width: number; height: number },
 	orientation: ChartOrientation,
 ): PlotRect {
 	return orientation === 'vertical'
@@ -596,7 +591,7 @@ export function ChartCartesianFrame({
 	// Placed once: the rules draw them, and the point labels drop where they meet
 	// one. A category rule stands its label without the `labels.references`
 	// switch. The spark tier draws no label, so it places none.
-	const spark = chart.frame.tier === 'spark'
+	const spark = chart.tier === 'spark'
 
 	const references = resolveOption(labels?.references, REFERENCE_LABEL_DEFAULTS)
 
@@ -629,7 +624,7 @@ export function ChartCartesianFrame({
 		chart.callouts,
 		{ bandPositions: chart.bandPositions, points: focus.points, baseline: chart.baseline },
 		orientation,
-		annotationFrame(chart.plot, chart.frame, orientation),
+		annotationFrame(chart.plot, chart, orientation),
 		marked,
 	)
 

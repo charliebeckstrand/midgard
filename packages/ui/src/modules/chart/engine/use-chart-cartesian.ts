@@ -1,35 +1,36 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type Ref, useMemo, useState } from 'react'
+import { type Ref, useCallback, useMemo, useState } from 'react'
 import { useHydrated } from '../../../hooks/use-hydrated'
 import type { PlotFrameRef } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
 import { getOrCompute } from '../../../utilities/get-or-compute'
 import { once } from '../../../utilities/once'
-import { sameFieldElements } from '../../../utilities/same-elements'
-import {
-	type ChartCartesianAxesOptions,
-	type ChartValueAxisId,
-	resolveAxes,
-} from './chart-axes/schema'
+import { sameFieldElements, sameFields } from '../../../utilities/same-elements'
+import { type ChartValueAxisId, resolveAxes } from './chart-axes/schema'
 import {
 	axisReadoutFormat,
 	axisScales,
-	buildCategoryGrid,
 	buildCategoryReferences,
-	buildGrid,
 	buildReferences,
 	type ResolvedValueAxes,
 	resolveValueAxes,
 } from './chart-cartesian/axes'
 import { resolveCategories } from './chart-cartesian/categories'
-import type { CartesianDrawing } from './chart-cartesian/prepaint'
+import {
+	type CalloutRoom,
+	type CartesianBox,
+	type CartesianDrawing,
+	type CartesianSource,
+	calloutRoomAt,
+	cartesianDrawing,
+	fitBandLabels,
+	tableDrawing,
+} from './chart-cartesian/drawing'
 import {
 	cartesianLegendItems,
-	type DrawnSeries,
-	drawnSeries,
 	orderReadout,
 	plottedSeries,
 	seriesMetas,
@@ -46,15 +47,7 @@ import {
 } from './chart-constants'
 import { chartFrameSizing } from './chart-frame/sizing'
 import type { CalloutInput } from './chart-geometry/callout'
-import {
-	bandLabelRoom,
-	type CartesianLayout,
-	type CartesianLayoutInput,
-	horizontalLayout,
-	markReach,
-	type VisibleValues,
-	verticalLayout,
-} from './chart-layout'
+import { bandLabelRoom, markReach, type VisibleValues } from './chart-layout'
 import type { ChartLegendItem, ChartLegendReference } from './chart-legend/legend'
 import { legendVisible, type ResolvedLegend, resolveLegend } from './chart-legend/schema'
 import { seriesDataKey } from './chart-motion'
@@ -73,8 +66,8 @@ import {
 } from './chart-reference'
 import type { ValueHeadroom } from './chart-scale'
 import { chartReadout, type SeriesMeta, selectedIndices } from './chart-series'
-import { TICK_TEXT_STYLE, tableTextWidth } from './chart-text-width'
-import type { ChartPolicy } from './chart-tier'
+import { TICK_TEXT_STYLE } from './chart-text-width'
+import type { ChartPolicy, ChartTier } from './chart-tier'
 import { parseInstant } from './chart-time'
 import type { ChartValueLabelOptions } from './chart-value-labels'
 import type {
@@ -285,10 +278,10 @@ function calloutFloor(
 }
 
 /**
- * The room that the callouts of `reference` take: past the end of the value
- * axis ({@link calloutRoom}), and past the trough of the data for a callout
- * under a falling mark ({@link calloutFloor}), joined with the headroom of the
- * chart (`own`).
+ * The room that the callouts of `reference` take at each tier
+ * ({@link calloutRoomAt}): past the end of the value axis ({@link calloutRoom}),
+ * and past the trough of the data for a callout under a falling mark
+ * ({@link calloutFloor}), joined with the headroom of the chart (`own`).
  *
  * @internal
  */
@@ -299,7 +292,7 @@ function useCalloutRoom(
 	orientation: ChartOrientation,
 	width: ReferenceLabelWidth,
 	own: ValueHeadroom | undefined,
-): { endRoom: number; valueHeadroom: ValueHeadroom | undefined } {
+): (tier: ChartTier) => CalloutRoom {
 	const floor = calloutFloor(
 		reference,
 		rawCategories,
@@ -308,20 +301,22 @@ function useCalloutRoom(
 		width,
 	)
 
+	const endRoom = calloutRoom(reference, orientation, width)
+
+	const owned = own !== undefined
+
 	const ceiling = own?.ceiling ?? 0
 
 	const ownFloor = own?.floor ?? 0
 
 	// Keyed on the numbers, so a new reservation object on each render changes no memo.
-	const joined = useMemo(
-		() => calloutHeadroom({ ceiling, floor: ownFloor }, floor),
-		[ceiling, ownFloor, floor],
-	)
+	return useMemo(() => {
+		const headroom = owned ? { ceiling, floor: ownFloor } : undefined
 
-	return {
-		endRoom: calloutRoom(reference, orientation, width),
-		valueHeadroom: floor === 0 && own === undefined ? undefined : joined,
-	}
+		const valueHeadroom = floor === 0 && !owned ? undefined : calloutHeadroom(headroom, floor)
+
+		return calloutRoomAt({ endRoom, valueHeadroom }, headroom && calloutHeadroom(headroom, 0))
+	}, [owned, ceiling, ownFloor, floor, endRoom])
 }
 
 /**
@@ -365,7 +360,13 @@ const NO_LABELS: readonly string[] = []
  *
  * @internal
  */
-export type CartesianChart = CartesianLayout & {
+export type CartesianChart = CartesianDrawing & {
+	/**
+	 * The drawing at the measured box ({@link cartesianDrawing}). The chart reads
+	 * the same fields on the chart itself. A memo lists this one value, which
+	 * keeps its identity while the box and the inputs of the drawing keep theirs.
+	 */
+	drawing: CartesianDrawing
 	ref: PlotFrameRef
 	/**
 	 * Attach to an element around the plot, so that the category labels and the
@@ -382,20 +383,8 @@ export type CartesianChart = CartesianLayout & {
 	 * paginates and ignores this.
 	 */
 	legendRows: 0 | 1 | 2
-	/**
-	 * Whether the axis chrome draws: the caller's `axes` intent, stood down at the
-	 * spark tier so a bare sparkline shows its marks alone. The value gutter, band
-	 * labels, and titles all gate on it downstream.
-	 */
-	axes: boolean
 	/** The spacing of each value axis, after the stack keeps it linear ({@link axisScales}). */
 	scales: Record<ChartValueAxisId, 'linear' | 'log'>
-	/**
-	 * Where the category axis rules, resolved from {@link CartesianConfig.categoryRule}
-	 * and gated on a domain that holds zero; `undefined` leaves the rule at the
-	 * plot floor.
-	 */
-	categoryBaseline: number | undefined
 	/** The `legend` prop resolved to its show value, placement, and inert flag. */
 	resolvedLegend: ResolvedLegend
 	/** The texture defs and the fill of each slot, for the visible series. */
@@ -416,12 +405,6 @@ export type CartesianChart = CartesianLayout & {
 	 * it plays its exit ({@link useLandedHidden}).
 	 */
 	visible: SeriesMeta[]
-	/**
-	 * The visible series that take marks, each with the scale and the baseline it
-	 * draws through ({@link drawnSeries}). The geometry, the fills, and the value
-	 * labels of a chart read this one list, so their indices stay aligned.
-	 */
-	drawn: DrawnSeries[]
 	/**
 	 * Legend indexes toggled off, at once. An animated renderer draws no marks for
 	 * these, so a series that the layout still holds plays its exit.
@@ -490,25 +473,10 @@ export type CartesianChart = CartesianLayout & {
 	callouts: CalloutInput[]
 	/** Writes a raw category as the band axis does, for the reference list. */
 	formatCategory: (category: string) => string
-	/**
-	 * The grid positions along the value axis, per-axis participation already
-	 * applied. That is the `y` axis's ticks by default, and `y2`'s on request (or
-	 * standing in when no `y` scale resolves). The chart's `grid` switch still
-	 * gates the layer.
-	 */
-	gridPositions: number[]
-	/**
-	 * The band-axis positions for the category dividers: one per boundary between
-	 * adjacent rows, none at the ends. Empty unless the category axis sets a
-	 * `separator`, and gated by the same tier switch as {@link CartesianChart.gridPositions}.
-	 */
-	categoryGridPositions: number[]
 	/** The category axis's divider style, driving the dividers' dash; `undefined` draws none. */
 	categorySeparator?: 'solid' | 'dashed'
 	/** Formats a value with its axis's formatter: the readout, labels, and reference rules share it. */
 	formatAxisValue: (value: number, axis: ChartValueAxisId) => string
-	/** Which way the chart faces: the frame parts read it to draw the transpose. */
-	orientation: ChartOrientation
 	/**
 	 * The consumer's `onCategoryClick` resolved to the hit layer's index-based
 	 * contract, or `undefined` when unset. Pass it to {@link ChartHitArea}'s
@@ -534,9 +502,9 @@ export type CartesianChart = CartesianLayout & {
 
 /**
  * What the prepaint of a cartesian chart reads: the height of the drawing at a
- * width, and the drawing laid out at a size. The drawing takes the decisions
- * of the box that the sizing gives its width, and lays out at the height
- * passed, so a height off that box moves only the coordinates.
+ * width, and the drawing laid out at a size. The drawing takes the policy of
+ * the box that the sizing gives its width, and lays out at the height passed,
+ * so a height off that box moves only the coordinates.
  *
  * @internal
  */
@@ -545,105 +513,35 @@ export type CartesianPrepaint = {
 	drawingAt: (width: number, height: number) => CartesianDrawing
 }
 
-/** The parts of a cartesian chart that do not change with the size of its box. @internal */
-type PrepaintBase<T> = {
-	frameAt: FrameAt
-	/** The `axes` intent of the caller. */
-	draw: boolean
-	axes: Partial<ChartCartesianAxesOptions>
-	config: Pick<CartesianConfig<T>, 'zeroBaseline' | 'categoryRule'>
-	plotted: SeriesMeta[]
-	/** The value axes at a number format and a choice of titles, as the hook resolves them. */
-	valueAxesAt: (compactFormat: boolean, axisTitles: boolean) => ResolvedValueAxes
-	/** The input of the layout at the measured size, which the drawing resizes. */
-	input: CartesianLayoutInput
-	/**
-	 * The headroom of the chart alone. The spark tier draws no callout, so its
-	 * layout reserves no room for one.
-	 */
-	ownHeadroom: ValueHeadroom | undefined
-}
-
 /**
- * The prepaint source of a vertical cartesian chart ({@link CartesianPrepaint}).
- * It derives each part of the layout from the size as the hook does, through
- * the same helpers. The value axes resolve once for each set of the number
- * format and the titles, since a step of the width changes only those.
+ * The prepaint source of a vertical cartesian chart ({@link CartesianPrepaint}):
+ * the drawing of the measured chart ({@link cartesianDrawing}) at each box of
+ * the search, with the table of text widths in place of the measure.
  *
  * @internal
  */
-function cartesianPrepaint<T>(base: PrepaintBase<T>): CartesianPrepaint {
-	const valueAxes = new Map<string, ResolvedValueAxes>()
+function cartesianPrepaint(source: CartesianSource, frameAt: FrameAt): CartesianPrepaint {
+	// A step of the width changes only the number format and the titles of the
+	// value axes, so each pair resolves once for the search.
+	const byPolicy = new Map<string, ResolvedValueAxes>()
 
-	const valueAxesAt = ({ compactFormat, axisTitles }: ChartPolicy) =>
-		getOrCompute(valueAxes, `${compactFormat}:${axisTitles}`, () =>
-			base.valueAxesAt(compactFormat, axisTitles),
-		)
+	const held: CartesianSource = {
+		...source,
+		valueAxes: (policy) =>
+			getOrCompute(byPolicy, `${policy.compactFormat}:${policy.axisTitles}`, () =>
+				source.valueAxes(policy),
+			),
+	}
 
 	return {
-		heightAt: (width) => base.frameAt(width).height,
-		drawingAt: (width, height) => {
-			const { policy } = base.frameAt(width)
-
-			const { value, value2, bandTitle } = valueAxesAt(policy)
-
-			const axes = base.draw && policy.tier !== 'spark'
-
-			const layout = tableLayout({
-				...base.input,
-				...(policy.tier === 'spark' && {
-					endRoom: 0,
-					valueHeadroom: base.ownHeadroom && calloutHeadroom(base.ownHeadroom, 0),
-				}),
-				frameWidth: width,
-				frameHeight: height,
-				axes,
-				tickTarget: policy.tickTarget,
-				value,
-				value2,
-				bandTitle,
-				bandAxis: policy.bandAxis,
-			})
-
-			return {
-				...layout,
-				width,
-				height,
-				floor: layout.plot.y + layout.plot.height,
-				tier: policy.tier,
-				axes,
-				drawn: drawnSeries(base.plotted, layout),
-				gridPositions: buildGrid(base.axes, layout, policy.grid),
-				categoryGridPositions: buildCategoryGrid(base.axes, layout, base.input.count, policy.grid),
-				categoryBaseline:
-					base.config.categoryRule === 'zero' && base.config.zeroBaseline
-						? layout.baseline
-						: undefined,
-				dates: base.input.times !== undefined,
-			}
-		},
+		heightAt: (width) => frameAt(width).height,
+		drawingAt: (width, height) =>
+			tableDrawing(held, { width, height, policy: frameAt(width).policy }),
 	}
 }
 
 /** No reference rule that the legend names. @internal */
 const NO_RULES: ReadonlySet<number> = new Set()
-
-/**
- * A vertical layout with each category label cut to its room by `fit`. A
- * wrapped label fits each of its lines.
- *
- * @internal
- */
-function fitBandLabels(layout: CartesianLayout, fit: (text: string) => string): CartesianLayout {
-	return {
-		...layout,
-		bandTicks: layout.bandTicks.map((tick) =>
-			tick.lines
-				? { ...tick, lines: tick.lines.map((line) => fit(line)) }
-				: { ...tick, label: fit(tick.label) },
-		),
-	}
-}
 
 /**
  * Whether a chart lays out its prepaint. A chart that the server drew keeps
@@ -674,82 +572,62 @@ function usePrepainted({
 }
 
 /**
- * A vertical layout at a size that no box has yet, for the prepaint. It is
- * {@link useCartesianLayout} with the table of text widths in place of the
- * measure, which is what the first render of the hook reads.
+ * The drawing of a cartesian chart at its measured box, with its drawn
+ * category labels. The labels are proportional text, so each takes the width
+ * that it draws at, cut with an ellipsis to the room of one label. A
+ * horizontal chart lines its left gutter with them: the gutter holds their
+ * widths, and the room is the gutter's. A vertical chart thins its labels by
+ * the whole width of the widest label. That width does not depend on the
+ * layout, so the measure cannot feed back. The labels then draw along the x
+ * axis in the room between their ticks ({@link bandLabelRoom}), and a wrapped
+ * label fits each of its lines to that room. The tooltip and the data table
+ * show the full label. A band that draws no labels (`labelled` off) measures
+ * nothing.
  *
  * @internal
  */
-function tableLayout(input: CartesianLayoutInput): CartesianLayout {
-	const vertical = verticalLayout({
-		...input,
-		bandLabel: tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH),
-	})
+function useCartesianDrawing(
+	source: CartesianSource,
+	box: CartesianBox,
+	labelled: boolean,
+): { drawing: CartesianDrawing; hostRef: Ref<HTMLDivElement> } {
+	const horizontal = source.orientation === 'horizontal'
 
-	const room = bandLabelRoom(vertical.bandTicks, input.frameWidth)
-
-	return fitBandLabels(vertical, tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH, room).fit)
-}
-
-/**
- * The layout of a cartesian chart, with its drawn category labels. The labels
- * are proportional text, so each takes the width that it draws at, cut with an
- * ellipsis to the room of one label. A horizontal chart lines its left gutter
- * with them: the gutter holds their widths, and the room is the gutter's. A
- * vertical layout thins its labels by the whole width of the widest label. It
- * reads no cut widths, so it resolves first, and the labels then draw along
- * the x axis in the room between its ticks ({@link bandLabelRoom}). A wrapped label fits each of its lines to that room. The tooltip and the data table show the full label.
- * A band that draws no labels (`drawn` off) measures nothing.
- *
- * @internal
- */
-function useCartesianLayout(
-	input: CartesianLayoutInput,
-	horizontal: boolean,
-	drawn: boolean,
-): { layout: CartesianLayout; hostRef: Ref<HTMLDivElement> } {
-	// The whole width of each category label, which the vertical band thins by.
-	// A whole width does not depend on the layout, so the measure cannot feed back.
-	const whole = useChartTextWidth(
-		drawn && !horizontal ? input.categories : NO_LABELS,
+	const categoryText = useChartTextWidth(
+		labelled ? source.input.categories : NO_LABELS,
 		TICK_TEXT_STYLE,
-		TICK_CHAR_WIDTH,
+		horizontal ? LABEL_CHAR_WIDTH : TICK_CHAR_WIDTH,
+		horizontal ? GUTTER_LABEL_ROOM : undefined,
 	)
 
-	const vertical = useMemo(
-		() => (horizontal ? null : verticalLayout({ ...input, bandLabel: whole })),
-		[horizontal, input, whole],
+	const laid = useMemo(
+		() => cartesianDrawing(source, box, categoryText),
+		[source, box, categoryText],
 	)
 
 	// A wrapped label draws its lines, so each line takes the measure in place of the label.
-	const labels = useMemo(
-		() =>
-			vertical
-				? vertical.bandTicks.flatMap((tick) => tick.lines ?? [tick.label])
-				: input.categories,
-		[vertical, input.categories],
+	const lines = useMemo(
+		() => (horizontal ? NO_LABELS : laid.bandTicks.flatMap((tick) => tick.lines ?? [tick.label])),
+		[horizontal, laid],
 	)
 
-	const text = useChartTextWidth(
-		drawn ? labels : NO_LABELS,
+	// Before the measure, a vertical label takes the estimate that thinned it,
+	// so a label that the thinning kept whole draws whole.
+	const lineText = useChartTextWidth(
+		labelled ? lines : NO_LABELS,
 		TICK_TEXT_STYLE,
-		// Before the measure, a vertical label takes the estimate that thinned it,
-		// so a label that the thinning kept whole draws whole.
-		vertical ? TICK_CHAR_WIDTH : LABEL_CHAR_WIDTH,
-		vertical ? bandLabelRoom(vertical.bandTicks, input.frameWidth) : GUTTER_LABEL_ROOM,
+		TICK_CHAR_WIDTH,
+		bandLabelRoom(laid.bandTicks, box.width),
 	)
 
-	const layout = useMemo(
-		() =>
-			vertical
-				? fitBandLabels(vertical, text.fit)
-				: horizontalLayout({ ...input, bandLabel: text }),
-		[vertical, input, text],
+	const drawing = useMemo(
+		() => (horizontal ? laid : fitBandLabels(laid, lineText.fit)),
+		[horizontal, laid, lineText],
 	)
 
-	const hostRef = useComposedRefs(whole.hostRef, text.hostRef)
+	const hostRef = useComposedRefs(categoryText.hostRef, lineText.hostRef)
 
-	return { layout, hostRef }
+	return { drawing, hostRef }
 }
 
 /**
@@ -853,11 +731,6 @@ export function useChartCartesian<T>(
 		orientation,
 	})
 
-	// Spark stands the axis chrome down to a bare sparkline; every wider tier keeps
-	// the caller's `axes` intent. The value gutter, band labels, and titles all
-	// gate on this downstream.
-	const drawAxes = draw && policy.tier !== 'spark'
-
 	const { hidden, toggle } = useChartToggle(
 		series.map((entry) => entry.yKey),
 		{
@@ -921,8 +794,13 @@ export function useChartCartesian<T>(
 		[visible, scaleY, scaleY2],
 	)
 
-	const { value, value2, bandTitle } = useMemo(
-		() =>
+	// The value axes at the number format and the titles of a policy. The
+	// measured box reads one policy, and the prepaint reads one for each step of
+	// its search. A cache here would be a mutable object that the render reads,
+	// which the React Compiler does not allow (CONVENTIONS §10.7), so the
+	// prepaint holds its own ({@link cartesianPrepaint}).
+	const valueAxes = useCallback(
+		({ compactFormat, axisTitles }: Pick<ChartPolicy, 'compactFormat' | 'axisTitles'>) =>
 			resolveValueAxes(
 				{ formatValue, reference },
 				axes,
@@ -930,22 +808,11 @@ export function useChartCartesian<T>(
 				stackMode,
 				data,
 				landedReferences,
-				policy.compactFormat,
-				policy.axisTitles,
+				compactFormat,
+				axisTitles,
 				locale,
 			),
-		[
-			formatValue,
-			reference,
-			axes,
-			plotted,
-			stackMode,
-			data,
-			landedReferences,
-			policy.compactFormat,
-			policy.axisTitles,
-			locale,
-		],
+		[formatValue, reference, axes, plotted, stackMode, data, landedReferences, locale],
 	)
 
 	// The readout formatter keys only on the two formatters and the locale, apart
@@ -996,8 +863,6 @@ export function useChartCartesian<T>(
 		[rawCategories, props.selectedCategories],
 	)
 
-	const horizontal = orientation === 'horizontal'
-
 	// A number, so a new `valueHeadroom` function on each render changes no memo.
 	const markInset = markReach(visible, config.points, stack)
 
@@ -1014,8 +879,8 @@ export function useChartCartesian<T>(
 	// of its pill.
 	const referenceLabels = useReferenceLabelWidth(reference, formatAxisValue)
 
-	const { endRoom, valueHeadroom } = useCalloutRoom(
-		policy.tier === 'spark' ? undefined : reference,
+	const room = useCalloutRoom(
+		reference,
 		rawCategories,
 		visibleValues,
 		orientation,
@@ -1023,56 +888,62 @@ export function useChartCartesian<T>(
 		ownHeadroom,
 	)
 
-	const layoutInput: CartesianLayoutInput = useMemo(
+	const zeroRule = config.categoryRule === 'zero' && config.zeroBaseline
+
+	const source: CartesianSource = useMemo(
 		() => ({
-			frameWidth: frame.width,
-			frameHeight: frame.height,
-			axes: drawAxes,
-			tickTarget: policy.tickTarget,
-			zeroBaseline: config.zeroBaseline,
-			value,
-			value2,
-			categories,
-			bandTitle,
-			bandAxis: policy.bandAxis,
-			tickLayout,
-			times,
-			locale,
-			timeZone,
-			count: data.length,
-			markInset,
-			valueHeadroom,
-			visibleValues,
-			endRoom,
+			input: {
+				zeroBaseline: config.zeroBaseline,
+				categories,
+				tickLayout,
+				times,
+				locale,
+				timeZone,
+				count: data.length,
+				markInset,
+				visibleValues,
+			},
+			orientation,
+			draw,
+			axes,
+			plotted,
+			zeroRule,
+			valueAxes,
+			room,
 		}),
 		[
-			frame.width,
-			frame.height,
-			drawAxes,
-			policy.tickTarget,
 			config.zeroBaseline,
-			value,
-			value2,
 			categories,
-			bandTitle,
-			policy.bandAxis,
 			tickLayout,
 			times,
 			locale,
 			timeZone,
 			data.length,
 			markInset,
-			valueHeadroom,
 			visibleValues,
-			endRoom,
+			orientation,
+			draw,
+			axes,
+			plotted,
+			zeroRule,
+			valueAxes,
+			room,
 		],
 	)
 
-	const { layout, hostRef: bandHostRef } = useCartesianLayout(
-		layoutInput,
-		horizontal,
-		drawAxes && policy.bandAxis !== 'off',
+	// The sizing gives a new policy on each render, so the box holds it while its
+	// fields keep their values.
+	const stablePolicy = useStableValue(policy, sameFields)
+
+	const box = useMemo(
+		() => ({ width: frame.width, height: frame.height, policy: stablePolicy }),
+		[frame.width, frame.height, stablePolicy],
 	)
+
+	// Spark stands the band labels down with the rest of the axis chrome.
+	const labelled = draw && policy.tier !== 'spark' && policy.bandAxis !== 'off'
+
+	const { drawing, hostRef: bandHostRef } = useCartesianDrawing(source, box, labelled)
 
 	// One host for the band labels and the standing reference labels.
 	const textHostRef = useComposedRefs(bandHostRef, referenceLabels.hostRef)
@@ -1124,8 +995,12 @@ export function useChartCartesian<T>(
 	// draws; a rule toggled off through its chip drops its stop with its rule.
 	const referencePositions = useMemo(
 		() =>
-			buildReferences(reference, { y: layout.valueScale, y2: layout.value2Scale }, referenceHidden),
-		[reference, layout.valueScale, layout.value2Scale, referenceHidden],
+			buildReferences(
+				reference,
+				{ y: drawing.valueScale, y2: drawing.value2Scale },
+				referenceHidden,
+			),
+		[reference, drawing.valueScale, drawing.value2Scale, referenceHidden],
 	)
 
 	// A category rule marks the leading edge of its slot on a chart that draws
@@ -1133,8 +1008,8 @@ export function useChartCartesian<T>(
 	const bars = metas.some((meta) => meta.swatch === 'rect')
 
 	const categoryReferencePositions = useMemo(
-		() => buildCategoryReferences(reference, rawCategories, layout.band, bars, referenceHidden),
-		[reference, rawCategories, layout.band, bars, referenceHidden],
+		() => buildCategoryReferences(reference, rawCategories, drawing.band, bars, referenceHidden),
+		[reference, rawCategories, drawing.band, bars, referenceHidden],
 	)
 
 	const formatCategory = useMemo(() => {
@@ -1176,77 +1051,28 @@ export function useChartCartesian<T>(
 		[reference, formatAxisValue, orientation],
 	)
 
-	// Each visible series draws through its own axis's scale. A series whose
-	// scale never resolved takes no marks.
-	const drawn = useMemo(
-		() =>
-			drawnSeries(plotted, {
-				valueScale: layout.valueScale,
-				value2Scale: layout.value2Scale,
-				baseline: layout.baseline,
-				value2Baseline: layout.value2Baseline,
-			}),
-		[plotted, layout.valueScale, layout.value2Scale, layout.baseline, layout.value2Baseline],
-	)
-
 	const legendItems = useMemo(
 		() => cartesianLegendItems(metas, legend, config.legendByValue, listedReferences.size),
 		[metas, legend, config.legendByValue, listedReferences.size],
 	)
 
-	const gridPositions = useMemo(
-		() => buildGrid(axes, layout, policy.grid),
-		[axes, layout, policy.grid],
-	)
-
-	const categoryGridPositions = useMemo(
-		() => buildCategoryGrid(axes, layout, data.length, policy.grid),
-		[axes, layout, data.length, policy.grid],
-	)
-
 	// No memo: the source holds only closures, and the frame runs its step search
 	// once for the mount.
-	const prepaint =
-		prepainted && frameAt
-			? cartesianPrepaint({
-					frameAt,
-					draw,
-					axes,
-					config,
-					plotted,
-					valueAxesAt: (compactFormat, axisTitles) =>
-						resolveValueAxes(
-							{ formatValue, reference },
-							axes,
-							plotted,
-							stackMode,
-							data,
-							landedReferences,
-							compactFormat,
-							axisTitles,
-							locale,
-						),
-					input: layoutInput,
-					ownHeadroom,
-				})
-			: null
+	const prepaint = prepainted && frameAt ? cartesianPrepaint(source, frameAt) : null
 
 	return {
+		...drawing,
+		drawing,
 		ref,
 		textHostRef,
 		frame,
 		legendRows: policy.legendRows,
-		axes: drawAxes,
 		scales: { y: scaleY, y2: scaleY2 },
-		...layout,
-		categoryBaseline:
-			config.categoryRule === 'zero' && config.zeroBaseline ? layout.baseline : undefined,
 		resolvedLegend,
 		tex,
 		metas,
 		dataKey,
 		visible,
-		drawn,
 		hidden,
 		landSeries,
 		toggleSeries: toggle,
@@ -1265,11 +1091,8 @@ export function useChartCartesian<T>(
 		categoryReferencePositions,
 		callouts,
 		formatCategory,
-		gridPositions,
-		categoryGridPositions,
 		categorySeparator: axes.x?.separator,
 		formatAxisValue,
-		orientation,
 		onBandClick,
 		selected,
 		prepaint,
