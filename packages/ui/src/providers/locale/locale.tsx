@@ -1,7 +1,7 @@
 'use client'
 
 import { type ReactNode, useDeferredValue, useMemo } from 'react'
-import { type TextDirection, useDirectionScope } from '../../primitives/direction/context'
+import type { TextDirection } from '../../primitives/direction/context'
 import { Direction } from '../../primitives/direction/direction'
 import { IntlProvider } from '../../primitives/intl/intl-provider'
 import type { IntlCatalogs } from '../../primitives/intl/types'
@@ -48,11 +48,10 @@ export type LocaleProviderProps = LocaleConfig & {
 	 *
 	 * Omit it to take the direction of the script of the locale: `rtl` for a
 	 * locale such as `ar` or `he`, else `ltr`. The server knows the locale, so
-	 * the server render and the hydration render agree. A provider with a fixed
-	 * `locale` adds the element only when that direction is not the direction
-	 * of the enclosing region. A provider with `locales` always adds it, so a
-	 * change of direction does not mount the subtree again. A provider that
-	 * sets neither keeps the direction of the enclosing region.
+	 * the server render and the hydration render agree. The provider adds the
+	 * element at each direction, so a change of direction does not mount the
+	 * subtree again. A provider that sets neither `locale` nor `locales` adds
+	 * no element and keeps the direction of the enclosing region.
 	 *
 	 * @defaultValue The direction of the script of the locale when the provider
 	 * sets `locale` or `locales`, else the direction of the enclosing region.
@@ -80,32 +79,22 @@ export type LocaleProviderProps = LocaleConfig & {
 
 /**
  * The direction of the scope that a provider opens, or `undefined` for no
- * scope. An explicit `dir` wins. Else the direction comes from the locale of
- * the provider, which the server knows, so the server render and the
- * hydration render agree.
+ * scope. An explicit `dir` wins. Else a provider that sets its own locale
+ * takes the direction of the locale, which the server knows, so the server
+ * render and the hydration render agree.
  *
- * A provider with `locales` always opens a scope, because the reader can
- * change its locale. The wrapper then stays through a change of direction, and
- * the subtree does not mount again. A provider with a fixed `locale` opens a
- * scope only when the direction of the locale is not the enclosing direction,
- * so a region in the direction of its page adds no element.
+ * Such a provider opens its scope at each direction, so the wrapper stays
+ * when the locale or the enclosing direction changes, and the subtree does
+ * not mount again.
  */
 function scopeDirection(
 	dir: TextDirection | undefined,
 	shown: string | undefined,
-	fixedLocale: boolean,
-	choosable: boolean,
-	outerDir: TextDirection,
+	ownsLocale: boolean,
 ): TextDirection | undefined {
 	if (dir) return dir
 
-	if (!shown) return undefined
-
-	const localeDir = localeDirection(shown)
-
-	if (choosable) return localeDir
-
-	return fixedLocale && localeDir !== outerDir ? localeDir : undefined
+	return ownsLocale && shown ? localeDirection(shown) : undefined
 }
 
 /**
@@ -172,8 +161,6 @@ export function LocaleProvider({
 }: LocaleProviderProps) {
 	const outer = useLocale()
 
-	const outerDir = useDirectionScope() ?? 'ltr'
-
 	const outerChoice = useLocaleChoice()
 
 	const stored = useStoredLocale(locales, locale ?? outer.locale ?? locales?.[0])
@@ -218,7 +205,7 @@ export function LocaleProvider({
 		[locales, stored.choice],
 	)
 
-	const scopeDir = scopeDirection(dir, shown, locale !== undefined, locales !== undefined, outerDir)
+	const scopeDir = scopeDirection(dir, shown, locale !== undefined || locales !== undefined)
 
 	const scoped = scopeDir ? (
 		<span data-slot="locale" dir={scopeDir} className="contents">
