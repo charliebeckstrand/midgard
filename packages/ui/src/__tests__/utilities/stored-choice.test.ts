@@ -6,6 +6,7 @@ import {
 	type StoredChoice,
 	writeChoice,
 } from '../../utilities/stored-choice'
+import { tick } from '../helpers/frames'
 
 const CHOICE: StoredChoice<'a' | 'b'> = {
 	key: 'choice',
@@ -25,13 +26,13 @@ describe('readChoice', () => {
 		expect(cookie).toHaveBeenCalledOnce()
 	})
 
-	it('reads a cookie that changes from outside after the microtasks of the task run', async () => {
+	it('reads a cookie that changes from outside in a later task', async () => {
 		expect(readChoice(CHOICE)).toBe('a')
 
 		// Another tab writes the cookie of the choice.
 		writeCookie(CHOICE.key, 'b')
 
-		await Promise.resolve()
+		await tick()
 
 		expect(readChoice(CHOICE)).toBe('b')
 	})

@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest'
 import { clearCookies } from '../../__tests__/helpers/clear-cookies'
 import { it, onFakeClock } from '../../__tests__/helpers/fake-clock'
+import { tick } from '../../__tests__/helpers/frames'
 import { stubResizeObserver } from '../../__tests__/helpers/stub-resize-observer'
 import { writeCookie } from '../../core/cookie.ts'
 import { UIProvider } from '../../providers/ui'
@@ -1205,7 +1206,7 @@ describe('the choice of the rail', () => {
 		const { container } = render(sidebar(PAGES))
 
 		// The write of another tab comes in a later task.
-		await Promise.resolve()
+		await tick()
 
 		signal.throwIfAborted()
 

@@ -68,6 +68,10 @@ function readMirror<T extends string>({ key, values }: StoredChoice<T>): T | und
  * in `localStorage`, else the fallback of the choice. A value that is not one
  * of the values of the choice does not count.
  *
+ * A read keeps a copy of the cookie until the microtasks of the task run.
+ * Only {@link writeChoice} and {@link restoreChoiceCookie} change the copy
+ * before then.
+ *
  * @internal
  */
 export function readChoice<T extends string>(choice: StoredChoice<T>): T {
