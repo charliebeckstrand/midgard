@@ -631,8 +631,9 @@ export type ChartFrameProps = AccessibleName & {
 	 * The drawing before the width is measured, in place of the SVG.
 	 *
 	 * @remarks A chart gives one only when its fit needs no measure, such as a
-	 * seat chart with no label, or a cartesian chart, whose text widths come
-	 * from a table of the font. The drawing must then sit where the
+	 * seat chart with no label, a cartesian chart, whose text widths come from
+	 * a table of the font, or a point chart, whose gutter takes an estimate of
+	 * its tick labels. The drawing must then sit where the
 	 * measured SVG draws it, at each size. Without it, the box stays empty until
 	 * the width is measured.
 	 */
