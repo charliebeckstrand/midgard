@@ -153,6 +153,11 @@ const SECTORS: Record<string, ReactElement> = {
 	// The hydration mounts the slices at rest, as the prepaint drew them, with no
 	// sweep.
 	animated: <PieChart aria-label="Animated" data={SHARES} series={SLICES} animate />,
+	// A side legend makes the plot a square next to the legend, and the CSS gives
+	// the square its size before the measure.
+	'side legend': (
+		<DonutChart aria-label="Side legend" data={SHARES} series={SLICES} legend="right" />
+	),
 }
 
 /** A filled line chart. */
