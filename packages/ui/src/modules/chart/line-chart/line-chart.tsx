@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { lineShapes } from '../engine/chart-cartesian/prepaint'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
 import { valueLabelHeadroom } from '../engine/chart-geometry/label'
 import { buildLineSeries, type LineInterpolation } from '../engine/chart-geometry/line'
@@ -113,6 +114,23 @@ export function LineChart<T>(props: LineChartProps<T>) {
 			chart={chart}
 			fullscreen={<LineChart {...props} />}
 			marks={marks}
+			// A texture tile would stretch with the box that scales the washes.
+			prepaint={
+				fill && chart.tex.active
+					? undefined
+					: (drawing) =>
+							lineShapes(
+								buildLineSeries(
+									drawing.drawn,
+									drawing.bandPositions,
+									drawing.plot.y + drawing.plot.height,
+									interpolation,
+									points,
+								),
+								drawing,
+								{ fill },
+							)
+			}
 			// The frame catches the lines themselves (`lineHits`). Off every line, a
 			// filled chart reads the wash under the pointer.
 			markAt={(x, y) => (fill ? washMarkAt(list, floor, x, y) : null)}

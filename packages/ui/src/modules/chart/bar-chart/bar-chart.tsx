@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { resolveOption } from '../../../utilities/resolve-option'
+import { barShapes } from '../engine/chart-cartesian/prepaint'
 import { barProjection, type DrawnSeries } from '../engine/chart-cartesian/series'
 import { MARK_GAP } from '../engine/chart-constants'
 import { annotationFrame, ChartCartesianFrame } from '../engine/chart-frame/cartesian'
@@ -27,6 +28,7 @@ import {
 	stackedCellBarMarks,
 } from '../engine/chart-geometry/cell'
 import { barMarkAt } from '../engine/chart-hit-test'
+import type { CartesianLayout } from '../engine/chart-layout'
 import {
 	ChartBarCellTrack,
 	ChartBarMarks,
@@ -166,6 +168,30 @@ function stackedColumns(
 	const scale = drawn[0]?.scale
 
 	return scale ? stackedBarMarks(seriesValues, band, scale.map, orientation, thick) : []
+}
+
+/**
+ * The grouped bars: each series beside the others in its band, each through
+ * the scale of its own axis.
+ *
+ * @internal
+ */
+function groupedBars(
+	drawn: DrawnSeries[],
+	layout: Pick<CartesianLayout, 'band' | 'baseline'>,
+	orientation: ChartOrientation,
+	thick: boolean,
+): (BarMark | null)[][] {
+	const projection = barProjection(drawn, layout.baseline)
+
+	return barMarks(
+		drawn.map((entry) => entry.meta.values),
+		layout.band,
+		projection.map,
+		projection.baseline,
+		orientation,
+		thick,
+	)
 }
 
 /**
@@ -324,18 +350,9 @@ export function BarChart<T>(props: BarChartProps<T>) {
 				: cellBarMarks(seriesValues, grids, chart.band, chart.orientation, thick)
 		}
 
-		const projection = barProjection(drawn, chart.baseline)
-
 		return stacked
 			? stackedColumns(drawn, seriesValues, chart.band, chart.orientation, thick)
-			: barMarks(
-					seriesValues,
-					chart.band,
-					projection.map,
-					projection.baseline,
-					chart.orientation,
-					thick,
-				)
+			: groupedBars(drawn, { band: chart.band, baseline: chart.baseline }, chart.orientation, thick)
 	}, [drawn, grids, chart.baseline, stacked, chart.band, chart.orientation, thick])
 
 	// Each drawn series' own index, aligned to `marks`, so the isolation and hit
@@ -451,6 +468,17 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			chart={chart}
 			fullscreen={<BarChart {...props} />}
 			marks={marksWithLabels}
+			// The grouped bars of a vertical chart, with no track. The value labels
+			// draw once the box has a width.
+			prepaint={
+				stacked || track || grids
+					? undefined
+					: (drawing) =>
+							barShapes(
+								groupedBars(drawing.drawn, drawing, 'vertical', thick),
+								drawing.drawn.map((entry) => entry.meta.index),
+							)
+			}
 			underlay={underlay(tracks, grids !== null)}
 			crosshairOver
 			markAt={(x, y) => {

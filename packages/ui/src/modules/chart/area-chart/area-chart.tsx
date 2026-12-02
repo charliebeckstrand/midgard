@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { lineShapes } from '../engine/chart-cartesian/prepaint'
 import type { DrawnSeries } from '../engine/chart-cartesian/series'
 import type { ChartCrosshairOptions } from '../engine/chart-crosshair'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
@@ -165,6 +166,22 @@ function areaGeometry(
 	)
 }
 
+/** The line series of the drawn series of an area chart, each with its wash. @internal */
+function areaSeries(
+	drawn: DrawnSeries[],
+	args: Parameters<typeof areaGeometry>[2],
+	points: boolean,
+): ChartLineSeries[] {
+	return drawn.map((entry, order) => ({
+		index: entry.meta.index,
+		label: entry.meta.label,
+		paint: entry.meta.paint,
+		geometry: areaGeometry(entry, order, args),
+		markers: points,
+		dashed: entry.meta.dashed,
+	}))
+}
+
 /** The stacked ribbons through the stack's one scale; empty unstacked or before it resolves. @internal */
 function stackedRibbons(
 	drawn: DrawnSeries[],
@@ -254,21 +271,8 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 	// theirs, so the memos of the marks hold on a parent render.
 	const stackedGeometry = useMemo(() => stackedRibbons(drawn, xs, stacked), [drawn, xs, stacked])
 
-	const list: ChartLineSeries[] = useMemo(
-		() =>
-			drawn.map((entry, order) => ({
-				index: entry.meta.index,
-				label: entry.meta.label,
-				paint: entry.meta.paint,
-				geometry: areaGeometry(entry, order, {
-					stacked,
-					stackedGeometry,
-					centers: xs,
-					interpolation,
-				}),
-				markers: points,
-				dashed: entry.meta.dashed,
-			})),
+	const list = useMemo(
+		() => areaSeries(drawn, { stacked, stackedGeometry, centers: xs, interpolation }, points),
 		[drawn, stackedGeometry, xs, stacked, interpolation, points],
 	)
 
@@ -290,6 +294,26 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 			chart={chart}
 			fullscreen={<AreaChart {...props} />}
 			marks={marks}
+			// A texture tile would stretch with the box that scales the washes.
+			prepaint={
+				tex.active
+					? undefined
+					: (drawing) =>
+							lineShapes(
+								areaSeries(
+									drawing.drawn,
+									{
+										stacked,
+										stackedGeometry: stackedRibbons(drawing.drawn, drawing.bandPositions, stacked),
+										centers: drawing.bandPositions,
+										interpolation,
+									},
+									points,
+								),
+								drawing,
+								{ fill: true },
+							)
+			}
 			// The ribbon or wash the pointer sits in isolates its whole series: a dot
 			// on a ribbon's boundary already reads as the ribbon whose edge it marks.
 			markAt={(x, y) => washMarkAt(list, (order) => drawn[order]?.baseline ?? floor, x, y, stacked)}

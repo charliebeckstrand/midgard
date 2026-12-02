@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { expect, vi } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
+import { userEvent } from 'vitest/browser'
 import { Accordion, AccordionItem, AccordionTrigger } from '../../../components/accordion'
 import { ColorPanel, ColorPicker } from '../../../components/color'
 import { Combobox, ComboboxOption } from '../../../components/combobox'
@@ -23,6 +23,7 @@ import { LineChart } from '../../../modules/chart'
 import { ChatList, ChatListItem } from '../../../modules/chat'
 import { Grid, type GridColumn } from '../../../modules/grid'
 import { frames, present, renderUI, waitFor } from '../../helpers'
+import { screenshotPixels } from './screenshot-pixels'
 
 /**
  * The renders and the reads of `forced/forced-colors-indicators.test.tsx` and of
@@ -51,20 +52,11 @@ export async function pixels(
 	if (bar && fill) fill.style.width = `${bar.getAttribute('aria-valuenow')}%`
 	prepare?.(host)
 	await frames()
-	const image = new Image()
-	image.src = `data:image/png;base64,${await page.screenshot({ element: host, save: false })}`
-	await image.decode()
-	const canvas = document.createElement('canvas')
-	canvas.width = image.width
-	canvas.height = image.height
-	const context = canvas.getContext('2d')
-	if (!context) throw new Error('expected a 2D context')
-	context.drawImage(image, 0, 0)
-	const data = context.getImageData(0, 0, image.width, image.height).data
+	const { data, width, height } = await screenshotPixels(host)
 	unmount()
 	let hash = 0
 	for (const byte of data) hash = (hash * 31 + byte) | 0
-	return `${image.width}x${image.height}:${hash}`
+	return `${width}x${height}:${hash}`
 }
 
 /**

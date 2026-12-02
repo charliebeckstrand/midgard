@@ -164,3 +164,23 @@ export function estimateTextWrap(
 
 	return [...lines.slice(0, maxLines - 1), cutText(rest, Math.max(0, maxChars - 1))]
 }
+
+/**
+ * The widths and the fits of texts drawn in `style`, from the table of text
+ * widths ({@link tableTextFit}), with the estimate at `charWidth` for a text
+ * that the table does not hold. It is what `useChartTextWidth` gives before
+ * the browser measures, as a plain function, for a layout at a size that no
+ * box has yet.
+ *
+ * @internal
+ */
+export function tableTextWidth(
+	style: ChartTextStyle,
+	charWidth: number,
+	maxWidth = Number.POSITIVE_INFINITY,
+): { width: TextWidth; fit: (text: string) => string } {
+	const findFit = (text: string) =>
+		tableTextFit(text, style, maxWidth) ?? estimateTextFit(text, charWidth, maxWidth)
+
+	return { width: (text) => findFit(text).width, fit: (text) => findFit(text).text }
+}

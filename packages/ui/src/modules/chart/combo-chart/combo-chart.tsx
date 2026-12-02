@@ -4,7 +4,13 @@ import { useMemo } from 'react'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import type { AccessibleName } from '../../../types/accessible-name'
 import { sameElements } from '../../../utilities/same-elements'
-import { barProjection } from '../engine/chart-cartesian/series'
+import {
+	barShapes,
+	type CartesianDrawing,
+	lineShapes,
+	type PrepaintShape,
+} from '../engine/chart-cartesian/prepaint'
+import { barProjection, type DrawnSeries } from '../engine/chart-cartesian/series'
 import { MARK_GAP } from '../engine/chart-constants'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
 import { type BarMark, barBoxes, barMarks } from '../engine/chart-geometry/bar'
@@ -17,6 +23,7 @@ import {
 import { barMarkAt, washMarkAt } from '../engine/chart-hit-test'
 import { ChartBarMarks } from '../engine/chart-marks/bar'
 import { ChartLineMarks } from '../engine/chart-marks/line'
+import type { BandScale } from '../engine/chart-scale'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { ChartMarkRef } from '../engine/context'
 import type {
@@ -102,6 +109,83 @@ function comboSwatch<T>(entry: ChartSeries<T>): 'rect' | 'line' {
 }
 
 /**
+ * The marks of a combo chart, each kind built off the one drawn list so that
+ * their indices stay aligned: the bars, the area washes, and the lines.
+ *
+ * @internal
+ */
+function comboGeometry<T>(
+	drawn: DrawnSeries[],
+	types: readonly ComboChartSeries<T>['type'][],
+	{ baseline, band, xs, floor }: { baseline: number; band: BandScale; xs: number[]; floor: number },
+	{ interpolation, points }: { interpolation: LineInterpolation; points: boolean },
+) {
+	const pick = (type: ComboChartSeries<T>['type']) =>
+		drawn.filter((entry) => types[entry.meta.index] === type)
+
+	const barEntries = pick('bar')
+
+	const lineEntries = pick('line')
+
+	const areaEntries = pick('area')
+
+	const projection = barProjection(barEntries, baseline)
+
+	return {
+		areaEntries,
+		bars: barMarks(
+			barEntries.map((entry) => entry.meta.values),
+			band,
+			projection.map,
+			projection.baseline,
+		),
+		lines: buildLineSeries(lineEntries, xs, floor, interpolation, points),
+		// Each wash closes on the zero line of its own axis, as an AreaChart wash
+		// does. A negative bar or a domain pinned below zero lifts that line off
+		// the floor.
+		areas: areaEntries.flatMap((entry) =>
+			buildLineSeries([entry], xs, entry.baseline, interpolation, points),
+		),
+		barPaints: barEntries.map((entry) => entry.meta.paint),
+		// The bar series' own indices, aligned to `bars`, so the isolation keys on
+		// the series identity rather than the bar's slot among the picked bar series.
+		barIndices: barEntries.map((entry) => entry.meta.index),
+	}
+}
+
+/**
+ * The marks of a combo chart in the drawing at a size, for the prepaint: the
+ * bars, then the washes, then the lines, as the chart draws them.
+ *
+ * @internal
+ */
+function comboShapes<T>(
+	drawing: CartesianDrawing,
+	types: readonly ComboChartSeries<T>['type'][],
+	options: { interpolation: LineInterpolation; points: boolean },
+): PrepaintShape[] | null {
+	const { bars, areas, lines, barIndices } = comboGeometry(
+		drawing.drawn,
+		types,
+		{
+			baseline: drawing.baseline,
+			band: drawing.band,
+			xs: drawing.bandPositions,
+			floor: drawing.plot.y + drawing.plot.height,
+		},
+		options,
+	)
+
+	const stroke = bars.length > 0
+
+	const washes = lineShapes(areas, drawing, { fill: true, stroke })
+
+	const strokes = lineShapes(lines, drawing, { fill: false, stroke })
+
+	return washes && strokes && [...barShapes(bars, barIndices), ...washes, ...strokes]
+}
+
+/**
  * A combined bar, line, and area chart: one shared value axis by default, with
  * a second on request. A series carrying `axis: 'y2'` reads the secondary scale
  * the chart's `axes.y2` config shapes. A count therefore plots beside a currency
@@ -171,39 +255,19 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 
 	// The geometry keeps its identity while the drawn series and the band keep
 	// theirs, so the memos of the marks hold on a parent render.
-	const geometry = useMemo(() => {
-		const pick = (type: ComboChartSeries<T>['type']) =>
-			drawn.filter((entry) => types[entry.meta.index] === type)
-
-		const barEntries = pick('bar')
-
-		const lineEntries = pick('line')
-
-		const areaEntries = pick('area')
-
-		const projection = barProjection(barEntries, chart.baseline)
-
-		return {
-			areaEntries,
-			bars: barMarks(
-				barEntries.map((entry) => entry.meta.values),
-				chart.band,
-				projection.map,
-				projection.baseline,
+	const geometry = useMemo(
+		() =>
+			comboGeometry(
+				drawn,
+				types,
+				{ baseline: chart.baseline, band: chart.band, xs, floor },
+				{
+					interpolation,
+					points,
+				},
 			),
-			lines: buildLineSeries(lineEntries, xs, floor, interpolation, points),
-			// Each wash closes on the zero line of its own axis, as an AreaChart wash
-			// does. A negative bar or a domain pinned below zero lifts that line off
-			// the floor.
-			areas: areaEntries.flatMap((entry) =>
-				buildLineSeries([entry], xs, entry.baseline, interpolation, points),
-			),
-			barPaints: barEntries.map((entry) => entry.meta.paint),
-			// The bar series' own indices, aligned to `bars`, so the isolation keys on
-			// the series identity rather than the bar's slot among the picked bar series.
-			barIndices: barEntries.map((entry) => entry.meta.index),
-		}
-	}, [drawn, types, chart.baseline, chart.band, xs, floor, interpolation, points])
+		[drawn, types, chart.baseline, chart.band, xs, floor, interpolation, points],
+	)
 
 	const { areaEntries, bars, lines, areas, barPaints, barIndices } = geometry
 
@@ -258,6 +322,12 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 			chart={chart}
 			fullscreen={<ComboChart {...props} />}
 			marks={marks}
+			// A texture tile would stretch with the box that scales the washes.
+			prepaint={
+				tex.active && areas.length > 0
+					? undefined
+					: (drawing) => comboShapes(drawing, types, { interpolation, points })
+			}
 			markAt={(x, y) => comboMarkAt({ areas, areaBase, bars, barIndices }, x, y)}
 			bars={(index) => types[index] === 'bar'}
 			occupants={barBoxes(bars, barIndices, chart.hidden)}
