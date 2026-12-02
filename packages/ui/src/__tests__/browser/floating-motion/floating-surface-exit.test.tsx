@@ -6,6 +6,7 @@ import { Menu, MenuContent, MenuItem, MenuSub, MenuTrigger } from '../../../comp
 import { Popover, PopoverContent, PopoverTrigger } from '../../../components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
 import { ReducedMotionContext } from '../../../primitives/motion/context'
+import { createFixedStore } from '../../../utilities/emitter'
 import { fireEvent, renderUI, screen, waitFor } from '../../helpers'
 import { getCenter } from '../../helpers/geometry/box'
 import { EXIT_MOTION_CASES, expectExiting, focusedElement, gone, hits } from '../helpers/exit'
@@ -27,7 +28,7 @@ import { EXIT_MOTION_CASES, expectExiting, focusedElement, gone, hits } from '..
 const row = (name: string) => screen.getByRole('menuitem', { name })
 
 function Motion({ reduced, children }: { reduced: boolean; children: ReactNode }) {
-	return <ReducedMotionContext value={reduced}>{children}</ReducedMotionContext>
+	return <ReducedMotionContext value={createFixedStore(reduced)}>{children}</ReducedMotionContext>
 }
 
 /** Opens a context menu with a right-click, and returns its panel. */

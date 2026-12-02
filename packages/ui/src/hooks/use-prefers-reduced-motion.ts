@@ -1,7 +1,7 @@
 'use client'
 
-import { use, useCallback } from 'react'
-import { ReducedMotionContext } from '../primitives/motion/context'
+import { useCallback } from 'react'
+import { useReducedMotionSetting } from '../primitives/motion/context'
 import { matchesMediaQuery, REDUCED_MOTION_QUERY } from '../utilities/media-query'
 import { useMediaQuery } from './use-media-query'
 
@@ -25,7 +25,7 @@ import { useMediaQuery } from './use-media-query'
  * @returns `true` when the reader asks for reduced motion.
  */
 export function usePrefersReducedMotion(): boolean {
-	const setting = use(ReducedMotionContext)
+	const setting = useReducedMotionSetting()
 
 	const platform = useMediaQuery(REDUCED_MOTION_QUERY)
 
@@ -51,7 +51,7 @@ export function usePrefersReducedMotion(): boolean {
  * @returns A function that gives `true` when the reader asks for reduced motion.
  */
 export function usePrefersReducedMotionReader(): () => boolean {
-	const setting = use(ReducedMotionContext)
+	const setting = useReducedMotionSetting()
 
 	return useCallback(() => setting || matchesMediaQuery(REDUCED_MOTION_QUERY), [setting])
 }

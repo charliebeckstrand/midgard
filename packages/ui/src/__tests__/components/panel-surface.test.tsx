@@ -5,6 +5,7 @@ import { Drawer, DrawerPanel } from '../../components/drawer'
 import { Sheet, SheetPanel } from '../../components/sheet'
 import { GlassSurfacesContext, PopoverGlassContext } from '../../primitives/glass/context'
 import { k } from '../../recipes/kata/panel'
+import { createFixedStore } from '../../utilities/emitter'
 import { attach, fireEvent, getSlot, renderUI, screen } from '../helpers'
 
 type Family = {
@@ -45,7 +46,7 @@ describe.each(FAMILIES)('$name panel surface', ({ name, Root, Panel }) => {
 		container?: HTMLElement
 	} = {}) {
 		renderUI(
-			<GlassSurfacesContext value={glass}>
+			<GlassSurfacesContext value={createFixedStore(glass)}>
 				<Root open onOpenChange={() => {}}>
 					<Panel aria-label="Panel" {...props}>
 						Body

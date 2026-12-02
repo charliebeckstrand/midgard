@@ -1,9 +1,13 @@
 import { MotionConfig, MotionConfigContext } from 'motion/react'
 import { use, useEffect } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { ROOT_REDUCED_MOTION_CLASS } from '../../core/motion/root'
 import { MotionRoot } from '../../primitives/motion'
 import { ReducedMotionContext } from '../../primitives/motion/context'
+import { createFixedStore } from '../../utilities/emitter'
 import { renderUI } from '../helpers'
+import { attach } from '../helpers/attach'
+import { hydrate, serverMarkup } from '../helpers/hydrate'
 
 function Mounts({ onMount }: { onMount: () => void }) {
 	useEffect(onMount, [onMount])
@@ -52,7 +56,7 @@ describe('MotionRoot', () => {
 		const onConfig = vi.fn()
 
 		renderUI(
-			<ReducedMotionContext value={true}>
+			<ReducedMotionContext value={createFixedStore(true)}>
 				<MotionRoot>
 					<Probe onConfig={onConfig} />
 				</MotionRoot>
@@ -60,6 +64,40 @@ describe('MotionRoot', () => {
 		)
 
 		expect(onConfig).toHaveBeenLastCalledWith(expect.objectContaining({ reducedMotion: 'always' }))
+	})
+
+	// Motion reads `reducedMotion` one time, when an `m` element mounts. Thus the
+	// hydration render reads the root mark that the server wrote for a stored
+	// reduced setting.
+	it('sets reducedMotion to always in the hydration render when the root mark is reduced', () => {
+		const onConfig = vi.fn()
+
+		const tree = (
+			<ReducedMotionContext value={createFixedStore(true)}>
+				<MotionRoot>
+					<Probe onConfig={onConfig} />
+				</MotionRoot>
+			</ReducedMotionContext>
+		)
+
+		const container = attach(serverMarkup(tree))
+
+		const root = document.documentElement
+
+		root.classList.add(ROOT_REDUCED_MOTION_CLASS)
+
+		onTestFinished(() => root.classList.remove(ROOT_REDUCED_MOTION_CLASS))
+
+		onConfig.mockClear()
+
+		const { onRecoverableError } = hydrate(container, tree)
+
+		expect(onConfig).toHaveBeenNthCalledWith(
+			1,
+			expect.objectContaining({ reducedMotion: 'always' }),
+		)
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
 	})
 
 	// The setting changes a prop of the outermost root, not the shape of the
@@ -70,7 +108,7 @@ describe('MotionRoot', () => {
 
 		const tree = (reduced: boolean) => (
 			<MotionConfig reducedMotion="user">
-				<ReducedMotionContext value={reduced}>
+				<ReducedMotionContext value={createFixedStore(reduced)}>
 					<MotionRoot>
 						<MotionRoot layout>
 							<Mounts onMount={onMount} />

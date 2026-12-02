@@ -197,6 +197,12 @@ A Next.js app cannot read a cookie in its root layout, because the read makes ea
 Thus the server of each app (`shared/server`) writes the marks on the HTML that Next.js sends.
 Thus no page has a script for the paint, and a `dark` variant follows the OS while the root has no theme class.
 `next dev` has no such layer, so there the settings apply at hydration.
+In JS, the server render and the hydration render read the default of a stored setting.
+The stored value applies in the render after hydration.
+The Motion setting is the one exception, because Motion reads it one time, when an element mounts.
+Its hydration render reads the root mark (`useReducedMotionSetting`), and no reader puts it in the markup.
+Thus a reader can put the value in the markup, and the CSS of the root marks shows the setting until then.
+A context carries the store of a setting, not its value (`ReadableStore` in `utilities/emitter.ts`), so a change renders only the readers.
 The one inline script of the docs recovers a page whose module files fail to load (`StaleBuildScript`).
 It must listen before a module file can fail, so it cannot load as a file.
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
 import { AppearanceProvider, AppearanceSettings } from '../../providers/appearance'
+import { createFixedStore } from '../../utilities/emitter'
 import { getSlot, renderUI, screen, within } from '../helpers'
 
 /**
@@ -26,7 +27,7 @@ describe('Popover fill in a glass panel (real browser)', () => {
 	async function openPicker(glass: boolean): Promise<HTMLElement> {
 		renderUI(
 			<AppearanceProvider>
-				<GlassSurfacesContext value={glass}>
+				<GlassSurfacesContext value={createFixedStore(glass)}>
 					<AppearanceSettings />
 				</GlassSurfacesContext>
 			</AppearanceProvider>,

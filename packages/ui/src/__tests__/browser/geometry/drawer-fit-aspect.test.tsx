@@ -11,6 +11,7 @@ import {
 import { MapPlat } from '../../../modules/map'
 import { GlassSurfacesContext } from '../../../primitives/glass/context'
 import { Container } from '../../../structure/container'
+import { createFixedStore } from '../../../utilities/emitter'
 import { getSlot, renderUI } from '../../helpers'
 import { sampleUntil, settledValue } from '../helpers/sample'
 import { budget, pause } from '../helpers/wall-clock'
@@ -81,7 +82,7 @@ function FitDrawer({ app }: { app: boolean }) {
 	)
 
 	return (
-		<GlassSurfacesContext value={app}>
+		<GlassSurfacesContext value={createFixedStore(app)}>
 			<Drawer open onOpenChange={() => {}}>
 				<DrawerPanel height="fit" footer={null} aria-label="Race">
 					<DrawerHeader className="px-0">

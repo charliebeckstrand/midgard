@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
-import type { ValueStore } from '../../utilities/emitter'
+import type { ReadableStore } from '../../utilities/emitter'
 import { noopSubscribe } from '../../utilities/noop'
 import type { MinBreakpoint } from '../../utilities/responsive'
 
@@ -17,7 +17,7 @@ export type BreakpointFrameContextValue = {
 	 * The store of the element of the frame, which holds `null` before the
 	 * element mounts. A portal into this element stays in the frame.
 	 */
-	element: Pick<ValueStore<HTMLElement | null>, 'get' | 'subscribe'>
+	element: ReadableStore<HTMLElement | null>
 	/** Calls `callback` when the width of the frame changes, and gives the unsubscribe. */
 	subscribe: (callback: () => void) => () => void
 	/** Whether the frame is at least as wide as `breakpoint`. */

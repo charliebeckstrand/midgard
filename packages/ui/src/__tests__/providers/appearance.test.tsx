@@ -696,15 +696,23 @@ describe('AppearanceProvider at hydration', () => {
 		return null
 	}
 
-	it('gives the choices of the cookies to the hydration render, so the values do not change after it', () => {
-		const element = (renders: string[]) => (
+	// Counts its renders. It reads no choice.
+	function StillProbe({ renders }: { renders: string[] }) {
+		renders.push('still')
+
+		return null
+	}
+
+	it('gives the defaults to the hydration render, and renders only the readers of a choice after it', () => {
+		const element = (renders: string[], still: string[]) => (
 			<AppearanceProvider font={false}>
 				<RenderProbe renders={renders} />
+				<StillProbe renders={still} />
 			</AppearanceProvider>
 		)
 
 		// The server has no cookie of the reader, so it renders the defaults.
-		const markup = serverMarkup(element([]))
+		const markup = serverMarkup(element([], []))
 
 		writeCookie('motion', 'reduced')
 
@@ -714,9 +722,15 @@ describe('AppearanceProvider at hydration', () => {
 
 		const renders: string[] = []
 
-		const { onRecoverableError } = hydrate(container, element(renders))
+		const still: string[] = []
 
-		expect(renders).toEqual(['reduced glass'])
+		const { onRecoverableError } = hydrate(container, element(renders, still))
+
+		expect(renders).toEqual(['system solid', 'reduced glass'])
+
+		// The contexts of the provider carry stores, so a choice after hydration
+		// does not render a part that reads no choice.
+		expect(still).toEqual(['still'])
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
 	})

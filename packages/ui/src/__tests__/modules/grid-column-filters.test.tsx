@@ -9,9 +9,10 @@ import {
 	type QueryGroup,
 	serializeQuery,
 } from '../../modules/query'
-import { createPortalContainerStore, PortalContext } from '../../primitives/portal/context'
+import { PortalContext } from '../../primitives/portal/context'
 import { DensityProvider } from '../../providers/density'
 import { Box } from '../../structure/box'
+import { createFixedStore } from '../../utilities/emitter'
 import { act, fireEvent, getAllSlots, readDensityStep, renderUI, screen, waitFor } from '../helpers'
 
 // The filter sheet loads its code on the first open, so that open waits for the
@@ -322,7 +323,7 @@ describe('Grid per-column filters', () => {
 		// not in the form around the grid. React still bubbles the submit through
 		// the portal.
 		renderUI(
-			<PortalContext value={createPortalContainerStore(document.body)}>
+			<PortalContext value={createFixedStore(document.body)}>
 				<form onSubmit={onSubmit}>
 					<Grid columns={columns} rows={rows} getKey={getKey} />
 				</form>

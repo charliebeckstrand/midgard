@@ -9,6 +9,7 @@ import {
 	KanbanColumnBody,
 } from '../../../modules/kanban'
 import { GlassSurfacesContext } from '../../../primitives/glass/context'
+import { createFixedStore } from '../../../utilities/emitter'
 import { renderUI, waitFor } from '../../helpers'
 import { drag } from '../helpers/drag'
 
@@ -64,7 +65,7 @@ describe('drag overlay in a glass drawer (real browser)', () => {
 		const overlay = '[data-slot="kanban-card"][data-overlay]'
 
 		renderUI(
-			<GlassSurfacesContext value>
+			<GlassSurfacesContext value={createFixedStore(true)}>
 				<Drawer open onOpenChange={() => {}}>
 					<DrawerPanel aria-label="Sortable">
 						<DrawerTitle>Sortable</DrawerTitle>

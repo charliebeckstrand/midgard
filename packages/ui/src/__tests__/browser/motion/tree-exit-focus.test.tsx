@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Tree, TreeItem } from '../../../components/tree'
 import { ReducedMotionContext } from '../../../primitives/motion/context'
+import { createFixedStore } from '../../../utilities/emitter'
 import { renderUI, screen, waitFor } from '../../helpers'
 import { EXIT_MOTION_CASES, getGroup, pressKey } from '../helpers/exit'
 
@@ -20,7 +21,7 @@ import { EXIT_MOTION_CASES, getGroup, pressKey } from '../helpers/exit'
  */
 function renderTree(reduced = false) {
 	renderUI(
-		<ReducedMotionContext value={reduced}>
+		<ReducedMotionContext value={createFixedStore(reduced)}>
 			<Tree aria-label="Files">
 				<TreeItem label="src" defaultOpen>
 					<TreeItem label="a.ts" />

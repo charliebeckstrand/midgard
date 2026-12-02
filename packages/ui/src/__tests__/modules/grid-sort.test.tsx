@@ -2,6 +2,7 @@ import '../setup/grid-modules'
 import { describe, expect, it } from 'vitest'
 import { Grid, type GridColumn } from '../../modules/grid'
 import { ReducedMotionContext } from '../../primitives/motion/context'
+import { createFixedStore } from '../../utilities/emitter'
 import { fireEvent, renderUI, screen } from '../helpers'
 
 describe('Grid client sorting', () => {
@@ -522,7 +523,7 @@ describe('Grid animated sorting', () => {
 	// the preference (or its first client read after hydration) mounts no row again.
 	it('keeps each row element and stops the glide under reduced motion', () => {
 		const tree = (reduced: boolean) => (
-			<ReducedMotionContext value={reduced}>
+			<ReducedMotionContext value={createFixedStore(reduced)}>
 				<Grid
 					columns={columns}
 					rows={rows}

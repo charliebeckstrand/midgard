@@ -6,8 +6,9 @@ import { useActiveIndicatorRadius } from '../../primitives/active-indicator/use-
 import { attach } from '../helpers/attach'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 
-// The server renders the `md` step, and the hydration render reads the step on
-// the root. The inline radius is markup, so it waits for hydration.
+// The server render and the hydration render take the `md` step, and the stored
+// step applies after hydration. The inline radius is markup, so it waits for
+// hydration.
 
 function Indicator() {
 	const { className, style } = useActiveIndicatorRadius()

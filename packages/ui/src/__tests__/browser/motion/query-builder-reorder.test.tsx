@@ -10,6 +10,7 @@ import {
 	type QueryRule,
 } from '../../../modules/query'
 import { ReducedMotionContext } from '../../../primitives/motion/context'
+import { createFixedStore } from '../../../utilities/emitter'
 import { allBySlot, fireEvent, frames, getSlot, present, renderUI, screen } from '../../helpers'
 import { drag } from '../helpers/drag'
 
@@ -52,7 +53,7 @@ describe('QueryBuilder pointer reorder (real browser)', () => {
 		const [query, setQuery] = useState(initial)
 
 		return (
-			<ReducedMotionContext value={reduced}>
+			<ReducedMotionContext value={createFixedStore(reduced)}>
 				<QueryBuilder
 					fields={fields}
 					value={query}

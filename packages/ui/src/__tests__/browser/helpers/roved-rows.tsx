@@ -4,6 +4,7 @@ import { Button } from '../../../components/button'
 import { CommandPalette, CommandPaletteItem } from '../../../components/command-palette'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../../components/menu'
 import { GlassSurfacesContext } from '../../../primitives/glass/context'
+import { createFixedStore } from '../../../utilities/emitter'
 import { noop, renderUI, screen, waitFor } from '../../helpers'
 
 // The roved rows of `active-row-wash.test.tsx` and of its forced half,
@@ -15,7 +16,7 @@ import { noop, renderUI, screen, waitFor } from '../../helpers'
  */
 export const rovedPaletteRow = vi.defineHelper(async (glass: boolean): Promise<HTMLElement> => {
 	renderUI(
-		<GlassSurfacesContext value={glass}>
+		<GlassSurfacesContext value={createFixedStore(glass)}>
 			<CommandPalette open onOpenChange={noop}>
 				<CommandPaletteItem>Alpha</CommandPaletteItem>
 				<CommandPaletteItem>Beta</CommandPaletteItem>

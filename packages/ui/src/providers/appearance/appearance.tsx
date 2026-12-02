@@ -1,16 +1,16 @@
 'use client'
 
-import { type ReactNode, useEffect, useMemo } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { writeRootDensity } from '../../core/density/steps'
 import { ROOT_REDUCED_MOTION_CLASS } from '../../core/motion/root'
 import { ROOT_OFFCANVAS_SIDEBAR_CLASS } from '../../core/sidebar/root'
 import { ROOT_GLASS_SURFACES_CLASS } from '../../core/surfaces/root'
 import { markInlineTrim } from '../../core/text-trim/root'
-import { useStoredChoice } from '../../hooks/use-stored-choice'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
 import { ReducedMotionContext } from '../../primitives/motion/context'
+import type { ReadableStore } from '../../utilities/emitter'
 import { matchesMediaQuery, subscribeMediaQuery } from '../../utilities/media-query'
-import { readChoice, subscribeChoices } from '../../utilities/stored-choice'
+import { readChoice, restoreChoiceCookie, subscribeChoices } from '../../utilities/stored-choice'
 import { levelToStep } from '../density/context'
 import { DARK_SCHEME, DENSITY, MOTION, SIDEBAR, SURFACES, THEME } from './appearance-storage'
 import { AppearanceContext } from './context'
@@ -29,11 +29,20 @@ export type AppearanceProviderProps = {
 	font?: boolean
 }
 
-/**
- * The contexts of the provider carry the choices, so the hydration render reads
- * the cookies, and the values do not change after hydration.
- */
-const COOKIE_HYDRATION = { hydrateFromCookie: true }
+/** The choices of the provider. */
+const CHOICES = [THEME, DENSITY, MOTION, SIDEBAR, SURFACES]
+
+/** The store of whether the Motion choice asks for reduced motion. */
+const REDUCED_MOTION: ReadableStore<boolean> = {
+	get: () => readChoice(MOTION) === 'reduced',
+	subscribe: subscribeChoices,
+}
+
+/** The store of whether the Surfaces choice is glass. */
+const GLASS_SURFACES: ReadableStore<boolean> = {
+	get: () => readChoice(SURFACES) === 'glass',
+	subscribe: subscribeChoices,
+}
 
 /**
  * A provider at the root of the app that holds the theme, density, motion,
@@ -86,38 +95,29 @@ const COOKIE_HYDRATION = { hydrateFromCookie: true }
  * link. Render it above all text of the page, as the root layout of an app
  * does.
  *
- * @remarks The server render uses the defaults (`'system'`, `'snug'`,
- * `'system'`, `'locked'`, and `'solid'`) for the values of the context. The
- * hydration render uses the choices in the cookies, which the server also
- * reads for the marks of the root element. Thus the values of the context do
- * not change after hydration, and no boundary under the provider must hydrate
- * at once. The root element carries the stored choices from the first paint,
- * so each stepped `density-*` class is correct at once. A component that reads
- * the step as a JS value takes it one render after hydration.
- *
- * A value of {@link useAppearance} in the hydration render can thus differ
- * from the value in the server render. A component that renders markup from
- * such a value gates that markup on `useHydrated`, so that its hydration render
- * also uses the defaults. A style that follows a choice comes from the variant
- * of its root mark, such as `sidebar-offcanvas:`.
+ * @remarks The contexts of the provider carry stores, not values
+ * ({@link useAppearance}). The server render and the hydration render read
+ * the defaults (`'system'`, `'snug'`, `'system'`, `'locked'`, and `'solid'`),
+ * and the stored choices apply in the render after hydration. Thus a reader
+ * can put a choice in the markup, and a change of a choice renders only its
+ * readers, not each component under the provider. The root element carries
+ * the stored choices from the first paint, so a style that follows a choice
+ * comes from the variant of its root mark, such as `sidebar-offcanvas:`, and
+ * each stepped `density-*` class is correct at once. The reduced-motion
+ * setting is the one exception: Motion reads it one time, when an element
+ * mounts, so its hydration render reads the root mark
+ * (`useReducedMotionSetting`).
  */
 export function AppearanceProvider({ children, font = true }: AppearanceProviderProps) {
-	const [theme, setTheme] = useStoredChoice(THEME, COOKIE_HYDRATION)
-
-	const [density, setDensity] = useStoredChoice(DENSITY, COOKIE_HYDRATION)
-
-	const [motion, setMotion] = useStoredChoice(MOTION, COOKIE_HYDRATION)
-
-	const [sidebar, setSidebar] = useStoredChoice(SIDEBAR, COOKIE_HYDRATION)
-
-	const [surfaces, setSurfaces] = useStoredChoice(SURFACES, COOKIE_HYDRATION)
+	// A choice that is only in `localStorage` gets its cookie back, so the
+	// server can write its root mark on the next load.
+	useEffect(() => {
+		for (const choice of CHOICES) restoreChoiceCookie(choice)
+	}, [])
 
 	useEffect(() => {
 		// The classes on the root are side effects, not rendered state, so the
-		// store drives them directly. The effect does not read `theme`,
-		// `density`, `motion`, `sidebar`, or `surfaces`: during hydration they
-		// can hold the defaults (a choice in `localStorage` with no cookie), and a
-		// value from a default would undo what the server set.
+		// store drives them directly.
 		let unsubscribeScheme: (() => void) | undefined
 
 		const root = document.documentElement
@@ -176,39 +176,12 @@ export function AppearanceProvider({ children, font = true }: AppearanceProvider
 	// variant in such a browser.
 	useEffect(() => markInlineTrim(document.documentElement), [])
 
-	const value = useMemo(
-		() => ({
-			theme,
-			density,
-			motion,
-			sidebar,
-			surfaces,
-			setTheme,
-			setDensity,
-			setMotion,
-			setSidebar,
-			setSurfaces,
-		}),
-		[
-			theme,
-			density,
-			motion,
-			sidebar,
-			surfaces,
-			setTheme,
-			setDensity,
-			setMotion,
-			setSidebar,
-			setSurfaces,
-		],
-	)
-
 	if (font) preloadFont()
 
 	return (
-		<AppearanceContext value={value}>
-			<ReducedMotionContext value={motion === 'reduced'}>
-				<GlassSurfacesContext value={surfaces === 'glass'}>{children}</GlassSurfacesContext>
+		<AppearanceContext value>
+			<ReducedMotionContext value={REDUCED_MOTION}>
+				<GlassSurfacesContext value={GLASS_SURFACES}>{children}</GlassSurfacesContext>
 			</ReducedMotionContext>
 		</AppearanceContext>
 	)

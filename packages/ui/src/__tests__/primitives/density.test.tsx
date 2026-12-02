@@ -75,7 +75,7 @@ describe('useDensityStep at hydration', () => {
 		return null
 	}
 
-	it('gives the step on the root to the hydration render, so the step does not change after it', async () => {
+	it('gives `md` to the hydration render, as the server does, and the step on the root after it', async () => {
 		// The server has no root element to read, so it renders `md`.
 		const markup = serverMarkup(<StepProbe renders={[]} />)
 
@@ -85,7 +85,7 @@ describe('useDensityStep at hydration', () => {
 
 		hydrate(attach(markup), <StepProbe renders={renders} />)
 
-		expect(renders).toEqual(['lg'])
+		expect(renders).toEqual(['md', 'lg'])
 
 		// The root stays mounted until the case ends, so its reader sees the reset.
 		// The observer of the root calls back in a microtask, so the act waits for it.

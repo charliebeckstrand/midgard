@@ -14,7 +14,8 @@ import {
 import { findBuiltInOperator } from '../../modules/query/engine/query-operators'
 import { QueryBuilderRuleValue } from '../../modules/query/query-builder'
 import { ControlScope } from '../../primitives/control/context'
-import { createPortalContainerStore, PortalContext } from '../../primitives/portal/context'
+import { PortalContext } from '../../primitives/portal/context'
+import { createFixedStore } from '../../utilities/emitter'
 import {
 	allBySlot,
 	bySlot,
@@ -1196,7 +1197,7 @@ describe('QueryBuilder form binding', () => {
 	// builder.
 	it('does not touch the field when the focus moves into its portaled Add menu', () => {
 		const { container } = renderUI(
-			<PortalContext value={createPortalContainerStore(document.body)}>
+			<PortalContext value={createFixedStore(document.body)}>
 				<Form defaultValues={{ filter: seed() }}>
 					<QueryBuilder fields={fields} name="filter" />
 					<FieldProbe name="filter" />

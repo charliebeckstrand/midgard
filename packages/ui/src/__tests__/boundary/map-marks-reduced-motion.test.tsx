@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { MapDot, MapDotCount, MapDotRing } from '../../modules/map/map-dot'
 import { MapLine } from '../../modules/map/map-line'
 import { ReducedMotionContext } from '../../primitives/motion/context'
+import { createFixedStore } from '../../utilities/emitter'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { renderUI, stubMatchMedia } from '../helpers'
 
@@ -80,7 +81,7 @@ describe('map mark reveals', () => {
 		paths.clear()
 
 		const line = (still: boolean) => (
-			<ReducedMotionContext value={still}>
+			<ReducedMotionContext value={createFixedStore(still)}>
 				<svg aria-hidden>
 					<MapLine
 						slot="map-route"

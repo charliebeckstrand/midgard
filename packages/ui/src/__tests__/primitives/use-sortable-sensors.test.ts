@@ -4,6 +4,7 @@ import { createElement, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ReducedMotionContext } from '../../primitives/motion/context'
 import { useSortableSensors } from '../../primitives/sortable/use-sortable-sensors'
+import { createFixedStore } from '../../utilities/emitter'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { stubMatchMedia } from '../helpers'
 
@@ -88,7 +89,7 @@ describe('useSortableSensors', () => {
 
 	it('scrolls a keyboard move into view at once under the Motion setting of the app', () => {
 		const wrapper = ({ children }: { children: ReactNode }) =>
-			createElement(ReducedMotionContext, { value: true }, children)
+			createElement(ReducedMotionContext, { value: createFixedStore(true) }, children)
 
 		const { result } = renderHook(() => useSortableSensors(), { wrapper })
 

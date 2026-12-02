@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { HashAnchor } from '../../../docs/kit/hash-anchor.tsx'
 import { ReducedMotionContext } from '../../../primitives/motion/context'
+import { createFixedStore } from '../../../utilities/emitter'
 import { renderUI, screen } from '../../helpers'
 import { frame, nextPaint } from '../../helpers/frames'
 
@@ -29,7 +30,7 @@ function readMark(link: HTMLElement) {
  */
 async function renderAnchor({ reveal = false, reduced = false } = {}) {
 	renderUI(
-		<ReducedMotionContext value={reduced}>
+		<ReducedMotionContext value={createFixedStore(reduced)}>
 			<button type="button">Before</button>
 			<h2>
 				<HashAnchor to="playground" reveal={reveal}>

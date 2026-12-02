@@ -1,17 +1,53 @@
 'use client'
 
+import { use, useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
+import { ROOT_REDUCED_MOTION_CLASS } from '../../core/motion/root'
+import { createFixedStore, type ReadableStore } from '../../utilities/emitter'
 import type { MotionFeatureSet } from './motion-features'
 
 /**
- * Whether the Motion setting of the app asks for reduced motion.
- * `AppearanceProvider` gives it, and it is `false` outside one.
- * `usePrefersReducedMotion` and `MotionRoot` read it with the platform
- * preference, so the setting reaches each JS reader of reduced motion.
+ * The store of whether the Motion setting of the app asks for reduced motion.
+ * `AppearanceProvider` gives it, and it holds `false` outside one. The context
+ * carries the store, not the value, so a change of the setting renders only
+ * its readers ({@link useReducedMotionSetting}).
  *
  * @internal
  */
-export const [ReducedMotionContext] = createContext<boolean>('ReducedMotion', { default: false })
+export const [ReducedMotionContext] = createContext<ReadableStore<boolean>>('ReducedMotion', {
+	default: createFixedStore(false),
+})
+
+/**
+ * The setting of the server render and of the hydration render. The server
+ * renders `false`, the value of the default setting. The hydration render
+ * reads the root mark, which holds the stored setting from the first paint.
+ */
+function getServerSnapshot(): boolean {
+	if (typeof document === 'undefined') return false
+
+	return document.documentElement.classList.contains(ROOT_REDUCED_MOTION_CLASS)
+}
+
+/**
+ * Whether the Motion setting of the app asks for reduced motion.
+ * `usePrefersReducedMotion` and `MotionRoot` read it with the platform
+ * preference, so the setting reaches each JS reader of reduced motion.
+ *
+ * @remarks The hydration render reads the root mark, not the default setting.
+ * Motion reads the `reducedMotion` of `MotionConfig` one time, when an `m`
+ * element mounts. Thus an element that mounts at hydration must get the stored
+ * setting at once. No reader puts the value in its markup:
+ * `usePrefersReducedMotion` gives `true` in the server render and in the
+ * hydration render, and `MotionConfig` renders no element.
+ *
+ * @internal
+ */
+export function useReducedMotionSetting(): boolean {
+	const store = use(ReducedMotionContext)
+
+	return useSyncExternalStore(store.subscribe, store.get, getServerSnapshot)
+}
 
 /**
  * The Motion features that the nearest `MotionRoot` loads for its
