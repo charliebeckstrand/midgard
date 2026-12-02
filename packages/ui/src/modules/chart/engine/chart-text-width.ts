@@ -67,23 +67,41 @@ export type ChartTextStyle = {
 	className: string
 	/** The face of the table of text widths with the size and the weight of `className`. */
 	face: TextFace
+	/**
+	 * Whether `className` keeps each space (`whitespace-pre`). Otherwise the
+	 * SVG text collapses each run of spaces to one, and drops the spaces at its
+	 * ends, so the table measures the text that way too.
+	 */
+	keepsSpaces?: boolean
 }
 
 /** The look of a tick label and of a band label: `text-sm`, with tabular figures. @internal */
 export const TICK_TEXT_STYLE: ChartTextStyle = { className: cn(k.tick), face: 'sm' }
 
+/** The runs of space that SVG text collapses: not a no-break space. @internal */
+const COLLAPSIBLE_SPACE = /[ \t\n\r]+/g
+
+/** The extent of `text` as the DOM draws it in `style`. */
+function drawnExtent(text: string, { face, keepsSpaces }: ChartTextStyle) {
+	return textExtent(keepsSpaces ? text : text.replace(COLLAPSIBLE_SPACE, ' ').trim(), face)
+}
+
 /**
- * The {@link TextFit} of `text` in `maxWidth`, from the table of text widths
- * ({@link textExtent}). A text wider than the room keeps its longest start
- * that fits with the {@link ELLIPSIS}, cut at a whole character. The fit is
- * the same on the server and in the browser.
+ * The {@link TextFit} of `text` drawn in `style`, in `maxWidth`, from the
+ * table of text widths ({@link textExtent}). A text wider than the room keeps
+ * its longest start that fits with the {@link ELLIPSIS}, cut at a whole
+ * character. The fit is the same on the server and in the browser.
  *
  * @returns The fit, or `null` when the table does not hold a character of
  * `text`.
  * @internal
  */
-export function tableTextFit(text: string, face: TextFace, maxWidth: number): TextFit | null {
-	const whole = textExtent(text, face)
+export function tableTextFit(
+	text: string,
+	style: ChartTextStyle,
+	maxWidth: number,
+): TextFit | null {
+	const whole = drawnExtent(text, style)
 
 	if (!whole) return null
 
@@ -96,7 +114,7 @@ export function tableTextFit(text: string, face: TextFace, maxWidth: number): Te
 		const cut = `${text.slice(0, ends[at]).trimEnd()}${ELLIPSIS}`
 
 		// The table holds each character of the text and the ellipsis.
-		const width = textExtent(cut, face)?.width ?? 0
+		const width = drawnExtent(cut, style)?.width ?? 0
 
 		if (width <= maxWidth || at <= 0) return { text: cut, width }
 	}

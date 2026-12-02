@@ -98,19 +98,18 @@ const IGNORABLE = /\p{Default_Ignorable_Code_Point}/u
 
 /**
  * The index in the table of each character of `text` that adds an advance,
- * or `null` when the table does not hold one of them.
+ * or `null` when the table does not hold a character of `text`.
  */
 function drawnIndexes({ indexByPoint }: Table, text: string): number[] | null {
 	const indexes: number[] = []
 
 	for (const char of text) {
-		if (IGNORABLE.test(char) || MARK.test(char)) continue
-
 		const index = indexByPoint.get(char.codePointAt(0) ?? 0)
 
+		// A mark or an ignorable character that the subset does not hold draws in another font.
 		if (index === undefined) return null
 
-		indexes.push(index)
+		if (!IGNORABLE.test(char) && !MARK.test(char)) indexes.push(index)
 	}
 
 	return indexes

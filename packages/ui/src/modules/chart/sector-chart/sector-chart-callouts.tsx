@@ -44,6 +44,7 @@ export const CALLOUT_TEXT_CLASS = cn('font-medium whitespace-pre', k.tick)
 export const CALLOUT_TEXT_STYLE: ChartTextStyle = {
 	className: CALLOUT_TEXT_CLASS,
 	face: 'sm-medium',
+	keepsSpaces: true,
 }
 
 /** What a callout's text reads: the slice name plus its percent share. @internal */

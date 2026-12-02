@@ -4,7 +4,7 @@ import { LEAD_STYLE, TAIL_STYLE } from '../../modules/chart/engine/use-chart-ref
 import { useChartTextWidth } from '../../modules/chart/engine/use-chart-text-width'
 import { CALLOUT_TEXT_STYLE } from '../../modules/chart/sector-chart/sector-chart-callouts'
 import { textExtent } from '../../utilities/text-extent'
-import { act, getSlot, renderUI, waitFor } from '../helpers'
+import { act, getAllSlots, getSlot, renderUI, waitFor } from '../helpers'
 
 /**
  * `useChartTextWidth` gives the width that a label renders at. In the font of
@@ -21,10 +21,12 @@ const TEXTS = ['Organic search 42%', 'Direct 26%'] as const
 function Probe({
 	font = 'monospace',
 	style = { className: 'text-sm', face: 'sm' },
+	hidden = false,
 	onRender,
 }: {
 	font?: string
 	style?: ChartTextStyle
+	hidden?: boolean
 	onRender?: (widths: number[]) => void
 }) {
 	const { width, hostRef } = useChartTextWidth(TEXTS, style, 1)
@@ -32,7 +34,7 @@ function Probe({
 	onRender?.(TEXTS.map(width))
 
 	return (
-		<div ref={hostRef} style={{ fontFamily: font }}>
+		<div ref={hostRef} style={{ fontFamily: font, display: hidden ? 'none' : undefined }}>
 			<output data-slot="probe-widths">{TEXTS.map(width).join(',')}</output>
 		</div>
 	)
@@ -97,7 +99,7 @@ describe('the table of text widths (real browser)', () => {
 })
 
 describe('useChartTextWidth (real browser)', () => {
-	it('gives the widths of the table from the first render in the font of ui', async () => {
+	it('gives the widths of the table from the first render in the font of ui', () => {
 		const renders: number[][] = []
 
 		renderUI(
@@ -110,9 +112,9 @@ describe('useChartTextWidth (real browser)', () => {
 
 		const table = TEXTS.map((text) => textExtent(text, TICK_TEXT_STYLE.face)?.width)
 
-		// The check of the table runs in a layout effect. It agrees, so no render
-		// after the first one changes a width.
-		await waitFor(() => expect(renders.length).toBeGreaterThan(0))
+		// The check of the table runs in a layout effect, which renders again
+		// before the render returns. The check agrees, so no render changes a width.
+		expect(renders.length).toBeGreaterThan(1)
 
 		for (const widths of renders) expect(widths).toEqual(table)
 	})
@@ -175,5 +177,68 @@ describe('useChartTextWidth (real browser)', () => {
 		} finally {
 			sheet.remove()
 		}
+	})
+
+	it('checks the table again after a stylesheet loads, while it draws from the table', async () => {
+		const style: ChartTextStyle = { className: 'table-face text-sm tabular-nums', face: 'sm' }
+
+		const { container } = renderUI(<Probe font="var(--font-sans)" style={style} />)
+
+		const table = TEXTS.map((text) => textExtent(text, 'sm')?.width)
+
+		expect(widths(container)).toEqual(table)
+
+		const sheet = document.createElement('link')
+
+		sheet.rel = 'stylesheet'
+
+		sheet.href = 'data:text/css,.table-face{font-size:40px}'
+
+		document.head.append(sheet)
+
+		try {
+			await waitFor(() => expect(widths(container)[0]).toBeGreaterThan((table[0] ?? 0) * 2))
+		} finally {
+			sheet.remove()
+		}
+	})
+
+	it('checks the table for each font that a host passes down', () => {
+		const style: ChartTextStyle = { className: 'host-face text-sm tabular-nums', face: 'sm' }
+
+		const table = TEXTS.map((text) => textExtent(text, 'sm')?.width)
+
+		const { container } = renderUI(
+			<>
+				<Probe font="var(--font-sans)" style={style} />
+				<Probe font="monospace" style={style} />
+			</>,
+		)
+
+		const [sans, mono] = getAllSlots(container, 'probe-widths').map((output) =>
+			(output.textContent ?? '').split(',').map(Number),
+		)
+
+		expect(sans).toEqual(table)
+
+		// The second host draws in another font, so its check does not agree.
+		expect(mono).not.toEqual(table)
+	})
+
+	it('keeps no check from a host with no layout', () => {
+		const style: ChartTextStyle = { className: 'hidden-face text-sm tabular-nums', face: 'sm' }
+
+		const table = TEXTS.map((text) => textExtent(text, 'sm')?.width)
+
+		// A hidden host draws no text, so its check proves nothing.
+		renderUI(<Probe font="var(--font-sans)" style={style} hidden />)
+
+		const renders: number[][] = []
+
+		renderUI(
+			<Probe font="var(--font-sans)" style={style} onRender={(next) => renders.push(next)} />,
+		)
+
+		for (const next of renders) expect(next).toEqual(table)
 	})
 })

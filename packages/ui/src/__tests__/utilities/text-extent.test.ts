@@ -95,6 +95,9 @@ describe('textExtent', () => {
 	it('gives null for a character outside the latin subset', () => {
 		expect(textExtent('東京', 'sm')).toBeNull()
 
+		// A mark that the subset does not hold draws in another font too.
+		expect(textExtent('a\u0331', 'sm')).toBeNull()
+
 		expect(textExtent('Sales 📈', 'sm')).toBeNull()
 	})
 
