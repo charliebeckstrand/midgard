@@ -99,7 +99,11 @@ export type DashboardTileProps = {
 	 *
 	 * @remarks
 	 * The fallback shows only at rest, and only on a tile with a header row. It
-	 * hides in the frame where the widget puts its controls in the header row.
+	 * hides in the frame where the widget puts its controls in the header row,
+	 * and while the tile shows its error state. It reads the scope of the tile
+	 * (`useDashboardScope`, `useDashboardRows`), as the widget does, so it can
+	 * give the chart the same data. A chart with no rows then draws no View data
+	 * button.
 	 */
 	headerActionsFallback?: ReactNode
 	/**

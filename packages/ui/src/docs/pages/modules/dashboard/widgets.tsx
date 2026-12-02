@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { BarChart, DonutChart, LineChart } from 'ui/modules/chart'
-import { useDashboardRows, useDashboardScope } from 'ui/modules/dashboard'
+import { BarChart, ChartHeaderActionsFallback, DonutChart, LineChart } from 'ui/modules/chart'
+import { type DashboardScope, useDashboardRows, useDashboardScope } from 'ui/modules/dashboard'
 import { Grid, type GridColumn } from 'ui/modules/grid'
 import { useIntl } from 'ui/primitives/intl'
 import { Stat, StatDelta, StatDescription, StatValue } from 'ui/stat'
@@ -29,15 +29,20 @@ export function FilterHint({ mark }: { mark: 'bar' | 'slice' }) {
 
 export type RevenueBarsProps = { by: 'region' | 'product' }
 
-export function RevenueBars({ by }: RevenueBarsProps) {
-	const scope = useDashboardScope()
+// Each chart widget draws its chart with one function. Its `Actions` component
+// gives the same chart to `ChartHeaderActionsFallback`, which the tile shows in
+// its header row until the chart puts its own buttons there. The fallback thus
+// reads the same data, and a chart with no rows draws no View data button.
 
-	const data = sumBy(useDashboardRows(sales), by, 'revenue')
-
+function revenueBarsChart(
+	by: RevenueBarsProps['by'],
+	rows: readonly Sale[],
+	scope: DashboardScope,
+) {
 	return (
 		<BarChart
 			aria-label={by === 'region' ? 'Revenue by region' : 'Revenue by product'}
-			data={data}
+			data={sumBy(rows, by, 'revenue')}
 			series={[{ xKey: 'key', yKey: 'total', yName: 'Revenue' }]}
 			selectedCategories={scope.selected(by)}
 			onCategoryClick={(value) => scope.select(by, value)}
@@ -45,20 +50,40 @@ export function RevenueBars({ by }: RevenueBarsProps) {
 	)
 }
 
-export function ProductMix() {
-	const scope = useDashboardScope()
+export function RevenueBars({ by }: RevenueBarsProps) {
+	return revenueBarsChart(by, useDashboardRows(sales), useDashboardScope())
+}
 
-	const data = sumBy(useDashboardRows(sales), 'product', 'revenue')
+export function RevenueBarsActions({ by }: RevenueBarsProps) {
+	return (
+		<ChartHeaderActionsFallback
+			chart={revenueBarsChart(by, useDashboardRows(sales), useDashboardScope())}
+		/>
+	)
+}
 
+function productMixChart(rows: readonly Sale[], scope: DashboardScope) {
 	return (
 		<DonutChart
 			aria-label="Revenue by product"
-			data={data}
+			data={sumBy(rows, 'product', 'revenue')}
 			legend="right"
 			series={[{ xKey: 'key', yKey: 'total', yName: 'Revenue' }]}
 			categories={products}
 			selectedCategories={scope.selected('product')}
 			onCategoryClick={(product) => scope.select('product', product)}
+		/>
+	)
+}
+
+export function ProductMix() {
+	return productMixChart(useDashboardRows(sales), useDashboardScope())
+}
+
+export function ProductMixActions() {
+	return (
+		<ChartHeaderActionsFallback
+			chart={productMixChart(useDashboardRows(sales), useDashboardScope())}
 		/>
 	)
 }
@@ -88,37 +113,71 @@ export function Units() {
 					<StatDescription>in {data.length} months</StatDescription>
 				</Flex>
 			</Stat>
-			<BarChart
-				aria-label="Units sold by month"
-				data={data}
-				series={[{ xKey: 'key', yKey: 'total', yName: 'Units' }]}
-				aspectRatio={stat.ratio}
-				className={stat.trend}
-			/>
+			{unitsChart(rows)}
 		</Stack>
 	)
 }
 
-export function Trend() {
-	const data = sumBy(useDashboardRows(sales), 'month', 'revenue')
+function unitsChart(rows: readonly Sale[]) {
+	return (
+		<BarChart
+			aria-label="Units sold by month"
+			data={sumBy(rows, 'month', 'units')}
+			series={[{ xKey: 'key', yKey: 'total', yName: 'Units' }]}
+			aspectRatio={stat.ratio}
+			className={stat.trend}
+		/>
+	)
+}
 
+export function UnitsActions() {
+	return <ChartHeaderActionsFallback chart={unitsChart(useDashboardRows(sales))} />
+}
+
+function trendChart(rows: readonly Sale[]) {
 	return (
 		<LineChart
 			aria-label="Revenue by month"
-			data={data}
+			data={sumBy(rows, 'month', 'revenue')}
 			series={[{ xKey: 'key', yKey: 'total', yName: 'Revenue' }]}
 		/>
 	)
+}
+
+export function Trend() {
+	return trendChart(useDashboardRows(sales))
+}
+
+export function TrendActions() {
+	return <ChartHeaderActionsFallback chart={trendChart(useDashboardRows(sales))} />
 }
 
 export type KpiProps = { value: 'revenue' | 'units' }
 
 const arrows = { up: '↑', down: '↓', neutral: '→' } as const
 
+function kpiChart(value: KpiProps['value'], rows: readonly Sale[]) {
+	return (
+		<LineChart
+			aria-label={value === 'units' ? 'Units by month' : 'Revenue by month'}
+			data={sumBy(rows, 'month', value)}
+			series={[{ xKey: 'key', yKey: 'total', yName: value === 'units' ? 'Units' : 'Revenue' }]}
+			aspectRatio={stat.ratio}
+			className={stat.trend}
+		/>
+	)
+}
+
+export function KpiActions({ value }: KpiProps) {
+	return <ChartHeaderActionsFallback chart={kpiChart(value, useDashboardRows(sales))} />
+}
+
 export function Kpi({ value }: KpiProps) {
 	const { formatNumber } = useIntl()
 
-	const data = sumBy(useDashboardRows(sales), 'month', value)
+	const rows = useDashboardRows(sales)
+
+	const data = sumBy(rows, 'month', value)
 
 	const latest = data.at(-1)
 
@@ -148,13 +207,7 @@ export function Kpi({ value }: KpiProps) {
 					</StatDelta>
 				</Flex>
 			</Stat>
-			<LineChart
-				aria-label={value === 'units' ? 'Units by month' : 'Revenue by month'}
-				data={data}
-				series={[{ xKey: 'key', yKey: 'total', yName: value === 'units' ? 'Units' : 'Revenue' }]}
-				aspectRatio={stat.ratio}
-				className={stat.trend}
-			/>
+			{kpiChart(value, rows)}
 		</Stack>
 	)
 }

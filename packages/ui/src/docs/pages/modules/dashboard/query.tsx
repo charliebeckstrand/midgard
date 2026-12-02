@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Badge } from 'ui/badge'
 import { Button } from 'ui/button'
-import { ChartHeaderActionsFallback } from 'ui/modules/chart'
 import {
 	Dashboard,
 	type DashboardLayoutItem,
@@ -13,7 +12,20 @@ import { Flex } from 'ui/structure/flex'
 import { Spacer } from 'ui/structure/spacer'
 import { Stack } from 'ui/structure/stack'
 import { fields } from './data.ts'
-import { FilterHint, Kpi, Orders, ProductMix, RevenueBars, Trend, Units } from './widgets.tsx'
+import {
+	FilterHint,
+	Kpi,
+	KpiActions,
+	Orders,
+	ProductMix,
+	ProductMixActions,
+	RevenueBars,
+	RevenueBarsActions,
+	Trend,
+	TrendActions,
+	Units,
+	UnitsActions,
+} from './widgets.tsx'
 
 const layout: DashboardLayoutItem[] = [
 	{ id: 'units-trend', x: 0, y: 0, w: 8, h: 20 },
@@ -45,7 +57,7 @@ const tiles = (
 			title="Revenue by region"
 			description={<FilterHint mark="bar" />}
 			ratio={16 / 9}
-			headerActionsFallback={<ChartHeaderActionsFallback chart={<RevenueBars by="region" />} />}
+			headerActionsFallback={<RevenueBarsActions by="region" />}
 		>
 			<RevenueBars by="region" />
 		</DashboardTile>
@@ -55,7 +67,7 @@ const tiles = (
 			title="Product mix"
 			description={<FilterHint mark="slice" />}
 			ratio={16 / 9}
-			headerActionsFallback={<ChartHeaderActionsFallback chart={<ProductMix />} />}
+			headerActionsFallback={<ProductMixActions />}
 		>
 			<ProductMix />
 		</DashboardTile>
@@ -64,7 +76,7 @@ const tiles = (
 			title="Units sold"
 			minWidth={260}
 			fitContent
-			headerActionsFallback={<ChartHeaderActionsFallback chart={<Units />} />}
+			headerActionsFallback={<UnitsActions />}
 		>
 			<Units />
 		</DashboardTile>
@@ -74,7 +86,7 @@ const tiles = (
 			title="Monthly units"
 			minWidth={260}
 			fitContent
-			headerActionsFallback={<ChartHeaderActionsFallback chart={<Kpi value="units" />} />}
+			headerActionsFallback={<KpiActions value="units" />}
 		>
 			<Kpi value="units" />
 		</DashboardTile>
@@ -84,7 +96,7 @@ const tiles = (
 			title="Monthly revenue"
 			minWidth={260}
 			fitContent
-			headerActionsFallback={<ChartHeaderActionsFallback chart={<Kpi value="revenue" />} />}
+			headerActionsFallback={<KpiActions value="revenue" />}
 		>
 			<Kpi value="revenue" />
 		</DashboardTile>
@@ -97,7 +109,7 @@ const tiles = (
 					Live
 				</Badge>
 			}
-			headerActionsFallback={<ChartHeaderActionsFallback chart={<Trend />} />}
+			headerActionsFallback={<TrendActions />}
 		>
 			<Trend />
 		</DashboardTile>

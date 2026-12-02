@@ -28,6 +28,7 @@ import {
 	useDashboardRows,
 	useDashboardScope,
 } from '../../modules/dashboard'
+import { useDashboardTileId } from '../../modules/dashboard/context'
 import type { DashboardStore } from '../../modules/dashboard/engine/dashboard-store'
 import type { QueryGroup } from '../../modules/query/engine/types'
 import { ControlScope } from '../../primitives/control/context'
@@ -271,6 +272,23 @@ describe('Dashboard', () => {
 		expect(
 			within(slot as HTMLElement).getByRole('button', { name: 'Revenue menu' }),
 		).toBeInTheDocument()
+	})
+
+	it('gives the header actions fallback the scope of its tile', () => {
+		// The fallback reads the data of the widget, so it reads the same tile.
+		function TileName() {
+			return <span>{`Fallback of ${useDashboardTileId()}`}</span>
+		}
+
+		const html = renderToString(
+			<Dashboard aria-label="Sales" layout={{ defaultValue: SALES_LAYOUT }}>
+				<DashboardTile id="a" title="Revenue" headerActionsFallback={<TileName />}>
+					<p>Chart</p>
+				</DashboardTile>
+			</Dashboard>,
+		)
+
+		expect(html).toContain('Fallback of a')
 	})
 
 	it('keeps the expanded copy of the widget out of the header row of the tile', () => {

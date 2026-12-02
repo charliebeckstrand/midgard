@@ -1,11 +1,20 @@
-import { ChartHeaderActionsFallback } from 'ui/modules/chart'
 import {
 	Dashboard,
 	type DashboardLayoutItem,
 	type DashboardProps,
 	DashboardTile,
 } from 'ui/modules/dashboard'
-import { FilterHint, Kpi, ProductMix, RevenueBars, Units } from './widgets.tsx'
+import {
+	FilterHint,
+	Kpi,
+	KpiActions,
+	ProductMix,
+	ProductMixActions,
+	RevenueBars,
+	RevenueBarsActions,
+	Units,
+	UnitsActions,
+} from './widgets.tsx'
 
 const layout: DashboardLayoutItem[] = [
 	{ id: 'revenue', x: 0, y: 0, w: 8, h: 20 },
@@ -24,7 +33,7 @@ export default function DashboardPlayground(props: DashboardProps) {
 				title="Monthly revenue"
 				minWidth={260}
 				fitContent
-				headerActionsFallback={<ChartHeaderActionsFallback chart={<Kpi value="revenue" />} />}
+				headerActionsFallback={<KpiActions value="revenue" />}
 			>
 				<Kpi value="revenue" />
 			</DashboardTile>
@@ -34,7 +43,7 @@ export default function DashboardPlayground(props: DashboardProps) {
 				title="Monthly units"
 				minWidth={260}
 				fitContent
-				headerActionsFallback={<ChartHeaderActionsFallback chart={<Kpi value="units" />} />}
+				headerActionsFallback={<KpiActions value="units" />}
 			>
 				<Kpi value="units" />
 			</DashboardTile>
@@ -43,7 +52,7 @@ export default function DashboardPlayground(props: DashboardProps) {
 				title="Units sold"
 				minWidth={260}
 				fitContent
-				headerActionsFallback={<ChartHeaderActionsFallback chart={<Units />} />}
+				headerActionsFallback={<UnitsActions />}
 			>
 				<Units />
 			</DashboardTile>
@@ -53,7 +62,7 @@ export default function DashboardPlayground(props: DashboardProps) {
 				title="Revenue by region"
 				description={<FilterHint mark="bar" />}
 				ratio={16 / 9}
-				headerActionsFallback={<ChartHeaderActionsFallback chart={<RevenueBars by="region" />} />}
+				headerActionsFallback={<RevenueBarsActions by="region" />}
 			>
 				<RevenueBars by="region" />
 			</DashboardTile>
@@ -63,7 +72,7 @@ export default function DashboardPlayground(props: DashboardProps) {
 				title="Product mix"
 				description={<FilterHint mark="slice" />}
 				ratio={16 / 9}
-				headerActionsFallback={<ChartHeaderActionsFallback chart={<ProductMix />} />}
+				headerActionsFallback={<ProductMixActions />}
 			>
 				<ProductMix />
 			</DashboardTile>

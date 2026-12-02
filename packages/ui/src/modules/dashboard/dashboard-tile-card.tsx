@@ -10,6 +10,8 @@ import type { Mount } from '../../primitives/mount'
 import { SortableGrip } from '../../primitives/sortable/sortable-grip'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { k } from '../../recipes/kata/dashboard'
+import { hasContent } from '../../utilities/children'
+import { DashboardTileContext } from './context'
 import { DashboardTileClear } from './dashboard-tile-clear'
 import { DashboardTileContent } from './dashboard-tile-content'
 import { DashboardTileControls, type DashboardTileControlsProps } from './dashboard-tile-controls'
@@ -158,6 +160,12 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 	// tells the widget about it, so the two cannot disagree.
 	const slotted = hasHeader && !editable
 
+	// The fallback reads the scope of the tile, as the widget does, so it can draw
+	// the controls from the same data.
+	const fallbackActions = hasContent(headerActionsFallback) && (
+		<DashboardTileContext value={id}>{headerActionsFallback}</DashboardTileContext>
+	)
+
 	return (
 		<HeaderActions slotted={slotted}>
 			<Card
@@ -178,7 +186,7 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 						description={description}
 						actions={actions}
 						clear={<DashboardTileClear id={id} label={label} onClear={onClear} />}
-						widget={slotted ? <HeaderActionsSlot>{headerActionsFallback}</HeaderActionsSlot> : null}
+						widget={slotted ? <HeaderActionsSlot>{fallbackActions}</HeaderActionsSlot> : null}
 						handle={handle}
 						shell={shell}
 						editing={editable}
