@@ -7,12 +7,8 @@ import { resolveOption } from '../../../../utilities/resolve-option'
 import { ChartCartesianAxes } from '../chart-axes/cartesian'
 import type { ChartValueAxisId } from '../chart-axes/schema'
 import { ChartCallouts } from '../chart-callouts'
-import {
-	axisShapes,
-	type CartesianDrawing,
-	drawingKey,
-	type PrepaintShape,
-} from '../chart-cartesian/prepaint'
+import type { CartesianDrawing } from '../chart-cartesian/drawing'
+import { axisShapes, drawingKey, type PrepaintShape } from '../chart-cartesian/prepaint'
 import { ChartCrosshair, type ChartCrosshairOptions, resolveCrosshair } from '../chart-crosshair'
 import { placeCallouts } from '../chart-geometry/callout'
 import { type LabelBox, type LabelLine, ruleBox } from '../chart-geometry/label'
