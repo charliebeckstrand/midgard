@@ -81,7 +81,7 @@ function domainValuesFor<T>(args: {
 }
 
 /** The per-axis layout inputs resolved from the chart props. @internal */
-type ResolvedValueAxes = {
+export type ResolvedValueAxes = {
 	value?: ChartValueAxisInput
 	value2?: ChartValueAxisInput
 	/** The category axis's title, gated on the tier affording a title band. */

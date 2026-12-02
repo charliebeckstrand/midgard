@@ -242,8 +242,15 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * The side legend of a pie or a donut stays beside the plot at each width.
 	 *
 	 * Until the frame measures its width, it paints its shell and the box of
-	 * the plot, with no SVG and no placeholder. The axes and the marks then
-	 * draw, and a chart that animates plays its reveal.
+	 * the plot. A vertical bar, line, area, or combo chart whose height follows
+	 * its width also paints its axes and its marks at rest in that box, laid
+	 * out by CSS at the width of the box. A stacked, tracked, or cell bar, a
+	 * textured wash, and a chart whose labels change at many widths wait for
+	 * the measure, as does a filled line with no axes, such as at the spark
+	 * tier. Each other chart paints no SVG and no placeholder there. After the
+	 * measure, the axes and the marks draw at the measured width. The marks
+	 * that the server painted do not play the reveal. A parent of definite
+	 * height that caps the box can change the ticks at the measure.
 	 */
 	width?: number
 	/** Frame height in px; wins over `aspectRatio` when set (a free-form fixed height). */
