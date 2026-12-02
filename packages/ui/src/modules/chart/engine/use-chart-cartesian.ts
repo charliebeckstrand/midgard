@@ -494,9 +494,9 @@ export type CartesianChart = CartesianDrawing & {
 	selected: ReadonlySet<number> | null
 	/**
 	 * The layout at each size, for the drawing before the box is measured
-	 * ({@link CartesianPrepaint}), held for the mount ({@link usePrepaint}). It
-	 * is `null` once the box is measured, for a chart that mounts after
-	 * hydration, and where the box does not follow its width.
+	 * ({@link CartesianPrepaint}). It is `null` once the box is measured
+	 * ({@link usePrepaint}), for a chart that mounts after hydration, and where
+	 * the box does not follow its width.
 	 */
 	prepaint: CartesianPrepaint | null
 }
@@ -1027,15 +1027,16 @@ export function useChartCartesian<T>(
 		[metas, legend, config.legendByValue, listedReferences.size],
 	)
 
-	// A chart that the server drew keeps its prepaint until its box has a width.
 	// A chart that mounts after hydration measures before its first paint, so it
 	// lays out no prepaint. A box that does not follow its width, and the
-	// horizontal layout, take no prepaint.
-	const prepaint = usePrepaint(frame.width, () =>
-		!hydrated && frameAt && orientation !== 'horizontal'
-			? cartesianPrepaint(source, frameAt)
-			: null,
+	// horizontal layout, take no prepaint. No memo: the source holds only
+	// closures, and the frame runs its step search once for the mount.
+	const prepainted = usePrepaint(
+		frame.width,
+		!hydrated && frameAt !== null && orientation !== 'horizontal',
 	)
+
+	const prepaint = prepainted && frameAt ? cartesianPrepaint(source, frameAt) : null
 
 	return {
 		...drawing,

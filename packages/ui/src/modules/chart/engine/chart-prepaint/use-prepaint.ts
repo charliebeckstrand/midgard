@@ -1,26 +1,21 @@
 import { useState } from 'react'
 
 /**
- * Holds the prepaint of a chart for the mount: what `build` gives on the first
- * render, until the box has a width, and `null` from then on.
- *
- * The server render and the hydration render each build it from the same
- * props, so the markup agrees. A render before the measure, such as the render
- * of a legend toggle, builds nothing again, so the step search runs once. A box
- * that later goes back to no width, such as a hidden panel, does not build it
- * again.
+ * Whether a chart draws its prepaint on this render. The mount takes a
+ * prepaint where `prepaints` holds on its first render. The prepaint then
+ * shows until the box has a width, and the first width ends it for the mount.
+ * A box that later goes back to no width, such as a hidden panel, does not
+ * draw the prepaint again.
  *
  * @param width - The measured width of the box, or 0 before the measure.
- * @param build - The prepaint, or `null` where the mount takes none.
+ * @param prepaints - Whether the mount takes a prepaint. Only the first render
+ * reads it.
  * @internal
  */
-export function usePrepaint<Prepaint>(
-	width: number,
-	build: () => Prepaint | null,
-): Prepaint | null {
-	const [prepaint, setPrepaint] = useState(build)
+export function usePrepaint(width: number, prepaints: boolean): boolean {
+	const [held, setHeld] = useState(prepaints)
 
-	if (prepaint !== null && width > 0) setPrepaint(null)
+	if (held && width > 0) setHeld(false)
 
-	return width > 0 ? null : prepaint
+	return held && width === 0
 }

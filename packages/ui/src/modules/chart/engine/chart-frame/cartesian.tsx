@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactElement, ReactNode } from 'react'
+import { type ReactElement, type ReactNode, useState } from 'react'
 import type { AccessibleName } from '../../../../types/accessible-name'
 import { once } from '../../../../utilities/once'
 import { resolveOption } from '../../../../utilities/resolve-option'
@@ -33,7 +33,6 @@ import {
 import { cartesianScene } from '../chart-prepaint/cartesian'
 import { prepaintSteps } from '../chart-prepaint/engine'
 import { ChartPrepaint, type ScenePart } from '../chart-prepaint/prepaint'
-import { usePrepaint } from '../chart-prepaint/use-prepaint'
 import {
 	type ChartReferenceLine,
 	isCallout,
@@ -458,9 +457,12 @@ export function annotationFrame(
 }
 
 /**
- * The prepaint of a cartesian chart, held for the mount ({@link usePrepaint}):
- * the steps of its layout ({@link prepaintSteps}), each the chrome of the
- * drawing and the marks of the chart.
+ * The prepaint of a cartesian chart, built once for the mount: the steps of
+ * its layout ({@link prepaintSteps}), each the chrome of the drawing and the
+ * marks of the chart. The step search reads the layout at many widths, so a
+ * render before the measure, such as the render of a legend toggle, does not
+ * run it again. The server render and the hydration render each build it from
+ * the same props, so the markup agrees.
  *
  * @internal
  */
@@ -473,9 +475,11 @@ function HeldPrepaint({
 	source: CartesianPrepaint
 	marks: (drawing: CartesianDrawing) => ScenePart[] | null
 }) {
-	return usePrepaint(chart.frame.width, () => (
+	const [node] = useState(() => (
 		<ChartPrepaint steps={prepaintSteps(cartesianScene(source, marks))} texture={chart.tex} />
 	))
+
+	return node
 }
 
 /**

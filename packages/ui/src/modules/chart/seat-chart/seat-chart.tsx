@@ -327,12 +327,12 @@ export function SeatChart(props: SeatChartProps) {
 
 	const empty = new Set(counts.flatMap((count, group) => (count > 0 ? [] : [group])))
 
+	const prepainted = usePrepaint(frame.width, true)
+
 	// A label above the line needs the width of its text, and content in the hole
 	// shows only once it has its size, so either one waits for the measure.
-	const prepaint = usePrepaint(frame.width, () =>
-		majorityLabel || children ? null : (
-			<SeatChartPrepaint layout={layout} owners={owners} groups={stableGroups} mark={mark} />
-		),
+	const prepaint = prepainted && !majorityLabel && !children && (
+		<SeatChartPrepaint layout={layout} owners={owners} groups={stableGroups} mark={mark} />
 	)
 
 	return (
