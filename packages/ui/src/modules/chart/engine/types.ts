@@ -264,10 +264,12 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * without the band spilling past it. The plot takes the space the band's
 	 * natural height leaves. A side (left / right) legend instead bands beside the
 	 * plot at its own width. The ratio then describes the plot alone, and the
-	 * drawing holds it regardless of the panel. It holds through CSS from the width
+	 * drawing holds it regardless of the panel. The side legend of a pie or a
+	 * donut is the exception: the ratio describes the whole chart, and the pie
+	 * is a square next to the legend. It holds through CSS from the width
 	 * alone (no container-height measurement) either way. Cartesian charts default to
 	 * `'16/9'`; pie and donut default to a square, fitting height to their own
-	 * content when callout labels are on.
+	 * content when callout labels are on, and to `'16/9'` with a side legend.
 	 *
 	 * The ratio gives the preferred height. A parent of definite height that is
 	 * shorter caps the chart: the chart stays in the box, and the drawing takes

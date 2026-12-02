@@ -177,7 +177,7 @@ function markShapes(
 	return (
 		washes &&
 		strokes && [
-			...barParts(bars, { paints: barPaints, indices: barIndices }),
+			...barParts(bars, { paints: barPaints, indices: barIndices }, drawing.orientation),
 			...washes,
 			...strokes,
 		]

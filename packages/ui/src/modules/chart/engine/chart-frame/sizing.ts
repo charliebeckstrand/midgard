@@ -98,9 +98,12 @@ export function chartFrameSizing(
  * server render, an explicit `width`, or a test frame therefore still resolves a
  * deterministic height from the width alone.
  *
- * Only a side legend keeps the ratio on the plot box itself (`aspect`). It bands
+ * A side legend keeps the ratio on the plot box itself (`aspect`). It bands
  * beside the plot at its own width. The drawing therefore holds its ratio next
- * to the panel, rather than sharing a box with it.
+ * to the panel, rather than sharing a box with it. A `beside` panel, which stays
+ * beside the plot at each width, shares the box of the figure instead. The plot
+ * takes the height of the figure, and the plot and the panel center in its
+ * width as one group.
  *
  * @param sizing - The plot-only sizing, from {@link chartFrameSizing} or
  * {@link sectorFrameSizing}.
@@ -108,6 +111,8 @@ export function chartFrameSizing(
  * rather than above or below it. A side legend keeps the ratio on the plot box.
  * Every other live-ratio frame carries it on the figure, so the parent can clamp
  * the chart.
+ * @param beside - The side legend stays beside the plot at each width, so the
+ * figure carries the ratio as for a stacked legend.
  * @returns The `sizing` that {@link usePlotFrame} measures the plot box through,
  * and the `aspect`: the `width / height` that the figure reserves through CSS
  * `aspect-ratio`. The plot then fills the space that the natural size of the
@@ -118,11 +123,13 @@ export function chartFrameSizing(
 export function chartFrameLayout(
 	sizing: FrameSizing,
 	aside: boolean,
+	beside = false,
 ): { sizing: FrameSizing; aspect?: number } {
 	// A fixed, free-form, or content frame is legend-agnostic. A side legend bands
 	// beside the plot at its own width, so the plot box holds the ratio itself and
-	// the drawing never squeezes to fit the panel.
-	if (sizing.mode !== 'aspect' || aside) return { sizing }
+	// the drawing never squeezes to fit the panel. A `beside` panel is the
+	// exception: the figure holds the ratio, and the plot and the panel share it.
+	if (sizing.mode !== 'aspect' || (aside && !beside)) return { sizing }
 
 	// No legend or a stacked band: the figure carries the ratio and the plot
 	// measures its resolved height, so a definite-height parent clamps the chart

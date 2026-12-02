@@ -14,6 +14,7 @@ import {
 	segmentLabelFits,
 } from '../../modules/chart/engine/chart-geometry/pie'
 import type { TextWidth } from '../../modules/chart/engine/chart-text-width'
+import { sliceShares } from '../../modules/chart/sector-chart/sector-chart-frame'
 import { expectLineApart, farEdge, leaderPoints, sideYs } from '../helpers/pie-callouts'
 
 /**
@@ -560,5 +561,21 @@ describe('pieSliceMorph', () => {
 		expect(coming.map(span)).toEqual([{ index: 1, start: expect.any(Number), sweep: 180 }])
 
 		expect(coming[0]?.d).not.toBe(lone[0]?.d)
+	})
+})
+
+describe('sliceShares', () => {
+	// The chart reads the rows that draw a slice from the shares before the
+	// measure, when it has no slices yet.
+	it('gives a share to each row that pieSlices draws, and to no other row', () => {
+		const values = [3, null, 0, -2, Number.POSITIVE_INFINITY, Number.NaN, 1]
+
+		const shared = sliceShares(values).flatMap((share, index) => (share === null ? [] : [index]))
+
+		const drawn = pieSlices(values, { cx: 0, cy: 0, radius: 10 }).map((slice) => slice.index)
+
+		expect(shared).toEqual(drawn)
+
+		expect(shared).toEqual([0, 6])
 	})
 })

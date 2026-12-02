@@ -13,9 +13,10 @@ import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartAspectRatio } from '../engine/chart-frame/sizing'
 import { CALLOUT_CHAR_WIDTH, pieSlices } from '../engine/chart-geometry/pie'
 import { ChartLegend } from '../engine/chart-legend/legend'
-import { legendVisible, resolveLegend } from '../engine/chart-legend/schema'
+import { legendAside, legendVisible, resolveLegend } from '../engine/chart-legend/schema'
 import { ChartMarksLayer } from '../engine/chart-marks/layer'
 import { seriesDataKey } from '../engine/chart-motion'
+import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import { selectedIndices, seriesValues } from '../engine/chart-series'
 import { resolveTooltip } from '../engine/chart-tooltip'
 import { useChartFullscreen } from '../engine/context'
@@ -44,6 +45,7 @@ import {
 	sectorFrameSizing,
 	sectorLegendItems,
 	sectorReadout,
+	sideLegendRatio,
 	sliceActivation,
 	sliceShares,
 } from './sector-chart-frame'
@@ -53,6 +55,7 @@ import {
 	segmentLabelItems,
 	sliceLayout,
 } from './sector-chart-marks'
+import { SectorChartPrepaint } from './sector-chart-prepaint'
 
 /** The label switches {@link SectorBaseProps.labels} accepts. */
 export type SectorLabels = {
@@ -67,7 +70,9 @@ export type SectorLabels = {
  * plus the single series they slice by share and the label switches.
  *
  * @remarks Left unset, `aspectRatio` reads a plain pie square and fits a
- * callout-labeled one to its own content; see {@link ChartBaseProps.aspectRatio}.
+ * callout-labeled one to its own content. With a side legend, it reads the
+ * whole chart `16/9`, and the pie and the legend center in it as one group; see
+ * {@link ChartBaseProps.aspectRatio}.
  * The legend defaults on for two or more slices: the identity channel color
  * alone must never carry.
  */
@@ -179,12 +184,17 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 
 	const resolvedLegend = resolveLegend(legend)
 
+	const { segment: showSegmentLabels, callouts: showCallouts } = resolveLabels(labels)
+
 	// Free-form, a pie fits its own square footprint; inside the fullscreen dialog
 	// that square overruns the 16/9 panel, so the re-mounted copy takes the panel's
-	// ratio there instead.
-	const frameAspectRatio = chartAspectRatio(aspectRatio, undefined, useChartFullscreen())
-
-	const { segment: showSegmentLabels, callouts: showCallouts } = resolveLabels(labels)
+	// ratio there instead. A side legend shares the box of the whole chart with
+	// the pie, so the chart then takes the ratio of a cartesian chart.
+	const frameAspectRatio = chartAspectRatio(
+		aspectRatio,
+		sideLegendRatio(legendAside(resolvedLegend.value), showCallouts),
+		useChartFullscreen(),
+	)
 
 	const { show: showTooltip, trigger } = resolveTooltip(tooltip)
 
@@ -235,7 +245,8 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	// ticks, so the density ceiling the tick target would clamp is moot here. A
 	// live ratio with a stacked legend or with no legend describes the whole chart:
 	// the figure carries the ratio and the pie measures the height that the title
-	// and the legend leave. A side legend keeps the ratio on the pie box.
+	// and the legend leave. With a side legend, the figure carries the ratio too,
+	// and the pie is a square next to the legend.
 	const { ref, frame, policy, aside } = useChartFrameSizing({
 		width,
 		sizing,
@@ -243,6 +254,8 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		entries: data.length,
 		title: props.title,
 		subtitle: props.subtitle,
+		// Callouts need the width of their columns, so the plot keeps the ratio.
+		beside: !showCallouts,
 	})
 
 	// The labels fit the column. Each share stays whole, and a name too long for
@@ -300,8 +313,9 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	// an emphasis landing on it would recede every real slice with nothing lifted
 	// against them. The frame therefore takes each row without a slice as hidden,
 	// and clamps the emphasis to a slice-bearing row. The keyboard cursor already
-	// steps over the rest.
-	const drawn = new Set(slices.map((slice) => slice.index))
+	// steps over the rest. A row draws a slice where it has a share, so the set
+	// does not wait for the measure, and the prepaint shows the held selection.
+	const drawn = new Set(shares.flatMap((share, index) => (share === null ? [] : [index])))
 
 	const sliceless = new Set(values.flatMap((_, index) => (drawn.has(index) ? [] : [index])))
 
@@ -440,6 +454,19 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		</>
 	)
 
+	// The slices draw in the server markup where their fit needs no measure: with
+	// no callouts, whose fit reads the widths of their text, and with no texture,
+	// whose tiles a scale would stretch. The segment labels show after the
+	// measure.
+	const prepaint = usePrepaint(frame.width, !showCallouts && !tex.active) && (
+		<SectorChartPrepaint
+			values={sliceValues}
+			innerRatio={innerRatio}
+			paints={paints}
+			selected={selectedSlices}
+		/>
+	)
+
 	return (
 		<ChartFrame
 			{...name}
@@ -472,6 +499,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 			onActivate={activateSlice}
 			selected={selectedSlices}
 			className={className}
+			prepaint={prepaint}
 			overlay={
 				innerRatio > 0 && children ? (
 					<div data-slot="chart-center" className="pointer-events-none absolute inset-0">

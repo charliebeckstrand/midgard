@@ -9,6 +9,26 @@ import { readoutCell, readoutRow } from '../engine/chart-series'
 import type { ChartItemClick, ChartPress, ChartReadout } from '../engine/types'
 import type { SectorLabels } from './sector-chart'
 
+/**
+ * The default ratio of a pie or a donut with a side legend and no callouts.
+ * The figure holds it, and the pie and the legend share its box, as a
+ * cartesian chart and its legend do.
+ */
+const SIDE_LEGEND_ASPECT_RATIO: ChartAspectRatio = '16/9'
+
+/**
+ * The default ratio of a pie with a side legend ({@link SIDE_LEGEND_ASPECT_RATIO}),
+ * or `undefined` for its own fit. Callouts keep the fit to their own content,
+ * because their columns need the width.
+ *
+ * @param aside - The legend is a side panel.
+ * @param callouts - The pie draws callouts.
+ * @internal
+ */
+export function sideLegendRatio(aside: boolean, callouts: boolean): ChartAspectRatio | undefined {
+	return aside && !callouts ? SIDE_LEGEND_ASPECT_RATIO : undefined
+}
+
 /** Defaults both label switches off. @internal */
 export function resolveLabels(labels: SectorLabels | undefined): Required<SectorLabels> {
 	return { segment: labels?.segment ?? false, callouts: labels?.callouts ?? false }
@@ -104,19 +124,21 @@ export function sameSelection(
 
 /**
  * Each row's `0..1` share of the positive whole, indexed like `values`, or
- * `null` for a row that takes no slice (a missing, non-positive, or toggled-off
- * value). The callouts, the legend panel, and the readout all read it, so they
+ * `null` for a row that takes no slice (a missing, non-finite, non-positive, or
+ * toggled-off value). The callouts, the legend panel, and the readout all read it, so they
  * agree on each percent.
  *
  * @internal
  */
 export function sliceShares(values: (number | null)[]): (number | null)[] {
-	const total = values.reduce<number>(
-		(sum, value) => sum + (value != null && value > 0 ? value : 0),
-		0,
-	)
+	const total = values.reduce<number>((sum, value) => sum + (sliced(value) ? value : 0), 0)
 
-	return values.map((value) => (value != null && value > 0 && total > 0 ? value / total : null))
+	return values.map((value) => (sliced(value) && total > 0 ? value / total : null))
+}
+
+/** Whether a value takes a slice: a finite value above zero, as `pieSlices` reads it. */
+function sliced(value: number | null): value is number {
+	return value !== null && Number.isFinite(value) && value > 0
 }
 
 /**
