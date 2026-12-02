@@ -12,6 +12,8 @@ describe('sentence-line boundary', () => {
 	it('each Markdown file puts each sentence on its own line (CONVENTIONS.md §12.7)', () => {
 		expect(markdownFiles(workspaceRoot).length).toBeGreaterThan(10)
 
+		expect(markdownFiles(workspaceRoot)).toContain('.claude/review.md')
+
 		expect(
 			unwrappedFiles(workspaceRoot),
 			'these files hold more than one sentence on a line, or a sentence on more than one line. Run `pnpm --filter shared rewrap`',

@@ -16,7 +16,7 @@ import { ScatterChart } from '../../modules/chart/scatter-chart'
  * tier (the veil), and a container query shows one side. The browser suite
  * (`chart-first-paint-tier.test.tsx`) proves which side shows. The plot box
  * has no placeholder and no drawing at a width the chart does not have. A
- * vertical cartesian chart paints its prepaint there, which draws at the width
+ * cartesian chart paints its prepaint there, which draws at the width
  * of the box (`chart-prepaint.test.tsx`), and the other charts paint nothing
  * until the measure.
  */
@@ -128,14 +128,23 @@ describe('unmeasured chart server markup', () => {
 		expect(markup).not.toMatch(/Jan|Feb|Mar/)
 	})
 
-	it('paints no prepaint for a horizontal bar chart', () => {
+	it.for([
+		{ name: 'horizontal', props: { orientation: 'horizontal' as const } },
+		{ name: 'stacked', props: { stacked: true } },
+		{ name: 'horizontal stacked', props: { orientation: 'horizontal' as const, stacked: true } },
+	])('paints the prepaint of a $name bar chart', ({ props }) => {
 		const markup = renderToString(
-			<BarChart
-				aria-label="Revenue"
-				orientation="horizontal"
-				data={DATA}
-				series={[...TWO_SERIES]}
-			/>,
+			<BarChart aria-label="Revenue" data={DATA} series={[...TWO_SERIES]} {...props} />,
+		)
+
+		expect(slots(markup, 'chart-prepaint')).toBe(1)
+
+		expect(slots(markup, 'chart-bar')).toBeGreaterThan(0)
+	})
+
+	it('paints no prepaint for a bar chart with a track', () => {
+		const markup = renderToString(
+			<BarChart aria-label="Revenue" data={DATA} series={[...TWO_SERIES]} track />,
 		)
 
 		expect(slots(markup, 'chart-prepaint')).toBe(0)

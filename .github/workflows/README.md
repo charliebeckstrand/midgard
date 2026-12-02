@@ -83,12 +83,18 @@ The `Density stress` workflow (`density-stress.yml`) runs the Firefox and WebKit
 It shows the rate of a crash that occurs in some runs only.
 Only a manual start runs it.
 
+The `Re-run failed jobs` workflow (`rerun-failed.yml`) re-runs the failed jobs of a pull request on a `rerun-failed` repository dispatch.
+The dispatch gives the number of the pull request in `client_payload.pr`, and the workflow file gives the command.
+It re-runs the newest run of each workflow for the head commit, when that run failed.
+The token of the Claude GitHub app cannot re-run a job, but it can send a dispatch.
+
 The `Claude review` workflow (`claude-review.yml`) reviews a pull request when it opens, also as a draft, so the review runs next to the first CI run.
 A draft that becomes ready gets no second review.
 A comment of a collaborator that starts with `@claude review` also starts a review.
 A pull request from a fork gets no review, and the job passes with a notice.
 A push does not start a review.
 The review only writes comments, and a merge does not require it.
+It follows the rules of [`.claude/review.md`](../../.claude/review.md), and the review before a pull request opens ([`CLAUDE.md`](../../CLAUDE.md) §3.10) follows the same rules.
 
 ## Behaviors that surprise
 

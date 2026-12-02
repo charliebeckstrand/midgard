@@ -515,7 +515,7 @@ export type CartesianPrepaint = {
 }
 
 /**
- * The prepaint source of a vertical cartesian chart ({@link CartesianPrepaint}):
+ * The prepaint source of a cartesian chart ({@link CartesianPrepaint}):
  * the drawing of the measured chart ({@link cartesianDrawing}) at each box of
  * the search, with the table of text widths in place of the measure.
  *
@@ -1028,13 +1028,10 @@ export function useChartCartesian<T>(
 	)
 
 	// A chart that mounts after hydration measures before its first paint, so it
-	// lays out no prepaint. A box that does not follow its width, and the
-	// horizontal layout, take no prepaint. No memo: the source holds only
+	// lays out no prepaint. A box that does not follow its width takes no
+	// prepaint. No memo: the source holds only
 	// closures, and the frame runs its step search once for the mount.
-	const prepainted = usePrepaint(
-		frame.width,
-		!hydrated && frameAt !== null && orientation !== 'horizontal',
-	)
+	const prepainted = usePrepaint(frame.width, !hydrated && frameAt !== null)
 
 	const prepaint = prepainted && frameAt ? cartesianPrepaint(source, frameAt) : null
 

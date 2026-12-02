@@ -84,6 +84,7 @@ const widgets: Readonly<Record<string, DashboardWidget>> = {
 		render: () => <ProductMix />,
 		headerActionsFallback: () => <ProductMixActions />,
 		ratio: 16 / 9,
+		fitContent: true,
 		defaultSize: { w: 12 },
 	},
 	trend: {

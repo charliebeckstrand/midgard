@@ -609,10 +609,8 @@ describe('PieChart', () => {
 
 		const panel = bySlot(container, 'chart-legend') as Element
 
-		// A single column at every viewport, never a grid.
-		expect(panel.className).toContain('flex-col')
-
-		expect(panel.className).not.toContain('grid')
+		// The entries fill a column, then the next, at every viewport.
+		expect(panel.className).toContain('grid-flow-col')
 
 		// The panel always follows the plot in the DOM, and stays beside it at each
 		// width: a left panel reverses the row instead of moving.

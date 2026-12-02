@@ -63,6 +63,7 @@ const tiles = (
 		</DashboardTile>
 		<DashboardTile
 			id="mix"
+			fitContent
 			expandable
 			title="Product mix"
 			hint={<FilterHint mark="slice" />}
