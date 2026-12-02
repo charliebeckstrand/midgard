@@ -227,6 +227,19 @@ const TEXT: Record<string, ReactElement> = {
 	),
 	// The hydration mounts the text at rest, as the prepaint drew it, with no
 	// fade.
+	// The text of the animated case at rest: it tells the layout of the text from its motion.
+	'still text': (
+		<LineChart
+			aria-label="Still text"
+			data={DATA}
+			series={[FIRST]}
+			labels={{ references: true, endpoints: true }}
+			reference={[
+				{ value: 600, label: 'Target' },
+				{ category: 'Dec', mark: 'callout', label: 'Peak' },
+			]}
+		/>
+	),
 	'animated text': (
 		<LineChart
 			aria-label="Animated text"
