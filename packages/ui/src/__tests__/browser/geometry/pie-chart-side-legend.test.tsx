@@ -183,7 +183,12 @@ describe('pie chart side legend (real browser)', () => {
 			<div style={{ width: 640, height: 110, display: 'flex', flexDirection: 'column' }}>
 				<PieChart
 					aria-label="Traffic by source"
-					data={SOURCES.slice(0, 6)}
+					// Short names, so that two columns of six switches fit the panel. Each
+					// share holds the width of 100%.
+					data={['Web', 'App', 'Ads', 'Mail', 'Shop', 'Feed'].map((source, index) => ({
+						source,
+						visits: 10 + index,
+					}))}
 					series={[{ xKey: 'source', yKey: 'visits' }]}
 					legend="right"
 					className="min-h-0"
@@ -270,6 +275,42 @@ describe('pie chart side legend (real browser)', () => {
 		expect(overflow).toHaveTextContent('%')
 
 		expect(screen.getByRole('dialog')).toBeVisible()
+	})
+
+	it('holds the plot and the panel still as a slice toggles', async () => {
+		// Each half reads 50%. A toggle turns one share into a dash and the other
+		// into 100%, so a readout with no room changes the width of each entry.
+		const { container } = renderUI(
+			<div style={{ width: 800 }}>
+				<DonutChart
+					aria-label="Revenue by product"
+					data={[
+						{ product: 'Tea', revenue: 50 },
+						{ product: 'Cocoa', revenue: 50 },
+					]}
+					series={SERIES}
+					legend="right"
+				/>
+			</div>,
+		)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		const panel = getSlot(container, 'chart-legend-panel')
+
+		await waitFor(() => expect(plot.getBoundingClientRect().width).toBeGreaterThan(0))
+
+		const plotBox = plot.getBoundingClientRect()
+
+		const panelBox = panel.getBoundingClientRect()
+
+		await userEvent.click(screen.getByRole('button', { name: 'Cocoa 50%' }))
+
+		await screen.findByRole('button', { name: 'Tea 100%' })
+
+		expect(plot).toMatchBox(plotBox)
+
+		expect(panel).toMatchBox(panelBox)
 	})
 
 	it('shows every switch when the plot is tall enough', async () => {

@@ -305,6 +305,8 @@ type ChartLegendEntryProps = ChartLegendItem & {
 	panel: boolean
 	/** The `texture` prop is on, so the square swatch hatches in every mode. */
 	texture: boolean
+	/** The texts whose width the readout holds ({@link ChartLegendProps.detailRoom}). */
+	detailRoom?: string[]
 	/** Toggles this entry's series on or off. */
 	onToggle: (index: number) => void
 	/** The legend's shared pointer and focus emphasis. */
@@ -338,6 +340,7 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 	off,
 	panel,
 	texture,
+	detailRoom,
 	onToggle,
 	emphasis,
 	ghost = false,
@@ -351,26 +354,49 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 			ghost={ghost}
 			className={cn(panel && 'w-full min-w-0 justify-start')}
 			keys={<ChartSwatch {...item} active={texture} />}
-			detail={
-				item.detail && (
-					<Text
-						as="span"
-						tone="muted"
-						size="sm"
-						className={cn('text-start leading-tight tabular-nums', k.legend.off.detail)}
-					>
-						{item.detail}
-					</Text>
-				)
-			}
+			detail={item.detail && <ChartLegendDetail text={item.detail} room={detailRoom} />}
 			onToggle={() => onToggle(item.index)}
 			emphasis={emphasis.bind(item.index)}
 		/>
 	)
 })
 
+/** Props for {@link ChartLegendDetail}. @internal */
+type ChartLegendDetailProps = {
+	/** The readout to show. */
+	text: string
+	/** The texts whose width the readout holds. */
+	room?: string[]
+}
+
+/**
+ * The readout of an entry. Each text of `room` sits in the same grid cell as
+ * the readout, hidden. The box thus holds the widest text, and a new readout
+ * does not change the width of the entry. The width comes from the markup, so
+ * the server render paints the same box.
+ * @internal
+ */
+function ChartLegendDetail({ text, room = [] }: ChartLegendDetailProps) {
+	return (
+		<Text
+			as="span"
+			tone="muted"
+			size="sm"
+			className={cn('inline-grid text-start leading-tight tabular-nums', k.legend.off.detail)}
+		>
+			<span className="col-start-1 row-start-1">{text}</span>
+
+			{room.map((fit) => (
+				<span key={fit} aria-hidden className="invisible col-start-1 row-start-1">
+					{fit}
+				</span>
+			))}
+		</Text>
+	)
+}
+
 /** Props for {@link ChartLegendOverflowSwitch}. @internal */
-type ChartLegendOverflowSwitchProps = Omit<ChartLegendEntryProps, 'panel' | 'ghost'>
+type ChartLegendOverflowSwitchProps = Omit<ChartLegendEntryProps, 'panel' | 'ghost' | 'detailRoom'>
 
 /**
  * One switch in the `+N` overflow popover: the same series toggle, and the same
@@ -631,6 +657,12 @@ export type ChartLegendProps = {
 	beside?: boolean
 	/** The `texture` prop is on, so square swatches hatch in every mode, mirroring the marks. */
 	texture?: boolean
+	/**
+	 * The texts that the readout of an entry can show as the series toggle. Each
+	 * readout holds the width of the widest, so a toggle that changes a readout
+	 * does not change the width of the legend or move the chart beside it.
+	 */
+	detailRoom?: string[]
 	/**
 	 * The stacked (wrap-row) band's row cap from the frame's tier. Past it the
 	 * overflow controls collapse into a `+N` chip, opening the rest as a popover
@@ -1051,6 +1083,7 @@ export function ChartLegend({
 	panel = false,
 	beside = false,
 	texture = false,
+	detailRoom,
 	maxRows,
 	inert = false,
 }: ChartLegendProps) {
@@ -1106,6 +1139,7 @@ export function ChartLegend({
 			off={hidden.has(item.index)}
 			panel={panel}
 			texture={texture}
+			detailRoom={detailRoom}
 			ghost={ghost}
 			onToggle={onToggle}
 			emphasis={emphasis}

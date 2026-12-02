@@ -177,6 +177,28 @@ export function sectorReadout(
 }
 
 /**
+ * The texts that the share of a slice in a side panel can show as slices
+ * toggle. A toggle off grows the share of each slice that stays, from its share
+ * of the whole up to the whole. With tabular figures, no share is wider than the
+ * widest of these texts. A legend that is not a side panel shows no share, so
+ * it gets no texts.
+ *
+ * @param values - The value of each slice, toggled off or not.
+ * @internal
+ */
+export function sectorDetailRoom(
+	values: (number | null)[],
+	panel: boolean,
+	percent: (share: number) => string,
+): string[] | undefined {
+	if (!panel) return undefined
+
+	const texts = sliceShares(values).flatMap((share) => (share === null ? [] : [percent(share)]))
+
+	return [...new Set([...texts, percent(1)])]
+}
+
+/**
  * The legend entries, one per row of data. A side panel's entries also carry
  * the slice's live share, re-shared over the surviving whole as slices toggle.
  * The share reads as an em-dash while a slice is off or takes no slice.

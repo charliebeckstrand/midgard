@@ -7,6 +7,7 @@ import { useLocale } from '../../../providers/locale/context'
 import { k } from '../../../recipes/kata/chart'
 import { percentFormat, readoutFormat } from '../../../utilities/format-number'
 import { once } from '../../../utilities/once'
+import { sameElements } from '../../../utilities/same-elements'
 import { categorySlots } from '../engine/chart-color/palette'
 import { MARK_GAP } from '../engine/chart-constants'
 import { ChartFrame } from '../engine/chart-frame/frame'
@@ -42,6 +43,7 @@ import {
 	drawnSelection,
 	resolveLabels,
 	sameSelection,
+	sectorDetailRoom,
 	sectorFrameSizing,
 	sectorLegendItems,
 	sectorReadout,
@@ -386,6 +388,12 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		? sectorLegendItems(sliceLabels, paints, colors, shares, aside, percent)
 		: null
 
+	// Each share of a side panel holds the width of the widest share it can
+	// show, so a toggle moves neither the panel nor the pie beside it. The list
+	// is held while its texts stay the same, so the memoized entries do not
+	// render again.
+	const detailRoom = useStableValue(sectorDetailRoom(values, aside, percent), sameElements)
+
 	const labelItems = segmentLabelItems({
 		show: showSegmentLabels,
 		slices,
@@ -482,6 +490,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 						onToggle={toggle}
 						panel={aside}
 						beside
+						detailRoom={detailRoom}
 						maxRows={policy.legendRows}
 						texture={tex.active}
 						inert={resolvedLegend.inert}
