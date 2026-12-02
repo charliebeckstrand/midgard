@@ -33,9 +33,34 @@ function slide(axis: 'x' | 'y', value: string) {
 	}
 }
 
+/**
+ * The class that gives a panel the sign of its inline axis, for the `start`
+ * and `end` slides. `:dir()` reads the direction of the nearest `dir`
+ * attribute, so a scope inside a box of the other direction is correct.
+ */
+export const inlineSign = '[--ui-inline-sign:1] [&:dir(rtl)]:[--ui-inline-sign:-1]'
+
+/**
+ * A slide on the inline axis. Each keyframe has the same form, so Motion
+ * interpolates the length and keeps the sign.
+ */
+function slideInline(value: string) {
+	const at = (length: string) => `translateX(calc(${length} * var(--ui-inline-sign)))`
+
+	return {
+		initial: { transform: at(value), opacity: 1 },
+		animate: { transform: at('0%'), opacity: 1, transitionEnd: { transform: 'none' } },
+		exit: { transform: at(value), opacity: 1 },
+		transition: { duration: duration[150], ease: ease.out },
+		delayFocus: true,
+	}
+}
+
 export const panel = {
 	right: slide('x', '100%'),
 	left: slide('x', '-100%'),
+	start: slideInline('-100%'),
+	end: slideInline('100%'),
 	top: slide('y', '-100%'),
 	bottom: slide('y', '100%'),
 } as const

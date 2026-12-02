@@ -4,7 +4,6 @@ import { AnimatePresence } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useHydrated } from '../../hooks/use-hydrated'
-import { useIsRtl } from '../../hooks/use-is-rtl'
 import { useResponsiveValueIn } from '../../hooks/use-responsive-value'
 import { findBreakpointFrame, useMountedBreakpointFrame } from '../../primitives/breakpoint/context'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
@@ -16,7 +15,7 @@ import { PortalHost } from '../../primitives/portal/portal-host'
 import { k } from '../../recipes/kata/toast'
 import { subscribeDocumentEvent } from '../../utilities/document-listener'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
-import { adaptive, mapResponsive, type Responsive, withInitial } from '../../utilities/responsive'
+import { adaptive, type Responsive, withInitial } from '../../utilities/responsive'
 import { getTabbableElements } from '../../utilities/tabbable'
 import { useToastViewport } from './context'
 import { ToastAlert } from './toast-alert'
@@ -117,17 +116,10 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 
 	const portalContainer = usePortalContainer()
 
-	// The recipe holds physical positions only, so a `start` or `end` corner
-	// resolves against the direction of the scope first.
-	const rtl = useIsRtl()
-
 	// A map with no `initial` value takes the bottom edge there, in the CSS and in the order alike.
-	const physical = withInitial(
-		mapResponsive(position, (value) => physicalPosition(value, rtl)),
-		'bottom',
-	)
+	const stackPosition = withInitial(position, 'bottom')
 
-	const stack = k({ position: physical })
+	const stack = k({ position: stackPosition })
 
 	// The stack portals out of the place that renders it, so its breakpoints
 	// read the box that holds the portal, as its CSS does. The host gives the
@@ -136,7 +128,7 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 
 	// The order, the motion, and the gap of the stack follow the edge that the
 	// stack is on at the viewport.
-	const isTop = useResponsiveValueIn(frame, physical, 'bottom').startsWith('top')
+	const isTop = useResponsiveValueIn(frame, stackPosition, 'bottom').startsWith('top')
 
 	// Gate on post-mount state rather than `typeof document`: an SSR/client
 	// branch makes the first client render diverge from the server HTML and
@@ -276,23 +268,4 @@ function returnFocus(returnTo: HTMLElement | null) {
 			.find(Boolean) ?? (returnTo?.isConnected ? returnTo : null)
 
 	focusFromInput(target)
-}
-
-/** A physical {@link ToastPosition}: the recipe's key for each position. @internal */
-type PhysicalPosition = Exclude<ToastPosition, `${string}-${'start' | 'end'}`>
-
-/** The physical position of `position`: `start` and `end` resolve against `rtl`. @internal */
-function physicalPosition(position: ToastPosition, rtl: boolean): PhysicalPosition {
-	switch (position) {
-		case 'top-start':
-			return rtl ? 'top-right' : 'top-left'
-		case 'top-end':
-			return rtl ? 'top-left' : 'top-right'
-		case 'bottom-start':
-			return rtl ? 'bottom-right' : 'bottom-left'
-		case 'bottom-end':
-			return rtl ? 'bottom-left' : 'bottom-right'
-		default:
-			return position
-	}
 }

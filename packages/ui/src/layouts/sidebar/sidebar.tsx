@@ -25,7 +25,6 @@ import { IconButton } from '../../components/icon-button'
 import { Kbd } from '../../components/kbd'
 import { Sheet, SheetPanel } from '../../components/sheet'
 import { cn } from '../../core/cn'
-import { useIsRtl } from '../../hooks/use-is-rtl'
 import { useKeybindings } from '../../hooks/use-keybindings'
 import { OFFCANVAS_LAYOUT, type OffcanvasLayout, useOffcanvas } from '../../hooks/use-offcanvas'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
@@ -249,11 +248,7 @@ export function SidebarLayout({
 		onOpenChange,
 	})
 
-	// The floating sheet docks flush to the start edge. The sheet resolves `start`
-	// itself, but its flush offset is a physical class, so it keys on the same read.
-	const rtl = useIsRtl()
-
-	const slots = k({ layout, side: rtl ? 'right' : 'left' })
+	const slots = k({ layout })
 
 	const intl = useIntl()
 
