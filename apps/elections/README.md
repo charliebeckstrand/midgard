@@ -1,18 +1,17 @@
 # Elections
 
-Election results by state, district, and county. The first election is the
-2026 midterms of the US: the Senate, the House, and the governors.
+Election results by state, district, and county.
+The first election is the 2026 midterms of the US: the Senate, the House, and the governors.
 
 ```bash
 pnpm --filter elections dev
 ```
 
-The app runs on port 3003. It is public: it has no sign-in, and it reads no
-data of a user.
+The app runs on port 3003.
+It is public: it has no sign-in, and it reads no data of a user.
 
-Each push to `main` deploys the app to `elections.ivoryimage.dev`, through the
-`elections` component of [`.do/app.yaml`](../../.do/app.yaml). The build
-prerenders the pages, so it reads civicAPI.
+Each push to `main` deploys the app to `elections.ivoryimage.dev`, through the `elections` component of [`.do/app.yaml`](../../.do/app.yaml).
+The build prerenders the pages, so it reads civicAPI.
 
 ```bash
 pnpm --filter elections test
@@ -20,48 +19,38 @@ pnpm --filter elections test
 
 ## The results
 
-[civicAPI](https://civicapi.org) gives the results. It is free, needs no key,
-and asks for attribution, which the footer of each page with results gives. The server of the
-app is the only reader. `src/server/civic.ts` reads `race/{id}`, and
-`src/server/civic-race.ts` reads each field of the answer into the types of
-the app. The parser fails closed: an answer without a field that the screens
-need throws, and the error page shows it. A skipped row would change a total
-with no sign.
+[civicAPI](https://civicapi.org) gives the results.
+It is free, needs no key, and asks for attribution, which the footer of each page with results gives.
+The server of the app is the only reader.
+`src/server/civic.ts` reads `race/{id}`, and `src/server/civic-race.ts` reads each field of the answer into the types of the app.
+The parser fails closed: an answer without a field that the screens need throws, and the error page shows it.
+A skipped row would change a total with no sign.
 
-Three national races give the whole picture of the midterms: the race of each
-state or district, and the seats of each party. One race of a state gives its
-counties. The cache keeps each parsed race for a minute while the count goes
-on, and for hours once the race is fully in and called. The cache of the races
-never serves a race after its time. Do not add a handler that serves an old
-race while it reads a new one, and do not make the time of a race longer
-(#3399, closed). The static shell of a page is a different cache (below).
+Three national races give the whole picture of the midterms: the race of each state or district, and the seats of each party.
+One race of a state gives its counties.
+The cache keeps each parsed race for a minute while the count goes on, and for hours once the race is fully in and called.
+The cache of the races never serves a race after its time.
+Do not add a handler that serves an old race while it reads a new one, and do not make the time of a race longer (#3399, closed).
+The static shell of a page is a different cache (below).
 
-The page does not refresh its results: a reload or a navigation reads them
-again. A new render of the page reads the race of the Drawer again with it, so
-the Drawer has no clock of its own.
+The page does not refresh its results: a reload or a navigation reads them again.
+A new render of the page reads the race of the Drawer again with it, so the Drawer has no clock of its own.
 
-Each minute, while the tab is visible, the page reads the build of the server
-from `/api/build`, and no data (`useBuildWatch` from `shared`). After a
-deploy, the footer shows "New build available", with a Refresh button that
-reloads the whole page.
+Each minute, while the tab is visible, the page reads the build of the server from `/api/build`, and no data (`useBuildWatch` from `shared`).
+After a deploy, the footer shows "New build available", with a Refresh button that reloads the whole page.
 
-A changed number rolls to its new value through the `Odometer` of `ui`, and
-under reduced motion it goes to the value with no roll.
+A changed number rolls to its new value through the `Odometer` of `ui`, and under reduced motion it goes to the value with no roll.
 
-A county row with a FIPS code joins the county of `us-atlas`. A `County` row
-with no code takes the code of the atlas county of the same name, with no
-periods. A `County` row with no code, no atlas county, and no votes changes no
-total, so the parser leaves it out: Chicago is such a row in the House
-districts of Illinois, and Cook holds its votes. The Alaska
-areas of Chugach and Copper River add into the Valdez-Cordova area that the
-atlas still draws. The towns of New England and the state house districts of
-Alaska are parts of a county row, so the parser leaves them out.
+A county row with a FIPS code joins the county of `us-atlas`.
+A `County` row with no code takes the code of the atlas county of the same name, with no periods.
+A `County` row with no code, no atlas county, and no votes changes no total, so the parser leaves it out: Chicago is such a row in the House districts of Illinois, and Cook holds its votes.
+The Alaska areas of Chugach and Copper River add into the Valdez-Cordova area that the atlas still draws.
+The towns of New England and the state house districts of Alaska are parts of a county row, so the parser leaves them out.
 
 ## The elections
 
-`src/elections/registry.ts` holds the elections. A new election is one more
-entry, with the same routes and screens: the screens read the depth of each
-contest (`state` or `district`) and its majority, never the name of an office.
+`src/elections/registry.ts` holds the elections.
+A new election is one more entry, with the same routes and screens: the screens read the depth of each contest (`state` or `district`) and its majority, never the name of an office.
 
 ## The routes
 
@@ -75,117 +64,109 @@ contest (`state` or `district`) and its majority, never the name of an office.
 | `/2026/us/midterms/georgia` | The overview of a state: a card of each office with a race in the state |
 | `/2026/us/midterms/georgia/senate` | An office in a state: the county map, the closest races, and the called races |
 
-A segment under an election is an office or a state, so the route folder is
-`[section]`. A state takes its name in lower case, with a hyphen for each
-space, such as `new-york`. No state has the slug of an office.
+A segment under an election is an office or a state, so the route folder is `[section]`.
+A state takes its name in lower case, with a hyphen for each space, such as `new-york`.
+No state has the slug of an office.
 
-The first three routes are the level pages. Each level page is the same
-compilation of the elections of its scope (`src/components/level-view`). A
-Segment switches between two views: a list of the elections that are counted
-now, then the elections to come, then the past elections, and a calendar with
-each election day marked. A Filter button opens a dialog with a form of the
-year and the country, which every election has. A field shows only where it
-has two options or more, and the button shows only where a field shows. A card
-names the election, its country with its flag, and its day, and no office. The
-flags come from `country-flag-icons`, and the server renders them. The trail of the header is the
-title of a level page, so the heading of the body is only for a screen reader.
+The first three routes are the level pages.
+Each level page is the same compilation of the elections of its scope (`src/components/level-view`).
+A Segment switches between two views: a list of the elections that are counted now, then the elections to come, then the past elections, and a calendar with each election day marked.
+A Filter button opens a dialog with a form of the year and the country, which every election has.
+A field shows only where it has two options or more, and the button shows only where a field shows.
+A card names the election, its country with its flag, and its day, and no office.
+The flags come from `country-flag-icons`, and the server renders them.
+The trail of the header is the title of a level page, so the heading of the body is only for a screen reader.
 
-The Drawer shows a state, its offices, its districts, and its counties over
-each page of an election. Its step is in the search params:
-`?region=ga` opens the overview of a state, `&office=senate` its race,
-`&district=06` a district of the House, and `&county=13121` a county.
-`&view=counties` opens a race on its map (By county), so a reload opens the
-same view. A switch of view writes over the history entry, so Back walks the
-trail and not the switches. A county keeps the view of its race. On a reload
-on the map, the page reads the county shapes on the server, so the first
-paint draws the map.
+The Drawer shows a state, its offices, its districts, and its counties over each page of an election.
+Its step is in the search params: `?region=ga` opens the overview of a state, `&office=senate` its race, `&district=06` a district of the House, and `&county=13121` a county.
+`&view=counties` opens a race on its map (By county), so a reload opens the same view.
+A switch of view writes over the history entry, so Back walks the trail and not the switches.
+A county keeps the view of its race.
+On a reload on the map, the page reads the county shapes on the server, so the first paint draws the map.
 
-`src/utilities/elections-url.ts` reads and writes the paths and the params, and
-`src/hooks/use-drawer.ts` moves the Drawer.
+`src/utilities/elections-url.ts` reads and writes the paths and the params, and `src/hooks/use-drawer.ts` moves the Drawer.
 
-The Drawer is a `Dialog` of `ui`. On a phone, it is docked to the bottom
-edge. From `sm`, it is centered, and it is as wide as its content. Its height
-travels to each new height of its content (`height="fit"`).
+The Drawer is a `Dialog` of `ui`.
+On a phone, it is docked to the bottom edge.
+From `sm`, it is centered, and it is as wide as its content.
+Its height travels to each new height of its content (`height="fit"`).
 
-The search in the header of an election finds its states and races, and a
-pick opens the Drawer on the page. The search in the header of each level page
-finds each election and the states and races of each, and a pick opens the page of the
-election with the Drawer on the state or the race. `src/utilities/race-search.ts`
-gives the rows of both. The row of a race names its two leaders. When the query
-finds a candidate that the row does not show, the row names that candidate
-after the leaders, so that each row shows why it matches. An empty query shows
-no rows, so the search of an election opens on the search field alone.
+The search in the header of an election finds its states and races, and a pick opens the Drawer on the page.
+The search in the header of each level page finds each election and the states and races of each, and a pick opens the page of the election with the Drawer on the state or the race.
+`src/utilities/race-search.ts` gives the rows of both.
+The row of a race names its two leaders.
+When the query finds a candidate that the row does not show, the row names that candidate after the leaders, so that each row shows why it matches.
+An empty query shows no rows, so the search of an election opens on the search field alone.
 
-The layout of an election renders the view of each of its pages, and
-`src/components/election-views` shows the view of the current page. The other
-views stay mounted and hidden, so an office switch shows a view that is already
-rendered. A page holds only its Drawer. The layout of a
-state does the same for the pages of the state, and the trail of the header
-then ends at the state.
+The layout of an election renders the view of each of its pages, and `src/components/election-views` shows the view of the current page.
+The other views stay mounted and hidden, so an office switch shows a view that is already rendered.
+A page holds only its Drawer.
+The layout of a state does the same for the pages of the state, and the trail of the header then ends at the state.
 
-A pick of the office switch writes the address in place, with no navigation,
-as a move of the Drawer does (`src/hooks/use-address.ts`). The views follow
-the address of the browser at once, so a pick reads nothing from the server
-and does not wait for a request in flight. The router takes the address too, so
-Back and a reload go to the page of the pick.
+A pick of the office switch writes the address in place, with no navigation, as a move of the Drawer does (`src/hooks/use-address.ts`).
+The views follow the address of the browser at once, so a pick reads nothing from the server and does not wait for a request in flight.
+The router takes the address too, so Back and a reload go to the page of the pick.
 
 The overview of a state in the Drawer links to the page of the state.
 
-On the page of an office in a state, an office with one race shows the
-counties of the race, and a click on a county opens the county in the Drawer.
-An office with more races, such as the districts of the House, shows the
-votes of each party in each county, added over the races. A county can be in
-more than one district, so a click on it opens nothing. The map has the ratio
-of the state, so its frame has its final size in the first paint.
+On the page of an office in a state, an office with one race shows the counties of the race, and a click on a county opens the county in the Drawer.
+An office with more races, such as the districts of the House, shows the votes of each party in each county, added over the races.
+A county can be in more than one district, so a click on it opens nothing.
+The map has the ratio of the state, so its frame has its final size in the first paint.
 
 The build prerenders each election of the registry and each of its offices.
-The static shell of a page holds the layout with its results. Cache Components
-serves that shell, and renders the next shell in the background once the
-shell is a minute old. Thus a visit does not wait for civicAPI. A link to an
-election prefetches the shell and its code before the click.
+The static shell of a page holds the layout with its results.
+Cache Components serves that shell, and renders the next shell in the background once the shell is a minute old.
+Thus a visit does not wait for civicAPI.
+A link to an election prefetches the shell and its code before the click.
 
-A build does not fail when civicAPI is down. When a read gets no answer, an
-answer after 15 s, or an answer that is not OK, the cache keeps the failure
-for one minute at most. The limit of 15 s is well under the 54 s that a
-prerender gives a cache fill. Each failure writes one warning with its cause,
-so the build log names each race that the build left out. A prerender leaves
-out an entry with this short life, so the static shell of each page that reads
-the race has no results, and the page reads them on a request. While civicAPI
-is down, that page shows the error page. Thus the static shell keeps no
-failure and no old race. An answer that the parser cannot read still fails the
-build.
+A build does not fail when civicAPI is down.
+When a read gets no answer, an answer after 15 s, or an answer that is not OK, the cache keeps the failure for one minute at most.
+The limit of 15 s is well under the 54 s that a prerender gives a cache fill.
+Each failure writes one warning with its cause, so the build log names each race that the build left out.
+A prerender leaves out an entry with this short life, so the static shell of each page that reads the race has no results, and the page reads them on a request.
+While civicAPI is down, that page shows the error page.
+Thus the static shell keeps no failure and no old race.
+An answer that the parser cannot read still fails the build.
 
 ## The design
 
-Each screen shows only what a reader needs. No label reads "All", and a title
-has no badge beside it. A collapse toggle can show the count of the rows that
-it hides. A list of elections stacks its cards in one column.
-On a phone, the cards of an election also stack in one column, and a wider
-screen shows two or three columns. A page at 390 px wide has no overflow. The status of the count shows only in the footer. A page with no results has no footer.
+Each screen shows only what a reader needs.
+No label reads "All", and a title has no badge beside it.
+A collapse toggle can show the count of the rows that it hides.
+A list of elections stacks its cards in one column.
+On a phone, the cards of an election also stack in one column, and a wider screen shows two or three columns.
+A page at 390 px wide has no overflow.
+The status of the count shows only in the footer.
+A page with no results has no footer.
 
-A call is a solid green dot before the percent reporting. A race that is not
-called has an amber dot that pulses. Green is for a call, so no party takes it. A
-winner has a green circle check after the name.
+A call is a solid green dot before the percent reporting.
+A race that is not called has an amber dot that pulses.
+Green is for a call, so no party takes it.
+A winner has a green circle check after the name.
 
-The party is the only badge in a candidate row. A status mark is an icon after
-the name. In a detail row, an incumbent has a grey `Landmark` icon, and its
-tooltip says "Incumbent". The tooltip opens on hover with a mouse and on a tap
-on a touch screen.
+The party is the only badge in a candidate row.
+A status mark is an icon after the name.
+In a detail row, an incumbent has a grey `Landmark` icon, and its tooltip says "Incumbent".
+The tooltip opens on hover with a mouse and on a tap on a touch screen.
 
-The Democratic party is blue and the Republican party is red. A choice with no
-party, a nonpartisan race, and a write-in are zinc. Each other party is amber.
-The margin of a race is the lead of the leader over the runner-up, of any
-party.
+The Democratic party is blue and the Republican party is red.
+A choice with no party, a nonpartisan race, and a write-in are zinc.
+Each other party is amber.
+The margin of a race is the lead of the leader over the runner-up, of any party.
 
-A map shows the winner of each region. A race that is not called shows a soft
-tone of the color of the leader. A House delegation of two parties shows the
-stripes of both. A state with no race ignores a click.
+A map shows the winner of each region.
+A race that is not called shows a soft tone of the color of the leader.
+A House delegation of two parties shows the stripes of both.
+A state with no race ignores a click.
 
-The reader can zoom and pan each map with gestures and keys. A map has no zoom
-buttons. Two fingers pinch and pan on a touch screen. On a zoomed map, one
-finger pans the map. At the fit, one finger scrolls the page, so a tap still
-picks a region. With a mouse, shift and the wheel zoom, and a drag pans. The
-keys `+`, `-`, and `0` zoom the map that has focus.
+The reader can zoom and pan each map with gestures and keys.
+A map has no zoom buttons.
+Two fingers pinch and pan on a touch screen.
+On a zoomed map, one finger pans the map.
+At the fit, one finger scrolls the page, so a tap still picks a region.
+With a mouse, shift and the wheel zoom, and a drag pans.
+The keys `+`, `-`, and `0` zoom the map that has focus.
 
-An election has no `loading.tsx`. Its layout renders the header, so the header
-stays while a page changes.
+An election has no `loading.tsx`.
+Its layout renders the header, so the header stays while a page changes.

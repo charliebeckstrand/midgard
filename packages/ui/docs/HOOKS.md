@@ -1,6 +1,9 @@
 # Hooks
 
-> **Quick-glance index of `ui/hooks`.** The client-only behavioral hooks that an app can use. The TSDoc of each hook records its signature and caveats. The hooks that only `ui` uses are in [Internal hooks](#internal-hooks).
+> **Quick-glance index of `ui/hooks`.**
+> The client-only behavioral hooks that an app can use.
+> The TSDoc of each hook records its signature and caveats.
+> The hooks that only `ui` uses are in [Internal hooks](#internal-hooks).
 
 ```ts
 import { useControllable, useTimeout } from 'ui/hooks'
@@ -140,7 +143,8 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `OffcanvasLayout` | Where an offcanvas panel is: `drawer` or `inline`. `OFFCANVAS_LAYOUT` is the default, the `layout` that `SidebarLayout` and `DashboardLayout` take. |
 | `DragCursor` | The cursors that `useDragCursor` can hold. |
 
-`hooks/use-plot-frame` also declares the types that the signature of `usePlotFrame` names. The chart and map modules share them.
+`hooks/use-plot-frame` also declares the types that the signature of `usePlotFrame` names.
+The chart and map modules share them.
 
 | Type | Summary |
 |---|---|
@@ -151,4 +155,5 @@ Hooks export the option and return shapes consumers thread through their own pro
 
 ---
 
-**See also:** [`COMPONENTS.md`](COMPONENTS.md) · [`PRIMITIVES.md`](PRIMITIVES.md) · [`CORE.md`](CORE.md) · [`../REFERENCE.md`](../REFERENCE.md). Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).
+**See also:** [`COMPONENTS.md`](COMPONENTS.md) · [`PRIMITIVES.md`](PRIMITIVES.md) · [`CORE.md`](CORE.md) · [`../REFERENCE.md`](../REFERENCE.md).
+Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).

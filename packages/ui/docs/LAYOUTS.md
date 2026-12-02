@@ -1,12 +1,15 @@
 # Layouts
 
-> **Quick-glance index of `ui/layouts`.** Page-level scaffolds: full-page frames and app shells for a route. `AuthLayout` and the `StackedLayout` family are static, apart from `StackedLayoutBody`; the others are client components ([`../REFERENCE.md`](../REFERENCE.md) §2).
+> **Quick-glance index of `ui/layouts`.**
+> Page-level scaffolds: full-page frames and app shells for a route.
+> `AuthLayout` and the `StackedLayout` family are static, apart from `StackedLayoutBody`; the others are client components ([`../REFERENCE.md`](../REFERENCE.md) §2).
 
 ```ts
 import { AuthLayout, SidebarLayout, StackedLayout } from 'ui/layouts'
 ```
 
-Each export ships its `<Name>Props` type beside it. Per-layout behavior, props, and defaults live in the TSDoc.
+Each export ships its `<Name>Props` type beside it.
+Per-layout behavior, props, and defaults live in the TSDoc.
 
 Each layout renders its main slot as a `<main>`, or as a `<div>` inside the main slot of another layout, through the internal `Landmark` primitive.
 
@@ -51,4 +54,5 @@ Client app shell: an inline sidebar or a drawer-and-navbar, and a content region
 
 ---
 
-**See also:** [`COMPONENTS.md`](COMPONENTS.md) · [`PROVIDERS.md`](PROVIDERS.md) · [`../REFERENCE.md`](../REFERENCE.md) §2. Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).
+**See also:** [`COMPONENTS.md`](COMPONENTS.md) · [`PROVIDERS.md`](PROVIDERS.md) · [`../REFERENCE.md`](../REFERENCE.md) §2.
+Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).

@@ -1,6 +1,9 @@
 # Structure
 
-> **Quick-glance index of `ui/structure`.** Static units that arrange or separate other elements. Each one maps its props to flex, grid, spacing, and border classes. The TSDoc of each unit records its props and defaults.
+> **Quick-glance index of `ui/structure`.**
+> Static units that arrange or separate other elements.
+> Each one maps its props to flex, grid, spacing, and border classes.
+> The TSDoc of each unit records its props and defaults.
 
 Each unit is its own entry point under `ui/structure/*`, and that is its one import path:
 
@@ -9,9 +12,11 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 ```
 
-A unit has no bare `ui/<name>` path (CONVENTIONS §9.1). `package-exports-boundary.test.ts` holds the rule.
+A unit has no bare `ui/<name>` path (CONVENTIONS §9.1).
+`package-exports-boundary.test.ts` holds the rule.
 
-Each unit is static ([`../REFERENCE.md`](../REFERENCE.md) §2). A unit that handles input or holds content in a surface, such as `group` or `card`, is in [`COMPONENTS.md`](COMPONENTS.md).
+Each unit is static ([`../REFERENCE.md`](../REFERENCE.md) §2).
+A unit that handles input or holds content in a surface, such as `group` or `card`, is in [`COMPONENTS.md`](COMPONENTS.md).
 
 ## Units
 
@@ -28,4 +33,5 @@ Each unit is static ([`../REFERENCE.md`](../REFERENCE.md) §2). A unit that hand
 
 ---
 
-**See also:** [`COMPONENTS.md`](COMPONENTS.md) · [`LAYOUTS.md`](LAYOUTS.md) · [`../REFERENCE.md`](../REFERENCE.md). Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).
+**See also:** [`COMPONENTS.md`](COMPONENTS.md) · [`LAYOUTS.md`](LAYOUTS.md) · [`../REFERENCE.md`](../REFERENCE.md).
+Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).

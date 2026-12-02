@@ -8,7 +8,8 @@ Peer-compatible with Next 16.3.3 or a later 16.x, and React 19.2 or a later 19.x
 
 ## 1. Exports
 
-The apps compile this package from its source, as they do `ui`. The one build step is the server of the app images (§2).
+The apps compile this package from its source, as they do `ui`.
+The one build step is the server of the app images (§2).
 
 | Path | Purpose |
 |---|---|
@@ -23,15 +24,28 @@ The apps compile this package from its source, as they do `ui`. The one build st
 | `shared/testing/setup` | The Vitest setup of the app tests, which each app names in `setupFiles`. It adds the matchers of `@testing-library/jest-dom`, patches `Request` so that it takes a same-origin path, as a browser does, and sets the wait of `waitFor` and `findBy` from the shared config. In a DOM environment, it also cleans up after each test, and stubs `ResizeObserver` and the `getBoundingClientRect` of a `Range`, which jsdom does not give. |
 | `shared/globals.css` | Global stylesheet: `ui/tailwind.css`, which gives the two font families (except the latin face of the sans family), `--font-sans`, and `--font-mono`, the root styles, and a `dark` variant that follows the `.dark` class, else the OS while the root has no `.light` class. `AppearanceProvider` from `ui/providers/appearance` sets the classes, and it adds the latin face. |
 
-`shared/globals.css` names no Tailwind sources. Each app imports its `app/sources.css` after it, and names its own sources. `scripts/sources/css.ts` writes that file before `next build` and `next dev`, and git does not keep it. For `next build`, the file names each file of `shared/src` and `ui/src` that the app imports, so the CSS of the app holds no class of a module that the app does not use. For `next dev`, it names all of `shared/src` and `ui/src`, so a new import gets its classes with no new run. `src/__tests__/css-sources.test.ts` holds the list of each app to its import graph.
+`shared/globals.css` names no Tailwind sources.
+Each app imports its `app/sources.css` after it, and names its own sources.
+`scripts/sources/css.ts` writes that file before `next build` and `next dev`, and git does not keep it.
+For `next build`, the file names each file of `shared/src` and `ui/src` that the app imports, so the CSS of the app holds no class of a module that the app does not use.
+For `next dev`, it names all of `shared/src` and `ui/src`, so a new import gets its classes with no new run.
+`src/__tests__/css-sources.test.ts` holds the list of each app to its import graph.
 
 ## 2. The server of the app images
 
-`src/server/serve-next.ts` runs a Next app in its image, in place of the `server.js` of the standalone output. It writes the stored settings of the reader on `<html>` of each HTML page (`markHtml`), from the cookies of the request, so the first paint shows the theme, the density, the motion, and the sidebar with no script (CONVENTIONS §3.13). An HTML page is then private to the reader: `Cache-Control: private, no-cache`, `Vary: Cookie`, and no `ETag`. The server compresses each response with gzip, after the marks. `pnpm --filter shared build` writes the bundle to `dist/serve-next.js`, and the `Dockerfile` runs it beside the `server.js` of the app. `next dev` has no such layer, so there the settings apply at hydration.
+`src/server/serve-next.ts` runs a Next app in its image, in place of the `server.js` of the standalone output.
+It writes the stored settings of the reader on `<html>` of each HTML page (`markHtml`), from the cookies of the request, so the first paint shows the theme, the density, the motion, and the sidebar with no script (CONVENTIONS §3.13).
+An HTML page is then private to the reader: `Cache-Control: private, no-cache`, `Vary: Cookie`, and no `ETag`.
+The server compresses each response with gzip, after the marks.
+`pnpm --filter shared build` writes the bundle to `dist/serve-next.js`, and the `Dockerfile` runs it beside the `server.js` of the app.
+`next dev` has no such layer, so there the settings apply at hydration.
 
 ## 3. Commands
 
-A script of `shared` is in `scripts/<group>/`, with one folder for each group of scripts, as in `ui`. Thus `pnpm intl` runs `scripts/intl/extract.ts`, and an app runs `scripts/sources/css.ts`. No script file is at the top of `scripts/`. Node runs each script, with no other runner.
+A script of `shared` is in `scripts/<group>/`, with one folder for each group of scripts, as in `ui`.
+Thus `pnpm intl` runs `scripts/intl/extract.ts`, and an app runs `scripts/sources/css.ts`.
+No script file is at the top of `scripts/`.
+Node runs each script, with no other runner.
 
 | Goal | Command |
 |---|---|
@@ -40,17 +54,27 @@ A script of `shared` is in `scripts/<group>/`, with one folder for each group of
 | Build the server of the app images | `pnpm --filter shared build` |
 | Generate the Mimir types | `pnpm --filter shared openapi` |
 | Write the English message catalog, `src/locale/lang/en.json` | `pnpm --filter shared intl` |
+| Put each sentence of the Markdown of the repository on its own line (`--check` writes nothing, and fails on a change) | `pnpm --filter shared rewrap` |
 | Write the Tailwind sources of an app, `app/sources.css` (`--full` for all of `shared/src` and `ui/src`) | `node ../../packages/shared/scripts/sources/css.ts`, from the folder of the app |
 
 ## 4. Tests
 
-The `unit` project of Vitest holds the tests of this package. The `workspace` project holds the tests in `src/__tests__/workspace/`, which read more than one package. They hold the rules of `ui` on its consumers: the apps, `auth`, and `shared`. They also check the files of the repository: the rule documents, the citations of CLAUDE.md and CONVENTIONS, the Biome plugins, the Dockerfile pins, and the release age of the dependencies. A check that has a half in `ui` has the same file name as the check of `ui`, and the check of `ui` gives the reason of the rule.
+The `unit` project of Vitest holds the tests of this package.
+The `workspace` project holds the tests in `src/__tests__/workspace/`, which read more than one package.
+They hold the rules of `ui` on its consumers: the apps, `auth`, and `shared`.
+They also check the files of the repository: the rule documents, the citations of CLAUDE.md and CONVENTIONS, the line of each sentence of the Markdown, the Biome plugins, the Dockerfile pins, and the release age of the dependencies.
+A check that has a half in `ui` has the same file name as the check of `ui`, and the check of `ui` gives the reason of the rule.
 
-The checks read the source with the readers that `ui` exports from `ui/scripts/source/*`. `ui` does not know its consumers (CONVENTIONS.md §1.3), so a check of a consumer goes here, not in `ui`. The `test:workspace` task of turbo runs the project with the files of the repository as its inputs, so an edit to an app does not clear the cache of `unit`.
+The checks read the source with the readers that `ui` exports from `ui/scripts/source/*`.
+`ui` does not know its consumers (CONVENTIONS.md §1.3), so a check of a consumer goes here, not in `ui`.
+The `test:workspace` task of turbo runs the project with the files of the repository as its inputs, so an edit to an app does not clear the cache of `unit`.
 
 ## 5. Consumers
 
-Each app uses the providers, the stylesheet, and the error and 404 pages. Admin, places, picks, and numbers also use the auth UI. [`apps/places`](../../apps/places/README.md), [`apps/picks`](../../apps/picks/README.md), and [`apps/numbers`](../../apps/numbers/README.md) use the Mimir types. This package depends on [`ui`](../ui/README.md).
+Each app uses the providers, the stylesheet, and the error and 404 pages.
+Admin, places, picks, and numbers also use the auth UI.
+[`apps/places`](../../apps/places/README.md), [`apps/picks`](../../apps/picks/README.md), and [`apps/numbers`](../../apps/numbers/README.md) use the Mimir types.
+This package depends on [`ui`](../ui/README.md).
 
 ---
 

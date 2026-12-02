@@ -1,12 +1,19 @@
 # Kumi 組: Groups
 
-> **Scope:** the shared structure of a family of units. A group holds slots, axes, and defaults in the shape of a unit. A kata unit extends its group, and adds its own slots and axes.
+> **Scope:** the shared structure of a family of units.
+> A group holds slots, axes, and defaults in the shape of a unit.
+> A kata unit extends its group, and adds its own slots and axes.
 
 ## 1. Contract
 
-`kumi/` is internal. Only `kata/` reads it. A group reads the tokens of `kiso/` and the recipe engine (`defineGroup` from [`core/recipe`](../../core/recipe)). The `recipes/kumi/**` override in `biome.json` pins the direction.
+`kumi/` is internal.
+Only `kata/` reads it.
+A group reads the tokens of `kiso/` and the recipe engine (`defineGroup` from [`core/recipe`](../../core/recipe)).
+The `recipes/kumi/**` override in `biome.json` pins the direction.
 
-A group is data, not a callable. `defineGroup(config, extras)` takes the config of a unit, and a unit builds the recipe when it extends the group. The config is the recipe of the root slot `base`, and `slots` holds the child slots:
+A group is data, not a callable.
+`defineGroup(config, extras)` takes the config of a unit, and a unit builds the recipe when it extends the group.
+The config is the recipe of the root slot `base`, and `slots` holds the child slots:
 
 ```ts
 export const input = defineGroup({
@@ -19,9 +26,11 @@ export const input = defineGroup({
 export const k = defineKata({ extends: input })
 ```
 
-A group can extend a group. The merge is the same as the merge of a unit.
+A group can extend a group.
+The merge is the same as the merge of a unit.
 
-A fragment that only the units of a group read, and that is not a slot of each unit, is a named export of the group module, not an extra. An extra goes to each unit, and a unit that does not use it then carries it.
+A fragment that only the units of a group read, and that is not a slot of each unit, is a named export of the group module, not an extra.
+An extra goes to each unit, and a unit that does not use it then carries it.
 
 ## 2. The merge
 
@@ -54,9 +63,14 @@ A unit cannot remove a class of its group, so the shared structure stays shared.
 
 ## 4. Rules
 
-- **Two units or more.** A group exists only when two units or more extend it, directly or through a group. The structure of one unit stays in its kata.
-- **Japanese layer, English children.** The layer has a Japanese name, and each group and each key under it has an English name. A kiso family has a Japanese name ([`../kiso/README.md`](../kiso/README.md)).
-- **No component parts in kiso.** A fragment that builds a part of a component, such as a frame, an affix, or a row, lives in its group, not in kiso.
+- **Two units or more.**
+  A group exists only when two units or more extend it, directly or through a group.
+  The structure of one unit stays in its kata.
+- **Japanese layer, English children.**
+  The layer has a Japanese name, and each group and each key under it has an English name.
+  A kiso family has a Japanese name ([`../kiso/README.md`](../kiso/README.md)).
+- **No component parts in kiso.**
+  A fragment that builds a part of a component, such as a frame, an affix, or a row, lives in its group, not in kiso.
 
 ---
 

@@ -5,7 +5,10 @@ argument-hint: <area, such as packages/ui/src/components/tabs> [unit | class <le
 
 # Bug audit
 
-You are the caller. The two bug agents read and judge: `bug-sweeper` raises claims, and `bug-verifier` judges them. You plan the audit, cut the scopes, move the data between the passes with code, write the record, and hand each fix step to its own session. The reader is the human who approves the cost, settles the questions, and orders the fixes.
+You are the caller.
+The two bug agents read and judge: `bug-sweeper` raises claims, and `bug-verifier` judges them.
+You plan the audit, cut the scopes, move the data between the passes with code, write the record, and hand each fix step to its own session.
+The reader is the human who approves the cost, settles the questions, and orders the fixes.
 
 ## 1. Terms
 
@@ -25,7 +28,8 @@ You are the caller. The two bug agents read and judge: `bug-sweeper` raises clai
 
 ## 2. Modes
 
-Take the mode from `$ARGUMENTS`. When `$ARGUMENTS` names no mode, the mode is `unit` when the area is one unit (its name or its folder), and `area` in each other case.
+Take the mode from `$ARGUMENTS`.
+When `$ARGUMENTS` names no mode, the mode is `unit` when the area is one unit (its name or its folder), and `area` in each other case.
 
 | Mode | Input | Scopes | Lenses | Floor |
 | --- | --- | --- | --- | --- |
@@ -39,19 +43,30 @@ Do every step of this section before the first agent runs.
 
 3.1 When the area is vague, ask the reader one question.
 
-3.2 List each source file of the area with its line count (`wc -l`). Leave out the tests and the benchmarks. In an `area` or `class` audit, also leave out the demo tree (`packages/ui/src/docs/pages`), because the verifier reads the demos as a consumer root; keep it when the area is the demo tree. In a `unit` audit, keep the docs page folder of the unit (§1). It stays a consumer root for each other unit.
+3.2 List each source file of the area with its line count (`wc -l`).
+Leave out the tests and the benchmarks.
+In an `area` or `class` audit, also leave out the demo tree (`packages/ui/src/docs/pages`), because the verifier reads the demos as a consumer root; keep it when the area is the demo tree.
+In a `unit` audit, keep the docs page folder of the unit (§1).
+It stays a consumer root for each other unit.
 
-3.3 Cut the list into scopes by the mode (§2). Each file goes in exactly one scope, and the scope lists sum to the whole list of §3.2. Check both with code.
+3.3 Cut the list into scopes by the mode (§2).
+Each file goes in exactly one scope, and the scope lists sum to the whole list of §3.2.
+Check both with code.
 
-3.4 Name the intent sources and the consumer roots. Give the same lists to each agent. For `packages/ui` they are:
+3.4 Name the intent sources and the consumer roots.
+Give the same lists to each agent.
+For `packages/ui` they are:
 
 - Intent sources: `CONVENTIONS.md` §3, §4, §5, §7, §10.7, §10.8, §11.3, and §12.1; `packages/ui/REFERENCE.md` §2; the ARIA Authoring Practices pattern of each role; and the TSDoc, the comments, and the tests of the code.
 
-- Consumer roots: `apps/admin`, `apps/elections`, `apps/numbers`, `apps/picks`, `apps/places`, `packages/ui/src/docs` (the pages, the kit, and the app), `packages/ui/src/modules`, `packages/ui/src/layouts`, and the shipped defaults of each component. A shipped default is the props and the wiring that a component applies when a consumer passes none. `packages/ui/src/__tests__` is a test root: it shows that a shape can be built, not that it ships.
+- Consumer roots: `apps/admin`, `apps/elections`, `apps/numbers`, `apps/picks`, `apps/places`, `packages/ui/src/docs` (the pages, the kit, and the app), `packages/ui/src/modules`, `packages/ui/src/layouts`, and the shipped defaults of each component.
+  A shipped default is the props and the wiring that a component applies when a consumer passes none.
+  `packages/ui/src/__tests__` is a test root: it shows that a shape can be built, not that it ships.
 
 For another package, write the two lists yourself, and put them in the record.
 
-3.5 Build the digest once. It holds:
+3.5 Build the digest once.
+It holds:
 
 - The open rows, the ruled-out entries, and the surfaced entries of each open record that covers the area.
 
@@ -59,9 +74,12 @@ For another package, write the two lists yourself, and put them in the record.
 
 - In a `unit` audit, each finding of the unit that the reader declined before.
 
-An earlier report of `/assess` is not prior art: no blind pass judged it. When no prior art exists, the digest is the word `none`.
+An earlier report of `/assess` is not prior art: no blind pass judged it.
+When no prior art exists, the digest is the word `none`.
 
-The records live on unmerged branches, and old branches keep stale copies. This lists each open record once, with the newest branch that holds it. It skips a record that `main` held and then deleted, and a record with no `◯ OPEN` row:
+The records live on unmerged branches, and old branches keep stale copies.
+This lists each open record once, with the newest branch that holds it.
+It skips a record that `main` held and then deleted, and a record with no `◯ OPEN` row:
 
 ```sh
 git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
@@ -73,13 +91,23 @@ for b in $(git branch -r --format='%(refname:short)'); do
 done | sort -r | awk '!seen[$2]++'
 ```
 
-Read a record with `git show <branch>:<path>`. A record covers the area when one of its rows names a file of the area.
+Read a record with `git show <branch>:<path>`.
+A record covers the area when one of its rows names a file of the area.
 
-3.6 Make a work folder in the scratchpad, such as `$WORK`. Each agent writes its return there as JSON, at a path that you give. A script, not a hand copy, moves the data between the passes.
+3.6 Make a work folder in the scratchpad, such as `$WORK`.
+Each agent writes its return there as JSON, at a path that you give.
+A script, not a hand copy, moves the data between the passes.
 
-3.7 Give the reader the cost plan: the count of scopes, the count of agent calls in each pass (§4 to §5), and an estimate of the tokens. The agents run on Opus. For scale, the 2026-11-02 Accordion unit audit (one scope of 877 lines) used about 600k tokens: the sweep 260k, the judge call 150k, the overturn 110k, and the merge 80k. Under §5.4 and §5.5, that audit now runs no overturn call and no merge call. To cut the cost, one verifier call can judge two scopes. Wait for the reader to approve the plan.
+3.7 Give the reader the cost plan: the count of scopes, the count of agent calls in each pass (§4 to §5), and an estimate of the tokens.
+The agents run on Opus.
+For scale, the 2026-11-02 Accordion unit audit (one scope of 877 lines) used about 600k tokens: the sweep 260k, the judge call 150k, the overturn 110k, and the merge 80k.
+Under §5.4 and §5.5, that audit now runs no overturn call and no merge call.
+To cut the cost, one verifier call can judge two scopes.
+Wait for the reader to approve the plan.
 
-3.8 Run each agent as its agent type: `bug-sweeper` or `bug-verifier`. When the Agent tool does not list the type, run a `general-purpose` agent on the `opus` model, and start its prompt with this text. Then give the inputs.
+3.8 Run each agent as its agent type: `bug-sweeper` or `bug-verifier`.
+When the Agent tool does not list the type, run a `general-purpose` agent on the `opus` model, and start its prompt with this text.
+Then give the inputs.
 
 ```text
 Read .claude/agents/<type>.md and follow it as your instructions for this task. Use only the tools that its frontmatter names.
@@ -87,13 +115,15 @@ Read .claude/agents/<type>.md and follow it as your instructions for this task. 
 
 ## 4. Sweep
 
-4.1 Run one `bug-sweeper` call for each scope. Give it exactly these inputs:
+4.1 Run one `bug-sweeper` call for each scope.
+Give it exactly these inputs:
 
 - The mode, the scope id, and the file list with the line counts.
 
 - The intent sources.
 
-- In a `unit` audit, the lens ids. In a `class` audit, the lens and the candidate sites.
+- In a `unit` audit, the lens ids.
+  In a `class` audit, the lens and the candidate sites.
 
 - The output path, such as `$WORK/sweep-B01.json`.
 
@@ -101,21 +131,26 @@ Give it no digest, no record, no `/assess` report, and no claim or sheet from an
 
 4.2 Run at most 20 agents at a time, and queue the rest.
 
-4.3 When an agent stops before it returns, such as at a usage limit, resume that agent with `SendMessage`. Do not start a new call: a new call reads the whole scope again.
+4.3 When an agent stops before it returns, such as at a usage limit, resume that agent with `SendMessage`.
+Do not start a new call: a new call reads the whole scope again.
 
-4.4 Check the coverage of each scope with code: `coverage.listed` and `coverage.read` both equal the count of files that you sent, and `coverage.unopened` is empty. When a check fails, run the sweep of that scope again.
+4.4 Check the coverage of each scope with code: `coverage.listed` and `coverage.read` both equal the count of files that you sent, and `coverage.unopened` is empty.
+When a check fails, run the sweep of that scope again.
 
-4.5 Put each lead in the record under `Surfaced, not judged`. When the reader orders a second sweep of a scope, give that sweep the path of each lead in the scope, and not the defect that the lead names (`bug-sweeper.md` §2.4).
+4.5 Put each lead in the record under `Surfaced, not judged`.
+When the reader orders a second sweep of a scope, give that sweep the path of each lead in the scope, and not the defect that the lead names (`bug-sweeper.md` §2.4).
 
 ## 5. Verify
 
-5.1 Strip the evidence with code, not with an instruction. The blind pass is blind only when the evidence never reaches the verifier:
+5.1 Strip the evidence with code, not with an instruction.
+The blind pass is blind only when the evidence never reaches the verifier:
 
 ```sh
 jq '{scope, claims: [.claims[] | del(.evidence)]}' "$WORK/sweep-B01.json" > "$WORK/stripped-B01.json"
 ```
 
-Then check that no field outside the evidence holds a line reference. This command must print nothing:
+Then check that no field outside the evidence holds a line reference.
+This command must print nothing:
 
 ```sh
 jq -r '.claims[] | del(.evidence) | tostring' "$WORK/sweep-B01.json" | grep -E '\.[a-z]+:[0-9]|\blines? [0-9]'
@@ -123,19 +158,31 @@ jq -r '.claims[] | del(.evidence) | tostring' "$WORK/sweep-B01.json" | grep -E '
 
 When it prints a claim, move the line reference of that claim into its evidence, and strip again.
 
-5.2 Run one `bug-verifier` judge call for each scope, or for each pair of scopes (§3.7). Give it the stripped claims, the scope ids, the file lists, the intent sources, the consumer roots, the digest, and the output path.
+5.2 Run one `bug-verifier` judge call for each scope, or for each pair of scopes (§3.7).
+Give it the stripped claims, the scope ids, the file lists, the intent sources, the consumer roots, the digest, and the output path.
 
-5.3 Give each `UNLOCATED` claim to a new judge call, alone, with its evidence attached. Write in the record that the claim was not judged blind.
+5.3 Give each `UNLOCATED` claim to a new judge call, alone, with its evidence attached.
+Write in the record that the claim was not judged blind.
 
-5.4 Run the overturn call (`bug-verifier.md` §3.4) on each confirmed finding at `high` or `medium`, with its sweep evidence attached. When no finding is at `high` or `medium`, run no overturn call. A `low` finding is not worth the cost of an overturn. When the findings are more than about 40, split the call by scope.
+5.4 Run the overturn call (`bug-verifier.md` §3.4) on each confirmed finding at `high` or `medium`, with its sweep evidence attached.
+When no finding is at `high` or `medium`, run no overturn call.
+A `low` finding is not worth the cost of an overturn.
+When the findings are more than about 40, split the call by scope.
 
-5.5 When the audit has two or more scopes, run one merge call (`bug-verifier.md` §3.5) over all the sheets, after the overturn. When it has one scope, run no merge call. Renumber the ids with code instead: `B01-G1` to `M1`, `B01-S1` to `S1`, and `B01-Q1` to `Q1`.
+5.5 When the audit has two or more scopes, run one merge call (`bug-verifier.md` §3.5) over all the sheets, after the overturn.
+When it has one scope, run no merge call.
+Renumber the ids with code instead: `B01-G1` to `M1`, `B01-S1` to `S1`, and `B01-Q1` to `Q1`.
 
 ## 6. Record
 
-6.1 Write the record at `packages/ui/docs/audits/{date}-{TOPIC}-BUG-AUDIT.md`, where `{TOPIC}` names the area in capitals, such as `GRID` ([`CONVENTIONS.md`](../../CONVENTIONS.md) §12.3). For an area outside `packages/ui`, ask the reader for the folder. Commit the record on a branch of its own and push it. Open no pull request: the record never merges, and each fix pull request leaves it alone.
+6.1 Write the record at `packages/ui/docs/audits/{date}-{TOPIC}-BUG-AUDIT.md`, where `{TOPIC}` names the area in capitals, such as `GRID` ([`CONVENTIONS.md`](../../CONVENTIONS.md) §12.3).
+For an area outside `packages/ui`, ask the reader for the folder.
+Commit the record on a branch of its own and push it.
+Open no pull request: the record never merges, and each fix pull request leaves it alone.
 
-6.2 Build the record with a script from the JSON sheets. Copy each table cell from the field of its row, because a cell typed by hand drifts. The 2026-09-13 audit rated 15 cells above their own paragraphs.
+6.2 Build the record with a script from the JSON sheets.
+Copy each table cell from the field of its row, because a cell typed by hand drifts.
+The 2026-09-13 audit rated 15 cells above their own paragraphs.
 
 6.3 The record has these sections, in this order:
 
@@ -145,11 +192,16 @@ When it prints a claim, move the line reference of that claim into its evidence,
 
 - `## Method`: the intent sources, the consumer roots, the digest source, each pass, the coverage result, each deviation from this command, and a table with the columns `Pass`, `In`, and `Out`.
 
-- `## Findings`: the counts by severity, by reach, and by kind, the legend of the `Status` cell, and a table with the columns `Row`, `File`, `Symbol`, `Verdict`, `Severity`, `Reach`, `Kind`, `Group`, and `Status`. The row id is the claim id.
+- `## Findings`: the counts by severity, by reach, and by kind, the legend of the `Status` cell, and a table with the columns `Row`, `File`, `Symbol`, `Verdict`, `Severity`, `Reach`, `Kind`, `Group`, and `Status`.
+  The row id is the claim id.
 
-- `## Mechanisms`: one entry for each row, with the parts `File`, `Mechanism`, `Trigger`, `Documented intent`, `Reach`, `Severity`, and `Prior art`. Quote each cited line as `path:line` plus its text, because the line numbers drift as the steps merge. The entry is the specification of the fix.
+- `## Mechanisms`: one entry for each row, with the parts `File`, `Mechanism`, `Trigger`, `Documented intent`, `Reach`, `Severity`, and `Prior art`.
+  Quote each cited line as `path:line` plus its text, because the line numbers drift as the steps merge.
+  The entry is the specification of the fix.
 
-- `## Lens and contract lines`: in a `unit` audit only. One table with the columns `Lens`, `Result`, and `Guards or claims`, from the `lensLines` of the sweep. One table with the columns `Contract`, `Result`, and `Code or claims`, from its `contractLines`.
+- `## Lens and contract lines`: in a `unit` audit only.
+  One table with the columns `Lens`, `Result`, and `Guards or claims`, from the `lensLines` of the sweep.
+  One table with the columns `Contract`, `Result`, and `Code or claims`, from its `contractLines`.
 
 - `## Root-cause groups`: each group id, its cause in one sentence, and its members.
 
@@ -171,35 +223,51 @@ When it prints a claim, move the line reference of that claim into its evidence,
 
 - Status: `◯ OPEN`; `✅ RESOLVED ([#NNN](https://github.com/charliebeckstrand/midgard/pull/NNN))` after the fix pull request merges; or `✖ DROPPED` with the reason of the reader.
 
-6.5 The record keeps its authored voice. STE and the cadence do not govern it ([`STE.md`](../../STE.md)). Write no em dash in it.
+6.5 The record keeps its authored voice.
+STE and the cadence do not govern it ([`STE.md`](../../STE.md)).
+Write no em dash in it.
 
 ## 7. Settle
 
-7.1 Put the open questions to the reader, each with its axes and its recommended answer. Do not settle a question yourself. When the reader says to proceed as recommended, each question settles on its recommended answer.
+7.1 Put the open questions to the reader, each with its axes and its recommended answer.
+Do not settle a question yourself.
+When the reader says to proceed as recommended, each question settles on its recommended answer.
 
 7.2 Write each answer under its question, in the words of the reader, and commit it on the record branch.
 
-7.3 When an answer changes a step, run a settle call (`bug-verifier.md` §3.6) with the answers word for word, and replace each step that it derives again. When no answer changes a step, run no settle call.
+7.3 When an answer changes a step, run a settle call (`bug-verifier.md` §3.6) with the answers word for word, and replace each step that it derives again.
+When no answer changes a step, run no settle call.
 
 ## 8. Fix
 
-8.1 Give each step that the reader orders to its own session: one step, one session, one pull request. Never hand over a step whose gate question is open.
+8.1 Give each step that the reader orders to its own session: one step, one session, one pull request.
+Never hand over a step whose gate question is open.
 
-8.2 The brief of a fix session holds the step id, the row ids, the mechanism entry of each row, the step entry, the settled questions, and the name of the record branch. It tells the session to do these things:
+8.2 The brief of a fix session holds the step id, the row ids, the mechanism entry of each row, the step entry, the settled questions, and the name of the record branch.
+It tells the session to do these things:
 
-- Find each cited line again from its symbol on the current `origin/main`. When the defect is gone, return with no change and say which change removed it.
+- Find each cited line again from its symbol on the current `origin/main`.
+  When the defect is gone, return with no change and say which change removed it.
 
-- Check the open pull requests. When one touches a file of the step, return with no change and name it.
+- Check the open pull requests.
+  When one touches a file of the step, return with no change and name it.
 
-- Write a test that fails on its assertion before the change, not on an import or a crash ([`CONVENTIONS.md`](../../CONVENTIONS.md) §10.5). When §10.3 bars a test of the machinery under the defect, test the seam that the step names. When no seam exists, give the reason in the pull request.
+- Write a test that fails on its assertion before the change, not on an import or a crash ([`CONVENTIONS.md`](../../CONVENTIONS.md) §10.5).
+  When §10.3 bars a test of the machinery under the defect, test the seam that the step names.
+  When no seam exists, give the reason in the pull request.
 
-- Make the change that the step states, and no more. Treat the mechanism entry and the settled questions as fixed. When the fix shows that the entry is wrong, return with no change and say what is wrong.
+- Make the change that the step states, and no more.
+  Treat the mechanism entry and the settled questions as fixed.
+  When the fix shows that the entry is wrong, return with no change and say what is wrong.
 
-- Leave the record alone. Return each defect seen on the way as a lead.
+- Leave the record alone.
+  Return each defect seen on the way as a lead.
 
-8.3 Run in sequence two steps whose file sets share a file, in the merge order. Steps with disjoint file sets can run in parallel, but push one branch at a time: two pre-push gates at once run out of memory.
+8.3 Run in sequence two steps whose file sets share a file, in the merge order.
+Steps with disjoint file sets can run in parallel, but push one branch at a time: two pre-push gates at once run out of memory.
 
-8.4 When a fix pull request merges, set `✅ RESOLVED` on each row that it closes, on the record branch. When the reader declines a row, set `✖ DROPPED` with the reason.
+8.4 When a fix pull request merges, set `✅ RESOLVED` on each row that it closes, on the record branch.
+When the reader declines a row, set `✖ DROPPED` with the reason.
 
 8.5 When each row is resolved or dropped, ask the reader to delete the record branch ([`CONVENTIONS.md`](../../CONVENTIONS.md) §12.4, [`CLAUDE.md`](../../CLAUDE.md) §1.3).
 
@@ -209,9 +277,11 @@ When it prints a claim, move the line reference of that claim into its evidence,
 
 9.2 Never let the sweep evidence reach a judge call.
 
-9.3 Never give a sweeper the digest or a record. The digest and the overturn call are the only routes from a prior ruling to an agent.
+9.3 Never give a sweeper the digest or a record.
+The digest and the overturn call are the only routes from a prior ruling to an agent.
 
-9.4 Never write a verdict, a severity, a reach, or a kind that an agent did not return. The agents judge; the caller writes the record.
+9.4 Never write a verdict, a severity, a reach, or a kind that an agent did not return.
+The agents judge; the caller writes the record.
 
 9.5 Never start an agent before the reader approves the cost plan (§3.7).
 

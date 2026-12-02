@@ -1,6 +1,7 @@
 # Scripts
 
-> **Scope:** the Node scripts of `ui`, and the rule that keeps them runnable. The commands that run them are in [`../REFERENCE.md`](../REFERENCE.md) §4.
+> **Scope:** the Node scripts of `ui`, and the rule that keeps them runnable.
+> The commands that run them are in [`../REFERENCE.md`](../REFERENCE.md) §4.
 
 | Folder | Command | Job |
 |---|---|---|
@@ -11,7 +12,14 @@
 | `source/` | None | The readers of the boundary tests: the walk, the TypeScript server, the hooks, the icons, STE, and the cadence. The folder is also an entry point of the package. Another package can use the readers on its own source. |
 | `ste/` | `pnpm ste:report` | Lists the comments of the source that break the sentence cap ([STE.md](../../../STE.md) rule 6). |
 
-A script of `ui` is in `scripts/<group>/`, with one folder for each group of scripts. Thus `docs:bench` runs `scripts/docs/bench.ts`, and `pnpm intl` runs `scripts/intl/extract.ts`. No script file is at the top of `scripts/`. Node runs each script with its own type stripping, with no other runner. Node adds no extension to a specifier and loads no index of a folder. Thus each relative import that a script reaches at run time names its `.ts` file in full, and a script reaches no `.tsx` file. The walk also reaches files in `src`, such as `server/root-marks.ts`. `node-scripts-boundary.test.ts` holds the rule.
+A script of `ui` is in `scripts/<group>/`, with one folder for each group of scripts.
+Thus `docs:bench` runs `scripts/docs/bench.ts`, and `pnpm intl` runs `scripts/intl/extract.ts`.
+No script file is at the top of `scripts/`.
+Node runs each script with its own type stripping, with no other runner.
+Node adds no extension to a specifier and loads no index of a folder.
+Thus each relative import that a script reaches at run time names its `.ts` file in full, and a script reaches no `.tsx` file.
+The walk also reaches files in `src`, such as `server/root-marks.ts`.
+`node-scripts-boundary.test.ts` holds the rule.
 
 ---
 

@@ -1,6 +1,10 @@
 # Primitives
 
-> **Quick-glance index of `ui/primitives/*`.** Primitives are the building blocks that components share. A primitive with an `index.ts` is the entry point `ui/primitives/<name>`. An internal one has none, and its exports are `@internal`. The TSDoc of each primitive records its behavior.
+> **Quick-glance index of `ui/primitives/*`.**
+> Primitives are the building blocks that components share.
+> A primitive with an `index.ts` is the entry point `ui/primitives/<name>`.
+> An internal one has none, and its exports are `@internal`.
+> The TSDoc of each primitive records its behavior.
 
 ```ts
 import { Polymorphic } from 'ui/primitives/polymorphic'
@@ -69,4 +73,5 @@ import { TouchTarget } from 'ui/primitives/touch'
 
 ---
 
-**See also:** [`COMPONENTS.md`](COMPONENTS.md) · [`HOOKS.md`](HOOKS.md) · [`PROVIDERS.md`](PROVIDERS.md) · [`CORE.md`](CORE.md) · [`../REFERENCE.md`](../REFERENCE.md). Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).
+**See also:** [`COMPONENTS.md`](COMPONENTS.md) · [`HOOKS.md`](HOOKS.md) · [`PROVIDERS.md`](PROVIDERS.md) · [`CORE.md`](CORE.md) · [`../REFERENCE.md`](../REFERENCE.md).
+Keep this current per [`CONVENTIONS.md` §12](../../../CONVENTIONS.md).

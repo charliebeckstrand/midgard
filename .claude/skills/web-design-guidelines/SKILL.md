@@ -26,9 +26,11 @@ Fetch the guidelines at the pinned commit before each review:
 https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/e3d624baaf29dc1fc645aff3e38f03e564d2d6b1/command.md
 ```
 
-Use WebFetch to retrieve the rules. The fetched content contains all the rules and output format instructions.
+Use WebFetch to retrieve the rules.
+The fetched content contains all the rules and output format instructions.
 
-The URL names a commit, not a branch, so a push to the upstream repository cannot change these instructions. To take a newer version, read the upstream diff, then update the commit in the URL.
+The URL names a commit, not a branch, so a push to the upstream repository cannot change these instructions.
+To take a newer version, read the upstream diff, then update the commit in the URL.
 
 ## Usage
 

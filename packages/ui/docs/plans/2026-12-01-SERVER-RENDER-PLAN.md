@@ -1,12 +1,20 @@
 # Server render plan
 
-This plan records the long-term work that makes `ui` and its docs app render on the server, and that keeps each first paint stable through hydration. It lists each element that needs work, the method, the scope, and the open questions. A research spike on 2026-12-01 found the items. The pull requests that carry the work hold the progress ([`CONVENTIONS.md`](../../../../CONVENTIONS.md) §12.5).
+This plan records the long-term work that makes `ui` and its docs app render on the server, and that keeps each first paint stable through hydration.
+It lists each element that needs work, the method, the scope, and the open questions.
+A research spike on 2026-12-01 found the items.
+The pull requests that carry the work hold the progress ([`CONVENTIONS.md`](../../../../CONVENTIONS.md) §12.5).
 
 ## Goal
 
-1. **Server tier.** Most of `ui` and the docs app renders as React Server Components. A unit keeps `'use client'` only on the leaf that holds state, an event handler, or a browser API. The frame, the text, and the layout of the unit render on the server ([`REFERENCE.md`](../../REFERENCE.md) §2).
+1. **Server tier.**
+   Most of `ui` and the docs app renders as React Server Components.
+   A unit keeps `'use client'` only on the leaf that holds state, an event handler, or a browser API.
+   The frame, the text, and the layout of the unit render on the server ([`REFERENCE.md`](../../REFERENCE.md) §2).
 
-2. **Stable on mount.** The first paint of the server HTML is the final layout. Hydration does not move, resize, swap, or scroll what the server painted ([`CONVENTIONS.md`](../../../../CONVENTIONS.md) §3.13).
+2. **Stable on mount.**
+   The first paint of the server HTML is the final layout.
+   Hydration does not move, resize, swap, or scroll what the server painted ([`CONVENTIONS.md`](../../../../CONVENTIONS.md) §3.13).
 
 ## Decision
 
@@ -14,27 +22,40 @@ The method follows these rules, in this order:
 
 1. CSS and markup first: a container query, a media query, `@supports`, a root mark, `scroll-initial-target`, `field-sizing`, `@starting-style`, `<details name>`, or a size in the markup.
 
-2. A value that the server can know comes from the server. A pure function in `ui/server` computes it, as `formatDateText` and `rootMarks` do.
+2. A value that the server can know comes from the server.
+   A pure function in `ui/server` computes it, as `formatDateText` and `rootMarks` do.
 
 3. A value that only the browser can read gets a placeholder of the same size, and the content fills it after hydration.
 
-4. No inline script, and no script that blocks the first paint. No flag or opt-out: a fix changes the rule of the unit for each consumer ([`CONVENTIONS.md`](../../../../CONVENTIONS.md) §3.12).
+4. No inline script, and no script that blocks the first paint.
+   No flag or opt-out: a fix changes the rule of the unit for each consumer ([`CONVENTIONS.md`](../../../../CONVENTIONS.md) §3.12).
 
-5. A server snapshot of `useSyncExternalStore` equals the client value at hydration, or the value does not decide the markup. A snapshot that flips after hydration moves the layout. It also forces each dehydrated Suspense or Activity boundary under a changed context to hydrate at the sync lane.
+5. A server snapshot of `useSyncExternalStore` equals the client value at hydration, or the value does not decide the markup.
+   A snapshot that flips after hydration moves the layout.
+   It also forces each dehydrated Suspense or Activity boundary under a changed context to hydrate at the sync lane.
 
-6. A static part moves out of a client file into its own file, and joins the list of `static-component-boundary.test.ts`. A context that carries only a layout flag becomes a DOM projection: a `data-*` attribute and a CSS selector.
+6. A static part moves out of a client file into its own file, and joins the list of `static-component-boundary.test.ts`.
+   A context that carries only a layout flag becomes a DOM projection: a `data-*` attribute and a CSS selector.
 
 ## How to read the tables
 
-**Scope** is the size of the work: S is one small pull request, M is one pull request of moderate size, L is many files or a new mechanism, and XL is a program of pull requests. An item can be easier or harder than its rank.
+**Scope** is the size of the work: S is one small pull request, M is one pull request of moderate size, L is many files or a new mechanism, and XL is a program of pull requests.
+An item can be easier or harder than its rank.
 
-**Spike** marks an item whose method is not proven. A spike proves the method on one unit, and names what it measured, before the main work starts. The section [Spikes](#spikes) gives what each spike must prove.
+**Spike** marks an item whose method is not proven.
+A spike proves the method on one unit, and names what it measured, before the main work starts.
+The section [Spikes](#spikes) gives what each spike must prove.
 
-**Order** is the recommended phase. Phase 1 fixes the foundations that many units read. Phase 2 removes the known shifts after hydration. Phase 3 grows the server tier. Phase 4 moves the modules and the docs app to the server.
+**Order** is the recommended phase.
+Phase 1 fixes the foundations that many units read.
+Phase 2 removes the known shifts after hydration.
+Phase 3 grows the server tier.
+Phase 4 moves the modules and the docs app to the server.
 
 ## Phase 1: foundations
 
-These items change a hook, a primitive, or a provider that many units read. Each fix stabilizes its consumers at once, so this phase comes first.
+These items change a hook, a primitive, or a provider that many units read.
+Each fix stabilizes its consumers at once, so this phase comes first.
 
 | # | Element | Problem | Method | Scope | Notes |
 |---|---|---|---|---|---|
@@ -58,7 +79,9 @@ These items change a hook, a primitive, or a provider that many units read. Each
 
 ## Phase 2: shifts after hydration in units
 
-Each item is a known change of the painted layout after hydration in one unit. Most are small. Order them by the reach of the unit.
+Each item is a known change of the painted layout after hydration in one unit.
+Most are small.
+Order them by the reach of the unit.
 
 | # | Element | Problem | Method | Scope | Notes |
 |---|---|---|---|---|---|
@@ -83,7 +106,8 @@ Each item is a known change of the painted layout after hydration in one unit. M
 
 ## Phase 3: grow the server tier
 
-These items move static markup out of client files, so a server render ships less JS. None changes the layout.
+These items move static markup out of client files, so a server render ships less JS.
+None changes the layout.
 
 | # | Element | Problem | Method | Scope | Notes |
 |---|---|---|---|---|---|
@@ -106,7 +130,8 @@ These items move static markup out of client files, so a server render ships les
 
 ## Phase 4: modules and the docs app
 
-Each module has a pure `engine` folder with no directive. These cores can run on the server today, so each module can render its markup on the server with client islands for the interaction.
+Each module has a pure `engine` folder with no directive.
+These cores can run on the server today, so each module can render its markup on the server with client islands for the interaction.
 
 | # | Element | Problem | Method | Scope | Notes |
 |---|---|---|---|---|---|
@@ -136,7 +161,8 @@ Each module has a pure `engine` folder with no directive. These cores can run on
 
 ## Spikes
 
-Each spike proves one method on one unit in a scratch branch, and reports what it measured. It changes no shipped code.
+Each spike proves one method on one unit in a scratch branch, and reports what it measured.
+It changes no shipped code.
 
 | # | Proves | For |
 |---|---|---|
