@@ -2,7 +2,7 @@
 
 This file is the one rule set of a review of a change.
 The review before a pull request opens (CLAUDE.md §3.10) and the `Claude review` workflow both use it.
-The workflow restores `.claude/` from the base branch, so a pull request cannot change the rules of its own review.
+The workflow restores `.claude/` and CLAUDE.md from the base branch, so a pull request cannot change these rules for its own review.
 
 ## 1. Inputs
 
@@ -13,7 +13,7 @@ Read each rule file whose paths match a file that the diff changes.
 
 1.3 Read the README.md of each package or app that the diff touches.
 
-1.4 Read the diff against the base branch, the title, and the description.
+1.4 Read the diff against the base branch, the title, and the description up to its `## Review` section (§3.2).
 Read a changed file in full when the diff alone does not show the effect of a change.
 
 ## 2. Findings
@@ -40,11 +40,19 @@ Also drop a finding that you cannot support from the code.
 
 3.1 The description of a pull request ends with a `## Review` section.
 The author writes it after the review of CLAUDE.md §3.10.
-It lists each finding that the author rejected, with the reason under CLAUDE.md §1.5.
-It also lists each risk that the author checked and wants a second view of, with the check.
-A finding that the author fixed is not in the section, because the diff shows the fix.
-When the section has no item, it holds one line that says so.
+The section has the four parts of the table, in this order, each with a bold label.
+Each item is one line.
+A part with no item holds the word "None".
+
+| Part | Each item gives |
+|---|---|
+| Fixed | The finding and the file of the fix. Then the reach of the cause (CLAUDE.md §1.4): the places that you searched, or an area for a wider look. |
+| Rejected | The finding and the reason under CLAUDE.md §1.5. |
+| Look again | An area or a risk that needs a second view, and the reason. |
+| Not verified | A check that the author did not do (CLAUDE.md §3.4). Examples are a browser check, a full suite, and an input that the author could not make. |
 
 3.2 The workflow reads the `## Review` section only after it has its own findings, so the claims of the author do not steer its review.
-Then it answers each item of the section.
-It agrees with the item, or it posts a finding that gives the failing input.
+Then it examines each item.
+It checks each fix, and it reads each area that a Fixed or a Look again item names.
+It does each Not verified check that its tools permit.
+It agrees with each item in one line, or it posts a finding that gives the failing input.
