@@ -44,8 +44,8 @@ export function SeatCard({ contest, parties, href }: SeatCardProps) {
 
 	const red = parties.find((party) => party.slot === 'red')
 
-	// One element: the chart renders it, and the fallback in the title row reads
-	// its props to draw the same buttons before the mount.
+	// One element: the chart renders it, and ChartHeaderActions in the title row
+	// reads its props to draw the buttons of the chart, also before the mount.
 	const chart = (
 		<SeatChart
 			aria-label={`${contest.label} seats`}

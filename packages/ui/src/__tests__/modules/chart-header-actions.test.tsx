@@ -266,6 +266,33 @@ describe('ChartHeaderActions', () => {
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
 	})
 
+	it('keeps the buttons inert until the chart gives its menu', () => {
+		const chart = (
+			<BarChart
+				title="Revenue"
+				aria-label="Revenue"
+				data={ROWS}
+				contextMenu={{ button: true }}
+				series={[{ xKey: 'quarter', yKey: 'revenue' }]}
+			/>
+		)
+
+		// A box that holds its content back draws the buttons with no chart to act on.
+		const { container } = renderUI(
+			<HeaderActions slotted>
+				<header>
+					<ChartHeaderActions chart={chart} />
+				</header>
+			</HeaderActions>,
+		)
+
+		expect(getSlot(container, 'chart-header-actions')).toHaveAttribute('inert')
+
+		const mounted = renderUI(box(chart))
+
+		expect(getSlot(mounted.container, 'chart-header-actions')).not.toHaveAttribute('inert')
+	})
+
 	it('names View data after the chart title', () => {
 		const markup = serverMarkup(
 			<ChartHeaderActions

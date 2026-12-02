@@ -95,7 +95,9 @@ export type DashboardTileProps = {
 	 * For a chart, give a `ChartHeaderActions` of the chart element. The header
 	 * row then draws the View data button and the touch menu button of the
 	 * chart, also in the server render, and the chart draws no copy of them.
-	 * Without it, the widget keeps its controls in its own layout.
+	 * Give only the controls of the widget in the tile, because the widget
+	 * trusts the tile to draw them. Without it, the widget keeps its controls in
+	 * its own layout.
 	 *
 	 * @remarks
 	 * The controls show only at rest, and only on a tile with a header row. They

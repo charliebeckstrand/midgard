@@ -94,8 +94,9 @@ export type DashboardTilesProps = {
  * `Dashboard`, beside any JSX tiles.
  *
  * The kind gives the tile its `ratio`, its `minWidth`, its `fitContent`, its
- * `defaultSize`, its `minSize` and `maxSize`, and its `widgetActions`. The spec tile gives the title and the description,
- * and its own `defaultSize` replaces the one of the kind. The provider `mount`
+ * `defaultSize`, its `minSize` and `maxSize`, and its `widgetActions`. The spec
+ * tile gives the title and the description, and its own `defaultSize` replaces
+ * the one of the kind. The provider `mount`
  * applies to each tile. A kind that no widget claims keeps its tile, and the
  * content box states the gap.
  * That tile demands no width, so it never re-packs the board. While its content
@@ -195,8 +196,9 @@ type DashboardSpecTileActionsProps = {
 }
 
 /**
- * The header controls of one spec tile, or the controls of its widget. The callback runs here, inside the guard of its part in the header row.
- * A callback that throws then hides only that part of its tile.
+ * The header controls of one spec tile, or the controls of its widget. The
+ * callback runs here, inside the guard of its part in the header row. A
+ * callback that throws then hides only that part of its tile.
  *
  * @internal
  */

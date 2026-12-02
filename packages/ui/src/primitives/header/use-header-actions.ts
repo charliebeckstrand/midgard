@@ -14,8 +14,8 @@ const none = () => null
  * @param controls - The state that the controls in the header row act on, or
  * `null` to give nothing. A copy of the widget that has no controls, such as a
  * fullscreen copy, gives `null`, so it does not clear the state of the widget.
- * @returns Whether the header row draws the controls. When it does, the widget
- * draws no copy of them. The value is the same in the server render and in the
+ * @returns Whether the header row draws the controls: the box is `slotted`,
+ * and the widget gives a state. When it does, the widget draws no copy of them. The value is the same in the server render and in the
  * hydration render, so the markup does not change at hydration.
  *
  * @example
@@ -32,15 +32,21 @@ export function useHeaderActions<T>(controls: T | null): boolean {
 
 	const store = scope?.store
 
+	const hosted = slotted && controls !== null
+
 	useLayoutEffect(() => {
-		if (!slotted || !store || controls === null) return
+		if (!hosted || !store) return
 
 		store.set(controls)
 
-		return () => store.set(null)
-	}, [slotted, store, controls])
+		// A widget clears only its own state, so it never clears the state that
+		// another widget gave after it.
+		return () => {
+			if (store.get() === controls) store.set(null)
+		}
+	}, [hosted, store, controls])
 
-	return slotted
+	return hosted
 }
 
 /**

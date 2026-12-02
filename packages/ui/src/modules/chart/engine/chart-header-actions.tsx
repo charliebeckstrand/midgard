@@ -182,7 +182,8 @@ export type ChartHeaderActionsProps = Omit<ComponentProps<'span'>, 'children'> &
  * the chart. This component draws them from the props of the chart element,
  * with the rules of the chart menu, so the server render has them. After the
  * mount, the chart gives the header row the state of its menu, and the same
- * buttons act on it. Nothing swaps, so the row does not change at hydration.
+ * buttons act on it. Until then they are `inert`. Nothing swaps, so the row
+ * does not change at hydration.
  * The chart in a `slotted` box draws no copy of the buttons.
  *
  * The buttons come from the same rules as the menu of the chart: its default
@@ -219,6 +220,9 @@ export function ChartHeaderActions({ chart, className, ...props }: ChartHeaderAc
 	return (
 		<span
 			{...props}
+			// Until the chart gives its menu, the buttons have nothing to act on. A
+			// tile can hold its content back past the mount, so they stay inert.
+			inert={given === null}
 			data-slot="chart-header-actions"
 			data-own-fullscreen={dataAttr(ownFullscreen)}
 			className={cn('contents', className)}
