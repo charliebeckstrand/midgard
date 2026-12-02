@@ -39,8 +39,8 @@ type SectorChartPrepaintProps = {
  * end. The cuts leave the shape of the gap of the measured slices: a channel
  * of constant width, and the small circle that the cuts leave at the center of
  * a pie. The cut turns in CSS about the center of the box, so it needs no size.
- * The measured gap narrows on a thin slice, by a part of the radius
- * (`pieSlices`). The mask therefore shows each slice again where it stays
+ * The measured gap narrows on a slice that sweeps almost nothing or almost
+ * the whole pie, by a part of the radius (`pieSlices`). The mask therefore shows each slice again where it stays
  * with that narrowed gap: the narrowed slice scales with the radius.
  *
  * The chart draws it only without callouts and without a texture. The callouts
@@ -61,11 +61,9 @@ export function SectorChartPrepaint({
 
 	const slices = pieSlices(values, pie)
 
-	// With no limit on the gap, each slice keeps only its narrowed gap. Only a
-	// slice of at most half the pie narrows its gap at a size that a chart draws.
-	const narrowed = pieSlices(values, { ...pie, pad: Number.POSITIVE_INFINITY }).filter(
-		(slice) => slice.share <= 0.5,
-	)
+	// With no limit on the gap, each slice keeps only its narrowed gap, which is
+	// inside the slice that the measure draws.
+	const narrowed = pieSlices(values, { ...pie, pad: Number.POSITIVE_INFINITY })
 
 	// A lone slice is the full circle, which has no edge to cut.
 	const cuts = slices.length > 1 ? slices.map((slice) => slice.mid - slice.share * 180) : []

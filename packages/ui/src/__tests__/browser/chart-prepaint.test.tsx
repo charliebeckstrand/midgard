@@ -47,6 +47,13 @@ const CHANNEL_TOLERANCE = 48
 const CHANGED_SHARE = 0.02
 
 /**
+ * The share of the inked pixels of a pie that can change. A pie has no text
+ * and no stroke, so only the edges of its slices antialias apart. A gap that
+ * is wrong along the radius of a slice changes more.
+ */
+const SECTOR_CHANGED_SHARE = 0.006
+
+/**
  * The share by which the count of faint gray pixels can change. The gridlines
  * are faint gray, so the threshold of the change of a pixel does not see them.
  */
@@ -72,6 +79,18 @@ const SHARES = [
 
 /** Thin equal slices of a pie. */
 const THIN = Array.from({ length: 120 }, (_, index) => ({ name: `${index}`, value: 1 }))
+
+/** A slice of almost the whole pie, beside a sliver. */
+const DOMINANT = [
+	{ name: 'Most', value: 995 },
+	{ name: 'Rest', value: 5 },
+]
+
+/** A slice of three quarters of the pie. */
+const WIDE = [
+	{ name: 'Most', value: 75 },
+	{ name: 'Rest', value: 25 },
+]
 
 const SLICES: [{ xKey: 'name'; yKey: 'value' }] = [{ xKey: 'name', yKey: 'value' }]
 
@@ -256,6 +275,21 @@ describe('chart prepaint (real browser)', () => {
 			chart: <PieChart aria-label="Thin" data={THIN} series={SLICES} legend={false} />,
 			width: WIDTHS[0] ?? 0,
 		},
+		// The measure narrows the gap of a slice that takes almost the whole pie.
+		{
+			name: 'dominant',
+			chart: <PieChart aria-label="Dominant" data={DOMINANT} series={SLICES} />,
+			width: WIDTHS[0] ?? 0,
+		},
+		// A slice of more than half the pie keeps its narrowed gap inside itself.
+		...WIDTHS.flatMap((width) => [
+			{ name: 'wide', chart: <PieChart aria-label="Wide" data={WIDE} series={SLICES} />, width },
+			{
+				name: 'wide donut',
+				chart: <DonutChart aria-label="Wide" data={WIDE} series={SLICES} />,
+				width,
+			},
+		]),
 		// A fixed height that limits the radius of the pie.
 		{
 			name: 'short',
@@ -267,7 +301,7 @@ describe('chart prepaint (real browser)', () => {
 		async ({ chart, width }, { signal }) => {
 			const { before, after } = await drawings(chart, width, signal)
 
-			expect(difference(before, after)).toBeLessThan(CHANGED_SHARE)
+			expect(difference(before, after)).toBeLessThan(SECTOR_CHANGED_SHARE)
 		},
 	)
 
