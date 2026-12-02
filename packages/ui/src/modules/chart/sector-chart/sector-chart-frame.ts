@@ -13,10 +13,21 @@ import type { SectorLabels } from './sector-chart'
  * The default ratio of a pie or a donut with a side legend and no callouts.
  * The figure holds it, and the pie and the legend share its box, as a
  * cartesian chart and its legend do.
+ */
+const SIDE_LEGEND_ASPECT_RATIO: ChartAspectRatio = '16/9'
+
+/**
+ * The default ratio of a pie with a side legend ({@link SIDE_LEGEND_ASPECT_RATIO}),
+ * or `undefined` for its own fit. Callouts keep the fit to their own content,
+ * because their columns need the width.
  *
+ * @param aside - The legend is a side panel.
+ * @param callouts - The pie draws callouts.
  * @internal
  */
-export const SIDE_LEGEND_ASPECT_RATIO: ChartAspectRatio = '16/9'
+export function sideLegendRatio(aside: boolean, callouts: boolean): ChartAspectRatio | undefined {
+	return aside && !callouts ? SIDE_LEGEND_ASPECT_RATIO : undefined
+}
 
 /** Defaults both label switches off. @internal */
 export function resolveLabels(labels: SectorLabels | undefined): Required<SectorLabels> {
