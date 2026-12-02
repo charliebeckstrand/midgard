@@ -10,7 +10,8 @@ import { getSlot, present, renderUI } from '../../helpers'
  * A ratio or a content fit gives a chart its preferred height from its width. A
  * parent of definite height caps that height: the chart stays in the box, and
  * the drawing takes the capped height. A taller parent and a parent of auto
- * height leave the preferred height. The cap is a computed-layout claim (flex
+ * height leave the preferred height, unless the caller grows the chart in a
+ * flex column. The cap is a computed-layout claim (flex
  * shrink and CSS `aspect-ratio`) that jsdom can't measure, so it rides the real
  * browser.
  */
@@ -184,6 +185,29 @@ describe('chart height cap (real browser)', () => {
 
 		await drawingHeight(root)
 
+		expect(root.getBoundingClientRect().height).toBeNear(natural, PIXEL)
+	})
+
+	it('keeps the preference of a chart beside a taller cell of a grid', async () => {
+		const chart = () => <BarChart aria-label="Revenue" data={MONTHS} series={REVENUE} />
+
+		const natural = await preferred(chart())
+
+		const { container } = renderUI(
+			<div data-testid="row" style={{ display: 'grid', gridTemplateColumns: '600px 100px' }}>
+				{chart()}
+				<div style={{ height: Math.round(natural * 2) }} />
+			</div>,
+		)
+
+		const root = getSlot(
+			present(container.querySelector<HTMLElement>('[data-testid="row"]'), 'row'),
+			'chart',
+		)
+
+		await drawingHeight(root)
+
+		// The taller cell does not stretch the chart, so the drawing keeps the ratio.
 		expect(root.getBoundingClientRect().height).toBeNear(natural, PIXEL)
 	})
 

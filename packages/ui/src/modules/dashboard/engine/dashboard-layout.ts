@@ -328,8 +328,8 @@ export type DashboardShelfPaint = {
  * height, and each tile stretches to the height of its shelf. A tile with a fixed
  * shape takes at least the height of its row span, from the row unit that the
  * canvas publishes as `--dashboard-row`. Its content gives the shelf no height
- * (`contain: size`), so content that is taller than the tile scrolls in the tile
- * and does not make the shelf taller. A tile that fits its content (`fit`) takes
+ * (`contain: size`). Thus content that is taller than the tile scrolls in the
+ * tile, and the shelf does not get taller. A tile that fits its content (`fit`) takes
  * at least the height of its content.
  */
 export function shelfPaint(cell: DashboardCell, fit: boolean): DashboardShelfPaint {

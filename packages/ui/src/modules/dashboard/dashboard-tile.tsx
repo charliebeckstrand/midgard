@@ -123,6 +123,7 @@ export type DashboardTileProps = {
 	 * Fixes the `width / height` ratio of the cell of the tile, for example `16 / 9`
 	 * for a chart. The header row comes out of the cell, so the content box is
 	 * wider than the ratio. A chart in it keeps its own ratio and caps at the box.
+	 * In the re-pack, the tile stretches to a taller tile of its shelf.
 	 * The saved layout then stores no height, because the height follows the width.
 	 * Omit it for a free-form tile, which resizes on both axes. A value that is not
 	 * a finite number above 0, such as the 0/0 of an image before it loads, counts
