@@ -123,6 +123,39 @@ describe('pie chart side legend (real browser)', () => {
 		expect(label.scrollWidth).toBeGreaterThan(label.clientWidth)
 	})
 
+	it('caps a name at 16rem in a wide chart', async () => {
+		const { container } = renderUI(
+			<div style={{ width: 900 }}>
+				<PieChart
+					aria-label="Revenue by product"
+					data={[
+						...PRODUCTS,
+						{
+							product:
+								'A product name so long that it runs far past the cap of a name in the panel',
+							revenue: 9,
+						},
+					]}
+					series={SERIES}
+					legend="right"
+				/>
+			</div>,
+		)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		await waitFor(() => expect(plot.getBoundingClientRect().width).toBeGreaterThan(0))
+
+		const label = present(
+			allBySlot(container, 'chart-legend-item').at(-1)?.querySelector('.truncate'),
+			'the label of the long entry',
+		)
+
+		expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(256 + PIXEL)
+
+		expect(label.scrollWidth).toBeGreaterThan(label.clientWidth)
+	})
+
 	it('sits next to the pie, and centers with it in a wide chart', async () => {
 		const { container } = renderUI(
 			<div style={{ width: 800 }}>

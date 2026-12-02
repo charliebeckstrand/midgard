@@ -165,4 +165,31 @@ describe('chart legend wrap row (real browser)', () => {
 
 		await waitFor(() => expect(entry.className).toContain('cursor-help'))
 	})
+
+	it('gives a name the width of a side panel stacked under the plot', async () => {
+		// Under `@sm` the panel of a bar chart stacks under the plot and takes the
+		// width of the chart. The cap of a name beside a pie does not reach it.
+		const name = 'Enterprise subscription revenue'
+
+		const { container } = renderUI(
+			<BarChart
+				aria-label="Revenue"
+				data={[
+					{ q: 'Q1', value: 10 },
+					{ q: 'Q2', value: 30 },
+				]}
+				series={[{ xKey: 'q', yKey: 'value', yName: name }]}
+				width={360}
+				legend="right"
+			/>,
+		)
+
+		const entry = await waitFor(() =>
+			present(allBySlot(container, 'chart-legend-item')[0], 'the legend entry'),
+		)
+
+		const label = present(entry.querySelector<HTMLElement>('.truncate'), '.truncate')
+
+		expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth)
+	})
 })

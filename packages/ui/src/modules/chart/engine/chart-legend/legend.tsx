@@ -66,8 +66,11 @@ const PANEL_MAX = { rem: 16, share: 0.4, plotRoom: 168 } as const
 /** The CSS `max-width` of the side panel of a pie ({@link PANEL_MAX}). */
 const PANEL_MAX_WIDTH = `calc(100cqw - ${PANEL_MAX.plotRoom}px)`
 
-/** The CSS `max-width` of a name in the side panel of a pie ({@link PANEL_MAX}). */
-const NAME_MAX_WIDTH = `max-w-[min(${PANEL_MAX.rem}rem,${PANEL_MAX.share * 100}cqw)]`
+/**
+ * The `max-width` class of a name in the side panel of a pie ({@link PANEL_MAX}).
+ * Tailwind finds a class only as a whole literal, so the class repeats the values.
+ */
+const NAME_MAX_WIDTH = 'max-w-[min(16rem,40cqw)]'
 
 /**
  * Whether two columns of switches `widest` wide fit the side panel of a chart
@@ -344,6 +347,12 @@ type ChartLegendEntryProps = ChartLegendItem & {
 	off: boolean
 	/** Panel layout: the entry stretches full-width and left-justifies its content. */
 	panel: boolean
+	/**
+	 * The panel stays beside the plot at each width, as the panel of a pie does
+	 * ({@link ChartLegendProps.beside}). Its names take the cap of
+	 * {@link PANEL_MAX}.
+	 */
+	beside: boolean
 	/** The `texture` prop is on, so the square swatch hatches in every mode. */
 	texture: boolean
 	/** The texts whose width the readout holds ({@link ChartLegendProps.detailRoom}). */
@@ -382,6 +391,7 @@ type ChartLegendEntryProps = ChartLegendItem & {
 const ChartLegendEntry = memo(function ChartLegendEntry({
 	off,
 	panel,
+	beside,
 	texture,
 	detailRoom,
 	revealPlacement,
@@ -400,7 +410,7 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 			// A panel entry stretches to the column, and the name takes the room that
 			// the readout leaves. The names thus share one start edge and the
 			// readouts one end edge. A long name truncates, and the readout stays.
-			labelClassName={cn(panel && ['flex-1', NAME_MAX_WIDTH])}
+			labelClassName={cn(panel && 'flex-1', beside && NAME_MAX_WIDTH)}
 			revealPlacement={revealPlacement}
 			keys={<ChartSwatch {...item} active={texture} />}
 			detail={item.detail && <ChartLegendDetail text={item.detail} room={detailRoom} />}
@@ -452,7 +462,7 @@ function ChartLegendDetail({ text, room = [] }: ChartLegendDetailProps) {
 /** Props for {@link ChartLegendOverflowSwitch}. @internal */
 type ChartLegendOverflowSwitchProps = Omit<
 	ChartLegendEntryProps,
-	'panel' | 'ghost' | 'detailRoom' | 'revealPlacement'
+	'panel' | 'beside' | 'ghost' | 'detailRoom' | 'revealPlacement'
 >
 
 /**
@@ -1203,6 +1213,7 @@ export function ChartLegend({
 			{...item}
 			off={hidden.has(item.index)}
 			panel={panel}
+			beside={column}
 			texture={texture}
 			detailRoom={detailRoom}
 			revealPlacement={REVEAL_PLACEMENT[placement]}
