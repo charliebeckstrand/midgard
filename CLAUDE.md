@@ -87,8 +87,7 @@ Leave the full suites, the builds, and the browser suite to the CI of the pull r
 For a refactor, also compare the docs app with main.
 The [`attest`](.claude/skills/attest/SKILL.md) skill gives the procedure and its scripts.
 
-3.10 Review the full diff against `main` once with the `code-review` skill, just before you open the pull request.
-Fix the correct findings without a second review.
+3.10 Before you open a pull request, review the diff against `main` with the `code-review` skill, if no review ran yet.
 
 ## 4. Version Control and Deployment
 
