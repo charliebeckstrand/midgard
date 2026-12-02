@@ -12,6 +12,7 @@ import { BarChart } from '../../modules/chart/bar-chart'
 import { BubbleChart } from '../../modules/chart/bubble-chart'
 import { ComboChart } from '../../modules/chart/combo-chart'
 import { DonutChart } from '../../modules/chart/donut-chart'
+import { MAX_PREPAINT_DISCS } from '../../modules/chart/engine/chart-prepaint/scatter'
 import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
@@ -213,8 +214,9 @@ const POINT_CHARTS: Record<string, ReactElement> = {
 	),
 }
 
-/** A cloud of more discs than the prepaint draws. */
-const CLOUD = Array.from({ length: 501 }, (_, index) => ({ x: index, y: (index * 37) % 101 }))
+/** A cloud of `count` discs. */
+const cloud = (count: number) =>
+	Array.from({ length: count }, (_, index) => ({ x: index, y: (index * 37) % 101 }))
 
 /** The channel at `index` of `data`, or 0 past its end. */
 function channel(data: Uint8ClampedArray, index: number): number {
@@ -387,11 +389,14 @@ describe('chart prepaint (real browser)', () => {
 		expect(container.querySelector('[data-slot=chart-prepaint]')).toBeNull()
 	})
 
-	it('draws no scatter before the measure past the most discs that it prepaints', () => {
+	it.for([
+		{ count: MAX_PREPAINT_DISCS, prepaints: true },
+		{ count: MAX_PREPAINT_DISCS + 1, prepaints: false },
+	])('prepaints a scatter of $count discs: $prepaints', ({ count, prepaints }) => {
 		const container = serverMarkup(
-			<ScatterChart aria-label="Cloud" data={CLOUD} series={[{ xKey: 'x', yKey: 'y' }]} />,
+			<ScatterChart aria-label="Cloud" data={cloud(count)} series={[{ xKey: 'x', yKey: 'y' }]} />,
 		)
 
-		expect(container.querySelector('[data-slot=chart-prepaint]')).toBeNull()
+		expect(container.querySelector('[data-slot=chart-prepaint]') !== null).toBe(prepaints)
 	})
 })

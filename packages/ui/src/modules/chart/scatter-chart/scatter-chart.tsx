@@ -6,7 +6,11 @@ import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
 import type { AccessibleName } from '../../../types/accessible-name'
 import { sameFieldElements, sameFields } from '../../../utilities/same-elements'
-import { resolveAxes, type ScatterChartAxesOptions } from '../engine/chart-axes/schema'
+import {
+	type ChartValueAxis,
+	resolveAxes,
+	type ScatterChartAxesOptions,
+} from '../engine/chart-axes/schema'
 import { SCATTER_HIT_SLACK } from '../engine/chart-constants'
 import type { ChartCrosshairOptions, ResolvedCrosshair } from '../engine/chart-crosshair'
 import { ChartCrosshair, resolveCrosshair } from '../engine/chart-crosshair'
@@ -138,6 +142,23 @@ function heldDisc(
 	return series < 0 ? null : { series, datum: held.datum }
 }
 
+/** Whether two options of one axis hold the same fields. @internal */
+function sameAxis(a: ChartValueAxis | undefined, b: ChartValueAxis | undefined): boolean {
+	return a === b || (a !== undefined && sameFields(a, b))
+}
+
+/** Whether two `axes` props give the same axes: each axis the same by its fields. @internal */
+function sameAxes(
+	a: boolean | ScatterChartAxesOptions | undefined,
+	b: boolean | ScatterChartAxesOptions | undefined,
+): boolean {
+	if (a === b) return true
+
+	if (typeof a !== 'object' || typeof b !== 'object') return false
+
+	return sameAxis(a.x, b.x) && sameAxis(a.y, b.y)
+}
+
 /** The count of the discs that the visible series draw. @internal */
 function discCount(visible: ScatterMeta[]): number {
 	return visible.reduce((count, meta) => count + meta.drawn.length, 0)
@@ -254,9 +275,13 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 
 	const resolvedLegend = resolveLegend(legend)
 
+	// An `axes` literal is new on each render of the caller, so the chart holds
+	// it by the fields of each axis, and the drawing holds with it.
+	const heldAxes = useStableValue(axes, sameAxes)
+
 	// The one place the `axes` prop's boolean-or-object union is read: the draw
 	// switch and each axis's domain, formatter, title, and grid participation.
-	const { draw, config: axesConfig } = useMemo(() => resolveAxes(axes), [axes])
+	const { draw, config: axesConfig } = useMemo(() => resolveAxes(heldAxes), [heldAxes])
 
 	// The scatter reads the intrinsic tier from its measured box, as a cartesian
 	// chart does: the `data-tier` styling hook, the legend's row cap, and the
@@ -478,9 +503,9 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 			<ScatterChartChrome
 				plot={plot}
 				spark={drawing.spark}
-				axes={draw}
-				xGrid={axesConfig.x?.grid ?? true}
-				yGrid={axesConfig.y?.grid ?? true}
+				axes={drawing.axes}
+				xGrid={drawing.grid.x}
+				yGrid={drawing.grid.y}
 				xScale={xScale}
 				yScale={yScale}
 				xTicks={xTicks}
