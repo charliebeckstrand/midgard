@@ -239,6 +239,7 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * the width that the other content of that parent gives. A categorical
 	 * `legend` at `left` or `right` goes beside the plot only at a frame width of
 	 * 24rem (`@sm`) or more. Below that width, the legend stacks under the plot.
+	 * The side legend of a pie or a donut stays beside the plot at each width.
 	 *
 	 * Until the frame measures its width, it paints its shell and the box of
 	 * the plot, with no SVG and no placeholder. The axes and the marks then
