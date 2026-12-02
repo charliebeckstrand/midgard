@@ -4,6 +4,7 @@ import { useHydrated } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { defineMessages, useIntl } from 'ui/primitives/intl'
 import { useAppearance } from 'ui/providers/appearance'
+import { SIDEBAR } from '../../providers/appearance/appearance-storage.ts'
 import { useShortcutPlatformKeys } from '../kit/use-shortcut-platform.ts'
 
 const messages = defineMessages({
@@ -25,7 +26,7 @@ export function SidebarToggle() {
 
 	// `aria-expanded` is markup, so the server render and the hydration render
 	// take the fallback mode.
-	const mode = useHydrated() ? sidebar : 'locked'
+	const mode = useHydrated() ? sidebar : SIDEBAR.fallback
 
 	const intl = useIntl()
 
