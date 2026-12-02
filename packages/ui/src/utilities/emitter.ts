@@ -1,3 +1,5 @@
+import { noopSubscribe } from './noop.ts'
+
 /** A set of listeners with no payload, and the call that notifies them. @internal */
 export type Emitter = {
 	/** Adds `listener`, and returns the call that removes it. */
@@ -37,6 +39,22 @@ export type ValueStore<T> = {
 	set: (next: T) => void
 	/** Adds `listener`, and returns the call that removes it. */
 	subscribe: (listener: () => void) => () => void
+}
+
+/**
+ * The read side of a {@link ValueStore}. A context carries such a store, not
+ * the value, so a new value renders only the readers of the store, and not
+ * each consumer of the context. @internal
+ */
+export type ReadableStore<T> = Pick<ValueStore<T>, 'get' | 'subscribe'>
+
+/**
+ * A {@link ReadableStore} that always holds `value`.
+ *
+ * @internal
+ */
+export function createFixedStore<T>(value: T): ReadableStore<T> {
+	return { get: () => value, subscribe: noopSubscribe }
 }
 
 /**

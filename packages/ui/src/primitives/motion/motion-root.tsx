@@ -3,7 +3,7 @@
 import { LazyMotion, MotionConfig } from 'motion/react'
 import { memo, type ReactNode, use } from 'react'
 import { createContext } from '../../core/create-context'
-import { MotionFeaturesContext, ReducedMotionContext } from './context'
+import { MotionFeaturesContext, useReducedMotionSetting } from './context'
 import { type MotionFeatureSet, motionFeatures } from './motion-features'
 
 /** Props for {@link MotionRoot}. */
@@ -78,7 +78,7 @@ const RootFeatures = memo(function RootFeatures({ features }: { features: Motion
  * the elements that render for their own reasons render.
  */
 export function MotionRoot({ children, layout = false }: MotionRootProps) {
-	const reduced = use(ReducedMotionContext)
+	const reduced = useReducedMotionSetting()
 
 	const outerFeatures = use(MotionFeaturesContext)
 

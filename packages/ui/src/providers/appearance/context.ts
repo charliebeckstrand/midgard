@@ -1,7 +1,10 @@
 'use client'
 
+import { useMemo } from 'react'
 import { createContext } from '../../core/create-context'
+import { useStoredChoice } from '../../hooks/use-stored-choice'
 import type { DensityLevel } from '../density/context'
+import { DENSITY, MOTION, SIDEBAR, SURFACES, THEME } from './appearance-storage'
 import type { MotionMode, SidebarMode, SurfaceMode, ThemeMode } from './modes'
 
 /** Appearance state and setters that {@link useAppearance} returns. */
@@ -18,15 +21,61 @@ export type AppearanceContextValue = {
 	setSurfaces: (surfaces: SurfaceMode) => void
 }
 
-const appearance = createContext<AppearanceContextValue>('Appearance', {
+const appearance = createContext<true>('Appearance', {
 	error: 'useAppearance must be used within <AppearanceProvider>',
 })
 
-/** The appearance state of the nearest `<AppearanceProvider>`, which {@link useAppearance} reads. */
+/**
+ * Whether an `<AppearanceProvider>` encloses the reader. The choices are in a
+ * store, not in the context, so {@link useAppearance} reads each one itself.
+ */
 export const AppearanceContext = appearance[0]
 
+const useAppearanceScope = appearance[1]
+
 /**
- * Reads the persisted theme, density, motion, sidebar, and surfaces from the nearest
- * `<AppearanceProvider>`, with their setters. Throws outside a provider.
+ * Reads the persisted theme, density, motion, sidebar, and surfaces, with their
+ * setters. Throws outside an `<AppearanceProvider>`. The server render and the
+ * hydration render read the defaults, and the stored choices apply in the
+ * render after hydration, so a reader can put a choice in the markup.
  */
-export const useAppearance = appearance[1]
+export function useAppearance(): AppearanceContextValue {
+	useAppearanceScope()
+
+	const [theme, setTheme] = useStoredChoice(THEME)
+
+	const [density, setDensity] = useStoredChoice(DENSITY)
+
+	const [motion, setMotion] = useStoredChoice(MOTION)
+
+	const [sidebar, setSidebar] = useStoredChoice(SIDEBAR)
+
+	const [surfaces, setSurfaces] = useStoredChoice(SURFACES)
+
+	return useMemo(
+		() => ({
+			theme,
+			density,
+			motion,
+			sidebar,
+			surfaces,
+			setTheme,
+			setDensity,
+			setMotion,
+			setSidebar,
+			setSurfaces,
+		}),
+		[
+			theme,
+			density,
+			motion,
+			sidebar,
+			surfaces,
+			setTheme,
+			setDensity,
+			setMotion,
+			setSidebar,
+			setSurfaces,
+		],
+	)
+}

@@ -2,6 +2,7 @@ import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Confirm } from '../../components/confirm'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
+import { createFixedStore } from '../../utilities/emitter'
 import { attach, bySlot, fireEvent, getSlot, renderUI, screen, waitFor } from '../helpers'
 
 describe('Confirm', () => {
@@ -220,7 +221,7 @@ describe('Confirm Dialog props', () => {
 
 	it('takes the glass surface while the Surfaces setting is glass', () => {
 		renderUI(
-			<GlassSurfacesContext value>
+			<GlassSurfacesContext value={createFixedStore(true)}>
 				<Confirm open onOpenChange={() => {}} onConfirm={() => {}} />
 			</GlassSurfacesContext>,
 		)

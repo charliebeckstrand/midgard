@@ -5,6 +5,7 @@ import { Combobox, ComboboxLabel, ComboboxOption } from '../../../components/com
 import { Listbox } from '../../../components/listbox'
 import { ListboxOption } from '../../../components/listbox/listbox-option'
 import { ReducedMotionContext } from '../../../primitives/motion/context'
+import { createFixedStore } from '../../../utilities/emitter'
 import { fireEvent, present, renderUI, screen, waitFor } from '../../helpers'
 import { EXIT_MOTION_CASES, expectExiting, focusedElement, gone } from '../helpers/exit'
 
@@ -23,7 +24,7 @@ import { EXIT_MOTION_CASES, expectExiting, focusedElement, gone } from '../helpe
 const panelSelector = '[data-slot="popover-panel"]'
 
 function Motion({ reduced, children }: { reduced: boolean; children: ReactNode }) {
-	return <ReducedMotionContext value={reduced}>{children}</ReducedMotionContext>
+	return <ReducedMotionContext value={createFixedStore(reduced)}>{children}</ReducedMotionContext>
 }
 
 describe('Listbox panel exit (real engine, real Motion)', () => {

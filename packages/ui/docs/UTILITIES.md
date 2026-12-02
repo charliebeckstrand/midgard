@@ -144,6 +144,8 @@ The DOM order of the portals cannot tell.
 | `Emitter` *(type)* | The `{ subscribe, emit }` pair that `createEmitter` returns. |
 | `createValueStore` | One value that listeners can follow. A write that `same` (by default `Object.is`) matches to the current value calls no listener. Import it from `utilities/emitter`. |
 | `ValueStore` *(type)* | The `{ get, set, subscribe }` store that `createValueStore` returns. |
+| `ReadableStore` *(type)* | The `{ get, subscribe }` part of a `ValueStore`. A context that carries a value which changes after hydration carries this store, so a change renders only its readers. |
+| `createFixedStore` | A `ReadableStore` of one value that never changes: the default of such a context, and a fixed value in a test. Import it from `utilities/emitter`. |
 | `createListenerRegistry` | Handlers for each key behind one shared native listener, which attaches for the first subscriber and detaches after the last. |
 | `ListenerRegistry` *(type)* | The `{ subscribe, source }` pair that `createListenerRegistry` returns. |
 | `ListenerRegistryOptions` *(type)* | How a registry makes the source of a key, attaches its listener, and whether it keeps an empty entry. |

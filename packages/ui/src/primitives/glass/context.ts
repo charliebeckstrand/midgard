@@ -1,6 +1,8 @@
 'use client'
 
+import { use, useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
+import { createFixedStore, type ReadableStore } from '../../utilities/emitter'
 
 const glass = createContext<boolean>('Glass', { default: false })
 
@@ -24,17 +26,28 @@ export const GlassContext = glass[0]
  */
 export const useGlass = glass[1]
 
-const glassSurfaces = createContext<boolean>('GlassSurfaces', { default: false })
-
 /**
- * True while the Surfaces setting of the reader is `'glass'`.
- * `AppearanceProvider` writes it. With no provider, the surfaces are solid.
+ * The store of whether the Surfaces setting of the reader is `'glass'`.
+ * `AppearanceProvider` gives it. With no provider, the surfaces are solid. The
+ * context carries the store, not the value, so a change of the setting renders
+ * only its readers.
  *
  * @internal
  */
-export const GlassSurfacesContext = glassSurfaces[0]
+export const [GlassSurfacesContext] = createContext<ReadableStore<boolean>>('GlassSurfaces', {
+	default: createFixedStore(false),
+})
 
-const useGlassSurfaces = glassSurfaces[1]
+/**
+ * Whether the Surfaces setting of the reader is `'glass'`. The server render
+ * and the hydration render read `false`, the value of the default setting,
+ * and the stored setting applies in the render after hydration.
+ */
+function useGlassSurfaces(): boolean {
+	const store = use(GlassSurfacesContext)
+
+	return useSyncExternalStore(store.subscribe, store.get, () => false)
+}
 
 const popoverGlass = createContext<boolean>('PopoverGlass', { default: false })
 

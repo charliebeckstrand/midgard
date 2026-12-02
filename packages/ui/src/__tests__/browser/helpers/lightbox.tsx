@@ -5,6 +5,7 @@ import {
 	LightboxTrigger,
 } from '../../../components/lightbox'
 import { ReducedMotionContext } from '../../../primitives/motion/context'
+import { createFixedStore } from '../../../utilities/emitter'
 import { present } from '../../helpers'
 
 /** The size of a photo, in px. */
@@ -51,7 +52,7 @@ export function Gallery({
 	thumbnails?: LightboxProps['thumbnails']
 }) {
 	return (
-		<ReducedMotionContext value={reduced}>
+		<ReducedMotionContext value={createFixedStore(reduced)}>
 			<Lightbox photos={photos} thumbnails={thumbnails}>
 				<div className="flex flex-wrap gap-2">
 					{photos.map((photo, index) => (

@@ -18,6 +18,7 @@ import { Select, SelectOption } from '../../components/select'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
 import { DensityProvider } from '../../providers/density'
 import { k as heading } from '../../recipes/kata/heading'
+import { createFixedStore } from '../../utilities/emitter'
 import { bySlot, fireEvent, renderUI, screen, waitFor } from '../helpers'
 
 describe('Dialog', () => {
@@ -225,7 +226,7 @@ describe('Dialog', () => {
 
 	it('renders with the glass surface while the Surfaces setting is glass', () => {
 		renderUI(
-			<GlassSurfacesContext value>
+			<GlassSurfacesContext value={createFixedStore(true)}>
 				<Dialog open onOpenChange={() => {}}>
 					<DialogPanel>Glassy</DialogPanel>
 				</Dialog>
@@ -264,7 +265,7 @@ describe('Dialog', () => {
 
 	it('marks the glass panel as the group the item wash keys on', () => {
 		renderUI(
-			<GlassSurfacesContext value>
+			<GlassSurfacesContext value={createFixedStore(true)}>
 				<Dialog open onOpenChange={() => {}}>
 					<DialogPanel>Glassy</DialogPanel>
 				</Dialog>

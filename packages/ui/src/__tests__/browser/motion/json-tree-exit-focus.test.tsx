@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { JsonTree } from '../../../components/json-tree'
 import { ReducedMotionContext } from '../../../primitives/motion/context'
+import { createFixedStore } from '../../../utilities/emitter'
 import { present, renderUI, waitFor } from '../../helpers'
 import { EXIT_MOTION_CASES, getGroup, pressKey } from '../helpers/exit'
 
@@ -39,7 +40,7 @@ describe('JsonTree exiting group (real Motion)', () => {
 		'moves focus past the rows of a closing group under $name',
 		async ({ reduced }) => {
 			const { container } = renderUI(
-				<ReducedMotionContext value={reduced}>
+				<ReducedMotionContext value={createFixedStore(reduced)}>
 					<JsonTree data={data} defaultExpandDepth={2} />
 				</ReducedMotionContext>,
 			)

@@ -4,6 +4,7 @@ import { Card } from '../../components/card'
 import { Drawer, DrawerPanel } from '../../components/drawer'
 import { Grid, type GridColumn } from '../../modules/grid'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
+import { createFixedStore } from '../../utilities/emitter'
 import { frames, renderUI } from '../helpers'
 
 /**
@@ -96,7 +97,7 @@ describe('grid sticky fill (real browser)', () => {
 		})
 
 		renderUI(
-			<GlassSurfacesContext value>
+			<GlassSurfacesContext value={createFixedStore(true)}>
 				<Drawer open onOpenChange={() => {}}>
 					<DrawerPanel aria-label="Panel">{grid()}</DrawerPanel>
 				</Drawer>

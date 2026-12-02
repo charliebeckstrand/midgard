@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
-import { noopSubscribe } from '../../utilities/noop'
+import { createFixedStore, type ReadableStore } from '../../utilities/emitter'
 
 /**
  * A DOM node to teleport portaled UI into, or `null` to defer to each
@@ -11,30 +11,11 @@ import { noopSubscribe } from '../../utilities/noop'
 export type PortalContainer = HTMLElement | null
 
 /**
- * A {@link PortalContainer} that a reader can follow. The store keeps one
- * identity while its container changes, so a new container renders only the
- * readers of the container, and not each consumer of the context.
+ * A {@link PortalContainer} that a reader can follow ({@link ReadableStore}).
  *
  * @internal
  */
-export type PortalContainerStore = {
-	/** The current container. */
-	get: () => PortalContainer
-	/** Calls `listener` when the container changes, and gives the unsubscribe. */
-	subscribe: (listener: () => void) => () => void
-}
-
-/**
- * A store that always holds `container`.
- *
- * @param container - The container of the store.
- * @returns A store whose container does not change.
- *
- * @internal
- */
-export function createPortalContainerStore(container: PortalContainer): PortalContainerStore {
-	return { get: () => container, subscribe: noopSubscribe }
-}
+export type PortalContainerStore = ReadableStore<PortalContainer>
 
 /**
  * Portal container context: the store of the default node that library portals
@@ -49,7 +30,7 @@ export function createPortalContainerStore(container: PortalContainer): PortalCo
  * @internal
  */
 export const [PortalContext, usePortalContext] = createContext<PortalContainerStore>('Portal', {
-	default: createPortalContainerStore(null),
+	default: createFixedStore<PortalContainer>(null),
 })
 
 /**

@@ -8,9 +8,8 @@ import { useDensityRoot } from './use-density-root'
  * Resolves the density step of a client component. It is the explicit step,
  * else the step of the nearest density scope, else the step on the root
  * element.
- * The root step is `md` on the server, and the step on the root in the
- * hydration render (see `useDensityRoot`). Thus a reader that puts the result
- * in the markup waits on `useHydrated`.
+ * The root step is `md` on the server and in the hydration render (see
+ * `useDensityRoot`).
  *
  * Use the result only to compare or to key, or to give a scope to a
  * descendant. For a value at the step, read the ramp with `rampValue`, or

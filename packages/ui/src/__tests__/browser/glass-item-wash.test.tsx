@@ -3,6 +3,7 @@ import { userEvent } from 'vitest/browser'
 import { CommandPalette, CommandPaletteItem } from '../../components/command-palette'
 import { Menu, MenuContent, MenuItem } from '../../components/menu'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
+import { createFixedStore } from '../../utilities/emitter'
 import { getSlot, noop, renderUI, screen } from '../helpers'
 
 /**
@@ -56,7 +57,7 @@ describe('Glass item wash (real browser)', () => {
 	 */
 	function paletteRow(glass: boolean): HTMLElement {
 		renderUI(
-			<GlassSurfacesContext value={glass}>
+			<GlassSurfacesContext value={createFixedStore(glass)}>
 				<CommandPalette open onOpenChange={noop}>
 					<CommandPaletteItem>Alpha</CommandPaletteItem>
 				</CommandPalette>

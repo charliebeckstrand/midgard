@@ -1,4 +1,3 @@
-import { useHydrated } from 'ui/hooks'
 import { type MessageDescriptor, useIntl } from 'ui/primitives/intl'
 import { motionModes, sidebarModes, themeModes, useAppearance } from 'ui/providers/appearance'
 import { densityLevels } from 'ui/providers/density'
@@ -6,19 +5,10 @@ import { Text } from 'ui/text'
 
 type Option<T> = { message: MessageDescriptor; value: T }
 
-/** The choices of the server render: the fallback of each choice. */
-const DEFAULTS = { theme: 'system', density: 'snug', motion: 'system', sidebar: 'locked' } as const
-
 export default function CurrentAppearance() {
 	const intl = useIntl()
 
-	const appearance = useAppearance()
-
-	// The text is markup, so the server render and the hydration render show
-	// the defaults, and the render after hydration shows the stored choices.
-	const hydrated = useHydrated()
-
-	const { theme, density, motion, sidebar } = hydrated ? appearance : DEFAULTS
+	const { theme, density, motion, sidebar } = useAppearance()
 
 	// The name of a mode in the language of the reader.
 	const getLabel = <T,>(options: Option<T>[], value: T) => {

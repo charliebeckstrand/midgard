@@ -22,11 +22,11 @@ import {
 } from '../../primitives/link/context'
 import { prefetchMotionFeatures } from '../../primitives/motion/motion-features'
 import {
-	createPortalContainerStore,
 	type PortalContainer,
 	PortalContext,
 	usePortalContext,
 } from '../../primitives/portal/context'
+import { createFixedStore } from '../../utilities/emitter'
 
 /** Props for {@link UIProvider}: the optional framework `link` component, default `portalContainer`, current `pathname`, `toast` setup, and replacement `icons`, plus `children`. */
 export type UIProviderProps = {
@@ -147,7 +147,7 @@ export function UIProvider({
 	// A store for each container, so a render with the same container keeps the
 	// value of the context.
 	const portalValue = useMemo(
-		() => (portalContainer == null ? outerPortal : createPortalContainerStore(portalContainer)),
+		() => (portalContainer == null ? outerPortal : createFixedStore(portalContainer)),
 		[portalContainer, outerPortal],
 	)
 

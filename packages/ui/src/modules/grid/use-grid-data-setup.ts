@@ -3,6 +3,7 @@
 import { useComposedRefs } from 'motion/react'
 import { type RefCallback, useRef } from 'react'
 import { useDevWarning } from '../../hooks/use-dev-warning'
+import { useDensityScope } from '../../primitives/density/context'
 import { useDensityStep } from '../../primitives/density/use-density-step'
 import { useIntl } from '../../primitives/intl/context'
 import { assertProps } from './engine/grid-data/guards'
@@ -82,15 +83,16 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 	// So the server markup is right at the first paint.
 	const density = condensed ? 'sm' : size
 
-	// Read here, above the scope of the table, so it is the density *surrounding*
-	// the grid: what an overlay the grid spawns renders at (see
-	// `GridOverlayDensity`).
-	const overlayDensity = useDensityStep()
+	// Read here, above the scope of the table, so it is the density scope
+	// *surrounding* the grid: what an overlay the grid spawns renders at (see
+	// `GridOverlayDensity`). It is the scope, not the step, so it comes from the
+	// markup and does not change after hydration.
+	const overlayScope = useDensityScope()
 
 	// The step as a JS value, for the work after mount that needs a number: the
 	// virtualizer's row estimate and the autosizer's refit key. With no scope of
 	// its own, the table takes the step around the grid.
-	const step = density ?? overlayDensity
+	const step = useDensityStep(density)
 
 	// Sticky header pins the header row while the body scrolls (forcing a scroll
 	// wrapper); resolved from the `header` config's `position`.
@@ -239,7 +241,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 
 	return {
 		density,
-		overlayDensity,
+		overlayScope,
 		step,
 		stickyHeader,
 		wrapperRef,

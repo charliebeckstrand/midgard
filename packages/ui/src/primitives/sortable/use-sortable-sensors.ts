@@ -13,12 +13,12 @@ import {
 	useSensors,
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
-import { type PointerEvent as ReactPointerEvent, use, useMemo } from 'react'
+import { type PointerEvent as ReactPointerEvent, useMemo } from 'react'
 import { claimEscape } from '../../utilities/dismiss-layers'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { matchesMediaQuery, REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { isPrimaryPress } from '../../utilities/primary-press'
-import { ReducedMotionContext } from '../motion/context'
+import { useReducedMotionSetting } from '../motion/context'
 
 /**
  * Changes the props of a sensor so that the sensor claims Escape while its
@@ -182,7 +182,7 @@ export function useSortableSensors({
 }: SortableSensorsOptions = {}) {
 	const pointer = useSensor(PrimaryPointerSensor, POINTER_ACTIVATION)
 
-	const reducedMotion = use(ReducedMotionContext)
+	const reducedMotion = useReducedMotionSetting()
 
 	// Memoized for the same reason as `POINTER_ACTIVATION`: a fresh literal misses the `useSensor` memo.
 	const keyboardOptions = useMemo<LayeredKeyboardOptions>(

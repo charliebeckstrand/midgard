@@ -18,6 +18,7 @@ import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
 import { VirtualItemSourceContext } from '../../primitives/virtual/context'
 import { LocaleProvider } from '../../providers/locale'
+import { createFixedStore } from '../../utilities/emitter'
 import { NO_HOVER_QUERY } from '../../utilities/media-query'
 import {
 	act,
@@ -1627,7 +1628,7 @@ describe('CommandPalette uncontrolled mode', () => {
 describe('CommandPalette glass', () => {
 	it('takes the glass surface while the Surfaces setting is glass', () => {
 		renderUI(
-			<GlassSurfacesContext value>
+			<GlassSurfacesContext value={createFixedStore(true)}>
 				<CommandPalette open>
 					<div>Items</div>
 				</CommandPalette>
