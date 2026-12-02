@@ -53,20 +53,26 @@ const PAGE_SIZE = 5
 type LegendCap = number | 'height'
 
 /**
- * The widest that the side panel of a pie gets: `16rem`, 40% of the chart,
- * and the width that leaves the plot the spark width (`SPARK_WIDTH`, 160px)
- * and the gap of the row (8px). A narrower plot would strip to a sparkline,
- * which drops the legend, and the plot would then widen and frame again: a
- * loop with no end. The cap is a function of the container alone.
- * {@link panelMaxWidth} reads the same values.
+ * The widths that cap the side panel of a pie. A name gets no wider than
+ * `16rem` or 40% of the chart. The share after it holds its own room, so a
+ * share does not take the width of a name. The panel leaves the plot the spark
+ * width (`SPARK_WIDTH`, 160px) and the gap of the row (8px). A narrower plot
+ * would strip to a sparkline, which drops the legend, and the plot would then
+ * widen and frame again: a loop with no end. Each cap is a function of the
+ * container alone. {@link panelMaxWidth} reads the same values.
  */
 const PANEL_MAX = { rem: 16, share: 0.4, plotRoom: 168 } as const
 
 /** The CSS `max-width` of the side panel of a pie ({@link PANEL_MAX}). */
-const PANEL_MAX_WIDTH = `min(${PANEL_MAX.rem}rem, ${PANEL_MAX.share * 100}cqw, calc(100cqw - ${PANEL_MAX.plotRoom}px))`
+const PANEL_MAX_WIDTH = `calc(100cqw - ${PANEL_MAX.plotRoom}px)`
+
+/** The CSS `max-width` of a name in the side panel of a pie ({@link PANEL_MAX}). */
+const NAME_MAX_WIDTH = `max-w-[min(${PANEL_MAX.rem}rem,${PANEL_MAX.share * 100}cqw)]`
 
 /**
- * The width in px that {@link PANEL_MAX_WIDTH} gives a chart of `chartWidth`.
+ * The width in px that two columns of switches can take in the side panel of
+ * a chart of `chartWidth`: the cap of a name, and no more than
+ * {@link PANEL_MAX_WIDTH} gives.
  *
  * @internal
  */
@@ -374,7 +380,7 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 			// A panel entry stretches to the column, and the name takes the room that
 			// the readout leaves. The names thus share one start edge and the
 			// readouts one end edge. A long name truncates, and the readout stays.
-			labelClassName={cn(panel && 'flex-1')}
+			labelClassName={cn(panel && ['flex-1', NAME_MAX_WIDTH])}
 			revealPlacement={revealPlacement}
 			keys={<ChartSwatch {...item} active={texture} />}
 			detail={item.detail && <ChartLegendDetail text={item.detail} room={detailRoom} />}

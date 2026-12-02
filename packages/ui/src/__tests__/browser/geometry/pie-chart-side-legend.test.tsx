@@ -9,8 +9,8 @@ import { PIXEL } from '../../helpers/geometry/tolerance'
 /**
  * The side legend of a pie stays beside the plot at each width, also in a
  * container under `@sm`, where the side legend of a cartesian chart stacks. It
- * takes the width of its widest switch, up to `min(16rem, 40cqw)`, and adds no
- * height: the plot sets the height of the row, and the switches that do not fit
+ * takes the width of its widest switch, with a name up to `min(16rem, 40cqw)`,
+ * and adds no height: the plot sets the height of the row, and the switches that do not fit
  * fold into a `+N` chip. These are computed-layout facts that jsdom can't
  * resolve.
  */
@@ -106,8 +106,6 @@ describe('pie chart side legend (real browser)', () => {
 
 		await waitFor(() => expect(plot.getBoundingClientRect().width).toBeGreaterThan(0))
 
-		expect(panel.getBoundingClientRect().width).toBeLessThanOrEqual(120 + PIXEL)
-
 		// A left legend sits on the left of the plot.
 		expect(panel.getBoundingClientRect().right).toBeLessThanOrEqual(
 			plot.getBoundingClientRect().left + PIXEL,
@@ -117,6 +115,10 @@ describe('pie chart side legend (real browser)', () => {
 			allBySlot(container, 'chart-legend-item').at(-1)?.querySelector('.truncate'),
 			'the label of the long entry',
 		)
+
+		// The name is no wider than 40% of the 300px container. The share after it
+		// holds its own room.
+		expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(120 + PIXEL)
 
 		expect(label.scrollWidth).toBeGreaterThan(label.clientWidth)
 	})
