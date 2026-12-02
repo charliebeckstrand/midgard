@@ -13,6 +13,7 @@ import { BubbleChart } from '../../modules/chart/bubble-chart'
 import { ComboChart } from '../../modules/chart/combo-chart'
 import { DonutChart } from '../../modules/chart/donut-chart'
 import { MAX_PREPAINT_DISCS } from '../../modules/chart/engine/chart-prepaint/scatter'
+import { HeatmapChart, type HeatmapChartSeries } from '../../modules/chart/heatmap-chart'
 import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
@@ -176,6 +177,43 @@ const CALLOUT = (
 	/>
 )
 
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/** A week of hours with no Sunday: 24 columns and 6 rows, so the grid takes a ratio of 4. */
+const HOURS = DAYS.flatMap((day, row) =>
+	Array.from({ length: 24 }, (_, hour) => ({
+		day,
+		hour: String(hour),
+		// One cell has no datum, so the grid draws the no-data fill too.
+		orders: row === 2 && hour === 5 ? null : ((row * 7 + hour * 3) % 11) * 10,
+	})),
+)
+
+const HEAT_SERIES: [HeatmapChartSeries<(typeof HOURS)[number]>] = [
+	{
+		xKey: 'hour' as const,
+		yKey: 'day' as const,
+		colorKey: 'orders' as const,
+		colorRange: ['oklch(0.962 0.044 156.743)', 'oklch(0.527 0.154 150.069)'],
+	},
+]
+
+/** The ratio of the plot of each heatmap: 24 columns over 6 rows. */
+const HEATMAP_RATIO = 4
+
+/**
+ * The heatmaps. The side rail narrows the plot from the `@sm` width of the
+ * chart, and a bottom rail does not. The spark tier reads the width of the
+ * chart, so the narrow case draws the spark side.
+ */
+const HEATMAPS: Record<string, ReactElement> = {
+	heatmap: <HeatmapChart aria-label="Heat" data={HOURS} series={HEAT_SERIES} />,
+	'heatmap with a bottom rail': (
+		<HeatmapChart aria-label="Heat" data={HOURS} series={HEAT_SERIES} legend="bottom" />
+	),
+	'animated heatmap': <HeatmapChart aria-label="Heat" data={HOURS} series={HEAT_SERIES} animate />,
+}
+
 /** The points of a scatter: two measures and a size, spread over both axes. */
 const POINTS = Array.from({ length: 24 }, (_, index) => ({
 	x: 2 + index * 3.7,
@@ -280,13 +318,25 @@ function difference(a: ImageData, b: ImageData): number {
  * The plot of `chart` at `width` px in the server markup, and again after the
  * hydration has measured it and drawn the measured SVG in place of the
  * prepaint.
+ *
+ * @param ratio - The ratio of a plot that a side rail narrows. The text of the
+ * rail sets its width in the fonts of the machine, so the container widens
+ * until the plot and its height are whole px, as the measure rounds them.
  */
-async function drawings(chart: ReactElement, width: number, signal: AbortSignal) {
+async function drawings(chart: ReactElement, width: number, signal: AbortSignal, ratio?: number) {
 	const container = attach(serverMarkup(chart))
 
 	container.style.width = `${width}px`
 
 	const plot = getSlot(container, 'chart-plot')
+
+	if (ratio !== undefined) {
+		const plotWidth = plot.getBoundingClientRect().width
+
+		const whole = Math.ceil(plotWidth / ratio) * ratio
+
+		container.style.width = `${width + whole - plotWidth}px`
+	}
 
 	expect(plot.querySelector('[data-slot=chart-prepaint]')).not.toBeNull()
 
@@ -308,8 +358,11 @@ async function drawings(chart: ReactElement, width: number, signal: AbortSignal)
 	return { before, after: await screenshotPixels(plot) }
 }
 
+/** A case of a chart, at a width, with the ratio of a plot that a side rail narrows. */
+type ChartCase = { name: string; chart: ReactElement; width: number; ratio?: number }
+
 describe('chart prepaint (real browser)', () => {
-	it.for([
+	it.for<ChartCase>([
 		...Object.entries({ ...CHARTS, ...POINT_CHARTS }).flatMap(([name, chart]) =>
 			WIDTHS.map((width) => ({ name, chart, width })),
 		),
@@ -320,10 +373,13 @@ describe('chart prepaint (real browser)', () => {
 		// axis chrome, a pad keeps the floor off the value range, and the spark
 		// tier waits for the measure.
 		...WIDTHS.slice(1).map((width) => ({ name: 'filled', chart: FILLED, width })),
+		...Object.entries(HEATMAPS).flatMap(([name, chart]) =>
+			WIDTHS.map((width) => ({ name, chart, width, ratio: HEATMAP_RATIO })),
+		),
 	])(
 		'draws the $name chart at $width px as the measure does',
-		async ({ chart, width }, { signal }) => {
-			const { before, after } = await drawings(chart, width, signal)
+		async ({ chart, width, ratio }, { signal }) => {
+			const { before, after } = await drawings(chart, width, signal, ratio)
 
 			expect(difference(before, after)).toBeLessThan(CHANGED_SHARE)
 

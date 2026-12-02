@@ -1,7 +1,13 @@
 'use client'
 
-import { type RefObject, useCallback, useMemo } from 'react'
-import { type FrameSizing, type PlotFrameRef, usePlotFrame } from '../../../hooks/use-plot-frame'
+import { type RefObject, useCallback, useMemo, useState } from 'react'
+import { useHydrated } from '../../../hooks/use-hydrated'
+import {
+	type FrameSizing,
+	type PlotFrameRef,
+	resolveFrameSizing,
+	usePlotFrame,
+} from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
 import { clamp } from '../../../utilities/clamp'
@@ -14,24 +20,27 @@ import {
 import { readoutFormat } from '../../../utilities/format-number'
 import { once } from '../../../utilities/once'
 import type { ChartAxisTick } from '../engine/chart-axes/axis'
-import {
-	BAND_LABEL_HEIGHT,
-	GUTTER_GAP,
-	GUTTER_LABEL_ROOM,
-	LABEL_CHAR_WIDTH,
-	TICK_CHAR_WIDTH,
-} from '../engine/chart-constants'
+import { GUTTER_LABEL_ROOM, LABEL_CHAR_WIDTH } from '../engine/chart-constants'
 import {
 	type ChartAspectRatio,
 	chartAspectRatio,
 	chartFrameSizing,
 } from '../engine/chart-frame/sizing'
-import { cellAt, type HeatmapCell, heatmapCells } from '../engine/chart-geometry/heatmap'
-import { buildBandTicks, plotRect, thinned } from '../engine/chart-layout'
+import {
+	cellAt,
+	type HeatmapCell,
+	heatmapCells,
+	heatmapPlane,
+	heatmapTicks,
+} from '../engine/chart-geometry/heatmap'
 import type { PlotRect } from '../engine/chart-orientation'
-import { type BandScale, bandScale } from '../engine/chart-scale'
+import type { PrepaintSource } from '../engine/chart-prepaint/engine'
+import { type HeatmapContent, heatmapScenes } from '../engine/chart-prepaint/heatmap'
+import type { ScenePart } from '../engine/chart-prepaint/prepaint'
+import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
+import type { BandScale } from '../engine/chart-scale'
 import { readoutCell, readoutRow } from '../engine/chart-series'
-import { TICK_TEXT_STYLE } from '../engine/chart-text-width'
+import { type TextWidth, TICK_TEXT_STYLE } from '../engine/chart-text-width'
 import { COMPACT_WIDTH, chartPolicy, findSparkWidth, SPARK_HEIGHT } from '../engine/chart-tier'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartReadout, ChartReadoutSource } from '../engine/types'
@@ -67,41 +76,8 @@ function gridRatio(cols: number, rows: number): ChartAspectRatio {
 	return cols > 0 && rows > 0 ? clamp(cols / rows, MIN_GRID_RATIO, MAX_GRID_RATIO) : '16/9'
 }
 
-/**
- * The x (column) and y (row) band-axis tick labels, thinned to fit their axes.
- * `fitRow` gives each row label as it draws, cut to the gutter.
- *
- * @internal
- */
-function heatmapTicks(
-	matrix: HeatmapMatrix,
-	xBand: BandScale,
-	yBand: BandScale,
-	plot: PlotRect,
-	fitRow: (label: string) => string,
-): { x: ChartAxisTick[]; y: ChartAxisTick[] } {
-	const widestCol = matrix.columns.reduce((widest, label) => Math.max(widest, label.length), 0)
-
-	// The columns thin as a cartesian band axis does, each slot as wide as the
-	// widest column label.
-	const x = buildBandTicks(
-		matrix.columns,
-		xBand,
-		plot.width,
-		widestCol * TICK_CHAR_WIDTH + GUTTER_GAP,
-		false,
-	)
-
-	// Keyed by the row index, not the band center `at`, which collapses onto one
-	// coordinate at zero height; the index is the row's stable identity.
-	const y = thinned(matrix.rows.length, plot.height, BAND_LABEL_HEIGHT).map((index) => ({
-		at: yBand.center(index),
-		label: fitRow(matrix.rows[index] ?? ''),
-		key: index,
-	}))
-
-	return { x, y }
-}
+/** The ticks of a heatmap with no axis. @internal */
+const NO_TICKS: { x: ChartAxisTick[]; y: ChartAxisTick[] } = { x: [], y: [] }
 
 /**
  * The visually-hidden data table's readout: one value per cell, with the
@@ -210,6 +186,61 @@ export type HeatmapChartModel = {
 	focus: ChartFocusTargets
 	/** Maps a frame point to the row-major index of its cell, or `null` off the grid. */
 	resolveCell: (x: number, y: number) => number | null
+	/**
+	 * The scene at each size of each side of the spark width, for the drawing
+	 * before the box is measured ({@link HeatmapSides}). It is `null` once the
+	 * box is measured ({@link usePrepaint}), for a chart that mounts after
+	 * hydration, and where the box does not follow its width.
+	 */
+	prepaint: HeatmapSides | null
+	/**
+	 * Whether the mount drew a prepaint. The prepaint drew the cells at rest, so
+	 * the measured cells mount at rest too, and play no reveal.
+	 */
+	painted: boolean
+}
+
+/**
+ * The prepaint scene of each side of the spark width. The tier reads the box
+ * of the chart, and a side rail narrows the plot. Thus a framed plot can be
+ * narrower than a spark plot, and a query on the plot cannot tell the two
+ * apart. The frame shows one side by the width of the chart.
+ *
+ * @internal
+ */
+export type HeatmapSides = {
+	sparkWidth: number
+	/** The scene of each layer of the framed side ({@link heatmapScenes}). */
+	framed: PrepaintSource<ScenePart>[]
+	/** The scene of each layer of the spark side. */
+	spark: PrepaintSource<ScenePart>[]
+}
+
+/**
+ * The prepaint scenes of a heatmap: the plane at each size of the plot, with
+ * the axes on the framed side and with none on the spark side.
+ *
+ * @internal
+ */
+function heatmapSides(
+	content: HeatmapContent & { rowWidth: TextWidth },
+	sizing: FrameSizing,
+	sparkWidth: number,
+): HeatmapSides {
+	const heightAt = (width: number) => resolveFrameSizing(sizing, width, 0).height
+
+	const side = (spark: boolean) =>
+		heatmapScenes(
+			{
+				heightAt,
+				planeAt: (width, height) =>
+					heatmapPlane(content.grid, content.rowWidth, { width, height, spark }),
+			},
+			content,
+			!spark,
+		)
+
+	return { sparkWidth, framed: side(false), spark: side(true) }
 }
 
 /**
@@ -326,22 +357,14 @@ export function useHeatmapChart<T>(
 	)
 
 	// Memoized so their identity holds across a re-render with unchanged data;
-	// otherwise a fresh `xBand`/`yBand` every render defeats the `cells`/`cellBins`/
-	// `fills` memos below, which key off them.
-	const plot = useMemo(
-		() => plotRect(frameWidth, frameHeight, !spark, matrix.rows, rowText.width),
-		[frameWidth, frameHeight, matrix.rows, spark, rowText.width],
+	// otherwise a fresh plane every render defeats the `cells`/`cellBins`/`fills`
+	// memos below, which key off it.
+	const plane = useMemo(
+		() => heatmapPlane(matrix, rowText.width, { width: frameWidth, height: frameHeight, spark }),
+		[matrix, rowText.width, frameWidth, frameHeight, spark],
 	)
 
-	const xBand = useMemo(
-		() => bandScale({ count: cols, range: [plot.x, plot.x + plot.width], padding: 0 }),
-		[cols, plot],
-	)
-
-	const yBand = useMemo(
-		() => bandScale({ count: rows, range: [plot.y, plot.y + plot.height], padding: 0 }),
-		[rows, plot],
-	)
+	const { plot, xBand, yBand } = plane
 
 	const cells = useMemo(() => heatmapCells(matrix.values, xBand, yBand), [matrix, xBand, yBand])
 
@@ -375,12 +398,37 @@ export function useHeatmapChart<T>(
 		[cols, rows, matrix, format, colorName],
 	)
 
+	// A chart that mounts after hydration measures before its first paint, so it
+	// lays out no prepaint. A box that fills its parent does not follow its width,
+	// and a box with no spark width waits for the measure, so they take no
+	// prepaint. No memo: the scenes hold only closures, and the frame runs the
+	// step search once for the mount.
+	const hydrated = useHydrated()
+
+	const prepaints = !hydrated && !fill && sparkWidth !== undefined
+
+	const prepainted = usePrepaint(frameWidth, prepaints)
+
+	// Whether the mount took a prepaint, which drew the cells at rest. It holds
+	// for the mount, past the end of the prepaint.
+	const [painted] = useState(prepaints)
+
+	const prepaint =
+		prepainted && sparkWidth !== undefined
+			? heatmapSides(
+					{ grid: matrix, rowWidth: rowText.width, fitRow: rowText.fit, fills },
+					sizing,
+					sparkWidth,
+				)
+			: null
+
 	const focus = useMemo(() => heatmapFocus(cols, rows, xBand, yBand), [cols, rows, xBand, yBand])
 
-	// A parent render thins no tick and cuts no row label again.
+	// A parent render thins no tick and cuts no row label again. A spark box
+	// draws no axis, so it has no ticks.
 	const ticks = useMemo(
-		() => heatmapTicks(matrix, xBand, yBand, plot, rowText.fit),
-		[matrix, xBand, yBand, plot, rowText.fit],
+		() => (spark ? NO_TICKS : heatmapTicks(matrix, plane, rowText.fit)),
+		[spark, matrix, plane, rowText.fit],
 	)
 
 	// The pointer resolves to its cell through the band arithmetic, so a reader
@@ -422,5 +470,7 @@ export function useHeatmapChart<T>(
 		format,
 		focus,
 		resolveCell,
+		prepaint,
+		painted,
 	}
 }

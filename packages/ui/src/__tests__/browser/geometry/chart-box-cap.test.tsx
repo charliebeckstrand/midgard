@@ -10,7 +10,8 @@ import { getSlot, present, renderUI } from '../../helpers'
  * A ratio or a content fit gives a chart its preferred height from its width. A
  * parent of definite height caps that height: the chart stays in the box, and
  * the drawing takes the capped height. A taller parent and a parent of auto
- * height leave the preferred height. The cap is a computed-layout claim (flex
+ * height leave the preferred height, unless the caller grows the chart in a
+ * flex column. The cap is a computed-layout claim (flex
  * shrink and CSS `aspect-ratio`) that jsdom can't measure, so it rides the real
  * browser.
  */
@@ -133,6 +134,113 @@ describe('chart height cap (real browser)', () => {
 			expect(root.getBoundingClientRect().height).toBeNear(natural, PIXEL)
 		})
 	}
+
+	it('fills a taller column when the chart grows in it (flex-1)', async () => {
+		const chart = () => (
+			<BarChart aria-label="Revenue" data={MONTHS} series={REVENUE} className="flex-1" />
+		)
+
+		const natural = await preferred(chart())
+
+		const height = Math.round(natural * 2)
+
+		const { container } = renderUI(
+			<div
+				data-testid="column"
+				style={{ display: 'flex', flexDirection: 'column', width: 600, height }}
+			>
+				{chart()}
+			</div>,
+		)
+
+		const column = present(container.querySelector<HTMLElement>('[data-testid="column"]'), 'column')
+
+		const root = getSlot(column, 'chart')
+
+		// The drawing takes the room that the root grows into, not only the ratio.
+		await expect.poll(() => drawingHeight(root)).toBeGreaterThan(natural + PIXEL)
+
+		expect(root.getBoundingClientRect().height).toBeNear(height, PIXEL)
+
+		expect(column.scrollHeight).toBeLessThanOrEqual(column.clientHeight + PIXEL)
+	})
+
+	it('keeps the preference of a chart that grows in a column of auto height', async () => {
+		const chart = () => (
+			<BarChart aria-label="Revenue" data={MONTHS} series={REVENUE} className="flex-1" />
+		)
+
+		const natural = await preferred(chart())
+
+		const { container } = renderUI(
+			<div data-testid="column" style={{ display: 'flex', flexDirection: 'column', width: 600 }}>
+				{chart()}
+			</div>,
+		)
+
+		const root = getSlot(
+			present(container.querySelector<HTMLElement>('[data-testid="column"]'), 'column'),
+			'chart',
+		)
+
+		await drawingHeight(root)
+
+		expect(root.getBoundingClientRect().height).toBeNear(natural, PIXEL)
+	})
+
+	it('keeps the preference of a chart beside a taller cell of a grid', async () => {
+		const chart = () => <BarChart aria-label="Revenue" data={MONTHS} series={REVENUE} />
+
+		const natural = await preferred(chart())
+
+		const { container } = renderUI(
+			<div data-testid="row" style={{ display: 'grid', gridTemplateColumns: '600px 100px' }}>
+				{chart()}
+				<div style={{ height: Math.round(natural * 2) }} />
+			</div>,
+		)
+
+		const root = getSlot(
+			present(container.querySelector<HTMLElement>('[data-testid="row"]'), 'row'),
+			'chart',
+		)
+
+		await drawingHeight(root)
+
+		// The taller cell does not stretch the chart, so the drawing keeps the ratio.
+		expect(root.getBoundingClientRect().height).toBeNear(natural, PIXEL)
+	})
+
+	it('keeps a chart centered beside a taller item of a flex row', async () => {
+		const chart = () => (
+			<BarChart aria-label="Revenue" data={MONTHS} series={REVENUE} className="w-[600px]" />
+		)
+
+		const natural = await preferred(chart())
+
+		const tall = Math.round(natural * 2)
+
+		const { container } = renderUI(
+			<div data-testid="row" style={{ display: 'flex', alignItems: 'center', width: 700 }}>
+				{chart()}
+				<div style={{ width: 100, height: tall }} />
+			</div>,
+		)
+
+		const row = present(container.querySelector<HTMLElement>('[data-testid="row"]'), 'row')
+
+		const root = getSlot(row, 'chart')
+
+		await drawingHeight(root)
+
+		const box = root.getBoundingClientRect()
+
+		const rowBox = row.getBoundingClientRect()
+
+		expect(box.height).toBeNear(natural, PIXEL)
+
+		expect(box.top + box.height / 2).toBeNear(rowBox.top + rowBox.height / 2, PIXEL)
+	})
 
 	it('keeps the preference of each chart in a flex column that scrolls', async () => {
 		const chart = () => <BarChart aria-label="Revenue" data={MONTHS} series={REVENUE} />

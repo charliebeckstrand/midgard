@@ -7,8 +7,8 @@ import { activity, greens } from '../data.ts'
 export default function Activity() {
 	const { formatNumber } = useIntl()
 
-	// The text of a time waits for hydration (`useDateFormat`). The chart draws
-	// its columns after it measures its width, after hydration.
+	// The text of a time waits for hydration (`useDateFormat`). Until then, each
+	// column shows its hour as a number.
 	const hourFormat = useDateFormat({ hour: 'numeric' })
 
 	// The data holds each hour as a number. The column shows it in the form of the reader.

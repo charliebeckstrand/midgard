@@ -4,6 +4,7 @@ import { type ReactNode, useId, useState } from 'react'
 import { rangeKeys } from '../../../../utilities/range-keys'
 import type { ChartTexture } from '../use-chart-texture'
 import { type BarPart, BarView } from './bar'
+import { type CellPart, CellView } from './cell'
 import { type DiscPart, DiscView } from './disc'
 import { type FittedPart, type PrepaintSource, type PrepaintStep, prepaintSteps } from './engine'
 import { type LinesPart, LinesView } from './lines'
@@ -12,7 +13,7 @@ import { type RulePart, RuleView } from './rule'
 import { type TextPart, TextView } from './text'
 
 /** One part of a prepaint scene, of each kind that {@link ChartPrepaint} draws. @internal */
-export type ScenePart = RulePart | TextPart | BarPart | LinesPart | PointPart | DiscPart
+export type ScenePart = RulePart | TextPart | BarPart | LinesPart | PointPart | DiscPart | CellPart
 
 /** One fitted part of a prepaint scene. @internal */
 type FittedScenePart = FittedPart<ScenePart>
@@ -38,6 +39,7 @@ const PART_VIEWS: {
 	lines: { view: LinesView, placed: true },
 	point: { view: PointView, placed: false },
 	disc: { view: DiscView, placed: false },
+	cell: { view: CellView, placed: false },
 }
 
 /**
