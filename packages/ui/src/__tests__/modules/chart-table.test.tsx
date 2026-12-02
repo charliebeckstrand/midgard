@@ -71,4 +71,27 @@ describe('chart data table server markup', () => {
 			'Jun 10, 2026',
 		)
 	})
+
+	it('leaves a row header of a plain date axis blank on the server and writes it after hydration', () => {
+		// A plain axis whose every value is a date writes them as numeric dates,
+		// and that text waits for hydration too.
+		const { html, container, onRecoverableError, consoleError } = hydrateServerRender(
+			<BarChart
+				aria-label="Visits by day"
+				data={[
+					{ day: '2026-06-10', visits: 100 },
+					{ day: '2026-06-11', visits: 120 },
+				]}
+				series={[{ xKey: 'day', yKey: 'visits', yName: 'Visits' }]}
+			/>,
+		)
+
+		expect(html).toContain('<th scope="row"></th><td>100</td>')
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		expect(consoleError).not.toHaveBeenCalled()
+
+		expect(getSlot(container, 'chart-table').querySelector('tbody th')).toHaveTextContent('06/10')
+	})
 })
