@@ -41,8 +41,8 @@ type ChartFrameSizingInput = {
 	/** The direction of the bars of a cartesian chart, which the band axis reads. */
 	orientation?: ChartOrientation
 	/**
-	 * A side legend stays beside the plot at each width, as the legend of a pie
-	 * does. The figure then carries a live ratio ({@link chartFrameLayout}).
+	 * A side legend and the plot are one group, as the legend and the pie are.
+	 * The figure then carries a live ratio from `@sm` ({@link chartFrameLayout}).
 	 */
 	beside?: boolean
 }

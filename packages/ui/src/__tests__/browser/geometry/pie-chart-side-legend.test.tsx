@@ -7,12 +7,12 @@ import { allBySlot, getSlot, present, renderUI, screen, waitFor } from '../../he
 import { PIXEL } from '../../helpers/geometry/tolerance'
 
 /**
- * The side legend of a pie stays beside the plot at each width, also in a
- * container under `@sm`, where the side legend of a cartesian chart stacks. It
- * takes the width of its widest switch, up to `min(16rem, 40cqw)`, and adds no
- * height: the plot sets the height of the row, and the switches that do not fit
- * fold into a `+N` chip. These are computed-layout facts that jsdom can't
- * resolve.
+ * From `@sm`, the side legend of a pie sits beside the plot. It takes the
+ * width of its widest switch, up to `min(16rem, 40cqw)`, and adds no height:
+ * the plot sets the height of the row, and the switches that do not fit fold
+ * into a `+N` chip. Below `@sm`, the legend is a row under the pie that wraps,
+ * and the chart gets taller, so the pie keeps the full width. These are
+ * computed-layout facts that jsdom can't resolve.
  */
 describe('pie chart side legend (real browser)', () => {
 	beforeAll(() => page.viewport(960, 700))
@@ -29,9 +29,9 @@ describe('pie chart side legend (real browser)', () => {
 		(source, index) => ({ source, visits: 10 + index }),
 	)
 
-	it('sits beside the plot in a container under `@sm`', async () => {
+	it('sits beside the plot from `@sm`', async () => {
 		const { container } = renderUI(
-			<div style={{ width: 300 }}>
+			<div style={{ width: 400 }}>
 				<DonutChart
 					aria-label="Revenue by product"
 					data={PRODUCTS}
@@ -55,22 +55,77 @@ describe('pie chart side legend (real browser)', () => {
 			plot.getBoundingClientRect().right - PIXEL,
 		)
 
-		// The panel is no wider than 40% of the 300px container.
-		expect(panel.getBoundingClientRect().width).toBeLessThanOrEqual(120 + PIXEL)
+		// The panel is no wider than 40% of the 400px container.
+		expect(panel.getBoundingClientRect().width).toBeLessThanOrEqual(160 + PIXEL)
 
 		expect(allBySlot(container, 'chart-legend-item')).toHaveLength(3)
 	})
 
+	it('wraps under a pie of the full width below `@sm`, and the chart gets taller', async () => {
+		const { container } = renderUI(
+			<div style={{ width: 300 }}>
+				<DonutChart
+					aria-label="Traffic by source"
+					data={SOURCES}
+					series={[{ xKey: 'source', yKey: 'visits' }]}
+					legend="right"
+				/>
+			</div>,
+		)
+
+		const body = getSlot(container, 'chart-body')
+
+		const plot = getSlot(container, 'chart-plot')
+
+		const panel = getSlot(container, 'chart-legend-panel')
+
+		const more = await waitFor(() => getSlot(container, 'chart-legend-more'))
+
+		expect(getComputedStyle(body).flexDirection).toBe('column')
+
+		// The pie is a square of the full width, with the legend under it.
+		const box = plot.getBoundingClientRect()
+
+		expect(box.width).toBeNear(300, PIXEL)
+
+		expect(box.height).toBeNear(box.width, PIXEL)
+
+		expect(panel.getBoundingClientRect().top).toBeGreaterThanOrEqual(box.bottom - PIXEL)
+
+		// The figure holds no ratio, so it takes the height of the pie and the row.
+		expect(
+			getSlot(container, 'chart-figure').getBoundingClientRect().bottom,
+		).toBeGreaterThanOrEqual(panel.getBoundingClientRect().bottom - PIXEL)
+
+		// The switches and the chip wrap to two rows, which the chip ends.
+		const shown = allBySlot(panel, 'chart-legend-item')
+
+		const [first] = shown
+
+		expect(first).toBeDefined()
+
+		expect(shown.length).toBeLessThan(SOURCES.length)
+
+		expect(panel.getBoundingClientRect().height).toBeLessThan(
+			3 * (first?.getBoundingClientRect().height ?? 0),
+		)
+
+		expect(more).toHaveTextContent(`+${SOURCES.length - shown.length}`)
+
+		for (const control of [...shown, more])
+			expect(panel).toContainBox(control, { tolerance: PIXEL })
+	})
+
 	it('leaves the plot the spark width, so the legend stays', async () => {
-		// Without the cap, the panel would leave this plot under the spark width.
-		// The plot would then strip to a sparkline and drop the legend, and widen
-		// and frame again, with no end.
+		// At the narrowest width that puts the panel beside it, the plot keeps more
+		// than the spark width. A narrower plot would strip to a sparkline and drop
+		// the legend, and widen and frame again, with no end.
 		const { container } = renderUI(
 			<PieChart
 				aria-label="Revenue by product"
 				data={PRODUCTS}
 				series={SERIES}
-				width={240}
+				width={384}
 				height={160}
 				legend="right"
 			/>,
@@ -87,7 +142,7 @@ describe('pie chart side legend (real browser)', () => {
 
 	it('keeps a long name to the maximum width, and truncates it', async () => {
 		const { container } = renderUI(
-			<div style={{ width: 300 }}>
+			<div style={{ width: 400 }}>
 				<PieChart
 					aria-label="Revenue by product"
 					data={[
@@ -106,7 +161,7 @@ describe('pie chart side legend (real browser)', () => {
 
 		await waitFor(() => expect(plot.getBoundingClientRect().width).toBeGreaterThan(0))
 
-		expect(panel.getBoundingClientRect().width).toBeLessThanOrEqual(120 + PIXEL)
+		expect(panel.getBoundingClientRect().width).toBeLessThanOrEqual(160 + PIXEL)
 
 		// A left legend sits on the left of the plot.
 		expect(panel.getBoundingClientRect().right).toBeLessThanOrEqual(
@@ -218,7 +273,7 @@ describe('pie chart side legend (real browser)', () => {
 
 	it('adds no height, and folds the switches that do not fit into a chip', async () => {
 		const { container } = renderUI(
-			<div style={{ width: 300, height: 100, display: 'flex', flexDirection: 'column' }}>
+			<div style={{ width: 400, height: 100, display: 'flex', flexDirection: 'column' }}>
 				<PieChart
 					aria-label="Traffic by source"
 					data={SOURCES}

@@ -605,28 +605,34 @@ describe('PieChart', () => {
 		// Each entry stretches full width so the column shares one edge, but its
 		// own content stays left-justified: a full-width button would otherwise
 		// center a shorter row's swatch under a longer one's.
-		for (const item of items) expect(item.className).toContain('justify-start')
+		for (const item of items) expect(item.className).toContain('@sm:justify-start')
 
 		const panel = bySlot(container, 'chart-legend') as Element
 
-		// The entries fill a column, then the next, at every viewport.
-		expect(panel.className).toContain('grid-flow-col')
+		// From `@sm`, the entries fill a column, then the next. Below it, they wrap
+		// in a centered row under the pie.
+		expect(panel.className).toContain('@sm:grid-flow-col')
 
-		// The panel always follows the plot in the DOM, and stays beside it at each
-		// width: a left panel reverses the row instead of moving.
+		expect(panel.className).toContain('@max-sm:flex-wrap')
+
+		// The panel always follows the plot in the DOM, and goes beside it from
+		// `@sm`: a left panel reverses the row instead of moving. Below `@sm`, the
+		// body is a column, with the panel under the pie.
 		const plot = bySlot(container, 'chart-plot') as Element
 
 		expect(plot.compareDocumentPosition(panel) & 4).toBeTruthy()
 
 		const body = bySlot(container, 'chart-body') as Element
 
-		expect(body.className).toMatch(/(^| )flex-row( |$)/)
+		expect(body.className).toMatch(/(^| )flex-col( |$)/)
 
-		expect(body.className).not.toContain('@sm:flex-row')
+		expect(body.className).toMatch(/(^| )@sm:flex-row( |$)/)
 
 		const left = renderUI(chart({ legend: 'left' }))
 
-		expect(bySlot(left.container, 'chart-body')?.className).toMatch(/(^| )flex-row-reverse( |$)/)
+		expect(bySlot(left.container, 'chart-body')?.className).toMatch(
+			/(^| )@sm:flex-row-reverse( |$)/,
+		)
 	})
 
 	it('roves the side panel with the vertical arrow keys, matching its column layout', () => {
