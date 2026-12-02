@@ -90,9 +90,11 @@ export function ChartCallouts({
 						k.callout.anchor,
 						seriesGroupClass(selected !== null && !selected.has(callout.row)),
 					),
+					// The anchor sits on a whole pixel, as the prepaint places it, so the
+					// text of the badge snaps to the same pixels before and after the measure.
 					style: {
-						left: callout.x,
-						top: callout.y,
+						left: Math.round(callout.x),
+						top: Math.round(callout.y),
 						translate: `${-100 * alignX}% ${-100 * alignY}%`,
 					},
 				}
