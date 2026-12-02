@@ -67,8 +67,8 @@ const LABELS = [
 	'fifty',
 ]
 
-/** The length of `text` that the DOM draws in `className`, in the font of ui. */
-function drawnLength(text: string, className: string): number {
+/** Reads `node` from a text in `className`, in the font of ui, while the text is in the DOM. */
+function readText<T>(text: string, className: string, read: (node: SVGTextElement) => T): T {
 	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
 
 	const node = document.createElementNS('http://www.w3.org/2000/svg', 'text')
@@ -82,24 +82,41 @@ function drawnLength(text: string, className: string): number {
 	document.body.append(svg)
 
 	try {
-		return node.getComputedTextLength()
+		return read(node)
 	} finally {
 		svg.remove()
 	}
 }
 
-describe('the table of text widths (real browser)', () => {
-	it.each([
-		['tick', TICK_TEXT_STYLE],
-		['callout', CALLOUT_TEXT_STYLE],
-		['reference lead', LEAD_STYLE],
-		['reference tail', TAIL_STYLE],
-	] as const)('gives the length that the DOM draws for a %s label', (_, { className, face }) => {
-		for (const label of LABELS) {
-			const table = textExtent(label, face)?.advance ?? 0
+/** The length of `text` that the DOM draws in `className`, in the font of ui. */
+const drawnLength = (text: string, className: string) =>
+	readText(text, className, (node) => node.getComputedTextLength())
 
-			expect(Math.abs(drawnLength(label, className) - table), label).toBeLessThanOrEqual(ROUNDING)
-		}
+const STYLES = [
+	['tick', TICK_TEXT_STYLE],
+	['callout', CALLOUT_TEXT_STYLE],
+	['reference lead', LEAD_STYLE],
+	['reference tail', TAIL_STYLE],
+] as const
+
+describe('the table of text widths (real browser)', () => {
+	it.each(STYLES)(
+		'gives the length that the DOM draws for a %s label',
+		(_, { className, face }) => {
+			for (const label of LABELS) {
+				const table = textExtent(label, face)?.advance ?? 0
+
+				expect(Math.abs(drawnLength(label, className) - table), label).toBeLessThanOrEqual(ROUNDING)
+			}
+		},
+	)
+
+	// With font hinting, as a Linux screen can set, the browser otherwise
+	// rounds each advance to a whole pixel, and the table does not agree.
+	it.each(STYLES)('draws a %s label at the precision of the font', (_, { className }) => {
+		const rendering = readText('Jan', className, (node) => getComputedStyle(node).textRendering)
+
+		expect(rendering.toLowerCase()).toBe('geometricprecision')
 	})
 })
 
