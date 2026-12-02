@@ -1,0 +1,59 @@
+name: Re-run failed jobs
+
+# A comment that starts with `/rerun-failed` on a pull request re-runs the
+# failed jobs of the head commit of that pull request. A Claude session cannot
+# re-run a job itself: the token of the Claude GitHub app has no write
+# permission on Actions, so the API refuses it with a 403. The session can
+# write a comment, and the job token of this workflow has that permission.
+#
+# A Claude session writes its comments as the owner of the repository, through
+# the Claude GitHub app. Thus the `if` of the job lets only the owner start a
+# run. A comment that the job token writes starts no run.
+on:
+  # zizmor flags `issue_comment` as a dangerous trigger. The job checks out no
+  # code and reads no text of the pull request, and only the owner can start
+  # it. The job token can only re-run jobs and read the pull request.
+  issue_comment: # zizmor: ignore[dangerous-triggers]
+    types: [created]
+
+permissions: {}
+
+jobs:
+  rerun:
+    if: >-
+      github.event.issue.pull_request
+      && github.event.issue.state == 'open'
+      && startsWith(github.event.comment.body, '/rerun-failed')
+      && github.event.comment.author_association == 'OWNER'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      # The newest run of each workflow for the head commit. A run that is
+      # older than the newest run of its workflow is out of date, so the step
+      # does not re-run it.
+      - run: |
+          sha=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
+          runs=$(gh api "repos/$REPO/actions/runs?head_sha=$sha&per_page=100" \
+            --jq '.workflow_runs | group_by(.workflow_id) | map(max_by(.run_number)) | .[] | select(.conclusion == "failure") | .id')
+          if [ -z "$runs" ]; then
+            echo "::notice::No run of the head commit $sha failed."
+            exit 0
+          fi
+          # A refusal for one run does not stop the re-run of the other runs.
+          status=0
+          for run in $runs; do
+            if gh api -X POST "repos/$REPO/actions/runs/$run/rerun-failed-jobs"; then
+              echo "::notice::Re-ran the failed jobs of run $run."
+            else
+              echo "::warning::GitHub refused the re-run of run $run."
+              status=1
+            fi
+          done
+          exit "$status"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
