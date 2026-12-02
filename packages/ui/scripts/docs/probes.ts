@@ -14,7 +14,9 @@
  * the shell gets its fiber before the content does. Effects run only after the
  * commit. On the bench page, the commit came well after the heading, and no
  * request or long task started between the two. A check that needs the effects
- * of the page must wait for a later signal, such as {@link STYLED}.
+ * of the shell must wait for a later signal, such as {@link STYLED}. A check
+ * that needs the effects of the content also waits for
+ * {@link CONTENT_HYDRATED}.
  */
 export const HYDRATED = `Object.keys(document.querySelector('h1') ?? {}).some((key) => key.startsWith('__reactFiber'))`
 
@@ -30,29 +32,43 @@ export const HYDRATED = `Object.keys(document.querySelector('h1') ?? {}).some((k
 export const STYLED = `document.querySelector('link[rel="stylesheet"][data-precedence]')?.sheet != null`
 
 /**
- * A browser expression that is `true` when each Suspense boundary of the main
- * region has hydrated. React can commit the hydration of the shell, and so
- * make {@link STYLED} `true`, while a boundary in the content still holds the
- * prerendered markup. React hydrates such a boundary later, in a task of its
- * own. Hydration moves no box, so a wait for a still layout does not see it.
+ * A browser expression that is `true` when each Suspense boundary and each
+ * Activity boundary of the main region has hydrated. React can commit the
+ * hydration of the shell, and so make {@link STYLED} `true`, while a boundary
+ * in the content still holds the prerendered markup. React hydrates such a
+ * boundary later, in a task of its own. Hydration moves no box, so a wait for
+ * a still layout does not see it.
  *
- * The server writes a comment that starts with `$` at the start of each
- * boundary, and the comments stay after hydration. A boundary has hydrated
- * when the first element in it has a React fiber. The check reads only the
- * main region, because the shell holds the boundary of the scripts of the
- * router, whose elements get no fiber.
+ * The server writes a comment at the start of each boundary (`$` or `&`) and
+ * at its end (`/$` or `/&`). The comments stay after hydration. A boundary has
+ * hydrated when the first element in it has a React fiber, also when the
+ * element is in a boundary inside it. A page with no main region gives `true`.
+ * The check reads only the main region, because the shell holds the boundary
+ * of the scripts of the router, whose elements get no fiber.
  */
 export const CONTENT_HYDRATED = `(() => {
-	const walker = document.createTreeWalker(document.querySelector('main') ?? document.body, NodeFilter.SHOW_COMMENT)
+	const main = document.querySelector('main')
+
+	if (!main) return true
+
+	const walker = document.createTreeWalker(main, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT)
+
+	// For each open boundary, whether the walk checked its first element.
+	const open = []
 
 	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-		if (!node.data.startsWith('$')) continue
+		if (node.nodeType === Node.COMMENT_NODE) {
+			if (node.data.startsWith('$') || node.data.startsWith('&')) open.push(false)
+			else if (node.data === '/$' || node.data === '/&') open.pop()
 
-		let next = node.nextSibling
+			continue
+		}
 
-		while (next && next.nodeType !== Node.ELEMENT_NODE && !(next.nodeType === Node.COMMENT_NODE && next.data === '/$')) next = next.nextSibling
+		if (!open.includes(false)) continue
 
-		if (next?.nodeType === Node.ELEMENT_NODE && !Object.keys(next).some((key) => key.startsWith('__reactFiber'))) return false
+		if (!Object.keys(node).some((key) => key.startsWith('__reactFiber'))) return false
+
+		open.fill(true)
 	}
 
 	return true
