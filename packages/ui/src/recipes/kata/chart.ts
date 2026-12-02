@@ -81,9 +81,11 @@ export const k = {
 		 * The text of a legend entry: its label and the value after it, on one
 		 * baseline, apart by the gap of the button that holds them. The button
 		 * centers its swatch against the row. Each box has its own line height, so
-		 * centered boxes would set the two texts on different baselines.
+		 * centered boxes would set the two texts on different baselines. The box
+		 * grows to the width of a stretched switch, so a name that grows puts the
+		 * readout on the end edge of the switch.
 		 */
-		text: ['flex min-w-0 items-baseline', dan.gap.button],
+		text: ['flex min-w-0 grow items-baseline', dan.gap.button],
 		/**
 		 * The look of a legend entry that is toggled off. Each part is inside the
 		 * switch of its entry, and the switch has `aria-pressed="false"` while the

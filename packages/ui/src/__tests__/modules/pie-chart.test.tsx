@@ -24,6 +24,15 @@ function chart(extra?: Partial<Parameters<typeof PieChart<(typeof DATA)[number]>
 	)
 }
 
+/** The text that a legend entry shows: the room that a readout holds is hidden. */
+function legendEntryText(entry: Element) {
+	const shown = entry.cloneNode(true) as Element
+
+	for (const hidden of shown.querySelectorAll('[aria-hidden="true"]')) hidden.remove()
+
+	return shown.textContent
+}
+
 describe('PieChart', () => {
 	it('draws one slice per positive row and names them all in the legend', () => {
 		const { container } = renderUI(chart())
@@ -611,7 +620,7 @@ describe('PieChart', () => {
 		// Panel entries carry each slice's live share after the name.
 		const items = allBySlot(container, 'chart-legend-item')
 
-		expect(items.map((el) => el.textContent)).toEqual(['Search60%', 'Direct25%', 'Referral15%'])
+		expect(items.map(legendEntryText)).toEqual(['Search60%', 'Direct25%', 'Referral15%'])
 
 		// Each entry stretches full width so the column shares one edge, but its
 		// own content stays left-justified: a full-width button would otherwise
@@ -651,7 +660,7 @@ describe('PieChart', () => {
 
 		fireEvent.click(allBySlot(container, 'chart-legend-item')[0] as HTMLButtonElement)
 
-		const texts = allBySlot(container, 'chart-legend-item').map((el) => el.textContent)
+		const texts = allBySlot(container, 'chart-legend-item').map(legendEntryText)
 
 		// Search is off: em-dash; the survivors re-share the whole: 25/40, 15/40.
 		expect(texts).toEqual(['Search—', 'Direct63%', 'Referral38%'])

@@ -14,7 +14,8 @@ import {
 	segmentLabelFits,
 } from '../../modules/chart/engine/chart-geometry/pie'
 import type { TextWidth } from '../../modules/chart/engine/chart-text-width'
-import { sliceShares } from '../../modules/chart/sector-chart/sector-chart-frame'
+import { sectorDetailRoom, sliceShares } from '../../modules/chart/sector-chart/sector-chart-frame'
+import { percentFormat } from '../../utilities/format-number'
 import { expectLineApart, farEdge, leaderPoints, sideYs } from '../helpers/pie-callouts'
 
 /**
@@ -577,5 +578,19 @@ describe('sliceShares', () => {
 		expect(shared).toEqual(drawn)
 
 		expect(shared).toEqual([0, 6])
+	})
+})
+
+describe('sectorDetailRoom', () => {
+	const percent = percentFormat('en-US')
+
+	it('holds one share of each shape, and the whole', () => {
+		// The shares of the whole read 25%, 33%, 41%, and 1%. A toggle grows a share
+		// up to 100%, so the room holds a share of two digits, of one, and the whole.
+		expect(sectorDetailRoom([25, 33, 41, 1], true, percent)).toEqual(['41%', '1%', '100%'])
+	})
+
+	it('gives no room to a legend that is not a side panel', () => {
+		expect(sectorDetailRoom([25, 75], false, percent)).toBeUndefined()
 	})
 })

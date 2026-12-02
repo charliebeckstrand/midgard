@@ -4,15 +4,17 @@ import { DonutChart } from '../../../modules/chart/donut-chart'
 import { SPARK_WIDTH } from '../../../modules/chart/engine/chart-tier'
 import { PieChart } from '../../../modules/chart/pie-chart'
 import { allBySlot, getSlot, present, renderUI, screen, waitFor } from '../../helpers'
+import { attach } from '../../helpers/attach'
 import { PIXEL } from '../../helpers/geometry/tolerance'
+import { hydrate, serverMarkup } from '../../helpers/hydrate'
 
 /**
  * From `@sm`, the side legend of a pie sits beside the plot. It takes the
- * width of its widest switch, up to `min(16rem, 40cqw)`, and adds no height:
- * the plot sets the height of the row, and the switches that do not fit fold
- * into a `+N` chip. Below `@sm`, the legend is a row under the pie that wraps,
- * and the chart gets taller, so the pie keeps the full width. These are
- * computed-layout facts that jsdom can't resolve.
+ * width of its widest switch, with a name up to `min(16rem, 40cqw)`, and adds
+ * no height: the plot sets the height of the row, and the switches that do not
+ * fit fold into a `+N` chip. Below `@sm`, the legend is a row under the pie
+ * that wraps, and the chart gets taller, so the pie keeps the full width. These
+ * are computed-layout facts that jsdom can't resolve.
  */
 describe('pie chart side legend (real browser)', () => {
 	beforeAll(() => page.viewport(960, 700))
@@ -164,6 +166,37 @@ describe('pie chart side legend (real browser)', () => {
 		},
 	)
 
+	it('paints the wrapped row at the height that the fit keeps', async () => {
+		// The server paints each switch. Until the fit, the row clips to two rows,
+		// so the cut to two rows and a chip does not make the chart shorter.
+		const chart = (
+			<div style={{ width: 300 }}>
+				<DonutChart
+					aria-label="Traffic by source"
+					data={SOURCES}
+					series={[{ xKey: 'source', yKey: 'visits' }]}
+					legend="right"
+				/>
+			</div>
+		)
+
+		const container = attach(serverMarkup(chart))
+
+		const legend = getSlot(container, 'chart-legend')
+
+		const before = legend.getBoundingClientRect()
+
+		expect(allBySlot(legend, 'chart-legend-item')).toHaveLength(SOURCES.length)
+
+		const { onRecoverableError } = hydrate(container, chart)
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		await waitFor(() => getSlot(container, 'chart-legend-more'))
+
+		expect(getSlot(container, 'chart-legend')).toMatchBox(before, { tolerance: PIXEL })
+	})
+
 	it('leaves the plot the spark width, so the legend stays', async () => {
 		// At the narrowest width that puts the panel beside it, the plot keeps more
 		// than the spark width. A narrower plot would strip to a sparkline and drop
@@ -209,8 +242,6 @@ describe('pie chart side legend (real browser)', () => {
 
 		await waitFor(() => expect(plot.getBoundingClientRect().width).toBeGreaterThan(0))
 
-		expect(panel.getBoundingClientRect().width).toBeLessThanOrEqual(160 + PIXEL)
-
 		// A left legend sits on the left of the plot.
 		expect(panel.getBoundingClientRect().right).toBeLessThanOrEqual(
 			plot.getBoundingClientRect().left + PIXEL,
@@ -220,6 +251,43 @@ describe('pie chart side legend (real browser)', () => {
 			allBySlot(container, 'chart-legend-item').at(-1)?.querySelector('.truncate'),
 			'the label of the long entry',
 		)
+
+		// The name is no wider than 40% of the 400px container. The share after it
+		// holds its own room.
+		expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(160 + PIXEL)
+
+		expect(label.scrollWidth).toBeGreaterThan(label.clientWidth)
+	})
+
+	it('caps a name at 16rem in a wide chart', async () => {
+		const { container } = renderUI(
+			<div style={{ width: 900 }}>
+				<PieChart
+					aria-label="Revenue by product"
+					data={[
+						...PRODUCTS,
+						{
+							product:
+								'A product name so long that it runs far past the cap of a name in the panel',
+							revenue: 9,
+						},
+					]}
+					series={SERIES}
+					legend="right"
+				/>
+			</div>,
+		)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		await waitFor(() => expect(plot.getBoundingClientRect().width).toBeGreaterThan(0))
+
+		const label = present(
+			allBySlot(container, 'chart-legend-item').at(-1)?.querySelector('.truncate'),
+			'the label of the long entry',
+		)
+
+		expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(256 + PIXEL)
 
 		expect(label.scrollWidth).toBeGreaterThan(label.clientWidth)
 	})
@@ -373,6 +441,94 @@ describe('pie chart side legend (real browser)', () => {
 		expect(overflow).toHaveTextContent('%')
 
 		expect(screen.getByRole('dialog')).toBeVisible()
+	})
+
+	it('holds the plot and the panel still as a slice toggles', async () => {
+		// Each half reads 50%. A toggle turns one share into a dash and the other
+		// into 100%, so a readout with no room changes the width of each entry.
+		const { container } = renderUI(
+			<div style={{ width: 800 }}>
+				<DonutChart
+					aria-label="Revenue by product"
+					data={[
+						{ product: 'Tea', revenue: 50 },
+						{ product: 'Cocoa', revenue: 50 },
+					]}
+					series={SERIES}
+					legend="right"
+				/>
+			</div>,
+		)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		const panel = getSlot(container, 'chart-legend-panel')
+
+		await waitFor(() => expect(plot.getBoundingClientRect().width).toBeGreaterThan(0))
+
+		const plotBox = plot.getBoundingClientRect()
+
+		const panelBox = panel.getBoundingClientRect()
+
+		await userEvent.click(screen.getByRole('button', { name: 'Cocoa 50%' }))
+
+		await screen.findByRole('button', { name: 'Tea 100%' })
+
+		expect(plot).toMatchBox(plotBox)
+
+		expect(panel).toMatchBox(panelBox)
+	})
+
+	it('aligns the names to the start and the shares to the end', async () => {
+		const { container } = renderUI(
+			<div style={{ width: 400 }}>
+				<DonutChart
+					aria-label="Revenue by product"
+					data={[
+						...PRODUCTS,
+						{ product: 'A very long product name for a narrow rail', revenue: 1 },
+					]}
+					series={SERIES}
+					legend="right"
+				/>
+			</div>,
+		)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		await waitFor(() => expect(plot.getBoundingClientRect().width).toBeGreaterThan(0))
+
+		const entries = allBySlot(container, 'chart-legend-item')
+
+		const labels = entries.map((entry) => present(entry.querySelector('.truncate'), 'a label'))
+
+		const shares = entries.map((entry) =>
+			present(entry.querySelector('.tabular-nums > :first-child'), 'a share'),
+		)
+
+		const first = present(labels[0], 'the first label')
+
+		const firstShare = present(shares[0], 'the first share')
+
+		for (const label of labels) {
+			expect(label.getBoundingClientRect().left).toBeNear(first.getBoundingClientRect().left, PIXEL)
+		}
+
+		for (const share of shares) {
+			expect(share.getBoundingClientRect().right).toBeNear(
+				firstShare.getBoundingClientRect().right,
+				PIXEL,
+			)
+		}
+
+		// The long name truncates, and its share stays in the entry.
+		const long = present(labels.at(-1), 'the long label')
+
+		expect(long.scrollWidth).toBeGreaterThan(long.clientWidth)
+
+		expect(present(entries.at(-1), 'the long entry')).toContainBox(
+			present(shares.at(-1), 'its share'),
+		)
 	})
 
 	it('shows every switch when the plot is tall enough', async () => {
