@@ -1197,12 +1197,17 @@ describe('the choice of the rail', () => {
 
 	// A copy of the sidebar that mounts after the change, as in a drawer that
 	// opens, must not find the class of the load.
-	it('removes the root class on a change in another tab', () => {
+	it('removes the root class on a change in another tab', async ({ signal }) => {
 		document.documentElement.classList.add('docs-rail-none')
 
 		writeCookie('docs-rail', 'none')
 
 		const { container } = render(sidebar(PAGES))
+
+		// The write of another tab comes in a later task.
+		await Promise.resolve()
+
+		signal.throwIfAborted()
 
 		writeCookie('docs-rail', 'rail')
 

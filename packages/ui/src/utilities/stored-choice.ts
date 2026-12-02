@@ -16,9 +16,7 @@ export type StoredChoice<T extends string> = {
 	 * choice. A server reads the cookie with {@link parseChoice}. In the browser,
 	 * the cookie wins over `localStorage`, so the server and the browser read
 	 * the same value. The copy in `localStorage` tells the other tabs about a
-	 * change, and it keeps the choice when the cookie expires. In the browser,
-	 * write the cookie only through {@link writeChoice}, because a read keeps a
-	 * copy of the cookie while a subscriber exists.
+	 * change, and it keeps the choice when the cookie expires.
 	 */
 	key: string
 	values: readonly T[]
@@ -32,16 +30,13 @@ const memory = new Map<string, string>()
 
 const choiceChange = createEmitter()
 
-// The count of the listeners of `subscribeChoices`, and the cookie of each
-// choice that a read got while a listener exists. A subscriber reads its choice
-// in each render, and a read of `document.cookie` is slow, so a route change
-// would read and parse the cookies of the page many times. While a listener
-// exists, the cookie of a choice changes only through `writeChoice`,
-// `restoreChoiceCookie`, or a write in another tab, and each of them removes
-// the copy. With no listener, no `storage` event comes, so each read gets the
-// cookie again.
-let listeners = 0
-
+// The cookie of each choice that a read got since the last microtask
+// checkpoint. Each subscriber reads its choice in each render. A read of
+// `document.cookie` is slow, so one render pass would read and parse the
+// cookies many times. The copy goes at the next checkpoint, at the latest when
+// the task ends, so a change from outside this task always applies.
+// `writeChoice` and `restoreChoiceCookie` remove the copy of the cookie that
+// they write.
 const mirrors = new Map<string, string | undefined>()
 
 // The value of `choice` in `localStorage`, or `undefined` when the value is
@@ -61,7 +56,9 @@ function readStored<T extends string>({ key, values }: StoredChoice<T>): T | und
 // The value of `choice` in its cookie, or `undefined` when the cookie holds no
 // value of the choice.
 function readMirror<T extends string>({ key, values }: StoredChoice<T>): T | undefined {
-	const raw = listeners === 0 ? readCookie(key) : getOrCompute(mirrors, key, readCookie)
+	if (mirrors.size === 0) queueMicrotask(() => mirrors.clear())
+
+	const raw = getOrCompute(mirrors, key, readCookie)
 
 	return values.find((value) => value === raw)
 }
@@ -142,20 +139,10 @@ export function restoreChoiceCookie<T extends string>(choice: StoredChoice<T>) {
 export function subscribeChoices(listener: () => void) {
 	const unsubscribe = choiceChange.subscribe(listener)
 
-	listeners += 1
-
-	// A write in another tab replaces the value in memory and in the cookie, so
-	// that write applies.
+	// A write in another tab replaces the value in memory, so that write applies.
 	const onStorage = (event: StorageEvent) => {
-		if (event.key === null) {
-			memory.clear()
-
-			mirrors.clear()
-		} else {
-			memory.delete(event.key)
-
-			mirrors.delete(event.key)
-		}
+		if (event.key === null) memory.clear()
+		else memory.delete(event.key)
 
 		listener()
 	}
@@ -166,9 +153,5 @@ export function subscribeChoices(listener: () => void) {
 		unsubscribe()
 
 		window.removeEventListener('storage', onStorage)
-
-		listeners -= 1
-
-		if (listeners === 0) mirrors.clear()
 	}
 }
