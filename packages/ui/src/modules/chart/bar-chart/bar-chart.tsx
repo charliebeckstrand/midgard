@@ -3,7 +3,6 @@
 import { useMemo } from 'react'
 import { resolveOption } from '../../../utilities/resolve-option'
 import type { CartesianDrawing } from '../engine/chart-cartesian/drawing'
-import { barShapes, type PrepaintShape } from '../engine/chart-cartesian/prepaint'
 import { barProjection, type DrawnSeries } from '../engine/chart-cartesian/series'
 import { MARK_GAP } from '../engine/chart-constants'
 import { annotationFrame, ChartCartesianFrame } from '../engine/chart-frame/cartesian'
@@ -37,6 +36,7 @@ import {
 	ChartBarValueLabels,
 } from '../engine/chart-marks/bar'
 import type { ChartOrientation } from '../engine/chart-orientation'
+import { barParts } from '../engine/chart-prepaint/bar'
 import type { BandScale, ValueScale } from '../engine/chart-scale'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
@@ -277,15 +277,12 @@ function markGeometry(drawing: CartesianDrawing, options: GeometryOptions) {
 	}
 }
 
-/** The bars of a bar chart as prepaint shapes. @internal */
-function markShapes(
-	{ marks }: ReturnType<typeof markGeometry>,
-	drawing: CartesianDrawing,
-): PrepaintShape[] {
-	return barShapes(
-		marks,
-		drawing.drawn.map((entry) => entry.meta.index),
-	)
+/** The bars of a bar chart as prepaint parts. @internal */
+function markShapes({ marks }: ReturnType<typeof markGeometry>, { drawn }: CartesianDrawing) {
+	return barParts(marks, {
+		paints: drawn.map((entry) => entry.meta.paint),
+		indices: drawn.map((entry) => entry.meta.index),
+	})
 }
 
 /**

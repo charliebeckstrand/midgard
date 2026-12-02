@@ -215,6 +215,11 @@ export const k = {
 	 * nothing.
 	 */
 	drawing: (spark: boolean) => (spark ? ['pointer-events-none', '**:pointer-events-none'] : []),
+	/**
+	 * The box of the prepaint that scales the real line marks with a `viewBox`.
+	 * Each stroke keeps the width in px that the measured stroke has.
+	 */
+	scaledLines: '**:data-[slot=chart-line]:[vector-effect:non-scaling-stroke]',
 	/** The touch posture of a root: no text selection under a hold (`readout`), and no double-tap wait (`tap`). */
 	touch: {
 		/** The root of a readout surface, from `zu`, which the map kata reads too. */

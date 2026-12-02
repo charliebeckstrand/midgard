@@ -24,6 +24,7 @@ import {
 import { ChartHitArea } from '../engine/chart-hit-area'
 import { ChartLegend } from '../engine/chart-legend/legend'
 import { legendVisible, resolveLegend } from '../engine/chart-legend/schema'
+import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import { readoutCell, readoutRow } from '../engine/chart-series'
 import { resolveTooltip } from '../engine/chart-tooltip'
 import { type ChartMarkRef, useChartFullscreen } from '../engine/context'
@@ -326,15 +327,19 @@ export function SeatChart(props: SeatChartProps) {
 
 	const empty = new Set(counts.flatMap((count, group) => (count > 0 ? [] : [group])))
 
+	// A label above the line needs the width of its text, and content in the hole
+	// shows only once it has its size, so either one waits for the measure.
+	const prepaint = usePrepaint(frame.width, () =>
+		majorityLabel || children ? null : (
+			<SeatChartPrepaint layout={layout} owners={owners} groups={stableGroups} mark={mark} />
+		),
+	)
+
 	return (
 		<ChartFrame
 			{...name}
 			fullscreen={<SeatChart {...props} />}
-			prepaint={
-				majorityLabel || children ? undefined : (
-					<SeatChartPrepaint layout={layout} owners={owners} groups={stableGroups} mark={mark} />
-				)
-			}
+			prepaint={prepaint}
 			ref={ref}
 			frame={frame}
 			textHostRef={textHostRef}

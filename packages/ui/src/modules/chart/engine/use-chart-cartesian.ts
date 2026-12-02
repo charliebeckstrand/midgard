@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type Ref, useCallback, useMemo, useState } from 'react'
+import { type Ref, useCallback, useMemo } from 'react'
 import { useHydrated } from '../../../hooks/use-hydrated'
 import type { PlotFrameRef } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
@@ -52,6 +52,7 @@ import type { ChartLegendItem, ChartLegendReference } from './chart-legend/legen
 import { legendVisible, type ResolvedLegend, resolveLegend } from './chart-legend/schema'
 import { seriesDataKey } from './chart-motion'
 import type { ChartOrientation } from './chart-orientation'
+import { usePrepaint } from './chart-prepaint/use-prepaint'
 import {
 	type ChartReferenceCallout,
 	type ChartReferenceLine,
@@ -493,9 +494,9 @@ export type CartesianChart = CartesianDrawing & {
 	selected: ReadonlySet<number> | null
 	/**
 	 * The layout at each size, for the drawing before the box is measured
-	 * ({@link CartesianPrepaint}). It is `null` once the box is measured, for a
-	 * chart that mounts after hydration, and where the box does not follow its
-	 * width.
+	 * ({@link CartesianPrepaint}), held for the mount ({@link usePrepaint}). It
+	 * is `null` once the box is measured, for a chart that mounts after
+	 * hydration, and where the box does not follow its width.
 	 */
 	prepaint: CartesianPrepaint | null
 }
@@ -542,34 +543,6 @@ function cartesianPrepaint(source: CartesianSource, frameAt: FrameAt): Cartesian
 
 /** No reference rule that the legend names. @internal */
 const NO_RULES: ReadonlySet<number> = new Set()
-
-/**
- * Whether a chart lays out its prepaint. A chart that the server drew keeps
- * its prepaint until its box has a width. The first width ends the prepaint
- * for the mount, so a box that later goes back to no width, such as a hidden
- * panel, does not run the step search again. A chart that mounts after
- * hydration measures before its first paint, so it lays out no prepaint. A box
- * that does not follow its width, and the horizontal layout, take no prepaint.
- */
-function usePrepainted({
-	hydrated,
-	frameAt,
-	frameWidth,
-	orientation,
-}: {
-	hydrated: boolean
-	frameAt: FrameAt | null
-	frameWidth: number
-	orientation: ChartOrientation
-}): boolean {
-	const [prepainted, setPrepainted] = useState(
-		() => !hydrated && frameAt !== null && orientation !== 'horizontal',
-	)
-
-	if (prepainted && frameWidth > 0) setPrepainted(false)
-
-	return prepainted
-}
 
 /**
  * The drawing of a cartesian chart at its measured box, with its drawn
@@ -831,8 +804,6 @@ export function useChartCartesian<T>(
 	// of the browser can write different text (see `resolveCategories`).
 	const hydrated = useHydrated()
 
-	const prepainted = usePrepainted({ hydrated, frameAt, frameWidth: frame.width, orientation })
-
 	const dates = useMemo(
 		() => (hydrated ? { locale, timeZone } : null),
 		[hydrated, locale, timeZone],
@@ -1056,9 +1027,15 @@ export function useChartCartesian<T>(
 		[metas, legend, config.legendByValue, listedReferences.size],
 	)
 
-	// No memo: the source holds only closures, and the frame runs its step search
-	// once for the mount.
-	const prepaint = prepainted && frameAt ? cartesianPrepaint(source, frameAt) : null
+	// A chart that the server drew keeps its prepaint until its box has a width.
+	// A chart that mounts after hydration measures before its first paint, so it
+	// lays out no prepaint. A box that does not follow its width, and the
+	// horizontal layout, take no prepaint.
+	const prepaint = usePrepaint(frame.width, () =>
+		!hydrated && frameAt && orientation !== 'horizontal'
+			? cartesianPrepaint(source, frameAt)
+			: null,
+	)
 
 	return {
 		...drawing,

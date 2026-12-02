@@ -21,7 +21,7 @@
  * Kept React-free, so the search and the fit are testable in isolation.
  */
 
-import { clamp } from '../../../utilities/clamp'
+import { clamp } from '../../../../utilities/clamp'
 
 /**
  * A length that is affine in the size of the drawing box: `px` plus `width`
@@ -467,24 +467,9 @@ export function prepaintSteps<Part extends PrepaintPart>(
 	return steps.some((step) => step.scene !== null) ? steps : []
 }
 
-/** The length of zero px. @internal */
-const ZERO_LENGTH: DrawingLength = { px: 0, width: 0, height: 0 }
-
-/** The sum of lengths, each with its sign: `1` adds it, `-1` takes it away. @internal */
-export function sumLengths(...terms: readonly (readonly [number, DrawingLength])[]): DrawingLength {
-	return terms.reduce<DrawingLength>(
-		(sum, [sign, length]) => ({
-			px: sum.px + sign * length.px,
-			width: sum.width + sign * length.width,
-			height: sum.height + sign * length.height,
-		}),
-		ZERO_LENGTH,
-	)
-}
-
-/** A length times a factor. @internal */
-export function scaleLength(length: DrawingLength, factor: number): DrawingLength {
-	return { px: length.px * factor, width: length.width * factor, height: length.height * factor }
+/** The length from one fitted coordinate to another: `to` less `from`. @internal */
+export function between(from: DrawingLength, to: DrawingLength): DrawingLength {
+	return { px: to.px - from.px, width: to.width - from.width, height: to.height - from.height }
 }
 
 /** A number in CSS, at a precision far below a pixel, with no `-0`. @internal */
