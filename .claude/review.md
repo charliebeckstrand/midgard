@@ -59,5 +59,5 @@ It does each Not verified check that its tools permit.
 3.3 The workflow reports only its own findings (§2).
 It does not restate, grade, or agree with an item of the section.
 When a finding concerns an item, the finding cites the item.
-When a finding matches a Rejected item, the workflow reports it only when the reason of the item does not hold, and the finding tells why.
-A description with no `## Review` section is a finding.
+When a finding matches a Rejected item, the workflow reports it only when the reason of the item is not correct, and the finding tells why.
+A description with no `## Review` section breaks CLAUDE.md §3.10, so it is a finding (§2.1).
