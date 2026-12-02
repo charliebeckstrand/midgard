@@ -382,10 +382,10 @@ export type CartesianChart = CartesianLayout & {
 	 */
 	tier: ChartTier
 	/**
-	 * The least width of the chart at which it is not spark, while the box has
-	 * no width yet. The frame paints the chrome of each side of it.
+	 * The width of the chart below which it is spark, while the box has no
+	 * width yet. The frame paints the chrome of both sides of it.
 	 */
-	framedFrom?: number
+	sparkWidth?: number
 	/**
 	 * How many rows a stacked legend can take before the rest fold into a `+N`
 	 * chip. It is the frame tier's `legendRows` budget, threaded to the legend as
@@ -706,7 +706,7 @@ export function useChartCartesian<T>(
 		policy,
 		fill,
 		aspect,
-		framedFrom,
+		sparkWidth,
 	} = useChartFrameSizing({
 		width,
 		sizing: chartFrameSizing(height, aspectRatio),
@@ -1065,7 +1065,7 @@ export function useChartCartesian<T>(
 		fill,
 		aspect,
 		tier: policy.tier,
-		framedFrom,
+		sparkWidth,
 		legendRows: policy.legendRows,
 		axes: drawAxes,
 		scales: { y: scaleY, y2: scaleY2 },

@@ -277,7 +277,7 @@ function sparkFrame(width: number, height: number, fill: boolean): boolean {
  * when a height known before the measure (a fixed `height`) is under the spark
  * height. Else it resolves the full anatomy at the narrowest framed tier. The
  * frame then paints the chrome of each side of the spark width
- * ({@link framedWidth}), and a container query shows the side that applies.
+ * ({@link findSparkWidth}), and a container query shows the side that applies.
  * The plot box keeps its reserved size and stays empty until it has a width.
  * Then the axes and the marks draw, and the marks of an `animate` chart play
  * their reveal.
@@ -319,37 +319,36 @@ export function chartPolicy(
 }
 
 /**
- * The widest plot, in px, that {@link framedWidth} reads. A frame that is spark
- * at this width is spark at each width.
+ * The widest frame, in px, that {@link findSparkWidth} reads. A frame that is
+ * spark at this width is spark at each width.
  *
  * @internal
  */
-const FRAMED_SEARCH_LIMIT = 8192
+const SPARK_SEARCH_LIMIT = 8192
 
 /**
- * The least whole width, in px, at which a frame draws its chrome and is not
- * spark. The server cannot measure the width, so it paints the chrome of each
- * side of this width, and a container query shows the side that applies. The
- * measured tier then agrees with the first paint.
+ * Finds the spark width of a frame: the least whole width, in px, at which it
+ * is not spark, as {@link SPARK_WIDTH} is for the width alone. The server
+ * cannot measure the width, so it paints the chrome of both sides of this
+ * width, and a container query shows the side that applies.
  *
- * `spark` tells whether a frame of a width is spark. It reads the same
- * {@link chartPolicy} that the measured frame reads, so the query and the
- * measure have one rule. The search assumes that a wider frame is never more
- * spark than a narrower one. Each sizing gives a height that does not fall as
- * the width grows, so this holds.
+ * `spark` reads the same {@link chartPolicy} that the measured frame reads, so
+ * the query and the measure have one rule. The search assumes that a wider
+ * frame is never more spark than a narrower one. Each sizing gives a height
+ * that does not fall as the width grows, so this holds.
  *
  * @param spark - Whether a frame of a whole width, in px, is spark.
- * @returns The least width that is not spark, or `null` when each width is
- * spark.
+ * @returns The spark width, or `undefined` when the frame is spark at each
+ * width.
  * @internal
  */
-export function framedWidth(spark: (width: number) => boolean): number | null {
-	if (spark(FRAMED_SEARCH_LIMIT)) return null
+export function findSparkWidth(spark: (width: number) => boolean): number | undefined {
+	if (spark(SPARK_SEARCH_LIMIT)) return undefined
 
 	// `low` is spark and `high` is not: the answer is in `(low, high]`.
 	let low = 0
 
-	let high = FRAMED_SEARCH_LIMIT
+	let high = SPARK_SEARCH_LIMIT
 
 	while (high - low > 1) {
 		const middle = Math.floor((low + high) / 2)

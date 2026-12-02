@@ -14,7 +14,7 @@ import {
 	type ChartChrome,
 	type ChartPolicy,
 	chartPolicy,
-	framedWidth,
+	findSparkWidth,
 	headerLineCount,
 	policyPlotHeight,
 } from './chart-tier'
@@ -65,15 +65,15 @@ type ChartFrameSize = {
 	/** The legend is a side panel, so it bands beside the plot. */
 	aside: boolean
 	/**
-	 * The least width of the chart that draws the chrome, while the box has no
-	 * width yet ({@link unmeasuredFramedWidth}). It is `undefined` once the box
-	 * is measured, or when the tier does not come from the width alone.
+	 * The width of the chart below which it is spark, while the box has no
+	 * width yet ({@link isSparkAt}). It is `undefined` once the box is measured,
+	 * or when the width of the chart does not decide the tier.
 	 */
-	framedFrom?: number
+	sparkWidth?: number
 }
 
-/** The inputs of {@link unmeasuredFramedWidth}. @internal */
-type UnmeasuredInput = {
+/** The sizing of a frame that {@link isSparkAt} reads. @internal */
+type SparkSizing = {
 	sizing: FrameSizing
 	aspect: number | undefined
 	chrome: ChartChrome
@@ -81,35 +81,18 @@ type UnmeasuredInput = {
 }
 
 /**
- * The least width of the chart at which the frame is not spark, for the paint
- * before the measure ({@link framedWidth}). It reads the policy that the
- * measured frame reads, at each whole width, with the height that the sizing
- * gives that width.
- *
- * The container query reads the width of the chart, and the policy reads the
- * width of the plot. The two are equal while no side legend bands beside the
- * plot. A side legend takes a part of the width from the container step of the
- * figure, so the plot can be spark where the chart is wide. Thus a frame with
- * a side legend gets no query, and it paints its chrome until the measure, as
- * before.
+ * Whether a frame is spark at a whole `width`, with the height that its sizing
+ * gives that width. It reads the policy that the measured frame reads, so
+ * {@link findSparkWidth} gives the step that the measure takes.
  *
  * @internal
  */
-function unmeasuredFramedWidth({
-	sizing,
-	aspect,
-	chrome,
-	orientation,
-}: UnmeasuredInput): number | undefined {
-	const spark = (width: number) => {
-		const { natural } = resolveFrameSizing(sizing, width, 0)
+function isSparkAt({ sizing, aspect, chrome, orientation }: SparkSizing, width: number): boolean {
+	const { natural } = resolveFrameSizing(sizing, width, 0)
 
-		const height = policyPlotHeight(natural, width, aspect, chrome)
+	const height = policyPlotHeight(natural, width, aspect, chrome)
 
-		return chartPolicy(width, height, sizing.mode === 'fill', orientation).tier === 'spark'
-	}
-
-	return framedWidth(spark) ?? undefined
+	return chartPolicy(width, height, sizing.mode === 'fill', orientation).tier === 'spark'
 }
 
 /**
@@ -161,13 +144,14 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 
 	const fill = sizing.mode === 'fill' || sizing.mode === 'aspect-fill'
 
-	// The server has no width, so the frame paints the chrome of each tier and a
-	// container query shows the one that applies. A box that is spark with no
-	// width, such as a short fixed height, needs no query.
-	const framedFrom =
-		width > 0 || policy.tier === 'spark' || aside
-			? undefined
-			: unmeasuredFramedWidth({ sizing, aspect, chrome, orientation: input.orientation })
+	// The server has no width, so the frame paints the chrome of both sides of the
+	// spark width, and a container query shows one. The query reads the width of
+	// the chart, and the policy reads the width of the plot. A side legend takes a
+	// part of that width from the container step of the figure, so the plot can be
+	// spark where the chart is wide: a frame with a side legend gets no query.
+	const spark = { sizing, aspect, chrome, orientation: input.orientation }
 
-	return { ref, width, height, reserve, policy, fill, aspect, aside, framedFrom }
+	const sparkWidth = width > 0 || aside ? undefined : findSparkWidth((at) => isSparkAt(spark, at))
+
+	return { ref, width, height, reserve, policy, fill, aspect, aside, sparkWidth }
 }

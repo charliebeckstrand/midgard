@@ -42,7 +42,7 @@ import {
 	type ChartTier,
 	COMPACT_WIDTH,
 	chartPolicy,
-	framedWidth,
+	findSparkWidth,
 	SPARK_HEIGHT,
 } from '../engine/chart-tier'
 import { useChartFullscreen } from '../engine/context'
@@ -208,11 +208,11 @@ export type HeatmapChartModel = {
 	/** The tier of the box that the chart owns, or `undefined` before the box has a width. */
 	tier: ChartTier | undefined
 	/**
-	 * The least width of the chart at which it is not spark, before the box has
-	 * a width. It is `undefined` once the box has a width, or when the height of
-	 * the box waits for the measure too.
+	 * The width of the chart below which it is spark, while the box has no
+	 * width yet. It is `undefined` once the box has a width, or when the height
+	 * of the box waits for the measure too.
 	 */
-	framedFrom?: number
+	sparkWidth?: number
 	plot: PlotRect
 	matrix: HeatmapMatrix
 	cols: number
@@ -304,16 +304,13 @@ export function useHeatmapChart<T>(
 	// measure of the plot.
 	const tier = containerWidth > 0 ? chartPolicy(containerWidth, boxHeight).tier : undefined
 
-	// Before the box has a width, the frame paints the chrome of each tier, and a
-	// container query shows the one that applies. A box whose height also waits
-	// for the measure reads as spark at each width, so it gets no query.
-	const framedFrom =
-		tier === undefined
-			? (framedWidth(
-					(boxWidth) =>
-						chartPolicy(boxWidth, resolveBoxHeight(sizing, boxWidth, 0, 0)).tier === 'spark',
-				) ?? undefined)
-			: undefined
+	// Before the box has a width, the frame paints the chrome of both sides of the
+	// spark width, and a container query shows one. A box whose height also waits
+	// for the measure reads as spark at each width, so it gets no spark width.
+	const isSparkAt = (at: number) =>
+		chartPolicy(at, resolveBoxHeight(sizing, at, 0, 0)).tier === 'spark'
+
+	const sparkWidth = tier === undefined ? findSparkWidth(isSparkAt) : undefined
 
 	const spark = tier === 'spark'
 
@@ -427,7 +424,7 @@ export function useHeatmapChart<T>(
 		fill,
 		boxHeight,
 		tier,
-		framedFrom,
+		sparkWidth,
 		plot,
 		matrix,
 		cols,

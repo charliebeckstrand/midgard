@@ -230,7 +230,7 @@ export function SeatChart(props: SeatChartProps) {
 		fill,
 		aspect,
 		aside,
-		framedFrom,
+		sparkWidth,
 	} = useChartFrameSizing({
 		width,
 		sizing,
@@ -355,7 +355,7 @@ export function SeatChart(props: SeatChartProps) {
 			fill={fill}
 			aspect={aspect}
 			tier={policy.tier}
-			framedFrom={framedFrom}
+			sparkWidth={sparkWidth}
 			textHostRef={textHostRef}
 			legend={
 				legendItems && (

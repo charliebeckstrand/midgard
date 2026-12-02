@@ -264,7 +264,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 		fill,
 		aspect,
 		aside,
-		framedFrom,
+		sparkWidth,
 	} = useChartFrameSizing({
 		width,
 		sizing: chartFrameSizing(height, aspectRatio),
@@ -488,7 +488,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 			fill={fill}
 			aspect={aspect}
 			tier={policy.tier}
-			framedFrom={framedFrom}
+			sparkWidth={sparkWidth}
 			legend={
 				legendItems && (
 					<ChartLegend

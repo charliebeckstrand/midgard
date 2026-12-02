@@ -82,7 +82,7 @@ describe('unmeasured chart server markup', () => {
 
 		expect(markup).toContain('data-spark-side="spark"')
 
-		expect(markup).toMatch(/data-framed-from="\d+"/)
+		expect(markup).toMatch(/data-spark-width="\d+"/)
 
 		expect(markup).toContain('@container chart (width <')
 
@@ -109,7 +109,7 @@ describe('unmeasured chart server markup', () => {
 			/>,
 		)
 
-		expect(markup).not.toContain('data-framed-from')
+		expect(markup).not.toContain('data-spark-width')
 
 		expect(markup).not.toContain('data-spark-side')
 

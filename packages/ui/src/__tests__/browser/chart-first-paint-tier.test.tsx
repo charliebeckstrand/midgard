@@ -89,7 +89,7 @@ describe('chart first paint tier (real browser)', () => {
 			expect(chrome(container)).toEqual(before)
 
 			// The rule of the first paint stands down with the side that does not show.
-			expect(getSlot(container, 'chart')).not.toHaveAttribute('data-framed-from')
+			expect(getSlot(container, 'chart')).not.toHaveAttribute('data-spark-width')
 
 			expect(container.querySelector('[data-spark-side]')).toBeNull()
 		},
