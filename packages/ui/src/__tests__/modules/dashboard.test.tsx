@@ -476,6 +476,24 @@ describe('Dashboard', () => {
 		expect(hint.closest('div')).toContainElement(within(dialog).getByText('Revenue'))
 	})
 
+	it('draws no empty title row above a description alone in the expand dialog', () => {
+		renderUI(
+			<Dashboard aria-label="Sales" layout={{ defaultValue: SALES_LAYOUT }}>
+				<DashboardTile id="a" description="Last 30 days" expandable>
+					<p>Chart</p>
+				</DashboardTile>
+			</Dashboard>,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Expand a' }))
+
+		const header = getSlot(screen.getByRole('dialog'), 'dialog-header')
+
+		expect(header.children).toHaveLength(1)
+
+		expect(header).toHaveTextContent('Last 30 days')
+	})
+
 	it('keeps the hit area of each header button to its own width', () => {
 		const { container } = renderUI(<SalesBoard editing />)
 

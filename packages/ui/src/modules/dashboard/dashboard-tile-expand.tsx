@@ -157,6 +157,10 @@ export function DashboardTileExpand({
 
 	const slots = k()
 
+	// The title row shows only with something in it. A description alone then
+	// gets no empty row above it.
+	const titled = title !== undefined || hasContent(hint) || hasContent(widget)
+
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
 			<DialogTrigger>
@@ -178,24 +182,23 @@ export function DashboardTileExpand({
 					{/* The dialog is a scope of its own, so the copy of the widget there does
 					    not reach the header row of the tile behind the dialog. */}
 					<HeaderActions slotted={hasContent(widget)}>
-						{(title !== undefined ||
-							hasContent(description) ||
-							hasContent(hint) ||
-							hasContent(widget)) && (
+						{(titled || hasContent(description)) && (
 							<DialogHeader>
 								{/* The title row is the bar of the tile: the title and the hint
 								    button, then the controls of the widget. */}
-								<div className={slots.expandedTitle}>
-									<div className={slots.lead}>
-										{title !== undefined && <DialogTitle>{title}</DialogTitle>}
+								{titled && (
+									<div className={slots.expandedTitle}>
+										<div className={slots.lead}>
+											{title !== undefined && <DialogTitle>{title}</DialogTitle>}
 
-										{hasContent(hint) && (
-											<DashboardTileHint label={label} hint={hint} onError={onError} />
-										)}
+											{hasContent(hint) && (
+												<DashboardTileHint label={label} hint={hint} onError={onError} />
+											)}
+										</div>
+
+										{widget}
 									</div>
-
-									{widget}
-								</div>
+								)}
 
 								{hasContent(description) && (
 									// The guard holds the whole slot. A failed description then leaves no empty
