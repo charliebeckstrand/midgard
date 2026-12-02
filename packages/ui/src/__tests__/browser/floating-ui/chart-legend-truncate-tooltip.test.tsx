@@ -69,19 +69,35 @@ describe('chart legend truncation tooltip (real browser)', () => {
 	})
 
 	// Above the entry, the tooltip would cover the entry above. A hover tooltip
-	// takes the pointer, so it would stay open as the pointer moves up to it.
-	it('opens the tooltip of a panel entry toward the plot', async () => {
-		const { container } = renderPie()
+	// takes the pointer, so it would stay open as the pointer moves up to it. The
+	// tooltip opens to the side, toward the plot or, without room there, away.
+	it('opens the tooltip of a panel entry clear of the entry above', async () => {
+		const { container } = renderUI(
+			<PieChart
+				aria-label="Traffic by source"
+				data={[
+					{ source: 'XPO', visits: 40 },
+					{ source: longLabel, visits: 60 },
+				]}
+				series={[{ xKey: 'source', yKey: 'visits' }]}
+				width={640}
+				height={320}
+				legend="right"
+			/>,
+		)
 
-		const entry = allBySlot(container, 'chart-legend-item')[0] as HTMLElement
+		const [above, entry] = allBySlot(container, 'chart-legend-item') as [HTMLElement, HTMLElement]
 
 		await userEvent.hover(entry)
 
-		const tip = await screen.findByRole('tooltip')
+		const tip = (await screen.findByRole('tooltip')).getBoundingClientRect()
 
-		expect(tip.getBoundingClientRect().right).toBeLessThanOrEqual(
-			entry.getBoundingClientRect().left,
-		)
+		const box = above.getBoundingClientRect()
+
+		const overlaps =
+			tip.left < box.right && tip.right > box.left && tip.top < box.bottom && tip.bottom > box.top
+
+		expect(overlaps).toBe(false)
 	})
 
 	it('opens no tooltip on an entry whose label fits the column', async () => {
