@@ -4,14 +4,25 @@ import { type ReactNode, useId } from 'react'
 import { rangeKeys } from '../../../../utilities/range-keys'
 import type { ChartTexture } from '../use-chart-texture'
 import { type BarPart, BarView } from './bar'
-import type { FittedPart, PrepaintStep } from './engine'
+import { type CalloutPart, CalloutView } from './callout'
+import { type FittedPart, type PrepaintSource, type PrepaintStep, prepaintSteps } from './engine'
+import { type LabelPart, LabelView } from './label'
 import { type LinesPart, LinesView } from './lines'
 import { type PointPart, PointView } from './point'
+import { type ReferencePart, ReferenceView } from './reference'
 import { type RulePart, RuleView } from './rule'
 import { type TextPart, TextView } from './text'
 
 /** One part of a prepaint scene, of each kind that {@link ChartPrepaint} draws. @internal */
-export type ScenePart = RulePart | TextPart | BarPart | LinesPart | PointPart
+export type ScenePart =
+	| RulePart
+	| TextPart
+	| BarPart
+	| LinesPart
+	| PointPart
+	| ReferencePart
+	| LabelPart
+	| CalloutPart
 
 /** One fitted part of a prepaint scene. @internal */
 type FittedScenePart = FittedPart<ScenePart>
@@ -36,6 +47,9 @@ const PART_VIEWS: {
 	bar: { view: BarView, placed: false },
 	lines: { view: LinesView, placed: true },
 	point: { view: PointView, placed: false },
+	reference: { view: ReferenceView, placed: true },
+	label: { view: LabelView, placed: false },
+	callout: { view: CalloutView, placed: true },
 }
 
 /**
@@ -46,6 +60,27 @@ const PART_VIEWS: {
  * @internal
  */
 const MAX_PREPAINT_STEPS = 12
+
+/**
+ * The steps of the first source that a prepaint can draw: one step or more,
+ * and at most {@link MAX_PREPAINT_STEPS}. A source whose decisions change at
+ * too many widths gives way to the next, which draws less. With no such
+ * source, it gives no step.
+ *
+ * @param sources - The sources, from the one that draws the most.
+ * @internal
+ */
+export function drawableSteps(
+	sources: readonly PrepaintSource<ScenePart>[],
+): PrepaintStep<ScenePart>[] {
+	for (const source of sources) {
+		const steps = prepaintSteps(source)
+
+		if (steps.length > 0 && steps.length <= MAX_PREPAINT_STEPS) return steps
+	}
+
+	return []
+}
 
 /** The name of the query container of the prepaint: the drawing box. @internal */
 const CONTAINER = 'chart-prepaint'
@@ -163,7 +198,8 @@ function PrepaintScene({
  * step of its width. Each coordinate is px plus container units, so the
  * drawing sits where the measured drawing draws it, at each size in the step.
  *
- * The prepaint draws the chrome and the marks at rest. Once the box is
+ * The prepaint draws the chrome, the marks, and the text of the plot at rest.
+ * Once the box is
  * measured, the frame draws its measured SVG in place of the prepaint. A chart
  * with no step, or with more steps than {@link MAX_PREPAINT_STEPS}, draws no
  * prepaint, and its box stays empty until it has a width.

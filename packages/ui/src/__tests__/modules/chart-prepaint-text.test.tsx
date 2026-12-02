@@ -1,0 +1,132 @@
+import type { ReactElement } from 'react'
+import { describe, expect, it } from 'vitest'
+import { AreaChart } from '../../modules/chart/area-chart'
+import { BarChart } from '../../modules/chart/bar-chart'
+import { LineChart } from '../../modules/chart/line-chart'
+import { getSlot } from '../helpers'
+import { serverMarkup } from '../helpers/hydrate'
+
+/**
+ * The text of the plot in the server markup of a cartesian chart: the bar
+ * values, the point labels, the reference rules with their labels, and the
+ * callouts draw in the prepaint. Where the text changes at too many widths,
+ * the prepaint draws the chrome and the marks alone. The browser suite
+ * compares the prepaint with the measured drawing in pixels
+ * (`browser/chart-prepaint.test.tsx`).
+ */
+
+const DATA = [
+	{ m: 'Jan', a: 420, b: 210 },
+	{ m: 'Feb', a: 380, b: 260 },
+	{ m: 'Mar', a: 510, b: 300 },
+	{ m: 'Apr', a: 620, b: 280 },
+	{ m: 'May', a: 580, b: 340 },
+	{ m: 'Jun', a: 710, b: 390 },
+	{ m: 'Jul', a: 760, b: 420 },
+	{ m: 'Aug', a: 690, b: 410 },
+	{ m: 'Sep', a: 640, b: 380 },
+	{ m: 'Oct', a: 720, b: 450 },
+	{ m: 'Nov', a: 810, b: 470 },
+	{ m: 'Dec', a: 900, b: 520 },
+]
+
+const FIRST = { xKey: 'm' as const, yKey: 'a' as const, yName: 'A' }
+
+const SECOND = { xKey: 'm' as const, yKey: 'b' as const, yName: 'B' }
+
+/** The prepaint in the server markup of `chart`. */
+function prepaint(chart: ReactElement): HTMLElement {
+	return getSlot(serverMarkup(chart), 'chart-prepaint')
+}
+
+/** The count of the elements of `slot` in the prepaint, across its steps. */
+function slotCount(element: HTMLElement, slot: string): number {
+	return element.querySelectorAll(`[data-slot="${slot}"]`).length
+}
+
+describe('chart prepaint text', () => {
+	it('draws the bar values', () => {
+		const drawing = prepaint(
+			<BarChart
+				aria-label="Bars"
+				data={DATA.slice(0, 4)}
+				series={[FIRST]}
+				labels={{ values: true }}
+			/>,
+		)
+
+		expect(slotCount(drawing, 'chart-bar-label')).toBeGreaterThan(0)
+	})
+
+	it('draws the point labels', () => {
+		const drawing = prepaint(
+			<AreaChart
+				aria-label="Area"
+				data={DATA}
+				series={[FIRST]}
+				labels={{ endpoints: true, extremes: true }}
+			/>,
+		)
+
+		expect(slotCount(drawing, 'chart-value-label')).toBeGreaterThan(0)
+	})
+
+	it('draws each reference rule with its standing label, in fixed dashes', () => {
+		const drawing = prepaint(
+			<LineChart
+				aria-label="Lines"
+				data={DATA}
+				series={[FIRST, SECOND]}
+				labels={{ references: true }}
+				reference={[{ value: 600, label: 'Target' }]}
+			/>,
+		)
+
+		expect(slotCount(drawing, 'chart-reference-label')).toBeGreaterThan(0)
+
+		// A wide step draws the rule and its label. The spark tier draws no label.
+		const step = [...drawing.querySelectorAll<HTMLElement>('[data-prepaint-step]')].at(-1)
+
+		expect(step && slotCount(step, 'chart-reference-line')).toBeGreaterThan(0)
+
+		expect(step && slotCount(step, 'chart-reference-label')).toBe(1)
+
+		for (const line of drawing.querySelectorAll('[data-slot="chart-reference-line"]')) {
+			expect(line).toHaveAttribute('stroke-dasharray', '6 4')
+		}
+	})
+
+	it('draws a callout badge', () => {
+		const drawing = prepaint(
+			<LineChart
+				aria-label="Lines"
+				data={DATA}
+				series={[FIRST]}
+				reference={[{ category: 'Dec', mark: 'callout', label: 'Peak' }]}
+			/>,
+		)
+
+		expect(drawing.querySelector('[data-slot="chart-callout"]')).toHaveTextContent('Peak')
+	})
+
+	it('draws the marks alone where the text changes at too many widths', () => {
+		// The label of a category rule steps down past each line that it meets, so
+		// it moves at each width where the lines cross its rule.
+		const drawing = prepaint(
+			<LineChart
+				aria-label="Lines"
+				data={DATA}
+				series={[FIRST, SECOND]}
+				points
+				labels={{ references: true }}
+				reference={[{ category: 'Jun', label: 'Launch' }]}
+			/>,
+		)
+
+		expect(slotCount(drawing, 'chart-point')).toBeGreaterThan(0)
+
+		expect(slotCount(drawing, 'chart-reference-label')).toBe(0)
+
+		expect(slotCount(drawing, 'chart-reference-line')).toBe(0)
+	})
+})

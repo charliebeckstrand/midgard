@@ -1,0 +1,64 @@
+import { cn } from '../../../../core/cn'
+import { k } from '../../../../recipes/kata/chart'
+import { CalloutBadge } from '../chart-callouts'
+import type { PlacedCallout } from '../chart-geometry/callout'
+import type { ChartReferenceCallout } from '../chart-reference'
+import { seriesGroupClass } from '../chart-series'
+import { cssLength, type FittedPart } from './engine'
+
+/**
+ * A callout badge of the prepaint. The badge keeps its size, so the fit places
+ * only its anchor.
+ *
+ * @internal
+ */
+export type CalloutPart = {
+	kind: 'callout'
+	/** The callout reference that the badge draws. */
+	line: ChartReferenceCallout
+	text: string
+	align: PlacedCallout['align']
+	/** Whether the badge recedes, off a held selection. */
+	receded: boolean
+	at: { x: number; y: number }
+}
+
+/** The badge of a placed callout. @internal */
+export function calloutPart(
+	callout: PlacedCallout,
+	line: ChartReferenceCallout,
+	receded: boolean,
+): CalloutPart {
+	return {
+		kind: 'callout',
+		line,
+		text: callout.text,
+		align: callout.align,
+		receded,
+		at: { x: callout.x, y: callout.y },
+	}
+}
+
+/**
+ * The view of a callout, placed as the measured callout places its badge: at
+ * its anchor, and moved by a share of its own size.
+ *
+ * @internal
+ */
+export function CalloutView({ part }: { part: FittedPart<CalloutPart> }) {
+	const [alignX, alignY] = part.align
+
+	return (
+		<div
+			data-slot="chart-callout"
+			className={cn(k.callout.anchor, seriesGroupClass(part.receded))}
+			style={{
+				left: cssLength(part.at.x),
+				top: cssLength(part.at.y),
+				translate: `${-100 * alignX}% ${-100 * alignY}%`,
+			}}
+		>
+			<CalloutBadge line={part.line} text={part.text} />
+		</div>
+	)
+}

@@ -25,7 +25,7 @@ export type ChartCalloutsProps = {
 }
 
 /** The badge of one callout. @internal */
-function CalloutBadge({ line, text }: { line: ChartReferenceCallout; text: string }) {
+export function CalloutBadge({ line, text }: { line: ChartReferenceCallout; text: string }) {
 	return (
 		<Badge
 			size="xs"

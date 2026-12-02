@@ -102,6 +102,71 @@ const CALLOUT = (
 	/>
 )
 
+/**
+ * The text of the plot: the value rules with standing labels, a callout, the
+ * bar values, and the point labels. Each draws in the
+ * server markup, and the measure draws it in the same place.
+ */
+const TEXT: Record<string, ReactElement> = {
+	'bar values': (
+		<BarChart
+			aria-label="Bar values"
+			data={DATA.slice(0, 4)}
+			series={[FIRST]}
+			labels={{ values: true }}
+		/>
+	),
+	references: (
+		<LineChart
+			aria-label="References"
+			data={DATA}
+			series={SERIES}
+			labels={{ references: true }}
+			reference={[
+				{ value: 600, label: 'Target' },
+				{ value: 300, dashed: false },
+			]}
+		/>
+	),
+	'point labels': (
+		<AreaChart
+			aria-label="Point labels"
+			data={DATA}
+			series={[FIRST]}
+			labels={{ endpoints: true, extremes: true }}
+		/>
+	),
+	// The hydration mounts the text at rest, as the prepaint drew it, with no
+	// fade.
+	'animated text': (
+		<LineChart
+			aria-label="Animated text"
+			data={DATA}
+			series={[FIRST]}
+			labels={{ references: true, endpoints: true }}
+			reference={[
+				{ value: 600, label: 'Target' },
+				{ category: 'Dec', mark: 'callout', label: 'Peak' },
+			]}
+			animate
+		/>
+	),
+	callouts: (
+		<ComboChart
+			aria-label="Callouts"
+			data={DATA}
+			series={[
+				{ ...FIRST, type: 'bar' as const },
+				{ ...SECOND, type: 'line' as const },
+			]}
+			reference={[
+				{ category: 'Dec', mark: 'callout', label: 'Peak' },
+				{ value: 200, label: 'Floor' },
+			]}
+		/>
+	),
+}
+
 /** The channel at `index` of `data`, or 0 past its end. */
 function channel(data: Uint8ClampedArray, index: number): number {
 	return data[index] ?? 0
@@ -157,13 +222,16 @@ describe('chart prepaint (real browser)', () => {
 		...Object.entries(CHARTS).flatMap(([name, chart]) =>
 			WIDTHS.map((width) => ({ name, chart, width })),
 		),
-		// The spark tier draws no callout, so its layout keeps no room for one. A
-		// wider box draws the badge after the measure.
+		// The spark tier draws no callout, so its layout keeps no room for one. The
+		// wider boxes draw the badge (`TEXT`).
 		{ name: 'callout', chart: CALLOUT, width: WIDTHS[0] ?? 0 },
 		// The wash of a filled line closes on the floor of the plot. Without the
 		// axis chrome, a pad keeps the floor off the value range, and the spark
 		// tier waits for the measure.
 		...WIDTHS.slice(1).map((width) => ({ name: 'filled', chart: FILLED, width })),
+		...Object.entries(TEXT).flatMap(([name, chart]) =>
+			WIDTHS.map((width) => ({ name, chart, width })),
+		),
 	])(
 		'draws the $name chart at $width px as the measure does',
 		async ({ chart, width }, { signal }) => {

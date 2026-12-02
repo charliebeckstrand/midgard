@@ -511,7 +511,49 @@ export type CartesianChart = CartesianDrawing & {
  */
 export type CartesianPrepaint = {
 	heightAt: (width: number) => number
-	drawingAt: (width: number, height: number) => CartesianDrawing
+	drawingAt: (width: number, height: number) => PrepaintDrawing
+}
+
+/**
+ * A drawing of the prepaint, with the reference rules and the callouts that
+ * it places: the fields that the measured chart derives from its own drawing.
+ *
+ * @internal
+ */
+export type PrepaintDrawing = CartesianDrawing &
+	Pick<CartesianChart, 'referencePositions' | 'categoryReferencePositions' | 'callouts'>
+
+/** What the reference rules and the callouts of a drawing read from the chart. @internal */
+type ReferenceSource = {
+	reference: ChartReferenceLine[] | undefined
+	rawCategories: readonly unknown[]
+	/** Whether the chart draws bars, so a category rule marks the leading edge of its slot. */
+	bars: boolean
+	hidden: ReadonlySet<number>
+	/** The callouts of `reference`, which the spark tier does not draw. */
+	callouts: CalloutInput[]
+}
+
+/** A drawing with the positions of its rules and its callouts ({@link PrepaintDrawing}). @internal */
+function referenceDrawing(drawing: CartesianDrawing, source: ReferenceSource): PrepaintDrawing {
+	const { reference, rawCategories, bars, hidden } = source
+
+	return {
+		...drawing,
+		referencePositions: buildReferences(
+			reference,
+			{ y: drawing.valueScale, y2: drawing.value2Scale },
+			hidden,
+		),
+		categoryReferencePositions: buildCategoryReferences(
+			reference,
+			rawCategories,
+			drawing.band,
+			bars,
+			hidden,
+		),
+		callouts: drawing.tier === 'spark' ? [] : source.callouts,
+	}
 }
 
 /**
@@ -521,7 +563,11 @@ export type CartesianPrepaint = {
  *
  * @internal
  */
-function cartesianPrepaint(source: CartesianSource, frameAt: FrameAt): CartesianPrepaint {
+function cartesianPrepaint(
+	source: CartesianSource,
+	frameAt: FrameAt,
+	references: ReferenceSource,
+): CartesianPrepaint {
 	// A step of the width changes only the number format and the titles of the
 	// value axes, so each pair resolves once for the search.
 	const byPolicy = new Map<string, ResolvedValueAxes>()
@@ -537,7 +583,10 @@ function cartesianPrepaint(source: CartesianSource, frameAt: FrameAt): Cartesian
 	return {
 		heightAt: (width) => frameAt(width).height,
 		drawingAt: (width, height) =>
-			tableDrawing(held, { width, height, policy: frameAt(width).policy }),
+			referenceDrawing(
+				tableDrawing(held, { width, height, policy: frameAt(width).policy }),
+				references,
+			),
 	}
 }
 
@@ -1036,7 +1085,16 @@ export function useChartCartesian<T>(
 		!hydrated && frameAt !== null && orientation !== 'horizontal',
 	)
 
-	const prepaint = prepainted && frameAt ? cartesianPrepaint(source, frameAt) : null
+	const prepaint =
+		prepainted && frameAt
+			? cartesianPrepaint(source, frameAt, {
+					reference,
+					rawCategories,
+					bars,
+					hidden: referenceHidden,
+					callouts: calloutInputs(reference, rawCategories, referenceLabels.width),
+				})
+			: null
 
 	return {
 		...drawing,

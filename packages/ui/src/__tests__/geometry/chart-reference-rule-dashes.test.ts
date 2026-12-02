@@ -4,12 +4,6 @@ import { REFERENCE_DASH_OFF, REFERENCE_DASH_ON } from '../../modules/chart/engin
 import { ruleDashArray, rulePieces } from '../../modules/chart/engine/chart-geometry/rule'
 import { FLOAT } from '../helpers/geometry/tolerance'
 
-/**
- * A piece fits a whole count of dashes, so each dash and each gap stretches or
- * shrinks from its own length by less than this bound.
- */
-const DASH_FIT_TOLERANCE = 0.5
-
 /** The drawn spans of a dash pattern, as `[from, to]` from the start of the rule. */
 function drawn(pattern: number[]): [number, number][] {
 	const spans: [number, number][] = []
@@ -50,30 +44,44 @@ describe('rulePieces', () => {
 })
 
 describe('ruleDashArray', () => {
-	it('starts and ends each piece on a full dash, so each break is the same at both sides', () => {
+	it('starts each piece on a full dash, at the dash and the gap of the rule', () => {
 		const pattern = ruleDashArray(200, [{ from: 93, to: 117 }], true) ?? []
 
 		const spans = drawn(pattern)
 
-		// The first dash starts the rule, a dash ends right at the break, the next
-		// starts right after it, and the last dash ends the rule.
-		expect(spans[0]?.[0]).toBeNear(0, FLOAT)
+		// The first dash starts the rule, and the first dash past the break starts
+		// right after it.
+		expect(spans[0]).toEqual([0, REFERENCE_DASH_ON])
 
-		expect(spans.find(([, to]) => Math.abs(to - 93) < FLOAT)).toBeDefined()
+		expect(spans.find(([from]) => Math.abs(from - 117) < FLOAT)?.[1]).toBeNear(
+			117 + REFERENCE_DASH_ON,
+			FLOAT,
+		)
 
-		expect(spans.find(([from]) => Math.abs(from - 117) < FLOAT)).toBeDefined()
-
-		expect(spans.at(-1)?.[1]).toBeNear(200, FLOAT)
+		expect(pattern[1]).toBe(REFERENCE_DASH_OFF)
 	})
 
-	it('keeps the dash and the gap near their own lengths', () => {
-		const [dash = 0, gap = 0] = ruleDashArray(203, [], true) ?? []
+	it('cuts the last dash of a piece at its end, so no dash crosses a break', () => {
+		const pattern = ruleDashArray(200, [{ from: 93, to: 117 }], true) ?? []
 
-		expect(dash).toBeNear(REFERENCE_DASH_ON, DASH_FIT_TOLERANCE)
+		const spans = drawn(pattern)
 
-		expect(gap).toBeNear(REFERENCE_DASH_OFF, DASH_FIT_TOLERANCE)
+		// 93 px is nine periods and a 3 px dash.
+		expect(spans.find(([, to]) => Math.abs(to - 93) < FLOAT)?.[0]).toBeNear(90, FLOAT)
 
-		expect(dash / gap).toBeNear(REFERENCE_DASH_ON / REFERENCE_DASH_OFF, FLOAT)
+		expect(spans.every(([from, to]) => to <= 93 + FLOAT || from >= 117 - FLOAT)).toBe(true)
+	})
+
+	it('keeps the dashes of a piece apart from its length, so CSS can place them at each size', () => {
+		const [dash, gap] = ruleDashArray(203, [], true) ?? []
+
+		expect([dash, gap]).toEqual([REFERENCE_DASH_ON, REFERENCE_DASH_OFF])
+	})
+
+	it('holds the place of each break where a piece ends in a gap', () => {
+		const pattern = ruleDashArray(100, [{ from: 48, to: 60 }], true) ?? []
+
+		expect(drawn(pattern).find(([from]) => from >= 48)?.[0]).toBeNear(60, FLOAT)
 	})
 
 	it('draws nothing first for a rule that starts with a break', () => {
