@@ -95,6 +95,21 @@ const FIREFOX_PREFS = { 'dom.multiple_import_maps.enabled': false }
 const CONTEXT_OPTIONS = { locale: 'en-US', timezoneId: 'UTC' }
 
 /**
+ * The launch options of each Chromium instance. `--disable-lcd-text` draws
+ * text in grayscale, so a screenshot does not depend on the font settings of
+ * the machine. A runner whose fonts ask for subpixel text draws color fringes
+ * at each glyph edge, and a shift of a text by a fraction of a pixel then
+ * changes the fringes, as `chart-prepaint.test.tsx` found.
+ */
+const CHROMIUM_LAUNCH = { args: ['--disable-lcd-text'] }
+
+/**
+ * The provider of a WebKit instance: the options of each page, and not the
+ * Chromium launch options of the suite.
+ */
+const WEBKIT_PROVIDER = playwright({ contextOptions: CONTEXT_OPTIONS })
+
+/**
  * The options of the page of the `coarse` instance: the options of each page,
  * and a touch screen. With `hasTouch`, Chromium matches `(pointer: coarse)`,
  * `(any-pointer: coarse)`, and `(hover: none)`, in the tester iframe too. The
@@ -640,7 +655,7 @@ export default defineConfig({
 			enabled: true,
 			// `browser/setup/index.ts` calls `parkPointer` and `focusFrame` before every case.
 			commands: { focusFrame, parkPointer, pressPointer, releasePointer, swipeTouch, tapPointer },
-			provider: playwright({ contextOptions: CONTEXT_OPTIONS }),
+			provider: playwright({ contextOptions: CONTEXT_OPTIONS, launchOptions: CHROMIUM_LAUNCH }),
 			headless: true,
 			screenshotFailures: false,
 			// The size every file arrives at. Vitest resets the iframe to this value
@@ -689,7 +704,7 @@ export default defineConfig({
 					name: 'scrollbars',
 					provider: playwright({
 						contextOptions: CONTEXT_OPTIONS,
-						launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
+						launchOptions: { ...CHROMIUM_LAUNCH, ignoreDefaultArgs: ['--hide-scrollbars'] },
 					}),
 					setupFiles: [resolve(import.meta.dirname, 'src/__tests__/browser/setup/module-mocks.ts')],
 					include: ['src/__tests__/browser/scrollbars/**/*.test.{ts,tsx}'],
@@ -697,7 +712,10 @@ export default defineConfig({
 				{
 					browser: 'chromium',
 					name: 'coarse',
-					provider: playwright({ contextOptions: COARSE_CONTEXT_OPTIONS }),
+					provider: playwright({
+						contextOptions: COARSE_CONTEXT_OPTIONS,
+						launchOptions: CHROMIUM_LAUNCH,
+					}),
 					setupFiles: [
 						resolve(import.meta.dirname, 'src/__tests__/browser/setup/module-mocks.ts'),
 						resolve(import.meta.dirname, 'src/__tests__/browser/coarse/setup/coarse-guard.ts'),
@@ -707,7 +725,10 @@ export default defineConfig({
 				...(['light', 'dark'] as const).map((scheme) => ({
 					browser: 'chromium' as const,
 					name: `forced-${scheme}`,
-					provider: playwright({ contextOptions: FORCED_CONTEXT_OPTIONS[scheme] }),
+					provider: playwright({
+						contextOptions: FORCED_CONTEXT_OPTIONS[scheme],
+						launchOptions: CHROMIUM_LAUNCH,
+					}),
 					setupFiles: [
 						resolve(import.meta.dirname, 'src/__tests__/browser/setup/module-mocks.ts'),
 						resolve(import.meta.dirname, 'src/__tests__/browser/forced/setup/forced-guard.ts'),
@@ -733,7 +754,10 @@ export default defineConfig({
 				{
 					browser: 'chromium',
 					name: 'reduced-motion',
-					provider: playwright({ contextOptions: REDUCED_MOTION_CONTEXT_OPTIONS }),
+					provider: playwright({
+						contextOptions: REDUCED_MOTION_CONTEXT_OPTIONS,
+						launchOptions: CHROMIUM_LAUNCH,
+					}),
 					setupFiles: [
 						resolve(import.meta.dirname, 'src/__tests__/browser/motion/setup/module-mocks.ts'),
 						resolve(
@@ -765,7 +789,12 @@ export default defineConfig({
 								}),
 								include: DENSITY_FILES,
 							},
-							{ browser: 'webkit' as const, name: 'density-webkit', include: DENSITY_FILES },
+							{
+								browser: 'webkit' as const,
+								name: 'density-webkit',
+								provider: WEBKIT_PROVIDER,
+								include: DENSITY_FILES,
+							},
 							{
 								browser: 'firefox' as const,
 								name: 'press-firefox',
@@ -775,13 +804,19 @@ export default defineConfig({
 								}),
 								include: PRESS_FILES,
 							},
-							{ browser: 'webkit' as const, name: 'press-webkit', include: PRESS_FILES },
+							{
+								browser: 'webkit' as const,
+								name: 'press-webkit',
+								provider: WEBKIT_PROVIDER,
+								include: PRESS_FILES,
+							},
 						]
 					: []),
 				...(ALL_ENGINES
 					? WYSIWYG_WEBKIT.map(({ name, mocks, include }) => ({
 							browser: 'webkit' as const,
 							name,
+							provider: WEBKIT_PROVIDER,
 							setupFiles: [resolve(import.meta.dirname, mocks)],
 							include,
 						}))
