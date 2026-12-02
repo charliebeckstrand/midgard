@@ -2,7 +2,11 @@
 
 import { useMemo } from 'react'
 import { resolveOption } from '../../../utilities/resolve-option'
-import { barShapes } from '../engine/chart-cartesian/prepaint'
+import {
+	barShapes,
+	type CartesianDrawing,
+	type PrepaintShape,
+} from '../engine/chart-cartesian/prepaint'
 import { barProjection, type DrawnSeries } from '../engine/chart-cartesian/series'
 import { MARK_GAP } from '../engine/chart-constants'
 import { annotationFrame, ChartCartesianFrame } from '../engine/chart-frame/cartesian'
@@ -191,6 +195,16 @@ function groupedBars(
 		projection.baseline,
 		orientation,
 		thick,
+	)
+}
+
+/** The grouped bars of a vertical chart in the drawing at a size, for the prepaint. @internal */
+function prepaintMarks(drawing: CartesianDrawing, thick: boolean): PrepaintShape[] {
+	const bars = groupedBars(drawing.drawn, drawing, 'vertical', thick)
+
+	return barShapes(
+		bars,
+		drawing.drawn.map((entry) => entry.meta.index),
 	)
 }
 
@@ -470,15 +484,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			marks={marksWithLabels}
 			// The grouped bars of a vertical chart, with no track. The value labels
 			// draw once the box has a width.
-			prepaint={
-				stacked || track || grids
-					? undefined
-					: (drawing) =>
-							barShapes(
-								groupedBars(drawing.drawn, drawing, 'vertical', thick),
-								drawing.drawn.map((entry) => entry.meta.index),
-							)
-			}
+			prepaint={stacked || track || grids ? undefined : (drawing) => prepaintMarks(drawing, thick)}
 			underlay={underlay(tracks, grids !== null)}
 			crosshairOver
 			markAt={(x, y) => {

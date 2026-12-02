@@ -1,7 +1,11 @@
 'use client'
 
 import { useMemo } from 'react'
-import { lineShapes } from '../engine/chart-cartesian/prepaint'
+import {
+	type CartesianDrawing,
+	lineShapes,
+	type PrepaintShape,
+} from '../engine/chart-cartesian/prepaint'
 import type { DrawnSeries } from '../engine/chart-cartesian/series'
 import type { ChartCrosshairOptions } from '../engine/chart-crosshair'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
@@ -182,6 +186,24 @@ function areaSeries(
 	}))
 }
 
+/** The marks of an area chart in the drawing at a size, for the prepaint. @internal */
+function prepaintMarks(
+	drawing: CartesianDrawing,
+	options: { stacked: boolean; interpolation: LineInterpolation; points: boolean },
+): PrepaintShape[] | null {
+	const { drawn, bandPositions: centers } = drawing
+
+	const stackedGeometry = stackedRibbons(drawn, centers, options.stacked)
+
+	const list = areaSeries(
+		drawn,
+		{ stacked: options.stacked, stackedGeometry, centers, interpolation: options.interpolation },
+		options.points,
+	)
+
+	return lineShapes(list, drawing, { fill: true })
+}
+
 /** The stacked ribbons through the stack's one scale; empty unstacked or before it resolves. @internal */
 function stackedRibbons(
 	drawn: DrawnSeries[],
@@ -298,21 +320,7 @@ export function AreaChart<T>(props: AreaChartProps<T>) {
 			prepaint={
 				tex.active
 					? undefined
-					: (drawing) =>
-							lineShapes(
-								areaSeries(
-									drawing.drawn,
-									{
-										stacked,
-										stackedGeometry: stackedRibbons(drawing.drawn, drawing.bandPositions, stacked),
-										centers: drawing.bandPositions,
-										interpolation,
-									},
-									points,
-								),
-								drawing,
-								{ fill: true },
-							)
+					: (drawing) => prepaintMarks(drawing, { stacked, interpolation, points })
 			}
 			// The ribbon or wash the pointer sits in isolates its whole series: a dot
 			// on a ribbon's boundary already reads as the ribbon whose edge it marks.

@@ -32,37 +32,23 @@ import { clamp } from '../../../utilities/clamp'
 export type DrawingLength = { px: number; width: number; height: number }
 
 /**
- * A value of a scene: a tree of plain data. Each number is a coordinate, which
- * the fit turns into a {@link DrawingLength}. Each other leaf must be the same
- * at each size of a step. A string under the key `d` (a path) or `viewBox` keeps
- * its value at the base size: the path draws in a box that scales it.
+ * One part of a scene, such as a rule, a label, or a bar. The fit turns each
+ * coordinate under `at` into a {@link DrawingLength}. Each other key must hold
+ * the same value at each size of a step, except `base`: it keeps its value at
+ * the base size of the fit, such as a path that draws in a box that scales it.
  *
  * @internal
  */
-export type SceneValue =
-	| number
-	| string
-	| boolean
-	| null
-	| undefined
-	| readonly SceneValue[]
-	| { readonly [key: string]: SceneValue }
+export type PrepaintPart = { readonly kind: string; readonly at: Readonly<Record<string, number>> }
 
 /**
- * A scene with each coordinate fitted to a {@link DrawingLength}.
+ * A part with each coordinate fitted to a {@link DrawingLength}.
  *
  * @internal
  */
-export type Fitted<T> = T extends number
-	? DrawingLength
-	: T extends string | boolean | null | undefined
-		? T
-		: T extends readonly (infer Item)[]
-			? Fitted<Item>[]
-			: { [Key in keyof T]: Fitted<T[Key]> }
-
-/** The keys of a string that keeps its base value ({@link SceneValue}). @internal */
-const BASE_KEYS: ReadonlySet<string> = new Set(['d', 'viewBox'])
+export type FittedPart<Part extends PrepaintPart> = Part extends PrepaintPart
+	? Omit<Part, 'at'> & { readonly at: { readonly [Key in keyof Part['at']]: DrawingLength } }
+	: never
 
 /**
  * The largest error, in px, that a fit can make at the end of its step. A larger
@@ -98,14 +84,14 @@ export const PREPAINT_SEARCH_LIMIT = 4096
  *
  * @internal
  */
-export type PrepaintFrame<Scene> = { key: string; scene: Scene }
+export type PrepaintFrame<Part extends PrepaintPart> = { key: string; scene: readonly Part[] }
 
 /**
  * What the step search reads from a chart.
  *
  * @internal
  */
-export type PrepaintSource<Scene> = {
+export type PrepaintSource<Part extends PrepaintPart> = {
 	/**
 	 * The height of the drawing that the sizing gives a width: the curve along
 	 * which the box grows.
@@ -121,7 +107,7 @@ export type PrepaintSource<Scene> = {
 	 * decisions are the ones of the curve at `width`, so an off-curve height moves
 	 * only the coordinates. `null` when the chart draws nothing at the size.
 	 */
-	sceneAt: (width: number, height: number) => PrepaintFrame<Scene> | null
+	sceneAt: (width: number, height: number) => PrepaintFrame<Part> | null
 }
 
 /**
@@ -132,7 +118,10 @@ export type PrepaintSource<Scene> = {
  *
  * @internal
  */
-export type PrepaintStep<Scene> = { from: number; scene: Fitted<Scene> | null }
+export type PrepaintStep<Part extends PrepaintPart> = {
+	from: number
+	scene: FittedPart<Part>[] | null
+}
 
 /**
  * Finds the widths at which the key changes, on the curve, from
@@ -190,105 +179,40 @@ export function prepaintBreaks(keyAt: (width: number) => string): number[] {
 	return breaks
 }
 
-/** The result of a fit whose scenes do not have the same shape. @internal */
-const MISMATCH = Symbol('mismatch')
-
 /** The base size of a fit, in px. @internal */
 type FitSize = { width: number; height: number }
 
-/**
- * The fit of a scene from its value at the base `size`, at a size one px wider,
- * and at a size one px taller. Each length reads the size of the box from
- * zero, so {@link lengthAt} takes the size of the box as it is.
- *
- * @returns The fitted scene, or {@link MISMATCH} when the three scenes do not
- * have the same shape.
- * @internal
- */
-function fitScene(
-	base: SceneValue,
-	wider: SceneValue,
-	taller: SceneValue,
-	size: FitSize,
-	key?: string,
-): unknown {
-	if (typeof base === 'number') return fitNumber(base, wider, taller, size)
+/** Whether two values of a part that the fit does not fit are equal: a value, a list, or a record. @internal */
+function sameValue(a: unknown, b: unknown): boolean {
+	if (a === b) return true
 
-	if (Array.isArray(base)) return fitList(base, wider, taller, size)
-
-	if (isRecord(base)) return fitRecord(base, wider, taller, size)
-
-	// A path and its box keep their base value: the box scales the path.
-	if (key !== undefined && BASE_KEYS.has(key) && typeof base === 'string') return base
-
-	return base === wider && base === taller ? base : MISMATCH
-}
-
-/** The fit of one coordinate ({@link fitScene}). @internal */
-function fitNumber(
-	base: number,
-	wider: SceneValue,
-	taller: SceneValue,
-	size: FitSize,
-): DrawingLength | typeof MISMATCH {
-	if (typeof wider !== 'number' || typeof taller !== 'number') return MISMATCH
-
-	const width = wider - base
-
-	const height = taller - base
-
-	return { px: base - width * size.width - height * size.height, width, height }
-}
-
-/** The fit of a list, item by item ({@link fitScene}). @internal */
-function fitList(
-	base: readonly SceneValue[],
-	wider: SceneValue,
-	taller: SceneValue,
-	size: FitSize,
-): unknown {
-	if (!Array.isArray(wider) || !Array.isArray(taller)) return MISMATCH
-
-	if (wider.length !== base.length || taller.length !== base.length) return MISMATCH
-
-	const items: unknown[] = []
-
-	for (const [index, item] of base.entries()) {
-		const fitted = fitScene(item, wider[index], taller[index], size)
-
-		if (fitted === MISMATCH) return MISMATCH
-
-		items.push(fitted)
+	if (Array.isArray(a) && Array.isArray(b)) {
+		return a.length === b.length && a.every((item, index) => sameValue(item, b[index]))
 	}
 
-	return items
-}
+	if (isRecord(a) && isRecord(b)) {
+		const keys = Object.keys(a)
 
-/** The fit of a record, key by key ({@link fitScene}). @internal */
-function fitRecord(
-	base: Readonly<Record<string, SceneValue>>,
-	wider: SceneValue,
-	taller: SceneValue,
-	size: FitSize,
-): unknown {
-	if (!isRecord(wider) || !isRecord(taller)) return MISMATCH
-
-	const out: Record<string, unknown> = {}
-
-	for (const [name, value] of Object.entries(base)) {
-		const fitted = fitScene(value, wider[name], taller[name], size, name)
-
-		if (fitted === MISMATCH) return MISMATCH
-
-		out[name] = fitted
+		return keys.length === Object.keys(b).length && keys.every((key) => sameValue(a[key], b[key]))
 	}
 
-	return out
+	return false
 }
 
-/** Whether a scene value is a record of named values. @internal */
-function isRecord(value: unknown): value is Readonly<Record<string, SceneValue>> {
+/** Whether a value is a record of named values. @internal */
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
 	return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** Whether two parts are the same part: equal in each key but `at` and `base`. @internal */
+function samePart(a: PrepaintPart, b: { readonly kind: string } | undefined): boolean {
+	if (!b) return false
+
+	const other: Readonly<Record<string, unknown>> = b
+
+	return Object.entries(a).every(
+		([key, value]) => key === 'at' || key === 'base' || sameValue(value, other[key]),
+	)
 }
 
 /** The value of a {@link DrawingLength} at a size, in px. @internal */
@@ -296,45 +220,119 @@ export function lengthAt(length: DrawingLength, width: number, height: number): 
 	return length.px + length.width * width + length.height * height
 }
 
+/**
+ * A neighbor of the base scene, one px off on one axis, with the sign of its
+ * offset. A neighbor on the negative side stands in where the positive side
+ * takes another decision.
+ *
+ * @internal
+ */
+type Neighbor<Part extends PrepaintPart> = { scene: readonly Part[]; sign: number }
+
+/**
+ * The fit of one coordinate: the change of the coordinate for one px of each
+ * axis, from the base value. Each length reads the size of the box from zero,
+ * so {@link lengthAt} takes the size of the box as it is. With no neighbor on
+ * an axis, the coordinate stays constant on that axis.
+ *
+ * @internal
+ */
+function fitCoordinate(
+	value: number,
+	alongWidth: number | undefined,
+	alongHeight: number | undefined,
+	size: FitSize,
+): DrawingLength {
+	const width = alongWidth ?? 0
+
+	const height = alongHeight ?? 0
+
+	return { px: value - width * size.width - height * size.height, width, height }
+}
+
+/** The change of a coordinate toward a neighbor, for one px of its axis. @internal */
+function slope<Part extends PrepaintPart>(
+	value: number,
+	neighbor: Neighbor<Part> | null,
+	index: number,
+	name: string,
+): number | undefined {
+	if (!neighbor) return undefined
+
+	const next = neighbor.scene[index]?.at[name]
+
+	return next === undefined ? undefined : neighbor.sign * (next - value)
+}
+
+/**
+ * The fit of a scene from its base, and from its neighbors along the width
+ * and along the height.
+ *
+ * @returns The fitted parts, or `null` when a neighbor does not lay out the
+ * same parts.
+ * @internal
+ */
+function fitParts<Part extends PrepaintPart>(
+	base: readonly Part[],
+	wider: Neighbor<Part> | null,
+	taller: Neighbor<Part> | null,
+	size: FitSize,
+): FittedPart<Part>[] | null {
+	const neighbors = [wider, taller].filter((neighbor) => neighbor !== null)
+
+	const shaped = neighbors.every(
+		(neighbor) =>
+			neighbor.scene.length === base.length &&
+			base.every((part, index) => samePart(part, neighbor.scene[index])),
+	)
+
+	if (!shaped) return null
+
+	return base.map((part, index) => {
+		const at = Object.fromEntries(
+			Object.entries(part.at).map(([name, value]) => [
+				name,
+				fitCoordinate(
+					value,
+					slope(value, wider, index, name),
+					slope(value, taller, index, name),
+					size,
+				),
+			]),
+		)
+
+		return { ...part, at } as FittedPart<Part>
+	})
+}
+
 /** Whether a fitted scene gives the scene at a size, within {@link FIT_TOLERANCE}. @internal */
-function predicts(
-	fitted: unknown,
-	actual: SceneValue,
+function predicts<Part extends PrepaintPart>(
+	fitted: readonly FittedPart<Part>[],
+	actual: readonly Part[],
 	width: number,
 	height: number,
-	key?: string,
 ): boolean {
-	if (typeof actual === 'number') {
-		const length = fitted as DrawingLength | null
+	if (fitted.length !== actual.length) return false
 
-		return (
-			length !== null &&
-			typeof length === 'object' &&
-			Math.abs(lengthAt(length, width, height) - actual) <= FIT_TOLERANCE
-		)
-	}
+	return actual.every((part, index) => {
+		const fit = fitted[index]
 
-	if (Array.isArray(actual)) {
-		if (!Array.isArray(fitted) || fitted.length !== actual.length) return false
+		if (!fit || !samePart(part, fit)) return false
 
-		return actual.every((item, index) => predicts(fitted[index], item, width, height))
-	}
+		const lengths: Readonly<Record<string, DrawingLength | undefined>> = fit.at
 
-	if (isRecord(actual)) {
-		if (!isRecord(fitted)) return false
+		return Object.entries(part.at).every(([name, value]) => {
+			const length = lengths[name]
 
-		return Object.entries(actual).every(([name, value]) =>
-			predicts(fitted[name], value, width, height, name),
-		)
-	}
-
-	if (key !== undefined && BASE_KEYS.has(key)) return typeof fitted === 'string'
-
-	return fitted === actual
+			return (
+				length !== undefined && Math.abs(lengthAt(length, width, height) - value) <= FIT_TOLERANCE
+			)
+		})
+	})
 }
 
 /** A fit and the first width of its range. The scene is `null` where no fit holds. @internal */
-type Fit = { from: number; scene: unknown }
+type Fit<Part extends PrepaintPart> = { from: number; scene: FittedPart<Part>[] | null }
 
 /**
  * The fit of the scene at a base `width` on the curve. It reads the scene one
@@ -344,15 +342,17 @@ type Fit = { from: number; scene: unknown }
  *
  * @internal
  */
-function fitAt<Scene extends SceneValue>(source: PrepaintSource<Scene>, width: number): Fit | null {
+function fitAt<Part extends PrepaintPart>(
+	source: PrepaintSource<Part>,
+	width: number,
+): Fit<Part> | null {
 	const height = source.heightAt(width)
 
 	const base = source.sceneAt(width, height)
 
 	if (!base) return null
 
-	// A neighbor with the key of the base, one px off on one axis, with its sign.
-	const neighbor = (dw: number, dh: number) => {
+	const neighbor = (dw: number, dh: number): Neighbor<Part> | null => {
 		for (const sign of [1, -1]) {
 			const frame = source.sceneAt(width + sign * dw, height + sign * dh)
 
@@ -362,58 +362,22 @@ function fitAt<Scene extends SceneValue>(source: PrepaintSource<Scene>, width: n
 		return null
 	}
 
-	const wider = neighbor(1, 0)
+	const scene = fitParts(base.scene, neighbor(1, 0), neighbor(0, 1), { width, height })
 
-	const taller = neighbor(0, 1)
-
-	const fitted = fitScene(
-		base.scene,
-		wider ? mirrored(base.scene, wider.scene, wider.sign) : base.scene,
-		taller ? mirrored(base.scene, taller.scene, taller.sign) : base.scene,
-		{ width, height },
-	)
-
-	return fitted === MISMATCH ? null : { from: width, scene: fitted }
-}
-
-/**
- * The scene one px on the positive side of the base: the neighbor itself, or,
- * for a neighbor on the negative side, its mirror through the base.
- *
- * @internal
- */
-function mirrored(base: SceneValue, neighbor: SceneValue, sign: number): SceneValue {
-	if (sign > 0) return neighbor
-
-	if (typeof base === 'number' && typeof neighbor === 'number') return 2 * base - neighbor
-
-	if (Array.isArray(base) && Array.isArray(neighbor)) {
-		return base.map((item, index) => mirrored(item, neighbor[index], sign))
-	}
-
-	if (isRecord(base) && isRecord(neighbor)) {
-		const out: Record<string, SceneValue> = {}
-
-		for (const [name, value] of Object.entries(base))
-			out[name] = mirrored(value, neighbor[name], sign)
-
-		return out
-	}
-
-	return neighbor
+	return scene && { from: width, scene }
 }
 
 /** Whether a fit gives the scene on the curve at `width`. @internal */
-function fitHolds<Scene extends SceneValue>(
-	source: PrepaintSource<Scene>,
-	fit: Fit,
+function fitHolds<Part extends PrepaintPart>(
+	source: PrepaintSource<Part>,
+	fit: Fit<Part>,
 	width: number,
 ): boolean {
 	const height = source.heightAt(width)
 
 	const frame = source.sceneAt(width, height)
 
-	return frame !== null && predicts(fit.scene, frame.scene, width, height)
+	return frame !== null && fit.scene !== null && predicts(fit.scene, frame.scene, width, height)
 }
 
 /**
@@ -430,14 +394,14 @@ function fitHolds<Scene extends SceneValue>(
  *
  * @internal
  */
-function runFits<Scene extends SceneValue>(
-	source: PrepaintSource<Scene>,
+function runFits<Part extends PrepaintPart>(
+	source: PrepaintSource<Part>,
 	from: number,
 	last: number,
-): Fit[] {
+): Fit<Part>[] {
 	const floor = clamp(from, SEARCH_START, last)
 
-	const fits: Fit[] = []
+	const fits: Fit<Part>[] = []
 
 	let end = last
 
@@ -486,9 +450,9 @@ function runFits<Scene extends SceneValue>(
  * scene.
  * @internal
  */
-export function prepaintSteps<Scene extends SceneValue>(
-	source: PrepaintSource<Scene>,
-): PrepaintStep<Scene>[] {
+export function prepaintSteps<Part extends PrepaintPart>(
+	source: PrepaintSource<Part>,
+): PrepaintStep<Part>[] {
 	const breaks = prepaintBreaks(source.keyAt)
 
 	const steps = breaks.flatMap((from, index) => {
@@ -497,10 +461,7 @@ export function prepaintSteps<Scene extends SceneValue>(
 		// The last run reaches past the search limit, so its fit must hold there.
 		const last = next === undefined ? Math.max(from, PREPAINT_SEARCH_LIMIT) : next - 1
 
-		return runFits(source, from, last).map((fit) => ({
-			from: fit.from,
-			scene: fit.scene as Fitted<Scene> | null,
-		}))
+		return runFits(source, from, last)
 	})
 
 	return steps.some((step) => step.scene !== null) ? steps : []

@@ -21,6 +21,7 @@ import {
 	buildCategoryReferences,
 	buildGrid,
 	buildReferences,
+	type ResolvedValueAxes,
 	resolveValueAxes,
 } from './chart-cartesian/axes'
 import { resolveCategories } from './chart-cartesian/categories'
@@ -33,7 +34,7 @@ import {
 	plottedSeries,
 	seriesMetas,
 } from './chart-cartesian/series'
-import { resolveStackMode, type StackMode } from './chart-cartesian/stack'
+import { resolveStackMode } from './chart-cartesian/stack'
 import {
 	CALLOUT_GAP,
 	CALLOUT_ICON,
@@ -576,13 +577,10 @@ type PrepaintBase<T> = {
 	/** The `axes` intent of the caller. */
 	draw: boolean
 	axes: Partial<ChartCartesianAxesOptions>
-	props: Pick<CartesianChartProps<T>, 'formatValue' | 'reference'>
 	config: Pick<CartesianConfig<T>, 'zeroBaseline' | 'categoryRule'>
 	plotted: SeriesMeta[]
-	stackMode: StackMode
-	data: T[]
-	landedReferences: ReadonlySet<number>
-	locale: string | undefined
+	/** The value axes at a number format and a choice of titles, as the hook resolves them. */
+	valueAxesAt: (compactFormat: boolean, axisTitles: boolean) => ResolvedValueAxes
 	/** The input of the layout at the measured size, which the drawing resizes. */
 	input: CartesianLayoutInput
 	/**
@@ -601,21 +599,11 @@ type PrepaintBase<T> = {
  * @internal
  */
 function cartesianPrepaint<T>(base: PrepaintBase<T>): CartesianPrepaint {
-	const valueAxes = new Map<string, ReturnType<typeof resolveValueAxes>>()
+	const valueAxes = new Map<string, ResolvedValueAxes>()
 
-	const valueAxesAt = (policy: ChartPolicy) =>
-		getOrCompute(valueAxes, `${policy.compactFormat}:${policy.axisTitles}`, () =>
-			resolveValueAxes(
-				base.props,
-				base.axes,
-				base.plotted,
-				base.stackMode,
-				base.data,
-				base.landedReferences,
-				policy.compactFormat,
-				policy.axisTitles,
-				base.locale,
-			),
+	const valueAxesAt = ({ compactFormat, axisTitles }: ChartPolicy) =>
+		getOrCompute(valueAxes, `${compactFormat}:${axisTitles}`, () =>
+			base.valueAxesAt(compactFormat, axisTitles),
 		)
 
 	return {
@@ -647,6 +635,7 @@ function cartesianPrepaint<T>(base: PrepaintBase<T>): CartesianPrepaint {
 				...layout,
 				width,
 				height,
+				floor: layout.plot.y + layout.plot.height,
 				tier: policy.tier,
 				axes,
 				drawn: drawnSeries(base.plotted, layout),
@@ -1259,13 +1248,20 @@ export function useChartCartesian<T>(
 					frameAt,
 					draw,
 					axes,
-					props: { formatValue, reference },
 					config,
 					plotted,
-					stackMode,
-					data,
-					landedReferences,
-					locale,
+					valueAxesAt: (compactFormat, axisTitles) =>
+						resolveValueAxes(
+							{ formatValue, reference },
+							axes,
+							plotted,
+							stackMode,
+							data,
+							landedReferences,
+							compactFormat,
+							axisTitles,
+							locale,
+						),
 					input: layoutInput,
 					ownHeadroom,
 				})

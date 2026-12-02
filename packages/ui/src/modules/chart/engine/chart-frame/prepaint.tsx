@@ -13,7 +13,7 @@ import { textureStyle } from '../chart-pattern-defs'
 import {
 	cssLength,
 	type DrawingLength,
-	type Fitted,
+	type FittedPart,
 	type PrepaintStep,
 	scaleLength,
 	sumLengths,
@@ -23,7 +23,7 @@ import { useChartMarkEmphasis } from '../context'
 import type { ChartTexture } from '../use-chart-texture'
 
 /** One fitted shape of the prepaint scene. @internal */
-type FittedShape = Fitted<PrepaintShape>
+type FittedShape = FittedPart<PrepaintShape>
 
 /** The name of the query container of the prepaint: the drawing box. @internal */
 const CONTAINER = 'chart-prepaint'
@@ -39,7 +39,7 @@ export type ChartPrepaintSeries = {
 
 /** Props for {@link ChartPrepaint}. @internal */
 type ChartPrepaintProps = {
-	steps: PrepaintStep<PrepaintShape[]>[]
+	steps: PrepaintStep<PrepaintShape>[]
 	series: ChartPrepaintSeries
 }
 
@@ -119,14 +119,11 @@ function PlacedBox({
  * @internal
  */
 function PrepaintRule({ shape }: { shape: Extract<FittedShape, { kind: 'rule' }> }) {
-	const flat =
-		shape.y1.px === shape.y2.px &&
-		shape.y1.width === shape.y2.width &&
-		shape.y1.height === shape.y2.height
+	const { x1, y1, x2, y2 } = shape.at
 
-	const span = flat
-		? sumLengths([1, shape.x2], [-1, shape.x1])
-		: sumLengths([1, shape.y2], [-1, shape.y1])
+	const flat = y1.px === y2.px && y1.width === y2.width && y1.height === y2.height
+
+	const span = flat ? sumLengths([1, x2], [-1, x1]) : sumLengths([1, y2], [-1, y1])
 
 	// A box of 1 px across the rule, centered on it: Chromium paints nothing in
 	// an SVG of no size, also with visible overflow.
@@ -136,8 +133,8 @@ function PrepaintRule({ shape }: { shape: Extract<FittedShape, { kind: 'rule' }>
 
 	return (
 		<PlacedBox
-			x={flat ? shape.x1 : sumLengths([1, shape.x1], [-1, half])}
-			y={flat ? sumLengths([1, shape.y1], [-1, half]) : shape.y1}
+			x={flat ? x1 : sumLengths([1, x1], [-1, half])}
+			y={flat ? sumLengths([1, y1], [-1, half]) : y1}
 			width={flat ? span : across}
 			height={flat ? across : span}
 		>
@@ -161,14 +158,16 @@ function PrepaintText({ shape }: { shape: Extract<FittedShape, { kind: 'text' }>
 
 	return (
 		<text
-			textAnchor={shape.anchor}
-			dominantBaseline={shape.baseline}
-			style={{ transform: `translate(${cssLength(shape.x)}, ${cssLength(shape.y)})${rotate}` }}
+			textAnchor={shape.align.anchor}
+			dominantBaseline={shape.align.baseline}
+			style={{
+				transform: `translate(${cssLength(shape.at.x)}, ${cssLength(shape.at.y)})${rotate}`,
+			}}
 			className={cn(shape.role === 'title' ? k.axis.title : k.tick)}
 		>
 			{shape.lines
 				? rangeKeys(shape.lines.length, 'line').map((key, index) => (
-						<tspan key={key} x={0} dy={index === 0 ? 0 : shape.leading.px}>
+						<tspan key={key} x={0} dy={index === 0 ? 0 : shape.leading}>
 							{shape.lines?.[index]}
 						</tspan>
 					))
@@ -196,24 +195,26 @@ function PrepaintBar({
 	lit: boolean
 	series: ChartPrepaintSeries
 }) {
-	const length = sumLengths([1, shape.bottom], [-1, shape.top])
+	const { x: start, x1: end, top, bottom } = shape.at
 
-	const thickness = sumLengths([1, shape.x1], [-1, shape.x])
+	const length = sumLengths([1, bottom], [-1, top])
+
+	const thickness = sumLengths([1, end], [-1, start])
 
 	// The radius of the data end, as `endRadius` gives it to the measured bar.
 	const r = `min(${BAR_END_RADIUS}px, ${cssLength(length)}, ${cssLength(scaleLength(thickness, 0.5))})`
 
 	const tile = paint && series.texture.fillFor(paintSlot(paint))
 
-	const x = cssLength(shape.x)
+	const x = cssLength(start)
 
 	const width = cssLength(thickness)
 
-	const round = { x, y: cssLength(shape.top), width, height: cssLength(length), rx: r }
+	const round = { x, y: cssLength(top), width, height: cssLength(length), rx: r }
 
 	const square = {
 		x,
-		y: shape.up ? `calc(${cssLength(shape.bottom)} - ${r})` : cssLength(shape.top),
+		y: shape.up ? `calc(${cssLength(bottom)} - ${r})` : cssLength(top),
 		width,
 		height: r,
 	}
@@ -243,35 +244,29 @@ function PrepaintLines({
 	dimmed: boolean
 	series: ChartPrepaintSeries
 }) {
-	const id = Number(shape.series)
-
 	const tile = series.texture.fillFor(paintSlot(paint))
 
-	const stroke = segmentProps(paint, series.dashed.has(id))
+	const stroke = segmentProps(paint, series.dashed.has(shape.series))
+
+	const { areas, segments, viewBox } = shape.base
 
 	return (
-		<PlacedBox
-			x={shape.box.x}
-			y={shape.box.y}
-			width={shape.box.width}
-			height={shape.box.height}
-			viewBox={shape.viewBox}
-		>
+		<PlacedBox {...shape.at} viewBox={viewBox}>
 			<g className={seriesGroupClass(dimmed)}>
-				{rangeKeys(shape.areas.length, 'area').map((key, index) => (
+				{rangeKeys(areas.length, 'area').map((key, index) => (
 					<path
 						key={key}
 						data-slot="chart-area"
-						d={shape.areas[index]?.d}
+						d={areas[index]}
 						{...areaProps(paint, series.texture.active, tile)}
 					/>
 				))}
 
-				{rangeKeys(shape.segments.length, 'segment').map((key, index) => (
+				{rangeKeys(segments.length, 'segment').map((key, index) => (
 					<path
 						key={key}
 						data-slot="chart-line"
-						d={shape.segments[index]?.d}
+						d={segments[index]}
 						vectorEffect="non-scaling-stroke"
 						{...stroke}
 					/>
@@ -325,43 +320,33 @@ function PrepaintScene({
 				return <PrepaintRule shape={shape} />
 			case 'text':
 				return <PrepaintText shape={shape} />
-			case 'bar': {
-				const [own = 0, datum = 0] = shape.mark.split(':').map(Number)
-
+			case 'bar':
 				return (
 					<PrepaintBar
 						shape={shape}
-						paint={series.paints.get(own)}
-						lit={lit(own, datum)}
+						paint={series.paints.get(shape.series)}
+						lit={lit(shape.series, shape.datum)}
 						series={series}
 					/>
 				)
-			}
 			case 'lines': {
-				const paint = series.paints.get(Number(shape.series))
+				const paint = series.paints.get(shape.series)
 
 				return paint ? (
-					<PrepaintLines
-						shape={shape}
-						paint={paint}
-						dimmed={!lit(Number(shape.series))}
-						series={series}
-					/>
+					<PrepaintLines shape={shape} paint={paint} dimmed={!lit(shape.series)} series={series} />
 				) : null
 			}
 			case 'point': {
-				const own = Number(shape.series)
-
-				const paint = series.paints.get(own)
+				const paint = series.paints.get(shape.series)
 
 				return paint ? (
-					<g className={seriesGroupClass(!lit(own))}>
+					<g className={seriesGroupClass(!lit(shape.series))}>
 						<circle
 							data-slot="chart-point"
 							r={MARKER_RADIUS}
 							fill={rawColor(paint)}
 							strokeWidth={MARKER_RING_WIDTH}
-							style={{ cx: cssLength(shape.cx), cy: cssLength(shape.cy) } as CSSProperties}
+							style={{ cx: cssLength(shape.at.cx), cy: cssLength(shape.at.cy) } as CSSProperties}
 							className={markerClass(paint, shape.stroke)}
 						/>
 					</g>

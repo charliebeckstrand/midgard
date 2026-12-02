@@ -10,13 +10,12 @@
  * Those come with the measure.
  */
 
-import type { Orientation } from '../../../../types/orientation'
 import type { ChartAxisTick } from '../chart-axes/axis'
 import { BAND_LABEL_HEIGHT, GUTTER_GAP } from '../chart-constants'
 import type { BarMark } from '../chart-geometry/bar'
 import type { ChartLineSeries } from '../chart-geometry/line'
 import type { CartesianLayout } from '../chart-layout'
-import { type PlotRect, valueRule } from '../chart-orientation'
+import { type Vec, valueRule } from '../chart-orientation'
 import type { ChartTier } from '../chart-tier'
 import type { DrawnSeries } from './series'
 
@@ -31,6 +30,8 @@ export type CartesianDrawing = CartesianLayout & {
 	width: number
 	/** The height of the drawing box in px. */
 	height: number
+	/** The bottom edge of the plot, where a wash that names no value closes. */
+	floor: number
 	tier: ChartTier
 	/** Whether the axis chrome draws at this size. */
 	axes: boolean
@@ -45,12 +46,16 @@ export type CartesianDrawing = CartesianLayout & {
 	dates: boolean
 }
 
-/** A box in the coordinates of the drawing. @internal */
-type SceneBox = { x: number; y: number; width: number; height: number }
+/** The alignment of a label on its point: the `text-anchor` and the `dominant-baseline`. @internal */
+type TextAlign = {
+	anchor: 'start' | 'middle' | 'end'
+	baseline: 'central' | 'hanging' | 'auto' | 'middle'
+}
 
 /**
- * One part of the prepaint scene. Each number is a coordinate of the drawing.
- * The identity of a part is a string, so the fit keeps it as it is.
+ * One part of the prepaint scene ({@link PrepaintPart}). Its coordinates are
+ * under `at`, and the prepaint fits each of them. Each series and each datum
+ * is its own index.
  *
  * @internal
  */
@@ -59,61 +64,47 @@ export type PrepaintShape =
 			/** A hairline: a gridline, a category divider, or the axis line. */
 			kind: 'rule'
 			role: 'grid' | 'divider' | 'axis'
-			x1: number
-			y1: number
-			x2: number
-			y2: number
+			at: { x1: number; y1: number; x2: number; y2: number }
 	  }
 	| {
 			/** An axis label or an axis title. */
 			kind: 'text'
 			role: 'tick' | 'title'
-			x: number
-			y: number
 			text: string
 			/** The lines of a wrapped label, or `null` for one line. */
-			lines: string[] | null
-			anchor: 'start' | 'middle' | 'end'
-			baseline: 'central' | 'hanging' | 'auto' | 'middle'
-			/** The tilt in degrees, as text, or empty for none. */
-			rotate: string
-			/** The gap between two lines of a wrapped label. */
+			lines: readonly string[] | null
+			align: TextAlign
+			/** The tilt in degrees, or 0 for none. */
+			rotate: number
+			/** The gap in px between two lines of a wrapped label. */
 			leading: number
+			at: { x: number; y: number }
 	  }
 	| {
 			/** One bar, from its baseline end to its data end. */
 			kind: 'bar'
-			/** The draw slot of the series, as text: the paint that it takes. */
-			slot: string
-			/** The own index of the series and the index of the datum, as text. */
-			mark: string
-			x: number
-			x1: number
-			top: number
-			bottom: number
+			series: number
+			datum: number
 			/** Whether the data end is the top. */
 			up: boolean
+			at: { x: number; x1: number; top: number; bottom: number }
 	  }
 	| {
 			/** The washes and the strokes of one line series, in the box that scales them. */
 			kind: 'lines'
-			/** The own index of the series, as text. */
-			series: string
-			/** The box of the paths at the base size: the band range and the value range. */
-			box: SceneBox
-			/** The `viewBox` of the paths: the box at the base size. */
-			viewBox: string
-			areas: { d: string }[]
-			segments: { d: string }[]
+			series: number
+			/** The box of the paths: the band range across and the value range down. */
+			at: { x: number; y: number; width: number; height: number }
+			/** The paths and their `viewBox`, at the base size of the fit. */
+			base: { viewBox: string; areas: readonly string[]; segments: readonly string[] }
 	  }
 	| {
 			/** A point marker of a line series. */
 			kind: 'point'
-			series: string
+			series: number
 			/** Whether the marker takes the ring of the surface color, where it crosses bars. */
 			stroke: boolean
-			cx: number
-			cy: number
+			at: { cx: number; cy: number }
 	  }
 
 /**
@@ -151,40 +142,36 @@ export function drawingKey(drawing: CartesianDrawing): string {
  */
 const FLOOR_TOLERANCE = 1e-6
 
-/** The rule of one gridline or divider. @internal */
-function ruleShape(
-	role: 'grid' | 'divider',
-	plot: PlotRect,
-	at: number,
-	orientation: Orientation,
+/** A rule between two points. @internal */
+function rule(
+	role: Extract<PrepaintShape, { kind: 'rule' }>['role'],
+	{ from, to }: { from: Vec; to: Vec },
 ): PrepaintShape {
-	const { from, to } = valueRule(orientation, plot, at)
-
-	return { kind: 'rule', role, x1: from.x, y1: from.y, x2: to.x, y2: to.y }
+	return { kind: 'rule', role, at: { x1: from.x, y1: from.y, x2: to.x, y2: to.y } }
 }
 
-/** One axis label. @internal */
-function tickShape(
-	tick: ChartAxisTick,
-	x: number,
-	y: number,
-	anchor: 'start' | 'middle' | 'end',
-	baseline: 'central' | 'hanging' | 'auto' | 'middle',
-	dates: boolean,
-): PrepaintShape {
+/** The label of an axis tick at a point. A date label draws no text. @internal */
+function tickLabel(tick: ChartAxisTick, at: Vec, align: TextAlign, dates: boolean): PrepaintShape {
 	return {
 		kind: 'text',
 		role: 'tick',
-		x,
-		y,
 		text: dates ? '' : tick.label,
 		lines: dates ? null : (tick.lines ?? null),
-		anchor,
-		baseline,
-		rotate: tick.rotate ? String(tick.rotate) : '',
+		align,
+		rotate: tick.rotate ?? 0,
 		leading: BAND_LABEL_HEIGHT,
+		at,
 	}
 }
+
+/** The alignment of a value label: beside its gridline, toward the plot. @internal */
+const VALUE_START: TextAlign = { anchor: 'end', baseline: 'central' }
+
+/** The alignment of a label of the secondary value axis, past the end of the plot. @internal */
+const VALUE_END: TextAlign = { anchor: 'start', baseline: 'central' }
+
+/** The alignment of an axis title, centered on its point. @internal */
+const TITLE: TextAlign = { anchor: 'middle', baseline: 'central' }
 
 /**
  * The chrome of a vertical drawing, in the order that `ChartCartesianAxes`
@@ -196,9 +183,11 @@ function tickShape(
 export function axisShapes(drawing: CartesianDrawing): PrepaintShape[] {
 	const { plot } = drawing
 
-	const rules: PrepaintShape[] = [
-		...drawing.gridPositions.map((at) => ruleShape('grid', plot, at, 'vertical')),
-		...drawing.categoryGridPositions.map((at) => ruleShape('divider', plot, at, 'horizontal')),
+	const rules = [
+		...drawing.gridPositions.map((at) => rule('grid', valueRule('vertical', plot, at))),
+		...drawing.categoryGridPositions.map((at) =>
+			rule('divider', valueRule('horizontal', plot, at)),
+		),
 	]
 
 	if (!drawing.axes) return rules
@@ -212,45 +201,40 @@ export function axisShapes(drawing: CartesianDrawing): PrepaintShape[] {
 }
 
 /** The labels of the value axes: the primary at the start, the secondary at the end. @internal */
-function valueAxisShapes(drawing: CartesianDrawing): PrepaintShape[] {
-	const { plot } = drawing
+function valueAxisShapes({ plot, ...drawing }: CartesianDrawing): PrepaintShape[] {
+	const start = drawing.valueScale ? drawing.valueTicks : []
 
-	const start = drawing.valueScale
-		? drawing.valueTicks.map((tick) =>
-				tickShape(tick, plot.x - GUTTER_GAP, tick.at, 'end', 'central', false),
-			)
-		: []
+	const end = drawing.value2Scale ? drawing.value2Ticks : []
 
-	const end = drawing.value2Scale
-		? drawing.value2Ticks.map((tick) =>
-				tickShape(tick, plot.x + plot.width + GUTTER_GAP, tick.at, 'start', 'central', false),
-			)
-		: []
+	return [
+		...start.map((tick) =>
+			tickLabel(tick, { x: plot.x - GUTTER_GAP, y: tick.at }, VALUE_START, false),
+		),
+		...end.map((tick) =>
+			tickLabel(tick, { x: plot.x + plot.width + GUTTER_GAP, y: tick.at }, VALUE_END, false),
+		),
+	]
+}
 
-	return [...start, ...end]
+/** The alignment of a category label: hung below the axis, or tilted to end at its point. @internal */
+function bandAlign(tick: ChartAxisTick): TextAlign {
+	return tick.rotate
+		? { anchor: 'end', baseline: 'middle' }
+		: { anchor: tick.anchor ?? 'middle', baseline: 'hanging' }
 }
 
 /** The axis line of the category axis and its labels. @internal */
 function bandAxisShapes(drawing: CartesianDrawing): PrepaintShape[] {
-	const { plot } = drawing
+	const { plot, floor } = drawing
 
 	if (drawing.bandPositions.length === 0) return []
-
-	const floor = plot.y + plot.height
 
 	const line = drawing.categoryBaseline ?? floor
 
 	return [
-		{ kind: 'rule', role: 'axis', x1: plot.x, y1: line, x2: plot.x + plot.width, y2: line },
+		rule('axis', { from: { x: plot.x, y: line }, to: { x: plot.x + plot.width, y: line } }),
 		...drawing.bandTicks.map((tick) =>
-			tickShape(
-				tick,
-				tick.at,
-				floor + GUTTER_GAP,
-				tick.rotate ? 'end' : (tick.anchor ?? 'middle'),
-				tick.rotate ? 'middle' : 'hanging',
-				drawing.dates,
-			),
+			tickLabel(tick, { x: tick.at, y: floor + GUTTER_GAP }, bandAlign(tick), drawing.dates),
 		),
 	]
 }
@@ -260,14 +244,12 @@ function titleShapes(drawing: CartesianDrawing): PrepaintShape[] {
 	return drawing.titles.map((title) => ({
 		kind: 'text',
 		role: 'title',
-		x: title.x,
-		y: title.y,
 		text: title.text,
 		lines: null,
-		anchor: 'middle',
-		baseline: 'central',
-		rotate: title.rotate ? String(title.rotate) : '',
+		align: TITLE,
+		rotate: title.rotate,
 		leading: 0,
+		at: { x: title.x, y: title.y },
 	}))
 }
 
@@ -280,22 +262,19 @@ function titleShapes(drawing: CartesianDrawing): PrepaintShape[] {
  */
 export function barShapes(marks: (BarMark | null)[][], indices: number[]): PrepaintShape[] {
 	return marks.flatMap((row, slot) =>
-		row.flatMap((bar, datum) => {
-			if (!bar) return []
-
-			return [
-				{
-					kind: 'bar' as const,
-					slot: String(slot),
-					mark: `${indices[slot] ?? slot}:${datum}`,
-					x: bar.x,
-					x1: bar.x1,
-					top: bar.top,
-					bottom: bar.bottom,
-					up: bar.positive,
-				},
-			]
-		}),
+		row.flatMap((bar, datum): PrepaintShape[] =>
+			bar
+				? [
+						{
+							kind: 'bar',
+							series: indices[slot] ?? slot,
+							datum,
+							up: bar.positive,
+							at: { x: bar.x, x1: bar.x1, top: bar.top, bottom: bar.bottom },
+						},
+					]
+				: [],
+		),
 	)
 }
 
@@ -313,8 +292,7 @@ export function barShapes(marks: (BarMark | null)[][], indices: number[]): Prepa
  * @param list - The line series, as the chart draws them.
  * @param drawing - The drawing that the series were built at.
  * @param options - The `fill` and the `stroke` that the chart gives its line
- * marks, and the `floor` that each wash closes on, where it is not a value of
- * the scale.
+ * marks, and whether each wash closes on the floor of the plot.
  * @returns The shapes, or `null` where a series has no scale, or its wash does
  * not scale with its box.
  * @internal
@@ -322,13 +300,13 @@ export function barShapes(marks: (BarMark | null)[][], indices: number[]): Prepa
 export function lineShapes(
 	list: ChartLineSeries[],
 	drawing: CartesianDrawing,
-	{ fill, stroke = false, floor }: { fill: boolean; stroke?: boolean; floor?: number },
+	{ fill, stroke = false, floored = false }: { fill: boolean; stroke?: boolean; floored?: boolean },
 ): PrepaintShape[] | null {
 	const count = drawing.bandPositions.length
 
 	if (count === 0) return []
 
-	const from = drawing.band.center(0) - drawing.band.step / 2
+	const x = drawing.band.center(0) - drawing.band.step / 2
 
 	const shapes: PrepaintShape[] = []
 
@@ -341,25 +319,30 @@ export function lineShapes(
 
 		const bottom = scale.map(scale.domain[0])
 
-		if (fill && floor !== undefined && Math.abs(floor - bottom) > FLOOR_TOLERANCE) return null
+		if (fill && floored && Math.abs(drawing.floor - bottom) > FLOOR_TOLERANCE) return null
 
-		const box = { x: from, y: top, width: drawing.band.step * count, height: bottom - top }
-
-		const id = String(series.index)
+		const box = { x, y: top, width: drawing.band.step * count, height: bottom - top }
 
 		const { geometry } = series
 
 		shapes.push({
 			kind: 'lines',
-			series: id,
-			box,
-			viewBox: `${box.x} ${box.y} ${box.width} ${box.height}`,
-			areas: fill ? geometry.areas.map((d) => ({ d })) : [],
-			segments: geometry.segments.map((d) => ({ d })),
+			series: series.index,
+			at: box,
+			base: {
+				viewBox: `${box.x} ${box.y} ${box.width} ${box.height}`,
+				areas: fill ? geometry.areas : [],
+				segments: geometry.segments,
+			},
 		})
 
 		for (const point of series.markers ? geometry.points : geometry.isolated) {
-			shapes.push({ kind: 'point', series: id, stroke, cx: point.x, cy: point.y })
+			shapes.push({
+				kind: 'point',
+				series: series.index,
+				stroke,
+				at: { cx: point.x, cy: point.y },
+			})
 		}
 	}
 

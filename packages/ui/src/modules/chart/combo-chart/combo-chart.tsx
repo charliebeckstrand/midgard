@@ -159,7 +159,7 @@ function comboGeometry<T>(
  *
  * @internal
  */
-function comboShapes<T>(
+function prepaintMarks<T>(
 	drawing: CartesianDrawing,
 	types: readonly ComboChartSeries<T>['type'][],
 	options: { interpolation: LineInterpolation; points: boolean },
@@ -171,7 +171,7 @@ function comboShapes<T>(
 			baseline: drawing.baseline,
 			band: drawing.band,
 			xs: drawing.bandPositions,
-			floor: drawing.plot.y + drawing.plot.height,
+			floor: drawing.floor,
 		},
 		options,
 	)
@@ -326,7 +326,7 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 			prepaint={
 				tex.active && areas.length > 0
 					? undefined
-					: (drawing) => comboShapes(drawing, types, { interpolation, points })
+					: (drawing) => prepaintMarks(drawing, types, { interpolation, points })
 			}
 			markAt={(x, y) => comboMarkAt({ areas, areaBase, bars, barIndices }, x, y)}
 			bars={(index) => types[index] === 'bar'}
