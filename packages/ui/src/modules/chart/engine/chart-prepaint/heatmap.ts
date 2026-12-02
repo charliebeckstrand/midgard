@@ -1,5 +1,5 @@
 /**
- * The scene of a heatmap for the prepaint ({@link prepaintSteps}): the axis
+ * The scenes of a heatmap for the prepaint ({@link prepaintSteps}): the axis
  * labels and the cells of the measured drawing, as plain data with the
  * coordinates of one box size. The prepaint fits each coordinate across the
  * sizes of a step, and `ChartPrepaint` draws the fitted scene.
@@ -8,22 +8,36 @@
  */
 
 import type { ChartAxisTick } from '../chart-axes/axis'
-import type { HeatmapDrawing } from '../chart-geometry/heatmap'
+import {
+	type HeatmapGrid,
+	type HeatmapPlane,
+	heatmapCells,
+	heatmapTicks,
+} from '../chart-geometry/heatmap'
 import { xAxisParts, yAxisParts } from './cartesian'
 import { cellPart } from './cell'
 import type { PrepaintSource } from './engine'
 import type { ScenePart } from './prepaint'
 
 /**
- * What the prepaint of a heatmap reads: the height of the drawing at a width,
- * and the drawing laid out at a size. A height off that curve moves only the
+ * What the prepaint of a heatmap reads: the height of the box at a width, and
+ * the plane laid out at a size. A height off that curve moves only the
  * coordinates.
  *
  * @internal
  */
 export type HeatmapPrepaint = {
 	heightAt: (width: number) => number
-	drawingAt: (width: number, height: number) => HeatmapDrawing
+	planeAt: (width: number, height: number) => HeatmapPlane
+}
+
+/** What a heatmap draws on its plane: the grid, its row labels as they draw, and the fill of each cell. @internal */
+export type HeatmapContent = {
+	grid: HeatmapGrid
+	/** The row label cut with an ellipsis to the room of the gutter, or whole. */
+	fitRow: (label: string) => string
+	/** The color of each cell, row-major, or `null` for the no-data fill. */
+	fills: readonly (string | null)[]
 }
 
 /** The labels of an axis, as the key of a scene: two sizes with the same labels draw the same parts. @internal */
@@ -35,19 +49,23 @@ function ticksKey(ticks: ChartAxisTick[]): string {
 const PLACE = { far: false, baseline: undefined, dates: false }
 
 /**
- * The scene of one layer of a heatmap at each size: the parts of the layer in
- * a drawing, and the key of its decisions.
+ * The scene of the labels of one axis at each size. The key reads the labels
+ * alone, so a probe of the step search builds no cell.
  *
  * @internal
  */
-function layerScene(
+function labelScene(
 	source: HeatmapPrepaint,
-	layer: (drawing: HeatmapDrawing) => { key: string; scene: ScenePart[] },
+	labelsAt: (plane: HeatmapPlane) => { ticks: ChartAxisTick[]; scene: ScenePart[] },
 ): PrepaintSource<ScenePart> {
 	return {
 		heightAt: source.heightAt,
-		keyAt: (width) => layer(source.drawingAt(width, source.heightAt(width))).key,
-		sceneAt: (width, height) => layer(source.drawingAt(width, height)),
+		keyAt: (width) => ticksKey(labelsAt(source.planeAt(width, source.heightAt(width))).ticks),
+		sceneAt: (width, height) => {
+			const { ticks, scene } = labelsAt(source.planeAt(width, height))
+
+			return { key: ticksKey(ticks), scene }
+		},
 	}
 }
 
@@ -58,33 +76,44 @@ function layerScene(
  * thin. Thus a scene for each layer keeps the steps of each one few, and the
  * cells draw once for each fit, not once for each step of the labels.
  *
- * @param source - The drawing at each size, as the hook lays it out.
- * @param fills - The color of each cell, row-major, or `null` for the no-data
- * fill.
+ * @param source - The plane at each size, as the hook lays it out.
+ * @param content - What the heatmap draws on the plane.
  * @param axes - Whether the drawing has axes. A spark drawing has none.
  * @internal
  */
 export function heatmapScenes(
 	source: HeatmapPrepaint,
-	fills: readonly (string | null)[],
+	{ grid, fitRow, fills }: HeatmapContent,
 	axes: boolean,
 ): PrepaintSource<ScenePart>[] {
-	const cells = layerScene(source, (drawing) => ({
-		key: '',
-		scene: drawing.cells.map((cell, index) => cellPart(cell, fills[index] ?? null)),
-	}))
+	// The cells take no decision from the size, so each size has one key.
+	const cells: PrepaintSource<ScenePart> = {
+		heightAt: source.heightAt,
+		keyAt: () => '',
+		sceneAt: (width, height) => {
+			const { xBand, yBand } = source.planeAt(width, height)
+
+			const scene = heatmapCells(grid.values, xBand, yBand).map((cell, index) =>
+				cellPart(cell, fills[index] ?? null),
+			)
+
+			return { key: '', scene }
+		},
+	}
 
 	if (!axes) return [cells]
 
-	const rows = layerScene(source, ({ plot, ticks }) => ({
-		key: ticksKey(ticks.y),
-		scene: yAxisParts(plot, ticks.y, PLACE),
-	}))
+	const rows = labelScene(source, (plane) => {
+		const { y } = heatmapTicks(grid, plane, fitRow)
 
-	const columns = layerScene(source, ({ plot, ticks }) => ({
-		key: ticksKey(ticks.x),
-		scene: xAxisParts(plot, ticks.x, { ...PLACE, line: false }),
-	}))
+		return { ticks: y, scene: yAxisParts(plane.plot, y, PLACE) }
+	})
+
+	const columns = labelScene(source, (plane) => {
+		const { x } = heatmapTicks(grid, plane, fitRow)
+
+		return { ticks: x, scene: xAxisParts(plane.plot, x, { ...PLACE, line: false }) }
+	})
 
 	return [rows, columns, cells]
 }

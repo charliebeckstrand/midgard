@@ -29,18 +29,18 @@ import {
 import {
 	cellAt,
 	type HeatmapCell,
-	type HeatmapGrid,
-	type HeatmapRowText,
-	heatmapDrawing,
+	heatmapCells,
+	heatmapPlane,
+	heatmapTicks,
 } from '../engine/chart-geometry/heatmap'
 import type { PlotRect } from '../engine/chart-orientation'
 import type { PrepaintSource } from '../engine/chart-prepaint/engine'
-import { heatmapScenes } from '../engine/chart-prepaint/heatmap'
+import { type HeatmapContent, heatmapScenes } from '../engine/chart-prepaint/heatmap'
 import type { ScenePart } from '../engine/chart-prepaint/prepaint'
 import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import type { BandScale } from '../engine/chart-scale'
 import { readoutCell, readoutRow } from '../engine/chart-series'
-import { TICK_TEXT_STYLE } from '../engine/chart-text-width'
+import { type TextWidth, TICK_TEXT_STYLE } from '../engine/chart-text-width'
 import { COMPACT_WIDTH, chartPolicy, findSparkWidth, SPARK_HEIGHT } from '../engine/chart-tier'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartReadout, ChartReadoutSource } from '../engine/types'
@@ -75,6 +75,9 @@ const MIN_GRID_RATIO = 1 / 2
 function gridRatio(cols: number, rows: number): ChartAspectRatio {
 	return cols > 0 && rows > 0 ? clamp(cols / rows, MIN_GRID_RATIO, MAX_GRID_RATIO) : '16/9'
 }
+
+/** The ticks of a heatmap with no axis. @internal */
+const NO_TICKS: { x: ChartAxisTick[]; y: ChartAxisTick[] } = { x: [], y: [] }
 
 /**
  * The visually-hidden data table's readout: one value per cell, with the
@@ -214,16 +217,14 @@ export type HeatmapSides = {
 }
 
 /**
- * The prepaint scenes of a heatmap: the drawing at each size of the plot, with
+ * The prepaint scenes of a heatmap: the plane at each size of the plot, with
  * the axes on the framed side and with none on the spark side.
  *
  * @internal
  */
 function heatmapSides(
-	grid: HeatmapGrid,
-	rowText: HeatmapRowText,
+	content: HeatmapContent & { rowWidth: TextWidth },
 	sizing: FrameSizing,
-	fills: readonly (string | null)[],
 	sparkWidth: number,
 ): HeatmapSides {
 	const heightAt = (width: number) => resolveFrameSizing(sizing, width, 0).height
@@ -232,9 +233,10 @@ function heatmapSides(
 		heatmapScenes(
 			{
 				heightAt,
-				drawingAt: (width, height) => heatmapDrawing(grid, rowText, { width, height, spark }),
+				planeAt: (width, height) =>
+					heatmapPlane(content.grid, content.rowWidth, { width, height, spark }),
 			},
-			fills,
+			content,
 			!spark,
 		)
 
@@ -354,19 +356,17 @@ export function useHeatmapChart<T>(
 		GUTTER_LABEL_ROOM,
 	)
 
-	// One memo holds the drawing, so a parent render with unchanged data builds
-	// no band, cell, or tick again, and the memos below that read it hold.
-	const drawing = useMemo(
-		() =>
-			heatmapDrawing(
-				matrix,
-				{ width: rowText.width, fit: rowText.fit },
-				{ width: frameWidth, height: frameHeight, spark },
-			),
-		[matrix, rowText.width, rowText.fit, frameWidth, frameHeight, spark],
+	// Memoized so their identity holds across a re-render with unchanged data;
+	// otherwise a fresh plane every render defeats the `cells`/`cellBins`/`fills`
+	// memos below, which key off it.
+	const plane = useMemo(
+		() => heatmapPlane(matrix, rowText.width, { width: frameWidth, height: frameHeight, spark }),
+		[matrix, rowText.width, frameWidth, frameHeight, spark],
 	)
 
-	const { plot, xBand, yBand, cells, ticks } = drawing
+	const { plot, xBand, yBand } = plane
+
+	const cells = useMemo(() => heatmapCells(matrix.values, xBand, yBand), [matrix, xBand, yBand])
 
 	// Bin per cell, index-aligned with `cells` (row-major): the class a finite
 	// value lands in, `null` for a no-data cell. The legend dims against it.
@@ -415,10 +415,21 @@ export function useHeatmapChart<T>(
 
 	const prepaint =
 		prepainted && sparkWidth !== undefined
-			? heatmapSides(matrix, rowText, sizing, fills, sparkWidth)
+			? heatmapSides(
+					{ grid: matrix, rowWidth: rowText.width, fitRow: rowText.fit, fills },
+					sizing,
+					sparkWidth,
+				)
 			: null
 
 	const focus = useMemo(() => heatmapFocus(cols, rows, xBand, yBand), [cols, rows, xBand, yBand])
+
+	// A parent render thins no tick and cuts no row label again. A spark box
+	// draws no axis, so it has no ticks.
+	const ticks = useMemo(
+		() => (spark ? NO_TICKS : heatmapTicks(matrix, plane, rowText.fit)),
+		[spark, matrix, plane, rowText.fit],
+	)
 
 	// The pointer resolves to its cell through the band arithmetic, so a reader
 	// aims at a cell without the marks repainting.

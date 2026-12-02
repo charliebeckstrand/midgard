@@ -143,7 +143,8 @@ export type HeatmapChartProps<T = never> = AccessibleName &
 		 * the reveal, a change to the data crossfades each cell to its new color at
 		 * once, so a re-query (say a dashboard filter change) transitions rather
 		 * than snapping. A resize plays nothing. A reduced-motion preference shows
-		 * each color at once. Off by default: a static heatmap stays a plain-SVG
+		 * each color at once, and so does a grid that the server painted, which
+		 * mounts at rest. Off by default: a static heatmap stays a plain-SVG
 		 * tree with no transition.
 		 * @defaultValue false
 		 */

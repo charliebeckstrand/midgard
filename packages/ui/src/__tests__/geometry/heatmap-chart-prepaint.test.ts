@@ -1,7 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { resolveFrameSizing } from '../../hooks/use-plot-frame'
-import { type HeatmapGrid, heatmapDrawing } from '../../modules/chart/engine/chart-geometry/heatmap'
+import {
+	type HeatmapGrid,
+	heatmapCells,
+	heatmapPlane,
+} from '../../modules/chart/engine/chart-geometry/heatmap'
 import {
 	lengthAt,
 	type PrepaintStep,
@@ -28,8 +32,8 @@ const GRID: HeatmapGrid = {
 	values: DAYS.map((_, day) => Array.from({ length: 24 }, (_, hour) => (day + hour) % 5 || null)),
 }
 
-/** The row labels at a fixed advance for each character, as a table of the font gives them. */
-const ROW_TEXT = { width: (text: string) => text.length * 7, fit: (text: string) => text }
+/** The drawn width of a row label: a fixed advance for each character, as a table of the font gives it. */
+const rowWidth = (text: string) => text.length * 7
 
 /** The sizing of the grid: its shape, held at the widest default ratio. */
 const SIZING = { mode: 'aspect' as const, ratio: 24 / 7, cap: true }
@@ -43,9 +47,9 @@ function sideSteps(spark: boolean): PrepaintStep<ScenePart>[][] {
 	const scenes = heatmapScenes(
 		{
 			heightAt,
-			drawingAt: (width, height) => heatmapDrawing(GRID, ROW_TEXT, { width, height, spark }),
+			planeAt: (width, height) => heatmapPlane(GRID, rowWidth, { width, height, spark }),
 		},
-		FILLS,
+		{ grid: GRID, fitRow: (text) => text, fills: FILLS },
 		!spark,
 	)
 
@@ -80,11 +84,13 @@ describe('heatmap prepaint', () => {
 		const steps = sideSteps(spark).at(-1) ?? []
 
 		for (const width of [120, 208, 320, 480, 640, 960, 1600]) {
-			const { cells } = heatmapDrawing(GRID, ROW_TEXT, {
+			const { xBand, yBand } = heatmapPlane(GRID, rowWidth, {
 				width,
 				height: heightAt(width),
 				spark,
 			})
+
+			const cells = heatmapCells(GRID.values, xBand, yBand)
 
 			for (const index of [0, 23, 100, cells.length - 1]) {
 				const cell = cells[index]

@@ -247,7 +247,9 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * that box, laid out by CSS at the width of the box. A stacked, tracked, or cell bar, a
 	 * textured wash, and a chart whose labels change at many widths wait for
 	 * the measure, as does a filled line with no axes, such as at the spark
-	 * tier. Each other chart paints no SVG and no placeholder there. After the
+	 * tier. A heatmap paints its cells, and the labels of an axis that change
+	 * at many widths wait for the measure. Each other chart paints no SVG and no
+	 * placeholder there. After the
 	 * measure, the axes and the marks draw at the measured width. The marks
 	 * that the server painted do not play the reveal. A parent of definite
 	 * height that caps the box can change the ticks at the measure.

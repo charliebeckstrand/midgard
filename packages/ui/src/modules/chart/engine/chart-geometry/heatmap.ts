@@ -106,13 +106,6 @@ export type HeatmapGrid = {
 	values: (number | null)[][]
 }
 
-/** The row labels of a heatmap: the drawn width of each, and each label as it draws. @internal */
-export type HeatmapRowText = {
-	width: TextWidth
-	/** The label cut with an ellipsis to the room of the gutter, or whole. */
-	fit: (label: string) => string
-}
-
 /**
  * The box that a heatmap draws in: its size in px, and whether the chart is in
  * the spark tier, which draws no axis.
@@ -122,32 +115,55 @@ export type HeatmapRowText = {
 export type HeatmapBox = { width: number; height: number; spark: boolean }
 
 /**
- * The drawing of a heatmap in one box: the plot, the band scales of the
- * columns and the rows, the cells, and the axis labels.
+ * The plane of a heatmap in one box: the plot, and the band scales of the
+ * columns and the rows. The cells and the axis labels take their places from it.
  *
  * @internal
  */
-export type HeatmapDrawing = {
-	plot: PlotRect
-	xBand: BandScale
-	yBand: BandScale
-	cells: HeatmapCell[]
-	ticks: { x: ChartAxisTick[]; y: ChartAxisTick[] }
+export type HeatmapPlane = { plot: PlotRect; xBand: BandScale; yBand: BandScale }
+
+/**
+ * The plane of a heatmap in a box. The gutter holds the row labels at their
+ * drawn widths. The measured chart calls it with the measured box, and the
+ * prepaint calls it with each box of its step search, so the two draw from one
+ * rule.
+ *
+ * @param rowWidth - The drawn width of a row label.
+ * @internal
+ */
+export function heatmapPlane(
+	grid: HeatmapGrid,
+	rowWidth: TextWidth,
+	box: HeatmapBox,
+): HeatmapPlane {
+	const plot = plotRect(box.width, box.height, !box.spark, grid.rows, rowWidth)
+
+	const xBand = bandScale({
+		count: grid.columns.length,
+		range: [plot.x, plot.x + plot.width],
+		padding: 0,
+	})
+
+	const yBand = bandScale({
+		count: grid.rows.length,
+		range: [plot.y, plot.y + plot.height],
+		padding: 0,
+	})
+
+	return { plot, xBand, yBand }
 }
 
 /**
- * The x (column) and y (row) band-axis tick labels, thinned to fit their axes.
- * `fitRow` gives each row label as it draws, cut to the gutter.
+ * The x (column) and y (row) band-axis tick labels of a plane, thinned to fit
+ * their axes. `fitRow` gives each row label as it draws, cut to the gutter.
  *
  * @internal
  */
-function heatmapTicks(
+export function heatmapTicks(
 	grid: HeatmapGrid,
-	xBand: BandScale,
-	yBand: BandScale,
-	plot: PlotRect,
+	{ plot, xBand, yBand }: HeatmapPlane,
 	fitRow: (label: string) => string,
-): HeatmapDrawing['ticks'] {
+): { x: ChartAxisTick[]; y: ChartAxisTick[] } {
 	const widestCol = grid.columns.reduce((widest, label) => Math.max(widest, label.length), 0)
 
 	// The columns thin as a cartesian band axis does, each slot as wide as the
@@ -169,44 +185,6 @@ function heatmapTicks(
 	}))
 
 	return { x, y }
-}
-
-/** The ticks of a drawing with no axis. @internal */
-const NO_TICKS: HeatmapDrawing['ticks'] = { x: [], y: [] }
-
-/**
- * The drawing of a heatmap in a box. The measured chart calls it with the
- * measured box, and the prepaint calls it with each box of its step search, so
- * the two draw from one rule. A spark box draws no axis, so it has no ticks.
- *
- * @internal
- */
-export function heatmapDrawing(
-	grid: HeatmapGrid,
-	rowText: HeatmapRowText,
-	box: HeatmapBox,
-): HeatmapDrawing {
-	const plot = plotRect(box.width, box.height, !box.spark, grid.rows, rowText.width)
-
-	const xBand = bandScale({
-		count: grid.columns.length,
-		range: [plot.x, plot.x + plot.width],
-		padding: 0,
-	})
-
-	const yBand = bandScale({
-		count: grid.rows.length,
-		range: [plot.y, plot.y + plot.height],
-		padding: 0,
-	})
-
-	return {
-		plot,
-		xBand,
-		yBand,
-		cells: heatmapCells(grid.values, xBand, yBand),
-		ticks: box.spark ? NO_TICKS : heatmapTicks(grid, xBand, yBand, plot, rowText.fit),
-	}
 }
 
 /**

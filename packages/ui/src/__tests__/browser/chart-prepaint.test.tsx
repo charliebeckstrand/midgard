@@ -11,7 +11,7 @@ import { AreaChart } from '../../modules/chart/area-chart'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { ComboChart } from '../../modules/chart/combo-chart'
 import { DonutChart } from '../../modules/chart/donut-chart'
-import { HeatmapChart } from '../../modules/chart/heatmap-chart'
+import { HeatmapChart, type HeatmapChartSeries } from '../../modules/chart/heatmap-chart'
 import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { attach, frames, getSlot } from '../helpers'
@@ -186,7 +186,7 @@ const HOURS = DAYS.flatMap((day, row) =>
 	})),
 )
 
-const HEAT_SERIES = [
+const HEAT_SERIES: [HeatmapChartSeries<(typeof HOURS)[number]>] = [
 	{
 		xKey: 'hour' as const,
 		yKey: 'day' as const,
