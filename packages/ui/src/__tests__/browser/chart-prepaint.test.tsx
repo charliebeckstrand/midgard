@@ -313,8 +313,11 @@ async function drawings(chart: ReactElement, width: number, signal: AbortSignal,
 	return { before, after: await screenshotPixels(plot) }
 }
 
+/** A case of a chart, at a width, with the ratio of a plot that a side rail narrows. */
+type ChartCase = { name: string; chart: ReactElement; width: number; ratio?: number }
+
 describe('chart prepaint (real browser)', () => {
-	it.for([
+	it.for<ChartCase>([
 		...Object.entries(CHARTS).flatMap(([name, chart]) =>
 			WIDTHS.map((width) => ({ name, chart, width })),
 		),
