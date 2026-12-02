@@ -16,9 +16,9 @@ type IndicatorRadius = { className: string; style: MotionStyle }
  *
  * The class of the ramp sets the radius at the first paint. Motion corrects
  * only an inline radius in px during a morph, so after hydration the style
- * also gives the px value of the step. The step on the server and in the
- * hydration render is `md` (`useDensityStep`), so the style has no radius
- * until hydration, and the class applies.
+ * also gives the px value of the step. The step on the server is `md`, and
+ * the hydration render reads the step on the root (`useDensityStep`). The
+ * style is markup, so it has no radius until hydration, and the class applies.
  *
  * @param explicit - The `size` prop of the item, if it has one.
  * @returns The class and the style of the indicator.

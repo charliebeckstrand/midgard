@@ -7,13 +7,19 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // The hydration render of a stored choice reads its cookie, and the server
 // render reads the fallback (`readHydrationChoice`). Thus a reader of a stored
 // choice must not put the value in the markup: the markup comes from CSS on the
-// root marks, or the reader waits on `useHydrated`. Each file that reads a
-// stored choice, through `useStoredChoice` or `useAppearance`, is on the list
-// below with the reason that its markup does not change. The scan reads ui and
-// the docs site.
+// root marks, or the reader waits on `useHydrated`. The density step follows
+// the same rule: the hydration render reads the step on the root, and the
+// server render reads `md` (`useDensityRoot`). Each file that reads a stored
+// choice, through `useStoredChoice`, `useAppearance`, or `useDensityStep`, is
+// on the list below with the reason that its markup does not change. The scan
+// reads ui and the docs site.
 
-/** The file that defines the hook. */
-const HOME = 'hooks/use-stored-choice.ts'
+/** The files that define the hooks. */
+const HOMES = new Set([
+	'hooks/use-stored-choice.ts',
+	'primitives/density/use-density-root.ts',
+	'primitives/density/use-density-step.ts',
+])
 
 /** Each file that reads a stored choice, with the reason. */
 const READERS: Record<string, string> = {
@@ -29,17 +35,22 @@ const READERS: Record<string, string> = {
 		'the picker renders only in the settings dialog, which is closed on the server',
 	'docs/app/index-rail/use-rail-mode.ts': 'the mode waits on `useHydrated`',
 	'docs/pages/providers/appearance/current-appearance.tsx': 'the text waits on `useHydrated`',
+	'modules/grid/use-grid-data-setup.ts':
+		'the step sizes the row estimate and the scope of an overlay, which is closed on the server',
+	'primitives/active-indicator/use-active-indicator-radius.ts':
+		'the inline radius waits on `useHydrated`',
+	'docs/kit/example/example-playground.tsx': 'the step waits on `useHydrated`',
 }
 
 /** A call of a reader of a stored choice. */
-const READ_CALL = /\b(?:useStoredChoice|useAppearance)\(/
+const READ_CALL = /\b(?:useStoredChoice|useAppearance|useDensityStep|useDensityRoot)\(/
 
 /** Every source file that reads a stored choice. */
 function readerFiles(): Set<string> {
 	const files = new Set<string>()
 
 	for (const [file, code] of sourceFiles([srcDir], srcRelative)) {
-		if (file !== HOME && READ_CALL.test(code)) files.add(file)
+		if (!HOMES.has(file) && READ_CALL.test(code)) files.add(file)
 	}
 
 	return files
@@ -50,6 +61,8 @@ describe('stored-choice boundary', () => {
 		expect(READ_CALL.test('const [mode] = useStoredChoice(SIDEBAR)')).toBe(true)
 
 		expect(READ_CALL.test('const { theme } = useAppearance()')).toBe(true)
+
+		expect(READ_CALL.test('const step = useDensityStep(size)')).toBe(true)
 
 		expect(READ_CALL.test("import { useAppearance } from './context'")).toBe(false)
 	})
