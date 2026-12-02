@@ -356,7 +356,7 @@ describe('Tab', () => {
 
 	it('sets no aria-controls on a segment item with no TabContents', () => {
 		// A segmented control often has no panels, so a reference would point at a
-		// missing id. With no panels, each item is a radio.
+		// missing id.
 		renderUI(
 			<Tabs variant="segment" defaultValue="a">
 				<TabList aria-label="Tabs">
@@ -366,7 +366,7 @@ describe('Tab', () => {
 			</Tabs>,
 		)
 
-		for (const item of screen.getAllByRole('radio')) {
+		for (const item of screen.getAllByRole('tab')) {
 			expect(item).not.toHaveAttribute('aria-controls')
 		}
 	})
@@ -441,8 +441,8 @@ describe('Tab', () => {
 
 		rerender(<Group withPanel={false} />)
 
-		// With no panel, the segment items are radios.
-		for (const item of screen.getAllByRole('radio')) {
+		// With no panel, a reference would point at a missing id.
+		for (const item of screen.getAllByRole('tab')) {
 			expect(item).not.toHaveAttribute('aria-controls')
 		}
 	})

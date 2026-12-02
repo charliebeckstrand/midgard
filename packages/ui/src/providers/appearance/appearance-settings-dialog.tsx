@@ -109,7 +109,7 @@ export function AppearanceSettingsDialog({
 					{portalRoot && (
 						<UIProvider portalContainer={portalRoot}>
 							{tabs?.length ? (
-								<Segment defaultValue="ui">
+								<Segment activation="manual" defaultValue="ui">
 									<Stack gap="lg">
 										<SegmentControl aria-label={intl.formatMessage(appearanceMessages.settings)}>
 											<SegmentItem value="ui">

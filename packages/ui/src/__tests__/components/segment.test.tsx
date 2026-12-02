@@ -3,11 +3,12 @@ import { Segment, SegmentControl, SegmentItem } from '../../components/segment'
 import { TabContent, TabContents } from '../../components/tabs'
 import { ControlScope } from '../../primitives/control/context'
 import { act, allBySlot, bySlot, fireEvent, renderUI, screen, setupUser } from '../helpers'
+import { hydrateServerRender, serverMarkup } from '../helpers/hydrate'
 
 // Segment is a thin preset over <Tabs variant="segment">, so it renders the
-// tab slots (tab-list / tab). With no panels it picks a value, so it takes the
-// radio ARIA (radiogroup / radio / aria-checked). With panels it keeps the tab
-// ARIA (tablist / tab / aria-selected).
+// tab slots (tab-list / tab). With automatic activation it picks a value, so it
+// takes the radio ARIA (radiogroup / radio / aria-checked). With manual
+// activation it takes the tab ARIA (tablist / tab / aria-selected).
 
 describe('Segment', () => {
 	it('renders a control with no panels as a named radiogroup of radio items', () => {
@@ -41,9 +42,9 @@ describe('Segment', () => {
 		}
 	})
 
-	it('keeps the tab roles while the group renders panels', () => {
+	it('renders a manual group with panels as a tablist of tabs', () => {
 		const { container } = renderUI(
-			<Segment value="a">
+			<Segment activation="manual" value="a">
 				<SegmentControl aria-label="View mode">
 					<SegmentItem value="a">A</SegmentItem>
 					<SegmentItem value="b">B</SegmentItem>
@@ -67,6 +68,41 @@ describe('Segment', () => {
 
 		expect(second).toHaveAttribute('aria-selected', 'false')
 	})
+
+	it.each([
+		['automatic', 'radiogroup', 'radio'],
+		['manual', 'tablist', 'tab'],
+	] as const)(
+		'keeps the server roles of %s activation as the panels register',
+		(activation, listRole, itemRole) => {
+			const segment = (
+				<Segment activation={activation} defaultValue="a">
+					<SegmentControl aria-label="View mode">
+						<SegmentItem value="a">A</SegmentItem>
+						<SegmentItem value="b">B</SegmentItem>
+					</SegmentControl>
+					<TabContents>
+						<TabContent value="a">Panel A</TabContent>
+						<TabContent value="b">Panel B</TabContent>
+					</TabContents>
+				</Segment>
+			)
+
+			// The prop decides the roles, so the server markup has them.
+			const markup = serverMarkup(segment)
+
+			expect(bySlot(markup, 'tab-list')).toHaveRole(listRole)
+
+			const { container, onRecoverableError } = hydrateServerRender(segment)
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			// The panels registered in an effect, and the roles stay.
+			expect(bySlot(container, 'tab-list')).toHaveRole(listRole)
+
+			for (const item of allBySlot(container, 'tab')) expect(item).toHaveRole(itemRole)
+		},
+	)
 
 	it('marks the selected item with aria-checked, data-current, and the tab stop', () => {
 		const { container } = renderUI(
@@ -213,13 +249,13 @@ describe('Segment keyboard navigation', () => {
 	})
 
 	// A tab list with panels activates a tab by a press, not by focus.
-	it('moves only the focus in a group with panels', async () => {
+	it('moves only the focus in a manual group with panels', async () => {
 		const user = setupUser()
 
 		const onValueChange = vi.fn()
 
 		renderUI(
-			<Segment defaultValue="a" onValueChange={onValueChange}>
+			<Segment activation="manual" defaultValue="a" onValueChange={onValueChange}>
 				<SegmentControl aria-label="View">
 					<SegmentItem value="a">A</SegmentItem>
 					<SegmentItem value="b">B</SegmentItem>

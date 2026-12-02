@@ -11,7 +11,6 @@ import type { AccessibleName } from '../../types/accessible-name'
 import { useTabsContext } from './context'
 import { TAB_SELECTOR } from './tabs-constants'
 import { useTabListScroll } from './use-tab-list-scroll'
-import { useTabsPanels } from './use-tabs-panels'
 
 /**
  * Keeps at least one enabled tab in `list` tabbable, now and after each change
@@ -64,7 +63,7 @@ export type TabListProps = AccessibleName &
 
 /**
  * `role="tablist"` container for `<Tab>` children, or a `role="radiogroup"` in a
- * segment group with no panels (see {@link Tabs}). Manages roving focus along
+ * group that picks a value (see {@link Tabs}). Manages roving focus along
  * the resolved `orientation`, and scopes the shared `<ActiveIndicator>`
  * animation. The indicator morphs only along that orientation. A container that
  * moves the list, such as a Dialog that takes its height from the panel, thus
@@ -106,7 +105,7 @@ export function TabList({
 		orientation,
 	})
 
-	const { choice } = useTabsPanels()
+	const choice = tabsContext?.choice ?? false
 
 	// In a choice group, the item that an arrow key focuses is also selected, as
 	// a native radio is. The click goes through the handler of the item, so a

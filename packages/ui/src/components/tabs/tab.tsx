@@ -103,7 +103,7 @@ function resolveIds(options: {
 
 /**
  * Single tab trigger: a headless `<Button>` carrying `role="tab"` (or
- * `role="radio"` with `aria-checked` in a segment group with no panels), roving
+ * `role="radio"` with `aria-checked` in a group that picks a value), roving
  * `tabIndex`, and an `<ActiveIndicator>` while selected. Its padding and text
  * follow the nearest density scope. In the `tab` variant it
  * auto-wires `aria-controls` to its `<TabContent>` via the Tabs base id +
@@ -141,9 +141,11 @@ export function Tab({
 
 	const isSegment = tabsContext?.variant === 'segment'
 
-	// The registered panels, from the store of the group. A segment group with
-	// no panels picks a value, so the item is a radio.
-	const { panelsMounted, panelsPresent, choice } = useTabsPanels()
+	// The registered panels, from the store of the group.
+	const { panelsMounted, panelsPresent } = useTabsPanels()
+
+	// An item of a group that picks a value is a radio.
+	const choice = tabsContext?.choice ?? false
 
 	const orientation = tabsContext?.orientation ?? 'horizontal'
 

@@ -184,7 +184,7 @@ export const panels = {
 		</Tabs>
 	),
 	'segment with panels': (
-		<Segment key="segment" defaultValue="a">
+		<Segment key="segment" activation="manual" defaultValue="a">
 			<SegmentControl aria-label="View">
 				<SegmentItem value="a">List</SegmentItem>
 				<SegmentItem value="b">Board</SegmentItem>

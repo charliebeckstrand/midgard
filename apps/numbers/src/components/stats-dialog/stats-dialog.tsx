@@ -79,7 +79,7 @@ function SignedInStats() {
 	if (isError) return <Text>The stats could not be loaded. Try again later.</Text>
 
 	return (
-		<Segment defaultValue="solo">
+		<Segment activation="manual" defaultValue="solo">
 			<Stack gap="lg">
 				<SegmentControl aria-label="Mode">
 					<SegmentItem value="solo">{ROUTE_LABELS.solo}</SegmentItem>

@@ -192,7 +192,7 @@ function Boards({ user }: { user?: User }) {
 
 	return (
 		<Stack gap="lg">
-			<Segment defaultValue="solo">
+			<Segment activation="manual" defaultValue="solo">
 				<Stack gap="lg">
 					<SegmentControl aria-label="Board">
 						<SegmentItem value="solo">{ROUTE_LABELS.solo}</SegmentItem>
