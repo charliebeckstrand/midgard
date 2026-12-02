@@ -278,11 +278,18 @@ function markGeometry(drawing: CartesianDrawing, options: GeometryOptions) {
 }
 
 /** The bars of a bar chart as prepaint parts. @internal */
-function markShapes({ marks }: ReturnType<typeof markGeometry>, { drawn }: CartesianDrawing) {
-	return barParts(marks, {
-		paints: drawn.map((entry) => entry.meta.paint),
-		indices: drawn.map((entry) => entry.meta.index),
-	})
+function markShapes(
+	{ marks }: ReturnType<typeof markGeometry>,
+	{ drawn, orientation }: CartesianDrawing,
+) {
+	return barParts(
+		marks,
+		{
+			paints: drawn.map((entry) => entry.meta.paint),
+			indices: drawn.map((entry) => entry.meta.index),
+		},
+		orientation,
+	)
 }
 
 /**
@@ -514,10 +521,10 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			chart={chart}
 			fullscreen={<BarChart {...props} />}
 			marks={marksWithLabels}
-			// The grouped bars of a vertical chart, with no track. The value labels
+			// The plain bars, grouped or stacked, with no track. The value labels
 			// draw once the box has a width.
 			prepaint={
-				stacked || track || grids
+				track || grids
 					? undefined
 					: (drawing) => markShapes(markGeometry(drawing, { stacked, thick, cellStep }), drawing)
 			}

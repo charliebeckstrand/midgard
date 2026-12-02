@@ -61,6 +61,19 @@ const SERIES = [FIRST, SECOND]
 
 const CHARTS: Record<string, ReactElement> = {
 	bar: <BarChart aria-label="Bars" title="Bars" data={DATA} series={SERIES} />,
+	stacked: <BarChart aria-label="Stacked" data={DATA} series={SERIES} stacked />,
+	horizontal: (
+		<BarChart aria-label="Horizontal" data={DATA} series={SERIES} orientation="horizontal" />
+	),
+	'horizontal stacked': (
+		<BarChart
+			aria-label="Horizontal stacked"
+			data={DATA}
+			series={SERIES}
+			orientation="horizontal"
+			stacked
+		/>
+	),
 	line: <LineChart aria-label="Lines" data={DATA} series={SERIES} points />,
 	area: <AreaChart aria-label="Areas" data={DATA} series={SERIES} stacked />,
 	combo: (
@@ -112,6 +125,14 @@ function inked(data: Uint8ClampedArray, index: number): boolean {
 	return [0, 1, 2].some((offset) => channel(data, index + offset) < 240)
 }
 
+/**
+ * The most that the channels of a gray pixel can differ. The zinc of the
+ * gridlines and of the text differs by less. A faint blend of the blue series
+ * fill and white differs by more, so the edge of a bar that one engine
+ * antialiases and the other does not is not gray.
+ */
+const GRAY_SPREAD = 10
+
 /** The count of the faint gray pixels: the gridlines and the antialiasing of the text. */
 function faintCount(image: ImageData): number {
 	let count = 0
@@ -121,7 +142,7 @@ function faintCount(image: ImageData): number {
 
 		const low = Math.min(...rgb)
 
-		if (low >= 190 && low < 245 && Math.max(...rgb) - low < 12) count++
+		if (low >= 190 && low < 245 && Math.max(...rgb) - low < GRAY_SPREAD) count++
 	}
 
 	return count
