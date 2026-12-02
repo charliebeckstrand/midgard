@@ -359,6 +359,11 @@ function prepaintMarks(
 			})
 		}),
 		occupants: [...barBoxes(marks, indices, options.hidden), ...valueLabelBoxes(values)],
+		// The callouts keep off the top of each stack, as the measured frame reads
+		// the stops of `barSnaps`.
+		focusPoints: options.stacked
+			? stackedBarSnaps(marks, indices, drawing.bandPositions.length, drawing.orientation).points
+			: undefined,
 	}
 }
 

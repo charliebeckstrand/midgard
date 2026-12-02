@@ -110,6 +110,20 @@ describe('chart prepaint text', () => {
 		expect(drawing.querySelector('[data-slot="chart-callout"]')).toHaveTextContent('Peak')
 	})
 
+	it('draws a callout badge over a stack', () => {
+		const drawing = prepaint(
+			<BarChart
+				aria-label="Stacked"
+				data={DATA}
+				series={[FIRST, SECOND]}
+				stacked
+				reference={[{ category: 'Dec', mark: 'callout', label: 'Peak' }]}
+			/>,
+		)
+
+		expect(drawing.querySelector('[data-slot="chart-callout"]')).toHaveTextContent('Peak')
+	})
+
 	it('draws the marks alone where the text changes at too many widths', () => {
 		// The label of a category rule steps down past each line that it meets, so
 		// it moves at each width where the lines cross its rule.

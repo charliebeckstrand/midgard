@@ -138,6 +138,15 @@ const TEXT: Record<string, ReactElement> = {
 			labels={{ values: true }}
 		/>
 	),
+	'stacked callout': (
+		<BarChart
+			aria-label="Stacked callout"
+			data={DATA}
+			series={SERIES}
+			stacked
+			reference={[{ category: 'Dec', mark: 'callout', label: 'Peak' }]}
+		/>
+	),
 	references: (
 		<LineChart
 			aria-label="References"
