@@ -226,6 +226,26 @@ describe('BreakpointFrame', () => {
 			expect(probe).toHaveTextContent('narrow')
 		})
 
+		it('scopes an overlay to the frame when the frame becomes a viewport', () => {
+			const content = (
+				<Overlay open onOpenChange={() => {}}>
+					<span>panel</span>
+				</Overlay>
+			)
+
+			const { rerender } = renderUI(<BreakpointFrame>{content}</BreakpointFrame>)
+
+			const root = () => screen.getByText('panel').closest('[data-slot="overlay"]')
+
+			expect(root()).toHaveClass('fixed')
+
+			rerender(<BreakpointFrame viewport>{content}</BreakpointFrame>)
+
+			expect(frameElement()).toContainElement(root() as HTMLElement)
+
+			expect(root()).toHaveClass('absolute')
+		})
+
 		it('scopes an overlay with no container to the frame', () => {
 			renderUI(
 				<BreakpointFrame viewport>
