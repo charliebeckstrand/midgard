@@ -190,6 +190,9 @@ export const REFERENCE_DASH_OFF = 4
 /** Reference-rule dash: coarser than a hairline, so the rule reads as a deliberate annotation. @internal */
 export const REFERENCE_DASH = `${REFERENCE_DASH_ON} ${REFERENCE_DASH_OFF}`
 
+/** The length of one dash and the gap after it. @internal */
+export const REFERENCE_DASH_PERIOD = REFERENCE_DASH_ON + REFERENCE_DASH_OFF
+
 /**
  * The one spacing scale of chart labels, step one: the least clear space
  * between a label and a thing beside it. A reference rule stops this far from

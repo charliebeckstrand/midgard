@@ -4,7 +4,7 @@
  * styling, so the geometry is unit-testable in isolation.
  */
 
-import { REFERENCE_DASH_OFF, REFERENCE_DASH_ON } from '../chart-constants'
+import { REFERENCE_DASH_OFF, REFERENCE_DASH_ON, REFERENCE_DASH_PERIOD } from '../chart-constants'
 
 /** A span along a rule, from its start, where the rule draws nothing. @internal */
 export type RuleBreak = { from: number; to: number }
@@ -40,9 +40,10 @@ export function rulePieces(length: number, breaks: readonly RuleBreak[]): RuleBr
  * The `stroke-dasharray` of a rule of `length` with `breaks`, from its start:
  * a list of drawn and empty lengths, in turn. Each piece between two breaks
  * starts on a full dash, and repeats {@link REFERENCE_DASH_ON} and
- * {@link REFERENCE_DASH_OFF} to its end, where the last dash can be short. The
- * lengths do not depend on the length of the piece, so a drawing that CSS
- * places at each size draws the same dashes (the prepaint). A solid rule
+ * {@link REFERENCE_DASH_OFF} while a full dash fits. The rest of the piece is
+ * empty, so no dash is cut short. The dashes do not change with the length of
+ * the piece, so a drawing that CSS places at each size draws the same dashes
+ * (the prepaint). A solid rule
  * (`dashed` off) draws each piece whole. The list ends with an empty length
  * that covers the rest of the rule, so the pattern never repeats. `undefined`
  * for a solid rule with no break, which needs no pattern.
@@ -88,33 +89,33 @@ export function ruleDashArray(
 }
 
 /**
- * The drawn and empty lengths of one dashed piece of `span`: full dashes and
- * gaps from its start, and a last dash or gap cut at its end. The lengths sum
- * to `span`, and end on a drawn length, which is zero where the piece ends in
- * a gap. So the empty length after the piece follows it. @internal
+ * The drawn and empty lengths of one dashed piece of `span`: the full dashes
+ * that fit in it from its start, with full gaps between them, and then the
+ * rest of the piece empty. No dash is cut short. The lengths sum to `span`,
+ * and end on a drawn length, which is zero where the piece ends empty. So
+ * the empty length after the piece follows it. @internal
  */
 function pieceDashes(span: number): number[] {
+	const count = pieceDashCount(span)
+
 	const lengths: number[] = []
 
-	let at = 0
+	for (let i = 0; i < count; i++) {
+		if (i > 0) lengths.push(REFERENCE_DASH_OFF)
 
-	while (at < span) {
-		const dash = Math.min(REFERENCE_DASH_ON, span - at)
-
-		lengths.push(dash)
-
-		at += dash
-
-		if (at >= span) break
-
-		const gap = Math.min(REFERENCE_DASH_OFF, span - at)
-
-		lengths.push(gap)
-
-		at += gap
-
-		if (at >= span) lengths.push(0)
+		lengths.push(REFERENCE_DASH_ON)
 	}
 
+	if (count === 0) lengths.push(0)
+
+	const rest = span - Math.max(0, count * REFERENCE_DASH_PERIOD - REFERENCE_DASH_OFF)
+
+	if (rest > 0) lengths.push(rest, 0)
+
 	return lengths
+}
+
+/** The count of the full dashes that fit in a dashed piece of `span`. @internal */
+function pieceDashCount(span: number): number {
+	return Math.max(0, Math.floor((span + REFERENCE_DASH_OFF) / REFERENCE_DASH_PERIOD))
 }

@@ -1,7 +1,12 @@
 import { type ChartPaint, rawColor, strokeClass } from '../chart-color/paint'
-import { REFERENCE_DASH, REFERENCE_STROKE_WIDTH } from '../chart-constants'
+import {
+	REFERENCE_DASH,
+	REFERENCE_DASH_OFF,
+	REFERENCE_DASH_PERIOD,
+	REFERENCE_STROKE_WIDTH,
+} from '../chart-constants'
 import type { Vec } from '../chart-orientation'
-import { between, type DrawingLength, type FittedPart } from './engine'
+import { between, cssLength, type DrawingLength, type FittedPart } from './engine'
 import { PlacedBox } from './placed-box'
 
 /**
@@ -26,6 +31,24 @@ const HALF = REFERENCE_STROKE_WIDTH / 2
 /** The box of a rule across the rule: its stroke. @internal */
 const ACROSS: DrawingLength = { px: REFERENCE_STROKE_WIDTH, width: 0, height: 0 }
 
+/**
+ * The clip of a dashed piece of `span`, which cuts the rest of the piece past
+ * its last full dash, as the measured rule leaves it empty. The dashes repeat
+ * from the start of the piece, so the clip keeps the full periods that fit.
+ * The clip spans the stroke across the rule, past the box.
+ *
+ * @internal
+ */
+function dashClip(span: DrawingLength, flat: boolean): string {
+	const length = cssLength(span)
+
+	const drawn = `max(0px, round(down, ${length} + ${REFERENCE_DASH_OFF}px, ${REFERENCE_DASH_PERIOD}px) - ${REFERENCE_DASH_OFF}px)`
+
+	const rest = `calc(${length} - ${drawn})`
+
+	return flat ? `inset(-${HALF}px ${rest} -${HALF}px 0)` : `inset(0 -${HALF}px ${rest} -${HALF}px)`
+}
+
 /** A piece of a rule from one point to another, along one axis. @internal */
 export function referencePart(
 	{ from, to }: { from: Vec; to: Vec },
@@ -43,7 +66,7 @@ export function referencePart(
 /**
  * The view of a piece of a rule. An SVG `line` takes no CSS position, so the
  * piece draws in an SVG of its own on its span. The box is centered on the
- * rule.
+ * rule. A dashed piece clips the rest past its last full dash.
  *
  * @internal
  */
@@ -59,7 +82,10 @@ export function ReferenceView({ part }: { part: FittedPart<ReferencePart> }) {
 	const color = rawColor(part.paint)
 
 	return (
-		<PlacedBox box={box}>
+		<PlacedBox
+			box={box}
+			clip={part.dashed ? dashClip(flat ? box.width : box.height, flat) : undefined}
+		>
 			<line
 				data-slot="chart-reference-line"
 				x1={flat ? 0 : HALF}

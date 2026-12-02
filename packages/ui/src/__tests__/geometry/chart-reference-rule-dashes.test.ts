@@ -61,15 +61,17 @@ describe('ruleDashArray', () => {
 		expect(pattern[1]).toBe(REFERENCE_DASH_OFF)
 	})
 
-	it('cuts the last dash of a piece at its end, so no dash crosses a break', () => {
+	it('ends a piece on its last full dash, so no short dash draws at a break', () => {
 		const pattern = ruleDashArray(200, [{ from: 93, to: 117 }], true) ?? []
 
 		const spans = drawn(pattern)
 
-		// 93 px is nine periods and a 3 px dash.
-		expect(spans.find(([, to]) => Math.abs(to - 93) < FLOAT)?.[0]).toBeNear(90, FLOAT)
+		// 93 px is nine periods and 3 px: the last dash ends at 86 px, and the rest is empty.
+		expect(spans.filter(([, to]) => to <= 93 + FLOAT).at(-1)?.[1]).toBeNear(86, FLOAT)
 
-		expect(spans.every(([from, to]) => to <= 93 + FLOAT || from >= 117 - FLOAT)).toBe(true)
+		for (const [from, to] of spans) {
+			expect(to - from).toBeNear(REFERENCE_DASH_ON, FLOAT)
+		}
 	})
 
 	it('keeps the dashes of a piece apart from its length, so CSS can place them at each size', () => {
