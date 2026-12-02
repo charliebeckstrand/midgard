@@ -195,6 +195,9 @@ const HEAT_SERIES: [HeatmapChartSeries<(typeof HOURS)[number]>] = [
 	},
 ]
 
+/** The ratio of the plot of each heatmap: 24 columns over 6 rows. */
+const HEATMAP_RATIO = 4
+
 /**
  * The heatmaps. The side rail narrows the plot from the `@sm` width of the
  * chart, and a bottom rail does not. The spark tier reads the width of the
@@ -270,13 +273,25 @@ function difference(a: ImageData, b: ImageData): number {
  * The plot of `chart` at `width` px in the server markup, and again after the
  * hydration has measured it and drawn the measured SVG in place of the
  * prepaint.
+ *
+ * @param ratio - The ratio of a plot that a side rail narrows. The text of the
+ * rail sets its width in the fonts of the machine, so the container widens
+ * until the plot and its height are whole px, as the measure rounds them.
  */
-async function drawings(chart: ReactElement, width: number, signal: AbortSignal) {
+async function drawings(chart: ReactElement, width: number, signal: AbortSignal, ratio?: number) {
 	const container = attach(serverMarkup(chart))
 
 	container.style.width = `${width}px`
 
 	const plot = getSlot(container, 'chart-plot')
+
+	if (ratio !== undefined) {
+		const plotWidth = plot.getBoundingClientRect().width
+
+		const whole = Math.ceil(plotWidth / ratio) * ratio
+
+		container.style.width = `${width + whole - plotWidth}px`
+	}
 
 	expect(plot.querySelector('[data-slot=chart-prepaint]')).not.toBeNull()
 
@@ -311,12 +326,12 @@ describe('chart prepaint (real browser)', () => {
 		// tier waits for the measure.
 		...WIDTHS.slice(1).map((width) => ({ name: 'filled', chart: FILLED, width })),
 		...Object.entries(HEATMAPS).flatMap(([name, chart]) =>
-			WIDTHS.map((width) => ({ name, chart, width })),
+			WIDTHS.map((width) => ({ name, chart, width, ratio: HEATMAP_RATIO })),
 		),
 	])(
 		'draws the $name chart at $width px as the measure does',
-		async ({ chart, width }, { signal }) => {
-			const { before, after } = await drawings(chart, width, signal)
+		async ({ chart, width, ratio }, { signal }) => {
+			const { before, after } = await drawings(chart, width, signal, ratio)
 
 			expect(difference(before, after)).toBeLessThan(CHANGED_SHARE)
 
