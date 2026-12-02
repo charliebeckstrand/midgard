@@ -23,14 +23,16 @@ export function workspaceKey(file: string): string {
 }
 
 /**
- * The rule documents: the three at the repository root, and the section files
- * of CONVENTIONS.md in `.claude/rules/conventions`. Each package follows them.
+ * The rule documents: the three at the repository root, the rules of a review
+ * in `.claude/review.md`, and the section files of CONVENTIONS.md in
+ * `.claude/rules/conventions`. Each package follows them.
  * Paths are relative to {@link workspaceRoot}.
  */
 export const RULE_DOCUMENTS: readonly string[] = [
 	'CLAUDE.md',
 	'CONVENTIONS.md',
 	'STE.md',
+	'.claude/review.md',
 	...readdirSync(join(workspaceRoot, '.claude', 'rules', 'conventions'))
 		.filter((name) => name.endsWith('.md'))
 		.map((name) => `.claude/rules/conventions/${name}`),

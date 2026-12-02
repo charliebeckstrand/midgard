@@ -29,6 +29,7 @@
 				"$TURBO_ROOT$/vitest.shared.mts",
 				"$TURBO_ROOT$/*.md",
 				"$TURBO_ROOT$/.github/workflows/*.{yml,yaml,md}",
+				"$TURBO_ROOT$/.claude/*.md",
 				"$TURBO_ROOT$/.claude/{agents,commands,rules,skills}/**",
 				"$TURBO_ROOT$/{Dockerfile,Dockerfile.*,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,renovate.json}",
 				"$TURBO_ROOT$/biome.json",
