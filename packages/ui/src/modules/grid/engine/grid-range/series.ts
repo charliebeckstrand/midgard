@@ -1,5 +1,5 @@
-import { localWallDate, utcWallDate } from '../../../../core/iso-day'
 import { DAY } from '../../../../utilities/time-units'
+import { localWallDate, utcWallDate } from '../../../../utilities/wall-date'
 
 /**
  * The series of a fill other than numbers: dates that step by days or by

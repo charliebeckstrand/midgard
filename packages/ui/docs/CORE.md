@@ -46,7 +46,6 @@ Each importer reads the file that declares the helper (CONVENTIONS §9.3).
 
 | Helpers | File |
 |---|---|
-| `localWallDate` | `core/iso-day.ts` |
 | `densitySteps`, `InnerStep` | `core/density/steps.ts` |
 | `defineScale`, `rampValue`, `Scale`, `ScaleStep` (the size scale engine) | `core/density/scale.ts` |
 
