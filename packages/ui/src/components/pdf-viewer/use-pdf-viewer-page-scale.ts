@@ -42,10 +42,11 @@ export type PageScaleResult = {
 	/**
 	 * CSS `aspect-ratio` for the viewport. The reserved size gives it before the page size is known.
 	 *
-	 * @remarks The ratio gives the viewport its height only where nothing else gives one.
-	 * Under `fit: 'page'`, the viewer takes no height from its host, so the ratio sets it.
-	 * Under `fit: 'width'`, the viewer fills a host that has a height, and the stretch of the
-	 * viewport overrides the ratio. In a host with no height, the ratio sets the height, and the
+	 * @remarks The ratio does not depend on {@link PageScaleOptions.fit}. It gives the viewport
+	 * its height only where nothing else gives one. When the viewer has `fit: 'page'`, the viewer
+	 * takes no height from its host, so the ratio sets it. When the viewer has `fit: 'width'`,
+	 * the viewer fills a host that has a height, and the stretch of the viewport overrides the
+	 * ratio. In a host with no height, the ratio sets the height, and the
 	 * viewer does not collapse to its toolbar. The page overflows the scroll box inside the
 	 * viewport, so the ratio does not stop a zoomed page from scrolling.
 	 */

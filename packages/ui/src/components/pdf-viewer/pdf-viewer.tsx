@@ -104,6 +104,9 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * or a flex or grid track that resolves one. You can also set the height on the viewer
 	 * through `className`. In a host with no height, the viewer takes its height from the
 	 * page's aspect ratio, as under `'page'`.
+	 *
+	 * @remarks A flex item does not shrink below the height of its content, which is the page
+	 * height here. Thus a flex item that holds the viewer needs `min-h-0` to fill its track.
 	 * @defaultValue 'page'
 	 */
 	fit?: PdfViewerFit
@@ -116,7 +119,8 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 *
 	 * @remarks The height of the viewer does not change: `fit` still sets it. Under
 	 * `fit: 'page'`, the page is already as wide as the viewport, except where the viewer
-	 * reaches its maximum height. Under `fit: 'width'`, the toggle starts pressed.
+	 * reaches its maximum height. Under `fit: 'width'` at a `defaultZoom` of 1, the toggle starts
+	 * pressed.
 	 * @defaultValue false
 	 */
 	fitToWidth?: boolean

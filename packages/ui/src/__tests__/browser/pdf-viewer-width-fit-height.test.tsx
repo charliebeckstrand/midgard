@@ -54,6 +54,31 @@ describe('pdf viewer height under fit="width" (real browser)', () => {
 
 		await pageImage(container)
 
-		expect(getSlot(container, 'pdf-viewer').getBoundingClientRect().height).toBeCloseTo(300, 0)
+		const root = getSlot(container, 'pdf-viewer').getBoundingClientRect()
+
+		expect(root.height).toBeCloseTo(300, 0)
+
+		// The root clips its content, so the pane must end inside it.
+		expect(
+			getSlot(container, 'pdf-viewer-pane').getBoundingClientRect().bottom,
+		).toBeLessThanOrEqual(root.bottom)
+	})
+	// The ratio gives the viewer a content height, and a flex item does not shrink below its
+	// content. The TSDoc of `fit` tells a consumer to give such an item `min-h-0`.
+	it('fills a flex track whose item has min-h-0', async () => {
+		const src = servePdfFor(makeInvoicePdf(1))
+
+		const { container } = renderUI(
+			<div style={{ display: 'flex', flexDirection: 'column', width: 900, height: 500 }}>
+				<div style={{ height: 64 }} />
+				<div style={{ flex: 1, minHeight: 0 }}>
+					<PdfViewer src={src} fit="width" aria-label="Invoice" />
+				</div>
+			</div>,
+		)
+
+		await pageImage(container)
+
+		expect(getSlot(container, 'pdf-viewer').getBoundingClientRect().height).toBeCloseTo(436, 0)
 	})
 })
