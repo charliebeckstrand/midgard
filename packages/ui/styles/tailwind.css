@@ -272,11 +272,12 @@
 @source inline('{sm,md,lg,xl,2xl}:motion-safe:duration-150');
 /* Toast `position`: the viewport (its `justify-*` are a line above, and `left-0` and `right-0` are lines below) and the stack. */
 @source inline('{sm,md,lg,xl,2xl}:{left,right}-auto');
+@source inline('{sm,md,lg,xl,2xl}:items-{stretch,start,end}');
 @source inline('{sm,md,lg,xl,2xl}:w-fit');
 @source inline('{sm,md,lg,xl,2xl}:[--ui-toast-card:var(--ui-toast-width)]');
 @source inline('{sm,md,lg,xl,2xl}:[--ui-toast-card:100%]');
 /* Sheet `layout`: the side and the width of a `fit` or `full` panel. */
-@source inline('{sm,md,lg,xl,2xl}:{top,right,bottom,left}-{0,4}');
+@source inline('{sm,md,lg,xl,2xl}:{top,right,bottom,left,start,end}-{0,4}');
 @source inline('{sm,md,lg,xl,2xl}:{rounded-none,rounded-2xl,pb-0,w-max,max-w-none}');
 @source inline('{sm,md,lg,xl,2xl}:pb-[env(safe-area-inset-bottom)]');
 @source inline('{sm,md,lg,xl,2xl}:max-w-[calc(100%-2rem)]');

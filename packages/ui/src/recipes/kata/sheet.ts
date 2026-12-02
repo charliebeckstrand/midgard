@@ -1,4 +1,4 @@
-// biome-ignore-all lint/plugin/no-physical-side: each side of a sheet is a physical edge, and `SheetPanel` resolves `start` and `end` to one
+// biome-ignore-all lint/plugin/no-physical-side: the `left` and `right` sides of a sheet are physical edges on purpose, beside the logical `start` and `end`
 
 /**
  * Sheet kata: the unit of the `<Sheet>` edge drawer, which extends the panel
@@ -23,6 +23,13 @@ const { flex } = narabi
  */
 const CAP = 'max-w-[calc(100%-2rem)]'
 
+/**
+ * The sides that a width docks across. `start` and `end` are the logical
+ * edges: the CSS resolves them, so the server markup docks on the correct edge
+ * in each direction.
+ */
+const INLINE_SIDES = ['right', 'left', 'start', 'end'] as const
+
 /** The named `width` steps, each empty on the axis. The compounds give each step its cap. */
 const STEPS = Object.fromEntries(Object.keys(shaku.panel).map((width) => [width, []])) as Record<
 	keyof typeof shaku.panel,
@@ -35,10 +42,9 @@ const STEPS = Object.fromEntries(Object.keys(shaku.panel).map((width) => [width,
  * A `top` or `bottom` sheet gets no cap. Its span is the screen, and a cap
  * would pull it into a corner.
  */
-const DOCKED_STEPS = Object.entries(shaku.panel).flatMap(([width, cap]) => [
-	{ side: 'right', width, class: cap },
-	{ side: 'left', width, class: cap },
-])
+const DOCKED_STEPS = Object.entries(shaku.panel).flatMap(([width, cap]) =>
+	INLINE_SIDES.map((side) => ({ side, width, class: cap })),
+)
 
 /**
  * The insets of each `layout` of a panel on a side that a width docks across.
@@ -60,6 +66,18 @@ const INSETS = [
 		class: 'top-0 bottom-0 left-0 pb-[env(safe-area-inset-bottom)]',
 	},
 	{ side: 'left', layout: 'floating', class: 'top-4 bottom-4 left-4 pb-0' },
+	{
+		side: 'start',
+		layout: 'flush',
+		class: 'top-0 bottom-0 start-0 pb-[env(safe-area-inset-bottom)]',
+	},
+	{ side: 'start', layout: 'floating', class: 'top-4 bottom-4 start-4 pb-0' },
+	{
+		side: 'end',
+		layout: 'flush',
+		class: 'top-0 end-0 bottom-0 pb-[env(safe-area-inset-bottom)]',
+	},
+	{ side: 'end', layout: 'floating', class: 'top-4 end-4 bottom-4 pb-0' },
 ]
 
 /**
@@ -71,7 +89,7 @@ const INSETS = [
  * away from its edge. A floating `fit` panel takes the width of its content
  * under the cap.
  */
-const DOCKED_WIDTHS = (['right', 'left'] as const).flatMap((side) => [
+const DOCKED_WIDTHS = INLINE_SIDES.flatMap((side) => [
 	{ side, width: 'fit', layout: 'flush', class: 'w-full max-w-none' },
 	{ side, width: 'fit', layout: 'floating', class: ['w-max', CAP] },
 	{ side, width: 'full', layout: 'flush', class: 'w-full max-w-none' },
@@ -86,6 +104,9 @@ export const k = defineKata(
 			// The `layout` rules give a side its insets.
 			right: 'w-full',
 			left: 'w-full',
+			// A logical side slides by the sign of its inline axis.
+			start: ['w-full', ugoki.inlineSign],
+			end: ['w-full', ugoki.inlineSign],
 			//
 			// A sheet docked across takes the height of its content. `max-h-full`
 			// stops it at the screen, so a tall sheet scrolls its body and does not
@@ -151,6 +172,8 @@ export const k = defineKata(
 				// each density step, so it covers no slot.
 				right: ['absolute inset-y-0 left-0', space.panel.grip.x],
 				left: ['absolute inset-y-0 right-0', space.panel.grip.x],
+				start: ['absolute inset-y-0 end-0', space.panel.grip.x],
+				end: ['absolute inset-y-0 start-0', space.panel.grip.x],
 				// Across, the strip is a row of the panel at its edge, as the grip of a
 				// drawer is. It lies over the inset of the slot next to it and keeps the
 				// reach of the drawer grip. `sticky` holds it at the edge when the panel
@@ -166,6 +189,8 @@ export const k = defineKata(
 		still: {
 			right: ugoki.still(ugoki.panel.right),
 			left: ugoki.still(ugoki.panel.left),
+			start: ugoki.still(ugoki.panel.start),
+			end: ugoki.still(ugoki.panel.end),
 			top: ugoki.still(ugoki.panel.top),
 			bottom: ugoki.still(ugoki.panel.bottom),
 		},
@@ -177,7 +202,7 @@ export type SheetPanelVariants = Omit<
 	VariantProps<typeof k>,
 	'side' | 'width' | 'surface' | 'layout'
 > & {
-	/** The edge of the screen that the panel docks to. @defaultValue 'right' */
+	/** The edge of the screen that the panel docks to. `start` and `end` follow the reading direction. @defaultValue 'right' */
 	side?: VariantProps<typeof k>['side']
 	/** The maximum width of a panel on the left or the right side. `fit` takes the width of the content. @defaultValue 'md' */
 	width?: VariantProps<typeof k>['width']

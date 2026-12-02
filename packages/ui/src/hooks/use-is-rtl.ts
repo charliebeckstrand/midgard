@@ -54,7 +54,10 @@ function readRtl(element: Element): boolean {
  * press instead, through `logicalArrowKey`.
  *
  * The server and the hydration pass read left to right, except in a direction
- * scope, which gives its direction on each side.
+ * scope, which gives its direction on each side. A `LocaleProvider` with a
+ * locale opens such a scope, so under it the value holds through hydration.
+ * Markup that must be correct with no scope takes a logical class in place of
+ * this value.
  *
  * @internal
  */

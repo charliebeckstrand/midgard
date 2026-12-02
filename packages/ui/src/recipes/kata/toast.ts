@@ -28,21 +28,30 @@ const corner = 'w-fit [--ui-toast-card:var(--ui-toast-width)]'
 const edge = 'w-full [--ui-toast-card:100%]'
 
 /**
- * The classes of each physical `position` of the viewport and of the stack in
- * it, which also sets the width of its cards. `Toast` resolves a `start` or `end` corner to a physical one
- * first. A bottom stack reverses its order, so the newest toast is at the
- * edge. Each value writes the same properties, so a breakpoint replaces each
- * one.
+ * The classes of each `position` of the viewport and of the stack in it,
+ * which also sets the width of its cards. A bottom stack reverses its order,
+ * so the newest toast is at the edge. Each value writes the same properties,
+ * so a breakpoint replaces each one.
+ *
+ * A physical corner places the viewport with its insets. A `start` or `end`
+ * corner spans the viewport across the screen and aligns the stack to the
+ * logical edge, so the CSS resolves the corner in both renders, and no script
+ * reads the direction first. The viewport takes no press, so its width does
+ * not matter to the page.
  */
 const position = {
 	viewport: {
 		// biome-ignore-start lint/plugin/no-physical-side: each of these positions names a physical corner or edge
-		'top-right': 'justify-start left-auto right-0',
-		'top-left': 'justify-start left-0 right-auto',
-		'bottom-right': 'justify-end left-auto right-0',
-		'bottom-left': 'justify-end left-0 right-auto',
-		top: 'justify-start left-0 right-0',
-		bottom: 'justify-end left-0 right-0',
+		'top-right': 'justify-start items-stretch left-auto right-0',
+		'top-left': 'justify-start items-stretch left-0 right-auto',
+		'bottom-right': 'justify-end items-stretch left-auto right-0',
+		'bottom-left': 'justify-end items-stretch left-0 right-auto',
+		top: 'justify-start items-stretch left-0 right-0',
+		bottom: 'justify-end items-stretch left-0 right-0',
+		'top-start': 'justify-start items-start left-0 right-0',
+		'top-end': 'justify-start items-end left-0 right-0',
+		'bottom-start': 'justify-end items-start left-0 right-0',
+		'bottom-end': 'justify-end items-end left-0 right-0',
 		// biome-ignore-end lint/plugin/no-physical-side: each of these positions names a physical corner or edge
 	},
 	scroll: {
@@ -52,6 +61,10 @@ const position = {
 		'bottom-left': [corner, 'flex-col-reverse'],
 		top: [edge, 'flex-col'],
 		bottom: [edge, 'flex-col-reverse'],
+		'top-start': [corner, 'flex-col'],
+		'top-end': [corner, 'flex-col'],
+		'bottom-start': [corner, 'flex-col-reverse'],
+		'bottom-end': [corner, 'flex-col-reverse'],
 	},
 } as const
 

@@ -25,7 +25,7 @@ import { IconButton } from '../../components/icon-button'
 import { Kbd } from '../../components/kbd'
 import { Sheet, SheetPanel } from '../../components/sheet'
 import { cn } from '../../core/cn'
-import { useIsRtl } from '../../hooks/use-is-rtl'
+import { useHydrated } from '../../hooks/use-hydrated'
 import { useKeybindings } from '../../hooks/use-keybindings'
 import { OFFCANVAS_LAYOUT, type OffcanvasLayout, useOffcanvas } from '../../hooks/use-offcanvas'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
@@ -249,17 +249,18 @@ export function SidebarLayout({
 		onOpenChange,
 	})
 
-	// The floating sheet docks flush to the start edge. The sheet resolves `start`
-	// itself, but its flush offset is a physical class, so it keys on the same read.
-	const rtl = useIsRtl()
-
-	const slots = k({ layout, side: rtl ? 'right' : 'left' })
+	const slots = k({ layout })
 
 	const intl = useIntl()
 
 	const [floatingOpen, setFloatingOpen] = useState(false)
 
-	const [mode] = useStoredChoice(SIDEBAR)
+	const [stored] = useStoredChoice(SIDEBAR)
+
+	// The mode decides whether the inline panel is in the markup, so the server
+	// render and the hydration render take the fallback mode. The
+	// `sidebar-offcanvas` root mark hides the panel until hydration ends.
+	const mode = useHydrated() ? stored : SIDEBAR.fallback
 
 	const [prevMode, setPrevMode] = useState(mode)
 

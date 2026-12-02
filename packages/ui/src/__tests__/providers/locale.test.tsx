@@ -31,6 +31,30 @@ function LocaleProbe() {
 }
 
 describe('LocaleProvider', () => {
+	// The wrapper of the scope stays at each direction, so the subtree keeps
+	// its state when the locale changes direction.
+	it('keeps the subtree mounted when the locale changes direction', () => {
+		const { rerender } = renderUI(
+			<LocaleProvider locale="en-US">
+				<input aria-label="Note" defaultValue="Draft" />
+			</LocaleProvider>,
+		)
+
+		const input = screen.getByRole('textbox', { name: 'Note' })
+
+		expect(input.closest('[data-slot="locale"]')).toHaveAttribute('dir', 'ltr')
+
+		rerender(
+			<LocaleProvider locale="ar-EG">
+				<input aria-label="Note" defaultValue="Draft" />
+			</LocaleProvider>,
+		)
+
+		expect(screen.getByRole('textbox', { name: 'Note' })).toBe(input)
+
+		expect(input.closest('[data-slot="locale"]')).toHaveAttribute('dir', 'rtl')
+	})
+
 	it('broadcasts the configured locale through useLocale()', () => {
 		renderUI(
 			<LocaleProvider

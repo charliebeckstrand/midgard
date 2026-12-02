@@ -91,15 +91,9 @@ const peek = ['absolute inset-y-0 start-0 z-30 w-2', 'hidden']
 // of the inline panel at each step.
 const sheet = 'sm:top-0 sm:bottom-0'
 
-// The floating sheet docks flush to the start edge. The sheet resolves `start`
-// to a physical side, so its flush offset is a physical class of that side
-// (`side`). The unit keys it on the same direction read as the sheet.
-const flush = {
-	// biome-ignore lint/plugin/no-physical-side: these classes override the physical classes of the side that the sheet resolves
-	left: 'sm:left-0 sm:rounded-l-none',
-	// biome-ignore lint/plugin/no-physical-side: these classes override the physical classes of the side that the sheet resolves
-	right: 'sm:right-0 sm:rounded-r-none',
-}
+// The floating sheet docks flush to the start edge. The sheet takes the
+// logical `start` side, so its flush offset is a logical class too.
+const flush = 'sm:start-0 sm:rounded-s-none'
 
 const sheetBody = [flex.col, 'h-full', sidebarWidth]
 
@@ -197,7 +191,7 @@ export const k = defineKata({
 						layout: { drawer: 'sidebar-offcanvas:hidden', inline: 'sidebar-offcanvas:block' },
 					},
 				},
-				sheet: { base: sheet, side: flush },
+				sheet: [sheet, flush],
 				body: sheetBody,
 				buffer: { base: buffer, responsive: { layout: offcanvas.inline.block } },
 			},

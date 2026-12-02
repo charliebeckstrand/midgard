@@ -4,7 +4,7 @@ import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { useIsRtl } from '../../hooks/use-is-rtl'
-import { panelAxis, usePanelResize } from '../../hooks/use-panel-resize'
+import { type PanelSide, panelAxis, usePanelResize } from '../../hooks/use-panel-resize'
 import { useReaderGlass } from '../../primitives/glass/context'
 import { usePanelState } from '../../primitives/panel/context'
 import { PanelRoot, type PanelRootProps } from '../../primitives/panel/panel-root'
@@ -47,11 +47,13 @@ export type SheetPanelProps = Omit<SheetPanelVariants, 'surface' | 'width' | 'si
 		 * that belongs to the reading order, such as navigation. `left`, `right`,
 		 * `top`, and `bottom` are physical edges and do not change.
 		 *
-		 * The direction comes from `container`, or from the root element when the
-		 * sheet portals to the body.
+		 * The CSS resolves `start` and `end`, so the server markup docks and
+		 * slides on the correct edge. Only a drag of the `handle` reads the
+		 * direction in script, from `container`, or from the root element when
+		 * the sheet portals to the body.
 		 * @defaultValue 'right'
 		 */
-		side?: SheetPanelVariants['side'] | 'start' | 'end'
+		side?: SheetPanelVariants['side']
 		/**
 		 * How the panel meets the screen. A `flush` panel meets the screen edges
 		 * with square corners. A `floating` panel on the left or the right stands
@@ -199,7 +201,8 @@ export function SheetPanel({
 
 	const rtl = useIsRtl(container)
 
-	// The physical edge. The recipe, the slide, and the drag all key on it.
+	// The physical edge, for the math of a drag only. The recipe and the slide
+	// key on `side`, so the CSS resolves a logical side in both renders.
 	const edge = physicalSide(side, rtl)
 
 	const { open, paneId } = usePanelState()
@@ -224,7 +227,7 @@ export function SheetPanel({
 
 	const sized = handle && (resize.resizing || resize.size !== null)
 
-	const slots = k({ side: edge, width, surface, layout })
+	const slots = k({ side, width, surface, layout })
 
 	return (
 		<PanelSurface
@@ -232,7 +235,7 @@ export function SheetPanel({
 			// The panel is a dialog. A `role` of the consumer does not reach it.
 			role="dialog"
 			container={container}
-			motion={(reduced) => (reduced ? k.still : k.motion)[edge]}
+			motion={(reduced) => (reduced ? k.still : k.motion)[side]}
 			// The space recipe reads this anchor, so it comes after the spread (CONVENTIONS.md §3.9).
 			data-slot="sheet"
 			ref={panelRef}
@@ -256,7 +259,8 @@ export function SheetPanel({
 					handleProps={resize.handleProps}
 					splitterProps={resize.splitterProps}
 					controls={paneId}
-					side={edge}
+					side={side}
+					axis={axis}
 				/>
 			) : null}
 
@@ -267,10 +271,7 @@ export function SheetPanel({
 }
 
 /** The physical edge of a {@link SheetPanelProps.side}: `start` and `end` resolve against `rtl`. */
-function physicalSide(
-	side: NonNullable<SheetPanelProps['side']>,
-	rtl: boolean,
-): NonNullable<SheetPanelVariants['side']> {
+function physicalSide(side: NonNullable<SheetPanelProps['side']>, rtl: boolean): PanelSide {
 	if (side === 'start') return rtl ? 'right' : 'left'
 
 	if (side === 'end') return rtl ? 'left' : 'right'
