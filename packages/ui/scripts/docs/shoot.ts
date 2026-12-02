@@ -48,7 +48,7 @@ import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { type BrowserContext, chromium, type Page } from 'playwright'
 import { THEME } from '../../src/providers/appearance/appearance-storage.ts'
-import { HYDRATED, STILL, STYLED } from './probes.ts'
+import { CONTENT_HYDRATED, HYDRATED, STILL, STYLED } from './probes.ts'
 
 /** The time limit for each wait of a page, in ms. */
 const PAGE_TIMEOUT = 30_000
@@ -87,11 +87,13 @@ function readNumbers(name: string, value: string): number[] {
 	return numbers
 }
 
-/** Waits until the page hydrated, has its styles and fonts, and runs no transition. */
+/** Waits until the content of the page hydrated, the page has its styles and fonts, and it runs no transition. */
 async function settle(page: Page): Promise<void> {
 	await page.waitForFunction(HYDRATED, null, { timeout: PAGE_TIMEOUT })
 
 	await page.waitForFunction(STYLED, null, { timeout: PAGE_TIMEOUT })
+
+	await page.waitForFunction(CONTENT_HYDRATED, null, { timeout: PAGE_TIMEOUT })
 
 	await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
