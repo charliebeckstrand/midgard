@@ -27,6 +27,9 @@ const exactText = '[text-rendering:geometricPrecision]'
 /** The muted ink of SVG text: a tick label and an axis title. */
 const mutedFill = mode('fill-zinc-500', 'dark:fill-zinc-400')
 
+/** The fill of a heatmap cell with no datum, one step off the surface. */
+const emptyCellFill = mode('fill-zinc-100', 'dark:fill-zinc-800')
+
 /** A named chart color slot: the eight categorical slots plus `zinc`. */
 export type ChartColorSlot = SeriesSlot
 
@@ -53,12 +56,14 @@ export const k = {
 		 * and a `GrayText` edge, so an empty cell reads as an empty slot beside the hatched lit cells.
 		 */
 		cell: [
-			...mode('fill-zinc-100', 'dark:fill-zinc-800'),
+			...emptyCellFill,
 			'forced-color-adjust-none',
 			'forced-colors:fill-[Canvas]',
 			'forced-colors:stroke-[GrayText]',
 		],
 	},
+	/** The neutral fill of a heatmap cell with no datum, one step off the surface. */
+	emptyCell: emptyCellFill,
 	/** The axis baseline (`line`) and its value-axis title (`title`). */
 	axis: {
 		/** The axis baseline, a step firmer than the grid. */

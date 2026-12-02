@@ -383,16 +383,30 @@ export const [ChartTierContext, useChartTier] = createContext<ChartTier>('ChartT
  * The chart menu, which {@link ChartContextMenu} publishes: its `entries`,
  * whether {@link ChartMenuButton} shows (`button`), whether its menu caps
  * its height as the right-click menu does (`capped`), and the name of the chart
- * (`name`): the title, else the accessible name. It is `null` where the
+ * (`name`): the title, else the accessible name. It also tells whether the
+ * header row of the box around the chart draws the buttons (`hosted`), and
+ * whether the chart is in such a box (`inBox`). It is `null` where the
  * chart has no menu: under `contextMenu={false}`, in the fullscreen copy, or
  * outside a chart. The map of a choropleth lets a touch hold open the menu
  * only where it is not `null`.
  *
  * @internal
  */
-export const [ChartMenuContext, useChartMenu] = createContext<{
+export const [ChartMenuContext, useChartMenu] = createContext<
+	(ChartMenu & { hosted: boolean; inBox: boolean }) | null
+>('ChartMenu', { default: null })
+
+/**
+ * The state of the chart menu that its buttons act on. The chart gives it to
+ * the header row of the box around it (`ChartHeaderActions`), and `hosted`
+ * tells the chart that the header row draws the buttons, so the chart draws no
+ * copy of its own.
+ *
+ * @internal
+ */
+export type ChartMenu = {
 	entries: ContextMenuEntry[]
 	button: boolean
 	capped?: boolean
 	name?: string
-} | null>('ChartMenu', { default: null })
+}

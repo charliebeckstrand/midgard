@@ -31,9 +31,9 @@ export type { ChartCrosshairOptions } from './engine/chart-crosshair'
 export type { ChartImageType } from './engine/chart-export'
 export type { ChartAspectRatio } from './engine/chart-frame/sizing'
 export {
-	ChartHeaderActionsFallback,
-	type ChartHeaderActionsFallbackProps,
-} from './engine/chart-header-actions-fallback'
+	ChartHeaderActions,
+	type ChartHeaderActionsProps,
+} from './engine/chart-header-actions'
 export type { ChartRangeLegendOptions } from './engine/chart-legend/range'
 export type {
 	ChartCartesianLegendOptions,

@@ -242,12 +242,14 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * The side legend of a pie or a donut stays beside the plot at each width.
 	 *
 	 * Until the frame measures its width, it paints its shell and the box of
-	 * the plot. A vertical bar, line, area, or combo chart whose height follows
-	 * its width also paints its axes and its marks at rest in that box, laid
-	 * out by CSS at the width of the box. A stacked, tracked, or cell bar, a
+	 * the plot. A vertical bar, line, area, or combo chart, or a heatmap, whose
+	 * height follows its width also paints its axes and its marks at rest in
+	 * that box, laid out by CSS at the width of the box. A stacked, tracked, or cell bar, a
 	 * textured wash, and a chart whose labels change at many widths wait for
 	 * the measure, as does a filled line with no axes, such as at the spark
-	 * tier. Each other chart paints no SVG and no placeholder there. After the
+	 * tier. A heatmap paints its cells, and the labels of an axis that change
+	 * at many widths wait for the measure. Each other chart paints no SVG and no
+	 * placeholder there. After the
 	 * measure, the axes and the marks draw at the measured width. The marks
 	 * that the server painted do not play the reveal. A parent of definite
 	 * height that caps the box can change the ticks at the measure.
@@ -275,7 +277,12 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * shorter caps the chart: the chart stays in the box, and the drawing takes
 	 * the capped height. The header and the legend keep the layout of the
 	 * preferred height, so the cap does not change them. A taller parent, or a
-	 * parent of auto height, leaves the preferred height. Thus a chart in a box that narrows also gets shorter. Use
+	 * parent of auto height, leaves the preferred height. Thus a chart in a box that narrows also gets shorter.
+	 * A taller cell of a grid or a flex row does not stretch the chart.
+	 * To fill more room, size the chart itself, such as with `flex-1` in a flex
+	 * column of definite height. The drawing then fills that room. This applies to
+	 * a ratio with no legend, a legend above or below, or a `beside` panel.
+	 * In a column of auto height, the ratio still gives the height. Use
 	 * a ratio, not `false`, for a chart in a box of fixed height, such as a
 	 * dashboard tile.
 	 *

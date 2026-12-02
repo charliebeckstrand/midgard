@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { ChartHeaderActionsFallback, ScatterChart, SeatChart } from '../../../modules/chart'
-import { HeaderActions, HeaderActionsSlot } from '../../../primitives/header'
-import { attach, getSlot } from '../../helpers'
+import { ChartHeaderActions, ScatterChart, SeatChart } from '../../../modules/chart'
+import { HeaderActions } from '../../../primitives/header'
+import { attach } from '../../helpers'
 import { hydrate, serverMarkup } from '../../helpers/hydrate'
 
 /**
- * A chart puts its buttons in the header row of a box with a portal, which
- * needs the element of the slot. The server render thus had no buttons, and
- * they came into the row at hydration. A fallback in the slot draws the same
- * buttons in the server render. These tests hold the button at the same box
- * before and after the hydration, with one copy on the screen.
+ * The header row of a box draws the buttons of a chart from the props of the
+ * chart, so the server render has them, and the chart gives them its menu
+ * after the mount. These tests hold the button at the same box before and
+ * after the hydration, with one copy on the screen.
  */
 const GROUPS = [
 	{ seats: 47, color: 'blue', label: 'Democrats' },
@@ -32,9 +31,7 @@ const box = (
 				<span>Senate</span>
 
 				<div className="flex items-center gap-1">
-					<HeaderActionsSlot>
-						<ChartHeaderActionsFallback chart={chart} />
-					</HeaderActionsSlot>
+					<ChartHeaderActions chart={chart} />
 				</div>
 			</div>
 
@@ -43,7 +40,7 @@ const box = (
 	</HeaderActions>
 )
 
-/** The buttons of a slot that show, with their boxes. */
+/** The View data buttons that show, with their boxes. */
 function shown(container: Element) {
 	return [...container.querySelectorAll('[data-slot="chart-view-data"]')]
 		.filter((node) => node.getClientRects().length > 0)
@@ -66,13 +63,6 @@ describe('chart buttons in the header row before the mount (real browser)', () =
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
-		const fallback = getSlot(container, 'header-actions-fallback')
-
-		// The chart has put its own buttons in the slot, and the fallback hides.
-		expect(container.querySelector('[data-slot="chart-header-actions"]')).not.toBeNull()
-
-		expect(getComputedStyle(fallback).display).toBe('none')
-
 		const after = shown(container)
 
 		expect(after).toHaveLength(1)
@@ -84,21 +74,13 @@ describe('chart buttons in the header row before the mount (real browser)', () =
 		expect(after[0]?.label).toBe(server.label)
 
 		expect(after[0]?.box).toMatchBox(server.box)
-
-		// The touch menu button shows only on a coarse pointer
-		// (`coarse/chart-header-actions-fallback.test.tsx`). The two copies have the
-		// same box rules.
-		const menuBox = (root: Element) =>
-			root.querySelector('[data-slot="chart-menu-button"]')?.getAttribute('class')
-
-		expect(menuBox(fallback)).toBe(menuBox(getSlot(container, 'chart-header-actions')))
 	})
 
 	// A scatter chart with rows but no row where the x and the y are numbers has
-	// no readout, and so no View data button in the row. The fallback reads only
-	// whether the chart has rows, so it draws the button until the mount. The
-	// chart then claims the slot with an empty row, and the fallback hides.
-	it('hides the fallback of a chart that puts no button in the row', () => {
+	// no readout, and so no View data button in the row. The props tell only
+	// whether the chart has rows, so the row draws the button until the mount.
+	// The chart then gives its menu, which has no View data item.
+	it('drops the button of a chart with no readout at the mount', () => {
 		const empty = (
 			<ScatterChart
 				aria-label="Turnout"
@@ -114,9 +96,7 @@ describe('chart buttons in the header row before the mount (real browser)', () =
 					<div className="flex min-h-9 justify-between">
 						<span>Turnout</span>
 
-						<HeaderActionsSlot>
-							<ChartHeaderActionsFallback chart={empty} />
-						</HeaderActionsSlot>
+						<ChartHeaderActions chart={empty} />
 					</div>
 
 					{empty}

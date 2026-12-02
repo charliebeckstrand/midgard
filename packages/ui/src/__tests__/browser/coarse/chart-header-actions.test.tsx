@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { ChartHeaderActionsFallback, SeatChart } from '../../../modules/chart'
-import { HeaderActions, HeaderActionsSlot } from '../../../primitives/header'
-import { attach, getSlot } from '../../helpers'
+import { ChartHeaderActions, SeatChart } from '../../../modules/chart'
+import { HeaderActions } from '../../../primitives/header'
+import { attach } from '../../helpers'
 import { hydrate, serverMarkup } from '../../helpers/hydrate'
 
 /**
- * The fallback of a chart draws the buttons of the header row in the server
- * render (`geometry/chart-header-actions-fallback.test.tsx`). The menu button of
+ * The header row draws the buttons of a chart in the server render
+ * (`geometry/chart-header-actions.test.tsx`). The menu button of
  * the chart shows only on a coarse pointer. The page has a touch screen, so this
  * case holds the menu button at the same box before and after the hydration,
  * with one copy on the screen.
@@ -30,9 +30,7 @@ const box = (
 				<span>Senate</span>
 
 				<div className="flex items-center gap-1">
-					<HeaderActionsSlot>
-						<ChartHeaderActionsFallback chart={chart} />
-					</HeaderActionsSlot>
+					<ChartHeaderActions chart={chart} />
 				</div>
 			</div>
 
@@ -63,9 +61,6 @@ describe('chart menu button in the header row before the mount, on a coarse poin
 		const { onRecoverableError } = hydrate(container, box)
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
-
-		// The chart has put its own buttons in the slot, and the fallback hides.
-		expect(getComputedStyle(getSlot(container, 'header-actions-fallback')).display).toBe('none')
 
 		const after = shown(container)
 

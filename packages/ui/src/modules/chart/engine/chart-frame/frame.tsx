@@ -163,13 +163,14 @@ type SparkSideProps = {
 
 /**
  * A part of the chrome that only one side of the spark width draws, before the
- * measure ({@link unmeasuredChrome}). The wrapper takes no box (`contents`),
+ * measure ({@link unmeasuredChrome}). A chart whose prepaint changes at the
+ * spark width also puts each side of its prepaint in one. The wrapper takes no box (`contents`),
  * so the part lays out as it does with no wrapper. {@link SparkWidthStyle}
  * removes the wrapper on the side that does not draw the part.
  *
  * @internal
  */
-function SparkSide({ side, sparkWidth, children }: SparkSideProps) {
+export function SparkSide({ side, sparkWidth, children }: SparkSideProps) {
 	if (!children) return null
 
 	return (
@@ -341,6 +342,12 @@ function plotRegionProps(
  * A column of charts that is taller than the room scrolls, as before. A caller
  * that wants the chart to take the room its siblings leave puts `min-h-0` on it.
  *
+ * The root takes the height of its content (`h-fit`), so it does not stretch on
+ * the cross axis of its parent. A taller cell of a grid or a flex row therefore
+ * does not make the chart taller. The alignment of the parent still applies.
+ * A caller that wants the chart to fill more room sizes the root itself, such as
+ * with `flex-1` in a column. The figure then grows into that room.
+ *
  * @internal
  */
 function frameCap(
@@ -349,7 +356,7 @@ function frameCap(
 ): { capped: boolean; capClass?: string } {
 	const capped = aspect !== undefined || reserve !== null
 
-	return capped ? { capped, capClass: 'max-h-full' } : { capped }
+	return capped ? { capped, capClass: 'max-h-full h-fit' } : { capped }
 }
 
 /**
@@ -1118,11 +1125,6 @@ export function ChartFrame({
 
 			{annotations}
 
-			{/* Inside a box with a header row, such as a dashboard tile, the touch menu
-			    button goes to that row. Otherwise the chart header holds it, or the
-			    corner of the chart when it draws no header. */}
-			<ChartMenuButton place="host" />
-
 			{chrome.corner}
 		</div>
 	)
@@ -1198,6 +1200,7 @@ function asideBodyClass(
  * plot fills what the legend's natural size leaves, so the ratio describes the
  * chart rather than the plot alone. It holds as a preference a definite-height
  * parent can clamp (the box-law), rather than a height the drawing forces. A
+ * root that its caller sizes taller lets the figure grow past it. A
  * side legend lays the two out in a row once the container has room (`@sm`).
  * The panel is under the chart below that, so a left panel reverses the row
  * instead of moving in the DOM. A `beside` panel lays out in the row at each
@@ -1231,8 +1234,8 @@ function ChartFigure({
 	// a left rail reverses the row rather than moving in the DOM. A `beside` rail
 	// keeps the row at each width. A stacked legend
 	// bands above or below in the figure's own column, so the wrapper takes no box
-	// (`contents`). Either way the `flex-1` plot draws into the ratio's remainder,
-	// so the whole figure still holds the ratio. The wrapper and the plot's slot in
+	// (`contents`). Either way the `flex-1` plot draws into the figure's remainder,
+	// so the ratio describes the whole figure. The wrapper and the plot's slot in
 	// it are the same in both layouts, so a legend that moves between a side and a
 	// band keeps the plot mounted, and a plot that holds focus keeps it.
 	const body = (
@@ -1259,7 +1262,8 @@ function ChartFigure({
 			// reads the tier's spark height off this rather than the plot's chrome-shrunk
 			// remainder, which the tier would otherwise perturb into an oscillation.
 			// An aspect-fill figure is the frame's own box too: its height is the ratio
-			// of its width, or less under a cap, unmoved by the chrome inside it.
+			// of its width, less under a cap, or more in a root that grows. The chrome
+			// inside it does not move it.
 			{...((containerFill || aspect !== undefined) && { 'data-plot-fill-container': '' })}
 			// The ratio rides `aspect-ratio` as a preference, not a demand: `max-h-full`
 			// lets a definite-height parent clamp the figure below what the ratio would
@@ -1267,10 +1271,13 @@ function ChartFigure({
 			// to fit (the box is law). The header bands above at its own height, so the
 			// plot fills what the ratio leaves under it. An auto-height parent ignores
 			// `max-h-full`, so the ratio governs as normal; `min-h-0` lets the clamp
-			// actually shrink it.
+			// actually shrink it. The ratio is also the flex basis (`grow`). A caller
+			// can size the root taller than the ratio, such as with `flex-1` in a
+			// column of definite height. The figure then grows into that room. A root
+			// of auto height has no free room, so the figure keeps the ratio.
 			className={cn(
 				'flex min-h-0 flex-col gap-3',
-				aspect !== undefined && 'max-h-full',
+				aspect !== undefined && 'max-h-full grow',
 				containerFill && 'h-full flex-1',
 			)}
 			style={aspect === undefined ? undefined : { aspectRatio: aspect }}

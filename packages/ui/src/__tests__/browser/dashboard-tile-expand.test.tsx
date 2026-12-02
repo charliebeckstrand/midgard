@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BarChart } from '../../modules/chart'
+import { BarChart, ChartHeaderActions } from '../../modules/chart'
 import { Dashboard, DashboardTile } from '../../modules/dashboard'
 import { frames, renderUI, screen } from '../helpers'
 
@@ -18,16 +18,25 @@ describe('dashboard tile expand control (real browser)', () => {
 	]
 
 	it('shows the expand control on a fine pointer beside a chart with its menu button', async () => {
+		const chart = (
+			<BarChart
+				aria-label="Revenue"
+				contextMenu={{ button: true }}
+				data={data}
+				series={[{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }]}
+			/>
+		)
+
 		renderUI(
 			<div style={{ width: 960 }}>
 				<Dashboard aria-label="Board">
-					<DashboardTile id="revenue" title="Revenue" expandable>
-						<BarChart
-							aria-label="Revenue"
-							contextMenu={{ button: true }}
-							data={data}
-							series={[{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }]}
-						/>
+					<DashboardTile
+						id="revenue"
+						title="Revenue"
+						expandable
+						widgetActions={<ChartHeaderActions chart={chart} />}
+					>
+						{chart}
 					</DashboardTile>
 				</Dashboard>
 			</div>,

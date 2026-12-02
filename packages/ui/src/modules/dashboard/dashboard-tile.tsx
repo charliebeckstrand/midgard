@@ -104,25 +104,29 @@ export type DashboardTileProps = {
 	 */
 	actions?: ReactNode
 	/**
-	 * What the header row shows in place of the controls of the widget until the
-	 * widget puts them there. The widget puts its controls in the header row only
-	 * after the mount, so the server render shows this in their place. For a
-	 * chart, give a `ChartHeaderActionsFallback` of the chart element, which
-	 * draws the same buttons. The tile then shows no change at hydration.
+	 * The controls of the widget that the header row draws, after the actions.
+	 * For a chart, give a `ChartHeaderActions` of the chart element. The header
+	 * row then draws the View data button and the touch menu button of the
+	 * chart, also in the server render, and the chart draws no copy of them.
+	 * Give only the controls of the widget in the tile, because the widget
+	 * trusts the tile to draw them. Without it, the widget keeps its controls in
+	 * its own layout: a chart draws its View data button in its own header.
 	 *
 	 * @remarks
-	 * The fallback shows only at rest, and only on a tile with a header row. It
-	 * hides in the frame where the widget puts its controls in the header row,
-	 * and while the tile shows its error state. It reads the scope of the tile
-	 * (`useDashboardScope`, `useDashboardRows`), as the widget does, so it can
-	 * give the chart the same data. A chart with no rows then draws no View data
-	 * button.
+	 * The controls show only at rest, and only on a tile with a header row. They
+	 * hide while the tile shows its error state. They read the scope of the tile
+	 * (`useDashboardScope`, `useDashboardRows`), as the widget does, so a chart
+	 * element can take the same data. A chart with no rows then draws no View
+	 * data button. They have their own quiet error boundary, as the actions do.
+	 * When they throw, `onTileError` receives the error, and the widget draws its
+	 * own controls again until the tile mounts again.
 	 */
-	headerActionsFallback?: ReactNode
+	widgetActions?: ReactNode
 	/**
 	 * Fixes the `width / height` ratio of the cell of the tile, for example `16 / 9`
 	 * for a chart. The header row comes out of the cell, so the content box is
 	 * wider than the ratio. A chart in it keeps its own ratio and caps at the box.
+	 * In the re-pack, the tile stretches to a taller tile of its shelf.
 	 * The saved layout then stores no height, because the height follows the width.
 	 * Omit it for a free-form tile, which resizes on both axes. A value that is not
 	 * a finite number above 0, such as the 0/0 of an image before it loads, counts
@@ -146,9 +150,9 @@ export type DashboardTileProps = {
 	 * @remarks
 	 * Write the widget so that it fits a box of fixed height and a box of auto
 	 * height with the same markup. An example is a stat over a trend chart in a
-	 * column, with `aspectRatio="3/1"` and `min-h-0` on the chart. In the flow,
-	 * the chart takes the height that its ratio gives its width. In a tile of
-	 * fixed height, it shrinks into the room that the stat leaves. A widget that
+	 * column, with `aspectRatio="3/1"` and `flex-1 min-h-0` on the chart. In the
+	 * flow, the chart takes the height that its ratio gives its width. In a tile of
+	 * fixed height, it fills the room that the stat leaves. A widget that
 	 * claims the height of its content with `useContentHeightClaim` gets the
 	 * same height, but only after hydration.
 	 * @defaultValue false
@@ -218,9 +222,9 @@ export type DashboardTileProps = {
 	 * The focus then moves to the grip of the tile. A tile with no grip, such as a
 	 * tile with a `static` layout entry, gives the focus to the board.
 	 *
-	 * On a coarse pointer, a widget with a fullscreen view of its own, such as a
-	 * chart with its menu button, hides the expand control, so the tile shows one
-	 * way to go large.
+	 * On a coarse pointer, widget actions with a fullscreen view of their own,
+	 * such as a chart with its menu button, hide the expand control, so the tile
+	 * shows one way to go large.
 	 * @defaultValue false
 	 */
 	expandable?: boolean
@@ -268,20 +272,20 @@ export type DashboardTileProps = {
  * and the content box caps it. Thus a chart gets shorter when the tile narrows,
  * and it never scrolls in a tile of fixed height. In the re-pack, a tile with
  * `fitContent` takes the height that the ratio gives the chart. Give a small
- * trend, such as the chart of a KPI, a wide ratio of its own.
+ * trend, such as the chart of a KPI, a wide ratio of its own. A chart with
+ * `flex-1` in a column also grows into the room that a taller tile gives it.
  *
  * In the re-pack of a narrow board, a tile with `fitContent` takes the height of
- * its content. A widget can also claim the height of its content with
+ * its content, and the other tiles of its shelf stretch to the same height. A widget can also claim the height of its content with
  * `useContentHeightClaim` (`ui/primitives/content`). A `Grid` with
  * `maxHeight="fill"` claims it, and shows pages of 10 rows. Either way, the
  * page has no scroll region inside a scroll region.
  *
- * A widget can put its own controls in the header row of the tile, after the
- * actions, through `useHeaderActions` (`ui/primitives/header`). A
- * chart puts its View data button there, and its touch menu button when it
- * shows one. The slot exists only at rest, and only on a tile with a header
- * row. The widget puts its controls there only after the mount, so give the
- * tile a `headerActionsFallback` that draws them in the server render.
+ * The header row of the tile draws the controls of its widget when the app
+ * names them with `widgetActions`, such as the View data button of a chart and
+ * its touch menu button. The widget gives them their state through
+ * `useHeaderActions` (`ui/primitives/header`). They show only at rest, and
+ * only on a tile with a header row.
  *
  * In edit mode, a tile that can move shows a menu button, named "Arrange" and
  * the name of the tile, beside its edit controls. The menu moves the tile left,
@@ -324,7 +328,7 @@ export function DashboardTile(props: DashboardTileProps) {
 		description,
 		hint,
 		actions,
-		headerActionsFallback,
+		widgetActions,
 		ratio,
 		minWidth = DEFAULT_MIN_WIDTH,
 		fitContent = false,
@@ -444,7 +448,7 @@ export function DashboardTile(props: DashboardTileProps) {
 				description={description}
 				hint={hint}
 				actions={actions}
-				headerActionsFallback={headerActionsFallback}
+				widgetActions={widgetActions}
 				hasHeader={hasHeaderRow(props)}
 				editable={editable}
 				movable={movable}

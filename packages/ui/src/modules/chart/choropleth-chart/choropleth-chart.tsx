@@ -410,10 +410,8 @@ export function ChoroplethChart<T = never>(props: ChoroplethChartProps<T>) {
 					onRegionContextMenu={menus ? onRegionContextMenu : undefined}
 				/>
 
-				{/* The touch menu button: in the header row of a box around the map, such
-				    as a dashboard tile, else in the corner of the map. */}
-				<ChartMenuButton place="host" />
-
+				{/* The touch menu button, in the corner of the map. In the header row of a
+				    box around the map, such as a dashboard tile, ChartHeaderActions draws it. */}
 				{mapRoot && createPortal(<ChartMenuButton place="corner" />, mapRoot)}
 			</div>
 		</ChartContextMenu>

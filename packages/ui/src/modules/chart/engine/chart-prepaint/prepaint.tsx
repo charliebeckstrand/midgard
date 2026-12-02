@@ -5,6 +5,7 @@ import { rangeKeys } from '../../../../utilities/range-keys'
 import type { ChartTexture } from '../use-chart-texture'
 import { type BarPart, BarView } from './bar'
 import { type CalloutPart, CalloutView } from './callout'
+import { type CellPart, CellView } from './cell'
 import { type DiscPart, DiscView } from './disc'
 import { type FittedPart, type PrepaintSource, type PrepaintStep, prepaintSteps } from './engine'
 import { type LabelPart, LabelView } from './label'
@@ -25,6 +26,7 @@ export type ScenePart =
 	| LabelPart
 	| CalloutPart
 	| DiscPart
+	| CellPart
 
 /** One fitted part of a prepaint scene. @internal */
 type FittedScenePart = FittedPart<ScenePart>
@@ -53,6 +55,7 @@ const PART_VIEWS: {
 	label: { view: LabelView, placed: false },
 	callout: { view: CalloutView, placed: true },
 	disc: { view: DiscView, placed: false },
+	cell: { view: CellView, placed: false },
 }
 
 /**

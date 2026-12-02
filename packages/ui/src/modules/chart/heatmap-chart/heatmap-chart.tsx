@@ -17,6 +17,7 @@ import { markTargetAt } from '../engine/use-chart-pointer'
 import { HeatmapFocusProvider } from './context'
 import { HeatmapCellRings, HeatmapChartCells, HeatmapProbedRings } from './heatmap-chart-cells'
 import { HeatmapChartLegend } from './heatmap-chart-legend'
+import { HeatmapChartPrepaint } from './heatmap-chart-prepaint'
 import type { HeatmapChartProps } from './heatmap-chart-schema'
 import { HeatmapChartTooltip } from './heatmap-chart-tooltip'
 import { useHeatmapChart } from './use-heatmap-chart'
@@ -125,6 +126,8 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 		format,
 		focus,
 		resolveCell,
+		prepaint,
+		painted,
 	} = useHeatmapChart(
 		data,
 		primary,
@@ -234,6 +237,7 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 				className={className}
 				contextMenu={contextMenu}
 				fullscreen={<HeatmapChart {...props} />}
+				prepaint={prepaint && <HeatmapChartPrepaint sides={prepaint} />}
 			>
 				{frame.tier !== 'spark' && (
 					<>
@@ -249,6 +253,7 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 					fills={fills}
 					cellBins={cellBins}
 					animate={animate}
+					painted={painted}
 				/>
 
 				<HeatmapProbedRings cells={cells} cellBins={cellBins} />
