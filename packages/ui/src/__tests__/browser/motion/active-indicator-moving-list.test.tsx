@@ -82,7 +82,7 @@ describe('active indicator in a list that moves (real Motion)', () => {
 	it('keeps the marker on the row of the list while the list moves', async () => {
 		renderUI(
 			<div className="flex h-[600px] w-96 flex-col justify-end">
-				<Segment defaultValue="short">
+				<Segment activation="manual" defaultValue="short">
 					<SegmentControl aria-label="View">
 						<SegmentItem value="short">Short</SegmentItem>
 						<SegmentItem value="tall">Tall</SegmentItem>
