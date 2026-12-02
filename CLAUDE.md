@@ -87,6 +87,8 @@ Leave the full suites, the builds, and the browser suite to the CI of the pull r
 For a refactor, also compare the docs app with main.
 The [`attest`](.claude/skills/attest/SKILL.md) skill gives the procedure and its scripts.
 
+3.10 Before you open a pull request, review the diff against `main` with the `code-review` skill, if no review ran yet.
+
 ## 4. Version Control and Deployment
 
 4.1 Commit messages follow Conventional Commits, with a scope from the `scope-enum` in [commitlint.config.mjs](commitlint.config.mjs).
