@@ -17,6 +17,14 @@ type ResolvedCategories = {
 	rawCategories: string[]
 }
 
+/** The locale and the zone of the date labels, from `<LocaleProvider>`. @internal */
+type CategoryDates = {
+	/** BCP 47 tag; `undefined` falls back to the runtime locale, as outside a provider. */
+	locale: string | undefined
+	/** IANA zone that the dates read in; `undefined` falls back to the runtime zone. */
+	timeZone: string | undefined
+}
+
 /**
  * Resolves the band axis's category labels from the raw `xKey` values. The
  * tooltip and the data table read the same labels. An explicit `formatCategory` wins for both the labels and the
@@ -30,8 +38,15 @@ type ResolvedCategories = {
  * value, so a whole-dataset decision (the date normalization's year elision)
  * reads the same for every label.
  *
- * @param locale - BCP 47 tag from `<LocaleProvider>`; `undefined` falls back to
- * the runtime locale, which is what a chart outside a provider gets.
+ * The date data of the server and of the browser can write different text for
+ * one format, so a date label waits for hydration (CONVENTIONS §3.10). Until
+ * then `dates` is `null`, and each label of a date axis is blank. The raw key
+ * is no fallback: `String` writes a `Date` in the runtime zone, which can
+ * differ too. An explicit `formatCategory` belongs to the caller and applies at
+ * once.
+ *
+ * @param dates - The locale and the zone of the date labels, or `null` while
+ * they wait for hydration.
  * @param times - The instant of each row on a time axis, which the readout
  * reads its time fields from. Absent off a time axis.
  * @internal
@@ -41,16 +56,12 @@ export function resolveCategories<T>(
 	xKey: (keyof T & string) | undefined,
 	timeAxis: boolean,
 	formatCategory: ((value: unknown) => string) | undefined,
-	locale: string | undefined,
+	dates: CategoryDates | null,
 	times: readonly (number | null)[] = [],
 ): ResolvedCategories {
 	const rawValues = xKey ? data.map((datum) => datum[xKey]) : []
 
-	const categoryFormat =
-		formatCategory ??
-		(timeAxis
-			? timeCategory(locale, times)
-			: (dateCategoryFormat(rawValues, undefined, locale) ?? undefined))
+	const categoryFormat = formatCategory ?? dateFormat(rawValues, timeAxis, dates, times)
 
 	const rawCategories = rawValues.map(String)
 
@@ -59,4 +70,31 @@ export function resolveCategories<T>(
 		categories: categoryFormat ? rawValues.map(categoryFormat) : rawCategories,
 		rawCategories,
 	}
+}
+
+/** The label of a date while the date text waits for hydration. @internal */
+const blankLabel = () => ''
+
+/**
+ * The default formatter of the date labels: the readout dates of a time axis
+ * ({@link timeCategory}), or the numeric dates of a plain axis whose every value
+ * is a date ({@link dateCategoryFormat}). It is {@link blankLabel} while `dates`
+ * is `null`. `undefined` leaves a plain axis that is not a date axis its raw
+ * labels.
+ *
+ * @internal
+ */
+function dateFormat(
+	rawValues: unknown[],
+	timeAxis: boolean,
+	dates: CategoryDates | null,
+	times: readonly (number | null)[],
+): ((value: unknown) => string) | undefined {
+	if (timeAxis) return dates ? timeCategory(dates.locale, times, dates.timeZone) : blankLabel
+
+	const format = dateCategoryFormat(rawValues, undefined, dates?.locale, dates?.timeZone)
+
+	if (format === null) return undefined
+
+	return dates ? format : blankLabel
 }

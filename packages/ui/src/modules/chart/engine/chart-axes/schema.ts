@@ -77,12 +77,17 @@ export type ChartValueAxis = {
 export type ChartCategoryAxis = {
 	/**
 	 * Type the band axis. `'time'` reads each row's `xKey` as a date: a `Date`,
-	 * epoch milliseconds, or an ISO string (a bare `YYYY-MM-DD` as a local day).
-	 * It lines the axis with calendar-boundary ticks (year, quarter, month, week,
-	 * day, hour) chosen against the tick target. Each tick sits at its true
-	 * position between the evenly spaced rows, formatted for the runtime locale
-	 * through `@internationalized/date`. The tooltip and data table read the same
-	 * dates, with the time of day where a row carries one.
+	 * epoch milliseconds, or an ISO string (a bare `YYYY-MM-DD` as a wall-clock
+	 * day). It lines the axis with calendar-boundary ticks (year, quarter, month,
+	 * week, day, hour) chosen against the tick target. Each tick sits at its true
+	 * position between the evenly spaced rows, formatted for the locale through
+	 * `@internationalized/date`. The dates read in the `timeZone` of the nearest
+	 * `<LocaleProvider>`, else in the zone of the runtime. On a page that renders
+	 * on a server, set the zone, so the server and the browser agree. The tooltip
+	 * and data table read the same dates, with the time of day where a row
+	 * carries one. The server and the browser can write different text for one
+	 * date, so the date text waits for hydration, and the server markup leaves
+	 * it blank.
 	 * Rows stay index-aligned, so spacing is uniform: the ticks track time, the
 	 * marks track order. Under `orientation="horizontal"` this types the vertical
 	 * band axis. Falls back to plain labels when fewer than two rows carry a
@@ -95,7 +100,9 @@ export type ChartCategoryAxis = {
 	 * table readout) from its raw `xKey` value. Overrides the default `String`
 	 * coercion and the automatic date normalization. With no formatter set, a band
 	 * axis whose every value parses as a date labels itself in the locale's own
-	 * numeric month/day order. It gains the year across years. Ignored on the
+	 * numeric month/day order. It gains the year across years. That date text
+	 * waits for hydration, as the dates of a time axis do, but a `format` applies
+	 * in the server markup too. Ignored on the
 	 * ticks of a `type: 'time'` axis, which places and labels its own calendar
 	 * ticks, though it still formats that axis's readout.
 	 */

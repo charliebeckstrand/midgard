@@ -1,6 +1,7 @@
 'use client'
 
 import { memo, useDeferredValue } from 'react'
+import { useHydrated } from '../../../hooks/use-hydrated'
 import { selectedText } from '../../../hooks/use-plot-pick-speech'
 import { useIntl } from '../../../primitives/intl/context'
 import { rangeKeys } from '../../../utilities/range-keys'
@@ -30,18 +31,25 @@ export type ChartTableProps = {
  *
  * The table holds one row for each datum, so at large row counts building and
  * committing it costs the most. Nothing visual waits on it, and assistive tech
- * reads it from the settled DOM, not the first frame. The table therefore
- * defers its readout: the plot paints at full priority, and React renders the
- * table alone in a low-priority pass. Only that pass calls the thunk, so the
- * mount commit never formats a cell. The `null` initial value holds the table
- * out of the first commit. A data change keeps the prior table up for a beat
- * rather than holding the new marks behind a rebuild. Each host that mounts
- * the table gets the deferral.
+ * reads it from the settled DOM, not the first frame. A chart that mounts in
+ * the browser therefore defers its readout: the plot paints at full priority,
+ * and React renders the table alone in a low-priority pass. Only that pass
+ * calls the thunk, so the mount commit never formats a cell. The `null`
+ * initial value holds the table out of the first commit. A data change keeps
+ * the prior table up for a beat rather than holding the new marks behind a
+ * rebuild. Each host that mounts the table gets the deferral.
+ *
+ * The server render has no later pass, so there the initial value is the
+ * readout, and the server markup holds every row. The hydration render takes
+ * the same initial value, so it matches that markup.
  *
  * @internal
  */
 export function ChartTable({ readout, label, labelledBy, selected = null }: ChartTableProps) {
-	const deferred = useDeferredValue(readout, null)
+	// The server and the hydration render have no later pass (see above).
+	const hydrated = useHydrated()
+
+	const deferred = useDeferredValue(readout, hydrated ? null : readout)
 
 	return (
 		deferred && (

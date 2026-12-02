@@ -13,7 +13,13 @@
  * the tick math is unit-testable in isolation.
  */
 
-import { CalendarDateTime, DateFormatter, startOfWeek } from '@internationalized/date'
+import {
+	CalendarDateTime,
+	DateFormatter,
+	fromDate,
+	startOfWeek,
+	toCalendarDateTime,
+} from '@internationalized/date'
 import { localWallDate } from '../../../core/iso-day'
 import { resolveLocale } from '../../../utilities/resolve-locale'
 import { DAY, HOUR, MINUTE, MONTH, SECOND, WEEK, YEAR } from '../../../utilities/time-units'
@@ -21,8 +27,17 @@ import type { ChartAxisTick } from './chart-axes/axis'
 import { GUTTER_GAP, TICK_CHAR_WIDTH } from './chart-constants'
 import type { BandScale } from './chart-scale'
 
-/** A bare `YYYY-MM-DD`, `YYYY-MM`, or `YYYY` reads as a local wall-clock day, not a UTC instant. @internal */
+/** A bare `YYYY-MM-DD`, `YYYY-MM`, or `YYYY` reads as a wall-clock day, not a UTC instant. @internal */
 const DATE_ONLY = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/
+
+/**
+ * An ISO date and time with no offset, such as `2026-06-10T09:30` or
+ * `2026-06-10 09:30:15.250`. It reads as a wall-clock time, as `Date.parse`
+ * reads it, but in the zone of the chart.
+ *
+ * @internal
+ */
+const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?$/
 
 /**
  * A dotted numeric date: `10.06.2026` day-first, or `2026.06.10` after a
@@ -48,29 +63,60 @@ const LABEL_CHARS = 7
 const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const
 
 /**
- * The instant of a local wall-clock date and time, or `null` when a field falls
- * outside the calendar, as in `2026-13` or `31.06.2026`. The check is
- * arithmetic, because a date-keyed axis parses each row.
+ * The `Date` of a wall-clock datetime in `timeZone`. With no zone, the datetime
+ * is in the runtime zone, which the local getters of `Date` read. A wall time
+ * in a daylight-saving gap resolves forward past the gap in both.
  *
  * @internal
  */
-function localInstant(
-	year: number,
-	month: number,
-	day: number,
-	hour = 0,
-	minute = 0,
-	second = 0,
-): number | null {
+function wallDate(at: CalendarDateTime, timeZone: string | undefined): Date {
+	return timeZone === undefined ? localWallDate(at) : at.toDate(timeZone)
+}
+
+/** The fields of a wall-clock date and time. A month counts from 1. @internal */
+type WallFields = {
+	year: number
+	month: number
+	day: number
+	hour?: number
+	minute?: number
+	second?: number
+	millisecond?: number
+}
+
+/**
+ * The instant of a wall-clock date and time in `timeZone` (see
+ * {@link wallDate}), or `null` when a field falls outside the calendar, as in
+ * `2026-13` or `31.06.2026`. The check is arithmetic, because a date-keyed axis
+ * parses each row.
+ *
+ * @internal
+ */
+function wallInstant(fields: WallFields, timeZone: string | undefined): number | null {
+	const { year, month, day, hour = 0, minute = 0, second = 0, millisecond = 0 } = fields
+
 	const leapFebruary = month === 2 && year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
 
 	const days = leapFebruary ? 29 : MONTH_DAYS[month - 1]
 
 	if (days === undefined || day < 1 || day > days) return null
 
-	if (hour > 23 || minute > 59 || second > 59) return null
+	// ECMAScript reads `24:00` as the end of the day: midnight of the next day.
+	const endOfDay = hour === 24 && minute === 0 && second === 0 && millisecond === 0
 
-	return localWallDate({ year, month, day, hour, minute, second }).getTime()
+	if ((hour > 23 && !endOfDay) || minute > 59 || second > 59) return null
+
+	const at = new CalendarDateTime(
+		year,
+		month,
+		day,
+		endOfDay ? 0 : hour,
+		minute,
+		second,
+		millisecond,
+	)
+
+	return wallDate(endOfDay ? at.add({ days: 1 }) : at, timeZone).getTime()
 }
 
 /**
@@ -79,7 +125,7 @@ function localInstant(
  *
  * @internal
  */
-function dottedInstant(parts: RegExpExecArray): number | null {
+function dottedInstant(parts: RegExpExecArray, timeZone: string | undefined): number | null {
 	const [, first = '', month, last = '', hour, minute, second] = parts
 
 	const yearFirst = first.length === 4
@@ -90,13 +136,39 @@ function dottedInstant(parts: RegExpExecArray): number | null {
 
 	const century = year < 50 ? 2000 : 1900
 
-	return localInstant(
-		yearText.length > 2 ? year : century + year,
-		Number(month),
-		Number(yearFirst ? last : first),
-		Number(hour ?? 0),
-		Number(minute ?? 0),
-		Number(second ?? 0),
+	return wallInstant(
+		{
+			year: yearText.length > 2 ? year : century + year,
+			month: Number(month),
+			day: Number(yearFirst ? last : first),
+			hour: Number(hour ?? 0),
+			minute: Number(minute ?? 0),
+			second: Number(second ?? 0),
+		},
+		timeZone,
+	)
+}
+
+/**
+ * The instant of a {@link DATE_TIME} match. A fraction of a second reads to the
+ * millisecond, as `Date.parse` reads it.
+ *
+ * @internal
+ */
+function dateTimeInstant(parts: RegExpExecArray, timeZone: string | undefined): number | null {
+	const [, year, month, day, hour, minute, second = '0', fraction = ''] = parts
+
+	return wallInstant(
+		{
+			year: Number(year),
+			month: Number(month),
+			day: Number(day),
+			hour: Number(hour),
+			minute: Number(minute),
+			second: Number(second),
+			millisecond: Number(fraction.slice(0, 3).padEnd(3, '0')),
+		},
+		timeZone,
 	)
 }
 
@@ -120,20 +192,24 @@ function yearless(value: string): boolean {
 /**
  * Parses a raw category value to an epoch-millisecond instant: a `Date`, a
  * number (already epoch ms), or a string. A bare `YYYY-MM-DD`, `YYYY-MM`, or
- * `YYYY` becomes local midnight on its first day. A key thus lands on its
- * wall-clock day and does not shift across the UTC boundary. A dotted numeric
- * date reads day-first, or year-first after a four-digit year, also as a local
- * date. `Date.parse` reads the dotted form month-first. A month name with a
- * day and no year, such as `Jun 10`, names no instant (see {@link yearless}).
- * Any other string goes through `Date.parse`. A string reads without its outer
+ * `YYYY` becomes midnight on its first day in `timeZone`. A key thus lands on
+ * its wall-clock day and does not shift across the UTC boundary. An ISO date
+ * and time with no offset reads as a wall-clock time in the same zone. A dotted
+ * numeric date reads day-first, or year-first after a four-digit year, also as
+ * a wall-clock date. `Date.parse` reads the dotted form month-first. A month
+ * name with a day and no year, such as `Jun 10`, names no instant (see
+ * {@link yearless}). Any other string goes through `Date.parse`, which reads a
+ * string with no offset in the runtime zone. A string reads without its outer
  * whitespace, as the shape test of {@link dateCategoryFormat} does. Thus
  * ` 10.06.2026` reads day-first, and not month-first through `Date.parse`.
  *
+ * @param timeZone - The IANA zone of a wall-clock string. With no zone, the
+ * runtime zone.
  * @returns The instant, or `null` when the value holds no parseable date: the
  * row then anchors no tick and the axis falls back to plain labels.
  * @internal
  */
-export function parseInstant(value: unknown): number | null {
+export function parseInstant(value: unknown, timeZone?: string): number | null {
 	if (value instanceof Date) {
 		const time = value.getTime()
 
@@ -142,20 +218,32 @@ export function parseInstant(value: unknown): number | null {
 
 	if (typeof value === 'number') return Number.isFinite(value) ? value : null
 
-	if (typeof value === 'string') return stringInstant(value.trim())
+	if (typeof value === 'string') return stringInstant(value.trim(), timeZone)
 
 	return null
 }
 
 /** The instant of a category string, as {@link parseInstant} reads it. @internal */
-function stringInstant(value: string): number | null {
+function stringInstant(value: string, timeZone: string | undefined): number | null {
 	const parts = DATE_ONLY.exec(value)
 
-	if (parts) return localInstant(Number(parts[1]), Number(parts[2] ?? 1), Number(parts[3] ?? 1))
+	if (parts) {
+		const fields = {
+			year: Number(parts[1]),
+			month: Number(parts[2] ?? 1),
+			day: Number(parts[3] ?? 1),
+		}
+
+		return wallInstant(fields, timeZone)
+	}
+
+	const dateTime = DATE_TIME.exec(value)
+
+	if (dateTime) return dateTimeInstant(dateTime, timeZone)
 
 	const dotted = DOTTED.exec(value)
 
-	if (dotted) return dottedInstant(dotted)
+	if (dotted) return dottedInstant(dotted, timeZone)
 
 	if (yearless(value)) return null
 
@@ -241,14 +329,17 @@ const INTERVALS: readonly TimeInterval[] = [
 ]
 
 /**
- * The wall-clock datetime of an instant in the runtime zone, which the local
- * getters of `Date` read. `parseInstant` and the tick labels use the same zone.
- * The zone of `@internationalized/date` can differ: an app can set it with
- * `setLocalTimeZone`, and the library keeps the zone of its first read.
+ * The wall-clock datetime of an instant in `timeZone`. With no zone, it is in
+ * the runtime zone, which the local getters of `Date` read. `parseInstant` and
+ * the tick labels use the same zone. The local zone of
+ * `@internationalized/date` can differ from the runtime zone: an app can set it
+ * with `setLocalTimeZone`, and the library keeps the zone of its first read.
  *
  * @internal
  */
-function wallClock(time: number): CalendarDateTime {
+function wallClock(time: number, timeZone: string | undefined): CalendarDateTime {
+	if (timeZone !== undefined) return toCalendarDateTime(fromDate(new Date(time), timeZone))
+
 	const date = new Date(time)
 
 	return new CalendarDateTime(
@@ -285,14 +376,14 @@ function timeFields(approx: number): Intl.DateTimeFormatOptions {
  *
  * @internal
  */
-function tickLabel(approx: number, locale: string): TickLabel {
+function tickLabel(approx: number, locale: string, timeZone: string | undefined): TickLabel {
 	// Each formatter builds on its first tick, so a run that never reaches a
 	// coarser boundary never pays for its `Intl` formatter.
 	const formatter = (options: Intl.DateTimeFormatOptions) => {
 		let format: DateFormatter | null = null
 
 		return (date: Date) => {
-			format ??= new DateFormatter(locale, options)
+			format ??= new DateFormatter(locale, { ...options, timeZone })
 
 			return format.format(date)
 		}
@@ -404,6 +495,8 @@ export type TimeTicksOptions = {
 	axisLength: number
 	/** BCP 47 locale for the tick labels; defaults to the runtime locale. */
 	locale?: string
+	/** IANA zone of the tick boundaries and labels; defaults to the runtime zone. */
+	timeZone?: string
 }
 
 /**
@@ -418,7 +511,7 @@ export type TimeTicksOptions = {
  * @internal
  */
 export function timeTicks(options: TimeTicksOptions): ChartAxisTick[] | null {
-	const { times, band, tickTarget, axisLength } = options
+	const { times, band, tickTarget, axisLength, timeZone } = options
 
 	const anchors = buildAnchors(times)
 
@@ -441,20 +534,20 @@ export function timeTicks(options: TimeTicksOptions): ChartAxisTick[] | null {
 
 	const interval = chooseInterval(spanMs / target)
 
-	const label = tickLabel(interval.approx, locale)
+	const label = tickLabel(interval.approx, locale, timeZone)
 
 	const ticks: ChartAxisTick[] = []
 
 	// The ticks ascend, so one forward pass through the anchors places them all.
 	const place = positioner(anchors, band)
 
-	// The first row as a local wall-clock datetime, so the floor reads calendar days.
-	let cursor = interval.floor(wallClock(first.time), locale)
+	// The first row as a wall-clock datetime, so the floor reads calendar days.
+	let cursor = interval.floor(wallClock(first.time, timeZone), locale)
 
 	let prevTime = Number.NEGATIVE_INFINITY
 
 	for (let guard = 0; guard < MAX_TICKS; guard++) {
-		const date = localWallDate(cursor)
+		const date = wallDate(cursor, timeZone)
 
 		const time = date.getTime()
 
@@ -531,17 +624,22 @@ const DATE_SHAPED =
  *
  * @param values - Each row's raw `xKey` value, in row order.
  * @param referenceYear - The year that reads without a suffix; defaults to the
- * current calendar year.
+ * current calendar year in `timeZone`.
  * @param locale - BCP 47 tag; defaults to the runtime locale, as
+ * {@link timeCategory} does.
+ * @param timeZone - IANA zone of the dates; defaults to the runtime zone, as
  * {@link timeCategory} does.
  * @internal
  */
 export function dateCategoryFormat(
 	values: unknown[],
-	referenceYear: number = new Date().getFullYear(),
+	referenceYear?: number,
 	locale?: string,
+	timeZone?: string,
 ): ((value: unknown) => string) | null {
 	if (values.length === 0) return null
+
+	const reference = referenceYear ?? wallClock(Date.now(), timeZone).year
 
 	// One pass with an early exit: the usual non-date axis fails on its first
 	// value, so detection costs one parse instead of one per row (`Date.parse`
@@ -556,11 +654,11 @@ export function dateCategoryFormat(
 
 		if (typeof value === 'string' && !DATE_SHAPED.test(value.trim())) return null
 
-		const time = parseInstant(value)
+		const time = parseInstant(value, timeZone)
 
 		if (time === null) return null
 
-		if (new Date(time).getFullYear() !== referenceYear) withYear = true
+		if (wallClock(time, timeZone).year !== reference) withYear = true
 	}
 
 	// One formatter across the rows, holding the locale's own field order
@@ -578,10 +676,11 @@ export function dateCategoryFormat(
 		month: '2-digit',
 		day: '2-digit',
 		...(withYear && { year: 'numeric' }),
+		timeZone,
 	})
 
 	return (value) => {
-		const time = parseInstant(value)
+		const time = parseInstant(value, timeZone)
 
 		if (time === null) return String(value)
 
@@ -591,23 +690,27 @@ export function dateCategoryFormat(
 
 /**
  * The time-of-day fields that a time-axis readout needs for `times`. They are
- * none when every row sits at local midnight, the hour and minute when a row
- * carries a time of day, and the second too when a row carries seconds. Rows
- * within one day thus read apart, as the hour and minute ticks of the axis do.
+ * none when every row sits at midnight in `timeZone`, the hour and minute when a
+ * row carries a time of day, and the second too when a row carries seconds.
+ * Rows within one day thus read apart, as the hour and minute ticks of the axis
+ * do.
  *
  * @internal
  */
-function timeOfDay(times: readonly (number | null)[]): Intl.DateTimeFormatOptions {
+function timeOfDay(
+	times: readonly (number | null)[],
+	timeZone: string | undefined,
+): Intl.DateTimeFormatOptions {
 	let minutes = false
 
 	for (const time of times) {
 		if (time === null) continue
 
-		const date = new Date(time)
+		const at = wallClock(time, timeZone)
 
-		if (date.getSeconds() !== 0) return { hour: 'numeric', minute: '2-digit', second: '2-digit' }
+		if (at.second !== 0) return { hour: 'numeric', minute: '2-digit', second: '2-digit' }
 
-		minutes ||= date.getHours() !== 0 || date.getMinutes() !== 0
+		minutes ||= at.hour !== 0 || at.minute !== 0
 	}
 
 	return minutes ? { hour: 'numeric', minute: '2-digit' } : {}
@@ -623,21 +726,24 @@ function timeOfDay(times: readonly (number | null)[]): Intl.DateTimeFormatOption
  * @param locale - BCP 47 tag; defaults to the runtime locale.
  * @param times - The instant of each row (see {@link parseInstant}), which
  * decides the time fields.
+ * @param timeZone - IANA zone of the dates; defaults to the runtime zone.
  * @internal
  */
 export function timeCategory(
 	locale: string | undefined,
 	times: readonly (number | null)[],
+	timeZone?: string,
 ): (value: unknown) => string {
 	const format = new DateFormatter(resolveLocale(locale), {
 		year: 'numeric',
 		month: 'short',
 		day: 'numeric',
-		...timeOfDay(times),
+		...timeOfDay(times, timeZone),
+		timeZone,
 	})
 
 	return (value) => {
-		const time = parseInstant(value)
+		const time = parseInstant(value, timeZone)
 
 		return time === null ? String(value) : format.format(new Date(time))
 	}

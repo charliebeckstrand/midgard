@@ -384,7 +384,10 @@ describe('timeCategory', () => {
 	it('adds the time of day when a row carries one', () => {
 		const rows = ['2026-06-01T10:00', '2026-06-01T10:30']
 
-		const format = timeCategory('en-US', rows.map(parseInstant))
+		const format = timeCategory(
+			'en-US',
+			rows.map((row) => parseInstant(row)),
+		)
 
 		expect(rows.map(format)).toEqual(['Jun 1, 2026, 10:00 AM', 'Jun 1, 2026, 10:30 AM'])
 	})
@@ -397,7 +400,10 @@ describe('timeCategory', () => {
 
 	it('keeps the date alone when every row sits at midnight', () => {
 		expect(
-			timeCategory('en-US', ['2026-06-01', '2026-06-02'].map(parseInstant))('2026-06-01'),
+			timeCategory(
+				'en-US',
+				['2026-06-01', '2026-06-02'].map((row) => parseInstant(row)),
+			)('2026-06-01'),
 		).toBe('Jun 1, 2026')
 	})
 })
@@ -495,5 +501,81 @@ describe('dateCategoryFormat', () => {
 		expect(format?.(' 10.06.2026')).toBe('06/10')
 
 		expect(format?.('11.06.2026 ')).toBe('06/11')
+	})
+})
+
+describe('chart-time in a set zone', () => {
+	/** Nine hours east of UTC, with no daylight saving. The suite runs in UTC. */
+	const TOKYO = 'Asia/Tokyo'
+
+	const HOUR_MS = 3_600_000
+
+	const DAY_MS = 24 * HOUR_MS
+
+	it('reads a wall-clock string in the zone, and an instant as written', () => {
+		expect(parseInstant('2026-03-15', TOKYO)).toBe(Date.UTC(2026, 2, 14, 15))
+
+		expect(parseInstant('2026-03-15T09:30', TOKYO)).toBe(Date.UTC(2026, 2, 15, 0, 30))
+
+		expect(parseInstant('2026-03-15 09:30:15.250', TOKYO)).toBe(
+			Date.UTC(2026, 2, 15, 0, 30, 15, 250),
+		)
+
+		expect(parseInstant('15.03.2026', TOKYO)).toBe(Date.UTC(2026, 2, 14, 15))
+
+		expect(parseInstant('2026-03-15T09:30:00Z', TOKYO)).toBe(Date.UTC(2026, 2, 15, 9, 30))
+
+		expect(parseInstant(Date.UTC(2026, 2, 15), TOKYO)).toBe(Date.UTC(2026, 2, 15))
+	})
+
+	it('reads a wall-clock ISO time with no zone in the runtime zone, as Date.parse does', () => {
+		expect(parseInstant('2026-03-15T09:30:15.250')).toBe(Date.parse('2026-03-15T09:30:15.250'))
+	})
+
+	it('reads 24:00 as midnight of the next day, as Date.parse does', () => {
+		for (const value of ['2026-06-10T24:00', '2026-06-10T24:00:00', '2026-06-10 24:00']) {
+			expect(parseInstant(value)).toBe(Date.parse('2026-06-11T00:00'))
+		}
+
+		expect(parseInstant('2026-06-30T24:00', TOKYO)).toBe(Date.UTC(2026, 5, 30, 15))
+
+		expect(parseInstant('2026-06-10T24:01')).toBeNull()
+	})
+
+	it('writes an instant as its date and time in the zone', () => {
+		// 20:00 UTC on 31 January is 05:00 on 1 February in Tokyo.
+		const time = Date.UTC(2026, 0, 31, 20)
+
+		expect(timeCategory('en-US', [time], TOKYO)(time)).toMatch(/^Feb 1, 2026, 5:00\sAM$/)
+	})
+
+	it('puts each tick on a calendar boundary of the zone', () => {
+		// A week of Tokyo midnights across the turn of the month.
+		const start = Date.UTC(2026, 0, 27, 15)
+
+		const times = Array.from({ length: 7 }, (_, index) => start + index * DAY_MS)
+
+		const ticks =
+			timeTicks({
+				times,
+				band: band(7),
+				tickTarget: 7,
+				axisLength: 600,
+				locale: 'en-US',
+				timeZone: TOKYO,
+			}) ?? []
+
+		expect(ticks.length).toBeGreaterThan(1)
+
+		for (const tick of ticks) expect((Number(tick.key) + 9 * HOUR_MS) % DAY_MS).toBe(0)
+
+		expect(ticks.find((tick) => tick.key === Date.UTC(2026, 0, 31, 15))?.label).toBe('Feb')
+	})
+
+	it('reads the day and the year of a date in the zone', () => {
+		// 20:00 UTC on 31 December 2025 is 1 January 2026 in Tokyo.
+		const date = new Date(Date.UTC(2025, 11, 31, 20))
+
+		expect(dateCategoryFormat([date], 2026, 'en-US', TOKYO)?.(date)).toBe('01/01')
 	})
 })

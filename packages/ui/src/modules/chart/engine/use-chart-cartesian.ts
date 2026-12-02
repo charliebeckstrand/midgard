@@ -3,6 +3,7 @@
 import { useComposedRefs } from 'motion/react'
 import { type Ref, useMemo } from 'react'
 import { cn } from '../../../core/cn'
+import { useHydrated } from '../../../hooks/use-hydrated'
 import type { FrameReserve, PlotFrameRef } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
@@ -679,18 +680,19 @@ export function useChartCartesian<T>(
 	// place its calendar ticks, and a date formatter labels the readout to match.
 	const timeAxis = axes.x?.type === 'time'
 
+	// The band axis writes dates in the ambient locale's field order, and a time
+	// axis floors its week ticks on that locale's first weekday. The dates read
+	// in the ambient zone, so a server and a browser in other zones agree.
+	// Outside a `<LocaleProvider>` both are `undefined`, which fall back to the
+	// runtime locale and zone.
+	const { locale, timeZone } = useLocale()
+
 	// Parses every row, so it is memoized like the categories below: a hover, a
 	// legend toggle, or a resize commit changes none of its inputs.
 	const times = useMemo(
-		() => (timeAxis && xKey ? data.map((datum) => parseInstant(datum[xKey])) : undefined),
-		[timeAxis, xKey, data],
+		() => (timeAxis && xKey ? data.map((datum) => parseInstant(datum[xKey], timeZone)) : undefined),
+		[timeAxis, xKey, data, timeZone],
 	)
-
-	// The band axis writes dates in the ambient locale's field order, and a time
-	// axis floors its week ticks on that locale's first weekday. Outside a
-	// `<LocaleProvider>` this is `undefined`, which both fall back to the runtime
-	// locale on.
-	const { locale } = useLocale()
 
 	// The measured plot box resolves the anatomy tier: the value gutter's compact
 	// format and the band-label density from width, the tick count from height,
@@ -824,12 +826,21 @@ export function useChartCartesian<T>(
 		[yFormat, y2Format, locale],
 	)
 
+	// A date label waits for hydration, because the date data of the server and
+	// of the browser can write different text (see `resolveCategories`).
+	const hydrated = useHydrated()
+
+	const dates = useMemo(
+		() => (hydrated ? { locale, timeZone } : null),
+		[hydrated, locale, timeZone],
+	)
+
 	// Walks every row to detect a date axis, then again to label it, so it is
 	// memoized rather than re-run on every render: a hover, a legend toggle, or
 	// a resize commit does not change any of its inputs.
 	const { categories, rawCategories } = useMemo(
-		() => resolveCategories(data, xKey, timeAxis, axes.x?.format, locale, times),
-		[data, xKey, timeAxis, axes.x?.format, locale, times],
+		() => resolveCategories(data, xKey, timeAxis, axes.x?.format, dates, times),
+		[data, xKey, timeAxis, axes.x?.format, dates, times],
 	)
 
 	// The public category-activation callback resolved to the hit layer's
@@ -891,6 +902,7 @@ export function useChartCartesian<T>(
 			tickLayout,
 			times,
 			locale,
+			timeZone,
 			count: data.length,
 			markInset,
 			valueHeadroom,
@@ -911,6 +923,7 @@ export function useChartCartesian<T>(
 			tickLayout,
 			times,
 			locale,
+			timeZone,
 			data.length,
 			markInset,
 			valueHeadroom,

@@ -27,7 +27,7 @@ export type LocaleConfig = {
 	/**
 	 * IANA time zone (e.g. `'UTC'`, `'America/New_York'`) of each date whose
 	 * format sets no zone. With no zone, a date is in the zone of the reader.
-	 * `useDateFormat` and `DateTime` read it. A date shows a skeleton until
+	 * `useDateFormat`, `DateTime`, and the dates of a chart read it. A date shows a skeleton until
 	 * hydration, also with a set zone, because the date data of the server and
 	 * of the browser give different text for some formats.
 	 *
