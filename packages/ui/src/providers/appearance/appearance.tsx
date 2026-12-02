@@ -30,6 +30,12 @@ export type AppearanceProviderProps = {
 }
 
 /**
+ * The contexts of the provider carry the choices, so the hydration render reads
+ * the cookies, and the values do not change after hydration.
+ */
+const COOKIE_HYDRATION = { hydrateFromCookie: true }
+
+/**
  * A provider at the root of the app that holds the theme, density, motion,
  * sidebar, and surface preferences. It keeps them in `localStorage`. It toggles
  * the `.dark` class on the root element, and while the theme is `'system'` it
@@ -96,15 +102,15 @@ export type AppearanceProviderProps = {
  * of its root mark, such as `sidebar-offcanvas:`.
  */
 export function AppearanceProvider({ children, font = true }: AppearanceProviderProps) {
-	const [theme, setTheme] = useStoredChoice(THEME)
+	const [theme, setTheme] = useStoredChoice(THEME, COOKIE_HYDRATION)
 
-	const [density, setDensity] = useStoredChoice(DENSITY)
+	const [density, setDensity] = useStoredChoice(DENSITY, COOKIE_HYDRATION)
 
-	const [motion, setMotion] = useStoredChoice(MOTION)
+	const [motion, setMotion] = useStoredChoice(MOTION, COOKIE_HYDRATION)
 
-	const [sidebar, setSidebar] = useStoredChoice(SIDEBAR)
+	const [sidebar, setSidebar] = useStoredChoice(SIDEBAR, COOKIE_HYDRATION)
 
-	const [surfaces, setSurfaces] = useStoredChoice(SURFACES)
+	const [surfaces, setSurfaces] = useStoredChoice(SURFACES, COOKIE_HYDRATION)
 
 	useEffect(() => {
 		// The classes on the root are side effects, not rendered state, so the
