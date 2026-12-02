@@ -14,10 +14,11 @@ import {
  * One stored choice of the reader, such as a choice of appearance. The server
  * render uses the fallback of the choice. The hydration render uses the value
  * in the cookie of the choice, which the server also reads for the marks of
- * the root element (`readHydrationChoice`). Thus a reader of the choice does
- * not render again after hydration, and a context that carries the choice does
- * not change. A choice gets its cookie back from `localStorage` when the
- * cookie is missing.
+ * the root element (`readHydrationChoice`). Thus, for a choice that has its
+ * cookie, the value does not change after hydration, and a context that
+ * carries the choice does not change. A choice that is only in `localStorage`
+ * hydrates with the fallback, gets its cookie back, and changes one time after
+ * hydration.
  *
  * @remarks The value of the hydration render can differ from the value of the
  * server render. Thus a reader must not put the value in the markup. The
