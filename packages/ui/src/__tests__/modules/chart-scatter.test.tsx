@@ -274,23 +274,37 @@ describe('ScatterChart', () => {
 
 		const plot = getSlot(container, 'chart-plot')
 
-		// Each series reads as receded when the wrapper of each of its discs takes the class.
-		const receded = () =>
+		// The discs of each series, and how many of them stay lit: a receded disc
+		// takes the class on its wrapper.
+		const discs = () =>
 			allBySlot(container, 'chart-scatter-series').map((series) =>
-				Array.from(series.querySelectorAll('[data-slot="chart-scatter-point"]')).every(
-					(disc) => disc.parentElement?.getAttribute('class')?.includes(CHART_RECEDE) ?? false,
-				),
+				Array.from(series.querySelectorAll('[data-slot="chart-scatter-point"]')),
 			)
+
+		const lit = () =>
+			discs().map(
+				(list) =>
+					list.filter(
+						(disc) => !(disc.parentElement?.getAttribute('class') ?? '').includes(CHART_RECEDE),
+					).length,
+			)
+
+		const counts = discs().map((list) => list.length)
 
 		act(() => plot.focus())
 
+		// The cursor reads a Dwell point, so each Dwell disc stays lit and each Weight disc recedes.
 		fireEvent.keyDown(plot, { key: 'ArrowRight' })
 
-		expect(receded()).toEqual([false, true])
+		expect(lit()).toEqual([counts[0], 0])
+
+		fireEvent.keyDown(plot, { key: 'ArrowDown' })
+
+		expect(lit()).toEqual([0, counts[1]])
 
 		fireEvent.keyDown(plot, { key: 'Escape' })
 
-		expect(receded()).toEqual([false, false])
+		expect(lit()).toEqual(counts)
 	})
 
 	it('drops the pointed disc at once when the cloud lifts', () => {
