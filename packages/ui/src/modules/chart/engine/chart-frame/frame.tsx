@@ -1243,6 +1243,10 @@ function ChartFigure({
 	// height beside the legend.
 	const stretch = capped || containerFill
 
+	// Only a side panel makes a group with the plot. A top or a bottom legend
+	// keeps the ratio on the figure at each width.
+	const group = aside && beside
+
 	// The plot-and-legend arrangement, filling the height the header leaves. A side
 	// rail bands beside the plot in a row once the container has room (`@sm`, the
 	// rail's engage width): below that it stacks under the plot at full width, and
@@ -1277,7 +1281,8 @@ function ChartFigure({
 			// remainder, which the tier would otherwise perturb into an oscillation.
 			// An aspect-fill figure is the frame's own box too: its height is the ratio
 			// of its width, less under a cap, or more in a root that grows. The chrome
-			// inside it does not move it.
+			// inside it does not move it. A `beside` figure holds the ratio only from
+			// `@sm`. Below that, the legend under the plot makes it taller.
 			{...((containerFill || aspect !== undefined) && { 'data-plot-fill-container': '' })}
 			// The ratio rides `aspect-ratio` as a preference, not a demand: `max-h-full`
 			// lets a definite-height parent clamp the figure below what the ratio would
@@ -1292,10 +1297,10 @@ function ChartFigure({
 			className={cn(
 				'flex min-h-0 flex-col gap-3',
 				aspect !== undefined && 'max-h-full grow',
-				aspect !== undefined && beside && '@sm:aspect-(--chart-aspect)',
+				aspect !== undefined && group && '@sm:aspect-(--chart-aspect)',
 				containerFill && 'h-full flex-1',
 			)}
-			style={figureStyle(aspect, beside)}
+			style={figureStyle(aspect, group)}
 		>
 			{header}
 

@@ -173,9 +173,16 @@ function rowFit(ghost: HTMLElement, maxRows: number): number {
 	return visibleLegendCount(rects, maxRows, ghost.clientWidth, OVERFLOW_CHIP_RESERVE)
 }
 
-/** Whether two fits give the same grid. @internal */
-function sameColumns(a: LegendColumns, b: LegendColumns): boolean {
-	return a.shown === b.shown && a.rows === b.rows
+/**
+ * The layout that a fit gives: the grid of the switches that show, and whether
+ * CSS lays them out as the grid of a column (`grid`) or as a wrapping row.
+ * @internal
+ */
+type LegendLayout = LegendColumns & { grid: boolean }
+
+/** Whether two fits give the same layout. @internal */
+function sameLayout(a: LegendLayout, b: LegendLayout): boolean {
+	return a.shown === b.shown && a.rows === b.rows && a.grid === b.grid
 }
 
 /**
@@ -202,7 +209,8 @@ function sameColumns(a: LegendColumns, b: LegendColumns): boolean {
  * @param row - The visible row, whose focus a cut can drop.
  * @param onFocusLost - Runs after the focus moves back into the row.
  * @returns The ref of the ghost, the switches that show, the switches that
- * the `+N` chip holds, and the rows of each column of a column legend.
+ * the `+N` chip holds, the rows of each column of a column legend, and
+ * whether CSS lays the controls out as the grid of a column.
  * @internal
  */
 function useLegendFit(
@@ -219,7 +227,7 @@ function useLegendFit(
 
 	const capped = rows !== undefined || column
 
-	const [visible, setVisible] = useState<LegendColumns>({ rows: count, shown: count })
+	const [visible, setVisible] = useState<LegendLayout>({ rows: count, shown: count, grid: column })
 
 	const reseat = useStableEvent(() => {
 		focusFromInput(findReseatTarget(row.current))
@@ -265,19 +273,19 @@ function useLegendFit(
 				active !== null && row.current?.contains(active) ? { control: active, cut } : null
 		}
 
-		const fit = (): LegendColumns => {
-			if (column && isColumnGrid(ghost)) return columnFit(ghost)
+		const fit = (): LegendLayout => {
+			if (column && isColumnGrid(ghost)) return { ...columnFit(ghost), grid: true }
 
 			const shown = rows === undefined ? count : rowFit(ghost, rows)
 
-			return { rows: shown, shown }
+			return { rows: shown, shown, grid: false }
 		}
 
 		let layout = fit()
 
 		holdFocus(layout.shown)
 
-		setVisible((prev) => (sameColumns(prev, layout) ? prev : layout))
+		setVisible((prev) => (sameLayout(prev, layout) ? prev : layout))
 
 		// A resize commits the cut before the paint, so the frame that narrows the box does
 		// not wrap the row past `maxRows`. A column watches its panel, whose height
@@ -290,7 +298,7 @@ function useLegendFit(
 		return observeResizeBeforePaint(observed, () => {
 			const next = fit()
 
-			if (sameColumns(next, layout)) return
+			if (sameLayout(next, layout)) return
 
 			layout = next
 
@@ -306,7 +314,13 @@ function useLegendFit(
 	// between renders) can't over-slice the list.
 	const cut = capped ? Math.min(visible.shown, count) : count
 
-	return { ghostRef, shown: list.slice(0, cut), overflow: list.slice(cut), rows: visible.rows }
+	return {
+		ghostRef,
+		shown: list.slice(0, cut),
+		overflow: list.slice(cut),
+		rows: visible.rows,
+		grid: visible.grid,
+	}
 }
 
 /** The series switches of a row, in render order. @internal */
@@ -1119,7 +1133,9 @@ export function ChartLegend({
 			'button[data-slot="chart-legend-reference"]',
 			'button[data-slot="chart-legend-more"]',
 		].join(', '),
-		orientation: panel ? 'vertical' : 'horizontal',
+		// A `beside` panel is a row under the plot below `@sm`, so it roves on the
+		// axis of the layout that the fit reads.
+		orientation: panel && (!beside || series.grid) ? 'vertical' : 'horizontal',
 		label: intl.formatMessage(chartMessages.legend),
 		interactive: !inert && items.length + references.length > 0,
 	})

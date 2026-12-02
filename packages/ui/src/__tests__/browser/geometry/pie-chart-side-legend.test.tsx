@@ -116,6 +116,54 @@ describe('pie chart side legend (real browser)', () => {
 			expect(panel).toContainBox(control, { tolerance: PIXEL })
 	})
 
+	it.each([
+		{
+			layout: 'column',
+			width: 400,
+			orientation: 'vertical',
+			next: 'ArrowDown',
+			cross: 'ArrowRight',
+		},
+		{
+			layout: 'row',
+			width: 300,
+			orientation: 'horizontal',
+			next: 'ArrowRight',
+			cross: 'ArrowDown',
+		},
+	])(
+		'roves the $layout with the arrow keys of its axis',
+		async ({ width, orientation, next, cross }) => {
+			const { container } = renderUI(
+				<div style={{ width }}>
+					<PieChart
+						aria-label="Revenue by product"
+						data={PRODUCTS}
+						series={SERIES}
+						legend="right"
+					/>
+				</div>,
+			)
+
+			const legend = getSlot(container, 'chart-legend')
+
+			await waitFor(() => expect(legend).toHaveAttribute('aria-orientation', orientation))
+
+			const [first, second] = allBySlot(container, 'chart-legend-item')
+
+			first?.focus()
+
+			await userEvent.keyboard(`{${next}}`)
+
+			expect(document.activeElement).toBe(second)
+
+			// The arrow of the other axis leaves the focus where it is.
+			await userEvent.keyboard(`{${cross}}`)
+
+			expect(document.activeElement).toBe(second)
+		},
+	)
+
 	it('leaves the plot the spark width, so the legend stays', async () => {
 		// At the narrowest width that puts the panel beside it, the plot keeps more
 		// than the spark width. A narrower plot would strip to a sparkline and drop
