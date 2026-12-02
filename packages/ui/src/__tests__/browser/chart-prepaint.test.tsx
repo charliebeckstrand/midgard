@@ -327,6 +327,39 @@ function difference(a: ImageData, b: ImageData): number {
 	return ink === 0 ? 0 : changed / ink
 }
 
+/** The text slots of the plot whose place a failure names. */
+const TEXT_SLOTS = [
+	'chart-value-label',
+	'chart-bar-label',
+	'chart-reference-label',
+	'chart-callout',
+	'chart-reference-line',
+]
+
+/**
+ * The drawn text and rules of `plot`, each as its slot, its text, and its box
+ * in the plot, so that a failure names what moved.
+ */
+function textLayout(plot: HTMLElement): string {
+	const origin = plot.getBoundingClientRect()
+
+	const selector = TEXT_SLOTS.map((slot) => `[data-slot="${slot}"]`).join(', ')
+
+	return [...plot.querySelectorAll(selector)]
+		.flatMap((el) => {
+			const box = el.getBoundingClientRect()
+
+			if (box.width === 0 && box.height === 0) return []
+
+			const at = [box.x - origin.x, box.y - origin.y, box.width, box.height].map((value) =>
+				value.toFixed(1),
+			)
+
+			return [`${el.getAttribute('data-slot')} "${el.textContent ?? ''}" ${at.join(' ')}`]
+		})
+		.join('\n')
+}
+
 /**
  * The plot of `chart` at `width` px in the server markup, and again after the
  * hydration has measured it and drawn the measured SVG in place of the
@@ -345,6 +378,8 @@ async function drawings(chart: ReactElement, width: number, signal: AbortSignal)
 
 	const before = await screenshotPixels(plot)
 
+	const layout = textLayout(plot)
+
 	signal.throwIfAborted()
 
 	const { onRecoverableError } = hydrate(container, chart)
@@ -356,7 +391,11 @@ async function drawings(chart: ReactElement, width: number, signal: AbortSignal)
 	// The measured drawing replaces the prepaint.
 	expect(plot.querySelector('[data-slot=chart-prepaint]')).toBeNull()
 
-	return { before, after: await screenshotPixels(plot) }
+	return {
+		before,
+		after: await screenshotPixels(plot),
+		layout: `${layout}\n-- measured --\n${textLayout(plot)}`,
+	}
 }
 
 describe('chart prepaint (real browser)', () => {
@@ -377,9 +416,9 @@ describe('chart prepaint (real browser)', () => {
 	])(
 		'draws the $name chart at $width px as the measure does',
 		async ({ chart, width }, { signal }) => {
-			const { before, after } = await drawings(chart, width, signal)
+			const { before, after, layout } = await drawings(chart, width, signal)
 
-			expect(difference(before, after)).toBeLessThan(CHANGED_SHARE)
+			expect(difference(before, after), layout).toBeLessThan(CHANGED_SHARE)
 
 			expect(faintCount(before)).toBeNear(
 				faintCount(after),
