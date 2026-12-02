@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type Ref, useMemo, useState } from 'react'
+import { type Ref, useCallback, useMemo, useState } from 'react'
 import { useHydrated } from '../../../hooks/use-hydrated'
 import type { FrameReserve, PlotFrameRef } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
@@ -539,10 +539,22 @@ export type CartesianPrepaint = {
  * @internal
  */
 function cartesianPrepaint(source: CartesianSource, frameAt: FrameAt): CartesianPrepaint {
+	// A step of the width changes only the number format and the titles of the
+	// value axes, so each pair resolves once for the search.
+	const byPolicy = new Map<string, ResolvedValueAxes>()
+
+	const held: CartesianSource = {
+		...source,
+		valueAxes: (policy) =>
+			getOrCompute(byPolicy, `${policy.compactFormat}:${policy.axisTitles}`, () =>
+				source.valueAxes(policy),
+			),
+	}
+
 	return {
 		heightAt: (width) => frameAt(width).height,
 		drawingAt: (width, height) =>
-			tableDrawing(source, { width, height, policy: frameAt(width).policy }),
+			tableDrawing(held, { width, height, policy: frameAt(width).policy }),
 	}
 }
 
@@ -812,25 +824,24 @@ export function useChartCartesian<T>(
 
 	// The value axes at the number format and the titles of a policy. The
 	// measured box reads one policy, and the prepaint reads one for each step of
-	// its search, so each pair resolves once.
-	const valueAxes = useMemo(() => {
-		const byPolicy = new Map<string, ResolvedValueAxes>()
-
-		return ({ compactFormat, axisTitles }: Pick<ChartPolicy, 'compactFormat' | 'axisTitles'>) =>
-			getOrCompute(byPolicy, `${compactFormat}:${axisTitles}`, () =>
-				resolveValueAxes(
-					{ formatValue, reference },
-					axes,
-					plotted,
-					stackMode,
-					data,
-					landedReferences,
-					compactFormat,
-					axisTitles,
-					locale,
-				),
-			)
-	}, [formatValue, reference, axes, plotted, stackMode, data, landedReferences, locale])
+	// its search. A cache here would be a mutable object that the render reads,
+	// which the React Compiler does not allow (CONVENTIONS §10.7), so the
+	// prepaint holds its own ({@link cartesianPrepaint}).
+	const valueAxes = useCallback(
+		({ compactFormat, axisTitles }: Pick<ChartPolicy, 'compactFormat' | 'axisTitles'>) =>
+			resolveValueAxes(
+				{ formatValue, reference },
+				axes,
+				plotted,
+				stackMode,
+				data,
+				landedReferences,
+				compactFormat,
+				axisTitles,
+				locale,
+			),
+		[formatValue, reference, axes, plotted, stackMode, data, landedReferences, locale],
+	)
 
 	// The readout formatter keys only on the two formatters and the locale, apart
 	// from the axes above. A reference toggle or a compact tier change then keeps
