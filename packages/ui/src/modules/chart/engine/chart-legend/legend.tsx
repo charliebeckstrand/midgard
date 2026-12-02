@@ -688,10 +688,10 @@ export type ChartLegendProps = {
 	panel?: boolean
 	/**
 	 * With `panel`, the panel stays beside the plot at each width
-	 * (`legendBeside` of the frame). It takes the width of its columns, up to
-	 * `min(16rem, 40cqw)`, and a longer name truncates. It always leaves the plot
-	 * the spark width, so the legend cannot strip the plot to a sparkline. It takes the height of
-	 * the plot and adds none. The switches fill a column, then a second column.
+	 * (`legendBeside` of the frame). It takes the width of its columns. A name
+	 * is no wider than `min(16rem, 40cqw)`, and a longer name truncates. The
+	 * panel always leaves the plot the spark width, so the legend cannot strip
+	 * the plot to a sparkline. It takes the height of the plot and adds none. The switches fill a column, then a second column.
 	 * The switches that do not fit two columns fold into a `+N` chip, which
 	 * opens the rest as a popover switchboard. It holds the series alone, with
 	 * no References section.
