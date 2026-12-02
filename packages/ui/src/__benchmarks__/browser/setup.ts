@@ -26,6 +26,13 @@ import { loadGridEditing } from '../../modules/grid/grid-data'
 
 await loadGridEditing()
 
+// The browser loads a font face only when text first needs it, and then it
+// swaps the font in. A bench that sizes columns from their text would then
+// measure the fallback face in one run and the font in the next. Each file
+// thus loads the sans font before its first bench, so each run measures the
+// same face.
+await document.fonts.load('1em "Google Sans Flex"')
+
 afterAll(() => {
 	// `--js-flags=--expose-gc` in `vitest.bench.browser.config.ts` gives `gc`.
 	if (typeof gc !== 'function') throw new Error('The bench browser has no `gc`.')
