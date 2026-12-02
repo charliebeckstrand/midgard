@@ -20,18 +20,26 @@ import {
  * hydrates with the fallback, gets its cookie back, and changes one time after
  * hydration.
  *
- * @remarks The value of the hydration render can differ from the value of the
- * server render. Thus a reader must not put the value in the markup. The
- * markup comes from CSS on the root marks, or the reader waits on
- * `useHydrated`. `stored-choice-boundary.test.ts` lists each reader.
+ * With `markup`, the server render and the hydration render both use the
+ * fallback, and the stored value applies in the render after hydration. A
+ * reader that puts the value in the markup gives `markup`.
  *
+ * @remarks Without `markup`, the value of the hydration render can differ from
+ * the value of the server render. Thus such a reader must not put the value in
+ * the markup. The markup comes from CSS on the root marks, or the reader gives
+ * `markup`. `stored-choice-boundary.test.ts` lists each reader.
+ *
+ * @param options.markup - Whether the reader puts the value in the markup.
  * @internal
  */
-export function useStoredChoice<T extends string>(choice: StoredChoice<T>) {
+export function useStoredChoice<T extends string>(
+	choice: StoredChoice<T>,
+	{ markup = false }: { markup?: boolean } = {},
+) {
 	const value = useSyncExternalStore(
 		subscribeChoices,
 		() => readChoice(choice),
-		() => readHydrationChoice(choice),
+		() => (markup ? choice.fallback : readHydrationChoice(choice)),
 	)
 
 	useEffect(() => restoreChoiceCookie(choice), [choice])

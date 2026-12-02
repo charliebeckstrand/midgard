@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { useHydrated } from 'ui/hooks'
 import { useStoredChoice } from '../../../hooks/use-stored-choice.ts'
 import { readChoice, subscribeChoices } from '../../../utilities/stored-choice.ts'
 import { RAIL_CHOICE, type RailMode, retireRailRootClass } from './mode.ts'
@@ -13,11 +12,9 @@ import { RAIL_CHOICE, type RailMode, retireRailRootClass } from './mode.ts'
  * away, and the render alone shows the choice.
  */
 export function useRailMode(): RailMode {
-	const [stored] = useStoredChoice(RAIL_CHOICE)
-
 	// The mode decides the markup of the rail, so the hydration render takes the
 	// default rail, as the server render does.
-	const mode = useHydrated() ? stored : RAIL_CHOICE.fallback
+	const [mode] = useStoredChoice(RAIL_CHOICE, { markup: true })
 
 	useEffect(() => {
 		// The effect reads the store, not `mode`: in the hydration render, `mode`

@@ -654,6 +654,29 @@ describe('a stored choice with a cookie', () => {
 		expect(document.cookie).toContain('mirrored=b')
 	})
 
+	it('gives the fallback to the hydration render of a reader with `markup`', () => {
+		function MarkupProbe() {
+			const [value] = useStoredChoice(MIRRORED, { markup: true })
+
+			return <output>{value}</output>
+		}
+
+		// The server has no cookie of the reader, so it renders the fallback.
+		const markup = serverMarkup(<MarkupProbe />)
+
+		writeCookie('mirrored', 'b')
+
+		const container = attach(markup)
+
+		const { onRecoverableError } = hydrate(container, <MarkupProbe />)
+
+		// The hydration render matches the server text, and the stored value
+		// applies in the render after hydration.
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		expect(container).toHaveTextContent('b')
+	})
+
 	it('parses the value of a cookie, as a server reads it', () => {
 		expect(parseChoice(MIRRORED, 'b')).toBe('b')
 

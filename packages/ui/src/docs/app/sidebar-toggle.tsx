@@ -1,9 +1,8 @@
 import { PanelLeft, PanelLeftDashed } from 'lucide-react'
 import { Button } from 'ui/button'
-import { useHydrated } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { defineMessages, useIntl } from 'ui/primitives/intl'
-import { useAppearance } from 'ui/providers/appearance'
+import { useStoredChoice } from '../../hooks/use-stored-choice.ts'
 import { SIDEBAR } from '../../providers/appearance/appearance-storage.ts'
 import { useShortcutPlatformKeys } from '../kit/use-shortcut-platform.ts'
 
@@ -22,11 +21,9 @@ const messages = defineMessages({
  * stored mode to `aria-expanded` renders only the button, not the shell.
  */
 export function SidebarToggle() {
-	const { sidebar, setSidebar } = useAppearance()
-
 	// `aria-expanded` is markup, so the server render and the hydration render
 	// take the fallback mode.
-	const mode = useHydrated() ? sidebar : SIDEBAR.fallback
+	const [mode, setMode] = useStoredChoice(SIDEBAR, { markup: true })
 
 	const intl = useIntl()
 
@@ -40,7 +37,7 @@ export function SidebarToggle() {
 			aria-label={intl.formatMessage(messages.toggleSidebar)}
 			aria-expanded={mode === 'locked'}
 			aria-keyshortcuts={sidebarKeys}
-			onClick={() => setSidebar(sidebar === 'offcanvas' ? 'locked' : 'offcanvas')}
+			onClick={() => setMode(mode === 'offcanvas' ? 'locked' : 'offcanvas')}
 		>
 			{/* The class of the root selects the icon, so the first paint shows the stored mode. */}
 			<Icon icon={<PanelLeftDashed />} className="sidebar-offcanvas:hidden" />
