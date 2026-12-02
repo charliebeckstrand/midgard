@@ -711,7 +711,9 @@ describe('AppearanceProvider at hydration', () => {
 
 		const container = attach(markup)
 
-		const { onRecoverableError } = hydrate(container, element)
+		const { consoleError, onRecoverableError } = hydrate(container, element)
+
+		expect(consoleError).not.toHaveBeenCalled()
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
 	})

@@ -24,7 +24,7 @@ const READERS: Record<string, string> = {
 		'the pickers render only in the dialog, which is closed on the server',
 	'providers/appearance/appearance-sidebar-field.tsx':
 		'the picker renders only in the settings dialog, which is closed on the server',
-	'docs/app/root.tsx': '`aria-expanded` of the sidebar toggle waits on `useHydrated`',
+	'docs/app/sidebar-toggle.tsx': '`aria-expanded` of the sidebar toggle waits on `useHydrated`',
 	'docs/app/rail-mode-field.tsx':
 		'the picker renders only in the settings dialog, which is closed on the server',
 	'docs/app/index-rail/use-rail-mode.ts': 'the mode waits on `useHydrated`',

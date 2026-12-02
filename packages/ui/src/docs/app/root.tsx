@@ -1,21 +1,16 @@
 import pages from 'virtual:docs/pages'
-import { PanelLeft, PanelLeftDashed } from 'lucide-react'
 import { type ReactNode, startTransition, useEffect, useRef, useState } from 'react'
 import { Links, Meta, Outlet, Scripts, useLocation, useNavigate } from 'react-router'
-import { Button } from 'ui/button'
 import { loadShiki } from 'ui/code'
 import { announce } from 'ui/core'
 import { Heading } from 'ui/heading'
-import { useHydrated } from 'ui/hooks'
-import { Icon } from 'ui/icon'
 import { SidebarLayout, SidebarLayoutBody, SidebarLayoutHeader } from 'ui/layouts'
-import { defineMessage, defineMessages, useIntl } from 'ui/primitives/intl'
+import { defineMessage, useIntl } from 'ui/primitives/intl'
 import {
 	AppearanceLanguageField,
 	AppearanceProvider,
 	AppearanceSettings,
 	AppearanceSidebarField,
-	useAppearance,
 } from 'ui/providers/appearance'
 import { LocaleProvider } from 'ui/providers/locale'
 import { UIProvider } from 'ui/providers/ui'
@@ -24,7 +19,6 @@ import { Stack } from 'ui/structure/stack'
 import { noop } from '../../utilities/noop.ts'
 import { PageTitle } from '../kit/page-title.tsx'
 import { useIdle } from '../kit/use-idle.ts'
-import { useShortcutPlatformKeys } from '../kit/use-shortcut-platform.ts'
 import { SearchIconButton } from '../search/ui/search-button.tsx'
 import { DocsSearch, SearchPaletteHost } from '../search/ui/search-provider.tsx'
 import appCss from './app.css?url'
@@ -36,6 +30,7 @@ import { PageError } from './page-error.tsx'
 import { RailModeField } from './rail-mode-field.tsx'
 import { RouterLink } from './router-link.tsx'
 import { DocsSidebar } from './sidebar.tsx'
+import { SidebarToggle } from './sidebar-toggle.tsx'
 import { StaleBuildScript } from './stale-build.tsx'
 import { useMatchedPage } from './use-matched-page.ts'
 import { useNavigationScroll } from './use-navigation-scroll.ts'
@@ -104,15 +99,6 @@ const ACTIONS = (
 	</>
 )
 
-const messages = defineMessages({
-	toggleSidebar: {
-		id: 'docs.app.toggleSidebar',
-		defaultMessage: 'Toggle sidebar',
-		description:
-			'The name of the button in the header that shows or hides the sidebar on a wide screen.',
-	},
-})
-
 // The title and the heading of a path that has no page.
 const notFoundMessage = defineMessage({
 	id: 'docs.notFound.title',
@@ -145,37 +131,6 @@ export default function App() {
 				<Shell />
 			</LocaleProvider>
 		</NavigateContext>
-	)
-}
-
-// The button in the header that shows or hides the sidebar on a wide screen.
-// It is a component of its own, so the render after hydration that gives the
-// stored mode to `aria-expanded` renders only the button, not the shell.
-function SidebarToggle() {
-	const { sidebar, setSidebar } = useAppearance()
-
-	// `aria-expanded` is markup, so the server render and the hydration render
-	// take the fallback mode.
-	const mode = useHydrated() ? sidebar : 'locked'
-
-	const intl = useIntl()
-
-	// The layout binds `$mod+B` to the sidebar (`SidebarLayout`).
-	const sidebarKeys = useShortcutPlatformKeys('B')
-
-	return (
-		<Button
-			variant="bare"
-			className="hidden lg:inline-flex"
-			aria-label={intl.formatMessage(messages.toggleSidebar)}
-			aria-expanded={mode === 'locked'}
-			aria-keyshortcuts={sidebarKeys}
-			onClick={() => setSidebar(sidebar === 'offcanvas' ? 'locked' : 'offcanvas')}
-		>
-			{/* The class of the root selects the icon, so the first paint shows the stored mode. */}
-			<Icon icon={<PanelLeftDashed />} className="sidebar-offcanvas:hidden" />
-			<Icon icon={<PanelLeft />} className="hidden sidebar-offcanvas:block" />
-		</Button>
 	)
 }
 
