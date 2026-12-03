@@ -28,8 +28,9 @@ const { version } = createRequire(import.meta.url)('babel-plugin-react-compiler/
 // render (`compiledNodeFiles`). The `geometry` project renders nothing, so it
 // stays out.
 //
-// The `skips` project runs the skip gate in src/__tests__/compiler/, which only
-// this run needs.
+// The `skips` project runs the skip gate in src/__tests__/compiler/. CI runs it
+// on each module. `test:changed` runs only this project of the config, on the
+// modules that the branch changes.
 //
 // The compiler reads the `ui` source, not the tests (`vitest.compiler.preset.ts`).
 //

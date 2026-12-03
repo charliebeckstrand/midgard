@@ -92,6 +92,7 @@ Remove it only when each of them compiles `ui`.
 
 10.8 The compiler skips a function that breaks one of its rules, and that function loses its memoization.
 The `skips` project of `test:compiler` fails on each skip in `ui`.
+`test:changed` runs the same gate on the modules that the branch changes, so the pre-push gate finds a new skip.
 Fix a new skip.
 If you cannot, add a function-level `'use no memo'`, give the reason in its TSDoc, and add the function to the list in [`compiler-opt-out-boundary.test.ts`](../../../packages/ui/src/__tests__/boundary/compiler-opt-out-boundary.test.ts).
 

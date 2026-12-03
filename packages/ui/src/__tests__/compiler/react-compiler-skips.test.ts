@@ -1,8 +1,10 @@
+import { join } from 'node:path'
 import { transformSync, traverse, types } from '@babel/core'
 import reactCompiler, { type LoggerEvent, OPT_OUT_DIRECTIVES } from 'babel-plugin-react-compiler'
 import { describe, expect, inject, it } from 'vitest'
 import { walkSource } from '../../../scripts/source/walk'
-import { docsSites, srcDir, srcRelative } from '../helpers/walk-source'
+import { changedFiles } from '../helpers/changed-files'
+import { docsSites, srcDir, srcRelative, uiRoot, workspaceRoot } from '../helpers/walk-source'
 
 // The React Compiler skip gate. The compiler skips a function that it cannot
 // compile, or that breaks one of its rules. A skipped function runs as plain
@@ -18,6 +20,10 @@ import { docsSites, srcDir, srcRelative } from '../helpers/walk-source'
 // The pass compiles each module and takes a long time, so it runs only in
 // the compiled run (vitest.compiler.config.ts), in a project of its own. Each
 // shard of the run compiles its part of the modules (`setup/shard.ts`).
+//
+// The pre-push gate runs this suite too, on the modules that the branch
+// changes (`changedModules`). The compiler reads one module at a time, so a
+// skip comes only from a change to the module that holds it.
 
 /** Each file with skips, and in it each skipped function with its cause. */
 type Skips = Record<string, Record<string, string>>
@@ -133,6 +139,40 @@ function moduleSkips(file: string, source: string): Record<string, string> {
 const shard = inject('shard')
 
 /**
+ * The files that the gate reads besides the modules: the compiler, which the
+ * lock file and `package.json` pin, the configs of the compiled run, and this
+ * suite. A change to one of them can give a skip in a module that did not
+ * change.
+ */
+const GATE_FILES = new Set([
+	join(workspaceRoot, 'pnpm-lock.yaml'),
+	join(uiRoot, 'package.json'),
+	join(uiRoot, 'vitest.compiler.config.ts'),
+	join(uiRoot, 'vitest.compiler.preset.ts'),
+	import.meta.filename,
+])
+
+/**
+ * The modules that the branch changes since the commit in `SKIPS_BASE`, which
+ * `test:changed` gives. The result is `undefined`, and the suite compiles each
+ * module, when there is no commit or when the branch changes a file of
+ * `GATE_FILES`.
+ */
+function changedModules(): Set<string> | undefined {
+	const base = process.env.SKIPS_BASE
+
+	if (!base) return undefined
+
+	const files = changedFiles(base, workspaceRoot)
+
+	if (files.some((file) => GATE_FILES.has(file))) return undefined
+
+	return new Set(files)
+}
+
+const changed = changedModules()
+
+/**
  * The skips that the source gives now in the modules of the shard, with their
  * files in path order. The shards take the modules in turn, in path order, so
  * each machine divides them the same way.
@@ -150,6 +190,7 @@ function shardSkips(): Skips {
 			modules.push([file, source])
 		},
 		docsSites,
+		(file) => !changed || changed.has(file),
 	)
 
 	const skips: Skips = {}
