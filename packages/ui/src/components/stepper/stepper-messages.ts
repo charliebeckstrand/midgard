@@ -18,6 +18,12 @@ export const stepperMessages = defineMessages({
 		description:
 			'The state of a step that is done. A screen reader speaks it after the title of the step and a comma. Lowercase.',
 	},
+	needsAttention: {
+		id: 'ui.stepper.needsAttention',
+		defaultMessage: 'needs attention',
+		description:
+			'The problem of an invalid step, which the user must fix. A screen reader speaks it after the state of the step and a comma. Lowercase.',
+	},
 	notStarted: {
 		id: 'ui.stepper.notStarted',
 		defaultMessage: 'not started',

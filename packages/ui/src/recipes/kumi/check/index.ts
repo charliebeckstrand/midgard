@@ -61,13 +61,15 @@ export const rest = mode(
  * attribute, though it matches `:indeterminate` when no radio of its group is
  * checked. The hover border also skips a read-only control, because a press
  * does not change it. A Checkbox sets `aria-readonly`, and a Radio sets
- * `data-readonly`.
+ * `data-readonly`. The hover border also skips a control that has
+ * `aria-disabled`: a control that must stay focusable while it is unavailable
+ * sets only that attribute.
  */
 const surface = [
 	...rest,
 	...mode(
-		'not-has-[:disabled,:checked,[data-indeterminate],[aria-readonly=true],[data-readonly]]:hover:border-zinc-950/70 not-has-[:disabled,:checked,[data-indeterminate],[aria-readonly=true],[data-readonly]]:group-has-[[data-slot=label]:hover]/field:border-zinc-950/70',
-		'dark:not-has-[:disabled,:checked,[data-indeterminate],[aria-readonly=true],[data-readonly]]:hover:border-white/50 dark:not-has-[:disabled,:checked,[data-indeterminate],[aria-readonly=true],[data-readonly]]:group-has-[[data-slot=label]:hover]/field:border-white/50',
+		'not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly]]:hover:border-zinc-950/70 not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly]]:group-has-[[data-slot=label]:hover]/field:border-zinc-950/70',
+		'dark:not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly]]:hover:border-white/50 dark:not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly]]:group-has-[[data-slot=label]:hover]/field:border-white/50',
 	),
 	disabled.host,
 	...validation,

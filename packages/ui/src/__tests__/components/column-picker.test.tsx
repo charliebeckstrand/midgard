@@ -1,0 +1,542 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+	ColumnPicker,
+	type ColumnPickerCheckState,
+	ColumnPickerLayout,
+	type ColumnPickerProps,
+} from '../../components/column-picker'
+import { allBySlot, bySlot, fireEvent, renderUI, screen, setupUser, within } from '../helpers'
+
+type Node = { id: string; label: string; children?: Node[] }
+
+const TREE: Node[] = [
+	{
+		id: 'acme',
+		label: 'Acme Foods',
+		children: [
+			{
+				id: 'acme-east',
+				label: 'East',
+				children: [
+					{ id: 'acme-east-1', label: 'AF-101 · Boston' },
+					{ id: 'acme-east-2', label: 'AF-102 · Albany' },
+				],
+			},
+			{ id: 'acme-west', label: 'West', children: [{ id: 'acme-west-1', label: 'AF-201 · Reno' }] },
+		],
+	},
+	{ id: 'bluepeak', label: 'Bluepeak Packaging', children: [] },
+	{ id: 'cedar', label: 'Cedar Supply', children: [] },
+]
+
+const LEVELS = [{ label: 'Companies' }, { label: 'Divisions' }, { label: 'Accounts' }]
+
+type Overrides = Partial<ColumnPickerProps<Node>>
+
+function renderPicker(overrides: Overrides = {}) {
+	const onToggle = vi.fn()
+
+	const onToggleMany = vi.fn()
+
+	const onPathChange = vi.fn()
+
+	const view = renderUI(
+		<ColumnPicker<Node>
+			aria-label="Account access"
+			items={TREE}
+			levels={LEVELS}
+			getKey={(node) => node.id}
+			getLabel={(node) => node.label}
+			getChildren={(node) => node.children}
+			getState={() => 'unchecked'}
+			onToggle={onToggle}
+			onToggleMany={onToggleMany}
+			onPathChange={onPathChange}
+			{...overrides}
+		/>,
+	)
+
+	return { ...view, onToggle, onToggleMany, onPathChange }
+}
+
+const columns = (container: HTMLElement) => allBySlot(container, 'column-picker-column')
+
+const getRows = (column: Element | undefined) =>
+	column ? Array.from(column.querySelectorAll<HTMLElement>('[data-slot="column-picker-row"]')) : []
+
+const checkbox = (name: string) => screen.getByRole('checkbox', { name })
+
+describe('ColumnPicker', () => {
+	it('renders a named group with one column per level, prompting the columns with no parent opened', () => {
+		const { container } = renderPicker()
+
+		expect(bySlot(container, 'column-picker')).toHaveRole('group')
+
+		expect(screen.getByRole('group', { name: 'Account access' })).toBeInTheDocument()
+
+		const [first, second, third] = columns(container)
+
+		expect(columns(container)).toHaveLength(3)
+
+		expect(getRows(first).map((row) => row.textContent)).toEqual([
+			'Acme Foods',
+			'Bluepeak Packaging',
+			'Cedar Supply',
+		])
+
+		expect(
+			within(first as HTMLElement).getByRole('heading', { name: 'Companies' }),
+		).toBeInTheDocument()
+
+		expect(second).toHaveTextContent('Select a row in the previous column.')
+
+		expect(third).toHaveTextContent('Select a row in the previous column.')
+	})
+
+	it("shows a level's own prompt while no parent is open", () => {
+		const { container } = renderPicker({
+			levels: [
+				{ label: 'Companies' },
+				{ label: 'Divisions', prompt: 'Select a company to see its divisions.' },
+				{ label: 'Accounts' },
+			],
+		})
+
+		expect(columns(container)[1]).toHaveTextContent('Select a company to see its divisions.')
+	})
+
+	it("opens a row's children in the next column when its label is pressed", async () => {
+		const user = setupUser()
+
+		const { container, onPathChange } = renderPicker()
+
+		await user.click(screen.getByRole('button', { name: 'Acme Foods' }))
+
+		expect(onPathChange).toHaveBeenLastCalledWith(['acme'])
+
+		const second = columns(container)[1]
+
+		expect(
+			within(second as HTMLElement).getByRole('heading', { name: 'Acme Foods' }),
+		).toBeInTheDocument()
+
+		expect(getRows(second).map((row) => row.textContent)).toEqual(['East', 'West'])
+
+		expect(screen.getByRole('button', { name: 'Acme Foods' })).toBeExpanded()
+
+		expect(getRows(columns(container)[0])[0]).toHaveAttribute('data-current')
+
+		await user.click(screen.getByRole('button', { name: 'East' }))
+
+		expect(onPathChange).toHaveBeenLastCalledWith(['acme', 'acme-east'])
+
+		expect(getRows(columns(container)[2]).map((row) => row.textContent)).toEqual([
+			'AF-101 · Boston',
+			'AF-102 · Albany',
+		])
+	})
+
+	it('replaces the deeper path when a different row is opened', async () => {
+		const user = setupUser()
+
+		const { onPathChange } = renderPicker({ defaultPath: ['acme', 'acme-east'] })
+
+		await user.click(screen.getByRole('button', { name: 'Bluepeak Packaging' }))
+
+		expect(onPathChange).toHaveBeenLastCalledWith(['bluepeak'])
+	})
+
+	it('closes the open row and the columns after it when its label is pressed again', async () => {
+		const user = setupUser()
+
+		const { container, onPathChange } = renderPicker({ defaultPath: ['acme', 'acme-east'] })
+
+		await user.click(screen.getByRole('button', { name: 'East' }))
+
+		expect(onPathChange).toHaveBeenLastCalledWith(['acme'])
+
+		expect(screen.getByRole('button', { name: 'East' })).toBeCollapsed()
+
+		expect(checkbox('East')).toHaveFocus()
+
+		expect(getRows(columns(container)[2])).toHaveLength(0)
+
+		await user.click(screen.getByRole('button', { name: 'Acme Foods' }))
+
+		expect(onPathChange).toHaveBeenLastCalledWith([])
+
+		expect(getRows(columns(container)[1])).toHaveLength(0)
+	})
+
+	it("filters a column's rows by its search and counts the matches", async () => {
+		const user = setupUser()
+
+		const { container } = renderPicker()
+
+		await user.type(screen.getByRole('searchbox', { name: 'Search Companies' }), 'blue')
+
+		const first = columns(container)[0]
+
+		expect(getRows(first).map((row) => row.textContent)).toEqual(['Bluepeak Packaging'])
+
+		expect(bySlot(first as HTMLElement, 'column-picker-count')).toHaveTextContent('1 of 3')
+	})
+
+	it('shows a no-match message when the search matches nothing', async () => {
+		const user = setupUser()
+
+		const { container } = renderPicker()
+
+		await user.type(screen.getByRole('searchbox', { name: 'Search Companies' }), 'zzz')
+
+		expect(bySlot(columns(container)[0] as HTMLElement, 'column-picker-empty')).toHaveTextContent(
+			'No results',
+		)
+	})
+
+	it("Select all hands onToggleMany the column's filtered, enabled rows", async () => {
+		const user = setupUser()
+
+		const { onToggleMany } = renderPicker({ isDisabled: (node) => node.id === 'cedar' })
+
+		await user.type(screen.getByRole('searchbox', { name: 'Search Companies' }), 'p')
+
+		await user.click(screen.getAllByRole('button', { name: 'Select all' })[0] as HTMLElement)
+
+		// "p" matches Bluepeak Packaging and Cedar Supply; Cedar is disabled.
+		expect(onToggleMany).toHaveBeenCalledWith(
+			[expect.objectContaining({ id: 'bluepeak' })],
+			true,
+			0,
+		)
+
+		await user.click(screen.getAllByRole('button', { name: 'Deselect all' })[0] as HTMLElement)
+
+		expect(onToggleMany).toHaveBeenLastCalledWith(
+			[expect.objectContaining({ id: 'bluepeak' })],
+			false,
+			0,
+		)
+	})
+
+	it('renders each row in the state getState reports, indeterminate included', () => {
+		const states: Record<string, ColumnPickerCheckState> = {
+			acme: 'indeterminate',
+			bluepeak: 'checked',
+			cedar: 'unchecked',
+		}
+
+		renderPicker({ getState: (node) => states[node.id] ?? 'unchecked' })
+
+		const acme = checkbox('Acme Foods') as HTMLInputElement
+
+		expect(acme.indeterminate).toBe(true)
+
+		expect(acme.checked).toBe(false)
+
+		expect(checkbox('Bluepeak Packaging')).toBeChecked()
+
+		expect(checkbox('Cedar Supply')).toBeUnchecked()
+	})
+
+	it('asks for the opposite state when a checkbox is clicked, and the whole node when indeterminate', async () => {
+		const user = setupUser()
+
+		const { onToggle } = renderPicker({
+			getState: (node) => (node.id === 'acme' ? 'indeterminate' : 'checked'),
+		})
+
+		await user.click(checkbox('Acme Foods'))
+
+		expect(onToggle).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'acme' }), true, 0)
+
+		await user.click(checkbox('Cedar Supply'))
+
+		expect(onToggle).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'cedar' }), false, 0)
+	})
+
+	it('disables Select all and Deselect all when every listed row is disabled', () => {
+		renderPicker({
+			defaultPath: ['acme'],
+			isDisabled: (_node, level) => level === 1,
+		})
+
+		const divisions = screen
+			.getByRole('heading', { name: 'Acme Foods' })
+			.closest('[data-slot="column-picker-column"]') as HTMLElement
+
+		expect(within(divisions).getByRole('button', { name: 'Select all' })).toBeDisabled()
+
+		expect(within(divisions).getByRole('button', { name: 'Deselect all' })).toBeDisabled()
+
+		const companies = screen
+			.getByRole('heading', { name: 'Companies' })
+			.closest('[data-slot="column-picker-column"]') as HTMLElement
+
+		expect(within(companies).getByRole('button', { name: 'Select all' })).toBeEnabled()
+	})
+
+	it('keeps a disabled row focusable and openable but never toggles it', async () => {
+		const user = setupUser()
+
+		const { container, onToggle, onPathChange } = renderPicker({
+			isDisabled: (node) => node.id === 'acme',
+		})
+
+		const acme = checkbox('Acme Foods')
+
+		expect(acme).toHaveAttribute('aria-disabled', 'true')
+
+		expect(acme).not.toBeDisabled()
+
+		await user.click(acme)
+
+		expect(onToggle).not.toHaveBeenCalled()
+
+		expect(getRows(columns(container)[0])[0]).toHaveAttribute('data-disabled')
+
+		await user.click(screen.getByRole('button', { name: 'Acme Foods' }))
+
+		expect(onPathChange).toHaveBeenLastCalledWith(['acme'])
+	})
+
+	it('roves one Tab stop per column with the arrow keys and toggles with Space', async () => {
+		const user = setupUser()
+
+		const { onToggle } = renderPicker()
+
+		expect(checkbox('Acme Foods')).toHaveAttribute('tabindex', '0')
+
+		expect(checkbox('Bluepeak Packaging')).toHaveAttribute('tabindex', '-1')
+
+		// The column's search, Select all and Deselect all come before its one row stop.
+		await user.tab()
+		await user.tab()
+		await user.tab()
+		await user.tab()
+
+		expect(checkbox('Acme Foods')).toHaveFocus()
+
+		await user.keyboard('{ArrowDown}')
+
+		expect(checkbox('Bluepeak Packaging')).toHaveFocus()
+
+		expect(checkbox('Bluepeak Packaging')).toHaveAttribute('tabindex', '0')
+
+		await user.keyboard('{End}')
+
+		expect(checkbox('Cedar Supply')).toHaveFocus()
+
+		await user.keyboard(' ')
+
+		expect(onToggle).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'cedar' }), true, 0)
+
+		await user.keyboard('{Home}')
+
+		expect(checkbox('Acme Foods')).toHaveFocus()
+	})
+
+	it('opens a row with Enter, moves focus into the next column, and returns with ArrowLeft', async () => {
+		const user = setupUser()
+
+		const { onPathChange } = renderPicker()
+
+		// The column's search, Select all and Deselect all come before its one row stop.
+		await user.tab()
+		await user.tab()
+		await user.tab()
+		await user.tab()
+
+		await user.keyboard('{Enter}')
+
+		expect(onPathChange).toHaveBeenLastCalledWith(['acme'])
+
+		expect(checkbox('East')).toHaveFocus()
+
+		await user.keyboard('{ArrowRight}')
+
+		expect(onPathChange).toHaveBeenLastCalledWith(['acme', 'acme-east'])
+
+		expect(checkbox('AF-101 · Boston')).toHaveFocus()
+
+		await user.keyboard('{ArrowLeft}')
+
+		expect(checkbox('East')).toHaveFocus()
+
+		await user.keyboard('{ArrowLeft}')
+
+		expect(checkbox('Acme Foods')).toHaveFocus()
+	})
+
+	it('renders the level slot with the opened parent', async () => {
+		const user = setupUser()
+
+		const slot = vi.fn((parent: Node | undefined) => <span>Mode for {parent?.label}</span>)
+
+		const { container } = renderPicker({
+			levels: [{ label: 'Companies' }, { label: 'Divisions', slot }, { label: 'Accounts' }],
+		})
+
+		expect(bySlot(container, 'column-picker-slot')).not.toBeInTheDocument()
+
+		await user.click(screen.getByRole('button', { name: 'Acme Foods' }))
+
+		expect(bySlot(container, 'column-picker-slot')).toHaveTextContent('Mode for Acme Foods')
+	})
+
+	it('shows skeleton rows while loading', () => {
+		const { container } = renderPicker({ loading: true })
+
+		const list = bySlot(columns(container)[0] as HTMLElement, 'column-picker-list')
+
+		expect(list).toHaveAttribute('aria-busy', 'true')
+
+		expect(allBySlot(list as HTMLElement, 'column-picker-skeleton').length).toBeGreaterThan(0)
+
+		expect(screen.getByRole('searchbox', { name: 'Search Companies' })).toBeDisabled()
+	})
+
+	it('shows skeleton rows in the next column while its children load', async () => {
+		const user = setupUser()
+
+		const { container } = renderPicker({ getChildren: () => undefined })
+
+		await user.click(screen.getByRole('button', { name: 'Acme Foods' }))
+
+		expect(
+			allBySlot(columns(container)[1] as HTMLElement, 'column-picker-skeleton').length,
+		).toBeGreaterThan(0)
+	})
+
+	it('shows the empty state of a column with no rows', async () => {
+		const user = setupUser()
+
+		const { container } = renderPicker({
+			levels: [
+				{ label: 'Companies' },
+				{ label: 'Divisions', empty: 'No divisions yet' },
+				{ label: 'Accounts' },
+			],
+		})
+
+		await user.click(screen.getByRole('button', { name: 'Cedar Supply' }))
+
+		expect(bySlot(columns(container)[1] as HTMLElement, 'column-picker-empty')).toHaveTextContent(
+			'No divisions yet',
+		)
+
+		expect(screen.getAllByRole('button', { name: 'Select all' })[1]).toBeDisabled()
+	})
+
+	it('treats last-level rows as leaves whose label toggles the checkbox', async () => {
+		const user = setupUser()
+
+		const { onToggle } = renderPicker({ defaultPath: ['acme', 'acme-east'] })
+
+		expect(screen.queryByRole('button', { name: 'AF-101 · Boston' })).not.toBeInTheDocument()
+
+		await user.click(screen.getByText('AF-101 · Boston'))
+
+		expect(onToggle).toHaveBeenLastCalledWith(
+			expect.objectContaining({ id: 'acme-east-1' }),
+			true,
+			2,
+		)
+	})
+
+	it('renders per-row meta', () => {
+		renderPicker({ renderMeta: (node) => (node.id === 'acme' ? '3 of 7' : null) })
+
+		expect(screen.getByText('3 of 7')).toHaveAttribute('data-slot', 'column-picker-row-meta')
+	})
+
+	describe('narrow layout', () => {
+		beforeEach(() => {
+			// jsdom lays nothing out; 300px is under three 176px columns.
+			vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+		})
+
+		it('shows one column at a time, with a back button into the previous one', async () => {
+			const user = setupUser()
+
+			const { container } = renderPicker()
+
+			expect(columns(container)).toHaveLength(1)
+
+			expect(bySlot(container, 'column-picker')).toHaveAttribute('data-narrow')
+
+			fireEvent.click(screen.getByRole('button', { name: 'Acme Foods' }))
+
+			expect(columns(container)).toHaveLength(1)
+
+			expect(screen.getByRole('heading', { name: 'Acme Foods' })).toBeInTheDocument()
+
+			expect(checkbox('East')).toHaveFocus()
+
+			await user.click(screen.getByRole('button', { name: 'Companies' }))
+
+			expect(screen.getByRole('heading', { name: 'Companies' })).toBeInTheDocument()
+
+			expect(checkbox('Acme Foods')).toHaveFocus()
+		})
+
+		it('opens the open row again rather than closing it', () => {
+			const { onPathChange } = renderPicker({ defaultPath: ['acme'] })
+
+			fireEvent.click(screen.getByRole('button', { name: 'Acme Foods' }))
+
+			expect(onPathChange).toHaveBeenLastCalledWith(['acme'])
+
+			expect(screen.getByRole('heading', { name: 'Acme Foods' })).toBeInTheDocument()
+		})
+	})
+})
+
+describe('ColumnPickerLayout', () => {
+	it('renders its children inside a layout slot', () => {
+		const { container } = renderUI(
+			<ColumnPickerLayout>
+				<span>picker</span>
+				<span>summary</span>
+			</ColumnPickerLayout>,
+		)
+
+		expect(bySlot(container, 'column-picker-layout')).toHaveTextContent('pickersummary')
+	})
+})
+
+describe('ColumnPicker inside a form', () => {
+	it('never submits the form from its Select all or Deselect all', async () => {
+		const user = setupUser()
+
+		const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault())
+
+		const onToggleMany = vi.fn()
+
+		renderUI(
+			<form onSubmit={onSubmit}>
+				<ColumnPicker<Node>
+					aria-label="Account access"
+					items={TREE}
+					levels={LEVELS}
+					getKey={(node) => node.id}
+					getLabel={(node) => node.label}
+					getChildren={(node) => node.children}
+					getState={() => 'unchecked'}
+					onToggle={vi.fn()}
+					onToggleMany={onToggleMany}
+				/>
+			</form>,
+		)
+
+		const [selectAll] = screen.getAllByRole('button', { name: 'Select all' })
+		const [deselectAll] = screen.getAllByRole('button', { name: 'Deselect all' })
+
+		await user.click(selectAll as HTMLElement)
+		await user.click(deselectAll as HTMLElement)
+
+		expect(onToggleMany).toHaveBeenCalledTimes(2)
+
+		expect(onSubmit).not.toHaveBeenCalled()
+	})
+})

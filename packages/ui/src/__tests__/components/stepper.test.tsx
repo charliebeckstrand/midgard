@@ -335,6 +335,77 @@ describe('StepperIndicator', () => {
 	})
 })
 
+describe('StepperStep invalid', () => {
+	function renderSteps() {
+		return renderUI(
+			<Stepper value={2} onValueChange={() => {}}>
+				<StepperStep value={1} invalid>
+					<StepperTitle>One</StepperTitle>
+				</StepperStep>
+				<StepperStep value={2} invalid>
+					<StepperTitle>Two</StepperTitle>
+				</StepperStep>
+				<StepperStep value={3}>
+					<StepperTitle>Three</StepperTitle>
+				</StepperStep>
+			</Stepper>,
+		)
+	}
+
+	it('stamps data-invalid on an invalid step only, in any state', () => {
+		const { container } = renderSteps()
+
+		const steps = Array.from(container.querySelectorAll<HTMLElement>('[data-slot="stepper-step"]'))
+
+		expect(steps.map((step) => step.hasAttribute('data-invalid'))).toEqual([true, true, false])
+
+		// Orthogonal to the state: the completed and the current step both carry it.
+		expect(steps.map((step) => step.getAttribute('data-state'))).toEqual([
+			'completed',
+			'current',
+			'upcoming',
+		])
+	})
+
+	it('names the problem for assistive tech, not by colour alone', () => {
+		const { container } = renderSteps()
+
+		const steps = Array.from(
+			container.querySelectorAll<HTMLButtonElement>('button[data-slot="stepper-step"]'),
+		)
+
+		expect(steps[0]).toHaveAccessibleName(expect.stringContaining('completed, needs attention'))
+
+		expect(steps[1]).toHaveAccessibleName(/Two, needs attention$/)
+
+		expect(steps[2]).not.toHaveAccessibleName(expect.stringContaining('needs attention'))
+	})
+
+	it('shows a mark in the dot of an invalid step, hidden from assistive tech', () => {
+		const { container } = renderSteps()
+
+		const steps = Array.from(container.querySelectorAll<HTMLElement>('[data-slot="stepper-step"]'))
+
+		const marks = steps.map((step) => step.querySelector('[data-slot="stepper-invalid-mark"]'))
+
+		expect(marks.map((mark) => mark?.textContent ?? null)).toEqual(['!', '!', null])
+
+		expect(marks[0]).toHaveAttribute('aria-hidden', 'true')
+	})
+
+	it('marks a display-only step too', () => {
+		const { container } = renderUI(
+			<Stepper value={0}>
+				<StepperStep value={0} invalid>
+					<StepperTitle>One</StepperTitle>
+				</StepperStep>
+			</Stepper>,
+		)
+
+		expect(bySlot(container, 'stepper-step')).toHaveAttribute('data-invalid', '')
+	})
+})
+
 describe('StepperPanel', () => {
 	it('renders matching panel content', () => {
 		renderUI(

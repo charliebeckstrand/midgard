@@ -25,10 +25,11 @@ export type StepperIndicatorProps = ComponentProps<'span'>
  */
 export function StepperIndicator({ className, children, ...props }: StepperIndicatorProps) {
 	const { slots } = useStepper()
-	const { state } = useStepperStep()
+	const { state, invalid } = useStepperStep()
 
 	const content =
-		children ?? (state === 'completed' && <Glyph icon={Check} className={slots.indicator.check} />)
+		children ??
+		(state === 'completed' && !invalid && <Glyph icon={Check} className={slots.indicator.check} />)
 
 	return (
 		<span data-slot="stepper-indicator" className={cn(slots.indicator.base, className)} {...props}>
@@ -36,6 +37,15 @@ export function StepperIndicator({ className, children, ...props }: StepperIndic
 				<ActiveIndicator className={slots.indicator.fill} style={{ borderRadius: '9999px' }} />
 			)}
 			{hasContent(content) && <span className={slots.indicator.glyph}>{content}</span>}
+			{invalid && (
+				<span
+					aria-hidden="true"
+					data-slot="stepper-invalid-mark"
+					className={slots.indicator.invalidMark}
+				>
+					!
+				</span>
+			)}
 		</span>
 	)
 }

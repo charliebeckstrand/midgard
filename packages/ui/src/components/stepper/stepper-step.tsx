@@ -23,6 +23,14 @@ export type StepperStepProps = Omit<ComponentProps<'li'>, 'value'> & {
 	 * @defaultValue false
 	 */
 	disabled?: boolean
+	/**
+	 * The step holds a problem that the user must fix, for example a field that failed validation. It is
+	 * independent of the state of the step: a completed, current or upcoming step can be invalid. The indicator
+	 * and the title show the error color, the indicator shows a "!", the step has `data-invalid`, and a screen
+	 * reader speaks "needs attention" after the state, so the problem does not rest on color alone (WCAG 1.4.1).
+	 * @defaultValue false
+	 */
+	invalid?: boolean
 	/** The class of the step: the `<button>` of a step that a press selects, else the `<li>`. */
 	className?: string
 }
@@ -103,7 +111,14 @@ function ensureIndicator(children: ReactNode): ReactNode {
  * splits children into the indicator and a content column. A vertical step
  * aligns the column with the indicator, and a horizontal step dissolves it.
  */
-export function StepperStep({ value, disabled, className, children, ...props }: StepperStepProps) {
+export function StepperStep({
+	value,
+	disabled,
+	invalid = false,
+	className,
+	children,
+	...props
+}: StepperStepProps) {
 	const {
 		value: currentValue,
 		onValueChange,
@@ -136,11 +151,14 @@ export function StepperStep({ value, disabled, className, children, ...props }: 
 		[children, slots.content],
 	)
 
-	const providerValue = useMemo(() => ({ value, state }), [value, state])
+	const providerValue = useMemo(() => ({ value, state, invalid }), [value, state, invalid])
 
 	const stateMessage = STATE_TEXT[state]
 
-	const stateText = stateMessage && intl.formatMessage(stateMessage)
+	const stateText = [stateMessage, invalid ? stepperMessages.needsAttention : undefined]
+		.filter((message) => message !== undefined)
+		.map((message) => intl.formatMessage(message))
+		.join(', ')
 
 	const inner = (
 		<StepperStepContext value={providerValue}>
@@ -161,6 +179,7 @@ export function StepperStep({ value, disabled, className, children, ...props }: 
 					data-slot="stepper-step"
 					data-state={state}
 					aria-current={state === 'current' ? 'step' : undefined}
+					data-invalid={dataAttr(invalid)}
 					aria-controls={triggerProps['aria-controls']}
 					disabled={isDisabled}
 					onClick={() => onValueChange(value)}
@@ -181,6 +200,7 @@ export function StepperStep({ value, disabled, className, children, ...props }: 
 			data-state={state}
 			aria-current={state === 'current' ? 'step' : undefined}
 			data-disabled={dataAttr(disabled)}
+			data-invalid={dataAttr(invalid)}
 			className={classes}
 		>
 			{inner}

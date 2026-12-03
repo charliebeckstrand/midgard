@@ -347,6 +347,42 @@
 		"defaultMessage": "Swatches",
 		"description": "The name of the group of preset colors."
 	},
+	"ui.columnPicker.count": {
+		"defaultMessage": "{total, number}",
+		"description": "The number of rows of a column, beside its heading, when there is no search."
+	},
+	"ui.columnPicker.deselectAll": {
+		"defaultMessage": "Deselect all",
+		"description": "The button that clears the selection of each enabled row that a column of a column picker shows."
+	},
+	"ui.columnPicker.empty": {
+		"defaultMessage": "No items",
+		"description": "The text of a column that has no rows."
+	},
+	"ui.columnPicker.filteredCount": {
+		"defaultMessage": "{visible, number} of {total, number}",
+		"description": "The number of rows that the search of a column finds, and the number of rows of the column, beside its heading."
+	},
+	"ui.columnPicker.noMatches": {
+		"defaultMessage": "No results",
+		"description": "The text of a column when its search finds no rows."
+	},
+	"ui.columnPicker.prompt": {
+		"defaultMessage": "Select a row in the previous column.",
+		"description": "The text of a column before the user opens a row in the column before it. The open row gives the rows of this column."
+	},
+	"ui.columnPicker.search": {
+		"defaultMessage": "Search {label}",
+		"description": "The accessible name of the search box of a column. {label} is the name of the level of the column, such as \"Companies\"."
+	},
+	"ui.columnPicker.searchPlaceholder": {
+		"defaultMessage": "Search",
+		"description": "The placeholder of the search box of a column of a column picker."
+	},
+	"ui.columnPicker.selectAll": {
+		"defaultMessage": "Select all",
+		"description": "The button that selects each enabled row that a column of a column picker shows."
+	},
 	"ui.combobox.create": {
 		"defaultMessage": "Create “{name}”",
 		"description": "The option at the end of a combobox list that creates a new item from the typed text. The name is the typed text."
@@ -2338,6 +2374,10 @@
 	"ui.stepper.label": {
 		"defaultMessage": "Steps",
 		"description": "The name of the row of the steps of a stepper, when no label names it."
+	},
+	"ui.stepper.needsAttention": {
+		"defaultMessage": "needs attention",
+		"description": "The problem of an invalid step, which the user must fix. A screen reader speaks it after the state of the step and a comma. Lowercase."
 	},
 	"ui.stepper.notStarted": {
 		"defaultMessage": "not started",
