@@ -18,8 +18,12 @@ on:
   # review, and a comment that starts with `@claude review` starts one.
   #
   # `pull_request_target` started also with a conflict (#4589). From
-  # 2026-12-02, GitHub blocks `pull_request_target` in a public repository, and
-  # each run ended with `startup_failure` and no job.
+  # 2026-12-02, GitHub blocks `pull_request_target` in a public repository
+  # (https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2),
+  # and each run ended with `startup_failure` and no job (run 47171164303).
+  #
+  # A `pull_request` run reads the workflow file of the pull request, so a
+  # pull request that changes this file changes its own review.
   pull_request:
     types: [opened]
   # zizmor flags `issue_comment` as a dangerous trigger: the run has the
@@ -106,8 +110,9 @@ jobs:
           persist-credentials: false
 
       # The action restores `.claude/`, `.mcp.json`, and `CLAUDE.md` from the
-      # base branch before Claude starts, so a pull request cannot change the
-      # hooks or the instructions of its own review.
+      # base branch before Claude starts, so a pull request that does not
+      # change this workflow cannot change the hooks or the instructions of its
+      # own review.
       #
       # `--strict-mcp-config` keeps the servers of `.mcp.json` out. The review
       # needs none of them, and each one downloads a package with npx before
