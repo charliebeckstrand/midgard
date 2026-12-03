@@ -56,6 +56,26 @@ describe('the focus of a virtualized ColumnPicker column (real browser)', () => 
 		expect(screen.getByRole('checkbox', { name: 'Row 1' })).toHaveFocus()
 	})
 
+	it('keeps the focused row mounted and focused when it drops below the window', async () => {
+		const user = setupUser()
+
+		const { scrollTo } = renderColumn()
+
+		act(() => screen.getByRole('checkbox', { name: 'Row 1' }).focus())
+
+		await user.keyboard('{End}')
+
+		const last = await screen.findByRole('checkbox', { name: 'Row 300' })
+
+		await waitFor(() => expect(last).toHaveFocus())
+
+		scrollTo(0)
+
+		await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Row 1' })).toBeInTheDocument())
+
+		expect(last).toHaveFocus()
+	})
+
 	it('keeps one Tab stop on the active row after it scrolls out of view', async () => {
 		const user = setupUser()
 

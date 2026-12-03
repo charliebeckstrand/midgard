@@ -337,13 +337,13 @@ export function ColumnPickerColumn<T>({
 
 				const gap = gaps[position] ?? 0
 
-				return gap > 0 ? (
+				// One element type at each key, so a row that gains a spacer does not
+				// mount again and keeps the focus.
+				return (
 					<Fragment key={getKey(node)}>
-						<div data-slot="column-picker-spacer" style={{ height: gap }} />
+						{gap > 0 && <div data-slot="column-picker-spacer" style={{ height: gap }} />}
 						{renderRow(node, index)}
 					</Fragment>
-				) : (
-					renderRow(node, index)
 				)
 			})
 		: visible.map(renderRow)

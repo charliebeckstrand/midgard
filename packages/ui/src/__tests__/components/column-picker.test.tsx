@@ -475,6 +475,48 @@ describe('ColumnPicker', () => {
 		).toBeGreaterThan(0)
 	})
 
+	it('does not take the focus back when the rows load after the focus left the picker', async () => {
+		const user = setupUser()
+
+		const props = {
+			'aria-label': 'Account access',
+			items: TREE,
+			levels: LEVELS,
+			getKey: (node: Node) => node.id,
+			getLabel: (node: Node) => node.label,
+			getState: (): ColumnPickerCheckState => 'unchecked',
+			onToggle: () => {},
+			onToggleMany: () => {},
+		}
+
+		const { rerender } = renderUI(
+			<>
+				<ColumnPicker<Node> {...props} getChildren={() => undefined} />
+				<input aria-label="Outside" />
+			</>,
+		)
+
+		await user.tab()
+		await user.tab()
+		await user.tab()
+		await user.tab()
+
+		await user.keyboard('{Enter}')
+
+		await user.click(screen.getByRole('textbox', { name: 'Outside' }))
+
+		rerender(
+			<>
+				<ColumnPicker<Node> {...props} getChildren={(node) => node.children} />
+				<input aria-label="Outside" />
+			</>,
+		)
+
+		expect(checkbox('East')).toBeInTheDocument()
+
+		expect(screen.getByRole('textbox', { name: 'Outside' })).toHaveFocus()
+	})
+
 	it('shows the empty state of a column with no rows', async () => {
 		const user = setupUser()
 

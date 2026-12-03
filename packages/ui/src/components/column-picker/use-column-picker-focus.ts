@@ -48,6 +48,9 @@ export function useColumnPickerFocus({
 }: ColumnPickerFocusOptions): (index: number) => void {
 	const pending = useRef<number | null>(null)
 
+	// The pending focus came from the request of the picker, not from a key press.
+	const requested = useRef(false)
+
 	const focusRow = (index: number): boolean => {
 		const input = listRef.current?.querySelector<HTMLInputElement>(
 			`${ROW_SELECTOR}[data-index="${index}"] input`,
@@ -60,6 +63,8 @@ export function useColumnPickerFocus({
 
 	const settle = () => {
 		pending.current = null
+
+		requested.current = false
 
 		if (wantsFocus) onFocusHandled()
 	}
@@ -86,7 +91,15 @@ export function useColumnPickerFocus({
 	// Runs after every commit: a request waits for rows to load, and a
 	// windowed-out row only mounts after the virtualizer has scrolled to it.
 	useEffect(() => {
-		if (wantsFocus && pending.current === null) pending.current = ACTIVE_ROW
+		// The picker drops its request when the focus leaves it, so rows that load
+		// later do not take the focus back.
+		if (!wantsFocus && requested.current) settle()
+
+		if (wantsFocus && pending.current === null) {
+			pending.current = ACTIVE_ROW
+
+			requested.current = true
+		}
 
 		if (pending.current === ACTIVE_ROW && !resolveActive()) return
 
@@ -94,6 +107,8 @@ export function useColumnPickerFocus({
 	})
 
 	return (index: number) => {
+		requested.current = false
+
 		if (focusRow(index)) {
 			pending.current = null
 
