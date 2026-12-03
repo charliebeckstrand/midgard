@@ -8,7 +8,9 @@
 	"minimumReleaseAge": "3 days",
 	"prConcurrentLimit": 5,
 	"lockFileMaintenance": {
+		"description": "pnpm applies the release age to a lock file refresh (`minimumReleaseAge` in pnpm-workspace.yaml), so Renovate does not apply it here. A refresh has no release timestamps, and Renovate holds an update with no timestamp. With the age, the `renovate/stability-days` check stayed pending, and the branch did not merge. Renovate then rebased it and ran CI again on each push to main.",
 		"enabled": true,
+		"minimumReleaseAge": null,
 		"automerge": true,
 		"platformAutomerge": false,
 		"schedule": ["before 6am on the first day of the month"]
