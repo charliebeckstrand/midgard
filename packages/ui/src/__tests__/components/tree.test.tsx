@@ -726,8 +726,8 @@ describe('TreeItem', () => {
 		expect(row.className).toContain('my-row')
 	})
 
-	// Only a row that acts on a click responds to the pointer. The render decides
-	// it, so the first paint is final.
+	// Only a row that acts on a click darkens on hover and shows the pointer. The
+	// render decides it, so the first paint is final.
 	it.each([
 		[
 			'a branch',

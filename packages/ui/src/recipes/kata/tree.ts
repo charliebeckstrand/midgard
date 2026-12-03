@@ -102,7 +102,8 @@ export const k = defineKata(
 							dan.text.body,
 						],
 						// A row that acts on a click darkens on hover and shows the pointer. A row
-						// that does nothing on a click gets no response from the pointer.
+						// that does nothing on a click does neither. A disabled row of that kind
+						// does nothing when enabled too, so it does not show `not-allowed`.
 						interactive: {
 							true: [fg.hover, ...cursor],
 							false: '',

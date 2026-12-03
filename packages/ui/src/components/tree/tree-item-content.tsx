@@ -40,7 +40,7 @@ type TreeItemContentProps = Pick<
 }
 
 /**
- * The interactive `role="treeitem"` row rendered by {@link TreeItem}: chevron,
+ * The `role="treeitem"` row rendered by {@link TreeItem}: chevron,
  * optional check box, optional `icon`, `label`, and `prefix`/`suffix` slots.
  * Toggles expansion on a branch row and the check on a checkable leaf row. On a
  * checkable row, `Space` and a click on the box toggle the check. `ArrowRight`
@@ -134,7 +134,8 @@ export function TreeItemContent({
 	}
 
 	// A row acts on a click when it toggles, checks, or reports the activation.
-	// Another row does nothing on a click, so the pointer gets no response from it.
+	// Another row does nothing on a click, so it does not darken on hover and does
+	// not show the pointer.
 	const interactive = hasChildren || checkable || onAction !== undefined
 
 	const slots = k({ current, interactive })

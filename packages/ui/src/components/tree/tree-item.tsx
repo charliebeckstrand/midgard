@@ -43,7 +43,10 @@ export type TreeItemProps = Omit<ComponentProps<'div'>, 'prefix' | 'defaultCheck
 	 * It fires for each kind of row, because the fact reported is the activation
 	 * rather than what follows it. A click on the check box and Space on a
 	 * checkable row toggle the check only, so neither fires. ArrowRight and
-	 * ArrowLeft open, close, or move focus, so neither fires.
+	 * ArrowLeft open, close, or move focus, so neither fires. A leaf row with
+	 * `onAction` darkens on hover and shows the pointer, and a leaf row with no
+	 * `onAction` and no check state does neither. A click handler on the root
+	 * does not count, because the root also holds the group of the item.
 	 */
 	onAction?: () => void
 	/**
