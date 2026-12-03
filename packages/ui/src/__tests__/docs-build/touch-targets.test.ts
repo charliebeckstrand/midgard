@@ -394,6 +394,17 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 		paths: ['/pdf-viewer'],
 		reason: 'A highlight of PdfViewer is 9 px tall, against the next highlight.',
 	},
+	// The docs.
+	{
+		finding: 'crowded collapse/collapse-trigger',
+		paths: ['/modules/grid/virtualization'],
+		reason: 'The show code button of an example is 36 px tall, against the example.',
+	},
+	{
+		finding: 'overlap collapse/collapse-trigger | table-cell/button',
+		paths: ['/modules/grid/virtualization'],
+		reason: 'The hit area of the show code button grows into the example.',
+	},
 ]
 
 /** The device of the read: a phone with a coarse pointer. */
