@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process'
+import { join } from 'node:path'
 import { transformSync, traverse, types } from '@babel/core'
 import reactCompiler, { type LoggerEvent, OPT_OUT_DIRECTIVES } from 'babel-plugin-react-compiler'
 import { describe, expect, inject, it } from 'vitest'
@@ -18,6 +20,10 @@ import { docsSites, srcDir, srcRelative } from '../helpers/walk-source'
 // The pass compiles each module and takes a long time, so it runs only in
 // the compiled run (vitest.compiler.config.ts), in a project of its own. Each
 // shard of the run compiles its part of the modules (`setup/shard.ts`).
+//
+// The pre-push gate runs this suite too, on the modules that the branch
+// changes (`changedModules`). The compiler reads one module at a time, so a
+// skip comes only from a change to the module that holds it.
 
 /** Each file with skips, and in it each skipped function with its cause. */
 type Skips = Record<string, Record<string, string>>
@@ -132,6 +138,32 @@ function moduleSkips(file: string, source: string): Record<string, string> {
 
 const shard = inject('shard')
 
+/** Runs git in the source folder, and gives each line of its output. */
+function gitLines(args: string[]): string[] {
+	return execFileSync('git', args, { cwd: srcDir, encoding: 'utf8' }).split('\n').filter(Boolean)
+}
+
+/**
+ * The files that the work tree changes since the commit in `SKIPS_BASE`, with
+ * the new files that git does not ignore, as `vitest --changed` finds them.
+ * `test:changed` gives the merge base with `origin/main`. With no commit, the
+ * result is `undefined`, and the suite compiles each module.
+ */
+function changedModules(): Set<string> | undefined {
+	const base = process.env.SKIPS_BASE
+
+	if (!base) return undefined
+
+	return new Set(
+		[
+			...gitLines(['diff', '--name-only', '--relative', '--diff-filter=d', base]),
+			...gitLines(['ls-files', '--others', '--exclude-standard']),
+		].map((file) => join(srcDir, file)),
+	)
+}
+
+const changed = changedModules()
+
 /**
  * The skips that the source gives now in the modules of the shard, with their
  * files in path order. The shards take the modules in turn, in path order, so
@@ -146,6 +178,8 @@ function shardSkips(): Skips {
 			if (!SOURCE.test(file)) return
 
 			if (!file.endsWith('.tsx') && !HOOK_CALL.test(source)) return
+
+			if (changed && !changed.has(file)) return
 
 			modules.push([file, source])
 		},
