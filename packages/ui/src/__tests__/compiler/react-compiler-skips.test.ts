@@ -1,10 +1,10 @@
-import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { transformSync, traverse, types } from '@babel/core'
 import reactCompiler, { type LoggerEvent, OPT_OUT_DIRECTIVES } from 'babel-plugin-react-compiler'
 import { describe, expect, inject, it } from 'vitest'
 import { walkSource } from '../../../scripts/source/walk'
-import { docsSites, srcDir, srcRelative } from '../helpers/walk-source'
+import { changedFiles } from '../helpers/changed-files'
+import { docsSites, srcDir, srcRelative, uiRoot, workspaceRoot } from '../helpers/walk-source'
 
 // The React Compiler skip gate. The compiler skips a function that it cannot
 // compile, or that breaks one of its rules. A skipped function runs as plain
@@ -138,28 +138,36 @@ function moduleSkips(file: string, source: string): Record<string, string> {
 
 const shard = inject('shard')
 
-/** Runs git in the source folder, and gives each line of its output. */
-function gitLines(args: string[]): string[] {
-	return execFileSync('git', args, { cwd: srcDir, encoding: 'utf8' }).split('\n').filter(Boolean)
-}
+/**
+ * The files that the gate reads besides the modules: the compiler, which the
+ * lock file and `package.json` pin, the configs of the compiled run, and this
+ * suite. A change to one of them can give a skip in a module that did not
+ * change.
+ */
+const GATE_FILES = new Set([
+	join(workspaceRoot, 'pnpm-lock.yaml'),
+	join(uiRoot, 'package.json'),
+	join(uiRoot, 'vitest.compiler.config.ts'),
+	join(uiRoot, 'vitest.compiler.preset.ts'),
+	import.meta.filename,
+])
 
 /**
- * The files that the work tree changes since the commit in `SKIPS_BASE`, with
- * the new files that git does not ignore, as `vitest --changed` finds them.
- * `test:changed` gives the merge base with `origin/main`. With no commit, the
- * result is `undefined`, and the suite compiles each module.
+ * The modules that the branch changes since the commit in `SKIPS_BASE`, which
+ * `test:changed` gives. The result is `undefined`, and the suite compiles each
+ * module, when there is no commit or when the branch changes a file of
+ * `GATE_FILES`.
  */
 function changedModules(): Set<string> | undefined {
 	const base = process.env.SKIPS_BASE
 
 	if (!base) return undefined
 
-	return new Set(
-		[
-			...gitLines(['diff', '--name-only', '--relative', '--diff-filter=d', base]),
-			...gitLines(['ls-files', '--others', '--exclude-standard']),
-		].map((file) => join(srcDir, file)),
-	)
+	const files = changedFiles(base, workspaceRoot)
+
+	if (files.some((file) => GATE_FILES.has(file))) return undefined
+
+	return new Set(files)
 }
 
 const changed = changedModules()
@@ -179,11 +187,10 @@ function shardSkips(): Skips {
 
 			if (!file.endsWith('.tsx') && !HOOK_CALL.test(source)) return
 
-			if (changed && !changed.has(file)) return
-
 			modules.push([file, source])
 		},
 		docsSites,
+		(file) => !changed || changed.has(file),
 	)
 
 	const skips: Skips = {}

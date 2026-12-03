@@ -74,8 +74,8 @@ export type ReplayInput = {
  *
  * When the run comes from a package script that runs one Vitest command, the
  * replay runs that script with the arguments that the caller added, as
- * `pnpm -F ui test:browser --shard=2/2`. Another run, such as the two
- * commands of `test:changed`, replays as a direct `pnpm exec vitest` with each
+ * `pnpm -F ui test:browser --shard=2/2`. Another run, such as each Vitest
+ * command of `test:changed`, replays as a direct `pnpm exec vitest` with each
  * argument and with the `LANG` of the run.
  *
  * In the browser suite, one page runs the files of an instance one after the
