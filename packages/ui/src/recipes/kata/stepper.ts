@@ -24,48 +24,64 @@ const { flex } = narabi
 const { border, focus, forced } = sen
 
 /**
- * The text of a horizontal step can be wider than its column, up to 12rem, centered on the indicator, so that a short
- * description stays on one line. The text sits below the rule, so the indicators and the rule do not move. Only from
- * a 64rem row: there, with 5 steps or fewer, the text of two adjacent steps cannot touch. A narrower row keeps the
- * text in the column. It applies to the title and the description.
+ * The text of a horizontal step can be wider than its column, centered on the indicator, so that a short description
+ * stays on one line. The text sits below the rule, so the indicators and the rule do not move. Only from a 64rem row,
+ * where each step is 8rem wide. There, the pitch of two indicators is the free width of the row over the count of
+ * gaps (`--stepper-count`). The text of the first step starts at the edge of the row, 4rem before its indicator. So
+ * the text is at most 12rem, and at most two thirds of 4rem plus the pitch: then the text of two adjacent steps
+ * cannot touch. A narrower row keeps the text in the column.
+ *
+ * The row writes the widths as custom properties for its orientation, and the title and the description read them
+ * (`textWidth`). The description is a static slot, so it cannot read the orientation of the stepper.
  */
-const wideText = [
-	'in-data-[orientation=horizontal]:w-max',
-	'in-data-[orientation=horizontal]:max-w-full',
-	'@5xl/stepper:in-data-[orientation=horizontal]:max-w-48',
-]
+const wideText = {
+	horizontal:
+		'[--stepper-text:max-content] [--stepper-text-max:100%] [--stepper-text-wide:min(12rem,(4rem+(100cqi-8rem)/max(var(--stepper-count,1)-1,1))*2/3)]',
+	vertical: '[--stepper-text:auto] [--stepper-text-max:none] [--stepper-text-wide:none]',
+}
+
+/** The width of the title and of the description of a step (`wideText`). */
+const textWidth =
+	'w-(--stepper-text,auto) max-w-(--stepper-text-max,none) @5xl/stepper:max-w-(--stepper-text-wide,none)'
 
 /**
  * The first and the last steps of a horizontal row meet its edges, so their text does not go past them. Auto margins
  * center text that fits the column. Text wider than the column goes to the cross start of the step, because an auto
  * margin with no free space is 0. That start is the outer edge of the first step. The last step wraps in reverse, so
- * its cross start is the inline end: the outer edge in each reading direction. The row has `data-orientation` itself,
- * or is in an element that has it, so each rule has both forms.
+ * its cross start is the inline end: the outer edge in each reading direction.
  *
  * The rules set custom properties on the `li` of the step, and the step and its text read them. A selector with a
  * `:first-child` or a `:last-child` before a descendant would make the browser restyle each descendant of the row
  * when a step is added or removed.
  */
-const edgeText = [
-	'data-[orientation=horizontal]:[&>li:is(:first-child,:last-child)]:[--stepper-edge:auto]',
-	'in-data-[orientation=horizontal]:[&>li:is(:first-child,:last-child)]:[--stepper-edge:auto]',
-	'data-[orientation=horizontal]:[&>li:last-child]:[--stepper-wrap:wrap-reverse]',
-	'in-data-[orientation=horizontal]:[&>li:last-child]:[--stepper-wrap:wrap-reverse]',
-]
+const edgeText = {
+	horizontal:
+		'[&>li:is(:first-child,:last-child)]:[--stepper-edge:auto] [&>li:last-child]:[--stepper-wrap:wrap-reverse]',
+	vertical:
+		'[&>li:is(:first-child,:last-child)]:[--stepper-edge:0px] [&>li:last-child]:[--stepper-wrap:nowrap]',
+}
 
 /** The edge margin of the text of a step (`edgeText`), 0 on a step that is not at an edge. */
 const edgeMargin = 'mx-[var(--stepper-edge,0)]'
 
 export const k = defineKata(
 	{
-		base: ['flex w-full items-start', dan.gap.scale.lg, ...edgeText],
+		base: ['flex w-full items-start', dan.gap.scale.lg],
 		responsive: {
 			orientation: {
 				// No inline padding: the first and the last step columns meet the edges of the row. A horizontal
 				// row is the container that the text of a step measures against, so it takes the width of its host
 				// and adds no width of its own. A vertical row is no container, so a host can fit its content.
-				horizontal: 'flex-row ps-0 pe-0 py-0 @container/stepper',
-				vertical: 'flex-col ps-0 pe-4 py-4 @container-normal/stepper',
+				horizontal: [
+					'flex-row ps-0 pe-0 py-0 @container/stepper',
+					edgeText.horizontal,
+					wideText.horizontal,
+				],
+				vertical: [
+					'flex-col ps-0 pe-4 py-4 @container-normal/stepper',
+					edgeText.vertical,
+					wideText.vertical,
+				],
 			},
 		},
 		slots: {
@@ -121,7 +137,7 @@ export const k = defineKata(
 					'font-semibold',
 					'leading-none',
 					...text.muted,
-					...wideText,
+					textWidth,
 					edgeMargin,
 					// An invalid step (`data-invalid`): the error color in each state. It has one more variant than each
 					// state class, so it wins by specificity.
@@ -255,11 +271,11 @@ export const k = defineKata(
 					],
 				},
 			},
-			description: [size.sm, ...text.muted, ...wideText, edgeMargin],
+			description: [size.sm, ...text.muted, textWidth, edgeMargin],
 			/**
 			 * The group of the step panels. The panels add nothing to the intrinsic
-			 * width of the stepper. A host that fits its content thus keeps one width
-			 * from step to step, and the text of a panel wraps at that width.
+			 * width of the stepper. A host that fits a vertical stepper thus keeps one
+			 * width from step to step, and the text of a panel wraps at that width.
 			 */
 			panels: 'contain-inline-size',
 		},

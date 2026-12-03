@@ -17,7 +17,9 @@ import { present, renderUI } from '../helpers'
 describe('the text of a horizontal Stepper (real browser)', () => {
 	const long = 'A description that is wider than its column'
 
-	function renderRow(width: string, dir: 'ltr' | 'rtl' = 'ltr', interactive = false) {
+	const STEPS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven']
+
+	function renderRow(width: string, dir: 'ltr' | 'rtl' = 'ltr', interactive = false, count = 3) {
 		const { container } = renderUI(
 			<div dir={dir} style={{ width }}>
 				<Stepper
@@ -25,8 +27,8 @@ describe('the text of a horizontal Stepper (real browser)', () => {
 					orientation="horizontal"
 					onValueChange={interactive ? () => {} : undefined}
 				>
-					{[0, 1, 2].map((index) => (
-						<Fragment key={index}>
+					{STEPS.slice(0, count).map((step, index) => (
+						<Fragment key={step}>
 							{index > 0 && <StepperSeparator />}
 							<StepperStep value={index}>
 								<StepperTitle>Step {index + 1}</StepperTitle>
@@ -88,6 +90,42 @@ describe('the text of a horizontal Stepper (real browser)', () => {
 			}
 		},
 	)
+
+	it('keeps the text of two adjacent steps apart on a wide row of many steps', () => {
+		const { descriptions } = renderRow('1100px', 'ltr', false, 7)
+
+		for (const [index, box] of descriptions.entries()) {
+			const next = descriptions[index + 1]
+
+			if (next) expect(box.right).toBeLessThanOrEqual(next.left)
+		}
+	})
+
+	it('keeps the text of a vertical row in its column inside a horizontal parent', () => {
+		const { container } = renderUI(
+			<div data-orientation="horizontal" style={{ width: '1200px' }}>
+				<Stepper value={0} orientation="vertical">
+					{[0, 1].map((index) => (
+						<StepperStep key={index} value={index}>
+							<StepperTitle>Step {index + 1}</StepperTitle>
+						</StepperStep>
+					))}
+				</Stepper>
+			</div>,
+		)
+
+		const titles = [...container.querySelectorAll('[data-slot="stepper-title"]')]
+
+		for (const title of titles) {
+			expect(getComputedStyle(title).marginInlineStart).toBe('0px')
+
+			expect(getComputedStyle(title).width).not.toBe(getComputedStyle(title).maxWidth)
+		}
+
+		const step = present(container.querySelector('[data-slot="stepper"] > li:last-child'), 'step')
+
+		expect(getComputedStyle(step).flexWrap).toBe('nowrap')
+	})
 
 	it('lets a vertical row give a host that fits its content a width', () => {
 		const { container } = renderUI(
