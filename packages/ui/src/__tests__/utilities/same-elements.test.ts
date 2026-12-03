@@ -119,6 +119,12 @@ describe('sameShallow', () => {
 		expect(sameShallow(Object.assign(Object.create(null), { a: 1 }), { a: 1 })).toBe(true)
 	})
 
+	it('matches NaN in a list item or a field', () => {
+		expect(sameShallow([Number.NaN], [Number.NaN])).toBe(true)
+
+		expect(sameShallow({ a: Number.NaN }, { a: Number.NaN })).toBe(true)
+	})
+
 	it('compares one level deep only', () => {
 		expect(sameShallow([{ id: 1 }], [{ id: 1 }])).toBe(false)
 

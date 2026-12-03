@@ -1863,7 +1863,7 @@ describe('useFormStatus', () => {
 
 		let renders = 0
 
-		const { result } = renderHook(
+		const { result, rerender } = renderHook(
 			() => {
 				renders++
 
@@ -1881,6 +1881,10 @@ describe('useFormStatus', () => {
 		})
 
 		expect(renders).toBe(before)
+
+		expect(result.current.step).toBe(first)
+
+		rerender()
 
 		expect(result.current.step).toBe(first)
 	})
@@ -1941,6 +1945,23 @@ describe('useFormSelector', () => {
 		})
 
 		expect(result.current.key).toEqual(['admin', 'sales'])
+	})
+
+	it('gives one reference for one state when the selection is nested', () => {
+		const wrapper = makeFormWrapper({ defaultValues: { from: 1, to: 2 } })
+
+		const { result, rerender } = renderHook(
+			() => useFormSelector((state) => ({ range: [state.values.from, state.values.to] })),
+			{ wrapper },
+		)
+
+		const first = result.current
+
+		expect(first).toEqual({ range: [1, 2] })
+
+		rerender()
+
+		expect(result.current).toEqual({ range: [1, 2] })
 	})
 
 	it('uses the equal function that the caller gives', () => {

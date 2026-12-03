@@ -11,6 +11,7 @@ function makeState(values: Record<string, unknown>): FormStateValue {
 		dirtyFields: {},
 		dirty: false,
 		valid: true,
+		touched: false,
 		submitting: false,
 		formError: null,
 	}

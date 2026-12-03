@@ -8,7 +8,7 @@ import { ControlSubmitLock, useControlLock } from '../control/context'
 import type { FormFieldTarget, FormFieldTargets } from './form-field-targets'
 import { hasFormIssues } from './form-issues'
 
-/** Snapshot of a form's reactive state: field values, per-field errors/touched/dirty maps, the derived `dirty`/`valid`/`submitting` flags, and the issue of the whole form. */
+/** Snapshot of a form's reactive state: field values, per-field errors/touched/dirty maps, the derived `dirty`/`valid`/`touched`/`submitting` flags, and the issue of the whole form. */
 export type FormStateValue = {
 	values: Record<string, unknown>
 	errors: Record<string, string[] | undefined>
@@ -17,6 +17,8 @@ export type FormStateValue = {
 	dirty: boolean
 	/** Whether no field has an issue. The issue of the whole form does not count. */
 	valid: boolean
+	/** Whether the reader touched a field. */
+	touched: boolean
 	submitting: boolean
 	/**
 	 * The issue of the whole form, which is about no one field, or `null`. A
@@ -354,7 +356,7 @@ function formStatus(state: FormStateValue): FormStatus {
 		submitting: state.submitting,
 		dirty: state.dirty,
 		valid: state.valid,
-		touched: Object.values(state.touchedFields).some(Boolean),
+		touched: state.touched,
 	}
 }
 
@@ -375,16 +377,19 @@ function groupStatus(state: FormStateValue, names: readonly string[]): FormStatu
  * @param select - Gives the selection from the whole {@link FormStateValue}:
  * the values, the issues, the touched and dirty maps, and the flags. It must
  * not write to the form.
- * @param equal - Tells if two selections are the same, so the caller does not
- * render again. It must hold for two selections from the same state. The
- * default compares one level deep: a list by its items, a plain object by its
- * fields, and each other value by `Object.is`.
+ * @param equal - Tells if a new selection is the same as the last one, so the
+ * caller keeps the last one and does not render again. The default compares
+ * one level deep, by `Object.is`: a list by its items, a plain object by its
+ * fields, and each other value by itself. A selection that holds a new nested
+ * object on each call renders on each change of the form, unless `equal`
+ * compares deeper.
  * @returns The selection, or undefined outside a `Form`.
  * @remarks Re-renders only when the selection changes by `equal`. A selector
  * that gives a new object or list on each call thus does not render the caller
  * on each keystroke. The selection that `equal` matches keeps its reference.
  * `select` and `equal` can change on each render: the hook reads the newest of
- * each. SSR-safe.
+ * each, and calls `select` again only for a new state or a new `select`.
+ * SSR-safe.
  * @see {@link useFormStatus} for the flags of the form or of a group of fields.
  * @see {@link useFormField} for one field.
  */
@@ -394,21 +399,29 @@ export function useFormSelector<S>(
 ): S | undefined {
 	const store = useFormStoreContext()
 
-	// Holds the last selection in a box, so a selection of `undefined` is cached too.
-	const cacheRef = useRef<{ selection: S } | null>(null)
+	// The last input and its selection. The same state and the same `select`
+	// give the cached selection with no new call, so each read of one snapshot
+	// gives the same reference, whatever `equal` tells.
+	const cacheRef = useRef<{
+		state: FormStateValue
+		select: (state: FormStateValue) => S
+		selection: S
+	} | null>(null)
 
 	const read = (state: FormStateValue | undefined): S | undefined => {
 		if (!state) return undefined
 
-		const next = select(state)
-
 		const prev = cacheRef.current
 
-		if (prev && equal(prev.selection, next)) return prev.selection
+		if (prev && prev.state === state && prev.select === select) return prev.selection
 
-		cacheRef.current = { selection: next }
+		const next = select(state)
 
-		return next
+		const selection = prev && equal(prev.selection, next) ? prev.selection : next
+
+		cacheRef.current = { state, select, selection }
+
+		return selection
 	}
 
 	return useSyncExternalStore(
