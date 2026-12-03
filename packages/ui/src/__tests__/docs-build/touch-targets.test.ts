@@ -510,7 +510,8 @@ function readTargets({ floor, sharedBorder }: { floor: number; sharedBorder: num
 		return null
 	}
 
-	// Whether a box shows in the box of the element that scrolls it.
+	// Whether a box, such as a hit area, shows in the box of the element that
+	// scrolls it.
 	const inView = (box: DOMRect, scroller: Element) => {
 		const view = scroller.getBoundingClientRect()
 
@@ -586,7 +587,8 @@ function readTargets({ floor, sharedBorder }: { floor: number; sharedBorder: num
 			element,
 			box: { left, top, right, bottom },
 			scroller,
-			hidden: scroller !== null && !inView(element.getBoundingClientRect(), scroller),
+			hidden:
+				scroller !== null && !inView(new DOMRect(left, top, right - left, bottom - top), scroller),
 			id: `${owner}/${name}`,
 			label: label.slice(0, 32),
 		}

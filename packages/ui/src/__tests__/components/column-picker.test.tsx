@@ -136,6 +136,35 @@ describe('ColumnPicker', () => {
 		])
 	})
 
+	// The check that skips a press on a checkbox reads only the cell of the
+	// checkbox, so a control slot around the picker does not stop the open.
+	it('opens a row when an ancestor of the picker is a control slot', async () => {
+		const user = setupUser()
+
+		const onPathChange = vi.fn()
+
+		renderUI(
+			<div data-slot="control">
+				<ColumnPicker<Node>
+					aria-label="Account access"
+					items={TREE}
+					levels={LEVELS}
+					getKey={(node) => node.id}
+					getLabel={(node) => node.label}
+					getChildren={(node) => node.children}
+					getState={() => 'unchecked'}
+					onToggle={() => {}}
+					onToggleMany={() => {}}
+					onPathChange={onPathChange}
+				/>
+			</div>,
+		)
+
+		await user.click(screen.getByRole('button', { name: 'Acme Foods' }))
+
+		expect(onPathChange).toHaveBeenLastCalledWith(['acme'])
+	})
+
 	it('replaces the deeper path when a different row is opened', async () => {
 		const user = setupUser()
 

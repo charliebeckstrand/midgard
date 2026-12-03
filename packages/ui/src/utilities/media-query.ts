@@ -32,7 +32,8 @@ export const NO_CURSOR_QUERY = '(any-hover: none)'
 
 /**
  * The media query that matches a coarse pointer, such as a finger. The
- * `pointer-coarse:` variant and the touch utilities of `core/touch` use it.
+ * `pointer-coarse:` variant and the touch utilities of `core/touch` write the
+ * same query in CSS, so a reader in JS agrees with them.
  *
  * @internal
  */

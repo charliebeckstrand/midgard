@@ -260,11 +260,15 @@ export function ColumnPickerColumn<T>({
 		}
 	}
 
-	// A press anywhere on a row but its checkbox opens the row (a leaf's label
+	// A press anywhere on a row but the cell of its checkbox opens the row (a leaf's label
 	// toggles its checkbox natively instead) and moves the column's focus to
 	// it, so the arrow keys carry on from where the pointer left off.
 	const handleClick = (event: MouseEvent<HTMLDivElement>) => {
-		if (event.target instanceof Element && event.target.closest('[data-slot="control"]')) return
+		if (
+			event.target instanceof Element &&
+			event.target.closest('[data-slot="column-picker-check"]')
+		)
+			return
 
 		const hit = findRow(event.target)
 
