@@ -551,6 +551,8 @@ export const space = {
 		toggle: 'pointer-coarse:[&>[data-slot=field]+[data-slot=field]]:density-mt-[3,4.5,6,7.5,9]',
 		/** The gap from the label of a group to its first field. */
 		label: '[&>[data-slot=label]+[data-slot=field]]:density-mt-[2,3,4,5,6]',
+		/** The gap between two cards of a separated RadioGroup, as `field` gives two fields. */
+		card: 'data-[variant=separated]:[&>[data-slot=radio-card]+[data-slot=radio-card]]:density-mt-[1,1.5,2,2.5,3]',
 	},
 	mark: {
 		/** The inline padding of an inline code mark and a key. */

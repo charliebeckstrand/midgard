@@ -3,15 +3,39 @@
  * border and a soft wash take the accent color. Keyboard focus on the radio
  * puts a ring on the whole card. Disabled, it dims and does not take the pointer.
  * The radio in it takes the slots of the Radio kata.
+ *
+ * The cards of a RadioGroup take the `variant` of the group, which the group
+ * writes as `data-variant`. An `outline` group joins its cards into one stack:
+ * two cards share a border, and only the outer corners are round. A
+ * `separated` group puts a gap between its cards.
  */
 import { mode } from '../../core/recipe'
-import { hannou, iro, ji, kasane, sen } from '../kiso'
+import { dan, hannou, iro, ji, kasane, sen } from '../kiso'
 
 const { cursor, disabled } = hannou
 const { on, text } = iro
 const { size } = ji
 const { rounded } = kasane
 const { border } = sen
+
+/**
+ * The look of the cards of a RadioGroup, by the `variant` that the group
+ * writes as `data-variant`. The classes are full literals, because the scanner
+ * of Tailwind reads only literals.
+ */
+const variant = {
+	outline: [
+		'group-data-[variant=outline]/radio-group:not-first:-mt-px',
+		'group-data-[variant=outline]/radio-group:not-first:rounded-t-none',
+		'group-data-[variant=outline]/radio-group:not-last:rounded-b-none',
+		// The checked card and the focused card draw their edge over the shared
+		// borders of the cards beside them.
+		'group-data-[variant=outline]/radio-group:has-checked:z-10',
+		'group-data-[variant=outline]/radio-group:has-focus-visible:z-20',
+	],
+	/** The group puts the gap between the cards (`dan.space.fieldset.card`). */
+	separated: [],
+}
 
 export const k = {
 	root: [
@@ -27,6 +51,7 @@ export const k = {
 			'dark:has-focus-visible:outline-blue-500',
 		),
 		disabled.host,
+		...Object.values(variant).flat(),
 	],
 	/** Moves the radio onto the first line of the title. */
 	control: 'mt-0.5 shrink-0',
@@ -37,4 +62,13 @@ export const k = {
 	 * rung of the page misses the text floor on it.
 	 */
 	description: [size.sm, ...on.wash.muted],
+	variant,
+	/**
+	 * The classes of a RadioGroup for its cards: the named group that the
+	 * variant classes of a card read, and the gap of a separated group.
+	 */
+	group: ['group/radio-group', dan.space.fieldset.card],
 } as const
+
+/** The look of the cards of a RadioGroup. */
+export type RadioCardVariant = keyof typeof variant

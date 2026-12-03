@@ -33,7 +33,8 @@ const joinIds = (...ids: (string | undefined)[]) => ids.filter(Boolean).join(' '
  * Like {@link Radio}, a native radio controlled by `checked`/`defaultChecked` and a shared `name`; it binds no Form
  * field. It resolves its id, its states, and its description from the RadioGroup and the Control as Radio does,
  * and a read-only card keeps its state. Group cards in a {@link RadioGroup} with one `name`: the browser then gives single selection and arrow-key
- * movement (an arrow key moves and selects, and Space selects the focused card). The title names the radio and the description
+ * movement (an arrow key moves and selects, and Space selects the focused card). The `variant` of the group
+ * joins the cards into one stack (`outline`) or puts a gap between them (`separated`). The title names the radio and the description
  * describes it, so neither the badges nor any other `children` join its accessible name. `disabled`, or an enclosing
  * disabled `Fieldset`, dims the card and refuses the pointer; put the reason in `children` so it shows on the card.
  * Renders `data-slot="radio-card"` with `data-disabled`. Style the checked card with `has-checked`.

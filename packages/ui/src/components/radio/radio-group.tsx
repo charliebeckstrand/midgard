@@ -2,7 +2,9 @@
 
 import { type ComponentProps, useMemo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
+import { cn } from '../../core/cn'
 import { ToggleGroup } from '../../primitives/toggle/toggle-group'
+import { k as card, type RadioCardVariant } from '../../recipes/kata/radio-card'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { RadioGroupContext } from './context'
@@ -38,6 +40,14 @@ export type RadioGroupProps = {
 	 * @defaultValue `false`, or `true` when the enclosing Control has the `error` severity.
 	 */
 	invalid?: boolean
+	/**
+	 * The look of the {@link RadioCard} children of the group. `outline` joins
+	 * the cards into one stack: two cards share a border, and only the outer
+	 * corners are round. `separated` puts a gap between the cards, and each card
+	 * has round corners. A {@link Radio} does not change.
+	 * @defaultValue 'outline'
+	 */
+	variant?: RadioCardVariant
 } & ComponentProps<'div'>
 
 /**
@@ -69,6 +79,8 @@ export function RadioGroup({
 	id,
 	readOnly,
 	invalid,
+	variant = 'outline',
+	className,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	...props
@@ -107,6 +119,8 @@ export function RadioGroup({
 		<RadioGroupContext value={group}>
 			<ToggleGroup
 				{...props}
+				className={cn(card.group, className)}
+				data-variant={variant}
 				id={resolvedId}
 				role="radiogroup"
 				aria-labelledby={resolvedLabelledBy}
