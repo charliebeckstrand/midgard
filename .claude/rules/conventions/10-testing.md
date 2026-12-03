@@ -21,6 +21,10 @@ paths:
 In each test tree, a test goes in the folder of the kind of its unit, such as `hooks/` or `modules/`.
 Its file name starts with the name of the unit or of its file.
 A helper goes in `helpers/`, and a setup file goes in `setup/`.
+A node test whose subject is source that it reads by path, and not by import, goes in `boundary/` with the `-boundary` suffix.
+Such a subject is a rule over the files of a folder, or a Tailwind plugin that `tailwind.css` loads.
+`vitest --changed` selects a test by its imports, so it cannot select such a test after a change to a file that the test reads.
+`test:changed` runs each test of the `boundary` project.
 
 10.2 Component tests render through the library's test renderer and query by `data-slot`.
 New components expose stable `data-slot` anchors and a filename-matched export.

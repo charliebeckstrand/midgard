@@ -131,7 +131,7 @@ A namespace directory that ships only a family of parts has no `<name>.tsx` main
 
 Enforced by boundary tests (`packages/ui/src/__tests__/boundary/`).
 Add a page under `src/docs/pages/components/<name>/` and a test that renders via `renderUI()` and asserts on `data-slot`.
-`page-coverage.test.ts` fails a component, a structure unit, a module, or a provider with no page.
+`page-coverage-boundary.test.ts` fails a component, a structure unit, a module, or a provider with no page.
 The smoke test (`page-smoke.tsx`) renders each page and each tab.
 It fails on a throw, a console error or warning, or an axe violation.
 It also fails on an id that two elements have, and on a state that shows no example.

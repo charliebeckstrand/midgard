@@ -229,7 +229,7 @@
  * The breakpoint classes of Box, Columns, ColumnsItem, Flex, and Split. Their units put the
  * prefix on a class of the shared scale (`ma`) at run time, so the scanner
  * does not find these classes in the source. Each line gives one axis for
- * each breakpoint. `responsive-variants.test.ts` makes sure that each class
+ * each breakpoint. `responsive-variants-boundary.test.ts` makes sure that each class
  * that a unit can make is in these lines.
  */
 @source inline('{sm,md,lg,xl,2xl}:density-{p,px,py,gap}-[0,0,0,0,0]');
@@ -248,7 +248,7 @@
 /*
  * The breakpoint classes of the responsive variant axes of the components.
  * `resolveVariant` in `src/utilities/responsive.ts` puts the prefix on each class
- * of a value at run time. `responsive-variants.test.ts` makes sure that each
+ * of a value at run time. `responsive-variants-boundary.test.ts` makes sure that each
  * class it can make is in these lines. DescriptionList `orientation` (`grid-cols-1` is a line above):
  */
 @source inline('{sm,md,lg,xl,2xl}:grid-cols-[min(50%,--spacing(56))_auto]');

@@ -216,7 +216,7 @@ export function mapResponsive<T, U>(value: Responsive<T>, fn: (value: T) => U): 
  * Each value of `table` must write the same CSS properties on the same
  * selectors, in the same layer. A larger breakpoint then replaces each
  * property of a smaller one, and no property of the smaller value stays in
- * force. `responsive-variants.test.ts` holds each table to this rule.
+ * force. `responsive-variants-boundary.test.ts` holds each table to this rule.
  *
  * Tailwind's scanner does not see a prefixed class, so each one must be in an
  * `@source inline(...)` line of `ui/tailwind.css`, as for {@link atBreakpoint}.

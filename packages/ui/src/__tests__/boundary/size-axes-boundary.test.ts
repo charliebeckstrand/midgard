@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect } from 'vitest'
-import { barrels } from '../../__tests__/helpers/public-barrels.ts'
-import { SIZE_AXES } from '../../__tests__/helpers/size-axes.ts'
 import { type DensityStep, densitySteps, isDensityStep } from '../../core/density/steps.ts'
-import type { ApiExtractor, PropApi } from '../plugin/api.ts'
-import { it } from './helpers/extractor.ts'
+import { it } from '../../docs/__tests__/helpers/extractor.ts'
+import type { ApiExtractor, PropApi } from '../../docs/plugin/api.ts'
+import { barrels } from '../helpers/public-barrels.ts'
+import { SIZE_AXES } from '../helpers/size-axes.ts'
 
 // The distinct-steps gate renders each step of each `size` axis in
 // `SIZE_AXES`. This test holds that list equal to the API data that the docs

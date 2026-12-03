@@ -16,7 +16,7 @@ import type { Plugin } from 'vite'
 // and the frequent general languages. A grammar that is large for one language
 // (C++, Ruby, PHP) stays out. A fence of a language that is not in the set
 // shows as plain text, which is the fallback of `CodeBlock` for each failed
-// highlight. `shiki-set.test.ts` makes sure that the set holds the language of
+// highlight. `shiki-set-boundary.test.ts` makes sure that the set holds the language of
 // each fence and each `CodeBlock` of the docs.
 //
 // The library does not change: `CodeBlock` in an app loads each grammar of

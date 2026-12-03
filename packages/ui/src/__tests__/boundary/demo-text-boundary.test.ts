@@ -3,13 +3,14 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseAst } from 'vite'
 import { describe, expect, it } from 'vitest'
-import { findDemoText, toDemoId, translateDemo } from '../plugin/demo-text.ts'
+import { findDemoText, toDemoId, translateDemo } from '../../docs/plugin/demo-text.ts'
+import { srcDir } from '../helpers/walk-source.ts'
 
 // The text of a demo is a literal of `pages/` that a reader sees. `pnpm intl`
 // writes a catalog entry for each text, and the docs plugin builds the copy of
 // each module in each language with the text of that language.
 
-const PAGES = path.resolve(import.meta.dirname, '..', 'pages')
+const PAGES = path.join(srcDir, 'docs', 'pages')
 
 const FILE = path.join(PAGES, 'components', 'button', 'demo.tsx')
 

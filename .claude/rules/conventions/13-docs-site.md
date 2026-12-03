@@ -184,7 +184,7 @@ A state example holds no Description that tells why the state is set.
 
 Components that share examples, such as Alert and Banner, list them in the same order.
 `demo-order-boundary.test.ts` holds the order, the frame, the one state of each Controlled example, and the one error field of each Validation example.
-`state-presence.test.ts` holds the presence of Controlled, Disabled, and Read-only, from the API data of the component of each playground.
+`state-presence-boundary.test.ts` holds the presence of Controlled, Disabled, and Read-only, from the API data of the component of each playground.
 Review holds the presence of Validation and of the other states.
 
 13.15 An example shows one case of one feature, at fixed props.
@@ -204,4 +204,4 @@ Review holds the other demo-only controls.
 Thus the reader can make it narrower than the column.
 A chart with `aspectRatio={false}` is exempt.
 A chart that a citation target draws in its `render` is also exempt.
-`chat-chart-frame.test.ts` holds the rule.
+`chat-chart-frame-boundary.test.ts` holds the rule.

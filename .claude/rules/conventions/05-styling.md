@@ -65,7 +65,7 @@ Each value of a table, and each compound rule that reads the axis, writes the sa
 A JS reader that must agree with the layout reads the prop with `useResponsiveValue`.
 Each class in `ui` is mobile-first, so do not write a viewport `max-*:` prefix.
 A container query, such as `@max-sm/name:`, stays legal.
-`responsive-variants.test.ts` and `mobile-first-boundary.test.ts` hold the rules.
+`responsive-variants-boundary.test.ts` and `mobile-first-boundary.test.ts` hold the rules.
 
 5.10 In `ui`, a part that shows a state or an edge only with a background or a box-shadow keeps a paint under forced colors.
 Kiso owns each ring, so a kata, a component, or a module writes no ring width with no gate.

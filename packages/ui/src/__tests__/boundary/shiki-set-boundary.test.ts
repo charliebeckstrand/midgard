@@ -4,7 +4,8 @@ import path from 'node:path'
 import { isSpecialLang } from 'shiki/core'
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_LANG, DEFAULT_THEME } from '../../components/code/code-shiki.ts'
-import { DOCS_THEMES, formatLanguages, formatThemes } from '../plugin/shiki-set.ts'
+import { DOCS_THEMES, formatLanguages, formatThemes } from '../../docs/plugin/shiki-set.ts'
+import { srcDir } from '../helpers/walk-source.ts'
 
 // The docs bundle a set of the grammars and the themes of Shiki
 // (`plugin/shiki-set.ts`). A fence or a `CodeBlock` of a language that is not
@@ -12,7 +13,7 @@ import { DOCS_THEMES, formatLanguages, formatThemes } from '../plugin/shiki-set.
 // it. These tests make sure that the set holds each language that the docs
 // name.
 
-const DOCS = path.resolve(import.meta.dirname, '..')
+const DOCS = path.join(srcDir, 'docs')
 
 /** The exports of the module source `code`. */
 function load(code: string): Promise<Record<string, unknown>> {

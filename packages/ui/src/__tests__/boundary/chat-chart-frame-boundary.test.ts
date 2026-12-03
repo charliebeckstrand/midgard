@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { srcDir } from '../helpers/walk-source.ts'
 
 // A chart keeps its aspect ratio, so it gets taller as it gets wider. In a chat
 // demo that fills the column, the chart can be taller than the screen. Each
@@ -13,7 +14,7 @@ import { describe, expect, it } from 'vitest'
 // is in the panel of the chat, a Dialog or a Drawer, and not in the column. The
 // panel sets its width, so the rule does not apply to it either.
 
-const CHAT_PAGES = path.resolve(import.meta.dirname, '..', 'pages', 'modules', 'chat')
+const CHAT_PAGES = path.join(srcDir, 'docs', 'pages', 'modules', 'chat')
 
 const read = (file: string) => readFileSync(path.join(CHAT_PAGES, file), 'utf8')
 

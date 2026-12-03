@@ -2,7 +2,7 @@ import type { DensityStep } from '../../core/density'
 
 // The `size` axes of the documented components: each component whose `size`
 // prop takes density steps, with the steps that the prop offers.
-// `src/docs/__tests__/size-axes.test.ts` holds this list equal to the API data
+// `src/__tests__/boundary/size-axes-boundary.test.ts` holds this list equal to the API data
 // of the docs plugin, so a new axis or a changed axis must come here. The
 // distinct-steps gate (`browser/geometry/size-steps.test.tsx`) renders each
 // step of each axis.
