@@ -131,8 +131,9 @@ function GridImpl<T>({ pagination, maxHeight, ...props }: GridProps<T>) {
  * around it.
  *
  * @remarks The root stamps `data-empty` while the body shows its `empty` slot
- * or its error slot in place of rows. A container with a fixed height can then
- * let an empty grid take only the height of its message. A loading grid shows
- * skeleton rows, so it does not stamp the attribute.
+ * or its error slot in place of data rows. A container with a fixed height can
+ * then let an empty grid take only its own height. The new-row slot of an
+ * editable grid can show next to the message. A loading grid shows skeleton
+ * rows, so it does not stamp the attribute.
  */
 export const Grid = memo(GridImpl) as typeof GridImpl

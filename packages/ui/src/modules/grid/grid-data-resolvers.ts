@@ -606,8 +606,8 @@ export function placeNewRow(
 }
 
 /**
- * Whether the body shows a message in place of rows: its `empty` slot, or its
- * error slot. The loading skeleton fills the body with rows, so a loading grid
+ * Whether the body shows a message in place of data rows: its `empty` slot, or
+ * its error slot. The new-row slot can show next to the message. The loading skeleton fills the body with rows, so a loading grid
  * is not empty. A manual grouped body shows each of its rows, headers included,
  * so a body of collapsed groups is not empty. The grid root stamps the value as
  * `data-empty`.
