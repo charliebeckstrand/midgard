@@ -401,20 +401,19 @@ describe('skeleton parity (real browser)', () => {
 		},
 	)
 
-	it.each([
-		['horizontal', 'sm'],
-		['horizontal', 'md'],
-		['horizontal', 'lg'],
-		['vertical', 'sm'],
-		['vertical', 'md'],
-		['vertical', 'lg'],
-	] as const)(
-		'DescriptionListSkeleton has the box of a %s description list at %s',
-		(orientation, size) => {
+	it.each(
+		(['separated', 'plain'] as const).flatMap((variant) =>
+			(['horizontal', 'vertical'] as const).flatMap((orientation) =>
+				(['sm', 'md', 'lg'] as const).map((size) => [variant, orientation, size] as const),
+			),
+		),
+	)(
+		'DescriptionListSkeleton has the box of a %s %s description list at %s',
+		(variant, orientation, size) => {
 			const real = box(
 				renderUI(
 					<Box density={size}>
-						<DescriptionList orientation={orientation}>
+						<DescriptionList variant={variant} orientation={orientation}>
 							<DescriptionTerm>Name</DescriptionTerm>
 							<DescriptionDetails>Wade Cooper</DescriptionDetails>
 							<DescriptionTerm>Email</DescriptionTerm>
@@ -431,7 +430,7 @@ describe('skeleton parity (real browser)', () => {
 				box(
 					renderUI(
 						<Box density={size}>
-							<DescriptionListSkeleton rows={3} orientation={orientation} />
+							<DescriptionListSkeleton rows={3} variant={variant} orientation={orientation} />
 						</Box>,
 					).container.firstElementChild,
 					'skeleton',

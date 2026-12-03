@@ -7761,7 +7761,7 @@
 	},
 	"docs.prop.variant": {
 		"defaultMessage": "Variant",
-		"description": "The label of a field of a playground in the docs. The field sets the prop variant of Accordion, Alert, Avatar, Badge, Banner, Button, Control, CreditCardInput, CurrencyInput, DateInput, HoldButton, IconButton, Input, List, MaskInput, NumberInput, PasswordInput, Placeholder, SearchInput, StatusDot, Swatch, Tabs, TagInput, Textarea, Timeline, Toolbar, Wysiwyg."
+		"description": "The label of a field of a playground in the docs. The field sets the prop variant of Accordion, Alert, Avatar, Badge, Banner, Button, Control, CreditCardInput, CurrencyInput, DateInput, DescriptionList, HoldButton, IconButton, Input, List, MaskInput, NumberInput, PasswordInput, Placeholder, SearchInput, StatusDot, Swatch, Tabs, TagInput, Textarea, Timeline, Toolbar, Wysiwyg."
 	},
 	"docs.prop.variant.bare": {
 		"defaultMessage": "Bare",
@@ -7785,7 +7785,7 @@
 	},
 	"docs.prop.variant.plain": {
 		"defaultMessage": "Plain",
-		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'plain' on Accordion, Alert, Badge, Banner, Button, HoldButton, IconButton, List, Toolbar."
+		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'plain' on Accordion, Alert, Badge, Banner, Button, DescriptionList, HoldButton, IconButton, List, Toolbar."
 	},
 	"docs.prop.variant.segment": {
 		"defaultMessage": "Segment",
@@ -7793,7 +7793,7 @@
 	},
 	"docs.prop.variant.separated": {
 		"defaultMessage": "Separated",
-		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'separated' on Accordion, List."
+		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'separated' on Accordion, DescriptionList, List."
 	},
 	"docs.prop.variant.soft": {
 		"defaultMessage": "Soft",
