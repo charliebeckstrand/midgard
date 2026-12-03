@@ -524,7 +524,7 @@ export const space = {
 		/**
 		 * The top padding of the details under their term in a vertical
 		 * description list, in `--ui-details-top`. A plain utility reads it, so a
-		 * breakpoint can replace it with the plain `pt-0` of a horizontal list.
+		 * breakpoint can replace it with the padding of a horizontal list.
 		 */
 		top: 'density-set-[0.5,0.75,1,1.25,1.5]/[--ui-details-top]',
 	},

@@ -34,10 +34,18 @@ function termColumn(terms: string[]) {
 		'dl',
 	)
 
-	const widths = [...list.querySelectorAll('dt')].map(
-		(term) =>
-			present(term.firstElementChild, 'the content of a term').getBoundingClientRect().width,
-	)
+	// The text, not the content box: the content box stretches to the column.
+	const widths = [...list.querySelectorAll('dt')].map((term) => {
+		const text = document.createTreeWalker(term, NodeFilter.SHOW_TEXT).nextNode()
+
+		if (!text) throw new Error('expected a text')
+
+		const range = document.createRange()
+
+		range.selectNodeContents(text)
+
+		return range.getBoundingClientRect().width
+	})
 
 	return {
 		column: present(list.querySelector('dt'), 'a term').getBoundingClientRect().width,

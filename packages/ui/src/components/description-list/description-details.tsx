@@ -15,7 +15,7 @@ export type DescriptionDetailsProps = ComponentProps<'dd'>
  */
 export function DescriptionDetails({ className, children, ...props }: DescriptionDetailsProps) {
 	return (
-		<dd data-slot="dl-details" className={cn(k().details, className)} {...props}>
+		<dd className={cn(k().details, className)} {...props} data-slot="dl-details">
 			<div className={k().content}>{children}</div>
 		</dd>
 	)

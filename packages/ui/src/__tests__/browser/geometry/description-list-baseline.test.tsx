@@ -33,33 +33,58 @@ function textBottom(el: Element) {
 }
 
 describe('DescriptionList baseline', () => {
-	it('aligns a term to a chip in its details and keeps the cells at the top of the row', () => {
+	it.each(['separated', 'plain'] as const)(
+		'aligns a term to a chip in the details of a %s list and keeps the cells at the top of the row',
+		(variant) => {
+			const list = getSlot(
+				renderUI(
+					<DescriptionList variant={variant} orientation="horizontal">
+						<DescriptionTerm>Name</DescriptionTerm>
+						<DescriptionDetails>Wade Cooper</DescriptionDetails>
+						<DescriptionTerm>Role</DescriptionTerm>
+						<DescriptionDetails>
+							<span data-testid="chip" className="inline-flex px-2 py-2">
+								Admin
+							</span>
+						</DescriptionDetails>
+					</DescriptionList>,
+				).container,
+				'dl',
+			)
+
+			const term = present(list.querySelectorAll('dt')[1], 'the second term')
+
+			const details = present(list.querySelectorAll('dd')[1], 'the second details')
+
+			const chip = present(details.querySelector('[data-testid=chip]'), 'the chip')
+
+			expect(term.getBoundingClientRect().top).toBe(details.getBoundingClientRect().top)
+
+			expect(textBottom(term)).toBeNear(textBottom(chip), PIXEL)
+
+			expect(getComputedStyle(term).borderTopWidth).toBe(getComputedStyle(details).borderTopWidth)
+		},
+	)
+
+	it('keeps the children of a raw details cell in one flow', () => {
 		const list = getSlot(
 			renderUI(
 				<DescriptionList orientation="horizontal">
-					<DescriptionTerm>Name</DescriptionTerm>
-					<DescriptionDetails>Wade Cooper</DescriptionDetails>
-					<DescriptionTerm>Role</DescriptionTerm>
-					<DescriptionDetails>
-						<span data-testid="chip" className="inline-flex px-2 py-2">
-							Admin
-						</span>
-					</DescriptionDetails>
+					<dt>Name</dt>
+					<dd>
+						Wade <strong>Cooper</strong>
+					</dd>
 				</DescriptionList>,
 			).container,
 			'dl',
 		)
 
-		const term = present(list.querySelectorAll('dt')[1], 'the second term')
+		const details = present(list.querySelector('dd'), 'the details')
 
-		const details = present(list.querySelectorAll('dd')[1], 'the second details')
+		const strong = present(details.querySelector('strong'), 'the strong text')
 
-		const chip = present(details.querySelector('[data-testid=chip]'), 'the chip')
-
-		expect(term.getBoundingClientRect().top).toBe(details.getBoundingClientRect().top)
-
-		expect(textBottom(term)).toBeNear(textBottom(chip), PIXEL)
-
-		expect(getComputedStyle(term).borderTopWidth).toBe(getComputedStyle(details).borderTopWidth)
+		expect(strong.getBoundingClientRect().left).toBeGreaterThan(
+			details.getBoundingClientRect().left,
+		)
 	})
 })

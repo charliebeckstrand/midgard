@@ -15,7 +15,7 @@ export type DescriptionTermProps = ComponentProps<'dt'>
  */
 export function DescriptionTerm({ className, children, ...props }: DescriptionTermProps) {
 	return (
-		<dt data-slot="dl-term" className={cn(k().term, className)} {...props}>
+		<dt className={cn(k().term, className)} {...props} data-slot="dl-term">
 			<div className={k().content}>{children}</div>
 		</dt>
 	)

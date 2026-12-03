@@ -16,8 +16,9 @@ const { border } = sen
  * direct-child selectors keep a nested `<DescriptionList>` inside a `dd`
  * independent.
  *
- * Each cell is a subgrid of its one row, and its content box aligns to the
- * first baseline of the row. The cells stretch to the row, so the divider on
+ * Each `DescriptionTerm` and `DescriptionDetails` cell is a subgrid of its
+ * one row, and its content box aligns to the first baseline of the row. A
+ * subgrid of one row holds one item, so a raw `dt` or `dd` stays a block. The cells stretch to the row, so the divider on
  * the top edge of a cell stays straight when a badge makes one cell taller.
  * A horizontal term column takes the width of its longest term, to at most
  * half the list or `--spacing(48)`.
@@ -29,16 +30,17 @@ const { border } = sen
  * `pt-4` above it at `md`. The cells take their divider color from the list.
  *
  * The text and the block padding take the step of the nearest density scope.
- * Under its term, the details have `pt-1` at `md`. The `pe-6` gutter of a
- * horizontal term keeps one size, because no stepped utility writes
- * `padding-inline-end`.
+ * Under its term, the details have `pt-1` at `md`. Only the last details of a
+ * term pad their bottom, so the details of one term stay together. The `pe-6`
+ * gutter of a horizontal term keeps one size at each density step.
  */
 const base = [
 	'grid',
 	dan.text.small,
 	'[&>dt]:col-start-1',
-	'[&>dt]:grid [&>dt]:grid-rows-subgrid [&>dd]:grid [&>dd]:grid-rows-subgrid',
-	'[&>dd]:pb-(--ui-pair-y)',
+	'[&>[data-slot=dl-term]]:grid [&>[data-slot=dl-term]]:grid-rows-subgrid',
+	'[&>[data-slot=dl-details]]:grid [&>[data-slot=dl-details]]:grid-rows-subgrid',
+	'[&>dd:not(:has(+dd))]:pb-(--ui-pair-y)',
 	'[&>dd+dt]:border-t-(length:--ui-pair-rule)',
 	'[&>dt]:[border-color:inherit] [&>dd]:[border-color:inherit]',
 	dan.space.detail.top,

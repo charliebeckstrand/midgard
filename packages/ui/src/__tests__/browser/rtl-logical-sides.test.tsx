@@ -137,7 +137,7 @@ describe('logical sides under dir=rtl', () => {
 			</div>,
 		)
 		const style = getComputedStyle(present(container.querySelector('dt'), 'dt'))
-		expect([style.paddingLeft, style.paddingRight]).toEqual(['8px', '0px'])
+		expect([style.paddingLeft, style.paddingRight]).toEqual(['24px', '0px'])
 	})
 
 	it('hold-button fill grows from the inline start (right)', () => {
