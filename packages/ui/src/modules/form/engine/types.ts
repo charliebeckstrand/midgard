@@ -63,7 +63,7 @@ export type FormAction<T> =
 	  }
 	| {
 			type: 'set-touched'
-			name: string
+			names: readonly string[]
 			validate: Validators<T> | undefined
 			validateOn: ValidateOn
 	  }

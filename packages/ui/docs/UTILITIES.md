@@ -265,6 +265,7 @@ The DOM order of the portals cannot tell.
 | `sameMembers` | Whether two sets hold the same members, in any order. |
 | `sameOptionalMembers` | Whether two sets that can be absent hold the same members. Two absent sets are the same, and an absent set differs from each set. |
 | `sameFields` | Whether two plain objects hold the same own fields, each the same by reference. A field set to `undefined` and a field that is absent differ. |
+| `sameShallow` | Whether two values are the same one level deep: lists by `sameElements`, plain objects by `sameFields`, and each other value by `Object.is`. |
 | `sameFieldElements` | Whether two lists hold plain objects with the same fields in the same order, each field the same by reference. A new list literal with the same entries matches. `undefined` matches only `undefined`. |
 | `keyByOccurrence` | Pairs each string with a React-key-safe id that is unique for any input, keying repeats by occurrence index. |
 | `rangeKeys` | Builds `count` stable `${prefix}-${index}` keys for fixed-length placeholder loops (skeletons). |

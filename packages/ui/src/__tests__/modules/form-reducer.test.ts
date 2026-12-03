@@ -345,7 +345,7 @@ describe('formReducer', () => {
 
 			const next = formReducer(prior, {
 				type: 'set-touched',
-				name: 'name',
+				names: ['name'],
 				validate: validators,
 				validateOn: 'touched',
 			})
@@ -356,7 +356,7 @@ describe('formReducer', () => {
 		it('marks the field touched and validates only that field', () => {
 			const next = formReducer(initialState(), {
 				type: 'set-touched',
-				name: 'name',
+				names: ['name'],
 				validate: validators,
 				validateOn: 'touched',
 			})
@@ -379,7 +379,7 @@ describe('formReducer', () => {
 
 			const next = formReducer(prior, {
 				type: 'set-touched',
-				name: 'name',
+				names: ['name'],
 				validate: validators,
 				validateOn: 'submit',
 			})
@@ -387,6 +387,28 @@ describe('formReducer', () => {
 			expect(next.touched).toEqual({ name: true })
 
 			expect(next.errors).toBe(prior.errors)
+		})
+
+		it('marks each named field touched and validates only the fields that it marks', () => {
+			const prior: FormState<Values> = {
+				values: { name: '', age: 0 },
+				defaults: { name: '', age: 0 },
+				errors: { name: ['server'] },
+				touched: { name: true },
+				external: { name: true },
+				formError: null,
+			}
+
+			const next = formReducer(prior, {
+				type: 'set-touched',
+				names: ['name', 'age'],
+				validate: validators,
+				validateOn: 'touched',
+			})
+
+			expect(next.touched).toEqual({ name: true, age: true })
+
+			expect(next.errors).toStrictEqual({ name: ['server'], age: ['too young'] })
 		})
 	})
 

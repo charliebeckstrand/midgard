@@ -144,8 +144,13 @@ export function useFormReducer<T extends Record<string, unknown>>({
 	)
 
 	const setTouched = useCallback(
-		(name: string) => {
-			dispatch({ type: 'set-touched', name, validate: validateRef.current, validateOn })
+		(names: string | readonly string[]) => {
+			dispatch({
+				type: 'set-touched',
+				names: typeof names === 'string' ? [names] : names,
+				validate: validateRef.current,
+				validateOn,
+			})
 		},
 		[validateOn],
 	)

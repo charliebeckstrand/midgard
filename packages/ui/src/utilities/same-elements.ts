@@ -72,3 +72,25 @@ export function sameFieldElements<T extends object>(
 
 	return a.every((item, index) => sameFields(item, b[index]))
 }
+
+/**
+ * Whether two values are the same one level deep. Two lists compare by
+ * {@link sameElements}, and two plain objects compare by {@link sameFields}.
+ * Each other value compares by `Object.is`, so two dates or two maps match
+ * only when they are the same object.
+ */
+export function sameShallow(a: unknown, b: unknown): boolean {
+	if (Object.is(a, b)) return true
+
+	if (Array.isArray(a) && Array.isArray(b)) return sameElements(a, b)
+
+	return isPlainObject(a) && isPlainObject(b) && sameFields(a, b)
+}
+
+function isPlainObject(value: unknown): value is object {
+	if (typeof value !== 'object' || value === null) return false
+
+	const prototype = Object.getPrototypeOf(value)
+
+	return prototype === Object.prototype || prototype === null
+}
