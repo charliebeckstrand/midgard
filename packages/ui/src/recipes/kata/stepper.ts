@@ -40,18 +40,21 @@ const wideText = [
  * center text that fits the column. Text wider than the column goes to the cross start of the step, because an auto
  * margin with no free space is 0. That start is the outer edge of the first step. The last step wraps in reverse, so
  * its cross start is the inline end: the outer edge in each reading direction. The row has `data-orientation` itself,
- * or is in an element that has it, so each rule has both forms. The step is the `li`, or the button in it.
+ * or is in an element that has it, so each rule has both forms.
+ *
+ * The rules set custom properties on the `li` of the step, and the step and its text read them. A selector with a
+ * `:first-child` or a `:last-child` before a descendant would make the browser restyle each descendant of the row
+ * when a step is added or removed.
  */
 const edgeText = [
-	'data-[orientation=horizontal]:[&>li:first-child_[data-slot=stepper-content]>*]:mx-auto',
-	'in-data-[orientation=horizontal]:[&>li:first-child_[data-slot=stepper-content]>*]:mx-auto',
-	'data-[orientation=horizontal]:[&>li:last-child_[data-slot=stepper-content]>*]:mx-auto',
-	'in-data-[orientation=horizontal]:[&>li:last-child_[data-slot=stepper-content]>*]:mx-auto',
-	'data-[orientation=horizontal]:[&>li:last-child]:flex-wrap-reverse',
-	'in-data-[orientation=horizontal]:[&>li:last-child]:flex-wrap-reverse',
-	'data-[orientation=horizontal]:[&>li:last-child>button]:flex-wrap-reverse',
-	'in-data-[orientation=horizontal]:[&>li:last-child>button]:flex-wrap-reverse',
+	'data-[orientation=horizontal]:[&>li:is(:first-child,:last-child)]:[--stepper-edge:auto]',
+	'in-data-[orientation=horizontal]:[&>li:is(:first-child,:last-child)]:[--stepper-edge:auto]',
+	'data-[orientation=horizontal]:[&>li:last-child]:[--stepper-wrap:wrap-reverse]',
+	'in-data-[orientation=horizontal]:[&>li:last-child]:[--stepper-wrap:wrap-reverse]',
 ]
+
+/** The edge margin of the text of a step (`edgeText`), 0 on a step that is not at an edge. */
+const edgeMargin = 'mx-[var(--stepper-edge,0)]'
 
 export const k = defineKata(
 	{
@@ -76,6 +79,8 @@ export const k = defineKata(
 				base: [
 					flex.row,
 					'group relative first:pt-0',
+					// The last step of a horizontal row wraps in reverse (`edgeText`).
+					'[flex-wrap:var(--stepper-wrap,nowrap)]',
 					'outline-none',
 					...disabled.base,
 					...cursor,
@@ -117,6 +122,7 @@ export const k = defineKata(
 					'leading-none',
 					...text.muted,
 					...wideText,
+					edgeMargin,
 					// An invalid step (`data-invalid`): the error color in each state. It has one more variant than each
 					// state class, so it wins by specificity.
 					...mode(
@@ -249,7 +255,7 @@ export const k = defineKata(
 					],
 				},
 			},
-			description: [size.sm, ...text.muted, ...wideText],
+			description: [size.sm, ...text.muted, ...wideText, edgeMargin],
 			/**
 			 * The group of the step panels. The panels add nothing to the intrinsic
 			 * width of the stepper. A host that fits its content thus keeps one width

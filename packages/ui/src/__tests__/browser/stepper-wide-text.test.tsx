@@ -17,10 +17,14 @@ import { present, renderUI } from '../helpers'
 describe('the text of a horizontal Stepper (real browser)', () => {
 	const long = 'A description that is wider than its column'
 
-	function renderRow(width: string, dir: 'ltr' | 'rtl' = 'ltr') {
+	function renderRow(width: string, dir: 'ltr' | 'rtl' = 'ltr', interactive = false) {
 		const { container } = renderUI(
 			<div dir={dir} style={{ width }}>
-				<Stepper value={0} orientation="horizontal">
+				<Stepper
+					value={0}
+					orientation="horizontal"
+					onValueChange={interactive ? () => {} : undefined}
+				>
 					{[0, 1, 2].map((index) => (
 						<Fragment key={index}>
 							{index > 0 && <StepperSeparator />}
@@ -67,10 +71,15 @@ describe('the text of a horizontal Stepper (real browser)', () => {
 		expect(descriptions[1]?.width).toBeLessThanOrEqual(128)
 	})
 
-	it.each(['ltr', 'rtl'] as const)(
-		'keeps the text of the edge steps inside the row (%s)',
-		(dir) => {
-			const { host, descriptions } = renderRow('1200px', dir)
+	it.each([
+		['ltr', false],
+		['rtl', false],
+		['ltr', true],
+		['rtl', true],
+	] as const)(
+		'keeps the text of the edge steps inside the row (%s, buttons: %s)',
+		(dir, interactive) => {
+			const { host, descriptions } = renderRow('1200px', dir, interactive)
 
 			for (const box of descriptions) {
 				expect(box.left).toBeGreaterThanOrEqual(host.left - 0.5)
@@ -79,6 +88,7 @@ describe('the text of a horizontal Stepper (real browser)', () => {
 			}
 		},
 	)
+
 	it('lets a vertical row give a host that fits its content a width', () => {
 		const { container } = renderUI(
 			<div style={{ width: 'max-content' }}>
