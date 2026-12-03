@@ -605,6 +605,28 @@ export function placeNewRow(
 	return loading || showingError ? null : position
 }
 
+/**
+ * Whether the body shows a message in place of data rows: its `empty` slot, or
+ * its error slot. The new-row slot can show next to the message. The loading skeleton fills the body with rows, so a loading grid
+ * is not empty. A manual grouped body shows each of its rows, headers included,
+ * so a body of collapsed groups is not empty. The grid root stamps the value as
+ * `data-empty`.
+ *
+ * @internal
+ */
+export function bodyEmpty(args: {
+	loading: boolean
+	/** Whether the error slot has pre-empted the body. */
+	showingError: boolean
+	renderRows: readonly unknown[]
+	/** The rows of a manual grouped body, or `null` without manual grouping. */
+	manualRows: readonly unknown[] | null
+}): boolean {
+	const rows = args.manualRows ?? args.renderRows
+
+	return !args.loading && (args.showingError || rows.length === 0)
+}
+
 /** The new-row slot's node when it renders at `where`, else `null`. @internal */
 export function slotAt(
 	place: GridNewRowPosition,
