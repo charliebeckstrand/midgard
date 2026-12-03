@@ -86,7 +86,9 @@ export type FormProps<T extends Record<string, unknown>> = {
  * the `validateOn` trigger, and locks its parts while a submit runs. It renders
  * a `<form>` with `display: contents`, so it adds no box to the layout. A field
  * reads and changes the state through the context hooks ({@link useFormField},
- * {@link useFormStatus}, {@link useFormActions}), not through props.
+ * {@link useFormStatus}, {@link useFormSelector}, {@link useFormActions}), not
+ * through props. A part that reads the whole form, such as the marks of a tab
+ * list or a Save button, goes inside the form and reads these hooks.
  *
  * @remarks
  * The form holds its own values from `defaultValues`. To control it, give a

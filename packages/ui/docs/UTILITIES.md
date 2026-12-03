@@ -259,12 +259,14 @@ The DOM order of the portals cannot tell.
 | `moveItem` | Returns a copy of `items` with the item at `from` moved to index `to`. No mutation. |
 | `toggleListItem` | Returns a copy of `list` with `item` toggled: removed if present, else added at the end. No mutation. |
 | `isRecord` | Whether a value is a plain object, which JSON gives for `{}`. A parse of untrusted JSON reads it before it reads a key. Import it from `utilities/is-record`. |
+| `isPlainObject` | Whether a value is a plain object, with the prototype `Object.prototype` or `null`. A list, a date, and a class instance are not. Import it from `utilities/is-record`. |
 | `resolveOption` | Reads a feature prop of the form `boolean \| <Owner><Feature>Options` (CONVENTIONS §4.9): the merged options, or `null` when the feature is off. Import it from `utilities/resolve-option`. |
 | `isThenable` | Whether a value is a promise, by the thenable rule of Promises/A+: an object or a function with a `then` method. React reads a promise by the same rule. Import it from `utilities/is-thenable`. |
 | `sameElements` | Whether two lists hold the same items in the same order, by reference. `undefined` matches only `undefined`. |
 | `sameMembers` | Whether two sets hold the same members, in any order. |
 | `sameOptionalMembers` | Whether two sets that can be absent hold the same members. Two absent sets are the same, and an absent set differs from each set. |
 | `sameFields` | Whether two plain objects hold the same own fields, each the same by reference. A field set to `undefined` and a field that is absent differ. |
+| `sameShallow` | Whether two values are the same one level deep, by `Object.is`. It compares the items of two lists and the own fields of two plain objects. |
 | `sameFieldElements` | Whether two lists hold plain objects with the same fields in the same order, each field the same by reference. A new list literal with the same entries matches. `undefined` matches only `undefined`. |
 | `keyByOccurrence` | Pairs each string with a React-key-safe id that is unique for any input, keying repeats by occurrence index. |
 | `rangeKeys` | Builds `count` stable `${prefix}-${index}` keys for fixed-length placeholder loops (skeletons). |

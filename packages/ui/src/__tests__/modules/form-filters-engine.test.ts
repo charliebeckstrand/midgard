@@ -82,6 +82,7 @@ describe('filtersFormState', () => {
 			dirtyFields: {},
 			dirty: false,
 			valid: true,
+			touched: false,
 			submitting: false,
 			formError: null,
 		})
