@@ -5,11 +5,11 @@ import { focusFromInput } from '../../primitives/focus/focus-from-input'
 
 /** Options for {@link useColumnPickerFocus}. @internal */
 type ColumnPickerFocusOptions = {
-	/** The column's scrolling list, holding the rows. */
+	/** The list of the column that scrolls and holds the rows. */
 	listRef: RefObject<HTMLDivElement | null>
 	/** The column's search box: focus lands here when the column has no rows. */
 	searchRef: RefObject<HTMLInputElement | null>
-	/** The row holding the column's Tab stop, or -1 when there are no rows. */
+	/** The row that has the Tab stop of the column, or -1 when there are no rows. */
 	activeIndex: number
 	/** The rows are still loading. */
 	loading: boolean
@@ -69,7 +69,7 @@ export function useColumnPickerFocus({
 		if (wantsFocus) onFocusHandled()
 	}
 
-	/** Turns a pending "active row" into its index; false while there is nothing to focus yet. */
+	/** Changes a pending "active row" into its index; false while there is nothing to focus yet. */
 	const resolveActive = (): boolean => {
 		if (loading) return false
 

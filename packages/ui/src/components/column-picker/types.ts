@@ -64,7 +64,7 @@ export type ColumnPickerLevel<T> = {
  * Selection is fully controlled: the picker never decides what a check means.
  * It asks `getState` / `isDisabled` per row and reports clicks through
  * `onToggle` / `onToggleMany`. {@link createCascadeSelection} implements the
- * common "selecting a parent covers its descendants" model, if it fits.
+ * common "a selected parent covers its descendants" model, if it fits.
  *
  * @typeParam T - Node type. Keys from `getKey` must be unique across the whole tree.
  */
@@ -152,7 +152,7 @@ export type CascadeSelectionOptions<T> = {
 }
 
 /**
- * The read and write side of a "selecting a parent covers its descendants"
+ * The read and write side of an "a selected parent covers its descendants"
  * selection, bound to one selected-key set. Writes return a new set and never
  * mutate the one the selection was built from.
  *

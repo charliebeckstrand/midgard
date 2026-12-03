@@ -4,7 +4,7 @@ import { type RefObject, useEffect, useRef } from 'react'
 
 /** Options for {@link useColumnPickerInitialScroll}. @internal */
 type ColumnPickerInitialScrollOptions = {
-	/** The column's scrolling list, holding the rows. */
+	/** The list of the column that scrolls and holds the rows. */
 	listRef: RefObject<HTMLDivElement | null>
 	/** The rows have loaded. */
 	loaded: boolean

@@ -27,7 +27,7 @@ type ColumnPickerListProps = {
 	/** Renders this message instead of `children` (prompt, empty, no matches). */
 	message: ReactNode
 	rowHeight: number
-	/** Virtualized spacer heights standing in for the rows outside the window. */
+	/** The heights of the virtual spacers that take the place of the rows outside the window. */
 	topSpacer: number
 	bottomSpacer: number
 	onKeyDown: KeyboardEventHandler<HTMLDivElement>
@@ -41,9 +41,9 @@ type ColumnPickerListProps = {
 const SKELETON_ROWS = 6
 
 /**
- * A {@link ColumnPicker} column's scrolling list: a `role="group"` named by
- * the column heading, holding the rows (between virtualization spacers), the
- * loading skeleton, or a message. It is also the virtualizer's scroll element
+ * A {@link ColumnPicker} column's list that scrolls: a `role="group"` named by
+ * the column heading, that holds the rows (between virtualization spacers), the
+ * skeleton while it loads, or a message. It is also the virtualizer's scroll element
  * and the target of the column's delegated key, click and focus handlers.
  *
  * @internal

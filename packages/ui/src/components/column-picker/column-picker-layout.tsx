@@ -7,7 +7,7 @@ export type ColumnPickerLayoutProps = ComponentProps<'div'>
 
 /**
  * Sets a {@link ColumnPicker} beside a summary panel: the picker takes the
- * remaining width and the panel a fixed 18rem track, both stretched to the
+ * width that remains and the panel a fixed 18rem track, both stretched to the
  * height of the layout (`lg:h-150`; override with `className`). Below `lg` the
  * two stack, each with a maximum height.
  *

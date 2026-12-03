@@ -12,10 +12,10 @@ export function matchesLabel(label: string, query: string): boolean {
 }
 
 /**
- * Build the "selecting a parent covers its descendants" model over a tree and
+ * Build the "a selected parent covers its descendants" model over a tree and
  * a set of selected keys. It is the selection rule that an access picker
  * usually wants, offered for {@link ColumnPicker}'s `getState` / `isDisabled` / `onToggle` /
- * `onToggleMany` without the picker hard-coding it.
+ * `onToggleMany`, so the picker does not hard-code it.
  *
  * Only explicitly selected keys are stored. A node is `checked` when it or an
  * ancestor is selected, `indeterminate` when any loaded descendant is, and
@@ -112,7 +112,7 @@ export function createCascadeSelection<T>(
 	const apply = (next: Set<string>, node: T, checked: boolean) => {
 		const key = getKey(node)
 
-		// Against the set being built, so a batch holding a parent and its child gives the same answer in either order.
+		// Against the set that this call builds, so a batch with a parent and its child gives the same answer in either order.
 		if (coveredKey(key, next)) return
 
 		dropDescendants(next, nodeByKey.get(key) ?? node)
@@ -196,7 +196,7 @@ type ResolveColumnsInput<T> = {
 }
 
 /**
- * Walk the viewed `path` down the levels, resolving what each column lists. A
+ * Walk the viewed `path` down the levels, and resolve what each column lists. A
  * key that no longer resolves (its row gone from the data, or not loaded yet)
  * ends the walk: every column after it waits for a parent.
  *

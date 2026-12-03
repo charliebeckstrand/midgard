@@ -19,10 +19,10 @@ import type { ColumnPickerProps, ColumnPickerShared } from './types'
 const EMPTY_PATH: readonly string[] = []
 
 /**
- * Cascading (Miller-column) multi-select over a tree of fixed depth: one
+ * A multi-select in cascade (Miller columns) over a tree of fixed depth: one
  * column per level, side by side. The first column lists `items`; each next
  * column lists the children of the row opened in the column before it.
- * Pressing a row's label opens it; its checkbox selects it.
+ * A press on the label of a row opens it; its checkbox selects it.
  *
  * Every column has a heading and count, its own search, Select all / Deselect
  * all over its filtered rows, an optional per-level slot above its list, and
@@ -30,8 +30,8 @@ const EMPTY_PATH: readonly string[] = []
  * virtualized, so a level can hold thousands of rows.
  *
  * Selection is controlled and domain-agnostic: the picker renders whatever
- * `getState` / `isDisabled` report and calls `onToggle` / `onToggleMany`,
- * leaving inheritance rules to the consumer. {@link createCascadeSelection}
+ * `getState` / `isDisabled` report and calls `onToggle` / `onToggleMany`.
+ * The consumer owns the rules of inheritance. {@link createCascadeSelection}
  * supplies the common "a selected parent covers its descendants" model.
  *
  * Keyboard: each column is one Tab stop on its active row's checkbox.
@@ -43,7 +43,7 @@ const EMPTY_PATH: readonly string[] = []
  * label. A click on the open row closes it and the columns after it.
  *
  * When the picker itself is narrower than `minColumnWidth` per level, one
- * column shows at a time: opening a row moves to the next column, and a back
+ * column shows at a time: a row that opens moves the view to the next column, and a back
  * button returns. A click on the open row opens it again.
  *
  * @remarks Every row renders at exactly `rowHeight` (the virtualizer assumes
@@ -163,7 +163,7 @@ export function ColumnPicker<T>({
 		// Both layouts track the column to show, so a picker that becomes narrow shows the column of the work.
 		setNarrowLevel(level + 1)
 
-		// Narrow: the column holding focus unmounts, so focus follows into the next. A pointer open in the wide
+		// Narrow: the column that has the focus unmounts, so focus follows into the next. A pointer open in the wide
 		// layout cancels a request that an earlier key press left open.
 		setFocusLevel(focusNext || !wide ? level + 1 : null)
 	}

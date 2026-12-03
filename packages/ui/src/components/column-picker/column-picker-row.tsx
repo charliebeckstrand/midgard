@@ -44,7 +44,7 @@ const keepFocus = (event: MouseEvent) => event.preventDefault()
 /**
  * One checkable row of a {@link ColumnPicker} column: a {@link Checkbox} (the
  * row's focus target), its label, optional meta, and a chevron when the row
- * opens into the next column. An openable row's label is a button announcing
+ * opens into the next column. An openable row's label is a button with
  * `aria-expanded`; a leaf row's label is the checkbox's `<label>`. The label
  * stretches over the whole row except the checkbox, so a click on the padding,
  * the meta or the chevron goes to the label.
