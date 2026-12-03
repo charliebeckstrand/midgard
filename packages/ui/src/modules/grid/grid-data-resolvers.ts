@@ -614,7 +614,7 @@ export function placeNewRow(
  *
  * @internal
  */
-export function isBodyEmpty(args: {
+export function bodyEmpty(args: {
 	loading: boolean
 	/** Whether the error slot has pre-empted the body. */
 	showingError: boolean

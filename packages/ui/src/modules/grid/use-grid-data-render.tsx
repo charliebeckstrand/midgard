@@ -31,7 +31,7 @@ import { composeCellDoubleClick } from './engine/grid-row/bridges'
 import { GridBusyStatus } from './grid-busy-status'
 import { GridDataDialogs } from './grid-data-dialogs'
 import {
-	isBodyEmpty,
+	bodyEmpty,
 	manualNarrowed,
 	resolveHighlightQuery,
 	rowReorderPermitted,
@@ -822,7 +822,7 @@ export function useGridDataRender<T>(
 						data-resizing={dataAttr(resizing)}
 						// Flags a body that shows a message in place of rows, so a container
 						// with a fixed height can let an empty grid take its own height.
-						data-empty={dataAttr(isBodyEmpty({ loading, showingError, renderRows, manualRows }))}
+						data-empty={dataAttr(bodyEmpty({ loading, showingError, renderRows, manualRows }))}
 						className={gridWrapperClass(maxHeight === 'fill')}
 					>
 						<GridBusyStatus
