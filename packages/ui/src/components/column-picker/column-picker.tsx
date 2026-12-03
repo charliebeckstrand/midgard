@@ -5,9 +5,13 @@ import { type FocusEvent, useCallback, useId, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
+import { FLOOR_PX } from '../../core/touch/floor'
 import { useControllable } from '../../hooks/use-controllable'
+import { useHydrated } from '../../hooks/use-hydrated'
+import { useMediaQuery } from '../../hooks/use-media-query'
 import { useResizeObserver } from '../../hooks/use-resize-observer'
 import { k } from '../../recipes/kata/column-picker'
+import { COARSE_POINTER_QUERY } from '../../utilities/media-query'
 import { ColumnPickerColumn } from './column-picker-column'
 import { matchesLabel, type ResolvedColumn, resolveColumns } from './column-picker-utilities'
 import type { ColumnPickerProps, ColumnPickerShared } from './types'
@@ -43,7 +47,8 @@ const EMPTY_PATH: readonly string[] = []
  * button returns. A click on the open row opens it again.
  *
  * @remarks Every row renders at exactly `rowHeight` (the virtualizer assumes
- * uniform rows), so labels and meta truncate rather than wrap.
+ * uniform rows), so labels and meta truncate rather than wrap. On a coarse
+ * pointer, a row is at least 44 px tall, so a finger can hit it.
  * @typeParam T - Node type.
  * @see {@link ColumnPickerProps}
  */
@@ -80,6 +85,15 @@ export function ColumnPicker<T>({
 		defaultValue: defaultPath ?? [],
 		onValueChange: onPathChange && ((next) => onPathChange(next ?? EMPTY_PATH)),
 	})
+
+	// On a coarse pointer, the CSS gives each row the coarse floor from the first
+	// paint. The server and the hydration render cannot read the pointer, so the
+	// window counts the rows at the floor only after hydration.
+	const coarse = useMediaQuery(COARSE_POINTER_QUERY)
+
+	const hydrated = useHydrated()
+
+	const rowPitch = coarse && hydrated ? Math.max(rowHeight, FLOOR_PX) : rowHeight
 
 	const rootRef = useRef<HTMLDivElement>(null)
 
@@ -119,7 +133,7 @@ export function ColumnPicker<T>({
 		onToggleMany,
 		hasChildren: openable,
 		matches: matches ?? defaultMatches,
-		rowHeight,
+		rowHeight: rowPitch,
 		virtualizeAbove,
 		headingLevel,
 	}
@@ -233,7 +247,9 @@ export function ColumnPicker<T>({
 			<div
 				className={cn(k.columns)}
 				style={
-					wide ? { gridTemplateColumns: `repeat(${levels.length}, minmax(0, 1fr))` } : undefined
+					wide
+						? { gridTemplateColumns: `repeat(${levels.length}, minmax(${minColumnWidth}px, 1fr))` }
+						: undefined
 				}
 			>
 				{onScreen.map(renderColumn)}

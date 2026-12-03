@@ -21,6 +21,9 @@ export type RadioCardProps = Omit<RadioProps, 'title' | 'children'> & {
 	children?: ReactNode
 }
 
+/** Joins the ids of an ARIA reference list, or gives `undefined` when none is set. */
+const joinIds = (...ids: (string | undefined)[]) => ids.filter(Boolean).join(' ') || undefined
+
 /**
  * A radio as a card that the user can select: the card is the `<label>` of the radio, so a click anywhere on it
  * selects it, and the checked card has the accent color. Use it for an option that needs a sentence to tell what it
@@ -57,8 +60,6 @@ export function RadioCard({
 
 	const descriptionId = useId()
 
-	const join = (...ids: (string | undefined)[]) => ids.filter(Boolean).join(' ') || undefined
-
 	const { disabled: resolvedDisabled, inputProps } = useRadioInput({
 		id,
 		disabled,
@@ -85,8 +86,8 @@ export function RadioCard({
 					data-slot="radio"
 					ref={ref}
 					{...inputProps}
-					aria-labelledby={join(titleId, inputProps['aria-labelledby'])}
-					aria-describedby={join(
+					aria-labelledby={joinIds(titleId, inputProps['aria-labelledby'])}
+					aria-describedby={joinIds(
 						description ? descriptionId : undefined,
 						inputProps['aria-describedby'],
 					)}

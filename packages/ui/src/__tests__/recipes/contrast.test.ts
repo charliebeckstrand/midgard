@@ -14,6 +14,7 @@ import { k as menu } from '../../recipes/kata/menu'
 import { k as nav } from '../../recipes/kata/nav'
 import { k as option } from '../../recipes/kata/option'
 import { k as pdfViewer } from '../../recipes/kata/pdf-viewer'
+import { k as radioCard } from '../../recipes/kata/radio-card'
 import { k as tabs } from '../../recipes/kata/tabs'
 import { hannou, iro, kasane, omote } from '../../recipes/kiso'
 import { onSurface, strong } from '../../recipes/kiso/iro/ramp'
@@ -575,6 +576,28 @@ describe('Grid cell validation message', () => {
 
 			expect(getContrast('text-white', surface), fill).toBeGreaterThanOrEqual(TEXT_AA)
 		}
+	})
+})
+
+/**
+ * A checked RadioCard paints a wash of the accent color, and its title and its
+ * description sit on that wash. So each ink of the card must clear text AA on
+ * the wash of the checked card. The washes and the inks come off the recipe.
+ */
+describe('RadioCard checked card', () => {
+	const washes = classNames([radioCard.root]).filter((className) => /checked:bg-/.test(className))
+
+	const inks = inksByMode([radioCard.title, radioCard.description])
+
+	it.each(MODES)('each ink clears text AA on the checked card in %s', (mode) => {
+		const checked = washes
+			.filter((className) => className.startsWith('dark:') === (mode === 'dark'))
+			.reduce((ground, wash) => tinted(wash, ground), SURFACE[mode])
+
+		expect(inks[mode]).not.toEqual([])
+
+		for (const ink of inks[mode])
+			expect(getContrast(ink, checked), ink).toBeGreaterThanOrEqual(TEXT_AA)
 	})
 })
 

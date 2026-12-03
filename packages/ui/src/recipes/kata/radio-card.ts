@@ -8,7 +8,7 @@ import { mode } from '../../core/recipe'
 import { hannou, iro, ji, kasane, sen } from '../kiso'
 
 const { cursor, disabled } = hannou
-const { text } = iro
+const { on, text } = iro
 const { size } = ji
 const { rounded } = kasane
 const { border } = sen
@@ -32,5 +32,9 @@ export const k = {
 	control: 'mt-0.5 shrink-0',
 	content: 'flex min-w-0 flex-1 flex-col gap-1',
 	title: [size.sm, 'font-medium', ...text.default],
-	description: [size.sm, ...text.muted],
+	/**
+	 * The muted rung of a wash, because the checked card has a wash. The muted
+	 * rung of the page misses the text floor on it.
+	 */
+	description: [size.sm, ...on.wash.muted],
 } as const

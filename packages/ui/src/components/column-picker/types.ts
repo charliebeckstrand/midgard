@@ -122,7 +122,10 @@ export type ColumnPickerProps<T> = AccessibleName &
 		matches?: (node: T, query: string) => boolean
 		/** Shows skeleton rows in the first column while `items` loads. @defaultValue false */
 		loading?: boolean
-		/** Row height in pixels; every row renders at exactly this height. @defaultValue 38 */
+		/**
+		 * Row height in pixels; every row renders at exactly this height. On a
+		 * coarse pointer, a row is at least 44 px tall. @defaultValue 38
+		 */
 		rowHeight?: number
 		/** A column with more rows than this is virtualized. @defaultValue 50 */
 		virtualizeAbove?: number

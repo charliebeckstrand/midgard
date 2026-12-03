@@ -30,6 +30,14 @@ export const PHONE_QUERY = `${NO_HOVER_QUERY} and (width < ${BREAKPOINT_WIDTHS.s
  */
 export const NO_CURSOR_QUERY = '(any-hover: none)'
 
+/**
+ * The media query that matches a coarse pointer, such as a finger. The
+ * `pointer-coarse:` variant and the touch utilities of `core/touch` use it.
+ *
+ * @internal
+ */
+export const COARSE_POINTER_QUERY = '(pointer: coarse)'
+
 /** The parts of a `MediaQueryList` that the registry reads. @internal */
 type MediaQuery = Pick<MediaQueryList, 'matches' | 'addEventListener' | 'removeEventListener'>
 

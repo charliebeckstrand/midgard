@@ -81,20 +81,22 @@ export function ColumnPickerRow({
 			className={cn(k.row.base)}
 			style={{ height }}
 		>
-			<Checkbox
-				id={checkboxId}
-				size="sm"
-				color="blue"
-				className={cn(k.row.checkbox)}
-				checked={state === 'checked'}
-				indeterminate={state === 'indeterminate'}
-				aria-disabled={ariaAttr(disabled)}
-				aria-labelledby={labelId}
-				tabIndex={tabbable ? 0 : -1}
-				onChange={() => {
-					if (!disabled) onCheckedChange(state !== 'checked')
-				}}
-			/>
+			<span data-slot="column-picker-check" className={cn(k.row.check)}>
+				<Checkbox
+					id={checkboxId}
+					size="sm"
+					color="blue"
+					className={cn(k.row.checkbox)}
+					checked={state === 'checked'}
+					indeterminate={state === 'indeterminate'}
+					aria-disabled={ariaAttr(disabled)}
+					aria-labelledby={labelId}
+					tabIndex={tabbable ? 0 : -1}
+					onChange={() => {
+						if (!disabled) onCheckedChange(state !== 'checked')
+					}}
+				/>
+			</span>
 			{openable ? (
 				<button
 					type="button"

@@ -59,6 +59,7 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 		finding: 'crowded suffix/icon-button',
 		paths: [
 			'/address-input',
+			'/column-picker',
 			'/copy-button',
 			'/hold-button',
 			'/modules/dashboard',
@@ -208,21 +209,6 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 		finding: 'crowded badge/icon-button',
 		paths: ['/tag-input'],
 		reason: 'The remove button of a tag is 38 × 35 px, against the input.',
-	},
-	{
-		finding: 'crowded control-frame/input',
-		paths: ['/tag-input'],
-		reason: 'The input of TagInput is 38 px tall, against the remove button of a tag.',
-	},
-	{
-		finding: 'overlap badge/icon-button | control-frame/input',
-		paths: ['/tag-input'],
-		reason: 'The hit area of the remove button of a tag grows into the input.',
-	},
-	{
-		finding: 'overlap badge/icon-button | suffix/icon-button',
-		paths: ['/tag-input'],
-		reason: 'The hit areas of the remove button of a tag and of the add button overlap.',
 	},
 	{
 		finding: 'crowded badge/query-chip-remove',
@@ -378,7 +364,7 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 	},
 	{
 		finding: 'overlap table-cell/button | table-cell/button',
-		paths: ['/modules/grid/groups', '/modules/grid/virtualization'],
+		paths: ['/modules/grid/groups'],
 		reason: 'The hit areas of the buttons of two group rows overlap.',
 	},
 	{
@@ -407,17 +393,6 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 		finding: 'crowded pdf-viewer-highlights/button',
 		paths: ['/pdf-viewer'],
 		reason: 'A highlight of PdfViewer is 9 px tall, against the next highlight.',
-	},
-	// The docs.
-	{
-		finding: 'crowded collapse/collapse-trigger',
-		paths: ['/modules/grid/virtualization'],
-		reason: 'The show code button of an example is 36 px tall, against the example.',
-	},
-	{
-		finding: 'overlap collapse/collapse-trigger | table-cell/button',
-		paths: ['/modules/grid/virtualization'],
-		reason: 'The hit area of the show code button grows into the example.',
 	},
 ]
 
@@ -524,6 +499,29 @@ function readTargets({ floor, sharedBorder }: { floor: number; sharedBorder: num
 		)
 	}
 
+	// The nearest ancestor of an element that scrolls, or null.
+	const nearestScroller = (element: Element) => {
+		for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+			const { overflowX, overflowY } = getComputedStyle(ancestor)
+
+			if (scrolls(overflowX) || scrolls(overflowY)) return ancestor
+		}
+
+		return null
+	}
+
+	// Whether a box shows in the box of the element that scrolls it.
+	const inView = (box: DOMRect, scroller: Element) => {
+		const view = scroller.getBoundingClientRect()
+
+		return (
+			box.right > view.left &&
+			box.left < view.right &&
+			box.bottom > view.top &&
+			box.top < view.bottom
+		)
+	}
+
 	const isTarget = (element: Element) => {
 		if (element.closest('[inert], [aria-hidden=true]')) return false
 
@@ -582,9 +580,13 @@ function readTargets({ floor, sharedBorder }: { floor: number; sharedBorder: num
 
 		const label = (element.getAttribute('aria-label') ?? element.textContent ?? '').trim()
 
+		const scroller = nearestScroller(element)
+
 		return {
 			element,
 			box: { left, top, right, bottom },
+			scroller,
+			hidden: scroller !== null && !inView(element.getBoundingClientRect(), scroller),
 			id: `${owner}/${name}`,
 			label: label.slice(0, 32),
 		}
@@ -594,6 +596,12 @@ function readTargets({ floor, sharedBorder }: { floor: number; sharedBorder: num
 
 	const related = (a: Target, b: Target) => {
 		if (a.element.contains(b.element) || b.element.contains(a.element)) return true
+
+		// A target that its box scrolls out of view is not under a finger with a
+		// target outside that box. When the reader scrolls it into view, each
+		// target outside the box stays where it is. Two targets in one box that
+		// scrolls move together, so the case still compares them.
+		if ((a.hidden || b.hidden) && a.scroller !== b.scroller) return true
 
 		const label = a.element.closest('label')
 
