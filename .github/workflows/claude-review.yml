@@ -11,19 +11,16 @@ name: Claude review
 #   request becomes ready. A draft that becomes ready gets no second review.
 # - A collaborator writes a comment that starts with `@claude review`.
 #
-# To review each push too, add `synchronize` to the `pull_request_target`
-# types.
+# To review each push too, add `synchronize` to the `pull_request` types.
 on:
   # GitHub does not start a `pull_request` run while the pull request has a
-  # merge conflict. A `pull_request_target` run starts also when a conflict is
-  # present, so a pull request that opens with a conflict gets its review.
+  # merge conflict. Thus a pull request that opens with a conflict gets no
+  # review, and a comment that starts with `@claude review` starts one.
   #
-  # zizmor flags `pull_request_target` as a dangerous trigger: the run has the
-  # secrets of the repository, also for a pull request from a fork. The `if` of
-  # the job skips a pull request from a fork, and the first step stops it
-  # again. The workflow file comes from the base branch, so a pull request
-  # cannot change its own review.
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
+  # `pull_request_target` started also with a conflict (#4589). From
+  # 2026-12-02, GitHub blocks `pull_request_target` in a public repository, and
+  # each run ended with `startup_failure` and no job.
+  pull_request:
     types: [opened]
   # zizmor flags `issue_comment` as a dangerous trigger: the run has the
   # secrets of the repository while Claude reads the files of the pull request.
@@ -42,7 +39,7 @@ jobs:
     # Renovate and Dependabot open pull requests as bots, and the action stops
     # for a bot. The `if` skips those runs, so that no red check shows.
     if: >-
-      (github.event_name == 'pull_request_target'
+      (github.event_name == 'pull_request'
         && github.event.pull_request.user.type != 'Bot'
         && github.event.pull_request.head.repo.full_name == github.repository)
       || (github.event_name == 'issue_comment'
@@ -63,15 +60,15 @@ jobs:
     permissions:
       contents: read
       # The review steps give the job token to the action for the comments
-      # (`github_token`). The token exchange of the Claude GitHub app refuses
-      # the OIDC token of a `pull_request_target` run (run 46714206730), so
-      # the action does not use the app.
+      # (`github_token`), so the action does not use the Claude GitHub app.
+      # A comment that the job token writes starts no run.
       pull-requests: write
     steps:
       # The review runs only for a pull request from a branch of this
       # repository, and only when one of the two secrets is set. A
-      # `pull_request_target` run and an `issue_comment` run get the secrets
-      # for any pull request, so the step reads where the head is. Otherwise the step writes a notice, and the job passes with no
+      # `pull_request` run from a fork gets no secrets, but an `issue_comment`
+      # run gets them for any pull request, so the step reads where the head
+      # is. Otherwise the step writes a notice, and the job passes with no
       # review. The `primary` and `fallback` outputs tell the review steps which
       # secrets are set.
       - id: token

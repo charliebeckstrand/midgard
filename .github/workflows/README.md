@@ -100,11 +100,11 @@ It follows the rules of [`.claude/review.md`](../../.claude/review.md), and the 
 
 - A re-run of a job uses the commit and the workflow file of the first run.
   A fix to a workflow takes effect only in a new run.
-- A `pull_request_target` run reads the workflow file from the base branch, so a change to such a workflow takes effect only after it merges (#4589).
 - GitHub starts no `pull_request` run while a pull request has a merge conflict.
-  A `pull_request_target` run starts also then (#4589).
-- The token exchange of the Claude GitHub app refuses the OIDC token of a `pull_request_target` run.
-  Thus the review gives the job token to the action (#4592).
+  Thus a pull request that opens with a conflict gets no review until a comment starts one.
+- From 2026-12-02, GitHub blocks `pull_request_target` in a public repository.
+  A blocked run ends with `startup_failure` and no job.
+- An `issue_comment` run reads the workflow file from the default branch, so a change to such a workflow takes effect only after it merges.
 - A comment that the job token writes starts no workflow run (#4592).
 
 ---
