@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Fieldset } from '../../components/fieldset'
+import { Field, Fieldset, Label } from '../../components/fieldset'
 import { RadioCard, RadioGroup } from '../../components/radio'
 import { bySlot, renderUI, screen, setupUser } from '../helpers'
 
@@ -57,17 +57,17 @@ describe('RadioCard', () => {
 		expect(onChange).toHaveBeenCalledWith('team')
 	})
 
-	it('marks a checked card and a disabled one for styling', () => {
+	it('marks a disabled card for styling', () => {
 		const { container } = renderUI(
 			<RadioGroup aria-label="Plan">
-				<RadioCard name="plan" value="a" title="A" checked onChange={() => {}} />
+				<RadioCard name="plan" value="a" title="A" />
 				<RadioCard name="plan" value="b" title="B" disabled />
 			</RadioGroup>,
 		)
 
 		const [a, b] = Array.from(container.querySelectorAll('[data-slot="radio-card"]'))
 
-		expect(a).toHaveAttribute('data-checked', '')
+		expect(a).not.toHaveAttribute('data-disabled')
 
 		expect(b).toHaveAttribute('data-disabled', '')
 
@@ -84,5 +84,49 @@ describe('RadioCard', () => {
 		)
 
 		expect(screen.getByRole('radio', { name: 'A' })).toBeDisabled()
+	})
+
+	it('does not take the id of a Field that holds its group', () => {
+		renderUI(
+			<Field>
+				<Label>Plan</Label>
+				<RadioGroup>
+					<RadioCard name="plan" value="a" title="A" />
+					<RadioCard name="plan" value="b" title="B" />
+				</RadioGroup>
+			</Field>,
+		)
+
+		expect(screen.getAllByRole('radio').map((radio) => radio.id)).toEqual(['', ''])
+	})
+
+	it('keeps its state in a read-only group', async () => {
+		const user = setupUser()
+
+		const onChange = vi.fn()
+
+		renderUI(
+			<RadioGroup aria-label="Plan" readOnly>
+				<RadioCard name="plan" value="a" title="A" defaultChecked />
+				<RadioCard name="plan" value="b" title="B" onChange={onChange} />
+			</RadioGroup>,
+		)
+
+		await user.click(screen.getByText('B'))
+
+		expect(screen.getByRole('radio', { name: 'A' })).toBeChecked()
+
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it('adds the label of the consumer after its title', () => {
+		renderUI(
+			<>
+				<span id="plan-note">Billed yearly</span>
+				<RadioCard name="plan" value="a" title="A" aria-labelledby="plan-note" />
+			</>,
+		)
+
+		expect(screen.getByRole('radio', { name: 'A Billed yearly' })).toBeInTheDocument()
 	})
 })

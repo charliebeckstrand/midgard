@@ -1,25 +1,25 @@
 'use client'
 
-import { type ComponentProps, type ReactNode, useId } from 'react'
+import { type ReactNode, useId } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
-import { k, type RadioVariants } from '../../recipes/kata/radio'
+import { k } from '../../recipes/kata/radio'
 import { k as card } from '../../recipes/kata/radio-card'
-import { useControlProps } from '../control/use-control-props'
+import type { RadioProps } from './radio'
+import { useRadioInput } from './use-radio-input'
 
 /**
- * Props for {@link RadioCard}: a `title`, an optional `description` and extra `children`, the recipe `color` and
- * the `size` step of the radio, plus native `<input>` attributes (less `type`/`size`/`title`/`children`). `ref`
- * and the native attributes go to the radio, and `className` goes to the card.
+ * Props for {@link RadioCard}: a `title`, an optional `description` and extra `children`, plus the props of
+ * {@link Radio}. `ref` and the native attributes go to the radio, and `className` goes to the card.
  */
-export type RadioCardProps = RadioVariants & {
+export type RadioCardProps = Omit<RadioProps, 'title' | 'children'> & {
 	/** The heading of the card. It names the radio (`aria-labelledby`). */
 	title: ReactNode
 	/** A sentence under the title that tells what the option means. It describes the radio (`aria-describedby`). */
 	description?: ReactNode
 	/** The other content of the card, under the description, such as a badge or the reason that it is disabled. */
 	children?: ReactNode
-} & Omit<ComponentProps<'input'>, 'type' | 'size' | 'title' | 'children'>
+}
 
 /**
  * A radio as a card that the user can select: the card is the `<label>` of the radio, so a click anywhere on it
@@ -28,11 +28,12 @@ export type RadioCardProps = RadioVariants & {
  *
  * @remarks
  * Like {@link Radio}, a native radio controlled by `checked`/`defaultChecked` and a shared `name`; it binds no Form
- * field. Group cards in a {@link RadioGroup} with one `name`: the browser then gives single selection and arrow-key
+ * field. It resolves its id, its states, and its description from the RadioGroup and the Control as Radio does,
+ * and a read-only card keeps its state. Group cards in a {@link RadioGroup} with one `name`: the browser then gives single selection and arrow-key
  * movement (an arrow key moves and selects, and Space selects the focused card). The title names the radio and the description
  * describes it, so neither the badges nor any other `children` join its accessible name. `disabled`, or an enclosing
  * disabled `Fieldset`, dims the card and refuses the pointer; put the reason in `children` so it shows on the card.
- * Renders `data-slot="radio-card"` with `data-checked` and `data-disabled` for styling hooks.
+ * Renders `data-slot="radio-card"` with `data-disabled`. Style the checked card with `has-checked`.
  */
 export function RadioCard({
 	title,
@@ -43,33 +44,37 @@ export function RadioCard({
 	size,
 	id,
 	disabled,
+	readOnly,
 	required,
-	checked,
+	invalid,
 	ref,
+	onChange,
+	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: RadioCardProps) {
 	const titleId = useId()
+
 	const descriptionId = useId()
 
-	const {
-		id: resolvedId,
-		disabled: resolvedDisabled,
-		required: resolvedRequired,
-		validation,
-		'aria-describedby': resolvedDescribedBy,
-	} = useControlProps({ id, disabled, required, 'aria-describedby': ariaDescribedBy })
+	const join = (...ids: (string | undefined)[]) => ids.filter(Boolean).join(' ') || undefined
+
+	const { disabled: resolvedDisabled, inputProps } = useRadioInput({
+		id,
+		disabled,
+		readOnly,
+		required,
+		invalid,
+		onChange,
+		'aria-labelledby': ariaLabelledBy,
+		'aria-describedby': ariaDescribedBy,
+	})
 
 	const slots = k({ color })
-
-	const describedBy =
-		[description ? descriptionId : undefined, resolvedDescribedBy].filter(Boolean).join(' ') ||
-		undefined
 
 	return (
 		<label
 			data-slot="radio-card"
-			data-checked={dataAttr(checked)}
 			data-disabled={dataAttr(resolvedDisabled)}
 			className={cn(card.root, className)}
 		>
@@ -79,13 +84,12 @@ export function RadioCard({
 					type="radio"
 					data-slot="radio"
 					ref={ref}
-					id={resolvedId}
-					checked={checked}
-					disabled={resolvedDisabled}
-					required={resolvedRequired}
-					aria-labelledby={titleId}
-					aria-describedby={describedBy}
-					{...validation}
+					{...inputProps}
+					aria-labelledby={join(titleId, inputProps['aria-labelledby'])}
+					aria-describedby={join(
+						description ? descriptionId : undefined,
+						inputProps['aria-describedby'],
+					)}
 					className={slots.input}
 				/>
 				<span data-slot="radio-indicator" aria-hidden="true" className={slots.indicator} />

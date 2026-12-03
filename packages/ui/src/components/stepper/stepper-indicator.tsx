@@ -1,7 +1,7 @@
 'use client'
 
 import { Check } from 'lucide-react'
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
 import { Glyph } from '../../primitives/glyph/glyph'
@@ -21,15 +21,17 @@ export type StepperIndicatorProps = ComponentProps<'span'>
  * default instance when the consumer omits one, and names the state for
  * assistive tech after the title. Pass a number or another glyph as `children`
  * to replace the checkmark. On the current step, it paints in white above the
- * blue fill.
+ * blue fill. On an invalid step, a "!" takes the place of the content.
  */
 export function StepperIndicator({ className, children, ...props }: StepperIndicatorProps) {
 	const { slots } = useStepper()
 	const { state, invalid } = useStepperStep()
 
-	const content =
-		children ??
-		(state === 'completed' && !invalid && <Glyph icon={Check} className={slots.indicator.check} />)
+	// The "!" of an invalid step takes the place of the content, so the two do not paint over each other.
+	let content: ReactNode =
+		children ?? (state === 'completed' && <Glyph icon={Check} className={slots.indicator.check} />)
+
+	if (invalid) content = null
 
 	return (
 		<span data-slot="stepper-indicator" className={cn(slots.indicator.base, className)} {...props}>

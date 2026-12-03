@@ -37,29 +37,32 @@ const wideText = [
 
 /**
  * The first and the last steps of a horizontal row meet its edges, so their text does not go past them. Auto margins
- * center text that fits the column and align wider text to the start. The last step has a right-to-left direction, so
- * its start is the right edge, and its text keeps left-to-right. The row has `data-orientation` itself, or is in an
- * element that has it, so each rule has both forms.
+ * center text that fits the column. Text wider than the column goes to the cross start of the step, because an auto
+ * margin with no free space is 0. That start is the outer edge of the first step. The last step wraps in reverse, so
+ * its cross start is the inline end: the outer edge in each reading direction. The row has `data-orientation` itself,
+ * or is in an element that has it, so each rule has both forms. The step is the `li`, or the button in it.
  */
 const edgeText = [
 	'data-[orientation=horizontal]:[&>li:first-child_[data-slot=stepper-content]>*]:mx-auto',
 	'in-data-[orientation=horizontal]:[&>li:first-child_[data-slot=stepper-content]>*]:mx-auto',
-	'data-[orientation=horizontal]:[&>li:last-child]:[direction:rtl]',
-	'in-data-[orientation=horizontal]:[&>li:last-child]:[direction:rtl]',
 	'data-[orientation=horizontal]:[&>li:last-child_[data-slot=stepper-content]>*]:mx-auto',
 	'in-data-[orientation=horizontal]:[&>li:last-child_[data-slot=stepper-content]>*]:mx-auto',
-	'[&>li:last-child_[data-slot=stepper-content]]:[direction:ltr]',
+	'data-[orientation=horizontal]:[&>li:last-child]:flex-wrap-reverse',
+	'in-data-[orientation=horizontal]:[&>li:last-child]:flex-wrap-reverse',
+	'data-[orientation=horizontal]:[&>li:last-child>button]:flex-wrap-reverse',
+	'in-data-[orientation=horizontal]:[&>li:last-child>button]:flex-wrap-reverse',
 ]
 
 export const k = defineKata(
 	{
-		// The row is the container that the text of a step measures against.
-		base: ['flex w-full items-start', dan.gap.scale.lg, '@container/stepper', ...edgeText],
+		base: ['flex w-full items-start', dan.gap.scale.lg, ...edgeText],
 		responsive: {
 			orientation: {
-				// No inline padding: the first and the last step columns meet the edges of the row.
-				horizontal: 'flex-row ps-0 pe-0 py-0',
-				vertical: 'flex-col ps-0 pe-4 py-4',
+				// No inline padding: the first and the last step columns meet the edges of the row. A horizontal
+				// row is the container that the text of a step measures against, so it takes the width of its host
+				// and adds no width of its own. A vertical row is no container, so a host can fit its content.
+				horizontal: 'flex-row ps-0 pe-0 py-0 @container/stepper',
+				vertical: 'flex-col ps-0 pe-4 py-4 @container-normal/stepper',
 			},
 		},
 		slots: {

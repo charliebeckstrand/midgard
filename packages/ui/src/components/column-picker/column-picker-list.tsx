@@ -4,7 +4,6 @@ import type {
 	FocusEventHandler,
 	KeyboardEventHandler,
 	MouseEventHandler,
-	PointerEventHandler,
 	ReactNode,
 	Ref,
 } from 'react'
@@ -34,15 +33,6 @@ type ColumnPickerListProps = {
 	onKeyDown: KeyboardEventHandler<HTMLDivElement>
 	onClick: MouseEventHandler<HTMLDivElement>
 	onFocus: FocusEventHandler<HTMLDivElement>
-	onBlur: FocusEventHandler<HTMLDivElement>
-	onPointerDown: PointerEventHandler<HTMLDivElement>
-	/**
-	 * `0` while the list itself holds the column's Tab stop (the active row is
-	 * windowed out of a virtualized list, so no row can); `-1` while
-	 * virtualized otherwise, so the list can keep focus a row hands back as it
-	 * scrolls out.
-	 */
-	tabIndex: 0 | -1 | undefined
 	/** The rendered rows. */
 	children: ReactNode
 }
@@ -70,9 +60,6 @@ export function ColumnPickerList({
 	onKeyDown,
 	onClick,
 	onFocus,
-	onBlur,
-	onPointerDown,
-	tabIndex,
 	children,
 }: ColumnPickerListProps) {
 	let content: ReactNode = children
@@ -111,9 +98,6 @@ export function ColumnPickerList({
 			onKeyDown={onKeyDown}
 			onClick={onClick}
 			onFocus={onFocus}
-			onBlur={onBlur}
-			onPointerDown={onPointerDown}
-			tabIndex={tabIndex}
 		>
 			{topSpacer > 0 && <div data-slot="column-picker-spacer" style={{ height: topSpacer }} />}
 			{content}

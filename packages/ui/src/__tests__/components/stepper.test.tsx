@@ -393,6 +393,19 @@ describe('StepperStep invalid', () => {
 		expect(marks[0]).toHaveAttribute('aria-hidden', 'true')
 	})
 
+	it('shows the mark in place of the content of the indicator', () => {
+		const { container } = renderUI(
+			<Stepper value={0}>
+				<StepperStep value={0} invalid>
+					<StepperIndicator>2</StepperIndicator>
+					<StepperTitle>Two</StepperTitle>
+				</StepperStep>
+			</Stepper>,
+		)
+
+		expect(bySlot(container, 'stepper-indicator')).toHaveTextContent(/^!$/)
+	})
+
 	it('marks a display-only step too', () => {
 		const { container } = renderUI(
 			<Stepper value={0}>

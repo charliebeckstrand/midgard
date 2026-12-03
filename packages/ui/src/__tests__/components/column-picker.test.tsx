@@ -5,7 +5,7 @@ import {
 	ColumnPickerLayout,
 	type ColumnPickerProps,
 } from '../../components/column-picker'
-import { allBySlot, bySlot, fireEvent, renderUI, screen, setupUser, within } from '../helpers'
+import { act, allBySlot, bySlot, fireEvent, renderUI, screen, setupUser, within } from '../helpers'
 
 type Node = { id: string; label: string; children?: Node[] }
 
@@ -368,6 +368,44 @@ describe('ColumnPicker', () => {
 		expect(checkbox('Acme Foods')).toHaveFocus()
 	})
 
+	it('keeps the deeper path when the open row opens again from the keyboard', async () => {
+		const user = setupUser()
+
+		const { onPathChange } = renderPicker({ defaultPath: ['acme', 'acme-east'] })
+
+		await user.click(screen.getByRole('button', { name: 'Acme Foods' }))
+
+		await user.click(screen.getByRole('button', { name: 'Acme Foods' }))
+
+		expect(onPathChange).toHaveBeenLastCalledWith(['acme'])
+
+		await user.click(screen.getByRole('button', { name: 'East' }))
+
+		act(() => checkbox('Acme Foods').focus())
+
+		await user.keyboard('{ArrowRight}')
+
+		expect(onPathChange).toHaveBeenLastCalledWith(['acme', 'acme-east'])
+
+		expect(checkbox('AF-101 · Boston')).toBeInTheDocument()
+	})
+
+	it('drops a request for focus when a pointer opens another row', async () => {
+		const user = setupUser()
+
+		renderPicker({
+			getChildren: (node) => (node.id === 'acme' ? undefined : node.children),
+		})
+
+		act(() => checkbox('Acme Foods').focus())
+
+		await user.keyboard('{Enter}')
+
+		await user.click(screen.getByRole('button', { name: 'Bluepeak Packaging' }))
+
+		expect(checkbox('Bluepeak Packaging')).toHaveFocus()
+	})
+
 	it('renders the level slot with the opened parent', async () => {
 		const user = setupUser()
 
@@ -485,7 +523,7 @@ describe('ColumnPicker', () => {
 
 			fireEvent.click(screen.getByRole('button', { name: 'Acme Foods' }))
 
-			expect(onPathChange).toHaveBeenLastCalledWith(['acme'])
+			expect(onPathChange).not.toHaveBeenCalled()
 
 			expect(screen.getByRole('heading', { name: 'Acme Foods' })).toBeInTheDocument()
 		})

@@ -2,6 +2,7 @@
 
 import {
 	type FocusEvent,
+	Fragment,
 	type KeyboardEvent,
 	type MouseEvent,
 	type ReactNode,
@@ -24,7 +25,6 @@ import { nextRowIndex } from './column-picker-utilities'
 import type { ColumnPickerCountInfo, ColumnPickerLevel, ColumnPickerShared } from './types'
 import { useColumnPickerFocus } from './use-column-picker-focus'
 import { useColumnPickerInitialScroll } from './use-column-picker-initial-scroll'
-import { useColumnPickerTabStop } from './use-column-picker-tab-stop'
 
 /**
  * Props for {@link ColumnPickerColumn}.
@@ -65,6 +65,9 @@ type ColumnPickerColumnProps<T> = {
 const OVERSCAN = 8
 
 const ROW_SELECTOR = '[data-slot="column-picker-row"]'
+
+/** The size of the list before it measures, so that a server render paints the first rows of a long column. */
+const INITIAL_RECT = { width: 240, height: 480 }
 
 /** The text that a column shows in place of rows, or `null` when it has rows to show. */
 function columnMessage<T>(
@@ -171,13 +174,6 @@ export function ColumnPickerColumn<T>({
 
 	const getScrollElement = useCallback(() => listRef.current, [])
 
-	const { virtualItems, topSpacer, bottomSpacer, scrollToIndex } = useVirtualWindow({
-		count: virtualize ? visible.length : 0,
-		getScrollElement,
-		estimateSize: rowHeight,
-		overscan: OVERSCAN,
-	})
-
 	const indexOfKey = (key: string | null | undefined) =>
 		key == null ? -1 : visible.findIndex((node) => getKey(node) === key)
 
@@ -186,6 +182,18 @@ export function ColumnPickerColumn<T>({
 		[indexOfKey(activeKey), indexOfKey(viewedKey), visible.length > 0 ? 0 : -1].find(
 			(index) => index >= 0,
 		) ?? -1
+
+	// The window keeps the active row out of view too, so the Tab stop and the focus never unmount.
+	const keep = useMemo(() => (activeIndex >= 0 ? [activeIndex] : []), [activeIndex])
+
+	const { virtualItems, topSpacer, bottomSpacer, gaps, scrollToIndex } = useVirtualWindow({
+		count: virtualize ? visible.length : 0,
+		getScrollElement,
+		estimateSize: rowHeight,
+		overscan: OVERSCAN,
+		initialRect: INITIAL_RECT,
+		keep,
+	})
 
 	useColumnPickerInitialScroll({
 		listRef,
@@ -215,15 +223,6 @@ export function ColumnPickerColumn<T>({
 		focusIndex(index)
 	}
 
-	const tabStop = useColumnPickerTabStop({
-		listRef,
-		virtualize,
-		activeIndex,
-		activeMounted: virtualItems.some(({ index }) => index === activeIndex),
-		rowCount: visible.length,
-		moveTo,
-	})
-
 	const findRow = (target: EventTarget): { index: number; node: T } | null => {
 		const row = target instanceof Element ? target.closest<HTMLElement>(ROW_SELECTOR) : null
 
@@ -235,8 +234,6 @@ export function ColumnPickerColumn<T>({
 	}
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-		if (tabStop.onListKeyDown(event)) return
-
 		const hit = findRow(event.target)
 
 		if (!hit) return
@@ -282,8 +279,6 @@ export function ColumnPickerColumn<T>({
 	}
 
 	const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
-		if (tabStop.onListFocus(event)) return
-
 		const hit = findRow(event.target)
 
 		if (hit) setActiveKey(getKey(hit.node))
@@ -329,11 +324,23 @@ export function ColumnPickerColumn<T>({
 		)
 	}
 
+	// A kept row out of the window sits apart from it, with a spacer for the rows between.
 	const rows = virtualize
-		? virtualItems.map(({ index }) => {
+		? virtualItems.map(({ index }, position) => {
 				const node = visible[index]
 
-				return node === undefined ? null : renderRow(node, index)
+				if (node === undefined) return null
+
+				const gap = gaps[position] ?? 0
+
+				return gap > 0 ? (
+					<Fragment key={getKey(node)}>
+						<div data-slot="column-picker-spacer" style={{ height: gap }} />
+						{renderRow(node, index)}
+					</Fragment>
+				) : (
+					renderRow(node, index)
+				)
 			})
 		: visible.map(renderRow)
 
@@ -382,9 +389,6 @@ export function ColumnPickerColumn<T>({
 				onKeyDown={handleKeyDown}
 				onClick={handleClick}
 				onFocus={handleFocus}
-				onBlur={tabStop.onBlur}
-				onPointerDown={tabStop.onPointerDown}
-				tabIndex={tabStop.tabIndex}
 			>
 				{rows}
 			</ColumnPickerList>

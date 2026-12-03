@@ -58,8 +58,8 @@ export const k = {
 				'dark:hover:bg-white/2.5 dark:has-focus-visible:bg-white/5',
 			),
 			...mode(
-				'data-current:bg-blue-50 data-current:shadow-[inset_3px_0_0_var(--color-blue-600)] rtl:data-current:shadow-[inset_-3px_0_0_var(--color-blue-600)]',
-				'dark:data-current:bg-blue-500/10 dark:data-current:shadow-[inset_3px_0_0_var(--color-blue-500)] dark:rtl:data-current:shadow-[inset_-3px_0_0_var(--color-blue-500)]',
+				'data-current:bg-blue-50 data-current:shadow-[inset_--spacing(0.75)_0_0_var(--color-blue-600)] rtl:data-current:shadow-[inset_--spacing(-0.75)_0_0_var(--color-blue-600)]',
+				'dark:data-current:bg-blue-500/10 dark:data-current:shadow-[inset_--spacing(0.75)_0_0_var(--color-blue-500)] dark:rtl:data-current:shadow-[inset_--spacing(-0.75)_0_0_var(--color-blue-500)]',
 			),
 		],
 		/**
@@ -85,7 +85,7 @@ export const k = {
 	/** Picker beside a summary panel; stacks below `lg`. */
 	layout: [
 		'grid min-h-0 gap-4',
-		'lg:h-150 lg:grid-cols-[minmax(0,1fr)_18rem] lg:*:h-full',
+		'lg:h-150 lg:grid-cols-[minmax(0,1fr)_--spacing(72)] lg:*:h-full',
 		'*:max-h-128 lg:*:max-h-none',
 	],
 } as const

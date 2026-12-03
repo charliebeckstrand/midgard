@@ -1,8 +1,9 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { useId, useRef, useState } from 'react'
+import { type FocusEvent, useCallback, useId, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
+import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useControllable } from '../../hooks/use-controllable'
 import { useResizeObserver } from '../../hooks/use-resize-observer'
@@ -69,6 +70,7 @@ export function ColumnPicker<T>({
 	minColumnWidth = 176,
 	className,
 	ref,
+	onBlur,
 	...props
 }: ColumnPickerProps<T>) {
 	const id = useId()
@@ -98,6 +100,12 @@ export function ColumnPicker<T>({
 
 	const lastLevel = levels.length - 1
 
+	// Stable while `getLabel` is, so a render does not run the search of each column again.
+	const defaultMatches = useCallback(
+		(node: T, query: string) => matchesLabel(getLabel(node), query),
+		[getLabel],
+	)
+
 	const openable = (node: T, level: number) =>
 		level < lastLevel && (hasChildren?.(node, level) ?? true)
 
@@ -110,7 +118,7 @@ export function ColumnPicker<T>({
 		onToggle,
 		onToggleMany,
 		hasChildren: openable,
-		matches: matches ?? ((node, query) => matchesLabel(getLabel(node), query)),
+		matches: matches ?? defaultMatches,
 		rowHeight,
 		virtualizeAbove,
 		headingLevel,
@@ -131,18 +139,27 @@ export function ColumnPicker<T>({
 	const shownLevel = Math.min(narrowLevel, deepest)
 
 	const view = (node: T, level: number, focusNext: boolean) => {
-		setPath((prev) => [...(prev ?? EMPTY_PATH).slice(0, level), getKey(node)])
+		const key = getKey(node)
+
+		// The open row opens again with the path after it kept, so a return to it loses nothing.
+		setPath((prev = EMPTY_PATH) => (prev[level] === key ? prev : [...prev.slice(0, level), key]))
 
 		if (!openable(node, level)) return
 
-		if (!wide) setNarrowLevel(level + 1)
+		// Both layouts track the column to show, so a picker that becomes narrow shows the column of the work.
+		setNarrowLevel(level + 1)
 
-		// Narrow: the column holding focus unmounts, so focus follows into the next.
-		if (focusNext || !wide) setFocusLevel(level + 1)
+		// Narrow: the column holding focus unmounts, so focus follows into the next. A pointer open in the wide
+		// layout cancels a request that an earlier key press left open.
+		setFocusLevel(focusNext || !wide ? level + 1 : null)
 	}
 
 	// Wide: a second click on the open row closes it and the columns after it.
-	const close = (level: number) => setPath((prev) => (prev ?? EMPTY_PATH).slice(0, level))
+	const close = (level: number) => {
+		setPath((prev = EMPTY_PATH) => prev.slice(0, level))
+
+		setFocusLevel(null)
+	}
 
 	const back = (level: number) => {
 		setNarrowLevel(level - 1)
@@ -151,8 +168,19 @@ export function ColumnPicker<T>({
 	}
 
 	const focusPrevious = (level: number) => {
-		if (wide) setFocusLevel(level - 1)
-		else back(level)
+		if (!wide) return back(level)
+
+		setNarrowLevel(level - 1)
+
+		setFocusLevel(level - 1)
+	}
+
+	// A request for focus ends when the focus moves to an element outside the picker, so rows that load later do
+	// not take it back. A blur with no next element is also a row that unmounts under focus, so it keeps the request.
+	const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+		const next = event.relatedTarget
+
+		if (next instanceof Node && !event.currentTarget.contains(next)) setFocusLevel(null)
 	}
 
 	const renderColumn = (column: ResolvedColumn<T>) => {
@@ -199,6 +227,7 @@ export function ColumnPicker<T>({
 			ref={setRoot}
 			role="group"
 			data-narrow={dataAttr(!wide)}
+			onBlur={composeEventHandlers(onBlur, handleBlur, { checkForDefaultPrevented: false })}
 			className={cn(k.base, className)}
 		>
 			<div
