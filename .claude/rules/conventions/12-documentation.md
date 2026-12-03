@@ -12,12 +12,12 @@ The doccomment is on a declaration, because an editor shows none on an export sp
 `tsdoc-coverage-boundary.test.ts` holds the rule.
 The first sentence states what the symbol is.
 Each prop and each event of a component has a summary, except `className` and `children`.
-A `@defaultValue` tag is not a summary, and `prop-summaries.test.ts` holds the rule.
+A `@defaultValue` tag is not a summary, and `prop-summaries-boundary.test.ts` holds the rule.
 Add `@param` and `@returns` where the signature is not self-evident.
 Add `@defaultValue` on a defaulted optional field, `@remarks` for caveats, and `@see {@link …}` for cross-links.
 Each optional prop whose type is a union of literals has a `@defaultValue` tag, except a density step.
 The tag is the default as code, such as `'md'`, or a sentence.
-`default-tags.test.ts` gives the forms of the sentence.
+`default-tags-boundary.test.ts` gives the forms of the sentence.
 A default from the catalog gives its English text in the language of the reader.
 An example is ``` `'Clear'`, in the language of the reader. ``` `default-value-boundary.test.ts` holds each tag equal to the default that the component or its recipe applies.
 A number prop that the component holds inside a range has a `@minimum` and a `@maximum` tag.
@@ -44,7 +44,7 @@ A change that adds, removes, or renames an export updates the matching doc in th
 A new component goes in `COMPONENTS.md` under its domain bucket; any other new export gets a one-line summary in its doc.
 An entry says what the unit is and where to look, in at most 300 characters.
 The TSDoc of the unit is the one record of its behavior, props, and defaults, so an index does not copy it.
-`surface-index.test.ts` checks every doc except `RECIPES` for a missing entry, and every doc for a long entry.
+`surface-index-boundary.test.ts` checks every doc except `RECIPES` for a missing entry, and every doc for a long entry.
 [`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md) is the hub, so keep its surface map and its §2 boundary current.
 
 12.3 Audits under [`packages/ui/docs/audits/`](../../../packages/ui/docs/audits) are point-in-time sweeps of one area or one lens, named `{date}-{TOPIC}-AUDIT.md`; a documentation sweep is a `{date}-DOC-AUDIT.md`.

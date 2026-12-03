@@ -79,7 +79,7 @@ describe('demo order boundary', () => {
 
 	// A Controlled example is the instance of the playground with one state
 	// (§13.14). The state has the name of the prop of its controlled pair, as
-	// `state-presence.test.ts` reads the pairs: `value`, `checked`, or `open`.
+	// `state-presence-boundary.test.ts` reads the pairs: `value`, `checked`, or `open`.
 	it('keeps one state in each Controlled example, with the name of its prop', () => {
 		const found: string[] = []
 

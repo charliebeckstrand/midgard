@@ -2,13 +2,14 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { srcDir } from '../helpers/walk-source.ts'
 
 // A grid that selects or edits rows names each row in its labels: "Select
 // Ada", "Edit Name, Ada". With no `rowLabel`, a screen reader hears "Select row
 // 3" and "Edit Name, row 1", which name no person. Each grid demo that selects
 // or edits rows therefore gives a `rowLabel`.
 
-const GRID_PAGES = path.resolve(import.meta.dirname, '..', 'pages', 'modules', 'grid')
+const GRID_PAGES = path.join(srcDir, 'docs', 'pages', 'modules', 'grid')
 
 /** The path of each demo file under the grid pages, relative to them. */
 function demoFiles(): string[] {

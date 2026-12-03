@@ -34,7 +34,7 @@ import { findSameText, readTexts, recordIntl } from './same-text.ts'
 // It fails too when two elements of a state have the same id, or when a state
 // shows no example, so each page and each tab shows its unit in an example or
 // a playground.
-// `page-coverage.test.ts` asks whether a page exists, and this test asks
+// `page-coverage-boundary.test.ts` asks whether a page exists, and this test asks
 // whether the page works.
 //
 // The test renders each page in each language that the docs translate, with

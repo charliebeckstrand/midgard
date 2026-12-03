@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect } from 'vitest'
-import { barrels } from '../../__tests__/helpers/public-barrels.ts'
-import type { ApiExtractor, PropApi } from '../plugin/api.ts'
-import { it } from './helpers/extractor.ts'
+import { it } from '../../docs/__tests__/helpers/extractor.ts'
+import type { ApiExtractor, PropApi } from '../../docs/plugin/api.ts'
+import { barrels } from '../helpers/public-barrels.ts'
 
 // The API table of a page shows the TSDoc summary of each prop and each event.
 // A prop with no summary gives a row with no text. This test finds each such

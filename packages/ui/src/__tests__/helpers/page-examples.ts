@@ -2,7 +2,7 @@ import { STATE_IDS } from '../../docs/kit/names.ts'
 
 // The examples that a page or a tab module of the docs lists, from its source.
 // `demo-order-boundary.test.ts` reads their order, and
-// `state-presence.test.ts` reads the states that they show.
+// `state-presence-boundary.test.ts` reads the states that they show.
 
 /** An example of a page: its frame, such as `ExampleControlled`, and its name. */
 export type PageExample = {

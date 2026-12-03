@@ -61,7 +61,7 @@ import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 // eight such references under `docs/audits` and `docs/plans`, and each one was
 // deliberate. A gate there would report authored prose as drift, and those
 // documents keep their authored voice. The curated surface docs beside them
-// cite no test file, and `surface-index.test.ts` already holds their export
+// cite no test file, and `surface-index-boundary.test.ts` already holds their export
 // rows. What stays unguarded is narrow: a future curated doc that cites a test.
 
 // Entries that hold no authored comment of this package's own.

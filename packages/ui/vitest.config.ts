@@ -263,8 +263,11 @@ const projects = [
 		},
 	},
 	{
-		// Architectural boundary suites (*-boundary.test.ts): node:fs walks
-		// over source text, no DOM, no React, no mocks. A plain node
+		// The boundary suites (*-boundary.test.ts) read the source by path, not
+		// by import: a walk of the source text, a TypeScript program, or a
+		// Tailwind build. They have no DOM, no React, and no mocks.
+		// `vitest --changed` follows the imports, so it cannot select such a
+		// suite. Thus `test:changed` runs each file of this project. A plain node
 		// environment on one shared worker strips the per-file fork + jsdom
 		// + setup cost they'd pay in the integration project below, which
 		// serializes into real wall clock on few-core CI agents.

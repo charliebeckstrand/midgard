@@ -3,12 +3,12 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { type ESTree, parseAst, Visitor } from 'vite'
 import { describe, expect } from 'vitest'
-import { readExamples } from '../../__tests__/helpers/page-examples.ts'
-import { srcDir, srcRelative } from '../../__tests__/helpers/walk-source.ts'
-import type { ComponentApi } from '../plugin/api.ts'
-import { readPlaygrounds } from '../plugin/fields.ts'
-import { findRouteFiles } from '../plugin/pages.ts'
-import { it } from './helpers/extractor.ts'
+import { it } from '../../docs/__tests__/helpers/extractor.ts'
+import type { ComponentApi } from '../../docs/plugin/api.ts'
+import { readPlaygrounds } from '../../docs/plugin/fields.ts'
+import { findRouteFiles } from '../../docs/plugin/pages.ts'
+import { readExamples } from '../helpers/page-examples.ts'
+import { srcDir, srcRelative } from '../helpers/walk-source.ts'
 
 // A page shows each state that its component takes (CONVENTIONS.md §13.14).
 // The API data of the component of each playground gives the states. A
