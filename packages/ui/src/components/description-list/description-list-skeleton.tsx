@@ -4,7 +4,7 @@ import { rangeKeys } from '../../utilities/range-keys'
 import { Placeholder } from '../placeholder'
 import { DESCRIPTION_LIST_ORIENTATION, type DescriptionListVariants } from './description-list'
 
-/** Props for {@link DescriptionListSkeleton}: the pair count and the `orientation` of the list. */
+/** Props for {@link DescriptionListSkeleton}: the pair count, and the `variant` and `orientation` of the list. */
 export type DescriptionListSkeletonProps = DescriptionListVariants & {
 	/**
 	 * Term and details pairs to render.
@@ -16,10 +16,10 @@ export type DescriptionListSkeletonProps = DescriptionListVariants & {
 
 /**
  * A placeholder for a DescriptionList while it loads. It shows `rows` pairs of
- * a term line and a details line, in the layout of the `orientation`. Keyed off
- * the pair count, so it does not use the size-driven `createSkeleton` factory.
- * It follows density as the list does: the lines and the cell padding take the
- * step of the nearest density scope.
+ * a term line and a details line, in the layout of the `variant` and the
+ * `orientation`. Keyed off the pair count, so it does not use the size-driven
+ * `createSkeleton` factory. It follows density as the list does: the lines and
+ * the cell padding take the step of the nearest density scope.
  *
  * @remarks Static leaf: renders in React Server Components. It renders the
  * `dl`, `dt`, and `dd` elements of the real list, so the list projects the
@@ -29,6 +29,7 @@ export type DescriptionListSkeletonProps = DescriptionListVariants & {
  */
 export function DescriptionListSkeleton({
 	rows = 3,
+	variant = 'separated',
 	orientation = DESCRIPTION_LIST_ORIENTATION,
 	className,
 }: DescriptionListSkeletonProps) {
@@ -37,7 +38,7 @@ export function DescriptionListSkeleton({
 	// The wrapper hides the list, so assistive technology finds no empty terms.
 	return (
 		<div aria-hidden="true" className={className}>
-			<dl className={k({ orientation }).base}>
+			<dl className={k({ variant, orientation }).base}>
 				{rowKeys.map((rowKey) => (
 					<Fragment key={rowKey}>
 						<dt>

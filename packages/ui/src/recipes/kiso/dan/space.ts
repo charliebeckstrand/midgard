@@ -505,10 +505,18 @@ export const space = {
 		 */
 		end: '[&>*>tr>th[data-resizable]]:density-pe-[2,3,4,5,6]',
 	},
+	pair: {
+		/**
+		 * The block padding of each term and details pair of a `separated`
+		 * description list, in `--ui-pair-y`. It is the space on each side of the
+		 * divider between two pairs.
+		 */
+		y: 'density-set-[2,2.5,3,3.5,4]/[--ui-pair-y]',
+	},
 	term: {
 		/**
-		 * The top padding of each term of a description list after the first. It
-		 * is the space between two pairs, in each orientation.
+		 * The top padding of each term of a `plain` description list after the
+		 * first. It is the space between two pairs, in each orientation.
 		 */
 		top: '[&>dd+dt]:density-pt-[2,3,4,5,6]',
 	},

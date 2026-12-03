@@ -61,7 +61,7 @@ A host styles its descendants through recipe projections: data attributes and CS
   An explicit `size` on them wins.
   Badge projects `shaku.icon.slot.base` only for a bare icon element with no size of its own.
 - AvatarGroup projects descendant avatar and status-dot sizes.
-  Table projects outline and stripes onto descendant cells; DescriptionList projects orientation layout onto its `dt`/`dd` children.
+  Table projects outline and stripes onto descendant cells; DescriptionList projects its variant and orientation layout onto its `dt`/`dd` children.
   Direct-child and exact-depth selectors keep nested instances independent.
 
 ### Density
