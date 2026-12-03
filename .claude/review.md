@@ -3,6 +3,7 @@
 This file is the one rule set of a review of a change.
 The review before a pull request opens (CLAUDE.md §3.10) and the `Claude review` workflow both use it.
 The workflow restores `.claude/` and CLAUDE.md from the base branch, so a pull request cannot change this file for its own review.
+A `pull_request` run reads the workflow file of the pull request, so a pull request that changes the workflow can change its own review.
 
 ## 1. Inputs
 
