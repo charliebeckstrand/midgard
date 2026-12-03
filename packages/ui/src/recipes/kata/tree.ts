@@ -94,15 +94,19 @@ export const k = defineKata(
 							'group/tree-item',
 							...row,
 							text.muted,
-							fg.hover,
 							...disabled.base,
 							rounded.lg,
 							focus.inset,
-							...cursor,
 							'select-none',
 							...fg.open,
 							dan.text.body,
 						],
+						// A row that acts on a click darkens on hover and shows the pointer. A row
+						// that does nothing on a click gets no response from the pointer.
+						interactive: {
+							true: [fg.hover, ...cursor],
+							false: '',
+						},
 						// Forced colors map the text of each row to `CanvasText`, so the current
 						// row also takes an underline there.
 						current: {
@@ -142,7 +146,7 @@ export const k = defineKata(
 				},
 			},
 		},
-		defaults: { current: false, indent: false },
+		defaults: { current: false, indent: false, interactive: false },
 	},
 	{ motion: collapse.fade, skeleton: { ...kokkaku.tree, row } },
 )

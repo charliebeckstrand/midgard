@@ -726,6 +726,40 @@ describe('TreeItem', () => {
 		expect(row.className).toContain('my-row')
 	})
 
+	// Only a row that acts on a click responds to the pointer. The render decides
+	// it, so the first paint is final.
+	it.each([
+		[
+			'a branch',
+			<TreeItem key="r" label="Row">
+				<TreeItem label="Child" />
+			</TreeItem>,
+		],
+		['a checkable leaf', <TreeItem key="r" label="Row" defaultChecked={false} />],
+		['a leaf with onAction', <TreeItem key="r" label="Row" onAction={() => {}} />],
+	])('gives %s the hover and the pointer', (_, item) => {
+		const { container } = renderUI(<Tree aria-label="Files">{item}</Tree>)
+
+		expect(getSlot(container, 'tree-item-content')).toHaveClass(
+			'cursor-pointer',
+			'hover:not-disabled:not-data-disabled:text-zinc-950',
+		)
+	})
+
+	it('leaves a row that does nothing on a click without the hover and the pointer', () => {
+		const { container } = renderUI(
+			<Tree aria-label="Files">
+				<TreeItem label="Leaf" prefix={<span>•</span>} />
+			</Tree>,
+		)
+
+		const row = getSlot(container, 'tree-item-content')
+
+		expect(row).not.toHaveClass('cursor-pointer')
+
+		expect(row.className).not.toMatch(/(^|\s)(dark:)?hover:/)
+	})
+
 	it('honors controlled open=true and ignores defaultOpen', () => {
 		const { container } = renderUI(
 			<Tree aria-label="Files">
