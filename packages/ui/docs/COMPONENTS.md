@@ -15,9 +15,14 @@ Components split into a **static** (server-renderable) tier and a **client** tie
 
 ## Inputs & form fields
 
-`input` · `textarea` · `select` · `combobox` · `checkbox` · `radio` · `switch` · `slider` · `rating` · `number-input` · `currency-input` · `credit-card-input` · `address-input` · `mask-input` · `date-input` · `date-picker` · `calendar` · `color` · `file-upload` · `search-input` · `tag-input` · `signature-pad` · `password-input` · `password-confirm` · `password-strength`
+`input` · `textarea` · `select` · `combobox` · `checkbox` · `radio` · `column-picker` · `switch` · `slider` · `rating` · `number-input` · `currency-input` · `credit-card-input` · `address-input` · `mask-input` · `date-input` · `date-picker` · `calendar` · `color` · `file-upload` · `search-input` · `tag-input` · `signature-pad` · `password-input` · `password-confirm` · `password-strength`
 
 For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcodeMask` preset.
+
+For an option that needs a sentence to tell what it means, use `RadioCard` from `radio`.
+
+`column-picker` selects rows of a tree in one column for each level.
+`ColumnPickerLayout` sets it beside a summary panel, and `createCascadeSelection` gives the model where a selected parent covers its descendants.
 
 > Each framed control, including each picker trigger, fills its container.
 > The page or the form sets the width, for example with a column of `max-w-sm`.

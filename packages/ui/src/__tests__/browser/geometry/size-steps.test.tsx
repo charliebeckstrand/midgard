@@ -62,7 +62,7 @@ import {
 	ProgressGauge,
 	ProgressGaugeSkeleton,
 } from '../../../components/progress'
-import { Radio, RadioGroup, RadioSkeleton } from '../../../components/radio'
+import { Radio, RadioCard, RadioGroup, RadioSkeleton } from '../../../components/radio'
 import { Rating, RatingSkeleton } from '../../../components/rating'
 import { SearchInput } from '../../../components/search-input'
 import { Segment, SegmentControl, SegmentItem, SegmentSkeleton } from '../../../components/segment'
@@ -322,6 +322,11 @@ const FIXTURES: { [N in SizedComponent]: (size: (typeof SIZE_AXES)[N][number]) =
 	Radio: (size) => (
 		<RadioGroup aria-label="Choice" defaultValue="a">
 			<Radio size={size as never} value="a" aria-label="A" />
+		</RadioGroup>
+	),
+	RadioCard: (size) => (
+		<RadioGroup aria-label="Choice" defaultValue="a">
+			<RadioCard size={size as never} value="a" title="A" />
 		</RadioGroup>
 	),
 	RadioSkeleton: (size) => <RadioSkeleton size={size as never} />,

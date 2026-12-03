@@ -3,6 +3,7 @@ export {
 	Radio,
 	type RadioProps,
 } from './radio'
+export { RadioCard, type RadioCardProps } from './radio-card'
 export {
 	RadioField,
 	type RadioFieldProps,

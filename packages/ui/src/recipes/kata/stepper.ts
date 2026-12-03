@@ -23,13 +23,65 @@ const { size } = ji
 const { flex } = narabi
 const { border, focus, forced } = sen
 
+/**
+ * The text of a horizontal step can be wider than its column, centered on the indicator, so that a short description
+ * stays on one line. The text sits below the rule, so the indicators and the rule do not move. Only from a 64rem row,
+ * where each step is 8rem wide. There, the pitch of two indicators is the free width of the row over the count of
+ * gaps (`--stepper-count`). The text of the first step starts at the edge of the row, 4rem before its indicator. So
+ * the text is at most 12rem, and at most two thirds of 4rem plus the pitch: then the text of two adjacent steps
+ * cannot touch. A narrower row keeps the text in the column.
+ *
+ * The row writes the widths as custom properties for its orientation, and the title and the description read them
+ * (`textWidth`). The description is a static slot, so it cannot read the orientation of the stepper.
+ */
+const wideText = {
+	horizontal:
+		'[--stepper-text:max-content] [--stepper-text-max:100%] [--stepper-text-wide:min(12rem,(4rem+(100cqi-8rem)/max(var(--stepper-count,1)-1,1))*2/3)]',
+	vertical: '[--stepper-text:auto] [--stepper-text-max:none] [--stepper-text-wide:none]',
+}
+
+/** The width of the title and of the description of a step (`wideText`). */
+const textWidth =
+	'w-(--stepper-text,auto) max-w-(--stepper-text-max,none) @5xl/stepper:max-w-(--stepper-text-wide,none)'
+
+/**
+ * The first and the last steps of a horizontal row meet its edges, so their text does not go past them. Auto margins
+ * center text that fits the column. Text wider than the column goes to the cross start of the step, because an auto
+ * margin with no free space is 0. That start is the outer edge of the first step. The last step wraps in reverse, so
+ * its cross start is the inline end: the outer edge in each reading direction.
+ *
+ * The rules set custom properties on the `li` of the step, and the step and its text read them. A selector with a
+ * `:first-child` or a `:last-child` before a descendant would make the browser restyle each descendant of the row
+ * when a step is added or removed.
+ */
+const edgeText = {
+	horizontal:
+		'[&>li:is(:first-child,:last-child)]:[--stepper-edge:auto] [&>li:last-child]:[--stepper-wrap:wrap-reverse]',
+	vertical:
+		'[&>li:is(:first-child,:last-child)]:[--stepper-edge:0px] [&>li:last-child]:[--stepper-wrap:nowrap]',
+}
+
+/** The edge margin of the text of a step (`edgeText`), 0 on a step that is not at an edge. */
+const edgeMargin = 'mx-[var(--stepper-edge,0)]'
+
 export const k = defineKata(
 	{
-		base: ['flex w-full items-start', dan.gap.scale.lg, 'pe-4'],
+		base: ['flex w-full items-start', dan.gap.scale.lg],
 		responsive: {
 			orientation: {
-				horizontal: 'flex-row ps-4 py-0',
-				vertical: 'flex-col ps-0 py-4',
+				// No inline padding: the first and the last step columns meet the edges of the row. A horizontal
+				// row is the container that the text of a step measures against, so it takes the width of its host
+				// and adds no width of its own. A vertical row is no container, so a host can fit its content.
+				horizontal: [
+					'flex-row ps-0 pe-0 py-0 @container/stepper',
+					edgeText.horizontal,
+					wideText.horizontal,
+				],
+				vertical: [
+					'flex-col ps-0 pe-4 py-4 @container-normal/stepper',
+					edgeText.vertical,
+					wideText.vertical,
+				],
 			},
 		},
 		slots: {
@@ -43,6 +95,8 @@ export const k = defineKata(
 				base: [
 					flex.row,
 					'group relative first:pt-0',
+					// The last step of a horizontal row wraps in reverse (`edgeText`).
+					'[flex-wrap:var(--stepper-wrap,nowrap)]',
 					'outline-none',
 					...disabled.base,
 					...cursor,
@@ -78,7 +132,20 @@ export const k = defineKata(
 				},
 			},
 			title: {
-				base: [size.sm, 'font-medium', 'leading-none', ...text.muted],
+				base: [
+					size.sm,
+					'font-semibold',
+					'leading-none',
+					...text.muted,
+					textWidth,
+					edgeMargin,
+					// An invalid step (`data-invalid`): the error color in each state. It has one more variant than each
+					// state class, so it wins by specificity.
+					...mode(
+						'group-data-invalid:group-data-[state]:text-red-600',
+						'dark:group-data-invalid:group-data-[state]:text-red-500',
+					),
+				],
 				interactive: {
 					true: [
 						...mode(
@@ -90,6 +157,11 @@ export const k = defineKata(
 						...mode(
 							'group-enabled:group-hover:group-not-data-[state=current]:text-zinc-600',
 							'dark:group-enabled:group-hover:group-not-data-[state=current]:text-zinc-300',
+						),
+						// An invalid step keeps the error color on hover.
+						...mode(
+							'group-enabled:group-hover:group-data-invalid:group-data-[state]:text-red-600',
+							'dark:group-enabled:group-hover:group-data-invalid:group-data-[state]:text-red-500',
 						),
 					],
 					false: '',
@@ -149,6 +221,16 @@ export const k = defineKata(
 					// Like a solid fill, the hover goes one step darker, so the check gains contrast.
 					'group-enabled:group-hover:group-data-[state=completed]:bg-green-700',
 					'group-data-[state=current]:text-white',
+					// An invalid step (`data-invalid`): the error color in each state, and on hover. Each class has one
+					// more variant than the state class that it overrides.
+					...mode(
+						'group-data-invalid:group-data-[state]:bg-red-600',
+						'dark:group-data-invalid:group-data-[state]:bg-red-500',
+					),
+					...mode(
+						'group-enabled:group-hover:group-data-invalid:group-data-[state]:bg-red-700',
+						'dark:group-enabled:group-hover:group-data-invalid:group-data-[state]:bg-red-400',
+					),
 				],
 				slots: {
 					/**
@@ -157,7 +239,13 @@ export const k = defineKata(
 					 * forced colors it fills in `Highlight`, so the current step stays apart
 					 * from the outlined markers of the other steps.
 					 */
-					fill: ['z-10', ...mode('bg-blue-600', 'dark:bg-blue-600'), forced.mark],
+					fill: [
+						'z-10',
+						...mode('bg-blue-600', 'dark:bg-blue-600'),
+						// The current step when it is invalid.
+						...mode('group-data-invalid:bg-red-600', 'dark:group-data-invalid:bg-red-500'),
+						forced.mark,
+					],
 					/**
 					 * The content of the indicator, a number or a glyph. It comes after the fill
 					 * in the DOM at the same `z-10`, so it paints above the fill. Under forced
@@ -172,13 +260,22 @@ export const k = defineKata(
 					],
 					/** The checkmark of a completed step. */
 					check: 'size-2.5 stroke-[3.5]',
+					/**
+					 * The "!" of an invalid step, above the fill, so the problem shows as a mark as well as by color
+					 * (WCAG 1.4.1).
+					 */
+					invalidMark: [
+						'absolute inset-0 z-20 flex items-center justify-center',
+						size.xs,
+						'font-bold leading-none text-white',
+					],
 				},
 			},
-			description: [size.sm, ...text.muted],
+			description: [size.sm, ...text.muted, textWidth, edgeMargin],
 			/**
 			 * The group of the step panels. The panels add nothing to the intrinsic
-			 * width of the stepper. A host that fits its content thus keeps one width
-			 * from step to step, and the text of a panel wraps at that width.
+			 * width of the stepper. A host that fits a vertical stepper thus keeps one
+			 * width from step to step, and the text of a panel wraps at that width.
 			 */
 			panels: 'contain-inline-size',
 		},

@@ -75,6 +75,7 @@ export const SIZE_AXES = {
 	ProgressGauge: ['xs', 'sm', 'md', 'lg', 'xl'],
 	ProgressGaugeSkeleton: ['xs', 'sm', 'md', 'lg', 'xl'],
 	Radio: ['xs', 'sm', 'md', 'lg', 'xl'],
+	RadioCard: ['xs', 'sm', 'md', 'lg', 'xl'],
 	RadioSkeleton: ['xs', 'sm', 'md', 'lg', 'xl'],
 	RangeSlider: ['xs', 'sm', 'md', 'lg', 'xl'],
 	Rating: ['xs', 'sm', 'md', 'lg', 'xl'],

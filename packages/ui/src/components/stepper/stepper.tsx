@@ -1,7 +1,15 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type HTMLAttributes, type ReactNode, type Ref, useId, useMemo, useRef } from 'react'
+import {
+	type CSSProperties,
+	type HTMLAttributes,
+	type ReactNode,
+	type Ref,
+	useId,
+	useMemo,
+	useRef,
+} from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
@@ -12,11 +20,12 @@ import { useIntl } from '../../primitives/intl/context'
 import type { Mount } from '../../primitives/mount'
 import { k } from '../../recipes/kata/stepper'
 import { Stack } from '../../structure/stack'
-import { partitionByType } from '../../utilities/children'
+import { flattenFragments, isElementOfType, partitionByType } from '../../utilities/children'
 import type { Responsive } from '../../utilities/responsive'
 import { StepperContext, type StepperOrientation } from './context'
 import { stepperMessages } from './stepper-messages'
 import { StepperPanels } from './stepper-panels'
+import { StepperStep } from './stepper-step'
 
 /** Props for {@link Stepper}: the controlled `value`, its `onValueChange` handler, `linear`/`orientation` modifiers, and step children. */
 export type StepperProps = Omit<
@@ -62,7 +71,9 @@ export type StepperProps = Omit<
 	linear?: boolean
 	/**
 	 * The axis of the row. A per-breakpoint map sets the axis from each
-	 * breakpoint, mobile-first. A single value sets it at each width.
+	 * breakpoint, mobile-first. A single value sets it at each width. A
+	 * horizontal row takes the width of its host and adds no width of its own,
+	 * so give a host that fits its content, such as a popover, a width.
 	 * @defaultValue 'vertical'
 	 */
 	orientation?: Responsive<StepperOrientation>
@@ -133,6 +144,7 @@ export function Stepper({
 	mount = 'active',
 	'aria-label': ariaLabelProp,
 	className,
+	style,
 	children,
 	ref,
 	onKeyDown,
@@ -159,6 +171,14 @@ export function Stepper({
 	const resolvedOrientation = useResponsiveValue<StepperOrientation>(orientation, 'vertical')
 
 	const { rowChildren, panelsChildren } = useMemo(() => partitionChildren(children), [children])
+
+	// The count of steps bounds the width of the text of a horizontal step, so
+	// the text of two adjacent steps cannot touch.
+	const stepCount = flattenFragments(rowChildren).filter(({ node }) =>
+		isElementOfType(node, StepperStep),
+	).length
+
+	const rowStyle = { ...style, '--stepper-count': stepCount } as CSSProperties
 
 	const rowRef = useRef<HTMLDivElement>(null)
 
@@ -204,6 +224,7 @@ export function Stepper({
 			{...props}
 			ref={composedRef}
 			data-slot="stepper"
+			style={rowStyle}
 			data-orientation={resolvedOrientation}
 			role="toolbar"
 			aria-label={ariaLabel}
@@ -223,6 +244,7 @@ export function Stepper({
 			{...props}
 			ref={composedRef}
 			data-slot="stepper"
+			style={rowStyle}
 			data-orientation={resolvedOrientation}
 			aria-label={ariaLabel}
 			onKeyDown={onKeyDown}

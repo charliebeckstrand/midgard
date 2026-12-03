@@ -60,6 +60,7 @@ const STATIC_COMPONENT_FILES = [
 	'card/card-title.tsx',
 	'card/card.tsx',
 	'code/code.tsx',
+	'column-picker/column-picker-layout.tsx',
 	'date-time/date-time.tsx',
 	'description-list/description-details.tsx',
 	'description-list/description-list.tsx',

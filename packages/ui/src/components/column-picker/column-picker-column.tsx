@@ -1,0 +1,401 @@
+'use client'
+
+import {
+	type FocusEvent,
+	Fragment,
+	type KeyboardEvent,
+	type MouseEvent,
+	type ReactNode,
+	useCallback,
+	useMemo,
+	useRef,
+	useState,
+} from 'react'
+import { cn } from '../../core/cn'
+import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
+import { useIntl } from '../../primitives/intl/context'
+import type { IntlShape } from '../../primitives/intl/types'
+import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
+import { k } from '../../recipes/kata/column-picker'
+import { ColumnPickerHeader } from './column-picker-header'
+import { ColumnPickerList } from './column-picker-list'
+import { columnPickerMessages as messages } from './column-picker-messages'
+import { ColumnPickerRow } from './column-picker-row'
+import { nextRowIndex } from './column-picker-utilities'
+import type { ColumnPickerCountInfo, ColumnPickerLevel, ColumnPickerShared } from './types'
+import { useColumnPickerFocus } from './use-column-picker-focus'
+import { useColumnPickerInitialScroll } from './use-column-picker-initial-scroll'
+
+/**
+ * Props for {@link ColumnPickerColumn}.
+ *
+ * @internal
+ */
+type ColumnPickerColumnProps<T> = {
+	level: number
+	config: ColumnPickerLevel<T>
+	/** The viewed node whose children fill this column; `undefined` for the first column. */
+	parent: T | undefined
+	/** Rows; `undefined` while they load. */
+	items: readonly T[] | undefined
+	/** Nothing is viewed in the previous column yet, so this one has no rows to show. */
+	awaitingParent: boolean
+	/** Key of the row opened into the next column. */
+	viewedKey: string | undefined
+	/** Prefix for this column's element ids. */
+	id: string
+	/** Id of the next column's list while it is on screen, for the open row's `aria-controls`. */
+	nextListId: string | undefined
+	shared: ColumnPickerShared<T>
+	/** Open `node`; `focusNext` moves focus into the column it opens. */
+	onView: (node: T, level: number, focusNext: boolean) => void
+	/** Wide layout only: close the open row of `level` and the columns after it. */
+	onClose?: (level: number) => void
+	/** Narrow layout only: return to the previous column. */
+	onBack?: () => void
+	backLabel?: string
+	/** ArrowLeft from a row: hand focus to the previous column. */
+	onFocusPrevious?: () => void
+	/** The picker asks this column to take focus (its active row, else its search box). */
+	wantsFocus: boolean
+	onFocusHandled: () => void
+}
+
+/** Rows rendered outside the viewport on each side of a virtualized column. */
+const OVERSCAN = 8
+
+const ROW_SELECTOR = '[data-slot="column-picker-row"]'
+
+/** The size of the list before it measures, so that a server render paints the first rows of a long column. */
+const INITIAL_RECT = { width: 240, height: 480 }
+
+/** The text that a column shows in place of rows, or `null` when it has rows to show. */
+function columnMessage<T>(
+	config: ColumnPickerLevel<T>,
+	{ awaitingParent, total, visible, query, intl }: ColumnMessageInput,
+): ReactNode {
+	if (awaitingParent) return config.prompt ?? intl.formatMessage(messages.prompt)
+
+	if (visible > 0) return null
+
+	if (query && total > 0) return config.noMatches?.(query) ?? intl.formatMessage(messages.noMatches)
+
+	return config.empty ?? intl.formatMessage(messages.empty)
+}
+
+type ColumnMessageInput = {
+	awaitingParent: boolean
+	total: number
+	visible: number
+	query: string
+	intl: IntlShape
+}
+
+/** The text beside the heading: the level's `count`, else the number of rows, of the rows that the search finds too while it is set. */
+function columnCount<T>(
+	config: ColumnPickerLevel<T>,
+	info: ColumnPickerCountInfo<T>,
+	intl: IntlShape,
+): ReactNode {
+	if (config.count) return config.count(info)
+
+	const { visible, total, query } = info
+
+	return query
+		? intl.formatMessage(messages.filteredCount, { visible, total })
+		: intl.formatMessage(messages.count, { total })
+}
+
+/** The column heading: the level's `title`, else the opened parent's label, else the level's label. */
+function columnTitle<T>(
+	config: ColumnPickerLevel<T>,
+	parent: T | undefined,
+	getLabel: (node: T) => string,
+): ReactNode {
+	if (config.title) return config.title(parent)
+
+	return parent === undefined ? config.label : getLabel(parent)
+}
+
+/**
+ * One column of a {@link ColumnPicker}: header (heading, count, search, Select
+ * all / Deselect all), the level's slot, and the checkable rows, with
+ * skeleton, empty, no-match and prompt states. Past `virtualizeAbove` rows,
+ * the column renders only the rows in its window.
+ *
+ * Owns its search text and a roving Tab stop (one tabbable row; arrows, Home,
+ * End, PageUp/PageDown move it). The picker keys a column by its parent, so
+ * both reset when a different parent is opened.
+ *
+ * @internal
+ */
+export function ColumnPickerColumn<T>({
+	level,
+	config,
+	parent,
+	items,
+	awaitingParent,
+	viewedKey,
+	id,
+	nextListId,
+	shared,
+	onView,
+	onClose,
+	onBack,
+	backLabel,
+	onFocusPrevious,
+	wantsFocus,
+	onFocusHandled,
+}: ColumnPickerColumnProps<T>) {
+	const intl = useIntl()
+
+	const { getKey, getLabel, getState, isDisabled, renderMeta, onToggle, onToggleMany } = shared
+
+	const { hasChildren, matches, rowHeight, virtualizeAbove } = shared
+
+	const [query, setQuery] = useState('')
+
+	const [activeKey, setActiveKey] = useState<string | null>(null)
+
+	const listRef = useRef<HTMLDivElement>(null)
+
+	const searchRef = useRef<HTMLInputElement>(null)
+
+	const trimmed = query.trim()
+
+	const visible = useMemo(
+		() => (items && trimmed ? items.filter((node) => matches(node, trimmed)) : (items ?? [])),
+		[items, trimmed, matches],
+	)
+
+	const loading = items === undefined && !awaitingParent
+
+	const virtualize = visible.length > virtualizeAbove
+
+	const getScrollElement = useCallback(() => listRef.current, [])
+
+	const indexOfKey = (key: string | null | undefined) =>
+		key == null ? -1 : visible.findIndex((node) => getKey(node) === key)
+
+	// The Tab stop: the last row focused, else the opened row, else the first.
+	const activeIndex =
+		[indexOfKey(activeKey), indexOfKey(viewedKey), visible.length > 0 ? 0 : -1].find(
+			(index) => index >= 0,
+		) ?? -1
+
+	// The window keeps the active row out of view too, so the Tab stop and the focus never unmount.
+	const keep = useMemo(() => (activeIndex >= 0 ? [activeIndex] : []), [activeIndex])
+
+	const { virtualItems, topSpacer, bottomSpacer, gaps, scrollToIndex } = useVirtualWindow({
+		count: virtualize ? visible.length : 0,
+		getScrollElement,
+		estimateSize: rowHeight,
+		overscan: OVERSCAN,
+		initialRect: INITIAL_RECT,
+		keep,
+	})
+
+	useColumnPickerInitialScroll({
+		listRef,
+		loaded: items !== undefined,
+		openedIndex: indexOfKey(viewedKey),
+		rowHeight,
+	})
+
+	const focusIndex = useColumnPickerFocus({
+		listRef,
+		searchRef,
+		activeIndex,
+		loading,
+		virtualize,
+		scrollToIndex,
+		wantsFocus,
+		onFocusHandled,
+	})
+
+	const moveTo = (index: number) => {
+		const node = visible[index]
+
+		if (node === undefined) return
+
+		setActiveKey(getKey(node))
+
+		focusIndex(index)
+	}
+
+	const findRow = (target: EventTarget): { index: number; node: T } | null => {
+		const row = target instanceof Element ? target.closest<HTMLElement>(ROW_SELECTOR) : null
+
+		const index = Number(row?.dataset.index)
+
+		const node = row ? visible[index] : undefined
+
+		return node === undefined ? null : { index, node }
+	}
+
+	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+		const hit = findRow(event.target)
+
+		if (!hit) return
+
+		const page = Math.max(1, Math.floor((listRef.current?.clientHeight ?? 0) / rowHeight) - 1)
+
+		// The next column sits after this one in the reading order, so the arrows mirror in a right-to-left layout.
+		const key = logicalArrowKey(event.key, event.currentTarget)
+
+		const next = nextRowIndex(key, hit.index, visible.length - 1, page)
+
+		if (next !== null) {
+			event.preventDefault()
+
+			moveTo(next)
+		} else if ((key === 'Enter' || key === 'ArrowRight') && hasChildren(hit.node, level)) {
+			event.preventDefault()
+
+			onView(hit.node, level, true)
+		} else if (key === 'ArrowLeft' && onFocusPrevious) {
+			event.preventDefault()
+
+			onFocusPrevious()
+		}
+	}
+
+	// A press anywhere on a row but the cell of its checkbox opens the row (a leaf's label
+	// toggles its checkbox natively instead) and moves the column's focus to
+	// it, so the arrow keys carry on from where the pointer left off.
+	const handleClick = (event: MouseEvent<HTMLDivElement>) => {
+		if (
+			event.target instanceof Element &&
+			event.target.closest('[data-slot="column-picker-check"]')
+		)
+			return
+
+		const hit = findRow(event.target)
+
+		if (!hit) return
+
+		moveTo(hit.index)
+
+		if (!hasChildren(hit.node, level)) return
+
+		if (onClose && getKey(hit.node) === viewedKey) onClose(level)
+		else onView(hit.node, level, false)
+	}
+
+	const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
+		const hit = findRow(event.target)
+
+		if (hit) setActiveKey(getKey(hit.node))
+	}
+
+	// Select all / Deselect all act on these, so they are disabled when there are none.
+	const enabled = useMemo(
+		() => (isDisabled ? visible.filter((node) => !isDisabled(node, level)) : visible),
+		[visible, isDisabled, level],
+	)
+
+	const toggleVisible = (checked: boolean) => onToggleMany(enabled, checked, level)
+
+	const total = items?.length ?? 0
+
+	const countInfo = { parent, total, visible: visible.length, query: trimmed }
+
+	const count = awaitingParent || loading ? null : columnCount(config, countInfo, intl)
+
+	const headingId = `${id}-heading`
+
+	const listId = `${id}-list`
+
+	const renderRow = (node: T, index: number) => {
+		const key = getKey(node)
+
+		return (
+			<ColumnPickerRow
+				key={key}
+				id={`${id}-row-${index}`}
+				index={index}
+				label={getLabel(node)}
+				meta={renderMeta?.(node, level)}
+				state={getState(node, level)}
+				disabled={isDisabled?.(node, level) ?? false}
+				current={key === viewedKey}
+				openable={hasChildren(node, level)}
+				tabbable={index === activeIndex}
+				controls={nextListId}
+				height={rowHeight}
+				onCheckedChange={(checked) => onToggle(node, checked, level)}
+			/>
+		)
+	}
+
+	// A kept row out of the window sits apart from it, with a spacer for the rows between.
+	const rows = virtualize
+		? virtualItems.map(({ index }, position) => {
+				const node = visible[index]
+
+				if (node === undefined) return null
+
+				const gap = gaps[position] ?? 0
+
+				// One element type at each key, so a row that gains a spacer does not
+				// mount again and keeps the focus.
+				return (
+					<Fragment key={getKey(node)}>
+						{gap > 0 && <div data-slot="column-picker-spacer" style={{ height: gap }} />}
+						{renderRow(node, index)}
+					</Fragment>
+				)
+			})
+		: visible.map(renderRow)
+
+	return (
+		<div data-slot="column-picker-column" data-level={level} className={cn(k.column.base)}>
+			<ColumnPickerHeader
+				headingId={headingId}
+				headingLevel={shared.headingLevel}
+				title={columnTitle(config, parent, getLabel)}
+				count={count}
+				onBack={onBack}
+				backLabel={backLabel}
+				query={query}
+				onQueryChange={setQuery}
+				searchRef={searchRef}
+				searchLabel={intl.formatMessage(messages.search, { label: config.label })}
+				searchPlaceholder={
+					config.searchPlaceholder ?? intl.formatMessage(messages.searchPlaceholder)
+				}
+				listId={listId}
+				searchDisabled={awaitingParent || loading}
+				actionsDisabled={awaitingParent || loading || enabled.length === 0}
+				onSelectAll={() => toggleVisible(true)}
+				onDeselectAll={() => toggleVisible(false)}
+			/>
+			{!awaitingParent && config.slot && (
+				<div data-slot="column-picker-slot" className={cn(k.column.slot)}>
+					{config.slot(parent)}
+				</div>
+			)}
+			<ColumnPickerList
+				ref={listRef}
+				id={listId}
+				headingId={headingId}
+				loading={loading}
+				message={columnMessage(config, {
+					awaitingParent,
+					total,
+					visible: visible.length,
+					query: trimmed,
+					intl,
+				})}
+				rowHeight={rowHeight}
+				topSpacer={topSpacer}
+				bottomSpacer={bottomSpacer}
+				onKeyDown={handleKeyDown}
+				onClick={handleClick}
+				onFocus={handleFocus}
+			>
+				{rows}
+			</ColumnPickerList>
+		</div>
+	)
+}

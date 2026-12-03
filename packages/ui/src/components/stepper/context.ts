@@ -31,6 +31,8 @@ type StepperContextValue = {
 type StepperStepContextValue = {
 	value: number
 	state: StepState
+	/** The step holds a problem the user must fix (`StepperStep`'s `invalid`). */
+	invalid: boolean
 }
 
 export const [StepperContext, useStepper] = createContext<StepperContextValue>('Stepper')

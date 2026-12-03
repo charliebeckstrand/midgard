@@ -12,7 +12,7 @@ export const k = defineKata(
 		base: [
 			rounded.full,
 			'has-checked:bg-(--check-bg) has-checked:border-(--check-border)',
-			'not-has-[:disabled,[data-readonly]]:has-checked:hover:opacity-90',
+			'not-has-[:disabled,[aria-disabled=true],[data-readonly]]:has-checked:hover:opacity-90',
 		],
 		color: {
 			zinc: mode(

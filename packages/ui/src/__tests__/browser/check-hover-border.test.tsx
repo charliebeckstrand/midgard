@@ -46,6 +46,18 @@ describe('the border of a check control under the pointer (real browser)', () =>
 				<Label>Accept the terms</Label>
 			</CheckboxField>
 		),
+		'an aria-disabled Checkbox': () => (
+			<CheckboxField>
+				<Checkbox color="blue" aria-disabled />
+				<Label>Accept the terms</Label>
+			</CheckboxField>
+		),
+		'an aria-disabled Radio': () => (
+			<RadioField>
+				<Radio color="blue" name="plan" value="basic" aria-disabled />
+				<Label>Basic</Label>
+			</RadioField>
+		),
 		// No radio of its group is checked, so its input matches `:indeterminate`.
 		'an unchecked Radio': () => (
 			<RadioField>
@@ -108,6 +120,21 @@ describe('the border of a check control under the pointer (real browser)', () =>
 				present(bySlot(container, 'control'), 'check box'),
 				'borderTopColor',
 			)
+
+			expect(after).toBe(before)
+		})
+
+		/**
+		 * A control with `aria-disabled` stays focusable, but it does not take a change. So it
+		 * gets no hover border, as a `disabled` control does.
+		 */
+		it.each<[Field, Target]>([
+			['an aria-disabled Checkbox', 'box'],
+			['an aria-disabled Checkbox', 'label'],
+			['an aria-disabled Radio', 'box'],
+			['an aria-disabled Radio', 'label'],
+		])('%s keeps its border on a hover of the %s', async (field, target) => {
+			const { before, after } = await borderBeforeAndAfterHover(field, target, dark)
 
 			expect(after).toBe(before)
 		})

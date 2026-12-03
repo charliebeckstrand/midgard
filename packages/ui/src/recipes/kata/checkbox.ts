@@ -14,7 +14,7 @@ export const k = defineKata(
 			// Only a client effect sets the DOM property, so the server HTML has only
 			// the attribute.
 			'has-[:checked,[data-indeterminate]]:bg-(--check-bg) has-[:checked,[data-indeterminate]]:border-(--check-border)',
-			'not-has-[:disabled,[aria-readonly=true]]:has-[:checked,[data-indeterminate]]:hover:opacity-90',
+			'not-has-[:disabled,[aria-disabled=true],[aria-readonly=true]]:has-[:checked,[data-indeterminate]]:hover:opacity-90',
 			dan.radius.check,
 		],
 		color: {

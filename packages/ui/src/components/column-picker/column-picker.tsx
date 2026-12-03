@@ -1,0 +1,259 @@
+'use client'
+
+import { useComposedRefs } from 'motion/react'
+import { type FocusEvent, useCallback, useId, useRef, useState } from 'react'
+import { cn } from '../../core/cn'
+import { composeEventHandlers } from '../../core/compose-event-handlers'
+import { dataAttr } from '../../core/data-attr'
+import { FLOOR_PX } from '../../core/touch/floor'
+import { useControllable } from '../../hooks/use-controllable'
+import { useHydrated } from '../../hooks/use-hydrated'
+import { useMediaQuery } from '../../hooks/use-media-query'
+import { useResizeObserver } from '../../hooks/use-resize-observer'
+import { k } from '../../recipes/kata/column-picker'
+import { COARSE_POINTER_QUERY } from '../../utilities/media-query'
+import { ColumnPickerColumn } from './column-picker-column'
+import { matchesLabel, type ResolvedColumn, resolveColumns } from './column-picker-utilities'
+import type { ColumnPickerProps, ColumnPickerShared } from './types'
+
+const EMPTY_PATH: readonly string[] = []
+
+/**
+ * A multi-select in cascade (Miller columns) over a tree of fixed depth: one
+ * column per level, side by side. The first column lists `items`; each next
+ * column lists the children of the row opened in the column before it.
+ * A press on the label of a row opens it; its checkbox selects it.
+ *
+ * Every column has a heading and count, its own search, Select all / Deselect
+ * all over its filtered rows, an optional per-level slot above its list, and
+ * skeleton, empty and no-match states. Columns past `virtualizeAbove` rows are
+ * virtualized, so a level can hold thousands of rows.
+ *
+ * Selection is controlled and domain-agnostic: the picker renders whatever
+ * `getState` / `isDisabled` report and calls `onToggle` / `onToggleMany`.
+ * The consumer owns the rules of inheritance. {@link createCascadeSelection}
+ * supplies the common "a selected parent covers its descendants" model.
+ *
+ * Keyboard: each column is one Tab stop on its active row's checkbox.
+ * ArrowUp/ArrowDown, Home/End and PageUp/PageDown move within the column,
+ * Space toggles, Enter or ArrowRight opens the row and moves into the next
+ * column, ArrowLeft returns to the previous one.
+ *
+ * Pointer: a click anywhere on a row except its checkbox goes to the row's
+ * label. A click on the open row closes it and the columns after it.
+ *
+ * When the picker itself is narrower than `minColumnWidth` per level, one
+ * column shows at a time: a row that opens moves the view to the next column, and a back
+ * button returns. A click on the open row opens it again.
+ *
+ * @remarks Every row renders at exactly `rowHeight` (the virtualizer assumes
+ * uniform rows), so labels and meta truncate rather than wrap. On a coarse
+ * pointer, a row is at least 44 px tall, so a finger can hit it.
+ * @typeParam T - Node type.
+ * @see {@link ColumnPickerProps}
+ */
+export function ColumnPicker<T>({
+	items,
+	levels,
+	getKey,
+	getLabel,
+	getChildren,
+	hasChildren,
+	getState,
+	isDisabled,
+	renderMeta,
+	onToggle,
+	onToggleMany,
+	path: pathProp,
+	defaultPath,
+	onPathChange,
+	matches,
+	loading = false,
+	rowHeight = 38,
+	virtualizeAbove = 50,
+	headingLevel = 3,
+	minColumnWidth = 176,
+	className,
+	ref,
+	onBlur,
+	...props
+}: ColumnPickerProps<T>) {
+	const id = useId()
+
+	const [pathValue, setPath] = useControllable<readonly string[]>({
+		value: pathProp,
+		defaultValue: defaultPath ?? [],
+		onValueChange: onPathChange && ((next) => onPathChange(next ?? EMPTY_PATH)),
+	})
+
+	// On a coarse pointer, the CSS gives each row the coarse floor from the first
+	// paint. The server and the hydration render cannot read the pointer, so the
+	// window counts the rows at the floor only after hydration.
+	const coarse = useMediaQuery(COARSE_POINTER_QUERY)
+
+	const hydrated = useHydrated()
+
+	const rowPitch = coarse && hydrated ? Math.max(rowHeight, FLOOR_PX) : rowHeight
+
+	const rootRef = useRef<HTMLDivElement>(null)
+
+	const setRoot = useComposedRefs(rootRef, ref)
+
+	// The picker's own width, not the viewport's, decides the layout: it often
+	// sits in a dialog or beside a summary panel. Unmeasured (0: server render,
+	// first paint) counts as wide.
+	const [width, setWidth] = useState(0)
+
+	useResizeObserver(rootRef, () => setWidth(rootRef.current?.clientWidth ?? 0))
+
+	const wide = width === 0 || width >= levels.length * minColumnWidth
+
+	const [narrowLevel, setNarrowLevel] = useState(0)
+
+	const [focusLevel, setFocusLevel] = useState<number | null>(null)
+
+	const lastLevel = levels.length - 1
+
+	// Stable while `getLabel` is, so a render does not run the search of each column again.
+	const defaultMatches = useCallback(
+		(node: T, query: string) => matchesLabel(getLabel(node), query),
+		[getLabel],
+	)
+
+	const openable = (node: T, level: number) =>
+		level < lastLevel && (hasChildren?.(node, level) ?? true)
+
+	const shared: ColumnPickerShared<T> = {
+		getKey,
+		getLabel,
+		getState,
+		isDisabled,
+		renderMeta,
+		onToggle,
+		onToggleMany,
+		hasChildren: openable,
+		matches: matches ?? defaultMatches,
+		rowHeight: rowPitch,
+		virtualizeAbove,
+		headingLevel,
+	}
+
+	const columns = resolveColumns({
+		levelCount: levels.length,
+		items: loading ? undefined : items,
+		path: pathValue ?? EMPTY_PATH,
+		getKey,
+		getChildren,
+		openable,
+	})
+
+	// Narrow: the deepest column with something to list caps the one on screen.
+	const deepest = columns.reduce((max, column) => (column.awaitingParent ? max : column.level), 0)
+
+	const shownLevel = Math.min(narrowLevel, deepest)
+
+	const view = (node: T, level: number, focusNext: boolean) => {
+		const key = getKey(node)
+
+		// The open row opens again with the path after it kept, so a return to it loses nothing.
+		setPath((prev = EMPTY_PATH) => (prev[level] === key ? prev : [...prev.slice(0, level), key]))
+
+		if (!openable(node, level)) return
+
+		// Both layouts track the column to show, so a picker that becomes narrow shows the column of the work.
+		setNarrowLevel(level + 1)
+
+		// Narrow: the column that has the focus unmounts, so focus follows into the next. A pointer open in the wide
+		// layout cancels a request that an earlier key press left open.
+		setFocusLevel(focusNext || !wide ? level + 1 : null)
+	}
+
+	// Wide: a second click on the open row closes it and the columns after it.
+	const close = (level: number) => {
+		setPath((prev = EMPTY_PATH) => prev.slice(0, level))
+
+		setFocusLevel(null)
+	}
+
+	const back = (level: number) => {
+		setNarrowLevel(level - 1)
+
+		setFocusLevel(level - 1)
+	}
+
+	const focusPrevious = (level: number) => {
+		if (!wide) return back(level)
+
+		setNarrowLevel(level - 1)
+
+		setFocusLevel(level - 1)
+	}
+
+	// A request for focus ends when the focus moves to an element outside the picker, so rows that load later do
+	// not take it back. A blur with no next element is also a row that unmounts under focus, so it keeps the request.
+	const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+		const next = event.relatedTarget
+
+		if (next instanceof Node && !event.currentTarget.contains(next)) setFocusLevel(null)
+	}
+
+	const renderColumn = (column: ResolvedColumn<T>) => {
+		const { level } = column
+
+		const config = levels[level]
+
+		if (!config) return null
+
+		const previous = levels[level - 1]
+
+		const nextOnScreen = wide && level < lastLevel
+
+		return (
+			<ColumnPickerColumn<T>
+				key={`${level}:${column.parent === undefined ? '' : getKey(column.parent)}`}
+				level={level}
+				config={config}
+				parent={column.parent}
+				items={column.items}
+				awaitingParent={column.awaitingParent}
+				viewedKey={column.viewedKey}
+				id={`${id}-c${level}`}
+				nextListId={nextOnScreen ? `${id}-c${level + 1}-list` : undefined}
+				shared={shared}
+				onView={view}
+				onClose={wide ? close : undefined}
+				onBack={!wide && level > 0 ? () => back(level) : undefined}
+				backLabel={previous?.label}
+				onFocusPrevious={level > 0 ? () => focusPrevious(level) : undefined}
+				wantsFocus={focusLevel === level}
+				onFocusHandled={() => setFocusLevel(null)}
+			/>
+		)
+	}
+
+	const onScreen = wide ? columns : columns.filter((column) => column.level === shownLevel)
+
+	return (
+		// biome-ignore lint/a11y/useSemanticElements: a <fieldset> would impose form-field layout on the columns grid; a named role="group" groups the picker's columns
+		<div
+			data-slot="column-picker"
+			{...props}
+			ref={setRoot}
+			role="group"
+			data-narrow={dataAttr(!wide)}
+			onBlur={composeEventHandlers(onBlur, handleBlur, { checkForDefaultPrevented: false })}
+			className={cn(k.base, className)}
+		>
+			<div
+				className={cn(k.columns)}
+				style={
+					wide
+						? { gridTemplateColumns: `repeat(${levels.length}, minmax(${minColumnWidth}px, 1fr))` }
+						: undefined
+				}
+			>
+				{onScreen.map(renderColumn)}
+			</div>
+		</div>
+	)
+}
