@@ -20,6 +20,7 @@ import {
 	type LinkContextValue,
 	useLink,
 } from '../../primitives/link/context'
+import { useMarkFocus } from '../../primitives/mark/use-mark-focus'
 import { prefetchMotionFeatures } from '../../primitives/motion/motion-features'
 import {
 	type PortalContainer,
@@ -160,6 +161,9 @@ export function UIProvider({
 	// that opens finds them ready. A load that is in progress or done is not
 	// started again, so a nested provider adds no second load.
 	useEffect(() => prefetchMotionFeatures(), [])
+
+	// The root provider moves the focus ring of the document.
+	useMarkFocus(!nested)
 
 	// Each provider renders each time, and an omitted binding passes the outer
 	// value through. A provider that comes and goes with its prop changes the
