@@ -182,7 +182,8 @@ Turbo caches each task of the gate, so a second run with no edit replays the res
 `pnpm check` shows the logs of a task only when the task fails.
 Thus a pass shows only the summary of each Turbo run, and a warning of Biome shows only in a failed run.
 Turbo gives `AI_AGENT` and `CLAUDECODE` to each task, so Vitest finds an agent and shows only the tests that fail.
-The root `vitest.shared.mts` reads the same variables, and for an agent it removes the markup and the colors from a failed query of Testing Library in a node or jsdom suite.
+The root `vitest.shared.mts` reads the same variables.
+For an agent, it removes the markup and the colors from a failed query of Testing Library in a node or jsdom suite.
 The error then gives the role and the name of each element.
 Turbo has no remote cache.
 The hash of `test:changed` holds the merge base with `origin/main`, because the tests that Vitest selects follow the diff from that commit.

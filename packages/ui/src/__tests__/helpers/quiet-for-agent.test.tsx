@@ -97,7 +97,9 @@ describe('quietForAgent', () => {
 		const message = readRoleError()
 
 		expect(message).toContain('Name "Item 39"')
+
 		expect(message).not.toContain('<button')
+
 		expect(message).not.toContain(ESCAPE)
 	})
 })
