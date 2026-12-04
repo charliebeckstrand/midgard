@@ -30,7 +30,7 @@ export function useMarkPress() {
 
 			if (!marker || marker.dataset.traveling !== undefined || motion() !== 'default') return
 
-			animate(marker, { scale }, k.travel.trail)
+			animate(marker, { scale }, k.travel)
 		},
 		[animate, motion, scope],
 	)

@@ -7,7 +7,7 @@ import {
 	runTravel,
 	sameBox,
 	type TravelFrame,
-	travelSprings,
+	travelMotion,
 } from './mark-springs'
 
 /**
@@ -176,8 +176,8 @@ function scaledRadius(corners: MarkCorners, sx: number, sy: number): string {
 }
 
 /**
- * Moves `marker` from `from` to its box at rest on the springs of `motion`
- * (`travelSprings`), with `runTravel`.
+ * Moves `marker` from `from` to its box at rest with `motion`
+ * (`travelMotion`), on `runTravel`.
  *
  * The mark moves with a 2D translate and a scale, so it gets no compositing
  * layer in WebKit, and the label of its item stays above it. The corners are
@@ -230,7 +230,7 @@ function travelMark(
 			rest: handoff.rest,
 			corners: handoff.corners,
 			toCorners: measureCorners(marker, to),
-			springs: travelSprings(motion),
+			motion: travelMotion(motion),
 		},
 		paint,
 		rest,

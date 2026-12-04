@@ -1,4 +1,4 @@
-import { type AnimationPlaybackControls, animate, mixNumber } from 'motion'
+import { animate, mixNumber } from 'motion'
 import { k } from '../../recipes/kata/mark'
 import { clamp } from '../../utilities/clamp'
 
@@ -63,22 +63,6 @@ export function sameBox(a: Box, b: Box): boolean {
 	)
 }
 
-/** The sign of the travel of the center of `from` to the center of `to`, on one axis. */
-function direction(fromStart: number, fromSize: number, toStart: number, toSize: number): number {
-	return Math.sign(toStart + toSize / 2 - (fromStart + fromSize / 2))
-}
-
-/**
- * The start and end edges of a box on one axis, with the edge behind pulled
- * toward the leading edge so that the box is at most `longest` long. `sign` is
- * the direction of the travel on that axis.
- */
-function edges(start: number, end: number, sign: number, longest: number): [number, number] {
-	if (end - start <= longest) return [start, end]
-
-	return sign > 0 ? [end - longest, end] : [start, start + longest]
-}
-
 /** A spring of the travel. @internal */
 export type TravelSpring = { type: 'spring'; stiffness: number; damping: number }
 
@@ -91,17 +75,25 @@ export type TravelSpring = { type: 'spring'; stiffness: number; damping: number 
  */
 export type MarkMotion = 'default' | 'reduced' | 'none'
 
-/** The springs of the two edges of a travel. @internal */
-export type TravelSprings = Record<'lead' | 'trail', TravelSpring>
-
 /**
- * The springs of a travel with `motion`. With `'reduced'`, the two edges move
- * on `k.glide` together, so the box does not stretch.
+ * How a box travels: the spring that moves it, and the most that it stretches
+ * along the travel, as a factor of its size at rest. A `stretch` of 1 gives no
+ * stretch.
  *
  * @internal
  */
-export function travelSprings(motion: Exclude<MarkMotion, 'none'>): TravelSprings {
-	return motion === 'reduced' ? { lead: k.glide, trail: k.glide } : k.travel
+export type TravelMotion = { spring: TravelSpring; stretch: number }
+
+/**
+ * The travel of a box with `motion`. With `'reduced'`, the box glides on
+ * `k.glide` and does not stretch.
+ *
+ * @internal
+ */
+export function travelMotion(motion: Exclude<MarkMotion, 'none'>): TravelMotion {
+	return motion === 'reduced'
+		? { spring: k.glide, stretch: 1 }
+		: { spring: k.travel, stretch: k.pace.stretch }
 }
 
 /** The distances of one travel, in px. @internal */
@@ -167,25 +159,93 @@ export type TravelRoute = {
 	rest: { width: number; height: number }
 	corners: MarkCorners
 	toCorners: MarkCorners
-	springs: TravelSprings
+	motion: TravelMotion
 }
 
 /** One frame of a travel: the box and its corners, on the screen. @internal */
 export type TravelFrame = { box: Box; corners: MarkCorners }
 
+/** One axis of a box: its start and its size. */
+type Span = { start: number; size: number }
+
 /**
- * Runs the springs of one travel from `route.from` to `route.to`, and gives
- * each frame to `paint`. The edge that faces the end moves on the `lead`
- * spring of `route.springs`, and the edge behind it on the `trail` spring, so
- * the box stretches toward the end and then fits it. When the two springs are
- * the same, the box does not stretch. The stretch holds to `k.pace.stretch` times
- * the longer of the two boxes at rest, and a far travel slows its springs
- * (`paced`). The size and the corners blend on the `trail` spring.
+ * One axis of the box of a travel at `progress`, from `from` to `to`. The
+ * center and the size blend on `progress`. Along the travel, the box also
+ * stretches about its center by a bump that is 0 at the two ends, so the
+ * stretch is gone at the moment that the box arrives. The stretch adds at
+ * most `extra` px, and the box is at most `longest` px long.
+ */
+function travelSpan(from: Span, to: Span, progress: number, extra: number, longest: number): Span {
+	const center = mixNumber(from.start + from.size / 2, to.start + to.size / 2, progress)
+
+	const bump = Math.max(4 * progress * (1 - progress), 0)
+
+	const size = Math.min(mixNumber(from.size, to.size, progress) + extra * bump, longest)
+
+	return { start: center - size / 2, size }
+}
+
+/**
+ * The box and the corners of one travel at `progress`, from 0 at `route.from`
+ * to 1 at `route.to`. Along each axis that the box moves on, it stretches by at
+ * most `route.motion.stretch` times the longer of the two boxes at rest. The
+ * stretch is also at most half of the distance on that axis, so the edge that
+ * leads does not go past the end. The stretch is largest at the middle of the
+ * travel and is gone at its end.
+ *
+ * @internal
+ */
+export function travelFrame(route: TravelRoute, progress: number): TravelFrame {
+	const { from, to, rest, corners, toCorners, motion } = route
+
+	const axis = (fromSpan: Span, toSpan: Span, restSize: number): Span => {
+		const base = Math.max(restSize, toSpan.size)
+
+		const distance = Math.abs(toSpan.start + toSpan.size / 2 - fromSpan.start - fromSpan.size / 2)
+
+		const extra = Math.min((motion.stretch - 1) * base, distance / 2)
+
+		// A travel that starts mid-travel starts from a stretched box. It does not
+		// stretch more, and its first frame does not jump.
+		const longest = Math.max(fromSpan.size, motion.stretch * base)
+
+		return travelSpan(fromSpan, toSpan, progress, extra, longest)
+	}
+
+	const x = axis(
+		{ start: from.left, size: from.width },
+		{ start: to.left, size: to.width },
+		rest.width,
+	)
+
+	const y = axis(
+		{ start: from.top, size: from.height },
+		{ start: to.top, size: to.height },
+		rest.height,
+	)
+
+	const limit = Math.min(x.size, y.size) / 2
+
+	const blend = (index: 0 | 1 | 2 | 3) =>
+		clamp(mixNumber(corners[index], toCorners[index], progress), 0, limit)
+
+	return {
+		box: { left: x.start, top: y.start, width: x.size, height: y.size },
+		corners: [blend(0), blend(1), blend(2), blend(3)],
+	}
+}
+
+/**
+ * Runs the spring of one travel from `route.from` to `route.to`, and gives
+ * each frame (`travelFrame`) to `paint`. The position, the size, the stretch,
+ * and the corners all move on the one spring of `route.motion`, so the box
+ * arrives in one motion, at its size at rest. A far travel slows the spring
+ * (`paced`).
  *
  * The first frame paints before the function returns. `onRest` runs once,
- * when the two springs stop.
+ * when the spring stops.
  *
- * @returns A function that stops the springs, and does not call `onRest`.
+ * @returns A function that stops the spring, and does not call `onRest`.
  * @internal
  */
 export function runTravel(
@@ -193,51 +253,7 @@ export function runTravel(
 	paint: (frame: TravelFrame) => void,
 	onRest: () => void,
 ): () => void {
-	const { from, to, rest, corners, toCorners, springs } = route
-
-	const dx = direction(from.left, from.width, to.left, to.width)
-
-	const dy = direction(from.top, from.height, to.top, to.height)
-
-	const progress = { lead: 0, trail: 0 }
-
-	// The longest that the box gets along each axis while it travels, from the
-	// sizes at rest, so a travel that starts mid-travel does not stretch more.
-	// The box that it starts from can be longer, so the first frame does not
-	// jump.
-	const longest = {
-		x: Math.max(from.width, k.pace.stretch * Math.max(rest.width, to.width)),
-		y: Math.max(from.height, k.pace.stretch * Math.max(rest.height, to.height)),
-	}
-
-	function write() {
-		const { lead, trail } = progress
-
-		const [left, right] = edges(
-			mixNumber(from.left, to.left, dx < 0 ? lead : trail),
-			mixNumber(from.left + from.width, to.left + to.width, dx > 0 ? lead : trail),
-			dx,
-			longest.x,
-		)
-
-		const [top, bottom] = edges(
-			mixNumber(from.top, to.top, dy < 0 ? lead : trail),
-			mixNumber(from.top + from.height, to.top + to.height, dy > 0 ? lead : trail),
-			dy,
-			longest.y,
-		)
-
-		const width = Math.max(right - left, 0)
-
-		const height = Math.max(bottom - top, 0)
-
-		const limit = Math.min(width, height) / 2
-
-		const blend = (index: 0 | 1 | 2 | 3) =>
-			clamp(mixNumber(corners[index], toCorners[index], trail), 0, limit)
-
-		paint({ box: { left, top, width, height }, corners: [blend(0), blend(1), blend(2), blend(3)] })
-	}
+	const { from, to, motion } = route
 
 	const reach: TravelReach = {
 		center: Math.max(
@@ -255,30 +271,14 @@ export function runTravel(
 	// The spring runs from 0 to 1, so the rest delta of a px value is its share of the longest edge move.
 	const restDelta = STILL / Math.max(reach.edge, 1)
 
-	let running = 2
+	paint(travelFrame(route, 0))
 
-	function run(key: keyof typeof progress): AnimationPlaybackControls {
-		return animate(0, 1, {
-			...paced(springs[key], reach),
-			restDelta,
-			onUpdate: (value) => {
-				progress[key] = value
+	const control = animate(0, 1, {
+		...paced(motion.spring, reach),
+		restDelta,
+		onUpdate: (progress) => paint(travelFrame(route, progress)),
+		onComplete: onRest,
+	})
 
-				write()
-			},
-			onComplete: () => {
-				running -= 1
-
-				if (running === 0) onRest()
-			},
-		})
-	}
-
-	write()
-
-	const controls = [run('lead'), run('trail')]
-
-	return () => {
-		for (const control of controls) control.stop()
-	}
+	return () => control.stop()
 }

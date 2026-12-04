@@ -10,8 +10,8 @@ import {
 	runTravel,
 	sameBox,
 	type TravelFrame,
-	type TravelSprings,
-	travelSprings,
+	type TravelMotion,
+	travelMotion,
 } from './mark-springs'
 
 /** The width in px of each `sen.focus` ring, and of the ring that travels. */
@@ -189,14 +189,14 @@ function travelStart(state: MarkFocusState, next: Ring): Start | null {
  * Starts the travel of the focus ring to `next`, from the ring of the last
  * keyboard focus. The CSS ring of `next` stays clear while the ring travels
  * (`data-focus-arriving`), so one ring shows at each moment. The travel ends
- * when its springs stop, or at once when the painter of `next` moves, so the
+ * when its spring stops, or at once when the painter of `next` moves, so the
  * ring never follows a scroll, a resize, or a shift of the layout.
  */
 function travelRing(
 	state: MarkFocusState,
 	next: Ring,
 	{ frame: from, rest }: Start,
-	springs: TravelSprings,
+	motion: TravelMotion,
 ): void {
 	const to = ringBox(next)
 
@@ -235,7 +235,7 @@ function travelRing(
 	state.travel = travel
 
 	const stop = runTravel(
-		{ from: from.box, to, rest, corners: from.corners, toCorners: ringCorners(next), springs },
+		{ from: from.box, to, rest, corners: from.corners, toCorners: ringCorners(next), motion },
 		(frame) => {
 			if (state.travel !== travel) return
 
@@ -280,22 +280,22 @@ function travelRing(
 export function moveFocusMark(state: MarkFocusState, target: Element, motion: MarkMotion): void {
 	const next = findRing(target)
 
-	const springs =
+	const way =
 		motion === 'none' || state.pointer || matchesMediaQuery(FORCED_COLORS_QUERY)
 			? null
-			: travelSprings(motion)
+			: travelMotion(motion)
 
-	const from = next !== null && springs !== null ? travelStart(state, next) : null
+	const from = next !== null && way !== null ? travelStart(state, next) : null
 
 	state.ring = next
 
-	if (next === null || from === null || springs === null) {
+	if (next === null || from === null || way === null) {
 		endTravel(state)
 
 		return
 	}
 
-	travelRing(state, next, from, springs)
+	travelRing(state, next, from, way)
 }
 
 /**
