@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { coord } from '../../modules/chart/engine/chart-coords'
 import {
 	cssLength,
 	lengthAt,
@@ -183,6 +184,17 @@ describe('cssLength', () => {
 		expect(cssLength({ px: -3.5, width: 0.25, height: 0.5 })).toBe(
 			'calc(-3.5px + 0.25 * var(--chart-drawing-width) + 0.5 * var(--chart-drawing-height))',
 		)
+	})
+
+	it('writes the px of a length as the measured path writes the coordinate', () => {
+		// Chromium shades a curved edge in rows of a quarter pixel, so a small move
+		// of an edge can change the shade of a row. Two decimals move this edge
+		// 0.0049 px, ten times the error that the prepaint allows.
+		const edge = 12.2549
+
+		expect(cssLength({ px: edge, width: 0, height: 0 })).toBe(`${coord(edge)}px`)
+
+		expect(Number(coord(edge))).toBeNear(edge, 0.0005)
 	})
 
 	it('drops a share below the precision of a pixel', () => {
