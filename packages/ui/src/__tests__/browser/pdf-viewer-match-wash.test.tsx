@@ -6,7 +6,7 @@ import { whitePage } from './helpers/pdf-viewer'
 
 /**
  * The marks of the search on the page of a PdfViewer, in the author colors. A match is a wash
- * over the ink of the page. The wash of the current match was twice as heavy, and it left grey
+ * over the ink of the page. The wash of the current match was twice as heavy, and it left gray
  * ink under 3:1. Each wash must keep the ink of body text legible, and the current match must
  * show with a bar under it that has 3:1 against the page.
  */
@@ -107,6 +107,14 @@ describe('PdfViewer search marks (real browser)', () => {
 			expect(bar).not.toBeNull()
 
 			expect(contrastRatio(bar ?? PAPER, PAPER)).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+
+			// The reveal of a match scrolls its box and its scroll margin into view, so the margin
+			// must hold the bar, which is under the box.
+			const after = getComputedStyle(current[0] as Element, '::after')
+
+			expect(
+				Number.parseFloat(getComputedStyle(current[0] as Element).scrollMarginBottom),
+			).toBeGreaterThanOrEqual(Number.parseFloat(after.height))
 
 			expect(barColor(other[0] as Element)).toBeNull()
 		})

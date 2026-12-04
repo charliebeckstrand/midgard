@@ -67,8 +67,9 @@ const activeFill = {
 /**
  * The wash of a search match. A match is text that the reader looks for, so its wash must keep
  * the ink under it legible: gray body ink of 7:1 on the paper keeps 4.5:1 under it in each
- * color. The 30% rung of a selected region misses that limit in red, so each match takes the
- * 25% rung in each color.
+ * color, over bare paper. The 30% rung of a selected region misses that limit in red, so each
+ * match takes the 25% rung in each color. A match over a highlighted region adds its wash to the
+ * wash of the region, so the ink there has less contrast.
  */
 const matchFill = {
 	zinc: 'bg-zinc-500/25',
@@ -79,7 +80,8 @@ const matchFill = {
 }
 
 /**
- * The bar under the current search match: the 700 rung of the match color, 2 px under its box.
+ * The bar under the current search match: a 2 px bar in the 700 rung of the match color,
+ * directly under its box.
  * A heavier wash over the ink faded gray text under 3:1, so the current match takes the
  * {@link matchFill} of each other match, and the bar marks it. The page image is white paper in
  * each theme, so the bar takes one rung, with 3:1 or more on the paper in each color.
@@ -604,6 +606,9 @@ export const k = defineKata({
 										true: [
 											'z-10',
 											'after:absolute after:inset-x-0 after:top-full after:h-0.5',
+											// The reveal scrolls the box and its scroll margin into view, so the margin
+											// keeps the bar in view too.
+											'scroll-mb-0.5',
 											'forced-colors:outline-2 forced-colors:border-2 forced-colors:-m-[2px]',
 										],
 										false: '',
