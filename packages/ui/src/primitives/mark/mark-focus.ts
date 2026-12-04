@@ -1,3 +1,4 @@
+import { ROOT_FOCUS_HALO_CLASS } from '../../core/focus/root'
 import { k } from '../../recipes/kata/mark'
 import { closestFloatingPortal } from '../../utilities/floating-portal-registry'
 import { FORCED_COLORS_QUERY, matchesMediaQuery } from '../../utilities/media-query'
@@ -138,6 +139,24 @@ function paintRing(element: HTMLElement, { box, corners }: TravelFrame): void {
 	element.style.borderRadius = corners.map((corner) => `${corner}px`).join(' ')
 }
 
+/**
+ * Puts each turn of the hue of a ring on `element` in phase with the
+ * document: with the `halo` Focus setting, the `focus-hue` utility turns the
+ * hue of each ring (`ui/tailwind.css`). Each turn starts when its ring shows,
+ * so the ring that travels and the ring that it hands over to would have two
+ * hues. A turn that starts at the start of the document timeline has the
+ * phase of each other turn, so the hue does not jump at the handover.
+ */
+function alignHue(element: Element): void {
+	if (!document.documentElement.classList.contains(ROOT_FOCUS_HALO_CLASS)) return
+
+	for (const animation of element.getAnimations()) {
+		if ('animationName' in animation && animation.animationName === 'focus-hue') {
+			animation.startTime = 0
+		}
+	}
+}
+
 /** Ends the travel of `state`: the ring that travels goes, and the CSS ring of its end shows. */
 function endTravel(state: MarkFocusState): void {
 	const { travel } = state
@@ -222,6 +241,8 @@ function travelRing(
 	// surface of its element, such as a dialog.
 	document.body.append(element)
 
+	alignHue(element)
+
 	next.painter.dataset.focusArriving = ''
 
 	const travel: Travel = {
@@ -288,6 +309,8 @@ export function moveFocusMark(state: MarkFocusState, target: Element, motion: Ma
 	const from = next !== null && way !== null ? travelStart(state, next) : null
 
 	state.ring = next
+
+	if (next !== null) alignHue(next.painter)
 
 	if (next === null || from === null || way === null) {
 		endTravel(state)

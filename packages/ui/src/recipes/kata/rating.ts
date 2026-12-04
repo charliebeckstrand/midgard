@@ -46,12 +46,13 @@ const color = { current: 'text-current', ...marker }
 const starFocus = [
 	focus.outline,
 	'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2',
-	...mode('peer-focus-visible:outline-blue-600', 'dark:peer-focus-visible:outline-blue-500'),
+	...mode('peer-focus-visible:outline-focus-600', 'dark:peer-focus-visible:outline-focus-500'),
 	'[[data-scroll-region]_&]:peer-focus-visible:outline-none [[data-scroll-region]_&]:peer-focus-visible:border-2',
 	...mode(
-		'[[data-scroll-region]_&]:peer-focus-visible:border-blue-600',
-		'dark:[[data-scroll-region]_&]:peer-focus-visible:border-blue-500',
+		'[[data-scroll-region]_&]:peer-focus-visible:border-focus-600',
+		'dark:[[data-scroll-region]_&]:peer-focus-visible:border-focus-500',
 	),
+	'peer-focus-visible:focus-hue',
 ]
 
 /**

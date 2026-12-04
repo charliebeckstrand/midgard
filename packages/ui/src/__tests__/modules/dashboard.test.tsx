@@ -625,7 +625,7 @@ describe('Dashboard', () => {
 		const grip = screen.getByRole('button', { name: 'Move Revenue' })
 
 		// jsdom applies no Tailwind CSS, so the class carries the pin.
-		expect(grip).toHaveClass('focus-visible:outline-blue-600')
+		expect(grip).toHaveClass('focus-visible:outline-focus-600')
 
 		act(() => grip.focus())
 
@@ -633,11 +633,11 @@ describe('Dashboard', () => {
 
 		expect(grip).toHaveClass('focus-visible:outline-violet-600')
 
-		expect(grip).not.toHaveClass('focus-visible:outline-blue-600')
+		expect(grip).not.toHaveClass('focus-visible:outline-focus-600')
 
 		fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
 
-		expect(grip).toHaveClass('focus-visible:outline-blue-600')
+		expect(grip).toHaveClass('focus-visible:outline-focus-600')
 
 		expect(grip).not.toHaveClass('focus-visible:outline-violet-600')
 	})

@@ -14,7 +14,14 @@ import { appearanceMessages } from './appearance-messages'
 import type { AppearanceSettingsTab } from './appearance-settings'
 import { ChoiceListbox } from './choice-listbox'
 import { useAppearance, useMarkMotionLimit } from './context'
-import { holdMarkMotion, markMotionModes, motionModes, surfaceModes, themeModes } from './modes'
+import {
+	focusModes,
+	holdMarkMotion,
+	markMotionModes,
+	motionModes,
+	surfaceModes,
+	themeModes,
+} from './modes'
 
 /** Props for {@link AppearanceSettingsDialog}. @internal */
 type AppearanceSettingsDialogProps = {
@@ -44,7 +51,7 @@ type AppearanceSettingsDialogProps = {
  * target on the first mount.
  *
  * A `Segment` switches the tab of the pickers ("UI"), the tab of the Mark
- * motion picker ("Mark"), and each tab of `tabs`. The dialog opens on the "UI"
+ * motion and Focus pickers ("Mark"), and each tab of `tabs`. The dialog opens on the "UI"
  * tab, because only the active panel mounts.
  *
  * The tabs have different heights, so the panel is `fit`: it travels to the
@@ -66,11 +73,13 @@ export function AppearanceSettingsDialog({
 		motion,
 		surfaces,
 		markMotion,
+		focus,
 		setTheme,
 		setDensity,
 		setMotion,
 		setSurfaces,
 		setMarkMotion,
+		setFocus,
 	} = useAppearance()
 
 	// The app can limit the Mark motion, so the picker offers only the choices
@@ -135,6 +144,10 @@ export function AppearanceSettingsDialog({
 							value={holdMarkMotion(markMotion, markLimit)}
 							onValueChange={setMarkMotion}
 						/>
+					</Field>
+					<Field>
+						<Label>{intl.formatMessage(appearanceMessages.markFocus)}</Label>
+						<ChoiceListbox options={choices(focusModes)} value={focus} onValueChange={setFocus} />
 					</Field>
 				</Stack>
 			),

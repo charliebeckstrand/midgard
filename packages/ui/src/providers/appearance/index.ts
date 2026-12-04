@@ -15,6 +15,8 @@ export {
 } from './appearance-sidebar-field'
 export { type AppearanceContextValue, useAppearance } from './context'
 export {
+	type FocusMode,
+	focusModes,
 	type MarkMotionMode,
 	type MotionMode,
 	markMotionModes,

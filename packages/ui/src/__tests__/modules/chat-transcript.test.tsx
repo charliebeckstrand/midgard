@@ -54,7 +54,7 @@ describe('ChatTranscript', () => {
 		// draw the inset blue ring the rest of the library uses.
 		expect(transcript.className).toContain('outline-none')
 
-		expect(transcript.className).toContain('focus-visible:ring-blue-600')
+		expect(transcript.className).toContain('focus-visible:ring-focus-600')
 	})
 
 	it('shows the streaming dots only in the last assistant bubble', () => {

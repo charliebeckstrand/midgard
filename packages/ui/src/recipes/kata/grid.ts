@@ -839,9 +839,10 @@ export const k = {
 			'outline-0 ring-inset',
 			'[&:not([aria-activedescendant])]:focus-visible:ring-2',
 			...mode(
-				'[&:not([aria-activedescendant])]:focus-visible:ring-blue-600',
-				'dark:[&:not([aria-activedescendant])]:focus-visible:ring-blue-500',
+				'[&:not([aria-activedescendant])]:focus-visible:ring-focus-600',
+				'dark:[&:not([aria-activedescendant])]:focus-visible:ring-focus-500',
 			),
+			'[&:not([aria-activedescendant])]:focus-visible:focus-hue',
 			'forced-colors:[&:not([aria-activedescendant])]:focus-visible:outline-solid',
 			'forced-colors:[&:not([aria-activedescendant])]:focus-visible:outline-2',
 			'forced-colors:[&:not([aria-activedescendant])]:focus-visible:-outline-offset-2',
@@ -860,7 +861,8 @@ export const k = {
 		cell: [
 			'data-active:not-has-[:focus-visible]:ring-2',
 			'data-active:ring-inset',
-			'data-active:not-has-[:focus-visible]:ring-blue-600 dark:data-active:not-has-[:focus-visible]:ring-blue-500',
+			'data-active:not-has-[:focus-visible]:ring-focus-600 dark:data-active:not-has-[:focus-visible]:ring-focus-500',
+			'data-active:not-has-[:focus-visible]:focus-hue',
 			// Forced colors remove the ring, which is a box-shadow. This inset outline
 			// replaces it there, as in `focus.inset`.
 			'forced-colors:data-active:not-has-[:focus-visible]:outline-solid',
@@ -921,8 +923,9 @@ export const k = {
 				'dark:has-[[data-slot=grid-edit-host]:not([data-invalid])]:not-data-active:not-has-[:focus-visible]:ring-zinc-500',
 			),
 			'has-[[data-slot=grid-edit-host]:not([data-invalid])]:has-[:focus-visible]:ring-2',
-			'has-[[data-slot=grid-edit-host]:not([data-invalid])]:has-[:focus-visible]:ring-blue-600',
-			'dark:has-[[data-slot=grid-edit-host]:not([data-invalid])]:has-[:focus-visible]:ring-blue-500',
+			'has-[[data-slot=grid-edit-host]:not([data-invalid])]:has-[:focus-visible]:ring-focus-600',
+			'dark:has-[[data-slot=grid-edit-host]:not([data-invalid])]:has-[:focus-visible]:ring-focus-500',
+			'has-[[data-slot=grid-edit-host]:not([data-invalid])]:has-[:focus-visible]:focus-hue',
 			'has-[[data-slot=grid-edit-host][data-invalid]]:ring-2',
 			...mode(
 				'has-[[data-slot=grid-edit-host][data-invalid]]:ring-red-600',
@@ -995,7 +998,8 @@ export const k = {
 			dan.space.cell.y,
 			hostSurface,
 			...ring.line[2].inset,
-			'ring-blue-600 dark:ring-blue-500',
+			'ring-focus-600 dark:ring-focus-500',
+			'focus-hue',
 			...mode('in-data-invalid:ring-red-600', 'dark:in-data-invalid:ring-red-500'),
 			'forced-colors:outline-[Highlight]',
 		],

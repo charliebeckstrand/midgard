@@ -1,6 +1,7 @@
 // No 'use client': the server half of the appearance (the stored choices and
 // `appearanceRootClasses`) takes these lists as plain values.
 
+import { FOCUS_HUES, type FocusHue, type FocusTone } from '../../core/focus/root.ts'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages.ts'
 import type { MessageDescriptor } from '../../primitives/intl/types.ts'
 import type { MarkMotion } from '../../primitives/mark/mark-springs.ts'
@@ -55,6 +56,81 @@ const modeMessages = defineMessages({
 		defaultMessage: 'None',
 		description:
 			'A Mark animate setting: the mark of the active item moves to the next item at once, with no animation.',
+	},
+	focusDefault: {
+		id: 'ui.settings.mark.focus.default',
+		defaultMessage: 'Default',
+		description: 'A Focus setting: the focus ring of the app, blue unless the app sets another.',
+	},
+	focusHalo: {
+		id: 'ui.settings.mark.focus.halo',
+		defaultMessage: 'Halo',
+		description: 'A Focus setting: the color of the focus ring turns through the spectrum.',
+	},
+	focusRed: {
+		id: 'ui.settings.mark.focus.red',
+		defaultMessage: 'Red',
+		description: 'A Focus setting: the focus ring is red.',
+	},
+	focusOrange: {
+		id: 'ui.settings.mark.focus.orange',
+		defaultMessage: 'Orange',
+		description: 'A Focus setting: the focus ring is orange.',
+	},
+	focusEmerald: {
+		id: 'ui.settings.mark.focus.emerald',
+		defaultMessage: 'Emerald',
+		description: 'A Focus setting: the focus ring is emerald.',
+	},
+	focusTeal: {
+		id: 'ui.settings.mark.focus.teal',
+		defaultMessage: 'Teal',
+		description: 'A Focus setting: the focus ring is teal.',
+	},
+	focusCyan: {
+		id: 'ui.settings.mark.focus.cyan',
+		defaultMessage: 'Cyan',
+		description: 'A Focus setting: the focus ring is cyan.',
+	},
+	focusSky: {
+		id: 'ui.settings.mark.focus.sky',
+		defaultMessage: 'Sky',
+		description: 'A Focus setting: the focus ring is sky.',
+	},
+	focusBlue: {
+		id: 'ui.settings.mark.focus.blue',
+		defaultMessage: 'Blue',
+		description: 'A Focus setting: the focus ring is blue.',
+	},
+	focusIndigo: {
+		id: 'ui.settings.mark.focus.indigo',
+		defaultMessage: 'Indigo',
+		description: 'A Focus setting: the focus ring is indigo.',
+	},
+	focusViolet: {
+		id: 'ui.settings.mark.focus.violet',
+		defaultMessage: 'Violet',
+		description: 'A Focus setting: the focus ring is violet.',
+	},
+	focusPurple: {
+		id: 'ui.settings.mark.focus.purple',
+		defaultMessage: 'Purple',
+		description: 'A Focus setting: the focus ring is purple.',
+	},
+	focusFuchsia: {
+		id: 'ui.settings.mark.focus.fuchsia',
+		defaultMessage: 'Fuchsia',
+		description: 'A Focus setting: the focus ring is fuchsia.',
+	},
+	focusPink: {
+		id: 'ui.settings.mark.focus.pink',
+		defaultMessage: 'Pink',
+		description: 'A Focus setting: the focus ring is pink.',
+	},
+	focusRose: {
+		id: 'ui.settings.mark.focus.rose',
+		defaultMessage: 'Rose',
+		description: 'A Focus setting: the focus ring is rose.',
 	},
 	solid: {
 		id: 'ui.settings.surfaces.solid',
@@ -158,3 +234,39 @@ const MARK_MOTION_ORDER: readonly MarkMotionMode[] = ['default', 'reduced', 'non
 export function holdMarkMotion(choice: MarkMotionMode, limit: MarkMotionMode): MarkMotionMode {
 	return MARK_MOTION_ORDER.indexOf(choice) < MARK_MOTION_ORDER.indexOf(limit) ? limit : choice
 }
+
+/**
+ * Focus preference an `<AppearanceProvider>` holds: the look of the focus
+ * ring. `'default'` takes the look that the app gives (`mark.focus`), the
+ * blue ring unless the app sets another. `'halo'` turns the color of the ring
+ * through the spectrum. A hue paints the ring in that hue. Each hue keeps 3:1
+ * against the page, as the blue ring does.
+ */
+export type FocusMode = FocusTone
+
+/** The name of each hue of the focus ring. */
+const hueMessages: Record<FocusHue, MessageDescriptor> = {
+	red: modeMessages.focusRed,
+	orange: modeMessages.focusOrange,
+	emerald: modeMessages.focusEmerald,
+	teal: modeMessages.focusTeal,
+	cyan: modeMessages.focusCyan,
+	sky: modeMessages.focusSky,
+	blue: modeMessages.focusBlue,
+	indigo: modeMessages.focusIndigo,
+	violet: modeMessages.focusViolet,
+	purple: modeMessages.focusPurple,
+	fuchsia: modeMessages.focusFuchsia,
+	pink: modeMessages.focusPink,
+	rose: modeMessages.focusRose,
+}
+
+/**
+ * The Focus modes, for a Focus picker. Each mode has a `message` that names
+ * the mode in the language of the reader.
+ */
+export const focusModes: { message: MessageDescriptor; value: FocusMode }[] = [
+	{ message: modeMessages.focusDefault, value: 'default' },
+	{ message: modeMessages.focusHalo, value: 'halo' },
+	...FOCUS_HUES.map((hue) => ({ message: hueMessages[hue], value: hue })),
+]

@@ -26,6 +26,13 @@ describe('rootMarks', () => {
 			classes: ['light', 'density-root-lg'],
 		})
 
+		// The Focus setting: the halo, or a hue.
+		expect(rootMarks('focus=halo')).toEqual({ classes: ['focus-halo'] })
+
+		expect(rootMarks('focus=red; theme=dark')).toEqual({ classes: ['dark', 'focus-red'] })
+
+		expect(rootMarks('focus=default')).toEqual({ classes: [] })
+
 		// A value that is not one of the values of a setting reads as the default.
 		expect(rootMarks('theme=%3Cscript%3E; density=__proto__')).toEqual({ classes: [] })
 	})

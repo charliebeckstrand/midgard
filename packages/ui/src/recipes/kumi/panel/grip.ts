@@ -22,7 +22,8 @@ import { hannou } from '../../kiso'
  */
 const FOCUS = [
 	'focus-visible:after:outline-2 focus-visible:after:outline-offset-2',
-	...mode('focus-visible:after:outline-blue-600', 'dark:focus-visible:after:outline-blue-500'),
+	...mode('focus-visible:after:outline-focus-600', 'dark:focus-visible:after:outline-focus-500'),
+	'focus-visible:focus-hue',
 ]
 
 /**

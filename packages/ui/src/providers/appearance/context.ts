@@ -4,8 +4,15 @@ import { useMemo } from 'react'
 import { createContext } from '../../core/create-context'
 import { useStoredChoice } from '../../hooks/use-stored-choice'
 import type { DensityLevel } from '../density/context'
-import { DENSITY, MARK_MOTION, MOTION, SIDEBAR, SURFACES, THEME } from './appearance-storage'
-import type { MarkMotionMode, MotionMode, SidebarMode, SurfaceMode, ThemeMode } from './modes'
+import { DENSITY, FOCUS, MARK_MOTION, MOTION, SIDEBAR, SURFACES, THEME } from './appearance-storage'
+import type {
+	FocusMode,
+	MarkMotionMode,
+	MotionMode,
+	SidebarMode,
+	SurfaceMode,
+	ThemeMode,
+} from './modes'
 
 /** Appearance state and setters that {@link useAppearance} returns. */
 export type AppearanceContextValue = {
@@ -15,12 +22,14 @@ export type AppearanceContextValue = {
 	sidebar: SidebarMode
 	surfaces: SurfaceMode
 	markMotion: MarkMotionMode
+	focus: FocusMode
 	setTheme: (theme: ThemeMode) => void
 	setDensity: (density: DensityLevel) => void
 	setMotion: (motion: MotionMode) => void
 	setSidebar: (sidebar: SidebarMode) => void
 	setSurfaces: (surfaces: SurfaceMode) => void
 	setMarkMotion: (markMotion: MarkMotionMode) => void
+	setFocus: (focus: FocusMode) => void
 }
 
 /** The scope of an `<AppearanceProvider>`: the limits that the app sets on the choices. */
@@ -53,7 +62,7 @@ export function useMarkMotionLimit(): MarkMotionMode {
 }
 
 /**
- * Reads the persisted theme, density, motion, sidebar, surfaces, and Mark motion, with their
+ * Reads the persisted theme, density, motion, sidebar, surfaces, Mark motion, and Focus, with their
  * setters. Throws outside an `<AppearanceProvider>`. The server render and the
  * hydration render read the defaults, and the stored choices apply in the
  * render after hydration, so a reader can put a choice in the markup.
@@ -73,6 +82,8 @@ export function useAppearance(): AppearanceContextValue {
 
 	const [markMotion, setMarkMotion] = useStoredChoice(MARK_MOTION)
 
+	const [focus, setFocus] = useStoredChoice(FOCUS)
+
 	return useMemo(
 		() => ({
 			theme,
@@ -81,12 +92,14 @@ export function useAppearance(): AppearanceContextValue {
 			sidebar,
 			surfaces,
 			markMotion,
+			focus,
 			setTheme,
 			setDensity,
 			setMotion,
 			setSidebar,
 			setSurfaces,
 			setMarkMotion,
+			setFocus,
 		}),
 		[
 			theme,
@@ -95,12 +108,14 @@ export function useAppearance(): AppearanceContextValue {
 			sidebar,
 			surfaces,
 			markMotion,
+			focus,
 			setTheme,
 			setDensity,
 			setMotion,
 			setSidebar,
 			setSurfaces,
 			setMarkMotion,
+			setFocus,
 		],
 	)
 }

@@ -75,8 +75,8 @@ const thumb = [
 	),
 	'focus-visible:[&::-webkit-slider-thumb]:ring-4',
 	...mode(
-		'focus-visible:[&::-webkit-slider-thumb]:ring-blue-600',
-		'dark:focus-visible:[&::-webkit-slider-thumb]:ring-blue-500',
+		'focus-visible:[&::-webkit-slider-thumb]:ring-focus-600',
+		'dark:focus-visible:[&::-webkit-slider-thumb]:ring-focus-500',
 	),
 
 	'[&::-moz-range-thumb]:ring-1',
@@ -88,9 +88,11 @@ const thumb = [
 	),
 	'focus-visible:[&::-moz-range-thumb]:ring-4',
 	...mode(
-		'focus-visible:[&::-moz-range-thumb]:ring-blue-600',
-		'dark:focus-visible:[&::-moz-range-thumb]:ring-blue-500',
+		'focus-visible:[&::-moz-range-thumb]:ring-focus-600',
+		'dark:focus-visible:[&::-moz-range-thumb]:ring-focus-500',
 	),
+	// The thumb takes the colors of the input, so the hue turns on the input.
+	'focus-visible:focus-hue',
 ]
 
 /**

@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useMemo } from 'react'
 import { writeRootDensity } from '../../core/density/steps'
+import { FOCUS_ROOT_CLASSES, focusRootClass } from '../../core/focus/root'
 import { ROOT_REDUCED_MOTION_CLASS } from '../../core/motion/root'
 import { ROOT_OFFCANVAS_SIDEBAR_CLASS } from '../../core/sidebar/root'
 import { ROOT_GLASS_SURFACES_CLASS } from '../../core/surfaces/root'
@@ -16,6 +17,7 @@ import { levelToStep } from '../density/context'
 import {
 	DARK_SCHEME,
 	DENSITY,
+	FOCUS,
 	MARK_MOTION,
 	MOTION,
 	SIDEBAR,
@@ -24,7 +26,7 @@ import {
 } from './appearance-storage'
 import { AppearanceContext } from './context'
 import { preloadFont } from './font-preload'
-import { holdMarkMotion, type MarkMotionMode } from './modes'
+import { type FocusMode, holdMarkMotion, type MarkMotionMode } from './modes'
 
 /**
  * The settings of the app for each `Mark`, the mark of the active item of a
@@ -40,6 +42,15 @@ export type AppearanceMarkOptions = {
 	 * @defaultValue 'default'
 	 */
 	animate?: MarkMotionMode
+	/**
+	 * The look of the focus ring of the app: the blue ring, a ring whose color
+	 * turns (`'halo'`), or a hue, such as `'red'`. A reader with the Focus
+	 * choice `'default'` gets it, and another choice of the reader replaces it.
+	 * The server does not know it, so it applies at hydration.
+	 *
+	 * @defaultValue 'default'
+	 */
+	focus?: FocusMode
 }
 
 /** Props for {@link AppearanceProvider}: the `children` that take the appearance, the font switch, and the settings of the marks. */
@@ -53,12 +64,12 @@ export type AppearanceProviderProps = {
 	 * @defaultValue true
 	 */
 	font?: boolean
-	/** The settings of the app for each `Mark`, such as the most motion that it takes. */
+	/** The settings of the app for each `Mark`, such as the most motion that it takes, and for the focus ring that travels on its springs. */
 	mark?: AppearanceMarkOptions
 }
 
 /** The choices of the provider. */
-const CHOICES = [THEME, DENSITY, MOTION, SIDEBAR, SURFACES, MARK_MOTION]
+const CHOICES = [THEME, DENSITY, MOTION, SIDEBAR, SURFACES, MARK_MOTION, FOCUS]
 
 /** The store of whether the Motion choice asks for reduced motion. */
 const REDUCED_MOTION: ReadableStore<boolean> = {
@@ -82,7 +93,7 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
 
 /**
  * A provider at the root of the app that holds the theme, density, motion,
- * sidebar, surface, and Mark motion preferences. It keeps them in `localStorage`. It toggles
+ * sidebar, surface, Mark motion, and Focus preferences. It keeps them in `localStorage`. It toggles
  * the `.dark` class on the root element, and while the theme is `'system'` it
  * follows the OS preference live. It writes the step of the density as a class
  * on the root element (`writeRootDensity`), which makes the root the density
@@ -129,6 +140,11 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * such as the current tab, moves to the next item ({@link MarkMotionMode}).
  * The `animate` of `mark` holds it to the most motion of the app. Each mark
  * reads the choice when it moves, so the choice needs no root mark.
+ *
+ * The Focus choice sets the look of each focus ring ({@link FocusMode}):
+ * `'halo'` gives the root the `focus-halo` class, and a hue gives its class,
+ * such as `focus-red` (`core/focus`). The `focus` of `mark` gives the look for
+ * a reader who keeps the choice `'default'`.
  *
  * In the server render, it puts a `preload` link for the latin face of the
  * font at the start of the head ({@link preloadFont}), so latin text paints
@@ -217,6 +233,26 @@ export function AppearanceProvider({ children, font = true, mark }: AppearancePr
 			unsubscribeScheme?.()
 		}
 	}, [])
+
+	const appFocus = mark?.focus ?? 'default'
+
+	// The class of the focus ring: the Focus choice of the reader, or the look
+	// of the app for the choice `'default'`.
+	useEffect(() => {
+		const root = document.documentElement
+
+		const sync = () => {
+			const choice = readChoice(FOCUS)
+
+			const active = focusRootClass(choice === 'default' ? appFocus : choice)
+
+			for (const name of FOCUS_ROOT_CLASSES) root.classList.toggle(name, name === active)
+		}
+
+		sync()
+
+		return subscribeChoices(sync)
+	}, [appFocus])
 
 	// A browser can read the trim of a text box and trim only a block
 	// container. The probe runs once, and it turns off the `inline-trim`

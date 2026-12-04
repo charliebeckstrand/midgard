@@ -9,6 +9,8 @@
  * - The `2xs` step of the text scale and the keyframes of the endless loops.
  * - The rainbow fill of a skeleton: `halo`.
  * - The offset of a focus ring, for the ring that travels.
+ * - The colors of a focus ring, and the hue that turns with the `halo` Focus
+ *   setting.
  * - The breakpoint classes that the scanner does not find in the source.
  */
 @import '../src/fonts/fonts.css';
@@ -26,6 +28,7 @@
 @plugin '../src/core/text-trim/variants.ts';
 @plugin '../src/core/scroll/fade.ts';
 @plugin '../src/core/panel/base.ts';
+@plugin '../src/core/focus/base.ts';
 
 /*
  * The `2xs` step of the text scale: 10 px. The small text ramp of the density
@@ -59,6 +62,9 @@
  * `animate-skeleton-halo` turns the ring of a `halo` skeleton through one
  * full turn.
  *
+ * `animate-focus-hue` turns the hue of a focus ring through one full turn
+ * (`focus-hue`).
+ *
  * `animate-drop-in` brings a surface in from a little above its place, as it
  * fades in. The skip link of SidebarLayout takes it when it gets the focus.
  */
@@ -69,6 +75,7 @@
 	--animate-shiny-text-reverse: shiny-text-reverse 2s linear infinite;
 	--animate-drop-in: drop-in 150ms ease-out;
 	--animate-skeleton-halo: skeleton-halo 3.5s linear infinite;
+	--animate-focus-hue: focus-hue 3.5s linear infinite;
 
 	@keyframes progress-sweep {
 		from {
@@ -98,6 +105,12 @@
 	@keyframes skeleton-halo {
 		to {
 			--skeleton-spin: 360deg;
+		}
+	}
+
+	@keyframes focus-hue {
+		to {
+			--focus-hue: 360deg;
 		}
 	}
 
@@ -213,6 +226,43 @@
 @property --focus-offset {
 	syntax: '*';
 	inherits: false;
+}
+
+/*
+ * The colors of a focus ring: `focus-600` on light and `focus-500` on dark
+ * (`sen.focus`). `core/focus/base.ts` sets the two variables on the root
+ * element, from the Focus setting of the reader.
+ */
+@theme inline {
+	--color-focus-600: var(--focus-600);
+	--color-focus-500: var(--focus-500);
+}
+
+/*
+ * `focus-hue` goes on each element that paints a focus ring, while the ring
+ * shows. With the `halo` Focus setting (the `focus-halo` variant), it gives
+ * the element the two focus colors at the hue of `--focus-hue`, and turns the
+ * hue through the spectrum. The ring is one color at each moment. Each hue
+ * has the same lightness: on light, at least 3.4:1 against `zinc-100`, and on
+ * dark, at least 6:1 against `zinc-900` (WCAG 1.4.11). The hue turns on the
+ * painter only, so the turn restyles no other element. Under reduced motion,
+ * the hue holds still. With another setting, the utility does nothing.
+ */
+@property --focus-hue {
+	syntax: '<angle>';
+	inherits: true;
+	initial-value: 0deg;
+}
+
+@utility focus-hue {
+	@variant focus-halo {
+		--focus-600: oklch(0.55 0.2 var(--focus-hue));
+		--focus-500: oklch(0.7 0.16 var(--focus-hue));
+
+		@variant motion-safe {
+			animation: var(--animate-focus-hue);
+		}
+	}
 }
 
 /*
