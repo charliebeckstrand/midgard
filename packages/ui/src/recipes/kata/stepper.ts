@@ -235,12 +235,12 @@ export const k = defineKata(
 				slots: {
 					/**
 					 * The blue fill of the current step. The dark class replaces the dark
-					 * fill of the ActiveIndicator, so the fill is blue in each mode. Under
+					 * fill of the `Mark`, so the fill is blue in each mode. Under
 					 * forced colors it fills in `Highlight`, so the current step stays apart
 					 * from the outlined markers of the other steps.
 					 */
 					fill: [
-						'z-10',
+						'z-10 rounded-full',
 						...mode('bg-blue-600', 'dark:bg-blue-600'),
 						// The current step when it is invalid.
 						...mode('group-data-invalid:bg-red-600', 'dark:group-data-invalid:bg-red-500'),

@@ -35,7 +35,7 @@ const list = {
 
 const button = {
 	base: [
-		// `z-1` lifts the button above its sibling active indicator.
+		// `z-1` lifts the button above its sibling `Mark`.
 		'relative z-1',
 		flex.inline,
 		'justify-center',
@@ -68,11 +68,13 @@ export const k = defineKata(
 		base: ['@container/pagination', 'w-full', flex.row, dan.gap.scale.xs, dan.gap.touch.x.xs],
 		slots: {
 			list,
-			/** Positioning wrapper around each page button; hosts the active indicator. */
+			/** Positioning wrapper around each page button; hosts the `Mark` of the current page. */
 			page: {
 				base: 'group relative inline-flex',
 				slots: {
 					button,
+					/** The `Mark` of the current page: the radius of the button at each step. */
+					indicator: dan.radius.control,
 				},
 			},
 			gap,

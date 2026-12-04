@@ -4,7 +4,7 @@ import { renderUI } from '../helpers'
 
 /**
  * A Stepper whose indicators show the step numbers. The current step paints
- * its `ActiveIndicator` fill at `z-10`, and the number painted under the fill,
+ * its `Mark` fill at `z-10`, and the number painted under the fill,
  * so the current step showed an empty blue dot.
  */
 describe('StepperIndicator: content on the current step', () => {
@@ -24,7 +24,7 @@ describe('StepperIndicator: content on the current step', () => {
 			'[aria-current="step"] [data-slot="stepper-indicator"]',
 		)
 
-		const fill = indicator?.querySelector<HTMLElement>('[data-slot="active-indicator"]')
+		const fill = indicator?.querySelector<HTMLElement>('[data-slot="mark"]')
 
 		const number = [...(indicator?.childNodes ?? [])]
 			.flatMap((node) => (node.nodeType === Node.TEXT_NODE ? [node] : [...node.childNodes]))

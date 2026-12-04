@@ -2,9 +2,8 @@
 
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
-import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
-import { useActiveIndicatorRadius } from '../../primitives/active-indicator/use-active-indicator-radius'
+import { Mark } from '../../primitives/mark'
+import { useMarkPress } from '../../primitives/mark/use-mark-press'
 import { Polymorphic, type PolymorphicProps } from '../../primitives/polymorphic'
 import { k, type PageButtonVariants } from '../../recipes/kata/pagination'
 import { Tooltip } from '../tooltip'
@@ -13,7 +12,7 @@ import type { TooltipProp } from '../tooltip/tooltip-prop'
 type PaginationPageBaseProps = {
 	/**
 	 * Marks this as the active page; sets `aria-current="page"` and mounts the
-	 * shared active indicator.
+	 * shared `Mark`.
 	 * @defaultValue false
 	 */
 	current?: PageButtonVariants['current']
@@ -38,10 +37,7 @@ export function PaginationPage({
 	type,
 	...props
 }: PaginationPageProps) {
-	const { ref: indicatorRef, tapHandlers } = useActiveIndicator()
-
-	// The marker takes the radius of the button at each step.
-	const radius = useActiveIndicatorRadius()
+	const { ref: indicatorRef, tapHandlers } = useMarkPress()
 
 	return (
 		<li>
@@ -66,9 +62,7 @@ export function PaginationPage({
 						{children}
 					</Polymorphic>
 				</Tooltip>
-				{current && (
-					<ActiveIndicator ref={indicatorRef} className={radius.className} style={radius.style} />
-				)}
+				{current && <Mark ref={indicatorRef} className={k().page.indicator} />}
 			</span>
 		</li>
 	)

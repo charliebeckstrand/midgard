@@ -1,13 +1,13 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { ActiveIndicatorScope } from '../../primitives/active-indicator/active-indicator'
+import { MarkScope } from '../../primitives/mark'
 import { k } from '../../recipes/kata/pagination'
 
 /** Props for {@link PaginationList}: native `<ol>` attributes. */
 export type PaginationListProps = ComponentProps<'ol'>
 
 /**
- * Ordered list of pagination items; establishes an active-indicator scope so the current page animates between siblings.
+ * Ordered list of pagination items; scopes the `Mark` of the current page, so it travels between siblings.
  *
  * @remarks
  * Below the `sm` width of the {@link Pagination} container, the list shows the current page and
@@ -15,10 +15,10 @@ export type PaginationListProps = ComponentProps<'ol'>
  */
 export function PaginationList({ className, children, ...props }: PaginationListProps) {
 	return (
-		<ActiveIndicatorScope>
+		<MarkScope>
 			<ol data-slot="pagination-list" className={cn(k().list, className)} {...props}>
 				{children}
 			</ol>
-		</ActiveIndicatorScope>
+		</MarkScope>
 	)
 }

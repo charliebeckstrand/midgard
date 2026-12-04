@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { ActiveIndicatorScope } from '../../primitives/active-indicator/active-indicator'
+import { MarkScope } from '../../primitives/mark'
 import { k } from '../../recipes/kata/nav'
 import type { Orientation } from '../../types/orientation'
 import { useNavBar } from './context'
@@ -17,8 +17,8 @@ export type NavListProps = ComponentProps<'ul'> & {
 }
 
 /**
- * `<ul>` of navigation links; establishes an active-indicator scope so the
- * current item animates between siblings. Each link is individually
+ * `<ul>` of navigation links; scopes the `Mark` of the current
+ * item, so it travels between siblings. Each link is individually
  * Tab-focusable (a link list, not a roving menubar) with the current one marked
  * `aria-current`.
  */
@@ -33,7 +33,7 @@ export function NavList({ orientation, className, children, ...props }: NavListP
 	// list element preserves count/position semantics; Tailwind preflight
 	// zeroes its default margin/padding/marker.
 	return (
-		<ActiveIndicatorScope>
+		<MarkScope>
 			<ul
 				data-slot="nav-list"
 				data-orientation={resolvedOrientation}
@@ -42,6 +42,6 @@ export function NavList({ orientation, className, children, ...props }: NavListP
 			>
 				{children}
 			</ul>
-		</ActiveIndicatorScope>
+		</MarkScope>
 	)
 }

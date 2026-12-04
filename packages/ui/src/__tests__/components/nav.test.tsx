@@ -356,7 +356,7 @@ describe('NavItem', () => {
 		expect(bySlot(container, 'nav-item-suffix')?.tagName).toBe('DIV')
 	})
 
-	it('re-draws the focus ring on the active indicator of a current affixed row', () => {
+	it('re-draws the focus ring on the mark of a current affixed row', () => {
 		const { container } = renderUI(
 			<Nav>
 				<NavList>
@@ -367,24 +367,16 @@ describe('NavItem', () => {
 			</Nav>,
 		)
 
-		// The row's own ring paints beneath the indicator's opaque pill, so the
+		// The row's own ring paints beneath the opaque pill of the mark, so the
 		// focused current row re-draws the ring on the pill.
-		expect(bySlot(container, 'active-indicator')?.className).toContain(
-			'group-has-[>:focus-visible]:ring-2',
-		)
+		expect(bySlot(container, 'mark')?.className).toContain('group-has-[>:focus-visible]:ring-2')
 	})
 
-	// The item takes `dan.radius.control`, 4 px to 12 px. The marker sits on the
-	// item, so it takes the same radius at each step.
-	it.each([
-		['xs', '4px'],
-		['sm', '6px'],
-		['md', '8px'],
-		['lg', '10px'],
-		['xl', '12px'],
-	] as const)('gives the marker the radius of the item at %s', (step, radius) => {
+	// The item takes `dan.radius.control`. The mark sits on the item, so its kata
+	// gives it the same ramp, and CSS resolves the step.
+	it('gives the mark the radius ramp of the item, with no inline radius', () => {
 		const { container } = renderUI(
-			<Density step={step}>
+			<Density step="lg">
 				<Nav>
 					<NavList>
 						<NavItem current>Dashboard</NavItem>
@@ -393,11 +385,15 @@ describe('NavItem', () => {
 			</Density>,
 		)
 
-		expect(bySlot(container, 'active-indicator')?.style.borderRadius).toBe(radius)
+		const mark = bySlot(container, 'mark')
+
+		expect(mark?.className).toContain('density-rounded-[1,1.5,2,2.5,3]')
+
+		expect(mark?.style.borderRadius).toBe('')
 	})
 
-	// The server has no step in JS, so the class of the ramp gives the radius
-	// at the first paint, and no inline radius covers it.
+	// The class of the ramp gives the radius at the first paint, and no inline
+	// radius covers it.
 	it('gives the server marker the radius class and no inline radius', () => {
 		const html = renderToString(
 			<Nav>
@@ -407,7 +403,7 @@ describe('NavItem', () => {
 			</Nav>,
 		)
 
-		const marker = /<span[^>]*data-slot="active-indicator"[^>]*>/.exec(html)?.[0] ?? ''
+		const marker = /<span[^>]*data-slot="mark"[^>]*>/.exec(html)?.[0] ?? ''
 
 		expect(marker).toContain('density-rounded-[1,1.5,2,2.5,3]')
 
