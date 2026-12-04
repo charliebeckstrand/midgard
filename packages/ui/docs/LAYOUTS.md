@@ -3,7 +3,6 @@
 > **Quick-glance index of `ui/layouts`.**
 > Page-level scaffolds: full-page frames and app shells for a route.
 > `AuthLayout` and the `StackedLayout` family are static; the others are client components ([`../REFERENCE.md`](../REFERENCE.md) §2).
-> A static layout renders its client behavior through the internal parts of `primitives/layout` ([`PRIMITIVES.md`](PRIMITIVES.md)).
 
 ```ts
 import { AuthLayout, SidebarLayout, StackedLayout } from 'ui/layouts'
