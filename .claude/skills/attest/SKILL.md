@@ -22,28 +22,43 @@ Start the dev server with `run_in_background`.
 A server that a normal Bash call starts with `&` stops when the call returns.
 
 ```sh
-pnpm -F ui dev --port 5199
+pnpm -F ui dev
 ```
 
+The docs app serves at `http://localhost:3456`, the port of `src/docs/vite.config.ts`, and `docs:shoot` uses that address by default.
 The server is ready when its log shows `Local:`.
-Each script takes the address with `--origin http://localhost:5199`.
-A component page is at `/<name>`, such as `/checkbox`, and a module page is at `/modules/<name>`.
+When the port is in use, Vite takes the next free port: give the address of the `Local:` line to each script with `--origin`.
+A component page is at `/<name>`, such as `/checkbox`.
+Each other page is at its folder path under `src/docs/pages`, such as `/modules/chart`.
 A path that does not exist gives the "Page not found" page with status 200, so look at the screenshots.
 
-If Chromium does not start and the error names a Playwright build that the machine does not have, link the build that the machine has under the name of that build.
-Then give the directory of the links in `PLAYWRIGHT_BROWSERS_PATH`:
+The dev server does not prerender, so it shows no server HTML.
+To check the first paint or the hydration of a page, stop the dev server, and serve the build at the same address:
+
+```sh
+pnpm -F ui docs:build
+pnpm -F ui docs:preview   # with run_in_background
+```
+
+For a change to an app, start the dev server of the app, and examine its pages with the browser tools of the Playwright MCP server.
+
+In a cloud session, the session-start hook links the Playwright builds that the pinned Playwright asks for, so Chromium starts.
+A session can start without the hook, or on a machine that the hook does not set up.
+When Chromium does not start and the error names a Playwright build that the machine does not have, link the build that the machine has under the name of that build:
 
 ```sh
 mkdir -p <scratch>/pw
 ln -sfn /opt/pw-browsers/chromium_headless_shell-<have> <scratch>/pw/chromium_headless_shell-<want>
 ln -sfn /opt/pw-browsers/chromium-<have> <scratch>/pw/chromium-<want>
-export PLAYWRIGHT_BROWSERS_PATH=<scratch>/pw
 ```
+
+Then put `PLAYWRIGHT_BROWSERS_PATH=<scratch>/pw` before each command that starts Chromium, such as `PLAYWRIGHT_BROWSERS_PATH=<scratch>/pw pnpm -F ui docs:shoot ...`.
+An `export` does not carry to the next Bash call.
 
 ## 2. Take the screenshots
 
 ```sh
-pnpm -F ui docs:shoot <scratch>/after --origin http://localhost:5199 --pages /button,/modules/chart
+pnpm -F ui docs:shoot <scratch>/after --pages /button,/modules/chart
 ```
 
 The defaults are the widths 390 and 1200, the light and the dark theme, and reduced motion.
@@ -97,10 +112,10 @@ Serve `main` from a worktree on a second port, shoot the same pages from the two
 ```sh
 git worktree add --detach <scratch>/main origin/main
 (cd <scratch>/main && pnpm install --prefer-offline --frozen-lockfile)
-pnpm -C <scratch>/main/packages/ui dev --port 5198   # with run_in_background
+pnpm -C <scratch>/main/packages/ui dev --port 3457   # with run_in_background
 
-pnpm -F ui docs:shoot <scratch>/before --origin http://localhost:5198 --pages /button
-pnpm -F ui docs:shoot <scratch>/after --origin http://localhost:5199 --pages /button
+pnpm -F ui docs:shoot <scratch>/before --origin http://localhost:3457 --pages /button
+pnpm -F ui docs:shoot <scratch>/after --pages /button
 pnpm -F ui docs:compare <scratch>/before <scratch>/after --out <scratch>/diff
 ```
 
@@ -112,5 +127,6 @@ The default `--threshold` of 1 ignores the noise of antialiasing between two run
 
 - Give the pages, the widths, and the themes that you examined, and what you saw.
 - Attach the screenshots that show the change, at `--scale 2`, from a durable folder that the person can open.
+  In a project thread, copy them to `/mnt/project-files`.
 - Name each part of the change that you did not examine in the browser.
 - Stop the dev servers, and remove the worktree with `git worktree remove <scratch>/main`.

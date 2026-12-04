@@ -17,7 +17,8 @@
  *
  * Options:
  *
- * - `--origin`: the address of the docs app, `http://localhost:5173` by default.
+ * - `--origin`: the address of the docs app, `http://localhost:3456` by default:
+ *   the port of the dev server and of `docs:preview`.
  *   Give the server of a worktree of `main` to shoot the base.
  * - `--widths 390,1200` and `--themes light,dark`: the defaults.
  * - `--height`: the height of the viewport, 900 by default. The docs scroll in
@@ -234,7 +235,7 @@ async function shoot(options: Options): Promise<number> {
 const { positionals, values } = parseArgs({
 	allowPositionals: true,
 	options: {
-		origin: { type: 'string', default: 'http://localhost:5173' },
+		origin: { type: 'string', default: 'http://localhost:3456' },
 		pages: { type: 'string' },
 		widths: { type: 'string', default: '390,1200' },
 		themes: { type: 'string', default: 'light,dark' },
