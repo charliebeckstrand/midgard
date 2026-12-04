@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser'
 import { NavBar, NavItem, NavList } from '../../../components/nav'
 import { Segment, SegmentControl, SegmentItem } from '../../../components/segment'
 import { Tree, TreeItem } from '../../../components/tree'
+import { AppearanceProvider } from '../../../providers/appearance'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { sampleWindow } from '../helpers/sample'
@@ -68,9 +69,9 @@ function StillBar() {
 }
 
 /**
- * Real-Motion checks of `animate={false}` on the hosts of a `Mark`. The mark of
- * the new item paints at its item in the first frame, with no travel, and a
- * press takes no dip. `mark-travel.test.tsx` holds the travel with the default
+ * Real-Motion checks of `animate={false}` on the hosts of a `Mark`, and of
+ * `markMotion={false}` on `AppearanceProvider`. The mark of the new item paints
+ * at its item in the first frame, with no travel, and a press takes no dip. `mark-travel.test.tsx` holds the travel with the default
  * `animate`.
  */
 describe('Mark with animate off (real Motion)', () => {
@@ -110,6 +111,27 @@ describe('Mark with animate off (real Motion)', () => {
 		const frames = await sampleWindow(readMark, () => userEvent.click(target))
 
 		expectStillAt(frames, markHolder(target))
+	})
+
+	it('stops each mark under an AppearanceProvider with markMotion off', async () => {
+		renderUI(
+			<AppearanceProvider font={false} markMotion={false}>
+				<Segment defaultValue="overview">
+					<SegmentControl aria-label="View">
+						<SegmentItem value="overview">Overview</SegmentItem>
+						<SegmentItem value="county">By county</SegmentItem>
+					</SegmentControl>
+				</Segment>
+			</AppearanceProvider>,
+		)
+
+		await nextPaint()
+
+		const target = screen.getByRole('radio', { name: 'By county' })
+
+		const frames = await sampleWindow(readMark, () => userEvent.click(target))
+
+		expectStillAt(frames, target)
 	})
 
 	it('opens a Tree branch at once, with no height transition', async () => {

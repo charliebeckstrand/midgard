@@ -7,6 +7,7 @@ import { ROOT_OFFCANVAS_SIDEBAR_CLASS } from '../../core/sidebar/root'
 import { ROOT_GLASS_SURFACES_CLASS } from '../../core/surfaces/root'
 import { markInlineTrim } from '../../core/text-trim/root'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
+import { MarkMotionContext } from '../../primitives/mark/context'
 import { ReducedMotionContext } from '../../primitives/motion/context'
 import type { ReadableStore } from '../../utilities/emitter'
 import { matchesMediaQuery, subscribeMediaQuery } from '../../utilities/media-query'
@@ -16,7 +17,10 @@ import { DARK_SCHEME, DENSITY, MOTION, SIDEBAR, SURFACES, THEME } from './appear
 import { AppearanceContext } from './context'
 import { preloadFont } from './font-preload'
 
-/** Props for {@link AppearanceProvider}: the `children` that take the appearance, and the font switch. */
+/**
+ * Props for {@link AppearanceProvider}: the `children` that take the
+ * appearance, the font switch, and the motion switch of the marks.
+ */
 export type AppearanceProviderProps = {
 	children: ReactNode
 	/**
@@ -27,6 +31,16 @@ export type AppearanceProviderProps = {
 	 * @defaultValue true
 	 */
 	font?: boolean
+	/**
+	 * Whether the marks of the app move: the mark of the active item of a
+	 * group, such as the current tab, travels to the next active item and dips
+	 * on a press. Give `false` to paint each mark at its item with no motion,
+	 * whatever the `animate` of its component. Under reduced motion, the marks
+	 * never move.
+	 *
+	 * @defaultValue true
+	 */
+	markMotion?: boolean
 }
 
 /** The choices of the provider. */
@@ -89,6 +103,10 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * at hydration. A light theme adds the `light` class, so a `dark` variant can
  * follow the OS while the root has no theme class.
  *
+ * With `markMotion={false}`, no `Mark` of the app moves, also in a component
+ * whose `animate` is `true`. The prop is a choice of the app, not of the
+ * reader, so the provider does not store it.
+ *
  * In the server render, it puts a `preload` link for the latin face of the
  * font at the start of the head ({@link preloadFont}), so latin text paints
  * in the font as soon as the file loads. With `font={false}`, it renders no
@@ -108,7 +126,11 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * mounts, so its hydration render reads the root mark
  * (`useReducedMotionSetting`).
  */
-export function AppearanceProvider({ children, font = true }: AppearanceProviderProps) {
+export function AppearanceProvider({
+	children,
+	font = true,
+	markMotion = true,
+}: AppearanceProviderProps) {
 	// A choice that is only in `localStorage` gets its cookie back, so the
 	// server can write its root mark on the next load.
 	useEffect(() => {
@@ -181,7 +203,9 @@ export function AppearanceProvider({ children, font = true }: AppearanceProvider
 	return (
 		<AppearanceContext value>
 			<ReducedMotionContext value={REDUCED_MOTION}>
-				<GlassSurfacesContext value={GLASS_SURFACES}>{children}</GlassSurfacesContext>
+				<GlassSurfacesContext value={GLASS_SURFACES}>
+					<MarkMotionContext value={markMotion}>{children}</MarkMotionContext>
+				</GlassSurfacesContext>
 			</ReducedMotionContext>
 		</AppearanceContext>
 	)

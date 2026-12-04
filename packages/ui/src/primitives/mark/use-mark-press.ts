@@ -4,7 +4,7 @@ import { useAnimate } from 'motion/react'
 import { useCallback } from 'react'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/mark'
-import { useMarkAnimate } from './mark'
+import { useMarkAnimate } from './context'
 
 /**
  * Wires the press feedback of the host of a mark.
@@ -13,7 +13,8 @@ import { useMarkAnimate } from './mark'
  * and leave) for the host. A press dips the mark to `0.99` scale and releases
  * it back to `1` on the trailing spring of the travel. A mark that travels
  * takes no dip, because the travel writes its transform. Under reduced motion,
- * or in a {@link MarkScope} with `animate` off, the mark takes no dip.
+ * in a {@link MarkScope} with `animate` off, or under an `AppearanceProvider`
+ * with `markMotion` off, the mark takes no dip.
  * @see {@link Mark}
  *
  * @internal
