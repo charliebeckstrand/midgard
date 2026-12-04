@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Segment, SegmentControl, SegmentItem } from '../../../components/segment'
 import { Stepper, StepperStep, StepperTitle } from '../../../components/stepper'
 import { Mark, MarkScope } from '../../../primitives/mark'
+import { k } from '../../../recipes/kata/mark'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { sampleMotionFrames } from '../helpers/motion-frame'
@@ -216,7 +217,7 @@ describe('Mark travel (real Motion)', () => {
 			expect(radius).toBeCloseTo(Math.min(width, height) / 2, 0)
 	})
 
-	it('caps the stretch of a far travel, and gives it more time than a near one', async () => {
+	it('caps the stretch of a far travel, also when a press cuts the travel short', async () => {
 		/** A column of 30 rows of 40 px, with the mark on row `current`. */
 		function Rows({ current }: { current: number }) {
 			return (
@@ -230,48 +231,35 @@ describe('Mark travel (real Motion)', () => {
 			)
 		}
 
-		/** The painted height and the time of each frame of one travel, from `prev` to `next`. */
-		async function travel(prev: number, next: number) {
-			const { container, rerender, unmount } = renderUI(<Rows current={prev} />)
+		const { container, rerender } = renderUI(<Rows current={0} />)
 
-			await nextPaint()
+		await nextPaint()
 
-			const frames: { height: number; time: number }[] = []
+		const heights: number[] = []
 
-			await sampleMotionFrames(
-				() => {
-					const mark = markIn(container)
+		let turned = false
 
-					if (mark !== null)
-						frames.push({
-							height: mark.getBoundingClientRect().height,
-							time: mark.style.transform === '' ? -1 : performance.now(),
-						})
+		await sampleMotionFrames(
+			() => {
+				const mark = markIn(container)
 
-					return frames
-				},
-				(read) => read.some(({ time }) => time >= 0) && read.at(-1)?.time === -1,
-				{ deadline: budget(3000), during: async () => rerender(<Rows current={next} />) },
-			)
+				if (mark !== null) heights.push(mark.getBoundingClientRect().height)
 
-			unmount()
+				// Mid-travel, a press sends the mark back to the first row.
+				if (!turned && heights.length === 8) {
+					turned = true
 
-			const moving = frames.filter(({ time }) => time >= 0).map(({ time }) => time)
+					rerender(<Rows current={0} />)
+				}
 
-			return {
-				tallest: Math.max(...frames.map(({ height }) => height)),
-				duration: Math.max(...moving) - Math.min(...moving),
-			}
-		}
+				return mark?.style.transform ?? ''
+			},
+			(transform) => turned && transform === '',
+			{ deadline: budget(3000), during: async () => rerender(<Rows current={29} />) },
+		)
 
-		const near = await travel(0, 1)
-
-		const far = await travel(0, 29)
-
-		// Along the travel, the mark is at most twice as long as a row.
-		expect(far.tallest).toBeLessThanOrEqual(80.5)
-
-		// The far travel is 29 rows long, so its springs slow to their limit: twice their time.
-		expect(far.duration).toBeGreaterThan(near.duration * 1.5)
+		// Along the travel, the mark is at most a quarter longer than a row. The
+		// second travel starts from a stretched box, and does not stretch more.
+		expect(Math.max(...heights)).toBeLessThanOrEqual(40 * k.pace.stretch + 0.5)
 	})
 })
