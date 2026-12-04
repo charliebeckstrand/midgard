@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import { runtimeFiles } from '../helpers/import-graph'
@@ -28,7 +28,7 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //   - Each source file under `structure`. The folder holds only static layout
 //     units, so it needs no list either.
 //   - Each source file under `layouts`, except the client scope of a layout
-//     (LAYOUT_SCOPE_FILES below). Each layout is a static frame that server
+//     (LAYOUT_SCOPE_FILE below). Each layout is a static frame that server
 //     modules of the apps render. A client part that two layouts share lives
 //     in `primitives/layout`. The state of one layout, and each client part
 //     that reads it, lives in the scope files of its folder. So any other
@@ -115,9 +115,9 @@ const STATIC_COMPONENT_FILES = [
 	'tooltip/tooltip.tsx',
 ] as const
 
-// The file names of the client scope of a layout: its context, and its scope
-// provider with the client parts that read it.
-const LAYOUT_SCOPE_FILES = new Set(['context.ts', 'scope.tsx'])
+// The files of the client scope of a layout: its context, and its scope
+// provider with the client parts that read it (`<folder>-scope.tsx`).
+const LAYOUT_SCOPE_FILE = /\/layouts\/([\w-]+)\/(?:context\.ts|\1-scope\.tsx)$/
 
 const componentsDir = join(srcDir, 'components')
 
@@ -151,7 +151,7 @@ function collectLayoutFiles(): string[] {
 	const files: string[] = []
 
 	walkSource(layoutsDir, (path) => {
-		if (isSourceFile(path) && !LAYOUT_SCOPE_FILES.has(basename(path))) files.push(path)
+		if (isSourceFile(path) && !LAYOUT_SCOPE_FILE.test(path)) files.push(path)
 	})
 
 	return files.sort()

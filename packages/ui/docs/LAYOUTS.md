@@ -2,7 +2,8 @@
 
 > **Quick-glance index of `ui/layouts`.**
 > Page-level scaffolds: full-page frames and app shells for a route.
-> Each layout and each slot is static ([`../REFERENCE.md`](../REFERENCE.md) §2). The state of `SidebarLayout` is in client parts that the frame renders.
+> Each layout and each slot is static ([`../REFERENCE.md`](../REFERENCE.md) §2).
+> The state of `SidebarLayout` is in client parts that the frame renders.
 
 ```ts
 import { AuthLayout, SidebarLayout, StackedLayout } from 'ui/layouts'
@@ -43,7 +44,8 @@ Its filter drawer is a client part.
 
 ## `SidebarLayout`: sidebar app shell
 
-Static app shell: an inline sidebar or a drawer-and-navbar, and a content region. Its panel, sheet, drawer, and scroll box are client parts.
+Static app shell: an inline sidebar or a drawer-and-navbar, and a content region.
+Its panel, sheet, drawer, and scroll box are client parts.
 
 | Export | Summary |
 |---|---|

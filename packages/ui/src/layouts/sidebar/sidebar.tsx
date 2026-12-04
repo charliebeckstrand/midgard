@@ -21,7 +21,7 @@ import {
 	SidebarLayoutPanel,
 	SidebarLayoutScope,
 	SidebarLayoutSkipLink,
-} from './scope'
+} from './sidebar-scope'
 
 const messages = defineMessages({
 	navigationBar: {
@@ -238,9 +238,10 @@ const headerClass = k().header.base
  * Header slot for {@link SidebarLayout} (`data-slot="header"`). Renders the
  * layout's `actions` alongside its children in the inline layout.
  *
- * @remarks The layout writes the classes that change with its placement and
- * with `stickyHeader` on the header that is a child of its content. Thus put
- * the header in the layout directly, not in an element of its own.
+ * @remarks The header reads the values that change with the placement of
+ * the layout and with `stickyHeader` from the content of the nearest layout,
+ * as custom properties. Thus a header in a wrapper takes the values of its
+ * layout. Outside a layout, the header has no top padding and does not stick.
  */
 export function SidebarLayoutHeader({ children, className, ...props }: SidebarLayoutHeaderProps) {
 	return (

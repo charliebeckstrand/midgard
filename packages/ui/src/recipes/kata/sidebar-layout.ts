@@ -144,13 +144,19 @@ const content = [
 // custom properties (`content`), and the header reads them. A custom property
 // comes from the nearest ancestor that writes it, so a header in a wrapper
 // takes the values of its layout, and a header in a nested layout takes the
-// values of the nested layout. Outside a layout, no property is set, and each
-// property that reads one takes its initial value.
+// values of the nested layout. Outside a layout, no property is set: the
+// header has no top padding, and it does not stick.
+//
+// The top padding is the ramp of the header (`space.shell.top`) times the
+// inset of the content: 1 in the inline layout, and 0 in the drawer layout,
+// where the navbar is above the header. Thus the padding follows the density
+// scope of the header.
 const header = [
 	flex.row,
 	'shrink-0',
 	space.shell.bottom,
-	'pt-(--ui-sidebar-header-top)',
+	space.shell.top,
+	'pt-[calc(var(--ui-sidebar-header-top)*var(--ui-sidebar-header-inset,0))]',
 	'[position:var(--ui-sidebar-header-position)] top-0',
 	'z-(--ui-sidebar-header-z)',
 	'bg-(--ui-sidebar-header-fill)',
@@ -227,13 +233,13 @@ export const k = defineKata({
 					drawer: [
 						omote.content.flat,
 						space.shell.headless.none,
-						space.shell.top.none,
+						'[--ui-sidebar-header-inset:0]',
 						'my-0 me-0 sidebar-offcanvas:ms-0',
 					],
 					inline: [
 						omote.content.card,
 						space.shell.headless.inline,
-						space.shell.top.inline,
+						'[--ui-sidebar-header-inset:1]',
 						'my-2 me-2 sidebar-offcanvas:ms-2',
 					],
 				},

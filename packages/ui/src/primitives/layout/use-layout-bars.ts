@@ -34,6 +34,11 @@ function createBars(): LayoutBars {
 
 	let observer: ResizeObserver | undefined
 
+	// Whether the padding of the scroller is the cover of the bars. The scroller
+	// clears only a padding that it wrote, so a scroller with no bar that sticks
+	// keeps the `scroll-padding` of its consumer.
+	let padded = false
+
 	const measure = () => {
 		if (!scroller) return
 
@@ -47,7 +52,15 @@ function createBars(): LayoutBars {
 			cover = Math.max(cover, covers)
 		}
 
-		scroller.style.scrollPaddingTop = cover > 0 ? `${cover}px` : ''
+		if (cover > 0) {
+			scroller.style.scrollPaddingTop = `${cover}px`
+
+			padded = true
+		} else if (padded) {
+			scroller.style.scrollPaddingTop = ''
+
+			padded = false
+		}
 	}
 
 	return {
@@ -69,7 +82,9 @@ function createBars(): LayoutBars {
 
 				observer = undefined
 
-				node.style.scrollPaddingTop = ''
+				if (padded) node.style.scrollPaddingTop = ''
+
+				padded = false
 
 				scroller = null
 			}
