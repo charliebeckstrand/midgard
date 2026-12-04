@@ -101,6 +101,12 @@ const CONTAINER = 'chart-prepaint'
  * the measure reads, and no label moves when the measured SVG takes its place.
  * A browser with no `round()` takes the box as it is.
  *
+ * @remarks
+ * An `aspect` box that has no legend in its ratio, such as the box of a
+ * heatmap, is the exception. The measure gives it the height of the rounded
+ * width, and the prepaint rounds the height of the box. At a width of part
+ * pixels, the two heights can be one px apart.
+ *
  * @internal
  */
 const DRAWING_BOX = cn(

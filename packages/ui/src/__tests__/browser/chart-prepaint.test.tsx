@@ -646,6 +646,12 @@ describe('chart prepaint (real browser)', () => {
 			),
 			size: { width: 480.4, height: 140.35 },
 		},
+		// A height of part pixels takes whole px, as the box of the prepaint does.
+		{
+			name: 'fixed',
+			chart: <LineChart aria-label="Lines" data={DATA} series={SERIES} height={140.5} />,
+			size: { width: 480.4, height: undefined },
+		},
 	])(
 		'draws the labels of the $name chart in a box of part pixels where the measure does',
 		async ({ chart, size }, { signal }) => {
@@ -671,9 +677,11 @@ describe('chart prepaint (real browser)', () => {
 
 			signal.throwIfAborted()
 
-			hydrate(container, chart)
+			const { onRecoverableError } = hydrate(container, chart)
 
 			await frames()
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
 
 			expect(plot.querySelector('[data-slot=chart-prepaint]')).toBeNull()
 
