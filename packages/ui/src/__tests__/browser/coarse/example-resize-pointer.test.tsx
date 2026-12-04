@@ -92,14 +92,57 @@ function watchReadouts(container: HTMLElement): () => Node[] {
 }
 
 /**
- * A double tap on a grip of a docs example frame puts the frame back at its
- * default size, as a double click does in `browser/example-resize-pointer.test.tsx`.
+ * The touch grips of a docs example frame. Each splitter takes a touch only on
+ * its grip. A double tap on a grip puts the frame back at its default size, as
+ * a double click does in `browser/example-resize-pointer.test.tsx`.
  * The grip takes the whole touch, so the browser makes no `dblclick` from the
  * taps. Thus each case sends the pointer events of the taps, and no `dblclick`.
  * A finger moves a few px before it lifts, so each tap drifts, and a tap shows
  * no size.
  */
 describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
+	it('takes a touch on the grip of the width splitter only', async () => {
+		const container = renderFrame(false)
+
+		await nextPaint()
+
+		const splitter = getSlot(container, 'example-resize')
+
+		const box = splitter.getBoundingClientRect()
+
+		const x = box.left + box.width / 2
+
+		const middle = box.top + box.height / 2
+
+		expect(document.elementFromPoint(x, middle)).toBe(splitter)
+
+		// The grip is 48px high, so a point 28px from its middle is on the border
+		// next to it, where a swipe scrolls the page.
+		expect(document.elementFromPoint(x, middle + 28)).not.toBe(splitter)
+
+		expect(getComputedStyle(splitter, '::before').touchAction).toBe('none')
+	})
+
+	it('takes a touch on the grip of the height splitter only', async () => {
+		const container = renderFrame(true)
+
+		await nextPaint()
+
+		const splitter = getSlot(container, 'example-resize-height')
+
+		const box = splitter.getBoundingClientRect()
+
+		const center = box.left + box.width / 2
+
+		const y = box.top + box.height / 2
+
+		expect(document.elementFromPoint(center, y)).toBe(splitter)
+
+		expect(document.elementFromPoint(center + 28, y)).not.toBe(splitter)
+
+		expect(getComputedStyle(splitter, '::before').touchAction).toBe('none')
+	})
+
 	it('puts the frame back at its default width on a double tap of the grip', async () => {
 		const container = renderFrame(false)
 
@@ -107,11 +150,11 @@ describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
 
 		const frame = present(getSlot(container, 'example-resize').parentElement, 'the example frame')
 
-		const grip = getSlot(container, 'example-resize-grip')
+		const splitter = getSlot(container, 'example-resize')
 
 		const start = frame.getBoundingClientRect().width
 
-		await touch(grip, -100)
+		await touch(splitter, -100)
 
 		await nextPaint()
 
@@ -119,9 +162,9 @@ describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
 
 		const readouts = watchReadouts(container)
 
-		await touch(grip, 3)
+		await touch(splitter, 3)
 
-		await touch(grip, 3)
+		await touch(splitter, 3)
 
 		await nextPaint()
 
@@ -142,19 +185,19 @@ describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
 			'the area',
 		)
 
-		const grip = getSlot(container, 'example-resize-height-grip')
+		const splitter = getSlot(container, 'example-resize-height')
 
 		const start = area.getBoundingClientRect().height
 
-		await touch(grip, 0, -100)
+		await touch(splitter, 0, -100)
 
 		await nextPaint()
 
 		expect(area.getBoundingClientRect().height).toBeLessThan(start - 50)
 
-		await touch(grip, 0, 3)
+		await touch(splitter, 0, 3)
 
-		await touch(grip, 0, 3)
+		await touch(splitter, 0, 3)
 
 		await nextPaint()
 
