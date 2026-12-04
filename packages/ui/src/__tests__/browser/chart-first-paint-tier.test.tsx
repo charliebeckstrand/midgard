@@ -238,7 +238,7 @@ function legendPlaces(container: HTMLElement): Map<string, string> {
  * Hydration then moves no switch.
  */
 describe('chart first paint legend cut (real browser)', () => {
-	it.each([
+	it.for([
 		...[300, 333, 360, 390, 420, 480, 527, 560, 640, 720].map((width) => ({
 			name: 'region',
 			chart: regionChart(),
@@ -252,12 +252,14 @@ describe('chart first paint legend cut (real browser)', () => {
 		...[300, 390, 640].map((width) => ({ name: 'seat', chart: SEATS, width })),
 	])(
 		'places each switch of the $name legend at $width px before and after hydration',
-		async ({ chart, width }) => {
+		async ({ chart, width }, { signal }) => {
 			const container = attach(serverMarkup(chart))
 
 			container.style.width = `${width}px`
 
 			await document.fonts.ready
+
+			signal.throwIfAborted()
 
 			const before = legendPlaces(container)
 
