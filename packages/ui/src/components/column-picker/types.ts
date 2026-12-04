@@ -147,7 +147,12 @@ export type ColumnPickerProps<T> = AccessibleName &
 export type CascadeSelectionOptions<T> = {
 	/** Stable key, unique across the whole tree. */
 	getKey: (node: T) => string
-	/** Loaded children; `undefined` for a leaf or for children not loaded yet. */
+	/**
+	 * Loaded children; `undefined` for a leaf or for children not loaded yet.
+	 * A loaded list must hold each child: a check of each listed child selects
+	 * the parent, and an uncheck below a selected parent selects only the
+	 * listed nodes beside the path.
+	 */
 	getChildren: (node: T) => readonly T[] | undefined
 }
 
@@ -166,8 +171,8 @@ export type CascadeSelection<T> = {
 	 * whose loaded children are then all selected takes their place. Unchecking
 	 * drops the node and every selected descendant. Unchecking a covered node
 	 * unselects its selected ancestor and selects each loaded node beside the
-	 * path from that ancestor down to the node, so the path becomes
-	 * indeterminate.
+	 * path from that ancestor down to the node, so each node on the path that
+	 * still holds a selected descendant becomes indeterminate.
 	 */
 	toggle: (node: T, checked: boolean) => Set<string>
 	/** {@link toggle} over several nodes at once. */

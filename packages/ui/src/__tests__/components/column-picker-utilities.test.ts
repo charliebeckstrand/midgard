@@ -81,21 +81,25 @@ describe('createCascadeSelection', () => {
 		])
 	})
 
+	it('selects each parent up the tree when a batch fills it', () => {
+		expect([...select('e').toggleMany([ACCOUNT_A, ACCOUNT_B], true)]).toEqual(['c'])
+	})
+
 	it('unselects the parent when every child of a selected parent is unchecked', () => {
 		expect([...select('d').toggleMany([ACCOUNT_A, ACCOUNT_B], false)]).toEqual([])
 	})
 
 	it('toggles several nodes at once without mutating the original set', () => {
-		const selected = new Set(['f'])
+		const selected = new Set(['z'])
 
 		const next = createCascadeSelection(ROOTS, selected, options).toggleMany(
 			[ACCOUNT_A, ACCOUNT_B],
 			true,
 		)
 
-		expect([...next].sort()).toEqual(['d', 'f'])
+		expect([...next].sort()).toEqual(['d', 'z'])
 
-		expect([...selected]).toEqual(['f'])
+		expect([...selected]).toEqual(['z'])
 	})
 
 	it('keeps only the parent when a batch holds a parent and its child, in either order', () => {

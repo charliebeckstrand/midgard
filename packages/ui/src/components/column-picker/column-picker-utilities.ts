@@ -22,9 +22,9 @@ export function matchesLabel(label: string, query: string): boolean {
  * selected, `indeterminate` when any loaded descendant is, and `unchecked`
  * otherwise. Each node stays available: an uncheck of a covered node
  * unselects its selected ancestor and selects each loaded node beside the path
- * from that ancestor down to the node, so the nodes on the path become
- * `indeterminate`. When a check selects each loaded child of a parent, the
- * parent takes the place of its children.
+ * from that ancestor down to the node, so each node on the path that still
+ * holds a selected descendant becomes `indeterminate`. When a check selects
+ * each loaded child of a parent, the parent takes the place of its children.
  *
  * Walks every loaded node once to index parents; memoize the result on
  * `roots` and `selected`.
@@ -158,19 +158,31 @@ export function createCascadeSelection<T>(
 
 		dropDescendants(next, nodeByKey.get(key) ?? node)
 
-		if (checked) {
-			next.add(key)
-
-			collapse(next, key)
-		} else {
-			next.delete(key)
-		}
+		if (checked) next.add(key)
+		else next.delete(key)
 	}
 
 	const toggleMany = (nodes: readonly T[], checked: boolean) => {
 		const next = new Set(selected)
 
 		for (const node of nodes) apply(next, node, checked)
+
+		if (!checked) return next
+
+		// After the batch, once for each parent, so a Select all over a long column reads its children once.
+		const parents = new Set<string>()
+
+		for (const node of nodes) {
+			const key = getKey(node)
+
+			const parent = parentByKey.get(key)
+
+			if (parent === undefined || parents.has(parent)) continue
+
+			parents.add(parent)
+
+			collapse(next, key)
+		}
 
 		return next
 	}
