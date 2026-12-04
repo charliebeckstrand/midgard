@@ -9,15 +9,15 @@
  * because a reader cannot infer a name. Its labels cut to their room, and
  * each cut must stay legible and distinct.
  *
- * Each step is pure and reads only widths, so the server and the browser get
- * the same answer. More room never takes labels away: a fit that holds at one
+ * Each step is pure and reads only the widths that the cut gives. Thus the
+ * same widths give the same answer on the server and in the browser. More room never takes labels away: a fit that holds at one
  * length holds at each greater length.
  */
 
 import {
 	BAND_LABEL_HEIGHT,
 	GUTTER_GAP,
-	GUTTER_MAX,
+	GUTTER_LABEL_ROOM,
 	GUTTER_SHARE,
 	LEGIBLE_CHARS,
 } from './chart-constants'
@@ -36,7 +36,10 @@ export type ChartLabelAxis = {
 	kind: ChartLabelKind
 	/** The labels in axis order. */
 	labels: readonly string[]
-	/** The length of the axis, in px. */
+	/**
+	 * The length, in px, that the labels share: the span of the band centers,
+	 * less the insets at its ends. Each label takes an equal share.
+	 */
 	length: number
 	/**
 	 * The room of a label across the axis, in px, where the labels stack along
@@ -71,18 +74,18 @@ export type ChartTextCut = (text: string, maxWidth: number) => TextFit
 export function thinStep(count: number, length: number, footprint: number): number {
 	const fits = Math.max(1, Math.floor(length / Math.max(1, footprint)))
 
-	return Math.ceil(count / fits)
+	return Math.max(1, Math.ceil(count / fits))
 }
 
 /**
  * The room, in px, of a name label in a y gutter of a frame of `frameWidth`
- * px: a share of the frame, at most {@link GUTTER_MAX}, less the
- * {@link GUTTER_GAP} to the plot.
+ * px: a share of the frame less the {@link GUTTER_GAP} to the plot, at most
+ * {@link GUTTER_LABEL_ROOM}.
  *
  * @internal
  */
 export function gutterLabelRoom(frameWidth: number): number {
-	return Math.max(0, Math.min(GUTTER_MAX, frameWidth * GUTTER_SHARE) - GUTTER_GAP)
+	return Math.max(0, Math.min(GUTTER_LABEL_ROOM, frameWidth * GUTTER_SHARE - GUTTER_GAP))
 }
 
 /**
@@ -92,8 +95,8 @@ export function gutterLabelRoom(frameWidth: number): number {
  * - An ordered axis thins. It must show two labels, or its one label, and a
  *   stacked label must fit across the axis whole.
  * - A name axis shows each label. A label that is too wide cuts to its room,
- *   and each cut must keep {@link LEGIBLE_CHARS} characters and differ from
- *   each other cut.
+ *   and each cut must keep {@link LEGIBLE_CHARS} characters that are not
+ *   spaces, and differ from each other cut.
  *
  * @param cut - The cut of a text to a width, from the measure or the table of
  * text widths.
@@ -127,9 +130,13 @@ export function labelFit(axis: ChartLabelAxis, cut: ChartTextCut): ChartLabelFit
 	return legible(labels, room, cut) ? { step: 1, width: Math.min(room, widest) } : undefined
 }
 
+/** A space, which a reader does not count as a character of a name. @internal */
+const SPACE = /\s/g
+
 /**
  * Whether each label, cut to `room`, keeps at least {@link LEGIBLE_CHARS}
- * characters, and no two cuts read the same where the labels differ.
+ * characters that are not spaces, and no two cuts read the same where the
+ * labels differ.
  *
  * @internal
  */
@@ -137,12 +144,15 @@ function legible(labels: readonly string[], room: number, cut: ChartTextCut): bo
 	const cuts = labels.map((label) => cut(label, room).text)
 
 	const kept = cuts.every(
-		(text, index) =>
-			text === labels[index] ||
-			graphemeEnds(text.slice(0, -ELLIPSIS.length)).length >= LEGIBLE_CHARS,
+		(text, index) => text === labels[index] || keptChars(text) >= LEGIBLE_CHARS,
 	)
 
 	return kept && new Set(cuts).size === new Set(labels).size
+}
+
+/** The count of characters that a cut keeps before its ellipsis, less the spaces. @internal */
+function keptChars(text: string): number {
+	return graphemeEnds(text.slice(0, -ELLIPSIS.length).replace(SPACE, '')).length
 }
 
 /**
@@ -194,7 +204,7 @@ export type ChartLabelFits = { x: ChartLabelFit | undefined; y: ChartLabelFit | 
 export type ChartLabelLayout = ChartLabelFits & { axes: ChartLabelAxes }
 
 /**
- * The first layout of `order` whose labelled axes each have a fit, or else
+ * The first layout of `order` whose labeled axes each have a fit, or else
  * the last layout of `order`. The last layout then shows each fit that it
  * has. So with `['both']` alone, each axis shows the labels that fit in its
  * room.

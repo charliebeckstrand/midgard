@@ -84,6 +84,12 @@ describe('labelFit: ordered labels along the axis', () => {
 		).toBeDefined()
 	})
 
+	it('steps by one label on an axis with no end', () => {
+		expect(
+			labelFit({ kind: 'ordered', labels: YEARS, length: Number.POSITIVE_INFINITY }, cut)?.step,
+		).toBe(1)
+	})
+
 	it('shows a lone label in any room', () => {
 		expect(labelFit({ kind: 'ordered', labels: ['2024'], length: 0 }, cut)).toEqual({
 			step: 1,
@@ -130,7 +136,7 @@ describe('labelFit: names along the axis', () => {
 	})
 
 	it('cuts each name to its room, and keeps the legible characters', () => {
-		const length = 5 * 70
+		const length = 5 * 80
 
 		const fit = labelFit({ kind: 'names', labels: TEAM, length }, cut)
 
@@ -142,7 +148,8 @@ describe('labelFit: names along the axis', () => {
 			expect(drawn).toBeLessThanOrEqual(fit?.width ?? 0)
 
 			expect(
-				text === name || graphemeEnds(text.slice(0, -ELLIPSIS.length)).length >= LEGIBLE_CHARS,
+				text === name ||
+					graphemeEnds(text.slice(0, -ELLIPSIS.length).replaceAll(' ', '')).length >= LEGIBLE_CHARS,
 			).toBe(true)
 		}
 	})
@@ -184,6 +191,17 @@ describe('labelFit: names along the axis', () => {
 		).toEqual({ step: 1, width: width('Alexander') })
 	})
 
+	it('does not count a space as a legible character', () => {
+		const spaced = ['A B C D E F G', 'Q R S T U V W']
+
+		// A room that keeps `A B C` keeps five characters, but three letters.
+		const room = cut('A B C D E F G', width('A B C') + width(ELLIPSIS)).width
+
+		expect(
+			labelFit({ kind: 'names', labels: spaced, length: 2 * (room + GUTTER_GAP) }, cut),
+		).toBeUndefined()
+	})
+
 	it('keeps names that repeat in the data', () => {
 		expect(labelFit({ kind: 'names', labels: ['North', 'North'], length: 400 }, cut)).toBeDefined()
 	})
@@ -216,10 +234,10 @@ describe('labelFit: more room never takes labels away', () => {
 		{ kind: 'names', labels: MONTHS },
 		{ kind: 'names', labels: TEAM },
 		{ kind: 'names', labels: ['Alexander', 'Alexandra', 'Bardasbryetankanoptelyzdranamste'] },
-		{ kind: 'names', labels: TEAM, across: 60 },
+		{ kind: 'names', labels: TEAM, across: 80 },
 	]
 
-	it.each(AXES)('holds for $kind labels $labels.0 and on', (axis) => {
+	it.each(AXES)('holds for $kind labels $labels.0 and on, $across px across', (axis) => {
 		const fits = sweep(axis)
 
 		for (const [length, fit] of fits.entries()) {

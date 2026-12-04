@@ -94,8 +94,9 @@ export const GUTTER_LABEL_ROOM = GUTTER_MAX - GUTTER_GAP
 export const GUTTER_SHARE = 1 / 3
 
 /**
- * The fewest characters that a name label keeps when it is cut. A shorter cut
- * is a stub that a reader cannot use, so the axis shows no labels.
+ * The fewest characters, less the spaces, that a name label keeps when it is
+ * cut. A shorter cut is a stub that a reader cannot use, so the axis shows no
+ * labels.
  *
  * @internal
  */
