@@ -2,7 +2,7 @@ import { inject } from 'vitest'
 import { describeValue } from '../../helpers/describe-value'
 import { frame } from '../../helpers/frames'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
-import { budget } from './wall-clock'
+import { budget, pause } from './wall-clock'
 
 /** The options of a sampler. */
 type SampleOptions = {
@@ -164,8 +164,7 @@ export async function sampleTravel(
 /** The options of {@link sampleWindow}. */
 type WindowOptions = {
 	/**
-	 * The wall-clock time, in milliseconds, that the window lasts after
-	 * `during` resolves.
+	 * The hold, in milliseconds, after `during` resolves.
 	 *
 	 * @defaultValue 300
 	 */
@@ -181,15 +180,15 @@ type WindowOptions = {
 
 /**
  * Reads a value one time in each animation frame while `during` runs, and then
- * for a fixed window.
+ * for a window after it.
  *
  * Use it where the case must see no change, such as a panel that must not
  * travel. No signal marks the end of a change that does not occur, so the
- * window is a hold. Thus the window is unscaled, as `pause` in `wall-clock.ts`
- * is: a tween runs on wall-clock time and does not stretch with CPU load. A
- * regression moves the value in the first frames after the commit, so a short
- * window sees it. Under load, one frame can take longer than the window, so
- * the window also lasts for `frames` reads.
+ * window is a hold through `pause`. Thus it is unscaled: a tween runs on
+ * wall-clock time and does not stretch with CPU load. A regression moves the
+ * value in the first frames after the commit, so a short window sees it.
+ * Under load, one frame can take longer than the hold, so the window also
+ * lasts for `frames` reads.
  *
  * The sampler starts before `during`, so it reads the first frame of the
  * event. The window starts when `during` resolves. Thus the round trip of an
@@ -201,7 +200,7 @@ type WindowOptions = {
  * @param read - Reads the value.
  * @param during - Sends the event, after the sampler starts.
  * @returns Each value that the sampler read, in order.
- * @throws When `read` or `during` throws.
+ * @throws When `read` or `during` throws. The sampler then stops.
  */
 export async function sampleWindow<T>(
 	read: () => T,
@@ -210,41 +209,39 @@ export async function sampleWindow<T>(
 ): Promise<T[]> {
 	const values: T[] = []
 
-	// The window has no end until `during` resolves.
-	let end = Number.POSITIVE_INFINITY
+	let failure: { error: unknown } | undefined
 
-	let first = Number.POSITIVE_INFINITY
+	let sampling = true
 
-	const sampled = new Promise<void>((resolve, reject) => {
-		const step = () => {
-			try {
-				values.push(read())
-			} catch (error) {
-				reject(error)
+	const step = () => {
+		if (!sampling) return
 
-				return
-			}
+		try {
+			values.push(read())
+		} catch (error) {
+			failure = { error }
 
-			if (performance.now() < end || values.length - first < frames) requestAnimationFrame(step)
-			else resolve()
+			return
 		}
 
 		requestAnimationFrame(step)
-	})
+	}
 
-	// A rejection of the sampler while the event is in flight is not unhandled:
-	// the return below gives it to the caller.
-	sampled.catch(() => {})
+	requestAnimationFrame(step)
 
 	try {
 		await during()
-	} finally {
-		end = performance.now() + duration
 
-		first = values.length
+		const first = values.length
+
+		await pause(duration)
+
+		while (!failure && values.length - first < frames) await frame()
+	} finally {
+		sampling = false
 	}
 
-	await sampled
+	if (failure) throw failure.error
 
 	return values
 }
