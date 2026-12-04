@@ -101,7 +101,7 @@ A package that is missing from the root `node_modules` is not missing from the b
 Quote the entry that applies beside the citation, or state that none applies.
 Cite the code that the build resolves, not the code that the package name implies.
 
-3.4 Overturn call: read the intent sources, the surface docs in `packages/ui/docs`, the digest, and the tests of the file of each finding.
+3.4 Overturn call: read the intent sources, the surface docs of the package, such as `packages/ui/docs`, the digest, and the tests of the file of each finding.
 Try to prove each finding deliberate or unreachable.
 Rule `REFUTED` only when a source shows that the behavior is intended, or when the trigger cannot reach the wrong result.
 A known defect is not deliberate: when a comment, a test, a pending-fix list, or an open record names the defect as one to fix, keep the verdict, quote the source under `priorArt`, and set `known` to `true`.

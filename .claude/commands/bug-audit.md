@@ -173,7 +173,8 @@ When no finding is at `high` or `medium`, run no overturn call.
 A `low` finding is not worth the cost of an overturn.
 When the findings are more than about 40, split the call by scope.
 When the overturn call returns `REFUTED` for a finding, put it under `## Ruled out` with the reason of the overturn.
-Then remove it from each group and each step with code, and drop each step that then closes no row.
+Then remove it from each group and each step with code.
+Drop each step that then closes no row, each group that then has no member, and each question that then gates no step.
 
 5.5 When the audit has two or more scopes, run one merge call (`bug-verifier.md` §3.5) over all the sheets, after the overturn.
 When it has one scope, run no merge call.
@@ -242,8 +243,8 @@ When the reader says to proceed as recommended, each question settles on its rec
 
 7.2 Write each answer under its question, in the words of the reader, and commit it on the record branch.
 
-7.3 When an answer differs from the recommended answer, run a settle call (`bug-verifier.md` §3.6) with the answers word for word, and replace each step that it derives again.
-When each answer is the recommended answer, run no settle call, because each step already follows the recommended answer.
+7.3 When an answer differs from the recommended answer, or adds a condition to it, run a settle call (`bug-verifier.md` §3.6) with the answers word for word, and replace each step that it derives again.
+When each answer is the recommended answer with no condition, run no settle call, because each step already follows the recommended answer.
 
 ## 8. Fix
 
@@ -261,7 +262,7 @@ It tells the session to do these things:
   When one touches a file of the step, return with no change and name it.
 
 - Write a test that fails on its assertion before the change, not on an import or a crash ([`CLAUDE.md`](../../CLAUDE.md) §3.4).
-  When §10.3 bars a test of the machinery under the defect, test the seam that the step names.
+  When [`CONVENTIONS.md`](../../CONVENTIONS.md) §10.3 bars a test of the machinery under the defect, test the seam that the step names.
   When no seam exists, give the reason in the pull request.
 
 - Make the change that the step states, and no more.

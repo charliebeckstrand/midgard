@@ -22,18 +22,20 @@ Start the dev server with `run_in_background`.
 A server that a normal Bash call starts with `&` stops when the call returns.
 
 ```sh
-pnpm -F ui dev
+pnpm -F ui dev --strictPort
 ```
 
 The docs app serves at `http://localhost:3456`, the port of `src/docs/vite.config.ts`, and `docs:shoot` uses that address by default.
 The server is ready when its log shows `Local:`.
-When the port is in use, Vite takes the next free port: give the address of the `Local:` line to each script with `--origin`.
+With `--strictPort`, the server stops when the port is in use, and does not move to another port.
+Then stop the process that holds the port.
 A component page is at `/<name>`, such as `/checkbox`.
 Each other page is at its folder path under `src/docs/pages`, such as `/modules/chart`.
 A path that does not exist gives the "Page not found" page with status 200, so look at the screenshots.
 
 The dev server does not prerender, so it shows no server HTML.
-To check the first paint or the hydration of a page, stop the dev server, and serve the build at the same address:
+To check the first paint or the hydration of a page, stop the dev server, and serve the build at the same address.
+`docs:preview` serves at the port of `PORT`, 3456 by default, and stops when the port is in use:
 
 ```sh
 pnpm -F ui docs:build
@@ -112,7 +114,7 @@ Serve `main` from a worktree on a second port, shoot the same pages from the two
 ```sh
 git worktree add --detach <scratch>/main origin/main
 (cd <scratch>/main && pnpm install --prefer-offline --frozen-lockfile)
-pnpm -C <scratch>/main/packages/ui dev --port 3457   # with run_in_background
+pnpm -C <scratch>/main/packages/ui dev --port 3457 --strictPort   # with run_in_background
 
 pnpm -F ui docs:shoot <scratch>/before --origin http://localhost:3457 --pages /button
 pnpm -F ui docs:shoot <scratch>/after --pages /button

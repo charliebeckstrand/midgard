@@ -125,7 +125,7 @@ Find the reach with one search of the consumer roots for each defect.
 4.7 Give each proposal its proof: `read` when the code alone proves it, `test` when a test that you ran shows it, or `browser` when you saw it in a browser.
 
 4.8 You can run a scoped test or a browser check to prove a `bug` or a `design` proposal.
-Leave no change in the repository: `git status` is clean when you report.
+Leave no change of your own in the repository: when you report, `git status` shows what it showed before you started.
 
 4.9 For a browser check, follow the [`attest`](../skills/attest/SKILL.md) skill.
 It gives the address of each docs page, the check of the first paint, and the check of an app.
@@ -177,7 +177,8 @@ Proof: {read, test, or browser}
 
 5.7 List each file that you read under "Files read".
 
-5.8 Leave no change in the repository: `git status` is clean when you report.
+5.8 Leave no change of your own in the repository: when you report, `git status` shows what it showed before you started.
+Do not stash or discard a change that was there before you started.
 
 ## 6. Merge
 
