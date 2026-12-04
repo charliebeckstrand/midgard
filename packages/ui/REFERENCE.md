@@ -158,6 +158,7 @@ Document the new public exports and add the component to [`docs/COMPONENTS.md`](
 | Lint | root | `biome check .` |
 | The pre-push gate: Biome, typecheck, the tests that the branch changes, the workspace tests, and Knip | root | `pnpm check` |
 | Tests for the change you edit | `packages/ui` | `pnpm test:related <file>` / `pnpm test:changed` |
+| The tests that read the source by path (`boundary`) | `packages/ui` | `pnpm test:boundary` |
 | Layout, computed style, or color ([CONVENTIONS.md](../../CONVENTIONS.md) §10.5) | `packages/ui` | `pnpm test:browser` |
 | Geometry: layout boxes and pure calculations on coordinates, boxes, and shapes ([CONVENTIONS.md](../../CONVENTIONS.md) §10.5) | `packages/ui` | `pnpm test:geometry` |
 | Code under the React Compiler ([CONVENTIONS.md](../../CONVENTIONS.md) §10.7) | `packages/ui` | `pnpm test:compiler` |
