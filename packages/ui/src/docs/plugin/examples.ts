@@ -26,8 +26,12 @@ export type ExampleCode = {
 	parts?: { readonly [prop: string]: Slot }
 }
 
-/** A place in the code of a playground for attributes: the index in the code, and the white space before each attribute. */
-export type Slot = { index: number; separator: string }
+/**
+ * A place in the code of a playground for attributes: the index in the code,
+ * and the white space before each attribute. `order` is the start of the
+ * place in the source, so two places at one index keep the order of the source.
+ */
+export type Slot = { index: number; separator: string; order: number }
 
 /** Highlights `code` with Shiki, as `highlightShiki` does. */
 export type Highlight = (code: string, lang: string, theme: string) => Promise<ShikiHighlight>
@@ -234,8 +238,8 @@ type Binding = { name: string; place: Range }
 
 /**
  * Each identifier of `names` that can read a binding: not a JSX name, and not
- * the name of a property, as in `section.value` or `{ value: 1 }`. `keys`
- * holds the start of each name of a property.
+ * the name of a property, as in `section.value`, `{ value: 1 }`, or the type
+ * `{ value?: string }`. `keys` holds the start of each name of a property.
  */
 function toReads(names: readonly Name[], keys: ReadonlySet<number>): Name[] {
 	return names.filter(({ start, jsx }) => !jsx && !keys.has(start))
@@ -402,6 +406,9 @@ export function readExample(
 		Property(property) {
 			if (!property.computed && !property.shorthand) keys.add(property.key.start)
 		},
+		TSPropertySignature(signature) {
+			if (!signature.computed) keys.add(signature.key.start)
+		},
 		JSXOpeningElement(element) {
 			for (const attribute of element.attributes) {
 				if (
@@ -446,9 +453,6 @@ export function readExample(
 
 		places.push([part, place])
 	}
-
-	// In the order of the source, so that `printCode` keeps it at one index.
-	places.sort(([, a], [, b]) => a.start - b.start)
 
 	const bindings = [
 		{ name: bound.spread, place: spread },
@@ -554,6 +558,7 @@ async function readCode(
 	const toSlot = ({ start, separator }: Place): Slot => ({
 		index: start - cutLength(spread.cuts, start),
 		separator,
+		order: start,
 	})
 
 	const parts = Object.entries(spread.parts)

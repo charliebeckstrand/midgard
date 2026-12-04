@@ -314,9 +314,11 @@ export function printCode({ code, spread, parts = {} }: ExampleCode, props: Prop
 	const toSlot = (name: string) => (Object.hasOwn(parts, name) ? parts[name] : spread)
 
 	// The last place goes first, so an insert does not move a place before it.
-	// The places are in the order of the source, and two places at one index
-	// go in reverse, so that the code keeps that order.
-	const slots = [...Object.values(parts).toReversed(), spread].toSorted((a, b) => b.index - a.index)
+	// Of two places at one index, the later place in the source goes first, so
+	// the code keeps the order of the source.
+	const slots = [spread, ...Object.values(parts)].toSorted(
+		(a, b) => b.index - a.index || b.order - a.order,
+	)
 
 	return slots.reduce((printed, slot) => {
 		const attributes = entries

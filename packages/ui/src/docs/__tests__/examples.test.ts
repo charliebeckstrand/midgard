@@ -235,6 +235,59 @@ describe('the code of a playground that gives a prop to a part', () => {
 		)
 	})
 
+	it('keeps the order of the source for a part before the spread', async () => {
+		const file = path.join(folder, 'playground.tsx')
+
+		await writeFile(
+			file,
+			[
+				"import { Thing, type ThingProps } from 'ui/thing'",
+				'',
+				'export default function ThingPlayground({ value, ...props }: ThingProps) {',
+				'\treturn <Thing value={value} {...props} />',
+				'}',
+				'',
+			].join('\n'),
+		)
+
+		const { playground } = await loadCodes(parse, highlight, [file])
+
+		if (!playground) throw new Error('the module is not a playground')
+
+		expect(printCode(playground, { max: 50, value: 'a' })).toContain('<Thing value="a" max={50} />')
+	})
+
+	it('reads no key of a type as a read of a part', async () => {
+		const file = path.join(folder, 'playground.tsx')
+
+		await writeFile(
+			file,
+			[
+				"import { Thing, type ThingProps } from 'ui/thing'",
+				'',
+				"type Props = ThingProps & { value?: 'a' | 'b' }",
+				'',
+				'export default function ThingPlayground({ value, ...props }: Props) {',
+				'\treturn <Thing {...props} value={value} />',
+				'}',
+				'',
+			].join('\n'),
+		)
+
+		const { playground } = await loadCodes(parse, highlight, [file])
+
+		expect(playground?.code).toBe(
+			[
+				"import { Thing } from 'ui/thing'",
+				'',
+				'export default function ThingPlayground() {',
+				'\treturn <Thing />',
+				'}',
+				'',
+			].join('\n'),
+		)
+	})
+
 	it('throws when the playground does not give the prop to one part', () => {
 		const file = path.join(folder, 'playground.tsx')
 

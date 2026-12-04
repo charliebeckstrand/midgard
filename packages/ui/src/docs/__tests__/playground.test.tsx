@@ -39,7 +39,7 @@ const CODE: ExampleCode = {
 		bg: '#0d1117',
 		type: 'dark',
 	},
-	spread: { index: SOURCE.indexOf(' />'), separator: ' ' },
+	spread: { index: SOURCE.indexOf(' />'), separator: ' ', order: 0 },
 }
 
 const API: BarrelApi = {
@@ -470,8 +470,8 @@ describe('a playground that gives a prop to a part', () => {
 	const code: ExampleCode = {
 		code: source,
 		highlight: { html: `<pre class="shiki"><code>${source}</code></pre>`, bg: '', type: 'dark' },
-		spread: { index: source.indexOf('>'), separator: ' ' },
-		parts: { animate: { index: source.indexOf(' />'), separator: ' ' } },
+		spread: { index: source.indexOf('>'), separator: ' ', order: 0 },
+		parts: { animate: { index: source.indexOf(' />'), separator: ' ', order: 1 } },
 	}
 
 	const api: BarrelApi = {
