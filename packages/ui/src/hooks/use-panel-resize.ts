@@ -136,11 +136,16 @@ type Grab = {
 	/** Where the pointer went down along the axis, and the size it went down on. */
 	at: number
 	size: number
+	/**
+	 * The committed size before the press, or `null` while the panel sat at its
+	 * variant's size. A gesture that changes no size goes back to it.
+	 */
+	before?: number | null
 	/** The bounds, held for the gesture: neither can move without an event that ends it. */
 	floor: number
 	ceiling: number
 	viewport: number
-	/** Whether the pointer changed the size, so the gesture reports it once. */
+	/** Whether the pointer moved along the axis, so the gesture reports it once. */
 	moved?: boolean
 }
 
@@ -176,8 +181,8 @@ export type PanelResize = {
 	 */
 	resizing: boolean
 	/**
-	 * Whether the pointer of the gesture in flight changed the size. A press that
-	 * does not move, such as a click, leaves it `false`.
+	 * Whether the pointer of the gesture in flight moved along the axis. A press
+	 * that does not move, such as a click, leaves it `false`.
 	 */
 	moved: boolean
 	/** The committed size, or `null` while the panel sits at its variant's. */
@@ -440,9 +445,11 @@ export function usePanelResize({
 
 		if (grab === null) return
 
-		const next = draw(grab, getCoordinate(event))
+		const at = getCoordinate(event)
 
-		if (grab.moved || next === grab.size) return
+		draw(grab, at)
+
+		if (grab.moved || at === grab.at) return
 
 		grab.moved = true
 
@@ -471,18 +478,45 @@ export function usePanelResize({
 		return grab
 	}
 
+	/**
+	 * Puts the panel back in the state that it had before the press. A press
+	 * commits the size of the panel, so a press whose pointer does not move, such
+	 * as a click, would otherwise hold the panel at that size in pixels. A panel
+	 * at its variant's size then stops following its variant, as when the screen
+	 * resizes.
+	 *
+	 * The press changes no other state, so only the size goes back. It goes back
+	 * as it was, with no clamp to the bounds of this press.
+	 */
+	function restore(grab: Grab) {
+		const before = grab.before ?? null
+
+		// The drag wrote its sizes to the panel, and the render of the press wrote
+		// the size of the press. The panel goes back to the size that the next
+		// render diffs from. With no size before the press, that is the size of the
+		// press, and the render then takes it off or writes the size of the owner.
+		panel?.style.setProperty(axis, `${before ?? grab.size}px`)
+
+		setSize(before)
+	}
+
 	function release(event: globalThis.PointerEvent) {
 		const grab = finish(event)
 
-		if (grab !== null) commit(draw(grab, getCoordinate(event)), grab)
+		if (grab === null) return
+
+		const at = getCoordinate(event)
+
+		if (at === grab.at) restore(grab)
+		else commit(draw(grab, at), grab)
 	}
 
 	// A canceled pointer does not tell where it stopped: Chromium gives 0, 0. The
-	// panel goes back to the size that it had at the press.
+	// panel goes back to the state that it had before the press.
 	function cancel(event: globalThis.PointerEvent) {
 		const grab = finish(event)
 
-		if (grab !== null) commit(resize(grab, grab.size), grab)
+		if (grab !== null) restore(grab)
 	}
 
 	function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
@@ -492,7 +526,7 @@ export function usePanelResize({
 
 		// A finger that rests on the bar before it moves is a long press. On iOS, the
 		// long press selects the nearest text, shows the loupe, and cancels the
-		// pointer, so the panel goes back to the size of the press.
+		// pointer, so the panel goes back to its state before the press.
 		holdTextSelection(event)
 
 		const measured = panel.getBoundingClientRect()[axis]
@@ -503,6 +537,7 @@ export function usePanelResize({
 			pointer: event.pointerId,
 			at: getCoordinate(event),
 			size: measured,
+			before: size,
 			floor: getFloor(panel, measured),
 			ceiling: getCeiling(panel, viewport),
 			viewport,
