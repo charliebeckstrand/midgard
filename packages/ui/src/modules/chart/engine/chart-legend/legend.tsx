@@ -623,7 +623,7 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 			// A panel entry stretches to the column, and the name takes the room that
 			// the readout leaves. The names thus share one start edge and the
 			// readouts one end edge. A long name truncates, and the readout stays.
-			labelClassName={cn(panel && 'flex-1', beside && NAME_MAX_WIDTH)}
+			labelClassName={cn(k.legend.exact, panel && 'flex-1', beside && NAME_MAX_WIDTH)}
 			revealPlacement={revealPlacement}
 			keys={<ChartSwatch {...item} active={texture} />}
 			detail={item.detail && <ChartLegendDetail text={item.detail} room={detailRoom} />}

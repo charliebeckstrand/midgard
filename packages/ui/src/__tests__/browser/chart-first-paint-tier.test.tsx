@@ -272,4 +272,27 @@ describe('chart first paint legend cut (real browser)', () => {
 			expect(Object.fromEntries(before)).toEqual(Object.fromEntries(legendPlaces(container)))
 		},
 	)
+
+	// With font hinting, as a Linux screen can set, the browser otherwise rounds
+	// each advance to a whole pixel, and the cut does not agree with the fit.
+	it('draws each name at the precision of the font', () => {
+		const container = attach(serverMarkup(regionChart()))
+
+		const names = container.querySelectorAll<HTMLElement>(
+			'[data-slot="chart-legend-item"] span, [data-slot="chart-legend-ghost"] span',
+		)
+
+		// The leaf that holds the text of each name, in each switch and in the ghost.
+		const named = [...names].filter(
+			(span) => span.childElementCount === 0 && REGIONS.includes(span.textContent ?? ''),
+		)
+
+		expect(named).toHaveLength(REGIONS.length * 2)
+
+		for (const span of named) {
+			expect(getComputedStyle(span).textRendering.toLowerCase(), span.textContent ?? '').toBe(
+				'geometricprecision',
+			)
+		}
+	})
 })
