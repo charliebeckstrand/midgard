@@ -15,7 +15,6 @@ export function useSelection(roots: readonly Place[]) {
 		selected,
 		setSelected,
 		getState: selection.getState,
-		isDisabled: selection.isCovered,
 		onToggle: (node: Place, checked: boolean) => setSelected(selection.toggle(node, checked)),
 		onToggleMany: (nodes: readonly Place[], checked: boolean) =>
 			setSelected(selection.toggleMany(nodes, checked)),

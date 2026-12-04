@@ -91,8 +91,8 @@ export type ColumnPickerProps<T> = AccessibleName &
 		/** The row's checkbox state. */
 		getState: (node: T, level: number) => ColumnPickerCheckState
 		/**
-		 * Whether the row's checkbox is unavailable (such as "included" because a
-		 * parent is selected). The row can still be opened. Select all and
+		 * Whether the row's checkbox is unavailable, such as a row that the user
+		 * cannot change. The row can still be opened. Select all and
 		 * Deselect all skip these rows, and are disabled when every listed row is
 		 * unavailable.
 		 */
@@ -161,11 +161,13 @@ export type CascadeSelectionOptions<T> = {
 export type CascadeSelection<T> = {
 	/** `checked` when the node or an ancestor is selected, `indeterminate` when a descendant is, else `unchecked`. */
 	getState: (node: T) => ColumnPickerCheckState
-	/** Whether an ancestor is selected, so the node is included without being selected itself. */
-	isCovered: (node: T) => boolean
 	/**
-	 * Checking adds the node and drops its now-covered descendants; unchecking
-	 * drops the node and every selected descendant. A covered node is left as is.
+	 * Checking adds the node and drops its now-covered descendants. A parent
+	 * whose loaded children are then all selected takes their place. Unchecking
+	 * drops the node and every selected descendant. Unchecking a covered node
+	 * unselects its selected ancestor and selects each loaded node beside the
+	 * path from that ancestor down to the node, so the path becomes
+	 * indeterminate.
 	 */
 	toggle: (node: T, checked: boolean) => Set<string>
 	/** {@link toggle} over several nodes at once. */
