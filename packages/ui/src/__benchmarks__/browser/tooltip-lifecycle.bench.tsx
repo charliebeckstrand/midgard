@@ -14,7 +14,7 @@
  * off the marks past the fade, then returns, so read `mount + unmount` as the
  * per-*full-cycle* ceiling, not a per-move cost.
  *
- * The finding is in the README (Popovers, Tooltip surface lifecycle): the
+ * The finding is in `findings/popovers.md` (Tooltip surface lifecycle): the
  * rebuild of the surface subtree is all that `keepMounted` could reclaim, only
  * on the rare full cycle the exit fade does not already absorb, in exchange for
  * a resident portal node per tooltip. Not worth building; this bench stays as

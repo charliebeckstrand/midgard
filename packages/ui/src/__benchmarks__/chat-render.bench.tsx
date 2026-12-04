@@ -196,8 +196,8 @@ compareBenches(
  * question: a `Sparkline` per reply measured inside the noise of the same
  * transcript carrying none, which says nothing about a chart.
  *
- * The findings are in the Chat section of
- * [`browser/README.md`](browser/README.md).
+ * The findings are in
+ * [`browser/findings/chat.md`](browser/findings/chat.md).
  */
 const EMBED_SIZES = [50, 500] as const
 

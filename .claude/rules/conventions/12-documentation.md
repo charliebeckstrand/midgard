@@ -76,7 +76,9 @@ Write the reason in words that stay true, such as "most of the time of the suite
 Put the measurement in the commit message or the pull request, which keep its date.
 The rule does not apply to a fixed value.
 Examples are a configured timeout or delay, the 50 ms limit of a long task, and the length of a frame at 60 Hz.
-A benchmark records its findings in a dated section of [`packages/ui/src/__benchmarks__/browser/README.md`](../../../packages/ui/src/__benchmarks__/browser/README.md), and the file names that section.
+A browser benchmark records its findings in a dated section of the file of its area in [`packages/ui/src/__benchmarks__/browser/findings/`](../../../packages/ui/src/__benchmarks__/browser/findings).
+The bench file names that file and that section.
+The [README](../../../packages/ui/src/__benchmarks__/browser/README.md) of the suite keeps the method and the commands, and lists the files of the areas.
 
 12.7 A Markdown file uses standard syntax: CommonMark and GitHub tables.
 It has no raw HTML, no alerts such as `> [!NOTE]`, and no footnotes.

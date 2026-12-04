@@ -4,7 +4,7 @@
  * a `Badge`. Under 0 and 1 scope, the badge is a control slot
  * (`data-density="slot"`), because the grid has no slot of its own. Under 2
  * scopes, the badge is not a slot, so each row keeps the shape of the first
- * records in the README, where a slot 3 deep took the wrong step. The columns
+ * records of `findings/grids.md`, where a slot 3 deep took the wrong step. The columns
  * have fixed widths, so no autosizer fit is in a sample. The stylesheet of
  * the suite (`setup.ts`) imports `ui/tailwind.css`, so the density rules that
  * the apps ship apply.
@@ -40,7 +40,7 @@
  * each scenario from the Chromium `Performance` domain, through `cdp()`. Each
  * figure is the mean of {@link TRACED} runs, in ms.
  *
- * The findings are in the README (Grids, Density restyle).
+ * The findings are in `findings/grids.md` (Density restyle).
  */
 
 import type { ReactNode } from 'react'
@@ -83,7 +83,7 @@ type Shape = { steps: DensityStep[]; slot: boolean }
  * `sm` and `lg`, so a scope holds the grid at `md` through the switch.
  *
  * The slot is in the rows of 0 and 1 scope only, as in the first records of
- * the README. The badge of the 2-scope row takes the `md` step of its scope,
+ * `findings/grids.md`. The badge of the 2-scope row takes the `md` step of its scope,
  * and the slots of the other rows take `sm`.
  */
 const SHAPES: Record<string, Shape> = {
