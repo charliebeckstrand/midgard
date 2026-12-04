@@ -140,10 +140,10 @@ export type PdfViewerTextItem = {
  */
 export type PdfViewerSearchHighlightOptions = {
 	/**
-	 * The wash of each match, from the shared five-color palette. The current match takes a
-	 * heavier wash of the same color.
+	 * The wash of each match, from the shared five-color palette. The current match takes the
+	 * same wash, and a bar under it in a darker rung of the same color.
 	 *
-	 * @remarks A match has no edge, and a highlighted region always has one. A match and a
+	 * @remarks A match has no box edge, and a highlighted region always has one. A match and a
 	 * region of the same color therefore stay apart.
 	 * @defaultValue 'amber'
 	 */
