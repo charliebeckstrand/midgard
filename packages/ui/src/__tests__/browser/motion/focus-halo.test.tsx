@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
+import { Slider } from '../../../components/slider'
 import { ROOT_FOCUS_HALO_CLASS } from '../../../core/focus/root'
 import { ROOT_REDUCED_MOTION_CLASS } from '../../../core/motion/root'
 import { UIProvider } from '../../../providers/ui'
@@ -58,6 +59,28 @@ describe('the halo focus ring (real Motion)', () => {
 		expect(hueTurn(button)).toBeUndefined()
 
 		expect(getComputedStyle(button).getPropertyValue('--focus-halo-600')).not.toBe('')
+	})
+
+	it('turns the hue of the ring of a range thumb', async () => {
+		document.documentElement.classList.add(ROOT_FOCUS_HALO_CLASS)
+
+		renderUI(<Slider aria-label="Volume" defaultValue={50} />)
+
+		await userEvent.keyboard('{Tab}')
+
+		const input = screen.getByRole('slider', { name: 'Volume' })
+
+		await nextPaint()
+
+		// The thumb is a part of the browser, so the color that it reads from the
+		// input stands for its ring.
+		const thumb = () => getComputedStyle(input).getPropertyValue('--thumb-focus')
+
+		const first = thumb()
+
+		expect(first).toMatch(/^oklch\(0?\.55 0?\.2 /)
+
+		await expect.poll(thumb).not.toBe(first)
 	})
 
 	it('has no turn without the halo setting', async () => {

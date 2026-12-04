@@ -44,7 +44,7 @@ describe('Dark focus color', () => {
 			const source = readFileSync(file, 'utf8')
 
 			for (const [light] of source.matchAll(LIGHT_FOCUS)) {
-				const dark = `dark:${light.replace(/-focus-600$/, '-focus-500')}`
+				const dark = `dark:${light.replace(/-focus(-halo)?-600/g, '-focus$1-500')}`
 
 				if (!source.includes(dark)) missing.push(`${srcRelative(file)}: ${light}`)
 			}
