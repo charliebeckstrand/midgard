@@ -182,11 +182,12 @@ The `affectedUsingTaskInputs` flag of the root `turbo.json` sets this rule for `
 Thus a change to a workflow alone runs `test:workspace`, because its `inputs` hold the workflows.
 Of the tasks of the gate, only `test:boundary` of `ui` and `test:workspace` of `shared` read Markdown.
 The `inputs` of each other task, and of each `build`, leave out the Markdown files.
-Thus a change to Markdown alone runs only those two tasks, and the Turbo cache of Biome and Knip stays valid.
-`pnpm check` runs Biome and Knip on the whole repository.
+Thus a change to Markdown alone runs only those two tasks and the builds that they need.
+Biome and Knip are the root tasks `lint` and `knip`, in the same Turbo run as the other tasks.
+Their `inputs` are each file of the repository except the Markdown files, so each other change runs them on the whole repository.
 Turbo caches each task of the gate, so a second run with no edit replays the results, as when you push after `pnpm check`.
 `pnpm check` shows the logs of a task only when the task fails.
-Thus a pass shows only the summary of each Turbo run, and a warning of Biome shows only in a failed run.
+Thus a pass shows only the summary of the Turbo run, and a warning of Biome shows only in a failed run.
 Turbo gives `AI_AGENT` and `CLAUDECODE` to each task, so Vitest finds an agent and shows only the tests that fail.
 The root `vitest.shared.mts` reads the same variables.
 For an agent, it removes the markup and the colors from a failed query of Testing Library in a node or jsdom suite.
