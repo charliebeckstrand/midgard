@@ -52,6 +52,15 @@ export const forced = {
 	 */
 	shape: 'forced-colors:bg-[CanvasText]',
 	/**
+	 * Mark over an image: a highlight or a match on the page image of a
+	 * PdfViewer. Forced colors do not change an image, so the page stays white
+	 * paper in each palette, and a `CanvasText` edge alone is white on it in a
+	 * dark palette. A `Canvas` border inside the outline gives the edge a second
+	 * tone, and the two tones differ, so one of them shows on each image. The
+	 * fill goes, because a `Canvas` wash over the image fades the ink under it.
+	 */
+	image: 'forced-colors:bg-transparent forced-colors:border forced-colors:border-[Canvas]',
+	/**
 	 * Ring fallback: the 2 px `Highlight` outline that replaces a focus ring
 	 * behind the `focus-visible` gate. See CONVENTIONS §5.10 for a ring behind
 	 * another gate.

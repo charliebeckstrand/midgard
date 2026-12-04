@@ -483,7 +483,7 @@ export const k = defineKata({
 									 * covers the ink that it marks. The outline also keeps the focus off the
 									 * box-shadow, which the selected stroke uses.
 									 */
-									base: ['absolute block', ...cursor, ...focus.ring],
+									base: ['absolute block', ...cursor, ...focus.ring, forced.image],
 									color: edge,
 									active: {
 										/**
@@ -515,7 +515,13 @@ export const k = defineKata({
 										 * the only state whose stroke goes outside the box. A decorative layer never sees
 										 * the hover: its layer takes no pointer events, so nothing there can be hovered.
 										 */
-										false: [...ring.line[1].inset, 'hover:ring-2'],
+										false: [
+											...ring.line[1].inset,
+											'hover:ring-2',
+											// Forced colors: the outline goes outside the box, so it does not cover the
+											// `Canvas` border of `forced.image` inside it.
+											'forced-colors:outline-offset-0',
+										],
 									},
 									/** The neutral highlight of every other region while one is selected (see the last compound rule). */
 									dimmed: { true: '', false: '' },
@@ -560,9 +566,10 @@ export const k = defineKata({
 								hit: {
 									/**
 									 * Forced colors remove the wash, so an outline keeps each match, and the current
-									 * match takes a heavier one.
+									 * match takes a heavier one. The match is on the page image, so it takes the
+									 * two tones of `forced.image`.
 									 */
-									base: ['absolute block', forced.outline],
+									base: ['absolute block', forced.outline, forced.image],
 									/** The color of the wash (see the compound rules). */
 									color: { zinc: '', red: '', amber: '', green: '', blue: '' },
 									/** The current match takes the heavier wash, and sits above its neighbors. */
