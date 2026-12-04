@@ -27,10 +27,11 @@ import type { ChartOrientation } from './chart-orientation'
  * - `compact` is a narrow or a short box.
  * - `standard` and `expanded` carry the full frame, and split at a width.
  *
- * Only `spark` sets the anatomy. Above it, each part of the chrome binds to the
- * dimension that pays for it, not to the tier. A narrow box takes the compact
- * number format. A short, wide box is also `compact`,
- * but it keeps the full number format. The tier is a readable summary, and a
+ * Two tiers set anatomy. `spark` strips the chrome, and `compact` labels one
+ * axis only ({@link ChartPolicy.axisLabels}). Apart from that, each part of the
+ * chrome binds to the dimension that pays for it, not to the tier. A narrow box
+ * takes the compact number format. A short, wide box is also `compact`, but it
+ * keeps the full number format. The tier is also a readable summary, and a
  * label that a dashboard tile can style through `data-tier`.
  */
 export type ChartTier = 'spark' | 'compact' | 'standard' | 'expanded'
@@ -41,6 +42,14 @@ export type ChartTier = 'spark' | 'compact' | 'standard' | 'expanded'
  * @internal
  */
 export type ChartBandAxisMode = 'thinned' | 'off'
+
+/**
+ * Which axes have room for their tick labels: `'both'`, or one axis only in a
+ * `'narrow'` box or in a `'short'` box. A box that is both narrow and short
+ * reads the side that is further under its compact line.
+ * @internal
+ */
+export type ChartAxisLabels = 'both' | 'narrow' | 'short'
 
 /**
  * The per-element anatomy a chart draws at its resolved {@link ChartTier}. Each
@@ -80,6 +89,12 @@ export type ChartPolicy = {
 	compactFormat: boolean
 	/** Whether the value-axis titles have room to draw. */
 	axisTitles: boolean
+	/**
+	 * Which axes have room for their tick labels. A `compact` box has room for
+	 * one axis, and the chart picks it ({@link labelAxis}). The other axis
+	 * gives its gutter or its band row to the plot. The gridlines stay.
+	 */
+	axisLabels: ChartAxisLabels
 	/** Whether the hairline gridlines draw. */
 	grid: boolean
 	/**
@@ -103,10 +118,10 @@ export const SPARK_WIDTH = 160
 /** Height below which a chart is a bare sparkline: the marks alone. @internal */
 export const SPARK_HEIGHT = 96
 
-/** Width below which the frame runs compact: a gutter, but compact tick numbers. @internal */
+/** Width below which the frame runs compact: compact tick numbers, and labels on one axis only. @internal */
 export const COMPACT_WIDTH = 384
 
-/** Height below which the tier reads `compact`; it sets only the tier label. @internal */
+/** Height below which the tier reads `compact`: labels on one axis only. @internal */
 export const COMPACT_HEIGHT = 176
 
 /** Width at or above which the frame reads `expanded`: a styling label, not an anatomy change. @internal */
@@ -224,6 +239,39 @@ function getTier(width: number, height: number): Exclude<ChartTier, 'spark'> {
 }
 
 /**
+ * Which axes of a non-spark box have room for their tick labels: both above
+ * the compact lines, else one. The side that is further under its compact line
+ * is the side that is short of room.
+ *
+ * @internal
+ */
+function getAxisLabels(width: number, height: number): ChartAxisLabels {
+	if (width >= COMPACT_WIDTH && height >= COMPACT_HEIGHT) return 'both'
+
+	return width / COMPACT_WIDTH <= height / COMPACT_HEIGHT ? 'narrow' : 'short'
+}
+
+/**
+ * The axis that keeps its tick labels where a box has room for one axis only,
+ * or `undefined` where both axes label. The chart gives the axis that it
+ * prefers (`priority`). A band axis that the box already drops
+ * (`bandAxis: 'off'`) cannot keep its labels, so the value axis keeps them in
+ * its place, and the chart always keeps the labels of one axis.
+ *
+ * @param priority - The axis that the chart prefers: the `priority` of its
+ * `axes`, else the default of the chart.
+ * @internal
+ */
+export function labelAxis(
+	policy: Pick<ChartPolicy, 'axisLabels' | 'bandAxis'>,
+	priority: 'x' | 'y',
+): 'x' | 'y' | undefined {
+	if (policy.axisLabels === 'both') return undefined
+
+	return priority === 'x' && policy.bandAxis === 'off' ? 'y' : priority
+}
+
+/**
  * How the band axis presents in a non-spark box:
  *
  * - Dropped in a short vertical frame, where its row costs height. A
@@ -302,8 +350,9 @@ function sparkFrame(width: number, height: number, fill: boolean): boolean {
  * render, and the client render before the first measure. It is spark only
  * when a height known before the measure (a fixed `height`) is under the spark
  * height. Else it resolves the full anatomy at the narrowest framed tier. The
- * frame then paints the chrome of each side of the spark width
- * ({@link findSparkWidth}), and a container query shows the side that applies.
+ * frame then paints the chrome of each side of the spark width, and gives a
+ * stacked legend the rows of each side of the width of a second row
+ * ({@link findStepWidth}). A container query shows the side that applies.
  * The plot box keeps its reserved size and stays empty until it has a width.
  * Then the axes and the marks draw, and the marks of an `animate` chart play
  * their reveal.
@@ -324,6 +373,8 @@ export function chartPolicy(
 			tickTarget: 0,
 			compactFormat: true,
 			axisTitles: false,
+			// No axis draws at spark, so no axis gives way.
+			axisLabels: 'both',
 			grid: false,
 			legendRows: 0,
 		}
@@ -336,6 +387,7 @@ export function chartPolicy(
 		tickTarget: Math.max(MIN_TICK_TARGET, Math.min(Math.floor(height / TICK_SPACING), TICK_TARGET)),
 		compactFormat: width < COMPACT_WIDTH,
 		axisTitles: width >= AXIS_TITLE_WIDTH && height >= AXIS_TITLE_HEIGHT,
+		axisLabels: getAxisLabels(width, height),
 		grid: true,
 		// A stacked band takes two rows only where it has both the width to pack them
 		// and the height to spend on them; a narrow or short frame holds one row and
@@ -347,41 +399,46 @@ export function chartPolicy(
 }
 
 /**
- * The widest frame, in px, that {@link findSparkWidth} reads. A frame that is
- * spark at this width is spark at each width.
+ * The widest frame, in px, that {@link findStepWidth} reads. A frame that is
+ * below the step at this width is below it at each width.
  *
  * @internal
  */
-const SPARK_SEARCH_LIMIT = 8192
+const STEP_SEARCH_LIMIT = 8192
 
 /**
- * Finds the spark width of a frame: the least whole width, in px, at which it
- * is not spark, as {@link SPARK_WIDTH} is for the width alone. The server
- * cannot measure the width, so it paints the chrome of both sides of this
- * width, and a container query shows the side that applies.
+ * Finds the least whole width, in px, at which a frame is not `below` a step
+ * of its anatomy. The server cannot measure the width, so it paints each side
+ * of such a step, and a container query on the width of the chart shows the
+ * side that applies. The steps are:
  *
- * `spark` reads the same {@link chartPolicy} that the measured frame reads, so
+ * - The spark width: the frame is spark below it, as below {@link SPARK_WIDTH}
+ *   for the width alone.
+ * - The width of a second legend row: a stacked legend takes one row below it
+ *   ({@link ChartPolicy.legendRows}).
+ *
+ * `below` reads the same {@link chartPolicy} that the measured frame reads, so
  * the query and the measure have one rule. The search assumes that a wider
- * frame is never more spark than a narrower one. Each sizing gives a height
- * that does not fall as the width grows, so this holds.
+ * frame is never below the step where a narrower one is not. Each sizing gives
+ * a height that does not fall as the width grows, so this holds for each step.
  *
- * @param spark - Whether a frame of a whole width, in px, is spark.
- * @returns The spark width, or `undefined` when the frame is spark at each
- * width.
+ * @param below - Whether a frame of a whole width, in px, is below the step.
+ * @returns The width of the step, or `undefined` when the frame is below the
+ * step at each width.
  * @internal
  */
-export function findSparkWidth(spark: (width: number) => boolean): number | undefined {
-	if (spark(SPARK_SEARCH_LIMIT)) return undefined
+export function findStepWidth(below: (width: number) => boolean): number | undefined {
+	if (below(STEP_SEARCH_LIMIT)) return undefined
 
-	// `low` is spark and `high` is not: the answer is in `(low, high]`.
+	// `low` is below the step and `high` is not: the answer is in `(low, high]`.
 	let low = 0
 
-	let high = SPARK_SEARCH_LIMIT
+	let high = STEP_SEARCH_LIMIT
 
 	while (high - low > 1) {
 		const middle = Math.floor((low + high) / 2)
 
-		if (spark(middle)) low = middle
+		if (below(middle)) low = middle
 		else high = middle
 	}
 

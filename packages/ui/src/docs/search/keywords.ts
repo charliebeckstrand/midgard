@@ -27,6 +27,7 @@ export const KEYWORDS: Readonly<Record<string, readonly string[]>> = {
 	spreadsheet: ['/modules/grid'],
 	graph: ['/modules/chart'],
 	'drag and drop': ['/modules/kanban'],
+	'active indicator': ['/primitives/mark'],
 	'rich text': ['/modules/wysiwyg'],
 	editor: ['/modules/wysiwyg'],
 	'dark mode': ['/providers/appearance'],

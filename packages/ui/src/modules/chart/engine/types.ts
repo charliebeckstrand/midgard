@@ -477,7 +477,8 @@ export type CartesianFrameProps = {
 	 * series' `axis` binding uses. The category axis is `x`
 	 * (`{ type, format, separator, title, tickLayout }`), and a value axis is `y` or `y2`
 	 * (`{ min, max, format, title, grid }`). An omitted key keeps that axis's
-	 * defaults, so a chart names only the axes it tunes.
+	 * defaults, so a chart names only the axes it tunes. `priority` names the
+	 * axis that keeps its labels in a frame with room for one axis only.
 	 * @defaultValue true
 	 * @see {@link ChartCartesianAxesOptions}
 	 */

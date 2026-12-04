@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
+import { CHART_LEGEND_ROW_HEIGHT } from '../../modules/chart/engine/chart-tier'
 import { attach, frames, getSlot } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 
@@ -8,6 +9,39 @@ const DATA = [
 	{ q: 'Q2', revenue: 30, costs: 12 },
 	{ q: 'Q3', revenue: 24, costs: 18 },
 ]
+
+/** The regions of a chart with a legend that wraps past two rows at each width of the cases. */
+const REGIONS = [
+	'North America',
+	'South America',
+	'Western Europe',
+	'Eastern Europe',
+	'Middle East',
+	'North Africa',
+	'Southern Africa',
+	'Central Asia',
+	'South Asia',
+	'East Asia',
+	'Oceania',
+	'Antarctica',
+]
+
+const REGION_DATA = DATA.map(({ q }, row) =>
+	Object.fromEntries([['q', q], ...REGIONS.map((name, index) => [name, row + index])]),
+)
+
+/** A chart whose legend lists each of the {@link REGIONS}. */
+function regionChart(aspectRatio?: '4/1' | false) {
+	return (
+		<BarChart
+			aria-label="Regions"
+			data={REGION_DATA}
+			series={REGIONS.map((name) => ({ xKey: 'q', yKey: name }))}
+			aspectRatio={aspectRatio}
+			className={aspectRatio === false ? 'h-80' : undefined}
+		/>
+	)
+}
 
 /**
  * A chart at the default ratio, with a title and a legend. The ratio box less
@@ -94,6 +128,64 @@ describe('chart first paint tier (real browser)', () => {
 			expect(container.querySelector('[data-spark-side]')).toBeNull()
 
 			expect(container.querySelector('style')).toBeNull()
+		},
+	)
+})
+
+/** The height of the stacked legend in `container`, and of its plot. */
+function bandHeights(container: HTMLElement) {
+	return {
+		legend: getSlot(container, 'chart-legend').getBoundingClientRect().height,
+		plot: getSlot(container, 'chart-plot').getBoundingClientRect().height,
+	}
+}
+
+/**
+ * The server has no width, so the tier cannot give the rows of a stacked
+ * legend. Until the first fit, a container query clips the legend to the rows
+ * that the tier gives the width of the chart. The fit then folds the entries
+ * past those rows into the `+N` chip, and neither the legend nor the plot
+ * changes its height.
+ */
+describe('chart first paint legend rows (real browser)', () => {
+	it.each([
+		// Narrower than the compact width: one row.
+		{ name: 'narrow', chart: regionChart(), width: 320, rows: 1 },
+		// The ratio gives a plot too short for a second row.
+		{ name: 'short', chart: regionChart(), width: 400, rows: 1 },
+		{ name: 'wide', chart: regionChart(), width: 640, rows: 2 },
+		{ name: 'flat', chart: regionChart('4/1'), width: 640, rows: 1 },
+		// A free-form frame takes its rows from the width alone. The two whole
+		// widths at the step: the query and the measure take the same step.
+		{ name: 'free-form narrow', chart: regionChart(false), width: 383, rows: 1 },
+		{ name: 'free-form', chart: regionChart(false), width: 384, rows: 2 },
+	])(
+		'paints $rows legend rows of the $name chart at $width px before and after hydration',
+		async ({ chart, width, rows }) => {
+			const container = attach(serverMarkup(chart))
+
+			container.style.width = `${width}px`
+
+			const before = bandHeights(container)
+
+			const { onRecoverableError, consoleError } = hydrate(container, chart)
+
+			await frames()
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			expect(consoleError).not.toHaveBeenCalled()
+
+			// The fit folds the entries past the rows into the chip.
+			expect(getSlot(container, 'chart-legend-more')).toBeVisible()
+
+			const after = bandHeights(container)
+
+			expect(after.legend).toBeNear(rows * CHART_LEGEND_ROW_HEIGHT, 1)
+
+			expect(before.legend).toBeNear(after.legend, 0.5)
+
+			expect(before.plot).toBeNear(after.plot, 0.5)
 		},
 	)
 })

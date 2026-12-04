@@ -1,0 +1,16 @@
+import api from 'virtual:docs/api/primitives/mark'
+import { ApiTable, Example } from '../../../kit/index.ts'
+import LayoutShift from './layout-shift.tsx'
+import Shapes from './shapes.tsx'
+import Travel from './travel.tsx'
+
+export default function MarkPage() {
+	return (
+		<>
+			<Example of={Travel} />
+			<Example of={Shapes} />
+			<Example of={LayoutShift} controls={{ notice: { label: 'Notice', start: false } }} />
+			<ApiTable api={api} />
+		</>
+	)
+}

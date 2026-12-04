@@ -54,6 +54,7 @@ type LayoutCase = CartesianLayoutInput & {
 	axes: boolean
 	tickTarget: number
 	bandAxis?: ChartBandAxisMode
+	labelAxis?: 'x' | 'y'
 	/** The plot height that the policy reads: `frameHeight` unless a parent grows the frame past it. */
 	policyHeight?: number
 }
@@ -65,6 +66,7 @@ function layoutArgs({
 	axes,
 	tickTarget,
 	bandAxis = 'thinned',
+	labelAxis,
 	policyHeight = frameHeight,
 	...input
 }: LayoutCase): [CartesianLayoutInput, LayoutFrame] {
@@ -75,6 +77,7 @@ function layoutArgs({
 			height: frameHeight,
 			axes,
 			policy: { tickTarget, bandAxis, height: policyHeight },
+			labelAxis,
 		},
 	]
 }
@@ -587,6 +590,84 @@ describe('verticalLayout band modes', () => {
 		expect(layout.titles).toEqual([])
 
 		expect(layout.plot.height).toBe(300 - PLOT_TOP_PAD - FLOOR_LABEL_PAD)
+	})
+})
+
+describe('one labelled axis', () => {
+	const dual = (labelAxis?: 'x' | 'y'): LayoutCase => ({
+		...input(240),
+		labelAxis,
+		value2: { domainValues: [0.2, 0.9], format: String },
+	})
+
+	it('labels each axis where the box has room', () => {
+		const layout = vertical(dual())
+
+		expect(layout.valueAxisLabels).toEqual({ y: true, y2: true })
+
+		expect(layout.bandTicks.length).toBeGreaterThan(0)
+	})
+
+	it('gives the value gutters to the plot where the band axis keeps the labels', () => {
+		const both = vertical(dual())
+
+		const layout = vertical(dual('x'))
+
+		expect(layout.valueAxisLabels).toEqual({ y: false, y2: false })
+
+		expect(layout.plot.x).toBe(0)
+
+		expect(layout.plot.width).toBe(400)
+
+		// The ticks stay, so the gridlines stay.
+		expect(layout.valueTicks.map((tick) => tick.label)).toEqual(
+			both.valueTicks.map((tick) => tick.label),
+		)
+
+		expect(layout.bandTicks.length).toBeGreaterThan(0)
+	})
+
+	it('drops the band row and the secondary labels where the value axis keeps the labels', () => {
+		const both = vertical(dual())
+
+		const layout = vertical(dual('y'))
+
+		expect(layout.valueAxisLabels).toEqual({ y: true, y2: false })
+
+		expect(layout.bandTicks).toEqual([])
+
+		expect(layout.plot.height).toBeGreaterThan(both.plot.height)
+
+		// The right gutter gives its width to the plot.
+		expect(layout.plot.x + layout.plot.width).toBe(400)
+	})
+
+	it('labels the secondary axis where the primary has no scale', () => {
+		const layout = vertical({ ...dual('y'), value: undefined })
+
+		expect(layout.valueAxisLabels).toEqual({ y: false, y2: true })
+	})
+
+	it('gives the value bands of a horizontal chart to the plot', () => {
+		const both = horizontal(dual())
+
+		const layout = horizontal(dual('x'))
+
+		expect(layout.valueAxisLabels).toEqual({ y: false, y2: false })
+
+		expect(layout.plot.height).toBe(both.plot.height + 2 * X_AXIS_HEIGHT)
+
+		expect(layout.bandTicks.length).toBeGreaterThan(0)
+	})
+
+	it('drops the band gutter of a horizontal chart where the value axis keeps the labels', () => {
+		const layout = horizontal(dual('y'))
+
+		expect(layout.valueAxisLabels).toEqual({ y: true, y2: false })
+
+		expect(layout.plot.x).toBe(0)
+
+		expect(layout.bandTicks).toEqual([])
 	})
 })
 

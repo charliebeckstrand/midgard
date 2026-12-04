@@ -14,8 +14,9 @@ import {
 	chartChromeReserve,
 	chartPolicy,
 	EXPANDED_WIDTH,
-	findSparkWidth,
+	findStepWidth,
 	headerLineCount,
+	labelAxis,
 	MIN_TICK_GAP,
 	MIN_TICK_TARGET,
 	policyPlotHeight,
@@ -169,6 +170,44 @@ describe('chartPolicy compact format', () => {
 		expect(chartPolicy(COMPACT_WIDTH - 1, 300).compactFormat).toBe(true)
 
 		expect(chartPolicy(COMPACT_WIDTH, 300).compactFormat).toBe(false)
+	})
+})
+
+describe('chartPolicy axis labels', () => {
+	it('labels both axes above the compact lines', () => {
+		expect(chartPolicy(COMPACT_WIDTH, COMPACT_HEIGHT).axisLabels).toBe('both')
+
+		expect(chartPolicy(EXPANDED_WIDTH, 400).axisLabels).toBe('both')
+	})
+
+	it('labels one axis in a narrow or a short box', () => {
+		expect(chartPolicy(COMPACT_WIDTH - 1, 300).axisLabels).toBe('narrow')
+
+		expect(chartPolicy(700, COMPACT_HEIGHT - 1).axisLabels).toBe('short')
+	})
+
+	it('reads the side further under its compact line in a box that is both', () => {
+		// Half the compact width, and most of the compact height.
+		expect(chartPolicy(COMPACT_WIDTH / 2, COMPACT_HEIGHT - 8).axisLabels).toBe('narrow')
+
+		// Most of the compact width, and just over the spark height.
+		expect(chartPolicy(COMPACT_WIDTH - 8, SPARK_HEIGHT + 4).axisLabels).toBe('short')
+	})
+})
+
+describe('labelAxis', () => {
+	it('labels both axes where the box has room', () => {
+		expect(labelAxis({ axisLabels: 'both', bandAxis: 'thinned' }, 'x')).toBeUndefined()
+	})
+
+	it('gives the labels to the priority axis where the box has room for one', () => {
+		expect(labelAxis({ axisLabels: 'narrow', bandAxis: 'thinned' }, 'x')).toBe('x')
+
+		expect(labelAxis({ axisLabels: 'short', bandAxis: 'thinned' }, 'y')).toBe('y')
+	})
+
+	it('gives the labels to the value axis where the box drops the band row', () => {
+		expect(labelAxis({ axisLabels: 'short', bandAxis: 'off' }, 'x')).toBe('y')
 	})
 })
 
@@ -381,15 +420,15 @@ describe('policyPlotHeight', () => {
 	})
 })
 
-describe('findSparkWidth', () => {
+describe('findStepWidth', () => {
 	it('gives the least whole width that is not spark', () => {
-		expect(findSparkWidth((width) => width < SPARK_WIDTH)).toBe(SPARK_WIDTH)
+		expect(findStepWidth((width) => width < SPARK_WIDTH)).toBe(SPARK_WIDTH)
 
-		expect(findSparkWidth((width) => width < 312.9)).toBe(313)
+		expect(findStepWidth((width) => width < 312.9)).toBe(313)
 	})
 
 	it('gives undefined when each width is spark', () => {
-		expect(findSparkWidth(() => true)).toBeUndefined()
+		expect(findStepWidth(() => true)).toBeUndefined()
 	})
 
 	it('agrees with the policy of a ratio box with chrome', () => {
@@ -400,7 +439,7 @@ describe('findSparkWidth', () => {
 		const spark = (width: number) =>
 			chartPolicy(width, policyPlotHeight(0, width, ratio, chrome)).tier === 'spark'
 
-		const sparkWidth = findSparkWidth(spark)
+		const sparkWidth = findStepWidth(spark)
 
 		expect(sparkWidth).toBe(Math.ceil((SPARK_HEIGHT + chartChromeReserve(chrome)) * ratio))
 

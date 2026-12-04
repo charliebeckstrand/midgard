@@ -76,24 +76,22 @@ describe('ChatListItem', () => {
 		expect(bySlot(container, 'chat-list-item-select')).toHaveAttribute('aria-current', 'true')
 	})
 
-	it('mounts an active indicator for the current conversation only', () => {
+	it('mounts a mark for the current conversation only', () => {
 		const current = renderUI(<ChatListItem title="Active" current onSelect={vi.fn()} />)
 
-		expect(bySlot(current.container, 'active-indicator')).toBeInTheDocument()
+		expect(bySlot(current.container, 'mark')).toBeInTheDocument()
 
 		const inactive = renderUI(<ChatListItem title="Inactive" onSelect={vi.fn()} />)
 
-		expect(bySlot(inactive.container, 'active-indicator')).not.toBeInTheDocument()
+		expect(bySlot(inactive.container, 'mark')).not.toBeInTheDocument()
 	})
 
-	it('re-draws the focus ring on the active indicator of the current row', () => {
+	it('re-draws the focus ring on the mark of the current row', () => {
 		const { container } = renderUI(<ChatListItem title="Active" current onSelect={vi.fn()} />)
 
 		// The row's own ring paints beneath the indicator's opaque fill, so the
 		// focused current row re-draws the ring on the indicator.
-		expect(bySlot(container, 'active-indicator')?.className).toContain(
-			'group-has-[>:focus-visible]:ring-2',
-		)
+		expect(bySlot(container, 'mark')?.className).toContain('group-has-[>:focus-visible]:ring-2')
 	})
 
 	it('keeps actions as a sibling of the select button', () => {

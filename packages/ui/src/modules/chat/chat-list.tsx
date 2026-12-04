@@ -5,7 +5,7 @@ import { type ComponentProps, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
-import { ActiveIndicatorScope } from '../../primitives/active-indicator/active-indicator'
+import { MarkScope } from '../../primitives/mark'
 import { ChatListContext } from './context'
 
 /**
@@ -24,9 +24,9 @@ export type ChatListProps = ComponentProps<'ul'>
  * Up/Down arrows rove between items, and Left/Right rove into that row's action
  * controls and back. The actions stay out of the Tab order, so Tab always
  * re-enters on an item. Establishes the list context, so nested items render
- * as `<li>` elements. It also establishes an `ActiveIndicatorScope`, so the
- * current row's indicator morphs between siblings rather than against
- * indicators outside the list.
+ * as `<li>` elements. It also opens a `MarkScope`, so the
+ * mark of the current row travels between the rows of the list, and not from
+ * a mark outside the list.
  */
 export function ChatList({ className, onKeyDown, ref: consumerRef, ...props }: ChatListProps) {
 	const ref = useRef<HTMLUListElement>(null)
@@ -47,7 +47,7 @@ export function ChatList({ className, onKeyDown, ref: consumerRef, ...props }: C
 	})
 
 	return (
-		<ActiveIndicatorScope>
+		<MarkScope>
 			<ChatListContext value={true}>
 				<ul
 					data-slot="chat-list"
@@ -59,6 +59,6 @@ export function ChatList({ className, onKeyDown, ref: consumerRef, ...props }: C
 					})}
 				/>
 			</ChatListContext>
-		</ActiveIndicatorScope>
+		</MarkScope>
 	)
 }

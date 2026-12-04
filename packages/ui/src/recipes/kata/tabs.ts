@@ -37,8 +37,8 @@ const segment = {
 	 * makes the box wider, so a phone width scrolls the box sooner.
 	 *
 	 * The items stretch to the height of the box, also when a label wraps. Each
-	 * item then has the same height and top, so the indicator morphs only along
-	 * the row (see `ActiveIndicatorScope`).
+	 * item then has the same height and top, so the mark travels only along
+	 * the row (see `MarkScope`).
 	 */
 	control: ['flex items-stretch', 'w-fit', ...bg.tint, rounded.lg, 'p-1', dan.text.body],
 	/** One item of the box: the layout, the focus ring, and the disabled and cursor states. */
@@ -113,7 +113,7 @@ export const k = defineKata(
 			/**
 			 * The overflow viewport around the underline list and the segment box: an
 			 * over-long tab row scrolls within it instead of widening the page. The
-			 * cross axis stays clipped: the active-indicator/focus rail sits flush with
+			 * cross axis stays clipped: the mark/focus rail sits flush with
 			 * the content edge, and the focus ring of a segment item sits in the padding
 			 * of the box, so nothing is lost. The native scrollbar is hidden, so it never
 			 * crosses the rail. The active tab scrolls into view, and roving keeps every
@@ -179,7 +179,7 @@ export const k = defineKata(
 					vertical: 'inset-y-0 -inset-s-px inset-e-auto w-0.5',
 				},
 			},
-			/** The positioning wrapper around each trigger. It holds the active indicator. */
+			/** The positioning wrapper around each trigger. It holds the `Mark` of the current tab. */
 			wrapper: {
 				base: 'group relative',
 				stretch: { true: 'flex-1', false: '' },

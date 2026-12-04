@@ -71,7 +71,8 @@ export type ScatterFrameProps = {
 	 * form configures each axis under its own key: `{ min, max, format, title,
 	 * grid }` for either. Both are value axes here, so each takes its own
 	 * domain, tick formatter, and title; an omitted key keeps that axis's
-	 * defaults.
+	 * defaults. `priority` names the axis that keeps its labels in a frame with
+	 * room for one axis only.
 	 * @defaultValue true
 	 * @see {@link ScatterChartAxesOptions}
 	 */
@@ -156,7 +157,7 @@ function sameAxes(
 
 	if (typeof a !== 'object' || typeof b !== 'object') return false
 
-	return sameAxis(a.x, b.x) && sameAxis(a.y, b.y)
+	return sameAxis(a.x, b.x) && sameAxis(a.y, b.y) && a.priority === b.priority
 }
 
 /** The count of the discs that the visible series draw. @internal */
@@ -505,6 +506,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 				plot={plot}
 				spark={drawing.spark}
 				axes={drawing.axes}
+				labels={drawing.labels}
 				xGrid={drawing.grid.x}
 				yGrid={drawing.grid.y}
 				xScale={xScale}

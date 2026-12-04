@@ -6,11 +6,11 @@ import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
-import { ActiveIndicatorScope } from '../../primitives/active-indicator/active-indicator'
 import { useSharedCurrent } from '../../primitives/current/context'
 import { CurrentRoot } from '../../primitives/current/current-root'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
+import { MarkScope } from '../../primitives/mark'
 import { OffcanvasContext } from '../../primitives/offcanvas/context'
 import { k } from '../../recipes/kata/sidebar'
 import { SidebarMiniContext } from './context'
@@ -57,8 +57,8 @@ export type SidebarProps = Omit<
  * roving-tabindex keyboard model. The item list is a single Tab stop, Up/Down
  * arrows move focus between items, and Left/Right rove into an item's
  * prefix/suffix actions. The resting stop sits on the current item
- * (`aria-current`), falling back to the first item. Establishes an
- * active-indicator scope. Like `Nav`, it marks the item of its active `value`
+ * (`aria-current`), falling back to the first item. Scopes the `Mark`
+ * of the current item. Like `Nav`, it marks the item of its active `value`
  * as current, so a sidebar that switches views in the page needs no state of
  * its own.
  *
@@ -131,7 +131,7 @@ export function Sidebar({
 			onValueChange={onValueChange}
 			shared={shared}
 		>
-			<ActiveIndicatorScope>
+			<MarkScope>
 				<SidebarMiniContext value={resolvedMini}>
 					<nav
 						ref={composedRef}
@@ -149,7 +149,7 @@ export function Sidebar({
 						{children}
 					</nav>
 				</SidebarMiniContext>
-			</ActiveIndicatorScope>
+			</MarkScope>
 		</CurrentRoot>
 	)
 }

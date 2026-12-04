@@ -1,0 +1,113 @@
+'use client'
+
+import { useComposedRefs } from 'motion/react'
+import { type ComponentProps, type ReactNode, useCallback, useMemo, useState } from 'react'
+import { cn } from '../../core/cn'
+import { createContext } from '../../core/create-context'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
+import { k } from '../../recipes/kata/mark'
+import type { Orientation } from '../../types/orientation'
+import { arriveMark, leaveMark, type MarkAxis, type MarkScopeState } from './mark-travel'
+
+/**
+ * The travel scope that a `MarkScope` opens: the state of its handoffs, and the
+ * axis of the travel.
+ *
+ * @internal
+ */
+type MarkScopeValue = { state: MarkScopeState; axis: MarkAxis }
+
+/** The scope of a mark outside each `MarkScope`: one scope for all of them. */
+const GLOBAL_SCOPE: MarkScopeValue = { state: { handoffs: [] }, axis: undefined }
+
+const [MarkScopeContext, useMarkScope] = createContext<MarkScopeValue>('MarkScope', {
+	default: GLOBAL_SCOPE,
+})
+
+/** Props for {@link MarkScope}: the group whose marks travel to each other. */
+export type MarkScopeProps = {
+	/** The group of items, such as a nav or a row of tabs. */
+	children: ReactNode
+	/**
+	 * The axis of the items of the group. The mark travels only along this axis.
+	 * Give it only when each item of the group has the same box on the other
+	 * axis, such as a row of tabs.
+	 *
+	 * @defaultValue `undefined`: the mark travels on the two axes.
+	 */
+	orientation?: Orientation
+}
+
+/**
+ * Scopes the marks of one group of items, such as a nav or a row of tabs. A
+ * {@link Mark} travels only from a mark of its own scope, never from a mark of
+ * a sibling group.
+ *
+ * @see {@link Mark}
+ */
+export function MarkScope({ children, orientation }: MarkScopeProps) {
+	const [state] = useState<MarkScopeState>(() => ({ handoffs: [] }))
+
+	const axis: MarkAxis = orientation && (orientation === 'horizontal' ? 'x' : 'y')
+
+	const value = useMemo(() => ({ state, axis }), [state, axis])
+
+	return <MarkScopeContext value={value}>{children}</MarkScopeContext>
+}
+
+/**
+ * Props for {@link Mark}. The `<span>` of the mark takes the rest, except
+ * `children` and `style`: the travel writes the inline style, so CSS gives the
+ * shape.
+ */
+export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
+
+/**
+ * The mark of the active item of a group, such as the current tab or page. It
+ * fills its item, behind the label, and takes its shape from CSS: the kata of
+ * the host gives its radius, its color, and its form with `className`.
+ *
+ * @remarks The mark moves only when the active item changes: when a mark of
+ * its {@link MarkScope} leaves and this mark arrives in the same commit. It then
+ * travels from the box of the mark that left, with its leading edge first, and
+ * fits the shape of its item. A move of the page, a resize, an exit, or a
+ * hidden `<Activity>` that shows the mark again never moves it: the mark stays
+ * on its item. Under reduced motion, it paints at its item with no travel.
+ * Decorative (`pointer-events-none`): it never takes a press.
+ *
+ * The mark is `absolute` and fills its item, so the item is `relative`. Give
+ * the label of each item `relative z-1`, so that it paints over a mark that
+ * travels across it.
+ * @see {@link MarkScope}
+ */
+export function Mark({ className, ref, ...props }: MarkProps) {
+	const { state, axis } = useMarkScope()
+
+	const reduce = usePrefersReducedMotionReader()
+
+	const travel = useCallback(
+		(marker: HTMLSpanElement | null) => {
+			if (marker === null) return undefined
+
+			const stop = arriveMark(marker, state, axis, reduce())
+
+			return () => {
+				leaveMark(marker, state)
+
+				stop?.()
+			}
+		},
+		[state, axis, reduce],
+	)
+
+	const setMarker = useComposedRefs(ref, travel)
+
+	return (
+		<span
+			data-slot="mark"
+			{...props}
+			ref={setMarker}
+			className={cn('pointer-events-none absolute inset-0', k().base, className)}
+		/>
+	)
+}

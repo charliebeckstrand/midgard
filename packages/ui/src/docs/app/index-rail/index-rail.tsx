@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { cn } from 'ui/core'
+import { MotionRoot } from 'ui/primitives/motion'
 import { scrollToEntry } from './body.ts'
 import {
 	getEntries,
@@ -143,18 +144,21 @@ export function IndexRail({
 					className="relative flex min-h-0 cursor-pointer touch-none select-none flex-col [-webkit-touch-callout:none] after:absolute after:inset-y-0 after:-inset-x-2"
 					{...handlers}
 				>
-					{groups.map((group, index) => (
-						<RailSectionMarks
-							key={group.section}
-							group={group}
-							icons={parts.icons}
-							gap={hasGap(groups, index)}
-							selected={selected}
-							pointed={pointed}
-							revealed={group.section === revealed}
-							from={from}
-						/>
-					))}
+					{/* The dots and the letters of each section animate with Motion. */}
+					<MotionRoot>
+						{groups.map((group, index) => (
+							<RailSectionMarks
+								key={group.section}
+								group={group}
+								icons={parts.icons}
+								gap={hasGap(groups, index)}
+								selected={selected}
+								pointed={pointed}
+								revealed={group.section === revealed}
+								from={from}
+							/>
+						))}
+					</MotionRoot>
 					{/* A mouse shows the bubble of the mark under it, and a press the bubble of its selection. */}
 					<RailBubble
 						entry={entries.find((entry) => toKey(entry) === shown)}

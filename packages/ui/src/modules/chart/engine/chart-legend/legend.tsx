@@ -32,6 +32,7 @@ import { chartMessages } from '../chart-messages'
 import { ChartSwatch, type ChartSwatchKey } from '../chart-pattern-defs'
 import { CHART_LEGEND_ROW_HEIGHT } from '../chart-tier'
 import { useChartActions } from '../context'
+import { LEGEND_ROWS_PROPERTY } from './band'
 import {
 	LEGEND_MAX_COLUMNS,
 	type LegendColumns,
@@ -63,13 +64,21 @@ type LegendCap = { rows?: number; column: boolean }
 const BESIDE_WRAP_ROWS = 2
 
 /**
- * The height of {@link BESIDE_WRAP_ROWS} rows of switches, with the row gap of
- * a coarse pointer between them ({@link LEGEND_TOUCH_ROWS}). Until the first
- * fit, the row of a `beside` panel below `@sm` clips to it. The server paint
- * thus has the height that the fit keeps. The value reads the gap on the
- * element that declares it, so declare it on the row. @internal
+ * The height of `rows` rows of switches, with the row gap of a coarse pointer
+ * between them ({@link LEGEND_TOUCH_ROWS}). Until the first fit, a capped row
+ * clips to it. The server paint thus has the height that the fit keeps. The
+ * value reads the gap on the element that declares it, so declare it on the
+ * row.
+ *
+ * @param rows - A count, or a CSS value that gives one.
+ * @internal
  */
-const BESIDE_WRAP_HEIGHT = `calc(${BESIDE_WRAP_ROWS} * ${CHART_LEGEND_ROW_HEIGHT}px + ${BESIDE_WRAP_ROWS - 1} * var(--touch-target-gap-y, 0px))`
+function rowsHeight(rows: number | string): string {
+	return `calc(${rows} * ${CHART_LEGEND_ROW_HEIGHT}px + (${rows} - 1) * var(--touch-target-gap-y, 0px))`
+}
+
+/** The height of {@link BESIDE_WRAP_ROWS} rows, which the row of a `beside` panel below `@sm` clips to. @internal */
+const BESIDE_WRAP_HEIGHT = rowsHeight(BESIDE_WRAP_ROWS)
 
 /**
  * Whether CSS lays out the controls of `ghost` as the grid of a column, and not
@@ -798,8 +807,10 @@ export type ChartLegendProps = {
 	 * The stacked (wrap-row) band's row cap from the frame's tier. Past it the
 	 * overflow controls collapse into a `+N` chip, opening the rest as a popover
 	 * switchboard. The band therefore never takes unbounded height from the aspect
-	 * box, and never silently clips. A side panel paginates or fits its height
-	 * instead. Unset or `0` applies no cap, and the row grows freely. A spark frame
+	 * box. Until the first fit, the band clips to the cap, or to the rows that
+	 * the frame gives before the measure ({@link LEGEND_ROWS_PROPERTY}), so the
+	 * server paint has the height that the fit keeps. After the fit, it never
+	 * clips a control. A side panel paginates or fits its height instead. Unset or `0` applies no cap, and the row grows freely. A spark frame
 	 * passes `0`, its chrome dropped elsewhere.
 	 */
 	maxRows?: number
@@ -1350,6 +1361,11 @@ export function ChartLegend({
 		)
 	}
 
+	// Until the first fit, a capped row clips to its rows. Before the measure,
+	// the frame gives those rows from the width of the chart through
+	// `LEGEND_ROWS_PROPERTY`. Else they are the cap.
+	const clip = cap.rows !== undefined && !series.fitted
+
 	const legend = (
 		<div
 			{...rootProps}
@@ -1357,7 +1373,15 @@ export function ChartLegend({
 				'flex flex-wrap items-center justify-center',
 				'[--touch-target-gap-x:0px] [--touch-target-gap-y:0px]',
 				LEGEND_TOUCH_ROWS,
+				clip && 'max-h-(--legend-wrap-height) overflow-clip',
 			)}
+			style={
+				clip
+					? ({
+							'--legend-wrap-height': rowsHeight(`var(${LEGEND_ROWS_PROPERTY}, ${cap.rows})`),
+						} as CSSProperties)
+					: undefined
+			}
 		>
 			{seriesControls}
 		</div>
