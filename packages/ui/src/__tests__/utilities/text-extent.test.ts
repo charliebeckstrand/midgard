@@ -128,7 +128,7 @@ describe('textExtent', () => {
 		expect(textExtent('co­op', 'sm')?.advance).toBe(textExtent('coop', 'sm')?.advance)
 	})
 
-	it('gives null for a character outside the latin subset', () => {
+	it('gives null for a character outside the basic and latin subsets', () => {
 		expect(textExtent('東京', 'sm')).toBeNull()
 
 		// A mark that the subset does not hold draws in another font too.

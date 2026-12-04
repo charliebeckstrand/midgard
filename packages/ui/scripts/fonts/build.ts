@@ -163,9 +163,9 @@ const FEATURES = ['ccmp', 'locl', 'mark', 'mkmk', 'calt', 'kern', 'liga', 'tnum'
 /**
  * The script ranges of Google Fonts that the source font has code points in.
  * For a code point in two ranges, the browser tries the last face first, so
- * `latin` is the last script. A script subset does not hold a code point of
- * the `basic` subset ({@link BASIC}), and the `basic` face comes after each
- * script face. The `symbols` subset holds each other code point.
+ * `latin` is the last script. A script subset holds no code point of the
+ * `basic` subset ({@link BASIC}) except the combining marks ({@link MARKS}),
+ * and the `basic` face comes after each script face. The `symbols` subset holds each other code point.
  */
 const SCRIPTS = {
 	vietnamese:

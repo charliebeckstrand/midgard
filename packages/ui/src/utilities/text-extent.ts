@@ -127,11 +127,11 @@ function pairCell({ firstClasses, secondClasses }: Table, first: number, second:
  * face. It does not need the DOM, so the server and the browser give the
  * same extent.
  *
- * @remarks The table holds the code points of the `latin` subset. For text
- * with any other code point, the browser draws in another subset or in a system
- * font, so the function gives `null`. The extent is for a root font size of
- * 16 px, and for the white space of the text as given: it does not collapse a
- * run of spaces.
+ * @remarks The table holds the code points of the `basic` and `latin`
+ * subsets. For text with any other code point, the browser draws in another
+ * subset or in a system font, so the function gives `null`. The extent is for
+ * a root font size of 16 px, and for the white space of the text as given: it
+ * does not collapse a run of spaces.
  * @internal
  */
 export function textExtent(text: string, face: TextFace): TextExtent | null {

@@ -232,7 +232,7 @@ The DOM order of the portals cannot tell.
 | `inTransformedSubtree` | Whether an element or one of its ancestors in the flattened tree has a transform. Import the two from `utilities/anchor-transforms`. |
 | `forceStyleFlush` | Makes the browser compute styles and layout now, so a CSS transition has a style to start from. It is a call, not a bare `offsetHeight` read, which the React Compiler removes. |
 | `whenLanded` | Calls a function when the transitions of a property under a layer have landed, and returns the cancel. Import it from `utilities/transition-landed`. |
-| `textExtent` | The advance and the drawn width of a line of text in a face of the font of ui, from the table that `pnpm fonts` writes. It needs no DOM, so the server and the browser agree. It gives `null` for text outside the `latin` subset. |
+| `textExtent` | The advance and the drawn width of a line of text in a face of the font of ui, from the table that `pnpm fonts` writes. It needs no DOM, so the server and the browser agree. It gives `null` for text outside the `basic` and `latin` subsets. |
 | `TextFace` *(type)* | A face of the table: a size and a weight, such as `xs-semibold`, with tabular figures unless the name says `proportional`. Import it from `utilities/text-extent`. |
 
 ## Keyboard navigation
