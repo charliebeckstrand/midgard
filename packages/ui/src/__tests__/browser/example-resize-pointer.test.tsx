@@ -128,6 +128,21 @@ describe('ExampleFrame resize pointer (real browser)', () => {
 		expect(area.getBoundingClientRect().height).toBe(start)
 	})
 
+	it('keeps the default width after a click of the drag area', async () => {
+		const { container, frame } = renderFrame()
+
+		await nextPaint()
+
+		const click = await press(getSlot(container, 'example-resize'))
+
+		click.release()
+
+		await nextPaint()
+
+		// A width in pixels would hold the frame when its column changes.
+		expect(frame.style.width).toBe('')
+	})
+
 	it('shows no size for a click or a double click', async () => {
 		const { container } = renderFrame()
 

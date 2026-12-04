@@ -113,12 +113,12 @@ describe('usePanelResize', () => {
 
 			expect(getFloor).toHaveBeenCalledOnce()
 
-			// The second press did not move the start, so a release in place keeps the size.
+			// The second press did not move the start, so a release 50px up grows the panel by 50px.
 			act(() => {
-				window.dispatchEvent(windowPointer('pointerup', 400, 1000))
+				window.dispatchEvent(windowPointer('pointerup', 350, 1000))
 			})
 
-			expect(result.current.size).toBe(300)
+			expect(result.current.size).toBe(350)
 		})
 
 		it.each<[PanelSide, string]>([
@@ -214,7 +214,7 @@ describe('usePanelResize', () => {
 			expect(document.documentElement.classList.contains('select-none')).toBe(true)
 		})
 
-		it('puts back the size of the press when the browser cancels the pointer', () => {
+		it('puts back the state before the press when the browser cancels the pointer', () => {
 			// The browser cancels the touch when it takes it for a scroll. Chromium gives
 			// the cancel the coordinates 0, 0.
 			const { result, panel } = renderAttached()
@@ -231,11 +231,48 @@ describe('usePanelResize', () => {
 				window.dispatchEvent(windowPointer('pointercancel', 0, 600))
 			})
 
-			expect(panel.style.height).toBe('300px')
+			expect(panel.style.height).toBe('')
 
-			expect(result.current.size).toBe(300)
+			expect(result.current.size).toBeNull()
 
 			expect(result.current.resizing).toBe(false)
+		})
+
+		it('keeps the variant size after a click that changes no size', () => {
+			const { result, panel } = renderAttached()
+
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 400, 100))
+			})
+
+			expect(panel.style.height).toBe('')
+
+			expect(result.current.size).toBeNull()
+		})
+
+		it('keeps the size of an earlier drag after a click that changes no size', () => {
+			const { result, panel } = renderAttached()
+
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 300, 100))
+			})
+
+			expect(result.current.size).toBe(400)
+
+			// The panel measures 300px in jsdom, so the second press starts at 300px.
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 400, 200))
+			})
+
+			expect(panel.style.height).toBe('400px')
+
+			expect(result.current.size).toBe(400)
 		})
 
 		it('ends a gesture that the close interrupts, so the late release sets no size', () => {
