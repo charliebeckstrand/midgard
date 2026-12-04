@@ -1,6 +1,7 @@
 ---
 paths:
   - "packages/ui/src/{components,core,hooks,layouts,modules,primitives,providers,recipes,server,structure,utilities}/**"
+  - "packages/ui/src/__tests__/boundary/prop-vocabulary-boundary.test.ts"
 ---
 
 ## 4. TypeScript: props in `ui`

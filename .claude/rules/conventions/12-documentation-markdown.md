@@ -1,6 +1,7 @@
 ---
 paths:
   - "**/*.md"
+  - "packages/shared/src/__tests__/workspace/sentence-line-boundary.test.ts"
 ---
 
 ## 12. Documentation: Markdown

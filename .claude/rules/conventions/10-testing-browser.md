@@ -2,6 +2,7 @@
 paths:
   - "packages/ui/src/__tests__/browser/**"
   - "packages/ui/vitest.browser*.{ts,mts}"
+  - "packages/ui/src/__tests__/boundary/test-isolation-boundary.test.ts"
 ---
 
 ## 10. Testing: browser suite
