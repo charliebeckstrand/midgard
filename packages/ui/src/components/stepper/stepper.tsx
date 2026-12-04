@@ -15,8 +15,8 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { useControllable } from '../../hooks/use-controllable'
 import { useResponsiveValue } from '../../hooks/use-responsive-value'
-import { ActiveIndicatorScope } from '../../primitives/active-indicator/active-indicator'
 import { useIntl } from '../../primitives/intl/context'
+import { MarkScope } from '../../primitives/mark'
 import type { Mount } from '../../primitives/mount'
 import { k } from '../../recipes/kata/stepper'
 import { Stack } from '../../structure/stack'
@@ -115,8 +115,8 @@ function partitionChildren(children: ReactNode): {
 /**
  * A flow of steps that shows the current step. It is controlled and indexed,
  * keyed by a numeric `value`. Partitions its children into a step row and a
- * `<StepperPanels>` group, scopes an `ActiveIndicator` for the current-step
- * marker, and shares step state via context. Each `<StepperStep>` derives its
+ * `<StepperPanels>` group, scopes the `Mark` of the current
+ * step, and shares step state via context. Each `<StepperStep>` derives its
  * completed/current/upcoming state by comparing its own index against `value`.
  *
  * @remarks
@@ -256,7 +256,7 @@ export function Stepper({
 
 	return (
 		<StepperContext value={contextValue}>
-			<ActiveIndicatorScope>
+			<MarkScope>
 				{panelsChildren.length === 0 ? (
 					row
 				) : (
@@ -265,7 +265,7 @@ export function Stepper({
 						{panelsChildren}
 					</Stack>
 				)}
-			</ActiveIndicatorScope>
+			</MarkScope>
 		</StepperContext>
 	)
 }

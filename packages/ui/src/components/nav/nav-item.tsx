@@ -3,8 +3,7 @@
 import type { Ref } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
-import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
-import { useActiveIndicatorRadius } from '../../primitives/active-indicator/use-active-indicator-radius'
+import { Mark } from '../../primitives/mark'
 import { TouchTarget } from '../../primitives/touch'
 import { HeadlessProvider } from '../../providers/headless'
 import { k } from '../../recipes/kata/nav'
@@ -35,7 +34,7 @@ export type NavMenuItemProps = OmitEach<NavItemProps, 'value'> & {
 /**
  * Navigation link/button within a {@link NavList}. Renders a polymorphic
  * {@link Button} as an `<li>`, marking itself `aria-current` and mounting
- * the scope's active indicator when current. Current resolves from `current`,
+ * the `Mark` of its scope when current. Current resolves from `current`,
  * else from the `value` selection binding, else from an `href` that matches the
  * `pathname` of `UIProvider` (see `match`). Hosts `prefix`/`suffix` affix slots outside the
  * inner button and closes an enclosing offcanvas on click unless `closeOnClick` is `false`.
@@ -52,9 +51,8 @@ export type NavMenuItemProps = OmitEach<NavItemProps, 'value'> & {
  *
  * @remarks
  * `aria-current` marks the current item for assistive tech: `"page"` on a link
- * (`href`), and `"true"` on a button, which switches a view in the page. The visual
- * active indicator animates between siblings within the enclosing
- * {@link NavList}'s active-indicator scope.
+ * (`href`), and `"true"` on a button, which switches a view in the page. The `Mark`
+ * travels between the siblings of the enclosing {@link NavList}.
  */
 export function NavItem({
 	icon,
@@ -77,9 +75,6 @@ export function NavItem({
 		indicator: { ref: indicatorRef, tapHandlers },
 		handleClick,
 	} = useNavItem({ current, value, href: props.href, match, closeOnClick, onClick })
-
-	// The marker takes the radius of the item at each step.
-	const radius = useActiveIndicatorRadius()
 
 	// Affixes render as siblings of the inner button, not nested inside it; a
 	// slot can host its own interactive element. With an affix present the row
@@ -135,13 +130,7 @@ export function NavItem({
 					{suffix}
 				</div>
 			)}
-			{isCurrent && (
-				<ActiveIndicator
-					ref={indicatorRef}
-					className={cn(radius.className, slots.indicator)}
-					style={radius.style}
-				/>
-			)}
+			{isCurrent && <Mark ref={indicatorRef} className={slots.indicator} />}
 		</li>
 	)
 }

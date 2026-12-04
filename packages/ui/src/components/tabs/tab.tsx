@@ -8,9 +8,9 @@ import { dataAttr } from '../../core/data-attr'
 import { type A11yDisclosure, useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
 import { useInitialTarget } from '../../hooks/use-initial-target'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
-import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
 import { useCurrentItem } from '../../primitives/current/use-current'
+import { Mark } from '../../primitives/mark'
+import { useMarkPress } from '../../primitives/mark/use-mark-press'
 import { HeadlessProvider } from '../../providers/headless'
 import { k } from '../../recipes/kata/tabs'
 import { Button } from '../button'
@@ -104,7 +104,7 @@ function resolveIds(options: {
 /**
  * Single tab trigger: a headless `<Button>` carrying `role="tab"` (or
  * `role="radio"` with `aria-checked` in a group that picks a value), roving
- * `tabIndex`, and an `<ActiveIndicator>` while selected. Its padding and text
+ * `tabIndex`, and a `<Mark>` while selected. Its padding and text
  * follow the nearest density scope. In the `tab` variant it
  * auto-wires `aria-controls` to its `<TabContent>` via the Tabs base id +
  * `value`. A `segment` tab does the same while the group renders a
@@ -137,7 +137,7 @@ export function Tab({
 
 	// Destructured: the compiler reads a property of a result that holds a ref as
 	// a ref read.
-	const { ref: indicatorRef, tapHandlers } = useActiveIndicator()
+	const { ref: indicatorRef, tapHandlers } = useMarkPress()
 
 	const isSegment = tabsContext?.variant === 'segment'
 
@@ -253,7 +253,7 @@ export function Tab({
 				</Button>
 			</HeadlessProvider>
 			{current && (
-				<ActiveIndicator
+				<Mark
 					ref={indicatorRef}
 					className={cn(isSegment ? k.segment.indicator : slots.indicator)}
 				/>

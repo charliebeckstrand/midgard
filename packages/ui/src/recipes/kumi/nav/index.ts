@@ -41,7 +41,7 @@ export const stack = [flex.col, 'touch-gap-y-0.5']
 
 /**
  * A prefix or a suffix slot, beside the button inside the chrome of the row and
- * above the active indicator. Each slot is a density scope one step below the
+ * above the mark. Each slot is a density scope one step below the
  * item (`data-density="slot"`), so a slot icon or a small control takes that
  * step with no projection. `dan.space.slot` moves the outer edge of the slot in
  * by the padding of the item at that step, so a control does not touch the
@@ -74,13 +74,19 @@ export const nav = defineGroup({
 			},
 		},
 		/**
-		 * The focus projection for the active indicator inside an affixed row.
-		 * Browsers paint the ring of the row beneath the opaque pill of the
-		 * indicator, because rings and outlines render with the layer of the
-		 * element, under positioned descendants. The focused current row therefore
-		 * draws the ring again on the pill.
+		 * The `Mark` of the current row. It takes the radius of the row at each
+		 * step.
+		 *
+		 * Inside an affixed row, it also takes the focus projection. Browsers
+		 * paint the ring of the row beneath the opaque pill of the mark, because
+		 * rings and outlines render with the layer of the element, under positioned
+		 * descendants. The focused current row therefore draws the ring again on
+		 * the pill.
 		 */
-		indicator: { affix: { true: focus.within.indicator, false: '' } },
+		indicator: {
+			base: dan.radius.control,
+			affix: { true: focus.within.indicator, false: '' },
+		},
 		prefix: [...affix, slot.prefix],
 		suffix: [...affix, slot.suffix],
 	},

@@ -32,7 +32,7 @@ export const k = defineKata({
 			// `actions` sit beside it so a focusable control never nests inside the
 			// select button. Its ring is suppressed: the row draws it. The pointer
 			// cursor is restated here: a `<button>` resets it over its own box.
-			// `z-10` alone (no `relative`) lifts it above the active indicator: flex
+			// `z-10` alone (no `relative`) lifts it above the mark: flex
 			// items get a stacking context from `z-index` even while
 			// `position: static`, and staying static leaves the row as the sole
 			// positioned ancestor for the overlay `::after` below. Giving the button
@@ -63,10 +63,10 @@ export const k = defineKata({
 		},
 		title: ['truncate', 'font-medium', size.md, ...text.default],
 		preview: ['truncate', size.sm, ...text.muted],
-		// `relative z-10` lifts the action controls above the active indicator and the
+		// `relative z-10` lifts the action controls above the mark and the
 		// select overlay so they stay clickable.
 		actions: ['shrink-0', flex.row, 'gap-0.5', 'relative z-10'],
-		// Focus projection for the active indicator: browsers paint the row's own
+		// Focus projection for the mark: browsers paint the row's own
 		// ring beneath the indicator's opaque fill (rings render with the element's
 		// own layer, under positioned descendants), so the focused current row
 		// re-draws the ring on the indicator itself (the topmost full-row surface).

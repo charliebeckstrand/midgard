@@ -454,9 +454,6 @@ describe('density after backdrop', () => {
 //     key, and the step of the overlays that the grid opens.
 //   - The docs playground: the step of the page, to mark the option of a
 //     `size` field that the omitted prop renders. The docs app only.
-//   - The radius of an active indicator on a control: the px value of the
-//     step, after hydration, so that Motion corrects the radius in a morph.
-//     The class of the ramp gives the radius at the first paint.
 //   - The density primitive and its barrel: `useDensityStep` itself.
 //
 // The check reads each name, not only each call, so an aliased import fails it.
@@ -464,7 +461,6 @@ describe('density after backdrop', () => {
 const STEP_READERS = [
 	'docs/kit/example/example-playground.tsx',
 	'modules/grid/use-grid-data-setup.ts',
-	'primitives/active-indicator/use-active-indicator-radius.ts',
 	'primitives/density/index.ts',
 	'primitives/density/use-density-step.ts',
 ]

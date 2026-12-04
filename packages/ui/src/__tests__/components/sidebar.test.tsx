@@ -11,7 +11,6 @@ import {
 	SidebarList,
 	useSidebarMini,
 } from '../../components/sidebar'
-import { Density } from '../../primitives/density/context'
 import { OffcanvasContext } from '../../primitives/offcanvas'
 import {
 	allBySlot,
@@ -457,37 +456,25 @@ describe('SidebarHeader', () => {
 })
 
 describe('SidebarItem', () => {
-	// The item takes `dan.radius.control`, 4 px to 12 px. The marker sits on the
-	// item, so it takes the same radius at each step, from the scope or from an
-	// explicit size.
-	it.each([
-		['xs', '4px'],
-		['sm', '6px'],
-		['md', '8px'],
-		['lg', '10px'],
-		['xl', '12px'],
-	] as const)('gives the marker the radius of the item at %s', (step, radius) => {
-		const { container, rerender } = renderUI(
-			<Density step={step}>
-				<Sidebar>
-					<SidebarItem current>Home</SidebarItem>
-				</Sidebar>
-			</Density>,
+	// The item takes `dan.radius.control`. The mark sits on the item, so its kata
+	// gives it the same ramp. CSS resolves the step, from the scope or from the
+	// explicit size of the item, which makes the item a density scope.
+	it('gives the mark the radius ramp of the item, with no inline radius', () => {
+		const { container } = renderUI(
+			<Sidebar>
+				<SidebarItem current size="lg">
+					Home
+				</SidebarItem>
+			</Sidebar>,
 		)
 
-		expect(bySlot(container, 'active-indicator')?.style.borderRadius).toBe(radius)
+		const mark = bySlot(container, 'mark')
 
-		rerender(
-			<Density step={step === 'md' ? 'lg' : 'md'}>
-				<Sidebar>
-					<SidebarItem current size={step}>
-						Home
-					</SidebarItem>
-				</Sidebar>
-			</Density>,
-		)
+		expect(mark?.className).toContain('density-rounded-[1,1.5,2,2.5,3]')
 
-		expect(bySlot(container, 'active-indicator')?.style.borderRadius).toBe(radius)
+		expect(mark?.style.borderRadius).toBe('')
+
+		expect(bySlot(container, 'sidebar-item')).toHaveAttribute('data-density', 'lg')
 	})
 
 	it('keeps its type, current marker and roving anchor when a consumer supplies them', () => {
@@ -605,7 +592,7 @@ describe('SidebarItem', () => {
 		)
 	})
 
-	it('re-draws the focus ring on the active indicator of a current affixed row', () => {
+	it('re-draws the focus ring on the mark of a current affixed row', () => {
 		const { container } = renderUI(
 			<Sidebar>
 				<SidebarItem current suffix={<button type="button">more</button>}>
@@ -614,11 +601,9 @@ describe('SidebarItem', () => {
 			</Sidebar>,
 		)
 
-		// The row's own ring paints beneath the indicator's opaque pill, so the
+		// The row's own ring paints beneath the opaque pill of the mark, so the
 		// focused current row re-draws the ring on the pill.
-		expect(bySlot(container, 'active-indicator')?.className).toContain(
-			'group-has-[>:focus-visible]:ring-2',
-		)
+		expect(bySlot(container, 'mark')?.className).toContain('group-has-[>:focus-visible]:ring-2')
 	})
 
 	it('steps affix controls down one size, with an explicit size winning', () => {

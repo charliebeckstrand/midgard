@@ -12,11 +12,11 @@ type Offset = { x: number; y: number; height: number }
 type Sample = { offset: Offset; transform: string }
 
 /**
- * The offset of the active indicator from the tab that holds it, and the
+ * The offset of the mark from the tab that holds it, and the
  * difference of their heights, or `null` while no indicator shows.
  */
 function markerOffset(): Offset | null {
-	const indicator = document.querySelector<HTMLElement>('[data-slot="active-indicator"]')
+	const indicator = document.querySelector<HTMLElement>('[data-slot="mark"]')
 
 	const tab = indicator?.parentElement?.querySelector<HTMLElement>('[role="tab"], [role="radio"]')
 
@@ -33,10 +33,9 @@ function markerOffset(): Offset | null {
 	}
 }
 
-/** Presses `tab`, and gives each frame of the morph that the press starts. */
+/** Presses `tab`, and gives each frame of the travel that the press starts. */
 async function sampleMorph(tab: HTMLElement): Promise<Sample[]> {
-	// Motion completes the mount of the indicator in a microtask after the
-	// render. A press before that takes no snapshot, so no morph runs.
+	// A reader presses a list that has painted.
 	await nextPaint()
 
 	const samples: Sample[] = []
@@ -45,7 +44,7 @@ async function sampleMorph(tab: HTMLElement): Promise<Sample[]> {
 		() => {
 			const offset = markerOffset()
 
-			const indicator = document.querySelector<HTMLElement>('[data-slot="active-indicator"]')
+			const indicator = document.querySelector<HTMLElement>('[data-slot="mark"]')
 
 			if (offset !== null && indicator !== null) {
 				samples.push({ offset, transform: indicator.style.transform })
@@ -55,7 +54,7 @@ async function sampleMorph(tab: HTMLElement): Promise<Sample[]> {
 		},
 		(read) =>
 			read.some(({ transform }) => transform.includes('translate')) &&
-			read.at(-1)?.transform === 'none',
+			read.at(-1)?.transform === '',
 		{ during: async () => tab.click() },
 	)
 
@@ -70,15 +69,15 @@ async function sampleMorph(tab: HTMLElement): Promise<Sample[]> {
 }
 
 /**
- * Real-Motion check of a marker in a list that moves in the commit of the
- * switch. The other suites mock `motion/react`, and the mock moves nothing.
+ * Real-Motion check of a mark in a list that moves in the commit of the
+ * switch.
  *
  * A panel that takes its height from its content, such as a Dialog on a phone,
  * moves the list when a tab of other height shows. Here the box holds its
- * content at the bottom, so a taller tab moves the list up. The marker must
+ * content at the bottom, so a taller tab moves the list up. The mark must
  * stay on the row of its list in each frame, and travel only along it.
  */
-describe('active indicator in a list that moves (real Motion)', () => {
+describe('mark in a list that moves (real Motion)', () => {
 	it('keeps the marker on the row of the list while the list moves', async () => {
 		renderUI(
 			<div className="flex h-[600px] w-96 flex-col justify-end">

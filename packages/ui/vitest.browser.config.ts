@@ -589,9 +589,9 @@ export default defineConfig({
 		// each worker to the same page, so the files of three workers ran in one
 		// window at the same time. A file then changed the window of the files
 		// beside it. For example, the `beforeAll` viewport of `lightbox-corners`
-		// changed the width in a case of `active-indicator-morph-radius`. Motion
-		// starts no layout animation for 250ms after a change of the width, so the
-		// Segment marker moved with no morph. The viewport rules of
+		// changed the width in a case of a layout morph file. Motion starts no
+		// layout animation for 250ms after a change of the width, so the morph
+		// did not run. The viewport rules of
 		// `test-isolation-boundary.test.ts` and `settleViewport` in
 		// `browser/setup/viewport.ts` hold only when each page runs one file at a
 		// time. The CI job gets more shards to pay for the lost parallelism.

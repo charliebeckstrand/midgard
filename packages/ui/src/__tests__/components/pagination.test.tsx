@@ -136,24 +136,22 @@ describe('PaginationPage', () => {
 		expect(screen.getByRole('button', { name: '2' })).toHaveAttribute('aria-current', 'page')
 	})
 
-	// The page button takes `dan.radius.button`, 4 px to 12 px. The marker sits
-	// on the button, so it takes the same radius at each step.
-	it.each([
-		['xs', '4px'],
-		['sm', '6px'],
-		['md', '8px'],
-		['lg', '10px'],
-		['xl', '12px'],
-	] as const)('gives the marker the radius of the page button at %s', (size, radius) => {
+	// The page button takes the radius ramp of a control. The mark sits on the
+	// button, so its kata gives it the same ramp, and CSS resolves the step.
+	it('gives the mark the radius ramp of the page button, with no inline radius', () => {
 		const { container } = renderUI(
-			<Pagination size={size}>
+			<Pagination size="lg">
 				<PaginationList>
 					<PaginationPage current>1</PaginationPage>
 				</PaginationList>
 			</Pagination>,
 		)
 
-		expect(bySlot(container, 'active-indicator')?.style.borderRadius).toBe(radius)
+		const mark = bySlot(container, 'mark')
+
+		expect(mark?.className).toContain('density-rounded-[1,1.5,2,2.5,3]')
+
+		expect(mark?.style.borderRadius).toBe('')
 	})
 })
 

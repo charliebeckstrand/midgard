@@ -2439,6 +2439,10 @@
 		"defaultMessage": "Accept the terms of service?",
 		"description": "Text of a demo in the docs as title, in components/confirm/with-body-content.tsx."
 	},
+	"docs.demo.50bd442954ec": {
+		"defaultMessage": "Prices in the West region change on June 18.",
+		"description": "Text of a demo in the docs, in primitives/mark/layout-shift.tsx."
+	},
 	"docs.demo.50c8b81faf51": {
 		"defaultMessage": "Mark as read",
 		"description": "Text of a demo in the docs, in components/sidebar/with-actions.tsx."
@@ -2599,6 +2603,10 @@
 		"defaultMessage": "Left",
 		"description": "Text of a demo in the docs as label, in modules/chart/data.ts, structure/split/playground.tsx."
 	},
+	"docs.demo.5937f41141b7": {
+		"defaultMessage": "Delivery day",
+		"description": "Text of a demo in the docs as aria-label, in primitives/mark/shapes.tsx."
+	},
 	"docs.demo.5985039f106d": {
 		"defaultMessage": "Team",
 		"description": "Text of a demo in the docs as label, title, in components/listbox/with-descriptions.tsx, components/radio/separated-cards.tsx, components/select/with-descriptions.tsx and 6 more."
@@ -2666,6 +2674,10 @@
 	"docs.demo.5dbc4cdbaddb": {
 		"defaultMessage": "Type a date that does not exist, such as February 30.",
 		"description": "Text of a demo in the docs, in components/date-input/invalid-message.tsx."
+	},
+	"docs.demo.5e1495103435": {
+		"defaultMessage": "Order status",
+		"description": "Text of a demo in the docs as aria-label, in primitives/mark/travel.tsx."
 	},
 	"docs.demo.5e20d20e3978": {
 		"defaultMessage": "Assignee",
@@ -2790,6 +2802,10 @@
 	"docs.demo.6554ce92170a": {
 		"defaultMessage": "Matched **12** of 240 shipments.\n\n- Route 12: 5\n- Route 30: 4\n- Route 41: 3",
 		"description": "Text of a demo in the docs as detail, in modules/chat/steps/a-step-behind-the-answer.tsx."
+	},
+	"docs.demo.65659145569b": {
+		"defaultMessage": "Notice",
+		"description": "Text of a demo in the docs as label, in primitives/mark/index.tsx."
 	},
 	"docs.demo.65b149d79b9c": {
 		"defaultMessage": "Monthly units",
@@ -4077,7 +4093,7 @@
 	},
 	"docs.demo.a52ace420f21": {
 		"defaultMessage": "All",
-		"description": "Text of a demo in the docs, in components/segment/filter.tsx."
+		"description": "Text of a demo in the docs as label, in components/segment/filter.tsx, primitives/mark/travel.tsx."
 	},
 	"docs.demo.a52bc0a6b7ce": {
 		"defaultMessage": "to select all",
@@ -4298,6 +4314,10 @@
 	"docs.demo.ae9adb5d8ca0": {
 		"defaultMessage": "Select a stage.",
 		"description": "Text of a demo in the docs, in components/select/validation.tsx."
+	},
+	"docs.demo.af5c2c795a32": {
+		"defaultMessage": "Any weekday",
+		"description": "Text of a demo in the docs, in primitives/mark/shapes.tsx."
 	},
 	"docs.demo.af9c248fa8d8": {
 		"defaultMessage": "Select a product to filter the board",
@@ -4937,7 +4957,7 @@
 	},
 	"docs.demo.d3a008ef1335": {
 		"defaultMessage": "Region",
-		"description": "Text of a demo in the docs as label, title, in modules/dashboard/data.ts, modules/dashboard/widgets.tsx, modules/grid/groups/data.tsx."
+		"description": "Text of a demo in the docs as aria-label, label, title, in modules/dashboard/data.ts, modules/dashboard/widgets.tsx, modules/grid/groups/data.tsx and 1 more."
 	},
 	"docs.demo.d3dfd8587d68": {
 		"defaultMessage": "Single sign-on and a support contact",
@@ -6190,6 +6210,10 @@
 	"docs.page.map": {
 		"defaultMessage": "Map",
 		"description": "The common name of the Map page of the docs, which the search finds. Use the noun that a reader of the language searches for."
+	},
+	"docs.page.mark": {
+		"defaultMessage": "Mark",
+		"description": "The common name of the Mark page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.markdown": {
 		"defaultMessage": "Markdown",
@@ -8843,6 +8867,10 @@
 		"defaultMessage": "Label with hint",
 		"description": "The title of an example on a page of the docs. It comes from the file name label-with-hint.tsx."
 	},
+	"docs.title.layout-shift": {
+		"defaultMessage": "Layout shift",
+		"description": "The title of an example on a page of the docs. It comes from the file name layout-shift.tsx."
+	},
 	"docs.title.legend-placement": {
 		"defaultMessage": "Legend placement",
 		"description": "The title of an example on a page of the docs. It comes from the file name legend-placement.tsx."
@@ -9494,6 +9522,10 @@
 	"docs.title.translate-messages": {
 		"defaultMessage": "Translate messages",
 		"description": "The title of an example on a page of the docs. It comes from the file name translate-messages.tsx."
+	},
+	"docs.title.travel": {
+		"defaultMessage": "Travel",
+		"description": "The title of an example on a page of the docs. It comes from the file name travel.tsx."
 	},
 	"docs.title.trend": {
 		"defaultMessage": "Trend",

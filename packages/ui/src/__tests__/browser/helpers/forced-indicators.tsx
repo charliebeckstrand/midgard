@@ -35,7 +35,7 @@ import { screenshotPixels } from './screenshot-pixels'
 /**
  * A hash of the pixels that `ui` paints. Two renders of one control in two
  * states must paint different pixels. The progress fill, the hold fill, the
- * tabs indicator, the active indicator, and the slider tracks and thumbs draw
+ * tabs indicator, the mark, and the slider tracks and thumbs draw
  * state only with a background or a shadow, which forced colors remove.
  */
 export async function pixels(

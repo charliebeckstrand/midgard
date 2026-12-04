@@ -69,7 +69,7 @@ import {
  */
 
 /**
- * The current rows that carry an affix. The active indicator is the top surface
+ * The current rows that carry an affix. The mark is the top surface
  * of the row, so it covers the outline of the row. Under forced colors the
  * indicator always draws an edge, so focus must change that edge.
  */
@@ -117,12 +117,9 @@ const edges: Record<string, ReactElement> = {
 	'soft badge': <Badge variant="soft">New</Badge>,
 }
 
-/** The outline of the active indicator, as one string. */
+/** The outline of the mark, as one string. */
 function indicatorOutline(container: HTMLElement): string {
-	const indicator = present(
-		container.querySelector<HTMLElement>('[data-slot=active-indicator]'),
-		'indicator',
-	)
+	const indicator = present(container.querySelector<HTMLElement>('[data-slot=mark]'), 'indicator')
 	const style = getComputedStyle(indicator)
 	return `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`
 }
@@ -237,20 +234,17 @@ describe('controls show their state under forced colors (real browser)', () => {
 			expect(style.outlineWidth).not.toBe('0px')
 		})
 
-		// The active indicator marks the current item of a segment, a sidebar, a nav,
+		// The mark shows the current item of a segment, a sidebar, a nav,
 		// pagination, a stepper and a chat list. One case per host is not needed:
 		// all of them render the one primitive.
-		it('active indicator: the pill draws an edge', () => {
+		it('mark: the pill draws an edge', () => {
 			const { container } = renderUI(
 				<Segment value="a" onValueChange={() => {}} aria-label="View">
 					<SegmentItem value="a">Alpha</SegmentItem>
 					<SegmentItem value="b">Bravo</SegmentItem>
 				</Segment>,
 			)
-			const indicator = present(
-				container.querySelector('[data-slot=active-indicator]'),
-				'indicator',
-			)
+			const indicator = present(container.querySelector('[data-slot=mark]'), 'indicator')
 			expect(getComputedStyle(indicator).outlineStyle).not.toBe('none')
 		})
 
