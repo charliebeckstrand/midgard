@@ -56,7 +56,7 @@ const workspaceScans = [
 // also means the budget cannot interrupt one: a scan that never returns holds
 // the runner's timer with it. What it can do is fail a slow run, and the
 // pre-push gate makes runs slow: `lefthook` drives `check-types` and
-// `test:changed` through `turbo` at once, so a `tsc` pass competes with these
+// `test:boundary` through `turbo` at once, so a `tsc` pass competes with these
 // for the same cores. `tsdoc-coverage-boundary` builds a TypeScript program and
 // crossed the 5s default there on contention alone, which the note below says a
 // budget must never encode. Flat and wide, then: a typical file of the project
@@ -267,7 +267,7 @@ const projects = [
 		// by import: a walk of the source text, a TypeScript program, or a
 		// Tailwind build. They have no DOM, no React, and no mocks.
 		// `vitest --changed` follows the imports, so it cannot select such a
-		// suite. Thus `test:changed` runs each file of this project. A plain node
+		// suite. Thus the `test:boundary` task runs each file of this project. A plain node
 		// environment on one shared worker strips the per-file fork + jsdom
 		// + setup cost they'd pay in the integration project below, which
 		// serializes into real wall clock on few-core CI agents.

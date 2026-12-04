@@ -12,7 +12,7 @@
 				"$TURBO_DEFAULT$",
 				".env*",
 				"!src/**/__tests__/**",
-				"!*.md",
+				"!**/*.md",
 				"$TURBO_ROOT$/.browserslistrc",
 				"$TURBO_ROOT$/postcss.config.mjs",
 				"$TURBO_ROOT$/tsconfig.base.json",
@@ -23,7 +23,7 @@
 		},
 		"transit": {
 			"dependsOn": ["^transit"],
-			"inputs": ["src/**", "scripts/**", "!src/**/__tests__/**", "package.json"]
+			"inputs": ["src/**", "scripts/**", "!src/**/__tests__/**", "!**/*.md", "package.json"]
 		},
 		"check-types": {
 			"dependsOn": ["transit"],
@@ -32,6 +32,7 @@
 				"app/**",
 				"scripts/**",
 				"*.ts",
+				"!**/*.md",
 				"tsconfig.json",
 				"$TURBO_ROOT$/tsconfig.base.json",
 				"$TURBO_ROOT$/tsconfig.nextjs.json"
@@ -60,6 +61,7 @@
 			"env": ["TURBO_SCM_BASE"],
 			"inputs": [
 				"$TURBO_DEFAULT$",
+				"!**/*.md",
 				"$TURBO_ROOT$/package.json",
 				"$TURBO_ROOT$/{apps,packages}/**/{package.json,vite.config.*,vitest.config.*}",
 				"!$TURBO_ROOT$/**/node_modules/**",
@@ -69,7 +71,7 @@
 				"$TURBO_ROOT$/vitest.shared.mts"
 			]
 		},
-		"//#lint": {},
-		"//#knip": {}
+		"//#lint": { "inputs": ["$TURBO_DEFAULT$", "!**/*.md"] },
+		"//#knip": { "inputs": ["$TURBO_DEFAULT$", "!**/*.md"] }
 	}
 }

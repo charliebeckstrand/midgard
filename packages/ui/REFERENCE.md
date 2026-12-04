@@ -172,11 +172,15 @@ Document the new public exports and add the component to [`docs/COMPONENTS.md`](
 | Dev (docs site) | `packages/ui` | `pnpm dev` |
 | Debug a page of the docs. Eruda shows a console in the page on a phone. The console shows each script call that scrolls or moves the focus, and each change of the viewport heights. Each example lists the calls of its callbacks under the demo (Actions). A Controlled example shows its Actions with no flag too. A link in the docs keeps the flag. A load with no flag has no tools | the docs site | Open the page with `?debug` |
 
-`test:changed` also runs the whole `boundary` project, and the React Compiler skip gate on the modules that the branch changes.
+`test:changed` also runs the React Compiler skip gate on the modules that the branch changes.
+`pnpm check` runs the whole `boundary` project as the `test:boundary` task.
 `pnpm check` runs a task when the branch changes a file in the `inputs` of that task.
 It also runs each task that depends on such a task, as the type check of an app depends on `ui`.
 The `affectedUsingTaskInputs` flag of the root `turbo.json` sets this rule for `turbo --affected`.
 Thus a change to a workflow alone runs `test:workspace`, because its `inputs` hold the workflows.
+Of the tasks of the gate, only `test:boundary` of `ui` and `test:workspace` of `shared` read Markdown.
+The `inputs` of each other task, and of each `build`, leave out the Markdown files.
+Thus a change to Markdown alone runs only those two tasks, and the Turbo cache of Biome and Knip stays valid.
 `pnpm check` runs Biome and Knip on the whole repository.
 Turbo caches each task of the gate, so a second run with no edit replays the results, as when you push after `pnpm check`.
 `pnpm check` shows the logs of a task only when the task fails.

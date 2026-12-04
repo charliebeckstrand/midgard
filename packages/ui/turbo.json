@@ -25,8 +25,22 @@
 			"dependsOn": ["^build"],
 			"inputs": [
 				"$TURBO_DEFAULT$",
+				"!**/*.md",
 				"$TURBO_ROOT$/vitest.shared.mts",
 				"$TURBO_ROOT$/.github/workflows/*.{yml,yaml}"
+			]
+		},
+		"test:boundary": {
+			"dependsOn": ["^build"],
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"$TURBO_ROOT$/package.json",
+				"$TURBO_ROOT$/{apps,packages}/**/{package.json,vite.config.*,vitest.config.*}",
+				"!$TURBO_ROOT$/**/node_modules/**",
+				"!$TURBO_ROOT$/apps/*/.next/**",
+				"$TURBO_ROOT$/tsconfig.base.json",
+				"$TURBO_ROOT$/tsconfig.nextjs.json",
+				"$TURBO_ROOT$/vitest.shared.mts"
 			]
 		},
 		"test:browser": {
