@@ -18,5 +18,13 @@ export const k = defineKata(
 		 * corners blend on `trail`.
 		 */
 		travel: { lead: spring.snap, trail: spring.slide },
+		/**
+		 * The pace of a far travel. Past `near` px, the springs slow by the square
+		 * root of the distance over `near`, to at most `slowest` times their time,
+		 * so a far travel glides and does not jump. Along the travel, the mark is
+		 * at most `stretch` times the longer of its two boxes, so a far travel
+		 * does not draw a bar across each item between the two.
+		 */
+		pace: { near: 160, slowest: 2, stretch: 2 },
 	},
 )

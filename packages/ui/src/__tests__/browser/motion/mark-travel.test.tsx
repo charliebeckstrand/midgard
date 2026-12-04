@@ -2,12 +2,17 @@ import { StrictMode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Segment, SegmentControl, SegmentItem } from '../../../components/segment'
 import { Stepper, StepperStep, StepperTitle } from '../../../components/stepper'
+import { Mark, MarkScope } from '../../../primitives/mark'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { sampleMotionFrames } from '../helpers/motion-frame'
+import { budget } from '../helpers/wall-clock'
 
 /** One frame of a travel: the painted box of the mark, its transform, and its painted corner radius. */
 type Sample = { left: number; right: number; width: number; transform: string; radius: number }
+
+/** The keys of 30 rows of a column. */
+const ROWS = Array.from({ length: 30 }, (_, index) => `row-${index}`)
 
 /** A horizontal Stepper of three steps at `value`. */
 function Steps({ value }: { value: number }) {
@@ -209,5 +214,64 @@ describe('Mark travel (real Motion)', () => {
 		// capsule, and a spring that overshoots can make it narrower than tall.
 		for (const { radius, width, height } of samples)
 			expect(radius).toBeCloseTo(Math.min(width, height) / 2, 0)
+	})
+
+	it('caps the stretch of a far travel, and gives it more time than a near one', async () => {
+		/** A column of 30 rows of 40 px, with the mark on row `current`. */
+		function Rows({ current }: { current: number }) {
+			return (
+				<MarkScope orientation="vertical">
+					{ROWS.map((row, index) => (
+						<span key={row} className="relative block h-10 w-40">
+							{current === index && <Mark />}
+						</span>
+					))}
+				</MarkScope>
+			)
+		}
+
+		/** The painted height and the time of each frame of one travel, from `prev` to `next`. */
+		async function travel(prev: number, next: number) {
+			const { container, rerender, unmount } = renderUI(<Rows current={prev} />)
+
+			await nextPaint()
+
+			const frames: { height: number; time: number }[] = []
+
+			await sampleMotionFrames(
+				() => {
+					const mark = markIn(container)
+
+					if (mark !== null)
+						frames.push({
+							height: mark.getBoundingClientRect().height,
+							time: mark.style.transform === '' ? -1 : performance.now(),
+						})
+
+					return frames
+				},
+				(read) => read.some(({ time }) => time >= 0) && read.at(-1)?.time === -1,
+				{ deadline: budget(3000), during: async () => rerender(<Rows current={next} />) },
+			)
+
+			unmount()
+
+			const moving = frames.filter(({ time }) => time >= 0).map(({ time }) => time)
+
+			return {
+				tallest: Math.max(...frames.map(({ height }) => height)),
+				duration: Math.max(...moving) - Math.min(...moving),
+			}
+		}
+
+		const near = await travel(0, 1)
+
+		const far = await travel(0, 29)
+
+		// Along the travel, the mark is at most twice as long as a row.
+		expect(far.tallest).toBeLessThanOrEqual(80.5)
+
+		// The far travel is 29 rows long, so its springs slow to their limit: twice their time.
+		expect(far.duration).toBeGreaterThan(near.duration * 1.5)
 	})
 })

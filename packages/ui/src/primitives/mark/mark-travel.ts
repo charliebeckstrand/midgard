@@ -228,6 +228,32 @@ function direction(fromStart: number, fromSize: number, toStart: number, toSize:
 }
 
 /**
+ * The start and end edges of a mark on one axis, with the edge behind pulled
+ * toward the leading edge so that the mark is at most `longest` long. `sign` is
+ * the direction of the travel on that axis.
+ */
+function edges(start: number, end: number, sign: number, longest: number): [number, number] {
+	if (end - start <= longest) return [start, end]
+
+	return sign > 0 ? [end - longest, end] : [start, start + longest]
+}
+
+/** A spring of the travel. */
+type TravelSpring = { type: 'spring'; stiffness: number; damping: number }
+
+/**
+ * `spring`, slowed for a travel of `span` px. Past `k.pace.near`, its time
+ * grows with the square root of the distance, to at most `k.pace.slowest`
+ * times. The stiffness and the damping scale together, so the spring keeps its
+ * character: the same overshoot, at a calmer pace.
+ */
+function paced(spring: TravelSpring, span: number): TravelSpring {
+	const slow = clamp(Math.sqrt(span / k.pace.near), 1, k.pace.slowest)
+
+	return { ...spring, stiffness: spring.stiffness / slow ** 2, damping: spring.damping / slow }
+}
+
+/**
  * Moves `marker` from `route.from` to its box at rest. The edge that faces the
  * new item moves on the `lead` spring, and the edge behind it on the `trail`
  * spring, so the mark stretches across the gap and then fits the new item. The
@@ -246,16 +272,28 @@ function travelMark(marker: HTMLElement, { from, to, corners }: Route): () => vo
 
 	const progress = { lead: 0, trail: 0 }
 
+	// The longest that the mark gets along each axis while it travels.
+	const longest = {
+		x: k.pace.stretch * Math.max(from.width, to.width),
+		y: k.pace.stretch * Math.max(from.height, to.height),
+	}
+
 	function write() {
 		const { lead, trail } = progress
 
-		const left = mixNumber(from.left, to.left, dx < 0 ? lead : trail)
+		const [left, right] = edges(
+			mixNumber(from.left, to.left, dx < 0 ? lead : trail),
+			mixNumber(from.left + from.width, to.left + to.width, dx > 0 ? lead : trail),
+			dx,
+			longest.x,
+		)
 
-		const right = mixNumber(from.left + from.width, to.left + to.width, dx > 0 ? lead : trail)
-
-		const top = mixNumber(from.top, to.top, dy < 0 ? lead : trail)
-
-		const bottom = mixNumber(from.top + from.height, to.top + to.height, dy > 0 ? lead : trail)
+		const [top, bottom] = edges(
+			mixNumber(from.top, to.top, dy < 0 ? lead : trail),
+			mixNumber(from.top + from.height, to.top + to.height, dy > 0 ? lead : trail),
+			dy,
+			longest.y,
+		)
 
 		const width = Math.max(right - left, 0)
 
@@ -309,7 +347,7 @@ function travelMark(marker: HTMLElement, { from, to, corners }: Route): () => vo
 
 	function run(key: keyof typeof progress): AnimationPlaybackControls {
 		return animate(0, 1, {
-			...k.travel[key],
+			...paced(k.travel[key], span),
 			restDelta,
 			onUpdate: (value) => {
 				progress[key] = value
