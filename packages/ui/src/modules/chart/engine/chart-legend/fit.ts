@@ -13,11 +13,11 @@
  * switchboard, so the count is exact and every switch stays reachable.
  */
 
-/** One measured legend entry: its wrapped row (0-based) and its far edge in the container's content box. @internal */
+/** One packed legend entry: its row (0-based) and its far edge in the content box of the row ({@link packLegendRow}). @internal */
 export type LegendEntryRect = {
 	/** The row the entry wraps onto, `0` the first. */
 	row: number
-	/** The far edge of the entry, in px from the inline start of the content box: its right edge, or its left edge in RTL. */
+	/** The far edge of the entry, in px from the inline start of the content box. */
 	right: number
 }
 
@@ -33,7 +33,7 @@ export type LegendEntryRect = {
 export const OVERFLOW_CHIP_RESERVE = 48
 
 /**
- * How many of the measured `rects` show before the `+N` chip, given a `maxRows`
+ * How many of the packed `rects` show before the `+N` chip, given a `maxRows`
  * cap. Everything fits (no chip) when no entry wrapped past the cap; the full
  * count returns. Otherwise the cut is the entries within the cap. It is trimmed
  * back while the last one sits on the final capped row with no room for the chip
@@ -41,7 +41,7 @@ export const OVERFLOW_CHIP_RESERVE = 48
  * spilling to a new one. Entries wrap in order, so the first `n` rects are exactly the first
  * `n` entries: the return is a prefix length.
  *
- * @param rects - Each entry's wrapped row and far edge, in DOM (wrap) order.
+ * @param rects - Each entry's packed row and far edge, in DOM (wrap) order.
  * @param maxRows - The tier's row cap; `0` shows nothing (the legend is gone).
  * @param containerWidth - The wrap's content-box width, the far edge the chip
  * must fit inside.

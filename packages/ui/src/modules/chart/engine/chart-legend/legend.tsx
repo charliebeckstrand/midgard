@@ -30,7 +30,7 @@ import type { Orientation } from '../../../../types/orientation'
 import { observeResizeBeforePaint } from '../../../../utilities/observe-resize-before-paint'
 import { chartMessages } from '../chart-messages'
 import { ChartSwatch, type ChartSwatchKey } from '../chart-pattern-defs'
-import { type ChartTextStyle, tableTextFit } from '../chart-text-width'
+import { type ChartTextStyle, tableTextAdvance } from '../chart-text-width'
 import { CHART_LEGEND_ROW_HEIGHT } from '../chart-tier'
 import { useChartActions, useChartLegendWidth } from '../context'
 import {
@@ -103,26 +103,34 @@ const LEGEND_LABEL_STYLE: ChartTextStyle = {
 const ENTRY_CHROME = { rect: 26, line: 28 } as const
 
 /**
+ * The most series switches that the server cuts before the measure. The
+ * ranges of the cut start at the sum of each run of switches, so their cost
+ * grows with the cube of the count. A longer legend clips to its rows, with no
+ * cut, until the first fit. @internal
+ */
+const SERVER_CUT_MAX_ENTRIES = 64
+
+/**
  * The width of each series switch of a stacked legend, from the table of text
  * widths, so the server can cut the row before the measure. The layout of the
  * browser rounds a width to 1/64 px, so the width of a name does too.
  *
  * @returns The widths, or `null` when the table does not hold a character of a
- * name, or an entry has a readout.
+ * name, an entry has a readout, or the legend has more than
+ * {@link SERVER_CUT_MAX_ENTRIES} switches.
  * @internal
  */
 function entryWidths(items: readonly ChartLegendItem[]): number[] | null {
+	if (items.length > SERVER_CUT_MAX_ENTRIES) return null
+
 	const widths: number[] = []
 
 	for (const item of items) {
-		const name =
-			item.detail === undefined
-				? tableTextFit(item.label, LEGEND_LABEL_STYLE, Number.POSITIVE_INFINITY)
-				: null
+		const name = item.detail === undefined ? tableTextAdvance(item.label, LEGEND_LABEL_STYLE) : null
 
 		if (name === null) return null
 
-		widths.push(ENTRY_CHROME[item.swatch] + Math.round(name.width * 64) / 64)
+		widths.push(ENTRY_CHROME[item.swatch] + Math.round(name * 64) / 64)
 	}
 
 	return widths
@@ -335,11 +343,13 @@ function columnFit(ghost: HTMLElement): LegendColumns {
  * The width of the layout box of `el`, in px, with its fraction, and before a
  * transform. `offsetWidth` rounds to whole px, and `getBoundingClientRect`
  * reads the transform of an ancestor, such as the scale of a dialog that opens.
+ * The computed width keeps six digits, so it rounds to the 1/64 px of the
+ * layout again. Below 10000 px, that gives the width of the layout exactly.
  *
  * @internal
  */
 function layoutWidth(el: HTMLElement): number {
-	return Number.parseFloat(getComputedStyle(el).width) || 0
+	return Math.round((Number.parseFloat(getComputedStyle(el).width) || 0) * 64) / 64
 }
 
 /**
@@ -379,8 +389,9 @@ function sameLayout(a: LegendLayout, b: LegendLayout): boolean {
  * How many of a stacked band's controls fit within `maxRows` rows, or how many
  * of a column's controls fit the height of its panel, before the rest collapse
  * into a `+N` chip. Measures an invisible ghost that always holds every control. The cut is therefore exact, and never flashes on resize
- * the way a measure-then-cut of the visible row would. It reads each control's
- * wrapped row and right edge, and packs them through {@link visibleLegendCount}.
+ * the way a measure-then-cut of the visible row would. It reads the width of
+ * each control, packs them as the row wraps them ({@link packLegendRow}), and
+ * cuts them through {@link visibleLegendCount}.
  * A column reads the height of a control and the height of its panel, and
  * fills one or more columns through {@link legendColumns}. A resize of the panel fits again,
  * because the plot beside it sets that height. Below `@sm`, CSS lays the
@@ -987,8 +998,7 @@ export function findReseatTarget(row: ParentNode | null): HTMLElement | undefine
  * a11y tree while it still lays out for measurement. A box of zero height clips
  * it, so it adds no scroll range below the chart. The row inside keeps its full
  * height, which the fit observes. It packs to the inline start
- * (`justify-start`), so the far edge of each control reads as the width
- * consumed on its row, which the fit math needs.
+ * (`justify-start`), as {@link packLegendRow} does.
  *
  * @internal
  */
