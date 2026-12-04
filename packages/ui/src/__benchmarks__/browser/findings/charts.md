@@ -75,7 +75,7 @@ Each entry names the change and the scenarios it moved; the levers are ordered a
    Scatter 10k update 67 → 60, past AG.
 
 6. **Sub-pixel path coordinates** ([`chart-coords.ts`](../../../modules/chart/engine/chart-coords.ts)).
-   Path `d` strings round to three decimals, a fraction of the full-float size; a structural cleanup that shrinks the DOM payload the large-N paths ship.
+   Path `d` strings round to three decimals (two when this lever was measured; three make a 10k line path 13% longer), a fraction of the full-float size; a structural cleanup that shrinks the DOM payload the large-N paths ship.
 
 7. **Lazy readout** ([`types.ts`](../../../modules/chart/engine/types.ts) `ChartReadoutSource`, every chart body).
    Building the readout formats every category × series cell through `Intl`: at 10,000 rows that outweighed drawing the marks, and it ran on the mount-critical render even after the table's render was deferred.

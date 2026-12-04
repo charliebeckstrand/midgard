@@ -495,7 +495,9 @@ function cssNumber(value: number, digits: number): string {
 /**
  * A {@link DrawingLength} in CSS: px, plus the shares of the width and the height
  * of the drawing box. The px rounds as each coordinate of the measured drawing
- * rounds ({@link round}), so the two drawings have one precision.
+ * rounds ({@link round}), so the two drawings have one precision. The shares
+ * add to the rounded px, so an edge can differ from the measured edge by that
+ * precision.
  *
  * The query container of the prepaint is the drawing box, and it gives its
  * size in whole px, as the measure reads it, through `--chart-drawing-width`

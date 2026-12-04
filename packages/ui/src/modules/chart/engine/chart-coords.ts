@@ -7,15 +7,17 @@
 import type { Vec } from './chart-orientation'
 
 /**
- * Rounds a frame ordinate to three decimals. Each writer of a coordinate in the
- * chart and the map reads this one rule, so no two writers can settle on
- * different precision.
+ * Rounds a frame ordinate to three decimals. Each writer of a mark coordinate
+ * in the chart and the map reads this one rule, so no two writers can settle on
+ * different precision. The map regions have a coarser rule of their own.
  *
- * The prepaint writes its px in CSS through this rule, so a measured edge and
- * the prepaint edge round alike. Chromium shades a curved edge in rows of a
- * quarter pixel. A measured edge that rounds more coarsely can go across a row
- * boundary that the prepaint edge does not, and change the shade of a row of
- * pixels.
+ * The prepaint writes the px of each length in CSS through this rule, so the
+ * prepaint and the measured drawing have one precision. Chromium shades a
+ * curved edge in rows of a quarter pixel. A measured edge that rounds more
+ * coarsely than the prepaint edge can go across a row boundary that the
+ * prepaint edge does not, and change the shade of a row of pixels. The CSS
+ * adds the shares of the box to the rounded px, so the two edges can still
+ * differ by the precision of this rule.
  *
  * @internal
  */
