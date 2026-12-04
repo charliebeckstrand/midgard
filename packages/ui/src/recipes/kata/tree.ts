@@ -103,7 +103,8 @@ export const k = defineKata(
 							text.muted,
 							...disabled.base,
 							rounded.lg,
-							focus.inset,
+							// The ring paints over the content, so the `Mark` of the row does not hide it.
+							focus.overlay,
 							'select-none',
 							...fg.open,
 							dan.text.body,
@@ -122,16 +123,8 @@ export const k = defineKata(
 							false: '',
 						},
 					},
-					/**
-					 * The `Mark` of the current row. It travels to the next current row of the
-					 * tree. It paints over the inset focus ring of its row, so it draws that
-					 * ring again.
-					 */
-					mark: [
-						'-z-1',
-						'group-focus-visible/tree-item:ring-2 ring-inset',
-						...mode('ring-blue-600', 'dark:ring-blue-500'),
-					],
+					/** The `Mark` of the current row. It travels to the next current row of the tree. */
+					mark: '-z-1',
 				},
 			},
 			chevron,
