@@ -26,9 +26,11 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //     skeleton file to the curated list.
 //   - Each source file under `structure`. The folder holds only static layout
 //     units, so it needs no list either.
-//   - STATIC_LAYOUT_FILES below is the list of the page layouts that
-//     docs/LAYOUTS.md declares static. Server modules of the apps render them,
-//     and the other layouts are client components, so the folder needs a list.
+//   - Each source file under the folders of STATIC_LAYOUT_FOLDERS below: the
+//     page layouts that docs/LAYOUTS.md declares static. Server modules of the
+//     apps render them, and the other layouts are client components, so the
+//     folder of the layouts needs a list. A client part of a static layout
+//     lives in `primitives/layout`, so a client file in such a folder fails.
 //
 // Two sets can reach the same file, such as a skeleton that imports a curated
 // leaf. The walk checks each file once.
@@ -112,18 +114,15 @@ const STATIC_COMPONENT_FILES = [
 	'tooltip/tooltip.tsx',
 ] as const
 
-// Curated layout paths are relative to `src/layouts`.
-const STATIC_LAYOUT_FILES = ['auth/auth.tsx', 'stacked/stacked.tsx'] as const
+// Static layout folders are relative to `src/layouts`.
+const STATIC_LAYOUT_FOLDERS = ['auth', 'stacked'] as const
 
 const componentsDir = join(srcDir, 'components')
 
 const layoutsDir = join(srcDir, 'layouts')
 
 /** Each curated static file, as a full path. */
-const curatedFiles = [
-	...STATIC_COMPONENT_FILES.map((file) => join(componentsDir, file)),
-	...STATIC_LAYOUT_FILES.map((file) => join(layoutsDir, file)),
-]
+const curatedFiles = STATIC_COMPONENT_FILES.map((file) => join(componentsDir, file))
 
 const structureDir = join(srcDir, 'structure')
 
@@ -138,6 +137,22 @@ function collectStructureFiles(): string[] {
 	walkSource(structureDir, (path) => {
 		if (isSourceFile(path)) files.push(path)
 	})
+
+	return files.sort()
+}
+
+/**
+ * Every source file under the folders of the static layouts. A new file in
+ * such a folder needs no entry, and a client file there fails.
+ */
+function collectLayoutFiles(): string[] {
+	const files: string[] = []
+
+	for (const folder of STATIC_LAYOUT_FOLDERS) {
+		walkSource(join(layoutsDir, folder), (path) => {
+			if (isSourceFile(path)) files.push(path)
+		})
+	}
 
 	return files.sort()
 }
@@ -218,9 +233,10 @@ function isClient(_file: string, source: string): boolean {
 
 /**
  * Each static file and each file that its runtime imports reach, up to a
- * client boundary, relative to `src`. The curated leaves and layouts, the
- * structure units, and the skeletons start the walk. A start file stays in the result even when
- * it is a client module, so its directive fails the check.
+ * client boundary, relative to `src`. The curated leaves, the files of the
+ * static layouts, the structure units, and the skeletons start the walk. A
+ * start file stays in the result even when it is a client module, so its
+ * directive fails the check.
  */
 function collectStaticGraph(): string[] {
 	// A stale curated entry would fail the read of the walk while Vitest collects
@@ -229,6 +245,7 @@ function collectStaticGraph(): string[] {
 	const entries = [
 		...curatedFiles.filter((file) => existsSync(file)),
 		...collectStructureFiles(),
+		...collectLayoutFiles(),
 		...collectSkeletonFiles(),
 	]
 

@@ -92,7 +92,7 @@ Client components keep `Polymorphic`, which resolves the `<UIProvider>`-register
 ### Gate and exceptions
 
 `static-component-boundary.test.ts` holds the contract.
-It starts from each listed source file (the list is in that test), each structure unit, and each skeleton.
+It starts from each listed source file (the list is in that test), each file of a static layout, each structure unit, and each skeleton.
 It walks their runtime imports, and stops at each `'use client'` file.
 Each file that it reaches must have no directive, no hook call, and no ambient import.
 Thus a transitive client pull fails the test, not only the `next build` of an app.

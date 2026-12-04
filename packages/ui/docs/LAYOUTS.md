@@ -2,7 +2,7 @@
 
 > **Quick-glance index of `ui/layouts`.**
 > Page-level scaffolds: full-page frames and app shells for a route.
-> `AuthLayout` and the `StackedLayout` family are static, apart from `StackedLayoutBody`; the others are client components ([`../REFERENCE.md`](../REFERENCE.md) §2).
+> `AuthLayout` and the `StackedLayout` family are static; the others are client components ([`../REFERENCE.md`](../REFERENCE.md) §2).
 
 ```ts
 import { AuthLayout, SidebarLayout, StackedLayout } from 'ui/layouts'
@@ -23,13 +23,13 @@ Static frame for sign-in, registration, and other single-card pages.
 
 ## `StackedLayout`: vertical page scaffold
 
-Static scaffold, apart from its client body: a min-height-collapsing column with fixed-height ends around a flexing, scrolling body.
+Static scaffold: a min-height-collapsing column with fixed-height ends around a flexing, scrolling body.
 
 | Export | Summary |
 |---|---|
 | `StackedLayout` | Vertically stacked page scaffold: the body flexes between fixed-height header and footer slots (`data-slot="stacked-layout"`). |
 | `StackedLayoutHeader` | Fixed-height header slot (`data-slot="header"`). |
-| `StackedLayoutBody` | Flexible, vertically scrolling main slot between header and footer (`data-slot="body"`). It is a client part. |
+| `StackedLayoutBody` | Flexible, vertically scrolling main slot between header and footer (`data-slot="body"`). Its scroll box is the client part `LayoutScroller`. |
 | `StackedLayoutFooter` | Fixed-height footer slot (`data-slot="footer"`). |
 
 ## `DashboardLayout`: stacked content with a filter rail
