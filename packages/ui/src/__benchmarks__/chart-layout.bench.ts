@@ -38,7 +38,7 @@ const FRAME: LayoutFrame = {
 	width: WIDTH,
 	height: HEIGHT,
 	axes: true,
-	policy: { tickTarget: 5, bandAxis: 'thinned' },
+	policy: { tickTarget: 5, bandAxis: 'thinned', height: HEIGHT },
 }
 
 /** A layout input over `count` categories of `seriesCount` series. */

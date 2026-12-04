@@ -283,7 +283,9 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * parent of auto height, leaves the preferred height. Thus a chart in a box that narrows also gets shorter.
 	 * A taller cell of a grid or a flex row does not stretch the chart.
 	 * To fill more room, size the chart itself, such as with `flex-1` in a flex
-	 * column of definite height. The drawing then fills that room. This applies to
+	 * column of definite height. The drawing then fills that room, and keeps the
+	 * value ticks of the preferred height, so the ticks do not change at the
+	 * measure. This applies to
 	 * a ratio with no legend, a legend above or below, or a `beside` panel.
 	 * In a column of auto height, the ratio still gives the height. Use
 	 * a ratio, not `false`, for a chart in a box of fixed height, such as a

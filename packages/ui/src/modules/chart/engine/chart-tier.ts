@@ -53,6 +53,12 @@ export type ChartBandAxisMode = 'thinned' | 'off'
 export type ChartPolicy = {
 	/** The resolved tier: the readable summary, and the `data-tier` styling hook. */
 	tier: ChartTier
+	/**
+	 * The plot height, in px, that the decisions of the policy read: the height
+	 * that the sizing gives the width, or the height of a parent that caps the
+	 * box. A vertical value axis reads its ticks from it ({@link tickHeight}).
+	 */
+	height: number
 	/** Whether the band axis thins its labels or stands down. */
 	bandAxis: ChartBandAxisMode
 	/**
@@ -159,6 +165,22 @@ export function valueTickTarget(
 	while (target > MIN_TICK_TARGET && gap(target) < MIN_TICK_GAP) target--
 
 	return target
+}
+
+/**
+ * The height, in px, of the box that the ticks of a vertical value axis read:
+ * the drawn `height`, but no more than the height of the policy. A parent can
+ * grow a box past the height that its sizing gives the width, such as a
+ * `flex-1` chart in a taller column. That box keeps the ticks of the height of
+ * its policy, as it keeps each other decision of the policy. The server knows
+ * that height and not the grown one, so the prepaint and the measured drawing
+ * take the same ticks. A box that a parent caps reads the capped height, so
+ * its ticks keep {@link MIN_TICK_GAP}.
+ *
+ * @internal
+ */
+export function tickHeight(height: number, policy: Pick<ChartPolicy, 'height'>): number {
+	return Math.min(height, policy.height)
 }
 
 /**
@@ -294,6 +316,7 @@ export function chartPolicy(
 	if (sparkFrame(width, natural, fill)) {
 		return {
 			tier: 'spark',
+			height,
 			bandAxis: 'off',
 			tickTarget: 0,
 			compactFormat: true,
@@ -305,6 +328,7 @@ export function chartPolicy(
 
 	return {
 		tier: getTier(width, height),
+		height,
 		bandAxis: getBandAxis(height, orientation),
 		tickTarget: Math.max(MIN_TICK_TARGET, Math.min(Math.floor(height / TICK_SPACING), TICK_TARGET)),
 		compactFormat: width < COMPACT_WIDTH,

@@ -72,3 +72,21 @@ describe('scatterScene', () => {
 		}
 	})
 })
+
+describe('scatterDrawing in a grown frame', () => {
+	it('keeps the y ticks of the height of the policy', () => {
+		const ticksAt = (width: number, height: number) =>
+			drawingAt(width, height).yTicks.map((tick) => tick.label)
+
+		for (const width of [180, 200, 240]) {
+			const ticks = ticksAt(width, heightAt(width))
+
+			// A parent that grows the box, such as a `flex-1` chart in a taller
+			// column, gives the excess to the plot and not to the ticks. The server
+			// draws the ticks of the ratio box, so the measured drawing keeps them.
+			for (let height = Math.ceil(heightAt(width)); height <= heightAt(width) * 2; height += 4) {
+				expect(ticksAt(width, height)).toEqual(ticks)
+			}
+		}
+	})
+})

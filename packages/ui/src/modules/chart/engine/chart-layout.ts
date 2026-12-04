@@ -37,7 +37,7 @@ import {
 } from './chart-scale'
 import { categoryStops } from './chart-snap'
 import { estimateTextWrap, type TextWidth } from './chart-text-width'
-import { type ChartBandAxisMode, type ChartPolicy, valueTickTarget } from './chart-tier'
+import { type ChartBandAxisMode, type ChartPolicy, tickHeight, valueTickTarget } from './chart-tier'
 import { timeTicks } from './chart-time'
 
 /**
@@ -336,12 +336,13 @@ export type LayoutFrame = {
 	/**
 	 * The policy of the frame. A value axis across the plot (horizontal) and a
 	 * time axis aim for its `tickTarget`. A vertical value axis aims for the gap
-	 * on its own length instead ({@link valueTickTarget}), and reads `0` as
+	 * on its own length instead ({@link valueTickTarget}), in a frame no taller
+	 * than the `height` of the policy ({@link tickHeight}), and reads `0` as
 	 * spark. Its `bandAxis` thins the category labels, or drops the band row
 	 * (`'off'`) in a short frame and gives its height to the plot. The value
 	 * gutter keeps a floor pad there for its zero label.
 	 */
-	policy: Pick<ChartPolicy, 'tickTarget' | 'bandAxis'>
+	policy: Pick<ChartPolicy, 'tickTarget' | 'bandAxis' | 'height'>
 }
 
 /** The resolved inputs both {@link verticalLayout} and {@link horizontalLayout} read. @internal */
@@ -901,7 +902,8 @@ function wrappedBandTicks(wrapped: string[][], band: BandScale): ChartAxisTick[]
  * `flat`, the range over the band row, or the range over a standing row where
  * the row drops (`drawBand` is `false`). A dropped row gives its length to the
  * plot and not to the ticks. Thus the step changes in one direction as the box
- * shrinks.
+ * shrinks. A frame taller than the height of its policy gives its excess to
+ * the plot and not to the ticks ({@link tickHeight}).
  *
  * @internal
  */
@@ -910,12 +912,14 @@ function verticalTickTarget(
 	frame: LayoutFrame,
 	flat: [number, number],
 	drawBand: boolean,
-	top: number,
 ): number {
 	const { zeroBaseline, valueHeadroom } = input
 
-	const range: [number, number] =
-		drawBand || !frame.axes ? flat : [frame.height - X_AXIS_HEIGHT, top]
+	const floor = drawBand || !frame.axes ? flat[0] : frame.height - X_AXIS_HEIGHT
+
+	const excess = frame.height - tickHeight(frame.height, frame.policy)
+
+	const range: [number, number] = [floor - excess, flat[1]]
 
 	return valueTickTarget(range[0] - range[1], frame.policy.tickTarget, (target) =>
 		Math.min(
@@ -975,7 +979,7 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 
 	// A tilt or a wrap below keeps the target, so the ticks that sized the gutters
 	// stay the ticks that draw.
-	const tickTarget = verticalTickTarget(input, frame, flatRange, drawBand, top)
+	const tickTarget = verticalTickTarget(input, frame, flatRange, drawBand)
 
 	const flatAxes = buildValueAxes(input, flatRange, tickTarget)
 
