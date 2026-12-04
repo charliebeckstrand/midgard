@@ -94,6 +94,14 @@ export type StepperProps = Omit<
 	 */
 	mount?: Mount
 	/**
+	 * Whether the mark of the current step moves: it travels to the next
+	 * current step. Set `false` to paint it at its step with no motion. Under
+	 * reduced motion, it never moves.
+	 *
+	 * @defaultValue true
+	 */
+	animate?: boolean
+	/**
 	 * Classes for the flex `<ol>` of the steps, in an interactive and in a
 	 * display-only stepper. They merge over the classes of the list, so a class
 	 * such as `px-0` replaces the padding of the list.
@@ -142,6 +150,7 @@ export function Stepper({
 	linear = false,
 	orientation = 'vertical',
 	mount = 'active',
+	animate = true,
 	'aria-label': ariaLabelProp,
 	className,
 	style,
@@ -256,7 +265,7 @@ export function Stepper({
 
 	return (
 		<StepperContext value={contextValue}>
-			<MarkScope>
+			<MarkScope animate={animate}>
 				{panelsChildren.length === 0 ? (
 					row
 				) : (

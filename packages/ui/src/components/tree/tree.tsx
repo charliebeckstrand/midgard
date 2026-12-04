@@ -50,6 +50,16 @@ export type TreeProps = AccessibleName &
 		 * @defaultValue 'active'
 		 */
 		mount?: Mount
+		/**
+		 * Whether the tree moves: the mark of the current row travels to the
+		 * next current row, and a branch opens and closes with a height
+		 * transition and a turn of its chevron. Set `false` to paint each change
+		 * at once. Under reduced
+		 * motion, the tree never moves.
+		 *
+		 * @defaultValue true
+		 */
+		animate?: boolean
 		children: ReactNode
 	}
 
@@ -68,6 +78,7 @@ export function Tree({
 	size,
 	indent = true,
 	mount = 'active',
+	animate = true,
 	children,
 	className,
 	ref: consumerRef,
@@ -124,8 +135,8 @@ export function Tree({
 	)
 
 	const rootContextValue = useMemo(
-		() => ({ depth: 0, disabled: false, indent, mount }),
-		[indent, mount],
+		() => ({ depth: 0, disabled: false, indent, mount, animate }),
+		[indent, mount, animate],
 	)
 
 	return (
@@ -141,7 +152,7 @@ export function Tree({
 			>
 				{/* The mark of the current row travels to the next current row of the tree. An
 				    indented row starts further in, so the mark travels on both axes. */}
-				<MarkScope>{stampTreePositions(children)}</MarkScope>
+				<MarkScope animate={animate}>{stampTreePositions(children)}</MarkScope>
 			</Box>
 		</TreeContext>
 	)

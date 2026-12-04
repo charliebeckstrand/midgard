@@ -5819,6 +5819,10 @@
 		"defaultMessage": "Enter only",
 		"description": "Text of a demo in the docs as label, in modules/grid/editing/index.tsx."
 	},
+	"docs.demo.fd4a5f3db3b7": {
+		"defaultMessage": "Animate",
+		"description": "Text of a demo in the docs as label, in primitives/mark/index.tsx."
+	},
 	"docs.demo.fd8a59dbfcd5": {
 		"defaultMessage": "Message restored",
 		"description": "Text of a demo in the docs as title, in components/toast/with-action.tsx."
@@ -6553,7 +6557,7 @@
 	},
 	"docs.prop.animate": {
 		"defaultMessage": "Animate",
-		"description": "The label of a field of a playground in the docs. The field sets the prop animate of Collapse, IconButton, TabContents."
+		"description": "The label of a field of a playground in the docs. The field sets the prop animate of Calendar, Collapse, ColumnPicker, IconButton, NavList, Sidebar, Stepper, TabContents, Tree."
 	},
 	"docs.prop.animate.fade": {
 		"defaultMessage": "Fade",

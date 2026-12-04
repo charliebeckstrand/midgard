@@ -4,7 +4,16 @@ import { MarkScope } from '../../primitives/mark'
 import { k } from '../../recipes/kata/pagination'
 
 /** Props for {@link PaginationList}: native `<ol>` attributes. */
-export type PaginationListProps = ComponentProps<'ol'>
+export type PaginationListProps = ComponentProps<'ol'> & {
+	/**
+	 * Whether the mark of the current page moves: it travels to the next
+	 * current page, and dips on a press. Set `false` to paint it at its page
+	 * with no motion. Under reduced motion, it never moves.
+	 *
+	 * @defaultValue true
+	 */
+	animate?: boolean
+}
 
 /**
  * Ordered list of pagination items; scopes the `Mark` of the current page, so it travels between siblings.
@@ -13,9 +22,14 @@ export type PaginationListProps = ComponentProps<'ol'>
  * Below the `sm` width of the {@link Pagination} container, the list shows the current page and
  * the two items on each side of it. Below the `2xs` width, it shows only the current page.
  */
-export function PaginationList({ className, children, ...props }: PaginationListProps) {
+export function PaginationList({
+	animate = true,
+	className,
+	children,
+	...props
+}: PaginationListProps) {
 	return (
-		<MarkScope>
+		<MarkScope animate={animate}>
 			<ol data-slot="pagination-list" className={cn(k().list, className)} {...props}>
 				{children}
 			</ol>

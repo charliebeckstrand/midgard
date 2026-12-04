@@ -68,8 +68,11 @@ export type MountPresenceProps = {
  * Motion notifies a start for each target and a landing only for the target that
  * lands, because a target that a new one stops does not land. The panel thus
  * holds one move from its first start to the next landing.
+ *
+ * @param resting - Whether the panel is out of the tree or hidden. A panel at
+ * rest holds no move, also when its hold rests before the motion lands.
  */
-function useHeightMove() {
+function useHeightMove(resting: boolean) {
 	const host = useMotionHeightHost()
 
 	const end = useRef<(() => void) | null>(null)
@@ -84,6 +87,14 @@ function useHeightMove() {
 			end.current = null
 		}
 	}, [host])
+
+	useEffect(() => {
+		if (!resting) return
+
+		end.current?.()
+
+		end.current = null
+	}, [resting])
 
 	return {
 		start: () => {
@@ -119,7 +130,7 @@ export function MountPresence({
 	onAnimationComplete,
 	children,
 }: MountPresenceProps) {
-	const move = useHeightMove()
+	const move = useHeightMove(!hold.present || hold.hidden)
 
 	const landed: NonNullable<MountPresenceMotion['onAnimationComplete']> = (definition) => {
 		move.land()

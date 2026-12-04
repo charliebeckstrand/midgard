@@ -137,6 +137,14 @@ export type ColumnPickerProps<T> = AccessibleName &
 		 * back button. @defaultValue 176
 		 */
 		minColumnWidth?: number
+		/**
+		 * Whether the mark of the open row moves: it travels to the next row that
+		 * opens in its column. Set `false` to paint it at its row with no motion.
+		 * Under reduced motion, it never moves.
+		 *
+		 * @defaultValue true
+		 */
+		animate?: boolean
 	}
 
 /**
@@ -184,6 +192,7 @@ export type ColumnPickerShared<T> = Pick<
 	ColumnPickerProps<T>,
 	'getKey' | 'getLabel' | 'getState' | 'isDisabled' | 'renderMeta' | 'onToggle' | 'onToggleMany'
 > & {
+	animate: boolean
 	hasChildren: (node: T, level: number) => boolean
 	matches: (node: T, query: string) => boolean
 	rowHeight: number

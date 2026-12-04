@@ -14,6 +14,14 @@ export type NavListProps = ComponentProps<'ul'> & {
 	 * @defaultValue `'vertical'`, or `'horizontal'` inside a {@link NavBar}.
 	 */
 	orientation?: Orientation
+	/**
+	 * Whether the mark of the current item moves: it travels to the next
+	 * current item, and dips on a press. Set `false` to paint it at its item
+	 * with no motion. Under reduced motion, it never moves.
+	 *
+	 * @defaultValue `true`, or the `animate` of the enclosing {@link NavBar}.
+	 */
+	animate?: boolean
 }
 
 /**
@@ -22,10 +30,10 @@ export type NavListProps = ComponentProps<'ul'> & {
  * Tab-focusable (a link list, not a roving menubar) with the current one marked
  * `aria-current`.
  */
-export function NavList({ orientation, className, children, ...props }: NavListProps) {
-	const inNavBar = useNavBar()
+export function NavList({ orientation, animate, className, children, ...props }: NavListProps) {
+	const bar = useNavBar()
 
-	const resolvedOrientation = orientation ?? (inNavBar ? 'horizontal' : 'vertical')
+	const resolvedOrientation = orientation ?? (bar ? 'horizontal' : 'vertical')
 
 	// A `<ul>` of links inside the enclosing `<nav>` landmark. Each link is
 	// individually Tab-focusable with the current one marked
@@ -33,7 +41,7 @@ export function NavList({ orientation, className, children, ...props }: NavListP
 	// list element preserves count/position semantics; Tailwind preflight
 	// zeroes its default margin/padding/marker.
 	return (
-		<MarkScope>
+		<MarkScope animate={animate ?? bar?.animate ?? true}>
 			<ul
 				data-slot="nav-list"
 				data-orientation={resolvedOrientation}

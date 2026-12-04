@@ -13,7 +13,16 @@ import { ChatListContext } from './context'
  * `aria-label` (for example `"Conversations"`) or `aria-labelledby`. Put
  * {@link ChatListItem} rows in `children`.
  */
-export type ChatListProps = ComponentProps<'ul'>
+export type ChatListProps = ComponentProps<'ul'> & {
+	/**
+	 * Whether the mark of the current row moves: it travels to the next
+	 * current row. Set `false` to paint it at its row with no motion. Under
+	 * reduced motion, it never moves.
+	 *
+	 * @defaultValue true
+	 */
+	animate?: boolean
+}
 
 /**
  * Roving-tabindex container for a column of {@link ChatListItem} rows.
@@ -28,7 +37,13 @@ export type ChatListProps = ComponentProps<'ul'>
  * mark of the current row travels between the rows of the list, and not from
  * a mark outside the list.
  */
-export function ChatList({ className, onKeyDown, ref: consumerRef, ...props }: ChatListProps) {
+export function ChatList({
+	animate = true,
+	className,
+	onKeyDown,
+	ref: consumerRef,
+	...props
+}: ChatListProps) {
 	const ref = useRef<HTMLUListElement>(null)
 
 	// The roving model reads `ref`, so a consumer `ref` joins it.
@@ -47,7 +62,7 @@ export function ChatList({ className, onKeyDown, ref: consumerRef, ...props }: C
 	})
 
 	return (
-		<MarkScope>
+		<MarkScope animate={animate}>
 			<ChatListContext value={true}>
 				<ul
 					data-slot="chat-list"

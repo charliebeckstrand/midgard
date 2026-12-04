@@ -234,6 +234,14 @@ export type CalendarProps = Omit<
 	 * @defaultValue false
 	 */
 	multiselectable?: boolean
+	/**
+	 * Whether the mark of the selected day moves: it travels to the next
+	 * selected day. Set `false` to paint it at its day with no motion. Under
+	 * reduced motion, it never moves.
+	 *
+	 * @defaultValue true
+	 */
+	animate?: boolean
 	/** The imperative handle: the month steps, the picker, and the footer keys (`CalendarHandle`). */
 	ref?: Ref<CalendarHandle>
 	/**
@@ -354,6 +362,7 @@ export function Calendar({
 	footerRef,
 	listboxId,
 	multiselectable,
+	animate = true,
 	ref,
 	locale,
 	size,
@@ -586,6 +595,7 @@ export function Calendar({
 				labelledBy={field.labelledBy}
 				describedBy={field.describedBy}
 				multiselectable={multiselectable}
+				animate={animate}
 				disabled={resolvedDisabled}
 				readOnly={resolvedReadOnly}
 				validation={field.validation}
