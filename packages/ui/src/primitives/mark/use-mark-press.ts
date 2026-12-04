@@ -10,7 +10,7 @@ import { useMarkMotionReader } from './context'
  *
  * @returns A `ref` for the {@link Mark}, and `tapHandlers` (pointer down, up,
  * and leave) for the host. A press dips the mark to `0.99` scale and releases
- * it back to `1` on the trailing spring of the travel. A mark that travels
+ * it back to `1` on the spring of the travel (`k.travel`). A mark that travels
  * takes no dip, because the travel writes its transform. The mark dips only
  * with the `'default'` motion ({@link useMarkMotionReader}): not under reduced
  * motion, in a `MarkScope` with `animate` off, or with the Mark motion setting
@@ -30,7 +30,7 @@ export function useMarkPress() {
 
 			if (!marker || marker.dataset.traveling !== undefined || motion() !== 'default') return
 
-			animate(marker, { scale }, k.travel.trail)
+			animate(marker, { scale }, k.travel)
 		},
 		[animate, motion, scope],
 	)

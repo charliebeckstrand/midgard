@@ -135,7 +135,7 @@ describe('Mark travel (real Motion)', () => {
 		expect(samples.filter(({ transform }) => transform !== '').length).toBeGreaterThan(1)
 	})
 
-	it('leads with the edge that faces the new item, so the mark stretches across the gap', async () => {
+	it('stretches along the travel, and arrives at the size of the new item in the same motion', async () => {
 		renderUI(
 			<Segment defaultValue="day">
 				<SegmentControl aria-label="View">
@@ -152,11 +152,19 @@ describe('Mark travel (real Motion)', () => {
 
 		const samples = await sampleTravel(document.body, screen.getByRole('radio', { name: 'Month' }))
 
-		// In some frame, the mark spans more than either item: its leading edge has
-		// gone ahead while its trailing edge stays behind.
-		expect(Math.max(...samples.map(({ width }) => width))).toBeGreaterThan(
-			Math.max(from.width, to.width) + 4,
-		)
+		const fromCenter = from.left + from.width / 2
+
+		const toCenter = to.left + to.width / 2
+
+		// The stretch of each frame: the width over the blend of the two widths at
+		// the progress that the center gives.
+		const stretches = samples.map(({ left, right, width }) => {
+			const progress = ((left + right) / 2 - fromCenter) / (toCenter - fromCenter)
+
+			return width - (from.width + (to.width - from.width) * progress)
+		})
+
+		expect(Math.max(...stretches)).toBeGreaterThan(2)
 
 		// The mark ends on the new item.
 		const rest = samples.at(-1)
@@ -212,7 +220,7 @@ describe('Mark travel (real Motion)', () => {
 		expect(samples.length).toBeGreaterThan(0)
 
 		// A full round holds at half the short side: the mark stretches into a
-		// capsule, and a spring that overshoots can make it narrower than tall.
+		// capsule.
 		for (const { radius, width, height } of samples)
 			expect(radius).toBeCloseTo(Math.min(width, height) / 2, 0)
 	})
@@ -258,7 +266,7 @@ describe('Mark travel (real Motion)', () => {
 			{ deadline: budget(3000), during: async () => rerender(<Rows current={29} />) },
 		)
 
-		// Along the travel, the mark is at most a quarter longer than a row. The
+		// Along the travel, the mark is at most `k.pace.stretch` times a row. The
 		// second travel starts from a stretched box, and does not stretch more.
 		expect(Math.max(...heights)).toBeLessThanOrEqual(40 * k.pace.stretch + 0.5)
 	})

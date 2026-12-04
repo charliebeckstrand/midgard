@@ -54,6 +54,16 @@
  *                 colors a lift draws a 4 px outline, twice the width of a
  *                 focus outline.
  *
+ * Each shape whose ring sits on the element that paints it, or on a box
+ * around that element, also sets `--focus-offset` on that painter while the
+ * ring shows: the offset of the ring, as the `outline-offset` of a 2 px ring.
+ * The focus ring that travels on a change of the keyboard focus
+ * (`primitives/mark/mark-focus.ts`) reads it to find the painter and the box
+ * of its ring. While that ring travels to a painter, the painter has
+ * `data-focus-arriving`, and its own ring is clear, so one ring shows at each
+ * moment. A shape with no offset, such as `virtual`, moves no DOM focus, so
+ * its ring does not travel.
+ *
  * Focus is blue-600 on light and blue-500 on dark. A part that paints its
  * own focus, such as the resize grip (`grip.ts`) and the range thumb
  * (`ring.thumb`), uses the same pair. Blue-600 on dark is below 3:1 against a
@@ -70,6 +80,7 @@ import { forced } from './forced'
 const inner = [
 	'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2',
 	...mode('focus-visible:outline-blue-600', 'dark:focus-visible:outline-blue-500'),
+	'focus-visible:[--focus-offset:-2px] focus-visible:data-focus-arriving:outline-transparent',
 ]
 
 /**
@@ -92,6 +103,7 @@ export const focus = {
 		// accent color.
 		'focus-visible:outline-2 focus-visible:outline-offset-2',
 		...mode('focus-visible:outline-blue-600', 'dark:focus-visible:outline-blue-500'),
+		'focus-visible:[--focus-offset:2px] focus-visible:data-focus-arriving:outline-transparent',
 	],
 	// `outline-solid` evicts `inset`'s ungated `outline-none` in
 	// tailwind-merge (same outline-style group) when both land on one
@@ -109,6 +121,7 @@ export const focus = {
 		'outline-none',
 		'focus-visible:ring-2 ring-inset',
 		...mode('focus-visible:ring-blue-600', 'dark:focus-visible:ring-blue-500'),
+		'focus-visible:[--focus-offset:-2px] focus-visible:data-focus-arriving:ring-transparent',
 		// The variants keep the fallback out of the tailwind-merge group of `outline-none`.
 		...forced.ring.inset,
 	],
@@ -124,18 +137,22 @@ export const focus = {
 		'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-inset',
 		'focus-visible:after:ring-2',
 		...mode('focus-visible:after:ring-blue-600', 'dark:focus-visible:after:ring-blue-500'),
+		'focus-visible:[--focus-offset:-2px] focus-visible:data-focus-arriving:after:ring-transparent',
 		'forced-colors:focus-visible:after:outline-solid forced-colors:focus-visible:after:outline-2',
 		'forced-colors:focus-visible:after:-outline-offset-2 forced-colors:focus-visible:after:outline-[Highlight]',
 	],
 	outline: [
 		'has-focus-visible:outline-2 has-focus-visible:outline-offset-2',
 		...mode('has-focus-visible:outline-blue-600', 'dark:has-focus-visible:outline-blue-500'),
+		'has-focus-visible:[--focus-offset:2px] has-focus-visible:data-focus-arriving:outline-transparent',
 		/** Swaps to a 2 px border inside `[data-scroll-region]` ancestors, where `overflow-y-auto` clips an outset outline. */
 		'[[data-scroll-region]_&]:has-focus-visible:outline-none [[data-scroll-region]_&]:has-focus-visible:border-2',
 		...mode(
 			'[[data-scroll-region]_&]:has-focus-visible:border-blue-600',
 			'dark:[[data-scroll-region]_&]:has-focus-visible:border-blue-500',
 		),
+		'[[data-scroll-region]_&]:has-focus-visible:[--focus-offset:-2px]',
+		'[[data-scroll-region]_&]:has-focus-visible:data-focus-arriving:border-transparent',
 	],
 	indicator: mode('focus-visible:after:bg-blue-600', 'dark:focus-visible:after:bg-blue-500'),
 	/**
@@ -180,6 +197,7 @@ export const focus = {
 			...mode('has-[>:focus-visible]:ring-blue-600', 'dark:has-[>:focus-visible]:ring-blue-500'),
 			'forced-colors:has-[>:focus-visible]:outline-solid forced-colors:has-[>:focus-visible]:outline-2',
 			'forced-colors:has-[>:focus-visible]:-outline-offset-2 forced-colors:has-[>:focus-visible]:outline-[Highlight]',
+			'has-[>:focus-visible]:[--focus-offset:-2px] has-[>:focus-visible]:data-focus-arriving:ring-transparent',
 		],
 		/**
 		 * The same ring on a surface inside the `group` row, such as the active
@@ -194,6 +212,8 @@ export const focus = {
 			),
 			'forced-colors:group-has-[>:focus-visible]:outline-solid forced-colors:group-has-[>:focus-visible]:outline-2',
 			'forced-colors:group-has-[>:focus-visible]:-outline-offset-2 forced-colors:group-has-[>:focus-visible]:outline-[Highlight]',
+			// The row paints the ring that travels, so the surface clears its ring with the ring of the row.
+			'group-has-[>:focus-visible]:group-data-focus-arriving:ring-transparent',
 		],
 		/** A section whose heading holds the control that has the focus: the item of Accordion. */
 		heading: [
@@ -204,8 +224,18 @@ export const focus = {
 			),
 			'forced-colors:has-[>:is(h1,h2,h3,h4,h5,h6)>:focus-visible]:outline-solid forced-colors:has-[>:is(h1,h2,h3,h4,h5,h6)>:focus-visible]:outline-2',
 			'forced-colors:has-[>:is(h1,h2,h3,h4,h5,h6)>:focus-visible]:-outline-offset-2 forced-colors:has-[>:is(h1,h2,h3,h4,h5,h6)>:focus-visible]:outline-[Highlight]',
+			'has-[>:is(h1,h2,h3,h4,h5,h6)>:focus-visible]:[--focus-offset:-2px]',
+			'has-[>:is(h1,h2,h3,h4,h5,h6)>:focus-visible]:data-focus-arriving:ring-transparent',
 		],
 	},
+	/**
+	 * The ring that travels from the ring of the element that had the keyboard
+	 * focus to the ring of the element that has it. It is a box of its own, so
+	 * its stroke is a border of the width and the color of each ring here. It
+	 * shows only while it travels, and forced colors stop the travel, so it
+	 * needs no fallback.
+	 */
+	travel: ['box-border border-2 border-solid', ...mode('border-blue-600', 'dark:border-blue-500')],
 	lifted: {
 		/**
 		 * The raise itself, for whichever box is picked up. The `!` beats the inline
@@ -225,9 +255,11 @@ export const focus = {
 		 */
 		ring: [
 			'focus-visible:ring-violet-600',
+			// The blue ring that travels does not travel to a violet ring.
+			'focus-visible:[--focus-offset:initial]',
 			'forced-colors:focus-visible:outline-4 forced-colors:focus-visible:-outline-offset-4',
 		],
 		/** Violet accent for a lifted host whose indicator is an outset outline. */
-		outline: 'focus-visible:outline-violet-600',
+		outline: ['focus-visible:outline-violet-600', 'focus-visible:[--focus-offset:initial]'],
 	},
 } as const

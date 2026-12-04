@@ -3,7 +3,7 @@
 
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages.ts'
 import type { MessageDescriptor } from '../../primitives/intl/types.ts'
-import type { MarkMotion } from '../../primitives/mark/mark-travel.ts'
+import type { MarkMotion } from '../../primitives/mark/mark-springs.ts'
 
 const modeMessages = defineMessages({
 	light: {
