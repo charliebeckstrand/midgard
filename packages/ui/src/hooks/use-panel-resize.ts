@@ -136,6 +136,11 @@ type Grab = {
 	/** Where the pointer went down along the axis, and the size it went down on. */
 	at: number
 	size: number
+	/**
+	 * The committed size before the press, or `null` while the panel sat at its
+	 * variant's size. A gesture that changes no size goes back to it.
+	 */
+	before?: number | null
 	/** The bounds, held for the gesture: neither can move without an event that ends it. */
 	floor: number
 	ceiling: number
@@ -471,18 +476,48 @@ export function usePanelResize({
 		return grab
 	}
 
+	/**
+	 * Puts the panel back in the state that it had before the press. A press
+	 * commits the size of the panel, so a press that changes no size, such as a
+	 * click, would otherwise hold the panel at that size in pixels. A panel at
+	 * its variant's size then stops following its variant, as when the screen
+	 * resizes.
+	 */
+	function restore(grab: Grab) {
+		const before = grab.before ?? null
+
+		if (before !== null) {
+			commit(resize(grab, before), grab)
+
+			return
+		}
+
+		// The gesture wrote the size to the panel. The variant's size applies again
+		// only when that write goes.
+		panel?.style.removeProperty(axis)
+
+		setSize(null)
+
+		setAtCeiling(false)
+	}
+
 	function release(event: globalThis.PointerEvent) {
 		const grab = finish(event)
 
-		if (grab !== null) commit(draw(grab, getCoordinate(event)), grab)
+		if (grab === null) return
+
+		const next = draw(grab, getCoordinate(event))
+
+		if (next === grab.size) restore(grab)
+		else commit(next, grab)
 	}
 
 	// A canceled pointer does not tell where it stopped: Chromium gives 0, 0. The
-	// panel goes back to the size that it had at the press.
+	// panel goes back to the state that it had before the press.
 	function cancel(event: globalThis.PointerEvent) {
 		const grab = finish(event)
 
-		if (grab !== null) commit(resize(grab, grab.size), grab)
+		if (grab !== null) restore(grab)
 	}
 
 	function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
@@ -503,6 +538,7 @@ export function usePanelResize({
 			pointer: event.pointerId,
 			at: getCoordinate(event),
 			size: measured,
+			before: size,
 			floor: getFloor(panel, measured),
 			ceiling: getCeiling(panel, viewport),
 			viewport,
