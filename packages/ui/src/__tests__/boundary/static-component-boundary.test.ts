@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import { runtimeFiles } from '../helpers/import-graph'
+import { resolveSource } from '../helpers/source-imports'
 import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // Static leaves are the library's server-renderable surface: no 'use client'
@@ -87,7 +88,6 @@ const STATIC_COMPONENT_FILES = [
 	'segment/segment-control.tsx',
 	'segment/segment-item.tsx',
 	'select/select.tsx',
-	'sheet/slots.tsx',
 	'sidebar/sidebar-divider.tsx',
 	'sidebar/sidebar-label.tsx',
 	'sidebar/sidebar-section.tsx',
@@ -115,7 +115,7 @@ const STATIC_COMPONENT_FILES = [
 ] as const
 
 // Static layout folders are relative to `src/layouts`.
-const STATIC_LAYOUT_FOLDERS = ['auth', 'stacked'] as const
+const STATIC_LAYOUT_FOLDERS = ['auth', 'dashboard', 'stacked'] as const
 
 const componentsDir = join(srcDir, 'components')
 
@@ -213,6 +213,65 @@ function staticBreaches(content: string): string[] {
 	return reasons
 }
 
+// A named import clause with values, such as `import { A, type B } from './c'`.
+// A clause of types only (`import type`) has no value to check.
+const VALUE_IMPORT = /^import\s+(?!type[\s{])\{([^}]*)\}\s+from\s+['"]([^'"]+)['"]/gm
+
+/**
+ * Each local name that `content` imports as a value from a client module. On a
+ * server, such a name is a reference to the client module, not its value.
+ */
+function clientValueNames(file: string, content: string): string[] {
+	const names: string[] = []
+
+	for (const [, clause = '', specifier = ''] of content.matchAll(VALUE_IMPORT)) {
+		if (!specifier.startsWith('.')) continue
+
+		const target = resolveSource(file, specifier)
+
+		if (target === undefined || !isClient(target, readFileSync(target, 'utf8'))) continue
+
+		for (const part of clause.split(',')) {
+			const spec = part.trim()
+
+			if (spec === '' || spec.startsWith('type ')) continue
+
+			names.push(spec.split(/\s+as\s+/).pop() as string)
+		}
+	}
+
+	return names
+}
+
+/** `content` with no comments and no import statements, so only the uses of a name remain. */
+function codeOnly(content: string): string {
+	return content
+		.replace(/\/\*[\s\S]*?\*\//g, '')
+		.replace(/^\s*\/\/.*$/gm, '')
+		.replace(/^import[\s\S]*?from\s+['"][^'"]+['"]/gm, '')
+}
+
+// The uses of a client name that keep it a reference: a JSX element, a type
+// query, and an alias that names it again, as `export const A = B` does. The
+// test reads the code up to one character after the name.
+const REFERENCE_USE = /(?:<\/?|typeof\s+)\w+\W$|=\s*\w+\s$/
+
+/**
+ * Each name that a static file imports from a client module and uses as a value,
+ * not as a JSX element, a type, or an alias. A server module can render a client component, but a
+ * call of a client function or a read of a client constant fails on the server:
+ * the call throws, and the constant is a reference, not its value.
+ */
+function clientValueUses(file: string, content: string): string[] {
+	const code = codeOnly(content)
+
+	return clientValueNames(file, content).filter((name) =>
+		[...code.matchAll(new RegExp(`(?<![\\w$.])${name}(?![\\w$])`, 'g'))].some(
+			(match) => !REFERENCE_USE.test(code.slice(0, match.index + name.length + 1)),
+		),
+	)
+}
+
 /** Every `*-skeleton.{ts,tsx}` under `components/` and `modules/`. */
 function collectSkeletonFiles(): string[] {
 	const files: string[] = []
@@ -254,7 +313,15 @@ function collectStaticGraph(): string[] {
 
 describe('static component boundary', () => {
 	it.for(collectStaticGraph())('%s stays server-renderable', (file) => {
-		const breaches = staticBreaches(readFileSync(join(srcDir, file), 'utf8'))
+		const path = join(srcDir, file)
+
+		const content = readFileSync(path, 'utf8')
+
+		const breaches = staticBreaches(content)
+
+		for (const name of clientValueUses(path, content)) {
+			breaches.push(`uses ${name} of a client module as a value, not as an element`)
+		}
 
 		expect(breaches, `${file}: ${breaches.join(', ')}`).toEqual([])
 	})

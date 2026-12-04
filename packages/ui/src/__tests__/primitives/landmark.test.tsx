@@ -8,8 +8,10 @@ import {
 	StackedLayout,
 	StackedLayoutBody,
 } from '../../layouts'
+import { intlMessages } from '../../primitives/intl/intl-messages'
 import { useLandmark } from '../../primitives/landmark/context'
 import { Landmark } from '../../primitives/landmark/landmark'
+import { LocaleProvider } from '../../providers/locale'
 import { allBySlot, renderUI, screen } from '../helpers'
 
 /** The tag names of the elements with `slot`, in document order. */
@@ -116,5 +118,24 @@ describe('Landmark', () => {
 		)
 
 		expect(screen.getAllByRole('region', { name: 'Navigation bar' })).toHaveLength(1)
+	})
+	it('takes its name from a message, in the language of the reader', () => {
+		renderUI(
+			<LocaleProvider locale="es-ES" catalogs={{ es: { 'ui.common.filters': 'Filtros' } }}>
+				<Landmark as="aside" label={intlMessages.filters} />
+			</LocaleProvider>,
+		)
+
+		expect(screen.getByRole('complementary', { name: 'Filtros' })).toBeInTheDocument()
+	})
+
+	it('is an aside with its name at each level', () => {
+		renderUI(
+			<Landmark as="main">
+				<Landmark as="aside" label={intlMessages.filters} />
+			</Landmark>,
+		)
+
+		expect(screen.getByRole('complementary', { name: 'Filters' })).toBeInTheDocument()
 	})
 })

@@ -58,6 +58,7 @@ Import them from `utilities/responsive`.
 | `mapResponsive` | Maps each value of a responsive prop through a function, and keeps the breakpoint of each. |
 | `resolveVariant` | The classes of a responsive variant axis of a recipe, with the prefix of each breakpoint. |
 | `Breakpoint`, `MinBreakpoint`, `Responsive`, `SizeClass`, `SizeClassMap`, `Adaptive` *(types)* | The shapes of the values above. |
+| `OFFCANVAS_LAYOUT`, `OffcanvasLayout` | The default `layout` of an offcanvas panel, which `SidebarLayout` and `DashboardLayout` take, and its values (`utilities/offcanvas-layout`). |
 
 ## Color & accessibility
 

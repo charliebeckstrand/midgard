@@ -2,7 +2,7 @@
 
 import { type ReactNode, use } from 'react'
 import { createContext } from '../../core/create-context'
-import type { OffcanvasLayout } from '../../hooks/use-offcanvas'
+import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import type { Responsive } from '../../utilities/responsive'
 import type { StickyBars } from './use-sticky-bars'
 
