@@ -87,8 +87,10 @@ export type TreeItemProps = Omit<ComponentProps<'div'>, 'prefix' | 'defaultCheck
 	 */
 	onCheckedChange?: (checked: boolean) => void
 	/**
-	 * Slot before the icon, for content such as a status dot. It must hold no
-	 * interactive control: a treeitem is one control, so a nested control is a
+	 * Slot before the icon, for content such as a status dot. A leaf has no
+	 * chevron, so on a leaf the prefix takes the chevron column, and the icon
+	 * stays in line with the icons of the other rows. On a branch, it follows
+	 * the chevron. It must hold no interactive control: a treeitem is one control, so a nested control is a
 	 * second Tab stop that AT reads as part of the row. A click here activates
 	 * the row. Its text is not in the name of the row.
 	 */

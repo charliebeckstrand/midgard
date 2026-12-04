@@ -62,6 +62,13 @@ const mark = ['stroke-white', 'forced-colors:stroke-[HighlightText]', dan.size.c
  */
 const chevron = [nest.mark, flex.row, 'justify-center', ...turn]
 
+/**
+ * The `affix` of the prefix of a leaf. A leaf does not use its chevron column,
+ * so the prefix goes there. The column is at least the width of the mark, so a
+ * prefix wider than the mark moves the icon and does not cover it.
+ */
+const lead = [flex.row, 'flex-none', 'min-w-(--nest-mark)', 'justify-center']
+
 export const k = defineKata(
 	{
 		base: [
@@ -125,7 +132,12 @@ export const k = defineKata(
 				},
 			},
 			/** Prefix/suffix slot wrappers flanking the label. The slots hold no control. */
-			affix: [flex.row, 'flex-none'],
+			affix: {
+				base: [flex.row, 'flex-none'],
+				slots: {
+					lead,
+				},
+			},
 			label: 'flex-1 truncate text-start',
 			// A group has no clip of its own: its motion clips it only while its height
 			// moves. The group is a block formatting context, so the margin of its
