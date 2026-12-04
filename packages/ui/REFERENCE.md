@@ -157,7 +157,8 @@ Document the new public exports and add the component to [`docs/COMPONENTS.md`](
 | Typecheck | root | `turbo run check-types` |
 | Lint | root | `biome check --error-on-warnings .` |
 | The pre-push gate: Biome, typecheck, the tests that the branch changes, the workspace tests, and Knip | root | `pnpm check` |
-| Tests for the change you edit | `packages/ui` | `pnpm test:related <file>` / `pnpm test:changed` |
+| The tests of the unit that you edit ([CLAUDE.md](../../CLAUDE.md) §3.4) | `packages/ui` | `pnpm test <path>` |
+| Each test that a file reaches, or that the changes of the branch reach. `pnpm check` runs `test:changed` | `packages/ui` | `pnpm test:related <file>` / `pnpm test:changed` |
 | Layout, computed style, or color ([CONVENTIONS.md](../../CONVENTIONS.md) §10.5) | `packages/ui` | `pnpm test:browser` |
 | Geometry: layout boxes and pure calculations on coordinates, boxes, and shapes ([CONVENTIONS.md](../../CONVENTIONS.md) §10.5) | `packages/ui` | `pnpm test:geometry` |
 | Code under the React Compiler ([CONVENTIONS.md](../../CONVENTIONS.md) §10.7) | `packages/ui` | `pnpm test:compiler` |
