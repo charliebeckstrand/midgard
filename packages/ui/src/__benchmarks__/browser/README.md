@@ -12,12 +12,9 @@ The suite therefore runs through Vitest browser mode, on the Playwright Chromium
 Chromium launches with its frame-rate limit off, because several benches settle frames inside the timed region.
 A vsync'd browser would quantize those samples to ~16ms.
 
-**That flag does not take effect in the headless container this suite runs in, and the scenarios that settle frames are quantized anyway.**
-Measured directly: a bare `await frame()` costs 17.4 ms and two cost 35.1 ms, exactly twice, while twenty pointer dispatches cost 0.044 ms.
-Each row whose timed region awaits a frame therefore reads the frame rather than the work.
-Most of the hover sweeps are such rows, and the ui line sweep at 16.6 ms sits on one frame period.
-Read those rows as unresolved until the harness stops settling inside the sample.
-The mount and update rows are unaffected: the chart and map rows commit under `flushSync` and await no frame, and the grid rows settle on a paint probe.
+**That flag does not take effect in the headless container this suite runs in, so a row whose timed region awaits a frame reads the frame, not the work.**
+Most of the hover sweeps are such rows, so read them as unresolved, and [`findings/charts.md`](findings/charts.md) gives the measure.
+The mount and update rows await no frame: the chart and map rows commit under `flushSync`, and the grid rows settle on a paint probe.
 
 React runs in **production** mode ([`vitest.bench.browser.config.ts`](../../../vitest.bench.browser.config.ts) forces `NODE_ENV=production`).
 The modules ship the production build, so a dev-React number would score the diagnostics of the modules rather than their shipped speed.
@@ -26,10 +23,7 @@ The gap is real, because dev React runs several times the work per render.
 The utility CSS is **flat**, as a build ships it (`servedTailwind` in [`vitest.browser.config.ts`](../../../vitest.browser.config.ts)).
 `@tailwindcss/vite` lowers the native nesting of the CSS in `build` only, and Vitest serves the CSS.
 A nested `**:data-[slot=…]` rule restyles each element that carries `data-slot` much more slowly than its flat form, and each grid cell carries one.
-A restyle of 1,000 plain grid cells took 46ms with the nested CSS and 17.5ms with the flat CSS.
-Suite numbers from before 2026-09-25 carry the nested cost.
-On the resize bench, the median of three interleaved pairs moved the 3,000-row frozen resize from 606.2 to 541.3ms (−14%, −5%, −11%), and the 3,000-row resize with truncation from 234.2 to 195.2ms (mixed pairs).
-The 1,000-row resizes stayed within noise.
+Suite numbers from before 2026-09-25 carry the nested cost, and [`findings/grids.md`](findings/grids.md) gives the measure.
 
 ## Reading and driving improvements
 
@@ -43,8 +37,11 @@ pnpm bench:browser --reporter=default --reporter=json --outputFile.json=bench-ba
 pnpm bench:browser
 ```
 
-A change for speed lands only when an A/B of the whole page moves past the noise.
-Run the two builds in turns on one machine.
+A change for speed lands only when it moves a row past the noise, and moves no other row of the scenarios that it reaches past the noise in the other direction.
+Run the two builds in interleaved pairs on one machine: the base, then the change, for three pairs or more.
+The unit is the mean ms of a row in one run.
+A row moves past the noise when each pair moves in the same direction, and the median of the pair changes is 5% or more.
+A row that fails either test stays within the noise.
 Vitest has no `--compare` flag since version 5, so compare the two runs row by row.
 The JSON report gives the rows of each scenario in the `benchmarks` field of its test.
 

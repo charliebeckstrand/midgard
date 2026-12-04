@@ -18,45 +18,14 @@ See [`src/recipes/README.md`](../src/recipes/README.md).
 
 ## Kiso: families
 
-One folder or file for each family; the header of each family gives its keys.
-Full tables in [`src/recipes/kiso/README.md`](../src/recipes/kiso/README.md).
-
-| Family | Concern |
-|---|---|
-| `dan` 段 | Density ramps: each stepped `density-*` class that writes a value for each step, nested under the unit that reads it (`space.box.bottom`). |
-| `iro` 色 | The color tokens of the kata: the chromatic `palette` and its `extended` and `hover` forms, the intent text, the `match` wash, and the `on.wash` rung. |
-| `ji` 字 | Typography: the fixed size scale. |
-| `narabi` 並び | Sibling arrangement: field adjacency, icon slot, flex, `fit`, `offcanvas`, `nest`, and the `touch` gaps and pitch. |
-| `omote` 面 | Surface fills and chromes (popover, glass, panel), the `checkerboard` pattern, the `rail` of a scroll container, and the hidden `scrollbar`. |
-| `hannou` 反応 | Interaction feedback: `disabled`, `busy`, `fg`, `cursor`, `grab`, `press`, `active`, `turn`, and the `tint` washes. |
-| `sen` 線 | Borders, rings, dividers, focus indicators, the resize grip, and forced-colors safety nets. |
-| `shaku` 尺 | Dimension scales per surface (`icon`, `panel`, `mark`). |
-| `ugoki` 動き | Motion: tempo primitives, the spring vocabulary, the data-viz mark family, CSS transitions, and Framer Motion enter/exit configs. |
-| `kasane` 重ね | The signature 4-layer chrome stack, its `softLayers` form for a soft control, and the `rounded` scale. |
-| `kokkaku` 骨格 | The skeleton form of each unit: the dimensions of its placeholders, with no chrome, variant, or color. |
-| `zu` 図 | Data-viz substrate: the categorical series `palette`, the `ink`, the readout `touch` posture, and the `meter` and `marker` shades. |
-| `sou` 層 | App-level stacking order: the ordered rung ladder (`overlay` / `float` / `lens` / `toast`) every portaled surface lands on. |
-| `tsunagi` 繋ぎ | Group-join class fragments, keyed on the DOM position of each child of the group. |
+Kiso holds one folder or file for each token family, and the header of each family gives its keys.
+[`src/recipes/kiso/README.md`](../src/recipes/kiso/README.md) lists each family and its concern.
 
 ## Kumi: groups
 
 A group holds slots, axes, and defaults in the shape of a unit.
 A unit kata that `extends` a group merges its own over them.
-Full contract in [`src/recipes/kumi/README.md`](../src/recipes/kumi/README.md).
-
-| Group | Units |
-|---|---|
-| `control` | The `multiline`, `input`, and `trigger` groups |
-| `multiline` (extends `control`) | `textarea`, `wysiwyg` |
-| `input` (extends `control`) | `input`, the `input` unit of `file-upload`. NumberInput renders an `Input`, so it gets the group through it. |
-| `trigger` (extends `control`) | The `list` and `picker` groups |
-| `list` (extends `trigger`) | `listbox`, `combobox`, `chat-prompt` |
-| `picker` (extends `trigger`) | `date-picker`, `color-picker` |
-| `check` | `checkbox`, `radio` |
-| `slider` | `slider`, `slider-range` |
-| `panel` | `dialog`, `drawer`, `sheet`, `panel` |
-| `item` | `option`, the `item` units of `menu` and `command-palette` |
-| `nav` | The `item` units of `nav` and `sidebar` |
+[`src/recipes/kumi/README.md`](../src/recipes/kumi/README.md) lists each group and its units.
 
 ## Kata: shape
 

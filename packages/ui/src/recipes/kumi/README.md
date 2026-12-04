@@ -70,7 +70,7 @@ A unit cannot remove a class of its group, so the shared structure stays shared.
   The layer has a Japanese name, and each group and each key under it has an English name.
   A kiso family has a Japanese name ([`../kiso/README.md`](../kiso/README.md)).
 - **No component parts in kiso.**
-  A fragment that builds a part of a component, such as a frame, an affix, or a row, lives in its group, not in kiso.
+  [`../README.md`](../README.md#5-simplicity) §5 rule 3 gives the home of a fragment that builds a part of a component.
 
 ---
 

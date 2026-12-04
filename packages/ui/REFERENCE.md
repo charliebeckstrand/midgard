@@ -129,8 +129,8 @@ When the folder name is plural, the singular stem prefixes its sub-files (`tabs/
 A namespace directory that ships only a family of parts has no `<name>.tsx` main; its barrel re-exports the parts directly (`progress`, `resizable`, `status`).
 `component-filename-boundary.test.ts` pins both shapes, the bare-file allowlist, and the filename-matches-export rule.
 
-Enforced by boundary tests (`packages/ui/src/__tests__/boundary/`).
-Add a page under `src/docs/pages/components/<name>/` and a test that renders via `renderUI()` and asserts on `data-slot`.
+Add a page under `src/docs/pages/components/<name>/`.
+Add a test under `src/__tests__/components/` that renders through `renderUI()` and asserts on `data-slot`.
 `page-coverage-boundary.test.ts` fails a component, a structure unit, a module, or a provider with no page.
 The smoke test (`page-smoke.tsx`) renders each page and each tab.
 It fails on a throw, a console error or warning, or an axe violation.
@@ -151,55 +151,56 @@ Document the new public exports and add the component to [`docs/COMPONENTS.md`](
 
 ## 4. Commands
 
-| Goal | Where | Command |
-|---|---|---|
-| Build | root | `turbo run build` |
-| Typecheck | root | `turbo run check-types` |
-| Lint | root | `biome check --error-on-warnings .` |
-| The pre-push gate: Biome, typecheck, the tests that the branch changes, the workspace tests, and Knip | root | `pnpm check` |
-| The tests of the unit that you edit ([CLAUDE.md](../../CLAUDE.md) §3.4) | `packages/ui` | `pnpm test <path>` |
-| Each test that a file reaches, or that the changes of the branch reach. `pnpm check` runs `test:changed` | `packages/ui` | `pnpm test:related <file>` / `pnpm test:changed` |
-| The tests that read the source by path (`boundary`). `pnpm check` runs `test:boundary` | `packages/ui` | `pnpm test:boundary` |
-| Layout, computed style, or color ([CONVENTIONS.md](../../CONVENTIONS.md) §10.5) | `packages/ui` | `pnpm test:browser` |
-| Geometry: layout boxes and pure calculations on coordinates, boxes, and shapes ([CONVENTIONS.md](../../CONVENTIONS.md) §10.5) | `packages/ui` | `pnpm test:geometry` |
-| Code under the React Compiler ([CONVENTIONS.md](../../CONVENTIONS.md) §10.7) | `packages/ui` | `pnpm test:compiler` |
-| The CI workflows | `packages/ui` | `pnpm test:workspace` |
-| The accessibility tests in `src/__tests__/a11y` | `packages/ui` | `pnpm test:a11y` |
-| Coverage of the jsdom suite and of the browser suite, as one report in `coverage/` | `packages/ui` | `pnpm test:coverage` |
-| Benchmarks | `packages/ui` | `pnpm bench` / `pnpm bench:browser` |
-| The font files and `src/fonts/fonts.css`, after a change to a source font in `fonts/` or to `scripts/fonts/build.ts` (`fonts-boundary.test.ts` fails when they do not agree) | `packages/ui` | `pnpm fonts` |
-| The English catalogs of ui and of the docs app, after a change to a message. `intl-catalog-boundary.test.ts` fails when the catalog of ui is stale | `packages/ui` | `pnpm intl` |
-| Load time of the docs app | `packages/ui` | `pnpm docs:bench` |
-| Screenshots of pages of the docs app, and a pixel compare of two sets, for the browser check of a UI change ([`attest`](../../.claude/skills/attest/SKILL.md) skill) | `packages/ui` | `pnpm docs:shoot` / `pnpm docs:compare` |
-| Dev (docs site) | `packages/ui` | `pnpm dev` |
-| Debug a page of the docs. Eruda shows a console in the page on a phone. The console shows each script call that scrolls or moves the focus, and each change of the viewport heights. Each example lists the calls of its callbacks under the demo (Actions). A Controlled example shows its Actions with no flag too. A link in the docs keeps the flag. A load with no flag has no tools | the docs site | Open the page with `?debug` |
+This table gives each script of `ui`.
+Run a script in `packages/ui` as `pnpm <script>`, or at the root as `pnpm -F ui <script>`.
+The root commands, such as the build of each package and `pnpm check`, are in the root [README.md](../../README.md) §2.
 
-`test:changed` also runs the React Compiler skip gate on the modules that the branch changes.
-`pnpm check` runs the whole `boundary` project as the `test:boundary` task.
-`pnpm check` runs a task when the branch changes a file in the `inputs` of that task.
-It also runs each task that depends on such a task, as the type check of an app depends on `ui`.
-The `affectedUsingTaskInputs` flag of the root `turbo.json` sets this rule for `turbo --affected`.
-Thus a change to a workflow alone runs `test:workspace`, because its `inputs` hold the workflows.
-Of the tasks of the gate, only `test:boundary` of `ui` and `test:workspace` of `shared` read Markdown.
-The `inputs` of each other task, and of each `build`, leave out the Markdown files.
-Thus a change to Markdown alone runs only those two tasks, and the Turbo cache of Biome and Knip stays valid.
-`pnpm check` runs Biome and Knip on the whole repository.
-Turbo caches each task of the gate, so a second run with no edit replays the results, as when you push after `pnpm check`.
-`pnpm check` shows the logs of a task only when the task fails.
-Thus a pass shows only the summary of each Turbo run, and a warning of Biome shows only in a failed run.
-Turbo gives `AI_AGENT` and `CLAUDECODE` to each task, so Vitest finds an agent and shows only the tests that fail.
-The root `vitest.shared.mts` reads the same variables.
-For an agent, it removes the markup and the colors from a failed query of Testing Library in a node or jsdom suite.
-The error then gives the role and the name of each element.
-Turbo has no remote cache.
-The hash of `test:changed` holds the merge base with `origin/main`, because the tests that Vitest selects follow the diff from that commit.
-The hash also holds each `package.json` and each Vite or Vitest config of the workspace.
-A change to one of them makes Vitest select each test.
-Vitest also selects each test of a config when a file that the config imports changes.
-Thus the root configs, `vitest.config.ts` and `vitest.compiler.config.ts`, import only the test harness.
-The docs plugin loads in `vitest.docs.config.ts`, the config of the `docs` project.
-Each Vitest cache key in `ci.yml` hashes exactly the files that its config imports.
-`vitest-config-boundary.test.ts` holds both rules.
+| Goal | Command |
+|---|---|
+| The tests of the unit that you edit ([CLAUDE.md](../../CLAUDE.md) §3.4) | `pnpm test <path>` |
+| The jsdom and node projects: `unit`, `docs`, `pure`, `boundary`, `integration`, and `geometry` | `pnpm test` |
+| The same projects, in watch mode | `pnpm test:watch` |
+| The gate tasks of `ui`. `test:changed` runs the tests that the branch reaches and the React Compiler skip gate, and `test:boundary` runs the `boundary` project. `pnpm check` runs them, so do not run them yourself ([CLAUDE.md](../../CLAUDE.md) §3.4) | `pnpm test:changed` / `pnpm test:boundary` |
+| Each test that one file reaches. Do not run it yourself ([CLAUDE.md](../../CLAUDE.md) §3.4) | `pnpm test:related <file>` |
+| The tests that read the CI workflows | `pnpm test:workspace` |
+| Layout, computed style, or color, in Chromium ([CONVENTIONS.md](../../CONVENTIONS.md) §10.5) | `pnpm test:browser` |
+| Geometry: layout boxes, and pure calculations on coordinates, boxes, and shapes, in Node and in Chromium, with the coarse-pointer tests ([CONVENTIONS.md](../../CONVENTIONS.md) §10.5) | `pnpm test:geometry` |
+| A coarse pointer, in Chromium with a touch screen | `pnpm test:coarse` |
+| Forced colors, in Chromium with the light and the dark forced palette | `pnpm test:forced` |
+| Reduced motion, in Chromium with a page that asks for it | `pnpm test:reduced-motion` |
+| Density in Firefox and WebKit. Playwright must have both browsers | `ALL_ENGINES=1 pnpm test:browser --project density-firefox --project density-webkit` |
+| A press that opens an overlay, in Firefox and WebKit | `ALL_ENGINES=1 pnpm test:browser --project press-firefox --project press-webkit` |
+| Wysiwyg in WebKit | `ALL_ENGINES=1 pnpm test:browser --project wysiwyg-webkit --project wysiwyg-floating-ui-webkit --project wysiwyg-floating-motion-webkit` |
+| The suite of the docs build (`src/__tests__/docs-build/`). It reads the output of `docs:build`, so run the build first | `pnpm test:docs-build` |
+| Code under the React Compiler ([CONVENTIONS.md](../../CONVENTIONS.md) §10.7) | `pnpm test:compiler` |
+| The accessibility tests in `src/__tests__/a11y` | `pnpm test:a11y` |
+| Coverage of the jsdom suite and of the browser suite, as one report in `coverage/` | `pnpm test:coverage` |
+| Merge the coverage reports of the shards into one Cobertura report | `pnpm coverage:merge` |
+| Benchmarks | `pnpm bench` / `pnpm bench:browser` |
+| Benchmarks, one sample each, to check that they run. CI runs them | `pnpm bench:smoke` / `pnpm bench:browser:smoke` |
+| The type check of `ui` and of the examples of the docs pages (`src/docs/tsconfig.json`). `pnpm check` runs it | `pnpm check-types` |
+| The docs app, in dev mode | `pnpm dev` |
+| The build of the docs app, which prerenders each page. A check of the first paint or of hydration runs on the build | `pnpm docs:build` |
+| Serve the docs build, as production does | `pnpm docs:preview` |
+| The server of the docs build as one JavaScript file, for the image of `Dockerfile.docs` | `pnpm docs:build-server` |
+| Load time of the docs app | `pnpm docs:bench` |
+| Compare the computed style of two docs builds | `pnpm docs:parity` |
+| Screenshots of pages of the docs app, and a pixel compare of two sets, for the browser check of a UI change ([`attest`](../../.claude/skills/attest/SKILL.md) skill) | `pnpm docs:shoot` / `pnpm docs:compare` |
+| The font files and `src/fonts/fonts.css`, after a change to a source font in `fonts/` or to `scripts/fonts/build.ts`. `fonts-boundary.test.ts` fails when they do not agree | `pnpm fonts` |
+| The English catalogs of ui and of the docs app, after a change to a message. `intl-catalog-boundary.test.ts` fails when the catalog of ui is stale | `pnpm intl` |
+| The comments of the source that break the sentence cap ([STE.md](../../STE.md) rule 6) | `pnpm ste:report` |
+
+To debug a page of the docs, open it with `?debug`.
+Eruda then shows a console in the page on a phone.
+The console shows each script call that scrolls or moves the focus, and each change of the viewport heights.
+Each example lists the calls of its callbacks under the demo (Actions), and a Controlled example shows its Actions with no flag too.
+A link in the docs keeps the flag, and a load with no flag has no tools.
+
+`pnpm check` runs Biome and Knip on the whole repository, then the type check, `test:changed`, `test:boundary`, and `test:workspace` of each package that the branch reaches.
+It runs a task when the branch changes a file in the `inputs` of that task or of a task that it depends on (`turbo --affected`).
+The `affectedUsingTaskInputs` flag of the root `turbo.json` sets this rule.
+Turbo caches each task on the machine, with no remote cache, so a second run with no edit replays the results.
+A task shows its logs only when it fails.
 
 [`scripts/README.md`](scripts/README.md) gives the scripts of `ui` and the rule that keeps them runnable.
 [`.github/workflows/README.md`](../../.github/workflows/README.md) gives each CI job, what a merge requires, and the behaviors of GitHub Actions that surprise.

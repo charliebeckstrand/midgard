@@ -38,9 +38,9 @@ A global pnpm 12 avoids the delegation and the failure.
 | [`apps/picks`](apps/picks/README.md) | Next.js picks of the NFL winners, week by week (App Router, Turbopack). |
 | [`apps/elections`](apps/elections/README.md) | Next.js election results by state, district, and county, from civicAPI (App Router, Turbopack). |
 | [`apps/numbers`](apps/numbers/README.md) | Next.js number game: put 20 random numbers in ascending order (App Router, Turbopack). |
-| [`packages/ui`](packages/ui/README.md) | Design system: components, primitives, hooks, providers, recipes. |
-| [`packages/auth`](packages/auth/README.md) | Auth library: config, proxy, user. |
-| [`packages/shared`](packages/shared/README.md) | Shared auth UI and the global stylesheet. |
+| [`packages/ui`](packages/ui/README.md) | Design system: components, modules, primitives, hooks, providers, and recipes, with its docs site. |
+| [`packages/auth`](packages/auth/README.md) | Gateway access on the server: the typed `bifrost` client, the session reads, the Next config with the gateway rewrites, and the session proxy. |
+| [`packages/shared`](packages/shared/README.md) | Cross-app auth UI, the error and 404 pages, the types of the Mimir API, the global stylesheet, and the server of the app images. |
 
 ## 4. Stack
 
@@ -64,7 +64,8 @@ The design system has its own hub, [`packages/ui/REFERENCE.md`](packages/ui/REFE
 Each app except elections gets auth and API responses from the bifrost gateway.
 The elections app is public, so it has no gateway, no `withAuth`, and no proxy.
 Sign-in is optional in the numbers app, so its proxy gates no route.
-[`withAuth`](packages/auth/README.md) rewrites the same-origin `/auth/*` and `/api/*` paths to the gateway, and the typed `bifrost` client fetches from it.
+[`withAuth`](packages/auth/README.md) rewrites the same-origin `/auth/*` paths to the gateway, and the `/api/*` paths with `gatewayApi: true`.
+The typed `bifrost` client fetches from the gateway.
 The types come from the OpenAPI spec that the gateway commits (`pnpm --filter auth openapi`).
 [`packages/auth/src/env.ts`](packages/auth/src/env.ts) reads the origin from `BIFROST_URL`, and no other file reads it.
 
