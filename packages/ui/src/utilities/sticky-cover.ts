@@ -1,7 +1,7 @@
 import { clamp } from './clamp'
 
 /**
- * The attribute on a bar that sticks to the top of its scroller. `useStickyBars`
+ * The attribute on a bar that sticks to the top of its scroller. `useLayoutBars`
  * writes it on each bar of a layout that sticks at the current width.
  * @internal
  */

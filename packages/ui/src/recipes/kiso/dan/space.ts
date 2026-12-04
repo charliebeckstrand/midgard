@@ -218,15 +218,22 @@ export const space = {
 		x: 'density-px-[2,4,6,8,10]',
 		/** The bottom padding of the sidebar layout regions. */
 		bottom: 'density-pb-[2,4,6,8,10]',
+		/**
+		 * The top padding of the sidebar layout header, as a custom property
+		 * (`--ui-sidebar-header-top`). The content of the layout writes it, as
+		 * the layout knows its own placement and the header does not. The header
+		 * reads it, so a header at any depth takes the padding of the nearest
+		 * layout.
+		 */
 		top: {
-			/** The top padding of the sidebar layout header while the layout is inline. */
-			inline: 'density-pt-[2,4,6,8,10]',
+			/** The top padding of the header while the layout is inline. */
+			inline: 'density-set-[2,4,6,8,10]/[--ui-sidebar-header-top]',
 			/**
-			 * No top padding, for the sidebar layout header while the layout is a
-			 * drawer, as the navbar is above it. It is in the layer of `inline`, so
-			 * a breakpoint can switch the two.
+			 * No top padding, for the header while the layout is a drawer, as the
+			 * navbar is above it. It is in the layer of `inline`, so a breakpoint
+			 * can switch the two.
 			 */
-			none: 'density-pt-[0,0,0,0,0]',
+			none: 'density-set-[0,0,0,0,0]/[--ui-sidebar-header-top]',
 		},
 		/**
 		 * The top padding of the sidebar layout content while it holds no header,

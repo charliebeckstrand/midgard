@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import { runtimeFiles } from '../helpers/import-graph'
@@ -27,11 +27,12 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //     skeleton file to the curated list.
 //   - Each source file under `structure`. The folder holds only static layout
 //     units, so it needs no list either.
-//   - Each source file under the folders of STATIC_LAYOUT_FOLDERS below: the
-//     page layouts that docs/LAYOUTS.md declares static. Server modules of the
-//     apps render them, and the other layouts are client components, so the
-//     folder of the layouts needs a list. A client part of a static layout
-//     lives in `primitives/layout`, so a client file in such a folder fails.
+//   - Each source file under `layouts`, except the client scope of a layout
+//     (LAYOUT_SCOPE_FILES below). Each layout is a static frame that server
+//     modules of the apps render. A client part that two layouts share lives
+//     in `primitives/layout`. The state of one layout, and each client part
+//     that reads it, lives in the scope files of its folder. So any other
+//     client file under `layouts` fails.
 //
 // Two sets can reach the same file, such as a skeleton that imports a curated
 // leaf. The walk checks each file once.
@@ -114,8 +115,9 @@ const STATIC_COMPONENT_FILES = [
 	'tooltip/tooltip.tsx',
 ] as const
 
-// Static layout folders are relative to `src/layouts`.
-const STATIC_LAYOUT_FOLDERS = ['auth', 'dashboard', 'stacked'] as const
+// The file names of the client scope of a layout: its context, and its scope
+// provider with the client parts that read it.
+const LAYOUT_SCOPE_FILES = new Set(['context.ts', 'scope.tsx'])
 
 const componentsDir = join(srcDir, 'components')
 
@@ -142,17 +144,15 @@ function collectStructureFiles(): string[] {
 }
 
 /**
- * Every source file under the folders of the static layouts. A new file in
- * such a folder needs no entry, and a client file there fails.
+ * Every source file under `layouts`, minus the scope files of each layout. A
+ * new file needs no entry, and a client file that is not a scope file fails.
  */
 function collectLayoutFiles(): string[] {
 	const files: string[] = []
 
-	for (const folder of STATIC_LAYOUT_FOLDERS) {
-		walkSource(join(layoutsDir, folder), (path) => {
-			if (isSourceFile(path)) files.push(path)
-		})
-	}
+	walkSource(layoutsDir, (path) => {
+		if (isSourceFile(path) && !LAYOUT_SCOPE_FILES.has(basename(path))) files.push(path)
+	})
 
 	return files.sort()
 }

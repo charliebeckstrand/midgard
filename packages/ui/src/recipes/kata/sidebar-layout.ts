@@ -138,11 +138,37 @@ const content = [
 	space.shell.bottom,
 ]
 
-// The padding follows the nearest density scope. A header with `stickyHeader`
-// sticks in the inline layout only. In the drawer layout, the navbar
-// is above the scroller, and the header scrolls with the content. The header takes these classes
-// itself from its own layout, so a header in a nested layout does not stick.
-const header = [flex.row, 'shrink-0', space.shell.bottom]
+// The padding follows the nearest density scope. The header is a static slot,
+// so it does not know the placement of its layout. The content of the layout
+// writes the values that change with the placement and with `stickyHeader` as
+// custom properties (`content`), and the header reads them. A custom property
+// comes from the nearest ancestor that writes it, so a header in a wrapper
+// takes the values of its layout, and a header in a nested layout takes the
+// values of the nested layout. Outside a layout, no property is set, and each
+// property that reads one takes its initial value.
+const header = [
+	flex.row,
+	'shrink-0',
+	space.shell.bottom,
+	'pt-(--ui-sidebar-header-top)',
+	'[position:var(--ui-sidebar-header-position)] top-0',
+	'z-(--ui-sidebar-header-z)',
+	'bg-(--ui-sidebar-header-fill)',
+]
+
+// The header of a layout with `stickyHeader` takes the fill of the content,
+// over the content that scrolls under it. It sticks in the inline layout only.
+// In the drawer layout, the navbar is above the scroller, and the header
+// scrolls with the content. A layout with no `stickyHeader` writes each value
+// too, so a header in it does not take the values of an outer layout.
+const stuckHeader = {
+	true: ['[--ui-sidebar-header-z:20]', '[--ui-sidebar-header-fill:var(--surface-fill)]'],
+	false: [
+		'[--ui-sidebar-header-position:static]',
+		'[--ui-sidebar-header-z:auto]',
+		'[--ui-sidebar-header-fill:transparent]',
+	],
+}
 
 // The body grows into the free height of the content region, so the footer
 // sits at the bottom of a short page. It scrolls with the content.
@@ -166,8 +192,6 @@ const skip = [
 // the inline values, are the `layout` axis of the part. Each value of a table
 // writes the same properties on the same selectors (CONVENTIONS §5.9). A part
 // that only shows in one layout takes a table of `narabi.offcanvas`.
-const top = { drawer: space.shell.top.none, inline: space.shell.top.inline } as const
-
 export const k = defineKata({
 	base: layout,
 	responsive: { layout: { drawer: 'flex-col bg-white', inline: 'flex-row bg-zinc-100' } },
@@ -203,28 +227,28 @@ export const k = defineKata({
 					drawer: [
 						omote.content.flat,
 						space.shell.headless.none,
+						space.shell.top.none,
 						'my-0 me-0 sidebar-offcanvas:ms-0',
 					],
 					inline: [
 						omote.content.card,
 						space.shell.headless.inline,
+						space.shell.top.inline,
 						'my-2 me-2 sidebar-offcanvas:ms-2',
 					],
 				},
 			},
+			stickyHeader: stuckHeader,
+			compound: [
+				{ stickyHeader: true, layout: 'drawer', class: '[--ui-sidebar-header-position:static]' },
+				{ stickyHeader: true, layout: 'inline', class: '[--ui-sidebar-header-position:sticky]' },
+			],
 			slots: {
 				wrapper,
 			},
 		},
 		header: {
 			base: header,
-			responsive: { layout: top },
-			/** A header with `stickyHeader` takes the fill of the content, over the content that scrolls under it. */
-			stickyHeader: { true: ['top-0 z-20', 'bg-(--surface-fill)'], false: '' },
-			compound: [
-				{ stickyHeader: true, layout: 'drawer', class: 'static' },
-				{ stickyHeader: true, layout: 'inline', class: 'sticky' },
-			],
 			slots: {
 				/** The actions in the header, which show in the inline layout only. */
 				actions: { base: actions, responsive: { layout: offcanvas.inline.flex } },
