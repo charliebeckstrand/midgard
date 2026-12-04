@@ -3,6 +3,7 @@ import { PdfViewer, type PdfViewerHighlight } from '../../../components/pdf-view
 import { contrastRatio, WCAG_NON_TEXT } from '../../../utilities/contrast'
 import { allBySlot, bySlot, noop, renderUI, setupUser, waitFor, within } from '../../helpers'
 import { eachAuthorScheme } from '../helpers/forced-colors'
+import { whitePage } from '../helpers/pdf-viewer'
 
 /**
  * The marks over the page of a PdfViewer under forced colors: the highlighted regions and the
@@ -12,25 +13,6 @@ import { eachAuthorScheme } from '../helpers/forced-colors'
  * keep an edge with 3:1 against the page, and no fill or border over the ink that it marks. The selected
  * region and the current match must keep a heavier edge than the other marks.
  */
-
-/** The white page of the viewer, as an image that forced colors do not change. */
-function whitePage(): string {
-	const canvas = document.createElement('canvas')
-
-	canvas.width = 612
-
-	canvas.height = 792
-
-	const context = canvas.getContext('2d')
-
-	if (!context) throw new Error('expected a 2D context')
-
-	context.fillStyle = '#ffffff'
-
-	context.fillRect(0, 0, canvas.width, canvas.height)
-
-	return canvas.toDataURL('image/png')
-}
 
 const PAPER = 'rgb(255, 255, 255)'
 

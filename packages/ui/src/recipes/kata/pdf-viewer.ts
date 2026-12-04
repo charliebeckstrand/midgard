@@ -65,16 +65,33 @@ const activeFill = {
 }
 
 /**
- * The wash of the current search match: the doubled rung of a match. A match takes
- * {@link activeFill}, twice the rung of a region, because it has no edge and the wash alone has
- * to show it on the ink.
+ * The wash of a search match. A match is text that the reader looks for, so its wash must keep
+ * the ink under it legible: gray body ink of 7:1 on the paper keeps 4.5:1 under it in each
+ * color, over bare paper. The 30% rung of a selected region misses that limit in red, so each
+ * match takes the 25% rung in each color. A match over a highlighted region adds its wash to the
+ * wash of the region, so the ink there has less contrast.
  */
-const currentMatchFill = {
-	zinc: 'bg-zinc-500/60',
-	red: 'bg-red-500/60',
-	amber: 'bg-amber-500/60',
-	green: 'bg-green-500/60',
-	blue: 'bg-blue-500/60',
+const matchFill = {
+	zinc: 'bg-zinc-500/25',
+	red: 'bg-red-500/25',
+	amber: 'bg-amber-500/25',
+	green: 'bg-green-500/25',
+	blue: 'bg-blue-500/25',
+}
+
+/**
+ * The bar under the current search match: a 2 px bar in the 700 rung of the match color,
+ * directly under its box.
+ * A heavier wash over the ink faded gray text under 3:1, so the current match takes the
+ * {@link matchFill} of each other match, and the bar marks it. The page image is white paper in
+ * each theme, so the bar takes one rung, with 3:1 or more on the paper in each color.
+ */
+const currentMatchBar = {
+	zinc: 'after:bg-zinc-700',
+	red: 'after:bg-red-700',
+	amber: 'after:bg-amber-700',
+	green: 'after:bg-green-700',
+	blue: 'after:bg-blue-700',
 }
 
 export const k = defineKata({
@@ -569,8 +586,8 @@ export const k = defineKata({
 							base: [centered, 'pointer-events-none'],
 							slots: {
 								/**
-								 * A match is a wash with no edge. A highlighted region always has an edge, so the
-								 * reader can tell a match from a region, also in the same color.
+								 * A match is a wash with no box edge. A highlighted region always has an edge, so
+								 * the reader can tell a match from a region, also in the same color.
 								 */
 								hit: {
 									/**
@@ -581,20 +598,28 @@ export const k = defineKata({
 									base: ['absolute block', forced.outline, forced.image],
 									/** The color of the wash (see the compound rules). */
 									color: { zinc: '', red: '', amber: '', green: '', blue: '' },
-									/** The current match takes the heavier wash, and sits above its neighbors. */
+									/**
+									 * The current match takes a bar under its box (see the compound rules), and sits
+									 * above its neighbors.
+									 */
 									current: {
 										true: [
 											'z-10',
+											'after:absolute after:inset-x-0 after:top-full after:h-0.5',
+											// The reveal scrolls the box and its scroll margin into view, so the margin
+											// keeps the bar in view too. The page can turn, and the reveal adds the
+											// margin on the screen axes, so the margin is on each side.
+											'scroll-m-0.5',
 											'forced-colors:outline-2 forced-colors:border-2 forced-colors:-m-[2px]',
 										],
 										false: '',
 									},
 									compound: [
-										...colors.map((color) => ({ color, current: false, class: activeFill[color] })),
+										...colors.map((color) => ({ color, current: false, class: matchFill[color] })),
 										...colors.map((color) => ({
 											color,
 											current: true,
-											class: currentMatchFill[color],
+											class: [matchFill[color], currentMatchBar[color]],
 										})),
 									],
 								},

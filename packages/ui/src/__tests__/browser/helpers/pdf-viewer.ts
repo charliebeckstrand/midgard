@@ -57,3 +57,30 @@ export const pageImage = vi.defineHelper(
 			{ timeout: budget(10_000) },
 		),
 )
+
+/**
+ * A blank page of white paper, as a data URL for the `src` of a page.
+ *
+ * @remarks
+ * Forced colors do not change an image, so the page stays white in each palette. A mark over
+ * the page then paints on a known color, which a test of contrast needs.
+ *
+ * @returns The PNG of a US Letter page at 72 dpi.
+ */
+export function whitePage(): string {
+	const canvas = document.createElement('canvas')
+
+	canvas.width = 612
+
+	canvas.height = 792
+
+	const context = canvas.getContext('2d')
+
+	if (!context) throw new Error('expected a 2D context')
+
+	context.fillStyle = '#ffffff'
+
+	context.fillRect(0, 0, canvas.width, canvas.height)
+
+	return canvas.toDataURL('image/png')
+}
