@@ -119,6 +119,45 @@ if (
 	)
 }
 
+/**
+ * The variables that make a failed query of Testing Library short. A failed
+ * `getBy*` prints the DOM of its container, and a failed `getByRole` prints
+ * the markup of each element that has a role. Each print has color codes. Over
+ * a long list, one failed query fills a large part of the context of an agent.
+ *
+ * - `DEBUG_PRINT_LIMIT` is the length of each print. With `0`, each print
+ *   becomes `...`, so the error keeps the role and the name of each element.
+ *   A larger limit does not help much, because the limit applies to each
+ *   element of the role list, not to the error.
+ * - `COLORS` set to `false` removes the color codes.
+ *
+ * The values also apply to `screen.debug()`. To see the DOM in a run of an
+ * agent, give a length: `screen.debug(element, 100_000)`.
+ */
+export const agentOutput = { DEBUG_PRINT_LIMIT: '0', COLORS: 'false' } as const
+
+/**
+ * Sets {@link agentOutput} when an agent runs the tests. Turbo gives
+ * `AI_AGENT` and `CLAUDECODE` to each task (`turbo.json`), and Vitest also
+ * finds the agent from them. A person at a terminal keeps the full output. A
+ * value that the caller sets stays, so an agent can get the full output with
+ * `DEBUG_PRINT_LIMIT=7000`.
+ *
+ * @remarks
+ * The call occurs when the config loads, in the main process. A worker thread
+ * and a fork copy `process.env` when they start, so each test gets the values.
+ * Testing Library reads them at each print.
+ *
+ * @param env - The environment to change.
+ */
+export function quietForAgent(env: Record<string, string | undefined>): void {
+	if (!env.AI_AGENT && !env.CLAUDECODE) return
+
+	for (const [name, value] of Object.entries(agentOutput)) env[name] ??= value
+}
+
+quietForAgent(process.env)
+
 const SEED = process.env.VITEST_SEED
 
 if (SEED !== undefined && !Number.isFinite(Number(SEED))) {
