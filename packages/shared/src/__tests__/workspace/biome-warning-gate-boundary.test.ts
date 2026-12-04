@@ -31,7 +31,7 @@ function commandLines(file: string): string[] {
 }
 
 /** A `biome ci` or `biome check` call, with or without flags before the command. */
-const BIOME_RUN = /\bbiome(?:\s+--?\S+)*\s+(?:ci|check)\b/
+const BIOME_RUN = /\bbiome(?:\s+-\S*)*\s+(?:ci|check)\b/
 
 /** The command lines of `file` that run `biome ci` or `biome check`. */
 function biomeRuns(file: string): string[] {
