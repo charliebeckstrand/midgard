@@ -128,28 +128,45 @@ describe('ExampleFrame resize pointer (real browser)', () => {
 		expect(area.getBoundingClientRect().height).toBe(start)
 	})
 
-	it('shows no size for a double click', async () => {
+	it('shows no size for a click or a double click', async () => {
 		const { container } = renderFrame()
 
 		await nextPaint()
 
 		const area = getSlot(container, 'example-resize')
 
-		const shown: boolean[] = []
+		const mounts: Node[] = []
 
-		// The readout mounts within the gesture if a press shows it, so each change
-		// of the frame records whether the readout is there.
-		const observer = new MutationObserver(() => shown.push(sizeReadout(container) !== null))
+		// The readout can mount and unmount between two checks, so the case keeps
+		// each node that the frame adds.
+		const observer = new MutationObserver((records) => {
+			for (const record of records) mounts.push(...record.addedNodes)
+		})
 
 		observer.observe(container, { childList: true, subtree: true })
 
-		await userEvent.dblClick(area)
+		// The events of a double click, with no task between them. A real double
+		// click can take longer than the hold delay on a busy machine, so the case
+		// sends the events itself.
+		for (let i = 0; i < 2; i++) {
+			const click = await press(area)
+
+			click.release()
+
+			await Promise.resolve()
+		}
+
+		area.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }))
 
 		await frames()
 
 		observer.disconnect()
 
-		expect(shown).not.toContain(true)
+		const readouts = mounts.filter(
+			(node) => node instanceof HTMLElement && node.dataset.slot === 'example-size',
+		)
+
+		expect(readouts).toEqual([])
 	})
 
 	it('shows the size after a press holds, until the release', async () => {

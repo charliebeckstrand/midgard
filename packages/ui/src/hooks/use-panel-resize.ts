@@ -140,6 +140,8 @@ type Grab = {
 	floor: number
 	ceiling: number
 	viewport: number
+	/** Whether the pointer changed the size, so the gesture reports it once. */
+	moved?: boolean
 }
 
 /** What {@link usePanelResize} hands back. @internal */
@@ -173,6 +175,11 @@ export type PanelResize = {
 	 * last one.
 	 */
 	resizing: boolean
+	/**
+	 * Whether the pointer of the gesture in flight changed the size. A press that
+	 * does not move, such as a click, leaves it `false`.
+	 */
+	moved: boolean
 	/** The committed size, or `null` while the panel sits at its variant's. */
 	size: number | null
 	/**
@@ -293,6 +300,8 @@ export function usePanelResize({
 
 	const dragging = gesture === 'pointer'
 
+	const [moved, setMoved] = useState(false)
+
 	// The gesture listens on the window and captures nothing, so the element under
 	// the pointer would set the cursor. The rule holds the drag cursor instead.
 	useDragCursor(dragging, cursor)
@@ -312,6 +321,8 @@ export function usePanelResize({
 		grabRef.current = null
 
 		setGesture(null)
+
+		setMoved(false)
 
 		setSize(null)
 
@@ -427,7 +438,15 @@ export function usePanelResize({
 	function track(event: globalThis.PointerEvent) {
 		const grab = held(event)
 
-		if (grab !== null) draw(grab, getCoordinate(event))
+		if (grab === null) return
+
+		const next = draw(grab, getCoordinate(event))
+
+		if (grab.moved || next === grab.size) return
+
+		grab.moved = true
+
+		setMoved(true)
 	}
 
 	/**
@@ -446,6 +465,8 @@ export function usePanelResize({
 		stop.current = null
 
 		setGesture(null)
+
+		setMoved(false)
 
 		return grab
 	}
@@ -561,6 +582,7 @@ export function usePanelResize({
 		handleProps: { onPointerDown, 'data-dragging': dataAttr(dragging) },
 		splitterProps: { ...share, step: STEP, grows, onValueChange },
 		resizing: gesture !== null,
+		moved,
 		size,
 		atCeiling,
 		reset,
