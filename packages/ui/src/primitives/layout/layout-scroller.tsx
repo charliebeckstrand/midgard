@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, createElement, useLayoutEffect, useRef } from 'react'
+import { type ComponentProps, useLayoutEffect, useRef } from 'react'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { Landmark } from '../landmark/landmark'
 import { LayoutBarsContext } from './context'
@@ -67,9 +67,13 @@ export function LayoutScroller({
 
 	const content = <LayoutBarsContext value={bar}>{children}</LayoutBarsContext>
 
-	// JSX checks the `ref` of a `<div>` against the `ref` of `<main>`, so the
-	// element comes from `createElement`.
-	if (as === 'div') return createElement('div', { ...props, ref: composedRef }, content)
+	if (as === 'div') {
+		return (
+			<div {...props} ref={composedRef}>
+				{content}
+			</div>
+		)
+	}
 
 	return (
 		<Landmark as="main" {...props} ref={composedRef}>
