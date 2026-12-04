@@ -22,6 +22,7 @@ import { usePanelResize } from '../../../hooks/use-panel-resize.ts'
 import { useStableEvent } from '../../../hooks/use-stable-event.ts'
 import { BreakpointFrame } from '../../../primitives/breakpoint/breakpoint-frame.tsx'
 import { Splitter } from '../../../primitives/splitter/splitter.tsx'
+import { type TouchTap, useTouchTap } from '../../../primitives/touch/use-touch-tap.ts'
 import { sen } from '../../../recipes/kiso/index.ts'
 import { getOrCompute } from '../../../utilities/get-or-compute.ts'
 import { createLazyModule, type LazyModule } from '../../../utilities/lazy-module.ts'
@@ -257,6 +258,29 @@ function useFrameSize(target: HTMLElement | null, active: boolean): Size | null 
 	}, [active, target])
 
 	return size
+}
+
+/** The touch handlers of a drag area, from {@link useDoubleTapReset}. */
+type DoubleTapReset = Omit<TouchTap, 'fromTouch'>
+
+/**
+ * The touch handlers of a drag area. The second tap of a double tap calls
+ * `reset`, as a double click does.
+ *
+ * A touch screen sends no `dblclick` for a double tap on a grip. The grip takes
+ * the whole touch (`touch-action: none`), and WebKit then makes no double click
+ * from a double tap. Thus the taps come from the pointer events.
+ *
+ * The second tap lifts while its drag is in flight. The tap reports on the drag
+ * area, before the window gets the release, and the reset ends the drag. Thus
+ * the release of the drag sets no size after the reset.
+ */
+function useDoubleTapReset(reset: () => void): DoubleTapReset {
+	const { fromTouch: _fromTouch, ...handlers } = useTouchTap((_clientX, _clientY, count) => {
+		if (count % 2 === 0) reset()
+	})
+
+	return handlers
 }
 
 /** Whether `pressed` stayed `true` for {@link HOLD_DELAY}. */
@@ -529,8 +553,8 @@ function FrameHeader({
  * but the gap does.
  * A drag on the end border of the frame resizes the frame, so a reader can see
  * how the instance responds to a narrow column. The drag area is 24px wide and
- * sits across the border. A double click on the drag area puts the frame back
- * at its default width. When the drag changes the size, or the press stays on
+ * sits across the border. A double click or a double tap on the drag area puts
+ * the frame back at its default width. When the drag changes the size, or the press stays on
  * the drag area for a short time, the top end corner of the frame shows the
  * width and the height of the instance area in pixels until the release. A
  * click and a double click show no size.
@@ -547,8 +571,8 @@ function FrameHeader({
  * renders in the area, covers only the area, and reads the breakpoints of the
  * area. `useToast` in the instance uses a queue of the area, so its toasts
  * also show in the area. A drag on the bottom border of the area sets its
- * height, from 10rem to the height of the window, and a double click on it
- * puts the area back at its default height. The size readout shows during
+ * height, from 10rem to the height of the window, and a double click or a
+ * double tap on it puts the area back at its default height. The size readout shows during
  * that drag too. With `page` also, the instance is the page of the
  * viewport: it has no padding, and `100cqh` in it is the height of the area.
  * A layout thus fills the area as it fills a window, and its drawers and
@@ -635,6 +659,10 @@ export function ExampleFrame(
 		cursor: 'ns-resize',
 	})
 
+	const widthTap = useDoubleTapReset(resize.reset)
+
+	const heightTap = useDoubleTapReset(heightResize.reset)
+
 	// The instance area, as state, so the size readout observes it once it exists.
 	const [area, setArea] = useState<HTMLDivElement | null>(null)
 
@@ -688,10 +716,12 @@ export function ExampleFrame(
 				}
 			>
 				{/* The drag area comes before the box, so the box can show the border as active. */}
-				{/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer surface of the width splitter, which takes the focus and the arrow keys. The double click is a pointer shortcut. */}
+				{/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer surface of the width splitter, which takes the focus and the arrow keys. The double click and the double tap are pointer shortcuts. */}
 				<div
 					data-slot="example-resize"
 					onPointerDown={(event) => {
+						widthTap.onPointerDown(event)
+
 						// The default of the press would move the focus to the body, as the
 						// drag area takes no focus, so the press prevents it.
 						event.preventDefault()
@@ -704,6 +734,10 @@ export function ExampleFrame(
 
 						resize.handleProps.onPointerDown(event)
 					}}
+					onPointerMove={widthTap.onPointerMove}
+					onPointerUp={widthTap.onPointerUp}
+					onPointerCancel={widthTap.onPointerCancel}
+					onTouchEnd={widthTap.onTouchEnd}
 					onDoubleClick={resize.reset}
 					data-dragging={resize.handleProps['data-dragging']}
 					className="peer absolute inset-y-0 -end-3 z-10 w-6 cursor-ew-resize touch-pan-y select-none pointer-coarse:pointer-events-none"
@@ -746,10 +780,18 @@ export function ExampleFrame(
 						{viewport && (
 							// The drag area sits across the bottom border of the area, as the
 							// drag area of the width sits across the end border.
-							// biome-ignore lint/a11y/noStaticElementInteractions: a pointer surface of the height splitter in it, which takes the focus and the arrow keys. The double click is a pointer shortcut.
+							// biome-ignore lint/a11y/noStaticElementInteractions: a pointer surface of the height splitter in it, which takes the focus and the arrow keys. The double click and the double tap are pointer shortcuts.
 							<div
 								data-slot="example-resize-height"
-								onPointerDown={heightResize.handleProps.onPointerDown}
+								onPointerDown={(event) => {
+									heightTap.onPointerDown(event)
+
+									heightResize.handleProps.onPointerDown(event)
+								}}
+								onPointerMove={heightTap.onPointerMove}
+								onPointerUp={heightTap.onPointerUp}
+								onPointerCancel={heightTap.onPointerCancel}
+								onTouchEnd={heightTap.onTouchEnd}
 								onDoubleClick={heightResize.reset}
 								data-dragging={heightResize.handleProps['data-dragging']}
 								className="group absolute inset-x-0 -bottom-3 z-10 h-6 cursor-ns-resize touch-pan-x select-none pointer-coarse:pointer-events-none"
