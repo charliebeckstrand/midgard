@@ -15,7 +15,6 @@ import {
 	SidebarLayoutAsideColumn,
 	SidebarLayoutDrawerPanel,
 	SidebarLayoutFloating,
-	SidebarLayoutHeaderActions,
 	SidebarLayoutMain,
 	SidebarLayoutMenuButton,
 	SidebarLayoutPanel,
@@ -44,8 +43,17 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
 	/**
 	 * The actions in the navbar of the drawer layout and in the header of the
 	 * inline layout. A gap that follows the nearest density scope separates them.
+	 * In the inline layout, they show only while the layout has a `header`.
 	 */
 	actions?: ReactNode
+	/**
+	 * Content of the header, such as the title of the page. The layout renders
+	 * the header (`data-slot="header"`) first in its content column, the main
+	 * landmark, with the `actions` beside it in the inline layout. With
+	 * `stickyHeader`, the header sticks to the top of the content in the inline
+	 * layout.
+	 */
+	header?: ReactNode
 	/**
 	 * A panel on the end edge in the inline layout. It has the height of the
 	 * layout, and its content scrolls on its own, as the inline
@@ -58,7 +66,7 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
 	 * Muted text directly on the ground does not have the contrast of WCAG 1.4.3.
 	 */
 	aside?: ReactNode
-	/** Keeps the header at the top of the content region in the inline layout. @defaultValue false */
+	/** Keeps the `header` at the top of the content region in the inline layout. @defaultValue false */
 	stickyHeader?: boolean
 	/**
 	 * The ref of the scroller of the layout: the content column, which holds the
@@ -89,8 +97,8 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * App shell with a persistent sidebar: an inline panel (or a hover-revealed
  * floating `Sheet` when the sidebar is offcanvas), or a `Drawer`.
  * `layout` chooses between the two at each breakpoint: a drawer on a compact or
- * a medium viewport, and inline when expanded. A content column hosts {@link SidebarLayoutHeader},
- * {@link SidebarLayoutBody}, and {@link SidebarLayoutFooter}.
+ * a medium viewport, and inline when expanded. A content column hosts the
+ * `header`, {@link SidebarLayoutBody}, and {@link SidebarLayoutFooter}.
  *
  * The Sidebar setting of `AppearanceProvider` selects the inline sidebar:
  * `'locked'` shows the inline panel, and `'offcanvas'` shows the floating sheet.
@@ -147,8 +155,8 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * on the right. The `aside` sits on the end edge.
  *
  * The content column is the main landmark (`data-slot="sidebar-content"`).
- * It holds the children: {@link SidebarLayoutHeader} with the title of the
- * page, {@link SidebarLayoutBody}, and {@link SidebarLayoutFooter}. A reader
+ * It holds the `header` with the title of the page, and then the children:
+ * {@link SidebarLayoutBody} and {@link SidebarLayoutFooter}. A reader
  * that goes to the main landmark thus gets the title of the page first.
  *
  * A "Skip to content" link is first in the tab order, so a reader with a
@@ -163,6 +171,7 @@ export function SidebarLayout({
 	sidebar,
 	aside,
 	actions,
+	header,
 	stickyHeader = false,
 	scrollRef,
 	layout: layoutProp = OFFCANVAS_LAYOUT,
@@ -175,7 +184,7 @@ export function SidebarLayout({
 
 	return (
 		<LayoutOffcanvas layout={layoutProp} onOpenChange={onOpenChange}>
-			<SidebarLayoutScope actions={actions} {...props} className={cn(slots.base, className)}>
+			<SidebarLayoutScope {...props} className={cn(slots.base, className)}>
 				{/* The hot zone, the floating sheet, and its buffer. The hot zone takes no
 				    focus, so the skip link after it is first in the tab order. */}
 				<SidebarLayoutFloating>{sidebar}</SidebarLayoutFloating>
@@ -214,6 +223,14 @@ export function SidebarLayout({
 					className={slots.content.wrapper}
 				>
 					<SidebarLayoutMain data-slot="sidebar-content" className={slots.content.base}>
+						{/* The header joins the sticky bars of the scroller, as it sticks in the
+						    inline layout with `stickyHeader`. */}
+						{hasContent(header) && (
+							<LayoutBar data-slot="header" className={slots.header.base}>
+								<div className="flex-1 min-w-0">{header}</div>
+								{hasContent(actions) && <div className={slots.header.actions}>{actions}</div>}
+							</LayoutBar>
+						)}
 						{children}
 					</SidebarLayoutMain>
 				</LayoutScroller>
@@ -226,29 +243,6 @@ export function SidebarLayout({
 				)}
 			</SidebarLayoutScope>
 		</LayoutOffcanvas>
-	)
-}
-
-/** Props for {@link SidebarLayoutHeader}. The `<header>` takes the rest. */
-export type SidebarLayoutHeaderProps = ComponentProps<'header'>
-
-const headerClass = k().header.base
-
-/**
- * Header slot for {@link SidebarLayout} (`data-slot="header"`). Renders the
- * layout's `actions` alongside its children in the inline layout.
- *
- * @remarks The header reads the values that change with the placement of
- * the layout and with `stickyHeader` from the content of the nearest layout,
- * as custom properties. Thus a header in a wrapper takes the values of its
- * layout. Outside a layout, the header has no top padding and does not stick.
- */
-export function SidebarLayoutHeader({ children, className, ...props }: SidebarLayoutHeaderProps) {
-	return (
-		<LayoutBar {...props} data-slot="header" className={cn(headerClass, className)}>
-			<div className="flex-1 min-w-0">{children}</div>
-			<SidebarLayoutHeaderActions />
-		</LayoutBar>
 	)
 }
 

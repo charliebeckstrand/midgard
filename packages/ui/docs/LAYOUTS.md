@@ -49,8 +49,7 @@ Its panel, sheet, drawer, and scroll box are client parts.
 
 | Export | Summary |
 |---|---|
-| `SidebarLayout` | App shell with a sidebar, or a drawer and navbar on a narrow screen. It has an optional end `aside` and a content column that is the main landmark. |
-| `SidebarLayoutHeader` | Header slot; shows the `actions` of the layout in the inline layout (`data-slot="header"`). |
+| `SidebarLayout` | App shell with a sidebar, or a drawer and navbar on a narrow screen. It has an optional end `aside`, and a content column that is the main landmark, with its `header` first. |
 | `SidebarLayoutBody` | Body slot (`data-slot="body"`) in the content column. |
 | `SidebarLayoutFooter` | Footer slot (`data-slot="footer"`). |
 | `SidebarLayoutAside` | Card slot of the `aside` (`data-slot="aside"`), with the surface of the content card. |

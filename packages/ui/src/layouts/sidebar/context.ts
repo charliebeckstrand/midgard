@@ -1,14 +1,12 @@
 'use client'
 
-import { type ReactNode, type RefObject, use } from 'react'
+import { type RefObject, use } from 'react'
 import { createContext } from '../../core/create-context'
 import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import type { Responsive } from '../../utilities/responsive'
 
 /** The state of a `SidebarLayoutScope`, which the client parts of the layout read. @internal */
 export type SidebarLayoutScopeValue = {
-	/** The `actions` of the layout, which the header shows in the inline layout. */
-	actions?: ReactNode
 	/** The layout at each breakpoint, with the `initial` value filled. */
 	layout: Responsive<OffcanvasLayout>
 	/** Whether the inline panel shows while the layout is inline. */

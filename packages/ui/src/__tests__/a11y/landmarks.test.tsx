@@ -15,7 +15,6 @@ import {
 	DashboardLayout,
 	SidebarLayout,
 	SidebarLayoutBody,
-	SidebarLayoutHeader,
 	StackedLayout,
 	StackedLayoutBody,
 	StackedLayoutFooter,
@@ -83,10 +82,8 @@ const pages: readonly [name: string, page: ReactElement][] = [
 			sidebar={sidebar}
 			navbar={<Text>Midgard</Text>}
 			actions={<Button>Share</Button>}
+			header={<Heading level={1}>Project kickoff</Heading>}
 		>
-			<SidebarLayoutHeader>
-				<Heading level={1}>Project kickoff</Heading>
-			</SidebarLayoutHeader>
 			<SidebarLayoutBody>
 				<Text>Conversation content.</Text>
 			</SidebarLayoutBody>
@@ -96,10 +93,7 @@ const pages: readonly [name: string, page: ReactElement][] = [
 		// A page of docs that shows a whole app. The inner layout is content of the
 		// main landmark of the page.
 		'layout in the main slot of another layout',
-		<SidebarLayout key="n" sidebar={sidebar}>
-			<SidebarLayoutHeader>
-				<Heading level={1}>Density</Heading>
-			</SidebarLayoutHeader>
+		<SidebarLayout key="n" sidebar={sidebar} header={<Heading level={1}>Density</Heading>}>
 			<SidebarLayoutBody>
 				<SidebarLayout
 					sidebar={

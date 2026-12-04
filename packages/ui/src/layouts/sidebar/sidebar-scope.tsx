@@ -7,7 +7,6 @@ import {
 	type MouseEvent,
 	type PointerEvent,
 	type ReactNode,
-	use,
 	useCallback,
 	useEffect,
 	useId,
@@ -39,7 +38,6 @@ import { OffcanvasContext } from '../../primitives/offcanvas/context'
 import { Portal } from '../../primitives/portal/portal'
 import { SIDEBAR } from '../../providers/appearance/appearance-storage'
 import { k } from '../../recipes/kata/sidebar-layout'
-import { hasContent } from '../../utilities/children'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { readChoice, subscribeChoices, writeChoice } from '../../utilities/stored-choice'
 import { SidebarLayoutContext, useSidebarLayoutScope } from './context'
@@ -109,10 +107,7 @@ function focusSkipTarget(target: HTMLElement) {
 }
 
 /** Props for {@link SidebarLayoutScope}: the root `<div>` of the layout. @internal */
-export type SidebarLayoutScopeProps = ComponentProps<'div'> & {
-	/** The actions of the layout, which the header shows in the inline layout. */
-	actions?: ReactNode
-}
+export type SidebarLayoutScopeProps = ComponentProps<'div'>
 
 /**
  * The client scope of `SidebarLayout`, and its root `<div>`. It holds the
@@ -123,7 +118,7 @@ export type SidebarLayoutScopeProps = ComponentProps<'div'> & {
  *
  * @internal
  */
-export function SidebarLayoutScope({ actions, ...props }: SidebarLayoutScopeProps) {
+export function SidebarLayoutScope(props: SidebarLayoutScopeProps) {
 	const { inline, layout } = useLayoutOffcanvas()
 
 	const [floatingOpen, setFloatingOpen] = useState(false)
@@ -183,7 +178,6 @@ export function SidebarLayoutScope({ actions, ...props }: SidebarLayoutScopeProp
 
 	const value = useMemo(
 		() => ({
-			actions,
 			layout,
 			locked,
 			floatingOpen,
@@ -193,7 +187,7 @@ export function SidebarLayoutScope({ actions, ...props }: SidebarLayoutScopeProp
 			mainRef,
 			panelRef,
 		}),
-		[actions, layout, locked, floatingOpen, shared, mainId],
+		[layout, locked, floatingOpen, shared, mainId],
 	)
 
 	return (
@@ -435,19 +429,4 @@ export function SidebarLayoutAsideColumn({
 			<LayoutOffcanvasHold name="sidebar-aside">{children}</LayoutOffcanvasHold>
 		</div>
 	)
-}
-
-/**
- * The `actions` of the enclosing layout in its header. They show in the inline
- * layout only, as the navbar holds them in the drawer layout. Outside a layout,
- * it renders nothing.
- *
- * @internal
- */
-export function SidebarLayoutHeaderActions() {
-	const scope = use(SidebarLayoutContext)
-
-	if (!scope || !hasContent(scope.actions)) return null
-
-	return <div className={k({ layout: scope.layout }).header.actions}>{scope.actions}</div>
 }
