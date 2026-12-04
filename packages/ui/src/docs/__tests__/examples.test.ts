@@ -155,6 +155,77 @@ describe('the code of a playground', () => {
 	})
 })
 
+describe('the code of a playground that gives a prop to a part', () => {
+	it('cuts the attribute of the part and the parameter, and gives the place of each', async () => {
+		const file = path.join(folder, 'playground.tsx')
+
+		const source = [
+			"import { TabContents, type TabContentsProps, Tabs, type TabsProps } from 'ui/tabs'",
+			'',
+			"type TabsPlaygroundProps = TabsProps & Pick<TabContentsProps, 'animate'>",
+			'',
+			'export default function TabsPlayground({ animate, ...props }: TabsPlaygroundProps) {',
+			'\treturn (',
+			'\t\t<Tabs defaultValue="a" {...props}>',
+			'\t\t\t<TabContents animate={animate} />',
+			'\t\t</Tabs>',
+			'\t)',
+			'}',
+			'',
+		].join('\n')
+
+		await writeFile(file, source)
+
+		const { playground } = await loadCodes(parse, highlight, [file])
+
+		const slot = playground?.parts?.animate
+
+		if (!playground?.spread || !slot) throw new Error('the playground has no part')
+
+		const { code, spread } = playground
+
+		expect(code).toBe(
+			[
+				"import { TabContents, Tabs } from 'ui/tabs'",
+				'',
+				'export default function TabsPlayground() {',
+				'\treturn (',
+				'\t\t<Tabs defaultValue="a">',
+				'\t\t\t<TabContents />',
+				'\t\t</Tabs>',
+				'\t)',
+				'}',
+				'',
+			].join('\n'),
+		)
+
+		expect(code.slice(0, spread.index)).toMatch(/<Tabs defaultValue="a"$/)
+
+		expect(code.slice(0, slot.index)).toMatch(/<TabContents$/)
+
+		expect(attachMeta(parse(source), source, file, folder)).toContain(
+			`parts: ${JSON.stringify({ animate: 'TabContents' })}`,
+		)
+	})
+
+	it('throws when the playground does not give the prop to one part', () => {
+		const file = path.join(folder, 'playground.tsx')
+
+		const code = [
+			"import { Tabs, type TabsProps } from 'ui/tabs'",
+			'',
+			'export default function TabsPlayground({ animate, ...props }: TabsProps) {',
+			'\treturn <Tabs {...props} />',
+			'}',
+			'',
+		].join('\n')
+
+		expect(() => attachMeta(parse(code), code, file, folder)).toThrow(
+			'gives the prop animate that it takes out of its props to one part exactly once',
+		)
+	})
+})
+
 describe('the files of an example', () => {
 	it('lists the example and each sibling .tsx module of pages that it imports', () => {
 		const pages = path.join(folder, 'pages')

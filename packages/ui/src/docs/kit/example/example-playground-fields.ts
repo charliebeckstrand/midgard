@@ -1,5 +1,5 @@
 import { type DensityStep, isDensityStep } from '../../../core/density/steps.ts'
-import type { DefaultValue, Literal, Media, PropApi } from '../../plugin/api.ts'
+import type { BarrelApi, DefaultValue, Literal, Media, PropApi } from '../../plugin/api.ts'
 
 // The fields of a playground, from the API data of its component. The
 // playground renders them (`example-playground.tsx`), and `pnpm intl` reads them for
@@ -105,6 +105,36 @@ function buildFreeField(prop: PropApi, free: Free): FreeField | undefined {
 	return fallback === undefined
 		? undefined
 		: { kind: 'number', name, default: fallback, start: fallback, ...range }
+}
+
+/**
+ * The props that the fields of a playground set: the props of `component`,
+ * then each prop of a part that `parts` names, from the component of the part.
+ * Throws when the barrel exports no such component, or a part has no such
+ * prop.
+ */
+export function readPlaygroundProps(
+	api: BarrelApi,
+	component: string | undefined,
+	parts: { readonly [prop: string]: string } = {},
+): PropApi[] {
+	const props = component === undefined ? undefined : api[component]?.props
+
+	if (!props) {
+		throw new Error(`docs: the barrel exports no component ${component} for the playground`)
+	}
+
+	const partProps = Object.entries(parts).map(([name, part]) => {
+		const prop = api[part]?.props.find((candidate) => candidate.name === name)
+
+		if (!prop) {
+			throw new Error(`docs: the barrel exports no component ${part} with the prop ${name}`)
+		}
+
+		return prop
+	})
+
+	return [...props, ...partProps]
 }
 
 /** The name of the prop that sets the first state of the prop `name`: `open` gives `defaultOpen`. */

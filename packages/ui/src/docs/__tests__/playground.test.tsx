@@ -463,6 +463,77 @@ describe('ExamplePlayground', () => {
 	})
 })
 
+describe('a playground that gives a prop to a part', () => {
+	// The source with no spread and no attribute of the part: `return <Thing><Part /></Thing>`.
+	const source = 'return <Thing><Part /></Thing>'
+
+	const code: ExampleCode = {
+		code: source,
+		highlight: { html: `<pre class="shiki"><code>${source}</code></pre>`, bg: '', type: 'dark' },
+		spread: { index: source.indexOf('>'), separator: ' ' },
+		parts: { animate: { index: source.indexOf(' />'), separator: ' ' } },
+	}
+
+	const api: BarrelApi = {
+		...API,
+		Part: {
+			name: 'Part',
+			props: [
+				{
+					name: 'animate',
+					type: "false | 'fade' | 'slide'",
+					values: [false, 'fade', 'slide'],
+					default: "'fade'",
+					defaultValue: 'fade',
+				},
+			],
+			events: [],
+		},
+	}
+
+	function PartPlayground(props: ThingProps) {
+		return <output data-testid="instance">{JSON.stringify(props)}</output>
+	}
+
+	Object.assign(PartPlayground, {
+		...meta,
+		parts: { animate: 'Part' },
+		code: () => Promise.resolve(code),
+	})
+
+	it('gives the prop a field from the API data of the part, and shows it on the part', async () => {
+		const { container } = render(<ExamplePlayground of={PartPlayground} api={api} />)
+
+		const field = screen.getByRole('combobox', { name: 'Animate' })
+
+		fireEvent.click(field)
+
+		fireEvent.click(screen.getByRole('option', { name: 'Slide' }))
+
+		expect(instanceProps()).toEqual({ animate: 'slide' })
+
+		fireEvent.change(screen.getByRole('spinbutton', { name: 'Max' }), {
+			target: { value: '50' },
+		})
+
+		fireEvent.click(screen.getByRole('button', { name: 'Show code' }))
+
+		const panel = await waitFor(() => getSlot(container, 'collapse-panel'))
+
+		await waitFor(() =>
+			expect(panel.textContent).toContain(
+				'return <Thing max={50}><Part animate="slide" /></Thing>',
+			),
+		)
+	})
+
+	it('throws for a part with no such prop', () => {
+		expect(() => render(<ExamplePlayground of={PartPlayground} api={API} />)).toThrow(
+			'docs: the barrel exports no component Part with the prop animate',
+		)
+	})
+})
+
 describe('ExampleState', () => {
 	it('renders the playground with the prop of the state, under the title of the state', () => {
 		render(<ExampleState of={ThingPlayground} state="disabled" />)

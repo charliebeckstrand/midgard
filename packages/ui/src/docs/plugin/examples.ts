@@ -18,8 +18,16 @@ export type ExampleCode = {
 	 * For a playground, where the props go as attributes: the index in `code`,
 	 * and the white space that went before the spread in the source.
 	 */
-	spread?: { index: number; separator: string }
+	spread?: Slot
+	/**
+	 * For a playground, where each prop of a part goes as an attribute, by the
+	 * name of the prop ({@link ExampleMeta.parts}).
+	 */
+	parts?: { readonly [prop: string]: Slot }
 }
+
+/** A place in the code of a playground for attributes: the index in the code, and the white space before each attribute. */
+export type Slot = { index: number; separator: string }
 
 /** Highlights `code` with Shiki, as `highlightShiki` does. */
 export type Highlight = (code: string, lang: string, theme: string) => Promise<ShikiHighlight>
@@ -38,6 +46,12 @@ export type ExampleMeta = {
 	files: readonly string[]
 	/** For a playground, the name of the component that takes the props. */
 	component?: string
+	/**
+	 * For a playground, the component of each prop that goes to a part, by the
+	 * name of the prop. The playground takes the prop out of its props
+	 * parameter and gives it to the part, such as `animate` to `TabContents`.
+	 */
+	parts?: { readonly [prop: string]: string }
 	/** Loads the code of the example, from the code module of its folder. */
 	code: () => Promise<ExampleCode>
 }
@@ -83,15 +97,22 @@ function isPlayground(file: string): boolean {
 /** A range of the source, from `start` to `end`. */
 type Range = { start: number; end: number }
 
+/**
+ * An attribute that "Show code" replaces: its range, from the start of the
+ * white space before it, the white space, and the name of its element.
+ */
+type Place = Range & { separator: string; component: string }
+
 type Example = {
 	/** The name of the default export. */
 	name: string
 	/**
 	 * The `{...props}` spread of a playground. `start` is the start of the white
 	 * space before it. `cuts` is the code that "Show code" leaves out, from
-	 * {@link findCuts}.
+	 * {@link findCuts}. `parts` holds the attribute of each prop that the
+	 * playground takes out of its props and gives to a part, by its name.
 	 */
-	spread?: Range & { separator: string; component: string; cuts: readonly Range[] }
+	spread?: Place & { cuts: readonly Range[]; parts: { readonly [prop: string]: Place } }
 }
 
 /** An identifier in the source: its name and its start. */
@@ -208,26 +229,32 @@ function toDeclarationCuts(code: string, removed: ReadonlySet<Declaration>): Ran
 	})
 }
 
+/** A name that the props parameter binds, and the place of the code that reads it for the props. */
+type Binding = { name: string; place: Range }
+
 /**
  * The code that "Show code" leaves out of a playground, because the
- * attributes take the place of the spread: the spread, and the code that only
- * the spread uses. When no other code reads the props parameter, the
- * parameter goes with its type. Then each named import, type alias, and
- * interface goes when only the code that goes names it, such as the type
- * import of the props. `names` is each identifier of `program`.
+ * attributes take the place of the spread and of the attribute of each part:
+ * the `places`, and the code that only they use. When no other code reads a
+ * name that the props parameter binds, the parameter goes with its type. Then
+ * each named import, type alias, and interface goes when only the code that
+ * goes names it, such as the type import of the props. `names` is each
+ * identifier of `program`.
  */
 function findCuts(
 	program: ESTree.Program,
 	code: string,
-	param: ESTree.BindingIdentifier,
-	spread: Range,
+	param: Range,
+	bindings: readonly Binding[],
 	names: readonly Name[],
 ): Range[] {
-	const isRead = names.some(
-		({ name, start }) => name === param.name && !isWithin(start, [param, spread]),
+	const places = bindings.map(({ place }) => place)
+
+	const isRead = names.some(({ name, start }) =>
+		bindings.some((binding) => binding.name === name && !isWithin(start, [param, binding.place])),
 	)
 
-	if (isRead) return [spread]
+	if (isRead) return places
 
 	const declarations = readDeclarations(program)
 
@@ -236,7 +263,7 @@ function findCuts(
 	const isUnused = (declaration: Declaration) => {
 		if (removed.has(declaration)) return false
 
-		const cut = [spread, param, ...[...removed].map(({ node }) => node)]
+		const cut = [...places, param, ...[...removed].map(({ node }) => node)]
 
 		const uses = names.filter(
 			({ name, start }) => name === declaration.name && !isWithin(start, [declaration.node]),
@@ -250,15 +277,69 @@ function findCuts(
 		removed.add(next)
 	}
 
-	return [spread, { start: param.start, end: param.end }, ...toDeclarationCuts(code, removed)]
+	return [...places, { start: param.start, end: param.end }, ...toDeclarationCuts(code, removed)]
+}
+
+/**
+ * The names that the props parameter of a playground binds: the props, which
+ * the playground spreads, and each prop that it takes out for a part. The
+ * parameter is an identifier, such as `props`, or a pattern of shorthand
+ * names with a rest, such as `{ animate, ...props }`.
+ */
+function readParam(
+	param: ESTree.ParamPattern | undefined,
+): { spread: string; parts: string[] } | undefined {
+	if (param?.type === 'Identifier') return { spread: param.name, parts: [] }
+
+	if (param?.type !== 'ObjectPattern') return undefined
+
+	const rest = param.properties.at(-1)
+
+	if (rest?.type !== 'RestElement' || rest.argument.type !== 'Identifier') return undefined
+
+	const parts: string[] = []
+
+	for (const property of param.properties.slice(0, -1)) {
+		if (
+			property.type !== 'Property' ||
+			!property.shorthand ||
+			property.key.type !== 'Identifier' ||
+			property.value.type !== 'Identifier'
+		) {
+			return undefined
+		}
+
+		parts.push(property.key.name)
+	}
+
+	return { spread: rest.argument.name, parts }
+}
+
+/** The place of `attribute`: its range from the start of the white space before it, and the name of `element`. */
+function toPlace(
+	code: string,
+	element: ESTree.JSXOpeningElement,
+	attribute: ESTree.JSXAttributeItem,
+): Place {
+	const start = code.slice(0, attribute.start).trimEnd().length
+
+	return {
+		start,
+		end: attribute.end,
+		separator: code.slice(start, attribute.start),
+		component: code.slice(element.name.start, element.name.end),
+	}
 }
 
 /**
  * Reads an example module: the name of its default export and, for a
- * playground, the one `{...props}` spread of its props. A module with no
- * default export is not an example, such as the data that examples share. It
- * throws when the default export is not a named function, and when a
- * playground does not spread its props exactly once.
+ * playground, the one `{...props}` spread of its props. A playground can take
+ * a prop out of its props and give it to a part, such as
+ * `{ animate, ...props }` and `<TabContents animate={animate}>`, and gives each
+ * such prop exactly once. A module with no default export is not an example,
+ * such as the data that examples share. It throws when the default export is
+ * not a named function, and when a playground does not spread its props
+ * exactly once, or does not give a prop of a part exactly once.
  */
 export function readExample(
 	program: ESTree.Program,
@@ -279,9 +360,19 @@ export function readExample(
 
 	if (!isPlayground(file)) return { name }
 
-	const [props] = declaration.params
+	const [param] = declaration.params
 
-	const spreads: Omit<NonNullable<Example['spread']>, 'cuts'>[] = []
+	const bound = readParam(param)
+
+	if (!param || !bound) {
+		throw new Error(
+			`${file}: a playground takes its props as one parameter: props, or a pattern of names with a rest, such as { animate, ...props }`,
+		)
+	}
+
+	const spreads: Place[] = []
+
+	const parts = new Map(bound.parts.map((part) => [part, [] as Place[]]))
 
 	const names: Name[] = []
 
@@ -297,17 +388,19 @@ export function readExample(
 				if (
 					attribute.type === 'JSXSpreadAttribute' &&
 					attribute.argument.type === 'Identifier' &&
-					props?.type === 'Identifier' &&
-					attribute.argument.name === props.name
+					attribute.argument.name === bound.spread
 				) {
-					const start = code.slice(0, attribute.start).trimEnd().length
+					spreads.push(toPlace(code, element, attribute))
+				}
 
-					spreads.push({
-						start,
-						end: attribute.end,
-						separator: code.slice(start, attribute.start),
-						component: code.slice(element.name.start, element.name.end),
-					})
+				if (
+					attribute.type === 'JSXAttribute' &&
+					attribute.name.type === 'JSXIdentifier' &&
+					attribute.value?.type === 'JSXExpressionContainer' &&
+					attribute.value.expression.type === 'Identifier' &&
+					attribute.value.expression.name === attribute.name.name
+				) {
+					parts.get(attribute.name.name)?.push(toPlace(code, element, attribute))
 				}
 			}
 		},
@@ -315,13 +408,39 @@ export function readExample(
 
 	const [spread] = spreads
 
-	if (spreads.length !== 1 || !spread || props?.type !== 'Identifier') {
+	if (spreads.length !== 1 || !spread) {
 		throw new Error(
 			`${file}: a playground spreads its props parameter onto one element exactly once ({...props}), and this one spreads it ${spreads.length} times`,
 		)
 	}
 
-	return { name, spread: { ...spread, cuts: findCuts(program, code, props, spread, names) } }
+	const places: [string, Place][] = []
+
+	for (const [part, found] of parts) {
+		const [place] = found
+
+		if (found.length !== 1 || !place) {
+			throw new Error(
+				`${file}: a playground gives the prop ${part} that it takes out of its props to one part exactly once (${part}={${part}}), and this one gives it ${found.length} times`,
+			)
+		}
+
+		places.push([part, place])
+	}
+
+	const bindings = [
+		{ name: bound.spread, place: spread },
+		...places.map(([part, place]) => ({ name: part, place })),
+	]
+
+	return {
+		name,
+		spread: {
+			...spread,
+			cuts: findCuts(program, code, param, bindings, names),
+			parts: Object.fromEntries(places),
+		},
+	}
 }
 
 /**
@@ -350,6 +469,11 @@ export function attachMeta(
 		`id: ${JSON.stringify(toCodeKey(file))}`,
 		`files: ${JSON.stringify([toPageFile(pages, file), ...readPageImports(program, file, pages)])}`,
 		...(spread ? [`component: ${JSON.stringify(spread.component)}`] : []),
+		...(spread && Object.keys(spread.parts).length > 0
+			? [
+					`parts: ${JSON.stringify(Object.fromEntries(Object.entries(spread.parts).map(([part, { component }]) => [part, component])))}`,
+				]
+			: []),
 		`code: () => import(${JSON.stringify(toCodeId(pages, file) + query)}).then((module) => module.default[${JSON.stringify(toCodeKey(file))}])`,
 	]
 
@@ -375,8 +499,9 @@ function readPageImports(program: ESTree.Program, file: string, pages: string): 
 
 /**
  * Reads the code of the example at `file`. The source of a playground has no
- * `{...props}` spread and no code that only the spread uses ({@link findCuts}),
- * and `spread` gives the place of the spread. The markup is the
+ * `{...props}` spread, no attribute that gives a part a prop, and no code that
+ * only they use ({@link findCuts}). `spread` gives the place of the spread,
+ * and `parts` the place of each attribute of a part. The markup is the
  * highlight of the code with no props, so a playground at its defaults shows
  * its code highlighted at once too. It gives nothing for a module that is not
  * an example.
@@ -395,16 +520,28 @@ async function readCode(
 
 	const { spread } = example
 
-	const code = spread ? removeCuts(source, spread.cuts) : source
+	if (!spread) {
+		return {
+			code: source,
+			highlight: await highlight(trimBlankLines(source), DEFAULT_LANG, DEFAULT_THEME),
+		}
+	}
+
+	const code = removeCuts(source, spread.cuts)
+
+	const toSlot = ({ start, separator }: Place): Slot => ({
+		index: start - cutLength(spread.cuts, start),
+		separator,
+	})
+
+	const parts = Object.entries(spread.parts)
 
 	return {
 		code,
 		highlight: await highlight(trimBlankLines(code), DEFAULT_LANG, DEFAULT_THEME),
-		...(spread && {
-			spread: {
-				index: spread.start - cutLength(spread.cuts, spread.start),
-				separator: spread.separator,
-			},
+		spread: toSlot(spread),
+		...(parts.length > 0 && {
+			parts: Object.fromEntries(parts.map(([part, place]) => [part, toSlot(place)])),
 		}),
 	}
 }
