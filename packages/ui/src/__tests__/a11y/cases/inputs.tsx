@@ -1,4 +1,5 @@
 import { AddressInput, type AddressProvider } from '../../../components/address-input'
+import { Badge } from '../../../components/badge'
 import { Calendar, CalendarSkeleton } from '../../../components/calendar'
 import {
 	Checkbox,
@@ -411,7 +412,7 @@ export const inputCases: readonly Case[] = [
 					defaultChecked
 				/>
 				<RadioCard name="role" value="editor" title="Editor" description="Changes each report.">
-					<span>Most used</span>
+					<Badge color="blue">Most used</Badge>
 				</RadioCard>
 				<RadioCard name="role" value="owner" title="Owner" description="Manages the team." disabled>
 					<span>Only one owner for each team.</span>
