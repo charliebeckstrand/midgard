@@ -253,6 +253,56 @@ describe('usePanelResize', () => {
 
 			expect(result.current.size).toBeNull()
 		})
+
+		it('marks the gesture as moved only once its pointer changes the size, until the release', () => {
+			const { result } = renderAttached()
+
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointermove', 400, 100))
+			})
+
+			expect(result.current.moved).toBe(false)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointermove', 350, 200))
+			})
+
+			expect(result.current.moved).toBe(true)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 350, 300))
+			})
+
+			expect(result.current.moved).toBe(false)
+		})
+
+		it('forgets a size on reset, and ends a gesture in flight, so the late release sets no size', () => {
+			const { result } = renderAttached()
+
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 300, 1000))
+			})
+
+			expect(result.current.size).toBe(400)
+
+			press(result)
+
+			act(() => result.current.reset())
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 300, 2000))
+			})
+
+			expect(result.current.resizing).toBe(false)
+
+			expect(result.current.size).toBeNull()
+
+			expect(result.current.atCeiling).toBe(false)
+		})
 	})
 
 	describe('splitter', () => {

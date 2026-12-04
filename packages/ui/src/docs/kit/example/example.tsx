@@ -218,6 +218,13 @@ function ShowCode({ meta, print }: { meta: ExampleMeta; print?: (code: ExampleCo
 }
 
 /**
+ * How long a press stays on a drag area before the size readout shows, in
+ * milliseconds. A click and a double click end sooner, so they do not flash
+ * the readout.
+ */
+const HOLD_DELAY = 250
+
+/**
  * The width and the height of `target` in pixels, while `active`, and `null`
  * otherwise. It measures only while `active`, so an idle frame does no work.
  * The first size is measured before the paint, so a splitter that takes the
@@ -251,6 +258,52 @@ function useFrameSize(target: HTMLElement | null, active: boolean): Size | null 
 	}, [active, target])
 
 	return size
+}
+
+/** Whether `pressed` stayed `true` for {@link HOLD_DELAY}. */
+function useHeld(pressed: boolean): boolean {
+	const [held, setHeld] = useState(false)
+
+	useEffect(() => {
+		if (!pressed) return
+
+		const timer = setTimeout(() => setHeld(true), HOLD_DELAY)
+
+		return () => {
+			clearTimeout(timer)
+
+			setHeld(false)
+		}
+	}, [pressed])
+
+	return held
+}
+
+/**
+ * The size of the instance area for the value text of the splitters, and the
+ * size that the readout shows. Both are `null` while the frame is idle.
+ */
+type FrameReadout = { size: Size | null; readout: Size | null }
+
+/**
+ * The size of the instance area while a press holds a drag area or a splitter
+ * has the keyboard focus. The readout shows the size while the splitter has
+ * the keyboard focus. During a press, it shows the size only after the press
+ * holds or its pointer resizes the frame, so a click or a double click on a
+ * drag area shows no size.
+ */
+function useFrameReadout(
+	area: HTMLElement | null,
+	press: { pressed: boolean; moved: boolean },
+	keyFocus: boolean,
+): FrameReadout {
+	const size = useFrameSize(area, press.pressed || keyFocus)
+
+	const held = useHeld(press.pressed)
+
+	const pressShown = press.pressed && (held || press.moved)
+
+	return { size, readout: keyFocus || pressShown ? size : null }
 }
 
 /** The size of the instance area, in the top end corner of the frame. */
@@ -477,8 +530,11 @@ function FrameHeader({
  * but the gap does.
  * A drag on the end border of the frame resizes the frame, so a reader can see
  * how the instance responds to a narrow column. The drag area is 24px wide and
- * sits across the border. While the drag continues, the top end corner of the
- * frame shows the width and the height of the instance area in pixels.
+ * sits across the border. A double click on the drag area puts the frame back
+ * at its default width. When the drag changes the size, or the press stays on
+ * the drag area for a short time, the top end corner of the frame shows the
+ * width and the height of the instance area in pixels until the release. A
+ * click and a double click show no size.
  *
  * The instance area is a breakpoint frame (`BreakpointFrame`). Its breakpoints
  * read the width of the area and not the width of the viewport, in the CSS
@@ -492,8 +548,9 @@ function FrameHeader({
  * renders in the area, covers only the area, and reads the breakpoints of the
  * area. `useToast` in the instance uses a queue of the area, so its toasts
  * also show in the area. A drag on the bottom border of the area sets its
- * height, from 10rem to the height of the window. The size readout shows
- * during that drag too. With `page` also, the instance is the page of the
+ * height, from 10rem to the height of the window, and a double click on it
+ * puts the area back at its default height. The size readout shows during
+ * that drag too. With `page` also, the instance is the page of the
  * viewport: it has no padding, and `100cqh` in it is the height of the area.
  * A layout thus fills the area as it fills a window, and its drawers and
  * sheets stay in the area.
@@ -592,7 +649,11 @@ export function ExampleFrame(
 	// focus, as it shows during a drag, so a keyboard reader sees the size too.
 	const [keyFocus, setKeyFocus] = useState(false)
 
-	const size = useFrameSize(area, dragging || keyFocus)
+	const { size, readout } = useFrameReadout(
+		area,
+		{ pressed: dragging, moved: resize.moved || heightResize.moved },
+		keyFocus,
+	)
 
 	const remounter = useRemount(remount, meta.files, area)
 
@@ -628,6 +689,7 @@ export function ExampleFrame(
 				}
 			>
 				{/* The drag area comes before the box, so the box can show the border as active. */}
+				{/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer surface of the width splitter, which takes the focus and the arrow keys. The double click is a pointer shortcut. */}
 				<div
 					data-slot="example-resize"
 					onPointerDown={(event) => {
@@ -643,6 +705,7 @@ export function ExampleFrame(
 
 						resize.handleProps.onPointerDown(event)
 					}}
+					onDoubleClick={resize.reset}
 					data-dragging={resize.handleProps['data-dragging']}
 					className="peer absolute inset-y-0 -end-3 z-10 w-6 cursor-ew-resize touch-pan-y select-none pointer-coarse:pointer-events-none"
 				>
@@ -684,9 +747,11 @@ export function ExampleFrame(
 						{viewport && (
 							// The drag area sits across the bottom border of the area, as the
 							// drag area of the width sits across the end border.
+							// biome-ignore lint/a11y/noStaticElementInteractions: a pointer surface of the height splitter in it, which takes the focus and the arrow keys. The double click is a pointer shortcut.
 							<div
 								data-slot="example-resize-height"
 								onPointerDown={heightResize.handleProps.onPointerDown}
+								onDoubleClick={heightResize.reset}
 								data-dragging={heightResize.handleProps['data-dragging']}
 								className="group absolute inset-x-0 -bottom-3 z-10 h-6 cursor-ns-resize touch-pan-x select-none pointer-coarse:pointer-events-none"
 							>
@@ -730,7 +795,7 @@ export function ExampleFrame(
 					{...splitterFocus}
 					className={cn('pointer-events-none absolute inset-y-0 -end-3 m-0 w-6', sen.focus.ring)}
 				/>
-				{size && <FrameSize size={size} />}
+				{readout && <FrameSize size={readout} />}
 			</div>
 		</Stack>
 	)
