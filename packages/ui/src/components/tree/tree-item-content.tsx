@@ -71,7 +71,7 @@ export function TreeItemContent({
 	groupId,
 	className,
 }: TreeItemContentProps) {
-	const { depth } = useTreeContext()
+	const { depth, animate } = useTreeContext()
 
 	const labelId = useId()
 
@@ -181,7 +181,12 @@ export function TreeItemContent({
 			{current && <Mark className={slots.item.mark} />}
 			{/* The column turns, not the icon: the transition of the recipe is on the column. */}
 			{hasChildren || !hasPrefix ? (
-				<span data-open={dataAttr(open)} className={slots.chevron} aria-hidden="true">
+				<span
+					data-open={dataAttr(open)}
+					data-still={dataAttr(!animate)}
+					className={slots.chevron}
+					aria-hidden="true"
+				>
 					{hasChildren && <Icon icon={ChevronRight} />}
 				</span>
 			) : (

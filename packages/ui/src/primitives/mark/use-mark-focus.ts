@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect } from 'react'
-import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
+import { useMarkMotionReader } from './context'
 import { clearFocusMark, type MarkFocusState, moveFocusMark } from './mark-focus'
+import type { MarkMotion } from './mark-springs'
 
 /**
  * The listeners of each document, and the count of the callers that use them.
@@ -12,7 +13,7 @@ import { clearFocusMark, type MarkFocusState, moveFocusMark } from './mark-focus
 const listeners = new WeakMap<Document, { count: number; stop: () => void }>()
 
 /** Starts the listeners of the focus mark in `doc`, and returns the function that stops them. */
-function listen(doc: Document, reduce: () => boolean): () => void {
+function listen(doc: Document, motion: () => MarkMotion): () => void {
 	const state: MarkFocusState = { ring: null, travel: null, pointer: false }
 
 	// The last input decides where a focus came from: a press of a pointer comes
@@ -26,7 +27,7 @@ function listen(doc: Document, reduce: () => boolean): () => void {
 	}
 
 	const handleFocusIn = (event: FocusEvent) => {
-		if (event.target instanceof Element) moveFocusMark(state, event.target, reduce())
+		if (event.target instanceof Element) moveFocusMark(state, event.target, motion())
 	}
 
 	// A focus that moves to another element fires `focusout` with that element
@@ -63,7 +64,10 @@ function listen(doc: Document, reduce: () => boolean): () => void {
  * own focus ring in CSS. While the ring travels, the CSS ring of the new
  * element stays clear, and a ring of the same width travels on the springs of
  * `Mark` (`moveFocusMark`). Thus with no script, before hydration, under
- * reduced motion, and under forced colors, the CSS ring shows as before.
+ * reduced motion, and under forced colors, the CSS ring shows as before. The
+ * ring moves as the Mark motion setting of the reader tells
+ * (`useMarkMotionReader`): with `'none'` it does not travel, and with
+ * `'reduced'` it glides with no stretch.
  *
  * The root `UIProvider` calls it. A document has one set of listeners, also
  * when more than one root calls it.
@@ -72,14 +76,14 @@ function listen(doc: Document, reduce: () => boolean): () => void {
  * @internal
  */
 export function useMarkFocus(enabled: boolean): void {
-	const reduce = usePrefersReducedMotionReader()
+	const motion = useMarkMotionReader()
 
 	useEffect(() => {
 		if (!enabled) return
 
 		const entry = listeners.get(document)
 
-		if (entry === undefined) listeners.set(document, { count: 1, stop: listen(document, reduce) })
+		if (entry === undefined) listeners.set(document, { count: 1, stop: listen(document, motion) })
 		else entry.count += 1
 
 		return () => {
@@ -95,5 +99,5 @@ export function useMarkFocus(enabled: boolean): void {
 
 			listeners.delete(document)
 		}
-	}, [enabled, reduce])
+	}, [enabled, motion])
 }

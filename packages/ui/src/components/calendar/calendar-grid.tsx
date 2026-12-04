@@ -44,6 +44,8 @@ type CalendarGridProps = {
 	describedBy?: string
 	/** Marks the listbox `aria-multiselectable`, for a `getDayProps` that selects more than one day. */
 	multiselectable?: boolean
+	/** Whether the mark of the selected day travels to the next selected day. */
+	animate: boolean
 	/** Marks the listbox `aria-disabled`. `isDisabled` disables each day of a disabled calendar. */
 	disabled: boolean
 	/** Marks the listbox `aria-readonly`. The calendar refuses each pick. */
@@ -92,6 +94,7 @@ export const CalendarGrid = memo(function CalendarGrid({
 	labelledBy,
 	describedBy,
 	multiselectable,
+	animate,
 	disabled,
 	readOnly,
 	validation,
@@ -120,7 +123,7 @@ export const CalendarGrid = memo(function CalendarGrid({
 				onKeyDown={onGridKeyDown}
 				className={k().days}
 			>
-				<MarkScope>
+				<MarkScope animate={animate}>
 					{days.map((date) => {
 						const { context, dayProps, selected, focusable } = getDayState(date, dayInput)
 

@@ -1,4 +1,8 @@
-export { AppearanceProvider, type AppearanceProviderProps } from './appearance'
+export {
+	type AppearanceMarkOptions,
+	AppearanceProvider,
+	type AppearanceProviderProps,
+} from './appearance'
 export { AppearanceLanguageField } from './appearance-language-field'
 export {
 	AppearanceSettings,
@@ -8,7 +12,9 @@ export {
 export { AppearanceSidebarField } from './appearance-sidebar-field'
 export { type AppearanceContextValue, useAppearance } from './context'
 export {
+	type MarkMotionMode,
 	type MotionMode,
+	markMotionModes,
 	motionModes,
 	type SidebarMode,
 	type SurfaceMode,

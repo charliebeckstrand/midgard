@@ -2,10 +2,12 @@ import {
 	type Box,
 	isEmpty,
 	type MarkCorners,
+	type MarkMotion,
 	measureCorners,
 	runTravel,
 	sameBox,
 	type TravelFrame,
+	travelSprings,
 } from './mark-springs'
 
 /**
@@ -119,8 +121,9 @@ function lockAxis(from: Box, to: Box, axis: MarkAxis): Box {
  * Starts the travel of `marker` from the mark that left its scope in the same
  * commit. Call it when the ref of the mark attaches. The mark travels only when
  * a mark of its scope left in that commit, so a move of the page, a resize, or
- * an exit never moves it. Under reduced motion, the mark paints at its item
- * with no travel.
+ * an exit never moves it. With the `'none'` motion, the mark paints at its item
+ * with no travel. With `'reduced'`, it glides with no stretch.
+ * {@link useMarkMotionReader} gives the motion.
  *
  * @returns A function that stops the travel and puts the mark at rest, or
  * `undefined` when the mark does not travel.
@@ -130,7 +133,7 @@ export function arriveMark(
 	marker: HTMLElement,
 	scope: MarkScopeState,
 	axis: MarkAxis,
-	reduce: boolean,
+	motion: MarkMotion,
 ): (() => void) | undefined {
 	// A mark that left the tree gives the handoff. The ref of a mark also
 	// detaches when a hidden `<Activity>` keeps the mark, or when its scope
@@ -144,7 +147,7 @@ export function arriveMark(
 
 	scope.handoffs = []
 
-	if (handoff === undefined || reduce) return undefined
+	if (handoff === undefined || motion === 'none') return undefined
 
 	const start = departure(handoff)
 
@@ -158,7 +161,7 @@ export function arriveMark(
 
 	if (sameBox(from, to)) return undefined
 
-	return travelMark(marker, from, to, handoff)
+	return travelMark(marker, from, to, handoff, motion)
 }
 
 /** The `border-radius` of `corners` in px on the screen, inside a box scaled by `sx` and `sy`. */
@@ -173,7 +176,8 @@ function scaledRadius(corners: MarkCorners, sx: number, sy: number): string {
 }
 
 /**
- * Moves `marker` from `from` to its box at rest on the springs of `runTravel`.
+ * Moves `marker` from `from` to its box at rest on the springs of `motion`
+ * (`travelSprings`), with `runTravel`.
  *
  * The mark moves with a 2D translate and a scale, so it gets no compositing
  * layer in WebKit, and the label of its item stays above it. The corners are
@@ -184,6 +188,7 @@ function travelMark(
 	from: Box,
 	to: Box,
 	handoff: Pick<MarkHandoff, 'rest' | 'corners'>,
+	motion: Exclude<MarkMotion, 'none'>,
 ): () => void {
 	function paint({ box, corners }: TravelFrame) {
 		const sx = box.width / to.width
@@ -225,6 +230,7 @@ function travelMark(
 			rest: handoff.rest,
 			corners: handoff.corners,
 			toCorners: measureCorners(marker, to),
+			springs: travelSprings(motion),
 		},
 		paint,
 		rest,

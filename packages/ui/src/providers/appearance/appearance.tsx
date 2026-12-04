@@ -1,22 +1,48 @@
 'use client'
 
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode, useEffect, useMemo } from 'react'
 import { writeRootDensity } from '../../core/density/steps'
 import { ROOT_REDUCED_MOTION_CLASS } from '../../core/motion/root'
 import { ROOT_OFFCANVAS_SIDEBAR_CLASS } from '../../core/sidebar/root'
 import { ROOT_GLASS_SURFACES_CLASS } from '../../core/surfaces/root'
 import { markInlineTrim } from '../../core/text-trim/root'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
+import { MarkMotionContext } from '../../primitives/mark/context'
 import { ReducedMotionContext } from '../../primitives/motion/context'
 import type { ReadableStore } from '../../utilities/emitter'
 import { matchesMediaQuery, subscribeMediaQuery } from '../../utilities/media-query'
 import { readChoice, restoreChoiceCookie, subscribeChoices } from '../../utilities/stored-choice'
 import { levelToStep } from '../density/context'
-import { DARK_SCHEME, DENSITY, MOTION, SIDEBAR, SURFACES, THEME } from './appearance-storage'
+import {
+	DARK_SCHEME,
+	DENSITY,
+	MARK_MOTION,
+	MOTION,
+	SIDEBAR,
+	SURFACES,
+	THEME,
+} from './appearance-storage'
 import { AppearanceContext } from './context'
 import { preloadFont } from './font-preload'
+import { holdMarkMotion, type MarkMotionMode } from './modes'
 
-/** Props for {@link AppearanceProvider}: the `children` that take the appearance, and the font switch. */
+/**
+ * The settings of the app for each `Mark`, the mark of the active item of a
+ * group, such as the current tab.
+ */
+export type AppearanceMarkOptions = {
+	/**
+	 * The most motion that a mark of the app takes. The Mark motion choice of
+	 * the reader can reduce it, but not raise it: with `'reduced'`, a reader
+	 * who chooses `'default'` gets `'reduced'`. Give `'none'` to move each mark
+	 * at once for each reader.
+	 *
+	 * @defaultValue 'default'
+	 */
+	animate?: MarkMotionMode
+}
+
+/** Props for {@link AppearanceProvider}: the `children` that take the appearance, the font switch, and the settings of the marks. */
 export type AppearanceProviderProps = {
 	children: ReactNode
 	/**
@@ -27,15 +53,25 @@ export type AppearanceProviderProps = {
 	 * @defaultValue true
 	 */
 	font?: boolean
+	/** The settings of the app for each `Mark`, such as the most motion that it takes. */
+	mark?: AppearanceMarkOptions
 }
 
 /** The choices of the provider. */
-const CHOICES = [THEME, DENSITY, MOTION, SIDEBAR, SURFACES]
+const CHOICES = [THEME, DENSITY, MOTION, SIDEBAR, SURFACES, MARK_MOTION]
 
 /** The store of whether the Motion choice asks for reduced motion. */
 const REDUCED_MOTION: ReadableStore<boolean> = {
 	get: () => readChoice(MOTION) === 'reduced',
 	subscribe: subscribeChoices,
+}
+
+/** The store of the Mark motion choice of the reader, held to `limit`, the most motion of the app. */
+function createMarkMotionStore(limit: MarkMotionMode): ReadableStore<MarkMotionMode> {
+	return {
+		get: () => holdMarkMotion(readChoice(MARK_MOTION), limit),
+		subscribe: subscribeChoices,
+	}
 }
 
 /** The store of whether the Surfaces choice is glass. */
@@ -46,7 +82,7 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
 
 /**
  * A provider at the root of the app that holds the theme, density, motion,
- * sidebar, and surface preferences. It keeps them in `localStorage`. It toggles
+ * sidebar, surface, and Mark motion preferences. It keeps them in `localStorage`. It toggles
  * the `.dark` class on the root element, and while the theme is `'system'` it
  * follows the OS preference live. It writes the step of the density as a class
  * on the root element (`writeRootDensity`), which makes the root the density
@@ -89,6 +125,11 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * at hydration. A light theme adds the `light` class, so a `dark` variant can
  * follow the OS while the root has no theme class.
  *
+ * The Mark motion choice sets how the mark of the active item of a group,
+ * such as the current tab, moves to the next item ({@link MarkMotionMode}).
+ * The `animate` of `mark` holds it to the most motion of the app. Each mark
+ * reads the choice when it moves, so the choice needs no root mark.
+ *
  * In the server render, it puts a `preload` link for the latin face of the
  * font at the start of the head ({@link preloadFont}), so latin text paints
  * in the font as soon as the file loads. With `font={false}`, it renders no
@@ -108,7 +149,13 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * mounts, so its hydration render reads the root mark
  * (`useReducedMotionSetting`).
  */
-export function AppearanceProvider({ children, font = true }: AppearanceProviderProps) {
+export function AppearanceProvider({ children, font = true, mark }: AppearanceProviderProps) {
+	const markLimit = mark?.animate ?? 'default'
+
+	const markMotion = useMemo(() => createMarkMotionStore(markLimit), [markLimit])
+
+	const scope = useMemo(() => ({ markLimit }), [markLimit])
+
 	// A choice that is only in `localStorage` gets its cookie back, so the
 	// server can write its root mark on the next load.
 	useEffect(() => {
@@ -179,9 +226,11 @@ export function AppearanceProvider({ children, font = true }: AppearanceProvider
 	if (font) preloadFont()
 
 	return (
-		<AppearanceContext value>
+		<AppearanceContext value={scope}>
 			<ReducedMotionContext value={REDUCED_MOTION}>
-				<GlassSurfacesContext value={GLASS_SURFACES}>{children}</GlassSurfacesContext>
+				<GlassSurfacesContext value={GLASS_SURFACES}>
+					<MarkMotionContext value={markMotion}>{children}</MarkMotionContext>
+				</GlassSurfacesContext>
 			</ReducedMotionContext>
 		</AppearanceContext>
 	)

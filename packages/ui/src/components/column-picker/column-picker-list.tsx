@@ -28,6 +28,8 @@ type ColumnPickerListProps = {
 	/** Renders this message instead of `children` (prompt, empty, no matches). */
 	message: ReactNode
 	rowHeight: number
+	/** Whether the mark of the open row travels to the next row that opens. */
+	animate: boolean
 	/** The heights of the virtual spacers that take the place of the rows outside the window. */
 	topSpacer: number
 	bottomSpacer: number
@@ -56,6 +58,7 @@ export function ColumnPickerList({
 	loading,
 	message,
 	rowHeight,
+	animate,
 	topSpacer,
 	bottomSpacer,
 	onKeyDown,
@@ -102,7 +105,9 @@ export function ColumnPickerList({
 		>
 			{topSpacer > 0 && <div data-slot="column-picker-spacer" style={{ height: topSpacer }} />}
 			{/* The mark of the viewed row travels only between the rows of this column. */}
-			<MarkScope orientation="vertical">{content}</MarkScope>
+			<MarkScope orientation="vertical" animate={animate}>
+				{content}
+			</MarkScope>
 			{bottomSpacer > 0 && (
 				<div data-slot="column-picker-spacer" style={{ height: bottomSpacer }} />
 			)}

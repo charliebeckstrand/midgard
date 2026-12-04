@@ -82,6 +82,28 @@ function edges(start: number, end: number, sign: number, longest: number): [numb
 /** A spring of the travel. @internal */
 export type TravelSpring = { type: 'spring'; stiffness: number; damping: number }
 
+/**
+ * How a mark moves to the next active item: `'default'` travels with a
+ * stretch, `'reduced'` glides with no stretch, and `'none'` paints the mark at
+ * its item with no travel.
+ *
+ * @internal
+ */
+export type MarkMotion = 'default' | 'reduced' | 'none'
+
+/** The springs of the two edges of a travel. @internal */
+export type TravelSprings = Record<'lead' | 'trail', TravelSpring>
+
+/**
+ * The springs of a travel with `motion`. With `'reduced'`, the two edges move
+ * on `k.glide` together, so the box does not stretch.
+ *
+ * @internal
+ */
+export function travelSprings(motion: Exclude<MarkMotion, 'none'>): TravelSprings {
+	return motion === 'reduced' ? { lead: k.glide, trail: k.glide } : k.travel
+}
+
 /** The distances of one travel, in px. @internal */
 export type TravelReach = {
 	/** How far the center of the box moves. */
@@ -145,6 +167,7 @@ export type TravelRoute = {
 	rest: { width: number; height: number }
 	corners: MarkCorners
 	toCorners: MarkCorners
+	springs: TravelSprings
 }
 
 /** One frame of a travel: the box and its corners, on the screen. @internal */
@@ -153,8 +176,9 @@ export type TravelFrame = { box: Box; corners: MarkCorners }
 /**
  * Runs the springs of one travel from `route.from` to `route.to`, and gives
  * each frame to `paint`. The edge that faces the end moves on the `lead`
- * spring, and the edge behind it on the `trail` spring, so the box stretches
- * toward the end and then fits it. The stretch holds to `k.pace.stretch` times
+ * spring of `route.springs`, and the edge behind it on the `trail` spring, so
+ * the box stretches toward the end and then fits it. When the two springs are
+ * the same, the box does not stretch. The stretch holds to `k.pace.stretch` times
  * the longer of the two boxes at rest, and a far travel slows its springs
  * (`paced`). The size and the corners blend on the `trail` spring.
  *
@@ -169,7 +193,7 @@ export function runTravel(
 	paint: (frame: TravelFrame) => void,
 	onRest: () => void,
 ): () => void {
-	const { from, to, rest, corners, toCorners } = route
+	const { from, to, rest, corners, toCorners, springs } = route
 
 	const dx = direction(from.left, from.width, to.left, to.width)
 
@@ -235,7 +259,7 @@ export function runTravel(
 
 	function run(key: keyof typeof progress): AnimationPlaybackControls {
 		return animate(0, 1, {
-			...paced(k.travel[key], reach),
+			...paced(springs[key], reach),
 			restDelta,
 			onUpdate: (value) => {
 				progress[key] = value

@@ -3,26 +3,10 @@
 import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, type ReactNode, useCallback, useMemo, useState } from 'react'
 import { cn } from '../../core/cn'
-import { createContext } from '../../core/create-context'
-import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/mark'
 import type { Orientation } from '../../types/orientation'
+import { MarkScopeContext, useMarkMotionReader, useMarkScope } from './context'
 import { arriveMark, leaveMark, type MarkAxis, type MarkScopeState } from './mark-travel'
-
-/**
- * The travel scope that a `MarkScope` opens: the state of its handoffs, and the
- * axis of the travel.
- *
- * @internal
- */
-type MarkScopeValue = { state: MarkScopeState; axis: MarkAxis }
-
-/** The scope of a mark outside each `MarkScope`: one scope for all of them. */
-const GLOBAL_SCOPE: MarkScopeValue = { state: { handoffs: [] }, axis: undefined }
-
-const [MarkScopeContext, useMarkScope] = createContext<MarkScopeValue>('MarkScope', {
-	default: GLOBAL_SCOPE,
-})
 
 /** Props for {@link MarkScope}: the group whose marks travel to each other. */
 export type MarkScopeProps = {
@@ -36,6 +20,15 @@ export type MarkScopeProps = {
 	 * @defaultValue `undefined`: the mark travels on the two axes.
 	 */
 	orientation?: Orientation
+	/**
+	 * Whether the marks of the group move: a mark travels to the next active
+	 * item, and dips on a press. Set `false` to paint each mark at its item with
+	 * no motion. Under reduced motion, or with the Mark motion setting
+	 * `'none'` of `AppearanceProvider`, the marks never move.
+	 *
+	 * @defaultValue true
+	 */
+	animate?: boolean
 }
 
 /**
@@ -45,12 +38,12 @@ export type MarkScopeProps = {
  *
  * @see {@link Mark}
  */
-export function MarkScope({ children, orientation }: MarkScopeProps) {
+export function MarkScope({ children, orientation, animate = true }: MarkScopeProps) {
 	const [state] = useState<MarkScopeState>(() => ({ handoffs: [] }))
 
 	const axis: MarkAxis = orientation && (orientation === 'horizontal' ? 'x' : 'y')
 
-	const value = useMemo(() => ({ state, axis }), [state, axis])
+	const value = useMemo(() => ({ state, axis, animate }), [state, axis, animate])
 
 	return <MarkScopeContext value={value}>{children}</MarkScopeContext>
 }
@@ -75,7 +68,10 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * glides.
  * A move of the page, a resize, an exit, or a
  * hidden `<Activity>` that shows the mark again never moves it: the mark stays
- * on its item. Under reduced motion, it paints at its item with no travel.
+ * on its item. Under reduced motion, in a scope with `animate` off, or with
+ * the Mark motion setting `'none'` of `AppearanceProvider`, it paints at its
+ * item with no travel. With the setting `'reduced'`, it glides with no
+ * stretch.
  * Decorative (`pointer-events-none`): it never takes a press.
  *
  * The mark is `absolute` and fills its item, so the item is `relative`. Give
@@ -86,13 +82,13 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
 export function Mark({ className, ref, ...props }: MarkProps) {
 	const { state, axis } = useMarkScope()
 
-	const reduce = usePrefersReducedMotionReader()
+	const motion = useMarkMotionReader()
 
 	const travel = useCallback(
 		(marker: HTMLSpanElement | null) => {
 			if (marker === null) return undefined
 
-			const stop = arriveMark(marker, state, axis, reduce())
+			const stop = arriveMark(marker, state, axis, motion())
 
 			return () => {
 				leaveMark(marker, state)
@@ -100,7 +96,7 @@ export function Mark({ className, ref, ...props }: MarkProps) {
 				stop?.()
 			}
 		},
-		[state, axis, reduce],
+		[state, axis, motion],
 	)
 
 	const setMarker = useComposedRefs(ref, travel)

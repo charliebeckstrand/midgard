@@ -27,6 +27,13 @@ export const k = defineKata(
 		 */
 		travel: { lead: spring.snap, trail: spring.slide },
 		/**
+		 * The spring of a travel with the `'reduced'` mark motion. The two edges
+		 * move on it together, so the mark does not stretch. Its damping is
+		 * at least twice the square root of its stiffness, so it does not go
+		 * past the new item.
+		 */
+		glide: { ...spring.slide, damping: 35 },
+		/**
 		 * The pace of a far travel. When the centers of the two boxes are more
 		 * than `near` px apart, the springs slow by the square root of the
 		 * distance over `near`, to at most `slowest` times their time, so a far

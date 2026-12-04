@@ -383,6 +383,7 @@ export function ColumnPickerColumn<T>({
 					intl,
 				})}
 				rowHeight={rowHeight}
+				animate={shared.animate}
 				topSpacer={topSpacer}
 				bottomSpacer={bottomSpacer}
 				onKeyDown={handleKeyDown}

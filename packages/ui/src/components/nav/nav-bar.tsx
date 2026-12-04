@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps } from 'react'
+import { type ComponentProps, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
@@ -26,6 +26,15 @@ export type NavBarProps = NavBarVariants &
 		 * @defaultValue `'Main'`, in the language of the reader.
 		 */
 		'aria-label'?: string
+		/**
+		 * Whether the mark of the current item moves: it travels to the next
+		 * current item, and dips on a press. Set `false` to paint it at its item
+		 * with no motion. Each `NavList` in the bar takes this value, unless it
+		 * sets its own. Under reduced motion, the mark never moves.
+		 *
+		 * @defaultValue true
+		 */
+		animate?: boolean
 	}
 
 /**
@@ -44,6 +53,7 @@ export type NavBarProps = NavBarVariants &
 export function NavBar({
 	variant = 'solid',
 	'aria-label': ariaLabel,
+	animate = true,
 	className,
 	children,
 	...props
@@ -52,9 +62,11 @@ export function NavBar({
 
 	const slots = k({ variant })
 
+	const bar = useMemo(() => ({ animate }), [animate])
+
 	return (
-		<NavBarContext value={true}>
-			<MarkScope>
+		<NavBarContext value={bar}>
+			<MarkScope animate={animate}>
 				<nav
 					data-slot="nav-bar"
 					aria-label={ariaLabel ?? intl.formatMessage(messages.label)}

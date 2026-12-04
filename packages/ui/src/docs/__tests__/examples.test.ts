@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { parseAst } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { printCode } from '../kit/example/example-playground.tsx'
 import { attachMeta, type Highlight, loadCodes } from '../plugin/examples.ts'
 
 // "Show code" shows a playground with an attribute for each prop in the place
@@ -152,6 +153,156 @@ describe('the code of a playground', () => {
 		expect(code).toBe(source.replace(' {...props}', ''))
 
 		expect(printed).toContain('<AspectRatio ratio="4/3">')
+	})
+})
+
+describe('the code of a playground that gives a prop to a part', () => {
+	it('cuts the attribute of the part and the parameter, and gives the place of each', async () => {
+		const file = path.join(folder, 'playground.tsx')
+
+		const source = [
+			"import { TabContents, type TabContentsProps, Tabs, type TabsProps } from 'ui/tabs'",
+			'',
+			"type TabsPlaygroundProps = TabsProps & Pick<TabContentsProps, 'animate'>",
+			'',
+			'export default function TabsPlayground({ animate, ...props }: TabsPlaygroundProps) {',
+			'\treturn (',
+			'\t\t<Tabs defaultValue="a" {...props}>',
+			'\t\t\t<TabContents animate={animate} />',
+			'\t\t</Tabs>',
+			'\t)',
+			'}',
+			'',
+		].join('\n')
+
+		await writeFile(file, source)
+
+		const { playground } = await loadCodes(parse, highlight, [file])
+
+		const slot = playground?.parts?.animate
+
+		if (!playground?.spread || !slot) throw new Error('the playground has no part')
+
+		const { code, spread } = playground
+
+		expect(code).toBe(
+			[
+				"import { TabContents, Tabs } from 'ui/tabs'",
+				'',
+				'export default function TabsPlayground() {',
+				'\treturn (',
+				'\t\t<Tabs defaultValue="a">',
+				'\t\t\t<TabContents />',
+				'\t\t</Tabs>',
+				'\t)',
+				'}',
+				'',
+			].join('\n'),
+		)
+
+		expect(code.slice(0, spread.index)).toMatch(/<Tabs defaultValue="a"$/)
+
+		expect(code.slice(0, slot.index)).toMatch(/<TabContents$/)
+
+		expect(attachMeta(parse(source), source, file, folder)).toContain(
+			`parts: ${JSON.stringify({ animate: 'TabContents' })}`,
+		)
+	})
+
+	it('keeps the order of the source for a part next to the spread, and reads no property name', async () => {
+		const file = path.join(folder, 'playground.tsx')
+
+		await writeFile(
+			file,
+			[
+				"import { Thing, type ThingProps } from 'ui/thing'",
+				'',
+				'export default function ThingPlayground({ value, ...props }: ThingProps) {',
+				'\treturn <Thing {...props} value={value} label={item.value} />',
+				'}',
+				'',
+			].join('\n'),
+		)
+
+		const { playground } = await loadCodes(parse, highlight, [file])
+
+		if (!playground) throw new Error('the module is not a playground')
+
+		expect(playground.code).toContain('export default function ThingPlayground() {')
+
+		expect(printCode(playground, { max: 50, value: 'a' })).toContain(
+			'<Thing max={50} value="a" label={item.value} />',
+		)
+	})
+
+	it('keeps the order of the source for a part before the spread', async () => {
+		const file = path.join(folder, 'playground.tsx')
+
+		await writeFile(
+			file,
+			[
+				"import { Thing, type ThingProps } from 'ui/thing'",
+				'',
+				'export default function ThingPlayground({ value, ...props }: ThingProps) {',
+				'\treturn <Thing value={value} {...props} />',
+				'}',
+				'',
+			].join('\n'),
+		)
+
+		const { playground } = await loadCodes(parse, highlight, [file])
+
+		if (!playground) throw new Error('the module is not a playground')
+
+		expect(printCode(playground, { max: 50, value: 'a' })).toContain('<Thing value="a" max={50} />')
+	})
+
+	it('reads no key of a type as a read of a part', async () => {
+		const file = path.join(folder, 'playground.tsx')
+
+		await writeFile(
+			file,
+			[
+				"import { Thing, type ThingProps } from 'ui/thing'",
+				'',
+				"type Props = ThingProps & { value?: 'a' | 'b' }",
+				'',
+				'export default function ThingPlayground({ value, ...props }: Props) {',
+				'\treturn <Thing {...props} value={value} />',
+				'}',
+				'',
+			].join('\n'),
+		)
+
+		const { playground } = await loadCodes(parse, highlight, [file])
+
+		expect(playground?.code).toBe(
+			[
+				"import { Thing } from 'ui/thing'",
+				'',
+				'export default function ThingPlayground() {',
+				'\treturn <Thing />',
+				'}',
+				'',
+			].join('\n'),
+		)
+	})
+
+	it('throws when the playground does not give the prop to one part', () => {
+		const file = path.join(folder, 'playground.tsx')
+
+		const code = [
+			"import { Tabs, type TabsProps } from 'ui/tabs'",
+			'',
+			'export default function TabsPlayground({ animate, ...props }: TabsProps) {',
+			'\treturn <Tabs {...props} />',
+			'}',
+			'',
+		].join('\n')
+
+		expect(() => attachMeta(parse(code), code, file, folder)).toThrow(
+			'gives the prop animate that it takes out of its props to one part exactly once',
+		)
 	})
 })
 

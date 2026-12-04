@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { Input } from '../../../components/input'
+import { AppearanceProvider } from '../../../providers/appearance'
 import { UIProvider } from '../../../providers/ui'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
@@ -138,6 +139,28 @@ describe('the focus ring of the document', () => {
 		await nextPaint()
 
 		await nextPaint()
+
+		expect(focusMark()).toBeNull()
+
+		expect(second.dataset.focusArriving).toBeUndefined()
+	})
+
+	it("does not travel under an AppearanceProvider whose mark animate is 'none'", async () => {
+		renderUI(
+			<AppearanceProvider font={false} mark={{ animate: 'none' }}>
+				<Toolbar />
+			</AppearanceProvider>,
+		)
+
+		const second = screen.getByRole('button', { name: 'Second' })
+
+		await userEvent.keyboard('{Tab}')
+
+		await nextPaint()
+
+		await userEvent.keyboard('{Tab}')
+
+		expect(document.activeElement).toBe(second)
 
 		expect(focusMark()).toBeNull()
 

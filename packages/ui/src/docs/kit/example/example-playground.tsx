@@ -27,6 +27,7 @@ import {
 	type ChoiceField,
 	type Field,
 	type FreeField,
+	readPlaygroundProps,
 	type Value,
 } from './example-playground-fields.ts'
 import { FieldLabel } from './use-demo-controls.tsx'
@@ -303,16 +304,29 @@ function attribute(name: string, value: Value): string {
 
 /**
  * The code of a playground: its file, with an attribute for each of `props`
- * in the place of the spread.
+ * in the place of the spread, or in the place of the attribute of its part.
  */
-export function printCode({ code, spread }: ExampleCode, props: Props) {
+export function printCode({ code, spread, parts = {} }: ExampleCode, props: Props) {
 	if (!spread) return code
 
-	const attributes = Object.entries(props).map(
-		([name, value]) => spread.separator + attribute(name, value),
+	const entries = Object.entries(props)
+
+	const toSlot = (name: string) => (Object.hasOwn(parts, name) ? parts[name] : spread)
+
+	// The last place goes first, so an insert does not move a place before it.
+	// Of two places at one index, the later place in the source goes first, so
+	// the code keeps the order of the source.
+	const slots = [spread, ...Object.values(parts)].toSorted(
+		(a, b) => b.index - a.index || b.order - a.order,
 	)
 
-	return code.slice(0, spread.index) + attributes.join('') + code.slice(spread.index)
+	return slots.reduce((printed, slot) => {
+		const attributes = entries
+			.filter(([name]) => toSlot(name) === slot)
+			.map(([name, value]) => slot.separator + attribute(name, value))
+
+		return printed.slice(0, slot.index) + attributes.join('') + printed.slice(slot.index)
+	}, code)
 }
 
 /**
@@ -489,7 +503,11 @@ function FieldPicker({
  * `ranges` gives a number field a `min`, a `max`, or a `step` that suits the
  * page, such as a step of 100 for a delay in milliseconds.
  * The fields drive this one instance. "Show code" shows the file with the values
- * that are not the defaults as attributes. The field of a prop with a
+ * that are not the defaults as attributes.
+ * A playground can take a prop of a part out of its props and give it to the
+ * part, as `{ animate, ...props }` gives `<TabContents animate={animate}>`.
+ * The field of that prop comes from the API data of the part, and "Show code"
+ * shows its value on the part. The field of a prop with a
  * `@media` tag shows only on the kind of device that the tag names, because
  * the prop has no effect on other devices.
  *
@@ -517,7 +535,8 @@ export function ExamplePlayground<P extends object>({
 }: FrameOptions & {
 	/**
 	 * The default export of the playground module. It types its props as the
-	 * props of its component, and the fields give them from the API data.
+	 * props of its component and of the prop of each part, and the fields give
+	 * them from the API data.
 	 */
 	of: ComponentType<P>
 	/** The API data of the barrel of the component. */
@@ -555,19 +574,16 @@ export function ExamplePlayground<P extends object>({
 }) {
 	const meta = getMeta(of)
 
-	// The fields give each prop from the API data of the component, so the
-	// values are props of it.
+	// The fields give each prop from the API data of the component or of a
+	// part, so the values are props of the playground.
 	const Instance = of as ComponentType<Props>
-
-	const component = meta.component === undefined ? undefined : api[meta.component]
-
-	if (!component) {
-		throw new Error(`docs: the barrel exports no component ${meta.component} for the playground`)
-	}
 
 	const step = useDensityStep()
 
-	const fields = applyRanges(buildFields(component.props, omit, given, free, step), ranges)
+	const fields = applyRanges(
+		buildFields(readPlaygroundProps(api, meta.component, meta.parts), omit, given, free, step),
+		ranges,
+	)
 
 	assertStart(fields, start)
 

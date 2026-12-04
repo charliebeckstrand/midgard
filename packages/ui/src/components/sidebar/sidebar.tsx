@@ -50,6 +50,14 @@ export type SidebarProps = Omit<
 	 * @defaultValue false
 	 */
 	mini?: boolean
+	/**
+	 * Whether the mark of the current item moves: it travels to the next
+	 * current item, and dips on a press. Set `false` to paint it at its item
+	 * with no motion. Under reduced motion, it never moves.
+	 *
+	 * @defaultValue true
+	 */
+	animate?: boolean
 }
 
 /**
@@ -83,6 +91,7 @@ export function Sidebar({
 	defaultValue,
 	onValueChange,
 	mini = false,
+	animate = true,
 	className,
 	children,
 	onKeyDown,
@@ -131,7 +140,7 @@ export function Sidebar({
 			onValueChange={onValueChange}
 			shared={shared}
 		>
-			<MarkScope>
+			<MarkScope animate={animate}>
 				<SidebarMiniContext value={resolvedMini}>
 					<nav
 						ref={composedRef}

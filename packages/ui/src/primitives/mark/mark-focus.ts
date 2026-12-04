@@ -5,10 +5,13 @@ import {
 	type Box,
 	isEmpty,
 	type MarkCorners,
+	type MarkMotion,
 	measureCorners,
 	runTravel,
 	sameBox,
 	type TravelFrame,
+	type TravelSprings,
+	travelSprings,
 } from './mark-springs'
 
 /** The width in px of each `sen.focus` ring, and of the ring that travels. */
@@ -189,7 +192,12 @@ function travelStart(state: MarkFocusState, next: Ring): Start | null {
  * when its springs stop, or at once when the painter of `next` moves, so the
  * ring never follows a scroll, a resize, or a shift of the layout.
  */
-function travelRing(state: MarkFocusState, next: Ring, { frame: from, rest }: Start): void {
+function travelRing(
+	state: MarkFocusState,
+	next: Ring,
+	{ frame: from, rest }: Start,
+	springs: TravelSprings,
+): void {
 	const to = ringBox(next)
 
 	const toRect = next.painter.getBoundingClientRect()
@@ -227,7 +235,7 @@ function travelRing(state: MarkFocusState, next: Ring, { frame: from, rest }: St
 	state.travel = travel
 
 	const stop = runTravel(
-		{ from: from.box, to, rest, corners: from.corners, toCorners: ringCorners(next) },
+		{ from: from.box, to, rest, corners: from.corners, toCorners: ringCorners(next), springs },
 		(frame) => {
 			if (state.travel !== travel) return
 
@@ -259,8 +267,8 @@ function travelRing(state: MarkFocusState, next: Ring, { frame: from, rest }: St
  *   too, but a click is not a move of the keyboard focus.
  * - The target shows a ring that gives its offset: a `sen.focus` ring, or the
  *   ring of a field frame.
- * - The reader does not ask for reduced motion, and the platform does not
- *   force its colors.
+ * - The Mark motion (`motion`) is not `'none'`, and the platform does not
+ *   force its colors. With `'reduced'`, the ring glides with no stretch.
  * - The last ring still shows on the screen, in the same layer as the target.
  * - The ring moves less than the height of the viewport, so a jump, such as a
  *   skip link, does not draw a streak across the page.
@@ -269,22 +277,25 @@ function travelRing(state: MarkFocusState, next: Ring, { frame: from, rest }: St
  *
  * @internal
  */
-export function moveFocusMark(state: MarkFocusState, target: Element, reduce: boolean): void {
+export function moveFocusMark(state: MarkFocusState, target: Element, motion: MarkMotion): void {
 	const next = findRing(target)
 
-	const travels = !state.pointer && !reduce && !matchesMediaQuery(FORCED_COLORS_QUERY)
+	const springs =
+		motion === 'none' || state.pointer || matchesMediaQuery(FORCED_COLORS_QUERY)
+			? null
+			: travelSprings(motion)
 
-	const from = next !== null && travels ? travelStart(state, next) : null
+	const from = next !== null && springs !== null ? travelStart(state, next) : null
 
 	state.ring = next
 
-	if (next === null || from === null) {
+	if (next === null || from === null || springs === null) {
 		endTravel(state)
 
 		return
 	}
 
-	travelRing(state, next, from)
+	travelRing(state, next, from, springs)
 }
 
 /**

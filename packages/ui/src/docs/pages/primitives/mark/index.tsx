@@ -8,7 +8,7 @@ import Travel from './travel.tsx'
 export default function MarkPage() {
 	return (
 		<>
-			<Example of={Travel} />
+			<Example of={Travel} controls={{ animate: { label: 'Animate', start: true } }} />
 			<Example of={Shapes} />
 			<Example of={Focus} />
 			<Example of={LayoutShift} controls={{ notice: { label: 'Notice', start: false } }} />
