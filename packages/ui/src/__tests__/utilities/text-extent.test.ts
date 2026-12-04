@@ -2,49 +2,21 @@
 import { fc, test } from '@fast-check/vitest'
 import { Blob, Face, Feature, Font, Buffer as GlyphBuffer, shape, Variation } from 'harfbuzzjs'
 import { describe, expect, it } from 'vitest'
-import { subsetBytes, textFaces, textSubset } from '../../../scripts/fonts/build'
+import { subsetBytes, textSubset } from '../../../scripts/fonts/build'
 import { faceFeatures, TEXT_FACES } from '../../../scripts/fonts/text-metrics'
 import { type TextFace, textExtent } from '../../utilities/text-extent'
 
 // `textExtent` reads a table of advances, ink, and pair kerning. HarfBuzz
 // shapes the text in the browser, so the table must give the advance that
-// HarfBuzz gives for the whole text, in the basic and latin subsets that the
-// browser loads (`textSubset`). The browser shapes each run of one subset
-// apart. A table that keeps only pairs could miss a rule of the font that
+// HarfBuzz gives for the whole text, in the basic and latin subsets that
+// the browser loads (`textSubset`). A table that keeps only pairs could miss a rule of the font that
 // reads more than two characters.
 
 // The subset loads at collection, which runs under no time limit.
 const font = new Face(new Blob(await subsetBytes(await textSubset(), 'sfnt')))
 
-const [basic] = await textFaces()
-
-const BASIC_POINTS = new Set(basic.codePoints)
-
-/** Splits `text` into the runs that each go to one subset, as the browser does. */
-function faceRuns(text: string): string[] {
-	const runs: string[] = []
-
-	let prevBasic: boolean | undefined
-
-	for (const char of text) {
-		const inBasic = BASIC_POINTS.has(char.codePointAt(0) ?? 0)
-
-		if (inBasic === prevBasic) runs[runs.length - 1] += char
-		else runs.push(char)
-
-		prevBasic = inBasic
-	}
-
-	return runs
-}
-
-/** The advance of `text` in `face`, in pixels, as HarfBuzz shapes each run of one subset. */
-function shapedAdvance(text: string, face: TextFace): number {
-	return faceRuns(text).reduce((sum, run) => sum + runAdvance(run, face), 0)
-}
-
 /** The advance of `text` in `face`, in pixels, as HarfBuzz shapes the whole text. */
-function runAdvance(text: string, face: TextFace): number {
+function shapedAdvance(text: string, face: TextFace): number {
 	const spec = TEXT_FACES[face]
 
 	const { size, weight } = spec

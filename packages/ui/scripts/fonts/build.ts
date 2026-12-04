@@ -431,15 +431,6 @@ async function familyCss(family: FontFamily) {
  * the code points of the `basic` and the `latin` subsets in one font.
  */
 export async function textSubset(): Promise<FontSubset> {
-	const [basic, latin] = await textFaces()
-
-	const codePoints = new Set([...basic.codePoints, ...latin.codePoints])
-
-	return { ...latin, codePoints: [...codePoints].toSorted((a, b) => a - b) }
-}
-
-/** Returns the `basic` and the `latin` subsets of the sans family, which the browser uses for latin text. */
-export async function textFaces(): Promise<[FontSubset, FontSubset]> {
 	const subsets = await familySubsets(SANS)
 
 	const named = (name: string) => {
@@ -450,7 +441,11 @@ export async function textFaces(): Promise<[FontSubset, FontSubset]> {
 		return subset
 	}
 
-	return [named(EMBEDDED_SUBSET), named('latin')]
+	const latin = named('latin')
+
+	const codePoints = new Set([...named(EMBEDDED_SUBSET).codePoints, ...latin.codePoints])
+
+	return { ...latin, codePoints: [...codePoints].toSorted((a, b) => a - b) }
 }
 
 /**
@@ -458,12 +453,7 @@ export async function textFaces(): Promise<[FontSubset, FontSubset]> {
  * subsets of the sans family ({@link textSubset}, {@link textMetrics}).
  */
 export async function textMetricsSource(): Promise<string> {
-	const faces = await textFaces()
-
-	return textMetrics(
-		await subsetBytes(await textSubset(), 'sfnt'),
-		faces.map((subset) => new Set(subset.codePoints)),
-	)
+	return textMetrics(await subsetBytes(await textSubset(), 'sfnt'))
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
