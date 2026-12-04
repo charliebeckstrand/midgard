@@ -1,4 +1,4 @@
-/* Do not edit. `pnpm fonts` (`scripts/fonts/text-metrics.ts`) writes this file from the latin subset of the sans family. */
+/* Do not edit. `pnpm fonts` (`scripts/fonts/text-metrics.ts`) writes this file from the basic and latin subsets of the sans family. */
 
 /**
  * The widths of text in the faces of the sans family, in font units. Read

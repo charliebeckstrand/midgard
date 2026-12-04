@@ -24,9 +24,16 @@
  * `src/fonts/OFL.txt` holds the copyright notices and the full license next
  * to the font files. A new family adds its notice to that file.
  *
- * `AppearanceProvider` preloads the file of the `latin` subset of the sans
- * family ({@link FIRST_SUBSET}) at a high priority, because most text of a
- * page is latin.
+ * Most text of a page uses only the characters of a keyboard. The `basic`
+ * subset of each family holds them ({@link BASIC}), and the stylesheet holds
+ * its bytes as a `data:` URL ({@link EMBEDDED_SUBSET}). The browser does not
+ * paint a page before its stylesheets load, so the basic faces are ready at
+ * the first paint. The basic faces thus need no font request, and the cache
+ * headers of a host cannot make a reload paint a fallback face first. The
+ * basic subset is small, because each byte of it comes before the first
+ * paint. Brotli and gzip compress the base64 text to about the size of the
+ * font file. The other subsets stay files, which the browser downloads only
+ * for a page that uses them.
  *
  * Capsize reads the metrics of a font: the ascent, the descent, the line
  * gap, and the average width of the letters by their frequency in text. It
@@ -37,18 +44,17 @@
  * Android devices. For the mono family, Courier New is on Apple and Windows
  * devices.
  *
- * The faces of the sans family use `font-display: block`. Text does not paint
- * until the font loads, for a maximum of 3 seconds. The layout paints before
- * the font loads, and the text paints when its subset loads. Thus the text
- * never paints in a fallback face before the font, unless the load takes more
- * than 3 seconds. Safari does not apply the ascent, descent, and line gap
- * overrides, and it applies only `size-adjust`. With `swap`, an iPhone thus
- * paints text in Arial for a short time before the font loads.
+ * The faces of the sans family use `font-display: block`. Text in a subset
+ * that is a file does not paint until the file loads, for a maximum of 3
+ * seconds. Thus the text never paints in a fallback face before the font,
+ * unless the load takes more than 3 seconds. Safari does not apply the
+ * ascent, descent, and line gap overrides, and it applies only `size-adjust`.
+ * With `swap`, an iPhone thus paints text in Arial for a short time before the
+ * font loads.
  *
- * The faces of the mono family use `font-display: swap`. No mono face has a
- * preload, because most pages have no mono text. Code thus paints at once in
- * the fallback face, and the swap to the font moves little, because the
- * fallback face has the metrics of the font.
+ * The faces of the mono family use `font-display: swap`. Code in a subset that
+ * is a file thus paints at once in the fallback face, and the swap to the font
+ * moves little, because the fallback face has the metrics of the font.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -119,8 +125,8 @@ export const SANS: FontFamily = {
 
 /**
  * The family of `font-mono`. Code in ui uses the weights from `font-normal`
- * to `font-bold`, so the subsets keep only those. The `latin` subset is about
- * half the size of a subset with each weight of the source font.
+ * to `font-bold`, so the subsets keep only those, and each subset is smaller
+ * than a subset with each weight of the source font.
  */
 export const MONO: FontFamily = {
 	name: 'google-sans-code',
@@ -142,8 +148,8 @@ const OUTPUT_DIR = new URL('../../src/fonts/', import.meta.url)
 /** The path of the stylesheet that {@link fontsCss} gives. */
 export const FONTS_CSS = fileURLToPath(new URL('fonts.css', OUTPUT_DIR))
 
-/** The subset of the sans family that `AppearanceProvider` preloads. */
-export const FIRST_SUBSET = 'latin'
+/** The subset of each family whose bytes `fonts.css` holds as a `data:` URL. */
+export const EMBEDDED_SUBSET = 'basic'
 
 /** The path of the table of text widths that {@link textMetricsSource} gives. */
 export const TEXT_METRICS_TS = fileURLToPath(new URL('text-metrics.ts', OUTPUT_DIR))
@@ -157,7 +163,9 @@ const FEATURES = ['ccmp', 'locl', 'mark', 'mkmk', 'calt', 'kern', 'liga', 'tnum'
 /**
  * The script ranges of Google Fonts that the source font has code points in.
  * For a code point in two ranges, the browser tries the last face first, so
- * `latin` is last. The `symbols` subset holds each other code point.
+ * `latin` is the last script. A script subset holds no code point of the
+ * `basic` subset ({@link BASIC}) except the combining marks ({@link MARKS}),
+ * and the `basic` face comes after each script face. The `symbols` subset holds each other code point.
  */
 const SCRIPTS = {
 	vietnamese:
@@ -167,6 +175,16 @@ const SCRIPTS = {
 	latin:
 		'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
 }
+
+/**
+ * The code points of the `basic` subset: the printable ASCII characters, the
+ * no-break space, the quotes, dashes, bullet, and ellipsis of typeset text,
+ * and the arrows and modifier glyphs that a key of the keyboard (`Kbd`)
+ * shows. Most text of a page uses only these, so the stylesheet holds their
+ * faces ({@link EMBEDDED_SUBSET}).
+ */
+const BASIC =
+	'U+0020-007E, U+00A0, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+2190-2193, U+2318, U+2325'
 
 /**
  * The combining marks, and the dotted circle that HarfBuzz shows under a mark
@@ -179,8 +197,8 @@ const MARKS = 'U+0300-036F, U+25CC'
 /**
  * The name IDs of the license description (13) and the license URL (14).
  * HarfBuzz keeps only the IDs from 0 to 6, so a subset keeps these only on
- * request. Each font file, and the bytes of the latin script, thus carry the
- * license that the OFL requires on each copy.
+ * request. Each font file, and the bytes of each basic face in the stylesheet,
+ * thus carry the license that the OFL requires on each copy.
  */
 const LICENSE_NAME_IDS = [13, 14]
 
@@ -188,7 +206,7 @@ const LICENSE_NAME_IDS = [13, 14]
 export type FontSubset = {
 	/** The family of the subset. */
 	family: FontFamily
-	/** The name of the subset: `symbols` or a key of {@link SCRIPTS}. */
+	/** The name of the subset: `basic`, `symbols`, or a key of {@link SCRIPTS}. */
 	name: string
 	/** The name of the file, which the stylesheet uses. */
 	file: string
@@ -251,20 +269,32 @@ export async function fontSubsets(): Promise<FontSubset[]> {
 async function familySubsets(family: FontFamily): Promise<FontSubset[]> {
 	const codePoints = await sourceCodePoints(family)
 
+	const inBasicRange = rangeCodePoints(`${BASIC}, ${MARKS}`)
+
+	const basic = {
+		name: EMBEDDED_SUBSET,
+		codePoints: codePoints.filter((point) => inBasicRange.has(point)),
+	}
+
+	const inBasic = rangeCodePoints(BASIC)
+
 	const scripts = Object.entries(SCRIPTS).map(([name, range]) => {
 		const inRange = rangeCodePoints(`${range}, ${MARKS}`)
 
-		return { name, codePoints: codePoints.filter((point) => inRange.has(point)) }
+		return {
+			name,
+			codePoints: codePoints.filter((point) => inRange.has(point) && !inBasic.has(point)),
+		}
 	})
 
-	const inScripts = new Set(scripts.flatMap((script) => script.codePoints))
+	const held = new Set([basic, ...scripts].flatMap((subset) => subset.codePoints))
 
 	const symbols = {
 		name: 'symbols',
-		codePoints: codePoints.filter((point) => !inScripts.has(point)),
+		codePoints: codePoints.filter((point) => !held.has(point)),
 	}
 
-	return [symbols, ...scripts]
+	return [symbols, ...scripts, basic]
 		.filter((subset) => subset.codePoints.length > 0)
 		.map((subset) => {
 			const file = `${family.name}-${subset.name}.woff2`
@@ -316,12 +346,37 @@ export async function fontsCss(): Promise<string> {
 	const capHeights = families.flatMap(({ cap }) => (cap ? [cap] : []))
 
 	return [
-		'/* Do not edit. `pnpm fonts` (`scripts/fonts/build.ts`) writes this file from the source fonts. */\n',
+		GENERATED,
 		...families.flatMap(({ faces }) => faces),
 		block('@theme', Object.fromEntries(families.map(({ variable, stack }) => [variable, stack]))),
 		// A cap height is not a font family, so it is out of the `--font-*` names of the theme.
 		...(capHeights.length > 0 ? [block(':root', Object.fromEntries(capHeights))] : []),
 	].join('\n')
+}
+
+/** The first line of the stylesheet. */
+const GENERATED =
+	'/* Do not edit. `pnpm fonts` (`scripts/fonts/build.ts`) writes this file from the source fonts. */\n'
+
+/**
+ * The URL of the font file of `subset`: a `data:` URL with its bytes for
+ * {@link EMBEDDED_SUBSET}, else the path of its file.
+ */
+async function faceUrl(subset: FontSubset): Promise<string> {
+	if (subset.name !== EMBEDDED_SUBSET) return `./${subset.file}`
+
+	return `data:font/woff2;base64,${(await subsetBytes(subset)).toString('base64')}`
+}
+
+/** Writes the `@font-face` rule of `subset` in the family `name`, with the font file at `url`. */
+function face(subset: FontSubset, name: string, url: string) {
+	return block('@font-face', {
+		'font-family': `'${name}'`,
+		'font-weight': fontWeight(subset.family),
+		'font-display': subset.family.display,
+		src: `url('${url}') format('woff2-variations')`,
+		'unicode-range': unicodeRange(subset.codePoints),
+	})
 }
 
 /**
@@ -348,14 +403,8 @@ async function familyCss(family: FontFamily) {
 		fontFaceFormat: 'styleObject',
 	})
 
-	const faces = subsets.map((subset) =>
-		block('@font-face', {
-			'font-family': `'${metrics.familyName}'`,
-			'font-weight': fontWeight(family),
-			'font-display': family.display,
-			src: `url('./${subset.file}') format('woff2-variations')`,
-			'unicode-range': unicodeRange(subset.codePoints),
-		}),
+	const faces = await Promise.all(
+		subsets.map(async (subset) => face(subset, metrics.familyName, await faceUrl(subset))),
 	)
 
 	const fallbacks = fontFaces.map(({ '@font-face': face }) =>
@@ -378,15 +427,33 @@ async function familyCss(family: FontFamily) {
 }
 
 /**
- * Returns the text of the table of text widths, from the `latin` subset of the
- * sans family ({@link textMetrics}).
+ * Returns the subset of the sans family that the table of text widths reads:
+ * the code points of the `basic` and the `latin` subsets in one font.
+ */
+export async function textSubset(): Promise<FontSubset> {
+	const subsets = await familySubsets(SANS)
+
+	const named = (name: string) => {
+		const subset = subsets.find((candidate) => candidate.name === name)
+
+		if (!subset) throw new Error(`The source font of ${SANS.name} has no ${name} subset.`)
+
+		return subset
+	}
+
+	const latin = named('latin')
+
+	const codePoints = new Set([...named(EMBEDDED_SUBSET).codePoints, ...latin.codePoints])
+
+	return { ...latin, codePoints: [...codePoints].toSorted((a, b) => a - b) }
+}
+
+/**
+ * Returns the text of the table of text widths, from the `basic` and `latin`
+ * subsets of the sans family ({@link textSubset}, {@link textMetrics}).
  */
 export async function textMetricsSource(): Promise<string> {
-	const latin = (await familySubsets(SANS)).find(({ name }) => name === FIRST_SUBSET)
-
-	if (!latin) throw new Error(`The source font of ${SANS.name} has no ${FIRST_SUBSET} subset.`)
-
-	return textMetrics(await subsetBytes(latin, 'sfnt'))
+	return textMetrics(await subsetBytes(await textSubset(), 'sfnt'))
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

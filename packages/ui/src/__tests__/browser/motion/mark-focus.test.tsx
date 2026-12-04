@@ -159,7 +159,7 @@ describe('the focus ring of the document', () => {
 
 	it("does not travel under an AppearanceProvider whose mark animate is 'none'", async () => {
 		renderUI(
-			<AppearanceProvider font={false} mark={{ animate: 'none' }}>
+			<AppearanceProvider mark={{ animate: 'none' }}>
 				<Toolbar />
 			</AppearanceProvider>,
 		)

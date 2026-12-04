@@ -1,8 +1,9 @@
 /**
  * Writes the table of text widths of the sans family, `src/fonts/text-metrics.ts`.
  *
- * `build.ts` runs this script with the `latin` subset of the sans family, which
- * is the file that the browser loads for latin text. HarfBuzz shapes the text
+ * `build.ts` runs this script with the code points of the `basic` and `latin`
+ * subsets of the sans family in one font (`textSubset`), which are the faces
+ * that the browser uses for latin text. HarfBuzz shapes the text
  * in the browser too, so a width that HarfBuzz gives here is the width of the
  * drawn text. `fonts-boundary.test.ts` compares the table with the output of
  * this script.
@@ -171,8 +172,8 @@ function pointRanges(codePoints: readonly number[]): string {
 }
 
 /**
- * Returns the text of `src/fonts/text-metrics.ts` from the bytes of the `latin`
- * subset of the sans family, as an SFNT file.
+ * Returns the text of `src/fonts/text-metrics.ts` from the bytes of the `basic`
+ * and `latin` subsets of the sans family, as an SFNT file.
  */
 export function textMetrics(sfnt: Uint8Array): string {
 	const face = new Face(new Blob(sfnt))
@@ -213,7 +214,7 @@ export function textMetrics(sfnt: Uint8Array): string {
 	)
 
 	return [
-		'/* Do not edit. `pnpm fonts` (`scripts/fonts/text-metrics.ts`) writes this file from the latin subset of the sans family. */',
+		'/* Do not edit. `pnpm fonts` (`scripts/fonts/text-metrics.ts`) writes this file from the basic and latin subsets of the sans family. */',
 		'',
 		'/**',
 		' * The widths of text in the faces of the sans family, in font units. Read',

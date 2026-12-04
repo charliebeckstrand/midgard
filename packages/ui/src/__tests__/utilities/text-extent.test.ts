@@ -2,24 +2,18 @@
 import { fc, test } from '@fast-check/vitest'
 import { Blob, Face, Feature, Font, Buffer as GlyphBuffer, shape, Variation } from 'harfbuzzjs'
 import { describe, expect, it } from 'vitest'
-import { FIRST_SUBSET, fontSubsets, SANS, subsetBytes } from '../../../scripts/fonts/build'
+import { subsetBytes, textSubset } from '../../../scripts/fonts/build'
 import { faceFeatures, TEXT_FACES } from '../../../scripts/fonts/text-metrics'
 import { type TextFace, textExtent } from '../../utilities/text-extent'
 
 // `textExtent` reads a table of advances, ink, and pair kerning. HarfBuzz
 // shapes the text in the browser, so the table must give the advance that
-// HarfBuzz gives for the whole text, in the latin subset that the browser
-// loads. A table that keeps only pairs could miss a rule of the font that
+// HarfBuzz gives for the whole text, in the basic and latin subsets that
+// the browser loads (`textSubset`). A table that keeps only pairs could miss a rule of the font that
 // reads more than two characters.
 
 // The subset loads at collection, which runs under no time limit.
-const latin = (await fontSubsets()).find(
-	(subset) => subset.family === SANS && subset.name === FIRST_SUBSET,
-)
-
-if (!latin) throw new Error('The sans family has no latin subset.')
-
-const font = new Face(new Blob(await subsetBytes(latin, 'sfnt')))
+const font = new Face(new Blob(await subsetBytes(await textSubset(), 'sfnt')))
 
 /** The advance of `text` in `face`, in pixels, as HarfBuzz shapes the whole text. */
 function shapedAdvance(text: string, face: TextFace): number {
@@ -106,7 +100,7 @@ describe('textExtent', () => {
 		expect(textExtent('co­op', 'sm')?.advance).toBe(textExtent('coop', 'sm')?.advance)
 	})
 
-	it('gives null for a character outside the latin subset', () => {
+	it('gives null for a character outside the basic and latin subsets', () => {
 		expect(textExtent('東京', 'sm')).toBeNull()
 
 		// A mark that the subset does not hold draws in another font too.
