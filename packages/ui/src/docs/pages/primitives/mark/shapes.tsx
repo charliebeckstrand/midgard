@@ -1,40 +1,49 @@
-import { Fragment, useState } from 'react'
-import { Pagination, PaginationList, PaginationPage } from 'ui/pagination'
-import { Stepper, StepperSeparator, StepperStep, StepperTitle } from 'ui/stepper'
-import { Stack } from 'ui/structure/stack'
-import { orderStatuses } from '../../../data/commerce.ts'
+import { useState } from 'react'
+import { Button } from 'ui/button'
+import { Mark, MarkScope } from 'ui/primitives/mark'
+import { Flex } from 'ui/structure/flex'
+import { dayNames } from '../../../data/calendar.ts'
 
-const statuses = Object.values(orderStatuses)
+const days = Object.entries(dayNames)
+	.slice(0, 5)
+	.map(([value, label]) => ({ value, label }))
 
-const pages = [1, 2, 3, 4, 5]
-
-// Each host gives its mark a form through CSS. The Stepper mark is a dot, and
-// the Pagination mark is a rounded box. Each mark keeps its form while it
-// travels.
+// The mark takes the radius of its item (`rounded-[inherit]`). The first
+// Button keeps the radius of its density step, and each day is a circle, so
+// the mark changes its shape and its size while it travels. A Button is a
+// stacking context, so its label paints over the mark (`relative z-1`), and
+// while the mark travels, its Button goes under the others
+// (`has-data-traveling:-z-1`) in a group that is `isolate`.
 export default function Shapes() {
-	const [page, setPage] = useState(1)
+	const [day, setDay] = useState('any')
 
 	return (
-		<Stack gap="lg">
-			<Stepper defaultValue={0} orientation="horizontal">
-				{statuses.map((title, index) => (
-					<Fragment key={title}>
-						{index > 0 && <StepperSeparator />}
-						<StepperStep value={index}>
-							<StepperTitle>{title}</StepperTitle>
-						</StepperStep>
-					</Fragment>
-				))}
-			</Stepper>
-			<Pagination>
-				<PaginationList>
-					{pages.map((item) => (
-						<PaginationPage key={item} current={item === page} onClick={() => setPage(item)}>
-							{item}
-						</PaginationPage>
+		<MarkScope>
+			<fieldset aria-label="Delivery day" className="isolate">
+				<Flex gap="xs" wrap>
+					<Button
+						variant="plain"
+						aria-pressed={day === 'any'}
+						onClick={() => setDay('any')}
+						className="has-data-traveling:-z-1"
+					>
+						{day === 'any' && <Mark className="rounded-[inherit]" />}
+						<span className="relative z-1">Any weekday</span>
+					</Button>
+					{days.map(({ value, label }) => (
+						<Button
+							key={value}
+							variant="plain"
+							aria-pressed={day === value}
+							onClick={() => setDay(value)}
+							className="aspect-square rounded-full has-data-traveling:-z-1"
+						>
+							{day === value && <Mark className="rounded-[inherit]" />}
+							<span className="relative z-1">{label}</span>
+						</Button>
 					))}
-				</PaginationList>
-			</Pagination>
-		</Stack>
+				</Flex>
+			</fieldset>
+		</MarkScope>
 	)
 }

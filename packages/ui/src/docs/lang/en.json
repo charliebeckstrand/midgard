@@ -2603,6 +2603,10 @@
 		"defaultMessage": "Left",
 		"description": "Text of a demo in the docs as label, in modules/chart/data.ts, structure/split/playground.tsx."
 	},
+	"docs.demo.5937f41141b7": {
+		"defaultMessage": "Delivery day",
+		"description": "Text of a demo in the docs as aria-label, in primitives/mark/shapes.tsx."
+	},
 	"docs.demo.5985039f106d": {
 		"defaultMessage": "Team",
 		"description": "Text of a demo in the docs as label, title, in components/listbox/with-descriptions.tsx, components/radio/separated-cards.tsx, components/select/with-descriptions.tsx and 6 more."
@@ -4310,6 +4314,10 @@
 	"docs.demo.ae9adb5d8ca0": {
 		"defaultMessage": "Select a stage.",
 		"description": "Text of a demo in the docs, in components/select/validation.tsx."
+	},
+	"docs.demo.af5c2c795a32": {
+		"defaultMessage": "Any weekday",
+		"description": "Text of a demo in the docs, in primitives/mark/shapes.tsx."
 	},
 	"docs.demo.af9c248fa8d8": {
 		"defaultMessage": "Select a product to filter the board",
