@@ -94,8 +94,10 @@ const cellScopedColumns: GridColumn<GridRow>[] = [
 /** Complex, interactive data surfaces: trees, grids, boards, and query UIs. */
 export const dataComplexCases: readonly Case[] = [
 	{
-		// Cascade of columns with a checkbox and an open button for each row. The first
-		// division is checked, so the open company is mixed.
+		// Cascade of columns with a checkbox for each row and an open button for each
+		// parent. The path opens to the accounts, so the last column shows a leaf row,
+		// whose label names its checkbox. The first division is checked, so the open
+		// company is mixed.
 		name: 'column picker',
 		element: (
 			<ColumnPicker<PickerNode>
@@ -113,7 +115,7 @@ export const dataComplexCases: readonly Case[] = [
 				}}
 				onToggle={noop}
 				onToggleMany={noop}
-				defaultPath={['acme']}
+				defaultPath={['acme', 'acme-east']}
 			/>
 		),
 	},

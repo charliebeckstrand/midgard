@@ -418,6 +418,7 @@ export const inputCases: readonly Case[] = [
 				</RadioCard>
 			</RadioGroup>
 		),
+		density: [{ render: (size) => <RadioCard title="Viewer" size={size} />, slot: 'control' }],
 	},
 	{
 		// Icon-only toggle: aria-pressed reflects state, aria-label supplies the
