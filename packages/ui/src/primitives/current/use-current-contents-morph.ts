@@ -158,7 +158,7 @@ export function useCurrentContentsMorph(
 			tween?.stop()
 
 			// A tween that replaces one in flight keeps the move of the first.
-			endMove ??= host?.move() ?? null
+			if (endMove === null) endMove = host?.move() ?? null
 
 			tween = travelHeight(element, from, to, transition, () => {
 				tween = null
