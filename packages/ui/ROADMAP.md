@@ -16,7 +16,7 @@ The plans in [`docs/plans`](docs/plans) hold the larger decisions, such as the I
    The seal touches each element outside the panel, so its cost grows with the page.
    The browser suite benches the popover, the menu, and the tooltip, but no bench opens a Dialog.
    Add `__benchmarks__/browser/overlay-open.bench.tsx`, which opens and closes a Dialog over a page of many siblings.
-   Record the findings in a dated section of [`__benchmarks__/browser/README.md`](src/__benchmarks__/browser/README.md) ([`CONVENTIONS.md`](../../CONVENTIONS.md) §12.6).
+   Record the findings in a dated section of a new file in [`__benchmarks__/browser/findings/`](src/__benchmarks__/browser/findings), and add the file to the list of [`__benchmarks__/browser/README.md`](src/__benchmarks__/browser/README.md) ([`CONVENTIONS.md`](../../CONVENTIONS.md) §12.6).
 
 ---
 

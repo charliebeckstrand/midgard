@@ -21,8 +21,9 @@ import { useFloatingReference } from './use-floating-reference'
  *
  * The deferral moves one render rather than deleting it. The mount sheds a
  * render and the first open gains one, so it pays where closed instances
- * outnumber opens. `__benchmarks__/browser/README.md` holds the figures for
- * `Menu` and for `Popover`.
+ * outnumber opens. `menus.md` and `popovers.md` in
+ * `__benchmarks__/browser/findings/` hold the figures for `Menu` and for
+ * `Popover`.
  *
  * @remarks Only for a trigger that the engine does not read while it is shut.
  * `useClick` qualifies with one exception. Its key handlers read the

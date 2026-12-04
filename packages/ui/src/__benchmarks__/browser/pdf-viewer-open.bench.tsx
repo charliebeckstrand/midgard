@@ -26,7 +26,7 @@
  * app. The viewer gives each load the worker of that port, so the release of one sample does
  * not destroy the worker that the next sample opens on.
  *
- * The README (PDF viewer) holds the baseline and the optimization log. In the baseline, the first
+ * `findings/pdf-viewer.md` holds the baseline and the optimization log. In the baseline, the first
  * page painted only when the whole document settled, because the viewport showed a page only while
  * `loading` was false. The viewport now shows a page as it lands, so the first paint no longer
  * grows with the page count. Each page after the first still adds to the settle.
