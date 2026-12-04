@@ -12,7 +12,8 @@ The suite therefore runs through Vitest browser mode, on the Playwright Chromium
 Chromium launches with its frame-rate limit off, because several benches settle frames inside the timed region.
 A vsync'd browser would quantize those samples to ~16ms.
 
-**That flag does not take effect in the headless container this suite runs in, so a row whose timed region awaits a frame reads the frame, not the work.**
+**That flag does not take effect in the headless container this suite runs in.**
+Thus a row whose timed region awaits a frame reads the frame, not the work.
 Most of the hover sweeps are such rows, so read them as unresolved, and [`findings/charts.md`](findings/charts.md) gives the measure.
 The mount and update rows await no frame: the chart and map rows commit under `flushSync`, and the grid rows settle on a paint probe.
 
@@ -37,7 +38,8 @@ pnpm bench:browser --reporter=default --reporter=json --outputFile.json=bench-ba
 pnpm bench:browser
 ```
 
-A change for speed lands only when it moves a row past the noise, and moves no other row of the scenarios that it reaches past the noise in the other direction.
+A change for speed lands only when it moves a row past the noise.
+It must also move no other row of the scenarios that it reaches past the noise in the other direction.
 Run the two builds in interleaved pairs on one machine: the base, then the change, for three pairs or more.
 The unit is the mean ms of a row in one run.
 A row moves past the noise when each pair moves in the same direction, and the median of the pair changes is 5% or more.

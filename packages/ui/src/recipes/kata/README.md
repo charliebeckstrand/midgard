@@ -1,9 +1,9 @@
 # Kata 型: Form
 
 > **Scope:** per-unit recipes.
-> Each kata is `src/recipes/kata/<unit>.ts`, named for the unit that it styles.
-> The name is the folder of a component, a primitive, a structure unit, or a module, `<module>-<part>` for a part of a module, or `<name>-layout` for a layout.
-> Thus `sidebar-layout.ts` and the `sidebar.ts` of the Sidebar component do not collide.
+> Each kata is `src/recipes/kata/<unit>.ts`, named for the unit or the part of a unit that it styles.
+> Examples are `button.ts`, `color-picker.ts` for a part of `components/color`, and `grid-group.ts` for a part of the Grid module.
+> A layout takes `<name>-layout.ts`, so `sidebar-layout.ts` and the `sidebar.ts` of the Sidebar component do not collide.
 
 ## 1. Boundary
 
@@ -117,7 +117,8 @@ The [kumi groups table](../kumi/README.md#3-groups) lists each group and its uni
 - **Keys by part.**
   Name each key of `k` by the rules in [`../README.md`](../README.md#4-key-names): one word for each key, and a part with children is an object whose own classes are `base`.
 - **Header when non-obvious.**
-  Open a kata with a summary doccomment only when one of these holds: it serves more than one unit, sources a non-standard token (inline `mode()` colors rather than an `iro` palette), composes another recipe, or nests child slots under a slot.
+  Open a kata with a summary doccomment only in four cases.
+  The kata serves more than one unit, sources a non-standard token (inline `mode()` colors rather than an `iro` palette), composes another recipe, or nests child slots under a slot.
   A canonical unit with one matrix (`variant × color × size`) needs none; the header is the signal that something here is worth reading first.
 
 ---

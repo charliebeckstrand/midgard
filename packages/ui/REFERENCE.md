@@ -175,7 +175,7 @@ The root commands, such as the build of each package and `pnpm check`, are in th
 | Code under the React Compiler ([CONVENTIONS.md](../../CONVENTIONS.md) §10.7) | `pnpm test:compiler` |
 | The accessibility tests in `src/__tests__/a11y` | `pnpm test:a11y` |
 | Coverage of the jsdom suite and of the browser suite, as one report in `coverage/` | `pnpm test:coverage` |
-| Merge the coverage reports of the shards into one Cobertura report | `pnpm coverage:merge` |
+| Merge the coverage reports under `coverage/` into one Cobertura report: the jsdom and the browser report, or the report of each shard on CI | `pnpm coverage:merge` |
 | Benchmarks | `pnpm bench` / `pnpm bench:browser` |
 | Benchmarks, one sample each, to check that they run. CI runs them | `pnpm bench:smoke` / `pnpm bench:browser:smoke` |
 | The type check of `ui` and of the examples of the docs pages (`src/docs/tsconfig.json`). `pnpm check` runs it | `pnpm check-types` |
@@ -202,7 +202,7 @@ The `affectedUsingTaskInputs` flag of the root `turbo.json` sets this rule.
 Turbo caches each task on the machine, with no remote cache, so a second run with no edit replays the results.
 A task shows its logs only when it fails.
 
-[`scripts/README.md`](scripts/README.md) gives the scripts of `ui` and the rule that keeps them runnable.
+[`scripts/README.md`](scripts/README.md) gives the script files under `scripts/` and the rule that keeps them runnable.
 [`.github/workflows/README.md`](../../.github/workflows/README.md) gives each CI job, what a merge requires, and the behaviors of GitHub Actions that surprise.
 
 ## 5. Where to look
