@@ -49,7 +49,7 @@ export const TEXT_FACES = {
 const TABULAR_FEATURES = ['tnum']
 
 /** The features that a face of `spec` applies besides the defaults of HarfBuzz. */
-function faceFeatures({ proportional = false }: TextFaceSpec): string[] {
+export function faceFeatures({ proportional = false }: TextFaceSpec): string[] {
 	return proportional ? [] : TABULAR_FEATURES
 }
 

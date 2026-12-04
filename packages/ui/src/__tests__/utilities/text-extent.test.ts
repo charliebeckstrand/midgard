@@ -3,7 +3,7 @@ import { fc, test } from '@fast-check/vitest'
 import { Blob, Face, Feature, Font, Buffer as GlyphBuffer, shape, Variation } from 'harfbuzzjs'
 import { describe, expect, it } from 'vitest'
 import { FIRST_SUBSET, fontSubsets, SANS, subsetBytes } from '../../../scripts/fonts/build'
-import { TEXT_FACES } from '../../../scripts/fonts/text-metrics'
+import { faceFeatures, TEXT_FACES } from '../../../scripts/fonts/text-metrics'
 import { type TextFace, textExtent } from '../../utilities/text-extent'
 
 // `textExtent` reads a table of advances, ink, and pair kerning. HarfBuzz
@@ -23,7 +23,9 @@ const font = new Face(new Blob(await subsetBytes(latin, 'sfnt')))
 
 /** The advance of `text` in `face`, in pixels, as HarfBuzz shapes the whole text. */
 function shapedAdvance(text: string, face: TextFace): number {
-	const { size, weight } = TEXT_FACES[face]
+	const spec = TEXT_FACES[face]
+
+	const { size, weight } = spec
 
 	const instance = new Font(font)
 
@@ -35,7 +37,11 @@ function shapedAdvance(text: string, face: TextFace): number {
 
 	buffer.guessSegmentProperties()
 
-	shape(instance, buffer, [new Feature('tnum')])
+	shape(
+		instance,
+		buffer,
+		faceFeatures(spec).map((tag) => new Feature(tag)),
+	)
 
 	const units = buffer.getGlyphPositions().reduce((sum, glyph) => sum + glyph.xAdvance, 0)
 
@@ -77,6 +83,14 @@ describe('textExtent', () => {
 
 	it('sets tabular figures, so each digit has one advance', () => {
 		expect(textExtent('1111', 'sm')?.advance).toBeCloseTo(textExtent('8888', 'sm')?.advance ?? 0)
+	})
+
+	it('keeps the proportional figures of a proportional face', () => {
+		const face = 'sm-semibold-proportional'
+
+		expect(textExtent('1111', face)?.advance).toBeLessThan(
+			(textExtent('8888', face)?.advance ?? 0) - 1,
+		)
 	})
 
 	it('adds the ink that paints past the advance to the width', () => {
