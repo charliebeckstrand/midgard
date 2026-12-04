@@ -87,6 +87,8 @@ The cadence rules govern the spacing and the shape of statements.
 
 3. **Contiguous numbering.**
    Number the clauses of a rule document `N.M`, in order and with no gap.
+   A section of CONVENTIONS can span more than one rule file.
+   There, the clauses of each file run in order, and the files of the section together have no gap.
 
 4. **Terminal punctuation.**
    End each statement with sentence punctuation.

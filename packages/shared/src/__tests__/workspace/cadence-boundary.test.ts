@@ -11,8 +11,54 @@ import { CONSUMER_ROOTS, RULE_DOCUMENTS, workspaceKey, workspaceRoot } from './r
 // a check by hand before each commit, but no tool made the check, and Biome
 // does not read Markdown. This test reads the rule documents, and the test
 // files of the apps, of `auth`, and of `shared`. A break fails the run.
+//
+// A section of CONVENTIONS can span more than one rule file, such as
+// `03-components.md` and `03-components-ui.md`. Each such file runs its clauses
+// in order, and the files of a section together run N.1, N.2, N.3 with no gap.
 
 const TEST_FILE = /\.test(?:-d)?\.tsx?$/
+
+const CONVENTIONS_FILE = /^\.claude\/rules\/conventions\/(\d+)-[^/]+\.md$/
+
+const CLAUSE = /^(\d+)\.(\d+) /gm
+
+const FENCED = /^\s*```[\s\S]*?^\s*```/gm
+
+/** The clause numbers of each CONVENTIONS section, over all its files, outside code fences. */
+function readSectionClauses(): Map<number, number[]> {
+	const sections = new Map<number, number[]>()
+
+	for (const file of RULE_DOCUMENTS) {
+		const prefix = CONVENTIONS_FILE.exec(file)?.[1]
+
+		if (prefix === undefined) continue
+
+		const section = Number(prefix)
+
+		const clauses = sections.get(section) ?? []
+
+		const prose = readFileSync(join(workspaceRoot, file), 'utf8').replace(FENCED, '')
+
+		for (const match of prose.matchAll(CLAUSE)) {
+			if (Number(match[1]) === section) clauses.push(Number(match[2]))
+		}
+
+		sections.set(section, clauses)
+	}
+
+	return sections
+}
+
+/** The first gap or repeat in the clause numbers of each section. */
+function findSectionGaps(sections: ReadonlyMap<number, readonly number[]>): string[] {
+	return [...sections].flatMap(([section, clauses]) => {
+		const index = [...clauses].sort((a, b) => a - b).findIndex((clause, at) => clause !== at + 1)
+
+		return index === -1
+			? []
+			: [`§${section}: clause ${section}.${index + 1} is missing or repeated`]
+	})
+}
 
 const server = startTypeScript(join(workspaceRoot, 'packages', 'shared'))
 
@@ -21,10 +67,34 @@ afterAll(() => server.close())
 describe('cadence boundary', () => {
 	it('the rule documents keep the cadence (STE.md cadence rules 1, 3, 4, 7)', () => {
 		const violations = RULE_DOCUMENTS.flatMap((file) =>
-			cadenceBreaks(file, readFileSync(join(workspaceRoot, file), 'utf8')),
+			cadenceBreaks(file, readFileSync(join(workspaceRoot, file), 'utf8'), {
+				contiguous: !CONVENTIONS_FILE.test(file),
+			}),
 		)
 
 		expect(violations, `cadence break in a rule document:\n${violations.join('\n')}`).toEqual([])
+	})
+
+	it('the files of each CONVENTIONS section number its clauses with no gap (STE.md cadence rule 3)', () => {
+		const gaps = findSectionGaps(readSectionClauses())
+
+		expect(
+			gaps,
+			`a section of CONVENTIONS has a gap or a repeat in its clause numbers. Number the clauses of each section N.1, N.2, N.3 over all its files:\n${gaps.join('\n')}`,
+		).toEqual([])
+	})
+
+	it('reports a gap and a repeat in the clause numbers of a section', () => {
+		const sections = new Map([
+			[3, [1, 2, 3]],
+			[4, [1, 2, 4]],
+			[5, [2, 1, 2]],
+		])
+
+		expect(findSectionGaps(sections)).toEqual([
+			'§4: clause 4.3 is missing or repeated',
+			'§5: clause 5.3 is missing or repeated',
+		])
 	})
 
 	it('each test file puts a blank line between two assertions (STE.md cadence rule 1)', () => {
