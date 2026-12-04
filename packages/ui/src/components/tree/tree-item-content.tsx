@@ -180,20 +180,7 @@ export function TreeItemContent({
 			<span data-open={dataAttr(open)} className={slots.chevron} aria-hidden="true">
 				{hasChildren && <Icon icon={ChevronRight} />}
 			</span>
-			{checkable && (
-				<span
-					data-slot="tree-item-check"
-					data-checked={dataAttr(checked !== false)}
-					aria-hidden="true"
-					className={slots.check.base}
-				>
-					{checked === 'mixed' ? (
-						<Glyph icon={Minus} className={slots.check.mark} strokeWidth={2} />
-					) : (
-						checked && <Glyph icon={Check} className={slots.check.mark} strokeWidth={2} />
-					)}
-				</span>
-			)}
+			{checkable && <TreeItemCheck checked={checked} slots={slots.check} />}
 			{hasContent(prefix) && (
 				<span data-slot="tree-item-prefix" className={slots.affix}>
 					{prefix}
@@ -217,5 +204,33 @@ export function TreeItemContent({
 
 			<TooltipContent>{label}</TooltipContent>
 		</Tooltip>
+	)
+}
+
+/**
+ * The check box of a checkable row of {@link TreeItemContent}. It is a picture
+ * of the state, so it is hidden from assistive technology: the row carries
+ * `aria-checked`.
+ *
+ * @internal
+ */
+function TreeItemCheck({
+	checked,
+	slots,
+}: {
+	checked: boolean | 'mixed'
+	slots: ReturnType<typeof k>['check']
+}) {
+	const glyph = checked === 'mixed' ? Minus : Check
+
+	return (
+		<span
+			data-slot="tree-item-check"
+			data-checked={dataAttr(checked !== false)}
+			aria-hidden="true"
+			className={slots.base}
+		>
+			{checked !== false && <Glyph icon={glyph} className={slots.mark} strokeWidth={2} />}
+		</span>
 	)
 }
