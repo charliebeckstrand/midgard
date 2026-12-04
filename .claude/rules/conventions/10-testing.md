@@ -35,8 +35,8 @@ The [`no-hand-written-get-slot`](../../../.biome/plugins/no-hand-written-get-slo
 They flake on CI.
 Test the synchronous seam (a reducer, a callback, a typed harness), or skip with a stated reason.
 
-10.4 A `test:related` run that finds no test file fails.
-Thus a wrong path or a file with no test does not pass.
+10.4 A `test` run with a path, or a `test:related` run, that finds no test file fails.
+Thus a wrong path, or a unit or a file with no test, does not pass.
 
 10.5 A guarantee that holds for every component of a kind goes in the shared corpus (`a11y/cases`), and a sweep gate asserts it.
 One new corpus entry then buys every gate.

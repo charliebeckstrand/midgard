@@ -215,6 +215,8 @@ describe.each(LOCALES.slice(1))('a prerendered page of the docs build in %s', (l
 
 		await tab.waitForLoadState('networkidle')
 
+		// `innerText`, not `textContent`: the lines of the rendered text are the
+		// unit of the comparison, so Biome's `useDomNodeTextContent` rule is off.
 		const { lang, before, after } = await tab.evaluate(() => ({
 			lang: document.documentElement.lang,
 			before: document.documentElement.dataset.text ?? '',

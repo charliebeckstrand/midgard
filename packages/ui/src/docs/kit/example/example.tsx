@@ -1,6 +1,5 @@
 import { useComposedRefs } from 'motion/react'
 import {
-	type ComponentType,
 	type FocusEvent,
 	Fragment,
 	type ReactNode,

@@ -38,11 +38,13 @@ jobs:
       # One Biome run over the whole repository, as `pnpm lint` does. A run
       # in each package missed the files at the root, such as turbo.json and
       # knip.json. `biome ci` also writes its findings as annotations on the
-      # pull request.
+      # pull request. A warning fails the step as an error does, so a finding
+      # at the default severity of a rule, such as an unused import, cannot
+      # merge. `pnpm lint` and the pre-commit hook use the same flag.
       - id: biome
-        run: pnpm biome ci .
+        run: pnpm biome ci --error-on-warnings .
       # The tests run in the `test` job below, the builds in the `build` job,
-      # and the docs build and its budget in the `browser` job.
+      # and the docs build and its budget in the `docs` job.
       #
       # A Biome finding does not stop this step, so one run shows the type
       # errors and the Knip findings too. The step still runs only after a
@@ -256,8 +258,8 @@ jobs:
   #
   # Four shards, each with a quarter of the test files. Before, one
   # job ran the whole suite beside `docs:build` (the `docs` job now). Each
-  # shard pays the start of the browser and of its six Chromium instances
-  # again. The suite runs one file at a time (`fileParallelism` in
+  # shard pays the start of the browser and of each Chromium instance of
+  # the suite again. The suite runs one file at a time (`fileParallelism` in
   # packages/ui/vitest.browser.config.ts), so a shard takes about twice as long
   # as a shard with files in parallel. Four shards keep the time of the job
   # near the time of two shards with files in parallel.
@@ -266,7 +268,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
-      # Let the other shard finish, so that one run shows each failure.
+      # Let the other shards finish, so that one run shows each failure.
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]

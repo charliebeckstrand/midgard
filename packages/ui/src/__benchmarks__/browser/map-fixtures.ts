@@ -31,7 +31,7 @@ export type MapAtlas = {
  * prefix ≤ 56), minus Alaska (02) and Hawaii (15). The suite draws only these.
  * The territories fall outside the `albers-usa` composite of the ui module.
  * The same scope keeps the numbers comparable with the earlier entries of the
- * README log.
+ * log in `findings/maps.md`.
  */
 function conterminous(id: unknown): boolean {
 	const prefix = Number(String(id).slice(0, 2))

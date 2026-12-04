@@ -4,7 +4,7 @@
 pre-commit:
   jobs:
     - name: biome check
-      run: pnpm biome check --staged --no-errors-on-unmatched
+      run: pnpm biome check --staged --no-errors-on-unmatched --error-on-warnings
 
     # Biome reads no Markdown, so a merge can leave a conflict marker in a doc.
     # `--check` also finds whitespace errors, but some vendored files, such as

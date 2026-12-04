@@ -155,10 +155,11 @@ Document the new public exports and add the component to [`docs/COMPONENTS.md`](
 |---|---|---|
 | Build | root | `turbo run build` |
 | Typecheck | root | `turbo run check-types` |
-| Lint | root | `biome check .` |
+| Lint | root | `biome check --error-on-warnings .` |
 | The pre-push gate: Biome, typecheck, the tests that the branch changes, the workspace tests, and Knip | root | `pnpm check` |
-| Tests for the change you edit | `packages/ui` | `pnpm test:related <file>` / `pnpm test:changed` |
-| The tests that read the source by path (`boundary`) | `packages/ui` | `pnpm test:boundary` |
+| The tests of the unit that you edit ([CLAUDE.md](../../CLAUDE.md) §3.4) | `packages/ui` | `pnpm test <path>` |
+| Each test that a file reaches, or that the changes of the branch reach. `pnpm check` runs `test:changed` | `packages/ui` | `pnpm test:related <file>` / `pnpm test:changed` |
+| The tests that read the source by path (`boundary`). `pnpm check` runs `test:boundary` | `packages/ui` | `pnpm test:boundary` |
 | Layout, computed style, or color ([CONVENTIONS.md](../../CONVENTIONS.md) §10.5) | `packages/ui` | `pnpm test:browser` |
 | Geometry: layout boxes and pure calculations on coordinates, boxes, and shapes ([CONVENTIONS.md](../../CONVENTIONS.md) §10.5) | `packages/ui` | `pnpm test:geometry` |
 | Code under the React Compiler ([CONVENTIONS.md](../../CONVENTIONS.md) §10.7) | `packages/ui` | `pnpm test:compiler` |
@@ -187,6 +188,9 @@ Turbo caches each task of the gate, so a second run with no edit replays the res
 `pnpm check` shows the logs of a task only when the task fails.
 Thus a pass shows only the summary of each Turbo run, and a warning of Biome shows only in a failed run.
 Turbo gives `AI_AGENT` and `CLAUDECODE` to each task, so Vitest finds an agent and shows only the tests that fail.
+The root `vitest.shared.mts` reads the same variables.
+For an agent, it removes the markup and the colors from a failed query of Testing Library in a node or jsdom suite.
+The error then gives the role and the name of each element.
 Turbo has no remote cache.
 The hash of `test:changed` holds the merge base with `origin/main`, because the tests that Vitest selects follow the diff from that commit.
 The hash also holds each `package.json` and each Vite or Vitest config of the workspace.

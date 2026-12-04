@@ -27,7 +27,8 @@ No root barrel; the `exports` map exposes each component path.
 | Docs site (serve the build) | `pnpm --filter ui docs:preview` |
 | Font files from the source fonts in `fonts/` | `pnpm --filter ui fonts` |
 | Tests | `pnpm --filter ui test` |
-| Tests (scoped) | `pnpm --filter ui test:related` / `pnpm --filter ui test:changed` |
+| Tests of one unit | `pnpm --filter ui test <path>` |
+| Tests that a file or the branch reaches | `pnpm --filter ui test:related <file>` / `pnpm --filter ui test:changed` |
 | Tests that read the source by path | `pnpm --filter ui test:boundary` |
 | Tests of geometry, in Node and in Chromium (with the coarse-pointer tests) | `pnpm --filter ui test:geometry` |
 | Tests of a coarse pointer, in Chromium with a touch screen | `pnpm --filter ui test:coarse` |

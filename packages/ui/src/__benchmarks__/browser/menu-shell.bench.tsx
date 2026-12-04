@@ -2,7 +2,7 @@
  * Where the open goes when there is nothing in the panel.
  *
  * `menu-open.bench.tsx` reads an empty panel far above its floor, and a row at
- * a small part of that (README, Menus). The shell is therefore the open at
+ * a small part of that (`findings/menus.md`). The shell is therefore the open at
  * every size a reader meets, and it is the largest figure this suite holds for
  * the component. Nothing said which layer of it spends the time. This bench
  * ablates the shell.

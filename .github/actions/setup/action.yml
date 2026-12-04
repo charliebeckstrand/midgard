@@ -1,7 +1,7 @@
 name: Setup
 description: Install pnpm, Node, and the workspace dependencies.
 
-# Each job in ci.yml and pr-title.yml starts with these steps. One copy keeps
+# Each job that installs the workspace starts with these steps. One copy keeps
 # the pnpm, Node, and install settings the same in every job. The job must
 # check out the repository first, because GitHub reads a local action from the
 # checkout.

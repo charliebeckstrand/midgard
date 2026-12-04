@@ -18,7 +18,7 @@
  * zone's own measure sat inside the per-dot answer, so two hundred dots walked a
  * territory's ~9,900 vertices two hundred times for one figure that never varied.
  *
- * Both zone scenarios detect that, measured by putting it back (README, Maps):
+ * Both zone scenarios detect that, measured by putting it back (`findings/maps.md`):
  * the mount and the zoom cycle each pay the same one wasted rebuild, read
  * against two different baselines. The mount is the
  * sharper alarm because its baseline is smaller; the zoom is the one that says

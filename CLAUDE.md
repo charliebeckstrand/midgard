@@ -55,7 +55,10 @@ When the contract changes, update that file in asgard.
 
 3.4 Prove it works; flag anything unverified.
 When you change behavior, add a test that fails without the change.
-While you edit, run the related tests through the script of the package: `pnpm -F <package> test:related <path>`, with the path relative to the package.
+While you edit, run only the tests of the unit that you change: `pnpm -F <package> test <path>`, with the path relative to the package.
+A path such as `src/__tests__/components/badge` selects each test file whose name starts with the name of the unit ([CONVENTIONS.md](CONVENTIONS.md) §10.1).
+A test outside the projects of the `test` script runs through its own script, such as `test:browser <path>` for a browser test.
+Do not run `test:related` or `test:changed` yourself: `pnpm check` and the pre-push gate run the tests that the change reaches (§3.8).
 
 3.5 When you change a public `ui` export, update its TSDoc.
 Update the related surface index in `packages/ui/docs` in the same commit ([CONVENTIONS.md](CONVENTIONS.md) §12).
