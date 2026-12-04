@@ -160,3 +160,91 @@ export async function sampleTravel(
 
 	return samples
 }
+
+/** The options of {@link sampleWindow}. */
+type WindowOptions = {
+	/**
+	 * The wall-clock time, in milliseconds, that the window lasts after
+	 * `during` resolves.
+	 *
+	 * @defaultValue 300
+	 */
+	duration?: number
+
+	/**
+	 * The minimum number of reads after `during` resolves.
+	 *
+	 * @defaultValue 10
+	 */
+	frames?: number
+}
+
+/**
+ * Reads a value one time in each animation frame while `during` runs, and then
+ * for a fixed window.
+ *
+ * Use it where the case must see no change, such as a panel that must not
+ * travel. No signal marks the end of a change that does not occur, so the
+ * window is a hold. Thus the window is unscaled, as `pause` in `wall-clock.ts`
+ * is: a tween runs on wall-clock time and does not stretch with CPU load. A
+ * regression moves the value in the first frames after the commit, so a short
+ * window sees it. Under load, one frame can take longer than the window, so
+ * the window also lasts for `frames` reads.
+ *
+ * The sampler starts before `during`, so it reads the first frame of the
+ * event. The window starts when `during` resolves. Thus the round trip of an
+ * event, which can take seconds under load, does not use the window.
+ *
+ * Use {@link sampleTravel} where the case must see a travel: it ends when the
+ * box lands.
+ *
+ * @param read - Reads the value.
+ * @param during - Sends the event, after the sampler starts.
+ * @returns Each value that the sampler read, in order.
+ * @throws When `read` or `during` throws.
+ */
+export async function sampleWindow<T>(
+	read: () => T,
+	during: () => unknown,
+	{ duration = 300, frames = 10 }: WindowOptions = {},
+): Promise<T[]> {
+	const values: T[] = []
+
+	// The window has no end until `during` resolves.
+	let end = Number.POSITIVE_INFINITY
+
+	let first = Number.POSITIVE_INFINITY
+
+	const sampled = new Promise<void>((resolve, reject) => {
+		const step = () => {
+			try {
+				values.push(read())
+			} catch (error) {
+				reject(error)
+
+				return
+			}
+
+			if (performance.now() < end || values.length - first < frames) requestAnimationFrame(step)
+			else resolve()
+		}
+
+		requestAnimationFrame(step)
+	})
+
+	// A rejection of the sampler while the event is in flight is not unhandled:
+	// the return below gives it to the caller.
+	sampled.catch(() => {})
+
+	try {
+		await during()
+	} finally {
+		end = performance.now() + duration
+
+		first = values.length
+	}
+
+	await sampled
+
+	return values
+}

@@ -11,7 +11,7 @@ import { Collapse, CollapsePanel, CollapseTrigger } from '../../../components/co
 import { Tab, TabContent, TabContents, TabList, Tabs } from '../../../components/tabs'
 import { Tree, TreeItem } from '../../../components/tree'
 import { act, getSlot, renderUI, screen, waitFor } from '../../helpers'
-import { budget } from '../helpers/wall-clock'
+import { sampleWindow } from '../helpers/sample'
 
 /**
  * A disclosure panel that the reader opens after the mount, in a subtree that a
@@ -33,33 +33,9 @@ function Held({ children }: { children: ReactNode }) {
 	return <Activity mode={shown ? 'visible' : 'hidden'}>{children}</Activity>
 }
 
-/** The value of `read` on each frame after `during`, for 300 ms. */
-async function framesAfter<T>(read: () => T, during: () => void): Promise<T[]> {
-	const frames: T[] = []
-
-	const end = performance.now() + budget(300)
-
-	const sampled = new Promise<void>((resolve) => {
-		const step = () => {
-			frames.push(read())
-
-			if (performance.now() < end) requestAnimationFrame(step)
-			else resolve()
-		}
-
-		requestAnimationFrame(step)
-	})
-
-	during()
-
-	await sampled
-
-	return frames
-}
-
-/** The height of the element on each frame after `during`, for 300 ms. */
+/** The height of the element on each frame of the window after `during`. */
 const heightsAfter = (element: () => Element, during: () => void) =>
-	framesAfter(() => Math.round(element().getBoundingClientRect().height), during)
+	sampleWindow(() => Math.round(element().getBoundingClientRect().height), during)
 
 /** Waits until the height of the element is `height`. */
 async function settles(element: () => Element, height: number) {
@@ -236,7 +212,7 @@ describe('an open disclosure panel that an Activity shows again (real Motion)', 
 			await waitFor(() => expect(panel().checkVisibility()).toBe(false))
 
 			// The opacity and the offset from the rest place on each frame after the show.
-			const frames = await framesAfter(
+			const frames = await sampleWindow(
 				() =>
 					`${getComputedStyle(panel()).opacity}@${Math.round(panel().getBoundingClientRect().left - left)}`,
 				() => act(() => show(true)),

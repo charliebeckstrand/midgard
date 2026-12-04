@@ -4,34 +4,15 @@ import { userEvent } from 'vitest/browser'
 import { Collapse, CollapsePanel, CollapseTrigger } from '../../../components/collapse'
 import type { Mount } from '../../../primitives/mount'
 import { renderUI, screen, waitFor } from '../../helpers'
-import { budget } from '../helpers/wall-clock'
+import { sampleWindow } from '../helpers/sample'
 
 const panel = () => document.querySelector<HTMLElement>('[data-slot="collapse-panel"]')
 
-/** The height of the panel on each frame for 300 ms, `-1` while it is not in the tree. */
-async function heightsAfter(during: () => unknown): Promise<number[]> {
-	const heights: number[] = []
+/** The height of the panel, `-1` while it is not in the tree. */
+const panelHeight = () => {
+	const element = panel()
 
-	const end = performance.now() + budget(300)
-
-	const sampled = new Promise<void>((resolve) => {
-		const step = () => {
-			const element = panel()
-
-			heights.push(element ? Math.round(element.getBoundingClientRect().height) : -1)
-
-			if (performance.now() < end) requestAnimationFrame(step)
-			else resolve()
-		}
-
-		requestAnimationFrame(step)
-	})
-
-	await during()
-
-	await sampled
-
-	return heights
+	return element ? Math.round(element.getBoundingClientRect().height) : -1
 }
 
 function Disclosure({ mount, onCloseComplete }: { mount: Mount; onCloseComplete: () => void }) {
@@ -65,7 +46,7 @@ describe('Collapse close under reduced motion (real browser)', () => {
 
 		renderUI(<Disclosure mount={mount} onCloseComplete={onCloseComplete} />)
 
-		const heights = await heightsAfter(() =>
+		const heights = await sampleWindow(panelHeight, () =>
 			userEvent.click(screen.getByRole('button', { name: 'Toggle' })),
 		)
 
