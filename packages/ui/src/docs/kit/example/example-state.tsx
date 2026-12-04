@@ -44,7 +44,7 @@ function getStateMeta(meta: ExampleMeta, state: ExampleStateProp): ExampleMeta {
  * the page is the same (CONVENTIONS.md §13.14). The frame of `animate` has a
  * Replay button, which mounts the instance again, so the animation plays again.
  * "Show code" shows the code of the playground, with the prop as an attribute
- * in the place of the spread, as the playground prints it.
+ * where the playground prints it.
  *
  * Write a state as an example file when one prop on the instance of the
  * playground does not show it, such as a list that must reorder.
