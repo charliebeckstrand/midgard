@@ -26,7 +26,9 @@ describe('docs port', () => {
 		)
 
 		expect(dev).toBeDefined()
+
 		expect(preview).toBe(dev)
+
 		expect(shoot).toBe(dev)
 	})
 })
