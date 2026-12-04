@@ -2,9 +2,10 @@
 paths:
   - "apps/*/{app,src}/**"
   - "packages/shared/src/**"
+  - "packages/ui/src/docs/**"
 ---
 
-## 5. Styling: apps and `shared`
+## 5. Styling: apps, `shared`, and the docs app
 
 5.4 An app renders a link with `Link` from `ui/link`, not with `next/link`.
 `UIProvider` registers `next/link` under it, so client navigation stays.
