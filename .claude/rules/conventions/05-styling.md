@@ -46,11 +46,6 @@ A class has the same length at each step.
 An `IconButton` there takes `variant="bare"` or no `variant`.
 The [`require-bare-icon-button`](../../../.biome/plugins/require-bare-icon-button.grit) Biome plugin holds the rule.
 
-An icon-only control in `ui` is an `IconButton`.
-A `pressed`, `defaultPressed`, or `onPressedChange` prop makes it a toggle, which sets `aria-pressed`.
-Without one, it is an action, such as Close.
-A toggle keeps one accessible name, and `aria-pressed` gives its state.
-
 5.8 In `ui`, a class on the inline axis uses a logical side, not a physical side.
 Examples are `ms-`, `pe-`, `start-`, `border-s`, `rounded-e`, and `text-start`.
 A class string with an `rtl:` sibling states each direction itself.
@@ -113,3 +108,8 @@ Do not use `will-change` to keep a fade on one layer (#4273).
 5.15 A component does not calculate contrast at run time to choose a color.
 It takes a fixed look whose contrast holds for each input, such as a white mark with a black outline.
 A test proves the ratio with the contrast utilities, such as `contrastRatio`, `readableInk`, and `WCAG_NON_TEXT` (#4265).
+
+5.16 An icon-only control in `ui` is an `IconButton`.
+A `pressed`, `defaultPressed`, or `onPressedChange` prop makes it a toggle, which sets `aria-pressed`.
+Without one, it is an action, such as Close.
+A toggle keeps one accessible name, and `aria-pressed` gives its state.

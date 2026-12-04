@@ -196,9 +196,11 @@ The console shows each script call that scrolls or moves the focus, and each cha
 Each example lists the calls of its callbacks under the demo (Actions), and a Controlled example shows its Actions with no flag too.
 A link in the docs keeps the flag, and a load with no flag has no tools.
 
-`pnpm check` runs Biome and Knip on the whole repository, then the type check, `test:changed`, `test:boundary`, and `test:workspace` of each package that the branch reaches.
+`pnpm check` is one Turbo run of the tasks of the gate.
+They are Biome and Knip (the root tasks `lint` and `knip`), and the type check, `test:changed`, `test:boundary`, and `test:workspace` of each package.
 It runs a task when the branch changes a file in the `inputs` of that task or of a task that it depends on (`turbo --affected`).
 The `affectedUsingTaskInputs` flag of the root `turbo.json` sets this rule.
+The `inputs` of Biome and Knip are each file except the Markdown files, so a change to Markdown alone does not run them.
 Turbo caches each task on the machine, with no remote cache, so a second run with no edit replays the results.
 A task shows its logs only when it fails.
 
