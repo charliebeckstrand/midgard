@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PdfViewer, type PdfViewerHighlight } from '../../../components/pdf-viewer'
 import { contrastRatio, WCAG_NON_TEXT } from '../../../utilities/contrast'
-import { allBySlot, bySlot, noop, renderUI, setupUser, waitFor } from '../../helpers'
+import { allBySlot, bySlot, noop, renderUI, setupUser, waitFor, within } from '../../helpers'
 import { eachAuthorScheme } from '../helpers/forced-colors'
 
 /**
@@ -9,7 +9,8 @@ import { eachAuthorScheme } from '../helpers/forced-colors'
  * matches of the search. Forced colors do not change an image, so the page stays white paper in
  * each palette. A mark with only a `CanvasText` edge was white on that white page in a dark
  * palette, and the rest, the selected, and the current marks all disappeared. Each mark must
- * keep an edge with 3:1 against the page, and no fill that fades the ink under it.
+ * keep an edge with 3:1 against the page, and no fill that fades the ink under it. The selected
+ * region and the current match must keep a heavier edge than the other marks.
  */
 
 /** The white page of the viewer, as an image that forced colors do not change. */
@@ -43,38 +44,54 @@ const highlights: PdfViewerHighlight[] = [
 	{ id: 'total', page: 1, label: 'Total', rect: { x: 0.1, y: 0.3, width: 0.4, height: 0.04 } },
 ]
 
-/** The tones of the edge of `mark`: its outline and its border, where each paints. */
-function edgeTones(mark: Element): string[] {
+/** A band of the edge of a mark that the page shows: its color and its width in pixels. */
+type Stroke = { tone: string; width: number }
+
+/** The width of a stroke of `style`, or 0 when its style is `none`. */
+function strokeWidth(style: string, width: string): number {
+	return style === 'none' ? 0 : Number.parseFloat(width)
+}
+
+/**
+ * The strokes of the edge of `mark` that paint on the page: the outline, and the part of the
+ * border that the outline does not cover. An outline with a negative offset goes inside the box
+ * and covers the outer pixels of the border.
+ */
+function paintedStrokes(mark: Element): Stroke[] {
 	const style = getComputedStyle(mark)
 
-	const tones: string[] = []
+	const outline = strokeWidth(style.outlineStyle, style.outlineWidth)
 
-	if (style.outlineStyle !== 'none' && Number.parseFloat(style.outlineWidth) > 0) {
-		tones.push(style.outlineColor)
-	}
+	const border = strokeWidth(style.borderTopStyle, style.borderTopWidth)
 
-	if (style.borderTopStyle !== 'none' && Number.parseFloat(style.borderTopWidth) > 0) {
-		tones.push(style.borderTopColor)
-	}
+	const offset = outline > 0 ? Number.parseFloat(style.outlineOffset) : 0
 
-	return tones
+	// The outline paints from `offset` to `offset + outline`, and the border from `-border` to 0.
+	const covered = Math.max(0, Math.min(offset + outline, 0) - Math.max(offset, -border))
+
+	return [
+		{ tone: style.outlineColor, width: outline },
+		{ tone: style.borderTopColor, width: border - covered },
+	].filter((stroke) => stroke.width > 0)
+}
+
+/** The width in pixels of the edge of `mark` that shows on the page with 3:1. */
+function visibleEdge(mark: Element): number {
+	return paintedStrokes(mark)
+		.filter((stroke) => contrastRatio(stroke.tone, PAPER) >= WCAG_NON_TEXT)
+		.reduce((sum, stroke) => sum + stroke.width, 0)
 }
 
 /** Whether the computed background of `mark` paints nothing. */
 function paintsNoFill(mark: Element): boolean {
 	const fill = getComputedStyle(mark).backgroundColor
 
-	return fill === 'transparent' || /,\s*0\)$/.test(fill)
-}
-
-/** The highest contrast of the tones of the edge of `mark` against the page. */
-function edgeContrast(mark: Element): number {
-	return Math.max(0, ...edgeTones(mark).map((tone) => contrastRatio(tone, PAPER)))
+	return fill === 'transparent' || /^rgba\(.*,\s*0(?:\.0+)?\)$/.test(fill)
 }
 
 describe('PdfViewer marks under forced colors (real browser)', () => {
 	eachAuthorScheme(() => {
-		it('keeps an edge on the white page for each region, at rest and selected', async () => {
+		it('keeps an edge on the white page for each region, heavier when selected', async () => {
 			const { container } = renderUI(
 				<PdfViewer
 					pages={[{ src: whitePage(), width: 612, height: 792 }]}
@@ -86,21 +103,20 @@ describe('PdfViewer marks under forced colors (real browser)', () => {
 
 			await waitFor(() => expect(allBySlot(container, 'pdf-viewer-highlights')).toHaveLength(1))
 
-			const regions = [...container.querySelectorAll('[data-slot="pdf-viewer-highlights"] button')]
+			const rest = within(container).getByRole('button', { name: 'Invoice number' })
 
-			expect(regions).toHaveLength(2)
+			const selected = within(container).getByRole('button', { name: 'Total' })
 
-			for (const region of regions) {
-				expect(
-					edgeContrast(region),
-					region.getAttribute('aria-label') ?? '',
-				).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+			for (const region of [rest, selected]) {
+				expect(visibleEdge(region), region.getAttribute('aria-label') ?? '').toBeGreaterThan(0)
 
 				expect(paintsNoFill(region)).toBe(true)
 			}
+
+			expect(visibleEdge(selected)).toBeGreaterThan(visibleEdge(rest))
 		})
 
-		it('keeps an edge on the white page for each match of the search', async () => {
+		it('keeps an edge on the white page for each match of the search, heavier when current', async () => {
 			const { container } = renderUI(
 				<PdfViewer
 					pages={[{ src: whitePage(), width: 612, height: 792 }]}
@@ -132,10 +148,18 @@ describe('PdfViewer marks under forced colors (real browser)', () => {
 			expect(hits).toHaveLength(2)
 
 			for (const hit of hits) {
-				expect(edgeContrast(hit)).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+				expect(visibleEdge(hit)).toBeGreaterThan(0)
 
 				expect(paintsNoFill(hit)).toBe(true)
 			}
+
+			const current = hits.filter((hit) => hit.hasAttribute('data-current'))
+
+			const other = hits.filter((hit) => !hit.hasAttribute('data-current'))
+
+			expect(current).toHaveLength(1)
+
+			expect(visibleEdge(current[0] as Element)).toBeGreaterThan(visibleEdge(other[0] as Element))
 		})
 	})
 })

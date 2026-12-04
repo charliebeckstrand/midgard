@@ -58,6 +58,8 @@ export const forced = {
 	 * dark palette. A `Canvas` border inside the outline gives the edge a second
 	 * tone, and the two tones differ, so one of them shows on each image. The
 	 * fill goes, because a `Canvas` wash over the image fades the ink under it.
+	 * The outline must not cover the border, and a heavier state makes the two
+	 * tones heavier.
 	 */
 	image: 'forced-colors:bg-transparent forced-colors:border forced-colors:border-[Canvas]',
 	/**
