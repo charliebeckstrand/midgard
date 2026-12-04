@@ -54,9 +54,11 @@ export type ChartPolicy = {
 	/** The resolved tier: the readable summary, and the `data-tier` styling hook. */
 	tier: ChartTier
 	/**
-	 * The plot height, in px, that the decisions of the policy read: the height
-	 * that the sizing gives the width, or the height of a parent that caps the
-	 * box. A vertical value axis reads its ticks from it ({@link tickHeight}).
+	 * The plot height, in px, that the decisions of the policy read. For a
+	 * figure that carries a ratio, it is the height that the ratio gives the
+	 * width less the chrome, or less where a parent caps the figure. For each
+	 * other frame, it is the measured plot height. A vertical value axis reads
+	 * its ticks from no more than it ({@link tickHeight}).
 	 */
 	height: number
 	/** Whether the band axis thins its labels or stands down. */

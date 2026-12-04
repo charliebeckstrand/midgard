@@ -203,9 +203,9 @@ describe('verticalLayout tick step across widths', () => {
 
 describe('verticalLayout ticks in a grown frame', () => {
 	it('keeps the ticks of the height of the policy', () => {
-		// The docs Dashboard "Monthly revenue" tile at a 1600 px window: a 3:1 line
-		// chart that `flex-1` grows from 121.67 px to 132 px. The server draws
-		// the ticks of the ratio box, so the measured drawing must keep them.
+		// A 3:1 line chart, 365 px wide, that `flex-1` grows from 121.67 px to
+		// 132 px. The server draws the ticks of the ratio box, so the measured
+		// drawing must keep them.
 		const revenue = (frameHeight: number) =>
 			vertical({
 				...input(frameHeight),
