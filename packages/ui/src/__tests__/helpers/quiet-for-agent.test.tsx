@@ -1,9 +1,39 @@
+import { execFileSync } from 'node:child_process'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { agentOutput, quietForAgent } from '../../../../../vitest.shared.mts'
+import { workspaceRoot } from './walk-source'
 
 /** The escape character that starts each color code. */
 const ESCAPE = '\u001b'
+
+/** The variables that tell an agent from a person, and the variables of the output. */
+const OWN_VARIABLES = new Set(['AI_AGENT', 'CLAUDECODE', ...Object.keys(agentOutput)])
+
+/**
+ * The output variables after a new Node process loads `vitest.shared.mts`, as
+ * the main process of Vitest does when it loads a config.
+ */
+function readLoadedOutput(added: Record<string, string>): Record<string, string | null> {
+	const env = Object.fromEntries(
+		Object.entries(process.env).filter(([name]) => !OWN_VARIABLES.has(name)),
+	)
+
+	const shared = pathToFileURL(join(workspaceRoot, 'vitest.shared.mts')).href
+
+	const script = `await import(${JSON.stringify(shared)})
+const { DEBUG_PRINT_LIMIT = null, COLORS = null } = process.env
+process.stdout.write(JSON.stringify({ DEBUG_PRINT_LIMIT, COLORS }))`
+
+	const output = execFileSync(process.execPath, ['--input-type=module', '--eval', script], {
+		env: { ...env, ...added },
+		encoding: 'utf8',
+	})
+
+	return JSON.parse(output)
+}
 
 /** The message of the error that a failed `getByRole` throws over a list of buttons. */
 function readRoleError(): string {
@@ -51,6 +81,14 @@ describe('quietForAgent', () => {
 		quietForAgent(env)
 
 		expect(env).toEqual({ AI_AGENT: '1', DEBUG_PRINT_LIMIT: '7000', COLORS: 'false' })
+	})
+
+	it('sets the agent output when the config loads in a run of an agent', () => {
+		expect(readLoadedOutput({ CLAUDECODE: '1' })).toEqual(agentOutput)
+	})
+
+	it('sets nothing when the config loads in a run of a person', () => {
+		expect(readLoadedOutput({})).toEqual({ DEBUG_PRINT_LIMIT: null, COLORS: null })
 	})
 
 	it('makes a failed getByRole list each role and name with no markup and no color', () => {

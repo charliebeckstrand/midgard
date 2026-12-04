@@ -140,8 +140,10 @@ export const agentOutput = { DEBUG_PRINT_LIMIT: '0', COLORS: 'false' } as const
  * Sets {@link agentOutput} when an agent runs the tests. Turbo gives
  * `AI_AGENT` and `CLAUDECODE` to each task (`turbo.json`), and Vitest also
  * finds the agent from them. A person at a terminal keeps the full output. A
- * value that the caller sets stays, so an agent can get the full output with
- * `DEBUG_PRINT_LIMIT=7000`.
+ * value that the caller sets stays, so an agent can get the full output in a
+ * script of a package: `DEBUG_PRINT_LIMIT=7000 pnpm -F ui test:related <path>`.
+ * Turbo does not give `DEBUG_PRINT_LIMIT` to a task, so the value does not
+ * reach a run of `pnpm check`.
  *
  * @remarks
  * The call occurs when the config loads, in the main process. A worker thread

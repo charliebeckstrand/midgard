@@ -4,10 +4,9 @@
  *
  * The settings that each suite of the repository shares come from
  * `vitest.shared.mts` at the root: the CI flag, the cleanup, the assertion
- * rule, the budgets, the time zone, the shuffle, and the short failure output
- * of Testing Library for an agent. In ui, the setup files also restore after
- * each test (`helpers/restore-test-state.ts`), because the shuffle gives a
- * leak to whichever file runs next on a shared worker.
+ * rule, the budgets, the time zone, and the shuffle. In ui, the setup files
+ * also restore after each test (`helpers/restore-test-state.ts`), because the
+ * shuffle gives a leak to whichever file runs next on a shared worker.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
