@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Segment, SegmentControl, SegmentItem } from '../../../components/segment'
 import { Stepper, StepperStep, StepperTitle } from '../../../components/stepper'
@@ -104,6 +105,28 @@ describe('Mark travel (real Motion)', () => {
 		expect(mark?.getAttribute('style') ?? '').toBe('')
 
 		expect(mark).not.toHaveAttribute('data-traveling')
+	})
+
+	it('travels under StrictMode', async () => {
+		// In development, StrictMode can detach and attach the ref of a new mark
+		// again after its commit. The travel must still run.
+		renderUI(
+			<StrictMode>
+				<Segment defaultValue="overview">
+					<SegmentControl aria-label="View">
+						<SegmentItem value="overview">Overview</SegmentItem>
+						<SegmentItem value="county">By county</SegmentItem>
+					</SegmentControl>
+				</Segment>
+			</StrictMode>,
+		)
+
+		const samples = await sampleTravel(
+			document.body,
+			screen.getByRole('radio', { name: 'By county' }),
+		)
+
+		expect(samples.filter(({ transform }) => transform !== '').length).toBeGreaterThan(1)
 	})
 
 	it('leads with the edge that faces the new item, so the mark stretches across the gap', async () => {

@@ -182,7 +182,12 @@ export function arriveMark(
 	// A mark that left the tree gives the handoff. The ref of a mark also
 	// detaches when a hidden `<Activity>` keeps the mark, or when its scope
 	// changes, but that mark is still in the document and did not leave.
-	const handoff = scope.handoffs.findLast((other) => !other.marker.isConnected)
+	// StrictMode detaches and attaches the ref of a new mark again in the same
+	// commit, so the mark takes its own handoff and goes on from the box that
+	// it painted.
+	const handoff = scope.handoffs.findLast(
+		(other) => other.marker === marker || !other.marker.isConnected,
+	)
 
 	scope.handoffs = []
 
