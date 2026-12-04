@@ -949,6 +949,28 @@ describe('IndexRail', () => {
 			expect(label()).toBe('C')
 		})
 
+		// A mouse press during the wait follows the rules of a touch: the bubble
+		// shows when the press stays for the hold, not at once.
+		it('shows the bubble of a mouse press during the wait after the hold', async ({ clock }) => {
+			const { track, bubble } = renderSidebar()
+
+			const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
+
+			press(track, inBand(2), 'mouse')
+
+			await clock.advance(HOLD_DELAY - 1)
+
+			expect(bubble()).toBe(false)
+
+			await clock.advance(1)
+
+			expect(bubble()).toBe(true)
+
+			release(track)
+		})
+
 		// A mouse keeps its hover while it presses: the dot keeps its tint, and the
 		// bubble stays. The hover follows a slide.
 		it('keeps the hover of a mouse through a press and a slide', async ({ clock }) => {
