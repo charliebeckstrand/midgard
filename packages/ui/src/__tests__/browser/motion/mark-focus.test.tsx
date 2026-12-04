@@ -48,6 +48,18 @@ async function sampleRing(target: HTMLElement, move: () => Promise<unknown>): Pr
 	return samples
 }
 
+/** The colors of `shadow` that show: each color that is not the transparent `rgba(0, 0, 0, 0)`. */
+function visibleColors(shadow: string): string[] {
+	return (shadow.match(/(?:rgba?|oklch|color)\([^)]*\)/g) ?? []).filter(
+		(color) => color !== 'rgba(0, 0, 0, 0)',
+	)
+}
+
+/**
+ * Real-browser check of the focus ring that travels, for full motion.
+ * `reduced-motion/mark-focus.test.tsx` and `forced/mark-focus.test.tsx` hold
+ * the halves where the ring does not travel.
+ */
 describe('the focus ring of the document', () => {
 	it('travels from the last keyboard focus, and hands over to the CSS ring of the new element', async () => {
 		renderUI(<Toolbar />)
@@ -181,20 +193,37 @@ describe('the focus ring of the document', () => {
 
 		await nextPaint()
 
-		const arriving: boolean[] = []
+		const input = screen.getByRole('textbox', { name: 'Order number' })
+
+		let painter: HTMLElement | null = null
+
+		let travelRing = ''
 
 		const samples = await sampleRing(document.body, async () => {
 			await userEvent.keyboard('{Tab}')
 
-			arriving.push(document.querySelector('[data-focus-arriving]') !== null)
+			painter = document.querySelector<HTMLElement>('[data-focus-arriving]')
+
+			if (painter !== null) travelRing = getComputedStyle(painter, '::after').boxShadow
 		})
 
-		expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Order number' }))
+		expect(document.activeElement).toBe(input)
 
 		expect(samples.filter(({ ring }) => ring !== null).length).toBeGreaterThan(1)
 
-		// The frame of the field gives the offset of its ring, and clears that ring while the ring travels.
-		expect(arriving).toEqual([true])
+		// The frame of the field gives the offset of its ring: it paints the ring, not the input.
+		expect(painter).not.toBeNull()
+
+		expect(painter).not.toBe(input)
+
+		expect(painter).toContainElement(input)
+
+		// While the ring travels, the frame clears its own ring. At rest, the ring shows.
+		expect(visibleColors(travelRing)).toEqual([])
+
+		expect(
+			visibleColors(getComputedStyle(painter as unknown as HTMLElement, '::after').boxShadow),
+		).not.toEqual([])
 
 		expect(document.querySelector('[data-focus-arriving]')).toBeNull()
 	})
