@@ -649,7 +649,7 @@ export function ExampleFrame(
 
 	const title = exampleTitle(intl, meta.id, meta.title)
 
-	const resize = usePanelResize({
+	const widthResize = usePanelResize({
 		side: rtl ? 'right' : 'left',
 		open: true,
 		getFloor: frameFloor,
@@ -667,7 +667,7 @@ export function ExampleFrame(
 		cursor: 'ns-resize',
 	})
 
-	const widthTap = useDoubleTapReset(resize.reset)
+	const widthTap = useDoubleTapReset(widthResize.reset)
 
 	const heightTap = useDoubleTapReset(heightResize.reset)
 
@@ -677,7 +677,7 @@ export function ExampleFrame(
 	const areaRef = useComposedRefs<HTMLDivElement>(setArea, viewport ? heightResize.ref : undefined)
 
 	const dragging =
-		resize.handleProps['data-dragging'] !== undefined ||
+		widthResize.handleProps['data-dragging'] !== undefined ||
 		heightResize.handleProps['data-dragging'] !== undefined
 
 	// A splitter that has the keyboard focus. The size shows while it has the
@@ -686,7 +686,7 @@ export function ExampleFrame(
 
 	const { size, readout } = useFrameReadout(
 		area,
-		{ pressed: dragging, moved: resize.moved || heightResize.moved },
+		{ pressed: dragging, moved: widthResize.moved || heightResize.moved },
 		keyFocus,
 	)
 
@@ -715,8 +715,8 @@ export function ExampleFrame(
 				{actions}
 			</Flex>
 			<div
-				ref={resize.ref}
-				style={resize.size === null ? undefined : { width: resize.size }}
+				ref={widthResize.ref}
+				style={widthResize.size === null ? undefined : { width: widthResize.size }}
 				className={
 					box === 'ratio'
 						? 'relative w-[max(50%,32rem)] min-w-40 max-w-full'
@@ -740,13 +740,13 @@ export function ExampleFrame(
 						// the height splitter does.
 						widthSplitter.current?.focus({ preventScroll: true, focusVisible: false })
 
-						resize.handleProps.onPointerDown(event)
+						widthResize.handleProps.onPointerDown(event)
 					}}
 					onPointerMove={widthTap.onPointerMove}
 					onPointerUp={widthTap.onPointerUp}
 					onPointerCancel={widthTap.onPointerCancel}
-					onDoubleClick={resize.reset}
-					data-dragging={resize.handleProps['data-dragging']}
+					onDoubleClick={widthResize.reset}
+					data-dragging={widthResize.handleProps['data-dragging']}
 					className="peer absolute inset-y-0 -end-3 z-10 w-6 cursor-ew-resize touch-pan-y select-none pointer-coarse:pointer-events-none"
 				>
 					{/* The bar has an odd width, so it centers on the 1px border at whole pixels. */}
@@ -837,7 +837,7 @@ export function ExampleFrame(
 					ref={widthSplitter}
 					label={intl.formatMessage(messages.resizeWidth)}
 					orientation="vertical"
-					{...resize.splitterProps}
+					{...widthResize.splitterProps}
 					valueText={size ? intl.formatMessage(pixelsMessage, { pixels: size.width }) : undefined}
 					{...splitterFocus}
 					className={cn('pointer-events-none absolute inset-y-0 -end-3 m-0 w-6', sen.focus.ring)}
