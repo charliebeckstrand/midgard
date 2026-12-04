@@ -1,0 +1,310 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import {
+	BAND_LABEL_HEIGHT,
+	GUTTER_GAP,
+	GUTTER_MAX,
+	LEGIBLE_CHARS,
+	TICK_CHAR_WIDTH,
+} from '../../modules/chart/engine/chart-constants'
+import {
+	type ChartLabelAxes,
+	type ChartLabelAxis,
+	type ChartLabelFits,
+	gutterLabelRoom,
+	labelAxes,
+	labelFit,
+	labelOrder,
+	thinStep,
+} from '../../modules/chart/engine/chart-label-fit'
+import {
+	ELLIPSIS,
+	estimateTextFit,
+	graphemeEnds,
+	TICK_TEXT_STYLE,
+	tableTextFit,
+} from '../../modules/chart/engine/chart-text-width'
+
+/** The cut that the server makes: the table of text widths, else the estimate. */
+const cut = (text: string, maxWidth: number) =>
+	tableTextFit(text, TICK_TEXT_STYLE, maxWidth) ?? estimateTextFit(text, TICK_CHAR_WIDTH, maxWidth)
+
+const width = (text: string) => cut(text, Number.POSITIVE_INFINITY).width
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+const TEAM = [
+	'Mahonri Moriancumer',
+	'Alexandra Ivanova',
+	'Bo Chen',
+	'Priya Natarajan',
+	'Sam Okafor',
+]
+
+const YEARS = Array.from({ length: 24 }, (_, index) => String(2001 + index))
+
+/** The longest axis that a sweep reads, in px. */
+const SWEEP_LENGTH = 1200
+
+/** The fit of `axis` at each whole length from 0 to {@link SWEEP_LENGTH}. */
+function sweep(axis: Omit<ChartLabelAxis, 'length'>) {
+	return Array.from({ length: SWEEP_LENGTH + 1 }, (_, length) => labelFit({ ...axis, length }, cut))
+}
+
+describe('labelFit: ordered labels along the axis', () => {
+	it('keeps each label where each fits', () => {
+		expect(labelFit({ kind: 'ordered', labels: YEARS, length: 2000 }, cut)).toEqual({
+			step: 1,
+			width: Math.max(...YEARS.map(width)),
+		})
+	})
+
+	it('thins so that two shown labels never overlap', () => {
+		const widest = Math.max(...YEARS.map(width))
+
+		for (const length of [120, 240, 360, 480]) {
+			const fit = labelFit({ kind: 'ordered', labels: YEARS, length }, cut)
+
+			expect(fit).toBeDefined()
+
+			// Neighbor centers of the shown labels sit `step` slots apart.
+			expect(((fit?.step ?? 0) * length) / YEARS.length).toBeGreaterThanOrEqual(widest + GUTTER_GAP)
+		}
+	})
+
+	it('shows no labels where fewer than two fit', () => {
+		const widest = Math.max(...YEARS.map(width))
+
+		expect(
+			labelFit({ kind: 'ordered', labels: YEARS, length: widest + GUTTER_GAP }, cut),
+		).toBeUndefined()
+
+		expect(
+			labelFit({ kind: 'ordered', labels: YEARS, length: 2 * (widest + GUTTER_GAP) }, cut),
+		).toBeDefined()
+	})
+
+	it('shows a lone label in any room', () => {
+		expect(labelFit({ kind: 'ordered', labels: ['2024'], length: 0 }, cut)).toEqual({
+			step: 1,
+			width: width('2024'),
+		})
+	})
+})
+
+describe('labelFit: ordered labels stacked along the axis', () => {
+	it('thins by the line of a label', () => {
+		const fit = labelFit(
+			{ kind: 'ordered', labels: YEARS, length: 6 * BAND_LABEL_HEIGHT, across: 80 },
+			cut,
+		)
+
+		expect(fit?.step).toBe(thinStep(YEARS.length, 6 * BAND_LABEL_HEIGHT, BAND_LABEL_HEIGHT))
+	})
+
+	it('never cuts an ordered label to fit across the axis', () => {
+		const widest = Math.max(...YEARS.map(width))
+
+		expect(
+			labelFit({ kind: 'ordered', labels: YEARS, length: 1000, across: widest - 1 }, cut),
+		).toBeUndefined()
+
+		expect(
+			labelFit({ kind: 'ordered', labels: YEARS, length: 1000, across: widest }, cut),
+		).toBeDefined()
+	})
+})
+
+describe('labelFit: names along the axis', () => {
+	it('shows each name whole where each fits', () => {
+		expect(labelFit({ kind: 'names', labels: MONTHS, length: 1200 }, cut)).toEqual({
+			step: 1,
+			width: Math.max(...MONTHS.map(width)),
+		})
+	})
+
+	it('never thins names', () => {
+		for (const fit of sweep({ kind: 'names', labels: MONTHS })) {
+			if (fit) expect(fit.step).toBe(1)
+		}
+	})
+
+	it('cuts each name to its room, and keeps the legible characters', () => {
+		const length = 5 * 70
+
+		const fit = labelFit({ kind: 'names', labels: TEAM, length }, cut)
+
+		expect(fit?.width).toBe(length / TEAM.length - GUTTER_GAP)
+
+		for (const name of TEAM) {
+			const { text, width: drawn } = cut(name, fit?.width ?? 0)
+
+			expect(drawn).toBeLessThanOrEqual(fit?.width ?? 0)
+
+			expect(
+				text === name || graphemeEnds(text.slice(0, -ELLIPSIS.length)).length >= LEGIBLE_CHARS,
+			).toBe(true)
+		}
+	})
+
+	it('shows no names where a cut would be a stub', () => {
+		expect(labelFit({ kind: 'names', labels: TEAM, length: 5 * 30 }, cut)).toBeUndefined()
+	})
+
+	it('shows a short name whole, or not at all', () => {
+		const widest = Math.max(...MONTHS.map(width))
+
+		const room = (widest + GUTTER_GAP) * MONTHS.length
+
+		expect(labelFit({ kind: 'names', labels: MONTHS, length: room }, cut)).toEqual({
+			step: 1,
+			width: widest,
+		})
+
+		expect(
+			labelFit({ kind: 'names', labels: MONTHS, length: room - MONTHS.length }, cut),
+		).toBeUndefined()
+	})
+
+	it('shows no names where two cuts read the same', () => {
+		const twins = ['Alexander', 'Alexandra']
+
+		// A room that keeps six characters gives two cuts of `Alexan…`.
+		const six = cut('Alexander', width('Alexan') + width(ELLIPSIS)).width
+
+		expect(
+			labelFit({ kind: 'names', labels: twins, length: 2 * (six + GUTTER_GAP) }, cut),
+		).toBeUndefined()
+
+		expect(
+			labelFit(
+				{ kind: 'names', labels: twins, length: 2 * (width('Alexander') + GUTTER_GAP) },
+				cut,
+			),
+		).toEqual({ step: 1, width: width('Alexander') })
+	})
+
+	it('keeps names that repeat in the data', () => {
+		expect(labelFit({ kind: 'names', labels: ['North', 'North'], length: 400 }, cut)).toBeDefined()
+	})
+})
+
+describe('labelFit: names stacked along the axis', () => {
+	it('cuts each name to the room across the axis', () => {
+		const across = gutterLabelRoom(300)
+
+		const fit = labelFit({ kind: 'names', labels: TEAM, length: 400, across }, cut)
+
+		expect(fit).toEqual({ step: 1, width: across })
+	})
+
+	it('shows no names where a row is shorter than a line', () => {
+		const length = TEAM.length * BAND_LABEL_HEIGHT
+
+		expect(
+			labelFit({ kind: 'names', labels: TEAM, length: length - 1, across: 400 }, cut),
+		).toBeUndefined()
+
+		expect(labelFit({ kind: 'names', labels: TEAM, length, across: 400 }, cut)).toBeDefined()
+	})
+})
+
+describe('labelFit: more room never takes labels away', () => {
+	const AXES: Omit<ChartLabelAxis, 'length'>[] = [
+		{ kind: 'ordered', labels: YEARS },
+		{ kind: 'ordered', labels: YEARS, across: 40 },
+		{ kind: 'names', labels: MONTHS },
+		{ kind: 'names', labels: TEAM },
+		{ kind: 'names', labels: ['Alexander', 'Alexandra', 'Bardasbryetankanoptelyzdranamste'] },
+		{ kind: 'names', labels: TEAM, across: 60 },
+	]
+
+	it.each(AXES)('holds for $kind labels $labels.0 and on', (axis) => {
+		const fits = sweep(axis)
+
+		for (const [length, fit] of fits.entries()) {
+			const prev = fits[length - 1]
+
+			if (!prev) continue
+
+			expect(fit, `the fit at ${length} px`).toBeDefined()
+
+			expect(fit?.step ?? 0).toBeLessThanOrEqual(prev.step)
+
+			expect(fit?.width ?? 0).toBeGreaterThanOrEqual(prev.width)
+		}
+	})
+})
+
+describe('gutterLabelRoom', () => {
+	it('takes a share of a narrow frame', () => {
+		expect(gutterLabelRoom(240)).toBe(240 / 3 - GUTTER_GAP)
+	})
+
+	it('stops at the widest gutter', () => {
+		expect(gutterLabelRoom(1200)).toBe(GUTTER_MAX - GUTTER_GAP)
+	})
+})
+
+describe('labelOrder', () => {
+	const WIDE = { width: 320, height: 180 }
+
+	const TALL = { width: 180, height: 320 }
+
+	it('tries both axes, then the names, then the other axis', () => {
+		expect(labelOrder({ x: 'names', y: 'ordered' }, WIDE)).toEqual(['both', 'x', 'y'])
+
+		expect(labelOrder({ x: 'ordered', y: 'names' }, WIDE)).toEqual(['both', 'y', 'x'])
+	})
+
+	it('puts the priority of the caller before the names', () => {
+		expect(labelOrder({ x: 'names', y: 'ordered' }, WIDE, 'y')).toEqual(['both', 'y', 'x'])
+	})
+
+	it('keeps both axes only at a priority of false', () => {
+		expect(labelOrder({ x: 'names', y: 'ordered' }, WIDE, false)).toEqual(['both'])
+	})
+
+	it('gives way on the shorter side of the plot between two axes of one kind', () => {
+		expect(labelOrder({ x: 'ordered', y: 'ordered' }, WIDE)).toEqual(['both', 'y', 'x'])
+
+		expect(labelOrder({ x: 'ordered', y: 'ordered' }, TALL)).toEqual(['both', 'x', 'y'])
+	})
+})
+
+describe('labelAxes', () => {
+	const FIT = { step: 1, width: 40 }
+
+	/** Fits in which the axes in `fitted` fit, by layout. */
+	const makeFits =
+		(fitted: Partial<Record<ChartLabelAxes, Partial<ChartLabelFits>>>) =>
+		(axes: ChartLabelAxes): ChartLabelFits => ({ x: undefined, y: undefined, ...fitted[axes] })
+
+	it('labels both axes where both fit together', () => {
+		expect(labelAxes(['both', 'x', 'y'], makeFits({ both: { x: FIT, y: FIT } }))).toEqual({
+			axes: 'both',
+			x: FIT,
+			y: FIT,
+		})
+	})
+
+	it('labels the first axis that fits alone', () => {
+		const fits = makeFits({ both: { y: FIT }, x: { x: FIT, y: FIT }, y: { y: FIT } })
+
+		expect(labelAxes(['both', 'x', 'y'], fits)).toEqual({ axes: 'x', x: FIT, y: undefined })
+	})
+
+	it('falls back to the other axis', () => {
+		const fits = makeFits({ both: { y: FIT }, y: { y: FIT } })
+
+		expect(labelAxes(['both', 'x', 'y'], fits)).toEqual({ axes: 'y', x: undefined, y: FIT })
+	})
+
+	it('shows the fits of the last layout where no layout fits', () => {
+		expect(labelAxes(['both'], makeFits({ both: { y: FIT } }))).toEqual({
+			axes: 'both',
+			x: undefined,
+			y: FIT,
+		})
+	})
+})
