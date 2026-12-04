@@ -1,8 +1,9 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { ComponentProps } from 'react'
+import { type ComponentProps, useRef } from 'react'
 import { cn } from '../../core/cn'
+import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
 import type { Responsive } from '../../utilities/responsive'
@@ -301,6 +302,8 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
  *
  * A visually hidden status says "Loading PDF" while a `src` opens. When the document is ready,
  * it says "Page X of Y", and again on each page turn. A failed load speaks through its alert.
+ * When a focused part leaves, such as the Try again button after a retry that opens the document,
+ * the page picker takes the focus.
  *
  * `highlights` is a controlled projection, and the viewer never changes it. The search reads
  * the OCR `data` that the consumer gives, not a text layer of the document. The page is an
@@ -382,6 +385,13 @@ export function PdfViewer({
 	// The viewer reads its root node, so a consumer `ref` joins it.
 	const rootRef = useComposedRefs<HTMLElement>(setRoot, ref)
 
+	const pagePickerRef = useRef<HTMLButtonElement>(null)
+
+	// A focused part of the viewer can leave the DOM, such as the Try again button when its retry
+	// opens the document. The focus then goes to the page picker, which shows the page that the
+	// viewer opened, and not to the body (WCAG 2.4.3).
+	useFocusKeep(context.root, { restore: () => pagePickerRef.current })
+
 	return (
 		<PdfViewerContext value={context}>
 			{/* The root of the mobile thumbnail sheet. Its trigger is in the toolbar, and its
@@ -402,7 +412,7 @@ export function PdfViewer({
 						safePage={safePage}
 						goToPage={goToPage}
 					>
-						<PdfViewerToolbar />
+						<PdfViewerToolbar pagePickerRef={pagePickerRef} />
 						<div className={k().body}>
 							<PdfViewerThumbnails />
 							<PdfViewerMagnifierProvider settings={magnifierSettings}>

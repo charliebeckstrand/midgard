@@ -1,6 +1,7 @@
 'use client'
 
 import { Highlighter, PanelLeft, PanelLeftDashed, RotateCw, ScanSearch } from 'lucide-react'
+import type { Ref } from 'react'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
@@ -40,7 +41,12 @@ import { PdfViewerZoomControls } from './pdf-viewer-zoom-controls'
  *
  * @internal
  */
-export function PdfViewerToolbar() {
+export function PdfViewerToolbar({
+	pagePickerRef,
+}: {
+	/** The ref of the page picker, which takes the focus when a focused part of the viewer leaves. */
+	pagePickerRef: Ref<HTMLButtonElement>
+}) {
 	const {
 		pages,
 		total,
@@ -89,6 +95,7 @@ export function PdfViewerToolbar() {
 				<div className={k().toolbar.section}>
 					<ThumbnailsToggle />
 					<PdfViewerPageNavigation
+						ref={pagePickerRef}
 						pages={pages}
 						page={targetPage}
 						goToPage={goToPage}
