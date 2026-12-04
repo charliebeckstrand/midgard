@@ -20,7 +20,8 @@ export type Aggregation = 'sum' | 'avg' | 'min' | 'max' | 'count'
  * `Math.max(...values)`. Spreading a large value set as call arguments
  * overflows the stack on a grand total over many thousands of rows. The
  * comparison also keeps the first of an equal pair, so a `-0` among the values
- * reads as it did before.
+ * reads as it did before. `Math.min` gives `-0` and `Math.max` gives `0` for
+ * that pair in either order, so Biome's `useMathMinMax` rule is off.
  *
  * @param values - The numbers to reduce. Must not be empty.
  * @param op - The aggregation, other than `count`.

@@ -4,7 +4,7 @@
 	"scripts": {
 		"build": "turbo run build",
 		"dev": "hlidskjalf",
-		"lint": "biome check .",
+		"lint": "biome check --error-on-warnings .",
 		"lint:fix": "biome check --write .",
 		"check-types": "turbo run check-types",
 		"knip": "knip",

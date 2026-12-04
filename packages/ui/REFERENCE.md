@@ -155,7 +155,7 @@ Document the new public exports and add the component to [`docs/COMPONENTS.md`](
 |---|---|---|
 | Build | root | `turbo run build` |
 | Typecheck | root | `turbo run check-types` |
-| Lint | root | `biome check .` |
+| Lint | root | `biome check --error-on-warnings .` |
 | The pre-push gate: Biome, typecheck, the tests that the branch changes, the workspace tests, and Knip | root | `pnpm check` |
 | Tests for the change you edit | `packages/ui` | `pnpm test:related <file>` / `pnpm test:changed` |
 | Layout, computed style, or color ([CONVENTIONS.md](../../CONVENTIONS.md) §10.5) | `packages/ui` | `pnpm test:browser` |
