@@ -563,7 +563,7 @@ describe('one labelled axis', () => {
 	it('labels each axis where the box has room', () => {
 		const layout = vertical(dual())
 
-		expect(layout.valueLabels).toEqual({ y: true, y2: true })
+		expect(layout.valueAxisLabels).toEqual({ y: true, y2: true })
 
 		expect(layout.bandTicks.length).toBeGreaterThan(0)
 	})
@@ -573,7 +573,7 @@ describe('one labelled axis', () => {
 
 		const layout = vertical(dual('x'))
 
-		expect(layout.valueLabels).toEqual({ y: false, y2: false })
+		expect(layout.valueAxisLabels).toEqual({ y: false, y2: false })
 
 		expect(layout.plot.x).toBe(0)
 
@@ -592,7 +592,7 @@ describe('one labelled axis', () => {
 
 		const layout = vertical(dual('y'))
 
-		expect(layout.valueLabels).toEqual({ y: true, y2: false })
+		expect(layout.valueAxisLabels).toEqual({ y: true, y2: false })
 
 		expect(layout.bandTicks).toEqual([])
 
@@ -605,7 +605,7 @@ describe('one labelled axis', () => {
 	it('labels the secondary axis where the primary has no scale', () => {
 		const layout = vertical({ ...dual('y'), value: undefined })
 
-		expect(layout.valueLabels).toEqual({ y: false, y2: true })
+		expect(layout.valueAxisLabels).toEqual({ y: false, y2: true })
 	})
 
 	it('gives the value bands of a horizontal chart to the plot', () => {
@@ -613,7 +613,7 @@ describe('one labelled axis', () => {
 
 		const layout = horizontal(dual('x'))
 
-		expect(layout.valueLabels).toEqual({ y: false, y2: false })
+		expect(layout.valueAxisLabels).toEqual({ y: false, y2: false })
 
 		expect(layout.plot.height).toBe(both.plot.height + 2 * X_AXIS_HEIGHT)
 
@@ -623,7 +623,7 @@ describe('one labelled axis', () => {
 	it('drops the band gutter of a horizontal chart where the value axis keeps the labels', () => {
 		const layout = horizontal(dual('y'))
 
-		expect(layout.valueLabels).toEqual({ y: true, y2: false })
+		expect(layout.valueAxisLabels).toEqual({ y: true, y2: false })
 
 		expect(layout.plot.x).toBe(0)
 

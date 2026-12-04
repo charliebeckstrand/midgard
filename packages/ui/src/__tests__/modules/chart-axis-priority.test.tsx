@@ -7,7 +7,7 @@ import { axisLabels } from '../helpers/axis-labels'
 
 /**
  * A chart in a narrow or a short frame has room for the labels of one axis
- * only. `priorityAxis` names it. Unset, a category axis keeps its labels, a
+ * only. The `priority` of `axes` names it. Unset, a category axis keeps its labels, a
  * date axis gives them to the value axis, and a point chart gives them to the
  * axis that does not cost the short side.
  */
@@ -39,18 +39,26 @@ function labelled(container: HTMLElement) {
 	return { x: count('chart-axis-x') > 0, y: count('chart-axis-y') > 0 }
 }
 
-function bars(props: { width: number; height?: number; priorityAxis?: 'auto' | 'x' | 'y' }) {
+function bars({
+	priority,
+	...size
+}: {
+	width: number
+	height?: number
+	priority?: 'auto' | 'x' | 'y'
+}) {
 	return renderUI(
 		<BarChart
 			aria-label="Sales by region"
 			data={SALES}
+			axes={{ priority }}
 			series={[{ xKey: 'region', yKey: 'sales', yName: 'Sales' }]}
-			{...props}
+			{...size}
 		/>,
 	)
 }
 
-describe('priorityAxis', () => {
+describe('axes priority', () => {
 	it('labels both axes in a frame with room', () => {
 		expect(labelled(bars({ width: 480, height: 280 }).container)).toEqual({ x: true, y: true })
 	})
@@ -58,21 +66,21 @@ describe('priorityAxis', () => {
 	it('keeps the labels of a category axis in a narrow frame', () => {
 		expect(labelled(bars({ width: 300, height: 220 }).container)).toEqual({ x: true, y: false })
 
-		expect(labelled(bars({ width: 300, height: 220, priorityAxis: 'auto' }).container)).toEqual({
+		expect(labelled(bars({ width: 300, height: 220, priority: 'auto' }).container)).toEqual({
 			x: true,
 			y: false,
 		})
 	})
 
 	it('gives the labels to the value axis when the caller asks', () => {
-		expect(labelled(bars({ width: 300, height: 220, priorityAxis: 'y' }).container)).toEqual({
+		expect(labelled(bars({ width: 300, height: 220, priority: 'y' }).container)).toEqual({
 			x: false,
 			y: true,
 		})
 	})
 
 	it('gives the labels to the value axis where a short frame drops the band row', () => {
-		expect(labelled(bars({ width: 700, height: 112, priorityAxis: 'x' }).container)).toEqual({
+		expect(labelled(bars({ width: 700, height: 112, priority: 'x' }).container)).toEqual({
 			x: false,
 			y: true,
 		})

@@ -105,7 +105,6 @@ export type CartesianData<T> = Pick<
 	| 'height'
 	| 'aspectRatio'
 	| 'axes'
-	| 'priorityAxis'
 	| 'legend'
 	| 'hiddenItems'
 	| 'defaultHiddenItems'
@@ -912,7 +911,7 @@ export function useChartCartesian<T>(
 
 	const zeroRule = config.categoryRule === 'zero' && config.zeroBaseline
 
-	const priorityAxis = cartesianPriorityAxis(props.priorityAxis, dated)
+	const priorityAxis = cartesianPriorityAxis(axes.priority, dated)
 
 	const source: CartesianSource = useMemo(
 		() => ({

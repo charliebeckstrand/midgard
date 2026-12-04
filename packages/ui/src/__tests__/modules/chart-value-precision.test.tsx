@@ -23,13 +23,13 @@ function tableCells(container: HTMLElement): string[] {
 	)
 }
 
-function quotes(width: number, priorityAxis?: 'x' | 'y') {
+function quotes(width: number, priority?: 'x' | 'y') {
 	return renderUI(
 		<LineChart
 			aria-label="Exchange rate by day"
 			data={QUOTES}
 			width={width}
-			priorityAxis={priorityAxis}
+			axes={{ priority }}
 			series={[{ xKey: 'day', yKey: 'rate', yName: 'EUR/USD' }]}
 		/>,
 	)

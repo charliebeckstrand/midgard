@@ -713,14 +713,14 @@ describe('the scatter tier budget', () => {
 	]
 
 	it('writes the tick labels of both axes compactly in a narrow frame', () => {
-		const chart = (width: number, priorityAxis?: 'x' | 'y') =>
+		const chart = (width: number, priority?: 'x' | 'y') =>
 			renderUI(
 				<ScatterChart
 					aria-label="Revenue against spend"
 					data={REVENUE}
 					width={width}
 					height={240}
-					priorityAxis={priorityAxis}
+					axes={{ priority }}
 					series={[{ xKey: 'spend', yKey: 'revenue', yName: 'Revenue' }]}
 				/>,
 			)
@@ -757,7 +757,7 @@ describe('the scatter tier budget', () => {
 					data={REVENUE}
 					width={480}
 					height={height}
-					priorityAxis={axis}
+					axes={{ priority: axis }}
 					series={[{ xKey: 'spend', yKey: 'revenue', yName: 'Revenue' }]}
 				/>,
 			)

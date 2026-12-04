@@ -21,7 +21,7 @@ export type ChartCartesianAxesProps = {
  * with the baseline as a vertical rule. A secondary scale adds the far side's
  * axis (right when vertical, top when horizontal), and any titles draw in the
  * bands the layout reserved. A value axis draws only where the layout gives it
- * its labels (`valueLabels`); its gridlines draw either way. The transpose
+ * its labels (`valueAxisLabels`); its gridlines draw either way. The transpose
  * lives here so a chart drops in one part instead of branching its own render
  * tree.
  *
@@ -33,7 +33,7 @@ export function ChartCartesianAxes({ chart }: ChartCartesianAxesProps) {
 		plot,
 		valueTicks,
 		value2Ticks,
-		valueLabels,
+		valueAxisLabels,
 		bandTicks,
 		bandPositions,
 		axes,
@@ -63,7 +63,7 @@ export function ChartCartesianAxes({ chart }: ChartCartesianAxesProps) {
 				/>
 			)}
 
-			{valueLabels.y && (
+			{valueAxisLabels.y && (
 				<ChartAxis
 					axis={vertical ? 'y' : 'x'}
 					plot={plot}
@@ -72,7 +72,7 @@ export function ChartCartesianAxes({ chart }: ChartCartesianAxesProps) {
 				/>
 			)}
 
-			{valueLabels.y2 && (
+			{valueAxisLabels.y2 && (
 				<ChartAxis
 					axis={vertical ? 'y' : 'x'}
 					position={vertical ? 'right' : 'top'}

@@ -28,14 +28,14 @@ describe('chart intrinsic tiers (real browser)', () => {
 		{ month: 'June', revenue: 68_000 },
 	]
 
-	const chart = (width: number, height: number, priorityAxis?: 'x' | 'y') => (
+	const chart = (width: number, height: number, priority?: 'x' | 'y') => (
 		<BarChart
 			aria-label="Revenue by month"
 			data={MONTHS}
 			series={[{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' }]}
 			width={width}
 			height={height}
-			priorityAxis={priorityAxis}
+			axes={{ priority }}
 		/>
 	)
 
@@ -98,7 +98,7 @@ describe('chart intrinsic tiers (real browser)', () => {
 		expect(bySlot(container, 'chart-grid-lines')).not.toBeNull()
 
 		// The value gutter gives its width to the plot: the first bar sits further
-		// left than it does beside a labelled value axis.
+		// left than it does beside a value axis with labels.
 		const firstBar = (root: HTMLElement) =>
 			measureBox(present(allBySlot(root, 'chart-bar')[0], 'a bar')).left
 

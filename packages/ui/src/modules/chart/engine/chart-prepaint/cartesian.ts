@@ -70,7 +70,7 @@ function drawingKey(drawing: CartesianDrawing): string {
 		drawing.axes,
 		ticks(drawing.valueTicks),
 		ticks(drawing.value2Ticks),
-		drawing.valueLabels,
+		drawing.valueAxisLabels,
 		ticks(drawing.bandTicks),
 		drawing.titles.map((title) => [title.text, title.rotate]),
 		drawing.gridPositions.length,
@@ -266,8 +266,8 @@ function valueAxisParts({ plot, orientation, ...drawing }: CartesianDrawing): Sc
 	}
 
 	return [
-		...(drawing.valueLabels.y ? axis(drawing.valueTicks, false) : []),
-		...(drawing.valueLabels.y2 ? axis(drawing.value2Ticks, true) : []),
+		...(drawing.valueAxisLabels.y ? axis(drawing.valueTicks, false) : []),
+		...(drawing.valueAxisLabels.y2 ? axis(drawing.value2Ticks, true) : []),
 	]
 }
 

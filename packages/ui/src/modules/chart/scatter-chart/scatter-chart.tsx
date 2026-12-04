@@ -71,23 +71,12 @@ export type ScatterFrameProps = {
 	 * form configures each axis under its own key: `{ min, max, format, title,
 	 * grid }` for either. Both are value axes here, so each takes its own
 	 * domain, tick formatter, and title; an omitted key keeps that axis's
-	 * defaults.
+	 * defaults. `priority` names the axis that keeps its labels in a frame with
+	 * room for one axis only.
 	 * @defaultValue true
 	 * @see {@link ScatterChartAxesOptions}
 	 */
 	axes?: boolean | ScatterChartAxesOptions
-	/**
-	 * The axis that keeps its tick labels when the chart has room for the
-	 * labels of one axis only, as in a narrow or a short frame. The other axis
-	 * draws no labels, and its room goes to the plot. The gridlines stay, and
-	 * the tooltip and the data table still read each value.
-	 *
-	 * `'auto'` gives the labels to the axis that does not cost the short side:
-	 * `'x'` in a narrow frame, where the y gutter costs width, and `'y'` in a
-	 * short frame, where the x row costs height.
-	 * @defaultValue 'auto'
-	 */
-	priorityAxis?: 'auto' | 'x' | 'y'
 	/**
 	 * Draw a hover crosshair. `true` draws both rules; a {@link ChartCrosshairOptions}
 	 * object snaps them to the nearest point (`snap`) or drops one. Opt-in:
@@ -168,7 +157,7 @@ function sameAxes(
 
 	if (typeof a !== 'object' || typeof b !== 'object') return false
 
-	return sameAxis(a.x, b.x) && sameAxis(a.y, b.y)
+	return sameAxis(a.x, b.x) && sameAxis(a.y, b.y) && a.priority === b.priority
 }
 
 /** The count of the discs that the visible series draw. @internal */
@@ -272,7 +261,6 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 		height,
 		aspectRatio = '16/9',
 		axes,
-		priorityAxis,
 		legend,
 		hiddenItems,
 		defaultHiddenItems,
@@ -361,15 +349,8 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	const stablePolicy = useStableValue(policy, sameFields)
 
 	const source = useMemo(
-		() => ({
-			visible,
-			draw,
-			axes: axesConfig,
-			priorityAxis: priorityAxis === 'auto' ? undefined : priorityAxis,
-			formatValue,
-			locale,
-		}),
-		[visible, draw, axesConfig, priorityAxis, formatValue, locale],
+		() => ({ visible, draw, axes: axesConfig, formatValue, locale }),
+		[visible, draw, axesConfig, formatValue, locale],
 	)
 
 	const drawing = useMemo(

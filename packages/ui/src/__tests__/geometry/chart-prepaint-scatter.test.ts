@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { FLOOR_LABEL_PAD } from '../../modules/chart/engine/chart-constants'
 import { lengthAt, prepaintSteps } from '../../modules/chart/engine/chart-prepaint/engine'
 import { scatterScene } from '../../modules/chart/engine/chart-prepaint/scatter'
 import { chartPolicy } from '../../modules/chart/engine/chart-tier'
@@ -70,5 +71,25 @@ describe('scatterScene', () => {
 				expect(at('r')).toBeNear(mark?.r ?? Number.NaN, FIT_ERROR)
 			})
 		}
+	})
+})
+
+describe('scatterDrawing with one labelled axis', () => {
+	// Plain discs, whose reach is less than the room of a floor label.
+	const plain = { ...source, visible: scatterMetas(DATA, [{ xKey: 'x', yKey: 'y' }]) }
+
+	const at = (width: number, height: number) =>
+		scatterDrawing(plain, { width, height, policy: chartPolicy(width, height) })
+
+	it('labels the x axis of a narrow box, and the y axis of a short box', () => {
+		expect(at(300, 240).labels).toEqual({ x: true, y: false })
+
+		expect(at(480, 120).labels).toEqual({ x: false, y: true })
+	})
+
+	it('keeps room under the floor tick of the y axis where the x row drops', () => {
+		const floor = Math.max(...at(480, 120).yTicks.map((tick) => tick.at))
+
+		expect(120 - floor).toBeGreaterThanOrEqual(FLOOR_LABEL_PAD)
 	})
 })

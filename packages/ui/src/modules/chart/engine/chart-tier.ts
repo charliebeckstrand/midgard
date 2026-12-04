@@ -231,10 +231,10 @@ function getAxisLabels(width: number, height: number): ChartAxisLabels {
  * or `undefined` where both axes label. The chart gives the axis that it
  * prefers (`priority`). A band axis that the box already drops
  * (`bandAxis: 'off'`) cannot keep its labels, so the value axis keeps them in
- * its place, and the chart never stands with no labelled axis.
+ * its place, and the chart always keeps the labels of one axis.
  *
- * @param priority - The axis that the chart prefers: the `priorityAxis` prop,
- * else the default of the chart.
+ * @param priority - The axis that the chart prefers: the `priority` of its
+ * `axes`, else the default of the chart.
  * @internal
  */
 export function labelAxis(

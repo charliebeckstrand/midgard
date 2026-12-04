@@ -121,7 +121,8 @@ export type CartesianSource = {
 	axes: Partial<ChartCartesianAxesOptions>
 	/**
 	 * The axis that keeps its tick labels where the box has room for one axis
-	 * only: the `priorityAxis` of the caller, else the default of the chart.
+	 * only: the `priority` of the `axes` of the caller, else the default of
+	 * the chart.
 	 */
 	priorityAxis: 'x' | 'y'
 	/** The visible series as they plot. */
@@ -141,7 +142,7 @@ export type CartesianSource = {
  * (`dated`) reads in order, and the tooltip gives each date, so the value axis
  * keeps them.
  *
- * @param requested - The `priorityAxis` of the caller.
+ * @param requested - The `priority` of the `axes` of the caller.
  * @internal
  */
 export function cartesianPriorityAxis(

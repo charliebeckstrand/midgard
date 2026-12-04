@@ -13,6 +13,7 @@ import { seriesPaint } from '../engine/chart-color/palette'
 import {
 	AXIS_TITLE_BAND,
 	AXIS_TITLE_GAP,
+	FLOOR_LABEL_PAD,
 	MARKER_RADIUS,
 	MARKER_RING_WIDTH,
 	PLOT_TOP_PAD,
@@ -345,7 +346,10 @@ export function scatterScales(args: {
 
 	const inset = spark ? reach : 0
 
-	const yFloor = frameHeight - (labels.x ? X_AXIS_HEIGHT + xTitleBand : reach)
+	// With no x row, a y label at the floor still needs room under its tick.
+	const floorRoom = labels.y ? Math.max(reach, FLOOR_LABEL_PAD) : reach
+
+	const yFloor = frameHeight - (labels.x ? X_AXIS_HEIGHT + xTitleBand : floorRoom)
 
 	const yCeiling = spark ? inset : Math.max(PLOT_TOP_PAD, reach)
 
@@ -442,17 +446,19 @@ export function scatterScales(args: {
  * axes, and neither names the marks, so the room decides. In a narrow box the
  * y gutter gives its width to the plot, and the x axis keeps its labels. In a
  * short box the x band row gives its height, and the y axis keeps them. A
- * `priority` from the caller wins.
+ * `priority` of `'x'` or `'y'` from the caller wins.
  *
  * @internal
  */
 export function scatterLabelAxis(
 	axisLabels: ChartAxisLabels,
-	priority: 'x' | 'y' | undefined,
+	priority: 'auto' | 'x' | 'y' | undefined,
 ): 'x' | 'y' | undefined {
 	if (axisLabels === 'both') return undefined
 
-	return priority ?? (axisLabels === 'narrow' ? 'x' : 'y')
+	if (priority === 'x' || priority === 'y') return priority
+
+	return axisLabels === 'narrow' ? 'x' : 'y'
 }
 
 /**
@@ -468,12 +474,6 @@ export type ScatterSource = {
 	draw: boolean
 	/** The options of each axis. */
 	axes: Partial<ScatterChartAxesOptions>
-	/**
-	 * The axis that keeps its tick labels where the box has room for one axis
-	 * only: the `priorityAxis` of the caller. Unset, the axis whose labels cost
-	 * the short side gives way ({@link scatterLabelAxis}).
-	 */
-	priorityAxis?: 'x' | 'y'
 	formatValue: ((value: number) => string) | undefined
 	locale: string | undefined
 }
@@ -489,7 +489,7 @@ export type ScatterBox = { width: number; height: number; policy: ChartPolicy }
  * @internal
  */
 export function scatterDrawing(
-	{ visible, draw, axes, priorityAxis, formatValue, locale }: ScatterSource,
+	{ visible, draw, axes, formatValue, locale }: ScatterSource,
 	{ width, height, policy }: ScatterBox,
 ): ScatterDrawing {
 	const spark = policy.tier === 'spark'
@@ -512,7 +512,7 @@ export function scatterDrawing(
 		ceiling,
 		axes: draw,
 		spark,
-		labelAxis: scatterLabelAxis(policy.axisLabels, priorityAxis),
+		labelAxis: scatterLabelAxis(policy.axisLabels, axes.priority),
 		tickTarget: policy.tickTarget,
 		pins: { min: axes.y?.min, max: axes.y?.max, xMin: axes.x?.min, xMax: axes.x?.max },
 		format: tickFormat,

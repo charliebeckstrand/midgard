@@ -290,7 +290,7 @@ export type CartesianLayout = {
 	 * Whether each value axis draws its tick labels. An axis that draws none
 	 * still keeps its ticks, which place the gridlines.
 	 */
-	valueLabels: Record<ChartValueAxisId, boolean>
+	valueAxisLabels: Record<ChartValueAxisId, boolean>
 	/** Category labels, thinned, at their band-axis centers. */
 	bandTicks: ChartAxisTick[]
 	/** Each category's band center: the crosshair's and tooltip's band snap. */
@@ -769,7 +769,7 @@ function valueGutter(on: boolean, ticks: ChartAxisTick[], title: string | undefi
  *
  * @internal
  */
-function getValueLabels(
+function getValueAxisLabels(
 	frame: LayoutFrame,
 	y: boolean,
 	y2: boolean,
@@ -1019,7 +1019,7 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 
 	// A scale resolves from the domain alone, so the taller band of a tilt or a
 	// wrap below keeps which axes label.
-	const valueLabels = getValueLabels(
+	const valueAxisLabels = getValueAxisLabels(
 		frame,
 		flatAxes.valueScale !== null,
 		flatAxes.value2Scale !== null,
@@ -1029,9 +1029,9 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 	// title is set), so the plot narrows only for the chrome actually drawn.
 	// Independent of the x-axis band height, so it need not wait on the tilt
 	// decision below.
-	const leftGutter = valueGutter(valueLabels.y, flatAxes.valueTicks, input.value?.title)
+	const leftGutter = valueGutter(valueAxisLabels.y, flatAxes.valueTicks, input.value?.title)
 
-	const rightGutter = valueGutter(valueLabels.y2, flatAxes.value2Ticks, input.value2?.title)
+	const rightGutter = valueGutter(valueAxisLabels.y2, flatAxes.value2Ticks, input.value2?.title)
 
 	const plotWidth = Math.max(0, width - leftGutter - rightGutter)
 
@@ -1080,7 +1080,7 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 		value2Baseline: getZero(value2Scale, valueScale, floor),
 		valueTicks,
 		value2Ticks,
-		valueLabels,
+		valueAxisLabels,
 		bandTicks: wrapped
 			? wrappedBandTicks(wrapped, band)
 			: bandAxisTicks(input, frame, band, plot.width, slot, bandMode, tilt),
@@ -1088,7 +1088,7 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 		...buildSnap(scales, count, input.visibleValues),
 		// A rotated title in each titled value gutter, and the band title under its labels.
 		titles: axisTitles(
-			[...valueTitles(input, valueLabels, ['left', 'right']), ['bottom', bandTitle]],
+			[...valueTitles(input, valueAxisLabels, ['left', 'right']), ['bottom', bandTitle]],
 			plot,
 			width,
 			labelHeight,
@@ -1203,14 +1203,18 @@ export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame
 
 	// A probe resolves where its scale does, so it gives which axes label
 	// before the scales exist.
-	const valueLabels = getValueLabels(frame, valueProbe !== null, value2Probe !== null)
+	const valueAxisLabels = getValueAxisLabels(frame, valueProbe !== null, value2Probe !== null)
 
 	// Each value band holds the tick labels of its axis, so an axis that stands
 	// down (nothing binds to it, or the box labels another axis) reserves no
 	// band, as the vertical gutters do.
-	const bottomBand = valueLabels.y ? X_AXIS_HEIGHT + (input.value?.title ? AXIS_TITLE_BAND : 0) : 0
+	const bottomBand = valueAxisLabels.y
+		? X_AXIS_HEIGHT + (input.value?.title ? AXIS_TITLE_BAND : 0)
+		: 0
 
-	const topBand = valueLabels.y2 ? X_AXIS_HEIGHT + (input.value2?.title ? AXIS_TITLE_BAND : 0) : 0
+	const topBand = valueAxisLabels.y2
+		? X_AXIS_HEIGHT + (input.value2?.title ? AXIS_TITLE_BAND : 0)
+		: 0
 
 	const plot: PlotRect = {
 		x: gutter,
@@ -1221,10 +1225,11 @@ export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame
 
 	const span = valueExtent('horizontal', plot)
 
-	// Only a labelled axis has end labels to clear the frame.
-	const probes = [valueLabels.y ? valueProbe : null, valueLabels.y2 ? value2Probe : null].filter(
-		(probe) => probe !== null,
-	)
+	// Only an axis with labels has end labels to clear the frame.
+	const probes = [
+		valueAxisLabels.y ? valueProbe : null,
+		valueAxisLabels.y2 ? value2Probe : null,
+	].filter((probe) => probe !== null)
 
 	// Without the axis chrome the marks border the frame directly, so both layouts
 	// reserve the widest mark's painted reach on every plot edge: here the value
@@ -1258,7 +1263,7 @@ export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame
 		value2Baseline: getZero(value2Scale, valueScale, plot.x),
 		valueTicks,
 		value2Ticks,
-		valueLabels,
+		valueAxisLabels,
 		bandTicks: bandAxisTicks(
 			input,
 			frame,
@@ -1274,7 +1279,7 @@ export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame
 		// The value titles under the bottom axis and over the top one, and the band
 		// title rotated in the far-left gutter, past its labels.
 		titles: axisTitles(
-			[...valueTitles(input, valueLabels, ['bottom', 'top']), ['left', bandTitle]],
+			[...valueTitles(input, valueAxisLabels, ['bottom', 'top']), ['left', bandTitle]],
 			plot,
 			width,
 		),
