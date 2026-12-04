@@ -28,7 +28,7 @@ import {
 } from '../../../components/password-confirm'
 import { PasswordInput } from '../../../components/password-input'
 import { PasswordStrength } from '../../../components/password-strength'
-import { Radio, RadioField, RadioGroup, RadioSkeleton } from '../../../components/radio'
+import { Radio, RadioCard, RadioField, RadioGroup, RadioSkeleton } from '../../../components/radio'
 import { Rating, RatingSkeleton } from '../../../components/rating'
 import { SearchInput } from '../../../components/search-input'
 import { Select, SelectLabel, SelectOption } from '../../../components/select'
@@ -396,6 +396,28 @@ export const inputCases: readonly Case[] = [
 				invalidFromField: true,
 			},
 		],
+	},
+	{
+		// Radios as cards: the title names each radio, and the description describes it.
+		// The badge in the children joins neither.
+		name: 'radio card',
+		element: (
+			<RadioGroup key="rc" aria-label="Role" variant="separated">
+				<RadioCard
+					name="role"
+					value="viewer"
+					title="Viewer"
+					description="Reads each report."
+					defaultChecked
+				/>
+				<RadioCard name="role" value="editor" title="Editor" description="Changes each report.">
+					<span>Most used</span>
+				</RadioCard>
+				<RadioCard name="role" value="owner" title="Owner" description="Manages the team." disabled>
+					<span>Only one owner for each team.</span>
+				</RadioCard>
+			</RadioGroup>
+		),
 	},
 	{
 		// Icon-only toggle: aria-pressed reflects state, aria-label supplies the
