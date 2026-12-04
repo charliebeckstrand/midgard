@@ -159,7 +159,7 @@ The root commands, such as the build of each package and `pnpm check`, are in th
 |---|---|
 | The tests of the unit that you edit ([CLAUDE.md](../../CLAUDE.md) §3.4) | `pnpm test <path>` |
 | The jsdom and node projects: `unit`, `docs`, `pure`, `boundary`, `integration`, and `geometry` | `pnpm test` |
-| The same projects, in watch mode | `pnpm test:watch` |
+| The projects of `pnpm test` and the `workspace` project, in watch mode | `pnpm test:watch` |
 | The gate tasks of `ui`. `test:changed` runs the tests that the branch reaches and the React Compiler skip gate, and `test:boundary` runs the `boundary` project. `pnpm check` runs them, so do not run them yourself ([CLAUDE.md](../../CLAUDE.md) §3.4) | `pnpm test:changed` / `pnpm test:boundary` |
 | Each test that one file reaches. Do not run it yourself ([CLAUDE.md](../../CLAUDE.md) §3.4) | `pnpm test:related <file>` |
 | The tests that read the CI workflows | `pnpm test:workspace` |

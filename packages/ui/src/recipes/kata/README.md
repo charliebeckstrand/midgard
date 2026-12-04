@@ -117,9 +117,13 @@ The [kumi groups table](../kumi/README.md#3-groups) lists each group and its uni
 - **Keys by part.**
   Name each key of `k` by the rules in [`../README.md`](../README.md#4-key-names): one word for each key, and a part with children is an object whose own classes are `base`.
 - **Header when non-obvious.**
-  Open a kata with a summary doccomment only in four cases.
-  The kata serves more than one unit, sources a non-standard token (inline `mode()` colors rather than an `iro` palette), composes another recipe, or nests child slots under a slot.
-  A canonical unit with one matrix (`variant × color × size`) needs none; the header is the signal that something here is worth reading first.
+  A canonical unit with one matrix (`variant × color × size`) needs no summary doccomment.
+  The header is the signal that something here is worth reading first.
+  Open a kata with a summary doccomment only in these cases:
+  - The kata serves more than one unit.
+  - It sources a non-standard token, such as inline `mode()` colors in place of an `iro` palette.
+  - It composes another recipe.
+  - It nests child slots under a slot.
 
 ---
 
