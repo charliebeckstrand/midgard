@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { CHART_LEGEND_ROW_HEIGHT } from '../../modules/chart/engine/chart-tier'
+import { SeatChart } from '../../modules/chart/seat-chart'
 import { attach, frames, getSlot } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 
@@ -28,6 +29,18 @@ const REGIONS = [
 
 const REGION_DATA = DATA.map(({ q }, row) =>
 	Object.fromEntries([['q', q], ...REGIONS.map((name, index) => [name, row + index])]),
+)
+
+/** A seat chart whose legend wraps under 384 px, as on the docs page. */
+const SEATS = (
+	<SeatChart
+		aria-label="House seats"
+		groups={[
+			{ seats: 214, color: 'blue', label: 'Democrats' },
+			{ seats: 18, color: 'zinc', label: 'Not called', hollow: true },
+			{ seats: 203, color: 'red', label: 'Republicans' },
+		]}
+	/>
 )
 
 /** A chart whose legend lists each of the {@link REGIONS}. */
@@ -186,6 +199,75 @@ describe('chart first paint legend rows (real browser)', () => {
 			expect(before.legend).toBeNear(after.legend, 0.5)
 
 			expect(before.plot).toBeNear(after.plot, 0.5)
+		},
+	)
+})
+
+/** The drawn box of each legend switch and of the `+N` chip in `container`, by its label. */
+function legendPlaces(container: HTMLElement): Map<string, string> {
+	const legend = getSlot(container, 'chart-legend')
+
+	const origin = legend.getBoundingClientRect()
+
+	const places = new Map<string, string>()
+
+	const controls = legend.querySelectorAll<HTMLElement>(
+		'[data-slot="chart-legend-item"], [data-slot="chart-legend-more"]',
+	)
+
+	for (const control of controls) {
+		if (!drawn(control)) continue
+
+		const box = control.getBoundingClientRect()
+
+		const name = control.dataset.slot === 'chart-legend-more' ? '+N' : (control.textContent ?? '')
+
+		places.set(
+			name,
+			[box.x - origin.x, box.y - origin.y, box.width].map((value) => value.toFixed(1)).join(' '),
+		)
+	}
+
+	return places
+}
+
+/**
+ * The server paint cuts a stacked legend where the fit cuts it. The table of
+ * text widths gives the width of each switch, and a container query shows
+ * the switches that fit the rows at the width of the chart, and the `+N` chip.
+ * Hydration then moves no switch.
+ */
+describe('chart first paint legend cut (real browser)', () => {
+	it.each([
+		...[300, 333, 360, 390, 420, 480, 527, 560, 640, 720].map((width) => ({
+			name: 'region',
+			chart: regionChart(),
+			width,
+		})),
+		...[320, 400, 640].map((width) => ({
+			name: 'free-form region',
+			chart: regionChart(false),
+			width,
+		})),
+		...[300, 390, 640].map((width) => ({ name: 'seat', chart: SEATS, width })),
+	])(
+		'places each switch of the $name legend at $width px before and after hydration',
+		async ({ chart, width }) => {
+			const container = attach(serverMarkup(chart))
+
+			container.style.width = `${width}px`
+
+			await document.fonts.ready
+
+			const before = legendPlaces(container)
+
+			const { onRecoverableError } = hydrate(container, chart)
+
+			await frames()
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			expect(Object.fromEntries(before)).toEqual(Object.fromEntries(legendPlaces(container)))
 		},
 	)
 })

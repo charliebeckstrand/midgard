@@ -2,9 +2,10 @@
  * Pure fit math for the stacked legend's row cap, and for the columns of the
  * side panel of a pie: how many entries show before the rest collapse into a
  * `+N` overflow chip. Kept React-free so the packing
- * logic is unit-testable without a layout engine. The measurement that feeds it
- * (each entry's wrapped row and far edge) is the browser's job. Deciding the
- * cut from those numbers is this file's.
+ * logic is unit-testable without a layout engine. The width of each entry
+ * comes from the browser after the first paint, and from the table of text
+ * widths before it. Packing the row and deciding the cut from those widths is
+ * this file's, so the server and the browser cut the row alike.
  *
  * A stacked band is capped to a tier-resolved number of rows. It can therefore
  * never take unbounded height from the aspect box and crush the plot. Entries
@@ -14,7 +15,7 @@
 
 /** One measured legend entry: its wrapped row (0-based) and its far edge in the container's content box. @internal */
 export type LegendEntryRect = {
-	/** The row the entry wrapped onto, `0` the first: from its top offset over the row height. */
+	/** The row the entry wraps onto, `0` the first. */
 	row: number
 	/** The far edge of the entry, in px from the inline start of the content box: its right edge, or its left edge in RTL. */
 	right: number
@@ -129,4 +130,111 @@ export function legendColumns(
 	if (count <= fit * columns) return { rows: Math.ceil(count / columns), shown: count }
 
 	return { rows: fit, shown: fit * columns - 1 }
+}
+
+/**
+ * The rects of entries of `widths` in a wrapping row of `containerWidth`, as
+ * the ghost row packs them: from the inline start, with no gap. An entry goes
+ * to a new row when it does not fit the room that the row leaves. An entry
+ * wider than the row takes the width of the row, because a switch is no wider
+ * than its row.
+ *
+ * @param widths - The width of each entry, in DOM (wrap) order.
+ * @internal
+ */
+export function packLegendRow(
+	widths: readonly number[],
+	containerWidth: number,
+): LegendEntryRect[] {
+	let row = 0
+
+	let right = 0
+
+	return widths.map((full) => {
+		const width = Math.min(full, containerWidth)
+
+		if (right > 0 && right + width > containerWidth) {
+			row++
+
+			right = 0
+		}
+
+		right += width
+
+		return { row, right }
+	})
+}
+
+/** The rows and the cut of a stacked legend from a width of its row. @internal */
+export type LegendRange = {
+	/** The least width of the row, in px, that the range holds. */
+	from: number
+	/** The row cap of the range. */
+	rows: number
+	/** The count of the leading entries that show. The `+N` chip holds the rest. */
+	shown: number
+}
+
+/**
+ * The ranges of row widths in which a stacked legend keeps one row cap and
+ * one cut, from `0` up. The server cannot measure the width, so a container
+ * query applies the range of the width of the chart. Each condition of the cut
+ * holds from a width on: a run of entries fits a row ({@link packLegendRow}),
+ * the `+N` chip fits beside an entry ({@link visibleLegendCount}), or the cap
+ * takes another row. Thus the ranges start only at those widths: the sums of
+ * each run of entries, the same sums with `chipReserve`, and `rowSteps`.
+ *
+ * @param widths - The width of each entry, in DOM (wrap) order, or `null` when
+ * the widths are not known. Each range then shows every entry, and only the
+ * cap changes.
+ * @param rowsAt - The row cap at a width.
+ * @param rowSteps - The widths at which `rowsAt` changes.
+ * @param chipReserve - The room the chip needs beside the last entry ({@link
+ * OVERFLOW_CHIP_RESERVE}).
+ * @internal
+ */
+export function legendRanges(
+	widths: readonly number[] | null,
+	count: number,
+	rowsAt: (width: number) => number,
+	rowSteps: readonly number[],
+	chipReserve: number,
+): LegendRange[] {
+	const starts = new Set([0, ...rowSteps])
+
+	for (let first = 0; widths && first < widths.length; first++) {
+		let sum = 0
+
+		for (let last = first; last < widths.length; last++) {
+			sum += widths[last] ?? 0
+
+			starts.add(sum)
+
+			starts.add(sum + chipReserve)
+		}
+	}
+
+	const ranges: LegendRange[] = []
+
+	for (const from of [...starts].sort((a, b) => a - b)) {
+		const rows = rowsAt(from)
+
+		// In a row of no width, each entry has no width, so each fits. In a row of
+		// some width, an entry wider than the row takes a row of its own. A chart
+		// of no width draws no legend, so the range from `0` takes the cut of a
+		// row of the least width.
+		const width = Math.max(from, Number.MIN_VALUE)
+
+		const shown = widths
+			? visibleLegendCount(packLegendRow(widths, width), rows, width, chipReserve)
+			: count
+
+		const previous = ranges.at(-1)
+
+		if (previous?.rows === rows && previous.shown === shown) continue
+
+		ranges.push({ from, rows, shown })
+	}
+
+	return ranges
 }

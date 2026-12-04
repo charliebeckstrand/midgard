@@ -20,23 +20,38 @@
 
 import { Blob, Face, Feature, Font, Buffer as GlyphBuffer, shape, Variation } from 'harfbuzzjs'
 
-/** The size, in pixels, and the weight of one face of the table. */
-export type TextFaceSpec = { size: number; weight: number }
+/**
+ * The size, in pixels, and the weight of one face of the table. A face has
+ * tabular figures, unless `proportional` is set.
+ */
+export type TextFaceSpec = { size: number; weight: number; proportional?: boolean }
 
 /**
  * The faces of the table, by name. A name is the size utility of Tailwind and
- * the weight utility, as `xs-semibold` is for `text-xs font-semibold`. The size
- * in pixels is for a root font size of 16 px.
+ * the weight utility, as `xs-semibold` is for `text-xs font-semibold`. A face
+ * with proportional figures adds the figure utility, as
+ * `sm-semibold-proportional` is for `text-sm font-semibold proportional-nums`.
+ * The size in pixels is for a root font size of 16 px.
  */
 export const TEXT_FACES = {
 	sm: { size: 14, weight: 400 },
 	'sm-medium': { size: 14, weight: 500 },
+	'sm-semibold-proportional': { size: 14, weight: 600, proportional: true },
 	'xs-medium': { size: 12, weight: 500 },
 	'xs-semibold': { size: 12, weight: 600 },
 } satisfies Record<string, TextFaceSpec>
 
-/** The features that each face applies besides the defaults of HarfBuzz. */
-const FACE_FEATURES = ['tnum']
+/**
+ * The features that a face with tabular figures applies besides the defaults
+ * of HarfBuzz. The font has proportional figures by default, and `tnum` also
+ * widens the space.
+ */
+const TABULAR_FEATURES = ['tnum']
+
+/** The features that a face of `spec` applies besides the defaults of HarfBuzz. */
+function faceFeatures({ proportional = false }: TextFaceSpec): string[] {
+	return proportional ? [] : TABULAR_FEATURES
+}
 
 /** A font of the subset at the size and the weight of `spec`. */
 function faceFont(face: Face, { size, weight }: TextFaceSpec): Font {
@@ -47,8 +62,8 @@ function faceFont(face: Face, { size, weight }: TextFaceSpec): Font {
 	return font
 }
 
-/** The glyphs of `text` in `font`, with their positions, in font units. */
-function shaped(font: Font, text: string) {
+/** The glyphs of `text` in `font` with `features`, with their positions, in font units. */
+function shaped(font: Font, text: string, features: readonly string[]) {
 	const buffer = new GlyphBuffer()
 
 	buffer.addText(text)
@@ -58,23 +73,28 @@ function shaped(font: Font, text: string) {
 	shape(
 		font,
 		buffer,
-		FACE_FEATURES.map((tag) => new Feature(tag)),
+		features.map((tag) => new Feature(tag)),
 	)
 
 	return buffer.getGlyphInfosAndPositions()
 }
 
-/** The advance of `text` in `font`, in font units. */
-function advance(font: Font, text: string): number {
-	return shaped(font, text).reduce((sum, glyph) => sum + (glyph.xAdvance ?? 0), 0)
+/** The advance of `text` in `font` with `features`, in font units. */
+function advance(font: Font, text: string, features: readonly string[]): number {
+	return shaped(font, text, features).reduce((sum, glyph) => sum + (glyph.xAdvance ?? 0), 0)
 }
 
 /** The kerning of each pair of code points, in font units, with the first code point as the row. */
-function pairKerning(font: Font, codePoints: readonly number[], advances: readonly number[]) {
+function pairKerning(
+	font: Font,
+	features: readonly string[],
+	codePoints: readonly number[],
+	advances: readonly number[],
+) {
 	return codePoints.map((first, i) =>
 		codePoints.map(
 			(second, j) =>
-				advance(font, String.fromCodePoint(first, second)) -
+				advance(font, String.fromCodePoint(first, second), features) -
 				(advances[i] ?? 0) -
 				(advances[j] ?? 0),
 		),
@@ -93,7 +113,9 @@ type FaceRows = {
 function faceRows(face: Face, spec: TextFaceSpec, codePoints: readonly number[]): FaceRows {
 	const font = faceFont(face, spec)
 
-	const glyphs = codePoints.map((point) => shaped(font, String.fromCodePoint(point))[0])
+	const features = faceFeatures(spec)
+
+	const glyphs = codePoints.map((point) => shaped(font, String.fromCodePoint(point), features)[0])
 
 	const advances = glyphs.map((glyph) => glyph?.xAdvance ?? 0)
 
@@ -106,7 +128,7 @@ function faceRows(face: Face, spec: TextFaceSpec, codePoints: readonly number[])
 		advances,
 		inkStarts: inked.map((extent) => (extent ? Math.floor(extent.xBearing) : 0)),
 		inkEnds: inked.map((extent) => (extent ? Math.ceil(extent.xBearing + extent.width) : 0)),
-		kerning: pairKerning(font, codePoints, advances),
+		kerning: pairKerning(font, features, codePoints, advances),
 	}
 }
 

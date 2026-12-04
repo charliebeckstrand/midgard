@@ -7,6 +7,7 @@ import {
 	memo,
 	type ReactNode,
 	type RefObject,
+	useId,
 	useLayoutEffect,
 	useRef,
 	useState,
@@ -18,7 +19,6 @@ import { Text } from '../../../../components/text'
 import { ariaAttr } from '../../../../core/aria-attr'
 import { cn } from '../../../../core/cn'
 import { dataAttr } from '../../../../core/data-attr'
-import { isRtl } from '../../../../hooks/a11y/logical-arrow'
 import { useReportedChange } from '../../../../hooks/use-reported-change'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
 import type { FloatingPlacement } from '../../../../primitives/floating/floating-middleware'
@@ -30,14 +30,17 @@ import type { Orientation } from '../../../../types/orientation'
 import { observeResizeBeforePaint } from '../../../../utilities/observe-resize-before-paint'
 import { chartMessages } from '../chart-messages'
 import { ChartSwatch, type ChartSwatchKey } from '../chart-pattern-defs'
+import { type ChartTextStyle, tableTextFit } from '../chart-text-width'
 import { CHART_LEGEND_ROW_HEIGHT } from '../chart-tier'
-import { useChartActions } from '../context'
-import { LEGEND_ROWS_PROPERTY } from './band'
+import { useChartActions, useChartLegendWidth } from '../context'
 import {
 	LEGEND_MAX_COLUMNS,
 	type LegendColumns,
+	type LegendRange,
 	legendColumns,
+	legendRanges,
 	OVERFLOW_CHIP_RESERVE,
+	packLegendRow,
 	visibleLegendCount,
 } from './fit'
 import { LEGEND_TOUCH_ROWS, LegendSwitch } from './legend-switch'
@@ -79,6 +82,144 @@ function rowsHeight(rows: number | string): string {
 
 /** The height of {@link BESIDE_WRAP_ROWS} rows, which the row of a `beside` panel below `@sm` clips to. @internal */
 const BESIDE_WRAP_HEIGHT = rowsHeight(BESIDE_WRAP_ROWS)
+
+/**
+ * The look of the name of a series switch, for the table of text widths: the
+ * `text-sm` of the name, in the `font-semibold` of its button, with the
+ * proportional figures of the font. @internal
+ */
+const LEGEND_LABEL_STYLE: ChartTextStyle = {
+	className: 'text-sm font-semibold proportional-nums',
+	face: 'sm-semibold-proportional',
+}
+
+/**
+ * The width of a series switch less its name, by its swatch: the inline
+ * padding of a `sm` button (7 px on each side), the gap of the button (4 px),
+ * and the swatch at the `sm` step (an 8 px square, or a 10 px line). The button
+ * and its name each set the `sm` step, so the density of the page does not
+ * change the width. @internal
+ */
+const ENTRY_CHROME = { rect: 26, line: 28 } as const
+
+/**
+ * The width of each series switch of a stacked legend, from the table of text
+ * widths, so the server can cut the row before the measure. The layout of the
+ * browser rounds a width to 1/64 px, so the width of a name does too.
+ *
+ * @returns The widths, or `null` when the table does not hold a character of a
+ * name, or an entry has a readout.
+ * @internal
+ */
+function entryWidths(items: readonly ChartLegendItem[]): number[] | null {
+	const widths: number[] = []
+
+	for (const item of items) {
+		const name =
+			item.detail === undefined
+				? tableTextFit(item.label, LEGEND_LABEL_STYLE, Number.POSITIVE_INFINITY)
+				: null
+
+		if (name === null) return null
+
+		widths.push(ENTRY_CHROME[item.swatch] + Math.round(name.width * 64) / 64)
+	}
+
+	return widths
+}
+
+/** The inputs of {@link bandBeforeFit}. @internal */
+type BandBeforeFitInput = {
+	/** The value of the `data-legend-range` attribute of the row. */
+	id: string
+	/** The series switches in render order. */
+	items: readonly ChartLegendItem[]
+	/** The row cap of the band, or `undefined` for a band with no cap. */
+	rows: number | undefined
+	/** The width of the chart from which the band takes two rows, before the measure. */
+	legendWidth: number | undefined
+	/** The fit has run. */
+	fitted: boolean
+	/** The text of the chip for a count of hidden switches. */
+	more: (hidden: number) => string
+}
+
+/**
+ * The look of a capped band before its first fit. A container query gives the
+ * row its rows and its cut at the width of the chart ({@link legendRangeRules}).
+ * Before the measure, the frame gives the width from which the row takes two
+ * rows. Else the row keeps its cap. The row clips to its rows, so a switch
+ * that the table of text widths does not know cannot add a row.
+ *
+ * @returns The attribute of the row, its style, its rules, and whether the
+ * rules cut it, or `null` for a band with no cap, or after the fit.
+ * @internal
+ */
+function bandBeforeFit({ id, items, rows, legendWidth, fitted, more }: BandBeforeFitInput) {
+	if (rows === undefined || fitted) return null
+
+	const widths = entryWidths(items)
+
+	const ranges = legendRanges(
+		widths,
+		items.length,
+		(width) => (legendWidth !== undefined && width >= legendWidth - 0.5 ? 2 : rows),
+		legendWidth === undefined ? [] : [legendWidth - 0.5],
+		OVERFLOW_CHIP_RESERVE,
+	)
+
+	return {
+		id,
+		style: { '--legend-wrap-height': rowsHeight(`var(--legend-rows, ${rows})`) } as CSSProperties,
+		rules: legendRangeRules(id, ranges, items.length, widths !== null, more),
+		cut: widths !== null,
+	}
+}
+
+/**
+ * The rules that give a stacked legend its rows and its cut at the width of
+ * the chart, until the first fit ({@link legendRanges}). Each range sets the
+ * rows that the row clips to. Where the switches are known (`cut`), it also
+ * hides the switches past the cut, and gives the `+N` chip its text, or hides
+ * the chip when every switch shows.
+ *
+ * @param id - The value of the `data-legend-range` attribute of the row.
+ * @param more - The text of the chip for a count of hidden switches.
+ * @internal
+ */
+function legendRangeRules(
+	id: string,
+	ranges: readonly LegendRange[],
+	count: number,
+	cut: boolean,
+	more: (hidden: number) => string,
+): string {
+	const row = `[data-legend-range="${id}"]`
+
+	return ranges
+		.map((range, index) => {
+			const next = ranges[index + 1]
+
+			const query = [
+				range.from > 0 && `(width >= ${range.from}px)`,
+				next && `(width < ${next.from}px)`,
+			]
+				.filter(Boolean)
+				.join(' and ')
+
+			const chip = `${row}>[data-slot="chart-legend-more"]`
+
+			const shown =
+				range.shown < count
+					? `${row}>[data-slot="chart-legend-item"]:nth-child(n+${range.shown + 1}){display:none}${chip}{--legend-more:${JSON.stringify(more(count - range.shown))}}`
+					: `${chip}{display:none}`
+
+			const body = `${row}{--legend-rows:${range.rows}}${cut ? shown : ''}`
+
+			return query ? `@container chart ${query}{${body}}` : body
+		})
+		.join('')
+}
 
 /**
  * Whether CSS lays out the controls of `ghost` as the grid of a column, and not
@@ -191,38 +332,35 @@ function columnFit(ghost: HTMLElement): LegendColumns {
 }
 
 /**
+ * The width of the layout box of `el`, in px, with its fraction, and before a
+ * transform. `offsetWidth` rounds to whole px, and `getBoundingClientRect`
+ * reads the transform of an ancestor, such as the scale of a dialog that opens.
+ *
+ * @internal
+ */
+function layoutWidth(el: HTMLElement): number {
+	return Number.parseFloat(getComputedStyle(el).width) || 0
+}
+
+/**
  * How many of the controls in the ghost row fit within `maxRows` rows. It
- * reads the wrapped row and the far edge of each control.
+ * reads the width of each control and of the row, and packs the controls as
+ * the row wraps them ({@link packLegendRow}). The server cuts the row before
+ * the measure from the same packing, so the two cuts agree.
  *
  * @internal
  */
 function rowFit(ghost: HTMLElement, maxRows: number): number {
-	const controls = [...ghost.querySelectorAll<HTMLElement>('button')]
+	const widths = [...ghost.querySelectorAll<HTMLElement>('button')].map(layoutWidth)
 
-	// A wrapped control drops about a full control-height; a swatch-vs-chip
-	// baseline nudge within a row is a pixel or two (the row centers its
-	// controls, so a shorter one sits a hair lower). Bucket each top to the
-	// nearest control-height so a sub-row offset never reads as its own row and
-	// overflows a control that visually fits, then rank the distinct buckets
-	// into row indices, so a non-uniform pitch a fixed divisor drifts on still
-	// orders correctly.
-	const rowHeight = controls[0]?.offsetHeight || 1
+	const containerWidth = layoutWidth(ghost)
 
-	const getBucket = (control: HTMLElement) => Math.round(control.offsetTop / rowHeight)
-
-	const buckets = [...new Set(controls.map(getBucket))].sort((a, b) => a - b)
-
-	// The row packs from its inline start, which is the right edge in RTL.
-	// The offset parent of each control is the wrapper of the ghost, which
-	// has the width of the ghost.
-	const rtl = isRtl(ghost)
-
-	const rects = controls.map((control) => ({
-		row: buckets.indexOf(getBucket(control)),
-		right: rtl ? ghost.clientWidth - control.offsetLeft : control.offsetLeft + control.offsetWidth,
-	}))
-
-	return visibleLegendCount(rects, maxRows, ghost.clientWidth, OVERFLOW_CHIP_RESERVE)
+	return visibleLegendCount(
+		packLegendRow(widths, containerWidth),
+		maxRows,
+		containerWidth,
+		OVERFLOW_CHIP_RESERVE,
+	)
 }
 
 /**
@@ -807,11 +945,12 @@ export type ChartLegendProps = {
 	 * The stacked (wrap-row) band's row cap from the frame's tier. Past it the
 	 * overflow controls collapse into a `+N` chip, opening the rest as a popover
 	 * switchboard. The band therefore never takes unbounded height from the aspect
-	 * box. Until the first fit, the band clips to the cap, or to the rows that
-	 * the frame gives before the measure ({@link LEGEND_ROWS_PROPERTY}), so the
-	 * server paint has the height that the fit keeps. After the fit, it never
-	 * clips a control. A side panel paginates or fits its height instead. Unset or `0` applies no cap, and the row grows freely. A spark frame
-	 * passes `0`, its chrome dropped elsewhere.
+	 * box. Until the first fit, a container query gives the band its rows and
+	 * its cut at the width of the chart ({@link legendRangeRules}), so the server
+	 * paint shows the switches and the chip that the fit keeps. After the fit, it
+	 * never clips a control. A side panel paginates or fits its height instead.
+	 * Unset or `0` applies no cap, and the row grows freely. A spark frame passes
+	 * `0`, its chrome dropped elsewhere.
 	 */
 	maxRows?: number
 	/**
@@ -870,6 +1009,34 @@ function LegendGhost({
 				{children}
 			</div>
 		</div>
+	)
+}
+
+/**
+ * The `+N` chip of a stacked legend before its first fit. It has the box of the
+ * chip of {@link LegendOverflow}, and its text comes from the rule of the width
+ * of the chart ({@link legendRangeRules}). The fit then puts the real chip in
+ * its place. It takes no input and no focus (`inert`).
+ *
+ * @internal
+ */
+function LegendMoreBeforeFit() {
+	return (
+		<Button
+			type="button"
+			size="sm"
+			variant="plain"
+			inert
+			className="pointer-coarse:min-w-11"
+			data-slot="chart-legend-more"
+		>
+			<Text
+				as="span"
+				tone="muted"
+				size="sm"
+				className="tabular-nums before:content-(--legend-more)"
+			/>
+		</Button>
 	)
 }
 
@@ -1244,6 +1411,10 @@ export function ChartLegend({
 
 	const cap = legendCap(panel, beside, maxRows)
 
+	const legendWidth = useChartLegendWidth()
+
+	const rangeId = useId()
+
 	const { focusSeries: setSeriesFocus } = useChartActions()
 
 	const emphasis = useLegendEmphasis(
@@ -1361,29 +1532,30 @@ export function ChartLegend({
 		)
 	}
 
-	// Until the first fit, a capped row clips to its rows. Before the measure,
-	// the frame gives those rows from the width of the chart through
-	// `LEGEND_ROWS_PROPERTY`. Else they are the cap.
-	const clip = cap.rows !== undefined && !series.fitted
+	const beforeFit = bandBeforeFit({
+		id: rangeId,
+		items: pageItems,
+		rows: cap.rows,
+		legendWidth,
+		fitted: series.fitted,
+		more: (hidden) => intl.formatNumber(hidden, { signDisplay: 'always' }),
+	})
 
 	const legend = (
 		<div
 			{...rootProps}
+			data-legend-range={beforeFit?.id}
 			className={cn(
 				'flex flex-wrap items-center justify-center',
 				'[--touch-target-gap-x:0px] [--touch-target-gap-y:0px]',
 				LEGEND_TOUCH_ROWS,
-				clip && 'max-h-(--legend-wrap-height) overflow-clip',
+				beforeFit && 'max-h-(--legend-wrap-height) overflow-clip',
 			)}
-			style={
-				clip
-					? ({
-							'--legend-wrap-height': rowsHeight(`var(${LEGEND_ROWS_PROPERTY}, ${cap.rows})`),
-						} as CSSProperties)
-					: undefined
-			}
+			style={beforeFit?.style}
 		>
 			{seriesControls}
+
+			{beforeFit?.cut && <LegendMoreBeforeFit />}
 		</div>
 	)
 
@@ -1396,6 +1568,8 @@ export function ChartLegend({
 			<LegendGhost ghostRef={series.ghostRef}>
 				{items.map((item) => renderEntry(item, true))}
 			</LegendGhost>
+
+			{beforeFit && <style>{beforeFit.rules}</style>}
 
 			{legend}
 		</div>

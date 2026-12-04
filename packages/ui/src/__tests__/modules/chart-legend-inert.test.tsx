@@ -351,78 +351,45 @@ describe('chart legend hiddenItems', () => {
 })
 
 describe('chart legend fit after a label change', () => {
-	// A small flex-wrap layout for the ghost row of the legend. Each ghost control
-	// is `24 + 7 * label length` px wide. The row packs them left into 280px, 30px
-	// for each line. Nothing else gets a layout.
+	// The widths of the ghost row of the legend. Each ghost control is
+	// `24 + 7 * label length` px wide, and the row is 280px wide. The fit packs
+	// the controls from these widths. Nothing else gets a width.
 	//
 	// The ResizeObserver stub of the suite stays inert. A browser agrees here: the
 	// ghost keeps the same box, two lines before and after, so no observer fires.
 	const GHOST_WIDTH = 280
 
-	const LINE = 30
-
 	const findGhost = (node: Element) => node.closest<HTMLElement>('[inert][aria-hidden="true"]')
 
-	const getWidth = (control: HTMLElement) => 24 + 7 * (control.textContent ?? '').length
+	/** The width of `node` in the ghost row, or `undefined` for any other element. */
+	function ghostWidth(node: Element): number | undefined {
+		if (node.matches('[inert][aria-hidden="true"] > div')) return GHOST_WIDTH
 
-	/** Packs the buttons of a ghost into lines, and gives the offset of each. */
-	function pack(ghost: HTMLElement) {
-		const placed = new Map<Element, { left: number; top: number }>()
+		if (node.tagName === 'BUTTON' && findGhost(node))
+			return 24 + 7 * (node.textContent ?? '').length
 
-		let left = 0
-
-		let top = 0
-
-		for (const control of ghost.querySelectorAll<HTMLElement>('button')) {
-			const width = getWidth(control)
-
-			if (left > 0 && left + width > GHOST_WIDTH) {
-				left = 0
-
-				top += LINE
-			}
-
-			placed.set(control, { left, top })
-
-			left += width
-		}
-
-		return placed
-	}
-
-	/** The ghost that holds a button, or null for any other element. */
-	const ghostButton = (node: HTMLElement) => (node.tagName === 'BUTTON' ? findGhost(node) : null)
-
-	function define<K extends 'offsetWidth' | 'offsetHeight' | 'offsetLeft' | 'offsetTop'>(
-		key: K,
-		get: (this: HTMLElement) => number,
-	) {
-		vi.spyOn(HTMLElement.prototype, key, 'get').mockImplementation(get)
+		return undefined
 	}
 
 	beforeEach(() => {
-		define('offsetWidth', function () {
-			return ghostButton(this) ? getWidth(this) : 0
-		})
+		const computed = window.getComputedStyle
 
-		define('offsetHeight', function () {
-			return ghostButton(this) ? LINE : 0
-		})
+		vi.spyOn(window, 'getComputedStyle').mockImplementation((node, pseudo) => {
+			const style = computed(node, pseudo)
 
-		define('offsetLeft', function () {
-			const ghost = ghostButton(this)
+			const width = ghostWidth(node)
 
-			return ghost ? (pack(ghost).get(this)?.left ?? 0) : 0
-		})
+			if (width === undefined) return style
 
-		define('offsetTop', function () {
-			const ghost = ghostButton(this)
+			return new Proxy(style, {
+				get: (target, key) => {
+					if (key === 'width') return `${width}px`
 
-			return ghost ? (pack(ghost).get(this)?.top ?? 0) : 0
-		})
+					const value = Reflect.get(target, key, target)
 
-		vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) {
-			return this.matches('[inert][aria-hidden="true"]') ? GHOST_WIDTH : 0
+					return typeof value === 'function' ? value.bind(target) : value
+				},
+			})
 		})
 	})
 
