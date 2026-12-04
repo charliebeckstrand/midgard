@@ -53,14 +53,6 @@ type CalendarGridProps = {
 }
 
 /**
- * Weekday header row plus the `role="listbox"` day grid. Resolves per-cell
- * today/selected/active flags, lets `getDayProps` override styling, and offsets
- * the 1st into its locale-aware column via `gridColumnStart`. Memoized: the
- * month/year picker and the roved header control do not render the grid again.
- *
- * @internal
- */
-/**
  * Whether `getDayProps` gives the day a look of its own: a variant, a color, or
  * a class. A mark would cover that look, so such a day takes no mark.
  */
@@ -72,6 +64,14 @@ function hasOwnLook(dayProps: CalendarDayProps | undefined): boolean {
 	)
 }
 
+/**
+ * Weekday header row plus the `role="listbox"` day grid. Resolves per-cell
+ * today/selected/active flags, lets `getDayProps` override styling, and offsets
+ * the 1st into its locale-aware column via `gridColumnStart`. Memoized: the
+ * month/year picker and the roved header control do not render the grid again.
+ *
+ * @internal
+ */
 export const CalendarGrid = memo(function CalendarGrid({
 	gridRef,
 	onGridKeyDown,
