@@ -41,3 +41,13 @@ const BAND_ROW = {
 export function legendBandRow(placement: ChartLegendPlacement): string {
 	return BAND_ROW[placement === 'left' ? 'left' : 'right']
 }
+
+/**
+ * The custom property that gives a stacked legend its rows before the measure.
+ * The server cannot measure the width, so the tier there gives one row. The
+ * frame sets this property to `2` from the width at which the tier gives two
+ * rows. Until the first fit, the legend clips to the rows that it reads.
+ *
+ * @internal
+ */
+export const LEGEND_ROWS_PROPERTY = '--chart-legend-rows'
