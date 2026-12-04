@@ -122,23 +122,18 @@ describe('the bundle of the docs app', () => {
 		expect(chunks, 'chunks with the message parser (see `src/docs/plugin/messages.ts`)').toEqual([])
 	})
 
-	// Most text is latin, so the browser requests the latin face of the font
-	// before the modules (`preloadFont`). The face in the stylesheet takes the
-	// same file, or the browser downloads the font two times.
-	it('preloads the latin font file before the chunks, at the URL of its face', () => {
+	// The critical CSS of each page holds the bytes of the basic font faces,
+	// which most text uses (`scripts/fonts/build.ts`). The first paint thus has
+	// those faces, and no font file loads before it.
+	it('holds the basic font faces in the critical CSS, and loads no font file before the first paint', () => {
 		const html = fs.readFileSync(SHELL_PAGE, 'utf8')
 
-		const link =
-			/<link rel="preload" href="(\/assets\/google-sans-flex-latin-[^"]+\.woff2)"[^>]*>/.exec(html)
+		const critical = /<style data-precedence="default" data-href="critical">(.*?)<\/style>/s.exec(
+			html,
+		)
 
-		expect(link?.[0]).toContain('as="font"')
+		expect(critical?.[1]?.match(/url\(data:font\/woff2;base64,/g)).toHaveLength(2)
 
-		expect(link?.[0]).toContain('crossorigin=""')
-
-		expect(link?.[0]).toContain('fetchPriority="high"')
-
-		expect(link?.index).toBeLessThan(html.indexOf('<link rel="modulepreload"'))
-
-		expect(html).toContain(`url(${link?.[1]})`)
+		expect(html).not.toMatch(/<link[^>]+(?:as="font"|\.woff2)/)
 	})
 })

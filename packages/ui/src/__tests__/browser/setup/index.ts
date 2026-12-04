@@ -58,11 +58,15 @@ configure({ asyncUtilTimeout: inject('asyncUtilTimeout') })
 // font face only when text first needs it, and then it swaps the font in. A
 // case that reads a text box at that moment reads the fallback face, and a
 // later case reads the font. Each file thus loads the sans and the mono font
-// before its first case, so each case measures the same face.
+// before its first case, so each case measures the same face. A load gets only
+// the faces whose `unicode-range` holds a character of its text, so the text
+// holds a character of the basic face and one of the latin face.
+const FACE_TEXT = 'aé'
+
 beforeAll(async () => {
 	await Promise.all([
-		document.fonts.load('1em "Google Sans Flex"'),
-		document.fonts.load('1em "Google Sans Code"'),
+		document.fonts.load('1em "Google Sans Flex"', FACE_TEXT),
+		document.fonts.load('1em "Google Sans Code"', FACE_TEXT),
 	])
 })
 

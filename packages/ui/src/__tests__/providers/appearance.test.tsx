@@ -891,7 +891,7 @@ describe('AppearanceProvider at hydration', () => {
 
 	it('gives the defaults to the hydration render, and renders only the readers of a choice after it', () => {
 		const element = (renders: string[], still: string[]) => (
-			<AppearanceProvider font={false}>
+			<AppearanceProvider>
 				<RenderProbe renders={renders} />
 				<StillProbe renders={still} />
 			</AppearanceProvider>
@@ -923,7 +923,7 @@ describe('AppearanceProvider at hydration', () => {
 
 	it('gives the fallback mode to the inline panel of the sidebar until hydration ends', () => {
 		const element = (
-			<AppearanceProvider font={false}>
+			<AppearanceProvider>
 				<SidebarLayout sidebar={<nav>Pages</nav>}>Main</SidebarLayout>
 			</AppearanceProvider>
 		)

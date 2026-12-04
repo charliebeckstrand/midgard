@@ -21,7 +21,7 @@ function hydrateStored(node: React.ReactNode, cookie: [string, string]) {
 
 	onTestFinished(() => document.documentElement.classList.remove(...CHOICE_CLASSES))
 
-	const element = <AppearanceProvider font={false}>{node}</AppearanceProvider>
+	const element = <AppearanceProvider>{node}</AppearanceProvider>
 
 	const markup = serverMarkup(element)
 

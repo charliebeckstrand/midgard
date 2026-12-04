@@ -29,8 +29,8 @@ The integration point that an app mounts once in its client providers.
 
 | Export | Summary |
 |---|---|
-| `AppearanceProvider` | App-root owner of the theme, density, motion, sidebar, surfaces, Mark motion, and Focus preferences. It writes each preference except the Mark motion as classes on the root element. Each Mark reads the Mark motion when it moves. It also preloads the latin face of the ui font. |
-| `AppearanceProviderProps` *(type)* | Props for `AppearanceProvider`: `children`, `font`, and `mark`, the settings of the app for each `Mark`. |
+| `AppearanceProvider` | App-root owner of the theme, density, motion, sidebar, surfaces, Mark motion, and Focus preferences. It writes each preference except the Mark motion as classes on the root element. Each Mark reads the Mark motion when it moves. |
+| `AppearanceProviderProps` *(type)* | Props for `AppearanceProvider`: `children` and `mark`, the settings of the app for each `Mark`. |
 | `AppearanceMarkOptions` *(type)* | The `mark` of `AppearanceProvider`: `animate`, the most motion of a `Mark` of the app, and `focus`, the default Focus. |
 | `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, and motion pickers, plus optional fields and tabs of the app. A Mark tab holds the Mark motion picker, which offers only the modes that the app allows, and the Focus picker. |
 | `AppearanceLanguageField` | The Language picker of `AppearanceSettings`, for the `locales` of the nearest `LocaleProvider`. Give it as a child of `AppearanceSettings`. |
