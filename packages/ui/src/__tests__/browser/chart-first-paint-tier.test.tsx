@@ -155,9 +155,10 @@ describe('chart first paint legend rows (real browser)', () => {
 		{ name: 'short', chart: regionChart(), width: 400, rows: 1 },
 		{ name: 'wide', chart: regionChart(), width: 640, rows: 2 },
 		{ name: 'flat', chart: regionChart('4/1'), width: 640, rows: 1 },
-		// A free-form frame takes its rows from the width alone.
-		{ name: 'free-form narrow', chart: regionChart(false), width: 320, rows: 1 },
-		{ name: 'free-form', chart: regionChart(false), width: 640, rows: 2 },
+		// A free-form frame takes its rows from the width alone. The two whole
+		// widths at the step: the query and the measure take the same step.
+		{ name: 'free-form narrow', chart: regionChart(false), width: 383, rows: 1 },
+		{ name: 'free-form', chart: regionChart(false), width: 384, rows: 2 },
 	])(
 		'paints $rows legend rows of the $name chart at $width px before and after hydration',
 		async ({ chart, width, rows }) => {
@@ -167,11 +168,13 @@ describe('chart first paint legend rows (real browser)', () => {
 
 			const before = bandHeights(container)
 
-			const { onRecoverableError } = hydrate(container, chart)
+			const { onRecoverableError, consoleError } = hydrate(container, chart)
 
 			await frames()
 
 			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			expect(consoleError).not.toHaveBeenCalled()
 
 			// The fit folds the entries past the rows into the chip.
 			expect(getSlot(container, 'chart-legend-more')).toBeVisible()

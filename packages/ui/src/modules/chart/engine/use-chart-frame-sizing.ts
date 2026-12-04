@@ -107,7 +107,7 @@ export type ChartFrameBox = {
 	 * The width of the chart, in px, from which a stacked legend takes two rows,
 	 * while the frame has no width ({@link ChartPolicy.legendRows}). Until its
 	 * first fit, the legend clips to the rows that a container query gives from
-	 * this width. Omitted, the legend clips to the rows of `tier`.
+	 * this width. Omitted, the legend clips to its `maxRows` cap.
 	 */
 	legendWidth?: number
 }
@@ -283,8 +283,9 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 
 	// The tier gives the rows of a stacked legend from the width too, so the
 	// legend clips to the rows of each side of that step until its first fit.
+	// A frame with no stacked legend has no such step.
 	const legendWidth =
-		width > 0 || aside
+		width > 0 || !chrome.legend
 			? undefined
 			: findStepWidth((chartWidth) => isOneLegendRowAt(sparkSizing, chartWidth))
 
