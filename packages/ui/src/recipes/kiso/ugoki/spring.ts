@@ -13,7 +13,11 @@ export const spring = {
 	settle: { type: 'spring', stiffness: 100, damping: 20 },
 	/** Stack reflow: neighbors re-packing after a toast dismissal. */
 	reflow: { type: 'spring', stiffness: 500, damping: 25 },
-	/** Snappy, lightly-damped glide: settles fast with a touch of give, not a bounce. The leading edge of a `Mark` that travels. */
+	/**
+	 * Snappy, lightly-damped glide: settles fast with a touch of give, not a bounce.
+	 * The leading edge of a `Mark` that travels, with more damping on a far
+	 * travel so that the edge does not go past the item.
+	 */
 	snap: { type: 'spring', stiffness: 600, damping: 38 },
 	/**
 	 * A panel traveling between two content heights: the drawer growing or

@@ -34,6 +34,6 @@ export const k = defineKata(
 		 * `stretch` times the longer of its two boxes at rest, so a far travel
 		 * does not draw a bar across each item between the two.
 		 */
-		pace: { near: 160, slowest: 2, stretch: 1.25 },
+		pace: { near: 160, slowest: 2, stretch: 1.1 },
 	},
 )

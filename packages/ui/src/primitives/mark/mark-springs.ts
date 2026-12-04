@@ -82,18 +82,54 @@ function edges(start: number, end: number, sign: number, longest: number): [numb
 /** A spring of the travel. @internal */
 export type TravelSpring = { type: 'spring'; stiffness: number; damping: number }
 
+/** The distances of one travel, in px. @internal */
+export type TravelReach = {
+	/** How far the center of the box moves. */
+	center: number
+	/** How far the edge that moves the most moves. */
+	edge: number
+}
+
+/** The damping ratio of `spring`, for a mass of 1. */
+function dampingRatio(spring: TravelSpring): number {
+	return spring.damping / (2 * Math.sqrt(spring.stiffness))
+}
+
 /**
- * `spring`, slowed for a travel of `reach` px. Past `k.pace.near`, its time
- * grows with the square root of the distance, to at most `k.pace.slowest`
- * times. The stiffness and the damping scale together, so the spring keeps its
- * character: the same overshoot, at a calmer pace.
+ * The lowest damping ratio that keeps the overshoot of a spring that moves an
+ * edge `edge` px to at most `STILL` px. A spring that starts at rest overshoots
+ * its end by `exp(-ζπ / √(1 - ζ²))` of the distance.
+ */
+function steadyRatio(edge: number): number {
+	const share = Math.log(Math.min(STILL / edge, 1))
+
+	return -share / Math.sqrt(Math.PI ** 2 + share ** 2)
+}
+
+/**
+ * `spring`, fit to one travel. Past `k.pace.near`, its time grows with the
+ * square root of the distance of the center, to at most `k.pace.slowest`
+ * times.
+ *
+ * The overshoot of a spring is a share of its distance. Thus, at the damping
+ * ratio of `spring`, a far travel goes past the item and comes back, and the
+ * mark stretches and shrinks after it arrives. The damping ratio is the higher
+ * of the ratio of `spring` and the ratio that keeps the overshoot of each edge
+ * to at most `STILL` px. Thus the give of `spring` shows only on a short
+ * travel, where it is a fraction of a px.
  *
  * @internal
  */
-export function paced(spring: TravelSpring, reach: number): TravelSpring {
-	const slow = clamp(Math.sqrt(reach / k.pace.near), 1, k.pace.slowest)
+export function paced(spring: TravelSpring, reach: TravelReach): TravelSpring {
+	const slow = clamp(Math.sqrt(reach.center / k.pace.near), 1, k.pace.slowest)
 
-	return { ...spring, stiffness: spring.stiffness / slow ** 2, damping: spring.damping / slow }
+	const stiffness = spring.stiffness / slow ** 2
+
+	const ratio = Math.max(dampingRatio(spring), steadyRatio(reach.edge))
+
+	const damping = 2 * Math.sqrt(stiffness) * ratio
+
+	return { ...spring, stiffness, damping }
 }
 
 /**
@@ -179,21 +215,21 @@ export function runTravel(
 		paint({ box: { left, top, width, height }, corners: [blend(0), blend(1), blend(2), blend(3)] })
 	}
 
+	const reach: TravelReach = {
+		center: Math.max(
+			Math.abs(to.left + to.width / 2 - from.left - from.width / 2),
+			Math.abs(to.top + to.height / 2 - from.top - from.height / 2),
+		),
+		edge: Math.max(
+			Math.abs(to.left - from.left),
+			Math.abs(to.top - from.top),
+			Math.abs(to.left + to.width - from.left - from.width),
+			Math.abs(to.top + to.height - from.top - from.height),
+		),
+	}
+
 	// The spring runs from 0 to 1, so the rest delta of a px value is its share of the longest edge move.
-	const span = Math.max(
-		Math.abs(to.left - from.left),
-		Math.abs(to.top - from.top),
-		Math.abs(to.left + to.width - from.left - from.width),
-		Math.abs(to.top + to.height - from.top - from.height),
-	)
-
-	const restDelta = STILL / Math.max(span, 1)
-
-	// The distance of the travel: how far the center of the box moves.
-	const reach = Math.max(
-		Math.abs(to.left + to.width / 2 - from.left - from.width / 2),
-		Math.abs(to.top + to.height / 2 - from.top - from.height / 2),
-	)
+	const restDelta = STILL / Math.max(reach.edge, 1)
 
 	let running = 2
 
