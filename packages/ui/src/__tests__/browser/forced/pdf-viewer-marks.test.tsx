@@ -9,7 +9,7 @@ import { eachAuthorScheme } from '../helpers/forced-colors'
  * matches of the search. Forced colors do not change an image, so the page stays white paper in
  * each palette. A mark with only a `CanvasText` edge was white on that white page in a dark
  * palette, and the rest, the selected, and the current marks all disappeared. Each mark must
- * keep an edge with 3:1 against the page, and no fill that fades the ink under it. The selected
+ * keep an edge with 3:1 against the page, and no fill or border over the ink that it marks. The selected
  * region and the current match must keep a heavier edge than the other marks.
  */
 
@@ -82,6 +82,46 @@ function visibleEdge(mark: Element): number {
 		.reduce((sum, stroke) => sum + stroke.width, 0)
 }
 
+/** The rounding of a box that the browser lays out at a fraction of a pixel. */
+const SUBPIXEL = 0.5
+
+/**
+ * Whether the inside of the border of `mark` covers the rect that the mark marks: the box that
+ * its percentages give in its layer. The border is opaque, so a border over that rect hides the
+ * ink of the page under it.
+ */
+function clearsInk(mark: HTMLElement): boolean {
+	const layer = mark.parentElement
+
+	if (!layer) throw new Error('expected the layer of the mark')
+
+	const area = layer.getBoundingClientRect()
+
+	// The layer can scale the page, and the scale reaches the border of the mark too.
+	const scale = area.width / layer.offsetWidth
+
+	const fraction = (value: string) => Number.parseFloat(value) / 100
+
+	const left = area.left + fraction(mark.style.left) * area.width
+
+	const top = area.top + fraction(mark.style.top) * area.height
+
+	const right = left + fraction(mark.style.width) * area.width
+
+	const bottom = top + fraction(mark.style.height) * area.height
+
+	const box = mark.getBoundingClientRect()
+
+	const border = Number.parseFloat(getComputedStyle(mark).borderTopWidth) * scale
+
+	return (
+		box.left + border <= left + SUBPIXEL &&
+		box.top + border <= top + SUBPIXEL &&
+		box.right - border >= right - SUBPIXEL &&
+		box.bottom - border >= bottom - SUBPIXEL
+	)
+}
+
 /** Whether the computed background of `mark` paints nothing. */
 function paintsNoFill(mark: Element): boolean {
 	const fill = getComputedStyle(mark).backgroundColor
@@ -111,6 +151,8 @@ describe('PdfViewer marks under forced colors (real browser)', () => {
 				expect(visibleEdge(region), region.getAttribute('aria-label') ?? '').toBeGreaterThan(0)
 
 				expect(paintsNoFill(region)).toBe(true)
+
+				expect(clearsInk(region)).toBe(true)
 			}
 
 			expect(visibleEdge(selected)).toBeGreaterThan(visibleEdge(rest))
@@ -151,6 +193,8 @@ describe('PdfViewer marks under forced colors (real browser)', () => {
 				expect(visibleEdge(hit)).toBeGreaterThan(0)
 
 				expect(paintsNoFill(hit)).toBe(true)
+
+				expect(clearsInk(hit as HTMLElement)).toBe(true)
 			}
 
 			const current = hits.filter((hit) => hit.hasAttribute('data-current'))

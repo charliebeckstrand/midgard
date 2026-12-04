@@ -498,9 +498,14 @@ export const k = defineKata({
 										 * which is selected.
 										 *
 										 * Under forced colors, the `Canvas` border of `forced.image` doubles too, because in
-										 * a dark palette the outline does not show on the page image.
+										 * a dark palette the outline does not show on the page image. Its margin doubles with
+										 * it, so the border stays out of the ink.
 										 */
-										true: [...ring.line[2].outset, 'z-10', 'forced-colors:border-2'],
+										true: [
+											...ring.line[2].outset,
+											'z-10',
+											'forced-colors:border-2 forced-colors:-m-[2px]',
+										],
 										/**
 										 * A region that is not selected: a 1 px inset edge, and under the pointer the
 										 * same stroke, doubled. `ring-inset` would also turn the selected stroke inward,
@@ -519,7 +524,7 @@ export const k = defineKata({
 										 * the hover: its layer takes no pointer events, so nothing there can be hovered.
 										 *
 										 * Under forced colors, the outline goes outside the box, so it does not cover the
-										 * `Canvas` border of `forced.image` inside it.
+										 * `Canvas` border of `forced.image`, which is also outside the marked ink.
 										 */
 										false: [
 											...ring.line[1].inset,
@@ -571,14 +576,17 @@ export const k = defineKata({
 									/**
 									 * Forced colors remove the wash, so an outline keeps each match, and the current
 									 * match takes a heavier one. The match is on the page image, so it takes the
-									 * two tones of `forced.image`, and the current match doubles both.
+									 * two tones of `forced.image`, outside the ink, and the current match doubles both.
 									 */
 									base: ['absolute block', forced.outline, forced.image],
 									/** The color of the wash (see the compound rules). */
 									color: { zinc: '', red: '', amber: '', green: '', blue: '' },
 									/** The current match takes the heavier wash, and sits above its neighbors. */
 									current: {
-										true: ['z-10', 'forced-colors:outline-2 forced-colors:border-2'],
+										true: [
+											'z-10',
+											'forced-colors:outline-2 forced-colors:border-2 forced-colors:-m-[2px]',
+										],
 										false: '',
 									},
 									compound: [
