@@ -1,11 +1,10 @@
 ---
 paths:
   - "packages/ui/src/{components,core,hooks,layouts,modules,primitives,providers,recipes,server,structure,utilities}/**"
-  - "**/__tests__/**"
-  - "**/__benchmarks__/**"
-  - "**/*.test.{ts,tsx}"
-  - "**/vitest*.{ts,mts}"
-  - ".biome/plugins/**"
+  - "packages/ui/src/__tests__/boundary/compiler-opt-out-boundary.test.ts"
+  - "packages/ui/src/__tests__/boundary/engine-handle-boundary.test.ts"
+  - ".biome/plugins/{no-unused-layout-read,no-value-import-from-tanstack-table,no-whole-floating-context-dep}.grit"
+  - "packages/ui/vitest*compiler*.{ts,mts}"
 ---
 
 ## 10. Testing: React Compiler

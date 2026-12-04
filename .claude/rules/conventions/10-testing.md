@@ -10,7 +10,7 @@ paths:
 ## 10. Testing
 
 The clauses for the browser suite only are in [`10-testing-browser.md`](10-testing-browser.md).
-The compiler clauses, which also load for the source of `ui`, are in [`10-testing-compiler.md`](10-testing-compiler.md).
+The compiler clauses, which load for the source of `ui` and their gates, are in [`10-testing-compiler.md`](10-testing-compiler.md).
 
 10.1 Test locations:
 
