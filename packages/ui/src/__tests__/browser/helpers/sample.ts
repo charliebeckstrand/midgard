@@ -2,7 +2,7 @@ import { inject } from 'vitest'
 import { describeValue } from '../../helpers/describe-value'
 import { frame } from '../../helpers/frames'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
-import { budget } from './wall-clock'
+import { budget, pause } from './wall-clock'
 
 /** The options of a sampler. */
 type SampleOptions = {
@@ -159,4 +159,89 @@ export async function sampleTravel(
 	)
 
 	return samples
+}
+
+/** The options of {@link sampleWindow}. */
+type WindowOptions = {
+	/**
+	 * The hold, in milliseconds, after `during` resolves.
+	 *
+	 * @defaultValue 300
+	 */
+	duration?: number
+
+	/**
+	 * The minimum number of reads after `during` resolves.
+	 *
+	 * @defaultValue 10
+	 */
+	frames?: number
+}
+
+/**
+ * Reads a value one time in each animation frame while `during` runs, and then
+ * for a window after it.
+ *
+ * Use it where the case must see no change, such as a panel that must not
+ * travel. No signal marks the end of a change that does not occur, so the
+ * window is a hold through `pause`. Thus it is unscaled: a tween runs on
+ * wall-clock time and does not stretch with CPU load. A regression moves the
+ * value in the first frames after the commit, so a short window sees it.
+ * Under load, one frame can take longer than the hold, so the window also
+ * lasts for `frames` reads.
+ *
+ * The sampler starts before `during`, so it reads the first frame of the
+ * event. The window starts when `during` resolves. Thus the round trip of an
+ * event, which can take seconds under load, does not use the window.
+ *
+ * Use {@link sampleTravel} where the case must see a travel: it ends when the
+ * box lands.
+ *
+ * @param read - Reads the value.
+ * @param during - Sends the event, after the sampler starts.
+ * @returns Each value that the sampler read, in order.
+ * @throws When `read` or `during` throws. The sampler then stops.
+ */
+export async function sampleWindow<T>(
+	read: () => T,
+	during: () => unknown,
+	{ duration = 300, frames = 10 }: WindowOptions = {},
+): Promise<T[]> {
+	const values: T[] = []
+
+	let failure: { error: unknown } | undefined
+
+	let sampling = true
+
+	const step = () => {
+		if (!sampling) return
+
+		try {
+			values.push(read())
+		} catch (error) {
+			failure = { error }
+
+			return
+		}
+
+		requestAnimationFrame(step)
+	}
+
+	requestAnimationFrame(step)
+
+	try {
+		await during()
+
+		const first = values.length
+
+		await pause(duration)
+
+		while (!failure && values.length - first < frames) await frame()
+	} finally {
+		sampling = false
+	}
+
+	if (failure) throw failure.error
+
+	return values
 }
