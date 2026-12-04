@@ -7,32 +7,33 @@ import { RAIL_CHOICE, type RailMode } from './index-rail/mode.ts'
 const messages = defineMessages({
 	label: {
 		id: 'docs.railMode.label',
-		defaultMessage: 'Sidebar navigation',
+		defaultMessage: 'Navigation',
 		description:
-			'The label of the setting that chooses how the index rail at the side of the docs sidebar shows.',
+			'The label of the setting in the Sidebar tab of the settings that chooses how the index rail at the side of the docs sidebar shows.',
 	},
 	rail: {
 		id: 'docs.railMode.rail',
 		defaultMessage: 'Rail',
 		description:
-			'The option of the sidebar navigation setting that shows the index rail without the icons of the sections: the line of the letters of the pages of each section.',
+			'The option of the Navigation setting in the Sidebar tab of the settings that shows the index rail without the icons of the sections: the line of the letters of the pages of each section.',
 	},
 	'rail-icons': {
 		id: 'docs.railMode.railIcons',
 		defaultMessage: 'Rail with icons',
 		description:
-			'The option of the sidebar navigation setting that shows the whole index rail: the icon of each section and the letters of its pages.',
+			'The option of the Navigation setting in the Sidebar tab of the settings that shows the whole index rail: the icon of each section and the letters of its pages.',
 	},
 	icons: {
 		id: 'docs.railMode.icons',
 		defaultMessage: 'Icons only',
 		description:
-			'The option of the sidebar navigation setting that shows only the icon of each section on the index rail.',
+			'The option of the Navigation setting in the Sidebar tab of the settings that shows only the icon of each section on the index rail.',
 	},
 	none: {
 		id: 'docs.railMode.none',
 		defaultMessage: 'None',
-		description: 'The option of the sidebar navigation setting that shows no index rail.',
+		description:
+			'The option of the Navigation setting in the Sidebar tab of the settings that shows no index rail.',
 	},
 })
 

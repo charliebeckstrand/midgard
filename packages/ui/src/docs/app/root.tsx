@@ -6,12 +6,7 @@ import { announce } from 'ui/core'
 import { Heading } from 'ui/heading'
 import { SidebarLayout, SidebarLayoutBody } from 'ui/layouts'
 import { defineMessage, useIntl } from 'ui/primitives/intl'
-import {
-	AppearanceLanguageField,
-	AppearanceProvider,
-	AppearanceSettings,
-	AppearanceSidebarField,
-} from 'ui/providers/appearance'
+import { AppearanceProvider } from 'ui/providers/appearance'
 import { LocaleProvider } from 'ui/providers/locale'
 import { UIProvider } from 'ui/providers/ui'
 import { Flex } from 'ui/structure/flex'
@@ -24,11 +19,10 @@ import { DocsSearch, SearchPaletteHost } from '../search/ui/search-provider.tsx'
 import appCss from './app.css?url'
 import { catalogs } from './catalogs.ts'
 import { NavigateContext, useDocumentLocale } from './context.ts'
-import { DirectionListbox } from './direction.tsx'
 import { LOCALES } from './language.ts'
 import { PageError } from './page-error.tsx'
-import { RailModeField } from './rail-mode-field.tsx'
 import { RouterLink } from './router-link.tsx'
+import { DocsSettings } from './settings.tsx'
 import { DocsSidebar } from './sidebar.tsx'
 import { SidebarToggle } from './sidebar-toggle.tsx'
 import { StaleBuildScript } from './stale-build.tsx'
@@ -90,12 +84,7 @@ function warmShiki() {
 const ACTIONS = (
 	<>
 		<SearchIconButton />
-		<AppearanceSettings>
-			<DirectionListbox />
-			<AppearanceLanguageField />
-			<AppearanceSidebarField />
-			<RailModeField />
-		</AppearanceSettings>
+		<DocsSettings />
 	</>
 )
 
