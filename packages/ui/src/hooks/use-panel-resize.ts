@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { dataAttr } from '../core/data-attr'
 import type { SplitterGrowth } from '../primitives/splitter/splitter'
+import { TOUCH_TAP_THRESHOLD } from '../primitives/touch/use-touch-tap'
 import { clamp } from '../utilities/clamp'
 import { holdTextSelection } from '../utilities/hold-text-selection'
 import { pct } from '../utilities/pct'
@@ -147,6 +148,18 @@ type Grab = {
 	viewport: number
 	/** Whether the pointer moved along the axis, so the gesture reports it once. */
 	moved?: boolean
+	/**
+	 * How far the pointer can travel along the axis and still not move the
+	 * gesture, in CSS px. A finger that taps moves a few px before it lifts, so a
+	 * touch press stays a tap until {@link TOUCH_TAP_THRESHOLD}, as each tap of
+	 * `ui` does. A mouse or a pen press moves at the first px.
+	 */
+	slop: number
+}
+
+/** Whether the pointer at `at` is still inside the slop of the press of `grab`. */
+function still(grab: Grab, at: number): boolean {
+	return Math.abs(at - grab.at) <= grab.slop
 }
 
 /** What {@link usePanelResize} hands back. @internal */
@@ -182,7 +195,8 @@ export type PanelResize = {
 	resizing: boolean
 	/**
 	 * Whether the pointer of the gesture in flight moved along the axis. A press
-	 * that does not move, such as a click, leaves it `false`.
+	 * that does not move, such as a click or a tap, leaves it `false`. A touch
+	 * moves past {@link TOUCH_TAP_THRESHOLD} only.
 	 */
 	moved: boolean
 	/** The committed size, or `null` while the panel sits at its variant's. */
@@ -449,7 +463,7 @@ export function usePanelResize({
 
 		draw(grab, at)
 
-		if (grab.moved || at === grab.at) return
+		if (grab.moved || still(grab, at)) return
 
 		grab.moved = true
 
@@ -507,7 +521,8 @@ export function usePanelResize({
 
 		const at = getCoordinate(event)
 
-		if (at === grab.at) restore(grab)
+		// A press that left the slop is a drag, also when it ends back inside it.
+		if (!grab.moved && still(grab, at)) restore(grab)
 		else commit(draw(grab, at), grab)
 	}
 
@@ -535,6 +550,7 @@ export function usePanelResize({
 
 		grabRef.current = {
 			pointer: event.pointerId,
+			slop: event.pointerType === 'touch' ? TOUCH_TAP_THRESHOLD : 0,
 			at: getCoordinate(event),
 			size: measured,
 			before: size,
@@ -599,6 +615,7 @@ export function usePanelResize({
 
 		const grab: Grab = {
 			at: 0,
+			slop: 0,
 			size: measured,
 			floor: getFloor(panel, measured),
 			ceiling: getCeiling(panel, viewport),
