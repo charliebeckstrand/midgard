@@ -46,11 +46,13 @@ import { findSameText, readTexts, recordIntl } from './same-text.ts'
 // when the catalog has no message for it (`kit/names.ts`). So a page fails
 // when `pnpm intl` misses a name that the page shows.
 //
-// The test then renders each page in English and opens each tab. A text that
-// a translated page shows as the English page does fails the test, unless it
-// comes from a recorded source, such as a name or the output of a formatter
-// (`same-text.ts`). So a page fails when a translation misses a text of a
-// demo, of its data, or of ui.
+// When the docs have a translation, the test then renders each page in
+// English and opens each tab. A text that a translated page shows as the
+// English page does fails the test, unless it comes from a recorded source,
+// such as a name or the output of a formatter (`same-text.ts`). So a page
+// fails when a translation misses a text of a demo, of its data, or of ui.
+// With no translation, the walk is already in English, so the test renders
+// each page one time.
 //
 // The rules (`AXE_RULES`) are the structural ones that a page breaks most.
 // They find a button with no name, and a role that lacks its required
@@ -183,6 +185,46 @@ function exampleIds(): Set<string> {
 	return new Set(
 		[...document.body.querySelectorAll('[data-slot="example"] > * > h2[id]')].map(({ id }) => id),
 	)
+}
+
+/** Finds the examples that a path of a page shows only after a tab of the path opens. */
+type Examples = {
+	/** The path that the router shows. The render of the walk writes it ({@link renderPage}). */
+	at: { path: string }
+	/** Records the id of each example in the document at {@link at}. The walk calls it in each state. */
+	read: () => void
+	/** Each example that a path shows only after a tab of the path opens, as `path#id`. */
+	hidden: () => string[]
+}
+
+/** Makes an empty {@link Examples} for the walk of one page. */
+function createExamples(): Examples {
+	// The ids of the examples that each path shows when the router opens it,
+	// and the ids that it shows after a tab of the path opens.
+	const opened = new Map<string, Set<string>>()
+
+	const shown = new Map<string, Set<string>>()
+
+	const at = { path: '' }
+
+	let last = ''
+
+	return {
+		at,
+		read() {
+			const into = at.path === last ? shown : opened
+
+			for (const id of exampleIds()) getOrCompute(into, at.path, () => new Set()).add(id)
+
+			last = at.path
+		},
+		// An example that a path shows only after a tab opens is hidden: a link to
+		// the path, as a result of the search gives it, does not find its anchor.
+		hidden: () =>
+			[...shown].flatMap(([path, ids]) =>
+				[...ids].filter((id) => !opened.get(path)?.has(id)).map((id) => `${path}#${id}`),
+			),
+	}
 }
 
 /** The label of a tab, qualified by its tablist, so two lists with a tab `A` stay apart. */
@@ -356,9 +398,15 @@ type CheckedWalk = Pick<Walk, 'violations' | 'duplicates' | 'bare'> & {
 
 /**
  * Renders a page in the checked `locale` and opens each tab. In each state, it
- * reads the ids, finds the examples, runs axe, and reads the text.
+ * reads the ids, finds the examples, runs axe, and reads the text. With
+ * `examples`, it also records the id of each example in each state.
  */
-async function walkChecked(page: Page, locale: string, visited: Set<string>): Promise<CheckedWalk> {
+async function walkChecked(
+	page: Page,
+	locale: string,
+	visited: Set<string>,
+	examples?: Examples,
+): Promise<CheckedWalk> {
 	const modules = locale === ENGLISH ? englishModules : translatedModules(locale)
 
 	const loaded = await loadPage(page, modules)
@@ -376,7 +424,7 @@ async function walkChecked(page: Page, locale: string, visited: Set<string>): Pr
 	const stopRecording = recordIntl(formatted)
 
 	try {
-		const container = renderPage(page, locale, loaded, visited)
+		const container = renderPage(page, locale, loaded, visited, examples?.at)
 
 		await visitTabs(container, async () => {
 			for (const id of duplicateIds()) duplicates.add(id)
@@ -393,6 +441,8 @@ async function walkChecked(page: Page, locale: string, visited: Set<string>): Pr
 			}
 
 			readTexts(document.body, locale, texts)
+
+			examples?.read()
 		})
 	} finally {
 		stopRecording()
@@ -405,9 +455,11 @@ async function walkChecked(page: Page, locale: string, visited: Set<string>): Pr
 
 /**
  * Renders a page in each checked locale and opens each tab
- * ({@link walkChecked}). It then renders the page in English, opens each
- * tab, and reads the text, so it finds the text that is the same in a
- * translation and in English.
+ * ({@link walkChecked}). The English render records the examples of each
+ * path. When the docs have a translation, the checked walk is not in English,
+ * so the walk then renders the page in English, opens each tab, and reads the
+ * text. Thus it finds the text that is the same in a translation and in
+ * English.
  */
 async function walk(page: Page): Promise<Walk> {
 	restoreRootAfterCase()
@@ -416,48 +468,34 @@ async function walk(page: Page): Promise<Walk> {
 
 	const visited = new Set<string>()
 
+	const examples = createExamples()
+
 	const checked: (readonly [string, CheckedWalk])[] = []
 
 	for (const locale of CHECKED) {
-		checked.push([locale, await walkChecked(page, locale, visited)])
+		const recorded = locale === ENGLISH ? examples : undefined
+
+		checked.push([locale, await walkChecked(page, locale, visited, recorded)])
 	}
 
 	const english = new Set<string>()
 
-	// The ids of the examples that each path shows when the router opens it,
-	// and the ids that it shows after a tab of the path opens.
-	const opened = new Map<string, Set<string>>()
+	if (TRANSLATED.length > 0) {
+		// As in the checked walk, the read goes inside `act`, so the updates of
+		// the live page land in it.
+		await visitTabs(
+			renderPage(page, ENGLISH, await loadPage(page, englishModules), new Set(), examples.at),
+			async () => {
+				await act(async () => readTexts(document.body, 'en', english))
 
-	const shown = new Map<string, Set<string>>()
+				examples.read()
+			},
+		)
 
-	const at = { path: '' }
-
-	let last = ''
-
-	// As in the checked walk, the read goes inside `act`, so the updates of
-	// the live page land in it.
-	await visitTabs(
-		renderPage(page, ENGLISH, await loadPage(page, englishModules), new Set(), at),
-		async () => {
-			await act(async () => readTexts(document.body, 'en', english))
-
-			const into = at.path === last ? shown : opened
-
-			for (const id of exampleIds()) getOrCompute(into, at.path, () => new Set()).add(id)
-
-			last = at.path
-		},
-	)
-
-	// An example that a path shows only after a tab opens is hidden: a link to
-	// the path, as a result of the search gives it, does not find its anchor.
-	const hidden = [...shown].flatMap(([path, ids]) =>
-		[...ids].filter((id) => !opened.get(path)?.has(id)).map((id) => `${path}#${id}`),
-	)
-
-	// The English read is quick, so a timer of the page can still be due. The
-	// unmount comes first, so the timer updates no page outside of `act`.
-	cleanup()
+		// The English read is quick, so a timer of the page can still be due. The
+		// unmount comes first, so the timer updates no page outside of `act`.
+		cleanup()
+	}
 
 	const walks = checked.map(([, each]) => each)
 
@@ -467,7 +505,7 @@ async function walk(page: Page): Promise<Walk> {
 		duplicates: [...new Set(walks.flatMap(({ duplicates }) => duplicates))],
 		bare: walks.reduce((sum, { bare }) => sum + bare, 0),
 		visited,
-		hidden,
+		hidden: examples.hidden(),
 		same: checked
 			.filter(([locale]) => locale !== ENGLISH)
 			.flatMap(([locale, { texts, formatted }]) =>
