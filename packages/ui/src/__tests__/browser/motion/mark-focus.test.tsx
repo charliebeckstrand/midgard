@@ -48,6 +48,18 @@ async function sampleRing(target: HTMLElement, move: () => Promise<unknown>): Pr
 	return samples
 }
 
+/** The colors of `shadow` that show: each color that is not the transparent `rgba(0, 0, 0, 0)`. */
+function visibleColors(shadow: string): string[] {
+	return (shadow.match(/(?:rgba?|oklch|color)\([^)]*\)/g) ?? []).filter(
+		(color) => color !== 'rgba(0, 0, 0, 0)',
+	)
+}
+
+/**
+ * Real-browser check of the focus ring that travels, for full motion.
+ * `reduced-motion/mark-focus.test.tsx` and `forced/mark-focus.test.tsx` hold
+ * the halves where the ring does not travel.
+ */
 describe('the focus ring of the document', () => {
 	it('travels from the last keyboard focus, and hands over to the CSS ring of the new element', async () => {
 		renderUI(<Toolbar />)
@@ -165,5 +177,133 @@ describe('the focus ring of the document', () => {
 		expect(focusMark()).toBeNull()
 
 		expect(second.dataset.focusArriving).toBeUndefined()
+	})
+
+	it('travels to a text field from the keyboard, and the field frame clears its ring', async () => {
+		renderUI(
+			<UIProvider>
+				<div style={{ display: 'flex', gap: 120 }}>
+					<Button>First</Button>
+					<Input aria-label="Order number" />
+				</div>
+			</UIProvider>,
+		)
+
+		await userEvent.keyboard('{Tab}')
+
+		await nextPaint()
+
+		const input = screen.getByRole('textbox', { name: 'Order number' })
+
+		let painter: HTMLElement | null = null
+
+		let travelRing = ''
+
+		const samples = await sampleRing(document.body, async () => {
+			await userEvent.keyboard('{Tab}')
+
+			painter = document.querySelector<HTMLElement>('[data-focus-arriving]')
+
+			if (painter !== null) travelRing = getComputedStyle(painter, '::after').boxShadow
+		})
+
+		expect(document.activeElement).toBe(input)
+
+		expect(samples.filter(({ ring }) => ring !== null).length).toBeGreaterThan(1)
+
+		// The frame of the field gives the offset of its ring: it paints the ring, not the input.
+		expect(painter).not.toBeNull()
+
+		expect(painter).not.toBe(input)
+
+		expect(painter).toContainElement(input)
+
+		// While the ring travels, the frame clears its own ring. At rest, the ring shows.
+		expect(visibleColors(travelRing)).toEqual([])
+
+		expect(
+			visibleColors(getComputedStyle(painter as unknown as HTMLElement, '::after').boxShadow),
+		).not.toEqual([])
+
+		expect(document.querySelector('[data-focus-arriving]')).toBeNull()
+	})
+
+	it('does not travel into another layer, such as the portal of a popover', async () => {
+		renderUI(
+			<UIProvider>
+				<div style={{ display: 'flex', gap: 240 }}>
+					<Button>Page</Button>
+					{/* The marker that `Portal` stamps on the node of each surface. */}
+					<div data-floating-ui-portal="">
+						<Button>Popover</Button>
+					</div>
+				</div>
+			</UIProvider>,
+		)
+
+		await userEvent.keyboard('{Tab}')
+
+		await nextPaint()
+
+		await userEvent.keyboard('{Tab}')
+
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Popover' }))
+
+		expect(focusMark()).toBeNull()
+	})
+
+	it('does not travel from a ring that is out of view', async () => {
+		renderUI(
+			<UIProvider>
+				<Button>First</Button>
+				<div style={{ height: 200 }} />
+				<Button>Second</Button>
+				<div style={{ height: 4000 }} />
+			</UIProvider>,
+		)
+
+		await userEvent.keyboard('{Tab}')
+
+		await nextPaint()
+
+		const first = screen.getByRole('button', { name: 'First' })
+
+		const scroller = document.scrollingElement ?? document.documentElement
+
+		scroller.scrollTop = first.getBoundingClientRect().bottom + scroller.scrollTop + 10
+
+		await nextPaint()
+
+		expect(
+			screen.getByRole('button', { name: 'Second' }).getBoundingClientRect().top,
+		).toBeGreaterThan(0)
+
+		await userEvent.keyboard('{Tab}')
+
+		expect(focusMark()).toBeNull()
+
+		scroller.scrollTop = 0
+	})
+
+	it('does not travel a jump longer than the height of the viewport', async () => {
+		renderUI(
+			<UIProvider>
+				<div style={{ position: 'fixed', inset: 0, height: window.innerHeight * 2 }}>
+					<Button>First</Button>
+					<div style={{ height: window.innerHeight + 40 }} />
+					<Button>Second</Button>
+				</div>
+			</UIProvider>,
+		)
+
+		await userEvent.keyboard('{Tab}')
+
+		await nextPaint()
+
+		await userEvent.keyboard('{Tab}')
+
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Second' }))
+
+		expect(focusMark()).toBeNull()
 	})
 })
