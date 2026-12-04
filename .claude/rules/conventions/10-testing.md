@@ -31,9 +31,9 @@ New components expose stable `data-slot` anchors and a filename-matched export.
 Read one slot that must be there with `getSlot` (`helpers/slot-queries.ts`), not with `present` around a `querySelector`.
 The [`no-hand-written-get-slot`](../../../.biome/plugins/no-hand-written-get-slot.grit) Biome plugin holds this rule in the `ui` tests.
 
-10.3 **Don't drive third-party async lifecycles** (fetch, virtualization, floating-ui, pdfjs) in tests.
-They flake on CI.
-Test the synchronous seam (a reducer, a callback, a typed harness), or skip with a stated reason.
+10.3 A third-party async lifecycle, such as fetch, virtualization, floating-ui, or pdfjs, flakes on CI.
+Do not write a test that drives the third-party lifecycle.
+Test the synchronous seam: a reducer, a callback, or a typed harness.
 
 10.4 A `test` run with a path, or a `test:related` run, that finds no test file fails.
 Thus a wrong path, or a unit or a file with no test, does not pass.
@@ -160,8 +160,10 @@ A `budget()` wait stays below the time limit of its case.
 `browser-wait-boundary.test.ts` holds the rule.
 The `Browser stress` workflow (`browser-stress.yml`) runs the browser suite each week under CPU load, with fixed shuffle seeds.
 A run of `ui` that does not pass prints the command that replays it, with its seed and its shard.
-A test that fails only on some runs has a cause: find it and fix it.
-Do not skip the test, and do not run CI again until it passes.
+A test that fails only on some runs has a cause.
+Report it, and fix the cause in a change of its own.
+Do not skip the test.
+Re-run a failed job only as [CLAUDE.md](../../../CLAUDE.md) §4.7 says.
 
 10.12 Each case in `ui` makes at least one assertion at run time.
 A case that makes none fails, because its pass checks nothing.
