@@ -1,6 +1,7 @@
 'use client'
 
 import { type ReactNode, useId, useState } from 'react'
+import { cn } from '../../../../core/cn'
 import { rangeKeys } from '../../../../utilities/range-keys'
 import type { ChartTexture } from '../use-chart-texture'
 import { type BarPart, BarView } from './bar'
@@ -90,6 +91,29 @@ export function drawableSteps(
 
 /** The name of the query container of the prepaint: the drawing box. @internal */
 const CONTAINER = 'chart-prepaint'
+
+/**
+ * The size of the drawing box that each length of the prepaint reads
+ * (`cssLength`). The measure rounds the plot box to whole px, and the
+ * measured SVG takes that size at the top left of the box. A plot box can take
+ * a part of a pixel, such as in a dashboard tile, whose rows are a share of the
+ * width of the board. Each length thus reads the box rounded in the same way,
+ * so no label moves when the measured SVG takes the place of the prepaint. A
+ * browser with no `round()` reads the box as it is.
+ *
+ * @remarks
+ * An `aspect` box that has no legend in its ratio, such as the box of a
+ * heatmap, is the exception. The measure gives it the height of the rounded
+ * width, and the prepaint rounds the height of the box. At a width of part
+ * pixels, the two heights can be one px apart.
+ *
+ * @internal
+ */
+const DRAWING_SIZE = cn(
+	'[--chart-drawing-width:100cqw] [--chart-drawing-height:100cqh]',
+	'supports-[width:round(1px,1px)]:[--chart-drawing-width:round(100cqw,1px)]',
+	'supports-[width:round(1px,1px)]:[--chart-drawing-height:round(100cqh,1px)]',
+)
 
 /** Props for {@link ChartPrepaint}. @internal */
 type ChartPrepaintProps = {
@@ -221,7 +245,7 @@ export function ChartPrepaint({ steps, texture }: ChartPrepaintProps) {
 		<div
 			data-slot="chart-prepaint"
 			aria-hidden="true"
-			className="absolute inset-0"
+			className={cn('absolute inset-0', DRAWING_SIZE)}
 			style={{ containerType: 'size', containerName: CONTAINER }}
 		>
 			<style>{stepRules(id, steps)}</style>

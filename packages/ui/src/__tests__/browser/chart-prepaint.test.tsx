@@ -36,10 +36,9 @@ const DATA = [
 ]
 
 /**
- * The widths of the cases. The measure rounds the box to whole px, and the
- * prepaint reads the box as it is. Thus each width gives a box of whole px at
- * the default ratio, and the two drawings read one size. The first width is in
- * the spark tier.
+ * The widths of the cases. Each width gives a box of whole px at the default
+ * ratio. A box of part pixels has its own cases. The first width is in the
+ * spark tier.
  */
 const WIDTHS = [208, 320, 480, 640, 960]
 
@@ -492,6 +491,32 @@ function textLayout(plot: HTMLElement): string {
 }
 
 /**
+ * The place of each SVG text of `plot` in the plot, by its text and its count
+ * among the texts that read the same. A failure names each label that moved.
+ */
+function textPlaces(plot: HTMLElement): Map<string, { x: number; y: number }> {
+	const origin = plot.getBoundingClientRect()
+
+	const places = new Map<string, { x: number; y: number }>()
+
+	for (const el of plot.querySelectorAll('text')) {
+		const box = el.getBoundingClientRect()
+
+		if (box.width === 0 && box.height === 0) continue
+
+		const text = el.textContent ?? ''
+
+		let count = 1
+
+		while (places.has(`${text} #${count}`)) count++
+
+		places.set(`${text} #${count}`, { x: box.x - origin.x, y: box.y - origin.y })
+	}
+
+	return places
+}
+
+/**
  * The server markup of each chart, by its element. The markup does not read
  * the width of the box, so each width of a chart copies one server render.
  */
@@ -595,6 +620,82 @@ describe('chart prepaint (real browser)', () => {
 				faintCount(after),
 				Math.max(faintCount(after) * FAINT_SHARE, FAINT_FLOOR),
 			)
+		},
+	)
+
+	// A box of a fraction of a pixel, such as a dashboard tile, whose rows are a
+	// share of the width of the board. The measure draws at the box in whole px,
+	// so the prepaint draws there too, and no label moves when the measure lands.
+	it.for([
+		{
+			name: 'line',
+			chart: <LineChart aria-label="Lines" data={DATA} series={SERIES} />,
+			size: { width: 480.4, height: undefined },
+		},
+		// A tile of a fixed height caps the ratio of the chart, as a stat tile does.
+		{
+			name: 'capped',
+			chart: (
+				<BarChart
+					aria-label="Bars"
+					data={DATA}
+					series={SERIES}
+					aspectRatio="3/1"
+					className="min-h-0 flex-1"
+				/>
+			),
+			size: { width: 480.4, height: 140.35 },
+		},
+		// A height of part pixels takes whole px, as the box of the prepaint does.
+		{
+			name: 'fixed',
+			chart: <LineChart aria-label="Lines" data={DATA} series={SERIES} height={140.5} />,
+			size: { width: 480.4, height: undefined },
+		},
+	])(
+		'draws the labels of the $name chart in a box of part pixels where the measure does',
+		async ({ chart, size }, { signal }) => {
+			const container = attach(markupCopy(chart))
+
+			container.style.width = `${size.width}px`
+
+			if (size.height !== undefined) {
+				container.style.height = `${size.height}px`
+
+				container.style.display = 'flex'
+
+				container.style.flexDirection = 'column'
+			}
+
+			const plot = getSlot(container, 'chart-plot')
+
+			expect(plot.querySelector('[data-slot=chart-prepaint]')).not.toBeNull()
+
+			await frames()
+
+			const before = textPlaces(plot)
+
+			signal.throwIfAborted()
+
+			const { onRecoverableError } = hydrate(container, chart)
+
+			await frames()
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			expect(plot.querySelector('[data-slot=chart-prepaint]')).toBeNull()
+
+			const after = textPlaces(plot)
+
+			expect([...after.keys()]).toEqual([...before.keys()])
+
+			for (const [label, place] of after) {
+				const prepainted = before.get(label)
+
+				expect(prepainted?.x, label).toBeNear(place.x, 0.05)
+
+				expect(prepainted?.y, label).toBeNear(place.y, 0.05)
+			}
 		},
 	)
 

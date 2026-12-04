@@ -42,6 +42,12 @@ describe('resolveFrameSizing', () => {
 		})
 	})
 
+	it('rounds a fixed height of part pixels to whole px, and keeps it for a scaled drawing', () => {
+		expect(resolveFrameSizing({ mode: 'fixed', height: 140.5 }, 320, 0).height).toBe(141)
+
+		expect(resolveFrameSizing({ mode: 'fixed', height: 140.5 }, 320, 0, true).height).toBe(140.5)
+	})
+
 	it('fills the container height and reserves nothing when free-form', () => {
 		expect(resolveFrameSizing({ mode: 'fill' }, 320, 275)).toEqual({
 			height: 275,

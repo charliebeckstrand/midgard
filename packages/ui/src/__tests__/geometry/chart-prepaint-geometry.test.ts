@@ -179,8 +179,10 @@ describe('cssLength', () => {
 		expect(cssLength({ px: 4, width: 0, height: 0 })).toBe('4px')
 	})
 
-	it('writes the share of each side of the box in container units', () => {
-		expect(cssLength({ px: -3.5, width: 0.25, height: 0.5 })).toBe('calc(-3.5px + 25cqw + 50cqh)')
+	it('writes the share of each side of the drawing box that the prepaint gives', () => {
+		expect(cssLength({ px: -3.5, width: 0.25, height: 0.5 })).toBe(
+			'calc(-3.5px + 0.25 * var(--chart-drawing-width) + 0.5 * var(--chart-drawing-height))',
+		)
 	})
 
 	it('drops a share below the precision of a pixel', () => {
