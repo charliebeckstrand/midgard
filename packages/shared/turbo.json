@@ -47,6 +47,7 @@
 		"test:changed": {
 			"inputs": [
 				"$TURBO_DEFAULT$",
+				"!$TURBO_ROOT$/**/*.md",
 				"$TURBO_ROOT$/package.json",
 				"$TURBO_ROOT$/{apps,packages}/**/{package.json,vite.config.*,vitest.config.*}",
 				"!$TURBO_ROOT$/**/node_modules/**",
