@@ -135,8 +135,11 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 			return
 		}
 
-		// The drag lets go only when the panel closes. The inline height is then the
-		// drag's, and the panel slides out at that size, so this run keeps it.
+		// The drag lets go when the panel closes. It also lets go when a press with
+		// no move, or a canceled pointer, puts back a panel that had no dragged
+		// height. After a close, the inline height is the drag's, and the panel
+		// slides out at that size, so this run keeps it. After a press, the render
+		// that ends the press has already taken the inline height off.
 		const released = held.current
 
 		held.current = false
