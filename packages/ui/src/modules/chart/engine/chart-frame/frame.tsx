@@ -29,7 +29,7 @@ import type { ChartContextMenuOptions, ChartContextMenuTarget } from '../chart-c
 import { ChartContextMenu } from '../chart-context-menu'
 import { ChartHeader } from '../chart-header'
 import { createChartHoverStore } from '../chart-hover-store'
-import { LEGEND_ROWS_PROPERTY, legendBandRow } from '../chart-legend/band'
+import { legendBandRow } from '../chart-legend/band'
 import { type ChartLegendPlacement, legendAside } from '../chart-legend/schema'
 import { ChartMenuButton } from '../chart-menu-button'
 import type { ChartOrientation } from '../chart-orientation'
@@ -45,6 +45,7 @@ import {
 	ChartEmphasisContext,
 	ChartHoverContext,
 	type ChartHoverState,
+	ChartLegendWidthContext,
 	ChartMarkEmphasisContext,
 	ChartMarkEmphasisStoreContext,
 	ChartSeriesEmphasisContext,
@@ -92,13 +93,13 @@ type Chrome = {
 	rootClass?: string
 	/**
 	 * The spark width of the chrome before the measure, which
-	 * {@link UnmeasuredStyle} reads. It is `undefined` once the frame has a width.
+	 * {@link SparkWidthStyle} reads. It is `undefined` once the frame has a width.
 	 */
 	sparkWidth?: number
 	/**
 	 * The width from which a stacked legend takes two rows, before the measure,
-	 * which {@link UnmeasuredStyle} reads. It is `undefined` once the frame has
-	 * a width.
+	 * which the legend reads ({@link ChartLegendWidthContext}). It is
+	 * `undefined` once the frame has a width.
 	 */
 	legendWidth?: number
 }
@@ -172,7 +173,7 @@ type SparkSideProps = {
  * A part of the chrome that only one side of the spark width draws, before the
  * measure ({@link unmeasuredChrome}). A chart whose prepaint changes at the
  * spark width also puts each side of its prepaint in one. The wrapper takes no box (`contents`),
- * so the part lays out as it does with no wrapper. {@link UnmeasuredStyle}
+ * so the part lays out as it does with no wrapper. {@link SparkWidthStyle}
  * removes the wrapper on the side that does not draw the part.
  *
  * @internal
@@ -188,39 +189,17 @@ export function SparkSide({ side, sparkWidth, children }: SparkSideProps) {
 }
 
 /**
- * A stacked legend before the measure, in a wrapper that
- * {@link UnmeasuredStyle} gives the rows of the legend from `legendWidth` px.
- * The wrapper takes no box (`contents`), so the legend lays out as it does
- * with no wrapper. With no legend or no width of a second row, it adds no
- * wrapper.
+ * The style that shows one side of each {@link SparkSide}: the spark side
+ * below `sparkWidth` px, and the framed side from `sparkWidth` px and up. The
+ * measured width is rounded to whole px, so the query starts half a pixel
+ * early, and the query and the measure take the same step. A rule selects only
+ * the sides of its spark width, so two charts with other widths do not share a
+ * rule. It renders in place with its chart, so it leaves nothing in the head
+ * when the chart unmounts. With no spark width, it renders nothing.
  *
  * @internal
  */
-function legendStep(legendWidth: number | undefined, legend: ReactNode): ReactNode {
-	if (!legend || legendWidth === undefined) return legend
-
-	return (
-		<div data-legend-width={legendWidth} className="contents">
-			{legend}
-		</div>
-	)
-}
-
-/**
- * The style of a frame before the measure. It shows one side of each
- * {@link SparkSide}: the spark side below `sparkWidth` px, and the framed side
- * from `sparkWidth` px and up. It sets {@link LEGEND_ROWS_PROPERTY} to `2` on
- * the wrapper of a stacked legend ({@link legendStep}) from `legendWidth` px.
- * The legend clips to those rows until its first fit. The measured width is
- * rounded to whole px, so each query starts half a pixel early, and the query
- * and the measure take the same step. A rule selects only the parts of its
- * width, so two charts with other widths do not share a rule. It renders in
- * place with its chart, so it leaves nothing in the head when the chart
- * unmounts. With no spark width, it renders nothing.
- *
- * @internal
- */
-function UnmeasuredStyle({ sparkWidth, legendWidth }: Pick<Chrome, 'sparkWidth' | 'legendWidth'>) {
+function SparkWidthStyle({ sparkWidth }: { sparkWidth: number | undefined }) {
 	if (sparkWidth === undefined) return null
 
 	const side = (name: SparkSideProps['side']) =>
@@ -228,24 +207,20 @@ function UnmeasuredStyle({ sparkWidth, legendWidth }: Pick<Chrome, 'sparkWidth' 
 
 	const edge = `${sparkWidth - 0.5}px`
 
-	const spark = `@container chart (width < ${edge}){${side('framed')}{display:none}}@container chart (width >= ${edge}){${side('spark')}{display:none}}`
+	const rule = `@container chart (width < ${edge}){${side('framed')}{display:none}}@container chart (width >= ${edge}){${side('spark')}{display:none}}`
 
-	const legend =
-		legendWidth === undefined
-			? ''
-			: `@container chart (width >= ${legendWidth - 0.5}px){[data-legend-width="${legendWidth}"]{${LEGEND_ROWS_PROPERTY}:2}}`
-
-	return <style>{spark + legend}</style>
+	return <style>{rule}</style>
 }
 
 /**
  * The chrome of a frame that has no width yet, such as the server render. It
  * is the chrome of the tier that the frame has with no width, which is framed,
  * and the chrome of the spark tier. Each part is in its {@link SparkSide}, and
- * a container query shows one side. A stacked legend takes the rows of the
- * width of the chart in the same way ({@link legendStep}). The first paint is
- * thus the chrome that the measure resolves, and the measure only removes the
- * side that does not show.
+ * a container query shows one side. A stacked legend takes its rows and its
+ * cut at the width of the chart in the same way, from `legendWidth`
+ * ({@link ChartLegendWidthContext}). The first paint is thus the chrome that
+ * the measure resolves, and the measure only removes the side that does not
+ * show.
  *
  * The figure takes its name from the title of the framed header. The veil
  * takes no id, so the id stays unique. A part that is the same on both sides,
@@ -273,7 +248,7 @@ function unmeasuredChrome(
 	return {
 		header: side('framed', framed.header),
 		sparkVeil: side('spark', spark.sparkVeil),
-		legend: side('framed', legendStep(legendWidth, framed.legend)),
+		legend: side('framed', framed.legend),
 		footer: side('framed', framed.footer),
 		labelledBy: framed.labelledBy,
 		corner: framed.corner ?? side('spark', spark.corner),
@@ -1099,7 +1074,7 @@ export function ChartFrame({
 				// resolves from that box (the intrinsic tiers), so a chart reads at any
 				// width without a max-width cap. A `className` still overrides through
 				// twMerge for a caller that wants to bound it. The container has a
-				// name, so the rule of the paint before the measure (UnmeasuredStyle) reads
+				// name, so the rule of the paint before the measure (SparkWidthStyle) reads
 				// the width of this chart and not of a container in it.
 				// The named group scopes the spark header's hover / focus veil to the
 				// chart, so it never trips on an unnamed `group-hover` inside the marks.
@@ -1122,36 +1097,38 @@ export function ChartFrame({
 			)}
 			style={fixedWidth === undefined ? undefined : { width: fixedWidth }}
 		>
-			<UnmeasuredStyle sparkWidth={chrome.sparkWidth} legendWidth={chrome.legendWidth} />
+			<SparkWidthStyle sparkWidth={chrome.sparkWidth} />
 
 			<ChartTierContext value={tier ?? 'standard'}>
-				<ChartEmphasisContext value={emphasis}>
-					<ChartMarkEmphasisContext value={markEmphasis}>
-						<ChartMarkEmphasisStoreContext value={markStore}>
-							<ChartActionsContext value={actions}>
-								<ChartSeriesEmphasisContext value={seriesEmphasis}>
-									<ChartHoverContext value={hoverStore}>
-										<ChartFigure
-											plot={plotRegion}
-											header={chrome.header}
-											labelledBy={chrome.labelledBy}
-											legend={chrome.legend}
-											legendPlacement={legendPlacement}
-											beside={legendBeside}
-											rail={rail}
-											aside={aside}
-											containerFill={containerFill}
-											capped={capped}
-											aspect={aspect}
-										/>
+				<ChartLegendWidthContext value={chrome.legendWidth}>
+					<ChartEmphasisContext value={emphasis}>
+						<ChartMarkEmphasisContext value={markEmphasis}>
+							<ChartMarkEmphasisStoreContext value={markStore}>
+								<ChartActionsContext value={actions}>
+									<ChartSeriesEmphasisContext value={seriesEmphasis}>
+										<ChartHoverContext value={hoverStore}>
+											<ChartFigure
+												plot={plotRegion}
+												header={chrome.header}
+												labelledBy={chrome.labelledBy}
+												legend={chrome.legend}
+												legendPlacement={legendPlacement}
+												beside={legendBeside}
+												rail={rail}
+												aside={aside}
+												containerFill={containerFill}
+												capped={capped}
+												aspect={aspect}
+											/>
 
-										{chrome.footer}
-									</ChartHoverContext>
-								</ChartSeriesEmphasisContext>
-							</ChartActionsContext>
-						</ChartMarkEmphasisStoreContext>
-					</ChartMarkEmphasisContext>
-				</ChartEmphasisContext>
+											{chrome.footer}
+										</ChartHoverContext>
+									</ChartSeriesEmphasisContext>
+								</ChartActionsContext>
+							</ChartMarkEmphasisStoreContext>
+						</ChartMarkEmphasisContext>
+					</ChartEmphasisContext>
+				</ChartLegendWidthContext>
 			</ChartTierContext>
 
 			{readout && (

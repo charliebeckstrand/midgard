@@ -43,6 +43,7 @@ type TreeItemContentProps = Pick<
 /**
  * The `role="treeitem"` row rendered by {@link TreeItem}: chevron,
  * optional check box, optional `icon`, `label`, and `prefix`/`suffix` slots.
+ * On a leaf, the `prefix` takes the empty chevron column.
  * Toggles expansion on a branch row and the check on a checkable leaf row. On a
  * checkable row, `Space` and a click on the box toggle the check. `ArrowRight`
  * opens a closed branch and `ArrowLeft` closes an open one. Reads depth and
@@ -77,6 +78,8 @@ export function TreeItemContent({
 	const suffixId = useId()
 
 	const hasSuffix = hasContent(suffix)
+
+	const hasPrefix = hasContent(prefix)
 
 	const { posinset, setsize } = useTreePosition()
 
@@ -177,12 +180,20 @@ export function TreeItemContent({
 		>
 			{current && <Mark className={slots.item.mark} />}
 			{/* The column turns, not the icon: the transition of the recipe is on the column. */}
-			<span data-open={dataAttr(open)} className={slots.chevron} aria-hidden="true">
-				{hasChildren && <Icon icon={ChevronRight} />}
-			</span>
+			{hasChildren || !hasPrefix ? (
+				<span data-open={dataAttr(open)} className={slots.chevron} aria-hidden="true">
+					{hasChildren && <Icon icon={ChevronRight} />}
+				</span>
+			) : (
+				// A leaf has no chevron, so its prefix takes the chevron column. The icon
+				// then stays in line with the icons of the other rows of its level.
+				<span data-slot="tree-item-prefix" className={slots.affix.lead}>
+					{prefix}
+				</span>
+			)}
 			{checkable && <TreeItemCheck checked={checked} slots={slots.check} />}
-			{hasContent(prefix) && (
-				<span data-slot="tree-item-prefix" className={slots.affix}>
+			{hasChildren && hasPrefix && (
+				<span data-slot="tree-item-prefix" className={slots.affix.base}>
 					{prefix}
 				</span>
 			)}
@@ -191,7 +202,7 @@ export function TreeItemContent({
 				{label}
 			</span>
 			{hasSuffix && (
-				<span id={suffixId} data-slot="tree-item-suffix" className={slots.affix}>
+				<span id={suffixId} data-slot="tree-item-suffix" className={slots.affix.base}>
 					{suffix}
 				</span>
 			)}

@@ -43,7 +43,7 @@ A helper of `ui` that `ui/core` does not export lives here ([`CORE.md`](CORE.md)
 ## Responsive
 
 The values and helpers of a `Responsive<T>` prop (CONVENTIONS §5.9).
-Import them from `utilities/responsive`.
+Import them from `utilities/responsive`, unless a row names another file.
 
 | Export | Summary |
 |---|---|
@@ -58,6 +58,7 @@ Import them from `utilities/responsive`.
 | `mapResponsive` | Maps each value of a responsive prop through a function, and keeps the breakpoint of each. |
 | `resolveVariant` | The classes of a responsive variant axis of a recipe, with the prefix of each breakpoint. |
 | `Breakpoint`, `MinBreakpoint`, `Responsive`, `SizeClass`, `SizeClassMap`, `Adaptive` *(types)* | The shapes of the values above. |
+| `OFFCANVAS_LAYOUT`, `OffcanvasLayout` | The default `layout` of an offcanvas panel, which `SidebarLayout` and `DashboardLayout` take, and its values. Import them from `utilities/offcanvas-layout`. |
 
 ## Color & accessibility
 
@@ -225,14 +226,14 @@ The DOM order of the portals cannot tell.
 | `scrollWithin` | Scrolls a node into view in its nearest scrollable ancestor, and leaves each outer scroller as it is. Import it from `utilities/scroll-within`. |
 | `ScrollWithinOptions` *(type)* | Options for `scrollWithin`: `behavior`, `block`, and `inline`, as in `scrollIntoView`. |
 | `scrollNodeWithin` | Scrolls a node into view in a scroller that the caller gives, and leaves each outer scroller as it is. An axis that the caller does not give keeps its scroll position. Import it from `utilities/scroll-within`. |
-| `markStickyBar` | Writes or removes the mark of a bar that sticks to the top of its scroller. `useStickyBars` writes it on each bar that sticks at the current width. |
+| `markStickyBar` | Writes or removes the mark of a bar that sticks to the top of its scroller. `useLayoutBars` writes it on each bar that sticks at the current width. |
 | `isUnderStickyBar` | Whether a sticky bar covers all of the box of an anchor. A floating panel hides while its reference is under such a bar. Import the two from `utilities/sticky-cover`. |
 | `anchorFollowsTransforms` | Whether the browser puts an anchored box at the transformed box of its anchor. A probe reads it one time for each document. Call it only in a browser that supports anchor positioning. |
 | `inTransformedSubtree` | Whether an element or one of its ancestors in the flattened tree has a transform. Import the two from `utilities/anchor-transforms`. |
 | `forceStyleFlush` | Makes the browser compute styles and layout now, so a CSS transition has a style to start from. It is a call, not a bare `offsetHeight` read, which the React Compiler removes. |
 | `whenLanded` | Calls a function when the transitions of a property under a layer have landed, and returns the cancel. Import it from `utilities/transition-landed`. |
 | `textExtent` | The advance and the drawn width of a line of text in a face of the font of ui, from the table that `pnpm fonts` writes. It needs no DOM, so the server and the browser agree. It gives `null` for text outside the `latin` subset. |
-| `TextFace` *(type)* | A face of the table: a size and a weight, such as `xs-semibold`. Import it from `utilities/text-extent`. |
+| `TextFace` *(type)* | A face of the table: a size and a weight, such as `xs-semibold`, with tabular figures unless the name says `proportional`. Import it from `utilities/text-extent`. |
 
 ## Keyboard navigation
 

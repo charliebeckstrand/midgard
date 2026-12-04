@@ -1,4 +1,6 @@
+import { File, Folder } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
+import { StatusDot } from '../../components/status'
 import { Tree, TreeItem } from '../../components/tree'
 import { DensityProvider, densityLevels } from '../../providers/density'
 import { present, renderUI, screen } from '../helpers'
@@ -41,5 +43,44 @@ describe('Tree row alignment (real browser)', () => {
 		// One level equals the distance from the content edge of a top-level row
 		// to its label: the chevron column and the row gap.
 		expect(child - parent).toBe(parent - (row.getBoundingClientRect().left + padding))
+	})
+
+	/** The box of the icon of a row. */
+	const iconBox = (name: string) =>
+		present(
+			screen.getByText(name).closest('[role="treeitem"]')?.querySelector(':scope > svg'),
+			`${name} icon`,
+		).getBoundingClientRect()
+
+	it.each(levels)('puts the prefix of a leaf in its chevron column in a %s scope', (density) => {
+		renderUI(
+			<DensityProvider density={density}>
+				<Tree aria-label="Files">
+					<TreeItem label="src" icon={<Folder />} defaultOpen>
+						<TreeItem label="a.ts" icon={<File />} />
+						<TreeItem label="b.ts" icon={<File />} prefix={<StatusDot status="info" />} />
+					</TreeItem>
+				</Tree>
+			</DensityProvider>,
+		)
+
+		// The prefix does not move the icon of its row.
+		expect(iconBox('b.ts').left).toBe(iconBox('a.ts').left)
+
+		// The prefix fills the chevron column of the leaf, which is under the icon
+		// of the parent.
+		const prefix = present(
+			screen
+				.getByText('b.ts')
+				.closest('[role="treeitem"]')
+				?.querySelector('[data-slot="tree-item-prefix"]'),
+			'prefix',
+		).getBoundingClientRect()
+
+		const parent = iconBox('src')
+
+		expect(prefix.left).toBe(parent.left)
+
+		expect(prefix.width).toBe(parent.width)
 	})
 })

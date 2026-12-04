@@ -2,7 +2,8 @@
 
 > **Quick-glance index of `ui/layouts`.**
 > Page-level scaffolds: full-page frames and app shells for a route.
-> `AuthLayout` and the `StackedLayout` family are static, apart from `StackedLayoutBody`; the others are client components ([`../REFERENCE.md`](../REFERENCE.md) §2).
+> Each layout and each slot is static ([`../REFERENCE.md`](../REFERENCE.md) §2).
+> The state of `SidebarLayout` is in client parts that the frame renders.
 
 ```ts
 import { AuthLayout, SidebarLayout, StackedLayout } from 'ui/layouts'
@@ -23,18 +24,19 @@ Static frame for sign-in, registration, and other single-card pages.
 
 ## `StackedLayout`: vertical page scaffold
 
-Static scaffold, apart from its client body: a min-height-collapsing column with fixed-height ends around a flexing, scrolling body.
+Static scaffold: a min-height-collapsing column with fixed-height ends around a flexing, scrolling body.
 
 | Export | Summary |
 |---|---|
 | `StackedLayout` | Vertically stacked page scaffold: the body flexes between fixed-height header and footer slots (`data-slot="stacked-layout"`). |
 | `StackedLayoutHeader` | Fixed-height header slot (`data-slot="header"`). |
-| `StackedLayoutBody` | Flexible, vertically scrolling main slot between header and footer (`data-slot="body"`). It is a client part. |
+| `StackedLayoutBody` | Flexible, vertically scrolling main slot between header and footer (`data-slot="body"`). Its scroll box is the client part `LayoutScroller`. |
 | `StackedLayoutFooter` | Fixed-height footer slot (`data-slot="footer"`). |
 
 ## `DashboardLayout`: stacked content with a filter rail
 
-Client layout building on `StackedLayout` with a responsive filter rail.
+Static layout building on `StackedLayout` with a responsive filter rail.
+Its filter drawer is a client part.
 
 | Export | Summary |
 |---|---|
@@ -42,12 +44,12 @@ Client layout building on `StackedLayout` with a responsive filter rail.
 
 ## `SidebarLayout`: sidebar app shell
 
-Client app shell: an inline sidebar or a drawer-and-navbar, and a content region.
+Static app shell: an inline sidebar or a drawer-and-navbar, and a content region.
+Its panel, sheet, drawer, and scroll box are client parts.
 
 | Export | Summary |
 |---|---|
-| `SidebarLayout` | App shell with a sidebar, or a drawer and navbar on a narrow screen. It has an optional end `aside` and a content column that is the main landmark. |
-| `SidebarLayoutHeader` | Header slot; shows the `actions` of the layout in the inline layout (`data-slot="header"`). |
+| `SidebarLayout` | App shell with a sidebar, or a drawer and navbar on a narrow screen. It has an optional end `aside`, and a content column that is the main landmark, with its `header` first. |
 | `SidebarLayoutBody` | Body slot (`data-slot="body"`) in the content column. |
 | `SidebarLayoutFooter` | Footer slot (`data-slot="footer"`). |
 | `SidebarLayoutAside` | Card slot of the `aside` (`data-slot="aside"`), with the surface of the content card. |

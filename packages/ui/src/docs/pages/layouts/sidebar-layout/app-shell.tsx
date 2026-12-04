@@ -2,7 +2,7 @@ import { Inbox, Plus, Settings, Users } from 'lucide-react'
 import { Button } from 'ui/button'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
-import { SidebarLayout, SidebarLayoutBody, SidebarLayoutHeader } from 'ui/layouts'
+import { SidebarLayout, SidebarLayoutBody } from 'ui/layouts'
 import {
 	Sidebar,
 	SidebarBody,
@@ -50,10 +50,8 @@ export default function AppShell() {
 			layout={{ initial: 'drawer', md: 'inline' }}
 			sidebar={sidebar}
 			actions={<Button prefix={<Icon icon={<Plus />} />}>New order</Button>}
+			header={<Heading level={2}>Orders</Heading>}
 		>
-			<SidebarLayoutHeader>
-				<Heading level={2}>Orders</Heading>
-			</SidebarLayoutHeader>
 			<SidebarLayoutBody>
 				<Table aria-label="Orders">
 					<TableHead>

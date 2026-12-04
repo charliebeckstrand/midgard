@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
 	type LegendEntryRect,
 	legendColumns,
+	legendRanges,
 	OVERFLOW_CHIP_RESERVE,
+	packLegendRow,
 	visibleLegendCount,
 } from '../../modules/chart/engine/chart-legend/fit'
 
@@ -109,5 +111,66 @@ describe('legendColumns', () => {
 
 	it('shows nothing for no entries', () => {
 		expect(legendColumns(0, 100, ROW, GAP)).toEqual({ rows: 0, shown: 0 })
+	})
+})
+
+describe('packLegendRow', () => {
+	it('wraps an entry that does not fit the room that its row leaves', () => {
+		expect(packLegendRow([100, 150, 120], 300)).toEqual(rects([0, 100], [0, 250], [1, 120]))
+	})
+
+	it('keeps an entry on its row when it fits the room exactly', () => {
+		expect(packLegendRow([100, 200], 300)).toEqual(rects([0, 100], [0, 300]))
+	})
+
+	it('gives an entry wider than the row the width of the row, on a row of its own', () => {
+		expect(packLegendRow([100, 500, 50], 300)).toEqual(rects([0, 100], [1, 300], [2, 50]))
+	})
+})
+
+describe('legendRanges', () => {
+	const ONE_ROW = () => 1
+
+	it('starts a range at each width at which the cut changes', () => {
+		// One row. Below 148 px, the chip shows alone. The chip fits beside the
+		// first entry from 148 px. The two entries fit with no chip from 250 px.
+		expect(legendRanges([100, 150], 2, ONE_ROW, [], OVERFLOW_CHIP_RESERVE)).toEqual([
+			{ from: 0, rows: 1, shown: 0 },
+			{ from: 148, rows: 1, shown: 1 },
+			{ from: 250, rows: 1, shown: 2 },
+		])
+	})
+
+	it('gives each width the cut that the fit gives it', () => {
+		const widths = [64.78125, 137.90625, 99.1875, 128.4375, 53.46875]
+
+		const rowsAt = (width: number) => (width >= 383.5 ? 2 : 1)
+
+		const ranges = legendRanges(widths, widths.length, rowsAt, [383.5], OVERFLOW_CHIP_RESERVE)
+
+		for (let width = 0.25; width <= 600; width += 0.25) {
+			const range = ranges.findLast((candidate) => candidate.from <= width)
+
+			const rows = rowsAt(width)
+
+			expect(range, `${width} px`).toEqual(
+				expect.objectContaining({
+					rows,
+					shown: visibleLegendCount(
+						packLegendRow(widths, width),
+						rows,
+						width,
+						OVERFLOW_CHIP_RESERVE,
+					),
+				}),
+			)
+		}
+	})
+
+	it('changes only the rows when the widths are not known', () => {
+		expect(legendRanges(null, 4, (width) => (width >= 383.5 ? 2 : 1), [383.5], 48)).toEqual([
+			{ from: 0, rows: 1, shown: 4 },
+			{ from: 383.5, rows: 2, shown: 4 },
+		])
 	})
 })

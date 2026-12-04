@@ -2,11 +2,7 @@ import { createRef, useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Sidebar, SidebarItem } from '../../components/sidebar'
 import { Tab, TabList, Tabs } from '../../components/tabs'
-import {
-	SidebarLayout,
-	SidebarLayoutBody,
-	SidebarLayoutHeader,
-} from '../../layouts/sidebar/sidebar'
+import { SidebarLayout, SidebarLayoutBody } from '../../layouts/sidebar/sidebar'
 import { SIDEBAR } from '../../providers/appearance/appearance-storage'
 import { dan } from '../../recipes/kiso/dan'
 import { adaptive, BREAKPOINT_WIDTHS } from '../../utilities/responsive'
@@ -86,11 +82,33 @@ describe('SidebarLayout', () => {
 		expect(screen.getByText('navbar content')).toBeInTheDocument()
 	})
 
+	it('renders the header first in the main landmark, with the actions beside it', () => {
+		renderUI(
+			<SidebarLayout
+				sidebar={<div>sidebar</div>}
+				actions={<button type="button">Save</button>}
+				header={<h1>Title</h1>}
+			>
+				<SidebarLayoutBody>content</SidebarLayoutBody>
+			</SidebarLayout>,
+		)
+
+		const header = getSlot(screen.getByRole('main'), 'header')
+
+		expect(header.parentElement?.firstElementChild).toBe(header)
+
+		expect(header).toHaveTextContent('Title')
+
+		expect(header).toContainElement(screen.getAllByRole('button', { name: 'Save' }).at(-1) ?? null)
+	})
+
 	it('renders desktop header actions when actions are provided', () => {
 		renderUI(
-			<SidebarLayout sidebar={<div>sidebar</div>} actions={<button type="button">Save</button>}>
-				<SidebarLayoutHeader>Title</SidebarLayoutHeader>
-			</SidebarLayout>,
+			<SidebarLayout
+				sidebar={<div>sidebar</div>}
+				actions={<button type="button">Save</button>}
+				header="Title"
+			/>,
 		)
 
 		expect(screen.getAllByRole('button', { name: 'Save' }).length).toBeGreaterThan(0)
@@ -399,10 +417,7 @@ describe('SidebarLayoutBody', () => {
 describe('SidebarLayout skip link', () => {
 	const page = (body = <SidebarLayoutBody>content</SidebarLayoutBody>) =>
 		renderUI(
-			<SidebarLayout sidebar={<a href="/home">Home</a>} navbar="Navbar">
-				<SidebarLayoutHeader>
-					<h1>Title</h1>
-				</SidebarLayoutHeader>
+			<SidebarLayout sidebar={<a href="/home">Home</a>} navbar="Navbar" header={<h1>Title</h1>}>
 				{body}
 			</SidebarLayout>,
 		)

@@ -380,6 +380,20 @@ export const [ChartFullscreenContext, useChartFullscreen] = createContext<boolea
 export const [ChartTierContext, useChartTier] = createContext<ChartTier>('ChartTier')
 
 /**
+ * The width of the chart, in px, from which a stacked legend takes two rows,
+ * while the frame has no width (`ChartFrameBox.legendWidth`). The legend
+ * gives its rows and its cut at each width of the chart from it, until its
+ * first fit. It is `undefined` once the frame has a width, and outside a
+ * frame.
+ *
+ * @internal
+ */
+export const [ChartLegendWidthContext, useChartLegendWidth] = createContext<number | undefined>(
+	'ChartLegendWidth',
+	{ default: undefined },
+)
+
+/**
  * The chart menu, which {@link ChartContextMenu} publishes: its `entries`,
  * whether {@link ChartMenuButton} shows (`button`), whether its menu caps
  * its height as the right-click menu does (`capped`), and the name of the chart
