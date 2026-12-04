@@ -7,14 +7,20 @@
 import type { Vec } from './chart-orientation'
 
 /**
- * Rounds a frame ordinate to two decimals. Each two-decimal writer of the
+ * Rounds a frame ordinate to three decimals. Each writer of a coordinate in the
  * chart and the map reads this one rule, so no two writers can settle on
  * different precision.
+ *
+ * The prepaint writes its px in CSS through this rule, so a measured edge and
+ * the prepaint edge round alike. Chromium shades a curved edge in rows of a
+ * quarter pixel. A measured edge that rounds more coarsely can go across a row
+ * boundary that the prepaint edge does not, and change the shade of a row of
+ * pixels.
  *
  * @internal
  */
 export function round(value: number): number {
-	return Math.round(value * 100) / 100
+	return Math.round(value * 1000) / 1000
 }
 
 /**
@@ -23,7 +29,7 @@ export function round(value: number): number {
  * to seventeen digits.
  * At ten thousand points those digits are the path string: hundreds of
  * kilobytes the geometry builds, React commits, and the browser reparses and
- * rasterizes. Two decimals sit well under one device pixel at any real chart
+ * rasterizes. Three decimals sit well under one device pixel at any real chart
  * size, so the rounding never shows. The string it produces is a fraction of
  * the size. An integer coordinate round-trips to its own digits
  * (`12` → `'12'`), so a whole-number fixture reads unchanged.

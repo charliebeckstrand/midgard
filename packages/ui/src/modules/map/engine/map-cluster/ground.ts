@@ -277,7 +277,7 @@ function cutGround(
 /**
  * A ring as an SVG `points` attribute.
  *
- * Rounded to a hundredth of a frame unit, through the `round` the `d` builders take. The ring is
+ * Rounded to a thousandth of a frame unit, through the `round` the `d` builders take. The ring is
  * regenerated on every zoom notch and every refit. Full float expansion puts seventeen significant
  * figures per ordinate into the DOM, for a boundary no one can see to that precision.
  *

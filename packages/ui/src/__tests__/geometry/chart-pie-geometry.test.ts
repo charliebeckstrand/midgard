@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { coord } from '../../modules/chart/engine/chart-coords'
 import {
 	CALLOUT_CHAR_WIDTH,
 	CALLOUT_GAP,
@@ -92,7 +93,7 @@ describe('pieSlices', () => {
 
 		for (const d of paths) {
 			for (const number of d.match(/-?\d+(\.\d+)?/g) ?? []) {
-				expect(number.split('.')[1]?.length ?? 0).toBeLessThanOrEqual(2)
+				expect(number).toBe(coord(Number(number)))
 			}
 		}
 	})
