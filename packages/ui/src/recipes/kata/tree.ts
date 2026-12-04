@@ -64,10 +64,11 @@ const chevron = [nest.mark, flex.row, 'justify-center', ...turn]
 
 /**
  * The `affix` of the prefix of a leaf. A leaf does not use its chevron column,
- * so the prefix goes there. The column is at least the width of the mark, so a
- * prefix wider than the mark moves the icon and does not cover it.
+ * so the prefix goes there. The column is at least the width of the mark
+ * (`narabi.nest.lead`), so a prefix wider than the mark moves the icon and
+ * does not cover it.
  */
-const lead = [flex.row, 'flex-none', 'min-w-(--nest-mark)', 'justify-center']
+const lead = [nest.lead, flex.row, 'justify-center']
 
 export const k = defineKata(
 	{
@@ -131,7 +132,11 @@ export const k = defineKata(
 					mark,
 				},
 			},
-			/** Prefix/suffix slot wrappers flanking the label. The slots hold no control. */
+			/**
+			 * The prefix and suffix wrappers. The prefix is before the icon, and the
+			 * suffix is after the label. The prefix of a leaf is in the chevron column
+			 * (`lead`). The wrappers hold no control.
+			 */
 			affix: {
 				base: [flex.row, 'flex-none'],
 				slots: {

@@ -14,6 +14,11 @@
 export const nest = {
 	/** The mark column: a chevron, or the spacer in place of a chevron on a row that does not open. */
 	mark: 'w-(--nest-mark) flex-none',
+	/**
+	 * A column in place of the mark that holds other content. It is at least the
+	 * width of the mark, and wider content makes it wider.
+	 */
+	lead: 'min-w-(--nest-mark) flex-none',
 	/** The gap after the mark. */
 	gap: 'gap-(--nest-gap)',
 	/** The start padding of a nested group: one level. */
