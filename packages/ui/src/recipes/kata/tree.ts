@@ -2,9 +2,10 @@
  * Tree kata: the unit of the `<Tree>` treeview. The `item.content` row, its
  * `chevron`, and the check `mark` take the step of the nearest density scope.
  * The other slots are the `base` container, the `item.mark` of the current
- * row, the `check` box, `affix`, `label`, and `group`. The `indent` axis of `group` pads each nested group, and
- * `motion` is the collapse transition. `skeleton` is the form of the
- * `TreeSkeleton` rows.
+ * row, the `check` box, `affix`, `label`, and `group`. The `indent` axis of
+ * `group` pads each nested group. `motion` is the collapse transition, and
+ * `still` makes the same move at once for a tree with `animate` off.
+ * `skeleton` is the form of the `TreeSkeleton` rows.
  */
 import { defineScale } from '../../core/density'
 import { defineKata, mode } from '../../core/recipe'
@@ -16,7 +17,7 @@ const { text } = iro
 const { rounded } = kasane
 const { flex, nest, touch } = narabi
 const { focus } = sen
-const { collapse } = ugoki
+const { collapse, instant } = ugoki
 
 /**
  * The box of a row: its layout, padding, and gap. The skeleton rows take it
@@ -177,7 +178,11 @@ export const k = defineKata(
 		},
 		defaults: { current: false, indent: false, interactive: false },
 	},
-	{ motion: collapse.fade, skeleton: { ...kokkaku.tree, row } },
+	{
+		motion: collapse.fade,
+		still: { ...collapse.fade, transition: instant },
+		skeleton: { ...kokkaku.tree, row },
+	},
 )
 
 /** The size scale of {@link Tree}: the steps of its icon, row, chevron, and gap. */

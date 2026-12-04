@@ -125,7 +125,7 @@ export function TreeItemChildren({ id, open, disabled, label, children }: TreeIt
 		className: k({ indent }).group,
 	}
 
-	const group = (motionProps?: MountPresenceMotion) => (
+	const group = (motionProps: MountPresenceMotion) => (
 		<TreeContext value={childContextValue}>
 			<m.div ref={seatStopOnRemove} {...groupProps} {...motionProps}>
 				{stampTreePositions(children)}
@@ -133,12 +133,12 @@ export function TreeItemChildren({ id, open, disabled, label, children }: TreeIt
 		</TreeContext>
 	)
 
-	// With `animate` off, the group takes no motion and its hold does not wait
-	// for one. It keeps the elements of `MountPresence`, so a change of
-	// `animate` keeps the group and the state of its items.
+	// With `animate` off, the group goes to each target at once and its hold
+	// does not wait. The group keeps its motion props, so a change of `animate`
+	// keeps the group and the state of its items, and a move in progress lands.
 	return (
-		<MountPresence open={open} hold={hold} preset={k.motion} name="tree-group">
-			{(motion) => group(animate ? motion : undefined)}
+		<MountPresence open={open} hold={hold} preset={animate ? k.motion : k.still} name="tree-group">
+			{group}
 		</MountPresence>
 	)
 }

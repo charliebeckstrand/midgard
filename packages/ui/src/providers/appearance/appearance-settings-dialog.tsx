@@ -13,8 +13,8 @@ import { UIProvider } from '../ui'
 import { appearanceMessages } from './appearance-messages'
 import type { AppearanceSettingsTab } from './appearance-settings'
 import { ChoiceListbox } from './choice-listbox'
-import { useAppearance } from './context'
-import { markMotionModes, motionModes, surfaceModes, themeModes } from './modes'
+import { useAppearance, useMarkMotionLimit } from './context'
+import { holdMarkMotion, markMotionModes, motionModes, surfaceModes, themeModes } from './modes'
 
 /** Props for {@link AppearanceSettingsDialog}. @internal */
 type AppearanceSettingsDialogProps = {
@@ -69,6 +69,10 @@ export function AppearanceSettingsDialog({
 		setMarkMotion,
 	} = useAppearance()
 
+	// The app can limit the Mark motion, so the picker offers only the choices
+	// that have an effect, and shows the mode that the marks use.
+	const markLimit = useMarkMotionLimit()
+
 	const intl = useIntl()
 
 	// The options of a picker, with the label of each choice in the language of the reader.
@@ -121,8 +125,10 @@ export function AppearanceSettingsDialog({
 					<Field>
 						<Label>{intl.formatMessage(appearanceMessages.markMotion)}</Label>
 						<ChoiceListbox
-							options={choices(markMotionModes)}
-							value={markMotion}
+							options={choices(
+								markMotionModes.filter(({ value }) => holdMarkMotion(value, markLimit) === value),
+							)}
+							value={holdMarkMotion(markMotion, markLimit)}
 							onValueChange={setMarkMotion}
 						/>
 					</Field>

@@ -24,7 +24,7 @@ import {
 } from './appearance-storage'
 import { AppearanceContext } from './context'
 import { preloadFont } from './font-preload'
-import type { MarkMotionMode } from './modes'
+import { holdMarkMotion, type MarkMotionMode } from './modes'
 
 /**
  * The settings of the app for each `Mark`, the mark of the active item of a
@@ -66,17 +66,10 @@ const REDUCED_MOTION: ReadableStore<boolean> = {
 	subscribe: subscribeChoices,
 }
 
-/** The rank of each Mark motion mode: a higher rank is less motion. */
-const MARK_MOTION_RANK: Record<MarkMotionMode, number> = { default: 0, reduced: 1, none: 2 }
-
 /** The store of the Mark motion choice of the reader, held to `limit`, the most motion of the app. */
 function createMarkMotionStore(limit: MarkMotionMode): ReadableStore<MarkMotionMode> {
 	return {
-		get: () => {
-			const choice = readChoice(MARK_MOTION)
-
-			return MARK_MOTION_RANK[choice] < MARK_MOTION_RANK[limit] ? limit : choice
-		},
+		get: () => holdMarkMotion(readChoice(MARK_MOTION), limit),
 		subscribe: subscribeChoices,
 	}
 }
@@ -161,6 +154,8 @@ export function AppearanceProvider({ children, font = true, mark }: AppearancePr
 
 	const markMotion = useMemo(() => createMarkMotionStore(markLimit), [markLimit])
 
+	const scope = useMemo(() => ({ markLimit }), [markLimit])
+
 	// A choice that is only in `localStorage` gets its cookie back, so the
 	// server can write its root mark on the next load.
 	useEffect(() => {
@@ -231,7 +226,7 @@ export function AppearanceProvider({ children, font = true, mark }: AppearancePr
 	if (font) preloadFont()
 
 	return (
-		<AppearanceContext value>
+		<AppearanceContext value={scope}>
 			<ReducedMotionContext value={REDUCED_MOTION}>
 				<GlassSurfacesContext value={GLASS_SURFACES}>
 					<MarkMotionContext value={markMotion}>{children}</MarkMotionContext>

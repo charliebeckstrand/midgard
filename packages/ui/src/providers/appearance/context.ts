@@ -23,17 +23,34 @@ export type AppearanceContextValue = {
 	setMarkMotion: (markMotion: MarkMotionMode) => void
 }
 
-const appearance = createContext<true>('Appearance', {
+/** The scope of an `<AppearanceProvider>`: the limits that the app sets on the choices. */
+type AppearanceScope = {
+	/** The most Mark motion of the app, from the `mark` prop. */
+	markLimit: MarkMotionMode
+}
+
+const appearance = createContext<AppearanceScope>('Appearance', {
 	error: 'useAppearance must be used within <AppearanceProvider>',
 })
 
 /**
- * Whether an `<AppearanceProvider>` encloses the reader. The choices are in a
- * store, not in the context, so {@link useAppearance} reads each one itself.
+ * The scope of the `<AppearanceProvider>` that encloses the reader. The choices
+ * are in a store, not in the context, so {@link useAppearance} reads each one
+ * itself.
  */
 export const AppearanceContext = appearance[0]
 
 const useAppearanceScope = appearance[1]
+
+/**
+ * Reads the most Mark motion of the app. A picker uses it to offer only the
+ * choices that have an effect. Throws outside an `<AppearanceProvider>`.
+ *
+ * @internal
+ */
+export function useMarkMotionLimit(): MarkMotionMode {
+	return useAppearanceScope().markLimit
+}
 
 /**
  * Reads the persisted theme, density, motion, sidebar, surfaces, and Mark motion, with their

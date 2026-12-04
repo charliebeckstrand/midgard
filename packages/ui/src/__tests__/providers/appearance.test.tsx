@@ -495,6 +495,30 @@ describe('AppearanceSettings', () => {
 		expect(localStorage.getItem('markMotion')).toBe('reduced')
 	})
 
+	it('offers only the Mark motion that the app allows', async () => {
+		const user = setupUser()
+
+		const dialog = await openSettings(
+			<AppearanceProvider mark={{ animate: 'reduced' }}>
+				<AppearanceSettings />
+			</AppearanceProvider>,
+			user,
+		)
+
+		await user.click(within(dialog).getByRole('tab', { name: 'Mark' }))
+
+		const picker = await within(dialog).findByRole('combobox', { name: 'Animate' })
+
+		expect(picker).toHaveTextContent('Reduced')
+
+		await user.click(picker)
+
+		expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+			'Reduced',
+			'None',
+		])
+	})
+
 	it('switches the "UI" tab of the pickers and each tab of the app', async () => {
 		const user = setupUser()
 

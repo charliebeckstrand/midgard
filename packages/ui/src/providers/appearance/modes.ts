@@ -143,3 +143,18 @@ export const markMotionModes: { message: MessageDescriptor; value: MarkMotionMod
 	{ message: modeMessages.markReduced, value: 'reduced' },
 	{ message: modeMessages.markNone, value: 'none' },
 ]
+
+/** The Mark motion modes from the most motion to the least. */
+const MARK_MOTION_ORDER: readonly MarkMotionMode[] = ['default', 'reduced', 'none']
+
+/**
+ * The Mark motion of `choice` held to `limit`: the mode with less motion of the two.
+ *
+ * @param choice - The choice of the reader.
+ * @param limit - The most motion of the app.
+ *
+ * @internal
+ */
+export function holdMarkMotion(choice: MarkMotionMode, limit: MarkMotionMode): MarkMotionMode {
+	return MARK_MOTION_ORDER.indexOf(choice) < MARK_MOTION_ORDER.indexOf(limit) ? limit : choice
+}

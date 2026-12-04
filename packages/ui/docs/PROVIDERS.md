@@ -29,10 +29,10 @@ The integration point that an app mounts once in its client providers.
 
 | Export | Summary |
 |---|---|
-| `AppearanceProvider` | App-root owner of the theme, density, motion, sidebar, surfaces, and Mark motion preferences, which it writes as classes on the root element. It also preloads the latin face of the ui font. |
+| `AppearanceProvider` | App-root owner of the theme, density, motion, sidebar, surfaces, and Mark motion preferences. It writes each preference except the Mark motion as classes on the root element. Each Mark reads the Mark motion when it moves. It also preloads the latin face of the ui font. |
 | `AppearanceProviderProps` *(type)* | Props for `AppearanceProvider`: `children`, `font`, and `mark`, the settings of the app for each `Mark`. |
 | `AppearanceMarkOptions` *(type)* | The `mark` of `AppearanceProvider`: `animate`, the most motion that a `Mark` of the app takes. |
-| `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, and motion pickers, plus optional fields and tabs of the app. A Mark tab holds the Mark motion picker. |
+| `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, and motion pickers, plus optional fields and tabs of the app. A Mark tab holds the Mark motion picker, which offers only the modes that the app allows. |
 | `AppearanceLanguageField` | The Language picker of `AppearanceSettings`, for the `locales` of the nearest `LocaleProvider`. Give it as a child of `AppearanceSettings`. |
 | `AppearanceSidebarField` | The Sidebar picker of `AppearanceSettings`, for a `SidebarLayout`. Give it as a child of `AppearanceSettings`. |
 | `AppearanceSettingsProps` *(type)* | Props for `AppearanceSettings`: the fill style of the button, more fields for the dialog, tabs of fields, and the switch of the tabs. |

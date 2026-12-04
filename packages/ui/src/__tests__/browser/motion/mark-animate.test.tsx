@@ -353,6 +353,42 @@ describe('Mark with animate off (real Motion)', () => {
 
 		expect(heights.filter((height) => height > 0 && height !== final)).toEqual([])
 	})
+
+	it('shows a held branch that closed with animate on and opens with animate off', async () => {
+		const files = (animate: boolean) => (
+			<Tree aria-label="Files" mount="lazy" animate={animate}>
+				<TreeItem label="src">
+					<TreeItem label="a.ts" />
+				</TreeItem>
+			</Tree>
+		)
+
+		const { rerender } = renderUI(files(true))
+
+		const branch = screen.getByRole('treeitem', { name: 'src' })
+
+		await userEvent.click(branch)
+
+		await expect
+			.poll(() => screen.getByRole('treeitem', { name: 'a.ts' }).getBoundingClientRect().height)
+			.toBeGreaterThan(0)
+
+		await userEvent.click(branch)
+
+		await expect.poll(() => screen.queryByRole('treeitem', { name: 'a.ts' })).toBeNull()
+
+		rerender(files(false))
+
+		await userEvent.click(branch)
+
+		await nextPaint()
+
+		const group = document.querySelector<HTMLElement>('[data-slot="tree-group"]')
+
+		expect(group?.getBoundingClientRect().height).toBeGreaterThan(0)
+
+		expect(group && getComputedStyle(group).opacity).toBe('1')
+	})
 })
 
 /** The element that holds the mark of `label`: the nearest ancestor with a mark. */
