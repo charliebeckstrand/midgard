@@ -521,7 +521,8 @@ export function usePanelResize({
 
 		const at = getCoordinate(event)
 
-		if (still(grab, at)) restore(grab)
+		// A press that left the slop is a drag, also when it ends back inside it.
+		if (!grab.moved && still(grab, at)) restore(grab)
 		else commit(draw(grab, at), grab)
 	}
 

@@ -2,6 +2,7 @@ import { useComposedRefs } from 'motion/react'
 import {
 	type FocusEvent,
 	Fragment,
+	type PointerEvent,
 	type ReactNode,
 	useEffect,
 	useLayoutEffect,
@@ -20,6 +21,7 @@ import { useIsRtl } from '../../../hooks/use-is-rtl.ts'
 import { type PanelResize, usePanelResize } from '../../../hooks/use-panel-resize.ts'
 import { useStableEvent } from '../../../hooks/use-stable-event.ts'
 import { BreakpointFrame } from '../../../primitives/breakpoint/breakpoint-frame.tsx'
+import { focusFromInput } from '../../../primitives/focus/focus-from-input.ts'
 import { Splitter } from '../../../primitives/splitter/splitter.tsx'
 import { type TouchTap, useTouchTap } from '../../../primitives/touch/use-touch-tap.ts'
 import { sen } from '../../../recipes/kiso/index.ts'
@@ -260,10 +262,8 @@ function useFrameSize(target: HTMLElement | null, active: boolean): Size | null 
 }
 
 /** The pointer handlers of a resize splitter, from {@link useSplitterPointer}. */
-type SplitterPointer = Pick<
-	TouchTap,
-	'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'
-> & {
+type SplitterPointer = Pick<TouchTap, 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'> & {
+	onPointerDown: (event: PointerEvent<HTMLElement>) => void
 	onDoubleClick: () => void
 	'data-dragging': '' | undefined
 }
@@ -280,8 +280,9 @@ type SplitterPointer = Pick<
  * The second tap lifts while its drag is in flight. The reset ends that drag,
  * so its release sets no size after the reset.
  *
- * The splitter does not cancel the click of a touch, because the click of a
- * tap gives the splitter the focus.
+ * The press gives the splitter the focus, so the arrow keys resize the frame
+ * after a drag. A touch drag makes no click, so the focus of the browser
+ * comes only after a tap. The focus of a press shows no focus ring.
  */
 function useSplitterPointer(resize: PanelResize): SplitterPointer {
 	const tap = useTouchTap((_clientX, _clientY, count) => {
@@ -291,6 +292,8 @@ function useSplitterPointer(resize: PanelResize): SplitterPointer {
 	return {
 		onPointerDown: (event) => {
 			tap.onPointerDown(event)
+
+			focusFromInput(event.currentTarget, { preventScroll: true })
 
 			resize.handleProps.onPointerDown(event)
 		},

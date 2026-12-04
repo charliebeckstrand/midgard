@@ -143,6 +143,21 @@ describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
 		expect(getComputedStyle(splitter, '::before').touchAction).toBe('none')
 	})
 
+	it('focuses the width splitter on a touch drag, so the arrow keys resize the frame after it', async () => {
+		const container = renderFrame(false)
+
+		await nextPaint()
+
+		const splitter = getSlot(container, 'example-resize')
+
+		// A touch drag makes no click, so the focus comes from the press.
+		await touch(splitter, -50)
+
+		expect(document.activeElement).toBe(splitter)
+
+		expect(splitter.matches(':focus-visible')).toBe(false)
+	})
+
 	it('puts the frame back at its default width on a double tap of the grip', async () => {
 		const container = renderFrame(false)
 

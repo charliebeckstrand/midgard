@@ -260,6 +260,28 @@ describe('usePanelResize', () => {
 			expect(result.current.size).toBeNull()
 		})
 
+		it('commits a drag that ends back inside the tap threshold', () => {
+			const { result } = renderAttached()
+
+			// The press is a touch at 400 px. The drag leaves the threshold, so the
+			// press is not a tap when it comes back.
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointermove', 340, 100))
+			})
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointermove', 394, 100))
+			})
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 394, 100))
+			})
+
+			expect(result.current.size).not.toBeNull()
+		})
+
 		it('keeps the variant size after a click', () => {
 			const { result } = renderAttached()
 
