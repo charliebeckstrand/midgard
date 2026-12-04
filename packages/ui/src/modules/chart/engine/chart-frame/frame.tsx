@@ -1013,7 +1013,7 @@ export function ChartFrame({
 			    the width is measured and across animation replays. It takes a fixed
 			    pixel height instead, or (under `fill`) fills the height its region
 			    already holds. The tooltip sits outside so its clip never touches it. */}
-			<ChartPlotBox reserve={reserve} height={height} fill={fill}>
+			<ChartPlotBox reserve={reserve} height={height} fill={fill} whole>
 				{svg}
 
 				<PlotLayer width={width} height={height} layer={layer} />
