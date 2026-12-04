@@ -126,7 +126,7 @@ None changes the layout.
 | T13 | Progress (`components/progress`) | Motion springs drive the bar and the gauge. | A CSS width or dash offset with a CSS transition (`linear()` spring) under the motion marks. | M | Spike: spring parity. |
 | T14 | PivotTable (`components/pivot-table`) | Client only for the intl and the locale. The model is pure. | Compute the model on the server. Format the default cells through a small client leaf, or with server formats. | M | |
 | T15 | Glass cascade (`primitives/glass`) | Glass crosses through context. | A `data-*` attribute on the scope and ancestor selectors, per REFERENCE §2. | M | |
-| T16 | StackedLayout body (`layouts/stacked`) | Client for a landmark and the tab stop of the scroll region. | A `tabindex` in the markup, or the native focusable scroller. | S | |
+| T16 | Layouts (`layouts/`) | `StackedLayoutBody`, `DashboardLayout`, and `SidebarLayout` are client components. Their own markup and their slots do not need the client, and their slots read layout flags through context. | Each layout is a static frame: no file of `layouts/` has `'use client'`. One client scope per layout holds the state that its descendants read, and takes server children. Each behavior that needs the client is a shared part of `primitives/layout`: the scroll box, the offcanvas panel and its drawer, and the skip link. A layout flag reaches a slot as a `data-*` attribute on the root and a selector of the kata. The gate then walks the whole folder, as it walks `structure`. | L | Three pull requests: the scroll box and `StackedLayoutBody`; the offcanvas part and `DashboardLayout`; `SidebarLayout`, after the first step of the active indicator rework. With F4 and D7. |
 
 ## Phase 4: modules and the docs app
 
