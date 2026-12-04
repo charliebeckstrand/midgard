@@ -1064,6 +1064,44 @@ describe('KanbanCardSkeleton', () => {
 
 		expect([...body.children].map((child) => child.tagName)).toEqual(['LI', 'LI'])
 	})
+
+	// A skeleton is an `aria-hidden` item. Thus a body that holds only
+	// skeletons hides its list, and AT finds no empty list.
+	it('hides a body that holds only skeletons from the accessibility tree', () => {
+		renderUI(
+			<Kanban
+				columns={[{ id: 'todo', title: 'Todo', items: [] }]}
+				getKey={(item: Item) => item.id}
+				aria-label="Board"
+			>
+				<KanbanColumn value="todo" aria-label="Todo">
+					<KanbanColumnBody>
+						<KanbanCardSkeleton />
+						<KanbanCardSkeleton />
+					</KanbanColumnBody>
+				</KanbanColumn>
+			</Kanban>,
+		)
+
+		expect(screen.queryAllByRole('list')).toHaveLength(0)
+	})
+
+	it('keeps the list of a body with cards and skeletons, and counts only the cards', () => {
+		renderUI(
+			<Kanban columns={columns} getKey={(item: Item) => item.id} aria-label="Board">
+				<KanbanColumn value="todo" aria-label="Todo">
+					<KanbanColumnBody>
+						<KanbanCard value="1">One</KanbanCard>
+						<KanbanCardSkeleton />
+					</KanbanColumnBody>
+				</KanbanColumn>
+			</Kanban>,
+		)
+
+		const list = screen.getByRole('list')
+
+		expect(within(list).getAllByRole('listitem')).toHaveLength(1)
+	})
 })
 
 describe('KanbanCardMenu', () => {
