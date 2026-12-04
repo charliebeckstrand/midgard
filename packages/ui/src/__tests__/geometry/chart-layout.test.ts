@@ -54,6 +54,8 @@ type LayoutCase = CartesianLayoutInput & {
 	axes: boolean
 	tickTarget: number
 	bandAxis?: ChartBandAxisMode
+	/** The plot height that the policy reads: `frameHeight` unless a parent grows the frame past it. */
+	policyHeight?: number
 }
 
 /** Splits a case into the input and the frame that a layout reads. */
@@ -63,9 +65,18 @@ function layoutArgs({
 	axes,
 	tickTarget,
 	bandAxis = 'thinned',
+	policyHeight = frameHeight,
 	...input
 }: LayoutCase): [CartesianLayoutInput, LayoutFrame] {
-	return [input, { width: frameWidth, height: frameHeight, axes, policy: { tickTarget, bandAxis } }]
+	return [
+		input,
+		{
+			width: frameWidth,
+			height: frameHeight,
+			axes,
+			policy: { tickTarget, bandAxis, height: policyHeight },
+		},
+	]
 }
 
 const vertical = (layoutCase: LayoutCase) => verticalLayout(...layoutArgs(layoutCase))
@@ -187,6 +198,37 @@ describe('verticalLayout tick step across widths', () => {
 		}
 
 		expect(new Set(steps)).toEqual(new Set([20, 50]))
+	})
+})
+
+describe('verticalLayout ticks in a grown frame', () => {
+	it('keeps the ticks of the height of the policy', () => {
+		// A 3:1 line chart, 365 px wide, that `flex-1` grows from 121.67 px to
+		// 132 px. The server draws the ticks of the ratio box, so the measured
+		// drawing must keep them.
+		const revenue = (frameHeight: number) =>
+			vertical({
+				...input(frameHeight),
+				frameWidth: 365,
+				tickTarget: 2,
+				bandAxis: 'off',
+				policyHeight: 365 / 3,
+				value: { domainValues: [4877, 4685, 4263, 4761, 4661, 4906], format: String },
+			}).valueScale?.ticks
+
+		const ticks = revenue(365 / 3)
+
+		for (let frameHeight = 122; frameHeight <= 240; frameHeight++) {
+			expect(revenue(frameHeight)).toEqual(ticks)
+		}
+	})
+
+	it('reads the frame where it is shorter than the height of the policy', () => {
+		const layout = vertical({ ...input(140), tickTarget: 2, policyHeight: 400 })
+
+		expect(layout.valueScale?.ticks).toEqual(
+			vertical({ ...input(140), tickTarget: 2 }).valueScale?.ticks,
+		)
 	})
 })
 

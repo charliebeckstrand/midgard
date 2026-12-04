@@ -35,7 +35,7 @@ import type { ChartLegendItem } from '../engine/chart-legend/legend'
 import { legendVisible, type ResolvedLegend } from '../engine/chart-legend/schema'
 import type { PlotRect } from '../engine/chart-orientation'
 import { tickGap, valueScale } from '../engine/chart-scale'
-import { type ChartPolicy, valueTickTarget } from '../engine/chart-tier'
+import { type ChartPolicy, tickHeight, valueTickTarget } from '../engine/chart-tier'
 import type { ScatterChartSeries } from '../engine/types'
 
 /** One series resolved to everything the frame parts read. @internal */
@@ -262,8 +262,12 @@ export function scatterScales(args: {
 	axes: boolean
 	/** Spark draws bare marks, so the gutter is reclaimed and the domain fits tight. */
 	spark: boolean
-	/** The tick target of the tier. The x axis aims for it, and the y axis aims for the gap on its length ({@link valueTickTarget}). */
-	tickTarget: number
+	/**
+	 * The policy of the frame. The x axis aims for its `tickTarget`. The y axis
+	 * aims for the gap on its length ({@link valueTickTarget}), in a frame no
+	 * taller than the `height` of the policy ({@link tickHeight}).
+	 */
+	policy: Pick<ChartPolicy, 'tickTarget' | 'height'>
 	pins: ScatterPins
 	/** The y tick labels' format: compact in a narrow frame, unless the caller sets one. */
 	format: (value: number) => string
@@ -282,7 +286,7 @@ export function scatterScales(args: {
 		ceiling,
 		axes,
 		spark,
-		tickTarget,
+		policy,
 		pins,
 		format,
 		formatX,
@@ -309,7 +313,7 @@ export function scatterScales(args: {
 	// reservations: the ceiling tick's top pad and the x-axis band down the value
 	// axis, the gutter and end-label inset across. Each frame edge with no axis
 	// band past it still keeps the reach, so a large bubble never clips there.
-	const scaleTicks = spark ? 0 : tickTarget
+	const scaleTicks = spark ? 0 : policy.tickTarget
 
 	const reach = discReach(visible, ceiling)
 
@@ -334,10 +338,17 @@ export function scatterScales(args: {
 		max: pins.max,
 	}
 
+	// A frame taller than the height of its policy gives its excess to the plot
+	// and not to the ticks.
+	const tickRange: [number, number] = [
+		yFloor - (frameHeight - tickHeight(frameHeight, policy)),
+		yCeiling,
+	]
+
 	const yScale = valueScale(spacing.y, {
 		...yOptions,
-		tickTarget: valueTickTarget(yFloor - yCeiling, scaleTicks, (target) =>
-			tickGap(valueScale(spacing.y, { ...yOptions, tickTarget: target })),
+		tickTarget: valueTickTarget(tickRange[0] - tickRange[1], scaleTicks, (target) =>
+			tickGap(valueScale(spacing.y, { ...yOptions, range: tickRange, tickTarget: target })),
 		),
 	})
 
@@ -455,7 +466,7 @@ export function scatterDrawing(
 		ceiling,
 		axes: draw,
 		spark,
-		tickTarget: policy.tickTarget,
+		policy,
 		pins: { min: axes.y?.min, max: axes.y?.max, xMin: axes.x?.min, xMax: axes.x?.max },
 		format: tickFormat,
 		formatX: tickFormatX,
