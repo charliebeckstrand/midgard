@@ -53,7 +53,8 @@ export type TreeProps = AccessibleName &
 		/**
 		 * Whether the tree moves: the mark of the current row travels to the
 		 * next current row, and a branch opens and closes with a height
-		 * transition. Set `false` to paint each change at once. Under reduced
+		 * transition and a turn of its chevron. Set `false` to paint each change
+		 * at once. Under reduced
 		 * motion, the tree never moves.
 		 *
 		 * @defaultValue true

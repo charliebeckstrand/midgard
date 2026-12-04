@@ -58,9 +58,10 @@ const mark = ['stroke-white', 'forced-colors:stroke-[HighlightText]', dan.size.c
 
 /**
  * The chevron column. Its width is the mark of `narabi.nest`, the icon size of
- * the step. The column carries `data-open` and turns (`hannou.turn`).
+ * the step. The column carries `data-open` and turns (`hannou.turn`). In a tree
+ * with `animate` off, it carries `data-still` and turns at once.
  */
-const chevron = [nest.mark, flex.row, 'justify-center', ...turn]
+const chevron = [nest.mark, flex.row, 'justify-center', ...turn, 'data-still:transition-none']
 
 /**
  * The `affix` of the prefix of a leaf. A leaf does not use its chevron column,

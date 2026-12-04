@@ -43,6 +43,15 @@ export type MarkHandoff = {
  */
 export type MarkScopeState = { handoffs: MarkHandoff[] }
 
+/**
+ * How a mark moves to the next active item: `'default'` travels with a
+ * stretch, `'reduced'` glides with no stretch, and `'none'` paints the mark at
+ * its item with no travel.
+ *
+ * @internal
+ */
+export type MarkMotion = 'default' | 'reduced' | 'none'
+
 /** The axis of the travel: `'x'` or `'y'`, or `undefined` for the two axes. @internal */
 export type MarkAxis = 'x' | 'y' | undefined
 
@@ -171,8 +180,9 @@ function sameBox(a: Box, b: Box): boolean {
  * Starts the travel of `marker` from the mark that left its scope in the same
  * commit. Call it when the ref of the mark attaches. The mark travels only when
  * a mark of its scope left in that commit, so a move of the page, a resize, or
- * an exit never moves it. When `still` is `true`, the mark paints at its item
- * with no travel: under reduced motion, or in a scope with `animate` off.
+ * an exit never moves it. With the `'none'` motion, the mark paints at its item
+ * with no travel. With `'reduced'`, it glides with no stretch.
+ * {@link useMarkMotionReader} gives the motion.
  *
  * @returns A function that stops the travel and puts the mark at rest, or
  * `undefined` when the mark does not travel.
@@ -182,7 +192,7 @@ export function arriveMark(
 	marker: HTMLElement,
 	scope: MarkScopeState,
 	axis: MarkAxis,
-	still: boolean,
+	motion: MarkMotion,
 ): (() => void) | undefined {
 	// A mark that left the tree gives the handoff. The ref of a mark also
 	// detaches when a hidden `<Activity>` keeps the mark, or when its scope
@@ -196,7 +206,7 @@ export function arriveMark(
 
 	scope.handoffs = []
 
-	if (handoff === undefined || still) return undefined
+	if (handoff === undefined || motion === 'none') return undefined
 
 	const start = departure(handoff)
 
@@ -210,7 +220,9 @@ export function arriveMark(
 
 	if (sameBox(from, to)) return undefined
 
-	return travelMark(marker, { from, to, rest: handoff.rest, corners: handoff.corners })
+	const springs = motion === 'reduced' ? { lead: k.glide, trail: k.glide } : k.travel
+
+	return travelMark(marker, { from, to, rest: handoff.rest, corners: handoff.corners }, springs)
 }
 
 /** The ends of one travel, and the size at rest of the mark that left. */
@@ -263,7 +275,8 @@ export function paced(spring: TravelSpring, reach: number): TravelSpring {
 /**
  * Moves `marker` from `route.from` to its box at rest. The edge that faces the
  * new item moves on the `lead` spring, and the edge behind it on the `trail`
- * spring, so the mark stretches toward the new item and then fits it. The
+ * spring, so the mark stretches toward the new item and then fits it. When
+ * the two springs are the same, the mark does not stretch. The
  * stretch holds to `k.pace.stretch` times the longer of the two boxes at rest,
  * and a far travel slows its springs (`paced`). The size and the corners blend
  * on the `trail` spring.
@@ -272,7 +285,11 @@ export function paced(spring: TravelSpring, reach: number): TravelSpring {
  * layer in WebKit, and the label of its item stays above it. The corners are
  * scaled back in each frame, so they keep their radius on the screen.
  */
-function travelMark(marker: HTMLElement, { from, to, rest: leftRest, corners }: Route): () => void {
+function travelMark(
+	marker: HTMLElement,
+	{ from, to, rest: leftRest, corners }: Route,
+	springs: Record<'lead' | 'trail', TravelSpring>,
+): () => void {
 	const toCorners = measureCorners(marker, to)
 
 	const dx = direction(from.left, from.width, to.left, to.width)
@@ -365,7 +382,7 @@ function travelMark(marker: HTMLElement, { from, to, rest: leftRest, corners }: 
 
 	function run(key: keyof typeof progress): AnimationPlaybackControls {
 		return animate(0, 1, {
-			...paced(k.travel[key], reach),
+			...paced(springs[key], reach),
 			restDelta,
 			onUpdate: (value) => {
 				progress[key] = value

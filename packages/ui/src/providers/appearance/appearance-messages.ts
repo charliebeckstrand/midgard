@@ -37,6 +37,18 @@ export const appearanceMessages = defineMessages({
 		description:
 			'The label of the picker for the glass or solid fill of dialogs, sheets, and drawers.',
 	},
+	mark: {
+		id: 'ui.settings.mark',
+		defaultMessage: 'Mark',
+		description:
+			'The label of the tab of the settings dialog that holds the settings of the mark of the active item, such as the current tab.',
+	},
+	markMotion: {
+		id: 'ui.settings.mark.motion',
+		defaultMessage: 'Animate',
+		description:
+			'The label of the picker for how the mark of the active item, such as the current tab, moves to the next item.',
+	},
 	interface: {
 		id: 'ui.settings.interface',
 		defaultMessage: 'UI',

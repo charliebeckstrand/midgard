@@ -3,10 +3,9 @@
 import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, type ReactNode, useCallback, useMemo, useState } from 'react'
 import { cn } from '../../core/cn'
-import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/mark'
 import type { Orientation } from '../../types/orientation'
-import { MarkScopeContext, useMarkAnimate, useMarkScope } from './context'
+import { MarkScopeContext, useMarkMotionReader, useMarkScope } from './context'
 import { arriveMark, leaveMark, type MarkAxis, type MarkScopeState } from './mark-travel'
 
 /** Props for {@link MarkScope}: the group whose marks travel to each other. */
@@ -24,8 +23,8 @@ export type MarkScopeProps = {
 	/**
 	 * Whether the marks of the group move: a mark travels to the next active
 	 * item, and dips on a press. Set `false` to paint each mark at its item with
-	 * no motion. Under reduced motion, or under an `AppearanceProvider` with
-	 * `markMotion` off, the marks never move.
+	 * no motion. Under reduced motion, or with the Mark motion setting
+	 * `'none'` of `AppearanceProvider`, the marks never move.
 	 *
 	 * @defaultValue true
 	 */
@@ -69,9 +68,10 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * glides.
  * A move of the page, a resize, an exit, or a
  * hidden `<Activity>` that shows the mark again never moves it: the mark stays
- * on its item. Under reduced motion, in a scope with `animate` off, or under
- * an `AppearanceProvider` with `markMotion` off, it paints at its item with no
- * travel.
+ * on its item. Under reduced motion, in a scope with `animate` off, or with
+ * the Mark motion setting `'none'` of `AppearanceProvider`, it paints at its
+ * item with no travel. With the setting `'reduced'`, it glides with no
+ * stretch.
  * Decorative (`pointer-events-none`): it never takes a press.
  *
  * The mark is `absolute` and fills its item, so the item is `relative`. Give
@@ -82,15 +82,13 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
 export function Mark({ className, ref, ...props }: MarkProps) {
 	const { state, axis } = useMarkScope()
 
-	const animate = useMarkAnimate()
-
-	const reduce = usePrefersReducedMotionReader()
+	const motion = useMarkMotionReader()
 
 	const travel = useCallback(
 		(marker: HTMLSpanElement | null) => {
 			if (marker === null) return undefined
 
-			const stop = arriveMark(marker, state, axis, !animate || reduce())
+			const stop = arriveMark(marker, state, axis, motion())
 
 			return () => {
 				leaveMark(marker, state)
@@ -98,7 +96,7 @@ export function Mark({ className, ref, ...props }: MarkProps) {
 				stop?.()
 			}
 		},
-		[state, axis, animate, reduce],
+		[state, axis, motion],
 	)
 
 	const setMarker = useComposedRefs(ref, travel)

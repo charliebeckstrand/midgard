@@ -3,7 +3,6 @@
 import { createElement, isValidElement, type ReactNode, useLayoutEffect, useMemo } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import * as m from '../../primitives/motion/motion-elements'
-import { MountHold } from '../../primitives/mount'
 import { MountPresence, type MountPresenceMotion } from '../../primitives/mount/mount-presence'
 import { useMountHold } from '../../primitives/mount/use-mount'
 import { k } from '../../recipes/kata/tree'
@@ -55,6 +54,17 @@ function seatStopOnBranch(group: HTMLElement | null): void {
 		?.querySelector<HTMLElement>(ITEM_SELECTOR)
 
 	if (branch) branch.tabIndex = 0
+}
+
+/**
+ * The ref of a group. As React removes the group, its cleanup gives the Tab
+ * stop of an item in the group to the branch row. React calls the cleanup
+ * before it removes the element, so the items are still in the document. A
+ * group of a tree with `animate` off leaves in the commit that closes it, so
+ * the effect of the close finds no group.
+ */
+function seatStopOnRemove(group: HTMLDivElement | null) {
+	return () => seatStopOnBranch(group)
 }
 
 /** Hoisted: `TreeItemChildren` renders once per branch, and these never vary. */
@@ -115,29 +125,20 @@ export function TreeItemChildren({ id, open, disabled, label, children }: TreeIt
 		className: k({ indent }).group,
 	}
 
-	if (!animate) {
-		if (!hold.present) return null
-
-		return (
-			<MountHold hold={hold} name="tree-group">
-				<TreeContext value={childContextValue}>
-					<div {...groupProps}>{stampTreePositions(children)}</div>
-				</TreeContext>
-			</MountHold>
-		)
-	}
-
-	const group = (motionProps: MountPresenceMotion) => (
+	const group = (motionProps?: MountPresenceMotion) => (
 		<TreeContext value={childContextValue}>
-			<m.div {...groupProps} {...motionProps}>
+			<m.div ref={seatStopOnRemove} {...groupProps} {...motionProps}>
 				{stampTreePositions(children)}
 			</m.div>
 		</TreeContext>
 	)
 
+	// With `animate` off, the group takes no motion and its hold does not wait
+	// for one. It keeps the elements of `MountPresence`, so a change of
+	// `animate` keeps the group and the state of its items.
 	return (
 		<MountPresence open={open} hold={hold} preset={k.motion} name="tree-group">
-			{group}
+			{(motion) => group(animate ? motion : undefined)}
 		</MountPresence>
 	)
 }

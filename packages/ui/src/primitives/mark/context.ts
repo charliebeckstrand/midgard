@@ -1,8 +1,10 @@
 'use client'
 
-import { use } from 'react'
+import { use, useCallback } from 'react'
 import { createContext } from '../../core/create-context'
-import type { MarkAxis, MarkScopeState } from './mark-travel'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
+import { createFixedStore, type ReadableStore } from '../../utilities/emitter'
+import type { MarkAxis, MarkMotion, MarkScopeState } from './mark-travel'
 
 /**
  * The travel scope that a `MarkScope` opens: the state of its handoffs, the
@@ -26,22 +28,34 @@ export const [MarkScopeContext, useMarkScope] = createContext<MarkScopeValue>('M
 })
 
 /**
- * Whether the marks of the app move. The `markMotion` of `AppearanceProvider`
- * gives it, and it holds `true` outside one.
+ * The store of the Mark motion setting of the reader. `AppearanceProvider`
+ * gives it, and it holds `'default'` outside one. The context carries the
+ * store, not the value, and a mark reads the store only when it moves, so a
+ * change of the setting renders no mark.
  *
  * @internal
  */
-export const [MarkMotionContext] = createContext<boolean>('MarkMotion', { default: true })
+export const [MarkMotionContext] = createContext<ReadableStore<MarkMotion>>('MarkMotion', {
+	default: createFixedStore<MarkMotion>('default'),
+})
 
 /**
- * Whether the marks of the nearest `MarkScope` move: the `animate` of the
- * scope, and the `markMotion` of the app. Reduced motion is not part of the
- * value, because the caller reads it when the mark moves.
+ * A function that gives how the marks of the nearest `MarkScope` move now:
+ * `'none'` under reduced motion or in a scope with `animate` off, and else the
+ * Mark motion setting of the reader. Call it in a ref, an effect, or an event
+ * handler, not in the render.
  *
  * @internal
  */
-export function useMarkAnimate(): boolean {
-	const app = use(MarkMotionContext)
+export function useMarkMotionReader(): () => MarkMotion {
+	const setting = use(MarkMotionContext)
 
-	return useMarkScope().animate && app
+	const { animate } = useMarkScope()
+
+	const reduce = usePrefersReducedMotionReader()
+
+	return useCallback(
+		() => (!animate || reduce() ? 'none' : setting.get()),
+		[animate, reduce, setting],
+	)
 }

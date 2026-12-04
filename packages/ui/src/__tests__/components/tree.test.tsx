@@ -213,6 +213,57 @@ describe('Tree', () => {
 		expect(tabStops()).toEqual([item('src')])
 	})
 
+	it('gives the Tab stop to the branch when a caller closes a branch of a still tree', async () => {
+		// With `animate` off, the group leaves in the commit that closes it.
+		const files = (open: boolean) => (
+			<Tree aria-label="Files" animate={false}>
+				<TreeItem label="README" />
+				<TreeItem label="src" open={open}>
+					<TreeItem label="a.ts" />
+				</TreeItem>
+			</Tree>
+		)
+
+		const { container, rerender } = renderUI(files(true))
+
+		const tabStops = () => treeItems(container).filter((row) => row.tabIndex === 0)
+
+		act(() => screen.getByRole('treeitem', { name: 'a.ts' }).focus())
+
+		screen.getByRole('treeitem', { name: 'a.ts' }).blur()
+
+		rerender(files(false))
+
+		// Let the roving MutationObserver run.
+		await Promise.resolve()
+
+		expect(screen.queryByRole('treeitem', { name: 'a.ts' })).toBeNull()
+
+		expect(tabStops()).toEqual([screen.getByRole('treeitem', { name: 'src' })])
+	})
+
+	it('keeps the open state of a nested branch when animate changes', () => {
+		const files = (animate: boolean) => (
+			<Tree aria-label="Files" animate={animate}>
+				<TreeItem label="src" defaultOpen>
+					<TreeItem label="lib">
+						<TreeItem label="a.ts" />
+					</TreeItem>
+				</TreeItem>
+			</Tree>
+		)
+
+		const { rerender } = renderUI(files(true))
+
+		fireEvent.click(screen.getByText('lib'))
+
+		expect(screen.getByRole('treeitem', { name: 'lib' })).toBeExpanded()
+
+		rerender(files(false))
+
+		expect(screen.getByRole('treeitem', { name: 'lib' })).toBeExpanded()
+	})
+
 	// A disabled row has no tabindex, so it takes no focus. A demoted row takes `-1`.
 	it('keeps a disabled row out of the focus order when a caller closes a held branch', async () => {
 		const files = (open: boolean) => (

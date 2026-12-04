@@ -9,6 +9,7 @@ import { useStoredChoice } from '../../hooks/use-stored-choice'
 import { SidebarLayout } from '../../layouts/sidebar/sidebar'
 import { useDensityStep } from '../../primitives/density'
 import { useReaderGlass } from '../../primitives/glass/context'
+import { MarkMotionContext } from '../../primitives/mark/context'
 import { MotionRoot } from '../../primitives/motion'
 import {
 	AppearanceLanguageField,
@@ -17,9 +18,10 @@ import {
 	AppearanceSidebarField,
 	useAppearance,
 } from '../../providers/appearance'
+import { MARK_MOTION } from '../../providers/appearance/appearance-storage'
 import { useGlass, useResolvedGlass } from '../../providers/glass'
 import { LocaleProvider, useLocale } from '../../providers/locale'
-import { parseChoice, type StoredChoice } from '../../utilities/stored-choice'
+import { parseChoice, type StoredChoice, writeChoice } from '../../utilities/stored-choice'
 import {
 	act,
 	bySlot,
@@ -341,6 +343,44 @@ describe('AppearanceProvider', () => {
 		expect(document.documentElement).not.toHaveClass('surfaces-glass')
 	})
 
+	it('holds the Mark motion choice of the reader to the mark animate of the app', () => {
+		let read: () => string = () => ''
+
+		function MarkProbe() {
+			const store = use(MarkMotionContext)
+
+			read = store.get
+
+			return null
+		}
+
+		renderUI(
+			<AppearanceProvider mark={{ animate: 'reduced' }}>
+				<MarkProbe />
+			</AppearanceProvider>,
+		)
+
+		expect(read()).toBe('reduced')
+
+		writeChoice(MARK_MOTION, 'none')
+
+		expect(read()).toBe('none')
+
+		cleanup()
+
+		renderUI(
+			<AppearanceProvider>
+				<MarkProbe />
+			</AppearanceProvider>,
+		)
+
+		expect(read()).toBe('none')
+
+		writeChoice(MARK_MOTION, 'default')
+
+		expect(read()).toBe('default')
+	})
+
 	it('throws when useAppearance has no provider', () => {
 		expect(() => renderUI(<Probe />)).toThrow(
 			'useAppearance must be used within <AppearanceProvider>',
@@ -427,10 +467,32 @@ describe('AppearanceSettings', () => {
 		expect(dialog).toHaveTextContent('System')
 	})
 
-	it('shows the pickers with no segment when there are no tabs', async () => {
+	it('shows the "UI" and "Mark" tabs when the app has no tabs', async () => {
 		const dialog = await openSettings()
 
-		expect(within(dialog).queryByRole('tablist')).toBeNull()
+		expect(
+			within(dialog)
+				.getAllByRole('tab')
+				.map((tab) => tab.textContent),
+		).toEqual(['UI', 'Mark'])
+	})
+
+	it('picks the Mark motion on the "Mark" tab', async () => {
+		const user = setupUser()
+
+		const dialog = await openSettings(undefined, user)
+
+		await user.click(within(dialog).getByRole('tab', { name: 'Mark' }))
+
+		const picker = await within(dialog).findByRole('combobox', { name: 'Animate' })
+
+		expect(picker).toHaveTextContent('Default')
+
+		await user.click(picker)
+
+		await user.click(screen.getByRole('option', { name: 'Reduced' }))
+
+		expect(localStorage.getItem('markMotion')).toBe('reduced')
 	})
 
 	it('switches the "UI" tab of the pickers and each tab of the app', async () => {
