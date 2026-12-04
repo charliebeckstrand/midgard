@@ -191,7 +191,7 @@ function exampleIds(): Set<string> {
 type Examples = {
 	/** The path that the router shows. The render of the walk writes it ({@link renderPage}). */
 	at: { path: string }
-	/** Records the id of each example in the document at {@link at}. The walk calls it in each state. */
+	/** Records the id of each example in the document at `at`. The walk calls it in each state. */
 	read: () => void
 	/** Each example that a path shows only after a tab of the path opens, as `path#id`. */
 	hidden: () => string[]
@@ -472,15 +472,20 @@ async function walk(page: Page): Promise<Walk> {
 
 	const checked: (readonly [string, CheckedWalk])[] = []
 
-	for (const locale of CHECKED) {
-		const recorded = locale === ENGLISH ? examples : undefined
+	// One English render records the examples: the checked walk, or the walk
+	// after it when the docs have a translation.
+	const translated = TRANSLATED.length > 0
 
-		checked.push([locale, await walkChecked(page, locale, visited, recorded)])
+	for (const locale of CHECKED) {
+		checked.push([
+			locale,
+			await walkChecked(page, locale, visited, translated ? undefined : examples),
+		])
 	}
 
 	const english = new Set<string>()
 
-	if (TRANSLATED.length > 0) {
+	if (translated) {
 		// As in the checked walk, the read goes inside `act`, so the updates of
 		// the live page land in it.
 		await visitTabs(
