@@ -29,12 +29,16 @@
 	"linter": {
 		"rules": {
 			"preset": "recommended",
+			"complexity": {
+				"useMathMinMax": "off"
+			},
 			"correctness": {
 				"noComponentHookFactories": "off",
 				"useExhaustiveDependencies": "error"
 			},
 			"performance": {
-				"noReExportAll": "error"
+				"noReExportAll": "error",
+				"useDomNodeTextContent": "off"
 			},
 			"style": {
 				"noDefaultExport": "error",

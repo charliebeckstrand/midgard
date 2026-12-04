@@ -38,9 +38,11 @@ jobs:
       # One Biome run over the whole repository, as `pnpm lint` does. A run
       # in each package missed the files at the root, such as turbo.json and
       # knip.json. `biome ci` also writes its findings as annotations on the
-      # pull request.
+      # pull request. A warning fails the step as an error does, so a finding
+      # at the default severity of a rule, such as an unused import, cannot
+      # merge. `pnpm lint` and the pre-commit hook use the same flag.
       - id: biome
-        run: pnpm biome ci .
+        run: pnpm biome ci --error-on-warnings .
       # The tests run in the `test` job below, the builds in the `build` job,
       # and the docs build and its budget in the `docs` job.
       #
