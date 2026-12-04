@@ -54,9 +54,9 @@ function sizeReadout(container: HTMLElement): Element | null {
 	return container.querySelector('[data-slot="example-size"]')
 }
 
-function renderFrame(viewport = false) {
+function renderFrame(viewport = false, width = 800) {
 	const { container } = renderUI(
-		<div style={{ width: 800 }}>
+		<div style={{ width }}>
 			<ExampleFrame meta={META} viewport={viewport}>
 				<span>Instance</span>
 			</ExampleFrame>
@@ -129,7 +129,9 @@ describe('ExampleFrame resize pointer (real browser)', () => {
 	})
 
 	it('keeps the default width after a click of the drag area', async () => {
-		const { container, frame } = renderFrame()
+		// A column of a fractional width: the frame fills it, and the ceiling of the
+		// drag is the width of the column rounded to a whole pixel.
+		const { container, frame } = renderFrame(false, 733.4)
 
 		await nextPaint()
 
