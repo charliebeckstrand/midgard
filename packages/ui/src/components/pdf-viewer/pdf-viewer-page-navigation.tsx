@@ -1,5 +1,6 @@
 'use client'
 
+import type { Ref } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { Listbox, ListboxLabel, ListboxOption } from '../listbox'
@@ -16,6 +17,8 @@ type PdfViewerPageNavigationProps = {
 	goToPage: (page: number) => void
 	/** True after a load that failed: the group then shows nothing, and keeps its box. */
 	failed: boolean
+	/** The ref of the page picker: its trigger button. */
+	ref?: Ref<HTMLButtonElement>
 }
 
 /**
@@ -34,6 +37,7 @@ export function PdfViewerPageNavigation({
 	page,
 	goToPage,
 	failed,
+	ref,
 }: PdfViewerPageNavigationProps) {
 	const intl = useIntl()
 
@@ -47,6 +51,7 @@ export function PdfViewerPageNavigation({
 			className={k({ opening }).toolbar.navigation}
 		>
 			<Listbox<number>
+				ref={ref}
 				aria-label={intl.formatMessage(pdfViewerMessages.currentPage)}
 				value={page}
 				onValueChange={(next) => {
