@@ -166,4 +166,115 @@ describe('the focus ring of the document', () => {
 
 		expect(second.dataset.focusArriving).toBeUndefined()
 	})
+
+	it('travels to a text field from the keyboard, and the field frame clears its ring', async () => {
+		renderUI(
+			<UIProvider>
+				<div style={{ display: 'flex', gap: 120 }}>
+					<Button>First</Button>
+					<Input aria-label="Order number" />
+				</div>
+			</UIProvider>,
+		)
+
+		await userEvent.keyboard('{Tab}')
+
+		await nextPaint()
+
+		const arriving: boolean[] = []
+
+		const samples = await sampleRing(document.body, async () => {
+			await userEvent.keyboard('{Tab}')
+
+			arriving.push(document.querySelector('[data-focus-arriving]') !== null)
+		})
+
+		expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Order number' }))
+
+		expect(samples.filter(({ ring }) => ring !== null).length).toBeGreaterThan(1)
+
+		// The frame of the field gives the offset of its ring, and clears that ring while the ring travels.
+		expect(arriving).toEqual([true])
+
+		expect(document.querySelector('[data-focus-arriving]')).toBeNull()
+	})
+
+	it('does not travel into another layer, such as the portal of a popover', async () => {
+		renderUI(
+			<UIProvider>
+				<div style={{ display: 'flex', gap: 240 }}>
+					<Button>Page</Button>
+					{/* The marker that `Portal` stamps on the node of each surface. */}
+					<div data-floating-ui-portal="">
+						<Button>Popover</Button>
+					</div>
+				</div>
+			</UIProvider>,
+		)
+
+		await userEvent.keyboard('{Tab}')
+
+		await nextPaint()
+
+		await userEvent.keyboard('{Tab}')
+
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Popover' }))
+
+		expect(focusMark()).toBeNull()
+	})
+
+	it('does not travel from a ring that is out of view', async () => {
+		renderUI(
+			<UIProvider>
+				<Button>First</Button>
+				<div style={{ height: 200 }} />
+				<Button>Second</Button>
+				<div style={{ height: 4000 }} />
+			</UIProvider>,
+		)
+
+		await userEvent.keyboard('{Tab}')
+
+		await nextPaint()
+
+		const first = screen.getByRole('button', { name: 'First' })
+
+		const scroller = document.scrollingElement ?? document.documentElement
+
+		scroller.scrollTop = first.getBoundingClientRect().bottom + scroller.scrollTop + 10
+
+		await nextPaint()
+
+		expect(
+			screen.getByRole('button', { name: 'Second' }).getBoundingClientRect().top,
+		).toBeGreaterThan(0)
+
+		await userEvent.keyboard('{Tab}')
+
+		expect(focusMark()).toBeNull()
+
+		scroller.scrollTop = 0
+	})
+
+	it('does not travel a jump longer than the height of the viewport', async () => {
+		renderUI(
+			<UIProvider>
+				<div style={{ position: 'fixed', inset: 0, height: window.innerHeight * 2 }}>
+					<Button>First</Button>
+					<div style={{ height: window.innerHeight + 40 }} />
+					<Button>Second</Button>
+				</div>
+			</UIProvider>,
+		)
+
+		await userEvent.keyboard('{Tab}')
+
+		await nextPaint()
+
+		await userEvent.keyboard('{Tab}')
+
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Second' }))
+
+		expect(focusMark()).toBeNull()
+	})
 })
