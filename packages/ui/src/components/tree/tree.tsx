@@ -139,8 +139,9 @@ export function Tree({
 				className={cn(k().base, className)}
 				onKeyDown={handleKeyDown}
 			>
-				{/* The mark of the current row travels to the next current row of the tree. */}
-				<MarkScope orientation="vertical">{stampTreePositions(children)}</MarkScope>
+				{/* The mark of the current row travels to the next current row of the tree. An
+				    indented row starts further in, so the mark travels on both axes. */}
+				<MarkScope>{stampTreePositions(children)}</MarkScope>
 			</Box>
 		</TreeContext>
 	)

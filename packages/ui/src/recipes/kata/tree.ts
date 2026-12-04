@@ -1,8 +1,8 @@
 /**
  * Tree kata: the unit of the `<Tree>` treeview. The `item.content` row, its
  * `chevron`, and the check `mark` take the step of the nearest density scope.
- * The other slots are the `base` container, the `check` box, `affix`, `label`,
- * and `group`. The `indent` axis of `group` pads each nested group, and
+ * The other slots are the `base` container, the `item.mark` of the current
+ * row, the `check` box, `affix`, `label`, and `group`. The `indent` axis of `group` pads each nested group, and
  * `motion` is the collapse transition. `skeleton` is the form of the
  * `TreeSkeleton` rows.
  */

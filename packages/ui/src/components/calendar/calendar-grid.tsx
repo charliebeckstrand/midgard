@@ -60,6 +60,18 @@ type CalendarGridProps = {
  *
  * @internal
  */
+/**
+ * Whether `getDayProps` gives the day a look of its own: a variant, a color, or
+ * a class. A mark would cover that look, so such a day takes no mark.
+ */
+function hasOwnLook(dayProps: CalendarDayProps | undefined): boolean {
+	return (
+		dayProps?.variant !== undefined ||
+		dayProps?.color !== undefined ||
+		dayProps?.className !== undefined
+	)
+}
+
 export const CalendarGrid = memo(function CalendarGrid({
 	gridRef,
 	onGridKeyDown,
@@ -123,13 +135,8 @@ export const CalendarGrid = memo(function CalendarGrid({
 								isToday={context.today}
 								isActive={context.active}
 								selected={selected}
-								// One selected day takes the mark. A day that `getDayProps` styles keeps its own fill.
-								marked={
-									selected &&
-									!multiselectable &&
-									dayProps?.variant === undefined &&
-									dayProps?.color === undefined
-								}
+								// One selected day takes the mark. A day that `getDayProps` styles keeps its own look.
+								marked={selected && !multiselectable && !hasOwnLook(dayProps)}
 								variant={dayProps?.variant}
 								color={dayProps?.color}
 								className={dayProps?.className}

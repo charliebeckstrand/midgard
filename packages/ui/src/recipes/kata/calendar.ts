@@ -5,7 +5,8 @@
  * `grid`, `days`, `day`, and `picker.current` slots are static. The
  * `day.active` slot holds the state classes of a day, and the `inner`,
  * `start`, and `end` axes of the `day.range` slot give the classes of a range
- * band. `skeleton` is an extra.
+ * band. The `day.marked`, `day.mark`, and `day.label` slots are the selected
+ * day that holds a `Mark`, its mark, and its label. `skeleton` is an extra.
  */
 import { defineScale } from '../../core/density'
 import { defineKata, mode } from '../../core/recipe'
@@ -59,7 +60,7 @@ const pickerGrid = [
  * while its mark travels and stay over the surface of the calendar.
  */
 const days = [
-	'col-span-7 grid grid-cols-7 grid-rows-[repeat(6,var(--ui-calendar-day))] isolate',
+	'group/days col-span-7 grid grid-cols-7 grid-rows-[repeat(6,var(--ui-calendar-day))] isolate',
 	touch.flush.x,
 	touch.flush.y,
 ]
@@ -98,9 +99,12 @@ export const k = defineKata(
 				base: [
 					'w-full ring-inset',
 					'pointer-coarse:h-auto pointer-coarse:aspect-square',
-					// The ink fades between the two rungs while the mark travels, so the label
-					// does not step to the selected ink before the mark arrives.
-					'motion-safe:transition-[color] motion-safe:duration-300 ease-out',
+					// While a mark travels, the ink fades between the two rungs, so the label
+					// does not step to the selected ink before the mark arrives. With no travel,
+					// the ink steps with the fill.
+					'motion-safe:group-has-data-traveling/days:transition-[color]',
+					'motion-safe:group-has-data-traveling/days:duration-300',
+					'motion-safe:group-has-data-traveling/days:ease-out',
 					'forced-colors:aria-selected:forced-color-adjust-none',
 					'forced-colors:aria-selected:bg-[Highlight]! forced-colors:aria-selected:text-[HighlightText]!',
 				],
@@ -111,8 +115,22 @@ export const k = defineKata(
 					// `Highlight` of the selected day.
 					// A day is a stacking context, so while the mark travels, the day goes under
 					// the other days and their labels paint over the mark.
-					marked: 'text-white dark:text-white has-data-traveling:-z-1',
-					mark: [dan.radius.button, ...mode('bg-blue-600', 'dark:bg-blue-600'), forced.mark],
+					marked: [
+						'group/day text-white dark:text-white has-data-traveling:-z-1',
+						// The mark covers the inset ring of a plain day, so the focus ring of a
+						// marked day is outside the day, as on a solid day. The day keeps its
+						// colors under forced colors, so the ring takes `CanvasText` there.
+						'focus-visible:outline-solid',
+						...focus.ring,
+						'forced-colors:focus-visible:outline-[CanvasText]',
+					],
+					// The mark darkens on hover, as a solid day does.
+					mark: [
+						dan.radius.button,
+						...mode('bg-blue-600', 'dark:bg-blue-600'),
+						'group-[:hover:not(:disabled,[data-disabled])]/day:bg-blue-700',
+						forced.mark,
+					],
 					// The label of a marked day paints over the mark.
 					label: 'relative z-1',
 					// The ring of the active cell or control. Focus stays on the grid, so the

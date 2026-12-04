@@ -139,6 +139,17 @@ describe('Calendar', () => {
 		expect(marks[0]?.closest('[data-date]')).toHaveAttribute('data-date', '2025-06-15')
 	})
 
+	it('gives no mark to a selected day that getDayProps styles with a class', () => {
+		const { container } = renderUI(
+			<Calendar
+				defaultValue={new Date(2025, 5, 15)}
+				getDayProps={({ selected }) => (selected ? { className: 'rounded-full' } : {})}
+			/>,
+		)
+
+		expect(container.querySelector('[data-slot="mark"]')).toBeNull()
+	})
+
 	it('steps one month for each handle call in one event', () => {
 		const ref = createRef<CalendarHandle>()
 

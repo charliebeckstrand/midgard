@@ -285,7 +285,8 @@ export type CalendarProps = Omit<
  *
  * The selected day holds a `Mark`, which travels to the next selected day. A
  * calendar that is `multiselectable` gives no mark, and a day that
- * `getDayProps` gives a `variant` or a `color` keeps that fill.
+ * `getDayProps` gives a `variant`, a `color`, or a `className` keeps its own
+ * look.
  *
  * With no `active`, the day grid follows the WAI-ARIA APG date grid. An arrow
  * that leaves the month steps the month. That includes ArrowUp on the top row

@@ -46,14 +46,6 @@ type DayCellProps = {
 }
 
 /**
- * One day-grid cell: a `role="option"` button carrying selection, today, and
- * active state with a locale-resolved accessible name. Memoized so only cells
- * whose props change re-render as focus or selection moves. A press of a
- * disabled day picks nothing.
- *
- * @internal
- */
-/**
  * The variant and color of a day that `getDayProps` does not style. A selected
  * day is solid, and today is soft at rest. A marked day is plain, because its
  * `Mark` paints the fill.
@@ -70,6 +62,14 @@ function dayFill(
 	return isToday ? { variant: 'soft', color: 'blue' } : { variant: 'plain' }
 }
 
+/**
+ * One day-grid cell: a `role="option"` button carrying selection, today, and
+ * active state with a locale-resolved accessible name. Memoized so only cells
+ * whose props change re-render as focus or selection moves. A press of a
+ * disabled day picks nothing.
+ *
+ * @internal
+ */
 export const CalendarDayCell = memo(function CalendarDayCell({
 	date,
 	disabled,
