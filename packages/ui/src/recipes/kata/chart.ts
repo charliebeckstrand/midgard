@@ -87,6 +87,13 @@ export const k = {
 		 */
 		text: ['flex min-w-0 grow items-baseline', dan.gap.button],
 		/**
+		 * The rendering of the name of a legend entry. The server cuts a capped
+		 * row from the table of text widths, so each name draws at the fractions
+		 * of a pixel that the font gives, as each chart text does. A button resets
+		 * the rendering of its text, so the name takes the class, not the row.
+		 */
+		exact: exactText,
+		/**
 		 * The look of a legend entry that is toggled off. Each part is inside the
 		 * switch of its entry, and the switch has `aria-pressed="false"` while the
 		 * entry is off. Thus each part reads the state of its switch, and the look

@@ -87,6 +87,20 @@ function drawnExtent(text: string, { face, keepsSpaces }: ChartTextStyle) {
 }
 
 /**
+ * The advance of `text` drawn in `style`, from the table of text widths
+ * ({@link textExtent}): the width of the box of the text in HTML, which ink
+ * past the advance does not change. The advance is the same on the server and
+ * in the browser.
+ *
+ * @returns The advance, or `null` when the table does not hold a character of
+ * `text`.
+ * @internal
+ */
+export function tableTextAdvance(text: string, style: ChartTextStyle): number | null {
+	return drawnExtent(text, style)?.advance ?? null
+}
+
+/**
  * The {@link TextFit} of `text` drawn in `style`, in `maxWidth`, from the
  * table of text widths ({@link textExtent}). A text wider than the room keeps
  * its longest start that fits with the {@link ELLIPSIS}, cut at a whole
