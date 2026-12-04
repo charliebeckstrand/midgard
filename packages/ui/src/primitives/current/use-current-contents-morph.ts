@@ -6,6 +6,7 @@ import { travelHeight } from '../../hooks/travel-height'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/current'
 import { type BorderBox, measureBox } from '../../utilities/measure-box'
+import { useMotionHeightHost } from '../motion/context'
 import type { CurrentAnimation } from './context'
 
 /** The tallest tracked panel: the container's morph target. */
@@ -73,6 +74,12 @@ function classifyEntries(
  * The tween takes the height transition of the animation: the fade tween, or
  * the spring of the slide.
  *
+ * A morph moves the height of the container on each frame, so it tells the
+ * enclosing height motion host, such as a `fit` Dialog or Drawer. The panel then
+ * follows the morph and does not start a travel of its own on top of it. The
+ * move ends when the morph lands, or when a width-coupled change or the end of
+ * the hook stops it.
+ *
  * @internal
  */
 export function useCurrentContentsMorph(
@@ -82,6 +89,8 @@ export function useCurrentContentsMorph(
 	// Imperative `animate()` runs outside any MotionConfig; read the OS
 	// preference directly and leave the height to layout under reduced motion.
 	const readReducedMotion = usePrefersReducedMotionReader()
+
+	const host = useMotionHeightHost()
 
 	useEffect(() => {
 		const element = ref.current
@@ -106,6 +115,15 @@ export function useCurrentContentsMorph(
 
 		let tween: AnimationPlaybackControls | null = null
 
+		// Ends the move that the host holds for the tween in flight, if any.
+		let endMove: (() => void) | null = null
+
+		const land = () => {
+			endMove?.()
+
+			endMove = null
+		}
+
 		// Stops any in-flight tween and rests the box back at `height: auto`. The
 		// travel clears the pin itself on arrival; this is the other way out of one:
 		// a width-coupled change, or the hook going away.
@@ -115,6 +133,8 @@ export function useCurrentContentsMorph(
 			tween = null
 
 			element.style.height = ''
+
+			land()
 		}
 
 		// Tweens the container to the incoming height. `travelHeight` pins the
@@ -137,8 +157,13 @@ export function useCurrentContentsMorph(
 
 			tween?.stop()
 
+			// A tween that replaces one in flight keeps the move of the first.
+			endMove ??= host?.move() ?? null
+
 			tween = travelHeight(element, from, to, transition, () => {
 				tween = null
+
+				land()
 			})
 		}
 
@@ -219,5 +244,5 @@ export function useCurrentContentsMorph(
 
 			currentObserver.disconnect()
 		}
-	}, [ref, animation, readReducedMotion])
+	}, [ref, animation, readReducedMotion, host])
 }
