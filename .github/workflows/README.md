@@ -69,6 +69,7 @@ The coverage is a report, so the check does not wait for the merge and the uploa
 The two jobs continue on an error, so a fault in them cannot stop a deploy either.
 A merge requires `ci-ok` and the `commitlint` check of the `PR title` workflow (`pr-title.yml`).
 Thus a new CI job goes in the `needs` of `ci-ok`.
+The ruleset of `main` does not require a branch that is up to date with its base (`strict_required_status_checks_policy` is false).
 
 ## Other workflows
 

@@ -116,7 +116,12 @@ The `PR title` workflow checks the title with commitlint.
 Run `git push` with a ten-minute timeout, and never bypass hooks to beat one.
 
 4.4 Never rewrite the history of a pushed branch that another author uses: no rebase, no amend, and no force-push.
-Merge the base branch in.
+Merge the base branch in only to resolve a conflict, or to get a fix that the branch needs.
+An example is a fix to CI or to the gate.
+The merge of a pull request does not require an up-to-date branch ([`.github/workflows/README.md`](.github/workflows/README.md)).
+Each push of a merge commit runs the gate and all of CI again.
+To find a conflict, fetch the base branch.
+Then run `git merge-tree --write-tree origin/<base> HEAD`, which changes no file.
 
 4.5 Add each new MCP server to `.mcp.json` in its own pull request.
 
