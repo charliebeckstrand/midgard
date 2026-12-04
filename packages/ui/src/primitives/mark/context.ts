@@ -4,7 +4,8 @@ import { use, useCallback } from 'react'
 import { createContext } from '../../core/create-context'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { createFixedStore, type ReadableStore } from '../../utilities/emitter'
-import type { MarkAxis, MarkMotion, MarkScopeState } from './mark-travel'
+import type { MarkMotion } from './mark-springs'
+import type { MarkAxis, MarkScopeState } from './mark-travel'
 
 /**
  * The travel scope that a `MarkScope` opens: the state of its handoffs, the

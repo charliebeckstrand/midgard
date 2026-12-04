@@ -20,6 +20,7 @@ import {
 	type LinkContextValue,
 	useLink,
 } from '../../primitives/link/context'
+import { useMarkFocus } from '../../primitives/mark/use-mark-focus'
 import { prefetchMotionFeatures } from '../../primitives/motion/motion-features'
 import {
 	type PortalContainer,
@@ -106,6 +107,9 @@ const [UIProviderContext] = createContext<boolean>('UIProvider', { default: fals
  * reads the contexts above the provider. It loads the Motion features of the
  * `MotionRoot` elements at idle after hydration, so the first dialog, menu, or
  * popover that opens animates in its first frame.
+ * The outermost provider also moves the focus ring of the document: when the
+ * keyboard focus moves, the ring travels from the last element to the new one
+ * on the springs of `Mark` (`useMarkFocus`).
  *
  * Each binding is independent and optional: the provider broadcasts a binding
  * only when its prop is provided. A nested `<UIProvider>` overrides one
@@ -160,6 +164,9 @@ export function UIProvider({
 	// that opens finds them ready. A load that is in progress or done is not
 	// started again, so a nested provider adds no second load.
 	useEffect(() => prefetchMotionFeatures(), [])
+
+	// The root provider moves the focus ring of the document.
+	useMarkFocus(!nested)
 
 	// Each provider renders each time, and an omitted binding passes the outer
 	// value through. A provider that comes and goes with its prop changes the

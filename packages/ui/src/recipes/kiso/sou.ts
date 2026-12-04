@@ -33,9 +33,16 @@
  * resolved it the wrong way: a tooltip mounted on selection portals after the
  * lens.
  *
- * `toast` is topmost and unconditional. A toast reports something that
- * happened to the application, not to the surface in front of the user. No
- * surface can therefore cover it, a lens included.
+ * `toast` is over each surface, and unconditional. A toast reports something
+ * that happened to the application, not to the surface in front of the user.
+ * No surface can therefore cover it, a lens included. Only the ring of
+ * `focus` paints over it.
+ *
+ * `focus` is the focus ring that travels from one element to the next
+ * (`primitives/mark/mark-focus.ts`). While it travels, the element that it goes
+ * to clears its own ring. Thus the ring that travels is the only sign of the
+ * keyboard focus, and no surface can cover it, a toast included. It shows only
+ * for the travel.
  *
  * Layer: kiso · Concern: stacking order
  */
@@ -45,4 +52,5 @@ export const sou = {
 	float: 'z-102',
 	lens: 'z-103',
 	toast: 'z-104',
+	focus: 'z-105',
 } as const
