@@ -1,48 +1,40 @@
-import { useState } from 'react'
-import { Mark, MarkScope } from 'ui/primitives/mark'
-import { Flex } from 'ui/structure/flex'
-import { dayNames } from '../../../data/calendar.ts'
+import { Fragment, useState } from 'react'
+import { Pagination, PaginationList, PaginationPage } from 'ui/pagination'
+import { Stepper, StepperSeparator, StepperStep, StepperTitle } from 'ui/stepper'
+import { Stack } from 'ui/structure/stack'
+import { orderStatuses } from '../../../data/commerce.ts'
 
-const days = Object.entries(dayNames)
-	.slice(0, 5)
-	.map(([value, label]) => ({ value, label }))
+const statuses = Object.values(orderStatuses)
 
-const ITEM =
-	'relative h-10 text-sm font-medium text-zinc-600 outline-offset-2 outline-blue-500 focus-visible:outline-2 aria-pressed:text-zinc-950 dark:text-zinc-400 dark:aria-pressed:text-white'
+const pages = [1, 2, 3, 4, 5]
 
-// The mark takes the shape of its item from CSS. A day gives it a circle
-// through `className`, and the first item keeps the rounded box of the
-// default. The mark changes its shape and its size while it travels.
+// Each host gives its mark a form through CSS. The Stepper mark is a dot, and
+// the Pagination mark is a rounded box. Each mark keeps its form while it
+// travels.
 export default function Shapes() {
-	const [day, setDay] = useState('any')
+	const [page, setPage] = useState(1)
 
 	return (
-		<MarkScope>
-			<fieldset aria-label="Delivery day">
-				<Flex gap="xs" wrap>
-					<button
-						type="button"
-						aria-pressed={day === 'any'}
-						onClick={() => setDay('any')}
-						className={`${ITEM} rounded-lg px-3`}
-					>
-						{day === 'any' && <Mark />}
-						<span className="relative z-1">Any weekday</span>
-					</button>
-					{days.map(({ value, label }) => (
-						<button
-							key={value}
-							type="button"
-							aria-pressed={day === value}
-							onClick={() => setDay(value)}
-							className={`${ITEM} aspect-square rounded-full`}
-						>
-							{day === value && <Mark className="rounded-full" />}
-							<span className="relative z-1">{label}</span>
-						</button>
+		<Stack gap="lg">
+			<Stepper defaultValue={0} orientation="horizontal">
+				{statuses.map((title, index) => (
+					<Fragment key={title}>
+						{index > 0 && <StepperSeparator />}
+						<StepperStep value={index}>
+							<StepperTitle>{title}</StepperTitle>
+						</StepperStep>
+					</Fragment>
+				))}
+			</Stepper>
+			<Pagination>
+				<PaginationList>
+					{pages.map((item) => (
+						<PaginationPage key={item} current={item === page} onClick={() => setPage(item)}>
+							{item}
+						</PaginationPage>
 					))}
-				</Flex>
-			</fieldset>
-		</MarkScope>
+				</PaginationList>
+			</Pagination>
+		</Stack>
 	)
 }
