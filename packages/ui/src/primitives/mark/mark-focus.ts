@@ -40,11 +40,12 @@ type Start = { frame: TravelFrame; rest: Size }
 
 /**
  * The state of the focus mark of one document: the ring that shows at rest,
- * and the travel, if one runs.
+ * the travel, if one runs, and whether the last input of the reader was a
+ * press of a pointer.
  *
  * @internal
  */
-export type MarkFocusState = { ring: Ring | null; travel: Travel | null }
+export type MarkFocusState = { ring: Ring | null; travel: Travel | null; pointer: boolean }
 
 /** The offset in px that the painter of a ring gives, or `null` when `el` paints no ring. */
 function ringOffset(el: Element): number | null {
@@ -157,13 +158,19 @@ function endTravel(state: MarkFocusState): void {
  * start.
  */
 function travelStart(state: MarkFocusState, next: Ring): Start | null {
-	if (state.travel !== null) return { frame: state.travel.frame, rest: state.travel.size }
+	const layer = closestFloatingPortal(next.painter)
+
+	if (state.travel !== null) {
+		if (closestFloatingPortal(state.travel.to.painter) !== layer) return null
+
+		return { frame: state.travel.frame, rest: state.travel.size }
+	}
 
 	const prev = state.ring
 
 	if (prev === null || prev.painter === next.painter || !prev.painter.isConnected) return null
 
-	if (closestFloatingPortal(prev.painter) !== closestFloatingPortal(next.painter)) return null
+	if (closestFloatingPortal(prev.painter) !== layer) return null
 
 	const box = ringBox(prev)
 
@@ -203,8 +210,8 @@ function travelRing(state: MarkFocusState, next: Ring, { frame: from, rest }: St
 
 	element.dataset.slot = 'focus-mark'
 
-	// The last child of the body paints over each surface before it, such as a
-	// dialog that opened after the last travel.
+	// The ring has the top rung of the stacking order, so it paints over the
+	// surface of its element, such as a dialog.
 	document.body.append(element)
 
 	next.painter.dataset.focusArriving = ''
@@ -247,7 +254,11 @@ function travelRing(state: MarkFocusState, next: Ring, { frame: from, rest }: St
  * Moves the focus ring to `target`, which took the focus. The ring travels
  * from the ring of the last keyboard focus when each of these holds:
  *
- * - The target shows a `sen.focus` ring, so the focus came from the keyboard.
+ * - The focus came from the keyboard, or from a script after a key press,
+ *   not from a press of a pointer. A text field shows its ring after a click
+ *   too, but a click is not a move of the keyboard focus.
+ * - The target shows a ring that gives its offset: a `sen.focus` ring, or the
+ *   ring of a field frame.
  * - The reader does not ask for reduced motion, and the platform does not
  *   force its colors.
  * - The last ring still shows on the screen, in the same layer as the target.
@@ -261,10 +272,9 @@ function travelRing(state: MarkFocusState, next: Ring, { frame: from, rest }: St
 export function moveFocusMark(state: MarkFocusState, target: Element, reduce: boolean): void {
 	const next = findRing(target)
 
-	const from =
-		next !== null && !reduce && !matchesMediaQuery(FORCED_COLORS_QUERY)
-			? travelStart(state, next)
-			: null
+	const travels = !state.pointer && !reduce && !matchesMediaQuery(FORCED_COLORS_QUERY)
+
+	const from = next !== null && travels ? travelStart(state, next) : null
 
 	state.ring = next
 

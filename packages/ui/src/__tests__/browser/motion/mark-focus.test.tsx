@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
+import { Input } from '../../../components/input'
 import { UIProvider } from '../../../providers/ui'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
@@ -98,6 +99,23 @@ describe('the focus ring of the document', () => {
 		await nextPaint()
 
 		await userEvent.click(screen.getByRole('button', { name: 'Second' }))
+
+		expect(focusMark()).toBeNull()
+	})
+
+	it('does not travel to a text field that a click focuses, which shows its ring', async () => {
+		renderUI(
+			<UIProvider>
+				<Button>First</Button>
+				<Input aria-label="Order number" />
+			</UIProvider>,
+		)
+
+		await userEvent.keyboard('{Tab}')
+
+		await nextPaint()
+
+		await userEvent.click(screen.getByRole('textbox', { name: 'Order number' }))
 
 		expect(focusMark()).toBeNull()
 	})

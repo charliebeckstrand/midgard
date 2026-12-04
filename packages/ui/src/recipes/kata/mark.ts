@@ -1,5 +1,5 @@
 import { defineKata, mode } from '../../core/recipe'
-import { kasane, sen, ugoki } from '../kiso'
+import { kasane, sen, sou, ugoki } from '../kiso'
 
 const { rounded } = kasane
 const { forced } = sen
@@ -13,14 +13,10 @@ export const k = defineKata(
 		slots: {
 			/**
 			 * The focus ring that travels from the element that had the keyboard
-			 * focus to the element that has it. It has the width and the color of
-			 * each `sen.focus` ring. It sits on the page, over each surface, and
-			 * takes no pointer.
+			 * focus to the element that has it (`sen.focus.travel`). It sits on the
+			 * page, over each surface (`sou.focus`), and takes no pointer.
 			 */
-			focus: [
-				'pointer-events-none fixed z-50 box-border border-2 border-solid',
-				...mode('border-blue-600', 'dark:border-blue-500'),
-			],
+			focus: ['pointer-events-none fixed', sou.focus, sen.focus.travel],
 		},
 	},
 	{

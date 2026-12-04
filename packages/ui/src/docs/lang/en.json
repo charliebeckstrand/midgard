@@ -3463,6 +3463,10 @@
 		"defaultMessage": "Delete message",
 		"description": "Text of a demo in the docs, in components/toast/with-action.tsx."
 	},
+	"docs.demo.87ea6fdea8b1": {
+		"defaultMessage": "Press Tab to move the focus.",
+		"description": "Text of a demo in the docs, in primitives/mark/focus.tsx."
+	},
 	"docs.demo.87fbe4fb79b1": {
 		"defaultMessage": "Attach file",
 		"description": "Text of a demo in the docs as aria-label, in components/textarea/with-actions.tsx."

@@ -228,6 +228,14 @@ export const focus = {
 			'has-[>:is(h1,h2,h3,h4,h5,h6)>:focus-visible]:data-focus-arriving:ring-transparent',
 		],
 	},
+	/**
+	 * The ring that travels from the ring of the element that had the keyboard
+	 * focus to the ring of the element that has it. It is a box of its own, so
+	 * its stroke is a border of the width and the color of each ring here. It
+	 * shows only while it travels, and forced colors stop the travel, so it
+	 * needs no fallback.
+	 */
+	travel: ['box-border border-2 border-solid', ...mode('border-blue-600', 'dark:border-blue-500')],
 	lifted: {
 		/**
 		 * The raise itself, for whichever box is picked up. The `!` beats the inline
@@ -247,9 +255,11 @@ export const focus = {
 		 */
 		ring: [
 			'focus-visible:ring-violet-600',
+			// The blue ring that travels does not travel to a violet ring.
+			'focus-visible:[--focus-offset:initial]',
 			'forced-colors:focus-visible:outline-4 forced-colors:focus-visible:-outline-offset-4',
 		],
 		/** Violet accent for a lifted host whose indicator is an outset outline. */
-		outline: 'focus-visible:outline-violet-600',
+		outline: ['focus-visible:outline-violet-600', 'focus-visible:[--focus-offset:initial]'],
 	},
 } as const
