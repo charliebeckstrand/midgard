@@ -75,6 +75,7 @@ export function ColumnPicker<T>({
 	virtualizeAbove = 50,
 	headingLevel = 3,
 	minColumnWidth = 176,
+	animate = true,
 	className,
 	ref,
 	onBlur,
@@ -138,6 +139,7 @@ export function ColumnPicker<T>({
 		rowHeight: rowPitch,
 		virtualizeAbove,
 		headingLevel,
+		animate,
 	}
 
 	const columns = resolveColumns({

@@ -3,6 +3,7 @@
 import { createElement, isValidElement, type ReactNode, useLayoutEffect, useMemo } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import * as m from '../../primitives/motion/motion-elements'
+import { MountHold } from '../../primitives/mount'
 import { MountPresence, type MountPresenceMotion } from '../../primitives/mount/mount-presence'
 import { useMountHold } from '../../primitives/mount/use-mount'
 import { k } from '../../recipes/kata/tree'
@@ -56,8 +57,10 @@ function seatStopOnBranch(group: HTMLElement | null): void {
 	if (branch) branch.tabIndex = 0
 }
 
-/** Hoisted: `TreeItemChildren` renders once per branch, and this never varies. */
+/** Hoisted: `TreeItemChildren` renders once per branch, and these never vary. */
 const DEFER = { defer: true } as const
+
+const SWAP = { defer: false } as const
 
 type TreeItemChildrenProps = {
 	/** The id that the treeitem row refers to through `aria-owns`. */
@@ -79,18 +82,19 @@ type TreeItemChildrenProps = {
  * state across a parent's collapse. That is the reason the policy exists. Under
  * each policy the group animates between its open and closed states in place.
  * It unmounts or rests only once the closing height transition lands, since an
- * unmount or `display: none` cannot animate.
+ * unmount or `display: none` cannot animate. In a tree with `animate` off, the
+ * group opens and closes at once.
  *
  * @internal
  */
 export function TreeItemChildren({ id, open, disabled, label, children }: TreeItemChildrenProps) {
-	const { depth, indent, mount } = useTreeContext()
+	const { depth, indent, mount, animate } = useTreeContext()
 
-	const hold = useMountHold(open, mount, DEFER)
+	const hold = useMountHold(open, mount, animate ? DEFER : SWAP)
 
 	const childContextValue = useMemo(
-		() => ({ depth: depth + 1, disabled, indent, mount }),
-		[depth, disabled, indent, mount],
+		() => ({ depth: depth + 1, disabled, indent, mount, animate }),
+		[depth, disabled, indent, mount, animate],
 	)
 
 	// A held group that closes stays mounted, and roving does not see its
@@ -101,18 +105,31 @@ export function TreeItemChildren({ id, open, disabled, label, children }: TreeIt
 		if (!open) seatStopOnBranch(document.getElementById(id))
 	}, [open, id])
 
+	const groupProps = {
+		id,
+		role: 'group',
+		'aria-label': typeof label === 'string' ? label : undefined,
+		'data-slot': 'tree-group',
+		// Roving skips the items of a group without this mark. See `ROVING_ITEM_SELECTOR`.
+		'data-open': dataAttr(open),
+		className: k({ indent }).group,
+	}
+
+	if (!animate) {
+		if (!hold.present) return null
+
+		return (
+			<MountHold hold={hold} name="tree-group">
+				<TreeContext value={childContextValue}>
+					<div {...groupProps}>{stampTreePositions(children)}</div>
+				</TreeContext>
+			</MountHold>
+		)
+	}
+
 	const group = (motionProps: MountPresenceMotion) => (
 		<TreeContext value={childContextValue}>
-			<m.div
-				id={id}
-				role="group"
-				aria-label={typeof label === 'string' ? label : undefined}
-				data-slot="tree-group"
-				// Roving skips the items of a group without this mark. See `ROVING_ITEM_SELECTOR`.
-				data-open={dataAttr(open)}
-				{...motionProps}
-				className={k({ indent }).group}
-			>
+			<m.div {...groupProps} {...motionProps}>
 				{stampTreePositions(children)}
 			</m.div>
 		</TreeContext>

@@ -59,7 +59,17 @@ function observeTabbableFloor(list: HTMLDivElement) {
 
 /** Props for {@link TabList}. Requires an accessible name (`aria-label` or `aria-labelledby`). */
 export type TabListProps = AccessibleName &
-	Omit<ComponentProps<'div'>, 'aria-label' | 'aria-labelledby'>
+	Omit<ComponentProps<'div'>, 'aria-label' | 'aria-labelledby'> & {
+		/**
+		 * Whether the mark of the current tab moves: it travels to the next
+		 * current tab, and dips on a press. Set `false` to paint it at its tab
+		 * with no motion. Under reduced motion, it never moves. `TabContents`
+		 * sets the motion of the panels with its own `animate`.
+		 *
+		 * @defaultValue true
+		 */
+		animate?: boolean
+	}
 
 /**
  * `role="tablist"` container for `<Tab>` children, or a `role="radiogroup"` in a
@@ -78,6 +88,7 @@ export type TabListProps = AccessibleName &
  * `role="tablist"` element.
  */
 export function TabList({
+	animate = true,
 	className,
 	children,
 	onKeyDown,
@@ -168,7 +179,7 @@ export function TabList({
 	return (
 		// Each tab of a list has the same box across the list, so the mark
 		// travels only along the list.
-		<MarkScope orientation={orientation}>
+		<MarkScope orientation={orientation} animate={animate}>
 			<div data-slot="tab-list-scroll" data-scroll-region className={slots.scroll}>
 				{list}
 			</div>

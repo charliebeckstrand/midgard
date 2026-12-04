@@ -171,8 +171,8 @@ function sameBox(a: Box, b: Box): boolean {
  * Starts the travel of `marker` from the mark that left its scope in the same
  * commit. Call it when the ref of the mark attaches. The mark travels only when
  * a mark of its scope left in that commit, so a move of the page, a resize, or
- * an exit never moves it. Under reduced motion, the mark paints at its item
- * with no travel.
+ * an exit never moves it. When `still` is `true`, the mark paints at its item
+ * with no travel: under reduced motion, or in a scope with `animate` off.
  *
  * @returns A function that stops the travel and puts the mark at rest, or
  * `undefined` when the mark does not travel.
@@ -182,7 +182,7 @@ export function arriveMark(
 	marker: HTMLElement,
 	scope: MarkScopeState,
 	axis: MarkAxis,
-	reduce: boolean,
+	still: boolean,
 ): (() => void) | undefined {
 	// A mark that left the tree gives the handoff. The ref of a mark also
 	// detaches when a hidden `<Activity>` keeps the mark, or when its scope
@@ -196,7 +196,7 @@ export function arriveMark(
 
 	scope.handoffs = []
 
-	if (handoff === undefined || reduce) return undefined
+	if (handoff === undefined || still) return undefined
 
 	const start = departure(handoff)
 
