@@ -19,7 +19,7 @@ import {
 	hasGap,
 	toKey,
 } from '../app/index-rail/model.ts'
-import { HOLD_DELAY, useRailGesture } from '../app/index-rail/use-rail-gesture.ts'
+import { DOT_REVEAL, HOLD_DELAY, useRailGesture } from '../app/index-rail/use-rail-gesture.ts'
 import { RailModeField } from '../app/rail-mode-field.tsx'
 import { sectionTint } from '../app/section-icon.tsx'
 import { DocsSidebar } from '../app/sidebar.tsx'
@@ -555,59 +555,6 @@ describe('IndexRail', () => {
 		expect(label()).toBe('E')
 	})
 
-	// A mouse keeps its hover while it presses: the dot keeps its tint, and the
-	// bubble stays. The hover follows a slide.
-	it('keeps the hover of a mouse through a press and a slide', () => {
-		const { rail, track, bubble, label } = renderSidebar()
-
-		const tint = (key: string) =>
-			rail.querySelector(`[data-mark="${key}"] > span:first-child`)?.className.split(' ')
-
-		const mouse = { pointerId: 1, pointerType: 'mouse' }
-
-		fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
-
-		press(track, inBand(2), 'mouse')
-
-		expect(tint('components/B')).toContain('bg-current/70')
-
-		expect(bubble()).toBe(true)
-
-		expect(label()).toBe('B')
-
-		fireEvent.pointerMove(track, { ...mouse, clientY: inBand(3) })
-
-		expect(tint('components/C')).toContain('bg-current/70')
-
-		expect(label()).toBe('C')
-
-		release(track)
-
-		expect(bubble()).toBe(true)
-	})
-
-	// The bubble fades out with the entry that it showed last. The last selection
-	// is in another section, and it does not show in the bubble as it fades.
-	it('keeps the entry of the bubble as it fades after a mouse leaves', () => {
-		const { track, bubble, label } = renderSidebar()
-
-		const mouse = { pointerId: 1, pointerType: 'mouse' }
-
-		tap(track, inBand(2))
-
-		expect(label()).toBe('B')
-
-		fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(8) })
-
-		expect(label()).toBe('C')
-
-		fireEvent.pointerLeave(track, mouse)
-
-		expect(bubble()).toBe(false)
-
-		expect(label()).toBe('C')
-	})
-
 	// A press has no active state on the rail: the dot that it selects keeps the soft tint.
 	it('gives the dot that a press selects no tint of its own', () => {
 		const { rail, track } = renderSidebar()
@@ -913,26 +860,149 @@ describe('IndexRail', () => {
 		})
 	})
 
-	// A mouse that is not pressed shows the bubble of the mark under it, and the
-	// bubble follows it from mark to mark. It goes away when the mouse leaves.
-	it('shows the bubble of the mark under a mouse', () => {
-		const { track, bubble, label } = renderSidebar()
+	describe('mouse dwell', () => {
+		// The case decides how long the mouse stays on the rail.
+		onFakeClock()
 
-		const mouse = { pointerId: 1, pointerType: 'mouse' }
+		// A mouse that is not pressed and that stays shows the bubble of the mark
+		// under it. The bubble follows it from mark to mark, and it goes away when
+		// the mouse leaves.
+		it('shows the bubble of the mark under a mouse that stays for the reveal of the dots', async ({
+			clock,
+		}) => {
+			const { track, bubble, label } = renderSidebar()
 
-		fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
+			const mouse = { pointerId: 1, pointerType: 'mouse' }
 
-		expect(bubble()).toBe(true)
+			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
 
-		expect(label()).toBe('B')
+			await clock.advance(DOT_REVEAL - 1)
 
-		fireEvent.pointerMove(track, { ...mouse, clientY: inBand(7) })
+			expect(bubble()).toBe(false)
 
-		expect(label()).toBe('Modules')
+			await clock.advance(1)
 
-		fireEvent.pointerLeave(track, mouse)
+			expect(bubble()).toBe(true)
 
-		expect(bubble()).toBe(false)
+			expect(label()).toBe('B')
+
+			fireEvent.pointerMove(track, { ...mouse, clientY: inBand(7) })
+
+			expect(bubble()).toBe(true)
+
+			expect(label()).toBe('Modules')
+
+			fireEvent.pointerLeave(track, mouse)
+
+			expect(bubble()).toBe(false)
+		})
+
+		// A mouse that crosses the rail on its way to the sidebar shows no bubble,
+		// and the next hover waits again.
+		it('shows no bubble for a mouse that crosses the rail', async ({ clock }) => {
+			const { track, bubble } = renderSidebar()
+
+			const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
+
+			await clock.advance(DOT_REVEAL - 1)
+
+			fireEvent.pointerLeave(track, mouse)
+
+			await clock.advance(DOT_REVEAL)
+
+			expect(bubble()).toBe(false)
+
+			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
+
+			await clock.advance(DOT_REVEAL - 1)
+
+			expect(bubble()).toBe(false)
+
+			fireEvent.pointerLeave(track, mouse)
+		})
+
+		// The bubble fades out with the entry that it showed last. The last selection
+		// is in another section, and it does not show in the bubble as it fades.
+		it('keeps the entry of the bubble as it fades after a mouse leaves', async ({ clock }) => {
+			const { track, bubble, label } = renderSidebar()
+
+			const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+			tap(track, inBand(2))
+
+			expect(label()).toBe('B')
+
+			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(8) })
+
+			await clock.advance(DOT_REVEAL)
+
+			expect(bubble()).toBe(true)
+
+			expect(label()).toBe('C')
+
+			fireEvent.pointerLeave(track, mouse)
+
+			expect(bubble()).toBe(false)
+
+			expect(label()).toBe('C')
+		})
+
+		// A mouse press during the wait follows the rules of a touch: the bubble
+		// shows when the press stays for the hold, not at once.
+		it('shows the bubble of a mouse press during the wait after the hold', async ({ clock }) => {
+			const { track, bubble } = renderSidebar()
+
+			const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
+
+			press(track, inBand(2), 'mouse')
+
+			await clock.advance(HOLD_DELAY - 1)
+
+			expect(bubble()).toBe(false)
+
+			await clock.advance(1)
+
+			expect(bubble()).toBe(true)
+
+			release(track)
+		})
+
+		// A mouse keeps its hover while it presses: the dot keeps its tint, and the
+		// bubble stays. The hover follows a slide.
+		it('keeps the hover of a mouse through a press and a slide', async ({ clock }) => {
+			const { rail, track, bubble, label } = renderSidebar()
+
+			const tint = (key: string) =>
+				rail.querySelector(`[data-mark="${key}"] > span:first-child`)?.className.split(' ')
+
+			const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(2) })
+
+			await clock.advance(DOT_REVEAL)
+
+			press(track, inBand(2), 'mouse')
+
+			expect(tint('components/B')).toContain('bg-current/70')
+
+			expect(bubble()).toBe(true)
+
+			expect(label()).toBe('B')
+
+			fireEvent.pointerMove(track, { ...mouse, clientY: inBand(3) })
+
+			expect(tint('components/C')).toContain('bg-current/70')
+
+			expect(label()).toBe('C')
+
+			release(track)
+
+			expect(bubble()).toBe(true)
+		})
 	})
 
 	it('names the section of a section mark in the bubble', () => {
