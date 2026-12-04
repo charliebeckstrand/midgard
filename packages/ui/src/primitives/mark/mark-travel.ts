@@ -222,7 +222,7 @@ function travelMark(
 
 	marker.style.transformOrigin = '0 0'
 
-	// The first frame of the travel paints in the commit, before the springs tick.
+	// The first frame of the travel paints in the commit, before the spring ticks.
 	stop = runTravel(
 		{
 			from,

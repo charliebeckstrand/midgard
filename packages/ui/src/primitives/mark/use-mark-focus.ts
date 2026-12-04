@@ -62,7 +62,7 @@ function listen(doc: Document, motion: () => MarkMotion): () => void {
  * Makes the focus ring of the document travel from the element that had the
  * keyboard focus to the element that has it. At rest, each element paints its
  * own focus ring in CSS. While the ring travels, the CSS ring of the new
- * element stays clear, and a ring of the same width travels on the springs of
+ * element stays clear, and a ring of the same width travels on the spring of
  * `Mark` (`moveFocusMark`). Thus with no script, before hydration, under
  * reduced motion, and under forced colors, the CSS ring shows as before. The
  * ring moves as the Mark motion setting of the reader tells
