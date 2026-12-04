@@ -67,7 +67,7 @@ The updates are not close (19–31×) because the memoized region layer holds it
 
 The baseline run (suite as first landed) had the counties mounts at 476–505ms against rivals near 200–235, every mount trailing both; three levers closed it, sized by a stub-probed breakdown of the 476ms categorical mount before any landed.
 
-1. **Deferred region table** ([`map-plat.tsx`](../../../modules/map/map-plat.tsx), `useDeferredValue`): the chart suite's lever 2 applied to the map.
+1. **Deferred region table** ([`map-plat.tsx`](../../../modules/map/map-plat.tsx), `useDeferredValue`): the lever 2 of [`charts.md`](charts.md) applied to the map.
    The visually-hidden table renders one row per region, ~190ms of the county mount's urgent render; the geography now commits first and the table hydrates a low-priority beat behind, and a data update's urgent recolor no longer carries the 3,108-row re-map either (counties update 15.1 → 8.3, choropleth 17.6 → 7.7).
    Parity unchanged: the table always converges, one commit behind.
 
@@ -98,7 +98,7 @@ The baseline run (suite as first landed) had the counties mounts at 476–505ms 
    Legend flip 990 → 142ms settled; the counties hover sweep back ahead of both rivals with sub-millisecond bail iterations; mounts and updates hold their ratios.
 
 7. **Layer recede with lit copies** ([`map-regions-lit.tsx`](../../../modules/map/map-regions-lit.tsx), wired from [`map-regions.tsx`](../../../modules/map/map-regions.tsx)).
-   The chart marks' own isolation pattern (its levers 3–4: dim the group, redraw the lit mark over it) applied to the region layer, superseding lever 6's snap: the emphasis dim moves off the individual paths onto one recede wrapper (`k.group` at the layer: one transition), and the emphasized marks redraw lit above it as `pointer-events-none` copies over identical geometry: the pointed region alone, or a legend focus's whole category.
+   The chart marks' own isolation pattern (levers 3–4 of [`charts.md`](charts.md): dim the group, redraw the lit mark over it) applied to the region layer, superseding lever 6's snap: the emphasis dim moves off the individual paths onto one recede wrapper (`k.group` at the layer: one transition), and the emphasized marks redraw lit above it as `pointer-events-none` copies over identical geometry: the pointed region alone, or a legend focus's whole category.
    The enter/leave fade lever 6 traded away returns at one animated element instead of thousands, `k.region.dim` and the per-region dim machinery go, and the base tree is blind to the shared emphasis: a crossing re-renders one copy path where lever 6 still ran 3,107 memo compares.
    Legend flip 142 → 56ms settled (990 before lever 6: now faster *and* fading again); counties hover 15.2 → 9.3; states hover 16.8 → 12.5, pulling the suite's one open deficit to a dead heat with ECharts' canvas without the imperative-DOM trade.
    Lever 6's per-category paints, memoized `Region`, and shared track handler stay: they now serve toggles and the reveal.
@@ -135,9 +135,9 @@ Testing only the necessary condition is sound and takes 88% of county features a
 Approximating the inner tests instead (a lon/lat midpoint rather than the great-circle one) takes 97% and draws one country wrong out of 175.
 Reopen only with a faithful port of `resample`'s recursion, and only for a consumer whose geography is counties-shaped.
 
-Probed, not landed: lazy value labels (the chart's lever 7 shape: the region value labels off the urgent render) measured ~2.7ms on the choropleth mount, the default `String` format being nothing like the chart's per-cell `Intl` work; dropping the `hover:brightness-110` filter measured ~1.1ms of the states sweep; the destroy half of the mount-plus-teardown scenarios measured ~10ms of ~150.
+Probed, not landed: lazy value labels (the shape of lever 7 of [`charts.md`](charts.md): the region value labels off the urgent render) measured ~2.7ms on the choropleth mount, the default `String` format being nothing like the chart's per-cell `Intl` work; dropping the `hover:brightness-110` filter measured ~1.1ms of the states sweep; the destroy half of the mount-plus-teardown scenarios measured ~10ms of ~150.
 Each priced below its complexity.
-Path precision was already spent when the module landed (`REGION_PATH_DIGITS = 1`: the chart's lever 6 shape).
+Path precision was already spent when the module landed (`REGION_PATH_DIGITS = 1`: the shape of lever 6 of [`charts.md`](charts.md)).
 
 Open: nothing stands beaten against the module by mean; the states hover sweep's residual median gap (~17 vs ~13, the settle frame around a committing iteration) is the last trace of the React-commit-per-crossing trade, shared with the chart suite's scatter hover.
 

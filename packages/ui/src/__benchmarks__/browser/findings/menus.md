@@ -104,7 +104,7 @@ Even at 64 rows the shell is 31%.
 **A row costs about 0.09 ms.**
 Eight rows read 0.079 ms each and sixty-four read 0.093, so the panel is very nearly linear in its row count.
 These rows carry a `MenuLabel` and nothing else.
-A row with an icon costs the `## Icons` rung on top.
+A row with an icon costs the rung of [`icons.md`](icons.md) on top.
 
 Holding the panel open is a different order of cost.
 Mean ms for one re-render of an open panel, median of three runs.
