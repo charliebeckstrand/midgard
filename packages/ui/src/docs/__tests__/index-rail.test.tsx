@@ -1257,7 +1257,7 @@ describe('the choice of the rail', () => {
 			</>,
 		)
 
-		fireEvent.click(getByRole(container, 'combobox', { name: 'Sidebar navigation' }))
+		fireEvent.click(getByRole(container, 'combobox', { name: 'Navigation' }))
 
 		fireEvent.click(getByRole(document.body, 'option', { name: 'Rail' }))
 
@@ -1299,7 +1299,7 @@ describe('the choice of the rail', () => {
 			</>,
 		)
 
-		const picker = getByRole(container, 'combobox', { name: 'Sidebar navigation' })
+		const picker = getByRole(container, 'combobox', { name: 'Navigation' })
 
 		expect(picker).toHaveTextContent('Rail')
 

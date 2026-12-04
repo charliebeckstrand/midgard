@@ -467,6 +467,16 @@ describe('AppearanceSettings', () => {
 		expect(dialog).toHaveTextContent('System')
 	})
 
+	// The tabs have different heights. A docked `auto` panel stops at 85% of the
+	// screen and scrolls, while a `fit` panel grows to the top edge first.
+	it('grows to the top edge of the screen before its body scrolls', async () => {
+		const panel = getSlot(await openSettings(), 'dialog')
+
+		expect(panel).toHaveClass('max-h-full')
+
+		expect(panel).not.toHaveClass('max-h-[85%]')
+	})
+
 	it('shows the "UI" and "Mark" tabs when the app has no tabs', async () => {
 		const dialog = await openSettings()
 
@@ -632,6 +642,37 @@ describe('AppearanceSettings', () => {
 		expect(localStorage.getItem('sidebar')).toBe('offcanvas')
 
 		expect(document.documentElement).toHaveClass('sidebar-offcanvas')
+	})
+
+	it('puts the sidebar picker in a tab of the app, with the label of the app', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<AppearanceProvider>
+				<SidebarLayout
+					sidebar={<div>side</div>}
+					actions={
+						<AppearanceSettings
+							tabs={[{ label: 'Sidebar', children: <AppearanceSidebarField label="Variant" /> }]}
+						/>
+					}
+				>
+					body
+				</SidebarLayout>
+			</AppearanceProvider>,
+		)
+
+		await user.click(screen.getAllByRole('button', { name: 'Settings' })[0] as HTMLElement)
+
+		const dialog = await screen.findByRole('dialog', { name: 'Settings' })
+
+		await user.click(within(dialog).getByRole('tab', { name: 'Sidebar' }))
+
+		const picker = await within(dialog).findByRole('combobox', { name: 'Variant' })
+
+		expect(picker).toHaveTextContent('Locked')
+
+		expect(within(dialog).queryByRole('combobox', { name: 'Sidebar' })).toBeNull()
 	})
 
 	it('renders the fields of children only while the dialog is open', async () => {

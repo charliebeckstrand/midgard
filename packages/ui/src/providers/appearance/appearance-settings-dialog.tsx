@@ -47,6 +47,10 @@ type AppearanceSettingsDialogProps = {
  * motion picker ("Mark"), and each tab of `tabs`. The dialog opens on the "UI"
  * tab, because only the active panel mounts.
  *
+ * The tabs have different heights, so the panel is `fit`: it travels to the
+ * height of each tab, and it grows up to the top edge of the screen before its
+ * body scrolls. An `auto` panel on the bottom edge stops at 85% of the screen.
+ *
  * @internal
  */
 export function AppearanceSettingsDialog({
@@ -144,7 +148,7 @@ export function AppearanceSettingsDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogPanel width="sm">
+			<DialogPanel width="sm" height="fit">
 				<DialogHeader>
 					<DialogTitle>{intl.formatMessage(appearanceMessages.settings)}</DialogTitle>
 				</DialogHeader>

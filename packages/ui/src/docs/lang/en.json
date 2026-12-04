@@ -7948,8 +7948,8 @@
 		"description": "The option of the sidebar navigation setting that shows only the icon of each section on the index rail."
 	},
 	"docs.railMode.label": {
-		"defaultMessage": "Sidebar navigation",
-		"description": "The label of the setting that chooses how the index rail at the side of the docs sidebar shows."
+		"defaultMessage": "Navigation",
+		"description": "The label of the setting in the Sidebar tab of the settings that chooses how the index rail at the side of the docs sidebar shows."
 	},
 	"docs.railMode.none": {
 		"defaultMessage": "None",
@@ -7982,6 +7982,14 @@
 	"docs.search.placeholder": {
 		"defaultMessage": "Search",
 		"description": "The placeholder of the search field of the docs, and its name. Props and events are the inputs of a component."
+	},
+	"docs.settings.sidebar": {
+		"defaultMessage": "Sidebar",
+		"description": "The label of the tab of the settings that holds the settings of the sidebar."
+	},
+	"docs.settings.sidebarVariant": {
+		"defaultMessage": "Variant",
+		"description": "The label of the setting in the Sidebar tab of the settings that chooses how the sidebar shows on a wide screen: locked or offcanvas."
 	},
 	"docs.tab.actions": {
 		"defaultMessage": "Actions",

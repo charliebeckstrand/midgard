@@ -7,9 +7,9 @@ import { RAIL_CHOICE, type RailMode } from './index-rail/mode.ts'
 const messages = defineMessages({
 	label: {
 		id: 'docs.railMode.label',
-		defaultMessage: 'Sidebar navigation',
+		defaultMessage: 'Navigation',
 		description:
-			'The label of the setting that chooses how the index rail at the side of the docs sidebar shows.',
+			'The label of the setting in the Sidebar tab of the settings that chooses how the index rail at the side of the docs sidebar shows.',
 	},
 	rail: {
 		id: 'docs.railMode.rail',

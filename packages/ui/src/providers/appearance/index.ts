@@ -9,7 +9,10 @@ export {
 	type AppearanceSettingsProps,
 	type AppearanceSettingsTab,
 } from './appearance-settings'
-export { AppearanceSidebarField } from './appearance-sidebar-field'
+export {
+	AppearanceSidebarField,
+	type AppearanceSidebarFieldProps,
+} from './appearance-sidebar-field'
 export { type AppearanceContextValue, useAppearance } from './context'
 export {
 	type MarkMotionMode,

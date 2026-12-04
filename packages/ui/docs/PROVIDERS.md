@@ -34,7 +34,8 @@ The integration point that an app mounts once in its client providers.
 | `AppearanceMarkOptions` *(type)* | The `mark` of `AppearanceProvider`: `animate`, the most motion that a `Mark` of the app takes. |
 | `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, and motion pickers, plus optional fields and tabs of the app. A Mark tab holds the Mark motion picker, which offers only the modes that the app allows. |
 | `AppearanceLanguageField` | The Language picker of `AppearanceSettings`, for the `locales` of the nearest `LocaleProvider`. Give it as a child of `AppearanceSettings`. |
-| `AppearanceSidebarField` | The Sidebar picker of `AppearanceSettings`, for a `SidebarLayout`. Give it as a child of `AppearanceSettings`. |
+| `AppearanceSidebarField` | The Sidebar picker of `AppearanceSettings`, for a `SidebarLayout`. Give it as a child of `AppearanceSettings`, or in one of its `tabs`. `label` replaces the label "Sidebar". |
+| `AppearanceSidebarFieldProps` *(type)* | Props for `AppearanceSidebarField`: the label of the picker, and the props of the `div` of its field. |
 | `AppearanceSettingsProps` *(type)* | Props for `AppearanceSettings`: the fill style of the button, more fields for the dialog, tabs of fields, and the switch of the tabs. |
 | `AppearanceSettingsTab` *(type)* | One tab of `tabs`: its label and its fields. |
 | `useAppearance` | Reads the theme, the density, the motion, the sidebar, the surfaces, the Mark motion, and their setters from the nearest `AppearanceProvider`; throws outside one. |

@@ -69,8 +69,8 @@ export type AppearanceSettingsProps = {
  * each Dialog, Drawer, and Sheet panel, the dialog itself included.
  *
  * The dialog has no Sidebar picker of its own. Inside a `SidebarLayout`, give
- * {@link AppearanceSidebarField} as a child, so that the app sets its position
- * among the other fields.
+ * {@link AppearanceSidebarField} as a child or in one of `tabs`, so that the app
+ * sets its position among the other fields.
  *
  * The dialog has no Language picker of its own. Under a `LocaleProvider` that
  * has `locales`, give {@link AppearanceLanguageField} as a child.
@@ -80,7 +80,8 @@ export type AppearanceSettingsProps = {
  * A segment at the top of the dialog switches between the "UI" tab of the
  * pickers, the "Mark" tab of the Mark motion picker, and each tab of `tabs`.
  * The dialog opens on the "UI" tab. `animate` sets how the panels switch: a
- * fade by default, or a slide.
+ * fade by default, or a slide. The dialog takes the height of the active tab,
+ * and its body scrolls only when the screen has no more room for it.
  *
  * @remarks The dialog module loads in idle time after the hydration. The
  * dialog then renders closed, so the first open is the same as a later open. A
