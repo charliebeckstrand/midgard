@@ -57,11 +57,11 @@ It adds no `data-slot` of its own; `placeholder` is the family anchor.
 Fixed silhouette dimensions live in the `kokkaku` layer (`recipes/kiso/kokkaku/<name>.ts`), and the kata wires them in as `skeleton:`.
 These kinds of unit have no skeleton:
 
-- An inline leaf in a line of text, such as `Kbd`, `Code`, `Link`, or `TimeAgo`.
-- A framed control, such as `Input`, `Select`, or `Combobox`, because `ControlSkeleton` holds its place.
+- An inline leaf in a line of text, such as `Kbd`, `Code`, or `Link`.
+- A framed control of one line, such as `Input`, `Select`, or `Combobox`, because `ControlSkeleton` holds its place.
 - An overlay, such as `Dialog`, `Popover`, or `Toast`, because it is not in the first paint.
 - A container, such as `Card` or `Fieldset`, because the units in it take their own skeletons.
-- A table or a nested data view, such as `JsonTree`, `PivotTable`, or `Grid`.
+- A data view with no fixed silhouette, such as `JsonTree`, `PivotTable`, or `Grid`.
   `table` ships `TableLoading` in place of a skeleton.
 
 No test holds this list, so review decides the kind of a new unit.
