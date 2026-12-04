@@ -26,6 +26,7 @@ import {
 	type CartesianSource,
 	calloutRoomAt,
 	cartesianDrawing,
+	cartesianPriorityAxis,
 	fitBandLabels,
 	tableDrawing,
 } from './chart-cartesian/drawing'
@@ -104,6 +105,7 @@ export type CartesianData<T> = Pick<
 	| 'height'
 	| 'aspectRatio'
 	| 'axes'
+	| 'priorityAxis'
 	| 'legend'
 	| 'hiddenItems'
 	| 'defaultHiddenItems'
@@ -861,7 +863,7 @@ export function useChartCartesian<T>(
 	// Walks every row to detect a date axis, then again to label it, so it is
 	// memoized rather than re-run on every render: a hover, a legend toggle, or
 	// a resize commit does not change any of its inputs.
-	const { categories, rawCategories } = useMemo(
+	const { categories, rawCategories, dated } = useMemo(
 		() => resolveCategories(data, xKey, timeAxis, axes.x?.format, dates, times),
 		[data, xKey, timeAxis, axes.x?.format, dates, times],
 	)
@@ -910,6 +912,8 @@ export function useChartCartesian<T>(
 
 	const zeroRule = config.categoryRule === 'zero' && config.zeroBaseline
 
+	const priorityAxis = cartesianPriorityAxis(props.priorityAxis, dated)
+
 	const source: CartesianSource = useMemo(
 		() => ({
 			input: {
@@ -926,6 +930,7 @@ export function useChartCartesian<T>(
 			orientation,
 			draw,
 			axes,
+			priorityAxis,
 			plotted,
 			zeroRule,
 			valueAxes,
@@ -944,6 +949,7 @@ export function useChartCartesian<T>(
 			orientation,
 			draw,
 			axes,
+			priorityAxis,
 			plotted,
 			zeroRule,
 			valueAxes,

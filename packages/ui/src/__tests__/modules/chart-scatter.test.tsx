@@ -713,31 +713,33 @@ describe('the scatter tier budget', () => {
 	]
 
 	it('writes the tick labels of both axes compactly in a narrow frame', () => {
-		const chart = (width: number) =>
+		const chart = (width: number, priorityAxis?: 'x' | 'y') =>
 			renderUI(
 				<ScatterChart
 					aria-label="Revenue against spend"
 					data={REVENUE}
 					width={width}
 					height={240}
+					priorityAxis={priorityAxis}
 					series={[{ xKey: 'spend', yKey: 'revenue', yName: 'Revenue' }]}
 				/>,
 			)
 
-		const narrow = chart(300)
-
+		// A narrow frame labels one axis, so each axis takes the labels in turn.
 		for (const axis of ['x', 'y'] as const) {
+			const narrow = chart(300, axis)
+
 			const labels = axisLabels(narrow.container, `chart-axis-${axis}`)
 
 			expect(labels.some((label) => label.endsWith('K'))).toBe(true)
 
 			expect(labels.some((label) => label.includes(','))).toBe(false)
+
+			// The readout keeps full precision.
+			expect(bySlot(narrow.container, 'chart-table')?.textContent).toContain('48,200')
+
+			narrow.unmount()
 		}
-
-		// The readout keeps full precision.
-		expect(bySlot(narrow.container, 'chart-table')?.textContent).toContain('48,200')
-
-		narrow.unmount()
 
 		// A wide frame keeps the full format.
 		const wide = chart(480)
@@ -748,34 +750,30 @@ describe('the scatter tier budget', () => {
 	})
 
 	it('draws fewer ticks in a short frame', () => {
-		const ticks = (height: number) => {
+		const ticks = (height: number, axis: 'x' | 'y') => {
 			const { container, unmount } = renderUI(
 				<ScatterChart
 					aria-label="Revenue against spend"
 					data={REVENUE}
 					width={480}
 					height={height}
+					priorityAxis={axis}
 					series={[{ xKey: 'spend', yKey: 'revenue', yName: 'Revenue' }]}
 				/>,
 			)
 
-			const count = {
-				x: axisLabels(container, 'chart-axis-x').length,
-				y: axisLabels(container, 'chart-axis-y').length,
-			}
+			const count = axisLabels(container, `chart-axis-${axis}`).length
 
 			unmount()
 
 			return count
 		}
 
-		const tall = ticks(360)
+		// A short frame labels one axis. Without the x row, the y axis spans the
+		// full height, so it reads fewer ticks only in a shorter frame.
+		expect(ticks(100, 'y')).toBeLessThan(ticks(360, 'y'))
 
-		const short = ticks(120)
-
-		expect(short.y).toBeLessThan(tall.y)
-
-		expect(short.x).toBeLessThan(tall.x)
+		expect(ticks(120, 'x')).toBeLessThan(ticks(360, 'x'))
 	})
 })
 

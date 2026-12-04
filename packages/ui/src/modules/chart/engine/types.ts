@@ -481,6 +481,25 @@ export type CartesianFrameProps = {
 	 */
 	axes?: boolean | ChartCartesianAxesOptions
 	/**
+	 * The axis that keeps its tick labels when the chart has room for the
+	 * labels of one axis only, as in a narrow or a short frame. The other axis
+	 * draws no labels, and its room goes to the plot and to the labels that
+	 * stay. The gridlines stay, and the tooltip and the data table still read
+	 * each value. The names are those of {@link CartesianFrameProps.axes | axes}: `'x'` is the category
+	 * axis and `'y'` the value axis in each orientation.
+	 *
+	 * A category axis that the frame drops for its height cannot keep its
+	 * labels, so the value axis keeps them in its place. With two value axes,
+	 * `'y'` keeps the labels of `y`, and of `y2` only where nothing reads `y`.
+	 *
+	 * `'auto'` gives the labels to the category axis, which names the marks.
+	 * Where the category axis reads dates (a `type: 'time'` axis, or one whose
+	 * every value is a date), the order shows the time, so `'auto'` gives the
+	 * labels to the value axis.
+	 * @defaultValue 'auto'
+	 */
+	priorityAxis?: 'auto' | 'x' | 'y'
+	/**
 	 * Shows the legend. Defaults to on for two or more entries and off for one:
 	 * a single series is already named by the chart's accessible name. The
 	 * entries are the series and the reference rules that the legend names

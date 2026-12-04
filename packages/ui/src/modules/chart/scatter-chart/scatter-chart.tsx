@@ -77,6 +77,18 @@ export type ScatterFrameProps = {
 	 */
 	axes?: boolean | ScatterChartAxesOptions
 	/**
+	 * The axis that keeps its tick labels when the chart has room for the
+	 * labels of one axis only, as in a narrow or a short frame. The other axis
+	 * draws no labels, and its room goes to the plot. The gridlines stay, and
+	 * the tooltip and the data table still read each value.
+	 *
+	 * `'auto'` gives the labels to the axis that does not cost the short side:
+	 * `'x'` in a narrow frame, where the y gutter costs width, and `'y'` in a
+	 * short frame, where the x row costs height.
+	 * @defaultValue 'auto'
+	 */
+	priorityAxis?: 'auto' | 'x' | 'y'
+	/**
 	 * Draw a hover crosshair. `true` draws both rules; a {@link ChartCrosshairOptions}
 	 * object snaps them to the nearest point (`snap`) or drops one. Opt-in:
 	 * nothing is drawn unless set.
@@ -260,6 +272,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 		height,
 		aspectRatio = '16/9',
 		axes,
+		priorityAxis,
 		legend,
 		hiddenItems,
 		defaultHiddenItems,
@@ -348,8 +361,15 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	const stablePolicy = useStableValue(policy, sameFields)
 
 	const source = useMemo(
-		() => ({ visible, draw, axes: axesConfig, formatValue, locale }),
-		[visible, draw, axesConfig, formatValue, locale],
+		() => ({
+			visible,
+			draw,
+			axes: axesConfig,
+			priorityAxis: priorityAxis === 'auto' ? undefined : priorityAxis,
+			formatValue,
+			locale,
+		}),
+		[visible, draw, axesConfig, priorityAxis, formatValue, locale],
 	)
 
 	const drawing = useMemo(
@@ -505,6 +525,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 				plot={plot}
 				spark={drawing.spark}
 				axes={drawing.axes}
+				labels={drawing.labels}
 				xGrid={drawing.grid.x}
 				yGrid={drawing.grid.y}
 				xScale={xScale}

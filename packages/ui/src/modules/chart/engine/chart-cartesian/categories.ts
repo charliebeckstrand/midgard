@@ -15,6 +15,11 @@ type ResolvedCategories = {
 	categories: string[]
 	/** The raw `String`-coerced values, which the click callback keys off. */
 	rawCategories: string[]
+	/**
+	 * Whether the band axis reads dates: a time axis, or a plain axis whose
+	 * every value is a date. An explicit `formatCategory` does not change it.
+	 */
+	dated: boolean
 }
 
 /** The locale and the zone of the date labels, from `<LocaleProvider>`. @internal */
@@ -61,7 +66,12 @@ export function resolveCategories<T>(
 ): ResolvedCategories {
 	const rawValues = xKey ? data.map((datum) => datum[xKey]) : []
 
-	const categoryFormat = formatCategory ?? dateFormat(rawValues, timeAxis, dates, times)
+	// A time axis is dated by its type, so only a plain axis reads its values.
+	const plainDates = timeAxis
+		? null
+		: dateCategoryFormat(rawValues, undefined, dates?.locale, dates?.timeZone)
+
+	const categoryFormat = formatCategory ?? dateFormat(timeAxis, plainDates, dates, times)
 
 	const rawCategories = rawValues.map(String)
 
@@ -69,6 +79,7 @@ export function resolveCategories<T>(
 		// Without a formatter the labels *are* the raw categories; one pass, one array.
 		categories: categoryFormat ? rawValues.map(categoryFormat) : rawCategories,
 		rawCategories,
+		dated: timeAxis || plainDates !== null,
 	}
 }
 
@@ -78,23 +89,21 @@ const blankLabel = () => ''
 /**
  * The default formatter of the date labels: the readout dates of a time axis
  * ({@link timeCategory}), or the numeric dates of a plain axis whose every value
- * is a date ({@link dateCategoryFormat}). It is {@link blankLabel} while `dates`
- * is `null`. `undefined` leaves a plain axis that is not a date axis its raw
- * labels.
+ * is a date (`plainDates`, from {@link dateCategoryFormat}). It is
+ * {@link blankLabel} while `dates` is `null`. `undefined` leaves a plain axis
+ * that is not a date axis its raw labels.
  *
  * @internal
  */
 function dateFormat(
-	rawValues: unknown[],
 	timeAxis: boolean,
+	plainDates: ((value: unknown) => string) | null,
 	dates: CategoryDates | null,
 	times: readonly (number | null)[],
 ): ((value: unknown) => string) | undefined {
 	if (timeAxis) return dates ? timeCategory(dates.locale, times, dates.timeZone) : blankLabel
 
-	const format = dateCategoryFormat(rawValues, undefined, dates?.locale, dates?.timeZone)
+	if (plainDates === null) return undefined
 
-	if (format === null) return undefined
-
-	return dates ? format : blankLabel
+	return dates ? plainDates : blankLabel
 }

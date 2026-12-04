@@ -21,7 +21,7 @@ import type { ChartOrientation } from '../chart-orientation'
 import type { ValueHeadroom } from '../chart-scale'
 import type { SeriesMeta } from '../chart-series'
 import { TICK_TEXT_STYLE, tableTextWidth } from '../chart-text-width'
-import type { ChartPolicy, ChartTier } from '../chart-tier'
+import { type ChartPolicy, type ChartTier, labelAxis } from '../chart-tier'
 import { buildCategoryGrid, buildGrid, type ResolvedValueAxes } from './axes'
 import { type DrawnSeries, drawnSeries } from './series'
 
@@ -119,6 +119,11 @@ export type CartesianSource = {
 	/** The `axes` intent of the caller. */
 	draw: boolean
 	axes: Partial<ChartCartesianAxesOptions>
+	/**
+	 * The axis that keeps its tick labels where the box has room for one axis
+	 * only: the `priorityAxis` of the caller, else the default of the chart.
+	 */
+	priorityAxis: 'x' | 'y'
 	/** The visible series as they plot. */
 	plotted: SeriesMeta[]
 	/** Whether the category axis rules at the zero of the value scale. */
@@ -127,6 +132,25 @@ export type CartesianSource = {
 	valueAxes: (policy: Pick<ChartPolicy, 'compactFormat' | 'axisTitles'>) => ResolvedValueAxes
 	/** The room that the callouts take at a tier. The spark tier draws no callout. */
 	room: (tier: ChartTier) => CalloutRoom
+}
+
+/**
+ * The axis of a cartesian chart that keeps its tick labels where the box has
+ * room for one axis only. A `requested` axis wins. At `'auto'`, a category axis
+ * keeps its labels, since a mark with no name cannot be read. A date axis
+ * (`dated`) reads in order, and the tooltip gives each date, so the value axis
+ * keeps them.
+ *
+ * @param requested - The `priorityAxis` of the caller.
+ * @internal
+ */
+export function cartesianPriorityAxis(
+	requested: 'auto' | 'x' | 'y' | undefined,
+	dated: boolean,
+): 'x' | 'y' {
+	if (requested === 'x' || requested === 'y') return requested
+
+	return dated ? 'y' : 'x'
 }
 
 /** The box of a drawing, and the policy of the frame at that box. @internal */
@@ -183,7 +207,7 @@ function cartesianLayout(
 		bandLabel,
 	}
 
-	const frame = { width, height, axes, policy }
+	const frame = { width, height, axes, policy, labelAxis: labelAxis(policy, source.priorityAxis) }
 
 	return source.orientation === 'horizontal'
 		? horizontalLayout(input, frame)

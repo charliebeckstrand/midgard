@@ -27,10 +27,11 @@ import type { ChartOrientation } from './chart-orientation'
  * - `compact` is a narrow or a short box.
  * - `standard` and `expanded` carry the full frame, and split at a width.
  *
- * Only `spark` sets the anatomy. Above it, each part of the chrome binds to the
- * dimension that pays for it, not to the tier. A narrow box takes the compact
- * number format. A short, wide box is also `compact`,
- * but it keeps the full number format. The tier is a readable summary, and a
+ * Two tiers set anatomy. `spark` strips the chrome, and `compact` labels one
+ * axis only ({@link ChartPolicy.axisLabels}). Apart from that, each part of the
+ * chrome binds to the dimension that pays for it, not to the tier. A narrow box
+ * takes the compact number format. A short, wide box is also `compact`, but it
+ * keeps the full number format. The tier is also a readable summary, and a
  * label that a dashboard tile can style through `data-tier`.
  */
 export type ChartTier = 'spark' | 'compact' | 'standard' | 'expanded'
@@ -41,6 +42,14 @@ export type ChartTier = 'spark' | 'compact' | 'standard' | 'expanded'
  * @internal
  */
 export type ChartBandAxisMode = 'thinned' | 'off'
+
+/**
+ * Which axes have room for their tick labels: `'both'`, or one axis only in a
+ * `'narrow'` box or in a `'short'` box. A box that is both narrow and short
+ * reads the side that is further under its compact line.
+ * @internal
+ */
+export type ChartAxisLabels = 'both' | 'narrow' | 'short'
 
 /**
  * The per-element anatomy a chart draws at its resolved {@link ChartTier}. Each
@@ -71,6 +80,12 @@ export type ChartPolicy = {
 	compactFormat: boolean
 	/** Whether the value-axis titles have room to draw. */
 	axisTitles: boolean
+	/**
+	 * Which axes have room for their tick labels. A `compact` box has room for
+	 * one axis, and the chart picks it ({@link labelAxis}). The other axis
+	 * gives its gutter or its band row to the plot. The gridlines stay.
+	 */
+	axisLabels: ChartAxisLabels
 	/** Whether the hairline gridlines draw. */
 	grid: boolean
 	/**
@@ -94,10 +109,10 @@ export const SPARK_WIDTH = 160
 /** Height below which a chart is a bare sparkline: the marks alone. @internal */
 export const SPARK_HEIGHT = 96
 
-/** Width below which the frame runs compact: a gutter, but compact tick numbers. @internal */
+/** Width below which the frame runs compact: compact tick numbers, and labels on one axis only. @internal */
 export const COMPACT_WIDTH = 384
 
-/** Height below which the tier reads `compact`; it sets only the tier label. @internal */
+/** Height below which the tier reads `compact`: labels on one axis only. @internal */
 export const COMPACT_HEIGHT = 176
 
 /** Width at or above which the frame reads `expanded`: a styling label, not an anatomy change. @internal */
@@ -196,6 +211,39 @@ function getTier(width: number, height: number): Exclude<ChartTier, 'spark'> {
 	if (width < COMPACT_WIDTH || height < COMPACT_HEIGHT) return 'compact'
 
 	return width < EXPANDED_WIDTH ? 'standard' : 'expanded'
+}
+
+/**
+ * Which axes of a non-spark box have room for their tick labels: both above
+ * the compact lines, else one. The side that is further under its compact line
+ * is the side that is short of room.
+ *
+ * @internal
+ */
+function getAxisLabels(width: number, height: number): ChartAxisLabels {
+	if (width >= COMPACT_WIDTH && height >= COMPACT_HEIGHT) return 'both'
+
+	return width / COMPACT_WIDTH <= height / COMPACT_HEIGHT ? 'narrow' : 'short'
+}
+
+/**
+ * The axis that keeps its tick labels where a box has room for one axis only,
+ * or `undefined` where both axes label. The chart gives the axis that it
+ * prefers (`priority`). A band axis that the box already drops
+ * (`bandAxis: 'off'`) cannot keep its labels, so the value axis keeps them in
+ * its place, and the chart never stands with no labelled axis.
+ *
+ * @param priority - The axis that the chart prefers: the `priorityAxis` prop,
+ * else the default of the chart.
+ * @internal
+ */
+export function labelAxis(
+	policy: Pick<ChartPolicy, 'axisLabels' | 'bandAxis'>,
+	priority: 'x' | 'y',
+): 'x' | 'y' | undefined {
+	if (policy.axisLabels === 'both') return undefined
+
+	return priority === 'x' && policy.bandAxis === 'off' ? 'y' : priority
 }
 
 /**
@@ -298,6 +346,8 @@ export function chartPolicy(
 			tickTarget: 0,
 			compactFormat: true,
 			axisTitles: false,
+			// No axis draws at spark, so no axis gives way.
+			axisLabels: 'both',
 			grid: false,
 			legendRows: 0,
 		}
@@ -309,6 +359,7 @@ export function chartPolicy(
 		tickTarget: Math.max(MIN_TICK_TARGET, Math.min(Math.floor(height / TICK_SPACING), TICK_TARGET)),
 		compactFormat: width < COMPACT_WIDTH,
 		axisTitles: width >= AXIS_TITLE_WIDTH && height >= AXIS_TITLE_HEIGHT,
+		axisLabels: getAxisLabels(width, height),
 		grid: true,
 		// A stacked band takes two rows only where it has both the width to pack them
 		// and the height to spend on them; a narrow or short frame holds one row and
