@@ -22,34 +22,42 @@ const CONVENTIONS_FILE = /^\.claude\/rules\/conventions\/(\d+)-[^/]+\.md$/
 
 const CLAUSE = /^(\d+)\.(\d+) /gm
 
-/** The gaps and the repeats in the clause numbers of each CONVENTIONS section, over all its files. */
-function sectionGaps(): string[] {
+const FENCED = /^\s*```[\s\S]*?^\s*```/gm
+
+/** The clause numbers of each CONVENTIONS section, over all its files, outside code fences. */
+function readSectionClauses(): Map<number, number[]> {
 	const sections = new Map<number, number[]>()
 
 	for (const file of RULE_DOCUMENTS) {
-		const section = CONVENTIONS_FILE.exec(file)?.[1]
+		const prefix = CONVENTIONS_FILE.exec(file)?.[1]
 
-		if (section === undefined) continue
+		if (prefix === undefined) continue
 
-		const clauses = sections.get(Number(section)) ?? []
+		const section = Number(prefix)
 
-		for (const match of readFileSync(join(workspaceRoot, file), 'utf8').matchAll(CLAUSE)) {
-			clauses.push(Number(match[2]))
+		const clauses = sections.get(section) ?? []
+
+		const prose = readFileSync(join(workspaceRoot, file), 'utf8').replace(FENCED, '')
+
+		for (const match of prose.matchAll(CLAUSE)) {
+			if (Number(match[1]) === section) clauses.push(Number(match[2]))
 		}
 
-		sections.set(Number(section), clauses)
+		sections.set(section, clauses)
 	}
 
-	return [...sections].flatMap(([section, clauses]) =>
-		clauses
-			.sort((a, b) => a - b)
-			.flatMap((clause, index) =>
-				clause === index + 1
-					? []
-					: [`§${section}: clause ${section}.${index + 1} is missing or repeated`],
-			)
-			.slice(0, 1),
-	)
+	return sections
+}
+
+/** The first gap or repeat in the clause numbers of each section. */
+function findSectionGaps(sections: ReadonlyMap<number, readonly number[]>): string[] {
+	return [...sections].flatMap(([section, clauses]) => {
+		const index = [...clauses].sort((a, b) => a - b).findIndex((clause, at) => clause !== at + 1)
+
+		return index === -1
+			? []
+			: [`§${section}: clause ${section}.${index + 1} is missing or repeated`]
+	})
 }
 
 const server = startTypeScript(join(workspaceRoot, 'packages', 'shared'))
@@ -68,12 +76,25 @@ describe('cadence boundary', () => {
 	})
 
 	it('the files of each CONVENTIONS section number its clauses with no gap (STE.md cadence rule 3)', () => {
-		const gaps = sectionGaps()
+		const gaps = findSectionGaps(readSectionClauses())
 
 		expect(
 			gaps,
 			`a section of CONVENTIONS has a gap or a repeat in its clause numbers. Number the clauses of each section N.1, N.2, N.3 over all its files:\n${gaps.join('\n')}`,
 		).toEqual([])
+	})
+
+	it('reports a gap and a repeat in the clause numbers of a section', () => {
+		const sections = new Map([
+			[3, [1, 2, 3]],
+			[4, [1, 2, 4]],
+			[5, [2, 1, 2]],
+		])
+
+		expect(findSectionGaps(sections)).toEqual([
+			'§4: clause 4.3 is missing or repeated',
+			'§5: clause 5.3 is missing or repeated',
+		])
 	})
 
 	it('each test file puts a blank line between two assertions (STE.md cadence rule 1)', () => {

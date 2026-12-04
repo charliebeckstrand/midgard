@@ -1,8 +1,11 @@
 ---
 paths:
   - "packages/ui/src/{components,core,hooks,layouts,modules,primitives,providers,recipes,server,structure,utilities}/**"
-  - "packages/ui/src/__tests__/**"
-  - "packages/ui/vitest.compiler*.{ts,mts}"
+  - "**/__tests__/**"
+  - "**/__benchmarks__/**"
+  - "**/*.test.{ts,tsx}"
+  - "**/vitest*.{ts,mts}"
+  - ".biome/plugins/**"
 ---
 
 ## 10. Testing: React Compiler

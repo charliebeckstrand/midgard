@@ -1,6 +1,6 @@
 ---
 paths:
-  - "packages/ui/src/{components,layouts,modules,primitives,structure}/**"
+  - "packages/ui/src/{components,core,hooks,layouts,modules,primitives,providers,recipes,server,structure,utilities}/**"
 ---
 
 ## 4. TypeScript: props in `ui`

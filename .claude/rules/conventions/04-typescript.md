@@ -5,7 +5,7 @@ paths:
 
 ## 4. TypeScript
 
-The prop vocabulary of `ui` (§4.9) is in [`04-typescript-props.md`](04-typescript-props.md).
+The prop vocabulary of `ui` (§4.9) is in [`04-typescript-props.md`](04-typescript-props.md), for the source of `ui` only.
 
 4.1 In place of `any`, use `unknown` with narrowing, generics, or a precise type.
 Type external responses at the fetch boundary.

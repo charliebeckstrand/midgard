@@ -51,6 +51,7 @@ The TSDoc of the unit is the one record of its behavior, props, and defaults, so
 [`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md) is the hub, so keep its surface map and its §2 boundary current.
 
 12.6 A comment gives the reason for the code.
+It names no audit and no plan, because each is deleted when its work lands (§12.4, §12.5).
 It does not record a measured time, such as the time that a build, a test, or a render took.
 A measured time changes with the machine and with later code, so a comment that keeps it becomes wrong.
 Write the reason in words that stay true, such as "most of the time of the suite".
