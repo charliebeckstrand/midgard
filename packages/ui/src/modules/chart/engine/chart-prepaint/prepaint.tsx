@@ -93,13 +93,13 @@ export function drawableSteps(
 const CONTAINER = 'chart-prepaint'
 
 /**
- * The drawing box of the prepaint: the box of the measured SVG. The measure
- * rounds the plot box to whole px, and the SVG takes that size at the top left
- * of the box. A plot box can take a part of a pixel, such as in a dashboard
- * tile, whose rows are a share of the width of the board. The prepaint thus
- * rounds its box in the same way, so each container unit reads the size that
- * the measure reads, and no label moves when the measured SVG takes its place.
- * A browser with no `round()` takes the box as it is.
+ * The size of the drawing box that each length of the prepaint reads
+ * (`cssLength`). The measure rounds the plot box to whole px, and the
+ * measured SVG takes that size at the top left of the box. A plot box can take
+ * a part of a pixel, such as in a dashboard tile, whose rows are a share of the
+ * width of the board. Each length thus reads the box rounded in the same way,
+ * so no label moves when the measured SVG takes the place of the prepaint. A
+ * browser with no `round()` reads the box as it is.
  *
  * @remarks
  * An `aspect` box that has no legend in its ratio, such as the box of a
@@ -109,10 +109,10 @@ const CONTAINER = 'chart-prepaint'
  *
  * @internal
  */
-const DRAWING_BOX = cn(
-	// biome-ignore lint/plugin/no-physical-side: the drawing keeps its physical axis, as the measured SVG does
-	'absolute left-0 top-0 size-full',
-	'supports-[width:round(1px,1px)]:w-[round(100%,1px)] supports-[width:round(1px,1px)]:h-[round(100%,1px)]',
+const DRAWING_SIZE = cn(
+	'[--chart-drawing-width:100cqw] [--chart-drawing-height:100cqh]',
+	'supports-[width:round(1px,1px)]:[--chart-drawing-width:round(100cqw,1px)]',
+	'supports-[width:round(1px,1px)]:[--chart-drawing-height:round(100cqh,1px)]',
 )
 
 /** Props for {@link ChartPrepaint}. @internal */
@@ -125,9 +125,8 @@ type ChartPrepaintProps = {
 /**
  * The style that shows one step of each prepaint: a step shows from its first
  * width to the first width of the next step. The measured width is rounded to
- * whole px, so each query starts half a pixel early. The query and the measure
- * then take the same step, also in a browser that does not round the box
- * ({@link DRAWING_BOX}). A rule selects only the steps of its own
+ * whole px, so each query starts half a pixel early, and the query and the
+ * measure take the same step. A rule selects only the steps of its own
  * prepaint, so two charts do not share a rule.
  *
  * @internal
@@ -246,7 +245,7 @@ export function ChartPrepaint({ steps, texture }: ChartPrepaintProps) {
 		<div
 			data-slot="chart-prepaint"
 			aria-hidden="true"
-			className={DRAWING_BOX}
+			className={cn('absolute inset-0', DRAWING_SIZE)}
 			style={{ containerType: 'size', containerName: CONTAINER }}
 		>
 			<style>{stepRules(id, steps)}</style>
