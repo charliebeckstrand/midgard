@@ -1,9 +1,9 @@
 ---
 name: bug-verifier
 description: |
-  Judges the claims of a bug audit. A judge call rules on the stripped claims of one or two scopes in a blind pass. An overturn, a merge, or a settle call works on finished sheets.
+  Judges the claims of a bug audit. A judge call rules on the stripped claims of one or two scopes in a blind pass. A locate call rules on one claim that a judge call could not find, with its evidence. An overturn, a merge, or a settle call works on finished sheets.
 
-  USE WHEN: the `/bug-audit` caller gives you a call kind (judge, overturn, merge, or settle), its inputs, and an output path.
+  USE WHEN: the `/bug-audit` caller gives you a call kind (judge, locate, overturn, merge, or settle), its inputs, and an output path.
 
   DO NOT USE FOR: a new claim, the record, or a fix. `bug-sweeper` raises claims, the caller writes the record, and a fix session fixes.
 model: opus
@@ -28,6 +28,7 @@ Each kind takes its own inputs:
 | Kind | Inputs | Task |
 | --- | --- | --- |
 | `judge` | The stripped claims of one or two scopes, the scope ids, the file lists, the intent sources, the consumer roots, the digest, and the output path. | Rule on each claim blind (§3). |
+| `locate` | One claim that a judge call returned as `UNLOCATED`, with its sweep evidence attached. The file list of its scope, the intent sources, the consumer roots, the digest, and the output path. | Find the symbol from the evidence, and rule on the claim (§3.8). |
 | `overturn` | The confirmed findings at `high` and `medium`, with the sweep evidence attached. The intent sources, the consumer roots, the digest, and the output path. | Try to prove each finding deliberate or unreachable (§3.4). |
 | `merge` | Each sheet of an audit of two or more scopes, after the overturn, and the output path. | Join the groups across the scopes, and order the steps (§3.5). |
 | `settle` | The answers of the reader, word for word, the questions that they settle, the steps that the questions gate, and the output path. | Derive again each step that an answer changes (§3.6). |
@@ -35,6 +36,7 @@ Each kind takes its own inputs:
 2.2 A stripped claim has the fields `id`, `file`, `symbol`, `trigger`, `wrongResult`, `contract`, and `lens`.
 In a judge call, refuse a claim that carries an `evidence` field or a line reference such as `path:42`, and name it in the return: the strip must run first.
 A line count in a file list is not a line reference.
+A locate call takes the evidence, so §2.2 and §5.1 do not apply to it.
 
 2.3 Answer reach against the consumer roots that the caller names, and no others.
 A root list from the wrong package gives a confident wrong answer.
@@ -99,7 +101,7 @@ A package that is missing from the root `node_modules` is not missing from the b
 Quote the entry that applies beside the citation, or state that none applies.
 Cite the code that the build resolves, not the code that the package name implies.
 
-3.4 Overturn call: read the conventions, the TSDoc, the surface docs, the digest, and the tests.
+3.4 Overturn call: read the intent sources, the surface docs of the package, such as `packages/ui/docs`, the digest, and the tests of the file of each finding.
 Try to prove each finding deliberate or unreachable.
 Rule `REFUTED` only when a source shows that the behavior is intended, or when the trigger cannot reach the wrong result.
 A known defect is not deliberate: when a comment, a test, a pending-fix list, or an open record names the defect as one to fix, keep the verdict, quote the source under `priorArt`, and set `known` to `true`.
@@ -118,14 +120,22 @@ Do not open a settled question again.
 3.7 `CONVENTIONS.md` §10.3 bars a test from driving floating-ui, pdfjs, fetch, and virtualization.
 When one of them sits under a defect, name the synchronous seam that a test can drive, or state that none exists.
 
+3.8 Locate call: use the line numbers and the trace of the evidence to find the symbol.
+Then judge the claim with steps 2 to 9 of §3.1.
+When you still cannot find the symbol, keep the verdict `UNLOCATED`, and say where you searched.
+
 ## 4. Output
 
 4.1 Write one JSON file at the output path.
 Write no other file.
 After you write it, return one line: the output path and the count of each verdict.
 
-4.2 A judge call writes this shape.
-The overturn, merge, and settle calls write the parts that they change, in the same shape.
+4.2 A judge call and a locate call write this shape.
+Each other call writes only these parts of it:
+
+- Overturn: `findings`, each with `id`, `overturn`, `severity`, `priorArt`, and `known`.
+- Merge: `groups`, `steps`, `questions`, and `findings`, each with `id` and `group`.
+- Settle: `steps`.
 
 ```json
 {
@@ -182,7 +192,7 @@ The overturn, merge, and settle calls write the parts that they change, in the s
 
 - `verdict`: `CONFIRMED`, `NARROWED`, `RESTATED`, `REFUTED`, or `UNLOCATED`.
   `NARROWED` is a claim whose mechanism holds but whose wrong result the trigger reaches only in part: confirm the part that you trace, and put the part that you do not in `ruledOut` with its quoted guard.
-  `UNLOCATED` is a claim whose symbol you cannot find; the caller gives it to a new call with its evidence.
+  `UNLOCATED` is a claim whose symbol you cannot find; the caller gives it to a locate call with its evidence.
 
 - `severity` and `kind`: `null` when the verdict is `REFUTED` or `UNLOCATED`.
   Each other verdict takes both.
@@ -236,7 +246,7 @@ A fix to a TSDoc sentence or a comment is a code change, and a step can make it.
 6.2 The floor of a `unit` audit is `medium`.
 The fixes at the floor come first.
 A finding at `low` is fixed after them, or the reader declines it.
-When a claim matches a finding of the unit that the digest says the reader declined, quote the entry under `priorArt`, and keep the severity at `low`.
+When a claim matches a finding of the unit that the digest says the reader declined, set the severity to `low`, whatever §6.1 gives, and quote the entry under `priorArt`.
 
 6.3 The kinds have fixed definitions:
 

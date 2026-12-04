@@ -15,7 +15,7 @@ For a deep audit with blind verification, use [`bug-audit.md`](bug-audit.md).
 | --- | --- |
 | Area | The files that the reader names in `$ARGUMENTS`. |
 | Unit | One component, module, or hook, as [`bug-audit.md`](bug-audit.md) §1 defines it: its folder, its recipe files, and its docs page folder. |
-| Source file | A file in the area that is not a test, a benchmark, or a fixture. The files of a docs page folder are source files. |
+| Source file | A source file of the area, as [`bug-audit.md`](bug-audit.md) §1 defines it. The files of a docs page folder are source files. |
 | Reach | Where a defect runs. `shipped`: a consumer root of [`bug-audit.md`](bug-audit.md) §3.4 other than the tests runs the trigger. `test-only`: only a test runs it. `none`: nothing runs it. For another package, the consumer roots are the apps and the packages that import it. |
 | Pass | One read of 20 source files or fewer. A small area is one pass, and §2 cuts a large area into passes. |
 | Focus | An optional limit on the defects that the command looks for, such as `keyboard`, `edge cases`, or `naming`. |
@@ -45,10 +45,11 @@ Put files that share one theme in the same pass, and put each source file in exa
 2.6 Tell the reader the list of passes before the first pass starts.
 Do not wait for an answer.
 
-2.7 When the area holds more than one pass, run each pass in its own agent, one pass at a time.
+2.7 When the area holds more than one pass, run each pass in its own `general-purpose` agent, one pass at a time.
+Passes in sequence are not a fan-out under [`CLAUDE.md`](../../CLAUDE.md) §3.6, so they need no assent.
 Run passes in parallel only when the reader tells you to.
 
-2.8 Tell each agent to follow §3 to §5 of this file.
+2.8 Tell each agent to read `.claude/commands/assess.md` and follow §3 to §5 of it.
 Give it the pass number, its file list, the focus, and the declined items (§3.4).
 
 2.9 Compare the list of files read (§5.7) in each report with the file list of the pass.
@@ -88,7 +89,8 @@ Prove each proposal from the code at the current commit.
   For `packages/ui`, the rule comes from an intent source of [`bug-audit.md`](bug-audit.md) §3.4, from a section of [`CONVENTIONS.md`](../../CONVENTIONS.md), or from a rule of [`STE.md`](../../STE.md).
   For another package, the rule is a TSDoc sentence, a test, a type, an ARIA pattern, or a section of a document of that package.
   A `design` proposal meets §4.3 instead.
-- A small change inside the area repairs it.
+- A small change repairs it.
+  A small change edits only files of the area, adds no export, and changes no exported signature.
   A refactor or a new abstraction is not a small change.
 - The defect is inside the focus, when the reader gives a focus.
 
@@ -123,13 +125,10 @@ Find the reach with one search of the consumer roots for each defect.
 4.7 Give each proposal its proof: `read` when the code alone proves it, `test` when a test that you ran shows it, or `browser` when you saw it in a browser.
 
 4.8 You can run a scoped test or a browser check to prove a `bug` or a `design` proposal.
-Remove each scratch file before you report.
+Leave no change of your own in the repository: when you report, `git status` shows what it showed before you started.
 
-4.9 For a browser check of a `packages/ui` unit, run `pnpm dev` in `packages/ui`.
-The docs app serves at `http://localhost:3456`.
-A component page has the path `/{folder}`, such as `/accordion`, and another page has its folder path, such as `/modules/grid`.
-The dev server does not prerender: the browser renders each page, so the dev server shows no server HTML.
-To check the first paint or the hydration of a page, build the docs with `pnpm docs:build`, and serve the build with `pnpm docs:preview` at the same address.
+4.9 For a browser check, follow the [`attest`](../skills/attest/SKILL.md) skill.
+It gives the address of each docs page, the check of the first paint, and the check of an app.
 
 4.10 Before you rank the proposals, challenge both sides ([`CLAUDE.md`](../../CLAUDE.md) §1.5):
 
@@ -178,7 +177,8 @@ Proof: {read, test, or browser}
 
 5.7 List each file that you read under "Files read".
 
-5.8 Change no file in the repository.
+5.8 Leave no change of your own in the repository: when you report, `git status` shows what it showed before you started.
+Do not stash or discard a change that was there before you started.
 
 ## 6. Merge
 
