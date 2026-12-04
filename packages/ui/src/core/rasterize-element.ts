@@ -31,15 +31,20 @@ const RASTER_SCALE = 2
 const JPEG_QUALITY = 0.95
 
 /**
- * The latin face of the ui font. The bundler of the app copies the file and
- * gives its URL. A page cannot read the bytes of a face back, so the raster
- * loads the file of the face of the page (`fonts.css`) again.
+ * The basic and latin faces of the ui font, which most text uses. The bundler
+ * of the app copies the files and gives their URLs. A page cannot read the
+ * bytes of a face back, so the raster loads the files. The page has the basic
+ * face as a `data:` URL in `fonts.css`, so the first raster always requests
+ * that file.
  *
  * @internal
  */
-const FONT_URL = new URL('../fonts/google-sans-flex-latin.woff2', import.meta.url)
+const FONT_URLS = [
+	new URL('../fonts/google-sans-flex-basic.woff2', import.meta.url),
+	new URL('../fonts/google-sans-flex-latin.woff2', import.meta.url),
+]
 
-/** The `@font-face` rule that a raster embeds, once a load of {@link FONT_URL} succeeds. @internal */
+/** The `@font-face` rules that a raster embeds, once a load of {@link FONT_URLS} succeeds. @internal */
 let fontRule: Promise<string> | undefined
 
 /** A box in CSS pixels, relative to the border box of the captured root. @internal */
@@ -390,30 +395,22 @@ function toDataUrl(blob: Blob): Promise<string> {
 }
 
 /**
- * Gives the `@font-face` rule of the latin face of the ui font, with the bytes
- * of the face in a `data:` URL.
+ * Gives the `@font-face` rules of the basic and latin faces of the ui font,
+ * with the bytes of each face in a `data:` URL. The two faces hold different
+ * code points, so each character finds its glyph in one of them.
  *
- * An image that an SVG draws loads no file, so the face of the page does not
+ * An image that an SVG draws loads no file, so the faces of the page do not
  * reach the `foreignObject` raster, and the text of the image falls back to a
  * system font. A `data:` URL holds the bytes in the image, so the raster draws
- * the text in the ui font. The first raster loads the file, and each later
- * raster uses the same rule. When the load fails, the rule is empty, the image
- * draws its text in the fallback font, and the next raster tries again.
+ * the text in the ui font. The first raster loads the files, and each later
+ * raster uses the same rules. When a load fails, the rules are empty, the
+ * image draws its text in the fallback font, and the next raster tries again.
  *
  * @internal
  */
-function embeddedFontRule(): Promise<string> {
-	fontRule ??= fetch(FONT_URL)
-		.then((response) => {
-			if (!response.ok) throw new Error(`raster font failed to load: ${response.status}`)
-
-			return response.blob()
-		})
-		.then((blob) => toDataUrl(new Blob([blob], { type: 'font/woff2' })))
-		.then(
-			(source) =>
-				`@font-face{font-family:'Google Sans Flex';font-weight:300 900;font-display:block;src:url(${source}) format('woff2-variations');}`,
-		)
+function embeddedFontRules(): Promise<string> {
+	fontRule ??= Promise.all(FONT_URLS.map(fontFaceRule))
+		.then((rules) => rules.join(''))
 		.catch(() => {
 			fontRule = undefined
 
@@ -421,6 +418,17 @@ function embeddedFontRule(): Promise<string> {
 		})
 
 	return fontRule
+}
+
+/** Loads the face at `url` and gives its `@font-face` rule, with the bytes in a `data:` URL. @internal */
+async function fontFaceRule(url: URL): Promise<string> {
+	const response = await fetch(url)
+
+	if (!response.ok) throw new Error(`raster font failed to load: ${response.status}`)
+
+	const source = await toDataUrl(new Blob([await response.blob()], { type: 'font/woff2' }))
+
+	return `@font-face{font-family:'Google Sans Flex';font-weight:300 900;font-display:block;src:url(${source}) format('woff2-variations');}`
 }
 
 /** Loads a data-URL into an `Image`, resolving once decoded. @internal */
@@ -481,8 +489,8 @@ async function encode(
 
 /**
  * Draws a frozen clone ({@link freezeStyleTree}) to a bitmap, cropped to `box`.
- * The SVG embeds the latin face of the ui font, so the text of the image keeps
- * the font of the page. A JPEG always paints its `ground`.
+ * The SVG embeds the basic and latin faces of the ui font, so the text of the
+ * image keeps the font of the page. A JPEG always paints its `ground`.
  *
  * @param clone - The frozen clone. It must have the size of its source root.
  * @param box - The crop, relative to the border box of the source root.
@@ -503,7 +511,7 @@ export async function drawClone(
 
 	const serialized = new XMLSerializer().serializeToString(clone)
 
-	const font = await embeddedFontRule()
+	const font = await embeddedFontRules()
 
 	const svg =
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${box.width}" height="${box.height}">` +
@@ -520,7 +528,8 @@ export async function drawClone(
  * box, with each scroll box at its scroll offset. The capture clones the
  * element, freezes the computed style of each node onto the clone, and draws
  * the clone through an SVG `foreignObject` at twice the CSS pixel size. The
- * live page does not change. The image embeds the latin face of the ui font.
+ * live page does not change. The image embeds the basic and latin faces of the
+ * ui font.
  *
  * The capture measures and clones before its first `await`, so a change of the
  * page after the call does not show. An element in a portal, such as an open

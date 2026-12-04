@@ -1,6 +1,6 @@
 import { afterAll, beforeAll } from 'vitest'
 
-const DOCS_FONT_URL = new URL('../../../fonts/google-sans-flex-latin.woff2', import.meta.url).href
+const DOCS_FONT_URL = new URL('../../../fonts/google-sans-flex-basic.woff2', import.meta.url).href
 
 /**
  * Loads the docs font, Google Sans Flex, for the cases of the calling
@@ -11,7 +11,7 @@ const DOCS_FONT_URL = new URL('../../../fonts/google-sans-flex-latin.woff2', imp
  * docs site ships, and not a fallback font of the runner. The browser project
  * shares one page across files, so the font is a `FontFace` that the block
  * removes again. Only an element that names the family uses it. The cases
- * render Latin text, so the face is the latin subset, with the weights that
+ * render ASCII text, so the face is the basic subset, with the weights that
  * `src/fonts/fonts.css` gives.
  */
 export function installDocsFont(): void {

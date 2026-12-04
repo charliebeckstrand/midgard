@@ -315,10 +315,10 @@ export function prepareCapture(root: HTMLElement, includeLegend: boolean): Chart
  * Rasterizes a whole chart (plot, header, and, by default, legend) to a
  * {@link Blob}. Clones the root, freezes its computed styles onto the clone,
  * and draws it through an SVG `foreignObject`. The HTML chrome and the SVG
- * marks then export as one image. The SVG embeds the latin face of the ui font,
- * so the text of the image keeps the font of the chart. `includeLegend: false`
- * prunes the legend from the clone and crops the image to the plot and the
- * header text, so no blank band remains. The live chart does not change. A JPEG
+ * marks then export as one image. The SVG embeds the basic and latin faces of
+ * the ui font, so the text of the image keeps the font of the chart.
+ * `includeLegend: false` prunes the legend from the clone and crops the image
+ * to the plot and the header text, so no blank band remains. The live chart does not change. A JPEG
  * takes the surface under the chart as its ground, so a dark theme exports on
  * its dark surface. A PNG stays transparent.
  *

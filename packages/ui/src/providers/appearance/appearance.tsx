@@ -23,7 +23,6 @@ import {
 	THEME,
 } from './appearance-storage'
 import { AppearanceContext } from './context'
-import { preloadFont } from './font-preload'
 import { holdMarkMotion, type MarkMotionMode } from './modes'
 
 /**
@@ -42,17 +41,9 @@ export type AppearanceMarkOptions = {
 	animate?: MarkMotionMode
 }
 
-/** Props for {@link AppearanceProvider}: the `children` that take the appearance, the font switch, and the settings of the marks. */
+/** Props for {@link AppearanceProvider}: the `children` that take the appearance, and the settings of the marks. */
 export type AppearanceProviderProps = {
 	children: ReactNode
-	/**
-	 * Whether the provider preloads the latin face of the ui font
-	 * ({@link preloadFont}). Give `false` when the app paints its text in a
-	 * font of its own: the provider then renders no `preload` link.
-	 *
-	 * @defaultValue true
-	 */
-	font?: boolean
 	/** The settings of the app for each `Mark`, such as the most motion that it takes. */
 	mark?: AppearanceMarkOptions
 }
@@ -130,12 +121,6 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * The `animate` of `mark` holds it to the most motion of the app. Each mark
  * reads the choice when it moves, so the choice needs no root mark.
  *
- * In the server render, it puts a `preload` link for the latin face of the
- * font at the start of the head ({@link preloadFont}), so latin text paints
- * in the font as soon as the file loads. With `font={false}`, it renders no
- * link. Render it above all text of the page, as the root layout of an app
- * does.
- *
  * @remarks The contexts of the provider carry stores, not values
  * ({@link useAppearance}). The server render and the hydration render read
  * the defaults (`'system'`, `'snug'`, `'system'`, `'locked'`, and `'solid'`),
@@ -149,7 +134,7 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * mounts, so its hydration render reads the root mark
  * (`useReducedMotionSetting`).
  */
-export function AppearanceProvider({ children, font = true, mark }: AppearanceProviderProps) {
+export function AppearanceProvider({ children, mark }: AppearanceProviderProps) {
 	const markLimit = mark?.animate ?? 'default'
 
 	const markMotion = useMemo(() => createMarkMotionStore(markLimit), [markLimit])
@@ -222,8 +207,6 @@ export function AppearanceProvider({ children, font = true, mark }: AppearancePr
 	// container. The probe runs once, and it turns off the `inline-trim`
 	// variant in such a browser.
 	useEffect(() => markInlineTrim(document.documentElement), [])
-
-	if (font) preloadFont()
 
 	return (
 		<AppearanceContext value={scope}>

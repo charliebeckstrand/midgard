@@ -1,10 +1,12 @@
 /**
  * Writes the table of text widths of the sans family, `src/fonts/text-metrics.ts`.
  *
- * `build.ts` runs this script with the `latin` subset of the sans family, which
- * is the file that the browser loads for latin text. HarfBuzz shapes the text
- * in the browser too, so a width that HarfBuzz gives here is the width of the
- * drawn text. `fonts-boundary.test.ts` compares the table with the output of
+ * `build.ts` runs this script with the code points of the `basic` and `latin`
+ * subsets of the sans family in one font (`textSubset`), which are the faces
+ * that the browser uses for latin text. HarfBuzz shapes the text in the
+ * browser too, so a width that HarfBuzz gives here is the width of the drawn
+ * text. The browser shapes each face apart, so a pair of code points kerns
+ * only when one face holds both. `fonts-boundary.test.ts` compares the table with the output of
  * this script.
  *
  * The table has one face for each size and weight in {@link TEXT_FACES}. A face
@@ -84,20 +86,27 @@ function advance(font: Font, text: string, features: readonly string[]): number 
 	return shaped(font, text, features).reduce((sum, glyph) => sum + (glyph.xAdvance ?? 0), 0)
 }
 
-/** The kerning of each pair of code points, in font units, with the first code point as the row. */
+/**
+ * The kerning of each pair of code points, in font units, with the first code
+ * point as the row. A pair that no one face holds does not kern.
+ */
 function pairKerning(
 	font: Font,
 	features: readonly string[],
 	codePoints: readonly number[],
 	advances: readonly number[],
+	faceCodePoints: readonly ReadonlySet<number>[],
 ) {
 	return codePoints.map((first, i) =>
-		codePoints.map(
-			(second, j) =>
+		codePoints.map((second, j) => {
+			if (!faceCodePoints.some((held) => held.has(first) && held.has(second))) return 0
+
+			return (
 				advance(font, String.fromCodePoint(first, second), features) -
 				(advances[i] ?? 0) -
-				(advances[j] ?? 0),
-		),
+				(advances[j] ?? 0)
+			)
+		}),
 	)
 }
 
@@ -110,7 +119,12 @@ type FaceRows = {
 }
 
 /** The advance, the ink, and the pair kerning of each code point in one face. */
-function faceRows(face: Face, spec: TextFaceSpec, codePoints: readonly number[]): FaceRows {
+function faceRows(
+	face: Face,
+	spec: TextFaceSpec,
+	codePoints: readonly number[],
+	faceCodePoints: readonly ReadonlySet<number>[],
+): FaceRows {
 	const font = faceFont(face, spec)
 
 	const features = faceFeatures(spec)
@@ -128,7 +142,7 @@ function faceRows(face: Face, spec: TextFaceSpec, codePoints: readonly number[])
 		advances,
 		inkStarts: inked.map((extent) => (extent ? Math.floor(extent.xBearing) : 0)),
 		inkEnds: inked.map((extent) => (extent ? Math.ceil(extent.xBearing + extent.width) : 0)),
-		kerning: pairKerning(font, features, codePoints, advances),
+		kerning: pairKerning(font, features, codePoints, advances, faceCodePoints),
 	}
 }
 
@@ -171,10 +185,16 @@ function pointRanges(codePoints: readonly number[]): string {
 }
 
 /**
- * Returns the text of `src/fonts/text-metrics.ts` from the bytes of the `latin`
- * subset of the sans family, as an SFNT file.
+ * Returns the text of `src/fonts/text-metrics.ts` from the bytes of the `basic`
+ * and `latin` subsets of the sans family, as an SFNT file.
+ *
+ * @param faceCodePoints - The code points of each face that the browser loads
+ * for the text: the `basic` and the `latin` subsets.
  */
-export function textMetrics(sfnt: Uint8Array): string {
+export function textMetrics(
+	sfnt: Uint8Array,
+	faceCodePoints: readonly ReadonlySet<number>[],
+): string {
 	const face = new Face(new Blob(sfnt))
 
 	// The control characters draw nothing, so text never measures them.
@@ -183,7 +203,7 @@ export function textMetrics(sfnt: Uint8Array): string {
 		.sort((a, b) => a - b)
 
 	const faces = Object.entries(TEXT_FACES).map(
-		([name, spec]) => [name, spec, faceRows(face, spec, codePoints)] as const,
+		([name, spec]) => [name, spec, faceRows(face, spec, codePoints, faceCodePoints)] as const,
 	)
 
 	const firsts = kerningClasses(
@@ -213,7 +233,7 @@ export function textMetrics(sfnt: Uint8Array): string {
 	)
 
 	return [
-		'/* Do not edit. `pnpm fonts` (`scripts/fonts/text-metrics.ts`) writes this file from the latin subset of the sans family. */',
+		'/* Do not edit. `pnpm fonts` (`scripts/fonts/text-metrics.ts`) writes this file from the basic and latin subsets of the sans family. */',
 		'',
 		'/**',
 		' * The widths of text in the faces of the sans family, in font units. Read',

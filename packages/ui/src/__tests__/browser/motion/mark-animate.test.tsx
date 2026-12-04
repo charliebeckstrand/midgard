@@ -249,7 +249,7 @@ describe('Mark with animate off (real Motion)', () => {
 
 	it("stops each mark under an AppearanceProvider whose mark animate is 'none'", async () => {
 		renderUI(
-			<AppearanceProvider font={false} mark={{ animate: 'none' }}>
+			<AppearanceProvider mark={{ animate: 'none' }}>
 				<Segment defaultValue="overview">
 					<SegmentControl aria-label="View">
 						<SegmentItem value="overview">Overview</SegmentItem>
@@ -293,7 +293,7 @@ describe('Mark with animate off (real Motion)', () => {
 
 	it("glides with no stretch under an AppearanceProvider whose mark animate is 'reduced'", async () => {
 		renderUI(
-			<AppearanceProvider font={false} mark={{ animate: 'reduced' }}>
+			<AppearanceProvider mark={{ animate: 'reduced' }}>
 				<Segment defaultValue="day">
 					<SegmentControl aria-label="Range">
 						<SegmentItem value="day">Day</SegmentItem>
