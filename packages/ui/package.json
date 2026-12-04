@@ -83,6 +83,7 @@
 		"test:workspace": "LANG=en-US vitest run --project workspace",
 		"test:boundary": "LANG=en-US vitest run --project boundary",
 		"test:browser": "LANG=en-US vitest run --config vitest.browser.config.ts",
+		"test:browser:times": "node scripts/tests/browser-times.ts",
 		"test:coarse": "LANG=en-US vitest run --config vitest.browser.config.ts --project coarse",
 		"test:forced": "LANG=en-US vitest run --config vitest.browser.config.ts --project forced-light --project forced-dark",
 		"test:reduced-motion": "LANG=en-US vitest run --config vitest.browser.config.ts --project reduced-motion",

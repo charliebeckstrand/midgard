@@ -164,6 +164,7 @@ The root commands, such as the build of each package and `pnpm check`, are in th
 | Each test that one file reaches. Do not run it yourself ([CLAUDE.md](../../CLAUDE.md) §3.4) | `pnpm test:related <file>` |
 | The tests that read the CI workflows | `pnpm test:workspace` |
 | Layout, computed style, or color, in Chromium ([CONVENTIONS.md](../../CONVENTIONS.md) §10.5) | `pnpm test:browser` |
+| The time of each browser test file in a CI run. The sequencer deals the files to the shards by these times. Write it again when the time of a long file changes much. `gh` must be signed in | `pnpm test:browser:times <run>` |
 | Geometry: layout boxes, and pure calculations on coordinates, boxes, and shapes, in Node and in Chromium, with the coarse-pointer tests ([CONVENTIONS.md](../../CONVENTIONS.md) §10.5) | `pnpm test:geometry` |
 | A coarse pointer, in Chromium with a touch screen | `pnpm test:coarse` |
 | Forced colors, in Chromium with the light and the dark forced palette | `pnpm test:forced` |

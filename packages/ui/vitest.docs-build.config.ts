@@ -31,7 +31,7 @@ export default defineConfig({
 		sequence: {
 			sequencer: splitSequencer(
 				['accessibility.test.ts', 'keyboard-walk.test.ts', 'touch-targets.test.ts'],
-				['base.test.ts', 'hydration.test.ts'],
+				{ heavy: ['base.test.ts', 'hydration.test.ts'] },
 			),
 		},
 		// Each wait of Playwright has a limit of 30 s, far longer than a page load

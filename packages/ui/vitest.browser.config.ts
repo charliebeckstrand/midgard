@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { optimize } from '@tailwindcss/node'
 import tailwindcss from '@tailwindcss/vite'
@@ -5,7 +6,7 @@ import { playwright } from '@vitest/browser-playwright'
 import type { Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 import type { BrowserCommand } from 'vitest/node'
-import { splitSequencer } from './src/__tests__/setup/split-sequencer.ts'
+import { type FileTimes, splitSequencer } from './src/__tests__/setup/split-sequencer.ts'
 import { assertions, budgets, CI, cleanup, coverage, reporters, sequence } from './vitest.base.ts'
 
 /**
@@ -35,6 +36,14 @@ const BUDGET_FACTOR = (CI ? 2 : 1) * COVERAGE_FACTOR
  * `vitest.shared.mts`), scaled under coverage.
  */
 const ASYNC_UTIL_TIMEOUT = budgets.provide.asyncUtilTimeout * COVERAGE_FACTOR
+
+/**
+ * The time of each file of the suite in a recent CI run, which the sequencer
+ * deals the files to the shards by. `pnpm test:browser:times` writes it.
+ */
+const BROWSER_TIMES = JSON.parse(
+	readFileSync(resolve(import.meta.dirname, 'src/__tests__/setup/browser-times.json'), 'utf8'),
+) as FileTimes
 
 /**
  * Whether the browser suite adds the instances in Firefox and WebKit: the
@@ -601,19 +610,16 @@ export default defineConfig({
 		// a file moves. It could not land while clicks died at random after a
 		// drag. Since #1180 closed that, ten seeds pass.
 		//
-		// The sequencer deals the files to the shards (`split-sequencer.ts`).
-		// The default shard of Vitest hashes the path of each file, so the two
-		// forced instances of a file always went to the same shard. The two runs
-		// of `focus-sweep` take about 50 s each, and the shard with them took
-		// about 1.6 times as long as the others. The sequencer deals the heavy
-		// files first, so the four runs of the two forced files below go to four
-		// shards.
+		// The sequencer deals the files to the shards (`split-sequencer.ts`) by
+		// their times in a recent CI run (`BROWSER_TIMES`). The default shard of
+		// Vitest hashes the path of each file, so the two forced instances of a
+		// file always went to the same shard. A deal in turn by path then put the
+		// longest files of the suite in one shard by chance, and that shard took
+		// much longer than the others. The longest file now goes first, each time
+		// to the shard with the least time so far.
 		sequence: {
 			...sequence,
-			sequencer: splitSequencer(
-				[],
-				['forced/focus-sweep.test.tsx', 'forced/forced-colors-indicators.test.tsx'],
-			),
+			sequencer: splitSequencer([], { times: BROWSER_TIMES }),
 		},
 		// A run that does not pass prints the command that replays it, with its
 		// seed, its shard, and `COVERAGE` (`replayReporter` in `vitest.base.ts`).
