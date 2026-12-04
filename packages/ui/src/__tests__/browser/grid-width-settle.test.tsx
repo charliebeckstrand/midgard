@@ -51,7 +51,7 @@ describe('grid width settling (real browser)', () => {
 
 		await waitFor(() => expect(hidden()).toBe(false))
 
-		expect(document.querySelector('[data-slot="grid-gate-skeleton"]')).toBeNull()
+		expect(document.querySelector('[data-grid-placeholder]')).toBeNull()
 
 		// Two rows fill less than the cap, so the region takes the height of its rows.
 		const region = document.querySelector<HTMLElement>('[data-slot="grid-scroll"]')

@@ -17,10 +17,9 @@ import { act, frames, renderUI, waitFor } from '../helpers'
  * options). Most harnesses supply a fixed height. One list has only a
  * `max-height`, which sizes the scroller from its content.
  *
- * The full Grid component is not driven here: its render lifecycle never
- * initializes the virtualizer on an isolated headless mount (CONVENTIONS §10.3).
- * Its windowing is covered by the benchmarks; `useVirtualWindow` is the shared
- * hook exercised below.
+ * This file drives the seams alone. Other browser files drive the full Grid
+ * on a virtualized body, such as `grid-virtualized-window.test.tsx` and
+ * `virtualization-scroll-commits.test.tsx`.
  */
 
 const TABLE_HEIGHT = 300
