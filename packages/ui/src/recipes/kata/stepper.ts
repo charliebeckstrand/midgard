@@ -237,13 +237,22 @@ export const k = defineKata(
 					 * The blue fill of the current step. The dark class replaces the dark
 					 * fill of the `Mark`, so the fill is blue in each mode. Under
 					 * forced colors it fills in `Highlight`, so the current step stays apart
-					 * from the outlined markers of the other steps.
+					 * from the outlined markers of the other steps. The error color of an
+					 * invalid step is a property of the step, not of the travel, so the fill
+					 * stays blue while it travels and fades to the error color when it stops.
 					 */
 					fill: [
 						'z-10 rounded-full',
 						...mode('bg-blue-600', 'dark:bg-blue-600'),
-						// The current step when it is invalid.
-						...mode('group-data-invalid:bg-red-600', 'dark:group-data-invalid:bg-red-500'),
+						// The current step when it is invalid, at rest.
+						...mode(
+							'group-data-invalid:not-data-traveling:bg-red-600',
+							'dark:group-data-invalid:not-data-traveling:bg-red-500',
+						),
+						// The fill reads its box before the travel starts, so it has a style in
+						// the error color. Only the change to rest fades, so the fill takes the
+						// blue at once when the travel starts.
+						'motion-safe:not-data-traveling:transition-[background-color]',
 						forced.mark,
 					],
 					/**
