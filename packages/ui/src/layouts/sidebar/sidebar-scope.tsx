@@ -40,7 +40,7 @@ import { SIDEBAR } from '../../providers/appearance/appearance-storage'
 import { k } from '../../recipes/kata/sidebar-layout'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { readChoice, subscribeChoices, writeChoice } from '../../utilities/stored-choice'
-import { SidebarLayoutContext, useSidebarLayoutScope } from './context'
+import { SidebarLayoutContext, SidebarLayoutScopeContext, useSidebarLayoutScope } from './context'
 
 const messages = defineMessages({
 	navigation: {
@@ -191,8 +191,10 @@ export function SidebarLayoutScope(props: SidebarLayoutScopeProps) {
 	)
 
 	return (
-		<SidebarLayoutContext value={value}>
-			<div data-slot="sidebar-layout" {...props} />
+		<SidebarLayoutContext value={layout}>
+			<SidebarLayoutScopeContext value={value}>
+				<div data-slot="sidebar-layout" {...props} />
+			</SidebarLayoutScopeContext>
 		</SidebarLayoutContext>
 	)
 }

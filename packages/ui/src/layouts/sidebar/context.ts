@@ -25,7 +25,14 @@ export type SidebarLayoutScopeValue = {
 	panelRef: RefObject<HTMLDivElement | null>
 }
 
-export const [SidebarLayoutContext] = createContext<SidebarLayoutScopeValue | null>(
+/**
+ * The placement of the enclosing `SidebarLayout`: its layout at each
+ * breakpoint, or `null` outside one. It changes only with the layout, so a
+ * reader does not render again when the state of the layout changes.
+ *
+ * @internal
+ */
+export const [SidebarLayoutContext] = createContext<Responsive<OffcanvasLayout> | null>(
 	'SidebarLayout',
 	{ default: null },
 )
@@ -36,13 +43,10 @@ export const [SidebarLayoutContext] = createContext<SidebarLayoutScopeValue | nu
  *
  * @internal
  */
-export function useSidebarLayoutScope(): SidebarLayoutScopeValue {
-	const scope = use(SidebarLayoutContext)
-
-	if (!scope) throw new Error('A part of a SidebarLayout must be rendered inside a SidebarLayout')
-
-	return scope
-}
+export const [SidebarLayoutScopeContext, useSidebarLayoutScope] =
+	createContext<SidebarLayoutScopeValue>('SidebarLayoutScope', {
+		error: 'A part of a SidebarLayout must be rendered inside a SidebarLayout',
+	})
 
 /**
  * The `layout` of the enclosing `SidebarLayout`, or `null` outside one.
@@ -53,5 +57,5 @@ export function useSidebarLayoutScope(): SidebarLayoutScopeValue {
  * @internal
  */
 export function useSidebarLayoutPlacement(): Responsive<OffcanvasLayout> | null {
-	return use(SidebarLayoutContext)?.layout ?? null
+	return use(SidebarLayoutContext)
 }
