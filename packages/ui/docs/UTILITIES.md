@@ -43,7 +43,7 @@ A helper of `ui` that `ui/core` does not export lives here ([`CORE.md`](CORE.md)
 ## Responsive
 
 The values and helpers of a `Responsive<T>` prop (CONVENTIONS §5.9).
-Import them from `utilities/responsive`.
+Import them from `utilities/responsive`, unless a row names another file.
 
 | Export | Summary |
 |---|---|
@@ -58,7 +58,7 @@ Import them from `utilities/responsive`.
 | `mapResponsive` | Maps each value of a responsive prop through a function, and keeps the breakpoint of each. |
 | `resolveVariant` | The classes of a responsive variant axis of a recipe, with the prefix of each breakpoint. |
 | `Breakpoint`, `MinBreakpoint`, `Responsive`, `SizeClass`, `SizeClassMap`, `Adaptive` *(types)* | The shapes of the values above. |
-| `OFFCANVAS_LAYOUT`, `OffcanvasLayout` | The default `layout` of an offcanvas panel, which `SidebarLayout` and `DashboardLayout` take, and its values (`utilities/offcanvas-layout`). |
+| `OFFCANVAS_LAYOUT`, `OffcanvasLayout` | The default `layout` of an offcanvas panel, which `SidebarLayout` and `DashboardLayout` take, and its values. Import them from `utilities/offcanvas-layout`. |
 
 ## Color & accessibility
 
