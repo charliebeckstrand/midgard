@@ -52,6 +52,14 @@ describe('StackedLayoutBody', () => {
 
 		expect(bySlot(container, 'body')?.tagName).toBe('MAIN')
 	})
+
+	it('keeps the scroll padding of the consumer while no bar sticks in it', () => {
+		const { container } = renderUI(
+			<StackedLayoutBody style={{ scrollPaddingTop: '64px' }}>content</StackedLayoutBody>,
+		)
+
+		expect(bySlot(container, 'body')?.style.scrollPaddingTop).toBe('64px')
+	})
 })
 
 describe('StackedLayoutFooter', () => {

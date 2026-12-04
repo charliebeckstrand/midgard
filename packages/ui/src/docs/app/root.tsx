@@ -4,7 +4,7 @@ import { Links, Meta, Outlet, Scripts, useLocation, useNavigate } from 'react-ro
 import { loadShiki } from 'ui/code'
 import { announce } from 'ui/core'
 import { Heading } from 'ui/heading'
-import { SidebarLayout, SidebarLayoutBody, SidebarLayoutHeader } from 'ui/layouts'
+import { SidebarLayout, SidebarLayoutBody } from 'ui/layouts'
 import { defineMessage, useIntl } from 'ui/primitives/intl'
 import {
 	AppearanceLanguageField,
@@ -189,13 +189,13 @@ function Shell() {
 					scrollRef={scroller}
 					actions={ACTIONS}
 					sidebar={<DocsSidebar pages={pages} />}
-				>
-					<SidebarLayoutHeader>
+					header={
 						<Flex align="center" gap="md">
 							<SidebarToggle />
 							<Heading>{title}</Heading>
 						</Flex>
-					</SidebarLayoutHeader>
+					}
+				>
 					<SearchPaletteHost />
 					<SidebarLayoutBody>
 						<Stack gap="xl">

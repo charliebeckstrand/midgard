@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { useOffcanvas } from '../../hooks/use-offcanvas'
 import { OFFCANVAS_LAYOUT, type OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import type { Responsive } from '../../utilities/responsive'
@@ -18,20 +18,20 @@ export type LayoutOffcanvasProps = {
 	layout?: Responsive<OffcanvasLayout>
 	/** Fires when the drawer opens or closes, whatever drove it. */
 	onOpenChange?: (open: boolean) => void
-	/** The frame of the layout around the panel: the drawer parts, the trigger, and the inline copy. */
+	/** The frame of the layout that holds the parts of the panel. */
 	children: ReactNode
 }
 
 /**
  * The client root of the offcanvas panel of a static layout: a panel that
- * shows inline at a wide viewport and in a `Drawer` at a narrow one. It is
- * the root of the drawer (`PanelRoot`, as `Drawer` is), and owns its open
- * state, and closes the drawer when the viewport
- * reaches the inline layout. The layout renders the drawer parts, the trigger,
- * and the inline copy of the panel as its children, so the frame stays static.
+ * shows inline at a wide viewport and in a `Drawer` at a narrow one. It owns
+ * the open state of the drawer, and closes the drawer when the viewport
+ * reaches the inline layout. The layout renders the parts of the panel as its
+ * children, so the frame stays static.
  *
- * @remarks Each {@link LayoutOffcanvasHold} in it holds the inline copy in a
- * hidden `Activity` while the panel shows in the drawer.
+ * @remarks A {@link LayoutOffcanvasDrawer} in it is the root of the drawer
+ * parts. Each {@link LayoutOffcanvasHold} in it holds an inline copy of the
+ * panel in a hidden `Activity` while the panel shows in the drawer.
  *
  * @internal
  */
@@ -40,11 +40,35 @@ export function LayoutOffcanvas({
 	onOpenChange,
 	children,
 }: LayoutOffcanvasProps) {
-	const { open, setOpen, inline } = useOffcanvas({ layout, onOpenChange })
+	const { open, setOpen, close, layout: filled, inline } = useOffcanvas({ layout, onOpenChange })
+
+	const value = useMemo(
+		() => ({ open, setOpen, close, inline, layout: filled }),
+		[open, setOpen, close, inline, filled],
+	)
+
+	return <LayoutOffcanvasContext value={value}>{children}</LayoutOffcanvasContext>
+}
+
+/** Props for {@link LayoutOffcanvasDrawer}. @internal */
+export type LayoutOffcanvasDrawerProps = {
+	/** The drawer parts: the trigger and the panel of the drawer. */
+	children: ReactNode
+}
+
+/**
+ * The root of the drawer of the nearest {@link LayoutOffcanvas}
+ * (`PanelRoot`, as `Drawer` is). It holds only the drawer parts, so a panel
+ * part in the content of the layout does not find the drawer as its root.
+ *
+ * @internal
+ */
+export function LayoutOffcanvasDrawer({ children }: LayoutOffcanvasDrawerProps) {
+	const { open, setOpen } = useLayoutOffcanvas()
 
 	return (
 		<PanelRoot open={open} onOpenChange={setOpen}>
-			<LayoutOffcanvasContext value={inline}>{children}</LayoutOffcanvasContext>
+			{children}
 		</PanelRoot>
 	)
 }
@@ -68,7 +92,7 @@ export type LayoutOffcanvasHoldProps = {
  * @internal
  */
 export function LayoutOffcanvasHold({ name, children }: LayoutOffcanvasHoldProps) {
-	const hold = useMountHold(useLayoutOffcanvas(), 'always')
+	const hold = useMountHold(useLayoutOffcanvas().inline, 'always')
 
 	return (
 		<MountHold hold={hold} name={name}>

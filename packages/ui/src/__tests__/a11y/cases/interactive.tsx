@@ -10,7 +10,7 @@ import { Listbox, ListboxLabel, ListboxOption } from '../../../components/listbo
 import { PdfViewer, type PdfViewerPage } from '../../../components/pdf-viewer'
 import { Select, SelectLabel, SelectOption } from '../../../components/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
-import { SidebarLayout, SidebarLayoutHeader } from '../../../layouts'
+import { SidebarLayout } from '../../../layouts'
 import { PopoverPanel } from '../../../primitives/popover/popover-panel'
 import {
 	AppearanceLanguageField,
@@ -368,9 +368,8 @@ export const interactive: readonly InteractiveCase[] = [
 								<AppearanceSidebarField />
 							</AppearanceSettings>
 						}
-					>
-						<SidebarLayoutHeader>Orders</SidebarLayoutHeader>
-					</SidebarLayout>
+						header="Orders"
+					/>
 				</LocaleProvider>
 			</AppearanceProvider>
 		),

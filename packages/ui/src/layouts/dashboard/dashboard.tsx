@@ -6,7 +6,11 @@ import { Icon } from '../../components/icon'
 import { IntlMessage } from '../../primitives/intl'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { Landmark } from '../../primitives/landmark/landmark'
-import { LayoutOffcanvas, LayoutOffcanvasHold } from '../../primitives/layout/layout-offcanvas'
+import {
+	LayoutOffcanvas,
+	LayoutOffcanvasDrawer,
+	LayoutOffcanvasHold,
+} from '../../primitives/layout/layout-offcanvas'
 import { k } from '../../recipes/kata/offcanvas'
 import { Box } from '../../structure/box'
 import { Flex } from '../../structure/flex'
@@ -107,38 +111,40 @@ export function DashboardLayout({
 			>
 				{hasContent(filters) && (
 					<LayoutOffcanvas layout={layoutProp} onOpenChange={onOpenChange}>
-						{/* One filter landmark at each width: the filters in the inline layout,
-						    and the trigger of the drawer in the drawer layout. The trigger is
-						    then in a landmark. */}
-						<Landmark
-							as="aside"
-							label={intlMessages.filters}
-							data-slot="filters"
-							className="shrink-0"
-						>
-							<LayoutOffcanvasHold name="dashboard-layout-filters">
-								<Stack className={slots.inline.flex}>{filters}</Stack>
-							</LayoutOffcanvasHold>
+						<LayoutOffcanvasDrawer>
+							{/* One filter landmark at each width: the filters in the inline layout,
+							    and the trigger of the drawer in the drawer layout. The trigger is
+							    then in a landmark. */}
+							<Landmark
+								as="aside"
+								label={intlMessages.filters}
+								data-slot="filters"
+								className="shrink-0"
+							>
+								<LayoutOffcanvasHold name="dashboard-layout-filters">
+									<Stack className={slots.inline.flex}>{filters}</Stack>
+								</LayoutOffcanvasHold>
 
-							<Box className={slots.drawer.block}>
-								<DrawerTrigger>
-									<Button type="button" variant="outline">
-										<Icon icon={SlidersHorizontal} />
-										<IntlMessage message={intlMessages.filters} />
-									</Button>
-								</DrawerTrigger>
-							</Box>
-						</Landmark>
+								<Box className={slots.drawer.block}>
+									<DrawerTrigger>
+										<Button type="button" variant="outline">
+											<Icon icon={SlidersHorizontal} />
+											<IntlMessage message={intlMessages.filters} />
+										</Button>
+									</DrawerTrigger>
+								</Box>
+							</Landmark>
 
-						{/* Filter drawer */}
-						<DrawerPanel>
-							<DrawerTitle>
-								<IntlMessage message={intlMessages.filters} />
-							</DrawerTitle>
-							<DrawerBody>
-								<Stack>{filters}</Stack>
-							</DrawerBody>
-						</DrawerPanel>
+							{/* Filter drawer */}
+							<DrawerPanel>
+								<DrawerTitle>
+									<IntlMessage message={intlMessages.filters} />
+								</DrawerTitle>
+								<DrawerBody>
+									<Stack>{filters}</Stack>
+								</DrawerBody>
+							</DrawerPanel>
+						</LayoutOffcanvasDrawer>
 					</LayoutOffcanvas>
 				)}
 

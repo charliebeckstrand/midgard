@@ -2,7 +2,8 @@
 
 > **Quick-glance index of `ui/layouts`.**
 > Page-level scaffolds: full-page frames and app shells for a route.
-> `AuthLayout`, `DashboardLayout`, and the `StackedLayout` family are static; `SidebarLayout` is a client component ([`../REFERENCE.md`](../REFERENCE.md) §2).
+> Each layout and each slot is static ([`../REFERENCE.md`](../REFERENCE.md) §2).
+> The state of `SidebarLayout` is in client parts that the frame renders.
 
 ```ts
 import { AuthLayout, SidebarLayout, StackedLayout } from 'ui/layouts'
@@ -43,12 +44,12 @@ Its filter drawer is a client part.
 
 ## `SidebarLayout`: sidebar app shell
 
-Client app shell: an inline sidebar or a drawer-and-navbar, and a content region.
+Static app shell: an inline sidebar or a drawer-and-navbar, and a content region.
+Its panel, sheet, drawer, and scroll box are client parts.
 
 | Export | Summary |
 |---|---|
-| `SidebarLayout` | App shell with a sidebar, or a drawer and navbar on a narrow screen. It has an optional end `aside` and a content column that is the main landmark. |
-| `SidebarLayoutHeader` | Header slot; shows the `actions` of the layout in the inline layout (`data-slot="header"`). |
+| `SidebarLayout` | App shell with a sidebar, or a drawer and navbar on a narrow screen. It has an optional end `aside`, and a content column that is the main landmark, with its `header` first. |
 | `SidebarLayoutBody` | Body slot (`data-slot="body"`) in the content column. |
 | `SidebarLayoutFooter` | Footer slot (`data-slot="footer"`). |
 | `SidebarLayoutAside` | Card slot of the `aside` (`data-slot="aside"`), with the surface of the content card. |

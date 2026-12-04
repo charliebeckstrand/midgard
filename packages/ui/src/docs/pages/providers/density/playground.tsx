@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { foldText } from 'ui/core'
 import { Heading } from 'ui/heading'
 import { IconButton } from 'ui/icon-button'
-import { SidebarLayout, SidebarLayoutBody, SidebarLayoutHeader } from 'ui/layouts'
+import { SidebarLayout, SidebarLayoutBody } from 'ui/layouts'
 import {
 	FormFilters,
 	FormFiltersBar,
@@ -111,10 +111,7 @@ export default function DensityPlayground(props: DensityProviderProps) {
 
 	return (
 		<DensityProvider {...props}>
-			<SidebarLayout sidebar={sidebar}>
-				<SidebarLayoutHeader>
-					<Heading level={2}>Orders</Heading>
-				</SidebarLayoutHeader>
+			<SidebarLayout sidebar={sidebar} header={<Heading level={2}>Orders</Heading>}>
 				<SidebarLayoutBody>
 					<Stack gap="md">
 						<OrdersFilters value={filters} onValueChange={setFilters} />

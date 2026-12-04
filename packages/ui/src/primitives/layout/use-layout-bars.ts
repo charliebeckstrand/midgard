@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { markStickyBar } from '../../utilities/sticky-cover'
 
-/** The ref callbacks that {@link useStickyBars} gives. @internal */
-export type StickyBars = {
+/** The ref callbacks that {@link useLayoutBars} gives. @internal */
+export type LayoutBars = {
 	/** The ref of the scroller of the layout, which takes the scroll padding. */
 	scroller: (node: HTMLElement | null) => (() => void) | undefined
 	/** The ref of a bar that sticks at some widths. */
@@ -27,12 +27,17 @@ function measureCover(bar: HTMLElement): number {
 	return Number.isNaN(top) ? 0 : top + bar.getBoundingClientRect().height
 }
 
-function createBars(): StickyBars {
+function createBars(): LayoutBars {
 	const bars = new Set<HTMLElement>()
 
 	let scroller: HTMLElement | null = null
 
 	let observer: ResizeObserver | undefined
+
+	// Whether the padding of the scroller is the cover of the bars. The scroller
+	// clears only a padding that it wrote, so a scroller with no bar that sticks
+	// keeps the `scroll-padding` of its consumer.
+	let padded = false
 
 	const measure = () => {
 		if (!scroller) return
@@ -47,7 +52,15 @@ function createBars(): StickyBars {
 			cover = Math.max(cover, covers)
 		}
 
-		scroller.style.scrollPaddingTop = cover > 0 ? `${cover}px` : ''
+		if (cover > 0) {
+			scroller.style.scrollPaddingTop = `${cover}px`
+
+			padded = true
+		} else if (padded) {
+			scroller.style.scrollPaddingTop = ''
+
+			padded = false
+		}
 	}
 
 	return {
@@ -69,7 +82,9 @@ function createBars(): StickyBars {
 
 				observer = undefined
 
-				node.style.scrollPaddingTop = ''
+				if (padded) node.style.scrollPaddingTop = ''
+
+				padded = false
 
 				scroller = null
 			}
@@ -108,7 +123,7 @@ function createBars(): StickyBars {
  *
  * @internal
  */
-export function useStickyBars(): StickyBars {
+export function useLayoutBars(): LayoutBars {
 	const [bars] = useState(createBars)
 
 	return bars

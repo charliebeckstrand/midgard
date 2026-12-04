@@ -1,12 +1,7 @@
 import { Inbox, Settings, Users } from 'lucide-react'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
 import { Heading } from 'ui/heading'
-import {
-	SidebarLayout,
-	SidebarLayoutAside,
-	SidebarLayoutBody,
-	SidebarLayoutHeader,
-} from 'ui/layouts'
+import { SidebarLayout, SidebarLayoutAside, SidebarLayoutBody } from 'ui/layouts'
 import { useIntl } from 'ui/primitives/intl'
 import {
 	Sidebar,
@@ -74,10 +69,8 @@ export default function WithAside() {
 					</SidebarLayoutAside>
 				)
 			}
+			header={<Heading level={2}>Orders</Heading>}
 		>
-			<SidebarLayoutHeader>
-				<Heading level={2}>Orders</Heading>
-			</SidebarLayoutHeader>
 			<SidebarLayoutBody>
 				<Table aria-label="Orders">
 					<TableHead>
