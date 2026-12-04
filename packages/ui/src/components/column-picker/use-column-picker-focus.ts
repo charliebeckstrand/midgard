@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect, useRef } from 'react'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { ROW_SELECTOR } from './column-picker-constants'
 
 /** Options for {@link useColumnPickerFocus}. @internal */
 type ColumnPickerFocusOptions = {
@@ -20,8 +21,6 @@ type ColumnPickerFocusOptions = {
 	wantsFocus: boolean
 	onFocusHandled: () => void
 }
-
-const ROW_SELECTOR = '[data-slot="column-picker-row"]'
 
 /** Sentinel for "focus the active row once the rows exist". */
 const ACTIVE_ROW = -1

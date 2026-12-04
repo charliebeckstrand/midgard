@@ -2,10 +2,10 @@ import { useComposedRefs } from 'motion/react'
 import {
 	type FocusEvent,
 	Fragment,
+	type PointerEvent,
 	type ReactNode,
 	useEffect,
 	useLayoutEffect,
-	useRef,
 	useState,
 } from 'react'
 import { CodeBlock, primeCodeBlock } from 'ui/code'
@@ -18,10 +18,12 @@ import { Stack } from 'ui/structure/stack'
 import { hasCodeBlockHighlight, warmCodeBlock } from '../../../components/code/code-block.tsx'
 import { ToastHost } from '../../../components/toast/toast-host.tsx'
 import { useIsRtl } from '../../../hooks/use-is-rtl.ts'
-import { usePanelResize } from '../../../hooks/use-panel-resize.ts'
+import { type PanelResize, usePanelResize } from '../../../hooks/use-panel-resize.ts'
 import { useStableEvent } from '../../../hooks/use-stable-event.ts'
 import { BreakpointFrame } from '../../../primitives/breakpoint/breakpoint-frame.tsx'
+import { focusFromInput } from '../../../primitives/focus/focus-from-input.ts'
 import { Splitter } from '../../../primitives/splitter/splitter.tsx'
+import { type TouchTap, useTouchTap } from '../../../primitives/touch/use-touch-tap.ts'
 import { sen } from '../../../recipes/kiso/index.ts'
 import { getOrCompute } from '../../../utilities/get-or-compute.ts'
 import { createLazyModule, type LazyModule } from '../../../utilities/lazy-module.ts'
@@ -217,7 +219,7 @@ function ShowCode({ meta, print }: { meta: ExampleMeta; print?: (code: ExampleCo
 }
 
 /**
- * How long a press stays on a drag area before the size readout shows, in
+ * How long a press stays on a splitter before the size readout shows, in
  * milliseconds. A click and a double click end sooner, so they do not flash
  * the readout.
  */
@@ -259,6 +261,50 @@ function useFrameSize(target: HTMLElement | null, active: boolean): Size | null 
 	return size
 }
 
+/** The pointer handlers of a resize splitter, from {@link useSplitterPointer}. */
+type SplitterPointer = Pick<TouchTap, 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'> & {
+	onPointerDown: (event: PointerEvent<HTMLElement>) => void
+	onDoubleClick: () => void
+	'data-dragging': '' | undefined
+}
+
+/**
+ * The pointer handlers of a resize splitter. A press starts the drag of
+ * `resize`, and a double click or a double tap puts the frame back at its
+ * default size.
+ *
+ * A touch screen sends no `dblclick` for a double tap on a grip. The grip takes
+ * the whole touch (`touch-action: none`), and WebKit then makes no double click
+ * from a double tap. Thus the taps come from the pointer events.
+ *
+ * The second tap lifts while its drag is in flight. The reset ends that drag,
+ * so its release sets no size after the reset.
+ *
+ * The press gives the splitter the focus, so the arrow keys resize the frame
+ * after a drag. A touch drag makes no click, so the focus of the browser
+ * comes only after a tap. The focus of a press shows no focus ring.
+ */
+function useSplitterPointer(resize: PanelResize): SplitterPointer {
+	const tap = useTouchTap((_clientX, _clientY, count) => {
+		if (count % 2 === 0) resize.reset()
+	})
+
+	return {
+		onPointerDown: (event) => {
+			tap.onPointerDown(event)
+
+			focusFromInput(event.currentTarget, { preventScroll: true })
+
+			resize.handleProps.onPointerDown(event)
+		},
+		onPointerMove: tap.onPointerMove,
+		onPointerUp: tap.onPointerUp,
+		onPointerCancel: tap.onPointerCancel,
+		onDoubleClick: resize.reset,
+		'data-dragging': resize.handleProps['data-dragging'],
+	}
+}
+
 /** Whether `pressed` stayed `true` for {@link HOLD_DELAY}. */
 function useHeld(pressed: boolean): boolean {
 	const [held, setHeld] = useState(false)
@@ -285,11 +331,11 @@ function useHeld(pressed: boolean): boolean {
 type FrameReadout = { size: Size | null; readout: Size | null }
 
 /**
- * The size of the instance area while a press holds a drag area or a splitter
+ * The size of the instance area while a press holds a splitter or a splitter
  * has the keyboard focus. The readout shows the size while the splitter has
  * the keyboard focus. During a press, it shows the size only after the press
- * holds or its pointer resizes the frame, so a click or a double click on a
- * drag area shows no size.
+ * holds or its pointer resizes the frame, so a click, a tap, or a double click
+ * or tap on a splitter shows no size.
  */
 function useFrameReadout(
 	area: HTMLElement | null,
@@ -319,6 +365,35 @@ function FrameSize({ size }: { size: Size }) {
 		</span>
 	)
 }
+
+/**
+ * The box of the frame. Its border shows as active while the pointer is on
+ * the width splitter after it, or drags it.
+ */
+const FRAME_BOX = [
+	'overflow-auto rounded-lg border border-zinc-200 dark:border-zinc-800',
+	'[@media(hover:hover)]:has-[~hr:hover]:border-zinc-400 has-[~hr[data-dragging]]:border-zinc-400',
+	'dark:[@media(hover:hover)]:has-[~hr:hover]:border-zinc-600 dark:has-[~hr[data-dragging]]:border-zinc-600',
+].join(' ')
+
+/**
+ * The touch grip of the width splitter, at the middle of the end border. Where
+ * the primary pointer is coarse, only the grip takes the pointer: its
+ * `::before` is the hit area, and its `::after` is the bar. The bar has an odd
+ * width, so it centers on the 1px border at whole pixels.
+ */
+const WIDTH_GRIP = [
+	'pointer-coarse:pointer-events-none',
+	"before:absolute before:inset-x-0 before:top-[calc(50%-1.5rem)] before:hidden before:h-12 before:touch-none before:content-[''] pointer-coarse:before:pointer-events-auto pointer-coarse:before:block",
+	"after:absolute after:start-[calc(50%-3px)] after:top-[calc(50%-1rem)] after:hidden after:h-8 after:w-[5px] after:content-[''] pointer-coarse:after:block",
+].join(' ')
+
+/** The touch grip of the height splitter, as {@link WIDTH_GRIP} is for the width. */
+const HEIGHT_GRIP = [
+	'pointer-coarse:pointer-events-none',
+	"before:absolute before:inset-y-0 before:start-[calc(50%-1.5rem)] before:hidden before:w-12 before:touch-none before:content-[''] pointer-coarse:before:pointer-events-auto pointer-coarse:before:block",
+	"after:absolute after:start-[calc(50%-1rem)] after:top-[calc(50%-3px)] after:hidden after:h-[5px] after:w-8 after:content-[''] pointer-coarse:after:block",
+].join(' ')
 
 // The frame stops at its CSS minimum width.
 function frameFloor(frame: HTMLElement): number {
@@ -528,12 +603,12 @@ function FrameHeader({
  * cross a wrapper that has `display: contents`, such as the wrapper of a menu,
  * but the gap does.
  * A drag on the end border of the frame resizes the frame, so a reader can see
- * how the instance responds to a narrow column. The drag area is 24px wide and
- * sits across the border. A double click on the drag area puts the frame back
- * at its default width. When the drag changes the size, or the press stays on
- * the drag area for a short time, the top end corner of the frame shows the
+ * how the instance responds to a narrow column. A window splitter that is 24px
+ * wide sits across the border. A double click or a double tap on the splitter
+ * puts the frame back at its default width. When the drag changes the size, or
+ * the press stays on the splitter for a short time, the top end corner of the frame shows the
  * width and the height of the instance area in pixels until the release. A
- * click and a double click show no size.
+ * click, a tap, and a double click or tap show no size.
  *
  * The instance area is a breakpoint frame (`BreakpointFrame`). Its breakpoints
  * read the width of the area and not the width of the viewport, in the CSS
@@ -547,8 +622,8 @@ function FrameHeader({
  * renders in the area, covers only the area, and reads the breakpoints of the
  * area. `useToast` in the instance uses a queue of the area, so its toasts
  * also show in the area. A drag on the bottom border of the area sets its
- * height, from 10rem to the height of the window, and a double click on it
- * puts the area back at its default height. The size readout shows during
+ * height, from 10rem to the height of the window, and a double click or a
+ * double tap on it puts the area back at its default height. The size readout shows during
  * that drag too. With `page` also, the instance is the page of the
  * viewport: it has no padding, and `100cqh` in it is the height of the area.
  * A layout thus fills the area as it fills a window, and its drawers and
@@ -557,7 +632,7 @@ function FrameHeader({
  * Where the primary pointer is coarse, only a grip at the middle of the border
  * resizes the frame. The grip takes the whole touch, so a drag in any direction
  * resizes. The rest of the border lets the touch through, so a vertical swipe
- * there scrolls the page. A drag area that both scrolls and resizes cannot work
+ * there scrolls the page. A splitter that both scrolls and resizes cannot work
  * on a touch screen. The browser takes a diagonal drag for a scroll and cancels
  * the pointer, so the frame goes back to its width at the press.
  *
@@ -617,7 +692,7 @@ export function ExampleFrame(
 
 	const title = exampleTitle(intl, meta.id, meta.title)
 
-	const resize = usePanelResize({
+	const widthResize = usePanelResize({
 		side: rtl ? 'right' : 'left',
 		open: true,
 		getFloor: frameFloor,
@@ -635,13 +710,17 @@ export function ExampleFrame(
 		cursor: 'ns-resize',
 	})
 
+	const widthPointer = useSplitterPointer(widthResize)
+
+	const heightPointer = useSplitterPointer(heightResize)
+
 	// The instance area, as state, so the size readout observes it once it exists.
 	const [area, setArea] = useState<HTMLDivElement | null>(null)
 
 	const areaRef = useComposedRefs<HTMLDivElement>(setArea, viewport ? heightResize.ref : undefined)
 
 	const dragging =
-		resize.handleProps['data-dragging'] !== undefined ||
+		widthResize.handleProps['data-dragging'] !== undefined ||
 		heightResize.handleProps['data-dragging'] !== undefined
 
 	// A splitter that has the keyboard focus. The size shows while it has the
@@ -650,19 +729,13 @@ export function ExampleFrame(
 
 	const { size, readout } = useFrameReadout(
 		area,
-		{ pressed: dragging, moved: resize.moved || heightResize.moved },
+		{ pressed: dragging, moved: widthResize.moved || heightResize.moved },
 		keyFocus,
 	)
 
 	const remounter = useRemount(remount, meta.files, area)
 
 	const instance = <Fragment key={remounter.key}>{children}</Fragment>
-
-	// The width splitter comes after the box, and the pointer goes through it to
-	// the drag area. A press on the drag area moves the focus to the splitter,
-	// as a press on the height splitter does, so the arrow keys resize the
-	// frame after a drag.
-	const widthSplitter = useRef<HTMLHRElement>(null)
 
 	const splitterFocus = {
 		onFocus: (event: FocusEvent<HTMLElement>) =>
@@ -679,45 +752,15 @@ export function ExampleFrame(
 				{actions}
 			</Flex>
 			<div
-				ref={resize.ref}
-				style={resize.size === null ? undefined : { width: resize.size }}
+				ref={widthResize.ref}
+				style={widthResize.size === null ? undefined : { width: widthResize.size }}
 				className={
 					box === 'ratio'
 						? 'relative w-[max(50%,32rem)] min-w-40 max-w-full'
 						: 'relative min-w-40 max-w-full'
 				}
 			>
-				{/* The drag area comes before the box, so the box can show the border as active. */}
-				{/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer surface of the width splitter, which takes the focus and the arrow keys. The double click is a pointer shortcut. */}
-				<div
-					data-slot="example-resize"
-					onPointerDown={(event) => {
-						// The default of the press would move the focus to the body, as the
-						// drag area takes no focus, so the press prevents it.
-						event.preventDefault()
-
-						// A script focus shows the focus ring when the last focus came from
-						// a key or when no focus came before it, as at the load of the page.
-						// This focus comes from a press, so it shows no ring, as a press on
-						// the height splitter does.
-						widthSplitter.current?.focus({ preventScroll: true, focusVisible: false })
-
-						resize.handleProps.onPointerDown(event)
-					}}
-					onDoubleClick={resize.reset}
-					data-dragging={resize.handleProps['data-dragging']}
-					className="peer absolute inset-y-0 -end-3 z-10 w-6 cursor-ew-resize touch-pan-y select-none pointer-coarse:pointer-events-none"
-				>
-					{/* The bar has an odd width, so it centers on the 1px border at whole pixels. */}
-					<div
-						data-slot="example-resize-grip"
-						className={cn(
-							"pointer-events-auto absolute inset-x-0 top-[calc(50%-1.5rem)] hidden h-12 touch-none after:absolute after:inset-y-2 after:start-[calc(50%-3px)] after:w-[5px] after:content-[''] pointer-coarse:block",
-							sen.grip,
-						)}
-					/>
-				</div>
-				<div className="overflow-auto rounded-lg border border-zinc-200 peer-hover:border-zinc-400 peer-data-dragging:border-zinc-400 dark:border-zinc-800 dark:peer-hover:border-zinc-600 dark:peer-data-dragging:border-zinc-600">
+				<div className={FRAME_BOX}>
 					<FrameHeader controls={controls} remount={remount} remounter={remounter} />
 					<div className="relative">
 						{/* The breakpoint frame has no padding, so its width is the width that its container query reads. */}
@@ -744,17 +787,11 @@ export function ExampleFrame(
 							)}
 						</BreakpointFrame>
 						{viewport && (
-							// The drag area sits across the bottom border of the area, as the
-							// drag area of the width sits across the end border.
-							// biome-ignore lint/a11y/noStaticElementInteractions: a pointer surface of the height splitter in it, which takes the focus and the arrow keys. The double click is a pointer shortcut.
-							<div
-								data-slot="example-resize-height"
-								onPointerDown={heightResize.handleProps.onPointerDown}
-								onDoubleClick={heightResize.reset}
-								data-dragging={heightResize.handleProps['data-dragging']}
-								className="group absolute inset-x-0 -bottom-3 z-10 h-6 cursor-ns-resize touch-pan-x select-none pointer-coarse:pointer-events-none"
-							>
+							<>
+								{/* A window splitter across the bottom border of the area, as the
+								    width splitter is across the end border. */}
 								<Splitter
+									data-slot="example-resize-height"
 									label={intl.formatMessage(messages.resizeHeight)}
 									orientation="horizontal"
 									{...heightResize.splitterProps}
@@ -762,37 +799,41 @@ export function ExampleFrame(
 										size ? intl.formatMessage(pixelsMessage, { pixels: size.height }) : undefined
 									}
 									{...splitterFocus}
-									className={cn('absolute inset-0 m-0', sen.focus.ring)}
-								/>
-								<div className="absolute inset-x-0 top-1/2 h-px group-hover:bg-zinc-400 group-data-dragging:bg-zinc-400 pointer-coarse:hidden dark:group-hover:bg-zinc-600 dark:group-data-dragging:bg-zinc-600" />
-								{/* The bar has an odd height, so it centers on the 1px border at whole pixels. */}
-								<div
-									data-slot="example-resize-height-grip"
+									{...heightPointer}
 									className={cn(
-										"pointer-events-auto absolute inset-y-0 start-[calc(50%-1.5rem)] hidden w-12 touch-none after:absolute after:inset-x-2 after:top-[calc(50%-3px)] after:h-[5px] after:content-[''] pointer-coarse:block",
+										'peer absolute inset-x-0 -bottom-3 z-10 m-0 h-6 cursor-ns-resize touch-pan-x select-none',
+										HEIGHT_GRIP,
 										sen.grip,
+										sen.focus.ring,
 									)}
 								/>
-							</div>
+								{/* The bottom border shows as active while the pointer is on the
+								    splitter, or drags it. */}
+								<div className="pointer-events-none absolute inset-x-0 top-full z-10 h-px peer-hover:bg-zinc-400 peer-data-dragging:bg-zinc-400 pointer-coarse:hidden dark:peer-hover:bg-zinc-600 dark:peer-data-dragging:bg-zinc-600" />
+							</>
 						)}
 					</div>
 					<ExampleActions files={meta.files} always={showActions} />
 					<ShowCode meta={meta} print={print} />
 				</div>
-				{/* A window splitter on the end border, over the drag area. It is the tab
-				    stop, and the arrow keys resize the frame, so a keyboard reader can
-				    resize it too (WCAG 2.1.1). It comes after the box, so the Tab order
-				    reaches it after the content that it sizes. The pointer goes through it
-				    to the drag area, which comes first, so the box can show its border as
-				    active. */}
+				{/* A window splitter across the end border. It is the tab stop, and the
+				    arrow keys resize the frame, so a keyboard reader can resize it too
+				    (WCAG 2.1.1). It comes after the box, so the Tab order reaches it
+				    after the content that it sizes. */}
 				<Splitter
-					ref={widthSplitter}
+					data-slot="example-resize"
 					label={intl.formatMessage(messages.resizeWidth)}
 					orientation="vertical"
-					{...resize.splitterProps}
+					{...widthResize.splitterProps}
 					valueText={size ? intl.formatMessage(pixelsMessage, { pixels: size.width }) : undefined}
 					{...splitterFocus}
-					className={cn('pointer-events-none absolute inset-y-0 -end-3 m-0 w-6', sen.focus.ring)}
+					{...widthPointer}
+					className={cn(
+						'absolute inset-y-0 -end-3 z-10 m-0 w-6 cursor-ew-resize touch-pan-y select-none',
+						WIDTH_GRIP,
+						sen.grip,
+						sen.focus.ring,
+					)}
 				/>
 				{readout && <FrameSize size={readout} />}
 			</div>

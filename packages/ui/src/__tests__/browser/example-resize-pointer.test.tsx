@@ -69,15 +69,16 @@ function renderFrame(viewport = false, width = 800) {
 }
 
 /**
- * The pointer gestures on the drag areas of a docs example frame. A double
+ * The pointer gestures on the splitters of a docs example frame. A double
  * click puts the frame back at its default size, and the size readout shows
  * only for a press that holds or resizes, not for a click or a double click.
  *
  * Rides the real browser because the sizes come from the layout, and a double
- * click comes from real mouse input.
+ * click comes from real mouse input. The double tap of a touch screen is in
+ * `browser/coarse/example-resize-pointer.test.tsx`.
  */
 describe('ExampleFrame resize pointer (real browser)', () => {
-	it('puts the frame back at its default width on a double click of the drag area', async () => {
+	it('puts the frame back at its default width on a double click of the width splitter', async () => {
 		const { container, frame } = renderFrame()
 
 		await nextPaint()
@@ -101,7 +102,7 @@ describe('ExampleFrame resize pointer (real browser)', () => {
 		expect(frame.style.width).toBe('')
 	})
 
-	it('puts the viewport back at its default height on a double click of the bottom drag area', async () => {
+	it('puts the viewport back at its default height on a double click of the height splitter', async () => {
 		const { container } = renderFrame(true)
 
 		await nextPaint()
@@ -128,7 +129,7 @@ describe('ExampleFrame resize pointer (real browser)', () => {
 		expect(area.getBoundingClientRect().height).toBe(start)
 	})
 
-	it('keeps the default width after a click of the drag area', async () => {
+	it('keeps the default width after a click of the width splitter', async () => {
 		// A column of a fractional width: the frame fills it, and the ceiling of the
 		// drag is the width of the column rounded to a whole pixel.
 		const { container, frame } = renderFrame(false, 733.4)

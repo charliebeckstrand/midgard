@@ -3,7 +3,7 @@ import { getChildren, getKey, getLabel, levels, type Place, places } from './dep
 import { useSelection } from './use-selection.ts'
 
 export default function Narrow() {
-	const { getState, isDisabled, onToggle, onToggleMany } = useSelection(places)
+	const { getState, onToggle, onToggleMany } = useSelection(places)
 
 	return (
 		<ColumnPicker<Place>
@@ -14,7 +14,6 @@ export default function Narrow() {
 			getLabel={getLabel}
 			getChildren={getChildren}
 			getState={getState}
-			isDisabled={isDisabled}
 			onToggle={onToggle}
 			onToggleMany={onToggleMany}
 			minColumnWidth={400}

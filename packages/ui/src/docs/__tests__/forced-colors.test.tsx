@@ -47,9 +47,10 @@ describe('the docs under forced colors', () => {
 			</ExampleFrame>,
 		)
 
-		const grip = getSlot(container, 'example-resize-grip')
+		// The splitter draws the grip as its `::after`.
+		const splitter = getSlot(container, 'example-resize')
 
-		expect(grip.classList).toContain('forced-colors:after:bg-[CanvasText]')
+		expect(splitter.classList).toContain('forced-colors:after:bg-[CanvasText]')
 	})
 
 	// The bubble is a circle of background color with a letter in it.

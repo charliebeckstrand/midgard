@@ -285,6 +285,8 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * To fill more room, size the chart itself, such as with `flex-1` in a flex
 	 * column of definite height. The drawing then fills that room. This applies to
 	 * a ratio with no legend, a legend above or below, or a `beside` panel.
+	 * A value axis along the height keeps the ticks of the preferred height in
+	 * that room, so its ticks do not change at the measure.
 	 * In a column of auto height, the ratio still gives the height. Use
 	 * a ratio, not `false`, for a chart in a box of fixed height, such as a
 	 * dashboard tile.

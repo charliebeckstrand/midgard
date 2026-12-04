@@ -123,7 +123,7 @@ describe('ExampleFrame resize keys (real browser)', () => {
 		expect(container.querySelector('[data-slot="example-size"]')).toBeNull()
 	})
 
-	it('moves the focus to the width splitter on a press of the drag area', async () => {
+	it('focuses the width splitter on a press, so the arrow keys resize the frame after it', async () => {
 		const { container } = renderUI(
 			<div style={{ width: 800 }}>
 				<ExampleFrame meta={META}>

@@ -36,10 +36,9 @@ const DATA = [
 ]
 
 /**
- * The widths of the cases. The measure rounds the box to whole px, and the
- * prepaint reads the box as it is. Thus each width gives a box of whole px at
- * the default ratio, and the two drawings read one size. The first width is in
- * the spark tier.
+ * The widths of the cases. Each width gives a box of whole px at the default
+ * ratio. A box of part pixels has its own cases. The first width is in the
+ * spark tier.
  */
 const WIDTHS = [208, 320, 480, 640, 960]
 
@@ -299,8 +298,12 @@ const HEAT_SERIES: [HeatmapChartSeries<(typeof HOURS)[number]>] = [
 	},
 ]
 
-/** The ratio of the plot of each heatmap: 24 columns over 6 rows. */
-const HEATMAP_RATIO = 4
+/**
+ * Plot widths of part pixels for the heatmaps. At 701.8 px, a ratio of 4 gives
+ * 175.45 px, which rounds to 175 px. The measure gives the drawing 702 px over
+ * 4, 175.5 px, which rounds to 176 px. 641.6 px is the same case.
+ */
+const HEATMAP_PART_WIDTHS = [641.6, 701.8]
 
 /**
  * The heatmaps. The side rail narrows the plot from the `@sm` width of the
@@ -313,6 +316,10 @@ const HEATMAPS: Record<string, ReactElement> = {
 		<HeatmapChart aria-label="Heat" data={HOURS} series={HEAT_SERIES} legend="bottom" />
 	),
 	'animated heatmap': <HeatmapChart aria-label="Heat" data={HOURS} series={HEAT_SERIES} animate />,
+	// A rail at the start puts the plot at an offset of part pixels.
+	'heatmap with a left rail': (
+		<HeatmapChart aria-label="Heat" data={HOURS} series={HEAT_SERIES} legend="left" />
+	),
 }
 
 /** The points of a scatter: two measures and a size, spread over both axes. */
@@ -492,6 +499,32 @@ function textLayout(plot: HTMLElement): string {
 }
 
 /**
+ * The place of each SVG text of `plot` in the plot, by its text and its count
+ * among the texts that read the same. A failure names each label that moved.
+ */
+function textPlaces(plot: HTMLElement): Map<string, { x: number; y: number }> {
+	const origin = plot.getBoundingClientRect()
+
+	const places = new Map<string, { x: number; y: number }>()
+
+	for (const el of plot.querySelectorAll('text')) {
+		const box = el.getBoundingClientRect()
+
+		if (box.width === 0 && box.height === 0) continue
+
+		const text = el.textContent ?? ''
+
+		let count = 1
+
+		while (places.has(`${text} #${count}`)) count++
+
+		places.set(`${text} #${count}`, { x: box.x - origin.x, y: box.y - origin.y })
+	}
+
+	return places
+}
+
+/**
  * The server markup of each chart, by its element. The markup does not read
  * the width of the box, so each width of a chart copies one server render.
  */
@@ -515,23 +548,23 @@ function markupCopy(chart: ReactElement): HTMLElement {
  * hydration has measured it and drawn the measured SVG in place of the
  * prepaint.
  *
- * @param ratio - The ratio of a plot that a side rail narrows. The text of the
- * rail sets its width in the fonts of the machine, so the container widens
- * until the plot and its height are whole px, as the measure rounds them.
+ * @param plotWidth - The width of the plot. A side rail sets its width in the
+ * fonts of the machine, so the container widens until the plot is this width.
  */
-async function drawings(chart: ReactElement, width: number, signal: AbortSignal, ratio?: number) {
+async function drawings(
+	chart: ReactElement,
+	width: number,
+	signal: AbortSignal,
+	plotWidth?: number,
+) {
 	const container = attach(markupCopy(chart))
 
 	container.style.width = `${width}px`
 
 	const plot = getSlot(container, 'chart-plot')
 
-	if (ratio !== undefined) {
-		const plotWidth = plot.getBoundingClientRect().width
-
-		const whole = Math.ceil(plotWidth / ratio) * ratio
-
-		container.style.width = `${width + whole - plotWidth}px`
+	if (plotWidth !== undefined) {
+		container.style.width = `${width + plotWidth - plot.getBoundingClientRect().width}px`
 	}
 
 	expect(plot.querySelector('[data-slot=chart-prepaint]')).not.toBeNull()
@@ -560,8 +593,8 @@ async function drawings(chart: ReactElement, width: number, signal: AbortSignal,
 	}
 }
 
-/** A case of a chart, at a width, with the ratio of a plot that a side rail narrows. */
-type ChartCase = { name: string; chart: ReactElement; width: number; ratio?: number }
+/** A case of a chart, at a width, and at a plot width where the case names one. */
+type ChartCase = { name: string; chart: ReactElement; width: number; plotWidth?: number }
 
 describe('chart prepaint (real browser)', () => {
 	it.for<ChartCase>([
@@ -578,13 +611,14 @@ describe('chart prepaint (real browser)', () => {
 		...Object.entries(TEXT).flatMap(([name, chart]) =>
 			WIDTHS.map((width) => ({ name, chart, width })),
 		),
-		...Object.entries(HEATMAPS).flatMap(([name, chart]) =>
-			WIDTHS.map((width) => ({ name, chart, width, ratio: HEATMAP_RATIO })),
-		),
+		...Object.entries(HEATMAPS).flatMap(([name, chart]) => [
+			...WIDTHS.map((width) => ({ name, chart, width })),
+			...HEATMAP_PART_WIDTHS.map((width) => ({ name, chart, width, plotWidth: width })),
+		]),
 	])(
 		'draws the $name chart at $width px as the measure does',
-		async ({ chart, width, ratio }, { signal }) => {
-			const { before, after, layout } = await drawings(chart, width, signal, ratio)
+		async ({ chart, width, plotWidth }, { signal }) => {
+			const { before, after, layout } = await drawings(chart, width, signal, plotWidth)
 
 			expect(
 				difference(before, after),
@@ -595,6 +629,82 @@ describe('chart prepaint (real browser)', () => {
 				faintCount(after),
 				Math.max(faintCount(after) * FAINT_SHARE, FAINT_FLOOR),
 			)
+		},
+	)
+
+	// A box of a fraction of a pixel, such as a dashboard tile, whose rows are a
+	// share of the width of the board. The measure draws at the box in whole px,
+	// so the prepaint draws there too, and no label moves when the measure lands.
+	it.for([
+		{
+			name: 'line',
+			chart: <LineChart aria-label="Lines" data={DATA} series={SERIES} />,
+			size: { width: 480.4, height: undefined },
+		},
+		// A tile of a fixed height caps the ratio of the chart, as a stat tile does.
+		{
+			name: 'capped',
+			chart: (
+				<BarChart
+					aria-label="Bars"
+					data={DATA}
+					series={SERIES}
+					aspectRatio="3/1"
+					className="min-h-0 flex-1"
+				/>
+			),
+			size: { width: 480.4, height: 140.35 },
+		},
+		// A height of part pixels takes whole px, as the box of the prepaint does.
+		{
+			name: 'fixed',
+			chart: <LineChart aria-label="Lines" data={DATA} series={SERIES} height={140.5} />,
+			size: { width: 480.4, height: undefined },
+		},
+	])(
+		'draws the labels of the $name chart in a box of part pixels where the measure does',
+		async ({ chart, size }, { signal }) => {
+			const container = attach(markupCopy(chart))
+
+			container.style.width = `${size.width}px`
+
+			if (size.height !== undefined) {
+				container.style.height = `${size.height}px`
+
+				container.style.display = 'flex'
+
+				container.style.flexDirection = 'column'
+			}
+
+			const plot = getSlot(container, 'chart-plot')
+
+			expect(plot.querySelector('[data-slot=chart-prepaint]')).not.toBeNull()
+
+			await frames()
+
+			const before = textPlaces(plot)
+
+			signal.throwIfAborted()
+
+			const { onRecoverableError } = hydrate(container, chart)
+
+			await frames()
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			expect(plot.querySelector('[data-slot=chart-prepaint]')).toBeNull()
+
+			const after = textPlaces(plot)
+
+			expect([...after.keys()]).toEqual([...before.keys()])
+
+			for (const [label, place] of after) {
+				const prepainted = before.get(label)
+
+				expect(prepainted?.x, label).toBeNear(place.x, 0.05)
+
+				expect(prepainted?.y, label).toBeNear(place.y, 0.05)
+			}
 		},
 	)
 

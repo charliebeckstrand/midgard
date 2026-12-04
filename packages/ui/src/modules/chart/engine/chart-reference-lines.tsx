@@ -455,7 +455,7 @@ export function ruleBreaks(
 }
 
 /**
- * A dash pattern as `stroke-dasharray` text, to two decimals. Each end rounds
+ * A dash pattern as `stroke-dasharray` text, to three decimals. Each end rounds
  * from the start of the rule, not each length alone, so the rounding does not
  * add up along the rule, and each break keeps its place. @internal
  */

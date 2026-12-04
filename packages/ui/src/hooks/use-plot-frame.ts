@@ -81,7 +81,9 @@ type ContentReserve = { offset: number; min: number }
  * through CSS. The reservation holds the box steady before the width is known,
  * and across every animation replay.
  *
- * `aspect` reserves a `width / height` ratio (CSS `aspect-ratio`). `content`
+ * `aspect` reserves a `width / height` ratio (CSS `aspect-ratio`). The box of a
+ * pixel drawing takes the height of the ratio in whole px, as the measure gives
+ * it (`ChartPlotBox`). `content`
  * reserves the affine `max(min, width + offset)` that a bare ratio cannot
  * express. `offset` shifts an `aspect-ratio` of 1, and `min` floors the height
  * where the width-bound radius would otherwise go negative. A narrow box then
@@ -139,8 +141,11 @@ function contentReserve({
  * the remainder that the legend leaves, and `fixed` is its own pixel value.
  * None of them reserves anything.
  *
- * A pixel drawing (a chart) takes an `aspect` height in whole px. A drawing
- * that scales with its box (`exact`, a map) takes the height that the CSS
+ * A pixel drawing (a chart) takes an `aspect` height and a `fixed` height in
+ * whole px, so the prepaint, which rounds its box, draws at the same height.
+ * Its `aspect` box takes the same height in CSS, from the width in whole px,
+ * so the box and each drawing read one height.
+ * A drawing that scales with its box (`exact`, a map) takes the height that the CSS
  * ratio gives the box, with no rounding. Its `viewBox` meets the box, so a
  * rounded height scales the drawing by the rounding. The drawing then moves by
  * a part of a pixel when it changes from the server frame to the measured one.
@@ -153,7 +158,7 @@ export function resolveFrameSizing(
 	boxHeight: number,
 	exact = false,
 ): ResolvedFrameSizing {
-	if (sizing.mode === 'fixed') return uncapped(sizing.height, null)
+	if (sizing.mode === 'fixed') return uncapped(drawingLength(sizing.height, exact), null)
 
 	if (sizing.mode === 'fill') return uncapped(boxHeight, null)
 
@@ -222,18 +227,23 @@ function capped(
 }
 
 /**
- * The height that a `ratio` gives a box `width` px wide. It is in whole px, or
- * the exact value for a drawing that scales with its box. `0` until the width
- * is measured.
+ * A length of a drawing: in whole px, or the exact value for a drawing that
+ * scales with its box.
+ *
+ * @internal
+ */
+function drawingLength(length: number, exact: boolean): number {
+	return exact ? length : Math.round(length)
+}
+
+/**
+ * The height that a `ratio` gives a box `width` px wide ({@link drawingLength}).
+ * `0` until the width is measured.
  *
  * @internal
  */
 function aspectHeight(width: number, ratio: number, exact: boolean): number {
-	if (width <= 0) return 0
-
-	const height = width / ratio
-
-	return exact ? height : Math.round(height)
+	return width > 0 ? drawingLength(width / ratio, exact) : 0
 }
 
 /**

@@ -31,10 +31,6 @@ describe('createCascadeSelection', () => {
 		expect(selection.getState(DIVISION)).toBe('checked')
 
 		expect(selection.getState(ACCOUNT_A)).toBe('checked')
-
-		expect(selection.isCovered(ACCOUNT_A)).toBe(true)
-
-		expect(selection.isCovered(DIVISION)).toBe(false)
 	})
 
 	it('reports every ancestor of a selected node as indeterminate', () => {
@@ -55,21 +51,55 @@ describe('createCascadeSelection', () => {
 		expect([...select('a', 'z').toggle(COMPANY, false)]).toEqual(['z'])
 	})
 
-	it('leaves a covered node alone', () => {
-		expect([...select('c').toggle(ACCOUNT_A, false)]).toEqual(['c'])
+	it('unchecks a covered node by selecting each node beside its path in place of the selected ancestor', () => {
+		const next = select('c', 'z').toggle(ACCOUNT_A, false)
+
+		expect([...next].sort()).toEqual(['b', 'e', 'z'])
+
+		const selection = createCascadeSelection(ROOTS, next, options)
+
+		expect(selection.getState(COMPANY)).toBe('indeterminate')
+
+		expect(selection.getState(DIVISION)).toBe('indeterminate')
+
+		expect(selection.getState(ACCOUNT_A)).toBe('unchecked')
+	})
+
+	it('leaves a covered node checked when it is checked again', () => {
+		expect([...select('c').toggle(ACCOUNT_A, true)]).toEqual(['c'])
+	})
+
+	it('selects a parent in place of its children when each loaded child is selected', () => {
+		expect([...select('b', 'e').toggle(ACCOUNT_A, true)]).toEqual(['c'])
+	})
+
+	it('restores the selected ancestor when a covered node is unchecked and checked again', () => {
+		const unchecked = select('c').toggle(ACCOUNT_A, false)
+
+		expect([...createCascadeSelection(ROOTS, unchecked, options).toggle(ACCOUNT_A, true)]).toEqual([
+			'c',
+		])
+	})
+
+	it('selects each parent up the tree when a batch fills it', () => {
+		expect([...select('e').toggleMany([ACCOUNT_A, ACCOUNT_B], true)]).toEqual(['c'])
+	})
+
+	it('unselects the parent when every child of a selected parent is unchecked', () => {
+		expect([...select('d').toggleMany([ACCOUNT_A, ACCOUNT_B], false)]).toEqual([])
 	})
 
 	it('toggles several nodes at once without mutating the original set', () => {
-		const selected = new Set(['a'])
+		const selected = new Set(['z'])
 
 		const next = createCascadeSelection(ROOTS, selected, options).toggleMany(
-			[DIVISION, OTHER_DIVISION],
+			[ACCOUNT_A, ACCOUNT_B],
 			true,
 		)
 
-		expect([...next].sort()).toEqual(['d', 'e'])
+		expect([...next].sort()).toEqual(['d', 'z'])
 
-		expect([...selected]).toEqual(['a'])
+		expect([...selected]).toEqual(['z'])
 	})
 
 	it('keeps only the parent when a batch holds a parent and its child, in either order', () => {
@@ -78,6 +108,14 @@ describe('createCascadeSelection', () => {
 		expect([...empty.toggleMany([DIVISION, ACCOUNT_A], true)]).toEqual(['d'])
 
 		expect([...empty.toggleMany([ACCOUNT_A, DIVISION], true)]).toEqual(['d'])
+	})
+
+	it('unchecks a parent and its covered child the same in either order', () => {
+		const company = select('c')
+
+		expect([...company.toggleMany([DIVISION, ACCOUNT_A], false)]).toEqual(['e'])
+
+		expect([...company.toggleMany([ACCOUNT_A, DIVISION], false)]).toEqual(['e'])
 	})
 })
 

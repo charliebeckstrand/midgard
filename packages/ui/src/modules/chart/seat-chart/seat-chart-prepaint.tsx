@@ -8,10 +8,10 @@ import { SeatChartMarks } from './seat-chart-marks'
 
 /**
  * The size of one unit of the hemicycle in the drawing, in the units of its
- * `viewBox`. The paths round each coordinate to two decimals, so a large unit
+ * `viewBox`. The paths round each coordinate to three decimals, so the unit
  * keeps that rounding far below a pixel.
  */
-const UNIT = 1000
+const UNIT = 100
 
 /** The fit of the drawing: the center of the arcs at the origin of the `viewBox`. */
 const FIT = { scale: UNIT, cx: 0, cy: 0 }
