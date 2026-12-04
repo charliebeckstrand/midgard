@@ -14,10 +14,11 @@ import { workspaceRoot } from './roots'
 const GATE_FILES: readonly string[] = ['.github/workflows/ci.yml', 'package.json', 'lefthook.yml']
 
 /**
- * The commands of `file`: each `run` of a YAML file, and each script of a
- * `package.json`. A comment or a job name that names Biome is not a command.
+ * The command lines of `file`: each script of a `package.json`, and each line
+ * of a YAML file that is not a comment or a `name`. A line in the block of a
+ * `run: |` step is a command line too.
  */
-function commands(file: string): string[] {
+function commandLines(file: string): string[] {
 	const text = readFileSync(join(workspaceRoot, file), 'utf8')
 
 	if (file.endsWith('package.json')) {
@@ -26,12 +27,15 @@ function commands(file: string): string[] {
 		return Object.values(scripts)
 	}
 
-	return [...text.matchAll(/^\s*(?:-\s+)?run:\s*(.+)$/gm)].map((match) => match[1] ?? '')
+	return text.split('\n').filter((line) => !/^\s*(?:#|(?:-\s+)?name:)/.test(line))
 }
 
-/** The commands of `file` that run `biome ci` or `biome check`. */
+/** A `biome ci` or `biome check` call, with or without flags before the command. */
+const BIOME_RUN = /\bbiome(?:\s+--?\S+)*\s+(?:ci|check)\b/
+
+/** The command lines of `file` that run `biome ci` or `biome check`. */
 function biomeRuns(file: string): string[] {
-	return commands(file).filter((command) => /\bbiome (?:ci|check)\b/.test(command))
+	return commandLines(file).filter((line) => BIOME_RUN.test(line))
 }
 
 describe('the Biome runs of the gate', () => {
