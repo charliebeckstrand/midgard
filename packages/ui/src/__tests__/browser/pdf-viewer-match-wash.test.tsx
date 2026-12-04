@@ -109,12 +109,20 @@ describe('PdfViewer search marks (real browser)', () => {
 			expect(contrastRatio(bar ?? PAPER, PAPER)).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
 
 			// The reveal of a match scrolls its box and its scroll margin into view, so the margin
-			// must hold the bar, which is under the box.
+			// must hold the bar, which is under the box. A turned page puts the bar on another side
+			// of the screen, and the reveal adds each margin on the screen axes, so each side holds it.
 			const after = getComputedStyle(current[0] as Element, '::after')
 
-			expect(
-				Number.parseFloat(getComputedStyle(current[0] as Element).scrollMarginBottom),
-			).toBeGreaterThanOrEqual(Number.parseFloat(after.height))
+			const style = getComputedStyle(current[0] as Element)
+
+			for (const side of [
+				style.scrollMarginTop,
+				style.scrollMarginRight,
+				style.scrollMarginBottom,
+				style.scrollMarginLeft,
+			]) {
+				expect(Number.parseFloat(side)).toBeGreaterThanOrEqual(Number.parseFloat(after.height))
+			}
 
 			expect(barColor(other[0] as Element)).toBeNull()
 		})

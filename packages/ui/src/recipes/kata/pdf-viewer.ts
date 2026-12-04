@@ -607,8 +607,9 @@ export const k = defineKata({
 											'z-10',
 											'after:absolute after:inset-x-0 after:top-full after:h-0.5',
 											// The reveal scrolls the box and its scroll margin into view, so the margin
-											// keeps the bar in view too.
-											'scroll-mb-0.5',
+											// keeps the bar in view too. The page can turn, and the reveal adds the
+											// margin on the screen axes, so the margin is on each side.
+											'scroll-m-0.5',
 											'forced-colors:outline-2 forced-colors:border-2 forced-colors:-m-[2px]',
 										],
 										false: '',
