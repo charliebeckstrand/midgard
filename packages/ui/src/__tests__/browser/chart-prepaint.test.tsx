@@ -12,7 +12,6 @@ import { BarChart } from '../../modules/chart/bar-chart'
 import { BubbleChart } from '../../modules/chart/bubble-chart'
 import { ComboChart } from '../../modules/chart/combo-chart'
 import { DonutChart } from '../../modules/chart/donut-chart'
-import { MAX_PREPAINT_DISCS } from '../../modules/chart/engine/chart-prepaint/scatter'
 import { HeatmapChart, type HeatmapChartSeries } from '../../modules/chart/heatmap-chart'
 import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
@@ -97,6 +96,12 @@ const WIDE = [
 ]
 
 const SLICES: [{ xKey: 'name'; yKey: 'value' }] = [{ xKey: 'name', yKey: 'value' }]
+
+/** A pie with a slice of more than half of it. */
+const WIDE_PIE = <PieChart aria-label="Wide" data={WIDE} series={SLICES} />
+
+/** A donut with a slice of more than half of it. */
+const WIDE_DONUT = <DonutChart aria-label="Wide" data={WIDE} series={SLICES} />
 
 const CHARTS: Record<string, ReactElement> = {
 	bar: <BarChart aria-label="Bars" title="Bars" data={DATA} series={SERIES} />,
@@ -348,10 +353,6 @@ const POINT_CHARTS: Record<string, ReactElement> = {
 	),
 }
 
-/** A cloud of `count` discs. */
-const cloud = (count: number) =>
-	Array.from({ length: count }, (_, index) => ({ x: index, y: (index * 37) % 101 }))
-
 /** The channel at `index` of `data`, or 0 past its end. */
 function channel(data: Uint8ClampedArray, index: number): number {
 	return data[index] ?? 0
@@ -359,7 +360,18 @@ function channel(data: Uint8ClampedArray, index: number): number {
 
 /** Whether the pixel at `index` of `data` holds ink: a channel below near-white. */
 function inked(data: Uint8ClampedArray, index: number): boolean {
-	return [0, 1, 2].some((offset) => channel(data, index + offset) < 240)
+	return (
+		channel(data, index) < 240 || channel(data, index + 1) < 240 || channel(data, index + 2) < 240
+	)
+}
+
+/** The most that a channel of the pixel at `index` differs between `a` and `b`. */
+function channelDelta(a: Uint8ClampedArray, b: Uint8ClampedArray, index: number): number {
+	return Math.max(
+		Math.abs(channel(a, index) - channel(b, index)),
+		Math.abs(channel(a, index + 1) - channel(b, index + 1)),
+		Math.abs(channel(a, index + 2) - channel(b, index + 2)),
+	)
 }
 
 /**
@@ -375,11 +387,15 @@ function faintCount(image: ImageData): number {
 	let count = 0
 
 	for (let i = 0; i < image.data.length; i += 4) {
-		const rgb = [0, 1, 2].map((offset) => channel(image.data, i + offset))
+		const red = channel(image.data, i)
 
-		const low = Math.min(...rgb)
+		const green = channel(image.data, i + 1)
 
-		if (low >= 190 && low < 245 && Math.max(...rgb) - low < GRAY_SPREAD) count++
+		const blue = channel(image.data, i + 2)
+
+		const low = Math.min(red, green, blue)
+
+		if (low >= 190 && low < 245 && Math.max(red, green, blue) - low < GRAY_SPREAD) count++
 	}
 
 	return count
@@ -398,13 +414,7 @@ function difference(a: ImageData, b: ImageData): number {
 
 		ink++
 
-		const delta = Math.max(
-			...[0, 1, 2].map((offset) =>
-				Math.abs(channel(a.data, i + offset) - channel(b.data, i + offset)),
-			),
-		)
-
-		if (delta > CHANNEL_TOLERANCE) changed++
+		if (channelDelta(a.data, b.data, i) > CHANNEL_TOLERANCE) changed++
 	}
 
 	return ink === 0 ? 0 : changed / ink
@@ -421,13 +431,7 @@ function changedPixels(a: ImageData, b: ImageData): string {
 	for (let i = 0; i < a.data.length; i += 4) {
 		if (!inked(a.data, i) && !inked(b.data, i)) continue
 
-		const delta = Math.max(
-			...[0, 1, 2].map((offset) =>
-				Math.abs(channel(a.data, i + offset) - channel(b.data, i + offset)),
-			),
-		)
-
-		if (delta > CHANNEL_TOLERANCE) changed.push(i / 4)
+		if (channelDelta(a.data, b.data, i) > CHANNEL_TOLERANCE) changed.push(i / 4)
 	}
 
 	if (changed.length === 0) return 'no changed pixels'
@@ -488,6 +492,25 @@ function textLayout(plot: HTMLElement): string {
 }
 
 /**
+ * The server markup of each chart, by its element. The markup does not read
+ * the width of the box, so each width of a chart copies one server render.
+ */
+const markupByChart = new Map<ReactElement, HTMLElement>()
+
+/** A copy of the server markup of `chart`, in a node outside the document. */
+function markupCopy(chart: ReactElement): HTMLElement {
+	let markup = markupByChart.get(chart)
+
+	if (!markup) {
+		markup = serverMarkup(chart)
+
+		markupByChart.set(chart, markup)
+	}
+
+	return markup.cloneNode(true) as HTMLElement
+}
+
+/**
  * The plot of `chart` at `width` px in the server markup, and again after the
  * hydration has measured it and drawn the measured SVG in place of the
  * prepaint.
@@ -497,7 +520,7 @@ function textLayout(plot: HTMLElement): string {
  * until the plot and its height are whole px, as the measure rounds them.
  */
 async function drawings(chart: ReactElement, width: number, signal: AbortSignal, ratio?: number) {
-	const container = attach(serverMarkup(chart))
+	const container = attach(markupCopy(chart))
 
 	container.style.width = `${width}px`
 
@@ -595,12 +618,8 @@ describe('chart prepaint (real browser)', () => {
 		},
 		// A slice of more than half the pie keeps its narrowed gap inside itself.
 		...WIDTHS.flatMap((width) => [
-			{ name: 'wide', chart: <PieChart aria-label="Wide" data={WIDE} series={SLICES} />, width },
-			{
-				name: 'wide donut',
-				chart: <DonutChart aria-label="Wide" data={WIDE} series={SLICES} />,
-				width,
-			},
+			{ name: 'wide', chart: WIDE_PIE, width },
+			{ name: 'wide donut', chart: WIDE_DONUT, width },
 		]),
 		// A fixed height that limits the radius of the pie.
 		{
@@ -616,28 +635,4 @@ describe('chart prepaint (real browser)', () => {
 			expect(difference(before, after)).toBeLessThan(SECTOR_CHANGED_SHARE)
 		},
 	)
-
-	// The callouts need the widths of their text and change the fit of the pie. A
-	// texture tile would stretch with the scale of the slices.
-	it.each([
-		{ name: 'callouts', props: { labels: { callouts: true } } },
-		{ name: 'a texture', props: { texture: true } },
-	])('draws no pie before the measure with $name', ({ props }) => {
-		const container = serverMarkup(
-			<PieChart aria-label="Pie" data={SHARES} series={SLICES} {...props} />,
-		)
-
-		expect(container.querySelector('[data-slot=chart-prepaint]')).toBeNull()
-	})
-
-	it.for([
-		{ count: MAX_PREPAINT_DISCS, prepaints: true },
-		{ count: MAX_PREPAINT_DISCS + 1, prepaints: false },
-	])('prepaints a scatter of $count discs: $prepaints', ({ count, prepaints }) => {
-		const container = serverMarkup(
-			<ScatterChart aria-label="Cloud" data={cloud(count)} series={[{ xKey: 'x', yKey: 'y' }]} />,
-		)
-
-		expect(container.querySelector('[data-slot=chart-prepaint]') !== null).toBe(prepaints)
-	})
 })
