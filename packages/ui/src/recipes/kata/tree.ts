@@ -66,6 +66,9 @@ export const k = defineKata(
 	{
 		base: [
 			flex.col,
+			// A stacking context, so a row can go under the other rows while its mark
+			// travels, and stay over the surface of the tree.
+			'isolate',
 			// The inputs of `narabi.nest`: the chevron column and the row gap. The
 			// rows, the chevron, and the indent read them.
 			dan.size.tree.mark,
@@ -92,6 +95,10 @@ export const k = defineKata(
 						base: [
 							// Its check box reads the hover of the row (`group-hover/tree-item`).
 							'group/tree-item',
+							// The row is a stacking context, so its `Mark` paints under the content
+							// of the row. While the mark travels, the row goes under the other rows,
+							// so their content paints over the mark.
+							'relative isolate has-data-traveling:-z-1',
 							...row,
 							text.muted,
 							...disabled.base,
@@ -115,6 +122,16 @@ export const k = defineKata(
 							false: '',
 						},
 					},
+					/**
+					 * The `Mark` of the current row. It travels to the next current row of the
+					 * tree. It paints over the inset focus ring of its row, so it draws that
+					 * ring again.
+					 */
+					mark: [
+						'-z-1',
+						'group-focus-visible/tree-item:ring-2 ring-inset',
+						...mode('ring-blue-600', 'dark:ring-blue-500'),
+					],
 				},
 			},
 			chevron,

@@ -129,6 +129,16 @@ describe('Calendar', () => {
 		expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-multiselectable')
 	})
 
+	it('puts the mark on the selected day only', () => {
+		const { container } = renderUI(<Calendar defaultValue={new Date(2025, 5, 15)} />)
+
+		const marks = container.querySelectorAll('[data-slot="mark"]')
+
+		expect(marks).toHaveLength(1)
+
+		expect(marks[0]?.closest('[data-date]')).toHaveAttribute('data-date', '2025-06-15')
+	})
+
 	it('steps one month for each handle call in one event', () => {
 		const ref = createRef<CalendarHandle>()
 

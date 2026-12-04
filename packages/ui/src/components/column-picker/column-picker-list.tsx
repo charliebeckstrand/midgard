@@ -9,6 +9,7 @@ import type {
 } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
+import { MarkScope } from '../../primitives/mark'
 import { k } from '../../recipes/kata/column-picker'
 import { CheckboxSkeleton } from '../checkbox'
 import { TextSkeleton } from '../text'
@@ -100,7 +101,8 @@ export function ColumnPickerList({
 			onFocus={onFocus}
 		>
 			{topSpacer > 0 && <div data-slot="column-picker-spacer" style={{ height: topSpacer }} />}
-			{content}
+			{/* The mark of the viewed row travels only between the rows of this column. */}
+			<MarkScope orientation="vertical">{content}</MarkScope>
 			{bottomSpacer > 0 && (
 				<div data-slot="column-picker-spacer" style={{ height: bottomSpacer }} />
 			)}

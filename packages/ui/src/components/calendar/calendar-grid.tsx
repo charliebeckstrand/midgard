@@ -2,6 +2,7 @@
 
 import { type KeyboardEventHandler, memo, type RefObject } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
+import { MarkScope } from '../../primitives/mark'
 import { k } from '../../recipes/kata/calendar'
 import type { ValidationAttrs } from '../../utilities/validation-attrs'
 import { DateTimePending } from '../date-time/date-time-pending'
@@ -107,34 +108,43 @@ export const CalendarGrid = memo(function CalendarGrid({
 				onKeyDown={onGridKeyDown}
 				className={k().days}
 			>
-				{days.map((date) => {
-					const { context, dayProps, selected, focusable } = getDayState(date, dayInput)
+				<MarkScope>
+					{days.map((date) => {
+						const { context, dayProps, selected, focusable } = getDayState(date, dayInput)
 
-					const gridColumnStart = date.getDate() === 1 ? firstDayColumn : undefined
+						const gridColumnStart = date.getDate() === 1 ? firstDayColumn : undefined
 
-					return (
-						<CalendarDayCell
-							key={date.toISOString()}
-							date={date}
-							disabled={context.disabled}
-							focusable={focusable}
-							isToday={context.today}
-							isActive={context.active}
-							selected={selected}
-							variant={dayProps?.variant}
-							color={dayProps?.color}
-							className={dayProps?.className}
-							id={listboxId ? dayOptionId(listboxId, date) : undefined}
-							gridColumnStart={gridColumnStart}
-							localeTag={localeTag}
-							named={!pending}
-							onSelect={onSelect}
-							onMouseEnter={dayProps?.onMouseEnter}
-							onMouseLeave={dayProps?.onMouseLeave}
-							onFocus={dayProps?.onFocus}
-						/>
-					)
-				})}
+						return (
+							<CalendarDayCell
+								key={date.toISOString()}
+								date={date}
+								disabled={context.disabled}
+								focusable={focusable}
+								isToday={context.today}
+								isActive={context.active}
+								selected={selected}
+								// One selected day takes the mark. A day that `getDayProps` styles keeps its own fill.
+								marked={
+									selected &&
+									!multiselectable &&
+									dayProps?.variant === undefined &&
+									dayProps?.color === undefined
+								}
+								variant={dayProps?.variant}
+								color={dayProps?.color}
+								className={dayProps?.className}
+								id={listboxId ? dayOptionId(listboxId, date) : undefined}
+								gridColumnStart={gridColumnStart}
+								localeTag={localeTag}
+								named={!pending}
+								onSelect={onSelect}
+								onMouseEnter={dayProps?.onMouseEnter}
+								onMouseLeave={dayProps?.onMouseLeave}
+								onFocus={dayProps?.onFocus}
+							/>
+						)
+					})}
+				</MarkScope>
 			</div>
 		</div>
 	)

@@ -5,6 +5,7 @@ import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { toIsoDay } from '../../core/iso-day'
+import { Mark } from '../../primitives/mark'
 import type { ButtonVariants } from '../../recipes/kata/button'
 import { k } from '../../recipes/kata/calendar'
 import { formatInteger } from '../../utilities/format-number'
@@ -23,6 +24,11 @@ type DayCellProps = {
 	isToday: boolean
 	isActive: boolean
 	selected: boolean
+	/**
+	 * The day is the one selected day of a calendar that selects one day. It is
+	 * plain, and a `Mark` paints its fill, so the fill travels to the next day.
+	 */
+	marked: boolean
 	variant?: ButtonVariants['variant']
 	color?: ButtonVariants['color']
 	className?: string
@@ -47,6 +53,23 @@ type DayCellProps = {
  *
  * @internal
  */
+/**
+ * The variant and color of a day that `getDayProps` does not style. A selected
+ * day is solid, and today is soft at rest. A marked day is plain, because its
+ * `Mark` paints the fill.
+ */
+function dayFill(
+	selected: boolean,
+	isToday: boolean,
+	marked: boolean,
+): Pick<ButtonVariants, 'variant' | 'color'> {
+	if (marked) return { variant: 'plain' }
+
+	if (selected) return { variant: 'solid', color: 'blue' }
+
+	return isToday ? { variant: 'soft', color: 'blue' } : { variant: 'plain' }
+}
+
 export const CalendarDayCell = memo(function CalendarDayCell({
 	date,
 	disabled,
@@ -54,6 +77,7 @@ export const CalendarDayCell = memo(function CalendarDayCell({
 	isToday,
 	isActive,
 	selected,
+	marked,
 	variant,
 	color,
 	className,
@@ -70,8 +94,11 @@ export const CalendarDayCell = memo(function CalendarDayCell({
 		if (!disabled) onSelect(date)
 	}, [disabled, onSelect, date])
 
-	// A selected day is solid, and today is soft at rest.
-	const restVariant = isToday ? 'soft' : 'plain'
+	const fill = dayFill(selected, isToday, marked)
+
+	const label = formatInteger(date.getDate(), localeTag)
+
+	const slots = k().day
 
 	return (
 		<Button
@@ -88,17 +115,24 @@ export const CalendarDayCell = memo(function CalendarDayCell({
 			data-disabled={dataAttr(disabled && focusable)}
 			// The date picker reads the day of a focused cell from this ISO date.
 			data-date={toIsoDay(date)}
-			variant={variant ?? (selected ? 'solid' : restVariant)}
-			color={color ?? (selected || isToday ? 'blue' : undefined)}
+			variant={variant ?? fill.variant}
+			color={color ?? fill.color}
 			disabled={disabled && !focusable}
 			onClick={handleClick}
 			onMouseEnter={onMouseEnter}
 			onMouseLeave={onMouseLeave}
 			onFocus={onFocus}
 			style={gridColumnStart ? { gridColumnStart } : undefined}
-			className={cn(k().day.base, className, isActive && k().day.active)}
+			className={cn(slots.base, className, marked && slots.marked, isActive && slots.active)}
 		>
-			{formatInteger(date.getDate(), localeTag)}
+			{marked ? (
+				<>
+					<Mark className={slots.mark} />
+					<span className={slots.label}>{label}</span>
+				</>
+			) : (
+				label
+			)}
 		</Button>
 	)
 })

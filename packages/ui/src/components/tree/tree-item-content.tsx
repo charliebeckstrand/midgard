@@ -7,6 +7,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useTruncation } from '../../hooks/use-truncation'
 import { Glyph } from '../../primitives/glyph/glyph'
+import { Mark } from '../../primitives/mark'
 import { k } from '../../recipes/kata/tree'
 import { hasContent } from '../../utilities/children'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
@@ -174,6 +175,7 @@ export function TreeItemContent({
 			onClick={handleClick}
 			onKeyDown={handleKeyDown}
 		>
+			{current && <Mark className={slots.item.mark} />}
 			{/* The column turns, not the icon: the transition of the recipe is on the column. */}
 			<span data-open={dataAttr(open)} className={slots.chevron} aria-hidden="true">
 				{hasChildren && <Icon icon={ChevronRight} />}

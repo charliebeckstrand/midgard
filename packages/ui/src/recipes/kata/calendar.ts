@@ -8,12 +8,12 @@
  * band. `skeleton` is an extra.
  */
 import { defineScale } from '../../core/density'
-import { defineKata } from '../../core/recipe'
+import { defineKata, mode } from '../../core/recipe'
 import { dan, iro, kokkaku, narabi, sen } from '../kiso'
 
 const { hover, palette, text } = iro
 const { flex, touch } = narabi
-const { focus } = sen
+const { focus, forced } = sen
 
 /**
  * On a coarse pointer, the width gives each day a cell of 40, 44, or 48 px, so
@@ -54,9 +54,12 @@ const pickerGrid = [
  * The grid has six rows of a fixed height, the rows of a month that spans six
  * weeks. Thus each month, and the grid with no days that the server renders
  * before the calendar reads the clock, has the same box.
+ *
+ * The grid is a stacking context, so a marked day can go under the other days
+ * while its mark travels and stay over the surface of the calendar.
  */
 const days = [
-	'col-span-7 grid grid-cols-7 grid-rows-[repeat(6,var(--ui-calendar-day))]',
+	'col-span-7 grid grid-cols-7 grid-rows-[repeat(6,var(--ui-calendar-day))] isolate',
 	touch.flush.x,
 	touch.flush.y,
 ]
@@ -95,10 +98,23 @@ export const k = defineKata(
 				base: [
 					'w-full ring-inset',
 					'pointer-coarse:h-auto pointer-coarse:aspect-square',
+					// The ink fades between the two rungs while the mark travels, so the label
+					// does not step to the selected ink before the mark arrives.
+					'motion-safe:transition-[color] motion-safe:duration-300 ease-out',
 					'forced-colors:aria-selected:forced-color-adjust-none',
 					'forced-colors:aria-selected:bg-[Highlight]! forced-colors:aria-selected:text-[HighlightText]!',
 				],
 				slots: {
+					// The selected day of a calendar that selects one day: the day is plain,
+					// and its `Mark` paints the solid fill and travels to the next day. The
+					// label takes the ink of the fill. Under forced colors, the mark takes the
+					// `Highlight` of the selected day.
+					// A day is a stacking context, so while the mark travels, the day goes under
+					// the other days and their labels paint over the mark.
+					marked: 'text-white dark:text-white has-data-traveling:-z-1',
+					mark: [dan.radius.button, ...mode('bg-blue-600', 'dark:bg-blue-600'), forced.mark],
+					// The label of a marked day paints over the mark.
+					label: 'relative z-1',
 					// The ring of the active cell or control. Focus stays on the grid, so the
 					// ring is virtual. Under forced colors, the ring stays outside the day in
 					// `CanvasText`, so it does not take the outline of a day in a range.
