@@ -70,7 +70,10 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * @remarks The mark moves only when the active item changes: when a mark of
  * its {@link MarkScope} leaves and this mark arrives in the same commit. It then
  * travels from the box of the mark that left, with its leading edge first, and
- * fits the shape of its item. A move of the page, a resize, an exit, or a
+ * fits the shape of its item. Along the travel, it is at most a quarter longer
+ * than the longer of the two boxes, and a far travel takes more time, so it
+ * glides.
+ * A move of the page, a resize, an exit, or a
  * hidden `<Activity>` that shows the mark again never moves it: the mark stays
  * on its item. Under reduced motion, it paints at its item with no travel.
  * Decorative (`pointer-events-none`): it never takes a press.

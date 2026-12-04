@@ -100,14 +100,6 @@ export const insetStops = {
 		),
 		selector: '[data-slot="table"]',
 	},
-	'tree row': {
-		ui: (
-			<Tree aria-label="Files">
-				<TreeItem label="a.ts" />
-			</Tree>
-		),
-		selector: '[role="treeitem"]',
-	},
 } as const
 
 /** The computed outline of a stop after a keyboard Tab moves focus to it. */
@@ -268,6 +260,17 @@ export const focusMarks = {
 	'color picker in a control frame': {
 		ui: <ColorPicker aria-label="Color" />,
 		mark: controlFrame,
+		pseudo: '::after',
+	},
+	// The focus ring of a tree row is a box-shadow on its `::after`, over the
+	// `Mark` of a current row (`focus.overlay`). The `::after` draws the outline too.
+	'tree row': {
+		ui: (
+			<Tree aria-label="Files">
+				<TreeItem label="a.ts" />
+			</Tree>
+		),
+		mark: (focused: Element) => focused,
 		pseudo: '::after',
 	},
 } satisfies Record<string, FocusMark>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button } from 'ui/button'
 import { Mark, MarkScope } from 'ui/primitives/mark'
 import { Flex } from 'ui/structure/flex'
 import { dayNames } from '../../../data/calendar.ts'
@@ -7,39 +8,43 @@ const days = Object.entries(dayNames)
 	.slice(0, 5)
 	.map(([value, label]) => ({ value, label }))
 
-const ITEM =
-	'relative h-10 text-sm font-medium text-zinc-600 outline-offset-2 outline-blue-500 focus-visible:outline-2 aria-pressed:text-zinc-950 dark:text-zinc-400 dark:aria-pressed:text-white'
+// The mark takes the radius of its item (`rounded-[inherit]`). The first
+// Button keeps the radius of its density step, and each day is a circle, so
+// the mark changes its shape and its size while it travels. A Button is a
+// stacking context, so its label paints over the mark (`relative z-1`), and
+// while the mark travels, its Button goes under the others
+// (`has-data-traveling:-z-1`) in a group that is `isolate`. The pressed
+// Button takes the ink of a current item, which has enough contrast on the
+// fill of the mark.
+const ITEM = 'has-data-traveling:-z-1 aria-pressed:text-zinc-950 dark:aria-pressed:text-white'
 
-// The mark takes the shape of its item from CSS. A day gives it a circle
-// through `className`, and the first item keeps the rounded box of the
-// default. The mark changes its shape and its size while it travels.
 export default function Shapes() {
 	const [day, setDay] = useState('any')
 
 	return (
 		<MarkScope>
-			<fieldset aria-label="Delivery day">
+			<fieldset aria-label="Delivery day" className="isolate">
 				<Flex gap="xs" wrap>
-					<button
-						type="button"
+					<Button
+						variant="plain"
 						aria-pressed={day === 'any'}
 						onClick={() => setDay('any')}
-						className={`${ITEM} rounded-lg px-3`}
+						className={ITEM}
 					>
-						{day === 'any' && <Mark />}
+						{day === 'any' && <Mark className="rounded-[inherit]" />}
 						<span className="relative z-1">Any weekday</span>
-					</button>
+					</Button>
 					{days.map(({ value, label }) => (
-						<button
+						<Button
 							key={value}
-							type="button"
+							variant="plain"
 							aria-pressed={day === value}
 							onClick={() => setDay(value)}
-							className={`${ITEM} aspect-square rounded-full`}
+							className={`aspect-square rounded-full ${ITEM}`}
 						>
-							{day === value && <Mark className="rounded-full" />}
+							{day === value && <Mark className="rounded-[inherit]" />}
 							<span className="relative z-1">{label}</span>
-						</button>
+						</Button>
 					))}
 				</Flex>
 			</fieldset>

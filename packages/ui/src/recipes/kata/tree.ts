@@ -1,8 +1,8 @@
 /**
  * Tree kata: the unit of the `<Tree>` treeview. The `item.content` row, its
  * `chevron`, and the check `mark` take the step of the nearest density scope.
- * The other slots are the `base` container, the `check` box, `affix`, `label`,
- * and `group`. The `indent` axis of `group` pads each nested group, and
+ * The other slots are the `base` container, the `item.mark` of the current
+ * row, the `check` box, `affix`, `label`, and `group`. The `indent` axis of `group` pads each nested group, and
  * `motion` is the collapse transition. `skeleton` is the form of the
  * `TreeSkeleton` rows.
  */
@@ -74,6 +74,9 @@ export const k = defineKata(
 	{
 		base: [
 			flex.col,
+			// A stacking context, so a row can go under the other rows while its mark
+			// travels, and stay over the surface of the tree.
+			'isolate',
 			// The inputs of `narabi.nest`: the chevron column and the row gap. The
 			// rows, the chevron, and the indent read them.
 			dan.size.tree.mark,
@@ -100,11 +103,16 @@ export const k = defineKata(
 						base: [
 							// Its check box reads the hover of the row (`group-hover/tree-item`).
 							'group/tree-item',
+							// The row is a stacking context, so its `Mark` paints under the content
+							// of the row. While the mark travels, the row goes under the other rows,
+							// so their content paints over the mark.
+							'relative isolate has-data-traveling:-z-1',
 							...row,
 							text.muted,
 							...disabled.base,
 							rounded.lg,
-							focus.inset,
+							// The ring paints over the content, so the `Mark` of the row does not hide it.
+							focus.overlay,
 							'select-none',
 							...fg.open,
 							dan.text.body,
@@ -123,6 +131,8 @@ export const k = defineKata(
 							false: '',
 						},
 					},
+					/** The `Mark` of the current row. It travels to the next current row of the tree. */
+					mark: '-z-1',
 				},
 			},
 			chevron,

@@ -702,6 +702,8 @@ describe('TreeItem', () => {
 		expect(row).toBeInTheDocument()
 
 		expect(row).toHaveAttribute('aria-current', 'true')
+
+		expect(bySlot(row, 'mark')).toBeInTheDocument()
 	})
 
 	it('omits aria-current on a non-current TreeItem', () => {
@@ -712,6 +714,8 @@ describe('TreeItem', () => {
 		)
 
 		expect(bySlot(container, 'tree-item-content')).not.toHaveAttribute('aria-current')
+
+		expect(bySlot(container, 'mark')).toBeNull()
 	})
 
 	it('passes a custom className through to the row content', () => {

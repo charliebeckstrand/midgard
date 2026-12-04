@@ -13,6 +13,7 @@ import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { MarkScope } from '../../primitives/mark'
 import type { Mount } from '../../primitives/mount'
 import { k, type scale } from '../../recipes/kata/tree'
 import { Box } from '../../structure/box'
@@ -138,7 +139,9 @@ export function Tree({
 				className={cn(k().base, className)}
 				onKeyDown={handleKeyDown}
 			>
-				{stampTreePositions(children)}
+				{/* The mark of the current row travels to the next current row of the tree. An
+				    indented row starts further in, so the mark travels on both axes. */}
+				<MarkScope>{stampTreePositions(children)}</MarkScope>
 			</Box>
 		</TreeContext>
 	)

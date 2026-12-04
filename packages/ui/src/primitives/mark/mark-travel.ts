@@ -30,6 +30,8 @@ export type MarkHandoff = {
 	item: Element
 	/** The box that the mark painted, from the start corner of its item. */
 	offset: Box
+	/** The size of the mark at rest, with no travel: the base of the stretch limit. */
+	rest: { width: number; height: number }
 	corners: MarkCorners
 }
 
@@ -115,6 +117,9 @@ export function leaveMark(marker: HTMLElement, scope: MarkScopeState): void {
 			width: painted.width,
 			height: painted.height,
 		},
+		// The layout size of an element leaves out its transform, so a mark that
+		// leaves mid-travel gives its size at rest, not its stretch.
+		rest: { width: marker.offsetWidth, height: marker.offsetHeight },
 		corners: travelCorners.get(marker) ?? measureCorners(marker, painted),
 	}
 
@@ -205,11 +210,11 @@ export function arriveMark(
 
 	if (sameBox(from, to)) return undefined
 
-	return travelMark(marker, { from, to, corners: handoff.corners })
+	return travelMark(marker, { from, to, rest: handoff.rest, corners: handoff.corners })
 }
 
-/** The ends of one travel. */
-type Route = { from: Box; to: Box; corners: MarkCorners }
+/** The ends of one travel, and the size at rest of the mark that left. */
+type Route = { from: Box; to: Box; rest: { width: number; height: number }; corners: MarkCorners }
 
 /** The `border-radius` of `corners` in px on the screen, inside a box scaled by `sx` and `sy`. */
 function scaledRadius(corners: MarkCorners, sx: number, sy: number): string {
@@ -228,16 +233,46 @@ function direction(fromStart: number, fromSize: number, toStart: number, toSize:
 }
 
 /**
+ * The start and end edges of a mark on one axis, with the edge behind pulled
+ * toward the leading edge so that the mark is at most `longest` long. `sign` is
+ * the direction of the travel on that axis.
+ */
+function edges(start: number, end: number, sign: number, longest: number): [number, number] {
+	if (end - start <= longest) return [start, end]
+
+	return sign > 0 ? [end - longest, end] : [start, start + longest]
+}
+
+/** A spring of the travel. @internal */
+export type TravelSpring = { type: 'spring'; stiffness: number; damping: number }
+
+/**
+ * `spring`, slowed for a travel of `reach` px. Past `k.pace.near`, its time
+ * grows with the square root of the distance, to at most `k.pace.slowest`
+ * times. The stiffness and the damping scale together, so the spring keeps its
+ * character: the same overshoot, at a calmer pace.
+ *
+ * @internal
+ */
+export function paced(spring: TravelSpring, reach: number): TravelSpring {
+	const slow = clamp(Math.sqrt(reach / k.pace.near), 1, k.pace.slowest)
+
+	return { ...spring, stiffness: spring.stiffness / slow ** 2, damping: spring.damping / slow }
+}
+
+/**
  * Moves `marker` from `route.from` to its box at rest. The edge that faces the
  * new item moves on the `lead` spring, and the edge behind it on the `trail`
- * spring, so the mark stretches across the gap and then fits the new item. The
- * size and the corners blend on the `trail` spring.
+ * spring, so the mark stretches toward the new item and then fits it. The
+ * stretch holds to `k.pace.stretch` times the longer of the two boxes at rest,
+ * and a far travel slows its springs (`paced`). The size and the corners blend
+ * on the `trail` spring.
  *
  * The mark moves with a 2D translate and a scale, so it gets no compositing
  * layer in WebKit, and the label of its item stays above it. The corners are
  * scaled back in each frame, so they keep their radius on the screen.
  */
-function travelMark(marker: HTMLElement, { from, to, corners }: Route): () => void {
+function travelMark(marker: HTMLElement, { from, to, rest: leftRest, corners }: Route): () => void {
 	const toCorners = measureCorners(marker, to)
 
 	const dx = direction(from.left, from.width, to.left, to.width)
@@ -246,16 +281,31 @@ function travelMark(marker: HTMLElement, { from, to, corners }: Route): () => vo
 
 	const progress = { lead: 0, trail: 0 }
 
+	// The longest that the mark gets along each axis while it travels, from the
+	// sizes at rest, so a travel that starts mid-travel does not stretch more.
+	// The box that it starts from can be longer, so the first frame does not
+	// jump.
+	const longest = {
+		x: Math.max(from.width, k.pace.stretch * Math.max(leftRest.width, to.width)),
+		y: Math.max(from.height, k.pace.stretch * Math.max(leftRest.height, to.height)),
+	}
+
 	function write() {
 		const { lead, trail } = progress
 
-		const left = mixNumber(from.left, to.left, dx < 0 ? lead : trail)
+		const [left, right] = edges(
+			mixNumber(from.left, to.left, dx < 0 ? lead : trail),
+			mixNumber(from.left + from.width, to.left + to.width, dx > 0 ? lead : trail),
+			dx,
+			longest.x,
+		)
 
-		const right = mixNumber(from.left + from.width, to.left + to.width, dx > 0 ? lead : trail)
-
-		const top = mixNumber(from.top, to.top, dy < 0 ? lead : trail)
-
-		const bottom = mixNumber(from.top + from.height, to.top + to.height, dy > 0 ? lead : trail)
+		const [top, bottom] = edges(
+			mixNumber(from.top, to.top, dy < 0 ? lead : trail),
+			mixNumber(from.top + from.height, to.top + to.height, dy > 0 ? lead : trail),
+			dy,
+			longest.y,
+		)
 
 		const width = Math.max(right - left, 0)
 
@@ -305,11 +355,17 @@ function travelMark(marker: HTMLElement, { from, to, corners }: Route): () => vo
 
 	const restDelta = STILL / Math.max(span, 1)
 
+	// The distance of the travel: how far the center of the mark moves.
+	const reach = Math.max(
+		Math.abs(to.left + to.width / 2 - from.left - from.width / 2),
+		Math.abs(to.top + to.height / 2 - from.top - from.height / 2),
+	)
+
 	let running = 2
 
 	function run(key: keyof typeof progress): AnimationPlaybackControls {
 		return animate(0, 1, {
-			...k.travel[key],
+			...paced(k.travel[key], reach),
 			restDelta,
 			onUpdate: (value) => {
 				progress[key] = value

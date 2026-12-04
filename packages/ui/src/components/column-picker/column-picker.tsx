@@ -41,6 +41,8 @@ const EMPTY_PATH: readonly string[] = []
  *
  * Pointer: a click anywhere on a row except its checkbox goes to the row's
  * label. A click on the open row closes it and the columns after it.
+ * The open row of each column holds a `Mark`, which travels to the next row
+ * that opens in that column.
  *
  * When the picker itself is narrower than `minColumnWidth` per level, one
  * column shows at a time: a row that opens moves the view to the next column, and a back

@@ -7,6 +7,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useTruncation } from '../../hooks/use-truncation'
 import { Glyph } from '../../primitives/glyph/glyph'
+import { Mark } from '../../primitives/mark'
 import { k } from '../../recipes/kata/tree'
 import { hasContent } from '../../utilities/children'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
@@ -177,6 +178,7 @@ export function TreeItemContent({
 			onClick={handleClick}
 			onKeyDown={handleKeyDown}
 		>
+			{current && <Mark className={slots.item.mark} />}
 			{/* The column turns, not the icon: the transition of the recipe is on the column. */}
 			{hasChildren || !hasPrefix ? (
 				<span data-open={dataAttr(open)} className={slots.chevron} aria-hidden="true">
@@ -189,20 +191,7 @@ export function TreeItemContent({
 					{prefix}
 				</span>
 			)}
-			{checkable && (
-				<span
-					data-slot="tree-item-check"
-					data-checked={dataAttr(checked !== false)}
-					aria-hidden="true"
-					className={slots.check.base}
-				>
-					{checked === 'mixed' ? (
-						<Glyph icon={Minus} className={slots.check.mark} strokeWidth={2} />
-					) : (
-						checked && <Glyph icon={Check} className={slots.check.mark} strokeWidth={2} />
-					)}
-				</span>
-			)}
+			{checkable && <TreeItemCheck checked={checked} slots={slots.check} />}
 			{hasChildren && hasPrefix && (
 				<span data-slot="tree-item-prefix" className={slots.affix.base}>
 					{prefix}
@@ -226,5 +215,33 @@ export function TreeItemContent({
 
 			<TooltipContent>{label}</TooltipContent>
 		</Tooltip>
+	)
+}
+
+/**
+ * The check box of a checkable row of {@link TreeItemContent}. It is a picture
+ * of the state, so it is hidden from assistive technology: the row carries
+ * `aria-checked`.
+ *
+ * @internal
+ */
+function TreeItemCheck({
+	checked,
+	slots,
+}: {
+	checked: boolean | 'mixed'
+	slots: ReturnType<typeof k>['check']
+}) {
+	const glyph = checked === 'mixed' ? Minus : Check
+
+	return (
+		<span
+			data-slot="tree-item-check"
+			data-checked={dataAttr(checked !== false)}
+			aria-hidden="true"
+			className={slots.base}
+		>
+			{checked !== false && <Glyph icon={glyph} className={slots.mark} strokeWidth={2} />}
+		</span>
 	)
 }

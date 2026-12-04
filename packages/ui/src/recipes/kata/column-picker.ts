@@ -3,7 +3,7 @@
  * Miller columns of checkable rows) and `<ColumnPickerLayout>`, the grid that
  * sets the picker beside a summary panel. It has no variant axis. `column` nests the
  * per-column slots (header, title row, toolbar, list, empty state, skeleton
- * row) and `row` nests the checkable row's parts. The viewed row is marked with
+ * row) and `row` nests the checkable row's parts. The viewed row holds a `Mark` and is marked with
  * `data-current`, a row whose checkbox is unavailable with `data-disabled`.
  */
 import { mode } from '../../core/recipe'
@@ -50,8 +50,10 @@ export const k = {
 		actions: [flex.row, 'flex-wrap gap-0.5 *:whitespace-nowrap'],
 		/** The consumer's per-level slot, between the toolbar and the list. */
 		slot: ['px-2.5 py-2 contain-inline-size'],
+		// The list is a stacking context, so a row can go under the other rows while
+		// its mark travels.
 		list: [
-			'relative flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain contain-inline-size',
+			'relative isolate flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain contain-inline-size',
 		],
 		empty: [flex.col, 'items-center justify-center gap-1 p-6 text-center', size.sm, text.muted],
 		skeleton: [flex.row, 'gap-2 ps-2.5 pe-2', touch.pitchRow, ...rule],
@@ -71,9 +73,21 @@ export const k = {
 				'hover:bg-zinc-950/2.5 has-focus-visible:bg-zinc-950/5',
 				'dark:hover:bg-white/2.5 dark:has-focus-visible:bg-white/5',
 			),
+			// The row is a stacking context, so its `Mark` paints over the hover wash
+			// of the row and under the content of the row. While the mark travels, the
+			// row goes under the other rows, so their content paints over the mark.
+			'isolate has-data-traveling:-z-1',
+		],
+		/**
+		 * The `Mark` of the viewed row: a wash with a rail of 3 px at the start
+		 * edge. It travels to the next viewed row of its column, and the rail
+		 * stretches with it.
+		 */
+		mark: [
+			'-z-1 rounded-none',
 			...mode(
-				'data-current:bg-blue-50 data-current:shadow-[inset_--spacing(0.75)_0_0_var(--color-blue-600)] rtl:data-current:shadow-[inset_--spacing(-0.75)_0_0_var(--color-blue-600)]',
-				'dark:data-current:bg-blue-500/10 dark:data-current:shadow-[inset_--spacing(0.75)_0_0_var(--color-blue-500)] dark:rtl:data-current:shadow-[inset_--spacing(-0.75)_0_0_var(--color-blue-500)]',
+				'bg-blue-50 shadow-[inset_--spacing(0.75)_0_0_var(--color-blue-600)] rtl:shadow-[inset_--spacing(-0.75)_0_0_var(--color-blue-600)]',
+				'dark:bg-blue-500/10 dark:shadow-[inset_--spacing(0.75)_0_0_var(--color-blue-500)] dark:rtl:shadow-[inset_--spacing(-0.75)_0_0_var(--color-blue-500)]',
 			),
 		],
 		/**

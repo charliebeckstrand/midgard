@@ -51,7 +51,8 @@ export type TreeItemProps = Omit<ComponentProps<'div'>, 'prefix' | 'defaultCheck
 	onAction?: () => void
 	/**
 	 * Marks the row as the current item, such as the page that a navigation tree
-	 * shows. The row gets `aria-current="true"`.
+	 * shows. The row gets `aria-current="true"` and a `Mark`, which travels to
+	 * the next current row of the tree.
 	 *
 	 * @remarks
 	 * `current` is not a selection. The tree has no selection model, so the row

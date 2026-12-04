@@ -2,12 +2,18 @@ import { StrictMode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Segment, SegmentControl, SegmentItem } from '../../../components/segment'
 import { Stepper, StepperStep, StepperTitle } from '../../../components/stepper'
+import { Mark, MarkScope } from '../../../primitives/mark'
+import { k } from '../../../recipes/kata/mark'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { sampleMotionFrames } from '../helpers/motion-frame'
+import { budget } from '../helpers/wall-clock'
 
 /** One frame of a travel: the painted box of the mark, its transform, and its painted corner radius. */
 type Sample = { left: number; right: number; width: number; transform: string; radius: number }
+
+/** The keys of 30 rows of a column. */
+const ROWS = Array.from({ length: 30 }, (_, index) => `row-${index}`)
 
 /** A horizontal Stepper of three steps at `value`. */
 function Steps({ value }: { value: number }) {
@@ -209,5 +215,51 @@ describe('Mark travel (real Motion)', () => {
 		// capsule, and a spring that overshoots can make it narrower than tall.
 		for (const { radius, width, height } of samples)
 			expect(radius).toBeCloseTo(Math.min(width, height) / 2, 0)
+	})
+
+	it('caps the stretch of a far travel, also when a press cuts the travel short', async () => {
+		/** A column of 30 rows of 40 px, with the mark on row `current`. */
+		function Rows({ current }: { current: number }) {
+			return (
+				<MarkScope orientation="vertical">
+					{ROWS.map((row, index) => (
+						<span key={row} className="relative block h-10 w-40">
+							{current === index && <Mark />}
+						</span>
+					))}
+				</MarkScope>
+			)
+		}
+
+		const { container, rerender } = renderUI(<Rows current={0} />)
+
+		await nextPaint()
+
+		const heights: number[] = []
+
+		let turned = false
+
+		await sampleMotionFrames(
+			() => {
+				const mark = markIn(container)
+
+				if (mark !== null) heights.push(mark.getBoundingClientRect().height)
+
+				// Mid-travel, a press sends the mark back to the first row.
+				if (!turned && heights.length === 8) {
+					turned = true
+
+					rerender(<Rows current={0} />)
+				}
+
+				return mark?.style.transform ?? ''
+			},
+			(transform) => turned && transform === '',
+			{ deadline: budget(3000), during: async () => rerender(<Rows current={29} />) },
+		)
+
+		// Along the travel, the mark is at most a quarter longer than a row. The
+		// second travel starts from a stretched box, and does not stretch more.
+		expect(Math.max(...heights)).toBeLessThanOrEqual(40 * k.pace.stretch + 0.5)
 	})
 })

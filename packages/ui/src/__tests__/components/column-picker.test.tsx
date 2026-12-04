@@ -126,6 +126,13 @@ describe('ColumnPicker', () => {
 
 		expect(getRows(columns(container)[0])[0]).toHaveAttribute('data-current')
 
+		// The viewed row holds the one mark of its column.
+		expect(getRows(columns(container)[0]).map((row) => bySlot(row, 'mark') !== null)).toEqual([
+			true,
+			false,
+			false,
+		])
+
 		await user.click(screen.getByRole('button', { name: 'East' }))
 
 		expect(onPathChange).toHaveBeenLastCalledWith(['acme', 'acme-east'])
