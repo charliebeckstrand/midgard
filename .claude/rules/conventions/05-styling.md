@@ -17,6 +17,14 @@ A custom utility comes from a Tailwind plugin in `core/`, as the density and the
 
 5.2 Visual variants come from a component's recipe, consumed through its props.
 
+5.3 Spacing, sizing, and color use the named scale and palette tokens, not magic pixel or hex values.
+The ring-compensated formula `calc(--spacing(v)-1px)` has one home, the ring utilities in `core/density/utilities.ts`.
+A class reaches it through `p-ring-*` and its relatives.
+The [`no-inline-spacing-calc`](../../../.biome/plugins/no-inline-spacing-calc.grit) Biome plugin holds the rule in `ui`.
+A class in the shape `p-{ma}`, `m-{ma}`, or `gap-{ma}`, such as `p-md`, is not a Tailwind utility.
+Map each stop of the spacing scale (`Ma`) to a native class (`p-3`, `gap-2`) through a static `Record<Ma, string>`.
+The [`no-renamed-spacing-utility`](../../../.biome/plugins/no-renamed-spacing-utility.grit) Biome plugin holds the rule in `ui`.
+
 5.13 An icon comes from `lucide-react` by its own name, the name that the site of lucide shows, not an old name such as `AlertTriangle`.
 The `Icon` form of a name, such as `MapIcon`, is correct only where the own name hides a global, such as `Map`.
 In `ui`, a file gives the icon to `Glyph` (`<Glyph icon={X} />`) or to `Icon`, and never renders it as a tag.

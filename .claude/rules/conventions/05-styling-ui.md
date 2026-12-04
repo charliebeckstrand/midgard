@@ -6,14 +6,6 @@ paths:
 
 ## 5. Styling: `ui` source
 
-5.3 Spacing, sizing, and color use the named scale and palette tokens, not magic pixel or hex values.
-The ring-compensated formula `calc(--spacing(v)-1px)` has one home, the ring utilities in `core/density/utilities.ts`.
-A class reaches it through `p-ring-*` and its relatives.
-The [`no-inline-spacing-calc`](../../../.biome/plugins/no-inline-spacing-calc.grit) Biome plugin holds the rule in `ui`.
-A class in the shape `p-{ma}`, `m-{ma}`, or `gap-{ma}`, such as `p-md`, is not a Tailwind utility.
-Map each stop of the spacing scale (`Ma`) to a native class (`p-3`, `gap-2`) through a static `Record<Ma, string>`.
-The [`no-renamed-spacing-utility`](../../../.biome/plugins/no-renamed-spacing-utility.grit) Biome plugin holds the rule in `ui`.
-
 5.5 In `ui`, a ramp is the one place that writes a value for each density step, for example `density-p-[1,2,3,4,5]`.
 A ramp has five values, from `xs` to `xl`, and it lives in `recipes/kiso/dan/`.
 `src/core/density/geometry.ts` gives the formula of each ramp.
