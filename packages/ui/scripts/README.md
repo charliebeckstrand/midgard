@@ -10,8 +10,8 @@
 | `fonts/` | `pnpm fonts` | Builds the font files and `src/fonts/fonts.css` from the source fonts in `fonts/`. |
 | `intl/` | `pnpm intl` | Extracts the English catalogs. `catalog.ts` and `loader.ts` are also entry points of the package. |
 | `source/` | None | The readers of the boundary tests: the walk, the TypeScript server, the hooks, the icons, STE, and the cadence. The folder is also an entry point of the package. Another package can use the readers on its own source. |
-| `tests/` | `pnpm test:browser:times` | Writes the time of each browser test file in a CI run. The sequencer deals the files to the shards by these times. |
 | `ste/` | `pnpm ste:report` | Lists the comments of the source that break the sentence cap ([STE.md](../../../STE.md) rule 6). |
+| `tests/` | `pnpm test:browser:times` | Writes the time of each browser test file in a CI run. The sequencer deals the files to the shards by these times. |
 
 A script of `ui` is in `scripts/<group>/`, with one folder for each group of scripts.
 Thus `docs:bench` runs `scripts/docs/bench.ts`, and `pnpm intl` runs `scripts/intl/extract.ts`.

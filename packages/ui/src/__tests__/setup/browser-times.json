@@ -1,6 +1,6 @@
 {
 	"run": 47299877481,
-	"rest": 0.195,
+	"rest": 0.282,
 	"files": {
 		"browser src/__tests__/browser/chart-first-paint-tier.test.tsx": 1.1,
 		"browser src/__tests__/browser/chart-prepaint.test.tsx": 57,

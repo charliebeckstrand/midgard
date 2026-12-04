@@ -86,7 +86,8 @@ export function balancedShards<T>(
  * run ({@link balancedShards}). A file that the table does not hold, such as a
  * new file, takes the time `rest`. A table from an older run still gives
  * shards of about the same time, because the times of most files change
- * little. Refresh the table when the time of a long file changes much.
+ * little. Refresh the table when the time of a long file changes much, or
+ * when a long file moves.
  *
  * With `heavy`, the sequencer deals each other file to one shard, in turn, in
  * the order of the paths. Vitest gives a file to a shard by the hash of its

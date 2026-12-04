@@ -17,8 +17,8 @@
  * The table holds each file that took at least {@link LISTED} seconds. Most
  * files take much less time, and their times move with the load of the runner
  * more than with their cases. Thus the table gives these files one time, the
- * median of their times (`rest`). A short table also changes less when it is
- * written again.
+ * mean of their times (`rest`), so that the files keep their sum. A short table
+ * also changes less when it is written again.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -34,25 +34,15 @@ const output = join(import.meta.dirname, '..', '..', 'src/__tests__/setup/browse
 
 /**
  * The line of a file in the log of a shard, with no color codes: the mark of
- * its result, its project, its path, its count of cases, and its time.
+ * its result, its project, its path, its count of cases, and its time. With no
+ * color, the reporter puts the name of the project between two bars.
  */
 const FILE_LINE =
-	/[✓×❯]\s+(\S+)\s+(src\/__tests__\/browser\/\S+\.test\.tsx?)\s+\(\d+ tests?[^)]*\)\s+(\d+)ms/
+	/[✓×❯]\s+\|?([\w-]+)\|?\s+(src\/__tests__\/browser\/\S+\.test\.tsx?)\s+\(\d+ tests?[^)]*\)\s+(\d+)ms/
 
 /** The output of a call of the GitHub API through `gh`. */
 function readApi(path: string): string {
 	return execFileSync('gh', ['api', path], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-}
-
-/** The median of `values`, which must not be empty. */
-function median(values: readonly number[]): number {
-	const sorted = values.toSorted((a, b) => a - b)
-
-	const middle = Math.floor(sorted.length / 2)
-
-	return sorted.length % 2 === 1
-		? (sorted[middle] ?? 0)
-		: ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2
 }
 
 /** A time in seconds, to one decimal, so that a small change of a time changes no line. */
@@ -84,7 +74,10 @@ function buildFileTimes(run: number, times: ReadonlyMap<string, number>): FileTi
 
 	return {
 		run,
-		rest: others.length > 0 ? Math.round(median(others)) / 1000 : 0,
+		rest:
+			others.length > 0
+				? Math.round(others.reduce((sum, ms) => sum + ms, 0) / others.length) / 1000
+				: 0,
 		files: Object.fromEntries(
 			listed.toSorted(([a], [b]) => (a < b ? -1 : 1)).map(([key, ms]) => [key, toSeconds(ms)]),
 		),
