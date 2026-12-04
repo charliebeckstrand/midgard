@@ -115,7 +115,7 @@ const STATIC_COMPONENT_FILES = [
 ] as const
 
 // Static layout folders are relative to `src/layouts`.
-const STATIC_LAYOUT_FOLDERS = ['auth', 'stacked'] as const
+const STATIC_LAYOUT_FOLDERS = ['auth', 'dashboard', 'stacked'] as const
 
 const componentsDir = join(srcDir, 'components')
 

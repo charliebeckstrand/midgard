@@ -2,7 +2,7 @@
 
 > **Quick-glance index of `ui/layouts`.**
 > Page-level scaffolds: full-page frames and app shells for a route.
-> `AuthLayout` and the `StackedLayout` family are static; the others are client components ([`../REFERENCE.md`](../REFERENCE.md) §2).
+> `AuthLayout`, `DashboardLayout`, and the `StackedLayout` family are static; `SidebarLayout` is a client component ([`../REFERENCE.md`](../REFERENCE.md) §2).
 
 ```ts
 import { AuthLayout, SidebarLayout, StackedLayout } from 'ui/layouts'
@@ -34,7 +34,8 @@ Static scaffold: a min-height-collapsing column with fixed-height ends around a 
 
 ## `DashboardLayout`: stacked content with a filter rail
 
-Client layout building on `StackedLayout` with a responsive filter rail.
+Static layout building on `StackedLayout` with a responsive filter rail.
+Its filter drawer is a client part.
 
 | Export | Summary |
 |---|---|
