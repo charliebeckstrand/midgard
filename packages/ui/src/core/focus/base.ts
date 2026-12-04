@@ -13,8 +13,8 @@
  * while the ring shows. With the `halo` setting, it gives the element and its
  * `::after` the two focus colors at the hue of `--focus-hue`, and turns the
  * hue through the spectrum. The ring is one color at each moment. Each hue
- * has the same lightness: on light, at least 3.4:1 against `zinc-100`, and on
- * dark, at least 5:1 against `zinc-800` (WCAG 1.4.11, `focus-hues.test.ts`). Under reduced motion,
+ * has the same lightness, so it keeps 3:1 against each ground of a ring
+ * (WCAG 1.4.11, `focus-hues.test.ts`). Under reduced motion,
  * the hue holds still. With another setting, the utility does nothing.
  */
 

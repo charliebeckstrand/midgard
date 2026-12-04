@@ -2291,10 +2291,6 @@
 		"defaultMessage": "Halo",
 		"description": "A Focus setting: the color of the focus ring turns through the spectrum."
 	},
-	"ui.settings.mark.focus.indigo": {
-		"defaultMessage": "Indigo",
-		"description": "A Focus setting: the focus ring is indigo."
-	},
 	"ui.settings.mark.focus.orange": {
 		"defaultMessage": "Orange",
 		"description": "A Focus setting: the focus ring is orange."

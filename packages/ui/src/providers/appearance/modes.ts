@@ -102,11 +102,6 @@ const modeMessages = defineMessages({
 		defaultMessage: 'Blue',
 		description: 'A Focus setting: the focus ring is blue.',
 	},
-	focusIndigo: {
-		id: 'ui.settings.mark.focus.indigo',
-		defaultMessage: 'Indigo',
-		description: 'A Focus setting: the focus ring is indigo.',
-	},
 	focusViolet: {
 		id: 'ui.settings.mark.focus.violet',
 		defaultMessage: 'Violet',
@@ -253,7 +248,6 @@ const hueMessages: Record<FocusHue, MessageDescriptor> = {
 	cyan: modeMessages.focusCyan,
 	sky: modeMessages.focusSky,
 	blue: modeMessages.focusBlue,
-	indigo: modeMessages.focusIndigo,
 	violet: modeMessages.focusViolet,
 	purple: modeMessages.focusPurple,
 	fuchsia: modeMessages.focusFuchsia,
