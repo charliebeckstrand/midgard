@@ -865,7 +865,7 @@ describe('IndexRail', () => {
 		onFakeClock()
 
 		// A mouse that is not pressed and that stays shows the bubble of the mark
-		// under it, and the bubble follows it from mark to mark. It goes away when
+		// under it. The bubble follows it from mark to mark, and it goes away when
 		// the mouse leaves.
 		it('shows the bubble of the mark under a mouse that stays for the reveal of the dots', async ({
 			clock,

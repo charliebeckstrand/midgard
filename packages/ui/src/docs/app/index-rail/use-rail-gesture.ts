@@ -13,7 +13,7 @@ import { DOT_SPRING } from './rail-section.tsx'
 export const HOLD_DELAY = 250
 
 /**
- * The time that the dot of a letter takes to show, in milliseconds: the time
+ * The time in which the dot of a letter shows, in milliseconds. It is the time
  * in which Motion brings the spring of the dot (`DOT_SPRING`) to rest. The dot
  * under the pointer shows first, and the bubble of a mouse waits for this
  * time. The value follows the spring when the spring changes.
@@ -61,8 +61,8 @@ function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
  * second entry, or when it stays for {@link HOLD_DELAY}. The entry under a
  * mouse is `pointed`, also while the mouse presses. Its bubble shows when the
  * mouse stays on the track for {@link DOT_REVEAL}, the time in which a dot
- * shows. Thus a mouse that crosses the rail on
- * its way to the sidebar shows no bubble. `bubble` tells whether it shows.
+ * shows. Thus a mouse that crosses the rail on its way to the sidebar shows no
+ * bubble. `bubble` tells whether it shows.
  * The bubble shows `shown`, the entry of the last selection or of the last
  * hover. It keeps that entry as it fades, so the bubble of a hover does not
  * change to the last selection when the mouse leaves. `at` is the center of
