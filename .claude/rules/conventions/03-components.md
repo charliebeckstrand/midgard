@@ -10,7 +10,8 @@ paths:
 3.1 Compose from the design system (`ui`).
 
 3.2 App-local components (`apps/<app>/src/components/<name>/`) hold feature logic (e.g. `<feature>-picker`, `<feature>-combobox`).
-Reusable presentation belongs in `ui`.
+A presentational component with no app logic belongs in `ui`.
+A component with app logic that two apps need belongs in `shared`.
 
 3.3 One directory per unit: `<name>.tsx`, `<name>-<part>.tsx` (sub-components), `use-<name>-<hook>.ts` (hooks), `context.ts`, `slots.ts`, `types.ts`, `variants.ts`, and `index.ts` (the barrel, re-exports only).
 [`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md) §3 shows the full layout.
@@ -54,7 +55,16 @@ A skeleton variant is a static leaf ([`packages/ui/REFERENCE.md`](../../../packa
 It mirrors the explicit props of the real component.
 It adds no `data-slot` of its own; `placeholder` is the family anchor.
 Fixed silhouette dimensions live in the `kokkaku` layer (`recipes/kiso/kokkaku/<name>.ts`), and the kata wires them in as `skeleton:`.
-Inline display leaves and data-heavy compositions have no skeleton; `table` ships `TableLoading` instead.
+These kinds of unit have no skeleton:
+
+- An inline leaf in a line of text, such as `Kbd`, `Code`, or `Link`.
+- A framed control of one line, such as `Input`, `Select`, or `Combobox`, because `ControlSkeleton` holds its place.
+- An overlay, such as `Dialog`, `Popover`, or `Toast`, because it is not in the first paint.
+- A container, such as `Card` or `Fieldset`, because the units in it take their own skeletons.
+- A data view with no fixed silhouette, such as `JsonTree`, `PivotTable`, or `Grid`.
+  `table` ships `TableLoading` in place of a skeleton.
+
+No test holds this list, so review decides the kind of a new unit.
 The skeleton sweep in `sweeps/capabilities.test.tsx` holds each variant to its silhouette.
 
 A skeleton is `aria-hidden`, so the container that swaps it owns the loading signal.
@@ -106,6 +116,9 @@ The `no-hand-composed-handler` Biome plugin gates a handler composed by hand ins
 
 3.10 A behavior that many components share has one home in `ui`.
 A component calls the home and never writes its own copy.
+A second component can need a behavior that one component holds.
+Then move the behavior to a home, and add a row with its gate to this table.
+Before you write a helper, search `core`, `hooks`, `utilities`, and the table.
 A gate holds each home:
 
 | Behavior | Home | Gate |
