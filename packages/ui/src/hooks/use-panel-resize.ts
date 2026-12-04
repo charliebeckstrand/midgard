@@ -154,12 +154,12 @@ type Grab = {
 	 * touch press stays a tap until {@link TOUCH_TAP_THRESHOLD}, as each tap of
 	 * `ui` does. A mouse or a pen press moves at the first px.
 	 */
-	slop?: number
+	slop: number
 }
 
 /** Whether the pointer at `at` is still inside the slop of the press of `grab`. */
 function still(grab: Grab, at: number): boolean {
-	return Math.abs(at - grab.at) <= (grab.slop ?? 0)
+	return Math.abs(at - grab.at) <= grab.slop
 }
 
 /** What {@link usePanelResize} hands back. @internal */
@@ -614,6 +614,7 @@ export function usePanelResize({
 
 		const grab: Grab = {
 			at: 0,
+			slop: 0,
 			size: measured,
 			floor: getFloor(panel, measured),
 			ceiling: getCeiling(panel, viewport),
