@@ -350,8 +350,9 @@ function sparkFrame(width: number, height: number, fill: boolean): boolean {
  * render, and the client render before the first measure. It is spark only
  * when a height known before the measure (a fixed `height`) is under the spark
  * height. Else it resolves the full anatomy at the narrowest framed tier. The
- * frame then paints the chrome of each side of the spark width
- * ({@link findSparkWidth}), and a container query shows the side that applies.
+ * frame then paints the chrome of each side of the spark width, and gives a
+ * stacked legend the rows of each side of the width of a second row
+ * ({@link findStepWidth}). A container query shows the side that applies.
  * The plot box keeps its reserved size and stays empty until it has a width.
  * Then the axes and the marks draw, and the marks of an `animate` chart play
  * their reveal.
@@ -398,41 +399,46 @@ export function chartPolicy(
 }
 
 /**
- * The widest frame, in px, that {@link findSparkWidth} reads. A frame that is
- * spark at this width is spark at each width.
+ * The widest frame, in px, that {@link findStepWidth} reads. A frame that is
+ * below the step at this width is below it at each width.
  *
  * @internal
  */
-const SPARK_SEARCH_LIMIT = 8192
+const STEP_SEARCH_LIMIT = 8192
 
 /**
- * Finds the spark width of a frame: the least whole width, in px, at which it
- * is not spark, as {@link SPARK_WIDTH} is for the width alone. The server
- * cannot measure the width, so it paints the chrome of both sides of this
- * width, and a container query shows the side that applies.
+ * Finds the least whole width, in px, at which a frame is not `below` a step
+ * of its anatomy. The server cannot measure the width, so it paints each side
+ * of such a step, and a container query on the width of the chart shows the
+ * side that applies. The steps are:
  *
- * `spark` reads the same {@link chartPolicy} that the measured frame reads, so
+ * - The spark width: the frame is spark below it, as below {@link SPARK_WIDTH}
+ *   for the width alone.
+ * - The width of a second legend row: a stacked legend takes one row below it
+ *   ({@link ChartPolicy.legendRows}).
+ *
+ * `below` reads the same {@link chartPolicy} that the measured frame reads, so
  * the query and the measure have one rule. The search assumes that a wider
- * frame is never more spark than a narrower one. Each sizing gives a height
- * that does not fall as the width grows, so this holds.
+ * frame is never below the step where a narrower one is not. Each sizing gives
+ * a height that does not fall as the width grows, so this holds for each step.
  *
- * @param spark - Whether a frame of a whole width, in px, is spark.
- * @returns The spark width, or `undefined` when the frame is spark at each
- * width.
+ * @param below - Whether a frame of a whole width, in px, is below the step.
+ * @returns The width of the step, or `undefined` when the frame is below the
+ * step at each width.
  * @internal
  */
-export function findSparkWidth(spark: (width: number) => boolean): number | undefined {
-	if (spark(SPARK_SEARCH_LIMIT)) return undefined
+export function findStepWidth(below: (width: number) => boolean): number | undefined {
+	if (below(STEP_SEARCH_LIMIT)) return undefined
 
-	// `low` is spark and `high` is not: the answer is in `(low, high]`.
+	// `low` is below the step and `high` is not: the answer is in `(low, high]`.
 	let low = 0
 
-	let high = SPARK_SEARCH_LIMIT
+	let high = STEP_SEARCH_LIMIT
 
 	while (high - low > 1) {
 		const middle = Math.floor((low + high) / 2)
 
-		if (spark(middle)) low = middle
+		if (below(middle)) low = middle
 		else high = middle
 	}
 

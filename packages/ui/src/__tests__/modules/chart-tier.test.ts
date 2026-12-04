@@ -14,7 +14,7 @@ import {
 	chartChromeReserve,
 	chartPolicy,
 	EXPANDED_WIDTH,
-	findSparkWidth,
+	findStepWidth,
 	headerLineCount,
 	labelAxis,
 	MIN_TICK_GAP,
@@ -420,15 +420,15 @@ describe('policyPlotHeight', () => {
 	})
 })
 
-describe('findSparkWidth', () => {
+describe('findStepWidth', () => {
 	it('gives the least whole width that is not spark', () => {
-		expect(findSparkWidth((width) => width < SPARK_WIDTH)).toBe(SPARK_WIDTH)
+		expect(findStepWidth((width) => width < SPARK_WIDTH)).toBe(SPARK_WIDTH)
 
-		expect(findSparkWidth((width) => width < 312.9)).toBe(313)
+		expect(findStepWidth((width) => width < 312.9)).toBe(313)
 	})
 
 	it('gives undefined when each width is spark', () => {
-		expect(findSparkWidth(() => true)).toBeUndefined()
+		expect(findStepWidth(() => true)).toBeUndefined()
 	})
 
 	it('agrees with the policy of a ratio box with chrome', () => {
@@ -439,7 +439,7 @@ describe('findSparkWidth', () => {
 		const spark = (width: number) =>
 			chartPolicy(width, policyPlotHeight(0, width, ratio, chrome)).tier === 'spark'
 
-		const sparkWidth = findSparkWidth(spark)
+		const sparkWidth = findStepWidth(spark)
 
 		expect(sparkWidth).toBe(Math.ceil((SPARK_HEIGHT + chartChromeReserve(chrome)) * ratio))
 

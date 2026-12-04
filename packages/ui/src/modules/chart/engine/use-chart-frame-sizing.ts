@@ -16,7 +16,7 @@ import {
 	type ChartTier,
 	chartChromeReserve,
 	chartPolicy,
-	findSparkWidth,
+	findStepWidth,
 	headerLineCount,
 	policyPlotHeight,
 } from './chart-tier'
@@ -103,6 +103,13 @@ export type ChartFrameBox = {
 	 * chrome of `tier`.
 	 */
 	sparkWidth?: number
+	/**
+	 * The width of the chart, in px, from which a stacked legend takes two rows,
+	 * while the frame has no width ({@link ChartPolicy.legendRows}). Until its
+	 * first fit, the legend clips to the rows that a container query gives from
+	 * this width. Omitted, the legend clips to its `maxRows` cap.
+	 */
+	legendWidth?: number
 }
 
 /** What {@link useChartFrameSizing} returns. @internal */
@@ -144,12 +151,22 @@ type SparkSizing = {
 /**
  * Whether a frame is spark at a whole `width`, with the height that its sizing
  * gives that width. It reads the policy that the measured frame reads, so
- * {@link findSparkWidth} gives the step that the measure takes.
+ * {@link findStepWidth} gives the step that the measure takes.
  *
  * @internal
  */
 function isSparkAt(frame: SparkSizing, width: number): boolean {
 	return boxAt(frame, width).policy.tier === 'spark'
+}
+
+/**
+ * Whether a stacked legend takes less than two rows in a frame of a whole
+ * `width`, as {@link isSparkAt} reads the spark tier.
+ *
+ * @internal
+ */
+function isOneLegendRowAt(frame: SparkSizing, width: number): boolean {
+	return boxAt(frame, width).policy.legendRows < 2
 }
 
 /**
@@ -262,7 +279,15 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 	const sparkWidth =
 		width > 0 || aside
 			? undefined
-			: findSparkWidth((chartWidth) => isSparkAt(sparkSizing, chartWidth))
+			: findStepWidth((chartWidth) => isSparkAt(sparkSizing, chartWidth))
+
+	// The tier gives the rows of a stacked legend from the width too, so the
+	// legend clips to the rows of each side of that step until its first fit.
+	// A frame with no stacked legend has no such step.
+	const legendWidth =
+		width > 0 || !chrome.legend
+			? undefined
+			: findStepWidth((chartWidth) => isOneLegendRowAt(sparkSizing, chartWidth))
 
 	// The server has no width, so a chart draws its prepaint from the box of each
 	// width. A free-form fill frame takes its height from its parent, so its
@@ -281,6 +306,7 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 		aspect,
 		tier: policy.tier,
 		sparkWidth,
+		legendWidth,
 	}
 
 	return { ref, frame, policy, aside, frameAt }

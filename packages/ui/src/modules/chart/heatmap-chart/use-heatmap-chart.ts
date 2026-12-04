@@ -41,7 +41,7 @@ import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import type { BandScale } from '../engine/chart-scale'
 import { readoutCell, readoutRow } from '../engine/chart-series'
 import { type TextWidth, TICK_TEXT_STYLE } from '../engine/chart-text-width'
-import { COMPACT_WIDTH, chartPolicy, findSparkWidth, SPARK_HEIGHT } from '../engine/chart-tier'
+import { COMPACT_WIDTH, chartPolicy, findStepWidth, SPARK_HEIGHT } from '../engine/chart-tier'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartReadout, ChartReadoutSource } from '../engine/types'
 import type { ChartFrameBox } from '../engine/use-chart-frame-sizing'
@@ -320,7 +320,7 @@ export function useHeatmapChart<T>(
 	const isSparkAt = (chartWidth: number) =>
 		chartPolicy(chartWidth, resolveBoxHeight(sizing, chartWidth, 0, 0)).tier === 'spark'
 
-	const sparkWidth = tier === undefined ? findSparkWidth(isSparkAt) : undefined
+	const sparkWidth = tier === undefined ? findStepWidth(isSparkAt) : undefined
 
 	const spark = tier === 'spark'
 
