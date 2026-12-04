@@ -1,3 +1,5 @@
+'use client'
+
 import type { PanelCloseProps } from '../../primitives/panel/panel-close'
 import { PanelTrigger, type PanelTriggerProps } from '../../primitives/panel/panel-trigger'
 import { createPanel } from '../../primitives/panel/slots'

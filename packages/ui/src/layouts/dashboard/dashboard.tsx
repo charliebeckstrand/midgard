@@ -3,7 +3,6 @@ import type { ComponentProps, ReactNode } from 'react'
 import { Button } from '../../components/button'
 import { DrawerBody, DrawerPanel, DrawerTitle, DrawerTrigger } from '../../components/drawer'
 import { Icon } from '../../components/icon'
-import { OFFCANVAS_LAYOUT, type OffcanvasLayout } from '../../hooks/use-offcanvas'
 import { IntlMessage } from '../../primitives/intl'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { Landmark } from '../../primitives/landmark/landmark'
@@ -13,6 +12,7 @@ import { Box } from '../../structure/box'
 import { Flex } from '../../structure/flex'
 import { Stack } from '../../structure/stack'
 import { hasContent } from '../../utilities/children'
+import { OFFCANVAS_LAYOUT, type OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import { mapResponsive, type Responsive, withInitial } from '../../utilities/responsive'
 import { StackedLayout } from '../stacked'
 
@@ -30,7 +30,7 @@ export type DashboardLayoutProps = ComponentProps<'div'> & {
 	/**
 	 * Optional filter controls. In the inline layout they render as an `aside`
 	 * beside the main column. In the drawer layout they collapse behind a
-	 * "Filters" button that opens them in a {@link Drawer}.
+	 * "Filters" button that opens them in a `Drawer`.
 	 *
 	 * @remarks
 	 * A prop and not a compound child, deliberately. The layout renders this
@@ -56,6 +56,9 @@ export type DashboardLayoutProps = ComponentProps<'div'> & {
 	 *
 	 * Observation only. The layout owns the drawer and there is no `open` prop to pair
 	 * with. The inline rail does not open, so it reports nothing.
+	 *
+	 * A function cannot go from a server module to a client part, so only a
+	 * client module can give it.
 	 */
 	onOpenChange?: (open: boolean) => void
 }

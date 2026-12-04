@@ -21,8 +21,9 @@ export type LandmarkProps = ComponentProps<'section'> & {
 }
 
 /**
- * A landmark of a page that changes inside the main landmark of another
- * layout. Each layout renders its landmarks of the page through it.
+ * A landmark of a page. Each layout renders its landmarks of the page through
+ * it. The main landmark and a region change inside the main landmark of
+ * another layout.
  *
  * @remarks
  * A document has one main landmark, and HTML does not let a `<main>` hold
@@ -35,7 +36,10 @@ export type LandmarkProps = ComponentProps<'section'> & {
  *   is not a region, and the page does not have two regions with one name.
  * - `as="aside"` renders an `<aside>` with its name at each level.
  *
- * Each other attribute and the `ref` reach the element in each case.
+ * `label` names the landmark in the language of the reader, in place of an
+ * `aria-label`. A main that steps down to a `<div>` takes no name from it,
+ * because a `<div>` has no role to name. Each other attribute and the `ref`
+ * reach the element in each case.
  *
  * @internal
  */
@@ -60,7 +64,9 @@ export function Landmark({ as, label, ...props }: LandmarkProps) {
 	// element comes from `createElement`.
 	return (
 		<LandmarkContext value="main">
-			{createElement(nested ? 'div' : 'main', { ...props, 'aria-label': name })}
+			{nested
+				? createElement('div', props)
+				: createElement('main', { ...props, 'aria-label': name })}
 		</LandmarkContext>
 	)
 }

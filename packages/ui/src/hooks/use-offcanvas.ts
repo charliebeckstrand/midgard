@@ -1,28 +1,10 @@
 'use client'
 
 import { useCallback, useMemo, useState } from 'react'
-import { adaptive, type Responsive, withInitial } from '../utilities/responsive'
+import { OFFCANVAS_LAYOUT, type OffcanvasLayout } from '../utilities/offcanvas-layout'
+import { type Responsive, withInitial } from '../utilities/responsive'
 import { useReportedChange } from './use-reported-change'
 import { useResponsiveValue } from './use-responsive-value'
-
-/**
- * Where an offcanvas layout puts its panel: in a `drawer` that a trigger
- * opens, or `inline` beside the content.
- *
- * @internal
- */
-export type OffcanvasLayout = 'drawer' | 'inline'
-
-/**
- * The default layout of an offcanvas panel: a drawer on a compact or a medium
- * viewport, and inline when expanded.
- *
- * @internal
- */
-export const OFFCANVAS_LAYOUT = adaptive({
-	compact: 'drawer',
-	expanded: 'inline',
-}) satisfies Responsive<OffcanvasLayout>
 
 /**
  * Options for {@link useOffcanvas}: the layout of the panel, and the open-state binding the panel reads.

@@ -4,11 +4,12 @@ import { createContext } from '../../core/create-context'
 
 /**
  * Whether the offcanvas panel of a layout shows inline at the viewport, from
- * the nearest {@link LayoutOffcanvas}. `false` outside one.
+ * the nearest `LayoutOffcanvas`. A reader outside one throws, so a hold that
+ * sits outside its root does not hide its panel with no error.
  *
  * @internal
  */
 export const [LayoutOffcanvasContext, useLayoutOffcanvas] = createContext<boolean>(
 	'LayoutOffcanvas',
-	{ default: false },
+	{ error: 'A LayoutOffcanvasHold must be rendered inside a LayoutOffcanvas' },
 )

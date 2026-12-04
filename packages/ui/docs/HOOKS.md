@@ -141,7 +141,6 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `FormattedInputOptions` | Options for `useFormattedInput`: the `format` pass, the meaningful-character test, the caret rule at the end of the text (`atEnd`), and the ref to compose. |
 | `IdScopeOptions` | Options for `useIdScope`: the id to adopt in place of a generated one. |
 | `OffcanvasOptions` | Options for `useOffcanvas`: the `layout` and the change report. |
-| `OffcanvasLayout` | Where an offcanvas panel is: `drawer` or `inline`. `OFFCANVAS_LAYOUT` is the default, the `layout` that `SidebarLayout` and `DashboardLayout` take. |
 | `DragCursor` | The cursors that `useDragCursor` can hold. |
 
 `hooks/use-plot-frame` also declares the types that the signature of `usePlotFrame` names.

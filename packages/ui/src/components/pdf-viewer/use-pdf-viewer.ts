@@ -2,8 +2,9 @@
 
 import type { RefObject, SyntheticEvent } from 'react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { type OffcanvasLayout, useOffcanvas } from '../../hooks/use-offcanvas'
+import { useOffcanvas } from '../../hooks/use-offcanvas'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import { resolveOption } from '../../utilities/resolve-option'
 import { adaptive, mapResponsive, type Responsive } from '../../utilities/responsive'
 import type { PdfViewerProps } from './pdf-viewer'
