@@ -74,7 +74,8 @@ function renderFrame(viewport = false, width = 800) {
  * only for a press that holds or resizes, not for a click or a double click.
  *
  * Rides the real browser because the sizes come from the layout, and a double
- * click comes from real mouse input.
+ * click comes from real mouse input. The double tap of a touch screen is in
+ * `browser/coarse/example-resize-pointer.test.tsx`.
  */
 describe('ExampleFrame resize pointer (real browser)', () => {
 	it('puts the frame back at its default width on a double click of the drag area', async () => {

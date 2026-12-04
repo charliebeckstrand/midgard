@@ -261,7 +261,10 @@ function useFrameSize(target: HTMLElement | null, active: boolean): Size | null 
 }
 
 /** The touch handlers of a drag area, from {@link useDoubleTapReset}. */
-type DoubleTapReset = Omit<TouchTap, 'fromTouch'>
+type DoubleTapReset = Pick<
+	TouchTap,
+	'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'
+>
 
 /**
  * The touch handlers of a drag area. The second tap of a double tap calls
@@ -271,16 +274,21 @@ type DoubleTapReset = Omit<TouchTap, 'fromTouch'>
  * the whole touch (`touch-action: none`), and WebKit then makes no double click
  * from a double tap. Thus the taps come from the pointer events.
  *
- * The second tap lifts while its drag is in flight. The tap reports on the drag
- * area, before the window gets the release, and the reset ends the drag. Thus
- * the release of the drag sets no size after the reset.
+ * The second tap lifts while its drag is in flight. The reset ends that drag,
+ * so its release sets no size after the reset.
+ *
+ * The drag area does not cancel the click of a touch, because the click of a
+ * tap on the height splitter gives it the focus where the splitter takes the
+ * touch.
  */
 function useDoubleTapReset(reset: () => void): DoubleTapReset {
-	const { fromTouch: _fromTouch, ...handlers } = useTouchTap((_clientX, _clientY, count) => {
-		if (count % 2 === 0) reset()
-	})
+	const { onPointerDown, onPointerMove, onPointerUp, onPointerCancel } = useTouchTap(
+		(_clientX, _clientY, count) => {
+			if (count % 2 === 0) reset()
+		},
+	)
 
-	return handlers
+	return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel }
 }
 
 /** Whether `pressed` stayed `true` for {@link HOLD_DELAY}. */
@@ -312,8 +320,8 @@ type FrameReadout = { size: Size | null; readout: Size | null }
  * The size of the instance area while a press holds a drag area or a splitter
  * has the keyboard focus. The readout shows the size while the splitter has
  * the keyboard focus. During a press, it shows the size only after the press
- * holds or its pointer resizes the frame, so a click or a double click on a
- * drag area shows no size.
+ * holds or its pointer resizes the frame, so a click, a tap, or a double click
+ * or tap on a drag area shows no size.
  */
 function useFrameReadout(
 	area: HTMLElement | null,
@@ -557,7 +565,7 @@ function FrameHeader({
  * the frame back at its default width. When the drag changes the size, or the press stays on
  * the drag area for a short time, the top end corner of the frame shows the
  * width and the height of the instance area in pixels until the release. A
- * click and a double click show no size.
+ * click, a tap, and a double click or tap show no size.
  *
  * The instance area is a breakpoint frame (`BreakpointFrame`). Its breakpoints
  * read the width of the area and not the width of the viewport, in the CSS
@@ -737,7 +745,6 @@ export function ExampleFrame(
 					onPointerMove={widthTap.onPointerMove}
 					onPointerUp={widthTap.onPointerUp}
 					onPointerCancel={widthTap.onPointerCancel}
-					onTouchEnd={widthTap.onTouchEnd}
 					onDoubleClick={resize.reset}
 					data-dragging={resize.handleProps['data-dragging']}
 					className="peer absolute inset-y-0 -end-3 z-10 w-6 cursor-ew-resize touch-pan-y select-none pointer-coarse:pointer-events-none"
@@ -791,7 +798,6 @@ export function ExampleFrame(
 								onPointerMove={heightTap.onPointerMove}
 								onPointerUp={heightTap.onPointerUp}
 								onPointerCancel={heightTap.onPointerCancel}
-								onTouchEnd={heightTap.onTouchEnd}
 								onDoubleClick={heightResize.reset}
 								data-dragging={heightResize.handleProps['data-dragging']}
 								className="group absolute inset-x-0 -bottom-3 z-10 h-6 cursor-ns-resize touch-pan-x select-none pointer-coarse:pointer-events-none"

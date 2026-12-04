@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { type PanelSide, panelAxis, usePanelResize } from '../../hooks/use-panel-resize'
+import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { makePointerEvent } from '../helpers'
 
 /** A panel that measures `height` px on each axis. jsdom lays nothing out. */
@@ -238,6 +239,25 @@ describe('usePanelResize', () => {
 			expect(result.current.size).toBeNull()
 
 			expect(result.current.resizing).toBe(false)
+		})
+
+		it('takes a touch that travels less than the tap threshold for a tap', () => {
+			const { result } = renderAttached()
+
+			// The press is a touch at 400 px.
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointermove', 400 - TOUCH_TAP_THRESHOLD, 100))
+			})
+
+			expect(result.current.moved).toBe(false)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 400 - TOUCH_TAP_THRESHOLD, 200))
+			})
+
+			expect(result.current.size).toBeNull()
 		})
 
 		it('keeps the variant size after a click', () => {
