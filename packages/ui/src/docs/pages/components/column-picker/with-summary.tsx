@@ -13,7 +13,7 @@ for (const region of places) {
 }
 
 export default function WithSummary() {
-	const { selected, getState, isDisabled, onToggle, onToggleMany } = useSelection(places)
+	const { selected, getState, onToggle, onToggleMany } = useSelection(places)
 
 	return (
 		<ColumnPickerLayout>
@@ -25,7 +25,6 @@ export default function WithSummary() {
 				getLabel={getLabel}
 				getChildren={getChildren}
 				getState={getState}
-				isDisabled={isDisabled}
 				onToggle={onToggle}
 				onToggleMany={onToggleMany}
 			/>

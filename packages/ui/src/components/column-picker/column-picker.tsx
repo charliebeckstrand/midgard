@@ -175,15 +175,8 @@ export function ColumnPicker<T>({
 		setFocusLevel(null)
 	}
 
+	// The back button and ArrowLeft: show and focus the previous column.
 	const back = (level: number) => {
-		setNarrowLevel(level - 1)
-
-		setFocusLevel(level - 1)
-	}
-
-	const focusPrevious = (level: number) => {
-		if (!wide) return back(level)
-
 		setNarrowLevel(level - 1)
 
 		setFocusLevel(level - 1)
@@ -224,7 +217,7 @@ export function ColumnPicker<T>({
 				onClose={wide ? close : undefined}
 				onBack={!wide && level > 0 ? () => back(level) : undefined}
 				backLabel={previous?.label}
-				onFocusPrevious={level > 0 ? () => focusPrevious(level) : undefined}
+				onFocusPrevious={level > 0 ? () => back(level) : undefined}
 				wantsFocus={focusLevel === level}
 				onFocusHandled={() => setFocusLevel(null)}
 			/>
