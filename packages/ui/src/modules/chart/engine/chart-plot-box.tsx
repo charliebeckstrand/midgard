@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { AspectRatio } from '../../../components/aspect-ratio'
+import { cn } from '../../../core/cn'
 import type { FrameReserve } from '../../../hooks/use-plot-frame'
 
 /** Props for {@link ChartPlotBox}. @internal */
@@ -17,9 +18,30 @@ type ChartPlotBoxProps = {
 	 * @defaultValue false
 	 */
 	fill?: boolean
+	/**
+	 * The drawing takes whole px (a chart), not the exact box (a map). An
+	 * `aspect` box then takes the height in whole px that the measure gives the
+	 * drawing ({@link WHOLE_ASPECT}).
+	 * @defaultValue false
+	 */
+	whole?: boolean
 	/** The SVG that fills the box; can be `false` before the width is measured. */
 	children: ReactNode
 }
+
+/**
+ * The height of an `aspect` box for a drawing in whole px: the width in whole
+ * px over the ratio, rounded, as the measure gives the drawing. The ratio of
+ * the width with its part of a pixel can round to another px, such as at
+ * 701.8 px and a ratio of 4. Then the box, the prepaint that rounds it, and
+ * the measured drawing would not agree. A wrapper is the inline-size container
+ * that the height reads, as for a `content` reserve. A browser with no
+ * `round()` takes the ratio as it is.
+ *
+ * @internal
+ */
+const WHOLE_ASPECT =
+	'supports-[width:round(1px,1px)]:h-[round(calc(round(100cqw,1px)/var(--plot-ratio)),1px)]'
 
 /** A `content` reserve. @internal */
 type ContentReserve = Extract<FrameReserve, { mode: 'content' }>
@@ -87,7 +109,8 @@ function ContentBox({ reserve, children }: { reserve: ContentReserve; children: 
  * The plot region's drawing box, shared by the chart and map frames. It
  * reserves its height from its own width, so the frame holds steady before the
  * width is measured and across animation replays. An `aspect` reserve holds a
- * `width / height` ratio through CSS `aspect-ratio`. A `content` reserve holds
+ * `width / height` ratio through CSS `aspect-ratio`, in whole px for a
+ * `whole` drawing. A `content` reserve holds
  * the `max(min, width + offset)` as a height in container units of the width of
  * the box. That is the affine height a ratio cannot express. Its `wide` step
  * swaps the height at a container width. With nothing reserved (`fixed`) the
@@ -107,13 +130,32 @@ function ContentBox({ reserve, children }: { reserve: ContentReserve; children: 
  *
  * @internal
  */
-export function ChartPlotBox({ reserve, height, fill = false, children }: ChartPlotBoxProps) {
+export function ChartPlotBox({
+	reserve,
+	height,
+	fill = false,
+	whole = false,
+	children,
+}: ChartPlotBoxProps) {
 	if (fill) return <div className="relative size-full overflow-hidden">{children}</div>
 
 	if (reserve === null)
 		return (
 			<div className="relative overflow-hidden" style={{ height }}>
 				{children}
+			</div>
+		)
+
+	if (reserve.mode === 'aspect' && whole)
+		return (
+			<div className="@container/plot flex min-h-0 flex-col">
+				<AspectRatio
+					className={cn('relative min-h-0', WHOLE_ASPECT)}
+					ratio={reserve.ratio}
+					style={{ '--plot-ratio': reserve.ratio } as CSSProperties}
+				>
+					{children}
+				</AspectRatio>
 			</div>
 		)
 

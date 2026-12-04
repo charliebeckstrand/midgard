@@ -298,8 +298,12 @@ const HEAT_SERIES: [HeatmapChartSeries<(typeof HOURS)[number]>] = [
 	},
 ]
 
-/** The ratio of the plot of each heatmap: 24 columns over 6 rows. */
-const HEATMAP_RATIO = 4
+/**
+ * Plot widths of part pixels for the heatmaps. At 701.8 px, a ratio of 4 gives
+ * 175.45 px, which rounds to 175 px. The measure gives the drawing 702 px over
+ * 4, 175.5 px, which rounds to 176 px. 641.6 px is the same case.
+ */
+const HEATMAP_PART_WIDTHS = [641.6, 701.8]
 
 /**
  * The heatmaps. The side rail narrows the plot from the `@sm` width of the
@@ -312,6 +316,10 @@ const HEATMAPS: Record<string, ReactElement> = {
 		<HeatmapChart aria-label="Heat" data={HOURS} series={HEAT_SERIES} legend="bottom" />
 	),
 	'animated heatmap': <HeatmapChart aria-label="Heat" data={HOURS} series={HEAT_SERIES} animate />,
+	// A rail at the start puts the plot at an offset of part pixels.
+	'heatmap with a left rail': (
+		<HeatmapChart aria-label="Heat" data={HOURS} series={HEAT_SERIES} legend="left" />
+	),
 }
 
 /** The points of a scatter: two measures and a size, spread over both axes. */
@@ -540,23 +548,23 @@ function markupCopy(chart: ReactElement): HTMLElement {
  * hydration has measured it and drawn the measured SVG in place of the
  * prepaint.
  *
- * @param ratio - The ratio of a plot that a side rail narrows. The text of the
- * rail sets its width in the fonts of the machine, so the container widens
- * until the plot and its height are whole px, as the measure rounds them.
+ * @param plotWidth - The width of the plot. A side rail sets its width in the
+ * fonts of the machine, so the container widens until the plot is this width.
  */
-async function drawings(chart: ReactElement, width: number, signal: AbortSignal, ratio?: number) {
+async function drawings(
+	chart: ReactElement,
+	width: number,
+	signal: AbortSignal,
+	plotWidth?: number,
+) {
 	const container = attach(markupCopy(chart))
 
 	container.style.width = `${width}px`
 
 	const plot = getSlot(container, 'chart-plot')
 
-	if (ratio !== undefined) {
-		const plotWidth = plot.getBoundingClientRect().width
-
-		const whole = Math.ceil(plotWidth / ratio) * ratio
-
-		container.style.width = `${width + whole - plotWidth}px`
+	if (plotWidth !== undefined) {
+		container.style.width = `${width + plotWidth - plot.getBoundingClientRect().width}px`
 	}
 
 	expect(plot.querySelector('[data-slot=chart-prepaint]')).not.toBeNull()
@@ -585,8 +593,8 @@ async function drawings(chart: ReactElement, width: number, signal: AbortSignal,
 	}
 }
 
-/** A case of a chart, at a width, with the ratio of a plot that a side rail narrows. */
-type ChartCase = { name: string; chart: ReactElement; width: number; ratio?: number }
+/** A case of a chart, at a width, and at a plot width where the case names one. */
+type ChartCase = { name: string; chart: ReactElement; width: number; plotWidth?: number }
 
 describe('chart prepaint (real browser)', () => {
 	it.for<ChartCase>([
@@ -603,13 +611,14 @@ describe('chart prepaint (real browser)', () => {
 		...Object.entries(TEXT).flatMap(([name, chart]) =>
 			WIDTHS.map((width) => ({ name, chart, width })),
 		),
-		...Object.entries(HEATMAPS).flatMap(([name, chart]) =>
-			WIDTHS.map((width) => ({ name, chart, width, ratio: HEATMAP_RATIO })),
-		),
+		...Object.entries(HEATMAPS).flatMap(([name, chart]) => [
+			...WIDTHS.map((width) => ({ name, chart, width })),
+			...HEATMAP_PART_WIDTHS.map((width) => ({ name, chart, width, plotWidth: width })),
+		]),
 	])(
 		'draws the $name chart at $width px as the measure does',
-		async ({ chart, width, ratio }, { signal }) => {
-			const { before, after, layout } = await drawings(chart, width, signal, ratio)
+		async ({ chart, width, plotWidth }, { signal }) => {
+			const { before, after, layout } = await drawings(chart, width, signal, plotWidth)
 
 			expect(
 				difference(before, after),

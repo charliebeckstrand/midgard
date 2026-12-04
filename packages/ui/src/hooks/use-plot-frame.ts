@@ -81,7 +81,9 @@ type ContentReserve = { offset: number; min: number }
  * through CSS. The reservation holds the box steady before the width is known,
  * and across every animation replay.
  *
- * `aspect` reserves a `width / height` ratio (CSS `aspect-ratio`). `content`
+ * `aspect` reserves a `width / height` ratio (CSS `aspect-ratio`). The box of a
+ * pixel drawing takes the height of the ratio in whole px, as the measure gives
+ * it (`ChartPlotBox`). `content`
  * reserves the affine `max(min, width + offset)` that a bare ratio cannot
  * express. `offset` shifts an `aspect-ratio` of 1, and `min` floors the height
  * where the width-bound radius would otherwise go negative. A narrow box then
@@ -141,6 +143,8 @@ function contentReserve({
  *
  * A pixel drawing (a chart) takes an `aspect` height and a `fixed` height in
  * whole px, so the prepaint, which rounds its box, draws at the same height.
+ * Its `aspect` box takes the same height in CSS, from the width in whole px,
+ * so the box and each drawing read one height.
  * A drawing that scales with its box (`exact`, a map) takes the height that the CSS
  * ratio gives the box, with no rounding. Its `viewBox` meets the box, so a
  * rounded height scales the drawing by the rounding. The drawing then moves by
