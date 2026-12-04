@@ -40,6 +40,8 @@ A part that has no ring takes one entry of `sen.forced`.
 A fill or a bar that shows a value or a selection takes `mark`.
 A grip or a bar that the reader sees only as its background takes `shape`.
 A surface or a track takes `outline`.
+A mark over an image, such as a highlight on the page of a PdfViewer, also takes `image`.
+Forced colors do not change the image under the mark.
 A ring behind another gate, such as `data-active`, writes the four outline classes behind that gate.
 A fallback writes `outline-solid`, not a bare `outline`.
 Only an invalid ring keeps a mark under forced colors (`forced.invalid`).
