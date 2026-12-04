@@ -114,3 +114,10 @@ The pure cores account for the whole 20ms: the are-these-dates probe parses ever
 Open: the axis draws about a dozen labels whatever the row count, so most of that labeling is discarded.
 Formatting on demand does not reach it alone, because `verticalLayout` sizes the band gutter from the longest label and so measures every one; the whole array has to exist before the layout can run.
 Closing it means giving the gutter estimate a width it can reach without the labels: the two rungs above put ~20ms behind that change.
+
+## Frame awaits (2026-09, this container)
+
+The headless container does not take the flag that turns off the frame-rate limit of Chromium.
+A bare `await frame()` cost 17.4 ms, and two cost 35.1 ms, exactly twice, while twenty pointer dispatches cost 0.044 ms.
+Each row whose timed region awaits a frame therefore reads the frame rather than the work.
+The ui line sweep at 16.6 ms sits on one frame period.

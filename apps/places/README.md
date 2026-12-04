@@ -14,8 +14,8 @@ pnpm --filter places test
 
 `withAuth` sends each `/auth/*` and `/api/*` path to the gateway at `BIFROST_URL` (see [`.env.example`](.env.example)), which forwards the places and the visits to Mimir.
 
-The suite covers what the app holds that is pure: the field readers of the form and the address, the geometry that decides which region holds a place, the filter the bar applies, and the sources and the ranking of the search palette.
-The components compose `ui`, which carries its own suite.
+The suite covers what the app holds: the utilities, the API client, the queries, the schemas of the forms, the proxy matcher, and the components.
+It does not test the parts of `ui` that the components compose, because `ui` carries its own suite.
 
 ## The map
 
@@ -77,6 +77,7 @@ The Show field of the bar picks the kinds that the map draws, and it shows only 
 ## Data
 
 Mimir, a private service in asgard, keeps the data of each user: the places, the trips, and the visited regions under a key per atlas.
+The atlases have keys of their own because the names collide: Georgia is a state of the United States and Georgia is a country.
 The gateway checks the session and forwards `/api/places/*`, `/api/trips/*`, `/api/visits/*`, and `/api/photos/*` to it.
 Mimir decides who can change what and how many places a user keeps.
 `src/api/places-api.ts` calls it from the browser and `src/server/mimir.ts` from the page, both typed from `shared/mimir`.
@@ -86,8 +87,6 @@ The contract is in asgard's [`.claude/docs/midgard.md`](https://github.com/charl
 Photos are in a private bucket on DigitalOcean Spaces.
 The form uploads each new file when it saves: Mimir signs an upload address through `/api/photos/uploads`, and the browser puts the file at that address.
 A visit or a trip stores the object key of each photo, and Mimir reads each photo back with an address that holds for an hour.
-
-The two scopes are kept apart because the names collide: Georgia is a state of the United States and Georgia is a country.
 
 The geometry comes from `us-atlas` and `world-atlas`, which `src/utilities/places-atlas.ts` imports into the code of the app.
 The browser caches them with the rest of the code.

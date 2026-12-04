@@ -513,3 +513,10 @@ Mean and median ms of one extend or shrink, 11 samples each:
 The two means are within the noise of the read-only row.
 The median moved by about 9 ms, which is less than one frame.
 The figures thus add no cost that this bench can resolve against the fanout of the cursor store.
+
+## Flat utility CSS (2026-09-25, this container)
+
+The suite now serves the utility CSS flat, as a build ships it (`servedTailwind` in `vitest.browser.config.ts`).
+A restyle of 1,000 plain grid cells took 46ms with the nested CSS and 17.5ms with the flat CSS.
+On the resize bench, the median of three interleaved pairs moved the 3,000-row frozen resize from 606.2 to 541.3ms (−14%, −5%, −11%), and the 3,000-row resize with truncation from 234.2 to 195.2ms (mixed pairs).
+The 1,000-row resizes stayed within noise.

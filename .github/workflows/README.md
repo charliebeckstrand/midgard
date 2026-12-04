@@ -12,7 +12,7 @@ The `test:workspace` task of `shared` reads the apps, the packages, and the file
 CI keeps the Turbo cache in the cache of GitHub Actions (`.github/actions/turbo-cache`).
 
 The `gate` job runs Biome on the whole repository, then the type check and Knip of each package.
-The `compiler` job runs `test:compiler` in two shards.
+The `compiler` job runs `test:compiler` in shards.
 CI runs each test suite.
 
 The `bench` jobs run the jsdom and the browser benchmarks for one sample (`bench:smoke` and `bench:browser:smoke`).
@@ -21,7 +21,7 @@ Their figures are not measurements.
 No CI job runs `docs:bench`.
 
 The `test` jobs and the `browser` jobs measure the coverage of each shard.
-The `coverage` job merges the six reports into one Cobertura report (`packages/ui/scripts/coverage/merge.ts`).
+The `coverage` job merges the report of each shard into one Cobertura report (`packages/ui/scripts/coverage/merge.ts`).
 A line is thus covered when a test of either suite runs it.
 The browser suite measures coverage only when `COVERAGE` is set.
 The block coverage of Chromium makes its heavy cases about three times slower, so its budgets scale by 3 under coverage.
@@ -39,7 +39,7 @@ The tag of that image is a literal in `ci.yml` and `density-stress.yml`.
 `playwright-image-boundary.test.ts` fails when the tag is not the version of Playwright that `ui` pins.
 A regex manager in `renovate.json` moves the tag with the package.
 
-The `docs` job runs `test:docs-build` on the docs build, in three shards.
+The `docs` job runs `test:docs-build` on the docs build, in shards.
 It fails when a prerendered page of the docs app reports a hydration error (`hydration.test.ts`).
 It also fails when a page whose HTML names a removed chunk does not reload one time and hydrate.
 It fails when a page of a replaced build does not reload one time, at the start or on a return to the tab.

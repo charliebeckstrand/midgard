@@ -157,13 +157,13 @@ The higher count of filled slots wins, and the same count is a tie.
 The CPU puts each number in the run of empty slots that can take it (`chooseSlot` in `src/utilities/game.ts`).
 The CPU difficulty setting gives the rule:
 
-| Level | Rule | Average |
-| --- | --- | --- |
-| Easy | The middle of the run, whatever the number is. | 7.2 |
-| Normal | In proportion to the place of the number in the open range of the run. With no number placed, 500 goes near the middle of the column, and 990 goes near the end. | 9.8 |
-| Hard | The slot that gives the best chance that each side of the number has room for the numbers that the rest of the draws put there. | 10.6 |
+| Level | Rule |
+| --- | --- |
+| Easy | The middle of the run, whatever the number is. |
+| Normal | In proportion to the place of the number in the open range of the run. With no number placed, 500 goes near the middle of the column, and 990 goes near the end. |
+| Hard | The slot that gives the best chance that each side of the number has room for the numbers that the rest of the draws put there. |
 
-The average is the count of the filled slots over 20,000 seeds.
+On average, each level fills more slots than the level below it, and `game.test.ts` holds that order.
 The game of the CPU comes from the seed, the count of the draws, and the level only (`playCpu`), so the page keeps no state for it.
 A change of the level applies at once, also during a run: the column of the CPU plays the same numbers again at the new level.
 The stats keep the score of the player only, and the CPU does not change the game of the player, so the level does not change the stats.
