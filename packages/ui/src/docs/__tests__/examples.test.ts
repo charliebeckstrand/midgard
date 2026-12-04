@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { parseAst } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { printCode } from '../kit/example/example-playground.tsx'
 import { attachMeta, type Highlight, loadCodes } from '../plugin/examples.ts'
 
 // "Show code" shows a playground with an attribute for each prop in the place
@@ -205,6 +206,32 @@ describe('the code of a playground that gives a prop to a part', () => {
 
 		expect(attachMeta(parse(source), source, file, folder)).toContain(
 			`parts: ${JSON.stringify({ animate: 'TabContents' })}`,
+		)
+	})
+
+	it('keeps the order of the source for a part next to the spread, and reads no property name', async () => {
+		const file = path.join(folder, 'playground.tsx')
+
+		await writeFile(
+			file,
+			[
+				"import { Thing, type ThingProps } from 'ui/thing'",
+				'',
+				'export default function ThingPlayground({ value, ...props }: ThingProps) {',
+				'\treturn <Thing {...props} value={value} label={item.value} />',
+				'}',
+				'',
+			].join('\n'),
+		)
+
+		const { playground } = await loadCodes(parse, highlight, [file])
+
+		if (!playground) throw new Error('the module is not a playground')
+
+		expect(playground.code).toContain('export default function ThingPlayground() {')
+
+		expect(printCode(playground, { max: 50, value: 'a' })).toContain(
+			'<Thing max={50} value="a" label={item.value} />',
 		)
 	})
 

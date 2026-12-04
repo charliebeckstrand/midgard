@@ -527,6 +527,23 @@ describe('a playground that gives a prop to a part', () => {
 		)
 	})
 
+	it('throws for a prop of a part that has the name of a prop of the component', () => {
+		const clash: BarrelApi = {
+			...api,
+			Part: { name: 'Part', props: [API.Thing?.props[2] ?? { name: 'disabled' }], events: [] },
+		}
+
+		Object.assign(PartPlayground, { parts: { disabled: 'Part' } })
+
+		try {
+			expect(() => render(<ExamplePlayground of={PartPlayground} api={clash} />)).toThrow(
+				'docs: the prop disabled of Part cannot get a field of its own',
+			)
+		} finally {
+			Object.assign(PartPlayground, { parts: { animate: 'Part' } })
+		}
+	})
+
 	it('throws for a part with no such prop', () => {
 		expect(() => render(<ExamplePlayground of={PartPlayground} api={API} />)).toThrow(
 			'docs: the barrel exports no component Part with the prop animate',

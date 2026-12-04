@@ -115,8 +115,8 @@ type Example = {
 	spread?: Place & { cuts: readonly Range[]; parts: { readonly [prop: string]: Place } }
 }
 
-/** An identifier in the source: its name and its start. */
-type Name = { name: string; start: number }
+/** An identifier in the source: its name and its start, and `jsx` for the name of an element or an attribute. */
+type Name = { name: string; start: number; jsx?: true }
 
 /** A declaration at the top of a module that a cut can remove. */
 type Declaration = {
@@ -233,13 +233,23 @@ function toDeclarationCuts(code: string, removed: ReadonlySet<Declaration>): Ran
 type Binding = { name: string; place: Range }
 
 /**
+ * Each identifier of `names` that can read a binding: not a JSX name, and not
+ * the name of a property, as in `section.value` or `{ value: 1 }`. `keys`
+ * holds the start of each name of a property.
+ */
+function toReads(names: readonly Name[], keys: ReadonlySet<number>): Name[] {
+	return names.filter(({ start, jsx }) => !jsx && !keys.has(start))
+}
+
+/**
  * The code that "Show code" leaves out of a playground, because the
  * attributes take the place of the spread and of the attribute of each part:
  * the `places`, and the code that only they use. When no other code reads a
  * name that the props parameter binds, the parameter goes with its type. Then
  * each named import, type alias, and interface goes when only the code that
  * goes names it, such as the type import of the props. `names` is each
- * identifier of `program`.
+ * identifier of `program`, and `reads` is each of them that can read a binding
+ * ({@link toReads}).
  */
 function findCuts(
 	program: ESTree.Program,
@@ -247,10 +257,11 @@ function findCuts(
 	param: Range,
 	bindings: readonly Binding[],
 	names: readonly Name[],
+	reads: readonly Name[],
 ): Range[] {
 	const places = bindings.map(({ place }) => place)
 
-	const isRead = names.some(({ name, start }) =>
+	const isRead = reads.some(({ name, start }) =>
 		bindings.some((binding) => binding.name === name && !isWithin(start, [param, binding.place])),
 	)
 
@@ -376,12 +387,20 @@ export function readExample(
 
 	const names: Name[] = []
 
+	const keys = new Set<number>()
+
 	new Visitor({
 		Identifier({ name, start }) {
 			names.push({ name, start })
 		},
 		JSXIdentifier({ name, start }) {
-			names.push({ name, start })
+			names.push({ name, start, jsx: true })
+		},
+		MemberExpression(member) {
+			if (!member.computed) keys.add(member.property.start)
+		},
+		Property(property) {
+			if (!property.computed && !property.shorthand) keys.add(property.key.start)
 		},
 		JSXOpeningElement(element) {
 			for (const attribute of element.attributes) {
@@ -428,6 +447,9 @@ export function readExample(
 		places.push([part, place])
 	}
 
+	// In the order of the source, so that `printCode` keeps it at one index.
+	places.sort(([, a], [, b]) => a.start - b.start)
+
 	const bindings = [
 		{ name: bound.spread, place: spread },
 		...places.map(([part, place]) => ({ name: part, place })),
@@ -437,7 +459,7 @@ export function readExample(
 		name,
 		spread: {
 			...spread,
-			cuts: findCuts(program, code, param, bindings, names),
+			cuts: findCuts(program, code, param, bindings, names, toReads(names, keys)),
 			parts: Object.fromEntries(places),
 		},
 	}

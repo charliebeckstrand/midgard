@@ -1,7 +1,7 @@
 import { type DensityStep, isDensityStep } from '../../../core/density/steps.ts'
 import type { BarrelApi, DefaultValue, Literal, Media, PropApi } from '../../plugin/api.ts'
 
-// The fields of a playground, from the API data of its component. The
+// The fields of a playground, from the API data of its component and of its parts. The
 // playground renders them (`example-playground.tsx`), and `pnpm intl` reads them for
 // the catalog entries of their labels and their options (`plugin/fields.ts`).
 
@@ -111,7 +111,9 @@ function buildFreeField(prop: PropApi, free: Free): FreeField | undefined {
  * The props that the fields of a playground set: the props of `component`,
  * then each prop of a part that `parts` names, from the component of the part.
  * Throws when the barrel exports no such component, or a part has no such
- * prop.
+ * prop. A prop of a part has no name of a prop of `component`, so that each
+ * field has one name. It sets no first state, and has no `default` partner,
+ * because the fields read each partner from the props of `component`.
  */
 export function readPlaygroundProps(
 	api: BarrelApi,
@@ -129,6 +131,19 @@ export function readPlaygroundProps(
 
 		if (!prop) {
 			throw new Error(`docs: the barrel exports no component ${part} with the prop ${name}`)
+		}
+
+		const partner = toDefaultName(name)
+
+		const clash =
+			props.some((candidate) => candidate.name === name) ||
+			name.startsWith('default') ||
+			api[part]?.props.some((candidate) => candidate.name === partner)
+
+		if (clash) {
+			throw new Error(
+				`docs: the prop ${name} of ${part} cannot get a field of its own, because ${component} has a prop of that name or ${part} has its default partner`,
+			)
 		}
 
 		return prop

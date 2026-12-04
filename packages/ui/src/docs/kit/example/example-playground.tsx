@@ -311,12 +311,16 @@ export function printCode({ code, spread, parts = {} }: ExampleCode, props: Prop
 
 	const entries = Object.entries(props)
 
+	const toSlot = (name: string) => (Object.hasOwn(parts, name) ? parts[name] : spread)
+
 	// The last place goes first, so an insert does not move a place before it.
-	const slots = [spread, ...Object.values(parts)].toSorted((a, b) => b.index - a.index)
+	// The places are in the order of the source, and two places at one index
+	// go in reverse, so that the code keeps that order.
+	const slots = [...Object.values(parts).toReversed(), spread].toSorted((a, b) => b.index - a.index)
 
 	return slots.reduce((printed, slot) => {
 		const attributes = entries
-			.filter(([name]) => (parts[name] ?? spread) === slot)
+			.filter(([name]) => toSlot(name) === slot)
 			.map(([name, value]) => slot.separator + attribute(name, value))
 
 		return printed.slice(0, slot.index) + attributes.join('') + printed.slice(slot.index)
@@ -529,7 +533,8 @@ export function ExamplePlayground<P extends object>({
 }: FrameOptions & {
 	/**
 	 * The default export of the playground module. It types its props as the
-	 * props of its component, and the fields give them from the API data.
+	 * props of its component and of the prop of each part, and the fields give
+	 * them from the API data.
 	 */
 	of: ComponentType<P>
 	/** The API data of the barrel of the component. */
@@ -567,8 +572,8 @@ export function ExamplePlayground<P extends object>({
 }) {
 	const meta = getMeta(of)
 
-	// The fields give each prop from the API data of the component, so the
-	// values are props of it.
+	// The fields give each prop from the API data of the component or of a
+	// part, so the values are props of the playground.
 	const Instance = of as ComponentType<Props>
 
 	const step = useDensityStep()

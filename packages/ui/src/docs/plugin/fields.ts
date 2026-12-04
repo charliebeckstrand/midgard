@@ -11,7 +11,7 @@ import {
 } from '../kit/example/example-playground-fields.ts'
 import { humanize, isWord } from '../kit/humanize.ts'
 import { formatValue, toPropId } from '../kit/names.ts'
-import type { BarrelApi, Literal } from './api.ts'
+import type { BarrelApi, Literal, PropApi } from './api.ts'
 import { type Parser, readExample } from './examples.ts'
 import { findRouteFiles } from './pages.ts'
 
@@ -258,11 +258,21 @@ async function findFields(docs: string, parse: Parser, extract: Extract): Promis
 	for (const use of uses) {
 		const api = await getOrCompute(apis, use.barrel, extract)
 
-		const props = readPlaygroundProps(api, use.component, use.parts)
+		let props: PropApi[]
+
+		try {
+			props = readPlaygroundProps(api, use.component, use.parts)
+		} catch (error) {
+			throw new Error(`docs: the playground ${use.file} of ${use.barrel} has no props`, {
+				cause: error,
+			})
+		}
 
 		// The step only sets the default of a density field, which is no label.
 		for (const field of buildFields(props, use.omit, use.values, use.free, 'md')) {
-			shown.push({ field, component: use.parts[field.name] ?? use.component })
+			const part = Object.hasOwn(use.parts, field.name) ? use.parts[field.name] : undefined
+
+			shown.push({ field, component: part ?? use.component })
 		}
 	}
 
