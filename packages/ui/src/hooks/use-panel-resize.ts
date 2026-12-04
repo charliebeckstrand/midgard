@@ -181,6 +181,11 @@ export type PanelResize = {
 	 * panel sits at its variant's size.
 	 */
 	atCeiling: boolean
+	/**
+	 * Puts the panel back at its variant's size, as a close does. A gesture in
+	 * flight ends.
+	 */
+	reset: () => void
 	/** Goes on the panel. The gesture writes to whatever it catches. */
 	ref: (node: HTMLDivElement | null) => void
 }
@@ -297,16 +302,9 @@ export function usePanelResize({
 	// on this screen, which only the layout knows.
 	const [share, setShare] = useState<Share>({ value: 0, min: 0, max: 100 })
 
-	// A closed panel forgets its size: it reopens at the size its variant states,
-	// which is what the consumer asked for and what a reader coming back expects.
-	// The reset rides the close, so the panel slides out at the size it was left at.
-	//
-	// A close can come while a pointer still holds the bar: Escape, or the owner
-	// closing the panel. The close ends that gesture too. Otherwise the late
-	// release settles a size on the closed panel, and the reopen takes it.
-	useEffect(() => {
-		if (open) return
-
+	// The panel goes back to the size that its variant states, and a gesture in
+	// flight ends. Otherwise the late release settles a size on the panel again.
+	function reset() {
 		stop.current?.abort()
 
 		stop.current = null
@@ -318,6 +316,18 @@ export function usePanelResize({
 		setSize(null)
 
 		setAtCeiling(false)
+	}
+
+	// A closed panel forgets its size: it reopens at the size its variant states,
+	// which is what the consumer asked for and what a reader coming back expects.
+	// The reset rides the close, so the panel slides out at the size it was left at.
+	//
+	// A close can come while a pointer still holds the bar: Escape, or the owner
+	// closing the panel. The close ends that gesture too.
+	const resetOnClose = useEffectEvent(reset)
+
+	useEffect(() => {
+		if (!open) resetOnClose()
 	}, [open])
 
 	// The share follows the box, because the box changes without a gesture: a
@@ -553,6 +563,7 @@ export function usePanelResize({
 		resizing: gesture !== null,
 		size,
 		atCeiling,
+		reset,
 		ref: setPanel,
 	}
 }

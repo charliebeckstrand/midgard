@@ -253,6 +253,32 @@ describe('usePanelResize', () => {
 
 			expect(result.current.size).toBeNull()
 		})
+
+		it('forgets a size on reset, and ends a gesture in flight, so the late release sets no size', () => {
+			const { result } = renderAttached()
+
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 300, 1000))
+			})
+
+			expect(result.current.size).toBe(400)
+
+			press(result)
+
+			act(() => result.current.reset())
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 300, 2000))
+			})
+
+			expect(result.current.resizing).toBe(false)
+
+			expect(result.current.size).toBeNull()
+
+			expect(result.current.atCeiling).toBe(false)
+		})
 	})
 
 	describe('splitter', () => {
