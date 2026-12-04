@@ -14,15 +14,24 @@
  * `::after` the two focus colors at the hue of `--focus-hue`, and turns the
  * hue through the spectrum. The ring is one color at each moment. Each hue
  * has the same lightness, so it keeps 3:1 against each ground of a ring
- * (WCAG 1.4.11, `focus-hues.test.ts`). Under reduced motion,
- * the hue holds still. With another setting, the utility does nothing.
+ * (WCAG 1.4.11, `focus-hues.test.ts`). Under reduced motion, from the
+ * platform or from the Motion setting, the hue holds still. With another setting, the utility does nothing.
  */
 
 import type { PluginCreator } from 'tailwindcss/plugin'
+import { ROOT_REDUCED_MOTION_CLASS } from '../motion/root.ts'
 import { FOCUS_HUES, focusRootClass, ROOT_FOCUS_HALO_CLASS } from './root.ts'
 
 /** The selector of the `focus-halo` variant. */
 const HALO = `&:where(.${ROOT_FOCUS_HALO_CLASS} *)`
+
+/**
+ * The root with the `'reduced'` Motion setting, as the `motion-safe` variant
+ * reads it (`core/motion/variants.ts`). The turn is gated as that variant
+ * is: the platform asks for no reduction, and the root does not have the
+ * class.
+ */
+const REDUCED = `:where(.${ROOT_REDUCED_MOTION_CLASS}, .${ROOT_REDUCED_MOTION_CLASS} *)`
 
 /** The two focus colors of `hue`. */
 function colors(hue: string) {
@@ -47,7 +56,9 @@ export const handler: PluginCreator = ({ addBase, addUtilities, addVariant }) =>
 				'&, &::after': {
 					'--focus-halo-600': 'oklch(0.55 0.2 var(--focus-hue))',
 					'--focus-halo-500': 'oklch(0.7 0.16 var(--focus-hue))',
-					'@media (prefers-reduced-motion: no-preference)': {
+				},
+				'@media (prefers-reduced-motion: no-preference)': {
+					[`&:not(${REDUCED}), &:not(${REDUCED})::after`]: {
 						animation: 'var(--animate-focus-hue)',
 					},
 				},

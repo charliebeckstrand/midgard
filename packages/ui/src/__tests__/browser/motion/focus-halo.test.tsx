@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { ROOT_FOCUS_HALO_CLASS } from '../../../core/focus/root'
+import { ROOT_REDUCED_MOTION_CLASS } from '../../../core/motion/root'
 import { UIProvider } from '../../../providers/ui'
 import { focus } from '../../../recipes/kiso/sen/focus'
 import { renderUI, screen } from '../../helpers'
@@ -21,7 +22,7 @@ function hueTurn(element: Element): Animation | undefined {
 }
 
 afterEach(() => {
-	document.documentElement.classList.remove(ROOT_FOCUS_HALO_CLASS)
+	document.documentElement.classList.remove(ROOT_FOCUS_HALO_CLASS, ROOT_REDUCED_MOTION_CLASS)
 })
 
 describe('the halo focus ring (real Motion)', () => {
@@ -41,6 +42,22 @@ describe('the halo focus ring (real Motion)', () => {
 		const first = getComputedStyle(button).outlineColor
 
 		await expect.poll(() => getComputedStyle(button).outlineColor).not.toBe(first)
+	})
+
+	it('holds the hue still with the "Reduced" Motion setting', async () => {
+		document.documentElement.classList.add(ROOT_FOCUS_HALO_CLASS, ROOT_REDUCED_MOTION_CLASS)
+
+		renderUI(<Button>Save</Button>)
+
+		await userEvent.keyboard('{Tab}')
+
+		const button = screen.getByRole('button', { name: 'Save' })
+
+		await nextPaint()
+
+		expect(hueTurn(button)).toBeUndefined()
+
+		expect(getComputedStyle(button).getPropertyValue('--focus-halo-600')).not.toBe('')
 	})
 
 	it('has no turn without the halo setting', async () => {
