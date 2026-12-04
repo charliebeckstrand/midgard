@@ -121,7 +121,8 @@ Rule 6 counts a semicolon-joined compound as one sentence.
 
 Review holds STE rule 4, because no count of it is correct.
 Review also holds STE rule 5, because no gate can tell an approved word.
-Write new text with no `-ing` form outside a technical name, and do not rewrite an existing one.
+Write new text with no `-ing` form outside a technical name.
+Do not rewrite an `-ing` form in old text.
 
 [`cadence-boundary.test.ts`](packages/shared/src/__tests__/workspace/cadence-boundary.test.ts) in `shared` gates cadence rules 1, 3, 4, and 7 in the rule documents.
 The cadence tests in `ui` and in `shared` gate cadence rule 1 in each test file of the repository.

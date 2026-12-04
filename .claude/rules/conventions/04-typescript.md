@@ -10,7 +10,9 @@ Type external responses at the fetch boundary.
 Biome's `noExplicitAny` gates the first rule as an error.
 
 4.2 Use `type` aliases for props and data shapes; never `interface`.
-Keep a type in the file that uses it, and move it to `types.ts` when a second file imports it.
+Keep a type in the file that uses it.
+A props type stays beside its component (§4.5), and the type of a context stays in `context.ts`.
+Move any other type to `types.ts` when a second file imports it.
 An augmentation in `declare global` or `declare module` is the one exception, because only an `interface` merges.
 The [`no-interface`](../../../.biome/plugins/no-interface.grit) Biome plugin holds this rule.
 

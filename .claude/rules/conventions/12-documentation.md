@@ -30,8 +30,9 @@ Give the reason, not the number.
 A count of a past event, or of the code next to the comment, does not change.
 
 Do not restate the type or document a self-evident field.
-A barrel exports the subject of its unit, such as a component with its props type, or a hook.
+A barrel exports the subject of its unit, such as a component with its props type, or a hook that an app imports.
 It also exports each type or hook that the signature of a barreled export needs.
+A name that only `ui` reads takes no barrel entry, also when many files of `ui` read it.
 Mark each other documented name `@internal`; the tag and a barrel entry exclude each other.
 `tsdoc-coverage-boundary.test.ts` and `internal-barrel-boundary.test.ts` gate the rule.
 Standard: [TSDoc](https://tsdoc.org).

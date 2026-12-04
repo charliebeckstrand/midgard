@@ -9,7 +9,7 @@ When a skill disagrees with this file, [CONVENTIONS.md](CONVENTIONS.md), [STE.md
 When a second component needs a behavior that one component holds, follow [CONVENTIONS.md](CONVENTIONS.md) §3.10.
 
 1.2 Solve only the stated problem; surface adjacent issues.
-Name each adjacent issue in your reply, and as a Look again item of the pull request ([`.claude/review.md`](.claude/review.md) §3.1).
+Name each adjacent issue in your reply, and in the description of the pull request, outside its `## Review` section.
 
 1.3 Flag irreversible actions; perform only on instruction.
 
@@ -51,8 +51,9 @@ The sections of [CONVENTIONS.md](CONVENTIONS.md) load by file path from `.claude
 
 - A new package, dependency, or tool.
 - A change to CI, a hook, Turbo, or the scope of a gate.
-- A new, removed, or breaking public export.
+- A new or removed public export, or a change that breaks one.
 - A change across two or more packages.
+- A change to the architecture of a package, such as a new layer, tier, or provider model.
 - A visible change to the design.
 
 A draft pull request is not a proposal.
@@ -81,7 +82,7 @@ Read a smaller set, or a set that you know, directly.
 A subagent loads this file, but not your context.
 Give it the paths, the question, and the form of the answer: findings with `path:line`, not file contents.
 A subagent does not commit, push, or run `pnpm check`, because two gates at once run out of memory.
-Get assent before you run more than three subagents at a time.
+Get assent before you run more than three subagents at a time, unless a command that the person started sets its own limit.
 
 3.7 In a project with threads, give each independent item of a task its own thread.
 Each pull request of a plan is one item.
@@ -98,7 +99,8 @@ A hook runs Biome on each file that you edit.
 Leave the full suites, the builds, and the browser suite to the CI of the pull request.
 
 3.9 Examine a UI change in a real browser before you report it as done.
-A UI change is a change that can alter what a page renders: a component, a recipe, a style, or a demo.
+A UI change is one that can alter what a page renders.
+Examples are a change to a component, a hook, a recipe, a style, a catalog, or a demo.
 A change to only comments or types is not a UI change.
 For a refactor, also compare the docs app with main.
 The [`attest`](.claude/skills/attest/SKILL.md) skill gives the procedure and its scripts.
@@ -142,9 +144,11 @@ Then run `git merge-tree --write-tree origin/<base> HEAD`, which changes no file
 Never create, change, or delete an App Platform app by hand.
 Each deployment applies `.do/app.yaml` again and removes a change by hand.
 
-4.7 When a CI job fails, and the change does not reach the failed test, re-run the job one time.
+4.7 When a CI job fails for a cause that is not in the change, re-run the job one time.
+Examples are a runner or network error, and a test that the change does not reach.
 Send a `rerun-failed` repository dispatch with the number of the pull request.
 Your token cannot re-run a job, and the `Re-run failed jobs` workflow re-runs it.
 [`rerun-failed.yml`](.github/workflows/rerun-failed.yml) gives the command.
 A second failure of the same job is a real failure.
+A failure in a test that the change reaches is real until you find its cause.
 Report each flake, so that it gets a fix of its own ([CONVENTIONS.md](CONVENTIONS.md) §10.11).
