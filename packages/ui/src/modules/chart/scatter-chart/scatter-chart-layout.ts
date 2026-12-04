@@ -13,6 +13,7 @@ import { seriesPaint } from '../engine/chart-color/palette'
 import {
 	AXIS_TITLE_BAND,
 	AXIS_TITLE_GAP,
+	FLOOR_LABEL_PAD,
 	MARKER_RADIUS,
 	MARKER_RING_WIDTH,
 	PLOT_TOP_PAD,
@@ -35,7 +36,12 @@ import type { ChartLegendItem } from '../engine/chart-legend/legend'
 import { legendVisible, type ResolvedLegend } from '../engine/chart-legend/schema'
 import type { PlotRect } from '../engine/chart-orientation'
 import { tickGap, valueScale } from '../engine/chart-scale'
-import { type ChartPolicy, tickHeight, valueTickTarget } from '../engine/chart-tier'
+import {
+	type ChartAxisLabels,
+	type ChartPolicy,
+	tickHeight,
+	valueTickTarget,
+} from '../engine/chart-tier'
 import type { ScatterChartSeries } from '../engine/types'
 
 /** One series resolved to everything the frame parts read. @internal */
@@ -210,7 +216,7 @@ type ScatterPins = { min?: number; max?: number; xMin?: number; xMax?: number }
 /** The resolved scatter plot: rect, scales, ticks, and placed axis titles. @internal */
 type ScatterScales = Pick<
 	ScatterDrawing,
-	'plot' | 'xScale' | 'yScale' | 'xTicks' | 'yTicks' | 'titles'
+	'plot' | 'xScale' | 'yScale' | 'xTicks' | 'yTicks' | 'titles' | 'labels'
 >
 
 /**
@@ -246,6 +252,35 @@ function clearEdges(range: [number, number], reach: number, frameWidth: number):
 }
 
 /**
+ * The text of the axes of a point chart: whether each axis draws its tick
+ * labels, and its title. An axis that draws no labels draws no title. A titled
+ * axis reserves a band past its labels (the x title under the x-axis band, the
+ * y title rotated at the far left), folded into the plot the way the cartesian
+ * layout folds its own.
+ *
+ * @internal
+ */
+function scatterAxisText(
+	drawAxes: boolean,
+	labelAxis: 'x' | 'y' | undefined,
+	titles: { xTitle?: string; yTitle?: string },
+) {
+	const labels = { x: drawAxes && labelAxis !== 'y', y: drawAxes && labelAxis !== 'x' }
+
+	const xTitle = labels.x ? titles.xTitle : undefined
+
+	const yTitle = labels.y ? titles.yTitle : undefined
+
+	return {
+		labels,
+		xTitle,
+		yTitle,
+		xTitleBand: xTitle ? AXIS_TITLE_BAND : 0,
+		yTitleBand: yTitle ? AXIS_TITLE_BAND + AXIS_TITLE_GAP : 0,
+	}
+}
+
+/**
  * Both scales resolved, y from the frame height first, so its tick labels can
  * size the left gutter. Then x fills the plot width the labels leave, inset so
  * its extreme discs and end labels clear the frame. The end ticks are then
@@ -262,6 +297,12 @@ export function scatterScales(args: {
 	axes: boolean
 	/** Spark draws bare marks, so the gutter is reclaimed and the domain fits tight. */
 	spark: boolean
+	/**
+	 * The axis that keeps its tick labels where the box has room for one axis
+	 * only, or `undefined` where both axes label. The other axis gives its
+	 * gutter or its band row to the plot.
+	 */
+	labelAxis?: 'x' | 'y'
 	/**
 	 * The policy of the frame. The x axis aims for its `tickTarget`. The y axis
 	 * aims for the gap on its length ({@link valueTickTarget}), in a frame no
@@ -295,16 +336,11 @@ export function scatterScales(args: {
 
 	const drawAxes = axes && !spark
 
-	// A titled axis reserves a band past its labels (the x title under the x-axis
-	// band, the y title rotated at the far left), folded into the plot the way
-	// the cartesian layout folds its own.
-	const xTitle = drawAxes ? args.xTitle : undefined
-
-	const yTitle = drawAxes ? args.yTitle : undefined
-
-	const xTitleBand = xTitle ? AXIS_TITLE_BAND : 0
-
-	const yTitleBand = yTitle ? AXIS_TITLE_BAND + AXIS_TITLE_GAP : 0
+	const { labels, xTitle, yTitle, xTitleBand, yTitleBand } = scatterAxisText(
+		drawAxes,
+		args.labelAxis,
+		args,
+	)
 
 	// A spark scatter fits its domain tight (like a spark line, filling the box
 	// rather than sinking into the empty air a nice-stepped scale leaves) and
@@ -319,7 +355,10 @@ export function scatterScales(args: {
 
 	const inset = spark ? reach : 0
 
-	const yFloor = frameHeight - (drawAxes ? X_AXIS_HEIGHT + xTitleBand : reach)
+	// With no x row, a y label at the floor still needs room under its tick.
+	const floorRoom = labels.y ? Math.max(reach, FLOOR_LABEL_PAD) : reach
+
+	const yFloor = frameHeight - (labels.x ? X_AXIS_HEIGHT + xTitleBand : floorRoom)
 
 	const yCeiling = spark ? inset : Math.max(PLOT_TOP_PAD, reach)
 
@@ -354,10 +393,11 @@ export function scatterScales(args: {
 
 	const yTicks = buildValueTicks(yScale, format)
 
+	// The y labels size the gutter; with none, the plot starts at the frame edge.
 	const base = plotRect(
 		frameWidth,
 		frameHeight,
-		drawAxes,
+		labels.y,
 		yTicks.map((tick) => tick.label),
 	)
 
@@ -382,7 +422,7 @@ export function scatterScales(args: {
 	// the end ticks then read inward off that range so their labels don't crowd the
 	// y floor label at the origin or butt the frame at the far end. Spark draws no
 	// axis, so its ticks stay bare and centered over the tight-fit span.
-	const xProbe = drawAxes
+	const xProbe = labels.x
 		? valueScale(spacing.x, { values: xValues, range: span, ...xOptions })
 		: null
 
@@ -400,8 +440,9 @@ export function scatterScales(args: {
 		plot,
 		xScale,
 		yScale,
-		xTicks: drawAxes ? anchorEndTicks(xTicks, xRange[0], xRange[1]) : xTicks,
+		xTicks: labels.x ? anchorEndTicks(xTicks, xRange[0], xRange[1]) : xTicks,
 		yTicks,
+		labels,
 		// The y title rotated in the left gutter, and the x title under the x labels,
 		// each in the band that `scatterScales` reserved.
 		titles: axisTitles(
@@ -413,6 +454,27 @@ export function scatterScales(args: {
 			frameWidth,
 		),
 	}
+}
+
+/**
+ * The axis of a point chart that keeps its tick labels where the box has room
+ * for one axis only, or `undefined` where both axes label. Both axes are value
+ * axes, and neither names the marks, so the room decides. In a narrow box the
+ * y gutter gives its width to the plot, and the x axis keeps its labels. In a
+ * short box the x band row gives its height, and the y axis keeps them. A
+ * `priority` of `'x'` or `'y'` from the caller wins.
+ *
+ * @internal
+ */
+export function scatterLabelAxis(
+	axisLabels: ChartAxisLabels,
+	priority: 'auto' | 'x' | 'y' | undefined,
+): 'x' | 'y' | undefined {
+	if (axisLabels === 'both') return undefined
+
+	if (priority === 'x' || priority === 'y') return priority
+
+	return axisLabels === 'narrow' ? 'x' : 'y'
 }
 
 /**
@@ -466,6 +528,7 @@ export function scatterDrawing(
 		ceiling,
 		axes: draw,
 		spark,
+		labelAxis: scatterLabelAxis(policy.axisLabels, axes.priority),
 		policy,
 		pins: { min: axes.y?.min, max: axes.y?.max, xMin: axes.x?.min, xMax: axes.x?.max },
 		format: tickFormat,

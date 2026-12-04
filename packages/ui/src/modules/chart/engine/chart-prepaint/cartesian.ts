@@ -70,6 +70,7 @@ function drawingKey(drawing: CartesianDrawing): string {
 		drawing.axes,
 		ticks(drawing.valueTicks),
 		ticks(drawing.value2Ticks),
+		drawing.valueAxisLabels,
 		ticks(drawing.bandTicks),
 		drawing.titles.map((title) => [title.text, title.rotate]),
 		drawing.gridPositions.length,
@@ -249,9 +250,9 @@ function alongAxis(orientation: ChartOrientation): 'x' | 'y' {
 }
 
 /**
- * The value axes: the primary at the start, and the secondary on the far side.
- * A vertical chart draws them as y axes, and a horizontal chart as x axes with
- * no line.
+ * The value axes that draw their labels: the primary at the start, and the
+ * secondary on the far side. A vertical chart draws them as y axes, and a
+ * horizontal chart as x axes with no line.
  *
  * @internal
  */
@@ -265,8 +266,8 @@ function valueAxisParts({ plot, orientation, ...drawing }: CartesianDrawing): Sc
 	}
 
 	return [
-		...(drawing.valueScale ? axis(drawing.valueTicks, false) : []),
-		...(drawing.value2Scale ? axis(drawing.value2Ticks, true) : []),
+		...(drawing.valueAxisLabels.y ? axis(drawing.valueTicks, false) : []),
+		...(drawing.valueAxisLabels.y2 ? axis(drawing.value2Ticks, true) : []),
 	]
 }
 

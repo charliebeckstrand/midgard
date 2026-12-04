@@ -150,7 +150,8 @@ export type ChartCategoryAxis = {
  *
  * They are the same names a series' or reference line's `axis` binding uses. An
  * omitted key keeps that axis's defaults, so a chart names only the axes it
- * tunes.
+ * tunes. `priority` names the axis that keeps its labels in a frame with room
+ * for one axis only.
  */
 export type ChartCartesianAxesOptions = {
 	/** The category (band) axis. */
@@ -162,18 +163,50 @@ export type ChartCartesianAxesOptions = {
 	 * reference reads against it, or its domain is pinned here.
 	 */
 	y2?: ChartValueAxis
+	/**
+	 * The axis that keeps its tick labels when the chart has room for the
+	 * labels of one axis only, as in a narrow or a short frame. The other axis
+	 * draws no labels, and its room goes to the plot and to the labels that
+	 * stay. The gridlines stay, and the tooltip and the data table still read
+	 * each value. `'x'` is the category axis and `'y'` the value axis in each
+	 * orientation.
+	 *
+	 * A category axis that the frame drops for its height cannot keep its
+	 * labels, so the value axis keeps them in its place. With two value axes,
+	 * `'y'` keeps the labels of `y`, and of `y2` only where nothing reads `y`.
+	 *
+	 * `'auto'` gives the labels to the category axis, which names the marks.
+	 * Where the category axis reads dates (a `type: 'time'` axis, or one whose
+	 * every value is a date), the order shows the time, so `'auto'` gives the
+	 * labels to the value axis.
+	 * @defaultValue 'auto'
+	 */
+	priority?: 'auto' | 'x' | 'y'
 }
 
 /**
  * A point chart's axes (Scatter / Bubble), one optional config per role. Both
  * are value axes here: there is no band axis and no `y2`. Each takes the same
- * domain pins, tick formatter, title, and grid participation.
+ * domain pins, tick formatter, title, and grid participation. `priority` names
+ * the axis that keeps its labels in a frame with room for one axis only.
  */
 export type ScatterChartAxesOptions = {
 	/** The horizontal value axis. */
 	x?: ChartValueAxis
 	/** The vertical value axis. */
 	y?: ChartValueAxis
+	/**
+	 * The axis that keeps its tick labels when the chart has room for the
+	 * labels of one axis only, as in a narrow or a short frame. The other axis
+	 * draws no labels, and its room goes to the plot. The gridlines stay, and
+	 * the tooltip and the data table still read each value.
+	 *
+	 * `'auto'` gives the labels to the axis that does not cost the short side:
+	 * `'x'` in a narrow frame, where the y gutter costs width, and `'y'` in a
+	 * short frame, where the x row costs height.
+	 * @defaultValue 'auto'
+	 */
+	priority?: 'auto' | 'x' | 'y'
 }
 
 /** The options of an `axes` prop that sets none: each axis at its defaults. */

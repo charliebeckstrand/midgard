@@ -16,6 +16,8 @@ export function ScatterChartChrome(props: {
 	/** Spark strips the chrome entirely: the component renders nothing. */
 	spark: boolean
 	axes: boolean
+	/** Whether each axis draws its tick labels. The x axis keeps its line either way. */
+	labels: { x: boolean; y: boolean }
 	/** Whether each axis's ticks rule the grid: resolved from the axis's own `grid` switch. */
 	xGrid: boolean
 	yGrid: boolean
@@ -26,7 +28,7 @@ export function ScatterChartChrome(props: {
 	/** The placed axis titles, empty when neither axis is titled. */
 	titles: ChartAxisTitlePlacement[]
 }) {
-	const { plot, spark, axes, xGrid, yGrid, xScale, yScale, xTicks, yTicks, titles } = props
+	const { plot, spark, axes, labels, xGrid, yGrid, xScale, yScale, xTicks, yTicks, titles } = props
 
 	if (spark) return null
 
@@ -42,9 +44,9 @@ export function ScatterChartChrome(props: {
 				/>
 			)}
 
-			{axes && yScale && <ChartAxis axis="y" plot={plot} ticks={yTicks} />}
+			{labels.y && yScale && <ChartAxis axis="y" plot={plot} ticks={yTicks} />}
 
-			{axes && xScale && <ChartAxis axis="x" plot={plot} ticks={xTicks} />}
+			{axes && xScale && <ChartAxis axis="x" plot={plot} ticks={labels.x ? xTicks : []} />}
 
 			{axes && <ChartAxisTitles titles={titles} />}
 		</>

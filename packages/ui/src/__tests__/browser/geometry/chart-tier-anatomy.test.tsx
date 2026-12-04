@@ -28,13 +28,14 @@ describe('chart intrinsic tiers (real browser)', () => {
 		{ month: 'June', revenue: 68_000 },
 	]
 
-	const chart = (width: number, height: number) => (
+	const chart = (width: number, height: number, priority?: 'x' | 'y') => (
 		<BarChart
 			aria-label="Revenue by month"
 			data={MONTHS}
 			series={[{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' }]}
 			width={width}
 			height={height}
+			axes={{ priority }}
 		/>
 	)
 
@@ -86,8 +87,28 @@ describe('chart intrinsic tiers (real browser)', () => {
 		expect(bySlot(container, 'chart-grid-lines')).toBeNull()
 	})
 
-	it('keeps a compact gutter but compacts its number format', () => {
+	it('labels one axis of a compact frame, and keeps the gridlines', () => {
 		const { container } = renderUI(chart(300, 190))
+
+		// The category axis names the bars, so it keeps its labels.
+		expect(axisTexts(container, 'chart-axis-x').length).toBeGreaterThan(0)
+
+		expect(bySlot(container, 'chart-axis-y')).toBeNull()
+
+		expect(bySlot(container, 'chart-grid-lines')).not.toBeNull()
+
+		// The value gutter gives its width to the plot: the first bar sits further
+		// left than it does beside a value axis with labels.
+		const firstBar = (root: HTMLElement) =>
+			measureBox(present(allBySlot(root, 'chart-bar')[0], 'a bar')).left
+
+		const labelled = renderUI(chart(300, 190, 'y'))
+
+		expect(firstBar(container)).toBeLessThan(firstBar(labelled.container) - 16)
+	})
+
+	it('keeps a compact gutter but compacts its number format', () => {
+		const { container } = renderUI(chart(300, 190, 'y'))
 
 		const gutter = axisTexts(container, 'chart-axis-y')
 
