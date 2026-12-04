@@ -6,6 +6,8 @@ paths:
 
 ## 12. Documentation
 
+The clauses for Markdown only are in [`12-documentation-markdown.md`](12-documentation-markdown.md).
+
 12.1 Public-surface symbols carry TSDoc.
 Each symbol that a barrel re-exports opens with a doccomment in the house voice ([CLAUDE.md](../../../CLAUDE.md) §2).
 The doccomment is on a declaration, because an editor shows none on an export specifier or on a destructured tuple.
@@ -48,28 +50,6 @@ The TSDoc of the unit is the one record of its behavior, props, and defaults, so
 `surface-index-boundary.test.ts` checks every doc except `RECIPES` for a missing entry, and every doc for a long entry.
 [`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md) is the hub, so keep its surface map and its §2 boundary current.
 
-12.3 Audits under [`packages/ui/docs/audits/`](../../../packages/ui/docs/audits) are point-in-time sweeps of one area or one lens, named `{date}-{TOPIC}-AUDIT.md`; a documentation sweep is a `{date}-DOC-AUDIT.md`.
-
-12.4 An audit is a living record while it holds an open finding: resolve each row in place, against the pull request that closed it.
-Cite the pull request, not a branch commit, because a squash merge discards the branch.
-Delete the file once every finding is resolved, because the pull requests it names hold the history.
-Never name an audit from code, or from a document that outlives it; the reference dangles when the audit goes.
-
-A resolution changes the status of the row and cites the pull request, and nothing else.
-The outcome belongs in the pull request and its commit, which outlive the audit.
-Change the prose of a row only when a fact in it no longer holds.
-A mechanism that moved on `main` is such a fact.
-
-12.5 A plan under [`packages/ui/docs/plans/`](../../../packages/ui/docs/plans) records one decision, named `{date}-{TOPIC}-PLAN.md`.
-It is a living record while a step of it has not landed.
-Progress lives in the pull requests that carry the work, not in the plan.
-Delete the file when the last step lands, because the pull requests hold the history.
-Never name a plan from code, or from a document that outlives it, as §12.4 says for an audit.
-
-Edit the plan only when the decision changes.
-Before you delete a plan, move each fact of it that is still true to a document that lasts.
-Such a document is [`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md), a surface index, a module `ROADMAP.md`, or TSDoc.
-
 12.6 A comment gives the reason for the code.
 It does not record a measured time, such as the time that a build, a test, or a render took.
 A measured time changes with the machine and with later code, so a comment that keeps it becomes wrong.
@@ -80,13 +60,3 @@ Examples are a configured timeout or delay, the 50 ms limit of a long task, and 
 A benchmark records its findings in a dated section of the file of its area in [`packages/ui/src/__benchmarks__/browser/findings/`](../../../packages/ui/src/__benchmarks__/browser/findings).
 The bench file names that file and that section.
 The [README](../../../packages/ui/src/__benchmarks__/browser/README.md) of the suite keeps the method and the commands, and lists the files of the areas.
-
-12.7 A Markdown file uses standard syntax: CommonMark and GitHub tables.
-It has no raw HTML, no alerts such as `> [!NOTE]`, and no footnotes.
-
-Each sentence of prose starts a new line, and a line holds one sentence.
-CommonMark renders the newline as a space, so the page does not change.
-A diff then shows one sentence, and two changes to different sentences merge with no conflict.
-A table row, a heading, and a code block stay as they are.
-Run `pnpm --filter shared rewrap` after you edit Markdown.
-`sentence-line-boundary.test.ts` holds the rule.
