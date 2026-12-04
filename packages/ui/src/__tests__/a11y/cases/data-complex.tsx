@@ -1,3 +1,4 @@
+import { ColumnPicker } from '../../../components/column-picker'
 import { Label } from '../../../components/fieldset'
 import { Input } from '../../../components/input'
 import { JsonTree } from '../../../components/json-tree'
@@ -27,6 +28,22 @@ const jsonSample = {
 	tags: ['engineer', 'mathematician'],
 	address: { city: 'London', zip: 'WC2N' },
 }
+
+type PickerNode = { id: string; label: string; children?: PickerNode[] }
+
+const pickerTree: PickerNode[] = [
+	{
+		id: 'acme',
+		label: 'Acme Foods',
+		children: [
+			{ id: 'acme-east', label: 'East', children: [{ id: 'acme-east-1', label: 'Boston' }] },
+			{ id: 'acme-west', label: 'West', children: [] },
+		],
+	},
+	{ id: 'cedar', label: 'Cedar Supply', children: [] },
+]
+
+const pickerLevels = [{ label: 'Companies' }, { label: 'Divisions' }, { label: 'Accounts' }]
 
 const queryFields: QueryField[] = [
 	{ name: 'title', label: 'Title', type: 'text' },
@@ -76,6 +93,32 @@ const cellScopedColumns: GridColumn<GridRow>[] = [
 
 /** Complex, interactive data surfaces: trees, grids, boards, and query UIs. */
 export const dataComplexCases: readonly Case[] = [
+	{
+		// Cascade of columns with a checkbox for each row and an open button for each
+		// parent. The path opens to the accounts, so the last column shows a leaf row,
+		// whose label names its checkbox. The first division is checked, so the open
+		// company is mixed.
+		name: 'column picker',
+		element: (
+			<ColumnPicker<PickerNode>
+				key="cp"
+				aria-label="Account access"
+				items={pickerTree}
+				levels={pickerLevels}
+				getKey={(node) => node.id}
+				getLabel={(node) => node.label}
+				getChildren={(node) => node.children}
+				getState={(node) => {
+					if (node.id === 'acme') return 'indeterminate'
+
+					return node.id.startsWith('acme-east') ? 'checked' : 'unchecked'
+				}}
+				onToggle={noop}
+				onToggleMany={noop}
+				defaultPath={['acme', 'acme-east']}
+			/>
+		),
+	},
 	{
 		// role=tree of expandable nodes; expanded two levels deep.
 		name: 'json tree',
