@@ -1,15 +1,24 @@
+import { calcGeneratorDuration, spring } from 'motion'
 import { type PointerEvent, useRef, useState } from 'react'
 import { useTimeout } from 'ui/hooks'
 import { useDragCursorHold } from '../../../hooks/use-drag-cursor.ts'
 import { createPressOwner } from '../../../utilities/primary-press.ts'
 import { type Band, bandAt, type RailEntry, toKey } from './model.ts'
-import { DOT_REVEAL } from './rail-section.tsx'
+import { DOT_SPRING } from './rail-section.tsx'
 
 /**
  * How long a touch stays on the rail before the bubble and the dots show, in
  * milliseconds. A tap ends sooner, so a tap does not flash them.
  */
 export const HOLD_DELAY = 250
+
+/**
+ * The time that the dot of a letter takes to show, in milliseconds: the time
+ * in which Motion brings the spring of the dot (`DOT_SPRING`) to rest. The dot
+ * under the pointer shows first, and the bubble of a mouse waits for this
+ * time. The value follows the spring when the spring changes.
+ */
+export const DOT_REVEAL = calcGeneratorDuration(spring({ ...DOT_SPRING, keyframes: [0, 1] }))
 
 /**
  * The section under the pointer, and the place where the pointer came to it:
@@ -51,8 +60,8 @@ function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
  * `selected`. The bubble shows when the gesture slides to a
  * second entry, or when it stays for {@link HOLD_DELAY}. The entry under a
  * mouse is `pointed`, also while the mouse presses. Its bubble shows when the
- * mouse stays on the track for {@link DOT_REVEAL}, the time in which the line
- * of a section changes into its dots. Thus a mouse that crosses the rail on
+ * mouse stays on the track for {@link DOT_REVEAL}, the time in which a dot
+ * shows. Thus a mouse that crosses the rail on
  * its way to the sidebar shows no bubble. `bubble` tells whether it shows.
  * The bubble shows `shown`, the entry of the last selection or of the last
  * hover. It keeps that entry as it fades, so the bubble of a hover does not
@@ -87,7 +96,8 @@ export function useRailGesture(
 	// hover waits for it.
 	const [dwelled, setDwelled] = useState(false)
 
-	// The key of the entry under a mouse that is not pressed. Its bubble shows.
+	// The key of the entry under a mouse, also while the mouse presses. Its bubble
+	// shows when the mouse stays on the track for `DOT_REVEAL`.
 	const [pointed, setPointed] = useState<string | undefined>(undefined)
 
 	// The key of the entry that the bubble shows: the last selection or the last

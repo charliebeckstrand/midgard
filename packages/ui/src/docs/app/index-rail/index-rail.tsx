@@ -33,9 +33,9 @@ import { useRailGesture } from './use-rail-gesture.ts'
 // mouse has a tint halfway between the soft tint and the solid tint of the
 // section, and the icon under a mouse has a wash. When the pointer goes to the icon or the line of another
 // section, that section changes into its dots, and the last section changes
-// back into its line. The bubble of a mouse waits for the time in which the
-// line changes into its dots, so a mouse that crosses the rail shows no
-// bubble. Each mark is a target, so a muted dot and an icon keep 3:1 on the
+// back into its line. When a mouse comes onto the rail, its bubble waits for
+// the time in which a dot shows, so a mouse that crosses the rail shows no
+// bubble. Then the bubble follows the mouse at once. Each mark is a target, so a muted dot and an icon keep 3:1 on the
 // sidebar. The dots move with Motion, and a reduced-motion preference skips
 // the movement. The bubble of a mouse waits with reduced motion too, because
 // the wait is for the intent of the mouse, not for the movement.

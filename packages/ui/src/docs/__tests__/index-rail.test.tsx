@@ -19,8 +19,7 @@ import {
 	hasGap,
 	toKey,
 } from '../app/index-rail/model.ts'
-import { DOT_REVEAL } from '../app/index-rail/rail-section.tsx'
-import { HOLD_DELAY, useRailGesture } from '../app/index-rail/use-rail-gesture.ts'
+import { DOT_REVEAL, HOLD_DELAY, useRailGesture } from '../app/index-rail/use-rail-gesture.ts'
 import { RailModeField } from '../app/rail-mode-field.tsx'
 import { sectionTint } from '../app/section-icon.tsx'
 import { DocsSidebar } from '../app/sidebar.tsx'
@@ -556,28 +555,6 @@ describe('IndexRail', () => {
 		expect(label()).toBe('E')
 	})
 
-	// The bubble fades out with the entry that it showed last. The last selection
-	// is in another section, and it does not show in the bubble as it fades.
-	it('keeps the entry of the bubble as it fades after a mouse leaves', () => {
-		const { track, bubble, label } = renderSidebar()
-
-		const mouse = { pointerId: 1, pointerType: 'mouse' }
-
-		tap(track, inBand(2))
-
-		expect(label()).toBe('B')
-
-		fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(8) })
-
-		expect(label()).toBe('C')
-
-		fireEvent.pointerLeave(track, mouse)
-
-		expect(bubble()).toBe(false)
-
-		expect(label()).toBe('C')
-	})
-
 	// A press has no active state on the rail: the dot that it selects keeps the soft tint.
 	it('gives the dot that a press selects no tint of its own', () => {
 		const { rail, track } = renderSidebar()
@@ -944,6 +921,32 @@ describe('IndexRail', () => {
 			expect(bubble()).toBe(false)
 
 			fireEvent.pointerLeave(track, mouse)
+		})
+
+		// The bubble fades out with the entry that it showed last. The last selection
+		// is in another section, and it does not show in the bubble as it fades.
+		it('keeps the entry of the bubble as it fades after a mouse leaves', async ({ clock }) => {
+			const { track, bubble, label } = renderSidebar()
+
+			const mouse = { pointerId: 1, pointerType: 'mouse' }
+
+			tap(track, inBand(2))
+
+			expect(label()).toBe('B')
+
+			fireEvent.pointerEnter(track, { ...mouse, clientY: inBand(8) })
+
+			await clock.advance(DOT_REVEAL)
+
+			expect(bubble()).toBe(true)
+
+			expect(label()).toBe('C')
+
+			fireEvent.pointerLeave(track, mouse)
+
+			expect(bubble()).toBe(false)
+
+			expect(label()).toBe('C')
 		})
 
 		// A mouse keeps its hover while it presses: the dot keeps its tint, and the

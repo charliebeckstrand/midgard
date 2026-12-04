@@ -1,4 +1,3 @@
-import { calcGeneratorDuration, spring } from 'motion'
 import { AnimatePresence } from 'motion/react'
 import { cn, dataAttr } from 'ui/core'
 import { Icon } from 'ui/icon'
@@ -18,15 +17,7 @@ const LINE =
 	'before:absolute before:inset-0 before:mx-auto before:w-px before:bg-current/40 dark:before:bg-current/55 forced-colors:before:bg-[CanvasText]'
 
 /** The spring of the dot of a letter as it shows or hides. */
-const DOT_SPRING = ugoki.spring.snap
-
-/**
- * The time that the dot of a letter takes to show, in milliseconds: the time
- * in which Motion brings {@link DOT_SPRING} to rest. The dot under the pointer
- * shows first, and the bubble of a mouse waits for this time
- * (`useRailGesture`). The value follows the spring when the spring changes.
- */
-export const DOT_REVEAL = calcGeneratorDuration(spring({ ...DOT_SPRING, keyframes: [0, 1] }))
+export const DOT_SPRING = ugoki.spring.snap
 
 /** The delay between the dots of two neighbor letters as they show, in seconds. */
 const REVEAL_STAGGER = 0.012
