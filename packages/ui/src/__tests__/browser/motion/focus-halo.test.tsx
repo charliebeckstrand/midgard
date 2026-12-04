@@ -3,6 +3,7 @@ import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { ROOT_FOCUS_HALO_CLASS } from '../../../core/focus/root'
 import { UIProvider } from '../../../providers/ui'
+import { focus } from '../../../recipes/kiso/sen/focus'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 
@@ -81,5 +82,19 @@ describe('the halo focus ring (real Motion)', () => {
 		expect(travel?.startTime).toBe(0)
 
 		expect(rest?.startTime).toBe(0)
+	})
+
+	it('turns a ring that no focus moves in the phase of the document', async () => {
+		document.documentElement.classList.add(ROOT_FOCUS_HALO_CLASS)
+
+		renderUI(
+			<UIProvider>
+				<div data-testid="cursor" className={focus.virtual.join(' ')} />
+			</UIProvider>,
+		)
+
+		const cursor = screen.getByTestId('cursor')
+
+		await expect.poll(() => hueTurn(cursor)?.startTime).toBe(0)
 	})
 })

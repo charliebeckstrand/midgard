@@ -1,8 +1,9 @@
 /**
  * The hues that a reader can give to the focus ring (the Focus setting of
  * `AppearanceProvider`). Each hue meets one rule, the rule of the blue ring:
- * its 600 step is at least 3:1 against `zinc-100`, and its 500 step is at
- * least 3:1 against `zinc-900` (WCAG 1.4.11). Amber, yellow, lime, and green
+ * its 600 step is at least 3:1 against `zinc-100`, the darkest light surface
+ * that carries a ring, and its 500 step is at least 3:1 against `zinc-800`,
+ * the lightest dark surface (WCAG 1.4.11). Amber, yellow, lime, and green
  * miss the rule on light, so they are not here. `focus-hues.test.ts` holds
  * the rule.
  */
@@ -34,7 +35,7 @@ export type FocusTone = 'default' | 'halo' | FocusHue
 /**
  * The class that marks the root element when the Focus setting is `'halo'`.
  * The `focus-halo` variant reads it (`core/focus/base.ts`), and the
- * `focus-hue` utility of `ui/tailwind.css` turns the hue of a ring under it.
+ * `focus-hue` utility of that plugin turns the hue of a ring under it.
  */
 export const ROOT_FOCUS_HALO_CLASS = 'focus-halo'
 

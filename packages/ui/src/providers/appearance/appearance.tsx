@@ -130,7 +130,7 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * The app's stylesheet must key its `dark` variant on the class, for example
  * `@custom-variant dark (&:where(.dark, .dark *))`. Each choice has a copy in
  * a cookie, so the server writes the classes of the stored theme, density,
- * motion, sidebar, and surfaces on the root before the first paint (`rootMarks` in
+ * motion, sidebar, surfaces, and Focus on the root before the first paint (`rootMarks` in
  * `ui/server`). The root layout does not render these classes, so give `<html>`
  * the `suppressHydrationWarning` attribute. With no cookie, the choices apply
  * at hydration. A light theme adds the `light` class, so a `dark` variant can

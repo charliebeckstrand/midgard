@@ -51,7 +51,7 @@ describe('ChatTranscript', () => {
 		const transcript = getSlot(container, 'chat-transcript')
 
 		// Scroll containers are keyboard-focusable; suppress the UA outline and
-		// draw the inset blue ring the rest of the library uses.
+		// draw the inset focus ring the rest of the library uses.
 		expect(transcript.className).toContain('outline-none')
 
 		expect(transcript.className).toContain('focus-visible:ring-focus-600')

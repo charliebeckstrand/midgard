@@ -84,7 +84,7 @@ const focus = [
 		'not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-focus-600',
 		'dark:not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-focus-500',
 	),
-	// The focus ring takes the focus ring that travels, as a `sen.focus` ring
+	// The ring takes the focus ring that travels, as a `sen.focus` ring
 	// does: the frame gives the offset of its ring, and clears the ring while
 	// the travel arrives. A ring in a validation color does not take it, so
 	// the travel never paints the wrong color. Each clear has one more variant

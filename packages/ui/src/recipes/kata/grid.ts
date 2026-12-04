@@ -650,7 +650,8 @@ export const k = {
 			...sen.grip,
 			// The dark hover color of `sen.grip` sorts after `data-resizing:` at the same
 			// specificity, so the drag color repeats in dark.
-			...mode('data-resizing:after:bg-blue-600', 'dark:data-resizing:after:bg-blue-500'),
+			...mode('data-resizing:after:bg-focus-600', 'dark:data-resizing:after:bg-focus-500'),
+			'data-resizing:focus-hue',
 			// The drag color outranks the shape too, so the shape repeats under it.
 			'forced-colors:data-resizing:after:bg-[CanvasText]',
 		],
@@ -851,7 +852,7 @@ export const k = {
 		// Active-cell cursor ring for a `navigable` read-only grid, driven by the
 		// `data-active` the cell marker toggles onto the owning cell of the cursor.
 		// Inset so the scroll container can't clip it. It takes the color of
-		// `focus.ring` (blue-600 on light, blue-500 on dark), so the active cell and the
+		// `focus.ring` (focus-600 on light, focus-500 on dark), so the active cell and the
 		// focus ring of a header or a control read as one indicator. While a
 		// control in the cell shows its own focus ring (`:focus-visible`), that
 		// ring marks the place, so the cell shows none: one ring at a time. A

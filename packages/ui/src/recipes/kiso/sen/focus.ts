@@ -74,7 +74,8 @@
  *
  * Each painter also takes `focus-hue` while its ring shows. With the `halo`
  * Focus setting, the class turns the hue of the two colors on that painter
- * (`styles/tailwind.css`). With another setting, it does nothing.
+ * and on its `::after` (`core/focus/base.ts`). With another setting, it does
+ * nothing.
  *
  * Layer: kiso · Concern: focus indicators
  */
@@ -279,7 +280,7 @@ export const focus = {
 		 */
 		ring: [
 			'focus-visible:ring-violet-600',
-			// The blue ring that travels does not travel to a violet ring.
+			// The focus ring that travels does not travel to a violet ring.
 			'focus-visible:[--focus-offset:initial]',
 			'forced-colors:focus-visible:outline-4 forced-colors:focus-visible:-outline-offset-4',
 		],

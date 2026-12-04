@@ -230,39 +230,36 @@
 
 /*
  * The colors of a focus ring: `focus-600` on light and `focus-500` on dark
- * (`sen.focus`). `core/focus/base.ts` sets the two variables on the root
- * element, from the Focus setting of the reader.
+ * (`sen.focus`). `core/focus/base.ts` sets `--focus-600` and `--focus-500` on
+ * the root element, from the Focus setting of the reader. With the `halo`
+ * setting, the `focus-hue` utility of that plugin gives a painter the two
+ * halo colors, which come first.
  */
 @theme inline {
-	--color-focus-600: var(--focus-600);
-	--color-focus-500: var(--focus-500);
+	--color-focus-600: var(--focus-halo-600, var(--focus-600));
+	--color-focus-500: var(--focus-halo-500, var(--focus-500));
 }
 
 /*
- * `focus-hue` goes on each element that paints a focus ring, while the ring
- * shows. With the `halo` Focus setting (the `focus-halo` variant), it gives
- * the element the two focus colors at the hue of `--focus-hue`, and turns the
- * hue through the spectrum. The ring is one color at each moment. Each hue
- * has the same lightness: on light, at least 3.4:1 against `zinc-100`, and on
- * dark, at least 6:1 against `zinc-900` (WCAG 1.4.11). The hue turns on the
- * painter only, so the turn restyles no other element. Under reduced motion,
- * the hue holds still. With another setting, the utility does nothing.
+ * The hue of a halo ring, and the two colors at that hue. The `focus-hue`
+ * utility sets them on the painter and on its `::after`, and turns the hue.
+ * They do not inherit, so each frame of the turn restyles only the painter,
+ * and not the elements in it.
  */
 @property --focus-hue {
 	syntax: '<angle>';
-	inherits: true;
+	inherits: false;
 	initial-value: 0deg;
 }
 
-@utility focus-hue {
-	@variant focus-halo {
-		--focus-600: oklch(0.55 0.2 var(--focus-hue));
-		--focus-500: oklch(0.7 0.16 var(--focus-hue));
+@property --focus-halo-600 {
+	syntax: '*';
+	inherits: false;
+}
 
-		@variant motion-safe {
-			animation: var(--animate-focus-hue);
-		}
-	}
+@property --focus-halo-500 {
+	syntax: '*';
+	inherits: false;
 }
 
 /*

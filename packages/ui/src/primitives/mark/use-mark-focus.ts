@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { useMarkMotionReader } from './context'
-import { clearFocusMark, type MarkFocusState, moveFocusMark } from './mark-focus'
+import { alignHue, clearFocusMark, type MarkFocusState, moveFocusMark } from './mark-focus'
 import type { MarkMotion } from './mark-springs'
 
 /**
@@ -37,6 +37,13 @@ function listen(doc: Document, motion: () => MarkMotion): () => void {
 		if (event.relatedTarget === null) clearFocusMark(state)
 	}
 
+	// Each ring of the `halo` Focus setting turns its hue in phase with each
+	// other ring, also a ring that no focus moves, such as the cursor of a list.
+	const handleAnimationStart = (event: AnimationEvent) => {
+		if (event.animationName === 'focus-hue' && event.target instanceof Element)
+			alignHue(event.target)
+	}
+
 	doc.addEventListener('pointerdown', handlePointerDown, true)
 
 	doc.addEventListener('keydown', handleKeyDown, true)
@@ -44,6 +51,8 @@ function listen(doc: Document, motion: () => MarkMotion): () => void {
 	doc.addEventListener('focusin', handleFocusIn)
 
 	doc.addEventListener('focusout', handleFocusOut)
+
+	doc.addEventListener('animationstart', handleAnimationStart, true)
 
 	return () => {
 		doc.removeEventListener('pointerdown', handlePointerDown, true)
@@ -53,6 +62,8 @@ function listen(doc: Document, motion: () => MarkMotion): () => void {
 		doc.removeEventListener('focusin', handleFocusIn)
 
 		doc.removeEventListener('focusout', handleFocusOut)
+
+		doc.removeEventListener('animationstart', handleAnimationStart, true)
 
 		clearFocusMark(state)
 	}
@@ -67,7 +78,8 @@ function listen(doc: Document, motion: () => MarkMotion): () => void {
  * reduced motion, and under forced colors, the CSS ring shows as before. The
  * ring moves as the Mark motion setting of the reader tells
  * (`useMarkMotionReader`): with `'none'` it does not travel, and with
- * `'reduced'` it glides with no stretch.
+ * `'reduced'` it glides with no stretch. With the `halo` Focus setting, it
+ * also keeps the hue of each ring in phase (`alignHue`).
  *
  * The root `UIProvider` calls it. A document has one set of listeners, also
  * when more than one root calls it.

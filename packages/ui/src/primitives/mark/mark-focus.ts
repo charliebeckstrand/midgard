@@ -140,18 +140,26 @@ function paintRing(element: HTMLElement, { box, corners }: TravelFrame): void {
 }
 
 /**
- * Puts each turn of the hue of a ring on `element` in phase with the
- * document: with the `halo` Focus setting, the `focus-hue` utility turns the
- * hue of each ring (`ui/tailwind.css`). Each turn starts when its ring shows,
- * so the ring that travels and the ring that it hands over to would have two
+ * Puts each turn of the hue of a ring on `element` or in it in phase with the
+ * document. With the `halo` Focus setting, the `focus-hue` utility turns the
+ * hue of each ring (`core/focus/base.ts`). Each turn starts when its ring
+ * shows, so two rings, or one ring before and after a move, would have two
  * hues. A turn that starts at the start of the document timeline has the
- * phase of each other turn, so the hue does not jump at the handover.
+ * phase of each other turn, so the hue does not jump.
+ *
+ * `useMarkFocus` calls it for each turn that starts (`animationstart`), and
+ * the travel calls it at once for the ring that travels and for the ring at
+ * its end, because the event comes one frame after the ring shows.
  */
-function alignHue(element: Element): void {
-	if (!document.documentElement.classList.contains(ROOT_FOCUS_HALO_CLASS)) return
+export function alignHue(element: Element): void {
+	if (!element.ownerDocument.documentElement.classList.contains(ROOT_FOCUS_HALO_CLASS)) return
 
-	for (const animation of element.getAnimations()) {
-		if ('animationName' in animation && animation.animationName === 'focus-hue') {
+	for (const animation of element.getAnimations({ subtree: true })) {
+		if (
+			'animationName' in animation &&
+			animation.animationName === 'focus-hue' &&
+			animation.startTime !== 0
+		) {
 			animation.startTime = 0
 		}
 	}

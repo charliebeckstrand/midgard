@@ -30,8 +30,8 @@ function walk(dir: string): string[] {
 	})
 }
 
-/** A class of light `focus-600` with a focus variant, such as `focus-visible:outline-focus-600`. */
-const LIGHT_FOCUS = /(?<![\w:-])(?!dark:)[^\s'"`]*focus[^\s'"`]*-focus-600(?![\w-])/g
+/** A light class in the `focus-600` color, such as `focus-visible:outline-focus-600`. */
+const LIGHT_FOCUS = /(?<![\w:-])(?!dark:)[^\s'"`]*-focus-600(?![\w-])/g
 
 /** A class of blue with a focus variant, such as `focus-visible:outline-blue-600`. */
 const BLUE_FOCUS = /(?<![\w:-])[^\s'"`]*focus[^\s'"`]*-blue-(?:500|600)(?![\w-])/g
